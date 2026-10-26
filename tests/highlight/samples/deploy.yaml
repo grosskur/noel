@@ -1,0 +1,132 @@
+# Deployment for the sync worker, with its config map and service.
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sync-worker-config
+  namespace: platform
+  labels:
+    app.kubernetes.io/name: sync-worker
+    app.kubernetes.io/part-of: "storage"
+data:
+  LOG_LEVEL: info
+  MAX_ATTEMPTS: "5"
+  config.yaml: |
+    queue:
+      concurrency: 8
+      backoff: 250ms
+    upstream:
+      url: https://api.internal.example.com/v2
+      timeout: 30s
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sync-worker
+  namespace: platform
+  annotations:
+    deploy.example.com/owner: 'team-storage'
+    deploy.example.com/revision: "42"
+spec:
+  replicas: 3
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 0
+  selector:
+    matchLabels: &labels
+      app: sync-worker
+      tier: backend
+  template:
+    metadata:
+      labels: *labels
+    spec:
+      serviceAccountName: sync-worker
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+      containers:
+        - name: worker
+          image: registry.example.com/storage/sync-worker:1.14.2
+          imagePullPolicy: IfNotPresent
+          args: ["--config", "/etc/sync/config.yaml", "--metrics-port=9090"]
+          env:
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef:
+                  name: sync-worker-config
+                  key: LOG_LEVEL
+            - name: GOMAXPROCS
+              value: "2"
+            - name: ENABLE_TRACING
+              value: "false"
+          ports:
+            - name: metrics
+              containerPort: 9090
+              protocol: TCP
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - test -f /tmp/alive && echo ok
+            failureThreshold: 3
+          volumeMounts:
+            - name: config
+              mountPath: /etc/sync
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: sync-worker-config
+            items:
+              - key: config.yaml
+                path: config.yaml
+      tolerations: []
+      nodeSelector: {kubernetes.io/os: linux, pool: general}
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    app: sync-worker
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sync-worker
+  namespace: platform
+spec:
+  type: ClusterIP
+  clusterIP: None
+  selector:
+    app: sync-worker
+  ports:
+    - name: metrics
+      port: 9090
+      targetPort: metrics
+  sessionAffinity: ~
+  publishNotReadyAddresses: yes
+  description: >
+    Headless service so that Prometheus can scrape
+    every replica directly.

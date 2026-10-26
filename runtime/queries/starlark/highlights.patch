@@ -1,0 +1,12 @@
+--- a/highlights.scm
++++ b/highlights.scm
+@@ -66,8 +66,7 @@
+  (#any-of? @_func "TypeVar" "NewType"))
+ 
+ ;; Decorators
+-((decorator "@" @attribute)
+- (#set! "priority" 101))
++(decorator "@" @attribute)
+ 
+ (decorator
+   (identifier) @attribute)

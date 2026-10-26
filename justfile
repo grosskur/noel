@@ -130,3 +130,98 @@ fetch-emacs dest="third_party/emacs":
     mv "$tmp" "$dest"
     trap - EXIT
     echo "Fetched Emacs $rev into $dest"
+
+# Vendor highlight queries from the grammar crates in Cargo.lock into
+# runtime/queries (design §15.2) and apply gmacs's edits, kept in each
+# language's highlights.patch. After editing a vendored highlights.scm,
+# `just sync-queries save` records the edits as its patch; `just
+# sync-queries check` fails if the committed files are out of date.
+sync-queries mode="write":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mode={{ quote(mode) }}
+    case "$mode" in write|save|check) ;; *)
+        echo "usage: just sync-queries [write|save|check]" >&2; exit 1;;
+    esac
+    # Each language: its directory, then crate:path for each source file,
+    # concatenated in this order. The later pattern wins for the same node,
+    # so TypeScript's queries come after the JavaScript ones they refine.
+    langs=(
+        "bash tree-sitter-bash:queries/highlights.scm"
+        "c tree-sitter-c:queries/highlights.scm"
+        "diff tree-sitter-diff:queries/highlights.scm"
+        "go tree-sitter-go:queries/highlights.scm"
+        "javascript tree-sitter-javascript:queries/highlights.scm tree-sitter-javascript:queries/highlights-jsx.scm tree-sitter-javascript:queries/highlights-params.scm"
+        "json tree-sitter-json:queries/highlights.scm"
+        "make tree-sitter-make:queries/highlights.scm"
+        "markdown tree-sitter-md:tree-sitter-markdown/queries/highlights.scm"
+        "proto tree-sitter-proto:queries/highlights.scm"
+        "python tree-sitter-python:queries/highlights.scm"
+        "rust tree-sitter-rust:queries/highlights.scm"
+        "sql tree-sitter-sequel:queries/highlights.scm"
+        "starlark tree-sitter-starlark:queries/highlights.scm"
+        "toml tree-sitter-toml-ng:queries/highlights.scm"
+        "typescript tree-sitter-javascript:queries/highlights.scm tree-sitter-typescript:queries/highlights.scm"
+        "tsx tree-sitter-javascript:queries/highlights.scm tree-sitter-javascript:queries/highlights-jsx.scm tree-sitter-typescript:queries/highlights.scm"
+        "yaml tree-sitter-yaml:queries/highlights.scm"
+    )
+    meta=$(cargo metadata --format-version 1 --locked)
+    crate_info() {
+        jq -r --arg n "$1" \
+            '.packages[] | select(.name == $n) | "\(.version) \(.manifest_path)"' <<<"$meta"
+    }
+    # The upstream queries for a language, with a header naming their
+    # crates and versions.
+    pristine() {
+        local name=$1 src krate path version manifest
+        shift
+        echo ";; Highlight queries for $name, vendored by \`just sync-queries\`."
+        echo ";; gmacs's edits are in highlights.patch next to this file."
+        for src in "$@"; do
+            krate=${src%%:*} path=${src#*:}
+            read -r version manifest < <(crate_info "$krate")
+            echo
+            echo ";; From $krate $version, $path."
+            echo
+            cat "$(dirname "$manifest")/$path"
+        done
+    }
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    stale=0
+    for entry in "${langs[@]}"; do
+        read -r name sources <<<"$entry"
+        dir=runtime/queries/$name
+        mkdir -p "$dir"
+        # shellcheck disable=SC2086
+        pristine "$name" $sources >"$tmp/$name.scm"
+        if [ "$mode" = save ]; then
+            if diff -u --label a/highlights.scm --label b/highlights.scm \
+                "$tmp/$name.scm" "$dir/highlights.scm" >"$tmp/$name.patch"; then
+                rm -f "$dir/highlights.patch"
+            else
+                mv "$tmp/$name.patch" "$dir/highlights.patch"
+                echo "Saved $dir/highlights.patch"
+            fi
+            continue
+        fi
+        cp "$tmp/$name.scm" "$tmp/$name.out"
+        if [ -f "$dir/highlights.patch" ]; then
+            patch --quiet --no-backup-if-mismatch "$tmp/$name.out" "$dir/highlights.patch"
+        fi
+        if [ "$mode" = check ]; then
+            if ! cmp -s "$tmp/$name.out" "$dir/highlights.scm"; then
+                echo "$dir/highlights.scm is out of date" >&2
+                stale=1
+            fi
+        else
+            mv "$tmp/$name.out" "$dir/highlights.scm"
+        fi
+    done
+    if [ "$stale" = 1 ]; then
+        echo "error: run \`just sync-queries save\` to keep your edits, or \`just sync-queries\` to drop them" >&2
+        exit 1
+    fi
+    if [ "$mode" = write ]; then
+        echo "Vendored ${#langs[@]} highlight queries into runtime/queries"
+    fi

@@ -1,0 +1,157 @@
+{
+  "version": 3,
+  "generatedAt": "2026-10-20T14:03:11Z",
+  "project": {
+    "id": "proj_7f3a91",
+    "name": "Storage sync",
+    "archived": false,
+    "owner": null,
+    "settings": {
+      "retention_days": 30,
+      "replication": 2.5,
+      "regions": ["us-east-1", "eu-west-1"],
+      "notify": {
+        "email": true,
+        "slack": "#storage-alerts",
+        "threshold": -0.75
+      }
+    }
+  },
+  "tasks": [
+    {
+      "id": 101,
+      "title": "Rotate \"primary\" credentials",
+      "done": false,
+      "tags": ["security", "ops"],
+      "estimate": 3,
+      "assignee": {
+        "login": "mira",
+        "displayName": "Mira Okafor"
+      }
+    },
+    {
+      "id": 102,
+      "title": "Backfill C:\\data\\archive into cold storage",
+      "done": true,
+      "tags": [],
+      "estimate": 8,
+      "assignee": null
+    },
+    {
+      "id": 103,
+      "title": "Investigate p99 latency regression",
+      "done": false,
+      "tags": ["perf"],
+      "estimate": 1.5e1,
+      "assignee": {
+        "login": "dev",
+        "displayName": "Dev Patel"
+      },
+      "notes": "Line one\nLine two\ttabbed \u00e9"
+    }
+  ],
+  "metrics": {
+    "requests": {
+      "total": 1834020,
+      "errors": 112,
+      "latency_ms": {
+        "p50": 12.4,
+        "p90": 48.0,
+        "p99": 310.25
+      }
+    },
+    "storage": {
+      "bytes": 8.1e12,
+      "objects": 4400213,
+      "growth": [
+        { "month": "2026-07", "bytes": 7.2e12 },
+        { "month": "2026-08", "bytes": 7.6e12 },
+        { "month": "2026-09", "bytes": 7.9e12 }
+      ]
+    }
+  },
+  "webhooks": [
+    {
+      "url": "https://hooks.example.com/storage",
+      "events": ["task.created", "task.closed"],
+      "secret": "whsec_0123456789abcdef",
+      "active": true,
+      "retries": {
+        "max": 5,
+        "backoffSeconds": [1, 5, 30, 120, 600]
+      }
+    },
+    {
+      "url": "https://ci.example.com/hooks/42",
+      "events": ["*"],
+      "secret": null,
+      "active": false,
+      "retries": {
+        "max": 0,
+        "backoffSeconds": []
+      }
+    }
+  ],
+  "members": [
+    {
+      "login": "mira",
+      "role": "admin",
+      "since": "2024-02-11",
+      "permissions": {
+        "read": true,
+        "write": true,
+        "admin": true
+      }
+    },
+    {
+      "login": "dev",
+      "role": "member",
+      "since": "2025-06-30",
+      "permissions": {
+        "read": true,
+        "write": true,
+        "admin": false
+      }
+    },
+    {
+      "login": "ops-bot",
+      "role": "service",
+      "since": "2025-01-01",
+      "permissions": {
+        "read": true,
+        "write": false,
+        "admin": false
+      }
+    }
+  ],
+  "labels": {
+    "env": "production",
+    "cost-center": "4410",
+    "tier": "gold"
+  },
+  "limits": {
+    "maxTasks": 10000,
+    "maxMembers": 50,
+    "maxWebhooks": 10,
+    "rateLimit": {
+      "perMinute": 600,
+      "burst": 100
+    }
+  },
+  "audit": [
+    {
+      "at": "2026-10-19T08:00:00Z",
+      "actor": "mira",
+      "action": "settings.update",
+      "diff": { "retention_days": [14, 30] }
+    },
+    {
+      "at": "2026-10-19T09:30:12Z",
+      "actor": "ops-bot",
+      "action": "webhook.disable",
+      "diff": { "active": [true, false] }
+    }
+  ],
+  "empty": {},
+  "matrix": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+}

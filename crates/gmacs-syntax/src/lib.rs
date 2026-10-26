@@ -2,6 +2,14 @@
 //! detection, parsing, highlighting, indentation and the structure that
 //! sexp, defun and comment commands use. It depends on `gmacs-text` only.
 
+pub mod highlight;
 pub mod language;
+pub mod parse;
+pub mod queries;
 
+pub use highlight::{Span, face_for_capture, highlight};
 pub use language::{Detected, IndentStrategy, LANGUAGES, Lang, Language, detect};
+pub use parse::{Notifier, SyntaxState, should_parse};
+pub use queries::{
+    HighlightQuery, highlight_query, reload_queries, set_query_dir, take_query_errors,
+};

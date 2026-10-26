@@ -1,0 +1,134 @@
+# Build rules for the sync worker and its tools.
+
+load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
+load("@rules_oci//oci:defs.bzl", "oci_image", "oci_push")
+load("//tools/build:defs.bzl", "gen_config", "lint_test")
+
+package(default_visibility = ["//storage:__subpackages__"])
+
+licenses(["notice"])
+
+exports_files(["config.yaml"])
+
+WORKER_SRCS = glob(
+    ["*.go"],
+    exclude = ["*_test.go"],
+)
+
+COMMON_DEPS = [
+    "//storage/cache",
+    "//storage/queue",
+    "@com_github_prometheus_client_golang//prometheus",
+]
+
+def _env_flags(env):
+    """Turns a dict of environment variables into linker flags."""
+    flags = []
+    for key, value in sorted(env.items()):
+        if not key.isupper():
+            fail("environment variable names must be upper case: %s" % key)
+        flags.append("-X main.%s=%s" % (key, value))
+    return flags
+
+go_library(
+    name = "worker_lib",
+    srcs = WORKER_SRCS,
+    importpath = "example.com/storage/worker",
+    deps = COMMON_DEPS + [
+        "//storage/upstream",
+        "@org_golang_x_sync//errgroup",
+    ],
+)
+
+go_binary(
+    name = "worker",
+    embed = [":worker_lib"],
+    gc_linkopts = _env_flags({
+        "Version": "1.14.2",
+        "Commit": "{STABLE_GIT_COMMIT}",
+    }),
+    pure = "on",
+    static = "on",
+    x_defs = {"main.buildMode": "release"},
+)
+
+go_test(
+    name = "worker_test",
+    size = "small",
+    srcs = glob(["*_test.go"]),
+    data = [
+        "testdata/config.yaml",
+        ":generated_config",
+    ],
+    embed = [":worker_lib"],
+    env = {"SYNC_TEST_TIMEOUT": "30s"},
+    shard_count = 4,
+    tags = ["unit"],
+    deps = [
+        "@com_github_google_go_cmp//cmp",
+        "@com_github_stretchr_testify//require",
+    ],
+)
+
+gen_config(
+    name = "generated_config",
+    src = "config.yaml",
+    out = "config.generated.json",
+    overrides = {
+        "queue.concurrency": 8,
+        "queue.backoff_ms": 250,
+        "tracing": False,
+        "upstream": None,
+    },
+)
+
+lint_test(
+    name = "config_lint",
+    srcs = [":generated_config"],
+    strict = True,
+)
+
+oci_image(
+    name = "image",
+    base = "@distroless_static",
+    entrypoint = ["/worker"],
+    env = {
+        "LOG_LEVEL": "info",
+    },
+    tars = [":worker_layer"],
+    visibility = ["//visibility:public"],
+)
+
+[
+    oci_push(
+        name = "push_" + region,
+        image = ":image",
+        remote_tags = ["latest", "1.14.2"],
+        repository = "registry.%s.example.com/storage/sync-worker" % region,
+    )
+    for region in [
+        "us-east-1",
+        "eu-west-1",
+    ]
+]
+
+filegroup(
+    name = "all_srcs",
+    srcs = glob(["**"]) + [
+        "BUILD.bazel",
+    ],
+    visibility = ["//:__pkg__"],
+)
+
+config_setting(
+    name = "debug",
+    values = {"compilation_mode": "dbg"},
+)
+
+alias(
+    name = "default",
+    actual = select({
+        ":debug": ":worker",
+        "//conditions:default": ":image",
+    }),
+)
