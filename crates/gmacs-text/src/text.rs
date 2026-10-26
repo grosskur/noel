@@ -324,6 +324,22 @@ impl Text {
         self.replace(range, "")
     }
 
+    /// Inserts at `pos`, moving every marker at `pos` after the inserted
+    /// text (`insert-before-markers`).
+    pub fn insert_before_markers(&mut self, pos: usize, s: &str) -> Result<u64, TextError> {
+        let at: Vec<MarkerId> = self
+            .markers
+            .iter()
+            .filter(|(_, m)| m.pos == pos)
+            .map(|(id, _)| id)
+            .collect();
+        let tick = self.replace(pos..pos, s)?;
+        for id in at {
+            self.markers[id].pos = pos + s.len();
+        }
+        Ok(tick)
+    }
+
     /// Inserts at point and leaves point after the inserted text, as
     /// Emacs's `insert` does.
     pub fn insert_at_point(&mut self, s: &str) -> Result<u64, TextError> {
