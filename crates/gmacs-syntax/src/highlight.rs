@@ -158,6 +158,8 @@ pub fn highlight_with(
             _ => winners.push(h),
         }
     }
+    // A node whose capture has no face shows the faces around it.
+    winners.retain(|w| w.face.is_some());
     order_equal_ranges(&mut winners);
 
     let mut spans: Vec<Span> = Vec::new();

@@ -54,8 +54,28 @@ fn gmacs_faces(lang: Lang, src: &str) -> Vec<Option<&'static str>> {
     let mut state = SyntaxState::new(lang);
     state.update(&text, Duration::from_secs(10));
     assert!(state.is_current());
+    let spans = highlight(&state, &text, 0..text.len());
+    // Sorted, not overlapping, not empty, and on character boundaries.
+    let mut end = 0;
+    for s in &spans {
+        assert!(end <= s.range.start && s.range.start < s.range.end, "{s:?}");
+        assert!(src.is_char_boundary(s.range.start) && src.is_char_boundary(s.range.end));
+        end = s.range.end;
+    }
+    // Highlighting part of the text gives the same faces there.
+    let mid = text.line_start(text.line_count() / 2);
+    let part = highlight(&state, &text, mid..text.len());
+    let tail: Vec<_> = spans
+        .iter()
+        .filter(|s| s.range.end > mid)
+        .map(|s| gmacs_syntax::Span {
+            range: s.range.start.max(mid)..s.range.end,
+            face: s.face,
+        })
+        .collect();
+    assert_eq!(part, tail);
     let mut by_byte = vec![None; src.len()];
-    for span in highlight(&state, &text, 0..text.len()) {
+    for span in spans {
         for f in &mut by_byte[span.range] {
             *f = Some(span.face);
         }

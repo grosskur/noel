@@ -38,6 +38,10 @@ pub struct SyntaxState {
     /// The budget of the last update, for the parse that brings a
     /// worker's tree up to date.
     budget: Duration,
+    /// Tests hold the next worker until they send on this channel's
+    /// sender.
+    #[cfg(test)]
+    gate: Option<Receiver<()>>,
 }
 
 struct Worker {
@@ -75,6 +79,8 @@ impl SyntaxState {
             worker: None,
             notifier: None,
             budget: Duration::from_millis(50),
+            #[cfg(test)]
+            gate: None,
         }
     }
 
@@ -189,9 +195,15 @@ impl SyntaxState {
         let cancel = Arc::new(AtomicBool::new(false));
         let stop = cancel.clone();
         let (tx, rx) = mpsc::channel();
+        #[cfg(test)]
+        let gate = self.gate.take();
         let spawned = thread::Builder::new()
             .name("gmacs-parse".into())
             .spawn(move || {
+                #[cfg(test)]
+                if let Some(gate) = gate {
+                    let _ = gate.recv();
+                }
                 let mut parser = new_parser(lang);
                 let mut progress = |_: &ParseState| {
                     if stop.load(Ordering::Relaxed) {
@@ -497,21 +509,28 @@ mod tests {
         assert!(state.is_current() && !state.is_parsing());
 
         // Putting every item in a module means reparsing all of them,
-        // which can't be done in no time.
+        // which can't be done in no time. The worker waits for `release`.
+        let (release, gate) = mpsc::channel();
+        state.gate = Some(gate);
         text.insert(0, "mod m {\n").unwrap();
         state.update(&text, Duration::ZERO);
         assert!(!state.is_current() && state.is_parsing());
-        // The old tree, edited to match.
+        // The old tree, edited to match, which highlighting can use.
         let root = state.tree().unwrap().root_node();
         assert_eq!(root.end_byte(), text.len());
+        let end = text.line_start(100);
+        let spans = crate::highlight::highlight(&state, &text, 0..end);
+        assert!(!spans.is_empty());
+        assert!(spans.iter().all(|s| s.range.end <= end));
 
         // Edits made while the worker runs are applied to its tree.
         text.insert(text.len(), "}\n").unwrap();
         text.insert(text.len(), "fn tail() {}\n").unwrap();
         state.update(&text, LONG);
-        assert!(!state.is_current());
+        assert!(!state.is_current() && !state.poll(&text));
         assert_eq!(state.tree().unwrap().root_node().end_byte(), text.len());
 
+        release.send(()).unwrap();
         wait(1);
         assert!(state.poll(&text));
         assert!(state.is_current() && !state.is_parsing());
@@ -525,11 +544,14 @@ mod tests {
         let mut state = SyntaxState::new(Lang::Rust);
         let (notify, wait) = notifier();
         state.set_notifier(notify);
+        let (release, gate) = mpsc::channel();
+        state.gate = Some(gate);
         state.update(&text, Duration::ZERO);
         assert!(state.tree().is_none() && state.is_parsing());
         text.insert(0, "// first\n").unwrap();
         state.update(&text, LONG);
         assert!(state.tree().is_none() && state.is_parsing());
+        release.send(()).unwrap();
         wait(1);
         assert!(state.poll(&text));
         assert!(state.is_current());
