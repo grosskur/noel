@@ -315,17 +315,17 @@ At least one oracle case per command, plus cases for interactions:
 
 ### Work
 
-- [ ] Translation from Emacs regex syntax (design §8.6), with errors that
+- [x] Translation from Emacs regex syntax (design §8.6), with errors that
       name the unsupported construct.
-- [ ] Search engine: forward and backward, literal and regex, case-folding
+- [x] Search engine: forward and backward, literal and regex, case-folding
       rules (`search-upper-case 'not-yanks`), and bounded searches.
-- [ ] isearch as a nested loop with its state stack: wrapping, failure
+- [x] isearch as a nested loop with its state stack: wrapping, failure
       handling, exit rules, lazy highlighting, and the saved mark (design
       §16).
-- [ ] `query-replace` and the regex version: prompts and history, every
+- [x] `query-replace` and the regex version: prompts and history, every
       answer key, case preservation, region limits, `\&` and `\N` in
       replacements, Emacs-identical undo grouping.
-- [ ] Line commands that use search: `how-many`, `flush-lines`, `keep-lines`.
+- [x] Line commands that use search: `how-many`, `flush-lines`, `keep-lines`.
 
 ### Commands
 
@@ -339,6 +339,9 @@ At least one oracle case per command, plus cases for interactions:
 
 - A regex corpus compared against `re-search-forward` in batch Emacs:
   common patterns from the author's history, plus generated patterns.
+  (Done with common patterns written for the corpus, as there is no
+  saved search history to draw on, and 400 generated ones; see
+  `tests/regex/`.)
 - Oracle cases for isearch key sequences: fail then wrap, `C-w` growth,
   `DEL` through failures, exit by a command key, `C-g` in both states.
 - Oracle cases for query-replace sessions with each answer, followed by undo.
