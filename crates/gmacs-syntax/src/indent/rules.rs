@@ -9,12 +9,17 @@
 //! This is the same idea as Emacs's tree-sitter indentation; the engine
 //! and tables are written for gmacs (design §4).
 //!
-//! Tables are Rust data:
+//! Tables are Rust data, as in Rust's:
 //!
 //! ```text
-//! rule(and(&[node_is(&["}"]), parent_is(&["block"])]), GrandParentBol, Lvl(0)),
-//! rule(parent_is(&["block"]), GrandParentBol, Lvl(1)),
+//! rule(node_is(&[")", "]", "}"]), ParentBol, Lvl(0)),
+//! rule(parent_is(&["source_file"]), Column0, Lvl(0)),
+//! rule(and(&[node_is(&["|"]), parent_is(&["or_pattern"])]), ParentBol, Lvl(0)),
+//! rule(Always, ParentBol, Lvl(1)),
 //! ```
+//!
+//! `Matcher::Pred` and `Anchor::Fn` take functions for what the rest of the
+//! language can't say.
 
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};

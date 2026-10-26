@@ -61,6 +61,7 @@ fn corpus() {
         .and_then(|s| s.parse().ok())
         .unwrap_or(0);
     let mut totals: BTreeMap<&str, (usize, common::Report)> = BTreeMap::new();
+    let mut spent: BTreeMap<&str, std::time::Duration> = BTreeMap::new();
     let mut retyped: BTreeMap<&str, common::Report> = BTreeMap::new();
     let mut shown: BTreeMap<&str, usize> = BTreeMap::new();
     let mut skipped: BTreeMap<&str, usize> = BTreeMap::new();
@@ -119,7 +120,9 @@ fn corpus() {
                     opts.offset = off;
                 }
             }
+            let started = std::time::Instant::now();
             let r = common::reindent_with(lang, &src, &opts, tabs);
+            *spent.entry(info.name).or_default() += started.elapsed();
             let n = shown.entry(info.name).or_default();
             let lines: Vec<&str> = src.split('\n').collect();
             for (line, want, have) in &r.failures {
@@ -174,8 +177,8 @@ fn corpus() {
 
     println!("repositories: {}", measured_repos.join(", "));
     println!(
-        "{:<11} {:>6} {:>8} {:>9} {:>7} {:>8} {:>9}",
-        "language", "files", "lines", "unchanged", "%", "kept", "1st cand"
+        "{:<11} {:>6} {:>8} {:>9} {:>7} {:>8} {:>9} {:>8}",
+        "language", "files", "lines", "unchanged", "%", "kept", "1st cand", "µs/line"
     );
     for (name, (files, r)) in &totals {
         let pct = 100.0 * r.unchanged as f64 / r.lines.max(1) as f64;
@@ -184,8 +187,10 @@ fn corpus() {
         } else {
             "-".into()
         };
+        // Parsing included.
+        let per_line = spent[name].as_secs_f64() * 1e6 / r.lines.max(1) as f64;
         println!(
-            "{name:<11} {files:>6} {:>8} {:>9} {pct:>6.2}% {:>8} {first:>9}",
+            "{name:<11} {files:>6} {:>8} {:>9} {pct:>6.2}% {:>8} {first:>9} {per_line:>8.1}",
             r.lines, r.unchanged, r.kept
         );
     }

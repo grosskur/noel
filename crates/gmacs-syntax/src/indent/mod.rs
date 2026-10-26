@@ -5,12 +5,13 @@
 //!
 //! Each language has one of the strategies of [`IndentStrategy`]:
 //!
-//! - rule tables ([`rules`]) for Go, Rust, JavaScript/TypeScript, JSON
-//!   and C, written for gmacs from each grammar's node types and checked
+//! - rule tables (`rules`) for Go, Rust, JavaScript/TypeScript, JSON and
+//!   C, written for gmacs from each grammar's node types and checked
 //!   against the formatters' output;
-//! - generic nesting ([`generic`]), also the fallback for the others;
-//! - cycling ([`cycle`]) for Python, Starlark and YAML;
-//! - recipe tabs for Makefiles ([`make`]).
+//! - generic nesting (`generic`), also the fallback for the others and
+//!   for code that doesn't parse;
+//! - cycling (`cycle`) for Python, Starlark and YAML;
+//! - recipe tabs for Makefiles (`make`).
 
 mod c;
 mod cycle;
@@ -216,13 +217,14 @@ fn skip_blanks(text: &Text, mut pos: usize) -> usize {
     pos
 }
 
-/// The token of `node` is a bracket.
+/// A bracket token's side.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Bracket {
     Open,
     Close,
 }
 
+/// Which side of a bracket `node` is, if it is a bracket token.
 pub(crate) fn bracket(node: Node) -> Option<Bracket> {
     if node.is_named() || node.is_missing() {
         return None;
