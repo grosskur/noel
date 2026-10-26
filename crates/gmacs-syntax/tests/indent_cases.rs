@@ -1,0 +1,190 @@
+//! Indentation cases that the round-trip samples can't show: blank lines
+//! (what `RET` gives before the user types), broken code, and lines a
+//! formatter would never leave misindented. In each case `@` marks the
+//! line to indent and is removed first.
+
+#[path = "indent/common.rs"]
+mod common;
+
+use gmacs_syntax::{IndentOptions, Indentation, Lang, indent_line};
+use gmacs_text::Text;
+
+fn indent(lang: Lang, src: &str) -> Indentation {
+    let line = src
+        .lines()
+        .position(|l| l.contains('@'))
+        .expect("a line marked with @");
+    let src = src.replacen('@', "", 1);
+    let tree = common::parse(lang, &src);
+    let text = Text::from_str(&src);
+    indent_line(lang, &tree, &text, line, &IndentOptions::new(lang, 8))
+}
+
+#[track_caller]
+fn col(lang: Lang, src: &str, want: usize) {
+    assert_eq!(indent(lang, src), Indentation::Column(want), "{src}");
+}
+
+#[track_caller]
+fn cycle(lang: Lang, src: &str, want: &[usize]) {
+    assert_eq!(
+        indent(lang, src),
+        Indentation::Cycle(want.to_vec()),
+        "{src}"
+    );
+}
+
+#[test]
+fn go_blank_lines() {
+    // After an opening brace, and between statements.
+    col(Lang::Go, "func f() {\n@\n}\n", 8);
+    col(Lang::Go, "func f() {\n\tx()\n@\n\ty()\n}\n", 8);
+    // At the end of a function that isn't closed yet.
+    col(Lang::Go, "func f() {\n\tif x {\n\t\ty()\n@", 16);
+    // After a case, for its statements; right after the switch's brace,
+    // for a case.
+    col(
+        Lang::Go,
+        "func f() {\n\tswitch x {\n\tcase 1:\n@\n\t}\n}\n",
+        16,
+    );
+    col(Lang::Go, "func f() {\n\tswitch x {\n@\n\t}\n}\n", 8);
+    col(
+        Lang::Go,
+        "func f() {\n\tswitch x {\n\tcase 1: // one\n@\n\tcase 2:\n\t}\n}\n",
+        16,
+    );
+    // Continuing an expression that ends with an operator.
+    col(Lang::Go, "func f() bool {\n\treturn a &&\n@\n}\n", 16);
+    col(
+        Lang::Go,
+        "func f() bool {\n\treturn a &&\n\t\tb &&\n@\n}\n",
+        16,
+    );
+    col(Lang::Go, "func f() {\n\tx.\n\t\tA().\n@\n}\n", 16);
+    // Inside an argument list that isn't closed.
+    col(Lang::Go, "func f() {\n\tfoo(a,\n@", 16);
+}
+
+#[test]
+fn go_closing_lines() {
+    col(
+        Lang::Go,
+        "func f() {\n\tif a ||\n\t\tb {\n\t\tc()\n@}\n}\n",
+        8,
+    );
+    col(Lang::Go, "func f() {\n\tx := []int{\n\t\t1,\n@}\n}\n", 8);
+}
+
+#[test]
+fn go_misindented_lines() {
+    col(Lang::Go, "func f() {\nx()\n@y()\n}\n", 8);
+    col(Lang::Go, "func f() {\n\t\t\t@x()\n}\n", 8);
+}
+
+#[test]
+fn go_comments_in_switch() {
+    let src = "func f() {\n\tswitch x {\n\tcase 1:\n\t\ta()\n@%s// c\n\tcase 2:\n\t}\n}\n";
+    // Either column is gofmt-clean before a case; anything else goes with
+    // the statements.
+    col(Lang::Go, &src.replace("%s", "\t"), 8);
+    col(Lang::Go, &src.replace("%s", "\t\t"), 16);
+    col(Lang::Go, &src.replace("%s", "   "), 16);
+}
+
+#[test]
+fn star_comments() {
+    col(Lang::Go, "func f() {\n\t/*\n@* x\n\t */\n}\n", 9);
+    // Without stars on the second line, the comment is left alone.
+    assert_eq!(indent(Lang::Go, "/*\nx\n@*/\n"), Indentation::Keep);
+}
+
+#[test]
+fn raw_strings_are_kept() {
+    assert_eq!(
+        indent(Lang::Go, "func f() {\n\tq := `\n@  select\n`\n}\n"),
+        Indentation::Keep
+    );
+}
+
+#[test]
+fn rust_lines() {
+    col(Lang::Rust, "fn f() {\n@\n}\n", 4);
+    col(
+        Lang::Rust,
+        "fn f() {\n    match x {\n        A => 1,\n@\n    }\n}\n",
+        8,
+    );
+    col(Lang::Rust, "fn f() {\n    let x = foo(\n@", 8);
+    // A return type too long for the signature's line.
+    col(
+        Lang::Rust,
+        "impl A {\n    fn f()\n    @-> u32 {\n        1\n    }\n}\n",
+        4,
+    );
+    col(
+        Lang::Rust,
+        "fn f() {\n    let Some(x) = y\n        .z()\n    @else {\n        return;\n    };\n}\n",
+        4,
+    );
+    col(
+        Lang::Rust,
+        "fn f() {\n    match x {\n        #[allow(unused)]\n        @A => 1,\n    }\n}\n",
+        8,
+    );
+    // In a macro's token tree, method calls continue the line before.
+    col(
+        Lang::Rust,
+        "fn f() {\n    assert!(\n        x\n            .y()\n@.z()\n    );\n}\n",
+        12,
+    );
+    col(
+        Lang::Rust,
+        "fn f() {\n    assert!(\n        x\n@.y()\n    );\n}\n",
+        12,
+    );
+}
+
+#[test]
+fn js_lines() {
+    col(Lang::TypeScript, "const x = {\n@\n};\n", 2);
+    col(
+        Lang::TypeScript,
+        "switch (x) {\n  case 1:\n    a();\n@\n}\n",
+        4,
+    );
+    col(
+        Lang::Tsx,
+        "const x = (\n  <div>\n    <p />\n@</div>\n);\n",
+        2,
+    );
+    // In a conditional's branch, dprint and Prettier differ: a line keeps
+    // Prettier's column, and gets dprint's otherwise.
+    let src = "const x = a\n  ? f({\n@%sb: 1,\n  })\n  : null;\n";
+    col(Lang::TypeScript, &src.replace("%s", "      "), 6);
+    col(Lang::TypeScript, &src.replace("%s", "    "), 4);
+    col(Lang::TypeScript, &src.replace("%s", ""), 4);
+}
+
+#[test]
+fn c_lines() {
+    col(Lang::C, "int\nf (void)\n{\n@\n}\n", 2);
+    col(
+        Lang::C,
+        "int\nf (void)\n{\n  if (x)\n    {\n@\n    }\n}\n",
+        6,
+    );
+    col(Lang::C, "int\nf (void)\n{\n  foo (a,\n@", 7);
+    col(Lang::C, "int\nf (void)\n{\n  x = 1;\n@#ifdef A\n}\n", 0);
+}
+
+#[test]
+fn json_lines() {
+    col(Lang::Json, "{\n  \"a\": [\n@\n  ]\n}\n", 4);
+    col(Lang::Json, "{\n  \"a\": [\n    1\n@]\n}\n", 2);
+}
+
+#[allow(dead_code)]
+fn unused() {
+    cycle(Lang::Python, "", &[]);
+}

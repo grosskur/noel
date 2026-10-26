@@ -3,12 +3,14 @@
 //! sexp, defun and comment commands use. It depends on `gmacs-text` only.
 
 pub mod highlight;
+pub mod indent;
 pub mod language;
 pub mod parse;
 pub mod queries;
 pub mod structure;
 
 pub use highlight::{Span, face_for_capture, highlight};
+pub use indent::{IndentOptions, Indentation, indent_line};
 pub use language::{Detected, IndentStrategy, LANGUAGES, Lang, Language, detect};
 pub use parse::{Notifier, SyntaxState, should_parse};
 pub use queries::{

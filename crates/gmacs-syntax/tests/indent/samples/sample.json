@@ -1,0 +1,30 @@
+{
+  "name": "sample",
+  "version": "1.0.0",
+  "empty": {},
+  "list": [],
+  "nested": {
+    "numbers": [
+      1,
+      2.5,
+      -3e10
+    ],
+    "matrix": [
+      [1, 2],
+      [
+        3,
+        4
+      ]
+    ],
+    "objects": [
+      {
+        "key": "value",
+        "flag": true
+      },
+      {
+        "key": null
+      }
+    ]
+  },
+  "text": "a string with \"quotes\" and a \\ backslash"
+}
