@@ -1,0 +1,371 @@
+//! Help commands, built from the command and setting registries.
+
+use crate::buffer::{BufferKind, Mode};
+use crate::cmd;
+use crate::command::{CmdError, CmdFlags, CmdResult, CommandId, CommandSpec, PrefixArg};
+use crate::editor::Editor;
+use crate::key::describe_keys;
+use crate::minibuffer::{HistKind, Require};
+use crate::settings::{SettingId, Source};
+use crate::window::QuitRestore;
+
+pub fn commands() -> Vec<CommandSpec> {
+    let n = CmdFlags::NONE;
+    vec![
+        cmd!(
+            "describe-key",
+            describe_key,
+            n,
+            "&optional KEY-LIST BUFFER UP-EVENT",
+            "Show the documentation of the command a key sequence runs."
+        ),
+        cmd!(
+            "describe-key-briefly",
+            describe_key_briefly,
+            n,
+            "&optional KEY INSERT UNTRANSLATED",
+            "Say in the echo area which command a key sequence runs."
+        ),
+        cmd!(
+            "describe-function",
+            describe_function,
+            n,
+            "FUNCTION",
+            "Show the documentation of a command."
+        ),
+        cmd!(
+            "describe-variable",
+            describe_variable,
+            n,
+            "VARIABLE &optional BUFFER FRAME",
+            "Show a setting's value, where it came from, and its documentation."
+        ),
+        cmd!(
+            "describe-bindings",
+            describe_bindings,
+            n,
+            "&optional PREFIX BUFFER",
+            "List every key binding active in the current buffer."
+        ),
+        cmd!(
+            "where-is",
+            where_is,
+            n,
+            "DEFINITION &optional INSERT",
+            "Say which keys run a command."
+        ),
+        cmd!(
+            "describe-mode",
+            describe_mode,
+            n,
+            "&optional BUFFER",
+            "Describe the current major mode and its key bindings."
+        ),
+        cmd!(
+            "view-echo-area-messages",
+            view_echo_area_messages,
+            n,
+            "",
+            "Show the *Messages* buffer, which logs every message shown."
+        ),
+        cmd!(
+            "help-for-help",
+            help_for_help,
+            n,
+            "",
+            "Summarize the help commands."
+        ),
+    ]
+}
+
+/// Fills `text` to `width` columns at spaces, keeping blank lines.
+fn fill(text: &str, width: usize) -> String {
+    let mut out = String::new();
+    let mut col = 0;
+    for (i, word) in text.split(' ').enumerate() {
+        let w = unicode_width::UnicodeWidthStr::width(word);
+        if i > 0 {
+            if col + 1 + w > width {
+                out.push('\n');
+                col = 0;
+            } else {
+                out.push(' ');
+                col += 1;
+            }
+        }
+        out.push_str(word);
+        col += w;
+    }
+    out
+}
+
+/// Shows `text` in `*Help*` in another window, as `help-mode` buffers are
+/// shown.
+pub fn show_help(ed: &mut Editor, text: &str) {
+    let hb = ed.get_buffer_create("*Help*", BufferKind::Help, Mode::Help);
+    ed.buf_mut(hb).set_contents(text);
+    ed.buf_mut(hb).text.set_modified(false);
+    ed.buf_mut(hb).text.set_read_only(true);
+    let (w, _created) = crate::commands::windows::display_buffer(ed, hb);
+    ed.set_window_start(w, 0);
+    ed.set_window_point(w, 0);
+    let msg = match ed.win(w).quit_restore {
+        Some(QuitRestore::Delete) => "Type q in help window to delete it",
+        _ => "Type q in help window to restore its previous buffer",
+    };
+    ed.message(msg);
+}
+
+/// The keys bound to a command in the global map, for "It is bound to".
+fn bindings_of(ed: &Editor, id: CommandId) -> Vec<String> {
+    ed.keymaps
+        .where_is(ed.global_map, id)
+        .iter()
+        .map(|k| describe_keys(k))
+        .collect()
+}
+
+fn command_help(ed: &Editor, id: CommandId, header: &str) -> String {
+    let spec = ed.commands.get(id);
+    let mut s = fill(header, 70);
+    s.push_str("\n\n");
+    let keys = bindings_of(ed, id);
+    if !keys.is_empty() {
+        s.push_str(&fill(&format!("It is bound to {}.", keys.join(", ")), 70));
+        s.push_str("\n\n");
+    }
+    if spec.args.is_empty() {
+        s.push_str(&format!("({})\n\n", spec.name));
+    } else {
+        s.push_str(&format!("({} {})\n\n", spec.name, spec.args));
+    }
+    s.push_str(&strip_command_keys(ed, spec.doc));
+    s.push('\n');
+    s
+}
+
+/// Replaces `\\[command]` in doc strings with its key, as
+/// `substitute-command-keys` does.
+fn strip_command_keys(ed: &Editor, doc: &str) -> String {
+    let mut out = String::new();
+    let mut rest = doc;
+    while let Some(i) = rest.find("\\[") {
+        out.push_str(&rest[..i]);
+        let after = &rest[i + 2..];
+        let Some(j) = after.find(']') else {
+            out.push_str(&rest[i..]);
+            return out;
+        };
+        let name = &after[..j];
+        let keys = ed
+            .commands
+            .lookup(name)
+            .map(|id| bindings_of(ed, id))
+            .unwrap_or_default();
+        match keys.first() {
+            Some(k) => out.push_str(k),
+            None => out.push_str(&format!("M-x {name}")),
+        }
+        rest = &after[j + 1..];
+    }
+    out.push_str(rest);
+    out.replace('`', "‘").replace("'", "’").replace("‘‘", "``")
+}
+
+fn describe_command_at_keys(
+    ed: &Editor,
+    keys: &[crate::key::Key],
+    cmd: Option<CommandId>,
+) -> Result<(String, CommandId), String> {
+    let desc = describe_keys(keys);
+    match cmd {
+        None => Err(format!("{desc} is undefined")),
+        Some(id) => {
+            let name = ed.commands.get(id).name;
+            Ok((
+                format!(
+                    "{desc} runs the command {name} (found in global-map), which is an interactive command in ‘gmacs’."
+                ),
+                id,
+            ))
+        }
+    }
+}
+
+pub fn describe_key(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let (keys, cmd) = ed
+        .read_key_sequence_with_prompt("Describe the following key, mouse click, or menu item: ")?;
+    match describe_command_at_keys(ed, &keys, cmd) {
+        Err(m) => {
+            ed.message(m);
+            Ok(())
+        }
+        Ok((header, id)) => {
+            let text = command_help(ed, id, &header);
+            show_help(ed, &text);
+            Ok(())
+        }
+    }
+}
+
+pub fn describe_key_briefly(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let (keys, cmd) = ed.read_key_sequence_with_prompt(
+        "Describe the following key, mouse click, or menu item briefly: ",
+    )?;
+    let desc = describe_keys(&keys);
+    match cmd {
+        None => ed.message(format!("{desc} is undefined")),
+        Some(id) => {
+            let name = ed.commands.get(id).name;
+            ed.message(format!("{desc} runs the command {name}"));
+        }
+    }
+    Ok(())
+}
+
+fn read_command_name(ed: &mut Editor, prompt: &str) -> Result<CommandId, CmdError> {
+    let names = ed.commands.names();
+    let p = format!("{prompt}: ");
+    let name = ed.completing_read(&p, names, Require::Yes, "", HistKind::Function, Vec::new())?;
+    ed.commands
+        .lookup(&name)
+        .ok_or_else(|| CmdError::user(format!("No such command: {name}")))
+}
+
+pub fn describe_function(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let id = read_command_name(ed, "Describe function")?;
+    let name = ed.commands.get(id).name;
+    let text = command_help(
+        ed,
+        id,
+        &format!("{name} is an interactive command in ‘gmacs’."),
+    );
+    show_help(ed, &text);
+    Ok(())
+}
+
+pub fn describe_variable(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let names: Vec<String> = SettingId::ALL
+        .iter()
+        .map(|id| id.name().to_string())
+        .collect();
+    let name = ed.completing_read(
+        "Describe variable: ",
+        names,
+        Require::Yes,
+        "",
+        HistKind::Variable,
+        Vec::new(),
+    )?;
+    let id = SettingId::from_name(&name)
+        .ok_or_else(|| CmdError::user(format!("No such variable: {name}")))?;
+    let b = ed.current;
+    let (v, src) = ed.settings.lookup(id, Some(&ed.buf(b).local), None);
+    let spec = id.spec();
+    let mut s = format!("{name} is a variable defined in ‘gmacs’.\n\n");
+    let where_ = match &src {
+        Source::Runtime if spec.scope == crate::settings::Scope::PerBuffer => {
+            format!("Its value in buffer ‘{}’ is {v}", ed.buf(b).name)
+        }
+        _ => format!("Its value is {v}"),
+    };
+    s.push_str(&where_);
+    s.push('\n');
+    let origin = match src {
+        Source::Default => "the built-in default".to_string(),
+        Source::LanguageDefault(l) => format!("the built-in default for {l}"),
+        Source::UserConfig => "your config file".to_string(),
+        Source::UserConfigLanguage(l) => format!("your config file's [language.{l}]"),
+        Source::ProjectConfig(p) => format!("the project config {}", p.display()),
+        Source::Runtime => "set in this session".to_string(),
+    };
+    s.push_str(&format!("It comes from {origin}.\n"));
+    if spec.scope == crate::settings::Scope::PerBuffer {
+        s.push_str("\n  Automatically becomes buffer-local when set.\n");
+    }
+    let default = ed.settings.default_value(id);
+    if default != v {
+        s.push_str(&format!("\nOriginal value was {default}\n"));
+    }
+    s.push_str("\nDocumentation:\n");
+    s.push_str(&strip_command_keys(ed, spec.doc));
+    s.push('\n');
+    show_help(ed, &s);
+    Ok(())
+}
+
+pub fn describe_bindings(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let mut s = String::from("Key             Binding\n\n");
+    let mut sections = Vec::new();
+    if let Some(m) = crate::keymaps::mode_map(ed, ed.cur().mode) {
+        sections.push((format!("{} Mode Bindings", ed.cur().mode.name()), m));
+    }
+    sections.push(("Global Bindings".to_string(), ed.global_map));
+    for (title, map) in sections {
+        s.push_str(&format!("{title}:\n\n"));
+        for (keys, id) in ed.keymaps.bindings(map) {
+            let k = describe_keys(&keys);
+            let name = ed.commands.get(id).name;
+            if name == "self-insert-command" {
+                continue;
+            }
+            s.push_str(&format!("{k:<16}{name}\n"));
+        }
+        s.push('\n');
+    }
+    show_help(ed, &s);
+    Ok(())
+}
+
+pub fn where_is(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let id = read_command_name(ed, "Where is command")?;
+    let name = ed.commands.get(id).name;
+    let keys = bindings_of(ed, id);
+    if keys.is_empty() {
+        ed.message(format!("{name} is not on any key"));
+    } else {
+        ed.message(format!("{name} is on {}", keys.join(", ")));
+    }
+    Ok(())
+}
+
+pub fn describe_mode(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let mode = ed.cur().mode;
+    let mut s = format!(
+        "The major mode is {} mode, defined in ‘gmacs’:\n\n",
+        mode.name()
+    );
+    s.push_str(match mode {
+        crate::buffer::Mode::Text => "Major mode for editing text written for humans to read.\nTAB indents like the previous nonblank line (`indent-relative').\n",
+        crate::buffer::Mode::Help => "Major mode for viewing help text.\nq leaves the help window; SPC and DEL scroll.\n",
+        crate::buffer::Mode::BufferMenu => "Major mode for the buffer menu.\nd marks a buffer for killing, s for saving, u unmarks, and x does it.\nRET shows the buffer on the line.\n",
+        crate::buffer::Mode::Completions => "Major mode for the list of completions.\nRET chooses the completion at point.\n",
+        crate::buffer::Mode::Messages => "Major mode for the log of echo-area messages.\n",
+        _ => "Major mode with no special features.\n",
+    });
+    s.push_str(&format!("\nIn this mode, ‘{}’ runs.\n", mode.command()));
+    show_help(ed, &strip_command_keys(ed, &s));
+    Ok(())
+}
+
+pub fn view_echo_area_messages(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let mb = ed.messages;
+    let (w, _) = crate::commands::windows::display_buffer(ed, mb);
+    let len = ed.buf(mb).len();
+    ed.set_window_point(w, len);
+    Ok(())
+}
+
+pub fn help_for_help(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let text = "Help commands:\n\n\
+C-h b  list key bindings (describe-bindings)\n\
+C-h c  say which command a key runs (describe-key-briefly)\n\
+C-h e  show the *Messages* log (view-echo-area-messages)\n\
+C-h f  describe a command (describe-function)\n\
+C-h k  describe the command a key runs (describe-key)\n\
+C-h m  describe the current mode (describe-mode)\n\
+C-h v  describe a setting (describe-variable)\n\
+C-h w  say which keys run a command (where-is)\n";
+    show_help(ed, text);
+    Ok(())
+}

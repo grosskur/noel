@@ -1,0 +1,928 @@
+//! The minibuffer (design §12): prompts as nested command loops, history,
+//! and completion.
+
+use std::collections::HashMap;
+use std::path::PathBuf;
+
+use crate::buffer::{BufferKind, Mode};
+use crate::command::{CmdError, CmdResult};
+use crate::completion::{self, Table, Try};
+use crate::editor::{Editor, Input};
+use crate::key::{Key, KeyCode};
+use crate::keymap::KeymapId;
+use crate::settings::s;
+use crate::window::WindowId;
+
+/// Separate history lists, as Emacs keeps them per kind of input.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum HistKind {
+    Minibuffer,
+    Command,
+    File,
+    Buffer,
+    Variable,
+    Function,
+    Shell,
+    Compile,
+    QueryReplace,
+    Regexp,
+    YesOrNo,
+    KillRing,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Histories {
+    /// Newest first.
+    pub lists: HashMap<HistKind, Vec<String>>,
+}
+
+impl Histories {
+    pub fn get(&self, k: HistKind) -> &[String] {
+        self.lists.get(&k).map_or(&[], Vec::as_slice)
+    }
+
+    /// `add-to-history`: skips a repeat of the newest entry.
+    pub fn add(&mut self, k: HistKind, s: &str, max: usize) {
+        let l = self.lists.entry(k).or_default();
+        if l.first().is_some_and(|f| f == s) || s.is_empty() {
+            return;
+        }
+        l.insert(0, s.to_string());
+        l.truncate(max.max(1));
+    }
+}
+
+/// What `RET` requires of the input (`require-match`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Require {
+    No,
+    Yes,
+    /// Ask for confirmation of a non-matching input after completion
+    /// (`confirm-after-completion`).
+    ConfirmAfterCompletion,
+}
+
+/// Completion for one read.
+#[derive(Clone, Debug)]
+pub struct Completer {
+    pub table: Table,
+    pub require: Require,
+    /// Annotations shown after candidates in `*Completions*` (`M-x` shows
+    /// key bindings).
+    pub annotations: HashMap<String, String>,
+}
+
+/// The state of an active minibuffer read.
+#[derive(Clone, Debug)]
+pub struct MiniState {
+    pub prompt: String,
+    pub keymap: KeymapId,
+    pub completion: Option<Completer>,
+    pub history: Option<HistKind>,
+    /// 0 is the input being edited; n is the nth history element; negative
+    /// is the nth default (future history).
+    pub history_pos: i64,
+    pub saved_input: Option<String>,
+    pub defaults: Vec<String>,
+    /// The window selected before the minibuffer (`minibuffer-selected-window`).
+    pub selected_window: WindowId,
+    /// File-name input: dim the part before a `//` or `/~`.
+    pub file_names: bool,
+    pub shadow_end: Option<usize>,
+    /// The `*Completions*` window, and whether it was created for it.
+    pub completions_window: Option<(WindowId, bool)>,
+    /// Buffer tick and point at the last `TAB` (`completion--attempt-state`).
+    pub last_tab_state: Option<(u64, usize)>,
+    /// The candidate selected in `*Completions*` with `M-<down>`.
+    pub selected_candidate: Option<usize>,
+    pub candidates: Vec<String>,
+    /// Where point goes after inserting a history element
+    /// (`minibuffer-temporary-goal-position`): `Some(0)` if point was at
+    /// the start of the input when history browsing began.
+    pub history_goal: Option<usize>,
+}
+
+/// Options for [`Editor::read_from_minibuffer`].
+#[derive(Clone, Debug)]
+pub struct ReadOpts {
+    pub initial: String,
+    pub keymap: Option<KeymapId>,
+    pub completion: Option<Completer>,
+    pub history: Option<HistKind>,
+    pub defaults: Vec<String>,
+    pub file_names: bool,
+}
+
+impl Default for ReadOpts {
+    fn default() -> ReadOpts {
+        ReadOpts {
+            initial: String::new(),
+            keymap: None,
+            completion: None,
+            history: Some(HistKind::Minibuffer),
+            defaults: Vec::new(),
+            file_names: false,
+        }
+    }
+}
+
+/// `format-prompt`: `"Switch to buffer (default foo): "`.
+pub fn format_prompt(prompt: &str, default: Option<&str>) -> String {
+    match default {
+        Some(d) if !d.is_empty() => format!("{prompt} (default {d}): "),
+        _ => format!("{prompt}: "),
+    }
+}
+
+impl Editor {
+    fn keymap(&self, name: &str) -> KeymapId {
+        self.keymaps
+            .by_name(name)
+            .unwrap_or_else(|| panic!("no keymap {name}"))
+    }
+
+    /// Reads a string in the minibuffer (`read-from-minibuffer`).
+    pub fn read_from_minibuffer(
+        &mut self,
+        prompt: &str,
+        opts: ReadOpts,
+    ) -> Result<String, CmdError> {
+        self.read_from_minibuffer_at(prompt, opts, None)
+    }
+
+    /// Like [`Editor::read_from_minibuffer`], with point starting at byte
+    /// `point` of the initial input instead of its end.
+    pub fn read_from_minibuffer_at(
+        &mut self,
+        prompt: &str,
+        opts: ReadOpts,
+        point: Option<usize>,
+    ) -> Result<String, CmdError> {
+        if self.mini.is_some() && !self.get::<s::EnableRecursiveMinibuffers>() {
+            return Err(CmdError::user(
+                "Command attempted to use minibuffer while in minibuffer",
+            ));
+        }
+        if self.exiting.is_some() || self.input_closed {
+            return Err(CmdError::Quit);
+        }
+        let keymap = opts.keymap.unwrap_or_else(|| {
+            let name = match opts.completion.as_ref().map(|c| c.require) {
+                None => "minibuffer-local-map",
+                Some(Require::No) if opts.file_names => "minibuffer-local-filename-completion-map",
+                Some(Require::No) => "minibuffer-local-completion-map",
+                Some(_) if opts.file_names => "minibuffer-local-filename-must-match-map",
+                Some(_) => "minibuffer-local-must-match-map",
+            };
+            self.keymap(name)
+        });
+        // Save what the command loop of the reading command needs back
+        // (Emacs's `call-interactively` and `read_minibuf` do this).
+        let saved = (
+            self.this_command,
+            self.last_command,
+            self.current_prefix_arg,
+            self.this_command_keys.clone(),
+        );
+        let saved_selected = self.selected;
+        let mb = self.minibuffer;
+        self.buf_mut(mb).set_contents(&opts.initial);
+        let len = self.buf(mb).len();
+        self.buf_mut(mb).text.set_point(len);
+        self.buf_mut(mb).text.set_undo_enabled(true);
+        self.buf_mut(mb).text.set_modified(false);
+        self.mini = Some(MiniState {
+            prompt: prompt.to_string(),
+            keymap,
+            completion: opts.completion,
+            history: opts.history,
+            history_pos: 0,
+            saved_input: None,
+            defaults: opts.defaults,
+            selected_window: saved_selected,
+            file_names: opts.file_names,
+            shadow_end: None,
+            completions_window: None,
+            last_tab_state: None,
+            selected_candidate: None,
+            candidates: Vec::new(),
+            history_goal: None,
+        });
+        self.update_shadow();
+        self.echo.message = None;
+        self.echo.minibuffer_message = None;
+        let (mw, mb_len) = (
+            self.mini_window,
+            point.unwrap_or(self.buf(mb).len()).min(self.buf(mb).len()),
+        );
+        let pm = self.win(mw).point;
+        self.buf_mut(mb).text.set_marker(pm, mb_len);
+        self.select_window(mw);
+        self.needs_redisplay = true;
+
+        let result = self.recursive_edit();
+
+        self.hide_completions();
+        let contents = self.buf(mb).contents();
+        let history = self.mini.as_ref().and_then(|m| m.history);
+        self.mini = None;
+        self.buf_mut(mb).set_contents("");
+        self.echo.minibuffer_message = None;
+        self.mini_height = 1;
+        if self.windows.contains_key(saved_selected) && self.tree.contains(saved_selected) {
+            self.select_window(saved_selected);
+        } else {
+            let w = self.tree.leaves()[0];
+            self.select_window(w);
+        }
+        (
+            self.this_command,
+            self.last_command,
+            self.current_prefix_arg,
+            self.this_command_keys,
+        ) = saved;
+        self.needs_redisplay = true;
+        result?;
+        if let Some(h) = history {
+            let max = self.get::<s::HistoryLength>() as usize;
+            self.histories.add(h, &contents, max);
+        }
+        Ok(contents)
+    }
+
+    /// `read-string`.
+    pub fn read_string(
+        &mut self,
+        prompt: &str,
+        default: Option<&str>,
+        history: HistKind,
+    ) -> Result<String, CmdError> {
+        let opts = ReadOpts {
+            history: Some(history),
+            defaults: default.map(|d| vec![d.to_string()]).unwrap_or_default(),
+            ..ReadOpts::default()
+        };
+        let s = self.read_from_minibuffer(prompt, opts)?;
+        Ok(if s.is_empty() {
+            default.unwrap_or("").to_string()
+        } else {
+            s
+        })
+    }
+
+    /// `completing-read`. An empty answer returns the first default.
+    pub fn completing_read(
+        &mut self,
+        prompt: &str,
+        candidates: Vec<String>,
+        require: Require,
+        initial: &str,
+        history: HistKind,
+        defaults: Vec<String>,
+    ) -> Result<String, CmdError> {
+        let completer = Completer {
+            table: Table::List(candidates),
+            require,
+            annotations: HashMap::new(),
+        };
+        self.completing_read_with(prompt, completer, initial, history, defaults)
+    }
+
+    pub fn completing_read_with(
+        &mut self,
+        prompt: &str,
+        completer: Completer,
+        initial: &str,
+        history: HistKind,
+        defaults: Vec<String>,
+    ) -> Result<String, CmdError> {
+        let first = defaults.first().cloned();
+        let opts = ReadOpts {
+            initial: initial.to_string(),
+            completion: Some(completer),
+            history: Some(history),
+            defaults,
+            ..ReadOpts::default()
+        };
+        let s = self.read_from_minibuffer(prompt, opts)?;
+        Ok(if s.is_empty() {
+            first.unwrap_or_default()
+        } else {
+            s
+        })
+    }
+
+    /// `read-file-name`: the prompt starts with `dir` abbreviated. Returns
+    /// the expanded file name. `must_match` requires an existing file.
+    pub fn read_file_name(
+        &mut self,
+        prompt: &str,
+        dir: Option<PathBuf>,
+        default: Option<PathBuf>,
+        must_match: bool,
+        initial: Option<&str>,
+    ) -> Result<PathBuf, CmdError> {
+        let dir = dir.unwrap_or_else(|| self.cur().default_directory.clone());
+        let mut dir_str = self.abbreviate(&dir);
+        if !dir_str.ends_with('/') {
+            dir_str.push('/');
+        }
+        let init = match initial {
+            Some(i) => format!("{dir_str}{i}"),
+            None => dir_str.clone(),
+        };
+        let ignored = self.get::<s::CompletionIgnoredExtensions>();
+        let completer = Completer {
+            table: Table::Files {
+                cwd: dir.clone(),
+                home: self.options.paths.home.clone(),
+                ignored,
+            },
+            require: if must_match {
+                Require::Yes
+            } else {
+                Require::ConfirmAfterCompletion
+            },
+            annotations: HashMap::new(),
+        };
+        let defaults: Vec<String> = default
+            .as_ref()
+            .map(|d| vec![self.abbreviate(d)])
+            .unwrap_or_default();
+        let keymap = Some(self.keymap(if must_match {
+            "minibuffer-local-filename-must-match-map"
+        } else {
+            "minibuffer-local-filename-completion-map"
+        }));
+        let opts = ReadOpts {
+            initial: init.clone(),
+            keymap,
+            completion: Some(completer),
+            history: Some(HistKind::File),
+            defaults,
+            file_names: true,
+        };
+        let point_after_dir = initial.map(|_| dir_str.len());
+        let s = self.read_from_minibuffer_at(prompt, opts, point_after_dir)?;
+        // An unchanged initial input means the default, if there is one.
+        if let Some(d) = default
+            && (s == init || s.is_empty())
+        {
+            return Ok(d);
+        }
+        let home = self.options.paths.home.clone();
+        Ok(completion::expand_file_name(&s, &dir, home.as_deref()))
+    }
+
+    /// `read-buffer`, completing over buffer names.
+    pub fn read_buffer(
+        &mut self,
+        prompt: &str,
+        default: Option<&str>,
+        require_match: bool,
+    ) -> Result<String, CmdError> {
+        let names: Vec<String> = self
+            .buffer_list
+            .iter()
+            .map(|&b| self.buf(b).name.clone())
+            .filter(|n| !n.starts_with(' '))
+            .collect();
+        let p = format_prompt(prompt, default);
+        let require = if require_match {
+            Require::Yes
+        } else {
+            Require::No
+        };
+        self.completing_read(
+            &p,
+            names,
+            require,
+            "",
+            HistKind::Buffer,
+            default.map(|d| vec![d.to_string()]).unwrap_or_default(),
+        )
+    }
+
+    /// `y-or-n-p`: asks `prompt (y or n) ` in the minibuffer. Afterwards the
+    /// echo area shows the question and the answer.
+    pub fn y_or_n_p(&mut self, prompt: &str) -> Result<bool, CmdError> {
+        let mut p = prompt.to_string();
+        if !p.is_empty() && !p.ends_with(' ') {
+            p.push(' ');
+        }
+        p.push_str("(y or n) ");
+        let km = self.keymap("y-or-n-p-map");
+        let opts = ReadOpts {
+            keymap: Some(km),
+            history: Some(HistKind::YesOrNo),
+            ..ReadOpts::default()
+        };
+        let answer = self.read_from_minibuffer(&p, opts)?;
+        let yes = matches!(answer.as_str(), "y" | "Y");
+        self.message(format!("{p}{}", if yes { 'y' } else { 'n' }));
+        Ok(yes)
+    }
+
+    /// Reads one key, showing `prompt` in the echo area (`read-key`).
+    pub fn read_key(&mut self, prompt: Option<&str>) -> Result<Key, CmdError> {
+        if let Some(p) = prompt {
+            self.message_nolog(p);
+        }
+        loop {
+            match self.read_input(None) {
+                Ok(Input::Key(k)) => {
+                    if prompt.is_some() {
+                        self.clear_message();
+                    }
+                    return Ok(k);
+                }
+                Ok(Input::Paste(_)) => continue,
+                Err(_) => return Err(CmdError::Quit),
+            }
+        }
+    }
+
+    /// Reads a key sequence, as `C-h k` does, echoing as it goes.
+    pub fn read_key_sequence_with_prompt(
+        &mut self,
+        prompt: &str,
+    ) -> Result<(crate::key::KeySeq, Option<crate::command::CommandId>), CmdError> {
+        self.message_nolog(prompt);
+        let r = self.read_key_sequence();
+        self.clear_message();
+        r.map_err(|_| CmdError::Quit)
+    }
+
+    /// `read-multiple-choice`-style prompt for one of `choices` (keys), as
+    /// `kill-buffer` and `save-some-buffers` ask. `C-g` quits; other keys
+    /// ask again.
+    pub fn read_char_choice(&mut self, prompt: &str, choices: &[char]) -> Result<char, CmdError> {
+        loop {
+            self.message_nolog(prompt);
+            let k = self.read_key(None)?;
+            self.clear_message();
+            if k == Key::ctrl('g') {
+                return Err(CmdError::Quit);
+            }
+            let c = match k.code {
+                KeyCode::Char(c) if k.mods.is_empty() => c,
+                KeyCode::Del => '\u{7f}',
+                KeyCode::Ret => '\r',
+                KeyCode::Esc => '\u{1b}',
+                _ => {
+                    self.ding();
+                    continue;
+                }
+            };
+            if choices.contains(&c) {
+                return Ok(c);
+            }
+            self.ding();
+        }
+    }
+
+    // ----------------------------------------------------------------
+    // Minibuffer editing support.
+
+    pub fn minibuffer_contents(&self) -> String {
+        self.buf(self.minibuffer).contents()
+    }
+
+    pub fn set_minibuffer_contents(&mut self, s: &str) {
+        let mb = self.minibuffer;
+        let len = self.buf(mb).len();
+        let _ = self.buf_mut(mb).text.replace(0..len, s);
+        let len = self.buf(mb).len();
+        self.buf_mut(mb).text.set_point(len);
+        self.update_shadow();
+    }
+
+    /// Recomputes the dimmed part of a file name.
+    pub fn update_shadow(&mut self) {
+        let contents = self.minibuffer_contents();
+        if let Some(m) = &mut self.mini
+            && m.file_names
+        {
+            let e = completion::shadow_end(&contents);
+            m.shadow_end = if e > 0 { Some(e) } else { None };
+        }
+    }
+
+    /// Shows a bracketed message after the minibuffer input
+    /// (`minibuffer-message`).
+    pub fn minibuffer_message(&mut self, msg: &str) {
+        let timeout = self.get::<s::MinibufferMessageTimeout>() as u64;
+        self.echo.minibuffer_message = Some((
+            format!(" [{msg}]"),
+            Some(std::time::Instant::now() + std::time::Duration::from_secs(timeout)),
+        ));
+        self.needs_redisplay = true;
+    }
+
+    /// Completion text: the minibuffer contents with any file-name shadow
+    /// removed.
+    fn completion_input(&self) -> (usize, String) {
+        let contents = self.minibuffer_contents();
+        let start = self.mini.as_ref().and_then(|m| m.shadow_end).unwrap_or(0);
+        (start, contents[start..].to_string())
+    }
+
+    /// `minibuffer-complete` (`TAB`).
+    pub fn minibuffer_complete(&mut self) -> CmdResult {
+        self.this_command = Some("completion-at-point");
+        let Some(m) = &self.mini else { return Ok(()) };
+        let Some(comp) = m.completion.clone() else {
+            return Ok(());
+        };
+        let tick = self.buf(self.minibuffer).text.tick();
+        let pt = self.buf(self.minibuffer).point();
+        let state = Some((tick, pt));
+        let repeat = m.last_tab_state == state;
+        if let Some(m) = &mut self.mini {
+            m.last_tab_state = state;
+        }
+        if repeat
+            && self
+                .mini
+                .as_ref()
+                .and_then(|m| m.completions_window)
+                .is_some()
+        {
+            // A repeated TAB scrolls the completions window.
+            if let Some((w, _)) = self.mini.as_ref().and_then(|m| m.completions_window) {
+                crate::commands::scroll::scroll_window_or_wrap(self, w);
+            }
+            return Ok(());
+        }
+        self.do_completion(&comp, false);
+        Ok(())
+    }
+
+    /// `completion--do-completion`. Returns Emacs's MCE bits.
+    fn do_completion(&mut self, comp: &Completer, expect_exact: bool) -> u8 {
+        let (start, input) = self.completion_input();
+        match comp.table.try_complete(&input) {
+            Try::NoMatch => {
+                self.hide_completions();
+                self.ding();
+                self.minibuffer_message("No match");
+                0b000
+            }
+            Try::Unique => {
+                self.hide_completions();
+                let mb = self.minibuffer;
+                let len = self.buf(mb).len();
+                self.buf_mut(mb).text.set_point(len);
+                if !expect_exact {
+                    self.minibuffer_message("Sole completion");
+                }
+                0b001
+            }
+            Try::Completed(c) => {
+                let completed = c != input;
+                if completed {
+                    let full = format!("{}{}", &self.minibuffer_contents()[..start], c);
+                    self.set_minibuffer_contents(&full);
+                } else {
+                    let mb = self.minibuffer;
+                    let len = self.buf(mb).len();
+                    self.buf_mut(mb).text.set_point(len);
+                }
+                let exact = comp.table.test(&c);
+                if completed {
+                    self.hide_completions();
+                    0b100 | 0b010 | if exact { 0b001 } else { 0 }
+                } else if !exact {
+                    if self.get::<s::CompletionAutoHelp>() {
+                        self.minibuffer_completion_help();
+                    } else {
+                        self.minibuffer_message("Next char not unique");
+                    }
+                    0b010
+                } else {
+                    if self.last_command == Some("completion-at-point")
+                        && self.get::<s::CompletionAutoHelp>()
+                    {
+                        self.minibuffer_completion_help();
+                    }
+                    if !expect_exact {
+                        self.minibuffer_message("Complete, but not unique");
+                    }
+                    0b011
+                }
+            }
+        }
+    }
+
+    /// `minibuffer-complete-and-exit` (`RET` with completion).
+    pub fn minibuffer_complete_and_exit(&mut self) -> CmdResult {
+        if self.choose_selected_completion() {
+            return Ok(());
+        }
+        let Some(m) = &self.mini else { return Ok(()) };
+        let Some(comp) = m.completion.clone() else {
+            self.exit_minibuffer();
+            return Ok(());
+        };
+        let (_, input) = self.completion_input();
+        match comp.require {
+            Require::No => {
+                self.exit_minibuffer();
+            }
+            Require::ConfirmAfterCompletion => {
+                let exists = input.is_empty() || comp.table.test(&input);
+                let after_completion = matches!(
+                    self.last_command,
+                    Some(
+                        "completion-at-point" | "minibuffer-complete" | "minibuffer-complete-word"
+                    )
+                );
+                if exists
+                    || !after_completion
+                    || self.last_command == Some("minibuffer-complete-and-exit")
+                {
+                    self.exit_minibuffer();
+                } else {
+                    self.minibuffer_message("Confirm");
+                }
+            }
+            Require::Yes => {
+                if input.is_empty() || comp.table.test(&input) {
+                    self.exit_minibuffer();
+                    return Ok(());
+                }
+                let bits = self.do_completion(&comp, true);
+                if bits == 0b001 || bits == 0b011 || bits == 0b111 {
+                    self.exit_minibuffer();
+                }
+            }
+        }
+        Ok(())
+    }
+
+    pub fn exit_minibuffer(&mut self) {
+        self.loop_exit = Some(crate::editor::LoopExit::Exit);
+    }
+
+    /// `minibuffer-completion-help` (`?`, or `TAB` when it can't complete).
+    pub fn minibuffer_completion_help(&mut self) {
+        let Some(m) = &self.mini else { return };
+        let Some(comp) = m.completion.clone() else {
+            return;
+        };
+        let (_, input) = self.completion_input();
+        let all = comp.table.all(&input);
+        if all.is_empty() {
+            self.ding();
+            self.minibuffer_message("No match");
+            self.hide_completions();
+            return;
+        }
+        // Emacs leaves the current buffer's name out of `C-x b` lists.
+        let text = completions_buffer_text(&all, &comp.annotations, self.tree.width as usize);
+        let cb =
+            self.get_buffer_create("*Completions*", BufferKind::Completions, Mode::Completions);
+        self.buf_mut(cb).set_contents(&text);
+        self.buf_mut(cb).text.set_read_only(true);
+        let header_lines = 4;
+        let lines = text.lines().count();
+        let w = match self.mini.as_ref().and_then(|m| m.completions_window) {
+            Some((w, _)) if self.tree.contains(w) => w,
+            _ => {
+                let w = crate::commands::windows::display_buffer_at_bottom(self, cb, lines);
+                if let Some(m) = &mut self.mini {
+                    m.completions_window = Some(w);
+                }
+                w.0
+            }
+        };
+        crate::commands::windows::fit_window_to_lines(self, w, lines);
+        self.set_window_start(w, 0);
+        self.set_window_point(w, 0);
+        if let Some(m) = &mut self.mini {
+            m.candidates = all;
+            m.selected_candidate = None;
+        }
+        let _ = header_lines;
+        self.needs_redisplay = true;
+    }
+
+    /// Deletes the `*Completions*` window if the minibuffer created it.
+    pub fn hide_completions(&mut self) {
+        let Some(m) = &mut self.mini else { return };
+        let Some((w, created)) = m.completions_window.take() else {
+            return;
+        };
+        m.selected_candidate = None;
+        if created && self.tree.contains(w) && !self.tree.is_single() {
+            let min = self.min_size();
+            if self.tree.delete(w, min).is_ok() {
+                self.free_window(w);
+            }
+        } else if self.tree.contains(w) {
+            crate::commands::windows::quit_window_restore(self, w);
+        }
+        self.needs_redisplay = true;
+    }
+
+    /// `minibuffer-next-completion` / `minibuffer-previous-completion`.
+    pub fn minibuffer_move_completion(&mut self, delta: i64) {
+        let Some(m) = &self.mini else { return };
+        if m.completions_window.is_none() {
+            self.minibuffer_completion_help();
+        }
+        let Some(m) = &mut self.mini else { return };
+        let n = m.candidates.len() as i64;
+        if n == 0 {
+            return;
+        }
+        let next = match m.selected_candidate {
+            None if delta > 0 => 0,
+            None => n - 1,
+            Some(i) => (i as i64 + delta).rem_euclid(n),
+        };
+        m.selected_candidate = Some(next as usize);
+        let cand = m.candidates[next as usize].clone();
+        let file_names = m.file_names;
+        if let Some((w, _)) = m.completions_window {
+            let b = self.win(w).buffer;
+            if let Some(pos) = find_candidate(&self.buf(b).contents(), &cand) {
+                self.set_window_point(w, pos);
+            }
+        }
+        // `minibuffer-completion-auto-choose`: the candidate replaces the
+        // input.
+        let (start, input) = self.completion_input();
+        let boundary = if file_names {
+            input.rfind('/').map_or(0, |b| b + 1)
+        } else {
+            0
+        };
+        let contents = self.minibuffer_contents();
+        let full = format!("{}{}", &contents[..start + boundary], cand);
+        self.set_minibuffer_contents(&full);
+        self.needs_redisplay = true;
+    }
+
+    /// Inserts the candidate selected with `M-<down>`; returns false if
+    /// none is selected.
+    pub fn choose_selected_completion(&mut self) -> bool {
+        let Some(m) = &self.mini else { return false };
+        let Some(i) = m.selected_candidate else {
+            return false;
+        };
+        let cand = m.candidates[i].clone();
+        let (start, input) = self.completion_input();
+        let boundary = input
+            .rfind('/')
+            .filter(|_| m.file_names)
+            .map_or(0, |b| b + 1);
+        let contents = self.minibuffer_contents();
+        let full = format!("{}{}", &contents[..start + boundary], cand);
+        self.set_minibuffer_contents(&full);
+        self.exit_minibuffer();
+        true
+    }
+
+    /// `previous-history-element` (`M-p`) and `next-history-element`
+    /// (`M-n`), by `n` (negative for `M-n`).
+    pub fn history_move(&mut self, n: i64) -> CmdResult {
+        let Some(m) = &self.mini else { return Ok(()) };
+        let hist: Vec<String> = m
+            .history
+            .map(|h| self.histories.get(h).to_vec())
+            .unwrap_or_default();
+        let defaults = m.defaults.clone();
+        let pos = m.history_pos + n;
+        if pos > hist.len() as i64 {
+            return Err(CmdError::user("Beginning of history; no preceding item"));
+        }
+        if pos < -(defaults.len() as i64) {
+            return Err(CmdError::user(if defaults.is_empty() {
+                "End of history; no default available"
+            } else {
+                "End of history; no next item"
+            }));
+        }
+        let current = self.minibuffer_contents();
+        let pt = self.buf(self.minibuffer).point();
+        let m = self.mini.as_mut().unwrap();
+        if m.history_pos == 0 {
+            m.saved_input = Some(current.clone());
+        }
+        if !matches!(
+            self.last_command,
+            Some("next-history-element" | "previous-history-element")
+        ) {
+            m.history_goal = if pt == 0 {
+                Some(0)
+            } else if pt == current.len() {
+                None
+            } else {
+                Some(pt)
+            };
+        }
+        m.history_pos = pos;
+        let text = if pos == 0 {
+            m.saved_input.clone().unwrap_or_default()
+        } else if pos > 0 {
+            hist[(pos - 1) as usize].clone()
+        } else {
+            defaults[(-pos - 1) as usize].clone()
+        };
+        let goal = self.mini.as_ref().and_then(|m| m.history_goal);
+        self.set_minibuffer_contents(&text);
+        if let Some(g) = goal {
+            let mb = self.minibuffer;
+            let p = g.min(self.buf(mb).len());
+            self.buf_mut(mb).text.set_point(p);
+        }
+        Ok(())
+    }
+}
+
+/// Finds a candidate's start in `*Completions*` text.
+fn find_candidate(text: &str, cand: &str) -> Option<usize> {
+    let mut search = 0;
+    while let Some(i) = text[search..].find(cand) {
+        let at = search + i;
+        let before_ok = at == 0 || matches!(text.as_bytes()[at - 1], b'\n' | b' ');
+        if before_ok && at > 0 {
+            return Some(at);
+        }
+        search = at + cand.len().max(1);
+    }
+    None
+}
+
+/// The text of the `*Completions*` buffer, laid out as Emacs's
+/// `completion--insert-strings` does for `completions-format` horizontal.
+pub fn completions_buffer_text(
+    all: &[String],
+    annotations: &HashMap<String, String>,
+    frame_width: usize,
+) -> String {
+    let mut out = String::new();
+    out.push_str("Type M-RET on a completion to select it.\n");
+    out.push_str("Type M-<down> or M-<up> to move point between completions.\n\n");
+    out.push_str(&format!("{} possible completions:\n", all.len()));
+    let width = |s: &str| unicode_width::UnicodeWidthStr::width(s);
+    let item = |c: &String| match annotations.get(c) {
+        Some(a) => format!("{c}{a}"),
+        None => c.clone(),
+    };
+    let length = all.iter().map(|c| width(&item(c))).max().unwrap_or(0);
+    let wwidth = frame_width.saturating_sub(1).max(1);
+    let columns = (wwidth / (2 + length)).max(1).min((all.len() / 2).max(1));
+    let colwidth = wwidth / columns;
+    let mut column = 0;
+    let mut first = true;
+    let mut line = String::new();
+    for c in all {
+        let s = item(c);
+        let w = width(&s);
+        if !first {
+            if wwidth < column + colwidth.max(w) {
+                out.push_str(line.trim_end());
+                out.push('\n');
+                line.clear();
+                column = 0;
+            } else {
+                // Align to the column (Emacs uses a display property).
+                let cur = width(&line);
+                let pad = column.saturating_sub(cur).max(1);
+                line.push_str(&" ".repeat(pad));
+            }
+        }
+        first = false;
+        line.push_str(&s);
+        column += colwidth * length.div_ceil(colwidth).max(1);
+    }
+    out.push_str(line.trim_end());
+    out.push('\n');
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn completions_layout() {
+        let all: Vec<String> = ["../", "./", "alpha.txt", "beta.txt", "notes.txt", "sub/"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        let t = completions_buffer_text(&all, &HashMap::new(), 80);
+        let lines: Vec<&str> = t.lines().collect();
+        assert_eq!(lines[3], "6 possible completions:");
+        assert_eq!(
+            lines[4],
+            "../                       ./                        alpha.txt"
+        );
+        assert_eq!(
+            lines[5],
+            "beta.txt                  notes.txt                 sub/"
+        );
+    }
+}

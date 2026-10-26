@@ -1,0 +1,174 @@
+//! The mode line (design §13.7), laid out like Emacs 30.1's default
+//! `mode-line-format` on a terminal, as recorded by the terminal oracle:
+//!
+//! ```text
+//! -UU-:---  F1  notes.txt      All   (1,0)      (Text) 8:40PM 0.63 -----
+//! ```
+
+use crate::buffer::BufferKind;
+use crate::editor::Editor;
+use crate::settings::s;
+use crate::window::WindowId;
+
+/// The mode line text of window `w`, before padding with dashes, and the
+/// column range of the buffer name (shown in bold).
+pub fn mode_line(ed: &Editor, w: WindowId, percent: &str) -> (String, std::ops::Range<usize>) {
+    let win = ed.win(w);
+    let b = ed.buf(win.buffer);
+    let mut s = String::from("-");
+    // Keyboard, terminal and buffer coding systems.
+    s.push_str("UU");
+    s.push(buffer_coding_mnemonic(ed, win.buffer));
+    s.push(match b.file.as_ref().map(|f| f.format.eol) {
+        Some(gmacs_text::Eol::Dos) => '\\',
+        _ => ':',
+    });
+    let ro = b.is_read_only();
+    let modified = b.is_modified();
+    s.push(if ro {
+        '%'
+    } else if modified {
+        '*'
+    } else {
+        '-'
+    });
+    s.push(if modified {
+        '*'
+    } else if ro {
+        '%'
+    } else {
+        '-'
+    });
+    s.push('-');
+    if win.dedicated {
+        s.push('d');
+    }
+    s.push_str("  F1  ");
+    let name_start = s.chars().count();
+    let name = format!("{:<12}", b.name);
+    s.push_str(&name);
+    let name_end = s.chars().count();
+    s.push_str("   ");
+    // `mode-line-percent-position` is at least 5 columns wide.
+    s.push_str(&format!("{:<5}", format!("{percent:>3}")));
+    let line_mode = ed.get::<s::LineNumberMode>();
+    let col_mode = ed.get::<s::ColumnNumberMode>();
+    let pt = ed.window_point(w);
+    let line = || b.text.line_of(pt) + 1;
+    let col = || {
+        crate::display::layout::current_column(
+            &b.text,
+            pt,
+            ed.get_in::<s::TabWidth>(win.buffer).max(1) as usize,
+        )
+    };
+    match (line_mode, col_mode) {
+        (true, true) => s.push_str(&format!("{:<10}", format!(" ({},{})", line(), col()))),
+        (true, false) => s.push_str(&format!("{:<6}", format!(" L{}", line()))),
+        (false, true) => s.push_str(&format!("{:<6}", format!(" C{}", col()))),
+        (false, false) => {}
+    }
+    s.push_str("  ");
+    s.push('(');
+    s.push_str(b.mode.name());
+    for m in minor_mode_lighters(ed, win.buffer) {
+        s.push_str(m);
+    }
+    s.push(')');
+    s.push(' ');
+    if ed.get::<s::DisplayTimeMode>() {
+        s.push_str(&ed.clock.time_string);
+        s.push(' ');
+    }
+    (s, name_start..name_end)
+}
+
+/// The buffer's coding-system mnemonic: `U` for UTF-8, `-` for a file
+/// that has only been seen as plain ASCII (Emacs leaves its coding system
+/// undecided).
+fn buffer_coding_mnemonic(ed: &Editor, b: crate::buffer::BufferId) -> char {
+    let buf = ed.buf(b);
+    match (&buf.file, buf.kind) {
+        (Some(f), BufferKind::File) if f.ascii_only => '-',
+        _ => 'U',
+    }
+}
+
+fn minor_mode_lighters(ed: &Editor, b: crate::buffer::BufferId) -> Vec<&'static str> {
+    let mut v = Vec::new();
+    let buf = ed.buf(b);
+    if buf.overwrite {
+        v.push(" Ovwrt");
+    }
+    if ed.kmacro.recording.is_some() {
+        v.push(" Def");
+    }
+    v
+}
+
+/// The `%p` field: `Top`, `Bot`, `All` or a percentage of the buffer above
+/// the window start, counted in characters as Emacs counts.
+pub fn percent(ed: &Editor, w: WindowId, start: usize, end_visible: bool) -> String {
+    let b = ed.buf(ed.win(w).buffer);
+    let total = b.text.char_count();
+    let at_start = start == 0;
+    if end_visible {
+        return if at_start { "All".into() } else { "Bot".into() };
+    }
+    if at_start {
+        return "Top".into();
+    }
+    let pos = b.text.char_index(start);
+    let pct = if total > 1_000_000 {
+        pos / (total / 100)
+    } else {
+        pos * 100 / total.max(1)
+    };
+    format!("{:>2}%", pct.min(99))
+}
+
+/// The clock and load average, as `display-time-mode` shows them
+/// (`6:33PM 0.93`), and the seconds until the next minute.
+pub fn time_string(h24: bool) -> (String, u64) {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let (hour, min, sec) = local_hms(now as i64);
+    let clock = if h24 {
+        format!("{hour:02}:{min:02}")
+    } else {
+        let h12 = (hour + 11) % 12 + 1;
+        format!("{h12}:{min:02}{}", if hour < 12 { "AM" } else { "PM" })
+    };
+    let mut s = clock;
+    if let Some(load) = load_average() {
+        // `display-time-load-average-threshold` is 0.1.
+        if load > 0.1 {
+            let n = (load * 100.0) as u64;
+            let digits = format!("{n:03}");
+            let (int, frac) = digits.split_at(digits.len() - 2);
+            s.push_str(&format!(" {int}.{frac}"));
+        }
+    }
+    (s, 60 - (sec as u64 % 60))
+}
+
+fn load_average() -> Option<f64> {
+    let s = std::fs::read_to_string("/proc/loadavg").ok()?;
+    s.split_whitespace().next()?.parse().ok()
+}
+
+/// Local hour, minute and second for a Unix time.
+fn local_hms(t: i64) -> (u32, u32, u32) {
+    let tt = t as libc::time_t;
+    let mut tm: libc::tm = unsafe { std::mem::zeroed() };
+    // SAFETY: localtime_r writes into `tm`, which we own.
+    let ok = unsafe { !libc::localtime_r(&tt, &mut tm).is_null() };
+    if ok {
+        (tm.tm_hour as u32, tm.tm_min as u32, tm.tm_sec as u32)
+    } else {
+        let s = t.rem_euclid(86_400);
+        ((s / 3600) as u32, ((s / 60) % 60) as u32, (s % 60) as u32)
+    }
+}

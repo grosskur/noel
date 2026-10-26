@@ -1,0 +1,272 @@
+//! Buffers (design §9.2).
+
+use std::collections::VecDeque;
+use std::path::PathBuf;
+use std::time::SystemTime;
+
+use gmacs_text::{FileFormat, Insertion, MarkerId, Text};
+use slotmap::new_key_type;
+
+use crate::settings::LocalSettings;
+
+new_key_type! {
+    pub struct BufferId;
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BufferKind {
+    File,
+    Scratch,
+    Messages,
+    Minibuffer,
+    Help,
+    BufferList,
+    Completions,
+    Warnings,
+    /// Any other non-file buffer.
+    Special,
+}
+
+/// The major mode, which picks the mode-line name and a local keymap. All
+/// file buffers are in text mode until tree-sitter languages arrive in
+/// phase 5.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mode {
+    Text,
+    Fundamental,
+    Messages,
+    Help,
+    BufferMenu,
+    Completions,
+    Minibuffer,
+}
+
+impl Mode {
+    /// The name shown in the mode line.
+    pub fn name(self) -> &'static str {
+        match self {
+            Mode::Text => "Text",
+            Mode::Fundamental => "Fundamental",
+            Mode::Messages => "Messages",
+            Mode::Help => "Help",
+            Mode::BufferMenu => "Buffer Menu",
+            Mode::Completions => "Completion List",
+            Mode::Minibuffer => "Minibuffer",
+        }
+    }
+
+    /// The command name of the mode, for `C-h m`.
+    pub fn command(self) -> &'static str {
+        match self {
+            Mode::Text => "text-mode",
+            Mode::Fundamental => "fundamental-mode",
+            Mode::Messages => "messages-buffer-mode",
+            Mode::Help => "help-mode",
+            Mode::BufferMenu => "Buffer-menu-mode",
+            Mode::Completions => "completion-list-mode",
+            Mode::Minibuffer => "minibuffer-mode",
+        }
+    }
+
+    /// Special modes are read-only and bind `q` to `quit-window`.
+    pub fn is_special(self) -> bool {
+        matches!(
+            self,
+            Mode::Messages | Mode::Help | Mode::BufferMenu | Mode::Completions
+        )
+    }
+}
+
+/// What gmacs knows about a visited file.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FileInfo {
+    /// Absolute path as visited (not resolving symlinks).
+    pub path: PathBuf,
+    /// Canonical path, for detecting a file that is already open.
+    pub truename: PathBuf,
+    /// Modification time and size when last read or saved; `None` if the
+    /// file didn't exist.
+    pub mtime: Option<SystemTime>,
+    pub size: u64,
+    pub format: FileFormat,
+    /// The file held only ASCII when read, so its coding system is still
+    /// undecided, as Emacs shows with `-` in the mode line.
+    pub ascii_only: bool,
+}
+
+/// Auto-save bookkeeping (design §17.5).
+#[derive(Clone, Debug, Default)]
+pub struct AutoSave {
+    /// The text tick at the last auto-save.
+    pub saved_tick: u64,
+    /// The auto-save file, if one was written.
+    pub file: Option<PathBuf>,
+}
+
+pub struct Buffer {
+    pub name: String,
+    pub text: Text,
+    pub kind: BufferKind,
+    pub mode: Mode,
+    pub file: Option<FileInfo>,
+    /// The directory for `C-x C-f` prompts and subprocesses.
+    pub default_directory: PathBuf,
+    pub mark: Option<MarkerId>,
+    pub mark_active: bool,
+    /// The region was activated by shift selection and is deactivated by
+    /// the next unshifted motion (Emacs's `(only . OLDVAL)`).
+    pub shift_selection: bool,
+    pub mark_ring: VecDeque<MarkerId>,
+    pub local: LocalSettings,
+    pub auto_save: AutoSave,
+    /// Set after the user answered the "changed on disk" question for the
+    /// current edit sequence, so it isn't asked again.
+    pub supersession_ok: bool,
+    /// The buffer's name is managed by uniquify (file buffers that the
+    /// user hasn't renamed).
+    pub uniquify: bool,
+    /// Overwrite mode is on (`overwrite-mode`).
+    pub overwrite: bool,
+    /// A header line shown above the text (`*Buffer List*`'s columns).
+    pub header_line: Option<String>,
+    /// Faces over byte ranges, for special buffers that gmacs fills.
+    pub props: Vec<(usize, usize, &'static str)>,
+    /// State of the buffer menu, in `*Buffer List*`.
+    pub menu: Option<BufferMenu>,
+}
+
+/// The buffers listed in `*Buffer List*`, one per line, and their marks.
+#[derive(Clone, Debug, Default)]
+pub struct BufferMenu {
+    pub entries: Vec<BufferId>,
+    pub marks: Vec<char>,
+    pub files_only: bool,
+    /// The buffer that was current when the menu was made.
+    pub current: Option<BufferId>,
+}
+
+impl Buffer {
+    pub fn new(
+        name: impl Into<String>,
+        kind: BufferKind,
+        mode: Mode,
+        default_directory: PathBuf,
+    ) -> Buffer {
+        let mut text = Text::new();
+        if matches!(kind, BufferKind::Messages | BufferKind::Completions) {
+            text.set_undo_enabled(false);
+        }
+        Buffer {
+            name: name.into(),
+            text,
+            kind,
+            mode,
+            file: None,
+            default_directory,
+            mark: None,
+            mark_active: false,
+            shift_selection: false,
+            mark_ring: VecDeque::new(),
+            local: LocalSettings::default(),
+            auto_save: AutoSave::default(),
+            supersession_ok: false,
+            uniquify: kind == BufferKind::File,
+            overwrite: false,
+            header_line: None,
+            props: Vec::new(),
+            menu: None,
+        }
+    }
+
+    pub fn point(&self) -> usize {
+        self.text.point()
+    }
+
+    pub fn len(&self) -> usize {
+        self.text.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.text.is_empty()
+    }
+
+    pub fn is_modified(&self) -> bool {
+        self.text.is_modified()
+    }
+
+    pub fn is_read_only(&self) -> bool {
+        self.text.is_read_only()
+    }
+
+    /// The mark's position, active or not.
+    pub fn mark_pos(&self) -> Option<usize> {
+        self.mark.and_then(|m| self.text.marker(m))
+    }
+
+    /// Sets the mark (without activating it), creating its marker.
+    pub fn set_mark_pos(&mut self, pos: usize) {
+        match self.mark {
+            Some(m) => self.text.set_marker(m, pos),
+            None => self.mark = Some(self.text.add_marker(pos, Insertion::StayBefore)),
+        }
+    }
+
+    /// The active region as an ordered range.
+    pub fn region(&self) -> Option<std::ops::Range<usize>> {
+        if !self.mark_active {
+            return None;
+        }
+        let m = self.mark_pos()?;
+        let p = self.point();
+        Some(m.min(p)..m.max(p))
+    }
+
+    /// The region between point and mark, active or not.
+    pub fn region_any(&self) -> Option<std::ops::Range<usize>> {
+        let m = self.mark_pos()?;
+        let p = self.point();
+        Some(m.min(p)..m.max(p))
+    }
+
+    /// Whether this buffer visits a file (or will, once saved).
+    pub fn is_file_buffer(&self) -> bool {
+        self.file.is_some()
+    }
+
+    pub fn contents(&self) -> String {
+        self.text.to_string_lossless()
+    }
+
+    /// Runs `f` with read-only status lifted, for gmacs's own writes into
+    /// special buffers (`inhibit-read-only`).
+    pub fn with_writable<R>(&mut self, f: impl FnOnce(&mut Text) -> R) -> R {
+        let ro = self.text.is_read_only();
+        self.text.set_read_only(false);
+        let r = f(&mut self.text);
+        self.text.set_read_only(ro);
+        r
+    }
+
+    /// The face of a property range covering `pos`.
+    pub fn overlay_face_at(&self, pos: usize) -> Option<&'static str> {
+        self.props
+            .iter()
+            .rev()
+            .find(|(s, e, _)| *s <= pos && pos < *e)
+            .map(|(_, _, f)| *f)
+    }
+
+    /// Replaces the whole contents of a special buffer, without undo, and
+    /// puts point at the start.
+    pub fn set_contents(&mut self, s: &str) {
+        self.props.clear();
+        self.with_writable(|t| {
+            let len = t.len();
+            let undo = t.undo_enabled();
+            t.set_undo_enabled(false);
+            t.replace(0..len, s).expect("writable");
+            t.set_undo_enabled(undo);
+            t.set_point(0);
+        });
+    }
+}

@@ -1,0 +1,413 @@
+//! Killing and yanking (design §9.4).
+
+use crate::cmd;
+use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
+use crate::commands::motion::{self, forward_word};
+use crate::editor::Editor;
+use crate::minibuffer::{HistKind, Require};
+use crate::settings::s;
+
+const KILL: CmdFlags = CmdFlags::KILL;
+
+pub fn commands() -> Vec<CommandSpec> {
+    vec![
+        cmd!(
+            "kill-line",
+            kill_line,
+            KILL,
+            "&optional ARG",
+            "Kill to the end of the line, or the line break if only whitespace is\nleft.  With a prefix argument N, kill N lines forward (backward if\nnegative); with 0, kill back to the start of the line."
+        ),
+        cmd!(
+            "kill-whole-line",
+            kill_whole_line,
+            KILL,
+            "&optional ARG",
+            "Kill the whole current line, including its line break.\nWith a prefix argument, kill that many lines."
+        ),
+        cmd!(
+            "kill-word",
+            kill_word,
+            KILL,
+            "ARG",
+            "Kill to the end of the next word; with a prefix argument, that many words."
+        ),
+        cmd!(
+            "backward-kill-word",
+            backward_kill_word,
+            KILL,
+            "ARG",
+            "Kill back to the start of the previous word; with a prefix argument,\nthat many words."
+        ),
+        cmd!(
+            "kill-region",
+            kill_region_cmd,
+            KILL,
+            "BEG END &optional REGION",
+            "Kill the text between point and mark, saving it in the kill ring for\n\\[yank].  Consecutive kills add to the same entry."
+        ),
+        cmd!(
+            "kill-ring-save",
+            kill_ring_save,
+            CmdFlags::NONE,
+            "BEG END &optional REGION",
+            "Save the region in the kill ring without deleting it, and deactivate the\nmark."
+        ),
+        cmd!(
+            "copy-region-as-kill",
+            copy_region_as_kill_cmd,
+            CmdFlags::NONE,
+            "BEG END &optional REGION",
+            "Save the region in the kill ring without deleting it."
+        ),
+        cmd!(
+            "append-next-kill",
+            append_next_kill,
+            CmdFlags::NONE,
+            "&optional INTERACTIVE",
+            "Make the next kill command add its text to the newest kill ring entry."
+        ),
+        cmd!(
+            "yank",
+            yank,
+            CmdFlags::CHANGES | CmdFlags::YANK,
+            "&optional ARG",
+            "Insert the most recent kill at point, leaving the mark at its start.\nWith \\[universal-argument], leave point at the start and the mark at the end.  A numeric\nargument N inserts the Nth most recent kill."
+        ),
+        cmd!(
+            "yank-pop",
+            yank_pop,
+            CmdFlags::YANK,
+            "&optional ARG",
+            "Right after a yank, replace the yanked text with the next older kill.\nOtherwise, choose a kill ring entry in the minibuffer and insert it."
+        ),
+    ]
+}
+
+/// `kill-new`: pushes onto the kill ring and copies to the clipboard.
+pub fn kill_new(ed: &mut Editor, s: String, replace: bool) {
+    let max = ed.get::<s::KillRingMax>() as usize;
+    let dups = ed.get::<s::KillDoNotSaveDuplicates>();
+    if ed.get::<s::Osc52Clipboard>() {
+        ed.frontend.copy_to_clipboard(&s);
+    }
+    ed.kill_ring.push(s, replace, max, dups);
+}
+
+/// `kill-append`.
+pub fn kill_append(ed: &mut Editor, s: &str, before: bool) {
+    let max = ed.get::<s::KillRingMax>() as usize;
+    let entry = ed.kill_ring.append(s, before, max).to_string();
+    if ed.get::<s::Osc52Clipboard>() {
+        ed.frontend.copy_to_clipboard(&entry);
+    }
+}
+
+/// Saves `text` as a kill, appending if the last command was a kill
+/// (`(eq last-command 'kill-region)`); `backward` prepends.
+fn save_kill(ed: &mut Editor, text: String, backward: bool) {
+    if ed.last_command == Some("kill-region") {
+        kill_append(ed, &text, backward);
+    } else {
+        kill_new(ed, text, false);
+    }
+}
+
+/// `kill-region` between `from` (where point was) and `to`: the direction
+/// decides whether an appended kill goes before or after.
+pub fn kill_region_between(ed: &mut Editor, from: usize, to: usize) -> CmdResult {
+    let (beg, end) = (from.min(to), from.max(to));
+    let text = ed.slice(beg..end);
+    if ed.cur().is_read_only() {
+        save_kill(ed, text, to < from);
+        ed.this_command = Some("kill-region");
+        // The kill command moved point to compute the range.
+        ed.set_point(to);
+        return Err(ed.read_only_error(ed.current));
+    }
+    ed.delete_region(beg..end)?;
+    save_kill(ed, text, to < from);
+    ed.this_command = Some("kill-region");
+    ed.deactivate_mark = true;
+    Ok(())
+}
+
+pub fn kill_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let pt = ed.point();
+    let end = if !arg.is_none() {
+        let n = arg.count();
+        line_end_for(ed, n)
+    } else {
+        let t = &ed.cur().text;
+        if pt >= t.len() {
+            return Err(CmdError::user("End of buffer"));
+        }
+        let eol = t.eol(pt);
+        let rest_blank = motion::skip_whitespace(t, pt, eol) == eol;
+        if rest_blank || (ed.get::<s::KillWholeLine>() && t.bol(pt) == pt) {
+            if eol < t.len() { eol + 1 } else { eol }
+        } else {
+            eol
+        }
+    };
+    kill_region_between(ed, pt, end)
+}
+
+/// Where `forward-visible-line n` from point ends.
+fn line_end_for(ed: &mut Editor, n: i64) -> usize {
+    let pt = ed.point();
+    let t = &ed.cur().text;
+    let line = t.line_of(pt) as i64;
+    if n > 0 {
+        let target = line + n;
+        if target >= t.line_count() as i64 {
+            t.len()
+        } else {
+            t.line_start(target as usize)
+        }
+    } else {
+        let target = (line + n).max(0);
+        t.line_start(target as usize)
+    }
+}
+
+pub fn kill_whole_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let n = arg.count();
+    let pt = ed.point();
+    let t = &ed.cur().text;
+    if n > 0 && pt == t.len() && t.bol(pt) == t.len() {
+        return Err(CmdError::user("End of buffer"));
+    }
+    if n < 0 && pt == 0 && t.eol(pt) == 0 {
+        return Err(CmdError::user("Beginning of buffer"));
+    }
+    if ed.last_command != Some("kill-region") {
+        kill_new(ed, String::new(), false);
+        ed.last_command = Some("kill-region");
+    }
+    // Two kills, so text before point is prepended and text after it
+    // appended to the current entry.
+    let bol = ed.cur().text.bol(pt);
+    let eol = ed.cur().text.eol(pt);
+    if n == 0 {
+        kill_region_between(ed, pt, bol)?;
+        ed.last_command = Some("kill-region");
+        let pt = ed.point();
+        let eol = ed.cur().text.eol(pt);
+        kill_region_between(ed, pt, eol)
+    } else if n < 0 {
+        kill_region_between(ed, pt, eol)?;
+        ed.set_point(pt);
+        ed.last_command = Some("kill-region");
+        ed.set_point(pt);
+        let end = {
+            let mut e = line_end_for(ed, n + 1);
+            if e > 0 {
+                e = ed.cur().text.prev_char_pos(e);
+            }
+            e
+        };
+        kill_region_between(ed, pt, end)
+    } else {
+        kill_region_between(ed, pt, bol)?;
+        ed.last_command = Some("kill-region");
+        let pt = ed.point();
+        let end = line_end_for(ed, n);
+        kill_region_between(ed, pt, end)
+    }
+}
+
+pub fn kill_word(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let pt = ed.point();
+    let (end, _) = forward_word(&ed.cur().text, pt, arg.count());
+    kill_region_between(ed, pt, end)
+}
+
+pub fn backward_kill_word(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let pt = ed.point();
+    let (end, _) = forward_word(&ed.cur().text, pt, -arg.count());
+    kill_region_between(ed, pt, end)
+}
+
+pub fn kill_region_cmd(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let Some(m) = ed.mark() else {
+        return Err(CmdError::user(
+            "The mark is not set now, so there is no region",
+        ));
+    };
+    let pt = ed.point();
+    // Interactively, BEG is the mark and END is point.
+    kill_region_between(ed, m, pt)
+}
+
+/// `copy-region-as-kill`.
+fn copy_region_as_kill(ed: &mut Editor) -> CmdResult {
+    let Some(m) = ed.mark() else {
+        return Err(CmdError::user(
+            "The mark is not set now, so there is no region",
+        ));
+    };
+    let pt = ed.point();
+    let text = ed.slice(m.min(pt)..m.max(pt));
+    save_kill(ed, text, pt < m);
+    ed.deactivate_mark = true;
+    Ok(())
+}
+
+pub fn copy_region_as_kill_cmd(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    copy_region_as_kill(ed)
+}
+
+pub fn kill_ring_save(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    copy_region_as_kill(ed)?;
+    indicate_copied_region(ed);
+    Ok(())
+}
+
+/// When the mark isn't visible, says what was copied (`indicate-copied-region`).
+fn indicate_copied_region(ed: &mut Editor) {
+    let Some(mark) = ed.mark() else { return };
+    let pt = ed.point();
+    let w = ed.selected;
+    if motion::window_shows(ed, w, mark) {
+        return;
+    }
+    let t = &ed.cur().text;
+    let n = (t.char_index(mark.max(pt)) - t.char_index(mark.min(pt))).min(40);
+    let msg = if pt < mark {
+        let start = t.pos_of_char_index(t.char_index(mark) - n);
+        format!(
+            "Copied text until \"{}\"",
+            query_replace_descr(&t.slice_string(start..mark))
+        )
+    } else {
+        let end = t.pos_of_char_index(t.char_index(mark) + n);
+        format!(
+            "Copied text from \"{}\"",
+            query_replace_descr(&t.slice_string(mark..end))
+        )
+    };
+    ed.message(msg);
+}
+
+/// `query-replace-descr`: shows control characters as `^X`.
+fn query_replace_descr(s: &str) -> String {
+    let mut out = String::new();
+    for c in s.chars() {
+        if (c as u32) < 32 && c != '\t' {
+            out.push('^');
+            out.push(((c as u8) + b'@') as char);
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+pub fn append_next_kill(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    ed.this_command = Some("kill-region");
+    ed.message("If the next command is a kill, it will append");
+    Ok(())
+}
+
+/// Inserts a kill-ring entry, setting the mark at its start and
+/// remembering the range for `yank-pop`.
+fn insert_for_yank(ed: &mut Editor, text: &str) -> CmdResult {
+    let start = ed.point();
+    ed.insert(text)?;
+    let end = ed.point();
+    ed.yank_range = Some((ed.current, start, end));
+    Ok(())
+}
+
+pub fn yank(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let n = match arg {
+        PrefixArg::None | PrefixArg::Raw(_) => 0,
+        PrefixArg::Minus => -2,
+        PrefixArg::Num(n) => n - 1,
+    };
+    let pt = ed.point();
+    ed.push_mark(pt, false, false);
+    let Some(text) = ed.kill_ring.current(n, false).map(str::to_string) else {
+        return Err(CmdError::user("Kill ring is empty"));
+    };
+    insert_for_yank(ed, &text)?;
+    if arg.is_raw() {
+        // Point at the beginning, mark at the end.
+        let end = ed.point();
+        let m = ed.mark().unwrap_or(end);
+        ed.set_point(m);
+        ed.cur_mut().set_mark_pos(end);
+    }
+    ed.this_command = Some("yank");
+    Ok(())
+}
+
+pub fn yank_pop(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    if ed.last_command != Some("yank") {
+        return yank_from_kill_ring(ed, arg);
+    }
+    ed.this_command = Some("yank");
+    let n = if arg.is_none() { 1 } else { arg.count() };
+    let pt = ed.point();
+    let mark = ed.mark().unwrap_or(pt);
+    let before = pt < mark;
+    let (s, e) = (pt.min(mark), pt.max(mark));
+    let b = ed.current;
+    let start_window = ed.window_start(ed.selected);
+    ed.buf_mut(b)
+        .with_writable(|t| t.delete(s..e))
+        .map_err(|err| ed.text_error(b, err))?;
+    ed.set_point(s);
+    ed.cur_mut().set_mark_pos(s);
+    let Some(text) = ed.kill_ring.current(n, false).map(str::to_string) else {
+        return Err(CmdError::user("Kill ring is empty"));
+    };
+    insert_for_yank(ed, &text)?;
+    ed.set_window_start(ed.selected, start_window);
+    ed.win_mut(ed.selected).force_start = true;
+    if before {
+        let end = ed.point();
+        ed.set_point(s);
+        ed.cur_mut().set_mark_pos(end);
+    }
+    Ok(())
+}
+
+/// `yank-pop` with no preceding yank: choose an entry with completion
+/// (`yank-from-kill-ring`).
+fn yank_from_kill_ring(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    ed.barf_if_read_only()?;
+    if ed.kill_ring.is_empty() {
+        return Err(CmdError::user("Kill ring is empty"));
+    }
+    let entries: Vec<String> = ed.kill_ring.entries().map(str::to_string).collect();
+    // The kill ring itself is the history, newest first.
+    ed.histories
+        .lists
+        .insert(HistKind::KillRing, entries.clone());
+    let s = ed.completing_read(
+        "Yank from kill-ring: ",
+        entries.clone(),
+        Require::No,
+        "",
+        HistKind::KillRing,
+        Vec::new(),
+    )?;
+    ed.histories.lists.remove(&HistKind::KillRing);
+    // Choosing an entry moves the yank pointer to it.
+    if let Some(i) = entries.iter().position(|e| *e == s) {
+        ed.kill_ring.set_yank_index(i);
+    }
+    let pt = ed.point();
+    ed.push_mark(pt, false, false);
+    insert_for_yank(ed, &s)?;
+    if arg.is_raw() {
+        let end = ed.point();
+        let m = ed.mark().unwrap_or(end);
+        ed.set_point(m);
+        ed.cur_mut().set_mark_pos(end);
+    }
+    ed.this_command = Some("yank");
+    Ok(())
+}

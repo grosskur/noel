@@ -1,0 +1,426 @@
+//! Faces (design §13.5). Defaults are Emacs 30.1's face specs, picked by
+//! color depth and background the way Emacs matches display requirements.
+
+use std::collections::HashMap;
+
+use crate::color::{Rgb, approximate, is_dark, parse_color};
+use crate::frontend::{ColorDepth, TermCaps};
+use crate::grid::{Style, UnderlineStyle};
+
+/// Face attributes. `None` means unspecified, so merging leaves the lower
+/// layer's value.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Face {
+    pub fg: Option<Rgb>,
+    pub bg: Option<Rgb>,
+    pub bold: Option<bool>,
+    /// `:weight light`, shown as dim on a terminal.
+    pub dim: Option<bool>,
+    pub italic: Option<bool>,
+    pub underline: Option<bool>,
+    pub inverse: Option<bool>,
+    pub strike: Option<bool>,
+    /// The face extends to the window edge past the end of a line.
+    pub extend: Option<bool>,
+    pub inherit: Vec<&'static str>,
+}
+
+impl Face {
+    /// Merges `top` over `self`: attributes `top` specifies win.
+    pub fn merge(&self, top: &Face) -> Face {
+        Face {
+            fg: top.fg.or(self.fg),
+            bg: top.bg.or(self.bg),
+            bold: top.bold.or(self.bold),
+            dim: top.dim.or(self.dim),
+            italic: top.italic.or(self.italic),
+            underline: top.underline.or(self.underline),
+            inverse: top.inverse.or(self.inverse),
+            strike: top.strike.or(self.strike),
+            extend: top.extend.or(self.extend),
+            inherit: Vec::new(),
+        }
+    }
+}
+
+/// Display class a face spec clause can require.
+#[derive(Clone, Copy)]
+struct Display {
+    colors: u32,
+    dark: bool,
+}
+
+/// One clause of a face spec: a condition and attributes.
+struct Clause {
+    min_colors: u32,
+    /// `Some(true)` for `(background dark)`.
+    background: Option<bool>,
+    attrs: &'static [Attr],
+}
+
+#[derive(Clone, Copy)]
+enum Attr {
+    Fg(&'static str),
+    Bg(&'static str),
+    Bold,
+    Light,
+    Italic,
+    Underline,
+    Inverse,
+    NoInverse,
+    Extend,
+    Inherit(&'static str),
+}
+
+const fn c(min_colors: u32, background: Option<bool>, attrs: &'static [Attr]) -> Clause {
+    Clause {
+        min_colors,
+        background,
+        attrs,
+    }
+}
+
+const DARK: Option<bool> = Some(true);
+const LIGHT: Option<bool> = Some(false);
+const ANY: Option<bool> = None;
+
+use Attr::*;
+
+/// The built-in faces. Each entry is a list of clauses tried in order; the
+/// first whose conditions hold is used, like `face-spec-choose`. A
+/// `default` clause (attributes that always apply) is given separately.
+#[allow(clippy::type_complexity)]
+static SPECS: &[(&str, &[Attr], &[Clause])] = &[
+    ("default", &[], &[]),
+    (
+        "region",
+        &[],
+        &[
+            c(16, DARK, &[Bg("blue3"), Extend]),
+            c(16, LIGHT, &[Bg("lightgoldenrod2"), Extend]),
+            c(8, ANY, &[Bg("blue"), Fg("white"), Extend]),
+            c(0, ANY, &[Inverse]),
+        ],
+    ),
+    (
+        "mode-line",
+        &[],
+        &[
+            c(88, ANY, &[Bg("grey75"), Fg("black")]),
+            c(0, ANY, &[Inverse]),
+        ],
+    ),
+    ("mode-line-active", &[Inherit("mode-line")], &[]),
+    (
+        "mode-line-inactive",
+        &[Inherit("mode-line")],
+        &[
+            c(88, LIGHT, &[Light, Fg("grey20"), Bg("grey90")]),
+            c(88, DARK, &[Light, Fg("grey80"), Bg("grey30")]),
+        ],
+    ),
+    ("mode-line-buffer-id", &[Bold], &[]),
+    (
+        "minibuffer-prompt",
+        &[],
+        &[c(0, DARK, &[Fg("cyan")]), c(0, ANY, &[Fg("medium blue")])],
+    ),
+    (
+        "escape-glyph",
+        &[],
+        &[c(0, DARK, &[Fg("cyan")]), c(0, ANY, &[Fg("brown")])],
+    ),
+    (
+        "nobreak-space",
+        &[],
+        &[
+            c(88, ANY, &[Inherit("escape-glyph"), Underline]),
+            c(8, ANY, &[Bg("magenta")]),
+            c(0, ANY, &[Inverse]),
+        ],
+    ),
+    ("glyphless-char", &[Inherit("escape-glyph"), Underline], &[]),
+    ("vertical-border", &[Inherit("mode-line-inactive")], &[]),
+    (
+        "highlight",
+        &[],
+        &[
+            c(16, LIGHT, &[Bg("darkseagreen2")]),
+            c(16, DARK, &[Bg("darkolivegreen")]),
+            c(8, ANY, &[Bg("green"), Fg("black")]),
+            c(0, ANY, &[Inverse]),
+        ],
+    ),
+    (
+        "shadow",
+        &[],
+        &[
+            c(88, LIGHT, &[Fg("grey50")]),
+            c(88, DARK, &[Fg("grey70")]),
+            c(8, LIGHT, &[Fg("green")]),
+            c(8, DARK, &[Fg("yellow")]),
+        ],
+    ),
+    ("file-name-shadow", &[Inherit("shadow")], &[]),
+    (
+        "error",
+        &[Bold],
+        &[
+            c(16, LIGHT, &[Fg("Red1")]),
+            c(16, DARK, &[Fg("Pink")]),
+            c(8, ANY, &[Fg("red")]),
+            c(0, ANY, &[Inverse]),
+        ],
+    ),
+    (
+        "warning",
+        &[Bold],
+        &[c(16, ANY, &[Fg("DarkOrange")]), c(0, ANY, &[Fg("yellow")])],
+    ),
+    (
+        "success",
+        &[Bold],
+        &[
+            c(16, LIGHT, &[Fg("ForestGreen")]),
+            c(88, DARK, &[Fg("Green1")]),
+            c(16, DARK, &[Fg("Green")]),
+            c(0, ANY, &[Fg("green")]),
+        ],
+    ),
+    (
+        "link",
+        &[],
+        &[
+            c(88, LIGHT, &[Fg("RoyalBlue3"), Underline]),
+            c(0, LIGHT, &[Fg("blue"), Underline]),
+            c(88, DARK, &[Fg("cyan1"), Underline]),
+            c(0, DARK, &[Fg("cyan"), Underline]),
+        ],
+    ),
+    ("button", &[Inherit("link")], &[]),
+    (
+        "header-line",
+        &[Inherit("mode-line"), NoInverse, Underline],
+        &[],
+    ),
+    ("trailing-whitespace", &[], &[c(0, ANY, &[Bg("red1")])]),
+    (
+        "help-key-binding",
+        &[],
+        &[
+            c(88, LIGHT, &[Bg("grey96"), Fg("DarkBlue")]),
+            c(88, DARK, &[Bg("grey19"), Fg("LightBlue")]),
+            c(0, LIGHT, &[Bg("grey90")]),
+            c(0, DARK, &[Bg("grey25")]),
+        ],
+    ),
+    (
+        "completions-common-part",
+        &[],
+        &[
+            c(16, LIGHT, &[Fg("blue3")]),
+            c(16, DARK, &[Fg("lightblue")]),
+        ],
+    ),
+    ("completions-first-difference", &[Bold], &[]),
+    ("completions-annotations", &[Italic, Inherit("shadow")], &[]),
+    ("completions-highlight", &[Inherit("highlight")], &[]),
+    ("buffer-menu-buffer", &[Bold], &[]),
+    ("bold", &[Bold], &[]),
+    ("italic", &[Italic], &[]),
+    ("underline", &[Underline], &[]),
+    (
+        "isearch",
+        &[],
+        &[
+            c(88, LIGHT, &[Bg("magenta3"), Fg("lightskyblue1")]),
+            c(88, DARK, &[Bg("palevioletred2"), Fg("brown4")]),
+            c(8, ANY, &[Bg("magenta4"), Fg("cyan1")]),
+            c(0, ANY, &[Inverse]),
+        ],
+    ),
+    (
+        "lazy-highlight",
+        &[],
+        &[
+            c(88, LIGHT, &[Bg("paleturquoise")]),
+            c(88, DARK, &[Bg("paleturquoise4")]),
+            c(8, ANY, &[Bg("turquoise3")]),
+            c(0, ANY, &[Underline]),
+        ],
+    ),
+    (
+        "show-paren-match",
+        &[],
+        &[
+            c(8, LIGHT, &[Bg("turquoise")]),
+            c(8, DARK, &[Bg("steelblue3")]),
+            c(0, ANY, &[Underline]),
+        ],
+    ),
+    (
+        "show-paren-mismatch",
+        &[],
+        &[
+            c(8, ANY, &[Fg("white"), Bg("purple")]),
+            c(0, ANY, &[Inverse]),
+        ],
+    ),
+];
+
+/// Resolved faces for the current terminal.
+#[derive(Clone, Debug, Default)]
+pub struct Faces {
+    faces: HashMap<&'static str, Face>,
+    /// User overrides from the config's `[faces]`.
+    pub overrides: HashMap<String, Face>,
+    pub depth: Option<ColorDepth>,
+    pub dark: bool,
+}
+
+impl Faces {
+    /// Chooses each face's attributes for the terminal. `background` forces
+    /// dark (`Some(true)`) or light; otherwise it comes from the terminal's
+    /// OSC 11 reply, then `COLORFGBG`, then dark.
+    pub fn new(caps: &TermCaps, background: Option<bool>) -> Faces {
+        let dark = background
+            .or_else(|| caps.background.map(is_dark))
+            .or_else(colorfgbg_dark)
+            .unwrap_or(true);
+        let colors = match caps.color_depth {
+            ColorDepth::Eight => 8,
+            ColorDepth::Sixteen => 16,
+            ColorDepth::TwoFiftySix => 256,
+            ColorDepth::TrueColor => 16_777_216,
+        };
+        let display = Display { colors, dark };
+        let mut faces = HashMap::new();
+        for (name, defaults, clauses) in SPECS {
+            let mut face = apply(&Face::default(), defaults);
+            if let Some(cl) = clauses.iter().find(|cl| {
+                display.colors >= cl.min_colors && cl.background.is_none_or(|d| d == display.dark)
+            }) {
+                face = apply(&face, cl.attrs);
+            }
+            faces.insert(*name, face);
+        }
+        Faces {
+            faces,
+            overrides: HashMap::new(),
+            depth: Some(caps.color_depth),
+            dark,
+        }
+    }
+
+    /// A face with inheritance and user overrides resolved.
+    pub fn face(&self, name: &str) -> Face {
+        self.resolve(name, 0)
+    }
+
+    fn resolve(&self, name: &str, depth: u32) -> Face {
+        let Some(f) = self.faces.get(name) else {
+            return self.overrides.get(name).cloned().unwrap_or_default();
+        };
+        let mut base = Face::default();
+        if depth < 8 {
+            for parent in &f.inherit {
+                base = base.merge(&self.resolve(parent, depth + 1));
+            }
+        }
+        let mut out = base.merge(f);
+        if let Some(o) = self.overrides.get(name) {
+            out = out.merge(o);
+        }
+        out
+    }
+
+    /// The terminal style of a face.
+    pub fn style(&self, name: &str) -> Style {
+        self.to_style(&self.face(name))
+    }
+
+    /// Converts merged face attributes to a cell style.
+    pub fn to_style(&self, f: &Face) -> Style {
+        let depth = self.depth.unwrap_or(ColorDepth::TwoFiftySix);
+        Style {
+            fg: f.fg.map(|c| approximate(c, depth)),
+            bg: f.bg.map(|c| approximate(c, depth)),
+            bold: f.bold.unwrap_or(false),
+            dim: f.dim.unwrap_or(false),
+            italic: f.italic.unwrap_or(false),
+            underline: if f.underline.unwrap_or(false) {
+                UnderlineStyle::Single
+            } else {
+                UnderlineStyle::None
+            },
+            underline_color: None,
+            inverse: f.inverse.unwrap_or(false),
+            strike: f.strike.unwrap_or(false),
+        }
+    }
+
+    pub fn names(&self) -> Vec<&'static str> {
+        let mut v: Vec<&'static str> = self.faces.keys().copied().collect();
+        v.sort();
+        v
+    }
+}
+
+fn apply(base: &Face, attrs: &[Attr]) -> Face {
+    let mut f = base.clone();
+    for a in attrs {
+        match *a {
+            Fg(n) => f.fg = parse_color(n),
+            Bg(n) => f.bg = parse_color(n),
+            Bold => f.bold = Some(true),
+            Light => f.dim = Some(true),
+            Italic => f.italic = Some(true),
+            Underline => f.underline = Some(true),
+            Inverse => f.inverse = Some(true),
+            NoInverse => f.inverse = Some(false),
+            Extend => f.extend = Some(true),
+            Inherit(p) => f.inherit.push(p),
+        }
+    }
+    f
+}
+
+/// `COLORFGBG` is `fg;bg` with ANSI color numbers; 0-6 and 8 are dark
+/// backgrounds, as in Emacs's `frame-set-background-mode`.
+fn colorfgbg_dark() -> Option<bool> {
+    let v = std::env::var("COLORFGBG").ok()?;
+    let bg: u32 = v.rsplit(';').next()?.parse().ok()?;
+    Some(bg <= 6 || bg == 8)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::grid::Color;
+
+    #[test]
+    fn picks_specs() {
+        let caps = TermCaps {
+            color_depth: ColorDepth::TwoFiftySix,
+            ..TermCaps::default()
+        };
+        let f = Faces::new(&caps, Some(true));
+        assert_eq!(f.face("region").bg, Some((0, 0, 205)));
+        assert_eq!(f.face("mode-line").bg, Some((191, 191, 191)));
+        let inactive = f.face("mode-line-inactive");
+        assert_eq!(inactive.bg, Some((77, 77, 77)));
+        assert_eq!(inactive.dim, Some(true));
+        assert_eq!(f.face("vertical-border").bg, Some((77, 77, 77)));
+        assert_eq!(f.face("minibuffer-prompt").fg, Some((0, 255, 255)));
+        assert_eq!(f.face("header-line").underline, Some(true));
+        let caps8 = TermCaps {
+            color_depth: ColorDepth::Eight,
+            ..TermCaps::default()
+        };
+        let f8 = Faces::new(&caps8, Some(true));
+        assert!(f8.style("mode-line").inverse);
+        assert_eq!(f8.style("region").bg, Some(Color::Indexed(4)));
+        let light = Faces::new(&caps, Some(false));
+        assert_eq!(light.face("minibuffer-prompt").fg, Some((0, 0, 205)));
+    }
+}

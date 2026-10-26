@@ -1,0 +1,244 @@
+//! Runs the Emacs batch oracle cases (design §24.4) through headless gmacs
+//! and compares the results with what Emacs 30.1 recorded.
+//!
+//! `ORACLE_CASES=dir` runs the cases in another directory, and
+//! `ORACLE_FILTER=substring` runs only matching cases.
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use gmacs_core::editor::{Editor, Options, Paths};
+use gmacs_core::frontend::Event;
+use gmacs_core::key::parse_keys;
+use gmacs_core::testing::{HeadlessFrontend, TempDir};
+use gmacs_oracle::{Case, Expected, MinibufferState, case_paths};
+
+fn cases_dir() -> PathBuf {
+    match std::env::var_os("ORACLE_CASES") {
+        Some(d) => PathBuf::from(d),
+        None => Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/oracle/cases"),
+    }
+}
+
+/// Every file under `dir`, by relative path.
+fn read_files(dir: &Path) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    let mut stack = vec![dir.to_path_buf()];
+    while let Some(d) = stack.pop() {
+        let Ok(rd) = std::fs::read_dir(&d) else {
+            continue;
+        };
+        for e in rd.flatten() {
+            let p = e.path();
+            let name = p.strip_prefix(dir).unwrap().to_string_lossy().into_owned();
+            if name.starts_with('.') {
+                continue;
+            }
+            if p.is_dir() {
+                stack.push(p);
+            } else if let Ok(s) = std::fs::read_to_string(&p) {
+                out.insert(name, s);
+            }
+        }
+    }
+    out
+}
+
+/// What the oracle records, read from gmacs.
+fn snapshot(ed: &Editor, dir: &Path) -> Expected {
+    let sub = |s: &str| s.replace(&dir.to_string_lossy().into_owned(), "<dir>");
+    let win = match &ed.mini {
+        Some(m) => m.selected_window,
+        None => ed.selected,
+    };
+    let b = ed.win(win).buffer;
+    let buf = ed.buf(b);
+    let pt = if win == ed.selected {
+        buf.point()
+    } else {
+        ed.window_point(win)
+    };
+    let t = &buf.text;
+    let minibuffer = ed.mini.as_ref().map(|m| {
+        let mb = ed.buf(ed.minibuffer);
+        let contents = mb.contents();
+        let before = sub(&contents[..mb.point()]);
+        MinibufferState {
+            prompt: sub(&m.prompt),
+            contents: sub(&contents),
+            point: before.chars().count() + 1,
+        }
+    });
+    Expected {
+        buffer: sub(&buf.name),
+        text: buf.contents(),
+        point: t.char_index(pt) + 1,
+        mark: buf.mark_pos().map(|m| t.char_index(m) + 1),
+        mark_active: buf.mark_active,
+        modified: buf.is_modified(),
+        kill_ring: ed.kill_ring.entries().map(str::to_string).collect(),
+        message: ed
+            .echo
+            .message
+            .clone()
+            .or_else(|| {
+                ed.echo
+                    .minibuffer_message
+                    .as_ref()
+                    .map(|(m, _)| m.trim_start().to_string())
+            })
+            .as_deref()
+            .map(sub),
+        buffers: ed
+            .buffer_list
+            .iter()
+            .map(|&b| ed.buf(b).name.clone())
+            .filter(|n| !n.starts_with(' '))
+            .map(|n| sub(&n))
+            .collect(),
+        files: read_files(dir),
+        minibuffer,
+    }
+}
+
+fn run_case(case: &Case) -> Expected {
+    let dir = TempDir::new("oracle");
+    for f in &case.files {
+        let p = dir.path().join(&f.path);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(&p, &f.contents).unwrap();
+    }
+    let frontend = HeadlessFrontend::new(200, 50);
+    let options = Options {
+        cwd: dir.path().to_path_buf(),
+        no_config: true,
+        paths: Paths {
+            state_dir: None,
+            config_file: None,
+            home: Some(PathBuf::from("/nonexistent-home")),
+        },
+    };
+    let mut ed = Editor::new(Box::new(frontend.clone()), options);
+    for b in ed.buffer_list.clone() {
+        ed.buf_mut(b).default_directory = dir.path().to_path_buf();
+    }
+    if let Some(first) = case.files.first() {
+        ed.visit_startup_file(&dir.path().join(&first.path), None)
+            .expect("visit");
+        ed.clear_message();
+        if let Some(p) = case.point {
+            ed.set_point(p);
+        }
+        if let Some(m) = case.mark {
+            ed.cur_mut().set_mark_pos(m);
+        }
+    }
+    {
+        let keys = parse_keys(&case.keys).unwrap_or_else(|e| panic!("{}: {e}", case.name));
+        let mut s = frontend.state.borrow_mut();
+        for k in keys {
+            s.queue.push_back(Event::Key(k));
+        }
+    }
+    let captured = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let c2 = captured.clone();
+    let dpath = dir.path().to_path_buf();
+    ed.on_input_closed = Some(Box::new(move |ed: &mut Editor| {
+        *c2.borrow_mut() = Some(snapshot(ed, &dpath));
+    }));
+    ed.run();
+    let got = captured.borrow_mut().take();
+    got.unwrap_or_else(|| snapshot(&ed, dir.path()))
+}
+
+fn diff(want: &Expected, got: &Expected) -> Vec<String> {
+    let mut d = Vec::new();
+    macro_rules! field {
+        ($f:ident) => {
+            if want.$f != got.$f {
+                d.push(format!(
+                    "  {}: want {:?}\n  {}  got  {:?}",
+                    stringify!($f),
+                    want.$f,
+                    " ".repeat(stringify!($f).len()),
+                    got.$f
+                ));
+            }
+        };
+    }
+    field!(buffer);
+    field!(text);
+    field!(point);
+    field!(mark);
+    field!(mark_active);
+    field!(modified);
+    field!(kill_ring);
+    field!(message);
+    field!(buffers);
+    field!(files);
+    field!(minibuffer);
+    d
+}
+
+#[test]
+fn oracle_cases() {
+    let dir = cases_dir();
+    let Ok(paths) = case_paths(&dir) else {
+        eprintln!("no oracle cases in {}", dir.display());
+        return;
+    };
+    let filter = std::env::var("ORACLE_FILTER").ok();
+    let mut failures = Vec::new();
+    let mut ran = 0;
+    for path in paths {
+        let case = Case::load(&path).unwrap();
+        if filter
+            .as_ref()
+            .is_some_and(|f| !case.name.contains(f.as_str()))
+        {
+            continue;
+        }
+        let exp_path = path.with_extension("expected.json");
+        let Ok(json) = std::fs::read_to_string(&exp_path) else {
+            continue;
+        };
+        let want: Expected =
+            serde_json::from_str(&json).unwrap_or_else(|e| panic!("{}: {e}", exp_path.display()));
+        ran += 1;
+        let got = std::panic::catch_unwind(|| run_case(&case));
+        match got {
+            Ok(got) => {
+                let d = diff(&want, &got);
+                if !d.is_empty() {
+                    failures.push(format!(
+                        "{} ({}): {}\n{}",
+                        case.name,
+                        case.keys,
+                        case.description,
+                        d.join("\n")
+                    ));
+                }
+            }
+            Err(p) => {
+                let msg = p
+                    .downcast_ref::<String>()
+                    .cloned()
+                    .or_else(|| p.downcast_ref::<&str>().map(|s| s.to_string()))
+                    .unwrap_or_default();
+                failures.push(format!("{} ({}): panicked: {msg}", case.name, case.keys));
+            }
+        }
+    }
+    if !failures.is_empty() {
+        let report = failures.join("\n\n");
+        let out = std::env::temp_dir().join("gmacs-oracle-failures.txt");
+        let _ = std::fs::write(&out, &report);
+        panic!(
+            "{} of {ran} oracle cases failed (full list in {}):\n\n{}",
+            failures.len(),
+            out.display(),
+            report
+        );
+    }
+    eprintln!("{ran} oracle cases passed");
+}

@@ -1,0 +1,464 @@
+//! File commands (design §17).
+
+use std::path::{Path, PathBuf};
+
+use crate::buffer::BufferId;
+use crate::cmd;
+use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
+use crate::commands::buffers;
+use crate::editor::Editor;
+use crate::files;
+
+pub fn commands() -> Vec<CommandSpec> {
+    let n = CmdFlags::NONE;
+    vec![
+        cmd!(
+            "find-file",
+            find_file,
+            n,
+            "FILENAME &optional WILDCARDS",
+            "Visit a file in a buffer, creating the buffer if needed.\nIf the file doesn't exist, the buffer starts empty and saving creates it."
+        ),
+        cmd!(
+            "find-file-read-only",
+            find_file_read_only,
+            n,
+            "FILENAME &optional WILDCARDS",
+            "Visit a file like `find-file', but make the buffer read-only."
+        ),
+        cmd!(
+            "find-alternate-file",
+            find_alternate_file,
+            n,
+            "FILENAME &optional WILDCARDS",
+            "Replace the current buffer with one visiting another file.\nThe prompt starts with the current file's name, for visiting a\ndifferent version of it."
+        ),
+        cmd!(
+            "find-file-other-window",
+            find_file_other_window,
+            n,
+            "FILENAME &optional WILDCARDS",
+            "Visit a file in another window, splitting the frame if needed."
+        ),
+        cmd!(
+            "save-buffer",
+            save_buffer,
+            n,
+            "&optional ARG",
+            "Save the current buffer to its file, if it was modified.\nA buffer that doesn't visit a file asks for a file name."
+        ),
+        cmd!(
+            "write-file",
+            write_file,
+            n,
+            "FILENAME &optional CONFIRM",
+            "Write the current buffer to another file and visit that file.\nThe buffer is renamed after the new file."
+        ),
+        cmd!(
+            "save-some-buffers",
+            save_some_buffers,
+            n,
+            "&optional ARG PRED",
+            "Offer to save each modified file buffer.\nWith a prefix argument, save them all without asking."
+        ),
+        cmd!(
+            "insert-file",
+            insert_file,
+            CmdFlags::CHANGES,
+            "FILENAME",
+            "Insert a file's contents after point.\nThe mark is set after the inserted text."
+        ),
+        cmd!(
+            "read-only-mode",
+            read_only_mode,
+            n,
+            "&optional ARG",
+            "Toggle whether the current buffer is read-only.\nWith a positive argument, make it read-only; with zero or negative,\nmake it writable."
+        ),
+        cmd!(
+            "revert-buffer",
+            revert_buffer,
+            n,
+            "&optional IGNORE-AUTO NOCONFIRM PRESERVE-MODES",
+            "Reread the current buffer's file, discarding changes in the buffer.\nAsks for confirmation first."
+        ),
+        cmd!(
+            "recover-this-file",
+            recover_this_file,
+            n,
+            "",
+            "Replace the current buffer with the text of its auto-save file."
+        ),
+        cmd!(
+            "set-visited-file-name",
+            set_visited_file_name,
+            n,
+            "FILENAME &optional NO-QUERY ALONG-WITH-FILE",
+            "Make the current buffer visit a different file name.\nThe next save writes to that file."
+        ),
+    ]
+}
+
+/// Shows a visited buffer in the selected window, as `find-file` does.
+fn show_in_selected(ed: &mut Editor, b: BufferId) {
+    buffers::switch_to_buffer_in_selected(ed, b);
+}
+
+fn read_find_file(ed: &mut Editor, prompt: &str) -> Result<PathBuf, CmdError> {
+    ed.read_file_name(prompt, None, None, false, None)
+}
+
+pub fn find_file(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let path = read_find_file(ed, "Find file: ")?;
+    let b = files::find_file_noselect(ed, &path)?;
+    show_in_selected(ed, b);
+    Ok(())
+}
+
+pub fn find_file_read_only(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let path = read_find_file(ed, "Find file read-only: ")?;
+    if !path.exists() {
+        return Err(CmdError::user(format!("{} does not exist", path.display())));
+    }
+    let b = files::find_file_noselect(ed, &path)?;
+    ed.buf_mut(b).text.set_read_only(true);
+    show_in_selected(ed, b);
+    Ok(())
+}
+
+pub fn find_file_other_window(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let path = read_find_file(ed, "Find file in other window: ")?;
+    let b = files::find_file_noselect(ed, &path)?;
+    let w = crate::commands::windows::pop_to_buffer_other_window(ed, b);
+    ed.select_window(w);
+    Ok(())
+}
+
+pub fn find_alternate_file(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let cur = ed.current;
+    let (dir, initial) = match &ed.buf(cur).file {
+        Some(f) => (
+            f.path.parent().map(Path::to_path_buf),
+            f.path.file_name().map(|n| n.to_string_lossy().into_owned()),
+        ),
+        None => (None, None),
+    };
+    let path = ed.read_file_name(
+        "Find alternate file: ",
+        dir,
+        None,
+        false,
+        initial.as_deref(),
+    )?;
+    if ed.buf(cur).is_modified() && ed.buf(cur).file.is_some() {
+        let q = format!(
+            "Kill and replace buffer ‘{}’ without saving it?",
+            ed.buf(cur).name
+        );
+        if !ed.y_or_n_p(&q)? {
+            return Err(CmdError::user("Aborted"));
+        }
+    }
+    // Emacs kills the old buffer (asking again if it's modified), then
+    // visits the file.
+    if !buffers::kill_buffer_confirmed(ed, cur)? {
+        return Ok(());
+    }
+    let b = files::find_file_noselect(ed, &path)?;
+    show_in_selected(ed, b);
+    Ok(())
+}
+
+/// `save-buffer`'s work for buffer `b`.
+pub fn save_buffer_impl(ed: &mut Editor, b: BufferId) -> CmdResult {
+    if !ed.buf(b).is_modified() {
+        ed.message("(No changes need to be saved)");
+        return Ok(());
+    }
+    if ed.buf(b).file.is_none() {
+        let path = ed.read_file_name("File to save in: ", None, None, false, None)?;
+        set_visited(ed, b, &path)?;
+    }
+    if files::changed_on_disk(ed, b) {
+        let name = ed
+            .buf(b)
+            .file
+            .as_ref()
+            .map(|f| {
+                f.path
+                    .file_name()
+                    .unwrap_or_default()
+                    .to_string_lossy()
+                    .into_owned()
+            })
+            .unwrap_or_default();
+        let q = format!("{name} has changed since visited or saved.  Save anyway?");
+        if !ed.y_or_n_p(&q)? {
+            return Err(CmdError::user("Save not confirmed"));
+        }
+    }
+    files::write_buffer(ed, b)
+}
+
+pub fn save_buffer(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let b = ed.current;
+    save_buffer_impl(ed, b)
+}
+
+/// Makes `b` visit `path` and renames it after the file.
+fn set_visited(ed: &mut Editor, b: BufferId, path: &Path) -> CmdResult {
+    let path = crate::completion::normalize(path);
+    let truename = std::fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
+    let old_base = ed
+        .buf(b)
+        .file
+        .as_ref()
+        .and_then(|f| f.path.file_name().map(|n| n.to_string_lossy().into_owned()));
+    let format = ed
+        .buf(b)
+        .file
+        .as_ref()
+        .map(|f| f.format)
+        .unwrap_or_default();
+    let base = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    {
+        let buf = ed.buf_mut(b);
+        buf.file = Some(crate::buffer::FileInfo {
+            path: path.clone(),
+            truename,
+            mtime: None,
+            size: 0,
+            format,
+            ascii_only: false,
+        });
+        buf.kind = crate::buffer::BufferKind::File;
+        buf.uniquify = true;
+        buf.default_directory = path
+            .parent()
+            .map(Path::to_path_buf)
+            .unwrap_or_else(|| PathBuf::from("/"));
+        buf.text.set_modified(true);
+    }
+    // Rename after the file, unless another buffer has that name.
+    let name = if ed.find_buffer(&base).is_some_and(|x| x != b) {
+        ed.generate_new_buffer_name(&base)
+    } else {
+        base.clone()
+    };
+    ed.buf_mut(b).name = name;
+    files::rename_uniquified(ed, &base);
+    if let Some(old) = old_base {
+        files::rename_uniquified(ed, &old);
+    }
+    Ok(())
+}
+
+pub fn set_visited_file_name(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let path = ed.read_file_name("Set visited file name: ", None, None, false, None)?;
+    let b = ed.current;
+    set_visited(ed, b, &path)
+}
+
+pub fn write_file(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let b = ed.current;
+    let mut path = ed.read_file_name("Write file: ", None, None, false, None)?;
+    if path.is_dir() {
+        let name = ed
+            .buf(b)
+            .file
+            .as_ref()
+            .and_then(|f| f.path.file_name().map(|n| n.to_os_string()))
+            .unwrap_or_else(|| ed.buf(b).name.clone().into());
+        path = path.join(name);
+    }
+    let same = ed.buf(b).file.as_ref().is_some_and(|f| f.path == path);
+    if !same && path.exists() {
+        let q = format!("File ‘{}’ exists; overwrite?", path.display());
+        if !ed.y_or_n_p(&q)? {
+            return Err(CmdError::user("Canceled"));
+        }
+    }
+    set_visited(ed, b, &path)?;
+    files::write_buffer(ed, b)
+}
+
+/// The modified file buffers `save-some-buffers` considers.
+fn buffers_to_save(ed: &Editor) -> Vec<BufferId> {
+    ed.buffer_list
+        .iter()
+        .copied()
+        .filter(|&b| ed.buf(b).is_file_buffer() && ed.buf(b).is_modified())
+        .collect()
+}
+
+/// `save-some-buffers`. With `all`, saves without asking. When `exiting`
+/// (`C-x C-c`), the prompt is the same; returns how many were saved.
+pub fn save_some_buffers_impl(
+    ed: &mut Editor,
+    all: bool,
+    _exiting: bool,
+) -> Result<usize, CmdError> {
+    let bufs = buffers_to_save(ed);
+    let mut done = 0;
+    let mut queried = false;
+    let mut save_rest = all;
+    for b in bufs {
+        if save_rest {
+            save_buffer_impl(ed, b)?;
+            done += 1;
+            continue;
+        }
+        queried = true;
+        let buf = ed.buf(b);
+        let path = buf.file.as_ref().unwrap().path.display().to_string();
+        let base = buf
+            .file
+            .as_ref()
+            .unwrap()
+            .path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let q = if buf.name == base || buf.name.starts_with(&format!("{base}<")) {
+            format!("Save file {path}? ")
+        } else {
+            format!("Save file {path} (buffer {})? ", buf.name)
+        };
+        let prompt = format!("{q}(y, n, !, ., q, C-r, C-f, d or C-h) ");
+        let answer = loop {
+            ed.message_nolog(prompt.clone());
+            let k = ed.read_key(None)?;
+            use crate::key::{Key, KeyCode};
+            let a = match (k.code, k.mods.is_empty()) {
+                (KeyCode::Char('y' | 'Y' | ' '), true) => 'y',
+                (KeyCode::Char('n' | 'N'), true) | (KeyCode::Del, true) => 'n',
+                (KeyCode::Char('!'), true) => '!',
+                (KeyCode::Char('.'), true) => '.',
+                (KeyCode::Char('q'), true) | (KeyCode::Ret, true) | (KeyCode::Esc, true) => 'q',
+                _ if k == Key::ctrl('g') => {
+                    ed.clear_message();
+                    return Err(CmdError::Quit);
+                }
+                _ => {
+                    ed.ding();
+                    continue;
+                }
+            };
+            break a;
+        };
+        ed.clear_message();
+        match answer {
+            'y' => {
+                save_buffer_impl(ed, b)?;
+                done += 1;
+            }
+            'n' => {}
+            '!' => {
+                save_buffer_impl(ed, b)?;
+                done += 1;
+                save_rest = true;
+            }
+            '.' => {
+                save_buffer_impl(ed, b)?;
+                done += 1;
+                break;
+            }
+            _ => break,
+        }
+    }
+    if queried {
+        ed.clear_message();
+    }
+    if !queried && done == 0 && !_exiting {
+        ed.message("(No files need saving)");
+    }
+    Ok(done)
+}
+
+pub fn save_some_buffers(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    save_some_buffers_impl(ed, !arg.is_none(), false)?;
+    Ok(())
+}
+
+pub fn insert_file(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let path = ed.read_file_name("Insert file: ", None, None, true, None)?;
+    if path.is_dir() {
+        return Err(CmdError::user(format!(
+            "{} is a directory",
+            ed.abbreviate(&path)
+        )));
+    }
+    let loaded = files::load_file(&path)?;
+    if !loaded.exists {
+        return Err(CmdError::user(format!(
+            "Opening input file: No such file or directory, {}",
+            path.display()
+        )));
+    }
+    let pt = ed.point();
+    ed.insert_at(pt, &loaded.decoded.text)?;
+    ed.set_point(pt);
+    ed.push_mark(pt + loaded.decoded.text.len(), false, false);
+    Ok(())
+}
+
+pub fn read_only_mode(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let ro = if arg.is_none() {
+        !ed.cur().is_read_only()
+    } else {
+        arg.count() > 0
+    };
+    ed.cur_mut().text.set_read_only(ro);
+    ed.message(format!(
+        "Read-Only mode {} in current buffer",
+        if ro { "enabled" } else { "disabled" }
+    ));
+    Ok(())
+}
+
+pub fn revert_buffer(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let b = ed.current;
+    let Some(path) = ed.buf(b).file.as_ref().map(|f| f.path.clone()) else {
+        return Err(CmdError::user(
+            "Buffer does not seem to be associated with any file",
+        ));
+    };
+    let q = if ed.buf(b).is_modified() {
+        format!("Discard edits and reread from {}?", path.display())
+    } else {
+        format!("Revert buffer from file {}?", path.display())
+    };
+    if !ed.y_or_n_p(&q)? {
+        return Ok(());
+    }
+    files::revert_buffer_from_file(ed, b)
+}
+
+pub fn recover_this_file(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let b = ed.current;
+    if ed.buf(b).file.is_none() {
+        return Err(CmdError::user("This buffer is not visiting a file"));
+    }
+    let Some(auto) = files::auto_save_file_name(ed, b).filter(|p| p.exists()) else {
+        return Err(CmdError::user("Auto-save file not current"));
+    };
+    let q = format!("Recover auto save file {}?", auto.display());
+    if !ed.y_or_n_p(&q)? {
+        return Err(CmdError::user("Recover-file canceled"));
+    }
+    let loaded = files::load_file(&auto)?;
+    let buf = ed.buf_mut(b);
+    let ro = buf.text.is_read_only();
+    buf.text.set_read_only(false);
+    let len = buf.text.len();
+    buf.text
+        .replace(0..len, &loaded.decoded.text)
+        .map_err(|e| CmdError::Internal(e.into()))?;
+    buf.text.set_point(0);
+    buf.text.set_read_only(ro);
+    buf.text.set_modified(true);
+    Ok(())
+}

@@ -1,0 +1,1523 @@
+//! The editor and its command loop (design §9.1, §11).
+
+use std::collections::{HashMap, VecDeque};
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
+
+use gmacs_text::{Insertion, TextError};
+use slotmap::SlotMap;
+
+use crate::buffer::{Buffer, BufferId, BufferKind, Mode};
+use crate::command::{CmdError, CmdFlags, CmdResult, CommandId, Commands, PrefixArg};
+use crate::echo::Echo;
+use crate::face::Faces;
+use crate::frontend::{Event, Frontend, Poll, Signal};
+use crate::key::{Key, KeyCode, KeySeq, Mods, describe_keys};
+use crate::keymap::{KeymapId, Keymaps, Lookup};
+use crate::killring::KillRing;
+use crate::minibuffer::{Histories, MiniState};
+use crate::settings::{FromValue, Setting, SettingId, Settings, Value, s};
+use crate::window::{MinSize, Window, WindowId, WindowTree};
+
+/// Where gmacs keeps state and finds its config.
+#[derive(Clone, Debug, Default)]
+pub struct Paths {
+    /// `$XDG_STATE_HOME/gmacs`: auto-save files, crash log, trust store.
+    pub state_dir: Option<PathBuf>,
+    /// `$XDG_CONFIG_HOME/gmacs/config.toml`.
+    pub config_file: Option<PathBuf>,
+    /// The user's home directory, for abbreviating file names as `~`.
+    pub home: Option<PathBuf>,
+}
+
+/// Startup options.
+#[derive(Clone, Debug, Default)]
+pub struct Options {
+    pub paths: Paths,
+    /// The directory gmacs was started in.
+    pub cwd: PathBuf,
+    /// Skip the user config (`-q`/`-Q`).
+    pub no_config: bool,
+}
+
+/// How a nested command loop ends.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LoopExit {
+    /// `exit-minibuffer`, `exit-recursive-edit`.
+    Exit,
+    /// `abort-recursive-edit` (`C-g` in the minibuffer).
+    Abort,
+}
+
+/// Why `read_key` returned without a key.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ReadEnd {
+    /// The deadline passed.
+    Timeout,
+    /// No more input: the terminal closed or the test input ran out.
+    Closed,
+    /// A keyboard macro being executed ran out of keys.
+    MacroEnd,
+}
+
+/// One unit of input read by the command loop.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Input {
+    Key(Key),
+    Paste(String),
+}
+
+/// Emacs's `undo-auto--last-boundary-cause`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum BoundaryCause {
+    Command,
+    /// An amalgamating command ran: the count of consecutive ones, and the
+    /// buffers it changed.
+    Amalgamate(i64, Vec<BufferId>),
+    /// Emacs's `0`: the amalgamation limit was reached.
+    Zero,
+}
+
+/// Keyboard macro state (design §11.8).
+#[derive(Clone, Debug, Default)]
+pub struct MacroState {
+    /// Keys recorded so far, while defining.
+    pub recording: Option<Vec<Input>>,
+    /// The last macro defined.
+    pub last: Option<Vec<Input>>,
+    /// Keys still to be fed while executing a macro.
+    pub executing: VecDeque<Input>,
+    /// Nesting depth of macro execution.
+    pub depth: u32,
+    /// The macro counter (`kmacro-counter`).
+    pub counter: i64,
+    /// An error stopped the macro being executed.
+    pub failed: bool,
+    /// Iterations of the executing macro completed so far.
+    pub iterations: i64,
+}
+
+/// What `cycle-spacing` remembers between calls.
+#[derive(Clone, Debug)]
+pub struct CycleSpacing {
+    pub orig_pos: usize,
+    pub whitespace: String,
+    pub n: PrefixArg,
+    pub step: usize,
+}
+
+/// Timer-driven state.
+#[derive(Clone, Debug)]
+pub struct Clock {
+    /// Text of the mode line's time field, refreshed every 60 s.
+    pub time_string: String,
+    pub next_time_update: Instant,
+    pub last_input: Instant,
+    pub input_events_since_auto_save: u64,
+}
+
+pub struct Editor {
+    pub buffers: SlotMap<BufferId, Buffer>,
+    /// Buffers in `buffer-list` order, most recently selected first.
+    pub buffer_list: Vec<BufferId>,
+    pub windows: SlotMap<WindowId, Window>,
+    pub tree: WindowTree,
+    pub selected: WindowId,
+    /// The minibuffer window at the bottom of the frame.
+    pub mini_window: WindowId,
+    /// Height of the minibuffer window.
+    pub mini_height: u16,
+    /// The minibuffer's buffer (` *Minibuf-1*`).
+    pub minibuffer: BufferId,
+    pub messages: BufferId,
+    /// The active minibuffer read, if any.
+    pub mini: Option<MiniState>,
+    /// The current buffer: the selected window's buffer at the start of
+    /// each command, changed temporarily by `with_buffer`.
+    pub current: BufferId,
+    pub echo: Echo,
+    pub kill_ring: KillRing,
+    pub commands: Commands,
+    pub keymaps: Keymaps,
+    pub global_map: KeymapId,
+    pub settings: Settings,
+    pub faces: Faces,
+    pub histories: Histories,
+    pub kmacro: MacroState,
+    pub frontend: Box<dyn Frontend>,
+    pub options: Options,
+    pub clock: Clock,
+
+    // Command loop state.
+    pub last_command: Option<&'static str>,
+    pub this_command: Option<&'static str>,
+    /// The argument for the command now running (`current-prefix-arg`).
+    pub current_prefix_arg: PrefixArg,
+    /// The argument a prefix command left for the next command.
+    pub prefix_arg: Option<PrefixArg>,
+    /// The keys that invoked the current command, including prefix
+    /// argument keys (`this-command-keys`).
+    pub this_command_keys: KeySeq,
+    /// Keys of prefix-argument commands waiting for the next command.
+    pub prefix_keys: KeySeq,
+    /// The last key of the current command (`last-command-event`).
+    pub last_input: Option<Input>,
+    /// Input pushed back to be read again (`unread-command-events`).
+    pub unread: VecDeque<Input>,
+    /// The current command's keys were found by removing Shift.
+    pub shift_translated: bool,
+    /// Deactivate the mark after this command (`deactivate-mark`).
+    pub deactivate_mark: bool,
+    /// A keymap active for the next key sequence only
+    /// (`set-transient-map`).
+    pub transient_map: Option<KeymapId>,
+    /// The transient map that was active when the current command's keys
+    /// were read.
+    pub used_transient_map: Option<KeymapId>,
+    /// Set by `exit-minibuffer` and friends to end a nested loop.
+    pub loop_exit: Option<LoopExit>,
+    /// Nesting depth of command loops (0 at top level).
+    pub depth: u32,
+    /// The editor is exiting (`kill-emacs`); every loop unwinds.
+    pub exiting: Option<i32>,
+    /// No more input will arrive.
+    pub input_closed: bool,
+    /// Called once, the first time input runs out, before anything
+    /// unwinds (the oracle harness captures state here).
+    #[allow(clippy::type_complexity)]
+    pub on_input_closed: Option<Box<dyn FnMut(&mut Editor)>>,
+    /// `C-g`s already handled by `check_quit`, whose keys should be dropped.
+    pub quits_handled: u32,
+    /// Repaint the whole terminal at the next redisplay.
+    pub full_redraw: bool,
+    /// Redisplay at the next opportunity.
+    pub needs_redisplay: bool,
+    /// Text pasted by the last paste event, for `xterm-paste`.
+    pub paste: Option<String>,
+    /// Goal column for vertical motion (`temporary-goal-column`).
+    pub goal_column: Option<usize>,
+    /// Cycle position for `recenter-top-bottom` and
+    /// `move-to-window-line-top-bottom`.
+    pub recenter_cycle: usize,
+    /// Buffer ticks before the current command, to find changed buffers.
+    tick_snapshot: Vec<(BufferId, u64)>,
+    boundary_cause: BoundaryCause,
+    this_command_amalgamating: bool,
+    /// Buffers changed since the last undo boundary.
+    undoably_changed: Vec<BufferId>,
+    /// The last frame drawn, for tests.
+    pub last_grid: Option<crate::grid::Grid>,
+    /// Consecutive redisplay panics.
+    pub redisplay_panics: u32,
+    /// Warnings collected for `*Warnings*` (config errors and the like).
+    pub warnings: Vec<String>,
+    /// Use time counter for windows.
+    pub window_use_counter: u64,
+    /// The command repeated by `C-x z`.
+    pub last_repeatable: Option<(CommandId, PrefixArg, Option<Input>)>,
+    /// Per-command scratch data that commands keep between invocations,
+    /// such as the yank range for `yank-pop`.
+    pub yank_range: Option<(BufferId, usize, usize)>,
+    /// Arbitrary small state for interactive cycles keyed by command name.
+    pub cmd_state: HashMap<&'static str, i64>,
+    pub cycle_spacing: Option<CycleSpacing>,
+}
+
+impl Editor {
+    pub fn new(frontend: Box<dyn Frontend>, options: Options) -> Editor {
+        let (cols, rows) = frontend.size();
+        let cwd = options.cwd.clone();
+        let mut buffers: SlotMap<BufferId, Buffer> = SlotMap::with_key();
+        let mut scratch = Buffer::new("*scratch*", BufferKind::Scratch, Mode::Text, cwd.clone());
+        scratch.text.set_modified(false);
+        let scratch = buffers.insert(scratch);
+        let mut mb = Buffer::new(
+            " *Minibuf-1*",
+            BufferKind::Minibuffer,
+            Mode::Minibuffer,
+            cwd.clone(),
+        );
+        mb.text.set_undo_enabled(true);
+        let minibuffer = buffers.insert(mb);
+        let mut msgs = Buffer::new(
+            "*Messages*",
+            BufferKind::Messages,
+            Mode::Messages,
+            cwd.clone(),
+        );
+        msgs.text.set_read_only(true);
+        msgs.text.set_modified(true);
+        let messages = buffers.insert(msgs);
+
+        let mut windows: SlotMap<WindowId, Window> = SlotMap::with_key();
+        let main = windows.insert(new_window(&mut buffers[scratch], scratch));
+        let mini_window = windows.insert(new_window(&mut buffers[minibuffer], minibuffer));
+        let tree = WindowTree::new(main, cols, rows.saturating_sub(1).max(1));
+
+        let mut ed = Editor {
+            buffers,
+            buffer_list: vec![scratch, messages],
+            windows,
+            tree,
+            selected: main,
+            mini_window,
+            mini_height: 1,
+            minibuffer,
+            messages,
+            mini: None,
+            current: scratch,
+            echo: Echo::default(),
+            kill_ring: KillRing::default(),
+            commands: Commands::default(),
+            keymaps: Keymaps::default(),
+            global_map: KeymapId(0),
+            settings: Settings::new(),
+            faces: Faces::default(),
+            histories: Histories::default(),
+            kmacro: MacroState::default(),
+            frontend,
+            options,
+            clock: Clock {
+                time_string: String::new(),
+                next_time_update: Instant::now(),
+                last_input: Instant::now(),
+                input_events_since_auto_save: 0,
+            },
+            last_command: None,
+            this_command: None,
+            current_prefix_arg: PrefixArg::None,
+            prefix_arg: None,
+            this_command_keys: KeySeq::new(),
+            prefix_keys: KeySeq::new(),
+            last_input: None,
+            unread: VecDeque::new(),
+            shift_translated: false,
+            deactivate_mark: false,
+            transient_map: None,
+            used_transient_map: None,
+            loop_exit: None,
+            depth: 0,
+            exiting: None,
+            input_closed: false,
+            on_input_closed: None,
+            quits_handled: 0,
+            full_redraw: true,
+            needs_redisplay: true,
+            paste: None,
+            goal_column: None,
+            recenter_cycle: 0,
+            tick_snapshot: Vec::new(),
+            boundary_cause: BoundaryCause::Command,
+            this_command_amalgamating: false,
+            undoably_changed: Vec::new(),
+            last_grid: None,
+            redisplay_panics: 0,
+            warnings: Vec::new(),
+            window_use_counter: 0,
+            last_repeatable: None,
+            yank_range: None,
+            cmd_state: HashMap::new(),
+            cycle_spacing: None,
+        };
+        crate::commands::register_all(&mut ed.commands);
+        ed.global_map = crate::keymaps::build(&mut ed.keymaps, &ed.commands);
+        let caps = ed.frontend.caps();
+        ed.faces = Faces::new(&caps, None);
+        ed.update_clock();
+        ed
+    }
+
+    // ----------------------------------------------------------------
+    // Buffers.
+
+    pub fn buf(&self, id: BufferId) -> &Buffer {
+        &self.buffers[id]
+    }
+
+    pub fn buf_mut(&mut self, id: BufferId) -> &mut Buffer {
+        &mut self.buffers[id]
+    }
+
+    /// The current buffer.
+    pub fn cur(&self) -> &Buffer {
+        &self.buffers[self.current]
+    }
+
+    pub fn cur_mut(&mut self) -> &mut Buffer {
+        &mut self.buffers[self.current]
+    }
+
+    pub fn find_buffer(&self, name: &str) -> Option<BufferId> {
+        self.buffer_list
+            .iter()
+            .copied()
+            .find(|&b| self.buffers[b].name == name)
+    }
+
+    /// A name not used by any buffer: `name`, else `name<2>`, `name<3>` ...
+    pub fn generate_new_buffer_name(&self, name: &str) -> String {
+        if self.find_buffer(name).is_none() && name != self.buffers[self.minibuffer].name {
+            return name.to_string();
+        }
+        (2..)
+            .map(|n| format!("{name}<{n}>"))
+            .find(|n| self.find_buffer(n).is_none())
+            .unwrap()
+    }
+
+    /// Creates a buffer, appended to the end of the buffer list.
+    pub fn create_buffer(&mut self, name: &str, kind: BufferKind, mode: Mode) -> BufferId {
+        let name = self.generate_new_buffer_name(name);
+        let dir = self.cur().default_directory.clone();
+        let mut b = Buffer::new(name, kind, mode, dir);
+        if mode.is_special() {
+            b.text.set_read_only(true);
+        }
+        let id = self.buffers.insert(b);
+        self.buffer_list.push(id);
+        id
+    }
+
+    /// The buffer called `name`, creating it if needed (`get-buffer-create`).
+    pub fn get_buffer_create(&mut self, name: &str, kind: BufferKind, mode: Mode) -> BufferId {
+        match self.find_buffer(name) {
+            Some(b) => b,
+            None => self.create_buffer(name, kind, mode),
+        }
+    }
+
+    /// Moves a buffer to the front of the buffer list (`bury-buffer` is
+    /// the opposite).
+    pub fn record_buffer(&mut self, b: BufferId) {
+        if b == self.minibuffer {
+            return;
+        }
+        self.buffer_list.retain(|&x| x != b);
+        self.buffer_list.insert(0, b);
+    }
+
+    pub fn bury_buffer(&mut self, b: BufferId) {
+        self.buffer_list.retain(|&x| x != b);
+        self.buffer_list.push(b);
+    }
+
+    /// Runs `f` with `b` as the current buffer (`with-current-buffer`).
+    pub fn with_buffer<R>(&mut self, b: BufferId, f: impl FnOnce(&mut Editor) -> R) -> R {
+        let old = self.current;
+        self.current = b;
+        let r = f(self);
+        if self.buffers.contains_key(old) {
+            self.current = old;
+        }
+        r
+    }
+
+    // ----------------------------------------------------------------
+    // Windows.
+
+    pub fn win(&self, w: WindowId) -> &Window {
+        &self.windows[w]
+    }
+
+    pub fn win_mut(&mut self, w: WindowId) -> &mut Window {
+        &mut self.windows[w]
+    }
+
+    pub fn selected_window(&self) -> &Window {
+        &self.windows[self.selected]
+    }
+
+    /// Whether the minibuffer window is selected.
+    pub fn in_minibuffer(&self) -> bool {
+        self.selected == self.mini_window
+    }
+
+    /// Point of window `w`: the buffer's point for the selected window,
+    /// else the window's own point marker.
+    pub fn window_point(&self, w: WindowId) -> usize {
+        let win = &self.windows[w];
+        let b = &self.buffers[win.buffer];
+        if w == self.selected {
+            b.point()
+        } else {
+            b.text.marker(win.point).unwrap_or(0)
+        }
+    }
+
+    pub fn set_window_point(&mut self, w: WindowId, pos: usize) {
+        let (buf, marker) = (self.windows[w].buffer, self.windows[w].point);
+        if w == self.selected {
+            self.buffers[buf].text.set_point(pos);
+        } else {
+            self.buffers[buf].text.set_marker(marker, pos);
+        }
+    }
+
+    pub fn window_start(&self, w: WindowId) -> usize {
+        let win = &self.windows[w];
+        self.buffers[win.buffer].text.marker(win.start).unwrap_or(0)
+    }
+
+    pub fn set_window_start(&mut self, w: WindowId, pos: usize) {
+        let (buf, marker) = (self.windows[w].buffer, self.windows[w].start);
+        self.buffers[buf].text.set_marker(marker, pos);
+    }
+
+    /// Selects window `w`: saves the old window's point and takes `w`'s
+    /// point as its buffer's point (`select-window`).
+    pub fn select_window(&mut self, w: WindowId) {
+        if w == self.selected {
+            self.current = self.windows[w].buffer;
+            return;
+        }
+        let old = self.selected;
+        if self.windows.contains_key(old) {
+            let (ob, om) = (self.windows[old].buffer, self.windows[old].point);
+            let p = self.buffers[ob].point();
+            self.buffers[ob].text.set_marker(om, p);
+        }
+        self.selected = w;
+        let (nb, nm) = (self.windows[w].buffer, self.windows[w].point);
+        let p = self.buffers[nb].text.marker_pos(nm);
+        self.buffers[nb].text.set_point(p);
+        self.current = nb;
+        self.window_use_counter += 1;
+        self.windows[w].use_time = self.window_use_counter;
+        if w != self.mini_window {
+            self.record_buffer(nb);
+        }
+    }
+
+    /// Shows buffer `b` in window `w` (`set-window-buffer`). The window's
+    /// point and start come from the buffer, or from when `w` last showed
+    /// it.
+    pub fn set_window_buffer(&mut self, w: WindowId, b: BufferId) {
+        let old_buf = self.windows[w].buffer;
+        if old_buf == b {
+            return;
+        }
+        // Remember the old buffer's position in this window.
+        let old_point = self.window_point(w);
+        let (old_start_m, old_point_m) = (self.windows[w].start, self.windows[w].point);
+        if w == self.selected {
+            self.buffers[old_buf]
+                .text
+                .set_marker(old_point_m, old_point);
+        }
+        let win = &mut self.windows[w];
+        win.prev_buffers.retain(|p| p.buffer != old_buf);
+        win.prev_buffers.push(crate::window::PrevBuffer {
+            buffer: old_buf,
+            start: old_start_m,
+            point: old_point_m,
+        });
+        // Reuse markers from a previous display of `b`, if any.
+        let prev = win.prev_buffers.iter().position(|p| p.buffer == b);
+        let (start_m, point_m) = match prev {
+            Some(i) => {
+                let p = win.prev_buffers.remove(i);
+                (p.start, p.point)
+            }
+            None => {
+                let pt = self.buffers[b].point();
+                let t = &mut self.buffers[b].text;
+                let start = t.add_marker(t.bol(pt), Insertion::StayBefore);
+                let point = t.add_marker(pt, Insertion::StayBefore);
+                (start, point)
+            }
+        };
+        let win = &mut self.windows[w];
+        win.buffer = b;
+        win.start = start_m;
+        win.point = point_m;
+        win.hscroll = 0;
+        win.rows.clear();
+        win.force_start = false;
+        if w == self.selected {
+            let p = self.buffers[b].text.marker_pos(point_m);
+            self.buffers[b].text.set_point(p);
+            self.current = b;
+        }
+    }
+
+    /// Creates a window object showing `b` (not yet in the tree).
+    pub fn make_window(&mut self, b: BufferId) -> WindowId {
+        let w = new_window(&mut self.buffers[b], b);
+        self.windows.insert(w)
+    }
+
+    /// Frees a window that has left the tree.
+    pub fn free_window(&mut self, w: WindowId) {
+        if let Some(win) = self.windows.remove(w) {
+            if let Some(b) = self.buffers.get_mut(win.buffer) {
+                b.text.remove_marker(win.start);
+                b.text.remove_marker(win.point);
+            }
+            for p in win.prev_buffers {
+                if let Some(b) = self.buffers.get_mut(p.buffer) {
+                    b.text.remove_marker(p.start);
+                    b.text.remove_marker(p.point);
+                }
+            }
+        }
+    }
+
+    /// Windows in the tree showing buffer `b`.
+    pub fn windows_showing(&self, b: BufferId) -> Vec<WindowId> {
+        self.tree
+            .leaves()
+            .into_iter()
+            .filter(|&w| self.windows[w].buffer == b)
+            .collect()
+    }
+
+    pub fn min_size(&self) -> MinSize {
+        MinSize {
+            height: self.get::<s::WindowMinHeight>().clamp(1, 1000) as u16,
+            width: self.get::<s::WindowMinWidth>().clamp(2, 1000) as u16,
+        }
+    }
+
+    /// Resizes the frame to the terminal size.
+    pub fn resize_frame(&mut self, cols: u16, rows: u16) {
+        let min = self.min_size();
+        let h = rows.saturating_sub(self.mini_height).max(1);
+        self.tree.set_size(cols.max(1), h, min);
+        self.full_redraw = true;
+        self.needs_redisplay = true;
+    }
+
+    // ----------------------------------------------------------------
+    // Settings.
+
+    /// A setting's value in the current buffer.
+    pub fn get<S: Setting>(&self) -> S::T {
+        self.get_in::<S>(self.current)
+    }
+
+    pub fn get_in<S: Setting>(&self, b: BufferId) -> S::T {
+        S::T::from_value(self.setting_value(S::ID, Some(b)))
+    }
+
+    pub fn setting_value(&self, id: SettingId, b: Option<BufferId>) -> &Value {
+        let local = b.and_then(|b| self.buffers.get(b)).map(|b| &b.local);
+        self.settings.lookup(id, local, None).0
+    }
+
+    /// Sets a setting the way `M-x set-variable` does: per-buffer settings
+    /// in the current buffer, global ones globally.
+    pub fn set_setting(&mut self, id: SettingId, v: Value) {
+        match id.spec().scope {
+            crate::settings::Scope::PerBuffer => {
+                self.cur_mut().local.runtime.insert(id, v);
+            }
+            crate::settings::Scope::Global => {
+                self.settings.runtime.insert(id, v);
+            }
+        }
+        self.needs_redisplay = true;
+    }
+
+    // ----------------------------------------------------------------
+    // Messages and errors.
+
+    /// Shows `msg` in the echo area and logs it to `*Messages*`
+    /// (`message`). While the minibuffer is active, the message is shown in
+    /// brackets after the input instead.
+    pub fn message(&mut self, msg: impl Into<String>) {
+        let msg = msg.into();
+        self.log_message(&msg);
+        if self.mini.is_some() && self.in_minibuffer() {
+            let timeout = self.get::<s::MinibufferMessageTimeout>() as u64;
+            self.echo.minibuffer_message = Some((
+                format!(" [{msg}]"),
+                Some(Instant::now() + Duration::from_secs(timeout)),
+            ));
+        } else {
+            self.echo.message = Some(msg);
+        }
+        self.echo.posted_during_read = true;
+        self.needs_redisplay = true;
+    }
+
+    /// Shows a message without logging it (`(let ((message-log-max nil)) ...)`).
+    pub fn message_nolog(&mut self, msg: impl Into<String>) {
+        self.echo.message = Some(msg.into());
+        self.echo.posted_during_read = true;
+        self.needs_redisplay = true;
+    }
+
+    /// Clears the echo area (`(message nil)`).
+    pub fn clear_message(&mut self) {
+        self.echo.message = None;
+        self.needs_redisplay = true;
+    }
+
+    /// Appends a line to `*Messages*`, collapsing repeats as Emacs does.
+    pub fn log_message(&mut self, msg: &str) {
+        let b = &mut self.buffers[self.messages];
+        b.with_writable(|t| {
+            let len = t.len();
+            let last_start = if len == 0 { 0 } else { t.bol(len - 1) };
+            let last_line = t.slice_string(last_start..len.saturating_sub(1).max(last_start));
+            let (base, count) = split_repeat(&last_line);
+            if len > 0 && base == msg {
+                let line = format!("{msg} [{} times]", count + 1);
+                let _ = t.replace(last_start..len - 1, &line);
+            } else {
+                let _ = t.insert(len, &format!("{msg}\n"));
+            }
+            let end = t.len();
+            t.set_point(end);
+        });
+    }
+
+    /// Rings the bell (`ding`), and stops a keyboard macro being run.
+    pub fn ding(&mut self) {
+        if self.get::<s::VisibleBell>() {
+            self.full_redraw = true;
+        }
+        self.frontend.bell();
+        if self.kmacro.depth > 0 {
+            self.kmacro.failed = true;
+        }
+        self.kmacro.executing.clear();
+    }
+
+    /// Reports a command error as Emacs's `command-error-default-function`
+    /// does.
+    pub fn report_error(&mut self, cmd: &str, e: &CmdError) {
+        let mut text = match e {
+            CmdError::Quit => "Quit".to_string(),
+            CmdError::User(s) => s.clone(),
+            CmdError::Internal(e) => format!("{cmd}: {e:#}"),
+        };
+        if self.kmacro.depth > 0 {
+            let n = self.kmacro.iterations;
+            text = format!(
+                "After {n} kbd macro iteration{}: {text}",
+                if n == 1 { "" } else { "s" }
+            );
+        }
+        self.ding();
+        self.discard_input();
+        if self.mini.is_some() && self.in_minibuffer() {
+            // `minibuffer-error-function`: log, and show after the input.
+            self.log_message(&text);
+            let timeout = self.get::<s::MinibufferMessageTimeout>() as u64;
+            self.echo.minibuffer_message = Some((
+                format!(" [{text}]"),
+                Some(Instant::now() + Duration::from_secs(timeout)),
+            ));
+        } else {
+            self.message(text);
+        }
+    }
+
+    /// `discard-input`: drops pending keyboard macro input, and ends a
+    /// macro being defined without the keys of the failed command.
+    pub fn discard_input(&mut self) {
+        self.kmacro.executing.clear();
+        if self.kmacro.depth == 0
+            && let Some(mut keys) = self.kmacro.recording.take()
+        {
+            let n = self.this_command_keys.len().max(1);
+            keys.truncate(keys.len().saturating_sub(n));
+            if !keys.is_empty() {
+                self.kmacro.last = Some(keys);
+            }
+        }
+    }
+
+    // ----------------------------------------------------------------
+    // Editing helpers. Commands change buffers through these, so read-only
+    // errors are reported in Emacs's words.
+
+    pub fn read_only_error(&self, b: BufferId) -> CmdError {
+        CmdError::User(format!(
+            "Buffer is read-only: #<buffer {}>",
+            self.buffers[b].name
+        ))
+    }
+
+    pub fn text_error(&self, b: BufferId, e: TextError) -> CmdError {
+        match e {
+            TextError::ReadOnly => self.read_only_error(b),
+            e => CmdError::Internal(anyhow::anyhow!("{e}")),
+        }
+    }
+
+    /// Signals the read-only error if the current buffer is read-only
+    /// (`barf-if-buffer-read-only`).
+    pub fn barf_if_read_only(&self) -> CmdResult {
+        if self.cur().is_read_only() {
+            Err(self.read_only_error(self.current))
+        } else {
+            Ok(())
+        }
+    }
+
+    /// Replaces `range` in the current buffer.
+    pub fn replace(&mut self, range: std::ops::Range<usize>, s: &str) -> CmdResult {
+        self.check_supersession(self.current)?;
+        let b = self.current;
+        match self.buffers[b].text.replace(range, s) {
+            Ok(_) => Ok(()),
+            Err(e) => Err(self.text_error(b, e)),
+        }
+    }
+
+    /// Inserts at point, leaving point after the text (`insert`).
+    pub fn insert(&mut self, s: &str) -> CmdResult {
+        self.check_supersession(self.current)?;
+        let b = self.current;
+        match self.buffers[b].text.insert_at_point(s) {
+            Ok(_) => Ok(()),
+            Err(e) => Err(self.text_error(b, e)),
+        }
+    }
+
+    /// Inserts at `pos` without moving point unless point was there and
+    /// should advance.
+    pub fn insert_at(&mut self, pos: usize, s: &str) -> CmdResult {
+        self.replace(pos..pos, s)
+    }
+
+    pub fn delete_region(&mut self, range: std::ops::Range<usize>) -> CmdResult {
+        self.replace(range, "")
+    }
+
+    pub fn point(&self) -> usize {
+        self.cur().point()
+    }
+
+    pub fn set_point(&mut self, pos: usize) {
+        self.cur_mut().text.set_point(pos);
+    }
+
+    pub fn text_len(&self) -> usize {
+        self.cur().len()
+    }
+
+    pub fn char_at(&self, pos: usize) -> Option<char> {
+        self.cur().text.char_at(pos)
+    }
+
+    pub fn char_before(&self, pos: usize) -> Option<char> {
+        self.cur().text.char_before(pos)
+    }
+
+    pub fn slice(&self, range: std::ops::Range<usize>) -> String {
+        self.cur().text.slice_string(range)
+    }
+
+    // ----------------------------------------------------------------
+    // The mark (design §9.5).
+
+    pub fn mark(&self) -> Option<usize> {
+        self.cur().mark_pos()
+    }
+
+    /// Sets the mark and activates it (`set-mark`).
+    pub fn set_mark(&mut self, pos: usize) {
+        let b = self.cur_mut();
+        b.set_mark_pos(pos);
+        b.mark_active = true;
+    }
+
+    /// Pushes the old mark onto the mark ring and sets the mark to `pos`
+    /// (`push-mark`). Shows "Mark set" unless `nomsg`.
+    pub fn push_mark(&mut self, pos: usize, nomsg: bool, activate: bool) {
+        let max = self.get::<s::MarkRingMax>() as usize;
+        let b = self.cur_mut();
+        if let Some(old) = b.mark_pos() {
+            let m = b.text.add_marker(old, Insertion::StayBefore);
+            b.mark_ring.push_front(m);
+            while b.mark_ring.len() > max {
+                if let Some(m) = b.mark_ring.pop_back() {
+                    b.text.remove_marker(m);
+                }
+            }
+        }
+        b.set_mark_pos(pos);
+        if activate {
+            b.mark_active = true;
+        }
+        if !nomsg && self.kmacro.depth == 0 && self.mini.is_none() {
+            self.message("Mark set");
+        }
+    }
+
+    /// Deactivates the mark in the current buffer (`deactivate-mark`).
+    pub fn deactivate_mark_now(&mut self) {
+        let b = self.cur_mut();
+        b.mark_active = false;
+        b.shift_selection = false;
+        self.needs_redisplay = true;
+    }
+
+    /// The active region, or an error if there is no mark.
+    pub fn region_or_error(&self) -> Result<std::ops::Range<usize>, CmdError> {
+        match self.cur().region_any() {
+            Some(r) => Ok(r),
+            None => Err(CmdError::user(
+                "The mark is not set now, so there is no region",
+            )),
+        }
+    }
+
+    pub fn region_active(&self) -> bool {
+        self.cur().region().is_some() && self.get::<s::TransientMarkMode>()
+    }
+
+    // ----------------------------------------------------------------
+    // Quit.
+
+    /// Returns `Err(Quit)` if `C-g` was typed (design §11.6).
+    pub fn check_quit(&mut self) -> CmdResult {
+        if self.frontend.take_quit() {
+            self.quits_handled += 1;
+            return Err(CmdError::Quit);
+        }
+        Ok(())
+    }
+
+    // ----------------------------------------------------------------
+    // Reading input.
+
+    /// Reads one input, redisplaying when idle and running timers.
+    pub fn read_input(&mut self, deadline: Option<Instant>) -> Result<Input, ReadEnd> {
+        loop {
+            if self.exiting.is_some() || self.input_closed {
+                return Err(ReadEnd::Closed);
+            }
+            if let Some(i) = self.unread.pop_front() {
+                return Ok(i);
+            }
+            if let Some(i) = self.kmacro.executing.pop_front() {
+                return Ok(i);
+            }
+            if self.kmacro.depth > 0 {
+                return Err(ReadEnd::MacroEnd);
+            }
+            // Check for input without blocking first, so that redisplay
+            // is skipped while input is pending.
+            let ev = match self.frontend.poll(Some(Instant::now())) {
+                Poll::Timeout => {
+                    if self.needs_redisplay || self.full_redraw {
+                        self.redisplay();
+                    }
+                    let d = self.next_deadline(deadline);
+                    self.frontend.poll(d)
+                }
+                other => other,
+            };
+            match ev {
+                Poll::Event(e) => {
+                    if let Some(i) = self.handle_event(e) {
+                        self.clock.last_input = Instant::now();
+                        self.clock.input_events_since_auto_save += 1;
+                        if let Some(rec) = &mut self.kmacro.recording {
+                            rec.push(i.clone());
+                        }
+                        return Ok(i);
+                    }
+                }
+                Poll::Timeout => {
+                    self.run_timers();
+                    if deadline.is_some_and(|d| Instant::now() >= d) {
+                        return Err(ReadEnd::Timeout);
+                    }
+                }
+                Poll::Closed => {
+                    if !self.input_closed {
+                        if let Some(mut hook) = self.on_input_closed.take() {
+                            hook(self);
+                        }
+                        self.input_closed = true;
+                    }
+                    return Err(ReadEnd::Closed);
+                }
+            }
+        }
+    }
+
+    /// Handles a non-key event, or returns the input it carries.
+    fn handle_event(&mut self, e: Event) -> Option<Input> {
+        match e {
+            Event::Key(k) => {
+                if k == Key::ctrl('g') && self.quits_handled > 0 {
+                    self.quits_handled -= 1;
+                    return None;
+                }
+                // The input thread sets the quit flag as well; a C-g read as
+                // a key has been handled by reading it.
+                if k == Key::ctrl('g') {
+                    self.frontend.take_quit();
+                }
+                Some(Input::Key(k))
+            }
+            Event::Paste(s) => Some(Input::Paste(s)),
+            Event::Resize { cols, rows } => {
+                self.resize_frame(cols, rows);
+                None
+            }
+            Event::FocusIn => {
+                crate::files::check_all_changed_on_disk(self);
+                None
+            }
+            Event::FocusOut => None,
+            Event::Signal(Signal::Hup | Signal::Term) => {
+                crate::files::emergency_auto_save(self);
+                self.exiting = Some(1);
+                None
+            }
+            Event::Signal(Signal::Tstp) => {
+                self.frontend.suspend();
+                self.full_redraw = true;
+                None
+            }
+            Event::Signal(Signal::Cont) => {
+                self.full_redraw = true;
+                self.needs_redisplay = true;
+                None
+            }
+        }
+    }
+
+    /// The earliest timer deadline, or `deadline` if earlier.
+    fn next_deadline(&self, deadline: Option<Instant>) -> Option<Instant> {
+        let mut d = Some(self.clock.next_time_update);
+        let mut add = |x: Instant| d = Some(d.map_or(x, |y: Instant| y.min(x)));
+        if let Some(x) = deadline {
+            add(x);
+        }
+        if let Some((_, Some(t))) = &self.echo.minibuffer_message {
+            add(*t);
+        }
+        if let Some((_, t)) = &self.echo.temp_message {
+            add(*t);
+        }
+        let timeout = self.get::<s::AutoSaveTimeout>();
+        if timeout > 0 && crate::files::any_needs_auto_save(self) {
+            add(self.clock.last_input + Duration::from_secs(timeout as u64));
+        }
+        d
+    }
+
+    fn run_timers(&mut self) {
+        let now = Instant::now();
+        if now >= self.clock.next_time_update {
+            self.update_clock();
+            self.needs_redisplay = true;
+        }
+        if let Some((_, Some(t))) = &self.echo.minibuffer_message
+            && now >= *t
+        {
+            self.echo.minibuffer_message = None;
+            self.needs_redisplay = true;
+        }
+        if let Some((_, t)) = &self.echo.temp_message
+            && now >= *t
+        {
+            self.echo.temp_message = None;
+            self.needs_redisplay = true;
+        }
+        let timeout = self.get::<s::AutoSaveTimeout>();
+        if timeout > 0 && now >= self.clock.last_input + Duration::from_secs(timeout as u64) {
+            crate::files::do_auto_save(self, false);
+            self.clock.last_input = now;
+        }
+    }
+
+    /// Refreshes the mode line's clock text.
+    pub fn update_clock(&mut self) {
+        let h24 = self.get::<s::DisplayTime24hrFormat>();
+        let (text, secs_left) = crate::display::modeline::time_string(h24);
+        self.clock.time_string = text;
+        self.clock.next_time_update = Instant::now() + Duration::from_secs(secs_left.max(1));
+    }
+
+    /// The keymaps active for the next key sequence, highest priority
+    /// first.
+    pub fn active_keymaps(&self) -> Vec<KeymapId> {
+        let mut maps = Vec::new();
+        if let Some(t) = self.transient_map {
+            maps.push(t);
+        }
+        if self.current == self.minibuffer
+            && let Some(m) = &self.mini
+        {
+            maps.push(m.keymap);
+        } else if let Some(m) = crate::keymaps::mode_map(self, self.cur().mode) {
+            maps.push(m);
+        }
+        maps.push(self.global_map);
+        maps
+    }
+
+    /// Reads a complete key sequence and finds its command (design §10.3).
+    /// Returns `None` for an undefined sequence.
+    pub fn read_key_sequence(&mut self) -> Result<(KeySeq, Option<CommandId>), ReadEnd> {
+        let mut keys = KeySeq::new();
+        let mut echoing = false;
+        self.echo.posted_during_read = false;
+        loop {
+            let echo_secs = self.get::<s::EchoKeystrokes>();
+            let deadline = if !keys.is_empty() && !echoing && echo_secs > 0 {
+                Some(Instant::now() + Duration::from_secs(echo_secs as u64))
+            } else {
+                None
+            };
+            let input = match self.read_input(deadline) {
+                Ok(i) => i,
+                Err(ReadEnd::Timeout) => {
+                    echoing = true;
+                    self.echo_keys(&keys);
+                    continue;
+                }
+                Err(e) => return Err(e),
+            };
+            if keys.is_empty() && self.kmacro.depth == 0 {
+                // A new command typed at the keyboard: clear the previous
+                // message (a running macro leaves the echo area alone).
+                if !self.echo.posted_during_read {
+                    self.echo.message = None;
+                }
+                self.echo.minibuffer_message = None;
+                self.echo.temp_message = None;
+                self.needs_redisplay = true;
+            }
+            let key = match input {
+                Input::Paste(s) => {
+                    self.paste = Some(s);
+                    self.last_input = Some(Input::Paste(String::new()));
+                    self.echo.keystrokes = None;
+                    let id = self.commands.lookup("xterm-paste");
+                    return Ok((keys, id));
+                }
+                Input::Key(k) => k,
+            };
+            self.last_input = Some(Input::Key(key));
+            keys.push(key);
+            let maps = self.active_keymaps();
+            match self.keymaps.lookup(&maps, &keys) {
+                Lookup::Command(c) => {
+                    self.echo.keystrokes = None;
+                    return Ok((keys, Some(c)));
+                }
+                Lookup::Prefix => {
+                    if echoing {
+                        self.echo_keys(&keys);
+                    }
+                }
+                Lookup::Undefined => {
+                    // Shift translation: try the key without Shift
+                    // (`S-<right>` is `<right>` with shift selection).
+                    if let Some(unshifted) = unshift(key) {
+                        let mut alt = keys.clone();
+                        *alt.last_mut().unwrap() = unshifted;
+                        match self.keymaps.lookup(&maps, &alt) {
+                            Lookup::Command(c) => {
+                                self.shift_translated = true;
+                                self.echo.keystrokes = None;
+                                return Ok((alt, Some(c)));
+                            }
+                            Lookup::Prefix => {
+                                keys = alt;
+                                continue;
+                            }
+                            Lookup::Undefined => {}
+                        }
+                    }
+                    self.echo.keystrokes = None;
+                    return Ok((keys, None));
+                }
+            }
+        }
+    }
+
+    fn echo_keys(&mut self, keys: &[Key]) {
+        let mut s = String::new();
+        if let Some(p) = self.prefix_arg
+            && !p.is_none()
+        {
+            s.push_str(&p.describe());
+            s.push(' ');
+        }
+        s.push_str(&describe_keys(keys));
+        s.push('-');
+        self.echo.keystrokes = Some(s);
+        self.needs_redisplay = true;
+    }
+
+    // ----------------------------------------------------------------
+    // The command loop (design §11.4).
+
+    /// Runs the top-level command loop until the editor exits. Returns the
+    /// exit code.
+    pub fn run(&mut self) -> i32 {
+        loop {
+            if let Some(code) = self.exiting {
+                return code;
+            }
+            if self.input_closed {
+                return 0;
+            }
+            self.loop_exit = None;
+            if self.command_loop_iteration().is_err() && !self.input_closed {
+                continue;
+            }
+        }
+    }
+
+    /// Runs a nested command loop until a command requests an exit
+    /// (`recursive-edit`). `Err(Quit)` if it was aborted.
+    pub fn recursive_edit(&mut self) -> CmdResult {
+        self.depth += 1;
+        let result = loop {
+            if self.exiting.is_some() || self.input_closed {
+                break Err(CmdError::Quit);
+            }
+            if let Err(e) = self.command_loop_iteration() {
+                break Err(match e {
+                    ReadEnd::MacroEnd => CmdError::user("Keyboard macro terminated"),
+                    _ => CmdError::Quit,
+                });
+            }
+            match self.loop_exit.take() {
+                Some(LoopExit::Exit) => break Ok(()),
+                Some(LoopExit::Abort) => break Err(CmdError::Quit),
+                None => {}
+            }
+        };
+        self.depth -= 1;
+        result
+    }
+
+    /// One iteration: read a key sequence and run its command.
+    pub fn command_loop_iteration(&mut self) -> Result<(), ReadEnd> {
+        self.current = self.windows[self.selected].buffer;
+        self.this_command = None;
+        self.shift_translated = false;
+        let (keys, cmd) = self.read_key_sequence()?;
+        self.used_transient_map = self.transient_map;
+        if let Some(t) = self.transient_map.take() {
+            // `indent-rigidly`'s transient map deactivates the mark on exit.
+            let in_map =
+                cmd.is_some_and(|c| self.commands.get(c).name.starts_with("indent-rigidly-"));
+            if Some(t) == self.keymaps.by_name("indent-rigidly-map") && !in_map {
+                self.deactivate_mark_now();
+            }
+        }
+        self.current = self.windows[self.selected].buffer;
+        let mut all = std::mem::take(&mut self.prefix_keys);
+        all.extend(keys.iter().copied());
+        self.this_command_keys = all;
+        match cmd {
+            None => {
+                // `undefined`: an error while defining a macro, which ends
+                // the definition; otherwise a message.
+                let desc = describe_keys(&keys);
+                let msg = format!("{desc} is undefined");
+                if self.kmacro.recording.is_some() {
+                    self.report_error("undefined", &CmdError::User(msg));
+                } else {
+                    self.ding();
+                    self.message(msg);
+                }
+                self.prefix_arg = None;
+                self.prefix_keys.clear();
+                self.last_command = None;
+            }
+            Some(id) => self.execute_command(id),
+        }
+        Ok(())
+    }
+
+    /// Runs command `id` with the pending prefix argument, with undo
+    /// boundaries, error reporting and post-command processing.
+    pub fn execute_command(&mut self, id: CommandId) {
+        let spec = self.commands.get(id);
+        let (name, run, flags) = (spec.name, spec.run, spec.flags);
+        self.this_command = Some(name);
+        self.current_prefix_arg = self.prefix_arg.take().unwrap_or(PrefixArg::None);
+        self.deactivate_mark = false;
+        self.add_undo_boundaries();
+        let cur = self.current;
+        let pt = self.buffers[cur].point();
+        for (bid, b) in self.buffers.iter_mut() {
+            b.text
+                .set_point_before_command(if bid == cur { Some(pt) } else { None });
+        }
+        self.tick_snapshot = self
+            .buffers
+            .iter()
+            .map(|(id, b)| (id, b.text.tick()))
+            .collect();
+        if !flags.contains(CmdFlags::SHIFT_SELECT) && !flags.contains(CmdFlags::PREFIX) {
+            self.goal_column_reset_unless_vertical(name);
+        }
+
+        let arg = self.current_prefix_arg;
+        let result = self.call_command(name, run, flags, arg);
+        if let Err(e) = &result {
+            if !(self.input_closed || self.exiting.is_some()) || !matches!(e, CmdError::Quit) {
+                self.report_error(name, e);
+            }
+            self.prefix_arg = None;
+        }
+        if flags.contains(CmdFlags::PREFIX) && result.is_ok() {
+            // `prefix-command-preserve-state`: the next command sees the
+            // real last command, and its keys include these.
+            self.this_command = self.last_command;
+            self.prefix_keys = self.this_command_keys.clone();
+        } else {
+            self.post_command(flags);
+            if !matches!(
+                name,
+                "repeat" | "universal-argument" | "digit-argument" | "negative-argument"
+            ) {
+                self.last_repeatable = Some((id, arg, self.last_input.clone()));
+            }
+        }
+    }
+
+    /// Calls a command function inside `catch_unwind` (design §22).
+    pub fn call_command(
+        &mut self,
+        name: &'static str,
+        run: crate::command::CommandFn,
+        flags: CmdFlags,
+        arg: PrefixArg,
+    ) -> CmdResult {
+        if flags.contains(CmdFlags::CHANGES) {
+            self.barf_if_read_only()?;
+        }
+        if flags.contains(CmdFlags::SHIFT_SELECT) {
+            self.handle_shift_selection();
+        }
+        match catch_unwind(AssertUnwindSafe(|| run(self, arg))) {
+            Ok(r) => r,
+            Err(panic) => {
+                let msg = panic_message(&panic);
+                crate::files::record_crash(self, name, &msg);
+                Err(CmdError::User(format!("gmacs bug in {name}: {msg}")))
+            }
+        }
+    }
+
+    /// Emacs's `handle-shift-selection`.
+    fn handle_shift_selection(&mut self) {
+        if self.get::<s::ShiftSelectMode>() && self.shift_translated {
+            let b = self.cur();
+            if !(b.mark_active && b.shift_selection) {
+                let pt = self.point();
+                self.push_mark(pt, false, true);
+                self.cur_mut().shift_selection = true;
+            }
+        } else if self.cur().shift_selection {
+            self.deactivate_mark_now();
+        }
+    }
+
+    /// `C-n`/`C-p` keep their goal column only across consecutive vertical
+    /// motion.
+    fn goal_column_reset_unless_vertical(&mut self, name: &str) {
+        if !matches!(name, "next-line" | "previous-line") {
+            self.goal_column = None;
+        }
+    }
+
+    fn post_command(&mut self, flags: CmdFlags) {
+        // Buffers changed by this command.
+        let changed: Vec<BufferId> = self
+            .tick_snapshot
+            .iter()
+            .filter(|(id, t)| self.buffers.get(*id).is_some_and(|b| b.text.tick() != *t))
+            .map(|(id, _)| *id)
+            .collect();
+        for b in &changed {
+            if !self.undoably_changed.contains(b) {
+                self.undoably_changed.push(*b);
+            }
+        }
+        let modified_any = changed.iter().any(|&b| b != self.messages);
+        if self.buffers.contains_key(self.current) {
+            let deactivate =
+                self.deactivate_mark || (modified_any && !flags.contains(CmdFlags::KEEP_REGION));
+            if deactivate && self.cur().mark_active && self.get::<s::TransientMarkMode>() {
+                self.deactivate_mark_now();
+            }
+        }
+        self.last_command = self.this_command;
+        // Keep point out of a minibuffer prompt and inside the buffer.
+        self.needs_redisplay = true;
+        // Trim undo lists.
+        let limit = self.get::<s::UndoLimit>() as usize;
+        let strong = self.get::<s::UndoStrongLimit>() as usize;
+        for b in changed {
+            if let Some(buf) = self.buffers.get_mut(b) {
+                buf.text.truncate_undo(limit, strong);
+            }
+        }
+        let interval = self.get::<s::AutoSaveInterval>();
+        if interval > 0 && self.clock.input_events_since_auto_save >= interval as u64 {
+            crate::files::do_auto_save(self, false);
+        }
+    }
+
+    // ----------------------------------------------------------------
+    // Undo boundaries and amalgamation (design §8.4).
+
+    /// Emacs's `undo-auto--add-boundary`, run before each command.
+    fn add_undo_boundaries(&mut self) {
+        let amalgamate = std::mem::take(&mut self.this_command_amalgamating);
+        if !amalgamate && !self.undoably_changed.contains(&self.current) {
+            self.undoably_changed.push(self.current);
+        }
+        let changed = std::mem::take(&mut self.undoably_changed);
+        for &b in &changed {
+            let Some(buf) = self.buffers.get_mut(b) else {
+                continue;
+            };
+            if buf.text.undo_needs_boundary() {
+                let last = match &self.boundary_cause {
+                    BoundaryCause::Amalgamate(n, _) => Some(*n),
+                    _ => None,
+                };
+                buf.text.undo_boundary();
+                self.boundary_cause = if amalgamate {
+                    BoundaryCause::Amalgamate(last.map_or(0, |n| n + 1), changed.clone())
+                } else {
+                    BoundaryCause::Command
+                };
+            }
+        }
+    }
+
+    /// Emacs's `undo-auto-amalgamate`, called at the start of
+    /// `self-insert-command`, `delete-char` and `delete-backward-char`.
+    pub fn undo_auto_amalgamate(&mut self) {
+        self.this_command_amalgamating = true;
+        if let BoundaryCause::Amalgamate(n, bufs) = &self.boundary_cause {
+            let limit = self.get::<s::AmalgamatingUndoLimit>();
+            if *n < limit && self.this_command.is_some() && self.this_command == self.last_command {
+                for &b in bufs.clone().iter() {
+                    if let Some(buf) = self.buffers.get_mut(b) {
+                        buf.text.undo_remove_head_boundary();
+                    }
+                }
+            } else {
+                self.boundary_cause = BoundaryCause::Zero;
+            }
+        }
+    }
+
+    /// Undoes the effect of `undo_auto_amalgamate` for this command.
+    pub fn cancel_amalgamation(&mut self) {
+        self.this_command_amalgamating = false;
+    }
+
+    /// Adds an explicit undo boundary (`undo-boundary`).
+    pub fn undo_boundary(&mut self) {
+        self.cur_mut().text.undo_boundary();
+        self.boundary_cause = BoundaryCause::Command;
+    }
+
+    // ----------------------------------------------------------------
+    // Redisplay.
+
+    /// Draws the frame if anything changed.
+    pub fn redisplay(&mut self) {
+        let grid = match catch_unwind(AssertUnwindSafe(|| crate::display::render(self))) {
+            Ok(g) => {
+                self.redisplay_panics = 0;
+                g
+            }
+            Err(panic) => {
+                let msg = panic_message(&panic);
+                crate::files::record_crash(self, "redisplay", &msg);
+                self.redisplay_panics += 1;
+                if self.redisplay_panics >= 2 {
+                    crate::files::emergency_auto_save(self);
+                    self.exiting = Some(70);
+                }
+                return;
+            }
+        };
+        let full = std::mem::take(&mut self.full_redraw);
+        self.frontend.draw(&grid, full);
+        self.last_grid = Some(grid);
+        self.needs_redisplay = false;
+    }
+
+    /// Asks every loop to unwind and the editor to exit (`kill-emacs`).
+    pub fn kill_emacs(&mut self, code: i32) {
+        self.exiting = Some(code);
+    }
+
+    /// Abbreviates a file name with `~` for display.
+    pub fn abbreviate(&self, path: &Path) -> String {
+        crate::files::abbreviate_file_name(self, path)
+    }
+}
+
+fn new_window(buf: &mut Buffer, b: BufferId) -> Window {
+    let pt = buf.point();
+    let start = buf.text.add_marker(0, Insertion::StayBefore);
+    let point = buf.text.add_marker(pt, Insertion::StayBefore);
+    Window {
+        buffer: b,
+        point,
+        start,
+        hscroll: 0,
+        prev_buffers: Vec::new(),
+        next_buffers: Vec::new(),
+        rows: Vec::new(),
+        text_width: 0,
+        text_height: 0,
+        force_start: false,
+        quit_restore: None,
+        use_time: 0,
+        dedicated: false,
+    }
+}
+
+/// `"msg [3 times]"` → `("msg", 3)`; anything else → `(line, 1)`.
+fn split_repeat(line: &str) -> (&str, u64) {
+    if let Some(rest) = line.strip_suffix(" times]")
+        && let Some(i) = rest.rfind(" [")
+        && let Ok(n) = rest[i + 2..].parse::<u64>()
+    {
+        return (&rest[..i], n);
+    }
+    (line, 1)
+}
+
+/// The key with Shift removed, for shift translation: `S-<right>` →
+/// `<right>`, `M-F` → `M-f`, `C-S-a` → `C-a`.
+fn unshift(k: Key) -> Option<Key> {
+    if k.mods.contains(Mods::SHIFT) {
+        return Some(Key::new(k.code, k.mods.without(Mods::SHIFT)));
+    }
+    if let KeyCode::Char(c) = k.code
+        && c.is_uppercase()
+        && !k.mods.is_empty()
+    {
+        let lower = c.to_lowercase().next()?;
+        return Some(Key::new(KeyCode::Char(lower), k.mods));
+    }
+    None
+}
+
+pub(crate) fn panic_message(p: &Box<dyn std::any::Any + Send>) -> String {
+    if let Some(s) = p.downcast_ref::<&str>() {
+        s.to_string()
+    } else if let Some(s) = p.downcast_ref::<String>() {
+        s.clone()
+    } else {
+        "panic".to_string()
+    }
+}
