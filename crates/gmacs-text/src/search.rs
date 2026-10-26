@@ -1,9 +1,164 @@
-//! Searching the rope with `regex-cursor` (design §8.6). Phase 1 provides
-//! the cursor adapter; the Emacs regex translation and the search commands
-//! arrive in phase 4.
+//! Searching the rope with `regex-cursor` (design §8.6): forward, backward
+//! and anchored, for Emacs regexps (translated by [`crate::regex`]) and
+//! literal strings.
 
-use regex_cursor::Cursor;
+use std::ops::Range;
+
+use regex_cursor::engines::meta;
+use regex_cursor::regex_automata::Anchored;
+use regex_cursor::regex_automata::util::captures::Captures;
+use regex_cursor::{Cursor, Input};
 use ropey::{ChunkCursor, RopeSlice};
+
+use crate::Text;
+use crate::regex::{RegexError, literal, translate};
+
+/// A compiled search pattern.
+#[derive(Clone, Debug)]
+pub struct Regex {
+    re: meta::Regex,
+}
+
+impl Regex {
+    /// Compiles an Emacs regexp. With `case_fold`, letters match either
+    /// case (`case-fold-search`).
+    pub fn new(pattern: &str, case_fold: bool) -> Result<Regex, RegexError> {
+        let t = translate(pattern)?;
+        Regex::compile(&t.pattern, case_fold)
+    }
+
+    /// A literal string. With `lax_whitespace`, a run of spaces matches
+    /// any run of spaces and tabs.
+    pub fn literal(s: &str, case_fold: bool, lax_whitespace: bool) -> Regex {
+        Regex::compile(&literal(s, lax_whitespace), case_fold)
+            .expect("an escaped literal always compiles")
+    }
+
+    fn compile(pattern: &str, case_fold: bool) -> Result<Regex, RegexError> {
+        let pattern = if case_fold {
+            format!("(?i:{pattern})")
+        } else {
+            pattern.to_string()
+        };
+        meta::Regex::new(&pattern)
+            .map(|re| Regex { re })
+            .map_err(|e| RegexError {
+                message: format!("Invalid regexp: {e}"),
+                unsupported: false,
+            })
+    }
+
+    /// Capturing groups, not counting the whole match.
+    pub fn groups(&self) -> usize {
+        self.re.captures_len().saturating_sub(1)
+    }
+}
+
+/// A match: the whole match and each group that took part.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Match {
+    groups: Vec<Option<Range<usize>>>,
+}
+
+impl Match {
+    pub fn start(&self) -> usize {
+        self.range().start
+    }
+
+    pub fn end(&self) -> usize {
+        self.range().end
+    }
+
+    pub fn range(&self) -> Range<usize> {
+        self.groups[0].clone().expect("group 0 always matches")
+    }
+
+    /// Group `i` (0 is the whole match), if it took part in the match.
+    pub fn group(&self, i: usize) -> Option<Range<usize>> {
+        self.groups.get(i).cloned().flatten()
+    }
+
+    /// Groups 0 to the last, as `match-data` lists them.
+    pub fn len(&self) -> usize {
+        self.groups.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.groups.is_empty()
+    }
+}
+
+impl Text {
+    fn input(&self, range: Range<usize>) -> Input<RopeCursor<'_>> {
+        Input::new(RopeCursor::new(self.rope().slice(..))).range(range)
+    }
+
+    fn captures(&self, re: &Regex, input: Input<RopeCursor<'_>>) -> Option<Match> {
+        let mut caps: Captures = re.re.create_captures();
+        re.re.search_captures(input, &mut caps);
+        if !caps.is_match() {
+            return None;
+        }
+        let groups = (0..caps.group_len())
+            .map(|i| caps.get_group(i).map(|s| s.start..s.end))
+            .collect();
+        Some(Match { groups })
+    }
+
+    /// The first match starting at or after `from` and ending by `bound`
+    /// (`re-search-forward`). Assertions like `^` and `\b` see the text
+    /// outside the range.
+    pub fn search_forward(&self, re: &Regex, from: usize, bound: usize) -> Option<Match> {
+        if from > bound || bound > self.len() {
+            return None;
+        }
+        self.captures(re, self.input(from..bound))
+    }
+
+    /// The match starting nearest before `from`, at or after `bound`, and
+    /// ending by `from` (`re-search-backward`). It searches forward in a
+    /// window before `from`, doubling the window until a match turns up.
+    pub fn search_backward(&self, re: &Regex, from: usize, bound: usize) -> Option<Match> {
+        if bound > from || from > self.len() {
+            return None;
+        }
+        let mut size = 1024;
+        loop {
+            let lo = from.saturating_sub(size).max(bound);
+            let lo = self.rope().floor_char_boundary(lo).max(bound);
+            // The last of the non-overlapping matches, then any later one
+            // that overlaps it, searching on from each next start.
+            let last = re.re.find_iter(self.input(lo..from)).last();
+            if let Some(m) = last {
+                let mut start = m.start();
+                while start < from {
+                    match re.re.find(self.input(self.next_char_pos(start)..from)) {
+                        Some(m) => start = m.start(),
+                        None => break,
+                    }
+                }
+                let mut input = self.input(start..from);
+                input.set_anchored(Anchored::Yes);
+                return self.captures(re, input);
+            }
+            if lo == bound {
+                return None;
+            }
+            size *= 2;
+        }
+    }
+
+    /// The match starting exactly at `pos` and ending by `bound`
+    /// (`looking-at`).
+    pub fn match_at(&self, re: &Regex, pos: usize, bound: usize) -> Option<Match> {
+        if pos > bound || bound > self.len() {
+            return None;
+        }
+        let mut input = self.input(pos..bound);
+        input.set_anchored(Anchored::Yes);
+        self.captures(re, input)
+    }
+}
 
 /// A [`regex_cursor::Cursor`] over a rope's chunks. Ropey never splits a
 /// character between chunks, so the cursor is UTF-8 aware.

@@ -1,0 +1,506 @@
+//! Translating Emacs regexp syntax to the syntax `regex-cursor` compiles
+//! (design §8.6). Patterns are what a user types in the minibuffer, with
+//! single backslashes: `\(foo\|bar\)`.
+//!
+//! Character classes follow text mode's syntax table, as Emacs 30.1 sets
+//! it up: `$`, `%` and `'` are word characters, `& * + - / < = > _ |` are
+//! symbol characters, and most other ASCII punctuation is punctuation.
+//! Word boundaries (`\<`, `\>`, `\b`) and symbol boundaries (`\_<`,
+//! `\_>`) use the regex engine's Unicode word characters, which include
+//! `_` and exclude `$`, `%` and `'`.
+
+use std::fmt;
+
+/// Why a pattern can't be used: invalid, with Emacs's message (`Unmatched
+/// [ or [^`), or valid in Emacs but not supported by gmacs.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RegexError {
+    pub message: String,
+    /// Emacs accepts the pattern; gmacs doesn't support the construct.
+    pub unsupported: bool,
+}
+
+impl RegexError {
+    fn invalid(message: &str) -> RegexError {
+        RegexError {
+            message: message.to_string(),
+            unsupported: false,
+        }
+    }
+
+    fn unsupported(what: &str) -> RegexError {
+        RegexError {
+            message: format!("gmacs doesn't support {what} in regexps"),
+            unsupported: true,
+        }
+    }
+}
+
+impl fmt::Display for RegexError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+
+impl std::error::Error for RegexError {}
+
+/// Non-ASCII characters that aren't words, before letters, digits and
+/// marks are taken back out (the ranges `is_word_char` in gmacs-core
+/// uses, matching Emacs's `characters.el` closely enough).
+const NON_WORD_RANGES: &str = r"\s\x{A1}-\x{BF}\x{D7}\x{F7}\x{2000}-\x{206F}\x{20A0}-\x{20CF}\x{2100}-\x{214F}\x{2190}-\x{23FF}\x{2500}-\x{25FF}\x{3000}-\x{303F}\x{FE30}-\x{FE4F}\x{FF01}-\x{FF0F}\x{FF1A}-\x{FF20}\x{FF3B}-\x{FF40}\x{FF5B}-\x{FF65}";
+
+/// The items of a class matching word characters.
+fn word_items() -> String {
+    format!(
+        r"$%'0-9A-Za-z\p{{Alphabetic}}\p{{M}}\p{{N}}[\x{{80}}-\x{{10FFFF}}--[{NON_WORD_RANGES}]]"
+    )
+}
+
+/// The items of a class matching symbol characters (not words).
+fn symbol_items() -> String {
+    format!(r"&*+\-/<=>_|[\p{{S}}--[\x{{0}}-\x{{7F}}{}]]", word_items())
+}
+
+/// The items of a class matching whitespace.
+fn whitespace_items() -> &'static str {
+    r"\t\n\x{C}\r [\p{White_Space}--\x{0}-\x{7F}]"
+}
+
+/// The items of a class matching punctuation: everything that isn't a
+/// word, symbol, whitespace or bracket character.
+fn punct_items() -> String {
+    format!(
+        r"\x{{0}}-\x{{8}}\x{{B}}\x{{E}}-\x{{1F}}\x{{7F}}!\x{{22}}#,.:;?@\\^`~[\x{{80}}-\x{{10FFFF}}--[{}{}\p{{S}}]]",
+        word_items(),
+        whitespace_items()
+    )
+}
+
+/// A Rust class string, possibly negated.
+fn class(items: &str, negate: bool) -> String {
+    format!("[{}{items}]", if negate { "^" } else { "" })
+}
+
+/// The items for a POSIX class name inside brackets, as Emacs (which is
+/// Unicode-aware) defines it.
+fn posix_items(name: &str) -> Option<String> {
+    Some(match name {
+        "alpha" => r"\p{Alphabetic}".into(),
+        "alnum" => r"\p{Alphabetic}\p{Nd}".into(),
+        "digit" => "0-9".into(),
+        "xdigit" => "0-9A-Fa-f".into(),
+        "upper" => r"\p{Uppercase}".into(),
+        "lower" => r"\p{Lowercase}".into(),
+        "space" => whitespace_items().into(),
+        "word" => word_items(),
+        "punct" => format!(r"!-/:-@\[-`{{-~[\x{{80}}-\x{{10FFFF}}--[{}]]", word_items()),
+        "blank" => r"\t\p{Zs}".into(),
+        "graph" => r"!-~[\x{80}-\x{10FFFF}--[\p{Z}\p{Cc}\p{Cs}\p{Cn}]]".into(),
+        "print" => r" -~[\x{80}-\x{10FFFF}--[\p{Zl}\p{Zp}\p{Cc}\p{Cs}\p{Cn}]]".into(),
+        "cntrl" => r"\x{0}-\x{1F}".into(),
+        "ascii" | "unibyte" => r"\x{0}-\x{7F}".into(),
+        "nonascii" | "multibyte" => r"\x{80}-\x{10FFFF}".into(),
+        _ => return None,
+    })
+}
+
+/// A character as a Rust regex atom or class item.
+fn lit(c: char) -> String {
+    if c.is_ascii_alphanumeric() || c == ' ' || c == '_' {
+        c.to_string()
+    } else {
+        format!(r"\x{{{:X}}}", c as u32)
+    }
+}
+
+/// A translated pattern.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Translated {
+    pub pattern: String,
+    /// Capturing groups, not counting the whole match.
+    pub groups: usize,
+}
+
+/// Translates an Emacs regexp.
+pub fn translate(pat: &str) -> Result<Translated, RegexError> {
+    let mut t = Translator {
+        chars: pat.chars().collect(),
+        i: 0,
+        out: String::new(),
+        groups: 0,
+        open: Vec::new(),
+        atom: None,
+        quantified: false,
+        context_start: true,
+    };
+    t.run()?;
+    Ok(Translated {
+        pattern: t.out,
+        groups: t.groups,
+    })
+}
+
+/// The Rust pattern for a literal string. With `lax_whitespace`, each run
+/// of spaces matches any run of spaces and tabs, as isearch's
+/// `search-whitespace-regexp` (`[ \t]+`) arranges.
+pub fn literal(s: &str, lax_whitespace: bool) -> String {
+    let mut out = String::new();
+    let mut chars = s.chars().peekable();
+    while let Some(c) = chars.next() {
+        if lax_whitespace && c == ' ' {
+            while chars.peek() == Some(&' ') {
+                chars.next();
+            }
+            out.push_str(r"[ \t]+");
+        } else {
+            out.push_str(&lit(c));
+        }
+    }
+    out
+}
+
+struct Translator {
+    chars: Vec<char>,
+    i: usize,
+    out: String,
+    groups: usize,
+    /// For each open group: where its `(` is in `out`.
+    open: Vec<usize>,
+    /// Where the last atom (what a quantifier applies to) starts in `out`.
+    atom: Option<usize>,
+    /// The last atom already has a quantifier.
+    quantified: bool,
+    /// At the start of the pattern or just after `\(` or `\|`, where `^`
+    /// is an anchor and `*` is literal.
+    context_start: bool,
+}
+
+impl Translator {
+    fn peek(&self, k: usize) -> Option<char> {
+        self.chars.get(self.i + k).copied()
+    }
+
+    fn rest_starts_with(&self, s: &str) -> bool {
+        let mut rest = self.chars[self.i..].iter();
+        s.chars().all(|c| rest.next() == Some(&c))
+    }
+
+    /// Appends an atom that a quantifier may follow.
+    fn push_atom(&mut self, s: &str) {
+        self.atom = Some(self.out.len());
+        self.quantified = false;
+        self.out.push_str(s);
+        self.context_start = false;
+    }
+
+    /// Appends something no quantifier applies to (anchors).
+    fn push_anchor(&mut self, s: &str) {
+        self.atom = None;
+        self.out.push_str(s);
+    }
+
+    fn push_quantifier(&mut self, q: &str) {
+        let start = self.atom.expect("a quantifier follows an atom");
+        if self.quantified {
+            // `a**` and the like: quantify the quantified atom.
+            self.out.insert_str(start, "(?:");
+            self.out.push(')');
+        }
+        self.out.push_str(q);
+        self.quantified = true;
+    }
+
+    fn run(&mut self) -> Result<(), RegexError> {
+        while let Some(c) = self.peek(0) {
+            self.i += 1;
+            match c {
+                '^' if self.context_start => {
+                    self.push_anchor("(?m:^)");
+                }
+                '$' if self.peek(0).is_none()
+                    || self.rest_starts_with("\\)")
+                    || self.rest_starts_with("\\|") =>
+                {
+                    self.push_anchor("(?m:$)");
+                    self.context_start = false;
+                }
+                '*' | '+' | '?' if self.atom.is_some() => {
+                    let mut q = c.to_string();
+                    if self.peek(0) == Some('?') {
+                        self.i += 1;
+                        q.push('?');
+                    }
+                    self.push_quantifier(&q);
+                }
+                '.' => self.push_atom("."),
+                '[' => {
+                    let class = self.bracket()?;
+                    self.push_atom(&class);
+                }
+                '\\' => self.backslash()?,
+                c => self.push_atom(&lit(c)),
+            }
+        }
+        if !self.open.is_empty() {
+            return Err(RegexError::invalid("Unmatched ( or \\("));
+        }
+        Ok(())
+    }
+
+    fn backslash(&mut self) -> Result<(), RegexError> {
+        let Some(d) = self.peek(0) else {
+            return Err(RegexError::invalid("Trailing backslash"));
+        };
+        self.i += 1;
+        match d {
+            '(' => {
+                let start = self.out.len();
+                if self.peek(0) == Some('?') {
+                    self.i += 1;
+                    let mut num = String::new();
+                    while let Some(n) = self.peek(0).filter(char::is_ascii_digit) {
+                        num.push(n);
+                        self.i += 1;
+                    }
+                    if self.peek(0) != Some(':') {
+                        return Err(RegexError::invalid("Invalid preceding regular expression"));
+                    }
+                    self.i += 1;
+                    if num.is_empty() {
+                        self.out.push_str("(?:");
+                    } else if num.parse::<usize>().ok() == Some(self.groups + 1) {
+                        self.groups += 1;
+                        self.out.push('(');
+                    } else {
+                        return Err(RegexError::unsupported("explicitly numbered groups"));
+                    }
+                } else {
+                    self.groups += 1;
+                    self.out.push('(');
+                }
+                self.open.push(start);
+                self.atom = None;
+                self.context_start = true;
+            }
+            ')' => {
+                let Some(start) = self.open.pop() else {
+                    return Err(RegexError::invalid("Unmatched ) or \\)"));
+                };
+                self.out.push(')');
+                self.atom = Some(start);
+                self.quantified = false;
+                self.context_start = false;
+            }
+            '|' => {
+                self.out.push('|');
+                self.atom = None;
+                self.context_start = true;
+            }
+            '{' if self.atom.is_some() => {
+                let q = self.interval()?;
+                self.push_quantifier(&q);
+            }
+            // With nothing to repeat, Emacs takes `\{` and `\}` literally.
+            '{' | '}' => self.push_atom(&lit(d)),
+            '1'..='9' => return Err(RegexError::unsupported("backreferences (\\1-\\9)")),
+            '<' => self.push_anchor(r"\<"),
+            '>' => self.push_anchor(r"\>"),
+            '_' => {
+                match self.peek(0) {
+                    Some('<') => self.push_anchor(r"\b{start}"),
+                    Some('>') => self.push_anchor(r"\b{end}"),
+                    _ => return Err(RegexError::invalid("Invalid \\_ construct")),
+                }
+                self.i += 1;
+            }
+            'b' => self.push_anchor(r"\b"),
+            'B' => self.push_anchor(r"\B"),
+            'w' => self.push_atom(&class(&word_items(), false)),
+            'W' => self.push_atom(&class(&word_items(), true)),
+            's' | 'S' => {
+                let Some(k) = self.peek(0) else {
+                    return Err(RegexError::invalid("Premature end of regular expression"));
+                };
+                self.i += 1;
+                let items = match k {
+                    '-' | ' ' => whitespace_items().to_string(),
+                    'w' => word_items(),
+                    '_' => symbol_items(),
+                    '.' => punct_items(),
+                    '(' => r"(\[{".into(),
+                    ')' => r")\]}".into(),
+                    '"' | '\\' | '/' | '$' | '\'' | '<' | '>' | '@' | '!' | '|' => {
+                        return Err(RegexError::unsupported(&format!("the syntax class \\s{k}")));
+                    }
+                    _ => return Err(RegexError::invalid("Invalid syntax designator")),
+                };
+                self.push_atom(&class(&items, d == 'S'));
+            }
+            '`' => self.push_anchor(r"\A"),
+            '\'' => self.push_anchor(r"\z"),
+            '=' => return Err(RegexError::unsupported("\\= (point)")),
+            'c' | 'C' => return Err(RegexError::unsupported("character categories (\\c, \\C)")),
+            d => self.push_atom(&lit(d)),
+        }
+        Ok(())
+    }
+
+    /// `\{M,N\}` after its `\{`.
+    fn interval(&mut self) -> Result<String, RegexError> {
+        let mut min = String::new();
+        let mut max = None::<String>;
+        loop {
+            match self.peek(0) {
+                None => return Err(RegexError::invalid("Unmatched \\{")),
+                Some(d) if d.is_ascii_digit() => {
+                    match &mut max {
+                        Some(m) => m.push(d),
+                        None => min.push(d),
+                    }
+                    self.i += 1;
+                }
+                Some(',') if max.is_none() => {
+                    max = Some(String::new());
+                    self.i += 1;
+                }
+                Some('\\') if self.peek(1) == Some('}') => {
+                    self.i += 2;
+                    break;
+                }
+                Some('\\') if self.peek(1).is_none() => {
+                    return Err(RegexError::invalid("Unmatched \\{"));
+                }
+                Some(_) => return Err(RegexError::invalid("Invalid content of \\{\\}")),
+            }
+        }
+        let invalid = || RegexError::invalid("Invalid content of \\{\\}");
+        let lo: u32 = if min.is_empty() {
+            0
+        } else {
+            min.parse().map_err(|_| invalid())?
+        };
+        Ok(match max {
+            None => format!("{{{lo}}}"),
+            Some(m) if m.is_empty() => format!("{{{lo},}}"),
+            Some(m) => {
+                let hi: u32 = m.parse().map_err(|_| invalid())?;
+                if hi < lo {
+                    return Err(invalid());
+                }
+                format!("{{{lo},{hi}}}")
+            }
+        })
+    }
+
+    /// A bracket expression after its `[`. Backslash is literal inside,
+    /// a `]` first is literal, and a reversed range matches nothing.
+    fn bracket(&mut self) -> Result<String, RegexError> {
+        let unmatched = || RegexError::invalid("Unmatched [ or [^");
+        let mut negate = false;
+        if self.peek(0) == Some('^') {
+            negate = true;
+            self.i += 1;
+        }
+        let mut items = String::new();
+        let mut first = true;
+        loop {
+            let Some(c) = self.peek(0) else {
+                return Err(unmatched());
+            };
+            if c == ']' && !first {
+                self.i += 1;
+                break;
+            }
+            first = false;
+            if c == '[' && self.peek(1) == Some(':') {
+                // `[:name:]`, if it is closed; otherwise a literal `[`.
+                let rest: String = self.chars[self.i + 2..].iter().collect();
+                if let Some(end) = rest.find(":]") {
+                    let name = &rest[..end];
+                    let Some(class) = posix_items(name) else {
+                        return Err(RegexError::invalid("Invalid character class name"));
+                    };
+                    items.push('[');
+                    items.push_str(&class);
+                    items.push(']');
+                    self.i += 2 + name.chars().count() + 2;
+                    continue;
+                }
+            }
+            self.i += 1;
+            if self.peek(0) == Some('-') && self.peek(1).is_some_and(|d| d != ']') {
+                let hi = self.peek(1).unwrap();
+                self.i += 2;
+                if hi >= c {
+                    items.push_str(&format!("{}-{}", lit(c), lit(hi)));
+                }
+                continue;
+            }
+            items.push_str(&lit(c));
+        }
+        if items.is_empty() {
+            // Only reversed ranges: nothing (or, negated, anything).
+            return Ok(if negate {
+                r"[\x{0}-\x{10FFFF}]".into()
+            } else {
+                r"[^\x{0}-\x{10FFFF}]".into()
+            });
+        }
+        Ok(class(&items, negate))
+    }
+}
+
+/// Whether `s` has no uppercase letters, ignoring those right after a
+/// backslash in a regexp (`\W`, `\S`), as `isearch-no-upper-case-p` does.
+/// With `search-upper-case`, such a search folds case.
+pub fn no_upper_case(s: &str, regexp: bool) -> bool {
+    let mut quoted = false;
+    for c in s.chars() {
+        if quoted {
+            quoted = false;
+            if regexp {
+                continue;
+            }
+        } else if c == '\\' {
+            quoted = true;
+            continue;
+        }
+        if c.is_uppercase() {
+            return false;
+        }
+    }
+    true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tr(p: &str) -> String {
+        translate(p).unwrap().pattern
+    }
+
+    #[test]
+    fn translates_groups_and_specials() {
+        assert_eq!(tr(r"\(a\|b\)"), "(a|b)");
+        assert_eq!(tr(r"\(?:a\)"), "(?:a)");
+        assert_eq!(tr(r"(a)"), r"\x{28}a\x{29}");
+        assert_eq!(tr(r"a\{2,3\}"), "a{2,3}");
+        assert_eq!(tr(r"a\{,3\}"), "a{0,3}");
+        assert_eq!(tr(r"*a"), r"\x{2A}a");
+        assert_eq!(tr(r"^a$"), "(?m:^)a(?m:$)");
+        assert_eq!(tr(r"a^b$c"), r"a\x{5E}b\x{24}c");
+        assert_eq!(tr(r"a**"), "(?:a*)*");
+        assert_eq!(translate(r"\(a\)\(b\)").unwrap().groups, 2);
+        assert!(translate(r"\(a\)\1").unwrap_err().unsupported);
+        assert_eq!(translate(r"[a").unwrap_err().message, "Unmatched [ or [^");
+    }
+
+    #[test]
+    fn upper_case() {
+        assert!(no_upper_case("foo", false));
+        assert!(!no_upper_case("Foo", false));
+        assert!(no_upper_case(r"foo\W", true));
+        assert!(!no_upper_case(r"foo\W", false));
+    }
+}

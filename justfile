@@ -84,6 +84,18 @@ oracle pattern="*":
     echo "Recorded ${#cases[@]} oracle cases"
 
 # Record terminal oracle screens with Emacs 30.1 (design §24.5): `just oracle-tty 'window-*'`.
+# Record Emacs 30.1's regexp matches for the search corpus (design §8.6).
+regex-oracle:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    version=$(emacs --version | head -n 1)
+    if [ "$version" != "GNU Emacs 30.1" ]; then
+        echo "error: the regexp oracle needs GNU Emacs 30.1, found: $version" >&2
+        exit 1
+    fi
+    LANG=C.UTF-8 LC_ALL=C.UTF-8 emacs -Q --batch -l tests/regex/record.el \
+        tests/regex/corpus.jsonl tests/regex/generated.jsonl
+
 oracle-tty pattern="*":
     #!/usr/bin/env bash
     set -euo pipefail

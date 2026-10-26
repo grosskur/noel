@@ -297,6 +297,7 @@ dependencies = [
  "proptest",
  "regex-cursor",
  "ropey",
+ "serde_json",
  "slotmap",
  "unicode-segmentation",
 ]

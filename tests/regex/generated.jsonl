@@ -1,0 +1,400 @@
+{"re": "^x\\{1,2\\}", "text": "\n .__a", "fold": false}
+{"re": "\\s_\\{1,2\\}\\([]a]\\{,2\\}[a-c]??\\)??", "text": "_AacxA\ncA.Aa--", "fold": true}
+{"re": "^\\s-\\{,2\\}.?", "text": "_b\n", "fold": false}
+{"re": "\\.[[:upper:]]*", "text": "aaxab_c._-.aAb. x_", "fold": false}
+{"re": "_+?[[:upper:]]$", "text": "a.", "fold": false}
+{"re": "^[[:alpha:]]+?\\s-+?\\|\\.\\{,2\\}-\\s.", "text": "-\n_x-c", "fold": false}
+{"re": "\\s_\\.", "text": "_cc_-\n.x\n -b\nxbxx\n b..xc", "fold": true}
+{"re": "a\\([a-]\\)[a-c]\\|[a-][]a]*?\\(?:\\s_\\w+\\)", "text": ".x--.b\n", "fold": false}
+{"re": "^a+ax*$", "text": "\nac_x x.b.\n_", "fold": true}
+{"re": ".[[:space:]]", "text": "cxbA.\n", "fold": false}
+{"re": "c\\{2\\}\\s_*?\\(\\s.??a\\{1,2\\}\\)", "text": "--xb.a_", "fold": false}
+{"re": "\\(?:_\\)[a-]*", "text": "a.-.A\n_", "fold": false}
+{"re": "^x\\{1,\\}", "text": "x\n\nc\nc\n-c b _\nbaA b", "fold": false}
+{"re": "^.\\(?:c\\)\\W\\{1,\\}", "text": " \nA x cb.---ba\na \n", "fold": false}
+{"re": "[a-c]\\{2\\}", "text": "Ac\n-A. aAa.\nA-a__--A", "fold": false}
+{"re": "\\s-b\\W$", "text": "axb\nAA_ b_.b-cbx__-cb-_-", "fold": true}
+{"re": "\\(\\w\\{1,2\\}[]a]??\\)??\\w*?\\s.\\{1,\\}$", "text": "b  ", "fold": true}
+{"re": "[a-c]", "text": "x_.-b", "fold": true}
+{"re": "\\sw\\s.+\\(\\**?\\(-x\\|c\\)\\)", "text": "Abxbb\n xcac_\nx", "fold": false}
+{"re": "[[:alpha:]]\\{2\\} \\{1,2\\}", "text": "b-_A\n. \nbx_- cc--cx-", "fold": false}
+{"re": "x[a-][^a]+?\\'", "text": "-c_c--A. c\ncc", "fold": true}
+{"re": "c[ab]\\{1,2\\}[[:alpha:]]\\{1,\\}\\|[a-c]b$", "text": "Ac\nA-. bAAb.cccc a._caaA", "fold": false}
+{"re": "[[:upper:]]", "text": "Axba- acxx\n", "fold": true}
+{"re": "^\\W*?", "text": "a   .a", "fold": true}
+{"re": "^-\\.$", "text": "axc-a\n bbc.a_bc\nAa", "fold": false}
+{"re": "\\(?:[[:space:]]\\)", "text": "-a\n. c\n\n_b-xxb.", "fold": false}
+{"re": "[[:upper:]]??", "text": " .x x-Ab.a\n x cca.a", "fold": true}
+{"re": "\\s_+?-\\|[[:alpha:]]*?\\(\\S-[ab][a-]+?\\)+?", "text": "xx.-", "fold": false}
+{"re": "[^a]+", "text": "xAcbxbA.A\n\nA-Axa cA\n", "fold": false}
+{"re": "^[a-c]", "text": "A\nAbb.\na_AAA\nb-axa", "fold": true}
+{"re": "^\\( a\\)\\{2\\} ", "text": "b_ac-c\n.-", "fold": false}
+{"re": "^[a-c]?\\(\\(?:[ab]\\s-[[:space:]]\\{,2\\}\\)\\([a-c]\\)\\{1,2\\}\\)", "text": "A a_a-xc.Aa", "fold": true}
+{"re": "\\s-$", "text": ".\n\nA_Axaxcc-.x", "fold": false}
+{"re": "\\(x??[ab]+[a-c]\\)*x??$", "text": "-cb Aa_.", "fold": false}
+{"re": "[[:upper:]]+ *?\\(?:\\S-\\s_\\)", "text": "xx.xb\n\nb c\nA-b-abc\n\n", "fold": false}
+{"re": "[[:space:]]+$", "text": "b.A-A- b-", "fold": false}
+{"re": "[[:space:]]\\.\\{2\\}", "text": "  a_x-", "fold": true}
+{"re": "\\W", "text": "-c", "fold": true}
+{"re": "\\.\\{1,\\}A+[[:alpha:]]", "text": "", "fold": false}
+{"re": "[a-]\\{2\\}[a-][]a]+\\|[ab]\\{2\\}", "text": "-xx-b-.x.acb\n AA__a", "fold": false}
+{"re": "\\`\\(?:\\.\\sw\\)-$", "text": " -a_a-_", "fold": false}
+{"re": "\\`^[a-][ab][^a]\\{1,2\\}", "text": "\nc-a", "fold": false}
+{"re": "\\`c\\{1,\\}[[:alpha:]]_??$", "text": "ba..b .\nb\n-_\n.cb", "fold": false}
+{"re": "\\W\\([[:upper:]]\\(Aa\\)\\|_\\{1,2\\}\\W+\\)", "text": "\n", "fold": false}
+{"re": "\\s-x??a$", "text": "-x bb\n\n_c--b A__", "fold": false}
+{"re": "\\sw\\|[[:space:]]\\W", "text": "-a_Axcx c_ ", "fold": true}
+{"re": "[a-]*?a\\{1,\\}\\.$", "text": "\nAbAcx--", "fold": false}
+{"re": "[]a][]a]\\(?:\\sw??[]a]+? ?\\)", "text": ".bAa.\n.bxc_", "fold": false}
+{"re": "_c\\'", "text": "x-.. _ c_a xxb-.c_ a", "fold": true}
+{"re": "\\.\\*", "text": "c\nc-xb Aa", "fold": false}
+{"re": "[a-][a-]_", "text": "\n \n__x\n", "fold": true}
+{"re": "[a-c]\\|[[:upper:]]*?[[:space:]]\\|\\s_\\|\\s-", "text": "a-- .x-ba-ax  ", "fold": true}
+{"re": "\\`\\S-\\sw\\{,2\\}[[:space:]]\\{2\\}", "text": "_\n\nc\nb.b", "fold": true}
+{"re": "[a-c]+?b", "text": "x\nAb\nb\nx\n-.bA Axa_\nc", "fold": true}
+{"re": "b\\{,2\\}[a-c][a-c]*?", "text": "\naa bc.bA._b-ba \nb b", "fold": true}
+{"re": "\\S-\\{1,\\}", "text": "Ab_c_b.\naca_aA", "fold": false}
+{"re": "\\*\\(c+[a-].*\\)\\{2\\}[[:space:]]?\\|[[:alpha:]]\\W", "text": "xc bA", "fold": false}
+{"re": "[a-c]*?x", "text": "xb .x_a x", "fold": true}
+{"re": "\\s_c*[[:alpha:]]\\{1,\\}", "text": " A -xa.a.Ax_cb-_b-\nx", "fold": false}
+{"re": "\\(\\(-\\)*?[^a]??\\)", "text": "_b--bA-", "fold": true}
+{"re": "A\\|a*\\([a-]?[^a]\\)\\{2\\}", "text": "b A_xaAAcA--.bc b.ca_.", "fold": false}
+{"re": "\\(A\\{1,\\}\\([^a]\\*A\\)??\\|A\\S-\\)\\(?:\\(c[ab]\\)\\)\\{1,\\}$", "text": "bxxaabx .x_", "fold": true}
+{"re": " \\{2\\}\\.", "text": "axb\n__", "fold": false}
+{"re": "\\(\\S-[a-]\\|b\\| \\)\\w$", "text": "x", "fold": false}
+{"re": "[a-]", "text": "bb b-x-a \n .-", "fold": false}
+{"re": "[[:upper:]]\\{1,2\\}[]a]?", "text": "_xc.bcAa_xabxa._c", "fold": false}
+{"re": "[[:alpha:]]\\s-+?\\|A?[[:space:]]\\{2\\}", "text": "_x\n -\naAxcAxAA-x", "fold": false}
+{"re": "\\w\\(\\W[[:upper:]][[:upper:]]\\)x", "text": "c \n\n b_.b_-\n\nbb\n\n. ", "fold": true}
+{"re": "\\(?:\\([^a]??[]a]?\\)??\\)[]a]*.\\{2\\}\\|\\(\\*\\{1,\\}[^a]\\)[a-c] \\{,2\\}", "text": "ab ", "fold": false}
+{"re": "A", "text": "-", "fold": false}
+{"re": "\\(\\s-\\s..\\)\\{1,\\}\\([[:alpha:]]\\(_??a+?\\W\\|\\s-.\\)[[:alpha:]]\\)\\W", "text": "-.bba _cA-_c._ x__AA", "fold": true}
+{"re": "\\(-\\{1,\\}\\(\\*\\|[ab][[:alpha:]]*\\S-\\)\\)?\\|[ab]\\s.\\{2\\}", "text": "  b.a\n_.x.._A-.---x\n", "fold": false}
+{"re": "\\(?:[[:space:]]\\{,2\\}\\)+b\\s_$", "text": "\nAa\n", "fold": true}
+{"re": "\\(\\s.\\{,2\\}[a-]\\|[ab]\\{1,\\}\\)_??", "text": "cbb-", "fold": true}
+{"re": "[]a]*?[a-c]", "text": "  b cA  x.cb.A ", "fold": false}
+{"re": "^\\swx*?", "text": " ", "fold": false}
+{"re": "\\sw\\{,2\\}\\([]a]\\)?.", "text": "_a\n..ccx_-\n.ca.a\n\nAx", "fold": false}
+{"re": "[[:upper:]]\\{1,\\}[[:upper:]]$", "text": "ba.A\nx..bb acb_\nAabaA_", "fold": false}
+{"re": "^\\W \\sw", "text": "c.\n bAa--c___-A\n__", "fold": false}
+{"re": "\\(b\\{1,2\\}\\)*?\\([^a]a[a-]\\{2\\}\\|.\\sw??-\\|b\\)$", "text": "cc . bc \n_\nccx_", "fold": false}
+{"re": "\\*??\\|a-\\{1,\\}[^a]", "text": "\nAc--a-.x._c._.", "fold": true}
+{"re": "^\\sw", "text": "-_b\n\na_bx- A.A ", "fold": false}
+{"re": "^[[:upper:]]??\\([a-c]?_\\{,2\\}a\\{2\\}\\)", "text": "A ac\nc-c xa\nAaaAAA", "fold": false}
+{"re": "-\\(?:\\s.\\w*?\\|\\.\\)", "text": "-\nx-A .c\nx--b-A\nc", "fold": false}
+{"re": "cc\\*\\{2\\}\\|A\\{1,2\\}\\*\\{1,2\\}\\.\\{,2\\}\\|AA+?[ab]*?$", "text": " ", "fold": true}
+{"re": "x\\sw\\|\\(-*?[[:space:]]\\)+\\(A_\\)+", "text": "xc.c__Aa -.Ac cxaxa", "fold": false}
+{"re": "[a-]", "text": " A-.a\n__", "fold": true}
+{"re": "\\s.?? ??\\.", "text": " ", "fold": true}
+{"re": "^\\([a-]\\([a-c]\\w\\)[a-]\\{2\\}\\)", "text": "", "fold": true}
+{"re": "\\(?:\\*\\)", "text": "-- _A.a\n ", "fold": false}
+{"re": "c+?\\(?:\\w\\).", "text": "AA.-A\nab AcbxA", "fold": true}
+{"re": "_", "text": "ab-bcb_bxc-", "fold": true}
+{"re": "[^a]\\{1,2\\}", "text": "cAbxx -.Axc_.-c-._.xc x", "fold": false}
+{"re": "_\\{1,2\\}", "text": "\nAaxb-c_bxa_ c\nax", "fold": true}
+{"re": "[a-c]\\{1,2\\}[a-]\\S-\\{2\\}", "text": "a\nA\n-a_bx\n..-b AAx_.Ac", "fold": true}
+{"re": "A", "text": "axxac- ", "fold": false}
+{"re": "x", "text": " ccx", "fold": true}
+{"re": "-[[:upper:]]+?c", "text": "bb", "fold": false}
+{"re": "[^a]??", "text": "cA.\n x-b ", "fold": true}
+{"re": "^\\s_$", "text": "bAx", "fold": false}
+{"re": "\\*", "text": "", "fold": false}
+{"re": "[ab]x", "text": "_cb _a", "fold": false}
+{"re": "\\`c-??", "text": "x\nxxc-_A.a \n", "fold": false}
+{"re": "\\W", "text": "..Axbxc", "fold": false}
+{"re": "[a-c]\\.\\W", "text": "c\naA.\nc_Ax-b-aAcbbbxxax_", "fold": false}
+{"re": "\\swx", "text": "  \naA\n\na\na-..b A", "fold": false}
+{"re": "^\\W\\w\\'", "text": "\nbAbb_\n\nc_", "fold": false}
+{"re": "[a-c]\\S-\\{1,2\\}\\W$", "text": "Ab-.bxxc-- c- a.a -cx", "fold": true}
+{"re": "\\s.\\s.\\(\\s.\\)\\{1,2\\}\\|b?[ab]", "text": "-c.x _c-_caxcax-xxa", "fold": false}
+{"re": "[ab]", "text": "a \n-\n.c-bbx.a--_Ac", "fold": false}
+{"re": "^\\(\\.+?\\(A\\{1,2\\}\\)\\s-\\)_\\sw", "text": "-a.-b.b", "fold": false}
+{"re": "A??", "text": "\nbxa--\na\nx.a", "fold": false}
+{"re": "[[:upper:]]_", "text": "_c\n-c xaAAxbA", "fold": false}
+{"re": " [a-c]\\{1,2\\}$\\'", "text": "b -Acx xAc-\nAAc_._xx ", "fold": false}
+{"re": "[ab]\\(\\(?:a\\.A\\)a?\\)$", "text": ".c\n_c \nca_Ac", "fold": true}
+{"re": "\\sw+[^a]\\sw$", "text": "b\nbaxaaAc-\nx\nxAAac  ", "fold": false}
+{"re": "\\(\\S-\\)\\(a*-\\).", "text": ".ca bxb_\n", "fold": false}
+{"re": "\\([[:alpha:]]\\)\\{1,\\}a", "text": " .\nb..cc", "fold": false}
+{"re": "c\\W\\{1,\\}", "text": "c..c_\na.Abbc", "fold": false}
+{"re": "\\(\\s_\\s.\\)??[[:space:]]??\\w", "text": "\n-Acc", "fold": false}
+{"re": "[a-c][ab]$", "text": "c ._ A-ca_aac. \nA. x.bA_", "fold": false}
+{"re": "[^a][a-]-??$", "text": "A", "fold": true}
+{"re": "^\\(?:[[:space:]]*?\\)\\(\\*\\{1,\\}[[:upper:]]\\)$", "text": "x\n- \nc\nx\n._A.-\n\n", "fold": true}
+{"re": "\\*_+\\|[ab]\\w\\{1,\\}", "text": "bAcxxc-", "fold": true}
+{"re": "\\w\\([]a]\\)\\{1,2\\}", "text": "--c\n\n.c_xcbAA. ", "fold": false}
+{"re": "\\*\\{2\\}\\.\\s-", "text": "A-_aAc_aA_bb a-", "fold": false}
+{"re": "[[:alpha:]]b??[ab]\\{,2\\}$", "text": "AcaA\n", "fold": false}
+{"re": "^[a-]x\\{,2\\}\\(\\w[ab]\\)", "text": "\n_--\nAxxa \nxx-ca\n_\nb-xb", "fold": false}
+{"re": "x.\\{2\\}\\|x+?\\S-+?[[:upper:]]\\|\\s-\\*c*", "text": "x.\n_a..--cxb Aa bA-cb\n\n", "fold": true}
+{"re": "[]a]a\\{1,2\\}[]a]\\'", "text": "\nAcbxcac--c_x", "fold": true}
+{"re": "_\\{1,2\\}a", "text": ".a.xacA\n Aab.. \na", "fold": false}
+{"re": ".\\{1,2\\}\\(\\S-[^a]\\{1,2\\} \\)a", "text": "-xc\n.", "fold": false}
+{"re": "\\sw?", "text": " ", "fold": false}
+{"re": "\\`a*?", "text": "__ \n__cb", "fold": false}
+{"re": "Ab\\{1,\\}[[:alpha:]]?", "text": "__ac\n.\n", "fold": false}
+{"re": "\\(\\s-+?\\s-\\)[^a]$", "text": " a-\nbxxc_bb_", "fold": false}
+{"re": "[^a][a-c]\\{1,\\}", "text": ".__\n a_ ..abxx-", "fold": true}
+{"re": "\\w \\{,2\\}\\|\\w\\{1,2\\}\\|a\\|[[:alpha:]]\\S-*\\|[]a]", "text": "c.x-.A-ab-aA", "fold": false}
+{"re": "_.x\\|\\W\\w", "text": "xxxxxa_-._._A.b", "fold": false}
+{"re": "\\([[:space:]]\\(?:\\W\\s_??\\)\\{1,\\}\\sw\\)\\|c\\(\\s.\\{,2\\}[a-]A\\)[a-c]*\\|[[:alpha:]]+?$", "text": " A-.AA-_ xA-_b", "fold": true}
+{"re": "^[[:alpha:]]\\s_*?[a-]\\{1,\\}\\|[]a]$", "text": "xa-b\n-a.AA A.x-\n", "fold": false}
+{"re": "\\(\\*\\([[:alpha:]][[:upper:]]\\| \\)\\)", "text": " Axa.a\n-bc-.b\na -aAxc\n\nb", "fold": true}
+{"re": "\\sw.*?", "text": "A_.. _bx xc  bxb\n x.x\n\n", "fold": false}
+{"re": "\\.?\\.\\{1,2\\}\\S-\\{1,2\\}\\|-[^a]", "text": "-xbcaA_-.  \n_ax", "fold": true}
+{"re": "\\s_+?[[:space:]].", "text": "a_\n.-_c-._ ", "fold": false}
+{"re": "\\(\\s_\\{1,2\\}\\s_\\|b+\\W*?\\)*\\(\\([]a]_\\)??[ab][[:upper:]]\\)??\\([[:upper:]][a-]\\)+\\'", "text": "_bbAbc", "fold": false}
+{"re": "c+?\\s-", "text": "Aa\n_bb-x-.cxx\nxbbb\n", "fold": false}
+{"re": "-b+?", "text": "Abb.\n", "fold": true}
+{"re": "\\s-\\s.+", "text": "\nA-bAa_\n-", "fold": false}
+{"re": "[[:space:]]\\([ab]--\\|\\w??[]a]\\s_\\)", "text": "\na\n_xx\nc\nbbbx_\n- ", "fold": false}
+{"re": "b\\|\\s-", "text": " bxaaAaxxb--", "fold": false}
+{"re": "\\(?:\\.\\{1,\\}\\)_", "text": "b.c.A", "fold": false}
+{"re": ".\\S-??", "text": "-- a", "fold": true}
+{"re": "A[]a]\\{,2\\}", "text": "Ac-xb_\n..A\n__bc  x\n-- b", "fold": false}
+{"re": "\\S-[[:upper:]]\\.+?", "text": "a-_.c", "fold": false}
+{"re": "\\(?:.*\\s.\\)+?[a-]", "text": ".A_A_.c", "fold": false}
+{"re": "\\(?:\\sw\\{,2\\}[a-]\\|[[:upper:]]\\s_+?\\)\\w\\{,2\\}\\|\\sw\\{1,\\}\\([^a]\\)", "text": " .cA\n\nc\n \n\n_A\n c__", "fold": true}
+{"re": "\\(?: \\)\\s.\\w", "text": "__ ac\n\nb axc\nbc.", "fold": false}
+{"re": "\\.$", "text": "_xb", "fold": false}
+{"re": "\\s_*\\*", "text": "\n x. AxAa", "fold": true}
+{"re": "\\S-+?$", "text": "-c_Ab\nb_c", "fold": false}
+{"re": "[]a]\\S-\\.+", "text": "c b._A_ -_", "fold": false}
+{"re": "\\s_[[:upper:]]*?\\S-?\\|\\W*$", "text": "-.xA\n-A- a\n-c  x ", "fold": true}
+{"re": "A??[[:space:]]\\w?", "text": "\n\n\ncb_\n\nxbac-A", "fold": false}
+{"re": "[a-]", "text": "\n_ Ax.-\n\ncx", "fold": true}
+{"re": "\\sw\\{1,2\\}\\([a-c]\\(\\s.\\)*\\)", "text": "x_- xc. _ .abcbA\nc__", "fold": false}
+{"re": "\\s-\\{2\\}[^a]\\S-+", "text": "\n_b", "fold": true}
+{"re": "\\w??[a-c]c\\{1,\\}$", "text": ".bbcc.a_ AAx. _", "fold": false}
+{"re": "^a$", "text": "b-\n._\n", "fold": false}
+{"re": "x[]a]+?b", "text": "", "fold": false}
+{"re": "^\\sw+?$", "text": "b-_", "fold": true}
+{"re": "^c\\{,2\\}\\([a-c]+x\\)[a-]", "text": "\nAAa _.\n_", "fold": false}
+{"re": "\\s_\\{1,\\}[[:space:]]$", "text": "Ab..__ bx\nAxx bac\n", "fold": true}
+{"re": "[]a]", "text": "cbbbb\nA-x-", "fold": true}
+{"re": "[a-c]\\|a[a-c]b\\{1,\\}", "text": "\n abA-A-A", "fold": false}
+{"re": "[^a]\\{,2\\}[[:alpha:]].", "text": "a-b \n...A--AxAxcxba ", "fold": false}
+{"re": ".[[:alpha:]]\\{1,2\\}[[:upper:]]", "text": "A cc_ \na\nc ", "fold": false}
+{"re": "[[:upper:]]", "text": "", "fold": true}
+{"re": "_\\(?:[a-c]?_\\(\\s.[]a]?\\s_\\|[[:upper:]][[:alpha:]]+[ab]?\\)\\|\\Wx_\\)", "text": "ca_.\naa-b b \nA\nx\nb-", "fold": false}
+{"re": "\\`\\s.\\{1,2\\}$", "text": "- a_a-._Ac aac\nb", "fold": false}
+{"re": "[[:upper:]]\\{1,\\}\\.\\{2\\}", "text": "Aa-\nc", "fold": false}
+{"re": "[^a][^a]", "text": " \ncx\n_ a\n\nx -xb-c", "fold": false}
+{"re": "\\`\\w\\{1,2\\}\\([^a]\\S-\\|__\\{,2\\}\\).", "text": "_xcA\n\n a.b", "fold": false}
+{"re": "[[:upper:]][[:upper:]]??[ab]$", "text": "bcabac a_ c_b ", "fold": true}
+{"re": "^[]a]", "text": "-xaxca.A", "fold": true}
+{"re": "\\(\\W.\\{1,\\}\\)", "text": "a_--\n__", "fold": true}
+{"re": "[[:alpha:]][[:upper:]]?", "text": "b   b\nc.A", "fold": false}
+{"re": "^c*?[^a]*b\\{,2\\}", "text": "bca .ccaA c\nbxbb.", "fold": true}
+{"re": "\\.\\(b\\sw??[^a]\\)a", "text": "b\nb.bba._ bc", "fold": false}
+{"re": "^\\(?:\\s-\\s.+\\*\\)_??\\|[[:upper:]]*?", "text": "x_x-xbx.A.\n.\nb .", "fold": false}
+{"re": ".*\\s-*?", "text": "a-.c", "fold": false}
+{"re": "x\\w\\{1,2\\}", "text": "bc-c.", "fold": false}
+{"re": "\\S-??[^a][[:space:]]", "text": "\n..\nax  \n_a- ", "fold": false}
+{"re": "[a-c]\\{2\\}[ab]b??\\|[a-]+?\\|A\\{1,\\}[[:alpha:]]\\{1,2\\}\\S-+?$", "text": "_xcx.x_- b\n-\n\nx-a\n\nb\n", "fold": false}
+{"re": "\\`[[:space:]]*", "text": "_ xccAA _\n\nc_.", "fold": true}
+{"re": "\\s-\\(\\sw[^a]+?\\(b\\w_\\)\\)", "text": ".-bc b-c-\na_b", "fold": false}
+{"re": "[[:upper:]]\\{,2\\}", "text": "x-a--A \nx -bx_a.\n\nb\n", "fold": false}
+{"re": "[ab]A?.", "text": "-a\na\n. x-bc", "fold": true}
+{"re": "\\(?:[[:alpha:]]+?\\)[a-c]", "text": "\n\ncc.a\ncaxb-A _ A.ac_cb", "fold": false}
+{"re": "\\s-+?[[:alpha:]]", "text": "b_AxAx\n\n-x -A\nb", "fold": false}
+{"re": "x", "text": "ac-acA-.Ab.", "fold": false}
+{"re": "^\\S-\\w\\|\\(?:[a-c][a-c]??\\)", "text": " \nb-c", "fold": false}
+{"re": "a[a-]\\|\\**[[:alpha:]]+", "text": "a_bcc.\nx.\nc.cbxcAac-ac\n", "fold": true}
+{"re": "\\(\\(?:\\S-\\{1,\\}[a-]\\{2\\}\\*?\\)+?\\)\\{,2\\}", "text": "bx_.\nc__bb ", "fold": false}
+{"re": "\\(?:\\.?\\|A\\)*[ab]-\\{1,2\\}", "text": "b-.ca_-.\nbaA", "fold": false}
+{"re": "\\S-\\{,2\\}\\(a\\{2\\}\\|b[]a]??[a-c]?\\)\\W", "text": "-b A.\n-xc-aA-\n", "fold": false}
+{"re": "^a??A$", "text": "bab.", "fold": true}
+{"re": "_\\{2\\}A", "text": "c", "fold": false}
+{"re": "A\\s-\\|[^a]?[[:alpha:]]\\{2\\}\\|.?a+A", "text": " c.", "fold": false}
+{"re": "\\s.", "text": "", "fold": false}
+{"re": "-+?\\Wb", "text": "\nAA-a_cacaAca\n--", "fold": false}
+{"re": "^[[:alpha:]]*", "text": "bAabaxba\n  bxA-_", "fold": false}
+{"re": "\\s-", "text": "xa.\nc", "fold": true}
+{"re": "[a-]+\\W+.", "text": "A", "fold": false}
+{"re": "\\s_??", "text": " cbA_.bA.\n\nxcAax __--\n ", "fold": false}
+{"re": "[[:upper:]]\\(?:\\w\\)+?\\(_\\)", "text": "c_A c  \nbxAcb\nxaa", "fold": true}
+{"re": "\\W?[[:alpha:]]", "text": "\n-.\nx.AAx", "fold": true}
+{"re": "[]a]", "text": "x_c.A_cAac.cc ", "fold": false}
+{"re": "\\(b+[[:space:]]*?\\|[]a]\\{1,2\\}[ab] \\{1,2\\}\\)[[:upper:]]-$", "text": " x\n_ bAx-b", "fold": false}
+{"re": "[a-]", "text": "", "fold": false}
+{"re": ".[[:space:]]\\(?:[a-c]+?\\|-\\s_\\)", "text": "xc_.\nbAAcAbcxxc__x_", "fold": false}
+{"re": "x\\{1,\\}\\(-\\{1,2\\}\\(_*?\\)\\)", "text": "_xc-\n", "fold": true}
+{"re": "[[:space:]]+", "text": "-cc.a\nababaa.-", "fold": false}
+{"re": "b$", "text": "Aa. \nb.aA_x", "fold": false}
+{"re": "\\(x\\)\\'", "text": "acxccA-AA-_x\n b.A\n\n_", "fold": true}
+{"re": "\\S-", "text": "-ac_c\n.b\n_bc.\nb ", "fold": false}
+{"re": "\\S-\\{2\\}", "text": "ccxAbc_", "fold": true}
+{"re": "[^a]\\|c?[[:space:]]+\\W+?$", "text": "b_A\nc -bAc-xc.\n", "fold": true}
+{"re": "[ab]_\\w", "text": "bxA..b_\n\na.x\nxbAc.b.\n-", "fold": false}
+{"re": "\\W+", "text": "  -.x-a__.bb_  . _.AA", "fold": false}
+{"re": "\\`^[]a]+ ", "text": "aA.-b  c\ncc-A-a", "fold": false}
+{"re": "b+\\w\\{2\\}\\w*$\\'", "text": "\n_ b\n .", "fold": false}
+{"re": "\\s-\\sw[a-c]", "text": "ax. xA\n\n.\n x.\n--c a", "fold": false}
+{"re": "A\\s_*", "text": "acc-x\n\n-\ncx\n", "fold": false}
+{"re": "^_*?\\(.\\S-\\) ", "text": "c.b\nc\n", "fold": true}
+{"re": "\\s_+c+?.*?$", "text": " -._x_-- \n.x .\nb_x.\n b", "fold": false}
+{"re": "\\`^\\s_??\\'", "text": "A.\n_x \n\n_-c\nab--aba\n", "fold": false}
+{"re": "\\s-[[:alpha:]]", "text": ".x", "fold": false}
+{"re": "^_a", "text": " x-A a  \naa\nx_", "fold": true}
+{"re": "[^a]\\{2\\}\\'", "text": " \nb", "fold": true}
+{"re": "^aa[ab]\\{2\\}", "text": "b\nxAcaAc__\nxbbAa-c", "fold": false}
+{"re": "^\\*??[[:alpha:]]", "text": "AAcaxc-Ab.\n_aax-x. .c", "fold": false}
+{"re": "\\s-\\|\\s-+?[^a]\\{1,2\\}\\*", "text": "\n-_bbcaab.ab\ncca-_ ", "fold": false}
+{"re": "\\(\\sw\\{1,2\\}\\)_\\{1,2\\}\\.", "text": "bcac\n.-\nbA", "fold": false}
+{"re": "[[:upper:]]\\([[:alpha:]]\\s-[[:space:]]\\)+\\.\\'", "text": "b\n_xx-\n\n.a", "fold": false}
+{"re": "[ab]", "text": "xx\na.acAa   b\nAxA", "fold": false}
+{"re": "-\\{,2\\}[[:space:]]\\{2\\}", "text": "c-_b-.b_-", "fold": false}
+{"re": "[a-c]", "text": "- _.x xxAcac\n.-xcxca", "fold": true}
+{"re": "[[:space:]]\\{2\\}", "text": " xxx..aA-\nA -A\n", "fold": false}
+{"re": "x\\{,2\\}\\W_*", "text": "", "fold": true}
+{"re": "\\w\\*\\{1,2\\}$", "text": "A _ax.b_cc- cc_A -", "fold": false}
+{"re": "[[:alpha:]]", "text": "b\ncA\nb.x", "fold": true}
+{"re": "a\\*", "text": "\nc_x\nx\n\n.a__bc_c.-_", "fold": false}
+{"re": "\\Wx+?[a-]+?\\|A\\W", "text": "_\n bb.b-\n_\nc ", "fold": false}
+{"re": "\\.\\(c\\(?:c\\{,2\\}\\|\\S-\\S-\\{2\\}-\\)_\\)\\{,2\\}[]a]", "text": "xAx_A\n b\n.c\nbb   ", "fold": false}
+{"re": ".x", "text": "AA\n x  \nca", "fold": false}
+{"re": "^\\s.c\\{1,\\}", "text": "", "fold": false}
+{"re": "[[:upper:]]+?", "text": "bc-A\nAcbc", "fold": false}
+{"re": "\\W+?", "text": "xx", "fold": false}
+{"re": "[^a]\\{2\\}", "text": "\nAa-x.a\n - .. ", "fold": false}
+{"re": "\\(\\s.+b\\)", "text": "ab  A_c\nc .-a_A", "fold": true}
+{"re": "c[a-]*?A\\'", "text": " acca\n_", "fold": false}
+{"re": "\\([[:alpha:]]\\(?:b\\)\\{1,2\\}\\S-?\\|[ab]\\{1,\\}\\s_\\*\\{1,2\\}\\)[a-c]\\s-$", "text": "x", "fold": false}
+{"re": "[a-c]-[ab]??", "text": "--\n\nx A_- b", "fold": false}
+{"re": "[]a]a\\{1,\\}[]a]", "text": "cbxb_-_a\n.", "fold": true}
+{"re": "\\s-+?[[:alpha:]]??[a-]?", "text": "A.\nxa_A\nb\nAxc \nx.\n", "fold": false}
+{"re": "\\sw", "text": "A_", "fold": true}
+{"re": "[ab]c", "text": "-_Abcxac\n-bx.ab\n-_", "fold": false}
+{"re": "c\\{1,2\\}.\\W\\|A+?A? ", "text": " Ac.-x.cA.AAca.-_ c", "fold": false}
+{"re": "[a-]*?", "text": "a", "fold": false}
+{"re": "\\([a-]??\\)$", "text": "cbx b_", "fold": false}
+{"re": "[a-]\\{2\\}[[:space:]]\\s_\\{1,2\\}", "text": ".AAA\n.-_", "fold": false}
+{"re": "\\(?:[[:upper:]]\\)*\\s-A\\|[a-c]c\\{2\\}\\w$", "text": "-\n_\n.bcc", "fold": true}
+{"re": "\\(x \\sw+?\\)\\(\\wA\\)\\{2\\}[[:upper:]]", "text": "b\n", "fold": false}
+{"re": "\\.", "text": "_  A.\n._b c_-x__b", "fold": false}
+{"re": "\\(b\\|[a-c]\\)[ab]\\{2\\}\\|\\(\\*\\*\\{1,2\\}\\)\\{2\\}\\s-+[[:alpha:]]", "text": "--_b", "fold": true}
+{"re": "-b\\.", "text": "c _-axcc-caA._  A-xb", "fold": false}
+{"re": "\\w\\|\\swc-", "text": "A \ncx\n", "fold": false}
+{"re": "\\`\\S-c", "text": "x\nA\naabxcba-A", "fold": false}
+{"re": "[[:upper:]]c", "text": "", "fold": false}
+{"re": "^\\s.*?", "text": " \n__ b.-bbAb\n\n", "fold": false}
+{"re": "\\([[:alpha:]][a-]\\)??[[:space:]]\\s.\\|_\\W$", "text": " -", "fold": false}
+{"re": "[[:alpha:]]\\{2\\}", "text": "xc-_cbAbc-bcaa", "fold": false}
+{"re": "\\S-\\{1,2\\}[[:space:]]\\s-$", "text": "\nxx\n-a_acba..-aa.a", "fold": false}
+{"re": "[[:alpha:]]c\\s_$", "text": "_x A-b_-A._", "fold": false}
+{"re": " *_", "text": "xaaA axbabca\nb", "fold": false}
+{"re": "\\*", "text": "cbx.Abb._b", "fold": false}
+{"re": "\\*\\{,2\\}$", "text": "__b-", "fold": false}
+{"re": "[a-c] \\{,2\\}\\S-", "text": "_aA\n.b_cxaacaxcAAc_a-A-", "fold": false}
+{"re": "\\S-b\\{,2\\}", "text": "aa-_x", "fold": false}
+{"re": "\\(?:\\(?:x\\s-\\)\\|\\w[[:alpha:]]\\|[[:space:]]*?\\)+?[[:upper:]]x", "text": "-bAbAA.  c\n\n\n--_\n_A \nx-a", "fold": true}
+{"re": "[a-c]\\s-\\{1,2\\}", "text": "\n-a_", "fold": false}
+{"re": "\\w*?a*?\\S-", "text": " -c.\nbA\nbA.b \n\nb\n.", "fold": false}
+{"re": "\\`^a", "text": "Aa", "fold": false}
+{"re": "\\(?:\\s_\\s-*\\|-\\)\\sw[ab]", "text": "x", "fold": false}
+{"re": "\\`\\s_+\\s-\\{1,2\\}c\\{1,\\}", "text": " Ax_c\naA\ncA_b", "fold": false}
+{"re": "\\(\\s-+?A\\)\\sw\\s.\\{1,\\}", "text": "baA ", "fold": true}
+{"re": "[^a]\\{1,2\\}c", "text": "\nxx-.Ac\nb\n.\ncA\nc-x A", "fold": false}
+{"re": "^[^a]+\\WA", "text": "xb a.--Ax\n A", "fold": false}
+{"re": "\\.A+\\s-", "text": "-abx. .-.bA", "fold": false}
+{"re": "_\\S-\\{2\\}\\|[ab]*?\\(c\\{1,\\}\\)\\{2\\}\\|[ab]?", "text": "c.Ac-ab.-\n_\n.._Aaax", "fold": false}
+{"re": "\\W\\{1,\\}\\|[[:upper:]]\\.\\{1,\\}", "text": "-bA .\n\n A.ab_\nbb c x", "fold": false}
+{"re": "[a-c]*?\\(?:\\(\\W??\\|\\.\\{1,2\\}\\)+\\s.x*?\\)\\*", "text": "._ca", "fold": false}
+{"re": "\\(\\s..\\{2\\}\\)+?", "text": "\n\nac-__A\n  -A ..Axcax.bA", "fold": false}
+{"re": "\\(\\s.c*[ab]?\\)", "text": ".._c\n- _", "fold": false}
+{"re": "\\s-\\{,2\\}\\(?:\\([[:upper:]]??x\\)\\s.\\{2\\}A\\|[^a]\\{,2\\}A\\)??", "text": "acx -_x", "fold": true}
+{"re": "[[:space:]]$", "text": " ca--\n.A\n\n-A.x__bax-", "fold": true}
+{"re": "[[:space:]]+\\([[:upper:]]A\\{,2\\}A\\)$", "text": "  cx.-.caAA.ba bbb-b", "fold": true}
+{"re": "\\s.\\w$", "text": "-_\nca- -x\n\naa", "fold": false}
+{"re": "\\*\\{,2\\}", "text": "--Abca.b_-x-\n ", "fold": false}
+{"re": "\\(\\(\\S-b+\\s.\\{2\\}\\|-\\)\\s_\\S-\\)\\|\\(\\S-?\\)\\.[a-]+?", "text": "- \nA.xca", "fold": false}
+{"re": "^b", "text": "AxAb.-A_bc..c_", "fold": false}
+{"re": ".\\{2\\}c\\|[]a]\\{1,2\\}", "text": "a_x_b", "fold": false}
+{"re": "\\.$", "text": "c-b.aa _\nb\nba-c-A.A. x", "fold": false}
+{"re": "\\s_*a\\{1,2\\}", "text": "x-a x\nbaAAa_", "fold": false}
+{"re": "-\\{,2\\}\\'", "text": "A .\n-c. cx", "fold": false}
+{"re": "[[:space:]]+?[ab]\\sw", "text": "c-.-a__b a.--A__x-_A A", "fold": false}
+{"re": "a\\{2\\}\\([[:space:]][a-c]?\\)\\(-+[[:upper:]]\\{1,2\\}x\\{2\\}\\)?", "text": "\n.-bx\n_.\nAxa a_b..-", "fold": true}
+{"re": "\\.\\w\\{1,2\\}", "text": "\n\nA A. acA", "fold": false}
+{"re": "b\\{1,\\}\\(?:[[:alpha:]]*\\)[[:alpha:]]?", "text": "cb_x\n -xba\n_-x\n. __", "fold": false}
+{"re": ".", "text": " AA", "fold": false}
+{"re": "b?[^a]", "text": ".Ac  x.-cb._\n.- c_b", "fold": false}
+{"re": "\\(_\\|c\\{2\\}\\)\\{2\\}", "text": "\n-axcaxc c_\nxcx", "fold": true}
+{"re": "[ab]", "text": "-ax_", "fold": true}
+{"re": "b\\W\\{1,\\}", "text": "AxAA-c__x.ccxxa", "fold": false}
+{"re": "[a-]", "text": "bb  bbx_-xcbaA_a .-_ ", "fold": true}
+{"re": "\\`\\s-??_*.*?", "text": "-Aa_.\nx-.x .xc_", "fold": false}
+{"re": "^\\w$", "text": "-a-..cxx-_c _c__b. c", "fold": false}
+{"re": "c\\S-\\([^a]\\)\\|[^a]\\{2\\}[[:upper:]]\\*", "text": "ac.b\nx b A", "fold": false}
+{"re": "\\w-[a-c]?\\|\\(?:\\..+?[^a]\\{1,2\\}\\)", "text": "b\n", "fold": false}
+{"re": ".\\w*?", "text": "A\n-Ab_cxaxx\n.\n_cca.caAx", "fold": true}
+{"re": "\\S-+?", "text": "x-xc_\n.aa\nAb_c .bb_", "fold": false}
+{"re": "a$", "text": "-A Ax_.\ncAa.-cx.A\n._A_-_", "fold": true}
+{"re": "\\S-_.", "text": "__Ab\n_A\n\n\n\n-xx\n.   ", "fold": false}
+{"re": "x\\{1,\\}\\|\\*[a-]", "text": "x\n.-AaacaaAba.AAbbb", "fold": false}
+{"re": "[ab]\\(?:\\s- \\{2\\}\\)??", "text": "-baxx\nxx", "fold": false}
+{"re": "[a-]\\{2\\}.$", "text": "-cc_.", "fold": true}
+{"re": "b\\w*?", "text": "xA_A..A-a_", "fold": true}
+{"re": "[a-c][ab]a", "text": "._ -b_--.--.\nax.b\na.x_-\n", "fold": false}
+{"re": "^[a-]\\w$", "text": "x_xAxcc_ b.- baa_cA ", "fold": false}
+{"re": "^x*?\\s_", "text": "b.bcAxababxabxc", "fold": false}
+{"re": "^A", "text": "_axc - c", "fold": true}
+{"re": "^_\\{2\\}b\\{1,\\}[^a]", "text": "-\nAc_b caxccxb -x _\n", "fold": false}
+{"re": "\\sw.", "text": "c .AAaxc-c-.", "fold": false}
+{"re": "\\s_?\\|-", "text": " A.cA-", "fold": false}
+{"re": "^A", "text": "\nAxbaa_A-\n.A b_", "fold": false}
+{"re": "^\\(?:xx\\)\\{2\\}", "text": "x.xAaA\nxc_a.AAb.", "fold": false}
+{"re": "^\\w+?\\|[[:alpha:]]+?\\sw", "text": ". \nb_c.bA\nA.A_A\n_axA-.-", "fold": false}
+{"re": "[[:space:]]\\{2\\}[a-c]\\(\\(?:\\s_*?c\\)\\{1,\\}[[:upper:]]\\*+\\)?$", "text": "\n_-bb\n\n\n.A _.", "fold": false}
+{"re": " \\{,2\\}\\s-*?", "text": "cb c\ncc.\n c", "fold": false}
+{"re": "^\\s-_[^a]\\{1,\\}", "text": "_AAx _A.aa- cx.x\n\n- a\n", "fold": false}
+{"re": "\\s.\\w", "text": "x\nx-x.A\n.  -c", "fold": false}
+{"re": "\\`c$", "text": "x\n._bb.x\n. ...a x.", "fold": false}
+{"re": "^\\*", "text": "\nc\nb c_a-a  b-x", "fold": false}
+{"re": "^\\s_", "text": "-", "fold": false}
+{"re": "x\\{2\\}b\\| \\{2\\}c??\\|\\wa\\{2\\}", "text": "  \n  a_\n xxx .-ba a\nA", "fold": true}
+{"re": "\\s-\\(A\\.\\|a\\)", "text": " _bx.a _bbxA_-", "fold": true}
+{"re": "[^a]??\\s_\\{1,\\}", "text": "x..c\ncx-\n", "fold": false}
+{"re": "\\W??-a\\|a\\{,2\\}\\(?:[a-c]\\)*?a\\{2\\}", "text": "\n\nAa .-A-bx\nccAc__", "fold": false}
+{"re": "[[:space:]]+?.$", "text": "b__cbAbc", "fold": true}
+{"re": "[[:upper:]]+?\\s_", "text": "bx_- cbb.cb-", "fold": false}
+{"re": "[[:upper:]]\\{1,2\\}.", "text": "c\nbbAxcx.\nbacxxa", "fold": true}
+{"re": "\\s_A??\\sw?\\|\\s.[]a]\\(\\w\\)*?", "text": "..\n.bAaA", "fold": false}
+{"re": "[[:upper:]]", "text": "_Aa\nxca.", "fold": false}
+{"re": "\\s-\\sw\\{,2\\}\\(\\s.??\\)", "text": "-", "fold": true}
+{"re": "\\`^.\\S-a\\|[]a]\\S-\\s_", "text": "-", "fold": false}
+{"re": "\\s.+_?[a-c]", "text": "_-Ax-", "fold": false}
+{"re": "-??\\(?:\\W\\)$", "text": "\nc.a.-bcc_Axb", "fold": true}
+{"re": "x+-\\(c\\{1,\\}[a-]\\)", "text": "..", "fold": false}
+{"re": "[[:alpha:]]b?_", "text": "a_ Ax_xAx_bcAbx-.a_--.Ax", "fold": true}
+{"re": "\\`^x+.*?[ab]\\|\\(\\S-[[:upper:]]\\.\\)\\.\\([^a]\\{1,\\}_\\|_[a-]\\)", "text": "ba.bxb.c-acxxx", "fold": false}
+{"re": "^[[:upper:]]\\{2\\}$", "text": "xaAx_A_-a AaAa", "fold": false}
+{"re": "a+?\\|\\sw+?", "text": "a\n.A_-", "fold": false}
+{"re": "\\s.\\W+?\\s.??\\|\\*??", "text": " -xx", "fold": false}
+{"re": "c\\wx*?", "text": "bA\n-  bcc_.bb-.Ac-\n..bA", "fold": true}
+{"re": "\\`\\([[:upper:]]+? \\)??\\(?:[[:space:]]\\)[]a]\\{,2\\}\\|\\s.?? ", "text": "_b\n_A_\nccac\n_-_bx.a.xa", "fold": false}
+{"re": "[ab]", "text": "._  b\n-b_-.-b -.-aaa x", "fold": true}
+{"re": ".\\{,2\\}[a-]+?\\([[:alpha:]]\\{2\\}\\)*", "text": ".xaA", "fold": false}
+{"re": "\\S-x\\'", "text": "--xx", "fold": true}
+{"re": "\\.[ab]_", "text": " .\n-ax __-AbA__b\nAcb-Ac\n", "fold": false}
+{"re": "\\([ab]\\{,2\\}\\sw*\\)\\{2\\}", "text": " - bba aa_ b\n--cA_-bxx_", "fold": false}
+{"re": "\\S-._+?$", "text": "xA- .c._aA. -b._-\nb ", "fold": true}
+{"re": "[a-c]\\{2\\}[a-][[:space:]]", "text": "A-A.A_-c-_c A\nac AA", "fold": false}
+{"re": "\\**\\'", "text": "a\n\n\nbbbcxb\n ", "fold": false}
+{"re": "b\\{2\\}\\W", "text": "cx", "fold": false}
+{"re": "-", "text": "\nbb cAcca\n\n\nbx", "fold": false}
+{"re": "^\\w\\s-", "text": "Aacc--x\n- AA\n", "fold": false}
+{"re": "_\\(\\s_\\)A\\'", "text": "--\n. . ", "fold": false}
+{"re": " -.", "text": "-x\n.\n.\n -b._b.  \nc .", "fold": false}
+{"re": "[[:space:]]+$", "text": "-\nAA b ", "fold": true}
+{"re": "A+", "text": "c - A x.  a", "fold": false}
+{"re": "\\(A\\{1,\\}\\S-\\s-\\)\\{2\\}", "text": "-\n_\nA_xx.A_a-b", "fold": true}
+{"re": "[]a]c\\{2\\}x+?\\|A\\|-[a-c]+$", "text": "\n \n_xxc", "fold": true}
+{"re": "xb", "text": "- _ \nb bc.ac", "fold": false}
+{"re": "\\s_*?\\s.", "text": "x", "fold": false}
+{"re": "[[:alpha:]]\\{1,2\\}\\|-\\(?:[[:space:]]+?[a-][[:space:]]\\|\\w[[:space:]][[:upper:]]?\\)+?\\|c\\{2\\}[ab]+?[^a]$", "text": "--c.-AAb", "fold": false}
+{"re": "[[:alpha:]]", "text": " __ a.ab", "fold": false}
+{"re": "\\*c\\sw*", "text": "-.a", "fold": false}
+{"re": "x[a-]", "text": "_.-\n-xAAb-cc", "fold": false}
+{"re": "\\`\\s.c", "text": "a.._", "fold": false}

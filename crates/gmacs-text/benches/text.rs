@@ -1,11 +1,12 @@
 //! Text model benchmarks (roadmap phase 1): single-character edits in a
 //! 10 MB rope with 100 markers and undo recording, and a line-lookup
-//! sweep. Run with `just bench`. The budget is under 10 µs per edit.
+//! sweep, and searches over the whole rope. Run with `just bench`. The
+//! budgets are under 10 µs per edit and 50 ms per search of 10 MB.
 
 use std::hint::black_box;
 use std::time::{Duration, Instant};
 
-use gmacs_text::{Insertion, Text};
+use gmacs_text::{Insertion, Regex, Text};
 
 /// A tiny deterministic PRNG, so runs are comparable.
 struct Rng(u64);
@@ -80,4 +81,36 @@ fn main() {
         black_box(t.line_start(i * 7919 % lines));
     }
     report("line -> byte (random lines)", n, start.elapsed());
+
+    // Searches that fail, so they read the whole 10 MB.
+    let searches = [
+        (
+            "literal search, no match (10 MB)",
+            Regex::literal("zebra", false, false),
+        ),
+        (
+            "literal search, folding case",
+            Regex::literal("zebra", true, true),
+        ),
+        (
+            "regexp \\_<zeb[a-z]+\\_> (10 MB)",
+            Regex::new(r"\_<zeb[a-z]+\_>", false).unwrap(),
+        ),
+        (
+            "regexp ^\\s-*x$ (10 MB)",
+            Regex::new(r"^\s-*x$", false).unwrap(),
+        ),
+    ];
+    for (name, re) in &searches {
+        let start = Instant::now();
+        black_box(t.search_forward(re, 0, t.len()));
+        report(name, 1, start.elapsed());
+    }
+    let start = Instant::now();
+    black_box(t.search_backward(&searches[0].1, t.len(), 0));
+    report(
+        "backward literal search, no match (10 MB)",
+        1,
+        start.elapsed(),
+    );
 }

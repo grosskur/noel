@@ -1,0 +1,156 @@
+{"re": "func", "text": "func main() {\n\tfoo_bar := 42 // TODO: fix\n\tif x > 3 && y < 10 {\n\t\treturn \"it's done\"\n\t}\n}\n", "fold": false}
+{"re": "^func ", "text": "func main() {\n\tfoo_bar := 42 // TODO: fix\n\tif x > 3 && y < 10 {\n\t\treturn \"it's done\"\n\t}\n}\n", "fold": false}
+{"re": "TODO\\|FIXME", "text": "func main() {\n\tfoo_bar := 42 // TODO: fix\n\tif x > 3 && y < 10 {\n\t\treturn \"it's done\"\n\t}\n}\n", "fold": false}
+{"re": "[0-9]+", "text": "func main() {\n\tfoo_bar := 42 // TODO: fix\n\tif x > 3 && y < 10 {\n\t\treturn \"it's done\"\n\t}\n}\n", "fold": false}
+{"re": "\\(foo\\)_\\(bar\\)", "text": "func main() {\n\tfoo_bar := 42 // TODO: fix\n\tif x > 3 && y < 10 {\n\t\treturn \"it's done\"\n\t}\n}\n", "fold": false}
+{"re": "^\\s-*$", "text": "func main() {\n\tfoo_bar := 42 // TODO: fix\n\tif x > 3 && y < 10 {\n\t\treturn \"it's done\"\n\t}\n}\n", "fold": false}
+{"re": "\\_<foo_bar\\_>", "text": "func main() {\n\tfoo_bar := 42 // TODO: fix\n\tif x > 3 && y < 10 {\n\t\treturn \"it's done\"\n\t}\n}\n", "fold": false}
+{"re": "\\bif\\b", "text": "func main() {\n\tfoo_bar := 42 // TODO: fix\n\tif x > 3 && y < 10 {\n\t\treturn \"it's done\"\n\t}\n}\n", "fold": false}
+{"re": "\\<return\\>", "text": "func main() {\n\tfoo_bar := 42 // TODO: fix\n\tif x > 3 && y < 10 {\n\t\treturn \"it's done\"\n\t}\n}\n", "fold": false}
+{"re": "\\\"[^\\\"]*\\\"", "text": "func main() {\n\tfoo_bar := 42 // TODO: fix\n\tif x > 3 && y < 10 {\n\t\treturn \"it's done\"\n\t}\n}\n", "fold": false}
+{"re": "//.*$", "text": "func main() {\n\tfoo_bar := 42 // TODO: fix\n\tif x > 3 && y < 10 {\n\t\treturn \"it's done\"\n\t}\n}\n", "fold": false}
+{"re": "[{}]", "text": "func main() {\n\tfoo_bar := 42 // TODO: fix\n\tif x > 3 && y < 10 {\n\t\treturn \"it's done\"\n\t}\n}\n", "fold": false}
+{"re": "x > 3", "text": "func main() {\n\tfoo_bar := 42 // TODO: fix\n\tif x > 3 && y < 10 {\n\t\treturn \"it's done\"\n\t}\n}\n", "fold": false}
+{"re": "&&", "text": "func main() {\n\tfoo_bar := 42 // TODO: fix\n\tif x > 3 && y < 10 {\n\t\treturn \"it's done\"\n\t}\n}\n", "fold": false}
+{"re": "\\(\\w+\\) :=", "text": "func main() {\n\tfoo_bar := 42 // TODO: fix\n\tif x > 3 && y < 10 {\n\t\treturn \"it's done\"\n\t}\n}\n", "fold": false}
+{"re": "\\s-+$", "text": "func main() {\n\tfoo_bar := 42 // TODO: fix\n\tif x > 3 && y < 10 {\n\t\treturn \"it's done\"\n\t}\n}\n", "fold": false}
+{"re": "^[ \\t]+", "text": "func main() {\n\tfoo_bar := 42 // TODO: fix\n\tif x > 3 && y < 10 {\n\t\treturn \"it's done\"\n\t}\n}\n", "fold": false}
+{"re": "[[:space:]]+", "text": "func main() {\n\tfoo_bar := 42 // TODO: fix\n\tif x > 3 && y < 10 {\n\t\treturn \"it's done\"\n\t}\n}\n", "fold": false}
+{"re": "[[:upper:]]", "text": "func main() {\n\tfoo_bar := 42 // TODO: fix\n\tif x > 3 && y < 10 {\n\t\treturn \"it's done\"\n\t}\n}\n", "fold": false}
+{"re": "\\\\", "text": "func main() {\n\tfoo_bar := 42 // TODO: fix\n\tif x > 3 && y < 10 {\n\t\treturn \"it's done\"\n\t}\n}\n", "fold": false}
+{"re": "\\.", "text": "func main() {\n\tfoo_bar := 42 // TODO: fix\n\tif x > 3 && y < 10 {\n\t\treturn \"it's done\"\n\t}\n}\n", "fold": false}
+{"re": "(\\w+)", "text": "func main() {\n\tfoo_bar := 42 // TODO: fix\n\tif x > 3 && y < 10 {\n\t\treturn \"it's done\"\n\t}\n}\n", "fold": false}
+{"re": "\\w+(", "text": "func main() {\n\tfoo_bar := 42 // TODO: fix\n\tif x > 3 && y < 10 {\n\t\treturn \"it's done\"\n\t}\n}\n", "fold": false}
+{"re": "\\(?:if\\|return\\) ", "text": "func main() {\n\tfoo_bar := 42 // TODO: fix\n\tif x > 3 && y < 10 {\n\t\treturn \"it's done\"\n\t}\n}\n", "fold": false}
+{"re": "hello", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "[Hh]ello", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "\\(\\w+\\) \\(\\w+\\)", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "(\\([a-z]+\\))", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "\\[\\(.*\\)\\]", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "{[a-z]*}", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "\\$HOME", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "[0-9]+%", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "it's", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "\\<it\\>", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "o\\{2\\}", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "l\\{2,\\}", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "o\\{1,2\\}", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "x\\{,2\\}", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "^The", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "dog\\.$", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "\\`Hello", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "it's$", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "s\\'", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "w.rld", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "w.*?d", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "w.*d", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "q\\(u\\|v\\)ick", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "[^a-z ]+", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "[]a]", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "[^]a]", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "[a-]", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "[.*+?]", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "[(){}]", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "[[:punct:]]+", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "[[:alpha:]]+", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "[[:digit:]]+", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "[[:alnum:]_]+", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "\\W+", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "\\sw+", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "\\s_", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "\\s.", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "\\S-+", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "\\Sw+", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": false}
+{"re": "hello", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": true}
+{"re": "HELLO", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": true}
+{"re": "[A-Z]+", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": true}
+{"re": "World", "text": "Hello World, hello world.\nThe quick brown fox (jumps) [over] {the} lazy dog.\n$HOME %d 100% it's\n", "fold": true}
+{"re": "^$", "text": "line one\n\nline three  \n   indented\nLAST line\n", "fold": false}
+{"re": "^", "text": "line one\n\nline three  \n   indented\nLAST line\n", "fold": false}
+{"re": "$", "text": "line one\n\nline three  \n   indented\nLAST line\n", "fold": false}
+{"re": "^line", "text": "line one\n\nline three  \n   indented\nLAST line\n", "fold": false}
+{"re": "line$", "text": "line one\n\nline three  \n   indented\nLAST line\n", "fold": false}
+{"re": "  $", "text": "line one\n\nline three  \n   indented\nLAST line\n", "fold": false}
+{"re": "^ +", "text": "line one\n\nline three  \n   indented\nLAST line\n", "fold": false}
+{"re": "^\\(LAST\\|line\\)", "text": "line one\n\nline three  \n   indented\nLAST line\n", "fold": false}
+{"re": "e\\n", "text": "line one\n\nline three  \n   indented\nLAST line\n", "fold": false}
+{"re": "\\n\\n", "text": "line one\n\nline three  \n   indented\nLAST line\n", "fold": false}
+{"re": "\\`", "text": "line one\n\nline three  \n   indented\nLAST line\n", "fold": false}
+{"re": "\\'", "text": "line one\n\nline three  \n   indented\nLAST line\n", "fold": false}
+{"re": "^.*$", "text": "line one\n\nline three  \n   indented\nLAST line\n", "fold": false}
+{"re": ".", "text": "line one\n\nline three  \n   indented\nLAST line\n", "fold": false}
+{"re": "a*", "text": "line one\n\nline three  \n   indented\nLAST line\n", "fold": false}
+{"re": "x?", "text": "line one\n\nline three  \n   indented\nLAST line\n", "fold": false}
+{"re": "e*?", "text": "line one\n\nline three  \n   indented\nLAST line\n", "fold": false}
+{"re": "\\w+", "text": "café naïve 中文 — “quoted” €5 ×2 ¿qué?\n", "fold": false}
+{"re": "\\W+", "text": "café naïve 中文 — “quoted” €5 ×2 ¿qué?\n", "fold": false}
+{"re": "[[:alpha:]]+", "text": "café naïve 中文 — “quoted” €5 ×2 ¿qué?\n", "fold": false}
+{"re": "[[:punct:]]", "text": "café naïve 中文 — “quoted” €5 ×2 ¿qué?\n", "fold": false}
+{"re": "\\s_", "text": "café naïve 中文 — “quoted” €5 ×2 ¿qué?\n", "fold": false}
+{"re": "\\s.", "text": "café naïve 中文 — “quoted” €5 ×2 ¿qué?\n", "fold": false}
+{"re": "é", "text": "café naïve 中文 — “quoted” €5 ×2 ¿qué?\n", "fold": false}
+{"re": "中", "text": "café naïve 中文 — “quoted” €5 ×2 ¿qué?\n", "fold": false}
+{"re": "[^[:ascii:]]+", "text": "café naïve 中文 — “quoted” €5 ×2 ¿qué?\n", "fold": false}
+{"re": "[[:nonascii:]]", "text": "café naïve 中文 — “quoted” €5 ×2 ¿qué?\n", "fold": false}
+{"re": "\\<na", "text": "café naïve 中文 — “quoted” €5 ×2 ¿qué?\n", "fold": false}
+{"re": "\\bqu", "text": "café naïve 中文 — “quoted” €5 ×2 ¿qué?\n", "fold": false}
+{"re": "a*", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "*a", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "\\(*a\\)", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "a\\|*b", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "^*", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "a+", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "+a", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "a?b", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "?a", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "a|b", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "(a)", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "{a}", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "a{1}", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "\\[a\\]", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "\\^a\\$", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "a\\\\b", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "a^b", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "a$b", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "\\(^a\\)", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "\\(a$\\)", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "b$\\|x", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "x\\|^a", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "ab*", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "\\(ab\\)+", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "\\(ab\\)\\{2\\}", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "a.b", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "a\\.b", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "[*+?]b", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "\\_<foo\\_>", "text": "foo-bar foo_bar fooBar FOO_BAR foo.bar foo123 123foo\n", "fold": false}
+{"re": "\\_<bar", "text": "foo-bar foo_bar fooBar FOO_BAR foo.bar foo123 123foo\n", "fold": false}
+{"re": "\\<bar", "text": "foo-bar foo_bar fooBar FOO_BAR foo.bar foo123 123foo\n", "fold": false}
+{"re": "bar\\>", "text": "foo-bar foo_bar fooBar FOO_BAR foo.bar foo123 123foo\n", "fold": false}
+{"re": "foo\\b", "text": "foo-bar foo_bar fooBar FOO_BAR foo.bar foo123 123foo\n", "fold": false}
+{"re": "\\Bbar", "text": "foo-bar foo_bar fooBar FOO_BAR foo.bar foo123 123foo\n", "fold": false}
+{"re": "\\_<\\w+\\_>", "text": "foo-bar foo_bar fooBar FOO_BAR foo.bar foo123 123foo\n", "fold": false}
+{"re": "[[:word:]]+", "text": "foo-bar foo_bar fooBar FOO_BAR foo.bar foo123 123foo\n", "fold": false}
+{"re": "\\sw+\\s_\\sw+", "text": "foo-bar foo_bar fooBar FOO_BAR foo.bar foo123 123foo\n", "fold": false}
+{"re": "[0-9]\\{3\\}", "text": "foo-bar foo_bar fooBar FOO_BAR foo.bar foo123 123foo\n", "fold": false}
+{"re": "\\<[0-9]+\\>", "text": "foo-bar foo_bar fooBar FOO_BAR foo.bar foo123 123foo\n", "fold": false}
+{"re": "FOO_BAR", "text": "foo-bar foo_bar fooBar FOO_BAR foo.bar foo123 123foo\n", "fold": false}
+{"re": "foo_bar", "text": "foo-bar foo_bar fooBar FOO_BAR foo.bar foo123 123foo\n", "fold": false}
+{"re": "Foo", "text": "foo-bar foo_bar fooBar FOO_BAR foo.bar foo123 123foo\n", "fold": false}
+{"re": "foo_bar", "text": "foo-bar foo_bar fooBar FOO_BAR foo.bar foo123 123foo\n", "fold": true}
+{"re": "\\(", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "\\)", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "[", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "[a", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "a\\{", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "a\\{1", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "a\\{2,1\\}", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "\\\\(", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "\\", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "a\\\\", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "[[:foo:]]", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "\\{1\\}", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "\\(a\\)\\1", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "\\=", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "\\ca", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "\\s<", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "\\(?1:a\\)", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
