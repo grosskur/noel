@@ -1,0 +1,19 @@
+{
+  "buffer": "main.go",
+  "text": "Foo_bar $baz Qux%1 it's done\n",
+  "point": 17,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "main.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "main.go": "foo_bar $baz qux%1 it's done\n"
+  },
+  "minibuffer": null
+}

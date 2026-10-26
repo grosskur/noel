@@ -1,0 +1,19 @@
+{
+  "buffer": "x.js",
+  "text": "foo_bar $baz qux%1 it's done\n",
+  "point": 17,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "x.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "x.js": "foo_bar $baz qux%1 it's done\n"
+  },
+  "minibuffer": null
+}

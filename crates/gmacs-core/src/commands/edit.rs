@@ -4,7 +4,7 @@
 use crate::cmd;
 use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
 use crate::commands::kill;
-use crate::commands::motion::{self, forward_word, is_word_char, skip_whitespace};
+use crate::commands::motion::{self, forward_word_in, is_word_char_in, skip_whitespace};
 use crate::display::layout::{self, current_column};
 use crate::editor::{Editor, Input};
 use crate::key::KeyCode;
@@ -1194,6 +1194,7 @@ pub enum Case {
 /// word constituent; an apostrophe (word syntax with the prefix flag in
 /// text mode) doesn't count at the start of a word.
 pub fn casify(ed: &mut Editor, range: std::ops::Range<usize>, case: Case) -> CmdResult {
+    let punct = ed.word_punct();
     let t = &ed.cur().text;
     let s = t.slice_string(range.clone());
     // Casing starts outside a word, so `M-c` in the middle of one
@@ -1213,7 +1214,7 @@ pub fn casify(ed: &mut Editor, range: std::ops::Range<usize>, case: Case) -> Cmd
                 }
             }
         }
-        inword = is_word_char(c) && (was_inword || c != '\'');
+        inword = is_word_char_in(c, punct) && (was_inword || c != '\'');
     }
     if out != s {
         let pt = ed.point();
@@ -1231,7 +1232,7 @@ pub fn casify(ed: &mut Editor, range: std::ops::Range<usize>, case: Case) -> Cmd
 
 fn casify_word(ed: &mut Editor, arg: PrefixArg, case: Case) -> CmdResult {
     let pt = ed.point();
-    let (end, _) = forward_word(&ed.cur().text, pt, arg.count());
+    let (end, _) = forward_word_in(&ed.cur().text, pt, arg.count(), ed.word_punct());
     let r = pt.min(end)..pt.max(end);
     let len_before = ed.text_len();
     casify(ed, r, case)?;
@@ -1286,7 +1287,7 @@ fn mover_chars(ed: &mut Editor, n: i64) -> CmdResult {
 }
 
 fn mover_words(ed: &mut Editor, n: i64) -> CmdResult {
-    let (p, _) = forward_word(&ed.cur().text, ed.point(), n);
+    let (p, _) = forward_word_in(&ed.cur().text, ed.point(), n, ed.word_punct());
     ed.set_point(p);
     Ok(())
 }
@@ -1481,12 +1482,12 @@ pub fn count_lines(t: &Text, start: usize, end: usize) -> usize {
 }
 
 /// Counts `forward-word-strictly` moves within the region.
-fn count_words_in(t: &Text, start: usize, end: usize) -> usize {
+fn count_words_in(t: &Text, start: usize, end: usize, punct: &str) -> usize {
     let sub = Text::from_str(&t.slice_string(start..end));
     let mut n = 0;
     let mut p = 0;
     loop {
-        let (q, ok) = forward_word(&sub, p, 1);
+        let (q, ok) = forward_word_in(&sub, p, 1, punct);
         if !ok || q == p {
             return n;
         }
@@ -1524,10 +1525,11 @@ fn plural(n: usize, word: &str) -> String {
 }
 
 /// `count-words--format`.
-fn count_words_format(t: &Text, what: &str, start: usize, end: usize) -> String {
+fn count_words_format(ed: &Editor, what: &str, start: usize, end: usize) -> String {
+    let t = &ed.cur().text;
     let lines = count_lines(t, start, end);
     let sentences = count_sentences(t, start, end);
-    let words = count_words_in(t, start, end);
+    let words = count_words_in(t, start, end, ed.word_punct());
     let chars = t.char_index(end) - t.char_index(start);
     format!(
         "{what} has {}, {}, {}, and {}",
@@ -1541,7 +1543,7 @@ fn count_words_format(t: &Text, what: &str, start: usize, end: usize) -> String 
 pub fn count_words_region(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     if !arg.is_none() {
         let len = ed.text_len();
-        let msg = count_words_format(&ed.cur().text, "Buffer", 0, len);
+        let msg = count_words_format(ed, "Buffer", 0, len);
         ed.message(msg);
         return Ok(());
     }
@@ -1550,7 +1552,7 @@ pub fn count_words_region(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         // `count-sentences` moves forward in the empty narrowed region.
         return Err(CmdError::user("End of buffer"));
     }
-    let msg = count_words_format(&ed.cur().text, "Region", r.start, r.end);
+    let msg = count_words_format(ed, "Region", r.start, r.end);
     ed.message(msg);
     Ok(())
 }
@@ -1558,10 +1560,10 @@ pub fn count_words_region(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 pub fn count_words(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let msg = if ed.region_active() {
         let r = ed.cur().region().unwrap();
-        count_words_format(&ed.cur().text, "Region", r.start, r.end)
+        count_words_format(ed, "Region", r.start, r.end)
     } else {
         let len = ed.text_len();
-        count_words_format(&ed.cur().text, "Buffer", 0, len)
+        count_words_format(ed, "Buffer", 0, len)
     };
     ed.message(msg);
     Ok(())

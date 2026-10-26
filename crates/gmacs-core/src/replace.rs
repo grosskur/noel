@@ -9,7 +9,7 @@ use gmacs_text::{Insertion, Match, Regex, Text};
 
 use crate::buffer::BufferId;
 use crate::command::{CmdError, CmdResult, PrefixArg};
-use crate::commands::motion::is_word_char;
+use crate::commands::motion::is_word_char_in;
 use crate::editor::{Editor, Input};
 use crate::isearch::{char_description, regexp_quote};
 use crate::key::Key;
@@ -28,7 +28,7 @@ pub enum CaseAction {
 
 /// Decides the case conversion from the matched text, as Emacs's
 /// `replace-match` does with FIXEDCASE nil.
-pub fn case_action(matched: &str) -> CaseAction {
+pub fn case_action(matched: &str, punct: &str) -> CaseAction {
     let mut prev_word = false;
     let (mut some_lower, mut some_upper, mut some_nonupper_initial, mut multiletter) =
         (false, false, false, false);
@@ -49,7 +49,7 @@ pub fn case_action(matched: &str) -> CaseAction {
             // A caseless word initial counts as lowercase.
             some_nonupper_initial = true;
         }
-        prev_word = is_word_char(c);
+        prev_word = is_word_char_in(c, punct);
     }
     if !some_lower && multiletter {
         CaseAction::AllCaps
@@ -63,7 +63,7 @@ pub fn case_action(matched: &str) -> CaseAction {
 }
 
 /// Applies a case conversion (`upcase-region` or `upcase-initials-region`).
-pub fn apply_case(s: &str, action: CaseAction) -> String {
+pub fn apply_case(s: &str, action: CaseAction, punct: &str) -> String {
     match action {
         CaseAction::NoChange => s.to_string(),
         CaseAction::AllCaps => s.to_uppercase(),
@@ -76,7 +76,7 @@ pub fn apply_case(s: &str, action: CaseAction) -> String {
                 } else {
                     out.extend(c.to_uppercase());
                 }
-                prev_word = is_word_char(c);
+                prev_word = is_word_char_in(c, punct);
             }
             out
         }
@@ -130,6 +130,7 @@ fn replacement(
     fixedcase: bool,
     m: &Match,
     text: &Text,
+    punct: &str,
 ) -> Result<String, CmdError> {
     let s = if literal {
         newtext.to_string()
@@ -139,7 +140,7 @@ fn replacement(
     Ok(if fixedcase {
         s
     } else {
-        apply_case(&s, case_action(&text.slice_string(m.range())))
+        apply_case(&s, case_action(&text.slice_string(m.range()), punct), punct)
     })
 }
 
@@ -247,9 +248,9 @@ pub struct Replace {
 /// A regexp matching the words of `s` separated by non-words
 /// (`word-search-regexp` without its `\\b`s, which [`at_word_bounds`]
 /// checks with Emacs's word characters).
-fn word_regexp(s: &str) -> String {
+fn word_regexp(s: &str, punct: &str) -> String {
     let words: Vec<String> = s
-        .split(|c: char| !is_word_char(c))
+        .split(|c: char| !is_word_char_in(c, punct))
         .filter(|w| !w.is_empty())
         .map(regexp_quote)
         .collect();
@@ -260,10 +261,10 @@ fn word_regexp(s: &str) -> String {
 }
 
 /// Whether a match starts and ends at word boundaries (`\\b`).
-fn at_word_bounds(t: &Text, m: &Match) -> bool {
+fn at_word_bounds(t: &Text, m: &Match, punct: &str) -> bool {
     let boundary = |p: usize| {
-        let before = t.char_before(p).is_some_and(is_word_char);
-        let after = t.char_at(p).is_some_and(is_word_char);
+        let before = t.char_before(p).is_some_and(|c| is_word_char_in(c, punct));
+        let after = t.char_at(p).is_some_and(|c| is_word_char_in(c, punct));
         before != after
     };
     boundary(m.start()) && boundary(m.end())
@@ -311,7 +312,7 @@ impl Editor {
             } else {
                 t.search_forward(re, pt, limit.unwrap_or(t.len()).max(pt))
             }?;
-            if !words || at_word_bounds(t, &m) {
+            if !words || at_word_bounds(t, &m, self.word_punct()) {
                 return Some(m);
             }
             pt = if backward {
@@ -341,7 +342,7 @@ impl Editor {
         let nocasify = !(self.get::<s::CaseReplace>() && case_fold);
         let literal = !args.regexp;
         let pattern = if args.delimited {
-            word_regexp(&args.from)
+            word_regexp(&args.from, self.word_punct())
         } else if args.regexp {
             args.from.clone()
         } else {
@@ -385,6 +386,7 @@ impl Editor {
         literal: bool,
     ) -> Result<usize, CmdError> {
         let backward = args.backward;
+        let punct = self.word_punct();
         let mut query = args.query;
         let mut next_replacement = args.to.clone();
         let mut keep_going = true;
@@ -467,6 +469,7 @@ impl Editor {
                     nocasify,
                     &real,
                     &self.cur().text,
+                    punct,
                 )?;
                 let old = real.range();
                 let r = self.replace_range(old.clone(), &new, backward)?;
@@ -507,6 +510,7 @@ impl Editor {
                     nocasify,
                     &real,
                     &self.cur().text,
+                    punct,
                 )?;
                 next_replacement_replaced = presentation.clone();
                 let msg = format!(
@@ -622,6 +626,7 @@ impl Editor {
                                 nocasify,
                                 &real,
                                 &self.cur().text,
+                                punct,
                             )?;
                             let old = real.range();
                             let r = self.replace_range(old.clone(), &new, backward)?;
@@ -645,6 +650,7 @@ impl Editor {
                                 nocasify,
                                 &real,
                                 &self.cur().text,
+                                punct,
                             )?;
                             let old = real.range();
                             let r = self.replace_range(old.clone(), &new, backward)?;
@@ -704,6 +710,7 @@ impl Editor {
                                 exact || nocasify,
                                 &real,
                                 &self.cur().text,
+                                punct,
                             )?;
                             let old = real.range();
                             let r = self.replace_range(old.clone(), &new, backward)?;
@@ -795,7 +802,7 @@ impl Editor {
                 pos = t.next_char_pos(m.end());
                 continue;
             }
-            if !h.words || at_word_bounds(t, &m) {
+            if !h.words || at_word_bounds(t, &m, self.buf(h.buffer).mode.word_punct()) {
                 out.push((m.range(), "lazy-highlight"));
             }
             pos = m.end();

@@ -316,13 +316,22 @@ pub fn forward_line(ed: &mut Editor, n: i64) -> i64 {
 // ----------------------------------------------------------------
 // Words.
 
-/// Word-constituent characters in text mode: ASCII letters, digits, `$`,
-/// `%` and `'` (text mode makes the apostrophe part of words), and
-/// non-ASCII characters other than spaces, punctuation and symbols, as in
-/// Emacs's standard syntax table.
+/// The ASCII punctuation text mode counts as word characters: `$`, `%`
+/// and the apostrophe.
+pub const TEXT_WORD_PUNCT: &str = "$%'";
+
+/// Word-constituent characters in text mode (Emacs's standard syntax
+/// table, plus text mode's apostrophe).
 pub fn is_word_char(c: char) -> bool {
+    is_word_char_in(c, TEXT_WORD_PUNCT)
+}
+
+/// Word-constituent characters in a mode whose word punctuation is
+/// `punct`: ASCII letters and digits, that punctuation, and non-ASCII
+/// characters other than spaces, punctuation and symbols.
+pub fn is_word_char_in(c: char, punct: &str) -> bool {
     if c.is_ascii() {
-        return c.is_ascii_alphanumeric() || matches!(c, '$' | '%' | '\'');
+        return c.is_ascii_alphanumeric() || punct.contains(c);
     }
     if c.is_whitespace() || c.is_alphanumeric() || is_combining(c) {
         return !c.is_whitespace();
@@ -354,18 +363,25 @@ fn script(c: char) -> u8 {
 
 /// `forward-word`: moves over `n` words; returns false if it hit a buffer
 /// edge first (point stays there).
-pub fn forward_word(t: &Text, mut pos: usize, n: i64) -> (usize, bool) {
+pub fn forward_word(t: &Text, pos: usize, n: i64) -> (usize, bool) {
+    forward_word_in(t, pos, n, TEXT_WORD_PUNCT)
+}
+
+/// [`forward_word`] with a mode's word punctuation.
+pub fn forward_word_in(t: &Text, mut pos: usize, n: i64, punct: &str) -> (usize, bool) {
     let mut count = n;
     while count > 0 {
         // Skip non-word characters, then the word.
-        let mut chars = t.chars_from(pos).skip_while(|&(_, c)| !is_word_char(c));
+        let mut chars = t
+            .chars_from(pos)
+            .skip_while(|&(_, c)| !is_word_char_in(c, punct));
         let Some((at, first)) = chars.next() else {
             return (t.len(), false);
         };
         let sc = script(first);
         pos = at + first.len_utf8();
         for (at, c) in chars {
-            if !is_word_char(c) || (script(c) != sc && !is_combining(c)) {
+            if !is_word_char_in(c, punct) || (script(c) != sc && !is_combining(c)) {
                 break;
             }
             pos = at + c.len_utf8();
@@ -373,14 +389,16 @@ pub fn forward_word(t: &Text, mut pos: usize, n: i64) -> (usize, bool) {
         count -= 1;
     }
     while count < 0 {
-        let mut chars = t.chars_before(pos).skip_while(|&(_, c)| !is_word_char(c));
+        let mut chars = t
+            .chars_before(pos)
+            .skip_while(|&(_, c)| !is_word_char_in(c, punct));
         let Some((at, first)) = chars.next() else {
             return (0, false);
         };
         let sc = script(first);
         pos = at;
         for (at, c) in chars {
-            if !is_word_char(c) || (script(c) != sc && !is_combining(c)) {
+            if !is_word_char_in(c, punct) || (script(c) != sc && !is_combining(c)) {
                 break;
             }
             pos = at;
@@ -391,13 +409,13 @@ pub fn forward_word(t: &Text, mut pos: usize, n: i64) -> (usize, bool) {
 }
 
 pub fn forward_word_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    let (p, _) = forward_word(&ed.cur().text, ed.point(), count(arg));
+    let (p, _) = forward_word_in(&ed.cur().text, ed.point(), count(arg), ed.word_punct());
     ed.set_point(p);
     Ok(())
 }
 
 pub fn backward_word_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    let (p, _) = forward_word(&ed.cur().text, ed.point(), -count(arg));
+    let (p, _) = forward_word_in(&ed.cur().text, ed.point(), -count(arg), ed.word_punct());
     ed.set_point(p);
     Ok(())
 }

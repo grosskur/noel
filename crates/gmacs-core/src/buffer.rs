@@ -82,6 +82,24 @@ impl Mode {
             .find(|m| m.command() == name)
     }
 
+    /// The ASCII punctuation the mode's syntax table makes word
+    /// characters, as the author's Emacs modes have them.
+    pub fn word_punct(self) -> &'static str {
+        use gmacs_syntax::Lang::*;
+        match self {
+            Mode::Lang(l) => match l {
+                Go => "$_",
+                Rust | C | Proto => "$",
+                Yaml | Json | Toml | Terraform | Hcl | Starlark | Diff => "$%",
+                Make => "%",
+                // Markdown has no mode of its own there: text mode.
+                Markdown => "$%'",
+                TypeScript | Tsx | JavaScript | Python | Bash | Sql => "",
+            },
+            _ => crate::commands::motion::TEXT_WORD_PUNCT,
+        }
+    }
+
     /// The buffer's language, if its mode has one.
     pub fn lang(self) -> Option<gmacs_syntax::Lang> {
         match self {

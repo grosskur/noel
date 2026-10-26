@@ -1,0 +1,6 @@
+# M-f in js-mode
+--- file x.js
+<point>foo_bar $baz qux%1 it's done
+--- mode js-mode
+--- keys
+M-f M-f M-f M-f

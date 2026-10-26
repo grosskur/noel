@@ -1,0 +1,6 @@
+# M-f in go-mode, where _ and $ are word characters
+--- file main.go
+<point>foo_bar $baz qux%1 it's done
+--- mode go-mode
+--- keys
+M-f M-f M-f M-f

@@ -1,0 +1,6 @@
+# M-f in makefile-gmake-mode, where % is a word character
+--- file Makefile
+<point>foo_bar $baz qux%1 it's done
+--- mode makefile-gmake-mode
+--- keys
+M-f M-f M-f M-f

@@ -1,0 +1,21 @@
+{
+  "buffer": "x.c",
+  "text": " $baz qux%1 it's done\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "foo_bar"
+  ],
+  "message": null,
+  "buffers": [
+    "x.c",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "x.c": "foo_bar $baz qux%1 it's done\n"
+  },
+  "minibuffer": null
+}

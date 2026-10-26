@@ -614,6 +614,11 @@ impl Editor {
     // ----------------------------------------------------------------
     // Settings.
 
+    /// The current buffer's word punctuation (its mode's syntax table).
+    pub fn word_punct(&self) -> &'static str {
+        self.cur().mode.word_punct()
+    }
+
     /// A setting's value in the current buffer.
     pub fn get<S: Setting>(&self) -> S::T {
         self.get_in::<S>(self.current)

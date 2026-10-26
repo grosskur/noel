@@ -1,0 +1,19 @@
+{
+  "buffer": "Makefile",
+  "text": "foo_bar $baz qux%1 it's done\n",
+  "point": 19,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "Makefile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Makefile": "foo_bar $baz qux%1 it's done\n"
+  },
+  "minibuffer": null
+}

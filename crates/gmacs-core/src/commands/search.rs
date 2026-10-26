@@ -5,7 +5,7 @@ use gmacs_text::Text;
 
 use crate::cmd;
 use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
-use crate::commands::motion::{forward_word, is_word_char};
+use crate::commands::motion::{forward_word_in, is_word_char, is_word_char_in};
 use crate::editor::Editor;
 use crate::isearch::char_description;
 use crate::minibuffer::{HistKind, ReadOpts};
@@ -335,11 +335,12 @@ pub fn isearch_exit(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 
 /// Yanks `n` words (or characters where there's no word) from the buffer.
 fn yank_char_or(ed: &mut Editor, n: usize, symbols: bool) {
+    let punct = ed.word_punct();
     let is_sym = move |c: char| {
         if symbols {
             is_symbol_char(c)
         } else {
-            is_word_char(c)
+            is_word_char_in(c, punct)
         }
     };
     ed.isearch_yank_internal(move |t: &Text, from: usize| {
@@ -364,7 +365,7 @@ fn yank_char_or(ed: &mut Editor, n: usize, symbols: bool) {
                     }
                     q
                 } else {
-                    forward_word(t, p, 1).0
+                    forward_word_in(t, p, 1, punct).0
                 };
             } else {
                 p = t.next_char_pos(p);

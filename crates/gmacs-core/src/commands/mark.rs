@@ -2,7 +2,7 @@
 
 use crate::cmd;
 use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
-use crate::commands::motion::{forward_paragraph, forward_word};
+use crate::commands::motion::{forward_paragraph, forward_word_in};
 use crate::editor::Editor;
 
 pub fn commands() -> Vec<CommandSpec> {
@@ -167,10 +167,10 @@ pub fn mark_word(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         } else {
             arg.count()
         };
-        let (p, _) = forward_word(&ed.cur().text, m, n);
+        let (p, _) = forward_word_in(&ed.cur().text, m, n, ed.word_punct());
         ed.set_mark(p);
     } else {
-        let (p, _) = forward_word(&ed.cur().text, ed.point(), arg.count());
+        let (p, _) = forward_word_in(&ed.cur().text, ed.point(), arg.count(), ed.word_punct());
         ed.push_mark(p, false, true);
     }
     Ok(())

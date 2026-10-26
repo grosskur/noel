@@ -2,7 +2,7 @@
 
 use crate::cmd;
 use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
-use crate::commands::motion::{self, forward_word};
+use crate::commands::motion::{self, forward_word_in};
 use crate::editor::Editor;
 use crate::minibuffer::{HistKind, Require};
 use crate::settings::s;
@@ -219,13 +219,13 @@ pub fn kill_whole_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 
 pub fn kill_word(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let pt = ed.point();
-    let (end, _) = forward_word(&ed.cur().text, pt, arg.count());
+    let (end, _) = forward_word_in(&ed.cur().text, pt, arg.count(), ed.word_punct());
     kill_region_between(ed, pt, end)
 }
 
 pub fn backward_kill_word(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let pt = ed.point();
-    let (end, _) = forward_word(&ed.cur().text, pt, -arg.count());
+    let (end, _) = forward_word_in(&ed.cur().text, pt, -arg.count(), ed.word_punct());
     kill_region_between(ed, pt, end)
 }
 
