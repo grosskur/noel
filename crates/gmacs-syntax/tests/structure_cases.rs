@@ -347,4 +347,7 @@ fn empty_and_edges() {
     let s = Structure::new(&text, None, None);
     assert_eq!(s.forward_sexp(4, 1), Ok(src.len()));
     assert_eq!(s.forward_sexp(0, 0), Ok(0));
+    assert_eq!(s.forward_sexp(0, i64::MAX), Ok(src.len()));
+    assert_eq!(s.forward_sexp(src.len(), i64::MIN), Ok(0));
+    assert_eq!(s.beginning_of_defun(3, i64::MIN), None);
 }

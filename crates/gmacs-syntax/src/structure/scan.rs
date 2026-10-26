@@ -37,7 +37,7 @@ impl<'s, 't> Scanner<'s, 't> {
         if count > 0 {
             self.forward(from, count, depth, sexp)
         } else if count < 0 {
-            self.backward(from, -count, depth, sexp)
+            self.backward(from, count.saturating_neg(), depth, sexp)
         } else {
             Ok(Some(from))
         }
