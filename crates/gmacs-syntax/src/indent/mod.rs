@@ -171,6 +171,10 @@ pub fn closed_block(tree: &Tree, text: &Text, line: usize, opts: &IndentOptions)
     cycle::closed_block(&Cx::new(Lang::Python, tree, text, line, *opts))
 }
 
+/// How many of the root's children before a line its indentation looks
+/// at, at most.
+pub(crate) const ROOT_LOOKBACK: usize = 256;
+
 /// The line being indented, and ways to look at the text around it.
 pub(crate) struct Cx<'a> {
     pub lang: Lang,
@@ -201,6 +205,31 @@ impl<'a> Cx<'a> {
             bol,
             blank,
         }
+    }
+
+    /// The children of `node` that start before `pos`, in order. Of the
+    /// root's, which a large file has thousands of, only the last
+    /// [`ROOT_LOOKBACK`]: code further up doesn't change how a line
+    /// indents, and there is no bracket around the root to miss.
+    pub fn kids_before(&self, node: Node<'a>, pos: usize) -> Vec<Node<'a>> {
+        if node.id() != self.root.id() {
+            let mut kids: Vec<Node<'a>> = children(node).collect();
+            kids.truncate(kids.partition_point(|c| c.start_byte() < pos));
+            return kids;
+        }
+        let mut c = node.walk();
+        if c.goto_first_child_for_byte(pos).is_none() && !c.goto_last_child() {
+            return Vec::new();
+        }
+        let mut kids = Vec::new();
+        if c.node().start_byte() < pos {
+            kids.push(c.node());
+        }
+        while kids.len() < ROOT_LOOKBACK && c.goto_previous_sibling() {
+            kids.push(c.node());
+        }
+        kids.reverse();
+        kids
     }
 
     /// The display column of `pos`, with tabs expanded.
@@ -304,9 +333,12 @@ pub(crate) fn bracket(node: Node) -> Option<Bracket> {
     }
 }
 
-/// The children of `node`.
+/// The children of `node`. A cursor walks them in linear time, where
+/// fetching each by index would take quadratic time over the many
+/// children of a large file's root.
 pub(crate) fn children<'t>(node: Node<'t>) -> impl DoubleEndedIterator<Item = Node<'t>> {
-    (0..node.child_count()).filter_map(move |i| node.child(i))
+    let mut cursor = node.walk();
+    node.children(&mut cursor).collect::<Vec<_>>().into_iter()
 }
 
 /// The indentation of a column, as the round-trip tests and the editor

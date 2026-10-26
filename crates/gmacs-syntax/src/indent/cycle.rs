@@ -81,7 +81,7 @@ fn python_best(cx: &Cx) -> usize {
     if cx.text.byte_at(first) == Some(b'#') {
         return cx.line_indent(prev);
     }
-    let Some(t) = generic::last_token_before(cx.root, cx.start) else {
+    let Some(t) = generic::last_token_before(cx, cx.root, cx.start) else {
         return cx.line_indent(prev);
     };
     let stmt = statement(t);

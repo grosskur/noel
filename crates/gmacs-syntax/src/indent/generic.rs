@@ -267,14 +267,14 @@ pub(crate) fn inside<'a>(cx: &Cx<'a>, kinds: &[&str]) -> Option<Node<'a>> {
 pub(crate) fn column(cx: &Cx, nest: &Nesting) -> usize {
     let level = cx.opts.offset;
     if cx.blank
-        && let Some(t) = last_token_before(cx.root, cx.start)
+        && let Some(t) = last_token_before(cx, cx.root, cx.start)
         && nest.openers.contains(&t.kind())
     {
         return cx.bol_column(t.start_byte()) + level;
     }
     if nest.comma
         && cx.blank
-        && let Some(t) = last_token_before(cx.root, cx.start)
+        && let Some(t) = last_token_before(cx, cx.root, cx.start)
         && t.kind() == ","
     {
         return cx.bol_column(t.start_byte());
@@ -449,24 +449,25 @@ fn token_bracket(node: Node) -> Option<Bracket> {
 pub(crate) fn recover(cx: &Cx, align_in_parens: bool) -> Option<usize> {
     // Brackets the parser closed with a missing one after the line, as
     // while typing a block, leave the tree right about the line.
-    if !error_before(cx.root, cx.text.line_end(cx.line)) {
+    if !error_before(cx, cx.root, cx.text.line_end(cx.line)) {
         return None;
     }
     // A line after a broken line that ends with an operator continues it.
-    if let Some(t) = last_token_before(cx.root, cx.start)
+    if let Some(t) = last_token_before(cx, cx.root, cx.start)
         && continues(t)
         && t.parent().is_some_and(|p| p.has_error())
     {
         let line = cx.text.line_of(t.start_byte());
         let base = cx.line_indent(line);
         let first = line == 0
-            || last_token_before(cx.root, cx.text.line_start(line)).is_none_or(|p| !continues(p));
+            || last_token_before(cx, cx.root, cx.text.line_start(line))
+                .is_none_or(|p| !continues(p));
         return Some(if first { base + cx.opts.offset } else { base });
     }
     // A blank line after a method call on a line of its own, in a
     // statement not ended yet, continues the chain.
     if cx.blank
-        && let Some(t) = last_token_before(cx.root, cx.start)
+        && let Some(t) = last_token_before(cx, cx.root, cx.start)
         && !matches!(t.kind(), ";" | "," | "{" | "}")
     {
         let line = cx.text.line_of(t.start_byte());
@@ -476,7 +477,7 @@ pub(crate) fn recover(cx: &Cx, align_in_parens: bool) -> Option<usize> {
         }
     }
     let mut depth = 0;
-    let open = unmatched_open(cx.root, cx.start, &mut depth)?;
+    let open = unmatched_open(cx, cx.root, cx.start, &mut depth)?;
     if closed_after(cx, open) && !cx.smallest_at(cx.start).is_error() {
         return None;
     }
@@ -523,36 +524,34 @@ fn continues(token: Node) -> bool {
         )
 }
 
-/// The last token that ends at or before `pos`, other than comments.
 /// Whether `node` has an error, or a missing node, that starts before
 /// `pos`.
-fn error_before(node: Node, pos: usize) -> bool {
+fn error_before<'a>(cx: &Cx<'a>, node: Node<'a>, pos: usize) -> bool {
     if !node.has_error() || node.start_byte() >= pos {
         return false;
     }
     if node.is_error() || node.is_missing() {
         return true;
     }
-    children(node).any(|c| error_before(c, pos))
+    cx.kids_before(node, pos)
+        .iter()
+        .any(|&c| error_before(cx, c, pos))
 }
 
-pub(crate) fn last_token_before(node: Node, pos: usize) -> Option<Node> {
-    for c in children(node).rev() {
+/// The last token that ends at or before `pos`, other than comments.
+pub(crate) fn last_token_before<'a>(cx: &Cx<'a>, node: Node<'a>, pos: usize) -> Option<Node<'a>> {
+    for &c in cx.kids_before(node, pos).iter().rev() {
         // Comments are extras; so are the ERROR nodes around tokens the
         // parser skipped, which count.
         // Empty nodes (Python's block after a `:` at the end) aren't
         // tokens.
-        if c.start_byte() >= pos
-            || c.is_missing()
-            || (c.is_extra() && !c.is_error())
-            || c.start_byte() == c.end_byte()
-        {
+        if c.is_missing() || (c.is_extra() && !c.is_error()) || c.start_byte() == c.end_byte() {
             continue;
         }
         if c.child_count() == 0 {
             return (c.end_byte() <= pos).then_some(c);
         }
-        if let Some(t) = last_token_before(c, pos) {
+        if let Some(t) = last_token_before(cx, c, pos) {
             return Some(t);
         }
     }
@@ -562,11 +561,13 @@ pub(crate) fn last_token_before(node: Node, pos: usize) -> Option<Node> {
 /// The innermost opening bracket token before `limit` that isn't closed
 /// before it. Subtrees without errors that end before `limit` are
 /// balanced, so they are skipped.
-fn unmatched_open<'a>(node: Node<'a>, limit: usize, depth: &mut usize) -> Option<Node<'a>> {
-    for c in children(node).rev() {
-        if c.start_byte() >= limit {
-            continue;
-        }
+fn unmatched_open<'a>(
+    cx: &Cx<'a>,
+    node: Node<'a>,
+    limit: usize,
+    depth: &mut usize,
+) -> Option<Node<'a>> {
+    for &c in cx.kids_before(node, limit).iter().rev() {
         if c.child_count() == 0 {
             match bracket(c) {
                 Some(Bracket::Close) => *depth += 1,
@@ -575,7 +576,7 @@ fn unmatched_open<'a>(node: Node<'a>, limit: usize, depth: &mut usize) -> Option
                 None => {}
             }
         } else if (c.has_error() || c.end_byte() > limit)
-            && let Some(o) = unmatched_open(c, limit, depth)
+            && let Some(o) = unmatched_open(cx, c, limit, depth)
         {
             return Some(o);
         }
