@@ -119,10 +119,11 @@ pub fn percent(ed: &Editor, w: WindowId, start: usize, end_visible: bool) -> Str
         return "Top".into();
     }
     let pos = b.text.char_index(start);
+    // Rounded up, as Emacs's `decode_mode_spec` does.
     let pct = if total > 1_000_000 {
-        pos / (total / 100)
+        pos.div_ceil(total / 100)
     } else {
-        pos * 100 / total.max(1)
+        (pos * 100).div_ceil(total.max(1))
     };
     format!("{:>2}%", pct.min(99))
 }

@@ -751,9 +751,6 @@ pub fn end_of_buffer(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 /// Whether window `w` shows `pos`, laying it out as redisplay would
 /// (`pos-visible-in-window-p`).
 pub fn window_shows(ed: &mut Editor, w: crate::window::WindowId, pos: usize) -> bool {
-    let force = ed.win(w).force_start;
-    crate::display::keep_point_visible(ed, w);
-    ed.win_mut(w).force_start = force;
     let (width, height) = crate::display::text_area(ed, w);
     let p = crate::display::params(ed, w, width);
     let b = ed.win(w).buffer;

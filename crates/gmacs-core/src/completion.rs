@@ -18,6 +18,13 @@ pub enum Try {
 pub enum Table {
     /// A fixed list (buffer names, command names, kill ring entries ...).
     List(Vec<String>),
+    /// Buffer names, plus internal buffers (names starting with a space)
+    /// that only count when completing nothing or a leading space, as
+    /// `internal-complete-buffer` does.
+    Buffers {
+        names: Vec<String>,
+        internal: Vec<String>,
+    },
     /// File names, completed in the directory named by the input.
     Files {
         cwd: PathBuf,
@@ -36,6 +43,13 @@ impl Table {
     pub fn candidates(&self, input: &str) -> (usize, Vec<String>) {
         match self {
             Table::List(v) => (0, v.clone()),
+            Table::Buffers { names, internal } => {
+                let mut v = names.clone();
+                if input.is_empty() || input.starts_with(' ') {
+                    v.extend(internal.iter().cloned());
+                }
+                (0, v)
+            }
             Table::Files {
                 cwd,
                 home,
@@ -80,6 +94,7 @@ impl Table {
     pub fn test(&self, input: &str) -> bool {
         match self {
             Table::List(v) => v.iter().any(|c| c == input),
+            Table::Buffers { names, .. } => names.iter().any(|c| c == input),
             Table::Files { cwd, home, .. } => {
                 let p = expand_file_name(input, cwd, home.as_deref());
                 p.exists()
@@ -90,7 +105,12 @@ impl Table {
     /// Completions of `input` (`all-completions` with the active styles),
     /// as whole candidates relative to the boundary.
     pub fn all(&self, input: &str) -> Vec<String> {
-        let (boundary, cands) = self.candidates(input);
+        let (boundary, mut cands) = self.candidates(input);
+        if let Table::Buffers { internal, .. } = self
+            && !input.starts_with(' ')
+        {
+            cands.retain(|c| !internal.contains(c));
+        }
         let prefix = &input[boundary..];
         let basic: Vec<String> = cands
             .iter()

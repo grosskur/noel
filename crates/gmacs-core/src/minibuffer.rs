@@ -211,6 +211,9 @@ impl Editor {
         self.update_shadow();
         self.echo.message = None;
         self.echo.minibuffer_message = None;
+        // The echo area is empty now, so the minibuffer window returns to
+        // its normal height (`resize-mini-windows` grow-only).
+        self.mini_height = 1;
         let (mw, mb_len) = (
             self.mini_window,
             point.unwrap_or(self.buf(mb).len()).min(self.buf(mb).len()),
@@ -393,14 +396,32 @@ impl Editor {
         } else {
             Require::No
         };
-        self.completing_read(
-            &p,
-            names,
+        let completer = Completer {
+            table: self.buffer_table(names),
             require,
+            annotations: HashMap::new(),
+        };
+        self.completing_read_with(
+            &p,
+            completer,
             "",
             HistKind::Buffer,
             default.map(|d| vec![d.to_string()]).unwrap_or_default(),
         )
+    }
+
+    /// A completion table of buffer names, with the internal buffers that
+    /// Emacs's `internal-complete-buffer` considers.
+    pub fn buffer_table(&self, names: Vec<String>) -> Table {
+        let mut internal: Vec<String> = self
+            .buffer_list
+            .iter()
+            .map(|&b| self.buf(b).name.clone())
+            .filter(|n| n.starts_with(' '))
+            .collect();
+        internal.push(self.buf(self.minibuffer).name.clone());
+        internal.push(" *Echo Area 0*".to_string());
+        Table::Buffers { names, internal }
     }
 
     /// `y-or-n-p`: asks `prompt (y or n) ` in the minibuffer. Afterwards the

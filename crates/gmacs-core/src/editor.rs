@@ -1031,6 +1031,17 @@ impl Editor {
         }
     }
 
+    /// Removes messages that would have timed out by now: bracketed
+    /// minibuffer messages and temporary messages. Tests use this to see
+    /// the screen as it is once the editor has been idle for a while.
+    pub fn expire_timed_messages(&mut self) {
+        if matches!(self.echo.minibuffer_message, Some((_, Some(_)))) {
+            self.echo.minibuffer_message = None;
+        }
+        self.echo.temp_message = None;
+        self.needs_redisplay = true;
+    }
+
     /// Refreshes the mode line's clock text.
     pub fn update_clock(&mut self) {
         let h24 = self.get::<s::DisplayTime24hrFormat>();
@@ -1212,6 +1223,10 @@ impl Editor {
             }
         }
         self.current = self.windows[self.selected].buffer;
+        // A window start a scroll command chose holds only until the next
+        // command (Emacs clears `force_start` here too).
+        let sel = self.selected;
+        self.windows[sel].force_start = false;
         let mut all = std::mem::take(&mut self.prefix_keys);
         all.extend(keys.iter().copied());
         self.this_command_keys = all;

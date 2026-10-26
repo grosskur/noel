@@ -28,6 +28,10 @@ pub struct HeadlessState {
     pub bells: usize,
     pub clipboard: Vec<String>,
     pub suspends: usize,
+    /// Report no pending input once before each event, so the editor
+    /// redisplays between keys as it does when typing at a terminal.
+    pub idle_between_events: bool,
+    idled: bool,
 }
 
 /// A frontend fed from a queue of events. When the queue is empty, input
@@ -49,15 +53,23 @@ impl HeadlessFrontend {
 }
 
 impl Frontend for HeadlessFrontend {
-    fn poll(&mut self, _deadline: Option<Instant>) -> Poll {
-        match self.state.borrow_mut().queue.pop_front() {
+    fn poll(&mut self, deadline: Option<Instant>) -> Poll {
+        let mut s = self.state.borrow_mut();
+        let nonblocking = deadline.is_some_and(|d| d <= Instant::now());
+        if s.idle_between_events && nonblocking && !s.idled && !s.queue.is_empty() {
+            s.idled = true;
+            return Poll::Timeout;
+        }
+        s.idled = false;
+        match s.queue.pop_front() {
             Some(e) => Poll::Event(e),
             None => Poll::Closed,
         }
     }
 
     fn input_pending(&mut self) -> bool {
-        !self.state.borrow().queue.is_empty()
+        let s = self.state.borrow();
+        !s.queue.is_empty() && (!s.idle_between_events || s.idled)
     }
 
     fn draw(&mut self, grid: &Grid, _full: bool) {

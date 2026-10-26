@@ -180,6 +180,19 @@ fn diff(want: &Expected, got: &Expected) -> Vec<String> {
     d
 }
 
+/// Cases listed in `known-divergences.txt` next to the cases directory.
+fn known_divergences(cases: &Path) -> std::collections::BTreeMap<String, String> {
+    let file = cases.parent().unwrap().join("known-divergences.txt");
+    let text = std::fs::read_to_string(file).unwrap_or_default();
+    text.lines()
+        .filter(|l| !l.trim().is_empty() && !l.starts_with('#'))
+        .filter_map(|l| {
+            l.split_once(char::is_whitespace)
+                .map(|(n, r)| (n.to_string(), r.trim().to_string()))
+        })
+        .collect()
+}
+
 #[test]
 fn oracle_cases() {
     let dir = cases_dir();
@@ -190,6 +203,7 @@ fn oracle_cases() {
     let filter = std::env::var("ORACLE_FILTER").ok();
     let mut failures = Vec::new();
     let mut ran = 0;
+    let known = known_divergences(&dir);
     for path in paths {
         let case = Case::load(&path).unwrap();
         if filter
@@ -209,6 +223,12 @@ fn oracle_cases() {
         match got {
             Ok(got) => {
                 let d = diff(&want, &got);
+                if let Some(reason) = known.get(&case.name) {
+                    if d.is_empty() {
+                        failures.push(format!("{}: listed in known-divergences.txt ({reason}) but now matches Emacs; remove it", case.name));
+                    }
+                    continue;
+                }
                 if !d.is_empty() {
                     failures.push(format!(
                         "{} ({}): {}\n{}",
@@ -240,5 +260,9 @@ fn oracle_cases() {
             report
         );
     }
-    eprintln!("{ran} oracle cases passed");
+    eprintln!(
+        "{} oracle cases match Emacs; {} are known divergences",
+        ran - known.len().min(ran),
+        known.len().min(ran)
+    );
 }

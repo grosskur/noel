@@ -99,7 +99,7 @@ pub fn scroll_lines(ed: &mut Editor, w: WindowId, n: i64, preserve: bool) -> Cmd
     let start = layout::row_start_of(&ed.buf(b).text, ed.window_start(w).min(len), &p);
     let pt = ed.window_point(w);
     let rows = layout::rows_from(&ed.buf(b).text, start, height, &p);
-    let end_visible = rows.last().is_some_and(|r| r.eol == Some(len));
+    let end_visible = display::end_visible(&rows, len);
     if n > 0 && end_visible {
         return Err(CmdError::user("End of buffer"));
     }

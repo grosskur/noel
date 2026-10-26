@@ -76,6 +76,10 @@ pub struct Row {
     pub line_col: usize,
     /// Column after the last glyph (where the cursor goes at `eol`).
     pub end_col: usize,
+    /// Cells of the row's last glyph that didn't fit and continue on the
+    /// next row (`^A` split as `^` and `A`), which skips this many cells
+    /// of that glyph.
+    pub next_skip: usize,
 }
 
 /// How a character displays: kind, cells and logical width.
@@ -104,7 +108,7 @@ fn glyph_for(g: &str, col: usize, tab_width: usize) -> (GlyphKind, Vec<CompactSt
                     s.chars().map(|c| c.to_string().into()).collect(),
                 );
             }
-            '\u{a0}' => return (GlyphKind::Nobreak, vec![" ".into()]),
+            '\u{a0}' => return (GlyphKind::Nobreak, vec!["\u{a0}".into()]),
             '\u{ad}' | '\u{2010}' | '\u{2011}' => {
                 return (GlyphKind::NobreakHyphen, vec!["-".into()]);
             }
@@ -204,15 +208,46 @@ impl Iterator for Graphemes<'_> {
         } else {
             (CompactString::from(g), g.len())
         };
+        // Emacs composes emoji sequences, but shows a format character
+        // such as ZWJ after other text as its own glyph.
+        let (g, len) = split_format_chars(g, len);
         self.pos += len;
         self.offset = self.pos - self.buf_start;
         Some((at, g))
     }
 }
 
+/// Splits a cluster before a format-control character unless the
+/// cluster starts with an emoji.
+fn split_format_chars(g: CompactString, len: usize) -> (CompactString, usize) {
+    let mut chars = g.char_indices();
+    let Some((_, first)) = chars.next() else {
+        return (g, len);
+    };
+    if is_emoji(first) {
+        return (g, len);
+    }
+    for (i, c) in chars {
+        if is_format_control(c) {
+            return (CompactString::from(&g[..i]), i);
+        }
+    }
+    (g, len)
+}
+
+fn is_emoji(c: char) -> bool {
+    matches!(c as u32, 0x2600..=0x27bf | 0x1f000..=0x1faff)
+}
+
 /// Lays out one row starting at `start`, which is at logical column
 /// `line_col` of its line.
 pub fn layout_row(text: &Text, start: usize, line_col: usize, p: &Params) -> Row {
+    layout_row_skip(text, start, line_col, 0, p)
+}
+
+/// Like [`layout_row`], skipping the first `skip` cells of the first glyph
+/// (shown at the end of the previous row).
+pub fn layout_row_skip(text: &Text, start: usize, line_col: usize, skip: usize, p: &Params) -> Row {
     let eol_pos = text.eol(start);
     let mut row = Row {
         start,
@@ -225,6 +260,7 @@ pub fn layout_row(text: &Text, start: usize, line_col: usize, p: &Params) -> Row
         eol: None,
         line_col,
         end_col: 0,
+        next_skip: 0,
     };
     let width = p.width.max(1);
     // On a terminal the last column is reserved for `\` or `$`.
@@ -234,10 +270,37 @@ pub fn layout_row(text: &Text, start: usize, line_col: usize, p: &Params) -> Row
     }
     let mut col = 0;
     let mut lcol = line_col;
+    let mut first = true;
     for (pos, g) in Graphemes::new(text, start, eol_pos) {
-        let (kind, cells) = glyph_for(&g, lcol, p.tab_width);
+        let (kind, mut cells) = glyph_for(&g, lcol, p.tab_width);
+        let mut skipped = 0;
+        if first && skip > 0 && kind == GlyphKind::Escape {
+            skipped = skip.min(cells.len());
+            cells.drain(..skipped);
+        }
+        first = false;
         let w = cells.len();
         if col + w > avail {
+            // An escape like `^A` is split: the cells that fit end this row
+            // and the rest start the next, which begins at the same
+            // character.
+            if kind == GlyphKind::Escape && col < avail {
+                let fit = avail - col;
+                row.glyphs.push(Glyph {
+                    pos,
+                    end: pos + g.len(),
+                    col,
+                    width: fit,
+                    cells: cells[..fit].to_vec(),
+                    kind,
+                });
+                col += fit;
+                row.continued = true;
+                row.end = pos;
+                row.end_col = col;
+                row.next_skip = skipped + fit;
+                return row;
+            }
             // A tab that crosses the edge fills the row and its remaining
             // spaces continue on the next row, which starts at the same
             // tab; anything else moves to the next row whole.
@@ -312,8 +375,10 @@ fn layout_truncated(text: &Text, start: usize, eol_pos: usize, p: &Params, mut r
         let scol = lstart as isize - first_visible as isize;
         if scol + w as isize > avail as isize {
             row.truncated_right = true;
-            // Glyph starting before the edge but not fitting: clipped.
-            if scol < avail as isize && scol >= left_margin as isize {
+            // A tab or escape starting before the edge shows the cells
+            // that fit; a wide character that doesn't fit isn't shown, and
+            // its columns show `$` like the edge.
+            if scol < avail as isize && scol >= left_margin as isize && kind != GlyphKind::Text {
                 let fit = avail - scol as usize;
                 row.glyphs.push(Glyph {
                     pos,
@@ -347,7 +412,15 @@ fn layout_truncated(text: &Text, start: usize, eol_pos: usize, p: &Params, mut r
     } else {
         eol_pos
     };
-    row.end_col = if row.truncated_right { avail } else { last_col };
+    // After truncation, the columns up to the edge show `$`.
+    row.end_col = if row.truncated_right {
+        row.glyphs
+            .last()
+            .map_or(left_margin, |g| g.col + g.width)
+            .max(left_margin)
+    } else {
+        last_col
+    };
     row
 }
 
@@ -356,8 +429,10 @@ pub fn line_rows(text: &Text, bol: usize, p: &Params) -> Vec<Row> {
     let mut rows = Vec::new();
     let mut pos = bol;
     let mut lcol = 0;
+    let mut skip = 0;
     loop {
-        let row = layout_row(text, pos, lcol, p);
+        let row = layout_row_skip(text, pos, lcol, skip, p);
+        skip = row.next_skip;
         let done = row.eol.is_some();
         lcol = next_line_col(&row);
         pos = row.end;
@@ -367,6 +442,22 @@ pub fn line_rows(text: &Text, bol: usize, p: &Params) -> Vec<Row> {
         }
     }
     rows
+}
+
+/// The logical column and skipped cells at row start `start`.
+fn row_state_at(text: &Text, start: usize, p: &Params) -> (usize, usize) {
+    if p.truncate || text.bol(start) == start {
+        return (0, 0);
+    }
+    let rows = line_rows(text, text.bol(start), p);
+    let mut prev_skip = 0;
+    for r in &rows {
+        if r.start == start {
+            return (r.line_col, prev_skip);
+        }
+        prev_skip = r.next_skip;
+    }
+    (line_col_at(text, start, p), 0)
 }
 
 /// The logical column of row start `start`, found by laying out its line.
@@ -411,9 +502,10 @@ pub fn row_index_of(rows: &[Row], pos: usize) -> Option<usize> {
 pub fn rows_from(text: &Text, start: usize, n: usize, p: &Params) -> Vec<Row> {
     let mut out = Vec::with_capacity(n);
     let mut pos = start;
-    let mut lcol = line_col_at(text, start, p);
+    let (mut lcol, mut skip) = row_state_at(text, start, p);
     while out.len() < n {
-        let row = layout_row(text, pos, lcol, p);
+        let row = layout_row_skip(text, pos, lcol, skip, p);
+        skip = row.next_skip;
         let at_end = row.eol == Some(text.len());
         if row.eol.is_some() {
             lcol = 0;
@@ -642,7 +734,7 @@ mod tests {
     fn glyphs() {
         let t = Text::from_str("a\tb\x01\u{85}\u{a0}中");
         let r = layout_row(&t, 0, 0, &p(40));
-        assert_eq!(row_text(&r), "a   b^A\\205 中");
+        assert_eq!(row_text(&r), "a   b^A\\205\u{a0}中");
         assert_eq!(current_column(&t, t.len(), 4), 14);
     }
 

@@ -56,6 +56,11 @@ fn base_name(path: &Path) -> String {
         .unwrap_or_else(|| path.to_string_lossy().into_owned())
 }
 
+/// ASCII with no ESC, which Emacs's coding detection leaves undecided.
+fn is_plain_ascii(s: &str) -> bool {
+    s.is_ascii() && !s.contains('\x1b')
+}
+
 /// The file buffer visiting `path`, comparing resolved names.
 pub fn find_file_buffer(ed: &Editor, path: &Path) -> Option<BufferId> {
     let truename = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
@@ -140,7 +145,8 @@ pub fn find_file_noselect(ed: &mut Editor, path: &Path) -> Result<BufferId, CmdE
     let name = uniquified_name(ed, &path);
     let b = ed.create_buffer(&name, BufferKind::File, Mode::Text);
     let truename = fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
-    let ascii_only = loaded.exists && loaded.decoded.text.is_ascii() && !loaded.decoded.format.bom;
+    let ascii_only =
+        loaded.exists && is_plain_ascii(&loaded.decoded.text) && !loaded.decoded.format.bom;
     {
         let buf = ed.buf_mut(b);
         buf.text.reset(Rope::from_str(&loaded.decoded.text));
@@ -371,7 +377,7 @@ pub fn revert_buffer_from_file(ed: &mut Editor, b: BufferId) -> CmdResult {
         ));
     };
     let loaded = load_file(&path)?;
-    let ascii_only = loaded.exists && loaded.decoded.text.is_ascii();
+    let ascii_only = loaded.exists && is_plain_ascii(&loaded.decoded.text);
     let buf = ed.buf_mut(b);
     let ro = buf.text.is_read_only();
     buf.text.set_read_only(false);
@@ -444,7 +450,7 @@ pub fn write_buffer(ed: &mut Editor, b: BufferId) -> CmdResult {
         )));
     }
     let stamp = file_stamp(&f.path);
-    let ascii_only = f.ascii_only && ed.buf(b).text.rope().chunks().all(str::is_ascii);
+    let ascii_only = f.ascii_only && ed.buf(b).text.rope().chunks().all(is_plain_ascii);
     let buf = ed.buf_mut(b);
     buf.text.mark_saved();
     buf.supersession_ok = false;

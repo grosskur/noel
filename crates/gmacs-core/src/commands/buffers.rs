@@ -224,14 +224,12 @@ fn read_buffer_to_switch(ed: &mut Editor, prompt: &str) -> Result<BufferId, CmdE
         .filter(|n| !n.starts_with(' '))
         .collect();
     let p = format_prompt(prompt, Some(&default_name));
-    let name = ed.completing_read(
-        &p,
-        names,
-        Require::ConfirmAfterCompletion,
-        "",
-        HistKind::Buffer,
-        vec![default_name],
-    )?;
+    let completer = crate::minibuffer::Completer {
+        table: ed.buffer_table(names),
+        require: Require::ConfirmAfterCompletion,
+        annotations: Default::default(),
+    };
+    let name = ed.completing_read_with(&p, completer, "", HistKind::Buffer, vec![default_name])?;
     Ok(match ed.find_buffer(&name) {
         Some(b) => b,
         None => {

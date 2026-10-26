@@ -122,8 +122,14 @@ fn auto_hscroll(ed: &mut Editor, w: WindowId, p: &Params, pt: usize) {
         if col < avail.saturating_sub(margin) {
             0
         } else if step == 0 {
-            // Center point horizontally, as hscroll-step 0 does.
-            col.saturating_sub(avail / 2)
+            // Center point horizontally, as hscroll-step 0 does, except
+            // that at the end of a line Emacs leaves 4 columns after it.
+            let at_eol = ed.buf(b).text.eol(pt) == pt;
+            if at_eol {
+                col.saturating_sub(p.width.saturating_sub(4))
+            } else {
+                col.saturating_sub(avail / 2)
+            }
         } else {
             col.saturating_sub(avail.saturating_sub(margin + step))
         }
@@ -131,6 +137,13 @@ fn auto_hscroll(ed: &mut Editor, w: WindowId, p: &Params, pt: usize) {
         hs
     };
     ed.win_mut(w).hscroll = new;
+}
+
+/// Whether the rows reach the end of the buffer: the last character is
+/// shown (Emacs's `window_end_pos` test for `All` and `Bot`).
+pub fn end_visible(rows: &[Row], len: usize) -> bool {
+    rows.last()
+        .is_some_and(|r| r.eol == Some(len) || (r.eol.is_some() && r.end >= len))
 }
 
 /// The index of the row that shows `pt`.
@@ -259,7 +272,8 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
             }
             grid.cell_mut(rect.x + width as u16 - 1, y).text = "$".into();
         }
-        if row.truncated_left {
+        // The empty line after a final newline has no text to cut off.
+        if row.truncated_left && !(row.start == len && row.glyphs.is_empty()) {
             grid.cell_mut(rect.x, y).text = "$".into();
         }
         if selected && cursor.is_none() && point_row(std::slice::from_ref(row), pt, len).is_some() {
@@ -277,7 +291,7 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
             cursor = Some((rect.x + col.min(width - 1) as u16, y));
         }
     }
-    let end_visible = rows.last().is_some_and(|r| r.eol == Some(len));
+    let end_visible = end_visible(&rows, len);
     let infos: Vec<RowInfo> = rows
         .iter()
         .map(|r| RowInfo {
