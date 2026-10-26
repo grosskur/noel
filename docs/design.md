@@ -1,0 +1,1630 @@
+# gmacs design
+
+Status: draft. Last updated 2026-10-25. Companion document: [roadmap.md](roadmap.md).
+
+## 1. Summary
+
+gmacs is a terminal-only text editor written in Rust that behaves like GNU
+Emacs run as `emacs -nw` with the author's configuration. It reproduces
+Emacs's editing model (buffers, windows, point and mark, the kill ring, undo,
+the minibuffer, keymaps, prefix arguments) and adds tree-sitter based
+highlighting, indentation and structural motion for the languages the author
+works in, plus a development workflow built around format-on-save and
+`M-x compile`.
+
+gmacs has no Emacs Lisp. Commands are Rust functions, configuration is a TOML
+file, and the behavior of real Emacs is the specification: where this
+document is silent, gmacs does what Emacs 30.1 does.
+
+## 2. Goals and non-goals
+
+### 2.1 Goals
+
+1. **Muscle-memory compatibility** with Emacs 30.1 `-nw` for every command in
+   the roadmap's command inventory: same keys, same results, including the
+   subtle parts (kill appending, undo chaining, isearch exit rules, scrolling).
+2. **Code awareness** via tree-sitter for the languages in §15.1:
+   highlighting, indentation, comments, paren matching, sexp and defun motion.
+3. **Development workflow**: format-on-save, `M-x compile` with error
+   navigation, shell commands.
+4. **Fast and robust**: no perceptible keystroke latency on files up to 10 MB;
+   no lost work on a crash or a killed terminal.
+5. **One static binary** with grammars and queries compiled in.
+
+### 2.2 Non-goals
+
+- Emacs Lisp, Emacs packages, or anything that requires an interpreter.
+- GUI support, multiple frames, menus, tool bars, images.
+- Mouse support.
+- Bidirectional text, input methods (LEIM), coding systems other than UTF-8.
+- TRAMP, package management, Customize, Info, Org, Gnus.
+- Emacs features the author doesn't use: Dired, `M-x shell`, VC, `M-x man`,
+  `M-x grep`, `occur`, registers, rectangles, bookmarks, persistent
+  minibuffer history.
+- File locking (`.#file` symlinks) and backup files (`file~`).
+- Byte-for-byte reproduction of Emacs's display engine. The goal is that
+  screens look the same to a person, not that escape sequences match.
+
+### 2.3 Compatibility target: the author's `init.el`
+
+gmacs's built-in defaults are Emacs's defaults plus the settings in
+`~/.emacs.d/init.el`. Every setting there maps to gmacs behavior:
+
+| `init.el` | gmacs behavior |
+|---|---|
+| `menu-bar-mode -1`, `inhibit-startup-message t` | No menu bar, no splash screen. Start in `*scratch*` or the named files. |
+| `(fset 'yes-or-no-p 'y-or-n-p)` | Every confirmation is a single-key `y`/`n`. |
+| `global-font-lock-mode 1`, `font-lock-maximum-decoration t` | Highlighting is on for every buffer whose language has a grammar. |
+| `show-paren-mode` | Paren matching on (§15.6). |
+| `display-time` | Mode line shows time and 1-minute load average, e.g. `6:33PM 0.93`. |
+| `prefer-coding-system 'utf-8` | UTF-8 is the only encoding (§17.2). |
+| `upcase-region`/`downcase-region` not disabled | `C-x C-u` and `C-x C-l` run without confirmation. |
+| `indent-tabs-mode nil` | Spaces by default. Go and Makefile buffers use tabs, as their Emacs modes do. |
+| `mode-require-final-newline nil` | Saving never adds a final newline. |
+| `blink-cursor-mode 0`, `x-stretch-cursor t`, `mouse-yank-at-point nil` | No effect in a terminal; ignored. |
+| `column-number-mode`, `line-number-mode` | Mode line shows `(LINE,COL)` with a 0-based column. |
+| `compilation-ask-about-save nil` | `M-x compile` saves modified buffers without asking. |
+| `compilation-read-command nil` | `M-x compile` runs `compile-command` without prompting; `C-u M-x compile` prompts. |
+| `compilation-window-height 15` | A newly split `*compilation*` window is 15 lines tall. |
+| `default-major-mode 'text-mode` | Files with no matching language open in text mode. |
+| `default-tab-width 4` | `tab-width` is 4. |
+| `fill-column 76` | `M-q` fills to column 76. |
+| `make-backup-files nil` | No backup files (also a non-goal). |
+| `next-line-add-newlines nil` | `C-n` on the last line does not add lines (also Emacs's default). |
+| `query-replace-highlight t`, `search-highlight t` | Matches are highlighted (also defaults). |
+| `scroll-conservatively 9999`, `scroll-step 1` | Scroll just enough to keep point visible; never recenter (§13.6). |
+| `scroll-preserve-screen-position t` | `C-v`/`M-v` keep point on the same screen row. |
+| `temporary-file-directory "~/.emacs.d/tmp/"` | Auto-save files live in gmacs's state directory (§17.5). |
+| `transient-mark-mode t` | The active region is highlighted (also a default). |
+| `x-select-enable-clipboard t` | Kills are copied to the system clipboard with OSC 52 (§9.4). Under tmux this is an improvement: Emacs 30.1 `-nw` enables OSC 52 copying only on xterm-like terminals that report version 203 or later, and never under tmux. |
+| `(defalias 'qrr 'query-replace-regexp)` | Built-in command alias `qrr`. |
+| `auto-mode-alist` entries | Language detection table (§15.1). |
+| `gofmt-before-save`, `gofmt-command "goimports"` | `goimports` on save for Go. |
+| `typescript-indent-level 2`, `dprint-mode` | TypeScript indent 2; `dprint fmt --stdin FILE` on save. |
+| yaml `C-m` bound to `newline-and-indent` | `RET` indents in YAML (the default everywhere, §15.5). |
+| `sqlformat-on-save-mode`, `pg_format -s2 -g -u1` | `pg_format -s2 -g -u1 -` on save for SQL. |
+| protobuf `c-basic-offset 2` | Protobuf indent 2. |
+| `terraform-format-on-save-mode` | `terraform fmt -` on save for Terraform. |
+| json `tab-width 2`, `js-indent-level 2` | JSON indent 2. |
+| `bazel-mode-buildifier-before-save t` | `buildifier` on save for Bazel files. `bazel-mode.el` always passes `-type=build`; gmacs passes `-type=bzl` for `.bzl` files (deliberate fix). |
+| `mojo-mode` | Not carried over: Mojo is out of scope, so `.mojo` files open in text mode. |
+| `rust-mode` | Rust grammar, indent 4. No format-on-save, because `rust-format-on-save` is nil today. |
+
+## 3. Design principles
+
+1. **Emacs is the spec.** When unsure, do what Emacs 30.1 does, and add a test
+   that checks it against real Emacs (§24.4).
+2. **The core is independent of the terminal.** Everything except the
+   `gmacs-tty` crate runs and is tested without a terminal. Redisplay produces
+   a grid of cells; the terminal layer only draws grids.
+3. **Byte offsets everywhere.** Positions are byte offsets into UTF-8 text.
+   Character counts and display columns are computed when displayed, never
+   stored.
+4. **One mutation path.** All buffer changes go through `Text::replace`, which
+   updates the rope, markers, undo list, syntax tree and change log together.
+5. **The main thread never waits on I/O.** Subprocesses, formatters and slow
+   work run on other threads. When a command must wait (formatting before a
+   save), `C-g` still interrupts it.
+6. **Own the parts that define the feel.** Display, keymaps, commands and the
+   minibuffer are written from scratch. Libraries are used for the rope,
+   parsing, regex, and terminal I/O.
+7. **Use Emacs's names.** Commands and settings keep their Emacs names
+   (`kill-line`, `fill-column`), so the Emacs manual and source can be
+   searched directly.
+
+## 4. Reference material
+
+| Source | Use |
+|---|---|
+| `third_party/emacs/` | Emacs source snapshot, version 32.0.50 (development), commit `d0312ead` (`third_party/emacs-version.txt`). Read-only. Read it to understand behavior: `lisp/simple.el` (editing commands, kill ring, undo), `lisp/isearch.el`, `lisp/replace.el`, `lisp/window.el`, `lisp/minibuffer.el`, `lisp/files.el`, `lisp/progmodes/compile.el`, `lisp/bindings.el` (default keys), `lisp/faces.el` and `lisp/font-lock.el` (colors), `lisp/progmodes/*-ts-mode.el` (how Emacs's tree-sitter modes behave; never translated, see Licensing), `src/cmds.c`, `src/keyboard.c`, `src/xdisp.c`, `src/window.c`. |
+| `/usr/bin/emacs` (30.1) | The behavioral oracle (§24.4). If the snapshot and 30.1 disagree, 30.1 wins, because it is what the author uses. Example: `split-width-threshold` is 160 in 30.1 and 150 in the snapshot. |
+| Helix (`helix-editor/helix`) | Prior art for a Rust terminal editor built on ropey, tree-sitter and termina. Its `runtime/queries` are a source of highlight queries (MPL-2.0). |
+
+**Licensing.** gmacs has no license file, and no Emacs code is copied into it (D12).
+Emacs is GPL-3.0-or-later, so its source is read only to understand behavior.
+Nothing in it is copied or translated into gmacs, including the
+`treesit-simple-indent-rules` tables and font-lock queries in the
+`*-ts-mode.el` files. gmacs's indentation and highlighting rules are written
+from scratch against each grammar's node types, and checked against
+observable behavior: the formatter round trips (§24.6) and Emacs itself.
+What gmacs does reproduce is Emacs's interface: key bindings, command and
+setting names, default values, face colors and message texts. Helix queries
+are MPL-2.0, a file-level copyleft, so any copied query file keeps its
+license header.
+
+**Agent instructions.** `third_party/emacs/` contains `CLAUDE.md` and
+`AGENTS.md` written for Emacs contributors. They do not apply to gmacs. The
+top-level `CLAUDE.md` must say that `third_party/` is read-only reference
+material.
+
+## 5. Key decisions
+
+| # | Decision | Rationale | Revisit if |
+|---|---|---|---|
+| D1 | No Emacs Lisp. Commands are Rust; config is TOML. | Elisp compatibility is most of Emacs's size and the reason Remacs stalled. | A real need for user scripting appears; then embed an existing language (e.g. Steel), not elisp. |
+| D2 | Terminal only, one frame. | Matches how the author uses Emacs. | Never. |
+| D3 | `ropey` 2.x from the `2.x` git branch, pinned in `Cargo.lock`. | Byte-based indexing matches tree-sitter and regex; line-break type is chosen per call. The branch has fixes not yet on crates.io. | 2.x stalls or has a blocking bug. Fallback: ropey 1.6 with `default-features = false`. |
+| D4 | Official `tree-sitter` crate plus our own highlighter. Not `tree-house`, not `tree-sitter-highlight`. | `tree-house` requires ropey 1.6. `tree-sitter-highlight` needs the whole source as one slice. Our highlighter only needs captures over the visible range. | We need language injections for many languages. |
+| D5 | Grammars linked statically from crates.io grammar crates. Queries vendored in `runtime/queries/` and compiled in, with a runtime override directory. | One binary; queries can be tuned without rebuilding. | — |
+| D6 | `termina` for terminal I/O, behind the `gmacs-tty` crate. Our own cell grid and diff. No ratatui. | We need precise control of escapes (scroll regions, underline styles, OSC 52, synchronized output). Ratatui's widgets do not fit Emacs's display. | termina is abandoned; switch to crossterm behind the same interface. |
+| D7 | Editor state owned by one thread; workers communicate over one `std::sync::mpsc` channel. No async runtime. | Simple, deterministic, easy to test. | An LSP client gets awkward (unlikely; threads work fine there too). |
+| D8 | Commands are named Rust functions with doc strings, registered in a table. Keymaps refer to command names. | Gives `M-x`, `C-h k`, aliases, and config-file bindings for free. | — |
+| D9 | Prompts run a nested command loop, as Emacs's `read-from-minibuffer` does. | Lets commands be written top to bottom (`let f = ctx.read_file_name(..)?`). | — |
+| D10 | Formatter output is applied as a minimal diff. | Keeps point, mark, window positions and undo history intact, as `gofmt-before-save` does. | — |
+| D11 | Subprocesses use pipes, not PTYs, in v1. | Simpler; tools produce plain output. | Tools that buffer when not on a tty cause problems. |
+| D12 | No license. No Emacs code is copied or translated, including indentation rules. | The author's choice. Behavior is matched through tests, not code. | — |
+
+## 6. Dependencies
+
+| Crate | Version | Used for |
+|---|---|---|
+| `ropey` | git `2.x` (`dd48740`), features `metric_lines_lf`, `metric_chars`, `simd` | Text storage. Add `metric_utf16` when LSP arrives. |
+| `tree-sitter` | 0.27 | Parsing and queries. |
+| `streaming-iterator` | 0.1 | Iterating query matches (tree-sitter 0.27 API). |
+| `tree-sitter-*` | §15.1 | Grammars. All use `tree-sitter-language` 0.1 and work with tree-sitter 0.27. |
+| `regex-cursor` | 0.1.5, `default-features = false, features = ["perf-inline"]` | Regex search over rope chunks. |
+| `termina` | 0.4 | Terminal I/O (`gmacs-tty` only). |
+| `unicode-width`, `unicode-segmentation` | current | Display width, grapheme clusters. |
+| `similar` | current | Line diffs for formatter output. |
+| `slotmap` | current | Generational IDs for buffers, windows, markers. |
+| `compact_str` | current | Grapheme storage in screen cells. |
+| `anyhow` | current | Internal errors (`CmdError::Internal`). |
+| `serde`, `toml` | current | Configuration. |
+| `rustix` | current | `kill(SIGTSTP)` for suspend, process groups. |
+| `signal-hook` | current | `SIGHUP`, `SIGTERM`, `SIGCONT` delivery as events. |
+| `insta`, `proptest` (dev) | current | Snapshot and property tests. |
+| `vt100` (dev) | current | Parsing real Emacs output in the terminal oracle (§24.5). |
+
+Considered and rejected: ropey 1.x (char indexing, line-break feature flags
+that other crates can change), `tree-house` (needs ropey 1.6),
+`tree-sitter-highlight` (needs a contiguous source slice), `ratatui` (D6),
+`crossterm` (kept as fallback), `tokio` (§D7), `fancy-regex` (only needed for
+backreferences; see §8.6).
+
+## 7. Workspace layout
+
+```
+gmacs/
+├── Cargo.toml            workspace
+├── crates/
+│   ├── gmacs-text/       rope wrapper, positions, markers, undo, Emacs regex, search
+│   ├── gmacs-syntax/     grammars, queries, parsing, highlight spans, indent, structure
+│   ├── gmacs-core/       Editor, buffers, windows, keys, keymaps, commands,
+│   │                     minibuffer, redisplay → Grid, processes, config
+│   ├── gmacs-tty/        termina: setup/teardown, input → Key, Grid diff → escapes
+│   └── gmacs/            binary: CLI, event loop wiring, signals
+├── runtime/queries/<lang>/{highlights,indents}.scm
+├── tests/oracle/         Emacs differential test cases and harness.el
+├── justfile              development commands (§25)
+├── .cargo/config.toml    toolchain: clang 21 from /opt/llvm-21 (§25)
+├── docs/                 design.md, roadmap.md
+└── third_party/emacs/    read-only reference
+```
+
+Dependency direction: `gmacs` → `gmacs-tty` → `gmacs-core` → `gmacs-syntax` →
+`gmacs-text`. `gmacs-core` must never depend on `termina`. `Grid` and `Key`
+are defined in `gmacs-core` and translated by `gmacs-tty`.
+
+`gmacs-syntax` is its own crate because compiling the grammars' C sources is
+the slowest part of a clean build. Keeping it separate means changes to
+the core don't recompile them.
+
+## 8. Text model (`gmacs-text`)
+
+### 8.1 Positions
+
+- A position is a `usize` byte offset that lies on a UTF-8 character
+  boundary. This is checked at every API entry, in release builds too (§22).
+- A line ends at LF only (`LineType::LF`). Form feed (`^L`), vertical tab,
+  NEL, U+2028 and lone CR are ordinary characters, as in Emacs.
+- Tree-sitter gets `Point { row, column }` where `column` is a byte offset
+  within the line.
+- Display columns (tabs, wide characters) are computed by redisplay and by
+  column-aware commands (`C-n` goal column, `M-g TAB`, `current-column`).
+- Character indices are only computed for the few places Emacs shows them:
+  `C-x =` (`point=1234 of 5678`), `M-g c` (`goto-char`), and the oracle
+  harness, which converts Emacs's 1-based character positions.
+
+### 8.2 The edit primitive
+
+```rust
+impl Text {
+    /// The only way to change text. Replaces `range` with `new`.
+    pub fn replace(&mut self, range: Range<usize>, new: &str) -> Result<EditId, TextError>;
+}
+```
+
+In order, `replace`:
+
+1. Checks the range is valid and on character boundaries, and that the
+   buffer is not read-only (`TextError::ReadOnly` becomes Emacs's
+   "Buffer is read-only: #<buffer x>").
+2. Computes tree-sitter points for `start` and `old_end` *before* changing
+   anything.
+3. Records undo entries (§8.4).
+4. Updates the rope.
+5. Adjusts markers (§8.3).
+6. Appends an `Edit { start, old_end, new_end, start_point, old_end_point,
+   new_end_point, tick }` to the change log.
+7. Increments the modification tick.
+
+Consumers read the change log by tick: the syntax layer (tree edits),
+redisplay (what to redraw), lazy highlight (stale matches), compilation
+(error positions). Nothing else may change the rope.
+
+### 8.3 Markers
+
+A marker is a position that moves with edits: point, mark, the mark ring,
+window points and window starts, isearch's start, compilation error
+locations, the yank range.
+
+```rust
+pub struct Marker { pos: usize, insertion: Insertion /* StayBefore | Advance */ }
+```
+
+Markers live in a `SlotMap<MarkerId, Marker>` per buffer, and each edit
+adjusts them all, which is linear in the number of markers. That is fine
+because there are dozens, not thousands. The rules are Emacs's:
+
+- A marker before the edit doesn't move.
+- A marker after the replaced range shifts by `new_end - old_end`.
+- A marker inside a deleted range moves to `start`.
+- A marker exactly at an insertion point stays before the new text, unless
+  its insertion type is `Advance`.
+
+Point is handled by the inserting command (insertion moves point), not by
+the marker type. Markers are freed explicitly. Leaked markers are detected
+in debug builds when the buffer is dropped.
+
+### 8.4 Undo
+
+gmacs reproduces Emacs's linear undo list exactly, because users notice when
+undo behaves differently.
+
+```rust
+enum UndoEntry {
+    Boundary,
+    Insert { start: usize, end: usize },   // undone by deleting start..end
+    Delete { at: usize, text: String },    // undone by inserting text at `at`
+    PointBefore(usize),                    // point before the change group
+    FirstChange { saved_tick: u64 },       // undoing this clears the modified flag
+}
+```
+
+- The command loop adds a `Boundary` before each command that changes the
+  buffer.
+- **Amalgamation**: consecutive `self-insert-command`s, and consecutive
+  `delete-char`/`delete-backward-char`s, share one group of up to 20 commands
+  (`amalgamating-undo-limit`). This works by removing the boundary that was
+  just added, as `undo-auto-amalgamate` does.
+- **`undo`**: if the previous command was not `undo`, start a new undo
+  sequence at the end of the list. Each `undo` applies entries back to the
+  next boundary. Applying an entry is a normal `replace`, so it is recorded
+  in the list itself, which is what makes "undo the undo" (redo) work after
+  any other command breaks the chain. `C-g` breaks the chain too.
+- **`undo-redo`** (`C-?`, `C-M-_`): undoes only previous undos. It needs a map
+  from undo-generated groups to the groups they undid, like Emacs's
+  `undo-equiv-table`.
+- **Size limits**: trim the oldest groups, at boundaries only, past
+  `undo-limit` (160 000 bytes) or `undo-strong-limit` (240 000).
+- Special buffers (`*compilation*`, `*Messages*`, the minibuffer history)
+  have undo disabled.
+- Undo within the region (`undo` with an active region) is not planned.
+
+### 8.5 Kill-related primitives
+
+`gmacs-text` gives plain range deletion and extraction. The kill ring and its
+append rules belong to `gmacs-core` (§9.4) because they depend on
+`last-command`.
+
+### 8.6 Search and Emacs regex syntax
+
+Search runs directly on the rope using `regex-cursor`. A small adapter (about
+20 lines, verified) implements `regex_cursor::Cursor` over ropey 2's
+`ChunkCursor`. Literal searches (isearch, `query-replace`) compile an escaped
+pattern through the same path.
+
+**Backward search** (`C-r`, `re-search-backward`) means finding the match
+that starts nearest before point. Search forward within a window
+`[pos - n, pos)`, keep the last match that starts there, and double `n` until
+one is found or the buffer start is reached.
+
+**Emacs regex translation.** Users type Emacs regex syntax, which is
+translated to `regex-syntax` 0.8 syntax:
+
+| Emacs | Rust | Notes |
+|---|---|---|
+| `\(` `\)` `\(?:` | `(` `)` `(?:` | |
+| `\{m,n\}` | `{m,n}` | |
+| `\<` `\>` | `\<` `\>` | Supported by regex-cursor (verified). Rust's word characters include `_`, Emacs's don't. |
+| `\_<` `\_>` | `\b{start}` `\b{end}` | Symbol boundaries. Close match in programming modes, where `_` is a symbol character. |
+| `\b` `\B` | `\b` `\B` | |
+| `\w` `\W` | `[\p{Alphabetic}\p{M}\p{Nd}]` and its negation | Excludes `_`, like Emacs. |
+| `\s-` `\sw` `\s_` `\s.` | whitespace / word / symbol / punctuation classes | Other syntax classes are a translation error in v1. |
+| `` \` `` `\'` | `\A` `\z` | |
+| `^` `$` | `(?m)^` `(?m)$` | Special only where Emacs treats them as special (start of pattern or after `\(`, `\|`, newline); literal elsewhere. |
+| `[[:alpha:]]` etc. | same | Rust's POSIX classes are ASCII-only; Emacs's are Unicode-aware. Translate to `\p{..}` classes. |
+| `*?` `+?` `??` | same | |
+| `\1`–`\9` | — | Backreferences. Error in v1. A later fallback could run `fancy-regex` on a materialized region. |
+| `\=` (point), `\cC` (category) | — | Error. |
+
+Two rules don't fit in the table. Emacs alternation, backslash-pipe, becomes
+a bare pipe. Characters that are special in Rust but literal in Emacs
+(parentheses, the pipe, braces) are escaped with a backslash.
+
+**Case folding** follows Emacs: `case-fold-search` is on, and with
+`search-upper-case 'not-yanks`, a typed uppercase letter makes the search
+case-sensitive (text yanked into isearch doesn't count). Replacement
+strings support `\&`, `\N` and `\\`. `\,(...)` and `\?` are errors. With
+`case-replace` on, replacing a match that is all caps or capitalized
+preserves that case.
+
+The translator is tested against Emacs directly: a corpus of patterns and
+texts searched with `re-search-forward` in batch Emacs, plus generated
+patterns (§24.2).
+
+## 9. Editor model (`gmacs-core`)
+
+### 9.1 The editor
+
+```rust
+pub struct Editor {
+    buffers: SlotMap<BufferId, Buffer>,
+    buffer_mru: Vec<BufferId>,          // C-x b default, list-buffers order
+    windows: WindowTree,                // §13.1
+    selected: WindowId,
+    minibuffer: MinibufferState,        // §12
+    echo: EchoArea,
+    kill_ring: KillRing,
+    commands: CommandRegistry,          // §11.1
+    keymaps: Keymaps,                   // §10.3
+    settings: Settings,                 // §9.3
+    languages: LanguageRegistry,        // §15.1
+    faces: FaceTable,                   // §13.5
+    processes: ProcessTable,            // §18
+    histories: Histories,
+    macros: MacroState,
+    timers: Timers,
+    events: Sender<Event>,              // handed to worker threads
+    last_command: Option<CommandId>,
+    this_command: Option<CommandId>,
+}
+```
+
+### 9.2 Buffers
+
+```rust
+pub struct Buffer {
+    name: String,                       // unique: "main.go", "main.go<2>", "*scratch*"
+    text: Text,                         // rope + markers + undo + change log
+    kind: BufferKind,                   // File, Scratch, Messages, Minibuffer, Compilation, Special
+    file: Option<FileInfo>,             // path, mtime, size, eol, bom, mode bits
+    default_directory: PathBuf,         // for C-x C-f, compile, shell commands
+    language: Option<LanguageId>,       // None = text mode
+    syntax: Option<SyntaxState>,        // tree, pending edits (§15.3)
+    point: MarkerId,                    // used when no window shows the buffer
+    mark: Option<MarkerId>,
+    mark_active: bool,
+    mark_ring: VecDeque<MarkerId>,      // mark-ring-max 16
+    read_only: bool,
+    saved_tick: u64,                    // modified = text.tick() != saved_tick
+    local: LocalSettings,               // buffer-local overrides
+    overlays: Overlays,                 // faces over ranges (§13.5)
+}
+```
+
+Buffer names follow Emacs's default `uniquify` style
+(`post-forward-angle-brackets`). Visiting a second `main.go` from another
+directory names both buffers `main.go<dir>`, using the shortest directory
+suffix that tells them apart. Non-file buffers with the same name get `<2>`,
+`<3>`. Killing a buffer that has unsaved changes asks
+`Buffer main.go modified; kill anyway? (y or n)`.
+
+Built-in special buffers: `*scratch*` (text mode, since there is no Lisp),
+`*Messages*`, `*Completions*`, `*compilation*`,
+`*Shell Command Output*`, `*Buffer List*`, `*Help*`, and per-formatter error
+buffers.
+
+### 9.3 Settings ("variables")
+
+Emacs variables become a typed registry:
+
+```rust
+pub struct SettingSpec {
+    name: &'static str,        // "fill-column"
+    doc: &'static str,
+    kind: SettingKind,         // Bool, Int{min,max}, String, Enum(&[..]), Command
+    scope: Scope,              // Global, or PerBuffer (may vary by language and buffer)
+    default: Value,
+}
+```
+
+Lookup order for per-buffer settings, highest priority first:
+
+1. Value set in the buffer at runtime (`M-x set-variable`).
+2. Project config.
+3. User config for the language.
+4. User config, global.
+5. Built-in language default.
+6. Built-in default.
+
+`C-h v` shows the value, where it came from, and the doc string. Code reads
+settings through typed accessors (`buf.setting::<FillColumn>()`), never by
+string name.
+
+The roadmap lists the initial settings. They include `fill-column`,
+`tab-width`, `indent-tabs-mode`, `indent-offset`, `truncate-lines`,
+`truncate-partial-width-windows`, `scroll-conservatively`, `scroll-margin`,
+`scroll-preserve-screen-position`, `next-screen-context-lines`,
+`case-fold-search`, `search-upper-case`, `case-replace`, `kill-ring-max`,
+`require-final-newline`, `auto-save-interval`, `auto-save-timeout`,
+`compile-command`, `compilation-read-command`, `compilation-ask-about-save`,
+`compilation-window-height`, `split-height-threshold`,
+`split-width-threshold`, `comment-column`, `show-paren-mode`,
+`line-number-mode`, `column-number-mode`, `display-time-mode`,
+`electric-indent-mode`, `large-file-warning-threshold`,
+`frame-background-mode`, and `gmacs-osc52-clipboard`.
+
+### 9.4 Kill ring and clipboard
+
+- Holds up to `kill-ring-max` (120) strings.
+- **Appending**: if the previous command was a kill command (command flag
+  `KILL`), a forward kill (`C-k`, `M-d`, `C-w`) appends to the newest entry
+  and a backward kill (`M-DEL`) prepends. Otherwise a new entry is pushed.
+  `C-M-w` (`append-next-kill`) forces appending.
+- **The yank pointer** marks the entry that `C-y` inserts. Every new kill
+  resets it to the newest entry, and `M-y` moves it. So after `C-y M-y`, a
+  later `C-y` inserts the same older entry again, not the newest kill
+  (verified).
+- **`yank`** (`C-y`) inserts the entry at the yank pointer, sets the mark at
+  the start of the inserted text without activating it, and leaves point
+  after it. `C-u C-y` swaps point and mark. `C-y N` inserts the Nth entry
+  counting from the yank pointer, and moves the pointer there. The yanked
+  range is remembered for `yank-pop`.
+- **`yank-pop`** (`M-y`) right after a yank replaces the yanked text with the
+  next older entry, moving the yank pointer, and cycles. Without a preceding yank (Emacs 28+), it
+  offers the kill ring in the minibuffer with completion.
+- **Copying to the system clipboard**: each new kill is also sent to the
+  terminal with OSC 52 when `gmacs-osc52-clipboard` is on (default on). This
+  works over SSH. Under tmux, it needs `set -g set-clipboard on`: tmux's
+  default, `external`, ignores OSC 52 from programs running inside it.
+- **Pasting from the system clipboard** uses the terminal's own paste, which
+  arrives as a bracketed paste event. As Emacs's `xterm-paste` does with
+  `xterm-store-paste-on-kill-ring t`, the text is pushed onto the kill ring
+  and yanked. That makes it one undo step, with no auto-indentation and with
+  mark set.
+- **`C-y` never reads the system clipboard**, as in Emacs. Emacs 30.1 never
+  turns on its OSC 52 clipboard query automatically, because on terminals
+  that ignore the query `C-y` would stall until a 2-second timeout. gmacs
+  doesn't implement the query at all.
+
+### 9.5 Mark and region
+
+- Transient Mark mode semantics. `C-SPC` sets and activates the mark.
+  Commands that change the buffer deactivate it afterward unless they opt
+  out. `C-g` deactivates.
+- `C-SPC C-SPC` pushes the mark without activating it. `C-u C-SPC` pops the
+  mark ring. `C-x C-x` exchanges point and mark and reactivates.
+- Shift selection (`shift-select-mode`): a shifted motion key, e.g.
+  `S-<right>`, activates a temporary region that the next unshifted motion
+  deactivates.
+- `C-x C-SPC` (global mark ring) is planned for later.
+
+## 10. Keys and keymaps
+
+### 10.1 Key representation
+
+```rust
+pub struct Key { code: KeyCode, mods: Mods }  // Mods: CTRL | META | SHIFT | SUPER | HYPER
+pub enum KeyCode { Char(char), Ret, Tab, Esc, Del, Backspace, Up, Down, Left, Right,
+                   Home, End, PageUp, PageDown, Insert, Delete, F(u8) }
+```
+
+Keys are written and parsed using Emacs's `kbd` notation (`C-x C-f`, `M-%`,
+`C-M-%`, `RET`, `TAB`, `SPC`, `DEL`, `ESC`, `<up>`, `<prior>`, `<next>`,
+`<f3>`). The parser and printer are tested against Emacs's
+`key-description` output. Key sequences are `SmallVec<[Key; 4]>`.
+
+### 10.2 Decoding terminal input
+
+The terminal layer turns termina events into `Key`s, using the same
+normalization Emacs uses on a text terminal:
+
+- `C-i` is `TAB`, `C-m` is `RET`, `C-[` is `ESC`, `C-h` is `C-h` (help),
+  byte `0x7f` is `DEL`, `C-@` and `C-SPC` are the same key, and `C-_` and
+  `C-/` are both `undo`.
+- **Meta**: an Alt-modified key becomes `META`. `ESC` followed by a key is
+  treated as Meta plus that key during keymap lookup, as Emacs does with
+  `meta-prefix-char`. There is no timeout: `ESC` waits for the next key, as
+  in Emacs. `ESC ESC ESC` runs `keyboard-escape-quit`.
+- **Kitty keyboard protocol**: when the terminal supports it (detected at
+  startup), gmacs enables the "disambiguate escape codes" flag. It still maps
+  `C-i`/`C-m`/`C-[` to `TAB`/`RET`/`ESC` unless they are explicitly bound,
+  so behavior matches Emacs. What it gains: keys like `C-;`, `C-.`, `C-,`,
+  `C-RET` and `S-RET` become bindable, and Alt+key is never confused with
+  ESC followed by a key.
+- **Bracketed paste** arrives as one `Event::Paste(String)`, never as keys.
+
+### 10.3 Keymaps
+
+```rust
+pub enum Binding { Command(CommandId), Prefix(KeymapId) }
+pub struct Keymap { map: HashMap<Key, Binding>, default: Option<CommandId> }
+```
+
+Lookup order:
+
+1. Overriding map, for a nested loop's modal keymap: isearch,
+   `query-replace`'s answers, `y-or-n-p`.
+2. Minor modes of the current buffer, e.g. compilation's.
+3. The major mode (language) map.
+4. The global map.
+
+A sequence is resolved one key at a time:
+
+- A prefix binding waits for more keys, echoing the prefix (`C-x-`) after
+  `echo-keystrokes` (1 s).
+- An undefined sequence reports `C-x C-z is undefined` and is dropped.
+- A printable character with no binding runs `self-insert-command`
+  (`Keymap::default`).
+
+Global bindings are defined in Rust in `keymaps/global.rs`, transcribed from
+`lisp/bindings.el` and the other Emacs files that define default keys. Each
+binding has a comment naming its Emacs source. User bindings from the config
+are applied on top.
+
+## 11. Commands and the command loop
+
+### 11.1 Command registry
+
+```rust
+pub struct CommandSpec {
+    name: &'static str,                     // "kill-line"
+    doc: &'static str,                      // first line shown by C-h k and M-x help
+    run: fn(&mut Ctx, PrefixArg) -> CmdResult,
+    flags: CmdFlags,                        // KILL, YANK, MOTION, SELF_INSERT, AMALGAMATE,
+                                            // KEEP_REGION, NO_UNDO_BOUNDARY, READ_ONLY_OK
+}
+```
+
+A `register_commands!` macro collects the specs. `M-x` completes over command
+names and aliases. `C-h k`, `C-h f`, `C-h b` and `C-h w` are built from the
+registry. `Ctx` wraps `&mut Editor` with helpers for the current buffer and
+window, prompts (§11.5), messages and quit checks.
+
+### 11.2 Prefix arguments
+
+```rust
+pub enum PrefixArg { None, Raw(u32 /* number of C-u */), Minus, Num(i64) }
+```
+
+This mirrors Emacs's raw prefix argument (`nil`, `(4)`, `(16)`, `-`, `N`).
+`arg.count()` returns `prefix-numeric-value`. `C-u`, `C-u C-u`, `C-u 5`,
+`M-5`, `M-- 3` and `C-- 3` all work. Digits typed after `C-u` extend the
+number. The echo area shows `C-u 5-` while an argument is being typed.
+
+### 11.3 `last-command` and `this-command`
+
+Several commands behave differently depending on the previous command: kill
+appending, `yank-pop`, `undo` chaining, `recenter-top-bottom` cycling,
+`C-n`/`C-p` goal column, `C-s C-s` repeating a search,
+`move-to-window-line-top-bottom` cycling. `Ctx` exposes `last_command()` and
+lets a command set `this_command` to another name, as `kill-region` does in
+Emacs, so that kill appending works across different kill commands.
+
+### 11.4 One iteration of the command loop
+
+1. Read a complete key sequence (§10.3), recording it for keyboard macros.
+2. Clear the echo area (unless a message was posted during this read).
+3. Add an undo boundary to the current buffer, unless amalgamating.
+4. Run the command inside `catch_unwind` (§22).
+5. Post-command:
+   - deactivate the mark if the buffer changed and the command doesn't keep
+     the region;
+   - shift `this_command` into `last_command`;
+   - update show-paren;
+   - schedule a reparse.
+6. If more input is already queued, go back to step 1 without redisplaying,
+   as Emacs does, so typed-ahead keys and pastes don't redraw each time.
+   Otherwise reparse (§15.3) and redisplay (§13.3).
+
+### 11.5 Reading input inside a command
+
+`ctx.read_string`, `ctx.completing_read`, `ctx.read_file_name`,
+`ctx.read_buffer`, `ctx.y_or_n_p`, `ctx.read_key` and `ctx.read_char_choice`
+each run a nested command loop with their own keymap, and return when that
+loop exits (`RET`) or aborts (`C-g` gives `Err(Quit)`). While a nested loop
+waits, it keeps handling non-key events, so compilation output keeps
+streaming while a prompt is open.
+
+isearch and `query-replace` are nested loops too. A key that isearch doesn't
+handle ends the search and is pushed back as unread input, so the outer loop
+runs it as Emacs's `search-exit-option` does.
+
+Recursive minibuffers are disabled, as with Emacs's default
+`enable-recursive-minibuffers nil`. Prompting while a prompt is open fails
+with "Command attempted to use minibuffer while in minibuffer".
+
+### 11.6 Quit
+
+The input thread sets an `AtomicBool` quit flag when it decodes `C-g`, and
+also forwards the key. Long-running loops (search, replace-all, indenting a
+region, waiting for a formatter) call `ctx.check_quit()?`. When the main loop
+then reads a `C-g` whose quit was already handled, it drops it. A plain `C-g`
+runs `keyboard-quit`: deactivate the mark, cancel any prefix argument,
+message "Quit".
+
+### 11.7 Errors
+
+```rust
+pub enum CmdError { Quit, User(String), Internal(anyhow::Error) }
+```
+
+`User` errors ("End of buffer", "Search failed: \"foo\"", "No further
+undo information") are shown in the echo area, ring the bell (`ding`),
+discard queued keyboard macro input and are logged to `*Messages*`.
+`Internal` errors are also shown, prefixed with the command name.
+
+### 11.8 Keyboard macros
+
+`C-x (` / `<f3>` starts recording keys at the outermost key reader, which
+includes keys read by nested loops. `C-x )` / `<f4>` stops. `C-x e` /
+`<f4>` runs the macro (`e` repeats). Running a macro feeds keys from a queue
+that takes priority over terminal input, and redisplay is skipped until the
+queue is empty. An error stops the macro.
+
+## 12. Minibuffer and echo area
+
+- **The minibuffer is a buffer** (`BufferKind::Minibuffer`) shown in the
+  one-line minibuffer window at the bottom, so every editing command works
+  in it. The prompt is read-only text that point can't enter, in the
+  `minibuffer-prompt` face. The window grows for long input, as with
+  `resize-mini-windows grow-only`.
+- **Completion** uses the `basic` and then `partial-completion` styles, so
+  `M-x fi-fi TAB` completes to `find-file`; `emacs22` is optional.
+  - `TAB` completes as much as possible.
+  - A unique match is completed with `[Sole completion]`.
+  - A complete but non-unique match shows `[Complete, but not unique]`.
+  - No match shows `[No match]`. These bracketed messages appear at the end
+    of the minibuffer for 2 s.
+  - A second `TAB`, or `?`, shows `*Completions*` in a window above the
+    minibuffer. Completions are shown after a failed attempt
+    (`completion-auto-help t`).
+  - `RET` with a required match completes first, then accepts.
+- **File names**:
+  - The prompt starts with the buffer's directory, abbreviated
+    (`~/code/gmacs/`).
+  - Typing `~/` or `/` after text starts a new path, and the old part is
+    shown dimmed (`file-name-shadow-mode`). `$VAR` is expanded.
+  - Directories complete with a trailing `/`.
+  - Names ending in `completion-ignored-extensions` (`.o`, `~`, ...) are
+    skipped when other matches exist.
+- **Defaults** are shown as `(default foo)` in the prompt, and `M-n` inserts
+  them.
+- **History**: separate lists for commands, files, buffers, query-replace,
+  regexps, shell commands and compile commands. `M-p`/`M-n` move through
+  them. History is not saved between sessions in v1; `savehist` is off by
+  default in Emacs too.
+- **`y-or-n-p`** prompts `... (y or n) `. `y` or `SPC` means yes, `n` or `DEL`
+  means no, `C-g` quits, and any other key shows
+  "Please answer y or n." and asks again.
+- **The echo area** shares the bottom line.
+  - `message` shows text until the next key.
+  - Every message is logged to `*Messages*`, and repeats are collapsed as
+    `[2 times]`.
+  - A message posted while the minibuffer is active is shown briefly in
+    brackets after the input.
+  - Messages longer than one line enlarge the window temporarily.
+
+## 13. Windows and display
+
+### 13.1 Window tree
+
+```rust
+enum WindowNode { Leaf(WindowId), Split { dir: Dir, children: Vec<(WindowNode, u16)> } }
+pub struct Window {
+    buffer: BufferId,
+    start: MarkerId,          // window-start, always at the start of a screen row
+    point: MarkerId,          // window-point
+    hscroll: u16,
+    prev_buffers: Vec<BufferId>,
+    rows: Vec<RowInfo>,       // layout from the last redisplay (§13.3)
+}
+```
+
+The terminal is one frame: the window tree, plus the minibuffer window on
+the last row. Each leaf window has text rows plus a mode line. A window with
+a neighbor to its right gives up its last column to a `|` divider in the
+`vertical-border` face, as Emacs does on a terminal.
+
+Minimum sizes are `window-min-height` 4 and `window-min-width` 10. Resizing
+commands: `C-x ^`, `C-x {`, `C-x }`, `C-x +`, and `C-x 0`/`C-x 1`/`C-x 2`/
+`C-x 3`. Each window has its own point. A buffer shown in two windows has
+two independent points.
+
+### 13.2 Where buffers are displayed
+
+Simplified from Emacs's `display-buffer`:
+
+1. `switch-to-buffer` (`C-x b`) uses the selected window.
+2. Other displays (`*Completions*`, `*compilation*`, `*Help*`, shell output,
+   `C-x 4 f`):
+   1. If a window already shows the buffer, reuse it.
+   2. Otherwise split the selected window "sensibly": below if its height is
+      at least `split-height-threshold` (80); else to the right if its width
+      is at least `split-width-threshold` (160); else, if it is the only
+      window, below anyway.
+   3. Otherwise reuse the least recently used other window.
+3. When a newly created `*compilation*` window spans the full width, it is
+   resized to `compilation-window-height` (15).
+4. `*Completions*` goes at the bottom, above the minibuffer, sized to fit its
+   contents and at most half the frame.
+
+These rules depend on terminal size. They are checked against real Emacs
+with the terminal oracle (§24.5) at standard sizes on both sides of the
+160-column threshold.
+
+### 13.3 Redisplay pipeline
+
+Redisplay is a pure function from editor state to a `Grid`, apart from
+updating each window's `start` and `rows`.
+
+1. **Keep point visible** (§13.6), which may move `window.start`.
+2. **Lay out the frame**: rectangles for windows, mode lines, dividers and
+   the minibuffer.
+3. **Lay out each window**: produce screen rows from `start` until the window
+   is full, recording each row's byte range in `rows`. `C-n`/`C-p` (which
+   move by screen line, as with `line-move-visual t`), `M-r` and
+   `move-to-window-line` use `rows`.
+4. **Faces**: collect spans for the window's byte range. Layers, lowest
+   first:
+   1. `default`;
+   2. syntax highlighting (§15.4);
+   3. overlays (compilation error highlight, trailing whitespace if enabled);
+   4. region;
+   5. lazy highlight;
+   6. isearch's current match;
+   7. show-paren.
+
+   Later layers override only the attributes they set.
+5. **Draw** mode lines, dividers, and the minibuffer or echo area.
+6. **Place the cursor**: at point in the selected window, or in the
+   minibuffer when it is active. Non-selected windows show no cursor, as on
+   an Emacs terminal.
+
+### 13.4 Glyph rules
+
+| Text | Display (as on an Emacs terminal) |
+|---|---|
+| TAB | Spaces to the next multiple of `tab-width`. |
+| Control characters U+0000–U+001F (except TAB and LF), DEL | `^X`, two cells, `escape-glyph` face. `^L` shows as `^L`. |
+| C1 controls U+0080–U+009F | `\NNN` octal in `escape-glyph` face. |
+| U+00A0 no-break space | A space in the `nobreak-space` face. |
+| Zero-width and format characters (U+200B, U+FEFF, ...) | Check with the terminal oracle, then match Emacs's `glyphless-char-display`. |
+| Wide characters (East Asian Wide/Fullwidth) | Two cells. If one doesn't fit at the end of a row, it moves to the next row. |
+| Grapheme clusters (ZWJ emoji, combining marks) | One unit, with the width of its first character's presentation. Terminals disagree here; `display-emoji-width` can override. |
+| Line too long, wrapping | Last column shows `\` and the text continues on the next row. |
+| Line too long, truncating | Last column shows `$`. Truncation applies when `truncate-lines` is on, or the window is narrower than `truncate-partial-width-windows` (50). |
+| Region on a fully selected line | Highlight extends to the window edge (the region face has `:extend t`). |
+
+### 13.5 Faces and themes
+
+A `Face` has optional foreground and background colors, weight, slant,
+underline (style and color), inverse video, strike-through and `inherit`.
+Faces are merged attribute by attribute. The defaults are Emacs 30.1's,
+picked by color depth and background (dark or light) as Emacs does for its
+face specs. On a dark, 256-color or truecolor terminal:
+
+| Face | Default (dark background, ≥88 colors) | 8-color fallback |
+|---|---|---|
+| `font-lock-comment-face` | fg `chocolate1` | red (16 colors: `red1`) |
+| `font-lock-string-face` | fg `LightSalmon` | green |
+| `font-lock-keyword-face` | fg `Cyan1` | cyan, bold |
+| `font-lock-builtin-face` | fg `LightSteelBlue` | blue, bold |
+| `font-lock-function-name-face` | fg `LightSkyBlue` | blue, bold |
+| `font-lock-variable-name-face` | fg `LightGoldenrod` | yellow |
+| `font-lock-type-face` | fg `PaleGreen` | green |
+| `font-lock-constant-face` | fg `Aquamarine` | magenta |
+| `font-lock-doc-face`, `font-lock-regexp-face` | inherit string | |
+| `font-lock-function-call-face` | inherit function-name | |
+| `font-lock-variable-use-face`, `font-lock-property-name-face` | inherit variable-name | |
+| `font-lock-preprocessor-face` | inherit builtin | |
+| `font-lock-number-face`, `font-lock-operator-face`, `font-lock-punctuation-face` | no attributes | |
+| `region` | bg `blue3`, extend | |
+| `isearch` | bg `palevioletred2`, fg `brown4` | bg magenta4, fg cyan1 |
+| `lazy-highlight` | bg `paleturquoise4` | bg turquoise3 |
+| `show-paren-match` / `-mismatch` | bg `steelblue3` / fg white on `purple` | |
+| `mode-line` / `mode-line-inactive` | bg `grey75` fg black / bg `grey30` fg `grey80` | inverse video |
+| `vertical-border` | inherit `mode-line-inactive` | |
+| `minibuffer-prompt`, `escape-glyph` | fg cyan | |
+| `error` / `warning` / `success` | bold `Pink` / bold `DarkOrange` / bold `Green1` | |
+
+The light-background and 16-color variants come from `lisp/font-lock.el` and
+`lisp/faces.el`. The table was checked against Emacs 30.1's
+`face-default-spec`.
+
+- **Colors** are stored as RGB, using the X11 color names that Emacs uses,
+  in a built-in table of the names gmacs needs. With fewer colors available
+  they are approximated to the nearest xterm-256 or ANSI color, as
+  `tty-color-approximate` does.
+- **Color depth**: truecolor if `COLORTERM` is `truecolor` or `24bit`; 256 if
+  `TERM` contains `256color`; otherwise 8.
+- **Background** comes from an OSC 11 query at startup, then `COLORFGBG`,
+  then dark. `frame-background-mode` overrides it.
+
+Users can override faces in the config by name (§20).
+
+### 13.6 Scrolling and keeping point visible
+
+After each command, if point is outside the window:
+
+- With `scroll-conservatively` above 100 (the author has 9999), scroll by the
+  smallest number of rows that brings point into view, never recentering.
+  Point ends up on the top or bottom row. `scroll-margin` (0) is respected.
+- `C-v`/`M-v` scroll by a window height minus `next-screen-context-lines`
+  (2). With `scroll-preserve-screen-position`, point keeps its screen row.
+  At the end of the buffer they signal "End of buffer", as Emacs does.
+- `C-l` (`recenter-top-bottom`) cycles through middle, top and bottom. As
+  with `recenter-redisplay 'tty`, it also forces a full repaint of the
+  terminal.
+- `C-M-v`/`C-M-S-v` scroll the other window.
+
+Long lines: `window.start` is always at the start of a screen row and may be
+in the middle of a logical line. Layout only goes forward from `start`.
+Scrolling backward within a single huge line lays out from the nearest
+cached row boundary. Lines longer than `long-line-threshold` (50 000 bytes)
+turn off syntax highlighting for the buffer, as Emacs 29+'s long-line
+optimizations do.
+
+### 13.7 Mode line
+
+Emacs 30.1 `-nw`, as captured from a real terminal:
+
+```
+-UU-:**- F1  t.rs           All (2,5)      (Fundamental) 6:33PM 0.93 ---
+```
+
+gmacs reproduces this layout field by field, from Emacs's default
+`mode-line-format`, and fills the rest of the row with dashes:
+
+| Field | Values |
+|---|---|
+| Coding | `U` for UTF-8 |
+| End of line | `:` Unix, `\` DOS |
+| Modified / read-only | `**`, `--`, `%%`, `%*` |
+| Frame | `F1` |
+| Buffer name | padded to 12 columns |
+| Position | `Top` / `Bot` / `All` / `NN%` |
+| Line and column | `(LINE,COL)`, column 0-based |
+| Mode | `(Rust)`, and `(Compilation:run)` / `(Compilation:exit [2])` for compile buffers |
+| Time | 12-hour clock and the load average from `/proc/loadavg`, updated every 60 s |
+
+gmacs shows no VC indicator (Emacs shows one, e.g. `Git-main`, when VC is
+on). The inactive window's mode line uses `mode-line-inactive`.
+
+### 13.8 Screen grid and diff
+
+```rust
+pub struct Cell { text: CompactString /* one grapheme, or empty for a wide char's 2nd cell */,
+                  face: ResolvedStyle }
+pub struct Grid { width: u16, height: u16, cells: Vec<Cell>, cursor: Option<(u16, u16)> }
+```
+
+`gmacs-tty` keeps the last grid it drew. For each changed row it writes the
+span from the first to the last changed cell. It tracks the current style so
+it only emits SGR changes, moves the cursor only when needed, and ends with
+the cursor at point.
+
+A frame is wrapped in synchronized output (DEC mode 2026) when the terminal
+supports it. Full repaints happen after a resize, after resuming from
+suspend, and on `C-l`.
+
+Later optimization (roadmap): detect a block of rows that moved vertically
+(by row hashes) and use a scroll region (`DECSTBM` plus `SU`/`SD`) to move
+them, then repaint only the uncovered rows. This is what Emacs's terminal
+redisplay does, and it matters over slow SSH connections.
+
+## 14. Terminal layer (`gmacs-tty`)
+
+- **Start**: enter raw mode and the alternate screen, enable bracketed paste,
+  then send capability queries:
+  - kitty keyboard flags `CSI ? u`;
+  - synchronized output (`DECRQM 2026`);
+  - background color (OSC 11);
+  - primary device attributes (DA1) last.
+
+  Every terminal answers DA1, so its reply marks the end of the replies;
+  give up after 100 ms. Push kitty flags if supported. The mouse stays off.
+- **Stop**: undo everything in reverse order. This also runs from the panic
+  hook and on fatal signals.
+- **Input thread**: blocks on termina's event reader and translates events
+  to `Event::Key`, `Event::Paste`, `Event::Resize`, `Event::FocusIn`/`Out` and
+  `Event::TermReply`. It sets the quit flag on `C-g` (§11.6).
+- **Output**: `fn draw(&mut self, grid: &Grid)`, `fn osc52_copy(&mut self, s:
+  &str)`, `fn bell(&mut self)`, `fn suspend(&mut self)`, `fn resume(&mut self)`.
+- **Suspend** (`C-z`, `C-x C-z`): in raw mode `C-z` arrives as a key, not a
+  signal. `suspend-frame` restores the terminal and sends itself `SIGTSTP`.
+  After `SIGCONT` it re-enters raw mode and the alternate screen and repaints
+  everything. An external `SIGTSTP` is handled the same way.
+- **tmux**: OSC 52 needs `set-clipboard on`. Synchronized output works with
+  tmux 3.4+. Extended keys need `extended-keys on`. Detection must fall back
+  cleanly when these are missing.
+
+Everything above `gmacs-tty` sees only `Key`, `Event` and `Grid`, so moving
+from termina to crossterm would be contained in this crate.
+
+## 15. Syntax (`gmacs-syntax`)
+
+### 15.1 Languages
+
+A language entry holds:
+
+- name and mode-line name;
+- file-name patterns;
+- grammar;
+- highlight and indent query sources;
+- comment syntax (`comment-start`, `comment-end`, the regex that skips a
+  comment start);
+- word and symbol characters;
+- indentation strategy and default offset;
+- whether to use tabs;
+- electric characters that trigger reindentation;
+- formatter.
+
+The table below lists each language with the file-name patterns that select
+it.
+
+Tier 1 comes from `init.el`. Tier 2 covers Emacs built-in modes the author
+gets without configuration and is likely to use. Every grammar listed was
+compiled and test-parsed against tree-sitter 0.27 (§A).
+
+| Language | Files | Grammar crate | Highlight queries | Indent | Formatter |
+|---|---|---|---|---|---|
+| Go | `*.go` | `tree-sitter-go` 0.25.0 | crate (`HIGHLIGHTS_QUERY`) | rules, tabs | `goimports` |
+| TypeScript | `*.ts` | `tree-sitter-typescript` 0.23.2 (`LANGUAGE_TYPESCRIPT`) | TS **+ JavaScript** queries concatenated | rules, 2 | `dprint fmt --stdin FILE` |
+| TSX | `*.tsx` | same (`LANGUAGE_TSX`) | TS + JS + JSX queries | same | same |
+| Rust | `*.rs` | `tree-sitter-rust` 0.24.2 | crate | rules, 4 | none (optional `rustfmt`) |
+| YAML | `*.yml`, `*.yaml` | `tree-sitter-yaml` 0.7.2 | crate | cycling (§15.5), 2 | none |
+| JSON | `*.json` | `tree-sitter-json` 0.24.8 | crate | rules, 2 | none |
+| SQL | `*.sql` | `tree-sitter-sequel` 0.3.11 | crate | generic, 2 | `pg_format -s2 -g -u1 -` |
+| Protobuf | `*.proto` | `tree-sitter-proto` 0.6.0 | crate's `queries/` files (not exported by its Rust API; vendor them) | generic, 2 | none |
+| Terraform/HCL | `*.tf`, `*.tfvars`, `*.hcl` | `tree-sitter-hcl` 1.1.0 | **none shipped**; vendor from Helix or write | generic, 2 | `terraform fmt -` (`.tf`/`.tfvars`) |
+| Bazel/Starlark | `BUILD`, `BUILD.bazel`, `WORKSPACE`, `MODULE.bazel`, `*.bzl`, `*.bazel` | `tree-sitter-starlark` 1.3.0 | crate | Python-style cycling, 4 | `buildifier -type=build` (`-type=bzl` for `.bzl`) |
+| Shell | `*.sh`, `*.bash`, `.bashrc`, shebang | `tree-sitter-bash` 0.25.1 | crate (`HIGHLIGHT_QUERY`) | generic, 4 | none |
+| Makefile | `Makefile`, `*.mk`, `GNUmakefile` | `tree-sitter-make` 1.1.1 | crate | `TAB` inserts a tab in recipes | none |
+| Python | `*.py`, shebang | `tree-sitter-python` 0.25.0 | crate | Python-style cycling, 4 | none |
+| Markdown | `*.md` | `tree-sitter-md` 0.5.4 | crate, block grammar only (the inline grammar needs injections, so later) | none | none |
+| TOML | `*.toml` | `tree-sitter-toml-ng` 0.7.0 | crate | generic, 2 | none |
+| C | `*.c`, `*.h` | `tree-sitter-c` 0.24.2 | crate | rules (GNU style), 2 | none |
+| JavaScript | `*.js`, `*.mjs`, `*.cjs` | `tree-sitter-javascript` 0.25.0 | crate + JSX | rules (shared with TypeScript), 2 | none |
+| Diff | `*.diff`, `*.patch` | `tree-sitter-diff` 0.1.0 | crate | none | none |
+| Text | everything else, `COMMIT_EDITMSG` | none | none | indent-relative | none |
+
+Notes:
+
+- **`go.mod`**: `tree-sitter-gomod` 1.0.1 depends on tree-sitter 0.20 and
+  doesn't work with 0.27. Treat `go.mod` as text, or vendor and rebuild that
+  grammar.
+- **Language detection order**:
+  1. a `-*- mode: NAME -*-` cookie on the first line;
+  2. file-name patterns, last match wins, as in `auto-mode-alist`;
+  3. a `#!` interpreter line.
+
+### 15.2 Queries
+
+- Queries live in `runtime/queries/<lang>/highlights.scm` (and `indents.scm`
+  where used). They are copied from the grammar crate at a recorded version,
+  embedded with `include_str!`, and overridable from
+  `~/.config/gmacs/queries/<lang>/`. `M-x gmacs-reload-queries` reloads them
+  without restarting.
+- Capture names follow the common tree-sitter convention (`keyword`,
+  `string`, `comment`, `function`, `function.call`, `function.method`,
+  `type`, `type.builtin`, `variable`, `variable.parameter`, `constant`,
+  `constant.builtin`, `number`, `property`, `attribute`, `operator`,
+  `punctuation.*`).
+- Upstream queries sometimes use `@function` for both definitions and calls.
+  Where that makes highlighting busier than the author's current regex-based
+  modes, edit the vendored query to use `function.call` for calls.
+- The text predicates `#eq?`, `#match?` and `#any-of?` are evaluated by the
+  tree-sitter crate against rope text (verified). Other predicates in copied
+  queries are removed or implemented.
+- Precedence follows the tree-sitter highlighting convention the upstream
+  queries are written for: a more deeply nested node wins, and for the same
+  node the earliest pattern wins.
+
+### 15.3 Parsing
+
+- A buffer's `SyntaxState` holds the parser, the current tree, and edits not
+  yet applied, taken from the change log.
+- After a command, and before redisplay, apply the pending edits with
+  `Tree::edit` and parse incrementally. The parser reads text with
+  `parse_with_options` and a callback that returns rope chunks (verified:
+  about 1 ms for an insertion into a 90 KB file in a release build).
+- Each parse has a time budget through the progress callback: 50 ms after an
+  edit, 500 ms on open.
+  - If it runs out, keep the edited old tree, which stays positionally
+    valid, and highlight with it.
+  - Then retry on a worker thread with an O(1) rope clone. When the worker
+    finishes, apply any edits made since the snapshot to its tree, and use
+    that tree as the old tree for the next incremental parse.
+- Files larger than `syntax-max-file-size` (default 5 MB), or with lines
+  over `long-line-threshold`, are not parsed.
+
+### 15.4 Highlighting
+
+For each window, run the highlight query over the window's byte range (set
+with `QueryCursor::set_byte_range`), reading text from the rope, and produce
+`(range, face)` spans. This takes about a millisecond for a screenful, so
+there is no cache in v1. Measure before adding one.
+
+Capture names map to faces through a theme table. A capture that isn't in
+the table falls back to its longest dotted prefix that is (`function.method.call` →
+`function.call` → `function`). A capture with no match at all gets no face.
+Initial table, aiming to look like the author's current Emacs:
+
+| Capture | Face |
+|---|---|
+| `comment` | `font-lock-comment-face` |
+| `comment.documentation` | `font-lock-doc-face` |
+| `string`, `string.special` | `font-lock-string-face` |
+| `string.escape` | `font-lock-escape-face` |
+| `string.regexp` | `font-lock-regexp-face` |
+| `keyword`, `keyword.*` | `font-lock-keyword-face` |
+| `function` | `font-lock-function-name-face` |
+| `function.call`, `function.method.call` | none by default; `font-lock-function-call-face` if enabled |
+| `function.builtin` | `font-lock-builtin-face` |
+| `type`, `type.builtin` | `font-lock-type-face` |
+| `constant`, `constant.builtin`, `boolean` | `font-lock-constant-face` |
+| `number` | `font-lock-number-face` (no attributes, as in Emacs) |
+| `variable.parameter` | `font-lock-variable-name-face` |
+| `variable`, `variable.member`, `property` | none |
+| `attribute` | `font-lock-preprocessor-face` |
+| `operator`, `punctuation.*` | none |
+| `tag` (JSX) | `font-lock-function-name-face` |
+| `error` (ERROR nodes) | none (no squiggles in v1) |
+
+### 15.5 Indentation
+
+`TAB` runs `indent-for-tab-command` (with `tab-always-indent t`):
+
+- with an active region, indent every line in it;
+- otherwise indent the current line, and if point was in the indentation,
+  move it to the first non-blank character.
+
+`RET` inserts a newline and indents the new line (`electric-indent-mode`).
+`C-j` inserts a newline without indenting. Typing a character listed in the
+language's electric characters (e.g. `}`) reindents the line. `C-M-\` indents
+the region.
+
+Indentation strategies, per language:
+
+1. **Rules**: a list of *(matcher, anchor, offset)* entries, checked in
+   order for the node at the start of the line. This is the same idea as
+   Emacs's tree-sitter indentation, implemented independently.
+   - Matchers: `parent-is`, `node-is`, `field-is`, `n-p-gp`, `no-node`,
+     `match`, `query`, and `and`/`or`/`not`.
+   - Anchors: `parent-bol`, `parent`, `standalone-parent`, `first-sibling`,
+     `prev-sibling`, `prev-line`, `column-0`, `point-min`.
+   - Offsets: integers, or the language's `indent-offset`.
+
+   Rule tables for Go, Rust, TypeScript/TSX/JavaScript, JSON and C are
+   written for gmacs from each grammar's node types, not translated from
+   Emacs (§4), and tuned until the round-trip tests (§24.6) pass.
+2. **Generic nesting**: indent is the indentation of the line where the
+   innermost enclosing bracket node starts, plus `indent-offset`. A line
+   that starts with a closing bracket lines up with the opening line. Used
+   for SQL, Protobuf, HCL, TOML, shell, and as a fallback.
+3. **Cycling** (YAML, Python, Starlark): compute a list of plausible
+   columns, best first. For Python-style languages: one level deeper after
+   a line ending in `:`, then the previous line's indentation, then each
+   enclosing block's level. Lines starting with `return`, `pass`, `break`,
+   `continue` or `raise` dedent the line after them. Repeated `TAB` cycles
+   through the list, as `yaml-mode` and `python-mode` do today.
+4. **None**: text mode uses `indent-relative`.
+
+Correctness is measured against the author's formatters (§24.6): for
+formatter-clean code, reindenting every line must change nothing.
+
+### 15.6 Structure-aware commands
+
+- **Words and symbols**: each language defines its word characters (letters
+  and digits) and symbol characters (word characters plus `_`, plus `$` for
+  JS/TS). `M-f`/`M-b`/`M-d` move by words, so `M-f` stops inside `foo_bar`
+  as it does in Emacs's programming modes.
+- **Sexps** (`C-M-f`, `C-M-b`, `C-M-k`, `C-M-SPC`, `C-M-t`, `C-M-u`, `C-M-d`):
+  brackets and strings come from the syntax tree, which knows which
+  brackets are code and which are in strings or comments. Everything else
+  is a symbol. Without a tree, fall back to scanning characters.
+- **Defuns** (`C-M-a`, `C-M-e`, `C-M-h`): per-language node types (Go
+  `function_declaration` and `method_declaration`, Rust `function_item` and
+  `impl_item`, and so on).
+- **Comments**:
+  - `M-;` (`comment-dwim`) comments or uncomments an active region;
+    otherwise it jumps to the line's comment, or inserts one at
+    `comment-column` (40), or at the code's indentation on a blank line.
+  - `C-x C-;` comments the current line.
+  - `M-j` continues a comment on a new line.
+  - Each language has single-line and block comment syntax.
+- **Paren matching** (`show-paren-mode`): when point is just before an
+  opening bracket or just after a closing one, highlight both brackets after
+  `show-paren-delay` (0.125 s), using `show-paren-match`, or
+  `show-paren-mismatch` if they don't match. Typing a closing bracket whose
+  partner is off-screen shows "Matches `<line text>`" in the echo area
+  (`blink-matching-paren`).
+- **Filling** (`M-q`): fill the paragraph at point to `fill-column`.
+  Paragraphs are separated by blank lines. Inside a comment, the comment
+  prefix (`//`, `#`, `--`, ` *`) is detected and kept, and only the
+  comment's text is refilled. `C-x f` sets `fill-column`.
+
+## 16. isearch and query-replace
+
+**isearch** (`C-s`, `C-r`, `C-M-s`, `C-M-r`) is a nested loop with a stack
+of states (search string, point, success, wrapped) that `DEL` pops.
+
+- Prompts: `I-search:`, `Failing I-search:`, `Wrapped I-search:`,
+  `Overwrapped I-search:`, `Regexp I-search:`, `I-search backward:`.
+- `C-s`/`C-r` again finds the next or previous match, and switches
+  direction. With an empty string they reuse the last search.
+  - `C-w` yanks the next word from the buffer into the search string.
+  - `M-y` yanks the newest kill.
+  - `M-e` edits the search string in the minibuffer.
+  - `M-c` toggles case sensitivity, `M-r` toggles regexp search.
+  - `M-%` and `C-M-%` switch to `query-replace` with the current string.
+- `C-g` first removes the part of the string that fails to match. If the
+  whole string matches, it cancels and returns to the starting point.
+- `RET` exits at the match. Any other command key exits and then runs
+  (§11.5).
+- Exiting leaves the mark at the starting point ("Mark saved where search
+  started"). The current match uses the `isearch` face. Other visible
+  matches get `lazy-highlight` after a short idle delay (0.25 s).
+- A failed search followed by `C-s` wraps around the buffer.
+
+**query-replace** (`M-%`) and **query-replace-regexp** (`C-M-%`, `qrr`):
+
+- Prompts `Query replace (default foo → bar): ` for the search string, then
+  the replacement, both with history.
+- Answers:
+  - `SPC`/`y`: replace; `DEL`/`n`: skip;
+  - `!`: replace the rest; `.`: replace this one and stop;
+  - `,`: replace and stay; `^`: go back to the previous match;
+  - `q`/`RET`: exit; `E`: edit the replacement; `u`/`U`: undo the last or
+    all replacements; `?`: help.
+- Limited to the region when one is active. Case is preserved in
+  replacements (§8.6).
+- How undo groups replacements must match Emacs; check it with the oracle.
+- Ends with `Replaced 3 occurrences`.
+
+Also in the search set: `replace-string`, `replace-regexp`, `how-many`,
+`flush-lines` and `keep-lines`.
+
+## 17. Files
+
+### 17.1 Opening
+
+`C-x C-f`, `C-x 4 f` and `C-x C-v`, plus command-line arguments:
+`gmacs [-nw] [-q|-Q] [+LINE[:COL]] FILE...`. `-nw` is accepted and ignored
+so shell aliases keep working, and `-q`/`-Q` skip the user config.
+
+- A missing file opens an empty buffer with the message `(New file)`.
+- A directory gives the error `/path/ is a directory` (there is no Dired).
+- A file larger than `large-file-warning-threshold` (10 MB) asks
+  `File x is large (12.3 MiB), really open? (y or n)`.
+- An unreadable file gives an error.
+- A file without write permission opens read-only (`%%`).
+- Opening a file that is already open switches to its buffer. Paths are
+  compared after resolving symlinks, as with Emacs's `find-file-existing-other-name`.
+
+### 17.2 Encoding and line endings
+
+- The file must be valid UTF-8. Invalid UTF-8 opens read-only with a warning
+  in v1; editing other encodings is a non-goal.
+- A UTF-8 BOM is removed on load and written back on save.
+- If the file's first line ends in CRLF and so does every other line, the
+  buffer holds LF only, remembers `eol = Dos`, and shows `\` in the mode
+  line. Saving writes CRLF.
+- Mixed line endings are kept as they are, so the CRs show as `^M`, as in
+  Emacs.
+
+### 17.3 Saving
+
+`C-x C-s`, `C-x C-w`, `C-x s` (`save-some-buffers`, with answers
+`y`/`n`/`!`/`q`/`.`), and exiting with `C-x C-c`.
+
+1. An unmodified buffer reports `(No changes need to be saved)` and runs no
+   formatter.
+2. If the file changed on disk since it was read or saved (mtime or size),
+   ask `x has changed since visited or saved.  Save anyway? (y or n)`.
+3. Run the formatter (§19).
+4. Write.
+   - By default, write in place, as Emacs does with
+     `make-backup-files nil`. That keeps the inode, hard links, ownership
+     and permissions, and follows symlinks. Then `fsync`.
+   - `file-precious-flag` instead writes a temporary file in the same
+     directory, copies the mode bits, and renames it over the original.
+5. Update `saved_tick`, mtime and size, delete the auto-save file, and show
+   `Wrote /path/to/file`.
+
+The final newline is never added (`require-final-newline nil`).
+
+### 17.4 Files changed outside gmacs
+
+On `FocusIn`, on switching to a buffer, and before saving, compare the
+file's mtime and size with what was recorded:
+
+- If the buffer is unmodified and `auto-revert` is off (the default), show
+  `x changed on disk; M-x revert-buffer to reload`.
+- If the buffer is modified, the first edit asks
+  `x changed on disk; really edit the buffer? (y, n, r or C-h)`, as Emacs's
+  `ask-user-about-supersession-threat` does.
+
+`M-x revert-buffer` asks for confirmation and reloads, keeping point where
+possible.
+
+### 17.5 Auto-save
+
+A modified buffer is auto-saved after `auto-save-interval` (300) input events
+or `auto-save-timeout` (30 s) idle. Unlike Emacs's default of `#file#` next
+to the file, the copy is written to
+`$XDG_STATE_HOME/gmacs/auto-save/!path!to!file` (Emacs's `!`-mangled naming),
+to keep repositories clean.
+
+The copy is deleted after a successful save, or when the buffer is killed
+without saving. Opening a file with a newer auto-save shows
+`x has auto save data; consider M-x recover-this-file`. All modified buffers
+are auto-saved on a crash or a fatal signal (§22).
+
+## 18. Processes
+
+All subprocesses run through one `ProcessTable`:
+
+- Spawned with `sh -c COMMAND` in the buffer's `default_directory`, with
+  stdout and stderr merged into one pipe and stdin either closed or fed
+  from a string.
+- Environment: `TERM=dumb` and `GMACS=1` are added.
+- One reader thread per process sends `Event::ProcessOutput { id, bytes }` and
+  `Event::ProcessExit { id, status }`. The main loop decodes UTF-8 (lossy
+  for broken bytes) and appends to the process's buffer.
+- Each process gets its own process group, so killing it also kills its
+  children.
+
+**`M-x compile`**:
+
+1. Save modified buffers without asking (`compilation-ask-about-save nil`).
+2. Run `compile-command` (default `make -k `, overridable per project, §20)
+   without prompting (`compilation-read-command nil`); `C-u M-x compile`
+   prompts with history.
+3. Stream output into `*compilation*`, with Emacs's header and footer
+   (`Compilation started at ...`, `Compilation finished at ..., duration
+   N s`).
+4. The mode line shows `:run`, `:exit [N]`.
+
+In `*compilation*`:
+
+- `g` runs `recompile`; `C-c C-k` kills the compilation.
+- `RET` on an error, `M-g n`/`M-g M-n`/``C-x ` `` and `M-g p` jump to the
+  error, showing the source in another window and briefly highlighting the
+  error line.
+- A `=>` arrow marks the current message, as Emacs's overlay arrow does on
+  a terminal.
+- Basic SGR color sequences in the output are turned into faces; others are
+  removed.
+
+**Error patterns**: each pattern has fixtures captured from the real tool.
+
+| Pattern | Example |
+|---|---|
+| GNU style | `file:line:col: message`, `file:line: message` (Go compiler and vet, gcc, buildifier) |
+| rustc/cargo | `--> src/main.rs:12:5` |
+| TypeScript | `src/a.ts(12,5): error TS2322` and `src/a.ts:12:5 - error TS2322` |
+| Go test | `    foo_test.go:12: message`, relative to the package directory |
+
+Lines containing `warning:` or `note:` get warning or info severity.
+
+**Shell commands**:
+
+- `M-!` runs a command. Output of one line goes to the echo area, more to
+  `*Shell Command Output*`. `C-u M-!` inserts the output at point.
+- `M-|` sends the region as input. `C-u M-|` replaces the region with the
+  output.
+- `M-&` runs the command in the background, with output in
+  `*Async Shell Command*`.
+- Failures are reported in Emacs's words, e.g.
+  `(Shell command failed with code 1 and some output)`.
+
+On exit with running processes, ask
+`Active processes exist; kill them and exit anyway? (y or n)`.
+
+## 19. Formatting on save
+
+```toml
+[language.go.format-on-save]
+command = ["goimports"]                     # stdin → stdout
+[language.typescript.format-on-save]
+command = ["dprint", "fmt", "--stdin", "{file}"]
+```
+
+1. When a buffer with a formatter is saved (§17.3 step 3), send its text to
+   the command's stdin on a worker thread, in the file's directory. `{file}`
+   expands to the file's path.
+2. The command loop waits for the result while still handling events. `C-g`
+   cancels the formatter **and the save**, as quitting a `before-save-hook`
+   does in Emacs. The timeout is 10 s by default.
+3. **Exit 0**: compute a line diff between the buffer and the output
+   (`similar`) and apply the hunks from last to first with `Text::replace`,
+   as one undo group. Point, mark and window starts move with the edits, the
+   way `gofmt-before-save` behaves with its RCS patch.
+4. **Non-zero exit**: show stderr in `*<name> Errors*` (e.g. `*goimports
+   Errors*`) in compilation mode, so errors can be jumped to, and save the
+   unformatted text, as `gofmt-before-save` does.
+5. Write the file.
+
+`M-x format-buffer` runs the formatter without saving.
+
+## 20. Configuration
+
+- **User config**: `$XDG_CONFIG_HOME/gmacs/config.toml`. Keys use Emacs
+  setting names.
+- **Errors**: problems in the config (unknown key, wrong type, unknown
+  command) are listed in `*Warnings*` at startup. They never prevent
+  startup. `gmacs --check-config` validates and exits.
+- **Project config**: the nearest `.gmacs.toml` going up from the file. It
+  may set per-buffer settings and `compile-command`. Settings that run
+  programs (`compile-command`, formatters) require trusting the file once:
+  `Trust /path/.gmacs.toml? (y or n)`. The answer is stored in the state
+  directory, like Emacs's safe-local-variable checks for `.dir-locals.el`.
+
+```toml
+[settings]
+fill-column = 76
+tab-width = 4
+scroll-conservatively = 9999
+frame-background-mode = "dark"     # or "light"; default: detect
+gmacs-osc52-clipboard = true
+
+[aliases]
+qrr = "query-replace-regexp"
+
+[keys.global]
+"C-c c" = "compile"
+
+[language.typescript]
+indent-offset = 2
+
+[language.sql.format-on-save]
+command = ["pg_format", "-s2", "-g", "-u1", "-"]
+
+[faces]
+font-lock-comment-face = { fg = "chocolate1" }
+```
+
+The author's `init.el` settings are built-in defaults (§2.3), so their config
+file can start empty.
+
+## 21. Event loop and threads
+
+```rust
+enum Event {
+    Key(Key), Paste(String), Resize(u16, u16), FocusIn, FocusOut, TermReply(Reply),
+    ProcessOutput { id: ProcId, bytes: Vec<u8> }, ProcessExit { id: ProcId, status: ExitStatus },
+    FormatDone { job: JobId, result: FormatResult }, ParseDone { buf: BufferId, tree: Tree, tick: u64 },
+    Signal(Sig),
+}
+```
+
+- **Main thread**: owns `Editor`. It waits with
+  `rx.recv_timeout(next_timer_deadline)`, handles everything already queued,
+  and redisplays only when no input is pending. Timers (the clock, auto-save,
+  show-paren delay, lazy highlight, `echo-keystrokes`) are deadlines checked
+  by the loop, with no timer thread.
+- **Input thread**: termina reader to `Event`s, sets the quit flag (§11.6).
+- **Process reader threads**: one per subprocess (§18).
+- **Workers**: formatters, background parsing. They are short-lived, take
+  copies of what they need (an O(1) rope clone), and report through the
+  channel.
+- **Signals** (`SIGHUP`, `SIGTERM`, `SIGTSTP`, `SIGCONT`) arrive as
+  `Event::Signal`. Window resizes arrive from termina as `Resize`.
+
+Nested command loops (§11.5) call the same `next_event()` function, so
+everything keeps working while a prompt is open.
+
+## 22. Robustness
+
+- **Commands run inside `catch_unwind`.** A panic is logged to `*Messages*`
+  and to `$XDG_STATE_HOME/gmacs/crash.log` with a backtrace, triggers an
+  auto-save of every modified buffer, and shows `gmacs bug in <command>:
+  <message>`. Editing continues. `Text::replace` checks everything before it
+  changes anything, so a panicking command does not leave half an edit
+  behind.
+- **Redisplay panics** are caught too. Two in a row cause an auto-save of
+  everything, restore the terminal, and exit with a message.
+- **The panic hook** restores the terminal before printing anything.
+- **`SIGHUP` or `SIGTERM`** (a closed terminal or an SSH drop): auto-save all
+  modified buffers, restore the terminal if one is still there, and exit.
+  Emacs does the same.
+- **Invariant checks in `gmacs-text` are always on**, including in release
+  builds. They use explicit checks, not `debug_assert!`. Detecting a broken
+  invariant is better than corrupting a file.
+
+## 23. Performance budgets
+
+| Operation | Budget |
+|---|---|
+| Key press to flushed frame, 100 KB file | p99 < 2 ms |
+| Key press to flushed frame, 10 MB file (no syntax) | p99 < 8 ms |
+| Incremental reparse after typing | < 5 ms (measured ≈ 1 ms, 90 KB Rust file) |
+| Highlighting a visible screen | < 1 ms |
+| Open 10 MB file to first frame | < 300 ms |
+| Startup to first frame (`gmacs file.rs`) | < 50 ms |
+| Memory | < 3 × file size, plus a fixed overhead |
+
+`just bench` replays recorded key sequences through the headless
+editor and reports per-key latency. Benchmarks run before and after any
+change to the text, syntax or display code.
+
+## 24. Testing
+
+### 24.1 Unit tests
+
+Every crate has unit tests.
+
+### 24.2 Property tests
+
+With `proptest`:
+
+- random edit sequences on `Text` must agree with a `String` model;
+- markers stay ordered and in bounds;
+- undoing everything restores the original text and the unmodified flag;
+- undo then redo is a no-op;
+- the Emacs regex translator agrees with an Emacs-generated corpus;
+- random key sequences never panic.
+
+### 24.3 Headless integration tests
+
+```rust
+Harness::new().file("t.rs", "fn main() {\n    foo(bar);\n}\n")
+    .keys("C-n C-a C-k C-k C-y C-y")
+    .assert_text("fn main() {\n    foo(bar);\n    foo(bar);\n}\n");
+```
+
+Screens are compared as `insta` snapshots of the `Grid` rendered as text,
+with a second rendering that shows faces.
+
+### 24.4 Emacs batch oracle
+
+Cases live in `tests/oracle/`, one file each:
+
+```
+# kill-line twice appends; yank twice
+--- file t.rs
+fn main() {
+<point>    foo(bar);
+}
+--- keys
+C-k C-k C-y C-y
+```
+
+- `just oracle` runs each case in `emacs -Q --batch` with
+  `harness.el`. The harness applies the relevant `init.el` settings, queues
+  the keys in `unread-command-events`, and enters `recursive-edit`, so
+  Emacs's real command loop runs the keys (undo boundaries, `last-command`,
+  amalgamation). Once the queue is empty, a `post-command-hook` dumps the
+  buffer text, point, mark, whether the mark is active, the top of the kill
+  ring and the last message. This works (verified).
+- The results are committed as `*.expected.json`, so `cargo test` checks
+  gmacs against them without needing Emacs installed.
+- Limits:
+  - Batch Emacs has no real window, so window and scrolling commands can't
+    be tested here; use §24.5.
+  - Prompts must be answered within the key sequence.
+  - Language-aware commands are tested with §24.6 and headless tests
+    instead, because Emacs `-Q` doesn't have the author's language modes.
+
+### 24.5 Emacs terminal oracle
+
+For display behavior:
+
+- Run `emacs -nw -Q -l harness-tty.el` in a pseudo-terminal at standard
+  sizes: 80×24, 100×30 and 200×50. Only the last is wider than the
+  160-column split threshold, so both window-splitting paths are covered.
+  Send keys, and parse the output into screen text with the `vt100` crate.
+- Compare that with gmacs's grid as text, masking the clock and load
+  average.
+- Covers: scrolling, `C-l`, continuation and truncation glyphs, the mode
+  line, window splitting, `*Completions*` and `*compilation*` placement,
+  `C-v` at the end of the buffer.
+- Feasibility was checked by capturing a real `-nw` mode line through
+  `script`.
+
+### 24.6 Indentation round trips
+
+Take formatter-clean files (output of `gofmt`/`goimports`, `rustfmt`,
+`dprint`, `buildifier`, `terraform fmt`, `pg_format`), strip all
+indentation, run `indent-region`, and require the original back. The corpus
+comes from the author's own repositories (kept outside the repo) plus small
+committed samples.
+
+### 24.7 Error pattern fixtures
+
+Real output captured from `go build`, `go vet`, `go test`, `cargo build`,
+`cargo test`, `tsc`, `terraform validate` and `buildifier --lint=warn`,
+each with the expected `(file, line, col, severity)` list.
+
+### 24.8 Formatter tests
+
+Small fake formatter scripts cover success, failure, timeout and huge output.
+
+### 24.9 Fuzzing
+
+`cargo fuzz` targets: key sequences into the headless editor, and the Emacs
+regex translator.
+
+## 25. Development environment
+
+- **Toolchain**: gmacs builds with clang 21 from `/opt/llvm-21`. The
+  project's `.cargo/config.toml` sets it as the linker (with `lld`), and as
+  `CC`, `CXX` and `AR` for C code compiled by build scripts, such as the
+  tree-sitter grammars. This overrides the global `~/.cargo/config.toml`,
+  which asks for a bare `clang` that isn't on `PATH`. Verified: a test build
+  was linked by LLD 21.1.6 and its C code compiled by clang 21.1.6.
+- **Git**: the project is not yet a git repository. `.gitignore` ignores
+  `third_party/emacs/`, a 210 MB source export with no `.git`.
+  `third_party/emacs-version.txt` stays tracked, and `just fetch-emacs`
+  restores the snapshot from the commit it names, using the emacs-mirror
+  GitHub archive. Verified: the fetched tree is identical to the current
+  one.
+- **`CLAUDE.md`** (top level) should cover:
+  - this document and the roadmap;
+  - `third_party/` is read-only and its `CLAUDE.md`/`AGENTS.md` don't apply;
+  - Emacs 30.1 is the oracle, and how to add an oracle case;
+  - development commands are `just` recipes;
+  - code style follows the surrounding code;
+  - every new command needs an oracle case or an explanation of why it
+    can't have one.
+- **`justfile`**: the top-level `justfile` holds the development commands.
+  Run `just` to list them. Recipes that run `cargo` need the workspace, which
+  phase 0 creates.
+
+  | Recipe | What it does | Available from |
+  |---|---|---|
+  | `just build`, `just test`, `just run ARGS` | Build, test, or run gmacs | phase 0 |
+  | `just fmt`, `just fmt-check`, `just lint` | `cargo fmt`; `cargo clippy` with warnings as errors | phase 0 |
+  | `just layering` | Fail if `gmacs-core` depends on `termina` (§7) | phase 0 |
+  | `just check` | `fmt-check`, `lint`, `layering` and `test`: what must pass before a commit | phase 0 |
+  | `just bench` | Benchmarks (§23) | phase 1 |
+  | `just fetch-emacs` | Download the Emacs snapshot pinned in `third_party/emacs-version.txt` | now |
+  | `just oracle` | Regenerate batch oracle expectations with Emacs 30.1 (§24.4) | phase 0 (to be added) |
+  | `just oracle-tty` | Run the terminal oracle (§24.5) | phase 3 (to be added) |
+  | `just sync-queries` | Copy highlight queries from the grammar crates at their pinned versions (§15.2) | phase 5 (to be added) |
+
+## 26. Open questions
+
+None at the moment.
+
+Resolved on 2026-10-25:
+
+- **License**: none; no Emacs code is copied or translated (§4, D12).
+- **Mojo**: out of scope (§2.3).
+- **Toolchain**: clang 21 from `/opt/llvm-21` (§25).
+- **Development commands**: a top-level `justfile` (§25).
+- **Clipboard reading**: `C-y` never reads the system clipboard, as in
+  Emacs. The terminal's paste covers it (§9.4).
+- **Auto-save location**: a separate state directory (§17.5).
+- **Features beyond `init.el`**: none are used, so Dired, `M-x shell`, VC,
+  `M-x man`, `M-x grep`, `occur`, registers and rectangles are non-goals
+  (§2.2).
+- **Terminal sizes**: standard sizes (§24.5).
+
+## Appendix A: verification log (2026-10-25)
+
+| Claim | How it was verified |
+|---|---|
+| ropey 2 (`2.0.0-beta.1` and `2.x` at `dd48740`) works with tree-sitter 0.27 and regex-cursor 0.1.5 | Test program: incremental parsing via `parse_with_options` reading rope chunks, a highlight query over a byte range with `#eq?` reading rope text, and a regex search across chunk boundaries through a `ChunkCursor` adapter, on a 90-chunk file. |
+| Form feed is not a line break with `metric_lines_lf` | Same program: 4001 lines counted for 2000 × (`fn` line + `^L` line). |
+| regex-cursor supports `\<`, `\>`, `\b{start}`, `\b{end}` | Compiled them in a test. |
+| All §15.1 grammar crates load in tree-sitter 0.27 | Each parsed a sample (ABI 14 or 15) and its highlight query compiled. `tree-sitter-gomod` 1.0.1 failed: it depends on tree-sitter 0.20. |
+| TypeScript needs the JavaScript highlight queries | TS alone has 5 capture names; TS+JS has 22; TSX with JSX has 24. All compiled. |
+| Emacs defaults quoted in this document | Read from Emacs 30.1 in batch mode: `split-width-threshold` 160, `recenter-redisplay` `tty`, `xterm-store-paste-on-kill-ring` t, `kill-ring-max` 120, `comment-column` 40, `completion-styles`, and the face specs in §13.5. |
+| Batch oracle via the real command loop | `harness.el` with `unread-command-events` + `recursive-edit` produced correct results, including undo boundaries and amalgamation. |
+| Mode line layout | Captured from `emacs -nw -Q` running under `script`. |
+| `C-y` inserts at the yank pointer, which `M-y` moves | Oracle run: after killing `aaa`, `bbb` and `ccc`, the keys `C-y M-y C-a C-y` leave `bbb  bbb`. |
+| Emacs `-nw` clipboard behavior | Read Emacs 30.1's `term/xterm.el` and `term/tmux.el`. OSC 52 copying is turned on for xterm-like terminals that report version 203 or later. The clipboard query for yanking is never turned on automatically. Under tmux, neither is turned on. |

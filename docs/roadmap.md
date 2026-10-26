@@ -1,0 +1,515 @@
+# gmacs roadmap
+
+Status: draft. Last updated 2026-10-25. Companion document: [design.md](design.md).
+
+## How to read this
+
+The phases are ordered so gmacs becomes usable as early as possible, and each
+phase builds on the design without throwaway work. There are three
+milestones:
+
+- **M1, plain-text daily use** (end of phase 3): gmacs edits notes, config
+  files and commit messages, and works as `$EDITOR`.
+- **M2, code-aware** (end of phase 5): highlighting, indentation and
+  structural commands for the tier-1 languages.
+- **M3, replaces `emacs -nw`** (end of phase 6): format-on-save, compile and
+  error navigation, shell commands.
+
+Each phase lists its goal, work items, the commands it adds (with their Emacs
+key bindings), tests, and exit criteria. Together, the command lists are the
+**command inventory** that design §2.1 refers to.
+
+Size estimates are rough counts of non-test Rust lines, to compare phases
+with each other. They are not schedule promises.
+
+**Rule for every phase**: each new command gets an Emacs oracle case
+(design §24.4) or a headless test with a written reason why the oracle can't
+cover it. A phase isn't done until its oracle cases pass.
+
+## Overview
+
+| Phase | Theme | Milestone | Size |
+|---|---|---|---|
+| 0 | Bootstrap: an end-to-end slice and test infrastructure | | ~1.5k |
+| 1 | Text core: rope, markers, undo, file decoding | | ~2.5k |
+| 2 | Command loop and editing commands | | ~3.5k |
+| 3 | Minibuffer, files, buffers, windows, display | **M1** | ~5k |
+| 4 | Search and replace | | ~2.5k |
+| 5 | Tree-sitter: highlighting, indentation, structure | **M2** | ~3.5k |
+| 6 | Development workflow | **M3** | ~2.5k |
+| 7 | Beyond parity (backlog) | | open-ended |
+
+Phases 4, 5 and 6 all depend on phase 3, but not on each other. If
+format-on-save matters sooner, phase 6's formatter work can move ahead of
+phase 5.
+
+---
+
+## Phase 0: Bootstrap
+
+**Goal**: a thin slice through every layer, on the final architecture. Open a
+file, see it, move around, type, save, quit. Have the test infrastructure
+ready so every later phase starts with tests.
+
+### Work
+
+- **Repository**
+  - [x] Build with clang 21 from `/opt/llvm-21`, set in the project's
+        `.cargo/config.toml` (design §25).
+  - [x] `.gitignore` for `target/` and `third_party/emacs/`.
+        `third_party/emacs-version.txt` stays tracked.
+  - [ ] `git init`.
+  - [x] `justfile` with the development recipes (design §25), including
+        `just fetch-emacs`, which downloads the commit named in
+        `third_party/emacs-version.txt` into `third_party/emacs/`.
+  - [ ] Top-level `CLAUDE.md`, with the contents listed in design §25.
+- **Workspace**
+  - [ ] Cargo workspace with `gmacs-text`, `gmacs-syntax` (empty for now),
+        `gmacs-core`, `gmacs-tty` and `gmacs`.
+  - [ ] Make the `justfile` recipes pass: `just check` runs fmt, clippy,
+        the layering check and the tests.
+  - [ ] Pin ropey to the `2.x` branch.
+- **`gmacs-tty`**
+  - [ ] Raw mode, alternate screen, and a panic hook that restores the
+        terminal.
+  - [ ] Input thread turning termina events into `Event::Key`/`Resize`.
+  - [ ] Grid diff writer (repaint changed rows; scroll regions come later).
+- **`gmacs-core`**
+  - [ ] `Key` type, plus a `kbd`-syntax parser and printer.
+  - [ ] Single buffer and window.
+  - [ ] Minimal global keymap with prefix-key support (`C-x`).
+- **Redisplay v0**
+  - [ ] Text rows, tabs, `\` continuation, cursor.
+  - [ ] Mode line skeleton (`-UU-:**-  name  (LINE,COL)`).
+  - [ ] Echo area.
+- **Files**
+  - [ ] Open the file named on the command line; save it in place.
+- **Tests**
+  - [ ] Headless `Harness` (keys → state assertions).
+  - [ ] `Grid` rendered as text for `insta` snapshots.
+  - [ ] `tests/oracle/harness.el` (the command-loop driver, design §24.4).
+  - [ ] Case-file parser.
+  - [ ] `just oracle` recipe writing `*.expected.json`.
+  - [ ] A test that runs gmacs headless on each case and compares the
+        results.
+
+### Commands
+
+| Group | Bindings |
+|---|---|
+| Motion | `C-f` `forward-char`, `C-b` `backward-char`, `C-n` `next-line`, `C-p` `previous-line`, `C-a` `move-beginning-of-line`, `C-e` `move-end-of-line`, arrow keys |
+| Editing | printable keys `self-insert-command`, `RET` `newline`, `DEL` `delete-backward-char`, `C-d` `delete-char` |
+| Files and exit | `C-x C-s` `save-buffer` (no prompts yet), `C-x C-c` `save-buffers-kill-terminal` (exits after one y/n if modified) |
+
+### Exit criteria
+
+- A real file can be edited and saved in a real terminal.
+- A deliberate panic (a debug-only command) leaves the terminal usable.
+- At least three oracle cases pass.
+- `just check` is green.
+
+---
+
+## Phase 1: Text core
+
+**Goal**: a correct, heavily tested text model (design §8) that the rest of
+gmacs can rely on.
+
+### Work
+
+- [ ] `Text` on ropey 2 (`metric_lines_lf`, `metric_chars`), with
+      `replace()` as the only mutation: validate first, then points, undo,
+      rope, markers, change log, tick (design §8.2).
+- [ ] Position helpers: line/column, tree-sitter `Point`, character index
+      (for `C-x =` and the oracle's 1-based positions), grapheme boundaries.
+- [ ] Markers with `StayBefore`/`Advance` insertion types, and leak detection
+      in debug builds.
+- [ ] Undo engine (design §8.4): entries, boundaries, an amalgamation hook,
+      `primitive-undo`, an undo-sequence cursor, the undo-redo equivalence
+      table, and size limits. The commands themselves arrive in phase 2.
+- [ ] File decoding and encoding: UTF-8 validation (invalid opens read-only),
+      BOM, CRLF detection and round trip, mixed line endings kept as they
+      are.
+- [ ] The rope chunk cursor adapter for `regex-cursor`, with a smoke test.
+- [ ] Benchmarks: edits in a 10 MB rope, adjusting 100 markers, a
+      `byte_to_line` sweep.
+
+### Tests
+
+- Property tests: random edit scripts agree with a `String` model; markers
+  stay ordered and in bounds; undoing everything restores the text and the
+  unmodified state; undo, redo and undo again round-trips.
+- Round-trip tests for files: LF, CRLF, BOM, empty, no final newline, a
+  single 50 MB line.
+
+### Exit criteria
+
+- Property suites pass at 10 000 cases each.
+- A typical single-character edit in a 10 MB buffer takes under 10 µs,
+  including marker updates and undo recording.
+
+---
+
+## Phase 2: Command loop and editing commands
+
+**Goal**: editing in one buffer and one window feels like Emacs.
+
+### Work
+
+- [ ] Command registry with names, doc strings and `CmdFlags`; the
+      `register_commands!` macro (design §11.1).
+- [ ] Keymaps with prefixes, `ESC` as a Meta prefix, prefix echo after
+      `echo-keystrokes`, and messages like "C-x C-z is undefined" (design
+      §10.3).
+- [ ] Terminal key normalization and kitty-protocol negotiation (design
+      §10.2).
+- [ ] Prefix arguments (design §11.2), `last-command`/`this-command` (§11.3),
+      the full command-loop iteration (§11.4), and redisplay skipped while
+      input is pending.
+- [ ] Quit flag, `keyboard-quit`, and `CmdError` display with the bell
+      (design §11.6–11.7).
+- [ ] Kill ring with append and prepend rules, `yank`, and `yank-pop`
+      rotation (design §9.4).
+- [ ] OSC 52 on kill, and bracketed paste handled as `xterm-paste` (pushed
+      onto the kill ring, then yanked).
+- [ ] Mark and region with Transient Mark mode, mark ring, and shift
+      selection (design §9.5).
+- [ ] Undo amalgamation (20 commands) wired into `self-insert-command` and
+      the delete commands.
+- [ ] `C-n`/`C-p` move by screen line with a goal column, using the
+      window's row layout.
+- [ ] Keyboard macros (design §11.8).
+- [ ] Suspend and resume (`C-z`): restore the terminal, `SIGTSTP`, then on
+      `SIGCONT` re-initialize and repaint.
+
+### Commands
+
+| Group | Bindings |
+|---|---|
+| Motion | `M-f` `forward-word`, `M-b` `backward-word`, `M-m` `back-to-indentation`, `M-{` `backward-paragraph`, `M-}` `forward-paragraph`, `M-a` `backward-sentence`, `M-e` `forward-sentence`, `M-<` `beginning-of-buffer`, `M->` `end-of-buffer`, `<home>`, `<end>` |
+| Inserting | `C-j` `electric-newline-and-maybe-indent` (plain newline until phase 5), `C-o` `open-line`, `C-M-o` `split-line`, `C-q` `quoted-insert`, `<insert>` `overwrite-mode`, `M-i` `tab-to-tab-stop` |
+| Deleting | `<deletechar>` `delete-forward-char`, `M-\` `delete-horizontal-space`, `M-SPC` `cycle-spacing`, `C-x C-o` `delete-blank-lines`, `M-^` `delete-indentation`, `C-x TAB` `indent-rigidly` |
+| Killing and yanking | `C-k` `kill-line`, `M-d` `kill-word`, `M-DEL` `backward-kill-word`, `C-w` `kill-region`, `M-w` `kill-ring-save`, `C-M-w` `append-next-kill`, `M-z` `zap-to-char`, `C-y` `yank`, `M-y` `yank-pop` (after a yank) |
+| Mark | `C-SPC`/`C-@` `set-mark-command` (`C-u C-SPC` pops), `C-x C-x` `exchange-point-and-mark`, `C-x h` `mark-whole-buffer`, `M-@` `mark-word`, `M-h` `mark-paragraph`, shifted motion keys |
+| Undo | `C-/`, `C-_`, `C-x u` `undo`; `C-?`, `C-M-_` `undo-redo` |
+| Case and transposing | `M-u` `upcase-word`, `M-l` `downcase-word`, `M-c` `capitalize-word`, `C-x C-u` `upcase-region`, `C-x C-l` `downcase-region`, `C-t` `transpose-chars`, `M-t` `transpose-words`, `C-x C-t` `transpose-lines` |
+| Arguments and control | `C-u` `universal-argument`, `M-0`…`M-9` and `C-0`…`C-9` `digit-argument`, `M--` and `C--` `negative-argument`, `C-g` `keyboard-quit`, `ESC ESC ESC` `keyboard-escape-quit`, `C-x z` `repeat`, `C-z` and `C-x C-z` `suspend-frame` |
+| Information | `C-x =` `what-cursor-position`, `M-=` `count-words-region` |
+| Keyboard macros | `C-x (`/`<f3>` `kmacro-start-macro`, `C-x )`/`<f4>` `kmacro-end-or-call-macro`, `C-x e` `kmacro-end-and-call-macro` |
+
+### Tests
+
+At least one oracle case per command, plus cases for interactions:
+
+- kill appending across `C-k`, `M-d` and `C-w`, and prepending with `M-DEL`;
+- `C-M-w`;
+- undo chains broken by `C-g` and by motion;
+- the 20-command amalgamation limit;
+- `yank-pop` rotation and its wrap-around, and a later `C-y` yanking at the
+  moved yank pointer;
+- every command with `C-u`, `C-u 3`, `M--` and `0` arguments where meaningful;
+- shift selection;
+- macros containing errors.
+
+### Exit criteria
+
+- All phase-2 oracle cases pass.
+- Editing one file in a real session, by muscle memory, produces no
+  surprises. Every surprise found becomes a new oracle case.
+
+---
+
+## Phase 3: Minibuffer, files, buffers, windows, display (M1)
+
+**Goal**: everything needed to use gmacs every day for plain text.
+
+### Work
+
+- **Minibuffer** (design §12)
+  - [ ] Nested command loops (design §11.5) and the read functions.
+  - [ ] Completion with `basic` and `partial-completion`, the bracketed
+        status messages, and the `*Completions*` window.
+  - [ ] File-name reading: shadowing, `~`, `$VAR`, ignored extensions.
+  - [ ] Defaults and future history; per-kind history.
+  - [ ] `y-or-n-p`; messages shown while the minibuffer is active.
+- **Commands and help**
+  - [ ] `M-x` with aliases (`qrr`).
+  - [ ] Help commands generated from the registry.
+- **Buffers**
+  - [ ] Several buffers, MRU order, uniquify naming.
+  - [ ] Special buffers: `*scratch*`, `*Messages*`, `*Buffer List*`,
+        `*Help*`, `*Warnings*`.
+- **Files** (design §17)
+  - [ ] Open, save, write, save-some, alternate, insert.
+  - [ ] Read-only files and new files.
+  - [ ] Large-file prompt.
+  - [ ] Detecting files changed outside gmacs; `revert-buffer`.
+  - [ ] `+LINE:COL` and multiple files on the command line.
+  - [ ] Full exit flow: `save-some-buffers` questions, then the
+        running-process question.
+- **Windows** (design §13.1–13.2)
+  - [ ] Window tree, splitting and resizing, dividers.
+  - [ ] Per-window point.
+  - [ ] `display-buffer` policy.
+- **Display** (design §13.3–13.8)
+  - [ ] All glyph rules.
+  - [ ] Face table, color-depth detection, background detection (OSC 11),
+        color approximation.
+  - [ ] Region highlighting.
+  - [ ] Complete mode line, including the time and load average.
+  - [ ] Scrolling as `scroll-conservatively` defines it.
+  - [ ] Truncation for narrow windows.
+  - [ ] Long lines.
+  - [ ] Synchronized output.
+- **Settings and config** (design §9.3, §20)
+  - [ ] Typed settings registry.
+  - [ ] Loading the TOML config, `*Warnings*`, `--check-config`, `-q`/`-Q`.
+  - [ ] `M-x set-variable`, `C-h v`.
+- **Safety** (design §17.5, §22)
+  - [ ] Auto-save to the state directory; `recover-this-file`.
+  - [ ] Emergency auto-save on `SIGHUP`/`SIGTERM` and on panics.
+  - [ ] `catch_unwind` around commands and redisplay; crash log.
+- **Terminal oracle** (design §24.5)
+  - [ ] Pseudo-terminal runner, `vt100` screen capture, masking, and cases at
+        80×24, 100×30 and 200×50, run by a `just oracle-tty` recipe.
+
+### Commands
+
+| Group | Bindings |
+|---|---|
+| Files | `C-x C-f` `find-file`, `C-x C-r` `find-file-read-only`, `C-x C-v` `find-alternate-file`, `C-x 4 f` `find-file-other-window`, `C-x C-s` `save-buffer`, `C-x C-w` `write-file`, `C-x s` `save-some-buffers`, `C-x i` `insert-file`, `C-x C-q` `read-only-mode`, `M-x revert-buffer`, `M-x recover-this-file` |
+| Buffers | `C-x b` `switch-to-buffer`, `C-x 4 b` `switch-to-buffer-other-window`, `C-x k` `kill-buffer`, `C-x C-b` `list-buffers`, `C-x <left>` `previous-buffer`, `C-x <right>` `next-buffer`, `M-x rename-buffer` |
+| Windows | `C-x 2` `split-window-below`, `C-x 3` `split-window-right`, `C-x o` `other-window`, `C-x 0` `delete-window`, `C-x 1` `delete-other-windows`, `C-x ^` `enlarge-window`, `C-x }` `enlarge-window-horizontally`, `C-x {` `shrink-window-horizontally`, `C-x -` `shrink-window-if-larger-than-buffer`, `C-x +` `balance-windows`, `C-x 4 0` `kill-buffer-and-window`, `C-M-v` `scroll-other-window`, `C-M-S-v` `scroll-other-window-down` |
+| Scrolling | `C-v`/`<next>` `scroll-up-command`, `M-v`/`<prior>` `scroll-down-command`, `C-l` `recenter-top-bottom`, `M-r` `move-to-window-line-top-bottom`, `M-x toggle-truncate-lines` |
+| Minibuffer | `TAB` `minibuffer-complete`, `?` `minibuffer-completion-help`, `RET` `minibuffer-complete-and-exit`/`exit-minibuffer`, `M-p`/`M-n` history, `M-<up>`/`M-<down>` move through completions, `C-g` `abort-recursive-edit` |
+| Going places | `M-x` `execute-extended-command`, `M-g g`/`M-g M-g` `goto-line`, `M-g c` `goto-char`, `M-g TAB` `move-to-column` |
+| Help | `C-h k` `describe-key`, `C-h c` `describe-key-briefly`, `C-h f` `describe-function`, `C-h v` `describe-variable`, `C-h b` `describe-bindings`, `C-h w` `where-is`, `C-h m` `describe-mode`, `C-h e` `view-echo-area-messages` |
+| Kill ring | `M-y` without a preceding yank: pick from the kill ring with completion |
+
+### Tests
+
+- Oracle (batch): minibuffer editing and completion sequences, buffer
+  switching defaults, `kill-buffer` prompts, `save-some-buffers` answers.
+- Oracle (terminal): `C-v`/`M-v` at the buffer edges, `C-l` cycling, the
+  minimal scrolling that `scroll-conservatively` gives after `M->` and
+  isearch-like jumps, continuation and truncation glyphs, mode-line contents,
+  `C-x 2`/`C-x 3` layout, `*Completions*` placement, behavior at each
+  terminal size.
+- Headless: config errors, auto-save timing, external-modification prompts,
+  crash recovery (panic, then check the auto-save file).
+
+### Exit criteria (M1)
+
+- gmacs is the author's `$EDITOR` and plain-text editor for a week with no
+  data loss.
+- All batch and terminal oracle cases pass.
+- The keystroke latency budgets in design §23 are met for plain text.
+
+---
+
+## Phase 4: Search and replace
+
+**Goal**: isearch and query-replace that are indistinguishable from Emacs's.
+
+### Work
+
+- [ ] Translation from Emacs regex syntax (design §8.6), with errors that
+      name the unsupported construct.
+- [ ] Search engine: forward and backward, literal and regex, case-folding
+      rules (`search-upper-case 'not-yanks`), and bounded searches.
+- [ ] isearch as a nested loop with its state stack: wrapping, failure
+      handling, exit rules, lazy highlighting, and the saved mark (design
+      §16).
+- [ ] `query-replace` and the regex version: prompts and history, every
+      answer key, case preservation, region limits, `\&` and `\N` in
+      replacements, Emacs-identical undo grouping.
+- [ ] Line commands that use search: `how-many`, `flush-lines`, `keep-lines`.
+
+### Commands
+
+| Group | Bindings |
+|---|---|
+| isearch | `C-s` `isearch-forward`, `C-r` `isearch-backward`, `C-M-s` `isearch-forward-regexp`, `C-M-r` `isearch-backward-regexp`, `M-s .` `isearch-forward-symbol-at-point`. Inside isearch: `C-s`, `C-r`, `DEL`, `C-w`, `M-y`, `M-e`, `M-c`, `M-r`, `RET`, `C-g`, `M-%`, `C-M-%` |
+| Replace | `M-%` `query-replace`, `C-M-%` `query-replace-regexp` (alias `qrr`), `M-x replace-string`, `M-x replace-regexp` |
+| Lines | `M-x how-many` (`count-matches`), `M-x flush-lines`, `M-x keep-lines` |
+
+### Tests
+
+- A regex corpus compared against `re-search-forward` in batch Emacs:
+  common patterns from the author's history, plus generated patterns.
+- Oracle cases for isearch key sequences: fail then wrap, `C-w` growth,
+  `DEL` through failures, exit by a command key, `C-g` in both states.
+- Oracle cases for query-replace sessions with each answer, followed by undo.
+
+### Exit criteria
+
+- The corpus agrees with Emacs on every supported pattern.
+- isearch and query-replace oracle cases pass.
+- Searching a 10 MB file takes under 50 ms.
+
+---
+
+## Phase 5: Tree-sitter (M2)
+
+**Goal**: code-aware editing for the tier-1 languages, then tier 2 (design
+§15.1).
+
+**No Emacs code is copied** (design §4, D12). Rule tables and queries are
+written for gmacs and checked against behavior.
+
+### Work
+
+- [ ] `gmacs-syntax`:
+  - grammar registry (tier 1, then tier 2);
+  - language detection by mode cookie, file-name patterns, then shebang;
+  - a `just sync-queries` recipe to vendor the crates' queries into
+    `runtime/queries/`;
+  - the TypeScript query concatenation (TS+JS, plus JSX for TSX);
+  - proto's unexported queries; HCL highlights, written or taken from
+    Helix;
+  - a query override directory and `gmacs-reload-queries`.
+- [ ] Incremental parsing with time budgets, and background reparsing for
+      large files (design §15.3).
+- [ ] Highlighting, with the capture-to-face table and longest-prefix
+      fallback (design §15.4).
+  - Tune each tier-1 language's queries so it looks like the author's
+    current Emacs, compared side by side.
+- [ ] `show-paren-mode` and `blink-matching-paren`.
+- [ ] Comments: syntax per language, `comment-dwim`, `comment-line`,
+      `comment-region`, `uncomment-region`, `default-indent-new-line`.
+- [ ] Word and symbol characters per language; sexp, list and defun
+      motion (design §15.6).
+- [ ] Indentation engine (design §15.5):
+  - the rule DSL, and rule tables for Go, Rust,
+    TypeScript/TSX/JavaScript, JSON and C, written from each grammar's
+    node types;
+  - generic nesting;
+  - cycling for YAML, Python and Starlark;
+  - Makefile recipe tabs;
+  - electric indentation on `RET` and on electric characters.
+- [ ] Filling: `M-q` that understands comments; `set-fill-column`.
+- [ ] `M-x gmacs-inspect-syntax`: show the node path at point, for tuning
+      queries and rules.
+
+### Commands
+
+| Group | Bindings |
+|---|---|
+| Indentation | `TAB` `indent-for-tab-command`, `RET` `newline` (electric indent), `C-j` `electric-newline-and-maybe-indent`, `C-M-\` `indent-region` |
+| Comments | `M-;` `comment-dwim`, `C-x C-;` `comment-line`, `M-j` `default-indent-new-line`, `M-x comment-region`, `M-x uncomment-region` |
+| Sexps and lists | `C-M-f` `forward-sexp`, `C-M-b` `backward-sexp`, `C-M-k` `kill-sexp`, `C-M-SPC`/`C-M-@` `mark-sexp`, `C-M-t` `transpose-sexps`, `C-M-u` `backward-up-list`, `C-M-d` `down-list`, `C-M-n` `forward-list`, `C-M-p` `backward-list` |
+| Defuns | `C-M-a` `beginning-of-defun`, `C-M-e` `end-of-defun`, `C-M-h` `mark-defun` |
+| Filling | `M-q` `fill-paragraph`, `C-x f` `set-fill-column` |
+
+### Tests
+
+- Indentation round trips (design §24.6). Committed samples must reindent
+  with no changes. On the author's own corpus, at least 99% of lines must
+  match for rule-based languages and 95% for generic ones; review the
+  failures and turn them into cases.
+- Highlight snapshots per language: the grid with faces, rendered as text.
+- Sexp, defun and comment cases per language, as headless tests, because
+  Emacs `-Q` doesn't have the author's language modes.
+- Latency with syntax on, for 100 KB and 2 MB files (design §23).
+
+### Exit criteria (M2)
+
+- The author accepts the highlighting for every tier-1 language.
+- The round-trip targets are met.
+- Latency budgets are met with syntax on.
+
+---
+
+## Phase 6: Development workflow (M3)
+
+**Goal**: the author's full `emacs -nw` workflow, so Emacs is no longer
+needed.
+
+### Work
+
+- [ ] Process table: `sh -c`, merged pipes, process groups, one reader
+      thread per process, kill, and the running-process question on exit
+      (design §18).
+- [ ] Format-on-save (design §19): worker thread, `C-g` and timeout (which
+      cancel the save), applying a minimal diff as one undo group, error
+      buffers in compilation mode, and `format-buffer`.
+  - Default formatters: `goimports`, `dprint fmt --stdin FILE`,
+    `pg_format -s2 -g -u1 -`, `terraform fmt -`, and
+    `buildifier -type=build|bzl`.
+- [ ] Compilation:
+  - `compile-command` from project config, with the trust prompt;
+  - `*compilation*` with header, footer and mode-line status;
+  - error patterns with fixtures for Go, cargo, tsc, terraform and
+    buildifier;
+  - `next-error`/`previous-error`, the overlay arrow, highlighting the error
+    line;
+  - SGR colors;
+  - `compilation-window-height`.
+- [ ] Shell commands, including the prefix-argument variants.
+
+### Commands
+
+| Group | Bindings |
+|---|---|
+| Compilation | `M-x compile`, `M-x recompile`, `M-g n`/`M-g M-n`/``C-x ` `` `next-error`, `M-g p`/`M-g M-p` `previous-error`, `M-x first-error`. In `*compilation*`: `RET` `compile-goto-error`, `g` `recompile`, `C-c C-k` `kill-compilation` |
+| Shell | `M-!` `shell-command`, `M-\|` `shell-command-on-region`, `M-&` `async-shell-command` |
+| Formatting | `M-x format-buffer`; automatic on `C-x C-s` |
+| Display | `M-x display-time-mode` |
+
+### Tests
+
+- Formatter tests with fake formatters: success, failure, timeout, huge
+  diffs. Also check that point, mark and window start are preserved, and
+  that one `undo` reverts the formatting.
+- Error-pattern fixtures captured from real tools.
+- Headless compile sessions with scripted commands (`printf` emitting
+  errors), and `next-error` navigation across files.
+- Oracle cases for `M-!`/`M-|` output placement.
+
+### Exit criteria (M3)
+
+- Two weeks of daily development in gmacs on the author's real projects
+  (Go, TypeScript, Rust, Terraform, Bazel, SQL, YAML) without falling back
+  to Emacs.
+- All performance budgets (design §23) are met.
+
+---
+
+## Phase 7: Beyond parity (backlog)
+
+These are prioritized after M3, based on what the author actually misses.
+They are listed roughly in expected order of value.
+
+- **LSP client**
+  - `M-.` `xref-find-definitions`, `M-,` `xref-go-back`, `M-?`
+    `xref-find-references`.
+  - Diagnostics fed into `next-error`, shown with curly underlines (termina
+    supports them).
+  - `C-M-i` `completion-at-point`, signature help in the echo area.
+  - Negotiate UTF-8 position encoding, with UTF-16 as the fallback (enable
+    ropey's `metric_utf16`).
+- **Redisplay scroll optimization**: scroll regions for rows that moved
+  (design §13.8). This matters over slow SSH connections.
+- **Language injections**: Markdown inline content and code fences, SQL in
+  strings.
+- **PTYs for subprocesses**, for tools that buffer output on pipes.
+- **Regex backreferences** through a `fancy-regex` fallback on a
+  materialized region.
+- **Undo within the region.**
+- **Highlight cache**, but only if measurements show a need.
+- **Scripting**, by embedding an existing language such as Steel, only if a
+  concrete need appears that configuration can't meet.
+
+## Not planned
+
+These are the non-goals in design §2.2:
+
+- Emacs Lisp and Emacs packages.
+- GUI, multiple frames, menus, images.
+- Right-to-left text, input methods, coding systems other than UTF-8.
+- TRAMP, package management, Customize, Info, Org, Gnus.
+- File locking, backup files.
+- Mouse support.
+- Emacs features the author doesn't use: Dired, `M-x shell`, VC, `M-x man`,
+  `M-x grep`, `occur`, registers, rectangles, bookmarks, persistent
+  minibuffer history.
