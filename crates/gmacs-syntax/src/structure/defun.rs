@@ -50,16 +50,28 @@ impl Structure<'_> {
     fn defuns(&self, pos: usize, before: usize, after: usize) -> Vec<Defun> {
         let Some((tree, kinds)) = self.syntax() else {
             // open-paren-in-column-0-is-defun-start.
-            return (0..self.text.line_count())
-                .map(|line| self.text.line_start(line))
-                .filter(|&start| matches!(self.text.char_at(start), Some('(' | '[' | '{')))
-                .map(|start| Defun {
+            let defun = |line: usize| {
+                let start = self.text.line_start(line);
+                matches!(self.text.char_at(start), Some('(' | '[' | '{')).then_some(Defun {
                     start,
                     line: start,
                     end: None,
                     parent: None,
                 })
+            };
+            let here = self.text.line_of(pos);
+            let mut out: Vec<Defun> = (0..=here)
+                .rev()
+                .filter_map(defun)
+                .take(before + 1)
                 .collect();
+            out.reverse();
+            out.extend(
+                (here + 1..self.text.line_count())
+                    .filter_map(defun)
+                    .take(after + 1),
+            );
+            return out;
         };
         // The top-level items: under the root, and under any node that is
         // all there is (HCL's `body`).
