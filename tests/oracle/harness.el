@@ -105,6 +105,11 @@
        (setf (plist-get harness--parse :file-done) nil
              (plist-get harness--parse :section) 'file))
       ("keys" (setf (plist-get harness--parse :section) 'keys))
+      ("mode"
+       (unless (string-match-p "\\`[a-z0-9-]+-mode\\'" arg)
+         (harness--parse-error lineno (format "bad mode %S" arg)))
+       (setf (plist-get harness--parse :mode) arg
+             (plist-get harness--parse :section) 'done))
       ("size"
        (unless (string-match-p "\\`[0-9]+x[0-9]+\\'" arg)
          (harness--parse-error lineno (format "bad size %S" arg)))
@@ -147,7 +152,8 @@ Return a plist with :description, :files (a list of (PATH . CONTENTS)),
 :point and :mark (0-based character offsets into the first file, or nil),
 and :keys."
   (setq harness--parse (list :section 'preamble :description "" :files nil
-                             :point nil :mark nil :keys nil :file-done nil))
+                             :point nil :mark nil :keys nil :file-done nil
+                             :mode nil))
   (let ((pos 0) (len (length src)) (lineno 0))
     (while (< pos len)
       (let* ((nl (string-search "\n" src pos))
@@ -181,7 +187,18 @@ and :keys."
         :files (reverse (plist-get harness--parse :files))
         :point (plist-get harness--parse :point)
         :mark (plist-get harness--parse :mark)
+        :mode (plist-get harness--parse :mode)
         :keys (string-join (reverse (plist-get harness--parse :keys)) " ")))
+
+(defun harness--enable-mode (mode)
+  "Turn on major MODE, loading the author's modes from ~/.emacs.d/lisp."
+  (unless (fboundp mode)
+    (add-to-list 'load-path (expand-file-name "~/.emacs.d/lisp"))
+    (add-to-list 'load-path (expand-file-name "~/.emacs.d/lisp/rust-mode"))
+    (require (intern (string-remove-suffix "-mode" (symbol-name mode))) nil t)
+    (unless (fboundp mode)
+      (require mode)))
+  (funcall mode))
 
 (defun harness--parse-keys (keys)
   "The events for KEYS, in `kbd' notation.
@@ -704,6 +721,8 @@ loop (an unfinished key sequence or an unanswered prompt), in: %s"
       (switch-to-buffer "*scratch*")
       (when files
         (find-file (expand-file-name (car (car files)) harness--dir))
+        (when-let* ((mode (plist-get case :mode)))
+          (harness--enable-mode (intern mode)))
         (let ((point (plist-get case :point))
               (mark (plist-get case :mark)))
           (goto-char (if point (1+ point) (point-min)))

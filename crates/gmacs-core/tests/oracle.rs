@@ -113,6 +113,7 @@ fn run_case(case: &Case) -> Expected {
     let options = Options {
         cwd: dir.path().to_path_buf(),
         no_config: true,
+        text_mode_only: true,
         paths: Paths {
             state_dir: None,
             config_file: None,
@@ -127,6 +128,13 @@ fn run_case(case: &Case) -> Expected {
         ed.visit_startup_file(&dir.path().join(&first.path), None)
             .expect("visit");
         ed.clear_message();
+        if let Some(m) = case
+            .mode
+            .as_deref()
+            .and_then(gmacs_core::buffer::Mode::from_command)
+        {
+            ed.cur_mut().mode = m;
+        }
         if let Some(p) = case.point {
             ed.set_point(p);
         }

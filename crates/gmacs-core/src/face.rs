@@ -254,6 +254,184 @@ static SPECS: &[(&str, &[Attr], &[Clause])] = &[
             c(0, ANY, &[Inverse]),
         ],
     ),
+    // Syntax highlighting (lisp/font-lock.el).
+    (
+        "font-lock-comment-face",
+        &[],
+        &[
+            c(88, LIGHT, &[Fg("Firebrick")]),
+            c(88, DARK, &[Fg("chocolate1")]),
+            c(16, LIGHT, &[Fg("red")]),
+            c(16, DARK, &[Fg("red1")]),
+            c(8, LIGHT, &[Fg("red")]),
+            c(8, DARK, &[Fg("yellow")]),
+            c(0, ANY, &[Bold, Italic]),
+        ],
+    ),
+    (
+        "font-lock-comment-delimiter-face",
+        &[Inherit("font-lock-comment-face")],
+        &[],
+    ),
+    (
+        "font-lock-string-face",
+        &[],
+        &[
+            c(88, LIGHT, &[Fg("VioletRed4")]),
+            c(88, DARK, &[Fg("LightSalmon")]),
+            c(16, LIGHT, &[Fg("RosyBrown")]),
+            c(16, DARK, &[Fg("LightSalmon")]),
+            c(8, ANY, &[Fg("green")]),
+            c(0, ANY, &[Italic]),
+        ],
+    ),
+    (
+        "font-lock-doc-face",
+        &[Inherit("font-lock-string-face")],
+        &[],
+    ),
+    (
+        "font-lock-doc-markup-face",
+        &[Inherit("font-lock-constant-face")],
+        &[],
+    ),
+    (
+        "font-lock-keyword-face",
+        &[],
+        &[
+            c(88, LIGHT, &[Fg("Purple")]),
+            c(88, DARK, &[Fg("Cyan1")]),
+            c(16, LIGHT, &[Fg("Purple")]),
+            c(16, DARK, &[Fg("Cyan")]),
+            c(8, ANY, &[Fg("cyan"), Bold]),
+            c(0, ANY, &[Bold]),
+        ],
+    ),
+    (
+        "font-lock-builtin-face",
+        &[],
+        &[
+            c(88, LIGHT, &[Fg("dark slate blue")]),
+            c(88, DARK, &[Fg("LightSteelBlue")]),
+            c(16, LIGHT, &[Fg("Orchid")]),
+            c(16, DARK, &[Fg("LightSteelBlue")]),
+            c(8, ANY, &[Fg("blue"), Bold]),
+            c(0, ANY, &[Bold]),
+        ],
+    ),
+    (
+        "font-lock-function-name-face",
+        &[],
+        &[
+            c(88, LIGHT, &[Fg("Blue1")]),
+            c(88, DARK, &[Fg("LightSkyBlue")]),
+            c(16, LIGHT, &[Fg("Blue")]),
+            c(16, DARK, &[Fg("LightSkyBlue")]),
+            c(8, ANY, &[Fg("blue"), Bold]),
+            c(0, ANY, &[Inverse, Bold]),
+        ],
+    ),
+    (
+        "font-lock-function-call-face",
+        &[Inherit("font-lock-function-name-face")],
+        &[],
+    ),
+    (
+        "font-lock-variable-name-face",
+        &[],
+        &[
+            c(88, LIGHT, &[Fg("sienna")]),
+            c(88, DARK, &[Fg("LightGoldenrod")]),
+            c(16, LIGHT, &[Fg("DarkGoldenrod")]),
+            c(16, DARK, &[Fg("LightGoldenrod")]),
+            c(8, ANY, &[Fg("yellow"), Light]),
+            c(0, ANY, &[Bold, Italic]),
+        ],
+    ),
+    (
+        "font-lock-variable-use-face",
+        &[Inherit("font-lock-variable-name-face")],
+        &[],
+    ),
+    (
+        "font-lock-type-face",
+        &[],
+        &[
+            c(88, LIGHT, &[Fg("ForestGreen")]),
+            c(88, DARK, &[Fg("PaleGreen")]),
+            c(16, LIGHT, &[Fg("ForestGreen")]),
+            c(16, DARK, &[Fg("PaleGreen")]),
+            c(8, ANY, &[Fg("green")]),
+            c(0, ANY, &[Bold, Underline]),
+        ],
+    ),
+    (
+        "font-lock-constant-face",
+        &[],
+        &[
+            c(88, LIGHT, &[Fg("dark cyan")]),
+            c(88, DARK, &[Fg("Aquamarine")]),
+            c(16, LIGHT, &[Fg("CadetBlue")]),
+            c(16, DARK, &[Fg("Aquamarine")]),
+            c(8, ANY, &[Fg("magenta")]),
+            c(0, ANY, &[Bold, Underline]),
+        ],
+    ),
+    ("font-lock-warning-face", &[Inherit("error")], &[]),
+    ("font-lock-negation-char-face", &[], &[]),
+    (
+        "font-lock-preprocessor-face",
+        &[Inherit("font-lock-builtin-face")],
+        &[],
+    ),
+    (
+        "font-lock-regexp-face",
+        &[Inherit("font-lock-string-face")],
+        &[],
+    ),
+    (
+        "font-lock-regexp-grouping-backslash",
+        &[Inherit("bold")],
+        &[],
+    ),
+    (
+        "font-lock-regexp-grouping-construct",
+        &[Inherit("bold")],
+        &[],
+    ),
+    (
+        "font-lock-escape-face",
+        &[Inherit("font-lock-regexp-grouping-backslash")],
+        &[],
+    ),
+    ("font-lock-number-face", &[], &[]),
+    ("font-lock-operator-face", &[], &[]),
+    (
+        "font-lock-property-name-face",
+        &[Inherit("font-lock-variable-name-face")],
+        &[],
+    ),
+    (
+        "font-lock-property-use-face",
+        &[Inherit("font-lock-property-name-face")],
+        &[],
+    ),
+    ("font-lock-punctuation-face", &[], &[]),
+    (
+        "font-lock-bracket-face",
+        &[Inherit("font-lock-punctuation-face")],
+        &[],
+    ),
+    (
+        "font-lock-delimiter-face",
+        &[Inherit("font-lock-punctuation-face")],
+        &[],
+    ),
+    (
+        "font-lock-misc-punctuation-face",
+        &[Inherit("font-lock-punctuation-face")],
+        &[],
+    ),
     (
         "isearch-fail",
         &[],
@@ -464,6 +642,18 @@ fn colorfgbg_dark() -> Option<bool> {
 mod tests {
     use super::*;
     use crate::grid::Color;
+
+    #[test]
+    fn every_spec_color_parses() {
+        for (name, defaults, clauses) in SPECS {
+            let attrs = defaults.iter().chain(clauses.iter().flat_map(|c| c.attrs));
+            for a in attrs {
+                if let Fg(c) | Bg(c) = a {
+                    assert!(parse_color(c).is_some(), "{name}: unknown color {c}");
+                }
+            }
+        }
+    }
 
     #[test]
     fn picks_specs() {

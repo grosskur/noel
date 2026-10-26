@@ -521,10 +521,30 @@ pub struct Settings {
     defaults: Vec<Value>,
 }
 
+/// Each language's defaults from the language table (design §15.1):
+/// its indentation offset and whether it indents with tabs, and the
+/// author's per-mode settings (`tab-width` 2 in JSON).
+fn language_defaults() -> HashMap<String, HashMap<SettingId, Value>> {
+    let mut out = HashMap::new();
+    for l in gmacs_syntax::LANGUAGES {
+        let mut m = HashMap::new();
+        m.insert(SettingId::IndentTabsMode, Value::Bool(l.tabs));
+        if l.indent_offset > 0 {
+            m.insert(SettingId::IndentOffset, Value::Int(l.indent_offset as i64));
+        }
+        if l.lang == gmacs_syntax::Lang::Json {
+            m.insert(SettingId::TabWidth, Value::Int(2));
+        }
+        out.insert(l.name.to_string(), m);
+    }
+    out
+}
+
 impl Settings {
     pub fn new() -> Settings {
         Settings {
             defaults: SPECS.iter().map(|s| (s.default)()).collect(),
+            language_defaults: language_defaults(),
             ..Settings::default()
         }
     }

@@ -39,6 +39,8 @@ pub struct Options {
     pub cwd: PathBuf,
     /// Skip the user config (`-q`/`-Q`).
     pub no_config: bool,
+    /// Put every file in text mode, as the oracle harnesses make Emacs do.
+    pub text_mode_only: bool,
 }
 
 /// How a nested command loop ends.
@@ -622,8 +624,10 @@ impl Editor {
     }
 
     pub fn setting_value(&self, id: SettingId, b: Option<BufferId>) -> &Value {
-        let local = b.and_then(|b| self.buffers.get(b)).map(|b| &b.local);
-        self.settings.lookup(id, local, None).0
+        let buf = b.and_then(|b| self.buffers.get(b));
+        let local = buf.map(|b| &b.local);
+        let lang = buf.and_then(|b| b.mode.lang()).map(|l| l.info().name);
+        self.settings.lookup(id, local, lang).0
     }
 
     /// Sets a setting the way `M-x set-variable` does: per-buffer settings

@@ -29,6 +29,8 @@
 //!   three characters and `C-x (` at the start is kept (`kbd` would drop a
 //!   leading `C-x (` and trailing `C-x )` from a whole sequence).
 //! - `--- size COLSxROWS`: the terminal size, for terminal oracle cases.
+//! - `--- mode NAME-mode`: the major mode of the first file, instead of
+//!   text mode. The author's modes load from `~/.emacs.d/lisp`.
 //!
 //! Lines starting with `#` before the first section are the description.
 //! With no `--- file` section, the case starts in an empty `*scratch*`.
@@ -64,6 +66,9 @@ pub struct Case {
     pub keys: String,
     /// Terminal size as `(cols, rows)`, for terminal cases.
     pub size: Option<(u16, u16)>,
+    /// The Emacs major mode the first file is in (`python-mode`); without
+    /// one, every file is in text mode.
+    pub mode: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -101,6 +106,7 @@ impl Case {
             files: Vec::new(),
             point: None,
             mark: None,
+            mode: None,
             keys: String::new(),
             size: None,
         };
@@ -132,6 +138,13 @@ impl Case {
                         section = Section::File;
                     }
                     "keys" => section = Section::Keys,
+                    "mode" => {
+                        if !arg.ends_with("-mode") || arg.contains(' ') {
+                            return Err(err(format!("bad mode {arg:?}")));
+                        }
+                        case.mode = Some(arg.to_string());
+                        section = Section::Done;
+                    }
                     "size" => {
                         let (c, r) = arg
                             .split_once('x')

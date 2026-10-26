@@ -61,6 +61,9 @@ C-k C-k C-y C-y
   `<eof>`).
 - `<point>` and `<mark>` in the first file set point and an inactive mark,
   and are removed from the text. Without `<point>`, point is at the start.
+- `--- mode NAME-mode`: the major mode of the first file. Without it,
+  every file is in text mode. The author's modes (`go-mode`, `rust-mode`,
+  ...) are loaded from `~/.emacs.d/lisp` when the case is recorded.
 - `--- keys`: the keys, in Emacs `kbd` notation. Lines are joined with
   spaces, and each space-separated word is parsed by `kbd` on its own:
   `C-x C-f`, `M-<`, `<f3>`, `RET`, `TAB`, `SPC`, `DEL`, `ESC`, and `abc`

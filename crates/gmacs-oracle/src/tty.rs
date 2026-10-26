@@ -214,6 +214,9 @@ fn run_in(
                 if let Some(m) = case.mark_char() {
                     cmd.env("GMACS_ORACLE_MARK", m.to_string());
                 }
+                if let Some(mode) = &case.mode {
+                    cmd.env("GMACS_ORACLE_MODE", mode);
+                }
             }
             cmd
         }

@@ -154,6 +154,7 @@ impl Harness {
         let options = Options {
             cwd: dir.path().to_path_buf(),
             no_config: true,
+            text_mode_only: false,
             paths: Paths {
                 state_dir: Some(dir.path().join(".state")),
                 config_file: None,

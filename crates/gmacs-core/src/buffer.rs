@@ -27,12 +27,13 @@ pub enum BufferKind {
     Special,
 }
 
-/// The major mode, which picks the mode-line name and a local keymap. All
-/// file buffers are in text mode until tree-sitter languages arrive in
-/// phase 5.
+/// The major mode, which picks the mode-line name and a local keymap.
+/// A file in a language with a grammar (design §15.1) gets that
+/// language's mode; any other file is in text mode.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
     Text,
+    Lang(gmacs_syntax::Lang),
     Fundamental,
     Messages,
     Help,
@@ -46,6 +47,7 @@ impl Mode {
     pub fn name(self) -> &'static str {
         match self {
             Mode::Text => "Text",
+            Mode::Lang(l) => l.info().mode_name,
             Mode::Fundamental => "Fundamental",
             Mode::Messages => "Messages",
             Mode::Help => "Help",
@@ -59,6 +61,7 @@ impl Mode {
     pub fn command(self) -> &'static str {
         match self {
             Mode::Text => "text-mode",
+            Mode::Lang(l) => lang_mode_command(l),
             Mode::Fundamental => "fundamental-mode",
             Mode::Messages => "messages-buffer-mode",
             Mode::Help => "help-mode",
@@ -68,12 +71,57 @@ impl Mode {
         }
     }
 
+    /// The mode whose command is `name` (`python-mode`), for oracle cases.
+    pub fn from_command(name: &str) -> Option<Mode> {
+        if name == "text-mode" {
+            return Some(Mode::Text);
+        }
+        gmacs_syntax::LANGUAGES
+            .iter()
+            .map(|l| Mode::Lang(l.lang))
+            .find(|m| m.command() == name)
+    }
+
+    /// The buffer's language, if its mode has one.
+    pub fn lang(self) -> Option<gmacs_syntax::Lang> {
+        match self {
+            Mode::Lang(l) => Some(l),
+            _ => None,
+        }
+    }
+
     /// Special modes are read-only and bind `q` to `quit-window`.
     pub fn is_special(self) -> bool {
         matches!(
             self,
             Mode::Messages | Mode::Help | Mode::BufferMenu | Mode::Completions
         )
+    }
+}
+
+/// The command of the Emacs mode a language stands in for, as the
+/// author's Emacs names it.
+fn lang_mode_command(l: gmacs_syntax::Lang) -> &'static str {
+    use gmacs_syntax::Lang::*;
+    match l {
+        Go => "go-mode",
+        TypeScript | Tsx => "typescript-mode",
+        Rust => "rust-mode",
+        Yaml => "yaml-mode",
+        Json => "json-mode",
+        Sql => "sql-mode",
+        Proto => "protobuf-mode",
+        Terraform => "terraform-mode",
+        Hcl => "hcl-mode",
+        Starlark => "bazel-mode",
+        Bash => "sh-mode",
+        Make => "makefile-gmake-mode",
+        Python => "python-mode",
+        Markdown => "markdown-mode",
+        Toml => "conf-toml-mode",
+        C => "c-mode",
+        JavaScript => "js-mode",
+        Diff => "diff-mode",
     }
 }
 

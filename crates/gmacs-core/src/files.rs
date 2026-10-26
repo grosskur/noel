@@ -143,7 +143,12 @@ pub fn find_file_noselect(ed: &mut Editor, path: &Path) -> Result<BufferId, CmdE
     }
     let loaded = load_file(&path)?;
     let name = uniquified_name(ed, &path);
-    let b = ed.create_buffer(&name, BufferKind::File, Mode::Text);
+    let first_line = loaded.decoded.text.lines().next().unwrap_or("");
+    let mode = match gmacs_syntax::detect(&path, first_line) {
+        gmacs_syntax::Detected::Lang(l) if !ed.options.text_mode_only => Mode::Lang(l),
+        _ => Mode::Text,
+    };
+    let b = ed.create_buffer(&name, BufferKind::File, mode);
     let truename = fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
     let ascii_only =
         loaded.exists && is_plain_ascii(&loaded.decoded.text) && !loaded.decoded.format.bom;

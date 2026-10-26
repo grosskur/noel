@@ -15,6 +15,8 @@
 ;;                       (unset: stay in *scratch*)
 ;;   GMACS_ORACLE_POINT  1-based character position of point in that file
 ;;   GMACS_ORACLE_MARK   1-based character position of the (inactive) mark
+;;   GMACS_ORACLE_MODE   the file's major mode (unset: text mode); the
+;;                       author's modes load from ~/.emacs.d/lisp
 
 ;;; Keep the run self-contained and deterministic.
 
@@ -74,9 +76,18 @@
 
 (let ((file (getenv "GMACS_ORACLE_FILE"))
       (point (getenv "GMACS_ORACLE_POINT"))
-      (mark (getenv "GMACS_ORACLE_MARK")))
+      (mark (getenv "GMACS_ORACLE_MARK"))
+      (mode (getenv "GMACS_ORACLE_MODE")))
   (when (and file (not (string-empty-p file)))
     (find-file file)
+    (when (and mode (not (string-empty-p mode)))
+      (let ((m (intern mode)))
+        (unless (fboundp m)
+          (add-to-list 'load-path (expand-file-name "~/.emacs.d/lisp"))
+          (add-to-list 'load-path (expand-file-name "~/.emacs.d/lisp/rust-mode"))
+          (require (intern (string-remove-suffix "-mode" mode)) nil t)
+          (unless (fboundp m) (require m)))
+        (funcall m)))
     (delete-other-windows)
     (when (and mark (not (string-empty-p mark)))
       (set-mark (string-to-number mark))

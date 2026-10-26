@@ -65,6 +65,7 @@ static NAMES: &[(&str, Rgb)] = &[
     ("lightgoldenrod", (238, 221, 130)),
     ("lightgoldenrod2", (238, 220, 130)),
     ("palevioletred1", (255, 130, 171)),
+    ("rosybrown", (188, 143, 143)),
     ("palevioletred2", (238, 121, 159)),
     ("palevioletred3", (205, 104, 137)),
     ("khaki1", (255, 246, 143)),

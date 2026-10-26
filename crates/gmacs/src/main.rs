@@ -102,6 +102,7 @@ fn check_config(paths: Paths) -> ExitCode {
             paths,
             cwd,
             no_config: false,
+            text_mode_only: false,
         },
     );
     let warnings = gmacs_core::config::load_user_config(&mut ed);
@@ -191,6 +192,7 @@ fn main() -> ExitCode {
         paths,
         cwd,
         no_config: args.no_config,
+        text_mode_only: false,
     };
     let mut ed = Editor::new(Box::new(frontend), options);
     if !args.no_config {
