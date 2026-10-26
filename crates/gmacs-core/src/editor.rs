@@ -1011,7 +1011,7 @@ impl Editor {
         d
     }
 
-    fn run_timers(&mut self) {
+    pub(crate) fn run_timers(&mut self) {
         let now = Instant::now();
         if now >= self.clock.next_time_update {
             self.update_clock();

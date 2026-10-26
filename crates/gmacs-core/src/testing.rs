@@ -173,6 +173,26 @@ impl Harness {
         }
     }
 
+    /// Ends this session without saving anything, as a crash would, and
+    /// starts a new editor of the same size in the same directory.
+    pub fn restart(self) -> Harness {
+        let (cols, rows) = self.ed.frontend.size();
+        let Harness { ed, dir, .. } = self;
+        let options = ed.options.clone();
+        drop(ed);
+        let frontend = HeadlessFrontend::new(cols, rows);
+        let mut ed = Editor::new(Box::new(frontend.clone()), options);
+        for b in ed.buffer_list.clone() {
+            ed.buf_mut(b).default_directory = dir.path().to_path_buf();
+        }
+        Harness {
+            ed,
+            frontend,
+            dir,
+            visited: false,
+        }
+    }
+
     /// Writes a file into the directory. The first file written is visited.
     pub fn file(mut self, name: &str, contents: &str) -> Harness {
         let p = self.dir.path().join(name);

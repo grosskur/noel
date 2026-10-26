@@ -353,7 +353,21 @@ impl Editor {
         if !changed_on_disk(self, b) {
             return Ok(());
         }
-        let name = self.buf(b).name.clone();
+        let path = self.buf(b).file.as_ref().unwrap().path.clone();
+        // A file touched but not changed only gets its new stamp, as
+        // `userlock--check-content-unchanged` does.
+        if let Ok(loaded) = load_file(&path)
+            && loaded.decoded.text == self.buf(b).text.to_string_lossless()
+        {
+            if let Some(f) = &mut self.buf_mut(b).file {
+                f.mtime = loaded.stamp.map(|s| s.0);
+                f.size = loaded.stamp.map_or(0, |s| s.1);
+            }
+            return Ok(());
+        }
+        let name = path
+            .file_name()
+            .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
         let prompt = format!("{name} changed on disk; really edit the buffer? (y, n, r or C-h) ");
         match self.read_char_choice(&prompt, &['y', 'n', 'r'])? {
             'y' => {
@@ -362,9 +376,12 @@ impl Editor {
             }
             'r' => {
                 revert_buffer_from_file(self, b)?;
-                Err(CmdError::user("File reverted"))
+                Err(CmdError::user(format!("File reverted: {}", path.display())))
             }
-            _ => Err(CmdError::user(format!("File changed on disk: {name}"))),
+            _ => Err(CmdError::user(format!(
+                "File changed on disk: {}",
+                path.display()
+            ))),
         }
     }
 }
@@ -655,10 +672,86 @@ pub fn record_crash(ed: &mut Editor, what: &str, msg: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::settings::{SettingId, Value};
+    use crate::testing::Harness;
+    use std::time::Duration;
 
     #[test]
     fn sizes() {
         assert_eq!(human_size(12_900_000), "12.3 MiB");
         assert_eq!(human_size(100), "100");
+    }
+
+    // Auto-saving, recovery and files changing on disk involve gmacs's own
+    // state directory, waiting, and other programs writing files, which
+    // the batch oracle can't do.
+
+    #[test]
+    fn auto_saves_after_an_interval_or_a_timeout() {
+        let mut h = Harness::new().file("a.txt", "abc\n");
+        h.ed.settings
+            .runtime
+            .insert(SettingId::AutoSaveInterval, Value::Int(5));
+        let auto = auto_save_file_name(&h.ed, h.ed.current).unwrap();
+        h.type_keys("1 2 3 4");
+        assert!(!auto.exists());
+        h.type_keys("5");
+        assert_eq!(fs::read_to_string(&auto).unwrap(), "12345abc\n");
+        // `auto-save-timeout` seconds of idleness save too.
+        h.type_keys("6");
+        h.ed.clock.last_input -= Duration::from_secs(31);
+        h.ed.run_timers();
+        assert_eq!(fs::read_to_string(&auto).unwrap(), "123456abc\n");
+        // Saving deletes the auto-save file.
+        h.type_keys("C-x C-s");
+        assert!(!auto.exists());
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    fn recovers_after_a_crash() {
+        let mut h = Harness::new().file("a.txt", "abc\n");
+        h.type_keys("x y M-x debug-panic RET");
+        let auto = auto_save_file_name(&h.ed, h.ed.current).unwrap();
+        assert_eq!(fs::read_to_string(&auto).unwrap(), "xyabc\n");
+        let mut h = h.restart();
+        let path = h.dir.path().join("a.txt");
+        h.ed.visit_startup_file(&path, None).unwrap();
+        assert_eq!(
+            h.message().as_deref(),
+            Some("a.txt has auto save data; consider M-x recover-this-file")
+        );
+        h.type_keys("M-x recover-this-file RET y");
+        assert_eq!(h.text(), "xyabc\n");
+        assert!(h.ed.cur().is_modified());
+        h.type_keys("C-x C-s");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "xyabc\n");
+        assert!(!auto.exists());
+    }
+
+    #[test]
+    fn editing_a_file_changed_on_disk_asks_first() {
+        let mut h = Harness::new().file("a.txt", "abc\n");
+        let path = h.dir.path().join("a.txt");
+        // Touched, with the same contents: no question.
+        fs::write(&path, "abc\n").unwrap();
+        let f = fs::File::options().write(true).open(&path).unwrap();
+        f.set_modified(SystemTime::now() + Duration::from_secs(5))
+            .unwrap();
+        h.type_keys("x C-/");
+        assert_eq!(h.text(), "abc\n");
+        h.type_keys("C-x C-s");
+        // Changed: `n` refuses the edit, `r` rereads the file, `y` edits.
+        fs::write(&path, "changed on disk\n").unwrap();
+        h.type_keys("x n");
+        assert_eq!(h.text(), "abc\n");
+        let msg = format!("File changed on disk: {}", path.display());
+        assert_eq!(h.message(), Some(msg));
+        h.type_keys("x r");
+        assert_eq!(h.text(), "changed on disk\n");
+        assert!(!h.ed.cur().is_modified());
+        fs::write(&path, "changed again\n").unwrap();
+        h.type_keys("x y");
+        assert_eq!(h.text(), "xchanged on disk\n");
     }
 }
