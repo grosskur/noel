@@ -16,6 +16,7 @@ fn samples_reindent_unchanged() {
     let mut paths: Vec<_> = std::fs::read_dir(&dir)
         .unwrap()
         .map(|e| e.unwrap().path())
+        .filter(|p| p.is_file() && !p.file_name().unwrap().to_string_lossy().starts_with('.'))
         .collect();
     paths.sort();
     let mut failures = Vec::new();

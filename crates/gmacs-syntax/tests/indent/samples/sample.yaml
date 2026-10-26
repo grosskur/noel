@@ -1,0 +1,42 @@
+# A sample for YAML indentation cycling (no formatter runs on YAML).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sample
+  labels:
+    app: sample
+    tier: backend
+spec:
+  replicas: 2
+  template:
+    spec:
+      containers:
+        - name: app
+          image: example.com/app:1.0
+          args:
+            - --verbose
+            - --port=8080
+          env:
+            - name: MODE
+              value: production
+          command:
+            - /bin/sh
+            - -c
+            - |
+              echo starting
+                indented text stays
+              exec app
+      volumes: []
+---
+description: >-
+  A folded block scalar
+  keeps its lines.
+anchors:
+  base: &base
+    timeout: 30
+  derived:
+    <<: *base
+    retries: 3
+flow: {a: 1, b: [x, y]}
+quoted: "a double-quoted string
+  that spans lines"

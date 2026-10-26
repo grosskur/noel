@@ -176,8 +176,7 @@ fn after_attribute(s: &Site, _: &Cx) -> bool {
 fn prev_code_line(cx: &Cx, tree: Node) -> Option<usize> {
     let line = (0..cx.line).rev().find(|&l| {
         let first = cx.first_nonblank(l);
-        first != cx.text.line_end(l)
-            && cx.text.slice_string(first..(first + 2).min(cx.text.len())) != "//"
+        first != cx.text.line_end(l) && !cx.has_at(first, "//")
     })?;
     (cx.first_nonblank(line) > tree.start_byte()).then_some(line)
 }
@@ -195,8 +194,7 @@ fn continue_token_tree(s: &Site, cx: &Cx) -> Option<usize> {
     let prev = prev_code_line(cx, s.parent)?;
     let first = cx.first_nonblank(prev);
     let indent = cx.line_indent(prev);
-    let end = (first + node.kind().len()).min(cx.text.len());
-    let same = cx.text.slice_string(first..end) == node.kind();
+    let same = cx.has_at(first, node.kind());
     if PREFIX.contains(&node.kind())
         && matches!(
             last_char(cx, prev),
@@ -217,10 +215,10 @@ fn continue_token_tree(s: &Site, cx: &Cx) -> Option<usize> {
 fn after_open_line(s: &Site, cx: &Cx) -> Option<usize> {
     let prev = prev_code_line(cx, s.parent)?;
     let end = cx.text.line_end(prev);
-    let tail = cx.text.slice_string(end.saturating_sub(2)..end);
-    let continues = (tail.ends_with('=') && !tail.ends_with("=="))
-        || (tail.ends_with(':') && !tail.ends_with("::"))
-        || ["&&", "||", " +", " -", " *", " /"].contains(&tail.as_str());
+    let ends = |s: &str| end >= s.len() && cx.has_at(end - s.len(), s);
+    let continues = (ends("=") && !ends("=="))
+        || (ends(":") && !ends("::"))
+        || ["&&", "||", " +", " -", " *", " /"].into_iter().any(ends);
     continues.then(|| cx.line_indent(prev) + cx.opts.offset)
 }
 

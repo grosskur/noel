@@ -191,8 +191,14 @@ impl<'a> Cx<'a> {
     /// Whether the line, from its first non-blank character, starts with
     /// `s`.
     pub fn starts_with(&self, s: &str) -> bool {
-        let end = (self.bol + s.len()).min(self.text.line_end(self.line));
-        end - self.bol == s.len() && self.text.slice_string(self.bol..end) == s
+        self.bol + s.len() <= self.text.line_end(self.line) && self.has_at(self.bol, s)
+    }
+
+    /// Whether the text at `pos` is `s`.
+    pub fn has_at(&self, pos: usize, s: &str) -> bool {
+        s.bytes()
+            .enumerate()
+            .all(|(i, b)| self.text.byte_at(pos + i) == Some(b))
     }
 
     /// The smallest node containing `pos`, or the root.

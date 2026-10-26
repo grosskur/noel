@@ -508,7 +508,13 @@ pub(crate) fn last_token_before(node: Node, pos: usize) -> Option<Node> {
     for c in children(node).rev() {
         // Comments are extras; so are the ERROR nodes around tokens the
         // parser skipped, which count.
-        if c.start_byte() >= pos || c.is_missing() || (c.is_extra() && !c.is_error()) {
+        // Empty nodes (Python's block after a `:` at the end) aren't
+        // tokens.
+        if c.start_byte() >= pos
+            || c.is_missing()
+            || (c.is_extra() && !c.is_error())
+            || c.start_byte() == c.end_byte()
+        {
             continue;
         }
         if c.child_count() == 0 {

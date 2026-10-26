@@ -405,7 +405,7 @@ pub(crate) fn keep(cx: &Cx, table: &Table) -> Option<Indentation> {
 
 fn block_comment(cx: &Cx, node: Node) -> bool {
     let start = node.start_byte();
-    cx.text.slice_string(start..(start + 2).min(cx.text.len())) == "/*"
+    cx.has_at(start, "/*")
 }
 
 /// The column of a block comment's text: the first non-blank after `/*`

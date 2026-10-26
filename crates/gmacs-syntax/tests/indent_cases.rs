@@ -234,7 +234,82 @@ fn makefile_lines() {
     col(Lang::Make, "A = a \\\n@b\n", 8);
 }
 
-#[allow(dead_code)]
-fn unused() {
-    cycle(Lang::Python, "", &[]);
+#[test]
+fn python_cycles() {
+    // The lists python-mode cycles through (Emacs 30.1).
+    cycle(Lang::Python, "def f():\n@\n", &[4, 0]);
+    cycle(Lang::Python, "def f():\n    x = 1\n@\n", &[4, 0]);
+    cycle(
+        Lang::Python,
+        "def f():\n    if x:\n        return 1\n@\n",
+        &[4, 0],
+    );
+    cycle(
+        Lang::Python,
+        "def f():\n    if x:\n        y = 1\n@\n",
+        &[8, 4, 0],
+    );
+    cycle(
+        Lang::Python,
+        "def f():\n    if x:\n        y = 1\n@else:\n",
+        &[4],
+    );
+    cycle(
+        Lang::Python,
+        "if a:\n    if b:\n        x = 1\n    else:\n        y = 2\n@else:\n",
+        &[0],
+    );
+    cycle(
+        Lang::Python,
+        "def f():\n    if x:\n        y = 1\n    # c\n@\n",
+        &[4, 0],
+    );
+    cycle(Lang::Python, "x = foo(\n@\n", &[4]);
+    cycle(Lang::Python, "x = foo(a,\n@\n", &[8, 4]);
+    cycle(Lang::Python, "x = [\n    1,\n@]\n", &[0]);
+    cycle(
+        Lang::Python,
+        "try:\n    x\nexcept E:\n    y\n@finally:\n",
+        &[0],
+    );
+    cycle(Lang::Python, "for x in y:\n    pass\n@\n", &[0]);
+    // A body emptied in the middle of a function.
+    cycle(
+        Lang::Python,
+        "def f():\n    if x:\n@\n    y = 1\n",
+        &[8, 4, 0],
+    );
+    assert_eq!(
+        indent(
+            Lang::Python,
+            "def f():\n    \"\"\"Doc\n@    string.\"\"\"\n"
+        ),
+        Indentation::Keep
+    );
+}
+
+#[test]
+fn yaml_cycles() {
+    // The lists yaml-mode cycles through.
+    cycle(Lang::Yaml, "a:\n@\n", &[2, 0]);
+    cycle(Lang::Yaml, "a:\n  b: 1\n@\n", &[2, 0]);
+    cycle(Lang::Yaml, "a:\n  - b: 1\n@\n", &[4, 2, 0]);
+    cycle(Lang::Yaml, "a:\n  - b:\n@\n", &[6, 4, 2, 0]);
+    cycle(Lang::Yaml, "a: |\n@\n", &[2, 0]);
+    cycle(Lang::Yaml, "a:\n  b: 1\n@---\n", &[0]);
+    assert_eq!(
+        indent(Lang::Yaml, "a: |\n  text\n@    more\n"),
+        Indentation::Keep
+    );
+}
+
+#[test]
+fn starlark_cycles() {
+    cycle(Lang::Starlark, "cc_library(\n@\n)\n", &[4]);
+    cycle(
+        Lang::Starlark,
+        "cc_library(\n    srcs = [\n@\n    ],\n)\n",
+        &[8],
+    );
+    cycle(Lang::Starlark, "def f():\n@\n", &[4, 0]);
 }
