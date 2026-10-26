@@ -9,3 +9,8 @@ publish.workspace = true
 [dependencies]
 gmacs-core.workspace = true
 termina.workspace = true
+rustix = { workspace = true, features = ["process", "termios"] }
+unicode-width.workspace = true
+
+[dev-dependencies]
+vt100.workspace = true
