@@ -14,3 +14,7 @@ unicode-width.workspace = true
 
 [dev-dependencies]
 vt100.workspace = true
+
+[[bench]]
+name = "latency"
+harness = false
