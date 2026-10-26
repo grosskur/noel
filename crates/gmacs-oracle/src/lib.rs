@@ -30,11 +30,22 @@
 //!
 //! Lines starting with `#` before the first section are the description.
 //! With no `--- file` section, the case starts in an empty `*scratch*`.
+//!
+//! For the terminal oracle, [`tty`] runs cases in a pseudo-terminal, [`kbd`]
+//! turns keys into the bytes a terminal sends, and [`screen`] holds the
+//! recorded screens ([`TtyExpected`]) and the clock masking that both sides
+//! apply ([`mask_screen`]).
 
 use std::fmt;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
+
+pub mod kbd;
+pub mod screen;
+pub mod tty;
+
+pub use screen::{TtyExpected, mask_screen, screen_text};
 
 /// A parsed case file.
 #[derive(Clone, Debug, PartialEq, Eq)]

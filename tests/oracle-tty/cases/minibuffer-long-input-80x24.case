@@ -1,0 +1,9 @@
+# Input longer than the minibuffer window continues on a second line.
+--- file notes.txt
+First line of the notes.
+Second line.
+
+Fourth line, after a blank one.
+--- keys
+C-x C-f a b c d e f g h i j a b c d e f g h i j a b c d e f g h i j a b c d e f g h i j a b c d e f g h i j a b c d e f g h i j a b c d e f g h i j a b c d e f g h i j a b c d e f g h i j
+--- size 80x24

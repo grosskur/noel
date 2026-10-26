@@ -1,0 +1,16 @@
+# C-x C-f TAB TAB in a directory with a few files: the second TAB shows
+# *Completions*.
+--- file notes.txt
+First line of the notes.
+Second line.
+
+Fourth line, after a blank one.
+--- file alpha.txt
+a
+--- file beta.txt
+b
+--- file sub/gamma.txt
+c
+--- keys
+C-x C-f TAB TAB
+--- size 80x24

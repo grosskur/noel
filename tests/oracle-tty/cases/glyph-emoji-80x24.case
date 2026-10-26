@@ -1,0 +1,5 @@
+# An emoji takes two columns; point after it.
+--- file emoji.txt
+smile 😀<point> ok
+thumbs 👍 ok
+--- size 80x24

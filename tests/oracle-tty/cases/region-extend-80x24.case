@@ -1,0 +1,10 @@
+# An active region across three lines: the fully selected middle line is
+# highlighted to the window edge.
+--- file notes.txt
+First <point>line of the notes.
+Second line.
+
+Fourth line, after a blank one.
+--- keys
+C-SPC C-n C-n C-n C-f
+--- size 80x24

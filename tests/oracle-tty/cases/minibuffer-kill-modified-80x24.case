@@ -1,0 +1,9 @@
+# C-x k RET on a modified buffer asks a multiple-choice question that wraps.
+--- file notes.txt
+First line of the notes.
+Second line.
+
+Fourth line, after a blank one.
+--- keys
+x C-x k RET
+--- size 80x24

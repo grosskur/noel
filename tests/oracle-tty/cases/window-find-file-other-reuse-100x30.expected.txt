@@ -1,0 +1,38 @@
+First line of the notes.
+Second line.
+
+Fourth line, after a blank one.
+
+
+
+
+
+
+
+
+
+
+-UU-:---  F1  notes.txt      All   (1,0)      (Text) <time>
+This is other.txt.
+
+
+
+
+
+
+
+
+
+
+
+
+-UU-:---  F1  other.txt      All   (1,0)      (Text) <time>
+
+--- cursor 0 15
+--- attrs
+14 0-13 fg=252 bg=239
+14 14-25 fg=252 bg=239 bold
+14 26-99 fg=252 bg=239
+28 0-13 fg=0 bg=250
+28 14-25 fg=0 bg=250 bold
+28 26-99 fg=0 bg=250

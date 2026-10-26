@@ -1,0 +1,10 @@
+# A 200-character message (the value M-: echoes) grows the echo area to
+# three lines.
+--- file notes.txt
+First line of the notes.
+Second line.
+
+Fourth line, after a blank one.
+--- keys
+M-: ( m e s s a g e SPC " % s " SPC ( m a k e - s t r i n g SPC 2 0 0 SPC ? m ) ) RET
+--- size 80x24

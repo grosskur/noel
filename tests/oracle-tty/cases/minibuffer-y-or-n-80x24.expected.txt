@@ -1,0 +1,34 @@
+xFirst line of the notes.
+Second line.
+
+Fourth line, after a blank one.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+-UU-:**-  F1  notes.txt      All   (1,1)      (Text) <time>
+Modified buffers exist; exit anyway? (y or n)
+--- cursor 46 23
+--- attrs
+22 0-13 fg=0 bg=250
+22 14-25 fg=0 bg=250 bold
+22 26-79 fg=0 bg=250
+23 0-37 fg=6
+23 38-38 fg=152 bg=236
+23 39-42 fg=6
+23 43-43 fg=152 bg=236
+23 44-45 fg=6

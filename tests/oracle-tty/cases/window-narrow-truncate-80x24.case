@@ -1,0 +1,11 @@
+# C-x 3 with long lines: windows less than 50 columns wide (80x24) truncate
+# them with $; 50 and more (100x30, 200x50) continue them.
+--- file narrow.txt
+row 1: abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij
+row 2: abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij
+row 3: abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij
+row 4: abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij
+row 5: abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij
+--- keys
+C-x 3
+--- size 80x24

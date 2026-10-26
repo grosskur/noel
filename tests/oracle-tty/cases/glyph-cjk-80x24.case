@@ -1,0 +1,6 @@
+# Wide CJK characters take two columns; point on a wide character.
+--- file cjk.txt
+日本語のテキスト
+abc日<point>本def
+한국어 ＡＢＣ
+--- size 80x24

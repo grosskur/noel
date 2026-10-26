@@ -1,0 +1,7 @@
+# Point on line 4, column 7: (4,7).
+--- file notes.txt
+First line of the notes.
+Second line.
+
+Fourth <point>line, after a blank one.
+--- size 80x24

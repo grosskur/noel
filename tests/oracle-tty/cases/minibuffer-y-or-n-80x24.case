@@ -1,0 +1,10 @@
+# Exiting with a modified buffer: n to the save question, then a y-or-n
+# question.
+--- file notes.txt
+First line of the notes.
+Second line.
+
+Fourth line, after a blank one.
+--- keys
+x C-x C-c n
+--- size 80x24

@@ -1,0 +1,9 @@
+# C-x C-f prompts with the abbreviated directory: Find file: ~/.
+--- file notes.txt
+First line of the notes.
+Second line.
+
+Fourth line, after a blank one.
+--- keys
+C-x C-f
+--- size 80x24

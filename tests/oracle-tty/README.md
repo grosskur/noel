@@ -1,0 +1,132 @@
+# Terminal oracle
+
+These cases record what Emacs 30.1 `-nw` shows on a terminal, so gmacs's
+redisplay can be compared with it (design §24.5). Each case types keys into
+Emacs running in a pseudo-terminal and records the screen afterwards in
+`NAME.expected.txt`. Both files are committed; `cargo test` checks gmacs
+against the recordings without needing Emacs.
+
+```sh
+just oracle-tty               # record every case
+just oracle-tty 'window-*'    # record the cases whose names match
+```
+
+The recipe fails if `emacs` on `PATH` isn't GNU Emacs 30.1, or if any case
+fails or times out. It runs the `oracle-tty` binary from `gmacs-oracle`,
+which also takes:
+
+- `--check`: compare with the recorded files instead of writing them. Run it
+  after recording to confirm the recordings are reproducible.
+- `--print`: print the screens instead of writing them.
+- `--keep`: keep each case's temporary directory and print where it is.
+- `--raw DIR`: save everything Emacs wrote to the terminal in `DIR/NAME.raw`.
+- `-j N`: run N cases at a time (default: the number of CPUs, at most 8).
+- `--program PATH`: drive `PATH [+LINE:COL FILE]` instead of Emacs, the same
+  way, and compare its screens with the recordings (text and cursor only).
+  This is for end-to-end tests of the gmacs binary.
+
+```sh
+cargo run -p gmacs-oracle --bin oracle-tty -- --check tests/oracle-tty/cases/*.case
+```
+
+## Case files
+
+The format is the batch oracle's (see `Case::parse` in
+`crates/gmacs-oracle/src/lib.rs`), with a required `--- size COLSxROWS`
+section:
+
+```
+# C-x 3 splits side by side, with a | divider column.
+--- file long.txt
+line 1
+<point>line 2
+--- keys
+C-x 3
+--- size 80x24
+```
+
+- The first `--- file` is visited with point at `<point>` (or at the start);
+  other files only exist on disk. With no file, Emacs stays in an empty
+  `*scratch*`.
+- Keys are in `kbd` notation. Each key is sent as the bytes an xterm sends
+  for it, and the runner waits for Emacs to finish redisplay before sending
+  the next. Only keys a terminal can send are allowed: `C-a`..`C-z`,
+  `C-@`/`C-SPC`, `C-_`/`C-/`, `M-` as an `ESC` prefix, `RET` `TAB` `LFD`
+  `ESC` `SPC` `DEL` `NUL`, and `<up>` `<down>` `<left>` `<right>` `<home>`
+  `<end>` `<prior>` `<next>` `<insert>` `<deletechar>` `<f1>`..`<f12>` with
+  `S-`, `M-` and `C-` (`S-<right>`, `C-M-<up>`), plus `<backtab>`. Write
+  `RET`, not `<return>`. A word that isn't a key, like `fi`, types its
+  characters one at a time.
+- Use the three standard sizes, and end the case name in the size:
+  `window-split-right-80x24`. 80x24 is the classic terminal; 100x30 is a
+  larger one whose side-by-side windows are exactly 50 columns, the
+  `truncate-partial-width-windows` limit; 200x50 is the only one wider than
+  `split-width-threshold` (160), so `display-buffer` splits to the right
+  there and below at the other sizes (design §13.2). Run window and
+  `display-buffer` cases at all three sizes.
+
+### The environment
+
+Each case runs in a new directory `/tmp/gmacs-oracle-tty-*/home` that holds
+its files and is both the working directory and `$HOME`, so file prompts
+show `~/`. gmacs's side must run cases the same way. `TERM` is
+`xterm-256color` and the locale is `C.UTF-8`.
+
+Emacs runs as `emacs -nw -Q -l harness-tty.el`. `harness-tty.el` applies the
+author's settings from design §2.3 (text mode everywhere, `display-time-mode`
+with the load average, `column-number-mode`, `scroll-conservatively 9999`,
+`scroll-preserve-screen-position`, `tab-width 4`, and so on), visits the
+file, and tells the runner each time Emacs is idle. The runner puts
+`early-load-path/` first in `EMACSLOADPATH` so that native compilation is
+off before Emacs loads any Lisp; see the comments in both files.
+
+## Recordings
+
+`NAME.expected.txt` has one line per screen row, with trailing whitespace
+removed and a wide character written once, as `Grid::to_text()` produces;
+then `--- cursor COL ROW` (0-based); then, if any cell has non-default
+attributes, `--- attrs` with one `ROW START-END ATTRS` line per run of cells
+(`fg=N`/`bg=N` xterm palette indexes, `bold`, `dim`, `italic`, `underline`,
+`inverse`). `TtyExpected::parse` reads it.
+
+### Masking
+
+Every mode line shows the clock and load average, as in
+`(Text) 6:33PM 0.93 -----`. The recordings replace them with `<time>`:
+`mask_screen` replaces the span from the clock through the dashes after the
+load average with `<time>` when it reaches the end of the row. When the span
+ends at a `|` window divider, the replacement is `<time> ---` cut to the
+span's length, so the divider and the next window's mode line stay in
+place. A narrow window may cut the span anywhere; a prefix of it right
+before the window edge is masked the same way. gmacs's tests must apply
+`mask_screen` to their own screen before comparing:
+
+```rust
+let want = TtyExpected::parse(&std::fs::read_to_string(path)?)?;
+assert_eq!(mask_screen(&grid.to_text()), want.screen);
+assert_eq!(grid.cursor, Some(want.cursor));
+```
+
+## Adding a case
+
+1. Write `tests/oracle-tty/cases/NAME-COLSxROWS.case`.
+2. Run `just oracle-tty 'NAME-*'`.
+3. Read `NAME-*.expected.txt` and check that the screen shows what the
+   description says.
+4. Check that it is reproducible with
+   `cargo run -p gmacs-oracle --bin oracle-tty -- --check tests/oracle-tty/cases/NAME-*.case`,
+   and commit both files.
+
+Things the oracle can't record reliably:
+
+- Transient messages such as `[Complete, but not unique]`. They block Emacs
+  for `minibuffer-message-timeout` (2 s), and the runner captures the screen
+  only once Emacs is idle again, after they are gone.
+- Keys that end in the middle of a key sequence (`C-x` alone): after
+  `echo-keystrokes` (1 s) Emacs echoes the prefix, so the screen depends on
+  timing.
+- Characters whose width the terminal and Emacs disagree on: emoji ZWJ
+  sequences, flags, variation selectors and the soft hyphen. Emacs writes
+  them as it measures them, `vt100` measures them differently, and the
+  recorded screen reflects the emulator, not Emacs. The cases use only
+  characters both agree on.

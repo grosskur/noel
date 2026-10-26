@@ -1,0 +1,9 @@
+# C-x = shows a message in the echo area.
+--- file notes.txt
+First line of the notes.
+Second line.
+
+Fourth line, after a blank one.
+--- keys
+C-x =
+--- size 80x24

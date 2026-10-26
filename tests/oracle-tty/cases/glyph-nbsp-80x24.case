@@ -1,0 +1,5 @@
+# A no-break space shows as a space in the nobreak-space face.
+--- file nbsp.txt
+a b
+price: 10 EUR
+--- size 80x24

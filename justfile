@@ -47,6 +47,24 @@ check: fmt-check lint layering test
 bench:
     cargo bench --workspace
 
+# Record terminal oracle screens with Emacs 30.1 (design §24.5): `just oracle-tty 'window-*'`.
+oracle-tty pattern="*":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    version=$(emacs --version 2>/dev/null | head -n 1 || true)
+    if [ "$version" != "GNU Emacs 30.1" ]; then
+        echo "error: the terminal oracle needs GNU Emacs 30.1, found: ${version:-no emacs on PATH}" >&2
+        exit 1
+    fi
+    pattern={{ quote(pattern) }}
+    shopt -s nullglob
+    cases=(tests/oracle-tty/cases/$pattern.case)
+    if [ ${#cases[@]} -eq 0 ]; then
+        echo "error: no cases match tests/oracle-tty/cases/$pattern.case" >&2
+        exit 1
+    fi
+    cargo run -q -p gmacs-oracle --bin oracle-tty -- "${cases[@]}"
+
 # Download the Emacs source pinned in third_party/emacs-version.txt.
 fetch-emacs dest="third_party/emacs":
     #!/usr/bin/env bash

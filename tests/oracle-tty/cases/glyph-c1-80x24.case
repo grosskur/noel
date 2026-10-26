@@ -1,0 +1,4 @@
+# C1 control characters show as octal escapes; point after the first.
+--- file c1.txt
+c1 <point>   end
+--- size 80x24

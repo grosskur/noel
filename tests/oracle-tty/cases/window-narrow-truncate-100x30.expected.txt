@@ -1,0 +1,66 @@
+row 1: abcdefghijabcdefghijabcdefghijabcdefghija\|row 1: abcdefghijabcdefghijabcdefghijabcdefghijab\
+bcdefghijabcdefghijabcdefghij                    |cdefghijabcdefghijabcdefghij
+row 2: abcdefghijabcdefghijabcdefghijabcdefghija\|row 2: abcdefghijabcdefghijabcdefghijabcdefghijab\
+bcdefghijabcdefghijabcdefghij                    |cdefghijabcdefghijabcdefghij
+row 3: abcdefghijabcdefghijabcdefghijabcdefghija\|row 3: abcdefghijabcdefghijabcdefghijabcdefghijab\
+bcdefghijabcdefghijabcdefghij                    |cdefghijabcdefghijabcdefghij
+row 4: abcdefghijabcdefghijabcdefghijabcdefghija\|row 4: abcdefghijabcdefghijabcdefghijabcdefghijab\
+bcdefghijabcdefghijabcdefghij                    |cdefghijabcdefghijabcdefghij
+row 5: abcdefghijabcdefghijabcdefghijabcdefghija\|row 5: abcdefghijabcdefghijabcdefghijabcdefghijab\
+bcdefghijabcdefghijabcdefghij                    |cdefghijabcdefghijabcdefghij
+                                                 |
+                                                 |
+                                                 |
+                                                 |
+                                                 |
+                                                 |
+                                                 |
+                                                 |
+                                                 |
+                                                 |
+                                                 |
+                                                 |
+                                                 |
+                                                 |
+                                                 |
+                                                 |
+                                                 |
+                                                 |
+-UU-:---  F1  narrow.txt     All   (1,0)      (Te|-UU-:---  F1  narrow.txt     All   (1,0)      (Tex
+
+--- cursor 0 0
+--- attrs
+0 49-49 fg=252 bg=239
+1 49-49 fg=252 bg=239
+2 49-49 fg=252 bg=239
+3 49-49 fg=252 bg=239
+4 49-49 fg=252 bg=239
+5 49-49 fg=252 bg=239
+6 49-49 fg=252 bg=239
+7 49-49 fg=252 bg=239
+8 49-49 fg=252 bg=239
+9 49-49 fg=252 bg=239
+10 49-49 fg=252 bg=239
+11 49-49 fg=252 bg=239
+12 49-49 fg=252 bg=239
+13 49-49 fg=252 bg=239
+14 49-49 fg=252 bg=239
+15 49-49 fg=252 bg=239
+16 49-49 fg=252 bg=239
+17 49-49 fg=252 bg=239
+18 49-49 fg=252 bg=239
+19 49-49 fg=252 bg=239
+20 49-49 fg=252 bg=239
+21 49-49 fg=252 bg=239
+22 49-49 fg=252 bg=239
+23 49-49 fg=252 bg=239
+24 49-49 fg=252 bg=239
+25 49-49 fg=252 bg=239
+26 49-49 fg=252 bg=239
+27 49-49 fg=252 bg=239
+28 0-13 fg=0 bg=250
+28 14-25 fg=0 bg=250 bold
+28 26-48 fg=0 bg=250
+28 49-63 fg=252 bg=239
+28 64-75 fg=252 bg=239 bold
+28 76-99 fg=252 bg=239

@@ -1,0 +1,10 @@
+# C-h k C-f shows *Help* in a new window below, or to the right at 200
+# columns; the old window stays selected.
+--- file notes.txt
+First line of the notes.
+Second line.
+
+Fourth line, after a blank one.
+--- keys
+C-h k C-f
+--- size 200x50

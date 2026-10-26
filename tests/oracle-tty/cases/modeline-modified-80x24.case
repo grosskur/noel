@@ -1,0 +1,9 @@
+# Typing a character marks the buffer modified: ** in the mode line.
+--- file notes.txt
+First line of the notes.
+Second line.
+
+Fourth line, after a blank one.
+--- keys
+x
+--- size 80x24

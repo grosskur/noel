@@ -1,0 +1,32 @@
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx^\
+Aend
+yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy^A\
+end
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+-UU-:---  F1  ctl.txt        All   (1,0)      (Text) <time>
+
+--- cursor 0 0
+--- attrs
+0 78-78 fg=6
+1 0-0 fg=6
+2 77-78 fg=6
+22 0-13 fg=0 bg=250
+22 14-25 fg=0 bg=250 bold
+22 26-79 fg=0 bg=250

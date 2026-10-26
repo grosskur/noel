@@ -1,0 +1,9 @@
+# C-b at the start of the buffer: Beginning of buffer.
+--- file notes.txt
+First line of the notes.
+Second line.
+
+Fourth line, after a blank one.
+--- keys
+C-b
+--- size 80x24

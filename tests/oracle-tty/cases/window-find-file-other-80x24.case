@@ -1,0 +1,12 @@
+# C-x 4 f splits below at 80 and 100 columns and to the right at 200 (split-
+# width-threshold 160).
+--- file notes.txt
+First line of the notes.
+Second line.
+
+Fourth line, after a blank one.
+--- file other.txt
+This is other.txt.
+--- keys
+C-x 4 f other.txt RET
+--- size 80x24

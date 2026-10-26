@@ -1,0 +1,9 @@
+# C-x 3 twice: three side-by-side windows; the two 20-column ones truncate
+# long lines.
+--- file narrow.txt
+row 1: abcdefghijabcdefghijabcdefghij
+row 2: abcdefghijabcdefghijabcdefghij
+row 3: abcdefghijabcdefghijabcdefghij
+--- keys
+C-x 3 C-x 3
+--- size 80x24

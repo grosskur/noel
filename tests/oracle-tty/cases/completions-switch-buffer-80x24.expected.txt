@@ -1,0 +1,37 @@
+First line of the notes.
+Second line.
+
+Fourth line, after a blank one.
+
+
+
+
+
+
+
+
+
+
+
+-UU-:---  F1  notes.txt      All   (1,0)      (Text) <time>
+Type M-RET on a completion to select it.
+Type M-<down> or M-<up> to move point between completions.
+
+2 possible completions:
+*Messages*
+*scratch*
+-UUU:%*-d  F1  *Completions*   All   (1,0)      (Completion List) <time>
+Switch to buffer (default *scratch*):
+--- cursor 38 23
+--- attrs
+15 0-13 fg=0 bg=250
+15 14-25 fg=0 bg=250 bold
+15 26-79 fg=0 bg=250
+16 5-9 fg=152 bg=236
+17 5-12 fg=152 bg=236
+17 17-22 fg=152 bg=236
+19 0-23 fg=249
+22 0-14 fg=252 bg=239
+22 15-27 fg=252 bg=239 bold
+22 28-79 fg=252 bg=239
+23 0-37 fg=6

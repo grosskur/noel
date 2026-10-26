@@ -1,0 +1,9 @@
+# Modified and then read-only: %* in the mode line.
+--- file notes.txt
+First line of the notes.
+Second line.
+
+Fourth line, after a blank one.
+--- keys
+x C-x C-q
+--- size 80x24

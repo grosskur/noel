@@ -1,0 +1,9 @@
+# C-x b TAB TAB lists the other buffers.
+--- file notes.txt
+First line of the notes.
+Second line.
+
+Fourth line, after a blank one.
+--- keys
+C-x b TAB TAB
+--- size 80x24

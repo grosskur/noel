@@ -1,0 +1,8 @@
+# Visiting a short ASCII file: the mode line shows -UU-:---, F1, the buffer
+# name, All, (1,0), (Text) and the clock.
+--- file notes.txt
+First line of the notes.
+Second line.
+
+Fourth line, after a blank one.
+--- size 80x24

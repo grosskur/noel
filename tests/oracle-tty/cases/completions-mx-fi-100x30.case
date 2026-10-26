@@ -1,0 +1,5 @@
+# M-x fi TAB shows *Completions* above the minibuffer, as tall as it needs
+# to be.
+--- keys
+M-x fi TAB
+--- size 100x30

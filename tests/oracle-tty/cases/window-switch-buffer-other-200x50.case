@@ -1,0 +1,9 @@
+# C-x 4 b *scratch* RET shows *scratch* in a new window, selected.
+--- file notes.txt
+First line of the notes.
+Second line.
+
+Fourth line, after a blank one.
+--- keys
+C-x 4 b *scratch* RET
+--- size 200x50

@@ -1,0 +1,364 @@
+
+
+
+
+
+
+
+
+-UUU:---  F1  *scratch*      All   (1,0)      (Text) <time>
+Type M-RET on a completion to select it.
+Type M-<down> or M-<up> to move point between completions.
+
+138 possible completions:
+f90-mode                                         faceup-clean-buffer                              faceup-render-view-buffer                        faceup-view-buffer
+faceup-write-file                                feedmail-queue-reminder                          feedmail-run-the-queue                           feedmail-run-the-queue-global-prompt
+feedmail-run-the-queue-no-prompts                fetch-bytecode (ignore)                          ff-find-other-file                               ff-find-other-file-other-window
+ff-find-related-file (ff-find-other-file)        ff-get-other-file                                ffap (find-file-at-point)                        ffap-at-mouse
+ffap-bindings                                    ffap-menu                                        ffap-next                                        fido-mode
+fido-vertical-mode                               file-cache-add-directory                         file-cache-add-directory-list                    file-cache-add-directory-recursively
+file-cache-add-directory-using-find              file-cache-add-directory-using-locate            file-cache-add-file                              file-cache-minibuffer-complete
+file-name-shadow-mode                            file-notify-handle-event                         fill-individual-paragraphs                       fill-nonuniform-paragraphs
+fill-paragraph (M-q)                             fill-region                                      fill-region-as-paragraph                         find-alternate-file (C-x C-v)
+find-alternate-file-other-window                 find-dired                                       find-dired-with-command                          find-face-definition
+find-file (C-x C-f)                              find-file-at-point                               find-file-existing                               find-file-literally
+find-file-other-frame (C-x 5 C-f)                find-file-other-tab (C-x t C-f)                  find-file-other-window (C-x 4 C-f)               find-file-read-only (C-x C-r)
+find-file-read-only-other-frame (C-x 5 r)        find-file-read-only-other-tab (C-x t C-r)        find-file-read-only-other-window (C-x 4 r)       find-function
+find-function-at-point                           find-function-on-key                             find-function-on-key-other-frame                 find-function-on-key-other-window
+find-function-other-frame                        find-function-other-window                       find-grep (grep-find)                            find-grep-dired
+find-library                                     find-library-other-frame                         find-library-other-window                        find-lisp-find-dired
+find-lisp-find-dired-filter                      find-lisp-find-dired-subdirectories              find-lisp-find-dired-subdirs-other-window        find-name-dired
+find-sibling-file                                find-tag-noselect                                find-variable                                    find-variable-at-point
+find-variable-other-frame                        find-variable-other-window                       finder-by-keyword (C-h p)                        finder-commentary
+finder-list-keywords                             finger                                           first-completion                                 first-error
+fit-frame-to-buffer                              fit-window-to-buffer (C-x w -)                   fixup-whitespace                                 flush-lines
+flymake-mode                                     flyspell-buffer                                  flyspell-mode                                    flyspell-prog-mode
+flyspell-region                                  follow-delete-other-windows-and-split            follow-mode                                      follow-scroll-down
+follow-scroll-down-window                        follow-scroll-up                                 follow-scroll-up-window                          font-lock-debug-fontify
+font-lock-fontify-block                          font-lock-fontify-buffer                         font-lock-mode                                   font-lock-update (C-x x f)
+font-show-log                                    footnote-mode                                    format-decode-buffer                             format-decode-region
+format-encode-buffer                             format-encode-region                             format-find-file                                 format-insert-file
+format-write-file                                forms-find-file                                  forms-find-file-other-window                     forms-mode
+fortran-mode                                     fortune                                          fortune-add-fortune                              fortune-compile
+fortune-from-region                              fortune-message                                  fortune-to-signature                             forward-button
+forward-char (C-f)                               forward-line                                     forward-list (C-M-n)                             forward-page (C-x ])
+forward-paragraph (M-})                          forward-same-syntax                              forward-sentence (M-e)                           forward-sexp (C-M-f)
+forward-symbol                                   forward-to-indentation                           forward-to-word                                  forward-whitespace
+forward-word (M-f)                               frameset-to-register (C-x r f)                   ftp                                              full-calc
+full-calc-keypad                                 fundamental-mode
+-UUU:%*-d  F1  *Completions*   All   (1,0)      (Completion List) <time>
+M-x f
+--- cursor 5 49
+--- attrs
+8 0-13 fg=0 bg=250
+8 14-25 fg=0 bg=250 bold
+8 26-199 fg=0 bg=250
+9 5-9 fg=152 bg=236
+10 5-12 fg=152 bg=236
+10 17-22 fg=152 bg=236
+12 0-25 fg=249
+13 0-0 fg=152
+13 1-1 bold
+13 49-49 fg=152
+13 50-50 bold
+13 98-98 fg=152
+13 99-99 bold
+13 147-147 fg=152
+13 148-148 bold
+14 0-0 fg=152
+14 1-1 bold
+14 49-49 fg=152
+14 50-50 bold
+14 98-98 fg=152
+14 99-99 bold
+14 147-147 fg=152
+14 148-148 bold
+15 0-0 fg=152
+15 1-1 bold
+15 49-49 fg=152
+15 50-50 bold
+15 63-71 fg=249 italic
+15 98-98 fg=152
+15 99-99 bold
+15 147-147 fg=152
+15 148-148 bold
+16 0-0 fg=152
+16 1-1 bold
+16 20-40 fg=249 italic
+16 49-49 fg=152
+16 50-50 bold
+16 98-98 fg=152
+16 99-99 bold
+16 102-122 fg=249 italic
+16 147-147 fg=152
+16 148-148 bold
+17 0-0 fg=152
+17 1-1 bold
+17 49-49 fg=152
+17 50-50 bold
+17 98-98 fg=152
+17 99-99 bold
+17 147-147 fg=152
+17 148-148 bold
+18 0-0 fg=152
+18 1-1 bold
+18 49-49 fg=152
+18 50-50 bold
+18 98-98 fg=152
+18 99-99 bold
+18 147-147 fg=152
+18 148-148 bold
+19 0-0 fg=152
+19 1-1 bold
+19 49-49 fg=152
+19 50-50 bold
+19 98-98 fg=152
+19 99-99 bold
+19 147-147 fg=152
+19 148-148 bold
+20 0-0 fg=152
+20 1-1 bold
+20 49-49 fg=152
+20 50-50 bold
+20 98-98 fg=152
+20 99-99 bold
+20 147-147 fg=152
+20 148-148 bold
+21 0-0 fg=152
+21 1-1 bold
+21 14-19 fg=249 italic
+21 49-49 fg=152
+21 50-50 bold
+21 98-98 fg=152
+21 99-99 bold
+21 147-147 fg=152
+21 148-148 bold
+21 166-175 fg=249 italic
+22 0-0 fg=152
+22 1-1 bold
+22 49-49 fg=152
+22 50-50 bold
+22 98-98 fg=152
+22 99-99 bold
+22 147-147 fg=152
+22 148-148 bold
+23 0-0 fg=152
+23 1-1 bold
+23 9-18 fg=249 italic
+23 49-49 fg=152
+23 50-50 bold
+23 98-98 fg=152
+23 99-99 bold
+23 147-147 fg=152
+23 148-148 bold
+24 0-0 fg=152
+24 1-1 bold
+24 21-32 fg=249 italic
+24 49-49 fg=152
+24 50-50 bold
+24 68-79 fg=249 italic
+24 98-98 fg=152
+24 99-99 bold
+24 120-131 fg=249 italic
+24 147-147 fg=152
+24 148-148 bold
+24 166-175 fg=249 italic
+25 0-0 fg=152
+25 1-1 bold
+25 31-40 fg=249 italic
+25 49-49 fg=152
+25 50-50 bold
+25 78-89 fg=249 italic
+25 98-98 fg=152
+25 99-99 bold
+25 130-139 fg=249 italic
+25 147-147 fg=152
+25 148-148 bold
+26 0-0 fg=152
+26 1-1 bold
+26 49-49 fg=152
+26 50-50 bold
+26 98-98 fg=152
+26 99-99 bold
+26 147-147 fg=152
+26 148-148 bold
+27 0-0 fg=152
+27 1-1 bold
+27 49-49 fg=152
+27 50-50 bold
+27 98-98 fg=152
+27 99-99 bold
+27 107-118 fg=249 italic
+27 147-147 fg=152
+27 148-148 bold
+28 0-0 fg=152
+28 1-1 bold
+28 49-49 fg=152
+28 50-50 bold
+28 98-98 fg=152
+28 99-99 bold
+28 147-147 fg=152
+28 148-148 bold
+29 0-0 fg=152
+29 1-1 bold
+29 49-49 fg=152
+29 50-50 bold
+29 98-98 fg=152
+29 99-99 bold
+29 147-147 fg=152
+29 148-148 bold
+30 0-0 fg=152
+30 1-1 bold
+30 49-49 fg=152
+30 50-50 bold
+30 98-98 fg=152
+30 99-99 bold
+30 147-147 fg=152
+30 148-148 bold
+31 0-0 fg=152
+31 1-1 bold
+31 49-49 fg=152
+31 50-50 bold
+31 98-98 fg=152
+31 99-99 bold
+31 115-122 fg=249 italic
+31 147-147 fg=152
+31 148-148 bold
+32 0-0 fg=152
+32 1-1 bold
+32 49-49 fg=152
+32 50-50 bold
+32 98-98 fg=152
+32 99-99 bold
+32 147-147 fg=152
+32 148-148 bold
+33 0-0 fg=152
+33 1-1 bold
+33 49-49 fg=152
+33 50-50 bold
+33 69-78 fg=249 italic
+33 98-98 fg=152
+33 99-99 bold
+33 147-147 fg=152
+33 148-148 bold
+34 0-0 fg=152
+34 1-1 bold
+34 49-49 fg=152
+34 50-50 bold
+34 98-98 fg=152
+34 99-99 bold
+34 147-147 fg=152
+34 148-148 bold
+35 0-0 fg=152
+35 1-1 bold
+35 49-49 fg=152
+35 50-50 bold
+35 98-98 fg=152
+35 99-99 bold
+35 147-147 fg=152
+35 148-148 bold
+36 0-0 fg=152
+36 1-1 bold
+36 49-49 fg=152
+36 50-50 bold
+36 98-98 fg=152
+36 99-99 bold
+36 147-147 fg=152
+36 148-148 bold
+37 0-0 fg=152
+37 1-1 bold
+37 49-49 fg=152
+37 50-50 bold
+37 98-98 fg=152
+37 99-99 bold
+37 147-147 fg=152
+37 148-148 bold
+37 163-172 fg=249 italic
+38 0-0 fg=152
+38 1-1 bold
+38 49-49 fg=152
+38 50-50 bold
+38 98-98 fg=152
+38 99-99 bold
+38 147-147 fg=152
+38 148-148 bold
+39 0-0 fg=152
+39 1-1 bold
+39 49-49 fg=152
+39 50-50 bold
+39 98-98 fg=152
+39 99-99 bold
+39 147-147 fg=152
+39 148-148 bold
+40 0-0 fg=152
+40 1-1 bold
+40 49-49 fg=152
+40 50-50 bold
+40 98-98 fg=152
+40 99-99 bold
+40 147-147 fg=152
+40 148-148 bold
+41 0-0 fg=152
+41 1-1 bold
+41 49-49 fg=152
+41 50-50 bold
+41 98-98 fg=152
+41 99-99 bold
+41 147-147 fg=152
+41 148-148 bold
+42 0-0 fg=152
+42 1-1 bold
+42 49-49 fg=152
+42 50-50 bold
+42 98-98 fg=152
+42 99-99 bold
+42 147-147 fg=152
+42 148-148 bold
+43 0-0 fg=152
+43 1-1 bold
+43 12-17 fg=249 italic
+43 49-49 fg=152
+43 50-50 bold
+43 98-98 fg=152
+43 99-99 bold
+43 110-117 fg=249 italic
+43 147-147 fg=152
+43 148-148 bold
+43 159-166 fg=249 italic
+44 0-0 fg=152
+44 1-1 bold
+44 17-22 fg=249 italic
+44 49-49 fg=152
+44 50-50 bold
+44 98-98 fg=152
+44 99-99 bold
+44 114-119 fg=249 italic
+44 147-147 fg=152
+44 148-148 bold
+44 159-166 fg=249 italic
+45 0-0 fg=152
+45 1-1 bold
+45 49-49 fg=152
+45 50-50 bold
+45 98-98 fg=152
+45 99-99 bold
+45 147-147 fg=152
+45 148-148 bold
+46 0-0 fg=152
+46 1-1 bold
+46 12-17 fg=249 italic
+46 49-49 fg=152
+46 50-50 bold
+46 69-78 fg=249 italic
+46 98-98 fg=152
+46 99-99 bold
+46 147-147 fg=152
+46 148-148 bold
+47 0-0 fg=152
+47 1-1 bold
+47 49-49 fg=152
+47 50-50 bold
+48 0-14 fg=252 bg=239
+48 15-27 fg=252 bg=239 bold
+48 28-199 fg=252 bg=239
+49 0-3 fg=6

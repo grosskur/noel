@@ -1,0 +1,9 @@
+# C-h k C-f, then q in the help window deletes it.
+--- file notes.txt
+First line of the notes.
+Second line.
+
+Fourth line, after a blank one.
+--- keys
+C-h k C-f C-x o q
+--- size 80x24

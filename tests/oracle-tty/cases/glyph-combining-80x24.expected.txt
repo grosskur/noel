@@ -1,0 +1,29 @@
+café ö ǻ end
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+-UUU:---  F1  comb.txt       All   (1,6)      (Text) <time>
+
+--- cursor 6 0
+--- attrs
+22 0-13 fg=0 bg=250
+22 14-25 fg=0 bg=250 bold
+22 26-79 fg=0 bg=250

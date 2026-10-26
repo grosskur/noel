@@ -1,0 +1,4 @@
+# Control characters show as ^A, ^L, ^[ and DEL as ^?; point after ^L.
+--- file ctl.txt
+ctl  <point>   end
+--- size 80x24

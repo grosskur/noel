@@ -1,0 +1,29 @@
+line 132
+line 133
+line 134
+line 135
+line 136
+line 137
+line 138
+line 139
+line 140
+line 141
+line 142
+line 143
+line 144
+line 145
+line 146
+line 147
+line 148
+line 149
+line 150
+
+
+
+-UU-:---  F1  long.txt       Bot   (151,0)    (Text) <time>
+Mark set
+--- cursor 0 19
+--- attrs
+22 0-13 fg=0 bg=250
+22 14-25 fg=0 bg=250 bold
+22 26-79 fg=0 bg=250

@@ -1,0 +1,4 @@
+# A file with non-ASCII text has a UTF-8 buffer coding: -UUU:.
+--- file cafe.txt
+naïve café
+--- size 80x24

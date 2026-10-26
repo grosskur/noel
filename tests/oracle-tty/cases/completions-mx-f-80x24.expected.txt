@@ -1,0 +1,71 @@
+
+
+
+-UUU:---  F1  *scratch*      All   (1,0)      (Text) <time>
+ff-find-related-file (ff-find-other-file)
+ff-get-other-file
+ffap (find-file-at-point)
+ffap-at-mouse
+ffap-bindings
+ffap-menu
+ffap-next
+fido-mode
+fido-vertical-mode
+file-cache-add-directory
+file-cache-add-directory-list
+file-cache-add-directory-recursively
+file-cache-add-directory-using-find
+file-cache-add-directory-using-locate
+file-cache-add-file
+file-cache-minibuffer-complete
+file-name-shadow-mode
+file-notify-handle-event
+-UUU:%*-d  F1  *Completions*   14%   (17,0)     (Completion List) <time>
+M-x f
+--- cursor 5 23
+--- attrs
+3 0-13 fg=0 bg=250
+3 14-25 fg=0 bg=250 bold
+3 26-79 fg=0 bg=250
+4 0-0 fg=152
+4 1-1 bold
+4 20-40 fg=249 italic
+5 0-0 fg=152
+5 1-1 bold
+6 0-0 fg=152
+6 1-1 bold
+6 4-24 fg=249 italic
+7 0-0 fg=152
+7 1-1 bold
+8 0-0 fg=152
+8 1-1 bold
+9 0-0 fg=152
+9 1-1 bold
+10 0-0 fg=152
+10 1-1 bold
+11 0-0 fg=152
+11 1-1 bold
+12 0-0 fg=152
+12 1-1 bold
+13 0-0 fg=152
+13 1-1 bold
+14 0-0 fg=152
+14 1-1 bold
+15 0-0 fg=152
+15 1-1 bold
+16 0-0 fg=152
+16 1-1 bold
+17 0-0 fg=152
+17 1-1 bold
+18 0-0 fg=152
+18 1-1 bold
+19 0-0 fg=152
+19 1-1 bold
+20 0-0 fg=152
+20 1-1 bold
+21 0-0 fg=152
+21 1-1 bold
+22 0-14 fg=252 bg=239
+22 15-27 fg=252 bg=239 bold
+22 28-79 fg=252 bg=239
+23 0-3 fg=6

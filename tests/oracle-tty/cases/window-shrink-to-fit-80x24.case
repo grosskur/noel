@@ -1,0 +1,8 @@
+# C-x 2 C-x - shrinks the upper window to fit a 3-line buffer.
+--- file short.txt
+one
+two
+three
+--- keys
+C-x 2 C-x -
+--- size 80x24

@@ -1,0 +1,54 @@
+line 1                                  |line 1
+line 2                                  |line 2
+line 3                                  |line 3
+line 4                                  |line 4
+line 5                                  |line 5
+line 6                                  |line 6
+line 7                                  |line 7
+line 8                                  |line 8
+line 9                                  |line 9
+line 10                                 |line 10
+line 11                                 |line 11
+line 12                                 |line 12
+line 13                                 |line 13
+line 14                                 |line 14
+line 15                                 |line 15
+line 16                                 |line 16
+line 17                                 |line 17
+line 18                                 |line 18
+line 19                                 |line 19
+line 20                                 |line 20
+line 21                                 |line 21
+line 22                                 |line 22
+-UU-:---  F1  long.txt       Top   (1,0)|-UU-:---  F1  long.txt       Top   (1,0
+
+--- cursor 0 0
+--- attrs
+0 40-40 fg=252 bg=239
+1 40-40 fg=252 bg=239
+2 40-40 fg=252 bg=239
+3 40-40 fg=252 bg=239
+4 40-40 fg=252 bg=239
+5 40-40 fg=252 bg=239
+6 40-40 fg=252 bg=239
+7 40-40 fg=252 bg=239
+8 40-40 fg=252 bg=239
+9 40-40 fg=252 bg=239
+10 40-40 fg=252 bg=239
+11 40-40 fg=252 bg=239
+12 40-40 fg=252 bg=239
+13 40-40 fg=252 bg=239
+14 40-40 fg=252 bg=239
+15 40-40 fg=252 bg=239
+16 40-40 fg=252 bg=239
+17 40-40 fg=252 bg=239
+18 40-40 fg=252 bg=239
+19 40-40 fg=252 bg=239
+20 40-40 fg=252 bg=239
+21 40-40 fg=252 bg=239
+22 0-13 fg=0 bg=250
+22 14-25 fg=0 bg=250 bold
+22 26-39 fg=0 bg=250
+22 40-54 fg=252 bg=239
+22 55-66 fg=252 bg=239 bold
+22 67-79 fg=252 bg=239

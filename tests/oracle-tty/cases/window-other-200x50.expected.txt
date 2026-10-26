@@ -1,0 +1,58 @@
+line 1
+line 2
+line 3
+line 4
+line 5
+line 6
+line 7
+line 8
+line 9
+line 10
+line 11
+line 12
+line 13
+line 14
+line 15
+line 16
+line 17
+line 18
+line 19
+line 20
+line 21
+line 22
+line 23
+line 24
+-UU-:---  F1  long.txt       Top   (4,0)      (Text) <time>
+line 1
+line 2
+line 3
+line 4
+line 5
+line 6
+line 7
+line 8
+line 9
+line 10
+line 11
+line 12
+line 13
+line 14
+line 15
+line 16
+line 17
+line 18
+line 19
+line 20
+line 21
+line 22
+line 23
+-UU-:---  F1  long.txt       Top   (5,0)      (Text) <time>
+
+--- cursor 0 29
+--- attrs
+24 0-13 fg=252 bg=239
+24 14-25 fg=252 bg=239 bold
+24 26-199 fg=252 bg=239
+48 0-13 fg=0 bg=250
+48 14-25 fg=0 bg=250 bold
+48 26-199 fg=0 bg=250

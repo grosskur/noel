@@ -1,0 +1,12 @@
+# After C-x 2, C-x 4 f reuses the other window at 80 and 100 columns, but
+# splits the selected one to the right at 200.
+--- file notes.txt
+First line of the notes.
+Second line.
+
+Fourth line, after a blank one.
+--- file other.txt
+This is other.txt.
+--- keys
+C-x 2 C-x 4 f other.txt RET
+--- size 200x50

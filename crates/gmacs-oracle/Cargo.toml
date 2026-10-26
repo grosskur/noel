@@ -9,3 +9,5 @@ publish.workspace = true
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
+rustix = { workspace = true, features = ["pty", "termios", "process", "fs", "stdio", "event"] }
+vt100.workspace = true

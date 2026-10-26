@@ -1,0 +1,5 @@
+# Zero-width and format characters (U+200B, U+200D, U+200E, U+FEFF) show as
+# a space in the glyphless-char face.
+--- file zw.txt
+zwsp [​] zwj [‍] lrm [‎] bom [﻿] end
+--- size 80x24

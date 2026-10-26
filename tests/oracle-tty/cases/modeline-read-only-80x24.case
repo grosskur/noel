@@ -1,0 +1,9 @@
+# C-x C-q makes the buffer read-only: %% in the mode line and a message.
+--- file notes.txt
+First line of the notes.
+Second line.
+
+Fourth line, after a blank one.
+--- keys
+C-x C-q
+--- size 80x24

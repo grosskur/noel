@@ -1,0 +1,29 @@
+word word word word word word word word word word
+para 8: word word word word word word word word word word word word word word w\
+ord word word word word word word word word word word word word word word word \
+word word word word word word word word word word
+para 9: word word word word word word word word word word word word word word w\
+ord word word word word word word word word word word word word word word word \
+word word word word word word word word word word
+para 10: word word word word word word word word word word word word word word \
+word word word word word word word word word word word word word word word word\
+ word word word word word word word word word word
+para 11: word word word word word word word word word word word word word word \
+word word word word word word word word word word word word word word word word\
+ word word word word word word word word word word
+para 12: word word word word word word word word word word word word word word \
+word word word word word word word word word word word word word word word word\
+ word word word word word word word word word word
+para 13: word word word word word word word word word word word word word word \
+word word word word word word word word word word word word word word word word\
+ word word word word word word word word word word
+para 14: word word word word word word word word word word word word word word \
+word word word word word word word word word word word word word word word word\
+ word word word word word word word word word word
+-UU-:---  F1  wrap.txt       23%   (8,158)    (Text) <time>
+
+--- cursor 0 3
+--- attrs
+22 0-13 fg=0 bg=250
+22 14-25 fg=0 bg=250 bold
+22 26-79 fg=0 bg=250

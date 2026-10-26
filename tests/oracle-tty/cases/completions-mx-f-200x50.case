@@ -1,0 +1,5 @@
+# M-x f TAB TAB: the first TAB shows *Completions*, the second scrolls it if
+# it doesn't fit.
+--- keys
+M-x f TAB TAB
+--- size 200x50

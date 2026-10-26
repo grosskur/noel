@@ -1,0 +1,4 @@
+# Combining marks join the preceding character; point after them.
+--- file comb.txt
+café ö<point> ǻ end
+--- size 80x24

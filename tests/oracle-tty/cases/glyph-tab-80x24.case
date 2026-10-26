@@ -1,0 +1,8 @@
+# Tabs expand to the next multiple of tab-width 4; point after a tab.
+--- file tabs.txt
+a	b	c
+	indented
+ab	<point>cd	ef
+1234	5
+abc		x
+--- size 80x24

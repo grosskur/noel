@@ -1,0 +1,4 @@
+# A buffer name longer than 12 columns is not padded.
+--- file a-rather-long-file-name.txt
+text
+--- size 80x24
