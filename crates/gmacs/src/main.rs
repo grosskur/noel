@@ -188,6 +188,16 @@ fn main() -> ExitCode {
         });
     }
 
+    // Queries in the config directory override the built-in ones
+    // (design §15.2).
+    if !args.no_config {
+        let dir = paths
+            .config_file
+            .as_ref()
+            .and_then(|f| f.parent())
+            .map(|d| d.join("queries"));
+        gmacs_syntax::set_query_dir(dir);
+    }
     let options = Options {
         paths,
         cwd,

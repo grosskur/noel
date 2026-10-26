@@ -204,6 +204,35 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
     let rows = layout::rows_from(&ed.buf(b).text, start, height, &p);
     // Faces over ranges of text, lowest priority first.
     let visible = start..rows.last().map_or(start, |r| r.end);
+    // Syntax highlighting: sorted, non-overlapping spans, the lowest
+    // layer.
+    let syntax: Vec<(std::ops::Range<usize>, Face)> = match &ed.buf(b).syntax {
+        Some(st) => {
+            let text = &ed.buf(b).text;
+            gmacs_syntax::highlight(st, text, visible.clone())
+                .into_iter()
+                .map(|sp| {
+                    // A line comment's face covers its newline, as the
+                    // author's syntax-table modes fontify it, so the cell
+                    // after the comment shows it too.
+                    let mut r = sp.range;
+                    if sp.face.starts_with("font-lock-comment") && text.char_at(r.end) == Some('\n')
+                    {
+                        r.end += 1;
+                    }
+                    (r, ed.faces.face(sp.face))
+                })
+                .collect()
+        }
+        None => Vec::new(),
+    };
+    let syntax_face = |pos: usize| -> Option<&Face> {
+        let i = syntax.partition_point(|(r, _)| r.end <= pos);
+        syntax
+            .get(i)
+            .filter(|(r, _)| r.start <= pos)
+            .map(|(_, f)| f)
+    };
     let mut extra_names = ed.isearch_faces(w, visible.clone());
     extra_names.extend(ed.replace_faces(w, visible));
     let extra: Vec<(std::ops::Range<usize>, Face)> = extra_names
@@ -243,6 +272,9 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
                 GlyphKind::Glyphless => glyphless.clone(),
                 _ => Face::default(),
             };
+            if let Some(f) = syntax_face(g.pos) {
+                face = f.merge(&face);
+            }
             if let Some(r) = &region
                 && g.pos >= r.start
                 && g.pos < r.end
@@ -288,7 +320,7 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
         {
             // A face on the newline shows on the one cell after the line,
             // as Emacs draws the newline.
-            let mut face = Face::default();
+            let mut face = syntax_face(eol).cloned().unwrap_or_default();
             if let Some(f) = ed.buf(b).overlay_face_at(eol) {
                 face = face.merge(&faces.face(f));
             }

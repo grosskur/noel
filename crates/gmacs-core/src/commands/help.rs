@@ -13,6 +13,13 @@ pub fn commands() -> Vec<CommandSpec> {
     let n = CmdFlags::NONE;
     vec![
         cmd!(
+            "gmacs-reload-queries",
+            gmacs_reload_queries,
+            n,
+            "",
+            "Compile the highlight queries again, reading the ones in\n~/.config/gmacs/queries afresh. Problems are listed in *Warnings*."
+        ),
+        cmd!(
             "describe-key",
             describe_key,
             n,
@@ -329,6 +336,24 @@ pub fn where_is(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     Ok(())
 }
 
+/// `M-x gmacs-reload-queries`: compiles the highlight queries again,
+/// reading the override directory afresh (design §15.2).
+pub fn gmacs_reload_queries(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let errors = gmacs_syntax::reload_queries();
+    ed.needs_redisplay = true;
+    if errors.is_empty() {
+        ed.message("Reloaded the highlight queries");
+    } else {
+        let n = errors.len();
+        crate::config::show_warnings(ed, &errors);
+        ed.message(format!(
+            "Reloaded the highlight queries, with {n} problem{}",
+            if n == 1 { "" } else { "s" }
+        ));
+    }
+    Ok(())
+}
+
 pub fn describe_mode(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let mode = ed.cur().mode;
     let mut s = format!(
@@ -368,4 +393,34 @@ C-h v  describe a setting (describe-variable)\n\
 C-h w  say which keys run a command (where-is)\n";
     show_help(ed, text);
     Ok(())
+}
+// gmacs-reload-queries is gmacs's own; the oracle can't cover it. The
+// override directory is global, so this test only overrides Diff, which
+// no other test highlights.
+#[cfg(test)]
+mod tests {
+    use crate::testing::Harness;
+
+    #[test]
+    fn reload_queries_reports_problems() {
+        let mut h = Harness::new();
+        let dir = h.dir.path().join("queries");
+        std::fs::create_dir_all(dir.join("diff")).unwrap();
+        std::fs::write(dir.join("diff/highlights.scm"), "(no_such_node) @keyword\n").unwrap();
+        gmacs_syntax::set_query_dir(Some(dir.clone()));
+        h.type_keys("M-x g m a c s - r e l o a d - q u e r i e s RET");
+        assert_eq!(
+            h.message().as_deref(),
+            Some("Reloaded the highlight queries, with 1 problem")
+        );
+        assert!(h.ed.buffers.values().any(|b| b.name == "*Warnings*"));
+        std::fs::write(dir.join("diff/highlights.scm"), "(comment) @comment\n").unwrap();
+        h.type_keys("M-x g m a c s - r e l o a d - q u e r i e s RET");
+        assert_eq!(
+            h.message().as_deref(),
+            Some("Reloaded the highlight queries")
+        );
+        gmacs_syntax::set_query_dir(None);
+        gmacs_syntax::reload_queries();
+    }
 }

@@ -1,0 +1,17 @@
+# A TypeScript file in typescript-mode, highlighted
+--- file main.ts
+import { readFile } from "fs";
+
+interface Item {
+  name: string;
+  count: number;
+}
+
+export async function load(path: string): Promise<Item[]> {
+  const text = await readFile(path, "utf8");
+  return JSON.parse(text) as Item[];
+}
+--- mode typescript-mode
+--- keys
+
+--- size 80x24

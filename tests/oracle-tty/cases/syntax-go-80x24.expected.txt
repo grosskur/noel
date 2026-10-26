@@ -1,0 +1,46 @@
+package main
+
+import "fmt"
+
+// Greet says hello.
+func Greet(name string) string {
+    return fmt.Sprintf("hello, %s", name)
+}
+
+const answer = 42
+
+var debug = true
+
+
+
+
+
+
+
+
+
+
+-UU-:---  F1  main.go        All   (1,0)      (Go) <time>
+
+--- cursor 0 0
+--- attrs
+0 0-6 fg=14
+2 0-5 fg=14
+2 7-11 fg=216
+4 0-20 fg=208
+5 0-3 fg=14
+5 5-9 fg=117
+5 11-14 fg=222
+5 16-21 fg=120
+5 24-29 fg=120
+6 4-9 fg=14
+6 15-21 fg=117
+6 23-33 fg=216
+9 0-4 fg=14
+9 6-11 fg=122
+11 0-2 fg=14
+11 4-8 fg=222
+11 12-15 fg=122
+22 0-13 fg=0 bg=250
+22 14-25 fg=0 bg=250 bold
+22 26-79 fg=0 bg=250

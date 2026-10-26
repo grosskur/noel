@@ -394,6 +394,13 @@ fn can_suspend() -> bool {
 }
 
 impl Frontend for TtyFrontend {
+    fn waker(&self) -> Option<std::sync::Arc<dyn Fn() + Send + Sync>> {
+        let tx = self.tx.clone();
+        Some(std::sync::Arc::new(move || {
+            let _ = tx.send(Event::Wake);
+        }))
+    }
+
     fn poll(&mut self, deadline: Option<Instant>) -> Poll {
         if let Some(event) = self.lookahead.take() {
             return Poll::Event(event);

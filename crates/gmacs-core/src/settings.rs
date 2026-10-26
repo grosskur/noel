@@ -397,6 +397,8 @@ define_settings! {
         "Columns of tab stops for `tab-to-tab-stop'; nil means every `tab-width' columns.";
     LongLineThreshold: "long-line-threshold", NAT, Global, Value::Int(50_000),
         "Line length beyond which redisplay takes shortcuts and highlighting is turned off.";
+    SyntaxMaxFileSize: "syntax-max-file-size", NAT, Global, Value::Int(5_000_000),
+        "Files larger than this many bytes are not parsed or highlighted.";
     RevertWithoutQuery: "revert-without-query", Kind::StrList, Global, Value::StrList(Vec::new()),
         "File name patterns that `revert-buffer' rereads without asking.";
     SaveInterprogramPasteBeforeKill: "save-interprogram-paste-before-kill", Kind::Bool, Global, Value::Bool(false),
@@ -475,6 +477,7 @@ typed! {
     VisibleBell => bool,
     TabStopList => Vec<String>,
     LongLineThreshold => i64,
+    SyntaxMaxFileSize => i64,
     RevertWithoutQuery => Vec<String>,
     SaveInterprogramPasteBeforeKill => bool,
     InhibitStartupScreen => bool,

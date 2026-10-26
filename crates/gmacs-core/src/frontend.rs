@@ -22,6 +22,8 @@ pub enum Event {
     FocusIn,
     FocusOut,
     Signal(Signal),
+    /// Work finished on another thread (a background parse): look again.
+    Wake,
 }
 
 /// Signals delivered as events (design §21).
@@ -108,6 +110,12 @@ pub trait Frontend {
     /// Reads and clears the quit flag, which the input thread sets as soon
     /// as it decodes `C-g`, before the key itself is delivered (design
     /// §11.6). Long-running commands poll it through `check_quit`.
+    /// A function other threads call to wake the event loop with
+    /// [`Event::Wake`], if the frontend has a queue they can reach.
+    fn waker(&self) -> Option<std::sync::Arc<dyn Fn() + Send + Sync>> {
+        None
+    }
+
     fn take_quit(&mut self) -> bool {
         false
     }

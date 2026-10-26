@@ -1,0 +1,18 @@
+# A Go file in go-mode, highlighted
+--- file main.go
+package main
+
+import "fmt"
+
+// Greet says hello.
+func Greet(name string) string {
+	return fmt.Sprintf("hello, %s", name)
+}
+
+const answer = 42
+
+var debug = true
+--- mode go-mode
+--- keys
+
+--- size 80x24

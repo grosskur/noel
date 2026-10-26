@@ -8,5 +8,6 @@ publish.workspace = true
 
 [dependencies]
 gmacs-core.workspace = true
+gmacs-syntax.workspace = true
 gmacs-tty.workspace = true
 signal-hook.workspace = true

@@ -228,6 +228,7 @@ name = "gmacs"
 version = "0.1.0"
 dependencies = [
  "gmacs-core",
+ "gmacs-syntax",
  "gmacs-tty",
  "signal-hook 0.4.5",
 ]

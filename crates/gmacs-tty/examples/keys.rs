@@ -35,6 +35,7 @@ fn main() -> io::Result<()> {
             Event::FocusIn => "focus in".into(),
             Event::FocusOut => "focus out".into(),
             Event::Signal(signal) => format!("signal {signal:?}"),
+            Event::Wake => "wake".into(),
         });
         let Event::Key(key) = event else {
             continue;

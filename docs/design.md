@@ -1079,8 +1079,15 @@ Notes:
   tree-sitter crate against rope text (verified). Other predicates in copied
   queries are removed or implemented.
 - Precedence follows the tree-sitter highlighting convention the upstream
-  queries are written for: a more deeply nested node wins, and for the same
-  node the earliest pattern wins.
+  queries are written for since tree-sitter-highlight 0.22: a more deeply
+  nested node wins, and for the same node the *last* matching pattern wins.
+  A capture with no face lets the face around it show through. Go's and
+  JSON's upstream queries were written for earliest-wins and are reordered.
+- `just sync-queries` vendors the queries from the grammar crates at their
+  Cargo.lock versions. gmacs's edits are kept as a patch per language
+  (`runtime/queries/<lang>/highlights.patch`) that the recipe applies, so
+  a re-sync reproduces the committed files; `just sync-queries save`
+  records new edits and `just sync-queries check` verifies them.
 
 ### 15.3 Parsing
 
@@ -1121,7 +1128,7 @@ Initial table, aiming to look like the author's current Emacs:
 | `string.regexp` | `font-lock-regexp-face` |
 | `keyword`, `keyword.*` | `font-lock-keyword-face` |
 | `function` | `font-lock-function-name-face` |
-| `function.call`, `function.method.call` | none by default; `font-lock-function-call-face` if enabled |
+| `function.call`, `function.method.call` | none by default; `font-lock-function-call-face` if enabled. Go and TypeScript capture calls as `function`, as go-mode and typescript-mode highlight them; Rust uses `function.call`. |
 | `function.builtin` | `font-lock-builtin-face` |
 | `type`, `type.builtin` | `font-lock-type-face` |
 | `constant`, `constant.builtin`, `boolean` | `font-lock-constant-face` |
@@ -1131,6 +1138,10 @@ Initial table, aiming to look like the author's current Emacs:
 | `attribute` | `font-lock-preprocessor-face` |
 | `operator`, `punctuation.*` | none |
 | `tag` (JSX) | `font-lock-function-name-face` |
+| `module` | `font-lock-constant-face` |
+| `embedded` (interpolations) | `font-lock-variable-name-face` |
+| `variable.definition` | `font-lock-variable-name-face` |
+| `function.macro` | `font-lock-preprocessor-face` |
 | `error` (ERROR nodes) | none (no squiggles in v1) |
 
 ### 15.5 Indentation

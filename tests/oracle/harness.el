@@ -195,7 +195,7 @@ and :keys."
   (unless (fboundp mode)
     (add-to-list 'load-path (expand-file-name "~/.emacs.d/lisp"))
     (add-to-list 'load-path (expand-file-name "~/.emacs.d/lisp/rust-mode"))
-    (require (intern (string-remove-suffix "-mode" (symbol-name mode))) nil t)
+    (require (intern (replace-regexp-in-string "-mode\\'" "" (symbol-name mode))) nil t)
     (unless (fboundp mode)
       (require mode)))
   (funcall mode))

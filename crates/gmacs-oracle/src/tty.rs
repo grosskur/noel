@@ -216,6 +216,12 @@ fn run_in(
                 }
                 if let Some(mode) = &case.mode {
                     cmd.env("GMACS_ORACLE_MODE", mode);
+                    // $HOME is the case's directory: name the author's
+                    // Lisp directory from the real one.
+                    if let Some(home) = std::env::var_os("HOME") {
+                        let lisp = PathBuf::from(home).join(".emacs.d/lisp");
+                        cmd.env("GMACS_ORACLE_LISP", lisp);
+                    }
                 }
             }
             cmd

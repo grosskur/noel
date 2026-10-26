@@ -177,6 +177,11 @@ pub struct Buffer {
     pub overwrite: bool,
     /// A header line shown above the text (`*Buffer List*`'s columns).
     pub header_line: Option<String>,
+    /// The parser and syntax tree, for a language buffer that isn't too
+    /// big to parse (design §15.3).
+    pub syntax: Option<gmacs_syntax::SyntaxState>,
+    /// The language `syntax` was set up for, so a mode change starts over.
+    pub syntax_lang: Option<gmacs_syntax::Lang>,
     /// A `comment-start` the user gave when the mode had none
     /// (`comment-normalize-vars`'s question).
     pub comment_start: Option<String>,
@@ -225,6 +230,8 @@ impl Buffer {
             overwrite: false,
             header_line: None,
             comment_start: None,
+            syntax: None,
+            syntax_lang: None,
             props: Vec::new(),
             menu: None,
         }

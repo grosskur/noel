@@ -1,0 +1,40 @@
+name: build
+on:
+  push:
+    branches: [main]
+jobs:
+  test:
+    runs-on: ubuntu-latest  # pinned
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test
+
+
+
+
+
+
+
+
+
+
+
+
+-UU-:---  F1  ci.yml         All   (1,0)      (YAML) <time>
+
+--- cursor 0 0
+--- attrs
+0 0-3 fg=222
+1 0-1 fg=222
+2 2-5 fg=222
+3 4-11 fg=222
+4 0-3 fg=222
+5 2-5 fg=222
+6 4-10 fg=222
+6 28-36 fg=208
+7 4-8 fg=222
+8 8-11 fg=222
+9 8-10 fg=222
+22 0-13 fg=0 bg=250
+22 14-25 fg=0 bg=250 bold
+22 26-79 fg=0 bg=250

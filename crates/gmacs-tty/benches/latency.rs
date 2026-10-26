@@ -18,13 +18,19 @@ fn percentile(v: &mut [Duration], p: f64) -> Duration {
 /// Types `keys` one at a time into a harness visiting `contents`,
 /// timing each key from input to rendered bytes.
 fn run(name: &str, contents: &str, keys: &str, budget: Duration) {
+    run_named(name, "bench.txt", contents, keys, budget);
+}
+
+/// Like [`run`], visiting the contents as `file`, whose name picks the
+/// language.
+fn run_named(name: &str, file: &str, contents: &str, keys: &str, budget: Duration) {
     let open = Instant::now();
     let mut h = Harness::with_size(100, 30);
     // No large-file question.
     h.ed.settings
         .runtime
         .insert(SettingId::LargeFileWarningThreshold, Value::Int(0));
-    let mut h = h.file("bench.txt", contents);
+    let mut h = h.file(file, contents);
     let mut renderer = Renderer::new(true);
     let mut out = Vec::new();
     h.ed.redisplay();
@@ -94,6 +100,15 @@ fn main() {
         "C-e a b c DEL M-b M-b M-f C-n C-p C-v M-v C-a M-f C-f C-n",
         Duration::from_millis(8),
     );
+    // Highlighted Rust (design §23: the budgets hold with syntax on).
+    let sample = include_str!("../../../tests/highlight/samples/ring.rs");
+    for (name, size, budget) in [
+        ("100 KB Rust file, highlighted", 100_000, 2),
+        ("2 MB Rust file, highlighted", 2_000_000, 8),
+    ] {
+        let src = sample.repeat(size / sample.len() + 1);
+        run_named(name, "bench.rs", &src, &keys, Duration::from_millis(budget));
+    }
     let start = Instant::now();
     let mut h = Harness::with_size(100, 30).file("t.rs", "fn main() {}\n");
     h.ed.redisplay();

@@ -1,0 +1,51 @@
+import { readFile } from "fs";
+
+interface Item {
+  name: string;
+  count: number;
+}
+
+export async function load(path: string): Promise<Item[]> {
+  const text = await readFile(path, "utf8");
+  return JSON.parse(text) as Item[];
+}
+
+
+
+
+
+
+
+
+
+
+
+-UU-:---  F1  main.ts        All   (1,0)      (typescript) <time>
+
+--- cursor 0 0
+--- attrs
+0 0-5 fg=14
+0 20-23 fg=14
+0 25-28 fg=216
+2 0-8 fg=14
+2 10-13 fg=120
+3 8-13 fg=14
+4 9-14 fg=14
+7 0-5 fg=14
+7 7-11 fg=14
+7 13-20 fg=14
+7 22-25 fg=117
+7 27-30 fg=222
+7 33-38 fg=14
+7 50-53 fg=120
+8 2-6 fg=14
+8 8-11 fg=222
+8 15-19 fg=14
+8 21-28 fg=117
+8 36-41 fg=216
+9 2-7 fg=14
+9 14-18 fg=117
+9 26-27 fg=14
+22 0-13 fg=0 bg=250
+22 14-25 fg=0 bg=250 bold
+22 26-79 fg=0 bg=250

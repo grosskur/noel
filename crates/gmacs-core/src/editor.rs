@@ -993,6 +993,10 @@ impl Editor {
                 None
             }
             Event::FocusOut => None,
+            Event::Wake => {
+                self.poll_syntax();
+                None
+            }
             Event::Signal(Signal::Hup | Signal::Term) => {
                 crate::files::emergency_auto_save(self);
                 self.exiting = Some(1);
@@ -1490,8 +1494,63 @@ impl Editor {
     // ----------------------------------------------------------------
     // Redisplay.
 
+    /// Brings each language buffer's syntax tree up to date before
+    /// redisplay (design §15.3): 500 ms for a first parse, 50 ms after an
+    /// edit (3 ms in a file over a megabyte); past that, the parse goes on
+    /// in the background.
+    pub fn update_syntax(&mut self) {
+        let max = self.get::<s::SyntaxMaxFileSize>().max(0) as usize;
+        let long = self.get::<s::LongLineThreshold>().max(0) as usize;
+        let waker = self.frontend.waker();
+        for (_, b) in self.buffers.iter_mut() {
+            let lang = b.mode.lang();
+            if b.syntax_lang != lang {
+                b.syntax_lang = lang;
+                b.syntax = lang
+                    .filter(|_| gmacs_syntax::should_parse(&b.text, max, long))
+                    .map(|l| {
+                        let mut st = gmacs_syntax::SyntaxState::new(l);
+                        if let Some(w) = &waker {
+                            st.set_notifier(w.clone());
+                        }
+                        st
+                    });
+            }
+            if let Some(st) = &mut b.syntax {
+                // In a file over a megabyte, an incremental parse can take
+                // longer than a key may, so it finishes in the background
+                // and the edited old tree highlights until then.
+                let budget = if st.tree().is_none() {
+                    Duration::from_millis(500)
+                } else if b.text.len() > 1 << 20 {
+                    Duration::from_millis(3)
+                } else {
+                    Duration::from_millis(50)
+                };
+                st.update(&b.text, budget);
+            }
+        }
+    }
+
+    /// Takes in the background parses that finished.
+    fn poll_syntax(&mut self) {
+        for (_, b) in self.buffers.iter_mut() {
+            if let Some(st) = &mut b.syntax
+                && st.poll(&b.text)
+            {
+                self.needs_redisplay = true;
+            }
+        }
+    }
+
     /// Draws the frame if anything changed.
     pub fn redisplay(&mut self) {
+        self.update_syntax();
+        // Override queries that failed to compile when first used.
+        let errors = gmacs_syntax::take_query_errors();
+        if !errors.is_empty() {
+            crate::config::show_warnings(self, &errors);
+        }
         let grid = match catch_unwind(AssertUnwindSafe(|| crate::display::render(self))) {
             Ok(g) => {
                 self.redisplay_panics = 0;

@@ -10,3 +10,4 @@ help-describe-key-80x24      *Help* text is gmacs's own documentation, not Emacs
 help-describe-key-100x30     *Help* text is gmacs's own documentation, not Emacs's (design D12).
 help-describe-key-200x50     *Help* text is gmacs's own documentation, not Emacs's (design D12).
 minibuffer-kill-modified-80x24  harness-tty.el sets use-short-answers; with the author's settings Emacs 30.1 asks the long-form question that the batch oracle records and gmacs follows.
+syntax-typescript-80x24  gmacs colors every type reference as a type; typescript-mode's regexps skip some (Promise in Promise<Item[]>, Item after as).

@@ -1,0 +1,18 @@
+# A Rust file in rust-mode, highlighted
+--- file main.rs
+use std::collections::HashMap;
+
+/// Counts words.
+pub fn count(text: &str) -> HashMap<String, usize> {
+    let mut m = HashMap::new();
+    for w in text.split_whitespace() {
+        *m.entry(w.to_string()).or_insert(0) += 1;
+    }
+    m
+}
+
+const LIMIT: u32 = 10; // max
+--- mode rust-mode
+--- keys
+
+--- size 80x24

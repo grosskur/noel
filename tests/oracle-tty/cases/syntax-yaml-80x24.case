@@ -1,0 +1,16 @@
+# A YAML file in yaml-mode, highlighted
+--- file ci.yml
+name: build
+on:
+  push:
+    branches: [main]
+jobs:
+  test:
+    runs-on: ubuntu-latest  # pinned
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test
+--- mode yaml-mode
+--- keys
+
+--- size 80x24
