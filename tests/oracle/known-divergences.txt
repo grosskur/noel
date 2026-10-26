@@ -1,0 +1,3 @@
+# Batch oracle cases where gmacs deliberately differs from Emacs 30.1.
+# Format: CASE-NAME  REASON. The test skips these and fails if one passes.
+undo-in-region  Undo within the region is not planned (design §8.4).

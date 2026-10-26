@@ -1090,9 +1090,9 @@ impl Editor {
                 }
                 Err(e) => return Err(e),
             };
-            if keys.is_empty() && self.kmacro.depth == 0 {
-                // A new command typed at the keyboard: clear the previous
-                // message (a running macro leaves the echo area alone).
+            if keys.is_empty() {
+                // A new command, typed or run from a macro: clear the
+                // previous message.
                 if !self.echo.posted_during_read {
                     self.echo.message = None;
                 }

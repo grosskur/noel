@@ -98,6 +98,7 @@ fn snapshot(ed: &Editor, dir: &Path) -> Expected {
             .collect(),
         files: read_files(dir),
         minibuffer,
+        exited: ed.exiting.is_some(),
     }
 }
 
@@ -177,6 +178,7 @@ fn diff(want: &Expected, got: &Expected) -> Vec<String> {
     field!(buffers);
     field!(files);
     field!(minibuffer);
+    field!(exited);
     d
 }
 
