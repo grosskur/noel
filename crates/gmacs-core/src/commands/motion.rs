@@ -357,39 +357,33 @@ fn script(c: char) -> u8 {
 pub fn forward_word(t: &Text, mut pos: usize, n: i64) -> (usize, bool) {
     let mut count = n;
     while count > 0 {
-        // Skip non-word characters.
-        loop {
-            match t.char_at(pos) {
-                None => return (pos, false),
-                Some(c) if is_word_char(c) => break,
-                Some(c) => pos += c.len_utf8(),
-            }
-        }
-        let first = t.char_at(pos).unwrap();
+        // Skip non-word characters, then the word.
+        let mut chars = t.chars_from(pos).skip_while(|&(_, c)| !is_word_char(c));
+        let Some((at, first)) = chars.next() else {
+            return (t.len(), false);
+        };
         let sc = script(first);
-        while let Some(c) = t.char_at(pos) {
+        pos = at + first.len_utf8();
+        for (at, c) in chars {
             if !is_word_char(c) || (script(c) != sc && !is_combining(c)) {
                 break;
             }
-            pos += c.len_utf8();
+            pos = at + c.len_utf8();
         }
         count -= 1;
     }
     while count < 0 {
-        loop {
-            match t.char_before(pos) {
-                None => return (pos, false),
-                Some(c) if is_word_char(c) => break,
-                Some(c) => pos -= c.len_utf8(),
-            }
-        }
-        let first = t.char_before(pos).unwrap();
+        let mut chars = t.chars_before(pos).skip_while(|&(_, c)| !is_word_char(c));
+        let Some((at, first)) = chars.next() else {
+            return (0, false);
+        };
         let sc = script(first);
-        while let Some(c) = t.char_before(pos) {
+        pos = at;
+        for (at, c) in chars {
             if !is_word_char(c) || (script(c) != sc && !is_combining(c)) {
                 break;
             }
-            pos -= c.len_utf8();
+            pos = at;
         }
         count += 1;
     }

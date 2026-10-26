@@ -4,6 +4,12 @@
 //! (`C-n`, `C-v`, `M-r`). Rows are produced forward from a row start;
 //! columns for tab stops count from the start of the logical line, as
 //! Emacs's `continuation_lines_width` does.
+//!
+//! A line longer than `long-line-threshold` is laid out in segments of
+//! `SEGMENT_ROWS` rows' worth of bytes (design §13.6), each starting a
+//! new row at column 0, so finding a row never lays out the whole line.
+//! For plain ASCII the segment boundaries fall where the rows would break
+//! anyway.
 
 use compact_str::CompactString;
 use gmacs_text::Text;
@@ -20,6 +26,40 @@ pub struct Params {
     pub truncate: bool,
     /// Horizontal scroll in columns (truncation only).
     pub hscroll: usize,
+    /// Lines longer than this many bytes are laid out in segments
+    /// (`long-line-threshold`); 0 never segments.
+    pub long_line: usize,
+}
+
+/// Rows per layout segment of a long line.
+const SEGMENT_ROWS: usize = 32;
+
+/// The layout segment of a line containing `pos`: the whole line, or for
+/// a long line, the fixed-size piece of it containing `pos`.
+fn segment(text: &Text, pos: usize, p: &Params) -> std::ops::Range<usize> {
+    let bol = text.bol(pos);
+    let eol = text.eol(pos);
+    if p.truncate || p.long_line == 0 || eol - bol <= p.long_line {
+        return bol..eol;
+    }
+    let n = p.width.saturating_sub(1).max(1) * SEGMENT_ROWS;
+    // The line end belongs to the segment of the last character.
+    let q = if pos == eol {
+        text.prev_char_pos(pos)
+    } else {
+        pos
+    };
+    let k = (q - bol) / n;
+    // Rounding up to a character boundary keeps every position in the
+    // segment its offset puts it in.
+    let at = |k: usize| text.rope().ceil_char_boundary((bol + k * n).min(eol));
+    at(k)..at(k + 1)
+}
+
+/// The start of the layout segment containing `pos`: its line start, or
+/// a segment start within a long line.
+pub fn segment_start(text: &Text, pos: usize, p: &Params) -> usize {
+    segment(text, pos, p).start
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -80,6 +120,9 @@ pub struct Row {
     /// next row (`^A` split as `^` and `A`), which skips this many cells
     /// of that glyph.
     pub next_skip: usize,
+    /// The row ends a layout segment of a long line before its end: the
+    /// next row starts a segment, at column 0.
+    pub segment_end: bool,
 }
 
 /// How a character displays: kind, cells and logical width.
@@ -140,20 +183,51 @@ fn is_format_control(c: char) -> bool {
 }
 
 /// Display width of a character at logical column `col` (for
-/// `current-column` and friends).
+/// `current-column` and friends): the number of cells [`glyph_for`]
+/// gives it.
 pub fn char_columns(g: &str, col: usize, tab_width: usize) -> usize {
-    glyph_for(g, col, tab_width).1.len()
+    let mut chars = g.chars();
+    let c = chars.next().unwrap_or(' ');
+    if chars.as_str().is_empty() {
+        match c {
+            '\t' => return tab_width - col % tab_width,
+            '\u{0}'..='\u{1f}' | '\u{7f}' => return 2,
+            '\u{80}'..='\u{9f}' => return 4,
+            '\u{a0}' | '\u{ad}' | '\u{2010}' | '\u{2011}' => return 1,
+            _ if is_format_control(c) => return 1,
+            _ => {}
+        }
+    }
+    g.width().clamp(1, 2)
+}
+
+/// Printable ASCII, which always shows as one column per byte.
+fn is_plain(b: u8) -> bool {
+    (0x20..0x7f).contains(&b)
+}
+
+/// The length of the run of printable ASCII at the start of `b`, checked
+/// sixteen bytes at a time.
+fn plain_prefix(b: &[u8]) -> usize {
+    let mut n = 0;
+    for block in b.chunks_exact(16) {
+        if !block.iter().fold(true, |ok, &c| ok & is_plain(c)) {
+            break;
+        }
+        n += 16;
+    }
+    n + b[n..].iter().take_while(|&&c| is_plain(c)).count()
 }
 
 /// Iterates the graphemes of `text` from `pos` to `limit`, reading the
-/// rope in bounded slices so huge lines aren't copied whole.
+/// rope's chunks in place so huge lines aren't copied.
 pub struct Graphemes<'a> {
     text: &'a Text,
     pos: usize,
     limit: usize,
-    buf: String,
-    buf_start: usize,
-    offset: usize,
+    /// The rope chunk containing `pos`, cut off at `limit`.
+    chunk: &'a str,
+    chunk_start: usize,
 }
 
 impl<'a> Graphemes<'a> {
@@ -162,22 +236,51 @@ impl<'a> Graphemes<'a> {
             text,
             pos,
             limit,
-            buf: String::new(),
-            buf_start: pos,
-            offset: 0,
+            chunk: "",
+            chunk_start: pos,
         }
     }
 
-    fn refill(&mut self) {
-        const CHUNK: usize = 4096;
-        let mut end = (self.pos + CHUNK).min(self.limit);
-        end = self.text.rope().floor_char_boundary(end);
-        if end <= self.pos {
-            end = self.text.next_char_pos(self.pos).min(self.limit);
+    /// Makes `chunk` the one containing `pos`, which is before `limit`.
+    fn load(&mut self) {
+        if self.pos >= self.chunk_start && self.pos < self.chunk_start + self.chunk.len() {
+            return;
         }
-        self.buf = self.text.slice_string(self.pos..end);
-        self.buf_start = self.pos;
-        self.offset = 0;
+        let (c, start) = self.text.rope().chunk(self.pos);
+        let end = (start + c.len()).min(self.limit);
+        self.chunk = &c[..end - start];
+        self.chunk_start = start;
+    }
+
+    /// Skips up to `max` bytes of printable ASCII, returning how many (one
+    /// column each). A run's last byte is left for [`Self::next`] when a
+    /// non-ASCII character follows, as a combining mark would join it.
+    pub fn skip_plain(&mut self, max: usize) -> usize {
+        let start = self.pos;
+        let end = self.limit.min(start.saturating_add(max));
+        if start >= end {
+            return 0;
+        }
+        let mut stop = end;
+        let (chunks, mut at) = self.text.rope().chunks_at(start);
+        for c in chunks {
+            if at >= end {
+                break;
+            }
+            let from = start.max(at) - at;
+            let to = (at + c.len()).min(end) - at;
+            let run = plain_prefix(&c.as_bytes()[from..to]);
+            if from + run < to {
+                stop = at + from + run;
+                break;
+            }
+            at += c.len();
+        }
+        if stop > start && stop < self.limit && !self.text.byte_at(stop).is_some_and(is_plain) {
+            stop -= 1;
+        }
+        self.pos = stop;
+        stop - start
     }
 }
 
@@ -189,16 +292,14 @@ impl Iterator for Graphemes<'_> {
         if self.pos >= self.limit {
             return None;
         }
-        if self.offset >= self.buf.len() {
-            self.refill();
-        }
-        let rest = &self.buf[self.offset..];
-        let g = rest.graphemes(true).next()?;
-        // A grapheme reaching the end of a slice that isn't the end of the
-        // text may continue in the next slice: take the rope's view.
+        self.load();
+        let offset = self.pos - self.chunk_start;
+        let g = self.chunk[offset..].graphemes(true).next()?;
+        // A grapheme reaching the end of a chunk that isn't the end of the
+        // text may continue in the next chunk: take the rope's view.
         let at = self.pos;
-        let (g, len) = if self.offset + g.len() == self.buf.len()
-            && self.buf_start + self.buf.len() < self.limit
+        let (g, len) = if offset + g.len() == self.chunk.len()
+            && self.chunk_start + self.chunk.len() < self.limit
         {
             let end = self.text.next_grapheme(at).min(self.limit);
             (
@@ -212,7 +313,6 @@ impl Iterator for Graphemes<'_> {
         // such as ZWJ after other text as its own glyph.
         let (g, len) = split_format_chars(g, len);
         self.pos += len;
-        self.offset = self.pos - self.buf_start;
         Some((at, g))
     }
 }
@@ -248,6 +348,7 @@ pub fn layout_row(text: &Text, start: usize, line_col: usize, p: &Params) -> Row
 /// Like [`layout_row`], skipping the first `skip` cells of the first glyph
 /// (shown at the end of the previous row).
 pub fn layout_row_skip(text: &Text, start: usize, line_col: usize, skip: usize, p: &Params) -> Row {
+    let seg_end = segment(text, start, p).end;
     let eol_pos = text.eol(start);
     let mut row = Row {
         start,
@@ -261,6 +362,7 @@ pub fn layout_row_skip(text: &Text, start: usize, line_col: usize, skip: usize, 
         line_col,
         end_col: 0,
         next_skip: 0,
+        segment_end: false,
     };
     let width = p.width.max(1);
     // On a terminal the last column is reserved for `\` or `$`.
@@ -271,7 +373,7 @@ pub fn layout_row_skip(text: &Text, start: usize, line_col: usize, skip: usize, 
     let mut col = 0;
     let mut lcol = line_col;
     let mut first = true;
-    for (pos, g) in Graphemes::new(text, start, eol_pos) {
+    for (pos, g) in Graphemes::new(text, start, seg_end) {
         let (kind, mut cells) = glyph_for(&g, lcol, p.tab_width);
         let mut skipped = 0;
         if first && skip > 0 && kind == GlyphKind::Escape {
@@ -345,6 +447,14 @@ pub fn layout_row_skip(text: &Text, start: usize, line_col: usize, skip: usize, 
         });
         col += w;
         lcol += w;
+    }
+    if seg_end < eol_pos {
+        // The segment ends; the line continues in the next one.
+        row.continued = true;
+        row.segment_end = true;
+        row.end = seg_end;
+        row.end_col = col;
+        return row;
     }
     // The line fits. Its newline (or the buffer end) is the last position.
     row.eol = Some(eol_pos);
@@ -424,16 +534,17 @@ fn layout_truncated(text: &Text, start: usize, eol_pos: usize, p: &Params, mut r
     row
 }
 
-/// All rows of the logical line starting at `bol`.
-pub fn line_rows(text: &Text, bol: usize, p: &Params) -> Vec<Row> {
+/// All rows of the layout segment starting at `start`: a logical line,
+/// or a segment of a long one.
+pub fn line_rows(text: &Text, start: usize, p: &Params) -> Vec<Row> {
     let mut rows = Vec::new();
-    let mut pos = bol;
+    let mut pos = start;
     let mut lcol = 0;
     let mut skip = 0;
     loop {
         let row = layout_row_skip(text, pos, lcol, skip, p);
         skip = row.next_skip;
-        let done = row.eol.is_some();
+        let done = row.eol.is_some() || row.segment_end;
         lcol = next_line_col(&row);
         pos = row.end;
         rows.push(row);
@@ -446,10 +557,11 @@ pub fn line_rows(text: &Text, bol: usize, p: &Params) -> Vec<Row> {
 
 /// The logical column and skipped cells at row start `start`.
 fn row_state_at(text: &Text, start: usize, p: &Params) -> (usize, usize) {
-    if p.truncate || text.bol(start) == start {
+    let seg = segment_start(text, start, p);
+    if p.truncate || seg == start {
         return (0, 0);
     }
-    let rows = line_rows(text, text.bol(start), p);
+    let rows = line_rows(text, seg, p);
     let mut prev_skip = 0;
     for r in &rows {
         if r.start == start {
@@ -465,11 +577,11 @@ pub fn line_col_at(text: &Text, start: usize, p: &Params) -> usize {
     if p.truncate {
         return 0;
     }
-    let bol = text.bol(start);
-    if bol == start {
+    let seg = segment_start(text, start, p);
+    if seg == start {
         return 0;
     }
-    for r in line_rows(text, bol, p) {
+    for r in line_rows(text, seg, p) {
         if r.start == start {
             return r.line_col;
         }
@@ -482,12 +594,12 @@ pub fn line_col_at(text: &Text, start: usize, p: &Params) -> usize {
 
 /// The start of the screen row containing `pos`.
 pub fn row_start_of(text: &Text, pos: usize, p: &Params) -> usize {
-    let bol = text.bol(pos);
+    let seg = segment_start(text, pos, p);
     if p.truncate {
-        return bol;
+        return seg;
     }
-    let rows = line_rows(text, bol, p);
-    row_index_of(&rows, pos).map_or(bol, |i| rows[i].start)
+    let rows = line_rows(text, seg, p);
+    row_index_of(&rows, pos).map_or(seg, |i| rows[i].start)
 }
 
 /// Index of the row in `rows` (one logical line) that shows `pos`.
@@ -507,7 +619,7 @@ pub fn rows_from(text: &Text, start: usize, n: usize, p: &Params) -> Vec<Row> {
         let row = layout_row_skip(text, pos, lcol, skip, p);
         skip = row.next_skip;
         let at_end = row.eol == Some(text.len());
-        if row.eol.is_some() {
+        if row.eol.is_some() || row.segment_end {
             lcol = 0;
         } else {
             lcol = next_line_col(&row);
@@ -536,11 +648,11 @@ pub fn rows_back(text: &Text, start: usize, n: usize, p: &Params) -> (usize, usi
         return (start, 0);
     }
     let mut moved = 0;
-    let bol = text.bol(start);
+    let seg = segment_start(text, start, p);
     let rows = if p.truncate {
         Vec::new()
     } else {
-        line_rows(text, bol, p)
+        line_rows(text, seg, p)
     };
     let mut idx = rows.iter().position(|r| r.start == start).unwrap_or(0);
     let mut cur_rows = rows;
@@ -555,30 +667,30 @@ pub fn rows_back(text: &Text, start: usize, n: usize, p: &Params) -> (usize, usi
                 return (cur, moved);
             }
         }
-        // Go to the previous logical line.
-        let line_bol = text.bol(cur);
-        if line_bol == 0 {
+        // Go to the previous logical line or segment.
+        let seg = segment_start(text, cur, p);
+        if seg == 0 {
             return (cur, moved);
         }
-        let prev_bol = text.bol(line_bol - 1);
+        let prev = segment_start(text, seg - 1, p);
         cur_rows = if p.truncate {
-            vec![layout_row(text, prev_bol, 0, p)]
+            vec![layout_row(text, prev, 0, p)]
         } else {
-            line_rows(text, prev_bol, p)
+            line_rows(text, prev, p)
         };
         idx = cur_rows.len();
-        cur = line_bol;
+        cur = seg;
     }
 }
 
 /// The screen row containing `pos`, as `(row, index in the line's rows,
 /// all rows of the line)`.
 pub fn row_of(text: &Text, pos: usize, p: &Params) -> (Row, usize, Vec<Row>) {
-    let bol = text.bol(pos);
+    let seg = segment_start(text, pos, p);
     let rows = if p.truncate {
-        vec![layout_row(text, bol, 0, p)]
+        vec![layout_row(text, seg, 0, p)]
     } else {
-        line_rows(text, bol, p)
+        line_rows(text, seg, p)
     };
     let i = row_index_of(&rows, pos).unwrap_or(rows.len() - 1);
     (rows[i].clone(), i, rows)
@@ -624,15 +736,15 @@ pub fn vertical_motion(text: &Text, pos: usize, n: i64, goal: usize, p: &Params)
                 idx += 1;
             } else {
                 let last = &rows[rows.len() - 1];
-                let Some(e) = last.eol else { break };
-                if e >= text.len() {
-                    break;
-                }
-                let bol = e + 1;
+                let next = match last.eol {
+                    Some(e) if e < text.len() => e + 1,
+                    None if last.segment_end => last.end,
+                    _ => break,
+                };
                 rows = if p.truncate {
-                    vec![layout_row(text, bol, 0, p)]
+                    vec![layout_row(text, next, 0, p)]
                 } else {
-                    line_rows(text, bol, p)
+                    line_rows(text, next, p)
                 };
                 idx = 0;
             }
@@ -643,11 +755,11 @@ pub fn vertical_motion(text: &Text, pos: usize, n: i64, goal: usize, p: &Params)
             if idx > 0 {
                 idx -= 1;
             } else {
-                let bol = rows[0].start;
-                if bol == 0 {
+                let first = rows[0].start;
+                if first == 0 {
                     break;
                 }
-                let prev = text.bol(bol - 1);
+                let prev = segment_start(text, first - 1, p);
                 rows = if p.truncate {
                     vec![layout_row(text, prev, 0, p)]
                 } else {
@@ -664,12 +776,15 @@ pub fn vertical_motion(text: &Text, pos: usize, n: i64, goal: usize, p: &Params)
 /// Display column of `pos` from the start of its logical line
 /// (`current-column`).
 pub fn current_column(text: &Text, pos: usize, tab_width: usize) -> usize {
-    let bol = text.bol(pos);
     let mut col = 0;
-    for (_, g) in Graphemes::new(text, bol, pos) {
+    let mut it = Graphemes::new(text, text.bol(pos), pos);
+    loop {
+        col += it.skip_plain(usize::MAX);
+        let Some((_, g)) = it.next() else {
+            return col;
+        };
         col += char_columns(&g, col, tab_width);
     }
-    col
 }
 
 /// The position on the line starting at `bol` at display column `col`, or
@@ -678,10 +793,13 @@ pub fn current_column(text: &Text, pos: usize, tab_width: usize) -> usize {
 pub fn move_to_column(text: &Text, bol: usize, col: usize, tab_width: usize) -> (usize, usize) {
     let eol = text.eol(bol);
     let mut c = 0;
-    for (pos, g) in Graphemes::new(text, bol, eol) {
-        if c >= col {
-            return (pos, c);
+    let mut it = Graphemes::new(text, bol, eol);
+    loop {
+        c += it.skip_plain(col.saturating_sub(c));
+        if c >= col && it.pos < eol {
+            return (it.pos, c);
         }
+        let Some((pos, g)) = it.next() else { break };
         let w = char_columns(&g, c, tab_width);
         if c + w > col {
             // Emacs moves past a character that straddles the column.
@@ -702,6 +820,7 @@ mod tests {
             tab_width: 4,
             truncate: false,
             hscroll: 0,
+            long_line: 0,
         }
     }
 
@@ -728,6 +847,68 @@ mod tests {
         // Exactly width-1 characters fit without continuing.
         let t = Text::from_str("abcde\n");
         assert_eq!(line_rows(&t, 0, &p(6)).len(), 1);
+    }
+
+    #[test]
+    fn char_columns_match_glyphs() {
+        for g in [
+            "a", "\t", "\x01", "\x7f", "\u{85}", "\u{a0}", "\u{ad}", "\u{2011}", "\u{200b}", "中",
+            "e\u{301}", "\u{301}", "👍🏽", "🇨🇦",
+        ] {
+            for col in 0..5 {
+                assert_eq!(
+                    char_columns(g, col, 4),
+                    glyph_for(g, col, 4).1.len(),
+                    "{g:?} at {col}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn columns_across_plain_runs_and_chunks() {
+        let mut s = "x".repeat(5000);
+        s.push_str("e\u{301}\tz");
+        s.push_str(&"y".repeat(3000));
+        let t = Text::from_str(&s);
+        assert_eq!(current_column(&t, 5000, 4), 5000);
+        assert_eq!(current_column(&t, 5000 + 3, 4), 5001);
+        assert_eq!(current_column(&t, 5000 + 4, 4), 5004);
+        assert_eq!(current_column(&t, t.len(), 4), 8005);
+        assert_eq!(move_to_column(&t, 0, 5002, 4), (5004, 5004));
+        assert_eq!(move_to_column(&t, 0, 6000, 4), (6000, 6000));
+        assert_eq!(move_to_column(&t, 0, 99_999, 4), (t.len(), 8005));
+    }
+
+    #[test]
+    fn long_lines_are_laid_out_in_segments() {
+        let mut q = p(11);
+        q.long_line = 100;
+        let mut s = "x".repeat(2500);
+        s.push('\n');
+        s.push_str("tail");
+        let t = Text::from_str(&s);
+        // Segments of 10-column rows break where the rows would anyway.
+        let n = 10 * SEGMENT_ROWS;
+        assert_eq!(segment_start(&t, n - 1, &q), 0);
+        assert_eq!(segment_start(&t, n, &q), n);
+        assert_eq!(segment_start(&t, 2500, &q), 2499 / n * n);
+        let rows = line_rows(&t, n, &q);
+        assert_eq!(rows.len(), SEGMENT_ROWS);
+        let last = rows.last().unwrap();
+        assert!(last.segment_end && last.continued);
+        assert_eq!(last.end, 2 * n);
+        assert_eq!(row_start_of(&t, n + 234, &q), n + 230);
+        assert_eq!(vertical_motion(&t, n - 5, 1, 3, &q), (n + 3, 1));
+        assert_eq!(vertical_motion(&t, n + 3, -1, 3, &q), (n - 7, -1));
+        assert_eq!(vertical_motion(&t, 2495, 1, 0, &q), (2501, 1));
+        assert_eq!(rows_back(&t, 2 * n, 3, &q), (2 * n - 30, 3));
+        assert_eq!(rows_back(&t, 2501, 1, &q), (2490, 1));
+        let rows = rows_from(&t, 2 * n - 10, 3, &q);
+        assert_eq!(
+            rows.iter().map(|r| r.start).collect::<Vec<_>>(),
+            [2 * n - 10, 2 * n, 2 * n + 10]
+        );
     }
 
     #[test]

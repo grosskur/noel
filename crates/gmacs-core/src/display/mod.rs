@@ -23,6 +23,7 @@ pub fn params(ed: &Editor, w: WindowId, width: usize) -> Params {
         tab_width: tw,
         truncate,
         hscroll: if truncate { ed.win(w).hscroll } else { 0 },
+        long_line: ed.get::<s::LongLineThreshold>().max(0) as usize,
     }
 }
 
