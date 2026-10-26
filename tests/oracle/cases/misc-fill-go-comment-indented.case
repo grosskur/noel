@@ -1,0 +1,12 @@
+# M-q in an indented Go comment keeps its indentation
+--- file main.go
+package main
+
+func main() {
+	// Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+	// <point>Ut enim ad minim veniam.
+	x := 1
+}
+--- mode go-mode
+--- keys
+M-q

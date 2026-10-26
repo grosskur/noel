@@ -1,0 +1,7 @@
+# M-q before a comment on a shell code line fills the comment
+--- file a.sh
+<point>x=1  # Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+y=2
+--- mode sh-mode
+--- keys
+M-q

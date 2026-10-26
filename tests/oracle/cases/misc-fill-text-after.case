@@ -1,0 +1,7 @@
+# M-q between paragraphs fills the next one
+--- file t.txt
+First.
+<point>
+Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam.
+--- keys
+M-q

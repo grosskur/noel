@@ -1,0 +1,9 @@
+# M-q in a YAML comment
+--- file a.yml
+a: 1
+# Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+# Ut enim <point>ad minim veniam.
+b: 2
+--- mode yaml-mode
+--- keys
+M-q

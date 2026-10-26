@@ -1,0 +1,19 @@
+{
+  "buffer": "main.go",
+  "text": "package main\n\nfunc f() {\n\tx()\n}\n\nfunc g() {\n  y()\n}\n",
+  "point": 33,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Indenting region...done",
+  "buffers": [
+    "main.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "main.go": "package main\n\nfunc f() {\n  x()\n}\n\nfunc g() {\n  y()\n}\n"
+  },
+  "minibuffer": null
+}

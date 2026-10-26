@@ -1,0 +1,19 @@
+{
+  "buffer": "a.c",
+  "text": "int\nf (void)\n{\nreturn 1;\n}\n",
+  "point": 16,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.c",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.c": "int\nf (void)\n{\nreturn 1;\n}\n"
+  },
+  "minibuffer": null
+}

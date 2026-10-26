@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "One sentence. Another, e.g. this one.  A third line. Done.\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "One sentence. Another, e.g. this one.  A third\nline. Done.\n"
+  },
+  "minibuffer": null
+}

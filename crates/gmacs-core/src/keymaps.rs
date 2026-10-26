@@ -444,6 +444,12 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     ] {
         bind(km, menu, k, c);
     }
+    // Programming modes (lisp/progmodes/prog-mode.el), and CC Mode's
+    // `M-q` (C and Protobuf).
+    let prog = km.create("prog-mode-map", None);
+    bind(km, prog, "M-q", "prog-fill-reindent-defun");
+    let c = km.create("c-mode-map", None);
+    bind(km, c, "M-q", "c-fill-paragraph");
     let comps = km.create("completion-list-mode-map", Some(special));
     for (k, c) in [
         ("RET", "choose-completion"),
@@ -463,6 +469,16 @@ pub fn mode_map(ed: &Editor, mode: Mode) -> Option<KeymapId> {
         Mode::Messages => "messages-buffer-mode-map",
         Mode::BufferMenu => "Buffer-menu-mode-map",
         Mode::Completions => "completion-list-mode-map",
+        Mode::Lang(l) => {
+            use gmacs_syntax::Lang::*;
+            match l {
+                C | Proto => "c-mode-map",
+                // yaml-mode, conf-toml-mode and diff-mode aren't
+                // programming modes; Emacs has no Markdown mode.
+                Yaml | Toml | Diff | Markdown => return None,
+                _ => "prog-mode-map",
+            }
+        }
         _ => return None,
     };
     ed.keymaps.by_name(name)

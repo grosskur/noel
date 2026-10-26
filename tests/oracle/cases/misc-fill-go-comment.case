@@ -1,0 +1,12 @@
+# M-q in a Go comment refills it behind its //
+--- file main.go
+package main
+
+// Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+// Ut enim
+// ad <point>minim veniam.
+func main() {
+}
+--- mode go-mode
+--- keys
+M-q

@@ -1,0 +1,10 @@
+# M-q in C code
+--- file a.c
+int
+f (void)
+{
+<point>return 1;
+}
+--- mode c-mode
+--- keys
+M-q

@@ -1,0 +1,6 @@
+# M-q puts two spaces after sentence ends but not after e.g.
+--- file t.txt
+One sentence. Another, e.g. this one.  A third
+line. Done.
+--- keys
+M-q

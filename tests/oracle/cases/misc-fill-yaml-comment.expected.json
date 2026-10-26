@@ -1,0 +1,19 @@
+{
+  "buffer": "a.yml",
+  "text": "a: 1\n# Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod\n# tempor incididunt ut labore et dolore magna aliqua.  Ut enim ad minim\n# veniam.\nb: 2\n",
+  "point": 143,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.yml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.yml": "a: 1\n# Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.\n# Ut enim ad minim veniam.\nb: 2\n"
+  },
+  "minibuffer": null
+}

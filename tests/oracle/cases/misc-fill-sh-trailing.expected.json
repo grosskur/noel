@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "x=1  # Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do\n     # eiusmod tempor incididunt ut labore et dolore magna aliqua.\ny=2\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "x=1  # Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.\ny=2\n"
+  },
+  "minibuffer": null
+}

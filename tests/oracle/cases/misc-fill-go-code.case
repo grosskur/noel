@@ -1,0 +1,17 @@
+# M-q in Go code reindents the function
+--- file main.go
+package main
+
+func main() {
+x := 1
+    <point>if x > 0 {
+  x++
+}
+}
+
+func g() {
+  y()
+}
+--- mode go-mode
+--- keys
+M-q

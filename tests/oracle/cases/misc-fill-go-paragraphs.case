@@ -1,0 +1,13 @@
+# M-q fills one paragraph of a Go comment
+--- file main.go
+package main
+
+// First paragraph is short.
+//
+// <point>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+//
+// Third.
+var x = 1
+--- mode go-mode
+--- keys
+M-q

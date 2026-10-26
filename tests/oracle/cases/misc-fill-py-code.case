@@ -1,0 +1,9 @@
+# M-q in Python code reindents the function
+--- file a.py
+def f(x):
+    if x:
+<point>      return 1
+    return 2
+--- mode python-mode
+--- keys
+M-q

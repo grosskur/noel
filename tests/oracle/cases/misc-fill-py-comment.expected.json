@@ -1,0 +1,19 @@
+{
+  "buffer": "a.py",
+  "text": "def f():\n    # Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do\n    # eiusmod tempor incididunt ut labore et dolore magna aliqua.  Ut enim\n    # ad minim veniam.\n    return 1\n",
+  "point": 147,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.py": "def f():\n    # Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.\n    # Ut enim ad minim veniam.\n    return 1\n"
+  },
+  "minibuffer": null
+}

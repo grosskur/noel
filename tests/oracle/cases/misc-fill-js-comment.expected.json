@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "function f() {\n  // Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod\n  // tempor incididunt ut labore et dolore magna aliqua.  Ut enim ad minim\n  // veniam.\n  return 1;\n}\n",
+  "point": 159,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "function f() {\n  // Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.\n  // Ut enim ad minim veniam.\n  return 1;\n}\n"
+  },
+  "minibuffer": null
+}

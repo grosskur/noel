@@ -1,0 +1,14 @@
+# M-q between Go functions reindents the one before point
+--- file main.go
+package main
+
+func f() {
+  x()
+}
+<point>
+func g() {
+  y()
+}
+--- mode go-mode
+--- keys
+M-q

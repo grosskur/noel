@@ -1,0 +1,19 @@
+{
+  "buffer": "main.go",
+  "text": "package main\n\n// First paragraph is short.\n//\n// Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod\n// tempor incididunt ut labore et dolore magna aliqua.\n//\n// Third.\nvar x = 1\n",
+  "point": 50,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "main.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "main.go": "package main\n\n// First paragraph is short.\n//\n// Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.\n//\n// Third.\nvar x = 1\n"
+  },
+  "minibuffer": null
+}

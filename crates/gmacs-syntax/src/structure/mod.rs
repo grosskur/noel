@@ -90,6 +90,79 @@ impl<'a> Structure<'a> {
         }
     }
 
+    /// The string or comment that `pos` is in, as `context_at` finds it,
+    /// and its extent.
+    pub fn literal_at(&self, pos: usize) -> Option<(Context, Range<usize>)> {
+        match self.enclosing(pos)? {
+            (n, Enclosing::String) => Some((Context::String, n.byte_range())),
+            (n, Enclosing::Comment) => Some((Context::Comment, n.byte_range())),
+            _ => None,
+        }
+    }
+
+    /// The extent of the first comment that starts in `from..to`.
+    pub fn comment_between(&self, from: usize, to: usize) -> Option<Range<usize>> {
+        let mut p = from;
+        while p < to {
+            if let Some(n) = self.comment_at(p)
+                && n.start_byte() >= from
+            {
+                return Some(n.byte_range());
+            }
+            p = self.text.next_char_pos(p);
+        }
+        None
+    }
+
+    /// Whether the Python string starting at `pos` is a docstring, as
+    /// python-mode's `python-info-docstring-p` has it: a string statement
+    /// that starts a module, class or function, or follows an assignment
+    /// or another such string.
+    pub fn docstring(&self, pos: usize) -> bool {
+        let Some(tree) = self.tree.filter(|_| self.lang == Some(Lang::Python)) else {
+            return false;
+        };
+        let Some(mut n) = tree.root_node().descendant_for_byte_range(pos, pos) else {
+            return false;
+        };
+        while n.kind() != "expression_statement" {
+            match n.parent() {
+                Some(p) if p.start_byte() == pos => n = p,
+                _ => return false,
+            }
+        }
+        if n.named_child_count() != 1 || n.named_child(0).is_none_or(|c| c.kind() != "string") {
+            return false;
+        }
+        let mut prev = n.prev_named_sibling();
+        let mut strings = 1;
+        while let Some(p) = prev {
+            if p.kind() == "comment" {
+                prev = p.prev_named_sibling();
+            } else if p.kind() == "expression_statement"
+                && p.named_child(0).is_some_and(|c| c.kind() == "string")
+                && strings < 2
+            {
+                strings += 1;
+                prev = p.prev_named_sibling();
+            } else {
+                break;
+            }
+        }
+        match prev {
+            Some(p) => {
+                p.kind() == "expression_statement"
+                    && p.named_child(0).is_some_and(|c| c.kind() == "assignment")
+            }
+            None => n.parent().is_some_and(|b| {
+                b.kind() == "module"
+                    || b.parent().is_some_and(|d| {
+                        matches!(d.kind(), "function_definition" | "class_definition")
+                    })
+            }),
+        }
+    }
+
     /// `forward-sexp`: move over `n` sexps (backward if `n` is negative).
     /// A sexp is a symbol, a string, or a bracketed list. Comments and
     /// punctuation are skipped. Between sexps at the buffer's edge, the

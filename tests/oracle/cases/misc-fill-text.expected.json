@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod\ntempor incididunt ut labore et dolore magna aliqua.  Ut enim ad minim\nveniam, quis nostrud.\n\nNext paragraph.\n",
+  "point": 137,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.\nUt enim ad minim veniam,\nquis nostrud.\n\nNext paragraph.\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,9 @@
+# M-q refills a text paragraph to fill-column
+--- file t.txt
+Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+Ut enim ad <point>minim veniam,
+quis nostrud.
+
+Next paragraph.
+--- keys
+M-q

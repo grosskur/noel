@@ -1,0 +1,6 @@
+# M-q keeps the first line's indentation
+--- file t.txt
+    Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim
+ad minim veniam.
+--- keys
+M-q

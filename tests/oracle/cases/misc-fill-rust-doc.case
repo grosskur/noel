@@ -1,0 +1,8 @@
+# M-q in a Rust doc comment keeps ///
+--- file lib.rs
+/// Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+/// Ut enim <point>ad minim veniam.
+fn f() {}
+--- mode rust-mode
+--- keys
+M-q

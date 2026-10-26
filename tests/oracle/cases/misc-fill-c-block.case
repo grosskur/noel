@@ -1,0 +1,9 @@
+# M-q in a C block comment keeps its stars
+--- file a.c
+/* Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+ * Ut enim <point>ad minim veniam.
+ */
+int x;
+--- mode c-mode
+--- keys
+M-q

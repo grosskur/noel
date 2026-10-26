@@ -1,0 +1,19 @@
+{
+  "buffer": "main.go",
+  "text": "package main\n\nfunc main() {\n\t// Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do\n\t// eiusmod tempor incididunt ut labore et dolore magna aliqua.  Ut enim\n\t// ad minim veniam.\n\tx := 1\n}\n",
+  "point": 162,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "main.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "main.go": "package main\n\nfunc main() {\n\t// Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.\n\t// Ut enim ad minim veniam.\n\tx := 1\n}\n"
+  },
+  "minibuffer": null
+}

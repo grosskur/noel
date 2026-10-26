@@ -1,0 +1,19 @@
+{
+  "buffer": "main.go",
+  "text": "package main\n\nfunc main() {\n\tx := 1\n    if x > 0 {\n\t\tx++\n\t}\n}\n\nfunc g() {\n  y()\n}\n",
+  "point": 41,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Indenting region...done",
+  "buffers": [
+    "main.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "main.go": "package main\n\nfunc main() {\nx := 1\n    if x > 0 {\n  x++\n}\n}\n\nfunc g() {\n  y()\n}\n"
+  },
+  "minibuffer": null
+}
