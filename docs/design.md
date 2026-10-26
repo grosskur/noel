@@ -1055,10 +1055,15 @@ Notes:
 - **`go.mod`**: `tree-sitter-gomod` 1.0.1 depends on tree-sitter 0.20 and
   doesn't work with 0.27. Treat `go.mod` as text, or vendor and rebuild that
   grammar.
-- **Language detection order**:
+- **Language detection order**, as Emacs 30.1's `set-auto-mode` has it:
   1. a `-*- mode: NAME -*-` cookie on the first line;
-  2. file-name patterns, last match wins, as in `auto-mode-alist`;
-  3. a `#!` interpreter line.
+  2. a `#!` interpreter line (so `x.py` starting with `#!/bin/bash` is a
+     shell script);
+  3. file-name patterns, last match wins, as in `auto-mode-alist`.
+- **Mode names** in the mode line are those of the author's Emacs modes
+  (`Go`, `Rust`, `typescript`, `YAML`, `Protocol-Buffers//l`, `Bazel`) and,
+  for tier 2, of Emacs's built-in ones (`Shell-script[bash]`,
+  `GNUmakefile`, `Python`, `Conf[TOML]`, `C/*l`).
 
 ### 15.2 Queries
 
