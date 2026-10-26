@@ -8,3 +8,23 @@ publish.workspace = true
 
 [dependencies]
 gmacs-text.workspace = true
+ropey.workspace = true
+tree-sitter.workspace = true
+streaming-iterator.workspace = true
+tree-sitter-bash.workspace = true
+tree-sitter-c.workspace = true
+tree-sitter-diff.workspace = true
+tree-sitter-go.workspace = true
+tree-sitter-hcl.workspace = true
+tree-sitter-javascript.workspace = true
+tree-sitter-json.workspace = true
+tree-sitter-make.workspace = true
+tree-sitter-md.workspace = true
+tree-sitter-proto.workspace = true
+tree-sitter-python.workspace = true
+tree-sitter-rust.workspace = true
+tree-sitter-sequel.workspace = true
+tree-sitter-starlark.workspace = true
+tree-sitter-toml-ng.workspace = true
+tree-sitter-typescript.workspace = true
+tree-sitter-yaml.workspace = true
