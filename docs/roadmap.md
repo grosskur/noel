@@ -233,8 +233,7 @@ At least one oracle case per command, plus cases for interactions:
   - [x] Defaults and future history; per-kind history.
   - [x] `y-or-n-p`; messages shown while the minibuffer is active.
 - **Commands and help**
-  - [ ] `M-x` with aliases (`qrr`). Aliases from the config work; the
-        built-in `qrr` waits for `query-replace-regexp` (phase 4).
+  - [x] `M-x` with aliases (`qrr`), from the config and built in.
   - [x] Help commands generated from the registry.
 - **Buffers**
   - [x] Several buffers, MRU order, uniquify naming.
