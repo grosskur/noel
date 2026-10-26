@@ -86,7 +86,7 @@ pub struct Window {
     pub quit_restore: Option<QuitRestore>,
     /// Increases each time the window is selected (`window-use-time`).
     pub use_time: u64,
-    /// The goal column for `C-n`/`C-p` from the last vertical motion.
+    /// Dedicated to its buffer, shown as `d` in the mode line.
     pub dedicated: bool,
 }
 

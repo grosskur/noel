@@ -1473,6 +1473,34 @@ impl Editor {
         self.needs_redisplay = false;
     }
 
+    /// How many markers in buffer `b` nothing owns (design §8.3). Every
+    /// marker belongs to the buffer (point, the mark, the mark ring), to a
+    /// window showing it, or to a window's record of buffers it showed.
+    pub fn leaked_markers(&self, b: BufferId) -> usize {
+        let buf = self.buf(b);
+        let mut owned = std::collections::HashSet::new();
+        owned.insert(buf.text.point_marker());
+        owned.extend(buf.mark);
+        owned.extend(buf.mark_ring.iter().copied());
+        for w in self.windows.values() {
+            if w.buffer == b {
+                owned.extend([w.start, w.point]);
+            }
+            for p in w.prev_buffers.iter().filter(|p| p.buffer == b) {
+                owned.extend([p.start, p.point]);
+            }
+        }
+        buf.text.marker_count().saturating_sub(owned.len())
+    }
+
+    /// Panics if buffer `b` has leaked markers (debug builds only).
+    pub fn check_markers(&self, b: BufferId) {
+        if cfg!(debug_assertions) {
+            let n = self.leaked_markers(b);
+            assert!(n == 0, "{n} leaked markers in {}", self.buf(b).name);
+        }
+    }
+
     /// Asks every loop to unwind and the editor to exit (`kill-emacs`).
     pub fn kill_emacs(&mut self, code: i32) {
         self.exiting = Some(code);
@@ -1481,6 +1509,19 @@ impl Editor {
     /// Abbreviates a file name with `~` for display.
     pub fn abbreviate(&self, path: &Path) -> String {
         crate::files::abbreviate_file_name(self, path)
+    }
+}
+
+/// Every buffer is checked for leaked markers when the editor goes away,
+/// which in tests is at the end of each one.
+#[cfg(debug_assertions)]
+impl Drop for Editor {
+    fn drop(&mut self) {
+        if !std::thread::panicking() {
+            for b in self.buffers.keys() {
+                self.check_markers(b);
+            }
+        }
     }
 }
 

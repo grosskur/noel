@@ -290,6 +290,7 @@ pub fn kill_buffer_internal(ed: &mut Editor, b: BufferId) {
     if b == ed.minibuffer || !ed.buffers.contains_key(b) {
         return;
     }
+    ed.check_markers(b);
     crate::files::delete_auto_save(ed, b);
     let replacement = other_buffer(ed, b, true);
     for w in ed.windows_showing(b) {
@@ -715,4 +716,30 @@ pub fn menu_revert(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let files_only = ed.buf(menu).menu.as_ref().is_some_and(|m| m.files_only);
     refresh_menu(ed, menu, files_only, None);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::testing::Harness;
+    use gmacs_text::Insertion;
+
+    #[test]
+    fn leaked_markers_are_detected() {
+        let mut h = Harness::new()
+            .file("a.txt", "abc\n")
+            .keys("C-SPC C-f C-x 2");
+        let b = h.ed.current;
+        assert_eq!(h.ed.leaked_markers(b), 0);
+        let m = h.ed.cur_mut().text.add_marker(1, Insertion::StayBefore);
+        assert_eq!(h.ed.leaked_markers(b), 1);
+        if cfg!(debug_assertions) {
+            let killed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                super::kill_buffer_internal(&mut h.ed, b)
+            }));
+            assert!(killed.is_err());
+        }
+        h.ed.cur_mut().text.remove_marker(m);
+        h.type_keys("C-x 0 C-x k RET");
+        assert!(!h.ed.buffers.contains_key(b));
+    }
 }
