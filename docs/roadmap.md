@@ -1,6 +1,6 @@
 # gmacs roadmap
 
-Status: draft. Last updated 2026-10-25. Companion document: [design.md](design.md).
+Status: draft. Last updated 2026-10-26. Companion document: [design.md](design.md).
 
 ## How to read this
 
@@ -195,7 +195,7 @@ gmacs can rely on.
 | Case and transposing | `M-u` `upcase-word`, `M-l` `downcase-word`, `M-c` `capitalize-word`, `C-x C-u` `upcase-region`, `C-x C-l` `downcase-region`, `C-t` `transpose-chars`, `M-t` `transpose-words`, `C-x C-t` `transpose-lines` |
 | Arguments and control | `C-u` `universal-argument`, `M-0`…`M-9` and `C-0`…`C-9` `digit-argument`, `M--` and `C--` `negative-argument`, `C-g` `keyboard-quit`, `ESC ESC ESC` `keyboard-escape-quit`, `C-x z` `repeat`, `C-z` and `C-x C-z` `suspend-frame` |
 | Information | `C-x =` `what-cursor-position`, `M-=` `count-words-region` |
-| Keyboard macros | `C-x (`/`<f3>` `kmacro-start-macro`, `C-x )`/`<f4>` `kmacro-end-or-call-macro`, `C-x e` `kmacro-end-and-call-macro` |
+| Keyboard macros | `C-x (` `kmacro-start-macro`, `<f3>` `kmacro-start-macro-or-insert-counter`, `C-x )` `kmacro-end-macro`, `<f4>` `kmacro-end-or-call-macro`, `C-x e` `kmacro-end-and-call-macro` |
 
 ### Tests
 
@@ -283,7 +283,7 @@ At least one oracle case per command, plus cases for interactions:
 | Buffers | `C-x b` `switch-to-buffer`, `C-x 4 b` `switch-to-buffer-other-window`, `C-x k` `kill-buffer`, `C-x C-b` `list-buffers`, `C-x <left>` `previous-buffer`, `C-x <right>` `next-buffer`, `M-x rename-buffer` |
 | Windows | `C-x 2` `split-window-below`, `C-x 3` `split-window-right`, `C-x o` `other-window`, `C-x 0` `delete-window`, `C-x 1` `delete-other-windows`, `C-x ^` `enlarge-window`, `C-x }` `enlarge-window-horizontally`, `C-x {` `shrink-window-horizontally`, `C-x -` `shrink-window-if-larger-than-buffer`, `C-x +` `balance-windows`, `C-x 4 0` `kill-buffer-and-window`, `C-M-v` `scroll-other-window`, `C-M-S-v` `scroll-other-window-down` |
 | Scrolling | `C-v`/`<next>` `scroll-up-command`, `M-v`/`<prior>` `scroll-down-command`, `C-l` `recenter-top-bottom`, `M-r` `move-to-window-line-top-bottom`, `M-x toggle-truncate-lines` |
-| Minibuffer | `TAB` `minibuffer-complete`, `?` `minibuffer-completion-help`, `RET` `minibuffer-complete-and-exit`/`exit-minibuffer`, `M-p`/`M-n` history, `M-<up>`/`M-<down>` move through completions, `C-g` `abort-recursive-edit` |
+| Minibuffer | `TAB` `minibuffer-complete`, `?` `minibuffer-completion-help`, `RET` `minibuffer-complete-and-exit`/`exit-minibuffer`, `M-p`/`M-n` history, `M-<up>`/`M-<down>` move through completions, `C-g` `abort-minibuffers` |
 | Going places | `M-x` `execute-extended-command`, `M-g g`/`M-g M-g` `goto-line`, `M-g c` `goto-char`, `M-g TAB` `move-to-column` |
 | Help | `C-h k` `describe-key`, `C-h c` `describe-key-briefly`, `C-h f` `describe-function`, `C-h v` `describe-variable`, `C-h b` `describe-bindings`, `C-h w` `where-is`, `C-h m` `describe-mode`, `C-h e` `view-echo-area-messages` |
 | Kill ring | `M-y` without a preceding yank: pick from the kill ring with completion |
@@ -293,10 +293,10 @@ At least one oracle case per command, plus cases for interactions:
 - Oracle (batch): minibuffer editing and completion sequences, buffer
   switching defaults, `kill-buffer` prompts, `save-some-buffers` answers.
 - Oracle (terminal): `C-v`/`M-v` at the buffer edges, `C-l` cycling, the
-  minimal scrolling that `scroll-conservatively` gives after `M->` and
-  isearch-like jumps, continuation and truncation glyphs, mode-line contents,
-  `C-x 2`/`C-x 3` layout, `*Completions*` placement, behavior at each
-  terminal size.
+  recentering after `M->`, the minimal scrolling that `scroll-conservatively`
+  gives after isearch-like jumps, continuation and truncation glyphs,
+  mode-line contents, `C-x 2`/`C-x 3` layout, `*Completions*` placement,
+  behavior at each terminal size.
 - Headless: config errors, auto-save timing, external-modification prompts,
   crash recovery (panic, then check the auto-save file).
 

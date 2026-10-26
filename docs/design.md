@@ -1,6 +1,6 @@
 # gmacs design
 
-Status: draft. Last updated 2026-10-25. Companion document: [roadmap.md](roadmap.md).
+Status: draft. Last updated 2026-10-26. Companion document: [roadmap.md](roadmap.md).
 
 ## 1. Summary
 
@@ -53,7 +53,7 @@ gmacs's built-in defaults are Emacs's defaults plus the settings in
 | `init.el` | gmacs behavior |
 |---|---|
 | `menu-bar-mode -1`, `inhibit-startup-message t` | No menu bar, no splash screen. Start in `*scratch*` or the named files. |
-| `(fset 'yes-or-no-p 'y-or-n-p)` | Every confirmation is a single-key `y`/`n`. |
+| `(fset 'yes-or-no-p 'y-or-n-p)` | Every `yes-or-no-p` question is a single-key `y`/`n`. Questions Emacs 30.1 asks with `read-multiple-choice` keep its long form, which this setting doesn't change; killing a modified buffer is one (§9.2). |
 | `global-font-lock-mode 1`, `font-lock-maximum-decoration t` | Highlighting is on for every buffer whose language has a grammar. |
 | `show-paren-mode` | Paren matching on (§15.6). |
 | `display-time` | Mode line shows time and 1-minute load average, e.g. `6:33PM 0.93`. |
@@ -149,7 +149,7 @@ material.
 | D6 | `termina` for terminal I/O, behind the `gmacs-tty` crate. Our own cell grid and diff. No ratatui. | We need precise control of escapes (scroll regions, underline styles, OSC 52, synchronized output). Ratatui's widgets do not fit Emacs's display. | termina is abandoned; switch to crossterm behind the same interface. |
 | D7 | Editor state owned by one thread; workers communicate over one `std::sync::mpsc` channel. No async runtime. | Simple, deterministic, easy to test. | An LSP client gets awkward (unlikely; threads work fine there too). |
 | D8 | Commands are named Rust functions with doc strings, registered in a table. Keymaps refer to command names. | Gives `M-x`, `C-h k`, aliases, and config-file bindings for free. | — |
-| D9 | Prompts run a nested command loop, as Emacs's `read-from-minibuffer` does. | Lets commands be written top to bottom (`let f = ctx.read_file_name(..)?`). | — |
+| D9 | Prompts run a nested command loop, as Emacs's `read-from-minibuffer` does. | Lets commands be written top to bottom (`let f = ed.read_file_name(..)?`). | — |
 | D10 | Formatter output is applied as a minimal diff. | Keeps point, mark, window positions and undo history intact, as `gofmt-before-save` does. | — |
 | D11 | Subprocesses use pipes, not PTYs, in v1. | Simpler; tools produce plain output. | Tools that buffer when not on a tty cause problems. |
 | D12 | No license. No Emacs code is copied or translated, including indentation rules. | The author's choice. Behavior is matched through tests, not code. | — |
@@ -170,7 +170,7 @@ material.
 | `compact_str` | current | Grapheme storage in screen cells. |
 | `anyhow` | current | Internal errors (`CmdError::Internal`). |
 | `serde`, `toml` | current | Configuration. |
-| `rustix` | current | `kill(SIGTSTP)` for suspend, process groups. |
+| `rustix` | current | `kill(SIGSTOP)` for suspend, process groups. |
 | `signal-hook` | current | `SIGHUP`, `SIGTERM`, `SIGCONT` delivery as events. |
 | `insta`, `proptest` (dev) | current | Snapshot and property tests. |
 | `vt100` (dev) | current | Parsing real Emacs output in the terminal oracle (§24.5). |
@@ -250,7 +250,10 @@ In order, `replace`:
 
 Consumers read the change log by tick: the syntax layer (tree edits),
 redisplay (what to redraw), lazy highlight (stale matches), compilation
-(error positions). Nothing else may change the rope.
+(error positions). Nothing else may change the rope, with one exception:
+loading a file replaces the whole rope with `Text::reset`, which records no
+undo, clears the undo history, moves every marker to the start, and logs one
+edit covering the whole text.
 
 ### 8.3 Markers
 
@@ -417,8 +420,11 @@ Buffer names follow Emacs's default `uniquify` style
 (`post-forward-angle-brackets`). Visiting a second `main.go` from another
 directory names both buffers `main.go<dir>`, using the shortest directory
 suffix that tells them apart. Non-file buffers with the same name get `<2>`,
-`<3>`. Killing a buffer that has unsaved changes asks
-`Buffer main.go modified; kill anyway? (y or n)`.
+`<3>`. Killing a file buffer that has unsaved changes asks
+`Buffer main.go modified; kill anyway? (yes/no/save and then kill) ` and
+reads the answer with completion, as Emacs 30.1's `read-multiple-choice`
+does in its long form. An answer that isn't one of the three says
+`[No match]`.
 
 Built-in special buffers: `*scratch*` (text mode, since there is no Lisp),
 `*Messages*`, `*Completions*`, `*compilation*`,
@@ -579,18 +585,27 @@ are applied on top.
 
 ```rust
 pub struct CommandSpec {
-    name: &'static str,                     // "kill-line"
-    doc: &'static str,                      // first line shown by C-h k and M-x help
-    run: fn(&mut Ctx, PrefixArg) -> CmdResult,
-    flags: CmdFlags,                        // KILL, YANK, MOTION, SELF_INSERT, AMALGAMATE,
-                                            // KEEP_REGION, NO_UNDO_BOUNDARY, READ_ONLY_OK
+    pub name: &'static str,                 // "kill-line"
+    pub doc: &'static str,                  // first line shown by C-h k and M-x help
+    pub args: &'static str,                 // argument list shown by C-h f: "&optional N"
+    pub run: fn(&mut Editor, PrefixArg) -> CmdResult,
+    pub flags: CmdFlags,                    // KILL, YANK, SHIFT_SELECT, CHANGES, PREFIX,
+                                            // KEEP_REGION
 }
 ```
 
-A `register_commands!` macro collects the specs. `M-x` completes over command
-names and aliases. `C-h k`, `C-h f`, `C-h b` and `C-h w` are built from the
-registry. `Ctx` wraps `&mut Editor` with helpers for the current buffer and
-window, prompts (§11.5), messages and quit checks.
+Each module under `commands/` returns its specs, built with the `cmd!` macro,
+from a `commands()` function, and `commands::register_all` registers them.
+`M-x` completes over command names and aliases. `C-h k`, `C-h f`, `C-h b` and
+`C-h w` are built from the registry. Commands take `&mut Editor`, which has
+the helpers for the current buffer and window, prompts (§11.5), messages and
+quit checks.
+
+The flags: `KILL` makes the next kill append; `YANK` lets `M-y` follow;
+`SHIFT_SELECT` marks motion that shifted keys run with shift selection;
+`CHANGES` fails up front in a read-only buffer; `PREFIX` marks the
+prefix-argument commands, which pass the argument on; `KEEP_REGION` keeps
+the region active although the command changes the buffer.
 
 ### 11.2 Prefix arguments
 
@@ -608,9 +623,10 @@ number. The echo area shows `C-u 5-` while an argument is being typed.
 Several commands behave differently depending on the previous command: kill
 appending, `yank-pop`, `undo` chaining, `recenter-top-bottom` cycling,
 `C-n`/`C-p` goal column, `C-s C-s` repeating a search,
-`move-to-window-line-top-bottom` cycling. `Ctx` exposes `last_command()` and
-lets a command set `this_command` to another name, as `kill-region` does in
-Emacs, so that kill appending works across different kill commands.
+`move-to-window-line-top-bottom` cycling. The editor's `last_command` and
+`this_command` fields hold command names, and a command can set
+`this_command` to another name, as `kill-region` does in Emacs, so that kill
+appending works across different kill commands.
 
 ### 11.4 One iteration of the command loop
 
@@ -630,8 +646,8 @@ Emacs, so that kill appending works across different kill commands.
 
 ### 11.5 Reading input inside a command
 
-`ctx.read_string`, `ctx.completing_read`, `ctx.read_file_name`,
-`ctx.read_buffer`, `ctx.y_or_n_p`, `ctx.read_key` and `ctx.read_char_choice`
+`ed.read_string`, `ed.completing_read`, `ed.read_file_name`,
+`ed.read_buffer`, `ed.y_or_n_p`, `ed.read_key` and `ed.read_char_choice`
 each run a nested command loop with their own keymap, and return when that
 loop exits (`RET`) or aborts (`C-g` gives `Err(Quit)`). While a nested loop
 waits, it keeps handling non-key events, so compilation output keeps
@@ -649,7 +665,7 @@ with "Command attempted to use minibuffer while in minibuffer".
 
 The input thread sets an `AtomicBool` quit flag when it decodes `C-g`, and
 also forwards the key. Long-running loops (search, replace-all, indenting a
-region, waiting for a formatter) call `ctx.check_quit()?`. When the main loop
+region, waiting for a formatter) call `ed.check_quit()?`. When the main loop
 then reads a `C-g` whose quit was already handled, it drops it. A plain `C-g`
 runs `keyboard-quit`: deactivate the mark, cancel any prefix argument,
 message "Quit".
@@ -667,9 +683,12 @@ discard queued keyboard macro input and are logged to `*Messages*`.
 
 ### 11.8 Keyboard macros
 
-`C-x (` / `<f3>` starts recording keys at the outermost key reader, which
-includes keys read by nested loops. `C-x )` / `<f4>` stops. `C-x e` /
-`<f4>` runs the macro (`e` repeats). Running a macro feeds keys from a queue
+`C-x (` (`kmacro-start-macro`) or `<f3>`
+(`kmacro-start-macro-or-insert-counter`, which inserts the macro counter
+when a macro is already being recorded) starts recording keys at the
+outermost key reader, which includes keys read by nested loops. `C-x )`
+(`kmacro-end-macro`) or `<f4>` stops. `C-x e` or `<f4>` runs the macro (`e`
+repeats). Running a macro feeds keys from a queue
 that takes priority over terminal input, and redisplay is skipped until the
 queue is empty. An error stops the macro.
 
@@ -681,9 +700,10 @@ queue is empty. An error stops the macro.
   `minibuffer-prompt` face. The window grows for long input, as with
   `resize-mini-windows grow-only`.
 - **Completion** uses the `basic` and then `partial-completion` styles, so
-  `M-x fi-fi TAB` completes to `find-file`; `emacs22` is optional.
-  - `TAB` completes as much as possible.
-  - A unique match is completed with `[Sole completion]`.
+  `M-x del-bl TAB` completes to `delete-blank-lines`; `emacs22` is optional.
+  - `TAB` completes as much as possible. Completing a unique match shows no
+    message.
+  - `TAB` on input that already is the only match says `[Sole completion]`.
   - A complete but non-unique match shows `[Complete, but not unique]`.
   - No match shows `[No match]`. These bracketed messages appear at the end
     of the minibuffer for 2 s.
@@ -706,15 +726,18 @@ queue is empty. An error stops the macro.
   them. History is not saved between sessions in v1; `savehist` is off by
   default in Emacs too.
 - **`y-or-n-p`** prompts `... (y or n) `. `y` or `SPC` means yes, `n` or `DEL`
-  means no, `C-g` quits, and any other key shows
-  "Please answer y or n." and asks again.
+  means no, `C-g` quits, and any other key rings the bell and shows
+  `[Please answer y or n]` after the prompt, which stays open.
 - **The echo area** shares the bottom line.
   - `message` shows text until the next key.
   - Every message is logged to `*Messages*`, and repeats are collapsed as
     `[2 times]`.
   - A message posted while the minibuffer is active is shown briefly in
     brackets after the input.
-  - Messages longer than one line enlarge the window temporarily.
+  - A message wider than the frame continues on the next row with `\` in
+    the last column, as window text does, and the echo area grows to show
+    it, up to a quarter of the frame (`max-mini-window-height` 0.25). The
+    windows above shrink in the same frame.
 
 ## 13. Windows and display
 
@@ -735,7 +758,8 @@ pub struct Window {
 The terminal is one frame: the window tree, plus the minibuffer window on
 the last row. Each leaf window has text rows plus a mode line. A window with
 a neighbor to its right gives up its last column to a `|` divider in the
-`vertical-border` face, as Emacs does on a terminal.
+`vertical-border` face, as Emacs does on a terminal. The divider runs through
+the mode-line row too.
 
 Minimum sizes are `window-min-height` 4 and `window-min-width` 10. Resizing
 commands: `C-x ^`, `C-x {`, `C-x }`, `C-x +`, and `C-x 0`/`C-x 1`/`C-x 2`/
@@ -758,7 +782,8 @@ Simplified from Emacs's `display-buffer`:
 3. When a newly created `*compilation*` window spans the full width, it is
    resized to `compilation-window-height` (15).
 4. `*Completions*` goes at the bottom, above the minibuffer, sized to fit its
-   contents and at most half the frame.
+   contents (`completions-max-height` is nil). It takes rows from the
+   windows above, which keep at least `window-min-height`.
 
 These rules depend on terminal size. They are checked against real Emacs
 with the terminal oracle (§24.5) at standard sizes on both sides of the
@@ -867,21 +892,37 @@ After each command, if point is outside the window:
 - `C-l` (`recenter-top-bottom`) cycles through middle, top and bottom. As
   with `recenter-redisplay 'tty`, it also forces a full repaint of the
   terminal.
-- `C-M-v`/`C-M-S-v` scroll the other window.
+- `M->` (`end-of-buffer`) with the end of the buffer off screen recenters,
+  putting point on the third row from the bottom (`recenter -3`), instead of
+  scrolling minimally.
+- `C-M-v`/`C-M-S-v` run `C-v`/`M-v` in the other window, with the same
+  `scroll-preserve-screen-position` and buffer-edge rules, as Emacs 30.1's
+  `scroll-other-window` runs `scroll-up-command`.
 
 Long lines: `window.start` is always at the start of a screen row and may be
-in the middle of a logical line. Layout only goes forward from `start`.
-Scrolling backward within a single huge line lays out from the nearest
-cached row boundary. Lines longer than `long-line-threshold` (50 000 bytes)
-turn off syntax highlighting for the buffer, as Emacs 29+'s long-line
-optimizations do.
+in the middle of a logical line. Layout only goes forward, from a row start
+whose column is known: the start of a logical line or, in a line longer than
+`long-line-threshold` (50 000 bytes), the start of a layout segment.
+
+- Such a line is laid out in segments of 32 rows' worth of bytes (the
+  window's text width less one, times 32), each starting a new row at column
+  0, so finding the row that shows a position never lays out the whole line.
+- For plain ASCII the segment boundaries fall where the rows would break
+  anyway. Elsewhere a segment can end in a short row, followed by `\`.
+- `current-column` counts runs of printable ASCII a rope chunk at a time,
+  so it stays exact and fast on long lines.
+
+Lines longer than `long-line-threshold` also turn off syntax highlighting for
+the buffer, as Emacs 29+'s long-line optimizations do.
 
 ### 13.7 Mode line
 
-Emacs 30.1 `-nw`, as captured from a real terminal:
+Emacs 30.1 `-nw` with the author's settings, as recorded by the terminal
+oracle (§24.5):
 
 ```
--UU-:**- F1  t.rs           All (2,5)      (Fundamental) 6:33PM 0.93 ---
+-UU-:**-  F1  notes.txt      All   (1,1)      (Text) 6:33PM 0.93 ---------
+-UUU:%*-d  F1  *Completions*   14%   (17,0)     (Completion List) 6:33PM 0.93
 ```
 
 gmacs reproduces this layout field by field, from Emacs's default
@@ -889,14 +930,16 @@ gmacs reproduces this layout field by field, from Emacs's default
 
 | Field | Values |
 |---|---|
-| Coding | `U` for UTF-8 |
+| Coding | `-UU` (keyboard and terminal), then the buffer's: `U` for UTF-8, `-` for a file seen only as ASCII, whose coding system Emacs leaves undecided |
 | End of line | `:` Unix, `\` DOS |
 | Modified / read-only | `**`, `--`, `%%`, `%*` |
-| Frame | `F1` |
-| Buffer name | padded to 12 columns |
-| Position | `Top` / `Bot` / `All` / `NN%` |
-| Line and column | `(LINE,COL)`, column 0-based |
-| Mode | `(Rust)`, and `(Compilation:run)` / `(Compilation:exit [2])` for compile buffers |
+| Remote | `-` (files are always local) |
+| Dedicated | `d` for a dedicated window, such as `*Completions*` |
+| Frame | `F1`, with two spaces on each side |
+| Buffer name | in bold, padded to 12 columns, then three spaces |
+| Position | `Top` / `Bot` / `All` / `NN%` in at least 5 columns; percentages round up |
+| Line and column | ` (LINE,COL)` in at least 10 columns, column 0-based |
+| Mode | `(Text)`, `(Rust)`, with minor-mode lighters such as ` Ovwrt` and ` Def`; `(Compilation:run)` / `(Compilation:exit [2])` for compile buffers |
 | Time | 12-hour clock and the load average from `/proc/loadavg`, updated every 60 s |
 
 gmacs shows no VC indicator (Emacs shows one, e.g. `Git-main`, when VC is
@@ -943,9 +986,13 @@ redisplay does, and it matters over slow SSH connections.
 - **Output**: `fn draw(&mut self, grid: &Grid)`, `fn osc52_copy(&mut self, s:
   &str)`, `fn bell(&mut self)`, `fn suspend(&mut self)`, `fn resume(&mut self)`.
 - **Suspend** (`C-z`, `C-x C-z`): in raw mode `C-z` arrives as a key, not a
-  signal. `suspend-frame` restores the terminal and sends itself `SIGTSTP`.
-  After `SIGCONT` it re-enters raw mode and the alternate screen and repaints
-  everything. An external `SIGTSTP` is handled the same way.
+  signal. `suspend-frame` restores the terminal and sends itself `SIGSTOP`.
+  The binary catches `SIGTSTP` to deliver it as an event, and `SIGSTOP`
+  can't be caught. When the process continues, it re-enters raw mode and the
+  alternate screen and repaints everything. An external `SIGTSTP` is handled
+  the same way. When no job-control shell could continue gmacs (it leads its
+  session, or its parent is in its process group), suspending does nothing,
+  so the terminal can't hang.
 - **tmux**: OSC 52 needs `set-clipboard on`. Synchronized output works with
   tmux 3.4+. Extended keys need `extended-keys on`. Detection must fall back
   cleanly when these are missing.
@@ -1253,9 +1300,13 @@ file's mtime and size with what was recorded:
 
 - If the buffer is unmodified and `auto-revert` is off (the default), show
   `x changed on disk; M-x revert-buffer to reload`.
-- If the buffer is modified, the first edit asks
+- The first edit of an unmodified buffer whose file changed asks
   `x changed on disk; really edit the buffer? (y, n, r or C-h)`, as Emacs's
-  `ask-user-about-supersession-threat` does.
+  `ask-user-about-supersession-threat` does. `y` makes the edit, `n` signals
+  `File changed on disk: /path/to/x`, and `r` rereads the file and signals
+  `File reverted: /path/to/x`. If only the timestamp changed and the
+  contents still match the buffer, there is no question: the new timestamp
+  is recorded, as `userlock--check-content-unchanged` does.
 
 `M-x revert-buffer` asks for confirmation and reloads, keeping point where
 possible.
@@ -1437,7 +1488,13 @@ everything keeps working while a prompt is open.
   behind.
 - **Redisplay panics** are caught too. Two in a row cause an auto-save of
   everything, restore the terminal, and exit with a message.
-- **The panic hook** restores the terminal before printing anything.
+- **A panic anywhere else** in the command loop is caught by the binary,
+  which logs it the same way, auto-saves every modified buffer and exits
+  with status 70.
+- **The panic hook** restores the terminal before printing anything. After a
+  caught panic, the next frame takes the terminal back and repaints.
+- **`M-x debug-panic`** (debug builds only) panics on purpose to test all
+  this. With a prefix argument, the next two redisplays panic instead.
 - **`SIGHUP` or `SIGTERM`** (a closed terminal or an SSH drop): auto-save all
   modified buffers, restore the terminal if one is still there, and exit.
   Emacs does the same.
