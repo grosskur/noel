@@ -360,7 +360,8 @@ impl Structure<'_> {
                 .min_by_key(|&i| defuns[i].start)
         };
         let target = match around {
-            Some(i) if gap => next_in(Some(i)).unwrap_or(i),
+            // On a blank or comment line inside it, not above it.
+            Some(i) if gap && pos >= defuns[i].line => next_in(Some(i)).unwrap_or(i),
             Some(i) => i,
             None => next_in(None).or_else(|| {
                 (0..defuns.len())

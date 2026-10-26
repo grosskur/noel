@@ -1,0 +1,9 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 1ed142d2f9135fc7ef4ac4de3b3c919b329146ca8c7d7ef450a0095a53771561 # shrinks to src = "[10]"
+cc c5fe473575d8d1f077d6d857c024c688cbf930423a82a32958179c1bf752c0b4 # shrinks to src = "(a-)"
+cc f06c8a06c6521abaf7a15c5334243c7786d738c7723c9fab33c3ed61502e1af6 # shrinks to src = "package p\n\nfunc f() {\n\t_ = a\n}\n"

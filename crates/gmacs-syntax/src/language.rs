@@ -113,9 +113,6 @@ const TS_DEFUNS: &[&str] = &[
     "class_declaration",
     "abstract_class_declaration",
     "method_definition",
-    "interface_declaration",
-    "type_alias_declaration",
-    "enum_declaration",
     "lexical_declaration",
 ];
 
