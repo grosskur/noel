@@ -273,9 +273,12 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
         if row.continued {
             let x0 = rect.x + row.end_col as u16;
             // A wide character that didn't fit leaves continuation glyphs
-            // in the gap, as Emacs shows.
-            for x in x0..rect.x + width as u16 - 1 {
-                grid.cell_mut(x, y).text = "\\".into();
+            // in the gap, as Emacs shows. The end of a long line's layout
+            // segment leaves the gap blank.
+            if !row.segment_end {
+                for x in x0..rect.x + width as u16 - 1 {
+                    grid.cell_mut(x, y).text = "\\".into();
+                }
             }
             grid.cell_mut(rect.x + width as u16 - 1, y).text = "\\".into();
         }
