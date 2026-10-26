@@ -1,0 +1,41 @@
+;; Recorded by record.el with GNU Emacs 30.1 in sh-mode.
+fs1	30 3 7 7 7 7 12 12 12 12 12 30 30 22 22 22 22 22 22 22 22 e0 e0 30 30 30 30 30 30 32 e1 66 66 41 41 41 41 41 41 41 48 48 45 45 e2 e2 e3 56 56 56 55 55 55 55 e4 64 64 64 63 63 63 63 e5 e6 e6 67 67
+fs-1	1 1 2 2 4 4 4 4 8 8 8 8 1 1 1 15 15 15 15 15 15 15 15 e7 1 25 25 25 25 25 e8 30 30 e9 e9 e9 e9 37 37 37 37 37 e10 43 43 43 e11 42 42 42 e12 51 51 51 51 49 49 49 e13 59 59 59 59 57 57 33 33
+fs2	32 7 12 12 12 12 30 30 30 30 30 32 32 e0 e0 e0 e0 e0 e0 e0 e0 e0 e0 32 32 32 32 32 32 66 e1 67 67 48 48 48 48 48 48 48 56 56 e2 e2 e2 e2 e3 64 64 64 e4 e4 e4 e4 e4 e6 e6 e6 e5 e5 e5 e5 e5 e6 e6 67 67
+fs-2	1 1 1 1 2 2 2 2 4 4 4 4 1 1 1 1 1 1 1 1 1 1 1 e7 1 1 1 1 1 1 e8 25 25 e9 e9 e9 e9 e9 e9 e9 e9 e9 e10 e10 e10 e10 e11 37 37 37 e12 e12 e12 e12 e12 42 42 42 e13 e13 e13 e13 e13 49 49 30 30
+fl1	32 32 32 32 32 32 32 32 32 32 32 32 32 e0 e0 e0 e0 e0 e0 e0 e0 e0 e0 32 32 32 32 32 32 32 e1 66 66 56 56 56 56 56 56 56 56 56 e2 e2 e2 e2 e3 56 56 56 e4 e4 e4 e4 e4 64 64 64 e5 e5 e5 e5 e5 e6 e6 67 67
+fl-1	1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 e7 1 1 1 1 1 1 e8 30 30 e9 e9 e9 e9 e9 e9 e9 e9 e9 e10 e10 e10 e10 e11 e9 e9 e9 e12 e12 e12 e12 e12 50 50 50 e13 e13 e13 e13 e13 58 58 33 33
+ul-1	e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 23 e14 e14 e14 e14 e14 e14 30 e14 e14 33 33 33 33 33 33 33 33 33 42 42 42 42 46 33 33 33 50 50 50 50 50 33 33 33 58 58 58 58 58 33 33 e14 e14
+ul-2	e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 33 33 33 33 42 e14 e14 e14 33 33 33 33 33 e14 e14 e14 33 33 33 33 33 e14 e14 e14 e14
+ul1	e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 e14 32 e14 e14 66 66 66 66 66 66 66 66 66 48 48 48 48 48 66 66 66 56 56 56 56 56 66 66 66 64 64 64 64 64 66 66 e14 e14
+dl1	31 e15 e15 e15 e15 e15 e15 e15 e15 e15 e15 e15 31 e15 e15 e15 e15 e15 e15 e15 e15 e15 e15 e15 31 31 31 31 31 31 e1 34 34 51 51 51 51 51 51 51 51 51 e15 e15 e15 e15 e15 51 51 51 e4 e4 e4 e4 e4 59 59 59 e5 e5 e5 e5 e5 e6 e6 e16 e17
+dl-1	e18 e15 e15 e15 e15 e15 e15 e15 e15 e15 e15 e15 e19 e15 e15 e15 e15 e15 e15 e15 e15 e15 e15 e15 e19 e19 e19 e19 e19 e19 e8 31 31 e9 e9 e9 e9 e9 e9 e9 e9 e9 e15 e15 e15 e15 e15 e9 e9 e9 e12 e12 e12 e12 e12 55 55 55 e13 e13 e13 e13 e13 63 63 65 65
+bod1	1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25
+bod2	1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+bod-1	25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67
+eod1	30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 30 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67
+eod2	67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67
+eod-1	1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+md	1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30 1,30
+paren	- - - - - - - - - - - - - - - - - - - - - - 23,24,_,_,1 - - - - - - 30,31,31,32,_ - 31,32,30,31,_ 33,34,65,66,_ - - - - - - - - - - - - 46,47,_,_,1 - - - 50,51,55,56,_ - - - - - 55,56,50,51,_ - 58,59,63,64,_ - - - - - 63,64,58,59,_ - 65,66,33,34,_ -
+blink	- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 30 - - - - - - - - - - - - - - - - - - - - - - - 50 - - - - - - - 58 - 33 -
+e0	Scan error: "Unbalanced parentheses", 23, 67
+e1	Scan error: "Containing expression ends prematurely", 31, 32
+e2	Scan error: "Unbalanced parentheses", 46, 67
+e3	Scan error: "Unbalanced parentheses", 47, 67
+e4	Scan error: "Containing expression ends prematurely", 55, 56
+e5	Scan error: "Containing expression ends prematurely", 63, 64
+e6	Scan error: "Containing expression ends prematurely", 65, 66
+e7	Scan error: "Containing expression ends prematurely", 23, 23
+e8	Scan error: "Containing expression ends prematurely", 30, 30
+e9	Scan error: "Containing expression ends prematurely", 33, 33
+e10	Scan error: "Unbalanced parentheses", 42, 1
+e11	Scan error: "Containing expression ends prematurely", 46, 46
+e12	Scan error: "Containing expression ends prematurely", 50, 50
+e13	Scan error: "Containing expression ends prematurely", 58, 58
+e14	At top level
+e15	This command doesn’t work in strings or comments
+e16	Scan error: "Unbalanced parentheses", 66, 67
+e17	Scan error: "Unbalanced parentheses", 67, 67
+e18	Scan error: "Unbalanced parentheses", 1, 1
+e19	Scan error: "Unbalanced parentheses", 12, 1

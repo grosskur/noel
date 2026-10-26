@@ -1,0 +1,5 @@
+# comment [
+[table]
+key = "value ]"
+arr = [1, [2, 3]]
+inline = { a = 1 }

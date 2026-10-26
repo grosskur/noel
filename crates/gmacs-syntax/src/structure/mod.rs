@@ -1,0 +1,294 @@
+//! Structure-aware motion (design §15.6): sexps, lists and defuns, paren
+//! matching, and whether a position is in a string or comment.
+//!
+//! The primitives behave as Emacs 30.1's do in the author's modes, with
+//! one difference by design: brackets and strings come from the syntax
+//! tree, which knows which brackets are code, where Emacs's modes scan
+//! characters with a syntax table. Without a tree, characters are scanned
+//! as in `text-mode`. Positions are byte offsets; error messages use
+//! Emacs's 1-based character positions, as the echo area shows them.
+
+mod defun;
+mod kinds;
+mod paren;
+mod scan;
+mod syntax;
+
+use std::ops::Range;
+
+use gmacs_text::Text;
+use tree_sitter::{Node, Tree};
+
+use self::scan::Scanner;
+use self::syntax::{Class, Enclosing, Items, Region, RegionKind};
+use crate::Lang;
+
+pub use self::paren::ParenMatch;
+
+/// What the primitives look at: the text, and the tree and its language
+/// when the buffer has them. The tree must be up to date with the text; a
+/// tree without a language is not used.
+#[derive(Clone, Copy)]
+pub struct Structure<'a> {
+    pub text: &'a Text,
+    pub tree: Option<&'a Tree>,
+    pub lang: Option<Lang>,
+}
+
+/// What a position is in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Context {
+    Code,
+    String,
+    Comment,
+}
+
+/// Why a motion failed.
+///
+/// `message` is what Emacs 30.1 shows in the echo area when the Lisp
+/// function signals the error. The interactive commands replace scan
+/// errors with messages of their own: `forward-sexp`, `backward-sexp` and
+/// `kill-sexp` show "No next sexp" or "No previous sexp", `forward-list`
+/// and `backward-list` "No next group" or "No previous group", `down-list`
+/// "At bottom level", `transpose-sexps` "Not between two complete sexps",
+/// and `mark-sexp` "No sexp to select" for `Containing expression ends
+/// prematurely` and the reason otherwise.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ScanError {
+    /// `Scan error: "Unbalanced parentheses", 13, 40`, or a user error such
+    /// as `At top level`.
+    pub message: String,
+    /// For a scan error, its reason: `Unbalanced parentheses` or
+    /// `Containing expression ends prematurely`.
+    pub reason: Option<&'static str>,
+    /// For a scan error, the obstacle: usually a bracket.
+    pub obstacle: Range<usize>,
+}
+
+impl ScanError {
+    fn user(message: &str, pos: usize) -> ScanError {
+        ScanError {
+            message: message.to_string(),
+            reason: None,
+            obstacle: pos..pos,
+        }
+    }
+}
+
+impl<'a> Structure<'a> {
+    pub fn new(text: &'a Text, tree: Option<&'a Tree>, lang: Option<Lang>) -> Self {
+        Structure { text, tree, lang }
+    }
+
+    /// Whether `pos` is strictly inside a string or comment node. Code
+    /// interpolated into a string (`${x}`, `{x}` in an f-string) is code.
+    pub fn context_at(&self, pos: usize) -> Context {
+        match self.enclosing(pos) {
+            Some((_, Enclosing::String)) => Context::String,
+            Some((_, Enclosing::Comment)) => Context::Comment,
+            _ => Context::Code,
+        }
+    }
+
+    /// `forward-sexp`: move over `n` sexps (backward if `n` is negative).
+    /// A sexp is a symbol, a string, or a bracketed list. Comments and
+    /// punctuation are skipped. Between sexps at the buffer's edge, the
+    /// result is that edge. Inside a string or comment, its text is scanned
+    /// by characters and its delimiters act as brackets.
+    pub fn forward_sexp(&self, pos: usize, n: i64) -> Result<usize, ScanError> {
+        if n == 0 {
+            return Ok(pos);
+        }
+        let region = self.region_at(pos);
+        let p = match Scanner::new(self, region).scan(pos, n, 0, true)? {
+            Some(p) => p,
+            None if n > 0 => region.hi,
+            None => region.lo,
+        };
+        Ok(if n < 0 {
+            self.backward_prefix(&region, p)
+        } else {
+            p
+        })
+    }
+
+    /// `forward-list` (`C-M-n`, and `C-M-p` with negative `n`): move over
+    /// `n` bracketed lists, skipping everything else.
+    pub fn forward_list(&self, pos: usize, n: i64) -> Result<usize, ScanError> {
+        if n == 0 {
+            return Ok(pos);
+        }
+        let region = self.region_at(pos);
+        Ok(match Scanner::new(self, region).scan(pos, n, 0, false)? {
+            Some(p) => p,
+            None if n > 0 => region.hi,
+            None => region.lo,
+        })
+    }
+
+    /// `up-list` as the commands call it: out of `n` enclosing lists,
+    /// forward past the closing bracket, or backward (negative `n`) to the
+    /// opening one, which is `backward-up-list` (`C-M-u`). An enclosing
+    /// string counts as a level and is left by its quote; inside a comment,
+    /// the brackets in it count first. Fails with "At top level".
+    pub fn up_list(&self, pos: usize, n: i64) -> Result<usize, ScanError> {
+        let inc = n.signum();
+        let mut left = n;
+        let mut p = pos;
+        while left != 0 {
+            let region = self.region_at(p);
+            if let Ok(Some(q)) = Scanner::new(self, region).scan(p, inc, 1, false) {
+                p = q;
+                left -= inc;
+                continue;
+            }
+            let ends = |n: Node| {
+                if inc < 0 {
+                    n.start_byte()
+                } else {
+                    n.end_byte()
+                }
+            };
+            match region.kind {
+                RegionKind::Inside {
+                    node,
+                    comment: false,
+                } => {
+                    p = ends(node);
+                    left -= inc;
+                }
+                // Out of the comment (forward, past the end of its line),
+                // then try again.
+                RegionKind::Inside {
+                    node,
+                    comment: true,
+                } => {
+                    let q = ends(node);
+                    p = if inc > 0 && self.text.char_at(q) == Some('\n') {
+                        q + 1
+                    } else {
+                        q
+                    };
+                    if matches!(self.region_at(p).kind, RegionKind::Inside { node: n, .. } if n == node)
+                    {
+                        return Err(ScanError::user("At top level", p));
+                    }
+                }
+                RegionKind::Code {
+                    node, walled: true, ..
+                } => {
+                    // Out of an interpolation: out of its string.
+                    let Some((_, kinds)) = self.syntax() else {
+                        return Err(ScanError::user("At top level", p));
+                    };
+                    let mut s = node;
+                    while !kinds.string(s) {
+                        match s.parent() {
+                            Some(parent) => s = parent,
+                            None => return Err(ScanError::user("At top level", p)),
+                        }
+                    }
+                    p = ends(s);
+                    left -= inc;
+                }
+                _ => return Err(ScanError::user("At top level", p)),
+            }
+        }
+        Ok(p)
+    }
+
+    /// `down-list` (`C-M-d`): into `n` lists, forward past the next opening
+    /// bracket, or backward (negative `n`) before the previous closing one.
+    pub fn down_list(&self, pos: usize, n: i64) -> Result<usize, ScanError> {
+        if self.context_at(pos) != Context::Code {
+            return Err(ScanError::user(
+                "This command doesn\u{2019}t work in strings or comments",
+                pos,
+            ));
+        }
+        let inc = n.signum();
+        let mut left = n;
+        let mut p = pos;
+        while left != 0 {
+            let region = self.region_at(p);
+            p = match Scanner::new(self, region).scan(p, inc, -1, false)? {
+                Some(q) => q,
+                None if inc > 0 => region.hi,
+                None => region.lo,
+            };
+            left -= inc;
+        }
+        Ok(p)
+    }
+
+    /// Back over expression prefixes before `p` (Emacs's
+    /// `backward-prefix-chars`).
+    fn backward_prefix(&self, region: &Region<'a>, mut p: usize) -> usize {
+        for it in Items::new(self, region, p, false) {
+            if it.class != Class::Prefix || it.quoted {
+                break;
+            }
+            p = it.start;
+        }
+        p
+    }
+
+    /// For `M-x gmacs-inspect-syntax`: the path of named nodes from the
+    /// root to the node at `pos`, with field names, ending with the node at
+    /// `pos` (which may be an anonymous token) and its range in Emacs's
+    /// 1-based character positions:
+    /// `source_file > function_declaration > body: block > "{" [90, 91)`.
+    pub fn node_path(&self, pos: usize) -> String {
+        let Some(tree) = self.tree else {
+            return "No syntax tree".to_string();
+        };
+        let root = tree.root_node();
+        let (lo, hi) = if pos < self.text.len() {
+            (pos, self.text.next_char_pos(pos))
+        } else {
+            (self.text.prev_char_pos(pos), pos)
+        };
+        let target = root.descendant_for_byte_range(lo, hi).unwrap_or(root);
+        let mut parts = Vec::new();
+        let mut cursor = root.walk();
+        loop {
+            let n = cursor.node();
+            let is_target = n.id() == target.id();
+            if n.is_named() || is_target {
+                let name = if n.is_missing() {
+                    format!("MISSING {:?}", n.kind())
+                } else if n.is_named() {
+                    n.kind().to_string()
+                } else {
+                    format!("{:?}", n.kind())
+                };
+                parts.push(match cursor.field_name() {
+                    Some(f) => format!("{f}: {name}"),
+                    None => name,
+                });
+            }
+            if is_target {
+                break;
+            }
+            // Down to the child that contains the target.
+            if !cursor.goto_first_child() {
+                break;
+            }
+            while !(cursor.node().start_byte() <= target.start_byte()
+                && target.end_byte() <= cursor.node().end_byte()
+                && (cursor.node().id() == target.id() || cursor.node().child_count() > 0))
+            {
+                if !cursor.goto_next_sibling() {
+                    break;
+                }
+            }
+        }
+        let at = |p: usize| self.text.char_index(p) + 1;
+        format!(
+            "{} [{}, {})",
+            parts.join(" > "),
+            at(target.start_byte()),
+            at(target.end_byte())
+        )
+    }
+}

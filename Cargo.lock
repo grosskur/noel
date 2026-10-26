@@ -270,6 +270,7 @@ version = "0.1.0"
 dependencies = [
  "gmacs-text",
  "insta",
+ "proptest",
  "ropey",
  "serde_json",
  "streaming-iterator",

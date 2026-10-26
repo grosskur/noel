@@ -1,0 +1,825 @@
+//! What each character is to the sexp scanner.
+//!
+//! With a syntax tree, brackets, strings and comments come from the tree:
+//! a string node is one sexp, a comment is whitespace, and a bracket
+//! counts only where the tree has it as a token of its own (so a `(` in a
+//! string, a comment or a character literal is not a bracket). The other
+//! characters are classified one by one: letters, digits and the
+//! language's symbol characters make up symbols, and the rest is
+//! punctuation, which the scanner skips. Without a tree, every character
+//! is classified by a table that matches Emacs's `text-mode`.
+
+use std::ops::Range;
+
+use tree_sitter::Node;
+
+use super::Structure;
+use super::kinds::Kinds;
+use crate::Lang;
+
+/// What a character is to the scanner.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Class {
+    /// Whitespace, punctuation, a comment: skipped.
+    Space,
+    /// Part of a symbol.
+    Word,
+    /// An expression prefix, like `'` in text mode or `$` in shell: skipped
+    /// before a sexp, part of a symbol inside one, and kept by backward
+    /// motion (Emacs's `backward-prefix-chars`).
+    Prefix,
+    Open,
+    Close,
+    /// `\`: the character after it is part of a symbol.
+    Escape,
+    /// A whole string.
+    Atom,
+}
+
+/// How characters outside the tree's tokens are classified.
+#[derive(Clone, Copy, Debug)]
+pub(super) enum Table {
+    /// Emacs's `text-mode-syntax-table`.
+    Text,
+    /// A language's code: letters, digits and its symbol characters make
+    /// up symbols, `\` escapes.
+    Code {
+        symbols: &'static str,
+        prefixes: &'static str,
+        parens: bool,
+    },
+}
+
+impl Table {
+    pub(super) fn code(lang: Option<Lang>) -> Table {
+        Table::Code {
+            symbols: lang.map_or("_", |l| l.info().symbol_chars),
+            // sh-mode gives `$` expression-prefix syntax, so `$x` and
+            // `$(cmd)` are one sexp.
+            prefixes: if lang == Some(Lang::Bash) { "$" } else { "" },
+            // yaml-mode has parentheses as punctuation.
+            parens: lang != Some(Lang::Yaml),
+        }
+    }
+
+    pub(super) fn class(self, c: char) -> Class {
+        let parens = !matches!(self, Table::Code { parens: false, .. });
+        match c {
+            '(' | ')' if !parens => return Class::Space,
+            '(' | '[' | '{' => return Class::Open,
+            ')' | ']' | '}' => return Class::Close,
+            _ => {}
+        }
+        match self {
+            Table::Text => match c {
+                '\'' => Class::Prefix,
+                '$' | '%' | '&' | '*' | '+' | '-' | '/' | '<' | '=' | '>' | '_' | '|' => {
+                    Class::Word
+                }
+                _ if c.is_alphanumeric() => Class::Word,
+                _ => Class::Space,
+            },
+            Table::Code {
+                symbols, prefixes, ..
+            } => {
+                if c.is_alphanumeric() || symbols.contains(c) {
+                    Class::Word
+                } else if c == '\\' {
+                    Class::Escape
+                } else if prefixes.contains(c) {
+                    Class::Prefix
+                } else {
+                    Class::Space
+                }
+            }
+        }
+    }
+
+    fn escapes(self) -> bool {
+        matches!(self, Table::Code { .. })
+    }
+}
+
+/// The opening bracket that a closing one matches.
+pub(super) fn opener_of(c: char) -> Option<char> {
+    match c {
+        ')' => Some('('),
+        ']' => Some('['),
+        '}' => Some('{'),
+        '>' => Some('<'),
+        _ => None,
+    }
+}
+
+/// Where a scan happens.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Region<'t> {
+    pub lo: usize,
+    pub hi: usize,
+    pub kind: RegionKind<'t>,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(super) enum RegionKind<'t> {
+    /// No tree: the whole buffer, by the text-mode table.
+    Text,
+    /// Code: the whole buffer, or the inside of an interpolation in a
+    /// string (`node`, whose edges are walls).
+    Code { node: Node<'t>, walled: bool },
+    /// The inside of a string or comment (`node`), by characters. Its
+    /// delimiters are walls: they act like brackets the scan can't cross.
+    Inside { node: Node<'t>, comment: bool },
+}
+
+impl Region<'_> {
+    /// Whether the edges are walls rather than the buffer's edges.
+    pub(super) fn walled(&self) -> bool {
+        match self.kind {
+            RegionKind::Text => false,
+            RegionKind::Code { walled, .. } => walled,
+            RegionKind::Inside { .. } => true,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Enclosing {
+    String,
+    Comment,
+    Interpolation,
+}
+
+impl<'a> Structure<'a> {
+    /// The tree and its kind table, when there is a tree for a language.
+    pub(super) fn syntax(&self) -> Option<(&'a tree_sitter::Tree, &'static Kinds)> {
+        Some((self.tree?, Kinds::of(self.lang?)))
+    }
+
+    /// The deepest node with `pos` strictly inside it.
+    fn node_around(&self, pos: usize) -> Option<Node<'a>> {
+        let (tree, _) = self.syntax()?;
+        let mut n = tree.root_node().descendant_for_byte_range(pos, pos)?;
+        while !(n.start_byte() < pos && pos < n.end_byte()) {
+            n = n.parent()?;
+        }
+        Some(n)
+    }
+
+    /// The comment containing the character at `p`.
+    pub(super) fn comment_at(&self, p: usize) -> Option<Node<'a>> {
+        let (tree, kinds) = self.syntax()?;
+        if p >= self.text.len() {
+            return None;
+        }
+        let end = self.text.next_char_pos(p);
+        let mut n = tree.root_node().descendant_for_byte_range(p, end)?;
+        while !kinds.comment(n) {
+            n = n.parent()?;
+        }
+        Some(n)
+    }
+
+    /// The innermost string, comment or interpolation (code in a string)
+    /// that `pos` is in. A position is in a string between its quotes, and
+    /// in a comment after its starter (`//`, `#`) up to its end, or its
+    /// line's end for a comment without an ender, as Emacs has it.
+    pub(super) fn enclosing(&self, pos: usize) -> Option<(Node<'a>, Enclosing)> {
+        let (_, kinds) = self.syntax()?;
+        if let Some(mut n) = self.node_around(pos) {
+            loop {
+                if kinds.interpolation(n) {
+                    return Some((n, Enclosing::Interpolation));
+                }
+                if kinds.string(n) {
+                    let r = self.inside(n, false);
+                    if r.start <= pos && pos <= r.end {
+                        return Some((n, Enclosing::String));
+                    }
+                }
+                if kinds.comment(n) && self.inside(n, true).start <= pos {
+                    return Some((n, Enclosing::Comment));
+                }
+                match n.parent() {
+                    Some(p) => n = p,
+                    None => break,
+                }
+            }
+        }
+        // At the end of a line comment.
+        let n = self.comment_at(self.text.prev_char_pos(pos))?;
+        (pos > 0 && n.end_byte() == pos && self.line_comment(n)).then_some((n, Enclosing::Comment))
+    }
+
+    /// The region a scan from `pos` happens in.
+    pub(super) fn region_at(&self, pos: usize) -> Region<'a> {
+        let Some((tree, _)) = self.syntax() else {
+            return Region {
+                lo: 0,
+                hi: self.text.len(),
+                kind: RegionKind::Text,
+            };
+        };
+        match self.enclosing(pos) {
+            Some((n, Enclosing::Interpolation)) => Region {
+                lo: n.start_byte(),
+                hi: n.end_byte(),
+                kind: RegionKind::Code {
+                    node: n,
+                    walled: true,
+                },
+            },
+            Some((n, e)) => {
+                let comment = e == Enclosing::Comment;
+                let inner = self.inside(n, comment);
+                Region {
+                    lo: inner.start,
+                    hi: inner.end,
+                    kind: RegionKind::Inside { node: n, comment },
+                }
+            }
+            None => Region {
+                lo: 0,
+                hi: self.text.len(),
+                kind: RegionKind::Code {
+                    node: tree.root_node(),
+                    walled: false,
+                },
+            },
+        }
+    }
+
+    /// Whether the text before `end` is `s`.
+    fn ends_with(&self, end: usize, s: &str) -> bool {
+        self.text
+            .chars_before(end)
+            .map(|(_, c)| c)
+            .take(s.chars().count())
+            .eq(s.chars().rev())
+    }
+
+    /// Whether a comment ends with its line: `//`, not `/* */`.
+    pub(super) fn line_comment(&self, n: Node) -> bool {
+        self.inside(n, true).end == n.end_byte()
+    }
+
+    /// The text of a string or comment without its delimiters.
+    pub(super) fn inside(&self, n: Node, comment: bool) -> Range<usize> {
+        let (start, end) = (n.start_byte(), n.end_byte());
+        let text = self.text;
+        if comment {
+            let head: String = text
+                .chars_from(start)
+                .take_while(|&(p, _)| p < end)
+                .take(4)
+                .map(|(_, c)| c)
+                .collect();
+            let starter = if head.starts_with("<!--") {
+                4
+            } else if head.starts_with("//") || head.starts_with("/*") || head.starts_with("--") {
+                2
+            } else {
+                1
+            };
+            let lo = (start + starter).min(end);
+            let hi = if self.ends_with(end, "*/") && head.starts_with("/*") {
+                end - 2
+            } else if self.ends_with(end, "-->") && head.starts_with("<!--") {
+                end - 3
+            } else if self.ends_with(end, "\n") {
+                end - 1
+            } else {
+                end
+            };
+            return lo..hi.max(lo);
+        }
+        let delimiter =
+            |c: Node| !c.is_named() || c.kind().ends_with("_start") || c.kind().ends_with("_end");
+        let first = n
+            .child(0)
+            .filter(|c| c.start_byte() == start && delimiter(*c));
+        let last = n
+            .child(n.child_count().saturating_sub(1))
+            .filter(|c| c.end_byte() == end && c.start_byte() > start && delimiter(*c));
+        let quote = |c: char| matches!(c, '"' | '\'' | '`');
+        let lo = match first {
+            Some(c) => c.end_byte(),
+            // Through the opening quote, after a prefix like `r#` or `b`.
+            None => text
+                .chars_from(start)
+                .take_while(|&(p, _)| p < end)
+                .take(4)
+                .find(|&(_, c)| quote(c))
+                .map_or(start, |(p, _)| p + 1),
+        };
+        let hi = match last {
+            Some(c) => c.start_byte(),
+            // Before the closing quote and any `#`s after it.
+            None => text
+                .chars_before(end)
+                .take_while(|&(p, _)| p >= lo)
+                .find(|&(_, c)| c != '#')
+                .filter(|&(_, c)| quote(c))
+                .map_or(end, |(p, _)| p),
+        };
+        lo..hi.max(lo)
+    }
+}
+
+/// A run of text that the scanner treats one way.
+#[derive(Clone, Copy, Debug)]
+enum Unit {
+    /// Characters classified one by one by the table.
+    Chars(usize, usize),
+    /// A token of the tree. Its bracket characters are brackets if
+    /// `brackets`, and `angle` makes `<` and `>` brackets too. Characters
+    /// before `prefix_end` are prefixes (the `$` of `${`).
+    Token {
+        start: usize,
+        end: usize,
+        brackets: bool,
+        angle: bool,
+        prefix_end: usize,
+    },
+    /// A whole string.
+    Atom(usize, usize),
+    /// A whole comment.
+    Comment(usize, usize),
+    /// A whole node, skipped: its brackets balance, so a scan inside a
+    /// list can pass over it without looking.
+    Skipped(usize, usize),
+}
+
+/// One level of the walk down the tree: a node's children and where the
+/// walk is among them.
+struct Level<'t> {
+    node: Node<'t>,
+    children: Vec<Node<'t>>,
+    idx: isize,
+}
+
+fn children<'t>(n: Node<'t>) -> Vec<Node<'t>> {
+    let mut c = n.walk();
+    n.children(&mut c).collect()
+}
+
+/// The text of an anonymous token: its kind, which is its text.
+fn token_text<'t>(st: &Structure<'t>, n: Node<'t>) -> std::borrow::Cow<'t, str> {
+    let kind = n.kind();
+    if kind.len() == n.end_byte() - n.start_byte() {
+        kind.into()
+    } else {
+        st.text.slice_string(n.start_byte()..n.end_byte()).into()
+    }
+}
+
+/// The units of a region's text, in one direction from a position.
+struct Units<'s, 't> {
+    st: &'s Structure<'t>,
+    kinds: Option<&'static Kinds>,
+    stack: Vec<Level<'t>>,
+    forward: bool,
+    /// Forward, everything before `pos` has been produced; backward,
+    /// everything after it.
+    pos: usize,
+    lo: usize,
+    hi: usize,
+}
+
+impl<'s, 't> Units<'s, 't> {
+    fn new(st: &'s Structure<'t>, region: &Region<'t>, pos: usize, forward: bool) -> Self {
+        let mut u = Units {
+            st,
+            kinds: st.syntax().map(|(_, k)| k),
+            stack: Vec::new(),
+            forward,
+            pos,
+            lo: region.lo,
+            hi: region.hi,
+        };
+        if let RegionKind::Code { node, .. } = region.kind {
+            u.seek(node, pos);
+        }
+        u
+    }
+
+    /// Leaves of the walk: tokens, strings and comments.
+    fn is_unit(&self, n: Node) -> bool {
+        n.child_count() == 0 || self.kinds.is_some_and(|k| k.atom(n))
+    }
+
+    /// Position the walk at the unit containing `pos` (forward: the
+    /// character after it; backward: the one before), or the nearest one in
+    /// the direction of the walk.
+    fn seek(&mut self, root: Node<'t>, pos: usize) {
+        let mut node = root;
+        loop {
+            let ch = children(node);
+            let idx = if self.forward {
+                ch.partition_point(|c| c.end_byte() <= pos) as isize
+            } else {
+                ch.partition_point(|c| c.start_byte() < pos) as isize - 1
+            };
+            let inside = usize::try_from(idx)
+                .ok()
+                .and_then(|i| ch.get(i))
+                .copied()
+                .filter(|c| c.start_byte() < pos && pos < c.end_byte() && !self.is_unit(*c));
+            self.stack.push(Level {
+                node,
+                children: ch,
+                idx,
+            });
+            match inside {
+                Some(c) => node = c,
+                None => break,
+            }
+        }
+        self.settle();
+    }
+
+    /// Step out of finished levels and past empty nodes.
+    fn settle(&mut self) {
+        let step = if self.forward { 1 } else { -1 };
+        while let Some(top) = self.stack.last_mut() {
+            match usize::try_from(top.idx)
+                .ok()
+                .and_then(|i| top.children.get(i))
+            {
+                None => {
+                    self.stack.pop();
+                    if let Some(top) = self.stack.last_mut() {
+                        top.idx += step;
+                    }
+                }
+                Some(c) if c.start_byte() == c.end_byte() => top.idx += step,
+                Some(_) => return,
+            }
+        }
+    }
+
+    /// Step into the current node, to its first unit in the direction of
+    /// the walk.
+    fn descend(&mut self) {
+        while let Some(c) = self.current().filter(|c| !self.is_unit(*c)) {
+            let ch = children(c);
+            let idx = if self.forward {
+                0
+            } else {
+                ch.len() as isize - 1
+            };
+            self.stack.push(Level {
+                node: c,
+                children: ch,
+                idx,
+            });
+            self.settle();
+        }
+    }
+
+    fn current(&self) -> Option<Node<'t>> {
+        let top = self.stack.last()?;
+        usize::try_from(top.idx)
+            .ok()
+            .and_then(|i| top.children.get(i))
+            .copied()
+    }
+
+    fn advance(&mut self) {
+        if let Some(top) = self.stack.last_mut() {
+            top.idx += if self.forward { 1 } else { -1 };
+        }
+        self.settle();
+    }
+
+    /// Where unit `n` ends. A comment that ends with its line takes the
+    /// newline too, as the newline ends it in Emacs.
+    fn unit_end(&self, n: Node<'t>) -> usize {
+        let end = n.end_byte();
+        let comment = self.kinds.is_some_and(|k| k.comment(n));
+        if comment && self.st.text.char_at(end) == Some('\n') && self.st.line_comment(n) {
+            end + 1
+        } else {
+            end
+        }
+    }
+
+    /// The unit for node `n`, the current child, from `start` to `end`.
+    fn unit(&self, n: Node<'t>, start: usize, end: usize) -> Unit {
+        // A string or comment entered in the middle is one where the scan
+        // started in its delimiter (`r|"x"`, `/|/`).
+        match self.kinds {
+            Some(k) if k.string(n) => return Unit::Atom(start, end),
+            Some(k) if k.comment(n) => return Unit::Comment(start, end),
+            _ => {}
+        }
+        if n.is_named() {
+            return Unit::Chars(start, end);
+        }
+        let text = token_text(self.st, n);
+        let top = self.stack.last().expect("a token has a parent");
+        // rust-mode matches the angle brackets of generics.
+        let angle = self.st.lang == Some(Lang::Rust)
+            && (text == "<" || text == ">")
+            && matches!(
+                top.node.kind(),
+                "type_arguments" | "type_parameters" | "bracketed_type" | "for_lifetimes"
+            );
+        let has = |s: &str, c: char| match c {
+            '<' | '>' => angle,
+            _ => s.contains(c),
+        };
+        // A bracket token counts if its partner is a sibling: the `)` after
+        // a shell case pattern is not a bracket. Error recovery can leave
+        // partners anywhere, so there every bracket counts.
+        let me = top.idx as usize;
+        let sibling = |range: &[Node<'t>], c: char| {
+            range
+                .iter()
+                .any(|s| !s.is_named() && has(&token_text(self.st, *s), c))
+        };
+        let brackets = (angle || text.contains(['(', '[', '{', ')', ']', '}']))
+            && (top.node.is_error()
+                || top.node.has_error()
+                || [('(', ')'), ('[', ']'), ('{', '}'), ('<', '>')]
+                    .iter()
+                    .all(|&(o, c)| {
+                        (!has(&text, o) || has(&text, c) || sibling(&top.children[me + 1..], c))
+                            && (!has(&text, c) || has(&text, o) || sibling(&top.children[..me], o))
+                    }));
+        let prefix_end = match text.find(['(', '[', '{']) {
+            Some(i) if brackets => n.start_byte() + i,
+            _ => n.start_byte(),
+        };
+        Unit::Token {
+            start,
+            end,
+            brackets,
+            angle,
+            prefix_end,
+        }
+    }
+}
+
+impl Units<'_, '_> {
+    /// The next unit. With `skip`, a whole node whose brackets balance is
+    /// one unit.
+    fn next_unit(&mut self, skip: bool) -> Option<Unit> {
+        loop {
+            if self.forward {
+                if self.pos >= self.hi {
+                    return None;
+                }
+                let Some(n) = self.current().filter(|n| n.start_byte() < self.hi) else {
+                    let u = Unit::Chars(self.pos, self.hi);
+                    self.pos = self.hi;
+                    return Some(u);
+                };
+                if n.start_byte() > self.pos {
+                    let u = Unit::Chars(self.pos, n.start_byte());
+                    self.pos = n.start_byte();
+                    return Some(u);
+                }
+                if !self.is_unit(n) {
+                    if skip
+                        && n.start_byte() == self.pos
+                        && n.end_byte() <= self.hi
+                        && !n.has_error()
+                    {
+                        self.pos = n.end_byte();
+                        self.advance();
+                        return Some(Unit::Skipped(n.start_byte(), n.end_byte()));
+                    }
+                    self.descend();
+                    continue;
+                }
+                let end = self.unit_end(n).min(self.hi);
+                let u = self.unit(n, self.pos, end);
+                self.pos = end;
+                self.advance();
+                return Some(u);
+            } else {
+                if self.pos <= self.lo {
+                    return None;
+                }
+                let Some(n) = self.current().filter(|n| n.end_byte() > self.lo) else {
+                    let u = Unit::Chars(self.lo, self.pos);
+                    self.pos = self.lo;
+                    return Some(u);
+                };
+                let end = self.unit_end(n);
+                if end < self.pos {
+                    let u = Unit::Chars(end, self.pos);
+                    self.pos = end;
+                    return Some(u);
+                }
+                if !self.is_unit(n) {
+                    if skip && end == self.pos && n.start_byte() >= self.lo && !n.has_error() {
+                        self.pos = n.start_byte();
+                        self.advance();
+                        return Some(Unit::Skipped(n.start_byte(), end));
+                    }
+                    self.descend();
+                    continue;
+                }
+                let start = n.start_byte().max(self.lo);
+                let u = self.unit(n, start, self.pos);
+                self.pos = start;
+                self.advance();
+                return Some(u);
+            }
+        }
+    }
+}
+
+/// One thing the scanner sees: a character, or a whole string or comment.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Item {
+    pub class: Class,
+    pub start: usize,
+    pub end: usize,
+    /// Preceded by an odd number of escapes (backward only).
+    pub quoted: bool,
+}
+
+/// The items of a region in one direction from a position.
+pub(super) struct Items<'s, 't> {
+    st: &'s Structure<'t>,
+    units: Units<'s, 't>,
+    table: Table,
+    forward: bool,
+    lo: usize,
+    /// The unit being split into characters.
+    unit: Option<Unit>,
+    /// The characters, and the position they are at.
+    chars: ropey::iter::Chars<'t>,
+    at: usize,
+    peeked: Option<Option<Item>>,
+}
+
+impl<'s, 't> Items<'s, 't> {
+    pub(super) fn new(
+        st: &'s Structure<'t>,
+        region: &Region<'t>,
+        pos: usize,
+        forward: bool,
+    ) -> Self {
+        let pos = pos.clamp(region.lo, region.hi);
+        let table = match region.kind {
+            RegionKind::Text => Table::Text,
+            _ => Table::code(st.lang),
+        };
+        Items {
+            st,
+            units: Units::new(st, region, pos, forward),
+            table,
+            forward,
+            lo: region.lo,
+            unit: None,
+            chars: st.text.rope().chars_at(pos),
+            at: pos,
+            peeked: None,
+        }
+    }
+
+    fn class_in(&self, u: Unit, at: usize, c: char) -> Class {
+        match u {
+            Unit::Token {
+                brackets,
+                angle,
+                prefix_end,
+                ..
+            } => {
+                let open = matches!(c, '(' | '[' | '{') || (angle && c == '<');
+                let close = matches!(c, ')' | ']' | '}') || (angle && c == '>');
+                if open || close {
+                    return match (brackets, open) {
+                        (false, _) => Class::Space,
+                        (true, true) => Class::Open,
+                        (true, false) => Class::Close,
+                    };
+                }
+                if at < prefix_end {
+                    return Class::Prefix;
+                }
+                match self.table.class(c) {
+                    Class::Escape => Class::Space,
+                    k => k,
+                }
+            }
+            _ => self.table.class(c),
+        }
+    }
+
+    /// Whether the character at `p`, which the iterator has just gone back
+    /// over, follows an odd number of escapes.
+    fn quoted(&mut self, p: usize) -> bool {
+        if !self.table.escapes() || p <= self.lo {
+            return false;
+        }
+        let before = self.chars.prev();
+        if before.is_some() {
+            self.chars.next();
+        }
+        if before != Some('\\') {
+            return false;
+        }
+        let n = self
+            .st
+            .text
+            .chars_before(p)
+            .take_while(|&(q, c)| q >= self.lo && c == '\\')
+            .count();
+        n % 2 == 1
+    }
+
+    /// Move the characters to `p`.
+    fn seek(&mut self, p: usize) {
+        if self.at != p {
+            self.chars = self.st.text.rope().chars_at(p);
+            self.at = p;
+        }
+    }
+}
+
+impl Items<'_, '_> {
+    /// The next item without taking it.
+    pub(super) fn peek(&mut self) -> Option<Item> {
+        if self.peeked.is_none() {
+            self.peeked = Some(self.next_item(false));
+        }
+        self.peeked.flatten()
+    }
+
+    /// The next item. With `skip`, a whole node whose brackets balance may
+    /// be one item, which a scan inside a list can pass over.
+    pub(super) fn next_item(&mut self, skip: bool) -> Option<Item> {
+        if let Some(it) = self.peeked.take() {
+            return it;
+        }
+        loop {
+            if let Some(u) = self.unit {
+                let (start, end) = match u {
+                    Unit::Chars(s, e)
+                    | Unit::Token {
+                        start: s, end: e, ..
+                    } => (s, e),
+                    _ => unreachable!(),
+                };
+                if self.forward && self.at < end {
+                    let c = self.chars.next().expect("inside the text");
+                    let at = self.at;
+                    self.at += c.len_utf8();
+                    return Some(Item {
+                        class: self.class_in(u, at, c),
+                        start: at,
+                        end: self.at,
+                        quoted: false,
+                    });
+                }
+                if !self.forward && self.at > start {
+                    let c = self.chars.prev().expect("inside the text");
+                    let end = self.at;
+                    self.at -= c.len_utf8();
+                    let quoted = matches!(u, Unit::Chars(..)) && self.quoted(self.at);
+                    return Some(Item {
+                        class: self.class_in(u, self.at, c),
+                        start: self.at,
+                        end,
+                        quoted,
+                    });
+                }
+                self.unit = None;
+            }
+            let u = self.units.next_unit(skip && self.unit.is_none())?;
+            match u {
+                Unit::Atom(s, e) | Unit::Comment(s, e) | Unit::Skipped(s, e) => {
+                    let class = match u {
+                        Unit::Atom(..) => Class::Atom,
+                        _ => Class::Space,
+                    };
+                    return Some(Item {
+                        class,
+                        start: s,
+                        end: e,
+                        quoted: false,
+                    });
+                }
+                Unit::Chars(s, e)
+                | Unit::Token {
+                    start: s, end: e, ..
+                } => {
+                    self.seek(if self.forward { s } else { e });
+                    self.unit = Some(u);
+                }
+            }
+        }
+    }
+}
+
+impl Iterator for Items<'_, '_> {
+    type Item = Item;
+
+    fn next(&mut self) -> Option<Item> {
+        self.next_item(false)
+    }
+}

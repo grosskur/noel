@@ -1,0 +1,4 @@
+Hello (world) and [some {nested} text].
+It's a test: foo-bar baz_qux.
+
+(Second paragraph.)

@@ -1,0 +1,480 @@
+//! The structure primitives against Emacs 30.1.
+//!
+//! `tests/structure/record.el` ran each sexp, list, defun and paren command
+//! from every position of each sample in the Emacs mode the author uses
+//! for its language, and recorded the results in `SAMPLE.expected`. These
+//! tests run the same commands on the gmacs primitives and compare,
+//! except where gmacs differs on purpose: `SKIP`, `DEVIATIONS` and the
+//! rules in `check` say where, and why.
+
+use std::collections::HashMap;
+use std::fmt::Write as _;
+
+use gmacs_syntax::{Context, Lang, Structure};
+use gmacs_text::Text;
+
+const DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/structure/");
+
+struct Recording {
+    results: HashMap<String, Vec<String>>,
+    errors: HashMap<String, String>,
+}
+
+fn read_recording(file: &str) -> Recording {
+    let path = format!("{DIR}{file}.expected");
+    let data = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
+    let mut results = HashMap::new();
+    let mut errors = HashMap::new();
+    for line in data.lines() {
+        if line.starts_with(";;") {
+            continue;
+        }
+        let (key, value) = line.split_once('\t').expect("a tab");
+        if key.starts_with('e') && key[1..].chars().all(|c| c.is_ascii_digit()) {
+            errors.insert(key.to_string(), value.to_string());
+        } else {
+            results.insert(
+                key.to_string(),
+                value.split(' ').map(str::to_string).collect(),
+            );
+        }
+    }
+    Recording { results, errors }
+}
+
+const DEFUN_CMDS: &[&str] = &["bod1", "bod2", "bod-1", "eod1", "eod2", "eod-1", "md"];
+
+/// Commands not compared for a sample, and why.
+const SKIP: &[(&str, &[&str], &str)] = &[
+    (
+        "typescript.ts",
+        DEFUN_CMDS,
+        "typescript-mode's defun commands only know `function` \
+         declarations, and fail on this sample; gmacs's defuns follow \
+         typescript-ts-mode: classes, methods, interfaces, top-level \
+         declarations",
+    ),
+    (
+        "javascript.js",
+        DEFUN_CMDS,
+        "js-mode's defun commands only know `function` declarations; \
+         gmacs's follow js-ts-mode and include classes and methods",
+    ),
+    (
+        "bash.sh",
+        DEFUN_CMDS,
+        "sh-mode has no defuns but lines starting with `(`; gmacs's are \
+         shell functions",
+    ),
+    (
+        "toml.toml",
+        &["eod1", "eod2", "eod-1", "md"],
+        "conf-toml-mode's defun is a `[` in column 0 and ends with the \
+         matching `]`, so C-M-e goes to the end of a table's header; \
+         gmacs's defuns are whole tables",
+    ),
+    (
+        "json.json",
+        &["md"],
+        "JSON has no defuns, so gmacs marks nothing; js-json-mode marks \
+         the object starting in column 0",
+    ),
+    (
+        "yaml.yaml",
+        &["eod1", "eod2", "eod-1", "md"],
+        "YAML has no defuns; without one, Emacs's end-of-defun and \
+         mark-defun use the sexps after the buffer's start",
+    ),
+    (
+        "text-unbalanced.txt",
+        &["md"],
+        "with no defun (a bracket in column 0), Emacs's mark-defun marks \
+         the first sexp; gmacs marks nothing",
+    ),
+    (
+        "go-unbalanced.go",
+        &["eod1", "eod2", "eod-1", "md"],
+        "go-mode's end-of-defun counts braces and fails with \"End of \
+         buffer\" when they don't balance; gmacs ends a defun where the \
+         tree does",
+    ),
+];
+
+const BRACKET_IN_STRING: &str = "a bracket in a string or comment with no \
+    partner there: Emacs scans out of the string and matches it with a \
+    bracket elsewhere; gmacs matches brackets within one string or comment";
+
+const RUST_KEYWORD: &str = "rust-mode's regexp finds a defun's line only \
+    once point is past its keyword (`fn`, `pub fn`); gmacs counts it from \
+    the defun's first character, as go-mode and python-mode do";
+
+const NESTED_MARK: &str = "on nested defuns (methods in an impl or class), \
+    rust-mode's and python-mode's mark-defun mark the outer defun or the \
+    wrong one; gmacs marks the innermost defun around point, or on a blank \
+    or comment line the next one, with its comment lines";
+
+const DEVIATIONS: &[Deviation] = &[
+    dev("go.go", &["paren"], 193, 193, BRACKET_IN_STRING),
+    dev("go.go", &["paren"], 216, 216, BRACKET_IN_STRING),
+    dev("go.go", &["paren", "blink"], 245, 245, BRACKET_IN_STRING),
+    dev("rust.rs", &["paren"], 231, 231, BRACKET_IN_STRING),
+    dev("rust.rs", &["paren", "blink"], 284, 284, BRACKET_IN_STRING),
+    dev("rust.rs", &["paren", "blink"], 364, 364, BRACKET_IN_STRING),
+    dev("python.py", &["paren"], 62, 62, BRACKET_IN_STRING),
+    dev(
+        "python.py",
+        &["paren", "blink"],
+        189,
+        189,
+        BRACKET_IN_STRING,
+    ),
+    dev("c.c", &["paren", "blink"], 196, 196, BRACKET_IN_STRING),
+    dev(
+        "go.go",
+        &["md"],
+        16,
+        67,
+        "go-mode's beginning-of-defun, finding no func before point, stops \
+         at the end of the code line before, and mark-defun starts there",
+    ),
+    dev("rust.rs", &["bod1", "bod2"], 47, 51, RUST_KEYWORD),
+    dev("rust.rs", &["bod1", "bod2"], 89, 91, RUST_KEYWORD),
+    dev("rust.rs", &["bod1", "bod2"], 125, 125, RUST_KEYWORD),
+    dev("rust.rs", &["bod1", "bod2"], 188, 192, RUST_KEYWORD),
+    dev("rust.rs", &["bod1", "bod2"], 295, 295, RUST_KEYWORD),
+    dev("rust.rs", &["md"], 87, 192, NESTED_MARK),
+    dev("rust.rs", &["md"], 291, 292, NESTED_MARK),
+    dev("python.py", &["md"], 103, 104, NESTED_MARK),
+    dev("python.py", &["md"], 118, 139, NESTED_MARK),
+    dev(
+        "python.py",
+        &["bod1", "bod2"],
+        212,
+        233,
+        "python-mode's beginning-of-defun skips defuns nested deeper than \
+         point's (the method, from the next top-level def); gmacs goes to \
+         the previous defun, nested or not, as rust-mode does",
+    ),
+    dev(
+        "c.c",
+        &["eod1", "eod-1"],
+        93,
+        94,
+        "CC Mode's end-of-defun takes point right after a defun's end, or \
+         at the start of the next line, as after the defun",
+    ),
+    dev(
+        "c.c",
+        &["eod1", "eod-1"],
+        122,
+        123,
+        "CC Mode's end-of-defun takes point right after a defun's end as \
+         after the defun",
+    ),
+    dev(
+        "c.c",
+        &["eod-1"],
+        211,
+        211,
+        "CC Mode's end-of-defun takes point right after a defun's end as \
+         after the defun",
+    ),
+    dev(
+        "c.c",
+        &["md"],
+        1,
+        19,
+        "c-mark-function marks an #include line as a declaration",
+    ),
+    dev(
+        "c.c",
+        &["md"],
+        109,
+        120,
+        "c-mark-function fails inside a struct's braces with \"Cannot find \
+         any declaration\"",
+    ),
+    dev(
+        "c.c",
+        &["md"],
+        211,
+        211,
+        "c-mark-function fails after the last defun with \"Cannot find any \
+         declaration\"; gmacs marks the last defun, as mark-defun does",
+    ),
+    dev(
+        "text.txt",
+        &["md"],
+        1,
+        6,
+        "before the first defun (a bracket in column 0), Emacs's mark-defun \
+         marks the first sexp; gmacs marks the next defun",
+    ),
+    dev(
+        "yaml.yaml",
+        &["fs1", "fs2"],
+        1,
+        1,
+        "yaml-mode doesn't skip comments (its parse-sexp-ignore-comments is \
+         nil) and scans their text as code; gmacs skips comments everywhere",
+    ),
+    dev(
+        "yaml.yaml",
+        &["fs-1", "fs-2", "dl-1"],
+        13,
+        34,
+        "yaml-mode doesn't skip comments (its parse-sexp-ignore-comments is \
+         nil) and scans their text as code; gmacs skips comments everywhere",
+    ),
+];
+
+/// A place where gmacs differs from the recording on purpose: the sample,
+/// the command, the Emacs positions it starts from (inclusive), and why.
+struct Deviation {
+    file: &'static str,
+    cmds: &'static [&'static str],
+    from: usize,
+    to: usize,
+    #[allow(dead_code)]
+    why: &'static str,
+}
+
+const fn dev(
+    file: &'static str,
+    cmds: &'static [&'static str],
+    from: usize,
+    to: usize,
+    why: &'static str,
+) -> Deviation {
+    Deviation {
+        file,
+        cmds,
+        from,
+        to,
+        why,
+    }
+}
+
+/// Run `cmd` at byte position `pos` and format the result as record.el
+/// does. The flag says the defun primitive found no defun, and the result
+/// is the buffer's edge, where the caller goes then.
+fn run(s: &Structure, cmd: &str, pos: usize) -> (String, bool) {
+    let at = |p: usize| (s.text.char_index(p) + 1).to_string();
+    let len = s.text.len();
+    let motion = |r: Result<usize, gmacs_syntax::ScanError>| match r {
+        Ok(p) => (at(p), false),
+        Err(e) => (e.message, false),
+    };
+    let defun = |r: Option<usize>, edge: usize| match r {
+        Some(p) => (at(p), false),
+        None => (at(edge), true),
+    };
+    match cmd {
+        "fs1" => motion(s.forward_sexp(pos, 1)),
+        "fs-1" => motion(s.forward_sexp(pos, -1)),
+        "fs2" => motion(s.forward_sexp(pos, 2)),
+        "fs-2" => motion(s.forward_sexp(pos, -2)),
+        "fl1" => motion(s.forward_list(pos, 1)),
+        "fl-1" => motion(s.forward_list(pos, -1)),
+        "ul-1" => motion(s.up_list(pos, -1)),
+        "ul-2" => motion(s.up_list(pos, -2)),
+        "ul1" => motion(s.up_list(pos, 1)),
+        "dl1" => motion(s.down_list(pos, 1)),
+        "dl-1" => motion(s.down_list(pos, -1)),
+        "bod1" => defun(s.beginning_of_defun(pos, 1), 0),
+        "bod2" => defun(s.beginning_of_defun(pos, 2), 0),
+        "bod-1" => defun(s.beginning_of_defun(pos, -1), len),
+        "eod1" => defun(s.end_of_defun(pos, 1), len),
+        "eod2" => defun(s.end_of_defun(pos, 2), len),
+        "eod-1" => defun(s.end_of_defun(pos, -1), 0),
+        "md" => match s.defun_range(pos) {
+            Some(r) => (format!("{},{}", at(r.start), at(r.end)), false),
+            None => ("-".to_string(), false),
+        },
+        "paren" => match s.paren_match(pos) {
+            None => ("-".to_string(), false),
+            Some(m) => {
+                let (tb, te) = match m.there {
+                    Some(r) => (at(r.start), at(r.end)),
+                    None => ("_".to_string(), "_".to_string()),
+                };
+                let mismatch = if m.mismatch { "1" } else { "_" };
+                let here = format!("{},{}", at(m.here.start), at(m.here.end));
+                (format!("{here},{tb},{te},{mismatch}"), false)
+            }
+        },
+        "blink" => match s.matching_open(pos) {
+            None => ("-".to_string(), false),
+            Some(m) => {
+                let open = m.there.map_or("_".to_string(), |r| at(r.start));
+                let mismatch = if m.mismatch { ",1" } else { "" };
+                (format!("{open}{mismatch}"), false)
+            }
+        },
+        _ => panic!("unknown command {cmd}"),
+    }
+}
+
+/// Commands whose results inside strings and comments aren't compared:
+/// Emacs scans the text there as code, gmacs scans it as text bounded by
+/// the string's or comment's delimiters.
+const CODE_ONLY: &[&str] = &["fs1", "fs-1", "fs2", "fs-2", "fl1", "fl-1"];
+
+/// Whether `pos` is in the delimiter of a string or comment: inside the
+/// node but not inside its text (`r|"x"`, `/|/`). Emacs's modes and the
+/// tree disagree about where those start, so nothing is compared there.
+fn in_delimiter(s: &Structure, tree: Option<&tree_sitter::Tree>, pos: usize) -> bool {
+    let Some(tree) = tree else {
+        return false;
+    };
+    if s.context_at(pos) != Context::Code {
+        return false;
+    }
+    let mut n = tree.root_node().descendant_for_byte_range(pos, pos);
+    while let Some(node) = n {
+        let k = node.kind();
+        let atom = k.contains("comment") || k.contains("string") || k.ends_with("char_literal");
+        if atom && node.start_byte() < pos && pos < node.end_byte() {
+            return true;
+        }
+        n = node.parent();
+    }
+    false
+}
+
+fn check(file: &str, lang: Option<Lang>) {
+    let source = std::fs::read_to_string(format!("{DIR}{file}")).unwrap();
+    let text = Text::from_str(&source);
+    let tree = lang.map(|l| {
+        let mut p = tree_sitter::Parser::new();
+        p.set_language(&l.grammar()).unwrap();
+        p.parse(&source, None).unwrap()
+    });
+    let s = Structure::new(&text, tree.as_ref(), lang);
+    let rec = read_recording(file);
+    let positions: Vec<usize> = source
+        .char_indices()
+        .map(|(i, _)| i)
+        .chain([source.len()])
+        .collect();
+    let mut report = String::new();
+    let mut keys: Vec<&String> = rec.results.keys().collect();
+    keys.sort();
+    for cmd in keys {
+        let cmd = cmd.as_str();
+        if SKIP
+            .iter()
+            .any(|(f, cmds, _)| *f == file && cmds.contains(&cmd))
+        {
+            continue;
+        }
+        let expected = &rec.results[cmd];
+        assert_eq!(expected.len(), positions.len(), "{file} {cmd}");
+        for (i, &pos) in positions.iter().enumerate() {
+            let emacs_pos = i + 1;
+            if CODE_ONLY.contains(&cmd) && s.context_at(pos) != Context::Code {
+                continue;
+            }
+            if in_delimiter(&s, tree.as_ref(), pos) {
+                continue;
+            }
+            if DEVIATIONS.iter().any(|d| {
+                d.file == file && d.cmds.contains(&cmd) && (d.from..=d.to).contains(&emacs_pos)
+            }) {
+                continue;
+            }
+            let mut want = expected[i].clone();
+            if let Some(e) = rec.errors.get(&want) {
+                want = e.clone();
+            }
+            let (got, failed) = run(&s, cmd, pos);
+            // Where there's no defun to go to, rust-mode, CC Mode and
+            // text-mode go to the buffer's edge, as gmacs's callers do;
+            // python-mode leaves point, and go-mode leaves it on the line
+            // it searched from.
+            if failed && matches!(lang, Some(Lang::Go | Lang::Python)) {
+                continue;
+            }
+            if got != want {
+                let bol = text.bol(pos);
+                let eol = text.eol(pos);
+                let context = format!(
+                    "{}|{}",
+                    text.slice_string(bol..pos),
+                    text.slice_string(pos..eol)
+                );
+                writeln!(
+                    report,
+                    "{file} {cmd} at {emacs_pos} {context:?}: emacs {want:?}, gmacs {got:?}",
+                )
+                .unwrap();
+            }
+        }
+    }
+    assert!(report.is_empty(), "differences from Emacs:\n{report}");
+}
+
+#[test]
+fn go() {
+    check("go.go", Some(Lang::Go));
+}
+
+#[test]
+fn go_unbalanced() {
+    check("go-unbalanced.go", Some(Lang::Go));
+}
+
+#[test]
+fn rust() {
+    check("rust.rs", Some(Lang::Rust));
+}
+
+#[test]
+fn typescript() {
+    check("typescript.ts", Some(Lang::TypeScript));
+}
+
+#[test]
+fn javascript() {
+    check("javascript.js", Some(Lang::JavaScript));
+}
+
+#[test]
+fn python() {
+    check("python.py", Some(Lang::Python));
+}
+
+#[test]
+fn c() {
+    check("c.c", Some(Lang::C));
+}
+
+#[test]
+fn json() {
+    check("json.json", Some(Lang::Json));
+}
+
+#[test]
+fn yaml() {
+    check("yaml.yaml", Some(Lang::Yaml));
+}
+
+#[test]
+fn toml() {
+    check("toml.toml", Some(Lang::Toml));
+}
+
+#[test]
+fn bash() {
+    check("bash.sh", Some(Lang::Bash));
+}
+
+#[test]
+fn text() {
+    check("text.txt", None);
+}
+
+#[test]
+fn text_unbalanced() {
+    check("text-unbalanced.txt", None);
+}

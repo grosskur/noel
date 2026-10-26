@@ -70,8 +70,10 @@ pub struct Language {
     pub tabs: bool,
     /// Typing one of these reindents the line.
     pub electric: &'static str,
-    /// Characters besides letters and digits that are part of a symbol.
-    /// Words are letters and digits only.
+    /// Characters besides letters and digits that are part of a symbol,
+    /// as the Emacs mode's syntax table has them (rust-mode's has `=`,
+    /// sh-mode's `-` and `.`). `C-M-f` moves over a symbol. Words are
+    /// letters and digits only.
     pub symbol_chars: &'static str,
     /// Node kinds that `C-M-a`, `C-M-e` and `C-M-h` treat as defuns.
     pub defuns: &'static [&'static str],
@@ -94,11 +96,15 @@ macro_rules! grammar {
     }};
 }
 
+// As Emacs 30.1's js-ts-mode and typescript-ts-mode have them: js-mode
+// and typescript-mode only know `function`. A `lexical_declaration`
+// (`const f = () => {}`) counts at top level only (structure/defun.rs).
 const JS_DEFUNS: &[&str] = &[
     "function_declaration",
     "generator_function_declaration",
     "class_declaration",
     "method_definition",
+    "lexical_declaration",
 ];
 
 const TS_DEFUNS: &[&str] = &[
@@ -110,6 +116,7 @@ const TS_DEFUNS: &[&str] = &[
     "interface_declaration",
     "type_alias_declaration",
     "enum_declaration",
+    "lexical_declaration",
 ];
 
 /// Every language, in the order their file patterns are checked: later
@@ -130,7 +137,7 @@ pub static LANGUAGES: &[Language] = &[
         indent_offset: 4,
         tabs: false,
         electric: "",
-        symbol_chars: "_",
+        symbol_chars: "_-.:!%*+,^~",
         defuns: &["function_definition"],
     },
     Language {
@@ -148,7 +155,15 @@ pub static LANGUAGES: &[Language] = &[
         tabs: false,
         electric: "{}:;,#",
         symbol_chars: "_",
-        defuns: &["function_definition", "struct_specifier", "enum_specifier"],
+        // Top-level declarations with braces, as in CC Mode; the specifiers
+        // only with a body and at top level (structure/defun.rs).
+        defuns: &[
+            "function_definition",
+            "type_definition",
+            "struct_specifier",
+            "union_specifier",
+            "enum_specifier",
+        ],
     },
     Language {
         lang: Lang::Diff,
@@ -266,7 +281,7 @@ pub static LANGUAGES: &[Language] = &[
         indent_offset: 2,
         tabs: false,
         electric: "]}",
-        symbol_chars: "_-",
+        symbol_chars: "_-.+/*&<>|$%",
         defuns: &["table", "table_array_element"],
     },
     // The rest come from the author's `init.el`, which adds them after
@@ -311,11 +326,8 @@ pub static LANGUAGES: &[Language] = &[
         tabs: true,
         electric: "{}():",
         symbol_chars: "_",
-        defuns: &[
-            "function_declaration",
-            "method_declaration",
-            "type_declaration",
-        ],
+        // go-mode's defuns are `func`s only.
+        defuns: &["function_declaration", "method_declaration"],
     },
     Language {
         lang: Lang::TypeScript,
@@ -365,7 +377,7 @@ pub static LANGUAGES: &[Language] = &[
         indent_offset: 2,
         tabs: false,
         electric: "",
-        symbol_chars: "_-",
+        symbol_chars: "_-+/<=>|$%",
         defuns: &[],
     },
     Language {
@@ -450,15 +462,21 @@ pub static LANGUAGES: &[Language] = &[
         indent_offset: 4,
         tabs: false,
         electric: "{}(),:",
-        symbol_chars: "_",
+        symbol_chars: "_$=",
         defuns: &[
+            // The items rust-mode's `rust-top-item-beg-re` finds.
             "function_item",
+            "function_signature_item",
             "impl_item",
             "struct_item",
             "enum_item",
+            "union_item",
             "trait_item",
             "mod_item",
-            "macro_definition",
+            "type_item",
+            "static_item",
+            "foreign_mod_item",
+            "extern_crate_declaration",
         ],
     },
 ];

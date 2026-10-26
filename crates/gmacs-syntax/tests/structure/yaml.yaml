@@ -1,0 +1,6 @@
+# comment (
+key: value
+list:
+  - [a, b]
+  - {c: d}
+str: "quoted ] here"

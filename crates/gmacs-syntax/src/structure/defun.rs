@@ -1,0 +1,387 @@
+//! Defuns: `beginning-of-defun`, `end-of-defun` and `mark-defun`.
+//!
+//! With a tree, a defun is a node of one of the language's defun kinds,
+//! nested or not. Without one, as in Emacs's `text-mode`, a defun starts
+//! with an opening bracket in column 0 and ends where `forward-sexp` from
+//! it does.
+
+use std::ops::Range;
+
+use tree_sitter::Node;
+
+use super::Structure;
+use crate::Lang;
+
+/// A defun: where it starts, the start of that line, where it ends, and
+/// the innermost defun around it.
+#[derive(Clone, Copy, Debug)]
+struct Defun {
+    start: usize,
+    line: usize,
+    end: Option<usize>,
+    parent: Option<usize>,
+}
+
+impl Structure<'_> {
+    /// Whether node `n`, of one of the language's defun kinds, is a defun.
+    fn counts(&self, n: Node) -> bool {
+        let parent = n.parent().map(|p| p.kind());
+        match (self.lang, n.kind()) {
+            // As in CC Mode, a top-level declaration with braces.
+            (Some(Lang::C), "struct_specifier" | "union_specifier" | "enum_specifier") => {
+                parent == Some("translation_unit") && n.child_by_field_name("body").is_some()
+            }
+            (Some(Lang::C), "type_definition") => n
+                .child_by_field_name("type")
+                .is_some_and(|t| t.child_by_field_name("body").is_some()),
+            // `const f = () => {}` at top level, not every `const`.
+            (Some(Lang::JavaScript | Lang::TypeScript | Lang::Tsx), "lexical_declaration") => {
+                matches!(parent, Some("program" | "export_statement"))
+            }
+            _ => true,
+        }
+    }
+
+    /// The defuns near `pos`, in order of their starts, outer ones first:
+    /// at least `before` lines with defuns starting before `pos` and
+    /// `after` lines with defuns after it, where there are that many, and
+    /// every defun around `pos`. Only the top-level items near `pos` are
+    /// walked.
+    fn defuns(&self, pos: usize, before: usize, after: usize) -> Vec<Defun> {
+        let Some((tree, kinds)) = self.syntax() else {
+            // open-paren-in-column-0-is-defun-start.
+            return (0..self.text.line_count())
+                .map(|line| self.text.line_start(line))
+                .filter(|&start| matches!(self.text.char_at(start), Some('(' | '[' | '{')))
+                .map(|start| Defun {
+                    start,
+                    line: start,
+                    end: None,
+                    parent: None,
+                })
+                .collect();
+        };
+        // The top-level items: under the root, and under any node that is
+        // all there is (HCL's `body`).
+        let mut top = tree.root_node();
+        while top.child_count() == 1 {
+            match top.child(0) {
+                Some(c) if !kinds.defun(c) => top = c,
+                _ => break,
+            }
+        }
+        let items: Vec<Node> = {
+            let mut c = top.walk();
+            top.children(&mut c).collect()
+        };
+        let here = items.partition_point(|c| c.end_byte() <= pos);
+        let lines = |ds: &[Defun], f: &dyn Fn(&Defun) -> bool| {
+            let mut ls: Vec<usize> = ds.iter().filter(|d| f(d)).map(|d| d.line).collect();
+            ls.dedup();
+            ls.len()
+        };
+        // Back from the item at `pos`, then forward from it.
+        let mut back: Vec<Vec<Defun>> = Vec::new();
+        let mut found = Vec::new();
+        for i in (0..here.min(items.len())).rev() {
+            let ds = self.defuns_in(kinds, items[i]);
+            found.extend(ds.iter().copied());
+            back.push(ds);
+            found.sort_by_key(|d| d.start);
+            if lines(&found, &|d| d.start < pos) > before {
+                break;
+            }
+        }
+        let mut out = Vec::new();
+        for ds in back.into_iter().rev() {
+            let base = out.len();
+            out.extend(ds.into_iter().map(|d| Defun {
+                parent: d.parent.map(|p| p + base),
+                ..d
+            }));
+        }
+        let mut later = 0;
+        for &item in items.iter().skip(here) {
+            let ds = self.defuns_in(kinds, item);
+            later += lines(&ds, &|d| d.line > pos);
+            let base = out.len();
+            out.extend(ds.into_iter().map(|d| Defun {
+                parent: d.parent.map(|p| p + base),
+                ..d
+            }));
+            if later > after {
+                break;
+            }
+        }
+        out
+    }
+
+    /// The defuns in node `n`, in order of their starts, outer ones first.
+    fn defuns_in(&self, kinds: &super::kinds::Kinds, n: Node) -> Vec<Defun> {
+        let mut out = Vec::new();
+        // Each entry: a defun's end and its index in `out`.
+        let mut open: Vec<(usize, usize)> = Vec::new();
+        let mut cursor = n.walk();
+        'walk: loop {
+            let n = cursor.node();
+            if kinds.defun(n) && self.counts(n) {
+                while open.last().is_some_and(|&(end, _)| end <= n.start_byte()) {
+                    open.pop();
+                }
+                // With the `;` after it: `struct point { ... };`.
+                let end = match n.next_sibling() {
+                    Some(s) if s.kind() == ";" && s.start_byte() == n.end_byte() => s.end_byte(),
+                    _ => n.end_byte(),
+                };
+                out.push(Defun {
+                    start: n.start_byte(),
+                    line: self.text.bol(n.start_byte()),
+                    end: Some(end),
+                    parent: open.last().map(|&(_, i)| i),
+                });
+                open.push((end, out.len() - 1));
+            }
+            if !kinds.atom(n) && cursor.goto_first_child() {
+                continue;
+            }
+            while !cursor.goto_next_sibling() {
+                if !cursor.goto_parent() {
+                    break 'walk;
+                }
+            }
+        }
+        out
+    }
+
+    /// Where a defun ends: without a tree, where `forward-sexp` from its
+    /// start goes, as Emacs's default `end-of-defun-function` does.
+    fn end_of(&self, d: &Defun) -> usize {
+        d.end
+            .unwrap_or_else(|| self.forward_sexp(d.start, 1).unwrap_or(self.text.len()))
+    }
+
+    /// Emacs's `beginning-of-defun-raw`, then to the start of the line:
+    /// the line of the `n`th defun starting before `pos`, or with negative
+    /// `n`, of the `n`th one starting on a later line. Fails at the
+    /// buffer's edge.
+    fn bod_raw(&self, defuns: &[Defun], pos: usize, n: i64) -> Result<usize, usize> {
+        let mut lines: Vec<usize> = if n > 0 {
+            defuns
+                .iter()
+                .filter(|d| d.start < pos)
+                .map(|d| d.line)
+                .collect()
+        } else {
+            defuns
+                .iter()
+                .filter(|d| d.line > pos)
+                .map(|d| d.line)
+                .collect()
+        };
+        lines.sort_unstable();
+        lines.dedup();
+        let k = n.unsigned_abs() as usize;
+        match n {
+            0 => Ok(self.text.bol(pos)),
+            _ if k > lines.len() => Err(if n > 0 { 0 } else { self.text.len() }),
+            _ if n > 0 => Ok(lines[lines.len() - k]),
+            _ => Ok(lines[k - 1]),
+        }
+    }
+
+    /// Where the defun starting on line `line` ends: the outermost one
+    /// there, or the next one after it.
+    fn end_from(&self, defuns: &[Defun], line: usize) -> usize {
+        if self.syntax().is_none() {
+            // As Emacs's default `end-of-defun-function`.
+            return self.forward_sexp(line, 1).unwrap_or(self.text.len());
+        }
+        let d = defuns
+            .iter()
+            .find(|d| d.line == line)
+            .or_else(|| defuns.iter().find(|d| d.start >= line));
+        match d {
+            Some(d) => self.end_of(d),
+            None => self.text.len(),
+        }
+    }
+
+    /// After the end of a defun: past the rest of the line if only blanks
+    /// or a comment follow.
+    fn skip_after(&self, p: usize) -> usize {
+        if p == self.text.bol(p) {
+            return p;
+        }
+        let q = self
+            .text
+            .chars_from(p)
+            .find(|&(_, c)| c != ' ' && c != '\t')
+            .map_or(self.text.len(), |(q, _)| q);
+        let comment = self.comment_at(q).is_some_and(|c| c.start_byte() == q);
+        if self.text.char_at(q) == Some('\n') || comment {
+            let eol = self.text.eol(q);
+            return self.text.next_char_pos(eol);
+        }
+        q
+    }
+
+    /// Whether the line starting at `bol` has only blanks.
+    fn blank_line(&self, bol: usize) -> bool {
+        self.text
+            .chars_from(bol)
+            .take_while(|&(_, c)| c != '\n')
+            .all(|(_, c)| c == ' ' || c == '\t')
+    }
+
+    /// Whether the line starting at `bol` has comments and blanks only, and
+    /// at least one comment.
+    fn comment_line(&self, bol: usize) -> bool {
+        let eol = self.text.eol(bol);
+        let mut p = bol;
+        let mut any = false;
+        loop {
+            p = self
+                .text
+                .chars_from(p)
+                .find(|&(_, c)| c != ' ' && c != '\t')
+                .map_or(self.text.len(), |(q, _)| q);
+            if p >= eol {
+                return any;
+            }
+            match self.comment_at(p) {
+                Some(c) => {
+                    any = true;
+                    p = c.end_byte();
+                    if p >= eol {
+                        return true;
+                    }
+                }
+                None => return false,
+            }
+        }
+    }
+
+    /// The start of the comment lines right above the line `line`, or
+    /// `line` (Emacs's `beginning-of-defun-comments`).
+    fn comment_head(&self, line: usize) -> usize {
+        let mut head = line;
+        while head > 0 {
+            let prev = self.text.bol(head - 1);
+            if self.blank_line(prev) || !self.comment_line(prev) {
+                break;
+            }
+            head = prev;
+        }
+        head
+    }
+
+    /// `beginning-of-defun` (`C-M-a`): the start of the line where the
+    /// `n`th defun before `pos` starts, or with negative `n`, the `n`th
+    /// defun on a later line. Defuns nest: inside a method, the method's
+    /// line comes first. `None` if there aren't that many; Emacs's modes
+    /// then go to the buffer's edge.
+    pub fn beginning_of_defun(&self, pos: usize, n: i64) -> Option<usize> {
+        let k = n.unsigned_abs() as usize;
+        let defuns = self.defuns(pos, if n > 0 { k } else { 0 }, if n < 0 { k } else { 0 });
+        self.bod_raw(&defuns, pos, n).ok()
+    }
+
+    /// `end-of-defun` (`C-M-e`): the end of the defun at `pos`, or of the
+    /// next one if `pos` is after its end; past the rest of its last line
+    /// if that is blank or a comment. Negative `n` goes back to previous
+    /// ends. This follows Emacs's `end-of-defun`, which finds the defun to
+    /// end from `beginning-of-defun`: so from a line between two methods,
+    /// it goes to the end of the next one. `None` if there aren't that many
+    /// defuns; Emacs's modes then go to the buffer's edge.
+    pub fn end_of_defun(&self, pos: usize, n: i64) -> Option<usize> {
+        let k = n.unsigned_abs() as usize + 3;
+        let defuns = self.defuns(pos, k, k);
+        if defuns.is_empty() && self.syntax().is_some() {
+            return None;
+        }
+        let mut arg = if n == 0 { 1 } else { n };
+        let mut beg = self
+            .bod_raw(&defuns, self.text.eol(pos), 1)
+            .unwrap_or_else(|edge| edge);
+        let end = self.end_from(&defuns, beg);
+        let mut p = if arg <= 1 { self.skip_after(end) } else { end };
+        if arg > 0 {
+            if p > pos {
+                arg -= 1;
+            } else {
+                p = pos;
+            }
+            if arg != 0 {
+                p = match self.bod_raw(&defuns, p, -arg) {
+                    Ok(line) => self.end_from(&defuns, line),
+                    Err(_) => return None,
+                };
+            }
+            return Some(self.skip_after(p));
+        }
+        if p < pos {
+            arg += 1;
+        }
+        if arg != 0 {
+            let line = self.bod_raw(&defuns, beg, -arg).ok()?;
+            beg = line;
+            p = self.end_from(&defuns, line);
+        }
+        p = self.skip_after(p);
+        // If that didn't move back, try further back.
+        while arg < 0 && p >= pos {
+            let line = self.bod_raw(&defuns, beg, -arg).ok()?;
+            if line >= beg {
+                return Some(line);
+            }
+            beg = line;
+            p = self.skip_after(self.end_from(&defuns, line));
+        }
+        Some(p)
+    }
+
+    /// What `mark-defun` (`C-M-h`) marks: the defun around `pos`, from the
+    /// comment lines right above it (and the blank lines above those) to
+    /// the end of its last line. On a blank or comment line before a
+    /// defun, the defun after it; between the methods of a class, the next
+    /// method; on a line of a class's own code, the class. `None` if there
+    /// are no defuns.
+    pub fn defun_range(&self, pos: usize) -> Option<Range<usize>> {
+        let defuns = self.defuns(pos, 1, 1);
+        let extent = |d: &Defun| self.comment_head(d.line)..self.skip_after(self.end_of(d));
+        let around = (0..defuns.len())
+            .filter(|&i| extent(&defuns[i]).contains(&pos))
+            .max_by_key(|&i| defuns[i].start);
+        let bol = self.text.bol(pos);
+        let gap = self.blank_line(bol) || self.comment_line(bol);
+        let next_in = |parent: Option<usize>| {
+            (0..defuns.len())
+                .filter(|&i| defuns[i].parent == parent && extent(&defuns[i]).start > pos)
+                .min_by_key(|&i| defuns[i].start)
+        };
+        let target = match around {
+            Some(i) if gap => next_in(Some(i)).unwrap_or(i),
+            Some(i) => i,
+            None => next_in(None).or_else(|| {
+                (0..defuns.len())
+                    .filter(|&i| defuns[i].parent.is_none())
+                    .max_by_key(|&i| defuns[i].start)
+            })?,
+        };
+        let Range { start, end } = extent(&defuns[target]);
+        if self.lang == Some(Lang::C) {
+            // CC Mode's `c-mark-function` marks the defun alone.
+            return Some(defuns[target].line..end);
+        }
+        // Back over the blank lines above.
+        let start = match self
+            .text
+            .chars_before(start)
+            .find(|&(_, c)| !c.is_whitespace())
+        {
+            Some((q, _)) => self.text.next_char_pos(self.text.eol(q)).min(start),
+            None => 0,
+        };
+        Some(start..end)
+    }
+}
