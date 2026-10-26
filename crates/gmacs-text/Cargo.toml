@@ -14,3 +14,7 @@ unicode-segmentation.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true
+
+[[bench]]
+name = "text"
+harness = false
