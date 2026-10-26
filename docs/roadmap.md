@@ -58,39 +58,39 @@ ready so every later phase starts with tests.
         `.cargo/config.toml` (design §25).
   - [x] `.gitignore` for `target/` and `third_party/emacs/`.
         `third_party/emacs-version.txt` stays tracked.
-  - [ ] `git init`.
+  - [x] `git init`.
   - [x] `justfile` with the development recipes (design §25), including
         `just fetch-emacs`, which downloads the commit named in
         `third_party/emacs-version.txt` into `third_party/emacs/`.
-  - [ ] Top-level `AGENTS.md`, with the contents listed in design §25.
+  - [x] Top-level `AGENTS.md`, with the contents listed in design §25.
 - **Workspace**
-  - [ ] Cargo workspace with `gmacs-text`, `gmacs-syntax` (empty for now),
+  - [x] Cargo workspace with `gmacs-text`, `gmacs-syntax` (empty for now),
         `gmacs-core`, `gmacs-tty` and `gmacs`.
-  - [ ] Make the `justfile` recipes pass: `just check` runs fmt, clippy,
+  - [x] Make the `justfile` recipes pass: `just check` runs fmt, clippy,
         the layering check and the tests.
-  - [ ] Pin ropey to the `2.x` branch.
+  - [x] Pin ropey to the `2.x` branch.
 - **`gmacs-tty`**
-  - [ ] Raw mode, alternate screen, and a panic hook that restores the
+  - [x] Raw mode, alternate screen, and a panic hook that restores the
         terminal.
-  - [ ] Input thread turning termina events into `Event::Key`/`Resize`.
-  - [ ] Grid diff writer (repaint changed rows; scroll regions come later).
+  - [x] Input thread turning termina events into `Event::Key`/`Resize`.
+  - [x] Grid diff writer (repaint changed rows; scroll regions come later).
 - **`gmacs-core`**
-  - [ ] `Key` type, plus a `kbd`-syntax parser and printer.
-  - [ ] Single buffer and window.
-  - [ ] Minimal global keymap with prefix-key support (`C-x`).
+  - [x] `Key` type, plus a `kbd`-syntax parser and printer.
+  - [x] Single buffer and window.
+  - [x] Minimal global keymap with prefix-key support (`C-x`).
 - **Redisplay v0**
-  - [ ] Text rows, tabs, `\` continuation, cursor.
-  - [ ] Mode line skeleton (`-UU-:**-  name  (LINE,COL)`).
-  - [ ] Echo area.
+  - [x] Text rows, tabs, `\` continuation, cursor.
+  - [x] Mode line skeleton (`-UU-:**-  name  (LINE,COL)`).
+  - [x] Echo area.
 - **Files**
-  - [ ] Open the file named on the command line; save it in place.
+  - [x] Open the file named on the command line; save it in place.
 - **Tests**
-  - [ ] Headless `Harness` (keys → state assertions).
-  - [ ] `Grid` rendered as text for `insta` snapshots.
-  - [ ] `tests/oracle/harness.el` (the command-loop driver, design §24.4).
-  - [ ] Case-file parser.
-  - [ ] `just oracle` recipe writing `*.expected.json`.
-  - [ ] A test that runs gmacs headless on each case and compares the
+  - [x] Headless `Harness` (keys → state assertions).
+  - [x] `Grid` rendered as text for `insta` snapshots.
+  - [x] `tests/oracle/harness.el` (the command-loop driver, design §24.4).
+  - [x] Case-file parser.
+  - [x] `just oracle` recipe writing `*.expected.json`.
+  - [x] A test that runs gmacs headless on each case and compares the
         results.
 
 ### Commands
@@ -117,21 +117,21 @@ gmacs can rely on.
 
 ### Work
 
-- [ ] `Text` on ropey 2 (`metric_lines_lf`, `metric_chars`), with
+- [x] `Text` on ropey 2 (`metric_lines_lf`, `metric_chars`), with
       `replace()` as the only mutation: validate first, then points, undo,
       rope, markers, change log, tick (design §8.2).
-- [ ] Position helpers: line/column, tree-sitter `Point`, character index
+- [x] Position helpers: line/column, tree-sitter `Point`, character index
       (for `C-x =` and the oracle's 1-based positions), grapheme boundaries.
-- [ ] Markers with `StayBefore`/`Advance` insertion types, and leak detection
+- [x] Markers with `StayBefore`/`Advance` insertion types, and leak detection
       in debug builds.
-- [ ] Undo engine (design §8.4): entries, boundaries, an amalgamation hook,
+- [x] Undo engine (design §8.4): entries, boundaries, an amalgamation hook,
       `primitive-undo`, an undo-sequence cursor, the undo-redo equivalence
       table, and size limits. The commands themselves arrive in phase 2.
-- [ ] File decoding and encoding: UTF-8 validation (invalid opens read-only),
+- [x] File decoding and encoding: UTF-8 validation (invalid opens read-only),
       BOM, CRLF detection and round trip, mixed line endings kept as they
       are.
-- [ ] The rope chunk cursor adapter for `regex-cursor`, with a smoke test.
-- [ ] Benchmarks: edits in a 10 MB rope, adjusting 100 markers, a
+- [x] The rope chunk cursor adapter for `regex-cursor`, with a smoke test.
+- [x] Benchmarks: edits in a 10 MB rope, adjusting 100 markers, a
       `byte_to_line` sweep.
 
 ### Tests
@@ -156,30 +156,30 @@ gmacs can rely on.
 
 ### Work
 
-- [ ] Command registry with names, doc strings and `CmdFlags`; the
+- [x] Command registry with names, doc strings and `CmdFlags`; the
       `register_commands!` macro (design §11.1).
-- [ ] Keymaps with prefixes, `ESC` as a Meta prefix, prefix echo after
+- [x] Keymaps with prefixes, `ESC` as a Meta prefix, prefix echo after
       `echo-keystrokes`, and messages like "C-x C-z is undefined" (design
       §10.3).
-- [ ] Terminal key normalization and kitty-protocol negotiation (design
+- [x] Terminal key normalization and kitty-protocol negotiation (design
       §10.2).
-- [ ] Prefix arguments (design §11.2), `last-command`/`this-command` (§11.3),
+- [x] Prefix arguments (design §11.2), `last-command`/`this-command` (§11.3),
       the full command-loop iteration (§11.4), and redisplay skipped while
       input is pending.
-- [ ] Quit flag, `keyboard-quit`, and `CmdError` display with the bell
+- [x] Quit flag, `keyboard-quit`, and `CmdError` display with the bell
       (design §11.6–11.7).
-- [ ] Kill ring with append and prepend rules, `yank`, and `yank-pop`
+- [x] Kill ring with append and prepend rules, `yank`, and `yank-pop`
       rotation (design §9.4).
-- [ ] OSC 52 on kill, and bracketed paste handled as `xterm-paste` (pushed
+- [x] OSC 52 on kill, and bracketed paste handled as `xterm-paste` (pushed
       onto the kill ring, then yanked).
-- [ ] Mark and region with Transient Mark mode, mark ring, and shift
+- [x] Mark and region with Transient Mark mode, mark ring, and shift
       selection (design §9.5).
-- [ ] Undo amalgamation (20 commands) wired into `self-insert-command` and
+- [x] Undo amalgamation (20 commands) wired into `self-insert-command` and
       the delete commands.
-- [ ] `C-n`/`C-p` move by screen line with a goal column, using the
+- [x] `C-n`/`C-p` move by screen line with a goal column, using the
       window's row layout.
-- [ ] Keyboard macros (design §11.8).
-- [ ] Suspend and resume (`C-z`): restore the terminal, `SIGTSTP`, then on
+- [x] Keyboard macros (design §11.8).
+- [x] Suspend and resume (`C-z`): restore the terminal, `SIGTSTP`, then on
       `SIGCONT` re-initialize and repaint.
 
 ### Commands
@@ -226,51 +226,53 @@ At least one oracle case per command, plus cases for interactions:
 ### Work
 
 - **Minibuffer** (design §12)
-  - [ ] Nested command loops (design §11.5) and the read functions.
-  - [ ] Completion with `basic` and `partial-completion`, the bracketed
+  - [x] Nested command loops (design §11.5) and the read functions.
+  - [x] Completion with `basic` and `partial-completion`, the bracketed
         status messages, and the `*Completions*` window.
-  - [ ] File-name reading: shadowing, `~`, `$VAR`, ignored extensions.
-  - [ ] Defaults and future history; per-kind history.
-  - [ ] `y-or-n-p`; messages shown while the minibuffer is active.
+  - [x] File-name reading: shadowing, `~`, `$VAR`, ignored extensions.
+  - [x] Defaults and future history; per-kind history.
+  - [x] `y-or-n-p`; messages shown while the minibuffer is active.
 - **Commands and help**
-  - [ ] `M-x` with aliases (`qrr`).
-  - [ ] Help commands generated from the registry.
+  - [ ] `M-x` with aliases (`qrr`). Aliases from the config work; the
+        built-in `qrr` waits for `query-replace-regexp` (phase 4).
+  - [x] Help commands generated from the registry.
 - **Buffers**
-  - [ ] Several buffers, MRU order, uniquify naming.
-  - [ ] Special buffers: `*scratch*`, `*Messages*`, `*Buffer List*`,
+  - [x] Several buffers, MRU order, uniquify naming.
+  - [x] Special buffers: `*scratch*`, `*Messages*`, `*Buffer List*`,
         `*Help*`, `*Warnings*`.
 - **Files** (design §17)
-  - [ ] Open, save, write, save-some, alternate, insert.
-  - [ ] Read-only files and new files.
-  - [ ] Large-file prompt.
-  - [ ] Detecting files changed outside gmacs; `revert-buffer`.
-  - [ ] `+LINE:COL` and multiple files on the command line.
+  - [x] Open, save, write, save-some, alternate, insert.
+  - [x] Read-only files and new files.
+  - [x] Large-file prompt.
+  - [x] Detecting files changed outside gmacs; `revert-buffer`.
+  - [x] `+LINE:COL` and multiple files on the command line.
   - [ ] Full exit flow: `save-some-buffers` questions, then the
-        running-process question.
+        running-process question. The process question waits for
+        processes (phase 6).
 - **Windows** (design §13.1–13.2)
-  - [ ] Window tree, splitting and resizing, dividers.
-  - [ ] Per-window point.
-  - [ ] `display-buffer` policy.
+  - [x] Window tree, splitting and resizing, dividers.
+  - [x] Per-window point.
+  - [x] `display-buffer` policy.
 - **Display** (design §13.3–13.8)
-  - [ ] All glyph rules.
-  - [ ] Face table, color-depth detection, background detection (OSC 11),
+  - [x] All glyph rules.
+  - [x] Face table, color-depth detection, background detection (OSC 11),
         color approximation.
-  - [ ] Region highlighting.
-  - [ ] Complete mode line, including the time and load average.
-  - [ ] Scrolling as `scroll-conservatively` defines it.
-  - [ ] Truncation for narrow windows.
-  - [ ] Long lines.
-  - [ ] Synchronized output.
+  - [x] Region highlighting.
+  - [x] Complete mode line, including the time and load average.
+  - [x] Scrolling as `scroll-conservatively` defines it.
+  - [x] Truncation for narrow windows.
+  - [x] Long lines.
+  - [x] Synchronized output.
 - **Settings and config** (design §9.3, §20)
-  - [ ] Typed settings registry.
-  - [ ] Loading the TOML config, `*Warnings*`, `--check-config`, `-q`/`-Q`.
-  - [ ] `M-x set-variable`, `C-h v`.
+  - [x] Typed settings registry.
+  - [x] Loading the TOML config, `*Warnings*`, `--check-config`, `-q`/`-Q`.
+  - [x] `M-x set-variable`, `C-h v`.
 - **Safety** (design §17.5, §22)
-  - [ ] Auto-save to the state directory; `recover-this-file`.
-  - [ ] Emergency auto-save on `SIGHUP`/`SIGTERM` and on panics.
-  - [ ] `catch_unwind` around commands and redisplay; crash log.
+  - [x] Auto-save to the state directory; `recover-this-file`.
+  - [x] Emergency auto-save on `SIGHUP`/`SIGTERM` and on panics.
+  - [x] `catch_unwind` around commands and redisplay; crash log.
 - **Terminal oracle** (design §24.5)
-  - [ ] Pseudo-terminal runner, `vt100` screen capture, masking, and cases at
+  - [x] Pseudo-terminal runner, `vt100` screen capture, masking, and cases at
         80×24, 100×30 and 200×50, run by a `just oracle-tty` recipe.
 
 ### Commands
