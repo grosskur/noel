@@ -1,0 +1,5 @@
+# M-- C-t drags the character before point backward
+--- file t.txt
+abc<point>de
+--- keys
+M-- C-t

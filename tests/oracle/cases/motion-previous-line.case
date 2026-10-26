@@ -1,0 +1,6 @@
+# C-p moves up one line
+--- file t.txt
+first
+sec<point>ond
+--- keys
+C-p

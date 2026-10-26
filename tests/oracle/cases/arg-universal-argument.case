@@ -1,0 +1,5 @@
+# C-u alone means 4
+--- file t.txt
+<point>
+--- keys
+C-u a

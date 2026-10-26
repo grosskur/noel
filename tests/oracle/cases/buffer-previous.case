@@ -1,0 +1,7 @@
+# C-x <left> goes back to the previous buffer
+--- file a.txt
+<point>a
+--- file b.txt
+b
+--- keys
+C-x C-f b.txt RET C-x <left>

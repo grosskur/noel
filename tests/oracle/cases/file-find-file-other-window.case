@@ -1,0 +1,7 @@
+# C-x 4 f visits a file in another window and selects it
+--- file t.txt
+<point>one
+--- file other.txt
+other
+--- keys
+C-x 4 f other.txt RET

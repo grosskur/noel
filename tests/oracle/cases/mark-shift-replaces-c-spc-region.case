@@ -1,0 +1,5 @@
+# S-<right> with a C-SPC region active starts a new shift-selected region at point, which the next unshifted motion deactivates
+--- file t.txt
+<point>hello world
+--- keys
+C-SPC <right> S-<right> <right>

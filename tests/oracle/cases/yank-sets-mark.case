@@ -1,0 +1,5 @@
+# C-y then C-x C-x selects the yanked text
+--- file t.txt
+<point>one two
+--- keys
+M-d C-e C-y C-x C-x

@@ -1,0 +1,5 @@
+# M-2 C-/ undoes two changes at once
+--- file t.txt
+<point>one two three
+--- keys
+M-d M-f M-d M-2 C-/

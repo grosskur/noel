@@ -1,0 +1,5 @@
+# M-DEL M-DEL prepends the second kill to the first
+--- file t.txt
+one two three<point>
+--- keys
+M-DEL M-DEL

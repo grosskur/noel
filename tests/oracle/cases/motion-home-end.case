@@ -1,0 +1,7 @@
+# <home> and <end> move to the start and end of the line
+--- file t.txt
+one
+t<point>wo
+three
+--- keys
+<end> <home>

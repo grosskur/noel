@@ -1,0 +1,5 @@
+# M-- C-d deletes the character before point
+--- file t.txt
+ab<point>cd
+--- keys
+M-- C-d

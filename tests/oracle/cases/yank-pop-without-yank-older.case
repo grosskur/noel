@@ -1,0 +1,5 @@
+# M-y without a yank, then M-p M-p picks the older kill
+--- file t.txt
+<point>alpha beta
+--- keys
+M-d C-f M-d M-y M-p M-p RET

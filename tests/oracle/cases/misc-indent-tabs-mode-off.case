@@ -1,0 +1,5 @@
+# Indentation uses spaces, not tabs (indent-tabs-mode nil)
+--- file t.txt
+<point>x
+--- keys
+M-i M-i M-i

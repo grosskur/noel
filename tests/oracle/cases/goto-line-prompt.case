@@ -1,0 +1,6 @@
+# M-g g shows the prompt and an empty minibuffer
+--- file t.txt
+one
+two
+--- keys
+M-g g

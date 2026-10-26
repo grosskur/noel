@@ -1,0 +1,5 @@
+# M-g c offers the number at point as the default
+--- file t.txt
+char <point>3 here
+--- keys
+M-g c

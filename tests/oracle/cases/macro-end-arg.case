@@ -1,0 +1,5 @@
+# C-u 3 C-x ) ends the macro and runs it twice more
+--- file t.txt
+<point>
+--- keys
+C-x ( a C-u 3 C-x )

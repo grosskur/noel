@@ -1,0 +1,5 @@
+# C-q C-l inserts a literal form feed
+--- file t.txt
+a<point>b
+--- keys
+C-q C-l

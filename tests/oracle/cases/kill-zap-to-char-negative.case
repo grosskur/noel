@@ -1,0 +1,5 @@
+# M-- M-z x kills back through the previous x
+--- file t.txt
+abxcd<point>ef
+--- keys
+M-- M-z x

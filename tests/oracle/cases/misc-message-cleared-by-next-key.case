@@ -1,0 +1,5 @@
+# The echo area is cleared by the next command
+--- file t.txt
+<point>abc
+--- keys
+C-x = C-f

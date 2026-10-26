@@ -1,0 +1,5 @@
+# M-3 M-f moves over three words
+--- file t.txt
+<point>one two three four
+--- keys
+M-3 M-f

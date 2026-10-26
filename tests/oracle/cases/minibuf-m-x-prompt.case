@@ -1,0 +1,5 @@
+# M-x with a prefix argument shows it in the prompt
+--- file t.txt
+<point>x
+--- keys
+C-u 2 M-x

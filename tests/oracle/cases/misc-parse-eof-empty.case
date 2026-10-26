@@ -1,0 +1,4 @@
+# A file that is just <eof> is empty
+--- file t.txt
+<point><eof>
+--- keys

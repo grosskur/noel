@@ -1,0 +1,7 @@
+# C-x 4 0 kills the buffer of the selected window and deletes the window
+--- file t.txt
+<point>one
+--- file other.txt
+other
+--- keys
+C-x 4 f other.txt RET C-x 4 0

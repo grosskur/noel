@@ -1,0 +1,5 @@
+# C-x k on a modified file buffer asks with yes/no/save and then kill
+--- file t.txt
+<point>one
+--- keys
+x C-x k RET

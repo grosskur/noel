@@ -1,0 +1,5 @@
+# M-m skips tabs and spaces
+--- file t.txt
+	  <point>x
+--- keys
+C-e M-m

@@ -1,0 +1,7 @@
+# M-g g offers the number at point as the default
+--- file t.txt
+see line <point>3
+two
+three
+--- keys
+M-g g

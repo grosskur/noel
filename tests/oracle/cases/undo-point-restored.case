@@ -1,0 +1,5 @@
+# Undo puts point back where the change was
+--- file t.txt
+<point>one two three
+--- keys
+M-f M-f M-f M-DEL M-< C-/

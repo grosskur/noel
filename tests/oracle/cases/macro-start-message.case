@@ -1,0 +1,5 @@
+# C-x ( shows Defining kbd macro...
+--- file t.txt
+<point>
+--- keys
+C-x (

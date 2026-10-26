@@ -1,0 +1,5 @@
+# Typing at the end of a file without a final newline
+--- file t.txt
+abc<point><eof>
+--- keys
+d e

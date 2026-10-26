@@ -1,0 +1,7 @@
+# M-- C-k kills back to the start of the previous line
+--- file t.txt
+one
+two
+th<point>ree
+--- keys
+M-- C-k

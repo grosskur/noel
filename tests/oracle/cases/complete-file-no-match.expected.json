@@ -1,0 +1,23 @@
+{
+  "buffer": "t.txt",
+  "text": "x\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "[No match]",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "x\n"
+  },
+  "minibuffer": {
+    "prompt": "Find file: ",
+    "contents": "<dir>/zz",
+    "point": 9
+  }
+}

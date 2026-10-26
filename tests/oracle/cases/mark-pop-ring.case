@@ -1,0 +1,5 @@
+# Repeated C-u C-SPC walks back through the mark ring
+--- file t.txt
+<point>a b c d
+--- keys
+C-SPC C-SPC M-f C-SPC C-SPC M-f C-SPC C-SPC M-f C-u C-SPC C-u C-SPC C-u C-SPC

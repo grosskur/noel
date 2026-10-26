@@ -1,0 +1,5 @@
+# M-= on an empty region signals End of buffer in Emacs 30.1 (counting sentences fails)
+--- file t.txt
+ab<point>c
+--- keys
+C-SPC M-=

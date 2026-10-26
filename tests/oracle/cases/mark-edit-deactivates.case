@@ -1,0 +1,5 @@
+# An edit deactivates the region
+--- file t.txt
+<point>hello
+--- keys
+C-SPC C-f C-f x

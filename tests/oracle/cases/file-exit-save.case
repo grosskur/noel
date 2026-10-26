@@ -1,0 +1,5 @@
+# C-x C-c with a modified buffer asks to save it; y saves and exits
+--- file t.txt
+<point>one
+--- keys
+x C-x C-c y

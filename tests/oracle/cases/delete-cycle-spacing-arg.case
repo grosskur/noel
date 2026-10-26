@@ -1,0 +1,5 @@
+# M-3 M-SPC leaves three spaces
+--- file t.txt
+one <point>two
+--- keys
+M-3 M-SPC

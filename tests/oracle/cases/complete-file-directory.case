@@ -1,0 +1,7 @@
+# A directory name completes with a trailing slash
+--- file t.txt
+<point>x
+--- file src/main.c
+int main;
+--- keys
+C-x C-f sr TAB

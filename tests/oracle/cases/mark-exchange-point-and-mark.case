@@ -1,0 +1,5 @@
+# C-x C-x swaps point and mark and activates the region
+--- file t.txt
+<point>hello world
+--- keys
+C-SPC M-f C-x C-x

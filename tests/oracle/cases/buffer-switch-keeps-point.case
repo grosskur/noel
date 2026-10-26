@@ -1,0 +1,7 @@
+# Switching away and back keeps each buffer's point
+--- file a.txt
+a<point>bc
+--- file b.txt
+xyz
+--- keys
+C-x C-f b.txt RET C-e C-x b RET C-x b RET

@@ -1,0 +1,10 @@
+# M-h M-h extends the region over the next paragraph
+--- file t.txt
+<point>a
+b
+
+c
+
+d
+--- keys
+M-h M-h

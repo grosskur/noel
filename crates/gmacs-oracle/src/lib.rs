@@ -25,7 +25,9 @@
 //!   except that `<eof>` ends the content right where it appears, so
 //!   `hello<eof>` is a file without a final newline.
 //! - `--- keys`: the keys to type, in `kbd` notation. Lines are joined with
-//!   spaces.
+//!   spaces. Each space-separated word is parsed on its own, so `abc` types
+//!   three characters and `C-x (` at the start is kept (`kbd` would drop a
+//!   leading `C-x (` and trailing `C-x )` from a whole sequence).
 //! - `--- size COLSxROWS`: the terminal size, for terminal oracle cases.
 //!
 //! Lines starting with `#` before the first section are the description.
@@ -257,6 +259,12 @@ pub struct Expected {
     /// Kill ring entries, newest first.
     pub kill_ring: Vec<String>,
     /// The echo area text after the last command, or `None` if it is empty.
+    ///
+    /// This is the last message the command showed, even one Emacs takes
+    /// down after a timeout (`minibuffer-message`). A message shown while
+    /// the minibuffer is active appears after the minibuffer contents in
+    /// brackets, and is recorded that way: `[Sole completion]`. Errors are
+    /// recorded as Emacs shows them, e.g. `End of buffer`.
     pub message: Option<String>,
     /// Buffer names in `buffer-list` order, leaving out internal buffers
     /// whose names start with a space.
@@ -265,6 +273,10 @@ pub struct Expected {
     pub files: std::collections::BTreeMap<String, String>,
     /// Set if the keys ended inside the minibuffer.
     pub minibuffer: Option<MinibufferState>,
+    /// Set if the keys made Emacs exit (`C-x C-c`). The other fields
+    /// describe the state just before it exited.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub exited: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -1,0 +1,9 @@
+# C-u 2 M-} moves over two paragraphs
+--- file t.txt
+<point>a
+
+b
+
+c
+--- keys
+C-u 2 M-}

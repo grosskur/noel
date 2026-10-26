@@ -1,0 +1,21 @@
+{
+  "buffer": "dos.txt",
+  "text": "one\ntwo\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "dos.txt",
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "dos.txt": "one\r\ntwo\r\n",
+    "t.txt": "x\n"
+  },
+  "minibuffer": null
+}

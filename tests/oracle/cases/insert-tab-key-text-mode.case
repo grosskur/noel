@@ -1,0 +1,6 @@
+# TAB in text mode indents relative to the previous line's indentation
+--- file t.txt
+    foo bar
+<point>x
+--- keys
+TAB

@@ -1,0 +1,5 @@
+# M-g TAB counts CJK characters as two columns
+--- file t.txt
+<point>日本語
+--- keys
+M-g TAB 4 RET

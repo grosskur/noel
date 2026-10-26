@@ -1,0 +1,6 @@
+# C-e then C-p keeps the column where C-e ended, since track-eol is nil
+--- file t.txt
+abcdefghij
+<point>abc
+--- keys
+C-e C-p

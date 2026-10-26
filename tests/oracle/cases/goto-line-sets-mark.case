@@ -1,0 +1,7 @@
+# M-g g pushes the mark at the old position
+--- file t.txt
+one
+two
+th<point>ree
+--- keys
+M-g g 1 RET C-x C-x

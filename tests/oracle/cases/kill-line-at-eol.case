@@ -1,0 +1,6 @@
+# C-k at the end of a line kills the newline
+--- file t.txt
+hello<point>
+world
+--- keys
+C-k

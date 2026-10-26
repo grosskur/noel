@@ -1,0 +1,5 @@
+# C-h c with a prefix key sequence
+--- file t.txt
+<point>abc
+--- keys
+C-h c C-x C-f

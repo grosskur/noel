@@ -1,0 +1,5 @@
+# C-h f prompts for a function with completion; with no function name at point there is no default
+--- file t.txt
+<point>abc
+--- keys
+C-h f

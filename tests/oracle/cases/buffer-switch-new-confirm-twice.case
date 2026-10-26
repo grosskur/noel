@@ -1,0 +1,5 @@
+# A second RET confirms and creates the buffer
+--- file t.txt
+<point>one
+--- keys
+C-x b zz TAB RET RET

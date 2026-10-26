@@ -1,0 +1,5 @@
+# Undo after running a macro undoes the changes it made in one step
+--- file t.txt
+<point>
+--- keys
+C-x ( a b C-x ) C-x e C-/

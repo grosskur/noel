@@ -1,0 +1,5 @@
+# C-x C-s writes the buffer and says Wrote
+--- file t.txt
+<point>one
+--- keys
+x C-x C-s

@@ -1,0 +1,7 @@
+# C-g at a y-or-n-p prompt quits
+--- file t.txt
+x
+--- file u.txt
+y
+--- keys
+C-x C-w u.txt RET C-g

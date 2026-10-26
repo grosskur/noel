@@ -1,0 +1,5 @@
+# M-- x signals an error about the negative repetition argument
+--- file t.txt
+a<point>b
+--- keys
+M-- x

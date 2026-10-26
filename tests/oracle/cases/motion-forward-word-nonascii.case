@@ -1,0 +1,5 @@
+# M-f moves by words in accented, CJK and emoji text; an emoji after a letter is a word of its own
+--- file t.txt
+<point>café naïve 日本語 x😀y end
+--- keys
+M-f M-f M-f M-f M-f

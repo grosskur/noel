@@ -1,0 +1,5 @@
+# C-u 3 RET inserts three newlines
+--- file t.txt
+a<point>b
+--- keys
+C-u 3 RET

@@ -1,0 +1,21 @@
+{
+  "buffer": "util.txt<b>",
+  "text": "two\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "util.txt<b>",
+    "util.txt<a>",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "x/a/lib/util.txt": "one\n",
+    "x/b/lib/util.txt": "two\n"
+  },
+  "minibuffer": null
+}

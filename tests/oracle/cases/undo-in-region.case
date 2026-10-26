@@ -1,0 +1,5 @@
+# With an active region, undo only reverts changes inside it
+--- file t.txt
+<point>aaa bbb
+--- keys
+M-u M-u C-a C-SPC M-f C-/

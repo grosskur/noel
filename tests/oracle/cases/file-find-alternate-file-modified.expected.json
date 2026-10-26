@@ -1,0 +1,26 @@
+{
+  "buffer": "t.txt",
+  "text": "xone\n",
+  "point": 2,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "t.txt"
+  ],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "other.txt": "other\n",
+    "t.txt": "one\n"
+  },
+  "minibuffer": {
+    "prompt": "Kill and replace buffer ‘t.txt’ without saving it? (y or n) ",
+    "contents": "",
+    "point": 1
+  }
+}

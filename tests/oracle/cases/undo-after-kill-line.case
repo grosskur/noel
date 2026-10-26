@@ -1,0 +1,7 @@
+# Undo after C-k restores the line and point
+--- file t.txt
+one
+t<point>wo
+three
+--- keys
+C-k C-k C-/

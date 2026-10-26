@@ -1,0 +1,7 @@
+# C-u 2 C-a moves to the start of the next line
+--- file t.txt
+o<point>ne
+two
+three
+--- keys
+C-u 2 C-a

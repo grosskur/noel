@@ -1,0 +1,5 @@
+# M-n in the rename-buffer prompt inserts the current name
+--- file t.txt
+<point>x
+--- keys
+M-x rename-buffer RET M-n

@@ -1,0 +1,7 @@
+# C-x C-f of a file that is already visited switches to its buffer
+--- file t.txt
+o<point>ne
+--- file other.txt
+other
+--- keys
+C-x C-f other.txt RET C-x C-f t.txt RET

@@ -1,0 +1,7 @@
+# y answers yes, so C-x C-w overwrites the file
+--- file t.txt
+x
+--- file u.txt
+y
+--- keys
+C-x C-w u.txt RET y

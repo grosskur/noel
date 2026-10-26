@@ -1,0 +1,5 @@
+# C-u 5 DEL with only two characters before point signals args-out-of-range and deletes nothing
+--- file t.txt
+ab<point>cd
+--- keys
+C-u 5 DEL

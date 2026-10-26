@@ -1,0 +1,6 @@
+# C-u M-^ joins the next line to this one
+--- file t.txt
+o<point>ne
+   two
+--- keys
+C-u M-^

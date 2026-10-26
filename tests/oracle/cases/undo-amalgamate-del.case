@@ -1,0 +1,5 @@
+# Consecutive DEL deletions undo together
+--- file t.txt
+abcdefgh<point>
+--- keys
+DEL DEL DEL C-/

@@ -1,0 +1,7 @@
+# Killing one of the two main.go buffers gives the other its plain name back
+--- file a/main.go
+<point>package a
+--- file b/main.go
+package b
+--- keys
+C-x C-f ../b/main.go RET C-x k RET

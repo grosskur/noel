@@ -1,0 +1,5 @@
+# C-y M-2 M-y skips back two entries
+--- file t.txt
+<point>aaa bbb ccc
+--- keys
+M-d C-f M-d C-f M-d C-y M-2 M-y

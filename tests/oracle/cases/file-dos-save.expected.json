@@ -1,0 +1,19 @@
+{
+  "buffer": "dos.txt",
+  "text": "xone\ntwo\n",
+  "point": 2,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrote <dir>/dos.txt",
+  "buffers": [
+    "dos.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "dos.txt": "xone\r\ntwo\r\n"
+  },
+  "minibuffer": null
+}

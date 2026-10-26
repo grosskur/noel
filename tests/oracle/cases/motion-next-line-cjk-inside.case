@@ -1,0 +1,6 @@
+# C-n onto CJK text stops before the wide character that covers the goal column
+--- file t.txt
+abc<point>defgh
+日本語です
+--- keys
+C-n

@@ -1,0 +1,5 @@
+# M-u upcases to the end of the word and moves past it
+--- file t.txt
+<point>hello world
+--- keys
+M-u

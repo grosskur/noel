@@ -1,0 +1,25 @@
+{
+  "buffer": "t.txt",
+  "text": "-word rest\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "forward"
+  ],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "forward-word rest\n"
+  },
+  "minibuffer": {
+    "prompt": "M-x ",
+    "contents": "forward",
+    "point": 8
+  }
+}

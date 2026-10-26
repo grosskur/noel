@@ -1,0 +1,5 @@
+# C-u 3 C-t drags the character before point forward three places
+--- file t.txt
+a<point>bcde
+--- keys
+C-u 3 C-t

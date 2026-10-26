@@ -1,0 +1,6 @@
+# M-> moves to the end and sets the mark where point was
+--- file t.txt
+o<point>ne
+two
+--- keys
+M->

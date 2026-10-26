@@ -1,0 +1,5 @@
+# Keys after an error still run
+--- file t.txt
+<point>abc
+--- keys
+C-b x

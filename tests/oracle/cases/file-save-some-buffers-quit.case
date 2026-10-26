@@ -1,0 +1,7 @@
+# C-x s q saves nothing more
+--- file a.txt
+<point>a
+--- file b.txt
+b
+--- keys
+x C-x C-f b.txt RET y C-x s q

@@ -1,0 +1,5 @@
+# C-h m describes the modes in *Help*
+--- file t.txt
+<point>abc
+--- keys
+C-h m

@@ -1,0 +1,5 @@
+# M-n in the goto-line prompt inserts the current line number, the last default
+--- file t.txt
+<point>x
+--- keys
+M-g g M-n

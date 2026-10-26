@@ -1,0 +1,24 @@
+{
+  "buffer": "t.txt",
+  "text": "x\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "[Please answer y or n]",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "x\n",
+    "u.txt": "y\n"
+  },
+  "minibuffer": {
+    "prompt": "File ‘<dir>/u.txt’ exists; overwrite? (y or n) ",
+    "contents": "",
+    "point": 1
+  }
+}

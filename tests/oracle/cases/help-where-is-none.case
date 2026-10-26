@@ -1,0 +1,5 @@
+# C-h w on a command without a key
+--- file t.txt
+<point>abc
+--- keys
+C-h w recover-this-file RET

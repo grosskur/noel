@@ -1,0 +1,27 @@
+{
+  "buffer": "c.txt",
+  "text": "c\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "c.txt",
+    "b.txt",
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.txt": "a\n",
+    "b.txt": "b\n",
+    "c.txt": "c\n"
+  },
+  "minibuffer": {
+    "prompt": "Switch to buffer (default b.txt): ",
+    "contents": "",
+    "point": 1
+  }
+}

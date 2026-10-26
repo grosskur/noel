@@ -1,0 +1,5 @@
+# M-x rename-buffer prompts with the current name as the default
+--- file t.txt
+<point>x
+--- keys
+M-x rename-buffer RET

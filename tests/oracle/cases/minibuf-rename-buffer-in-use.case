@@ -1,0 +1,5 @@
+# Renaming to a name that is in use signals an error
+--- file t.txt
+<point>x
+--- keys
+M-x rename-buffer RET *scratch* RET

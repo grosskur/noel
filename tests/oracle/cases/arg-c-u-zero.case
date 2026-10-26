@@ -1,0 +1,5 @@
+# C-u 0 C-k kills to the beginning of the line
+--- file t.txt
+abc<point>def
+--- keys
+C-u 0 C-k

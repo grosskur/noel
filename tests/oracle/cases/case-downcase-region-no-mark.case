@@ -1,0 +1,5 @@
+# C-x C-l with no mark signals an error
+--- file t.txt
+HEL<point>LO
+--- keys
+C-x C-l

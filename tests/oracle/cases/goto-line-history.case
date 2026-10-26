@@ -1,0 +1,7 @@
+# M-p in the goto-line prompt recalls the previous line number
+--- file t.txt
+one
+two
+three
+--- keys
+M-g g 3 RET M-g g M-p

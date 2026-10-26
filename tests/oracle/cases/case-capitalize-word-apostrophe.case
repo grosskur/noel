@@ -1,0 +1,5 @@
+# M-c treats an apostrophe as part of the word
+--- file t.txt
+<point>don't stop
+--- keys
+M-c M-c

@@ -1,0 +1,5 @@
+# C-u 5 M-g c moves to position 5 without prompting
+--- file t.txt
+hello world
+--- keys
+C-u 5 M-g c

@@ -1,0 +1,4 @@
+# Point is a character position even after multibyte text
+--- file t.txt
+日本語 café 😀 <point>end
+--- keys

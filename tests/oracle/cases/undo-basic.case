@@ -1,0 +1,5 @@
+# C-/ undoes the last change
+--- file t.txt
+<point>world
+--- keys
+M-d C-/

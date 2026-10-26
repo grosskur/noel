@@ -1,0 +1,5 @@
+# C-f counts characters, not bytes: é, CJK and emoji are one character each
+--- file t.txt
+<point>aé日😀b
+--- keys
+C-f C-f C-f C-f

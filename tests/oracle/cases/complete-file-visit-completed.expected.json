@@ -1,0 +1,21 @@
+{
+  "buffer": "readme.md",
+  "text": "r\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "readme.md",
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "readme.md": "r\n",
+    "t.txt": "x\n"
+  },
+  "minibuffer": null
+}

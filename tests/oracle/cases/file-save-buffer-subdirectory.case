@@ -1,0 +1,5 @@
+# Saving a file in a subdirectory
+--- file sub/t.txt
+<point>x
+--- keys
+y C-x C-s

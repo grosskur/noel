@@ -1,0 +1,5 @@
+# C-h v shows a variable's help in *Help*
+--- file t.txt
+<point>abc
+--- keys
+C-h v fill-column RET

@@ -1,0 +1,5 @@
+# RET with empty input renames to the default, the current name
+--- file t.txt
+<point>x
+--- keys
+M-x rename-buffer RET RET

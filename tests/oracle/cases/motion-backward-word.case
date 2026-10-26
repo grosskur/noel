@@ -1,0 +1,5 @@
+# M-b moves to the start of the previous word
+--- file t.txt
+one two-three<point>
+--- keys
+M-b M-b

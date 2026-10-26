@@ -1,0 +1,5 @@
+# M-z with a multibyte character
+--- file t.txt
+<point>naïve é done
+--- keys
+M-z é

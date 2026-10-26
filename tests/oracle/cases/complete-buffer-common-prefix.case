@@ -1,0 +1,10 @@
+# TAB completes the common prefix of several buffer names
+--- file t.txt
+<point>x
+--- file alpha-beta.txt
+b
+--- file alpha-gamma.txt
+g
+--- keys
+C-x C-f alpha-beta.txt RET C-x C-f alpha-gamma.txt RET C-x b t.txt RET
+C-x b al TAB

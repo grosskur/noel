@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "abcdefghij\n",
+  "point": 6,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Repeating command 2 forward-char",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "abcdefghij\n"
+  },
+  "minibuffer": null
+}

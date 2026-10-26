@@ -1,0 +1,5 @@
+# An error while defining a macro ends the definition, without the failing command
+--- file t.txt
+ab<point>
+--- keys
+C-x ( x C-f C-f y C-x ) C-x e

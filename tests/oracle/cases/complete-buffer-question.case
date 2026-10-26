@@ -1,0 +1,5 @@
+# ? in C-x b lists the completions in *Completions*
+--- file t.txt
+<point>x
+--- keys
+C-x b ?

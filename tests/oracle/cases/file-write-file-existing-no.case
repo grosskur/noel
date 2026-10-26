@@ -1,0 +1,7 @@
+# n at the overwrite prompt cancels
+--- file t.txt
+<point>one
+--- file other.txt
+other
+--- keys
+C-x C-w other.txt RET n

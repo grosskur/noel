@@ -1,0 +1,5 @@
+# Killing *scratch* does not ask even when it has text
+--- file t.txt
+<point>one
+--- keys
+C-x b *scratch* RET h i C-x k RET

@@ -1,0 +1,5 @@
+# C-u C-u C-f moves sixteen characters
+--- file t.txt
+<point>abcdefghijklmnopqrstuvwxyz
+--- keys
+C-u C-u C-f

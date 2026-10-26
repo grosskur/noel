@@ -1,0 +1,5 @@
+# M-c on a word starting with an accented letter
+--- file t.txt
+<point>éCOLE
+--- keys
+M-c

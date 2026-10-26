@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "ab\n",
+  "point": 3,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Undo",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "\n"
+  },
+  "minibuffer": null
+}

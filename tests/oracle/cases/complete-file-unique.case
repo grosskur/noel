@@ -1,0 +1,7 @@
+# C-x C-f TAB completes a file name in the directory
+--- file t.txt
+<point>x
+--- file readme.md
+r
+--- keys
+C-x C-f rea TAB

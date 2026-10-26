@@ -1,0 +1,7 @@
+# Completion continues inside a subdirectory
+--- file t.txt
+<point>x
+--- file src/main.c
+int main;
+--- keys
+C-x C-f sr TAB ma TAB

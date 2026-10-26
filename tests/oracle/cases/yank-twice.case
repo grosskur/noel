@@ -1,0 +1,5 @@
+# C-y C-y inserts the kill twice
+--- file t.txt
+<point>ab cd
+--- keys
+M-d C-y C-y

@@ -1,0 +1,5 @@
+# C-SPC C-SPC records a position; after M-> (which sets the mark again), C-u C-SPC returns to it
+--- file t.txt
+<point>one two three
+--- keys
+M-f C-SPC C-SPC M-> C-u C-SPC

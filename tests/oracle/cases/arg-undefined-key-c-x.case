@@ -1,0 +1,5 @@
+# An undefined C-x sequence reports the whole sequence
+--- file t.txt
+<point>abc
+--- keys
+C-x C-y

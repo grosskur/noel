@@ -1,0 +1,5 @@
+# M-l downcases the next word
+--- file t.txt
+<point>HELLO WORLD
+--- keys
+M-l

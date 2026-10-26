@@ -1,0 +1,6 @@
+# C-t at the end of a line swaps the two characters before point
+--- file t.txt
+abcd<point>
+next
+--- keys
+C-t

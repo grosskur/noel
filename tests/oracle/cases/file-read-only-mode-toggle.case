@@ -1,0 +1,5 @@
+# C-x C-q twice makes the buffer writable again
+--- file t.txt
+<point>one
+--- keys
+C-x C-q C-x C-q x

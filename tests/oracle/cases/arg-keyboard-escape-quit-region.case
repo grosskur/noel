@@ -1,0 +1,5 @@
+# ESC ESC ESC deactivates the region
+--- file t.txt
+<point>abc
+--- keys
+C-SPC C-f ESC ESC ESC

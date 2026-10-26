@@ -1,0 +1,5 @@
+# M-n in C-x b inserts the default
+--- file t.txt
+<point>one
+--- keys
+C-x b M-n

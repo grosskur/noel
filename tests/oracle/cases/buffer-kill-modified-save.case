@@ -1,0 +1,5 @@
+# Answering save and then kill saves the file first
+--- file t.txt
+<point>one
+--- keys
+x C-x k RET s TAB RET

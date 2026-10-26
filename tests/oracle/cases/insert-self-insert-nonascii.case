@@ -1,0 +1,5 @@
+# Typing é, CJK and an emoji inserts them as single characters
+--- file t.txt
+<point>!
+--- keys
+é 日 本 😀

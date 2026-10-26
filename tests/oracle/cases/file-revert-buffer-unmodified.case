@@ -1,0 +1,5 @@
+# M-x revert-buffer on an unmodified buffer still asks
+--- file t.txt
+o<point>ne
+--- keys
+M-x revert-buffer RET

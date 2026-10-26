@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "a b\n",
+  "point": 2,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Char: SPC (32, #o40, #x20) point=2 of 4 (25%) column=1",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "a b\n"
+  },
+  "minibuffer": null
+}

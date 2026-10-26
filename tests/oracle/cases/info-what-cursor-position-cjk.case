@@ -1,0 +1,5 @@
+# C-x = on a CJK character: positions count characters, columns count width
+--- file t.txt
+日本<point>語
+--- keys
+C-x =

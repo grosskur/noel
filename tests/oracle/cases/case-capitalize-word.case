@@ -1,0 +1,5 @@
+# M-c capitalizes the next word
+--- file t.txt
+<point>hello WORLD again
+--- keys
+M-c M-c

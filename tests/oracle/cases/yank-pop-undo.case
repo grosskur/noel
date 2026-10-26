@@ -1,0 +1,5 @@
+# Undo after C-y M-y undoes the M-y, bringing back the text C-y inserted
+--- file t.txt
+<point>aaa bbb
+--- keys
+M-d C-f M-d C-y M-y C-/

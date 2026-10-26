@@ -1,0 +1,5 @@
+# RET completes partial-completion input before running it
+--- file t.txt
+<point>one two
+--- keys
+M-x fo-wo RET

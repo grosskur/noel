@@ -1,0 +1,5 @@
+# Typed characters undo together
+--- file t.txt
+<point>
+--- keys
+h e l l o C-/

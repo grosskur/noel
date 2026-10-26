@@ -1,0 +1,5 @@
+# M-- 3 C-f moves back three characters
+--- file t.txt
+abcdef<point>
+--- keys
+M-- 3 C-f

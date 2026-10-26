@@ -1,0 +1,8 @@
+# M-g g reads a line number and moves to the start of that line
+--- file t.txt
+one
+two
+three
+four
+--- keys
+M-g g 3 RET

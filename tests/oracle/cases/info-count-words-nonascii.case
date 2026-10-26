@@ -1,0 +1,5 @@
+# M-= counts characters, not bytes, and counts CJK runs by word syntax
+--- file t.txt
+<point>café 日本語 😀
+--- keys
+C-SPC C-e M-=

@@ -1,0 +1,5 @@
+# C-M-w makes the next kill append even after a motion
+--- file t.txt
+<point>one two three
+--- keys
+M-d C-f C-M-w M-d

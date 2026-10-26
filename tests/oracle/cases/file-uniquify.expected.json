@@ -1,0 +1,21 @@
+{
+  "buffer": "main.go<b>",
+  "text": "package b\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "main.go<b>",
+    "main.go<a>",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a/main.go": "package a\n",
+    "b/main.go": "package b\n"
+  },
+  "minibuffer": null
+}

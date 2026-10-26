@@ -1,0 +1,5 @@
+# M-0 x inserts nothing
+--- file t.txt
+a<point>b
+--- keys
+M-0 x

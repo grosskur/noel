@@ -1,0 +1,3 @@
+# *scratch* is in text mode: M-q fills to fill-column 76
+--- keys
+a SPC b SPC c SPC d SPC e SPC f SPC g SPC h SPC i SPC j SPC k SPC l SPC m SPC n SPC o SPC p SPC q SPC r SPC s SPC t SPC u SPC v SPC w SPC x SPC y SPC z SPC a SPC b SPC c SPC d SPC e SPC f SPC g SPC h SPC i SPC j SPC k SPC l SPC m SPC n SPC o SPC p SPC q SPC r M-q

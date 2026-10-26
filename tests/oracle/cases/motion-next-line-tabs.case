@@ -1,0 +1,6 @@
+# C-n goal column counts a tab as reaching the next multiple of tab-width 4
+--- file t.txt
+	ab<point>cd
+abcdefgh
+--- keys
+C-n

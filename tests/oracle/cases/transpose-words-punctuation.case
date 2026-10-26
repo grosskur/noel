@@ -1,0 +1,5 @@
+# M-t leaves the punctuation between words in place
+--- file t.txt
+foo, <point>bar.
+--- keys
+M-t

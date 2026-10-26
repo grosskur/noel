@@ -1,0 +1,5 @@
+# C-g while defining a macro cancels the definition
+--- file t.txt
+<point>
+--- keys
+C-x ( a C-g b C-x e

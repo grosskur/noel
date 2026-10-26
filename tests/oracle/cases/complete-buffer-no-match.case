@@ -1,0 +1,5 @@
+# C-x b with a nonexistent name: TAB says [No match]
+--- file t.txt
+<point>x
+--- keys
+C-x b nothere TAB

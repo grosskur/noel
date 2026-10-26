@@ -1,0 +1,5 @@
+# ESC f is M-f
+--- file t.txt
+<point>one two
+--- keys
+ESC f

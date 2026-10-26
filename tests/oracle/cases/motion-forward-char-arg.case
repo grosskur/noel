@@ -1,0 +1,5 @@
+# C-u 3 C-f moves three characters
+--- file t.txt
+<point>hello world
+--- keys
+C-u 3 C-f

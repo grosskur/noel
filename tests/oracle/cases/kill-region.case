@@ -1,0 +1,5 @@
+# C-w kills the active region
+--- file t.txt
+hello <point>world
+--- keys
+C-SPC M-f C-w

@@ -1,0 +1,5 @@
+# C-x 4 b switches to a buffer in another window and selects it
+--- file a.txt
+<point>a
+--- keys
+C-x 4 b *scratch* RET

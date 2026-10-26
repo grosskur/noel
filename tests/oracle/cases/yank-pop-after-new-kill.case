@@ -1,0 +1,5 @@
+# A new kill resets the yank pointer to the newest entry
+--- file t.txt
+<point>aaa bbb ccc
+--- keys
+M-d C-f M-d C-y M-y C-f M-d C-y

@@ -1,0 +1,5 @@
+# C-x z z z repeats three times
+--- file t.txt
+<point>one two three four five
+--- keys
+M-f C-x z z z

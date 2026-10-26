@@ -1,0 +1,5 @@
+# Saving a new file creates it
+--- file t.txt
+<point>one
+--- keys
+C-x C-f new.txt RET h i C-x C-s

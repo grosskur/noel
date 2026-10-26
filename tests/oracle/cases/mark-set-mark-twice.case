@@ -1,0 +1,5 @@
+# C-SPC C-SPC sets the mark without leaving it active
+--- file t.txt
+hel<point>lo
+--- keys
+C-SPC C-SPC

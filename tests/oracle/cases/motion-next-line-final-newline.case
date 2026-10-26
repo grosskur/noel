@@ -1,0 +1,6 @@
+# C-n on the last line moves to the empty line after the final newline
+--- file t.txt
+one
+t<point>wo
+--- keys
+C-n

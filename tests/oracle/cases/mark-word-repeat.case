@@ -1,0 +1,5 @@
+# M-@ M-@ extends the region by another word
+--- file t.txt
+<point>one two three
+--- keys
+M-@ M-@

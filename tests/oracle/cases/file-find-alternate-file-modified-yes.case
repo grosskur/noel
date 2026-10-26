@@ -1,0 +1,7 @@
+# C-x C-v of a modified buffer: after y, Emacs 30.1 asks again from kill-buffer; yes replaces the buffer
+--- file t.txt
+<point>one
+--- file other.txt
+other
+--- keys
+x C-x C-v C-k other.txt RET y yes RET

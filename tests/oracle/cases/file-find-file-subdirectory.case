@@ -1,0 +1,7 @@
+# C-x C-f of a file in a subdirectory
+--- file t.txt
+<point>one
+--- file sub/inner.txt
+inner
+--- keys
+C-x C-f sub/inner.txt RET

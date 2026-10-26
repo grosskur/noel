@@ -1,0 +1,6 @@
+# C-k kills to the end of the line
+--- file t.txt
+hel<point>lo world
+next
+--- keys
+C-k

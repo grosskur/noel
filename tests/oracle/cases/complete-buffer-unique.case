@@ -1,0 +1,5 @@
+# C-x b TAB completes a buffer name
+--- file t.txt
+<point>x
+--- keys
+C-x b *scr TAB

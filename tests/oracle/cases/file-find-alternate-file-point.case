@@ -1,0 +1,7 @@
+# C-x C-v leaves point after the directory, so typed text goes before the old name
+--- file t.txt
+<point>one
+--- file other.txt
+other
+--- keys
+C-x C-v other.txt RET

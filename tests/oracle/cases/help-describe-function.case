@@ -1,0 +1,5 @@
+# C-h f shows a function's help in *Help*
+--- file t.txt
+<point>abc
+--- keys
+C-h f forward-char RET

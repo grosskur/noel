@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "one\ntwo\nxxthree\nfour\n",
+  "point": 10,
+  "mark": 1,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "(Type e to repeat macro)",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "one\ntwo\nthree\nfour\n"
+  },
+  "minibuffer": null
+}

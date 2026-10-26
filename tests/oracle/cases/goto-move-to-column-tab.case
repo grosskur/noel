@@ -1,0 +1,5 @@
+# M-g TAB with the column inside a tab moves past the tab
+--- file t.txt
+<point>a	bcd
+--- keys
+M-g TAB 2 RET

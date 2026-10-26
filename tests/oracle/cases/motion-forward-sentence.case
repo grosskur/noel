@@ -1,0 +1,5 @@
+# M-e moves to the end of the sentence; sentences end with two spaces
+--- file t.txt
+<point>One sentence.  Two sentence.  Three.
+--- keys
+M-e M-e

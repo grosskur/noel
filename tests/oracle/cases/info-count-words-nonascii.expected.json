@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "café 日本語 😀\n",
+  "point": 11,
+  "mark": 1,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Region has 1 line, 1 sentence, 3 words, and 10 characters",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "café 日本語 😀\n"
+  },
+  "minibuffer": null
+}

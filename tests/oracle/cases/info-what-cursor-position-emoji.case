@@ -1,0 +1,5 @@
+# C-x = on an emoji
+--- file t.txt
+a<point>😀b
+--- keys
+C-x =

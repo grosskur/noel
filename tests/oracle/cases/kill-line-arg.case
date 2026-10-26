@@ -1,0 +1,7 @@
+# C-u 2 C-k kills two whole lines including their newlines
+--- file t.txt
+o<point>ne
+two
+three
+--- keys
+C-u 2 C-k

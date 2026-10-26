@@ -1,0 +1,5 @@
+# C-x = on a space names it SPC
+--- file t.txt
+a<point> b
+--- keys
+C-x =

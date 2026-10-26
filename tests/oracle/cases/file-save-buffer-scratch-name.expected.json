@@ -1,0 +1,18 @@
+{
+  "buffer": "saved.txt",
+  "text": "hi",
+  "point": 3,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrote <dir>/saved.txt",
+  "buffers": [
+    "saved.txt",
+    "*Messages*"
+  ],
+  "files": {
+    "saved.txt": "hi"
+  },
+  "minibuffer": null
+}

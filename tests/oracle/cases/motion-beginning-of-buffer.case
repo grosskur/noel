@@ -1,0 +1,7 @@
+# M-< moves to the beginning and sets the mark where point was
+--- file t.txt
+one
+two
+th<point>ree
+--- keys
+M-<

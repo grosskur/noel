@@ -1,0 +1,7 @@
+# C-k C-k kills the rest of the line and its newline as one kill
+--- file t.txt
+fn main() {
+<point>    foo(bar);
+}
+--- keys
+C-k C-k C-y C-y

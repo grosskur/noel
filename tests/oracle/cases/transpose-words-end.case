@@ -1,0 +1,5 @@
+# M-t after the last word in the buffer signals an error and leaves point before that word
+--- file t.txt
+one two<point>
+--- keys
+M-t

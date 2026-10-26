@@ -1,0 +1,7 @@
+# C-x b RET twice returns to the first buffer
+--- file a.txt
+<point>a
+--- file b.txt
+b
+--- keys
+C-x C-f b.txt RET C-x b RET C-x b RET

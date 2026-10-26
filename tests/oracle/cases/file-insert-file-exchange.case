@@ -1,0 +1,7 @@
+# After C-x i, C-x C-x selects the inserted text
+--- file t.txt
+<point>x
+--- file ins.txt
+abc
+--- keys
+C-x i ins.txt RET C-x C-x

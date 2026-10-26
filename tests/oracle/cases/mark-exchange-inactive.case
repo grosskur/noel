@@ -1,0 +1,5 @@
+# C-x C-x with an inactive mark activates the region
+--- file t.txt
+<mark>hello<point> world
+--- keys
+C-x C-x

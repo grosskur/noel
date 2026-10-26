@@ -1,0 +1,5 @@
+# TAB TAB on a complete name that is a prefix of another says [Complete, but not unique]
+--- file t.txt
+<point>x
+--- keys
+M-x kill-buf TAB TAB

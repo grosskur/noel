@@ -1,0 +1,8 @@
+# C-x = in the middle of a longer buffer shows the percentage
+--- file t.txt
+0123456789
+0123456789
+012<point>3456789
+0123456789
+--- keys
+C-x =

@@ -1,0 +1,6 @@
+# C-p on the first line signals Beginning of buffer and does not move
+--- file t.txt
+fi<point>rst
+second
+--- keys
+C-p

@@ -1,0 +1,5 @@
+# M-0 C-k kills from the beginning of the line to point
+--- file t.txt
+hello <point>world
+--- keys
+M-0 C-k

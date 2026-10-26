@@ -1,0 +1,6 @@
+# C-x TAB without an argument adjusts indentation with the arrow keys; another key exits and runs normally
+--- file t.txt
+<point>one
+two
+--- keys
+C-x h C-x TAB <right> <right> <right> <left> x

@@ -1,0 +1,5 @@
+# Without <point>, point starts at the beginning of the buffer
+--- file t.txt
+alpha
+beta
+--- keys

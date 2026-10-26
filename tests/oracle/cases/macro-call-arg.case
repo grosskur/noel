@@ -1,0 +1,5 @@
+# C-u 3 C-x e runs the macro three times
+--- file t.txt
+<point>
+--- keys
+C-x ( a C-x ) C-u 3 C-x e

@@ -1,0 +1,5 @@
+# C-u 2 M-x passes the prefix argument to the command
+--- file t.txt
+<point>one two three
+--- keys
+C-u 2 M-x forward-word RET

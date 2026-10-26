@@ -1,0 +1,5 @@
+# C-u C-SPC jumps to the mark
+--- file t.txt
+one two three
+--- keys
+M-f C-SPC C-SPC M-f M-f C-u C-SPC

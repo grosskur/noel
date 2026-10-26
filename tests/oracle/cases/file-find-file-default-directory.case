@@ -1,0 +1,7 @@
+# After visiting a file in a subdirectory, C-x C-f starts in that subdirectory
+--- file t.txt
+<point>one
+--- file sub/inner.txt
+inner
+--- keys
+C-x C-f sub/inner.txt RET C-x C-f

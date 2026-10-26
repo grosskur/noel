@@ -1,0 +1,21 @@
+{
+  "buffer": "main.txt",
+  "text": "main\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "main.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "docs/deep/more.txt": "more",
+    "docs/readme.txt": "readme\n",
+    "main.txt": "main\n"
+  },
+  "minibuffer": null
+}

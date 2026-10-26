@@ -1,0 +1,5 @@
+# Partial completion expands each hyphen-separated part: ren-buf completes to rename-buffer
+--- file t.txt
+<point>x
+--- keys
+M-x ren-buf TAB

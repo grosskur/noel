@@ -1,0 +1,6 @@
+# C-a moves to the start of the line
+--- file t.txt
+one
+tw<point>o
+--- keys
+C-a

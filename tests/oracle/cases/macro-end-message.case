@@ -1,0 +1,5 @@
+# C-x ) shows Keyboard macro defined
+--- file t.txt
+<point>
+--- keys
+C-x ( a C-x )

@@ -1,0 +1,5 @@
+# Answering yes kills the modified buffer without saving
+--- file t.txt
+<point>one
+--- keys
+x C-x k RET yes RET

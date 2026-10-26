@@ -1,0 +1,6 @@
+# C-x = at the end of the buffer
+--- file t.txt
+abc
+<point><eof>
+--- keys
+C-x =

@@ -1,0 +1,25 @@
+{
+  "buffer": "t.txt",
+  "text": "x\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "prog.c": "c\n",
+    "prog.o": "o\n",
+    "t.txt": "x\n"
+  },
+  "minibuffer": {
+    "prompt": "Find file: ",
+    "contents": "<dir>/prog.c",
+    "point": 13
+  }
+}

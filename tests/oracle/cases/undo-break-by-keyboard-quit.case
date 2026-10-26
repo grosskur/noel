@@ -1,0 +1,5 @@
+# C-g between undos makes the next undo redo the change
+--- file t.txt
+<point>one two
+--- keys
+M-d C-/ C-g C-/

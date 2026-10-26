@@ -1,0 +1,5 @@
+# C-x s with nothing to save
+--- file a.txt
+<point>a
+--- keys
+C-x s

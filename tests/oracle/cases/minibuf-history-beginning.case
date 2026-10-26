@@ -1,0 +1,5 @@
+# M-p with no history signals an error and stays in the minibuffer
+--- file t.txt
+<point>x
+--- keys
+M-g g M-p

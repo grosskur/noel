@@ -1,0 +1,7 @@
+# C-n through a short line remembers the goal column
+--- file t.txt
+abcd<point>efgh
+ab
+abcdefgh
+--- keys
+C-n C-n

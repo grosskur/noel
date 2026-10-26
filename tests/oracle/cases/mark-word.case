@@ -1,0 +1,5 @@
+# M-@ marks to the end of the next word without moving point
+--- file t.txt
+<point>one two three
+--- keys
+M-@

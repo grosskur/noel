@@ -1,0 +1,5 @@
+# C-x C-v RET revisits the file; after y and a second confirmation from kill-buffer, the changes are gone
+--- file t.txt
+<point>one
+--- keys
+x C-x C-v RET y yes RET

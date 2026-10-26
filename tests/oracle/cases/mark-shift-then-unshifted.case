@@ -1,0 +1,5 @@
+# An unshifted motion after shift selection deactivates the region
+--- file t.txt
+<point>hello
+--- keys
+S-<right> S-<right> <right>

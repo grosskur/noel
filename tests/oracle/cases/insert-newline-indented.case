@@ -1,0 +1,5 @@
+# RET on an indented line indents the new line like the previous one (electric-indent-mode in text-mode)
+--- file t.txt
+    one<point>
+--- keys
+RET t w o

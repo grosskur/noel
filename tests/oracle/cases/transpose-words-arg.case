@@ -1,0 +1,5 @@
+# M-2 M-t drags a word forward over two words
+--- file t.txt
+one <point>two three four
+--- keys
+M-2 M-t

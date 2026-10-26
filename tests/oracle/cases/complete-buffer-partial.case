@@ -1,0 +1,10 @@
+# Partial completion of buffer names: a-g completes to alpha-gamma.txt
+--- file t.txt
+<point>x
+--- file alpha-beta.txt
+b
+--- file alpha-gamma.txt
+g
+--- keys
+C-x C-f alpha-beta.txt RET C-x C-f alpha-gamma.txt RET C-x b t.txt RET
+C-x b a-g TAB

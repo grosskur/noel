@@ -1,0 +1,5 @@
+# M-1 then plain digits extends the number
+--- file t.txt
+<point>
+--- keys
+M-1 0 a

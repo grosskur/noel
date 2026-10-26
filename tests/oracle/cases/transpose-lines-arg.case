@@ -1,0 +1,8 @@
+# C-u 2 C-x C-t moves the previous line down two lines
+--- file t.txt
+one
+<point>two
+three
+four
+--- keys
+C-u 2 C-x C-t

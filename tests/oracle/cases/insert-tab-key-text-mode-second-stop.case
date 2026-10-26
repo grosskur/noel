@@ -1,0 +1,6 @@
+# TAB after the first indent point moves to the next one on the previous line
+--- file t.txt
+    foo bar
+    <point>x
+--- keys
+TAB

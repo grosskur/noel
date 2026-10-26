@@ -1,0 +1,7 @@
+# M-- C-x C-t moves the current line up
+--- file t.txt
+one
+two
+<point>three
+--- keys
+M-- C-x C-t

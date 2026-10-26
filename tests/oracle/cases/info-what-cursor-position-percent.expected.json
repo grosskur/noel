@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "0123456789\n0123456789\n0123456789\n0123456789\n",
+  "point": 26,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Char: 3 (51, #o63, #x33) point=26 of 44 (57%) column=3",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "0123456789\n0123456789\n0123456789\n0123456789\n"
+  },
+  "minibuffer": null
+}

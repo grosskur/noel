@@ -1,0 +1,5 @@
+# M-DEL kills back to the start of the word
+--- file t.txt
+one two<point> three
+--- keys
+M-DEL

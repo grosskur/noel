@@ -1,0 +1,5 @@
+# C-q followed by three octal digits inserts that character
+--- file t.txt
+<point>
+--- keys
+C-q 1 0 1 x

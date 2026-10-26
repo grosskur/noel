@@ -1,0 +1,6 @@
+# M-g g with text that is not a number asks again
+--- file t.txt
+one
+two
+--- keys
+M-g g a b c RET

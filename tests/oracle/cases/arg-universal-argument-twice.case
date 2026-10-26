@@ -1,0 +1,5 @@
+# C-u C-u means 16
+--- file t.txt
+<point>
+--- keys
+C-u C-u a

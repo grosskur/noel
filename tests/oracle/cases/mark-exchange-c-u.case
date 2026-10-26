@@ -1,0 +1,5 @@
+# C-u C-x C-x swaps without activating the region
+--- file t.txt
+<mark>hello<point> world
+--- keys
+C-u C-x C-x

@@ -1,0 +1,5 @@
+# C-g shows Quit and does nothing else
+--- file t.txt
+ab<point>c
+--- keys
+C-g

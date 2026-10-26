@@ -1,0 +1,6 @@
+# C-n goal column counts CJK characters as two columns wide
+--- file t.txt
+日本語<point>テキスト
+abcdefghij
+--- keys
+C-n

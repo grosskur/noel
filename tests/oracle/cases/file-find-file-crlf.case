@@ -1,0 +1,8 @@
+# A CRLF file is shown with plain newlines
+--- file t.txt
+<point>x
+--- file dos.txt
+one
+two
+--- keys
+C-x C-f dos.txt RET

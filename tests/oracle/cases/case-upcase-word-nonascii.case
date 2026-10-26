@@ -1,0 +1,5 @@
+# M-u on accented and special characters (ß becomes SS)
+--- file t.txt
+<point>café straße
+--- keys
+M-u M-u

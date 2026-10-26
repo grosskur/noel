@@ -1,0 +1,5 @@
+# C-o inserts a newline after point without moving
+--- file t.txt
+hello<point>world
+--- keys
+C-o

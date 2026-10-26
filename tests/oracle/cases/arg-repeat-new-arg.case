@@ -1,0 +1,5 @@
+# C-u 2 C-x z repeats with the new argument
+--- file t.txt
+<point>abcdefghij
+--- keys
+C-u 3 C-f C-u 2 C-x z

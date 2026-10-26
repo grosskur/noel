@@ -1,0 +1,21 @@
+{
+  "buffer": "t.txt",
+  "text": "fn main() {\n    foo(bar);\n    foo(bar);\n}\n",
+  "point": 41,
+  "mark": 27,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "    foo(bar);\n"
+  ],
+  "message": "Mark set",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "fn main() {\n    foo(bar);\n}\n"
+  },
+  "minibuffer": null
+}

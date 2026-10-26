@@ -1,0 +1,5 @@
+# M-x inside the minibuffer is refused
+--- file t.txt
+<point>x
+--- keys
+M-x M-x

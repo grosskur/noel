@@ -1,0 +1,6 @@
+# C-n onto a line with a tab stops at the tab when the goal column falls inside it
+--- file t.txt
+ab<point>cdefgh
+x	yz
+--- keys
+C-n

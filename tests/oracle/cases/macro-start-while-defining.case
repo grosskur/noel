@@ -1,0 +1,5 @@
+# C-x ( while defining a macro shows a message and keeps defining
+--- file t.txt
+<point>
+--- keys
+C-x ( a C-x ( b C-x ) C-x e

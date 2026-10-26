@@ -1,0 +1,6 @@
+# M-^ adds no space before a closing paren
+--- file t.txt
+(foo
+  <point>)
+--- keys
+M-^

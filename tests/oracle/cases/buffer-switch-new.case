@@ -1,0 +1,5 @@
+# C-x b with a new name creates an empty buffer in text mode
+--- file t.txt
+<point>one
+--- keys
+C-x b notes RET h i

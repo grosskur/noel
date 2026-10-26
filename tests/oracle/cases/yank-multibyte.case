@@ -1,0 +1,5 @@
+# Killing and yanking multibyte text
+--- file t.txt
+<point>日本語 café
+--- keys
+M-d C-e C-y

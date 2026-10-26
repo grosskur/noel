@@ -1,0 +1,6 @@
+# C-e moves to the end of the line
+--- file t.txt
+o<point>ne
+two
+--- keys
+C-e

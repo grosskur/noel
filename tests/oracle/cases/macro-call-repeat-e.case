@@ -1,0 +1,5 @@
+# After C-x e, plain e runs the macro again
+--- file t.txt
+<point>
+--- keys
+C-x ( x C-x ) C-x e e e

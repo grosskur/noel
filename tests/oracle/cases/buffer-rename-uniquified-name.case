@@ -1,0 +1,7 @@
+# rename-buffer to a name taken by another buffer offers no automatic suffix
+--- file a.txt
+<point>a
+--- file b.txt
+b
+--- keys
+C-x C-f b.txt RET M-x rename-buffer RET a.txt RET

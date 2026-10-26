@@ -1,0 +1,5 @@
+# ESC ESC ESC with nothing to do leaves everything as it was
+--- file t.txt
+ab<point>c
+--- keys
+ESC ESC ESC

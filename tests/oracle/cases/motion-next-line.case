@@ -1,0 +1,6 @@
+# C-n keeps the column
+--- file t.txt
+ab<point>cdef
+ghijkl
+--- keys
+C-n

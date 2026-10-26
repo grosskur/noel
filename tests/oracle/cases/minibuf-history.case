@@ -1,0 +1,5 @@
+# M-p in M-x recalls the previous command
+--- file t.txt
+<point>one two three
+--- keys
+M-x forward-word RET M-x M-p

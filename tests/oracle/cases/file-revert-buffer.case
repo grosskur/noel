@@ -1,0 +1,5 @@
+# M-x revert-buffer asks, then reloads the file
+--- file t.txt
+<point>one
+--- keys
+x M-x revert-buffer RET y

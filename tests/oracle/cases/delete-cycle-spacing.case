@@ -1,0 +1,5 @@
+# M-SPC leaves exactly one space
+--- file t.txt
+one   <point>   two
+--- keys
+M-SPC

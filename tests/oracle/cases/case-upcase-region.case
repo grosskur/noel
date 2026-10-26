@@ -1,0 +1,5 @@
+# C-x C-u upcases the region without asking
+--- file t.txt
+<point>hello world
+--- keys
+C-SPC M-f C-x C-u

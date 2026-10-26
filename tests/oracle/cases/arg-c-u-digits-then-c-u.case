@@ -1,0 +1,5 @@
+# C-u 3 C-u ends the number, so the next digit is inserted 3 times
+--- file t.txt
+<point>
+--- keys
+C-u 3 C-u 5

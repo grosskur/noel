@@ -1,0 +1,5 @@
+# M-d then C-w appends the region to the same kill
+--- file t.txt
+<mark>one <point>two three
+--- keys
+M-d C-w

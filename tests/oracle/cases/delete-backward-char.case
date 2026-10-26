@@ -1,0 +1,5 @@
+# DEL deletes the character before point
+--- file t.txt
+hello<point> world
+--- keys
+DEL DEL

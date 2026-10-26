@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Defining kbd macro...",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,5 @@
+# M-x rename-buffer reads a new name
+--- file t.txt
+<point>x
+--- keys
+M-x rename-buffer RET notes RET

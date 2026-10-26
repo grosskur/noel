@@ -1,0 +1,5 @@
+# M-- DEL deletes forward one character
+--- file t.txt
+ab<point>cd
+--- keys
+M-- DEL

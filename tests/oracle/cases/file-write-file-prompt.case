@@ -1,0 +1,5 @@
+# C-x C-w prompts with the directory
+--- file t.txt
+<point>one
+--- keys
+C-x C-w

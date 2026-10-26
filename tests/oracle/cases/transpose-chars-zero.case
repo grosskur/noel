@@ -1,0 +1,5 @@
+# M-0 C-t swaps the characters at point and mark
+--- file t.txt
+<mark>abcd<point>e
+--- keys
+M-0 C-t

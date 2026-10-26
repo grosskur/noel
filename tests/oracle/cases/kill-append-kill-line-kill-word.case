@@ -1,0 +1,6 @@
+# C-k then M-d (on the next line) appends to the same kill
+--- file t.txt
+<point>one
+two three
+--- keys
+C-k C-k M-d

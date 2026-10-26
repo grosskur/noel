@@ -1,0 +1,5 @@
+# RET after trailing spaces deletes them (electric-indent-mode)
+--- file t.txt
+    one   <point>
+--- keys
+RET

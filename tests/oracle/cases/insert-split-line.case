@@ -1,0 +1,5 @@
+# C-M-o splits the line, indenting the rest to the current column
+--- file t.txt
+hello <point>world
+--- keys
+C-M-o

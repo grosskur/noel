@@ -1,0 +1,5 @@
+# Undoing every change clears the modified flag
+--- file t.txt
+<point>abc
+--- keys
+x C-/

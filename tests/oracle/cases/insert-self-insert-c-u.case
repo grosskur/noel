@@ -1,0 +1,5 @@
+# C-u x inserts four x's
+--- file t.txt
+<point>
+--- keys
+C-u x

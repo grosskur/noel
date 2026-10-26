@@ -1,0 +1,7 @@
+# C-u 3 M-g g goes to line 3 without prompting
+--- file t.txt
+one
+two
+three
+--- keys
+C-u 3 M-g g

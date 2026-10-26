@@ -1,0 +1,7 @@
+# M-g g RET goes to the default line number
+--- file t.txt
+see line <point>3
+two
+three
+--- keys
+M-g g RET

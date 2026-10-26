@@ -1,0 +1,6 @@
+# C-x C-t on the last line without a newline adds one
+--- file t.txt
+one
+tw<point>o<eof>
+--- keys
+C-x C-t

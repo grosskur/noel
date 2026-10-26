@@ -1,0 +1,7 @@
+# y-or-n-p prompts in the minibuffer with (y or n)
+--- file t.txt
+x
+--- file u.txt
+y
+--- keys
+C-x C-w u.txt RET

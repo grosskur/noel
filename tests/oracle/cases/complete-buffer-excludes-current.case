@@ -1,0 +1,7 @@
+# C-x b completion leaves out the current buffer when another buffer matches
+--- file alpha-beta.txt
+<point>b
+--- file alpha-gamma.txt
+g
+--- keys
+C-x C-f alpha-gamma.txt RET C-x b al TAB

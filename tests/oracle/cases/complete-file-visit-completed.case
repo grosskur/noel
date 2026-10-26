@@ -1,0 +1,7 @@
+# C-x C-f with a completed name visits the file
+--- file t.txt
+<point>x
+--- file readme.md
+r
+--- keys
+C-x C-f rea TAB RET

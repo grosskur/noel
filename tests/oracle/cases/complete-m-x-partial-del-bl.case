@@ -1,0 +1,5 @@
+# Partial completion: del-bl completes to delete-blank-lines
+--- file t.txt
+<point>x
+--- keys
+M-x del-bl TAB

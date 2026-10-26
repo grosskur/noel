@@ -1,0 +1,5 @@
+# In overwrite mode, typing over a tab only replaces it once the tab's columns are used up
+--- file t.txt
+a<point>	b
+--- keys
+<insert> x y z w

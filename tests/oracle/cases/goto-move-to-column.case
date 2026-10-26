@@ -1,0 +1,5 @@
+# M-g TAB moves to a column on the current line
+--- file t.txt
+<point>abcdefgh
+--- keys
+M-g TAB 3 RET

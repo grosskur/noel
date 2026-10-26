@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "日本語\n",
+  "point": 3,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Char: 語 (35486, #o105236, #x8a9e, file ...) point=3 of 4 (50%) column=4",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "日本語\n"
+  },
+  "minibuffer": null
+}

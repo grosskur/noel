@@ -1,0 +1,5 @@
+# M-0 C-f does not move
+--- file t.txt
+hel<point>lo
+--- keys
+M-0 C-f

@@ -1,0 +1,6 @@
+# DEL at the start of a line joins it to the previous line
+--- file t.txt
+one
+<point>two
+--- keys
+DEL

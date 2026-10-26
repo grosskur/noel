@@ -1,0 +1,5 @@
+# M-SPC with no space around point inserts one
+--- file t.txt
+one<point>two
+--- keys
+M-SPC

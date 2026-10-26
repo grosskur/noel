@@ -1,0 +1,5 @@
+# M-y without a yank completes over kill-ring entries
+--- file t.txt
+<point>alpha beta
+--- keys
+M-d C-f M-d M-y b TAB

@@ -1,0 +1,5 @@
+# Saving writes UTF-8
+--- file t.txt
+<point>x
+--- keys
+é 日 😀 C-x C-s

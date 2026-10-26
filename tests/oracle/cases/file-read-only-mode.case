@@ -1,0 +1,5 @@
+# C-x C-q makes the buffer read-only; typing signals Buffer is read-only
+--- file t.txt
+<point>one
+--- keys
+C-x C-q x

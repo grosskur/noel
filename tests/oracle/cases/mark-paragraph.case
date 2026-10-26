@@ -1,0 +1,10 @@
+# M-h marks the paragraph around point
+--- file t.txt
+first
+
+par<point>agraph one
+line two
+
+last
+--- keys
+M-h

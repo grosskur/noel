@@ -1,0 +1,5 @@
+# C-g cancels a pending prefix argument
+--- file t.txt
+<point>
+--- keys
+C-u 5 C-g a

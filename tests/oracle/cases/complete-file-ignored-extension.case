@@ -1,0 +1,9 @@
+# Names with ignored extensions such as .o are skipped when other matches exist
+--- file t.txt
+<point>x
+--- file prog.c
+c
+--- file prog.o
+o
+--- keys
+C-x C-f pro TAB

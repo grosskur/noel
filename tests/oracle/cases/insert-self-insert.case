@@ -1,0 +1,5 @@
+# Typing inserts characters at point
+--- file t.txt
+<point>world
+--- keys
+h e l l o SPC

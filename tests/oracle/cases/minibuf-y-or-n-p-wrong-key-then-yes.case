@@ -1,0 +1,7 @@
+# After a wrong key, y still answers yes
+--- file t.txt
+x
+--- file u.txt
+y
+--- keys
+C-x C-w u.txt RET z y

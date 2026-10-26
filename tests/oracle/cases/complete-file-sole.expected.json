@@ -1,0 +1,24 @@
+{
+  "buffer": "t.txt",
+  "text": "x\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "[Sole completion]",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "readme.md": "r\n",
+    "t.txt": "x\n"
+  },
+  "minibuffer": {
+    "prompt": "Find file: ",
+    "contents": "<dir>/readme.md",
+    "point": 16
+  }
+}

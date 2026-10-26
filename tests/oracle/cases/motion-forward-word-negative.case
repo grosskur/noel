@@ -1,0 +1,5 @@
+# M-- M-f moves back one word
+--- file t.txt
+one two<point> three
+--- keys
+M-- M-f

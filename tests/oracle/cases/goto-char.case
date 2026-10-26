@@ -1,0 +1,5 @@
+# M-g c moves to a character position
+--- file t.txt
+hello world
+--- keys
+M-g c 7 RET

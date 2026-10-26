@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "hello world\n",
+  "point": 6,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "The mark is not set now, so there is no region",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "hello world\n"
+  },
+  "minibuffer": null
+}

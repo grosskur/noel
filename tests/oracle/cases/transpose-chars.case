@@ -1,0 +1,5 @@
+# C-t swaps the characters around point and moves forward
+--- file t.txt
+ab<point>cd
+--- keys
+C-t

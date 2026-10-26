@@ -1,0 +1,5 @@
+# Answering no keeps the buffer
+--- file t.txt
+<point>one
+--- keys
+x C-x k RET no RET

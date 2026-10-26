@@ -1,0 +1,5 @@
+# C-x k prompts with the current buffer as the default
+--- file t.txt
+<point>one
+--- keys
+C-x k

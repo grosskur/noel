@@ -1,0 +1,5 @@
+# TAB on an already complete unique name says [Sole completion]
+--- file t.txt
+<point>x
+--- keys
+M-x rename-buf TAB TAB

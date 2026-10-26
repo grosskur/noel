@@ -1,0 +1,5 @@
+# M-c in the middle of a word capitalizes from point
+--- file t.txt
+hel<point>LO
+--- keys
+M-c

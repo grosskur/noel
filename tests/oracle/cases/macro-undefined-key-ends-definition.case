@@ -1,0 +1,5 @@
+# An undefined key while defining a macro is an error that ends the definition
+--- file t.txt
+<point>
+--- keys
+C-x ( a C-c C-c b C-x e

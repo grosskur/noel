@@ -1,0 +1,5 @@
+# <eof> ends the file without a final newline
+--- file t.txt
+one
+tw<point>o<eof>
+--- keys

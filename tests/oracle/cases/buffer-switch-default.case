@@ -1,0 +1,5 @@
+# C-x b RET switches to the default, the most recent other buffer
+--- file t.txt
+<point>one
+--- keys
+C-x b RET

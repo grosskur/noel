@@ -1,0 +1,5 @@
+# C-M-w before M-w appends the copy to the last kill
+--- file t.txt
+<point>one two
+--- keys
+M-d C-SPC M-f C-M-w M-w

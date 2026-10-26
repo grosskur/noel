@@ -1,0 +1,5 @@
+# M-e: a period followed by one space does not end a sentence
+--- file t.txt
+<point>Dr. Smith went home.  Then left.
+--- keys
+M-e

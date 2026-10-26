@@ -1,0 +1,6 @@
+# Typing between kills starts a new kill-ring entry
+--- file t.txt
+<point>one
+two
+--- keys
+C-k x C-k

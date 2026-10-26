@@ -1,0 +1,6 @@
+# C-x h puts point at the start and the mark at the end
+--- file t.txt
+one
+tw<point>o
+--- keys
+C-x h

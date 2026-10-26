@@ -1,0 +1,5 @@
+# M-2 M-DEL kills two words backward
+--- file t.txt
+one two three<point>
+--- keys
+M-2 M-DEL

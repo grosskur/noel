@@ -1,0 +1,5 @@
+# C-u C-y M-y keeps point before the replacement text
+--- file t.txt
+<point>aaa bbb
+--- keys
+M-d C-f M-d C-u C-y M-y

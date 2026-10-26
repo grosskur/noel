@@ -1,0 +1,6 @@
+# M-m on the last line, which is only whitespace, moves to its end
+--- file t.txt
+first
+<point>    <eof>
+--- keys
+M-m

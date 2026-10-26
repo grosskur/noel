@@ -1,0 +1,5 @@
+# C-t at the beginning of the buffer signals an error
+--- file t.txt
+<point>abcd
+--- keys
+C-t

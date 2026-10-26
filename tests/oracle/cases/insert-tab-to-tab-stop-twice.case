@@ -1,0 +1,5 @@
+# M-i M-i moves two tab stops
+--- file t.txt
+<point>x
+--- keys
+M-i M-i

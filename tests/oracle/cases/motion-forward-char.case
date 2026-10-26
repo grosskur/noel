@@ -1,0 +1,5 @@
+# C-f moves forward one character at a time
+--- file t.txt
+<point>hello
+--- keys
+C-f C-f

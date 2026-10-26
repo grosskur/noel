@@ -1,0 +1,5 @@
+# An undefined key sequence reports itself
+--- file t.txt
+<point>abc
+--- keys
+C-c C-c

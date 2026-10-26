@@ -1,0 +1,16 @@
+{
+  "buffer": "*scratch*",
+  "text": "hi",
+  "point": 3,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {},
+  "minibuffer": null
+}

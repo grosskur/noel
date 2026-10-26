@@ -1,0 +1,5 @@
+# <insert> twice turns overwrite mode off again
+--- file t.txt
+<point>hello
+--- keys
+<insert> <insert> J

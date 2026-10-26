@@ -1,0 +1,21 @@
+{
+  "buffer": "new.txt",
+  "text": "hi",
+  "point": 3,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrote <dir>/new.txt",
+  "buffers": [
+    "new.txt",
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "new.txt": "hi",
+    "t.txt": "one\n"
+  },
+  "minibuffer": null
+}

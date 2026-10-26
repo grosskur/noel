@@ -1,0 +1,5 @@
+# M-- C-f moves backward one character
+--- file t.txt
+hel<point>lo
+--- keys
+M-- C-f

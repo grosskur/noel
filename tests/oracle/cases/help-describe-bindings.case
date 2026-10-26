@@ -1,0 +1,5 @@
+# C-h b lists the key bindings in *Help*
+--- file t.txt
+<point>abc
+--- keys
+C-h b

@@ -1,0 +1,7 @@
+# RET at a C-x s question skips the rest, like q
+--- file a.txt
+<point>a
+--- file b.txt
+b
+--- keys
+x C-x C-f b.txt RET y C-x s RET

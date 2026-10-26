@@ -1,0 +1,7 @@
+# ? in C-x C-f lists the files in *Completions*
+--- file t.txt
+<point>x
+--- file readme.md
+r
+--- keys
+C-x C-f ?

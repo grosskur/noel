@@ -1,0 +1,5 @@
+# C-x = on é shows its code point, and "file ..." since the file encodes it in several bytes
+--- file t.txt
+caf<point>é
+--- keys
+C-x =

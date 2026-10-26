@@ -1,0 +1,5 @@
+# M-a moves to the start of the sentence
+--- file t.txt
+One.  Two words he<point>re.  Three.
+--- keys
+M-a

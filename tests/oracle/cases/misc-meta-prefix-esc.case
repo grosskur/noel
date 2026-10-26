@@ -1,0 +1,6 @@
+# ESC then a key is the same as meta: ESC < goes to the beginning
+--- file t.txt
+abc
+d<point>ef
+--- keys
+ESC <

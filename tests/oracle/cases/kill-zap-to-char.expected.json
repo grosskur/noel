@@ -1,0 +1,21 @@
+{
+  "buffer": "t.txt",
+  "text": "defx\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "abcx"
+  ],
+  "message": "Zap to char: x",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "abcxdefx\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,7 @@
+# C-x b completes uniquified names
+--- file a/main.go
+<point>package a
+--- file b/main.go
+package b
+--- keys
+C-x C-f ../b/main.go RET C-x b main TAB

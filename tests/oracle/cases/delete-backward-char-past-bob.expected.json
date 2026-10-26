@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "abcd\n",
+  "point": 3,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Args out of range: #<buffer t.txt>, 3, -2",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "abcd\n"
+  },
+  "minibuffer": null
+}

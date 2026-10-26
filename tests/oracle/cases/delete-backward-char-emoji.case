@@ -1,0 +1,5 @@
+# DEL deletes one character, whatever its byte length
+--- file t.txt
+x😀<point>日é
+--- keys
+DEL C-f C-f DEL

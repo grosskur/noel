@@ -1,0 +1,5 @@
+# C-a in the minibuffer goes to the start of the input, after the prompt
+--- file t.txt
+<point>x
+--- keys
+M-x abc C-a

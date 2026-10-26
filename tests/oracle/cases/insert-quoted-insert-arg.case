@@ -1,0 +1,5 @@
+# C-u 3 C-q C-a inserts three ^A characters
+--- file t.txt
+<point>
+--- keys
+C-u 3 C-q C-a

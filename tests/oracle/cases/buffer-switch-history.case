@@ -1,0 +1,5 @@
+# M-p in C-x b recalls the previous buffer name typed
+--- file t.txt
+<point>one
+--- keys
+C-x b notes RET C-x b M-p

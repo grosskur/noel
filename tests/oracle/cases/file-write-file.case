@@ -1,0 +1,5 @@
+# C-x C-w writes to a new file and visits it
+--- file t.txt
+<point>one
+--- keys
+x C-x C-w copy.txt RET

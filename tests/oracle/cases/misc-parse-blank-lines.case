@@ -1,0 +1,8 @@
+# Blank lines inside a file section are part of the file, including trailing ones
+--- file t.txt
+one
+
+<point>three
+
+
+--- keys

@@ -1,0 +1,5 @@
+# RET completes a unique partial name before running it
+--- file t.txt
+<point>one two
+--- keys
+M-x forward-wo RET

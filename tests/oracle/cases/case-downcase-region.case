@@ -1,0 +1,5 @@
+# C-x C-l downcases the region
+--- file t.txt
+<point>HELLO WORLD
+--- keys
+C-SPC M-f M-f C-x C-l

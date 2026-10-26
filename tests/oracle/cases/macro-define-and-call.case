@@ -1,0 +1,5 @@
+# C-x ( ... C-x ) records a macro and C-x e runs it
+--- file t.txt
+<point>
+--- keys
+C-x ( a b C-x ) C-x e

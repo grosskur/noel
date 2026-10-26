@@ -1,0 +1,6 @@
+# C-n on the last line, which has no newline, moves to its end and signals End of buffer
+--- file t.txt
+one
+t<point>wo<eof>
+--- keys
+C-n

@@ -1,0 +1,5 @@
+# DEL with an inactive mark only deletes one character
+--- file t.txt
+<mark>hello<point> world
+--- keys
+DEL

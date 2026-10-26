@@ -1,0 +1,5 @@
+# RET in the middle of an indented line
+--- file t.txt
+    one<point> two
+--- keys
+RET

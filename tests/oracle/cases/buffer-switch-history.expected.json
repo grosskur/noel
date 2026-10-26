@@ -1,0 +1,24 @@
+{
+  "buffer": "notes",
+  "text": "",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes",
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "one\n"
+  },
+  "minibuffer": {
+    "prompt": "Switch to buffer (default t.txt): ",
+    "contents": "notes",
+    "point": 1
+  }
+}

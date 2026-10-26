@@ -1,0 +1,5 @@
+# C-x z repeats the last command
+--- file t.txt
+<point>one two three four
+--- keys
+M-f C-x z

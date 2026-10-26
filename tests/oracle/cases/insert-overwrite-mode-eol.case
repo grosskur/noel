@@ -1,0 +1,6 @@
+# In overwrite mode, typing at the end of a line inserts instead of replacing the newline
+--- file t.txt
+ab<point>
+cd
+--- keys
+<insert> x y z

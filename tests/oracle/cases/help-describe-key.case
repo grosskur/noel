@@ -1,0 +1,5 @@
+# C-h k shows the command's help in *Help*, in another window
+--- file t.txt
+<point>abc
+--- keys
+C-h k C-f

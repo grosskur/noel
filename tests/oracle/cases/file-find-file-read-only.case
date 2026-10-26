@@ -1,0 +1,7 @@
+# C-x C-r visits a file read-only, so typing signals an error
+--- file t.txt
+<point>x
+--- file other.txt
+other
+--- keys
+C-x C-r other.txt RET y

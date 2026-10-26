@@ -1,0 +1,5 @@
+# C-h w on a command with several bindings
+--- file t.txt
+<point>abc
+--- keys
+C-h w set-mark-command RET

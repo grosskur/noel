@@ -1,0 +1,24 @@
+{
+  "buffer": "alpha-beta.txt",
+  "text": "b\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "alpha-beta.txt",
+    "t.txt",
+    "alpha-gamma.txt",
+    "*scratch*",
+    "*Messages*",
+    "*Completions*"
+  ],
+  "files": {
+    "alpha-beta.txt": "b\n",
+    "alpha-gamma.txt": "g\n",
+    "t.txt": "x\n"
+  },
+  "minibuffer": null
+}

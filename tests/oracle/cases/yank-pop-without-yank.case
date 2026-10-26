@@ -1,0 +1,5 @@
+# M-y without a preceding yank reads a kill-ring entry in the minibuffer
+--- file t.txt
+<point>alpha beta
+--- keys
+M-d C-f M-d M-y

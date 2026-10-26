@@ -1,0 +1,6 @@
+# C-x C-t on the first line moves it below the second line
+--- file t.txt
+o<point>ne
+two
+--- keys
+C-x C-t

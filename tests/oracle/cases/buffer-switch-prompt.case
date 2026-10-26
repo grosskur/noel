@@ -1,0 +1,5 @@
+# C-x b shows the default in the prompt
+--- file t.txt
+<point>one
+--- keys
+C-x b

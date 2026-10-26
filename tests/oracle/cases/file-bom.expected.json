@@ -1,0 +1,21 @@
+{
+  "buffer": "bom.txt",
+  "text": "xhello\n",
+  "point": 2,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrote <dir>/bom.txt",
+  "buffers": [
+    "bom.txt",
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "bom.txt": "﻿xhello\n",
+    "t.txt": "x\n"
+  },
+  "minibuffer": null
+}

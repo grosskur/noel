@@ -1,0 +1,8 @@
+# M-{ moves to the blank line before the paragraph
+--- file t.txt
+one
+
+two
+thr<point>ee
+--- keys
+M-{

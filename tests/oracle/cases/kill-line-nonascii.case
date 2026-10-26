@@ -1,0 +1,6 @@
+# C-k on text with multibyte characters
+--- file t.txt
+x<point>é 日本 😀
+y
+--- keys
+C-k

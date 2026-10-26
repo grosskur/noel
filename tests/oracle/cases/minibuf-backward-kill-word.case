@@ -1,0 +1,5 @@
+# M-DEL in the minibuffer kills back to the start of the word
+--- file t.txt
+<point>x
+--- keys
+M-x forward-word M-DEL

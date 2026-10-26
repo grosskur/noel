@@ -1,0 +1,5 @@
+# C-x C-c with nothing modified exits at once
+--- file t.txt
+<point>one
+--- keys
+C-x C-c

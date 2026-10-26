@@ -1,0 +1,6 @@
+# C-d at the end of a line joins the next line
+--- file t.txt
+one<point>
+two
+--- keys
+C-d

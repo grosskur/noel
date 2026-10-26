@@ -1,0 +1,5 @@
+# C-u 2 C-y yanks the second most recent kill
+--- file t.txt
+<point>aaa bbb ccc
+--- keys
+M-d C-f M-d C-f M-d C-u 2 C-y

@@ -1,0 +1,7 @@
+# C-x C-o on a lone blank line deletes it
+--- file t.txt
+one
+<point>
+two
+--- keys
+C-x C-o

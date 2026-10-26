@@ -1,0 +1,8 @@
+# Only the first file is visited; the others, in subdirectories too, are on disk
+--- file main.txt
+<point>main
+--- file docs/readme.txt
+readme
+--- file docs/deep/more.txt
+more<eof>
+--- keys

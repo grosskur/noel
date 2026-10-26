@@ -1,0 +1,6 @@
+# S-<down> selects to the next line
+--- file t.txt
+ab<point>cd
+efgh
+--- keys
+S-<down>

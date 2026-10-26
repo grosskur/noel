@@ -1,0 +1,5 @@
+# Undoing past the first change signals No further undo information
+--- file t.txt
+<point>abc
+--- keys
+x C-f y C-/ C-/ C-/

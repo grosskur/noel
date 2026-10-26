@@ -1,0 +1,5 @@
+# C-h c on a meta key
+--- file t.txt
+<point>abc
+--- keys
+C-h c M-f

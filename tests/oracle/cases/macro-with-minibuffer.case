@@ -1,0 +1,8 @@
+# A macro can contain minibuffer input
+--- file t.txt
+<point>one
+two
+three
+four
+--- keys
+C-x ( M-g g 3 RET x C-x ) M-g g 1 RET C-x e

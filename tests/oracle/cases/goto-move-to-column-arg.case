@@ -1,0 +1,5 @@
+# C-u 2 M-g TAB moves to column 2 without prompting
+--- file t.txt
+abcdef<point>
+--- keys
+C-u 2 M-g TAB

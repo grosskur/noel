@@ -1,0 +1,5 @@
+# C-x C-u with an inactive mark upcases between point and mark
+--- file t.txt
+<mark>hello wo<point>rld
+--- keys
+C-x C-u

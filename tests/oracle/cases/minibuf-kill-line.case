@@ -1,0 +1,5 @@
+# C-a C-k in the minibuffer kills the input into the kill ring
+--- file t.txt
+<point>x
+--- keys
+M-x abc C-a C-k

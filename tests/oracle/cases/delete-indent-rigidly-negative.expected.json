@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "  one\ntwo\nthree\n",
+  "point": 1,
+  "mark": 17,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "    one\n  two\nthree\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,5 @@
+# C-x i of a missing file says [No match]
+--- file t.txt
+<point>x
+--- keys
+C-x i nope.txt RET

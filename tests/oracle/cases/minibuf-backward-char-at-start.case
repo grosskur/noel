@@ -1,0 +1,5 @@
+# C-b at the start of the input does not move into the prompt
+--- file t.txt
+<point>x
+--- keys
+M-x a C-b C-b

@@ -1,0 +1,6 @@
+# Saving a CRLF file keeps CRLF line endings
+--- file dos.txt
+<point>one
+two
+--- keys
+x C-x C-s

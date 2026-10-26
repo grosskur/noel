@@ -1,0 +1,7 @@
+# C-x <right> after C-x <left> returns
+--- file a.txt
+<point>a
+--- file b.txt
+b
+--- keys
+C-x C-f b.txt RET C-x <left> C-x <right>

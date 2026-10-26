@@ -1,0 +1,5 @@
+# A motion between kills starts a new kill-ring entry
+--- file t.txt
+<point>one two three
+--- keys
+M-d C-f M-d

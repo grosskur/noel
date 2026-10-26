@@ -1,0 +1,5 @@
+# C-d deletes the character after point
+--- file t.txt
+hel<point>lo
+--- keys
+C-d C-d

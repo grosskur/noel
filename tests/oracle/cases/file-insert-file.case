@@ -1,0 +1,7 @@
+# C-x i inserts a file at point; point stays before it and the mark goes after it
+--- file t.txt
+one<point>two
+--- file ins.txt
+INSERTED
+--- keys
+C-x i ins.txt RET

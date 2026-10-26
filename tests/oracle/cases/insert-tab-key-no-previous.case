@@ -1,0 +1,5 @@
+# TAB on the first line in text mode inserts spaces to the next tab stop
+--- file t.txt
+<point>x
+--- keys
+TAB

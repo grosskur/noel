@@ -1,0 +1,5 @@
+# M-z x kills up to and including the next x
+--- file t.txt
+<point>abcxdefx
+--- keys
+M-z x

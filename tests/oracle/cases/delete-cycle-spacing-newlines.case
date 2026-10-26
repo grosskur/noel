@@ -1,0 +1,6 @@
+# M-SPC at the start of an indented line keeps the newline and leaves one space after it
+--- file t.txt
+one  <mark>
+<point>  two
+--- keys
+M-SPC

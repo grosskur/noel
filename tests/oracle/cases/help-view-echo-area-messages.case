@@ -1,0 +1,5 @@
+# C-h e shows *Messages* in another window
+--- file t.txt
+<point>abc
+--- keys
+C-x = C-h e

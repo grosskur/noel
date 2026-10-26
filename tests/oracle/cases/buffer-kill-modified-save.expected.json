@@ -1,0 +1,18 @@
+{
+  "buffer": "*scratch*",
+  "text": "",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrote <dir>/t.txt",
+  "buffers": [
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "xone\n"
+  },
+  "minibuffer": null
+}

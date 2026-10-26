@@ -1,0 +1,5 @@
+# C-u C-SPC with no mark signals an error
+--- file t.txt
+ab<point>c
+--- keys
+C-u C-SPC

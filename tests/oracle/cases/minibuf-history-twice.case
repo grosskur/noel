@@ -1,0 +1,5 @@
+# M-p M-p goes two commands back, M-n comes forward again
+--- file t.txt
+<point>one two three
+--- keys
+M-x forward-word RET M-x backward-word RET M-x M-p M-p M-n

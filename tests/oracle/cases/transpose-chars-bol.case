@@ -1,0 +1,6 @@
+# C-t at the start of a line swaps the newline and the next character
+--- file t.txt
+ab
+<point>cd
+--- keys
+C-t

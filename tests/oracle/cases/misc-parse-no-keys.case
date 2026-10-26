@@ -1,0 +1,6 @@
+# No keys: the visited file as written, with point and mark where the case puts them
+--- file t.txt
+first <mark>line
+  second line, with 	tab
+<point>third
+--- keys

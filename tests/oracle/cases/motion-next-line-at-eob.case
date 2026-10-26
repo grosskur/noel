@@ -1,0 +1,6 @@
+# C-n at the very end of the buffer signals End of buffer
+--- file t.txt
+one
+<point><eof>
+--- keys
+C-n

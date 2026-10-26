@@ -1,0 +1,5 @@
+# An empty macro is ignored
+--- file t.txt
+<point>
+--- keys
+C-x ( C-x )

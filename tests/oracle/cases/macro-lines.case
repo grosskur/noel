@@ -1,0 +1,8 @@
+# A macro that edits one line and moves to the next, run on the following lines
+--- file t.txt
+<point>alpha
+beta
+gamma
+delta
+--- keys
+C-x ( M-u C-a C-n C-x ) C-x e e

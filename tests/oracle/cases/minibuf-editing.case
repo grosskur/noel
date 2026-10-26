@@ -1,0 +1,5 @@
+# Ordinary editing keys work in the minibuffer
+--- file t.txt
+<point>x
+--- keys
+M-x forwrd C-b C-b C-b a C-e - w o r d

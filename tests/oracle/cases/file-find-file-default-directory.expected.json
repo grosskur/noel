@@ -1,0 +1,25 @@
+{
+  "buffer": "inner.txt",
+  "text": "inner\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "inner.txt",
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "sub/inner.txt": "inner\n",
+    "t.txt": "one\n"
+  },
+  "minibuffer": {
+    "prompt": "Find file: ",
+    "contents": "<dir>/sub/",
+    "point": 11
+  }
+}

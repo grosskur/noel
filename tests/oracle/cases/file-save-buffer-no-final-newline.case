@@ -1,0 +1,5 @@
+# Saving never adds a final newline
+--- file t.txt
+abc<point><eof>
+--- keys
+d C-x C-s

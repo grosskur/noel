@@ -1,0 +1,5 @@
+# C-M-w before M-DEL prepends the backward kill to the last kill
+--- file t.txt
+one two<point> three
+--- keys
+C-e M-DEL C-a M-f C-M-w M-DEL

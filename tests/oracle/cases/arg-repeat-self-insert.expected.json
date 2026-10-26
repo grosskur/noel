@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "abb\n",
+  "point": 4,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Repeating command self-insert-command",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "\n"
+  },
+  "minibuffer": null
+}

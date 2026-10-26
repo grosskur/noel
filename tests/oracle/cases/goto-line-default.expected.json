@@ -1,0 +1,23 @@
+{
+  "buffer": "t.txt",
+  "text": "see line 3\ntwo\nthree\n",
+  "point": 10,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "see line 3\ntwo\nthree\n"
+  },
+  "minibuffer": {
+    "prompt": "Goto line (default 3): ",
+    "contents": "",
+    "point": 1
+  }
+}

@@ -1,0 +1,9 @@
+# The C-x b default is the most recently selected other buffer
+--- file a.txt
+<point>a
+--- file b.txt
+b
+--- file c.txt
+c
+--- keys
+C-x C-f b.txt RET C-x C-f c.txt RET C-x b

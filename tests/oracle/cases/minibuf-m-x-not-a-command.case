@@ -1,0 +1,5 @@
+# M-x with a name that is no command says [No match] and stays in the minibuffer
+--- file t.txt
+<point>x
+--- keys
+M-x forward-wurd RET

@@ -1,0 +1,5 @@
+# C-h c on a printing character
+--- file t.txt
+<point>abc
+--- keys
+C-h c a

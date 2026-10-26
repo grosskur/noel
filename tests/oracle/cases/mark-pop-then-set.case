@@ -1,0 +1,5 @@
+# C-u C-SPC then C-SPC sets a new mark at point, since set-mark-command-repeat-pop is nil
+--- file t.txt
+<point>a b c
+--- keys
+C-SPC C-SPC M-f C-SPC C-SPC M-f C-u C-SPC C-SPC

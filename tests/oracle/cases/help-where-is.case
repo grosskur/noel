@@ -1,0 +1,5 @@
+# C-h w lists the keys bound to a command
+--- file t.txt
+<point>abc
+--- keys
+C-h w exchange-point-and-mark RET

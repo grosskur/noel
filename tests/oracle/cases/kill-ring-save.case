@@ -1,0 +1,5 @@
+# M-w copies the region and deactivates the mark; the mark is on screen, so there is no message
+--- file t.txt
+<point>hello world
+--- keys
+C-SPC M-f M-w

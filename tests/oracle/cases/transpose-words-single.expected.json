@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "alone\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Don’t have two things to transpose",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "alone\n"
+  },
+  "minibuffer": null
+}

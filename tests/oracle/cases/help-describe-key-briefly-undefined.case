@@ -1,0 +1,5 @@
+# C-h c on an undefined key
+--- file t.txt
+<point>abc
+--- keys
+C-h c C-c C-c

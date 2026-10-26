@@ -1,0 +1,5 @@
+# C-u 3 DEL kills three characters, saving them in the kill ring
+--- file t.txt
+abcdef<point>
+--- keys
+C-u 3 DEL

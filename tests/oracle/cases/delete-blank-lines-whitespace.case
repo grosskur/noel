@@ -1,0 +1,8 @@
+# C-x C-o treats lines of spaces and tabs as blank; the line kept is the current one, as it was
+--- file t.txt
+one
+  <mark>
+	<point>
+two
+--- keys
+C-x C-o

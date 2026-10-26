@@ -1,0 +1,5 @@
+# S-<left> twice then C-w kills the two characters before point
+--- file t.txt
+abcd<point>ef
+--- keys
+S-<left> S-<left> C-w

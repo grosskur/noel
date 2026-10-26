@@ -1,0 +1,14 @@
+# M-5 M-< moves to the line 50% of the way into the buffer
+--- file t.txt
+1
+2
+3
+4
+5
+6
+7
+8
+9
+<point>10
+--- keys
+M-5 M-<

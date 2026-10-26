@@ -1,0 +1,5 @@
+# C-x u is undo
+--- file t.txt
+<point>world
+--- keys
+M-d C-x u

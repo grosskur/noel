@@ -1,0 +1,5 @@
+# Typing then deleting are separate undo groups
+--- file t.txt
+<point>
+--- keys
+a b c DEL C-/

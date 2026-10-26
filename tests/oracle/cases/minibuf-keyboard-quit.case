@@ -1,0 +1,5 @@
+# C-g in the minibuffer quits the command
+--- file t.txt
+<point>x
+--- keys
+M-x forward C-g

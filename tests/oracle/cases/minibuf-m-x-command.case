@@ -1,0 +1,5 @@
+# M-x runs a command by name
+--- file t.txt
+<point>one two
+--- keys
+M-x forward-word RET

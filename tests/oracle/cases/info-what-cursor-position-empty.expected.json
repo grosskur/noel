@@ -1,0 +1,16 @@
+{
+  "buffer": "*scratch*",
+  "text": "",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "point=1 of 0 (EOB) column=0",
+  "buffers": [
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {},
+  "minibuffer": null
+}

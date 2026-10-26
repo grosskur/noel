@@ -1,0 +1,5 @@
+# <f3> starts a macro, <f4> ends it, and <f4> again runs it
+--- file t.txt
+<point>
+--- keys
+<f3> a b <f4> <f4>

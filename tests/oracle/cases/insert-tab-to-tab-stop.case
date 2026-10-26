@@ -1,0 +1,5 @@
+# M-i inserts spaces to the next tab stop (every 4 columns, no tabs)
+--- file t.txt
+ab<point>c
+--- keys
+M-i

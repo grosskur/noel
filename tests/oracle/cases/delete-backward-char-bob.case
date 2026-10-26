@@ -1,0 +1,5 @@
+# DEL at the beginning of the buffer signals Beginning of buffer
+--- file t.txt
+<point>hello
+--- keys
+DEL

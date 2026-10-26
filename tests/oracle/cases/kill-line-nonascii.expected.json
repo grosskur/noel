@@ -1,0 +1,21 @@
+{
+  "buffer": "t.txt",
+  "text": "x\ny\n",
+  "point": 2,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "é 日本 😀"
+  ],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "xé 日本 😀\ny\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,5 @@
+# M-y past the oldest kill wraps around to the newest
+--- file t.txt
+<point>aaa bbb ccc
+--- keys
+M-d C-f M-d C-f M-d C-y M-y M-y M-y

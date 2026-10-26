@@ -1,0 +1,11 @@
+# C-x C-o on a blank line among several leaves one blank line
+--- file t.txt
+one
+
+
+
+<point>
+
+two
+--- keys
+C-x C-o

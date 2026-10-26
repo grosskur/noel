@@ -1,0 +1,5 @@
+# undo-redo with nothing undone signals an error
+--- file t.txt
+<point>one two
+--- keys
+M-d C-?

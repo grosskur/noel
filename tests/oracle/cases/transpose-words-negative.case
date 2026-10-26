@@ -1,0 +1,5 @@
+# M-- M-t drags the word backward
+--- file t.txt
+one two three<point> four
+--- keys
+M-- M-t

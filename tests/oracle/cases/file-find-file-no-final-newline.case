@@ -1,0 +1,7 @@
+# A file without a final newline is visited as is
+--- file t.txt
+<point>x
+--- file nonl.txt
+no newline<eof>
+--- keys
+C-x C-f nonl.txt RET M->

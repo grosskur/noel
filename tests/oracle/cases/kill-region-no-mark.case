@@ -1,0 +1,5 @@
+# C-w with no mark signals an error
+--- file t.txt
+hello<point> world
+--- keys
+C-w

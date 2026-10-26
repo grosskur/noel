@@ -1,0 +1,26 @@
+{
+  "buffer": "t.txt",
+  "text": " \n",
+  "point": 2,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "beta",
+    "alpha"
+  ],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "alpha beta\n"
+  },
+  "minibuffer": {
+    "prompt": "Yank from kill-ring: ",
+    "contents": "",
+    "point": 1
+  }
+}

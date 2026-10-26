@@ -1,0 +1,6 @@
+# A file with mixed line endings keeps the carriage returns as text
+--- file mixed.txt
+<point>one
+two
+--- keys
+C-e

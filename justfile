@@ -47,6 +47,42 @@ check: fmt-check lint layering test
 bench:
     cargo bench --workspace
 
+# Record batch oracle expectations with Emacs 30.1: `just oracle 'kill-*'`.
+oracle pattern="*":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    version=$(emacs --version | head -n 1)
+    if [ "$version" != "GNU Emacs 30.1" ]; then
+        echo "error: the oracle needs GNU Emacs 30.1, found: $version" >&2
+        exit 1
+    fi
+    shopt -s nullglob
+    cases=(tests/oracle/cases/{{ pattern }}.case)
+    if [ ${#cases[@]} -eq 0 ]; then
+        echo "error: no case matches tests/oracle/cases/{{ pattern }}.case" >&2
+        exit 1
+    fi
+    run() {
+        local log
+        log=$(mktemp)
+        if timeout 60 emacs -Q --batch -l tests/oracle/harness.el "$1" \
+            "${1%.case}.expected.json" </dev/null >/dev/null 2>"$log"; then
+            rm -f "$log"
+        else
+            echo "FAILED: $1" >&2
+            tail -n 20 "$log" >&2
+            rm -f "$log"
+            return 1
+        fi
+    }
+    export -f run
+    export LANG=C.UTF-8 LC_ALL=C.UTF-8
+    if ! printf '%s\0' "${cases[@]}" | xargs -0 -P "$(nproc)" -n 1 bash -c 'run "$1"' bash; then
+        echo "error: some oracle cases failed" >&2
+        exit 1
+    fi
+    echo "Recorded ${#cases[@]} oracle cases"
+
 # Record terminal oracle screens with Emacs 30.1 (design §24.5): `just oracle-tty 'window-*'`.
 oracle-tty pattern="*":
     #!/usr/bin/env bash

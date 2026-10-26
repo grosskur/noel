@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "yx\n",
+  "point": 2,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrote <dir>/sub/t.txt",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "sub/t.txt": "yx\n"
+  },
+  "minibuffer": null
+}

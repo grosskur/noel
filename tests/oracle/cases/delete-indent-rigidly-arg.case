@@ -1,0 +1,7 @@
+# C-u 4 C-x TAB indents the region by four columns with spaces
+--- file t.txt
+<point>one
+  two
+three
+--- keys
+C-x h C-u 4 C-x TAB

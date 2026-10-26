@@ -1,0 +1,5 @@
+# M-u in the middle of a word upcases from point
+--- file t.txt
+hel<point>lo world
+--- keys
+M-u

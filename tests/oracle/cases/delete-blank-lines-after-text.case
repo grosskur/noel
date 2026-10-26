@@ -1,0 +1,8 @@
+# C-x C-o on a nonblank line deletes the blank lines after it
+--- file t.txt
+o<point>ne
+
+
+two
+--- keys
+C-x C-o

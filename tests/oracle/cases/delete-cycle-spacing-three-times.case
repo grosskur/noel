@@ -1,0 +1,5 @@
+# A third M-SPC restores the original spacing
+--- file t.txt
+one   <point>   two
+--- keys
+M-SPC M-SPC M-SPC

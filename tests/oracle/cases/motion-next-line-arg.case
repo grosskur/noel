@@ -1,0 +1,9 @@
+# C-u 3 C-n moves down three lines
+--- file t.txt
+<point>one
+two
+three
+four
+five
+--- keys
+C-u 3 C-n

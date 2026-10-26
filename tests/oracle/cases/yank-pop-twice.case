@@ -1,0 +1,5 @@
+# C-y M-y M-y goes back two kills
+--- file t.txt
+<point>aaa bbb ccc
+--- keys
+M-d C-f M-d C-f M-d C-y M-y M-y

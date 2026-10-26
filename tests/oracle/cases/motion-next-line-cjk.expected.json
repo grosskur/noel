@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "日本語テキスト\nabcdefghij\n",
+  "point": 15,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "日本語テキスト\nabcdefghij\n"
+  },
+  "minibuffer": null
+}

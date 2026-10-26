@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "café\n",
+  "point": 4,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Char: é (233, #o351, #xe9, file ...) point=4 of 5 (60%) column=3",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "café\n"
+  },
+  "minibuffer": null
+}

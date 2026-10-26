@@ -1,0 +1,7 @@
+# C-x C-v of a modified buffer asks first
+--- file t.txt
+<point>one
+--- file other.txt
+other
+--- keys
+x C-x C-v C-k other.txt RET

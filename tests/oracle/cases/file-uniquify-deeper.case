@@ -1,0 +1,7 @@
+# Uniquify uses the shortest distinguishing directory suffix
+--- file x/a/lib/util.txt
+<point>one
+--- file x/b/lib/util.txt
+two
+--- keys
+C-x C-f ../../b/lib/util.txt RET

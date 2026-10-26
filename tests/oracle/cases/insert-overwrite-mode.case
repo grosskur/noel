@@ -1,0 +1,5 @@
+# <insert> turns on overwrite mode: typing replaces characters
+--- file t.txt
+<point>hello
+--- keys
+<insert> J E

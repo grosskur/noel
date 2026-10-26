@@ -1,0 +1,5 @@
+# C-x z after typing repeats the last typed character
+--- file t.txt
+<point>
+--- keys
+a b C-x z

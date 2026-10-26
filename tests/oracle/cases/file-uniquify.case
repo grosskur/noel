@@ -1,0 +1,7 @@
+# Two files named main.go in different directories get <a> and <b> suffixes
+--- file a/main.go
+<point>package a
+--- file b/main.go
+package b
+--- keys
+C-x C-f ../b/main.go RET

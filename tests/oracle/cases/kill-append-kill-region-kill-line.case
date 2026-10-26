@@ -1,0 +1,6 @@
+# C-w then C-k appends
+--- file t.txt
+<point>one two
+three
+--- keys
+C-SPC M-f C-w C-k

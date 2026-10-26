@@ -1,0 +1,5 @@
+# After a TAB that found no match, RET on a new buffer name asks for confirmation
+--- file t.txt
+<point>one
+--- keys
+C-x b zz TAB RET

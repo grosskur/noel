@@ -1,0 +1,21 @@
+{
+  "buffer": "other.txt",
+  "text": "other text\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "other.txt",
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "other.txt": "other text\n",
+    "t.txt": "one\n"
+  },
+  "minibuffer": null
+}

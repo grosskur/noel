@@ -1,0 +1,5 @@
+# C-u M-\ deletes only the whitespace before point
+--- file t.txt
+one   <point>   two
+--- keys
+C-u M-\

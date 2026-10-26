@@ -1,0 +1,21 @@
+{
+  "buffer": "t.txt",
+  "text": "one\ntwo\n",
+  "point": 4,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [
+    "one"
+  ],
+  "message": "Buffer is read-only: #<buffer t.txt>",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "one\ntwo\n"
+  },
+  "minibuffer": null
+}

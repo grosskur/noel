@@ -1,0 +1,5 @@
+# C-b moves backward over a multibyte character
+--- file t.txt
+café<point> au lait
+--- keys
+C-b C-b

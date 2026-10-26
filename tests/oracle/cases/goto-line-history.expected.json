@@ -1,0 +1,23 @@
+{
+  "buffer": "t.txt",
+  "text": "one\ntwo\nthree\n",
+  "point": 9,
+  "mark": 1,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "one\ntwo\nthree\n"
+  },
+  "minibuffer": {
+    "prompt": "Goto line: ",
+    "contents": "3",
+    "point": 1
+  }
+}

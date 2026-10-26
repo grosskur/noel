@@ -1,0 +1,5 @@
+# C-u 2 C-o opens two lines
+--- file t.txt
+ab<point>cd
+--- keys
+C-u 2 C-o

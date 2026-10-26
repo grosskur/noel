@@ -1,0 +1,5 @@
+# Undo after saving marks the buffer modified again
+--- file t.txt
+<point>abc
+--- keys
+x C-x C-s C-/

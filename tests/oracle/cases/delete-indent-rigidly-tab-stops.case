@@ -1,0 +1,6 @@
+# In C-x TAB, S-<right> shifts the region so its least indented line reaches the next tab stop
+--- file t.txt
+<point>  one
+two
+--- keys
+C-x h C-x TAB S-<right> C-e

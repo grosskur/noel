@@ -1,0 +1,5 @@
+# M-d kills to the end of the next word
+--- file t.txt
+<point>one two three
+--- keys
+M-d

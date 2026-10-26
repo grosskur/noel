@@ -1,0 +1,5 @@
+# A message while the minibuffer is active appears in brackets after the input
+--- file t.txt
+<point>x
+--- keys
+M-x abc C-x =

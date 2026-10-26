@@ -1,0 +1,7 @@
+# The arrow keys move like C-f, C-n, C-b and C-p
+--- file t.txt
+<point>one
+two
+three
+--- keys
+<right> <right> <down> <down> <left> <up>

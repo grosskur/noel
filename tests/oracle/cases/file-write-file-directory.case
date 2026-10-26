@@ -1,0 +1,7 @@
+# C-x C-w to a directory writes a file of the same name inside it
+--- file t.txt
+<point>one
+--- file sub/keep.txt
+k
+--- keys
+C-x C-w sub/ RET

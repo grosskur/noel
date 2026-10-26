@@ -1,0 +1,5 @@
+# M-x toggle-truncate-lines turns line truncation on and says so
+--- file t.txt
+<point>x
+--- keys
+M-x toggle-truncate-lines RET

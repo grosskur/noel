@@ -1,0 +1,5 @@
+# M-t with only one word signals an error
+--- file t.txt
+<point>alone
+--- keys
+M-t

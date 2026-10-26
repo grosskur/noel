@@ -1,0 +1,5 @@
+# M-= with an inactive mark counts between point and mark
+--- file t.txt
+<mark>one two three<point> four
+--- keys
+M-=

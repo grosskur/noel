@@ -1,0 +1,5 @@
+# C-y inserts the last kill, leaves point after it and sets the mark at its start
+--- file t.txt
+<point>one two
+--- keys
+M-d C-e C-y

@@ -1,0 +1,3 @@
+# C-x <left> in *scratch* with no files goes to *Messages*
+--- keys
+C-x <left>

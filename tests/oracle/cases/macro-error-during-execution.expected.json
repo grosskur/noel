@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "one\nx",
+  "point": 6,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "After 0 kbd macro iterations: End of buffer",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "one\n"
+  },
+  "minibuffer": null
+}

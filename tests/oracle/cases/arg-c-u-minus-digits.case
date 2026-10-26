@@ -1,0 +1,5 @@
+# C-u - 2 C-f moves back two characters
+--- file t.txt
+abc<point>
+--- keys
+C-u - 2 C-f

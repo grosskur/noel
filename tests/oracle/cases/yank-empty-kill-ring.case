@@ -1,0 +1,5 @@
+# C-y with an empty kill ring signals an error
+--- file t.txt
+<point>x
+--- keys
+C-y

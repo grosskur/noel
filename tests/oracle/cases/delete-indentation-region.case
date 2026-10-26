@@ -1,0 +1,8 @@
+# M-^ with an active region joins all the lines in it
+--- file t.txt
+<point>a
+  b
+  c
+d
+--- keys
+C-SPC C-n C-n M-^

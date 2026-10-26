@@ -1,0 +1,5 @@
+# M-d M-d makes one kill-ring entry
+--- file t.txt
+<point>one two three
+--- keys
+M-d M-d

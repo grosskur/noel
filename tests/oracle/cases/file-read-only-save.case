@@ -1,0 +1,5 @@
+# C-x C-s in an unmodified read-only buffer says nothing needs saving
+--- file t.txt
+<point>one
+--- keys
+C-x C-q C-x C-s

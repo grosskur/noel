@@ -1,0 +1,10 @@
+# M-<up> moves to the last completion
+--- file t.txt
+<point>x
+--- file alpha-beta.txt
+b
+--- file alpha-gamma.txt
+g
+--- keys
+C-x C-f alpha-beta.txt RET C-x C-f alpha-gamma.txt RET C-x b t.txt RET
+C-x b al TAB TAB M-<up>

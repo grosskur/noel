@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "abcdefgh\n日本語です\n",
+  "point": 11,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "abcdefgh\n日本語です\n"
+  },
+  "minibuffer": null
+}

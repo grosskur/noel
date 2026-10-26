@@ -1,0 +1,7 @@
+# M-g M-g is also goto-line
+--- file t.txt
+one
+two
+three
+--- keys
+M-g M-g 2 RET

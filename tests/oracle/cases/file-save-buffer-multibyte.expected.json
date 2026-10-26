@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "é日😀x\n",
+  "point": 4,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrote <dir>/t.txt",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "é日😀x\n"
+  },
+  "minibuffer": null
+}

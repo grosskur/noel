@@ -1,0 +1,5 @@
+# An answer that is not one of the choices says [No match]
+--- file t.txt
+<point>one
+--- keys
+x C-x k RET maybe RET

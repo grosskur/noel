@@ -1,0 +1,5 @@
+# Typing with an active region inserts at point and deactivates the mark
+--- file t.txt
+<mark>hello<point> world
+--- keys
+C-x C-x C-x C-x !

@@ -1,0 +1,5 @@
+# M-f moves to the end of the next word, skipping punctuation
+--- file t.txt
+<point>foo-bar, baz
+--- keys
+M-f M-f M-f

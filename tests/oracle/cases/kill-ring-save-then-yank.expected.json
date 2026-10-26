@@ -1,0 +1,21 @@
+{
+  "buffer": "t.txt",
+  "text": "hello worldhello\n",
+  "point": 17,
+  "mark": 12,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "hello"
+  ],
+  "message": "Mark set",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "hello world\n"
+  },
+  "minibuffer": null
+}

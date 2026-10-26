@@ -1,0 +1,7 @@
+# C-x C-f visits another file in the directory
+--- file t.txt
+<point>one
+--- file other.txt
+other text
+--- keys
+C-x C-f other.txt RET

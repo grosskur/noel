@@ -1,0 +1,5 @@
+# DEL deletes a whole tab character
+--- file t.txt
+a	<point>b
+--- keys
+DEL

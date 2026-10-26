@@ -1,0 +1,5 @@
+# M-g c past the end moves to the end of the buffer
+--- file t.txt
+abc
+--- keys
+M-g c 1 0 0 RET

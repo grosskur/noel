@@ -1,0 +1,6 @@
+# C-x = describes the character after point, its position and column
+--- file t.txt
+hello
+wo<point>rld
+--- keys
+C-x =

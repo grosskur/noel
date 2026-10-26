@@ -1,0 +1,5 @@
+# M-m moves to the first non-blank character of the line
+--- file t.txt
+    indented li<point>ne
+--- keys
+M-m

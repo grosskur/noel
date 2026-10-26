@@ -1,0 +1,21 @@
+{
+  "buffer": "nonl.txt",
+  "text": "no newline",
+  "point": 11,
+  "mark": 1,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "nonl.txt",
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "nonl.txt": "no newline",
+    "t.txt": "x\n"
+  },
+  "minibuffer": null
+}

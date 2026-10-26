@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "abc\ndef\n",
+  "point": 4,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Char: C-j (10, #o12, #xa) point=4 of 8 (38%) column=3",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "abc\ndef\n"
+  },
+  "minibuffer": null
+}

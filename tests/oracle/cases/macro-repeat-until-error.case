@@ -1,0 +1,7 @@
+# M-0 C-x e repeats the macro until it signals an error
+--- file t.txt
+<point>a
+b
+c
+--- keys
+C-x ( C-e ! C-n C-a C-x ) M-0 C-x e

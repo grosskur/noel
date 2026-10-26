@@ -1,0 +1,20 @@
+{
+  "buffer": "other.txt",
+  "text": "one\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrote <dir>/other.txt",
+  "buffers": [
+    "other.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "other.txt": "one\n",
+    "t.txt": "one\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,5 @@
+# M-g c counts characters, not bytes
+--- file t.txt
+日本語テキスト
+--- keys
+M-g c 4 RET

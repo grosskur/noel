@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "abx\nyx",
+  "point": 7,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "After 0 kbd macro iterations: End of buffer",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "ab\n"
+  },
+  "minibuffer": null
+}

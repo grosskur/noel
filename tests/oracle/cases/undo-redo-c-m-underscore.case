@@ -1,0 +1,5 @@
+# C-M-_ is undo-redo
+--- file t.txt
+<point>one two
+--- keys
+M-d C-/ C-M-_

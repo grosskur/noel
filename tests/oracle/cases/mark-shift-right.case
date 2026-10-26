@@ -1,0 +1,5 @@
+# S-<right> starts a shift-selected region
+--- file t.txt
+<point>hello
+--- keys
+S-<right> S-<right>

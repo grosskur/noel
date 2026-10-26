@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "日本語 café 😀 end\n",
+  "point": 12,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "日本語 café 😀 end\n"
+  },
+  "minibuffer": null
+}

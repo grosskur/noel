@@ -1,0 +1,5 @@
+# C-j inserts a plain newline without indenting, since electric-indent-mode is on
+--- file t.txt
+  one<point>
+--- keys
+C-j x

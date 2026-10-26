@@ -1,0 +1,5 @@
+# M-z with a character that does not occur signals Search failed
+--- file t.txt
+<point>abc
+--- keys
+M-z q

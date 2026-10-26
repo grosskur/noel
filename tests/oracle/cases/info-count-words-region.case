@@ -1,0 +1,7 @@
+# M-= with an active region reports lines, words and characters in it
+--- file t.txt
+<point>one two
+three four
+five
+--- keys
+C-SPC C-n C-e M-=

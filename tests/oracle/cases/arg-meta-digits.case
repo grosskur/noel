@@ -1,0 +1,5 @@
+# M-1 M-2 means 12
+--- file t.txt
+<point>
+--- keys
+M-1 M-2 a

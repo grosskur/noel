@@ -1,0 +1,7 @@
+# C-x C-w onto an existing file asks before overwriting; y overwrites
+--- file t.txt
+<point>one
+--- file other.txt
+other
+--- keys
+C-x C-w other.txt RET y

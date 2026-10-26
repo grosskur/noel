@@ -1,0 +1,9 @@
+# C-x <right> without going back first goes to the least recently shown buffer, *Messages*
+--- file a.txt
+<point>a
+--- file b.txt
+b
+--- file c.txt
+c
+--- keys
+C-x C-f b.txt RET C-x C-f c.txt RET C-x <right>

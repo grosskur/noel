@@ -1,0 +1,5 @@
+# M-t swaps the words around point
+--- file t.txt
+one <point>two three
+--- keys
+M-t

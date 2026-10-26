@@ -1,0 +1,6 @@
+# M-g g with a line past the end goes to the end of the buffer
+--- file t.txt
+one
+two
+--- keys
+M-g g 9 9 RET

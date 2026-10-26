@@ -1,0 +1,5 @@
+# C-t swaps multibyte characters
+--- file t.txt
+日<point>本😀
+--- keys
+C-t

@@ -1,0 +1,3 @@
+# Killing *scratch* when the only other buffer is *Messages* leaves *Messages*
+--- keys
+C-x k RET

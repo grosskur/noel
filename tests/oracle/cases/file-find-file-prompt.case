@@ -1,0 +1,5 @@
+# C-x C-f starts with the buffer's directory in the minibuffer
+--- file t.txt
+<point>one
+--- keys
+C-x C-f

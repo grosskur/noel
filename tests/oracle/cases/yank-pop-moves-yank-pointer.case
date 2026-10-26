@@ -1,0 +1,5 @@
+# After C-y M-y, a later C-y inserts the entry M-y reached, not the newest kill
+--- file t.txt
+<point>aaa bbb ccc
+--- keys
+M-d C-f M-d C-f M-d C-y M-y C-a C-y

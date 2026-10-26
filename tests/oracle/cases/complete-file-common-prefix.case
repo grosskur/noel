@@ -1,0 +1,9 @@
+# C-x C-f TAB completes the common prefix of several files
+--- file t.txt
+<point>x
+--- file notes-today.txt
+n
+--- file notes-old.txt
+o
+--- keys
+C-x C-f no TAB

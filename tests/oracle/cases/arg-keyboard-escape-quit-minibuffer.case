@@ -1,0 +1,5 @@
+# ESC ESC ESC leaves the minibuffer
+--- file t.txt
+<point>abc
+--- keys
+M-x forw ESC ESC ESC

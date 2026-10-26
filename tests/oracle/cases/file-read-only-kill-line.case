@@ -1,0 +1,6 @@
+# C-k in a read-only buffer copies the text to the kill ring and signals an error
+--- file t.txt
+<point>one
+two
+--- keys
+C-x C-q C-k

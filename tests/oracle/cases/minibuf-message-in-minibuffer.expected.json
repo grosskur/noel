@@ -1,0 +1,23 @@
+{
+  "buffer": "t.txt",
+  "text": "x\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "[point=8 of 7 (EOB) column=7]",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "x\n"
+  },
+  "minibuffer": {
+    "prompt": "M-x ",
+    "contents": "abc",
+    "point": 4
+  }
+}

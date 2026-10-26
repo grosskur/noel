@@ -1,0 +1,6 @@
+# C-x = on a newline names it C-j
+--- file t.txt
+abc<point>
+def
+--- keys
+C-x =

@@ -1,0 +1,5 @@
+# C-u 2 C-d kills two characters into the kill ring
+--- file t.txt
+<point>abcdef
+--- keys
+C-u 2 C-d

@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "one two three four\n",
+  "point": 14,
+  "mark": 1,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Region has 1 line, 1 sentence, 3 words, and 13 characters",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "one two three four\n"
+  },
+  "minibuffer": null
+}

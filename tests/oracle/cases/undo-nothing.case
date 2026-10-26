@@ -1,0 +1,5 @@
+# Undo in an unchanged buffer signals an error
+--- file t.txt
+<point>abc
+--- keys
+C-/

@@ -1,0 +1,5 @@
+# M-d then M-DEL prepends the backward kill
+--- file t.txt
+one two <point>three four
+--- keys
+M-d M-DEL

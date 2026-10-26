@@ -1,0 +1,5 @@
+# C-M-o skips whitespace after point before splitting
+--- file t.txt
+abc<point>   def
+--- keys
+C-M-o

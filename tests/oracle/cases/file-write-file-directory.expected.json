@@ -1,0 +1,21 @@
+{
+  "buffer": "t.txt",
+  "text": "one\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrote <dir>/sub/t.txt",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "sub/keep.txt": "k\n",
+    "sub/t.txt": "one\n",
+    "t.txt": "one\n"
+  },
+  "minibuffer": null
+}

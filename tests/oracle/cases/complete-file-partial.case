@@ -1,0 +1,9 @@
+# Partial completion of file names: n-t completes to notes-today.txt
+--- file t.txt
+<point>x
+--- file notes-today.txt
+n
+--- file notes-old.txt
+o
+--- keys
+C-x C-f n-t TAB

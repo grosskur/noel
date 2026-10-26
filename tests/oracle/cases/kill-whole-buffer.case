@@ -1,0 +1,6 @@
+# C-x h C-w kills the whole buffer
+--- file t.txt
+one
+two
+--- keys
+C-x h C-w

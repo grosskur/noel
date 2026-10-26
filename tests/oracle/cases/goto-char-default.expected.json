@@ -1,0 +1,23 @@
+{
+  "buffer": "t.txt",
+  "text": "char 3 here\n",
+  "point": 6,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "char 3 here\n"
+  },
+  "minibuffer": {
+    "prompt": "Go to char (default 3): ",
+    "contents": "",
+    "point": 1
+  }
+}

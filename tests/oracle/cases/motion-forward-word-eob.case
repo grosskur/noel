@@ -1,0 +1,5 @@
+# M-f with no word left moves to the end of the buffer without an error
+--- file t.txt
+one <point>  ...<eof>
+--- keys
+M-f

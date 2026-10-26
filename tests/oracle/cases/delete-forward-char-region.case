@@ -1,0 +1,5 @@
+# <deletechar> with an active region deletes the region
+--- file t.txt
+<mark>hello<point> world
+--- keys
+C-x C-x C-x C-x <deletechar>

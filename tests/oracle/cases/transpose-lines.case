@@ -1,0 +1,7 @@
+# C-x C-t swaps the current line with the previous one
+--- file t.txt
+one
+tw<point>o
+three
+--- keys
+C-x C-t

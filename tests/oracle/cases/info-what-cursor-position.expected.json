@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "hello\nworld\n",
+  "point": 9,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Char: r (114, #o162, #x72) point=9 of 12 (67%) column=2",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "hello\nworld\n"
+  },
+  "minibuffer": null
+}

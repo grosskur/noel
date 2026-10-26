@@ -1,0 +1,5 @@
+# M-w then C-y elsewhere inserts a copy
+--- file t.txt
+<point>hello world
+--- keys
+C-SPC M-f M-w C-e C-y

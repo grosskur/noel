@@ -1,0 +1,5 @@
+# A key that is not an answer shows help text and asks again
+--- file a.txt
+<point>a
+--- keys
+x C-x s z y

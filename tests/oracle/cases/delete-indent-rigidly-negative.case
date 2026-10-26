@@ -1,0 +1,7 @@
+# M-- 2 C-x TAB unindents the region by two columns
+--- file t.txt
+<point>    one
+  two
+three
+--- keys
+C-x h M-- 2 C-x TAB

@@ -1,0 +1,5 @@
+# C-u C-y puts point before the yanked text and the mark after it
+--- file t.txt
+<point>one two
+--- keys
+M-d C-e C-u C-y

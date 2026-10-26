@@ -1,0 +1,5 @@
+# M-= uses singular forms for one line, word and character
+--- file t.txt
+<point>a
+--- keys
+C-SPC C-f M-=

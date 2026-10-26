@@ -1,0 +1,6 @@
+# C-u M-= counts the whole buffer
+--- file t.txt
+one two
+three
+--- keys
+C-u M-=

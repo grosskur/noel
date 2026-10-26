@@ -1,0 +1,6 @@
+# M-^ on the first line does nothing
+--- file t.txt
+o<point>ne
+two
+--- keys
+M-^

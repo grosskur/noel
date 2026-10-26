@@ -1,0 +1,6 @@
+# M-g TAB past the end of the line stops at the end
+--- file t.txt
+<point>abc
+defghijk
+--- keys
+M-g TAB 2 0 RET

@@ -1,0 +1,19 @@
+{
+  "buffer": "mixed.txt",
+  "text": "one\r\ntwo\n",
+  "point": 5,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "mixed.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "mixed.txt": "one\r\ntwo\n"
+  },
+  "minibuffer": null
+}

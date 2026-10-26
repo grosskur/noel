@@ -1,0 +1,7 @@
+# A UTF-8 BOM is hidden in the buffer and written back on save
+--- file t.txt
+<point>x
+--- file bom.txt
+﻿hello
+--- keys
+C-x C-f bom.txt RET x C-x C-s

@@ -1,0 +1,5 @@
+# S-<end> selects to the end of the line, S-<home> back to its start
+--- file t.txt
+ab<point>cdef
+--- keys
+S-<end> S-<home>

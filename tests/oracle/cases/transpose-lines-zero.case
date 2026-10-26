@@ -1,0 +1,7 @@
+# M-0 C-x C-t swaps the line at point with the line at the mark
+--- file t.txt
+<mark>one
+two
+th<point>ree
+--- keys
+M-0 C-x C-t

@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "abc\ndefghijk\n",
+  "point": 4,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "abc\ndefghijk\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,24 @@
+{
+  "buffer": "t.txt",
+  "text": "x\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "[Complete, but not unique]",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*",
+    "*Completions*"
+  ],
+  "files": {
+    "t.txt": "x\n"
+  },
+  "minibuffer": {
+    "prompt": "M-x ",
+    "contents": "kill-buffer",
+    "point": 12
+  }
+}

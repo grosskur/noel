@@ -1,0 +1,5 @@
+# DEL with an active region deletes the region without saving it
+--- file t.txt
+<mark>hello<point> world
+--- keys
+C-x C-x C-x C-x DEL

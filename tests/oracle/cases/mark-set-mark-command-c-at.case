@@ -1,0 +1,5 @@
+# C-@ is the same as C-SPC
+--- file t.txt
+hel<point>lo
+--- keys
+C-@ C-f

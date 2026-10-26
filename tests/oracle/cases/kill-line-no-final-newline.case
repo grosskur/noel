@@ -1,0 +1,6 @@
+# C-k on the last line without a newline kills to the end of the buffer
+--- file t.txt
+one
+t<point>wo<eof>
+--- keys
+C-k C-k

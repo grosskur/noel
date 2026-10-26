@@ -1,0 +1,6 @@
+# C-k with only whitespace left on the line also kills the newline
+--- file t.txt
+one<point>   <mark>
+two
+--- keys
+C-k

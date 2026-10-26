@@ -1,0 +1,5 @@
+# Undo twice, break with C-f, then undo twice redoes both changes in reverse
+--- file t.txt
+<point>one two three
+--- keys
+M-d M-f M-d C-/ C-/ C-f C-/ C-/

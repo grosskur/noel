@@ -1,0 +1,7 @@
+# A C-b between C-n's sets a new goal column
+--- file t.txt
+abcdef<point>gh
+ab
+abcdefgh
+--- keys
+C-n C-b C-n

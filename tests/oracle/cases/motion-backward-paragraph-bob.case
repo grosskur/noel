@@ -1,0 +1,6 @@
+# M-{ in the first paragraph moves to the beginning of the buffer
+--- file t.txt
+one
+tw<point>o
+--- keys
+M-{
