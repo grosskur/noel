@@ -1,0 +1,7 @@
+# keep-lines from the middle of a line
+--- file t.txt
+<point>foo bar Foo baz FOO qux foo_bar foobar
+second foo line, fooo and fo.
+third line: foo foo foo.
+--- keys
+M-f M-x k e e p - l i n e s RET s e c o n d RET

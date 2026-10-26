@@ -1,0 +1,8 @@
+# C-M-% shows the substituted replacement and highlights groups
+--- file notes.txt
+<point>foo bar Foo baz FOO qux foo_bar foobar
+second foo line, fooo and fo.
+third line: foo foo foo.
+--- keys
+M-x q u e r y - r e p l a c e - r e g e x p RET f \ ( o + \ ) RET < \ 1 > RET
+--- size 80x24

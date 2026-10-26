@@ -1,0 +1,23 @@
+{
+  "buffer": "t.txt",
+  "text": "foo bar Foo baz FOO qux foo_bar foobar\nsecond foo line, fooo and fo.\nthird line: foo foo foo.\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "foo bar Foo baz FOO qux foo_bar foobar\nsecond foo line, fooo and fo.\nthird line: foo foo foo.\n"
+  },
+  "minibuffer": {
+    "prompt": "Query replace foo with: ",
+    "contents": "",
+    "point": 1
+  }
+}

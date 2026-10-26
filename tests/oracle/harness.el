@@ -229,6 +229,7 @@ Each word is parsed on its own: given a whole sequence that starts with
         interprogram-cut-function nil
         interprogram-paste-function nil)
   (fset 'yes-or-no-p 'y-or-n-p)
+  (defalias 'qrr 'query-replace-regexp)
   (put 'upcase-region 'disabled nil)
   (put 'downcase-region 'disabled nil)
   (menu-bar-mode -1)

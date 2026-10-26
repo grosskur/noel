@@ -314,6 +314,8 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("C-r", "isearch-backward"),
         ("C-M-s", "isearch-forward-regexp"),
         ("C-M-r", "isearch-backward-regexp"),
+        ("M-%", "query-replace"),
+        ("C-M-%", "query-replace-regexp"),
     ] {
         bind(km, global, k, c);
     }
@@ -345,6 +347,8 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("M-s r", "isearch-toggle-regexp"),
         ("M-n", "isearch-ring-advance"),
         ("M-p", "isearch-ring-retreat"),
+        ("M-%", "isearch-query-replace"),
+        ("C-M-%", "isearch-query-replace-regexp"),
     ] {
         bind(km, isearch, k, c);
     }

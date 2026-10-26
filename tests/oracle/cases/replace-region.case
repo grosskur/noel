@@ -1,0 +1,7 @@
+# With an active region, only the region
+--- file t.txt
+<point>foo bar Foo baz FOO qux foo_bar foobar
+second foo line, fooo and fo.
+third line: foo foo foo.
+--- keys
+C-SPC C-n C-e M-% f o o RET b a r RET !

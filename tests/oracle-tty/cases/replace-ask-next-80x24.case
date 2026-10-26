@@ -1,0 +1,8 @@
+# After SPC it asks about the next match, in its case
+--- file notes.txt
+<point>foo bar Foo baz FOO qux foo_bar foobar
+second foo line, fooo and fo.
+third line: foo foo foo.
+--- keys
+M-% f o o RET b a r RET SPC SPC
+--- size 80x24

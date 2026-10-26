@@ -1,0 +1,7 @@
+# keep-lines keeps matching lines
+--- file t.txt
+<point>foo bar Foo baz FOO qux foo_bar foobar
+second foo line, fooo and fo.
+third line: foo foo foo.
+--- keys
+M-x k e e p - l i n e s RET t h i r d RET

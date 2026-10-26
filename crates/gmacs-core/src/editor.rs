@@ -179,6 +179,10 @@ pub struct Editor {
     pub isearch: Option<crate::isearch::Isearch>,
     /// The last search's case folding (`isearch-last-case-fold-search`).
     pub last_isearch_case_fold: Option<crate::isearch::Fold>,
+    /// What `query-replace` is highlighting while it asks.
+    pub replace_highlight: Option<crate::replace::ReplaceHighlight>,
+    /// `query-replace-defaults`: FROM and TO pairs, newest first.
+    pub query_replace_defaults: Vec<(String, String)>,
     /// The transient map that was active when the current command's keys
     /// were read.
     pub used_transient_map: Option<KeymapId>,
@@ -308,6 +312,8 @@ impl Editor {
             overriding_map: None,
             isearch: None,
             last_isearch_case_fold: None,
+            replace_highlight: None,
+            query_replace_defaults: Vec::new(),
             used_transient_map: None,
             loop_exit: None,
             depth: 0,

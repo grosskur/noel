@@ -1,0 +1,6 @@
+# Adjacent matches are all replaced
+--- file t.txt
+aaaa aaa
+<point>xaaaaaay
+--- keys
+M-% a a RET b RET !

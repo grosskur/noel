@@ -1,0 +1,8 @@
+# The TO question
+--- file notes.txt
+<point>foo bar Foo baz FOO qux foo_bar foobar
+second foo line, fooo and fo.
+third line: foo foo foo.
+--- keys
+M-% f o o RET
+--- size 80x24

@@ -1,0 +1,7 @@
+# M-x qrr is query-replace-regexp
+--- file t.txt
+<point>foo bar Foo baz FOO qux foo_bar foobar
+second foo line, fooo and fo.
+third line: foo foo foo.
+--- keys
+M-x q r r RET b a . RET B A RET !

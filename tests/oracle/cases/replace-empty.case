@@ -1,0 +1,5 @@
+# An empty regexp match moves on
+--- file t.txt
+<point>abc
+--- keys
+C-M-% x * RET - RET !

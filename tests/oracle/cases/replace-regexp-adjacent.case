@@ -1,0 +1,5 @@
+# A regexp's next match is found before replacing
+--- file t.txt
+<point>aaa
+--- keys
+C-M-% a RET a a RET !

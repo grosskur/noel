@@ -20,6 +20,7 @@ pub mod keymap;
 pub mod keymaps;
 pub mod killring;
 pub mod minibuffer;
+pub mod replace;
 pub mod settings;
 pub mod testing;
 pub mod window;

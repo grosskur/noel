@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "[foo] bar [Foo] baz [FOO] qux [foo]_bar [foo]bar\nsecond [foo] line, [fooo] and [fo].\nthird line: [foo] [foo] [foo].\n",
+  "point": 115,
+  "mark": 1,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Replaced 11 occurrences",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "foo bar Foo baz FOO qux foo_bar foobar\nsecond foo line, fooo and fo.\nthird line: foo foo foo.\n"
+  },
+  "minibuffer": null
+}

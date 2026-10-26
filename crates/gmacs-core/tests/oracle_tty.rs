@@ -262,3 +262,18 @@ fn long_message_matches_recording() {
     assert_eq!(screen, want.screen);
     assert_eq!(cursor, Some(want.cursor));
 }
+
+/// Prints a case's screen and attributes as gmacs renders them, for
+/// debugging: `CASE=name cargo test -p gmacs-core --test oracle_tty
+/// dump_case -- --ignored --nocapture`.
+#[test]
+#[ignore]
+fn dump_case() {
+    let name = std::env::var("CASE").unwrap();
+    let case = Case::load(&cases_dir().join(format!("{name}.case"))).unwrap();
+    let (screen, cursor, attrs) = run_case(&case);
+    println!("{screen}{cursor:?}");
+    for a in attrs {
+        println!("{} {}-{} {}", a.row, a.start, a.end, a.attrs);
+    }
+}

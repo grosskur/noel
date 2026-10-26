@@ -10,6 +10,7 @@ pub mod kill;
 pub mod mark;
 pub mod minibuf;
 pub mod motion;
+pub mod replace;
 pub mod scroll;
 pub mod search;
 pub mod settings_cmds;
@@ -20,7 +21,7 @@ use crate::cmd;
 use crate::command::{CmdFlags, CmdResult, CommandSpec, Commands, PrefixArg};
 use crate::editor::Editor;
 
-/// Registers every built-in command.
+/// Registers every built-in command, and the `qrr` alias.
 pub fn register_all(c: &mut Commands) {
     for group in [
         motion::commands(),
@@ -34,6 +35,7 @@ pub fn register_all(c: &mut Commands) {
         windows::commands(),
         scroll::commands(),
         search::commands(),
+        replace::commands(),
         minibuf::commands(),
         help::commands(),
         settings_cmds::commands(),
@@ -44,6 +46,9 @@ pub fn register_all(c: &mut Commands) {
             c.register(spec);
         }
     }
+    // The author's `(defalias 'qrr 'query-replace-regexp)`.
+    let qrr = c.lookup("query-replace-regexp").expect("registered");
+    c.aliases.insert("qrr".to_string(), qrr);
 }
 
 /// Commands Emacs binds to arrow keys, which move by characters or words

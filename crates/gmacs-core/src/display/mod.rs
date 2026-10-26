@@ -204,8 +204,9 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
     let rows = layout::rows_from(&ed.buf(b).text, start, height, &p);
     // Faces over ranges of text, lowest priority first.
     let visible = start..rows.last().map_or(start, |r| r.end);
-    let extra: Vec<(std::ops::Range<usize>, Face)> = ed
-        .isearch_faces(w, visible)
+    let mut extra_names = ed.isearch_faces(w, visible.clone());
+    extra_names.extend(ed.replace_faces(w, visible));
+    let extra: Vec<(std::ops::Range<usize>, Face)> = extra_names
         .into_iter()
         .map(|(r, f)| (r, ed.faces.face(f)))
         .collect();

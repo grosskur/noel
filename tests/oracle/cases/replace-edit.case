@@ -1,0 +1,7 @@
+# e edits the replacement
+--- file t.txt
+<point>foo bar Foo baz FOO qux foo_bar foobar
+second foo line, fooo and fo.
+third line: foo foo foo.
+--- keys
+M-% f o o RET b a r RET e

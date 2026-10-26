@@ -1,0 +1,8 @@
+# The FROM question offers the last pair
+--- file notes.txt
+<point>foo bar Foo baz FOO qux foo_bar foobar
+second foo line, fooo and fo.
+third line: foo foo foo.
+--- keys
+M-% f o o RET b a r RET q M-%
+--- size 80x24

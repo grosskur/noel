@@ -1,0 +1,7 @@
+# C-M-% with groups in the replacement
+--- file t.txt
+<point>foo bar Foo baz FOO qux foo_bar foobar
+second foo line, fooo and fo.
+third line: foo foo foo.
+--- keys
+C-M-% f \ ( o + \ ) RET < \ 1 > RET !

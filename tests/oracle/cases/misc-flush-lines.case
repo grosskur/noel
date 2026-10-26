@@ -1,0 +1,7 @@
+# flush-lines deletes matching lines
+--- file t.txt
+<point>foo bar Foo baz FOO qux foo_bar foobar
+second foo line, fooo and fo.
+third line: foo foo foo.
+--- keys
+C-n M-x f l u s h - l i n e s RET f o o o RET

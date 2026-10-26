@@ -260,9 +260,9 @@ region = { bg = "dark slate blue" }
         );
         assert_eq!(h.ed.get::<s::FillColumn>(), 70);
         assert!(h.ed.commands.lookup("ff").is_some());
-        assert_eq!(w.len(), 4, "{w:#?}");
+        assert_eq!(w.len(), 3, "{w:#?}");
         assert!(w.iter().any(|m| m.contains("no-such-setting")));
-        assert!(w.iter().any(|m| m.contains("query-replace-regexp")));
+        assert!(h.ed.commands.lookup("qrr").is_some());
         assert!(w.iter().any(|m| m.contains("no-such-command")));
         assert!(w.iter().any(|m| m.contains("tab-width")));
         assert_eq!(h.ed.faces.face("region").bg, Some((72, 61, 139)));

@@ -29,6 +29,9 @@ pub enum HistKind {
     /// `search-ring` and `regexp-search-ring`.
     Search,
     RegexpSearch,
+    /// The FROM question of `query-replace`: the `FROM → TO` pairs, then
+    /// `query-replace-history`, for one question.
+    QueryReplaceFrom,
     YesOrNo,
     KillRing,
 }

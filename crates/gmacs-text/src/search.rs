@@ -61,6 +61,26 @@ pub struct Match {
 }
 
 impl Match {
+    /// A match of `range` with no groups, as the match data is after a
+    /// replacement.
+    pub fn from_range(range: Range<usize>) -> Match {
+        Match {
+            groups: vec![Some(range)],
+        }
+    }
+
+    /// The match moved by `delta` bytes, after text before it changed.
+    pub fn shifted(&self, delta: isize) -> Match {
+        let mv = |p: usize| (p as isize + delta).max(0) as usize;
+        Match {
+            groups: self
+                .groups
+                .iter()
+                .map(|g| g.as_ref().map(|r| mv(r.start)..mv(r.end)))
+                .collect(),
+        }
+    }
+
     pub fn start(&self) -> usize {
         self.range().start
     }
