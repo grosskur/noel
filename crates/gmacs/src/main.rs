@@ -198,7 +198,21 @@ fn main() -> ExitCode {
         gmacs_core::config::show_warnings(&mut ed, &warnings);
     }
     visit_files(&mut ed, &args.files);
-    let code = ed.run();
+    // Commands and redisplay catch their own panics; a panic anywhere else
+    // in the command loop still saves what it can (design §22). The panic
+    // hook has already restored the terminal and printed the message.
+    let code = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| ed.run())) {
+        Ok(code) => code,
+        Err(panic) => {
+            let msg = panic
+                .downcast_ref::<&str>()
+                .map(|s| s.to_string())
+                .or_else(|| panic.downcast_ref::<String>().cloned())
+                .unwrap_or_else(|| "panic".into());
+            gmacs_core::files::record_crash(&mut ed, "the command loop", &msg);
+            70
+        }
+    };
     gmacs_core::files::delete_all_auto_saves(&mut ed);
     drop(ed);
     gmacs_tty::restore_terminal();

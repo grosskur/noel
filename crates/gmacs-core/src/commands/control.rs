@@ -633,11 +633,22 @@ pub fn debug_panic(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     Ok(())
 }
 
-// The oracle can't cover `debug-panic`, which Emacs doesn't have.
 #[cfg(test)]
 mod tests {
     use crate::testing::Harness;
 
+    // Suspending stops Emacs, so the oracle can't record what follows.
+    #[test]
+    fn suspend_frame_suspends_the_terminal() {
+        let mut h = Harness::new().file("a.txt", "abc\n");
+        h.type_keys("C-z C-x C-z x");
+        assert_eq!(h.frontend.state.borrow().suspends, 2);
+        assert_eq!(h.text(), "xabc\n");
+    }
+
+    // The oracle can't cover `debug-panic`, which Emacs doesn't have.
+
+    #[cfg(debug_assertions)]
     #[test]
     fn panics_are_caught() {
         let mut h = Harness::new().file("a.txt", "abc\n").keys("x");

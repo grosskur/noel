@@ -19,7 +19,7 @@ use crate::cmd;
 use crate::command::{CmdFlags, CmdResult, CommandSpec, Commands, PrefixArg};
 use crate::editor::Editor;
 
-/// Registers every built-in command, and the `qrr` alias.
+/// Registers every built-in command.
 pub fn register_all(c: &mut Commands) {
     for group in [
         motion::commands(),

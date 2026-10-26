@@ -1,0 +1,5 @@
+# M-x set-variable sets fill-column, and M-q then fills to it
+--- file t.txt
+<point>one two three four five six seven eight nine ten eleven twelve
+--- keys
+M-x set-variable RET fill-column RET 20 RET M-q
