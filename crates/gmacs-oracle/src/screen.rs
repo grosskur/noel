@@ -140,7 +140,8 @@ pub const TIME_MASK: &str = "<time>";
 
 /// Masks the clock and 1-minute load average that `display-time-mode`
 /// shows in every mode line (`... (Text) 6:33PM 0.93 -------`), so screens
-/// recorded at different times compare equal.
+/// recorded at different times compare equal. The load average is absent
+/// when it's low.
 ///
 /// The masked span starts at the clock, which follows the major mode's
 /// closing parenthesis and a space, and runs through the load average and
@@ -209,7 +210,7 @@ fn time_span(s: &[char]) -> Option<usize> {
     if digit(j) {
         j += 1;
     }
-    for want in [':', '#', '#', 'A', 'M', ' ', '#'] {
+    for want in [':', '#', '#', 'A', 'M'] {
         let ok = match want {
             '#' => digit(j),
             'A' => matches!(c(j), Some('A' | 'P')),
@@ -220,19 +221,24 @@ fn time_span(s: &[char]) -> Option<usize> {
         }
         j += 1;
     }
-    while digit(j) {
+    // The load average is missing while it's below
+    // `display-time-load-average-threshold`.
+    if c(j) == Some(' ') && (digit(j + 1) || cut(j + 1).is_some()) {
         j += 1;
-    }
-    for want in ['.', '#', '#'] {
-        let ok = if want == '#' {
-            digit(j)
-        } else {
-            c(j) == Some(want)
-        };
-        if !ok {
-            return cut(j);
+        while digit(j) {
+            j += 1;
         }
-        j += 1;
+        for want in ['.', '#', '#'] {
+            let ok = if want == '#' {
+                digit(j)
+            } else {
+                c(j) == Some(want)
+            };
+            if !ok {
+                return cut(j);
+            }
+            j += 1;
+        }
     }
     if c(j) == Some(' ') {
         j += 1;
@@ -240,7 +246,8 @@ fn time_span(s: &[char]) -> Option<usize> {
             j += 1;
         }
     }
-    Some(j)
+    // The dashes run to the window's edge.
+    cut(j)
 }
 
 #[cfg(test)]
@@ -255,6 +262,7 @@ mod tests {
             "6:33PM 0.93 -------",
             "12:33PM 0.93 ------",
             "9:05AM 10.25 -----",
+            "8:43AM ------------",
         ] {
             assert_eq!(
                 mask_screen(&format!("{ML}{time}\n")),
@@ -271,7 +279,12 @@ mod tests {
     #[test]
     fn keeps_dividers_in_place() {
         let right = "|-UUU:---  F1  b.txt    All";
-        for time in ["6:33PM 0.93 ---", "12:33PM 0.93 --", "12:33PM 10.93 -"] {
+        for time in [
+            "6:33PM 0.93 ---",
+            "12:33PM 0.93 --",
+            "12:33PM 10.93 -",
+            "6:33PM --------",
+        ] {
             assert_eq!(
                 mask_screen(&format!("{ML}{time}{right}")),
                 format!("{ML}<time> --------{right}")
@@ -298,6 +311,7 @@ mod tests {
             "(see note) 12 apples\n",
             "f(x) 10:30 meeting\n",
             "f(x) 10:30AM meeting\n",
+            "f(x) 10:30AM 0.93 meeting\n",
             "(1,0) 12:30PM\n",
             "no parens 6:33PM 0.93 ---\n",
         ] {
