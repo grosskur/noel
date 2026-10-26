@@ -1,0 +1,15 @@
+# C-M-SPC marks a sexp, again extends
+--- file main.go
+package main
+
+// a does things.
+func a() {
+	<point>f(x, [1, 2], "s(")
+}
+
+func b() int {
+	return 1
+}
+--- mode go-mode
+--- keys
+C-M-SPC C-M-SPC

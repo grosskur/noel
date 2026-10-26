@@ -1,0 +1,6 @@
+# show-paren-mode highlights when point is before an opening bracket
+--- file notes.txt
+Some (nested [text] here) and more.
+--- keys
+M-f C-f
+--- size 80x24

@@ -1,0 +1,19 @@
+{
+  "buffer": "x.py",
+  "text": "import os\n\ndef a(x):\n    return [x, (1, 2)]\n\n\nclass B:\n    def m(self):\n        return \"q(\"\n",
+  "point": 56,
+  "mark": 73,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "x.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "x.py": "import os\n\ndef a(x):\n    return [x, (1, 2)]\n\n\nclass B:\n    def m(self):\n        return \"q(\"\n"
+  },
+  "minibuffer": null
+}

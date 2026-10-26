@@ -1,0 +1,31 @@
+a (b c]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+-UU-:**-  F1  notes.txt      All   (1,7)      (Text) <time>
+Mismatched parentheses
+--- cursor 7 0
+--- attrs
+0 2-2 fg=7 bg=129
+0 6-6 fg=7 bg=129
+22 0-13 fg=0 bg=250
+22 14-25 fg=0 bg=250 bold
+22 26-79 fg=0 bg=250

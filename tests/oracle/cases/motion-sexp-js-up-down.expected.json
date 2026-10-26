@@ -1,0 +1,19 @@
+{
+  "buffer": "x.js",
+  "text": "const f = (a, b) => {\n  return g({ k: [a, b] });\n};\n\nfunction h() {}\n",
+  "point": 34,
+  "mark": 54,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "x.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "x.js": "const f = (a, b) => {\n  return g({ k: [a, b] });\n};\n\nfunction h() {}\n"
+  },
+  "minibuffer": null
+}

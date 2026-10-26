@@ -233,7 +233,27 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
             .filter(|(r, _)| r.start <= pos)
             .map(|(_, f)| f)
     };
-    let mut extra_names = ed.isearch_faces(w, visible.clone());
+    // show-paren-mode: the brackets at point in the selected window, once
+    // `show-paren-delay` has passed.
+    let mut extra_names = Vec::new();
+    if w == ed.selected
+        && b == ed.current
+        && ed.get::<s::ShowParenMode>()
+        && !ed.buf(b).mode.is_special()
+        && ed.paren_due.is_some_and(|t| std::time::Instant::now() >= t)
+        && let Some(m) = ed.structure().paren_match(pt)
+    {
+        let face = if m.mismatch {
+            "show-paren-mismatch"
+        } else {
+            "show-paren-match"
+        };
+        extra_names.push((m.here, face));
+        if let Some(there) = m.there {
+            extra_names.push((there, face));
+        }
+    }
+    extra_names.extend(ed.isearch_faces(w, visible.clone()));
     extra_names.extend(ed.replace_faces(w, visible));
     let extra: Vec<(std::ops::Range<usize>, Face)> = extra_names
         .into_iter()

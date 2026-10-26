@@ -1,0 +1,10 @@
+# C-M-d and C-M-u in JavaScript
+--- file x.js
+const f = (a, b) => {
+  return g({ k: [a, b] });
+};
+
+<point>function h() {}
+--- mode js-mode
+--- keys
+M-< C-n C-M-d C-M-d C-M-u

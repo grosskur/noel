@@ -1,0 +1,15 @@
+# C-M-e goes to the end of the defun
+--- file main.go
+package main
+
+// a does things.
+func a() {
+	f(x, <point>[1, 2], "s(")
+}
+
+func b() int {
+	return 1
+}
+--- mode go-mode
+--- keys
+C-M-e

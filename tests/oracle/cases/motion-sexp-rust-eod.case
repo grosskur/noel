@@ -1,0 +1,10 @@
+# C-M-e in Rust
+--- file main.rs
+fn a() {
+    let v = vec![1, 2];
+}
+<point>
+fn b() {}
+--- mode rust-mode
+--- keys
+C-M-b C-M-a C-M-e

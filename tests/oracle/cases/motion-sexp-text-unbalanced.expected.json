@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "a (b c\n",
+  "point": 2,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No next sexp",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "a (b c\n"
+  },
+  "minibuffer": null
+}

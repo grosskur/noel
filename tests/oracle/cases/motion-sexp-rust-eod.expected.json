@@ -1,0 +1,19 @@
+{
+  "buffer": "main.rs",
+  "text": "fn a() {\n    let v = vec![1, 2];\n}\n\nfn b() {}\n",
+  "point": 36,
+  "mark": 1,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "main.rs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "main.rs": "fn a() {\n    let v = vec![1, 2];\n}\n\nfn b() {}\n"
+  },
+  "minibuffer": null
+}

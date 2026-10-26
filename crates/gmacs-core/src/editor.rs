@@ -181,6 +181,11 @@ pub struct Editor {
     pub isearch: Option<crate::isearch::Isearch>,
     /// The last search's case folding (`isearch-last-case-fold-search`).
     pub last_isearch_case_fold: Option<crate::isearch::Fold>,
+    /// When `show-paren-mode` next highlights brackets: after
+    /// `show-paren-delay` (0.125 s) of idleness following a command.
+    pub paren_due: Option<Instant>,
+    /// The brackets have been shown since `paren_due` passed.
+    pub paren_shown: bool,
     /// What `query-replace` is highlighting while it asks.
     pub replace_highlight: Option<crate::replace::ReplaceHighlight>,
     /// `query-replace-defaults`: FROM and TO pairs, newest first.
@@ -315,6 +320,8 @@ impl Editor {
             isearch: None,
             last_isearch_case_fold: None,
             replace_highlight: None,
+            paren_due: None,
+            paren_shown: false,
             query_replace_defaults: Vec::new(),
             used_transient_map: None,
             loop_exit: None,
@@ -1033,6 +1040,11 @@ impl Editor {
         if let Some((_, t)) = &self.echo.temp_message {
             add(*t);
         }
+        if let Some(t) = self.paren_due
+            && t > Instant::now()
+        {
+            add(t);
+        }
         let timeout = self.get::<s::AutoSaveTimeout>();
         if timeout > 0 && crate::files::any_needs_auto_save(self) {
             add(self.clock.last_input + Duration::from_secs(timeout as u64));
@@ -1042,6 +1054,10 @@ impl Editor {
 
     pub(crate) fn run_timers(&mut self) {
         let now = Instant::now();
+        if self.paren_due.is_some_and(|t| now >= t) && !self.paren_shown {
+            self.paren_shown = true;
+            self.needs_redisplay = true;
+        }
         if now >= self.clock.next_time_update {
             self.update_clock();
             self.needs_redisplay = true;
@@ -1073,6 +1089,9 @@ impl Editor {
             self.echo.minibuffer_message = None;
         }
         self.echo.temp_message = None;
+        if self.paren_due.is_some() {
+            self.paren_due = Some(Instant::now());
+        }
         self.needs_redisplay = true;
     }
 
@@ -1422,6 +1441,10 @@ impl Editor {
             }
         }
         self.last_command = self.this_command;
+        if self.get::<s::ShowParenMode>() {
+            self.paren_due = Some(Instant::now() + Duration::from_millis(125));
+            self.paren_shown = false;
+        }
         // Keep point out of a minibuffer prompt and inside the buffer.
         self.needs_redisplay = true;
         // Trim undo lists.
@@ -1498,6 +1521,18 @@ impl Editor {
 
     // ----------------------------------------------------------------
     // Redisplay.
+
+    /// The current buffer's structure (design §15.6): its text, and its
+    /// syntax tree brought up to date, if it has one.
+    pub fn structure(&mut self) -> gmacs_syntax::Structure<'_> {
+        self.update_syntax();
+        let b = &self.buffers[self.current];
+        gmacs_syntax::Structure::new(
+            &b.text,
+            b.syntax.as_ref().and_then(|s| s.tree()),
+            b.mode.lang(),
+        )
+    }
 
     /// Brings each language buffer's syntax tree up to date before
     /// redisplay (design §15.3): 500 ms for a first parse, 50 ms after an

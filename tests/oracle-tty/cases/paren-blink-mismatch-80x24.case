@@ -1,0 +1,6 @@
+# Typing a mismatched closer
+--- file notes.txt
+a (b c
+--- keys
+C-e ]
+--- size 80x24

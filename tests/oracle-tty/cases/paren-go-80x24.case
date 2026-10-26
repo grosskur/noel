@@ -1,0 +1,11 @@
+# show-paren in Go, ignoring brackets in strings
+--- file main.go
+package main
+
+func f() {
+	g("(", x)
+}
+--- mode go-mode
+--- keys
+M-> C-p C-e
+--- size 80x24

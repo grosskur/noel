@@ -1,0 +1,6 @@
+# C-M-f over words and brackets in text mode
+--- file t.txt
+<point>The (quick [brown]) fox's tail.
+--- mode text-mode
+--- keys
+C-M-f C-M-f C-M-f C-M-f

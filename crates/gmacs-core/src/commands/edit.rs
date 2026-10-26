@@ -313,7 +313,44 @@ pub fn self_insert_command(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     if c == '\n' && ed.get::<s::ElectricIndentMode>() {
         electric_indent_after_newline(ed)?;
     }
+    if matches!(c, ')' | ']' | '}') && n > 0 {
+        blink_matching_open(ed);
+    }
     Ok(())
+}
+
+/// `blink-matching-open` after typing a closing bracket: with
+/// `show-paren-mode` on, nothing for an opener on the screen; one off the
+/// screen is shown as `Matches ...` for a while. A mismatch is a plain
+/// message.
+fn blink_matching_open(ed: &mut Editor) {
+    if !ed.get::<s::BlinkMatchingParen>() || ed.kmacro.depth > 0 {
+        return;
+    }
+    let pt = ed.point();
+    let Some(m) = ed.structure().matching_open(pt) else {
+        return;
+    };
+    let open = match m.there {
+        None => return ed.message("No matching parenthesis found"),
+        Some(_) if m.mismatch => return ed.message("Mismatched parentheses"),
+        Some(open) => open,
+    };
+    let w = ed.selected;
+    if crate::commands::motion::window_shows(ed, w, open.start) {
+        return;
+    }
+    let msg = format!("Matches {}", ed.structure().blink_context(open.start));
+    // `minibuffer-message` outside the minibuffer: shown without
+    // logging, until a key or `minibuffer-message-timeout`.
+    let secs = ed.get::<s::MinibufferMessageTimeout>().max(0) as u64;
+    let faces = vec![(0.."Matches ".len(), "shadow")];
+    ed.echo.message_faces = Some((msg.clone(), faces));
+    ed.echo.temp_message = Some((
+        msg,
+        std::time::Instant::now() + std::time::Duration::from_secs(secs),
+    ));
+    ed.needs_redisplay = true;
 }
 
 /// Inserts `c` `n` times, replacing text in Overwrite mode
@@ -1357,6 +1394,14 @@ fn transpose_subr_1(ed: &mut Editor, mut p1: (usize, usize), mut p2: (usize, usi
 }
 
 fn transpose_subr(ed: &mut Editor, mover: Mover, arg: i64) -> CmdResult {
+    transpose_subr_with(ed, &|ed: &mut Editor, x: i64| aux(ed, mover, x), arg)
+}
+
+/// What a `transpose-subr` mover gives: the two ends of a thing.
+pub type Aux<'a> = &'a dyn Fn(&mut Editor, i64) -> Result<(usize, usize), CmdError>;
+
+/// `transpose-subr` with a SPECIAL mover that returns both ends itself.
+pub fn transpose_subr_with(ed: &mut Editor, aux: Aux, arg: i64) -> CmdResult {
     if arg == 0 {
         // `save-excursion` keeps point in a marker across the edits.
         let pt = ed.point();
@@ -1365,12 +1410,12 @@ fn transpose_subr(ed: &mut Editor, mover: Mover, arg: i64) -> CmdResult {
             .text
             .add_marker(pt, gmacs_text::Insertion::StayBefore);
         let r = (|| {
-            let pos1 = aux(ed, mover, 1)?;
+            let pos1 = aux(ed, 1)?;
             let m = ed
                 .mark()
                 .ok_or_else(|| CmdError::user("No mark set in this buffer"))?;
             ed.set_point(m);
-            let pos2 = aux(ed, mover, 1)?;
+            let pos2 = aux(ed, 1)?;
             transpose_subr_1(ed, pos1, pos2)
         })();
         let p = ed.cur().text.marker_pos(save);
@@ -1380,16 +1425,16 @@ fn transpose_subr(ed: &mut Editor, mover: Mover, arg: i64) -> CmdResult {
         return crate::commands::mark::exchange_point_and_mark(ed, PrefixArg::None);
     }
     if arg > 0 {
-        let pos1 = aux(ed, mover, -1)?;
-        let pos2 = aux(ed, mover, arg)?;
+        let pos1 = aux(ed, -1)?;
+        let pos2 = aux(ed, arg)?;
         transpose_subr_1(ed, pos1, pos2)?;
         ed.set_point(pos2.0.max(pos1.0).max(pos2.0));
         // Point goes to the end of the second thing, as `(goto-char (car pos2))`.
         ed.set_point(pos2.0);
     } else {
-        let pos1 = aux(ed, mover, -1)?;
+        let pos1 = aux(ed, -1)?;
         ed.set_point(pos1.0);
-        let pos2 = aux(ed, mover, arg)?;
+        let pos2 = aux(ed, arg)?;
         transpose_subr_1(ed, pos1, pos2)?;
         let len1 = pos1.1.abs_diff(pos1.0);
         ed.set_point(pos2.0 + len1);

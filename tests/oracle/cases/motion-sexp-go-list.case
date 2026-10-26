@@ -1,0 +1,15 @@
+# C-M-n and C-M-p move over lists
+--- file main.go
+package main
+
+// a does things.
+func a() {
+	<point>f(x, [1, 2], "s(")
+}
+
+func b() int {
+	return 1
+}
+--- mode go-mode
+--- keys
+C-M-n C-M-n C-M-p

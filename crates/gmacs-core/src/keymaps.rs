@@ -321,6 +321,28 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("C-x C-;", "comment-line"),
         ("M-j", "default-indent-new-line"),
         ("C-M-j", "default-indent-new-line"),
+        // lisp/emacs-lisp/lisp.el, lisp/bindings.el.
+        ("C-M-f", "forward-sexp"),
+        ("C-M-<right>", "forward-sexp"),
+        ("C-M-b", "backward-sexp"),
+        ("C-M-<left>", "backward-sexp"),
+        ("C-M-k", "kill-sexp"),
+        ("C-M-DEL", "backward-kill-sexp"),
+        ("C-M-<backspace>", "backward-kill-sexp"),
+        ("C-M-SPC", "mark-sexp"),
+        ("C-M-@", "mark-sexp"),
+        ("C-M-t", "transpose-sexps"),
+        ("C-M-n", "forward-list"),
+        ("C-M-p", "backward-list"),
+        ("C-M-u", "backward-up-list"),
+        ("C-M-<up>", "backward-up-list"),
+        ("C-M-d", "down-list"),
+        ("C-M-<down>", "down-list"),
+        ("C-M-a", "beginning-of-defun"),
+        ("C-M-<home>", "beginning-of-defun"),
+        ("C-M-e", "end-of-defun"),
+        ("C-M-<end>", "end-of-defun"),
+        ("C-M-h", "mark-defun"),
     ] {
         bind(km, global, k, c);
     }

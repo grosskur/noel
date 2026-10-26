@@ -1,0 +1,6 @@
+# An unbalanced bracket in text mode
+--- file t.txt
+<point>a (b c
+--- mode text-mode
+--- keys
+C-M-f C-M-f

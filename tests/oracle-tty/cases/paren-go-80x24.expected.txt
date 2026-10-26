@@ -1,0 +1,36 @@
+package main
+
+func f() {
+    g("(", x)
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+-UU-:---  F1  main.go        All   (5,1)      (Go) <time>
+
+--- cursor 1 4
+--- attrs
+0 0-6 fg=14
+2 0-3 fg=14
+2 5-5 fg=117
+2 9-9 bg=68
+3 4-4 fg=117
+3 6-8 fg=216
+4 0-0 bg=68
+22 0-13 fg=0 bg=250
+22 14-25 fg=0 bg=250 bold
+22 26-79 fg=0 bg=250

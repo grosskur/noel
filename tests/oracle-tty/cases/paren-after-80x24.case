@@ -1,0 +1,6 @@
+# show-paren-mode highlights the brackets when point is after a closing one
+--- file notes.txt
+Some (nested [text] here) and more.
+--- keys
+C-e M-b M-b M-b C-b C-b
+--- size 80x24

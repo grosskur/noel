@@ -1,0 +1,15 @@
+# C-M-f over a call's name, then its arguments
+--- file main.go
+package main
+
+// a does things.
+func a() {
+	<point>f(x, [1, 2], "s(")
+}
+
+func b() int {
+	return 1
+}
+--- mode go-mode
+--- keys
+C-M-f C-M-f

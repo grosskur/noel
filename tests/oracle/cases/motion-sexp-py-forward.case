@@ -1,0 +1,14 @@
+# C-M-f in Python
+--- file x.py
+import os
+
+def a(x):
+    return [x, (1, 2)]
+
+
+<point>class B:
+    def m(self):
+        return "q("
+--- mode python-mode
+--- keys
+C-M-f C-M-f

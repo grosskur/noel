@@ -1,0 +1,19 @@
+{
+  "buffer": "main.go",
+  "text": "package main\n\n// a does things.\nfunc a() {\n\tf(x, [1, 2], \"s(\")\n}\n\nfunc b() int {\n\treturn 1\n}\n",
+  "point": 56,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "At bottom level",
+  "buffers": [
+    "main.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "main.go": "package main\n\n// a does things.\nfunc a() {\n\tf(x, [1, 2], \"s(\")\n}\n\nfunc b() int {\n\treturn 1\n}\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,15 @@
+# C-M-t transposes sexps
+--- file main.go
+package main
+
+// a does things.
+func a() {
+	f(x, <point>[1, 2], "s(")
+}
+
+func b() int {
+	return 1
+}
+--- mode go-mode
+--- keys
+C-M-f C-M-t
