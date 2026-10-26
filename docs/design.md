@@ -1155,12 +1155,40 @@ Initial table, aiming to look like the author's current Emacs:
 
 - with an active region, indent every line in it;
 - otherwise indent the current line, and if point was in the indentation,
-  move it to the first non-blank character.
+  move it to the first non-blank character;
+- for a cycling language (below), repeated `TAB` moves the line to the next
+  candidate column, wrapping around;
+- in a Makefile recipe, `TAB` inserts a tab (`insert-tab`);
+- with a prefix argument, the rest of the expression that starts on the
+  line moves by as much as the line did.
 
 `RET` inserts a newline and indents the new line (`electric-indent-mode`).
-`C-j` inserts a newline without indenting. Typing a character listed in the
-language's electric characters (e.g. `}`) reindents the line. `C-M-\` indents
-the region.
+Where the Emacs mode's indentation function can reindent (go-mode,
+rust-mode, js-mode, typescript-mode, json-mode, sh-mode, hcl-mode and
+terraform-mode), `RET` first reindents the line it ends; python-mode and
+CC Mode set `electric-indent-inhibit`, and the others use
+`indent-relative`, so they don't. `C-j` inserts a newline without
+indenting. Typing one of the language's electric characters reindents the
+line. They are those of the author's Emacs modes: `}`, `)` and `:` in Go;
+`}` in Rust; `{}():;,` in JavaScript and JSON; `{}[]` in HCL and Terraform;
+CC Mode's electric keys `{}():;,` in C (and `#`) and Protobuf; none
+elsewhere. In Python, as python-mode's own hook has it, only a colon ending
+a line that starts with `else`, `elif`, `except` or `finally` reindents
+it, and indenting such a line says which block it closes
+(`Closes if x:`).
+
+`C-M-\` (`indent-region`) indents each non-empty line in the region and
+says `Indenting region...done` (CC Mode: `Indenting region... done`). With
+a numeric argument, it indents each line to that column. A cycling line
+already at one of its candidates keeps it: python-mode and yaml-mode would
+move it to their deepest level, into the block above, which changes the
+program. In Python, the lines python-mode's `indent-region` skips are left
+alone too: those after a blank or comment line, and those that start,
+close or end a block.
+
+The edit is the one the Emacs mode makes: go-mode and CC Mode replace the
+whole indentation when its column is wrong; the others use
+`indent-line-to`, which keeps the whitespace that doesn't have to change.
 
 Indentation strategies, per language:
 
@@ -1175,11 +1203,15 @@ Indentation strategies, per language:
 
    Rule tables for Go, Rust, TypeScript/TSX/JavaScript, JSON and C are
    written for gmacs from each grammar's node types, not translated from
-   Emacs (§4), and tuned until the round-trip tests (§24.6) pass.
+   Emacs (§4), and tuned until the round-trip tests (§24.6) pass. Where
+   the formatters disagree with the author's Emacs modes (JavaScript's
+   offset of 2, where js-mode's `js-indent-level` is 4), the formatters
+   win.
 2. **Generic nesting**: indent is the indentation of the line where the
    innermost enclosing bracket node starts, plus `indent-offset`. A line
    that starts with a closing bracket lines up with the opening line. Used
-   for SQL, Protobuf, HCL, TOML, shell, and as a fallback.
+   for SQL (in `pg_format`'s layout, where sql-mode uses
+   `indent-relative`), Protobuf, HCL, TOML, shell, and as a fallback.
 3. **Cycling** (YAML, Python, Starlark): compute a list of plausible
    columns, best first. For Python-style languages: one level deeper after
    a line ending in `:`, then the previous line's indentation, then each
@@ -1188,19 +1220,33 @@ Indentation strategies, per language:
    through the list, as `yaml-mode` and `python-mode` do today.
 4. **None**: text mode uses `indent-relative`.
 
+Lines inside multi-line strings and comments keep their indentation,
+except the `*` lines of a block comment. In code that doesn't parse, the
+brackets around the line decide, unless the tree's only errors come after
+the line (a block being typed, closed by the parser with a missing
+bracket).
+
 Correctness is measured against the author's formatters (§24.6): for
 formatter-clean code, reindenting every line must change nothing.
 
 ### 15.6 Structure-aware commands
 
-- **Words and symbols**: each language defines its word characters (letters
-  and digits) and symbol characters (word characters plus `_`, plus `$` for
-  JS/TS). `M-f`/`M-b`/`M-d` move by words, so `M-f` stops inside `foo_bar`
-  as it does in Emacs's programming modes.
+- **Words and symbols**: word characters are letters, digits, and the
+  punctuation the Emacs mode's syntax table makes word constituents: `_`
+  and `$` in Go; `$` in Rust, C and Protobuf; `$` and `%` in YAML, JSON,
+  TOML, HCL, Starlark and Diff; `%` in Makefiles; `$`, `%` and `'` in text;
+  none in JavaScript/TypeScript, Python, shell and SQL. `M-f`/`M-b`/`M-d`
+  move by words, so `M-f` stops inside `foo_bar` except in Go. Symbol
+  characters are the word characters plus the symbol constituents of the
+  mode's syntax table: `_` everywhere, `$` in JS/TS, `=` in Rust, and more
+  in shell, SQL and Makefiles (the language table in `gmacs-syntax` lists
+  them).
 - **Sexps** (`C-M-f`, `C-M-b`, `C-M-k`, `C-M-SPC`, `C-M-t`, `C-M-u`, `C-M-d`):
   brackets and strings come from the syntax tree, which knows which
   brackets are code and which are in strings or comments. Everything else
-  is a symbol. Without a tree, fall back to scanning characters.
+  is a symbol. Without a tree, fall back to scanning characters. This is
+  the same in every language: python-mode's `forward-sexp-function`, which
+  moves over whole statements and blocks, isn't followed.
 - **Defuns** (`C-M-a`, `C-M-e`, `C-M-h`): per-language node types (Go
   `function_declaration` and `method_declaration`, Rust `function_item` and
   `impl_item`, and so on).
@@ -1213,14 +1259,31 @@ formatter-clean code, reindenting every line must change nothing.
   - Each language has single-line and block comment syntax.
 - **Paren matching** (`show-paren-mode`): when point is just before an
   opening bracket or just after a closing one, highlight both brackets after
-  `show-paren-delay` (0.125 s), using `show-paren-match`, or
+  `show-paren-delay` (0.125 s), using `show-paren-match`, or both in
   `show-paren-mismatch` if they don't match. Typing a closing bracket whose
   partner is off-screen shows "Matches `<line text>`" in the echo area
-  (`blink-matching-paren`).
-- **Filling** (`M-q`): fill the paragraph at point to `fill-column`.
-  Paragraphs are separated by blank lines. Inside a comment, the comment
-  prefix (`//`, `#`, `--`, ` *`) is detected and kept, and only the
-  comment's text is refilled. `C-x f` sets `fill-column`.
+  until the next key or `minibuffer-message-timeout`
+  (`blink-matching-paren`); a mismatch says "Mismatched parentheses", and
+  a closer with no opener "No matching parenthesis found".
+- **Filling**: `M-q` is `fill-paragraph` in text, YAML, TOML and Diff,
+  which fills the paragraph at or after point to `fill-column`. Paragraphs
+  are separated by blank lines; lines after the first take the second
+  line's prefix (blanks and list or quotation marks, as adaptive fill
+  finds them), and sentences that ended with two spaces or a line keep two
+  spaces. In programming modes `M-q` is `prog-fill-reindent-defun`: in a
+  comment or string, or before a `#` comment on the line, it fills the
+  paragraph there; elsewhere it reindents the defun around or before
+  point. In C and Protobuf it is CC Mode's `c-fill-paragraph`, which only
+  fills comments and strings.
+  - A line comment's paragraph is the lines with the same marker (`//`,
+    `///`, `#`, `--`) in the same column, up to a line with only the
+    marker; its text is refilled behind the marker. A comment after code
+    continues in its column.
+  - A block comment keeps `/*`, its ` * ` lines and `*/`; a string keeps
+    its quotes. A Python docstring's closing quotes go on a line of their
+    own after a blank one (python-mode's `pep-257` style).
+
+  `C-x f` sets `fill-column`.
 
 ## 16. isearch and query-replace
 
@@ -1592,8 +1655,10 @@ C-k C-k C-y C-y
   - Batch Emacs has no real window, so window and scrolling commands can't
     be tested here; use §24.5.
   - Prompts must be answered within the key sequence.
-  - Language-aware commands are tested with §24.6 and headless tests
-    instead, because Emacs `-Q` doesn't have the author's language modes.
+  - Emacs `-Q` doesn't have the author's language modes, so a case that
+    needs one names it (`--- mode go-mode`), and the harness loads it from
+    `~/.emacs.d/lisp` and applies the author's hooks for it. Indentation is
+    also checked against the formatters (§24.6).
 
 ### 24.5 Emacs terminal oracle
 

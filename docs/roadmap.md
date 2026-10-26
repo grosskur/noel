@@ -364,27 +364,28 @@ written for gmacs and checked against behavior.
 
 ### Work
 
-- [ ] `gmacs-syntax`:
+- [x] `gmacs-syntax`:
   - grammar registry (tier 1, then tier 2);
-  - language detection by mode cookie, file-name patterns, then shebang;
+  - language detection by mode cookie, then shebang, then file-name
+    patterns, as `set-auto-mode` orders them;
   - a `just sync-queries` recipe to vendor the crates' queries into
     `runtime/queries/`;
   - the TypeScript query concatenation (TS+JS, plus JSX for TSX);
   - proto's unexported queries; HCL highlights, written or taken from
     Helix;
   - a query override directory and `gmacs-reload-queries`.
-- [ ] Incremental parsing with time budgets, and background reparsing for
+- [x] Incremental parsing with time budgets, and background reparsing for
       large files (design §15.3).
-- [ ] Highlighting, with the capture-to-face table and longest-prefix
+- [x] Highlighting, with the capture-to-face table and longest-prefix
       fallback (design §15.4).
   - Tune each tier-1 language's queries so it looks like the author's
     current Emacs, compared side by side.
-- [ ] `show-paren-mode` and `blink-matching-paren`.
-- [ ] Comments: syntax per language, `comment-dwim`, `comment-line`,
+- [x] `show-paren-mode` and `blink-matching-paren`.
+- [x] Comments: syntax per language, `comment-dwim`, `comment-line`,
       `comment-region`, `uncomment-region`, `default-indent-new-line`.
-- [ ] Word and symbol characters per language; sexp, list and defun
+- [x] Word and symbol characters per language; sexp, list and defun
       motion (design §15.6).
-- [ ] Indentation engine (design §15.5):
+- [x] Indentation engine (design §15.5):
   - the rule DSL, and rule tables for Go, Rust,
     TypeScript/TSX/JavaScript, JSON and C, written from each grammar's
     node types;
@@ -392,8 +393,9 @@ written for gmacs and checked against behavior.
   - cycling for YAML, Python and Starlark;
   - Makefile recipe tabs;
   - electric indentation on `RET` and on electric characters.
-- [ ] Filling: `M-q` that understands comments; `set-fill-column`.
-- [ ] `M-x gmacs-inspect-syntax`: show the node path at point, for tuning
+- [x] Filling: `M-q` that understands comments and strings, and
+      reindents a defun in code; `set-fill-column`.
+- [x] `M-x gmacs-inspect-syntax`: show the node path at point, for tuning
       queries and rules.
 
 ### Commands
@@ -404,7 +406,7 @@ written for gmacs and checked against behavior.
 | Comments | `M-;` `comment-dwim`, `C-x C-;` `comment-line`, `M-j` `default-indent-new-line`, `M-x comment-region`, `M-x uncomment-region` |
 | Sexps and lists | `C-M-f` `forward-sexp`, `C-M-b` `backward-sexp`, `C-M-k` `kill-sexp`, `C-M-SPC`/`C-M-@` `mark-sexp`, `C-M-t` `transpose-sexps`, `C-M-u` `backward-up-list`, `C-M-d` `down-list`, `C-M-n` `forward-list`, `C-M-p` `backward-list` |
 | Defuns | `C-M-a` `beginning-of-defun`, `C-M-e` `end-of-defun`, `C-M-h` `mark-defun` |
-| Filling | `M-q` `fill-paragraph`, `C-x f` `set-fill-column` |
+| Filling | `M-q` `prog-fill-reindent-defun` in programming modes, `c-fill-paragraph` in C and Protobuf, `fill-paragraph` elsewhere; `C-x f` `set-fill-column` |
 
 ### Tests
 
@@ -413,8 +415,9 @@ written for gmacs and checked against behavior.
   match for rule-based languages and 95% for generic ones; review the
   failures and turn them into cases.
 - Highlight snapshots per language: the grid with faces, rendered as text.
-- Sexp, defun and comment cases per language, as headless tests, because
-  Emacs `-Q` doesn't have the author's language modes.
+- Sexp, defun, comment, indentation and filling cases per language, in
+  the batch oracle with the author's modes loaded (`--- mode`), and
+  headless tests for what the recordings miss.
 - Latency with syntax on, for 100 KB and 2 MB files (design §23).
 
 ### Exit criteria (M2)
