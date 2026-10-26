@@ -307,16 +307,21 @@ fn other_window_for_scrolling(ed: &Editor) -> Result<WindowId, CmdError> {
     Ok(leaves[(i + 1) % leaves.len()])
 }
 
+/// `C-M-v`: `scroll-up-command` in the other window, with the same
+/// treatment of point and the buffer edges.
 pub fn scroll_other_window(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let w = other_window_for_scrolling(ed)?;
     let n = scroll_amount(ed, w, arg);
-    scroll_lines(ed, w, n, false)
+    let preserve = ed.get::<s::ScrollPreserveScreenPosition>();
+    scroll_with_error_top_bottom(ed, w, n, preserve)
 }
 
+/// `C-M-S-v`: `scroll-down-command` in the other window.
 pub fn scroll_other_window_down(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let w = other_window_for_scrolling(ed)?;
     let n = scroll_amount(ed, w, arg);
-    scroll_lines(ed, w, -n, false)
+    let preserve = ed.get::<s::ScrollPreserveScreenPosition>();
+    scroll_with_error_top_bottom(ed, w, -n, preserve)
 }
 
 /// Scrolls the completions window a screenful, wrapping to the top at
