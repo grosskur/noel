@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "a\nb\n\n\nc\n",
+  "point": 1,
+  "mark": 9,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Indenting region...done",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "    a\nb\n  \n\nc\n"
+  },
+  "minibuffer": null
+}

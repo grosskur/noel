@@ -1,0 +1,19 @@
+{
+  "buffer": "main.go",
+  "text": "package main\n\nvar s = `a\n  b\n`\n",
+  "point": 28,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "main.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "main.go": "package main\n\nvar s = `a\n  b\n`\n"
+  },
+  "minibuffer": null
+}

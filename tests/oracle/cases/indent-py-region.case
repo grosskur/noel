@@ -1,0 +1,10 @@
+# C-M-\ fixes a Python line that no level allows
+--- file a.py
+def f(x):
+    if x:
+        g()
+   h()
+    return 1
+--- mode python-mode
+--- keys
+C-x h C-M-\

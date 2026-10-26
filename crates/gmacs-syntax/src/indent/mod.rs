@@ -107,6 +107,70 @@ pub fn indent_line(
     }
 }
 
+/// Whether typing `c`, which ends just before `pos`, reindents the line
+/// (`electric-indent-mode`): `c` is one of the language's electric
+/// characters. python-mode sets `electric-indent-inhibit` and reindents
+/// only a line that starts with `else`, `elif`, `except` or `finally`,
+/// when a colon ends it.
+pub fn electric(lang: Lang, text: &Text, pos: usize, c: char) -> bool {
+    if c == '\n' || !lang.info().electric.contains(c) {
+        return false;
+    }
+    match lang {
+        Lang::Python => cycle::electric_colon(text, pos),
+        _ => true,
+    }
+}
+
+/// Whether python-mode's `indent-region` leaves `line` (0-based) alone:
+/// a line after a blank one, or after a comment unless it is one too, and
+/// one that starts, closes or ends a block (`if`, `else`, `return`).
+pub fn region_skips(lang: Lang, text: &Text, line: usize) -> bool {
+    const KEYWORDS: &[&str] = &[
+        "def", "class", "if", "elif", "else", "try", "except", "finally", "for", "while", "with",
+        "match", "case", "async", "break", "continue", "pass", "raise", "return",
+    ];
+    if lang != Lang::Python || line >= text.line_count() {
+        return false;
+    }
+    let first = |l: usize| {
+        let start = skip_blanks(text, text.line_start(l));
+        (start, text.line_end(l))
+    };
+    let (start, end) = first(line);
+    let comment = text.byte_at(start) == Some(b'#');
+    if line > 0 {
+        let (p, pend) = first(line - 1);
+        if p == pend || (text.byte_at(p) == Some(b'#') && !comment) {
+            return true;
+        }
+    }
+    let mut word_end = start;
+    while word_end < end
+        && text
+            .byte_at(word_end)
+            .is_some_and(|b| b == b'_' || b.is_ascii_alphanumeric())
+    {
+        word_end += 1;
+    }
+    let word = text.slice_string(start..word_end);
+    KEYWORDS.contains(&word.as_str())
+        && (word != "async"
+            || ["def", "for", "with"]
+                .iter()
+                .any(|k| text.slice_string(word_end..end).trim_start().starts_with(k)))
+}
+
+/// For a Python line (0-based) that starts with `else`, `elif`, `except`
+/// or `finally`, the start of the block it closes at its current column,
+/// which python-mode names in a "Closes ..." message.
+pub fn closed_block(tree: &Tree, text: &Text, line: usize, opts: &IndentOptions) -> Option<usize> {
+    if line >= text.line_count() {
+        return None;
+    }
+    cycle::closed_block(&Cx::new(Lang::Python, tree, text, line, *opts))
+}
+
 /// The line being indented, and ways to look at the text around it.
 pub(crate) struct Cx<'a> {
     pub lang: Lang,

@@ -1,0 +1,9 @@
+# C-u 6 C-M-\ indents each line to column 6
+--- file t.txt
+a
+  b
+   
+
+        c
+--- keys
+C-x h C-u 6 C-M-\

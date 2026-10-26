@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "if true; then\n    echo a\n    for x in 1 2; do\n        echo $x\n    done\nfi\n",
+  "point": 1,
+  "mark": 75,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Indenting region...done",
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "if true; then\necho a\nfor x in 1 2; do\necho $x\ndone\nfi\n"
+  },
+  "minibuffer": null
+}

@@ -6,7 +6,7 @@
 #[path = "indent/common.rs"]
 mod common;
 
-use gmacs_syntax::{IndentOptions, Indentation, Lang, indent_line};
+use gmacs_syntax::{IndentOptions, Indentation, Lang, closed_block, electric, indent_line};
 use gmacs_text::Text;
 
 fn indent(lang: Lang, src: &str) -> Indentation {
@@ -211,6 +211,10 @@ fn c_lines() {
     );
     col(Lang::C, "int\nf (void)\n{\n  foo (a,\n@", 7);
     col(Lang::C, "int\nf (void)\n{\n  x = 1;\n@#ifdef A\n}\n", 0);
+    // A header whose body is still to come, before and after typing the
+    // body's brace, which the parser pairs with the function's.
+    col(Lang::C, "int\nf (void)\n{\n  if (x)\n@\n}\n", 4);
+    col(Lang::C, "int\nf (void)\n{\n  if (x)\n@{\n}\n", 4);
 }
 
 #[test]
@@ -254,6 +258,8 @@ fn shell_lines() {
 fn generic_lines() {
     col(Lang::Sql, "SELECT\n  a\n@FROM\n  t;\n", 0);
     col(Lang::Sql, "SELECT\n  a\nFROM\n@", 2);
+    // A list continues after a comma, though the tree ends there.
+    col(Lang::Sql, "SELECT\n  a,\n@\n", 2);
     col(
         Lang::Proto,
         "service S {\n  rpc R(A)\n@returns (B);\n}\n",
@@ -354,4 +360,31 @@ fn starlark_cycles() {
         &[8],
     );
     cycle(Lang::Starlark, "def f():\n@\n", &[4, 0]);
+}
+
+#[test]
+fn python_dedenters() {
+    // A colon ending a dedenter's line reindents it (python-mode's
+    // electric colon); other lines and other colons don't.
+    let src = "if x:\n    y\n    else:\n";
+    let text = Text::from_str(src);
+    let after = src.find("else:").unwrap() + "else:".len();
+    assert!(electric(Lang::Python, &text, after, ':'));
+    assert!(!electric(
+        Lang::Python,
+        &text,
+        src.find("x:").unwrap() + 2,
+        ':'
+    ));
+    let text2 = Text::from_str("if x:\n    y\nelsewhere = {a::\n");
+    assert!(!electric(Lang::Python, &text2, text2.len() - 1, ':'));
+    assert!(electric(Lang::Rust, &text, after, '}') && !electric(Lang::Rust, &text, after, ')'));
+    // The block an `else` closes is the deepest one not indented more.
+    let src = "for a in b:\n    if x:\n        y\n    else:\n        z\nelse:\n";
+    let tree = common::parse(Lang::Python, src);
+    let text = Text::from_str(src);
+    let opts = IndentOptions::new(Lang::Python, 8);
+    assert_eq!(closed_block(&tree, &text, 3, &opts), src.find("if x"));
+    assert_eq!(closed_block(&tree, &text, 5, &opts), Some(0));
+    assert_eq!(closed_block(&tree, &text, 2, &opts), None);
 }

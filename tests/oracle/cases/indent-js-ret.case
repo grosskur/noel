@@ -1,0 +1,7 @@
+# RET and } indent JavaScript as it is typed
+--- file a.js
+function f(x) {<point>
+}
+--- mode js-mode
+--- keys
+RET i f SPC ( x ) SPC { RET r e t u r n SPC 1 ; RET }

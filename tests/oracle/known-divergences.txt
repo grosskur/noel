@@ -2,3 +2,7 @@
 # Format: CASE-NAME  REASON. The test skips these and fails if one passes.
 undo-in-region  Undo within the region is not planned (design §8.4).
 motion-sexp-py-forward  python-mode's forward-sexp-function moves by statements and blocks; gmacs moves by syntax-tree sexps in every language.
+indent-js-ret  JavaScript indents by 2 (design §15.1); js-mode's js-indent-level is 4.
+indent-sql-ret  SQL indents in pg_format's layout (design §15.1), so a line after a select list's last item starts the next clause at column 0; sql-mode uses indent-relative.
+indent-py-region-dedent  python-mode's indent-region moves a statement after a block into the block, changing the program; gmacs keeps a line at any level the syntax allows (design §15.5).
+indent-yaml-region  yaml-mode's indent-region indents every line to its deepest level, nesting keys under the ones above; gmacs keeps a line at any level the syntax allows (design §15.5).

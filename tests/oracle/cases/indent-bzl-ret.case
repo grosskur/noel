@@ -1,0 +1,8 @@
+# RET in a BUILD file indents like the line before
+--- file BUILD
+go_library(
+    name = "a",<point>
+)
+--- mode bazel-mode
+--- keys
+RET s r c s SPC = SPC [ ] ,

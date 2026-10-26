@@ -1,0 +1,19 @@
+{
+  "buffer": "main.go",
+  "text": "package main\n\nfunc f(a int) {\n\tswitch a {\n\tcase 1:\n\t\tg()\n\tcase 2:\n\t}\n}\n",
+  "point": 66,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "main.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "main.go": "package main\n\nfunc f(a int) {\n\tswitch a {\n\tcase 1:\n\t\tg()\n\t\t\n\t}\n}\n"
+  },
+  "minibuffer": null
+}

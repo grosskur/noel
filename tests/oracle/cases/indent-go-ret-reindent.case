@@ -1,0 +1,10 @@
+# RET reindents the line it ends in Go
+--- file main.go
+package main
+
+func f() {
+      x := 1<point>
+}
+--- mode go-mode
+--- keys
+RET

@@ -1,0 +1,18 @@
+# C-M-\ indents a Go function
+--- file main.go
+package main
+
+func f(a int) int {
+if a > 0 {
+switch a {
+case 1:
+return 2
+default:
+return 3
+}
+}
+    return 0
+}
+--- mode go-mode
+--- keys
+C-x h C-M-\

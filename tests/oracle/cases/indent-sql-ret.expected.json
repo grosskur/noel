@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sql",
+  "text": "SELECT\n  a,\n  b\n  \n",
+  "point": 19,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sql",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sql": "SELECT\n  a,\n"
+  },
+  "minibuffer": null
+}

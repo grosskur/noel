@@ -1,0 +1,7 @@
+# A line inside brackets lines up after the bracket
+--- file a.py
+x = f(a,
+<point>b)
+--- mode python-mode
+--- keys
+TAB

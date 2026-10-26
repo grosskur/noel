@@ -1,0 +1,19 @@
+{
+  "buffer": "lib.rs",
+  "text": "impl Foo {\n    fn f(&self, x: u32) -> u32 {\n        match x {\n            0 => 1,\n            _ => {\n                2\n            }\n        }\n    }\n}\n",
+  "point": 1,
+  "mark": 152,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Indenting region...done",
+  "buffers": [
+    "lib.rs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "lib.rs": "impl Foo {\nfn f(&self, x: u32) -> u32 {\nmatch x {\n0 => 1,\n_ => {\n2\n}\n}\n}\n}\n"
+  },
+  "minibuffer": null
+}

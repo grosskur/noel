@@ -198,7 +198,19 @@ and :keys."
     (require (intern (replace-regexp-in-string "-mode\\'" "" (symbol-name mode))) nil t)
     (unless (fboundp mode)
       (require mode)))
-  (funcall mode))
+  (funcall mode)
+  (harness--author-mode-hook mode))
+
+(defun harness--author-mode-hook (mode)
+  "Do what the author's init.el hooks do in MODE, where it affects editing."
+  (pcase mode
+    ('typescript-mode (setq typescript-indent-level 2))
+    ('yaml-mode (define-key yaml-mode-map "\C-m" #'newline-and-indent))
+    ('protobuf-mode
+     (c-add-style "my-style" '((c-basic-offset . 2) (indent-tabs-mode . nil)) t))
+    ('json-mode
+     (setq-local js-indent-level 2)
+     (setq tab-width 2))))
 
 (defun harness--parse-keys (keys)
   "The events for KEYS, in `kbd' notation.

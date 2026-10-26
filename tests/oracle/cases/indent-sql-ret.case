@@ -1,0 +1,7 @@
+# RET indents SQL like the line before
+--- file a.sql
+SELECT
+  a,<point>
+--- mode sql-mode
+--- keys
+RET b RET

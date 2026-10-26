@@ -1,0 +1,9 @@
+# C-M-\ indents a whitespace-only line but not an empty one
+--- file t.txt
+    a
+b
+  
+
+c
+--- keys
+C-x h C-M-\

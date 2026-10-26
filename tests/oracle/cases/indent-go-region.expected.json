@@ -1,0 +1,19 @@
+{
+  "buffer": "main.go",
+  "text": "package main\n\nfunc f(a int) int {\n\tif a > 0 {\n\t\tswitch a {\n\t\tcase 1:\n\t\t\treturn 2\n\t\tdefault:\n\t\t\treturn 3\n\t\t}\n\t}\n    return 0\n}\n",
+  "point": 1,
+  "mark": 127,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Indenting region...done",
+  "buffers": [
+    "main.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "main.go": "package main\n\nfunc f(a int) int {\nif a > 0 {\nswitch a {\ncase 1:\nreturn 2\ndefault:\nreturn 3\n}\n}\n    return 0\n}\n"
+  },
+  "minibuffer": null
+}

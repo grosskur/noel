@@ -1,0 +1,9 @@
+# Repeated TAB cycles a Python line through its levels
+--- file a.py
+def f(x):
+    if x:
+        g()
+<point>h()
+--- mode python-mode
+--- keys
+TAB TAB TAB TAB

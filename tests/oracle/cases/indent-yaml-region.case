@@ -1,0 +1,10 @@
+# C-M-\ in YAML indents each line to its deepest level
+--- file a.yml
+a:
+  b: 1
+c: 2
+d:
+   e: 3
+--- mode yaml-mode
+--- keys
+C-x h C-M-\

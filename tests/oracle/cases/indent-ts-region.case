@@ -1,0 +1,15 @@
+# C-M-\ indents TypeScript
+--- file a.ts
+interface A {
+x: number;
+}
+class B {
+f(): void {
+if (a) {
+g();
+}
+}
+}
+--- mode typescript-mode
+--- keys
+C-x h C-M-\

@@ -1,0 +1,19 @@
+{
+  "buffer": "lib.rs",
+  "text": "fn f() {\n    g(\n        a,\n        b,\n    );\n}\n",
+  "point": 25,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "lib.rs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "lib.rs": "fn f() {\n    g(\na,\n        b,\n    );\n}\n"
+  },
+  "minibuffer": null
+}

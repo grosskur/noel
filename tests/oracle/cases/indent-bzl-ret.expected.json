@@ -1,0 +1,19 @@
+{
+  "buffer": "BUILD",
+  "text": "go_library(\n    name = \"a\",\n    srcs = [],\n)\n",
+  "point": 43,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "BUILD",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "BUILD": "go_library(\n    name = \"a\",\n)\n"
+  },
+  "minibuffer": null
+}

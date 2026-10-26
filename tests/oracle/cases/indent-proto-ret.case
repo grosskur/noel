@@ -1,0 +1,7 @@
+# RET and } indent a Protobuf message
+--- file a.proto
+message A {<point>
+}
+--- mode protobuf-mode
+--- keys
+RET i n t 3 2 SPC x SPC = SPC 1 ; RET }

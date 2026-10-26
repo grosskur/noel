@@ -1,0 +1,19 @@
+{
+  "buffer": "a.py",
+  "text": "x = f(a,\n      b)\n",
+  "point": 16,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.py": "x = f(a,\nb)\n"
+  },
+  "minibuffer": null
+}

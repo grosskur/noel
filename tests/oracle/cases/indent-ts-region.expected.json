@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "interface A {\n  x: number;\n}\nclass B {\n  f(): void {\n    if (a) {\n      g();\n    }\n  }\n}\n",
+  "point": 1,
+  "mark": 90,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Indenting region...done",
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "interface A {\nx: number;\n}\nclass B {\nf(): void {\nif (a) {\ng();\n}\n}\n}\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,19 @@
+{
+  "buffer": "main.go",
+  "text": "package main\n\nfunc main() {\n\tif true {\n\t\tfmt.Println(\"hi\")\n\t}\n}\n",
+  "point": 46,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "main.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "main.go": "package main\n\nfunc main() {\n\tif true {\n    fmt.Println(\"hi\")\n\t}\n}\n"
+  },
+  "minibuffer": null
+}

@@ -10,7 +10,7 @@ pub mod queries;
 pub mod structure;
 
 pub use highlight::{Span, face_for_capture, highlight};
-pub use indent::{IndentOptions, Indentation, indent_line};
+pub use indent::{IndentOptions, Indentation, closed_block, electric, indent_line, region_skips};
 pub use language::{Detected, IndentStrategy, LANGUAGES, Lang, Language, detect};
 pub use parse::{Notifier, SyntaxState, should_parse};
 pub use queries::{

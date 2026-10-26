@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "function f(x) {\n    if (x) {\n        return 1;\n    }\n}\n",
+  "point": 53,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "function f(x) {\n}\n"
+  },
+  "minibuffer": null
+}

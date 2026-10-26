@@ -1,0 +1,11 @@
+# Arguments on their own lines indent one level
+--- file lib.rs
+fn f() {
+    g(
+<point>a,
+        b,
+    );
+}
+--- mode rust-mode
+--- keys
+TAB

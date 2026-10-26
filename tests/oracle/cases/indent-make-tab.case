@@ -1,0 +1,7 @@
+# TAB in a Makefile recipe inserts a tab
+--- file Makefile
+all: x
+<point>
+--- mode makefile-gmake-mode
+--- keys
+TAB e c h o

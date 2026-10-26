@@ -1,0 +1,19 @@
+{
+  "buffer": "a.py",
+  "text": "def f(x):\n    if x:\n        g()\n    else:\n",
+  "point": 42,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Closes if x:",
+  "buffers": [
+    "a.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.py": "def f(x):\n    if x:\n        g()\n        \n"
+  },
+  "minibuffer": null
+}

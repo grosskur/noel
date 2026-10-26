@@ -178,6 +178,7 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("C-x C-t", "transpose-lines"),
         ("C-x C-o", "delete-blank-lines"),
         ("C-x TAB", "indent-rigidly"),
+        ("C-M-\\", "indent-region"),
         ("C-x =", "what-cursor-position"),
         ("C-x f", "set-fill-column"),
         ("C-x ~", "not-modified"),

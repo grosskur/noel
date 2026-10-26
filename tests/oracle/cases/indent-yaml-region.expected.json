@@ -1,0 +1,19 @@
+{
+  "buffer": "a.yml",
+  "text": "  a:\n    b: 1\n    c: 2\n    d:\n      e: 3\n",
+  "point": 1,
+  "mark": 42,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Indenting region...done",
+  "buffers": [
+    "a.yml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.yml": "a:\n  b: 1\nc: 2\nd:\n   e: 3\n"
+  },
+  "minibuffer": null
+}

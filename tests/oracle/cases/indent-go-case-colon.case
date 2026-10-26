@@ -1,0 +1,14 @@
+# Typing a case label's colon dedents it
+--- file main.go
+package main
+
+func f(a int) {
+	switch a {
+	case 1:
+		g()
+		<point>
+	}
+}
+--- mode go-mode
+--- keys
+c a s e SPC 2 :

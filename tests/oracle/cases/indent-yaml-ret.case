@@ -1,0 +1,7 @@
+# RET after a mapping key indents a level in YAML
+--- file a.yml
+a:
+  b:<point>
+--- mode yaml-mode
+--- keys
+RET c : SPC 1 RET

@@ -15,6 +15,7 @@
 //! that opens a mapping, a sequence item with a key, or a block scalar,
 //! followed by each level out from it.
 
+use gmacs_text::Text;
 use tree_sitter::Node;
 
 use super::{Bracket, Cx, Indentation, bracket, children, generic};
@@ -61,7 +62,7 @@ pub(crate) fn python(cx: &Cx) -> Indentation {
         && let Some(word) = first_word(cx)
         && let Some(openers) = dedenter_openers(word)
     {
-        let mut cands = block_columns(cx, openers);
+        let mut cands: Vec<usize> = blocks(cx, openers).into_iter().map(|(_, c)| c).collect();
         if cands.is_empty() {
             cands.push(0);
         }
@@ -205,11 +206,32 @@ fn first_word(cx: &Cx) -> Option<String> {
     (pos > cx.bol).then(|| cx.text.slice_string(cx.bol..pos))
 }
 
+/// Whether a colon typed just before `pos` reindents the line, as
+/// python-mode's `python-indent-post-self-insert-function` has it: at the
+/// end of a line that starts with a dedenter, after anything but another
+/// colon.
+pub(crate) fn electric_colon(text: &Text, pos: usize) -> bool {
+    if pos < 2 || text.byte_at(pos - 2) == Some(b':') || text.eol(pos) != pos {
+        return false;
+    }
+    let bol = super::skip_blanks(text, text.bol(pos));
+    let mut end = bol;
+    while text.byte_at(end).is_some_and(|b| b.is_ascii_alphabetic()) {
+        end += 1;
+    }
+    let word = text.slice_string(bol..end);
+    end > bol
+        && !text
+            .byte_at(end)
+            .is_some_and(|b| b == b'_' || b.is_ascii_alphanumeric())
+        && dedenter_openers(word).is_some()
+}
+
 /// For a line starting with a dedenter, the keywords of the blocks it can
 /// close.
 fn dedenter_openers(word: String) -> Option<&'static [&'static str]> {
     Some(match word.as_str() {
-        "else" => &["if", "elif", "for", "while", "try", "except"],
+        "else" => &["if", "elif", "for", "while", "except"],
         "elif" => &["if", "elif"],
         "except" => &["try", "except"],
         "finally" => &["try", "except", "else"],
@@ -217,9 +239,21 @@ fn dedenter_openers(word: String) -> Option<&'static [&'static str]> {
     })
 }
 
-/// The columns of the blocks before the line, each level out, that start
-/// with one of `openers` and aren't closed yet, deepest first.
-fn block_columns(cx: &Cx, openers: &[&str]) -> Vec<usize> {
+/// For a line starting with a dedenter, the start of the block it closes
+/// at its current column: the deepest one not indented more than it.
+pub(crate) fn closed_block(cx: &Cx) -> Option<usize> {
+    let openers = dedenter_openers(first_word(cx)?)?;
+    let col = cx.current();
+    blocks(cx, openers)
+        .into_iter()
+        .find(|&(_, c)| c <= col)
+        .map(|(pos, _)| pos)
+}
+
+/// The first non-blank positions and columns of the blocks before the
+/// line, each level out, that start with one of `openers` and aren't
+/// closed yet, deepest first.
+fn blocks(cx: &Cx, openers: &[&str]) -> Vec<(usize, usize)> {
     let mut cands = Vec::new();
     let mut limit = usize::MAX;
     for l in (0..cx.line).rev() {
@@ -247,7 +281,7 @@ fn block_columns(cx: &Cx, openers: &[&str]) -> Vec<usize> {
         }
         let word = cx.text.slice_string(first..pos);
         if openers.contains(&word.as_str()) {
-            cands.push(indent);
+            cands.push((first, indent));
         }
         if indent == 0 {
             break;

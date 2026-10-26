@@ -18,6 +18,7 @@ const GROUPS: &[&str] = &[
     "undo",
     "case",
     "transpose",
+    "indent",
     "arg",
     "macro",
     "info",

@@ -1,0 +1,7 @@
+# TAB with an active region indents each line like the one before
+--- file t.txt
+  first
+<point>second
+  <eof>
+--- keys
+C-x h TAB

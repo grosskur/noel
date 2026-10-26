@@ -1,0 +1,12 @@
+# TAB keeps point on the same text
+--- file main.go
+package main
+
+func main() {
+	if true {
+    fmt.<point>Println("hi")
+	}
+}
+--- mode go-mode
+--- keys
+TAB

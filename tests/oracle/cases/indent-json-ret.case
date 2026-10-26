@@ -1,0 +1,7 @@
+# RET and } indent JSON as it is typed
+--- file a.json
+{<point>
+}
+--- mode json-mode
+--- keys
+RET " a " : SPC [ RET 1 RET ] RET

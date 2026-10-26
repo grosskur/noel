@@ -1,0 +1,15 @@
+# C-M-\ indents a Rust impl
+--- file lib.rs
+impl Foo {
+fn f(&self, x: u32) -> u32 {
+match x {
+0 => 1,
+_ => {
+2
+}
+}
+}
+}
+--- mode rust-mode
+--- keys
+C-x h C-M-\

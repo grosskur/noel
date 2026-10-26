@@ -1,0 +1,9 @@
+# RET and } indent Go code as it is typed
+--- file main.go
+package main
+
+func f() {<point>
+}
+--- mode go-mode
+--- keys
+RET i f SPC x SPC { RET y ( ) RET }

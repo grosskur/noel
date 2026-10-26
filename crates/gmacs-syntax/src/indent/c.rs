@@ -52,6 +52,7 @@ pub(crate) static TABLE: Table = Table {
     align_in_parens: true,
     rules: &[
         rule(Pred(preprocessor_line), Column0, Lvl(0)),
+        rule(Pred(awaits_body), Fn(awaiting_header), Lvl(1)),
         rule(node_is(&["}"]), Fn(brace_base), Lvl(0)),
         rule(parent_is(&["translation_unit"]), Column0, Lvl(0)),
         // A line inside parentheses lines up after the opening one.
@@ -85,6 +86,37 @@ pub(crate) static TABLE: Table = Table {
         rule(Always, ParentBol, Lvl(1)),
     ],
 };
+
+/// On a blank line, the statement header just before it whose body is
+/// still to come: `if (x)` with nothing after it yet, which the parser
+/// completes with a missing `;`.
+fn awaiting<'a>(cx: &Cx<'a>) -> Option<Node<'a>> {
+    if !cx.blank {
+        return None;
+    }
+    let end = cx.text.line_end(cx.prev_nonblank_line()?);
+    let mut n = Some(cx.smallest_at(end.checked_sub(1)?));
+    while let Some(node) = n {
+        if SUBSTATEMENTS.contains(&node.kind()) && node.kind() != "case_statement" {
+            let body = node.named_child(node.named_child_count().checked_sub(1)? as u32)?;
+            let missing = body.is_missing()
+                || body.kind() == "expression_statement"
+                    && body.child_count() == 1
+                    && body.child(0).is_some_and(|c| c.is_missing());
+            return missing.then_some(node);
+        }
+        n = node.parent();
+    }
+    None
+}
+
+fn awaits_body(_: &Site, cx: &Cx) -> bool {
+    awaiting(cx).is_some()
+}
+
+fn awaiting_header(_: &Site, cx: &Cx) -> Option<usize> {
+    Some(cx.bol_column(awaiting(cx)?.start_byte()))
+}
 
 fn preprocessor_line(_: &Site, cx: &Cx) -> bool {
     !cx.blank && cx.text.byte_at(cx.bol) == Some(b'#')

@@ -1,0 +1,19 @@
+{
+  "buffer": "Makefile",
+  "text": "all: x\n\techo\n",
+  "point": 13,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "Makefile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Makefile": "all: x\n\n"
+  },
+  "minibuffer": null
+}

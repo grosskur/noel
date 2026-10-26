@@ -1,0 +1,9 @@
+# Repeated TAB backs a YAML line out a level at a time
+--- file a.yml
+a:
+  b:
+    c: 1
+<point>d: 2
+--- mode yaml-mode
+--- keys
+TAB TAB TAB TAB

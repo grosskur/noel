@@ -1,0 +1,19 @@
+{
+  "buffer": "main.rs",
+  "text": "fn main() {\n    let x = 1;\n    if x {\n        y();\n    }\n}\n",
+  "point": 57,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "main.rs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "main.rs": "fn main() {\n}\n"
+  },
+  "minibuffer": null
+}

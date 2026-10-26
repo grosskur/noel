@@ -1,0 +1,9 @@
+# Typing else: dedents it to its if
+--- file a.py
+def f(x):
+    if x:
+        g()
+        <point>
+--- mode python-mode
+--- keys
+e l s e :

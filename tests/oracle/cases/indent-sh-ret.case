@@ -1,0 +1,8 @@
+# RET reindents a shell fi
+--- file a.sh
+if true; then
+    echo a
+    fi<point>
+--- mode sh-mode
+--- keys
+RET

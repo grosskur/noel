@@ -1,0 +1,10 @@
+# TAB leaves a line in a raw string alone
+--- file main.go
+package main
+
+var s = `a
+  <point>b
+`
+--- mode go-mode
+--- keys
+TAB

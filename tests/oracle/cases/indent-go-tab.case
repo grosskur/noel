@@ -1,0 +1,13 @@
+# TAB indents a Go line by the syntax tree
+--- file main.go
+package main
+
+func main() {
+<point>x := 1
+	if x > 0 {
+		x++
+	}
+}
+--- mode go-mode
+--- keys
+TAB

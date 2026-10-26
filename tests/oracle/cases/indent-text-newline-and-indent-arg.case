@@ -1,0 +1,5 @@
+# newline-and-indent with an argument indents each new line
+--- file t.txt
+    abc<point>
+--- keys
+C-u 2 M-x newline-and-indent RET

@@ -1,0 +1,13 @@
+# C-u TAB moves the block with its first line
+--- file main.go
+package main
+
+func f() {
+<point>if true {
+	g()
+	h()
+}
+}
+--- mode go-mode
+--- keys
+C-u TAB

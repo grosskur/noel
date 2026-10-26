@@ -1,0 +1,10 @@
+# Typing { on its own line indents it in the GNU style
+--- file a.c
+int
+f (int x)
+{
+  if (x)<point>
+}
+--- mode c-mode
+--- keys
+RET {

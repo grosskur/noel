@@ -47,6 +47,10 @@ pub(crate) struct Nesting {
     /// The tree shows that, except on a blank line, which ends the
     /// statement; with no `continuation`, this is how lines continue.
     pub backslash: bool,
+    /// A blank line after one that ends with `,` continues a list there,
+    /// lined up with that line: SQL's select lists, which the tree ends at
+    /// the comma.
+    pub comma: bool,
 }
 
 /// How a line that continues a node started on an earlier line is
@@ -73,6 +77,7 @@ pub(crate) static BRACKETS: Nesting = Nesting {
     keep: &[],
     continuation: Continuation::None,
     backslash: false,
+    comma: false,
     openers: &[],
 };
 
@@ -105,6 +110,7 @@ static BASH: Nesting = Nesting {
     ],
     continuation: Continuation::Innermost(1),
     backslash: true,
+    comma: false,
     openers: &["then", "do", "else", "in"],
 };
 
@@ -118,6 +124,7 @@ static HCL: Nesting = Nesting {
     keep: &["heredoc_template", "comment", "quoted_template"],
     continuation: Continuation::Innermost(1),
     backslash: false,
+    comma: false,
     openers: &[],
 };
 
@@ -143,6 +150,7 @@ static PROTO: Nesting = Nesting {
     keep: &["comment", "string"],
     continuation: Continuation::Innermost(2),
     backslash: false,
+    comma: false,
     openers: &[],
 };
 
@@ -156,6 +164,7 @@ static TOML: Nesting = Nesting {
     keep: &["string", "comment"],
     continuation: Continuation::None,
     backslash: false,
+    comma: false,
     openers: &[],
 };
 
@@ -190,6 +199,7 @@ static SQL: Nesting = Nesting {
     keep: &["comment", "marginalia", "literal"],
     continuation: Continuation::Outermost(1),
     backslash: false,
+    comma: true,
     openers: &[
         "keyword_select",
         "keyword_from",
@@ -212,6 +222,7 @@ static MAKE: Nesting = Nesting {
     keep: &["comment"],
     continuation: Continuation::None,
     backslash: true,
+    comma: false,
     openers: &[],
 };
 
@@ -260,6 +271,13 @@ pub(crate) fn column(cx: &Cx, nest: &Nesting) -> usize {
         && nest.openers.contains(&t.kind())
     {
         return cx.bol_column(t.start_byte()) + level;
+    }
+    if nest.comma
+        && cx.blank
+        && let Some(t) = last_token_before(cx.root, cx.start)
+        && t.kind() == ","
+    {
+        return cx.bol_column(t.start_byte());
     }
     // A blank line after a line ending with `\` continues it: the tree
     // can't tell, since the blank line ends the statement.
@@ -429,7 +447,9 @@ fn token_bracket(node: Node) -> Option<Bracket> {
 /// With `align_in_parens`, a line in parentheses lines up just after the
 /// opening one, as in GNU C.
 pub(crate) fn recover(cx: &Cx, align_in_parens: bool) -> Option<usize> {
-    if !cx.root.has_error() {
+    // Brackets the parser closed with a missing one after the line, as
+    // while typing a block, leave the tree right about the line.
+    if !error_before(cx.root, cx.text.line_end(cx.line)) {
         return None;
     }
     // A line after a broken line that ends with an operator continues it.
@@ -504,6 +524,18 @@ fn continues(token: Node) -> bool {
 }
 
 /// The last token that ends at or before `pos`, other than comments.
+/// Whether `node` has an error, or a missing node, that starts before
+/// `pos`.
+fn error_before(node: Node, pos: usize) -> bool {
+    if !node.has_error() || node.start_byte() >= pos {
+        return false;
+    }
+    if node.is_error() || node.is_missing() {
+        return true;
+    }
+    children(node).any(|c| error_before(c, pos))
+}
+
 pub(crate) fn last_token_before(node: Node, pos: usize) -> Option<Node> {
     for c in children(node).rev() {
         // Comments are extras; so are the ERROR nodes around tokens the

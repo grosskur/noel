@@ -1,0 +1,11 @@
+# C-M-\ in Python moves a statement after a block into the block
+--- file a.py
+def f(x):
+    if x:
+        y = 1
+    z = 2
+   w = 3
+    return z
+--- mode python-mode
+--- keys
+C-x h C-M-\

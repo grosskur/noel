@@ -75,6 +75,17 @@
 
 ;;; Visit the case's file.
 
+(defun harness--author-mode-hook (mode)
+  "Do what the author's init.el hooks do in MODE, where it affects editing."
+  (pcase mode
+    ('typescript-mode (setq typescript-indent-level 2))
+    ('yaml-mode (define-key yaml-mode-map "\C-m" #'newline-and-indent))
+    ('protobuf-mode
+     (c-add-style "my-style" '((c-basic-offset . 2) (indent-tabs-mode . nil)) t))
+    ('json-mode
+     (setq-local js-indent-level 2)
+     (setq tab-width 2))))
+
 (let ((file (getenv "GMACS_ORACLE_FILE"))
       (point (getenv "GMACS_ORACLE_POINT"))
       (mark (getenv "GMACS_ORACLE_MARK"))
@@ -90,7 +101,8 @@
               (add-to-list 'load-path (expand-file-name "rust-mode" lisp))))
           (require (intern (replace-regexp-in-string "-mode\\'" "" mode)) nil t)
           (unless (fboundp m) (require m)))
-        (funcall m)))
+        (funcall m)
+        (harness--author-mode-hook m)))
     (delete-other-windows)
     (when (and mark (not (string-empty-p mark)))
       (set-mark (string-to-number mark))

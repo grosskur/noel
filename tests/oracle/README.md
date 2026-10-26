@@ -74,8 +74,9 @@ C-k C-k C-y C-y
 
 Name a case `GROUP-WHAT.case`, where the group is one of `motion`,
 `insert`, `delete`, `kill`, `yank`, `mark`, `undo`, `case`, `transpose`,
-`arg`, `macro`, `info`, `minibuf`, `complete`, `file`, `buffer`, `goto`,
-`help`, `isearch`, `replace` or `misc`. Keep each case small and about one thing.
+`indent`, `arg`, `macro`, `info`, `minibuf`, `complete`, `file`, `buffer`,
+`goto`, `help`, `isearch`, `replace` or `misc`. Keep each case small and
+about one thing.
 
 The Rust parser is `Case::parse` in `crates/gmacs-oracle`; harness.el has
 its own copy. `crates/gmacs-oracle/tests/cases.rs` parses every case and

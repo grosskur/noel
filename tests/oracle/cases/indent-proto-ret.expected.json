@@ -1,0 +1,19 @@
+{
+  "buffer": "a.proto",
+  "text": "message A {\n  int32 x = 1;\n}\n}\n",
+  "point": 29,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.proto",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.proto": "message A {\n}\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,14 @@
+# C-M-\ indents C in the GNU style
+--- file a.c
+int
+f (int x)
+{
+if (x)
+{
+return 1;
+}
+return 0;
+}
+--- mode c-mode
+--- keys
+C-x h C-M-\

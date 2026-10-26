@@ -213,6 +213,7 @@ fn oracle_cases() {
     let filter = std::env::var("ORACLE_FILTER").ok();
     let mut failures = Vec::new();
     let mut ran = 0;
+    let mut diverged = 0;
     let known = known_divergences(&dir);
     for path in paths {
         let case = Case::load(&path).unwrap();
@@ -234,6 +235,7 @@ fn oracle_cases() {
             Ok(got) => {
                 let d = diff(&want, &got);
                 if let Some(reason) = known.get(&case.name) {
+                    diverged += 1;
                     if d.is_empty() {
                         failures.push(format!("{}: listed in known-divergences.txt ({reason}) but now matches Emacs; remove it", case.name));
                     }
@@ -271,8 +273,7 @@ fn oracle_cases() {
         );
     }
     eprintln!(
-        "{} oracle cases match Emacs; {} are known divergences",
-        ran - known.len().min(ran),
-        known.len().min(ran)
+        "{} oracle cases match Emacs; {diverged} are known divergences",
+        ran - diverged
     );
 }

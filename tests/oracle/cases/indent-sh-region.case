@@ -1,0 +1,11 @@
+# C-M-\ indents a shell script
+--- file a.sh
+if true; then
+echo a
+for x in 1 2; do
+echo $x
+done
+fi
+--- mode sh-mode
+--- keys
+C-x h C-M-\

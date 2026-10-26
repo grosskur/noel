@@ -1,0 +1,7 @@
+# RET and } indent a Terraform block
+--- file main.tf
+resource "a" "b" {<point>
+}
+--- mode terraform-mode
+--- keys
+RET x SPC = SPC 1 RET y SPC = SPC { RET z SPC = SPC 2 RET }
