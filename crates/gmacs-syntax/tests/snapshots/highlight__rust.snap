@@ -1,0 +1,271 @@
+---
+source: crates/gmacs-syntax/tests/highlight.rs
+expression: "render(\"ring.rs\", Lang::Rust)"
+---
+legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face
+//! A fixed-capacity ring buffer of log lines, with a reader that tracks
+dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+//! how many lines it missed.
+ddddddddddddddddddddddddddddd
+
+use std::collections::HashMap;
+kkk
+use std::fmt::{self, Write as _};
+kkk                        kk
+use std::sync::atomic::{AtomicU64, Ordering};
+kkk
+
+/// The most lines a ring may hold.
+ddddddddddddddddddddddddddddddddddd
+pub const MAX_CAPACITY: usize = 1 << 20;
+kkk kkkkk               ttttt   C    CC
+
+static NEXT_ID: AtomicU64 = AtomicU64::new(1);
+kkkkkk          ttttttttt   ttttttttt  fff C
+
+/// One line, with its sequence number.
+ddddddddddddddddddddddddddddddddddddddd
+#[derive(Clone, Debug, PartialEq, Eq)]
+pppppppppppppppppppppppppppppppppppppp
+pub struct Line {
+kkk kkkkkk tttt
+    pub seq: u64,
+    kkk      ttt
+    pub text: String,
+    kkk       tttttt
+}
+
+/// Why a push failed.
+dddddddddddddddddddddd
+#[derive(Debug)]
+pppppppppppppppp
+pub enum PushError {
+kkk kkkk ttttttttt
+    TooLong { len: usize, max: usize },
+                   ttttt       ttttt
+    Closed,
+}
+
+impl fmt::Display for PushError {
+kkkk      ttttttt kkk ttttttttt
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    kk fff        v   kkk      ttttttttt              tttttt
+        match self {
+        kkkkk
+            PushError::TooLong { len, max } => {
+            ttttttttt
+                write!(f, "line of {len} bytes is longer than {max}")
+                ffffff    ssssssssssssssssssssssssssssssssssssssssss
+            }
+            PushError::Closed => f.write_str("ring is closed"),
+            ttttttttt              fffffffff ssssssssssssssss
+        }
+    }
+}
+
+impl std::error::Error for PushError {}
+kkkk             ttttt kkk ttttttttt
+
+pub struct Ring {
+kkk kkkkkk tttt
+    id: u64,
+        ttt
+    lines: Vec<Option<Line>>,
+           ttt tttttt tttt
+    head: usize,
+          ttttt
+    next_seq: u64,
+              ttt
+    closed: bool,
+            tttt
+    max_line: usize,
+              ttttt
+}
+
+impl Ring {
+kkkk tttt
+    /// Creates a ring that keeps the last `capacity` lines.
+    dddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+    pub fn new(capacity: usize) -> Ring {
+    kkk kk fff vvvvvvvv  ttttt     tttt
+        assert!(capacity > 0 && capacity <= MAX_CAPACITY, "bad capacity");
+        fffffff            C                              ssssssssssssss
+        Ring {
+        tttt
+            id: NEXT_ID.fetch_add(1, Ordering::Relaxed),
+                        fffffffff C  tttttttt
+            lines: vec![None; capacity],
+                   ffff
+            head: 0,
+                  C
+            next_seq: 0,
+                      C
+            closed: false,
+                    CCCCC
+            max_line: 4096,
+                      CCCC
+        }
+    }
+
+    pub fn id(&self) -> u64 {
+    kkk kk ff           ttt
+        self.id
+    }
+
+    pub fn push(&mut self, text: &str) -> Result<u64, PushError> {
+    kkk kk ffff  kkk       vvvv   ttt     tttttt ttt  ttttttttt
+        if self.closed {
+        kk
+            return Err(PushError::Closed);
+            kkkkkk fff ttttttttt
+        }
+        if text.len() > self.max_line {
+        kk      fff
+            return Err(PushError::TooLong {
+            kkkkkk fff ttttttttt  ttttttt
+                len: text.len(),
+                          fff
+                max: self.max_line,
+            });
+        }
+        let seq = self.next_seq;
+        kkk
+        self.lines[self.head] = Some(Line {
+                                ffff tttt
+            seq,
+            text: text.trim_end_matches('\n').to_owned(),
+                       ffffffffffffffff ssss  ffffffff
+        });
+        self.head = (self.head + 1) % self.lines.len();
+                                 C               fff
+        self.next_seq += 1;
+                         C
+        Ok(seq)
+        ff
+    }
+
+    /// Lines with sequence numbers at least `from`, oldest first.
+    dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+    pub fn since(&self, from: u64) -> impl Iterator<Item = &Line> + '_ {
+    kkk kk fffff        vvvv  ttt     kkkk tttttttt tttt    tttt
+        let n = self.lines.len();
+        kkk                fff
+        (0..n)
+         C
+            .map(move |i| &self.lines[(self.head + i) % n])
+             fff kkkk
+            .filter_map(Option::as_ref)
+             ffffffffff tttttt
+            .filter(move |l| l.seq >= from)
+             ffffff kkkk
+    }
+
+    pub fn close(&mut self) {
+    kkk kk fffff  kkk
+        self.closed = true;
+                      CCCC
+    }
+}
+
+/// Reads a ring, remembering where it left off.
+dddddddddddddddddddddddddddddddddddddddddddddddd
+pub struct Reader<'a> {
+kkk kkkkkk tttttt
+    ring: &'a Ring,
+              tttt
+    next: u64,
+          ttt
+    pub missed: u64,
+    kkk         ttt
+}
+
+impl<'a> Reader<'a> {
+kkkk     tttttt
+    pub fn new(ring: &'a Ring) -> Self {
+    kkk kk fff vvvv      tttt     tttt
+        Reader {
+        tttttt
+            ring,
+            next: 0,
+                  C
+            missed: 0,
+                    C
+        }
+    }
+
+    pub fn read_all(&mut self, out: &mut String) -> usize {
+    kkk kk ffffffff  kkk       vvv   kkk tttttt     ttttt
+        let mut count = 0;
+        kkk kkk         C
+        for line in self.ring.since(self.next) {
+        kkk      kk           fffff
+            if line.seq > self.next {
+            kk
+                self.missed += line.seq - self.next;
+            }
+            let _ = writeln!(out, "{:>6} {}", line.seq, line.text);
+            kkk     ffffffff      ssssssssss
+            self.next = line.seq + 1;
+                                   C
+            count += 1;
+                     C
+        }
+        count
+    }
+}
+
+/// Counts the words in every line, ignoring case.
+dddddddddddddddddddddddddddddddddddddddddddddddddd
+pub fn word_counts<'r>(lines: impl IntoIterator<Item = &'r Line>) -> HashMap<String, usize> {
+kkk kk fffffffffff     vvvvv  kkkk tttttttttttt tttt       tttt      ttttttt tttttt  ttttt
+    let mut counts = HashMap::new();
+    kkk kkk          ttttttt  fff
+    for line in lines {
+    kkk      kk
+        for word in line.text.split_whitespace() {
+        kkk      kk           ffffffffffffffff
+            *counts.entry(word.to_lowercase()).or_insert(0) += 1;
+                    fffff      ffffffffffff    fffffffff C     C
+        }
+    }
+    counts
+}
+
+#[cfg(test)]
+pppppppppppp
+mod tests {
+kkk
+    use super::*;
+    kkk kkkkk
+
+    #[test]
+    ppppppp
+    fn keeps_the_last_lines() {
+    kk ffffffffffffffffffff
+        let mut r = Ring::new(2);
+        kkk kkk     tttt  fff C
+        for s in ["a\n", "b", "c"] {
+        kkk   kk  sssss  sss  sss
+            r.push(s).unwrap();
+              ffff    ffffff
+        }
+        let got: Vec<_> = r.since(0).map(|l| l.text.as_str()).collect();
+        kkk      ttt t      fffff C  fff            ffffff    fffffff
+        assert_eq!(got, ["b", "c"]);
+        ffffffffff       sss  sss
+        let mut reader = Reader::new(&r);
+        kkk kkk          tttttt  fff
+        let mut out = String::new();
+        kkk kkk       tttttt  fff
+        assert_eq!(reader.read_all(&mut out), 2);
+        ffffffffff                  kkk       C
+        assert_eq!(reader.missed, 1);
+        ffffffffff                C
+        assert!(matches!(r.push(&"x".repeat(5000)), Err(PushError::TooLong { .. })));
+        fffffff                  sss        CCCC
+        let raw = r#"a "quoted" string"#;
+        kkk       ssssssssssssssssssssss
+        assert_eq!(raw.len(), 19, "{}", 'q' as u32 + 0x10 + 1_000);
+        ffffffffff            CC  ssss  sss kk ttt   CCCC   CCCCC
+    }
+}

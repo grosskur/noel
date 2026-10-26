@@ -1,0 +1,223 @@
+---
+source: crates/gmacs-syntax/tests/highlight.rs
+expression: "render(\"deploy.yaml\", Lang::Yaml)"
+---
+legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face
+# Deployment for the sync worker, with its config map and service.
+cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+---
+apiVersion: v1
+            ss
+kind: ConfigMap
+      sssssssss
+metadata:
+  name: sync-worker-config
+        ssssssssssssssssss
+  namespace: platform
+             ssssssss
+  labels:
+    app.kubernetes.io/name: sync-worker
+                            sssssssssss
+    app.kubernetes.io/part-of: "storage"
+                               sssssssss
+data:
+  LOG_LEVEL: info
+             ssss
+  MAX_ATTEMPTS: "5"
+                sss
+  config.yaml: |
+               s
+    queue:
+ssssssssss
+      concurrency: 8
+ssssssssssssssssssss
+      backoff: 250ms
+ssssssssssssssssssss
+    upstream:
+sssssssssssss
+      url: https://api.internal.example.com/v2
+ssssssssssssssssssssssssssssssssssssssssssssss
+      timeout: 30s
+ssssssssssssssssss
+---
+apiVersion: apps/v1
+            sssssss
+kind: Deployment
+      ssssssssss
+metadata:
+  name: sync-worker
+        sssssssssss
+  namespace: platform
+             ssssssss
+  annotations:
+    deploy.example.com/owner: 'team-storage'
+                              ssssssssssssss
+    deploy.example.com/revision: "42"
+                                 ssss
+spec:
+  replicas: 3
+            n
+  revisionHistoryLimit: 5
+                        n
+  strategy:
+    type: RollingUpdate
+          sssssssssssss
+    rollingUpdate:
+      maxSurge: 25%
+                sss
+      maxUnavailable: 0
+                      n
+  selector:
+    matchLabels: &labels
+      app: sync-worker
+           sssssssssss
+      tier: backend
+            sssssss
+  template:
+    metadata:
+      labels: *labels
+    spec:
+      serviceAccountName: sync-worker
+                          sssssssssss
+      terminationGracePeriodSeconds: 60
+                                     nn
+      securityContext:
+        runAsNonRoot: true
+                      CCCC
+        runAsUser: 10001
+                   nnnnn
+        fsGroup: 10001
+                 nnnnn
+      containers:
+        - name: worker
+                ssssss
+          image: registry.example.com/storage/sync-worker:1.14.2
+                 sssssssssssssssssssssssssssssssssssssssssssssss
+          imagePullPolicy: IfNotPresent
+                           ssssssssssss
+          args: ["--config", "/etc/sync/config.yaml", "--metrics-port=9090"]
+                 ssssssssss  sssssssssssssssssssssss  sssssssssssssssssssss
+          env:
+            - name: LOG_LEVEL
+                    sssssssss
+              valueFrom:
+                configMapKeyRef:
+                  name: sync-worker-config
+                        ssssssssssssssssss
+                  key: LOG_LEVEL
+                       sssssssss
+            - name: GOMAXPROCS
+                    ssssssssss
+              value: "2"
+                     sss
+            - name: ENABLE_TRACING
+                    ssssssssssssss
+              value: "false"
+                     sssssss
+          ports:
+            - name: metrics
+                    sssssss
+              containerPort: 9090
+                             nnnn
+              protocol: TCP
+                        sss
+          resources:
+            requests:
+              cpu: 250m
+                   ssss
+              memory: 256Mi
+                      sssss
+            limits:
+              cpu: "1"
+                   sss
+              memory: 512Mi
+                      sssss
+          readinessProbe:
+            httpGet:
+              path: /healthz
+                    ssssssss
+              port: metrics
+                    sssssss
+            initialDelaySeconds: 5
+                                 n
+            periodSeconds: 10
+                           nn
+          livenessProbe:
+            exec:
+              command:
+                - /bin/sh
+                  sssssss
+                - -c
+                  ss
+                - test -f /tmp/alive && echo ok
+                  sssssssssssssssssssssssssssss
+            failureThreshold: 3
+                              n
+          volumeMounts:
+            - name: config
+                    ssssss
+              mountPath: /etc/sync
+                         sssssssss
+              readOnly: true
+                        CCCC
+      volumes:
+        - name: config
+                ssssss
+          configMap:
+            name: sync-worker-config
+                  ssssssssssssssssss
+            items:
+              - key: config.yaml
+                     sssssssssss
+                path: config.yaml
+                      sssssssssss
+      tolerations: []
+      nodeSelector: {kubernetes.io/os: linux, pool: general}
+                                       sssss        sssssss
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+                      nnn
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                             ssssssssssssssssssssss
+                labelSelector:
+                  matchLabels:
+                    app: sync-worker
+                         sssssssssss
+---
+apiVersion: v1
+            ss
+kind: Service
+      sssssss
+metadata:
+  name: sync-worker
+        sssssssssss
+  namespace: platform
+             ssssssss
+spec:
+  type: ClusterIP
+        sssssssss
+  clusterIP: None
+             ssss
+  selector:
+    app: sync-worker
+         sssssssssss
+  ports:
+    - name: metrics
+            sssssss
+      port: 9090
+            nnnn
+      targetPort: metrics
+                  sssssss
+  sessionAffinity: ~
+                   C
+  publishNotReadyAddresses: yes
+                            sss
+  description: >
+               s
+    Headless service so that Prometheus can scrape
+ssssssssssssssssssssssssssssssssssssssssssssssssss
+    every replica directly.
+sssssssssssssssssssssssssss

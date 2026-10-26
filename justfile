@@ -131,6 +131,23 @@ fetch-emacs dest="third_party/emacs":
     trap - EXIT
     echo "Fetched Emacs $rev into $dest"
 
+# Record the faces the author's Emacs modes (~/.emacs.d/lisp) give the
+# highlight samples, which the highlight tests compare gmacs with.
+highlight-dumps:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    export LANG=C.UTF-8 LC_ALL=C.UTF-8
+    for f in tests/highlight/samples/*; do
+        out=tests/highlight/emacs/$(basename "$f").json
+        if ! log=$(timeout 60 emacs -Q --batch -l tests/highlight/emacs-faces.el \
+            "$f" "$out" 2>&1 </dev/null); then
+            echo "FAILED: $f" >&2
+            tail -n 20 <<<"$log" >&2
+            exit 1
+        fi
+        echo "$out: $(jq -r .mode "$out")"
+    done
+
 # Vendor highlight queries from the grammar crates in Cargo.lock into
 # runtime/queries (design §15.2) and apply gmacs's edits, kept in each
 # language's highlights.patch. After editing a vendored highlights.scm,

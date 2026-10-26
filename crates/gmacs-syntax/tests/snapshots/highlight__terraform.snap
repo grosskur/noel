@@ -1,0 +1,247 @@
+---
+source: crates/gmacs-syntax/tests/highlight.rs
+expression: "render(\"main.tf\", Lang::Terraform)"
+---
+legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face
+# Storage sync worker: bucket, queue and service.
+ccccccccccccccccccccccccccccccccccccccccccccccccc
+terraform {
+ttttttttt
+  required_version = ">= 1.6"
+  vvvvvvvvvvvvvvvv   ssssssss
+
+  required_providers {
+  tttttttttttttttttt
+    aws = {
+    vvv
+      source  = "hashicorp/aws"
+      vvvvvv    sssssssssssssss
+      version = "~> 5.40"
+      vvvvvvv   sssssssss
+    }
+  }
+
+  backend "s3" {
+  fffffff ssss
+    bucket = "example-terraform-state"
+    vvvvvv   sssssssssssssssssssssssss
+    key    = "storage/sync-worker.tfstate"
+    vvv      sssssssssssssssssssssssssssss
+    region = "us-east-1"
+    vvvvvv   sssssssssss
+  }
+}
+
+provider "aws" {
+ffffffff sssss
+  region = var.region
+  vvvvvv
+
+  default_tags {
+  tttttttttttt
+    tags = local.common_tags
+    vvvv
+  }
+}
+
+variable "region" {
+ffffffff ssssssss
+  type        = string
+  vvvv
+  description = "AWS region to deploy into."
+  vvvvvvvvvvv   ssssssssssssssssssssssssssss
+  default     = "us-east-1"
+  vvvvvvv       sssssssssss
+}
+
+variable "replicas" {
+ffffffff ssssssssss
+  type    = number
+  vvvv
+  default = 3
+  vvvvvvv   n
+
+  validation {
+  tttttttttt
+    condition     = var.replicas > 0 && var.replicas <= 10
+    vvvvvvvvv                      n                    nn
+    error_message = "Replicas must be between 1 and 10."
+    vvvvvvvvvvvvv   ssssssssssssssssssssssssssssssssssss
+  }
+}
+
+variable "enable_tracing" {
+ffffffff ssssssssssssssss
+  type    = bool
+  vvvv
+  default = false
+  vvvvvvv   CCCCC
+}
+
+locals {
+tttttt
+  name = "sync-worker"
+  vvvv   sssssssssssss
+  common_tags = {
+  vvvvvvvvvvv
+    Service     = local.name
+    vvvvvvv
+    Environment = terraform.workspace
+    vvvvvvvvvvv
+    ManagedBy   = "terraform"
+    vvvvvvvvv     sssssssssss
+  }
+  queue_names = [for i in range(var.replicas) : "${local.name}-${i}"]
+  vvvvvvvvvvv    kkk   kk                       ssssssssssssssssssss
+}
+
+data "aws_caller_identity" "current" {}
+ffff sssssssssssssssssssss sssssssss
+
+data "aws_iam_policy_document" "worker" {
+ffff sssssssssssssssssssssssss ssssssss
+  statement {
+  ttttttttt
+    sid     = "ReadBucket"
+    vvv       ssssssssssss
+    actions = ["s3:GetObject", "s3:ListBucket"]
+    vvvvvvv    ssssssssssssss  sssssssssssssss
+    resources = [
+    vvvvvvvvv
+      aws_s3_bucket.archive.arn,
+      "${aws_s3_bucket.archive.arn}/*",
+      ssssssssssssssssssssssssssssssss
+    ]
+  }
+
+  statement {
+  ttttttttt
+    actions   = ["sqs:ReceiveMessage", "sqs:DeleteMessage"]
+    vvvvvvv      ssssssssssssssssssss  sssssssssssssssssss
+    resources = [for q in aws_sqs_queue.work : q.arn]
+    vvvvvvvvv    kkk   kk
+  }
+}
+
+resource "aws_s3_bucket" "archive" {
+ffffffff sssssssssssssss sssssssss
+  bucket        = "${local.name}-archive-${data.aws_caller_identity.current.account_id}"
+  vvvvvv          ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss
+  force_destroy = false
+  vvvvvvvvvvvvv   CCCCC
+
+  lifecycle {
+  ttttttttt
+    prevent_destroy = true
+    vvvvvvvvvvvvvvv   CCCC
+  }
+}
+
+resource "aws_s3_bucket_versioning" "archive" {
+ffffffff ssssssssssssssssssssssssss sssssssss
+  bucket = aws_s3_bucket.archive.id
+  vvvvvv
+
+  versioning_configuration {
+  tttttttttttttttttttttttt
+    status = "Enabled"
+    vvvvvv   sssssssss
+  }
+}
+
+resource "aws_sqs_queue" "work" {
+ffffffff sssssssssssssss ssssss
+  count                      = var.replicas
+  vvvvv
+  name                       = local.queue_names[count.index]
+  vvvv
+  visibility_timeout_seconds = 300
+  vvvvvvvvvvvvvvvvvvvvvvvvvv   nnn
+  message_retention_seconds  = 86400
+  vvvvvvvvvvvvvvvvvvvvvvvvv    nnnnn
+  tags = merge(local.common_tags, {
+  vvvv
+    Index = tostring(count.index)
+    vvvvv
+  })
+}
+
+resource "aws_iam_role" "worker" {
+ffffffff ssssssssssssss ssssssss
+  name = "${local.name}-role"
+  vvvv   ssssssssssssssssssss
+  assume_role_policy = jsonencode({
+  vvvvvvvvvvvvvvvvvv
+    Version = "2012-10-17"
+    vvvvvvv   ssssssssssss
+    Statement = [{
+    vvvvvvvvv
+      Effect    = "Allow"
+      vvvvvv      sssssss
+      Action    = "sts:AssumeRole"
+      vvvvvv      ssssssssssssssss
+      Principal = { Service = "ecs-tasks.amazonaws.com" }
+      vvvvvvvvv     vvvvvvv   sssssssssssssssssssssssss
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "worker" {
+ffffffff sssssssssssssssssssss ssssssss
+  role   = aws_iam_role.worker.id
+  vvvv
+  policy = data.aws_iam_policy_document.worker.json
+  vvvvvv
+}
+
+module "service" {
+ffffff sssssssss
+  source = "./modules/ecs-service"
+  vvvvvv   sssssssssssssssssssssss
+
+  name          = local.name
+  vvvv
+  replicas      = var.replicas
+  vvvvvvvv
+  role_arn      = aws_iam_role.worker.arn
+  vvvvvvvv
+  tracing       = var.enable_tracing ? "enabled" : "disabled"
+  vvvvvvv                              sssssssss   ssssssssss
+  extra_env     = { LOG_LEVEL = "info", MAX_ATTEMPTS = 5 }
+  vvvvvvvvv         vvvvvvvvv   ssssss  vvvvvvvvvvvv   n
+  health_checks = null
+  vvvvvvvvvvvvv   CCCC
+
+  depends_on = [aws_iam_role_policy.worker]
+  vvvvvvvvvv
+}
+
+output "bucket_name" {
+ffffff sssssssssssss
+  value       = aws_s3_bucket.archive.bucket
+  vvvvv
+  description = "Name of the archive bucket."
+  vvvvvvvvvvv   sssssssssssssssssssssssssssss
+}
+
+output "queue_urls" {
+ffffff ssssssssssss
+  value = [for q in aws_sqs_queue.work : q.url]
+  vvvvv    kkk   kk
+}
+
+output "startup_script" {
+ffffff ssssssssssssssss
+  sensitive = true
+  vvvvvvvvv   CCCC
+  value     = <<-EOT
+  vvvvv       ssssss
+    #!/bin/sh
+sssssssssssss
+    export REGION=${var.region}
+sssssssssssssssssssssssssssssss
+    exec /usr/local/bin/sync-worker --replicas=${var.replicas}
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss
+  EOT
+sssss
+}

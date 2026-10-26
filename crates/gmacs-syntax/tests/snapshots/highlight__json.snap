@@ -1,0 +1,275 @@
+---
+source: crates/gmacs-syntax/tests/highlight.rs
+expression: "render(\"fixture.json\", Lang::Json)"
+---
+legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face
+{
+  "version": 3,
+  sssssssss  n
+  "generatedAt": "2026-10-20T14:03:11Z",
+  sssssssssssss  ssssssssssssssssssssss
+  "project": {
+  sssssssss
+    "id": "proj_7f3a91",
+    ssss  sssssssssssss
+    "name": "Storage sync",
+    ssssss  ssssssssssssss
+    "archived": false,
+    ssssssssss  CCCCC
+    "owner": null,
+    sssssss  CCCC
+    "settings": {
+    ssssssssss
+      "retention_days": 30,
+      ssssssssssssssss  nn
+      "replication": 2.5,
+      sssssssssssss  nnn
+      "regions": ["us-east-1", "eu-west-1"],
+      sssssssss   sssssssssss  sssssssssss
+      "notify": {
+      ssssssss
+        "email": true,
+        sssssss  CCCC
+        "slack": "#storage-alerts",
+        sssssss  sssssssssssssssss
+        "threshold": -0.75
+        sssssssssss  nnnnn
+      }
+    }
+  },
+  "tasks": [
+  sssssss
+    {
+      "id": 101,
+      ssss  nnn
+      "title": "Rotate \"primary\" credentials",
+      sssssss  ssssssssssssssssssssssssssssssss
+      "done": false,
+      ssssss  CCCCC
+      "tags": ["security", "ops"],
+      ssssss   ssssssssss  sssss
+      "estimate": 3,
+      ssssssssss  n
+      "assignee": {
+      ssssssssss
+        "login": "mira",
+        sssssss  ssssss
+        "displayName": "Mira Okafor"
+        sssssssssssss  sssssssssssss
+      }
+    },
+    {
+      "id": 102,
+      ssss  nnn
+      "title": "Backfill C:\\data\\archive into cold storage",
+      sssssss  ssssssssssssssssssssssssssssssssssssssssssssss
+      "done": true,
+      ssssss  CCCC
+      "tags": [],
+      ssssss
+      "estimate": 8,
+      ssssssssss  n
+      "assignee": null
+      ssssssssss  CCCC
+    },
+    {
+      "id": 103,
+      ssss  nnn
+      "title": "Investigate p99 latency regression",
+      sssssss  ssssssssssssssssssssssssssssssssssss
+      "done": false,
+      ssssss  CCCCC
+      "tags": ["perf"],
+      ssssss   ssssss
+      "estimate": 1.5e1,
+      ssssssssss  nnnnn
+      "assignee": {
+      ssssssssss
+        "login": "dev",
+        sssssss  sssss
+        "displayName": "Dev Patel"
+        sssssssssssss  sssssssssss
+      },
+      "notes": "Line one\nLine two\ttabbed \u00e9"
+      sssssss  sssssssssssssssssssssssssssssssssss
+    }
+  ],
+  "metrics": {
+  sssssssss
+    "requests": {
+    ssssssssss
+      "total": 1834020,
+      sssssss  nnnnnnn
+      "errors": 112,
+      ssssssss  nnn
+      "latency_ms": {
+      ssssssssssss
+        "p50": 12.4,
+        sssss  nnnn
+        "p90": 48.0,
+        sssss  nnnn
+        "p99": 310.25
+        sssss  nnnnnn
+      }
+    },
+    "storage": {
+    sssssssss
+      "bytes": 8.1e12,
+      sssssss  nnnnnn
+      "objects": 4400213,
+      sssssssss  nnnnnnn
+      "growth": [
+      ssssssss
+        { "month": "2026-07", "bytes": 7.2e12 },
+          sssssss  sssssssss  sssssss  nnnnnn
+        { "month": "2026-08", "bytes": 7.6e12 },
+          sssssss  sssssssss  sssssss  nnnnnn
+        { "month": "2026-09", "bytes": 7.9e12 }
+          sssssss  sssssssss  sssssss  nnnnnn
+      ]
+    }
+  },
+  "webhooks": [
+  ssssssssss
+    {
+      "url": "https://hooks.example.com/storage",
+      sssss  sssssssssssssssssssssssssssssssssss
+      "events": ["task.created", "task.closed"],
+      ssssssss   ssssssssssssss  sssssssssssss
+      "secret": "whsec_0123456789abcdef",
+      ssssssss  ssssssssssssssssssssssss
+      "active": true,
+      ssssssss  CCCC
+      "retries": {
+      sssssssss
+        "max": 5,
+        sssss  n
+        "backoffSeconds": [1, 5, 30, 120, 600]
+        ssssssssssssssss   n  n  nn  nnn  nnn
+      }
+    },
+    {
+      "url": "https://ci.example.com/hooks/42",
+      sssss  sssssssssssssssssssssssssssssssss
+      "events": ["*"],
+      ssssssss   sss
+      "secret": null,
+      ssssssss  CCCC
+      "active": false,
+      ssssssss  CCCCC
+      "retries": {
+      sssssssss
+        "max": 0,
+        sssss  n
+        "backoffSeconds": []
+        ssssssssssssssss
+      }
+    }
+  ],
+  "members": [
+  sssssssss
+    {
+      "login": "mira",
+      sssssss  ssssss
+      "role": "admin",
+      ssssss  sssssss
+      "since": "2024-02-11",
+      sssssss  ssssssssssss
+      "permissions": {
+      sssssssssssss
+        "read": true,
+        ssssss  CCCC
+        "write": true,
+        sssssss  CCCC
+        "admin": true
+        sssssss  CCCC
+      }
+    },
+    {
+      "login": "dev",
+      sssssss  sssss
+      "role": "member",
+      ssssss  ssssssss
+      "since": "2025-06-30",
+      sssssss  ssssssssssss
+      "permissions": {
+      sssssssssssss
+        "read": true,
+        ssssss  CCCC
+        "write": true,
+        sssssss  CCCC
+        "admin": false
+        sssssss  CCCCC
+      }
+    },
+    {
+      "login": "ops-bot",
+      sssssss  sssssssss
+      "role": "service",
+      ssssss  sssssssss
+      "since": "2025-01-01",
+      sssssss  ssssssssssss
+      "permissions": {
+      sssssssssssss
+        "read": true,
+        ssssss  CCCC
+        "write": false,
+        sssssss  CCCCC
+        "admin": false
+        sssssss  CCCCC
+      }
+    }
+  ],
+  "labels": {
+  ssssssss
+    "env": "production",
+    sssss  ssssssssssss
+    "cost-center": "4410",
+    sssssssssssss  ssssss
+    "tier": "gold"
+    ssssss  ssssss
+  },
+  "limits": {
+  ssssssss
+    "maxTasks": 10000,
+    ssssssssss  nnnnn
+    "maxMembers": 50,
+    ssssssssssss  nn
+    "maxWebhooks": 10,
+    sssssssssssss  nn
+    "rateLimit": {
+    sssssssssss
+      "perMinute": 600,
+      sssssssssss  nnn
+      "burst": 100
+      sssssss  nnn
+    }
+  },
+  "audit": [
+  sssssss
+    {
+      "at": "2026-10-19T08:00:00Z",
+      ssss  ssssssssssssssssssssss
+      "actor": "mira",
+      sssssss  ssssss
+      "action": "settings.update",
+      ssssssss  sssssssssssssssss
+      "diff": { "retention_days": [14, 30] }
+      ssssss    ssssssssssssssss   nn  nn
+    },
+    {
+      "at": "2026-10-19T09:30:12Z",
+      ssss  ssssssssssssssssssssss
+      "actor": "ops-bot",
+      sssssss  sssssssss
+      "action": "webhook.disable",
+      ssssssss  sssssssssssssssss
+      "diff": { "active": [true, false] }
+      ssssss    ssssssss   CCCC  CCCCC
+    }
+  ],
+  "empty": {},
+  sssssss
+  "matrix": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+  ssssssss    n  n  n    n  n  n    n  n  n
+}

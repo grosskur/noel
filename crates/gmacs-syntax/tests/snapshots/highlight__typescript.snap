@@ -1,0 +1,250 @@
+---
+source: crates/gmacs-syntax/tests/highlight.rs
+expression: "render(\"queue.ts\", Lang::TypeScript)"
+---
+legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face
+// A retrying job queue with priorities, used by the sync worker.
+ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+import { EventEmitter } from "events";
+kkkkkk   tttttttttttt   kkkk ssssssss
+import type { Logger } from "./logger";
+kkkkkk kkkk   tttttt   kkkk ssssssssss
+import * as metrics from "./metrics";
+kkkkkk   kk         kkkk sssssssssss
+
+export type Priority = "low" | "normal" | "high";
+kkkkkk kkkk tttttttt   sssss   ssssssss   ssssss
+
+export interface Job<T = unknown> {
+kkkkkk kkkkkkkkk ttt t   ttttttt
+  readonly id: string;
+  kkkkkkkk     tttttt
+  priority: Priority;
+            tttttttt
+  payload: T;
+           t
+  attempts?: number;
+             tttttt
+  runAt: Date;
+         tttt
+}
+
+export enum QueueEvent {
+kkkkkk kkkk tttttttttt
+  Enqueued = "enqueued",
+             ssssssssss
+  Completed = "completed",
+              sssssssssss
+  Failed = "failed",
+           ssssssss
+}
+
+const PRIORITY_WEIGHT: Record<Priority, number> = {
+kkkkk ttttttttttttttt  tttttt tttttttt  tttttt
+  low: 1,
+       n
+  normal: 10,
+          nn
+  high: 100,
+        nnn
+};
+
+const MAX_ATTEMPTS = 5;
+kkkkk tttttttttttt   n
+const BASE_DELAY_MS = 250;
+kkkkk ttttttttttttt   nnn
+
+/** Returns the delay before the given retry, with jitter. */
+ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+export function backoff(attempt: number, base = BASE_DELAY_MS): number {
+kkkkkk kkkkkkkk fffffff vvvvvvv  tttttt  vvvv   vvvvvvvvvvvvv   tttttt
+  const exp = Math.min(2 ** attempt, 64);
+  kkkkk       tttt fff n             nn
+  const jitter = Math.random() * base;
+  kkkkk          tttt ffffff
+  return Math.round(base * exp + jitter);
+  kkkkkk tttt fffff
+}
+
+type Handler<T> = (job: Job<T>, signal: AbortSignal) => Promise<void>;
+kkkk ttttttt t     vvv  ttt t   vvvvvv  ttttttttttt     ttttttt kkkk
+
+export class JobQueue<T> extends EventEmitter {
+kkkkkk kkkkk tttttttt t  kkkkkkk tttttttttttt
+  private readonly jobs: Job<T>[] = [];
+  kkkkkkk kkkkkkkk       ttt t
+  private running = 0;
+  kkkkkkk           n
+  #stopped = false;
+             CCCCC
+
+  constructor(
+  fffffffffff
+    private readonly handler: Handler<T>,
+    kkkkkkk kkkkkkkk vvvvvvv  ttttttt t
+    private readonly log: Logger,
+    kkkkkkk kkkkkkkk vvv  tttttt
+    public concurrency: number = 4,
+    kkkkkk vvvvvvvvvvv  tttttt   n
+  ) {
+    super();
+  }
+
+  get size(): number {
+  kkk ffff    tttttt
+    return this.jobs.length;
+    kkkkkk
+  }
+
+  enqueue(payload: T, priority: Priority = "normal"): Job<T> {
+  fffffff vvvvvvv  t  vvvvvvvv  tttttttt   ssssssss   ttt t
+    const job: Job<T> = {
+    kkkkk      ttt t
+      id: `${Date.now().toString(36)}-${this.jobs.length}`,
+          sssttttsfffsssffffffffsnnsssssssssssssssssssssss
+      priority,
+      payload,
+      attempts: 0,
+                n
+      runAt: new Date(),
+             kkk tttt
+    };
+    this.jobs.push(job);
+              ffff
+    this.jobs.sort((a, b) => PRIORITY_WEIGHT[b.priority] - PRIORITY_WEIGHT[a.priority]);
+              ffff  v  v     ttttttttttttttt               ttttttttttttttt
+    this.emit(QueueEvent.Enqueued, job);
+         ffff tttttttttt
+    void this.drain();
+    kkkk      fffff
+    return job;
+    kkkkkk
+  }
+
+  async drain(): Promise<void> {
+  kkkkk fffff    ttttttt kkkk
+    while (!this.#stopped && this.running < this.concurrency) {
+    kkkkk
+      const job = this.next();
+      kkkkk            ffff
+      if (job === undefined) {
+      kk          CCCCCCCCC
+        break;
+        kkkkk
+      }
+      this.running++;
+      this.run(job).finally(() => {
+           fff      fffffff
+        this.running--;
+        void this.drain();
+        kkkk      fffff
+      });
+    }
+  }
+
+  private next(): Job<T> | undefined {
+  kkkkkkk ffff    ttt t    CCCCCCCCC
+    const now = Date.now();
+    kkkkk       tttt fff
+    const i = this.jobs.findIndex((j) => j.runAt.getTime() <= now);
+    kkkkk               fffffffff  v             fffffff
+    return i < 0 ? undefined : this.jobs.splice(i, 1)[0];
+    kkkkkk     n   CCCCCCCCC             ffffff    n  n
+  }
+
+  private async run(job: Job<T>): Promise<void> {
+  kkkkkkk kkkkk fff vvv  ttt t    ttttttt kkkk
+    const controller = new AbortController();
+    kkkkk              kkk ttttttttttttttt
+    const timer = setTimeout(() => controller.abort(), 30_000);
+    kkkkk         ffffffffff                  fffff    nnnnnn
+    try {
+    kkk
+      await this.handler(job, controller.signal);
+      kkkkk      fffffff
+      metrics.increment("queue.completed", { priority: job.priority });
+              fffffffff sssssssssssssssss
+      this.emit(QueueEvent.Completed, job);
+           ffff tttttttttt
+    } catch (err: unknown) {
+      kkkkk       ttttttt
+      const attempts = (job.attempts ?? 0) + 1;
+      kkkkk                             n    n
+      if (attempts >= MAX_ATTEMPTS) {
+      kk              tttttttttttt
+        this.log.error(`job ${job.id} failed after ${attempts} attempts`, err);
+                 fffff sssssssssssssssssssssssssssssssssssssssssssssssss
+        this.emit(QueueEvent.Failed, job, err);
+             ffff tttttttttt
+        return;
+        kkkkkk
+      }
+      const delay = backoff(attempts);
+      kkkkk         fffffff
+      this.log.warn("retrying job %s in %dms", job.id, delay);
+               ffff sssssssssssssssssssssssss
+      this.jobs.push({ ...job, attempts, runAt: new Date(Date.now() + delay) });
+                ffff                            kkk tttt tttt fff
+    } finally {
+      kkkkkkk
+      clearTimeout(timer);
+      ffffffffffff
+    }
+  }
+
+  stop(): void {
+  ffff    kkkk
+    this.#stopped = true;
+                    CCCC
+    this.removeAllListeners();
+         ffffffffffffffffff
+  }
+}
+
+export function isJob(value: unknown): value is Job {
+kkkkkk kkkkkkkk fffff vvvvv  ttttttt            ttt
+  return (
+  kkkkkk
+    typeof value === "object" &&
+    kkkkkk           ssssssss
+    value !== null &&
+              CCCC
+    "id" in value &&
+    ssss kk
+    "payload" in value
+    sssssssss kk
+  );
+}
+
+export const parsePriority = (s: string): Priority | null => {
+kkkkkk kkkkk fffffffffffff    v  tttttt   tttttttt   CCCC
+  switch (s.trim().toLowerCase()) {
+  kkkkkk    ffff   fffffffffff
+    case "low":
+    kkkk sssss
+    case "normal":
+    kkkk ssssssss
+    case "high":
+    kkkk ssssss
+      return s.trim().toLowerCase() as Priority;
+      kkkkkk   ffff   fffffffffff   kk tttttttt
+    default:
+    kkkkkkk
+      return null;
+      kkkkkk CCCC
+  }
+};
+
+const pattern = /^job-(\d+)$/i;
+kkkkk           ssssssssssssss
+
+export function jobNumber(id: string): number | undefined {
+kkkkkk kkkkkkkk fffffffff vv  tttttt   tttttt   CCCCCCCCC
+  const m = pattern.exec(id);
+  kkkkk             ffff
+  return m ? Number.parseInt(m[1], 10) : undefined;
+  kkkkkk     tttttt ffffffff   n   nn    CCCCCCCCC
+}
+
+export default JobQueue;
+kkkkkk kkkkkkk tttttttt

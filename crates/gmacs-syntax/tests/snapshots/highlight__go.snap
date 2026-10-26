@@ -1,0 +1,302 @@
+---
+source: crates/gmacs-syntax/tests/highlight.rs
+expression: "render(\"cache.go\", Lang::Go)"
+---
+legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face
+// Package cache implements a small LRU cache with expiring entries and
+ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+// a background janitor that evicts stale items.
+cccccccccccccccccccccccccccccccccccccccccccccccc
+package cache
+kkkkkkk
+
+import (
+kkkkkk
+	"context"
+	sssssssss
+	"errors"
+	ssssssss
+	"fmt"
+	sssss
+	"sync"
+	ssssss
+	"time"
+	ssssss
+)
+
+// ErrNotFound is returned when a key is missing or expired.
+cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+var ErrNotFound = errors.New("cache: key not found")
+kkk                          ssssssssssssssssssssss
+
+const (
+kkkkk
+	defaultTTL      = 5 * time.Minute
+	                  n
+	maxEntries      = 1 << 16
+	                  n    nn
+	janitorInterval = 30 * time.Second
+	                  nn
+)
+
+// State describes the lifecycle of an entry.
+ccccccccccccccccccccccccccccccccccccccccccccc
+type State int
+kkkk ttttt ttt
+
+const (
+kkkkk
+	Fresh State = iota
+	      ttttt   CCCC
+	Stale
+	Evicted
+)
+
+func (s State) String() string {
+kkkk    ttttt           tttttt
+	switch s {
+	kkkkkk
+	case Fresh:
+	kkkk
+		return "fresh"
+		kkkkkk sssssss
+	case Stale:
+	kkkk
+		return "stale"
+		kkkkkk sssssss
+	default:
+	kkkkkkk
+		return fmt.Sprintf("state(%d)", int(s))
+		kkkkkk             sssssssssss
+	}
+}
+
+type entry[V any] struct {
+kkkk ttttt   ttt  kkkkkk
+	key     string
+	        tttttt
+	value   V
+	        t
+	expires time.Time
+	             tttt
+	prev    *entry[V]
+	         ttttt t
+	next    *entry[V]
+	         ttttt t
+}
+
+// Cache is safe for concurrent use.
+cccccccccccccccccccccccccccccccccccc
+type Cache[V any] struct {
+kkkk ttttt   ttt  kkkkkk
+	mu      sync.Mutex
+	             ttttt
+	items   map[string]*entry[V]
+	        kkk tttttt  ttttt t
+	head    *entry[V]
+	         ttttt t
+	tail    *entry[V]
+	         ttttt t
+	ttl     time.Duration
+	             tttttttt
+	onEvict func(key string, value V)
+	        kkkk     tttttt        t
+}
+
+// Option configures a Cache.
+ccccccccccccccccccccccccccccc
+type Option[V any] func(*Cache[V])
+kkkk tttttt   ttt  kkkk  ttttt t
+
+// WithTTL sets how long entries live.
+cccccccccccccccccccccccccccccccccccccc
+func WithTTL[V any](ttl time.Duration) Option[V] {
+kkkk           ttt           tttttttt  tttttt t
+	return func(c *Cache[V]) { c.ttl = ttl }
+	kkkkkk kkkk    ttttt t
+}
+
+// New returns an empty cache.
+cccccccccccccccccccccccccccccc
+func New[V any](opts ...Option[V]) *Cache[V] {
+kkkk       ttt          tttttt t    ttttt t
+	c := &Cache[V]{
+	      ttttt t
+		items: make(map[string]*entry[V], 64),
+		            kkk tttttt  ttttt t   nn
+		ttl:   defaultTTL,
+	}
+	for _, opt := range opts {
+	kkk           kkkkk
+		opt(c)
+	}
+	return c
+	kkkkkk
+}
+
+// Get returns the value for key, moving it to the front.
+ccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+func (c *Cache[V]) Get(key string) (V, error) {
+kkkk     ttttt t           tttttt   t  ttttt
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	kkkkk
+	var zero V
+	kkk      t
+	e, ok := c.items[key]
+	if !ok || time.Now().After(e.expires) {
+	kk
+		return zero, fmt.Errorf("get %q: %w", key, ErrNotFound)
+		kkkkkk                  ssssssssssss
+	}
+	c.moveToFront(e)
+	return e.value, nil
+	kkkkkk          CCC
+}
+
+// Put stores value under key, evicting the oldest entry when full.
+ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+func (c *Cache[V]) Put(key string, value V) {
+kkkk     ttttt t           tttttt        t
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	kkkkk
+	if e, ok := c.items[key]; ok {
+	kk
+		e.value = value
+		e.expires = time.Now().Add(c.ttl)
+		c.moveToFront(e)
+		return
+		kkkkkk
+	}
+	e := &entry[V]{key: key, value: value, expires: time.Now().Add(c.ttl)}
+	      ttttt t
+	c.items[key] = e
+	c.pushFront(e)
+	if len(c.items) > maxEntries {
+	kk
+		c.removeLocked(c.tail)
+	}
+}
+
+func (c *Cache[V]) pushFront(e *entry[V]) {
+kkkk     ttttt t                ttttt t
+	e.next = c.head
+	if c.head != nil {
+	kk           CCC
+		c.head.prev = e
+	}
+	c.head = e
+	if c.tail == nil {
+	kk           CCC
+		c.tail = e
+	}
+}
+
+func (c *Cache[V]) moveToFront(e *entry[V]) {
+kkkk     ttttt t                  ttttt t
+	if c.head == e {
+	kk
+		return
+		kkkkkk
+	}
+	c.unlink(e)
+	c.pushFront(e)
+}
+
+func (c *Cache[V]) unlink(e *entry[V]) {
+kkkk     ttttt t             ttttt t
+	if e.prev != nil {
+	kk           CCC
+		e.prev.next = e.next
+	} else {
+	  kkkk
+		c.head = e.next
+	}
+	if e.next != nil {
+	kk           CCC
+		e.next.prev = e.prev
+	} else {
+	  kkkk
+		c.tail = e.prev
+	}
+	e.prev, e.next = nil, nil
+	                 CCC  CCC
+}
+
+func (c *Cache[V]) removeLocked(e *entry[V]) {
+kkkk     ttttt t                   ttttt t
+	c.unlink(e)
+	delete(c.items, e.key)
+	if c.onEvict != nil {
+	kk              CCC
+		c.onEvict(e.key, e.value)
+	}
+}
+
+// Janitor evicts expired entries until ctx is done.
+cccccccccccccccccccccccccccccccccccccccccccccccccccc
+func (c *Cache[V]) Janitor(ctx context.Context) <-chan int {
+kkkk     ttttt t                       ttttttt    kkkk ttt
+	evicted := make(chan int, 1)
+	                kkkk ttt  n
+	go func() {
+	kk kkkk
+		defer close(evicted)
+		kkkkk
+		ticker := time.NewTicker(janitorInterval)
+		defer ticker.Stop()
+		kkkkk
+		for {
+		kkk
+			select {
+			kkkkkk
+			case <-ctx.Done():
+			kkkk
+				return
+				kkkkkk
+			case now := <-ticker.C:
+			kkkk
+				n := 0
+				     n
+				c.mu.Lock()
+				for e := c.tail; e != nil && now.After(e.expires); e = c.tail {
+				kkk                   CCC
+					c.removeLocked(e)
+					n++
+				}
+				c.mu.Unlock()
+				evicted <- n
+			}
+		}
+	}()
+	return evicted
+	kkkkkk
+}
+
+/* Describe formats a value for debugging, with a tab-separated
+ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+   header line. */
+cccccccccccccccccc
+func Describe(v interface{}) string {
+kkkk            kkkkkkkkk    tttttt
+	const header = `key	value`
+	kkkkk          ssss	ssssss
+	switch x := v.(type) {
+	kkkkkk         kkkk
+	case nil:
+	kkkk ttt
+		return header + "\n<nil>"
+		kkkkkk          sssssssss
+	case string:
+	kkkk tttttt
+		return header + "\n" + x + "\t'" + string('x') + "'"
+		kkkkkk          ssss       sssss          sss    sss
+	case []byte:
+	kkkk   tttt
+		return fmt.Sprintf("%s\n%x", header, x)
+		kkkkkk             ssssssss
+	}
+	return fmt.Sprint(v, true, 3.5e-2, 0x1F)
+	kkkkkk               CCCC  nnnnnn  nnnn
+}

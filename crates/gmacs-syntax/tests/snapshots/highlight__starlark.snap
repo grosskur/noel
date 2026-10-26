@@ -1,0 +1,211 @@
+---
+source: crates/gmacs-syntax/tests/highlight.rs
+expression: "render(\"BUILD.bazel\", Lang::Starlark)"
+---
+legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face
+# Build rules for the sync worker and its tools.
+
+load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
+load("@rules_oci//oci:defs.bzl", "oci_image", "oci_push")
+load("//tools/build:defs.bzl", "gen_config", "lint_test")
+
+package(default_visibility = ["//storage:__subpackages__"])
+                              sssssssssssssssssssssssssss
+
+licenses(["notice"])
+          ssssssss
+
+exports_files(["config.yaml"])
+               sssssssssssss
+
+WORKER_SRCS = glob(
+CCCCCCCCCCC
+    ["*.go"],
+     ssssss
+    exclude = ["*_test.go"],
+               sssssssssss
+)
+
+COMMON_DEPS = [
+CCCCCCCCCCC
+    "//storage/cache",
+    sssssssssssssssss
+    "//storage/queue",
+    sssssssssssssssss
+    "@com_github_prometheus_client_golang//prometheus",
+    ssssssssssssssssssssssssssssssssssssssssssssssssss
+]
+
+def _env_flags(env):
+kkk ffffffffff
+    """Turns a dict of environment variables into linker flags."""
+    flags = []
+    for key, value in sorted(env.items()):
+                   kk
+        if not key.isupper():
+           kkk
+            fail("environment variable names must be upper case: %s" % key)
+                 sssssssssssssssssssssssssssssssssssssssssssssssssss
+        flags.append("-X main.%s=%s" % (key, value))
+                     sssssssssssssss
+    return flags
+    kkkkkk
+
+go_library(
+    name = "worker_lib",
+           ssssssssssss
+    srcs = WORKER_SRCS,
+           CCCCCCCCCCC
+    importpath = "example.com/storage/worker",
+                 ssssssssssssssssssssssssssss
+    deps = COMMON_DEPS + [
+           CCCCCCCCCCC
+        "//storage/upstream",
+        ssssssssssssssssssss
+        "@org_golang_x_sync//errgroup",
+        ssssssssssssssssssssssssssssss
+    ],
+)
+
+go_binary(
+    name = "worker",
+           ssssssss
+    embed = [":worker_lib"],
+             sssssssssssss
+    gc_linkopts = _env_flags({
+        "Version": "1.14.2",
+        sssssssss  ssssssss
+        "Commit": "{STABLE_GIT_COMMIT}",
+        ssssssss  sssssssssssssssssssss
+    }),
+    pure = "on",
+           ssss
+    static = "on",
+             ssss
+    x_defs = {"main.buildMode": "release"},
+              ssssssssssssssss  sssssssss
+)
+
+go_test(
+    name = "worker_test",
+           sssssssssssss
+    size = "small",
+           sssssss
+    srcs = glob(["*_test.go"]),
+                 sssssssssss
+    data = [
+        "testdata/config.yaml",
+        ssssssssssssssssssssss
+        ":generated_config",
+        sssssssssssssssssss
+    ],
+    embed = [":worker_lib"],
+             sssssssssssss
+    env = {"SYNC_TEST_TIMEOUT": "30s"},
+           sssssssssssssssssss  sssss
+    shard_count = 4,
+                  n
+    tags = ["unit"],
+            ssssss
+    deps = [
+        "@com_github_google_go_cmp//cmp",
+        ssssssssssssssssssssssssssssssss
+        "@com_github_stretchr_testify//require",
+        sssssssssssssssssssssssssssssssssssssss
+    ],
+)
+
+gen_config(
+    name = "generated_config",
+           ssssssssssssssssss
+    src = "config.yaml",
+          sssssssssssss
+    out = "config.generated.json",
+          sssssssssssssssssssssss
+    overrides = {
+        "queue.concurrency": 8,
+        sssssssssssssssssss  n
+        "queue.backoff_ms": 250,
+        ssssssssssssssssss  nnn
+        "tracing": False,
+        sssssssss  CCCCC
+        "upstream": None,
+        ssssssssss  CCCC
+    },
+)
+
+lint_test(
+    name = "config_lint",
+           sssssssssssss
+    srcs = [":generated_config"],
+            sssssssssssssssssss
+    strict = True,
+             CCCC
+)
+
+oci_image(
+    name = "image",
+           sssssss
+    base = "@distroless_static",
+           ssssssssssssssssssss
+    entrypoint = ["/worker"],
+                  sssssssss
+    env = {
+        "LOG_LEVEL": "info",
+        sssssssssss  ssssss
+    },
+    tars = [":worker_layer"],
+            sssssssssssssss
+    visibility = ["//visibility:public"],
+                  sssssssssssssssssssss
+)
+
+[
+    oci_push(
+        name = "push_" + region,
+               sssssss
+        image = ":image",
+                ssssssss
+        remote_tags = ["latest", "1.14.2"],
+                       ssssssss  ssssssss
+        repository = "registry.%s.example.com/storage/sync-worker" % region,
+                     sssssssssssssssssssssssssssssssssssssssssssss
+    )
+    for region in [
+               kk
+        "us-east-1",
+        sssssssssss
+        "eu-west-1",
+        sssssssssss
+    ]
+]
+
+filegroup(
+    name = "all_srcs",
+           ssssssssss
+    srcs = glob(["**"]) + [
+                 ssss
+        "BUILD.bazel",
+        sssssssssssss
+    ],
+    visibility = ["//:__pkg__"],
+                  ssssssssssss
+)
+
+config_setting(
+    name = "debug",
+           sssssss
+    values = {"compilation_mode": "dbg"},
+              ssssssssssssssssss  sssss
+)
+
+alias(
+    name = "default",
+           sssssssss
+    actual = select({
+        ":debug": ":worker",
+        ssssssss  sssssssss
+        "//conditions:default": ":image",
+        ssssssssssssssssssssss  ssssssss
+    }),
+)

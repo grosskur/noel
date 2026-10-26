@@ -1,0 +1,224 @@
+---
+source: crates/gmacs-syntax/tests/highlight.rs
+expression: "render(\"inventory.proto\", Lang::Proto)"
+---
+legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face
+// Inventory service: stock levels and reservations per warehouse.
+cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+syntax = "proto3";
+kkkkkk   ssssssss
+
+package example.inventory.v1;
+kkkkkkk
+
+import "google/protobuf/timestamp.proto";
+kkkkkk sssssssssssssssssssssssssssssssss
+import "google/protobuf/field_mask.proto";
+kkkkkk ssssssssssssssssssssssssssssssssss
+
+option go_package = "example.com/inventory/gen/inventoryv1";
+kkkkkk              sssssssssssssssssssssssssssssssssssssss
+option java_multiple_files = true;
+kkkkkk                       CCCC
+
+// A product's stock in one warehouse.
+cccccccccccccccccccccccccccccccccccccc
+message StockLevel {
+kkkkkkk tttttttttt
+  string sku = 1;
+  tttttt       n
+  string warehouse_id = 2;
+  tttttt                n
+  int64 on_hand = 3;
+  ttttt           n
+  int64 reserved = 4;
+  ttttt            n
+  // When the count was last reconciled with a physical audit.
+  cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+  google.protobuf.Timestamp audited_at = 5;
+  ttttttttttttttttttttttttt              n
+  map<string, string> attributes = 6;
+  kkk tttttt  tttttt               n
+  reserved 7, 9 to 11;
+  kkkkkkkk n  n kk nn
+  reserved "legacy_count";
+  kkkkkkkk ssssssssssssss
+}
+
+enum ReservationState {
+kkkk tttttttttttttttt
+  RESERVATION_STATE_UNSPECIFIED = 0;
+  CCCCCCCCCCCCCCCCCCCCCCCCCCCCC   n
+  RESERVATION_STATE_HELD = 1;
+  CCCCCCCCCCCCCCCCCCCCCC   n
+  RESERVATION_STATE_COMMITTED = 2;
+  CCCCCCCCCCCCCCCCCCCCCCCCCCC   n
+  RESERVATION_STATE_RELEASED = 3 [deprecated = true];
+  CCCCCCCCCCCCCCCCCCCCCCCCCC   n               CCCC
+}
+
+message Reservation {
+kkkkkkk ttttttttttt
+  string id = 1;
+  tttttt      n
+  string sku = 2;
+  tttttt       n
+  string warehouse_id = 3;
+  tttttt                n
+  int32 quantity = 4;
+  ttttt            n
+  ReservationState state = 5;
+  tttttttttttttttt         n
+  google.protobuf.Timestamp expires_at = 6;
+  ttttttttttttttttttttttttt              n
+
+  message Line {
+  kkkkkkk tttt
+    string sku = 1;
+    tttttt       n
+    uint32 quantity = 2;
+    tttttt            n
+    optional string note = 3;
+    kkkkkkkk tttttt        n
+  }
+
+  repeated Line lines = 7;
+  kkkkkkkk tttt         n
+
+  oneof owner {
+  kkkkk ttttt
+    string order_id = 8;
+    tttttt            n
+    string transfer_id = 9;
+    tttttt               n
+  }
+}
+
+message GetStockRequest {
+kkkkkkk ttttttttttttttt
+  string sku = 1;
+  tttttt       n
+  // Empty means every warehouse.
+  ccccccccccccccccccccccccccccccc
+  repeated string warehouse_ids = 2;
+  kkkkkkkk tttttt                 n
+}
+
+message GetStockResponse {
+kkkkkkk tttttttttttttttt
+  repeated StockLevel levels = 1;
+  kkkkkkkk tttttttttt          n
+}
+
+message ReserveRequest {
+kkkkkkk tttttttttttttt
+  string sku = 1;
+  tttttt       n
+  string warehouse_id = 2;
+  tttttt                n
+  int32 quantity = 3 [json_name = "qty"];
+  ttttt            n              sssss
+  // How long to hold the stock, in seconds; at most one hour.
+  cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+  uint32 hold_seconds = 4;
+  tttttt                n
+  bytes idempotency_key = 5;
+  ttttt                   n
+}
+
+message ReserveResponse {
+kkkkkkk ttttttttttttttt
+  Reservation reservation = 1;
+  ttttttttttt               n
+}
+
+message UpdateStockRequest {
+kkkkkkk tttttttttttttttttt
+  StockLevel level = 1;
+  tttttttttt         n
+  google.protobuf.FieldMask update_mask = 2;
+  ttttttttttttttttttttttttt               n
+  bool allow_negative = 3;
+  tttt                  n
+  double tolerance = 4;
+  tttttt             n
+  fixed64 version = 5;
+  ttttttt           n
+  sint32 delta = 6;
+  tttttt         n
+  float ratio = 7;
+  ttttt         n
+}
+
+message WatchRequest {
+kkkkkkk tttttttttttt
+  repeated string skus = 1;
+  kkkkkkkk tttttt        n
+}
+
+message StockEvent {
+kkkkkkk tttttttttt
+  StockLevel level = 1;
+  tttttttttt         n
+  string cause = 2;
+  tttttt         n
+}
+
+// Inventory reads and writes stock.
+cccccccccccccccccccccccccccccccccccc
+service Inventory {
+kkkkkkk ttttttttt
+  rpc GetStock(GetStockRequest) returns (GetStockResponse);
+  kkk ffffffff ttttttttttttttt  kkkkkkk  tttttttttttttttt
+
+  rpc Reserve(ReserveRequest) returns (ReserveResponse) {
+  kkk fffffff tttttttttttttt  kkkkkkk  ttttttttttttttt
+    option idempotency_level = IDEMPOTENT;
+    kkkkkk                     CCCCCCCCCC
+  }
+
+  rpc UpdateStock(UpdateStockRequest) returns (StockLevel);
+  kkk fffffffffff tttttttttttttttttt  kkkkkkk  tttttttttt
+
+  // Streams changes to the given SKUs until the client hangs up.
+  ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+  rpc Watch(WatchRequest) returns (stream StockEvent);
+  kkk fffff tttttttttttt  kkkkkkk  kkkkkk tttttttttt
+}
+
+message Audit {
+kkkkkkk ttttt
+  string auditor = 1;
+  tttttt           n
+  repeated Count counts = 2;
+  kkkkkkkk ttttt          n
+  message Count {
+  kkkkkkk ttttt
+    string sku = 1;
+    tttttt       n
+    int64 counted = 2;
+    ttttt           n
+    int64 expected = 3;
+    ttttt            n
+  }
+  string comment = 3;
+  tttttt           n
+  bool final = 4;
+  tttt         n
+}
+
+enum Unit {
+kkkk tttt
+  option allow_alias = true;
+  kkkkkk               CCCC
+  UNIT_UNSPECIFIED = 0;
+  CCCCCCCCCCCCCCCC   n
+  UNIT_EACH = 1;
+  CCCCCCCCC   n
+  UNIT_PIECE = 1;
+  CCCCCCCCCC   n
+  UNIT_CASE = 2;
+  CCCCCCCCC   n
+  UNIT_PALLET = -3;
+  CCCCCCCCCCC    n
+}

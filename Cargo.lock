@@ -268,7 +268,9 @@ name = "gmacs-syntax"
 version = "0.1.0"
 dependencies = [
  "gmacs-text",
+ "insta",
  "ropey",
+ "serde_json",
  "streaming-iterator",
  "tree-sitter",
  "tree-sitter-bash",

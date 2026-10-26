@@ -1,0 +1,277 @@
+//! Highlighting of the samples in `tests/highlight/samples`: snapshots,
+//! and agreement with the faces the author's Emacs modes give them
+//! (`tests/highlight/emacs`, recorded by `just highlight-dumps`).
+//!
+//! `cargo test -p gmacs-syntax --test highlight -- --ignored --nocapture`
+//! prints the agreement per language and the commonest differences.
+
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::path::PathBuf;
+use std::time::Duration;
+
+use gmacs_syntax::{Lang, SyntaxState, highlight};
+use gmacs_text::Text;
+
+const SAMPLES: &[(&str, Lang)] = &[
+    ("cache.go", Lang::Go),
+    ("queue.ts", Lang::TypeScript),
+    ("TaskList.tsx", Lang::Tsx),
+    ("ring.rs", Lang::Rust),
+    ("deploy.yaml", Lang::Yaml),
+    ("fixture.json", Lang::Json),
+    ("schema.sql", Lang::Sql),
+    ("inventory.proto", Lang::Proto),
+    ("main.tf", Lang::Terraform),
+    ("BUILD.bazel", Lang::Starlark),
+];
+
+/// The lowest agreement each sample may have, in percent, so tuning
+/// doesn't regress unnoticed.
+const FLOORS: &[(&str, f64)] = &[];
+
+fn dir() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/highlight")
+}
+
+fn sample(name: &str) -> String {
+    std::fs::read_to_string(dir().join("samples").join(name)).unwrap()
+}
+
+/// gmacs's face for every character of `src`.
+fn gmacs_faces(lang: Lang, src: &str) -> Vec<Option<&'static str>> {
+    let text = Text::from_str(src);
+    let mut state = SyntaxState::new(lang);
+    state.update(&text, Duration::from_secs(10));
+    assert!(state.is_current());
+    let mut by_byte = vec![None; src.len()];
+    for span in highlight(&state, &text, 0..text.len()) {
+        for f in &mut by_byte[span.range] {
+            *f = Some(span.face);
+        }
+    }
+    src.char_indices().map(|(i, _)| by_byte[i]).collect()
+}
+
+struct Dump {
+    faces: Vec<Option<String>>,
+    aliases: HashMap<String, String>,
+    invisible: HashSet<String>,
+}
+
+impl Dump {
+    fn load(name: &str, chars: usize) -> Dump {
+        let path = dir().join("emacs").join(format!("{name}.json"));
+        let json: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        let mut faces = vec![None; chars];
+        for run in json["faces"].as_array().unwrap() {
+            let start = run[0].as_u64().unwrap() as usize;
+            let end = run[1].as_u64().unwrap() as usize;
+            let face = run[2].as_str().unwrap();
+            for f in &mut faces[start..end.min(chars)] {
+                *f = Some(face.to_string());
+            }
+        }
+        let aliases = json["aliases"]
+            .as_object()
+            .unwrap()
+            .iter()
+            .map(|(k, v)| (k.clone(), v.as_str().unwrap().to_string()))
+            .collect();
+        let invisible = json["invisible"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap().to_string())
+            .collect();
+        Dump {
+            faces,
+            aliases,
+            invisible,
+        }
+    }
+
+    /// The face as it looks: aliases resolved, and none for a face with
+    /// no attributes.
+    fn look<'a>(&'a self, face: Option<&'a str>) -> &'a str {
+        let Some(face) = face else {
+            return "-";
+        };
+        let face = self.aliases.get(face).map_or(face, String::as_str);
+        if self.invisible.contains(face) {
+            "-"
+        } else {
+            face
+        }
+    }
+}
+
+struct Agreement {
+    chars: usize,
+    same: usize,
+    /// (Emacs face, gmacs face) to the count and an example.
+    diffs: BTreeMap<(String, String), (usize, String)>,
+}
+
+fn agreement(name: &str, lang: Lang) -> Agreement {
+    let src = sample(name);
+    let chars: Vec<char> = src.chars().collect();
+    let ours = gmacs_faces(lang, &src);
+    let dump = Dump::load(name, chars.len());
+    let mut a = Agreement {
+        chars: 0,
+        same: 0,
+        diffs: BTreeMap::new(),
+    };
+    for (i, c) in chars.iter().enumerate() {
+        if c.is_whitespace() {
+            continue;
+        }
+        a.chars += 1;
+        let emacs = dump.look(dump.faces[i].as_deref());
+        let gmacs = dump.look(ours[i]);
+        if emacs == gmacs {
+            a.same += 1;
+            continue;
+        }
+        let e = a
+            .diffs
+            .entry((emacs.to_string(), gmacs.to_string()))
+            .or_insert((0, String::new()));
+        if e.0 == 0 {
+            // The word around the first difference.
+            let is_word = |c: char| c.is_alphanumeric() || c == '_';
+            let start = (0..i)
+                .rev()
+                .take_while(|&j| is_word(chars[j]))
+                .last()
+                .unwrap_or(i);
+            let end = (i..chars.len())
+                .find(|&j| !is_word(chars[j]))
+                .unwrap_or(i + 1)
+                .max(i + 1);
+            let line = src[..src.char_indices().nth(i).unwrap().0]
+                .matches('\n')
+                .count()
+                + 1;
+            e.1 = format!("{}:{line}", chars[start..end].iter().collect::<String>());
+        }
+        e.0 += 1;
+    }
+    a
+}
+
+fn percent(a: &Agreement) -> f64 {
+    100.0 * a.same as f64 / a.chars as f64
+}
+
+#[test]
+#[ignore = "a report for tuning queries: run with --ignored --nocapture"]
+fn emacs_agreement_report() {
+    let mut total = (0, 0);
+    for &(name, lang) in SAMPLES {
+        let a = agreement(name, lang);
+        total.0 += a.same;
+        total.1 += a.chars;
+        println!(
+            "{name:<16} {:>6.1}%  ({} of {} characters)",
+            percent(&a),
+            a.same,
+            a.chars
+        );
+        let mut diffs: Vec<_> = a.diffs.iter().collect();
+        diffs.sort_by_key(|(_, (n, _))| std::cmp::Reverse(*n));
+        for ((emacs, gmacs), (n, example)) in diffs.iter().take(12) {
+            println!("    {n:>5}  emacs {emacs:<34} gmacs {gmacs:<30} {example}");
+        }
+    }
+    println!(
+        "{:<16} {:>6.1}%",
+        "all",
+        100.0 * total.0 as f64 / total.1 as f64
+    );
+}
+
+#[test]
+fn emacs_agreement_does_not_regress() {
+    for &(name, floor) in FLOORS {
+        let &(_, lang) = SAMPLES.iter().find(|(n, _)| *n == name).unwrap();
+        let p = percent(&agreement(name, lang));
+        assert!(p >= floor, "{name}: {p:.1}% agreement, below {floor}%");
+    }
+}
+
+/// One letter per face, for snapshots.
+const LETTERS: &[(&str, char)] = &[
+    ("font-lock-builtin-face", 'b'),
+    ("font-lock-comment-face", 'c'),
+    ("font-lock-constant-face", 'C'),
+    ("font-lock-doc-face", 'd'),
+    ("font-lock-escape-face", 'e'),
+    ("font-lock-function-name-face", 'f'),
+    ("font-lock-keyword-face", 'k'),
+    ("font-lock-number-face", 'n'),
+    ("font-lock-preprocessor-face", 'p'),
+    ("font-lock-regexp-face", 'r'),
+    ("font-lock-string-face", 's'),
+    ("font-lock-type-face", 't'),
+    ("font-lock-variable-name-face", 'v'),
+];
+
+/// Each line of the sample, followed by a line of face letters under it
+/// if any of it has a face.
+fn render(name: &str, lang: Lang) -> String {
+    let src = sample(name);
+    let faces = gmacs_faces(lang, &src);
+    let mut out = String::from("legend:");
+    for (face, letter) in LETTERS {
+        out.push_str(&format!(
+            " {letter}={}",
+            face.trim_start_matches("font-lock-")
+        ));
+    }
+    out.push('\n');
+    let mut faces = faces.into_iter();
+    for line in src.split_inclusive('\n') {
+        let mut marks = String::new();
+        for c in line.chars() {
+            let face = faces.next().unwrap();
+            marks.push(match (c, face) {
+                ('\n', _) => '\n',
+                ('\t', _) => '\t',
+                (_, None) => ' ',
+                (_, Some(f)) => LETTERS.iter().find(|(n, _)| *n == f).map_or('?', |l| l.1),
+            });
+        }
+        out.push_str(line);
+        if !line.ends_with('\n') {
+            out.push('\n');
+        }
+        if marks.trim().is_empty() {
+            continue;
+        }
+        out.push_str(marks.trim_end());
+        out.push('\n');
+    }
+    out
+}
+
+macro_rules! snapshot {
+    ($test:ident, $name:literal, $lang:expr) => {
+        #[test]
+        fn $test() {
+            insta::assert_snapshot!(render($name, $lang));
+        }
+    };
+}
+
+snapshot!(go, "cache.go", Lang::Go);
+snapshot!(typescript, "queue.ts", Lang::TypeScript);
+snapshot!(tsx, "TaskList.tsx", Lang::Tsx);
+snapshot!(rust, "ring.rs", Lang::Rust);
+snapshot!(yaml, "deploy.yaml", Lang::Yaml);
+snapshot!(json, "fixture.json", Lang::Json);
+snapshot!(sql, "schema.sql", Lang::Sql);
+snapshot!(proto, "inventory.proto", Lang::Proto);
+snapshot!(terraform, "main.tf", Lang::Terraform);
+snapshot!(starlark, "BUILD.bazel", Lang::Starlark);
