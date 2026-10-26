@@ -143,6 +143,34 @@ fn rust_lines() {
         "fn f() {\n    assert!(\n        x\n@.y()\n    );\n}\n",
         12,
     );
+    // ... and so do operators, guards and values after `=` or `:`, but not
+    // an argument that starts with `&` or `|`.
+    col(
+        Lang::Rust,
+        "fn f() {\n    assert!(matches!(\n        x,\n        A\n@| B\n    ));\n}\n",
+        12,
+    );
+    col(
+        Lang::Rust,
+        "fn f() {\n    assert!(matches!(\n        x,\n        A(y)\n@if y > 0\n    ));\n}\n",
+        12,
+    );
+    col(
+        Lang::Rust,
+        "fn f() {\n    select! {\n        _ = a => {\n            x =\n@y;\n        }\n    }\n}\n",
+        16,
+    );
+    col(
+        Lang::Rust,
+        "fn f() {\n    assert_eq!(\n        a,\n@&b,\n    );\n}\n",
+        8,
+    );
+    // A match arm's block after a guard on a line of its own.
+    col(
+        Lang::Rust,
+        "fn f() {\n    match x {\n        A(y)\n            if y > 0 =>\n        @{\n            1\n        }\n    }\n}\n",
+        8,
+    );
 }
 
 #[test]
@@ -164,6 +192,13 @@ fn js_lines() {
     col(Lang::TypeScript, &src.replace("%s", "      "), 6);
     col(Lang::TypeScript, &src.replace("%s", "    "), 4);
     col(Lang::TypeScript, &src.replace("%s", ""), 4);
+    // `else` without braces, as Biome and Prettier leave it.
+    col(Lang::TypeScript, "if (a) foo();\n@else bar();\n", 0);
+    col(
+        Lang::JavaScript,
+        "function f() {\n  if (a)\n    foo();\n  @else\n    bar();\n}\n",
+        2,
+    );
 }
 
 #[test]
@@ -201,6 +236,13 @@ fn shell_lines() {
     col(Lang::Bash, "a ||\n    b \\\n@-c\n", 8);
     col(Lang::Bash, "foo \\\n    --bar \\\n@", 4);
     col(Lang::Bash, "foo \\\n@", 4);
+    // An arithmetic command is a statement, not a brace group.
+    col(Lang::Bash, "if x; then\n@((n += 1))\nfi\n", 4);
+    col(
+        Lang::Bash,
+        "if x; then\n    ((n += 1))\n@else\n    y\nfi\n",
+        0,
+    );
     // Case items may line up with `case` (shfmt) or be indented (sh-mode).
     let src = "case x in\n%sa)\n    y\n    ;;\nesac\n";
     col(Lang::Bash, &src.replace("%s", "@"), 0);
