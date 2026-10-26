@@ -348,7 +348,7 @@ define_settings! {
         "Smallest window height, in lines, mode line included.";
     WindowMinWidth: "window-min-width", Kind::Int { min: 2, max: 1000 }, Global, Value::Int(10),
         "Smallest window width, in columns.";
-    CommentColumn: "comment-column", NAT, PerBuffer, Value::Int(40),
+    CommentColumn: "comment-column", NAT, PerBuffer, Value::Int(32),
         "Column for comments at the end of a line.";
     ShowParenMode: "show-paren-mode", Kind::Bool, Global, Value::Bool(true),
         "Whether matching brackets are highlighted.";

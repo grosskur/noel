@@ -1,0 +1,21 @@
+{
+  "buffer": "x.py",
+  "text": "x = 1\ny = 2\nz = compute(x, y)\n",
+  "point": 7,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "  # two"
+  ],
+  "message": null,
+  "buffers": [
+    "x.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "x.py": "x = 1\ny = 2  # two\nz = compute(x, y)\n"
+  },
+  "minibuffer": null
+}

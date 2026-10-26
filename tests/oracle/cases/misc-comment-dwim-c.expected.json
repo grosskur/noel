@@ -1,0 +1,19 @@
+{
+  "buffer": "x.c",
+  "text": "int x = 1;                      /*  */\n",
+  "point": 36,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "x.c",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "x.c": "int x = 1;\n"
+  },
+  "minibuffer": null
+}

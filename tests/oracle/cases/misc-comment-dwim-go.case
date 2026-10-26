@@ -1,0 +1,10 @@
+# M-; in Go
+--- file main.go
+package main
+
+<point>func main() {
+	x := 1
+}
+--- mode go-mode
+--- keys
+M-;

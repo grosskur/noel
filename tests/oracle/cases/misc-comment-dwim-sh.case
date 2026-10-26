@@ -1,0 +1,6 @@
+# M-; in a shell script
+--- file x.sh
+<point>echo hi
+--- mode sh-mode
+--- keys
+M-;

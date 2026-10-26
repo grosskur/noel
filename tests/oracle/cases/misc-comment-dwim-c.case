@@ -1,0 +1,6 @@
+# M-; in C uses /* */
+--- file x.c
+<point>int x = 1;
+--- mode c-mode
+--- keys
+M-;

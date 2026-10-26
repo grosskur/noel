@@ -1,0 +1,19 @@
+{
+  "buffer": "main.go",
+  "text": "package main\n\nfunc main() {\t\t\t\t\t// \n\tx := 1\n}\n",
+  "point": 36,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "main.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "main.go": "package main\n\nfunc main() {\n\tx := 1\n}\n"
+  },
+  "minibuffer": null
+}

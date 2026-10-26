@@ -1,0 +1,6 @@
+# M-; in Rust
+--- file main.rs
+<point>fn main() {}
+--- mode rust-mode
+--- keys
+M-;

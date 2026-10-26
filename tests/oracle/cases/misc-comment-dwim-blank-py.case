@@ -1,0 +1,8 @@
+# M-; on a blank line starts a comment
+--- file x.py
+x = 1
+<point>
+y = 2
+--- mode python-mode
+--- keys
+M-;

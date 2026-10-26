@@ -1,0 +1,19 @@
+{
+  "buffer": "x.py",
+  "text": "# a long comment\n# that goes on\n",
+  "point": 20,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "x.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "x.py": "# a long comment that goes on\n"
+  },
+  "minibuffer": null
+}

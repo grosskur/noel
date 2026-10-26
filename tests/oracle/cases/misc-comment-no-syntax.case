@@ -1,0 +1,6 @@
+# M-; in text mode
+--- file t.txt
+<point>hello
+--- mode text-mode
+--- keys
+M-;

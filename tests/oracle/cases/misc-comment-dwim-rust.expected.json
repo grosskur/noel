@@ -1,0 +1,19 @@
+{
+  "buffer": "main.rs",
+  "text": "fn main() {}                    // \n",
+  "point": 36,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "main.rs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "main.rs": "fn main() {}\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,6 @@
+# M-j in a comment continues it
+--- file x.py
+y = 2  # two and<point> three
+--- mode python-mode
+--- keys
+M-j

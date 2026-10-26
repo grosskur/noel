@@ -1,6 +1,7 @@
 //! Command implementations, grouped by subject.
 
 pub mod buffers;
+pub mod comment;
 pub mod control;
 pub mod edit;
 pub mod files;
@@ -35,6 +36,7 @@ pub fn register_all(c: &mut Commands) {
         windows::commands(),
         scroll::commands(),
         search::commands(),
+        comment::commands(),
         replace::commands(),
         minibuf::commands(),
         help::commands(),

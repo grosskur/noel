@@ -1,0 +1,6 @@
+# M-j in a comment alone on its line
+--- file x.py
+# a long comment<point> that goes on
+--- mode python-mode
+--- keys
+M-j

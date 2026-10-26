@@ -316,6 +316,11 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("C-M-r", "isearch-backward-regexp"),
         ("M-%", "query-replace"),
         ("C-M-%", "query-replace-regexp"),
+        // lisp/newcomment.el, lisp/bindings.el.
+        ("M-;", "comment-dwim"),
+        ("C-x C-;", "comment-line"),
+        ("M-j", "default-indent-new-line"),
+        ("C-M-j", "default-indent-new-line"),
     ] {
         bind(km, global, k, c);
     }

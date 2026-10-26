@@ -1,0 +1,19 @@
+{
+  "buffer": "x.sh",
+  "text": "echo hi                         # \n",
+  "point": 35,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "x.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "x.sh": "echo hi\n"
+  },
+  "minibuffer": null
+}

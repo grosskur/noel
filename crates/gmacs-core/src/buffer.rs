@@ -177,6 +177,9 @@ pub struct Buffer {
     pub overwrite: bool,
     /// A header line shown above the text (`*Buffer List*`'s columns).
     pub header_line: Option<String>,
+    /// A `comment-start` the user gave when the mode had none
+    /// (`comment-normalize-vars`'s question).
+    pub comment_start: Option<String>,
     /// Faces over byte ranges, for special buffers that gmacs fills.
     pub props: Vec<(usize, usize, &'static str)>,
     /// State of the buffer menu, in `*Buffer List*`.
@@ -221,6 +224,7 @@ impl Buffer {
             uniquify: kind == BufferKind::File,
             overwrite: false,
             header_line: None,
+            comment_start: None,
             props: Vec::new(),
             menu: None,
         }

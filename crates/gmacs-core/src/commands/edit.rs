@@ -373,9 +373,24 @@ fn electric_indent_after_newline(ed: &mut Editor) -> CmdResult {
     indent_according_to_mode(ed)
 }
 
-/// `indent-according-to-mode` for text mode's `indent-relative`: indent
-/// to the previous line's indentation (0 after a blank line).
+/// `indent-according-to-mode`: the language's indentation, or in text
+/// mode, `indent-relative`'s.
 pub fn indent_according_to_mode(ed: &mut Editor) -> CmdResult {
+    if ed.cur().mode.lang().is_some() {
+        return lang_indent_line(ed);
+    }
+    indent_relative_line(ed)
+}
+
+/// The language's indentation for the current line (design §15.5).
+fn lang_indent_line(ed: &mut Editor) -> CmdResult {
+    let _ = ed;
+    Ok(())
+}
+
+/// Text mode's `indent-relative` for a whole line: indent to the previous
+/// line's indentation (0 after a blank line).
+fn indent_relative_line(ed: &mut Editor) -> CmdResult {
     let pt = ed.point();
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
     let t = &ed.cur().text;

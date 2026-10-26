@@ -1,0 +1,7 @@
+# comment-region in C
+--- file x.c
+<point>int x = 1;
+int y = 2;
+--- mode c-mode
+--- keys
+C-SPC M-> M-;

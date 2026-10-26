@@ -1,0 +1,8 @@
+# M-; on a commented region uncomments it
+--- file x.py
+# x = 1
+# y = 2
+<point>
+--- mode python-mode
+--- keys
+M-< C-SPC C-n C-e M-;

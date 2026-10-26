@@ -1,0 +1,19 @@
+{
+  "buffer": "x.c",
+  "text": "int x = 1;\nint y = 2;\n",
+  "point": 23,
+  "mark": 1,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "x.c",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "x.c": "/* int x = 1; */\n/* int y = 2; */\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,19 @@
+{
+  "buffer": "x.py",
+  "text": "result = some_function_with_a_long_name(argument_one, argument_two) # \n",
+  "point": 71,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "x.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "x.py": "result = some_function_with_a_long_name(argument_one, argument_two)\n"
+  },
+  "minibuffer": null
+}

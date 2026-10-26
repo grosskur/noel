@@ -1,0 +1,10 @@
+# Commenting Go lines with tabs
+--- file main.go
+package main
+
+<point>func main() {
+	x := 1
+}
+--- mode go-mode
+--- keys
+C-SPC C-n C-n C-e M-;

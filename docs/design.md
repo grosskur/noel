@@ -1191,7 +1191,7 @@ formatter-clean code, reindenting every line must change nothing.
 - **Comments**:
   - `M-;` (`comment-dwim`) comments or uncomments an active region;
     otherwise it jumps to the line's comment, or inserts one at
-    `comment-column` (40), or at the code's indentation on a blank line.
+    `comment-column` (32), or at the code's indentation on a blank line.
   - `C-x C-;` comments the current line.
   - `M-j` continues a comment on a new line.
   - Each language has single-line and block comment syntax.
@@ -1683,7 +1683,7 @@ Resolved on 2026-10-25:
 | regex-cursor supports `\<`, `\>`, `\b{start}`, `\b{end}` | Compiled them in a test. |
 | All §15.1 grammar crates load in tree-sitter 0.27 | Each parsed a sample (ABI 14 or 15) and its highlight query compiled. `tree-sitter-gomod` 1.0.1 failed: it depends on tree-sitter 0.20. |
 | TypeScript needs the JavaScript highlight queries | TS alone has 5 capture names; TS+JS has 22; TSX with JSX has 24. All compiled. |
-| Emacs defaults quoted in this document | Read from Emacs 30.1 in batch mode: `split-width-threshold` 160, `recenter-redisplay` `tty`, `xterm-store-paste-on-kill-ring` t, `kill-ring-max` 120, `comment-column` 40, `completion-styles`, and the face specs in §13.5. |
+| Emacs defaults quoted in this document | Read from Emacs 30.1 in batch mode: `split-width-threshold` 160, `recenter-redisplay` `tty`, `xterm-store-paste-on-kill-ring` t, `kill-ring-max` 120, `comment-column` 32 (40 is `*scratch*`'s local value, which an earlier check read by mistake), `completion-styles`, and the face specs in §13.5. |
 | Batch oracle via the real command loop | `harness.el` with `unread-command-events` + `recursive-edit` produced correct results, including undo boundaries and amalgamation. |
 | Mode line layout | Captured from `emacs -nw -Q` running under `script`. |
 | `C-y` inserts at the yank pointer, which `M-y` moves | Oracle run: after killing `aaa`, `bbb` and `ccc`, the keys `C-y M-y C-a C-y` leave `bbb  bbb`. |
