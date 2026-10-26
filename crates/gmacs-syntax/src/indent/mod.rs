@@ -57,8 +57,10 @@ impl IndentOptions {
 pub enum Indentation {
     /// Indent the line to this column.
     Column(usize),
-    /// Candidate columns, best first. Repeated `TAB` cycles through them
-    /// (YAML, Python, Starlark).
+    /// Candidate columns, best first (YAML, Python, Starlark). The first
+    /// `TAB` goes to the first; repeated `TAB` goes to the one after the
+    /// line's column, wrapping around. `indent-region` keeps a line whose
+    /// column is a candidate, as the round-trip tests assume.
     Cycle(Vec<usize>),
     /// Leave the line alone: it is inside a multi-line string, raw string,
     /// block comment or heredoc.
