@@ -205,10 +205,8 @@ dependencies = [
 name = "gmacs"
 version = "0.1.0"
 dependencies = [
- "anyhow",
  "gmacs-core",
  "gmacs-tty",
- "libc",
  "signal-hook 0.4.5",
 ]
 
