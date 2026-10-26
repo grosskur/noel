@@ -62,7 +62,7 @@ ready so every later phase starts with tests.
   - [x] `justfile` with the development recipes (design §25), including
         `just fetch-emacs`, which downloads the commit named in
         `third_party/emacs-version.txt` into `third_party/emacs/`.
-  - [ ] Top-level `CLAUDE.md`, with the contents listed in design §25.
+  - [ ] Top-level `AGENTS.md`, with the contents listed in design §25.
 - **Workspace**
   - [ ] Cargo workspace with `gmacs-text`, `gmacs-syntax` (empty for now),
         `gmacs-core`, `gmacs-tty` and `gmacs`.

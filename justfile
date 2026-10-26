@@ -19,9 +19,9 @@ run *args:
 test:
     cargo test --workspace
 
-# Format all code.
-fmt:
-    cargo fmt --all
+# Format all code. `just fmt --check` checks without changing files.
+fmt *args:
+    cargo fmt --all "$@"
 
 # Check formatting without changing files.
 fmt-check:

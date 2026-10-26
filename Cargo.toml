@@ -1,0 +1,36 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.96"
+publish = false
+
+[workspace.dependencies]
+gmacs-text = { path = "crates/gmacs-text" }
+gmacs-syntax = { path = "crates/gmacs-syntax" }
+gmacs-core = { path = "crates/gmacs-core" }
+gmacs-tty = { path = "crates/gmacs-tty" }
+gmacs-oracle = { path = "crates/gmacs-oracle" }
+
+# ropey 2.x from the 2.x branch, pinned to dd48740 in Cargo.lock (design D3).
+ropey = { git = "https://github.com/cessen/ropey", branch = "2.x", default-features = false, features = ["metric_lines_lf", "metric_chars", "simd"] }
+regex-cursor = { version = "0.1.5", default-features = false, features = ["perf-inline"] }
+termina = "0.4"
+unicode-width = "0.2"
+unicode-segmentation = "1"
+slotmap = "1"
+compact_str = "0.10"
+smallvec = "1"
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1"
+rustix = "1"
+libc = "0.2"
+signal-hook = "0.4"
+insta = "1"
+proptest = "1"
+vt100 = "0.16"

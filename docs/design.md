@@ -134,7 +134,7 @@ license header.
 
 **Agent instructions.** `third_party/emacs/` contains `CLAUDE.md` and
 `AGENTS.md` written for Emacs contributors. They do not apply to gmacs. The
-top-level `CLAUDE.md` must say that `third_party/` is read-only reference
+top-level `AGENTS.md` must say that `third_party/` is read-only reference
 material.
 
 ## 5. Key decisions
@@ -1572,7 +1572,7 @@ regex translator.
   restores the snapshot from the commit it names, using the emacs-mirror
   GitHub archive. Verified: the fetched tree is identical to the current
   one.
-- **`CLAUDE.md`** (top level) should cover:
+- **`AGENTS.md`** (top level) should cover:
   - this document and the roadmap;
   - `third_party/` is read-only and its `CLAUDE.md`/`AGENTS.md` don't apply;
   - Emacs 30.1 is the oracle, and how to add an oracle case;
