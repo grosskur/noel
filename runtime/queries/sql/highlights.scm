@@ -3,8 +3,18 @@
 
 ;; From tree-sitter-sequel 0.3.11, queries/highlights.scm.
 
-(object_reference
-  name: (identifier) @type)
+; gmacs: table names have no face, as in sql-mode, except where a table
+; or view is created. Capture names are the ones gmacs's face table
+; knows, rather than nvim's older ones (@conditional, @float, ...), and
+; @spell, which isn't a face, is gone.
+
+(create_table
+  (object_reference
+    name: (identifier) @function))
+
+(create_view
+  (object_reference
+    name: (identifier) @function))
 
 (invocation
   (object_reference
@@ -25,7 +35,7 @@
   alias: (identifier) @variable)
 
 (field
-  name: (identifier) @field)
+  name: (identifier) @variable.member)
 
 (term
   alias: (identifier) @variable)
@@ -36,21 +46,35 @@
     parameter: [(literal)]?)))
 
 (literal) @string
-(comment) @comment @spell
+(comment) @comment
 (marginalia) @comment
 
+; gmacs: these were Lua patterns.
 ((literal) @number
-   (#match? @number "^[-+]?%d+$"))
+   (#match? @number "^[-+]?\\d+$"))
 
-((literal) @float
-  (#match? @float "^[-+]?%d*\.%d*$"))
+((literal) @number.float
+  (#match? @number.float "^[-+]?\\d*\\.\\d*$"))
 
-(parameter) @parameter
+; gmacs: `interval '90 days'`.
+(interval) @string
+(interval
+  (keyword_interval) @type.builtin)
 
+(parameter) @variable.parameter
+
+; gmacs: sql-mode shows these as keywords.
 [
  (keyword_true)
  (keyword_false)
-] @boolean
+ (keyword_null)
+] @keyword
+
+; gmacs: standard SQL functions, as sql-mode shows them.
+((invocation
+  (object_reference
+    name: (identifier) @function.builtin))
+ (#match? @function.builtin "(?i)^(abs|avg|bit_length|cardinality|cast|char_length|character_length|coalesce|convert|count|current_date|current_time|current_timestamp|current_user|extract|localtime|localtimestamp|lower|max|min|mod|nullif|octet_length|overlay|session_user|substring|sum|system_user|translate|trim|upper|user)$"))
 
 [
  (keyword_asc)
@@ -80,7 +104,7 @@
  (keyword_safe)
  (keyword_cost)
  (keyword_strict)
-] @attribute
+] @keyword
 
 [
  (keyword_materialized)
@@ -98,14 +122,14 @@
  (keyword_jsonfile)
  (keyword_sequencefile)
  (keyword_volatile)
-] @storageclass
+] @keyword.modifier
 
 [
  (keyword_case)
  (keyword_when)
  (keyword_then)
  (keyword_else)
-] @conditional
+] @keyword.conditional
 
 [
   (keyword_select)
@@ -351,11 +375,10 @@
  (keyword_statistics)
  (keyword_maxvalue)
  (keyword_minvalue)
-] @type.qualifier
+] @keyword.modifier
 
 [
   (keyword_int)
-  (keyword_null)
   (keyword_boolean)
   (keyword_binary)
   (keyword_varbinary)

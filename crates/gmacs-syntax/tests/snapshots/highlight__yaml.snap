@@ -6,27 +6,31 @@ legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f
 # Deployment for the sync worker, with its config map and service.
 cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 ---
+ccc
 apiVersion: v1
-            ss
+vvvvvvvvvv
 kind: ConfigMap
-      sssssssss
+vvvv
 metadata:
+vvvvvvvv
   name: sync-worker-config
-        ssssssssssssssssss
+  vvvv
   namespace: platform
-             ssssssss
+  vvvvvvvvv
   labels:
+  vvvvvv
     app.kubernetes.io/name: sync-worker
-                            sssssssssss
+    vvvvvvvvvvvvvvvvvvvvvv
     app.kubernetes.io/part-of: "storage"
-                               sssssssss
+    vvvvvvvvvvvvvvvvvvvvvvvvv  sssssssss
 data:
+vvvv
   LOG_LEVEL: info
-             ssss
+  vvvvvvvvv
   MAX_ATTEMPTS: "5"
-                sss
+  vvvvvvvvvvvv  sss
   config.yaml: |
-               s
+  vvvvvvvvvvv  s
     queue:
 ssssssssss
       concurrency: 8
@@ -40,183 +44,222 @@ ssssssssssssssssssssssssssssssssssssssssssssss
       timeout: 30s
 ssssssssssssssssss
 ---
+ccc
 apiVersion: apps/v1
-            sssssss
+vvvvvvvvvv
 kind: Deployment
-      ssssssssss
+vvvv
 metadata:
+vvvvvvvv
   name: sync-worker
-        sssssssssss
+  vvvv
   namespace: platform
-             ssssssss
+  vvvvvvvvv
   annotations:
+  vvvvvvvvvvv
     deploy.example.com/owner: 'team-storage'
-                              ssssssssssssss
+    vvvvvvvvvvvvvvvvvvvvvvvv  ssssssssssssss
     deploy.example.com/revision: "42"
-                                 ssss
+    vvvvvvvvvvvvvvvvvvvvvvvvvvv  ssss
 spec:
+vvvv
   replicas: 3
-            n
+  vvvvvvvv  n
   revisionHistoryLimit: 5
-                        n
+  vvvvvvvvvvvvvvvvvvvv  n
   strategy:
+  vvvvvvvv
     type: RollingUpdate
-          sssssssssssss
+    vvvv
     rollingUpdate:
+    vvvvvvvvvvvvv
       maxSurge: 25%
-                sss
+      vvvvvvvv
       maxUnavailable: 0
-                      n
+      vvvvvvvvvvvvvv  n
   selector:
+  vvvvvvvv
     matchLabels: &labels
+    vvvvvvvvvvv  fffffff
       app: sync-worker
-           sssssssssss
+      vvv
       tier: backend
-            sssssss
+      vvvv
   template:
+  vvvvvvvv
     metadata:
+    vvvvvvvv
       labels: *labels
+      vvvvvv  fffffff
     spec:
+    vvvv
       serviceAccountName: sync-worker
-                          sssssssssss
+      vvvvvvvvvvvvvvvvvv
       terminationGracePeriodSeconds: 60
-                                     nn
+      vvvvvvvvvvvvvvvvvvvvvvvvvvvvv  nn
       securityContext:
+      vvvvvvvvvvvvvvv
         runAsNonRoot: true
-                      CCCC
+        vvvvvvvvvvvv  CCCC
         runAsUser: 10001
-                   nnnnn
+        vvvvvvvvv  nnnnn
         fsGroup: 10001
-                 nnnnn
+        vvvvvvv  nnnnn
       containers:
+      vvvvvvvvvv
         - name: worker
-                ssssss
+          vvvv
           image: registry.example.com/storage/sync-worker:1.14.2
-                 sssssssssssssssssssssssssssssssssssssssssssssss
+          vvvvv
           imagePullPolicy: IfNotPresent
-                           ssssssssssss
+          vvvvvvvvvvvvvvv
           args: ["--config", "/etc/sync/config.yaml", "--metrics-port=9090"]
-                 ssssssssss  sssssssssssssssssssssss  sssssssssssssssssssss
+          vvvv   ssssssssss  sssssssssssssssssssssss  sssssssssssssssssssss
           env:
+          vvv
             - name: LOG_LEVEL
-                    sssssssss
+              vvvv
               valueFrom:
+              vvvvvvvvv
                 configMapKeyRef:
+                vvvvvvvvvvvvvvv
                   name: sync-worker-config
-                        ssssssssssssssssss
+                  vvvv
                   key: LOG_LEVEL
-                       sssssssss
+                  vvv
             - name: GOMAXPROCS
-                    ssssssssss
+              vvvv
               value: "2"
-                     sss
+              vvvvv  sss
             - name: ENABLE_TRACING
-                    ssssssssssssss
+              vvvv
               value: "false"
-                     sssssss
+              vvvvv  sssssss
           ports:
+          vvvvv
             - name: metrics
-                    sssssss
+              vvvv
               containerPort: 9090
-                             nnnn
+              vvvvvvvvvvvvv  nnnn
               protocol: TCP
-                        sss
+              vvvvvvvv
           resources:
+          vvvvvvvvv
             requests:
+            vvvvvvvv
               cpu: 250m
-                   ssss
+              vvv
               memory: 256Mi
-                      sssss
+              vvvvvv
             limits:
+            vvvvvv
               cpu: "1"
-                   sss
+              vvv  sss
               memory: 512Mi
-                      sssss
+              vvvvvv
           readinessProbe:
+          vvvvvvvvvvvvvv
             httpGet:
+            vvvvvvv
               path: /healthz
-                    ssssssss
+              vvvv
               port: metrics
-                    sssssss
+              vvvv
             initialDelaySeconds: 5
-                                 n
+            vvvvvvvvvvvvvvvvvvv  n
             periodSeconds: 10
-                           nn
+            vvvvvvvvvvvvv  nn
           livenessProbe:
+          vvvvvvvvvvvvv
             exec:
+            vvvv
               command:
+              vvvvvvv
                 - /bin/sh
-                  sssssss
                 - -c
-                  ss
                 - test -f /tmp/alive && echo ok
-                  sssssssssssssssssssssssssssss
             failureThreshold: 3
-                              n
+            vvvvvvvvvvvvvvvv  n
           volumeMounts:
+          vvvvvvvvvvvv
             - name: config
-                    ssssss
+              vvvv
               mountPath: /etc/sync
-                         sssssssss
+              vvvvvvvvv
               readOnly: true
-                        CCCC
+              vvvvvvvv  CCCC
       volumes:
+      vvvvvvv
         - name: config
-                ssssss
+          vvvv
           configMap:
+          vvvvvvvvv
             name: sync-worker-config
-                  ssssssssssssssssss
+            vvvv
             items:
+            vvvvv
               - key: config.yaml
-                     sssssssssss
+                vvv
                 path: config.yaml
-                      sssssssssss
+                vvvv
       tolerations: []
+      vvvvvvvvvvv
       nodeSelector: {kubernetes.io/os: linux, pool: general}
-                                       sssss        sssssss
+      vvvvvvvvvvvv   vvvvvvvvvvvvvvvv         vvvv
       affinity:
+      vvvvvvvv
         podAntiAffinity:
+        vvvvvvvvvvvvvvv
           preferredDuringSchedulingIgnoredDuringExecution:
+          vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv
             - weight: 100
-                      nnn
+              vvvvvv  nnn
               podAffinityTerm:
+              vvvvvvvvvvvvvvv
                 topologyKey: kubernetes.io/hostname
-                             ssssssssssssssssssssss
+                vvvvvvvvvvv
                 labelSelector:
+                vvvvvvvvvvvvv
                   matchLabels:
+                  vvvvvvvvvvv
                     app: sync-worker
-                         sssssssssss
+                    vvv
 ---
+ccc
 apiVersion: v1
-            ss
+vvvvvvvvvv
 kind: Service
-      sssssss
+vvvv
 metadata:
+vvvvvvvv
   name: sync-worker
-        sssssssssss
+  vvvv
   namespace: platform
-             ssssssss
+  vvvvvvvvv
 spec:
+vvvv
   type: ClusterIP
-        sssssssss
+  vvvv
   clusterIP: None
-             ssss
+  vvvvvvvvv
   selector:
+  vvvvvvvv
     app: sync-worker
-         sssssssssss
+    vvv
   ports:
+  vvvvv
     - name: metrics
-            sssssss
+      vvvv
       port: 9090
-            nnnn
+      vvvv  nnnn
       targetPort: metrics
-                  sssssss
+      vvvvvvvvvv
   sessionAffinity: ~
-                   C
+  vvvvvvvvvvvvvvv  C
   publishNotReadyAddresses: yes
-                            sss
+  vvvvvvvvvvvvvvvvvvvvvvvv  CCC
   description: >
-               s
+  vvvvvvvvvvv  s
     Headless service so that Prometheus can scrape
 ssssssssssssssssssssssssssssssssssssssssssssssssss
     every replica directly.

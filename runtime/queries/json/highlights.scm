@@ -3,12 +3,15 @@
 
 ;; From tree-sitter-json 0.24.8, queries/highlights.scm.
 
-(pair
-  key: (_) @string.special.key)
-
 (string) @string
 
-(number) @number
+; gmacs: the later pattern wins, so keys come after strings. They are
+; keywords and numbers are constants, as json-mode shows them.
+
+(pair
+  key: (_) @keyword)
+
+(number) @constant.numeric
 
 [
   (null)

@@ -1,0 +1,75 @@
+--- a/highlights.scm
++++ b/highlights.scm
+@@ -15,17 +15,20 @@
+   (full_ident
+     (identifier) @constant))
+ 
++; gmacs: field and option names are variable names where they are
++; declared, as protobuf-mode shows them.
++
+ (field
+-  (identifier) @property)
++  (identifier) @variable.definition)
+ 
+ (map_field
+-  (identifier) @property)
++  (identifier) @variable.definition)
+ 
+ (oneof
+-  (identifier) @type)
++  (identifier) @variable.definition)
+ 
+ (oneof_field
+-  (identifier) @property)
++  (identifier) @variable.definition)
+ 
+ (field_option
+   (identifier) @property)
+@@ -81,7 +84,7 @@
+ ; Matches the @property treatment of bare field_option/enum_value_option
+ ; names below, since these all name a field on a proto *Options message.
+ (option
+-  (identifier) @property)
++  (identifier) @variable.definition)
+ 
+ [
+   "option"
+@@ -126,22 +129,31 @@
+   "import"
+ ] @keyword.import
+ 
+-[
+-  (key_type)
+-  (type)
+-] @type.builtin
++(key_type) @type.builtin
++
++; gmacs: only scalar types, so the dots of `google.protobuf.Timestamp`
++; have no face, as in protobuf-mode.
++((type) @type.builtin
++  (#not-match? @type.builtin "\\."))
+ 
+ [
+   (message_name)
+   (enum_name)
+   (service_name)
+-  (message_or_enum_type)
+ ] @type
+ 
+ (rpc_name) @function.method
+ 
+-(enum_field
+-  (identifier) @constant)
++; gmacs: enum values have no face, as in protobuf-mode. The package
++; part of a qualified type is a module.
++
++(message_or_enum_type
++  (identifier) @type)
++
++(message_or_enum_type
++  (identifier) @module
++  .
++  (identifier))
+ 
+ (string) @string
+ 

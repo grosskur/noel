@@ -92,7 +92,7 @@ tttttt
     vvvvvvvvv     sssssssssss
   }
   queue_names = [for i in range(var.replicas) : "${local.name}-${i}"]
-  vvvvvvvvvvv    kkk   kk                       ssssssssssssssssssss
+  vvvvvvvvvvv    kkk   kk                       svvvvvvvvvvvvvsvvvvs
 }
 
 data "aws_caller_identity" "current" {}
@@ -110,7 +110,7 @@ ffff sssssssssssssssssssssssss ssssssss
     vvvvvvvvv
       aws_s3_bucket.archive.arn,
       "${aws_s3_bucket.archive.arn}/*",
-      ssssssssssssssssssssssssssssssss
+      svvvvvvvvvvvvvvvvvvvvvvvvvvvvsss
     ]
   }
 
@@ -126,7 +126,7 @@ ffff sssssssssssssssssssssssss ssssssss
 resource "aws_s3_bucket" "archive" {
 ffffffff sssssssssssssss sssssssss
   bucket        = "${local.name}-archive-${data.aws_caller_identity.current.account_id}"
-  vvvvvv          ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss
+  vvvvvv          svvvvvvvvvvvvvsssssssssvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvs
   force_destroy = false
   vvvvvvvvvvvvv   CCCCC
 
@@ -169,7 +169,7 @@ ffffffff sssssssssssssss ssssss
 resource "aws_iam_role" "worker" {
 ffffffff ssssssssssssss ssssssss
   name = "${local.name}-role"
-  vvvv   ssssssssssssssssssss
+  vvvv   svvvvvvvvvvvvvssssss
   assume_role_policy = jsonencode({
   vvvvvvvvvvvvvvvvvv
     Version = "2012-10-17"
@@ -239,9 +239,9 @@ ffffff ssssssssssssssss
     #!/bin/sh
 sssssssssssss
     export REGION=${var.region}
-sssssssssssssssssssssssssssssss
+ssssssssssssssssssvvvvvvvvvvvvv
     exec /usr/local/bin/sync-worker --replicas=${var.replicas}
-ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss
+sssssssssssssssssssssssssssssssssssssssssssssssvvvvvvvvvvvvvvv
   EOT
 sssss
 }

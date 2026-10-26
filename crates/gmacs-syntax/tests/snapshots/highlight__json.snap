@@ -5,271 +5,271 @@ expression: "render(\"fixture.json\", Lang::Json)"
 legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face
 {
   "version": 3,
-  sssssssss  n
+  kkkkkkkkk  C
   "generatedAt": "2026-10-20T14:03:11Z",
-  sssssssssssss  ssssssssssssssssssssss
+  kkkkkkkkkkkkk  ssssssssssssssssssssss
   "project": {
-  sssssssss
+  kkkkkkkkk
     "id": "proj_7f3a91",
-    ssss  sssssssssssss
+    kkkk  sssssssssssss
     "name": "Storage sync",
-    ssssss  ssssssssssssss
+    kkkkkk  ssssssssssssss
     "archived": false,
-    ssssssssss  CCCCC
+    kkkkkkkkkk  CCCCC
     "owner": null,
-    sssssss  CCCC
+    kkkkkkk  CCCC
     "settings": {
-    ssssssssss
+    kkkkkkkkkk
       "retention_days": 30,
-      ssssssssssssssss  nn
+      kkkkkkkkkkkkkkkk  CC
       "replication": 2.5,
-      sssssssssssss  nnn
+      kkkkkkkkkkkkk  CCC
       "regions": ["us-east-1", "eu-west-1"],
-      sssssssss   sssssssssss  sssssssssss
+      kkkkkkkkk   sssssssssss  sssssssssss
       "notify": {
-      ssssssss
+      kkkkkkkk
         "email": true,
-        sssssss  CCCC
+        kkkkkkk  CCCC
         "slack": "#storage-alerts",
-        sssssss  sssssssssssssssss
+        kkkkkkk  sssssssssssssssss
         "threshold": -0.75
-        sssssssssss  nnnnn
+        kkkkkkkkkkk  CCCCC
       }
     }
   },
   "tasks": [
-  sssssss
+  kkkkkkk
     {
       "id": 101,
-      ssss  nnn
+      kkkk  CCC
       "title": "Rotate \"primary\" credentials",
-      sssssss  ssssssssssssssssssssssssssssssss
+      kkkkkkk  ssssssssssssssssssssssssssssssss
       "done": false,
-      ssssss  CCCCC
+      kkkkkk  CCCCC
       "tags": ["security", "ops"],
-      ssssss   ssssssssss  sssss
+      kkkkkk   ssssssssss  sssss
       "estimate": 3,
-      ssssssssss  n
+      kkkkkkkkkk  C
       "assignee": {
-      ssssssssss
+      kkkkkkkkkk
         "login": "mira",
-        sssssss  ssssss
+        kkkkkkk  ssssss
         "displayName": "Mira Okafor"
-        sssssssssssss  sssssssssssss
+        kkkkkkkkkkkkk  sssssssssssss
       }
     },
     {
       "id": 102,
-      ssss  nnn
+      kkkk  CCC
       "title": "Backfill C:\\data\\archive into cold storage",
-      sssssss  ssssssssssssssssssssssssssssssssssssssssssssss
+      kkkkkkk  ssssssssssssssssssssssssssssssssssssssssssssss
       "done": true,
-      ssssss  CCCC
+      kkkkkk  CCCC
       "tags": [],
-      ssssss
+      kkkkkk
       "estimate": 8,
-      ssssssssss  n
+      kkkkkkkkkk  C
       "assignee": null
-      ssssssssss  CCCC
+      kkkkkkkkkk  CCCC
     },
     {
       "id": 103,
-      ssss  nnn
+      kkkk  CCC
       "title": "Investigate p99 latency regression",
-      sssssss  ssssssssssssssssssssssssssssssssssss
+      kkkkkkk  ssssssssssssssssssssssssssssssssssss
       "done": false,
-      ssssss  CCCCC
+      kkkkkk  CCCCC
       "tags": ["perf"],
-      ssssss   ssssss
+      kkkkkk   ssssss
       "estimate": 1.5e1,
-      ssssssssss  nnnnn
+      kkkkkkkkkk  CCCCC
       "assignee": {
-      ssssssssss
+      kkkkkkkkkk
         "login": "dev",
-        sssssss  sssss
+        kkkkkkk  sssss
         "displayName": "Dev Patel"
-        sssssssssssss  sssssssssss
+        kkkkkkkkkkkkk  sssssssssss
       },
       "notes": "Line one\nLine two\ttabbed \u00e9"
-      sssssss  sssssssssssssssssssssssssssssssssss
+      kkkkkkk  sssssssssssssssssssssssssssssssssss
     }
   ],
   "metrics": {
-  sssssssss
+  kkkkkkkkk
     "requests": {
-    ssssssssss
+    kkkkkkkkkk
       "total": 1834020,
-      sssssss  nnnnnnn
+      kkkkkkk  CCCCCCC
       "errors": 112,
-      ssssssss  nnn
+      kkkkkkkk  CCC
       "latency_ms": {
-      ssssssssssss
+      kkkkkkkkkkkk
         "p50": 12.4,
-        sssss  nnnn
+        kkkkk  CCCC
         "p90": 48.0,
-        sssss  nnnn
+        kkkkk  CCCC
         "p99": 310.25
-        sssss  nnnnnn
+        kkkkk  CCCCCC
       }
     },
     "storage": {
-    sssssssss
+    kkkkkkkkk
       "bytes": 8.1e12,
-      sssssss  nnnnnn
+      kkkkkkk  CCCCCC
       "objects": 4400213,
-      sssssssss  nnnnnnn
+      kkkkkkkkk  CCCCCCC
       "growth": [
-      ssssssss
+      kkkkkkkk
         { "month": "2026-07", "bytes": 7.2e12 },
-          sssssss  sssssssss  sssssss  nnnnnn
+          kkkkkkk  sssssssss  kkkkkkk  CCCCCC
         { "month": "2026-08", "bytes": 7.6e12 },
-          sssssss  sssssssss  sssssss  nnnnnn
+          kkkkkkk  sssssssss  kkkkkkk  CCCCCC
         { "month": "2026-09", "bytes": 7.9e12 }
-          sssssss  sssssssss  sssssss  nnnnnn
+          kkkkkkk  sssssssss  kkkkkkk  CCCCCC
       ]
     }
   },
   "webhooks": [
-  ssssssssss
+  kkkkkkkkkk
     {
       "url": "https://hooks.example.com/storage",
-      sssss  sssssssssssssssssssssssssssssssssss
+      kkkkk  sssssssssssssssssssssssssssssssssss
       "events": ["task.created", "task.closed"],
-      ssssssss   ssssssssssssss  sssssssssssss
+      kkkkkkkk   ssssssssssssss  sssssssssssss
       "secret": "whsec_0123456789abcdef",
-      ssssssss  ssssssssssssssssssssssss
+      kkkkkkkk  ssssssssssssssssssssssss
       "active": true,
-      ssssssss  CCCC
+      kkkkkkkk  CCCC
       "retries": {
-      sssssssss
+      kkkkkkkkk
         "max": 5,
-        sssss  n
+        kkkkk  C
         "backoffSeconds": [1, 5, 30, 120, 600]
-        ssssssssssssssss   n  n  nn  nnn  nnn
+        kkkkkkkkkkkkkkkk   C  C  CC  CCC  CCC
       }
     },
     {
       "url": "https://ci.example.com/hooks/42",
-      sssss  sssssssssssssssssssssssssssssssss
+      kkkkk  sssssssssssssssssssssssssssssssss
       "events": ["*"],
-      ssssssss   sss
+      kkkkkkkk   sss
       "secret": null,
-      ssssssss  CCCC
+      kkkkkkkk  CCCC
       "active": false,
-      ssssssss  CCCCC
+      kkkkkkkk  CCCCC
       "retries": {
-      sssssssss
+      kkkkkkkkk
         "max": 0,
-        sssss  n
+        kkkkk  C
         "backoffSeconds": []
-        ssssssssssssssss
+        kkkkkkkkkkkkkkkk
       }
     }
   ],
   "members": [
-  sssssssss
+  kkkkkkkkk
     {
       "login": "mira",
-      sssssss  ssssss
+      kkkkkkk  ssssss
       "role": "admin",
-      ssssss  sssssss
+      kkkkkk  sssssss
       "since": "2024-02-11",
-      sssssss  ssssssssssss
+      kkkkkkk  ssssssssssss
       "permissions": {
-      sssssssssssss
+      kkkkkkkkkkkkk
         "read": true,
-        ssssss  CCCC
+        kkkkkk  CCCC
         "write": true,
-        sssssss  CCCC
+        kkkkkkk  CCCC
         "admin": true
-        sssssss  CCCC
+        kkkkkkk  CCCC
       }
     },
     {
       "login": "dev",
-      sssssss  sssss
+      kkkkkkk  sssss
       "role": "member",
-      ssssss  ssssssss
+      kkkkkk  ssssssss
       "since": "2025-06-30",
-      sssssss  ssssssssssss
+      kkkkkkk  ssssssssssss
       "permissions": {
-      sssssssssssss
+      kkkkkkkkkkkkk
         "read": true,
-        ssssss  CCCC
+        kkkkkk  CCCC
         "write": true,
-        sssssss  CCCC
+        kkkkkkk  CCCC
         "admin": false
-        sssssss  CCCCC
+        kkkkkkk  CCCCC
       }
     },
     {
       "login": "ops-bot",
-      sssssss  sssssssss
+      kkkkkkk  sssssssss
       "role": "service",
-      ssssss  sssssssss
+      kkkkkk  sssssssss
       "since": "2025-01-01",
-      sssssss  ssssssssssss
+      kkkkkkk  ssssssssssss
       "permissions": {
-      sssssssssssss
+      kkkkkkkkkkkkk
         "read": true,
-        ssssss  CCCC
+        kkkkkk  CCCC
         "write": false,
-        sssssss  CCCCC
+        kkkkkkk  CCCCC
         "admin": false
-        sssssss  CCCCC
+        kkkkkkk  CCCCC
       }
     }
   ],
   "labels": {
-  ssssssss
+  kkkkkkkk
     "env": "production",
-    sssss  ssssssssssss
+    kkkkk  ssssssssssss
     "cost-center": "4410",
-    sssssssssssss  ssssss
+    kkkkkkkkkkkkk  ssssss
     "tier": "gold"
-    ssssss  ssssss
+    kkkkkk  ssssss
   },
   "limits": {
-  ssssssss
+  kkkkkkkk
     "maxTasks": 10000,
-    ssssssssss  nnnnn
+    kkkkkkkkkk  CCCCC
     "maxMembers": 50,
-    ssssssssssss  nn
+    kkkkkkkkkkkk  CC
     "maxWebhooks": 10,
-    sssssssssssss  nn
+    kkkkkkkkkkkkk  CC
     "rateLimit": {
-    sssssssssss
+    kkkkkkkkkkk
       "perMinute": 600,
-      sssssssssss  nnn
+      kkkkkkkkkkk  CCC
       "burst": 100
-      sssssss  nnn
+      kkkkkkk  CCC
     }
   },
   "audit": [
-  sssssss
+  kkkkkkk
     {
       "at": "2026-10-19T08:00:00Z",
-      ssss  ssssssssssssssssssssss
+      kkkk  ssssssssssssssssssssss
       "actor": "mira",
-      sssssss  ssssss
+      kkkkkkk  ssssss
       "action": "settings.update",
-      ssssssss  sssssssssssssssss
+      kkkkkkkk  sssssssssssssssss
       "diff": { "retention_days": [14, 30] }
-      ssssss    ssssssssssssssss   nn  nn
+      kkkkkk    kkkkkkkkkkkkkkkk   CC  CC
     },
     {
       "at": "2026-10-19T09:30:12Z",
-      ssss  ssssssssssssssssssssss
+      kkkk  ssssssssssssssssssssss
       "actor": "ops-bot",
-      sssssss  sssssssss
+      kkkkkkk  sssssssss
       "action": "webhook.disable",
-      ssssssss  sssssssssssssssss
+      kkkkkkkk  sssssssssssssssss
       "diff": { "active": [true, false] }
-      ssssss    ssssssss   CCCC  CCCCC
+      kkkkkk    kkkkkkkk   CCCC  CCCCC
     }
   ],
   "empty": {},
-  sssssss
+  kkkkkkk
   "matrix": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
-  ssssssss    n  n  n    n  n  n    n  n  n
+  kkkkkkkk    C  C  C    C  C  C    C  C  C
 }

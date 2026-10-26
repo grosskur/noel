@@ -4,22 +4,26 @@ expression: "render(\"BUILD.bazel\", Lang::Starlark)"
 ---
 legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face
 # Build rules for the sync worker and its tools.
+cccccccccccccccccccccccccccccccccccccccccccccccc
 
 load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
+kkkk sssssssssssssssssssssss  sssssssssss  ssssssssssss  sssssssss
 load("@rules_oci//oci:defs.bzl", "oci_image", "oci_push")
+kkkk ssssssssssssssssssssssssss  sssssssssss  ssssssssss
 load("//tools/build:defs.bzl", "gen_config", "lint_test")
+kkkk ssssssssssssssssssssssss  ssssssssssss  sssssssssss
 
 package(default_visibility = ["//storage:__subpackages__"])
-                              sssssssssssssssssssssssssss
+bbbbbbb                       sssssssssssssssssssssssssss
 
 licenses(["notice"])
-          ssssssss
+bbbbbbbb  ssssssss
 
 exports_files(["config.yaml"])
-               sssssssssssss
+bbbbbbbbbbbbb  sssssssssssss
 
 WORKER_SRCS = glob(
-CCCCCCCCCCC
+              bbbb
     ["*.go"],
      ssssss
     exclude = ["*_test.go"],
@@ -27,7 +31,6 @@ CCCCCCCCCCC
 )
 
 COMMON_DEPS = [
-CCCCCCCCCCC
     "//storage/cache",
     sssssssssssssssss
     "//storage/queue",
@@ -39,11 +42,12 @@ CCCCCCCCCCC
 def _env_flags(env):
 kkk ffffffffff
     """Turns a dict of environment variables into linker flags."""
+    ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss
     flags = []
     for key, value in sorted(env.items()):
-                   kk
+    kkk            kk
         if not key.isupper():
-           kkk
+        kk kkk
             fail("environment variable names must be upper case: %s" % key)
                  sssssssssssssssssssssssssssssssssssssssssssssssssss
         flags.append("-X main.%s=%s" % (key, value))
@@ -55,11 +59,9 @@ go_library(
     name = "worker_lib",
            ssssssssssss
     srcs = WORKER_SRCS,
-           CCCCCCCCCCC
     importpath = "example.com/storage/worker",
                  ssssssssssssssssssssssssssss
     deps = COMMON_DEPS + [
-           CCCCCCCCCCC
         "//storage/upstream",
         ssssssssssssssssssss
         "@org_golang_x_sync//errgroup",
@@ -92,7 +94,7 @@ go_test(
     size = "small",
            sssssss
     srcs = glob(["*_test.go"]),
-                 sssssssssss
+           bbbb  sssssssssss
     data = [
         "testdata/config.yaml",
         ssssssssssssssssssssss
@@ -172,7 +174,7 @@ oci_image(
                      sssssssssssssssssssssssssssssssssssssssssssss
     )
     for region in [
-               kk
+    kkk        kk
         "us-east-1",
         sssssssssss
         "eu-west-1",
@@ -184,7 +186,7 @@ filegroup(
     name = "all_srcs",
            ssssssssss
     srcs = glob(["**"]) + [
-                 ssss
+           bbbb  ssss
         "BUILD.bazel",
         sssssssssssss
     ],
@@ -203,6 +205,7 @@ alias(
     name = "default",
            sssssssss
     actual = select({
+             bbbbbb
         ":debug": ":worker",
         ssssssss  sssssssss
         "//conditions:default": ":image",

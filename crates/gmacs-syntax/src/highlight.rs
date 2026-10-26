@@ -32,6 +32,8 @@ const FACES: &[(&str, Option<&str>)] = &[
     ("function.call", None),
     ("function.method.call", None),
     ("function.builtin", Some("font-lock-builtin-face")),
+    // Beyond §15.4: macros, as rust-mode and c-mode show them.
+    ("function.macro", Some("font-lock-preprocessor-face")),
     ("type", Some("font-lock-type-face")),
     ("type.builtin", Some("font-lock-type-face")),
     ("constant", Some("font-lock-constant-face")),
@@ -40,10 +42,16 @@ const FACES: &[(&str, Option<&str>)] = &[
     ("number", Some("font-lock-number-face")),
     ("variable", None),
     ("variable.parameter", Some("font-lock-variable-name-face")),
+    // Also beyond §15.4, as above.
     ("variable.definition", Some("font-lock-variable-name-face")),
     ("variable.member", None),
     ("property", None),
     ("attribute", Some("font-lock-preprocessor-face")),
+    // Beyond design §15.4, as the author's modes show them: namespaces
+    // (rust-mode, protobuf-mode), interpolations in strings (hcl-mode,
+    // sh-mode), and names where they are declared.
+    ("module", Some("font-lock-constant-face")),
+    ("embedded", Some("font-lock-variable-name-face")),
     ("operator", None),
     ("punctuation", None),
     ("tag", Some("font-lock-function-name-face")),

@@ -4,77 +4,78 @@ expression: "render(\"schema.sql\", Lang::Sql)"
 ---
 legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face
 -- Schema and reporting queries for the task tracker.
+ccccccccccccccccccccccccccccccccccccccccccccccccccccc
 CREATE TABLE projects (
-kkkkkk kkkkk tttttttt
+kkkkkk kkkkk ffffffff
   id bigserial PRIMARY KEY,
      ttttttttt kkkkkkk kkk
   name varchar(200) NOT NULL,
-       ttttttt sss  kkk tttt
+       ttttttt nnn  kkk kkkk
   archived boolean NOT NULL DEFAULT FALSE,
-           ttttttt kkk tttt ppppppp CCCCC
+           ttttttt kkk kkkk kkkkkkk kkkkk
   created_at timestamptz NOT NULL DEFAULT now()
-             ttttttttttt kkk tttt ppppppp
+             ttttttttttt kkk kkkk kkkkkkk
 );
 
 CREATE TABLE members (
-kkkkkk kkkkk ttttttt
+kkkkkk kkkkk fffffff
   id bigserial PRIMARY KEY,
      ttttttttt kkkkkkk kkk
   login text NOT NULL UNIQUE,
-        tttt kkk tttt tttttt
+        tttt kkk kkkk kkkkkk
   display_name text,
                tttt
   joined_on date NOT NULL
-            tttt kkk tttt
+            tttt kkk kkkk
 );
 
 CREATE TABLE tasks (
-kkkkkk kkkkk ttttt
+kkkkkk kkkkk fffff
   id bigserial PRIMARY KEY,
      ttttttttt kkkkkkk kkk
   project_id bigint NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
-             tttttt kkk tttt kkkkkkkkkk tttttttt      kk kkkkkk ttttttt
+             tttttt kkk kkkk kkkkkkkkkk               kk kkkkkk kkkkkkk
   assignee_id bigint REFERENCES members (id),
-              tttttt kkkkkkkkkk ttttttt
+              tttttt kkkkkkkkkk
   title text NOT NULL,
-        tttt kkk tttt
+        tttt kkk kkkk
   done boolean NOT NULL DEFAULT FALSE,
-       ttttttt kkk tttt ppppppp CCCCC
+       ttttttt kkk kkkk kkkkkkk kkkkk
   estimate numeric(6, 2),
-           ttttttt s  s
+           ttttttt n  n
   priority int NOT NULL DEFAULT 0,
-           ttt kkk tttt ppppppp s
+           ttt kkk kkkk kkkkkkk n
   created_at timestamptz NOT NULL DEFAULT now(),
-             ttttttttttt kkk tttt ppppppp
+             ttttttttttt kkk kkkk kkkkkkk
   closed_at timestamptz
             ttttttttttt
 );
 
 CREATE INDEX tasks_project_idx ON tasks (project_id, done);
-kkkkkk kkkkk                   kk ttttt
+kkkkkk kkkkk                   kk
 
 CREATE UNIQUE INDEX members_login_idx ON members (lower(login));
-kkkkkk tttttt kkkkk                   kk ttttttt
+kkkkkk kkkkkk kkkkk                   kk          bbbbb
 
 /* Tags are free-form labels; a task may have many. */
 cccccccccccccccccccccccccccccccccccccccccccccccccccccc
 CREATE TABLE task_tags (
-kkkkkk kkkkk ttttttttt
+kkkkkk kkkkk fffffffff
   task_id bigint NOT NULL REFERENCES tasks (id) ON DELETE CASCADE,
-          tttttt kkk tttt kkkkkkkkkk ttttt      kk kkkkkk ttttttt
+          tttttt kkk kkkk kkkkkkkkkk            kk kkkkkk kkkkkkk
   tag text NOT NULL,
-      tttt kkk tttt
+      tttt kkk kkkk
   PRIMARY KEY (task_id, tag)
   kkkkkkk kkk
 );
 
 INSERT INTO projects (name)
-kkkkkk kkkk tttttttt
+kkkkkk kkkk
   VALUES ('Storage sync'), ('Billing'), ('It''s quoted');
   kkkkkk  ssssssssssssss    sssssssss    ssssssssssssss
 
 INSERT INTO members (login, display_name, joined_on)
-kkkkkk kkkk ttttttt
+kkkkkk kkkk
   VALUES ('mira', 'Mira Okafor', '2024-02-11'),
   kkkkkk  ssssss  sssssssssssss  ssssssssssss
   ('dev', 'Dev Patel', '2025-06-30');
@@ -83,91 +84,86 @@ kkkkkk kkkk ttttttt
 UPDATE
 kkkkkk
   tasks
-  ttttt
 SET
 kkk
   done = TRUE,
-         CCCC
+         kkkk
   closed_at = now()
 WHERE
 kkkkk
   project_id = 1
-               s
+               n
   AND title LIKE 'Rotate%'
   kkk       kkkk sssssssss
   AND closed_at IS NULL;
-  kkk           kk tttt
+  kkk           kk kkkk
 
 DELETE FROM task_tags
-kkkkkk kkkk ttttttttt
+kkkkkk kkkk
 WHERE tag IN ('obsolete', 'wontfix');
 kkkkk     kk  ssssssssss  sssssssss
 
 -- Open tasks per project, with the share that is assigned.
+ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 SELECT
 kkkkkk
   p.name,
-  t
   count(*) AS open_tasks,
-           kk
+  bbbbb    kk
   count(t.assignee_id) AS assigned,
-        t              kk
+  bbbbb                kk
   round(100.0 * count(t.assignee_id) / nullif(count(*), 0), 1) AS pct_assigned
-        sssss         t                                 s   s  kk
+        nnnnn   bbbbb                  bbbbbb bbbbb     n   n  kk
 FROM
 kkkk
   projects p
-  tttttttt
   JOIN tasks t ON t.project_id = p.id
-  kkkk ttttt   kk t              t
+  kkkk         kk
 WHERE
 kkkkk
   NOT t.done
-  kkk t
+  kkk
   AND NOT p.archived
-  kkk kkk t
+  kkk kkk
 GROUP BY
 kkkkk kk
   p.name
-  t
 HAVING
 kkkkkk
   count(*) > 5
-             s
+  bbbbb      n
 ORDER BY
 kkkkk kk
   open_tasks DESC,
-             pppp
+             kkkk
   p.name ASC
-  t      ppp
+         kkk
 LIMIT 20;
-kkkkk ss
+kkkkk nn
 
 -- Each member's busiest week.
+cccccccccccccccccccccccccccccc
 WITH weekly AS (
 kkkk        kk
   SELECT
   kkkkkk
     m.login,
-    t
     date_trunc('week', t.closed_at) AS week,
-               ssssss  t            kk
+               ssssss               kk
     count(*) AS closed
-             kk
+    bbbbb    kk
   FROM
   kkkk
     tasks t
-    ttttt
     INNER JOIN members m ON m.id = t.assignee_id
-    kkkkk kkkk ttttttt   kk t      t
+    kkkkk kkkk           kk
   WHERE
   kkkkk
     t.closed_at >= now() - interval '90 days'
-    t                      tttttttt
+                           ttttttttssssssssss
   GROUP BY
   kkkkk kk
     m.login,
-    t
     week
 ),
 ranked AS (
@@ -178,11 +174,10 @@ ranked AS (
     week,
     closed,
     rank() OVER (PARTITION BY login ORDER BY closed DESC) AS r
-           kkkk  kkkkkkkkk kk       kkkkk kk        pppp  kk
+           kkkk  kkkkkkkkk kk       kkkkk kk        kkkk  kk
   FROM
   kkkk
     weekly
-    tttttt
 )
 SELECT
 kkkkkk
@@ -192,63 +187,59 @@ kkkkkk
 FROM
 kkkk
   ranked
-  tttttt
 WHERE
 kkkkk
   r = 1;
-      s
+      n
 
 SELECT
 kkkkkk
   t.id,
-  t
   t.title,
-  t
   CASE WHEN t.priority >= 10 THEN
-            t             ss
+  kkkk kkkk               nn kkkk
     'urgent'
     ssssssss
   WHEN t.priority > 0 THEN
-       t            s
+  kkkk              n kkkk
     'normal'
     ssssssss
   ELSE
+  kkkk
     'low'
     sssss
   END AS bucket,
   kkk kk
   coalesce(m.display_name, m.login, '(nobody)') AS assignee
-           t               t        ssssssssss  kk
+  bbbbbbbb                          ssssssssss  kk
 FROM
 kkkk
   tasks t
-  ttttt
   LEFT JOIN members m ON m.id = t.assignee_id
-  kkkk kkkk ttttttt   kk t      t
+  kkkk kkkk           kk
 WHERE
 kkkkk
   t.estimate BETWEEN 0.5 AND 8
-  t          kkkkkkk sss kkk s
+             kkkkkkk nnn kkk n
   AND t.created_at > '2026-01-01'::date
-  kkk t              ssssssssssss  tttt
+  kkk                ssssssssssss  tttt
 ORDER BY
 kkkkk kk
   t.created_at DESC;
-  t            pppp
+               kkkk
 
 CREATE VIEW open_tasks AS
-kkkkkk kkkk tttttttttt kk
+kkkkkk kkkk ffffffffff kk
 SELECT
 kkkkkk
   *
 FROM
 kkkk
   tasks
-  ttttt
 WHERE
 kkkkk
   NOT done;
   kkk
 
 DROP TABLE IF EXISTS old_tasks;
-kkkk kkkkk kk kkkkkk ttttttttt
+kkkk kkkkk kk kkkkkk

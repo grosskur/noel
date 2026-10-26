@@ -9,14 +9,10 @@
 ; Variables
 (identifier) @variable
 
-; Reset highlighting in f-string interpolations
-(interpolation) @none
-
-;; Identifier naming conventions
-((identifier) @type
- (#match? @type "^[A-Z].*[a-z]"))
-((identifier) @constant
- (#match? @constant "^[A-Z][A-Z_0-9]*$"))
+; gmacs: no guessing at types and constants from capitals, as in
+; bazel-mode. Capture names are the ones gmacs's face table knows, rather
+; than nvim's older ones (@conditional, @float, ...), and the captures
+; that aren't faces (@spell, @conceal, @none) are gone.
 
 ((identifier) @constant.builtin
  (#match? @constant.builtin "^__[a-zA-Z0-9_]*__$"))
@@ -32,27 +28,11 @@
            "credits"
            "license"))
 
-((attribute
-    attribute: (identifier) @field)
- (#match? @field "^([A-Z])@!.*$"))
+(attribute
+  attribute: (identifier) @variable.member)
 
-((identifier) @type.builtin
- (#any-of? @type.builtin
-              ;; https://docs.python.org/3/library/exceptions.html
-              "ArithmeticError" "BufferError" "LookupError" "AssertionError" "AttributeError"
-              "EOFError" "FloatingPointError" "ModuleNotFoundError" "IndexError" "KeyError"
-              "KeyboardInterrupt" "MemoryError" "NameError" "NotImplementedError" "OSError" "OverflowError" "RecursionError"
-              "ReferenceError" "RuntimeError" "StopIteration" "StopAsyncIteration" "SyntaxError" "IndentationError" "TabError"
-              "SystemError" "SystemExit" "TypeError" "UnboundLocalError" "UnicodeError" "UnicodeEncodeError" "UnicodeDecodeError"
-              "UnicodeTranslateError" "ValueError" "ZeroDivisionError" "EnvironmentError" "IOError" "WindowsError"
-              "BlockingIOError" "ChildProcessError" "ConnectionError" "BrokenPipeError" "ConnectionAbortedError"
-              "ConnectionRefusedError" "ConnectionResetError" "FileExistsError" "FileNotFoundError" "InterruptedError"
-              "IsADirectoryError" "NotADirectoryError" "PermissionError" "ProcessLookupError" "TimeoutError" "Warning"
-              "UserWarning" "DeprecationWarning" "PendingDeprecationWarning" "SyntaxWarning" "RuntimeWarning"
-              "FutureWarning" "UnicodeWarning" "BytesWarning" "ResourceWarning"
-              ;; https://docs.python.org/3/library/stdtypes.html
-              "bool" "int" "float" "complex" "list" "tuple" "range" "str"
-              "bytes" "bytearray" "memoryview" "set" "frozenset" "dict" "type"))
+; gmacs: Python's builtin types and exceptions are left alone, as in
+; bazel-mode.
 
 ((assignment
   left: (identifier) @type.definition
@@ -83,16 +63,7 @@
   (identifier) @attribute.builtin)
  (#any-of? @attribute.builtin "classmethod" "property"))
 
-;; Builtin functions
-((call
-  function: (identifier) @function.builtin)
- (#any-of? @function.builtin
-          "abs" "all" "any" "ascii" "bin" "bool" "breakpoint" "bytearray" "bytes" "callable" "chr" "classmethod"
-          "compile" "complex" "delattr" "dict" "dir" "divmod" "enumerate" "eval" "exec" "fail" "filter" "float" "format"
-          "frozenset" "getattr" "globals" "hasattr" "hash" "help" "hex" "id" "input" "int" "isinstance" "issubclass"
-          "iter" "len" "list" "locals" "map" "max" "memoryview" "min" "next" "object" "oct" "open" "ord" "pow"
-          "print" "property" "range" "repr" "reversed" "round" "set" "setattr" "slice" "sorted" "staticmethod" "str"
-          "struct" "sum" "super" "tuple" "type" "vars" "zip" "__import__"))
+;; Builtin functions: see the end.
 
 ;; Function definitions
 (function_definition
@@ -110,33 +81,12 @@
     (identifier) @type))
  (#eq? @_isinstance "isinstance"))
 
-;; Normal parameters
+;; Parameters, and keyword arguments in calls: gmacs leaves them alone,
+;; as bazel-mode does, so `name = ...` in rules doesn't stand out.
 (parameters
-  (identifier) @parameter)
-;; Lambda parameters
-(lambda_parameters
-  (identifier) @parameter)
-(lambda_parameters
-  (tuple_pattern
-    (identifier) @parameter))
-; Default parameters
+  (identifier) @variable)
 (keyword_argument
-  name: (identifier) @parameter)
-; Naming parameters on call-site
-(default_parameter
-  name: (identifier) @parameter)
-(typed_parameter
-  (identifier) @parameter)
-(typed_default_parameter
-  (identifier) @parameter)
-; Variadic parameters *args, **kwargs
-(parameters
-  (list_splat_pattern ; *args
-    (identifier) @parameter))
-(parameters
-  (dictionary_splat_pattern ; **kwargs
-    (identifier) @parameter))
-
+  name: (identifier) @variable)
 
 ;; Literals
 (none) @constant.builtin
@@ -147,21 +97,15 @@
  (#eq? @variable.builtin "cls"))
 
 (integer) @number
-(float) @float
+(float) @number.float
 
-(comment) @comment @spell
-
-((module . (comment) @preproc)
-  (#match? @preproc "^#!/"))
+(comment) @comment
 
 (string) @string
 [
   (escape_sequence)
   (escape_interpolation)
 ] @string.escape
-
-; doc-strings
-(expression_statement (string) @spell)
 
 ; Tokens
 
@@ -233,15 +177,9 @@
   "return"
 ] @keyword.return
 
-((call
-  function: (identifier) @include
-  arguments: (argument_list
-	(string) @conceal))
-  (#eq? @include "load"))
+["if" "elif" "else" "match" "case"] @keyword.conditional
 
-["if" "elif" "else" "match" "case"] @conditional
-
-["for" "while" "break" "continue"] @repeat
+["for" "while" "break" "continue"] @keyword.repeat
 
 ["(" ")" "[" "]" "{" "}"] @punctuation.bracket
 
@@ -266,7 +204,7 @@
   function: (identifier) @_func
   arguments: (argument_list
     (keyword_argument
-	  name: (identifier) @field)))
+	  name: (identifier) @variable.member)))
   (#eq? @_func "struct"))
 
 ;; Function calls
@@ -276,7 +214,7 @@
 
 (call
   function: (attribute
-              attribute: (identifier) @method.call))
+              attribute: (identifier) @function.method.call))
 
 ((call
    function: (identifier) @constructor)
@@ -287,4 +225,15 @@
               attribute: (identifier) @constructor))
  (#match? @constructor "^[A-Z]"))
 
+;; gmacs: `load` is a keyword, and the functions that BUILD files get as
+;; builtins are builtins, as in bazel-mode.
 
+((call
+  function: (identifier) @keyword)
+ (#eq? @keyword "load"))
+
+((call
+  function: (identifier) @function.builtin)
+ (#any-of? @function.builtin
+   "exports_files" "glob" "licenses" "package" "package_group" "select"
+   "workspace"))

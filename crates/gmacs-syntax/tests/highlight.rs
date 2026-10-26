@@ -27,7 +27,18 @@ const SAMPLES: &[(&str, Lang)] = &[
 
 /// The lowest agreement each sample may have, in percent, so tuning
 /// doesn't regress unnoticed.
-const FLOORS: &[(&str, f64)] = &[];
+const FLOORS: &[(&str, f64)] = &[
+    ("cache.go", 97.0),
+    ("queue.ts", 92.0),
+    ("TaskList.tsx", 90.0),
+    ("ring.rs", 97.0),
+    ("deploy.yaml", 99.5),
+    ("fixture.json", 99.5),
+    ("schema.sql", 93.0),
+    ("inventory.proto", 92.0),
+    ("main.tf", 98.0),
+    ("BUILD.bazel", 99.0),
+];
 
 fn dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/highlight")
@@ -190,6 +201,43 @@ fn emacs_agreement_report() {
         "all",
         100.0 * total.0 as f64 / total.1 as f64
     );
+    // HIGHLIGHT_SAMPLE=cache.go shows each line that differs, with
+    // Emacs's faces (E) and gmacs's (G) under it.
+    if let Ok(name) = std::env::var("HIGHLIGHT_SAMPLE") {
+        let &(_, lang) = SAMPLES.iter().find(|(n, _)| *n == name).unwrap();
+        print!("{}", side_by_side(&name, lang));
+    }
+}
+
+fn side_by_side(name: &str, lang: Lang) -> String {
+    let src = sample(name);
+    let ours = gmacs_faces(lang, &src);
+    let dump = Dump::load(name, ours.len());
+    let letter = |face: &str| match face {
+        "-" => ' ',
+        f => LETTERS.iter().find(|(n, _)| *n == f).map_or('?', |l| l.1),
+    };
+    let mut out = String::new();
+    let mut i = 0;
+    for (n, line) in src.lines().enumerate() {
+        let (mut e, mut g) = (String::new(), String::new());
+        for c in line.chars() {
+            let tab = |m| if c == '\t' { '\t' } else { m };
+            e.push(tab(letter(dump.look(dump.faces[i].as_deref()))));
+            g.push(tab(letter(dump.look(ours[i]))));
+            i += 1;
+        }
+        i += 1;
+        if e != g {
+            out.push_str(&format!(
+                "{:>4}  {line}\n   E  {}\n   G  {}\n",
+                n + 1,
+                e.trim_end(),
+                g.trim_end()
+            ));
+        }
+    }
+    out
 }
 
 #[test]

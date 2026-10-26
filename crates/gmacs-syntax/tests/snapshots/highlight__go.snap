@@ -27,16 +27,16 @@ kkkkkk
 // ErrNotFound is returned when a key is missing or expired.
 cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 var ErrNotFound = errors.New("cache: key not found")
-kkk                          ssssssssssssssssssssss
+kkk vvvvvvvvvvv          fff ssssssssssssssssssssss
 
 const (
 kkkkk
 	defaultTTL      = 5 * time.Minute
-	                  n
+	CCCCCCCCCC        n
 	maxEntries      = 1 << 16
-	                  n    nn
+	CCCCCCCCCC        n    nn
 	janitorInterval = 30 * time.Second
-	                  nn
+	CCCCCCCCCCCCCCC   nn
 )
 
 // State describes the lifecycle of an entry.
@@ -47,13 +47,15 @@ kkkk ttttt ttt
 const (
 kkkkk
 	Fresh State = iota
-	      ttttt   CCCC
+	CCCCC ttttt   CCCC
 	Stale
+	CCCCC
 	Evicted
+	CCCCCCC
 )
 
 func (s State) String() string {
-kkkk    ttttt           tttttt
+kkkk  v ttttt  ffffff   tttttt
 	switch s {
 	kkkkkk
 	case Fresh:
@@ -67,7 +69,7 @@ kkkk    ttttt           tttttt
 	default:
 	kkkkkkk
 		return fmt.Sprintf("state(%d)", int(s))
-		kkkkkk             sssssssssss
+		kkkkkk     fffffff sssssssssss  fff
 	}
 }
 
@@ -78,7 +80,7 @@ kkkk ttttt   ttt  kkkkkk
 	value   V
 	        t
 	expires time.Time
-	             tttt
+	        ttttttttt
 	prev    *entry[V]
 	         ttttt t
 	next    *entry[V]
@@ -90,7 +92,7 @@ cccccccccccccccccccccccccccccccccccc
 type Cache[V any] struct {
 kkkk ttttt   ttt  kkkkkk
 	mu      sync.Mutex
-	             ttttt
+	        tttttttttt
 	items   map[string]*entry[V]
 	        kkk tttttt  ttttt t
 	head    *entry[V]
@@ -98,9 +100,9 @@ kkkk ttttt   ttt  kkkkkk
 	tail    *entry[V]
 	         ttttt t
 	ttl     time.Duration
-	             tttttttt
+	        ttttttttttttt
 	onEvict func(key string, value V)
-	        kkkk     tttttt        t
+	        kkkk vvv tttttt  vvvvv t
 }
 
 // Option configures a Cache.
@@ -111,24 +113,25 @@ kkkk tttttt   ttt  kkkk  ttttt t
 // WithTTL sets how long entries live.
 cccccccccccccccccccccccccccccccccccccc
 func WithTTL[V any](ttl time.Duration) Option[V] {
-kkkk           ttt           tttttttt  tttttt t
+kkkk fffffff   ttt  vvv ttttttttttttt  tttttt t
 	return func(c *Cache[V]) { c.ttl = ttl }
-	kkkkkk kkkk    ttttt t
+	kkkkkk kkkk v  ttttt t
 }
 
 // New returns an empty cache.
 cccccccccccccccccccccccccccccc
 func New[V any](opts ...Option[V]) *Cache[V] {
-kkkk       ttt          tttttt t    ttttt t
+kkkk fff   ttt  vvvv    tttttt t    ttttt t
 	c := &Cache[V]{
-	      ttttt t
+	v     ttttt t
 		items: make(map[string]*entry[V], 64),
-		            kkk tttttt  ttttt t   nn
+		       bbbb kkk tttttt  ttttt t   nn
 		ttl:   defaultTTL,
 	}
 	for _, opt := range opts {
-	kkk           kkkkk
+	kkk v  vvv    kkkkk
 		opt(c)
+		fff
 	}
 	return c
 	kkkkkk
@@ -137,19 +140,22 @@ kkkk       ttt          tttttt t    ttttt t
 // Get returns the value for key, moving it to the front.
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 func (c *Cache[V]) Get(key string) (V, error) {
-kkkk     ttttt t           tttttt   t  ttttt
+kkkk  v  ttttt t   fff vvv tttttt   t  ttttt
 	c.mu.Lock()
+	     ffff
 	defer c.mu.Unlock()
-	kkkkk
+	kkkkk      ffffff
 	var zero V
-	kkk      t
+	kkk vvvv t
 	e, ok := c.items[key]
+	v  vv
 	if !ok || time.Now().After(e.expires) {
-	kk
+	kk             fff   fffff
 		return zero, fmt.Errorf("get %q: %w", key, ErrNotFound)
-		kkkkkk                  ssssssssssss
+		kkkkkk           ffffff ssssssssssss
 	}
 	c.moveToFront(e)
+	  fffffffffff
 	return e.value, nil
 	kkkkkk          CCC
 }
@@ -157,30 +163,35 @@ kkkk     ttttt t           tttttt   t  ttttt
 // Put stores value under key, evicting the oldest entry when full.
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 func (c *Cache[V]) Put(key string, value V) {
-kkkk     ttttt t           tttttt        t
+kkkk  v  ttttt t   fff vvv tttttt  vvvvv t
 	c.mu.Lock()
+	     ffff
 	defer c.mu.Unlock()
-	kkkkk
+	kkkkk      ffffff
 	if e, ok := c.items[key]; ok {
-	kk
+	kk v  vv
 		e.value = value
 		e.expires = time.Now().Add(c.ttl)
+		                 fff   fff
 		c.moveToFront(e)
+		  fffffffffff
 		return
 		kkkkkk
 	}
 	e := &entry[V]{key: key, value: value, expires: time.Now().Add(c.ttl)}
-	      ttttt t
+	v     ttttt t                                        fff   fff
 	c.items[key] = e
 	c.pushFront(e)
+	  fffffffff
 	if len(c.items) > maxEntries {
-	kk
+	kk bbb
 		c.removeLocked(c.tail)
+		  ffffffffffff
 	}
 }
 
 func (c *Cache[V]) pushFront(e *entry[V]) {
-kkkk     ttttt t                ttttt t
+kkkk  v  ttttt t   fffffffff v  ttttt t
 	e.next = c.head
 	if c.head != nil {
 	kk           CCC
@@ -194,18 +205,20 @@ kkkk     ttttt t                ttttt t
 }
 
 func (c *Cache[V]) moveToFront(e *entry[V]) {
-kkkk     ttttt t                  ttttt t
+kkkk  v  ttttt t   fffffffffff v  ttttt t
 	if c.head == e {
 	kk
 		return
 		kkkkkk
 	}
 	c.unlink(e)
+	  ffffff
 	c.pushFront(e)
+	  fffffffff
 }
 
 func (c *Cache[V]) unlink(e *entry[V]) {
-kkkk     ttttt t             ttttt t
+kkkk  v  ttttt t   ffffff v  ttttt t
 	if e.prev != nil {
 	kk           CCC
 		e.prev.next = e.next
@@ -225,47 +238,54 @@ kkkk     ttttt t             ttttt t
 }
 
 func (c *Cache[V]) removeLocked(e *entry[V]) {
-kkkk     ttttt t                   ttttt t
+kkkk  v  ttttt t   ffffffffffff v  ttttt t
 	c.unlink(e)
+	  ffffff
 	delete(c.items, e.key)
+	bbbbbb
 	if c.onEvict != nil {
 	kk              CCC
 		c.onEvict(e.key, e.value)
+		  fffffff
 	}
 }
 
 // Janitor evicts expired entries until ctx is done.
 cccccccccccccccccccccccccccccccccccccccccccccccccccc
 func (c *Cache[V]) Janitor(ctx context.Context) <-chan int {
-kkkk     ttttt t                       ttttttt    kkkk ttt
+kkkk  v  ttttt t   fffffff vvv ttttttttttttttt    kkkk ttt
 	evicted := make(chan int, 1)
-	                kkkk ttt  n
+	vvvvvvv    bbbb kkkk ttt  n
 	go func() {
 	kk kkkk
 		defer close(evicted)
-		kkkkk
+		kkkkk bbbbb
 		ticker := time.NewTicker(janitorInterval)
+		vvvvvv         fffffffff
 		defer ticker.Stop()
-		kkkkk
+		kkkkk        ffff
 		for {
 		kkk
 			select {
 			kkkkkk
 			case <-ctx.Done():
-			kkkk
+			kkkk       ffff
 				return
 				kkkkkk
 			case now := <-ticker.C:
-			kkkk
+			kkkk vvv
 				n := 0
-				     n
+				v    n
 				c.mu.Lock()
+				     ffff
 				for e := c.tail; e != nil && now.After(e.expires); e = c.tail {
-				kkk                   CCC
+				kkk v                 CCC        fffff
 					c.removeLocked(e)
+					  ffffffffffff
 					n++
 				}
 				c.mu.Unlock()
+				     ffffff
 				evicted <- n
 			}
 		}
@@ -279,24 +299,24 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
    header line. */
 cccccccccccccccccc
 func Describe(v interface{}) string {
-kkkk            kkkkkkkkk    tttttt
+kkkk ffffffff v kkkkkkkkk    tttttt
 	const header = `key	value`
-	kkkkk          ssss	ssssss
+	kkkkk CCCCCC   ssss	ssssss
 	switch x := v.(type) {
-	kkkkkk         kkkk
+	kkkkkk v       kkkk
 	case nil:
-	kkkk ttt
+	kkkk CCC
 		return header + "\n<nil>"
 		kkkkkk          sssssssss
 	case string:
 	kkkk tttttt
 		return header + "\n" + x + "\t'" + string('x') + "'"
-		kkkkkk          ssss       sssss          sss    sss
+		kkkkkk          ssss       sssss   ffffff sss    sss
 	case []byte:
 	kkkk   tttt
 		return fmt.Sprintf("%s\n%x", header, x)
-		kkkkkk             ssssssss
+		kkkkkk     fffffff ssssssss
 	}
 	return fmt.Sprint(v, true, 3.5e-2, 0x1F)
-	kkkkkk               CCCC  nnnnnn  nnnn
+	kkkkkk     ffffff    CCCC  nnnnnn  nnnn
 }
