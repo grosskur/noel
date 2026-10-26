@@ -1,0 +1,8 @@
+# M-n edits the next search string from the ring
+--- file t.txt
+The quick brown fox jumps over the lazy dog.
+A fox, a Fox, and FOX again; foo_bar foobar.
+<point>Start here: fox trot, the end.
+Last line with foxes and a fox.
+--- keys
+C-s t r o t RET C-s f o x RET M-< C-s M-n
