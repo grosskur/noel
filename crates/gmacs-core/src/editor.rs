@@ -210,6 +210,9 @@ pub struct Editor {
     pub last_grid: Option<crate::grid::Grid>,
     /// Consecutive redisplay panics.
     pub redisplay_panics: u32,
+    /// Redisplays left to panic on purpose (`debug-panic`).
+    #[cfg(debug_assertions)]
+    pub debug_redisplay_panics: u32,
     /// Warnings collected for `*Warnings*` (config errors and the like).
     pub warnings: Vec<String>,
     /// Use time counter for windows.
@@ -313,6 +316,8 @@ impl Editor {
             undoably_changed: Vec::new(),
             last_grid: None,
             redisplay_panics: 0,
+            #[cfg(debug_assertions)]
+            debug_redisplay_panics: 0,
             warnings: Vec::new(),
             window_use_counter: 0,
             last_repeatable: None,

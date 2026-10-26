@@ -17,6 +17,11 @@ fn cases_dir() -> PathBuf {
 
 /// Runs a case and returns the masked screen and the cursor.
 pub fn run_case(case: &Case) -> (String, Option<(u16, u16)>) {
+    run_case_with(case, |_| {})
+}
+
+/// Runs a case, calling `setup` before the keys are typed.
+fn run_case_with(case: &Case, setup: impl FnOnce(&mut Editor)) -> (String, Option<(u16, u16)>) {
     let dir = TempDir::new("oracle-tty");
     for f in &case.files {
         let p = dir.path().join(&f.path);
@@ -51,6 +56,7 @@ pub fn run_case(case: &Case) -> (String, Option<(u16, u16)>) {
         }
     }
     ed.redisplay();
+    setup(&mut ed);
     {
         let keys = parse_keys(&case.keys).unwrap_or_else(|e| panic!("{}: {e}", case.name));
         let mut s = frontend.state.borrow_mut();
@@ -158,4 +164,21 @@ fn oracle_tty_cases() {
         ran - known.len().min(ran),
         known.len().min(ran)
     );
+}
+
+/// `echo-long-message-80x24` needs `M-:`, which gmacs doesn't have; this
+/// shows the message it echoes directly and compares the recorded screen.
+#[test]
+fn long_message_matches_recording() {
+    let dir = cases_dir();
+    let path = dir.join("echo-long-message-80x24.case");
+    let mut case = Case::load(&path).unwrap();
+    case.keys.clear();
+    let src = std::fs::read_to_string(path.with_extension("expected.txt")).unwrap();
+    let want = TtyExpected::parse(&src).unwrap();
+    let (screen, cursor) = run_case_with(&case, |ed| {
+        ed.message(format!("\"{}\"", "m".repeat(200)));
+    });
+    assert_eq!(screen, want.screen);
+    assert_eq!(cursor, Some(want.cursor));
 }

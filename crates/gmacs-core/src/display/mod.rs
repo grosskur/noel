@@ -155,7 +155,20 @@ pub fn point_row(rows: &[Row], pt: usize, len: usize) -> Option<usize> {
 
 /// Renders the frame.
 pub fn render(ed: &mut Editor) -> Grid {
+    #[cfg(debug_assertions)]
+    if ed.debug_redisplay_panics > 0 {
+        ed.debug_redisplay_panics -= 1;
+        panic!("deliberate panic");
+    }
     let (cols, rows) = ed.frontend.size();
+    // The echo area's size decides the windows' sizes, so it comes first.
+    let echo = echo_area_lines(ed, cols as usize);
+    // The minibuffer window grows to fit (`resize-mini-windows`), up to a
+    // quarter of the frame.
+    let n = echo.0.len().min((rows as usize / 4).max(1)) as u16;
+    if n != ed.mini_height && (n > ed.mini_height || ed.mini.is_none()) {
+        ed.mini_height = n.max(1);
+    }
     let want_h = rows.saturating_sub(ed.mini_height).max(1);
     if ed.tree.width != cols || ed.tree.height != want_h {
         let min = ed.min_size();
@@ -172,7 +185,7 @@ pub fn render(ed: &mut Editor) -> Grid {
             cursor = Some(c);
         }
     }
-    let mini_cursor = draw_minibuffer(ed, &mut grid);
+    let mini_cursor = draw_echo_area(&mut grid, echo, n);
     if ed.in_minibuffer() {
         cursor = mini_cursor;
     }
@@ -352,13 +365,16 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
 
 /// Draws the minibuffer or the echo area on the last rows; returns the
 /// cursor position when the minibuffer is being edited.
-fn draw_minibuffer(ed: &mut Editor, grid: &mut Grid) -> Option<(u16, u16)> {
-    let width = grid.width as usize;
-    let height = grid.height;
+/// An echo area row: text and its style, one grapheme per span.
+type EchoLine = Vec<(String, Style)>;
+
+/// The rows the echo area shows, `width` columns wide, and the cursor's
+/// column and row among them when the minibuffer is selected.
+fn echo_area_lines(ed: &Editor, width: usize) -> (Vec<EchoLine>, Option<(usize, usize)>) {
     let mut cursor = None;
     // What to show: the minibuffer contents when it's active and no
     // echo-area message covers it.
-    let mut lines: Vec<Vec<(String, Style)>> = Vec::new();
+    let mut lines: Vec<EchoLine> = Vec::new();
     if let Some(mini) = &ed.mini
         && (ed.echo.message.is_none() || ed.in_minibuffer())
     {
@@ -437,12 +453,14 @@ fn draw_minibuffer(ed: &mut Editor, grid: &mut Grid) -> Option<(u16, u16)> {
         .map(|(m, _)| m)
         .or(ed.echo.message.as_ref())
     {
+        // Long lines continue like a window's, with `\` in the last column.
         for line in m.split('\n') {
             let mut row = Vec::new();
             let mut col = 0;
             for g in unicode_segmentation::UnicodeSegmentation::graphemes(line, true) {
                 let w = unicode_width::UnicodeWidthStr::width(g).max(1);
-                if col + w > width {
+                if col + w > width.saturating_sub(1) {
+                    row.push(("\\".into(), Style::default()));
                     lines.push(std::mem::take(&mut row));
                     col = 0;
                 }
@@ -455,15 +473,19 @@ fn draw_minibuffer(ed: &mut Editor, grid: &mut Grid) -> Option<(u16, u16)> {
     if lines.is_empty() {
         lines.push(Vec::new());
     }
-    // The minibuffer window grows to fit (`resize-mini-windows`), up to a
-    // quarter of the frame.
-    let max = (height as usize / 4).max(1);
-    let n = lines.len().min(max) as u16;
+    (lines, cursor)
+}
+
+/// Draws the last `n` rows of the echo area at the bottom of the frame;
+/// returns the minibuffer cursor position.
+fn draw_echo_area(
+    grid: &mut Grid,
+    (lines, cursor): (Vec<EchoLine>, Option<(usize, usize)>),
+    n: u16,
+) -> Option<(u16, u16)> {
+    let width = grid.width as usize;
     let skip = lines.len() - n as usize;
-    if n != ed.mini_height && (n > ed.mini_height || ed.mini.is_none()) {
-        ed.mini_height = n.max(1);
-    }
-    let top = height.saturating_sub(n);
+    let top = grid.height.saturating_sub(n);
     for (i, line) in lines.iter().skip(skip).enumerate() {
         let y = top + i as u16;
         let mut x = 0u16;

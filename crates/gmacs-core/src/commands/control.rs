@@ -10,7 +10,8 @@ use crate::minibuffer::{Completer, HistKind, Require};
 const PREFIX: CmdFlags = CmdFlags::PREFIX;
 
 pub fn commands() -> Vec<CommandSpec> {
-    vec![
+    #[allow(unused_mut)]
+    let mut v = vec![
         cmd!(
             "universal-argument",
             universal_argument,
@@ -186,7 +187,16 @@ pub fn commands() -> Vec<CommandSpec> {
             "",
             "Say that the key typed isn't bound to anything."
         ),
-    ]
+    ];
+    #[cfg(debug_assertions)]
+    v.push(cmd!(
+        "debug-panic",
+        debug_panic,
+        CmdFlags::NONE,
+        "&optional ARG",
+        "Panic on purpose, to test crash handling (debug builds only).\nWith a prefix argument, the next two redisplays panic instead, which\nauto-saves every modified buffer and exits."
+    ));
+    v
 }
 
 fn universal_argument_mode(ed: &mut Editor) {
@@ -610,4 +620,40 @@ pub fn undefined(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let keys = describe_keys(&ed.this_command_keys);
     ed.message(format!("{keys} is undefined"));
     Ok(())
+}
+
+/// Panics on purpose (design §22). The command loop catches the panic; a
+/// prefix argument makes redisplay panic instead.
+#[cfg(debug_assertions)]
+pub fn debug_panic(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    if arg.is_none() {
+        panic!("deliberate panic");
+    }
+    ed.debug_redisplay_panics = 2;
+    Ok(())
+}
+
+// The oracle can't cover `debug-panic`, which Emacs doesn't have.
+#[cfg(test)]
+mod tests {
+    use crate::testing::Harness;
+
+    #[test]
+    fn panics_are_caught() {
+        let mut h = Harness::new().file("a.txt", "abc\n").keys("x");
+        h.type_keys("M-x debug-panic RET");
+        assert_eq!(
+            h.message().as_deref(),
+            Some("gmacs bug in debug-panic: deliberate panic")
+        );
+        assert_eq!(h.ed.exiting, None);
+        h.type_keys("y");
+        assert_eq!(h.text(), "xyabc\n");
+        // Two redisplay panics in a row save everything and exit.
+        h.type_keys("C-u M-x debug-panic RET");
+        assert_eq!((h.ed.redisplay_panics, h.ed.exiting), (1, None));
+        h.ed.redisplay();
+        assert_eq!(h.ed.exiting, Some(70));
+        assert_eq!(h.ed.redisplay_panics, 2);
+    }
 }

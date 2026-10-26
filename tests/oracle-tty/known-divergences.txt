@@ -5,7 +5,7 @@ completions-mx-f-200x50      M-x lists Emacs's own commands; gmacs has its own c
 completions-mx-fi-80x24      M-x lists Emacs's own commands; gmacs has its own command set.
 completions-mx-fi-100x30     M-x lists Emacs's own commands; gmacs has its own command set.
 completions-mx-fi-200x50     M-x lists Emacs's own commands; gmacs has its own command set.
-echo-long-message-80x24      Uses M-: (eval-expression); gmacs has no Lisp (design D1).
+echo-long-message-80x24      Uses M-: (eval-expression); gmacs has no Lisp (design D1). long_message_matches_recording replays it.
 help-describe-key-80x24      *Help* text is gmacs's own documentation, not Emacs's (design D12).
 help-describe-key-100x30     *Help* text is gmacs's own documentation, not Emacs's (design D12).
 help-describe-key-200x50     *Help* text is gmacs's own documentation, not Emacs's (design D12).
