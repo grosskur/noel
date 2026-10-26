@@ -184,6 +184,56 @@ fn json_lines() {
     col(Lang::Json, "{\n  \"a\": [\n    1\n@]\n}\n", 2);
 }
 
+#[test]
+fn shell_lines() {
+    col(Lang::Bash, "if x; then\n@\nfi\n", 4);
+    col(Lang::Bash, "if x; then\n    y\n@else\n    z\nfi\n", 0);
+    col(Lang::Bash, "for f in a b; do\n    y\n@done\n", 0);
+    col(Lang::Bash, "while x\n@do\n    y\ndone\n", 0);
+    // The body of a `for` whose header spans lines is indented from the
+    // `for`.
+    col(
+        Lang::Bash,
+        "for f in \\\n    a \\\n    b; do\n@echo\ndone\n",
+        4,
+    );
+    // Continuations nest.
+    col(Lang::Bash, "a ||\n    b \\\n@-c\n", 8);
+    col(Lang::Bash, "foo \\\n    --bar \\\n@", 4);
+    col(Lang::Bash, "foo \\\n@", 4);
+    // Case items may line up with `case` (shfmt) or be indented (sh-mode).
+    let src = "case x in\n%sa)\n    y\n    ;;\nesac\n";
+    col(Lang::Bash, &src.replace("%s", "@"), 0);
+    col(Lang::Bash, &src.replace("%s", "@    "), 4);
+    col(Lang::Bash, &src.replace("%s", "@  "), 4);
+}
+
+#[test]
+fn generic_lines() {
+    col(Lang::Sql, "SELECT\n  a\n@FROM\n  t;\n", 0);
+    col(Lang::Sql, "SELECT\n  a\nFROM\n@", 2);
+    col(
+        Lang::Proto,
+        "service S {\n  rpc R(A)\n@returns (B);\n}\n",
+        6,
+    );
+    col(Lang::Proto, "message M {\n@\n}\n", 2);
+    col(Lang::Toml, "a = [\n  1,\n@\n]\n", 2);
+    col(Lang::Toml, "[t]\n@x = 1\n", 0);
+    col(Lang::Terraform, "a \"b\" {\n  c = [\n@\n  ]\n}\n", 4);
+    col(Lang::Hcl, "a {\n  b = 1\n@}\n", 0);
+}
+
+#[test]
+fn makefile_lines() {
+    let tab = |src: &str| assert_eq!(indent(Lang::Make, src), Indentation::Tab, "{src}");
+    tab("all: x\n@\n");
+    tab("all: x\n\techo\n@\n");
+    tab("all: x\n@\techo\n");
+    col(Lang::Make, "all: x\n\techo\n\n@\n", 0);
+    col(Lang::Make, "A = a \\\n@b\n", 8);
+}
+
 #[allow(dead_code)]
 fn unused() {
     cycle(Lang::Python, "", &[]);

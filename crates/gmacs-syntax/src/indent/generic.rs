@@ -20,26 +20,60 @@ pub(crate) struct Nesting {
     pub open: &'static [(&'static str, &'static str)],
     /// `(node kind, token)`: the token closes it, as `fi` does.
     pub close: &'static [(&'static str, &'static str)],
-    /// Node kinds that line up with their parent's first line when they
-    /// start a line: shell's `else_clause`, or `then` on a line of its own.
+    /// Nesting nodes whose body is indented from the line where their
+    /// parent starts: shell's `do_group`, whose `do` can end a `for` header
+    /// that spans lines.
+    pub owned: &'static [&'static str],
+    /// Node kinds that start a line at the level of the node they are part
+    /// of: shell's `else_clause`, or `then` on a line of its own; SQL's
+    /// clauses. One that follows another lines up with it.
     pub align: &'static [&'static str],
+    /// Nesting nodes whose body may also line up with their first line:
+    /// shell's `case_statement`, whose items shfmt doesn't indent and
+    /// Emacs's `sh-mode` does. A line that lines up already stays.
+    pub either: &'static [&'static str],
     /// Node kinds whose children are separate statements, so a line in one
     /// of them doesn't continue it.
     pub lists: &'static [&'static str],
     /// Node kinds whose lines after the first are left alone.
     pub keep: &'static [&'static str],
-    /// Indent the lines that continue a statement.
-    pub continuation: bool,
+    /// How lines that continue a statement are indented.
+    pub continuation: Continuation,
+    /// Tokens that, ending a line, open a body on the lines after it, even
+    /// before the code is complete: shell's `then` and `do`, SQL's clause
+    /// keywords.
+    pub openers: &'static [&'static str],
+    /// A line after one that ends with `\` continues it, one level in.
+    /// The tree shows that, except on a blank line, which ends the
+    /// statement; with no `continuation`, this is how lines continue.
+    pub backslash: bool,
+}
+
+/// How a line that continues a node started on an earlier line is
+/// indented: shell's `\`, an operator at the end of a line.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Continuation {
+    /// As any other line in the nesting node around it.
+    None,
+    /// Some levels in from the line where the innermost node it continues
+    /// starts, so continuations nest (shell).
+    Innermost(usize),
+    /// Some levels in from the line where the outermost one starts (SQL).
+    Outermost(usize),
 }
 
 /// Brackets only: the fallback for the rule tables.
 pub(crate) static BRACKETS: Nesting = Nesting {
     open: &[],
     close: &[],
+    owned: &[],
     align: &[],
+    either: &[],
     lists: &[],
     keep: &[],
-    continuation: false,
+    continuation: Continuation::None,
+    backslash: false,
+    openers: &[],
 };
 
 static BASH: Nesting = Nesting {
@@ -56,13 +90,9 @@ static BASH: Nesting = Nesting {
         ("do_group", "done"),
         ("case_statement", "esac"),
     ],
-    align: &[
-        "then",
-        "do_group",
-        "elif_clause",
-        "else_clause",
-        "compound_statement",
-    ],
+    owned: &["do_group"],
+    align: &["then", "do_group", "elif_clause", "else_clause"],
+    either: &["case_statement"],
     lists: &["program"],
     keep: &[
         "heredoc_body",
@@ -73,22 +103,32 @@ static BASH: Nesting = Nesting {
         "translated_string",
         "comment",
     ],
-    continuation: true,
+    continuation: Continuation::Innermost(1),
+    backslash: true,
+    openers: &["then", "do", "else", "in"],
 };
 
 static HCL: Nesting = Nesting {
     open: &[],
     close: &[],
+    owned: &[],
     align: &[],
-    lists: &["config_file", "body"],
+    either: &[],
+    lists: &["config_file", "body", "function_arguments"],
     keep: &["heredoc_template", "comment", "quoted_template"],
-    continuation: true,
+    continuation: Continuation::Innermost(1),
+    backslash: false,
+    openers: &[],
 };
 
+/// Protocol buffers continue a line by two levels, as `buf format` and
+/// clang-format do.
 static PROTO: Nesting = Nesting {
     open: &[],
     close: &[],
+    owned: &[],
     align: &[],
+    either: &[],
     lists: &[
         "source_file",
         "message_body",
@@ -96,36 +136,83 @@ static PROTO: Nesting = Nesting {
         "service",
         "oneof",
         "extend",
+        "field_options",
+        "ranges",
+        "reserved_field_names",
     ],
     keep: &["comment", "string"],
-    continuation: true,
+    continuation: Continuation::Innermost(2),
+    backslash: false,
+    openers: &[],
 };
 
 static TOML: Nesting = Nesting {
     open: &[],
     close: &[],
+    owned: &[],
     align: &[],
+    either: &[],
     lists: &["document", "table", "table_array_element"],
     keep: &["string", "comment"],
-    continuation: false,
+    continuation: Continuation::None,
+    backslash: false,
+    openers: &[],
 };
 
+/// SQL as pg_format lays it out: each clause's keyword starts a line at
+/// the statement's level, and what follows it is one level in.
 static SQL: Nesting = Nesting {
-    open: &[],
-    close: &[],
-    align: &[],
-    lists: &["program"],
+    open: &[("case", "keyword_then")],
+    close: &[("case", "keyword_end")],
+    owned: &[],
+    align: &[
+        "cte",
+        "select",
+        "create_query",
+        "from",
+        "where",
+        "group_by",
+        "order_by",
+        "having",
+        "limit",
+        "offset",
+        "keyword_set",
+        "returning",
+        "keyword_union",
+        "keyword_except",
+        "keyword_intersect",
+        "keyword_having",
+        "keyword_when",
+        "keyword_else",
+    ],
+    either: &[],
+    lists: &["program", "constraints"],
     keep: &["comment", "marginalia", "literal"],
-    continuation: true,
+    continuation: Continuation::Outermost(1),
+    backslash: false,
+    openers: &[
+        "keyword_select",
+        "keyword_from",
+        "keyword_where",
+        "keyword_by",
+        "keyword_set",
+        "keyword_having",
+        "keyword_then",
+        "keyword_else",
+    ],
 };
 
 static MAKE: Nesting = Nesting {
     open: &[],
     close: &[],
+    owned: &[],
     align: &[],
+    either: &[],
     lists: &["makefile"],
     keep: &["comment"],
-    continuation: true,
+    continuation: Continuation::None,
+    backslash: true,
+    openers: &[],
 };
 
 /// The nesting for a language that uses generic nesting.
@@ -168,6 +255,23 @@ pub(crate) fn inside<'a>(cx: &Cx<'a>, kinds: &[&str]) -> Option<Node<'a>> {
 /// The column generic nesting gives the line.
 pub(crate) fn column(cx: &Cx, nest: &Nesting) -> usize {
     let level = cx.opts.offset;
+    if cx.blank
+        && let Some(t) = last_token_before(cx.root, cx.start)
+        && nest.openers.contains(&t.kind())
+    {
+        return cx.bol_column(t.start_byte()) + level;
+    }
+    // A blank line after a line ending with `\` continues it: the tree
+    // can't tell, since the blank line ends the statement.
+    if nest.backslash
+        && (cx.blank || nest.continuation == Continuation::None)
+        && let Some(prev) = cx.prev_nonblank_line()
+        && ends_with_backslash(cx, prev)
+    {
+        let continuing = prev > 0 && ends_with_backslash(cx, prev - 1);
+        let indent = cx.line_indent(prev);
+        return if continuing { indent } else { indent + level };
+    }
     let (node, mut n) = if cx.blank {
         (None, Some(cx.smallest_at(cx.start)))
     } else {
@@ -188,41 +292,86 @@ pub(crate) fn column(cx: &Cx, nest: &Nesting) -> usize {
         && nest.align.contains(&node.kind())
         && let Some(p) = node.parent()
     {
-        return cx.bol_column(p.start_byte());
-    }
-    // The outermost node that started on an earlier line, inside the
-    // nesting node: the statement this line continues.
-    let mut continued: Option<Node> = None;
-    while let Some(a) = n {
-        if let Some(closing) = encloses(cx, nest, a) {
-            let base = cx.bol_column(a.start_byte());
-            return match continued {
-                _ if closing => base,
-                Some(c) => cx.bol_column(c.start_byte()) + level,
-                None => base + level,
-            };
+        let mut prev = node.prev_named_sibling();
+        while let Some(s) = prev
+            && s.is_extra()
+        {
+            prev = s.prev_named_sibling();
         }
-        if nest.continuation
-            && a.start_byte() < cx.start
+        if let Some(s) = prev
+            && nest.align.contains(&s.kind())
+            && cx.standalone(s)
+        {
+            return cx.column(s.start_byte());
+        }
+        if encloses(cx, nest, p) != Some(Enclosed::Body) {
+            return cx.bol_column(p.start_byte());
+        }
+    }
+    // The nodes that started on an earlier line inside the nesting node:
+    // the statement this line continues.
+    let mut inner: Option<Node> = None;
+    let mut outer: Option<Node> = None;
+    while let Some(a) = n {
+        if let Some(e) = encloses(cx, nest, a) {
+            let start = match a.parent() {
+                Some(p) if nest.owned.contains(&a.kind()) => p.start_byte(),
+                _ => a.start_byte(),
+            };
+            let base = cx.bol_column(start);
+            if e == Enclosed::Closing {
+                return base;
+            }
+            if let Some(col) = continued(cx, nest, inner, outer) {
+                return col;
+            }
+            if nest.either.contains(&a.kind()) && !cx.blank && cx.current() == base {
+                return base;
+            }
+            return base + level;
+        }
+        if a.start_byte() < cx.start
             && a.parent().is_some()
             && !nest.lists.contains(&a.kind())
             && !a.is_error()
         {
-            continued = Some(a);
+            inner = inner.or(Some(a));
+            outer = Some(a);
         }
         n = a.parent();
     }
-    match continued {
-        Some(c) => cx.bol_column(c.start_byte()) + level,
-        None => 0,
-    }
+    continued(cx, nest, inner, outer).unwrap_or(0)
+}
+
+fn ends_with_backslash(cx: &Cx, line: usize) -> bool {
+    let end = cx.text.line_end(line);
+    end > cx.text.line_start(line) && cx.text.byte_at(end - 1) == Some(b'\\')
+}
+
+/// The column of a line that continues `inner` (the innermost node it
+/// continues) or `outer` (the outermost).
+fn continued(cx: &Cx, nest: &Nesting, inner: Option<Node>, outer: Option<Node>) -> Option<usize> {
+    let (node, levels) = match nest.continuation {
+        Continuation::None => return None,
+        Continuation::Innermost(n) => (inner?, n),
+        Continuation::Outermost(n) => (outer?, n),
+    };
+    Some(cx.bol_column(node.start_byte()) + levels * cx.opts.offset)
+}
+
+/// Where a line is in a nesting node.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Enclosed {
+    /// In its body.
+    Body,
+    /// At its closing token, or at another part of it that lines up with
+    /// its first line.
+    Closing,
 }
 
 /// Whether the line is inside a bracketed or keyword-delimited part of
-/// `node` that opens on an earlier line: `Some(true)` when the line starts
-/// with its closing token (or with another part of `node` that lines up
-/// with it), `Some(false)` otherwise.
-fn encloses(cx: &Cx, nest: &Nesting, node: Node) -> Option<bool> {
+/// `node` that opens on an earlier line, and where.
+fn encloses(cx: &Cx, nest: &Nesting, node: Node) -> Option<Enclosed> {
     let kind = node.kind();
     let mut depth = 0usize;
     let mut open_kw = false;
@@ -235,8 +384,12 @@ fn encloses(cx: &Cx, nest: &Nesting, node: Node) -> Option<bool> {
             let closing = at_line
                 && (token_bracket(c) == Some(Bracket::Close)
                     || nest.close.contains(&(kind, c.kind()))
-                    || nest.align.contains(&c.kind()));
-            return Some(closing);
+                    || (open_kw && depth == 0 && nest.align.contains(&c.kind())));
+            return Some(if closing {
+                Enclosed::Closing
+            } else {
+                Enclosed::Body
+            });
         }
         match token_bracket(c) {
             Some(Bracket::Open) => depth += 1,
@@ -254,7 +407,7 @@ fn encloses(cx: &Cx, nest: &Nesting, node: Node) -> Option<bool> {
     // The line is past the node's last child: inside it only if a bracket
     // is still open, as when its closing bracket is missing.
     if (depth > 0 || open_kw) && node.end_byte() > cx.start {
-        return Some(false);
+        return Some(Enclosed::Body);
     }
     None
 }

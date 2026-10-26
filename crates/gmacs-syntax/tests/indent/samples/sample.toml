@@ -1,0 +1,35 @@
+# A sample for generic nesting in TOML, written in the style of the
+# author's Cargo manifests (no formatter runs on TOML).
+
+[package]
+name = "sample"
+version = "0.1.0"
+authors = ["One", "Two"]
+keywords = [
+  "indentation",
+  "sample",
+]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+nested = [
+  [1, 2],
+  [
+    3,
+    4,
+  ],
+]
+
+[[bin]]
+name = "tool"
+path = "src/main.rs"
+
+[profile.release]
+description = """
+A multi-line string
+  keeps its lines as they are.
+"""
+literal = '''
+So does a
+    literal one.
+'''

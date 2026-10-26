@@ -110,12 +110,16 @@ fn corpus() {
             }
             let tw = 8;
             let mut opts = IndentOptions::new(lang, tw);
-            if guess_offset(lang)
-                && let Some(off) = offset_of(&src)
-            {
-                opts.offset = off;
+            let mut tabs = info.tabs;
+            if guess_offset(lang) {
+                tabs = tabs_in(&src);
+                if tabs {
+                    opts.offset = tw;
+                } else if let Some(off) = offset_of(&src) {
+                    opts.offset = off;
+                }
             }
-            let r = common::reindent(lang, &src, &opts);
+            let r = common::reindent_with(lang, &src, &opts, tabs);
             let n = shown.entry(info.name).or_default();
             let lines: Vec<&str> = src.split('\n').collect();
             for (line, want, have) in &r.failures {
@@ -340,6 +344,13 @@ fn guess_offset(lang: Lang) -> bool {
         lang,
         Lang::Go | Lang::Rust | Lang::TypeScript | Lang::Tsx | Lang::JavaScript | Lang::Make
     )
+}
+
+/// Whether `src` indents with tabs: its first indented line does.
+fn tabs_in(src: &str) -> bool {
+    src.lines()
+        .find(|l| l.starts_with([' ', '\t']) && !l.trim().is_empty())
+        .is_some_and(|l| l.starts_with('\t'))
 }
 
 /// The most common indentation step in `src`.

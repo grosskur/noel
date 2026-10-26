@@ -1,0 +1,58 @@
+// A sample for generic nesting in protocol buffers. It is clean for
+// `buf format`.
+syntax = "proto3";
+
+package sample.v1;
+
+import "google/protobuf/descriptor.proto";
+import "google/protobuf/timestamp.proto";
+
+extend google.protobuf.FieldOptions {
+  optional string label = 50000;
+}
+
+// A shelf of books.
+message Shelf {
+  string name = 1;
+  repeated Book books = 2;
+  google.protobuf.Timestamp create_time_of_the_shelf_with_a_long_name = 3 [
+    (label) = "created",
+    deprecated = true
+  ];
+
+  message Book {
+    string title = 1;
+    oneof author {
+      string person = 2;
+      string organization = 3;
+    }
+    map<string, string> attributes = 4;
+  }
+
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    KIND_WOOD = 1;
+    KIND_METAL = 2;
+  }
+
+  reserved 10 to 20;
+  reserved "old_name";
+}
+
+service Library {
+  rpc GetShelf(GetShelfRequest) returns (Shelf);
+
+  rpc ListShelvesWithAVeryLongName(ListShelvesWithAVeryLongNameRequest) returns (ListShelvesWithAVeryLongNameResponse) {
+    option deprecated = true;
+  }
+}
+
+message GetShelfRequest {
+  string name = 1;
+}
+
+message ListShelvesWithAVeryLongNameRequest {}
+
+message ListShelvesWithAVeryLongNameResponse {
+  repeated Shelf shelves = 1;
+}

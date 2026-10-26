@@ -54,9 +54,13 @@ fn column(ws: &str, tab_width: usize) -> usize {
 /// Reindent every non-blank line of `src` with the tree of `src` itself,
 /// as `indent-region` would, and report the lines that would change.
 pub fn reindent(lang: Lang, src: &str, opts: &IndentOptions) -> Report {
+    reindent_with(lang, src, opts, lang.info().tabs)
+}
+
+/// `reindent`, indenting with tabs or not.
+pub fn reindent_with(lang: Lang, src: &str, opts: &IndentOptions, tabs: bool) -> Report {
     let tree = parse(lang, src);
     let text = Text::from_str(src);
-    let tabs = lang.info().tabs;
     let mut r = Report::default();
     for (i, line) in src.split('\n').enumerate() {
         if line.trim().is_empty() {
