@@ -1,0 +1,6 @@
+# A space matches any run of spaces and tabs
+--- file t.txt
+The quick	 brown fox.
+<point>A   quick brown.
+--- keys
+M-< C-s q u i c k SPC b

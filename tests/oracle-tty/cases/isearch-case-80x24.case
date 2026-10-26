@@ -1,0 +1,9 @@
+# Uppercase makes the search case-sensitive
+--- file notes.txt
+The quick brown fox jumps over the lazy dog.
+A fox, a Fox, and FOX again; foo_bar foobar.
+<point>Start here: fox trot, the end.
+Last line with foxes and a fox.
+--- keys
+M-< C-s F o x
+--- size 80x24

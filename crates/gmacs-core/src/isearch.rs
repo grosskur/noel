@@ -1,0 +1,939 @@
+//! Incremental search (design §16). As in Emacs, isearch is a mode, not a
+//! nested loop: starting it installs `isearch-mode-map` as an overriding
+//! keymap, each isearch key runs an ordinary command, and a key the map
+//! doesn't bind ends the search before its command runs (Emacs's
+//! `isearch-pre-command-hook` with `search-exit-option` t). So
+//! `last-command`, prefix arguments and keyboard macros work as they do
+//! in Emacs.
+
+use std::ops::Range;
+use std::time::{Duration, Instant};
+
+use gmacs_text::{Match, Regex, Text};
+
+use crate::buffer::BufferId;
+use crate::command::{CmdError, CmdResult};
+use crate::editor::Editor;
+use crate::minibuffer::HistKind;
+use crate::settings::s;
+use crate::window::WindowId;
+
+/// `search-ring-max`.
+const SEARCH_RING_MAX: usize = 16;
+
+/// `isearch-case-fold-search`: `t`, `nil`, or `yes` after `M-c` turned
+/// folding on, which an uppercase letter doesn't turn off.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Fold {
+    T,
+    Nil,
+    Yes,
+}
+
+impl Fold {
+    pub fn folds(self) -> bool {
+        self != Fold::Nil
+    }
+}
+
+/// `isearch-adjusted`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Adjusted {
+    No,
+    /// `t`: the prompt says `pending`.
+    Pending,
+    /// `toggle`, after `M-c` or `M-r`.
+    Toggle,
+}
+
+/// One entry of the state stack that `DEL` pops (`isearch--state`).
+#[derive(Clone, Debug)]
+struct State {
+    string: String,
+    point: usize,
+    success: bool,
+    forward: bool,
+    other_end: Option<usize>,
+    error: Option<String>,
+    wrapped: bool,
+    barrier: usize,
+    case_fold: Fold,
+    match_data: Option<Match>,
+}
+
+/// The search in progress.
+#[derive(Clone, Debug)]
+pub struct Isearch {
+    pub buffer: BufferId,
+    pub window: WindowId,
+    pub forward: bool,
+    pub regexp: bool,
+    /// Symbol search (`M-s .`, `isearch-regexp-function` for symbols).
+    pub symbol: bool,
+    pub string: String,
+    pub success: bool,
+    pub wrapped: bool,
+    /// Where the last `C-s`/`C-r` started, for `\|` in regexps.
+    pub barrier: usize,
+    /// Point was moved for the next search (`isearch-adjusted`): by a
+    /// regexp fallback, shown as `pending`, or by a toggle.
+    pub adjusted: Adjusted,
+    /// The string just grew by a yank, not typing.
+    pub yank_flag: bool,
+    pub error: Option<String>,
+    /// The other end of the current match: its start searching forward.
+    pub other_end: Option<usize>,
+    /// Where the search started.
+    pub opoint: usize,
+    pub case_fold: Fold,
+    /// The previous search's folding, for reusing its string.
+    pub last_case_fold: Fold,
+    pub just_started: bool,
+    pub match_data: Option<Match>,
+    cmds: Vec<State>,
+    /// Where `C-w` continues from after a failure.
+    yank_prev_point: Option<usize>,
+    /// The search ring entry `M-p`/`M-n` reached.
+    ring_ptr: Option<usize>,
+    /// `RET` with an empty string reads one for a nonincremental search.
+    pub nonincremental: bool,
+    /// When lazy highlighting is due, and the matches it found.
+    pub lazy_due: Option<Instant>,
+    pub lazy: Vec<Range<usize>>,
+    /// What `lazy` was computed for: string, flags, window range, tick.
+    lazy_key: Option<(String, bool, bool, bool, Range<usize>, u64)>,
+}
+
+/// `isearch-text-char-description`: control characters as `^X`.
+pub fn char_description(s: &str) -> String {
+    let mut out = String::new();
+    for c in s.chars() {
+        match c {
+            '\u{0}'..='\u{1f}' => {
+                out.push('^');
+                out.push((c as u8 + 64) as char);
+            }
+            '\u{7f}' => out.push_str("^?"),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+/// `regexp-quote`.
+pub fn regexp_quote(s: &str) -> String {
+    let mut out = String::new();
+    for c in s.chars() {
+        if matches!(c, '[' | '*' | '.' | '\\' | '?' | '+' | '^' | '$') {
+            out.push('\\');
+        }
+        out.push(c);
+    }
+    out
+}
+
+impl Isearch {
+    fn state(&self, point: usize) -> State {
+        State {
+            string: self.string.clone(),
+            point,
+            success: self.success,
+            forward: self.forward,
+            other_end: self.other_end,
+            error: self.error.clone(),
+            wrapped: self.wrapped,
+            barrier: self.barrier,
+            case_fold: self.case_fold,
+            match_data: self.match_data.clone(),
+        }
+    }
+
+    fn restore(&mut self, st: &State) {
+        self.string = st.string.clone();
+        self.success = st.success;
+        self.forward = st.forward;
+        self.other_end = st.other_end;
+        self.error = st.error.clone();
+        self.wrapped = st.wrapped;
+        self.barrier = st.barrier;
+        self.case_fold = st.case_fold;
+        self.match_data = st.match_data.clone();
+    }
+
+    /// `isearch-fail-pos`: where the failing part of the string starts.
+    pub fn fail_pos(&self) -> Option<usize> {
+        if self.success && self.error.is_none() {
+            return None;
+        }
+        let ok = self
+            .cmds
+            .iter()
+            .rev()
+            .find(|st| st.success && st.error.is_none());
+        Some(match ok {
+            Some(st)
+                if st.string.len() < self.string.len() && self.string.starts_with(&st.string) =>
+            {
+                st.string.len()
+            }
+            _ => 0,
+        })
+    }
+
+    /// The regexp the search uses, in Emacs syntax.
+    fn pattern(&self, lax: bool) -> String {
+        if self.symbol {
+            if self.string.is_empty() {
+                return String::new();
+            }
+            let end = if lax { "" } else { "\\_>" };
+            format!("\\_<{}{end}", regexp_quote(&self.string))
+        } else {
+            self.string.clone()
+        }
+    }
+
+    /// Compiles the search. Literal searches match spaces loosely
+    /// (`isearch-lax-whitespace`); regexp searches don't.
+    fn compile(&self, lax: bool) -> Result<Regex, gmacs_text::RegexError> {
+        let fold = self.case_fold.folds();
+        if self.regexp || self.symbol {
+            Regex::new(&self.pattern(lax), fold)
+        } else {
+            Ok(Regex::literal(&self.string, fold, true))
+        }
+    }
+
+    /// `isearch-message-prefix`: `Failing wrapped I-search: `, or with
+    /// `nonincremental`, `Search: `.
+    pub fn prompt(&self, point: usize, nonincremental: bool) -> String {
+        let mut m = String::new();
+        if !self.success {
+            m.push_str("failing ");
+        }
+        if self.adjusted == Adjusted::Pending {
+            m.push_str("pending ");
+        }
+        if self.wrapped
+            && (if self.forward {
+                point > self.opoint
+            } else {
+                point < self.opoint
+            })
+        {
+            m.push_str("over");
+        }
+        if self.wrapped {
+            m.push_str("wrapped ");
+        }
+        if !self.success && !self.case_fold.folds() {
+            m.push_str("case-sensitive ");
+        }
+        if self.symbol {
+            m.push_str("symbol ");
+        } else if self.regexp {
+            m.push_str("regexp ");
+        }
+        m.push_str(if nonincremental { "search" } else { "I-search" });
+        if !self.forward {
+            m.push_str(" backward");
+        }
+        m.push_str(": ");
+        let mut chars = m.chars();
+        let first = chars.next().unwrap().to_uppercase().collect::<String>();
+        first + chars.as_str()
+    }
+
+    /// `isearch-message-suffix`.
+    pub fn suffix(&self) -> String {
+        self.error
+            .as_ref()
+            .map_or(String::new(), |e| format!(" [{e}]"))
+    }
+}
+
+impl Editor {
+    /// Starts isearch in the selected window (`isearch-mode`).
+    pub fn isearch_mode(&mut self, forward: bool, regexp: bool, symbol: bool) {
+        let case_fold = if self.get::<s::CaseFoldSearch>() {
+            Fold::T
+        } else {
+            Fold::Nil
+        };
+        let pt = self.point();
+        let is = Isearch {
+            buffer: self.current,
+            window: self.selected,
+            forward,
+            regexp,
+            symbol,
+            string: String::new(),
+            success: true,
+            wrapped: false,
+            barrier: pt,
+            adjusted: Adjusted::No,
+            yank_flag: false,
+            error: None,
+            other_end: None,
+            opoint: pt,
+            case_fold,
+            last_case_fold: self.last_isearch_case_fold.unwrap_or(case_fold),
+            just_started: true,
+            match_data: None,
+            cmds: Vec::new(),
+            yank_prev_point: None,
+            ring_ptr: None,
+            nonincremental: false,
+            lazy_due: None,
+            lazy: Vec::new(),
+            lazy_key: None,
+        };
+        self.isearch = Some(is);
+        self.overriding_map = self.keymaps.by_name("isearch-mode-map");
+        self.isearch_push_state();
+        self.isearch_update();
+    }
+
+    fn is(&mut self) -> &mut Isearch {
+        self.isearch.as_mut().expect("isearch is active")
+    }
+
+    fn isearch_push_state(&mut self) {
+        let pt = self.point();
+        let st = self.is().state(pt);
+        self.is().cmds.push(st);
+    }
+
+    fn isearch_pop_state(&mut self) {
+        let is = self.is();
+        is.cmds.pop();
+        let st = is.cmds.last().cloned().expect("the first state stays");
+        is.restore(&st);
+        self.set_point(st.point);
+    }
+
+    /// Shows the prompt and schedules lazy highlighting (`isearch-update`).
+    pub fn isearch_update(&mut self) {
+        let pt = self.point();
+        let Some(is) = &mut self.isearch else { return };
+        // The prompt shows `pending` from this command, then it's reset.
+        let prompt = is.prompt(pt, is.nonincremental);
+        is.adjusted = Adjusted::No;
+        is.yank_flag = false;
+        // The message has the string's characters as they are; the echo
+        // area shows control characters as `^X`.
+        let shown = is.string.clone();
+        let fail = is.fail_pos();
+        let suffix = is.suffix();
+        let text = format!("{prompt}{shown}{suffix}");
+        let mut faces = vec![(0..prompt.len(), "minibuffer-prompt")];
+        if let Some(f) = fail {
+            faces.push((prompt.len() + f..prompt.len() + shown.len(), "isearch-fail"));
+        }
+        if !suffix.is_empty() {
+            faces.push((text.len() - suffix.len()..text.len(), "minibuffer-prompt"));
+        }
+        // Lazy highlighting starts after `lazy-highlight-initial-delay`,
+        // at once for strings of `lazy-highlight-no-delay-length` (3) or
+        // more characters.
+        let delay = if is.string.chars().count() >= 3 {
+            Duration::ZERO
+        } else {
+            Duration::from_millis(250)
+        };
+        is.lazy_due = Some(Instant::now() + delay);
+        self.echo.message = Some(text.clone());
+        self.echo.message_faces = Some((text, faces));
+        self.echo.posted_during_read = true;
+        self.needs_redisplay = true;
+    }
+
+    /// `isearch-search`: searches for the string from point, updating
+    /// success, the other end and the match data. A failure goes back to
+    /// where the last state was.
+    fn isearch_search(&mut self, lax: bool) {
+        {
+            let is = self.is();
+            if is.case_fold == Fold::T
+                && !gmacs_text::regex::no_upper_case(&is.string, is.regexp || is.symbol)
+            {
+                is.case_fold = Fold::Nil;
+            }
+            is.error = None;
+        }
+        let pt = self.point();
+        let is = self.isearch.as_ref().unwrap();
+        let forward = is.forward;
+        let result = match is.compile(lax) {
+            Err(e) => {
+                let msg =
+                    if e.message.starts_with("Premature ") || e.message.starts_with("Unmatched ") {
+                        "incomplete input".to_string()
+                    } else {
+                        e.message
+                    };
+                Err(msg)
+            }
+            Ok(re) => Ok(search(&self.buf(is.buffer).text, &re, pt, forward)),
+        };
+        let was_success = is.cmds.last().is_some_and(|st| st.success);
+        match result {
+            Ok(Some(m)) => {
+                let (start, end) = (m.start(), m.end());
+                let is = self.is();
+                is.success = true;
+                is.just_started = false;
+                is.other_end = Some(if forward { start } else { end });
+                is.match_data = Some(m);
+                self.set_point(if forward { end } else { start });
+            }
+            Ok(None) => {
+                let is = self.is();
+                is.success = false;
+                is.just_started = false;
+            }
+            Err(msg) => {
+                let is = self.is();
+                is.error = Some(msg);
+                is.just_started = false;
+            }
+        }
+        let is = self.isearch.as_ref().unwrap();
+        if !is.success {
+            // Ding if it failed this time after succeeding last time.
+            if was_success {
+                self.ding();
+            }
+            let back = self
+                .isearch
+                .as_ref()
+                .unwrap()
+                .cmds
+                .last()
+                .map(|st| st.point);
+            if let Some(p) = back {
+                self.set_point(p);
+            }
+        }
+    }
+
+    /// `isearch-search-and-update`, after the string grew.
+    fn isearch_search_and_update(&mut self) {
+        let pt = self.point();
+        let is = self.isearch.as_ref().unwrap();
+        if is.success || is.regexp {
+            // Searching backward, text added at the end may still match at
+            // point without moving, as long as the match doesn't extend
+            // past where the search started.
+            let mut done = false;
+            if !is.forward && is.adjusted == Adjusted::No {
+                let mut probe = is.clone();
+                if probe.case_fold == Fold::T
+                    && !gmacs_text::regex::no_upper_case(
+                        &probe.string,
+                        probe.regexp || probe.symbol,
+                    )
+                {
+                    probe.case_fold = Fold::Nil;
+                }
+                let text = &self.buf(is.buffer).text;
+                if let Ok(re) = probe.compile(true)
+                    && let Some(m) = text.match_at(&re, pt, text.len())
+                    && (is.yank_flag || m.end() <= is.opoint.min(is.barrier))
+                {
+                    let end = m.end();
+                    let is = self.is();
+                    is.success = true;
+                    is.error = None;
+                    is.other_end = Some(end);
+                    is.case_fold = probe.case_fold;
+                    is.match_data = Some(m);
+                    done = true;
+                }
+            }
+            if !done {
+                let is = self.isearch.as_ref().unwrap();
+                if let Some(oe) = is.other_end
+                    && is.adjusted == Adjusted::No
+                {
+                    let target = if is.forward {
+                        oe
+                    } else {
+                        let len = self.buf(is.buffer).text.len();
+                        is.opoint
+                            .min(is.barrier)
+                            .min(self.buf(is.buffer).text.next_char_pos(oe.min(len)))
+                    };
+                    self.set_point(target);
+                }
+                self.isearch_search(true);
+            }
+        }
+        self.isearch_push_state();
+        self.isearch_update();
+    }
+
+    /// Adds typed or yanked text to the string and searches
+    /// (`isearch-process-search-string`).
+    pub fn isearch_process_string(&mut self, s: &str) {
+        self.is().string.push_str(s);
+        self.isearch_search_and_update();
+    }
+
+    /// `isearch-process-search-char`: `*`, `?`, `}` and `|` can make a
+    /// regexp match sooner, so the search falls back first.
+    pub fn isearch_process_char(&mut self, c: char, count: usize) {
+        match c {
+            '*' | '?' => self.isearch_fallback(false, false, false),
+            '}' => self.isearch_fallback(true, true, false),
+            '|' => self.isearch_fallback(true, false, true),
+            _ => {}
+        }
+        let s: String = std::iter::repeat_n(c, count.max(1)).collect();
+        self.isearch_process_string(&s);
+    }
+
+    /// `isearch-fallback`: returns to where the previous successful match
+    /// started, or to the barrier, so a liberalized regexp can match
+    /// sooner.
+    fn isearch_fallback(&mut self, want_backslash: bool, allow_invalid: bool, to_barrier: bool) {
+        let is = self.isearch.as_ref().unwrap();
+        if !is.regexp {
+            return;
+        }
+        let trailing = is.string.chars().rev().take_while(|&c| c == '\\').count();
+        if (trailing % 2 == 1) != want_backslash {
+            return;
+        }
+        let prev_error = is.cmds.len() >= 2 && is.cmds[is.cmds.len() - 2].error.is_some();
+        if is.error.is_some() && prev_error && !allow_invalid {
+            return;
+        }
+        if to_barrier {
+            let b = is.barrier;
+            self.set_point(b);
+            self.is().adjusted = Adjusted::Pending;
+            return;
+        }
+        // The most recent valid state whose last term isn't optional, then
+        // what matched before it.
+        let cmds = &is.cmds;
+        let mut i = cmds.len();
+        while i > 1 {
+            let frame = &cmds[i - 1];
+            let optional = frame.error.is_some() || {
+                let prev = &cmds[i - 2].string;
+                let prev_bs = prev.chars().rev().take_while(|&c| c == '\\').count() % 2 == 1;
+                let last = frame.string.chars().last();
+                if prev_bs {
+                    last == Some('}')
+                } else {
+                    matches!(last, Some('*' | '?' | '+'))
+                }
+            };
+            if !optional {
+                break;
+            }
+            i -= 1;
+        }
+        if i == 0 {
+            return;
+        }
+        let last_other_end = if i >= 2 {
+            cmds[i - 2].other_end.unwrap_or(is.barrier)
+        } else {
+            is.barrier
+        };
+        let target = if is.forward {
+            last_other_end.max(is.barrier)
+        } else {
+            last_other_end.min(is.barrier)
+        };
+        self.set_point(target);
+        self.is().adjusted = Adjusted::Pending;
+    }
+
+    /// `isearch-repeat` in `forward`'s direction, `count` times.
+    pub fn isearch_repeat(&mut self, forward: bool, count: usize) {
+        let is = self.isearch.as_ref().unwrap();
+        if is.forward == forward {
+            if is.string.is_empty() {
+                // Search for the last string again.
+                let kind = if is.regexp {
+                    HistKind::RegexpSearch
+                } else {
+                    HistKind::Search
+                };
+                match self.histories.get(kind).first().cloned() {
+                    None => self.is().error = Some("No previous search string".into()),
+                    Some(last) => {
+                        let is = self.is();
+                        is.string = last;
+                        is.case_fold = is.last_case_fold;
+                    }
+                }
+            } else if !is.success {
+                // A failed search wraps around.
+                self.is().wrapped = true;
+                let target = if forward { 0 } else { self.cur().len() };
+                self.set_point(target);
+            }
+        } else {
+            let is = self.is();
+            is.forward = !is.forward;
+            is.success = true;
+        }
+        let pt = self.point();
+        self.is().barrier = pt;
+        if self.isearch.as_ref().unwrap().string.is_empty() {
+            self.is().success = true;
+        } else {
+            // States pushed between repeats are dropped afterwards.
+            let saved = self.isearch.as_ref().unwrap().cmds.clone();
+            let mut n = count.max(1);
+            while n > 0 {
+                n -= 1;
+                let pt = self.point();
+                let is = self.isearch.as_ref().unwrap();
+                if is.success && is.other_end == Some(pt) && !is.just_started {
+                    // The last match was empty: move on before searching.
+                    let fwd = is.forward;
+                    let at_edge = if fwd { pt >= self.cur().len() } else { pt == 0 };
+                    if at_edge {
+                        self.is().success = false;
+                        self.ding();
+                    } else {
+                        let t = &self.cur().text;
+                        let p = if fwd {
+                            t.next_char_pos(pt)
+                        } else {
+                            t.prev_char_pos(pt)
+                        };
+                        self.set_point(p);
+                        self.isearch_search(false);
+                    }
+                } else {
+                    self.isearch_search(false);
+                }
+                if n > 0 {
+                    self.isearch_push_state();
+                }
+                let is = self.isearch.as_ref().unwrap();
+                // `isearch-wrap-pause` t: stop at a failure.
+                if !is.success || is.error.is_some() {
+                    break;
+                }
+            }
+            self.is().cmds = saved;
+        }
+        self.isearch_push_state();
+        self.isearch_update();
+    }
+
+    /// After the string was edited in the minibuffer: search again from
+    /// point and show the result.
+    pub fn isearch_resume(&mut self) {
+        self.isearch_search(false);
+        self.isearch_push_state();
+        self.isearch_update();
+    }
+
+    /// `isearch-ring-adjust1`: moves through the search ring.
+    pub fn isearch_ring_adjust(&mut self, advance: bool) {
+        let is = self.isearch.as_ref().unwrap();
+        let kind = if is.regexp {
+            HistKind::RegexpSearch
+        } else {
+            HistKind::Search
+        };
+        let ring = self.histories.get(kind).to_vec();
+        if ring.is_empty() {
+            return;
+        }
+        let len = ring.len() as i64;
+        let start = is
+            .ring_ptr
+            .map_or(if advance { 0 } else { -1 }, |p| p as i64);
+        let ptr = (start + if advance { -1 } else { 1 }).rem_euclid(len) as usize;
+        let is = self.is();
+        is.ring_ptr = Some(ptr);
+        is.string = ring[ptr].clone();
+    }
+
+    /// `isearch-delete-char` (`DEL`): undoes the last input item.
+    pub fn isearch_delete_char(&mut self) {
+        if self.isearch.as_ref().unwrap().cmds.len() <= 1 {
+            self.ding();
+        } else {
+            self.isearch_pop_state();
+        }
+        self.isearch_update();
+    }
+
+    /// `isearch-del-char` (`C-M-d`): deletes the last character of the
+    /// string and searches again.
+    pub fn isearch_del_char(&mut self, n: usize) {
+        let is = self.is();
+        if is.string.is_empty() {
+            self.ding();
+        } else {
+            for _ in 0..n.max(1) {
+                is.string.pop();
+            }
+        }
+        if let Some(oe) = self.isearch.as_ref().unwrap().other_end {
+            self.set_point(oe);
+        }
+        self.isearch_search(true);
+        self.isearch_push_state();
+        self.isearch_update();
+    }
+
+    /// `isearch-abort` (`C-g`): cancels a successful search, or rubs out
+    /// the part that fails.
+    pub fn isearch_abort(&mut self) -> CmdResult {
+        self.discard_input();
+        let is = self.isearch.as_ref().unwrap();
+        if is.success && is.error.is_none() {
+            self.is().success = false;
+            return self.isearch_cancel();
+        }
+        loop {
+            let is = self.isearch.as_ref().unwrap();
+            if (is.success && is.error.is_none()) || is.cmds.len() <= 1 {
+                break;
+            }
+            self.isearch_pop_state();
+        }
+        self.isearch_update();
+        Ok(())
+    }
+
+    /// `isearch-cancel`: back to the start, and quit.
+    pub fn isearch_cancel(&mut self) -> CmdResult {
+        let opoint = self.isearch.as_ref().unwrap().opoint;
+        self.set_point(opoint);
+        self.isearch_done(true, false);
+        Err(CmdError::Quit)
+    }
+
+    /// Ends isearch (`isearch-done`). Unless `nopush`, the string goes on
+    /// the search ring. If point moved, the mark goes where the search
+    /// started.
+    pub fn isearch_done(&mut self, nopush: bool, edit: bool) {
+        let Some(is) = self.isearch.take() else {
+            return;
+        };
+        self.overriding_map = None;
+        self.echo.message_faces = None;
+        self.last_isearch_case_fold = Some(is.case_fold);
+        if !is.string.is_empty() && !nopush {
+            let kind = if is.regexp {
+                HistKind::RegexpSearch
+            } else {
+                HistKind::Search
+            };
+            let l = self.histories.lists.entry(kind).or_default();
+            l.retain(|s| s != &is.string);
+            l.insert(0, is.string.clone());
+            l.truncate(SEARCH_RING_MAX);
+        }
+        let pt = self.point();
+        if pt != is.opoint && !(self.get::<s::TransientMarkMode>() && self.cur().mark_active) {
+            self.push_mark(is.opoint, true, false);
+            if self.kmacro.depth == 0 && self.mini.is_none() && !edit {
+                self.message("Mark saved where search started");
+            }
+        }
+        self.needs_redisplay = true;
+    }
+
+    /// `isearch-exit` (`RET`). With an empty string, the caller reads one
+    /// for a nonincremental search instead.
+    pub fn isearch_exit(&mut self) {
+        self.isearch_done(false, false);
+    }
+
+    /// `isearch-yank-string`: adds text from the buffer or the kill ring.
+    pub fn isearch_yank_string(&mut self, s: &str) {
+        let is = self.is();
+        let mut s = s.to_string();
+        // With `search-upper-case` `not-yanks`, yanked text doesn't make
+        // the search case-sensitive.
+        if is.case_fold.folds() {
+            s = s.to_lowercase();
+        }
+        if is.regexp {
+            s = regexp_quote(&s);
+        }
+        is.yank_flag = true;
+        self.isearch_process_string(&s);
+    }
+
+    /// `isearch-yank-internal`: yanks the text from the end of the match to
+    /// where `jump` goes.
+    pub fn isearch_yank_internal(&mut self, jump: impl Fn(&Text, usize) -> usize) {
+        let is = self.isearch.as_ref().unwrap();
+        let mut from = self.point();
+        if !is.forward
+            && let Some(oe) = is.other_end
+        {
+            from = oe;
+        }
+        if !is.success
+            && let Some(p) = is.yank_prev_point
+        {
+            from = p;
+        }
+        let t = &self.buf(is.buffer).text;
+        let to = jump(t, from).max(from);
+        let s = t.slice_string(from..to);
+        let success = is.success;
+        self.is().yank_prev_point = if success { None } else { Some(to) };
+        self.isearch_yank_string(&s);
+    }
+
+    /// `M-c`: toggles case folding and says so for a second.
+    pub fn isearch_toggle_case_fold(&mut self) {
+        let is = self.is();
+        is.case_fold = if is.case_fold.folds() {
+            Fold::Nil
+        } else {
+            Fold::Yes
+        };
+        let word = if is.case_fold.folds() {
+            "case insensitive"
+        } else {
+            "case sensitive"
+        };
+        self.isearch_momentary(word);
+        let is = self.is();
+        is.success = true;
+        is.adjusted = Adjusted::Toggle;
+        self.isearch_update();
+    }
+
+    /// `M-r`: toggles regexp search.
+    pub fn isearch_toggle_regexp(&mut self) {
+        let is = self.is();
+        is.regexp = !is.regexp;
+        if is.regexp {
+            is.symbol = false;
+        }
+        is.success = true;
+        is.adjusted = Adjusted::Toggle;
+        self.isearch_update();
+    }
+
+    /// `isearch--momentary-message`: the prompt with `[MSG]` after it, for
+    /// a second.
+    fn isearch_momentary(&mut self, msg: &str) {
+        let pt = self.point();
+        let is = self.isearch.as_ref().unwrap();
+        let text = format!(
+            "{}{} [{msg}]",
+            is.prompt(pt, false),
+            char_description(&is.string)
+        );
+        self.echo.temp_message = Some((text, Instant::now() + Duration::from_secs(1)));
+    }
+
+    /// Lazy highlighting: the other matches of the string in the window,
+    /// once it's due.
+    pub fn isearch_lazy_matches(&mut self, w: WindowId, range: Range<usize>) -> Vec<Range<usize>> {
+        let Some(is) = &self.isearch else {
+            return Vec::new();
+        };
+        if is.window != w || is.error.is_some() || is.string.is_empty() {
+            return Vec::new();
+        }
+        if is.lazy_due.is_none_or(|d| Instant::now() < d) {
+            return is.lazy.clone();
+        }
+        let text = &self.buf(is.buffer).text;
+        let key = (
+            is.string.clone(),
+            is.regexp,
+            is.symbol,
+            is.case_fold.folds(),
+            range.clone(),
+            text.tick(),
+        );
+        if is.lazy_key.as_ref() == Some(&key) {
+            return is.lazy.clone();
+        }
+        let mut found = Vec::new();
+        if let Ok(re) = is.compile(false) {
+            let mut pos = range.start;
+            while let Some(m) = text.search_forward(&re, pos, range.end) {
+                if m.start() == m.end() {
+                    if m.end() >= range.end {
+                        break;
+                    }
+                    pos = text.next_char_pos(m.end());
+                    continue;
+                }
+                found.push(m.range());
+                pos = m.end();
+            }
+        }
+        let is = self.is();
+        is.lazy = found.clone();
+        is.lazy_key = Some(key);
+        found
+    }
+
+    /// The faces isearch puts on window `w`'s text: lazy highlighting,
+    /// the current match and its groups.
+    pub fn isearch_faces(
+        &mut self,
+        w: WindowId,
+        range: Range<usize>,
+    ) -> Vec<(Range<usize>, &'static str)> {
+        let mut out: Vec<(Range<usize>, &'static str)> = self
+            .isearch_lazy_matches(w, range)
+            .into_iter()
+            .map(|r| (r, "lazy-highlight"))
+            .collect();
+        let pt = self.window_point(w);
+        let Some(is) = &self.isearch else {
+            return out;
+        };
+        // A failing search still shows the last match it found.
+        if is.window != w {
+            return out;
+        }
+        if let Some(oe) = is.other_end {
+            out.push((oe.min(pt)..oe.max(pt), "isearch"));
+            if is.regexp
+                && let Some(m) = &is.match_data
+            {
+                let mut face = 0;
+                for g in 1..m.len() {
+                    if let Some(r) = m.group(g) {
+                        out.push((
+                            r,
+                            if face % 2 == 0 {
+                                "isearch-group-1"
+                            } else {
+                                "isearch-group-2"
+                            },
+                        ));
+                        face += 1;
+                    }
+                }
+            }
+        }
+        out
+    }
+}
+
+/// One search in a direction from `pt`, as `re-search-forward` or
+/// `re-search-backward` would do it.
+fn search(text: &Text, re: &Regex, pt: usize, forward: bool) -> Option<Match> {
+    if forward {
+        text.search_forward(re, pt, text.len())
+    } else {
+        text.search_backward(re, pt, 0)
+    }
+}

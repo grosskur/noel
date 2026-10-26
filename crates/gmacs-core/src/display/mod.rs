@@ -201,6 +201,14 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
     let b = ed.win(w).buffer;
     let start = ed.window_start(w);
     let pt = ed.window_point(w);
+    let rows = layout::rows_from(&ed.buf(b).text, start, height, &p);
+    // Faces over ranges of text, lowest priority first.
+    let visible = start..rows.last().map_or(start, |r| r.end);
+    let extra: Vec<(std::ops::Range<usize>, Face)> = ed
+        .isearch_faces(w, visible)
+        .into_iter()
+        .map(|(r, f)| (r, ed.faces.face(f)))
+        .collect();
     let faces = &ed.faces;
     let header_rows = if ed.buf(b).header_line.is_some() {
         1
@@ -208,7 +216,6 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
         0
     };
     let text = &ed.buf(b).text;
-    let rows = layout::rows_from(text, start, height, &p);
     let region = if selected && ed.get::<s::TransientMarkMode>() {
         ed.buf(b).region()
     } else {
@@ -244,6 +251,11 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
             if let Some(f) = ed.buf(b).overlay_face_at(g.pos) {
                 face = face.merge(&faces.face(f));
             }
+            for (r, f) in &extra {
+                if g.pos >= r.start && g.pos < r.end {
+                    face = face.merge(f);
+                }
+            }
             let style = faces.to_style(&face);
             for (k, c) in g.cells.iter().enumerate() {
                 let x = rect.x + (g.col + k) as u16;
@@ -264,11 +276,33 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
         {
             let style = faces.to_style(&region_face);
             grid.fill(
-                rect.x + row.end_col as u16..rect.x + width as u16 - 1,
+                rect.x + row.end_col as u16..rect.x + width as u16,
                 y,
                 " ",
                 style,
             );
+        } else if let Some(eol) = row.eol
+            && eol < len
+            && row.end_col < width
+        {
+            // A face on the newline shows on the one cell after the line,
+            // as Emacs draws the newline.
+            let mut face = Face::default();
+            if let Some(f) = ed.buf(b).overlay_face_at(eol) {
+                face = face.merge(&faces.face(f));
+            }
+            for (r, f) in &extra {
+                if eol >= r.start && eol < r.end {
+                    face = face.merge(f);
+                }
+            }
+            if face != Face::default() {
+                let x = rect.x + row.end_col as u16;
+                *grid.cell_mut(x, y) = Cell {
+                    text: " ".into(),
+                    style: faces.to_style(&face),
+                };
+            }
         }
         if row.continued {
             let x0 = rect.x + row.end_col as u16;
@@ -386,8 +420,13 @@ fn echo_area_lines(ed: &Editor, width: usize) -> (Vec<EchoLine>, Option<(usize, 
         let contents = b.contents();
         let pt = b.point();
         let mut spans: Vec<(String, Style, Option<usize>)> = Vec::new();
-        for ch in mini.prompt.chars() {
-            spans.push((ch.to_string(), prompt_style, None));
+        for (i, ch) in mini.prompt.char_indices() {
+            let style = mini
+                .prompt_faces
+                .iter()
+                .find(|(r, _)| r.contains(&i))
+                .map_or(prompt_style, |(_, f)| ed.faces.style(f));
+            spans.push((ch.to_string(), style, None));
         }
         let shadow_end = mini.shadow_end.unwrap_or(0);
         let shadow = ed.faces.style("file-name-shadow");
@@ -457,20 +496,42 @@ fn echo_area_lines(ed: &Editor, width: usize) -> (Vec<EchoLine>, Option<(usize, 
         .or(ed.echo.message.as_ref())
     {
         // Long lines continue like a window's, with `\` in the last column.
+        // Parts of isearch's prompt have faces.
+        let faces: &[(std::ops::Range<usize>, &str)] = match &ed.echo.message_faces {
+            Some((text, f)) if text == m => f,
+            _ => &[],
+        };
+        let mut offset = 0;
         for line in m.split('\n') {
             let mut row = Vec::new();
             let mut col = 0;
-            for g in unicode_segmentation::UnicodeSegmentation::graphemes(line, true) {
+            for (i, g) in unicode_segmentation::UnicodeSegmentation::grapheme_indices(line, true) {
                 let w = unicode_width::UnicodeWidthStr::width(g).max(1);
                 if col + w > width.saturating_sub(1) {
                     row.push(("\\".into(), Style::default()));
                     lines.push(std::mem::take(&mut row));
                     col = 0;
                 }
-                row.push((g.to_string(), Style::default()));
+                let at = offset + i;
+                let mut style = faces
+                    .iter()
+                    .rev()
+                    .find(|(r, _)| r.contains(&at))
+                    .map_or(Style::default(), |(_, f)| ed.faces.style(f));
+                // isearch shows control characters in its string as `^X`.
+                let shown = match g.chars().next() {
+                    Some(c) if !faces.is_empty() && (c < ' ' || c == '\u{7f}') => {
+                        style = ed.faces.style("escape-glyph");
+                        crate::isearch::char_description(g)
+                    }
+                    _ => g.to_string(),
+                };
+                let w = unicode_width::UnicodeWidthStr::width(shown.as_str()).max(1);
+                row.push((shown, style));
                 col += w;
             }
             lines.push(row);
+            offset += line.len() + 1;
         }
     }
     if lines.is_empty() {

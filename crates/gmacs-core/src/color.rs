@@ -64,7 +64,10 @@ static NAMES: &[(&str, Rgb)] = &[
     ("lightblue", (173, 216, 230)),
     ("lightgoldenrod", (238, 221, 130)),
     ("lightgoldenrod2", (238, 220, 130)),
+    ("palevioletred1", (255, 130, 171)),
     ("palevioletred2", (238, 121, 159)),
+    ("palevioletred3", (205, 104, 137)),
+    ("khaki1", (255, 246, 143)),
     ("lightskyblue", (135, 206, 250)),
     ("lightskyblue1", (176, 226, 255)),
     ("paleturquoise", (175, 238, 238)),
@@ -190,6 +193,24 @@ pub fn color_distance(a: Rgb, b: Rgb) -> i64 {
 }
 
 /// Approximates `rgb` to what a terminal of `depth` can show.
+/// The xterm palette index of one of the 16 standard color names
+/// (`cyan`, `brightred`), which Emacs uses as is on an indexed terminal
+/// instead of approximating the name's RGB value.
+pub fn tty_standard_index(name: &str) -> Option<u8> {
+    const NAMES: [&str; 8] = [
+        "black", "red", "green", "yellow", "blue", "magenta", "cyan", "white",
+    ];
+    let n = name.to_ascii_lowercase();
+    let (base, bright) = match n.strip_prefix("bright") {
+        Some(rest) => (rest.to_string(), 8),
+        None => (n, 0),
+    };
+    NAMES
+        .iter()
+        .position(|&c| c == base)
+        .map(|i| (i + bright) as u8)
+}
+
 pub fn approximate(rgb: Rgb, depth: ColorDepth) -> Color {
     let n = match depth {
         ColorDepth::TrueColor => return Color::Rgb(rgb.0, rgb.1, rgb.2),

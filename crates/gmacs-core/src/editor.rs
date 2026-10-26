@@ -172,6 +172,13 @@ pub struct Editor {
     /// A keymap active for the next key sequence only
     /// (`set-transient-map`).
     pub transient_map: Option<KeymapId>,
+    /// A keymap above all the others while a mode needs it
+    /// (`overriding-terminal-local-map`): `isearch-mode-map`.
+    pub overriding_map: Option<KeymapId>,
+    /// The search in progress (design §16).
+    pub isearch: Option<crate::isearch::Isearch>,
+    /// The last search's case folding (`isearch-last-case-fold-search`).
+    pub last_isearch_case_fold: Option<crate::isearch::Fold>,
     /// The transient map that was active when the current command's keys
     /// were read.
     pub used_transient_map: Option<KeymapId>,
@@ -298,6 +305,9 @@ impl Editor {
             shift_translated: false,
             deactivate_mark: false,
             transient_map: None,
+            overriding_map: None,
+            isearch: None,
+            last_isearch_case_fold: None,
             used_transient_map: None,
             loop_exit: None,
             depth: 0,
@@ -1062,6 +1072,9 @@ impl Editor {
         if let Some(t) = self.transient_map {
             maps.push(t);
         }
+        if let Some(o) = self.overriding_map {
+            maps.push(o);
+        }
         if self.current == self.minibuffer
             && let Some(m) = &self.mini
         {
@@ -1235,6 +1248,7 @@ impl Editor {
         let mut all = std::mem::take(&mut self.prefix_keys);
         all.extend(keys.iter().copied());
         self.this_command_keys = all;
+        self.isearch_pre_command(&keys, cmd);
         match cmd {
             None => {
                 // `undefined`: an error while defining a macro, which ends
@@ -1254,6 +1268,23 @@ impl Editor {
             Some(id) => self.execute_command(id),
         }
         Ok(())
+    }
+
+    /// `isearch-pre-command-hook`: a key `isearch-mode-map` doesn't bind
+    /// ends the search before its command runs, except a prefix-argument
+    /// command (`isearch-allow-prefix`).
+    fn isearch_pre_command(&mut self, keys: &[Key], cmd: Option<CommandId>) {
+        if self.isearch.is_none() {
+            return;
+        }
+        let Some(map) = self.keymaps.by_name("isearch-mode-map") else {
+            return;
+        };
+        let in_map = matches!(self.keymaps.lookup(&[map], keys), Lookup::Command(_));
+        let prefix = cmd.is_some_and(|c| self.commands.get(c).flags.contains(CmdFlags::PREFIX));
+        if !in_map && !prefix {
+            self.isearch_done(false, false);
+        }
     }
 
     /// Runs command `id` with the pending prefix argument, with undo

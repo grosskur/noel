@@ -450,26 +450,23 @@ impl Translator {
     }
 }
 
-/// Whether `s` has no uppercase letters, ignoring those right after a
-/// backslash in a regexp (`\W`, `\S`), as `isearch-no-upper-case-p` does.
-/// With `search-upper-case`, such a search folds case.
+/// Whether `s` has no uppercase letters, as `isearch-no-upper-case-p`
+/// decides: in a regexp, letters right after a backslash (`\W`) don't
+/// count, and `[:upper:]` or `[:lower:]` counts as uppercase. With
+/// `search-upper-case`, such a search folds case.
 pub fn no_upper_case(s: &str, regexp: bool) -> bool {
     let mut quoted = false;
     for c in s.chars() {
-        if quoted {
-            quoted = false;
-            if regexp {
-                continue;
-            }
-        } else if c == '\\' {
-            quoted = true;
+        if regexp && c == '\\' {
+            quoted = !quoted;
             continue;
         }
-        if c.is_uppercase() {
+        if !quoted && c.to_lowercase().ne(std::iter::once(c)) {
             return false;
         }
+        quoted = false;
     }
-    true
+    !(regexp && (s.contains("[:upper:]") || s.contains("[:lower:]")))
 }
 
 #[cfg(test)]
@@ -502,5 +499,7 @@ mod tests {
         assert!(!no_upper_case("Foo", false));
         assert!(no_upper_case(r"foo\W", true));
         assert!(!no_upper_case(r"foo\W", false));
+        assert!(!no_upper_case(r"foo\\W", true));
+        assert!(!no_upper_case("[[:upper:]]", true));
     }
 }

@@ -1,0 +1,37 @@
+The quick brown fox jumps over the lazy dog.
+A fox, a Fox, and FOX again; foo_bar foobar.
+Start here: fox trot, the end.
+Last line with foxes and a fox.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+-UU-:---  F1  notes.txt      All   (2,18)     (Text Isearch) <time>
+I-search backward: fox
+--- cursor 18 1
+--- attrs
+0 16-18 bg=66
+1 2-4 bg=66
+1 9-11 bg=66
+1 18-20 fg=88 bg=211
+2 12-14 bg=66
+3 15-17 bg=66
+3 27-29 bg=66
+22 0-13 fg=0 bg=250
+22 14-25 fg=0 bg=250 bold
+22 26-79 fg=0 bg=250
+23 0-18 fg=6

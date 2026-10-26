@@ -27,6 +27,8 @@ const GROUPS: &[&str] = &[
     "buffer",
     "goto",
     "help",
+    "isearch",
+    "replace",
     "misc",
 ];
 

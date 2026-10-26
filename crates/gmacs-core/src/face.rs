@@ -3,9 +3,9 @@
 
 use std::collections::HashMap;
 
-use crate::color::{Rgb, approximate, is_dark, parse_color};
+use crate::color::{Rgb, approximate, is_dark, parse_color, tty_standard_index};
 use crate::frontend::{ColorDepth, TermCaps};
-use crate::grid::{Style, UnderlineStyle};
+use crate::grid::{Color, Style, UnderlineStyle};
 
 /// Face attributes. `None` means unspecified, so merging leaves the lower
 /// layer's value.
@@ -13,8 +13,13 @@ use crate::grid::{Style, UnderlineStyle};
 pub struct Face {
     pub fg: Option<Rgb>,
     pub bg: Option<Rgb>,
+    /// The palette index for a color given by a standard name (`cyan`),
+    /// used instead of `fg`/`bg` on an indexed terminal.
+    pub fg_index: Option<u8>,
+    pub bg_index: Option<u8>,
     pub bold: Option<bool>,
-    /// `:weight light`, shown as dim on a terminal.
+    /// Dim text. Emacs doesn't show `:weight light` this way on a
+    /// terminal, so only the config sets it.
     pub dim: Option<bool>,
     pub italic: Option<bool>,
     pub underline: Option<bool>,
@@ -31,6 +36,16 @@ impl Face {
         Face {
             fg: top.fg.or(self.fg),
             bg: top.bg.or(self.bg),
+            fg_index: if top.fg.is_some() {
+                top.fg_index
+            } else {
+                self.fg_index
+            },
+            bg_index: if top.bg.is_some() {
+                top.bg_index
+            } else {
+                self.bg_index
+            },
             bold: top.bold.or(self.bold),
             dim: top.dim.or(self.dim),
             italic: top.italic.or(self.italic),
@@ -240,6 +255,46 @@ static SPECS: &[(&str, &[Attr], &[Clause])] = &[
         ],
     ),
     (
+        "isearch-fail",
+        &[],
+        &[
+            c(88, LIGHT, &[Bg("RosyBrown1")]),
+            c(88, DARK, &[Bg("red4")]),
+            c(8, ANY, &[Bg("red")]),
+            c(0, ANY, &[Inverse]),
+        ],
+    ),
+    (
+        "isearch-group-1",
+        &[],
+        &[
+            c(88, LIGHT, &[Bg("#f000f0"), Fg("lightskyblue1")]),
+            c(88, DARK, &[Bg("palevioletred1"), Fg("brown4")]),
+            c(0, ANY, &[Inherit("isearch")]),
+        ],
+    ),
+    (
+        "isearch-group-2",
+        &[],
+        &[
+            c(88, LIGHT, &[Bg("#a000a0"), Fg("lightskyblue1")]),
+            c(88, DARK, &[Bg("palevioletred3"), Fg("brown4")]),
+            c(0, ANY, &[Inherit("isearch")]),
+        ],
+    ),
+    ("query-replace", &[Inherit("isearch")], &[]),
+    (
+        "match",
+        &[],
+        &[
+            c(88, LIGHT, &[Bg("khaki1")]),
+            c(88, DARK, &[Bg("RoyalBlue3")]),
+            c(8, LIGHT, &[Bg("yellow"), Fg("black")]),
+            c(8, DARK, &[Bg("blue"), Fg("white")]),
+            c(0, ANY, &[Inverse]),
+        ],
+    ),
+    (
         "lazy-highlight",
         &[],
         &[
@@ -342,9 +397,14 @@ impl Faces {
     /// Converts merged face attributes to a cell style.
     pub fn to_style(&self, f: &Face) -> Style {
         let depth = self.depth.unwrap_or(ColorDepth::TwoFiftySix);
+        let color = |rgb: Option<Rgb>, index: Option<u8>| match (index, depth) {
+            (Some(i), ColorDepth::TwoFiftySix | ColorDepth::Sixteen)
+            | (Some(i @ 0..=7), ColorDepth::Eight) => Some(Color::Indexed(i)),
+            _ => rgb.map(|c| approximate(c, depth)),
+        };
         Style {
-            fg: f.fg.map(|c| approximate(c, depth)),
-            bg: f.bg.map(|c| approximate(c, depth)),
+            fg: color(f.fg, f.fg_index),
+            bg: color(f.bg, f.bg_index),
             bold: f.bold.unwrap_or(false),
             dim: f.dim.unwrap_or(false),
             italic: f.italic.unwrap_or(false),
@@ -370,10 +430,17 @@ fn apply(base: &Face, attrs: &[Attr]) -> Face {
     let mut f = base.clone();
     for a in attrs {
         match *a {
-            Fg(n) => f.fg = parse_color(n),
-            Bg(n) => f.bg = parse_color(n),
+            Fg(n) => {
+                f.fg = parse_color(n);
+                f.fg_index = tty_standard_index(n);
+            }
+            Bg(n) => {
+                f.bg = parse_color(n);
+                f.bg_index = tty_standard_index(n);
+            }
             Bold => f.bold = Some(true),
-            Light => f.dim = Some(true),
+            // On a terminal, light weight looks like normal text.
+            Light => {}
             Italic => f.italic = Some(true),
             Underline => f.underline = Some(true),
             Inverse => f.inverse = Some(true),
@@ -409,7 +476,7 @@ mod tests {
         assert_eq!(f.face("mode-line").bg, Some((191, 191, 191)));
         let inactive = f.face("mode-line-inactive");
         assert_eq!(inactive.bg, Some((77, 77, 77)));
-        assert_eq!(inactive.dim, Some(true));
+        assert_eq!(inactive.dim, None);
         assert_eq!(f.face("vertical-border").bg, Some((77, 77, 77)));
         assert_eq!(f.face("minibuffer-prompt").fg, Some((0, 255, 255)));
         assert_eq!(f.face("header-line").underline, Some(true));

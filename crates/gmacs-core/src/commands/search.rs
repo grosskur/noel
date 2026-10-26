@@ -1,0 +1,539 @@
+//! Search commands: isearch (design §16) and the commands bound in
+//! `isearch-mode-map`.
+
+use gmacs_text::Text;
+
+use crate::cmd;
+use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
+use crate::commands::motion::{forward_word, is_word_char};
+use crate::editor::Editor;
+use crate::isearch::char_description;
+use crate::minibuffer::{HistKind, ReadOpts};
+
+pub fn commands() -> Vec<CommandSpec> {
+    let n = CmdFlags::NONE;
+    vec![
+        cmd!(
+            "isearch-forward",
+            isearch_forward,
+            n,
+            "&optional REGEXP-P",
+            "Search incrementally forward as you type.\nWith a prefix argument, search for a regexp. Type \\[isearch-repeat-forward] for the next match,\n\\[isearch-repeat-backward] for the previous one, \\[isearch-delete-char] to undo, \\[isearch-exit] to stop at the match and\n\\[isearch-abort] to go back where the search started."
+        ),
+        cmd!(
+            "isearch-backward",
+            isearch_backward,
+            n,
+            "&optional REGEXP-P",
+            "Search incrementally backward as you type.\nLike `isearch-forward', in the other direction."
+        ),
+        cmd!(
+            "isearch-forward-regexp",
+            isearch_forward_regexp,
+            n,
+            "&optional NOT-REGEXP",
+            "Search incrementally forward for a regexp as you type.\nWith a prefix argument, search for plain text."
+        ),
+        cmd!(
+            "isearch-backward-regexp",
+            isearch_backward_regexp,
+            n,
+            "&optional NOT-REGEXP",
+            "Search incrementally backward for a regexp as you type."
+        ),
+        cmd!(
+            "isearch-forward-symbol-at-point",
+            isearch_forward_symbol_at_point,
+            n,
+            "&optional ARG",
+            "Search forward for the symbol at point, as a symbol."
+        ),
+        cmd!(
+            "isearch-printing-char",
+            isearch_printing_char,
+            n,
+            "&optional CHAR COUNT",
+            "Add the character typed to the search string and search."
+        ),
+        cmd!(
+            "isearch-repeat-forward",
+            isearch_repeat_forward,
+            n,
+            "&optional ARG",
+            "Find the next match, or search forward if searching backward."
+        ),
+        cmd!(
+            "isearch-repeat-backward",
+            isearch_repeat_backward,
+            n,
+            "&optional ARG",
+            "Find the previous match, or search backward if searching forward."
+        ),
+        cmd!(
+            "isearch-delete-char",
+            isearch_delete_char,
+            n,
+            "",
+            "Undo the last input item of the search."
+        ),
+        cmd!(
+            "isearch-del-char",
+            isearch_del_char,
+            n,
+            "&optional ARG",
+            "Delete the last character of the search string and search again."
+        ),
+        cmd!(
+            "isearch-abort",
+            isearch_abort,
+            n,
+            "",
+            "Go back where the search started if it succeeds; otherwise remove the\npart of the search string that fails."
+        ),
+        cmd!(
+            "isearch-cancel",
+            isearch_cancel,
+            n,
+            "",
+            "End the search and go back where it started."
+        ),
+        cmd!(
+            "isearch-exit",
+            isearch_exit,
+            n,
+            "",
+            "End the search, leaving point at the match."
+        ),
+        cmd!(
+            "isearch-yank-word-or-char",
+            isearch_yank_word_or_char,
+            n,
+            "&optional ARG",
+            "Add the next word, or character, from the buffer to the search string."
+        ),
+        cmd!(
+            "isearch-yank-symbol-or-char",
+            isearch_yank_symbol_or_char,
+            n,
+            "&optional ARG",
+            "Add the next symbol, or character, from the buffer to the search string."
+        ),
+        cmd!(
+            "isearch-yank-char",
+            isearch_yank_char,
+            n,
+            "&optional ARG",
+            "Add the next character from the buffer to the search string."
+        ),
+        cmd!(
+            "isearch-yank-kill",
+            isearch_yank_kill,
+            n,
+            "",
+            "Add the newest kill to the search string."
+        ),
+        cmd!(
+            "isearch-yank-pop-only",
+            isearch_yank_pop_only,
+            n,
+            "&optional ARG",
+            "Replace the kill just added to the search string with the one before it."
+        ),
+        cmd!(
+            "isearch-edit-string",
+            isearch_edit_string,
+            n,
+            "",
+            "Edit the search string in the minibuffer, then go on searching."
+        ),
+        cmd!(
+            "isearch-toggle-case-fold",
+            isearch_toggle_case_fold,
+            n,
+            "",
+            "Toggle whether the search ignores case."
+        ),
+        cmd!(
+            "isearch-toggle-regexp",
+            isearch_toggle_regexp,
+            n,
+            "",
+            "Toggle between searching for a regexp and for plain text."
+        ),
+        cmd!(
+            "isearch-ring-advance",
+            isearch_ring_advance,
+            n,
+            "",
+            "Search for the next string in the search ring."
+        ),
+        cmd!(
+            "isearch-ring-retreat",
+            isearch_ring_retreat,
+            n,
+            "",
+            "Search for the previous string in the search ring."
+        ),
+        cmd!(
+            "isearch-quote-char",
+            isearch_quote_char,
+            n,
+            "&optional COUNT",
+            "Add the next character typed to the search string, even if it is special."
+        ),
+    ]
+}
+
+fn start(ed: &mut Editor, forward: bool, regexp: bool) -> CmdResult {
+    ed.isearch_mode(forward, regexp, false);
+    Ok(())
+}
+
+pub fn isearch_forward(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    start(ed, true, !arg.is_none())
+}
+
+pub fn isearch_backward(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    start(ed, false, !arg.is_none())
+}
+
+pub fn isearch_forward_regexp(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    start(ed, true, arg.is_none())
+}
+
+pub fn isearch_backward_regexp(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    start(ed, false, arg.is_none())
+}
+
+/// A symbol character in text mode: a word character or one of the
+/// symbol-syntax punctuation characters.
+pub fn is_symbol_char(c: char) -> bool {
+    is_word_char(c) || "&*+-/<=>_|".contains(c)
+}
+
+/// The symbol around point, or just before it (`find-tag-default-bounds`).
+fn symbol_bounds(t: &Text, pt: usize) -> Option<(usize, usize)> {
+    let mut start = pt;
+    for (p, c) in t.chars_before(pt) {
+        if !is_symbol_char(c) {
+            break;
+        }
+        start = p;
+    }
+    let mut end = pt;
+    for (p, c) in t.chars_from(pt) {
+        if !is_symbol_char(c) {
+            break;
+        }
+        end = p + c.len_utf8();
+    }
+    (start < end).then_some((start, end))
+}
+
+pub fn isearch_forward_symbol_at_point(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    ed.isearch_mode(true, false, true);
+    let pt = ed.point();
+    match symbol_bounds(&ed.cur().text, pt) {
+        Some((start, end)) => {
+            if start < pt {
+                ed.set_point(start);
+            }
+            let s = ed.cur().text.slice_string(start..end);
+            ed.isearch_yank_string(&s);
+            if !arg.is_none() {
+                isearch_repeat_forward(ed, PrefixArg::Num(arg.count()))?;
+            }
+        }
+        None => {
+            if let Some(is) = &mut ed.isearch {
+                is.error = Some("No symbol at point".into());
+            }
+            ed.isearch_update();
+        }
+    }
+    Ok(())
+}
+
+fn active(ed: &mut Editor) -> Result<(), CmdError> {
+    if ed.isearch.is_none() {
+        ed.isearch_mode(true, false, false);
+    }
+    Ok(())
+}
+
+pub fn isearch_printing_char(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    active(ed)?;
+    let key = ed.this_command_keys.last().copied();
+    let c = match key.map(|k| k.to_string()).as_deref() {
+        Some("TAB") => '\t',
+        Some("C-j") => '\n',
+        Some("S-SPC") => ' ',
+        _ => key.and_then(|k| k.insertable_char()).unwrap_or(' '),
+    };
+    ed.isearch_process_char(c, arg.count().max(1) as usize);
+    Ok(())
+}
+
+fn repeat(ed: &mut Editor, forward: bool, arg: PrefixArg) -> CmdResult {
+    active(ed)?;
+    if arg.is_none() {
+        ed.isearch_repeat(forward, 1);
+        return Ok(());
+    }
+    let count = arg.count();
+    if count < 0 {
+        repeat(ed, !forward, PrefixArg::Num(-count))?;
+        ed.isearch_repeat(forward, 1);
+    } else {
+        // One more to turn around first.
+        let turn = ed.isearch.as_ref().is_some_and(|is| is.forward != forward);
+        ed.isearch_repeat(forward, count as usize + turn as usize);
+    }
+    Ok(())
+}
+
+pub fn isearch_repeat_forward(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    repeat(ed, true, arg)
+}
+
+pub fn isearch_repeat_backward(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    repeat(ed, false, arg)
+}
+
+pub fn isearch_delete_char(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    active(ed)?;
+    ed.isearch_delete_char();
+    Ok(())
+}
+
+pub fn isearch_del_char(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    active(ed)?;
+    ed.isearch_del_char(arg.count().max(1) as usize);
+    Ok(())
+}
+
+pub fn isearch_abort(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    active(ed)?;
+    ed.isearch_abort()
+}
+
+pub fn isearch_cancel(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    active(ed)?;
+    ed.isearch_cancel()
+}
+
+pub fn isearch_exit(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    active(ed)?;
+    // `search-nonincremental-instead`: RET first reads a string.
+    if ed.isearch.as_ref().unwrap().string.is_empty() {
+        ed.isearch.as_mut().unwrap().nonincremental = true;
+        return isearch_edit_string(ed, PrefixArg::None);
+    }
+    ed.isearch_exit();
+    Ok(())
+}
+
+/// Yanks `n` words (or characters where there's no word) from the buffer.
+fn yank_char_or(ed: &mut Editor, n: usize, symbols: bool) {
+    let is_sym = move |c: char| {
+        if symbols {
+            is_symbol_char(c)
+        } else {
+            is_word_char(c)
+        }
+    };
+    ed.isearch_yank_internal(move |t: &Text, from: usize| {
+        let mut p = from;
+        for _ in 0..n {
+            let here = t.char_at(p).is_some_and(is_sym);
+            let next = t.char_at(t.next_char_pos(p)).is_some_and(is_sym);
+            if here || next {
+                p = if symbols {
+                    // `forward-symbol`: to the end of the next symbol.
+                    let mut q = p;
+                    let mut seen = false;
+                    for (pos, c) in t.chars_from(p) {
+                        if is_symbol_char(c) {
+                            seen = true;
+                            q = pos + c.len_utf8();
+                        } else if seen {
+                            break;
+                        } else {
+                            q = pos + c.len_utf8();
+                        }
+                    }
+                    q
+                } else {
+                    forward_word(t, p, 1).0
+                };
+            } else {
+                p = t.next_char_pos(p);
+            }
+        }
+        p
+    });
+}
+
+pub fn isearch_yank_word_or_char(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    active(ed)?;
+    yank_char_or(ed, arg.count().max(1) as usize, false);
+    Ok(())
+}
+
+pub fn isearch_yank_symbol_or_char(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    active(ed)?;
+    yank_char_or(ed, arg.count().max(1) as usize, true);
+    Ok(())
+}
+
+pub fn isearch_yank_char(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    active(ed)?;
+    let n = arg.count().max(1) as usize;
+    ed.isearch_yank_internal(move |t: &Text, from: usize| {
+        let mut p = from;
+        for _ in 0..n {
+            p = t.next_char_pos(p);
+        }
+        p
+    });
+    Ok(())
+}
+
+pub fn isearch_yank_kill(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    active(ed)?;
+    let Some(s) = ed.kill_ring.current(0, false).map(str::to_string) else {
+        return Err(CmdError::user("Kill ring is empty"));
+    };
+    ed.isearch_yank_string(&s);
+    Ok(())
+}
+
+pub fn isearch_yank_pop_only(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    active(ed)?;
+    let after_yank = matches!(
+        ed.last_command,
+        Some("isearch-yank-kill" | "isearch-yank-pop" | "isearch-yank-pop-only")
+    );
+    if !after_yank || arg.is_raw() {
+        return isearch_yank_kill(ed, PrefixArg::None);
+    }
+    ed.isearch_delete_char();
+    let Some(s) = ed.kill_ring.current(1, false).map(str::to_string) else {
+        return Err(CmdError::user("Kill ring is empty"));
+    };
+    ed.isearch_yank_string(&s);
+    Ok(())
+}
+
+/// `M-e`: suspends the search, edits the string in the minibuffer, and
+/// searches again from where the search was (`with-isearch-suspended`).
+pub fn isearch_edit_string(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    active(ed)?;
+    let saved = ed.isearch.clone().unwrap();
+    let pt = ed.point();
+    let prompt = saved.prompt(pt, saved.nonincremental);
+    let point_in_input = saved.fail_pos().unwrap_or(saved.string.len());
+    ed.isearch_done(true, true);
+    let opts = ReadOpts {
+        initial: saved.string.clone(),
+        history: Some(if saved.regexp {
+            HistKind::RegexpSearch
+        } else {
+            HistKind::Search
+        }),
+        ..Default::default()
+    };
+    let result = ed.read_from_minibuffer_at(&prompt, opts, Some(point_in_input));
+    let old_point = ed.point();
+    ed.isearch = Some(saved);
+    ed.overriding_map = ed.keymaps.by_name("isearch-mode-map");
+    match result {
+        Ok(s) => {
+            let is = ed.isearch.as_mut().unwrap();
+            is.string = s;
+            if let Some(oe) = is.other_end
+                && old_point == pt
+            {
+                ed.set_point(oe);
+            }
+            if ed.isearch.as_ref().unwrap().string.is_empty() {
+                let kind = if ed.isearch.as_ref().unwrap().regexp {
+                    HistKind::RegexpSearch
+                } else {
+                    HistKind::Search
+                };
+                let last = ed.histories.get(kind).first().cloned().unwrap_or_default();
+                ed.isearch.as_mut().unwrap().string = last;
+            }
+            ed.isearch_resume();
+            if ed.isearch.as_ref().unwrap().nonincremental {
+                let empty = ed.isearch.as_ref().unwrap().string.is_empty();
+                ed.isearch_done(false, false);
+                if empty {
+                    ed.clear_message();
+                }
+            }
+            Ok(())
+        }
+        Err(CmdError::Quit) => ed.isearch_abort(),
+        Err(e) => Err(e),
+    }
+}
+
+pub fn isearch_toggle_case_fold(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    active(ed)?;
+    ed.isearch_toggle_case_fold();
+    Ok(())
+}
+
+pub fn isearch_toggle_regexp(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    active(ed)?;
+    ed.isearch_toggle_regexp();
+    Ok(())
+}
+
+/// `M-n`/`M-p`: takes the next or previous string from the search ring
+/// and, as `search-ring-update` is nil, edits it in the minibuffer.
+fn ring_adjust(ed: &mut Editor, advance: bool) -> CmdResult {
+    active(ed)?;
+    ed.isearch_ring_adjust(advance);
+    isearch_edit_string(ed, PrefixArg::None)
+}
+
+pub fn isearch_ring_advance(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    ring_adjust(ed, true)
+}
+
+pub fn isearch_ring_retreat(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    ring_adjust(ed, false)
+}
+
+pub fn isearch_quote_char(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    active(ed)?;
+    let pt = ed.point();
+    let prompt = {
+        let is = ed.isearch.as_ref().unwrap();
+        format!("{}{}^Q", is.prompt(pt, false), char_description(&is.string))
+    };
+    let key = ed.read_key(Some(&prompt))?;
+    let c = match key.to_string().as_str() {
+        "TAB" => '\t',
+        "RET" => '\r',
+        "C-j" => '\n',
+        "ESC" => '\u{1b}',
+        "DEL" => '\u{7f}',
+        "SPC" => ' ',
+        _ => match key.code {
+            crate::key::KeyCode::Char(c) if key.mods == crate::key::Mods::CTRL => {
+                ((c.to_ascii_uppercase() as u8) & 0x1f) as char
+            }
+            _ => key
+                .insertable_char()
+                .ok_or_else(|| CmdError::user(format!("{key} is not a valid character")))?,
+        },
+    };
+    let n = arg.count().max(1) as usize;
+    let s: String = std::iter::repeat_n(c, n).collect();
+    ed.isearch_process_string(&s);
+    Ok(())
+}

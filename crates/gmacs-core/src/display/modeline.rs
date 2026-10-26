@@ -97,6 +97,9 @@ fn buffer_coding_mnemonic(ed: &Editor, b: crate::buffer::BufferId) -> char {
 fn minor_mode_lighters(ed: &Editor, b: crate::buffer::BufferId) -> Vec<&'static str> {
     let mut v = Vec::new();
     let buf = ed.buf(b);
+    if ed.isearch.is_some() {
+        v.push(" Isearch");
+    }
     if buf.overwrite {
         v.push(" Ovwrt");
     }

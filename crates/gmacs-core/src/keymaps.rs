@@ -247,6 +247,8 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         }
     }
 
+    bind(km, global, "M-s .", "isearch-forward-symbol-at-point");
+
     // Minibuffer maps (src/minibuf.c, lisp/bindings.el, lisp/minibuffer.el).
     let mini = km.create("minibuffer-local-map", None);
     for (k, c) in [
@@ -304,6 +306,48 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         bind(km, yn, k, "abort-recursive-edit");
     }
     km.get_mut(yn).default = Some(cmds.id("y-or-n-p-insert-other"));
+
+    // isearch (lisp/isearch.el `isearch-mode-map`): printing characters
+    // add to the string; keys it doesn't bind end the search.
+    for (k, c) in [
+        ("C-s", "isearch-forward"),
+        ("C-r", "isearch-backward"),
+        ("C-M-s", "isearch-forward-regexp"),
+        ("C-M-r", "isearch-backward-regexp"),
+    ] {
+        bind(km, global, k, c);
+    }
+    let isearch = km.create("isearch-mode-map", None);
+    km.get_mut(isearch).default = Some(cmds.id("isearch-printing-char"));
+    for (k, c) in [
+        ("TAB", "isearch-printing-char"),
+        ("C-j", "isearch-printing-char"),
+        ("C-s", "isearch-repeat-forward"),
+        ("C-M-s", "isearch-repeat-forward"),
+        ("C-r", "isearch-repeat-backward"),
+        ("C-M-r", "isearch-repeat-backward"),
+        ("DEL", "isearch-delete-char"),
+        ("C-M-d", "isearch-del-char"),
+        ("C-g", "isearch-abort"),
+        ("M-ESC ESC", "isearch-cancel"),
+        ("RET", "isearch-exit"),
+        ("C-q", "isearch-quote-char"),
+        ("C-w", "isearch-yank-word-or-char"),
+        ("C-M-w", "isearch-yank-symbol-or-char"),
+        ("C-M-y", "isearch-yank-char"),
+        ("C-y", "isearch-yank-kill"),
+        ("M-y", "isearch-yank-pop-only"),
+        ("M-e", "isearch-edit-string"),
+        ("M-s e", "isearch-edit-string"),
+        ("M-c", "isearch-toggle-case-fold"),
+        ("M-s c", "isearch-toggle-case-fold"),
+        ("M-r", "isearch-toggle-regexp"),
+        ("M-s r", "isearch-toggle-regexp"),
+        ("M-n", "isearch-ring-advance"),
+        ("M-p", "isearch-ring-retreat"),
+    ] {
+        bind(km, isearch, k, c);
+    }
 
     // Transient maps.
     let uarg = km.create("universal-argument-map", None);

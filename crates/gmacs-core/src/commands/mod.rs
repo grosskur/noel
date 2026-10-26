@@ -11,6 +11,7 @@ pub mod mark;
 pub mod minibuf;
 pub mod motion;
 pub mod scroll;
+pub mod search;
 pub mod settings_cmds;
 pub mod undo;
 pub mod windows;
@@ -32,6 +33,7 @@ pub fn register_all(c: &mut Commands) {
         buffers::commands(),
         windows::commands(),
         scroll::commands(),
+        search::commands(),
         minibuf::commands(),
         help::commands(),
         settings_cmds::commands(),

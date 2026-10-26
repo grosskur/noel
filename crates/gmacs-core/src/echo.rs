@@ -2,6 +2,9 @@
 
 use std::time::Instant;
 
+/// Faces over byte ranges of a string.
+pub type Faces = Vec<(std::ops::Range<usize>, &'static str)>;
+
 /// What the bottom line shows when the minibuffer isn't being edited.
 #[derive(Clone, Debug, Default)]
 pub struct Echo {
@@ -19,6 +22,9 @@ pub struct Echo {
     /// A message shown for a while over the current one
     /// (`with-temp-message`), then removed.
     pub temp_message: Option<(String, std::time::Instant)>,
+    /// Faces for parts of `message`, as byte ranges, while the message is
+    /// still the given text (isearch's prompt).
+    pub message_faces: Option<(String, Faces)>,
 }
 
 impl Echo {

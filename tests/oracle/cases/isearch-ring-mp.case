@@ -1,0 +1,8 @@
+# M-p edits the previous search string
+--- file t.txt
+The quick brown fox jumps over the lazy dog.
+A fox, a Fox, and FOX again; foo_bar foobar.
+<point>Start here: fox trot, the end.
+Last line with foxes and a fox.
+--- keys
+C-s t r o t RET M-< C-s M-p

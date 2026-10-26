@@ -26,6 +26,9 @@ pub enum HistKind {
     Compile,
     QueryReplace,
     Regexp,
+    /// `search-ring` and `regexp-search-ring`.
+    Search,
+    RegexpSearch,
     YesOrNo,
     KillRing,
 }
@@ -76,6 +79,8 @@ pub struct Completer {
 #[derive(Clone, Debug)]
 pub struct MiniState {
     pub prompt: String,
+    /// Faces for parts of the prompt, over `minibuffer-prompt`.
+    pub prompt_faces: Vec<(std::ops::Range<usize>, &'static str)>,
     pub keymap: KeymapId,
     pub completion: Option<Completer>,
     pub history: Option<HistKind>,
@@ -111,6 +116,9 @@ pub struct ReadOpts {
     pub history: Option<HistKind>,
     pub defaults: Vec<String>,
     pub file_names: bool,
+    /// Faces for parts of the prompt, as byte ranges (the keys of a
+    /// `(y or n)` question).
+    pub prompt_faces: Vec<(std::ops::Range<usize>, &'static str)>,
 }
 
 impl Default for ReadOpts {
@@ -122,6 +130,7 @@ impl Default for ReadOpts {
             history: Some(HistKind::Minibuffer),
             defaults: Vec::new(),
             file_names: false,
+            prompt_faces: Vec::new(),
         }
     }
 }
@@ -193,6 +202,7 @@ impl Editor {
         self.buf_mut(mb).text.set_modified(false);
         self.mini = Some(MiniState {
             prompt: prompt.to_string(),
+            prompt_faces: opts.prompt_faces,
             keymap,
             completion: opts.completion,
             history: opts.history,
@@ -364,6 +374,7 @@ impl Editor {
             history: Some(HistKind::File),
             defaults,
             file_names: true,
+            prompt_faces: Vec::new(),
         };
         let point_after_dir = initial.map(|_| dir_str.len());
         let s = self.read_from_minibuffer_at(prompt, opts, point_after_dir)?;
@@ -433,9 +444,16 @@ impl Editor {
         }
         p.push_str("(y or n) ");
         let km = self.keymap("y-or-n-p-map");
+        // The answer keys are shown as keys, in `help-key-binding`.
+        let y = p.len() - "y or n) ".len();
+        let n = p.len() - "n) ".len();
         let opts = ReadOpts {
             keymap: Some(km),
             history: Some(HistKind::YesOrNo),
+            prompt_faces: vec![
+                (y..y + 1, "help-key-binding"),
+                (n..n + 1, "help-key-binding"),
+            ],
             ..ReadOpts::default()
         };
         let answer = self.read_from_minibuffer(&p, opts)?;
@@ -704,6 +722,7 @@ impl Editor {
         let cb =
             self.get_buffer_create("*Completions*", BufferKind::Completions, Mode::Completions);
         self.buf_mut(cb).set_contents(&text);
+        self.buf_mut(cb).props = completions_header_faces(&text);
         self.buf_mut(cb).text.set_read_only(true);
         let header_lines = 4;
         let lines = text.lines().count();
@@ -874,6 +893,23 @@ fn find_candidate(text: &str, cand: &str) -> Option<usize> {
         search = at + cand.len().max(1);
     }
     None
+}
+
+/// Faces of the `*Completions*` header: key names in `help-key-binding`
+/// and the count line, with its newline, in `shadow`.
+fn completions_header_faces(text: &str) -> Vec<(usize, usize, &'static str)> {
+    let mut out = Vec::new();
+    for key in ["M-RET", "M-<down>", "M-<up>"] {
+        if let Some(i) = text.find(&format!(" {key} ")) {
+            out.push((i + 1, i + 1 + key.len(), "help-key-binding"));
+        }
+    }
+    if let Some(i) = text.find(" possible completions:\n") {
+        let start = text[..i].rfind('\n').map_or(0, |n| n + 1);
+        let end = i + " possible completions:\n".len();
+        out.push((start, end, "shadow"));
+    }
+    out
 }
 
 /// The text of the `*Completions*` buffer, laid out as Emacs's

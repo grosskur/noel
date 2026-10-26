@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "The quick brown fox jumps over the lazy dog.\nA fox, a Fox, and FOX again; foo_bar foobar.\nStart here: fox trot, the end.\nLast line with foxes and a fox.\n",
+  "point": 106,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Failing I-search: foxz",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "The quick brown fox jumps over the lazy dog.\nA fox, a Fox, and FOX again; foo_bar foobar.\nStart here: fox trot, the end.\nLast line with foxes and a fox.\n"
+  },
+  "minibuffer": null
+}

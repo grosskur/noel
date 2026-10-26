@@ -1,0 +1,8 @@
+# RET with an empty string
+--- file t.txt
+The quick brown fox jumps over the lazy dog.
+A fox, a Fox, and FOX again; foo_bar foobar.
+<point>Start here: fox trot, the end.
+Last line with foxes and a fox.
+--- keys
+C-s RET

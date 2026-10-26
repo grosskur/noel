@@ -653,9 +653,12 @@ loop exits (`RET`) or aborts (`C-g` gives `Err(Quit)`). While a nested loop
 waits, it keeps handling non-key events, so compilation output keeps
 streaming while a prompt is open.
 
-isearch and `query-replace` are nested loops too. A key that isearch doesn't
-handle ends the search and is pushed back as unread input, so the outer loop
-runs it as Emacs's `search-exit-option` does.
+`query-replace` is a nested loop too, reading answers until it's done.
+isearch is not: as in Emacs, it is a mode with an overriding keymap
+(`isearch-mode-map`). Each isearch key runs an ordinary command, and a key
+the map doesn't bind ends the search before its command runs, as Emacs's
+`search-exit-option` does. So `last-command`, prefix arguments and keyboard
+macros behave exactly as in Emacs.
 
 Recursive minibuffers are disabled, as with Emacs's default
 `enable-recursive-minibuffers nil`. Prompting while a prompt is open fails

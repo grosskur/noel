@@ -1,5 +1,6 @@
 //! Runs the terminal oracle cases (design §24.5) through headless gmacs
-//! and compares the screens with what Emacs 30.1 `-nw` showed.
+//! and compares the screens, cursors and display attributes with what
+//! Emacs 30.1 `-nw` showed.
 //!
 //! `ORACLE_TTY_FILTER=substring` runs only matching cases.
 
@@ -7,21 +8,91 @@ use std::path::{Path, PathBuf};
 
 use gmacs_core::editor::{Editor, Options, Paths};
 use gmacs_core::frontend::Event;
+use gmacs_core::grid::{Color, Grid, UnderlineStyle};
 use gmacs_core::key::parse_keys;
 use gmacs_core::testing::{HeadlessFrontend, TempDir};
+use gmacs_oracle::screen::AttrRun;
 use gmacs_oracle::{Case, TtyExpected, case_paths, mask_screen};
 
 fn cases_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/oracle-tty/cases")
 }
 
-/// Runs a case and returns the masked screen and the cursor.
-pub fn run_case(case: &Case) -> (String, Option<(u16, u16)>) {
+/// Runs a case and returns the masked screen, the cursor and the
+/// attribute runs.
+pub fn run_case(case: &Case) -> (String, Option<(u16, u16)>, Vec<AttrRun>) {
     run_case_with(case, |_| {})
 }
 
+/// A cell style as the recordings write attributes (`fg=6 bg=236 bold`).
+fn style_attrs(st: &gmacs_core::grid::Style) -> String {
+    let color = |c: &Option<Color>| match c {
+        None => None,
+        Some(Color::Indexed(i)) => Some(i.to_string()),
+        Some(Color::Rgb(r, g, b)) => Some(format!("#{r:02x}{g:02x}{b:02x}")),
+    };
+    let mut parts = Vec::new();
+    if let Some(c) = color(&st.fg) {
+        parts.push(format!("fg={c}"));
+    }
+    if let Some(c) = color(&st.bg) {
+        parts.push(format!("bg={c}"));
+    }
+    for (on, name) in [
+        (st.bold, "bold"),
+        (st.dim, "dim"),
+        (st.italic, "italic"),
+        (st.underline != UnderlineStyle::None, "underline"),
+        (st.inverse, "inverse"),
+    ] {
+        if on {
+            parts.push(name.to_string());
+        }
+    }
+    parts.join(" ")
+}
+
+/// The grid's runs of cells with non-default attributes, as the terminal
+/// oracle records them.
+fn grid_attrs(grid: &Grid) -> Vec<AttrRun> {
+    let mut out = Vec::new();
+    for row in 0..grid.height {
+        let mut run: Option<AttrRun> = None;
+        for col in 0..grid.width {
+            let cell = grid.cell(col, row);
+            if cell.text.is_empty() && col > 0 {
+                // The second cell of a wide character.
+                if let Some(r) = &mut run {
+                    r.end = col;
+                }
+                continue;
+            }
+            let a = style_attrs(&cell.style);
+            match &mut run {
+                Some(r) if r.attrs == a && r.end + 1 == col => r.end = col,
+                _ => {
+                    out.extend(run.take());
+                    if !a.is_empty() {
+                        run = Some(AttrRun {
+                            row,
+                            start: col,
+                            end: col,
+                            attrs: a,
+                        });
+                    }
+                }
+            }
+        }
+        out.extend(run);
+    }
+    out
+}
+
 /// Runs a case, calling `setup` before the keys are typed.
-fn run_case_with(case: &Case, setup: impl FnOnce(&mut Editor)) -> (String, Option<(u16, u16)>) {
+fn run_case_with(
+    case: &Case,
+    setup: impl FnOnce(&mut Editor),
+) -> (String, Option<(u16, u16)>, Vec<AttrRun>) {
     let dir = TempDir::new("oracle-tty");
     for f in &case.files {
         let p = dir.path().join(&f.path);
@@ -75,7 +146,7 @@ fn run_case_with(case: &Case, setup: impl FnOnce(&mut Editor)) -> (String, Optio
     }));
     ed.run();
     let grid = captured.borrow_mut().take().expect("a frame");
-    (mask_screen(&grid.to_text()), grid.cursor)
+    (mask_screen(&grid.to_text()), grid.cursor, grid_attrs(&grid))
 }
 
 /// Cases listed in `known-divergences.txt` next to the cases directory.
@@ -116,12 +187,12 @@ fn oracle_tty_cases() {
         let want = TtyExpected::parse(&src).unwrap_or_else(|e| panic!("{}: {e}", case.name));
         ran += 1;
         let got = std::panic::catch_unwind(|| run_case(&case));
-        let Ok((screen, cursor)) = got else {
+        let Ok((screen, cursor, attrs)) = got else {
             failures.push(format!("{}: panicked", case.name));
             continue;
         };
         let want_cursor = Some(want.cursor);
-        let differs = screen != want.screen || cursor != want_cursor;
+        let differs = screen != want.screen || cursor != want_cursor || attrs != want.attrs;
         if let Some(reason) = known.get(&case.name) {
             if !differs {
                 failures.push(format!("{}: listed in known-divergences.txt ({reason}) but now matches Emacs; remove it", case.name));
@@ -141,6 +212,15 @@ fn oracle_tty_cases() {
                     want.screen.lines().count(),
                     screen.lines().count()
                 ));
+            }
+            if attrs != want.attrs {
+                let show = |a: &AttrRun| format!("{} {}-{} {}", a.row, a.start, a.end, a.attrs);
+                for w in want.attrs.iter().filter(|w| !attrs.contains(w)) {
+                    d.push_str(&format!("  attrs want {}\n", show(w)));
+                }
+                for g in attrs.iter().filter(|g| !want.attrs.contains(g)) {
+                    d.push_str(&format!("  attrs got  {}\n", show(g)));
+                }
             }
             if cursor != want_cursor {
                 d.push_str(&format!("  cursor: want {want_cursor:?} got {cursor:?}\n"));
@@ -176,7 +256,7 @@ fn long_message_matches_recording() {
     case.keys.clear();
     let src = std::fs::read_to_string(path.with_extension("expected.txt")).unwrap();
     let want = TtyExpected::parse(&src).unwrap();
-    let (screen, cursor) = run_case_with(&case, |ed| {
+    let (screen, cursor, _) = run_case_with(&case, |ed| {
         ed.message(format!("\"{}\"", "m".repeat(200)));
     });
     assert_eq!(screen, want.screen);
