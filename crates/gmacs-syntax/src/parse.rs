@@ -131,6 +131,12 @@ impl SyntaxState {
         self.tree.as_ref()
     }
 
+    /// The tree, if its positions match `text`: no edits since the last
+    /// update or poll.
+    pub fn tree_for(&self, text: &Text) -> Option<&Tree> {
+        self.tree.as_ref().filter(|_| self.tick == text.tick())
+    }
+
     /// Whether the tree is a full parse of the text as of the last update
     /// or poll, rather than an older tree edited to match it.
     pub fn is_current(&self) -> bool {

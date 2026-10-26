@@ -288,6 +288,14 @@ impl Buffer {
         }
     }
 
+    /// The buffer's structure as of the last syntax update, without its
+    /// tree if the text has changed since (`Editor::structure` brings the
+    /// tree up to date).
+    pub fn structure(&self) -> gmacs_syntax::Structure<'_> {
+        let tree = self.syntax.as_ref().and_then(|s| s.tree_for(&self.text));
+        gmacs_syntax::Structure::new(&self.text, tree, self.mode.lang())
+    }
+
     /// The active region as an ordered range.
     pub fn region(&self) -> Option<std::ops::Range<usize>> {
         if !self.mark_active {

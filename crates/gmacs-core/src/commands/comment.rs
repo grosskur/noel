@@ -5,6 +5,7 @@
 
 use gmacs_text::Text;
 
+use crate::buffer::Buffer;
 use crate::cmd;
 use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
 use crate::commands::edit::{current_indentation, indent_line_to, indent_to};
@@ -89,6 +90,8 @@ struct Syntax {
 /// The comment syntax, asking for a comment starter if the mode has none,
 /// as `comment-normalize-vars` does.
 fn syntax(ed: &mut Editor) -> Result<Syntax, CmdError> {
+    // Strings come from the syntax tree while it matches the text.
+    ed.update_syntax();
     if let Some(s) = known_syntax(ed) {
         return Ok(s);
     }
@@ -162,9 +165,13 @@ fn padleft(s: &str) -> String {
     }
 }
 
-/// Whether `pos` on its line is inside a string, judged from the quote
-/// characters before it on the line.
-fn in_string(t: &Text, pos: usize, quotes: &str) -> bool {
+/// Whether `pos` is inside a string: from the syntax tree, or without
+/// one, judged from the quote characters before it on the line.
+fn in_string(st: &gmacs_syntax::Structure, pos: usize, quotes: &str) -> bool {
+    if st.tree.is_some() {
+        return st.context_at(pos) == gmacs_syntax::Context::String;
+    }
+    let t = st.text;
     let mut open: Option<char> = None;
     let mut escaped = false;
     for (_, c) in t.chars_from(t.bol(pos)).take_while(|&(p, _)| p < pos) {
@@ -189,16 +196,18 @@ fn in_string(t: &Text, pos: usize, quotes: &str) -> bool {
 /// `limit`, as its start and the position after the starter and the
 /// whitespace after it.
 fn comment_search_forward(
-    t: &Text,
+    b: &Buffer,
     syn: &Syntax,
     from: usize,
     limit: usize,
 ) -> Option<(usize, usize)> {
+    let structure = b.structure();
+    let t = &b.text;
     let mut pos = from;
     while pos < limit {
         let rest = t.slice_string(pos..limit.min(pos + 8));
         if let Some(st) = syn.starters.iter().find(|s| rest.starts_with(s.as_str()))
-            && !in_string(t, pos, syn.quotes)
+            && !in_string(&structure, pos, syn.quotes)
         {
             // The starter may repeat (`##`, `///`), then whitespace.
             let rep = st.chars().last().unwrap();
@@ -291,7 +300,7 @@ fn comment_choose_indent(ed: &Editor, syn: &Syntax, indent: usize) -> usize {
     let line = t.line_of(pt);
     if line > 0 {
         let prev = t.line_start(line - 1);
-        if let Some((cs, _)) = comment_search_forward(t, syn, prev, t.eol(prev)) {
+        if let Some((cs, _)) = comment_search_forward(ed.cur(), syn, prev, t.eol(prev)) {
             let other = column(ed, cs);
             if other <= max && other >= min {
                 return other;
@@ -302,7 +311,7 @@ fn comment_choose_indent(ed: &Editor, syn: &Syntax, indent: usize) -> usize {
     let mut l = line + 1;
     while l < t.line_count() {
         let start = t.line_start(l);
-        let Some((cs, _)) = comment_search_forward(t, syn, start, t.eol(start)) else {
+        let Some((cs, _)) = comment_search_forward(ed.cur(), syn, start, t.eol(start)) else {
             break;
         };
         let ocol = column(ed, cs);
@@ -332,7 +341,7 @@ fn comment_indent(ed: &mut Editor) -> CmdResult {
     let t = &ed.cur().text;
     let bol = t.bol(pt);
     let eol = t.eol(pt);
-    let found = comment_search_forward(t, &syn, bol, eol);
+    let found = comment_search_forward(ed.cur(), &syn, bol, eol);
     let comment_column = ed.get::<s::CommentColumn>().max(0) as usize;
     let (begpos, cpos) = match found {
         Some(f) => f,
@@ -401,7 +410,7 @@ fn comment_kill(ed: &mut Editor, n: i64, has_arg: bool) -> CmdResult {
         let pt = ed.point();
         let t = &ed.cur().text;
         let bol = t.bol(pt);
-        if let Some((cs, _)) = comment_search_forward(t, &syn, bol, t.eol(bol)) {
+        if let Some((cs, _)) = comment_search_forward(ed.cur(), &syn, bol, t.eol(bol)) {
             let start = t
                 .chars_before(cs)
                 .take_while(|&(_, c)| c == ' ' || c == '\t')
@@ -549,7 +558,7 @@ fn uncomment_region(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
             if pos >= lim {
                 break;
             }
-            let Some((spt, _)) = comment_search_forward(t, &syn, pos, lim) else {
+            let Some((spt, _)) = comment_search_forward(ed.cur(), &syn, pos, lim) else {
                 break;
             };
             let ept = comment_end_pos(t, spt);
@@ -613,7 +622,7 @@ fn comment_only(ed: &mut Editor, beg: usize, end: usize) -> Result<bool, CmdErro
         if pos >= end {
             return Ok(true);
         }
-        match comment_search_forward(t, &syn, pos, t.len().min(pos + 8)) {
+        match comment_search_forward(ed.cur(), &syn, pos, t.len().min(pos + 8)) {
             Some((cs, _)) if cs == pos => pos = comment_end_pos(t, cs),
             _ => return Ok(false),
         }
@@ -733,7 +742,7 @@ pub fn default_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let comment = syn.as_ref().and_then(|syn| {
         let t = &ed.cur().text;
         let bol = t.bol(pt);
-        comment_search_forward(t, syn, bol, pt).filter(|&(_, after)| after <= pt)
+        comment_search_forward(ed.cur(), syn, bol, pt).filter(|&(_, after)| after <= pt)
     });
     crate::commands::edit::newline(ed, 1, false)?;
     // Delete the whitespace around the break.
