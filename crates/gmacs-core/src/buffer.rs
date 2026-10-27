@@ -44,6 +44,8 @@ pub enum Mode {
     Compilation,
     /// `shell-command-mode`, in `*Async Shell Command*`.
     ShellCommand,
+    /// `process-menu-mode`, in `*Process List*`.
+    ProcessMenu,
 }
 
 impl Mode {
@@ -60,6 +62,7 @@ impl Mode {
             Mode::Minibuffer => "Minibuffer",
             Mode::Compilation => "Compilation",
             Mode::ShellCommand => "Shell",
+            Mode::ProcessMenu => "Process Menu",
         }
     }
 
@@ -76,6 +79,7 @@ impl Mode {
             Mode::Minibuffer => "minibuffer-mode",
             Mode::Compilation => "compilation-mode",
             Mode::ShellCommand => "shell-command-mode",
+            Mode::ProcessMenu => "process-menu-mode",
         }
     }
 
@@ -120,7 +124,12 @@ impl Mode {
     pub fn is_special(self) -> bool {
         matches!(
             self,
-            Mode::Messages | Mode::Help | Mode::BufferMenu | Mode::Completions | Mode::Compilation
+            Mode::Messages
+                | Mode::Help
+                | Mode::BufferMenu
+                | Mode::Completions
+                | Mode::Compilation
+                | Mode::ProcessMenu
         )
     }
 }

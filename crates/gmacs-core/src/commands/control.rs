@@ -443,9 +443,62 @@ pub fn save_buffers_kill_emacs(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     if modified_left && !ed.y_or_n_p("Modified buffers exist; exit anyway?")? {
         return Ok(());
     }
+    if ed.procs.any_running() && !confirm_kill_processes(ed)? {
+        return Ok(());
+    }
+    ed.kill_all_processes();
     crate::files::delete_all_auto_saves(ed);
     ed.kill_emacs(0);
     Ok(())
+}
+
+/// Asks whether to kill the running processes and exit, showing them in
+/// `*Process List*` at the bottom of the frame meanwhile, as
+/// `save-buffers-kill-emacs` does with `list-processes`.
+fn confirm_kill_processes(ed: &mut Editor) -> Result<bool, CmdError> {
+    use crate::buffer::{BufferKind, Mode};
+    let mut rows: Vec<(String, String)> = ed
+        .procs
+        .procs
+        .values()
+        .filter(|p| p.running())
+        .map(|p| {
+            let buffer = ed.buffers.get(p.buffer).map_or("--", |b| b.name.as_str());
+            let command = match &p.program {
+                crate::process::Program::Shell(c) => format!("sh -c {c}"),
+                crate::process::Program::Argv(a) => a.join(" "),
+            };
+            let row = format!(
+                "{:<15} {:<7} {:<7} {:<25} {:<12} {:<12} {command}",
+                p.name, p.pgid, "run", buffer, "--", "Main"
+            );
+            (p.name.clone(), row)
+        })
+        .collect();
+    rows.sort();
+    let text: String = rows.iter().map(|(_, r)| format!("{r}\n")).collect();
+    let b = ed.get_buffer_create("*Process List*", BufferKind::Special, Mode::ProcessMenu);
+    {
+        let buf = ed.buf_mut(b);
+        buf.header_line = Some(format!(
+            " {:<15} {:<7} {:<7} {:<25} {:<12} {:<12} Command",
+            "Process", "PID", "Status", "Buffer", "TTY", "Thread"
+        ));
+        buf.with_writable(|t| {
+            let len = t.len();
+            t.replace(0..len, &text)
+        })
+        .map_err(|e| CmdError::Internal(e.into()))?;
+        buf.text.set_point(0);
+        buf.text.set_modified(false);
+    }
+    let (w, created) = crate::commands::windows::display_buffer_at_bottom(ed, b, rows.len() + 1);
+    let answer = ed.y_or_n_p("Active processes exist; kill them and exit anyway?");
+    if created {
+        let _ = crate::commands::windows::delete_window_internal(ed, w);
+    }
+    crate::commands::buffers::kill_buffer_internal(ed, b);
+    answer
 }
 
 pub fn kill_emacs(ed: &mut Editor, arg: PrefixArg) -> CmdResult {

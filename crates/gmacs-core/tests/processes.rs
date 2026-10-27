@@ -278,3 +278,20 @@ fn run_sync_stops_on_quit_and_timeout() {
         other => panic!("{other:?}"),
     }
 }
+
+#[test]
+fn exiting_asks_about_running_processes() {
+    let h = with_command("sleep 10").keys("M-x compile RET C-x C-c n");
+    assert_eq!(
+        h.message().as_deref(),
+        Some("Active processes exist; kill them and exit anyway? (y or n) n")
+    );
+    assert!(h.ed.exiting.is_none());
+    assert!(h.ed.procs.compiling());
+    // The list is gone again.
+    assert!(h.ed.find_buffer("*Process List*").is_none());
+    assert_eq!(h.ed.tree.leaves().len(), 2);
+    let h = h.keys("C-x C-c y").wait_for_processes();
+    assert_eq!(h.ed.exiting, Some(0));
+    assert!(!h.ed.procs.any_running());
+}
