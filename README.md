@@ -16,9 +16,9 @@ Status: phases 0 to 6 of the [roadmap](docs/roadmap.md) are implemented.
 
 ## Building
 
-You need Rust 1.96 or later, [just](https://github.com/casey/just), and clang
-21 in `/opt/llvm-21`, which `.cargo/config.toml` uses as the linker and C
-compiler.
+You need Rust 1.96 or later and [just](https://github.com/casey/just). The
+author builds with clang 21 from `/opt/llvm-21`, set as cargo's linker and C
+compiler in `~/.cargo/config.toml`.
 
 ```sh
 just build            # build everything

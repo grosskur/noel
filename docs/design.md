@@ -199,7 +199,6 @@ gmacs/
 ├── runtime/queries/<lang>/{highlights,indents}.scm
 ├── tests/oracle/         Emacs differential test cases and harness.el
 ├── justfile              development commands (§25)
-├── .cargo/config.toml    toolchain: clang 21 from /opt/llvm-21 (§25)
 ├── docs/                 design.md, roadmap.md
 ├── README.md             overview, building and usage
 ├── LICENSE               MIT
@@ -1808,11 +1807,11 @@ regex translator.
 ## 25. Development environment
 
 - **Toolchain**: gmacs builds with clang 21 from `/opt/llvm-21`. The
-  project's `.cargo/config.toml` sets it as the linker (with `lld`), and as
+  author's `~/.cargo/config.toml` sets it as the linker (with `lld`), and as
   `CC`, `CXX` and `AR` for C code compiled by build scripts, such as the
-  tree-sitter grammars. This overrides the global `~/.cargo/config.toml`,
-  which asks for a bare `clang` that isn't on `PATH`. Verified: a test build
-  was linked by LLD 21.1.6 and its C code compiled by clang 21.1.6.
+  tree-sitter grammars; the repository has no cargo config of its own.
+  Verified: a test build was linked by LLD 21.1.6 and its C code compiled by
+  clang 21.1.6.
 - **Git**: the project is not yet a git repository. `.gitignore` ignores
   `third_party/emacs/`, a 210 MB source export with no `.git`.
   `third_party/emacs-version.txt` stays tracked, and `just fetch-emacs`

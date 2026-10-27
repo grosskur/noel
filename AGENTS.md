@@ -48,7 +48,7 @@ Development commands are `just` recipes; run `just` to list them.
   testing).
 * `gmacs-core` must never depend on `termina` (`just layering`).
 * The toolchain is clang 21 from `/opt/llvm-21`, set in
-  `.cargo/config.toml`.
+  `~/.cargo/config.toml`.
 
 ## Style
 

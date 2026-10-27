@@ -54,8 +54,8 @@ ready so every later phase starts with tests.
 ### Work
 
 - **Repository**
-  - [x] Build with clang 21 from `/opt/llvm-21`, set in the project's
-        `.cargo/config.toml` (design §25).
+  - [x] Build with clang 21 from `/opt/llvm-21`, set in
+        `~/.cargo/config.toml` (design §25).
   - [x] `.gitignore` for `target/` and `third_party/emacs/`.
         `third_party/emacs-version.txt` stays tracked.
   - [x] `git init`.
