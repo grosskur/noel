@@ -414,6 +414,8 @@ fn show_errors(ed: &mut Editor, b: BufferId, name: &str, file: Option<&Path>, er
     buf.set_contents(&body);
     buf.text.set_read_only(true);
     buf.text.set_modified(false);
+    let dir = buf.default_directory.clone();
+    crate::compile::parse_buffer(ed, eb, dir);
     let (w, _) = crate::commands::windows::display_buffer(ed, eb);
     ed.set_window_start(w, 0);
     ed.set_window_point(w, 0);

@@ -447,3 +447,28 @@ fn a_missing_file_is_asked_for() {
         Some("First locus from *compilation*")
     );
 }
+
+#[test]
+fn compile_runs_a_trusted_project_command() {
+    let h = Harness::new();
+    std::fs::write(
+        h.dir.path().join(".gmacs.toml"),
+        "[settings]\ncompile-command = \"echo from-project\"\n",
+    )
+    .unwrap();
+    let h = h.file("main.c", "int x;\n").keys("M-x compile RET n");
+    // Untrusted: the default command runs instead.
+    assert!(compilation_text(&h).contains("\nmake -k \n"));
+    drop(h.wait_for_processes());
+    let h = Harness::new();
+    std::fs::write(
+        h.dir.path().join(".gmacs.toml"),
+        "[settings]\ncompile-command = \"echo from-project\"\n",
+    )
+    .unwrap();
+    let h = h
+        .file("main.c", "int x;\n")
+        .keys("M-x compile RET y")
+        .wait_for_processes();
+    assert!(compilation_text(&h).contains("echo from-project\nfrom-project\n"));
+}

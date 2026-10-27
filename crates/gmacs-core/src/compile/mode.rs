@@ -16,8 +16,9 @@ use crate::settings::{SettingId, Value, s};
 /// What a compilation buffer knows about its compilation.
 #[derive(Clone, Debug)]
 pub struct Compilation {
-    /// The command and directory, which `recompile` runs again.
-    pub command: String,
+    /// The command and directory, which `recompile` runs again. A buffer
+    /// gmacs filled itself, such as a formatter's errors, has no command.
+    pub command: Option<String>,
     pub dir: PathBuf,
     /// When it started, for the duration in the footer.
     pub started: std::time::Instant,
@@ -65,7 +66,7 @@ pub fn commands() -> Vec<CommandSpec> {
 pub const BUFFER: &str = "*compilation*";
 
 pub fn compile(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    let default = ed.get::<s::CompileCommand>();
+    let default = crate::project::compile_command(ed, ed.current)?;
     let command = if ed.get::<s::CompilationReadCommand>() || !arg.is_none() {
         read_command(ed, &default)?
     } else {
@@ -102,14 +103,18 @@ fn save_buffers(ed: &mut Editor) -> CmdResult {
 pub fn recompile(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     save_buffers(ed)?;
     let (mut command, dir) = match &ed.cur().compilation {
-        Some(c) => (c.command.clone(), c.dir.clone()),
-        None => {
+        Some(Compilation {
+            command: Some(command),
+            dir,
+            ..
+        }) => (command.clone(), dir.clone()),
+        _ => {
             let dir = ed
                 .find_buffer(BUFFER)
                 .and_then(|b| ed.buf(b).compilation.as_ref())
                 .map(|c| c.dir.clone())
                 .unwrap_or_else(|| ed.cur().default_directory.clone());
-            (ed.get::<s::CompileCommand>(), dir)
+            (crate::project::compile_command(ed, ed.current)?, dir)
         }
     };
     if !arg.is_none() {
@@ -179,7 +184,7 @@ pub fn compilation_start(ed: &mut Editor, command: String, dir: PathBuf) -> CmdR
         buf.text.set_read_only(true);
         buf.text.set_modified(false);
         buf.compilation = Some(Compilation {
-            command: command.clone(),
+            command: Some(command.clone()),
             dir: dir.clone(),
             started: std::time::Instant::now(),
             counts: [0; 3],
@@ -202,6 +207,26 @@ pub fn compilation_start(ed: &mut Editor, command: String, dir: PathBuf) -> CmdR
         buffer: b,
     })?;
     Ok(())
+}
+
+/// Puts buffer `b`, which gmacs filled with tool output, in compilation
+/// mode with its messages found, relative to `dir`, so that `next-error`
+/// can visit them.
+pub fn parse_buffer(ed: &mut Editor, b: BufferId, dir: PathBuf) {
+    let buf = ed.buf_mut(b);
+    buf.mode = Mode::Compilation;
+    buf.props.clear();
+    buf.compilation = Some(Compilation {
+        command: None,
+        dir,
+        started: std::time::Instant::now(),
+        counts: [0; 3],
+        messages: Vec::new(),
+        current: None,
+        arrow: None,
+        parsed: 0,
+    });
+    crate::compile::parse_new_lines(ed, b);
 }
 
 /// `compilation-set-window-height`: a compilation window that shares the

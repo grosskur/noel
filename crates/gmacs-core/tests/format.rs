@@ -184,6 +184,15 @@ fn a_failure_shows_the_errors_and_saves_unformatted() {
     assert_eq!(h.ed.windows_showing(eb).len(), 1);
     assert_eq!(h.ed.buf(h.ed.current).name, "main.go");
     assert!(h.screen().contains("main.go:3:5: expected operand"));
+    // next-error goes to it.
+    h.type_keys("M-g n");
+    let pt = h.point();
+    let t = &h.ed.cur().text;
+    assert_eq!((t.line_of(pt) + 1, pt - t.bol(pt)), (3, 4));
+    assert_eq!(
+        h.message().as_deref(),
+        Some("Next locus from *gofake Errors*")
+    );
     // Once the formatter succeeds, the errors and their window go away.
     fs::write(&script, "cat\n").unwrap();
     h.type_keys("y C-x C-s");
