@@ -1090,9 +1090,10 @@ fn gnu_tail(t: &str, p: usize) -> Option<(usize, Severity)> {
     (r >= p + 3).then_some((p + 3, Severity::Error))
 }
 
-/// `make`'s `Entering directory 'DIR'` and `Leaving directory 'DIR'`,
-/// anywhere in the line, with the quote ending it.
-fn directory_change(t: &str) -> Option<Directory> {
+/// Recognizes `make`'s `Entering directory 'DIR'` and `Leaving directory
+/// 'DIR'`, anywhere in the line, with the quote ending it. [`Parser`] uses
+/// these to keep its directories.
+pub fn directory_change(t: &str) -> Option<Directory> {
     if !t.ends_with('\'') {
         return None;
     }
