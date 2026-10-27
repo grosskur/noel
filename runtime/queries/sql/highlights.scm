@@ -1,7 +1,7 @@
 ;; Highlight queries for sql, vendored by `just sync-queries`.
 ;; gmacs's edits are in highlights.patch next to this file.
 
-;; From tree-sitter-sequel 0.3.11, queries/highlights.scm.
+;; From the grammar vendored in crates/gmacs-syntax/grammars/sql, queries/highlights.scm.
 
 ; gmacs: table names have no face, as in sql-mode, except where a table
 ; or view is created. Capture names are the ones gmacs's face table

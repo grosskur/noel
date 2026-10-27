@@ -250,7 +250,7 @@ sync-queries mode="write":
         "proto tree-sitter-proto:queries/highlights.scm"
         "python tree-sitter-python:queries/highlights.scm"
         "rust tree-sitter-rust:queries/highlights.scm"
-        "sql tree-sitter-sequel:queries/highlights.scm"
+        "sql vendored:sql:queries/highlights.scm"
         "starlark tree-sitter-starlark:queries/highlights.scm"
         "toml tree-sitter-toml-ng:queries/highlights.scm"
         "typescript tree-sitter-javascript:queries/highlights.scm tree-sitter-typescript:queries/highlights.scm"

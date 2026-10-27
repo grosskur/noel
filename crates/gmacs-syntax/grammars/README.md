@@ -10,6 +10,7 @@ changed. `build.rs` compiles each directory's parser into the
 | `dockerfile` | [camdencheek/tree-sitter-dockerfile](https://github.com/camdencheek/tree-sitter-dockerfile) | `971acdd` (2025-01-12) | trailing spaces, indented instructions, the end of the file, `ARG` lists, bare flags, legacy `ENV` |
 | `gomod` | [camdencheek/tree-sitter-go-mod](https://github.com/camdencheek/tree-sitter-go-mod) | `2e88687` (2025-10-22) | `godebug`, the end of the file, empty blocks, highlight keywords |
 | `just` | [casey/tree-sitter-just](https://github.com/casey/tree-sitter-just) | `5685543` (2026-03-25) | none |
+| `sql` | [derekstride/tree-sitter-sql](https://github.com/derekstride/tree-sitter-sql) | `7b51ecd` (2025-10-01, `v0.3.11`) | none |
 
 Each directory has:
 

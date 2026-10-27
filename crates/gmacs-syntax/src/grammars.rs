@@ -9,6 +9,7 @@ unsafe extern "C" {
     fn tree_sitter_dockerfile() -> *const ();
     fn tree_sitter_gomod() -> *const ();
     fn tree_sitter_just() -> *const ();
+    fn tree_sitter_sql() -> *const ();
 }
 
 /// Dockerfiles, from camdencheek/tree-sitter-dockerfile.
@@ -20,6 +21,9 @@ pub const GOMOD: LanguageFn = unsafe { LanguageFn::from_raw(tree_sitter_gomod) }
 /// Justfiles, from casey/tree-sitter-just.
 pub const JUST: LanguageFn = unsafe { LanguageFn::from_raw(tree_sitter_just) };
 
+/// SQL, from derekstride/tree-sitter-sql.
+pub const SQL: LanguageFn = unsafe { LanguageFn::from_raw(tree_sitter_sql) };
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -30,6 +34,7 @@ mod tests {
             (DOCKERFILE, "FROM alpine\nRUN echo hi\n"),
             (GOMOD, "module example.com/m\n\ngo 1.24\n"),
             (JUST, "build:\n    cargo build\n"),
+            (SQL, "SELECT a FROM t;\n"),
         ] {
             let lang: tree_sitter::Language = lang.into();
             assert_eq!(lang.abi_version(), 15);

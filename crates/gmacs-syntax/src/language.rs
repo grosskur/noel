@@ -275,7 +275,7 @@ pub static LANGUAGES: &[Language] = &[
         files: &["*.sql"],
         interpreters: &[],
         cookies: &["sql"],
-        grammar: grammar!(tree_sitter_sequel),
+        grammar: vendored!(SQL),
         comment_start: Some("--"),
         comment_end: "",
         indent: IndentStrategy::Generic,
