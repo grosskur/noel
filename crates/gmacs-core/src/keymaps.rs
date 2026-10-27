@@ -450,6 +450,11 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     bind(km, prog, "M-q", "prog-fill-reindent-defun");
     let c = km.create("c-mode-map", None);
     bind(km, c, "M-q", "c-fill-paragraph");
+    // lisp/progmodes/compile.el.
+    let compilation = km.create("compilation-mode-map", Some(special));
+    for (k, c) in [("g", "recompile"), ("C-c C-k", "kill-compilation")] {
+        bind(km, compilation, k, c);
+    }
     let comps = km.create("completion-list-mode-map", Some(special));
     for (k, c) in [
         ("RET", "choose-completion"),
@@ -469,6 +474,7 @@ pub fn mode_map(ed: &Editor, mode: Mode) -> Option<KeymapId> {
         Mode::Messages => "messages-buffer-mode-map",
         Mode::BufferMenu => "Buffer-menu-mode-map",
         Mode::Completions => "completion-list-mode-map",
+        Mode::Compilation => "compilation-mode-map",
         Mode::Lang(l) => {
             use gmacs_syntax::Lang::*;
             match l {

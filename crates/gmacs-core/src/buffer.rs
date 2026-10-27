@@ -40,6 +40,10 @@ pub enum Mode {
     BufferMenu,
     Completions,
     Minibuffer,
+    /// `compilation-mode`, in `*compilation*`.
+    Compilation,
+    /// `shell-command-mode`, in `*Async Shell Command*`.
+    ShellCommand,
 }
 
 impl Mode {
@@ -54,6 +58,8 @@ impl Mode {
             Mode::BufferMenu => "Buffer Menu",
             Mode::Completions => "Completion List",
             Mode::Minibuffer => "Minibuffer",
+            Mode::Compilation => "Compilation",
+            Mode::ShellCommand => "Shell",
         }
     }
 
@@ -68,6 +74,8 @@ impl Mode {
             Mode::BufferMenu => "Buffer-menu-mode",
             Mode::Completions => "completion-list-mode",
             Mode::Minibuffer => "minibuffer-mode",
+            Mode::Compilation => "compilation-mode",
+            Mode::ShellCommand => "shell-command-mode",
         }
     }
 
@@ -112,7 +120,7 @@ impl Mode {
     pub fn is_special(self) -> bool {
         matches!(
             self,
-            Mode::Messages | Mode::Help | Mode::BufferMenu | Mode::Completions
+            Mode::Messages | Mode::Help | Mode::BufferMenu | Mode::Completions | Mode::Compilation
         )
     }
 }
@@ -207,6 +215,11 @@ pub struct Buffer {
     pub props: Vec<(usize, usize, &'static str)>,
     /// State of the buffer menu, in `*Buffer List*`.
     pub menu: Option<BufferMenu>,
+    /// What the mode line shows after the mode name, each part with its
+    /// face (`mode-line-process`): `:run`, `:exit [1]`.
+    pub mode_line_process: Vec<(String, Option<&'static str>)>,
+    /// The compilation whose output the buffer holds (`*compilation*`).
+    pub compilation: Option<crate::compile::Compilation>,
 }
 
 /// The buffers listed in `*Buffer List*`, one per line, and their marks.
@@ -252,6 +265,8 @@ impl Buffer {
             syntax_lang: None,
             props: Vec::new(),
             menu: None,
+            mode_line_process: Vec::new(),
+            compilation: None,
         }
     }
 

@@ -179,6 +179,8 @@ pub struct Editor {
     pub overriding_map: Option<KeymapId>,
     /// The search in progress (design §16).
     pub isearch: Option<crate::isearch::Isearch>,
+    /// Asynchronous subprocesses (design §18).
+    pub procs: crate::process::ProcessTable,
     /// The last search's case folding (`isearch-last-case-fold-search`).
     pub last_isearch_case_fold: Option<crate::isearch::Fold>,
     /// When `show-paren-mode` next highlights brackets: after
@@ -248,6 +250,7 @@ pub struct Editor {
 impl Editor {
     pub fn new(frontend: Box<dyn Frontend>, options: Options) -> Editor {
         let (cols, rows) = frontend.size();
+        let procs = crate::process::ProcessTable::new(frontend.waker());
         let cwd = options.cwd.clone();
         let mut buffers: SlotMap<BufferId, Buffer> = SlotMap::with_key();
         let mut scratch = Buffer::new("*scratch*", BufferKind::Scratch, Mode::Text, cwd.clone());
@@ -318,6 +321,7 @@ impl Editor {
             transient_map: None,
             overriding_map: None,
             isearch: None,
+            procs,
             last_isearch_case_fold: None,
             replace_highlight: None,
             paren_due: None,
@@ -1007,6 +1011,7 @@ impl Editor {
             Event::FocusOut => None,
             Event::Wake => {
                 self.poll_syntax();
+                self.poll_processes();
                 None
             }
             Event::Signal(Signal::Hup | Signal::Term) => {
@@ -1045,6 +1050,9 @@ impl Editor {
         {
             add(t);
         }
+        if let Some(t) = self.procs.next_deadline() {
+            add(t);
+        }
         let timeout = self.get::<s::AutoSaveTimeout>();
         if timeout > 0 && crate::files::any_needs_auto_save(self) {
             add(self.clock.last_input + Duration::from_secs(timeout as u64));
@@ -1053,6 +1061,7 @@ impl Editor {
     }
 
     pub(crate) fn run_timers(&mut self) {
+        self.poll_processes();
         let now = Instant::now();
         if self.paren_due.is_some_and(|t| now >= t) && !self.paren_shown {
             self.paren_shown = true;
@@ -1658,6 +1667,10 @@ impl Editor {
 impl Drop for Editor {
     fn drop(&mut self) {
         if !std::thread::panicking() {
+            let ids: Vec<_> = self.procs.procs.keys().copied().collect();
+            for id in ids {
+                self.delete_process(id);
+            }
             for b in self.buffers.keys() {
                 self.check_markers(b);
             }

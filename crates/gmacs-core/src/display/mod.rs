@@ -426,7 +426,7 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
             };
         }
     }
-    let (text_line, name_cols) = modeline::mode_line(ed, w, &percent);
+    let (text_line, part_faces) = modeline::mode_line(ed, w, &percent);
     let face = if selected
         || (ed.in_minibuffer() && ed.mini.as_ref().is_some_and(|m| m.selected_window == w))
     {
@@ -438,16 +438,15 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
     let y = rect.y + rect.h - 1;
     let ml_width = if has_divider { rect.w - 1 } else { rect.w };
     grid.fill(rect.x..rect.x + ml_width, y, "-", style);
-    let end = grid.put_str(rect.x, y, rect.x + ml_width, &text_line, style);
-    let _ = end;
-    let bold = Style {
-        bold: true,
-        ..style
-    };
-    for col in name_cols {
-        let x = rect.x + col as u16;
-        if x < rect.x + ml_width {
-            grid.cell_mut(x, y).style = bold;
+    grid.put_str(rect.x, y, rect.x + ml_width, &text_line, style);
+    let base = ed.faces.face(face);
+    for (cols, part) in part_faces {
+        let style = ed.faces.to_style(&base.merge(&ed.faces.face(part)));
+        for col in cols {
+            let x = rect.x + col as u16;
+            if x < rect.x + ml_width {
+                grid.cell_mut(x, y).style = style;
+            }
         }
     }
     cursor

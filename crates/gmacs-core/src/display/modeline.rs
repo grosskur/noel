@@ -10,9 +10,14 @@ use crate::editor::Editor;
 use crate::settings::s;
 use crate::window::WindowId;
 
+/// Column ranges of a mode line and the faces drawn over the mode line's
+/// own there.
+pub type Faces = Vec<(std::ops::Range<usize>, &'static str)>;
+
 /// The mode line text of window `w`, before padding with dashes, and the
-/// column range of the buffer name (shown in bold).
-pub fn mode_line(ed: &Editor, w: WindowId, percent: &str) -> (String, std::ops::Range<usize>) {
+/// faces of its parts: the buffer name's, and those of the mode's
+/// process status.
+pub fn mode_line(ed: &Editor, w: WindowId, percent: &str) -> (String, Faces) {
     let win = ed.win(w);
     let b = ed.buf(win.buffer);
     let mut s = String::from("-");
@@ -69,8 +74,19 @@ pub fn mode_line(ed: &Editor, w: WindowId, percent: &str) -> (String, std::ops::
         (false, false) => {}
     }
     s.push_str("  ");
+    let mut faces = vec![(name_start..name_end, "mode-line-buffer-id")];
+    if ed.procs.compiling() {
+        s.push_str("[Compiling] ");
+    }
     s.push('(');
     s.push_str(b.mode.name());
+    for (part, face) in &b.mode_line_process {
+        let start = s.chars().count();
+        s.push_str(part);
+        if let Some(f) = face {
+            faces.push((start..s.chars().count(), f));
+        }
+    }
     for m in minor_mode_lighters(ed, win.buffer) {
         s.push_str(m);
     }
@@ -80,7 +96,7 @@ pub fn mode_line(ed: &Editor, w: WindowId, percent: &str) -> (String, std::ops::
         s.push_str(&ed.clock.time_string);
         s.push(' ');
     }
-    (s, name_start..name_end)
+    (s, faces)
 }
 
 /// The buffer's coding-system mnemonic: `U` for UTF-8, `-` for a file
@@ -161,6 +177,31 @@ pub fn time_string(h24: bool) -> (String, u64) {
 fn load_average() -> Option<f64> {
     let s = std::fs::read_to_string("/proc/loadavg").ok()?;
     s.split_whitespace().next()?.parse().ok()
+}
+
+/// The local time as `current-time-string` writes it, without the year:
+/// `Mon Oct 26 10:00:00`.
+pub fn current_time_string() -> String {
+    const DAYS: [&str; 7] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const MONTHS: [&str; 12] = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ];
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0) as libc::time_t;
+    let mut tm: libc::tm = unsafe { std::mem::zeroed() };
+    // SAFETY: localtime_r writes into `tm`, which we own.
+    unsafe { libc::localtime_r(&now, &mut tm) };
+    format!(
+        "{} {} {:>2} {:02}:{:02}:{:02}",
+        DAYS[tm.tm_wday.clamp(0, 6) as usize],
+        MONTHS[tm.tm_mon.clamp(0, 11) as usize],
+        tm.tm_mday,
+        tm.tm_hour,
+        tm.tm_min,
+        tm.tm_sec
+    )
 }
 
 /// Local hour, minute and second for a Unix time.

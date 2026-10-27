@@ -16,6 +16,7 @@ pub mod scroll;
 pub mod search;
 pub mod settings_cmds;
 pub mod sexp;
+pub mod shell;
 pub mod undo;
 pub mod windows;
 
@@ -39,6 +40,7 @@ pub fn register_all(c: &mut Commands) {
         search::commands(),
         comment::commands(),
         sexp::commands(),
+        crate::compile::commands(),
         replace::commands(),
         minibuf::commands(),
         help::commands(),

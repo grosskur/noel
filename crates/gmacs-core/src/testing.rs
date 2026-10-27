@@ -32,6 +32,9 @@ pub struct HeadlessState {
     /// redisplays between keys as it does when typing at a terminal.
     pub idle_between_events: bool,
     idled: bool,
+    /// Set to have the next quit check see `C-g`, as if typed while a
+    /// command was busy.
+    pub quit: bool,
 }
 
 /// A frontend fed from a queue of events. When the queue is empty, input
@@ -100,6 +103,10 @@ impl Frontend for HeadlessFrontend {
             background: Some((0, 0, 0)),
             ..TermCaps::default()
         }
+    }
+
+    fn take_quit(&mut self) -> bool {
+        std::mem::take(&mut self.state.borrow_mut().quit)
     }
 }
 
@@ -205,6 +212,15 @@ impl Harness {
             self.visited = true;
             self.ed.visit_startup_file(&p, None).unwrap();
         }
+        self
+    }
+
+    /// Waits for the editor's processes to finish, handling their output
+    /// and sentinels, then redisplays.
+    pub fn wait_for_processes(mut self) -> Harness {
+        self.ed
+            .wait_for_processes(std::time::Duration::from_secs(10));
+        self.ed.redisplay();
         self
     }
 

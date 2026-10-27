@@ -107,15 +107,15 @@ pub trait Frontend {
 
     fn caps(&self) -> TermCaps;
 
-    /// Reads and clears the quit flag, which the input thread sets as soon
-    /// as it decodes `C-g`, before the key itself is delivered (design
-    /// §11.6). Long-running commands poll it through `check_quit`.
     /// A function other threads call to wake the event loop with
     /// [`Event::Wake`], if the frontend has a queue they can reach.
     fn waker(&self) -> Option<std::sync::Arc<dyn Fn() + Send + Sync>> {
         None
     }
 
+    /// Reads and clears the quit flag, which the input thread sets as soon
+    /// as it decodes `C-g`, before the key itself is delivered (design
+    /// §11.6). Long-running commands poll it through `check_quit`.
     fn take_quit(&mut self) -> bool {
         false
     }

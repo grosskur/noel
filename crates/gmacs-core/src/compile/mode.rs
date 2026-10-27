@@ -1,0 +1,381 @@
+//! `compilation-mode`: running the compile command into `*compilation*`
+//! with Emacs 30.1's header, footer and mode-line status.
+
+use std::os::unix::process::ExitStatusExt;
+use std::path::PathBuf;
+use std::process::ExitStatus;
+
+use crate::buffer::{BufferId, BufferKind, Mode};
+use crate::cmd;
+use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
+use crate::editor::Editor;
+use crate::minibuffer::{HistKind, ReadOpts};
+use crate::process::{ProcId, ProcKind, Process, Program, Start, signal_group};
+use crate::settings::{SettingId, Value, s};
+
+/// What a compilation buffer knows about its compilation.
+#[derive(Clone, Debug)]
+pub struct Compilation {
+    /// The command and directory, which `recompile` runs again.
+    pub command: String,
+    pub dir: PathBuf,
+    /// When it started, for the duration in the footer.
+    pub started: std::time::Instant,
+    /// The numbers of errors, warnings and informational messages so far
+    /// (`compilation-num-errors-found` and the others).
+    pub counts: [usize; 3],
+}
+
+pub fn commands() -> Vec<CommandSpec> {
+    vec![
+        cmd!(
+            "compile",
+            compile,
+            CmdFlags::NONE,
+            "COMMAND &optional COMINT",
+            "Compile the program including the current buffer.\nModified buffers are saved first, and the command in `compile-command'\nruns in the current directory, with its output in *compilation*.  With a\nprefix argument, or when `compilation-read-command' is non-nil, ask for\nthe command first."
+        ),
+        cmd!(
+            "recompile",
+            recompile,
+            CmdFlags::NONE,
+            "&optional EDIT-COMMAND",
+            "Run the last compilation again, in the same directory.\nWith a prefix argument, edit the command first."
+        ),
+        cmd!(
+            "kill-compilation",
+            kill_compilation,
+            CmdFlags::NONE,
+            "",
+            "Interrupt the process of the current compilation."
+        ),
+    ]
+}
+
+/// The name of a compilation buffer.
+pub const BUFFER: &str = "*compilation*";
+
+pub fn compile(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let default = ed.get::<s::CompileCommand>();
+    let command = if ed.get::<s::CompilationReadCommand>() || !arg.is_none() {
+        read_command(ed, &default)?
+    } else {
+        default.clone()
+    };
+    if command != default {
+        ed.set_setting(SettingId::CompileCommand, Value::Str(command.clone()));
+    }
+    save_buffers(ed)?;
+    let dir = ed.cur().default_directory.clone();
+    compilation_start(ed, command, dir)
+}
+
+/// `compilation-read-command`: the command, with `initial` to edit.
+fn read_command(ed: &mut Editor, initial: &str) -> Result<String, CmdError> {
+    ed.read_from_minibuffer(
+        "Compile command: ",
+        ReadOpts {
+            initial: initial.to_string(),
+            history: Some(HistKind::Compile),
+            ..ReadOpts::default()
+        },
+    )
+}
+
+/// Saves modified buffers first, asking only with
+/// `compilation-ask-about-save`.
+fn save_buffers(ed: &mut Editor) -> CmdResult {
+    let ask = ed.get::<s::CompilationAskAboutSave>();
+    crate::commands::files::save_some_buffers_impl(ed, !ask, false)?;
+    Ok(())
+}
+
+pub fn recompile(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    save_buffers(ed)?;
+    let (mut command, dir) = match &ed.cur().compilation {
+        Some(c) => (c.command.clone(), c.dir.clone()),
+        None => {
+            let dir = ed
+                .find_buffer(BUFFER)
+                .and_then(|b| ed.buf(b).compilation.as_ref())
+                .map(|c| c.dir.clone())
+                .unwrap_or_else(|| ed.cur().default_directory.clone());
+            (ed.get::<s::CompileCommand>(), dir)
+        }
+    };
+    if !arg.is_none() {
+        command = read_command(ed, &command)?;
+    }
+    compilation_start(ed, command, dir)
+}
+
+pub fn kill_compilation(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let b = compilation_buffer(ed);
+    match b.and_then(|b| ed.procs.for_buffer(b)) {
+        Some(p) => {
+            signal_group(p.pgid, libc::SIGINT);
+            Ok(())
+        }
+        // Emacs names the current buffer's mode here.
+        None => Err(CmdError::user(format!(
+            "The {} process is not running",
+            ed.cur().mode.name().to_lowercase()
+        ))),
+    }
+}
+
+/// The compilation buffer commands act on: the current buffer if it is
+/// one, else `*compilation*`.
+pub fn compilation_buffer(ed: &Editor) -> Option<BufferId> {
+    if ed.cur().compilation.is_some() {
+        return Some(ed.current);
+    }
+    ed.find_buffer(BUFFER)
+}
+
+/// `compilation-start`: runs `command` in `dir` with its output in
+/// `*compilation*`, which is shown but not selected.
+pub fn compilation_start(ed: &mut Editor, command: String, dir: PathBuf) -> CmdResult {
+    let b = ed.get_buffer_create(BUFFER, BufferKind::Special, Mode::Compilation);
+    if let Some(p) = ed.procs.for_buffer(b) {
+        let id = p.id;
+        if !ed.y_or_n_p("A compilation process is running; kill it?")? {
+            return Err(CmdError::user(format!(
+                "Cannot have two processes in ‘{BUFFER}’ at once"
+            )));
+        }
+        ed.delete_process(id);
+    }
+    let mut dir_str = ed.abbreviate(&dir);
+    if !dir_str.ends_with('/') {
+        dir_str.push('/');
+    }
+    let header = format!(
+        "-*- mode: compilation; default-directory: {} -*-\nCompilation started at {}\n\n{command}\n",
+        prin1_string(&dir_str),
+        crate::display::modeline::current_time_string(),
+    );
+    {
+        let buf = ed.buf_mut(b);
+        buf.mode = Mode::Compilation;
+        buf.default_directory = dir.clone();
+        buf.text.set_undo_enabled(false);
+        buf.props.clear();
+        buf.with_writable(|t| {
+            let len = t.len();
+            t.replace(0..len, &header)
+        })
+        .map_err(|e| CmdError::Internal(e.into()))?;
+        buf.text.set_point(0);
+        buf.text.set_read_only(true);
+        buf.text.set_modified(false);
+        buf.compilation = Some(Compilation {
+            command: command.clone(),
+            dir: dir.clone(),
+            started: std::time::Instant::now(),
+            counts: [0; 3],
+        });
+    }
+    set_mode_line(ed, b, (":run", "compilation-mode-line-run"));
+    let (w, _) = crate::commands::windows::display_buffer(ed, b);
+    ed.set_window_start(w, 0);
+    ed.set_window_point(w, 0);
+    set_window_height(ed, w);
+    ed.start_process(Start {
+        name: "compilation".to_string(),
+        kind: ProcKind::Compilation,
+        program: Program::Shell(command),
+        dir,
+        buffer: b,
+    })?;
+    Ok(())
+}
+
+/// `compilation-set-window-height`: a compilation window that shares the
+/// frame's width with others above or below gets
+/// `compilation-window-height` lines, its mode line included.
+fn set_window_height(ed: &mut Editor, w: crate::window::WindowId) {
+    let height = ed.get::<s::CompilationWindowHeight>();
+    if height <= 0 || ed.tree.leaves().len() < 2 || !ed.tree.is_full_width(w) {
+        return;
+    }
+    let Some(rect) = ed.tree.rect(w) else {
+        return;
+    };
+    let dir = crate::window::Dir::Vertical;
+    let min = ed.min_size();
+    let delta = height as i32 - rect.h as i32;
+    if ed.tree.resize(w, dir, delta, min).is_err() {
+        let (grow, shrink) = ed.tree.max_delta(w, dir, min);
+        let _ = ed
+            .tree
+            .resize(w, dir, if delta > 0 { grow } else { -shrink }, min);
+    }
+    ed.needs_redisplay = true;
+}
+
+/// Sets the compilation buffer's mode-line status: `status` and its face,
+/// then the message counts.
+fn set_mode_line(ed: &mut Editor, b: BufferId, status: (&str, &'static str)) {
+    let counts = ed.buf(b).compilation.as_ref().map_or([0; 3], |c| c.counts);
+    let mut parts = vec![
+        (status.0.to_string(), Some(status.1)),
+        (" [".to_string(), None),
+    ];
+    for (i, face) in [
+        "compilation-error",
+        "compilation-warning",
+        "compilation-info",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        if i > 0 {
+            parts.push((" ".to_string(), None));
+        }
+        parts.push((counts[i].to_string(), Some(face)));
+    }
+    parts.push(("]".to_string(), None));
+    ed.buf_mut(b).mode_line_process = parts;
+    ed.needs_redisplay = true;
+}
+
+/// `compilation-filter`: inserts output at the process mark. Point, and
+/// the point of each window showing the buffer, moves along with the
+/// output if it was at the mark.
+pub fn filter(ed: &mut Editor, _id: ProcId, b: BufferId, mark: gmacs_text::MarkerId, text: &str) {
+    insert_output(ed, b, mark, text);
+}
+
+/// Inserts `text` at `mark` in `b`, interpreting carriage returns as a
+/// terminal would (`comint-carriage-motion`): `\r\n` is a newline, and a
+/// lone `\r` starts the line over.
+pub fn insert_output(ed: &mut Editor, b: BufferId, mark: gmacs_text::MarkerId, text: &str) {
+    let at = ed.buf(b).text.marker_pos(mark);
+    let followers: Vec<_> = ed
+        .windows_showing(b)
+        .into_iter()
+        .filter(|&w| ed.window_point(w) == at)
+        .collect();
+    let point_follows = ed.buf(b).text.point() == at;
+    let buf = ed.buf_mut(b);
+    let _ = buf.with_writable(|t| -> Result<(), gmacs_text::TextError> {
+        let text = text.replace("\r\n", "\n");
+        let mut rest = text.as_str();
+        while let Some(i) = rest.find('\r') {
+            let (before, after) = rest.split_at(i);
+            let pos = t.marker_pos(mark);
+            t.replace(pos..pos, before)?;
+            // Back to the start of the line: what follows overwrites it.
+            let end = t.marker_pos(mark);
+            let bol = t.bol(end);
+            t.replace(bol..end, "")?;
+            rest = &after[1..];
+        }
+        let pos = t.marker_pos(mark);
+        t.replace(pos..pos, rest)?;
+        Ok(())
+    });
+    buf.text.set_modified(false);
+    let end = ed.buf(b).text.marker_pos(mark);
+    if point_follows {
+        ed.buf_mut(b).text.set_point(end);
+    }
+    for w in followers {
+        ed.set_window_point(w, end);
+    }
+    ed.needs_redisplay = true;
+}
+
+/// `compilation-sentinel`: writes how the compilation ended at the end of
+/// the buffer and in its mode line, and says so in the echo area.
+pub fn sentinel(ed: &mut Editor, p: &Process, status: ExitStatus) {
+    let b = p.buffer;
+    let (word, code, face) = describe_exit(status);
+    let elapsed = ed
+        .buf(b)
+        .compilation
+        .as_ref()
+        .map_or(0.0, |c| c.started.elapsed().as_secs_f64());
+    let duration = if elapsed < 10.0 {
+        format!("{elapsed:.2} s")
+    } else if elapsed < 60.0 {
+        format!("{elapsed:.1} s")
+    } else {
+        let s = elapsed as u64;
+        format!("{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60)
+    };
+    let footer = format!(
+        "Compilation {word} at {}, duration {duration}\n",
+        crate::display::modeline::current_time_string()
+    );
+    let buf = ed.buf_mut(b);
+    let _ = buf.with_writable(|t| {
+        let len = t.len();
+        t.replace(len..len, &format!("\n{footer}"))
+    });
+    buf.text.set_modified(false);
+    let kind = if status.signal().is_some() {
+        "signal"
+    } else {
+        "exit"
+    };
+    set_mode_line(ed, b, (&format!(":{kind} [{code}]"), face));
+    ed.message(format!("Compilation {word}"));
+}
+
+/// How Emacs describes a process's end: the word for the message, the
+/// number in the mode line, and the mode line's face.
+fn describe_exit(status: ExitStatus) -> (String, i32, &'static str) {
+    match (status.code(), status.signal()) {
+        (Some(0), _) => ("finished".into(), 0, "compilation-mode-line-exit"),
+        (Some(c), _) => (
+            format!("exited abnormally with code {c}"),
+            c,
+            "compilation-mode-line-fail",
+        ),
+        (None, Some(sig)) => {
+            let word = match sig {
+                libc::SIGINT => "interrupt",
+                libc::SIGKILL => "killed",
+                libc::SIGTERM => "terminated",
+                libc::SIGSEGV => "segmentation fault",
+                libc::SIGHUP => "hangup",
+                libc::SIGQUIT => "quit",
+                libc::SIGABRT => "abort",
+                libc::SIGPIPE => "broken pipe",
+                _ => "signal",
+            };
+            (word.into(), sig, "compilation-mode-line-fail")
+        }
+        (None, None) => ("finished".into(), 0, "compilation-mode-line-exit"),
+    }
+}
+
+/// `prin1-to-string` of a string: quoted, with `"` and `\` escaped.
+fn prin1_string(s: &str) -> String {
+    let mut out = String::from("\"");
+    for c in s.chars() {
+        if c == '"' || c == '\\' {
+            out.push('\\');
+        }
+        out.push(c);
+    }
+    out.push('"');
+    out
+}
+
+impl Editor {
+    /// Kills process `id` and forgets it without running its sentinel, as
+    /// `delete-process` does when a new compilation replaces it.
+    pub fn delete_process(&mut self, id: ProcId) {
+        if let Some(p) = self.procs.procs.remove(&id) {
+            if p.running() {
+                signal_group(p.pgid, libc::SIGKILL);
+            }
+            if let Some(b) = self.buffers.get_mut(p.buffer) {
+                b.text.remove_marker(p.mark);
+            }
+        }
+    }
+}
