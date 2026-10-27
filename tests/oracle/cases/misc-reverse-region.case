@@ -1,0 +1,9 @@
+# M-x reverse-region reverses the order of the region's lines
+--- file t.txt
+head
+<mark>one
+two
+three
+<point>tail
+--- keys
+M-x reverse-region RET

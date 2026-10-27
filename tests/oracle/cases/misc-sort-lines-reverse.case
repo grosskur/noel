@@ -1,0 +1,8 @@
+# C-u M-x sort-lines sorts the region's lines in reverse order
+--- file t.txt
+<mark>b
+c
+a
+<point><eof>
+--- keys
+C-u M-x sort-lines RET

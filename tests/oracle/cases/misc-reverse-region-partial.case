@@ -1,0 +1,9 @@
+# reverse-region reverses only whole lines: a region starting and ending
+# mid-line leaves its first and last lines alone
+--- file t.txt
+a<mark>a
+b
+c
+d<point>d
+--- keys
+M-x reverse-region RET

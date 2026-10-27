@@ -150,6 +150,13 @@ pub fn commands() -> Vec<CommandSpec> {
             "Delete blank lines around point.\nOn a blank line among others, leave one; on a lone blank line, delete it;\non a nonblank line, delete the blank lines after it."
         ),
         cmd!(
+            "delete-trailing-whitespace",
+            delete_trailing_whitespace,
+            CH,
+            "&optional START END",
+            "Delete the whitespace at the ends of lines, in the active region or the\nwhole buffer. In the whole buffer, also delete the empty lines at its end,\nleaving one newline. Form feeds are kept."
+        ),
+        cmd!(
             "delete-indentation",
             delete_indentation,
             CH,
@@ -1253,6 +1260,80 @@ pub fn cycle_spacing(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 fn line_blank(t: &Text, bol: usize) -> bool {
     let eol = t.eol(bol);
     skip_whitespace(t, bol, eol) == eol
+}
+
+/// Whitespace in the standard syntax table, which every mode gmacs has
+/// keeps for these characters, less the form feed, which
+/// `delete-trailing-whitespace` keeps.
+fn is_trailing_whitespace(c: char) -> bool {
+    matches!(
+        c,
+        ' ' | '\t' | '\r' | '\u{a0}' | '\u{2000}'
+            ..='\u{200b}' | '\u{202f}' | '\u{205f}' | '\u{3000}'
+    )
+}
+
+pub fn delete_trailing_whitespace(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let region = if ed.region_active() {
+        ed.cur().region().filter(|r| !r.is_empty())
+    } else {
+        None
+    };
+    let (start, end) = match &region {
+        Some(r) => (r.start, r.end),
+        None => (0, ed.cur().len()),
+    };
+    let end = ed
+        .cur_mut()
+        .text
+        .add_marker(end, gmacs_text::Insertion::StayBefore);
+    let result = (|| -> CmdResult {
+        // Each line that ends within the region, and whose last character
+        // is in it, loses all the whitespace at its end, even before the
+        // region's start.
+        let mut pos = start;
+        loop {
+            let t = &ed.cur().text;
+            let eol = t.eol(pos);
+            if eol > t.marker_pos(end) {
+                break;
+            }
+            let mut b = eol;
+            if eol > start {
+                while b > t.bol(pos) {
+                    let p = t.prev_char_pos(b);
+                    match t.char_at(p) {
+                        Some(c) if is_trailing_whitespace(c) => b = p,
+                        _ => break,
+                    }
+                }
+            }
+            if b < eol {
+                ed.delete_region(b..eol)?;
+            }
+            let t = &ed.cur().text;
+            if b >= t.len() {
+                break;
+            }
+            pos = b + 1;
+        }
+        Ok(())
+    })();
+    ed.cur_mut().text.remove_marker(end);
+    result?;
+    if region.is_none() {
+        // The empty lines at the end, all but one newline.
+        let t = &ed.cur().text;
+        let len = t.len();
+        let mut q = len;
+        while q > 0 && t.byte_at(q - 1) == Some(b'\n') {
+            q -= 1;
+        }
+        if len - q >= 2 {
+            ed.delete_region(q + 1..len)?;
+        }
+    }
+    Ok(())
 }
 
 pub fn delete_blank_lines(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {

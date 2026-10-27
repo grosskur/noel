@@ -1,0 +1,5 @@
+# reverse-region within one line has no full lines to reverse
+--- file t.txt
+ab<mark>cd<point>ef
+--- keys
+M-x reverse-region RET

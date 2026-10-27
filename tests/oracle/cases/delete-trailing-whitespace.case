@@ -1,0 +1,13 @@
+# M-x delete-trailing-whitespace deletes the spaces and tabs ending each
+# line, keeps a form feed, moves point out of the whitespace it deleted,
+# and leaves one newline after the last line
+--- file t.txt
+alpha
+beta
+
+gamma<eof>
+--- keys
+C-e SPC SPC C-q TAB C-n C-e SPC C-n C-e SPC C-n C-e SPC C-q TAB
+RET RET SPC RET
+M-< C-n C-e SPC SPC C-b
+M-x delete-trailing-whitespace RET

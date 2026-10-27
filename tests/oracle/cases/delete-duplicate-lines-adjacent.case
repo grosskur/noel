@@ -1,0 +1,11 @@
+# C-u C-u M-x delete-duplicate-lines deletes only adjacent copies
+--- file t.txt
+<mark>a
+a
+b
+a
+b
+b
+<point><eof>
+--- keys
+C-u C-u M-x delete-duplicate-lines RET

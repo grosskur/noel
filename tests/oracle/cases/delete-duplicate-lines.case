@@ -1,0 +1,11 @@
+# M-x delete-duplicate-lines keeps the first copy of each line in the
+# region, adjacent or not, and says how many it deleted
+--- file t.txt
+<mark>a
+b
+a
+c
+b
+<point>a
+--- keys
+M-x delete-duplicate-lines RET

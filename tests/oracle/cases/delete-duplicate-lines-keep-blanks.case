@@ -1,0 +1,10 @@
+# C-u C-u C-u M-x delete-duplicate-lines keeps repeated blank lines
+--- file t.txt
+<mark>a
+
+a
+
+b
+<point><eof>
+--- keys
+C-u C-u C-u M-x delete-duplicate-lines RET

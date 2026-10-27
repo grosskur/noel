@@ -1,0 +1,10 @@
+# C-u M-x delete-duplicate-lines keeps the last copy of each line
+--- file t.txt
+<mark>a
+b
+a
+c
+b
+<point><eof>
+--- keys
+C-u M-x delete-duplicate-lines RET

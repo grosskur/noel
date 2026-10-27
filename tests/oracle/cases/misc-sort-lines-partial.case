@@ -1,0 +1,8 @@
+# sort-lines takes the region's partial first and last lines as lines
+# of their own, leaving the rest of those lines in place
+--- file t.txt
+zz <mark>yy
+bb
+aa<point> dd
+--- keys
+M-x sort-lines RET

@@ -1,0 +1,7 @@
+# delete-trailing-whitespace deletes all the whitespace ending a line
+# whose last character is in the region, even before the region's start
+--- file t.txt
+one
+--- keys
+C-e SPC SPC SPC C-b C-b C-SPC C-e
+M-x delete-trailing-whitespace RET

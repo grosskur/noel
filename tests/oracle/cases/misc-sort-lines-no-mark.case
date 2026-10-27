@@ -1,0 +1,6 @@
+# sort-lines without a mark says there is no region
+--- file t.txt
+b
+a
+--- keys
+M-x sort-lines RET

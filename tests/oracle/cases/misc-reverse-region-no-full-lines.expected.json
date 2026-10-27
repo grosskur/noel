@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "abcdef\n",
+  "point": 5,
+  "mark": 3,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "There are no full lines in the region",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "abcdef\n"
+  },
+  "minibuffer": null
+}

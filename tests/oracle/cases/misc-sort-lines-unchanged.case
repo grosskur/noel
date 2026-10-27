@@ -1,0 +1,8 @@
+# sort-lines on lines already in order leaves the buffer unmodified
+--- file t.txt
+<mark>a
+b
+c
+<point><eof>
+--- keys
+M-x sort-lines RET

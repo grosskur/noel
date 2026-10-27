@@ -1,0 +1,6 @@
+# delete-trailing-whitespace deletes no-break and ideographic spaces too
+--- file t.txt
+one 　<point>
+two 	<eof>
+--- keys
+M-x delete-trailing-whitespace RET

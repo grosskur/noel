@@ -1,0 +1,11 @@
+# M-x sort-lines sorts the region's lines by character code, so
+# uppercase comes first, and keeps point and mark at the region's ends
+--- file t.txt
+head
+<mark>pear
+Apple
+banana
+apple
+<point>tail
+--- keys
+M-x sort-lines RET

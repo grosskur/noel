@@ -1,0 +1,6 @@
+# delete-duplicate-lines without a mark says there is no region
+--- file t.txt
+a
+a
+--- keys
+M-x delete-duplicate-lines RET

@@ -1,0 +1,8 @@
+# delete-duplicate-lines says "line", singular, after deleting one
+--- file t.txt
+<mark>x
+y
+x
+<point><eof>
+--- keys
+M-x delete-duplicate-lines RET

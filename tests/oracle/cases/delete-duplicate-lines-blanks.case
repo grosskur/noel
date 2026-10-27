@@ -1,0 +1,10 @@
+# delete-duplicate-lines treats blank lines like any other line
+--- file t.txt
+<mark>a
+
+a
+
+b
+<point><eof>
+--- keys
+M-x delete-duplicate-lines RET

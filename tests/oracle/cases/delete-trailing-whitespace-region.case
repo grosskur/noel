@@ -1,0 +1,11 @@
+# delete-trailing-whitespace in an active region only cleans the lines
+# that end in it, and leaves the empty lines at the end of the buffer
+--- file t.txt
+one
+two
+three
+four
+--- keys
+C-e SPC C-n C-e SPC C-n C-e SPC C-n C-e SPC RET RET
+M-< C-n C-SPC C-n C-e
+M-x delete-trailing-whitespace RET

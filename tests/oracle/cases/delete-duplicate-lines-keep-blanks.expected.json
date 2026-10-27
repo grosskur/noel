@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "a\n\n\nb\n",
+  "point": 7,
+  "mark": 1,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Deleted 1 duplicate line",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "a\n\na\n\nb\n"
+  },
+  "minibuffer": null
+}
