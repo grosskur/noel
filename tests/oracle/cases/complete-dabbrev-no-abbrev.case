@@ -1,0 +1,5 @@
+# M-/ with no word or symbol before point is an error
+--- file t.txt
+(<point>)
+--- keys
+M-/

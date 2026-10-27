@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "fooa foob\nfoob\n",
+  "point": 15,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "No dynamic expansion for ‘foob’ found",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "fooa foob\nfo\n"
+  },
+  "minibuffer": null
+}

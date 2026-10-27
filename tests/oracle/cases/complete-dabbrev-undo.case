@@ -1,0 +1,6 @@
+# Undo after two M-/ puts back the first expansion
+--- file t.txt
+fooa foob
+fo<point>
+--- keys
+M-/ M-/ C-/

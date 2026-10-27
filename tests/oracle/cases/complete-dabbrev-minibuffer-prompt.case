@@ -1,0 +1,6 @@
+# In the minibuffer, M-/ finds foobar in the prompt, which it searches
+# as part of the minibuffer's own text
+--- file t.txt
+xyz
+--- keys
+M-% foobar RET fo M-/

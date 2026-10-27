@@ -1,0 +1,6 @@
+# Emacs 30.1 looks in the parts of the file name last, finds txt, and
+# then fails selecting the buffer it looked in, which it has killed
+--- file t.txt
+tx<point>
+--- keys
+M-/

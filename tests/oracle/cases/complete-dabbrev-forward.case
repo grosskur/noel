@@ -1,0 +1,7 @@
+# When the words before point run out, M-/ looks after point
+--- file t.txt
+fooa
+fo<point>
+fooc
+--- keys
+M-/ M-/

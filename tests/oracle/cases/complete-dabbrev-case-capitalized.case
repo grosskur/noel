@@ -1,0 +1,6 @@
+# A capitalized abbreviation capitalizes the expansion
+--- file t.txt
+foobar
+Fo<point>
+--- keys
+M-/

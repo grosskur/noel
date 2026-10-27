@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "ne\n",
+  "point": 3,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No dynamic expansion for ‘ne’ found",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "ne\n"
+  },
+  "minibuffer": null
+}

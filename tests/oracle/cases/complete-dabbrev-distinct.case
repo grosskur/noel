@@ -1,0 +1,6 @@
+# M-/ offers each expansion once: the second fooa is skipped
+--- file t.txt
+foob fooa fooa
+fo<point>
+--- keys
+M-/ M-/

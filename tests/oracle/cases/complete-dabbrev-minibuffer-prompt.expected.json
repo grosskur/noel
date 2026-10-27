@@ -1,0 +1,23 @@
+{
+  "buffer": "t.txt",
+  "text": "xyz\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "xyz\n"
+  },
+  "minibuffer": {
+    "prompt": "Query replace foobar with: ",
+    "contents": "foobar",
+    "point": 7
+  }
+}

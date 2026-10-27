@@ -1,0 +1,7 @@
+# After another command, M-/ starts over, with the expansion as the
+# abbreviation
+--- file t.txt
+fooa foob
+fo<point>
+--- keys
+M-/ C-b C-f M-/

@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "fooa\nfo\n",
+  "point": 8,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "No further dynamic expansion for ‘fo’ found",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "fooa\nfo\n"
+  },
+  "minibuffer": null
+}

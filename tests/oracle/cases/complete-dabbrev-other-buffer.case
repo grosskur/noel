@@ -1,0 +1,8 @@
+# With nothing in its own buffer, M-/ expands from another buffer and
+# says which
+--- file t.txt
+fo<point>
+--- file o.txt
+foozle
+--- keys
+C-x C-f o.txt RET C-x b RET M-/

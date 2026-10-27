@@ -1,0 +1,7 @@
+# M-/ expands to the nearest word before point that starts with the
+# abbreviation; xfooc, which only contains it, does not count
+--- file t.txt
+fooa foob xfooc
+fo<point>
+--- keys
+M-/

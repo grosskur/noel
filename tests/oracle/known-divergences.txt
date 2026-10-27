@@ -6,3 +6,4 @@ indent-js-ret  JavaScript indents by 2 (design §15.1); js-mode's js-indent-leve
 indent-sql-ret  SQL indents in pg_format's layout (design §15.1), so a line after a select list's last item starts the next clause at column 0; sql-mode uses indent-relative.
 indent-py-region-dedent  python-mode's indent-region moves a statement after a block into the block, changing the program; gmacs keeps a line at any level the syntax allows (design §15.5).
 indent-yaml-region  yaml-mode's indent-region indents every line to its deepest level, nesting keys under the ones above; gmacs keeps a line at any level the syntax allows (design §15.5).
+complete-dabbrev-file-name  Emacs 30.1 looks in the parts of the visited file's name last, then fails with "Selecting deleted buffer" (it selects the temporary buffer it searched after killing it); gmacs leaves the file name out, so it says no expansion was found.

@@ -1,0 +1,6 @@
+# A lowercase abbreviation matches Foobar and inserts it in lowercase
+--- file t.txt
+Foobar
+fo<point>
+--- keys
+M-/

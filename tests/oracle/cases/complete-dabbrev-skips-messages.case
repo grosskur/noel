@@ -1,0 +1,6 @@
+# M-/ does not look in *Messages*, which says "(No changes need to be
+# saved)" here
+--- file t.txt
+ne<point>
+--- keys
+C-x C-s M-/

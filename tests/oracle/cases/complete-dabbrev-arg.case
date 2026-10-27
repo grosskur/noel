@@ -1,0 +1,6 @@
+# M-2 M-/ takes the second different word back
+--- file t.txt
+fooa foob fooc
+fo<point>
+--- keys
+M-2 M-/

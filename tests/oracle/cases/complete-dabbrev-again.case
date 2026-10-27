@@ -1,0 +1,6 @@
+# M-/ typed again replaces the expansion with the next word back
+--- file t.txt
+fooa foob
+fo<point>
+--- keys
+M-/ M-/

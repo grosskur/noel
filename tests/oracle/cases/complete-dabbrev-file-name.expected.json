@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "tx\n",
+  "point": 3,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Selecting deleted buffer",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "tx\n"
+  },
+  "minibuffer": null
+}

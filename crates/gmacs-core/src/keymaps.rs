@@ -358,6 +358,8 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("C-M-e", "end-of-defun"),
         ("C-M-<end>", "end-of-defun"),
         ("C-M-h", "mark-defun"),
+        // lisp/dabbrev.el.
+        ("M-/", "dabbrev-expand"),
         // lisp/bindings.el.
         ("M-!", "shell-command"),
         ("M-|", "shell-command-on-region"),

@@ -4,6 +4,7 @@
 
 use gmacs_syntax::ScanError;
 
+use crate::buffer::Mode;
 use crate::cmd;
 use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
 use crate::commands::edit::transpose_subr_with;
@@ -216,13 +217,17 @@ pub fn mark_sexp(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     Ok(())
 }
 
-/// The mode's word and symbol characters (`\sw\|\s_`).
+/// The current buffer's word and symbol characters (`\sw\|\s_`).
 fn symbol_constituent(ed: &Editor, c: char) -> bool {
-    let punct = ed.word_punct();
-    if is_word_char_in(c, punct) {
+    symbol_constituent_in(ed.cur().mode, c)
+}
+
+/// The word and symbol characters (`\sw\|\s_`) of a buffer in `mode`.
+pub fn symbol_constituent_in(mode: Mode, c: char) -> bool {
+    if is_word_char_in(c, mode.word_punct()) {
         return true;
     }
-    match ed.cur().mode.lang() {
+    match mode.lang() {
         Some(l) => l.info().symbol_chars.contains(c),
         None => "&*+-/<=>_|".contains(c),
     }

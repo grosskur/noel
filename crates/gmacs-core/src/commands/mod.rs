@@ -4,6 +4,7 @@ pub mod apropos;
 pub mod buffers;
 pub mod comment;
 pub mod control;
+pub mod dabbrev;
 pub mod edit;
 pub mod files;
 pub mod fill;
@@ -55,6 +56,7 @@ pub fn register_all(c: &mut Commands) {
         apropos::commands(),
         settings_cmds::commands(),
         fill::commands(),
+        dabbrev::commands(),
         aliases(),
     ] {
         for spec in group {

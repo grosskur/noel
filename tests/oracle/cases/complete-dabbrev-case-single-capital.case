@@ -1,0 +1,6 @@
+# A single capital letter upcases the whole expansion
+--- file t.txt
+foobar
+F<point>
+--- keys
+M-/

@@ -1,0 +1,6 @@
+# With no more expansions, M-/ puts the abbreviation back and says so
+--- file t.txt
+fooa
+fo<point>
+--- keys
+M-/ M-/

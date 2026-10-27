@@ -260,6 +260,8 @@ pub struct Editor {
     /// Arbitrary small state for interactive cycles keyed by command name.
     pub cmd_state: HashMap<&'static str, i64>,
     pub cycle_spacing: Option<CycleSpacing>,
+    /// What `dabbrev-expand` found so far, for typing it again.
+    pub dabbrev: Option<crate::commands::dabbrev::Dabbrev>,
 }
 
 impl Editor {
@@ -374,6 +376,7 @@ impl Editor {
             yank_range: None,
             cmd_state: HashMap::new(),
             cycle_spacing: None,
+            dabbrev: None,
         };
         crate::commands::register_all(&mut ed.commands);
         ed.global_map = crate::keymaps::build(&mut ed.keymaps, &ed.commands);

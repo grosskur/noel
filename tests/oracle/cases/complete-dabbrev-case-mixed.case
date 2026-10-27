@@ -1,0 +1,7 @@
+# An expansion in mixed case keeps its case when the abbreviation
+# matches its start exactly
+--- file t.txt
+FooBar
+Fo<point>
+--- keys
+M-/
