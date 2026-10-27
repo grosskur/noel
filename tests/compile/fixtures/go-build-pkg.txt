@@ -1,0 +1,8 @@
+;; Real output of `go build` (go 1.26.4) in the directory of the broken
+;; package: file names start with ./.
+# example.com/demo/broken
+./broken.go:5:2: "os" imported and not used
+./broken.go:9:2: declared and not used: x
+./broken.go:10:17: cannot use 5 (untyped int constant) as string value in variable declaration
+./broken.go:11:6: undefined: fmt.Printn
+./broken.go:12:9: cannot use "done" (untyped string constant) as int value in return statement

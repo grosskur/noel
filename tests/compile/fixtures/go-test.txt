@@ -1,0 +1,46 @@
+;; Real output of `go test ./calc ./strs ./notests ./vetme ./broken` (go 1.26.4):
+;; failing tests and subtests, a panic with a stack trace, a package with no
+;; tests, and packages that fail to build. Test messages name files relative
+;; to the package directory; the package result line comes after them.
+;; Paths are rewritten to /home/user/src and /usr/local/go.
+# example.com/demo/broken
+broken/broken.go:5:2: "os" imported and not used
+broken/broken.go:9:2: declared and not used: x
+broken/broken.go:10:17: cannot use 5 (untyped int constant) as string value in variable declaration
+broken/broken.go:11:6: undefined: fmt.Printn
+broken/broken.go:12:9: cannot use "done" (untyped string constant) as int value in return statement
+# example.com/demo/vetme
+vetme/vetme.go:9:14: fmt.Printf format %d has arg name of wrong type string
+--- FAIL: TestAdd (0.00s)
+    calc_test.go:7: Add(1, 2) = 4, want 3
+--- FAIL: TestTable (0.00s)
+    --- FAIL: TestTable/zero (0.00s)
+        calc_test.go:22: Add(0, 0) = 1, want 0
+            second line
+    --- FAIL: TestTable/one (0.00s)
+        calc_test.go:22: Add(1, 0) = 2, want 1
+            second line
+--- FAIL: TestDiv (0.00s)
+panic: runtime error: integer divide by zero [recovered, repanicked]
+
+goroutine 11 [running]:
+testing.tRunner.func1.2({0x55b7c0, 0x6d2c80})
+	/usr/local/go/src/testing/testing.go:1974 +0x232
+testing.tRunner.func1()
+	/usr/local/go/src/testing/testing.go:1977 +0x349
+panic({0x55b7c0?, 0x6d2c80?})
+	/usr/local/go/src/runtime/panic.go:860 +0x13a
+example.com/demo/calc.Div(...)
+	/home/user/src/gomod/calc/calc.go:10
+example.com/demo/calc.TestDiv(0x1c238dee6b48?)
+	/home/user/src/gomod/calc/calc_test.go:29 +0xa
+testing.tRunner(0x1c238dee6b48, 0x594048)
+	/usr/local/go/src/testing/testing.go:2036 +0xea
+created by testing.(*T).Run in goroutine 1
+	/usr/local/go/src/testing/testing.go:2101 +0x4c5
+FAIL	example.com/demo/calc	0.004s
+ok  	example.com/demo/strs	(cached)
+?   	example.com/demo/notests	[no test files]
+FAIL	example.com/demo/vetme [build failed]
+FAIL	example.com/demo/broken [build failed]
+FAIL

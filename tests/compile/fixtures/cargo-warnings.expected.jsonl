@@ -1,0 +1,36 @@
+{"text":"   Compiling warny v0.1.0 (/home/user/src/warny)","messages":[],"faces":[]}
+{"text":"warning: unused import: `std::collections::HashMap`","messages":[],"faces":[[0,7,["font-lock-function-name-face"]]]}
+{"text":" --> src/main.rs:1:5","messages":[{"range":[5,20],"rule":"rustc","type":1,"file":"src/main.rs","dir":null,"line":1,"col":5,"end_line":null,"end_col":null}],"faces":[[5,16,["compilation-warning","underline"]],[16,17,["underline"]],[17,18,["compilation-line-number","underline"]],[18,19,["underline"]],[19,20,["compilation-column-number","underline"]]]}
+{"text":"  |","messages":[],"faces":[]}
+{"text":"1 | use std::collections::HashMap;","messages":[{"range":[0,1],"rule":"rustc-refs","type":0,"file":"src/main.rs","dir":null,"line":1,"col":null,"end_line":null,"end_col":null}],"faces":[[0,1,["compilation-line-number","underline"]]]}
+{"text":"  |     ^^^^^^^^^^^^^^^^^^^^^^^^^","messages":[],"faces":[]}
+{"text":"  |","messages":[],"faces":[]}
+{"text":"  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default","messages":[],"faces":[]}
+{"text":"","messages":[],"faces":[]}
+{"text":"warning: use of deprecated function `main::old`: use something else","messages":[],"faces":[[0,7,["font-lock-function-name-face"]]]}
+{"text":"  --> src/main.rs:17:5","messages":[{"range":[6,22],"rule":"rustc","type":1,"file":"src/main.rs","dir":null,"line":17,"col":5,"end_line":null,"end_col":null}],"faces":[[6,17,["compilation-warning","underline"]],[17,18,["underline"]],[18,20,["compilation-line-number","underline"]],[20,21,["underline"]],[21,22,["compilation-column-number","underline"]]]}
+{"text":"   |","messages":[],"faces":[]}
+{"text":"17 |     old();","messages":[{"range":[0,2],"rule":"rustc-refs","type":0,"file":"src/main.rs","dir":null,"line":17,"col":null,"end_line":null,"end_col":null}],"faces":[[0,2,["compilation-line-number","underline"]]]}
+{"text":"   |     ^^^","messages":[],"faces":[]}
+{"text":"   |","messages":[],"faces":[]}
+{"text":"   = note: `#[warn(deprecated)]` on by default","messages":[],"faces":[]}
+{"text":"","messages":[],"faces":[]}
+{"text":"warning: field `y` is never read","messages":[],"faces":[[0,7,["font-lock-function-name-face"]]]}
+{"text":" --> src/main.rs:5:5","messages":[{"range":[5,20],"rule":"rustc","type":1,"file":"src/main.rs","dir":null,"line":5,"col":5,"end_line":null,"end_col":null}],"faces":[[5,16,["compilation-warning","underline"]],[16,17,["underline"]],[17,18,["compilation-line-number","underline"]],[18,19,["underline"]],[19,20,["compilation-column-number","underline"]]]}
+{"text":"  |","messages":[],"faces":[]}
+{"text":"3 | struct Point {","messages":[{"range":[0,1],"rule":"rustc-refs","type":0,"file":"src/main.rs","dir":null,"line":3,"col":null,"end_line":null,"end_col":null}],"faces":[[0,1,["compilation-line-number","underline"]]]}
+{"text":"  |        ----- field in this struct","messages":[],"faces":[]}
+{"text":"4 |     x: i32,","messages":[{"range":[0,1],"rule":"rustc-refs","type":0,"file":"src/main.rs","dir":null,"line":4,"col":null,"end_line":null,"end_col":null}],"faces":[[0,1,["compilation-line-number","underline"]]]}
+{"text":"5 |     y: i32,","messages":[{"range":[0,1],"rule":"rustc-refs","type":0,"file":"src/main.rs","dir":null,"line":5,"col":null,"end_line":null,"end_col":null}],"faces":[[0,1,["compilation-line-number","underline"]]]}
+{"text":"  |     ^","messages":[],"faces":[]}
+{"text":"  |","messages":[],"faces":[]}
+{"text":"  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default","messages":[],"faces":[]}
+{"text":"","messages":[],"faces":[]}
+{"text":"warning: function `unused_helper` is never used","messages":[],"faces":[[0,7,["font-lock-function-name-face"]]]}
+{"text":" --> src/main.rs:8:4","messages":[{"range":[5,20],"rule":"rustc","type":1,"file":"src/main.rs","dir":null,"line":8,"col":4,"end_line":null,"end_col":null}],"faces":[[5,16,["compilation-warning","underline"]],[16,17,["underline"]],[17,18,["compilation-line-number","underline"]],[18,19,["underline"]],[19,20,["compilation-column-number","underline"]]]}
+{"text":"  |","messages":[],"faces":[]}
+{"text":"8 | fn unused_helper() -> i32 {","messages":[{"range":[0,1],"rule":"rustc-refs","type":0,"file":"src/main.rs","dir":null,"line":8,"col":null,"end_line":null,"end_col":null}],"faces":[[0,1,["compilation-line-number","underline"]]]}
+{"text":"  |    ^^^^^^^^^^^^^","messages":[],"faces":[]}
+{"text":"","messages":[],"faces":[]}
+{"text":"warning: `warny` (bin \"warny\") generated 4 warnings (run `cargo fix --bin \"warny\" -p warny` to apply 1 suggestion)","messages":[],"faces":[[0,7,["font-lock-function-name-face"]]]}
+{"text":"    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.05s","messages":[],"faces":[]}

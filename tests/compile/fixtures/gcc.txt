@@ -1,0 +1,25 @@
+;; Real output of gcc 14.2.0 (LANG=en_US.UTF-8): `gcc -Wall -o prog prog.c`
+;; failing to link, `gcc -Wall -c missing.c` with a missing header, and
+;; `gcc -fanalyzer -c analyze.c` with an analyzer path.
+/usr/bin/ld: /tmp/ccAqYWVB.o: in function `main':
+prog.c:(.text+0x5): undefined reference to `helper'
+collect2: error: ld returned 1 exit status
+missing.c:1:10: fatal error: nope.h: No such file or directory
+    1 | #include "nope.h"
+      |          ^~~~~~~~
+compilation terminated.
+analyze.c: In function ‘f’:
+analyze.c:4:16: warning: dereference of NULL ‘q’ [CWE-476] [-Wanalyzer-null-dereference]
+    4 |         return *q + *p;
+      |                ^~
+  ‘f’: events 1-2
+    |
+    |    3 |         int *q = 0;
+    |      |              ^
+    |      |              |
+    |      |              (1) ‘q’ is NULL
+    |    4 |         return *q + *p;
+    |      |                ~~
+    |      |                |
+    |      |                (2) dereference of NULL ‘q’
+    |

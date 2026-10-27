@@ -1,0 +1,88 @@
+;; Real output of `cargo build` (cargo 1.96.0) in a library crate with type,
+;; argument, trait and borrow errors and a warning. TERM=dumb, so no colors.
+;; Paths are rewritten to /home/user/src.
+   Compiling rusty v0.1.0 (/home/user/src/rusty)
+error[E0308]: mismatched types
+ --> src/lib.rs:9:18
+  |
+9 |     let s: i32 = "hello";
+  |            ---   ^^^^^^^ expected `i32`, found `&str`
+  |            |
+  |            expected due to this
+
+error[E0061]: this function takes 2 arguments but 1 argument was supplied
+  --> src/lib.rs:21:5
+   |
+21 |     util::two(1)
+   |     ^^^^^^^^^--- argument #2 of type `i32` is missing
+   |
+note: function defined here
+  --> src/util.rs:1:8
+   |
+ 1 | pub fn two(a: i32, b: i32) -> i32 {
+   |        ^^^         ------
+help: provide the argument
+   |
+21 |     util::two(1, /* i32 */)
+   |                +++++++++++
+
+error[E0277]: a value of type `Vec<i32>` cannot be built from an iterator over elements of type `&{integer}`
+  --> src/lib.rs:25:20
+   |
+25 |     vec![1].iter().collect()
+   |                    ^^^^^^^ value of type `Vec<i32>` cannot be built from `std::iter::Iterator<Item=&{integer}>`
+   |
+help: the trait `FromIterator<&{integer}>` is not implemented for `Vec<i32>`
+      but trait `FromIterator<i32>` is implemented for it
+  --> /rustc/ac68faa20c58cbccd01ee7208bf3b6e93a7d7f96/library/alloc/src/vec/mod.rs:3888:0
+   = help: for that trait implementation, expected `i32`, found `&{integer}`
+note: the method call chain might not have had the expected associated types
+  --> src/lib.rs:25:13
+   |
+25 |     vec![1].iter().collect()
+   |     ------- ^^^^^^ `Iterator::Item` is `&{integer}` here
+   |     |
+   |     this expression has type `Vec<{integer}>`
+note: required by a bound in `std::iter::Iterator::collect`
+  --> /rustc/ac68faa20c58cbccd01ee7208bf3b6e93a7d7f96/library/core/src/iter/traits/iterator.rs:2079:4
+
+error[E0599]: no method named `nope` found for struct `Thing` in the current scope
+  --> src/lib.rs:31:7
+   |
+31 |     t.nope();
+   |       ^^^^ method not found in `Thing`
+   |
+  ::: src/util.rs:5:1
+   |
+ 5 | pub struct Thing;
+   | ---------------- method `nope` not found for this struct
+
+warning: unused variable: `unused`
+ --> src/lib.rs:4:9
+  |
+4 |     let unused = 5;
+  |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_unused`
+  |
+  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+error[E0505]: cannot move out of `v` because it is borrowed
+  --> src/lib.rs:16:10
+   |
+14 |     let v = vec![1];
+   |         - binding `v` declared here
+15 |     let r = &v;
+   |             -- borrow of `v` occurs here
+16 |     drop(v);
+   |          ^ move out of `v` occurs here
+17 |     println!("{}", r[0]);
+   |                    - borrow later used here
+   |
+help: consider cloning the value if the performance cost is acceptable
+   |
+15 |     let r = &v.clone();
+   |               ++++++++
+
+Some errors have detailed explanations: E0061, E0277, E0308, E0505, E0599.
+For more information about an error, try `rustc --explain E0061`.
+warning: `rusty` (lib) generated 1 warning
+error: could not compile `rusty` (lib) due to 5 previous errors; 1 warning emitted

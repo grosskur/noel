@@ -1,0 +1,76 @@
+;; Real output of `make -k` (GNU Make 4.4.1, gcc 14.2.0, LANG=en_US.UTF-8) in a
+;; project whose Makefile runs make -C lib and make -C app: directory
+;; changes, gcc errors, warnings and notes, In function and In file included
+;; from lines, and make errors. Paths are rewritten to /home/user/src.
+make -C lib
+make[1]: Entering directory '/home/user/src/cproj/lib'
+gcc -Wall -Wextra -c util.c
+util.c: In function ‘twice’:
+util.c:6:18: warning: format ‘%s’ expects argument of type ‘char *’, but argument 2 has type ‘int’ [-Wformat=]
+    6 |         printf("%s\n", x);
+      |                 ~^     ~
+      |                  |     |
+      |                  |     int
+      |                  char *
+      |                 %d
+util.c:5:13: warning: unused variable ‘unused’ [-Wunused-variable]
+    5 |         int unused;
+      |             ^~~~~~
+util.c: In function ‘noreturn’:
+util.c:13:24: error: ‘y’ undeclared (first use in this function)
+   13 |                 return y;
+      |                        ^
+util.c:13:24: note: each undeclared identifier is reported only once for each function it appears in
+util.c:14:1: warning: control reaches end of non-void function [-Wreturn-type]
+   14 | }
+      | ^
+make[1]: *** [Makefile:4: util.o] Error 1
+make[1]: Leaving directory '/home/user/src/cproj/lib'
+make: *** [Makefile:4: lib] Error 2
+make -C app
+make[1]: Entering directory '/home/user/src/cproj/app'
+gcc -Wall -c main.c
+In file included from ../lib/util.h:4,
+                 from main.c:1:
+../lib/inner.h:2:9: warning: "LIMIT" redefined
+    2 | #define LIMIT 20
+      |         ^~~~~
+../lib/inner.h:1:9: note: this is the location of the previous definition
+    1 | #define LIMIT 10
+      |         ^~~~~
+../lib/util.h: In function ‘helper’:
+../lib/util.h:7:35: error: ‘y’ undeclared (first use in this function)
+    7 | static int helper(int x) { return y; }
+      |                                   ^
+../lib/util.h:7:35: note: each undeclared identifier is reported only once for each function it appears in
+main.c: In function ‘main’:
+main.c:5:23: error: passing argument 1 of ‘twice’ makes integer from pointer without a cast [-Wint-conversion]
+    5 |         int n = twice("two");
+      |                       ^~~~~
+      |                       |
+      |                       char *
+../lib/util.h:6:15: note: expected ‘int’ but argument is of type ‘char *’
+    6 | int twice(int x);
+      |           ~~~~^
+main.c:6:9: error: implicit declaration of function ‘undeclared’ [-Wimplicit-function-declaration]
+    6 |         undeclared(n);
+      |         ^~~~~~~~~~
+main.c:7:17: error: expected ‘;’ before ‘}’ token
+    7 |         return n
+      |                 ^
+      |                 ;
+    8 | }
+      | ~                
+../lib/util.h: In function ‘helper’:
+../lib/util.h:7:38: warning: control reaches end of non-void function [-Wreturn-type]
+    7 | static int helper(int x) { return y; }
+      |                                      ^
+../lib/util.h: At top level:
+../lib/util.h:7:12: warning: ‘helper’ defined but not used [-Wunused-function]
+    7 | static int helper(int x) { return y; }
+      |            ^~~~~~
+make[1]: *** [Makefile:7: main.o] Error 1
+make[1]: Target 'main' not remade because of errors.
+make[1]: Leaving directory '/home/user/src/cproj/app'
+make: *** [Makefile:7: app] Error 2
+make: Target 'all' not remade because of errors.

@@ -96,6 +96,23 @@ regex-oracle:
     LANG=C.UTF-8 LC_ALL=C.UTF-8 emacs -Q --batch -l tests/regex/record.el \
         tests/regex/corpus.jsonl tests/regex/generated.jsonl
 
+# Record what Emacs 30.1's compilation-mode finds in the output fixtures
+# of tests/compile (design §18, §24.7).
+compile-oracle:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    version=$(emacs --version | head -n 1)
+    if [ "$version" != "GNU Emacs 30.1" ]; then
+        echo "error: the compilation oracle needs GNU Emacs 30.1, found: $version" >&2
+        exit 1
+    fi
+    if [ ! -f ~/.emacs.d/lisp/rust-mode/rust-compile.el ]; then
+        echo "error: the compilation oracle needs rust-mode in ~/.emacs.d/lisp/rust-mode" >&2
+        exit 1
+    fi
+    LANG=C.UTF-8 LC_ALL=C.UTF-8 emacs -Q --batch -l tests/compile/record.el \
+        tests/compile/fixtures/*.txt
+
 oracle-tty pattern="*":
     #!/usr/bin/env bash
     set -euo pipefail

@@ -1,0 +1,20 @@
+{"text":"src/a.ts(12,5): error TS2322: Type 'string' is not assignable to type 'number'.","messages":[{"range":[0,30],"rule":"typescript-tsc-plain","type":2,"file":"src/a.ts","dir":null,"line":12,"col":5,"end_line":null,"end_col":null}],"faces":[[0,8,["compilation-error","underline"]],[8,9,["underline"]],[9,11,["compilation-line-number","underline"]],[11,12,["underline"]],[12,13,["compilation-column-number","underline"]],[13,30,["underline"]]]}
+{"text":"src/lib/user.ts(7,3): error TS2345: Argument of type '{ name: string; }' is not assignable to parameter of type 'User'.","messages":[{"range":[0,36],"rule":"typescript-tsc-plain","type":2,"file":"src/lib/user.ts","dir":null,"line":7,"col":3,"end_line":null,"end_col":null}],"faces":[[0,15,["compilation-error","underline"]],[15,16,["underline"]],[16,17,["compilation-line-number","underline"]],[17,18,["underline"]],[18,19,["compilation-column-number","underline"]],[19,36,["underline"]]]}
+{"text":"  Property 'id' is missing in type '{ name: string; }' but required in type 'User'.","messages":[],"faces":[]}
+{"text":"src/b.ts(3,1): error TS2304: Cannot find name 'foo'.","messages":[{"range":[0,29],"rule":"typescript-tsc-plain","type":2,"file":"src/b.ts","dir":null,"line":3,"col":1,"end_line":null,"end_col":null}],"faces":[[0,8,["compilation-error","underline"]],[8,9,["underline"]],[9,10,["compilation-line-number","underline"]],[10,11,["underline"]],[11,12,["compilation-column-number","underline"]],[12,29,["underline"]]]}
+{"text":"src/a.ts:12:5 - error TS2322: Type 'string' is not assignable to type 'number'.","messages":[{"range":[0,14],"rule":"gnu","type":2,"file":"src/a.ts","dir":null,"line":12,"col":null,"end_line":null,"end_col":null}],"faces":[[0,8,["font-lock-function-name-face"]],[8,9,["underline"]],[9,11,["compilation-line-number","underline"]],[11,14,["underline"]]]}
+{"text":"","messages":[],"faces":[]}
+{"text":"12     let x: number = \"hello\";","messages":[],"faces":[]}
+{"text":"       ~","messages":[],"faces":[]}
+{"text":"","messages":[],"faces":[]}
+{"text":"src/b.ts:3:1 - error TS2304: Cannot find name 'foo'.","messages":[{"range":[0,13],"rule":"gnu","type":2,"file":"src/b.ts","dir":null,"line":3,"col":null,"end_line":null,"end_col":null}],"faces":[[0,8,["font-lock-function-name-face"]],[8,9,["underline"]],[9,10,["compilation-line-number","underline"]],[10,13,["underline"]]]}
+{"text":"","messages":[],"faces":[]}
+{"text":"3 foo();","messages":[],"faces":[]}
+{"text":"  ~~~","messages":[],"faces":[]}
+{"text":"","messages":[],"faces":[]}
+{"text":"","messages":[],"faces":[]}
+{"text":"Found 2 errors in 2 files.","messages":[],"faces":[]}
+{"text":"","messages":[],"faces":[]}
+{"text":"Errors  Files","messages":[],"faces":[]}
+{"text":"     1  src/a.ts:12","messages":[],"faces":[]}
+{"text":"     1  src/b.ts:3","messages":[],"faces":[]}

@@ -1,0 +1,9 @@
+;; Real output of `go vet ./...` (go 1.26.4) at the root of a module, with
+;; vet findings and, under a `# package` line, a type error vet reports.
+vetme/vetme.go:19:2: self-assignment of x
+vetme/vetme.go:12:14: Copy passes lock by value: sync.Mutex
+vetme/vetme.go:13:7: assignment copies lock value to m: sync.Mutex
+vetme/vetme.go:14:6: assignment copies lock value to _: sync.Mutex
+vetme/vetme.go:9:14: fmt.Printf format %d has arg name of wrong type string
+# example.com/demo/broken
+vet: broken/broken.go:10:17: cannot use 5 (untyped int constant) as string value in variable declaration

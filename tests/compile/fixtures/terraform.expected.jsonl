@@ -1,0 +1,20 @@
+{"text":"╷","messages":[],"faces":[]}
+{"text":"│ Error: Unsupported argument","messages":[],"faces":[]}
+{"text":"│ ","messages":[],"faces":[]}
+{"text":"│   on main.tf line 12, in resource \"aws_instance\" \"web\":","messages":[],"faces":[]}
+{"text":"│   12:   instance_typo = \"t2.micro\"","messages":[],"faces":[]}
+{"text":"│ ","messages":[],"faces":[]}
+{"text":"│ An argument named \"instance_typo\" is not expected here. Did you mean","messages":[],"faces":[]}
+{"text":"│ \"instance_type\"?","messages":[],"faces":[]}
+{"text":"╵","messages":[],"faces":[]}
+{"text":"╷","messages":[],"faces":[]}
+{"text":"│ Warning: Argument is deprecated","messages":[],"faces":[]}
+{"text":"│ ","messages":[],"faces":[]}
+{"text":"│   with aws_s3_bucket.logs,","messages":[],"faces":[]}
+{"text":"│   on network.tf line 4, in resource \"aws_s3_bucket\" \"logs\":","messages":[],"faces":[]}
+{"text":"│    4:   acl    = \"private\"","messages":[],"faces":[]}
+{"text":"│ ","messages":[],"faces":[]}
+{"text":"│ Use the aws_s3_bucket_acl resource instead","messages":[],"faces":[]}
+{"text":"╵","messages":[],"faces":[]}
+{"text":"main.tf","messages":[],"faces":[]}
+{"text":"modules/vpc/outputs.tf","messages":[],"faces":[]}

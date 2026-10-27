@@ -1,0 +1,8 @@
+;; Real output of `go build ./...` (go 1.26.4) at the root of a module whose
+;; package broken has type errors. Columns are bytes, with a tab as one.
+# example.com/demo/broken
+broken/broken.go:5:2: "os" imported and not used
+broken/broken.go:9:2: declared and not used: x
+broken/broken.go:10:17: cannot use 5 (untyped int constant) as string value in variable declaration
+broken/broken.go:11:6: undefined: fmt.Printn
+broken/broken.go:12:9: cannot use "done" (untyped string constant) as int value in return statement

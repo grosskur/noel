@@ -1,0 +1,24 @@
+;; Not captured: tsc is not installed here. Written from TypeScript 5's
+;; documented output formats: `tsc --noEmit` writing to a pipe (the plain
+;; format, which a compilation buffer gets), then `tsc --noEmit --pretty`
+;; with colors off.
+src/a.ts(12,5): error TS2322: Type 'string' is not assignable to type 'number'.
+src/lib/user.ts(7,3): error TS2345: Argument of type '{ name: string; }' is not assignable to parameter of type 'User'.
+  Property 'id' is missing in type '{ name: string; }' but required in type 'User'.
+src/b.ts(3,1): error TS2304: Cannot find name 'foo'.
+src/a.ts:12:5 - error TS2322: Type 'string' is not assignable to type 'number'.
+
+12     let x: number = "hello";
+       ~
+
+src/b.ts:3:1 - error TS2304: Cannot find name 'foo'.
+
+3 foo();
+  ~~~
+
+
+Found 2 errors in 2 files.
+
+Errors  Files
+     1  src/a.ts:12
+     1  src/b.ts:3

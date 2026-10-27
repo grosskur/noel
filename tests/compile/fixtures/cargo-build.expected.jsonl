@@ -1,0 +1,85 @@
+{"text":"   Compiling rusty v0.1.0 (/home/user/src/rusty)","messages":[],"faces":[]}
+{"text":"error[E0308]: mismatched types","messages":[],"faces":[]}
+{"text":" --> src/lib.rs:9:18","messages":[{"range":[5,20],"rule":"rustc","type":2,"file":"src/lib.rs","dir":null,"line":9,"col":18,"end_line":null,"end_col":null}],"faces":[[5,15,["compilation-error","underline"]],[15,16,["underline"]],[16,17,["compilation-line-number","underline"]],[17,18,["underline"]],[18,20,["compilation-column-number","underline"]]]}
+{"text":"  |","messages":[],"faces":[]}
+{"text":"9 |     let s: i32 = \"hello\";","messages":[{"range":[0,1],"rule":"rustc-refs","type":0,"file":"src/lib.rs","dir":null,"line":9,"col":null,"end_line":null,"end_col":null}],"faces":[[0,1,["compilation-line-number","underline"]]]}
+{"text":"  |            ---   ^^^^^^^ expected `i32`, found `&str`","messages":[],"faces":[]}
+{"text":"  |            |","messages":[],"faces":[]}
+{"text":"  |            expected due to this","messages":[],"faces":[]}
+{"text":"","messages":[],"faces":[]}
+{"text":"error[E0061]: this function takes 2 arguments but 1 argument was supplied","messages":[],"faces":[]}
+{"text":"  --> src/lib.rs:21:5","messages":[{"range":[6,21],"rule":"rustc","type":2,"file":"src/lib.rs","dir":null,"line":21,"col":5,"end_line":null,"end_col":null}],"faces":[[6,16,["compilation-error","underline"]],[16,17,["underline"]],[17,19,["compilation-line-number","underline"]],[19,20,["underline"]],[20,21,["compilation-column-number","underline"]]]}
+{"text":"   |","messages":[],"faces":[]}
+{"text":"21 |     util::two(1)","messages":[{"range":[0,2],"rule":"rustc-refs","type":0,"file":"src/lib.rs","dir":null,"line":21,"col":null,"end_line":null,"end_col":null}],"faces":[[0,2,["compilation-line-number","underline"]]]}
+{"text":"   |     ^^^^^^^^^--- argument #2 of type `i32` is missing","messages":[],"faces":[]}
+{"text":"   |","messages":[],"faces":[]}
+{"text":"note: function defined here","messages":[],"faces":[[0,4,["font-lock-function-name-face"]]]}
+{"text":"  --> src/util.rs:1:8","messages":[{"range":[6,21],"rule":"rustc","type":0,"file":"src/util.rs","dir":null,"line":1,"col":8,"end_line":null,"end_col":null}],"faces":[[6,17,["compilation-info","underline"]],[17,18,["underline"]],[18,19,["compilation-line-number","underline"]],[19,20,["underline"]],[20,21,["compilation-column-number","underline"]]]}
+{"text":"   |","messages":[],"faces":[]}
+{"text":" 1 | pub fn two(a: i32, b: i32) -> i32 {","messages":[],"faces":[]}
+{"text":"   |        ^^^         ------","messages":[],"faces":[]}
+{"text":"help: provide the argument","messages":[],"faces":[[0,4,["font-lock-function-name-face"]]]}
+{"text":"   |","messages":[],"faces":[]}
+{"text":"21 |     util::two(1, /* i32 */)","messages":[{"range":[0,2],"rule":"rustc-refs","type":0,"file":"src/util.rs","dir":null,"line":21,"col":null,"end_line":null,"end_col":null}],"faces":[[0,2,["compilation-line-number","underline"]]]}
+{"text":"   |                +++++++++++","messages":[],"faces":[]}
+{"text":"","messages":[],"faces":[]}
+{"text":"error[E0277]: a value of type `Vec<i32>` cannot be built from an iterator over elements of type `&{integer}`","messages":[],"faces":[]}
+{"text":"  --> src/lib.rs:25:20","messages":[{"range":[6,22],"rule":"rustc","type":2,"file":"src/lib.rs","dir":null,"line":25,"col":20,"end_line":null,"end_col":null}],"faces":[[6,16,["compilation-error","underline"]],[16,17,["underline"]],[17,19,["compilation-line-number","underline"]],[19,20,["underline"]],[20,22,["compilation-column-number","underline"]]]}
+{"text":"   |","messages":[],"faces":[]}
+{"text":"25 |     vec![1].iter().collect()","messages":[{"range":[0,2],"rule":"rustc-refs","type":0,"file":"src/lib.rs","dir":null,"line":25,"col":null,"end_line":null,"end_col":null}],"faces":[[0,2,["compilation-line-number","underline"]]]}
+{"text":"   |                    ^^^^^^^ value of type `Vec<i32>` cannot be built from `std::iter::Iterator<Item=&{integer}>`","messages":[],"faces":[]}
+{"text":"   |","messages":[],"faces":[]}
+{"text":"help: the trait `FromIterator<&{integer}>` is not implemented for `Vec<i32>`","messages":[],"faces":[[0,4,["font-lock-function-name-face"]]]}
+{"text":"      but trait `FromIterator<i32>` is implemented for it","messages":[],"faces":[]}
+{"text":"  --> /rustc/ac68faa20c58cbccd01ee7208bf3b6e93a7d7f96/library/alloc/src/vec/mod.rs:3888:0","messages":[],"faces":[]}
+{"text":"   = help: for that trait implementation, expected `i32`, found `&{integer}`","messages":[],"faces":[]}
+{"text":"note: the method call chain might not have had the expected associated types","messages":[],"faces":[[0,4,["font-lock-function-name-face"]]]}
+{"text":"  --> src/lib.rs:25:13","messages":[{"range":[6,22],"rule":"rustc","type":0,"file":"src/lib.rs","dir":null,"line":25,"col":13,"end_line":null,"end_col":null}],"faces":[[6,16,["compilation-info","underline"]],[16,17,["underline"]],[17,19,["compilation-line-number","underline"]],[19,20,["underline"]],[20,22,["compilation-column-number","underline"]]]}
+{"text":"   |","messages":[],"faces":[]}
+{"text":"25 |     vec![1].iter().collect()","messages":[{"range":[0,2],"rule":"rustc-refs","type":0,"file":"src/lib.rs","dir":null,"line":25,"col":null,"end_line":null,"end_col":null}],"faces":[[0,2,["compilation-line-number","underline"]]]}
+{"text":"   |     ------- ^^^^^^ `Iterator::Item` is `&{integer}` here","messages":[],"faces":[]}
+{"text":"   |     |","messages":[],"faces":[]}
+{"text":"   |     this expression has type `Vec<{integer}>`","messages":[],"faces":[]}
+{"text":"note: required by a bound in `std::iter::Iterator::collect`","messages":[],"faces":[[0,4,["font-lock-function-name-face"]]]}
+{"text":"  --> /rustc/ac68faa20c58cbccd01ee7208bf3b6e93a7d7f96/library/core/src/iter/traits/iterator.rs:2079:4","messages":[{"range":[6,101],"rule":"rustc","type":0,"file":"/rustc/ac68faa20c58cbccd01ee7208bf3b6e93a7d7f96/library/core/src/iter/traits/iterator.rs","dir":null,"line":2079,"col":4,"end_line":null,"end_col":null}],"faces":[[6,94,["compilation-info","underline"]],[94,95,["underline"]],[95,99,["compilation-line-number","underline"]],[99,100,["underline"]],[100,101,["compilation-column-number","underline"]]]}
+{"text":"","messages":[],"faces":[]}
+{"text":"error[E0599]: no method named `nope` found for struct `Thing` in the current scope","messages":[],"faces":[]}
+{"text":"  --> src/lib.rs:31:7","messages":[{"range":[6,21],"rule":"rustc","type":2,"file":"src/lib.rs","dir":null,"line":31,"col":7,"end_line":null,"end_col":null}],"faces":[[6,16,["compilation-error","underline"]],[16,17,["underline"]],[17,19,["compilation-line-number","underline"]],[19,20,["underline"]],[20,21,["compilation-column-number","underline"]]]}
+{"text":"   |","messages":[],"faces":[]}
+{"text":"31 |     t.nope();","messages":[{"range":[0,2],"rule":"rustc-refs","type":0,"file":"src/lib.rs","dir":null,"line":31,"col":null,"end_line":null,"end_col":null}],"faces":[[0,2,["compilation-line-number","underline"]]]}
+{"text":"   |       ^^^^ method not found in `Thing`","messages":[],"faces":[]}
+{"text":"   |","messages":[],"faces":[]}
+{"text":"  ::: src/util.rs:5:1","messages":[{"range":[6,21],"rule":"rustc-colon","type":0,"file":"src/util.rs","dir":null,"line":5,"col":1,"end_line":null,"end_col":null}],"faces":[[6,17,["compilation-info","underline"]],[17,18,["underline"]],[18,19,["compilation-line-number","underline"]],[19,20,["underline"]],[20,21,["compilation-column-number","underline"]]]}
+{"text":"   |","messages":[],"faces":[]}
+{"text":" 5 | pub struct Thing;","messages":[],"faces":[]}
+{"text":"   | ---------------- method `nope` not found for this struct","messages":[],"faces":[]}
+{"text":"","messages":[],"faces":[]}
+{"text":"warning: unused variable: `unused`","messages":[],"faces":[[0,7,["font-lock-function-name-face"]]]}
+{"text":" --> src/lib.rs:4:9","messages":[{"range":[5,19],"rule":"rustc","type":1,"file":"src/lib.rs","dir":null,"line":4,"col":9,"end_line":null,"end_col":null}],"faces":[[5,15,["compilation-warning","underline"]],[15,16,["underline"]],[16,17,["compilation-line-number","underline"]],[17,18,["underline"]],[18,19,["compilation-column-number","underline"]]]}
+{"text":"  |","messages":[],"faces":[]}
+{"text":"4 |     let unused = 5;","messages":[{"range":[0,1],"rule":"rustc-refs","type":0,"file":"src/lib.rs","dir":null,"line":4,"col":null,"end_line":null,"end_col":null}],"faces":[[0,1,["compilation-line-number","underline"]]]}
+{"text":"  |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_unused`","messages":[],"faces":[]}
+{"text":"  |","messages":[],"faces":[]}
+{"text":"  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default","messages":[],"faces":[]}
+{"text":"","messages":[],"faces":[]}
+{"text":"error[E0505]: cannot move out of `v` because it is borrowed","messages":[],"faces":[]}
+{"text":"  --> src/lib.rs:16:10","messages":[{"range":[6,22],"rule":"rustc","type":2,"file":"src/lib.rs","dir":null,"line":16,"col":10,"end_line":null,"end_col":null}],"faces":[[6,16,["compilation-error","underline"]],[16,17,["underline"]],[17,19,["compilation-line-number","underline"]],[19,20,["underline"]],[20,22,["compilation-column-number","underline"]]]}
+{"text":"   |","messages":[],"faces":[]}
+{"text":"14 |     let v = vec![1];","messages":[{"range":[0,2],"rule":"rustc-refs","type":0,"file":"src/lib.rs","dir":null,"line":14,"col":null,"end_line":null,"end_col":null}],"faces":[[0,2,["compilation-line-number","underline"]]]}
+{"text":"   |         - binding `v` declared here","messages":[],"faces":[]}
+{"text":"15 |     let r = &v;","messages":[{"range":[0,2],"rule":"rustc-refs","type":0,"file":"src/lib.rs","dir":null,"line":15,"col":null,"end_line":null,"end_col":null}],"faces":[[0,2,["compilation-line-number","underline"]]]}
+{"text":"   |             -- borrow of `v` occurs here","messages":[],"faces":[]}
+{"text":"16 |     drop(v);","messages":[{"range":[0,2],"rule":"rustc-refs","type":0,"file":"src/lib.rs","dir":null,"line":16,"col":null,"end_line":null,"end_col":null}],"faces":[[0,2,["compilation-line-number","underline"]]]}
+{"text":"   |          ^ move out of `v` occurs here","messages":[],"faces":[]}
+{"text":"17 |     println!(\"{}\", r[0]);","messages":[{"range":[0,2],"rule":"rustc-refs","type":0,"file":"src/lib.rs","dir":null,"line":17,"col":null,"end_line":null,"end_col":null}],"faces":[[0,2,["compilation-line-number","underline"]]]}
+{"text":"   |                    - borrow later used here","messages":[],"faces":[]}
+{"text":"   |","messages":[],"faces":[]}
+{"text":"help: consider cloning the value if the performance cost is acceptable","messages":[],"faces":[[0,4,["font-lock-function-name-face"]]]}
+{"text":"   |","messages":[],"faces":[]}
+{"text":"15 |     let r = &v.clone();","messages":[{"range":[0,2],"rule":"rustc-refs","type":0,"file":"src/lib.rs","dir":null,"line":15,"col":null,"end_line":null,"end_col":null}],"faces":[[0,2,["compilation-line-number","underline"]]]}
+{"text":"   |               ++++++++","messages":[],"faces":[]}
+{"text":"","messages":[],"faces":[]}
+{"text":"Some errors have detailed explanations: E0061, E0277, E0308, E0505, E0599.","messages":[],"faces":[]}
+{"text":"For more information about an error, try `rustc --explain E0061`.","messages":[],"faces":[]}
+{"text":"warning: `rusty` (lib) generated 1 warning","messages":[],"faces":[[0,7,["font-lock-function-name-face"]]]}
+{"text":"error: could not compile `rusty` (lib) due to 5 previous errors; 1 warning emitted","messages":[],"faces":[[0,5,["font-lock-function-name-face"]]]}

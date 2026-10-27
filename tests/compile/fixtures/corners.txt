@@ -1,0 +1,86 @@
+;; Not tool output: lines written to exercise the corners of the rules
+;; gmacs reproduces (gnu's severities, ranges, program names and file
+;; names; directory tracking; gmake, gcc-include and clang-include; the -o
+;; keyword; rustc's header lines).
+foo.c:12: error: no column
+foo.c:12:5: Error: capitalized
+foo.c:12:5:  warning: two spaces
+foo.c:12:5: Warning: capitalized warning
+foo.py:3: FutureWarning: deprecated
+foo.py:3: RuntimeWarning: overflow
+foo.c:1: W: short warning
+foo.c:1: I: short info
+foo.c:3:5: Info: something
+foo.c:3:5: information: lowercase
+foo.cc:10:3:   required from here
+foo.cc:10:3: instantiated from here
+foo.cc:10:3: note: candidate
+foo.c:1-3: line range
+foo.c:1-3.4: line range with end column
+foo.c:1.2-3.4: dotted range
+foo.c:1.2-3: column range
+foo.c:1:2-5: column to end column
+foo.c:7:3-2.9: column to end line and column
+foo.c:1: [ skipping 5 instantiation contexts ]
+foo.c:10:30 x no colon after the column
+12:30:45 not a location
+2024-01-02 12:30:45 log line
+1foo.c:3: digits then letters
+123:45: digits only
+file with spaces.c:3:4: spaces
+file -name.c:3:4: space dash
+a:b.c:3: colon inside
+program: foo.c:3:4: with a program
+prog-name.v2: foo.c:3: dotted program
+prog:foo.c:3: program without a space
+    | foo.c:3:4: analyzer indentation
+foo.c:3:4:5: three numbers
+foo.c:3: 123 starts with digits
+foo.c:3:12x
+foo.c:3:
+foo.c:3:1234
+/abs/path/foo.c:3:4: absolute
+~/foo.c:3:4: home
+/bin/sh: 1: foo: not found
+bin/sh: 1: relative shell
+sh: 1: foo: not found
+make[2]: Entering directory `/old/style'
+make[2]: Leaving directory `/old/style'
+make: Entering directory '/a'
+make: Entering directory '/a/b'
+x.c:1:1: error: nested
+/abs.c:1:1: error: absolute inside
+make: Leaving directory '/a/b'
+y.c:1:1: error: back in /a
+make: Leaving directory '/a'
+z.c:1:1: error: outside
+make: Leaving directory '/never/entered'
+w.c:1:1: error: after too many leaves
+make: *** [Makefile:12: target with: colon] Error 1
+make: *** No rule to make target 'foo'.  Stop.
+make: *** [sub/Makefile:3: all] Interrupt
+make: *** [Makefile:3: a] Error 1 [x]
+In file included from /usr/include/stdio.h:28:3,
+                 from foo.c:1:
+In file included from foo.h:2:
+	from foo.c:2,
+In file included from foo.h:3:4:
+In file included from foo.h:3 x
+gcc -o out/prog main.c --output=x -outfile y
+cc -c x.c -o x.o && ld --o z -o= -o
+gcc -o main.o: weird
+error[E0425]: cannot find value `x` in this scope
+note: a header --> src/x.rs:1:2
+  --> src/y.rs:3:4
+warning: one header
+error: a later header
+  --> src/z.rs:5:6
+note: header with an arrow that is not a location
+  --> nowhere
+  --> src/w.rs:7:8
+12 | in w.rs
+error: x.rs:1:2 is not rustc
+./build.sh: line 3: foo: command not found
+/bin/bash: line 1: bar: command not found
+x: line 2
+   7:   12: gcov line

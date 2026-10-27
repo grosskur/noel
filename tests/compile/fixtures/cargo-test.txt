@@ -1,0 +1,41 @@
+;; Real output of `cargo test` (cargo 1.96.0) with three failing tests, one
+;; panicking in the library code. Paths are rewritten to /home/user/src.
+   Compiling testy v0.1.0 (/home/user/src/testy)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running unittests src/lib.rs (target/debug/deps/testy-d2a9f80346f6312d)
+
+running 4 tests
+test tests::passes ... ok
+test tests::explicit ... FAILED
+test tests::adds ... FAILED
+test tests::parses ... FAILED
+
+failures:
+
+---- tests::explicit stdout ----
+
+thread 'tests::explicit' (1037614) panicked at src/lib.rs:30:9:
+add(0, 0) was 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- tests::adds stdout ----
+
+thread 'tests::adds' (1037613) panicked at src/lib.rs:15:9:
+assertion `left == right` failed
+  left: 4
+ right: 3
+
+---- tests::parses stdout ----
+
+thread 'tests::parses' (1037615) panicked at src/lib.rs:6:15:
+called `Result::unwrap()` on an `Err` value: ParseIntError { kind: InvalidDigit }
+
+
+failures:
+    tests::adds
+    tests::explicit
+    tests::parses
+
+test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--lib`

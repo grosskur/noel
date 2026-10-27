@@ -1,0 +1,20 @@
+{"text":"=== RUN   TestUp","messages":[],"faces":[]}
+{"text":"--- PASS: TestUp (0.00s)","messages":[],"faces":[]}
+{"text":"PASS","messages":[],"faces":[]}
+{"text":"ok  \texample.com/demo/strs\t0.002s","messages":[],"faces":[]}
+{"text":"=== RUN   TestAdd","messages":[],"faces":[]}
+{"text":"    calc_test.go:7: Add(1, 2) = 4, want 3","messages":[],"faces":[]}
+{"text":"--- FAIL: TestAdd (0.00s)","messages":[],"faces":[]}
+{"text":"=== RUN   TestTable","messages":[],"faces":[]}
+{"text":"=== RUN   TestTable/zero","messages":[],"faces":[]}
+{"text":"    calc_test.go:22: Add(0, 0) = 1, want 0","messages":[],"faces":[]}
+{"text":"        second line","messages":[],"faces":[]}
+{"text":"=== RUN   TestTable/one","messages":[],"faces":[]}
+{"text":"    calc_test.go:22: Add(1, 0) = 2, want 1","messages":[],"faces":[]}
+{"text":"        second line","messages":[],"faces":[]}
+{"text":"--- FAIL: TestTable (0.00s)","messages":[],"faces":[]}
+{"text":"    --- FAIL: TestTable/zero (0.00s)","messages":[],"faces":[]}
+{"text":"    --- FAIL: TestTable/one (0.00s)","messages":[],"faces":[]}
+{"text":"FAIL","messages":[],"faces":[]}
+{"text":"FAIL\texample.com/demo/calc\t0.002s","messages":[],"faces":[]}
+{"text":"FAIL","messages":[],"faces":[]}

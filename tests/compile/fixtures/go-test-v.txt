@@ -1,0 +1,22 @@
+;; Real output of `go test -v ./strs ./calc -run 'TestUp|TestAdd|TestTable'`
+;; (go 1.26.4), where test messages come before the --- FAIL lines.
+=== RUN   TestUp
+--- PASS: TestUp (0.00s)
+PASS
+ok  	example.com/demo/strs	0.002s
+=== RUN   TestAdd
+    calc_test.go:7: Add(1, 2) = 4, want 3
+--- FAIL: TestAdd (0.00s)
+=== RUN   TestTable
+=== RUN   TestTable/zero
+    calc_test.go:22: Add(0, 0) = 1, want 0
+        second line
+=== RUN   TestTable/one
+    calc_test.go:22: Add(1, 0) = 2, want 1
+        second line
+--- FAIL: TestTable (0.00s)
+    --- FAIL: TestTable/zero (0.00s)
+    --- FAIL: TestTable/one (0.00s)
+FAIL
+FAIL	example.com/demo/calc	0.002s
+FAIL

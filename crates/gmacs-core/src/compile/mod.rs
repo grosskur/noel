@@ -1,8 +1,9 @@
 //! Compilation (design §18): `M-x compile`, the `*compilation*` buffer,
-//! and moving through the messages in it.
+//! reading the messages in its output, and moving through them.
 
 pub mod mode;
 pub mod nav;
+pub mod patterns;
 
 pub use mode::{
     BUFFER, Compilation, compilation_buffer, compilation_start, filter, insert_output,

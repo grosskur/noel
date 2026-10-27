@@ -1,0 +1,10 @@
+{"text":"-*- mode: compilation; default-directory: \"~/src/demo/\" -*-","messages":[],"faces":[]}
+{"text":"Compilation started at Mon Oct 26 19:47:12","messages":[],"faces":[]}
+{"text":"","messages":[],"faces":[]}
+{"text":"make -k ","messages":[],"faces":[]}
+{"text":"Compilation finished at Mon Oct 26 19:47:13, duration 0.52 s","messages":[],"faces":[[12,20,["compilation-info"]]]}
+{"text":"Compilation exited abnormally with code 2 at Mon Oct 26 19:47:13, duration 1.07 s","messages":[],"faces":[[12,29,["compilation-error"]],[40,41,["compilation-error"]]]}
+{"text":"Compilation interrupt at Mon Oct 26 19:47:20, duration 8.3 s","messages":[],"faces":[[12,21,["compilation-error"]]]}
+{"text":"Compilation killed at Mon Oct 26 19:48:17, duration 0:01:05","messages":[],"faces":[[12,18,["compilation-error"]]]}
+{"text":"Compilation terminated at Mon Oct 26 19:47:13, duration 0.01 s","messages":[],"faces":[[12,22,["compilation-error"]]]}
+{"text":"Compilation segmentation fault (core dumped) at Mon Oct 26 19:47:13, duration 0.03 s","messages":[],"faces":[[12,30,["compilation-error"]]]}

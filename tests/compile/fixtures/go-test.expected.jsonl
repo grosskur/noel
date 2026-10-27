@@ -1,0 +1,41 @@
+{"text":"# example.com/demo/broken","messages":[],"faces":[]}
+{"text":"broken/broken.go:5:2: \"os\" imported and not used","messages":[{"range":[0,22],"rule":"gnu","type":2,"file":"broken/broken.go","dir":null,"line":5,"col":2,"end_line":null,"end_col":null}],"faces":[[0,16,["font-lock-function-name-face"]],[16,17,["underline"]],[17,18,["compilation-line-number","underline"]],[18,19,["underline"]],[19,20,["compilation-column-number","underline"]],[20,22,["underline"]]]}
+{"text":"broken/broken.go:9:2: declared and not used: x","messages":[{"range":[0,22],"rule":"gnu","type":2,"file":"broken/broken.go","dir":null,"line":9,"col":2,"end_line":null,"end_col":null}],"faces":[[0,16,["font-lock-function-name-face"]],[16,17,["underline"]],[17,18,["compilation-line-number","underline"]],[18,19,["underline"]],[19,20,["compilation-column-number","underline"]],[20,22,["underline"]]]}
+{"text":"broken/broken.go:10:17: cannot use 5 (untyped int constant) as string value in variable declaration","messages":[{"range":[0,24],"rule":"gnu","type":2,"file":"broken/broken.go","dir":null,"line":10,"col":17,"end_line":null,"end_col":null}],"faces":[[0,16,["font-lock-function-name-face"]],[16,17,["underline"]],[17,19,["compilation-line-number","underline"]],[19,20,["underline"]],[20,22,["compilation-column-number","underline"]],[22,24,["underline"]]]}
+{"text":"broken/broken.go:11:6: undefined: fmt.Printn","messages":[{"range":[0,23],"rule":"gnu","type":2,"file":"broken/broken.go","dir":null,"line":11,"col":6,"end_line":null,"end_col":null}],"faces":[[0,16,["font-lock-function-name-face"]],[16,17,["underline"]],[17,19,["compilation-line-number","underline"]],[19,20,["underline"]],[20,21,["compilation-column-number","underline"]],[21,23,["underline"]]]}
+{"text":"broken/broken.go:12:9: cannot use \"done\" (untyped string constant) as int value in return statement","messages":[{"range":[0,23],"rule":"gnu","type":2,"file":"broken/broken.go","dir":null,"line":12,"col":9,"end_line":null,"end_col":null}],"faces":[[0,16,["font-lock-function-name-face"]],[16,17,["underline"]],[17,19,["compilation-line-number","underline"]],[19,20,["underline"]],[20,21,["compilation-column-number","underline"]],[21,23,["underline"]]]}
+{"text":"# example.com/demo/vetme","messages":[],"faces":[]}
+{"text":"vetme/vetme.go:9:14: fmt.Printf format %d has arg name of wrong type string","messages":[{"range":[0,21],"rule":"gnu","type":2,"file":"vetme/vetme.go","dir":null,"line":9,"col":14,"end_line":null,"end_col":null}],"faces":[[0,14,["font-lock-function-name-face"]],[14,15,["underline"]],[15,16,["compilation-line-number","underline"]],[16,17,["underline"]],[17,19,["compilation-column-number","underline"]],[19,21,["underline"]]]}
+{"text":"--- FAIL: TestAdd (0.00s)","messages":[],"faces":[]}
+{"text":"    calc_test.go:7: Add(1, 2) = 4, want 3","messages":[],"faces":[]}
+{"text":"--- FAIL: TestTable (0.00s)","messages":[],"faces":[]}
+{"text":"    --- FAIL: TestTable/zero (0.00s)","messages":[],"faces":[]}
+{"text":"        calc_test.go:22: Add(0, 0) = 1, want 0","messages":[{"range":[0,23],"rule":"cucumber","type":2,"file":"  calc_test.go","dir":null,"line":22,"col":null,"end_line":null,"end_col":null}],"faces":[[0,6,["underline"]],[6,20,["compilation-error","underline"]],[20,21,["underline"]],[21,23,["compilation-line-number","underline"]]]}
+{"text":"            second line","messages":[],"faces":[]}
+{"text":"    --- FAIL: TestTable/one (0.00s)","messages":[],"faces":[]}
+{"text":"        calc_test.go:22: Add(1, 0) = 2, want 1","messages":[{"range":[0,23],"rule":"cucumber","type":2,"file":"  calc_test.go","dir":null,"line":22,"col":null,"end_line":null,"end_col":null}],"faces":[[0,6,["underline"]],[6,20,["compilation-error","underline"]],[20,21,["underline"]],[21,23,["compilation-line-number","underline"]]]}
+{"text":"            second line","messages":[],"faces":[]}
+{"text":"--- FAIL: TestDiv (0.00s)","messages":[],"faces":[]}
+{"text":"panic: runtime error: integer divide by zero [recovered, repanicked]","messages":[],"faces":[[0,5,["font-lock-function-name-face"]]]}
+{"text":"","messages":[],"faces":[]}
+{"text":"goroutine 11 [running]:","messages":[],"faces":[]}
+{"text":"testing.tRunner.func1.2({0x55b7c0, 0x6d2c80})","messages":[],"faces":[]}
+{"text":"\t/usr/local/go/src/testing/testing.go:1974 +0x232","messages":[],"faces":[]}
+{"text":"testing.tRunner.func1()","messages":[],"faces":[]}
+{"text":"\t/usr/local/go/src/testing/testing.go:1977 +0x349","messages":[],"faces":[]}
+{"text":"panic({0x55b7c0?, 0x6d2c80?})","messages":[],"faces":[]}
+{"text":"\t/usr/local/go/src/runtime/panic.go:860 +0x13a","messages":[],"faces":[]}
+{"text":"example.com/demo/calc.Div(...)","messages":[],"faces":[]}
+{"text":"\t/home/user/src/gomod/calc/calc.go:10","messages":[],"faces":[]}
+{"text":"example.com/demo/calc.TestDiv(0x1c238dee6b48?)","messages":[],"faces":[]}
+{"text":"\t/home/user/src/gomod/calc/calc_test.go:29 +0xa","messages":[],"faces":[]}
+{"text":"testing.tRunner(0x1c238dee6b48, 0x594048)","messages":[],"faces":[]}
+{"text":"\t/usr/local/go/src/testing/testing.go:2036 +0xea","messages":[],"faces":[]}
+{"text":"created by testing.(*T).Run in goroutine 1","messages":[],"faces":[]}
+{"text":"\t/usr/local/go/src/testing/testing.go:2101 +0x4c5","messages":[],"faces":[]}
+{"text":"FAIL\texample.com/demo/calc\t0.004s","messages":[],"faces":[]}
+{"text":"ok  \texample.com/demo/strs\t(cached)","messages":[],"faces":[]}
+{"text":"?   \texample.com/demo/notests\t[no test files]","messages":[],"faces":[]}
+{"text":"FAIL\texample.com/demo/vetme [build failed]","messages":[],"faces":[]}
+{"text":"FAIL\texample.com/demo/broken [build failed]","messages":[],"faces":[]}
+{"text":"FAIL","messages":[],"faces":[]}

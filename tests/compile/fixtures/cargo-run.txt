@@ -1,0 +1,27 @@
+;; Real output of `RUST_BACKTRACE=1 cargo run` (cargo 1.96.0) for a program
+;; that prints with dbg! and then panics, with a stack backtrace. Paths are
+;; rewritten to /home/user/src.
+   Compiling runny v0.1.0 (/home/user/src/runny)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.12s
+     Running `target/debug/runny`
+[src/main.rs:6:13] parse("12") = 12
+[src/main.rs:7:5] n * 2 = 24
+
+thread 'main' (1067582) panicked at src/main.rs:2:15:
+a number: ParseIntError { kind: InvalidDigit }
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/ac68faa20c58cbccd01ee7208bf3b6e93a7d7f96/library/std/src/panicking.rs:689:5
+   1: core::panicking::panic_fmt
+             at /rustc/ac68faa20c58cbccd01ee7208bf3b6e93a7d7f96/library/core/src/panicking.rs:80:14
+   2: core::result::unwrap_failed
+             at /rustc/ac68faa20c58cbccd01ee7208bf3b6e93a7d7f96/library/core/src/result.rs:1867:5
+   3: core::result::Result<T,E>::expect
+             at /rustc/ac68faa20c58cbccd01ee7208bf3b6e93a7d7f96/library/core/src/result.rs:1185:23
+   4: runny::parse
+             at ./src/main.rs:2:15
+   5: runny::main
+             at ./src/main.rs:8:5
+   6: core::ops::function::FnOnce::call_once
+             at /rustc/ac68faa20c58cbccd01ee7208bf3b6e93a7d7f96/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.

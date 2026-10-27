@@ -1,0 +1,24 @@
+;; Not captured: terraform is not installed here. Written from Terraform
+;; 1.x's documented diagnostic format: `terraform validate -no-color` with
+;; an error and a warning, each in a box, then `terraform fmt -check`,
+;; which lists the files that need formatting.
+╷
+│ Error: Unsupported argument
+│ 
+│   on main.tf line 12, in resource "aws_instance" "web":
+│   12:   instance_typo = "t2.micro"
+│ 
+│ An argument named "instance_typo" is not expected here. Did you mean
+│ "instance_type"?
+╵
+╷
+│ Warning: Argument is deprecated
+│ 
+│   with aws_s3_bucket.logs,
+│   on network.tf line 4, in resource "aws_s3_bucket" "logs":
+│    4:   acl    = "private"
+│ 
+│ Use the aws_s3_bucket_acl resource instead
+╵
+main.tf
+modules/vpc/outputs.tf

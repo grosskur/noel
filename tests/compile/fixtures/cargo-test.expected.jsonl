@@ -1,0 +1,39 @@
+{"text":"   Compiling testy v0.1.0 (/home/user/src/testy)","messages":[],"faces":[]}
+{"text":"    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s","messages":[],"faces":[]}
+{"text":"     Running unittests src/lib.rs (target/debug/deps/testy-d2a9f80346f6312d)","messages":[],"faces":[]}
+{"text":"","messages":[],"faces":[]}
+{"text":"running 4 tests","messages":[],"faces":[]}
+{"text":"test tests::passes ... ok","messages":[],"faces":[]}
+{"text":"test tests::explicit ... FAILED","messages":[],"faces":[]}
+{"text":"test tests::adds ... FAILED","messages":[],"faces":[]}
+{"text":"test tests::parses ... FAILED","messages":[],"faces":[]}
+{"text":"","messages":[],"faces":[]}
+{"text":"failures:","messages":[],"faces":[[0,8,["font-lock-function-name-face"]]]}
+{"text":"","messages":[],"faces":[]}
+{"text":"---- tests::explicit stdout ----","messages":[],"faces":[]}
+{"text":"","messages":[],"faces":[]}
+{"text":"thread 'tests::explicit' (1037614) panicked at src/lib.rs:30:9:","messages":[{"range":[0,63],"rule":"gnu","type":2,"file":"thread 'tests::explicit' (1037614) panicked at src/lib.rs","dir":null,"line":30,"col":9,"end_line":null,"end_col":null}],"faces":[[0,57,["compilation-error","underline"]],[57,58,["underline"]],[58,60,["compilation-line-number","underline"]],[60,61,["underline"]],[61,62,["compilation-column-number","underline"]],[62,63,["underline"]]]}
+{"text":"add(0, 0) was 1","messages":[],"faces":[]}
+{"text":"note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace","messages":[],"faces":[[0,4,["font-lock-function-name-face"]]]}
+{"text":"","messages":[],"faces":[]}
+{"text":"---- tests::adds stdout ----","messages":[],"faces":[]}
+{"text":"","messages":[],"faces":[]}
+{"text":"thread 'tests::adds' (1037613) panicked at src/lib.rs:15:9:","messages":[{"range":[0,59],"rule":"gnu","type":2,"file":"thread 'tests::adds' (1037613) panicked at src/lib.rs","dir":null,"line":15,"col":9,"end_line":null,"end_col":null}],"faces":[[0,53,["compilation-error","underline"]],[53,54,["underline"]],[54,56,["compilation-line-number","underline"]],[56,57,["underline"]],[57,58,["compilation-column-number","underline"]],[58,59,["underline"]]]}
+{"text":"assertion `left == right` failed","messages":[],"faces":[]}
+{"text":"  left: 4","messages":[],"faces":[]}
+{"text":" right: 3","messages":[],"faces":[]}
+{"text":"","messages":[],"faces":[]}
+{"text":"---- tests::parses stdout ----","messages":[],"faces":[]}
+{"text":"","messages":[],"faces":[]}
+{"text":"thread 'tests::parses' (1037615) panicked at src/lib.rs:6:15:","messages":[{"range":[0,61],"rule":"gnu","type":2,"file":"thread 'tests::parses' (1037615) panicked at src/lib.rs","dir":null,"line":6,"col":15,"end_line":null,"end_col":null}],"faces":[[0,55,["compilation-error","underline"]],[55,56,["underline"]],[56,57,["compilation-line-number","underline"]],[57,58,["underline"]],[58,60,["compilation-column-number","underline"]],[60,61,["underline"]]]}
+{"text":"called `Result::unwrap()` on an `Err` value: ParseIntError { kind: InvalidDigit }","messages":[],"faces":[]}
+{"text":"","messages":[],"faces":[]}
+{"text":"","messages":[],"faces":[]}
+{"text":"failures:","messages":[],"faces":[[0,8,["font-lock-function-name-face"]]]}
+{"text":"    tests::adds","messages":[],"faces":[]}
+{"text":"    tests::explicit","messages":[],"faces":[]}
+{"text":"    tests::parses","messages":[],"faces":[]}
+{"text":"","messages":[],"faces":[]}
+{"text":"test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s","messages":[],"faces":[]}
+{"text":"","messages":[],"faces":[]}
+{"text":"error: test failed, to rerun pass `--lib`","messages":[],"faces":[[0,5,["font-lock-function-name-face"]]]}

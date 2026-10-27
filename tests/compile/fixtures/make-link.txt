@@ -1,0 +1,27 @@
+;; Real output of `make -k hello missing shell exec` (GNU Make 4.4.1, gcc
+;; 14.2.0, LANG=en_US.UTF-8): a gcc -o command line, an error in a header
+;; included once, -Werror, a note, a missing source file, and commands that
+;; are not found, run by /bin/sh (dash) and by make itself.
+gcc -Wall -Werror -o hello hello.c
+In file included from hello.c:1:
+inc.h:1:12: error: ‘unused’ defined but not used [-Werror=unused-function]
+    1 | static int unused(void) { return 0; }
+      |            ^~~~~~
+hello.c: In function ‘main’:
+hello.c:7:9: error: ‘x’ is used uninitialized [-Werror=uninitialized]
+    7 |         printf("%d\n", x);
+      |         ^~~~~~~~~~~~~~~~~
+hello.c:6:13: note: ‘x’ was declared here
+    6 |         int x;
+      |             ^
+cc1: all warnings being treated as errors
+make: *** [Makefile:4: hello] Error 1
+gcc -c nofile.c
+cc1: fatal error: nofile.c: No such file or directory
+compilation terminated.
+make: *** [Makefile:7: missing] Error 1
+nosuchcommand | cat
+/bin/sh: 1: nosuchcommand: not found
+nosuchcommand --flag
+make: nosuchcommand: No such file or directory
+make: *** [Makefile:13: exec] Error 127

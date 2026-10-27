@@ -1,0 +1,11 @@
+;; Not captured: buildifier is not installed here. Written from
+;; buildifier's documented text output (`FILE:LINE: CATEGORY: MESSAGE (URL)`
+;; for a warning, `FILE # reformat` for a file that needs formatting, and
+;; `FILE:LINE:COL: MESSAGE` for a syntax error) for
+;; `buildifier --lint=warn --mode=check -r .`.
+BUILD.bazel:1: load: Loaded symbol "go_test" is unused. Please remove it. (https://github.com/bazelbuild/buildtools/blob/main/WARNINGS.md#load)
+BUILD.bazel:12: unsorted-dict-items: Dictionary items are out of their lexicographical order. (https://github.com/bazelbuild/buildtools/blob/main/WARNINGS.md#unsorted-dict-items)
+BUILD.bazel # reformat
+pkg/foo/BUILD:4: native-cc-library: Function "cc_library" is not global anymore and needs to be loaded from "@rules_cc//cc:cc_library.bzl". (https://github.com/bazelbuild/buildtools/blob/main/WARNINGS.md#native-cc-library)
+tools/defs.bzl:20: function-docstring: The function "my_rule" has no docstring. (https://github.com/bazelbuild/buildtools/blob/main/WARNINGS.md#function-docstring)
+pkg/bar/BUILD:7:13: syntax error near ]
