@@ -1213,7 +1213,9 @@ fn keywords(t: &str, paint: &mut Paint) -> bool {
 
 /// Faces put on a line, in the two layers Emacs uses: `font-lock-face`,
 /// which the parse sets, and `face`, which font-lock keywords set and
-/// which shows instead where present.
+/// which shows instead where present. A keyword doesn't apply if any of
+/// its text has a `font-lock-face` already, which font-lock counts as a
+/// face (keywords without OVERRIDE).
 #[derive(Default)]
 struct Paint {
     ops: Vec<(Range<usize>, &'static str, bool)>,
@@ -1249,11 +1251,21 @@ impl Paint {
     }
 
     fn runs(&self) -> Vec<(Range<usize>, FaceList)> {
+        let keywords: Vec<&(Range<usize>, &'static str)> = self
+            .keywords
+            .iter()
+            .filter(|(k, _)| {
+                !self
+                    .ops
+                    .iter()
+                    .any(|(r, _, _)| r.start < k.end && k.start < r.end)
+            })
+            .collect();
         let mut cuts: Vec<usize> = self
             .ops
             .iter()
             .map(|(r, _, _)| r)
-            .chain(self.keywords.iter().map(|(r, _)| r))
+            .chain(keywords.iter().map(|(r, _)| r))
             .flat_map(|r| [r.start, r.end])
             .collect();
         cuts.sort_unstable();
@@ -1262,7 +1274,7 @@ impl Paint {
         for w in cuts.windows(2) {
             let (a, z) = (w[0], w[1]);
             let inside = |r: &Range<usize>| r.start <= a && z <= r.end;
-            let faces: FaceList = match self.keywords.iter().find(|(r, _)| inside(r)) {
+            let faces: FaceList = match keywords.iter().find(|(r, _)| inside(r)) {
                 Some((_, f)) => SmallVec::from_slice(&[*f]),
                 None => {
                     let mut faces = FaceList::new();

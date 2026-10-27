@@ -60,6 +60,9 @@
       auto-save-default nil)
 (fset 'yes-or-no-p 'y-or-n-p)
 (defalias 'qrr 'query-replace-regexp)
+(setq compilation-ask-about-save nil
+      compilation-read-command nil
+      compilation-window-height 15)
 ;; Without trampolines, natively compiled callers of `yes-or-no-p' would
 ;; miss the `fset' above; this makes them ask y/n as well.
 (setq use-short-answers t)

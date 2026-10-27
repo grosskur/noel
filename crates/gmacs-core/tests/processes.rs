@@ -379,10 +379,11 @@ fn messages_get_compilation_faces() {
     assert!(has("2", "compilation-line-number"));
     assert!(has("7", "compilation-column-number"));
     assert!(faces[0].0.starts_with("a.c"));
-    // A file name that starts a line gets font-lock-function-name-face,
-    // which wins over its message's face, and the rest of the message is
-    // underlined.
-    assert!(has("a.c", "font-lock-function-name-face"));
+    // A message's file name is in its severity's face, underlined like
+    // the rest of the message.
+    assert!(has("a.c", "compilation-error"));
+    assert!(has("a.c", "compilation-warning"));
+    assert!(has("b.c", "compilation-info"));
     assert!(has(": error", "underline"));
     // The footer has faces too.
     assert!(has("finished", "compilation-info"));

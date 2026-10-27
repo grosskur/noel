@@ -185,6 +185,7 @@ fn oracle_tty_cases() {
     let known = known_divergences(&dir);
     let mut failures = Vec::new();
     let mut ran = 0;
+    let mut diverged = 0;
     for path in paths {
         let case = Case::load(&path).unwrap();
         if filter
@@ -206,6 +207,7 @@ fn oracle_tty_cases() {
         let want_cursor = Some(want.cursor);
         let differs = screen != want.screen || cursor != want_cursor || attrs != want.attrs;
         if let Some(reason) = known.get(&case.name) {
+            diverged += 1;
             if !differs {
                 failures.push(format!("{}: listed in known-divergences.txt ({reason}) but now matches Emacs; remove it", case.name));
             }
@@ -252,9 +254,8 @@ fn oracle_tty_cases() {
         );
     }
     eprintln!(
-        "{} terminal oracle cases match Emacs; {} are known divergences",
-        ran - known.len().min(ran),
-        known.len().min(ran)
+        "{} terminal oracle cases match Emacs; {diverged} are known divergences",
+        ran - diverged
     );
 }
 

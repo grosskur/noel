@@ -302,7 +302,8 @@ fn set_mode_line(ed: &mut Editor, b: BufferId, status: (&str, &'static str)) {
 
 /// `compilation-filter`: inserts output at the process mark. Point, and
 /// the point of each window showing the buffer, moves along with the
-/// output if it was at the mark.
+/// output if it was at the mark. Output leaves the buffer modified, as
+/// it shows in the mode line (`%*`).
 pub fn filter(ed: &mut Editor, _id: ProcId, b: BufferId, mark: gmacs_text::MarkerId, text: &str) {
     let Some(c) = ed.buf_mut(b).compilation.as_mut() else {
         insert_output(ed, b, mark, text);
@@ -356,7 +357,6 @@ pub fn insert_output(ed: &mut Editor, b: BufferId, mark: gmacs_text::MarkerId, t
         t.replace(pos..pos, rest)?;
         Ok(())
     });
-    buf.text.set_modified(false);
     let end = ed.buf(b).text.marker_pos(mark);
     if point_follows {
         ed.buf_mut(b).text.set_point(end);
@@ -414,7 +414,6 @@ pub fn sentinel(ed: &mut Editor, p: &Process, status: ExitStatus) {
         let len = t.len();
         t.replace(len..len, &footer)
     });
-    buf.text.set_modified(false);
     // The footer is never a message, but has faces.
     crate::compile::parse_new_lines(ed, b);
     let kind = if status.signal().is_some() {

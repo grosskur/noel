@@ -1,0 +1,11 @@
+# M-x compile shows the output with message faces, and the counts
+# and exit status in the mode line
+--- file a.c
+int x;
+  int y = z;
+--- file Makefile
+all:
+	@printf 'a.c:2:7: error: z undeclared\na.c:1: warning: w\n'
+--- keys
+M-x compile RET
+--- size 80x24

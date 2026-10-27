@@ -1,12 +1,12 @@
 {"text":"/usr/bin/ld: /tmp/ccAqYWVB.o: in function `main':","messages":[],"faces":[[0,11,["font-lock-function-name-face"]]]}
 {"text":"prog.c:(.text+0x5): undefined reference to `helper'","messages":[],"faces":[[0,6,["font-lock-function-name-face"]]]}
 {"text":"collect2: error: ld returned 1 exit status","messages":[],"faces":[[0,8,["font-lock-function-name-face"]]]}
-{"text":"missing.c:1:10: fatal error: nope.h: No such file or directory","messages":[{"range":[0,16],"rule":"gnu","type":2,"file":"missing.c","dir":null,"line":1,"col":10,"end_line":null,"end_col":null}],"faces":[[0,9,["font-lock-function-name-face"]],[9,10,["underline"]],[10,11,["compilation-line-number","underline"]],[11,12,["underline"]],[12,14,["compilation-column-number","underline"]],[14,16,["underline"]]]}
+{"text":"missing.c:1:10: fatal error: nope.h: No such file or directory","messages":[{"range":[0,16],"rule":"gnu","type":2,"file":"missing.c","dir":null,"line":1,"col":10,"end_line":null,"end_col":null}],"faces":[[0,9,["compilation-error","underline"]],[9,10,["underline"]],[10,11,["compilation-line-number","underline"]],[11,12,["underline"]],[12,14,["compilation-column-number","underline"]],[14,16,["underline"]]]}
 {"text":"    1 | #include \"nope.h\"","messages":[],"faces":[]}
 {"text":"      |          ^~~~~~~~","messages":[],"faces":[]}
 {"text":"compilation terminated.","messages":[],"faces":[]}
 {"text":"analyze.c: In function ‘f’:","messages":[],"faces":[[0,9,["font-lock-function-name-face"]]]}
-{"text":"analyze.c:4:16: warning: dereference of NULL ‘q’ [CWE-476] [-Wanalyzer-null-dereference]","messages":[{"range":[0,23],"rule":"gnu","type":1,"file":"analyze.c","dir":null,"line":4,"col":16,"end_line":null,"end_col":null}],"faces":[[0,9,["font-lock-function-name-face"]],[9,10,["underline"]],[10,11,["compilation-line-number","underline"]],[11,12,["underline"]],[12,14,["compilation-column-number","underline"]],[14,23,["underline"]]]}
+{"text":"analyze.c:4:16: warning: dereference of NULL ‘q’ [CWE-476] [-Wanalyzer-null-dereference]","messages":[{"range":[0,23],"rule":"gnu","type":1,"file":"analyze.c","dir":null,"line":4,"col":16,"end_line":null,"end_col":null}],"faces":[[0,9,["compilation-warning","underline"]],[9,10,["underline"]],[10,11,["compilation-line-number","underline"]],[11,12,["underline"]],[12,14,["compilation-column-number","underline"]],[14,23,["underline"]]]}
 {"text":"    4 |         return *q + *p;","messages":[],"faces":[]}
 {"text":"      |                ^~","messages":[],"faces":[]}
 {"text":"  ‘f’: events 1-2","messages":[],"faces":[]}

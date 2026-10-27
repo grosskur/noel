@@ -715,12 +715,7 @@ fn rename_uniquely(ed: &mut Editor, b: BufferId) {
 /// returns handled as a terminal would (`comint-output-filter`). Point,
 /// and windows whose point was at the end of the output, follow it.
 pub fn async_filter(ed: &mut Editor, b: BufferId, mark: gmacs_text::MarkerId, text: &str) {
-    let was_modified = ed.buf(b).is_modified();
     crate::compile::insert_output(ed, b, mark, text);
-    // Unlike `*compilation*`, the buffer shows as modified.
-    if was_modified || !text.is_empty() {
-        ed.buf_mut(b).text.set_modified(true);
-    }
 }
 
 /// The end of an `M-&` command (`shell-command-sentinel`): says how it

@@ -135,6 +135,12 @@
       (setq default-directory "/home/user/src/")
       (insert body)
       (compilation-mode)
+      ;; font-lock-mode won't turn on in batch unless it thinks it's
+      ;; interactive. On, it makes `font-lock-face' count as `face', which
+      ;; keeps keywords without OVERRIDE off a message's text, as on a
+      ;; terminal.
+      (let ((noninteractive nil))
+        (font-lock-mode 1))
       (compilation--ensure-parse (point-max))
       (font-lock-ensure)
       (goto-char (point-min))

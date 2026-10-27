@@ -159,6 +159,10 @@ pub const TIME_MASK: &str = "<time>";
 /// The clock's width varies (`9:59AM`, `10:00AM`), and so does the load
 /// average's (`0.93`, `12.05`), but the span always ends at the window's
 /// edge, so in both cases the result doesn't depend on the time.
+///
+/// The times and durations in `*compilation*`'s header and footer
+/// (`Compilation started at Mon Oct 26 10:00:00`, `, duration 0.05 s`)
+/// become `<time>` and `<duration>`.
 pub fn mask_screen(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for line in text.split_inclusive('\n') {
@@ -166,8 +170,43 @@ pub fn mask_screen(text: &str) -> String {
             Some(r) => (r, "\n"),
             None => (line, ""),
         };
-        mask_row(row, &mut out);
+        let row = mask_compilation_times(row);
+        mask_row(&row, &mut out);
         out.push_str(nl);
+    }
+    out
+}
+
+/// Masks `at Www Mmm dd hh:mm:ss` and `, duration N s` on a line that
+/// starts with `Compilation `.
+fn mask_compilation_times(row: &str) -> String {
+    if !row.starts_with("Compilation ") {
+        return row.to_string();
+    }
+    let mut out = String::new();
+    let mut rest = row;
+    while let Some(i) = rest.find(" at ") {
+        out.push_str(&rest[..i + 4]);
+        let tail = &rest[i + 4..];
+        let b = tail.as_bytes();
+        let stamp = b.len() >= 19
+            && b[3] == b' '
+            && b[7] == b' '
+            && b[13] == b':'
+            && b[16] == b':'
+            && tail.is_char_boundary(19);
+        if stamp {
+            out.push_str("<time>");
+            rest = &tail[19..];
+        } else {
+            rest = tail;
+        }
+    }
+    out.push_str(rest);
+    if let Some(i) = out.find(", duration ") {
+        let after = &out[i + ", duration ".len()..];
+        let end = after.find(" s").map_or(after.len(), |j| j + 2);
+        out = format!("{}, duration <duration>{}", &out[..i], &after[end..]);
     }
     out
 }
@@ -303,6 +342,22 @@ mod tests {
                 format!("{ML}<time>\n")
             );
         }
+    }
+
+    #[test]
+    fn masks_compilation_times() {
+        assert_eq!(
+            mask_screen("Compilation started at Mon Oct 26 10:00:00\n"),
+            "Compilation started at <time>\n"
+        );
+        assert_eq!(
+            mask_screen("Compilation finished at Mon Oct 26 10:00:00, duration 12.5 s\n"),
+            "Compilation finished at <time>, duration <duration>\n"
+        );
+        assert_eq!(
+            mask_screen("a.c at Mon Oct 26 10:00:00\n"),
+            "a.c at Mon Oct 26 10:00:00\n"
+        );
     }
 
     #[test]
