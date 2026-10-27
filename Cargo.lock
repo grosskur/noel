@@ -269,6 +269,7 @@ dependencies = [
 name = "gmacs-syntax"
 version = "0.1.0"
 dependencies = [
+ "cc",
  "gmacs-text",
  "insta",
  "proptest",
@@ -283,6 +284,7 @@ dependencies = [
  "tree-sitter-hcl",
  "tree-sitter-javascript",
  "tree-sitter-json",
+ "tree-sitter-language",
  "tree-sitter-make",
  "tree-sitter-md",
  "tree-sitter-proto",

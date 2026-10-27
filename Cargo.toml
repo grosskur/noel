@@ -34,7 +34,10 @@ signal-hook = "0.4"
 similar = "2"
 # Tree-sitter and the grammars of design §15.1, verified with 0.27 (§A).
 tree-sitter = "0.27"
+tree-sitter-language = "0.1"
 streaming-iterator = "0.1"
+# For the grammars vendored in crates/gmacs-syntax/grammars.
+cc = "1"
 tree-sitter-bash = "0.25.1"
 tree-sitter-c = "0.24.2"
 tree-sitter-diff = "0.1.0"

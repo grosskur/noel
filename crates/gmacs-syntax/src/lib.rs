@@ -2,6 +2,7 @@
 //! detection, parsing, highlighting, indentation and the structure that
 //! sexp, defun and comment commands use. It depends on `gmacs-text` only.
 
+pub mod grammars;
 pub mod highlight;
 pub mod indent;
 pub mod language;

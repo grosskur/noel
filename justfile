@@ -165,6 +165,59 @@ highlight-dumps:
         echo "$out: $(jq -r .mode "$out")"
     done
 
+# The tree-sitter CLI that generates the vendored grammars' parsers.
+tree_sitter_cli := "0.27.1"
+
+# Regenerate the parsers of the grammars vendored in
+# crates/gmacs-syntax/grammars with the pinned tree-sitter CLI, installed
+# into target/tools if needed, and run each grammar's tests. `just
+# grammars check` fails instead if a generated file is out of date.
+grammars mode="generate":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mode={{ quote(mode) }}
+    case "$mode" in generate|check) ;; *)
+        echo "usage: just grammars [generate|check]" >&2; exit 1;;
+    esac
+    root=$PWD
+    tools=$root/target/tools
+    ts=$tools/bin/tree-sitter
+    want={{ tree_sitter_cli }}
+    if ! [ -x "$ts" ] || [ "$("$ts" --version | awk '{print $2}')" != "$want" ]; then
+        echo "Installing tree-sitter-cli $want into target/tools"
+        cargo install --locked --quiet --root "$tools" tree-sitter-cli --version "$want"
+    fi
+    if ! command -v node >/dev/null; then
+        echo "error: tree-sitter generate needs node to read grammar.js" >&2
+        exit 1
+    fi
+    # The CLI compiles parsers for its tests with the project's clang,
+    # into a directory of its own.
+    export CC=${CC:-/opt/llvm-21/bin/clang}
+    export TREE_SITTER_LIBDIR=$tools/tree-sitter-lib
+    mkdir -p "$TREE_SITTER_LIBDIR"
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    stale=0
+    for dir in crates/gmacs-syntax/grammars/*/; do
+        name=$(basename "$dir")
+        if [ "$mode" = check ]; then
+            cp -r "$dir" "$tmp/$name"
+            (cd "$tmp/$name" && "$ts" generate >/dev/null)
+            if ! diff -rq "$dir/src" "$tmp/$name/src" >/dev/null; then
+                echo "$dir is out of date" >&2
+                stale=1
+            fi
+            continue
+        fi
+        echo "== $name"
+        (cd "$dir" && "$ts" generate && "$ts" test)
+    done
+    if [ "$stale" = 1 ]; then
+        echo "error: run \`just grammars\` to regenerate them" >&2
+        exit 1
+    fi
+
 # Vendor highlight queries from the grammar crates in Cargo.lock into
 # runtime/queries (design §15.2) and apply gmacs's edits, kept in each
 # language's highlights.patch. After editing a vendored highlights.scm,

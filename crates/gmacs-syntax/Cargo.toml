@@ -10,6 +10,7 @@ publish.workspace = true
 gmacs-text.workspace = true
 ropey.workspace = true
 tree-sitter.workspace = true
+tree-sitter-language.workspace = true
 streaming-iterator.workspace = true
 tree-sitter-bash.workspace = true
 tree-sitter-c.workspace = true
@@ -28,6 +29,9 @@ tree-sitter-starlark.workspace = true
 tree-sitter-toml-ng.workspace = true
 tree-sitter-typescript.workspace = true
 tree-sitter-yaml.workspace = true
+
+[build-dependencies]
+cc.workspace = true
 
 [dev-dependencies]
 insta.workspace = true
