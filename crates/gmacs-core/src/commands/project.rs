@@ -18,7 +18,7 @@ use crate::cmd;
 use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
 use crate::commands::buffers;
 use crate::commands::shell::file_relative_name;
-use crate::completion::{Table, common_prefix, normalize};
+use crate::completion::{Table, common_prefix, expand_file_name_literally, normalize};
 use crate::editor::Editor;
 use crate::files;
 use crate::minibuffer::{Completer, HistKind, ReadOpts, Require};
@@ -258,14 +258,7 @@ fn is_absolute(name: &str) -> bool {
 /// `expand-file-name`: `name` against the directory `dir`, with `~` for
 /// the home directory.
 fn expand(ed: &Editor, name: &str, dir: &Path) -> PathBuf {
-    let home = ed.options.paths.home.as_deref();
-    let p = match (name.strip_prefix('~'), home) {
-        (Some(rest), Some(h)) if rest.is_empty() || rest.starts_with('/') => {
-            h.join(rest.trim_start_matches('/'))
-        }
-        _ => dir.join(name),
-    };
-    normalize(&p)
+    expand_file_name_literally(name, dir, ed.options.paths.home.as_deref())
 }
 
 /// Puts `root` first in the session's known projects

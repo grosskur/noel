@@ -58,7 +58,8 @@ const SYNONYMS: &[&[&str]] = &[
 /// What to search command names for.
 enum Pattern {
     /// Words, as regexps for each (a synonym group's alternatives): a
-    /// name must match one if there's one, or else two or more.
+    /// name must match one if there's one, or else one and then, after
+    /// it, another.
     Words(Vec<String>),
     Regexp(String),
 }
@@ -95,22 +96,14 @@ fn matching(ed: &Editor, pattern: &Pattern) -> Result<Vec<(String, CommandId)>, 
         gmacs_text::Regex::new(re, fold)
             .map_err(|e| CmdError::user(format!("Invalid regexp: \"{}\"", e.message)))
     };
-    let regexps = match pattern {
-        Pattern::Words(ws) => ws
-            .iter()
-            .map(|w| compile(w))
-            .collect::<Result<Vec<_>, _>>()?,
-        Pattern::Regexp(r) => vec![compile(r)?],
+    let re = match pattern {
+        Pattern::Words(ws) => compile(&words_to_regexp(ws))?,
+        Pattern::Regexp(r) => compile(r)?,
     };
-    let needed = if regexps.len() == 1 { 1 } else { 2 };
     let mut out = Vec::new();
     for name in ed.commands.names() {
         let t = gmacs_text::Text::from_str(&name);
-        let hits = regexps
-            .iter()
-            .filter(|re| t.search_forward(re, 0, t.len()).is_some())
-            .count();
-        if hits >= needed
+        if t.search_forward(&re, 0, t.len()).is_some()
             && let Some(id) = ed.commands.lookup(&name)
         {
             out.push((name, id));
@@ -119,8 +112,30 @@ fn matching(ed: &Editor, pattern: &Pattern) -> Result<Vec<(String, CommandId)>, 
     Ok(out)
 }
 
-/// The keys that run `id` in the buffer's mode or globally, as
-/// `where-is-internal` lists them.
+/// A regexp matching one of `words` followed by a different one
+/// (`apropos-words-to-regexp`), or the word if there's only one. So
+/// `kill cut` (`kill` and `kill\|cut`) doesn't match a name with just one
+/// `kill` in it.
+fn words_to_regexp(words: &[String]) -> String {
+    if words.len() == 1 {
+        return words[0].clone();
+    }
+    words
+        .iter()
+        .map(|w| {
+            let others: Vec<&str> = words
+                .iter()
+                .filter(|o| *o != w)
+                .map(String::as_str)
+                .collect();
+            format!("\\(?:{w}\\).*?\\(?:{}\\)", others.join("\\|"))
+        })
+        .collect::<Vec<_>>()
+        .join("\\|")
+}
+
+/// The keys that run `id` in the buffer's mode or globally, last first:
+/// `apropos-print` reverses the list `where-is-internal` gives.
 fn keys_for(ed: &Editor, id: CommandId) -> Vec<String> {
     let mut maps = Vec::new();
     if let Some(m) = crate::keymaps::mode_map(ed, ed.cur().mode) {
@@ -136,6 +151,7 @@ fn keys_for(ed: &Editor, id: CommandId) -> Vec<String> {
             }
         }
     }
+    out.reverse();
     out
 }
 
@@ -150,23 +166,21 @@ fn indent(from: usize, to: usize, ed: &Editor) -> String {
         Value::Int(w) if *w > 0 => *w as usize,
         _ => 8,
     };
-    let mut s = String::new();
-    let mut col = from;
-    if tabs {
-        while (col / width + 1) * width <= to {
-            s.push('\t');
-            col = (col / width + 1) * width;
-        }
-    }
-    s.push_str(&" ".repeat(to - col));
-    s
+    crate::commands::edit::indent_string_with(from, to, tabs, width)
 }
 
 /// The listing: a line per command with its keys, and the first line of
 /// its documentation under it, filled with two spaces before each line.
-fn listing(ed: &Editor, mut entries: Vec<(String, CommandId)>) -> String {
+/// With `all` (a prefix argument), Emacs lists functions as well as
+/// commands and labels each one's documentation with its type, which for
+/// gmacs's commands is always `Command`.
+fn listing(ed: &Editor, mut entries: Vec<(String, CommandId)>, all: bool) -> String {
     entries.sort();
-    let mut s = String::from("Type RET on an entry to view its full documentation.\n\n");
+    let mut s = format!(
+        "Type RET on {} to view its full documentation.\n\n",
+        if all { "a type label" } else { "an entry" }
+    );
+    let label = if all { "  Command: " } else { "  " };
     for (name, id) in entries {
         s.push_str(&name);
         if name != "self-insert-command" {
@@ -183,14 +197,20 @@ fn listing(ed: &Editor, mut entries: Vec<(String, CommandId)>) -> String {
         let doc = ed.commands.get(id).doc;
         let first = doc.split('\n').next().unwrap_or("");
         let first = if first.is_empty() {
-            "(not documented)"
+            "(not documented)".to_string()
         } else {
-            first
+            crate::commands::help::strip_command_keys(ed, first)
         };
-        // Filled to Emacs's 70 columns, less the two spaces.
-        let filled = crate::commands::help::fill(first, 68);
-        for line in filled.split('\n') {
-            s.push_str("  ");
+        // Filled to 77 columns (`emacs-lisp-docstring-fill-column`, 72 in
+        // Emacs 30.1, plus 5), each line after the first indented to where
+        // the first one's text starts.
+        let filled = crate::commands::help::fill(&first, 77 - label.len());
+        for (i, line) in filled.split('\n').enumerate() {
+            if i == 0 {
+                s.push_str(label);
+            } else {
+                s.push_str(&" ".repeat(label.len()));
+            }
             s.push_str(line);
             s.push('\n');
         }
@@ -199,8 +219,8 @@ fn listing(ed: &Editor, mut entries: Vec<(String, CommandId)>) -> String {
 }
 
 pub fn apropos_command(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    // gmacs has only commands, so a prefix argument changes only the
-    // prompt.
+    // gmacs has only commands, so a prefix argument doesn't change what
+    // matches, only the prompt and the listing's layout.
     let subject = if arg.is_none() {
         "command"
     } else {
@@ -222,7 +242,7 @@ pub fn apropos_command(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         ed.message(format!("No apropos matches for ‘{quoted}’"));
         return Ok(());
     }
-    let text = listing(ed, entries);
+    let text = listing(ed, entries, !arg.is_none());
     let buf = ed.buf_mut(b);
     buf.set_contents(&text);
     buf.text.set_modified(false);
@@ -259,13 +279,13 @@ fn entry_starts(t: &gmacs_text::Text) -> Vec<usize> {
 pub fn apropos_follow(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let t = &ed.cur().text;
     let bol = t.bol(ed.point());
-    let starts = entry_starts(t);
-    // An entry's own lines show it; the preamble shows the first entry.
-    let entry = match starts.iter().rposition(|&s| s <= bol) {
-        Some(i) if t.eol(bol) > bol => Some(starts[i]),
-        Some(_) => None,
-        None => starts.first().copied(),
-    };
+    // `apropos-next-label-button` from the start of the line: the first
+    // entry whose name or first documentation line (where its label is)
+    // is on this line or after it. So an entry's name line and first
+    // documentation line show it, and the lines before the first entry
+    // show that one, but a documentation line filled onto a second line
+    // shows the next entry, or nothing after the last.
+    let entry = entry_starts(t).into_iter().find(|&s| t.eol(s) + 1 >= bol);
     let Some(start) = entry else {
         return Err(CmdError::user("There is nothing to follow here"));
     };

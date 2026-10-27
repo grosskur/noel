@@ -102,6 +102,9 @@ pub fn dabbrev_expand(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     };
     match &st.scanning {
         None => ed.clear_message(),
+        // Found here after the other buffer being scanned was killed: Emacs
+        // has no name to give.
+        Some(Source::Buffer(b)) if !ed.buffers.contains_key(*b) => {}
         Some(Source::Buffer(b)) => {
             let name = ed.buf(*b).name.clone();
             ed.message(format!("Expansion found in ‘{name}’"));
@@ -395,12 +398,18 @@ impl<F: Fn(char) -> bool> Search<'_, F> {
         Some(e + c.len_utf8())
     }
 
+    /// Whether a match can start with `c`. An empty abbreviation (the
+    /// prompt's last word ending where the input starts) matches before
+    /// any word or symbol character.
+    fn may_start(&self, c: char) -> bool {
+        self.abbrev.first().is_none_or(|&f| fold(c, self.ic) == f)
+    }
+
     /// The match ending by `from` that starts last (`re-search-backward`).
     fn backward(&self, from: usize) -> Option<Range<usize>> {
-        let first = self.abbrev[0];
         self.t
             .chars_before(from)
-            .filter(|&(_, c)| fold(c, self.ic) == first)
+            .filter(|&(_, c)| self.may_start(c))
             .find_map(|(p, _)| {
                 let e = self.match_with_constituent(p)?;
                 (e <= from).then_some(p..e)
@@ -409,10 +418,9 @@ impl<F: Fn(char) -> bool> Search<'_, F> {
 
     /// The first match at or after `from` (`re-search-forward`).
     fn forward(&self, from: usize) -> Option<Range<usize>> {
-        let first = self.abbrev[0];
         self.t
             .chars_from(from)
-            .filter(|&(_, c)| fold(c, self.ic) == first)
+            .filter(|&(_, c)| self.may_start(c))
             .find_map(|(p, _)| self.match_with_constituent(p).map(|e| p..e))
     }
 }
@@ -471,14 +479,18 @@ fn replaced_range(ed: &Editor, s: &str) -> Result<Range<usize>, CmdError> {
     let st = SearchText::new(ed, &Source::Buffer(ed.current));
     let t = st.text();
     let folded: Vec<char> = s.chars().map(|c| fold(c, ic)).collect();
-    let r = t
-        .chars_before(st.point)
-        .find_map(|(p, _)| {
-            match_at(t, p, &folded, ic)
-                .filter(|&e| e <= st.point)
-                .map(|e| p..e)
-        })
-        .ok_or_else(|| CmdError::user(format!("Search failed: \"{s}\"")))?;
+    // An empty abbreviation matches at point itself.
+    let r = if folded.is_empty() {
+        st.point..st.point
+    } else {
+        t.chars_before(st.point)
+            .find_map(|(p, _)| {
+                match_at(t, p, &folded, ic)
+                    .filter(|&e| e <= st.point)
+                    .map(|e| p..e)
+            })
+            .ok_or_else(|| CmdError::user(format!("Search failed: \"{s}\"")))?
+    };
     // An abbreviation taken from the prompt can't be replaced.
     if r.start < st.offset {
         return Err(CmdError::user("Text is read-only"));
@@ -537,7 +549,35 @@ fn substitute(
 
 #[cfg(test)]
 mod tests {
+    use super::{Search, constituent};
+    use crate::buffer::Mode;
     use crate::testing::Harness;
+    use gmacs_text::Text;
+
+    // In the minibuffer, a prompt ending in a word character with no
+    // input before point leaves an empty abbreviation, which matches any
+    // word, as Emacs's regexp for it does. No gmacs prompt ends so, so
+    // neither oracle can show it.
+    #[test]
+    fn an_empty_abbreviation_matches_any_word() {
+        let t = Text::from_str("foo bar ");
+        let search = Search {
+            t: &t,
+            abbrev: &[],
+            ic: true,
+            sym: &constituent(Mode::Text),
+            floor: 0,
+        };
+        let mut seen = Vec::new();
+        assert_eq!(
+            search.next(t.len(), true, true, &mut seen),
+            Some(("bar".to_string(), 4))
+        );
+        assert_eq!(
+            search.next(0, false, true, &mut seen),
+            Some(("foo".to_string(), 3))
+        );
+    }
 
     // The batch oracle puts every buffer but the first file's in text
     // mode, so it can't show that dabbrev searches the buffers in the

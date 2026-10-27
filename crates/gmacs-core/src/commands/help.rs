@@ -167,7 +167,7 @@ fn command_help(ed: &Editor, id: CommandId, header: &str) -> String {
 
 /// Replaces `\\[command]` in doc strings with its key, as
 /// `substitute-command-keys` does.
-fn strip_command_keys(ed: &Editor, doc: &str) -> String {
+pub(crate) fn strip_command_keys(ed: &Editor, doc: &str) -> String {
     let mut out = String::new();
     let mut rest = doc;
     while let Some(i) = rest.find("\\[") {

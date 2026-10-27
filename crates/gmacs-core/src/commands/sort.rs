@@ -111,6 +111,11 @@ pub fn delete_duplicate_lines(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let reverse = arg == PrefixArg::Raw(4);
     let adjacent = arg == PrefixArg::Raw(16);
     let keep_blanks = arg == PrefixArg::Raw(64);
+    // Backward from a region ending at the start of the buffer, Emacs's
+    // step back onto the line before fails.
+    if reverse && r.end == 0 {
+        return Err(CmdError::user("Beginning of buffer"));
+    }
     let b = ed.cur_mut();
     let beg = b
         .text
@@ -126,7 +131,7 @@ pub fn delete_duplicate_lines(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         // the region starts.
         let mut pos = if reverse {
             let e = t.marker_pos(end);
-            if e > 0 && t.bol(e) == e { e - 1 } else { e }
+            if t.bol(e) == e { e - 1 } else { e }
         } else {
             t.marker_pos(beg)
         };

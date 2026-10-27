@@ -324,10 +324,17 @@ fn pcm_merge(input: &str, matches: &[(String, Vec<String>)]) -> String {
 /// `expand-file-name` do: `$VAR`, a `//` or `/~` restarting the name, `~`
 /// for home, and relative names against `cwd`.
 pub fn expand_file_name(input: &str, cwd: &Path, home: Option<&Path>) -> PathBuf {
-    let s = substitute_in_file_name(input);
-    let s = s.as_str();
+    expand_file_name_literally(&substitute_in_file_name(input), cwd, home)
+}
+
+/// `expand-file-name` alone: `~` for home, and relative names against
+/// `cwd`, without `substitute-in-file-name`'s `$VAR` and `//`.
+pub fn expand_file_name_literally(s: &str, cwd: &Path, home: Option<&Path>) -> PathBuf {
     let path = if let Some(rest) = s.strip_prefix("~/") {
-        home.map_or_else(|| PathBuf::from(s), |h| h.join(rest))
+        home.map_or_else(
+            || PathBuf::from(s),
+            |h| h.join(rest.trim_start_matches('/')),
+        )
     } else if s == "~" {
         home.map_or_else(|| PathBuf::from(s), Path::to_path_buf)
     } else if s.starts_with('/') {

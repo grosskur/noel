@@ -1,0 +1,7 @@
+# C-u M-x delete-duplicate-lines with the region ending at the start of
+# the buffer fails to step back onto the line before
+--- file t.txt
+<mark>a
+a
+--- keys
+C-u M-x delete-duplicate-lines RET

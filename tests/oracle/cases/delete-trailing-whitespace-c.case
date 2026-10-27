@@ -1,0 +1,11 @@
+# M-x delete-trailing-whitespace in C keeps a no-break space and a
+# carriage return ending a line, which c-mode's syntax table doesn't
+# count as whitespace
+--- file t.c
+int a; 
+int b;
+int c;<eof>
+--- mode c-mode
+--- keys
+C-n C-e SPC C-q C-m C-n C-e SPC SPC
+M-x delete-trailing-whitespace RET

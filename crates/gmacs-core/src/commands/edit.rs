@@ -611,13 +611,20 @@ pub fn indent_line_to(ed: &mut Editor, column: usize) -> CmdResult {
 /// Whitespace from column `from` to column `to`, with tabs if
 /// `indent-tabs-mode`.
 pub fn indent_string(ed: &Editor, from: usize, to: usize) -> String {
+    let tw = ed.get::<s::TabWidth>().max(1) as usize;
+    indent_string_with(from, to, ed.get::<s::IndentTabsMode>(), tw)
+}
+
+/// [`indent_string`] with the buffer's `indent-tabs-mode` and
+/// `tab-width` given.
+pub fn indent_string_with(from: usize, to: usize, tabs: bool, tw: usize) -> String {
     if to <= from {
         return String::new();
     }
-    let tw = ed.get::<s::TabWidth>().max(1) as usize;
+    let tw = tw.max(1);
     let mut s = String::new();
     let mut col = from;
-    if ed.get::<s::IndentTabsMode>() {
+    if tabs {
         loop {
             let next = (col / tw + 1) * tw;
             if next > to {
@@ -1262,15 +1269,24 @@ fn line_blank(t: &Text, bol: usize) -> bool {
     skip_whitespace(t, bol, eol) == eol
 }
 
-/// Whitespace in the standard syntax table, which every mode gmacs has
-/// keeps for these characters, less the form feed, which
-/// `delete-trailing-whitespace` keeps.
-fn is_trailing_whitespace(c: char) -> bool {
-    matches!(
-        c,
-        ' ' | '\t' | '\r' | '\u{a0}' | '\u{2000}'
-            ..='\u{200b}' | '\u{202f}' | '\u{205f}' | '\u{3000}'
-    )
+/// Whitespace in the syntax table of the Emacs mode `mode` stands in for,
+/// less the form feed, which `delete-trailing-whitespace` keeps. That's
+/// the standard syntax table's whitespace, except that cc-mode's tables
+/// (c-mode, js-mode, typescript-mode, protobuf-mode) make a carriage
+/// return end a comment and a no-break space punctuation, and rust-mode's
+/// and conf-toml-mode's make a carriage return end a comment.
+fn is_trailing_whitespace(mode: crate::buffer::Mode, c: char) -> bool {
+    use gmacs_syntax::Lang::*;
+    let lang = mode.lang();
+    match c {
+        ' ' | '\t' | '\u{2000}'..='\u{200b}' | '\u{202f}' | '\u{205f}' | '\u{3000}' => true,
+        '\r' => !matches!(
+            lang,
+            Some(C | JavaScript | TypeScript | Tsx | Proto | Rust | Toml)
+        ),
+        '\u{a0}' => !matches!(lang, Some(C | JavaScript | TypeScript | Tsx | Proto)),
+        _ => false,
+    }
 }
 
 pub fn delete_trailing_whitespace(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
@@ -1283,6 +1299,7 @@ pub fn delete_trailing_whitespace(ed: &mut Editor, _arg: PrefixArg) -> CmdResult
         Some(r) => (r.start, r.end),
         None => (0, ed.cur().len()),
     };
+    let mode = ed.cur().mode;
     let end = ed
         .cur_mut()
         .text
@@ -1300,10 +1317,11 @@ pub fn delete_trailing_whitespace(ed: &mut Editor, _arg: PrefixArg) -> CmdResult
             }
             let mut b = eol;
             if eol > start {
-                while b > t.bol(pos) {
+                let bol = t.bol(pos);
+                while b > bol {
                     let p = t.prev_char_pos(b);
                     match t.char_at(p) {
-                        Some(c) if is_trailing_whitespace(c) => b = p,
+                        Some(c) if is_trailing_whitespace(mode, c) => b = p,
                         _ => break,
                     }
                 }
