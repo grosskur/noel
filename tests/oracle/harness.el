@@ -264,7 +264,13 @@ Each word is parsed on its own: given a whole sequence that starts with
   (menu-bar-mode -1)
   (transient-mark-mode 1)
   (column-number-mode 1)
-  (line-number-mode 1))
+  (line-number-mode 1)
+  ;; init.el's (display-time).
+  (display-time-mode 1)
+  ;; Toggling a global minor mode interactively loads cus-start, which in
+  ;; batch prints notes about built-in variables this build lacks.
+  (let ((inhibit-message t))
+    (require 'cus-start)))
 
 ;;;; Messages
 

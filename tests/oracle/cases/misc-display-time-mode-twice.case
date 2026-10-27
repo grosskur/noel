@@ -1,0 +1,3 @@
+# M-x display-time-mode twice shows the time again
+--- keys
+M-x display-time-mode RET M-x display-time-mode RET

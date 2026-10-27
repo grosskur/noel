@@ -1,0 +1,3 @@
+# M-x display-time-mode hides the time, which init.el shows
+--- keys
+M-x display-time-mode RET

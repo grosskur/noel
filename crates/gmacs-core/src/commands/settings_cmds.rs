@@ -1,4 +1,5 @@
-//! Setting commands: `M-x set-variable`, `C-x f`.
+//! Setting commands: `M-x set-variable`, `C-x f`, and global minor modes
+//! that are settings (`display-time-mode`).
 
 use crate::cmd;
 use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
@@ -23,7 +24,31 @@ pub fn commands() -> Vec<CommandSpec> {
             "ARG",
             "Set `fill-column' to the prefix argument, or to the current column."
         ),
+        cmd!(
+            "display-time-mode",
+            display_time_mode,
+            n,
+            "&optional ARG",
+            "Toggle the time in the mode line.\nWith a prefix argument, show it if the argument is positive, else\nhide it."
+        ),
     ]
+}
+
+pub fn display_time_mode(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let on = if arg.is_none() {
+        !ed.get::<s::DisplayTimeMode>()
+    } else {
+        arg.count() > 0
+    };
+    ed.set_setting(SettingId::DisplayTimeMode, Value::Bool(on));
+    if on {
+        ed.update_clock();
+    }
+    ed.message(format!(
+        "Display-Time mode {}",
+        if on { "enabled" } else { "disabled" }
+    ));
+    Ok(())
 }
 
 pub fn set_variable(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {

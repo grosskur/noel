@@ -1,0 +1,3 @@
+# C-u M-x display-time-mode keeps the time shown
+--- keys
+C-u M-x display-time-mode RET

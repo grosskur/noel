@@ -1,0 +1,16 @@
+{
+  "buffer": "*scratch*",
+  "text": "",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Display-Time mode disabled",
+  "buffers": [
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {},
+  "minibuffer": null
+}
