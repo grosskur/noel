@@ -173,6 +173,7 @@ pub fn find_file_noselect(ed: &mut Editor, path: &Path) -> Result<BufferId, CmdE
         buf.text.set_read_only(read_only);
     }
     rename_uniquified(ed, &base_name(&path));
+    crate::project::visit(ed, b);
     // Messages, as `after-find-file` shows them.
     if !loaded.decoded.valid_utf8 {
         ed.message(format!(
@@ -517,20 +518,29 @@ fn write_precious(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
 // ----------------------------------------------------------------
 // Auto-save (design §17.5).
 
-/// `$XDG_STATE_HOME/gmacs/auto-save/!path!to!file`, with `!` in the path
+/// `path` as one file name, `!path!to!file`, with `!` in the path
 /// doubled, as Emacs mangles names for `auto-save-file-name-transforms`.
+pub fn mangle_path(path: &Path) -> String {
+    path.to_string_lossy().replace('!', "!!").replace('/', "!")
+}
+
+/// Creates `dir` and its parents, readable by the user only, for files
+/// in the state directory.
+pub fn create_private_dir(dir: &Path) -> std::io::Result<()> {
+    fs::create_dir_all(dir)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = fs::set_permissions(dir, fs::Permissions::from_mode(0o700));
+    }
+    Ok(())
+}
+
+/// `$XDG_STATE_HOME/gmacs/auto-save/!path!to!file`.
 pub fn auto_save_file_name(ed: &Editor, b: BufferId) -> Option<PathBuf> {
     let dir = ed.options.paths.state_dir.as_ref()?.join("auto-save");
-    let buf = ed.buf(b);
-    let key = match &buf.file {
-        Some(f) => f
-            .path
-            .to_string_lossy()
-            .replace('!', "!!")
-            .replace('/', "!"),
-        None => return None,
-    };
-    Some(dir.join(key))
+    let f = ed.buf(b).file.as_ref()?;
+    Some(dir.join(mangle_path(&f.path)))
 }
 
 fn auto_save_newer(ed: &Editor, b: BufferId) -> bool {
@@ -589,12 +599,7 @@ pub fn auto_save_buffer(ed: &mut Editor, b: BufferId) -> std::io::Result<()> {
         return Ok(());
     };
     if let Some(dir) = path.parent() {
-        fs::create_dir_all(dir)?;
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let _ = fs::set_permissions(dir, fs::Permissions::from_mode(0o700));
-        }
+        create_private_dir(dir)?;
     }
     let format = ed
         .buf(b)

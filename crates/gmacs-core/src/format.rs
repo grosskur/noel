@@ -11,9 +11,10 @@
 //! back. Hunks are narrowed to what changed within their lines (see
 //! [`edits`]), which keeps markers on reindented lines in place.
 //!
-//! A language's formatter is the user config's
-//! `[language.NAME.format-on-save]`, else the built-in one from the
-//! language table (§15.1). The config can turn it off with
+//! A language's formatter is, in order: the project config's
+//! `[language.NAME.format-on-save]`, once the project file is trusted
+//! (§20); the user config's; and the built-in one from the language
+//! table (§15.1). Either config can turn it off with
 //! `format-on-save = false`.
 //!
 //! What gmacs says follows go-mode's `gofmt`, which the author's Emacs
@@ -127,16 +128,20 @@ pub fn default_command(lang: Lang, file: Option<&Path>) -> Option<Vec<String>> {
 }
 
 /// Buffer `b`'s formatter, before `{file}` is expanded, or `None` if it
-/// has none.
+/// has none. A project config's formatter counts only once the project
+/// file is trusted, which this asks about the first time.
 pub fn buffer_formatter(ed: &mut Editor, b: BufferId) -> Result<Option<Vec<String>>, CmdError> {
     let Some(lang) = ed.buf(b).mode.lang() else {
         return Ok(None);
     };
-    let entry = ed
-        .settings
-        .user_format_on_save
-        .get(lang.info().name)
-        .cloned();
+    let entry = match crate::project::format_on_save(ed, b)? {
+        Some(f) => Some(f),
+        None => ed
+            .settings
+            .user_format_on_save
+            .get(lang.info().name)
+            .cloned(),
+    };
     Ok(match entry {
         Some(FormatOnSave::Off) => None,
         Some(FormatOnSave::Command(argv)) => Some(argv),

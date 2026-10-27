@@ -1535,11 +1535,20 @@ or directory, goimports`, is shown after `Wrote`.
 - **Errors**: problems in the config (unknown key, wrong type, unknown
   command) are listed in `*Warnings*` at startup. They never prevent
   startup. `gmacs --check-config` validates and exits.
-- **Project config**: the nearest `.gmacs.toml` going up from the file. It
-  may set per-buffer settings and `compile-command`. Settings that run
-  programs (`compile-command`, formatters) require trusting the file once:
-  `Trust /path/.gmacs.toml? (y or n)`. The answer is stored in the state
-  directory, like Emacs's safe-local-variable checks for `.dir-locals.el`.
+- **Project config**: the nearest `.gmacs.toml` going up from the file,
+  read when the file is visited. It may set per-buffer settings and
+  `compile-command` in `[settings]` and `[language.NAME]`, and formatters
+  in `[language.NAME.format-on-save]`; other sections and global settings
+  are warned about in `*Warnings*`. Settings that run programs
+  (`compile-command`, formatters) require trusting the file once:
+  `Trust /path/.gmacs.toml? (y or n)`, asked when one would first be used,
+  never when visiting. Until then they are ignored, and the user config's
+  or the built-in ones apply. The answer is stored in the state
+  directory's trust store, like Emacs's safe-local-variable checks for
+  `.dir-locals.el`: `trust/!path!to!.gmacs.toml` holds `yes` or `no` and
+  the text it was about, so either answer holds until the file changes.
+  `M-x compile` gets its command from `project::compile_command`, which
+  asks.
 
 ```toml
 [settings]

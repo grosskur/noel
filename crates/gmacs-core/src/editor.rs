@@ -186,6 +186,8 @@ pub struct Editor {
     pub next_error_last_buffer: Option<BufferId>,
     /// The source line `next-error` is highlighting.
     pub next_error_highlight: Option<crate::compile::Highlight>,
+    /// Project configs read so far, by path (design §20).
+    pub projects: HashMap<PathBuf, crate::project::Project>,
     /// The last search's case folding (`isearch-last-case-fold-search`).
     pub last_isearch_case_fold: Option<crate::isearch::Fold>,
     /// When `show-paren-mode` next highlights brackets: after
@@ -329,6 +331,7 @@ impl Editor {
             procs,
             next_error_last_buffer: None,
             next_error_highlight: None,
+            projects: HashMap::new(),
             last_isearch_case_fold: None,
             replace_highlight: None,
             paren_due: None,
