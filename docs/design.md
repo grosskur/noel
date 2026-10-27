@@ -1812,8 +1812,8 @@ regex translator.
   tree-sitter grammars; the repository has no cargo config of its own.
   Verified: a test build was linked by LLD 21.1.6 and its C code compiled by
   clang 21.1.6.
-- **Git**: the project is not yet a git repository. `.gitignore` ignores
-  `third_party/emacs/`, a 210 MB source export with no `.git`.
+- **Git**: `.gitignore` ignores `target/` and `third_party/emacs/`, a
+  210 MB source export with no `.git`.
   `third_party/emacs-version.txt` stays tracked, and `just fetch-emacs`
   restores the snapshot from the commit it names, using the emacs-mirror
   GitHub archive. Verified: the fetched tree is identical to the current
