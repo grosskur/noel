@@ -13,6 +13,10 @@ new_key_type! {
     pub struct BufferId;
 }
 
+/// Faces for a run of text, the first taking precedence where they
+/// differ, as in an Emacs face list.
+pub type FaceList = smallvec::SmallVec<[&'static str; 2]>;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BufferKind {
     File,
@@ -220,8 +224,9 @@ pub struct Buffer {
     /// A `comment-start` the user gave when the mode had none
     /// (`comment-normalize-vars`'s question).
     pub comment_start: Option<String>,
-    /// Faces over byte ranges, for special buffers that gmacs fills.
-    pub props: Vec<(usize, usize, &'static str)>,
+    /// Faces over byte ranges, for special buffers that gmacs fills: runs
+    /// sorted by position that don't overlap.
+    pub props: Vec<(std::ops::Range<usize>, FaceList)>,
     /// State of the buffer menu, in `*Buffer List*`.
     pub menu: Option<BufferMenu>,
     /// What the mode line shows after the mode name, each part with its
@@ -356,13 +361,14 @@ impl Buffer {
         r
     }
 
-    /// The face of a property range covering `pos`.
-    pub fn overlay_face_at(&self, pos: usize) -> Option<&'static str> {
-        self.props
-            .iter()
-            .rev()
-            .find(|(s, e, _)| *s <= pos && pos < *e)
-            .map(|(_, _, f)| *f)
+    /// The faces of the property run covering `pos`, the first taking
+    /// precedence.
+    pub fn prop_faces_at(&self, pos: usize) -> &[&'static str] {
+        let i = self.props.partition_point(|(r, _)| r.end <= pos);
+        match self.props.get(i) {
+            Some((r, f)) if r.start <= pos => f,
+            _ => &[],
+        }
     }
 
     /// Replaces the whole contents of a special buffer, without undo, and

@@ -13,100 +13,30 @@ use crate::editor::Editor;
 use crate::settings::s;
 use crate::window::WindowId;
 
-/// How important a message is (`compilation-message`'s type).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Severity {
-    Info,
-    Warning,
-    Error,
-}
+pub use crate::compile::patterns::Severity;
 
 /// A message found in a compilation buffer.
 #[derive(Clone, Debug)]
 pub struct CompileMsg {
     /// The message's line in the compilation buffer, without its newline.
     pub span: Range<usize>,
+    /// Where on the line the message starts (`compilation-message`), as
+    /// `compilation-next-error` moves to it.
+    pub pos: usize,
     pub severity: Severity,
-    pub file: String,
-    /// The directory `file` is relative to.
-    pub dir: PathBuf,
-    /// 1-based.
-    pub line: Option<usize>,
-    /// 0-based, in characters.
-    pub col: Option<usize>,
-    pub end_line: Option<usize>,
-    pub end_col: Option<usize>,
-}
-
-/// What a line of output says, if it is a message.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Parsed {
-    pub severity: Severity,
-    pub file: String,
+    /// The rule that matched, by Emacs's name.
+    pub rule: &'static str,
+    /// The file as written, if the message names one.
+    pub file: Option<String>,
+    /// Where to look for a relative `file`: `make`'s directories, the
+    /// innermost first, then the compilation's.
+    pub dirs: Vec<PathBuf>,
+    /// The numbers as written: 1-based lines and columns, the end column
+    /// inclusive.
     pub line: Option<usize>,
     pub col: Option<usize>,
     pub end_line: Option<usize>,
     pub end_col: Option<usize>,
-    /// Faces over byte ranges of the line.
-    pub faces: Vec<(Range<usize>, &'static str)>,
-}
-
-/// Recognizes `FILE:LINE:COL: ` and `FILE:LINE: ` messages.
-pub fn parse_line(line: &str) -> Option<Parsed> {
-    let trimmed = line.trim_start();
-    let lead = line.len() - trimmed.len();
-    let colon = trimmed.find(':')?;
-    let file = &trimmed[..colon];
-    if file.is_empty() || file.contains(' ') {
-        return None;
-    }
-    let rest = &trimmed[colon + 1..];
-    let digits = rest.bytes().take_while(u8::is_ascii_digit).count();
-    if digits == 0 || rest.as_bytes().get(digits) != Some(&b':') {
-        return None;
-    }
-    let line_no: usize = rest[..digits].parse().ok()?;
-    let after = &rest[digits + 1..];
-    let cdigits = after.bytes().take_while(u8::is_ascii_digit).count();
-    let col = (cdigits > 0 && after.as_bytes().get(cdigits) == Some(&b':'))
-        .then(|| after[..cdigits].parse::<usize>().ok())
-        .flatten();
-    let tail = if col.is_some() {
-        &after[cdigits + 1..]
-    } else {
-        after
-    };
-    let severity = if tail.trim_start().starts_with("warning") {
-        Severity::Warning
-    } else if tail.trim_start().starts_with("note") {
-        Severity::Info
-    } else {
-        Severity::Error
-    };
-    let face = match severity {
-        Severity::Error => "compilation-error",
-        Severity::Warning => "compilation-warning",
-        Severity::Info => "compilation-info",
-    };
-    let fstart = lead;
-    let lstart = fstart + colon + 1;
-    let mut faces = vec![
-        (fstart..fstart + colon, face),
-        (lstart..lstart + digits, "compilation-line-number"),
-    ];
-    if col.is_some() {
-        let cstart = lstart + digits + 1;
-        faces.push((cstart..cstart + cdigits, "compilation-column-number"));
-    }
-    Some(Parsed {
-        severity,
-        file: file.to_string(),
-        line: Some(line_no),
-        col: col.map(|c| c.saturating_sub(1)),
-        end_line: None,
-        end_col: None,
-        faces,
-    })
 }
 
 pub fn commands() -> Vec<CommandSpec> {
@@ -357,9 +287,7 @@ fn move_in_buffer(ed: &mut Editor, n: i64) -> CmdResult {
         return Err(CmdError::user("Not in a compilation buffer"));
     }
     let i = step(ed, b, From::Point, n)?;
-    let start = ed.cur().compilation.as_ref().unwrap().messages[i]
-        .span
-        .start;
+    let start = ed.cur().compilation.as_ref().unwrap().messages[i].pos;
     ed.set_point(start);
     Ok(())
 }
@@ -400,16 +328,16 @@ fn goto_locus(ed: &mut Editor, b: BufferId, i: usize, select: bool) -> CmdResult
     // On a terminal there is no fringe: the message's line goes to the
     // top of the window, with the arrow over its first columns.
     ed.set_window_start(w, msg.span.start);
-    ed.set_window_point(w, msg.span.start);
+    ed.set_window_point(w, msg.pos);
     if w == ed.selected {
-        ed.buf_mut(b).text.set_point(msg.span.start);
+        ed.buf_mut(b).text.set_point(msg.pos);
     }
     {
         let c = ed.buf_mut(b).compilation.as_mut().unwrap();
         c.current = Some(i);
         c.arrow = Some(msg.span.start);
     }
-    let path = find_file(ed, &msg)?;
+    let path = find_file(ed, b, &msg)?;
     let fb = crate::files::find_file_noselect(ed, &path)?;
     if from_compilation || w == ed.selected || !select {
         let other = crate::commands::windows::pop_to_buffer_other_window(ed, fb);
@@ -417,11 +345,14 @@ fn goto_locus(ed: &mut Editor, b: BufferId, i: usize, select: bool) -> CmdResult
     } else {
         crate::commands::buffers::switch_to_buffer_in_selected(ed, fb);
     }
-    let pos = locus_position(ed, fb, msg.line, msg.col);
+    let pos = locus_position(ed, fb, msg.line, msg.col, false);
     ed.set_point(pos);
-    let end = match msg.end_line.or(msg.end_col.map(|_| msg.line.unwrap_or(1))) {
+    let end = match msg
+        .end_line
+        .or(msg.end_col.and(Some(msg.line.unwrap_or(1))))
+    {
         Some(l) => {
-            let e = locus_position(ed, fb, Some(l), msg.end_col);
+            let e = locus_position(ed, fb, Some(l), msg.end_col, true);
             ed.push_mark(e, true, false);
             Some(e)
         }
@@ -441,43 +372,72 @@ fn goto_locus(ed: &mut Editor, b: BufferId, i: usize, select: bool) -> CmdResult
     Ok(())
 }
 
-/// Where a message's line and column are in buffer `b`: the column, or
-/// without one, the line's first non-blank character.
-fn locus_position(ed: &Editor, b: BufferId, line: Option<usize>, col: Option<usize>) -> usize {
+/// Where line `line` and column `col` (as a message writes them) are in
+/// buffer `b`: a column counts screen columns with a tab stop every 8
+/// (`compilation-error-screen-columns`), except in Go buffers, where
+/// go-mode makes it count characters; without one, the line's first
+/// non-blank character. `end` is for an end column, which is inclusive.
+fn locus_position(
+    ed: &Editor,
+    b: BufferId,
+    line: Option<usize>,
+    col: Option<usize>,
+    end: bool,
+) -> usize {
     let t = &ed.buf(b).text;
-    let Some(line) = line else {
-        return 0;
-    };
-    let line = line.max(1) - 1;
+    let line = line.unwrap_or(1).max(1) - 1;
     let bol = if line < t.line_count() {
         t.line_start(line)
     } else {
         t.len()
     };
-    match col {
-        Some(c) => {
-            let tw = ed.get_in::<s::TabWidth>(b).max(1) as usize;
-            crate::display::layout::move_to_column(t, bol, c, tw).0
-        }
-        None => crate::commands::motion::skip_whitespace(t, bol, t.eol(bol)),
+    let eol = t.eol(bol);
+    let Some(col) = col else {
+        return if end {
+            eol
+        } else {
+            crate::commands::motion::skip_whitespace(t, bol, eol)
+        };
+    };
+    // `compilation-first-column` is 1; an end column is past the last.
+    let col = if end { col } else { col.saturating_sub(1) };
+    if ed.buf(b).mode.lang() == Some(gmacs_syntax::Lang::Go) {
+        t.chars_from(bol)
+            .take_while(|&(p, _)| p < eol)
+            .nth(col)
+            .map_or(eol, |(p, _)| p)
+    } else {
+        crate::display::layout::move_to_column(t, bol, col, 8).0
     }
 }
 
-/// `compilation-find-file`: the message's file, relative to the directory
-/// it was reported in. If it doesn't exist, ask where it is.
-fn find_file(ed: &mut Editor, msg: &CompileMsg) -> Result<PathBuf, CmdError> {
-    let path = msg.dir.join(&msg.file);
-    if path.exists() {
-        return Ok(path);
+/// `compilation-find-file`: the message's file, in the first of its
+/// directories that has it. A `go test` message's file is in its
+/// package's directory, named on a later result line. Otherwise ask
+/// where it is.
+fn find_file(ed: &mut Editor, b: BufferId, msg: &CompileMsg) -> Result<PathBuf, CmdError> {
+    let file = msg.file.clone().unwrap_or_else(|| "*unknown*".to_string());
+    for d in &msg.dirs {
+        let p = d.join(&file);
+        if p.exists() {
+            return Ok(p);
+        }
     }
-    let name = Path::new(&msg.file)
+    if msg.rule == "go-test"
+        && let Some(dir) = go_package_dir(ed, b, msg)
+        && dir.join(&file).exists()
+    {
+        return Ok(dir.join(&file));
+    }
+    let dir = msg.dirs.first().cloned().unwrap_or_default();
+    let name = Path::new(&file)
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
     let answer = ed.read_file_name(
         &format!("Find this error in (default {name}): "),
-        Some(msg.dir.clone()),
-        Some(path),
+        Some(dir.clone()),
+        Some(dir.join(&file)),
         true,
         None,
     )?;
@@ -488,8 +448,39 @@ fn find_file(ed: &mut Editor, msg: &CompileMsg) -> Result<PathBuf, CmdError> {
     })
 }
 
-/// Records the messages on the lines of compilation buffer `b` that ended
-/// since the last call: their places, faces and counts.
+/// The directory of the package a `go test` message is about: the one on
+/// the next result line, found through the `go.mod` above the
+/// compilation's directory.
+fn go_package_dir(ed: &Editor, b: BufferId, msg: &CompileMsg) -> Option<PathBuf> {
+    let t = &ed.buf(b).text;
+    let mut bol = msg.span.end + 1;
+    let path = loop {
+        if bol >= t.len() {
+            return None;
+        }
+        let eol = t.eol(bol);
+        let line = t.slice_string(bol..eol);
+        if let Some(crate::compile::patterns::GoTestLine::Package { path, .. }) =
+            crate::compile::patterns::go_test_line(&line)
+        {
+            break path.to_string();
+        }
+        bol = eol + 1;
+    };
+    let start = msg.dirs.last()?;
+    let root = start.ancestors().find(|d| d.join("go.mod").exists())?;
+    let gomod = std::fs::read_to_string(root.join("go.mod")).ok()?;
+    let module = gomod
+        .lines()
+        .find_map(|l| l.trim().strip_prefix("module "))?
+        .trim()
+        .trim_matches('"');
+    let rest = path.strip_prefix(module)?.trim_start_matches('/');
+    Some(root.join(rest))
+}
+
+/// Reads the lines of compilation buffer `b` that ended since the last
+/// call: their faces, their messages, and the counts.
 pub fn parse_new_lines(ed: &mut Editor, b: BufferId) {
     let buf = ed.buf_mut(b);
     let Some(c) = buf.compilation.as_mut() else {
@@ -503,25 +494,33 @@ pub fn parse_new_lines(ed: &mut Editor, b: BufferId) {
         if eol >= end {
             break;
         }
-        let line = t.slice_string(pos..eol);
-        if let Some(p) = parse_line(&line) {
-            c.counts[match p.severity {
-                Severity::Error => 0,
-                Severity::Warning => 1,
-                Severity::Info => 2,
-            }] += 1;
-            for (r, face) in &p.faces {
-                buf.props.push((pos + r.start, pos + r.end, face));
+        let text = t.slice_string(pos..eol);
+        let line = c.parser.line(&text);
+        for (r, faces) in line.spans {
+            buf.props
+                .push((pos + r.start..pos + r.end, faces.into_iter().collect()));
+        }
+        for m in line.messages {
+            c.counts[2 - m.severity.level() as usize] += 1;
+            let mut dirs: Vec<PathBuf> = m.dir.iter().map(|d| c.dir.join(d)).collect();
+            for d in c.parser.directories().iter().rev() {
+                let d = c.dir.join(d);
+                if !dirs.contains(&d) {
+                    dirs.push(d);
+                }
             }
+            dirs.push(c.dir.clone());
             c.messages.push(CompileMsg {
                 span: pos..eol,
-                severity: p.severity,
-                file: p.file,
-                dir: c.dir.clone(),
-                line: p.line,
-                col: p.col,
-                end_line: p.end_line,
-                end_col: p.end_col,
+                pos: pos + m.range.start,
+                severity: m.severity,
+                rule: m.rule,
+                file: m.file,
+                dirs,
+                line: m.line,
+                col: m.column,
+                end_line: m.end_line,
+                end_col: m.end_column,
             });
         }
         pos = eol + 1;

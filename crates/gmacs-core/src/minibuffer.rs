@@ -900,17 +900,20 @@ fn find_candidate(text: &str, cand: &str) -> Option<usize> {
 
 /// Faces of the `*Completions*` header: key names in `help-key-binding`
 /// and the count line, with its newline, in `shadow`.
-fn completions_header_faces(text: &str) -> Vec<(usize, usize, &'static str)> {
+fn completions_header_faces(text: &str) -> Vec<(std::ops::Range<usize>, crate::buffer::FaceList)> {
     let mut out = Vec::new();
     for key in ["M-RET", "M-<down>", "M-<up>"] {
         if let Some(i) = text.find(&format!(" {key} ")) {
-            out.push((i + 1, i + 1 + key.len(), "help-key-binding"));
+            out.push((
+                i + 1..i + 1 + key.len(),
+                ["help-key-binding"].into_iter().collect(),
+            ));
         }
     }
     if let Some(i) = text.find(" possible completions:\n") {
         let start = text[..i].rfind('\n').map_or(0, |n| n + 1);
         let end = i + " possible completions:\n".len();
-        out.push((start, end, "shadow"));
+        out.push((start..end, ["shadow"].into_iter().collect()));
     }
     out
 }

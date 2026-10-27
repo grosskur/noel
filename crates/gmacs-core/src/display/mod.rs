@@ -285,6 +285,7 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
         grid.put_str(rect.x, rect.y, rect.x + width as u16, h, style);
     }
     let arrow = ed.buf(b).compilation.as_ref().and_then(|c| c.arrow);
+    let colors = ed.buf(b).compilation.as_ref();
     for (i, row) in rows.iter().enumerate() {
         let y = rect.y + header_rows + i as u16;
         for g in &row.glyphs {
@@ -303,7 +304,12 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
             {
                 face = face.merge(&region_face);
             }
-            if let Some(f) = ed.buf(b).overlay_face_at(g.pos) {
+            if let Some(c) = &colors
+                && let Some(a) = c.color_at(g.pos)
+            {
+                face = face.merge(&a.face(faces));
+            }
+            for f in ed.buf(b).prop_faces_at(g.pos).iter().rev() {
                 face = face.merge(&faces.face(f));
             }
             for (r, f) in &extra {
@@ -343,7 +349,7 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
             // A face on the newline shows on the one cell after the line,
             // as Emacs draws the newline.
             let mut face = syntax_face(eol).cloned().unwrap_or_default();
-            if let Some(f) = ed.buf(b).overlay_face_at(eol) {
+            for f in ed.buf(b).prop_faces_at(eol).iter().rev() {
                 face = face.merge(&faces.face(f));
             }
             for (r, f) in &extra {

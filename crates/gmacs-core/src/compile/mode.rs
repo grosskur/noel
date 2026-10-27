@@ -34,6 +34,40 @@ pub struct Compilation {
     pub arrow: Option<usize>,
     /// The end of the lines parsed for messages so far.
     pub parsed: usize,
+    /// What earlier lines told the parser: `make`'s directories, the
+    /// severity a rustc location belongs to.
+    pub parser: crate::compile::patterns::Parser,
+    /// ANSI colors: the escape sequences in output arriving, and the
+    /// colors of runs of text, sorted and not overlapping.
+    pub sgr: crate::compile::sgr::SgrFilter,
+    pub colors: Vec<(std::ops::Range<usize>, crate::compile::sgr::Attrs)>,
+}
+
+impl Compilation {
+    fn new(command: Option<String>, dir: PathBuf, parsed: usize) -> Compilation {
+        Compilation {
+            command,
+            dir,
+            started: std::time::Instant::now(),
+            counts: [0; 3],
+            messages: Vec::new(),
+            current: None,
+            arrow: None,
+            parsed,
+            parser: Default::default(),
+            sgr: Default::default(),
+            colors: Vec::new(),
+        }
+    }
+
+    /// The ANSI colors at `pos`.
+    pub fn color_at(&self, pos: usize) -> Option<&crate::compile::sgr::Attrs> {
+        let i = self.colors.partition_point(|(r, _)| r.end <= pos);
+        self.colors
+            .get(i)
+            .filter(|(r, _)| r.start <= pos)
+            .map(|(_, a)| a)
+    }
 }
 
 pub fn commands() -> Vec<CommandSpec> {
@@ -183,16 +217,13 @@ pub fn compilation_start(ed: &mut Editor, command: String, dir: PathBuf) -> CmdR
         buf.text.set_point(0);
         buf.text.set_read_only(true);
         buf.text.set_modified(false);
-        buf.compilation = Some(Compilation {
-            command: Some(command.clone()),
-            dir: dir.clone(),
-            started: std::time::Instant::now(),
-            counts: [0; 3],
-            messages: Vec::new(),
-            current: None,
-            arrow: None,
-            parsed: header.len(),
-        });
+        // The header is gmacs's, not output (`compilation-annotation`):
+        // it has no messages or faces.
+        buf.compilation = Some(Compilation::new(
+            Some(command.clone()),
+            dir.clone(),
+            header.len(),
+        ));
     }
     set_mode_line(ed, b, (":run", "compilation-mode-line-run"));
     let (w, _) = crate::commands::windows::display_buffer(ed, b);
@@ -216,16 +247,7 @@ pub fn parse_buffer(ed: &mut Editor, b: BufferId, dir: PathBuf) {
     let buf = ed.buf_mut(b);
     buf.mode = Mode::Compilation;
     buf.props.clear();
-    buf.compilation = Some(Compilation {
-        command: None,
-        dir,
-        started: std::time::Instant::now(),
-        counts: [0; 3],
-        messages: Vec::new(),
-        current: None,
-        arrow: None,
-        parsed: 0,
-    });
+    buf.compilation = Some(Compilation::new(None, dir, 0));
     crate::compile::parse_new_lines(ed, b);
 }
 
@@ -282,7 +304,22 @@ fn set_mode_line(ed: &mut Editor, b: BufferId, status: (&str, &'static str)) {
 /// the point of each window showing the buffer, moves along with the
 /// output if it was at the mark.
 pub fn filter(ed: &mut Editor, _id: ProcId, b: BufferId, mark: gmacs_text::MarkerId, text: &str) {
-    insert_output(ed, b, mark, text);
+    let Some(c) = ed.buf_mut(b).compilation.as_mut() else {
+        insert_output(ed, b, mark, text);
+        return;
+    };
+    let filtered = c.sgr.push(text);
+    let at = ed.buf(b).text.marker_pos(mark);
+    insert_output(ed, b, mark, &filtered.text);
+    // Carriage returns rewrite the line, so colors are kept only for
+    // output that has none.
+    if !filtered.text.contains('\r')
+        && let Some(c) = ed.buf_mut(b).compilation.as_mut()
+    {
+        let shift = |r: &std::ops::Range<usize>| at + r.start..at + r.end;
+        c.colors
+            .extend(filtered.runs.iter().map(|(r, a)| (shift(r), *a)));
+    }
     let before = ed.buf(b).compilation.as_ref().map(|c| c.counts);
     crate::compile::parse_new_lines(ed, b);
     if ed.buf(b).compilation.as_ref().map(|c| c.counts) != before {
@@ -352,6 +389,19 @@ pub fn sentinel(ed: &mut Editor, p: &Process, status: ExitStatus) {
         "Compilation {word} at {}, duration {duration}\n",
         crate::display::modeline::current_time_string()
     );
+    // An escape sequence the output left unfinished is text after all.
+    let rest = ed
+        .buf_mut(b)
+        .compilation
+        .as_mut()
+        .map(|c| c.sgr.finish().text)
+        .unwrap_or_default();
+    if !rest.is_empty() {
+        let _ = ed.buf_mut(b).with_writable(|t| {
+            let len = t.len();
+            t.replace(len..len, &rest)
+        });
+    }
     // The last line ends here even without a newline; the footer isn't
     // output.
     let _ = ed.buf_mut(b).with_writable(|t| {
@@ -365,9 +415,8 @@ pub fn sentinel(ed: &mut Editor, p: &Process, status: ExitStatus) {
         t.replace(len..len, &footer)
     });
     buf.text.set_modified(false);
-    if let Some(c) = buf.compilation.as_mut() {
-        c.parsed = buf.text.len();
-    }
+    // The footer is never a message, but has faces.
+    crate::compile::parse_new_lines(ed, b);
     let kind = if status.signal().is_some() {
         "signal"
     } else {

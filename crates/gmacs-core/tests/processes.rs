@@ -367,21 +367,25 @@ fn messages_get_compilation_faces() {
     let b = h.ed.find_buffer("*compilation*").unwrap();
     let buf = h.ed.buf(b);
     let text = buf.contents();
-    let faces: Vec<(String, &str)> = buf
+    let faces: Vec<(String, Vec<&str>)> = buf
         .props
         .iter()
-        .map(|(s, e, f)| (text[*s..*e].to_string(), *f))
+        .map(|(r, f)| (text[r.clone()].to_string(), f.to_vec()))
         .collect();
-    assert_eq!(
-        &faces[..3],
-        &[
-            ("a.c".to_string(), "compilation-error"),
-            ("2".to_string(), "compilation-line-number"),
-            ("7".to_string(), "compilation-column-number"),
-        ]
-    );
-    assert!(faces.contains(&("a.c".to_string(), "compilation-warning")));
-    assert!(faces.contains(&("b.c".to_string(), "compilation-info")));
+    // As Emacs 30.1's compilation-mode fontifies the lines (the parser's
+    // own tests check that against recordings), and nothing in the
+    // header, though the command there looks like messages.
+    let has = |t: &str, face: &str| faces.iter().any(|(x, f)| x == t && f.contains(&face));
+    assert!(has("2", "compilation-line-number"));
+    assert!(has("7", "compilation-column-number"));
+    assert!(faces[0].0.starts_with("a.c"));
+    // A file name that starts a line gets font-lock-function-name-face,
+    // which wins over its message's face, and the rest of the message is
+    // underlined.
+    assert!(has("a.c", "font-lock-function-name-face"));
+    assert!(has(": error", "underline"));
+    // The footer has faces too.
+    assert!(has("finished", "compilation-info"));
 }
 
 #[test]
@@ -471,4 +475,79 @@ fn compile_runs_a_trusted_project_command() {
         .keys("M-x compile RET y")
         .wait_for_processes();
     assert!(compilation_text(&h).contains("echo from-project\nfrom-project\n"));
+}
+
+/// A compilation in a directory with `files`, whose output is `out`.
+fn compile_output(files: &[(&str, &str)], out: &str) -> Harness {
+    let h = Harness::new();
+    for (name, text) in files {
+        let p = h.dir.path().join(name);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, text).unwrap();
+    }
+    std::fs::write(h.dir.path().join("out.txt"), out).unwrap();
+    let mut h = h.file("main.c", "int x;\n");
+    h.ed.settings
+        .user
+        .insert(SettingId::CompileCommand, Value::Str("cat out.txt".into()));
+    h.keys("M-x compile RET").wait_for_processes()
+}
+
+#[test]
+fn next_error_follows_make_into_directories() {
+    let h = compile_output(
+        &[("sub/x.c", "a\nb\n"), ("x.c", "not this one\n")],
+        "make: Entering directory 'sub'\nx.c:2:1: error: e\nmake: Leaving directory 'sub'\n",
+    )
+    .keys("M-g n");
+    assert_eq!(
+        h.ed.cur().file.as_ref().unwrap().path,
+        h.dir.path().join("sub/x.c")
+    );
+    assert_eq!(line_col(&h), (2, 0));
+}
+
+#[test]
+fn go_test_messages_are_in_their_package() {
+    let h = compile_output(
+        &[
+            ("go.mod", "module example.com/m\n\ngo 1.22\n"),
+            ("pkg/p_test.go", "package pkg\n\nfunc TestX() {}\n"),
+        ],
+        "--- FAIL: TestX (0.00s)\n    p_test.go:3: boom\nFAIL\nFAIL\texample.com/m/pkg\t0.01s\n",
+    )
+    .keys("M-g n");
+    assert_eq!(h.ed.cur().name, "p_test.go");
+    assert_eq!(
+        h.ed.cur().file.as_ref().unwrap().path,
+        h.dir.path().join("pkg/p_test.go")
+    );
+    assert_eq!(line_col(&h), (3, 0));
+}
+
+#[test]
+fn rustc_locations_are_on_their_arrow_lines() {
+    let h = compile_output(
+        &[("src/main.rs", "fn main() {\n    z;\n}\n")],
+        "error[E0425]: cannot find value `z` in this scope\n --> src/main.rs:2:5\n  |\n2 |     z;\n  |     ^ not found\n",
+    );
+    // The `2 |` source line is an info message, as rust-mode has it.
+    assert_eq!(mode_line_process(&h), ":exit [0] [1 0 1]");
+    let h = h.keys("M-g n");
+    assert_eq!(h.ed.cur().name, "main.rs");
+    assert_eq!(line_col(&h), (2, 4));
+}
+
+#[test]
+fn ansi_colors_become_faces() {
+    let h = compile_output(&[], "\u{1b}[31mred\u{1b}[0m plain \u{1b}[1mbold\u{1b}[m\n");
+    let b = h.ed.find_buffer("*compilation*").unwrap();
+    let buf = h.ed.buf(b);
+    let text = buf.contents();
+    let i = text.find("red plain bold\n").expect("escapes removed");
+    let c = buf.compilation.as_ref().unwrap();
+    let red = c.color_at(i).unwrap();
+    assert!(red.fg.is_some());
+    assert!(c.color_at(i + 4).is_none());
+    assert!(c.color_at(i + 10).unwrap().bold());
 }
