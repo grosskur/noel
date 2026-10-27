@@ -145,7 +145,7 @@ material.
 | D2 | Terminal only, one frame. | Matches how the author uses Emacs. | Never. |
 | D3 | `ropey` 2.x from the `2.x` git branch, pinned in `Cargo.lock`. | Byte-based indexing matches tree-sitter and regex; line-break type is chosen per call. The branch has fixes not yet on crates.io. | 2.x stalls or has a blocking bug. Fallback: ropey 1.6 with `default-features = false`. |
 | D4 | Official `tree-sitter` crate plus our own highlighter. Not `tree-house`, not `tree-sitter-highlight`. | `tree-house` requires ropey 1.6. `tree-sitter-highlight` needs the whole source as one slice. Our highlighter only needs captures over the visible range. | We need language injections for many languages. |
-| D5 | Grammars linked statically from crates.io grammar crates. Queries vendored in `runtime/queries/` and compiled in, with a runtime override directory. | One binary; queries can be tuned without rebuilding. | — |
+| D5 | Grammars linked statically from crates.io grammar crates, or, where no crate works with tree-sitter 0.27 or gmacs changes the grammar, vendored in `crates/gmacs-syntax/grammars/` and regenerated with a pinned tree-sitter CLI (§15.1). Queries vendored in `runtime/queries/` and compiled in, with a runtime override directory. | One binary; queries can be tuned without rebuilding. | — |
 | D6 | `termina` for terminal I/O, behind the `gmacs-tty` crate. Our own cell grid and diff. No ratatui. | We need precise control of escapes (scroll regions, underline styles, OSC 52, synchronized output). Ratatui's widgets do not fit Emacs's display. | termina is abandoned; switch to crossterm behind the same interface. |
 | D7 | Editor state owned by one thread; workers communicate over one `std::sync::mpsc` channel. No async runtime. | Simple, deterministic, easy to test. | An LSP client gets awkward (unlikely; threads work fine there too). |
 | D8 | Commands are named Rust functions with doc strings, registered in a table. Keymaps refer to command names. | Gives `M-x`, `C-h k`, aliases, and config-file bindings for free. | — |
@@ -162,6 +162,8 @@ material.
 | `tree-sitter` | 0.27 | Parsing and queries. |
 | `streaming-iterator` | 0.1 | Iterating query matches (tree-sitter 0.27 API). |
 | `tree-sitter-*` | §15.1 | Grammars. All use `tree-sitter-language` 0.1 and work with tree-sitter 0.27. |
+| `tree-sitter-language` | 0.1 | The handle to a vendored grammar (§15.1). |
+| `cc` | 1 (build) | Compiling the vendored grammars' parsers. |
 | `regex-cursor` | 0.1.5, `default-features = false, features = ["perf-inline"]` | Regex search over rope chunks. |
 | `termina` | 0.4 | Terminal I/O (`gmacs-tty` only). |
 | `unicode-width`, `unicode-segmentation` | current | Display width, grapheme clusters. |
@@ -1026,12 +1028,15 @@ The table below lists each language with the file-name patterns that select
 it.
 
 Tier 1 comes from `init.el`. Tier 2 covers Emacs built-in modes the author
-gets without configuration and is likely to use. Every grammar listed was
-compiled and test-parsed against tree-sitter 0.27 (§A).
+gets without configuration and is likely to use. Tier 3, Dockerfile and
+justfile, has no mode in the author's Emacs: gmacs adds them, following
+Emacs's conventions. Every grammar listed was compiled and test-parsed
+against tree-sitter 0.27 (§A).
 
 | Language | Files | Grammar crate | Highlight queries | Indent | Formatter |
 |---|---|---|---|---|---|
 | Go | `*.go` | `tree-sitter-go` 0.25.0 | crate (`HIGHLIGHTS_QUERY`) | rules, tabs | `goimports` |
+| Go module | `go.mod` | vendored `gomod` | grammar's `queries/` | generic, tabs | none |
 | TypeScript | `*.ts` | `tree-sitter-typescript` 0.23.2 (`LANGUAGE_TYPESCRIPT`) | TS **+ JavaScript** queries concatenated | rules, 2 | `dprint fmt --stdin FILE` |
 | TSX | `*.tsx` | same (`LANGUAGE_TSX`) | TS + JS + JSX queries | same | same |
 | Rust | `*.rs` | `tree-sitter-rust` 0.24.2 | crate | rules, 4 | none (optional `rustfmt`) |
@@ -1049,22 +1054,38 @@ compiled and test-parsed against tree-sitter 0.27 (§A).
 | C | `*.c`, `*.h` | `tree-sitter-c` 0.24.2 | crate | rules (GNU style), 2 | none |
 | JavaScript | `*.js`, `*.mjs`, `*.cjs` | `tree-sitter-javascript` 0.25.0 | crate + JSX | rules (shared with TypeScript), 2 | none |
 | Diff | `*.diff`, `*.patch` | `tree-sitter-diff` 0.1.0 | crate | none | none |
+| Dockerfile | `Dockerfile`, `Containerfile`, either followed by `.*`, `*.dockerfile`, `*.Dockerfile` | vendored `dockerfile` | grammar's `queries/` | generic, 4 | none |
+| Justfile | `justfile`, `Justfile`, `.justfile`, `*.just`, shebang | vendored `just` | grammar's `queries/just/` | justfile (§15.5), 4 | none |
 | Text | everything else, `COMMIT_EDITMSG` | none | none | indent-relative | none |
 
 Notes:
 
-- **`go.mod`**: `tree-sitter-gomod` 1.0.1 depends on tree-sitter 0.20 and
-  doesn't work with 0.27. Treat `go.mod` as text, or vendor and rebuild that
-  grammar.
+- **Vendored grammars** live in `crates/gmacs-syntax/grammars/`, one
+  directory each: upstream's `grammar.js`, scanner, tests and queries at
+  a recorded commit, with gmacs's changes marked `gmacs:` and listed in
+  the directory's `UPSTREAM.md`. `just grammars` regenerates the parsers
+  with the tree-sitter CLI pinned in the justfile and runs each grammar's
+  tests; `build.rs` compiles them. The grammars and why each is vendored:
+  - `gomod`: `tree-sitter-gomod` 1.0.1 depends on tree-sitter 0.20. gmacs
+    adds `godebug`, ends the last line at the end of the file, and parses
+    empty blocks (`require ()`), checked against `go mod edit -json`.
+  - `dockerfile`: `tree-sitter-dockerfile` 0.2.0 is built for tree-sitter
+    0.20. gmacs splits instructions as BuildKit's parser does (trailing
+    spaces, indented instructions, the end of the file, blank lines after
+    a continuation) and accepts `ARG` lists, flags without values and
+    legacy `ENV name value`. `# escape=` with a backtick isn't supported.
+  - `just`: `tree-sitter-just` 0.2.0 is older than upstream's grammar
+    (`[arg(...)]` attributes). Unchanged.
 - **Language detection order**, as Emacs 30.1's `set-auto-mode` has it:
   1. a `-*- mode: NAME -*-` cookie on the first line;
   2. a `#!` interpreter line (so `x.py` starting with `#!/bin/bash` is a
      shell script);
   3. file-name patterns, last match wins, as in `auto-mode-alist`.
 - **Mode names** in the mode line are those of the author's Emacs modes
-  (`Go`, `Rust`, `typescript`, `YAML`, `Protocol-Buffers//l`, `Bazel`) and,
-  for tier 2, of Emacs's built-in ones (`Shell-script[bash]`,
-  `GNUmakefile`, `Python`, `Conf[TOML]`, `C/*l`).
+  (`Go`, `Go Mod`, `Rust`, `typescript`, `YAML`, `Protocol-Buffers//l`,
+  `Bazel`) and, for tier 2, of Emacs's built-in ones (`Shell-script[bash]`,
+  `GNUmakefile`, `Python`, `Conf[TOML]`, `C/*l`). Tier 3's are
+  `Dockerfile`, as Emacs's `dockerfile-ts-mode` has it, and `Just`.
 
 ### 15.2 Queries
 
@@ -1164,11 +1185,11 @@ Initial table, aiming to look like the author's current Emacs:
   line moves by as much as the line did.
 
 `RET` inserts a newline and indents the new line (`electric-indent-mode`).
-Where the Emacs mode's indentation function can reindent (go-mode,
-rust-mode, js-mode, typescript-mode, json-mode, sh-mode, hcl-mode and
-terraform-mode), `RET` first reindents the line it ends; python-mode and
-CC Mode set `electric-indent-inhibit`, and the others use
-`indent-relative`, so they don't. `C-j` inserts a newline without
+Where the Emacs mode's indentation function can reindent (go-mode and
+its go-dot-mod-mode, rust-mode, js-mode, typescript-mode, json-mode,
+sh-mode, hcl-mode and terraform-mode), `RET` first reindents the line it
+ends; python-mode and CC Mode set `electric-indent-inhibit`, and the
+others use `indent-relative`, so they don't. `C-j` inserts a newline without
 indenting. Typing one of the language's electric characters reindents the
 line. They are those of the author's Emacs modes: `}`, `)` and `:` in Go;
 `}` in Rust; `{}():;,` in JavaScript and JSON; `{}[]` in HCL and Terraform;
@@ -1219,7 +1240,11 @@ Indentation strategies, per language:
    enclosing block's level. Lines starting with `return`, `pass`, `break`,
    `continue` or `raise` dedent the line after them. Repeated `TAB` cycles
    through the list, as `yaml-mode` and `python-mode` do today.
-4. **None**: text mode uses `indent-relative`.
+4. **Justfile**: a recipe's lines are shell, or another language after a
+   shebang, so `TAB` leaves them where they are. A new line after a
+   recipe's header goes one level in, and one after a line of the recipe
+   lines up with it. Everything else is at column 0.
+5. **None**: text mode uses `indent-relative`.
 
 Lines inside multi-line strings and comments keep their indentation,
 except the `*` lines of a block comment. In code that doesn't parse, the
@@ -1235,13 +1260,13 @@ formatter-clean code, reindenting every line must change nothing.
 - **Words and symbols**: word characters are letters, digits, and the
   punctuation the Emacs mode's syntax table makes word constituents: `_`
   and `$` in Go; `$` in Rust, C and Protobuf; `$` and `%` in YAML, JSON,
-  TOML, HCL, Starlark and Diff; `%` in Makefiles; `$`, `%` and `'` in text;
-  none in JavaScript/TypeScript, Python, shell and SQL. `M-f`/`M-b`/`M-d`
-  move by words, so `M-f` stops inside `foo_bar` except in Go. Symbol
-  characters are the word characters plus the symbol constituents of the
-  mode's syntax table: `_` everywhere, `$` in JS/TS, `=` in Rust, and more
-  in shell, SQL and Makefiles (the language table in `gmacs-syntax` lists
-  them).
+  TOML, HCL, Starlark, Diff, go.mod, Dockerfile and justfile; `%` in
+  Makefiles; `$`, `%` and `'` in text; none in JavaScript/TypeScript,
+  Python, shell and SQL. `M-f`/`M-b`/`M-d` move by words, so `M-f` stops
+  inside `foo_bar` except in Go. Symbol characters are the word characters
+  plus the symbol constituents of the mode's syntax table: `_` everywhere,
+  `$` in JS/TS, `=` in Rust, and more in shell, SQL and Makefiles (the
+  language table in `gmacs-syntax` lists them).
 - **Sexps** (`C-M-f`, `C-M-b`, `C-M-k`, `C-M-SPC`, `C-M-t`, `C-M-u`, `C-M-d`):
   brackets and strings come from the syntax tree, which knows which
   brackets are code and which are in strings or comments. Everything else
@@ -1809,6 +1834,7 @@ regex translator.
   | `just oracle-tty` | Record terminal oracle screens with Emacs 30.1 (§24.5) | phase 3 |
   | `just regex-oracle` | Record Emacs 30.1's regexp matches for the search corpus (§8.6) | phase 4 |
   | `just sync-queries` | Copy highlight queries from the grammar crates at their pinned versions (§15.2) | phase 5 |
+  | `just grammars` | Regenerate the vendored grammars' parsers with the pinned tree-sitter CLI and run their tests; `just grammars check` fails if one is out of date (§15.1) | phase 6 |
   | `just highlight-dumps` | Record the author's Emacs's faces for the highlight samples (§15.4) | phase 5 |
   | `just compile-oracle` | Record Emacs 30.1's messages, faces and SGR handling for the error-pattern fixtures (§24.7) | phase 6 |
 
@@ -1837,7 +1863,7 @@ Resolved on 2026-10-25:
 | ropey 2 (`2.0.0-beta.1` and `2.x` at `dd48740`) works with tree-sitter 0.27 and regex-cursor 0.1.5 | Test program: incremental parsing via `parse_with_options` reading rope chunks, a highlight query over a byte range with `#eq?` reading rope text, and a regex search across chunk boundaries through a `ChunkCursor` adapter, on a 90-chunk file. |
 | Form feed is not a line break with `metric_lines_lf` | Same program: 4001 lines counted for 2000 × (`fn` line + `^L` line). |
 | regex-cursor supports `\<`, `\>`, `\b{start}`, `\b{end}` | Compiled them in a test. |
-| All §15.1 grammar crates load in tree-sitter 0.27 | Each parsed a sample (ABI 14 or 15) and its highlight query compiled. `tree-sitter-gomod` 1.0.1 failed: it depends on tree-sitter 0.20. |
+| All §15.1 grammar crates load in tree-sitter 0.27 | Each parsed a sample (ABI 14 or 15) and its highlight query compiled. `tree-sitter-gomod` 1.0.1 failed: it depends on tree-sitter 0.20, so it was later vendored (2026-10-26) with the Dockerfile and just grammars, regenerated at ABI 15 with tree-sitter CLI 0.27.1. |
 | TypeScript needs the JavaScript highlight queries | TS alone has 5 capture names; TS+JS has 22; TSX with JSX has 24. All compiled. |
 | Emacs defaults quoted in this document | Read from Emacs 30.1 in batch mode: `split-width-threshold` 160, `recenter-redisplay` `tty`, `xterm-store-paste-on-kill-ring` t, `kill-ring-max` 120, `comment-column` 32 (40 is `*scratch*`'s local value, which an earlier check read by mistake), `completion-styles`, and the face specs in §13.5. |
 | Batch oracle via the real command loop | `harness.el` with `unread-command-events` + `recursive-edit` produced correct results, including undo boundaries and amalgamation. |

@@ -13,6 +13,10 @@ gmacs is a terminal-only Emacs-like editor in Rust. Read these first:
   contributors and do not apply to gmacs.
 * No Emacs code is copied or translated into gmacs (design §4, D12).
   Read Emacs source only to understand behavior.
+* `crates/gmacs-syntax/grammars/` holds tree-sitter grammars gmacs keeps
+  its own copy of, unlike `third_party/` editable. Edit `grammar.js` or
+  `src/scanner.c`, never the generated parser, and run `just grammars`
+  (see its `README.md`).
 * Emacs 30.1 (`/usr/bin/emacs`) is the behavioral oracle. Where the
   design is silent, gmacs does what Emacs 30.1 does. If the snapshot and
   30.1 disagree, 30.1 wins.
