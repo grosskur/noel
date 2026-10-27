@@ -1412,13 +1412,22 @@ All subprocesses run through one `ProcessTable`:
 
 - Spawned with `sh -c COMMAND` in the buffer's `default_directory`, with
   stdout and stderr merged into one pipe and stdin either closed or fed
-  from a string.
+  from a string. Formatters run a program and its arguments instead, with
+  stderr kept apart.
 - Environment: `TERM=dumb` and `GMACS=1` are added.
-- One reader thread per process sends `Event::ProcessOutput { id, bytes }` and
-  `Event::ProcessExit { id, status }`. The main loop decodes UTF-8 (lossy
-  for broken bytes) and appends to the process's buffer.
+- Asynchronous processes (`M-x compile`, `M-&`) have a reader thread,
+  which sends what it reads, and a waiter thread, which sends the exit
+  status, through the table's channel; each send wakes the event loop
+  (`Event::Wake`). The main loop decodes UTF-8 (lossy for broken bytes,
+  keeping a sequence a read cut in two), appends to the process's buffer,
+  and runs the sentinel once the process has exited and its output has
+  ended, or 200 ms after it exited if something it started holds the pipe
+  open.
+- Synchronous ones (`M-!`, `M-|`, formatters) are waited for by the
+  command, which `C-g` and a timeout can cut short.
 - Each process gets its own process group, so killing it also kills its
-  children.
+  children. `kill-compilation` sends `SIGINT` to the group; exiting gmacs
+  sends `SIGKILL`.
 
 **`M-x compile`**:
 
@@ -1537,12 +1546,17 @@ file can start empty.
 
 ```rust
 enum Event {
-    Key(Key), Paste(String), Resize(u16, u16), FocusIn, FocusOut, TermReply(Reply),
-    ProcessOutput { id: ProcId, bytes: Vec<u8> }, ProcessExit { id: ProcId, status: ExitStatus },
-    FormatDone { job: JobId, result: FormatResult }, ParseDone { buf: BufferId, tree: Tree, tick: u64 },
-    Signal(Sig),
+    Key(Key), Paste(String), Resize { cols: u16, rows: u16 }, FocusIn, FocusOut,
+    Signal(Signal),
+    /// Work finished on another thread (a background parse, process output):
+    /// look again.
+    Wake,
 }
 ```
+
+Threads other than the input thread don't put their results in the event
+queue: they keep them where the editor looks (the process table's channel,
+a parse worker's result) and send `Wake`.
 
 - **Main thread**: owns `Editor`. It waits with
   `rx.recv_timeout(next_timer_deadline)`, handles everything already queued,
@@ -1550,7 +1564,8 @@ enum Event {
   show-paren delay, lazy highlight, `echo-keystrokes`) are deadlines checked
   by the loop, with no timer thread.
 - **Input thread**: termina reader to `Event`s, sets the quit flag (§11.6).
-- **Process reader threads**: one per subprocess (§18).
+- **Process threads**: a reader and a waiter per asynchronous subprocess,
+  and readers for a synchronous one while its command waits (§18).
 - **Workers**: formatters, background parsing. They are short-lived, take
   copies of what they need (an O(1) rope clone), and report through the
   channel.
