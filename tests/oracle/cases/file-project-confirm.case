@@ -1,0 +1,11 @@
+# RET on a name that isn't a candidate asks for confirmation
+--- file a.txt
+alpha
+--- file .git/HEAD
+ref: refs/heads/main
+--- file .git/objects/.keep
+<eof>
+--- file .git/refs/.keep
+<eof>
+--- keys
+C-x p f new.txt RET

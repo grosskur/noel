@@ -43,6 +43,10 @@
 (defvar harness--case-file nil "The case file being run.")
 (defvar harness--out-file nil "Where to write the JSON result.")
 (defvar harness--dir nil "The case's temporary directory, without a final slash.")
+(defvar harness--state-dir nil
+  "A temporary directory for files Emacs keeps between sessions, such as
+the list of known projects, so the case neither reads nor writes the
+user's.")
 (defvar harness--finished nil "Non-nil once the result is written or the case failed.")
 (defvar harness--started nil "Non-nil once the keys are queued.")
 
@@ -73,7 +77,9 @@
 (defun harness--cleanup ()
   (when (and harness--dir (file-directory-p harness--dir)
              (not (getenv "GMACS_ORACLE_KEEP")))
-    (ignore-errors (delete-directory harness--dir t))))
+    (ignore-errors (delete-directory harness--dir t)))
+  (when (and harness--state-dir (file-directory-p harness--state-dir))
+    (ignore-errors (delete-directory harness--state-dir t))))
 
 ;;;; Case files (keep in sync with `Case::parse' in crates/gmacs-oracle)
 
@@ -259,6 +265,8 @@ Each word is parsed on its own: given a whole sequence that starts with
         compilation-ask-about-save nil
         compilation-read-command nil
         user-emacs-directory-warning nil
+        ;; No known projects, and none remembered in ~/.emacs.d.
+        project-list-file (expand-file-name "projects" harness--state-dir)
         ;; No clipboard in batch.
         interprogram-cut-function nil
         interprogram-paste-function nil)
@@ -720,7 +728,8 @@ loop (an unfinished key sequence or an unanswered prompt), in: %s"
            (files (plist-get case :files))
            (temporary-file-directory "/tmp/"))
       (setq harness--dir (directory-file-name
-                          (file-truename (make-temp-file "gmacs-oracle-" t))))
+                          (file-truename (make-temp-file "gmacs-oracle-" t)))
+            harness--state-dir (make-temp-file "gmacs-oracle-state-" t))
       (dolist (f files)
         (let ((path (expand-file-name (car f) harness--dir))
               (coding-system-for-write 'utf-8-unix))

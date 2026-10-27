@@ -1,0 +1,7 @@
+# A directory outside any repository is a project of the files under it
+--- file a.txt
+alpha
+--- file sub/b.txt
+beta
+--- keys
+C-x p f . TAB RET RET

@@ -1,0 +1,28 @@
+{
+  "buffer": "b.txt",
+  "text": "beta\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "b.txt",
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    ".git/HEAD": "ref: refs/heads/main\n",
+    ".git/objects/.keep": "",
+    ".git/refs/.keep": "",
+    "a.txt": "alpha\n",
+    "src/b.txt": "beta\n"
+  },
+  "minibuffer": {
+    "prompt": "Find file: ",
+    "contents": "<dir>/src/b.txt",
+    "point": 16
+  }
+}

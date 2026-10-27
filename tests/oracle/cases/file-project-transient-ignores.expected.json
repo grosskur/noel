@@ -1,0 +1,28 @@
+{
+  "buffer": "a.txt",
+  "text": "",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "[End of defaults; no next item]",
+  "buffers": [
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    ".#a.txt": "lock\n",
+    "RCS/d.txt": "d\n",
+    "a.txt": "",
+    "b.o": "object\n",
+    "notes.a/e.txt": "e\n",
+    "notes/c.txt": "c\n"
+  },
+  "minibuffer": {
+    "prompt": "Find file in <dir>/: ",
+    "contents": "notes/c.txt",
+    "point": 1
+  }
+}

@@ -1,0 +1,13 @@
+# C-x p f adds the file's absolute name to the file name history
+--- file a.txt
+alpha
+--- file src/b.txt
+beta
+--- file .git/HEAD
+ref: refs/heads/main
+--- file .git/objects/.keep
+<eof>
+--- file .git/refs/.keep
+<eof>
+--- keys
+C-x p f b TAB RET C-x C-f M-p

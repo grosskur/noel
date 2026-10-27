@@ -1,0 +1,13 @@
+# From a subdirectory, the project is the repository; M-n offers the visited file
+--- file src/b.txt
+beta
+--- file a.txt
+alpha
+--- file .git/HEAD
+ref: refs/heads/main
+--- file .git/objects/.keep
+<eof>
+--- file .git/refs/.keep
+<eof>
+--- keys
+C-x p f M-n

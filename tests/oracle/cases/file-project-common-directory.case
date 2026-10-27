@@ -1,0 +1,13 @@
+# When every file is in one directory, the prompt and the candidates are relative to it
+--- file src/main.txt
+main
+--- file src/lib.txt
+lib
+--- file .git/HEAD
+ref: refs/heads/main
+--- file .git/objects/.keep
+<eof>
+--- file .git/refs/.keep
+<eof>
+--- keys
+C-x p f l TAB

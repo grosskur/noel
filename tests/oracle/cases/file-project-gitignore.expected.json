@@ -1,0 +1,29 @@
+{
+  "buffer": "a.txt",
+  "text": "alpha\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "[No match]",
+  "buffers": [
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    ".git/HEAD": "ref: refs/heads/main\n",
+    ".git/objects/.keep": "",
+    ".git/refs/.keep": "",
+    ".gitignore": "build/\n*.log\n",
+    "a.txt": "alpha\n",
+    "build/out.txt": "out\n",
+    "debug.log": "log\n"
+  },
+  "minibuffer": {
+    "prompt": "Find file in <dir>/: ",
+    "contents": "out",
+    "point": 4
+  }
+}

@@ -1,0 +1,7 @@
+# Choosing ... (choose a dir) asks for a directory
+--- file a.txt
+alpha
+--- file sub/b.txt
+beta
+--- keys
+C-x p f . TAB RET

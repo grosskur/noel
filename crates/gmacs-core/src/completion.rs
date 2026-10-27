@@ -1,5 +1,7 @@
 //! Completion styles and tables (design §12): `basic` then
-//! `partial-completion`, as Emacs's default `completion-styles` tries them.
+//! `partial-completion`, as Emacs's default `completion-styles` tries them,
+//! with `substring` first for project files, as Emacs's
+//! `completion-category-defaults` has it for the `project-file` category.
 
 use std::path::{Path, PathBuf};
 
@@ -18,6 +20,9 @@ pub enum Try {
 pub enum Table {
     /// A fixed list (buffer names, command names, kill ring entries ...).
     List(Vec<String>),
+    /// A fixed list in Emacs's `project-file` category (project files and
+    /// project roots), whose styles try `substring` before the others.
+    ProjectFiles(Vec<String>),
     /// Buffer names, plus internal buffers (names starting with a space)
     /// that only count when completing nothing or a leading space, as
     /// `internal-complete-buffer` does.
@@ -42,7 +47,7 @@ impl Table {
     /// directory), and candidates complete the rest.
     pub fn candidates(&self, input: &str) -> (usize, Vec<String>) {
         match self {
-            Table::List(v) => (0, v.clone()),
+            Table::List(v) | Table::ProjectFiles(v) => (0, v.clone()),
             Table::Buffers { names, internal } => {
                 let mut v = names.clone();
                 if input.is_empty() || input.starts_with(' ') {
@@ -93,7 +98,7 @@ impl Table {
     /// Whether `input` is a complete, valid entry (`test-completion`).
     pub fn test(&self, input: &str) -> bool {
         match self {
-            Table::List(v) => v.iter().any(|c| c == input),
+            Table::List(v) | Table::ProjectFiles(v) => v.iter().any(|c| c == input),
             Table::Buffers { names, .. } => names.iter().any(|c| c == input),
             Table::Files { cwd, home, .. } => {
                 let p = expand_file_name(input, cwd, home.as_deref());
@@ -112,13 +117,22 @@ impl Table {
             cands.retain(|c| !internal.contains(c));
         }
         let prefix = &input[boundary..];
-        let basic: Vec<String> = cands
+        // The first style's matches: `substring`'s for project files, which
+        // include `basic`'s, else `basic`'s.
+        let substring = matches!(self, Table::ProjectFiles(_));
+        let first: Vec<String> = cands
             .iter()
-            .filter(|c| c.starts_with(prefix))
+            .filter(|c| {
+                if substring {
+                    c.contains(prefix)
+                } else {
+                    c.starts_with(prefix)
+                }
+            })
             .cloned()
             .collect();
-        let mut matches = if !basic.is_empty() {
-            basic
+        let mut matches = if !first.is_empty() {
+            first
         } else {
             pcm_matches(prefix, &cands)
                 .into_iter()
@@ -143,6 +157,20 @@ impl Table {
         let (boundary, cands) = self.candidates(input);
         let head = &input[..boundary];
         let prefix = &input[boundary..];
+        // substring, which also covers basic.
+        if let Table::ProjectFiles(_) = self {
+            let subs: Vec<String> = cands
+                .iter()
+                .filter(|c| c.contains(prefix))
+                .cloned()
+                .collect();
+            if !subs.is_empty() {
+                if subs.len() == 1 && subs[0] == prefix {
+                    return Try::Unique;
+                }
+                return Try::Completed(format!("{head}{}", substring_merge(prefix, &subs)));
+            }
+        }
         // basic.
         let mut basic: Vec<String> = cands
             .iter()
@@ -193,6 +221,50 @@ pub fn common_prefix(v: &[String]) -> String {
         }
     }
     first[..end].to_string()
+}
+
+/// The longest common suffix of `v`, on character boundaries.
+fn common_suffix(v: &[&str]) -> String {
+    let Some(first) = v.first() else {
+        return String::new();
+    };
+    let mut start = 0;
+    for s in &v[1..] {
+        let mut i = first.len();
+        for (a, b) in first.chars().rev().zip(s.chars().rev()) {
+            if a != b {
+                break;
+            }
+            i -= a.len_utf8();
+        }
+        start = start.max(i);
+    }
+    first[start..].to_string()
+}
+
+/// Merges the `substring` style's matches of `input`, as Emacs's
+/// `completion-pcm--merge-completions` does with the pattern that style
+/// makes when point is at the end of the input. Each match splits where
+/// `input` first occurs. What comes before is merged from the right:
+/// their common suffix, or nothing if one match starts with the input,
+/// or all of it if it's the same in every match. From the input on,
+/// their common prefix.
+fn substring_merge(input: &str, matches: &[String]) -> String {
+    let mut before = Vec::new();
+    let mut after = Vec::new();
+    for m in matches {
+        let i = m.find(input).unwrap_or(0);
+        before.push(&m[..i]);
+        after.push(m[i..].to_string());
+    }
+    let head = if before.iter().all(|b| *b == before[0]) {
+        before[0].to_string()
+    } else if before.contains(&"") {
+        String::new()
+    } else {
+        common_suffix(&before)
+    };
+    head + &common_prefix(&after)
 }
 
 /// Splits a partial-completion pattern into literal words: `fi-fi` →
@@ -371,6 +443,50 @@ mod tests {
         assert_eq!(t.try_complete("xyz"), Try::NoMatch);
         assert_eq!(t.all("f-o"), vec!["find-file-other-window".to_string()]);
         assert_eq!(t.try_complete("fi"), Try::Completed("fi".into()));
+    }
+
+    /// Checked against Emacs 30.1's `completion-try-completion` with a
+    /// `project-file` table.
+    #[test]
+    fn substring() {
+        let t = |v: &[&str]| Table::ProjectFiles(v.iter().map(|s| s.to_string()).collect());
+        let done = |s: &str| Try::Completed(s.into());
+        let files = t(&["src/main.rs", "tests/main_test.rs", "README"]);
+        assert_eq!(files.try_complete("main"), done("/main"));
+        assert_eq!(files.try_complete(""), done(""));
+        assert_eq!(
+            files.all("main"),
+            vec!["src/main.rs".to_string(), "tests/main_test.rs".into()]
+        );
+        let foo = t(&["foo1.txt", "foo2.txt"]);
+        assert_eq!(foo.try_complete(""), done("foo"));
+        assert_eq!(foo.try_complete("f"), done("foo"));
+        assert_eq!(foo.try_complete("1"), done("foo1.txt"));
+        assert_eq!(
+            t(&["src/main.rs"]).try_complete("main"),
+            done("src/main.rs")
+        );
+        assert_eq!(
+            t(&["src/main.rs", "src/mainx.rs"]).try_complete("main"),
+            done("src/main")
+        );
+        let abc = t(&["a.txt", "b.txt", "sub/c.txt"]);
+        assert_eq!(abc.try_complete("c"), done("sub/c.txt"));
+        assert_eq!(abc.try_complete("txt"), done(".txt"));
+        // partial-completion when nothing has the input in it.
+        assert_eq!(abc.try_complete("s/c"), done("sub/c.txt"));
+        assert_eq!(abc.try_complete("sub/c.txt"), Try::Unique);
+        assert_eq!(t(&["a.txt", "ab.txt"]).try_complete("a.txt"), Try::Unique);
+        assert_eq!(
+            t(&["abc-def.txt", "abc-xyz.txt"]).try_complete("c-d"),
+            done("abc-def.txt")
+        );
+        assert_eq!(t(&["xab", "yab"]).try_complete("ab"), done("ab"));
+        assert_eq!(t(&["xabc", "yabd"]).try_complete("ab"), done("ab"));
+        assert_eq!(t(&["a", "ba"]).try_complete("a"), done("a"));
+        assert_eq!(t(&["a", "ba"]).try_complete("x"), Try::NoMatch);
+        assert_eq!(t(&["éa", "üéb"]).try_complete("b"), done("üéb"));
+        assert_eq!(t(&["xéa", "yéa"]).try_complete("a"), done("éa"));
     }
 
     #[test]

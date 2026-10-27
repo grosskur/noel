@@ -39,7 +39,9 @@ pub enum Program {
 }
 
 impl Program {
-    fn command(&self) -> Command {
+    /// The command that runs the program, before its directory and pipes
+    /// are set.
+    pub fn command(&self) -> Command {
         let mut c = match self {
             Program::Shell(s) => {
                 let mut c = Command::new("sh");
@@ -506,7 +508,22 @@ pub fn run_sync(
     merge: bool,
     timeout: Option<Duration>,
 ) -> Result<SyncOutput, SyncError> {
-    let mut cmd = program.command();
+    let name = program_name(program);
+    run_sync_command(ed, program.command(), &name, dir, input, merge, timeout)
+}
+
+/// [`run_sync`] with a command from [`Program::command`] that the caller
+/// has changed further, such as its environment. `name` is the program's
+/// name for the error when it can't be started.
+pub fn run_sync_command(
+    ed: &mut Editor,
+    mut cmd: Command,
+    name: &str,
+    dir: &Path,
+    input: Option<Vec<u8>>,
+    merge: bool,
+    timeout: Option<Duration>,
+) -> Result<SyncOutput, SyncError> {
     cmd.current_dir(dir).stdin(if input.is_some() {
         Stdio::piped()
     } else {
@@ -523,9 +540,8 @@ pub fn run_sync(
     }
     let mut child = cmd.spawn().map_err(|e| {
         SyncError::Start(format!(
-            "Searching for program: {}, {}",
+            "Searching for program: {}, {name}",
             no_such_file(&e),
-            program_name(program)
         ))
     })?;
     drop(cmd);

@@ -188,6 +188,9 @@ pub struct Editor {
     pub next_error_highlight: Option<crate::compile::Highlight>,
     /// Project configs read so far, by path (design §20).
     pub projects: HashMap<PathBuf, crate::project::Project>,
+    /// The roots of the projects `C-x p f` has used this session, most
+    /// recent first (Emacs's `project--list`, which gmacs doesn't save).
+    pub known_projects: Vec<PathBuf>,
     /// `shell-command-saved-pos`: where point goes in a shell command's
     /// output buffer when the command is done, newest first.
     pub shell_command_saved_pos: Vec<(BufferId, usize)>,
@@ -337,6 +340,7 @@ impl Editor {
             next_error_last_buffer: None,
             next_error_highlight: None,
             projects: HashMap::new(),
+            known_projects: Vec::new(),
             shell_command_saved_pos: Vec::new(),
             help_form: None,
             last_isearch_case_fold: None,

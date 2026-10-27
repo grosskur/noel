@@ -133,7 +133,8 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     ] {
         bind(km, global, k, c);
     }
-    // C-x (lisp/bindings.el, lisp/files.el, lisp/window.el, lisp/simple.el).
+    // C-x (lisp/bindings.el, lisp/files.el, lisp/window.el, lisp/simple.el,
+    // lisp/progmodes/project.el).
     for (k, c) in [
         ("C-x C-f", "find-file"),
         ("C-x C-r", "find-file-read-only"),
@@ -164,6 +165,7 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("C-x 4 C-f", "find-file-other-window"),
         ("C-x 4 b", "switch-to-buffer-other-window"),
         ("C-x 4 0", "kill-buffer-and-window"),
+        ("C-x p f", "project-find-file"),
         ("C-x C-c", "save-buffers-kill-terminal"),
         ("C-x C-z", "suspend-frame"),
         ("C-x u", "undo"),

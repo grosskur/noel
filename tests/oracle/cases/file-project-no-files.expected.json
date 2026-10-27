@@ -1,0 +1,21 @@
+{
+  "buffer": "HEAD",
+  "text": "ref: refs/heads/main\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrong type argument: stringp, nil",
+  "buffers": [
+    "HEAD",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    ".git/HEAD": "ref: refs/heads/main\n",
+    ".git/objects/.keep": "",
+    ".git/refs/.keep": ""
+  },
+  "minibuffer": null
+}

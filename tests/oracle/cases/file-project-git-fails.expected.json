@@ -1,0 +1,20 @@
+{
+  "buffer": "a.txt",
+  "text": "alpha\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Failed (status 128): git --no-pager ls-files -z -c --exclude-standard -o .",
+  "buffers": [
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    ".git": "gitdir: /nonexistent-gmacs-oracle/.git\n",
+    "a.txt": "alpha\n"
+  },
+  "minibuffer": null
+}

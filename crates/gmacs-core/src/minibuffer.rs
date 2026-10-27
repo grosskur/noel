@@ -34,6 +34,8 @@ pub enum HistKind {
     QueryReplaceFrom,
     YesOrNo,
     KillRing,
+    /// `project--dir-history`: the known project roots, for one question.
+    ProjectDir,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -63,6 +65,8 @@ impl Histories {
 pub enum Require {
     No,
     Yes,
+    /// Ask for confirmation of a non-matching input (`confirm`).
+    Confirm,
     /// Ask for confirmation of a non-matching input after completion
     /// (`confirm-after-completion`).
     ConfirmAfterCompletion,
@@ -686,6 +690,16 @@ impl Editor {
             Require::No => {
                 self.exit_minibuffer();
             }
+            Require::Confirm => {
+                if input.is_empty()
+                    || comp.table.test(&input)
+                    || self.last_command == Some("minibuffer-complete-and-exit")
+                {
+                    self.exit_minibuffer();
+                } else {
+                    self.minibuffer_message("Confirm");
+                }
+            }
             Require::ConfirmAfterCompletion => {
                 let exists = input.is_empty() || comp.table.test(&input);
                 let after_completion = matches!(
@@ -865,7 +879,7 @@ impl Editor {
             return Err(CmdError::user(if defaults.is_empty() {
                 "End of history; no default available"
             } else {
-                "End of history; no next item"
+                "End of defaults; no next item"
             }));
         }
         let current = self.minibuffer_contents();

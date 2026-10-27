@@ -31,9 +31,6 @@ fn read_files(dir: &Path) -> BTreeMap<String, String> {
         for e in rd.flatten() {
             let p = e.path();
             let name = p.strip_prefix(dir).unwrap().to_string_lossy().into_owned();
-            if name.starts_with('.') {
-                continue;
-            }
             if p.is_dir() {
                 stack.push(p);
             } else if let Ok(s) = std::fs::read_to_string(&p) {

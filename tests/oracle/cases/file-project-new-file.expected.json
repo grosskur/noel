@@ -1,0 +1,23 @@
+{
+  "buffer": "new.txt",
+  "text": "",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "(New file)",
+  "buffers": [
+    "new.txt",
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    ".git/HEAD": "ref: refs/heads/main\n",
+    ".git/objects/.keep": "",
+    ".git/refs/.keep": "",
+    "a.txt": "alpha\n"
+  },
+  "minibuffer": null
+}

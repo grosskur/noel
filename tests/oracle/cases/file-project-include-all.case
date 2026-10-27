@@ -1,0 +1,18 @@
+# With C-u, C-x p f offers the files .gitignore ignores too
+--- file a.txt
+alpha
+--- file .gitignore
+build/
+*.log
+--- file build/out.txt
+out
+--- file debug.log
+log
+--- file .git/HEAD
+ref: refs/heads/main
+--- file .git/objects/.keep
+<eof>
+--- file .git/refs/.keep
+<eof>
+--- keys
+C-u C-x p f out TAB

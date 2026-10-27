@@ -1,0 +1,15 @@
+# A chosen directory's files leave out version control directories, ignored extensions and lock files
+--- file a.txt
+<point><eof>
+--- file b.o
+object
+--- file .#a.txt
+lock
+--- file notes/c.txt
+c
+--- file RCS/d.txt
+d
+--- file notes.a/e.txt
+e
+--- keys
+C-x p f . TAB RET RET M-n M-n M-n M-n

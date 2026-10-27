@@ -1,0 +1,7 @@
+# C-x p f reports git ls-files failing
+--- file a.txt
+alpha
+--- file .git
+gitdir: /nonexistent-gmacs-oracle/.git
+--- keys
+C-x p f

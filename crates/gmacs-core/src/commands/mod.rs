@@ -12,6 +12,7 @@ pub mod kill;
 pub mod mark;
 pub mod minibuf;
 pub mod motion;
+pub mod project;
 pub mod replace;
 pub mod scroll;
 pub mod search;
@@ -36,6 +37,7 @@ pub fn register_all(c: &mut Commands) {
         undo::commands(),
         control::commands(),
         files::commands(),
+        project::commands(),
         crate::format::commands(),
         buffers::commands(),
         windows::commands(),

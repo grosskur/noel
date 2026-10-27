@@ -122,7 +122,9 @@ every buffer in `text-mode`, `indent-tabs-mode nil`, `tab-width 4`,
 `fill-column 76`, no final newline added on save, no backup, lock or
 auto-save files, `yes-or-no-p` answered with `y`/`n`, `transient-mark-mode`,
 `kill-ring-max 120`, `column-number-mode`, no menu bar, `upcase-region` and
-`downcase-region` enabled, no clipboard. Everything else is Emacs 30.1's
+`downcase-region` enabled, no clipboard. The list of known projects starts
+empty and is kept in a temporary file, not `~/.emacs.d/projects`, as gmacs
+keeps it only for the session. Everything else is Emacs 30.1's
 default, including `electric-indent-mode` (so `RET` indents in text mode)
 and `completion-styles` `basic`, `partial-completion` and `emacs22`.
 
@@ -211,6 +213,10 @@ and the messages these commands show. They can't cover:
   modes.
 - Contents of help and list buffers (`*Help*`, `*Buffer List*`,
   `*Completions*`), which describe Emacs rather than gmacs.
+- Tracked files in a Git repository. A case's files can make a repository
+  (`.git/HEAD` holding `ref: refs/heads/main`, and empty
+  `.git/objects/.keep` and `.git/refs/.keep`), but every file in it is
+  untracked, since an index is binary.
 
 Keep lines under 80 columns and buffers under 22 lines, so screen lines
 equal logical lines and nothing scrolls. Answer every prompt within the

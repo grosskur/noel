@@ -1,0 +1,7 @@
+# Outside any repository, C-x p f first asks which project to use
+--- file a.txt
+alpha
+--- file sub/b.txt
+beta
+--- keys
+C-x p f

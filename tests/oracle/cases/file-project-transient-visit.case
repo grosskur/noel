@@ -1,0 +1,7 @@
+# C-x p f visits a file under a directory chosen outside any repository
+--- file a.txt
+alpha
+--- file sub/b.txt
+beta
+--- keys
+C-x p f . TAB RET RET b TAB RET

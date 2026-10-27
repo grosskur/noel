@@ -1,0 +1,27 @@
+{
+  "buffer": "main.txt",
+  "text": "main\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "main.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    ".git/HEAD": "ref: refs/heads/main\n",
+    ".git/objects/.keep": "",
+    ".git/refs/.keep": "",
+    "src/lib.txt": "lib\n",
+    "src/main.txt": "main\n"
+  },
+  "minibuffer": {
+    "prompt": "Find file in <dir>/src/: ",
+    "contents": "lib.txt",
+    "point": 8
+  }
+}

@@ -287,7 +287,7 @@ fn file_default(ed: &Editor) -> Option<String> {
 }
 
 /// `file-relative-name`: `path` relative to the directory `dir`.
-fn file_relative_name(path: &Path, dir: &Path) -> String {
+pub(crate) fn file_relative_name(path: &Path, dir: &Path) -> String {
     let p: Vec<_> = path.components().collect();
     let d: Vec<_> = dir.components().collect();
     let common = p.iter().zip(&d).take_while(|(a, b)| a == b).count();
