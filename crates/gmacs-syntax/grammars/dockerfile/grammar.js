@@ -8,10 +8,19 @@ module.exports = grammar({
     $.heredoc_end,
     $.heredoc_nl,
     $.error_sentinel,
+    // gmacs: the end of the file, which the last instruction may end at,
+    // even after a line continuation.
+    $._eof,
   ],
 
   rules: {
-    source_file: ($) => repeat(seq($._instruction, "\n")),
+    source_file: ($) => repeat(seq($._instruction, choice($._newline, $._eof))),
+
+    // gmacs: the end of an instruction's line, with the spaces before the
+    // newline, and blank lines and indentation after it. Its precedence
+    // keeps whitespace, which may span lines, from taking the newline, so
+    // an indented line is a new instruction, as BuildKit has it.
+    _newline: () => token(prec(1, /[ \t\r]*\n\s*/)),
 
     _instruction: ($) =>
       choice(
@@ -147,9 +156,12 @@ module.exports = grammar({
     workdir_instruction: ($) =>
       seq(alias(/[wW][oO][rR][kK][dD][iI][rR]/, "WORKDIR"), $.path),
 
+    // gmacs: several names, `ARG A=1 B`.
     arg_instruction: ($) =>
+      seq(alias(/[aA][rR][gG]/, "ARG"), repeat1($._arg_spec)),
+
+    _arg_spec: ($) =>
       seq(
-        alias(/[aA][rR][gG]/, "ARG"),
         field("name", alias(/[a-zA-Z0-9_]+/, $.unquoted_string)),
         optional(
           seq(
@@ -272,6 +284,8 @@ module.exports = grammar({
         )
       ),
 
+    // gmacs: the legacy `ENV name value`, whose value is the rest of the
+    // line.
     _spaced_env_pair: ($) =>
       seq(
         field("name", $._env_key),
@@ -280,8 +294,20 @@ module.exports = grammar({
               choice(
                 $.double_quoted_string,
                 $.single_quoted_string,
-                $.unquoted_string
+                alias($._spaced_env_value, $.unquoted_string)
               ))
+      ),
+
+    _spaced_env_value: ($) =>
+      seq(
+        choice(token.immediate(/[^\s"'\\\$]+/), $._immediate_expansion),
+        repeat(
+          choice(
+            token.immediate(/[^\n"'\\\$]+/),
+            token.immediate("\\ "),
+            $._immediate_expansion
+          )
+        )
       ),
 
     _env_key: ($) =>
@@ -333,12 +359,14 @@ module.exports = grammar({
       ),
 
     // Generic parsing of options passed right after an instruction name.
+    // gmacs: a flag may have no value, as `COPY --link` and `--parents`.
     param: () =>
       seq(
         "--",
         field("name", token.immediate(/[a-z][-a-z]*/)),
-        token.immediate("="),
-        field("value", token.immediate(/[^\s]+/))
+        optional(
+          seq(token.immediate("="), field("value", token.immediate(/[^\s]+/)))
+        )
       ),
 
     // Specific parsing of the --mount option e.g.
@@ -403,8 +431,12 @@ module.exports = grammar({
       )
     ),
 
-    line_continuation: () => /\\[ \t]*\n/,
-    required_line_continuation: () => "\\\n",
+    // gmacs: blank lines after a continuation are skipped, as BuildKit
+    // does.
+    line_continuation: () => /\\[ \t]*\n([ \t\r]*\n)*/,
+    // Its precedence makes a plain `\` and newline this, not the extra
+    // above, as upstream's string token did.
+    required_line_continuation: () => token(prec(1, /\\\n([ \t\r]*\n)*/)),
 
     json_string_array: ($) =>
       seq(

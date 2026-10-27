@@ -1,0 +1,148 @@
+==================
+Trailing spaces end a line
+==================
+
+FROM alpine 
+COPY app /code/app 
+ENV A=1 \
+    B=2 
+
+---
+
+(source_file
+  (from_instruction
+    (image_spec
+      (image_name)))
+  (copy_instruction
+    (path)
+    (path))
+  (env_instruction
+    (env_pair
+      (unquoted_string)
+      (unquoted_string))
+    (line_continuation)
+    (env_pair
+      (unquoted_string)
+      (unquoted_string))))
+
+==================
+No newline at the end of the file
+==================
+
+FROM alpine
+RUN echo hi
+---
+
+(source_file
+  (from_instruction
+    (image_spec
+      (image_name)))
+  (run_instruction
+    (shell_command
+      (shell_fragment))))
+
+==================
+A line continuation at the end of the file
+==================
+
+FROM alpine
+RUN echo a \
+
+---
+
+(source_file
+  (from_instruction
+    (image_spec
+      (image_name)))
+  (run_instruction
+    (shell_command
+      (shell_fragment))))
+
+==================
+Blank lines inside a continuation
+==================
+
+RUN echo a \
+
+    b
+
+---
+
+(source_file
+  (run_instruction
+    (shell_command
+      (shell_fragment)
+      (line_continuation)
+      (shell_fragment))))
+
+==================
+Indented instructions
+==================
+
+FROM alpine
+    RUN echo b
+  COPY x /y
+
+---
+
+(source_file
+  (from_instruction
+    (image_spec
+      (image_name)))
+  (run_instruction
+    (shell_command
+      (shell_fragment)))
+  (copy_instruction
+    (path)
+    (path)))
+
+==================
+Several ARG names
+==================
+
+ARG TARGETOS TARGETARCH
+ARG A=1 B="two words" C
+
+---
+
+(source_file
+  (arg_instruction
+    (unquoted_string)
+    (unquoted_string))
+  (arg_instruction
+    (unquoted_string)
+    (unquoted_string)
+    (unquoted_string)
+    (double_quoted_string)
+    (unquoted_string)))
+
+==================
+Flags without values
+==================
+
+COPY --link --parents ./a/b.txt /dest/
+
+---
+
+(source_file
+  (copy_instruction
+    (param)
+    (param)
+    (path)
+    (path)))
+
+==================
+Legacy ENV with spaces in the value
+==================
+
+ENV LEGACY value with $SPACES
+
+---
+
+(source_file
+  (env_instruction
+    (env_pair
+      (unquoted_string)
+      (unquoted_string
+        (expansion
+          (variable))))))

@@ -21,6 +21,7 @@ enum TokenType {
     HEREDOC_END,
     HEREDOC_NL,
     ERROR_SENTINEL,
+    END_OF_FILE,
 };
 
 void *tree_sitter_dockerfile_external_scanner_create() {
@@ -293,6 +294,46 @@ bool tree_sitter_dockerfile_external_scanner_scan(void *payload, TSLexer *lexer,
         } else {
             return scan_marker(state, lexer);
         }
+    }
+
+    // gmacs: the end of the file after an instruction, with any spaces and
+    // line continuations before it, which BuildKit accepts. Heredoc
+    // content keeps its whitespace, so not there. This looks ahead only
+    // from spaces or a backslash, which no heredoc token starts with, so
+    // returning false (which undoes the lookahead) skips nothing.
+    if (valid_symbols[END_OF_FILE] && !valid_symbols[HEREDOC_LINE] &&
+        !valid_symbols[HEREDOC_END] &&
+        (lexer->lookahead == ' ' || lexer->lookahead == '\t' ||
+         lexer->lookahead == '\r' || lexer->lookahead == '\\')) {
+        bool continued = false;
+        for (;;) {
+            int32_t c = lexer->lookahead;
+            if (c == ' ' || c == '\t' || c == '\r' || (c == '\n' && continued)) {
+                lexer->advance(lexer, false);
+            } else if (c == '\\') {
+                lexer->advance(lexer, false);
+                while (lexer->lookahead == ' ' || lexer->lookahead == '\t' ||
+                       lexer->lookahead == '\r') {
+                    lexer->advance(lexer, false);
+                }
+                if (lexer->lookahead != '\n') {
+                    return false;
+                }
+                lexer->advance(lexer, false);
+                continued = true;
+            } else {
+                break;
+            }
+        }
+        if (lexer->eof(lexer)) {
+            lexer->result_symbol = END_OF_FILE;
+            return true;
+        }
+        return false;
+    }
+    if (valid_symbols[END_OF_FILE] && lexer->eof(lexer)) {
+        lexer->result_symbol = END_OF_FILE;
+        return true;
     }
 
     // HEREDOC_NL only matches a linebreak if there are open heredocs. This is
