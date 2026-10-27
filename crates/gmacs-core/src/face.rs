@@ -499,6 +499,88 @@ static SPECS: &[(&str, &[Attr], &[Clause])] = &[
             c(0, ANY, &[Inverse]),
         ],
     ),
+    // Compilation (lisp/progmodes/compile.el, lisp/simple.el).
+    ("compilation-error", &[Inherit("error")], &[]),
+    ("compilation-warning", &[Inherit("warning")], &[]),
+    ("compilation-info", &[Inherit("success")], &[]),
+    (
+        "compilation-mode-line-fail",
+        &[Inherit("compilation-error")],
+        &[
+            c(16, ANY, &[Fg("Red1"), Bold]),
+            c(8, ANY, &[Fg("red")]),
+            c(0, ANY, &[Inverse, Bold]),
+        ],
+    ),
+    (
+        "compilation-mode-line-run",
+        &[Inherit("compilation-warning")],
+        &[],
+    ),
+    (
+        "compilation-mode-line-exit",
+        &[Inherit("compilation-info")],
+        &[
+            c(16, ANY, &[Fg("ForestGreen"), Bold]),
+            c(8, ANY, &[Fg("green"), Bold]),
+            c(0, ANY, &[Bold]),
+        ],
+    ),
+    (
+        "compilation-line-number",
+        &[Inherit("font-lock-keyword-face")],
+        &[],
+    ),
+    (
+        "compilation-column-number",
+        &[Inherit("font-lock-doc-face")],
+        &[],
+    ),
+    ("next-error", &[Inherit("region")], &[]),
+    ("next-error-message", &[Inherit("highlight"), Extend], &[]),
+    // SGR colors in compilation output (lisp/ansi-color.el). A color
+    // face's foreground is used for a foreground color and its background
+    // for a background one.
+    ("ansi-color-bold", &[Inherit("bold")], &[]),
+    ("ansi-color-faint", &[Light], &[]),
+    ("ansi-color-italic", &[Inherit("italic")], &[]),
+    ("ansi-color-underline", &[Inherit("underline")], &[]),
+    // A box, which a terminal doesn't show.
+    ("ansi-color-slow-blink", &[], &[]),
+    ("ansi-color-fast-blink", &[], &[]),
+    ("ansi-color-inverse", &[Inverse], &[]),
+    ("ansi-color-black", &[Fg("black"), Bg("black")], &[]),
+    ("ansi-color-red", &[Fg("red3"), Bg("red3")], &[]),
+    ("ansi-color-green", &[Fg("green3"), Bg("green3")], &[]),
+    ("ansi-color-yellow", &[Fg("yellow3"), Bg("yellow3")], &[]),
+    ("ansi-color-blue", &[Fg("blue2"), Bg("blue2")], &[]),
+    ("ansi-color-magenta", &[Fg("magenta3"), Bg("magenta3")], &[]),
+    ("ansi-color-cyan", &[Fg("cyan3"), Bg("cyan3")], &[]),
+    ("ansi-color-white", &[Fg("grey90"), Bg("gray90")], &[]),
+    (
+        "ansi-color-bright-black",
+        &[Fg("gray30"), Bg("gray30")],
+        &[],
+    ),
+    ("ansi-color-bright-red", &[Fg("red2"), Bg("red2")], &[]),
+    (
+        "ansi-color-bright-green",
+        &[Fg("green2"), Bg("green2")],
+        &[],
+    ),
+    (
+        "ansi-color-bright-yellow",
+        &[Fg("yellow2"), Bg("yellow2")],
+        &[],
+    ),
+    ("ansi-color-bright-blue", &[Fg("blue1"), Bg("blue1")], &[]),
+    (
+        "ansi-color-bright-magenta",
+        &[Fg("magenta2"), Bg("magenta2")],
+        &[],
+    ),
+    ("ansi-color-bright-cyan", &[Fg("cyan2"), Bg("cyan2")], &[]),
+    ("ansi-color-bright-white", &[Fg("white"), Bg("white")], &[]),
 ];
 
 /// Resolved faces for the current terminal.
@@ -679,5 +761,23 @@ mod tests {
         assert_eq!(f8.style("region").bg, Some(Color::Indexed(4)));
         let light = Faces::new(&caps, Some(false));
         assert_eq!(light.face("minibuffer-prompt").fg, Some((0, 0, 205)));
+    }
+
+    #[test]
+    fn compilation_faces() {
+        let caps = TermCaps {
+            color_depth: ColorDepth::TwoFiftySix,
+            ..TermCaps::default()
+        };
+        let f = Faces::new(&caps, Some(true));
+        assert_eq!(f.face("compilation-error"), f.face("error"));
+        assert_eq!(
+            f.face("compilation-line-number").fg,
+            f.face("font-lock-keyword-face").fg
+        );
+        let fail = f.face("compilation-mode-line-fail");
+        assert_eq!((fail.fg, fail.bold), (Some((255, 0, 0)), Some(true)));
+        assert_eq!(f.style("ansi-color-red").fg, Some(Color::Indexed(1)));
+        assert_eq!(f.face("ansi-color-white").bg, Some((229, 229, 229)));
     }
 }
