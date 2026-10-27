@@ -168,11 +168,23 @@ highlight-dumps:
 # The tree-sitter CLI that generates the vendored grammars' parsers.
 tree_sitter_cli := "0.27.1"
 
+# Install the pinned tree-sitter CLI into target/tools if it isn't there.
+_tree-sitter-cli:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tools=$PWD/target/tools
+    ts=$tools/bin/tree-sitter
+    want={{ tree_sitter_cli }}
+    if ! [ -x "$ts" ] || [ "$("$ts" --version | awk '{print $2}')" != "$want" ]; then
+        echo "Installing tree-sitter-cli $want into target/tools"
+        cargo install --locked --quiet --root "$tools" tree-sitter-cli --version "$want"
+    fi
+
 # Regenerate the parsers of the grammars vendored in
 # crates/gmacs-syntax/grammars with the pinned tree-sitter CLI, installed
 # into target/tools if needed, and run each grammar's tests. `just
 # grammars check` fails instead if a generated file is out of date.
-grammars mode="generate":
+grammars mode="generate": _tree-sitter-cli
     #!/usr/bin/env bash
     set -euo pipefail
     mode={{ quote(mode) }}
@@ -182,11 +194,6 @@ grammars mode="generate":
     root=$PWD
     tools=$root/target/tools
     ts=$tools/bin/tree-sitter
-    want={{ tree_sitter_cli }}
-    if ! [ -x "$ts" ] || [ "$("$ts" --version | awk '{print $2}')" != "$want" ]; then
-        echo "Installing tree-sitter-cli $want into target/tools"
-        cargo install --locked --quiet --root "$tools" tree-sitter-cli --version "$want"
-    fi
     if ! command -v node >/dev/null; then
         echo "error: tree-sitter generate needs node to read grammar.js" >&2
         exit 1
@@ -217,6 +224,30 @@ grammars mode="generate":
         echo "error: run \`just grammars\` to regenerate them" >&2
         exit 1
     fi
+
+# pglast, whose libpg_query is Postgres's own parser, for sql-referee.
+pglast := "8.7"
+
+# Check SQL with Postgres's parser and SQLite's, beside the vendored SQL
+# grammar (crates/gmacs-syntax/grammars/sql/referee.py). Needs uv. With no
+# files, fail unless each example in the grammar's test/corpus/gmacs.txt
+# parses and Postgres or SQLite accepts it. With files, relative to the
+# current directory, show how each fares: `just sql-referee *.sql`.
+[no-cd]
+sql-referee *files: _tree-sitter-cli
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if ! command -v uv >/dev/null; then
+        echo "error: sql-referee needs uv to run pglast" >&2
+        exit 1
+    fi
+    root={{ quote(justfile_directory()) }}
+    export TREE_SITTER=$root/target/tools/bin/tree-sitter
+    export CC=${CC:-/opt/llvm-21/bin/clang}
+    export TREE_SITTER_LIBDIR=$root/target/tools/tree-sitter-lib
+    mkdir -p "$TREE_SITTER_LIBDIR"
+    exec uv run --quiet --no-project --with pglast=={{ pglast }} python3 -I \
+        "$root/crates/gmacs-syntax/grammars/sql/referee.py" "$@"
 
 # Vendor highlight queries from the grammar crates in Cargo.lock into
 # runtime/queries (design §15.2) and apply gmacs's edits, kept in each

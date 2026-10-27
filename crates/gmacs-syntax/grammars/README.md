@@ -25,6 +25,12 @@ Each directory has:
 - `LICENSE`, and `UPSTREAM.md`: where the grammar came from and what gmacs
   changed in it.
 
+`sql` also has `referee.py`, which `just sql-referee` runs: it checks SQL
+with Postgres's own parser and SQLite's, beside the grammar. With no
+files, it fails unless each example in `sql/test/corpus/gmacs.txt` parses
+and Postgres or SQLite accepts it; with SQL files, it shows how each one
+fares, to find what the grammar is missing.
+
 ## Regenerating
 
 `just grammars` regenerates every parser with the tree-sitter CLI pinned
@@ -36,8 +42,8 @@ to a newer CLI, change `tree_sitter_cli` and run `just grammars`.
 ## Changing a grammar
 
 Edit `grammar.js` or `src/scanner.c`, marking the change with a `gmacs:`
-comment; add a test to `test/corpus/gmacs.txt`; run `just grammars`; and
-list the change in `UPSTREAM.md`.
+comment; add a test to `test/corpus/gmacs.txt`; run `just grammars` (and,
+for SQL, `just sql-referee`); and list the change in `UPSTREAM.md`.
 
 ## Updating from upstream
 

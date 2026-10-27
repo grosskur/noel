@@ -1081,7 +1081,7 @@ Notes:
     the Postgres and SQLite forms the author's files use (`CHECK` with any
     expression, `COLLATE` and `AUTOINCREMENT` columns, SQLite triggers and
     `INSERT OR IGNORE`) and `ON CONFLICT` targets, checked against
-    Postgres's parser and SQLite.
+    Postgres's parser and SQLite by `just sql-referee`.
 - **Language detection order**, as Emacs 30.1's `set-auto-mode` has it:
   1. a `-*- mode: NAME -*-` cookie on the first line;
   2. a `#!` interpreter line (so `x.py` starting with `#!/bin/bash` is a
@@ -1841,6 +1841,7 @@ regex translator.
   | `just regex-oracle` | Record Emacs 30.1's regexp matches for the search corpus (§8.6) | phase 4 |
   | `just sync-queries` | Copy highlight queries from the grammar crates at their pinned versions (§15.2) | phase 5 |
   | `just grammars` | Regenerate the vendored grammars' parsers with the pinned tree-sitter CLI and run their tests; `just grammars check` fails if one is out of date (§15.1) | phase 6 |
+  | `just sql-referee [FILES]` | Check SQL with Postgres's parser (`pglast`, through `uv`) and SQLite's, beside the vendored SQL grammar: with no files, each example of gmacs's grammar changes; with files, how each fares (§15.1) | phase 6 |
   | `just highlight-dumps` | Record the author's Emacs's faces for the highlight samples (§15.4) | phase 5 |
   | `just compile-oracle` | Record Emacs 30.1's messages, faces and SGR handling for the error-pattern fixtures (§24.7) | phase 6 |
 

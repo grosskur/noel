@@ -22,7 +22,8 @@ When updating, look at the size again: the newer grammar is split across
 
 Checked against Postgres's parser (libpg_query, Postgres 18, through
 `pglast`) and SQLite 3.46: every form below is one that at least one of
-them accepts. With them, all of the author's SQL files parse.
+them accepts, which `just sql-referee` checks for each test in
+`gmacs.txt`. With them, all of the author's SQL files parse.
 
 - **`CHECK` takes any expression**, not only a binary one:
   `CHECK (m BETWEEN 0 AND 1440)`, `CHECK (k = 'global'::text)`.
