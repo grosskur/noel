@@ -1042,7 +1042,7 @@ against tree-sitter 0.27 (§A).
 | Rust | `*.rs` | `tree-sitter-rust` 0.24.2 | crate | rules, 4 | none (optional `rustfmt`) |
 | YAML | `*.yml`, `*.yaml` | `tree-sitter-yaml` 0.7.2 | crate | cycling (§15.5), 2 | none |
 | JSON | `*.json` | `tree-sitter-json` 0.24.8 | crate | rules, 2 | none |
-| SQL | `*.sql` | `tree-sitter-sequel` 0.3.11 | crate | generic, 2 | `pg_format -s2 -g -u1 -` |
+| SQL | `*.sql` | vendored `sql` | grammar's `queries/` | generic, 2 | `pg_format -s2 -g -u1 -` |
 | Protobuf | `*.proto` | `tree-sitter-proto` 0.6.0 | crate's `queries/` files (not exported by its Rust API; vendor them) | generic, 2 | none |
 | Terraform/HCL | `*.tf`, `*.tfvars`, `*.hcl` | `tree-sitter-hcl` 1.1.0 | **none shipped**; vendor from Helix or write | generic, 2 | `terraform fmt -` (`.tf`/`.tfvars`) |
 | Bazel/Starlark | `BUILD`, `BUILD.bazel`, `WORKSPACE`, `MODULE.bazel`, `*.bzl`, `*.bazel` | `tree-sitter-starlark` 1.3.0 | crate | Python-style cycling, 4 | `buildifier -type=build` (`-type=bzl` for `.bzl`) |
@@ -1076,6 +1076,12 @@ Notes:
     legacy `ENV name value`. `# escape=` with a backtick isn't supported.
   - `just`: `tree-sitter-just` 0.2.0 is older than upstream's grammar
     (`[arg(...)]` attributes). Unchanged.
+  - `sql`: at the `tree-sitter-sequel` 0.3.11 release, as upstream's
+    newer grammar is two and a half times the size for T-SQL. gmacs adds
+    the Postgres and SQLite forms the author's files use (`CHECK` with any
+    expression, `COLLATE` and `AUTOINCREMENT` columns, SQLite triggers and
+    `INSERT OR IGNORE`) and `ON CONFLICT` targets, checked against
+    Postgres's parser and SQLite.
 - **Language detection order**, as Emacs 30.1's `set-auto-mode` has it:
   1. a `-*- mode: NAME -*-` cookie on the first line;
   2. a `#!` interpreter line (so `x.py` starting with `#!/bin/bash` is a

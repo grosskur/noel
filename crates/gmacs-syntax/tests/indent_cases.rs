@@ -260,6 +260,28 @@ fn generic_lines() {
     col(Lang::Sql, "SELECT\n  a\nFROM\n@", 2);
     // A list continues after a comma, though the tree ends there.
     col(Lang::Sql, "SELECT\n  a,\n@\n", 2);
+    // A trigger's clauses line up with CREATE, as SQL's clauses do, and
+    // SQLite's BEGIN ... END nests.
+    let trigger = "CREATE TRIGGER g\n%1AFTER INSERT ON t\n%2WHEN NEW.id IS NULL\n\
+                   %3BEGIN\n%4  UPDATE t SET id = 1\n%5  WHERE id = NEW.id;\n%6END;\n";
+    for (mark, want) in [
+        ("%1", 0),
+        ("%2", 0),
+        ("%3", 0),
+        ("%4", 2),
+        ("%5", 2),
+        ("%6", 0),
+    ] {
+        let src = trigger.replace(mark, "@");
+        let src = (1..=6).fold(src, |s, i| s.replace(&format!("%{i}"), ""));
+        col(Lang::Sql, &src, want);
+    }
+    col(Lang::Sql, "CREATE TRIGGER g AFTER INSERT ON t\nBEGIN\n@", 2);
+    col(
+        Lang::Sql,
+        "CREATE TRIGGER g\nBEFORE INSERT ON t\n@FOR EACH ROW\nEXECUTE FUNCTION f();\n",
+        0,
+    );
     col(
         Lang::Proto,
         "service S {\n  rpc R(A)\n@returns (B);\n}\n",

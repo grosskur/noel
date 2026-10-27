@@ -171,8 +171,8 @@ static TOML: Nesting = Nesting {
 /// SQL as pg_format lays it out: each clause's keyword starts a line at
 /// the statement's level, and what follows it is one level in.
 static SQL: Nesting = Nesting {
-    open: &[("case", "keyword_then")],
-    close: &[("case", "keyword_end")],
+    open: &[("case", "keyword_then"), ("block", "keyword_begin")],
+    close: &[("case", "keyword_end"), ("block", "keyword_end")],
     owned: &[],
     align: &[
         "cte",
@@ -193,6 +193,13 @@ static SQL: Nesting = Nesting {
         "keyword_having",
         "keyword_when",
         "keyword_else",
+        // A trigger's clauses, and its body (SQLite's BEGIN ... END).
+        "keyword_before",
+        "keyword_after",
+        "keyword_instead",
+        "keyword_for",
+        "keyword_execute",
+        "block",
     ],
     either: &[],
     lists: &["program", "constraints"],
@@ -209,6 +216,7 @@ static SQL: Nesting = Nesting {
         "keyword_having",
         "keyword_then",
         "keyword_else",
+        "keyword_begin",
     ],
 };
 

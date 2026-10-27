@@ -20,4 +20,25 @@ When updating, look at the size again: the newer grammar is split across
 
 ## gmacs's changes
 
-None yet.
+Checked against Postgres's parser (libpg_query, Postgres 18, through
+`pglast`) and SQLite 3.46: every form below is one that at least one of
+them accepts. With them, all of the author's SQL files parse.
+
+- **`CHECK` takes any expression**, not only a binary one:
+  `CHECK (m BETWEEN 0 AND 1440)`, `CHECK (k = 'global'::text)`.
+- **`COLLATE` among a column's constraints**, `UNIQUE COLLATE NOCASE`
+  (SQLite; Postgres takes it right after the type).
+- **`AUTOINCREMENT`** (SQLite) as well as `AUTO_INCREMENT` (MySQL), as
+  the same `keyword_auto_increment`.
+- **SQLite triggers**: the timing is optional, `WHEN` takes an expression
+  without parentheses, and the body is `BEGIN statements END` (a `block`).
+  `WHEN` moved out of the repeated clauses, as it's the last one, so a
+  Postgres trigger's `WHEN (...)` is now a `parenthesized_expression`.
+- **SQLite's conflict clause**, `INSERT OR IGNORE`, `UPDATE OR ROLLBACK`
+  and the like: `_sqlite_or_conflict`, with new `keyword_abort` and
+  `keyword_fail`, which `queries/highlights.scm` lists as keywords.
+- **`ON CONFLICT` with a target**, which Postgres requires for `DO
+  UPDATE`: `(columns) [WHERE ...]` or `ON CONSTRAINT name`. Upstream
+  takes only `ON CONFLICT DO ...`.
+
+Tests: `test/corpus/gmacs.txt`.

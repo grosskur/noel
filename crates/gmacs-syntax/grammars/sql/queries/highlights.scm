@@ -331,6 +331,8 @@
  (keyword_high_priority)
  (keyword_low_priority)
  (keyword_ignore)
+ (keyword_abort)
+ (keyword_fail)
  (keyword_nothing)
  (keyword_check)
  (keyword_option)

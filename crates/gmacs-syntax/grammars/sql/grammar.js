@@ -145,13 +145,17 @@ module.exports = grammar({
     keyword_not: _ => make_keyword("not"),
     keyword_force: _ => make_keyword("force"),
     keyword_ignore: _ => make_keyword("ignore"),
+    // gmacs: for SQLite's conflict clause (_sqlite_or_conflict).
+    keyword_abort: _ => make_keyword("abort"),
+    keyword_fail: _ => make_keyword("fail"),
     keyword_using: _ => make_keyword("using"),
     keyword_use: _ => make_keyword("use"),
     keyword_index: _ => make_keyword("index"),
     keyword_for: _ => make_keyword("for"),
     keyword_if: _ => make_keyword("if"),
     keyword_exists: _ => make_keyword("exists"),
-    keyword_auto_increment: _ => make_keyword("auto_increment"),
+    // gmacs: SQLite's AUTOINCREMENT as well as MySQL's AUTO_INCREMENT.
+    keyword_auto_increment: _ => token(choice(make_keyword("auto_increment"), make_keyword("autoincrement"))),
     keyword_generated: _ => make_keyword("generated"),
     keyword_always: _ => make_keyword("always"),
     keyword_collate: _ => make_keyword("collate"),
@@ -1563,11 +1567,12 @@ module.exports = grammar({
       // sqlite/mariadb
       optional($._if_not_exists),
       $.object_reference,
-      choice(
+      // gmacs: optional, as in SQLite, where BEFORE is the default.
+      optional(choice(
         $.keyword_before,
         $.keyword_after,
         seq($.keyword_instead, $.keyword_of),
-      ),
+      )),
       $._create_trigger_event,
       repeat(seq($.keyword_or, $._create_trigger_event)),
       $.keyword_on,
@@ -1589,13 +1594,24 @@ module.exports = grammar({
             // mariadb
             optional(seq(choice($.keyword_follows, $.keyword_precedes), $.identifier)),
           ),
-          seq($.keyword_when, wrapped_in_parenthesis($._expression)),
         ),
       ),
-      $.keyword_execute,
-      choice($.keyword_function, $.keyword_procedure),
-      $.object_reference,
-      paren_list(field('parameter', $.term)),
+      // gmacs: WHEN takes any expression, as SQLite's needs no
+      // parentheses (Postgres's are a parenthesized_expression), and is
+      // out of the repeat: it's the last clause in Postgres and SQLite,
+      // and in the repeat it could run on into the clauses above (NOT
+      // DEFERRABLE).
+      optional(seq($.keyword_when, $._expression)),
+      choice(
+        seq(
+          $.keyword_execute,
+          choice($.keyword_function, $.keyword_procedure),
+          $.object_reference,
+          paren_list(field('parameter', $.term)),
+        ),
+        // gmacs: SQLite's body, BEGIN statements END.
+        $.block,
+      ),
     ),
 
     _create_trigger_event: $ => choice(
@@ -2310,7 +2326,8 @@ module.exports = grammar({
 
     insert: $ => seq(
       choice(
-        $.keyword_insert,
+        // gmacs: INSERT OR IGNORE and the like, in SQLite.
+        seq($.keyword_insert, optional($._sqlite_or_conflict)),
         $.keyword_replace
       ),
       optional(
@@ -2351,6 +2368,15 @@ module.exports = grammar({
     _on_conflict: $ => seq(
       $.keyword_on,
       $.keyword_conflict,
+      // gmacs: the conflict target, which Postgres requires for DO UPDATE:
+      // columns or expressions with an optional WHERE (Postgres and
+      // SQLite), or a constraint's name (Postgres).
+      optional(
+        choice(
+          seq(paren_list($._expression, true), optional($.where)),
+          seq($.keyword_on, $.keyword_constraint, $.identifier),
+        ),
+      ),
       seq(
         $.keyword_do,
         choice(
@@ -2551,10 +2577,24 @@ module.exports = grammar({
 
     update: $ => seq(
       $.keyword_update,
+      // gmacs: UPDATE OR IGNORE and the like, in SQLite.
+      optional($._sqlite_or_conflict),
       optional($.keyword_only),
       choice(
         $._mysql_update_statement,
         $._postgres_update_statement,
+      ),
+    ),
+
+    // gmacs: what SQLite does when INSERT or UPDATE breaks a constraint.
+    _sqlite_or_conflict: $ => seq(
+      $.keyword_or,
+      choice(
+        $.keyword_abort,
+        $.keyword_fail,
+        $.keyword_ignore,
+        $.keyword_replace,
+        $.keyword_rollback,
       ),
     ),
 
@@ -2763,7 +2803,10 @@ module.exports = grammar({
         $.keyword_stored,
         $.keyword_virtual,
       ),
-      $.keyword_unique
+      $.keyword_unique,
+      // gmacs: COLLATE among the constraints, as SQLite and Postgres
+      // (which wants it right after the type) allow.
+      seq($.keyword_collate, $.identifier),
     )),
 
     _check_constraint: $ => seq(
@@ -2774,7 +2817,9 @@ module.exports = grammar({
         )
       ),
       $.keyword_check,
-      wrapped_in_parenthesis($.binary_expression)
+      // gmacs: any expression, as in Postgres and SQLite, rather than only
+      // a binary one (BETWEEN, a cast).
+      wrapped_in_parenthesis($._expression)
     ),
 
     _default_expression: $ => seq(

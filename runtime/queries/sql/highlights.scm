@@ -16,6 +16,13 @@
   (object_reference
     name: (identifier) @function))
 
+; A trigger's name, not the table it's on.
+(create_trigger
+  [(keyword_trigger) (keyword_exists)]
+  .
+  (object_reference
+    name: (identifier) @function))
+
 (invocation
   (object_reference
     name: (identifier) @function.call))
@@ -360,6 +367,8 @@
  (keyword_high_priority)
  (keyword_low_priority)
  (keyword_ignore)
+ (keyword_abort)
+ (keyword_fail)
  (keyword_nothing)
  (keyword_check)
  (keyword_option)

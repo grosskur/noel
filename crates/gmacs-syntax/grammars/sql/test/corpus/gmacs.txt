@@ -1,0 +1,416 @@
+================================================================================
+CHECK with any expression
+================================================================================
+
+CREATE TABLE t (
+  k TEXT NOT NULL UNIQUE DEFAULT 'global' CHECK (k = 'global'::text),
+  m INTEGER NOT NULL,
+  PRIMARY KEY (k),
+  CONSTRAINT m_range CHECK (m BETWEEN 0 AND 1440)
+);
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (create_table
+      (keyword_create)
+      (keyword_table)
+      (object_reference
+        (identifier))
+      (column_definitions
+        (column_definition
+          (identifier)
+          (keyword_text)
+          (keyword_not)
+          (keyword_null)
+          (keyword_unique)
+          (keyword_default)
+          (literal)
+          (keyword_check)
+          (cast
+            (binary_expression
+              (field
+                (identifier))
+              (literal))
+            (keyword_text)))
+        (column_definition
+          (identifier)
+          (int
+            (keyword_int))
+          (keyword_not)
+          (keyword_null))
+        (constraints
+          (constraint
+            (keyword_primary)
+            (keyword_key)
+            (ordered_columns
+              (column
+                (identifier))))
+          (constraint
+            (keyword_constraint)
+            (identifier)
+            (keyword_check)
+            (between_expression
+              (field
+                (identifier))
+              (keyword_between)
+              (literal)
+              (keyword_and)
+              (literal))))))))
+
+================================================================================
+COLLATE among the column constraints
+================================================================================
+
+CREATE TABLE users (
+  email TEXT NOT NULL UNIQUE COLLATE NOCASE
+);
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (create_table
+      (keyword_create)
+      (keyword_table)
+      (object_reference
+        (identifier))
+      (column_definitions
+        (column_definition
+          (identifier)
+          (keyword_text)
+          (keyword_not)
+          (keyword_null)
+          (keyword_unique)
+          (keyword_collate)
+          (identifier))))))
+
+================================================================================
+AUTOINCREMENT
+================================================================================
+
+CREATE TABLE seq (
+  id INTEGER PRIMARY KEY AUTOINCREMENT
+);
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (create_table
+      (keyword_create)
+      (keyword_table)
+      (object_reference
+        (identifier))
+      (column_definitions
+        (column_definition
+          (identifier)
+          (int
+            (keyword_int))
+          (keyword_primary)
+          (keyword_key)
+          (keyword_auto_increment))))))
+
+================================================================================
+SQLite trigger
+================================================================================
+
+CREATE TRIGGER limit_subscriptions
+BEFORE INSERT ON subscriptions
+WHEN NOT EXISTS (SELECT 1 FROM subscriptions WHERE id = NEW.id)
+AND (SELECT COUNT(*) FROM subscriptions) >= 1000
+BEGIN
+  SELECT RAISE(ABORT, 'subscription_limit');
+END;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (create_trigger
+      (keyword_create)
+      (keyword_trigger)
+      (object_reference
+        (identifier))
+      (keyword_before)
+      (keyword_insert)
+      (keyword_on)
+      (object_reference
+        (identifier))
+      (keyword_when)
+      (binary_expression
+        (unary_expression
+          (keyword_not)
+          (exists
+            (keyword_exists)
+            (subquery
+              (select
+                (keyword_select)
+                (select_expression
+                  (term
+                    (literal))))
+              (from
+                (keyword_from)
+                (relation
+                  (object_reference
+                    (identifier)))
+                (where
+                  (keyword_where)
+                  (binary_expression
+                    (field
+                      (identifier))
+                    (field
+                      (object_reference
+                        (identifier))
+                      (identifier))))))))
+        (keyword_and)
+        (binary_expression
+          (subquery
+            (select
+              (keyword_select)
+              (select_expression
+                (term
+                  (invocation
+                    (object_reference
+                      (identifier))
+                    (term
+                      (all_fields))))))
+            (from
+              (keyword_from)
+              (relation
+                (object_reference
+                  (identifier)))))
+          (literal)))
+      (block
+        (keyword_begin)
+        (statement
+          (select
+            (keyword_select)
+            (select_expression
+              (term
+                (invocation
+                  (object_reference
+                    (identifier))
+                  (term
+                    (field
+                      (identifier)))
+                  (term
+                    (literal)))))))
+        (keyword_end)))))
+
+================================================================================
+SQLite trigger without timing, for each row
+================================================================================
+
+CREATE TRIGGER copy_entries INSERT ON entries
+FOR EACH ROW
+BEGIN
+  INSERT OR IGNORE INTO seq (feed_id) VALUES (NEW.feed_id);
+  UPDATE entries SET n = n + 1 WHERE id = NEW.id;
+END;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (create_trigger
+      (keyword_create)
+      (keyword_trigger)
+      (object_reference
+        (identifier))
+      (keyword_insert)
+      (keyword_on)
+      (object_reference
+        (identifier))
+      (keyword_for)
+      (keyword_each)
+      (keyword_row)
+      (block
+        (keyword_begin)
+        (statement
+          (insert
+            (keyword_insert)
+            (keyword_or)
+            (keyword_ignore)
+            (keyword_into)
+            (object_reference
+              (identifier))
+            (list
+              (column
+                (identifier)))
+            (keyword_values)
+            (list
+              (field
+                (object_reference
+                  (identifier))
+                (identifier)))))
+        (statement
+          (update
+            (keyword_update)
+            (relation
+              (object_reference
+                (identifier)))
+            (keyword_set)
+            (assignment
+              (field
+                (identifier))
+              (binary_expression
+                (field
+                  (identifier))
+                (literal)))
+            (where
+              (keyword_where)
+              (binary_expression
+                (field
+                  (identifier))
+                (field
+                  (object_reference
+                    (identifier))
+                  (identifier))))))
+        (keyword_end)))))
+
+================================================================================
+Postgres trigger with WHEN
+================================================================================
+
+CREATE TRIGGER check_id BEFORE INSERT ON t
+FOR EACH ROW WHEN (NEW.id > 0) EXECUTE FUNCTION check_id();
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (create_trigger
+      (keyword_create)
+      (keyword_trigger)
+      (object_reference
+        (identifier))
+      (keyword_before)
+      (keyword_insert)
+      (keyword_on)
+      (object_reference
+        (identifier))
+      (keyword_for)
+      (keyword_each)
+      (keyword_row)
+      (keyword_when)
+      (parenthesized_expression
+        (binary_expression
+          (field
+            (object_reference
+              (identifier))
+            (identifier))
+          (literal)))
+      (keyword_execute)
+      (keyword_function)
+      (object_reference
+        (identifier)))))
+
+================================================================================
+SQLite conflict clauses
+================================================================================
+
+INSERT OR REPLACE INTO t (id) VALUES (1);
+UPDATE OR ROLLBACK t SET id = 2 WHERE id = 1;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (insert
+      (keyword_insert)
+      (keyword_or)
+      (keyword_replace)
+      (keyword_into)
+      (object_reference
+        (identifier))
+      (list
+        (column
+          (identifier)))
+      (keyword_values)
+      (list
+        (literal))))
+  (statement
+    (update
+      (keyword_update)
+      (keyword_or)
+      (keyword_rollback)
+      (relation
+        (object_reference
+          (identifier)))
+      (keyword_set)
+      (assignment
+        (field
+          (identifier))
+        (literal))
+      (where
+        (keyword_where)
+        (binary_expression
+          (field
+            (identifier))
+          (literal))))))
+
+================================================================================
+ON CONFLICT with a target
+================================================================================
+
+INSERT INTO t (id) VALUES (1)
+ON CONFLICT (id) WHERE id > 0 DO UPDATE SET id = excluded.id;
+INSERT INTO t (id) VALUES (1)
+ON CONFLICT ON CONSTRAINT t_pkey DO NOTHING;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (insert
+      (keyword_insert)
+      (keyword_into)
+      (object_reference
+        (identifier))
+      (list
+        (column
+          (identifier)))
+      (keyword_values)
+      (list
+        (literal))
+      (keyword_on)
+      (keyword_conflict)
+      (field
+        (identifier))
+      (where
+        (keyword_where)
+        (binary_expression
+          (field
+            (identifier))
+          (literal)))
+      (keyword_do)
+      (keyword_update)
+      (keyword_set)
+      (assignment
+        (field
+          (identifier))
+        (field
+          (object_reference
+            (identifier))
+          (identifier)))))
+  (statement
+    (insert
+      (keyword_insert)
+      (keyword_into)
+      (object_reference
+        (identifier))
+      (list
+        (column
+          (identifier)))
+      (keyword_values)
+      (list
+        (literal))
+      (keyword_on)
+      (keyword_conflict)
+      (keyword_on)
+      (keyword_constraint)
+      (identifier)
+      (keyword_do)
+      (keyword_nothing))))

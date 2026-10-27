@@ -1,8 +1,8 @@
 --- a/highlights.scm
 +++ b/highlights.scm
-@@ -3,8 +3,18 @@
+@@ -3,8 +3,25 @@
  
- ;; From tree-sitter-sequel 0.3.11, queries/highlights.scm.
+ ;; From the grammar vendored in crates/gmacs-syntax/grammars/sql, queries/highlights.scm.
  
 -(object_reference
 -  name: (identifier) @type)
@@ -18,10 +18,17 @@
 +(create_view
 +  (object_reference
 +    name: (identifier) @function))
++
++; A trigger's name, not the table it's on.
++(create_trigger
++  [(keyword_trigger) (keyword_exists)]
++  .
++  (object_reference
++    name: (identifier) @function))
  
  (invocation
    (object_reference
-@@ -25,7 +35,7 @@
+@@ -25,7 +42,7 @@
    alias: (identifier) @variable)
  
  (field
@@ -30,7 +37,7 @@
  
  (term
    alias: (identifier) @variable)
-@@ -36,21 +46,35 @@
+@@ -36,21 +53,35 @@
      parameter: [(literal)]?)))
  
  (literal) @string
@@ -42,20 +49,20 @@
  ((literal) @number
 -   (#match? @number "^[-+]?%d+$"))
 +   (#match? @number "^[-+]?\\d+$"))
-+
-+((literal) @number.float
-+  (#match? @number.float "^[-+]?\\d*\\.\\d*$"))
  
 -((literal) @float
 -  (#match? @float "^[-+]?%d*\.%d*$"))
++((literal) @number.float
++  (#match? @number.float "^[-+]?\\d*\\.\\d*$"))
+ 
+-(parameter) @parameter
 +; gmacs: `interval '90 days'`.
 +(interval) @string
 +(interval
 +  (keyword_interval) @type.builtin)
  
--(parameter) @parameter
 +(parameter) @variable.parameter
- 
++
 +; gmacs: sql-mode shows these as keywords.
  [
   (keyword_true)
@@ -72,7 +79,7 @@
  
  [
   (keyword_asc)
-@@ -80,7 +104,7 @@
+@@ -80,7 +111,7 @@
   (keyword_safe)
   (keyword_cost)
   (keyword_strict)
@@ -81,7 +88,7 @@
  
  [
   (keyword_materialized)
-@@ -98,14 +122,14 @@
+@@ -98,14 +129,14 @@
   (keyword_jsonfile)
   (keyword_sequencefile)
   (keyword_volatile)
@@ -98,7 +105,7 @@
  
  [
    (keyword_select)
-@@ -351,11 +375,10 @@
+@@ -353,11 +384,10 @@
   (keyword_statistics)
   (keyword_maxvalue)
   (keyword_minvalue)

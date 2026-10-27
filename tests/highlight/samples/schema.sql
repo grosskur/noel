@@ -138,4 +138,17 @@ FROM
 WHERE
   NOT done;
 
+INSERT INTO members (login, display_name, joined_on)
+  VALUES ('mira', 'Mira Okafor', '2024-02-11')
+ON CONFLICT (login)
+  DO UPDATE SET display_name = excluded.display_name;
+
+-- SQLite: at most 500 tasks per project.
+CREATE TRIGGER tasks_limit
+BEFORE INSERT ON tasks
+WHEN (SELECT count(*) FROM tasks WHERE project_id = NEW.project_id) >= 500
+BEGIN
+  SELECT RAISE(ABORT, 'task_limit');
+END;
+
 DROP TABLE IF EXISTS old_tasks;

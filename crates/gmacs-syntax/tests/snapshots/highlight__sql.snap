@@ -241,5 +241,29 @@ kkkkk
   NOT done;
   kkk
 
+INSERT INTO members (login, display_name, joined_on)
+kkkkkk kkkk
+  VALUES ('mira', 'Mira Okafor', '2024-02-11')
+  kkkkkk  ssssss  sssssssssssss  ssssssssssss
+ON CONFLICT (login)
+kk kkkkkkkk
+  DO UPDATE SET display_name = excluded.display_name;
+  kk kkkkkk kkk
+
+-- SQLite: at most 500 tasks per project.
+ccccccccccccccccccccccccccccccccccccccccc
+CREATE TRIGGER tasks_limit
+kkkkkk kkkkkkk fffffffffff
+BEFORE INSERT ON tasks
+kkkkkk kkkkkk kk
+WHEN (SELECT count(*) FROM tasks WHERE project_id = NEW.project_id) >= 500
+kkkk  kkkkkk bbbbb    kkkk       kkkkk                                 nnn
+BEGIN
+kkkkk
+  SELECT RAISE(ABORT, 'task_limit');
+  kkkkkk              ssssssssssss
+END;
+kkk
+
 DROP TABLE IF EXISTS old_tasks;
 kkkk kkkkk kk kkkkkk
