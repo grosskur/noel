@@ -601,10 +601,10 @@ pub struct CommandSpec {
 
 Each module under `commands/` returns its specs, built with the `cmd!` macro,
 from a `commands()` function, and `commands::register_all` registers them.
-`M-x` completes over command names and aliases. `C-h k`, `C-h f`, `C-h b` and
-`C-h w` are built from the registry. Commands take `&mut Editor`, which has
-the helpers for the current buffer and window, prompts (§11.5), messages and
-quit checks.
+`M-x` completes over command names and aliases. `C-h k`, `C-h f`, `C-h b`,
+`C-h w` and `C-h a` are built from the registry. Commands take `&mut
+Editor`, which has the helpers for the current buffer and window, prompts
+(§11.5), messages and quit checks.
 
 The flags: `KILL` makes the next kill append; `YANK` lets `M-y` follow;
 `SHIFT_SELECT` marks motion that shifted keys run with shift selection;
@@ -1376,6 +1376,16 @@ so shell aliases keep working, and `-q`/`-Q` skip the user config.
 - A file without write permission opens read-only (`%%`).
 - Opening a file that is already open switches to its buffer. Paths are
   compared after resolving symlinks, as with Emacs's `find-file-existing-other-name`.
+
+`C-x p f` (`project-find-file`) completes over the files of the current
+project, as project.el's defaults have it: the Git repository containing
+the buffer's directory (a submodule's parent), whose files are what
+`git ls-files -c -o --exclude-standard` lists, plus the submodules'.
+Candidates are relative to their common directory and complete with the
+`substring` style first. Outside a repository it asks for a project: one
+used earlier in the session (gmacs doesn't save the list, as Emacs does),
+or any directory, whose files are then all those under it. Only Git is
+recognized.
 
 ### 17.2 Encoding and line endings
 
