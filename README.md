@@ -50,4 +50,4 @@ or translated.
 
 ## License
 
-None (design §5, D12).
+MIT; see [LICENSE](LICENSE).

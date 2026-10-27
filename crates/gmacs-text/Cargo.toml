@@ -4,6 +4,7 @@ description = "Text model for gmacs: rope, positions, markers, undo, file decodi
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 publish.workspace = true
 
 [dependencies]

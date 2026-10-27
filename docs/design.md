@@ -120,7 +120,7 @@ gmacs's built-in defaults are Emacs's defaults plus the settings in
 | `/usr/bin/emacs` (30.1) | The behavioral oracle (§24.4). If the snapshot and 30.1 disagree, 30.1 wins, because it is what the author uses. Example: `split-width-threshold` is 160 in 30.1 and 150 in the snapshot. |
 | Helix (`helix-editor/helix`) | Prior art for a Rust terminal editor built on ropey, tree-sitter and termina. Its `runtime/queries` are a source of highlight queries (MPL-2.0). |
 
-**Licensing.** gmacs has no license file, and no Emacs code is copied into it (D12).
+**Licensing.** gmacs is MIT-licensed (`LICENSE`), and no Emacs code is copied into it (D12).
 Emacs is GPL-3.0-or-later, so its source is read only to understand behavior.
 Nothing in it is copied or translated into gmacs, including the
 `treesit-simple-indent-rules` tables and font-lock queries in the
@@ -130,7 +130,8 @@ observable behavior: the formatter round trips (§24.6) and Emacs itself.
 What gmacs does reproduce is Emacs's interface: key bindings, command and
 setting names, default values, face colors and message texts. Helix queries
 are MPL-2.0, a file-level copyleft, so any copied query file keeps its
-license header.
+license header. The vendored tree-sitter grammars (§15.1) are MIT and keep
+their own `LICENSE` files.
 
 **Agent instructions.** `third_party/emacs/` contains `CLAUDE.md` and
 `AGENTS.md` written for Emacs contributors. They do not apply to gmacs. The
@@ -152,7 +153,7 @@ material.
 | D9 | Prompts run a nested command loop, as Emacs's `read-from-minibuffer` does. | Lets commands be written top to bottom (`let f = ed.read_file_name(..)?`). | — |
 | D10 | Formatter output is applied as a minimal diff. | Keeps point, mark, window positions and undo history intact, as `gofmt-before-save` does. | — |
 | D11 | Subprocesses use pipes, not PTYs, in v1. | Simpler; tools produce plain output. | Tools that buffer when not on a tty cause problems. |
-| D12 | No license. No Emacs code is copied or translated, including indentation rules. | The author's choice. Behavior is matched through tests, not code. | — |
+| D12 | MIT license. No Emacs code is copied or translated, including indentation rules. | The author's choice. Emacs is GPL-3.0-or-later, so behavior is matched through tests, not code. | — |
 
 ## 6. Dependencies
 
@@ -201,6 +202,7 @@ gmacs/
 ├── .cargo/config.toml    toolchain: clang 21 from /opt/llvm-21 (§25)
 ├── docs/                 design.md, roadmap.md
 ├── README.md             overview, building and usage
+├── LICENSE               MIT
 └── third_party/emacs/    read-only reference
 ```
 
@@ -1852,7 +1854,7 @@ None at the moment.
 
 Resolved on 2026-10-25:
 
-- **License**: none; no Emacs code is copied or translated (§4, D12).
+- **License**: MIT, chosen on 2026-10-27; no Emacs code is copied or translated (§4, D12).
 - **Mojo**: out of scope (§2.3).
 - **Toolchain**: clang 21 from `/opt/llvm-21` (§25).
 - **Development commands**: a top-level `justfile` (§25).
