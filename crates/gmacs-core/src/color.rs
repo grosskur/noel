@@ -138,8 +138,13 @@ pub fn parse_color(name: &str) -> Option<Rgb> {
         && let Ok(p) = pct.parse::<u32>()
         && p <= 100
     {
-        // X11's grayN is round(N * 2.55).
-        let v = ((p * 255 + 50) / 100) as u8;
+        // X11's grayN is round(N * 2.55), except that gray50 and gray90
+        // round down (rgb.txt, and Emacs's tty-colors.el).
+        let v = match p {
+            50 => 127,
+            90 => 229,
+            _ => ((p * 255 + 50) / 100) as u8,
+        };
         return Some((v, v, v));
     }
     NAMES.iter().find(|(k, _)| *k == n).map(|(_, rgb)| *rgb)
@@ -241,6 +246,8 @@ mod tests {
     #[test]
     fn parses_names() {
         assert_eq!(parse_color("grey75"), Some((191, 191, 191)));
+        assert_eq!(parse_color("gray50"), Some((127, 127, 127)));
+        assert_eq!(parse_color("grey90"), Some((229, 229, 229)));
         assert_eq!(parse_color("Gray 30"), Some((77, 77, 77)));
         assert_eq!(parse_color("medium blue"), Some((0, 0, 205)));
         assert_eq!(parse_color("#ff8000"), Some((255, 128, 0)));
