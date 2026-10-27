@@ -34,6 +34,7 @@ pub fn register_all(c: &mut Commands) {
         undo::commands(),
         control::commands(),
         files::commands(),
+        crate::format::commands(),
         buffers::commands(),
         windows::commands(),
         scroll::commands(),

@@ -13,6 +13,7 @@ pub mod echo;
 pub mod editor;
 pub mod face;
 pub mod files;
+pub mod format;
 pub mod frontend;
 pub mod grid;
 pub mod isearch;

@@ -437,7 +437,7 @@ needed.
 - [ ] Process table: `sh -c`, merged pipes, process groups, one reader
       thread per process, kill, and the running-process question on exit
       (design §18).
-- [ ] Format-on-save (design §19): worker thread, `C-g` and timeout (which
+- [x] Format-on-save (design §19): worker thread, `C-g` and timeout (which
       cancel the save), applying a minimal diff as one undo group, error
       buffers in compilation mode, and `format-buffer`.
   - Default formatters: `goimports`, `dprint fmt --stdin FILE`,

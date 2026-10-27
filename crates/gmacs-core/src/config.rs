@@ -8,6 +8,7 @@ use crate::buffer::{BufferKind, Mode};
 use crate::color::parse_color;
 use crate::editor::Editor;
 use crate::face::Face;
+use crate::format::FormatOnSave;
 use crate::key::parse_keys;
 use crate::keymap::Binding;
 use crate::settings::{Scope, SettingId, Value};
@@ -27,7 +28,7 @@ fn to_value(v: &toml::Value) -> Option<Value> {
     })
 }
 
-fn setting_from(
+pub(crate) fn setting_from(
     name: &str,
     v: &toml::Value,
     warnings: &mut Vec<String>,
@@ -81,6 +82,36 @@ fn face_from(name: &str, v: &toml::Value, warnings: &mut Vec<String>) -> Option<
         }
     }
     Some(f)
+}
+
+/// Reads a `[language.NAME]` table: its per-buffer settings and its
+/// `format-on-save` formatter. Warnings start with `prefix`.
+pub(crate) fn language_table(
+    lang: &str,
+    t: &toml::Table,
+    prefix: &str,
+    warnings: &mut Vec<String>,
+) -> (HashMap<SettingId, Value>, Option<FormatOnSave>) {
+    let ctx = format!("{prefix}[language.{lang}]");
+    if gmacs_syntax::Lang::from_name(lang).is_none() {
+        warnings.push(format!("{ctx}: unknown language ‘{lang}’"));
+    }
+    let mut map = HashMap::new();
+    let mut format = None;
+    for (k, v) in t {
+        if k == "format-on-save" {
+            format = crate::format::parse_format_on_save(v, &ctx, warnings);
+            continue;
+        }
+        if let Some((id, val)) = setting_from(k, v, warnings, &ctx) {
+            if id.spec().scope == Scope::Global {
+                warnings.push(format!("{ctx}: ‘{k}’ is a global setting"));
+                continue;
+            }
+            map.insert(id, val);
+        }
+    }
+    (map, format)
 }
 
 /// Applies a config file's contents, returning warnings.
@@ -165,22 +196,11 @@ pub fn apply_config(ed: &mut Editor, text: &str, path: &Path) -> Vec<String> {
                     let Some(st) = settings.as_table() else {
                         continue;
                     };
-                    let mut map = HashMap::new();
-                    for (k, v) in st {
-                        if k == "format-on-save" {
-                            // Used from phase 6; accept it now.
-                            continue;
-                        }
-                        let ctx = format!("[language.{lang}]");
-                        if let Some((id, val)) = setting_from(k, v, &mut warnings, &ctx) {
-                            if id.spec().scope == Scope::Global {
-                                warnings.push(format!("{ctx}: ‘{k}’ is a global setting"));
-                                continue;
-                            }
-                            map.insert(id, val);
-                        }
-                    }
+                    let (map, format) = language_table(lang, st, "", &mut warnings);
                     ed.settings.user_language.insert(lang.clone(), map);
+                    if let Some(f) = format {
+                        ed.settings.user_format_on_save.insert(lang.clone(), f);
+                    }
                 }
             }
             "faces" => {

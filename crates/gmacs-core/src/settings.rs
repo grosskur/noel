@@ -342,6 +342,8 @@ define_settings! {
         "Lines in a new compilation window.";
     CompilationSkipThreshold: "compilation-skip-threshold", NAT, PerBuffer, Value::Int(1),
         "Messages `next-error' skips: 2 skips all but errors, 1 informational messages, 0 none.";
+    FormatTimeout: "gmacs-format-timeout", NAT, PerBuffer, Value::Int(10),
+        "Seconds a formatter may run before it is killed and the save it was formatting for is canceled; 0 means no limit.";
     SplitHeightThreshold: "split-height-threshold", NAT, Global, Value::Int(80),
         "Smallest window height that may be split into windows above and below each other.";
     SplitWidthThreshold: "split-width-threshold", NAT, Global, Value::Int(160),
@@ -452,6 +454,7 @@ typed! {
     CompilationAskAboutSave => bool,
     CompilationWindowHeight => i64,
     CompilationSkipThreshold => i64,
+    FormatTimeout => i64,
     SplitHeightThreshold => i64,
     SplitWidthThreshold => i64,
     WindowMinHeight => i64,
@@ -524,6 +527,8 @@ pub struct Settings {
     pub user_language: HashMap<String, HashMap<SettingId, Value>>,
     /// Built-in language defaults (phase 5).
     pub language_defaults: HashMap<String, HashMap<SettingId, Value>>,
+    /// The user config's `[language.NAME.format-on-save]`.
+    pub user_format_on_save: HashMap<String, crate::format::FormatOnSave>,
     defaults: Vec<Value>,
 }
 

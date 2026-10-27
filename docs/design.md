@@ -469,7 +469,8 @@ The roadmap lists the initial settings. They include `fill-column`,
 `split-width-threshold`, `comment-column`, `show-paren-mode`,
 `line-number-mode`, `column-number-mode`, `display-time-mode`,
 `electric-indent-mode`, `large-file-warning-threshold`,
-`frame-background-mode`, and `gmacs-osc52-clipboard`.
+`frame-background-mode`, `gmacs-format-timeout`, and
+`gmacs-osc52-clipboard`.
 
 ### 9.4 Kill ring and clipboard
 
@@ -1485,20 +1486,45 @@ command = ["goimports"]                     # stdin → stdout
 command = ["dprint", "fmt", "--stdin", "{file}"]
 ```
 
+A language's formatter is the project config's, once the project file is
+trusted (§20), else the user config's, else the built-in one from §15.1.
+Either config turns it off with `format-on-save = false`. Turning it off
+needs no trust.
+
 1. When a buffer with a formatter is saved (§17.3 step 3), send its text to
-   the command's stdin on a worker thread, in the file's directory. `{file}`
-   expands to the file's path.
-2. The command loop waits for the result while still handling events. `C-g`
-   cancels the formatter **and the save**, as quitting a `before-save-hook`
-   does in Emacs. The timeout is 10 s by default.
+   the command's stdin, in the file's directory. `{file}` expands to the
+   file's path.
+2. The command waits for the result, through the process layer's
+   `run_sync`, which reads and writes the pipes on threads. `C-g` cancels
+   the formatter **and the save**, as quitting a `before-save-hook` does
+   in Emacs. So does the timeout, `gmacs-format-timeout` (10 s; 0 means
+   none), with `goimports timed out after 10 seconds`. Neither Emacs nor
+   the author's packages have a timeout, hence the gmacs name.
 3. **Exit 0**: compute a line diff between the buffer and the output
    (`similar`) and apply the hunks from last to first with `Text::replace`,
    as one undo group. Point, mark and window starts move with the edits, the
-   way `gofmt-before-save` behaves with its RCS patch.
-4. **Non-zero exit**: show stderr in `*<name> Errors*` (e.g. `*goimports
-   Errors*`) in compilation mode, so errors can be jumped to, and save the
-   unformatted text, as `gofmt-before-save` does.
+   way `gofmt-before-save` behaves with its RCS patch. Two refinements keep
+   them on the same characters where the RCS patch would move them to the
+   start of a hunk: lines that differ only in whitespace are paired in the
+   diff (a reindented block is one edit per line), and each edit leaves
+   out what its ends have in common with the new text. Output that is
+   empty for a non-blank buffer counts as a failure, so a misconfigured
+   command (`dprint fmt` without `--stdin`) can't empty the buffer.
+4. **Non-zero exit**: show stderr (or stdout, or the exit code, if stderr
+   is empty) in `*<name> Errors*` (e.g. `*goimports Errors*`) in
+   compilation mode, so errors can be jumped to, and save the unformatted
+   text, as `gofmt-before-save` does. As in go-mode and `dprint.el`, a
+   `<name> errors:` line comes first, and `<standard input>` and `<stdin>`
+   become the file's name. The next success kills the buffer, and the
+   window made for it.
 5. Write the file.
+
+Messages follow go-mode's `gofmt`: `Applied goimports`, `Buffer is already
+formatted` (go-mode: `gofmted`), `Could not apply goimports`; saving then
+shows `Wrote ...` over them. A formatter that can't be started doesn't
+stop the save, unlike in Emacs, where the error leaves `before-save-hook`:
+the file is written and Emacs's error, `Searching for program: No such file
+or directory, goimports`, is shown after `Wrote`.
 
 `M-x format-buffer` runs the formatter without saving.
 

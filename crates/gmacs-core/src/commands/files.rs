@@ -197,7 +197,19 @@ pub fn save_buffer_impl(ed: &mut Editor, b: BufferId) -> CmdResult {
             return Err(CmdError::user("Save not confirmed"));
         }
     }
-    files::write_buffer(ed, b)
+    format_and_write(ed, b)
+}
+
+/// Steps 3 and 4 of saving (design §17.3): runs the buffer's formatter,
+/// whose quit or failure to finish cancels the save, then writes the
+/// file. A formatter that couldn't be started is reported after `Wrote`.
+fn format_and_write(ed: &mut Editor, b: BufferId) -> CmdResult {
+    let not_started = crate::format::before_save(ed, b)?;
+    files::write_buffer(ed, b)?;
+    if let Some(why) = not_started {
+        ed.message(why);
+    }
+    Ok(())
 }
 
 pub fn save_buffer(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
@@ -282,7 +294,7 @@ pub fn write_file(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         }
     }
     set_visited(ed, b, &path)?;
-    files::write_buffer(ed, b)
+    format_and_write(ed, b)
 }
 
 /// The modified file buffers `save-some-buffers` considers.

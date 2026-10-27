@@ -247,6 +247,7 @@ dependencies = [
  "proptest",
  "serde",
  "serde_json",
+ "similar",
  "slotmap",
  "smallvec",
  "toml",
