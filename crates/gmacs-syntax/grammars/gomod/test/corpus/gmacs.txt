@@ -1,0 +1,54 @@
+==================
+No newline at the end of the file
+==================
+
+module example.com/m
+
+go 1.24
+---
+
+(source_file
+  (module_directive
+    (module_path))
+  (go_directive
+    (go_version)))
+
+==================
+Empty blocks
+==================
+
+require ()
+
+tool (
+)
+
+---
+
+(source_file
+  (require_directive)
+  (tool_directive))
+
+==================
+Comments in and after blocks
+==================
+
+require ( // why
+	example.com/b v0.1.0
+
+	// A comment line.
+	"example.com/c" v1.0.0+incompatible // indirect
+)
+
+---
+
+(source_file
+  (require_directive
+    (comment)
+    (require_spec
+      (module_path)
+      (version))
+    (comment)
+    (require_spec
+      (module_path)
+      (version)
+      (comment))))

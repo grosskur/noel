@@ -12,4 +12,16 @@ since added.
 
 ## gmacs's changes
 
-None.
+Checked against Go's own parser (`go mod edit -json`, Go 1.26): every
+form below is one Go accepts.
+
+- **`godebug`** (Go 1.23), alone or in a block: `godebug_directive`,
+  `godebug_spec` with `key` and `value`. Test: `godebug.txt`.
+- **The end of the file** ends the last line, which Go accepts without a
+  newline: a new external scanner, `src/scanner.c`, gives the end of a line
+  (`_newline`), a newline or the end of the file. Test: `gmacs.txt`.
+- **Empty blocks on one line**, `require ()`: blocks go through a helper,
+  `block()`, and a module path, version or file path can't start with
+  `(`, which made `()` a module path. Test: `gmacs.txt`.
+- **Highlights**: `tool`, `ignore` and `godebug` are keywords;
+  `godebug_key` and `godebug_value` get captures.

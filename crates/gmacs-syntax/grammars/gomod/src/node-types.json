@@ -79,6 +79,47 @@
     }
   },
   {
+    "type": "godebug_directive",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "godebug_spec",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "godebug_spec",
+    "named": true,
+    "fields": {
+      "key": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "godebug_key",
+            "named": true
+          }
+        ]
+      },
+      "value": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "godebug_value",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
     "type": "ignore_directive",
     "named": true,
     "fields": {},
@@ -277,6 +318,10 @@
           "named": true
         },
         {
+          "type": "godebug_directive",
+          "named": true
+        },
+        {
           "type": "ignore_directive",
           "named": true
         },
@@ -420,6 +465,10 @@
     "named": false
   },
   {
+    "type": "=",
+    "named": false
+  },
+  {
     "type": "=>",
     "named": false
   },
@@ -442,6 +491,18 @@
   {
     "type": "go",
     "named": false
+  },
+  {
+    "type": "godebug",
+    "named": false
+  },
+  {
+    "type": "godebug_key",
+    "named": true
+  },
+  {
+    "type": "godebug_value",
+    "named": true
   },
   {
     "type": "ignore",
