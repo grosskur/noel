@@ -193,6 +193,7 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     }
     // C-h (lisp/help.el).
     for (k, c) in [
+        ("C-h a", "apropos-command"),
         ("C-h k", "describe-key"),
         ("C-h c", "describe-key-briefly"),
         ("C-h f", "describe-function"),
@@ -203,6 +204,7 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("C-h e", "view-echo-area-messages"),
         ("C-h C-h", "help-for-help"),
         ("C-h ?", "help-for-help"),
+        ("<f1> a", "apropos-command"),
         ("<f1> k", "describe-key"),
         ("<f1> c", "describe-key-briefly"),
         ("<f1> f", "describe-function"),
@@ -481,6 +483,14 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     ] {
         bind(km, compilation, k, c);
     }
+    let apropos = km.create("apropos-mode-map", Some(special));
+    for (k, c) in [
+        ("RET", "apropos-follow"),
+        ("n", "apropos-next-symbol"),
+        ("p", "apropos-previous-symbol"),
+    ] {
+        bind(km, apropos, k, c);
+    }
     let comps = km.create("completion-list-mode-map", Some(special));
     for (k, c) in [
         ("RET", "choose-completion"),
@@ -500,6 +510,7 @@ pub fn mode_map(ed: &Editor, mode: Mode) -> Option<KeymapId> {
         Mode::Messages => "messages-buffer-mode-map",
         Mode::BufferMenu => "Buffer-menu-mode-map",
         Mode::Completions => "completion-list-mode-map",
+        Mode::Apropos => "apropos-mode-map",
         Mode::Compilation => "compilation-mode-map",
         Mode::Lang(l) => {
             use gmacs_syntax::Lang::*;

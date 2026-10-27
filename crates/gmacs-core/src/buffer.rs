@@ -50,6 +50,8 @@ pub enum Mode {
     ShellCommand,
     /// `process-menu-mode`, in `*Process List*`.
     ProcessMenu,
+    /// `apropos-mode`, in `*Apropos*`.
+    Apropos,
 }
 
 impl Mode {
@@ -67,6 +69,7 @@ impl Mode {
             Mode::Compilation => "Compilation",
             Mode::ShellCommand => "Shell",
             Mode::ProcessMenu => "Process Menu",
+            Mode::Apropos => "Apropos",
         }
     }
 
@@ -84,6 +87,7 @@ impl Mode {
             Mode::Compilation => "compilation-mode",
             Mode::ShellCommand => "shell-command-mode",
             Mode::ProcessMenu => "process-menu-mode",
+            Mode::Apropos => "apropos-mode",
         }
     }
 
@@ -138,6 +142,7 @@ impl Mode {
                 | Mode::Completions
                 | Mode::Compilation
                 | Mode::ProcessMenu
+                | Mode::Apropos
         )
     }
 }

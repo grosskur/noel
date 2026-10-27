@@ -1,0 +1,5 @@
+# C-h a with no input says no word list was given
+--- file t.txt
+text
+--- keys
+C-h a RET

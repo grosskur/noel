@@ -1,5 +1,6 @@
 //! Command implementations, grouped by subject.
 
+pub mod apropos;
 pub mod buffers;
 pub mod comment;
 pub mod control;
@@ -49,6 +50,7 @@ pub fn register_all(c: &mut Commands) {
         sort::commands(),
         minibuf::commands(),
         help::commands(),
+        apropos::commands(),
         settings_cmds::commands(),
         fill::commands(),
         aliases(),

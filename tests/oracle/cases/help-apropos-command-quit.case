@@ -1,0 +1,5 @@
+# q in *Apropos* quits its window, as in other special buffers
+--- file t.txt
+text
+--- keys
+C-h a transpose-lines RET C-x o q

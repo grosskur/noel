@@ -1,0 +1,20 @@
+{
+  "buffer": "t.txt",
+  "text": "text\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No apropos matches for ‘zzqq xxyy’",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*",
+    "*Apropos*"
+  ],
+  "files": {
+    "t.txt": "text\n"
+  },
+  "minibuffer": null
+}

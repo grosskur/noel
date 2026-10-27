@@ -100,7 +100,7 @@ pub fn commands() -> Vec<CommandSpec> {
 }
 
 /// Fills `text` to `width` columns at spaces, keeping blank lines.
-fn fill(text: &str, width: usize) -> String {
+pub(crate) fn fill(text: &str, width: usize) -> String {
     let mut out = String::new();
     let mut col = 0;
     for (i, word) in text.split(' ').enumerate() {
@@ -255,6 +255,13 @@ fn read_command_name(ed: &mut Editor, prompt: &str) -> Result<CommandId, CmdErro
 
 pub fn describe_function(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let id = read_command_name(ed, "Describe function")?;
+    describe_command(ed, id);
+    Ok(())
+}
+
+/// Shows a command's documentation in `*Help*`, as `describe-function`
+/// does.
+pub(crate) fn describe_command(ed: &mut Editor, id: CommandId) {
     let name = ed.commands.get(id).name;
     let text = command_help(
         ed,
@@ -262,7 +269,6 @@ pub fn describe_function(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         &format!("{name} is an interactive command in ‘gmacs’."),
     );
     show_help(ed, &text);
-    Ok(())
 }
 
 pub fn describe_variable(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {

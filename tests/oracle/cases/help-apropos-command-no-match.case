@@ -1,0 +1,5 @@
+# C-h a with no matching command says so, quoting the words
+--- file t.txt
+text
+--- keys
+C-h a zzqq SPC xxyy RET

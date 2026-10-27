@@ -1,0 +1,6 @@
+# C-h a shows the matching commands in *Apropos* in another window,
+# leaving the selected window as it was, and says how to remove it
+--- file t.txt
+text
+--- keys
+C-h a transpose-lines RET
