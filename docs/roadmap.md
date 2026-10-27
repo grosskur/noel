@@ -452,7 +452,7 @@ needed.
     line;
   - SGR colors;
   - `compilation-window-height`.
-- [ ] Shell commands, including the prefix-argument variants.
+- [x] Shell commands, including the prefix-argument variants.
 
 ### Commands
 

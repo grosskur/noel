@@ -1465,14 +1465,29 @@ Lines containing `warning:` or `note:` get warning or info severity.
 
 **Shell commands**:
 
-- `M-!` runs a command. Output of one line goes to the echo area, more to
-  `*Shell Command Output*`. `C-u M-!` inserts the output at point.
+- `M-!` runs a command, waiting for it; `C-g` kills it. The output, with
+  error output mixed in, goes to the echo area if it fits there (a quarter
+  of the frame, `max-mini-window-height`) and `*Shell Command Output*`
+  isn't already shown; otherwise that buffer is shown in another window,
+  from the top. `C-u M-!` inserts the output at point, leaving the mark
+  after it. A command ending in `&` runs as with `M-&`.
 - `M-|` sends the region as input. `C-u M-|` replaces the region with the
-  output.
+  output, leaving point and the mark around it.
 - `M-&` runs the command in the background, with output in
-  `*Async Shell Command*`.
-- Failures are reported in Emacs's words, e.g.
-  `(Shell command failed with code 1 and some output)`.
+  `*Async Shell Command*` (`shell-command-mode`, whose mode line shows
+  `:run`, then `:no process`), and says how it ended in the echo area
+  (`make: finished.`). While a command runs there, another asks
+  `A command is running in the default buffer.  Use a new buffer?` and uses
+  `*Async Shell Command*<2>` (`async-shell-command-buffer`). The command
+  gets no input: Emacs's buffer is a comint buffer, which gmacs doesn't
+  have.
+- With no output, the echo area says how the command ended, in Emacs's
+  words: `(Shell command succeeded with no output)`,
+  `(Shell command failed with code 1 and no output)`. Otherwise the output
+  is shown, and the output buffer's mode line says ` - Exit [1]`.
+- `shell-command-dont-erase-buffer` keeps old output.
+- `TAB` in the prompt completes a program name from `PATH` where a command
+  goes, and a file name elsewhere.
 
 On exit with running processes, ask
 `Active processes exist; kill them and exit anyway? (y or n)`.
