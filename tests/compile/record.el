@@ -1,9 +1,9 @@
 ;;; record.el --- record what compilation-mode finds in tool output  -*- lexical-binding: t -*-
 
-;; Usage: emacs -Q --batch -l tests/compile/record.el FIXTURE...
+;; Usage: emacs -Q --batch -l tests/compile/record.el FILE...
 ;;
-;; A FIXTURE file, NAME.txt, holds tool output after leading lines
-;; starting with ";;" that describe it. The output goes into a buffer in
+;; A FILE NAME.txt is a fixture: tool output after leading lines starting
+;; with ";;" that describe it. The output goes into a buffer in
 ;; `compilation-mode', with the rules of the author's rust-mode added (see
 ;; below), which parses and fontifies it, and NAME.expected.jsonl gets one
 ;; JSON object per line:
@@ -26,9 +26,18 @@
 ;; `font-lock-face', as a list of face names and anonymous faces. RANGE,
 ;; START and END are 0-based character offsets in the line.
 ;;
-;; `just compile-oracle' runs this on every fixture.
+;; A FILE NAME.jsonl is an SGR corpus: each line is {"name": NAME,
+;; "chunks": [STRING, ...]}. The chunks are inserted one at a time at the
+;; end of a buffer, as process output arrives, each followed by
+;; `ansi-color-compilation-filter' (which Emacs 30.1 doesn't put in
+;; `compilation-filter-hook' by default, but design §18 asks for), and
+;; NAME.expected.jsonl gets {"name": NAME, "text": TEXT, "faces": FACES}
+;; with the final buffer text and faces, in character offsets.
+;;
+;; `just compile-oracle' runs this on every fixture and corpus.
 
 (require 'compile)
+(require 'ansi-color)
 (require 'json)
 
 ;; The author's init.el autoloads rust-mode, which loads rust-compile.el,
@@ -141,8 +150,34 @@
       (kill-buffer))
     (nreverse lines)))
 
+(defun gmacs-compile--record-sgr-case (case)
+  (with-temp-buffer
+    (setq-local ansi-color-context-region nil)
+    (dolist (chunk (append (gethash "chunks" case) nil))
+      (goto-char (point-max))
+      (let ((compilation-filter-start (point)))
+        (insert chunk)
+        (ansi-color-compilation-filter)))
+    `((name . ,(gethash "name" case))
+      (text . ,(buffer-string))
+      (faces . ,(gmacs-compile--runs
+                 (point-min) (point-max)
+                 (lambda (pos)
+                   (gmacs-compile--face-list (get-char-property pos 'face))))))))
+
+(defun gmacs-compile--record-sgr (file)
+  (with-temp-buffer
+    (let ((coding-system-for-read 'utf-8-unix))
+      (insert-file-contents file))
+    (mapcar (lambda (line)
+              (gmacs-compile--record-sgr-case
+               (json-parse-string line :false-object nil)))
+            (split-string (buffer-string) "\n" t))))
+
 (dolist (file command-line-args-left)
-  (let* ((records (gmacs-compile--record-fixture file))
+  (let* ((records (if (string-suffix-p ".jsonl" file)
+                      (gmacs-compile--record-sgr file)
+                    (gmacs-compile--record-fixture file)))
          (out (concat (file-name-sans-extension file) ".expected.jsonl")))
     (let ((coding-system-for-write 'utf-8-unix))
       (with-temp-file out

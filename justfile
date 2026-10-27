@@ -97,7 +97,7 @@ regex-oracle:
         tests/regex/corpus.jsonl tests/regex/generated.jsonl
 
 # Record what Emacs 30.1's compilation-mode finds in the output fixtures
-# of tests/compile (design §18, §24.7).
+# and SGR sequences of tests/compile (design §18, §24.7).
 compile-oracle:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -111,7 +111,7 @@ compile-oracle:
         exit 1
     fi
     LANG=C.UTF-8 LC_ALL=C.UTF-8 emacs -Q --batch -l tests/compile/record.el \
-        tests/compile/fixtures/*.txt
+        tests/compile/fixtures/*.txt tests/compile/sgr.jsonl
 
 oracle-tty pattern="*":
     #!/usr/bin/env bash

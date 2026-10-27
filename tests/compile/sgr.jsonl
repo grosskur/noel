@@ -1,0 +1,37 @@
+{"name": "red", "chunks": ["\u001b[31merror\u001b[0m: x\n"]}
+{"name": "bold-red", "chunks": ["\u001b[1;31mbold red\u001b[0m\n"]}
+{"name": "bold-blue-not-bright", "chunks": ["\u001b[1;34mX\u001b[0m\n"]}
+{"name": "bright", "chunks": ["\u001b[91mbright\u001b[39m plain\n"]}
+{"name": "all-colors", "chunks": ["\u001b[30m30\u001b[31m31\u001b[32m32\u001b[33m33\u001b[34m34\u001b[35m35\u001b[36m36\u001b[37m37\u001b[90m90\u001b[91m91\u001b[92m92\u001b[93m93\u001b[94m94\u001b[95m95\u001b[96m96\u001b[97m97\u001b[0m\n"]}
+{"name": "all-backgrounds", "chunks": ["\u001b[40m40\u001b[41m41\u001b[42m42\u001b[43m43\u001b[44m44\u001b[45m45\u001b[46m46\u001b[47m47\u001b[100m100\u001b[101m101\u001b[102m102\u001b[103m103\u001b[104m104\u001b[105m105\u001b[106m106\u001b[107m107\u001b[0m\n"]}
+{"name": "background", "chunks": ["\u001b[42mgreen bg\u001b[49m\n"]}
+{"name": "default-colors", "chunks": ["\u001b[31;42mX\u001b[39mY\u001b[49mZ\n"]}
+{"name": "reset-empty", "chunks": ["\u001b[1mbold\u001b[m plain\n"]}
+{"name": "256-colors", "chunks": ["\u001b[38;5;196mred\u001b[38;5;244mgray\u001b[38;5;3mstd\u001b[38;5;12mbright\u001b[48;5;22mbg\u001b[0m\n"]}
+{"name": "truecolor", "chunks": ["\u001b[38;2;255;128;0morange\u001b[48;2;0;0;64mbg\u001b[0m\n"]}
+{"name": "attributes", "chunks": ["\u001b[3mi\u001b[4mu\u001b[7mr\u001b[2mf\u001b[5mb\u001b[6mB\u001b[22mx\u001b[23my\u001b[24mz\u001b[25mw\u001b[27mv\u001b[0m\n"]}
+{"name": "bold-off", "chunks": ["\u001b[1;2mA\u001b[22mB\u001b[1m\u001b[21mC\u001b[0m\n"]}
+{"name": "clearing-codes", "chunks": ["\u001b[1;31mA\u001b[8mB\u001b[1mC\u001b[53mD\u001b[4mE\u001b[10mF\n"]}
+{"name": "colon-subparameters", "chunks": ["\u001b[38:5:196mX\u001b[0m\n"]}
+{"name": "empty-parameters", "chunks": ["\u001b[;1mX\u001b[;mY\n"]}
+{"name": "short-extended", "chunks": ["\u001b[31m\u001b[38;5mX\u001b[32m\u001b[38;2;1;2mY\u001b[33m\u001b[38;7mZ\n"]}
+{"name": "huge-numbers", "chunks": ["\u001b[99999999999999999999mX\u001b[31m\u001b[38;5;99999mY\u001b[38;2;300;0;0mZ\u001b[38;2;0;300;0mW\u001b[0m\n"]}
+{"name": "odd-codes", "chunks": ["\u001b[101mX\u001b[109mY\u001b[108;5;2mZ\u001b[98;5;3mW\u001b[99mV\n"]}
+{"name": "intermediate-byte", "chunks": ["\u001b[1mA\u001b[1 mB\n"]}
+{"name": "split-sequence", "chunks": ["a\u001b[3", "1mred\u001b", "[0m b\n"]}
+{"name": "split-escape", "chunks": ["red\u001b", "[31mX\u001b[0m\n"]}
+{"name": "split-many", "chunks": ["\u001b", "[", "1", ";", "3", "2", "m", "green", "\u001b[", "0m\n"]}
+{"name": "across-chunks", "chunks": ["\u001b[33myellow", " still\n", "next line\u001b[0m\n"]}
+{"name": "across-lines", "chunks": ["\u001b[32mone\ntwo\u001b[0m\nthree\n"]}
+{"name": "other-csi", "chunks": ["\u001b[2K\u001b[1Gprogress\u001b[0K 50%\u001b[?25l\n"]}
+{"name": "cursor-motion", "chunks": ["\u001b[A\u001b[10;20Hx\u001b[K\n"]}
+{"name": "utf8", "chunks": ["\u001b[31m✓ ok\u001b[0m ünïcode \u001b[1m日本\u001b[0m\n"]}
+{"name": "unfinished-at-end", "chunks": ["text\u001b[1"]}
+{"name": "lone-escape-at-end", "chunks": ["text\u001b"]}
+{"name": "osc-title", "chunks": ["\u001b]0;title\u0007text\n"]}
+{"name": "osc-hyperlink", "chunks": ["\u001b]8;;http://example.com/\u001b\\link\u001b]8;;\u001b\\\n"]}
+{"name": "charset", "chunks": ["\u001b(Bplain\u001b[m\n"]}
+{"name": "escape-pair", "chunks": ["a\u001b=b\u001b7c\n"]}
+{"name": "malformed-csi", "chunks": ["a\u001b[1\u0001b\n"]}
+{"name": "cargo-output", "chunks": ["\u001b[1m\u001b[92m   Compiling\u001b[0m warny v0.1.0 (", "/home/user/src/warny)\n\u001b[1m\u001b[33mwarning\u001b[", "0m\u001b[1m: unused import: `std::collections", "::HashMap`\u001b[0m\n \u001b[1m\u001b[94m--> \u001b[0msrc/mai", "n.rs:1:5\n  \u001b[1m\u001b[94m|\u001b[0m\n\u001b[1m\u001b[94m1\u001b[0m", " \u001b[1m\u001b[94m|\u001b[0m use std::collections::Ha", "shMap;\n  \u001b[1m\u001b[94m|\u001b[0m     \u001b[1m\u001b[33m^^^", "^^^^^^^^^^^^^^^^^^^^^^\u001b[0m\n  \u001b[1m\u001b[94m|\u001b", "[0m\n  \u001b[1m\u001b[94m= \u001b[0m\u001b[1mnote\u001b[0m: `#[wa", "rn(unused_imports)]` (part of `#[warn(un", "used)]`) on by default\n\n\u001b[1m\u001b[33mwarning", "\u001b[0m\u001b[1m: use of deprecated function `ma", "in::old`: use something else\u001b[0m\n  \u001b[1m\u001b", "[94m--> \u001b[0msrc/main.rs:17:5\n   \u001b[1m\u001b[94", "m|\u001b[0m\n"]}
+{"name": "gcc-output", "chunks": ["In file included from \u001b[01m\u001b[Khello.c:1\u001b", "[m\u001b[K:\n\u001b[01m\u001b[Kinc.h:1:12:\u001b[m\u001b[K \u001b[01;35", "m\u001b[Kwarning: \u001b[m\u001b[K‘\u001b[01m\u001b[Kunused\u001b[m\u001b", "[K’ defined but not used [\u001b[01;35m\u001b[K-", "Wunused-function\u001b[m\u001b[K]\n    1 | static i", "nt \u001b[01;35m\u001b[Kunused\u001b[m\u001b[K(void) { retur", "n 0; }\n      |            \u001b[01;35m\u001b[K^~~", "~~~\u001b[m\u001b[K\n\u001b[01m\u001b[Khello.c:\u001b[m\u001b[K In func", "tion ‘\u001b[01m\u001b[Kmain\u001b[m\u001b[K’:\n\u001b[01m\u001b[Kh", "ello.c:7:9:\u001b[m\u001b[K \u001b[01;35m\u001b[Kwarning: \u001b[", "m\u001b[K‘\u001b[01m\u001b[Kx\u001b[m\u001b[K’ is used uninit", "ialized [\u001b[01;35m\u001b[K-Wuninitialized\u001b[m\u001b[", "K]\n    7 |         \u001b[01;35m\u001b[Kprintf(\"%d", "\\n\", x)\u001b[m\u001b[K;\n      |         \u001b[01;35m\u001b", "[K^~~~~~~~~~~~~~~~~\u001b[m\u001b[K\n\u001b[01m\u001b[Khello.", "c:6:13:\u001b[m\u001b[K \u001b[01;36m\u001b[Knote: \u001b[m\u001b[K‘", "\u001b[01m\u001b[Kx\u001b[m\u001b[K’ was declared here\n   ", " 6 |         int \u001b[01;36m\u001b[Kx\u001b[m\u001b[K;\n   ", "   |             \u001b[01;36m\u001b[K^\u001b[m\u001b[K\n"]}

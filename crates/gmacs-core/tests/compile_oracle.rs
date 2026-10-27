@@ -1,12 +1,17 @@
 //! Compares gmacs's reading of compilation output with Emacs 30.1's
 //! `compilation-mode`, recorded by `tests/compile/record.el` (design §18,
 //! §24.7): the messages, directory changes and faces of every line of the
-//! fixtures in `tests/compile/fixtures/`. `just compile-oracle`
+//! fixtures in `tests/compile/fixtures/`, and the text and faces SGR
+//! sequences give in `tests/compile/sgr.jsonl`. `just compile-oracle`
 //! re-records the expectations.
 
 use std::path::{Path, PathBuf};
 
+use gmacs_core::color::parse_color;
 use gmacs_core::compile::patterns::{Line, Message, Parser};
+use gmacs_core::compile::sgr::{Attrs, Filtered, SgrColor, SgrFilter};
+use gmacs_core::face::Faces;
+use gmacs_core::frontend::TermCaps;
 use serde_json::{Value, json};
 
 fn dir() -> PathBuf {
@@ -14,7 +19,7 @@ fn dir() -> PathBuf {
 }
 
 /// Lines where gmacs deliberately differs: `KEY  REASON`, where KEY is
-/// `FIXTURE.txt:LINE`, the line number in the fixture file.
+/// `FIXTURE.txt:LINE` (the line number in the fixture file) or `sgr:NAME`.
 fn known() -> Vec<(String, String)> {
     let text = std::fs::read_to_string(dir().join("known-divergences.txt")).unwrap();
     text.lines()
@@ -140,4 +145,106 @@ fn fixtures_match_emacs() {
         failures.join("\n")
     );
     eprintln!("{same} of {total} fixture lines match Emacs, {listed} differ as listed");
+}
+
+/// A run's faces as the recorder writes Emacs's, with colors as RGB: the
+/// attribute faces, then the background, then the foreground.
+fn sgr_faces(attrs: &Attrs, faces: &Faces) -> Value {
+    let mut v: Vec<Value> = attrs.basic_faces().iter().map(|f| json!(f)).collect();
+    let color = |c: SgrColor, bg: bool| {
+        let (r, g, b) = c.rgb(faces, bg).unwrap();
+        json!([r, g, b])
+    };
+    if let Some(c) = attrs.bg {
+        v.push(json!({"background": color(c, true)}));
+    }
+    if let Some(c) = attrs.fg {
+        v.push(json!({"foreground": color(c, false)}));
+    }
+    Value::from(v)
+}
+
+/// Emacs's faces with color names as RGB.
+fn emacs_colors(faces: &Value) -> Value {
+    let rgb = |v: &Value| {
+        let (r, g, b) = parse_color(v.as_str().unwrap()).unwrap();
+        json!([r, g, b])
+    };
+    let runs = faces.as_array().unwrap().iter().map(|run| {
+        let list: Vec<Value> = run[2]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|f| match f.as_object() {
+                Some(o) => Value::from(
+                    o.iter()
+                        .map(|(k, v)| (k.clone(), rgb(v)))
+                        .collect::<serde_json::Map<_, _>>(),
+                ),
+                None => f.clone(),
+            })
+            .collect();
+        json!([run[0], run[1], list])
+    });
+    Value::from(runs.collect::<Vec<_>>())
+}
+
+/// The SGR cases are written by hand, except `cargo-output` and
+/// `gcc-output`, which are real `cargo build --color=always` and `gcc
+/// -fdiagnostics-color=always` output cut into chunks of about 40 bytes.
+#[test]
+fn sgr_matches_emacs() {
+    let known = known();
+    let faces = Faces::new(&TermCaps::default(), Some(true));
+    let cases = std::fs::read_to_string(dir().join("sgr.jsonl")).unwrap();
+    let expected = std::fs::read_to_string(dir().join("sgr.expected.jsonl")).unwrap();
+    assert_eq!(cases.lines().count(), expected.lines().count());
+    let mut failures = Vec::new();
+    for (case, want) in cases.lines().zip(expected.lines()) {
+        let case: Value = serde_json::from_str(case).unwrap();
+        let want: Value = serde_json::from_str(want).unwrap();
+        let name = case["name"].as_str().unwrap();
+        let mut filter = SgrFilter::new();
+        let mut out = Filtered::default();
+        let parts = case["chunks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|c| filter.push(c.as_str().unwrap()))
+            .collect::<Vec<_>>();
+        for part in parts.into_iter().chain([filter.finish()]) {
+            let base = out.text.len();
+            for (r, a) in part.runs {
+                let r = base + r.start..base + r.end;
+                match out.runs.last_mut() {
+                    Some((last, la)) if last.end == r.start && *la == a => last.end = r.end,
+                    _ => out.runs.push((r, a)),
+                }
+            }
+            out.text.push_str(&part.text);
+        }
+        let text = &out.text;
+        let got = json!({
+            "text": text,
+            "faces": out.runs.iter().map(|(r, a)| {
+                json!([chars(text, r.start), chars(text, r.end), sgr_faces(a, &faces)])
+            }).collect::<Vec<_>>(),
+        });
+        let want = json!({"text": want["text"], "faces": emacs_colors(&want["faces"])});
+        let key = format!("sgr:{name}");
+        let reason = known.iter().find(|(k, _)| *k == key).map(|(_, r)| r);
+        match (got == want, reason) {
+            (true, Some(r)) => failures.push(format!(
+                "{key} is listed in known-divergences.txt ({r}) but matches Emacs"
+            )),
+            (false, None) => failures.push(format!("{key}\n  emacs {want}\n  gmacs {got}")),
+            _ => {}
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "{} cases differ:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
 }
