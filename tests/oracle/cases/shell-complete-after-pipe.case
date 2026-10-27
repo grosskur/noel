@@ -1,0 +1,7 @@
+# After a pipe, TAB completes program names, not files
+--- file t.txt
+abc
+--- file zzfile
+x
+--- keys
+M-! cat SPC t.txt SPC | SPC zzf TAB

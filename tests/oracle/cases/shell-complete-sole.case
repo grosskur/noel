@@ -1,0 +1,8 @@
+# TAB in M-! after the whole name of the only match says so and adds a
+# space
+--- file t.txt
+abc
+--- file foo-bar.txt
+x
+--- keys
+M-! cat SPC foo-bar.txt TAB

@@ -16,6 +16,7 @@ use std::process::ExitStatus;
 use crate::buffer::{BufferId, BufferKind, Mode};
 use crate::cmd;
 use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
+use crate::completion::{Table, Try};
 use crate::editor::Editor;
 use crate::minibuffer::{HistKind, ReadOpts};
 use crate::process::{ProcKind, Process, Program, Start, SyncError, run_sync, signal_group};
@@ -52,6 +53,13 @@ pub fn commands() -> Vec<CommandSpec> {
             "COMMAND &optional OUTPUT-BUFFER ERROR-BUFFER",
             "Run COMMAND in a shell in the background.\nIts output goes to *Async Shell Command*, shown in another window, and\nthe echo area says how it ended.  If a command is still running there,\n`async-shell-command-buffer' says what to do."
         ),
+        cmd!(
+            "completion-at-point",
+            completion_at_point,
+            CmdFlags::NONE,
+            "",
+            "Complete the word before point.\nIn a shell command being read in the minibuffer, that is a command name\nfrom PATH where a command goes, and a file name elsewhere."
+        ),
     ]
 }
 
@@ -87,21 +95,187 @@ pub fn shell_command_on_region(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     }
 }
 
-/// `read-shell-command`: reads a command with the shell command history.
-/// `M-n` offers `default`.
+/// `read-shell-command`: reads a command with the shell command history,
+/// where `TAB` completes command and file names. `M-n` offers `default`.
 fn read_shell_command(
     ed: &mut Editor,
     prompt: &str,
     default: Option<String>,
 ) -> Result<String, CmdError> {
+    let keymap = ed.keymaps.by_name("minibuffer-local-shell-command-map");
     ed.read_from_minibuffer(
         prompt,
         ReadOpts {
+            keymap,
             history: Some(HistKind::Shell),
             defaults: default.into_iter().collect(),
             ..ReadOpts::default()
         },
     )
+}
+
+/// Characters that end a word of a shell command
+/// (`comint-delimiter-argument-list` and blanks).
+const WORD_DELIMS: &[char] = &[' ', '\t', '\n', '|', '&', '<', '>', '(', ')', ';'];
+
+/// Characters a file name needs a backslash before
+/// (`shell-file-name-quote-list`).
+const QUOTED: &[char] = &[
+    ' ', '\t', '\n', '"', '\'', '`', '\\', '$', '&', '*', '!', '(', ')', '{', '}', '[', ']', ';',
+    '<', '>', '|', '?',
+];
+
+/// `TAB` while reading a shell command: completes the word before point,
+/// as shell mode's `completion-at-point` does. A word where a command goes
+/// completes to a program on `PATH`; any other, or one with a `/`, to a
+/// file name. A unique completion gets a space after it (or nothing after
+/// a directory's `/`), and when completion can't go further the
+/// candidates are shown in `*Completions*`.
+pub fn completion_at_point(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    if ed.mini.as_ref().and_then(|m| m.history) != Some(HistKind::Shell) {
+        return Ok(());
+    }
+    let mb = ed.minibuffer;
+    let contents = ed.minibuffer_contents();
+    let pt = ed.buf(mb).point();
+    let start = word_start(&contents, pt);
+    let word = unquote(&contents[start..pt]);
+    // A command starts the input, or follows `|`, `&`, `;` or `(`.
+    let before = contents[..start].trim_end_matches([' ', '\t']);
+    let command = before.is_empty() || before.ends_with(['|', '&', ';', '(']);
+    let table = if command && !word.contains('/') {
+        let path = std::env::var_os("PATH").unwrap_or_default();
+        Table::List(programs_on_path(&path, &word))
+    } else {
+        Table::Files {
+            cwd: ed.cur().default_directory.clone(),
+            home: ed.options.paths.home.clone(),
+            ignored: ed.get::<s::CompletionIgnoredExtensions>(),
+        }
+    };
+    let unique = |c: &str| table.all(c).len() == 1 && table.test(c);
+    match table.try_complete(&word) {
+        Try::NoMatch => {
+            ed.ding();
+            ed.minibuffer_message("No match");
+        }
+        Try::Unique => {
+            finish_word(ed, start..pt, &word);
+            ed.minibuffer_message("Sole completion");
+        }
+        Try::Completed(c) if c != word => {
+            ed.hide_completions();
+            if unique(&c) {
+                finish_word(ed, start..pt, &c);
+            } else {
+                replace_word(ed, start..pt, &c);
+            }
+        }
+        Try::Completed(c) => {
+            if table.test(&c) {
+                ed.minibuffer_message("Complete, but not unique");
+            } else {
+                let all = table.all(&c);
+                ed.show_completions(all, &std::collections::HashMap::new());
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Where the word ending at `pt` starts: after the last delimiter that a
+/// backslash doesn't quote.
+fn word_start(s: &str, pt: usize) -> usize {
+    let mut start = 0;
+    let mut escaped = false;
+    for (i, c) in s[..pt].char_indices() {
+        if escaped {
+            escaped = false;
+        } else if c == '\\' {
+            escaped = true;
+        } else if WORD_DELIMS.contains(&c) {
+            start = i + c.len_utf8();
+        }
+    }
+    start
+}
+
+fn unquote(s: &str) -> String {
+    let mut out = String::new();
+    let mut chars = s.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' => out.extend(chars.next()),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+fn quote(s: &str) -> String {
+    let mut out = String::new();
+    for c in s.chars() {
+        if QUOTED.contains(&c) {
+            out.push('\\');
+        }
+        out.push(c);
+    }
+    out
+}
+
+/// Replaces the minibuffer text in `range` with `word`, quoted, leaving
+/// point after it.
+fn replace_word(ed: &mut Editor, range: std::ops::Range<usize>, word: &str) {
+    let mb = ed.minibuffer;
+    let q = quote(word);
+    let buf = ed.buf_mut(mb);
+    if buf.text.replace(range.clone(), &q).is_ok() {
+        buf.text.set_point(range.start + q.len());
+    }
+}
+
+/// Completes the word in `range` to `word`, followed by a space unless it
+/// is a directory (`comint-completion-addsuffix`). A space already there is
+/// moved over instead.
+fn finish_word(ed: &mut Editor, range: std::ops::Range<usize>, word: &str) {
+    replace_word(ed, range, word);
+    if word.ends_with('/') {
+        return;
+    }
+    let mb = ed.minibuffer;
+    let buf = ed.buf_mut(mb);
+    let pt = buf.point();
+    if buf.text.char_at(pt) == Some(' ') || buf.text.insert(pt, " ").is_ok() {
+        buf.text.set_point(pt + 1);
+    }
+}
+
+/// The programs in the directories of `path` whose names start with
+/// `prefix`, sorted.
+fn programs_on_path(path: &std::ffi::OsStr, prefix: &str) -> Vec<String> {
+    use std::os::unix::fs::PermissionsExt;
+    let mut out = Vec::new();
+    for dir in std::env::split_paths(path) {
+        let Ok(rd) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for e in rd.flatten() {
+            let name = e.file_name().to_string_lossy().into_owned();
+            if !name.starts_with(prefix) {
+                continue;
+            }
+            // Following symbolic links, as `file-executable-p` does.
+            let Ok(md) = std::fs::metadata(e.path()) else {
+                continue;
+            };
+            if md.is_file() && md.permissions().mode() & 0o111 != 0 {
+                out.push(name);
+            }
+        }
+    }
+    out.sort();
+    out.dedup();
+    out
 }
 
 /// The default `M-!` and `M-&` offer: the visited file, relative to the
@@ -597,6 +771,34 @@ mod tests {
         assert_eq!(strip_ampersand("a & &"), Some("a &"));
         assert_eq!(strip_ampersand("a && b"), None);
         assert_eq!(strip_ampersand("echo hi"), None);
+    }
+
+    #[test]
+    fn words_and_quoting() {
+        assert_eq!(word_start("cat foo", 7), 4);
+        assert_eq!(word_start("cat a\\ b", 8), 4);
+        assert_eq!(word_start("a|b", 3), 2);
+        assert_eq!(word_start("ls", 2), 0);
+        assert_eq!(unquote("a\\ b\\\\"), "a b\\");
+        assert_eq!(quote("a b$c"), "a\\ b\\$c");
+    }
+
+    #[test]
+    fn programs() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = crate::testing::TempDir::new("shell-path");
+        let make = |name: &str, mode: u32| {
+            let p = dir.path().join(name);
+            std::fs::write(&p, "").unwrap();
+            std::fs::set_permissions(&p, std::fs::Permissions::from_mode(mode)).unwrap();
+        };
+        make("zzprog", 0o755);
+        make("zzdata", 0o644);
+        make("other", 0o755);
+        std::fs::create_dir(dir.path().join("zzdir")).unwrap();
+        let path = std::env::join_paths([dir.path(), Path::new("/nonexistent")]).unwrap();
+        assert_eq!(programs_on_path(&path, "zz"), vec!["zzprog"]);
+        assert_eq!(programs_on_path(&path, "").len(), 2);
     }
 
     #[test]

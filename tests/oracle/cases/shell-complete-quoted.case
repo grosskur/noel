@@ -1,0 +1,7 @@
+# A completed file name with a space gets a backslash before it
+--- file t.txt
+abc
+--- file a b.txt
+x
+--- keys
+M-! cat SPC a TAB

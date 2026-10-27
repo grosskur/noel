@@ -1,0 +1,25 @@
+{
+  "buffer": "t.txt",
+  "text": "abc\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "foo-bar.txt": "x\n",
+    "foo-baz.txt": "x\n",
+    "t.txt": "abc\n"
+  },
+  "minibuffer": {
+    "prompt": "Shell command: ",
+    "contents": "cat foo-ba",
+    "point": 11
+  }
+}

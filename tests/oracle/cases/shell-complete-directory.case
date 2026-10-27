@@ -1,0 +1,7 @@
+# TAB in M-! completes a directory with its slash and no space
+--- file t.txt
+abc
+--- file sub/a.txt
+x
+--- keys
+M-! ls SPC su TAB

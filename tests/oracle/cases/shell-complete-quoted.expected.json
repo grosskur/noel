@@ -1,0 +1,24 @@
+{
+  "buffer": "t.txt",
+  "text": "abc\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a b.txt": "x\n",
+    "t.txt": "abc\n"
+  },
+  "minibuffer": {
+    "prompt": "Shell command: ",
+    "contents": "cat a\\ b.txt ",
+    "point": 14
+  }
+}

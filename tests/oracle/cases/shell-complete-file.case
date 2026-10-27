@@ -1,0 +1,7 @@
+# TAB in M-! completes a file name, adding a space after it
+--- file t.txt
+abc
+--- file foo-bar.txt
+x
+--- keys
+M-! cat SPC foo- TAB

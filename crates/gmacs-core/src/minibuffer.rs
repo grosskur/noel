@@ -736,7 +736,13 @@ impl Editor {
             return;
         }
         // Emacs leaves the current buffer's name out of `C-x b` lists.
-        let text = completions_buffer_text(&all, &comp.annotations, self.tree.width as usize);
+        self.show_completions(all, &comp.annotations);
+    }
+
+    /// Shows the candidates `all` in `*Completions*` below the other
+    /// windows, for the minibuffer being read.
+    pub fn show_completions(&mut self, all: Vec<String>, annotations: &HashMap<String, String>) {
+        let text = completions_buffer_text(&all, annotations, self.tree.width as usize);
         let cb =
             self.get_buffer_create("*Completions*", BufferKind::Completions, Mode::Completions);
         self.buf_mut(cb).set_contents(&text);

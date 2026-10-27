@@ -1,0 +1,7 @@
+# A command name with a slash completes as a file name
+--- file t.txt
+abc
+--- file sub/run.sh
+x
+--- keys
+M-! ./su TAB

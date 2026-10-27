@@ -296,6 +296,9 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     bind(km, filename_must, "RET", "minibuffer-complete-and-exit");
     // `minibuffer-complete-and-exit` with `confirm-after-completion` in
     // the non-must-match file map is handled by the completer's Require.
+    // Reading shell commands (lisp/simple.el).
+    let shell = km.create("minibuffer-local-shell-command-map", Some(mini));
+    bind(km, shell, "TAB", "completion-at-point");
 
     // y-or-n-p (lisp/subr.el, with query-replace-map's answers).
     let yn = km.create("y-or-n-p-map", Some(mini));

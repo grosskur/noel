@@ -1,0 +1,9 @@
+# TAB in M-! completes as much of a file name as the files share
+--- file t.txt
+abc
+--- file foo-bar.txt
+x
+--- file foo-baz.txt
+x
+--- keys
+M-! cat SPC foo- TAB

@@ -1,0 +1,5 @@
+# TAB in M-! with no matching file says so
+--- file t.txt
+abc
+--- keys
+M-! cat SPC zzz TAB

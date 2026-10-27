@@ -1,0 +1,7 @@
+# Completing before a space moves over it instead of adding another
+--- file t.txt
+abc
+--- file foo-bar.txt
+x
+--- keys
+M-! cat SPC foo-b SPC | SPC wc C-b C-b C-b C-b C-b TAB

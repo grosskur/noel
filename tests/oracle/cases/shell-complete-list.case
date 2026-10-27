@@ -1,0 +1,9 @@
+# TAB in M-! lists the files when it can't complete further
+--- file t.txt
+abc
+--- file foo-bar.txt
+x
+--- file foo-baz.txt
+x
+--- keys
+M-! cat SPC foo-ba TAB

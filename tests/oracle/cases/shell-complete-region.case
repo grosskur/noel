@@ -1,0 +1,7 @@
+# TAB completes file names in M-| too
+--- file t.txt
+<mark>abc
+--- file foo-bar.txt
+x
+--- keys
+M-| cat SPC foo- TAB

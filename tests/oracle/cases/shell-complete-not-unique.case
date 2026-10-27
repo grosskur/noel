@@ -1,0 +1,9 @@
+# TAB in M-! after a file name that others start with says so
+--- file t.txt
+abc
+--- file foo
+x
+--- file foo-baz.txt
+x
+--- keys
+M-! cat SPC foo TAB
