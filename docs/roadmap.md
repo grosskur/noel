@@ -434,7 +434,7 @@ needed.
 
 ### Work
 
-- [ ] Process table: `sh -c`, merged pipes, process groups, one reader
+- [x] Process table: `sh -c`, merged pipes, process groups, one reader
       thread per process, kill, and the running-process question on exit
       (design §18).
 - [x] Format-on-save (design §19): worker thread, `C-g` and timeout (which
@@ -443,7 +443,7 @@ needed.
   - Default formatters: `goimports`, `dprint fmt --stdin FILE`,
     `pg_format -s2 -g -u1 -`, `terraform fmt -`, and
     `buildifier -type=build|bzl`.
-- [ ] Compilation:
+- [x] Compilation:
   - `compile-command` from project config, with the trust prompt;
   - `*compilation*` with header, footer and mode-line status;
   - error patterns with fixtures for Go, cargo, tsc, terraform and

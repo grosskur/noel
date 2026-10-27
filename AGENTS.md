@@ -29,6 +29,9 @@ comment explaining why the oracle can't cover it.
   expectations without needing Emacs.
 * Terminal oracle (design §24.5): cases under `tests/oracle-tty/cases/`,
   recorded with `just oracle-tty`.
+* Other recordings follow the same pattern: `just regex-oracle` (search
+  regexps), `just compile-oracle` (compilation error patterns and SGR
+  colors) and `just highlight-dumps` (highlighting).
 
 ## Development
 

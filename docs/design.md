@@ -1751,9 +1751,16 @@ committed samples.
 
 ### 24.7 Error pattern fixtures
 
-Real output captured from `go build`, `go vet`, `go test`, `cargo build`,
-`cargo test`, `tsc`, `terraform validate` and `buildifier --lint=warn`,
-each with the expected `(file, line, col, severity)` list.
+Output in `tests/compile/fixtures/`: captured from `go build`, `go vet`,
+`go test`, `cargo build`, `cargo test`, `cargo run`, `gcc` and `make -k`,
+and written from the documented formats of `tsc`, `terraform validate` and
+`buildifier --lint=warn`, which aren't installed. `just compile-oracle`
+loads each into `compilation-mode` in Emacs 30.1 (with the author's
+rust-mode rules) and records, per line, the messages Emacs finds (rule,
+severity, file, line, column, end) and the faces it gives; it also records
+what `ansi-color` does with a corpus of SGR sequences. `cargo test` checks
+the pattern parser and SGR filter against the recordings, with deliberate
+differences listed in `tests/compile/known-divergences.txt`.
 
 ### 24.8 Formatter tests
 
@@ -1798,9 +1805,12 @@ regex translator.
   | `just check` | `fmt-check`, `lint`, `layering` and `test`: what must pass before a commit | phase 0 |
   | `just bench` | Benchmarks (§23) | phase 1 |
   | `just fetch-emacs` | Download the Emacs snapshot pinned in `third_party/emacs-version.txt` | now |
-  | `just oracle` | Regenerate batch oracle expectations with Emacs 30.1 (§24.4) | phase 0 (to be added) |
-  | `just oracle-tty` | Run the terminal oracle (§24.5) | phase 3 (to be added) |
-  | `just sync-queries` | Copy highlight queries from the grammar crates at their pinned versions (§15.2) | phase 5 (to be added) |
+  | `just oracle` | Regenerate batch oracle expectations with Emacs 30.1 (§24.4) | phase 0 |
+  | `just oracle-tty` | Record terminal oracle screens with Emacs 30.1 (§24.5) | phase 3 |
+  | `just regex-oracle` | Record Emacs 30.1's regexp matches for the search corpus (§8.6) | phase 4 |
+  | `just sync-queries` | Copy highlight queries from the grammar crates at their pinned versions (§15.2) | phase 5 |
+  | `just highlight-dumps` | Record the author's Emacs's faces for the highlight samples (§15.4) | phase 5 |
+  | `just compile-oracle` | Record Emacs 30.1's messages, faces and SGR handling for the error-pattern fixtures (§24.7) | phase 6 |
 
 ## 26. Open questions
 
