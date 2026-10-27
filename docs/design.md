@@ -200,6 +200,7 @@ gmacs/
 ├── justfile              development commands (§25)
 ├── .cargo/config.toml    toolchain: clang 21 from /opt/llvm-21 (§25)
 ├── docs/                 design.md, roadmap.md
+├── README.md             overview, building and usage
 └── third_party/emacs/    read-only reference
 ```
 
