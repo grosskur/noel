@@ -181,6 +181,11 @@ pub struct Editor {
     pub isearch: Option<crate::isearch::Isearch>,
     /// Asynchronous subprocesses (design §18).
     pub procs: crate::process::ProcessTable,
+    /// The compilation buffer `next-error` used last
+    /// (`next-error-last-buffer`).
+    pub next_error_last_buffer: Option<BufferId>,
+    /// The source line `next-error` is highlighting.
+    pub next_error_highlight: Option<crate::compile::Highlight>,
     /// The last search's case folding (`isearch-last-case-fold-search`).
     pub last_isearch_case_fold: Option<crate::isearch::Fold>,
     /// When `show-paren-mode` next highlights brackets: after
@@ -322,6 +327,8 @@ impl Editor {
             overriding_map: None,
             isearch: None,
             procs,
+            next_error_last_buffer: None,
+            next_error_highlight: None,
             last_isearch_case_fold: None,
             replace_highlight: None,
             paren_due: None,
@@ -1053,6 +1060,9 @@ impl Editor {
         if let Some(t) = self.procs.next_deadline() {
             add(t);
         }
+        if let Some(h) = &self.next_error_highlight {
+            add(h.until);
+        }
         let timeout = self.get::<s::AutoSaveTimeout>();
         if timeout > 0 && crate::files::any_needs_auto_save(self) {
             add(self.clock.last_input + Duration::from_secs(timeout as u64));
@@ -1063,6 +1073,14 @@ impl Editor {
     pub(crate) fn run_timers(&mut self) {
         self.poll_processes();
         let now = Instant::now();
+        if self
+            .next_error_highlight
+            .as_ref()
+            .is_some_and(|h| now >= h.until)
+        {
+            self.next_error_highlight = None;
+            self.needs_redisplay = true;
+        }
         if self.paren_due.is_some_and(|t| now >= t) && !self.paren_shown {
             self.paren_shown = true;
             self.needs_redisplay = true;
@@ -1296,6 +1314,10 @@ impl Editor {
         all.extend(keys.iter().copied());
         self.this_command_keys = all;
         self.isearch_pre_command(&keys, cmd);
+        // `compilation-goto-locus-delete-o` on `pre-command-hook`.
+        if self.next_error_highlight.take().is_some() {
+            self.needs_redisplay = true;
+        }
         match cmd {
             None => {
                 // `undefined`: an error while defining a macro, which ends

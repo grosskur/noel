@@ -295,3 +295,155 @@ fn exiting_asks_about_running_processes() {
     assert_eq!(h.ed.exiting, Some(0));
     assert!(!h.ed.procs.any_running());
 }
+
+/// A compilation of `a.c` with an error, a warning and a note.
+fn with_messages() -> Harness {
+    let mut h = Harness::new().file("a.c", "int x;\n  int y = z;\n");
+    std::fs::write(h.ed.cur().default_directory.join("b.c"), "b\n").unwrap();
+    h.ed.settings.user.insert(
+        SettingId::CompileCommand,
+        Value::Str(
+            "printf 'a.c:2:7: error: z undeclared\\na.c:1: warning: w\\nb.c:1:1: note: n\\n'"
+                .into(),
+        ),
+    );
+    h.keys("M-x compile RET").wait_for_processes()
+}
+
+fn line_col(h: &Harness) -> (usize, usize) {
+    let t = &h.ed.cur().text;
+    let pt = h.point();
+    (t.line_of(pt) + 1, pt - t.bol(pt))
+}
+
+#[test]
+fn next_error_visits_each_error_and_warning() {
+    let h = with_messages();
+    assert_eq!(mode_line_process(&h), ":exit [0] [1 1 1]");
+    let h = h.keys("M-g n");
+    assert_eq!(h.ed.cur().name, "a.c");
+    assert_eq!(line_col(&h), (2, 6));
+    assert_eq!(
+        h.message().as_deref(),
+        Some("Next locus from *compilation*")
+    );
+    // The message is at the top of the compilation window, with the arrow.
+    let b = h.ed.find_buffer("*compilation*").unwrap();
+    let w = h.ed.windows_showing(b)[0];
+    let start = h.ed.window_start(w);
+    assert!(h.ed.buf(b).contents()[start..].starts_with("a.c:2:7: error"));
+    assert!(h.screen().contains("=>c:2:7: error: z undeclared"));
+    // The source line is highlighted until the next command.
+    let hl = h.ed.next_error_highlight.clone().unwrap();
+    assert_eq!(h.ed.cur().text.slice_string(hl.range), "y = z;");
+    // A warning without a column: its line's first non-blank character.
+    let h = h.keys("M-g M-n");
+    assert_eq!(line_col(&h), (1, 0));
+    // The note is below compilation-skip-threshold.
+    let h = h.keys("M-g n");
+    assert_eq!(h.message().as_deref(), Some("Past last error"));
+    let h = h.keys("M-g p");
+    assert_eq!(line_col(&h), (2, 6));
+    assert_eq!(
+        h.message().as_deref(),
+        Some("Previous locus from *compilation*")
+    );
+    let h = h.keys("M-g p");
+    assert_eq!(
+        h.message().as_deref(),
+        Some("Moved back before first error")
+    );
+    let h = h.keys("M-g n M-g n C-u M-g n");
+    assert_eq!(line_col(&h), (2, 6));
+    assert_eq!(
+        h.message().as_deref(),
+        Some("First locus from *compilation*")
+    );
+}
+
+#[test]
+fn messages_get_compilation_faces() {
+    let h = with_messages();
+    let b = h.ed.find_buffer("*compilation*").unwrap();
+    let buf = h.ed.buf(b);
+    let text = buf.contents();
+    let faces: Vec<(String, &str)> = buf
+        .props
+        .iter()
+        .map(|(s, e, f)| (text[*s..*e].to_string(), *f))
+        .collect();
+    assert_eq!(
+        &faces[..3],
+        &[
+            ("a.c".to_string(), "compilation-error"),
+            ("2".to_string(), "compilation-line-number"),
+            ("7".to_string(), "compilation-column-number"),
+        ]
+    );
+    assert!(faces.contains(&("a.c".to_string(), "compilation-warning")));
+    assert!(faces.contains(&("b.c".to_string(), "compilation-info")));
+}
+
+#[test]
+fn goto_error_from_the_compilation_buffer() {
+    let h = with_messages().keys("C-x o C-n C-n C-n C-n C-n");
+    assert_eq!(h.ed.cur().name, "*compilation*");
+    // On the warning's line.
+    let h = h.keys("RET");
+    assert_eq!(h.ed.cur().name, "a.c");
+    assert_eq!(line_col(&h), (1, 0));
+    assert_eq!(
+        h.message().as_deref(),
+        Some("Current locus from *compilation*")
+    );
+    // Both windows remain, the compilation one showing the message.
+    assert_eq!(h.ed.tree.leaves().len(), 2);
+    let h = h.keys("C-x o M-<");
+    let h = h.keys("RET");
+    assert_eq!(h.message().as_deref(), Some("No error here"));
+    // RET made the warning current, after which only the note is left.
+    let h = h.keys("n");
+    assert_eq!(h.message().as_deref(), Some("Past last error"));
+    // p shows the previous message's source but stays in *compilation*.
+    let h = h.keys("p");
+    assert_eq!(h.ed.cur().name, "*compilation*");
+    assert_eq!(
+        h.message().as_deref(),
+        Some("Previous locus from *compilation*")
+    );
+    let a = h.ed.find_buffer("a.c").unwrap();
+    assert!(!h.ed.windows_showing(a).is_empty());
+    // M-n moves to the next message without visiting it.
+    let h = h.keys("M-n");
+    let pt = h.point();
+    assert!(h.ed.cur().contents()[pt..].starts_with("a.c:1: warning"));
+}
+
+#[test]
+fn a_missing_file_is_asked_for() {
+    let mut h = Harness::new().file("main.c", "x\n");
+    h.ed.settings.user.insert(
+        SettingId::CompileCommand,
+        Value::Str("echo 'gone.c:1: error: e'".into()),
+    );
+    let h = h
+        .keys("M-x compile RET")
+        .wait_for_processes()
+        .keys("M-g n C-g");
+    assert!(
+        h.ed.echo.message.as_deref().is_some_and(|m| m == "Quit"),
+        "{:?}",
+        h.message()
+    );
+    // As in Emacs, the message became current before the question, so
+    // the next one starts after it.
+    let h = h.keys("M-g n");
+    assert_eq!(h.message().as_deref(), Some("Past last error"));
+    // The answer names the file, in the compilation's directory.
+    let h = h.keys("C-u M-g n m a i n . c RET");
+    assert_eq!(h.ed.cur().name, "main.c");
+    assert_eq!(
+        h.message().as_deref(),
+        Some("First locus from *compilation*")
+    );
+}

@@ -24,6 +24,15 @@ pub struct Compilation {
     /// The numbers of errors, warnings and informational messages so far
     /// (`compilation-num-errors-found` and the others).
     pub counts: [usize; 3],
+    /// The messages found so far, in order.
+    pub messages: Vec<crate::compile::CompileMsg>,
+    /// The last message visited (`compilation-current-error`).
+    pub current: Option<usize>,
+    /// Where the `=>` arrow is: the start of the current message's line
+    /// (`overlay-arrow-position`).
+    pub arrow: Option<usize>,
+    /// The end of the lines parsed for messages so far.
+    pub parsed: usize,
 }
 
 pub fn commands() -> Vec<CommandSpec> {
@@ -174,6 +183,10 @@ pub fn compilation_start(ed: &mut Editor, command: String, dir: PathBuf) -> CmdR
             dir: dir.clone(),
             started: std::time::Instant::now(),
             counts: [0; 3],
+            messages: Vec::new(),
+            current: None,
+            arrow: None,
+            parsed: header.len(),
         });
     }
     set_mode_line(ed, b, (":run", "compilation-mode-line-run"));
@@ -245,6 +258,11 @@ fn set_mode_line(ed: &mut Editor, b: BufferId, status: (&str, &'static str)) {
 /// output if it was at the mark.
 pub fn filter(ed: &mut Editor, _id: ProcId, b: BufferId, mark: gmacs_text::MarkerId, text: &str) {
     insert_output(ed, b, mark, text);
+    let before = ed.buf(b).compilation.as_ref().map(|c| c.counts);
+    crate::compile::parse_new_lines(ed, b);
+    if ed.buf(b).compilation.as_ref().map(|c| c.counts) != before {
+        set_mode_line(ed, b, (":run", "compilation-mode-line-run"));
+    }
 }
 
 /// Inserts `text` at `mark` in `b`, interpreting carriage returns as a
@@ -309,12 +327,22 @@ pub fn sentinel(ed: &mut Editor, p: &Process, status: ExitStatus) {
         "Compilation {word} at {}, duration {duration}\n",
         crate::display::modeline::current_time_string()
     );
+    // The last line ends here even without a newline; the footer isn't
+    // output.
+    let _ = ed.buf_mut(b).with_writable(|t| {
+        let len = t.len();
+        t.replace(len..len, "\n")
+    });
+    crate::compile::parse_new_lines(ed, b);
     let buf = ed.buf_mut(b);
     let _ = buf.with_writable(|t| {
         let len = t.len();
-        t.replace(len..len, &format!("\n{footer}"))
+        t.replace(len..len, &footer)
     });
     buf.text.set_modified(false);
+    if let Some(c) = buf.compilation.as_mut() {
+        c.parsed = buf.text.len();
+    }
     let kind = if status.signal().is_some() {
         "signal"
     } else {

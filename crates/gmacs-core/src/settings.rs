@@ -340,6 +340,8 @@ define_settings! {
         "Whether `M-x compile' asks before saving modified buffers.";
     CompilationWindowHeight: "compilation-window-height", NAT, Global, Value::Int(15),
         "Lines in a new compilation window.";
+    CompilationSkipThreshold: "compilation-skip-threshold", NAT, PerBuffer, Value::Int(1),
+        "Messages `next-error' skips: 2 skips all but errors, 1 informational messages, 0 none.";
     SplitHeightThreshold: "split-height-threshold", NAT, Global, Value::Int(80),
         "Smallest window height that may be split into windows above and below each other.";
     SplitWidthThreshold: "split-width-threshold", NAT, Global, Value::Int(160),
@@ -449,6 +451,7 @@ typed! {
     CompilationReadCommand => bool,
     CompilationAskAboutSave => bool,
     CompilationWindowHeight => i64,
+    CompilationSkipThreshold => i64,
     SplitHeightThreshold => i64,
     SplitWidthThreshold => i64,
     WindowMinHeight => i64,

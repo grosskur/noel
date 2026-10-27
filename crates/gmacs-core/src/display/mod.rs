@@ -255,6 +255,7 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
     }
     extra_names.extend(ed.isearch_faces(w, visible.clone()));
     extra_names.extend(ed.replace_faces(w, visible));
+    extra_names.extend(crate::compile::nav::highlight_faces(ed, w));
     let extra: Vec<(std::ops::Range<usize>, Face)> = extra_names
         .into_iter()
         .map(|(r, f)| (r, ed.faces.face(f)))
@@ -283,6 +284,7 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
         grid.fill(rect.x..rect.x + width as u16, rect.y, " ", style);
         grid.put_str(rect.x, rect.y, rect.x + width as u16, h, style);
     }
+    let arrow = ed.buf(b).compilation.as_ref().and_then(|c| c.arrow);
     for (i, row) in rows.iter().enumerate() {
         let y = rect.y + header_rows + i as u16;
         for g in &row.glyphs {
@@ -379,6 +381,16 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
         // The empty line after a final newline has no text to cut off.
         if row.truncated_left && !(row.start == len && row.glyphs.is_empty()) {
             grid.cell_mut(rect.x, y).text = "$".into();
+        }
+        // The overlay arrow: on a terminal, `=>` over the first columns of
+        // the current compilation message's line.
+        if arrow == Some(row.start) && width >= 2 {
+            let style = faces.style("default");
+            for (i, c) in ["=", ">"].into_iter().enumerate() {
+                let cell = grid.cell_mut(rect.x + i as u16, y);
+                cell.text = c.into();
+                cell.style = style;
+            }
         }
         if selected && cursor.is_none() && point_row(std::slice::from_ref(row), pt, len).is_some() {
             let col = if row.truncated_left || p.truncate {

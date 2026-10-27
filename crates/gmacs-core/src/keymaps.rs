@@ -179,6 +179,11 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("C-x C-o", "delete-blank-lines"),
         ("C-x TAB", "indent-rigidly"),
         ("C-M-\\", "indent-region"),
+        ("M-g n", "next-error"),
+        ("M-g M-n", "next-error"),
+        ("C-x `", "next-error"),
+        ("M-g p", "previous-error"),
+        ("M-g M-p", "previous-error"),
         ("C-x =", "what-cursor-position"),
         ("C-x f", "set-fill-column"),
         ("C-x ~", "not-modified"),
@@ -452,7 +457,19 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     bind(km, c, "M-q", "c-fill-paragraph");
     // lisp/progmodes/compile.el.
     let compilation = km.create("compilation-mode-map", Some(special));
-    for (k, c) in [("g", "recompile"), ("C-c C-k", "kill-compilation")] {
+    for (k, c) in [
+        ("g", "recompile"),
+        ("C-c C-k", "kill-compilation"),
+        ("RET", "compile-goto-error"),
+        ("C-c C-c", "compile-goto-error"),
+        ("C-o", "compilation-display-error"),
+        ("M-n", "compilation-next-error"),
+        ("M-p", "compilation-previous-error"),
+        ("TAB", "compilation-next-error"),
+        ("S-TAB", "compilation-previous-error"),
+        ("n", "next-error-no-select"),
+        ("p", "previous-error-no-select"),
+    ] {
         bind(km, compilation, k, c);
     }
     let comps = km.create("completion-list-mode-map", Some(special));
