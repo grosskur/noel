@@ -227,8 +227,25 @@ static MAKE: Nesting = Nesting {
 };
 
 /// The nesting for a language that uses generic nesting.
+/// Dockerfiles: a line after one ending with `\` is one level in, and
+/// heredocs keep their text.
+static DOCKERFILE: Nesting = Nesting {
+    open: &[],
+    close: &[],
+    owned: &[],
+    align: &[],
+    either: &[],
+    lists: &["source_file"],
+    keep: &["heredoc_block", "comment"],
+    continuation: Continuation::None,
+    backslash: true,
+    comma: false,
+    openers: &[],
+};
+
 pub(crate) fn nesting_for(lang: Lang) -> &'static Nesting {
     match lang {
+        Lang::Dockerfile => &DOCKERFILE,
         Lang::Bash => &BASH,
         Lang::Hcl | Lang::Terraform => &HCL,
         Lang::Proto => &PROTO,

@@ -132,6 +132,9 @@ pub fn embedded_query(lang: Lang) -> &'static str {
         Lang::C => q!("c"),
         Lang::JavaScript => q!("javascript"),
         Lang::Diff => q!("diff"),
+        Lang::Dockerfile => q!("dockerfile"),
+        Lang::GoMod => q!("gomod"),
+        Lang::Just => q!("just"),
     }
 }
 

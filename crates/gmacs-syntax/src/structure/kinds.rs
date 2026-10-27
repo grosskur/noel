@@ -32,6 +32,11 @@ const STRINGS: &[&str] = &[
     "heredoc_template",
     "quoted_key",
     "literal",
+    // Dockerfiles.
+    "double_quoted_string",
+    "single_quoted_string",
+    "json_string",
+    "heredoc_block",
 ];
 
 /// Named node kinds that are comments.

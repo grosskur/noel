@@ -190,12 +190,17 @@ and :keys."
         :mode (plist-get harness--parse :mode)
         :keys (string-join (reverse (plist-get harness--parse :keys)) " ")))
 
+(defvar harness--mode-features '((go-dot-mod-mode . go-mode))
+  "Modes defined in a file not named after them.")
+
 (defun harness--enable-mode (mode)
   "Turn on major MODE, loading the author's modes from ~/.emacs.d/lisp."
   (unless (fboundp mode)
     (add-to-list 'load-path (expand-file-name "~/.emacs.d/lisp"))
     (add-to-list 'load-path (expand-file-name "~/.emacs.d/lisp/rust-mode"))
-    (require (intern (replace-regexp-in-string "-mode\\'" "" (symbol-name mode))) nil t)
+    (require (or (alist-get mode harness--mode-features)
+                 (intern (replace-regexp-in-string "-mode\\'" "" (symbol-name mode))))
+             nil t)
     (unless (fboundp mode)
       (require mode)))
   (funcall mode)

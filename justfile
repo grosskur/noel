@@ -231,9 +231,14 @@ sync-queries mode="write":
         echo "usage: just sync-queries [write|save|check]" >&2; exit 1;;
     esac
     # Each language: its directory, then crate:path for each source file,
-    # concatenated in this order. The later pattern wins for the same node,
-    # so TypeScript's queries come after the JavaScript ones they refine.
+    # or vendored:NAME:path for a grammar vendored in
+    # crates/gmacs-syntax/grammars, concatenated in this order. The later
+    # pattern wins for the same node, so TypeScript's queries come after
+    # the JavaScript ones they refine.
     langs=(
+        "dockerfile vendored:dockerfile:queries/highlights.scm"
+        "gomod vendored:gomod:queries/highlights.scm"
+        "just vendored:just:queries/just/highlights.scm"
         "bash tree-sitter-bash:queries/highlights.scm"
         "c tree-sitter-c:queries/highlights.scm"
         "diff tree-sitter-diff:queries/highlights.scm"
@@ -266,6 +271,14 @@ sync-queries mode="write":
         echo ";; gmacs's edits are in highlights.patch next to this file."
         for src in "$@"; do
             krate=${src%%:*} path=${src#*:}
+            if [ "$krate" = vendored ]; then
+                name=${path%%:*} path=${path#*:}
+                echo
+                echo ";; From the grammar vendored in crates/gmacs-syntax/grammars/$name, $path."
+                echo
+                cat "crates/gmacs-syntax/grammars/$name/$path"
+                continue
+            fi
             read -r version manifest < <(crate_info "$krate")
             echo
             echo ";; From $krate $version, $path."

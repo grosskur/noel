@@ -1,0 +1,21 @@
+set shell := ["bash", "-uc"]
+
+version := `git describe --tags`
+export RUST_LOG := "info"
+
+# Build everything.
+[group("dev")]
+build profile="debug": fmt
+    cargo build --profile {{profile}}
+
+alias b := build
+
+test *args:
+    cargo test {{args}}
+
+release: (build "release")
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ -n "{{version}}" ]; then
+        echo "releasing {{version}}"
+    fi

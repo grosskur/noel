@@ -505,9 +505,10 @@ pub fn mode_map(ed: &Editor, mode: Mode) -> Option<KeymapId> {
             use gmacs_syntax::Lang::*;
             match l {
                 C | Proto => "c-mode-map",
-                // yaml-mode, conf-toml-mode and diff-mode aren't
-                // programming modes; Emacs has no Markdown mode.
-                Yaml | Toml | Diff | Markdown => return None,
+                // yaml-mode, conf-toml-mode, diff-mode and go-mode's
+                // go-dot-mod-mode aren't programming modes; Emacs has no
+                // Markdown mode.
+                Yaml | Toml | Diff | Markdown | GoMod => return None,
                 _ => "prog-mode-map",
             }
         }

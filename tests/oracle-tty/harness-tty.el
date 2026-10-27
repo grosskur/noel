@@ -102,7 +102,9 @@
             (when lisp
               (add-to-list 'load-path lisp)
               (add-to-list 'load-path (expand-file-name "rust-mode" lisp))))
-          (require (intern (replace-regexp-in-string "-mode\\'" "" mode)) nil t)
+          (require (or (alist-get m '((go-dot-mod-mode . go-mode)))
+                       (intern (replace-regexp-in-string "-mode\\'" "" mode)))
+                   nil t)
           (unless (fboundp m) (require m)))
         (funcall m)
         (harness--author-mode-hook m)))

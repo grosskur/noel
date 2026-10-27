@@ -24,6 +24,9 @@ pub enum Lang {
     C,
     JavaScript,
     Diff,
+    Dockerfile,
+    GoMod,
+    Just,
 }
 
 /// How lines are indented (design §15.5).
@@ -38,6 +41,10 @@ pub enum IndentStrategy {
     Cycling,
     /// `TAB` in a recipe inserts a tab; elsewhere, generic.
     Makefile,
+    /// Justfiles: a recipe's lines keep their indentation; a new one
+    /// lines up with the line before it in the recipe, or goes one level
+    /// in after the recipe's header.
+    Justfile,
     /// No indentation engine: `indent-relative`, as in text mode.
     None,
 }
@@ -89,6 +96,16 @@ fn typescript() -> tree_sitter::Language {
 
 fn tsx() -> tree_sitter::Language {
     tree_sitter_typescript::LANGUAGE_TSX.into()
+}
+
+/// A grammar vendored in `grammars/` (`crate::grammars`).
+macro_rules! vendored {
+    ($name:ident) => {{
+        fn f() -> tree_sitter::Language {
+            crate::grammars::$name.into()
+        }
+        f
+    }};
 }
 
 macro_rules! grammar {
@@ -480,6 +497,68 @@ pub static LANGUAGES: &[Language] = &[
             "extern_crate_declaration",
         ],
     },
+    // Vendored grammars (`grammars/`). The author's Emacs has a mode only
+    // for go.mod: go-mode's go-dot-mod-mode.
+    Language {
+        lang: Lang::Dockerfile,
+        name: "dockerfile",
+        mode_name: "Dockerfile",
+        files: &[
+            "Dockerfile",
+            "Dockerfile.*",
+            "*.dockerfile",
+            "*.Dockerfile",
+            "Containerfile",
+            "Containerfile.*",
+        ],
+        interpreters: &[],
+        cookies: &["dockerfile", "dockerfile-ts"],
+        grammar: vendored!(DOCKERFILE),
+        comment_start: Some("#"),
+        comment_end: "",
+        indent: IndentStrategy::Generic,
+        indent_offset: 4,
+        tabs: false,
+        electric: "",
+        symbol_chars: "_-",
+        defuns: &[],
+    },
+    Language {
+        lang: Lang::GoMod,
+        name: "gomod",
+        mode_name: "Go Mod",
+        files: &["go.mod"],
+        interpreters: &[],
+        cookies: &["go-dot-mod"],
+        grammar: vendored!(GOMOD),
+        comment_start: Some("// "),
+        comment_end: "",
+        indent: IndentStrategy::Generic,
+        indent_offset: 8,
+        tabs: true,
+        // go-dot-mod-mode indents with go-mode-indent-line, which can
+        // reindent the line RET ends.
+        electric: "\n",
+        symbol_chars: "_",
+        defuns: &[],
+    },
+    Language {
+        lang: Lang::Just,
+        name: "just",
+        mode_name: "Just",
+        files: &["justfile", "Justfile", ".justfile", "*.just"],
+        interpreters: &["just"],
+        cookies: &["just"],
+        grammar: vendored!(JUST),
+        comment_start: Some("#"),
+        comment_end: "",
+        indent: IndentStrategy::Justfile,
+        indent_offset: 4,
+        tabs: false,
+        electric: "",
+        symbol_chars: "_-",
+        defuns: &["recipe"],
+    },
 ];
 
 impl Lang {
@@ -547,11 +626,16 @@ pub fn detect(path: &Path, first_line: &str) -> Detected {
         .map_or(Detected::Text, |l| Detected::Lang(l.lang))
 }
 
+/// Whether file name `name` matches `pattern`: an exact name, `*` and a
+/// suffix, or a prefix and `*` (`Dockerfile.*`).
 fn pattern_matches(pattern: &str, name: &str) -> bool {
-    match pattern.strip_prefix('*') {
-        Some(suffix) => name.len() > suffix.len() && name.ends_with(suffix),
-        None => name == pattern,
+    if let Some(suffix) = pattern.strip_prefix('*') {
+        return name.len() > suffix.len() && name.ends_with(suffix);
     }
+    if let Some(prefix) = pattern.strip_suffix('*') {
+        return name.len() > prefix.len() && name.starts_with(prefix);
+    }
+    name == pattern
 }
 
 /// The mode named by a `-*- mode: NAME -*-` or `-*- NAME -*-` cookie on
@@ -620,5 +704,26 @@ mod tests {
         assert_eq!(d("y.sh", "# -*- mode: python -*-"), Some(Lang::Python));
         assert_eq!(d("y.sh", "# -*- Python -*-"), Some(Lang::Python));
         assert_eq!(d("y.rs", "// -*- mode: text; fill-column: 70 -*-"), None);
+    }
+
+    #[test]
+    fn detects_the_vendored_languages() {
+        for name in [
+            "Dockerfile",
+            "Dockerfile.dev",
+            "app.dockerfile",
+            "Containerfile",
+        ] {
+            assert_eq!(d(name, ""), Some(Lang::Dockerfile), "{name}");
+        }
+        assert_eq!(d("go.mod", ""), Some(Lang::GoMod));
+        assert_eq!(d("go.sum", ""), None);
+        for name in ["justfile", "Justfile", ".justfile", "build.just"] {
+            assert_eq!(d(name, ""), Some(Lang::Just), "{name}");
+        }
+        assert_eq!(
+            d("tasks", "#!/usr/bin/env -S just --justfile"),
+            Some(Lang::Just)
+        );
     }
 }

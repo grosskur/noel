@@ -107,6 +107,10 @@ impl Mode {
                 Go => "$_",
                 Rust | C | Proto => "$",
                 Yaml | Json | Toml | Terraform | Hcl | Starlark | Diff => "$%",
+                // Modes built on the standard syntax table: go-mode's
+                // go-dot-mod-mode, and Emacs's dockerfile-ts-mode and the
+                // just modes, which the author's Emacs doesn't have.
+                GoMod | Dockerfile | Just => "$%",
                 Make => "%",
                 // Markdown has no mode of its own there: text mode.
                 Markdown => "$%'",
@@ -161,6 +165,9 @@ fn lang_mode_command(l: gmacs_syntax::Lang) -> &'static str {
         C => "c-mode",
         JavaScript => "js-mode",
         Diff => "diff-mode",
+        Dockerfile => "dockerfile-ts-mode",
+        GoMod => "go-dot-mod-mode",
+        Just => "just-mode",
     }
 }
 

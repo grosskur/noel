@@ -343,3 +343,8 @@ snapshot!(sql, "schema.sql", Lang::Sql);
 snapshot!(proto, "inventory.proto", Lang::Proto);
 snapshot!(terraform, "main.tf", Lang::Terraform);
 snapshot!(starlark, "BUILD.bazel", Lang::Starlark);
+// The vendored grammars, which the author's Emacs doesn't highlight to
+// compare with.
+snapshot!(dockerfile, "Dockerfile", Lang::Dockerfile);
+snapshot!(gomod, "go.mod", Lang::GoMod);
+snapshot!(just, "justfile", Lang::Just);

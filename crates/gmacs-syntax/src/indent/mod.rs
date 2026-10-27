@@ -11,7 +11,8 @@
 //! - generic nesting (`generic`), also the fallback for the others and
 //!   for code that doesn't parse;
 //! - cycling (`cycle`) for Python, Starlark and YAML;
-//! - recipe tabs for Makefiles (`make`).
+//! - recipe tabs for Makefiles (`make`);
+//! - recipes that keep their lines' indentation for justfiles (`just`).
 
 mod c;
 mod cycle;
@@ -19,6 +20,7 @@ mod generic;
 mod go;
 mod js;
 mod json;
+mod just;
 mod make;
 mod rules;
 mod rust;
@@ -104,6 +106,7 @@ pub fn indent_line(
             _ => cycle::python(&cx),
         },
         IndentStrategy::Makefile => make::indent(&cx),
+        IndentStrategy::Justfile => just::indent(&cx),
     }
 }
 

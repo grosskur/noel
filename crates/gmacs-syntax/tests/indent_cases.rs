@@ -388,3 +388,32 @@ fn python_dedenters() {
     assert_eq!(closed_block(&tree, &text, 5, &opts), Some(0));
     assert_eq!(closed_block(&tree, &text, 2, &opts), None);
 }
+
+#[test]
+fn vendored_languages() {
+    // Justfiles: one level in after a header, lined up with the recipe's
+    // line before, and the recipe's own indentation kept.
+    col(Lang::Just, "build:\n@\n", 4);
+    col(Lang::Just, "build target: deps\n    a\n@\n", 4);
+    col(
+        Lang::Just,
+        "test:\n    #!/usr/bin/env bash\n    if x; then\n        y\n@\n",
+        8,
+    );
+    assert_eq!(
+        indent(Lang::Just, "test:\n    #!/usr/bin/env bash\n@        y\n"),
+        Indentation::Keep
+    );
+    col(Lang::Just, "build:\n    a\n@version := \"1\"\n", 0);
+    // go.mod: a block's lines are a level in, with a tab per level.
+    col(Lang::GoMod, "module m\n\nrequire (\n@\n)\n", 8);
+    col(Lang::GoMod, "require (\n\ta v1.0.0\n@)\n", 0);
+    // Dockerfiles: a continued line is a level in, and stays there.
+    col(Lang::Dockerfile, "RUN a && \\\n@\n", 4);
+    col(Lang::Dockerfile, "RUN a && \\\n    b && \\\n@\n", 4);
+    col(Lang::Dockerfile, "RUN a && \\\n    b\n@\n", 0);
+    assert_eq!(
+        indent(Lang::Dockerfile, "RUN <<EOF\n  keep\n@  this\nEOF\n"),
+        Indentation::Keep
+    );
+}
