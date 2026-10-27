@@ -13,6 +13,20 @@ pub fn commands() -> Vec<CommandSpec> {
     let n = CmdFlags::NONE;
     vec![
         cmd!(
+            "emacs-version",
+            emacs_version,
+            n,
+            "&optional HERE",
+            "Show the version of gmacs that is running.\nWith a prefix argument, insert it at point instead."
+        ),
+        cmd!(
+            "version",
+            emacs_version,
+            n,
+            "&optional HERE",
+            "Show the version of gmacs that is running.\nWith a prefix argument, insert it at point instead."
+        ),
+        cmd!(
             "gmacs-reload-queries",
             gmacs_reload_queries,
             n,
@@ -397,9 +411,64 @@ C-h w  say which keys run a command (where-is)\n";
 // gmacs-reload-queries is gmacs's own; the oracle can't cover it. The
 // override directory is global, so this test only overrides Diff, which
 // no other test highlights.
+/// The version of gmacs, as `emacs-version` gives Emacs's: `gmacs 0.1.0
+/// (x86_64-unknown-linux-gnu, commit 12d47a9) of 2026-10-26`, the date
+/// being the commit's. A build outside a git checkout has neither.
+pub fn version_string() -> String {
+    let mut s = format!(
+        "gmacs {} ({}",
+        env!("CARGO_PKG_VERSION"),
+        env!("GMACS_TARGET")
+    );
+    let commit = env!("GMACS_COMMIT");
+    if !commit.is_empty() {
+        s.push_str(&format!(", commit {commit}"));
+    }
+    s.push(')');
+    let date = env!("GMACS_COMMIT_DATE");
+    if !date.is_empty() {
+        s.push_str(&format!(" of {date}"));
+    }
+    s
+}
+
+/// `emacs-version` (also `version`): shows the version, or with a prefix
+/// argument inserts it at point.
+pub fn emacs_version(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let v = version_string();
+    if arg.is_none() {
+        ed.message(v);
+        return Ok(());
+    }
+    ed.insert(&v)
+}
+
 #[cfg(test)]
 mod tests {
     use crate::testing::Harness;
+
+    // `version` describes gmacs, not Emacs, so the oracle can't compare
+    // its text; these check Emacs's behavior around it.
+    #[test]
+    fn version_shows_or_inserts_the_version() {
+        let v = super::version_string();
+        assert!(v.starts_with(&format!("gmacs {} (", env!("CARGO_PKG_VERSION"))));
+        assert!(!v.contains('\n'));
+        let h = Harness::new().keys("M-x v e r s i o n RET");
+        assert_eq!(h.message(), Some(v.clone()));
+        let h = h.keys("M-x e m a c s - v e r s i o n RET");
+        assert_eq!(h.message(), Some(v.clone()));
+        // With a prefix argument, at point, with point after it.
+        let h = Harness::new().keys("a b C-b C-u M-x v e r s i o n RET");
+        assert_eq!(h.text(), format!("a{v}b"));
+        assert_eq!(h.point(), 1 + v.len());
+        // Not in a read-only buffer.
+        let h = Harness::new().keys("C-h e C-x o C-u M-x v e r s i o n RET");
+        assert_eq!(
+            h.message().as_deref(),
+            Some("Buffer is read-only: #<buffer *Messages*>")
+        );
+    }
 
     #[test]
     fn reload_queries_reports_problems() {

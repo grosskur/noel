@@ -284,7 +284,7 @@ At least one oracle case per command, plus cases for interactions:
 | Scrolling | `C-v`/`<next>` `scroll-up-command`, `M-v`/`<prior>` `scroll-down-command`, `C-l` `recenter-top-bottom`, `M-r` `move-to-window-line-top-bottom`, `M-x toggle-truncate-lines` |
 | Minibuffer | `TAB` `minibuffer-complete`, `?` `minibuffer-completion-help`, `RET` `minibuffer-complete-and-exit`/`exit-minibuffer`, `M-p`/`M-n` history, `M-<up>`/`M-<down>` move through completions, `C-g` `abort-minibuffers` |
 | Going places | `M-x` `execute-extended-command`, `M-g g`/`M-g M-g` `goto-line`, `M-g c` `goto-char`, `M-g TAB` `move-to-column` |
-| Help | `C-h k` `describe-key`, `C-h c` `describe-key-briefly`, `C-h f` `describe-function`, `C-h v` `describe-variable`, `C-h b` `describe-bindings`, `C-h w` `where-is`, `C-h m` `describe-mode`, `C-h e` `view-echo-area-messages` |
+| Help | `C-h k` `describe-key`, `C-h c` `describe-key-briefly`, `C-h f` `describe-function`, `C-h v` `describe-variable`, `C-h b` `describe-bindings`, `C-h w` `where-is`, `C-h m` `describe-mode`, `C-h e` `view-echo-area-messages`, `M-x version` (`emacs-version`) |
 | Kill ring | `M-y` without a preceding yank: pick from the kill ring with completion |
 
 ### Tests

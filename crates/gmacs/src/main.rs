@@ -48,7 +48,7 @@ fn parse_args() -> Args {
                 }
                 "-h" | "--help" => usage(),
                 "--version" => {
-                    println!("gmacs {}", env!("CARGO_PKG_VERSION"));
+                    println!("{}", gmacs_core::commands::help::version_string());
                     std::process::exit(0);
                 }
                 _ => {}
