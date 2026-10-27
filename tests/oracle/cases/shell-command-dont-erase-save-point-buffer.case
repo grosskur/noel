@@ -1,0 +1,8 @@
+# With shell-command-dont-erase-buffer save-point, point stays where it
+# was in the output buffer
+--- file t.txt
+abc
+--- keys
+M-x set-variable RET shell-command-dont-erase-buffer RET save-point RET
+M-! seq SPC 3 RET C-x b *Shell TAB RET C-n C-x b RET
+M-! echo SPC hi RET C-x b RET

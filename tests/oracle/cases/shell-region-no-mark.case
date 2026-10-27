@@ -1,0 +1,5 @@
+# M-| without a mark fails before prompting
+--- file t.txt
+abc
+--- keys
+M-|

@@ -1,0 +1,6 @@
+# M-& shows *Async Shell Command* below, with :run in its mode line.
+--- file t.txt
+abc
+--- keys
+M-& sleep SPC 10 RET
+--- size 80x24

@@ -1,0 +1,5 @@
+# Error output is mixed into the output
+--- file t.txt
+abc
+--- keys
+M-! echo SPC out; SPC echo SPC err SPC >&2 RET

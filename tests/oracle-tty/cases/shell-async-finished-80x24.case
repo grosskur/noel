@@ -1,0 +1,7 @@
+# When M-&'s command ends, its output stays, the mode line says :no
+# process, and the echo area says how it ended.
+--- file t.txt
+abc
+--- keys
+M-& echo SPC hi RET
+--- size 80x24

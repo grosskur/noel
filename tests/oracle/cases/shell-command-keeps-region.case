@@ -1,0 +1,6 @@
+# M-! leaves an active region active, since its output goes elsewhere
+--- file t.txt
+<point>abc
+def
+--- keys
+C-SPC C-n M-! echo SPC hi RET

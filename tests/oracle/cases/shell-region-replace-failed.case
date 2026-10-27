@@ -1,0 +1,6 @@
+# C-u M-| replaces the region with a failing command's output, silently
+--- file t.txt
+<mark>abc
+<point>def
+--- keys
+C-u M-| cat; SPC exit SPC 2 RET

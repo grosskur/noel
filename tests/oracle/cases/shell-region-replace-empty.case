@@ -1,0 +1,6 @@
+# C-u M-| on an empty region inserts the output, with point after it
+--- file t.txt
+abc
+<point><mark>def
+--- keys
+C-u M-| echo SPC hi RET

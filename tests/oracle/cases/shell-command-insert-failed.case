@@ -1,0 +1,6 @@
+# C-u M-! inserts a failing command's output without a message
+--- file t.txt
+abc
+<point>def
+--- keys
+C-u M-! echo SPC x; SPC false RET

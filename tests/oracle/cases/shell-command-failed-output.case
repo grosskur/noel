@@ -1,0 +1,5 @@
+# A failing command's output is shown as is, without the exit code
+--- file t.txt
+abc
+--- keys
+M-! echo SPC x; SPC exit SPC 3 RET

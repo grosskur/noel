@@ -1,0 +1,20 @@
+{
+  "buffer": "*Messages*",
+  "text": "a\nb\n(Shell command failed with code 1 and no output)\n",
+  "point": 54,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "*Messages*",
+    "t.txt",
+    "*scratch*",
+    "*Shell Command Output*"
+  ],
+  "files": {
+    "t.txt": "abc\n"
+  },
+  "minibuffer": null
+}

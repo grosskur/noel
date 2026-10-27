@@ -1,0 +1,7 @@
+# C-u M-| replaces an active region and deactivates it
+--- file t.txt
+<point>abc
+def
+ghi
+--- keys
+C-SPC C-n C-n C-u M-| tr SPC abcdef SPC ABCDEF RET

@@ -1,0 +1,7 @@
+# With shell-command-dont-erase-buffer erase, C-u M-! erases the current
+# buffer first
+--- file t.txt
+abc
+--- keys
+M-x set-variable RET shell-command-dont-erase-buffer RET erase RET
+C-u M-! echo SPC hi RET

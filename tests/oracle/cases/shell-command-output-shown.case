@@ -1,0 +1,6 @@
+# With *Shell Command Output* already in a window, even one line of output
+# goes there instead of the echo area, from the start
+--- file t.txt
+abc
+--- keys
+M-! seq SPC 20 RET M-! echo SPC hi RET C-x o

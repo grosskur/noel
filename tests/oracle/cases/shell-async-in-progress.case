@@ -1,0 +1,5 @@
+# Answering n runs nothing
+--- file t.txt
+abc
+--- keys
+M-& sleep SPC 10 RET M-& sleep SPC 10 RET n

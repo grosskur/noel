@@ -1,0 +1,5 @@
+# A failing command with no output gives its exit code
+--- file t.txt
+abc
+--- keys
+M-! false RET

@@ -1,0 +1,6 @@
+# One line of output that wraps to more lines than the echo area has goes
+# to *Shell Command Output*
+--- file t.txt
+abc
+--- keys
+M-! printf SPC %02500d SPC 0 RET

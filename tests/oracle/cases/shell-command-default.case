@@ -1,0 +1,5 @@
+# M-n at the M-! prompt inserts the visited file's name
+--- file t.txt
+abc
+--- keys
+M-! M-n

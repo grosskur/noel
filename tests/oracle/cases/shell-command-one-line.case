@@ -1,0 +1,6 @@
+# M-! shows one line of output in the echo area, without its newline
+--- file t.txt
+abc
+<point>def
+--- keys
+M-! echo SPC hello RET

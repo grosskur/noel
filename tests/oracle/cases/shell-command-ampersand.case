@@ -1,0 +1,5 @@
+# A command ending in & runs in the background, in *Async Shell Command*
+--- file t.txt
+abc
+--- keys
+M-! sleep SPC 10 SPC & SPC RET

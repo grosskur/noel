@@ -1,0 +1,24 @@
+{
+  "buffer": "t.txt",
+  "text": "abc\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*",
+    "*Async Shell Command*"
+  ],
+  "files": {
+    "t.txt": "abc\n"
+  },
+  "minibuffer": {
+    "prompt": "A command is running in the default buffer.  Use a new buffer? (y, n or C-h) ",
+    "contents": "",
+    "point": 1
+  }
+}

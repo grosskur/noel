@@ -1,0 +1,32 @@
+abc
+
+
+
+
+
+
+
+
+
+
+-UU-:---  F1  t.txt          All   (1,0)      (Text) <time>
+1
+2
+3
+4
+5
+6
+7
+
+
+
+-UUU:**-  F1  *Shell Command Output*   All   (1,0)      (Text - Exit [3]) <time>
+
+--- cursor 0 0
+--- attrs
+11 0-13 fg=0 bg=250
+11 14-25 fg=0 bg=250 bold
+11 26-79 fg=0 bg=250
+22 0-13 fg=252 bg=239
+22 14-35 fg=252 bg=239 bold
+22 36-79 fg=252 bg=239

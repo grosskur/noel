@@ -1,0 +1,5 @@
+# M-! shows six lines of output in the echo area
+--- file t.txt
+abc
+--- keys
+M-! seq SPC 6 RET

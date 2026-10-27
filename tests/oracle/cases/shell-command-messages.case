@@ -1,0 +1,5 @@
+# Output shown in the echo area is logged in *Messages* with its lines
+--- file t.txt
+abc
+--- keys
+M-! printf SPC "a\nb\n" RET M-! false RET C-x b *Messages* RET

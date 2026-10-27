@@ -1,0 +1,5 @@
+# A shell killed by a signal is reported with the signal's name
+--- file t.txt
+abc
+--- keys
+M-! kill SPC -9 SPC $$ RET

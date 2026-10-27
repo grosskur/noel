@@ -1,0 +1,8 @@
+# C-u M-| replaces the region with the output, with point before it and
+# the mark after it
+--- file t.txt
+<mark>abc
+def
+<point>ghi
+--- keys
+C-u M-| tr SPC abcdef SPC ABCDEF RET

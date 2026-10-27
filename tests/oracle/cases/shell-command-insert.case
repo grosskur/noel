@@ -1,0 +1,7 @@
+# C-u M-! inserts the output at point, with point before it and the mark
+# after it
+--- file t.txt
+abc
+<point>def
+--- keys
+C-u M-! printf SPC "x\ny\n" RET

@@ -1,0 +1,24 @@
+{
+  "buffer": "t.txt",
+  "text": "abc\n",
+  "point": 1,
+  "mark": 1,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*",
+    "*Shell Command Output*"
+  ],
+  "files": {
+    "t.txt": "abc\n"
+  },
+  "minibuffer": {
+    "prompt": "Shell command on region: ",
+    "contents": "echo one",
+    "point": 1
+  }
+}

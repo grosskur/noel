@@ -1,0 +1,7 @@
+# M-| leaves an active region active
+--- file t.txt
+<point>abc
+def
+ghi
+--- keys
+C-SPC C-n C-n M-| tr SPC abcdef SPC ABCDEF RET

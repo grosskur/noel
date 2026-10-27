@@ -75,8 +75,8 @@ C-k C-k C-y C-y
 Name a case `GROUP-WHAT.case`, where the group is one of `motion`,
 `insert`, `delete`, `kill`, `yank`, `mark`, `undo`, `case`, `transpose`,
 `indent`, `arg`, `macro`, `info`, `minibuf`, `complete`, `file`, `buffer`,
-`goto`, `help`, `isearch`, `replace` or `misc`. Keep each case small and
-about one thing.
+`goto`, `help`, `isearch`, `replace`, `shell` or `misc`. Keep each case
+small and about one thing.
 
 The Rust parser is `Case::parse` in `crates/gmacs-oracle`; harness.el has
 its own copy. `crates/gmacs-oracle/tests/cases.rs` parses every case and
@@ -195,7 +195,17 @@ and the messages these commands show. They can't cover:
   keys arrive between commands, so `C-g` only acts through its key
   bindings (`keyboard-quit`, `abort-minibuffers`).
 - `C-z` and `C-x C-z` (suspending), the clipboard and bracketed paste,
-  files changed outside Emacs, and processes.
+  and files changed outside Emacs.
+- What asynchronous processes (`M-&`, `M-x compile`) print and how they
+  end: Emacs only reads their output while it waits for input, which it
+  doesn't before the result is written. Synchronous ones (`M-!`, `M-|`)
+  work, and the `shell` cases use deterministic commands (`echo`,
+  `printf`, `seq`, `tr`). An asynchronous command that keeps running
+  (`sleep 10`) shows its buffer and questions reliably.
+- The frame size: gmacs runs the cases in a 200x50 frame, where output of
+  up to 12 lines fits in the echo area, against Emacs's 6 in 80x24. The
+  `shell` cases stay clear of the difference, which the terminal oracle
+  covers.
 - Language-aware commands, which are tested against formatter output
   (design §24.6), since `emacs -Q` doesn't have the author's language
   modes.

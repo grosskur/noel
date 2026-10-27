@@ -1,0 +1,6 @@
+# A numeric argument to M-! inserts the output too
+--- file t.txt
+abc
+<point>def
+--- keys
+M-2 M-! echo SPC x RET

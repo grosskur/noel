@@ -43,6 +43,7 @@ pub fn register_all(c: &mut Commands) {
         sexp::commands(),
         crate::compile::mode::commands(),
         crate::compile::nav::commands(),
+        shell::commands(),
         replace::commands(),
         minibuf::commands(),
         help::commands(),

@@ -1,0 +1,7 @@
+# Thirteen lines of M-! output are too many for the echo area of a 50-line
+# frame, and the window for them goes to the right.
+--- file t.txt
+abc
+--- keys
+M-! seq SPC 13 RET
+--- size 200x50

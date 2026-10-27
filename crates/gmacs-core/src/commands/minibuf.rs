@@ -1,5 +1,6 @@
 //! Commands bound in the minibuffer (design §12).
 
+use crate::buffer::{BufferKind, Mode};
 use crate::cmd;
 use crate::command::{CmdFlags, CmdResult, CommandSpec, PrefixArg};
 use crate::editor::{Editor, Input};
@@ -100,6 +101,13 @@ pub fn commands() -> Vec<CommandSpec> {
             "Complain about a key that isn't an answer to a yes-or-no question."
         ),
         cmd!(
+            "help-form-show",
+            help_form_show,
+            n,
+            "",
+            "Show the help for the question being asked, if it has any (`help-form')."
+        ),
+        cmd!(
             "choose-completion",
             choose_completion,
             n,
@@ -179,6 +187,47 @@ pub fn y_or_n_p_insert_other(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     ed.ding();
     ed.minibuffer_message("Please answer y or n");
     Ok(())
+}
+
+/// `help-char` (`C-h`) while a question with a `help-form` is asked: the
+/// help goes to ` *Char Help*` in another window, and the question stays.
+/// Without one, `C-h` is just a wrong answer.
+pub fn help_form_show(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let Some(text) = ed.help_form.clone() else {
+        return y_or_n_p_insert_other(ed, arg);
+    };
+    let hb = ed.get_buffer_create(" *Char Help*", BufferKind::Help, Mode::Help);
+    let b = ed.buf_mut(hb);
+    b.set_contents(&text);
+    // help-mode makes `symbol' a link.
+    b.props = quoted_symbols(&text)
+        .into_iter()
+        .map(|r| (r, ["button"].into_iter().collect()))
+        .collect();
+    b.text.set_modified(false);
+    b.text.set_read_only(true);
+    let (w, _) = crate::commands::windows::display_buffer(ed, hb);
+    ed.set_window_start(w, 0);
+    ed.set_window_point(w, 0);
+    Ok(())
+}
+
+/// The names quoted as `name' in `text`, which help buffers link.
+fn quoted_symbols(text: &str) -> Vec<std::ops::Range<usize>> {
+    let mut out = Vec::new();
+    let mut from = 0;
+    while let Some(i) = text[from..].find('`') {
+        let start = from + i + 1;
+        let Some(j) = text[start..].find('\'') else {
+            break;
+        };
+        let name = &text[start..start + j];
+        if !name.is_empty() && !name.contains(char::is_whitespace) {
+            out.push(start..start + j);
+        }
+        from = start + j + 1;
+    }
+    out
 }
 
 /// `RET` in `*Completions*`: use the candidate at point.

@@ -311,6 +311,8 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     for k in ["C-g", "C-]", "ESC"] {
         bind(km, yn, k, "abort-recursive-edit");
     }
+    // `help-char` shows the question's `help-form`, if it has one.
+    bind(km, yn, "C-h", "help-form-show");
     km.get_mut(yn).default = Some(cmds.id("y-or-n-p-insert-other"));
 
     // isearch (lisp/isearch.el `isearch-mode-map`): printing characters
@@ -349,6 +351,10 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("C-M-e", "end-of-defun"),
         ("C-M-<end>", "end-of-defun"),
         ("C-M-h", "mark-defun"),
+        // lisp/bindings.el.
+        ("M-!", "shell-command"),
+        ("M-|", "shell-command-on-region"),
+        ("M-&", "async-shell-command"),
     ] {
         bind(km, global, k, c);
     }

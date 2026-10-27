@@ -439,30 +439,45 @@ impl Editor {
     }
 
     /// `y-or-n-p`: asks `prompt (y or n) ` in the minibuffer. Afterwards the
-    /// echo area shows the question and the answer.
+    /// echo area shows the question and the answer. While there is a
+    /// `help-form`, the prompt offers `C-h` too: `(y, n or C-h) `.
     pub fn y_or_n_p(&mut self, prompt: &str) -> Result<bool, CmdError> {
         let mut p = prompt.to_string();
         if !p.is_empty() && !p.ends_with(' ') {
             p.push(' ');
         }
-        p.push_str("(y or n) ");
-        let km = self.keymap("y-or-n-p-map");
         // The answer keys are shown as keys, in `help-key-binding`.
-        let y = p.len() - "y or n) ".len();
-        let n = p.len() - "n) ".len();
+        let keys: &[(&str, &str)] = if self.help_form.is_some() {
+            &[("(", "y"), (", ", "n"), (" or ", "C-h")]
+        } else {
+            &[("(", "y"), (" or ", "n")]
+        };
+        let mut prompt_faces = Vec::new();
+        for (before, key) in keys {
+            p.push_str(before);
+            prompt_faces.push((p.len()..p.len() + key.len(), "help-key-binding"));
+            p.push_str(key);
+        }
+        p.push_str(") ");
+        let km = self.keymap("y-or-n-p-map");
         let opts = ReadOpts {
             keymap: Some(km),
             history: Some(HistKind::YesOrNo),
-            prompt_faces: vec![
-                (y..y + 1, "help-key-binding"),
-                (n..n + 1, "help-key-binding"),
-            ],
+            prompt_faces,
             ..ReadOpts::default()
         };
         let answer = self.read_from_minibuffer(&p, opts)?;
         let yes = matches!(answer.as_str(), "y" | "Y");
         self.message(format!("{p}{}", if yes { 'y' } else { 'n' }));
         Ok(yes)
+    }
+
+    /// `y-or-n-p` with `help-form` bound to `help`, which `C-h` shows.
+    pub fn y_or_n_p_with_help(&mut self, prompt: &str, help: &str) -> Result<bool, CmdError> {
+        let saved = self.help_form.replace(help.to_string());
+        let r = self.y_or_n_p(prompt);
+        self.help_form = saved;
+        r
     }
 
     /// Reads one key, showing `prompt` in the echo area (`read-key`).

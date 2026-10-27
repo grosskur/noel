@@ -1,0 +1,7 @@
+# C-u M-| with point before the mark ends the same way
+--- file t.txt
+<point>abc
+def
+<mark>ghi
+--- keys
+C-u M-| tr SPC abcdef SPC ABCDEF RET

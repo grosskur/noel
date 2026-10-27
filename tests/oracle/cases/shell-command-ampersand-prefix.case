@@ -1,0 +1,6 @@
+# C-u M-! with a command ending in & takes the argument for a buffer name
+# and fails
+--- file t.txt
+abc
+--- keys
+C-u M-! sleep SPC 10 SPC & RET

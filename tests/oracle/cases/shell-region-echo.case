@@ -1,0 +1,7 @@
+# M-| sends the region to the command and shows the output
+--- file t.txt
+<mark>abc
+def
+<point>ghi
+--- keys
+M-| tr SPC abcdef SPC ABCDEF RET

@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "abc\ndef\nghi\n",
+  "point": 1,
+  "mark": 1,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Buffer is read-only: #<buffer t.txt>",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "abc\ndef\nghi\n"
+  },
+  "minibuffer": null
+}

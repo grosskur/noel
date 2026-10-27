@@ -1,0 +1,6 @@
+# C-u M-| with no output deletes the region
+--- file t.txt
+<mark>abc
+<point>def
+--- keys
+C-u M-| true RET

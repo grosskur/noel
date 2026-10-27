@@ -1,0 +1,5 @@
+# M-& while a command runs asks whether to use a new buffer, offering C-h
+--- file t.txt
+abc
+--- keys
+M-& sleep SPC 10 RET M-& sleep SPC 10 RET

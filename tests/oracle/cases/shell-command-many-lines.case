@@ -1,0 +1,6 @@
+# Output too long for the echo area goes to *Shell Command Output*
+# instead, and the echo area stays empty
+--- file t.txt
+abc
+--- keys
+M-! seq SPC 13 RET

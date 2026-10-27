@@ -1,0 +1,6 @@
+# After showing the output in the echo area, point in *Shell Command
+# Output* is before its last newline
+--- file t.txt
+abc
+--- keys
+M-! printf SPC "a\nb\n" RET C-x b *Shell TAB RET

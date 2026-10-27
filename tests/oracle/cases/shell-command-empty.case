@@ -1,0 +1,5 @@
+# An empty command runs too, and succeeds with no output
+--- file t.txt
+abc
+--- keys
+M-! RET

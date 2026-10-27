@@ -1,0 +1,5 @@
+# M-| in *Shell Command Output* replaces its text with the output
+--- file t.txt
+abc
+--- keys
+M-! seq SPC 20 RET C-x o C-n C-SPC C-n C-n M-| tr SPC 0-9 SPC a-j RET

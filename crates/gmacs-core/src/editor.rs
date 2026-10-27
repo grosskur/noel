@@ -188,6 +188,11 @@ pub struct Editor {
     pub next_error_highlight: Option<crate::compile::Highlight>,
     /// Project configs read so far, by path (design §20).
     pub projects: HashMap<PathBuf, crate::project::Project>,
+    /// `shell-command-saved-pos`: where point goes in a shell command's
+    /// output buffer when the command is done, newest first.
+    pub shell_command_saved_pos: Vec<(BufferId, usize)>,
+    /// `help-form`: the text `C-h` shows while a question is asked.
+    pub help_form: Option<String>,
     /// The last search's case folding (`isearch-last-case-fold-search`).
     pub last_isearch_case_fold: Option<crate::isearch::Fold>,
     /// When `show-paren-mode` next highlights brackets: after
@@ -332,6 +337,8 @@ impl Editor {
             next_error_last_buffer: None,
             next_error_highlight: None,
             projects: HashMap::new(),
+            shell_command_saved_pos: Vec::new(),
+            help_form: None,
             last_isearch_case_fold: None,
             replace_highlight: None,
             paren_due: None,

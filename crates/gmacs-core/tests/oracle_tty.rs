@@ -148,6 +148,10 @@ fn run_case_with(
     let captured = std::rc::Rc::new(std::cell::RefCell::new(None));
     let c2 = captured.clone();
     ed.on_input_closed = Some(Box::new(move |ed: &mut Editor| {
+        // The runner records Emacs once its output has been quiet for a
+        // while after the last key, by when a quick command started with
+        // `M-&` has finished.
+        ed.wait_for_processes(std::time::Duration::from_millis(300));
         ed.expire_timed_messages();
         ed.redisplay();
         *c2.borrow_mut() = ed.last_grid.clone();
@@ -269,6 +273,40 @@ fn long_message_matches_recording() {
     });
     assert_eq!(screen, want.screen);
     assert_eq!(cursor, Some(want.cursor));
+}
+
+/// The `shell-output-window-*` cases show `*Shell Command Output*` in text
+/// mode, the harness's `major-mode` default, where the author's Emacs and
+/// gmacs use fundamental-mode. Apart from the mode name, which can push
+/// the clock off the mode line, the screens must match.
+#[test]
+fn shell_output_window_matches_but_for_its_mode() {
+    let dir = cases_dir();
+    for name in ["shell-output-window-80x24", "shell-output-window-200x50"] {
+        let path = dir.join(format!("{name}.case"));
+        let case = Case::load(&path).unwrap();
+        let src = std::fs::read_to_string(path.with_extension("expected.txt")).unwrap();
+        let want = TtyExpected::parse(&src).unwrap();
+        let (screen, cursor, _) = run_case(&case);
+        assert_eq!(
+            screen.lines().count(),
+            want.screen.lines().count(),
+            "{name}"
+        );
+        for (g, w) in screen.lines().zip(want.screen.lines()) {
+            match (g.rsplit_once("(Fundamental"), w.rsplit_once("(Text")) {
+                (Some((g0, g1)), Some((w0, w1))) if w.contains("*Shell Command Output*") => {
+                    assert_eq!(g0, w0, "{name}");
+                    assert!(
+                        w1.starts_with(g1.trim_end_matches(" <time>")),
+                        "{name}: {g}"
+                    );
+                }
+                _ => assert_eq!(g, w, "{name}"),
+            }
+        }
+        assert_eq!(cursor, Some(want.cursor), "{name}");
+    }
 }
 
 /// Prints a case's screen and attributes as gmacs renders them, for

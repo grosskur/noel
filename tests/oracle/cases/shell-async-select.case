@@ -1,0 +1,5 @@
+# The output window shows the empty *Async Shell Command*
+--- file t.txt
+abc
+--- keys
+M-& sleep SPC 10 RET C-x o

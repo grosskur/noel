@@ -1,0 +1,7 @@
+# M-| wc -l counts the region's lines
+--- file t.txt
+<mark>abc
+def
+<point>ghi
+--- keys
+M-| wc SPC -l RET

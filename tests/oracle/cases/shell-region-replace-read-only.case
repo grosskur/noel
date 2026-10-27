@@ -1,0 +1,8 @@
+# C-u M-| in a read-only buffer moves point to the region's start and
+# fails before running the command
+--- file t.txt
+<mark>abc
+def
+<point>ghi
+--- keys
+C-x C-q C-u M-| cat RET

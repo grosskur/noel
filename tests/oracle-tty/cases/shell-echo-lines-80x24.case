@@ -1,0 +1,7 @@
+# Six lines of M-! output fill the echo area of a 24-line frame, which
+# grows to show them and shrinks the window above.
+--- file t.txt
+abc
+--- keys
+M-! seq SPC 6 RET
+--- size 80x24

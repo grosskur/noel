@@ -344,6 +344,10 @@ define_settings! {
         "Messages `next-error' skips: 2 skips all but errors, 1 informational messages, 0 none.";
     FormatTimeout: "gmacs-format-timeout", NAT, PerBuffer, Value::Int(10),
         "Seconds a formatter may run before it is killed and the save it was formatting for is canceled; 0 means no limit.";
+    ShellCommandDontEraseBuffer: "shell-command-dont-erase-buffer", Kind::Enum(&["nil", "erase", "beg-last-out", "end-last-out", "save-point"]), Global, Value::Sym("nil".into()),
+        "Whether shell commands keep the old output in their output buffer. nil erases it unless it is the current buffer, and `erase' always does; the others keep it and put point at the start of the new output (`beg-last-out'), its end (`end-last-out') or where it was (`save-point').";
+    AsyncShellCommandBuffer: "async-shell-command-buffer", Kind::Enum(&["confirm-kill-process", "confirm-new-buffer", "new-buffer", "confirm-rename-buffer", "rename-buffer"]), Global, Value::Sym("confirm-new-buffer".into()),
+        "What `M-&' does while a command still runs in its output buffer: kill that command, use a new buffer, or rename the old one, asking first with the `confirm-' values.";
     SplitHeightThreshold: "split-height-threshold", NAT, Global, Value::Int(80),
         "Smallest window height that may be split into windows above and below each other.";
     SplitWidthThreshold: "split-width-threshold", NAT, Global, Value::Int(160),
@@ -455,6 +459,8 @@ typed! {
     CompilationWindowHeight => i64,
     CompilationSkipThreshold => i64,
     FormatTimeout => i64,
+    ShellCommandDontEraseBuffer => String,
+    AsyncShellCommandBuffer => String,
     SplitHeightThreshold => i64,
     SplitWidthThreshold => i64,
     WindowMinHeight => i64,

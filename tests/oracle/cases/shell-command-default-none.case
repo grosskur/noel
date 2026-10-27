@@ -1,0 +1,3 @@
+# In a buffer without a file, M-! has no default
+--- keys
+M-! M-n

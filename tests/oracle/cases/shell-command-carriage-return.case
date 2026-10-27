@@ -1,0 +1,5 @@
+# Carriage returns in the output are kept as they are
+--- file t.txt
+abc
+--- keys
+M-! printf SPC "a\rb\nc\r\nd\n" RET C-x b *Shell TAB RET

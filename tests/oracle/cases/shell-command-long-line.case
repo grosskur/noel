@@ -1,0 +1,5 @@
+# A 100-character line of output fits in the echo area
+--- file t.txt
+abc
+--- keys
+M-! printf SPC %0100d SPC 0 RET

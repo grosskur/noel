@@ -1,0 +1,5 @@
+# M-& creates *Async Shell Command* and leaves the selected window alone
+--- file t.txt
+abc
+--- keys
+M-& sleep SPC 10 RET

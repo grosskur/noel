@@ -1,0 +1,5 @@
+# M-! and M-| share the shell command history
+--- file t.txt
+<mark>abc
+--- keys
+M-! echo SPC one RET M-| M-p

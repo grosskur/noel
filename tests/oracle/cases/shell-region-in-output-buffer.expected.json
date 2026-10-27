@@ -1,0 +1,20 @@
+{
+  "buffer": "*Shell Command Output*",
+  "text": "c\nd\n",
+  "point": 1,
+  "mark": 1,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "*Shell Command Output*",
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "abc\n"
+  },
+  "minibuffer": null
+}

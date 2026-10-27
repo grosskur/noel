@@ -1,0 +1,6 @@
+# C-u M-! with an active region inserts at point and deactivates it
+--- file t.txt
+<point>abc
+def
+--- keys
+C-SPC C-n C-u M-! echo SPC hi RET

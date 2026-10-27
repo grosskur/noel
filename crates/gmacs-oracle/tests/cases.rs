@@ -30,6 +30,7 @@ const GROUPS: &[&str] = &[
     "help",
     "isearch",
     "replace",
+    "shell",
     "misc",
 ];
 

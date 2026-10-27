@@ -1,0 +1,20 @@
+{
+  "buffer": "t.txt",
+  "text": "abc\ndef\nghi\n",
+  "point": 9,
+  "mark": 1,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "ABC\nDEF",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*",
+    "*Shell Command Output*"
+  ],
+  "files": {
+    "t.txt": "abc\ndef\nghi\n"
+  },
+  "minibuffer": null
+}

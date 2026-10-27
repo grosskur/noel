@@ -1,0 +1,5 @@
+# The command runs in the buffer's directory
+--- file sub/t.txt
+abc
+--- keys
+M-! pwd RET

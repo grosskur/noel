@@ -1,0 +1,7 @@
+# With shell-command-dont-erase-buffer end-last-out, new output goes after
+# the old, and point in the window goes to its end
+--- file t.txt
+abc
+--- keys
+M-x set-variable RET shell-command-dont-erase-buffer RET end-last-out RET
+M-! seq SPC 20 RET M-! echo SPC hi RET C-x o

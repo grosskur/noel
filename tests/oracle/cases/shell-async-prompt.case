@@ -1,0 +1,5 @@
+# M-& prompts with the visited file's name as the default
+--- file t.txt
+abc
+--- keys
+M-& M-n

@@ -1,0 +1,8 @@
+# Seven lines of M-! output are too many for the echo area of a 24-line
+# frame, so they are shown from the top in a window below, which isn't
+# selected; the mode line shows the exit status.
+--- file t.txt
+abc
+--- keys
+M-! seq SPC 7; SPC exit SPC 3 RET
+--- size 80x24
