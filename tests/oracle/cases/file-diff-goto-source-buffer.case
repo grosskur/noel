@@ -1,0 +1,8 @@
+# RET in *Diff* goes back to the buffer, where its hunk is applied
+--- file t.txt
+one
+two
+three
+four
+--- keys
+C-n C-n x M-x diff-buffer-with-file RET RET C-x o n C-n C-n C-n RET

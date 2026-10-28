@@ -192,3 +192,40 @@ fn a_file_gone_from_disk_is_a_diff_error() {
         "{text}"
     );
 }
+
+/// The question and input while `C-c C-c` waits, recorded at input's end.
+fn question(mut h: Harness, keys: &str) -> (String, String) {
+    let seen = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let s = seen.clone();
+    h.ed.on_input_closed = Some(Box::new(move |ed: &mut gmacs_core::editor::Editor| {
+        let input = ed.minibuffer_contents();
+        *s.borrow_mut() = ed.mini.as_ref().map(|m| (m.prompt.clone(), input));
+    }));
+    h.type_keys(keys);
+    seen.borrow_mut().take().expect("a question")
+}
+
+#[test]
+fn goto_source_asks_for_a_file_it_cant_find() {
+    // As Emacs 30.1 asks. The batch oracle can't keep these: while it
+    // asks, Emacs has point at the top of the diff, in a save-excursion.
+    let h = Harness::new().file("p.diff", "@@ -1,2 +1,2 @@\n-one\n+ONE\n two\n");
+    let dir = h.dir.path().display().to_string();
+    assert_eq!(
+        question(h, "C-n C-c C-c"),
+        (format!("Use file {dir}: "), dir.clone())
+    );
+    let h = Harness::new().file(
+        "p.diff",
+        "diff -u a/gone.txt b/gone.txt\n@@ -1,2 +1,2 @@\n-one\n+ONE\n two\n",
+    );
+    let dir = h.dir.path().display().to_string();
+    // The harness's directory is its home, which the input abbreviates.
+    assert_eq!(
+        question(h, "C-n C-n C-c C-c"),
+        (
+            format!("Use file {dir}/b/gone.txt: "),
+            "~/b/gone.txt".to_string()
+        )
+    );
+}

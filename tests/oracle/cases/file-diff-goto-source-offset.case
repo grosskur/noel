@@ -1,0 +1,19 @@
+# C-c C-c finds the hunk's text two lines from where it says
+--- file p.diff
+diff -u a/t.txt b/t.txt
+@@ -1,4 +1,4 @@
+ one
+-two
++TWO
+ three
+ four
+--- mode diff-mode
+--- file t.txt
+zero
+zero
+one
+two
+three
+four
+--- keys
+C-n C-n C-n C-n C-n C-c C-c

@@ -510,8 +510,21 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("TAB", "diff-hunk-next"),
         ("S-TAB", "diff-hunk-prev"),
         ("g", "revert-buffer"),
+        ("RET", "diff-goto-source"),
+        ("o", "diff-goto-source"),
     ] {
         bind(km, diff, k, c);
+    }
+    // diff-mode's keys in any diff: the read-only ones with Meta.
+    let diff_mode = km.create("diff-mode-map", None);
+    for (k, c) in [
+        ("C-c C-c", "diff-goto-source"),
+        ("M-n", "diff-hunk-next"),
+        ("M-p", "diff-hunk-prev"),
+        ("M-RET", "diff-goto-source"),
+        ("M-o", "diff-goto-source"),
+    ] {
+        bind(km, diff_mode, k, c);
     }
     let apropos = km.create("apropos-mode-map", Some(special));
     for (k, c) in [
@@ -556,10 +569,10 @@ pub fn mode_map(ed: &Editor, mode: Mode) -> Option<KeymapId> {
             use gmacs_syntax::Lang::*;
             match l {
                 C | Proto => "c-mode-map",
-                // yaml-mode, conf-toml-mode, diff-mode and go-mode's
-                // go-dot-mod-mode aren't programming modes; Emacs has no
-                // Markdown mode.
-                Yaml | Toml | Diff | Markdown | GoMod => return None,
+                Diff => "diff-mode-map",
+                // yaml-mode, conf-toml-mode and go-mode's go-dot-mod-mode
+                // aren't programming modes; Emacs has no Markdown mode.
+                Yaml | Toml | Markdown | GoMod => return None,
                 _ => "prog-mode-map",
             }
         }
