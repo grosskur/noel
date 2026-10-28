@@ -1,0 +1,9 @@
+# C-x C-k r with C-k C-k
+--- file t.txt
+z
+a
+b
+c
+d
+--- keys
+<f3> C-k C-k <f4> C-n C-SPC C-n C-n C-x C-k r

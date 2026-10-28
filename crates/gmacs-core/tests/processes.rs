@@ -670,3 +670,66 @@ fn follow_mode_shows_the_source_of_the_line_moved_to() {
     assert_eq!(shown(&h), ("b.c".to_string(), 1, 0));
     assert!(!h.screen().contains("Fol"));
 }
+
+/// A compilation with `output`, its window selected, at its top.
+fn compiled(output: &str) -> Harness {
+    let mut h = Harness::new().file("a.c", "1\n2\n3\n4\n5\n");
+    let dir = h.ed.cur().default_directory.clone();
+    for f in ["b.c", "c.c", "src/lib.rs", "src/main.rs"] {
+        std::fs::create_dir_all(dir.join(f).parent().unwrap()).unwrap();
+        std::fs::write(dir.join(f), "1\n2\n3\n4\n5\n").unwrap();
+    }
+    h.ed.settings.user.insert(
+        SettingId::CompileCommand,
+        Value::Str(format!("printf '{output}'")),
+    );
+    h.keys("M-x compile RET")
+        .wait_for_processes()
+        .keys("C-x o M-<")
+}
+
+/// Where point is: its line's text and column.
+fn at(h: &Harness) -> (String, usize) {
+    let t = &h.ed.cur().text;
+    let pt = h.point();
+    (current_line(h), pt - t.bol(pt))
+}
+
+#[test]
+fn motions_go_from_the_message_text_point_is_in() {
+    // As Emacs 30.1's compilation-mode has these: a motion is from the
+    // message whose text, which the compilation-message property marks,
+    // point is in; off one, from point.
+    let gnu = "a.c:1:1: error: one\\na.c:2:1: error: two\\nb.c:3:1: error: three\\nb.c:4:1: error: four\\nc.c:5:1: error: five\\n";
+    let go = |keys: &str| {
+        let mut h = compiled(gnu);
+        h.type_keys(keys);
+        (current_line(&h), h.message())
+    };
+    // Past the text at the end of a.c:1's line, the next file is a.c:2's.
+    assert_eq!(go("M-n C-e M-}").0, "a.c:2:1: error: two");
+    assert_eq!(go("M-n M-}").0, "b.c:3:1: error: three");
+    assert_eq!(go("M-n C-e M-n").0, "a.c:2:1: error: two");
+    // Back from the end of a line, its own message.
+    assert_eq!(go("M-n M-n C-e M-p").0, "a.c:2:1: error: two");
+    assert_eq!(go("M-n M-n C-e M-{").0, "a.c:2:1: error: two");
+    assert_eq!(go("C-u 4 M-n C-e M-{").0, "b.c:4:1: error: four");
+    assert_eq!(go("C-u 4 M-n M-{").0, "a.c:2:1: error: two");
+    assert_eq!(go("C-u 4 M-n C-f C-f C-f M-{").0, "a.c:2:1: error: two");
+    assert_eq!(go("M-> M-{").0, "c.c:5:1: error: five");
+    assert_eq!(go("M-> C-u 2 M-{").0, "b.c:4:1: error: four");
+    let rust = "warning: unused variable: `x`\\n --> src/lib.rs:4:9\\n  |\\n4 |     let x = 5;\\n  |         ^\\n\\nerror[E0425]: cannot find value `z`\\n --> src/main.rs:2:13\\n  |\\n2 |     let y = z;\\n  |             ^\\n";
+    let go = |keys: &str| {
+        let mut h = compiled(rust);
+        h.type_keys(keys);
+        at(&h)
+    };
+    // rustc's message text starts after ` --> `.
+    let lib = (" --> src/lib.rs:4:9".to_string(), 5);
+    let main = (" --> src/main.rs:2:13".to_string(), 5);
+    assert_eq!(go("M-n C-a M-n"), lib);
+    assert_eq!(go("M-n C-a M-}"), lib);
+    assert_eq!(go("M-n M-}"), main);
+    assert_eq!(go("M-n M-n C-a M-p"), lib);
+    assert_eq!(go("M-n C-n C-n M-n"), main);
+}

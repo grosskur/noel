@@ -1,0 +1,7 @@
+# C-h x after quitting C-x C-w's overwrite question
+--- file t.txt
+<point>abc def
+--- file u.txt
+old
+--- keys
+C-x C-w u.txt RET C-g C-h x

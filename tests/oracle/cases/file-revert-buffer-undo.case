@@ -1,0 +1,5 @@
+# Undo after revert-buffer rereads a buffer edited and saved
+--- file t.txt
+<point>abc
+--- keys
+x C-x C-s M-! printf SPC 'hello SPC world' SPC > SPC t.txt RET M-x revert-buffer RET y C-/

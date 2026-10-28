@@ -1,0 +1,6 @@
+# A named macro that fails keeps the counter it had before the run
+--- file t.txt
+ab
+--- keys
+<f3> C-x C-k C-i C-f <f4> C-x C-k n foo RET M-x foo RET M-x foo RET M-x foo RET M-x foo RET
+--- size 80x24

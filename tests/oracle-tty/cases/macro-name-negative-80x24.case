@@ -1,0 +1,6 @@
+# A named macro with a negative count
+--- file t.txt
+abcdef
+--- keys
+<f3> C-f <f4> C-x C-k n foo RET M-- M-x foo RET
+--- size 80x24

@@ -1,0 +1,19 @@
+{
+  "buffer": "t.go",
+  "text": "func f() {\n\ta\t\t= 1\n\tbbbbb\t= 2\n\tcc :\t= 3\n}\n",
+  "point": 1,
+  "mark": 43,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.go": "func f() {\n\ta = 1\n\tbbbbb = 2\n\tcc := 3\n}\n"
+  },
+  "minibuffer": null
+}

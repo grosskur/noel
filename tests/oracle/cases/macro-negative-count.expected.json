@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "abcdef",
+  "point": 7,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "After 5 kbd macro iterations: End of buffer",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "abcdef"
+  },
+  "minibuffer": null
+}

@@ -258,6 +258,9 @@ pub struct Editor {
     /// The running command, to be recorded when it ends, as its arguments
     /// took input.
     command_to_record: Option<&'static str>,
+    /// Markers a running command holds in a buffer, which killing the
+    /// buffer meanwhile doesn't count as leaked.
+    pub held_markers: Vec<(BufferId, gmacs_text::MarkerId)>,
     /// The faces highlighting commands choose from
     /// (`hi-lock-face-defaults`), to which a face chosen is added.
     pub hi_lock_faces: Vec<&'static str>,
@@ -413,6 +416,7 @@ impl Editor {
             lossage: VecDeque::new(),
             hi_lock_faces: crate::commands::hilock::FACE_DEFAULTS.to_vec(),
             command_history: Vec::new(),
+            held_markers: Vec::new(),
             command_recorded: false,
             command_to_record: None,
             used_transient_map: None,
@@ -1569,10 +1573,8 @@ impl Editor {
         let recorded = std::mem::replace(&mut self.command_recorded, false);
         let to_record = self.command_to_record.take();
         let result = self.call_command(name, run, flags, arg);
-        // Not if reading its arguments was quit.
-        if !matches!(result, Err(CmdError::Quit)) {
-            self.commit_command_history();
-        }
+        // Even if it then failed: its arguments were read.
+        self.commit_command_history();
         self.command_to_record = to_record;
         self.command_recorded = recorded;
         if let Err(e) = &result {
@@ -1855,6 +1857,12 @@ impl Editor {
             owned.extend(index.markers());
         }
         owned.extend(buf.hi_lock.markers());
+        owned.extend(
+            self.held_markers
+                .iter()
+                .filter(|(hb, _)| *hb == b)
+                .map(|&(_, m)| m),
+        );
         for snap in &self.window_snapshots {
             owned.extend(snap.markers_in(b));
         }

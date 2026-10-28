@@ -1,0 +1,23 @@
+{
+  "buffer": "t.txt",
+  "text": "aaabc def\n",
+  "point": 1,
+  "mark": 11,
+  "mark_active": true,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "abc def\n"
+  },
+  "minibuffer": {
+    "prompt": "Describe command: ",
+    "contents": "",
+    "point": 1
+  }
+}

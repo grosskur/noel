@@ -1,0 +1,7 @@
+# C-x C-k r with the region active, macro uses region
+--- file t.txt
+ab
+cd
+ef
+--- keys
+<f3> C-f C-SPC C-f C-w <f4> M-< C-SPC M-> C-x C-k r

@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "xa\nxb\nc\n",
+  "point": 5,
+  "mark": 2,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "After 1 kbd macro iteration: Keyboard macro terminated by a command ringing the bell",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "xa\nxb\nc\n"
+  },
+  "minibuffer": null
+}

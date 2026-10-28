@@ -1,0 +1,5 @@
+# C-h x after C-x C-k r
+--- file t.txt
+<point>abc def
+--- keys
+<f3> a <f4> C-x h C-x C-k r C-h x

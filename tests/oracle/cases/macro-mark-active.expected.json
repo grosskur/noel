@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "abc def\n",
+  "point": 3,
+  "mark": 2,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "(Type e to repeat macro)",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "abc def\n"
+  },
+  "minibuffer": null
+}

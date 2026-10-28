@@ -1,0 +1,19 @@
+{
+  "buffer": "Makefile",
+  "text": "A\t\t\t= 1\nBBBBBBBBBB\t= 2\nCC\t\t\t= 3\n",
+  "point": 1,
+  "mark": 33,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "Makefile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Makefile": "A = 1\nBBBBBBBBBB = 2\nCC = 3\n"
+  },
+  "minibuffer": null
+}

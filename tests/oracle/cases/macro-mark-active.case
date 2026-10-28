@@ -1,0 +1,5 @@
+# macro leaving the mark active
+--- file t.txt
+abc def
+--- keys
+<f3> C-SPC C-f <f4> C-x e

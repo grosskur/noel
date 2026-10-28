@@ -1,0 +1,18 @@
+{
+  "buffer": "*scratch*",
+  "text": "",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Marker does not point anywhere",
+  "buffers": [
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "a\nb\n"
+  },
+  "minibuffer": null
+}

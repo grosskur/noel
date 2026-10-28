@@ -1,0 +1,5 @@
+# C-h x after quitting M-% while it asks about a match
+--- file t.txt
+<point>abc def
+--- keys
+M-% abc RET xyz RET C-g C-h x

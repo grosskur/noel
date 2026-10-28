@@ -1,0 +1,5 @@
+# C-h x after M-x goto-line fails
+--- file t.txt
+<point>abc def
+--- keys
+M-g g 5 RET C-h x

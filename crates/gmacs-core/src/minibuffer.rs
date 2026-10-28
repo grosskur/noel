@@ -311,6 +311,11 @@ impl Editor {
             self.this_command_keys,
         ) = saved;
         self.needs_redisplay = true;
+        // An argument not read: the command isn't recorded, but for a
+        // question it asks as it runs.
+        if result.is_err() && history != Some(HistKind::YesOrNo) {
+            self.not_an_argument();
+        }
         result?;
         if let Some(h) = history {
             let max = self.get::<s::HistoryLength>() as usize;

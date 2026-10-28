@@ -1,0 +1,20 @@
+{
+  "buffer": "t.txt",
+  "text": "xabc\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Undo",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*",
+    "*Shell Command Output*"
+  ],
+  "files": {
+    "t.txt": "hello world"
+  },
+  "minibuffer": null
+}

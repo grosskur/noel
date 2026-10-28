@@ -628,7 +628,8 @@ pub fn kmacro_set_counter(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 fn read_number(ed: &mut Editor, prompt: &str) -> Result<i64, CmdError> {
     loop {
         let s = ed.read_string(prompt, None, HistKind::Minibuffer)?;
-        if let Ok(n) = s.trim().parse::<i64>() {
+        // `read`, of the first thing typed.
+        if let Some(Ok(n)) = s.split_whitespace().next().map(str::parse::<i64>) {
             return Ok(n);
         }
         ed.message("Please enter a number.");
@@ -684,7 +685,10 @@ fn run_named_macro(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let saved = std::mem::replace(&mut ed.kmacro.counter, counter);
     let result = run_macro(ed, &keys, arg.count(), true);
     let counter = std::mem::replace(&mut ed.kmacro.counter, saved);
-    if let Some(m) = ed.kmacro.named.get_mut(name) {
+    // Kept only if the macro ran to its end, as an error unwinds it.
+    if let Ok(true) = result
+        && let Some(m) = ed.kmacro.named.get_mut(name)
+    {
         m.1 = counter;
     }
     result.map(|_| ())
@@ -710,9 +714,14 @@ pub fn apply_macro_to_region_lines(ed: &mut Editor, _arg: PrefixArg) -> CmdResul
     let saved = text.add_marker(pt, gmacs_text::Insertion::StayBefore);
     let end = text.add_marker(r.end, gmacs_text::Insertion::StayBefore);
     let next = text.add_marker(first, gmacs_text::Insertion::StayBefore);
+    // The macro might kill the buffer, which mustn't count these as lost.
+    ed.held_markers.extend([saved, end, next].map(|m| (b, m)));
     let mark_active = ed.buf(b).mark_active;
     let result = (|| -> CmdResult {
         loop {
+            if !ed.buffers.contains_key(b) {
+                return Err(CmdError::user("Marker does not point anywhere"));
+            }
             let t = &ed.buf(b).text;
             let line = t.marker_pos(next);
             if line >= t.marker_pos(end) {
@@ -723,9 +732,13 @@ pub fn apply_macro_to_region_lines(ed: &mut Editor, _arg: PrefixArg) -> CmdResul
             text.set_marker(next, after);
             text.set_point(line);
             let here = text.add_marker(line, gmacs_text::Insertion::StayBefore);
+            ed.held_markers.push((b, here));
             ed.buf_mut(b).mark_active = false;
             let done = run_macro(ed, &keys, 1, false);
-            let buf = ed.buf_mut(b);
+            ed.held_markers.retain(|&(_, m)| m != here);
+            let Some(buf) = ed.buffers.get_mut(b) else {
+                return Err(CmdError::user("Marker does not point anywhere"));
+            };
             buf.mark_active = mark_active;
             let back = buf.text.marker_pos(here);
             buf.text.remove_marker(here);
@@ -735,12 +748,14 @@ pub fn apply_macro_to_region_lines(ed: &mut Editor, _arg: PrefixArg) -> CmdResul
             }
         }
     })();
-    let text = &mut ed.buf_mut(b).text;
-    let back = text.marker_pos(saved);
-    for m in [saved, end, next] {
-        text.remove_marker(m);
+    ed.held_markers.retain(|&(hb, _)| hb != b);
+    if let Some(buf) = ed.buffers.get_mut(b) {
+        let back = buf.text.marker_pos(saved);
+        for m in [saved, end, next] {
+            buf.text.remove_marker(m);
+        }
+        buf.text.set_point(back);
     }
-    text.set_point(back);
     result
 }
 
@@ -783,14 +798,14 @@ pub fn execute_kbd_macro(ed: &mut Editor, count: i64) -> CmdResult {
     run_macro(ed, &keys, count, true).map(|_| ())
 }
 
-/// Runs the macro `keys` `count` times (0: until an error), each time
+/// Runs the macro `keys` `count` times (0 or less: until an error), each time
 /// first noting the counter with `setup` (`kmacro-loop-setup-function`).
 /// Whether it ran them all without an error.
 fn run_macro(ed: &mut Editor, keys: &[Input], count: i64, setup: bool) -> Result<bool, CmdError> {
     let mut i = 0;
     let saved_keys = ed.this_command_keys.clone();
     ed.kmacro.iterations = 0;
-    while count == 0 || i < count {
+    while count <= 0 || i < count {
         if setup {
             ed.kmacro.counter_start = ed.kmacro.counter;
         }

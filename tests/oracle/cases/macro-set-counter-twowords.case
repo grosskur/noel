@@ -1,0 +1,5 @@
+# C-x C-k C-c with 5 6
+--- file t.txt
+
+--- keys
+C-x C-k C-c 5 SPC 6 RET

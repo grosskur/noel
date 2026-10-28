@@ -1,0 +1,5 @@
+# replace-regexp of \B at the ends of the buffer
+--- file t.txt
+<point> ab <eof>
+--- keys
+M-x replace-regexp RET \B RET X RET

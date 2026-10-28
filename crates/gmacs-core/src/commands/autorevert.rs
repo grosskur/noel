@@ -32,7 +32,8 @@ pub fn global_auto_revert_mode(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     };
     ed.set_setting(SettingId::GlobalAutoRevertMode, Value::Bool(on));
     let state = if on { "enabled" } else { "disabled" };
-    if !on || !auto_revert_buffers(ed) {
+    let said = on && auto_revert_buffers(ed) && ed.get::<s::AutoRevertVerbose>();
+    if !said {
         ed.message(format!("Global Auto-Revert mode {state}"));
     }
     Ok(())
@@ -78,8 +79,11 @@ pub fn auto_revert_buffer(ed: &mut Editor, b: BufferId) -> bool {
         .into_iter()
         .filter(|&w| ed.window_point(w) == len)
         .collect();
-    // Errors are ignored, as `ignore-errors` has it.
+    // Errors are ignored, as `ignore-errors` has it, and the buffer stays
+    // as read-only as it was, as `C-x C-q` may have made it.
+    let read_only = ed.buf(b).text.is_read_only();
     let _ = crate::files::revert_buffer_from_file(ed, b);
+    ed.buf_mut(b).text.set_read_only(read_only);
     let len = ed.buf(b).len();
     if eob {
         ed.buf_mut(b).text.set_point(len);
@@ -129,6 +133,47 @@ mod tests {
         assert_eq!(text_of(&h, "v.txt"), "xkeep\n");
         // The next check is an interval away.
         assert!(h.ed.clock.next_auto_revert > std::time::Instant::now());
+    }
+
+    #[test]
+    fn undo_brings_back_the_text_before_the_revert() {
+        // As Emacs 30.1 has it once auto-revert gets to the buffer.
+        let mut h = Harness::new().file("t.txt", "abc\n");
+        h.type_keys("x C-x C-s M-x global-auto-revert-mode RET");
+        std::fs::write(h.dir.path().join("t.txt"), "hello world").unwrap();
+        h.ed.clock.next_auto_revert = std::time::Instant::now();
+        h.ed.run_timers();
+        assert_eq!(h.text(), "hello world");
+        assert!(!h.ed.cur().is_modified());
+        h.type_keys("C-/");
+        assert_eq!(h.text(), "xabc\n");
+        assert_eq!(h.point(), 0);
+        // Unmodified, as the revert's record of its first change has the
+        // file as it now is.
+        assert!(!h.ed.cur().is_modified());
+    }
+
+    #[test]
+    fn rereading_keeps_the_buffer_as_read_only_as_it_was() {
+        // autorevert.el binds buffer-read-only around the revert.
+        use std::os::unix::fs::PermissionsExt;
+        let mut h = Harness::new().file("t.txt", "abc\n");
+        let path = h.dir.path().join("t.txt");
+        h.type_keys("M-x global-auto-revert-mode RET");
+        std::fs::write(&path, "newer\n").unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o444)).unwrap();
+        h.ed.clock.next_auto_revert = std::time::Instant::now();
+        h.ed.run_timers();
+        assert_eq!(h.text(), "newer\n");
+        assert!(!h.ed.cur().is_read_only());
+        // Made read-only by hand, it stays so.
+        h.type_keys("C-x C-q");
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+        std::fs::write(&path, "newest\n").unwrap();
+        h.ed.clock.next_auto_revert = std::time::Instant::now();
+        h.ed.run_timers();
+        assert_eq!(h.text(), "newest\n");
+        assert!(h.ed.cur().is_read_only());
     }
 
     #[test]

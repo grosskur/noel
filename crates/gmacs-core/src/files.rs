@@ -408,9 +408,13 @@ pub fn revert_buffer_from_file(ed: &mut Editor, b: BufferId) -> CmdResult {
     let ascii_only = loaded.exists && is_plain_ascii(&loaded.decoded.text);
     let buf = ed.buf_mut(b);
     let ro = buf.text.is_read_only();
+    // Saved first, so that undo's record of the first change is of the
+    // file as it is now, as Emacs's has the new modification time: undone,
+    // the buffer is unmodified.
+    buf.text.mark_saved();
     replace_differing(&mut buf.text, &loaded.decoded.text);
     buf.text.set_read_only(ro || !loaded.writable);
-    buf.text.mark_saved();
+    buf.text.set_modified(false);
     buf.supersession_ok = false;
     if let Some(f) = &mut buf.file {
         f.mtime = loaded.stamp.map(|s| s.0);
@@ -446,7 +450,8 @@ pub fn revert_buffer_from_auto_save(ed: &mut Editor, b: BufferId, auto: &Path) -
 
 /// Replaces only what differs from `new`, as `insert-file-contents` with
 /// REPLACE does, so point and markers stay where the text is the same.
-/// Undo doesn't record it, and the text is writable after.
+/// Undo records it, so that the text from before can be had back, and
+/// the text is writable after.
 fn replace_differing(text: &mut Text, new: &str) {
     text.set_read_only(false);
     let old = text.to_string_lossless();
@@ -470,10 +475,10 @@ fn replace_differing(text: &mut Text, new: &str) {
     while !old.is_char_boundary(old.len() - suffix) || !new.is_char_boundary(new.len() - suffix) {
         suffix -= 1;
     }
-    let undo = text.undo_enabled();
-    text.set_undo_enabled(false);
-    let _ = text.replace(prefix..old.len() - suffix, &new[prefix..new.len() - suffix]);
-    text.set_undo_enabled(undo);
+    // Deleted and then inserted, as undo has them: undone, the new text
+    // goes and then the old comes back with point at its start.
+    let _ = text.replace(prefix..old.len() - suffix, "");
+    let _ = text.replace(prefix..prefix, &new[prefix..new.len() - suffix]);
 }
 
 /// Writes a buffer to its file (design §17.3 step 4). Writes in place,

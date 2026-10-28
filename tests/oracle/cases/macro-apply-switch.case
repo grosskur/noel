@@ -1,0 +1,6 @@
+# C-x C-k r with a buffer switch in the macro
+--- file t.txt
+ab
+cd
+--- keys
+<f3> x C-x b RET <f4> C-x C-x C-x h C-x C-k r

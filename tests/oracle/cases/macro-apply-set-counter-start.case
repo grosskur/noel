@@ -1,0 +1,7 @@
+# C-u C-x C-k C-c inside C-x C-k r
+--- file t.txt
+a
+b
+c
+--- keys
+<f3> C-x C-k C-i C-u C-x C-k C-c <f4> C-a C-x h C-x C-k r

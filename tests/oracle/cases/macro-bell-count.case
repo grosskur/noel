@@ -1,0 +1,7 @@
+# bell on the 2nd of 3 iterations
+--- file t.txt
+xa
+xb
+c
+--- keys
+<f3> C-s x RET <f4> C-u 3 C-x e

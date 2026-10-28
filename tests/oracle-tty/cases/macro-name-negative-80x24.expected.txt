@@ -1,0 +1,29 @@
+abcdef
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+-UU-:---  F1  t.txt          All   (2,0)      (Text) <time>
+After 6 kbd macro iterations: End of buffer
+--- cursor 0 1
+--- attrs
+22 0-13 fg=0 bg=250
+22 14-25 fg=0 bg=250 bold
+22 26-79 fg=0 bg=250

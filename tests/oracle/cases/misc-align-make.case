@@ -1,0 +1,8 @@
+# align-regexp in makefile
+--- file Makefile
+A = 1
+BBBBBBBBBB = 2
+CC = 3
+--- mode makefile-gmake-mode
+--- keys
+C-x h M-x align-regexp RET = RET

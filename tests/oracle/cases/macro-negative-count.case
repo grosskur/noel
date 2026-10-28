@@ -1,0 +1,5 @@
+# M-- C-x e
+--- file t.txt
+abcdef<eof>
+--- keys
+<f3> C-f <f4> M-- C-x e

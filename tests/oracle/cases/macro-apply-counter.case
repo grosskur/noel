@@ -1,0 +1,7 @@
+# C-x C-k r with a macro inserting the counter
+--- file t.txt
+a
+b
+c
+--- keys
+<f3> C-x C-k C-i <f4> C-a C-x h C-x C-k r

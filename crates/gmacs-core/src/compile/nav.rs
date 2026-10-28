@@ -23,6 +23,8 @@ pub struct CompileMsg {
     /// Where on the line the message starts (`compilation-message`), as
     /// `compilation-next-error` moves to it.
     pub pos: usize,
+    /// Where the text with the `compilation-message` property ends.
+    pub end: usize,
     pub severity: Severity,
     /// The rule that matched, by Emacs's name.
     pub rule: &'static str,
@@ -212,19 +214,22 @@ fn step_by(
         };
         return here.ok_or_else(|| CmdError::user("No error here"));
     }
+    // The message whose text point is in (`(get-text-property pt
+    // 'compilation-message)`), which a motion from point is from.
+    let on = || c.messages.iter().position(|m| m.pos <= pt && pt < m.end);
     // Where to look forward from and back from: after or before the
     // message the motion is from, or off one, after or before point.
     let (forward_from, back_to) = match from {
         From::Start => (0, 0),
         From::Current => c.current.map_or((0, 0), |i| (i + 1, i)),
-        From::Point => match at_point() {
+        From::Point => match on() {
             Some(i) => (i + 1, i),
             None => (
                 c.messages
                     .iter()
                     .position(|m| m.pos > pt)
                     .unwrap_or(c.messages.len()),
-                c.messages.iter().filter(|m| m.span.end <= pt).count(),
+                c.messages.iter().filter(|m| m.end <= pt).count(),
             ),
         },
     };
@@ -233,7 +238,7 @@ fn step_by(
         let m = &c.messages[i];
         Some((m.file.clone(), m.dirs.first().cloned()))
     };
-    let mut last = at_point().and_then(file);
+    let mut last = on().and_then(file);
     let mut new_file = |i: &usize| {
         if !different_file {
             return true;
@@ -649,6 +654,7 @@ pub fn parse_new_lines(ed: &mut Editor, b: BufferId) {
             c.messages.push(CompileMsg {
                 span: pos..eol,
                 pos: pos + m.range.start,
+                end: pos + m.range.end,
                 severity: m.severity,
                 rule: m.rule,
                 file: m.file,

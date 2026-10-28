@@ -1,0 +1,5 @@
+# global-auto-revert-mode with auto-revert-verbose off, a buffer stale
+--- file t.txt
+a<point>bc
+--- keys
+M-x global-auto-revert-mode RET M-x global-auto-revert-mode RET M-x set-variable RET auto-revert-verbose RET nil RET M-! printf SPC 'abc\nnew\n' SPC > SPC t.txt RET M-x global-auto-revert-mode RET

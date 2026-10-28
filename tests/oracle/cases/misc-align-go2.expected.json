@@ -1,0 +1,19 @@
+{
+  "buffer": "t.go",
+  "text": "var x = map[string]int{\n\t\"a\"\t\t\t: 1,\n\t\"bbbbbbb\"\t: 2,\n\t\"cc\"\t\t: 3,\n}\n",
+  "point": 1,
+  "mark": 67,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.go": "var x = map[string]int{\n\t\"a\": 1,\n\t\"bbbbbbb\": 2,\n\t\"cc\": 3,\n}\n"
+  },
+  "minibuffer": null
+}

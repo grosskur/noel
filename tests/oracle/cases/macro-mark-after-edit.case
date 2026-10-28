@@ -1,0 +1,5 @@
+# macro that edits then sets the mark
+--- file t.txt
+abc def
+--- keys
+<f3> x C-SPC C-f <f4> C-x e
