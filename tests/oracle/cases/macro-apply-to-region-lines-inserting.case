@@ -1,0 +1,6 @@
+# C-x C-k r with a macro that adds lines doesn't run on them
+--- file t.txt
+a
+b
+--- keys
+<f3> C-e RET x <f4> C-x h C-x C-k r

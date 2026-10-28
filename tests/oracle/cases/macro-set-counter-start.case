@@ -1,0 +1,5 @@
+# A macro defined after C-x C-k C-c starts from its value
+--- file t.txt
+
+--- keys
+C-x C-k C-c 5 RET <f3> <f3> <f4> <f4>

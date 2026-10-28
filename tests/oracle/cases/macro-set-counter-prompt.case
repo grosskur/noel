@@ -1,0 +1,5 @@
+# C-x C-k C-c asks for the value
+--- file t.txt
+
+--- keys
+C-x C-k C-c

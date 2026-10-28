@@ -1,0 +1,5 @@
+# C-x C-k C-c while defining sets the counter
+--- file t.txt
+
+--- keys
+<f3> <f3> C-x C-k C-c 10 RET <f3> <f4>

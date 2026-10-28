@@ -94,10 +94,23 @@ pub struct MacroState {
     pub depth: u32,
     /// The macro counter (`kmacro-counter`).
     pub counter: i64,
+    /// What the counter was before it last changed (`kmacro-last-counter`).
+    pub last_counter: i64,
+    /// The counter at the start of this iteration of the macro
+    /// (`kmacro-counter-value-start`).
+    pub counter_start: i64,
+    /// A value set for the counter with no macro defined or run, which the
+    /// next macro or counter insertion takes (`kmacro-initial-counter-value`).
+    pub initial_counter: Option<i64>,
+    /// Macros named with `C-x C-k n`, with the counter each was named
+    /// with, which each run starts from.
+    pub named: std::collections::HashMap<&'static str, (Vec<Input>, i64)>,
     /// An error stopped the macro being executed.
     pub failed: bool,
     /// Iterations of the executing macro completed so far.
     pub iterations: i64,
+    /// The bell, rather than an error, stopped the macro being executed.
+    pub bell: bool,
 }
 
 /// An entry of `recent-keys`: a key typed, or a command the command loop
@@ -815,9 +828,24 @@ impl Editor {
         }
         self.frontend.bell();
         if self.kmacro.depth > 0 {
+            // In a macro, the bell is an error of its own, unless an error
+            // rings it.
+            self.kmacro.bell |= !self.kmacro.failed;
             self.kmacro.failed = true;
         }
         self.kmacro.executing.clear();
+    }
+
+    /// After a keyboard macro's commands, which the command loop has
+    /// finished with, the command that ran them doesn't count their
+    /// changes again: it deactivates the mark only for its own.
+    pub fn macro_commands_done(&mut self) {
+        self.tick_snapshot = self
+            .buffers
+            .iter()
+            .map(|(id, b)| (id, b.text.tick()))
+            .collect();
+        self.deactivate_mark = false;
     }
 
     /// Reports a command error as Emacs's `command-error-default-function`
@@ -829,6 +857,7 @@ impl Editor {
             CmdError::Internal(e) => format!("{cmd}: {e:#}"),
         };
         if self.kmacro.depth > 0 {
+            self.kmacro.failed = true;
             let n = self.kmacro.iterations;
             text = format!(
                 "After {n} kbd macro iteration{}: {text}",

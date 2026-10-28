@@ -1,0 +1,7 @@
+# C-x C-k r leaves out a line the region ends at the start of
+--- file t.txt
+a
+b
+c
+--- keys
+<f3> C-e ! <f4> M-< C-SPC C-n C-n C-x C-k r

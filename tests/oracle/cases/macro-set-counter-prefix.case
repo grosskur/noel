@@ -1,0 +1,5 @@
+# M-7 C-x C-k C-c sets the counter without asking
+--- file t.txt
+
+--- keys
+<f3> M-7 C-x C-k C-c <f3> <f4>

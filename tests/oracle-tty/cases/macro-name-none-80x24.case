@@ -1,0 +1,6 @@
+# C-x C-k n with no macro
+--- file t.txt
+x
+--- keys
+C-x C-k n RET
+--- size 80x24

@@ -1,0 +1,5 @@
+# C-x C-k r with no macro
+--- file t.txt
+a
+--- keys
+C-x h C-x C-k r

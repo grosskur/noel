@@ -1,0 +1,5 @@
+# F3 while defining a macro inserts the counter and adds one
+--- file t.txt
+
+--- keys
+<f3> <f3> SPC <f3> <f4>

@@ -1,0 +1,5 @@
+# F3 F3 inserting after C-x C-k C-c outside a macro
+--- file t.txt
+
+--- keys
+C-x C-k C-c 3 RET <f3> a <f4> C-x C-k C-i

@@ -1,0 +1,5 @@
+# The counter goes on from run to run
+--- file t.txt
+
+--- keys
+<f3> <f3> <f3> <f4> <f4> <f4>

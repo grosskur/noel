@@ -1,0 +1,5 @@
+# C-x C-k C-c with no macro says the value the next one starts from
+--- file t.txt
+
+--- keys
+C-x C-k C-c 5 RET

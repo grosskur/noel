@@ -1,0 +1,7 @@
+# C-x C-k r stops at a line the macro fails on, point back
+--- file t.txt
+a
+xb
+c
+--- keys
+<f3> C-s x RET <f4> C-x h C-x C-k r

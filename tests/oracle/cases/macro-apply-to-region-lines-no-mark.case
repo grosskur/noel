@@ -1,0 +1,5 @@
+# C-x C-k r with no mark
+--- file t.txt
+b
+--- keys
+<f3> a <f4> C-x C-k r

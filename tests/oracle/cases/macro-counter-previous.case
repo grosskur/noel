@@ -1,0 +1,5 @@
+# C-u F3 while defining inserts the counter before it last changed
+--- file t.txt
+
+--- keys
+<f3> <f3> <f3> C-u <f3> <f4>

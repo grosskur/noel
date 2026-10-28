@@ -1,0 +1,6 @@
+# C-x C-k n asks for the name
+--- file t.txt
+x
+--- keys
+<f3> a <f4> C-x C-k n
+--- size 80x24

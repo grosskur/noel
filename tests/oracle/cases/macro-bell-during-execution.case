@@ -1,0 +1,7 @@
+# A macro the bell stops says so
+--- file t.txt
+a
+xb
+c
+--- keys
+<f3> C-s x RET <f4> C-x e

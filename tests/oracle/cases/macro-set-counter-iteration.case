@@ -1,0 +1,5 @@
+# C-u C-x C-k C-c goes back to the counter at the iteration's start
+--- file t.txt
+
+--- keys
+<f3> C-x C-k C-c 7 RET <f3> <f3> C-u C-x C-k C-c <f3> <f4>

@@ -171,7 +171,28 @@ pub fn commands() -> Vec<CommandSpec> {
             kmacro_insert_counter,
             CmdFlags::CHANGES,
             "ARG",
-            "Insert the keyboard macro counter, then increment it."
+            "Insert current value of `kmacro-counter', then increment it by ARG.\nInteractively, ARG defaults to 1.  With \\[universal-argument], insert\nthe previous value of `kmacro-counter', and do not increment the\ncurrent value."
+        ),
+        cmd!(
+            "kmacro-set-counter",
+            kmacro_set_counter,
+            CmdFlags::NONE,
+            "ARG",
+            "Set the value of `kmacro-counter' to ARG, or prompt for value if no argument.\nWith \\[universal-argument] prefix, reset counter to its value prior to this iteration of the\nmacro."
+        ),
+        cmd!(
+            "kmacro-name-last-macro",
+            kmacro_name_last_macro,
+            CmdFlags::NONE,
+            "SYMBOL",
+            "Assign a name to the last keyboard macro defined.\nArgument SYMBOL is the name to define; it becomes a command that runs\nthe macro."
+        ),
+        cmd!(
+            "apply-macro-to-region-lines",
+            apply_macro_to_region_lines,
+            CmdFlags::NONE,
+            "TOP BOTTOM &optional MACRO",
+            "Apply last keyboard macro to all lines in the region.\nFor each line that begins in the region, move to the beginning of\nthe line, and run the last keyboard macro."
         ),
         cmd!(
             "ignore",
@@ -517,7 +538,15 @@ pub fn kmacro_start_macro(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     }
     let append = arg.is_raw();
     if !append {
-        ed.kmacro.counter = if arg.is_none() { 0 } else { arg.count() };
+        let k = &mut ed.kmacro;
+        let initial = k.initial_counter.take();
+        k.counter = if arg.is_none() {
+            initial.unwrap_or(0)
+        } else {
+            arg.count()
+        };
+        k.counter_start = k.counter;
+        k.last_counter = k.counter;
     }
     let start = if append {
         ed.kmacro.last.clone().unwrap_or_default()
@@ -537,11 +566,180 @@ pub fn kmacro_start_macro_or_insert_counter(ed: &mut Editor, arg: PrefixArg) -> 
     }
 }
 
+/// The counter takes a value set before, if any.
+fn take_initial_counter(ed: &mut Editor) {
+    if let Some(n) = ed.kmacro.initial_counter.take() {
+        ed.kmacro.counter = n;
+    }
+}
+
+/// `kmacro-display-counter`.
+fn display_counter(ed: &mut Editor, n: i64) {
+    ed.message(format!("New macro counter value: {n} ({n})"));
+}
+
 pub fn kmacro_insert_counter(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    take_initial_counter(ed);
+    if arg.is_raw() {
+        // The value before the last increment, unchanged.
+        let n = ed.kmacro.last_counter;
+        return ed.insert(&n.to_string());
+    }
     let n = ed.kmacro.counter;
     ed.insert(&n.to_string())?;
-    ed.kmacro.counter += if arg.is_none() { 1 } else { arg.count() };
+    // `kmacro-add-counter`.
+    let k = &mut ed.kmacro;
+    k.last_counter = k.counter;
+    k.counter += arg.count();
+    if ed.kmacro.depth == 0 {
+        let n = ed.kmacro.counter;
+        display_counter(ed, n);
+    }
     Ok(())
+}
+
+/// `kmacro-set-counter` (`C-x C-k C-c`): with no macro being defined or
+/// run, the value the next one starts from; in one, the counter, or with
+/// `C-u` what it was at the start of this iteration.
+pub fn kmacro_set_counter(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let n = if arg.is_none() {
+        read_number(ed, "Macro counter value: ")?
+    } else {
+        arg.count()
+    };
+    let k = &mut ed.kmacro;
+    if k.recording.is_none() && k.depth == 0 {
+        k.initial_counter = Some(n);
+        display_counter(ed, n);
+        return Ok(());
+    }
+    k.last_counter = k.counter;
+    k.counter = if arg.is_raw() { k.counter_start } else { n };
+    if k.depth == 0 {
+        let n = k.counter;
+        display_counter(ed, n);
+    }
+    Ok(())
+}
+
+/// `read-number` with no default: asks again until a number is given.
+fn read_number(ed: &mut Editor, prompt: &str) -> Result<i64, CmdError> {
+    loop {
+        let s = ed.read_string(prompt, None, HistKind::Minibuffer)?;
+        if let Ok(n) = s.trim().parse::<i64>() {
+            return Ok(n);
+        }
+        ed.message("Please enter a number.");
+    }
+}
+
+/// `kmacro-name-last-macro` (`C-x C-k n`): makes a command of the last
+/// macro, which runs it with a counter of its own, starting from the
+/// counter as it is now.
+pub fn kmacro_name_last_macro(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let name = ed.read_string("Name for last kbd macro: ", None, HistKind::Minibuffer)?;
+    let Some(keys) = ed.kmacro.last.clone() else {
+        return Err(CmdError::user("No keyboard macro defined"));
+    };
+    let named = ed.kmacro.named.keys().find(|n| **n == name).copied();
+    if named.is_none() && ed.commands.lookup(&name).is_some() {
+        return Err(CmdError::user(format!(
+            "Function {name} is already defined and not a keyboard macro"
+        )));
+    }
+    if name.is_empty() {
+        return Err(CmdError::user("No command name given"));
+    }
+    let counter = ed.kmacro.counter;
+    let name = match named {
+        Some(n) => n,
+        None => {
+            let n: &'static str = Box::leak(name.into_boxed_str());
+            ed.commands.register(crate::command::CommandSpec {
+                name: n,
+                doc: "Keyboard macro.",
+                args: "&optional ARG",
+                run: run_named_macro,
+                flags: CmdFlags::NONE,
+            });
+            n
+        }
+    };
+    ed.kmacro.named.insert(name, (keys, counter));
+    Ok(())
+}
+
+/// A macro named with `C-x C-k n`, run as many times as the prefix
+/// argument says (0: until an error), with its own counter, which the
+/// global one is set aside for (the `kmacro` closure).
+fn run_named_macro(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let Some(name) = ed.this_command else {
+        return Ok(());
+    };
+    let Some((keys, counter)) = ed.kmacro.named.get(name).cloned() else {
+        return Ok(());
+    };
+    let saved = std::mem::replace(&mut ed.kmacro.counter, counter);
+    let result = run_macro(ed, &keys, arg.count(), true);
+    let counter = std::mem::replace(&mut ed.kmacro.counter, saved);
+    if let Some(m) = ed.kmacro.named.get_mut(name) {
+        m.1 = counter;
+    }
+    result.map(|_| ())
+}
+
+/// `apply-macro-to-region-lines` (`C-x C-k r`): runs the last macro at
+/// the start of each line that starts in the region, with the mark
+/// inactive. A macro that fails ends it there. Point stays.
+pub fn apply_macro_to_region_lines(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let r = ed.region_or_error()?;
+    let Some(keys) = ed.kmacro.last.clone() else {
+        return Err(CmdError::user("No keyboard macro has been defined"));
+    };
+    let b = ed.current;
+    let t = &ed.cur().text;
+    let first = if t.bol(r.start) == r.start {
+        r.start
+    } else {
+        (t.eol(r.start) + 1).min(t.len())
+    };
+    let pt = t.point();
+    let text = &mut ed.buf_mut(b).text;
+    let saved = text.add_marker(pt, gmacs_text::Insertion::StayBefore);
+    let end = text.add_marker(r.end, gmacs_text::Insertion::StayBefore);
+    let next = text.add_marker(first, gmacs_text::Insertion::StayBefore);
+    let mark_active = ed.buf(b).mark_active;
+    let result = (|| -> CmdResult {
+        loop {
+            let t = &ed.buf(b).text;
+            let line = t.marker_pos(next);
+            if line >= t.marker_pos(end) {
+                return Ok(());
+            }
+            let after = (t.eol(line) + 1).min(t.len());
+            let text = &mut ed.buf_mut(b).text;
+            text.set_marker(next, after);
+            text.set_point(line);
+            let here = text.add_marker(line, gmacs_text::Insertion::StayBefore);
+            ed.buf_mut(b).mark_active = false;
+            let done = run_macro(ed, &keys, 1, false);
+            let buf = ed.buf_mut(b);
+            buf.mark_active = mark_active;
+            let back = buf.text.marker_pos(here);
+            buf.text.remove_marker(here);
+            buf.text.set_point(back);
+            if !done? {
+                return Ok(());
+            }
+        }
+    })();
+    let text = &mut ed.buf_mut(b).text;
+    let back = text.marker_pos(saved);
+    for m in [saved, end, next] {
+        text.remove_marker(m);
+    }
+    text.set_point(back);
+    result
 }
 
 /// `end-kbd-macro`: stops recording, dropping the keys of the command
@@ -580,10 +778,20 @@ pub fn execute_kbd_macro(ed: &mut Editor, count: i64) -> CmdResult {
     let Some(keys) = ed.kmacro.last.clone() else {
         return Err(CmdError::user("No kbd macro has been defined"));
     };
+    run_macro(ed, &keys, count, true).map(|_| ())
+}
+
+/// Runs the macro `keys` `count` times (0: until an error), each time
+/// first noting the counter with `setup` (`kmacro-loop-setup-function`).
+/// Whether it ran them all without an error.
+fn run_macro(ed: &mut Editor, keys: &[Input], count: i64, setup: bool) -> Result<bool, CmdError> {
     let mut i = 0;
     let saved_keys = ed.this_command_keys.clone();
     ed.kmacro.iterations = 0;
     while count == 0 || i < count {
+        if setup {
+            ed.kmacro.counter_start = ed.kmacro.counter;
+        }
         ed.kmacro.executing = keys.iter().cloned().collect();
         ed.kmacro.depth += 1;
         ed.kmacro.failed = false;
@@ -605,11 +813,21 @@ pub fn execute_kbd_macro(ed: &mut Editor, count: i64) -> CmdResult {
         if failed {
             ed.kmacro.failed = false;
             ed.this_command_keys = saved_keys;
-            return Ok(());
+            ed.macro_commands_done();
+            // `bitch_at_user`'s error.
+            if std::mem::take(&mut ed.kmacro.bell) {
+                let n = i - 1;
+                ed.message(format!(
+                    "After {n} kbd macro iteration{}: Keyboard macro terminated by a command ringing the bell",
+                    if n == 1 { "" } else { "s" }
+                ));
+            }
+            return Ok(false);
         }
     }
     ed.this_command_keys = saved_keys;
-    Ok(())
+    ed.macro_commands_done();
+    Ok(true)
 }
 
 fn kmacro_call_macro(ed: &mut Editor, arg: PrefixArg, end_first: bool) -> CmdResult {

@@ -1,0 +1,7 @@
+# C-x C-k r skips a first line the region starts inside
+--- file t.txt
+a
+b
+c
+--- keys
+<f3> C-e ! <f4> M-< C-f C-SPC M-> C-x C-k r

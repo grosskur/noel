@@ -1,0 +1,6 @@
+# C-x C-k n won't take a command's name
+--- file t.txt
+x
+--- keys
+<f3> a <f4> C-x C-k n forward-char RET
+--- size 80x24

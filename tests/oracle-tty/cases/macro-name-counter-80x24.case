@@ -1,0 +1,6 @@
+# A named macro starts from the counter it was named with, each time
+--- file t.txt
+x
+--- keys
+<f3> <f3> <f4> C-x C-k n foo RET M-x foo RET M-x foo RET <f3> <f4>
+--- size 80x24

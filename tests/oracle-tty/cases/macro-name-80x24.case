@@ -1,0 +1,6 @@
+# C-x C-k n names the last macro, which M-x then runs
+--- file t.txt
+x
+--- keys
+<f3> a <f4> C-x C-k n foo RET M-x foo RET
+--- size 80x24
