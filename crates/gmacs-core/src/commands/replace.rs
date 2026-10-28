@@ -158,12 +158,38 @@ pub fn read_args(
     regexp: bool,
 ) -> Result<(String, String, Option<RegexpFunction>), CmdError> {
     ed.barf_if_read_only()?;
+    read_args_with(ed, prompt, regexp, None)
+}
+
+/// `read_args` for a regexp whose default is the symbol at point, as a
+/// regexp (`query-replace-read-from-regexp-default` set to
+/// `find-tag-default-as-regexp`), in any buffer, read-only too: the
+/// prompt offers it, and an empty answer takes it, or with none the last
+/// pair.
+pub fn read_args_symbol_default(
+    ed: &mut Editor,
+    prompt: &str,
+) -> Result<(String, String, Option<RegexpFunction>), CmdError> {
+    let symbol =
+        crate::commands::search::symbol_at_point(ed).map(|s| crate::isearch::regexp_quote(&s));
+    read_args_with(ed, prompt, true, Some(symbol))
+}
+
+fn read_args_with(
+    ed: &mut Editor,
+    prompt: &str,
+    regexp: bool,
+    symbol: Option<Option<String>>,
+) -> Result<(String, String, Option<RegexpFunction>), CmdError> {
     let pairs: Vec<String> = ed
         .query_replace_defaults
         .iter()
         .map(|(f, t, _)| format!("{}{SEPARATOR}{}", descr(f), descr(t)))
         .collect();
-    let full_prompt = format_prompt(prompt, pairs.first().map(String::as_str));
+    let full_prompt = match &symbol {
+        Some(d) => format_prompt(prompt, d.as_deref()),
+        None => format_prompt(prompt, pairs.first().map(String::as_str)),
+    };
     // The history for this question: the pairs, then the strings.
     let mut history = pairs.clone();
     history.extend(ed.histories.get(HistKind::QueryReplace).iter().cloned());
@@ -177,12 +203,14 @@ pub fn read_args(
     };
     let result = ed.read_from_minibuffer(&full_prompt, opts);
     ed.histories.lists.remove(&HistKind::QueryReplaceFrom);
-    let from = result?;
+    let mut from = result?;
     let origin = ed.last_input_origin.take();
-    if from.is_empty()
-        && let Some(default) = ed.query_replace_defaults.first().cloned()
-    {
-        return Ok(default);
+    if from.is_empty() {
+        if let Some(Some(d)) = &symbol {
+            from = d.clone();
+        } else if let Some(default) = ed.query_replace_defaults.first().cloned() {
+            return Ok(default);
+        }
     }
     // A pair taken from the history.
     if let Some(i) = pairs.iter().position(|p| p == &from) {
@@ -298,7 +326,9 @@ fn replace_cmd(ed: &mut Editor, arg: PrefixArg, query: bool, regexp: bool) -> Cm
         region,
         backward,
         case_fold: None,
+        multi: false,
     })
+    .map(|_| ())
 }
 
 pub fn query_replace(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
@@ -375,7 +405,9 @@ fn isearch_replace(ed: &mut Editor, arg: PrefixArg, regexp_flag: bool) -> CmdRes
         region,
         backward,
         case_fold: Some(is.case_fold.folds()),
+        multi: false,
     })
+    .map(|_| ())
 }
 
 pub fn isearch_query_replace(ed: &mut Editor, arg: PrefixArg) -> CmdResult {

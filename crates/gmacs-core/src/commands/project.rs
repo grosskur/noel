@@ -58,6 +58,34 @@ pub fn commands() -> Vec<CommandSpec> {
             "Run `async-shell-command' in the project's root."
         ),
         cmd!(
+            "project-switch-project",
+            project_switch_project,
+            n,
+            "DIR",
+            "\"Switch\" to another project by running a command in it.\nThe commands are offered as a menu: f to find a file, o to run any\ncommand in the project's root."
+        ),
+        cmd!(
+            "project-any-command",
+            project_any_command,
+            n,
+            "",
+            "Run the next command in the current project."
+        ),
+        cmd!(
+            "project-execute-extended-command",
+            project_execute_extended_command,
+            n,
+            "",
+            "Execute an extended command in project root."
+        ),
+        cmd!(
+            "project-query-replace-regexp",
+            project_query_replace_regexp,
+            n,
+            "FROM TO",
+            "Query-replace REGEXP in all the files of the project.\nStops when a match is found and asks whether to replace it, as\n\\[query-replace-regexp] does; Y replaces the rest of the matches in all the\nfiles, and N goes on to the next file. After quitting, \\[fileloop-continue]\ngoes on."
+        ),
+        cmd!(
             "project-switch-to-buffer",
             project_switch_to_buffer,
             n,
@@ -325,6 +353,113 @@ pub fn project_shell_command(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 
 pub fn project_async_shell_command(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     in_project_root(ed, arg, crate::commands::shell::async_shell_command)
+}
+
+pub fn project_execute_extended_command(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    in_project_root(ed, arg, crate::commands::control::execute_extended_command)
+}
+
+/// `project-query-replace-regexp`: `C-M-%` in each of the project's files
+/// with a match, in turn.
+pub fn project_query_replace_regexp(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let (from, to, _) =
+        crate::commands::replace::read_args_symbol_default(ed, "Query replace (regexp)")?;
+    let pr = current_project(ed)?;
+    let files = project_files(ed, &pr)?;
+    crate::commands::fileloop::replace(ed, from, to, files)
+}
+
+/// `project-switch-commands`, as far as gmacs has them: each key, command
+/// and label of `C-x p p`'s menu. Emacs's also has `g` Find regexp, `d`
+/// Find directory, `v` VC-Dir and `e` Eshell.
+const SWITCH_COMMANDS: &[(&str, &str, &str)] = &[
+    ("f", "project-find-file", "Find file"),
+    ("o", "project-any-command", "Other"),
+];
+
+/// `project-switch-project`: asks for a project, then runs a command of
+/// the menu in it (`project-current-directory-override`).
+pub fn project_switch_project(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let dir = prompt_project_dir(ed)?;
+    remember(ed, &dir);
+    let mut prompt = String::new();
+    let mut faces = Vec::new();
+    for (i, (key, _, label)) in SWITCH_COMMANDS.iter().enumerate() {
+        if i > 0 {
+            prompt.push_str("  ");
+        }
+        prompt.push('[');
+        faces.push((prompt.len()..prompt.len() + key.len(), "bold"));
+        prompt.push_str(&format!("{key}] {label}"));
+    }
+    let name = loop {
+        ed.message_nolog(prompt.clone());
+        ed.echo.message_faces = Some((prompt.clone(), faces.clone()));
+        let (keys, _) = ed.read_key_sequence().map_err(|_| CmdError::Quit)?;
+        ed.clear_message();
+        let desc = crate::key::describe_keys(&keys);
+        if let Some(&(_, name, _)) = SWITCH_COMMANDS.iter().find(|(k, _, _)| *k == desc) {
+            break name;
+        }
+        // Shown for a second (`sit-for`) before the menu again.
+        let msg = format!("Invalid choice: {desc}");
+        ed.message(msg.clone());
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(1);
+        ed.echo.temp_message = Some((msg, until));
+    };
+    let id = ed
+        .commands
+        .lookup(name)
+        .ok_or_else(|| CmdError::user(format!("No such command: {name}")))?;
+    in_directory(ed, dir, |ed| run_command(ed, id, PrefixArg::None))
+}
+
+/// `project-any-command` (`C-x p o`): runs the next command in the
+/// project's root.
+pub fn project_any_command(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let root = current_project(ed)?.root;
+    let shown = format!("{}/", dir_name(ed, &root).trim_end_matches('/'));
+    let (keys, id) = ed.read_key_sequence_with_prompt(&format!("[execute in {shown}]:"))?;
+    let Some(id) = id else {
+        return Err(CmdError::user(format!(
+            "{} is undefined",
+            crate::key::describe_keys(&keys)
+        )));
+    };
+    in_directory(ed, root, |ed| run_command(ed, id, PrefixArg::None))
+}
+
+/// Runs `f` with the current buffer's directory `dir`.
+fn in_directory(
+    ed: &mut Editor,
+    dir: PathBuf,
+    f: impl FnOnce(&mut Editor) -> CmdResult,
+) -> CmdResult {
+    let b = ed.current;
+    let saved = std::mem::replace(&mut ed.buf_mut(b).default_directory, dir);
+    let result = f(ed);
+    if ed.buffers.contains_key(b) {
+        ed.buf_mut(b).default_directory = saved;
+    }
+    result
+}
+
+/// Runs command `id` as the command loop would.
+fn run_command(ed: &mut Editor, id: crate::command::CommandId, arg: PrefixArg) -> CmdResult {
+    let spec = ed.commands.get(id);
+    let (name, run, flags) = (spec.name, spec.run, spec.flags);
+    ed.this_command = Some(name);
+    ed.call_command(name, run, flags, arg)
+}
+
+/// The project's files, as `C-x p f` offers them (`project-files`).
+fn project_files(ed: &mut Editor, pr: &Project) -> Result<Vec<PathBuf>, CmdError> {
+    let files = if pr.git {
+        git_files(ed, &pr.root)?
+    } else {
+        files_in_directory(&pr.root, &transient_ignores(ed))
+    };
+    Ok(files.iter().map(|f| pr.root.join(f)).collect())
 }
 
 /// The buffers whose directory is in the project, in `buffer-list` order

@@ -219,6 +219,8 @@ pub struct Editor {
     pub last_input_origin: Option<crate::minibuffer::InputOrigin>,
     /// The windows saved while a command asks questions.
     pub window_snapshots: Vec<crate::commands::windows::WindowSnapshot>,
+    /// The multi-file operation `M-x fileloop-continue` goes on with.
+    pub fileloop: Option<crate::commands::fileloop::FileLoop>,
     /// The transient map that was active when the current command's keys
     /// were read.
     pub used_transient_map: Option<KeymapId>,
@@ -366,6 +368,7 @@ impl Editor {
             query_replace_props: HashMap::new(),
             last_input_origin: None,
             window_snapshots: Vec::new(),
+            fileloop: None,
             used_transient_map: None,
             loop_exit: None,
             depth: 0,

@@ -7,6 +7,7 @@ pub mod control;
 pub mod dabbrev;
 pub mod diff;
 pub mod edit;
+pub mod fileloop;
 pub mod files;
 pub mod fill;
 pub mod help;
@@ -39,6 +40,7 @@ pub fn register_all(c: &mut Commands) {
         mark::commands(),
         undo::commands(),
         control::commands(),
+        fileloop::commands(),
         files::commands(),
         diff::commands(),
         project::commands(),

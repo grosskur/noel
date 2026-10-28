@@ -67,3 +67,31 @@ fn kill_buffers_kills_async_shell_output() {
     let msg = h.message().unwrap_or_default();
     assert!(msg.starts_with("Kill 4 buffers in "), "{msg}");
 }
+
+/// The echo area when the keys run out, with timed messages gone.
+fn echo_at_end(mut h: Harness, keys: &str) -> (Option<String>, Harness) {
+    let seen = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let s = seen.clone();
+    h.ed.on_input_closed = Some(Box::new(move |ed: &mut gmacs_core::editor::Editor| {
+        *s.borrow_mut() = ed.echo.message.clone();
+    }));
+    h.type_keys(keys);
+    let m = seen.borrow_mut().take();
+    h.ed.on_input_closed = None;
+    (m, h)
+}
+
+#[test]
+fn switch_project_offers_its_menu() {
+    // The batch oracle can't stop at a key prompt; Emacs's menu also has
+    // the commands gmacs doesn't.
+    let (menu, _) = echo_at_end(in_repo(), "C-x p f C-g C-x p p ~/ RET");
+    assert_eq!(menu.as_deref(), Some("[f] Find file  [o] Other"));
+    // Another key says so, and the menu asks again.
+    let (menu, h) = echo_at_end(in_repo(), "C-x p f C-g C-x p p ~/ RET c");
+    assert_eq!(menu.as_deref(), Some("[f] Find file  [o] Other"));
+    let log = h.ed.buf(h.ed.messages).contents();
+    assert!(log.contains("Invalid choice: c"), "{log}");
+    let (prompt, _) = echo_at_end(in_repo(), "C-x p o");
+    assert_eq!(prompt.as_deref(), Some("[execute in ~/]:"));
+}

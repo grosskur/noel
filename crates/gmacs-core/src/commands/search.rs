@@ -254,18 +254,21 @@ pub fn is_symbol_char(c: char) -> bool {
     is_word_char(c) || "&*+-/<=>_|".contains(c)
 }
 
-/// The symbol around point, or just before it (`find-tag-default-bounds`).
-fn symbol_bounds(t: &Text, pt: usize) -> Option<(usize, usize)> {
+/// The symbol around point, or just before it, as the buffer's mode has
+/// symbols (`find-tag-default-bounds`).
+fn symbol_bounds(ed: &Editor) -> Option<(usize, usize)> {
+    let (t, pt, mode) = (&ed.cur().text, ed.point(), ed.cur().mode);
+    let sym = |c: char| crate::commands::sexp::symbol_constituent_in(mode, c);
     let mut start = pt;
     for (p, c) in t.chars_before(pt) {
-        if !is_symbol_char(c) {
+        if !sym(c) {
             break;
         }
         start = p;
     }
     let mut end = pt;
     for (p, c) in t.chars_from(pt) {
-        if !is_symbol_char(c) {
+        if !sym(c) {
             break;
         }
         end = p + c.len_utf8();
@@ -273,10 +276,16 @@ fn symbol_bounds(t: &Text, pt: usize) -> Option<(usize, usize)> {
     (start < end).then_some((start, end))
 }
 
+/// The symbol around point, or just before it (`find-tag-default`).
+pub fn symbol_at_point(ed: &Editor) -> Option<String> {
+    let (start, end) = symbol_bounds(ed)?;
+    Some(ed.cur().text.slice_string(start..end))
+}
+
 pub fn isearch_forward_symbol_at_point(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     ed.isearch_mode(true, false, Some(RegexpFunction::Symbol));
     let pt = ed.point();
-    match symbol_bounds(&ed.cur().text, pt) {
+    match symbol_bounds(ed) {
         Some((start, end)) => {
             if start < pt {
                 ed.set_point(start);

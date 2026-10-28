@@ -1,0 +1,28 @@
+{
+  "buffer": "top.txt",
+  "text": "top\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "top.txt",
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "proj/.git/HEAD": "ref: refs/heads/main\n",
+    "proj/.git/objects/.keep": "",
+    "proj/.git/refs/.keep": "",
+    "proj/a.txt": "alpha\n",
+    "top.txt": "top\n"
+  },
+  "minibuffer": {
+    "prompt": "Find file in <dir>/proj/: ",
+    "contents": "",
+    "point": 1
+  }
+}

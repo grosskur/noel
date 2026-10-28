@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use gmacs_text::{Insertion, Match, Regex, Text};
 
 use crate::buffer::{BufferId, Mode};
-use crate::command::{CmdError, CmdResult, PrefixArg};
+use crate::command::{CmdError, PrefixArg};
 use crate::commands::motion::is_word_char_in;
 use crate::editor::{Editor, Input};
 use crate::isearch::{RegexpFunction, char_description, regexp_quote};
@@ -181,11 +181,25 @@ enum Answer {
     ScrollDown,
     ScrollOtherWindow,
     ScrollOtherWindowDown,
+    /// `Y` replacing many buffers: this and all the rest, unasked.
+    AutomaticAll,
+    /// `N` replacing many buffers: on to the next.
+    ExitCurrent,
 }
 
-fn answer(k: Key) -> Option<Answer> {
+/// What a key answers; `multi` when replacing many buffers
+/// (`multi-query-replace-map`).
+fn answer(k: Key, multi: bool) -> Option<Answer> {
     use Answer::*;
-    Some(match k.to_string().as_str() {
+    let k = k.to_string();
+    if multi {
+        match k.as_str() {
+            "Y" => return Some(AutomaticAll),
+            "N" => return Some(ExitCurrent),
+            _ => {}
+        }
+    }
+    Some(match k.as_str() {
         "SPC" | "y" | "Y" => Act,
         "DEL" | "<deletechar>" | "<backspace>" | "n" | "N" => Skip,
         "e" => EditReplacement,
@@ -245,6 +259,19 @@ pub struct Replace {
     pub backward: bool,
     /// Case folding when the caller decided it (isearch's `M-%`).
     pub case_fold: Option<bool>,
+    /// One of many buffers replaced in turn (`C-x p r`), where `Y` and `N`
+    /// answer for the rest too.
+    pub multi: bool,
+}
+
+/// How replacing in one of many buffers ended.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ReplaceOutcome {
+    /// Go on to the next buffer: not quit, or `Y` or `N` answered
+    /// (`perform-replace`'s value).
+    pub go_on: bool,
+    /// `Y`: the rest are replaced unasked.
+    pub all: bool,
 }
 
 /// Whether match `m` is at the word or symbol boundaries a delimited
@@ -315,7 +342,7 @@ impl Editor {
     }
 
     /// `perform-replace`.
-    pub fn perform_replace(&mut self, args: Replace) -> CmdResult {
+    pub fn perform_replace(&mut self, args: Replace) -> Result<ReplaceOutcome, CmdError> {
         let case_fold = args.case_fold.unwrap_or_else(|| {
             let fold = self.get::<s::CaseFoldSearch>();
             if fold {
@@ -357,12 +384,12 @@ impl Editor {
             self.cur_mut().text.remove_marker(m);
         }
         self.replace_highlight = None;
-        let count = result?;
+        let (count, outcome) = result?;
         if self.unread.is_empty() {
             let s = if count == 1 { "" } else { "s" };
             self.message(format!("Replaced {count} occurrence{s}"));
         }
-        Ok(())
+        Ok(outcome)
     }
 
     fn perform_replace_loop(
@@ -372,7 +399,7 @@ impl Editor {
         limit: Option<gmacs_text::MarkerId>,
         nocasify: bool,
         literal: bool,
-    ) -> Result<usize, CmdError> {
+    ) -> Result<(usize, ReplaceOutcome), CmdError> {
         let backward = args.backward;
         // Word and symbol searches check the match's ends too.
         let bounds = args.delimited.map(|f| (f, args.from.as_str()));
@@ -384,6 +411,9 @@ impl Editor {
         let mut query = args.query;
         let mut next_replacement = args.to.clone();
         let mut keep_going = true;
+        // `Y` or `N` answered, replacing many buffers.
+        let mut multi_buffer = false;
+        let mut all = false;
         let mut stack: Vec<StackEntry> = Vec::new();
         let mut count = 0usize;
         let mut again = Again::Accept;
@@ -520,7 +550,7 @@ impl Editor {
                     Some((msg.clone(), vec![(0..msg.len(), "minibuffer-prompt")]));
                 self.needs_redisplay = true;
                 let key = self.read_key(None)?;
-                let Some(a) = answer(key) else {
+                let Some(a) = answer(key, args.multi) else {
                     // Any other key ends the replacing and is read again.
                     keep_going = false;
                     self.unread.push_front(Input::Key(key));
@@ -547,6 +577,11 @@ impl Editor {
                         crate::commands::help::show_help(self, &text);
                     }
                     Answer::Exit => {
+                        keep_going = false;
+                        done = true;
+                    }
+                    Answer::ExitCurrent => {
+                        multi_buffer = true;
                         keep_going = false;
                         done = true;
                     }
@@ -612,7 +647,7 @@ impl Editor {
                         last_was_undo = true;
                         last_was_act_and_show = false;
                     }
-                    Answer::Act | Answer::ActAndExit | Answer::Automatic => {
+                    Answer::Act | Answer::ActAndExit | Answer::Automatic | Answer::AutomaticAll => {
                         if !replaced {
                             let new = replacement(
                                 &next_replacement,
@@ -633,6 +668,11 @@ impl Editor {
                         match a {
                             Answer::Act => update_stack = !last_was_act_and_show,
                             Answer::ActAndExit => keep_going = false,
+                            Answer::AutomaticAll => {
+                                query = false;
+                                multi_buffer = true;
+                                all = true;
+                            }
                             _ => query = false,
                         }
                     }
@@ -755,7 +795,8 @@ impl Editor {
             }
             self.replace_highlight = None;
         }
-        Ok(count)
+        let go_on = (keep_going && !stack.is_empty()) || multi_buffer;
+        Ok((count, ReplaceOutcome { go_on, all }))
     }
 
     /// A message for a second, with a bell (`(ding 'no-terminate)` and

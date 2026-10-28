@@ -1,0 +1,18 @@
+# C-x p r: Y replaces the rest in every file, unasked
+# (C-u 100 C-p C-a, as Emacs puts point back where the window last
+# showed it, which in batch is before the replacing)
+--- file src/a.txt
+foo bar
+foo
+--- file src/b.txt
+a foo
+--- file src/c.txt
+none
+--- file .git/HEAD
+ref: refs/heads/main
+--- file .git/objects/.keep
+<eof>
+--- file .git/refs/.keep
+<eof>
+--- keys
+C-x p r foo RET baz RET Y C-x b a.txt RET C-u 100 C-p C-a

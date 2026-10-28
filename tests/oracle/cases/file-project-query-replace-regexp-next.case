@@ -1,0 +1,16 @@
+# C-x p r: N skips the rest of a file
+--- file src/a.txt
+foo bar
+foo
+--- file src/b.txt
+a foo
+--- file src/c.txt
+none
+--- file .git/HEAD
+ref: refs/heads/main
+--- file .git/objects/.keep
+<eof>
+--- file .git/refs/.keep
+<eof>
+--- keys
+C-x p r foo RET baz RET N y C-x b a.txt RET C-u 100 C-p C-a
