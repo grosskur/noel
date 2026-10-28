@@ -201,7 +201,8 @@ pub fn compilation_start(ed: &mut Editor, command: String, dir: PathBuf) -> CmdR
     let header = format!(
         "-*- mode: compilation; default-directory: {} -*-\nCompilation started at {}\n\n{command}\n",
         prin1_string(&dir_str),
-        crate::display::modeline::current_time_string(),
+        // Without the year, as compile.el takes the time.
+        &crate::display::modeline::current_time_string()[..19],
     );
     {
         let buf = ed.buf_mut(b);
@@ -387,7 +388,7 @@ pub fn sentinel(ed: &mut Editor, p: &Process, status: ExitStatus) {
     };
     let footer = format!(
         "Compilation {word} at {}, duration {duration}\n",
-        crate::display::modeline::current_time_string()
+        &crate::display::modeline::current_time_string()[..19]
     );
     // An escape sequence the output left unfinished is text after all.
     let rest = ed

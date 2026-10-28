@@ -1,0 +1,5 @@
+# After another key in C-x s, the question can still be answered
+--- file t.txt
+one
+--- keys
+x C-x s z y

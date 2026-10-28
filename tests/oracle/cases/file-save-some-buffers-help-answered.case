@@ -1,0 +1,5 @@
+# The help from C-h in C-x s goes away when the questions are over
+--- file t.txt
+one
+--- keys
+x C-x s C-h y

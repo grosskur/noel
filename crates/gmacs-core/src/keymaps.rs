@@ -487,6 +487,17 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     ] {
         bind(km, compilation, k, c);
     }
+    // diff-mode's keys in a read-only buffer, such as `*Diff*`.
+    let diff = km.create("diff-mode-shared-map", Some(special));
+    for (k, c) in [
+        ("n", "diff-hunk-next"),
+        ("p", "diff-hunk-prev"),
+        ("TAB", "diff-hunk-next"),
+        ("S-TAB", "diff-hunk-prev"),
+        ("g", "revert-buffer"),
+    ] {
+        bind(km, diff, k, c);
+    }
     let apropos = km.create("apropos-mode-map", Some(special));
     for (k, c) in [
         ("RET", "apropos-follow"),
@@ -505,6 +516,16 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         bind(km, comps, k, c);
     }
     global
+}
+
+/// The keymap of a minor mode the current buffer has on: diff-mode's
+/// keys in a read-only diff (`diff-mode-read-only`).
+pub fn minor_mode_map(ed: &Editor) -> Option<KeymapId> {
+    let b = ed.cur();
+    if b.mode == Mode::Lang(gmacs_syntax::Lang::Diff) && b.is_read_only() {
+        return ed.keymaps.by_name("diff-mode-shared-map");
+    }
+    None
 }
 
 /// The local keymap of a buffer's major mode.

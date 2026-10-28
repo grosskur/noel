@@ -1,0 +1,20 @@
+{
+  "buffer": "t.txt",
+  "text": "xone\n",
+  "point": 2,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Quit",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*",
+    "*Diff*"
+  ],
+  "files": {
+    "t.txt": "one\n"
+  },
+  "minibuffer": null
+}

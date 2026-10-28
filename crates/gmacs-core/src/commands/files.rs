@@ -308,10 +308,43 @@ fn buffers_to_save(ed: &Editor) -> Vec<BufferId> {
 
 /// `save-some-buffers`. With `all`, saves without asking. When `exiting`
 /// (`C-x C-c`), the prompt is the same; returns how many were saved.
+/// What `C-h` shows while `save-some-buffers` asks (from `map-y-or-n-p`
+/// and `save-some-buffers-action-alist`).
+const SAVE_HELP: &str = "\
+Type SPC or y to save the current buffer;
+DEL or n to skip the current buffer;
+RET or q to skip the current and all remaining buffers;
+C-g to quit (cancel the whole command);
+! to save all remaining buffers;
+C-r to view this buffer;
+C-f to view this buffer and quit;
+d to view changes in this buffer;
+or . (period) to save the current buffer and exit.";
+
 pub fn save_some_buffers_impl(
     ed: &mut Editor,
     all: bool,
-    _exiting: bool,
+    exiting: bool,
+) -> Result<usize, CmdError> {
+    // What the answers show goes away when the questions are over, and
+    // `C-f`'s buffer is then shown in the selected window.
+    let snap = crate::commands::windows::snapshot_windows(ed);
+    let mut switched = None;
+    let result = ask_save_buffers(ed, all, exiting, &mut switched);
+    crate::commands::windows::restore_windows(ed, snap);
+    if let Some(b) = switched
+        && ed.buffers.contains_key(b)
+    {
+        buffers::switch_to_buffer_in_selected(ed, b);
+    }
+    result
+}
+
+fn ask_save_buffers(
+    ed: &mut Editor,
+    all: bool,
+    exiting: bool,
+    switched: &mut Option<BufferId>,
 ) -> Result<usize, CmdError> {
     let bufs = buffers_to_save(ed);
     let mut done = 0;
@@ -354,8 +387,37 @@ pub fn save_some_buffers_impl(
                     ed.clear_message();
                     return Err(CmdError::Quit);
                 }
+                // View this buffer, and ask again.
+                _ if k == Key::ctrl('r') => {
+                    crate::commands::windows::display_buffer(ed, b);
+                    continue;
+                }
+                // View this buffer, and quit.
+                _ if k == Key::ctrl('f') => {
+                    *switched = Some(b);
+                    ed.clear_message();
+                    return Err(CmdError::Quit);
+                }
+                // View the changes, and ask again.
+                (KeyCode::Char('d'), true) => {
+                    let file = ed.buf(b).file.as_ref().unwrap().path.clone();
+                    let dir = ed.cur().default_directory.clone();
+                    let d = crate::commands::diff::diff_no_select(ed, &file, b, dir)?;
+                    crate::commands::windows::display_buffer(ed, d);
+                    continue;
+                }
+                _ if k == Key::ctrl('h') => {
+                    crate::commands::help::show_help(ed, SAVE_HELP);
+                    continue;
+                }
                 _ => {
+                    // The hint shows for a second (`sit-for`), and then the
+                    // question again; a key typed meanwhile answers it.
+                    let hint = "Type C-h for help.";
+                    ed.message(hint);
                     ed.ding();
+                    let until = std::time::Instant::now() + std::time::Duration::from_secs(1);
+                    ed.echo.temp_message = Some((hint.to_string(), until));
                     continue;
                 }
             };
@@ -384,7 +446,7 @@ pub fn save_some_buffers_impl(
     if queried {
         ed.clear_message();
     }
-    if !queried && done == 0 && !_exiting {
+    if !queried && done == 0 && !exiting {
         ed.message("(No files need saving)");
     }
     Ok(done)
@@ -433,6 +495,10 @@ pub fn read_only_mode(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 
 pub fn revert_buffer(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let b = ed.current;
+    // `*Diff*`'s `revert-buffer-function` runs the diff again, unasked.
+    if let Some(r) = crate::commands::diff::revert_diff(ed, b) {
+        return r;
+    }
     let Some(path) = ed.buf(b).file.as_ref().map(|f| f.path.clone()) else {
         return Err(CmdError::user(
             "Buffer does not seem to be associated with any file",

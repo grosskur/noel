@@ -1,0 +1,6 @@
+# d in C-x s shows the buffer's changes and asks again; the diff's
+# window goes away when the questions are over
+--- file t.txt
+one
+--- keys
+x C-x s d y

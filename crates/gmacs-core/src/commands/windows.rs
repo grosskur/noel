@@ -463,6 +463,57 @@ pub fn pop_to_buffer_other_window(ed: &mut Editor, b: BufferId) -> WindowId {
 
 /// `display-buffer`: shows `b` without selecting it. Returns the window
 /// and whether it was newly created.
+/// The windows and what they show, so that what a command displays while
+/// it asks questions can be taken down after (`save-window-excursion`).
+pub struct WindowSnapshot {
+    selected: WindowId,
+    windows: Vec<(WindowId, BufferId, usize, usize, Option<QuitRestore>)>,
+}
+
+pub fn snapshot_windows(ed: &Editor) -> WindowSnapshot {
+    WindowSnapshot {
+        selected: ed.selected,
+        windows: ed
+            .tree
+            .leaves()
+            .into_iter()
+            .map(|w| {
+                let win = ed.win(w);
+                (
+                    w,
+                    win.buffer,
+                    ed.window_start(w),
+                    ed.window_point(w),
+                    win.quit_restore,
+                )
+            })
+            .collect(),
+    }
+}
+
+/// Puts the windows back as `snap` found them: windows made since are
+/// deleted, and the others show their buffers again where they did.
+pub fn restore_windows(ed: &mut Editor, snap: WindowSnapshot) {
+    for w in ed.tree.leaves() {
+        if !snap.windows.iter().any(|&(s, ..)| s == w) {
+            let _ = delete_window_internal(ed, w);
+        }
+    }
+    for (w, b, start, point, quit) in snap.windows {
+        if !ed.windows.contains_key(w) || !ed.buffers.contains_key(b) {
+            continue;
+        }
+        ed.set_window_buffer(w, b);
+        let len = ed.buf(b).len();
+        ed.set_window_start(w, start.min(len));
+        ed.set_window_point(w, point.min(len));
+        ed.win_mut(w).quit_restore = quit;
+    }
+    if ed.windows.contains_key(snap.selected) && ed.selected != snap.selected {
+        ed.select_window(snap.selected);
+    }
+}
+
 pub fn display_buffer(ed: &mut Editor, b: BufferId) -> (WindowId, bool) {
     if let Some(w) = ed.windows_showing(b).into_iter().next() {
         return (w, false);

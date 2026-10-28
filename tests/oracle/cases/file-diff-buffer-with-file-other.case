@@ -1,0 +1,7 @@
+# diff-buffer-with-file can diff another buffer, named in the prompt
+--- file a.txt
+a
+--- file b.txt
+b
+--- keys
+x C-x C-f b.txt RET M-x diff-buffer-with-file RET a.txt RET

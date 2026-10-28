@@ -1,0 +1,3 @@
+# diff-buffer-with-file in a buffer without a file says so
+--- keys
+M-x diff-buffer-with-file RET RET

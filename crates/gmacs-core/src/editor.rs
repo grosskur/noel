@@ -191,6 +191,9 @@ pub struct Editor {
     /// The roots of the projects `C-x p f` has used this session, most
     /// recent first (Emacs's `project--list`, which gmacs doesn't save).
     pub known_projects: Vec<PathBuf>,
+    /// The `*Diff*` buffer and what it compares, so `revert-buffer` there
+    /// runs the diff again.
+    pub diff_source: Option<(BufferId, crate::commands::diff::DiffSource)>,
     /// `shell-command-saved-pos`: where point goes in a shell command's
     /// output buffer when the command is done, newest first.
     pub shell_command_saved_pos: Vec<(BufferId, usize)>,
@@ -343,6 +346,7 @@ impl Editor {
             next_error_highlight: None,
             projects: HashMap::new(),
             known_projects: Vec::new(),
+            diff_source: None,
             shell_command_saved_pos: Vec::new(),
             help_form: None,
             last_isearch_case_fold: None,
@@ -1161,8 +1165,9 @@ impl Editor {
             && let Some(m) = &self.mini
         {
             maps.push(m.keymap);
-        } else if let Some(m) = crate::keymaps::mode_map(self, self.cur().mode) {
-            maps.push(m);
+        } else {
+            maps.extend(crate::keymaps::minor_mode_map(self));
+            maps.extend(crate::keymaps::mode_map(self, self.cur().mode));
         }
         maps.push(self.global_map);
         maps

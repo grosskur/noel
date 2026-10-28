@@ -1,0 +1,7 @@
+# C-f in C-x s switches to the buffer asked about and quits
+--- file a.txt
+a
+--- file b.txt
+b
+--- keys
+x C-x C-f b.txt RET y C-x b RET C-x s n C-f

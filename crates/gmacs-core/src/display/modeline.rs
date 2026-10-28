@@ -179,8 +179,8 @@ fn load_average() -> Option<f64> {
     s.split_whitespace().next()?.parse().ok()
 }
 
-/// The local time as `current-time-string` writes it, without the year:
-/// `Mon Oct 26 10:00:00`.
+/// The local time as `current-time-string` writes it:
+/// `Mon Oct 26 10:00:00 2026`.
 pub fn current_time_string() -> String {
     const DAYS: [&str; 7] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     const MONTHS: [&str; 12] = [
@@ -194,13 +194,14 @@ pub fn current_time_string() -> String {
     // SAFETY: localtime_r writes into `tm`, which we own.
     unsafe { libc::localtime_r(&now, &mut tm) };
     format!(
-        "{} {} {:>2} {:02}:{:02}:{:02}",
+        "{} {} {:>2} {:02}:{:02}:{:02} {}",
         DAYS[tm.tm_wday.clamp(0, 6) as usize],
         MONTHS[tm.tm_mon.clamp(0, 11) as usize],
         tm.tm_mday,
         tm.tm_hour,
         tm.tm_min,
-        tm.tm_sec
+        tm.tm_sec,
+        tm.tm_year + 1900
     )
 }
 

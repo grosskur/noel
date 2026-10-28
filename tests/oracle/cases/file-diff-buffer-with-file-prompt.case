@@ -1,0 +1,5 @@
+# M-x diff-buffer-with-file asks for a buffer, offering the current one
+--- file t.txt
+one
+--- keys
+M-x diff-buffer-with-file RET

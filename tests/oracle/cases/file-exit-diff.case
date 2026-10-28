@@ -1,0 +1,5 @@
+# d in C-x C-c shows the changes too, and C-g then cancels the exit
+--- file t.txt
+one
+--- keys
+x C-x C-c d C-g

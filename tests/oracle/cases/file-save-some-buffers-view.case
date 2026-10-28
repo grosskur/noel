@@ -1,0 +1,8 @@
+# C-r in C-x s shows the buffer and asks again; its window goes away
+# when the questions are over
+--- file a.txt
+a
+--- file b.txt
+b
+--- keys
+x C-x C-f b.txt RET C-x s C-r n

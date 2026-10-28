@@ -5,6 +5,7 @@ pub mod buffers;
 pub mod comment;
 pub mod control;
 pub mod dabbrev;
+pub mod diff;
 pub mod edit;
 pub mod files;
 pub mod fill;
@@ -38,6 +39,7 @@ pub fn register_all(c: &mut Commands) {
         undo::commands(),
         control::commands(),
         files::commands(),
+        diff::commands(),
         project::commands(),
         crate::format::commands(),
         buffers::commands(),

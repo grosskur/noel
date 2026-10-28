@@ -1,0 +1,6 @@
+# diff-buffer-with-file shows the buffer's changes in *Diff* in another
+# window, leaving the selected window as it was
+--- file t.txt
+one
+--- keys
+x M-x diff-buffer-with-file RET RET
