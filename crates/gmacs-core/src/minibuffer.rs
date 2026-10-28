@@ -4,6 +4,8 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
+use gmacs_text::{Insertion, MarkerId};
+
 use crate::buffer::{BufferKind, Mode};
 use crate::command::{CmdError, CmdResult};
 use crate::completion::{self, Table, Try};
@@ -12,6 +14,14 @@ use crate::key::{Key, KeyCode};
 use crate::keymap::KeymapId;
 use crate::settings::s;
 use crate::window::WindowId;
+
+/// Where the first character of a minibuffer input came from, if it is
+/// still there: the input it started with, or a history element.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum InputOrigin {
+    Initial,
+    History(String),
+}
 
 /// Separate history lists, as Emacs keeps them per kind of input.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -109,6 +119,10 @@ pub struct MiniState {
     pub last_tab_state: Option<(u64, usize)>,
     /// The candidate selected in `*Completions*` with `M-<down>`.
     pub selected_candidate: Option<usize>,
+    /// A marker after the first character of the initial input or of the
+    /// history element last taken, and that offset: while the character
+    /// stays, the input keeps where it came from.
+    first_char: Option<(MarkerId, usize)>,
     pub candidates: Vec<String>,
     /// Where point goes after inserting a history element
     /// (`minibuffer-temporary-goal-position`): `Some(0)` if point was at
@@ -209,6 +223,7 @@ impl Editor {
         let saved_selected = self.selected;
         let mb = self.minibuffer;
         self.buf_mut(mb).set_contents(&opts.initial);
+        let first_char = self.mark_first_char(&opts.initial);
         let len = self.buf(mb).len();
         self.buf_mut(mb).text.set_point(len);
         self.buf_mut(mb).text.set_undo_enabled(true);
@@ -230,6 +245,7 @@ impl Editor {
             selected_candidate: None,
             candidates: Vec::new(),
             history_goal: None,
+            first_char,
         });
         self.update_shadow();
         self.echo.message = None;
@@ -251,12 +267,23 @@ impl Editor {
         self.hide_completions();
         let contents = self.buf(mb).contents();
         let history = self.mini.as_ref().and_then(|m| m.history);
-        // The history element the input was last taken from, which Emacs
-        // keeps the text properties of.
-        self.last_history_element = self.mini.as_ref().and_then(|m| {
-            let pos = usize::try_from(m.history_pos).ok()?.checked_sub(1)?;
-            self.histories.get(m.history?).get(pos).cloned()
+        // Where the input's first character came from, which Emacs keeps
+        // the text properties of.
+        self.last_input_origin = self.mini.as_ref().and_then(|m| {
+            let (mark, at) = m.first_char?;
+            if self.buf(mb).text.marker_pos(mark) != at {
+                return None;
+            }
+            match usize::try_from(m.history_pos).ok()? {
+                0 => Some(InputOrigin::Initial),
+                pos => Some(InputOrigin::History(
+                    self.histories.get(m.history?).get(pos - 1)?.clone(),
+                )),
+            }
         });
+        if let Some((mark, _)) = self.mini.as_ref().and_then(|m| m.first_char) {
+            self.buf_mut(mb).text.remove_marker(mark);
+        }
         self.mini = None;
         self.buf_mut(mb).set_contents("");
         self.echo.minibuffer_message = None;
@@ -570,6 +597,17 @@ impl Editor {
 
     pub fn minibuffer_contents(&self) -> String {
         self.buf(self.minibuffer).contents()
+    }
+
+    /// A marker in the minibuffer after the first character of `s`, which
+    /// it starts with, and that offset.
+    fn mark_first_char(&mut self, s: &str) -> Option<(MarkerId, usize)> {
+        let at = s.chars().next()?.len_utf8();
+        let mb = self.minibuffer;
+        Some((
+            self.buf_mut(mb).text.add_marker(at, Insertion::StayBefore),
+            at,
+        ))
     }
 
     pub fn set_minibuffer_contents(&mut self, s: &str) {
@@ -933,6 +971,20 @@ impl Editor {
         };
         let goal = self.mini.as_ref().and_then(|m| m.history_goal);
         self.set_minibuffer_contents(&text);
+        // A history element's text keeps where it came from; the input
+        // returned to (Emacs's `minibuffer-text-before-history`) doesn't.
+        let mb = self.minibuffer;
+        if let Some((mark, _)) = self.mini.as_mut().and_then(|m| m.first_char.take()) {
+            self.buf_mut(mb).text.remove_marker(mark);
+        }
+        let first_char = if pos > 0 {
+            self.mark_first_char(&text)
+        } else {
+            None
+        };
+        if let Some(m) = &mut self.mini {
+            m.first_char = first_char;
+        }
         if let Some(g) = goal {
             let mb = self.minibuffer;
             let p = g.min(self.buf(mb).len());

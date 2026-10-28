@@ -478,3 +478,90 @@ fn text() {
 fn text_unbalanced() {
     check("text-unbalanced.txt", None);
 }
+
+/// A heredoc's body is in a string from its first character, as Emacs's
+/// string fence is the newline before it, even when that character is a
+/// quote, and after a `<<-` heredoc's tabs.
+#[test]
+fn a_heredoc_body_is_a_string_from_its_first_character() {
+    for (source, first) in [
+        ("cat <<EOF\nplain\nEOF\n", "plain"),
+        ("cat <<EOF\n{\"a\": 1}\nEOF\n", "{\"a\""),
+        ("cat <<-EOF\n\t\"x\"\n\tEOF\n", "\"x\""),
+        ("cat <<EOF\n\"q\"\nEOF\n", "\"q\""),
+    ] {
+        let text = Text::from_str(source);
+        let mut p = tree_sitter::Parser::new();
+        p.set_language(&Lang::Bash.grammar()).unwrap();
+        let tree = p.parse(source, None).unwrap();
+        let s = Structure::new(&text, Some(&tree), Some(Lang::Bash));
+        let pos = source.find(first).unwrap();
+        assert_eq!(s.context_at(pos), Context::String, "{source:?}");
+        assert_eq!(s.context_at(pos + 1), Context::String, "{source:?}");
+        // The `<<EOF` line is code.
+        assert_eq!(s.context_at(2), Context::Code, "{source:?}");
+    }
+}
+
+/// `literal_segments`, one walk of the tree, says what `context_at` does
+/// at every position of the samples.
+#[test]
+fn literal_segments_agree_with_context_at() {
+    let samples = [
+        ("bash.sh", Lang::Bash),
+        ("c.c", Lang::C),
+        ("go.go", Lang::Go),
+        ("go-unbalanced.go", Lang::Go),
+        ("javascript.js", Lang::JavaScript),
+        ("json.json", Lang::Json),
+        ("python.py", Lang::Python),
+        ("rust.rs", Lang::Rust),
+        ("toml.toml", Lang::Toml),
+        ("typescript.ts", Lang::TypeScript),
+        ("yaml.yaml", Lang::Yaml),
+    ];
+    let heredocs =
+        "f() {\n  cat <<EOF\n\"q\" $x ${y} $(z)\nEOF\n  cat <<-EOF\n\tx\n\tEOF\n}\n# done\n";
+    let mut sources: Vec<(String, Lang)> = samples
+        .iter()
+        .map(|&(f, l)| (std::fs::read_to_string(format!("{DIR}{f}")).unwrap(), l))
+        .collect();
+    sources.push((heredocs.to_string(), Lang::Bash));
+    // And the imenu samples, in more languages.
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../");
+    let list = std::fs::read_to_string(format!("{root}tests/imenu/samples.txt")).unwrap();
+    for line in list
+        .lines()
+        .filter(|l| !l.starts_with('#') && !l.trim().is_empty())
+    {
+        let path = std::path::Path::new(root).join(line.split_whitespace().next().unwrap());
+        let source = std::fs::read_to_string(&path).unwrap();
+        let first = source.lines().next().unwrap_or("");
+        if let gmacs_syntax::Detected::Lang(l) = gmacs_syntax::detect(&path, first) {
+            sources.push((source, l));
+        }
+    }
+    for (source, lang) in sources {
+        let text = Text::from_str(&source);
+        let mut p = tree_sitter::Parser::new();
+        p.set_language(&lang.grammar()).unwrap();
+        let tree = p.parse(&source, None).unwrap();
+        let s = Structure::new(&text, Some(&tree), Some(lang));
+        let segments = s.literal_segments();
+        for w in segments.windows(2) {
+            assert!(w[0].0.end <= w[1].0.start, "{lang:?}: {w:?}");
+        }
+        for pos in (0..=source.len()).filter(|&p| source.is_char_boundary(p)) {
+            let found = segments
+                .iter()
+                .find(|(r, _)| r.contains(&pos))
+                .map_or(Context::Code, |&(_, c)| c);
+            assert_eq!(
+                found,
+                s.context_at(pos),
+                "{lang:?} at {pos}: {:?}",
+                &source[pos.saturating_sub(10)..pos]
+            );
+        }
+    }
+}

@@ -1,0 +1,10 @@
+# C-M-u from the first character of a heredoc body
+--- file t.sh
+f() {
+  cat <<EOF
+<point>hello world
+EOF
+}
+--- mode sh-mode
+--- keys
+C-M-u

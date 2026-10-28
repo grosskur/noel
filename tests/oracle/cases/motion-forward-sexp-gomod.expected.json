@@ -1,0 +1,19 @@
+{
+  "buffer": "go.mod",
+  "text": "module example.com/foo-bar\n\nrequire golang.org/x/net v0.0.0-2020+incompatible\n",
+  "point": 43,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "go.mod",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "go.mod": "module example.com/foo-bar\n\nrequire golang.org/x/net v0.0.0-2020+incompatible\n"
+  },
+  "minibuffer": null
+}

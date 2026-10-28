@@ -1,0 +1,19 @@
+{
+  "buffer": "main.tf",
+  "text": "resource \"a\" \"b\" {\n  count = var.n > 0 ? var.n*2 : 1\n}\n",
+  "point": 47,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "main.tf",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "main.tf": "resource \"a\" \"b\" {\n  count = var.n > 0 ? var.n*2 : 1\n}\n"
+  },
+  "minibuffer": null
+}

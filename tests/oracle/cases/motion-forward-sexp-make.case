@@ -1,0 +1,6 @@
+# C-M-f over make words
+--- file Makefile
+all: <point>$(CC) -o foo.o src/a+b.c x=y
+--- mode makefile-gmake-mode
+--- keys
+C-M-f C-M-f C-M-f C-M-f C-M-f C-M-f

@@ -1,0 +1,5 @@
+# M-e M-p, then the string retyped with the same first character
+--- file t.txt
+foxy fox
+--- keys
+M-s w fox RET M-< C-s M-e M-p C-a C-k f o RET RET

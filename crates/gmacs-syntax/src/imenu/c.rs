@@ -10,10 +10,13 @@
 //! other than `;` or `(`. A name at the left margin followed by its
 //! parameters on the same line counts too (`main()`, or a macro such as
 //! `DEFUN (...)`). A definition whose return type has parentheses, as
-//! `__attribute__((unused))` does, isn't found, as in CC Mode. CC Mode,
-//! searching backward, also misses a definition whose parameters hold a
-//! line that looks like the start of one, as a `DEFUN`'s doc string can;
-//! gmacs doesn't.
+//! `__attribute__((unused))` does, isn't found, as in CC Mode.
+//!
+//! CC Mode also takes a name after an opening parenthesis, the last one
+//! before a parenthesis rather than the first, and statements like `if`
+//! at the left margin; and, searching backward, misses a definition whose
+//! parameters hold a line that looks like the start of one, as a
+//! `DEFUN`'s doc string can. gmacs doesn't.
 
 use gmacs_text::Text;
 
@@ -25,8 +28,49 @@ use super::generic::{Menus, code_lines};
 const FUNCTION: usize = 0;
 const CLASS: usize = 1;
 
-/// How far to look for the end of a definition's head.
+/// How far to look for the end of a definition's head, in bytes, and in
+/// lines for its parameters.
 const LIMIT: usize = 4096;
+const LINES: usize = 50;
+
+/// Finds the first `)` from a position, remembering how far it looked,
+/// so that the lines of a long stretch without one don't each look
+/// through it again.
+#[derive(Default)]
+struct Closer {
+    /// No `)` is in `lo..hi`, but for `at`, which ends it.
+    lo: usize,
+    hi: usize,
+    at: Option<usize>,
+}
+
+impl Closer {
+    fn find(&mut self, t: &Text, from: usize) -> Option<usize> {
+        let limit = from + LIMIT;
+        if self.lo <= from && from < self.hi {
+            match self.at {
+                Some(c) => return (c < limit).then_some(c),
+                None => return self.scan(t, self.lo, self.hi, limit),
+            }
+        }
+        self.scan(t, from, from, limit)
+    }
+
+    /// Looks from `start` to `limit`, knowing there is none in `lo..start`.
+    fn scan(&mut self, t: &Text, lo: usize, start: usize, limit: usize) -> Option<usize> {
+        let at = t
+            .chars_from(start)
+            .take_while(|&(p, _)| p < limit)
+            .find(|&(_, c)| c == ')')
+            .map(|(p, _)| p);
+        *self = Closer {
+            lo,
+            hi: at.map_or(limit.min(t.len()), |p| p + 1),
+            at,
+        };
+        at
+    }
+}
 
 /// Words that start statements, which a badly indented one could put at
 /// the left margin.
@@ -37,11 +81,15 @@ const KEYWORDS: &[&str] = &[
 pub fn index(s: &Structure) -> Vec<Entry> {
     let mut menus = Menus::new(&[None, Some("Class")]);
     let t = s.text;
-    for (start, line) in code_lines(s) {
+    let mut closer = Closer::default();
+    // Definitions and structs start at the left margin.
+    let candidate = |l: &str| l.starts_with(|c: char| c.is_alphanumeric() || c == '_');
+    for (start, line) in code_lines(s, candidate) {
         if let Some(name) = struct_name(t, start, &line) {
             menus.add(s, CLASS, name, start);
         }
-        let found = margin_function(t, start, &line).or_else(|| function(t, start, &line));
+        let found =
+            margin_function(t, start, &line, &mut closer).or_else(|| function(t, start, &line));
         if let Some((name, pos)) = found
             && !KEYWORDS.contains(&name.as_str())
         {
@@ -90,8 +138,11 @@ fn definition_follows(t: &Text, open: usize) -> bool {
     }
     let mut depth = 0;
     let mut close = None;
+    let mut lines = 0;
     for (p, c) in t.chars_from(first).take(LIMIT) {
         match c {
+            '\n' if lines == LINES => return false,
+            '\n' => lines += 1,
             '(' if depth == 0 => depth = 1,
             '(' => return false,
             ')' if depth == 1 => depth = 0,
@@ -147,7 +198,7 @@ fn function(t: &Text, start: usize, line: &str) -> Option<(String, usize)> {
         return None;
     }
     // Only the character before the name may be a newline.
-    if prefix[..prefix.len() - 1].contains('\n') {
+    if prefix.find('\n').is_some_and(|i| i + 1 < prefix.len()) {
         return None;
     }
     if !definition_follows(t, open) {
@@ -163,7 +214,12 @@ fn function(t: &Text, start: usize, line: &str) -> Option<(String, usize)> {
 
 /// A name at the left margin followed by its parameters on the line, as
 /// in `main() {` or `DEFUN (...)`, then something other than `;` or `(`.
-fn margin_function(t: &Text, start: usize, line: &str) -> Option<(String, usize)> {
+fn margin_function(
+    t: &Text,
+    start: usize,
+    line: &str,
+    closer: &mut Closer,
+) -> Option<(String, usize)> {
     if !line.starts_with(ident_start) {
         return None;
     }
@@ -178,11 +234,7 @@ fn margin_function(t: &Text, start: usize, line: &str) -> Option<(String, usize)
     }
     // The parameters run to the first `)`, perhaps lines later.
     let from = open + 1 + (rest.len() - args.len());
-    let close = t
-        .chars_from(from)
-        .take(LIMIT)
-        .find(|&(_, c)| c == ')')
-        .map(|(p, _)| p)?;
+    let close = closer.find(t, from)?;
     let after = t
         .chars_from(close + 1)
         .find(|&(_, c)| c != ' ' && c != '\t')

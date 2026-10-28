@@ -1,0 +1,10 @@
+# C-M-f from the first character of a <<- heredoc body
+--- file t.sh
+if true; then
+	cat <<-EOF
+	<point>hello world
+	EOF
+fi
+--- mode sh-mode
+--- keys
+C-M-f

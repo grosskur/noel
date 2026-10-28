@@ -215,9 +215,8 @@ pub struct Editor {
     /// The word or symbol search each string `M-%` in isearch put in the
     /// query-replace history came from, kept as its properties in Emacs.
     pub query_replace_props: HashMap<String, crate::isearch::RegexpFunction>,
-    /// The history element the last minibuffer input was taken from, if
-    /// the input ended at one.
-    pub last_history_element: Option<String>,
+    /// Where the last minibuffer input's first character came from.
+    pub last_input_origin: Option<crate::minibuffer::InputOrigin>,
     /// The windows saved while a command asks questions.
     pub window_snapshots: Vec<crate::commands::windows::WindowSnapshot>,
     /// The transient map that was active when the current command's keys
@@ -365,7 +364,7 @@ impl Editor {
             query_replace_defaults: Vec::new(),
             search_props: HashMap::new(),
             query_replace_props: HashMap::new(),
-            last_history_element: None,
+            last_input_origin: None,
             window_snapshots: Vec::new(),
             used_transient_map: None,
             loop_exit: None,

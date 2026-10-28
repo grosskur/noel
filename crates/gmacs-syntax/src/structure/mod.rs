@@ -223,6 +223,22 @@ impl<'a> Structure<'a> {
                 }
             };
             match region.kind {
+                // A heredoc's body, which has no quotes, is left backward
+                // at the newline before it, where Emacs puts the string's
+                // fence, and forward past its end marker.
+                RegionKind::Inside {
+                    node,
+                    comment: false,
+                } if syntax::heredoc_body(node) => {
+                    p = if inc < 0 {
+                        node.start_byte().saturating_sub(1)
+                    } else {
+                        node.next_sibling()
+                            .filter(|s| s.kind() == "heredoc_end")
+                            .map_or(node.end_byte(), |s| s.end_byte())
+                    };
+                    left -= inc;
+                }
                 RegionKind::Inside {
                     node,
                     comment: false,

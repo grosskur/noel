@@ -1,0 +1,6 @@
+# C-M-f in JSON
+--- file t.json
+{"k": [1.5e+3, -2, true], "x": "a-b"}
+--- mode json-mode
+--- keys
+C-f C-f C-f C-f C-f C-f C-M-f C-M-f C-M-f

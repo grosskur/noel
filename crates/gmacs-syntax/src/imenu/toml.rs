@@ -19,7 +19,8 @@ const TABLE: usize = 1;
 
 pub fn index(s: &Structure) -> Vec<Entry> {
     let mut menus = Menus::new(&[Some("Parameters"), None]);
-    for (start, line) in code_lines(s) {
+    let candidate = |l: &str| l.contains('=') || l.trim_start().starts_with('[');
+    for (start, line) in code_lines(s, candidate) {
         let body = line.trim_start_matches([' ', '\t']);
         if let Some(eq) = body
             .char_indices()

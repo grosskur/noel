@@ -1,0 +1,10 @@
+# C-M-u twice from the start of a heredoc body, which is inside it
+--- file t.sh
+f() {
+  cat <<EOF
+<point>hello world
+EOF
+}
+--- mode sh-mode
+--- keys
+C-M-u C-M-u

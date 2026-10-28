@@ -1,0 +1,10 @@
+# C-u 2 C-M-u from inside a heredoc body leaves it, then the function's braces
+--- file t.sh
+f() {
+  cat <<EOF
+hello wo<point>rld
+EOF
+}
+--- mode sh-mode
+--- keys
+C-u 2 C-M-u

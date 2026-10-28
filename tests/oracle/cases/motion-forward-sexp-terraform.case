@@ -1,0 +1,8 @@
+# C-M-f in Terraform
+--- file main.tf
+resource "a" "b" {
+  count = var.n > 0 ? var.n*2 : 1
+}
+--- mode terraform-mode
+--- keys
+C-n C-a C-M-f C-M-f C-M-f C-M-f C-M-f C-M-f C-M-f

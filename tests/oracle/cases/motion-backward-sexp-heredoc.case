@@ -1,0 +1,10 @@
+# C-M-b from the first character of a heredoc body
+--- file t.sh
+x=1
+cat <<EOF
+<point>hello world
+EOF
+echo done
+--- mode sh-mode
+--- keys
+C-M-b

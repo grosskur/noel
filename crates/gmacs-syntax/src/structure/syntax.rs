@@ -13,8 +13,8 @@ use std::ops::Range;
 
 use tree_sitter::Node;
 
-use super::Structure;
 use super::kinds::Kinds;
+use super::{Context, Structure};
 use crate::Lang;
 
 /// What a character is to the scanner.
@@ -187,12 +187,12 @@ impl<'a> Structure<'a> {
     /// first character.
     pub(super) fn enclosing(&self, pos: usize) -> Option<(Node<'a>, Enclosing)> {
         let (tree, kinds) = self.syntax()?;
-        let mut d = tree.root_node().descendant_for_byte_range(pos, pos);
+        let heredocs = matches!(self.lang, Some(Lang::Bash | Lang::Dockerfile));
+        let mut d = heredocs
+            .then(|| tree.root_node().descendant_for_byte_range(pos, pos))
+            .flatten();
         while let Some(n) = d.filter(|n| n.start_byte() == pos && pos < n.end_byte()) {
-            if n.kind().starts_with("heredoc")
-                && kinds.string(n)
-                && self.inside(n, false).start == pos
-            {
+            if heredoc_body(n) && kinds.string(n) {
                 return Some((n, Enclosing::String));
             }
             d = n.parent();
@@ -220,6 +220,86 @@ impl<'a> Structure<'a> {
         // At the end of a line comment.
         let n = self.comment_at(self.text.prev_char_pos(pos))?;
         (pos > 0 && n.end_byte() == pos && self.line_comment(n)).then_some((n, Enclosing::Comment))
+    }
+
+    /// The parts of the text in strings and comments, in order and apart,
+    /// with which they are, as `context_at` finds them: one walk of the
+    /// tree for many positions, where `context_at` searches it from the
+    /// root for each, which in a deeply nested tree takes long.
+    pub fn literal_segments(&self) -> Vec<(Range<usize>, Context)> {
+        let Some((tree, kinds)) = self.syntax() else {
+            return Vec::new();
+        };
+        let mut out = Vec::new();
+        // The strings and interpolations entered, by their ends: for a
+        // string, where its text ends; an interpolation in one is code.
+        let mut stack: Vec<(usize, Option<usize>)> = Vec::new();
+        // The start of the string text being collected.
+        let mut open: Option<usize> = None;
+        let close = |out: &mut Vec<_>, open: &mut Option<usize>, end: usize| {
+            if let Some(s) = open.take()
+                && s < end
+            {
+                out.push((s..end, Context::String));
+            }
+        };
+        let mut cur = tree.walk();
+        loop {
+            let n = cur.node();
+            // Leave what ended before `n`.
+            while let Some(&(end, text_end)) = stack.last() {
+                if end > n.start_byte() {
+                    break;
+                }
+                stack.pop();
+                match text_end {
+                    Some(hi) => close(&mut out, &mut open, hi),
+                    // Back in the string the interpolation is in.
+                    None => open = Some(end),
+                }
+            }
+            let in_string = matches!(stack.last(), Some((_, Some(_))));
+            let mut descend = true;
+            if !n.is_named() {
+                // Delimiters and other tokens.
+            } else if in_string && kinds.interpolation(n) {
+                close(&mut out, &mut open, n.start_byte() + 1);
+                stack.push((n.end_byte(), None));
+            } else if !in_string && kinds.string(n) {
+                let r = self.inside(n, false);
+                let lo = if heredoc_body(n) {
+                    n.start_byte()
+                } else {
+                    r.start.max(n.start_byte() + 1)
+                };
+                let hi = (r.end + 1).min(n.end_byte());
+                if lo < hi {
+                    open = Some(lo);
+                    stack.push((n.end_byte(), Some(hi)));
+                }
+            } else if !in_string && kinds.comment(n) {
+                let lo = self.inside(n, true).start.max(n.start_byte() + 1);
+                let hi = n.end_byte() + usize::from(self.line_comment(n));
+                if lo < hi {
+                    out.push((lo..hi, Context::Comment));
+                }
+                descend = false;
+            }
+            if descend && cur.goto_first_child() {
+                continue;
+            }
+            while !cur.goto_next_sibling() {
+                if !cur.goto_parent() {
+                    while let Some((end, text_end)) = stack.pop() {
+                        match text_end {
+                            Some(hi) => close(&mut out, &mut open, hi),
+                            None => open = Some(end),
+                        }
+                    }
+                    return out;
+                }
+            }
+        }
     }
 
     /// The region a scan from `pos` happens in.
@@ -312,6 +392,12 @@ impl<'a> Structure<'a> {
         let last = n
             .child(n.child_count().saturating_sub(1))
             .filter(|c| c.end_byte() == end && c.start_byte() > start && delimiter(*c));
+        // A heredoc's body is string from its start, up to an end marker
+        // inside it (a Dockerfile's): its quotes are text.
+        if heredoc_body(n) {
+            let hi = last.map_or(end, |c| c.start_byte());
+            return start..hi.max(start);
+        }
         let quote = |c: char| matches!(c, '"' | '\'' | '`');
         let lo = match first {
             Some(c) => c.end_byte(),
@@ -335,6 +421,12 @@ impl<'a> Structure<'a> {
         };
         lo..hi.max(lo)
     }
+}
+
+/// Whether `n` is a heredoc's body, which has no quotes of its own: a
+/// shell script's or a Dockerfile's.
+pub(super) fn heredoc_body(n: Node) -> bool {
+    matches!(n.kind(), "heredoc_body" | "heredoc_block")
 }
 
 /// A run of text that the scanner treats one way.

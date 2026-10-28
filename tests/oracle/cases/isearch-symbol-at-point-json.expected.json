@@ -1,0 +1,19 @@
+{
+  "buffer": "t.json",
+  "text": "{\"a-b\": 1, \"a\": 2, \"b\": \"a-b\", \"c\": \"x/a-b.y\"}\n",
+  "point": 29,
+  "mark": 4,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark saved where search started",
+  "buffers": [
+    "t.json",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.json": "{\"a-b\": 1, \"a\": 2, \"b\": \"a-b\", \"c\": \"x/a-b.y\"}\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,6 @@
+# M-% with M-p then the string retyped, after isearch M-% put a word search in the history
+--- file t.txt
+foo food
+foo food
+--- keys
+C-s M-s w foo M-% bar RET ! M-< M-% M-p C-a C-k f o o RET x RET !

@@ -1,0 +1,7 @@
+# M-e, retyping the string with its first character, after C-s C-s
+# took a word search and M-r M-r turned word search off: the typed
+# string doesn't carry the ring's word search
+--- file t.txt
+foxy fox
+--- keys
+M-s w fox RET M-< C-s C-s M-r M-r M-e C-a C-k f o RET RET

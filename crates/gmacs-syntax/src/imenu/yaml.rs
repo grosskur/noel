@@ -8,7 +8,7 @@ use super::generic::{Menus, code_lines};
 
 pub fn index(s: &Structure) -> Vec<Entry> {
     let mut menus = Menus::new(&[None]);
-    for (start, line) in code_lines(s) {
+    for (start, line) in code_lines(s, |l| l.contains(':')) {
         let body = line.strip_prefix(':').unwrap_or(&line);
         let end = body
             .find(|c: char| !(c.is_ascii_alphabetic() || c == '_' || c == '-'))

@@ -1,0 +1,21 @@
+{
+  "buffer": "t.txt",
+  "text": "bar xd\nbar xd\n",
+  "point": 13,
+  "mark": 1,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "foo → bar"
+  ],
+  "message": "Replaced 2 occurrences",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "foo food\nfoo food\n"
+  },
+  "minibuffer": null
+}

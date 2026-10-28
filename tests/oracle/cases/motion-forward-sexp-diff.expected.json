@@ -1,0 +1,19 @@
+{
+  "buffer": "t.diff",
+  "text": "@@ -1 +1 @@\n-foo-bar baz\n+foo<=bar|x&y\n",
+  "point": 40,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.diff",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.diff": "@@ -1 +1 @@\n-foo-bar baz\n+foo<=bar|x&y\n"
+  },
+  "minibuffer": null
+}

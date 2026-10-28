@@ -1,0 +1,19 @@
+{
+  "buffer": "t.sh",
+  "text": "x=1\ncat <<EOF\nhello world\nEOF\necho done\n",
+  "point": 15,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No previous sexp",
+  "buffers": [
+    "t.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.sh": "x=1\ncat <<EOF\nhello world\nEOF\necho done\n"
+  },
+  "minibuffer": null
+}

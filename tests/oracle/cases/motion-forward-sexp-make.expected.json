@@ -1,0 +1,19 @@
+{
+  "buffer": "Makefile",
+  "text": "all: $(CC) -o foo.o src/a+b.c x=y\n",
+  "point": 30,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "Makefile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Makefile": "all: $(CC) -o foo.o src/a+b.c x=y\n"
+  },
+  "minibuffer": null
+}

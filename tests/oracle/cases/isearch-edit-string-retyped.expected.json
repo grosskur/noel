@@ -1,0 +1,21 @@
+{
+  "buffer": "t.txt",
+  "text": "foxy fox\n",
+  "point": 8,
+  "mark": 1,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [
+    "fox"
+  ],
+  "message": "Mark saved where search started",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "foxy fox\n"
+  },
+  "minibuffer": null
+}

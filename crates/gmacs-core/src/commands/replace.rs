@@ -8,7 +8,7 @@ use crate::cmd;
 use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
 use crate::editor::Editor;
 use crate::isearch::{RegexpFunction, char_description};
-use crate::minibuffer::{HistKind, ReadOpts, format_prompt};
+use crate::minibuffer::{HistKind, InputOrigin, ReadOpts, format_prompt};
 use crate::replace::{Replace, prefix_flags};
 use crate::settings::s;
 
@@ -178,7 +178,7 @@ pub fn read_args(
     let result = ed.read_from_minibuffer(&full_prompt, opts);
     ed.histories.lists.remove(&HistKind::QueryReplaceFrom);
     let from = result?;
-    let from_history = ed.last_history_element.take();
+    let origin = ed.last_input_origin.take();
     if from.is_empty()
         && let Some(default) = ed.query_replace_defaults.first().cloned()
     {
@@ -194,9 +194,10 @@ pub fn read_args(
     }
     // A string taken from the history keeps the word or symbol search an
     // isearch's `M-%` gave it, while its first character stays.
-    let searched = from_history
-        .filter(|el| el.chars().next() == from.chars().next())
-        .and_then(|el| ed.query_replace_props.get(&el).copied());
+    let searched = match origin {
+        Some(InputOrigin::History(el)) => ed.query_replace_props.get(&el).copied(),
+        _ => None,
+    };
     push_history(ed, &from);
     set_props(ed, &from, searched);
     let _ = regexp;

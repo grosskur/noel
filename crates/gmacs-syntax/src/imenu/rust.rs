@@ -27,7 +27,8 @@ const KINDS: [(&str, &str); 9] = [
 pub fn index(s: &Structure) -> Vec<Entry> {
     let titles: Vec<Option<&'static str>> = KINDS.iter().map(|&(_, t)| Some(t)).collect();
     let mut menus = Menus::new(&titles);
-    for (start, line) in code_lines(s) {
+    let candidate = |l: &str| KINDS.iter().any(|&(kw, _)| l.contains(kw));
+    for (start, line) in code_lines(s, candidate) {
         if let Some((kind, name)) = item(&line) {
             menus.add(s, kind, name.to_string(), start);
         }

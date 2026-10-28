@@ -20,7 +20,8 @@ const FUNC: usize = 1;
 
 pub fn index(s: &Structure) -> Vec<Entry> {
     let mut menus = Menus::new(&[Some("type"), Some("func")]);
-    for (start, line) in code_lines(s) {
+    let candidate = |l: &str| l.starts_with("func") || l.starts_with("type");
+    for (start, line) in code_lines(s, candidate) {
         if let Some(rest) = line.strip_prefix("func") {
             let rest = rest.trim_start_matches(' ');
             if let Some(end) = rest.rfind(" {")

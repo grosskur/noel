@@ -8,7 +8,7 @@ use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
 use crate::commands::motion::{forward_word_in, is_word_char, is_word_char_in};
 use crate::editor::Editor;
 use crate::isearch::{RegexpFunction, char_description};
-use crate::minibuffer::{HistKind, ReadOpts};
+use crate::minibuffer::{HistKind, InputOrigin, ReadOpts};
 
 pub fn commands() -> Vec<CommandSpec> {
     let n = CmdFlags::NONE;
@@ -474,8 +474,7 @@ pub fn isearch_yank_pop_only(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 pub fn isearch_edit_string(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     active(ed)?;
     let saved = ed.isearch.clone().unwrap();
-    let (saved_regexp, saved_string, saved_props) =
-        (saved.regexp, saved.string.clone(), saved.string_props);
+    let (saved_regexp, saved_props) = (saved.regexp, saved.string_props);
     let pt = ed.point();
     let prompt = saved.prompt(pt, saved.nonincremental);
     let point_in_input = saved.fail_pos().unwrap_or(saved.string.len());
@@ -498,24 +497,20 @@ pub fn isearch_edit_string(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     // pointer reset.
     ed.isearch.as_mut().unwrap().ring_ptr = None;
     ed.overriding_map = ed.keymaps.by_name("isearch-mode-map");
-    let from_history = ed.last_history_element.take();
+    let origin = ed.last_input_origin.take();
     match result {
         Ok(s) => {
             // Emacs keeps the text properties of the minibuffer's input:
-            // those of the history element it was taken from, or else of
-            // the string as it was, while its first character stays.
+            // those of the history element its first character came from,
+            // or of the string as it was.
             let kind = if saved_regexp {
                 HistKind::RegexpSearch
             } else {
                 HistKind::Search
             };
-            let first = |t: &str| t.chars().next();
-            let props = match &from_history {
-                Some(el) if first(&s).is_some() && first(&s) == first(el) => {
-                    ed.search_props.get(&(kind, el.clone())).copied()
-                }
-                Some(_) => None,
-                None if first(&s).is_some() && first(&s) == first(&saved_string) => saved_props,
+            let props = match origin {
+                Some(InputOrigin::History(el)) => ed.search_props.get(&(kind, el)).copied(),
+                Some(InputOrigin::Initial) => saved_props,
                 None => None,
             };
             let is = ed.isearch.as_mut().unwrap();

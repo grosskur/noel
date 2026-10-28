@@ -1,0 +1,19 @@
+{
+  "buffer": "t.json",
+  "text": "{\"k\": [1.5e+3, -2, true], \"x\": \"a-b\"}\n",
+  "point": 37,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.json",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.json": "{\"k\": [1.5e+3, -2, true], \"x\": \"a-b\"}\n"
+  },
+  "minibuffer": null
+}

@@ -51,6 +51,18 @@ pub enum Index {
 /// The longest item name, in characters (`imenu-max-item-length`).
 const MAX_NAME: usize = 60;
 
+/// Whether `lang`'s index uses the syntax tree, for its definitions or to
+/// tell comments and strings: every one but those of Makefiles and diffs,
+/// which are read from the lines, and of the languages without one.
+pub fn uses_tree(lang: Option<Lang>) -> bool {
+    !matches!(
+        lang,
+        None | Some(
+            Lang::Make | Lang::Diff | Lang::Markdown | Lang::Hcl | Lang::GoMod | Lang::Just
+        )
+    )
+}
+
 /// The index of `text`, a buffer in `lang` (`None` for text), whose tree
 /// is `tree`.
 pub fn index(lang: Option<Lang>, text: &Text, tree: Option<&Tree>) -> Index {

@@ -1,0 +1,8 @@
+# C-M-f over diff lines
+--- file t.diff
+@@ -1 +1 @@
+<point>-foo-bar baz
++foo<=bar|x&y
+--- mode diff-mode
+--- keys
+C-M-f C-M-f C-M-f C-M-f

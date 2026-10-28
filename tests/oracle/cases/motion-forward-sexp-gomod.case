@@ -1,0 +1,8 @@
+# C-M-f in go.mod
+--- file go.mod
+module example.com/foo-bar
+
+require golang.org/x/net v0.0.0-2020+incompatible
+--- mode go-dot-mod-mode
+--- keys
+C-M-f C-M-f C-M-f C-M-f C-M-f C-M-f

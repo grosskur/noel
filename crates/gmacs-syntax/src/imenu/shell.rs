@@ -9,7 +9,8 @@ use super::generic::{Menus, code_lines};
 
 pub fn index(s: &Structure) -> Vec<Entry> {
     let mut menus = Menus::new(&[None]);
-    for (start, line) in code_lines(s) {
+    let candidate = |l: &str| l.contains('(') || l.contains("function");
+    for (start, line) in code_lines(s, candidate) {
         if let Some(name) = function_name(&line) {
             menus.add(s, 0, name.to_string(), start);
         }

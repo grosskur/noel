@@ -2,6 +2,8 @@
 //! from its index (design §15.6), which `gmacs_syntax::imenu` builds.
 //! The index is kept, with markers for its positions, until `*Rescan*`.
 
+use std::time::{Duration, Instant};
+
 use gmacs_syntax::imenu::{Entry, Index};
 use gmacs_text::{Insertion, MarkerId};
 
@@ -63,6 +65,9 @@ impl Item {
 /// modes have it (`treesit-max-buffer-size`).
 const PARSE_LIMIT: usize = 40 << 20;
 
+/// How long `M-g i` waits for a parse.
+const PARSE_TIME: Duration = Duration::from_secs(60);
+
 /// The entry that builds the index again (`imenu--rescan-item`).
 const RESCAN: &str = "*Rescan*";
 
@@ -101,20 +106,35 @@ fn index(ed: &mut Editor) -> Result<Vec<Item>, CmdError> {
     }
     forget(ed, b);
     ed.update_syntax();
+    let lang = ed.buf(b).mode.lang();
+    let uses_tree = gmacs_syntax::imenu::uses_tree(lang);
+    // A parse still running in the background is waited for.
+    let buf = ed.buf_mut(b);
+    if uses_tree
+        && let Some(st) = &mut buf.syntax
+        && !st.is_current()
+    {
+        let deadline = Instant::now() + PARSE_TIME;
+        while st.is_parsing() && !st.is_current() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(5));
+            st.poll(&buf.text);
+        }
+        if !st.is_current() {
+            st.update(&buf.text, PARSE_TIME);
+        }
+    }
     let buf = ed.buf(b);
-    let lang = buf.mode.lang();
     let tree = buf
         .syntax
         .as_ref()
         .filter(|st| st.is_current())
         .and_then(|st| st.tree_for(&buf.text));
-    // A buffer whose first parse isn't done, or that has no tree for its
-    // size or long lines, is parsed now, as the index needs one.
+    // A buffer without a tree for its size or long lines is parsed now.
     let fresh;
     let tree = match (lang, tree) {
-        (Some(l), None) if buf.text.len() <= PARSE_LIMIT => {
+        (Some(l), None) if uses_tree && buf.syntax.is_none() && buf.text.len() <= PARSE_LIMIT => {
             let mut st = gmacs_syntax::SyntaxState::new(l);
-            st.update(&buf.text, std::time::Duration::from_secs(60));
+            st.update(&buf.text, PARSE_TIME);
             fresh = st;
             fresh.tree_for(&buf.text)
         }
