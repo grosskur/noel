@@ -248,6 +248,8 @@ pub struct Buffer {
     pub compilation: Option<crate::compile::Compilation>,
     /// What the diff the buffer holds compares (`*Diff*`), for `g`.
     pub diff_source: Option<crate::commands::diff::DiffSource>,
+    /// The index `M-g i` built, kept until `*Rescan*`.
+    pub imenu: Option<crate::commands::imenu::Cached>,
 }
 
 /// The buffers listed in `*Buffer List*`, one per line, and their marks.
@@ -296,6 +298,7 @@ impl Buffer {
             mode_line_process: Vec::new(),
             compilation: None,
             diff_source: None,
+            imenu: None,
         }
     }
 

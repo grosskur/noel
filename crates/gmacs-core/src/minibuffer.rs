@@ -36,6 +36,8 @@ pub enum HistKind {
     KillRing,
     /// `project--dir-history`: the known project roots, for one question.
     ProjectDir,
+    /// `imenu--history-list`.
+    Imenu,
 }
 
 #[derive(Clone, Debug, Default)]

@@ -96,6 +96,7 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("M-g g", "goto-line"),
         ("M-g M-g", "goto-line"),
         ("M-g c", "goto-char"),
+        ("M-g i", "imenu"),
         ("M-g TAB", "move-to-column"),
     ] {
         bind(km, global, k, c);

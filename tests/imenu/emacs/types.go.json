@@ -1,0 +1,1 @@
+{"file":"types.go","mode":"go-mode","index":[{"name":"func","items":[{"name":"one()","pos":112},{"name":"(n Name) String() string","pos":198}]},{"name":"type","items":[{"name":"(","pos":30},{"name":"Alias","pos":63}]}]}

@@ -1,0 +1,13 @@
+# M-g i goes to the start of the item's line, setting the mark
+--- file t.sh
+
+usage() {
+  echo "usage: t"
+}
+
+main() {
+  usage
+}
+--- mode sh-mode
+--- keys
+M-> M-g i main RET

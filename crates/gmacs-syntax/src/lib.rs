@@ -4,6 +4,7 @@
 
 pub mod grammars;
 pub mod highlight;
+pub mod imenu;
 pub mod indent;
 pub mod language;
 pub mod parse;

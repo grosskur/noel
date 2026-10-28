@@ -1677,6 +1677,9 @@ impl Editor {
         owned.insert(buf.text.point_marker());
         owned.extend(buf.mark);
         owned.extend(buf.mark_ring.iter().copied());
+        if let Some(index) = &buf.imenu {
+            owned.extend(index.markers());
+        }
         for w in self.windows.values() {
             if w.buffer == b {
                 owned.extend([w.start, w.point]);

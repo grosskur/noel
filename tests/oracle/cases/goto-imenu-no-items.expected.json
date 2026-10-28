@@ -1,0 +1,19 @@
+{
+  "buffer": "t.sh",
+  "text": "echo hi\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "imenu unavailable: \"No items suitable for an index found in this buffer\"",
+  "buffers": [
+    "t.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.sh": "echo hi\n"
+  },
+  "minibuffer": null
+}

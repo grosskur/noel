@@ -1,0 +1,5 @@
+# M-g i in text mode can't build an index
+--- file t.txt
+hello
+--- keys
+M-g i

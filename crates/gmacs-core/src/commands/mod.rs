@@ -10,6 +10,7 @@ pub mod edit;
 pub mod files;
 pub mod fill;
 pub mod help;
+pub mod imenu;
 pub mod kill;
 pub mod mark;
 pub mod minibuf;
@@ -55,6 +56,7 @@ pub fn register_all(c: &mut Commands) {
         sort::commands(),
         minibuf::commands(),
         help::commands(),
+        imenu::commands(),
         apropos::commands(),
         settings_cmds::commands(),
         fill::commands(),

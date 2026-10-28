@@ -1,0 +1,13 @@
+# *Rescan* builds the index again and asks again
+--- file t.sh
+
+usage() {
+  echo "usage: t"
+}
+
+main() {
+  usage
+}
+--- mode sh-mode
+--- keys
+M-g i *Rescan* RET

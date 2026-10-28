@@ -1,0 +1,18 @@
+# Where gmacs's imenu indexes deliberately differ from what the Emacs
+# modes build (tests/imenu/samples.txt). Each line: FILE: OLD => NEW --
+# REASON, where OLD is a line of Emacs's index as the imenu test writes it
+# (menu/name@position), and NEW its replacements, separated by " && ", or
+# "-" for none. With OLD written ^LINE, NEW goes before LINE instead.
+sample.go: type/pair[K@571 => type/pair@571 -- go-mode names a type by the word after `type`, which cuts a generic type's name at its first space
+cache.go: type/entry[V@688 => type/entry@688 -- go-mode cuts a generic type's name at its first space
+cache.go: type/Cache[V@839 => type/Cache@839 -- go-mode cuts a generic type's name at its first space
+cache.go: type/Option[V@1045 => type/Option@1045 -- go-mode cuts a generic type's name at its first space
+types.go: type/(@30 => type/ID@37 && type/Name@47 -- go-mode names a group of types `(`; gmacs lists each type in it
+defs.py: Outer (class)/main (def)@517 => main (def)@517 -- python-mode nests by indentation alone, so a def indented in an `if` after a class is put in the class
+defs.js: [unknown 1]@108 => assigned@97 -- js-mode names a function assigned with `let` or `const` `[unknown N]`, not by the variable as with `var`
+sample.ts: Variable/parts@2487 => Variable/longTypes@2643 && Variable/template@2741 -- typescript-ts-mode keeps the const and let declarations nested in another, the reverse of what js--treesit-valid-imenu-entry says it does; gmacs keeps the top-level ones
+queue.ts: ^Class/JobQueue/ @955 => Variable/PRIORITY_WEIGHT@470 && Variable/MAX_ATTEMPTS@563 && Variable/BASE_DELAY_MS@587 && Variable/parsePriority@3328 && Variable/pattern@3561 -- typescript-ts-mode keeps the const and let declarations nested in another, the reverse of what js--treesit-valid-imenu-entry says it does; gmacs keeps the top-level ones
+TaskList.tsx: Variable/updated@1645 => Variable/FILTERS@469 -- typescript-ts-mode keeps the const and let declarations nested in another, the reverse of what js--treesit-valid-imenu-entry says it does; gmacs keeps the top-level ones
+TaskList.tsx: Variable/task@1970 => - -- typescript-ts-mode keeps the const and let declarations nested in another, the reverse of what js--treesit-valid-imenu-entry says it does; gmacs keeps the top-level ones
+sample.mk: Macro Assignment/.c@98 => - -- make-mode takes the `.c` of a substitution reference like `$(SRCS:.c=.o)` for a variable assigned after a rule's colon
+sample.toml: 1, 2@314 => - -- conf-mode takes a line in an array that starts with `[` for a table

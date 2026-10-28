@@ -1,0 +1,175 @@
+//! Imenu indexes compared with the ones Emacs builds for the same samples
+//! (`tests/imenu`, recorded by `just imenu-dumps`): in the author's mode,
+//! or, where it builds none, in Emacs 30.1's tree-sitter mode. The
+//! deliberate differences are in `tests/imenu/known-divergences.txt`.
+
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use gmacs_syntax::imenu::{self, Entry, Index};
+use gmacs_syntax::{Detected, SyntaxState, detect};
+use gmacs_text::Text;
+use serde_json::Value;
+
+fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+/// The samples and the modes they were recorded in.
+fn samples() -> Vec<PathBuf> {
+    let list = std::fs::read_to_string(root().join("tests/imenu/samples.txt")).unwrap();
+    list.lines()
+        .filter(|l| !l.trim().is_empty() && !l.starts_with('#'))
+        .map(|l| root().join(l.split_whitespace().next().unwrap()))
+        .collect()
+}
+
+/// An index as lines: `menu/.../name@pos`, in order, with character
+/// positions; or what keeps it from being one.
+fn gmacs_lines(path: &Path) -> Vec<String> {
+    let src = std::fs::read_to_string(path).unwrap();
+    let text = Text::from_str(&src);
+    let first = src.lines().next().unwrap_or("");
+    let lang = match detect(path, first) {
+        Detected::Lang(l) => Some(l),
+        Detected::Text => None,
+    };
+    let mut state = lang.map(SyntaxState::new);
+    if let Some(st) = &mut state {
+        st.update(&text, Duration::from_secs(10));
+    }
+    let tree = state.as_ref().and_then(|st| st.tree_for(&text));
+    match imenu::index(lang, &text, tree) {
+        Index::Unavailable => vec!["unavailable".to_string()],
+        Index::Entries(e) if e.is_empty() => vec!["no items".to_string()],
+        Index::Entries(e) => {
+            let mut out = Vec::new();
+            flatten_gmacs(&text, &e, "", &mut out);
+            out
+        }
+    }
+}
+
+fn flatten_gmacs(text: &Text, entries: &[Entry], prefix: &str, out: &mut Vec<String>) {
+    for e in entries {
+        match e {
+            Entry::Item(n, pos) => out.push(format!("{prefix}{n}@{}", text.char_index(*pos))),
+            Entry::Menu(n, items) => flatten_gmacs(text, items, &format!("{prefix}{n}/"), out),
+        }
+    }
+}
+
+fn emacs_lines(path: &Path) -> Vec<String> {
+    let name = path.file_name().unwrap().to_string_lossy();
+    let json = root().join(format!("tests/imenu/emacs/{name}.json"));
+    let v: Value = serde_json::from_str(&std::fs::read_to_string(json).unwrap()).unwrap();
+    if let Some(msg) = v.get("unavailable").and_then(Value::as_str) {
+        return vec![if msg.starts_with("No items") {
+            "no items".to_string()
+        } else {
+            "unavailable".to_string()
+        }];
+    }
+    let mut out = Vec::new();
+    flatten_emacs(v["index"].as_array().unwrap(), "", &mut out);
+    out
+}
+
+fn flatten_emacs(entries: &[Value], prefix: &str, out: &mut Vec<String>) {
+    for e in entries {
+        let name = e["name"].as_str().unwrap();
+        match e.get("items") {
+            Some(items) => {
+                flatten_emacs(items.as_array().unwrap(), &format!("{prefix}{name}/"), out)
+            }
+            None => out.push(format!("{prefix}{name}@{}", e["pos"].as_u64().unwrap())),
+        }
+    }
+}
+
+/// The known divergences for a sample: each line of Emacs's index to
+/// replace, and its replacements (none for one gmacs leaves out).
+fn divergences(file: &str) -> Vec<(String, Vec<String>)> {
+    let text = std::fs::read_to_string(root().join("tests/imenu/known-divergences.txt")).unwrap();
+    text.lines()
+        .filter(|l| !l.trim().is_empty() && !l.starts_with('#'))
+        .filter_map(|l| {
+            let (f, rest) = l.split_once(": ")?;
+            (f == file).then_some(rest)
+        })
+        .map(|rest| {
+            let (change, _reason) = rest.split_once(" -- ").expect("a reason");
+            let (old, new) = change.split_once(" => ").expect("=>");
+            let new = if new == "-" {
+                Vec::new()
+            } else {
+                new.split(" && ").map(str::to_string).collect()
+            };
+            (old.to_string(), new)
+        })
+        .collect()
+}
+
+#[test]
+fn indexes_match_emacs() {
+    let mut failures = Vec::new();
+    for path in samples() {
+        let file = path.file_name().unwrap().to_string_lossy().into_owned();
+        let mut want = emacs_lines(&path);
+        for (old, new) in divergences(&file) {
+            // `^LINE` inserts before LINE; otherwise LINE is replaced.
+            let (anchor, keep) = match old.strip_prefix('^') {
+                Some(a) => (a.to_string(), true),
+                None => (old.clone(), false),
+            };
+            let i = want
+                .iter()
+                .position(|l| *l == anchor)
+                .unwrap_or_else(|| panic!("{file}: no {anchor} in Emacs's index"));
+            if keep {
+                want.splice(i..i, new);
+            } else {
+                want.splice(i..=i, new);
+            }
+        }
+        let got = gmacs_lines(&path);
+        if got != want {
+            failures.push(format!(
+                "{file}:\n  want {}\n  got  {}",
+                want.join("\n       "),
+                got.join("\n       ")
+            ));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// Protocol buffers have no index in Emacs; gmacs's is in the style of
+/// Emacs's tree-sitter modes, so it has no recording to compare with.
+#[test]
+fn protobuf_lists_messages_enums_and_services() {
+    let dir = std::env::temp_dir().join(format!("gmacs-imenu-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("store.proto");
+    std::fs::write(
+        &path,
+        "syntax = \"proto3\";\n\
+         message Item {\n  message Price { int64 cents = 1; }\n  Price price = 1;\n}\n\
+         enum Kind { KIND_UNKNOWN = 0; }\n\
+         service Store {\n  rpc Get(Item) returns (Item);\n  rpc List(Item) returns (Item);\n}\n",
+    )
+    .unwrap();
+    let lines = gmacs_lines(&path);
+    std::fs::remove_dir_all(&dir).unwrap();
+    assert_eq!(
+        lines,
+        [
+            "Message/Item/ @19",
+            "Message/Item/Price@36",
+            "Enum/Kind@92",
+            "Service/Store/ @124",
+            "Service/Store/Get@142",
+            "Service/Store/List@174",
+        ]
+    );
+}

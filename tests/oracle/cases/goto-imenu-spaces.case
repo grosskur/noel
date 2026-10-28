@@ -1,0 +1,16 @@
+# Spaces in item names are dots in completion
+--- file t.go
+package main
+
+type Shape interface{}
+
+type pair[K comparable, V any] struct{}
+
+func (p *pair[K, V]) Area() float64 {
+	return 0
+}
+
+func short() {}
+--- mode go-mode
+--- keys
+M-> M-g i func RET (p.*pair[K,.V]).Area().float64 RET

@@ -1,0 +1,247 @@
+//! Indexes as Emacs 30.1's tree-sitter modes build them
+//! (`treesit-simple-imenu`), for the languages whose author's mode builds
+//! none: for each menu, the definitions of some node types, nested as they
+//! are in the tree, each at its node's start. A definition with others
+//! inside is a submenu, whose first item, named ` `, is the definition.
+
+use tree_sitter::Node;
+
+use crate::Structure;
+
+use super::Entry;
+
+/// One menu: its title, or none for items at the top; the node types it
+/// lists; which of those it keeps; and how it names them.
+pub struct Setting {
+    pub title: Option<&'static str>,
+    pub types: &'static [&'static str],
+    pub keep: fn(Node) -> bool,
+    pub name: fn(&Structure, Node) -> Option<String>,
+}
+
+pub fn always(_: Node) -> bool {
+    true
+}
+
+/// The text of `node`'s `field` child.
+pub fn field(s: &Structure, node: Node, field: &str) -> Option<String> {
+    let n = node.child_by_field_name(field)?;
+    Some(s.text.slice_string(n.byte_range()))
+}
+
+pub fn index(s: &Structure, settings: &[Setting]) -> Vec<Entry> {
+    let Some(tree) = s.tree else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for set in settings {
+        let mut entries = Vec::new();
+        for t in sparse(tree.root_node(), set.types) {
+            entries.extend(entry(s, set, &t));
+        }
+        if entries.is_empty() {
+            continue;
+        }
+        match set.title {
+            Some(title) => out.push(Entry::Menu(title.to_string(), entries)),
+            None => out.extend(entries),
+        }
+    }
+    out
+}
+
+/// A node of one of the types a menu lists, and those under it.
+pub struct Sparse<'t> {
+    pub node: Node<'t>,
+    pub children: Vec<Sparse<'t>>,
+}
+
+/// The nodes under `node` of the given types, nested as they are
+/// (`treesit-induce-sparse-tree`).
+pub fn sparse<'t>(node: Node<'t>, types: &[&str]) -> Vec<Sparse<'t>> {
+    let mut out = Vec::new();
+    let mut cur = node.walk();
+    for child in node.named_children(&mut cur) {
+        if types.contains(&child.kind()) {
+            out.push(Sparse {
+                node: child,
+                children: sparse(child, types),
+            });
+        } else {
+            out.extend(sparse(child, types));
+        }
+    }
+    out
+}
+
+fn entry(s: &Structure, set: &Setting, t: &Sparse) -> Vec<Entry> {
+    let inner: Vec<Entry> = t.children.iter().flat_map(|c| entry(s, set, c)).collect();
+    if !(set.keep)(t.node) {
+        return inner;
+    }
+    let name = (set.name)(s, t.node).unwrap_or_else(|| "Anonymous".to_string());
+    let pos = t.node.start_byte();
+    if inner.is_empty() {
+        return vec![Entry::Item(name, pos)];
+    }
+    let mut items = vec![Entry::Item(" ".to_string(), pos)];
+    items.extend(inner);
+    vec![Entry::Menu(name, items)]
+}
+
+// ----------------------------------------------------------------
+// The languages.
+
+/// TypeScript and TSX, as typescript-ts-mode and tsx-ts-mode index them:
+/// functions, the variables of top-level `const` and `let` declarations,
+/// and classes with their methods. The modes keep the declarations
+/// nested in another one instead, the reverse of what they mean to do;
+/// gmacs keeps the top-level ones.
+pub const TYPESCRIPT: &[Setting] = &[
+    Setting {
+        title: Some("Function"),
+        types: &["function_declaration"],
+        keep: always,
+        name: js_name,
+    },
+    Setting {
+        title: Some("Variable"),
+        types: &["lexical_declaration"],
+        keep: top_level,
+        name: js_name,
+    },
+    Setting {
+        title: Some("Class"),
+        types: &["class_declaration", "method_definition"],
+        keep: always,
+        name: js_name,
+    },
+];
+
+/// A declaration's name: a declaration's first variable's.
+fn js_name(s: &Structure, node: Node) -> Option<String> {
+    if node.kind() == "lexical_declaration" {
+        let mut cur = node.walk();
+        let decl = node
+            .named_children(&mut cur)
+            .find(|c| c.kind() == "variable_declarator")?;
+        return field(s, decl, "name");
+    }
+    field(s, node, "name")
+}
+
+/// Whether a node is at the top level, perhaps exported.
+fn top_level(node: Node) -> bool {
+    let mut p = node.parent();
+    while let Some(n) = p {
+        match n.kind() {
+            "program" => return true,
+            "export_statement" => p = n.parent(),
+            _ => return false,
+        }
+    }
+    false
+}
+
+/// JSON, as json-ts-mode indexes it: every key, at the top, nested as the
+/// objects are.
+pub const JSON: &[Setting] = &[Setting {
+    title: None,
+    types: &["pair"],
+    keep: always,
+    name: json_key,
+}];
+
+fn json_key(s: &Structure, node: Node) -> Option<String> {
+    Some(field(s, node, "key")?.trim_matches('"').to_string())
+}
+
+/// Dockerfiles, as dockerfile-ts-mode indexes them: a `Stage` menu with
+/// each `FROM`, named by its `AS` name or else its image.
+pub const DOCKERFILE: &[Setting] = &[Setting {
+    title: Some("Stage"),
+    types: &["from_instruction"],
+    keep: always,
+    name: stage_name,
+}];
+
+fn stage_name(s: &Structure, node: Node) -> Option<String> {
+    let n = node.child_by_field_name("as").or_else(|| node.child(1))?;
+    Some(s.text.slice_string(n.byte_range()))
+}
+
+/// Protocol buffers, which have no index in Emacs, in the style of its
+/// tree-sitter modes: messages, nested as they are, enums, and services
+/// with their RPCs.
+pub const PROTO: &[Setting] = &[
+    Setting {
+        title: Some("Message"),
+        types: &["message"],
+        keep: always,
+        name: proto_name,
+    },
+    Setting {
+        title: Some("Enum"),
+        types: &["enum"],
+        keep: always,
+        name: proto_name,
+    },
+    Setting {
+        title: Some("Service"),
+        types: &["service", "rpc"],
+        keep: always,
+        name: proto_name,
+    },
+];
+
+/// The name child of a message, enum, service or RPC.
+fn proto_name(s: &Structure, node: Node) -> Option<String> {
+    let mut cur = node.walk();
+    let name = node
+        .named_children(&mut cur)
+        .find(|c| c.kind().ends_with("_name"))?;
+    Some(s.text.slice_string(name.byte_range()))
+}
+
+/// Starlark, which the author's bazel-mode doesn't index, as
+/// python-ts-mode indexes Python: `NAME (def)` for each function, at its
+/// node's start; one with functions inside is a submenu `NAME (def)...`,
+/// whose first item, `*function definition*`, is the function.
+pub fn starlark(s: &Structure) -> Vec<Entry> {
+    let Some(tree) = s.tree else {
+        return Vec::new();
+    };
+    sparse(
+        tree.root_node(),
+        &["function_definition", "class_definition"],
+    )
+    .iter()
+    .flat_map(|t| python_ts_entry(s, t))
+    .collect()
+}
+
+fn python_ts_entry(s: &Structure, t: &Sparse) -> Vec<Entry> {
+    let inner: Vec<Entry> = t
+        .children
+        .iter()
+        .flat_map(|c| python_ts_entry(s, c))
+        .collect();
+    let kind = if t.node.kind() == "class_definition" {
+        "class"
+    } else {
+        "def"
+    };
+    let name = field(s, t.node, "name").unwrap_or_else(|| "Anonymous".to_string());
+    let pos = t.node.start_byte();
+    if inner.is_empty() {
+        return vec![Entry::Item(format!("{name} ({kind})"), pos)];
+    }
+    let jump = if kind == "class" {
+        "*class definition*"
+    } else {
+        "*function definition*"
+    };
+    let mut items = vec![Entry::Item(jump.to_string(), pos)];
+    items.extend(inner);
+    vec![Entry::Menu(format!("{name} ({kind})..."), items)]
+}

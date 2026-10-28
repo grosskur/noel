@@ -1,0 +1,38 @@
+# The samples `just imenu-dumps` records imenu's index for, and the Emacs
+# mode each is recorded in: the author's mode, or, where it has no index,
+# Emacs 30.1's tree-sitter mode for the language (design §15.6).
+# PATH MODE
+crates/gmacs-syntax/tests/indent/samples/sample.go go-mode
+tests/highlight/samples/cache.go go-mode
+crates/gmacs-syntax/tests/indent/samples/sample.rs rust-mode
+tests/highlight/samples/ring.rs rust-mode
+crates/gmacs-syntax/tests/indent/samples/sample.py python-mode
+crates/gmacs-syntax/tests/indent/samples/sample.c c-mode
+crates/gmacs-syntax/tests/indent/samples/sample.sh sh-mode
+crates/gmacs-syntax/tests/indent/samples/sample.js js-mode
+crates/gmacs-syntax/tests/indent/samples/sample.ts typescript-ts-mode
+tests/highlight/samples/queue.ts typescript-ts-mode
+crates/gmacs-syntax/tests/indent/samples/sample.tsx tsx-ts-mode
+tests/highlight/samples/TaskList.tsx tsx-ts-mode
+crates/gmacs-syntax/tests/indent/samples/sample.json json-ts-mode
+tests/highlight/samples/fixture.json json-ts-mode
+crates/gmacs-syntax/tests/indent/samples/sample.sql sql-mode
+tests/highlight/samples/schema.sql sql-mode
+crates/gmacs-syntax/tests/indent/samples/sample.tf terraform-mode
+tests/highlight/samples/main.tf terraform-mode
+crates/gmacs-syntax/tests/indent/samples/sample.yaml yaml-mode
+tests/highlight/samples/deploy.yaml yaml-mode
+crates/gmacs-syntax/tests/indent/samples/sample.mk makefile-gmake-mode
+crates/gmacs-syntax/tests/indent/samples/sample.toml conf-toml-mode
+crates/gmacs-syntax/tests/indent/samples/sample.bzl python-ts-mode
+tests/highlight/samples/BUILD.bazel python-ts-mode
+tests/highlight/samples/go.mod go-dot-mod-mode
+tests/imenu/samples/defs.py python-mode
+tests/imenu/samples/types.go go-mode
+tests/imenu/samples/defs.c c-mode
+tests/imenu/samples/defs.js js-mode
+tests/imenu/samples/es5.js js-mode
+tests/imenu/samples/changes.diff diff-mode
+tests/highlight/samples/Dockerfile dockerfile-ts-mode
+tests/imenu/samples/config.hcl hcl-mode
+tests/imenu/samples/notes.md text-mode

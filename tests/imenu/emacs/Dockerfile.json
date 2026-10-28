@@ -1,0 +1,1 @@
+{"file":"Dockerfile","mode":"dockerfile-ts-mode","index":[{"name":"Stage","items":[{"name":"build","pos":49},{"name":"gcr.io/distroless/static:nonroot","pos":298}]}]}

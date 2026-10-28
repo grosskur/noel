@@ -1,0 +1,13 @@
+# The index isn't built again after edits until *Rescan*
+--- file t.sh
+
+usage() {
+  echo "usage: t"
+}
+
+main() {
+  usage
+}
+--- mode sh-mode
+--- keys
+M-g i main RET M-< C-o C-o M-g i main RET

@@ -225,6 +225,57 @@ grammars mode="generate": _tree-sitter-cli
         exit 1
     fi
 
+# Record the index imenu builds for each sample in tests/imenu/samples.txt,
+# in the author's mode or Emacs's tree-sitter mode, which the imenu tests
+# compare gmacs with (design §15.6). Builds the grammars those tree-sitter
+# modes need, at the ABI Emacs 30.1 loads, into target/tools.
+imenu-dumps: _tree-sitter-cli
+    #!/usr/bin/env bash
+    set -euo pipefail
+    export LANG=C.UTF-8 LC_ALL=C.UTF-8
+    ts=$PWD/target/tools/bin/tree-sitter
+    cc=${CC:-/opt/llvm-21/bin/clang}
+    grammars=$PWD/target/tools/emacs-grammars
+    mkdir -p "$grammars"
+    meta=$(cargo metadata --locked --format-version 1)
+    crate_dir() {
+        dirname "$(jq -r --arg n "$1" \
+            '.packages[] | select(.name == $n) | .manifest_path' <<<"$meta")"
+    }
+    # A grammar's src directory as a library Emacs can load: regenerated
+    # from its grammar.json if it's newer than ABI 14.
+    build() {
+        local name=$1 src=$2 tmp=""
+        if ! grep -q '#define LANGUAGE_VERSION 1[34]$' "$src/parser.c"; then
+            tmp=$(mktemp -d)
+            cp -r "$src" "$tmp/src"
+            (cd "$tmp" && "$ts" generate --abi 14 src/grammar.json >/dev/null)
+            src=$tmp/src
+        fi
+        local files=("$src/parser.c")
+        if [ -f "$src/scanner.c" ]; then files+=("$src/scanner.c"); fi
+        "$cc" -shared -fPIC -O1 -w -I "$src" "${files[@]}" \
+            -o "$grammars/libtree-sitter-$name.so"
+        if [ -n "$tmp" ]; then rm -rf "$tmp"; fi
+    }
+    build typescript "$(crate_dir tree-sitter-typescript)/typescript/src"
+    build tsx "$(crate_dir tree-sitter-typescript)/tsx/src"
+    build json "$(crate_dir tree-sitter-json)/src"
+    build python "$(crate_dir tree-sitter-python)/src"
+    build dockerfile crates/gmacs-syntax/grammars/dockerfile/src
+    export GMACS_EMACS_GRAMMARS=$grammars
+    mkdir -p tests/imenu/emacs
+    grep -v '^#' tests/imenu/samples.txt | while read -r path mode; do
+        out=tests/imenu/emacs/$(basename "$path").json
+        if ! log=$(timeout 60 emacs -Q --batch -l tests/imenu/record.el \
+            "$path" "$mode" "$out" 2>&1 </dev/null); then
+            echo "FAILED: $path" >&2
+            tail -n 20 <<<"$log" >&2
+            exit 1
+        fi
+        echo "$out: $mode"
+    done
+
 # pglast, whose libpg_query is Postgres's own parser, for sql-referee.
 pglast := "8.7"
 

@@ -1,0 +1,16 @@
+# Choosing a submenu asks for an item in it
+--- file t.go
+package main
+
+type Shape interface{}
+
+type pair[K comparable, V any] struct{}
+
+func (p *pair[K, V]) Area() float64 {
+	return 0
+}
+
+func short() {}
+--- mode go-mode
+--- keys
+M-g i type RET
