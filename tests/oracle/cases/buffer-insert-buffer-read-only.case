@@ -1,0 +1,5 @@
+# C-x x i in a read-only buffer fails before asking
+--- file a.txt
+alpha
+--- keys
+C-x C-q C-x x i

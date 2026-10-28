@@ -1,0 +1,5 @@
+# C-x x r asks for the buffer's new name
+--- file a.txt
+alpha
+--- keys
+C-x x r

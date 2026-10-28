@@ -1,0 +1,3 @@
+# C-x x u numbers past a name another buffer has
+--- keys
+C-x x u C-x b *scratch* RET C-x x u

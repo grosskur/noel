@@ -174,7 +174,7 @@ pub fn split_window_right(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 }
 
 /// Windows in cyclic order, with the active minibuffer window last.
-fn window_cycle(ed: &Editor) -> Vec<WindowId> {
+pub fn window_cycle(ed: &Editor) -> Vec<WindowId> {
     let mut v = ed.tree.leaves();
     if ed.mini.is_some() {
         v.push(ed.mini_window);

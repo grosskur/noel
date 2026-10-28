@@ -1,0 +1,7 @@
+# C-x x i asks for a buffer, offering the other one
+--- file a.txt
+alpha
+--- file b.txt
+beta
+--- keys
+C-x C-f b.txt RET C-x x i

@@ -1,0 +1,3 @@
+# C-x x g in a buffer without a file says it can't revert it
+--- keys
+C-x x g

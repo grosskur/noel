@@ -1,0 +1,5 @@
+# C-x x g reverts an unmodified file's buffer without asking
+--- file t.txt
+one
+--- keys
+C-x x g

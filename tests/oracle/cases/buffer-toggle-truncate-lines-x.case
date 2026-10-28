@@ -1,0 +1,5 @@
+# C-x x t toggles truncating long lines
+--- file a.txt
+alpha
+--- keys
+C-x x t

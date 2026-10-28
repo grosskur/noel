@@ -1,0 +1,3 @@
+# C-x x u drops a number at the end of the name first
+--- keys
+C-x x r foo<3> RET C-x x u

@@ -1,0 +1,8 @@
+# C-x x i inserts the buffer's text before point and sets the mark
+# after it
+--- file a.txt
+alpha
+--- file b.txt
+beta
+--- keys
+C-x C-f b.txt RET C-x x i RET

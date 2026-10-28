@@ -1,0 +1,5 @@
+# C-x x g asks before discarding the edits of a modified buffer
+--- file t.txt
+one
+--- keys
+x C-x x g y

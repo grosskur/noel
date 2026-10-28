@@ -83,6 +83,13 @@ pub fn commands() -> Vec<CommandSpec> {
             "Reread the current buffer's file, discarding changes in the buffer.\nAsks for confirmation first."
         ),
         cmd!(
+            "revert-buffer-quick",
+            revert_buffer_quick,
+            n,
+            "&optional AUTO-SAVE",
+            "Revert the current buffer, asking only if it has changes to lose."
+        ),
+        cmd!(
             "recover-this-file",
             recover_this_file,
             n,
@@ -513,6 +520,16 @@ pub fn revert_buffer(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         return Ok(());
     }
     files::revert_buffer_from_file(ed, b)
+}
+
+pub fn revert_buffer_quick(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let b = ed.current;
+    if ed.buf(b).file.is_some() && !ed.buf(b).is_modified() {
+        files::revert_buffer_from_file(ed, b)?;
+        ed.message("Reverted buffer");
+        return Ok(());
+    }
+    revert_buffer(ed, arg)
 }
 
 pub fn recover_this_file(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {

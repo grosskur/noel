@@ -66,6 +66,20 @@ pub fn commands() -> Vec<CommandSpec> {
             "Give the current buffer another name.\nWith a prefix argument, make the name unique by adding <N>."
         ),
         cmd!(
+            "rename-uniquely",
+            rename_uniquely,
+            n,
+            "",
+            "Give the current buffer a name no other buffer has, by adding <N>.\nA number already at the end of the name is replaced."
+        ),
+        cmd!(
+            "insert-buffer",
+            insert_buffer,
+            CmdFlags::CHANGES,
+            "BUFFER",
+            "Insert the text of another buffer before point, and set the mark\nafter it."
+        ),
+        cmd!(
             "bury-buffer",
             bury_buffer_cmd,
             n,
@@ -441,6 +455,56 @@ pub fn rename_buffer(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let cur = ed.current;
     ed.buf_mut(cur).name = name;
     ed.buf_mut(cur).uniquify = false;
+    Ok(())
+}
+
+pub fn rename_uniquely(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let cur = ed.current;
+    let name = ed.cur().name.clone();
+    // A `<N>` at the end goes, unless the file's name has it.
+    let numbered = name.strip_suffix('>').and_then(|s| {
+        let i = s.rfind('<')?;
+        let digits = &s[i + 1..];
+        (!digits.is_empty() && digits.bytes().all(|d| d.is_ascii_digit())).then_some(i)
+    });
+    let file_name = ed
+        .cur()
+        .file
+        .as_ref()
+        .and_then(|f| f.path.file_name())
+        .map(|n| n.to_string_lossy().into_owned());
+    let base = match numbered {
+        Some(i) if file_name.as_deref() != Some(name.as_str()) => &name[..i],
+        _ => &name,
+    };
+    let new = ed.generate_new_buffer_name(base);
+    ed.buf_mut(cur).name = new;
+    ed.buf_mut(cur).uniquify = false;
+    Ok(())
+}
+
+pub fn insert_buffer(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    // The other window's buffer is offered, or with one window, the
+    // buffer `other-buffer` gives.
+    let cycle = crate::commands::windows::window_cycle(ed);
+    let next = cycle
+        .iter()
+        .position(|&w| w == ed.selected)
+        .map(|i| cycle[(i + 1) % cycle.len()]);
+    let default = match next {
+        Some(w) if w != ed.selected => ed.win(w).buffer,
+        _ => other_buffer(ed, ed.current, false),
+    };
+    let default_name = ed.buf(default).name.clone();
+    let name = ed.read_buffer("Insert buffer", Some(&default_name), true)?;
+    let b = ed
+        .find_buffer(&name)
+        .ok_or_else(|| CmdError::user(format!("No such buffer {name}")))?;
+    let text = ed.buf(b).contents();
+    let pt = ed.point();
+    ed.insert_at(pt, &text)?;
+    ed.set_point(pt);
+    ed.push_mark(pt + text.len(), false, false);
     Ok(())
 }
 
