@@ -14,6 +14,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use crate::buffer::{BufferId, BufferKind, Mode};
 use crate::cmd;
 use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
 use crate::commands::buffers;
@@ -26,13 +27,51 @@ use crate::process::{Program, exit_code, run_sync_command, sync_error};
 use crate::settings::s;
 
 pub fn commands() -> Vec<CommandSpec> {
-    vec![cmd!(
-        "project-find-file",
-        project_find_file,
-        CmdFlags::NONE,
-        "&optional INCLUDE-ALL",
-        "Visit a file in the current project, completing its name.\nM-n offers the visited file's name and the file name at point, then\nevery candidate. With a prefix argument, offer every file under the\nproject's root except in version control directories, ignored ones too."
-    )]
+    let n = CmdFlags::NONE;
+    vec![
+        cmd!(
+            "project-find-file",
+            project_find_file,
+            n,
+            "&optional INCLUDE-ALL",
+            "Visit a file in the current project, completing its name.\nM-n offers the visited file's name and the file name at point, then\nevery candidate. With a prefix argument, offer every file under the\nproject's root except in version control directories, ignored ones too."
+        ),
+        cmd!(
+            "project-compile",
+            project_compile,
+            n,
+            "",
+            "Run `compile' in the project's root."
+        ),
+        cmd!(
+            "project-shell-command",
+            project_shell_command,
+            n,
+            "",
+            "Run `shell-command' in the project's root."
+        ),
+        cmd!(
+            "project-async-shell-command",
+            project_async_shell_command,
+            n,
+            "",
+            "Run `async-shell-command' in the project's root."
+        ),
+        cmd!(
+            "project-switch-to-buffer",
+            project_switch_to_buffer,
+            n,
+            "BUFFER-OR-NAME",
+            "Switch to a buffer of the current project, completing its name.\nA buffer belongs to the project if its directory is in the project."
+        ),
+        cmd!(
+            "project-kill-buffers",
+            project_kill_buffers,
+            n,
+            "&optional NO-CONFIRM",
+            "Kill the current project's buffers, after asking.\nThese are the buffers visiting files, and those of compilation, diff,\nfundamental and special modes other than help, whose directory is in the\nproject."
+        ),
+    ]
 }
 
 /// A project: its root, and whether it is a Git repository or a directory
@@ -248,6 +287,124 @@ fn dir_name(ed: &Editor, dir: &Path) -> String {
         s.push('/');
     }
     s
+}
+
+/// The project's name in questions (`project-name`): its root's last
+/// component.
+fn project_name(root: &Path) -> String {
+    root.file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| root.display().to_string())
+}
+
+/// Runs `cmd` with the current buffer's directory set to the project's
+/// root, as Emacs's project commands bind `default-directory` around the
+/// command they call.
+fn in_project_root(
+    ed: &mut Editor,
+    arg: PrefixArg,
+    cmd: fn(&mut Editor, PrefixArg) -> CmdResult,
+) -> CmdResult {
+    let root = current_project(ed)?.root;
+    let b = ed.current;
+    let dir = std::mem::replace(&mut ed.buf_mut(b).default_directory, root);
+    let result = cmd(ed, arg);
+    if ed.buffers.contains_key(b) {
+        ed.buf_mut(b).default_directory = dir;
+    }
+    result
+}
+
+pub fn project_compile(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    in_project_root(ed, arg, crate::compile::mode::compile)
+}
+
+pub fn project_shell_command(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    in_project_root(ed, arg, crate::commands::shell::shell_command)
+}
+
+pub fn project_async_shell_command(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    in_project_root(ed, arg, crate::commands::shell::async_shell_command)
+}
+
+/// The buffers whose directory is in the project, in `buffer-list` order
+/// (`project-buffers`).
+fn project_buffers(ed: &Editor, root: &Path) -> Vec<BufferId> {
+    ed.buffer_list
+        .iter()
+        .copied()
+        .filter(|&b| ed.buf(b).default_directory.starts_with(root))
+        .collect()
+}
+
+pub fn project_switch_to_buffer(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let root = current_project(ed)?.root;
+    let bufs = project_buffers(ed, &root);
+    let cur = ed.current;
+    let other = buffers::other_buffer(ed, cur, false);
+    let default = bufs.contains(&other).then(|| ed.buf(other).name.clone());
+    let names: Vec<String> = bufs
+        .iter()
+        .map(|&b| ed.buf(b).name.clone())
+        .filter(|n| !n.starts_with(' '))
+        .collect();
+    let name = ed.read_buffer_among("Switch to buffer", default.as_deref(), names, false)?;
+    let b = match ed.find_buffer(&name) {
+        Some(b) => b,
+        None => {
+            // A new buffer is in the project's root unless the current
+            // buffer's directory is in the project already.
+            let here = ed.cur().default_directory.clone();
+            let b = ed.create_buffer(&name, BufferKind::Special, Mode::Text);
+            ed.buf_mut(b).default_directory = if here.starts_with(&root) { here } else { root };
+            b
+        }
+    };
+    buffers::switch_to_buffer_in_selected(ed, b);
+    Ok(())
+}
+
+/// Whether `project-kill-buffers` kills buffer `b`, by Emacs's
+/// `project-kill-buffer-conditions`: it visits a file, or is in
+/// fundamental mode without a leading space in its name, or in
+/// compilation or diff mode, or in a special mode other than help.
+fn killable(ed: &Editor, b: BufferId) -> bool {
+    let buf = ed.buf(b);
+    buf.file.is_some()
+        || match buf.mode {
+            Mode::Fundamental => !buf.name.starts_with(' '),
+            Mode::Lang(gmacs_syntax::Lang::Diff)
+            | Mode::Compilation
+            | Mode::Messages
+            | Mode::BufferMenu
+            | Mode::ProcessMenu
+            | Mode::Apropos => true,
+            _ => false,
+        }
+}
+
+pub fn project_kill_buffers(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let root = current_project(ed)?.root;
+    // Killed last first, as Emacs collects them.
+    let mut bufs: Vec<BufferId> = project_buffers(ed, &root)
+        .into_iter()
+        .filter(|&b| killable(ed, b))
+        .collect();
+    bufs.reverse();
+    if bufs.is_empty() {
+        ed.message("No buffers to kill");
+        return Ok(());
+    }
+    let q = format!("Kill {} buffers in {}?", bufs.len(), project_name(&root));
+    if !ed.y_or_n_p(&q)? {
+        return Ok(());
+    }
+    for b in bufs {
+        if ed.buffers.contains_key(b) && buffers::kill_buffer_confirmed(ed, b)? {
+            buffers::kill_buffer_internal(ed, b);
+        }
+    }
+    Ok(())
 }
 
 /// `file-name-absolute-p`.

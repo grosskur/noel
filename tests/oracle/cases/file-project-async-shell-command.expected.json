@@ -1,0 +1,23 @@
+{
+  "buffer": "a.txt",
+  "text": "alpha\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.txt",
+    "*scratch*",
+    "*Messages*",
+    "*Async Shell Command*"
+  ],
+  "files": {
+    ".git/HEAD": "ref: refs/heads/main\n",
+    ".git/objects/.keep": "",
+    ".git/refs/.keep": "",
+    "src/a.txt": "alpha\n"
+  },
+  "minibuffer": null
+}

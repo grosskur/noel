@@ -1,0 +1,13 @@
+# RET at C-x p b switches to the project's previous buffer
+--- file a.txt
+alpha
+--- file b.txt
+beta
+--- file .git/HEAD
+ref: refs/heads/main
+--- file .git/objects/.keep
+<eof>
+--- file .git/refs/.keep
+<eof>
+--- keys
+C-x C-f b.txt RET C-x p b RET

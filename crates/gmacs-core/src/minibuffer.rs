@@ -408,6 +408,17 @@ impl Editor {
             .map(|&b| self.buf(b).name.clone())
             .filter(|n| !n.starts_with(' '))
             .collect();
+        self.read_buffer_among(prompt, default, names, require_match)
+    }
+
+    /// `read-buffer` completing over `names` only, as a predicate limits it.
+    pub fn read_buffer_among(
+        &mut self,
+        prompt: &str,
+        default: Option<&str>,
+        names: Vec<String>,
+        require_match: bool,
+    ) -> Result<String, CmdError> {
         let p = format_prompt(prompt, default);
         let require = if require_match {
             Require::Yes

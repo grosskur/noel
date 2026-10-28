@@ -1,0 +1,26 @@
+{
+  "buffer": "other.txt",
+  "text": "beta\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "other.txt",
+    "a.txt",
+    "outside.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "outside.txt": "gamma\n",
+    "proj/.git/HEAD": "ref: refs/heads/main\n",
+    "proj/.git/objects/.keep": "",
+    "proj/.git/refs/.keep": "",
+    "proj/a.txt": "alpha\n",
+    "proj/other.txt": "beta\n"
+  },
+  "minibuffer": null
+}

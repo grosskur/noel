@@ -1,0 +1,24 @@
+{
+  "buffer": "outside.txt",
+  "text": "gamma\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Kill 2 buffers in proj? (y or n) y",
+  "buffers": [
+    "outside.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "outside.txt": "gamma\n",
+    "proj/.git/HEAD": "ref: refs/heads/main\n",
+    "proj/.git/objects/.keep": "",
+    "proj/.git/refs/.keep": "",
+    "proj/a.txt": "alpha\n",
+    "proj/b.txt": "beta\n"
+  },
+  "minibuffer": null
+}

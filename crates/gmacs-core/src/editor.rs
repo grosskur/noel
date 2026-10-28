@@ -725,6 +725,12 @@ impl Editor {
 
     /// Appends a line to `*Messages*`, collapsing repeats as Emacs does.
     pub fn log_message(&mut self, msg: &str) {
+        // A killed `*Messages*` comes back, as Emacs's `message` makes it.
+        if !self.buffers.contains_key(self.messages) {
+            let b = self.get_buffer_create("*Messages*", BufferKind::Messages, Mode::Messages);
+            self.buf_mut(b).text.set_read_only(true);
+            self.messages = b;
+        }
         let b = &mut self.buffers[self.messages];
         b.with_writable(|t| {
             let len = t.len();

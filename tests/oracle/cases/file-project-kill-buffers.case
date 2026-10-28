@@ -1,0 +1,17 @@
+# C-x p k asks whether to kill the project's buffers and kills them,
+# leaving the buffer outside the project
+--- file proj/a.txt
+alpha
+--- file proj/b.txt
+beta
+--- file outside.txt
+gamma
+--- file proj/.git/HEAD
+ref: refs/heads/main
+--- file proj/.git/objects/.keep
+<eof>
+--- file proj/.git/refs/.keep
+<eof>
+--- keys
+C-x C-f ../outside.txt RET C-x C-f proj/b.txt RET C-x C-f a.txt RET
+C-x p k y
