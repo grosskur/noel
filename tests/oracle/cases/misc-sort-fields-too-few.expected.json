@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "b 2\na 3 4\nc 1\n",
+  "point": 1,
+  "mark": 15,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Line has too few fields: b 2",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "b 2\na 3 4\nc 1\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,6 @@
+# tabify with tabs and spaces
+--- file t.txt
+<point>a 	  b
+  	    c
+--- keys
+C-x h M-x tabify RET

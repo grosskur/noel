@@ -1,0 +1,6 @@
+# align-regexp ignores case
+--- file t.txt
+<point>ax 1
+bbbX 2
+--- keys
+C-x h M-x align-regexp RET X RET

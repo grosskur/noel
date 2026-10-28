@@ -1,0 +1,5 @@
+# C-u M-x align-regexp then asks for the group
+--- file t.txt
+<point>a b
+--- keys
+C-x h C-u M-x align-regexp RET RET

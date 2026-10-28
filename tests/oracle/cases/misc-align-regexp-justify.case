@@ -1,0 +1,7 @@
+# C-u M-x align-regexp with a negative group justifies
+--- file t.txt
+<point>a 1
+bb 22
+c 333
+--- keys
+C-x h C-u M-x align-regexp RET C-a C-k \(\s-*[0-9]+\) RET C-a C-k -1 RET RET n

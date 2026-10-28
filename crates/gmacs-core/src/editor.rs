@@ -1596,7 +1596,11 @@ impl Editor {
                 self.undoably_changed.push(*b);
             }
         }
-        let modified_any = changed.iter().any(|&b| b != self.messages);
+        // `deactivate-mark` is local to each buffer: typing in the
+        // minibuffer leaves the region alone.
+        let modified_any = changed
+            .iter()
+            .any(|&b| b != self.messages && b != self.minibuffer);
         if self.buffers.contains_key(self.current) {
             let deactivate =
                 self.deactivate_mark || (modified_any && !flags.contains(CmdFlags::KEEP_REGION));

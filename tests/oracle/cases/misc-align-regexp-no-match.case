@@ -1,0 +1,6 @@
+# align-regexp with no match changes nothing
+--- file t.txt
+<point>a = 1
+b = 2
+--- keys
+C-x h M-x align-regexp RET : RET

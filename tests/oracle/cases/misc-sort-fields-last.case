@@ -1,0 +1,7 @@
+# M-- M-x sort-fields sorts by the last field
+--- file t.txt
+<point>b x 2
+a 3
+c  y z 1  
+--- keys
+C-x h M-- M-x sort-fields RET

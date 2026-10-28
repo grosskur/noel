@@ -1,0 +1,6 @@
+# C-u M-x align-regexp, not repeated
+--- file t.txt
+<point>a bb c
+ddd e ffff
+--- keys
+C-x h C-u M-x align-regexp RET RET RET RET n

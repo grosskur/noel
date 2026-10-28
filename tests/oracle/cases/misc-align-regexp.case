@@ -1,0 +1,7 @@
+# M-x align-regexp lines up the text a regexp matches
+--- file t.txt
+<point>a = 1
+bbb = 2
+cc= 3
+--- keys
+C-x h M-x align-regexp RET = RET

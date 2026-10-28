@@ -1,5 +1,6 @@
 //! Command implementations, grouped by subject.
 
+pub mod align;
 pub mod apropos;
 pub mod buffers;
 pub mod comment;
@@ -25,6 +26,7 @@ pub mod settings_cmds;
 pub mod sexp;
 pub mod shell;
 pub mod sort;
+pub mod tabify;
 pub mod undo;
 pub mod windows;
 
@@ -42,6 +44,8 @@ pub fn register_all(c: &mut Commands) {
         undo::commands(),
         control::commands(),
         fileloop::commands(),
+        align::commands(),
+        tabify::commands(),
         hilock::commands(),
         files::commands(),
         diff::commands(),

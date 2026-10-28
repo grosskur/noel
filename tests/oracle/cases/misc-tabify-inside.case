@@ -1,0 +1,6 @@
+# tabify with point inside the space it changes
+--- file t.txt
+a
+x   <point>    y
+--- keys
+C-u M-x tabify RET

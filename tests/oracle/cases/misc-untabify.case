@@ -1,0 +1,7 @@
+# M-x untabify makes the region's tabs spaces, keeping columns
+--- file t.txt
+<point>a	b
+		c
+abcde	f
+--- keys
+C-x h M-x untabify RET

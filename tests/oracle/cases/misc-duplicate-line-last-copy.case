@@ -1,0 +1,6 @@
+# duplicate-line-final-position -1 goes to the last copy
+--- file t.txt
+<point>abc
+def
+--- keys
+C-u 0 M-x duplicate-line RET M-x set-variable RET duplicate-line-final-position RET -1 RET C-f C-u 2 M-x duplicate-line RET

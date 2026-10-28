@@ -1,0 +1,11 @@
+# M-x sort-numeric-fields sorts by number, hex and octal too
+--- file t.txt
+<point>10 ten
+9 nine
+0x1F thirty-one
+017 fifteen
+-3 minus
+1.5 one
+x zero
+--- keys
+C-x h M-x sort-numeric-fields RET

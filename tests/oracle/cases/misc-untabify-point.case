@@ -1,0 +1,7 @@
+# untabify keeps point's column
+--- file t.txt
+a	b
+x	<point>yz
+end
+--- keys
+C-u M-x untabify RET

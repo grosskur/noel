@@ -286,6 +286,8 @@ define_settings! {
         "How far, in lines, redisplay scrolls to bring point back into view before recentering instead. Above 100, it never recenters.";
     ScrollMargin: "scroll-margin", NAT, Global, Value::Int(0),
         "Lines kept between point and the top or bottom of the window.";
+    DuplicateLineFinalPosition: "duplicate-line-final-position", Kind::Int { min: i64::MIN, max: i64::MAX }, Global, Value::Int(0),
+        "Where to put point after `duplicate-line': 0 leaves it on the original line, 1 moves it to the first new line, -1 to the last, keeping its column.";
     ScrollStep: "scroll-step", NAT, Global, Value::Int(1),
         "Lines to scroll when point leaves the window (unused while `scroll-conservatively' is set).";
     ScrollPreserveScreenPosition: "scroll-preserve-screen-position", Kind::Bool, Global, Value::Bool(true),
@@ -430,6 +432,7 @@ typed! {
     TruncatePartialWidthWindows => i64,
     ScrollConservatively => i64,
     ScrollMargin => i64,
+    DuplicateLineFinalPosition => i64,
     ScrollStep => i64,
     ScrollPreserveScreenPosition => bool,
     NextScreenContextLines => i64,

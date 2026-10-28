@@ -1,0 +1,5 @@
+# duplicate-line on the empty line at the end
+--- file t.txt
+<point>abc
+--- keys
+M-> M-x duplicate-line RET

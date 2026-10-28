@@ -59,6 +59,8 @@ pub enum HistKind {
     Imenu,
     /// `face-name-history`.
     FaceName,
+    /// `align-regexp-history`.
+    AlignRegexp,
 }
 
 #[derive(Clone, Debug, Default)]

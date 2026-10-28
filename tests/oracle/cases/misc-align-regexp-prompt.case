@@ -1,0 +1,5 @@
+# M-x align-regexp asks for a regexp
+--- file t.txt
+<point>a = 1
+--- keys
+C-x h M-x align-regexp RET

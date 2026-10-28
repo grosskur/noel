@@ -1,0 +1,6 @@
+# C-u 3 M-x duplicate-line makes three
+--- file t.txt
+<point>abc
+def
+--- keys
+C-n C-f C-u 3 M-x duplicate-line RET

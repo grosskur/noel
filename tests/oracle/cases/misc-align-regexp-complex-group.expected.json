@@ -1,0 +1,23 @@
+{
+  "buffer": "t.txt",
+  "text": "a b\n",
+  "point": 1,
+  "mark": 5,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "a b\n"
+  },
+  "minibuffer": {
+    "prompt": "Parenthesis group to modify (justify if negative): ",
+    "contents": "1",
+    "point": 2
+  }
+}

@@ -1,0 +1,6 @@
+# M-x duplicate-line puts a copy of the line after it
+--- file t.txt
+<point>abc
+def
+--- keys
+C-f M-x duplicate-line RET

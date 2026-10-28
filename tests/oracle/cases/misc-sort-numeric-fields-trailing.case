@@ -1,0 +1,8 @@
+# sort-numeric-fields reads the number a field starts with
+--- file t.txt
+<point>12abc
+3.5e1x
+9,5
++4
+--- keys
+C-x h M-x sort-numeric-fields RET

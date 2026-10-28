@@ -1,0 +1,8 @@
+# M-x tabify makes runs of spaces tabs where they can
+--- file t.txt
+<point>a       b
+        c
+ab  c
+abc     d
+--- keys
+C-x h M-x tabify RET

@@ -1,0 +1,5 @@
+# duplicate-line in a read-only buffer
+--- file t.txt
+<point>abc
+--- keys
+C-x C-q M-x duplicate-line RET

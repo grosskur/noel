@@ -1,0 +1,6 @@
+# sort-fields of sorted lines leaves the buffer unmodified
+--- file t.txt
+<point>a 1
+b 2
+--- keys
+C-x h M-x sort-fields RET

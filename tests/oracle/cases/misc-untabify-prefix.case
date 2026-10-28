@@ -1,0 +1,6 @@
+# C-u M-x untabify does the whole buffer, mark or not
+--- file t.txt
+<point>a	b
+	c
+--- keys
+C-u M-x untabify RET

@@ -1,0 +1,6 @@
+# align-regexp lines up only the first match on a line
+--- file t.txt
+<point>a = 1 = x
+bbb = 2 = yy
+--- keys
+C-x h M-x align-regexp RET = RET

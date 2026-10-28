@@ -1,0 +1,23 @@
+{
+  "buffer": "t.txt",
+  "text": "a = 1\n",
+  "point": 1,
+  "mark": 7,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "a = 1\n"
+  },
+  "minibuffer": {
+    "prompt": "Align regexp: ",
+    "contents": "",
+    "point": 1
+  }
+}

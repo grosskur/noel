@@ -1,0 +1,8 @@
+# sort-numeric-fields takes a blank line as 0
+--- file t.txt
+<point>3
+  
+-1
+2
+--- keys
+C-x h M-x sort-numeric-fields RET

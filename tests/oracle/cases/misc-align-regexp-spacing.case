@@ -1,0 +1,6 @@
+# C-u M-x align-regexp with spacing 3
+--- file t.txt
+<point>a = 1
+bbb = 2
+--- keys
+C-x h C-u M-x align-regexp RET C-e = RET RET C-a C-k 3 RET n

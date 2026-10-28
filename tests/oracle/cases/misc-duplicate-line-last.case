@@ -1,0 +1,6 @@
+# duplicate-line on a last line with no newline
+--- file t.txt
+<point>abc
+def<eof>
+--- keys
+M-> M-x duplicate-line RET

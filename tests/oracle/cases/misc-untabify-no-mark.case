@@ -1,0 +1,5 @@
+# untabify with no mark
+--- file t.txt
+<point>a	b
+--- keys
+M-x untabify RET

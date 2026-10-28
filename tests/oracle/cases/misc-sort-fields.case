@@ -1,0 +1,7 @@
+# M-x sort-fields sorts the lines by their first field
+--- file t.txt
+<point>b 2
+a 3
+c 1
+--- keys
+C-x h M-x sort-fields RET

@@ -1,0 +1,8 @@
+# sort-fields on a region from mid-line, point at its end
+--- file t.txt
+<point>x b 2
+a 3
+c 1
+end
+--- keys
+C-f C-f C-SPC M-> C-p M-x sort-fields RET

@@ -1,0 +1,6 @@
+# sort-fields with no mark
+--- file t.txt
+<point>b 2
+a 3
+--- keys
+M-x sort-fields RET

@@ -1,0 +1,5 @@
+# C-u M-x align-regexp offers the space group to start
+--- file t.txt
+<point>a b
+--- keys
+C-x h C-u M-x align-regexp RET

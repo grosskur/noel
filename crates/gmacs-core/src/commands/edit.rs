@@ -143,6 +143,13 @@ pub fn commands() -> Vec<CommandSpec> {
             "Change the whitespace around point, cycling with each repetition: one\nspace, then none, then what was there at first."
         ),
         cmd!(
+            "duplicate-line",
+            duplicate_line,
+            CmdFlags::NONE,
+            "&optional N",
+            "Duplicate the current line N times.\nInteractively, N is the prefix numeric argument, and defaults to 1.\nThe user option `duplicate-line-final-position' specifies where to\nmove point after duplicating the line."
+        ),
+        cmd!(
             "delete-blank-lines",
             delete_blank_lines,
             CH,
@@ -639,6 +646,40 @@ pub fn indent_string_with(from: usize, to: usize, tabs: bool, tw: usize) -> Stri
         col += 1;
     }
     s
+}
+
+/// `duplicate-line`: the line inserted again after itself `n` times,
+/// the last line given a newline first if it lacks one; point stays, or
+/// goes to a copy as `duplicate-line-final-position` says, at its column.
+pub fn duplicate_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let n = arg.count().max(0) as usize;
+    let tw = ed.get::<s::TabWidth>().max(1) as usize;
+    let t = &ed.cur().text;
+    let pos = t.point();
+    let col = current_column(t, pos, tw);
+    let line = format!("{}\n", t.slice_string(t.bol(pos)..t.eol(pos)));
+    // `forward-line`, which an error inserting leaves point after.
+    let next = (t.eol(pos) + 1).min(t.len());
+    let at_bol = t.bol(next) == next;
+    ed.set_point(next);
+    if !at_bol {
+        ed.insert("\n")?;
+    }
+    let copies = line.repeat(n);
+    if !copies.is_empty() {
+        ed.insert(&copies)?;
+    }
+    let final_position = ed.get::<s::DuplicateLineFinalPosition>();
+    if final_position >= 0 {
+        ed.set_point(pos);
+    }
+    if final_position != 0 {
+        crate::commands::motion::forward_line(ed, final_position);
+        let t = &ed.cur().text;
+        let (p, _) = layout::move_to_column(t, t.bol(t.point()), col, tw);
+        ed.set_point(p);
+    }
+    Ok(())
 }
 
 /// `indent-to`: inserts whitespace at point to reach `column`.

@@ -1,0 +1,6 @@
+# align-regexp with a tab before the match
+--- file t.txt
+<point>a	= 1
+bbbbbb = 2
+--- keys
+C-x h M-x align-regexp RET = RET

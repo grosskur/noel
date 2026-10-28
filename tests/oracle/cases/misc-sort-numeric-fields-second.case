@@ -1,0 +1,7 @@
+# M-2 M-x sort-numeric-fields
+--- file t.txt
+<point>a 10
+b 9
+c 100
+--- keys
+C-x h M-2 M-x sort-numeric-fields RET

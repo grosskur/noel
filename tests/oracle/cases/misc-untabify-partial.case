@@ -1,0 +1,7 @@
+# untabify only in the region
+--- file t.txt
+<point>a	b
+	c
+	d
+--- keys
+C-n C-SPC C-n M-x untabify RET

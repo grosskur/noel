@@ -1,0 +1,5 @@
+# C-u 0 M-x duplicate-line makes none
+--- file t.txt
+<point>abc
+--- keys
+C-u 0 M-x duplicate-line RET

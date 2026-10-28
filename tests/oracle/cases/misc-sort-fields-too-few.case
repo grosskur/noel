@@ -1,0 +1,7 @@
+# sort-fields on a line with too few fields
+--- file t.txt
+<point>b 2
+a 3 4
+c 1
+--- keys
+C-x h M-3 M-x sort-fields RET

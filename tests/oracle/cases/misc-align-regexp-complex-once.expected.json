@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "a    bb c\nddd  e ffff\n",
+  "point": 1,
+  "mark": 23,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Repeat throughout line? (y or n) n",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "a bb c\nddd e ffff\n"
+  },
+  "minibuffer": null
+}

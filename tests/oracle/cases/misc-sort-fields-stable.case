@@ -1,0 +1,8 @@
+# sort-fields keeps lines with equal fields in order
+--- file t.txt
+<point>b 2
+a 3
+b 1
+a 0
+--- keys
+C-x h M-x sort-fields RET
