@@ -1,0 +1,5 @@
+# C-x x g in *Help* makes it again, asking nothing
+--- file t.txt
+abc
+--- keys
+C-h f forward-char RET C-x o C-n C-x x g C-x o

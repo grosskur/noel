@@ -1,0 +1,5 @@
+# g n in *Apropos* asks, and keeps the listing
+--- file t.txt
+abc
+--- keys
+C-h a forward-char RET C-x o g n C-x o

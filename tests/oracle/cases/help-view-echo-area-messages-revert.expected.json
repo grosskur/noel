@@ -1,0 +1,19 @@
+{
+  "buffer": "*Messages*",
+  "text": "Char: a (97, #o141, #x61) point=1 of 4 (0%) column=0\ng is undefined\n",
+  "point": 69,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "g is undefined",
+  "buffers": [
+    "*Messages*",
+    "t.txt",
+    "*scratch*"
+  ],
+  "files": {
+    "t.txt": "abc\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,5 @@
+# g y in *Apropos* lists again
+--- file t.txt
+abc
+--- keys
+C-h a forward-char RET C-x o g y C-x o

@@ -549,8 +549,15 @@ pub fn revert_buffer(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 /// `revert-buffer` with IGNORE-AUTO and NOCONFIRM.
 fn revert(ed: &mut Editor, ignore_auto: bool, noconfirm: bool) -> CmdResult {
     let b = ed.current;
-    // `*Diff*`'s `revert-buffer-function` runs the diff again, unasked.
+    // `*Diff*`'s `revert-buffer-function` runs the diff again, unasked,
+    // and `*Help*`'s makes the help again.
     if let Some(r) = crate::commands::diff::revert_diff(ed, b) {
+        return r;
+    }
+    if let Some(r) = crate::commands::help::revert_help(ed, b) {
+        return r;
+    }
+    if let Some(r) = crate::commands::apropos::revert(ed, b, noconfirm) {
         return r;
     }
     // A compilation's (`compilation-revert-buffer`) runs it again.

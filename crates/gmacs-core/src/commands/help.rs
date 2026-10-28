@@ -1,6 +1,6 @@
 //! Help commands, built from the command and setting registries.
 
-use crate::buffer::{BufferKind, Mode};
+use crate::buffer::{BufferId, BufferKind, Mode};
 use crate::cmd;
 use crate::command::{CmdError, CmdFlags, CmdResult, CommandId, CommandSpec, PrefixArg};
 use crate::editor::Editor;
@@ -120,10 +120,73 @@ pub(crate) fn fill(text: &str, width: usize) -> String {
     out
 }
 
+/// What a `*Help*` buffer shows, so that `g` can make it again (Emacs's
+/// `help-xref-stack-item`).
+#[derive(Clone, Debug)]
+pub enum HelpItem {
+    /// A command, as `describe-function` describes it, or `describe-key`
+    /// with its own first line.
+    Command { id: CommandId, header: String },
+    /// A setting, with its value in a buffer.
+    Variable { id: SettingId, buffer: BufferId },
+    /// A buffer's key bindings.
+    Bindings { buffer: BufferId },
+    /// A buffer's major mode.
+    Mode { buffer: BufferId },
+    /// `help-for-help`'s list.
+    HelpCommands,
+}
+
+/// The text of `item`'s help, as it is now. A buffer since killed is the
+/// current one.
+fn help_text(ed: &Editor, item: &HelpItem) -> String {
+    let live = |b: BufferId| {
+        if ed.buffers.contains_key(b) {
+            b
+        } else {
+            ed.current
+        }
+    };
+    match item {
+        HelpItem::Command { id, header } => command_help(ed, *id, header),
+        HelpItem::Variable { id, buffer } => variable_help(ed, *id, live(*buffer)),
+        HelpItem::Bindings { buffer } => bindings_help(ed, live(*buffer)),
+        HelpItem::Mode { buffer } => mode_help(ed, live(*buffer)),
+        HelpItem::HelpCommands => HELP_COMMANDS.to_string(),
+    }
+}
+
+/// Shows `item`'s help in `*Help*`, which keeps it for `g`.
+fn show_help_item(ed: &mut Editor, item: HelpItem) {
+    let text = help_text(ed, &item);
+    let hb = show_help(ed, &text);
+    ed.buf_mut(hb).help = Some(item);
+}
+
+/// `help-mode-revert-buffer` (`g` in `*Help*`): makes buffer `b`'s help
+/// again, unasked, keeping point; `None` if `b` has none.
+pub fn revert_help(ed: &mut Editor, b: BufferId) -> Option<CmdResult> {
+    let item = ed.buf(b).help.clone()?;
+    let text = help_text(ed, &item);
+    let pos = ed.buf(b).point();
+    let buf = ed.buf_mut(b);
+    buf.set_contents(&text);
+    buf.text.set_modified(false);
+    buf.text.set_read_only(true);
+    let pos = pos.min(buf.len());
+    let pos = buf.text.rope().floor_char_boundary(pos);
+    buf.text.set_point(pos);
+    for w in ed.windows_showing(b) {
+        ed.set_window_point(w, pos);
+    }
+    Some(Ok(()))
+}
+
 /// Shows `text` in `*Help*` in another window, as `help-mode` buffers are
-/// shown.
-pub fn show_help(ed: &mut Editor, text: &str) {
+/// shown, and returns it.
+pub fn show_help(ed: &mut Editor, text: &str) -> BufferId {
     let hb = ed.get_buffer_create("*Help*", BufferKind::Help, Mode::Help);
+    ed.buf_mut(hb).help = None;
     ed.buf_mut(hb).set_contents(text);
     ed.buf_mut(hb).text.set_modified(false);
     ed.buf_mut(hb).text.set_read_only(true);
@@ -135,6 +198,7 @@ pub fn show_help(ed: &mut Editor, text: &str) {
         _ => "Type q in help window to restore its previous buffer",
     };
     ed.message(msg);
+    hb
 }
 
 /// The keys bound to a command in the global map, for "It is bound to".
@@ -222,8 +286,7 @@ pub fn describe_key(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             Ok(())
         }
         Ok((header, id)) => {
-            let text = command_help(ed, id, &header);
-            show_help(ed, &text);
+            show_help_item(ed, HelpItem::Command { id, header });
             Ok(())
         }
     }
@@ -263,12 +326,8 @@ pub fn describe_function(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 /// does.
 pub(crate) fn describe_command(ed: &mut Editor, id: CommandId) {
     let name = ed.commands.get(id).name;
-    let text = command_help(
-        ed,
-        id,
-        &format!("{name} is an interactive command in ‘gmacs’."),
-    );
-    show_help(ed, &text);
+    let header = format!("{name} is an interactive command in ‘gmacs’.");
+    show_help_item(ed, HelpItem::Command { id, header });
 }
 
 pub fn describe_variable(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
@@ -286,7 +345,14 @@ pub fn describe_variable(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     )?;
     let id = SettingId::from_name(&name)
         .ok_or_else(|| CmdError::user(format!("No such variable: {name}")))?;
-    let b = ed.current;
+    let buffer = ed.current;
+    show_help_item(ed, HelpItem::Variable { id, buffer });
+    Ok(())
+}
+
+/// `describe-variable`'s text for setting `id` in buffer `b`.
+fn variable_help(ed: &Editor, id: SettingId, b: BufferId) -> String {
+    let name = id.name();
     let (v, src) = ed.settings.lookup(id, Some(&ed.buf(b).local), None);
     let spec = id.spec();
     let mut s = format!("{name} is a variable defined in ‘gmacs’.\n\n");
@@ -317,15 +383,22 @@ pub fn describe_variable(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     s.push_str("\nDocumentation:\n");
     s.push_str(&strip_command_keys(ed, spec.doc));
     s.push('\n');
-    show_help(ed, &s);
-    Ok(())
+    s
 }
 
 pub fn describe_bindings(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let buffer = ed.current;
+    show_help_item(ed, HelpItem::Bindings { buffer });
+    Ok(())
+}
+
+/// `describe-bindings`'s text for buffer `b`.
+fn bindings_help(ed: &Editor, b: BufferId) -> String {
+    let mode = ed.buf(b).mode;
     let mut s = String::from("Key             Binding\n\n");
     let mut sections = Vec::new();
-    if let Some(m) = crate::keymaps::mode_map(ed, ed.cur().mode) {
-        sections.push((format!("{} Mode Bindings", ed.cur().mode.name()), m));
+    if let Some(m) = crate::keymaps::mode_map(ed, mode) {
+        sections.push((format!("{} Mode Bindings", mode.name()), m));
     }
     sections.push(("Global Bindings".to_string(), ed.global_map));
     for (title, map) in sections {
@@ -340,8 +413,7 @@ pub fn describe_bindings(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         }
         s.push('\n');
     }
-    show_help(ed, &s);
-    Ok(())
+    s
 }
 
 pub fn where_is(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
@@ -375,7 +447,14 @@ pub fn gmacs_reload_queries(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 }
 
 pub fn describe_mode(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
-    let mode = ed.cur().mode;
+    let buffer = ed.current;
+    show_help_item(ed, HelpItem::Mode { buffer });
+    Ok(())
+}
+
+/// `describe-mode`'s text for buffer `b`.
+fn mode_help(ed: &Editor, b: BufferId) -> String {
+    let mode = ed.buf(b).mode;
     let mut s = format!(
         "The major mode is {} mode, defined in ‘gmacs’:\n\n",
         mode.name()
@@ -389,8 +468,7 @@ pub fn describe_mode(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         _ => "Major mode with no special features.\n",
     });
     s.push_str(&format!("\nIn this mode, ‘{}’ runs.\n", mode.command()));
-    show_help(ed, &strip_command_keys(ed, &s));
-    Ok(())
+    strip_command_keys(ed, &s)
 }
 
 pub fn view_echo_area_messages(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
@@ -402,7 +480,12 @@ pub fn view_echo_area_messages(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 }
 
 pub fn help_for_help(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
-    let text = "Help commands:\n\n\
+    show_help_item(ed, HelpItem::HelpCommands);
+    Ok(())
+}
+
+/// `help-for-help`'s list.
+const HELP_COMMANDS: &str = "Help commands:\n\n\
 C-h b  list key bindings (describe-bindings)\n\
 C-h c  say which command a key runs (describe-key-briefly)\n\
 C-h e  show the *Messages* log (view-echo-area-messages)\n\
@@ -411,9 +494,6 @@ C-h k  describe the command a key runs (describe-key)\n\
 C-h m  describe the current mode (describe-mode)\n\
 C-h v  describe a setting (describe-variable)\n\
 C-h w  say which keys run a command (where-is)\n";
-    show_help(ed, text);
-    Ok(())
-}
 // gmacs-reload-queries is gmacs's own; the oracle can't cover it. The
 // override directory is global, so this test only overrides Diff, which
 // no other test highlights.
@@ -452,6 +532,39 @@ pub fn emacs_version(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 #[cfg(test)]
 mod tests {
     use crate::testing::Harness;
+
+    // gmacs's help text isn't Emacs's, so the batch oracle only sees that
+    // `g` asks and says nothing (help-revert*); these check the text.
+    #[test]
+    fn g_makes_the_help_again_where_point_was() {
+        let mut h = Harness::new().file("t.txt", "abc\n");
+        h.type_keys("C-h v fill-column RET C-u 40 C-x f C-x o");
+        let before = h.text();
+        assert!(!before.contains("is 40"), "{before}");
+        h.type_keys("C-n M-f g");
+        let pt = h.point();
+        assert!(
+            h.text().contains("Its value in buffer ‘t.txt’ is 40"),
+            "{}",
+            h.text()
+        );
+        assert_eq!(h.point(), pt);
+        assert_eq!(h.ed.cur().name, "*Help*");
+        // C-x x g too, and for the other kinds of help.
+        for keys in [
+            "C-h k C-f",
+            "C-h f forward-char RET",
+            "C-h b",
+            "C-h m",
+            "C-h C-h",
+        ] {
+            h.type_keys(&format!("C-x o {keys} C-x o"));
+            let text = h.text();
+            h.type_keys("C-x x g");
+            assert_eq!(h.text(), text, "{keys}");
+            assert_eq!(h.message(), None, "{keys}");
+        }
+    }
 
     // `version` describes gmacs, not Emacs, so the oracle can't compare
     // its text; these check Emacs's behavior around it.

@@ -1,0 +1,5 @@
+# g in *Messages* has nothing to revert from
+--- file t.txt
+abc
+--- keys
+C-x = C-h e C-x o g

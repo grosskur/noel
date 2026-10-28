@@ -248,6 +248,10 @@ pub struct Buffer {
     pub compilation: Option<crate::compile::Compilation>,
     /// What the diff the buffer holds compares (`*Diff*`), for `g`.
     pub diff_source: Option<crate::commands::diff::DiffSource>,
+    /// What the help the buffer shows is (`*Help*`), for `g`.
+    pub help: Option<crate::commands::help::HelpItem>,
+    /// What the commands `*Apropos*` lists matched, for `g`.
+    pub apropos: Option<crate::commands::apropos::Apropos>,
     /// The index `M-g i` built, kept until `*Rescan*`.
     pub imenu: Option<crate::commands::imenu::Cached>,
 }
@@ -298,6 +302,8 @@ impl Buffer {
             mode_line_process: Vec::new(),
             compilation: None,
             diff_source: None,
+            help: None,
+            apropos: None,
             imenu: None,
         }
     }

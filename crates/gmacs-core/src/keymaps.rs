@@ -445,6 +445,7 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         (">", "end-of-buffer"),
         ("<", "beginning-of-buffer"),
         ("-", "negative-argument"),
+        ("g", "revert-buffer"),
     ] {
         bind(km, special, k, c);
     }
@@ -452,7 +453,9 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         bind(km, special, &d.to_string(), "digit-argument");
     }
     km.create("help-mode-map", Some(special));
-    km.create("messages-buffer-mode-map", Some(special));
+    // There's nothing to revert *Messages* from.
+    let messages = km.create("messages-buffer-mode-map", Some(special));
+    bind(km, messages, "g", "undefined");
     let menu = km.create("Buffer-menu-mode-map", Some(special));
     for (k, c) in [
         ("v", "Buffer-menu-this-window"),

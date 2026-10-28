@@ -129,3 +129,20 @@ fn n_and_p_move_between_entries() {
     assert_eq!(h.point(), text.find("\ntranspose-chars").unwrap() + 1);
     assert_eq!(h.ed.cur().mode.name(), "Apropos");
 }
+
+#[test]
+fn g_lists_again_with_the_same_pattern_and_layout() {
+    // help-apropos-command-revert-* see the question; the listing's text
+    // is gmacs's.
+    let h = Harness::new().keys("C-u C-h a ^transpose-[cl] RET");
+    let before = apropos_text(&h);
+    let mut h = h.keys("C-x o M-> g y");
+    assert_eq!(apropos_text(&h), before);
+    assert_eq!(h.point(), 0);
+    // C-x x g asks too.
+    h.type_keys("C-x x g n");
+    assert_eq!(
+        h.message().as_deref(),
+        Some("Revert apropos buffer? (y or n) n")
+    );
+}

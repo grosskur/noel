@@ -1,7 +1,7 @@
 //! `apropos-command` (`C-h a`) and the `*Apropos*` buffer's mode, as
 //! Emacs's apropos.el has them for commands.
 
-use crate::buffer::{BufferKind, Mode};
+use crate::buffer::{BufferId, BufferKind, Mode};
 use crate::cmd;
 use crate::command::{CmdError, CmdFlags, CmdResult, CommandId, CommandSpec, PrefixArg};
 use crate::editor::Editor;
@@ -56,7 +56,8 @@ const SYNONYMS: &[&[&str]] = &[
 ];
 
 /// What to search command names for.
-enum Pattern {
+#[derive(Clone, Debug)]
+pub enum Pattern {
     /// Words, as regexps for each (a synonym group's alternatives): a
     /// name must match one if there's one, or else one and then, after
     /// it, another.
@@ -227,7 +228,50 @@ pub fn apropos_command(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         "command or function"
     };
     let (pattern, quoted) = read_pattern(ed, subject)?;
-    let entries = matching(ed, &pattern)?;
+    show(
+        ed,
+        Apropos {
+            pattern,
+            quoted,
+            all: !arg.is_none(),
+        },
+    )
+}
+
+/// What an `*Apropos*` buffer lists, so that `g` can list it again
+/// (`apropos--current`).
+#[derive(Clone, Debug)]
+pub struct Apropos {
+    pattern: Pattern,
+    /// The pattern as messages quote it.
+    quoted: String,
+    /// With a prefix argument: the layout that lists functions too.
+    all: bool,
+}
+
+/// `apropos--revert-buffer` (`g` in `*Apropos*`): lists buffer `b`'s
+/// commands again, asking first unless `noconfirm`; `None` if `b` isn't
+/// such a listing.
+pub fn revert(ed: &mut Editor, b: BufferId, noconfirm: bool) -> Option<CmdResult> {
+    let a = ed.buf(b).apropos.clone()?;
+    if !noconfirm {
+        match ed.y_or_n_p("Revert apropos buffer?") {
+            Ok(true) => {}
+            Ok(false) => return Some(Ok(())),
+            Err(e) => return Some(Err(e)),
+        }
+    }
+    Some(show(ed, a))
+}
+
+/// Lists the commands `a` matches in `*Apropos*`.
+fn show(ed: &mut Editor, a: Apropos) -> CmdResult {
+    let Apropos {
+        pattern,
+        quoted,
+        all,
+    } = &a;
+    let entries = matching(ed, pattern)?;
     let b = ed.get_buffer_create(BUFFER, BufferKind::Help, Mode::Apropos);
     // The message is chosen before the buffer is shown, as Emacs's
     // `help-print-return-message` chooses it.
@@ -242,8 +286,9 @@ pub fn apropos_command(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         ed.message(format!("No apropos matches for ‘{quoted}’"));
         return Ok(());
     }
-    let text = listing(ed, entries, !arg.is_none());
+    let text = listing(ed, entries, *all);
     let buf = ed.buf_mut(b);
+    buf.apropos = Some(a.clone());
     buf.set_contents(&text);
     buf.text.set_modified(false);
     buf.text.set_read_only(true);
