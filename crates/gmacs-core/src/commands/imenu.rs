@@ -59,6 +59,10 @@ impl Item {
     }
 }
 
+/// The largest buffer parsed for its index alone, as Emacs's tree-sitter
+/// modes have it (`treesit-max-buffer-size`).
+const PARSE_LIMIT: usize = 40 << 20;
+
 /// The entry that builds the index again (`imenu--rescan-item`).
 const RESCAN: &str = "*Rescan*";
 
@@ -96,8 +100,27 @@ fn index(ed: &mut Editor) -> Result<Vec<Item>, CmdError> {
         return Ok(c.entries.clone());
     }
     forget(ed, b);
-    let s = ed.structure();
-    let found = gmacs_syntax::imenu::index(s.lang, s.text, s.tree);
+    ed.update_syntax();
+    let buf = ed.buf(b);
+    let lang = buf.mode.lang();
+    let tree = buf
+        .syntax
+        .as_ref()
+        .filter(|st| st.is_current())
+        .and_then(|st| st.tree_for(&buf.text));
+    // A buffer whose first parse isn't done, or that has no tree for its
+    // size or long lines, is parsed now, as the index needs one.
+    let fresh;
+    let tree = match (lang, tree) {
+        (Some(l), None) if buf.text.len() <= PARSE_LIMIT => {
+            let mut st = gmacs_syntax::SyntaxState::new(l);
+            st.update(&buf.text, std::time::Duration::from_secs(60));
+            fresh = st;
+            fresh.tree_for(&buf.text)
+        }
+        _ => tree,
+    };
+    let found = gmacs_syntax::imenu::index(lang, &buf.text, tree);
     let entries = match found {
         Index::Unavailable => {
             return Err(CmdError::user(
@@ -165,7 +188,7 @@ fn choose(ed: &mut Editor, entries: &[Item], prompt: Option<&str>) -> Result<Cho
     names.extend(entries.iter().map(|e| shown(e.name())));
     // The symbol at point, or a name like it.
     let guess = symbol_at_point(ed).map(|g| find_default(&g, &names).unwrap_or(g));
-    let shown_default = guess.clone().filter(|g| has_item(entries, g));
+    let shown_default = guess.clone().filter(|g| offers(entries, g, top));
     let prompt = match prompt {
         Some(p) => p.to_string(),
         None => format_prompt("Index item", shown_default.as_deref()),
@@ -188,8 +211,18 @@ fn choose(ed: &mut Editor, entries: &[Item], prompt: Option<&str>) -> Result<Cho
     }
 }
 
-/// Whether an item anywhere, not a submenu, is named `name`
-/// (`imenu--in-alist`).
+/// Whether the question offers an item named `name` (`imenu--in-alist`):
+/// at its level by the name shown, `*Rescan*` at the top too, and below
+/// by its own.
+fn offers(entries: &[Item], name: &str, top: bool) -> bool {
+    (top && name == RESCAN)
+        || entries.iter().any(|e| match e {
+            Item::At(n, _) => shown(n) == name,
+            Item::Menu(_, items) => has_item(items, name),
+        })
+}
+
+/// Whether an item anywhere, not a submenu, is named `name`.
 fn has_item(entries: &[Item], name: &str) -> bool {
     entries.iter().any(|e| match e {
         Item::At(n, _) => n == name,
@@ -236,4 +269,36 @@ fn symbol_at_point(ed: &Editor) -> Option<String> {
         end = p + c.len_utf8();
     }
     (start < end).then(|| t.slice_string(start..end))
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::testing::Harness;
+
+    #[test]
+    fn a_buffer_without_a_tree_is_parsed_for_its_index() {
+        // A line longer than `long-line-threshold` keeps the buffer from
+        // having a tree; Emacs's json-ts-mode indexes it all the same.
+        let keys: Vec<String> = (0..6000).map(|i| format!("\"k{i}\": {i}")).collect();
+        let json = format!("{{{}}}\n", keys.join(", "));
+        let mut h = Harness::new().file("t.json", &json);
+        assert!(h.ed.cur().syntax.is_none());
+        h.type_keys("M-g i k5999 RET");
+        assert_eq!(h.point(), json.find("\"k5999\"").unwrap());
+    }
+
+    #[test]
+    fn reverting_builds_the_index_again() {
+        // As Emacs's revert runs the mode again. The batch oracle can't
+        // show it: its Emacs changes mode when it reverts.
+        let mut h = Harness::new().file("t.sh", "usage() {\n  :\n}\n\nmain() {\n  usage\n}\n");
+        h.type_keys("M-g i main RET");
+        let path = h.dir.path().join("t.sh");
+        let mut text = std::fs::read_to_string(&path).unwrap();
+        text.push_str("f2() { :; }\n");
+        std::fs::write(&path, text).unwrap();
+        h.type_keys("M-x revert-buffer RET y M-< M-g i f2 RET");
+        assert_eq!(h.point(), h.text().find("f2()").unwrap());
+        assert!(h.ed.cur().imenu.is_some());
+    }
 }

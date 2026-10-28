@@ -1,0 +1,9 @@
+# M-g i with a name that isn't an item
+--- file t.sh
+
+usage() {
+  echo "usage: t"
+}
+--- mode sh-mode
+--- keys
+M-g i zzz RET

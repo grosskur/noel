@@ -1,0 +1,13 @@
+# M-g i where the symbol at point is only like *Rescan*
+--- file t.sh
+
+usage() {
+  echo "usage: t"
+}
+
+main() {
+  <point>can
+}
+--- mode sh-mode
+--- keys
+M-g i

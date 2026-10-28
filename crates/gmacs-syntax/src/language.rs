@@ -81,10 +81,11 @@ pub struct Language {
     /// Emacs skips in modes whose `indent-line-function` can't reindent
     /// or that set `electric-indent-inhibit`.
     pub electric: &'static str,
-    /// Characters besides letters and digits that are part of a symbol,
-    /// as the Emacs mode's syntax table has them (rust-mode's has `=`,
-    /// sh-mode's `-` and `.`). `C-M-f` moves over a symbol. Words are
-    /// letters and digits only.
+    /// The ASCII characters besides letters and digits that are part of a
+    /// symbol, as the Emacs mode's syntax table has them (rust-mode's has
+    /// `=`, sh-mode's `-` and `.`). `C-M-f` moves over a symbol. A mode's
+    /// punctuation that is part of words is `Mode::word_punct` in
+    /// gmacs-core.
     pub symbol_chars: &'static str,
     /// Node kinds that `C-M-a`, `C-M-e` and `C-M-h` treat as defuns.
     pub defuns: &'static [&'static str],
@@ -197,7 +198,7 @@ pub static LANGUAGES: &[Language] = &[
         indent_offset: 0,
         tabs: false,
         electric: "",
-        symbol_chars: "_",
+        symbol_chars: "&*+-/<=>_|",
         defuns: &[],
     },
     Language {
@@ -231,7 +232,7 @@ pub static LANGUAGES: &[Language] = &[
         indent_offset: 8,
         tabs: true,
         electric: "",
-        symbol_chars: "_-",
+        symbol_chars: "&*+-/<>_|",
         defuns: &["rule"],
     },
     Language {
@@ -248,7 +249,7 @@ pub static LANGUAGES: &[Language] = &[
         indent_offset: 0,
         tabs: false,
         electric: "",
-        symbol_chars: "_",
+        symbol_chars: "&*+-/<=>_|",
         defuns: &[],
     },
     Language {
@@ -326,7 +327,7 @@ pub static LANGUAGES: &[Language] = &[
         indent_offset: 4,
         tabs: false,
         electric: "",
-        symbol_chars: "_",
+        symbol_chars: "&*+-/<=>_|",
         defuns: &["function_definition"],
     },
     Language {
@@ -429,7 +430,7 @@ pub static LANGUAGES: &[Language] = &[
         indent_offset: 2,
         tabs: false,
         electric: "\n{}[]",
-        symbol_chars: "_-",
+        symbol_chars: "&+-<>_|",
         defuns: &["block"],
     },
     Language {
@@ -446,7 +447,7 @@ pub static LANGUAGES: &[Language] = &[
         indent_offset: 2,
         tabs: false,
         electric: "\n{}[]",
-        symbol_chars: "_-",
+        symbol_chars: "&+-<>_|",
         defuns: &["block"],
     },
     Language {
@@ -463,7 +464,7 @@ pub static LANGUAGES: &[Language] = &[
         indent_offset: 2,
         tabs: false,
         electric: "\n{}():;,",
-        symbol_chars: "_",
+        symbol_chars: "&*+-./<=>_|",
         defuns: &[],
     },
     Language {
@@ -520,7 +521,7 @@ pub static LANGUAGES: &[Language] = &[
         indent_offset: 4,
         tabs: false,
         electric: "",
-        symbol_chars: "_-",
+        symbol_chars: "&*+-/<=>_|",
         defuns: &[],
     },
     Language {
@@ -539,7 +540,7 @@ pub static LANGUAGES: &[Language] = &[
         // go-dot-mod-mode indents with go-mode-indent-line, which can
         // reindent the line RET ends.
         electric: "\n",
-        symbol_chars: "_",
+        symbol_chars: "&*+-<=>_|",
         defuns: &[],
     },
     Language {
@@ -556,7 +557,7 @@ pub static LANGUAGES: &[Language] = &[
         indent_offset: 4,
         tabs: false,
         electric: "",
-        symbol_chars: "_-",
+        symbol_chars: "&*+-/<=>_|",
         defuns: &["recipe"],
     },
 ];

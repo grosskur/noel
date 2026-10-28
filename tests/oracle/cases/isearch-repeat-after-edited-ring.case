@@ -1,0 +1,6 @@
+# C-s C-s after an M-p that was edited: the last search, as the edit
+# reset the ring's pointer
+--- file t.txt
+foobar foo bar baz
+--- keys
+C-s foo RET C-s bar RET C-s baz RET M-< C-s M-p RET DEL DEL DEL C-s

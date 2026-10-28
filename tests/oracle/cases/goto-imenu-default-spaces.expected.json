@@ -1,0 +1,23 @@
+{
+  "buffer": "t.py",
+  "text": "class Outer:\n    def run(self):\n        pass\n\n\ndef main():\n    pass\n\n\nmain()\n",
+  "point": 71,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.py": "class Outer:\n    def run(self):\n        pass\n\n\ndef main():\n    pass\n\n\nmain()\n"
+  },
+  "minibuffer": {
+    "prompt": "Index item (default main.(def)): ",
+    "contents": "",
+    "point": 1
+  }
+}

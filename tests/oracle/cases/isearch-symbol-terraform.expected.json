@@ -1,0 +1,19 @@
+{
+  "buffer": "t.tf",
+  "text": "x = a+b\ny = a + b\n",
+  "point": 15,
+  "mark": 1,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark saved where search started",
+  "buffers": [
+    "t.tf",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.tf": "x = a+b\ny = a + b\n"
+  },
+  "minibuffer": null
+}

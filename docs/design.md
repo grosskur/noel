@@ -1324,8 +1324,11 @@ formatter-clean code, reindenting every line must change nothing.
   tree-sitter mode builds; protocol buffers, which have neither, get one
   in that style. The rules are gmacs's own, compared with recordings of
   what the modes build (`just imenu-dumps`), with the deliberate
-  differences listed in `tests/imenu/known-divergences.txt`. The index is
-  kept, with markers for its positions, until `*Rescan*`.
+  differences listed in `tests/imenu/known-divergences.txt`. Where a mode
+  reads definitions from lines, so does gmacs, so that code being written
+  doesn't hide the rest; the syntax tree tells comments and strings, and a
+  buffer without one is parsed for the index. The index is kept, with
+  markers for its positions, until `*Rescan*` or a revert.
 
 ## 16. isearch and query-replace
 
@@ -1336,12 +1339,14 @@ of states (search string, point, success, wrapped) that `DEL` pops.
   `Overwrapped I-search:`, `Regexp I-search:`, `I-search backward:`.
 - `C-s`/`C-r` again finds the next or previous match, and switches
   direction. With an empty string they reuse the last search.
-- `M-s w` and `M-s _` search for words or symbols with anything between
-  them (`Word I-search:`, `Symbol I-search:`), and toggle those modes
-  inside isearch; `M-s .` searches for the symbol at point. The ends must
-  be at word or symbol boundaries, checked against the buffer's mode,
-  except the last word's end while typing. `M-%` from such a search
-  replaces whole words or symbols.
+- `M-s w` and `M-s _` search for words or symbols with any characters
+  that aren't part of them between (`Word I-search:`, `Symbol I-search:`),
+  as the buffer's mode has them, and toggle those modes inside isearch;
+  `M-s .` searches for the symbol at point. The ends must be at word or
+  symbol boundaries, except the last word's end while typing. `M-%` from
+  such a search replaces whole words or symbols. The search ring, and
+  `M-%`'s defaults, remember a search's case folding and words or
+  symbols, as Emacs keeps them on the string.
   - `C-w` yanks the next word from the buffer into the search string.
   - `M-y` yanks the newest kill.
   - `M-e` edits the search string in the minibuffer.
@@ -1402,7 +1407,8 @@ or any directory, whose files are then all those under it. Only Git is
 recognized. `C-x p c`, `C-x p !` and `C-x p &` run `compile`, `M-!` and
 `M-&` in the project's root; `C-x p b` switches among the buffers whose
 directory is in the project; `C-x p k` kills those that visit files or
-are in compilation, diff, fundamental or special modes, after asking.
+are in compilation, diff, fundamental or special modes, or hold `M-&`'s
+output, after asking.
 
 The `C-x x` prefix has Emacs 28's buffer commands: `g` reverts without
 asking when nothing would be lost, `u` renames the buffer uniquely, `i`

@@ -201,6 +201,35 @@ fn a_failure_shows_the_errors_and_saves_unformatted() {
 }
 
 #[test]
+fn the_errors_go_away_while_c_x_s_asks() {
+    // The error buffer is killed while C-x s keeps the windows, with
+    // markers in it.
+    let mut h = Harness::new().file("main.go", MAIN);
+    let f = fake(
+        &h,
+        "gofake",
+        "cat >/dev/null; echo '<standard input>:3:5: expected operand' >&2; exit 2\n",
+    );
+    let script = PathBuf::from(&f[1]);
+    use_formatter(&mut h, f);
+    h.type_keys("x C-x C-s");
+    fs::write(&script, "cat\n").unwrap();
+    h.type_keys("y C-x s y");
+    assert!(h.ed.find_buffer("*gofake Errors*").is_none());
+    assert_eq!(file_text(&h, "main.go"), format!("xy{MAIN}"));
+    let b = h.ed.current;
+    h.ed.check_markers(b);
+    for w in h.ed.tree.leaves() {
+        assert!(
+            h.ed.win(w)
+                .prev_buffers
+                .iter()
+                .all(|p| h.ed.buffers.contains_key(p.buffer))
+        );
+    }
+}
+
+#[test]
 fn a_failure_without_errors_gives_the_exit_code() {
     let mut h = Harness::new().file("main.go", MAIN);
     let f = fake(&h, "gofake", "cat >/dev/null; exit 3\n");

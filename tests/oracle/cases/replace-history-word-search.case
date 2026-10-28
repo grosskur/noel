@@ -1,0 +1,5 @@
+# M-% M-p M-p M-p takes the word search's FROM, kept in the history
+--- file t.txt
+foo foobar foo
+--- keys
+M-s w foo M-% x RET q M-< M-% M-p M-p M-p RET y RET !

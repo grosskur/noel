@@ -1,0 +1,5 @@
+# C-s C-s takes a case-sensitive search's case folding from the ring
+--- file t.txt
+Foo foo
+--- keys
+C-s M-c foo RET M-< C-s C-s

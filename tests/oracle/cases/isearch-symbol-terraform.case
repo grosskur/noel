@@ -1,0 +1,7 @@
+# M-s _ in terraform-mode: a+b is one symbol
+--- file t.tf
+x = a+b
+y = a + b
+--- mode terraform-mode
+--- keys
+M-s _ a SPC b RET

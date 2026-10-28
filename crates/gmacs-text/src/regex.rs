@@ -66,8 +66,9 @@ fn symbol_items() -> String {
 }
 
 /// Whether `c` is a symbol character in text mode (`\s_`): one of
-/// `&*+-/<=>_|`, or a non-ASCII symbol that isn't a word character, which
-/// Emacs makes a symbol character in every mode.
+/// `&*+-/<=>_|`, or a non-ASCII character in Unicode's symbol categories
+/// that isn't a word character. Emacs gives most of those symbol syntax
+/// in every mode; the classes follow its tables closely, not exactly.
 pub fn is_symbol_char(c: char) -> bool {
     static SYMBOL: OnceLock<meta::Regex> = OnceLock::new();
     let re = SYMBOL.get_or_init(|| {

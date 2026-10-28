@@ -1,0 +1,6 @@
+# M-p in isearch, then M-e emptied: the last search, as the edit
+# starts the search over with the ring's pointer reset
+--- file t.txt
+foobar foo bar
+--- keys
+C-s foo RET C-s bar RET M-< C-s M-p C-a C-k RET

@@ -1,0 +1,19 @@
+{
+  "buffer": "t.json",
+  "text": "{\"foo-bar\": 1, \"foo bar\": 2}\n",
+  "point": 24,
+  "mark": 1,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark saved where search started",
+  "buffers": [
+    "t.json",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.json": "{\"foo-bar\": 1, \"foo bar\": 2}\n"
+  },
+  "minibuffer": null
+}

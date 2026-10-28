@@ -251,6 +251,12 @@ impl Editor {
         self.hide_completions();
         let contents = self.buf(mb).contents();
         let history = self.mini.as_ref().and_then(|m| m.history);
+        // The history element the input was last taken from, which Emacs
+        // keeps the text properties of.
+        self.last_history_element = self.mini.as_ref().and_then(|m| {
+            let pos = usize::try_from(m.history_pos).ok()?.checked_sub(1)?;
+            self.histories.get(m.history?).get(pos).cloned()
+        });
         self.mini = None;
         self.buf_mut(mb).set_contents("");
         self.echo.minibuffer_message = None;

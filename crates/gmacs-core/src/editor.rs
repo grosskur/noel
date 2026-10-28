@@ -212,6 +212,14 @@ pub struct Editor {
     /// What each search ring entry remembers of its search, which Emacs
     /// keeps as the string's properties (`isearch-string-propertize`).
     pub search_props: HashMap<(crate::minibuffer::HistKind, String), crate::isearch::SearchProps>,
+    /// The word or symbol search each string `M-%` in isearch put in the
+    /// query-replace history came from, kept as its properties in Emacs.
+    pub query_replace_props: HashMap<String, crate::isearch::RegexpFunction>,
+    /// The history element the last minibuffer input was taken from, if
+    /// the input ended at one.
+    pub last_history_element: Option<String>,
+    /// The windows saved while a command asks questions.
+    pub window_snapshots: Vec<crate::commands::windows::WindowSnapshot>,
     /// The transient map that was active when the current command's keys
     /// were read.
     pub used_transient_map: Option<KeymapId>,
@@ -356,6 +364,9 @@ impl Editor {
             paren_shown: false,
             query_replace_defaults: Vec::new(),
             search_props: HashMap::new(),
+            query_replace_props: HashMap::new(),
+            last_history_element: None,
+            window_snapshots: Vec::new(),
             used_transient_map: None,
             loop_exit: None,
             depth: 0,
@@ -412,11 +423,15 @@ impl Editor {
         &mut self.buffers[self.current]
     }
 
-    /// The log of echo-area messages (`messages-buffer`). A killed
-    /// `*Messages*` comes back, or a buffer since given its name is used
-    /// as it is.
+    /// The log of echo-area messages (`messages-buffer`): the buffer named
+    /// `*Messages*`. One killed or renamed is made again, or a buffer since
+    /// given the name is used as it is.
     pub fn messages_buffer(&mut self) -> BufferId {
-        if !self.buffers.contains_key(self.messages) {
+        if self
+            .buffers
+            .get(self.messages)
+            .is_none_or(|b| b.name != "*Messages*")
+        {
             self.messages = match self.find_buffer("*Messages*") {
                 Some(b) => b,
                 None => {
@@ -1698,6 +1713,9 @@ impl Editor {
         owned.extend(buf.mark_ring.iter().copied());
         if let Some(index) = &buf.imenu {
             owned.extend(index.markers());
+        }
+        for snap in &self.window_snapshots {
+            owned.extend(snap.markers_in(b));
         }
         for w in self.windows.values() {
             if w.buffer == b {

@@ -1,0 +1,23 @@
+{
+  "buffer": "t.sh",
+  "text": "\nusage() {\n  echo \"usage: t\"\n}\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "[No match]",
+  "buffers": [
+    "t.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.sh": "\nusage() {\n  echo \"usage: t\"\n}\n"
+  },
+  "minibuffer": {
+    "prompt": "Index item: ",
+    "contents": "zzz",
+    "point": 4
+  }
+}

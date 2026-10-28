@@ -1,0 +1,5 @@
+# M-e RET after C-s C-s took a word search and M-s w turned words off
+--- file t.txt
+foobar foo
+--- keys
+M-s w foo RET M-< C-s C-s M-s w M-e RET

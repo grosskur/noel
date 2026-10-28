@@ -1,0 +1,5 @@
+# Messages after *Messages* is renamed go to a new *Messages*
+--- file t.txt
+abc
+--- keys
+C-x b *Messages* RET C-x x u C-x b t.txt RET C-x = C-x b *Messages* RET

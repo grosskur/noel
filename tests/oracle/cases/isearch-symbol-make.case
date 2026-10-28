@@ -1,0 +1,7 @@
+# M-s _ in makefile-gmake-mode: a/b is one symbol
+--- file Makefile
+x := a/b
+y := a b
+--- mode makefile-gmake-mode
+--- keys
+M-s _ a SPC b RET

@@ -178,6 +178,7 @@ pub fn read_args(
     let result = ed.read_from_minibuffer(&full_prompt, opts);
     ed.histories.lists.remove(&HistKind::QueryReplaceFrom);
     let from = result?;
+    let from_history = ed.last_history_element.take();
     if from.is_empty()
         && let Some(default) = ed.query_replace_defaults.first().cloned()
     {
@@ -191,7 +192,13 @@ pub fn read_args(
         add_default(ed, &f, &t, searched);
         return Ok((f, t, searched));
     }
+    // A string taken from the history keeps the word or symbol search an
+    // isearch's `M-%` gave it, while its first character stays.
+    let searched = from_history
+        .filter(|el| el.chars().next() == from.chars().next())
+        .and_then(|el| ed.query_replace_props.get(&el).copied());
     push_history(ed, &from);
+    set_props(ed, &from, searched);
     let _ = regexp;
     let to_prompt = format!("{prompt} {} with: ", descr(&from));
     let opts = ReadOpts {
@@ -205,8 +212,17 @@ pub fn read_args(
     if ed.histories.get(HistKind::QueryReplace).first() != Some(&to) {
         push_history(ed, &to);
     }
-    add_default(ed, &from, &to, None);
-    Ok((from, to, None))
+    add_default(ed, &from, &to, searched);
+    Ok((from, to, searched))
+}
+
+/// Records the word or symbol search the query-replace history's `s`
+/// came from.
+fn set_props(ed: &mut Editor, s: &str, searched: Option<RegexpFunction>) {
+    match searched {
+        Some(f) => ed.query_replace_props.insert(s.to_string(), f),
+        None => ed.query_replace_props.remove(s),
+    };
 }
 
 fn push_history(ed: &mut Editor, s: &str) {
@@ -305,7 +321,12 @@ fn isearch_replace(ed: &mut Editor, arg: PrefixArg, regexp_flag: bool) -> CmdRes
     {
         ed.set_point(oe);
     }
+    // FROM keeps the search's words or symbols, as Emacs's
+    // `isearch-string-propertize` does for a search that isn't for a
+    // regexp.
+    let searched = if is.regexp { None } else { is.regexp_function };
     push_history(ed, &is.string);
+    set_props(ed, &is.string, searched);
     let mut prompt = String::from("Query replace");
     if let Some(f) = delimited {
         prompt.push(' ');
@@ -327,10 +348,6 @@ fn isearch_replace(ed: &mut Editor, arg: PrefixArg, regexp_flag: bool) -> CmdRes
         ..Default::default()
     };
     let to = ed.read_from_minibuffer(&to_prompt, opts)?;
-    // FROM keeps the search's words or symbols, as Emacs's
-    // `isearch-string-propertize` does for a search that isn't for a
-    // regexp.
-    let searched = if is.regexp { None } else { is.regexp_function };
     add_default(ed, &is.string, &to, searched);
     ed.perform_replace(Replace {
         from: is.string.clone(),

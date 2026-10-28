@@ -1,0 +1,19 @@
+{
+  "buffer": "t.md",
+  "text": "a+b a b\n",
+  "point": 8,
+  "mark": 1,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark saved where search started",
+  "buffers": [
+    "t.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.md": "a+b a b\n"
+  },
+  "minibuffer": null
+}

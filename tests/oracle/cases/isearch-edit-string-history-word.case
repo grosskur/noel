@@ -1,0 +1,5 @@
+# M-e M-p RET takes a word search from the ring as one
+--- file t.txt
+foobar foo
+--- keys
+M-s w foo RET M-< C-s M-e M-p RET

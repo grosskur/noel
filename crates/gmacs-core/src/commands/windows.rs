@@ -465,6 +465,7 @@ pub fn pop_to_buffer_other_window(ed: &mut Editor, b: BufferId) -> WindowId {
 
 /// The windows and what they show, so that what a command displays while
 /// it asks questions can be taken down after (`save-window-excursion`).
+/// The editor keeps it meanwhile, as its markers are the editor's.
 pub struct WindowSnapshot {
     selected: WindowId,
     windows: Vec<SnapshotWindow>,
@@ -481,7 +482,29 @@ struct SnapshotWindow {
     quit_restore: Option<QuitRestore>,
 }
 
-pub fn snapshot_windows(ed: &mut Editor) -> WindowSnapshot {
+impl WindowSnapshot {
+    /// The markers the snapshot holds in buffer `b`.
+    pub fn markers_in(&self, b: BufferId) -> Vec<MarkerId> {
+        let mut out = Vec::new();
+        for s in &self.windows {
+            if s.buffer == b {
+                out.extend([s.start, s.point]);
+            }
+            for p in s.prev_buffers.iter().filter(|p| p.buffer == b) {
+                out.extend([p.start, p.point]);
+            }
+        }
+        out
+    }
+}
+
+/// Saves the windows, until `restore_windows`.
+pub fn save_windows(ed: &mut Editor) {
+    let snap = snapshot(ed);
+    ed.window_snapshots.push(snap);
+}
+
+fn snapshot(ed: &mut Editor) -> WindowSnapshot {
     let windows = ed
         .tree
         .leaves()
@@ -513,12 +536,16 @@ pub fn snapshot_windows(ed: &mut Editor) -> WindowSnapshot {
     }
 }
 
-/// Puts the windows back as `snap` found them: windows made since are
-/// deleted, and the others show their buffers again, with their buffer
-/// histories as they were, at their start and point, which markers have
-/// kept through any edits meanwhile (a save's formatting). As in Emacs,
-/// the selected window keeps its point.
-pub fn restore_windows(ed: &mut Editor, snap: WindowSnapshot) {
+/// Puts the windows back as the last `save_windows` found them: windows
+/// made since are deleted, and the others show their buffers again, with
+/// their buffer histories as they were but for buffers killed since, at
+/// their start and point, which markers have kept through any edits
+/// meanwhile (a save's formatting). As in Emacs, the selected window
+/// keeps its point.
+pub fn restore_windows(ed: &mut Editor) {
+    let Some(snap) = ed.window_snapshots.pop() else {
+        return;
+    };
     for w in ed.tree.leaves() {
         if !snap.windows.iter().any(|s| s.window == w) {
             let _ = delete_window_internal(ed, w);
@@ -556,14 +583,19 @@ pub fn restore_windows(ed: &mut Editor, snap: WindowSnapshot) {
                     b.text.remove_marker(p.point);
                 }
             }
+            let live = |b: BufferId| ed.buffers.contains_key(b);
+            let prev: Vec<_> = s
+                .prev_buffers
+                .into_iter()
+                .filter(|p| live(p.buffer))
+                .collect();
+            let next: Vec<_> = s.next_buffers.into_iter().filter(|&b| live(b)).collect();
             let win = ed.win_mut(s.window);
-            win.prev_buffers = s.prev_buffers;
-            win.next_buffers = s.next_buffers;
+            win.prev_buffers = prev;
+            win.next_buffers = next;
             win.quit_restore = s.quit_restore;
         }
-        if s.window != snap.selected {
-            ed.set_window_start(s.window, start);
-        }
+        ed.set_window_start(s.window, start);
         if s.window != snap.selected {
             ed.set_window_point(s.window, point);
         }

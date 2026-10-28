@@ -1,0 +1,23 @@
+{
+  "buffer": "t.go",
+  "text": "package main\n\ntype Shape interface{}\n\nfunc short() {}\n\nfunc f() {\n\tvar x Shape\n}\n",
+  "point": 74,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.go": "package main\n\ntype Shape interface{}\n\nfunc short() {}\n\nfunc f() {\n\tvar x Shape\n}\n"
+  },
+  "minibuffer": {
+    "prompt": "Index item (default Shape): ",
+    "contents": "",
+    "point": 1
+  }
+}

@@ -1,0 +1,5 @@
+# M-s _ in a Markdown file (text mode): a+b is one symbol
+--- file t.md
+a+b a b
+--- keys
+M-s _ a SPC b RET

@@ -1,0 +1,14 @@
+# M-g i's submenu question offers the symbol at point among its items
+--- file t.go
+package main
+
+type Shape interface{}
+
+func short() {}
+
+func f() {
+	var x <point>Shape
+}
+--- mode go-mode
+--- keys
+M-g i type RET

@@ -50,6 +50,7 @@ pub enum Adjusted {
 #[derive(Clone, Debug)]
 struct State {
     string: String,
+    string_props: Option<SearchProps>,
     point: usize,
     success: bool,
     forward: bool,
@@ -74,6 +75,9 @@ pub struct Isearch {
     /// begin and end.
     pub mode: Mode,
     pub string: String,
+    /// What the search ring remembers of the string, while it starts with
+    /// one taken from the ring (Emacs's text properties on the string).
+    pub string_props: Option<SearchProps>,
     pub success: bool,
     pub wrapped: bool,
     /// Where the last `C-s`/`C-r` started, for `\|` in regexps.
@@ -259,6 +263,7 @@ impl Isearch {
     fn state(&self, point: usize) -> State {
         State {
             string: self.string.clone(),
+            string_props: self.string_props,
             point,
             success: self.success,
             forward: self.forward,
@@ -273,6 +278,7 @@ impl Isearch {
 
     fn restore(&mut self, st: &State) {
         self.string = st.string.clone();
+        self.string_props = st.string_props;
         self.success = st.success;
         self.forward = st.forward;
         self.other_end = st.other_end;
@@ -407,6 +413,7 @@ impl Editor {
             cmds: Vec::new(),
             yank_prev_point: None,
             ring_ptr: None,
+            string_props: None,
             nonincremental: false,
             lazy_due: None,
             lazy: Vec::new(),
@@ -781,14 +788,22 @@ impl Editor {
             .ring_ptr
             .map_or(if advance { 0 } else { -1 }, |p| p as i64);
         let ptr = (start + if advance { -1 } else { 1 }).rem_euclid(len) as usize;
+        let props = self.search_props.get(&(kind, ring[ptr].clone())).copied();
         let is = self.is();
         is.ring_ptr = Some(ptr);
         is.string = ring[ptr].clone();
-        // `isearch-update-from-string-properties`.
-        if let Some(p) = self.search_props.get(&(kind, ring[ptr].clone())).copied() {
-            let is = self.is();
+        is.string_props = props;
+        self.isearch_update_from_props();
+    }
+
+    /// Takes up what the ring remembers of the string's search
+    /// (`isearch-update-from-string-properties`): its case folding and,
+    /// for a search that isn't for a regexp, its words or symbols.
+    pub fn isearch_update_from_props(&mut self) {
+        let is = self.is();
+        if let Some(p) = is.string_props {
             is.case_fold = p.case_fold;
-            if kind == HistKind::Search {
+            if !is.regexp {
                 is.regexp_function = p.regexp_function;
             }
         }
@@ -813,6 +828,9 @@ impl Editor {
         } else {
             for _ in 0..n.max(1) {
                 is.string.pop();
+            }
+            if is.string.is_empty() {
+                is.string_props = None;
             }
         }
         if let Some(oe) = self.isearch.as_ref().unwrap().other_end {

@@ -1,0 +1,19 @@
+{
+  "buffer": "t.sh",
+  "text": "\nusage() {\n  echo \"usage: t\"\n}\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.sh": "\nusage() {\n  echo \"usage: t\"\n}\n"
+  },
+  "minibuffer": null
+}

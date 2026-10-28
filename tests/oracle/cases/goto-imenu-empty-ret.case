@@ -1,0 +1,9 @@
+# M-g i RET with no default
+--- file t.sh
+
+usage() {
+  echo "usage: t"
+}
+--- mode sh-mode
+--- keys
+M-g i RET

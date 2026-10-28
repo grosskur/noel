@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "foobar foo\n",
+  "point": 4,
+  "mark": 4,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Regexp I-search: fo+",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "foobar foo\n"
+  },
+  "minibuffer": null
+}

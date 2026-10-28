@@ -1,0 +1,20 @@
+{
+  "buffer": "*Messages*",
+  "text": "Char: a (97, #o141, #x61) point=1 of 4 (0%) column=0\n",
+  "point": 54,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "*Messages*",
+    "t.txt",
+    "*Messages*<2>",
+    "*scratch*"
+  ],
+  "files": {
+    "t.txt": "abc\n"
+  },
+  "minibuffer": null
+}

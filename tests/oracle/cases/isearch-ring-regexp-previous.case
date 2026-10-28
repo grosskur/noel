@@ -1,0 +1,5 @@
+# C-M-s M-p after a regexp search: the regexp ring
+--- file t.txt
+foobar foo
+--- keys
+C-M-s fo+ RET M-< C-M-s M-p RET

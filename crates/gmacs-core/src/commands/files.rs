@@ -358,10 +358,10 @@ pub fn save_some_buffers_impl(
 ) -> Result<usize, CmdError> {
     // What the answers show goes away when the questions are over, and
     // `C-f`'s buffer is then shown in the selected window.
-    let snap = crate::commands::windows::snapshot_windows(ed);
+    crate::commands::windows::save_windows(ed);
     let mut switched = None;
     let result = ask_save_buffers(ed, all, exiting, &mut switched);
-    crate::commands::windows::restore_windows(ed, snap);
+    crate::commands::windows::restore_windows(ed);
     if let Some(b) = switched
         && ed.buffers.contains_key(b)
     {
@@ -636,5 +636,6 @@ pub fn recover_this_file(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     buf.text.set_point(0);
     buf.text.set_read_only(ro);
     buf.text.set_modified(true);
+    crate::commands::imenu::forget(ed, b);
     Ok(())
 }

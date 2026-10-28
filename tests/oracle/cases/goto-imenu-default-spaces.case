@@ -1,0 +1,15 @@
+# M-g i's default for a top-level item whose name has a space
+--- file t.py
+class Outer:
+    def run(self):
+        pass
+
+
+def main():
+    pass
+
+
+<point>main()
+--- mode python-mode
+--- keys
+M-g i

@@ -1,0 +1,5 @@
+# M-p after an M-p RET in the same isearch starts the ring over
+--- file t.txt
+foobar foo bar
+--- keys
+C-s foo RET C-s bar RET M-< C-s M-p RET M-p
