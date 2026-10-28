@@ -5,18 +5,23 @@
 //!   the variable or property it's assigned to, or the parts of a dotted
 //!   name assigned to (`a.b = function` is `b` in a menu `a`), or else
 //!   `[unknown N]`, numbered from the last one;
-//! - the property functions of `X.prototype = {...}`, in a menu `X` with
-//!   the function `X` itself.
+//! - the property functions of `X.prototype = {...}`, in a menu `X`.
 //!
-//! Classes, methods and arrow functions aren't indexed, nor are functions
-//! assigned to `X.prototype.m`. js-mode names a function assigned with
-//! `let` or `const` `[unknown N]`; gmacs names it as it does with `var`.
+//! A function `X` defined before a menu `X` is made is the menu's first
+//! item; one defined after is an item of its own. Classes, methods and
+//! arrow functions aren't indexed, nor are functions assigned to
+//! `X.prototype.m`.
+//!
+//! js-mode names `[unknown N]` a function assigned with `let` or `const`,
+//! an `async` one, one assigned in a declaration's second variable, and
+//! one that is a property with a quoted name; gmacs names them all.
 
 use tree_sitter::Node;
 
 use crate::Structure;
 
 use super::Entry;
+use super::generic::outermost;
 
 /// A function found: its name, as the parts of a dotted name, where it is,
 /// and, for an anonymous one, `None` until it is numbered.
@@ -30,17 +35,35 @@ pub fn index(s: &Structure) -> Vec<Entry> {
         return Vec::new();
     };
     let mut found = Vec::new();
-    visit(s, tree.root_node(), &mut found);
-    // `X.prototype = {...}` puts the function `X` in the menu `X`.
-    let classes: Vec<String> = found
-        .iter()
-        .filter(|f| f.path.len() == 2)
-        .map(|f| f.path[0].clone())
-        .collect();
-    for f in &mut found {
-        if f.path.len() == 1 && classes.contains(&f.path[0]) {
-            let name = f.path[0].clone();
-            f.path.insert(0, name);
+    let stops = |n: Node| {
+        matches!(
+            n.kind(),
+            "function_declaration"
+                | "generator_function_declaration"
+                | "function_expression"
+                | "function"
+                | "generator_function"
+                | "arrow_function"
+                | "method_definition"
+                | "class_body"
+        )
+    };
+    // Functions, but not what's inside them, nor arrow functions,
+    // methods and classes.
+    for node in outermost(tree.root_node(), stops) {
+        match node.kind() {
+            "function_declaration" | "generator_function_declaration" => {
+                if let Some(name) = node.child_by_field_name("name") {
+                    found.push(Found {
+                        path: vec![text(s, name)],
+                        pos: node.start_byte(),
+                    });
+                }
+            }
+            "function_expression" | "function" | "generator_function" => {
+                found.extend(function_expression(s, node));
+            }
+            _ => {}
         }
     }
     found.sort_by_key(|f| f.pos);
@@ -60,17 +83,30 @@ pub fn index(s: &Structure) -> Vec<Entry> {
 }
 
 /// Adds an item named by `path`'s last part, in the menus its other parts
-/// name, made if need be.
+/// name, made if need be: from an item of that name, which becomes the
+/// menu's first, if there is one.
 fn insert(entries: &mut Vec<Entry>, path: &[String], pos: usize) {
     match path {
         [name] => entries.push(Entry::Item(name.clone(), pos)),
         [menu, rest @ ..] => {
-            let i = match entries
+            let menu_at = entries
                 .iter()
-                .position(|e| matches!(e, Entry::Menu(n, _) if n == menu))
-            {
-                Some(i) => i,
-                None => {
+                .position(|e| matches!(e, Entry::Menu(n, _) if n == menu));
+            let item_at = || {
+                entries
+                    .iter()
+                    .rposition(|e| matches!(e, Entry::Item(n, _) if n == menu))
+            };
+            let i = match (menu_at, item_at()) {
+                (Some(i), _) => i,
+                (None, Some(i)) => {
+                    let Entry::Item(n, p) = entries[i].clone() else {
+                        unreachable!()
+                    };
+                    entries[i] = Entry::Menu(n.clone(), vec![Entry::Item(n, p)]);
+                    i
+                }
+                (None, None) => {
                     entries.push(Entry::Menu(menu.clone(), Vec::new()));
                     entries.len() - 1
                 }
@@ -85,30 +121,6 @@ fn insert(entries: &mut Vec<Entry>, path: &[String], pos: usize) {
 
 fn text(s: &Structure, n: Node) -> String {
     s.text.slice_string(n.byte_range())
-}
-
-fn visit(s: &Structure, node: Node, found: &mut Vec<Found>) {
-    match node.kind() {
-        "function_declaration" | "generator_function_declaration" => {
-            if let Some(name) = node.child_by_field_name("name") {
-                found.push(Found {
-                    path: vec![text(s, name)],
-                    pos: node.start_byte(),
-                });
-            }
-            return;
-        }
-        "function_expression" | "function" | "generator_function" => {
-            found.extend(function_expression(s, node));
-            return;
-        }
-        "arrow_function" | "method_definition" | "class_body" => return,
-        _ => {}
-    }
-    let mut cur = node.walk();
-    for child in node.named_children(&mut cur) {
-        visit(s, child, found);
-    }
 }
 
 /// How js-mode names a function expression.

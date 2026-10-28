@@ -1,0 +1,1 @@
+{"file":"deep.py","mode":"python-mode","index":[{"name":"A (class)","items":[{"name":"*class definition*","pos":0},{"name":"prop (def)","items":[{"name":"*function definition*","pos":9},{"name":"inner (def)","pos":29},{"name":"innermost (def)","pos":50}]},{"name":"other (def)","pos":118}]}]}

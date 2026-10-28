@@ -1,0 +1,1 @@
+{"file":"odd.go","mode":"go-mode","index":[{"name":"func","items":[{"name":"main()","pos":107},{"name":"","pos":169},{"name":"(x int)","pos":177},{"name":"f()","pos":191},{"name":"g() {}  // trailing","pos":211},{"name":"Ünï()","pos":251}]},{"name":"type","items":[{"name":"","pos":139},{"name":"(","pos":155},{"name":"","pos":164},{"name":"Ünï","pos":238}]}]}

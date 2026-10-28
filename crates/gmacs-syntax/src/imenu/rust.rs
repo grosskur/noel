@@ -3,7 +3,8 @@
 //! defines one, after any visibility and qualifiers (`pub(crate) async
 //! unsafe extern "C" fn`), named by the identifier after the keyword.
 //! An `impl` is named by the first identifier after `impl`, so `impl
-//! fmt::Display for X` is `fmt`, and `impl<T>` isn't indexed.
+//! fmt::Display for X` is `fmt`, `impl !Send for X` is `!Send`, and
+//! `impl<T>` isn't indexed.
 
 use crate::Structure;
 
@@ -38,11 +39,16 @@ fn is_space(c: char) -> bool {
     c.is_whitespace()
 }
 
+/// Whether `c` would continue a keyword, as a longer word.
+fn continues(c: char) -> bool {
+    c.is_alphanumeric() || c == '_' || c == '!'
+}
+
 /// `s` without a leading `word` that ends at a word boundary, and the
 /// whitespace after it, which there must be some of.
 fn word<'a>(s: &'a str, w: &str) -> Option<&'a str> {
     let rest = s.strip_prefix(w)?;
-    if rest.starts_with(|c: char| word_char(c) || c == '!') {
+    if rest.starts_with(continues) {
         return None;
     }
     spaced(rest)
@@ -54,13 +60,19 @@ fn spaced(s: &str) -> Option<&str> {
     (rest.len() < s.len()).then_some(rest)
 }
 
-/// `pub`, `pub(crate)`, `pub(in path)` and the like, and the whitespace
-/// after.
+/// `pub`, `pub(crate)`, `pub(self)`, `pub(super)` or `pub(in path)`, and
+/// the whitespace after.
 fn visibility(s: &str) -> Option<&str> {
     let rest = s.strip_prefix("pub")?;
     if let Some(inner) = rest.trim_start_matches(is_space).strip_prefix('(') {
         let close = inner.find(')')?;
-        return spaced(&inner[close + 1..]);
+        let scope = inner[..close].trim_matches(is_space);
+        let ok = matches!(scope, "crate" | "self" | "super")
+            || word(scope, "in").is_some_and(|path| {
+                path.split("::")
+                    .all(|part| ident(part.trim_matches(is_space)).is_some())
+            });
+        return ok.then(|| spaced(&inner[close + 1..])).flatten();
     }
     word(s, "pub")
 }
@@ -98,7 +110,7 @@ fn item(line: &str) -> Option<(usize, &str)> {
         let Some(mut rest) = s.strip_prefix(kw) else {
             continue;
         };
-        if rest.starts_with(|c: char| word_char(c) || c == '!') {
+        if rest.starts_with(continues) {
             continue;
         }
         // A lifetime parameter alone: `impl<'a>`.
@@ -118,8 +130,11 @@ fn item(line: &str) -> Option<(usize, &str)> {
         let Some(rest) = spaced(rest) else {
             continue;
         };
-        if let Some(name) = ident(rest) {
-            return Some((kind, name));
+        // A negative impl: `impl !Send for X`.
+        let negated = kw == "impl" && rest.starts_with('!');
+        let at = usize::from(negated);
+        if let Some(name) = ident(&rest[at..]) {
+            return Some((kind, &rest[..at + name.len()]));
         }
     }
     None

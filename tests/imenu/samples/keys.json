@@ -1,0 +1,13 @@
+{
+  "plain": 1,
+  "with space": {"inner key": true},
+  "esc\"aped": 2,
+  "\"": 3,
+  "": 4,
+  "trail\\": 5,
+  "ünïcödé": {"ключ": [1, {"inArr": null}]},
+  "arr": [{"a": 1}, {"a": 2}],
+  "aVeryLongKeyNameThatExceedsSixtyCharactersInLengthForTruncationTest": 1,
+  "plain": "dup",
+  "nested": {"deeper": {"deepest": {}}}
+}

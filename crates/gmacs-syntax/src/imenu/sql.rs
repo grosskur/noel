@@ -29,14 +29,6 @@ pub fn index(s: &Structure) -> Vec<Entry> {
     let titles: Vec<Option<&'static str>> = KINDS.iter().map(|k| Some(k.0)).collect();
     let mut menus = Menus::new(&titles);
     for (start, line) in code_lines(s) {
-        let lower = line.to_lowercase();
-        // Lowercasing can change lengths outside ASCII; such lines are
-        // matched as they are.
-        let line = if lower.len() == line.len() {
-            lower
-        } else {
-            line
-        };
         for (kind, &(_, keywords, bare, body)) in KINDS.iter().enumerate() {
             if let Some(name) = object(&line, keywords, bare, body, kind == 0) {
                 menus.add(s, kind, name, start);
@@ -83,7 +75,7 @@ fn object(
         starts.push(s);
     }
     if let Some((w, rest)) = word_at(s)
-        && w == "create"
+        && w.eq_ignore_ascii_case("create")
         && let Some(mut rest) = spaced(rest)
     {
         starts.push(rest);
@@ -99,14 +91,15 @@ fn object(
         let Some((w, rest)) = word_at(at) else {
             continue;
         };
-        if !keywords.contains(&w) {
+        if !keywords.iter().any(|k| w.eq_ignore_ascii_case(k)) {
             continue;
         }
         let Some(mut rest) = spaced(rest) else {
             continue;
         };
         if body
-            && let Some(("body", r)) = word_at(rest)
+            && let Some((w, r)) = word_at(rest)
+            && w.eq_ignore_ascii_case("body")
             && let Some(r) = spaced(r)
         {
             rest = r;
@@ -122,19 +115,15 @@ fn object(
 }
 
 fn if_not_exists(s: &str) -> Option<&str> {
-    let (w, r) = word_at(s)?;
-    if w != "if" {
-        return None;
+    let mut rest = s;
+    for keyword in ["if", "not", "exists"] {
+        let (w, r) = word_at(rest)?;
+        if !w.eq_ignore_ascii_case(keyword) {
+            return None;
+        }
+        rest = spaced(r)?;
     }
-    let (w, r) = word_at(spaced(r)?)?;
-    if w != "not" {
-        return None;
-    }
-    let (w, r) = word_at(spaced(r)?)?;
-    if w != "exists" {
-        return None;
-    }
-    spaced(r)
+    Some(rest)
 }
 
 /// A name, perhaps dotted with spaces around the dots, at the start of

@@ -9,6 +9,7 @@ use tree_sitter::Node;
 use crate::Structure;
 
 use super::Entry;
+use super::generic::outermost;
 
 pub fn index(s: &Structure) -> Vec<Entry> {
     let Some(tree) = s.tree else {
@@ -20,30 +21,27 @@ pub fn index(s: &Structure) -> Vec<Entry> {
 /// The entries for the definitions under `node`, not inside another.
 fn entries(s: &Structure, node: Node) -> Vec<Entry> {
     let mut out = Vec::new();
-    let mut cur = node.walk();
-    for child in node.named_children(&mut cur) {
-        match definition(s, child) {
-            Some((kind, name)) => {
-                let label = format!("{name} ({kind})");
-                let pos = s.text.bol(child.start_byte());
-                let inner = child
-                    .child_by_field_name("body")
-                    .map(|b| entries(s, b))
-                    .unwrap_or_default();
-                if inner.is_empty() {
-                    out.push(Entry::Item(label, pos));
-                } else {
-                    let jump = if kind == "class" {
-                        "*class definition*"
-                    } else {
-                        "*function definition*"
-                    };
-                    let mut items = vec![Entry::Item(jump.to_string(), pos)];
-                    items.extend(inner);
-                    out.push(Entry::Menu(label, items));
-                }
-            }
-            None => out.extend(entries(s, child)),
+    for child in outermost(node, |n| definition(s, n).is_some()) {
+        let Some((kind, name)) = definition(s, child) else {
+            continue;
+        };
+        let label = format!("{name} ({kind})");
+        let pos = s.text.bol(child.start_byte());
+        let inner = child
+            .child_by_field_name("body")
+            .map(|b| entries(s, b))
+            .unwrap_or_default();
+        if inner.is_empty() {
+            out.push(Entry::Item(label, pos));
+        } else {
+            let jump = if kind == "class" {
+                "*class definition*"
+            } else {
+                "*function definition*"
+            };
+            let mut items = vec![Entry::Item(jump.to_string(), pos)];
+            items.extend(inner);
+            out.push(Entry::Menu(label, items));
         }
     }
     out

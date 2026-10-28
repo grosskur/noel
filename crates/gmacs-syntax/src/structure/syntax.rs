@@ -182,9 +182,21 @@ impl<'a> Structure<'a> {
     /// The innermost string, comment or interpolation (code in a string)
     /// that `pos` is in. A position is in a string between its quotes, and
     /// in a comment after its starter (`//`, `#`) up to its end, or its
-    /// line's end for a comment without an ender, as Emacs has it.
+    /// line's end for a comment without an ender, as Emacs has it. A
+    /// heredoc's body, which has no opening quote, is a string from its
+    /// first character.
     pub(super) fn enclosing(&self, pos: usize) -> Option<(Node<'a>, Enclosing)> {
-        let (_, kinds) = self.syntax()?;
+        let (tree, kinds) = self.syntax()?;
+        let mut d = tree.root_node().descendant_for_byte_range(pos, pos);
+        while let Some(n) = d.filter(|n| n.start_byte() == pos && pos < n.end_byte()) {
+            if n.kind().starts_with("heredoc")
+                && kinds.string(n)
+                && self.inside(n, false).start == pos
+            {
+                return Some((n, Enclosing::String));
+            }
+            d = n.parent();
+        }
         if let Some(mut n) = self.node_around(pos) {
             loop {
                 if kinds.interpolation(n) {

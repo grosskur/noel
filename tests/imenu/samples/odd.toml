@@ -1,0 +1,23 @@
+title = "x"
+"quoted key" = 1
+a.b.c = 2
+  indented = 3
+s = """
+inner = 4
+[not_table]
+"""
+[ spaced ]
+[a.b]
+[[bin]]
+[ [arr] ]
+[t] # comment [x]
+arr = [
+  "a",
+  { b = 1 },
+]
+[x.ünï]
+key=value
+ünï = 5
+	tab	= 6
+=bad
+last = 7

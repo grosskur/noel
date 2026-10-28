@@ -36,7 +36,7 @@ pub fn index(s: &Structure, settings: &[Setting]) -> Vec<Entry> {
     let mut out = Vec::new();
     for set in settings {
         let mut entries = Vec::new();
-        for t in sparse(tree.root_node(), set.types) {
+        for t in sparse(tree.root_node(), set.types, DEPTH) {
             entries.extend(entry(s, set, &t));
         }
         if entries.is_empty() {
@@ -56,19 +56,26 @@ pub struct Sparse<'t> {
     pub children: Vec<Sparse<'t>>,
 }
 
-/// The nodes under `node` of the given types, nested as they are
-/// (`treesit-induce-sparse-tree`).
-pub fn sparse<'t>(node: Node<'t>, types: &[&str]) -> Vec<Sparse<'t>> {
+/// How many levels under the root `sparse` looks, as Emacs's
+/// `treesit-induce-sparse-tree` does (`TREESIT_RECURSION_LIMIT`).
+pub const DEPTH: usize = 1000;
+
+/// The nodes under `node` of the given types, nested as they are, down to
+/// `depth` levels (`treesit-induce-sparse-tree`).
+pub fn sparse<'t>(node: Node<'t>, types: &[&str], depth: usize) -> Vec<Sparse<'t>> {
     let mut out = Vec::new();
+    if depth == 0 {
+        return out;
+    }
     let mut cur = node.walk();
     for child in node.named_children(&mut cur) {
         if types.contains(&child.kind()) {
             out.push(Sparse {
                 node: child,
-                children: sparse(child, types),
+                children: sparse(child, types, depth - 1),
             });
         } else {
-            out.extend(sparse(child, types));
+            out.extend(sparse(child, types, depth - 1));
         }
     }
     out
@@ -93,10 +100,11 @@ fn entry(s: &Structure, set: &Setting, t: &Sparse) -> Vec<Entry> {
 // The languages.
 
 /// TypeScript and TSX, as typescript-ts-mode and tsx-ts-mode index them:
-/// functions, the variables of top-level `const` and `let` declarations,
-/// and classes with their methods. The modes keep the declarations
-/// nested in another one instead, the reverse of what they mean to do;
-/// gmacs keeps the top-level ones.
+/// functions, the variables of `const` and `let` declarations outside
+/// functions and classes, and classes with their methods. Emacs 30.1's
+/// modes keep only the declarations inside a function or class instead,
+/// the reverse of what they mean to do; gmacs keeps the others, as later
+/// Emacs does.
 pub const TYPESCRIPT: &[Setting] = &[
     Setting {
         title: Some("Function"),
@@ -130,17 +138,22 @@ fn js_name(s: &Structure, node: Node) -> Option<String> {
     field(s, node, "name")
 }
 
-/// Whether a node is at the top level, perhaps exported.
+/// Whether a node is outside functions and classes.
 fn top_level(node: Node) -> bool {
     let mut p = node.parent();
     while let Some(n) = p {
-        match n.kind() {
-            "program" => return true,
-            "export_statement" => p = n.parent(),
-            _ => return false,
+        if matches!(
+            n.kind(),
+            "class_declaration"
+                | "method_definition"
+                | "function_declaration"
+                | "function_expression"
+        ) {
+            return false;
         }
+        p = n.parent();
     }
-    false
+    true
 }
 
 /// JSON, as json-ts-mode indexes it: every key, at the top, nested as the
@@ -153,7 +166,9 @@ pub const JSON: &[Setting] = &[Setting {
 }];
 
 fn json_key(s: &Structure, node: Node) -> Option<String> {
-    Some(field(s, node, "key")?.trim_matches('"').to_string())
+    let key = field(s, node, "key")?;
+    let key = key.strip_prefix('"').unwrap_or(&key);
+    Some(key.strip_suffix('"').unwrap_or(key).to_string())
 }
 
 /// Dockerfiles, as dockerfile-ts-mode indexes them: a `Stage` menu with
@@ -211,13 +226,10 @@ pub fn starlark(s: &Structure) -> Vec<Entry> {
     let Some(tree) = s.tree else {
         return Vec::new();
     };
-    sparse(
-        tree.root_node(),
-        &["function_definition", "class_definition"],
-    )
-    .iter()
-    .flat_map(|t| python_ts_entry(s, t))
-    .collect()
+    sparse(tree.root_node(), &["function_definition"], DEPTH)
+        .iter()
+        .flat_map(|t| python_ts_entry(s, t))
+        .collect()
 }
 
 fn python_ts_entry(s: &Structure, t: &Sparse) -> Vec<Entry> {

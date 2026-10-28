@@ -173,3 +173,32 @@ fn protobuf_lists_messages_enums_and_services() {
         ]
     );
 }
+
+/// Deeply nested literals, which parse and display, don't overflow the
+/// stack: the tree-sitter languages look 1000 levels down, as Emacs does,
+/// and the others walk the tree with a stack of their own.
+#[test]
+fn deep_nesting_doesnt_overflow_the_stack() {
+    let dir = std::env::temp_dir().join(format!("gmacs-imenu-deep-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let n = 12_000;
+    let json = format!("{}1{}\n", "{\"a\":\n".repeat(n), "}".repeat(n));
+    let nested = format!("{}{}", "[".repeat(n), "]".repeat(n));
+    let files = [
+        ("deep.json", json),
+        ("deep.py", format!("x = {nested}\ndef f():\n    pass\n")),
+        ("deep.js", format!("var x = {nested};\nfunction f() {{}}\n")),
+    ];
+    for (name, text) in files {
+        let path = dir.join(name);
+        std::fs::write(&path, text).unwrap();
+        let lines = gmacs_lines(&path);
+        match name {
+            // A pair and its object are two levels: 500 nested menus.
+            "deep.json" => assert_eq!(lines.len(), 500),
+            "deep.py" => assert_eq!(lines, ["f (def)@n".replace('n', &(2 * n + 5).to_string())]),
+            _ => assert_eq!(lines, [format!("f@{}", 2 * n + 10)]),
+        }
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
+}

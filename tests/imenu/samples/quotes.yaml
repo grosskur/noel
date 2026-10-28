@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: Pod
+:colon_key: 1
+foo-bar:baz
+_under: 1
+key1: 2
+Key_Upper: 3
+"quoted": 4
+'single': 5
+desc: the '90s
+after_quote: 6
+msg: a "b
+after_dq: 7
+text: |
+  inner: 8
+literal: >
+not_inner: 9
+# commented: 10
+---
+second_doc: 11
+- list: 12
+? complex: 13
+ünï: 14
+spaced : 15
+tab	: 16
+last: 17

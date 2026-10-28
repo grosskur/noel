@@ -48,6 +48,11 @@
   (unless (fboundp mode)
     (require mode))
   (funcall mode)
+  ;; As in an interactive Emacs that has shown the whole buffer:
+  ;; make-mode's index skips colons font-lock gave a face.
+  (let ((noninteractive nil))
+    (font-lock-mode 1))
+  (font-lock-ensure)
   (condition-case err
       (let ((index (seq-remove (lambda (e) (equal e imenu--rescan-item))
                                (imenu--make-index-alist))))

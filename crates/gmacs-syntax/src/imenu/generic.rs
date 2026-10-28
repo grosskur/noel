@@ -3,6 +3,8 @@
 //! menu, or none for items at the top, and an item is at the start of the
 //! line its name is on.
 
+use tree_sitter::Node;
+
 use crate::Structure;
 use crate::structure::Context;
 
@@ -66,7 +68,8 @@ impl Menus {
 }
 
 /// The lines of the text, as (start, line) pairs, without those that
-/// start inside a string or comment, which the modes skip.
+/// start inside a string or comment, which the modes skip: a line whose
+/// text, after its indentation, is a heredoc's body is in a string.
 pub fn code_lines<'a>(s: &'a Structure<'a>) -> impl Iterator<Item = (usize, String)> + 'a {
     let t = s.text;
     (0..t.line_count()).filter_map(move |l| {
@@ -74,15 +77,41 @@ pub fn code_lines<'a>(s: &'a Structure<'a>) -> impl Iterator<Item = (usize, Stri
         if start >= t.len() && l > 0 {
             return None;
         }
-        if s.context_at(start) != Context::Code {
+        let end = t.eol(start);
+        let line = t.slice_string(start..end);
+        let first = start + line.len() - line.trim_start_matches([' ', '\t']).len();
+        if s.context_at(start) != Context::Code || s.context_at(first) != Context::Code {
             return None;
         }
-        let end = t.eol(start);
-        Some((start, t.slice_string(start..end)))
+        Some((start, line))
     })
 }
 
 /// Whether `c` is in a word (`[[:word:]]`, with multibyte characters).
 pub fn word_char(c: char) -> bool {
     c.is_alphanumeric() || c == '_' || !c.is_ascii()
+}
+
+/// The named nodes under `node` that `found` accepts, in order, without
+/// those inside them. The walk keeps its own stack, as a deeply nested
+/// literal would overflow the thread's.
+pub fn outermost<'t>(node: Node<'t>, found: impl Fn(Node) -> bool) -> Vec<Node<'t>> {
+    let mut out = Vec::new();
+    let mut cur = node.walk();
+    if !cur.goto_first_child() {
+        return out;
+    }
+    loop {
+        let n = cur.node();
+        if n.is_named() && found(n) {
+            out.push(n);
+        } else if cur.goto_first_child() {
+            continue;
+        }
+        while !cur.goto_next_sibling() {
+            if !cur.goto_parent() || cur.node() == node {
+                return out;
+            }
+        }
+    }
 }
