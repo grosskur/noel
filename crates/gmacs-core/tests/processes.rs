@@ -87,6 +87,32 @@ fn compile_writes_header_output_and_footer() {
 }
 
 #[test]
+fn recompile_in_a_renamed_buffer_runs_there() {
+    let h = with_command("echo one")
+        .keys("M-x compile RET")
+        .wait_for_processes()
+        .keys("C-x o C-x x u g")
+        .wait_for_processes();
+    assert_eq!(h.ed.cur().name, "*compilation*<2>");
+    assert!(h.ed.find_buffer("*compilation*").is_none());
+    let text = mask(&h.ed.cur().contents());
+    assert!(text.contains("echo one\none\n"), "{text}");
+}
+
+#[test]
+fn reverting_a_compilation_runs_it_again() {
+    // `compilation-revert-buffer`, which C-x x g asks before too.
+    let h = with_command("echo one")
+        .keys("M-x compile RET")
+        .wait_for_processes()
+        .keys("C-x o C-x x g y")
+        .wait_for_processes();
+    let log = h.ed.buf(h.ed.messages).contents();
+    assert!(log.contains("Restart compilation? (y or n) y"), "{log}");
+    assert_eq!(log.matches("Compilation finished").count(), 2, "{log}");
+}
+
+#[test]
 fn compile_reports_a_failure() {
     let h = with_command("echo oops; exit 2")
         .keys("M-x compile RET")

@@ -91,6 +91,32 @@ fn n_and_p_move_between_hunks() {
 }
 
 #[test]
+fn n_centres_a_hunk_whose_end_isnt_in_view() {
+    // easy-mmode's `(recenter '(0))`, which is C-u C-l: a C-l, which
+    // centres too, then moves nothing.
+    let lines: String = (1..=80).map(|i| format!("line {i}\n")).collect();
+    let next = |more: &str| {
+        let mut h = Harness::new()
+            .file("t.txt", &lines)
+            .keys("x C-u 40 C-n")
+            .paste(&"new\n".repeat(30));
+        h.type_keys("M-x diff-buffer-with-file RET RET C-x o n n");
+        h.type_keys(more);
+        assert_eq!(line_at_point(&h), "@@ -38,7 +38,37 @@");
+        // The lines above point in the window, as the header's file
+        // names differ in length from one run to the next.
+        let start = h.ed.window_start(h.ed.selected);
+        assert!(start > 0);
+        h.ed.cur()
+            .text
+            .slice_string(start..h.point())
+            .lines()
+            .count()
+    };
+    assert_eq!(next(""), next("C-l"));
+}
+
+#[test]
 fn g_runs_the_diff_again() {
     let mut h = two_hunks();
     h.type_keys("C-x o M-< C-k C-x o g");

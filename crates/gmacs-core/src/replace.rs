@@ -239,7 +239,7 @@ pub struct Replace {
     pub regexp: bool,
     /// Match whole words (`C-u M-%`), or the words or symbols of a word or
     /// symbol search that `M-%` in isearch continues.
-    pub delimited: Option<crate::isearch::RegexpFunction>,
+    pub delimited: Option<RegexpFunction>,
     /// The region to replace in.
     pub region: Option<Range<usize>>,
     pub backward: bool,
@@ -249,37 +249,10 @@ pub struct Replace {
 
 /// Whether match `m` is at the word or symbol boundaries a delimited
 /// replace needs in a buffer in `mode`.
+/// As in Emacs, which searches with `isearch-nonincremental`, the last
+/// word's end is never lax.
 fn at_bounds(delimited: Option<(RegexpFunction, &str)>, t: &Text, m: &Match, mode: Mode) -> bool {
-    match delimited {
-        None => true,
-        Some((RegexpFunction::Word, _)) => at_word_bounds(t, m, mode.word_punct()),
-        Some((f, from)) => f.at_bounds(from, false, mode, t, m),
-    }
-}
-
-/// A regexp matching the words of `s` separated by non-words
-/// (`word-search-regexp` without its `\\b`s, which [`at_word_bounds`]
-/// checks with Emacs's word characters).
-fn word_regexp(s: &str, punct: &str) -> String {
-    let words: Vec<String> = s
-        .split(|c: char| !is_word_char_in(c, punct))
-        .filter(|w| !w.is_empty())
-        .map(regexp_quote)
-        .collect();
-    if words.is_empty() {
-        return regexp_quote(s);
-    }
-    words.join("\\W+")
-}
-
-/// Whether a match starts and ends at word boundaries (`\\b`).
-fn at_word_bounds(t: &Text, m: &Match, punct: &str) -> bool {
-    let boundary = |p: usize| {
-        let before = t.char_before(p).is_some_and(|c| is_word_char_in(c, punct));
-        let after = t.char_at(p).is_some_and(|c| is_word_char_in(c, punct));
-        before != after
-    };
-    boundary(m.start()) && boundary(m.end())
+    delimited.is_none_or(|(f, from)| f.at_bounds(from, false, mode, t, m))
 }
 
 impl Editor {
@@ -353,16 +326,17 @@ impl Editor {
         });
         let nocasify = !(self.get::<s::CaseReplace>() && case_fold);
         let literal = !args.regexp;
-        let pattern = if let Some(f @ RegexpFunction::Symbol) = args.delimited {
-            f.regexp(&args.from, self.cur().mode)
-        } else if args.delimited.is_some() {
-            word_regexp(&args.from, self.word_punct())
-        } else if args.regexp {
-            args.from.clone()
-        } else {
-            regexp_quote(&args.from)
+        let re = match args.delimited {
+            Some(f) => f.regex(&args.from, self.cur().mode, case_fold),
+            None => {
+                let pattern = if args.regexp {
+                    args.from.clone()
+                } else {
+                    regexp_quote(&args.from)
+                };
+                Regex::new(&pattern, case_fold).map_err(|e| CmdError::user(e.message))?
+            }
         };
-        let re = Regex::new(&pattern, case_fold).map_err(|e| CmdError::user(e.message))?;
         let backward = args.backward;
         // The far end of the region, as a marker that moves with edits.
         let limit = match &args.region {
@@ -825,8 +799,11 @@ impl Editor {
             let delimited = h.delimited.as_ref().map(|(f, s)| (*f, s.as_str()));
             if at_bounds(delimited, t, &m, self.buf(h.buffer).mode) {
                 out.push((m.range(), "lazy-highlight"));
+                pos = m.end();
+            } else {
+                // A match at the boundaries may overlap this one.
+                pos = t.next_char_pos(m.start());
             }
-            pos = m.end();
         }
         out.push((h.current.clone(), "query-replace"));
         for (i, g) in h.groups.iter().enumerate() {

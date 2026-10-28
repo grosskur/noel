@@ -137,7 +137,7 @@ fn positions_follow_edits_made_while_asking() {
         .find(|&&w| w != h.ed.selected)
         .unwrap();
     let (point, other_point) = (h.point(), h.ed.window_point(other));
-    let snap = gmacs_core::commands::windows::snapshot_windows(&h.ed);
+    let snap = gmacs_core::commands::windows::snapshot_windows(&mut h.ed);
     let scratch = h.ed.find_buffer("*scratch*").unwrap();
     gmacs_core::commands::windows::display_buffer(&mut h.ed, scratch);
     h.ed.insert_at(0, "zero\n").unwrap();
@@ -157,6 +157,22 @@ fn positions_follow_edits_made_while_asking() {
     );
     let b = h.ed.current;
     h.ed.check_markers(b);
+}
+
+#[test]
+fn the_selected_window_keeps_its_scrolled_point() {
+    // As in Emacs, which puts back the other windows' points
+    // (file-save-some-buffers-scroll-other). The batch oracle runs gmacs
+    // in a taller frame than its Emacs, so a C-v there scrolls further.
+    let text: String = (1..=100).map(|i| format!("line {i}\n")).collect();
+    let scrolled = Harness::with_size(80, 24)
+        .file("t.txt", &text)
+        .keys("x C-v");
+    let asked = Harness::with_size(80, 24)
+        .file("t.txt", &text)
+        .keys("x C-x s C-v n");
+    assert!(scrolled.point() > 1);
+    assert_eq!(asked.point(), scrolled.point());
 }
 
 #[test]

@@ -1,0 +1,6 @@
+# C-s C-s after a word search searches for words again, as the search
+# ring remembers
+--- file t.txt
+foobar foo
+--- keys
+M-s w foo RET M-< C-s C-s

@@ -222,14 +222,19 @@ fn symbol_constituent(ed: &Editor, c: char) -> bool {
     symbol_constituent_in(ed.cur().mode, c)
 }
 
-/// The word and symbol characters (`\sw\|\s_`) of a buffer in `mode`.
+/// The word and symbol characters (`\sw\|\s_`) of a buffer in `mode`:
+/// non-ASCII symbols are symbol characters in every mode.
 pub fn symbol_constituent_in(mode: Mode, c: char) -> bool {
-    if is_word_char_in(c, mode.word_punct()) {
-        return true;
-    }
+    is_word_char_in(c, mode.word_punct())
+        || symbol_chars(mode).contains(c)
+        || (!c.is_ascii() && gmacs_text::regex::is_symbol_char(c))
+}
+
+/// The ASCII symbol characters of a buffer in `mode`.
+pub fn symbol_chars(mode: Mode) -> &'static str {
     match mode.lang() {
-        Some(l) => l.info().symbol_chars.contains(c),
-        None => "&*+-/<=>_|".contains(c),
+        Some(l) => l.info().symbol_chars,
+        None => "&*+-/<=>_|",
     }
 }
 

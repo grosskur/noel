@@ -1,0 +1,6 @@
+# M-p in isearch edits the last search; M-p again goes on to the one
+# before
+--- file t.txt
+foobar foo bar
+--- keys
+C-s foo RET C-s bar RET M-< C-s M-p M-p

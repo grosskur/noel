@@ -1,0 +1,5 @@
+# C-u M-% with a string that starts with a space replaces the space too
+--- file t.txt
+a foo b
+--- keys
+C-u M-% SPC foo RET x RET !

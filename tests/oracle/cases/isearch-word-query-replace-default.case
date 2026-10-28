@@ -1,0 +1,5 @@
+# M-% RET after a word search's M-% replaces words again
+--- file t.txt
+foo foobar foo
+--- keys
+M-s w foo M-% x RET q M-< M-% RET !

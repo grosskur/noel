@@ -11,7 +11,7 @@ use regex_cursor::{Cursor, Input};
 use ropey::{ChunkCursor, RopeSlice};
 
 use crate::Text;
-use crate::regex::{RegexError, literal, translate};
+use crate::regex::{RegexError, literal, separator, translate};
 
 /// A compiled search pattern.
 #[derive(Clone, Debug)]
@@ -32,6 +32,33 @@ impl Regex {
     pub fn literal(s: &str, case_fold: bool, lax_whitespace: bool) -> Regex {
         Regex::compile(&literal(s, lax_whitespace), case_fold)
             .expect("an escaped literal always compiles")
+    }
+
+    /// Words or symbols separated by anything else, as `word-search-regexp`
+    /// and `isearch-symbol-regexp` match them: `words` in order, each
+    /// literal, with a run of separators between them, and before them
+    /// with `lead`, after them with `trail`, or alone if there are none.
+    /// Separators are what isn't a word, or with `symbols` a word or
+    /// symbol, in a mode whose ASCII ones are letters, digits and `ascii`.
+    pub fn separated(
+        words: &[&str],
+        lead: bool,
+        trail: bool,
+        ascii: &str,
+        symbols: bool,
+        case_fold: bool,
+    ) -> Regex {
+        let sep = separator(ascii, symbols);
+        let words: Vec<String> = words.iter().map(|w| literal(w, false)).collect();
+        let mut pattern = String::new();
+        if lead || words.is_empty() {
+            pattern.push_str(&sep);
+        }
+        pattern.push_str(&words.join(&sep));
+        if trail && !words.is_empty() {
+            pattern.push_str(&sep);
+        }
+        Regex::compile(&pattern, case_fold).expect("separated words always compile")
     }
 
     fn compile(pattern: &str, case_fold: bool) -> Result<Regex, RegexError> {
@@ -253,5 +280,56 @@ mod tests {
                 .count(),
             3000
         );
+    }
+}
+
+#[cfg(test)]
+mod separated_tests {
+    use super::*;
+
+    fn find(re: &Regex, s: &str) -> Option<String> {
+        let t = Text::from_str(s);
+        t.search_forward(re, 0, t.len())
+            .map(|m| t.slice_string(m.range()))
+    }
+
+    #[test]
+    fn separators_follow_the_modes_ascii_words() {
+        // Text mode: `'` is in a word; `_` separates words.
+        let text = Regex::separated(&["don", "t"], false, false, "$%'", false, false);
+        assert_eq!(find(&text, "don't don t"), Some("don t".into()));
+        let text = Regex::separated(&["foo", "bar"], false, false, "$%'", false, false);
+        assert_eq!(find(&text, "foo_bar"), Some("foo_bar".into()));
+        // Python: `'` separates words. Go: `_` is in them.
+        let py = Regex::separated(&["don", "t"], false, false, "", false, false);
+        assert_eq!(find(&py, "we don't"), Some("don't".into()));
+        let go = Regex::separated(&["foo", "bar"], false, false, "$_", false, false);
+        assert_eq!(find(&go, "foo_bar foo bar"), Some("foo bar".into()));
+    }
+
+    #[test]
+    fn symbol_separators_leave_out_non_ascii_symbols() {
+        let re = Regex::separated(&["a", "b"], false, false, "$%'&*+-/<=>_|", true, false);
+        assert_eq!(find(&re, "a → b a « b"), Some("a « b".into()));
+        let words = Regex::separated(&["a", "b"], false, false, "$%'", false, false);
+        assert_eq!(find(&words, "a → b"), Some("a → b".into()));
+    }
+
+    #[test]
+    fn leading_and_trailing_separators() {
+        let re = Regex::separated(&["foo"], true, true, "$%'", false, true);
+        assert_eq!(find(&re, "xfoo, a FOO."), Some(" FOO.".into()));
+        let re = Regex::separated(&[], true, true, "$%'", false, false);
+        assert_eq!(find(&re, "ab, c"), Some(", ".into()));
+    }
+
+    #[test]
+    fn symbol_chars() {
+        for c in ['_', '|', '→', '€', '©', '∑'] {
+            assert!(crate::regex::is_symbol_char(c), "{c}");
+        }
+        for c in ['a', '.', '\'', '«', '—', 'é', ' '] {
+            assert!(!crate::regex::is_symbol_char(c), "{c}");
+        }
     }
 }

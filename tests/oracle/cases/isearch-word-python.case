@@ -1,0 +1,7 @@
+# M-s w in python-mode, where ' isn't part of a word: don't is two
+# words, and matches
+--- file t.py
+# we don't stop
+--- mode python-mode
+--- keys
+M-s w don't RET

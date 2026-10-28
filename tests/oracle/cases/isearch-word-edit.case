@@ -1,0 +1,5 @@
+# M-e in a word search keeps searching for words
+--- file t.txt
+foobar foo
+--- keys
+M-s w fo M-e o RET

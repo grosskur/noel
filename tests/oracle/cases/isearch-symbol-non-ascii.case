@@ -1,0 +1,6 @@
+# M-s _ takes a non-ASCII symbol such as → for a symbol, not for
+# separation between them
+--- file t.txt
+x a → b
+--- keys
+M-s _ a SPC → SPC b RET

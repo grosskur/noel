@@ -6,7 +6,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use gmacs_text::{Decoded, FileFormat, Rope, decode, encode};
+use gmacs_text::{Decoded, FileFormat, Rope, Text, decode, encode};
 
 use crate::buffer::{BufferId, BufferKind, FileInfo, Mode};
 use crate::command::{CmdError, CmdResult};
@@ -403,11 +403,42 @@ pub fn revert_buffer_from_file(ed: &mut Editor, b: BufferId) -> CmdResult {
     let ascii_only = loaded.exists && is_plain_ascii(&loaded.decoded.text);
     let buf = ed.buf_mut(b);
     let ro = buf.text.is_read_only();
-    buf.text.set_read_only(false);
-    // Replace only what differs, as `insert-file-contents` with REPLACE
-    // does, so point and markers stay where the text is the same.
-    let old = buf.text.to_string_lossless();
-    let new = &loaded.decoded.text;
+    replace_differing(&mut buf.text, &loaded.decoded.text);
+    buf.text.set_read_only(ro || !loaded.writable);
+    buf.text.mark_saved();
+    buf.supersession_ok = false;
+    if let Some(f) = &mut buf.file {
+        f.mtime = loaded.stamp.map(|s| s.0);
+        f.size = loaded.stamp.map_or(0, |s| s.1);
+        f.format = loaded.decoded.format;
+        f.ascii_only = ascii_only;
+    }
+    delete_auto_save(ed, b);
+    for w in ed.windows_showing(b) {
+        let start = ed.window_start(w);
+        ed.set_window_start(w, start);
+    }
+    Ok(())
+}
+
+/// Rereads a buffer from its auto-save file `auto`, keeping point where
+/// it can. The buffer is then modified, as its file is still the other.
+pub fn revert_buffer_from_auto_save(ed: &mut Editor, b: BufferId, auto: &Path) -> CmdResult {
+    let loaded = load_file(auto)?;
+    let text = &mut ed.buf_mut(b).text;
+    let ro = text.is_read_only();
+    replace_differing(text, &loaded.decoded.text);
+    text.set_read_only(ro);
+    text.set_modified(true);
+    Ok(())
+}
+
+/// Replaces only what differs from `new`, as `insert-file-contents` with
+/// REPLACE does, so point and markers stay where the text is the same.
+/// Undo doesn't record it, and the text is writable after.
+fn replace_differing(text: &mut Text, new: &str) {
+    text.set_read_only(false);
+    let old = text.to_string_lossless();
     let prefix = old
         .bytes()
         .zip(new.bytes())
@@ -428,27 +459,10 @@ pub fn revert_buffer_from_file(ed: &mut Editor, b: BufferId) -> CmdResult {
     while !old.is_char_boundary(old.len() - suffix) || !new.is_char_boundary(new.len() - suffix) {
         suffix -= 1;
     }
-    let undo = buf.text.undo_enabled();
-    buf.text.set_undo_enabled(false);
-    let _ = buf
-        .text
-        .replace(prefix..old.len() - suffix, &new[prefix..new.len() - suffix]);
-    buf.text.set_undo_enabled(undo);
-    buf.text.set_read_only(ro || !loaded.writable);
-    buf.text.mark_saved();
-    buf.supersession_ok = false;
-    if let Some(f) = &mut buf.file {
-        f.mtime = loaded.stamp.map(|s| s.0);
-        f.size = loaded.stamp.map_or(0, |s| s.1);
-        f.format = loaded.decoded.format;
-        f.ascii_only = ascii_only;
-    }
-    delete_auto_save(ed, b);
-    for w in ed.windows_showing(b) {
-        let start = ed.window_start(w);
-        ed.set_window_start(w, start);
-    }
-    Ok(())
+    let undo = text.undo_enabled();
+    text.set_undo_enabled(false);
+    let _ = text.replace(prefix..old.len() - suffix, &new[prefix..new.len() - suffix]);
+    text.set_undo_enabled(undo);
 }
 
 /// Writes a buffer to its file (design §17.3 step 4). Writes in place,
@@ -715,6 +729,32 @@ mod tests {
         // Saving deletes the auto-save file.
         h.type_keys("C-x C-s");
         assert!(!auto.exists());
+    }
+
+    #[test]
+    fn revert_with_a_prefix_offers_the_auto_save_file() {
+        // `C-u M-x revert-buffer` (IGNORE-AUTO nil).
+        let mut h = Harness::new().file("a.txt", "abc\n");
+        h.type_keys("x y");
+        do_auto_save(&mut h.ed, true);
+        h.type_keys("z C-u M-x revert-buffer RET y y");
+        assert_eq!(h.text(), "xyabc\n");
+        assert!(h.ed.cur().is_modified());
+        let log = h.ed.buf(h.ed.messages).contents();
+        assert!(
+            log.contains(
+                "Buffer has been auto-saved recently.  Revert from auto-save file? (y or n) y"
+            ),
+            "{log}"
+        );
+        // Without one, the file, which deletes the auto-save file.
+        h.type_keys("M-x revert-buffer RET y");
+        assert_eq!(h.text(), "abc\n");
+        // C-x x g passes it on.
+        h.type_keys("w");
+        do_auto_save(&mut h.ed, true);
+        h.type_keys("C-u C-x x g y y");
+        assert_eq!(h.text(), "wabc\n");
     }
 
     #[cfg(debug_assertions)]

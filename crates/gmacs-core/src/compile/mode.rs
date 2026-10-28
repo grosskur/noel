@@ -182,14 +182,21 @@ pub fn compilation_buffer(ed: &Editor) -> Option<BufferId> {
 }
 
 /// `compilation-start`: runs `command` in `dir` with its output in
-/// `*compilation*`, which is shown but not selected.
+/// `*compilation*`, which is shown but not selected. From a compilation
+/// buffer, such as one `C-x x u` renamed, the output goes there instead
+/// (`compilation-buffer-name`).
 pub fn compilation_start(ed: &mut Editor, command: String, dir: PathBuf) -> CmdResult {
-    let b = ed.get_buffer_create(BUFFER, BufferKind::Special, Mode::Compilation);
+    let b = if ed.cur().mode == Mode::Compilation && ed.cur().compilation.is_some() {
+        ed.current
+    } else {
+        ed.get_buffer_create(BUFFER, BufferKind::Special, Mode::Compilation)
+    };
     if let Some(p) = ed.procs.for_buffer(b) {
         let id = p.id;
         if !ed.y_or_n_p("A compilation process is running; kill it?")? {
             return Err(CmdError::user(format!(
-                "Cannot have two processes in ‘{BUFFER}’ at once"
+                "Cannot have two processes in ‘{}’ at once",
+                ed.buf(b).name
             )));
         }
         ed.delete_process(id);

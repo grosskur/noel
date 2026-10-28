@@ -1,0 +1,24 @@
+{
+  "buffer": "a.txt",
+  "text": "alpha\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Empty string for buffer name is not allowed",
+  "buffers": [
+    "a.txt",
+    "top.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "proj/.git/HEAD": "ref: refs/heads/main\n",
+    "proj/.git/objects/.keep": "",
+    "proj/.git/refs/.keep": "",
+    "proj/a.txt": "alpha\n",
+    "top.txt": "top\n"
+  },
+  "minibuffer": null
+}

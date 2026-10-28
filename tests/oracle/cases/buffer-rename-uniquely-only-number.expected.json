@@ -1,0 +1,17 @@
+{
+  "buffer": "<2>",
+  "text": "",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Empty string is invalid as a buffer name",
+  "buffers": [
+    "<2>",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {},
+  "minibuffer": null
+}

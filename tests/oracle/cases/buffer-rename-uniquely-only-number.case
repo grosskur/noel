@@ -1,0 +1,3 @@
+# C-x x u in a buffer named only <2> leaves no name, which it refuses
+--- keys
+C-x b < 2 > RET C-x x u

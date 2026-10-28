@@ -1,5 +1,7 @@
 //! Window commands and where buffers are displayed (design §13.1, §13.2).
 
+use gmacs_text::{Insertion, MarkerId};
+
 use crate::buffer::BufferId;
 use crate::cmd;
 use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
@@ -471,37 +473,51 @@ pub struct WindowSnapshot {
 struct SnapshotWindow {
     window: WindowId,
     buffer: BufferId,
+    /// Markers in `buffer` at the window's start and point.
+    start: MarkerId,
+    point: MarkerId,
     prev_buffers: Vec<crate::window::PrevBuffer>,
     next_buffers: Vec<BufferId>,
     quit_restore: Option<QuitRestore>,
 }
 
-pub fn snapshot_windows(ed: &Editor) -> WindowSnapshot {
+pub fn snapshot_windows(ed: &mut Editor) -> WindowSnapshot {
+    let windows = ed
+        .tree
+        .leaves()
+        .into_iter()
+        .map(|w| {
+            let (start, point) = (ed.window_start(w), ed.window_point(w));
+            let win = ed.win(w);
+            let (buffer, prev_buffers, next_buffers, quit_restore) = (
+                win.buffer,
+                win.prev_buffers.clone(),
+                win.next_buffers.clone(),
+                win.quit_restore,
+            );
+            let text = &mut ed.buf_mut(buffer).text;
+            SnapshotWindow {
+                window: w,
+                buffer,
+                start: text.add_marker(start, Insertion::StayBefore),
+                point: text.add_marker(point, Insertion::StayBefore),
+                prev_buffers,
+                next_buffers,
+                quit_restore,
+            }
+        })
+        .collect();
     WindowSnapshot {
         selected: ed.selected,
-        windows: ed
-            .tree
-            .leaves()
-            .into_iter()
-            .map(|w| {
-                let win = ed.win(w);
-                SnapshotWindow {
-                    window: w,
-                    buffer: win.buffer,
-                    prev_buffers: win.prev_buffers.clone(),
-                    next_buffers: win.next_buffers.clone(),
-                    quit_restore: win.quit_restore,
-                }
-            })
-            .collect(),
+        windows,
     }
 }
 
 /// Puts the windows back as `snap` found them: windows made since are
-/// deleted, and the others that show another buffer show theirs again,
-/// at its point and start in them, which markers have kept through any
-/// edits meanwhile (a save's formatting), with their buffer histories as
-/// they were.
+/// deleted, and the others show their buffers again, with their buffer
+/// histories as they were, at their start and point, which markers have
+/// kept through any edits meanwhile (a save's formatting). As in Emacs,
+/// the selected window keeps its point.
 pub fn restore_windows(ed: &mut Editor, snap: WindowSnapshot) {
     for w in ed.tree.leaves() {
         if !snap.windows.iter().any(|s| s.window == w) {
@@ -509,32 +525,48 @@ pub fn restore_windows(ed: &mut Editor, snap: WindowSnapshot) {
         }
     }
     for s in snap.windows {
-        if !ed.windows.contains_key(s.window)
-            || !ed.buffers.contains_key(s.buffer)
-            || ed.win(s.window).buffer == s.buffer
-        {
+        if !ed.buffers.contains_key(s.buffer) {
             continue;
         }
-        ed.set_window_buffer(s.window, s.buffer);
-        // Free the markers of the history entries the window gained.
-        let kept: Vec<_> = s.prev_buffers.iter().map(|p| (p.start, p.point)).collect();
-        let gained: Vec<_> = ed
-            .win(s.window)
-            .prev_buffers
-            .iter()
-            .filter(|p| !kept.contains(&(p.start, p.point)))
-            .copied()
-            .collect();
-        for p in gained {
-            if let Some(b) = ed.buffers.get_mut(p.buffer) {
-                b.text.remove_marker(p.start);
-                b.text.remove_marker(p.point);
-            }
+        let start = ed.buf(s.buffer).text.marker_pos(s.start);
+        let point = ed.buf(s.buffer).text.marker_pos(s.point);
+        ed.buf_mut(s.buffer).text.remove_marker(s.start);
+        ed.buf_mut(s.buffer).text.remove_marker(s.point);
+        if !ed.windows.contains_key(s.window) {
+            continue;
         }
-        let win = ed.win_mut(s.window);
-        win.prev_buffers = s.prev_buffers;
-        win.next_buffers = s.next_buffers;
-        win.quit_restore = s.quit_restore;
+        if ed.win(s.window).buffer != s.buffer {
+            ed.set_window_buffer(s.window, s.buffer);
+            // Free the markers of the history entries the window gained.
+            let kept: Vec<_> = s
+                .prev_buffers
+                .iter()
+                .map(|p| (p.buffer, p.start, p.point))
+                .collect();
+            let gained: Vec<_> = ed
+                .win(s.window)
+                .prev_buffers
+                .iter()
+                .filter(|p| !kept.contains(&(p.buffer, p.start, p.point)))
+                .copied()
+                .collect();
+            for p in gained {
+                if let Some(b) = ed.buffers.get_mut(p.buffer) {
+                    b.text.remove_marker(p.start);
+                    b.text.remove_marker(p.point);
+                }
+            }
+            let win = ed.win_mut(s.window);
+            win.prev_buffers = s.prev_buffers;
+            win.next_buffers = s.next_buffers;
+            win.quit_restore = s.quit_restore;
+        }
+        if s.window != snap.selected {
+            ed.set_window_start(s.window, start);
+        }
+        if s.window != snap.selected {
+            ed.set_window_point(s.window, point);
+        }
     }
     if ed.windows.contains_key(snap.selected) && ed.selected != snap.selected {
         ed.select_window(snap.selected);

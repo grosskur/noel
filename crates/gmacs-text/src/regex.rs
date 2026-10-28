@@ -10,6 +10,10 @@
 //! `_` and exclude `$`, `%` and `'`.
 
 use std::fmt;
+use std::sync::OnceLock;
+
+use regex_cursor::Input;
+use regex_cursor::engines::meta;
 
 /// Why a pattern can't be used: invalid, with Emacs's message (`Unmatched
 /// [ or [^`), or valid in Emacs but not supported by gmacs.
@@ -59,6 +63,37 @@ fn word_items() -> String {
 /// The items of a class matching symbol characters (not words).
 fn symbol_items() -> String {
     format!(r"&*+\-/<=>_|[\p{{S}}--[\x{{0}}-\x{{7F}}{}]]", word_items())
+}
+
+/// Whether `c` is a symbol character in text mode (`\s_`): one of
+/// `&*+-/<=>_|`, or a non-ASCII symbol that isn't a word character, which
+/// Emacs makes a symbol character in every mode.
+pub fn is_symbol_char(c: char) -> bool {
+    static SYMBOL: OnceLock<meta::Regex> = OnceLock::new();
+    let re = SYMBOL.get_or_init(|| {
+        meta::Regex::new(&format!("^{}$", class(&symbol_items(), false)))
+            .expect("the symbol class compiles")
+    });
+    re.is_match(Input::new(c.encode_utf8(&mut [0; 4]) as &str))
+}
+
+/// The Rust pattern for a run of characters that separate words, or with
+/// `symbols` words and symbols, in a mode whose ASCII word (or word and
+/// symbol) characters are letters, digits and those in `ascii`. Non-ASCII
+/// characters are words and symbols as `\w` and `\s_` have them, which
+/// no mode changes.
+pub(crate) fn separator(ascii: &str, symbols: bool) -> String {
+    let ascii: String = ascii
+        .chars()
+        .filter(char::is_ascii)
+        .map(|c| format!(r"\x{{{:X}}}", c as u32))
+        .collect();
+    let keep = if symbols {
+        format!("{}{}", word_items(), symbol_items())
+    } else {
+        word_items()
+    };
+    format!(r"[[\x{{0}}-\x{{7F}}--[0-9A-Za-z{ascii}]][\x{{80}}-\x{{10FFFF}}--[{keep}]]]+")
 }
 
 /// The items of a class matching whitespace.

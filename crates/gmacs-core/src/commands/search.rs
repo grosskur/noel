@@ -485,6 +485,8 @@ pub fn isearch_edit_string(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         } else {
             HistKind::Search
         }),
+        // `M-p` goes on from the ring entry `M-p` in isearch took.
+        history_pos: saved.ring_ptr.map_or(0, |p| p as i64 + 1),
         ..Default::default()
     };
     let result = ed.read_from_minibuffer_at(&prompt, opts, Some(point_in_input));
@@ -501,13 +503,9 @@ pub fn isearch_edit_string(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
                 ed.set_point(oe);
             }
             if ed.isearch.as_ref().unwrap().string.is_empty() {
-                let kind = if ed.isearch.as_ref().unwrap().regexp {
-                    HistKind::RegexpSearch
-                } else {
-                    HistKind::Search
-                };
-                let last = ed.histories.get(kind).first().cloned().unwrap_or_default();
-                ed.isearch.as_mut().unwrap().string = last;
+                // The last search, as Emacs takes it: through the ring's
+                // pointer, with what the ring remembers of it.
+                ed.isearch_ring_adjust(false);
             }
             ed.isearch_resume();
             if ed.isearch.as_ref().unwrap().nonincremental {

@@ -1427,8 +1427,11 @@ inserts another buffer, `r` renames and `t` toggles truncation.
 the buffer, both asking again; `C-f`, which quits and shows the buffer;
 `C-h` and `?`, which explain the answers; and, as `map-y-or-n-p` takes
 them from `query-replace-map`, `C-l` and the scrolling keys. What they
-show goes away when the questions are over (`save-window-excursion`).
-Any other key says `Type C-h for help.` for a second.
+show goes away when the questions are over (`save-window-excursion`),
+but for the selected window's point. Any other key says `Type C-h for
+help.` for a second. Unlike terminal Emacs, whose question reads single
+events, gmacs takes keys a terminal sends as escape sequences (`<next>`,
+`M-v`, `C-M-v`, `<f1>`) as the keys they are.
 
 `M-x diff-buffer-with-file` runs `diff -u` on a buffer's file and a copy
 of the buffer, showing the command, the diff and `Diff finished` in

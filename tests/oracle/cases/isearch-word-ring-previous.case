@@ -1,0 +1,6 @@
+# M-p in isearch takes a word search from the ring as one, and RET
+# ends editing it
+--- file t.txt
+foobar foo
+--- keys
+M-s w foo RET M-< C-s M-p RET

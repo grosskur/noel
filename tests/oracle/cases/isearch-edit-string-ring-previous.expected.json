@@ -1,0 +1,23 @@
+{
+  "buffer": "t.txt",
+  "text": "foobar foo bar\n",
+  "point": 1,
+  "mark": 7,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "foobar foo bar\n"
+  },
+  "minibuffer": {
+    "prompt": "I-search: ",
+    "contents": "foo",
+    "point": 4
+  }
+}

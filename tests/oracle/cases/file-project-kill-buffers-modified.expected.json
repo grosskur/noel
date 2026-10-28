@@ -1,0 +1,25 @@
+{
+  "buffer": "a.txt",
+  "text": "xalpha\n",
+  "point": 2,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.txt",
+    "*scratch*"
+  ],
+  "files": {
+    ".git/HEAD": "ref: refs/heads/main\n",
+    ".git/objects/.keep": "",
+    ".git/refs/.keep": "",
+    "src/a.txt": "alpha\n"
+  },
+  "minibuffer": {
+    "prompt": "Buffer a.txt modified; kill anyway? (yes/no/save and then kill) ",
+    "contents": "",
+    "point": 1
+  }
+}

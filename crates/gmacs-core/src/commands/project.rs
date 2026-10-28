@@ -349,6 +349,11 @@ pub fn project_switch_to_buffer(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         .filter(|n| !n.starts_with(' '))
         .collect();
     let name = ed.read_buffer_among("Switch to buffer", default.as_deref(), names, false)?;
+    if name.is_empty() {
+        return Err(CmdError::user(
+            "Empty string for buffer name is not allowed",
+        ));
+    }
     let b = match ed.find_buffer(&name) {
         Some(b) => b,
         None => {
@@ -367,7 +372,8 @@ pub fn project_switch_to_buffer(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 /// Whether `project-kill-buffers` kills buffer `b`, by Emacs's
 /// `project-kill-buffer-conditions`: it visits a file, or is in
 /// fundamental mode without a leading space in its name, or in
-/// compilation or diff mode, or in a special mode other than help.
+/// compilation, diff or comint mode (`M-&`'s output), or in a special
+/// mode other than help.
 fn killable(ed: &Editor, b: BufferId) -> bool {
     let buf = ed.buf(b);
     buf.file.is_some()
@@ -375,6 +381,7 @@ fn killable(ed: &Editor, b: BufferId) -> bool {
             Mode::Fundamental => !buf.name.starts_with(' '),
             Mode::Lang(gmacs_syntax::Lang::Diff)
             | Mode::Compilation
+            | Mode::ShellCommand
             | Mode::Messages
             | Mode::BufferMenu
             | Mode::ProcessMenu
@@ -400,8 +407,8 @@ pub fn project_kill_buffers(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         return Ok(());
     }
     for b in bufs {
-        if ed.buffers.contains_key(b) && buffers::kill_buffer_confirmed(ed, b)? {
-            buffers::kill_buffer_internal(ed, b);
+        if ed.buffers.contains_key(b) {
+            buffers::kill_buffer_confirmed(ed, b)?;
         }
     }
     Ok(())

@@ -477,6 +477,9 @@ pub fn rename_uniquely(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         Some(i) if file_name.as_deref() != Some(name.as_str()) => &name[..i],
         _ => &name,
     };
+    if base.is_empty() {
+        return Err(CmdError::user("Empty string is invalid as a buffer name"));
+    }
     let new = ed.generate_new_buffer_name(base);
     ed.buf_mut(cur).name = new;
     ed.buf_mut(cur).uniquify = false;

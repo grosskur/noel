@@ -205,8 +205,13 @@ pub struct Editor {
     pub paren_shown: bool,
     /// What `query-replace` is highlighting while it asks.
     pub replace_highlight: Option<crate::replace::ReplaceHighlight>,
-    /// `query-replace-defaults`: FROM and TO pairs, newest first.
-    pub query_replace_defaults: Vec<(String, String)>,
+    /// `query-replace-defaults`: FROM and TO pairs, newest first, each
+    /// with the word or symbol search FROM came from, which Emacs keeps
+    /// as its `isearch-regexp-function` property.
+    pub query_replace_defaults: Vec<(String, String, Option<crate::isearch::RegexpFunction>)>,
+    /// What each search ring entry remembers of its search, which Emacs
+    /// keeps as the string's properties (`isearch-string-propertize`).
+    pub search_props: HashMap<(crate::minibuffer::HistKind, String), crate::isearch::SearchProps>,
     /// The transient map that was active when the current command's keys
     /// were read.
     pub used_transient_map: Option<KeymapId>,
@@ -350,6 +355,7 @@ impl Editor {
             paren_due: None,
             paren_shown: false,
             query_replace_defaults: Vec::new(),
+            search_props: HashMap::new(),
             used_transient_map: None,
             loop_exit: None,
             depth: 0,
@@ -404,6 +410,24 @@ impl Editor {
 
     pub fn cur_mut(&mut self) -> &mut Buffer {
         &mut self.buffers[self.current]
+    }
+
+    /// The log of echo-area messages (`messages-buffer`). A killed
+    /// `*Messages*` comes back, or a buffer since given its name is used
+    /// as it is.
+    pub fn messages_buffer(&mut self) -> BufferId {
+        if !self.buffers.contains_key(self.messages) {
+            self.messages = match self.find_buffer("*Messages*") {
+                Some(b) => b,
+                None => {
+                    let b =
+                        self.get_buffer_create("*Messages*", BufferKind::Messages, Mode::Messages);
+                    self.buf_mut(b).text.set_read_only(true);
+                    b
+                }
+            };
+        }
+        self.messages
     }
 
     pub fn find_buffer(&self, name: &str) -> Option<BufferId> {
@@ -721,13 +745,8 @@ impl Editor {
 
     /// Appends a line to `*Messages*`, collapsing repeats as Emacs does.
     pub fn log_message(&mut self, msg: &str) {
-        // A killed `*Messages*` comes back, as Emacs's `message` makes it.
-        if !self.buffers.contains_key(self.messages) {
-            let b = self.get_buffer_create("*Messages*", BufferKind::Messages, Mode::Messages);
-            self.buf_mut(b).text.set_read_only(true);
-            self.messages = b;
-        }
-        let b = &mut self.buffers[self.messages];
+        let b = self.messages_buffer();
+        let b = &mut self.buffers[b];
         b.with_writable(|t| {
             let len = t.len();
             let last_start = if len == 0 { 0 } else { t.bol(len - 1) };

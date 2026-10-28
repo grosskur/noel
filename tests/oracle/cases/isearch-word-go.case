@@ -1,0 +1,10 @@
+# M-s w in go-mode, where _ is part of a word: foo bar doesn't match
+# foo_bar
+--- file t.go
+package p
+
+var foo_bar, foo, bar int
+// foo bar
+--- mode go-mode
+--- keys
+M-s w foo SPC bar RET

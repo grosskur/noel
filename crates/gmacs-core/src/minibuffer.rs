@@ -123,6 +123,9 @@ pub struct ReadOpts {
     pub keymap: Option<KeymapId>,
     pub completion: Option<Completer>,
     pub history: Option<HistKind>,
+    /// How many history elements back the input starts, so that `M-p`
+    /// goes to the next (`(HISTVAR . HISTPOS)`).
+    pub history_pos: i64,
     pub defaults: Vec<String>,
     pub file_names: bool,
     /// Faces for parts of the prompt, as byte ranges (the keys of a
@@ -137,6 +140,7 @@ impl Default for ReadOpts {
             keymap: None,
             completion: None,
             history: Some(HistKind::Minibuffer),
+            history_pos: 0,
             defaults: Vec::new(),
             file_names: false,
             prompt_faces: Vec::new(),
@@ -215,7 +219,7 @@ impl Editor {
             keymap,
             completion: opts.completion,
             history: opts.history,
-            history_pos: 0,
+            history_pos: opts.history_pos,
             saved_input: None,
             defaults: opts.defaults,
             selected_window: saved_selected,
@@ -383,7 +387,7 @@ impl Editor {
             history: Some(HistKind::File),
             defaults,
             file_names: true,
-            prompt_faces: Vec::new(),
+            ..Default::default()
         };
         let point_after_dir = initial.map(|_| dir_str.len());
         let s = self.read_from_minibuffer_at(prompt, opts, point_after_dir)?;

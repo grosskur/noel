@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::buffer::BufferId;
+use crate::buffer::{BufferId, Mode};
 use crate::cmd;
 use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
 use crate::commands::buffers;
@@ -326,8 +326,6 @@ C-f to view this buffer and quit;
 d to view changes in this buffer;
 or . (period) to save the current buffer and exit.";
 
-/// `save-some-buffers`. With `all`, saves without asking. When `exiting`
-/// (`C-x C-c`), the prompt is the same; returns how many were saved.
 /// The keys `save-some-buffers`'s question runs as commands, as
 /// `map-y-or-n-p` does with those `query-replace-map` binds to commands.
 const SAVE_COMMAND_KEYS: &[(&[&str], crate::command::CommandFn)] = &[
@@ -351,11 +349,8 @@ const SAVE_COMMAND_KEYS: &[(&[&str], crate::command::CommandFn)] = &[
     (&["u"], crate::commands::undo::undo),
 ];
 
-/// The key `s` describes, in `kbd` notation.
-fn parse_key(s: &str) -> crate::key::Key {
-    crate::key::parse_keys(s).expect("a valid key")[0]
-}
-
+/// `save-some-buffers`. With `all`, saves without asking. When `exiting`
+/// (`C-x C-c`), the prompt is the same; returns how many were saved.
 pub fn save_some_buffers_impl(
     ed: &mut Editor,
     all: bool,
@@ -414,7 +409,10 @@ fn ask_save_buffers(
             // A key ends the hint's second.
             ed.echo.temp_message = None;
             use crate::key::{Key, KeyCode};
-            let is = |keys: &[&str]| keys.iter().any(|s| parse_key(s) == k);
+            let is = |keys: &[&str]| {
+                keys.iter()
+                    .any(|s| crate::key::parse_key(s).is_ok_and(|p| p == k))
+            };
             // Keys `query-replace-map` binds to commands run, and the
             // question is asked again.
             let command = SAVE_COMMAND_KEYS
@@ -542,36 +540,77 @@ pub fn read_only_mode(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     Ok(())
 }
 
-pub fn revert_buffer(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+/// `revert-buffer`. With a prefix argument, a buffer auto-saved since it
+/// was read or saved can be reverted from its auto-save file instead.
+pub fn revert_buffer(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    revert(ed, arg.is_none(), false)
+}
+
+/// `revert-buffer` with IGNORE-AUTO and NOCONFIRM.
+fn revert(ed: &mut Editor, ignore_auto: bool, noconfirm: bool) -> CmdResult {
     let b = ed.current;
     // `*Diff*`'s `revert-buffer-function` runs the diff again, unasked.
     if let Some(r) = crate::commands::diff::revert_diff(ed, b) {
         return r;
     }
-    let Some(path) = ed.buf(b).file.as_ref().map(|f| f.path.clone()) else {
+    // A compilation's (`compilation-revert-buffer`) runs it again.
+    if ed.buf(b).file.is_none()
+        && ed.buf(b).mode == Mode::Compilation
+        && ed.buf(b).compilation.is_some()
+    {
+        if noconfirm || ed.y_or_n_p("Restart compilation?")? {
+            return crate::compile::mode::recompile(ed, PrefixArg::None);
+        }
+        return Ok(());
+    }
+    // `recent-auto-save-p`: saving and reverting delete the auto-save
+    // file, and clear its tick.
+    let auto = (!ignore_auto && ed.buf(b).auto_save.saved_tick != 0)
+        .then(|| ed.buf(b).auto_save.file.clone())
+        .flatten()
+        .filter(|p| p.is_file());
+    let auto = match auto {
+        Some(p)
+            if ed.y_or_n_p(
+                "Buffer has been auto-saved recently.  Revert from auto-save file?",
+            )? =>
+        {
+            Some(p)
+        }
+        _ => None,
+    };
+    let Some(path) = auto
+        .clone()
+        .or_else(|| ed.buf(b).file.as_ref().map(|f| f.path.clone()))
+    else {
         return Err(CmdError::user(
             "Buffer does not seem to be associated with any file",
         ));
     };
-    let q = if ed.buf(b).is_modified() {
-        format!("Discard edits and reread from {}?", path.display())
-    } else {
-        format!("Revert buffer from file {}?", path.display())
-    };
-    if !ed.y_or_n_p(&q)? {
-        return Ok(());
+    if !noconfirm {
+        let q = if ed.buf(b).is_modified() {
+            format!("Discard edits and reread from {}?", path.display())
+        } else {
+            format!("Revert buffer from file {}?", path.display())
+        };
+        if !ed.y_or_n_p(&q)? {
+            return Ok(());
+        }
     }
-    files::revert_buffer_from_file(ed, b)
+    match auto {
+        Some(p) => files::revert_buffer_from_auto_save(ed, b, &p),
+        None => files::revert_buffer_from_file(ed, b),
+    }
 }
 
 pub fn revert_buffer_quick(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let b = ed.current;
     if ed.buf(b).file.is_some() && !ed.buf(b).is_modified() {
-        files::revert_buffer_from_file(ed, b)?;
+        revert(ed, arg.is_none(), true)?;
         ed.message("Reverted buffer");
         return Ok(());
     }
-    revert_buffer(ed, arg)
+    revert(ed, arg.is_none(), false)
 }
 
 pub fn recover_this_file(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {

@@ -1,0 +1,6 @@
+# M-s w C-s after a plain search searches for the string plainly, as
+# the search ring remembers
+--- file t.txt
+foobar foo
+--- keys
+C-s foo RET M-< M-s w C-s

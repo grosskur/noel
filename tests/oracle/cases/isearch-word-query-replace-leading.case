@@ -1,0 +1,6 @@
+# M-% from a word search whose string starts with a space replaces the
+# space too
+--- file t.txt
+a foo b
+--- keys
+M-s w SPC foo M-% x RET !

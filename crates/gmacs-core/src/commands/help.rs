@@ -394,7 +394,7 @@ pub fn describe_mode(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 }
 
 pub fn view_echo_area_messages(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
-    let mb = ed.messages;
+    let mb = ed.messages_buffer();
     let (w, _) = crate::commands::windows::display_buffer(ed, mb);
     let len = ed.buf(mb).len();
     ed.set_window_point(w, len);

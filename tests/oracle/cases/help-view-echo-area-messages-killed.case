@@ -1,0 +1,5 @@
+# C-h e after *Messages* is killed makes it again
+--- file t.txt
+<point>abc
+--- keys
+C-x k *Messages* RET C-h e

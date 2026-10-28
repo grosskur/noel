@@ -1,0 +1,14 @@
+# C-x p b RET with no default, the other buffer being outside the
+# project, refuses the empty name
+--- file top.txt
+top
+--- file proj/a.txt
+alpha
+--- file proj/.git/HEAD
+ref: refs/heads/main
+--- file proj/.git/objects/.keep
+<eof>
+--- file proj/.git/refs/.keep
+<eof>
+--- keys
+C-x C-f proj/a.txt RET C-x p b RET

@@ -1,0 +1,5 @@
+# M-p at M-%'s prompt takes a word search's pair, and replaces words
+--- file t.txt
+foo foobar foo
+--- keys
+M-s w foo M-% x RET q M-< M-% M-p RET !

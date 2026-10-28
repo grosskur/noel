@@ -2,7 +2,8 @@
 //! !`, `&`, `b` and `k` (`file-project-*`); these tests cover what it
 //! can't: where `C-x p c`'s compilation runs, since compilation output
 //! has an oracle of its own, and which modes `C-x p k` kills, since the
-//! oracle's buffers all visit files.
+//! oracle's buffers all visit files and its `M-&` is still running when
+//! `C-x p k` asks about it.
 
 use gmacs_core::testing::Harness;
 
@@ -47,17 +48,22 @@ fn kill_buffers_kills_by_mode() {
 }
 
 #[test]
-fn kill_buffers_asks_about_a_modified_buffer() {
-    // As in an interactive Emacs; the batch oracle's Emacs doesn't ask.
-    let mut h = in_repo();
-    let prompt = std::rc::Rc::new(std::cell::RefCell::new(None));
-    let p = prompt.clone();
-    h.ed.on_input_closed = Some(Box::new(move |ed: &mut gmacs_core::editor::Editor| {
-        *p.borrow_mut() = ed.mini.as_ref().map(|m| m.prompt.clone());
-    }));
-    h.type_keys("x C-x p k y");
-    assert_eq!(
-        prompt.borrow().as_deref(),
-        Some("Buffer a.txt modified; kill anyway? (yes/no/save and then kill) ")
-    );
+fn kill_buffers_kills_async_shell_output() {
+    // `M-&`'s buffer is in shell-command-mode, a comint mode; `M-!`'s is
+    // in fundamental mode, as in the author's Emacs.
+    let mut h = in_repo()
+        .keys("C-x p & printf SPC a RET C-x p ! printf SPC 'a\nb\n' RET")
+        .wait_for_processes();
+    h.type_keys("C-x p k y");
+    let names: Vec<String> =
+        h.ed.buffer_list
+            .iter()
+            .map(|&b| h.ed.buf(b).name.clone())
+            .collect();
+    for gone in ["a.txt", "*Async Shell Command*", "*Shell Command Output*"] {
+        assert!(!names.contains(&gone.to_string()), "{gone} in {names:?}");
+    }
+    // *Messages* is the fourth.
+    let msg = h.message().unwrap_or_default();
+    assert!(msg.starts_with("Kill 4 buffers in "), "{msg}");
 }

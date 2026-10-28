@@ -306,8 +306,10 @@ pub fn diff_hunk_next(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         None => return Err(CmdError::user("No next hunk")),
     };
     ed.set_point(target);
-    // As easy-mmode's navigation does: a hunk whose end isn't in view
-    // goes to the top of the window, unless that would scroll back.
+    // As easy-mmode's navigation does, but not in a keyboard macro: a
+    // hunk whose end isn't in view goes to the middle of the window
+    // (`(recenter '(0))`, which is `C-u C-l`), unless that would scroll
+    // back.
     let end = hunk_end(&ed.cur().text, target);
     let w = ed.selected;
     let visible = ed.win(w).rows.iter().any(|r| r.start <= end && end < r.end)
@@ -316,9 +318,9 @@ pub fn diff_hunk_next(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
             .rows
             .last()
             .is_some_and(|r| r.end == end && end == ed.cur().len());
-    if !visible {
+    if !visible && ed.kmacro.depth == 0 {
         let start = ed.window_start(w);
-        crate::commands::scroll::recenter(ed, Some(0));
+        crate::commands::scroll::recenter(ed, None);
         if ed.window_start(w) < start {
             ed.set_window_start(w, start);
         }

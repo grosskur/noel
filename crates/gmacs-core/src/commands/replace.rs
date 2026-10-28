@@ -150,17 +150,18 @@ fn from_suggestions(ed: &Editor) -> Vec<String> {
 }
 
 /// `query-replace-read-args`: reads FROM, then TO, with the previous
-/// pairs offered as `FROM → TO`.
+/// pairs offered as `FROM → TO`. A previous pair, as the default or from
+/// the history, brings the word or symbol search its FROM came from.
 pub fn read_args(
     ed: &mut Editor,
     prompt: &str,
     regexp: bool,
-) -> Result<(String, String), CmdError> {
+) -> Result<(String, String, Option<RegexpFunction>), CmdError> {
     ed.barf_if_read_only()?;
     let pairs: Vec<String> = ed
         .query_replace_defaults
         .iter()
-        .map(|(f, t)| format!("{}{SEPARATOR}{}", descr(f), descr(t)))
+        .map(|(f, t, _)| format!("{}{SEPARATOR}{}", descr(f), descr(t)))
         .collect();
     let full_prompt = format_prompt(prompt, pairs.first().map(String::as_str));
     // The history for this question: the pairs, then the strings.
@@ -178,17 +179,17 @@ pub fn read_args(
     ed.histories.lists.remove(&HistKind::QueryReplaceFrom);
     let from = result?;
     if from.is_empty()
-        && let Some((f, t)) = ed.query_replace_defaults.first().cloned()
+        && let Some(default) = ed.query_replace_defaults.first().cloned()
     {
-        return Ok((f, t));
+        return Ok(default);
     }
     // A pair taken from the history.
     if let Some(i) = pairs.iter().position(|p| p == &from) {
-        let (f, t) = ed.query_replace_defaults[i].clone();
+        let (f, t, searched) = ed.query_replace_defaults[i].clone();
         push_history(ed, &f);
         push_history(ed, &t);
-        add_default(ed, &f, &t);
-        return Ok((f, t));
+        add_default(ed, &f, &t, searched);
+        return Ok((f, t, searched));
     }
     push_history(ed, &from);
     let _ = regexp;
@@ -204,8 +205,8 @@ pub fn read_args(
     if ed.histories.get(HistKind::QueryReplace).first() != Some(&to) {
         push_history(ed, &to);
     }
-    add_default(ed, &from, &to);
-    Ok((from, to))
+    add_default(ed, &from, &to, None);
+    Ok((from, to, None))
 }
 
 fn push_history(ed: &mut Editor, s: &str) {
@@ -218,10 +219,11 @@ fn push_history(ed: &mut Editor, s: &str) {
     l.truncate(100);
 }
 
-fn add_default(ed: &mut Editor, from: &str, to: &str) {
-    let pair = (from.to_string(), to.to_string());
-    ed.query_replace_defaults.retain(|p| p != &pair);
-    ed.query_replace_defaults.insert(0, pair);
+fn add_default(ed: &mut Editor, from: &str, to: &str, delimited: Option<RegexpFunction>) {
+    ed.query_replace_defaults
+        .retain(|(f, t, _)| (f.as_str(), t.as_str()) != (from, to));
+    ed.query_replace_defaults
+        .insert(0, (from.to_string(), to.to_string(), delimited));
 }
 
 /// The prompt's start: `Query replace word in region`.
@@ -248,14 +250,18 @@ fn replace_cmd(ed: &mut Editor, arg: PrefixArg, query: bool, regexp: bool) -> Cm
     };
     let prompt = prompt_base(ed, start, kind, arg);
     let region = use_region(ed);
-    let (from, to) = read_args(ed, &prompt, regexp)?;
+    let (from, to, searched) = read_args(ed, &prompt, regexp)?;
     let (delimited, backward) = prefix_flags(arg);
     ed.perform_replace(Replace {
         from,
         to,
         query,
         regexp,
-        delimited: delimited.then_some(RegexpFunction::Word),
+        delimited: if delimited {
+            Some(RegexpFunction::Word)
+        } else {
+            searched
+        },
         region,
         backward,
         case_fold: None,
@@ -321,7 +327,11 @@ fn isearch_replace(ed: &mut Editor, arg: PrefixArg, regexp_flag: bool) -> CmdRes
         ..Default::default()
     };
     let to = ed.read_from_minibuffer(&to_prompt, opts)?;
-    add_default(ed, &is.string, &to);
+    // FROM keeps the search's words or symbols, as Emacs's
+    // `isearch-string-propertize` does for a search that isn't for a
+    // regexp.
+    let searched = if is.regexp { None } else { is.regexp_function };
+    add_default(ed, &is.string, &to, searched);
     ed.perform_replace(Replace {
         from: is.string.clone(),
         to,
