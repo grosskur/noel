@@ -1,0 +1,5 @@
+# C-h o RET takes the symbol at point
+--- file t.txt
+<point>forward-char
+--- keys
+C-h o RET

@@ -78,6 +78,58 @@ pub fn is_symbol_char(c: char) -> bool {
     re.is_match(Input::new(c.encode_utf8(&mut [0; 4]) as &str))
 }
 
+/// Unicode's general categories, with Emacs's descriptions of them
+/// (`char-code-property-description`); a `char` is never a surrogate
+/// (`Cs`), and one in none of them is unassigned (`Cn`).
+const CATEGORIES: [(&str, &str); 28] = [
+    ("Lu", "Letter, Uppercase"),
+    ("Ll", "Letter, Lowercase"),
+    ("Lt", "Letter, Titlecase"),
+    ("Lm", "Letter, Modifier"),
+    ("Lo", "Letter, Other"),
+    ("Mn", "Mark, Nonspacing"),
+    ("Mc", "Mark, Spacing Combining"),
+    ("Me", "Mark, Enclosing"),
+    ("Nd", "Number, Decimal Digit"),
+    ("Nl", "Number, Letter"),
+    ("No", "Number, Other"),
+    ("Pc", "Punctuation, Connector"),
+    ("Pd", "Punctuation, Dash"),
+    ("Ps", "Punctuation, Open"),
+    ("Pe", "Punctuation, Close"),
+    ("Pi", "Punctuation, Initial quote"),
+    ("Pf", "Punctuation, Final quote"),
+    ("Po", "Punctuation, Other"),
+    ("Sm", "Symbol, Math"),
+    ("Sc", "Symbol, Currency"),
+    ("Sk", "Symbol, Modifier"),
+    ("So", "Symbol, Other"),
+    ("Zs", "Separator, Space"),
+    ("Zl", "Separator, Line"),
+    ("Zp", "Separator, Paragraph"),
+    ("Cc", "Other, Control"),
+    ("Cf", "Other, Format"),
+    ("Co", "Other, Private Use"),
+];
+
+/// `c`'s Unicode general category, as its two letters and a description
+/// (`Ll`, `Letter, Lowercase`).
+pub fn general_category(c: char) -> (&'static str, &'static str) {
+    static CLASSES: OnceLock<Vec<meta::Regex>> = OnceLock::new();
+    let classes = CLASSES.get_or_init(|| {
+        CATEGORIES
+            .iter()
+            .map(|(code, _)| meta::Regex::new(&format!(r"^\p{{{code}}}$")).expect("a category"))
+            .collect()
+    });
+    let s = c.encode_utf8(&mut [0; 4]).to_string();
+    CATEGORIES
+        .iter()
+        .zip(classes)
+        .find(|(_, re)| re.is_match(Input::new(s.as_str())))
+        .map_or(("Cn", "Other, Not Assigned"), |(cat, _)| *cat)
+}
+
 /// The Rust pattern for a run of characters that separate words, or with
 /// `symbols` words and symbols, in a mode whose ASCII word (or word and
 /// symbol) characters are letters, digits and those in `ascii`. Non-ASCII

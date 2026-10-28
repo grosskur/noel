@@ -1,0 +1,5 @@
+# C-h l shows the keys typed and the commands they ran
+--- file t.txt
+abc
+--- keys
+x y C-x b RET C-h l C-x o

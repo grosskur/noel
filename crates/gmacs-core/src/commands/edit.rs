@@ -1982,7 +1982,7 @@ pub fn count_words(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 }
 
 /// Emacs's `single-key-description` for a character below 256.
-fn char_description(c: char) -> String {
+pub(crate) fn char_description(c: char) -> String {
     match c {
         ' ' => "SPC".into(),
         '\t' => "TAB".into(),
@@ -1995,7 +1995,12 @@ fn char_description(c: char) -> String {
     }
 }
 
-pub fn what_cursor_position(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+pub fn what_cursor_position(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    // With a prefix argument, the details in *Help* too (`describe-char`),
+    // but for the end of the buffer.
+    if !arg.is_none() && ed.cur().text.char_at(ed.point()).is_some() {
+        crate::commands::help::describe_char(ed, PrefixArg::None)?;
+    }
     // In the minibuffer, Emacs counts the prompt, which is buffer text.
     let (pchars, pcols) = match (&ed.mini, ed.current == ed.minibuffer) {
         (Some(m), true) => (

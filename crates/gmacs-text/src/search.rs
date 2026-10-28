@@ -333,3 +333,19 @@ mod separated_tests {
         }
     }
 }
+
+#[cfg(test)]
+mod category_tests {
+    #[test]
+    fn general_categories() {
+        use crate::regex::general_category;
+        assert_eq!(general_category('a'), ("Ll", "Letter, Lowercase"));
+        assert_eq!(general_category('A').0, "Lu");
+        assert_eq!(general_category('7').0, "Nd");
+        assert_eq!(general_category(' ').0, "Zs");
+        assert_eq!(general_category('→').0, "Sm");
+        assert_eq!(general_category('€').0, "Sc");
+        assert_eq!(general_category('\u{e000}').0, "Co");
+        assert_eq!(general_category('\u{378}').0, "Cn");
+    }
+}

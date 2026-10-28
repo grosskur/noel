@@ -1,0 +1,5 @@
+# C-u C-x = at the end of the buffer
+--- file t.txt
+abc
+--- keys
+M-> C-u C-x =

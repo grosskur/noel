@@ -1,0 +1,5 @@
+# C-h l after a keyboard macro: its keys aren't listed
+--- file t.txt
+abc
+--- keys
+C-x ( x y C-x ) C-x e C-h l C-x o

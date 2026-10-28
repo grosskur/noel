@@ -27,6 +27,34 @@ pub fn commands() -> Vec<CommandSpec> {
             "Show the version of gmacs that is running.\nWith a prefix argument, insert it at point instead."
         ),
         cmd!(
+            "view-lossage",
+            view_lossage,
+            n,
+            "",
+            "Display last few input keystrokes and the commands run."
+        ),
+        cmd!(
+            "describe-command",
+            describe_command_cmd,
+            n,
+            "COMMAND",
+            "Display the full documentation of COMMAND (a symbol)."
+        ),
+        cmd!(
+            "describe-symbol",
+            describe_symbol,
+            n,
+            "SYMBOL &optional BUFFER FRAME",
+            "Display the full documentation of SYMBOL.\nWill show the info of SYMBOL as a function and/or variable."
+        ),
+        cmd!(
+            "describe-char",
+            describe_char,
+            n,
+            "POS &optional BUFFER",
+            "Describe position POS (interactively, point) and the char after POS."
+        ),
+        cmd!(
             "gmacs-reload-queries",
             gmacs_reload_queries,
             n,
@@ -135,6 +163,12 @@ pub enum HelpItem {
     Mode { buffer: BufferId },
     /// `help-for-help`'s list.
     HelpCommands,
+    /// The keys typed and the commands run (`view-lossage`).
+    Lossage,
+    /// A command, a setting, or both, by name (`describe-symbol`).
+    Symbol { name: String, buffer: BufferId },
+    /// The character at a position of a buffer (`describe-char`).
+    Char { buffer: BufferId, pos: usize },
 }
 
 /// The text of `item`'s help, as it is now. A buffer since killed is the
@@ -153,6 +187,9 @@ fn help_text(ed: &Editor, item: &HelpItem) -> String {
         HelpItem::Bindings { buffer } => bindings_help(ed, live(*buffer)),
         HelpItem::Mode { buffer } => mode_help(ed, live(*buffer)),
         HelpItem::HelpCommands => HELP_COMMANDS.to_string(),
+        HelpItem::Lossage => lossage_help(ed),
+        HelpItem::Symbol { name, buffer } => symbol_help(ed, name, live(*buffer)),
+        HelpItem::Char { buffer, pos } => char_help(ed, live(*buffer), *pos),
     }
 }
 
@@ -471,6 +508,218 @@ fn mode_help(ed: &Editor, b: BufferId) -> String {
     strip_command_keys(ed, &s)
 }
 
+/// `view-lossage` (`C-h l`): the last keys typed, each command's after
+/// them as a comment, with point at the end of the last line.
+pub fn view_lossage(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    show_help_item(ed, HelpItem::Lossage);
+    if let Some(hb) = ed.find_buffer("*Help*") {
+        let t = &ed.buf(hb).text;
+        let end = t
+            .len()
+            .saturating_sub(usize::from(t.char_before(t.len()) == Some('\n')));
+        ed.buf_mut(hb).text.set_point(end);
+        for w in ed.windows_showing(hb) {
+            ed.set_window_point(w, end);
+        }
+    }
+    Ok(())
+}
+
+/// `view-lossage`'s text: the keys, and after the keys of each command
+/// the command, all as `comment-indent` lines them up: one column past
+/// the widest keys. A command a keyboard macro ran has no keys.
+fn lossage_help(ed: &Editor) -> String {
+    let parts: Vec<String> = ed
+        .lossage
+        .iter()
+        .map(|l| match l {
+            crate::editor::Lossage::Key(k) => describe_keys(&[*k]),
+            crate::editor::Lossage::Command(c) => format!(";; {c}\n"),
+        })
+        .collect();
+    let text = format!(" {}", parts.join(" "));
+    let keys = |line: &str| {
+        line.split_once(";; ")
+            .map(|(k, _)| k.trim_end().to_string())
+    };
+    let width = text
+        .split_inclusive('\n')
+        .filter_map(keys)
+        .filter(|k| !k.trim().is_empty())
+        .map(|k| k.chars().count())
+        .max()
+        .unwrap_or(0);
+    let mut out = String::new();
+    for line in text.split_inclusive('\n') {
+        match line.split_once(";; ") {
+            Some((k, command)) if !k.trim().is_empty() => {
+                let k = k.trim_end();
+                let pad = width + 1 - k.chars().count();
+                out.push_str(&format!("{k}{:pad$};; {command}", ""));
+            }
+            _ => out.push_str(line),
+        }
+    }
+    out
+}
+
+/// `describe-command` (`C-h x`): a command's documentation.
+pub fn describe_command_cmd(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let id = read_command_name(ed, "Describe command")?;
+    describe_command(ed, id);
+    Ok(())
+}
+
+/// `describe-symbol` (`C-h o`): what a name is, as a command and as a
+/// setting.
+pub fn describe_symbol(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let known =
+        |ed: &Editor, n: &str| ed.commands.lookup(n).is_some() || SettingId::from_name(n).is_some();
+    let default = crate::commands::search::symbol_at_point(ed).filter(|s| known(ed, s));
+    let mut names = ed.commands.names();
+    names.extend(SettingId::ALL.iter().map(|id| id.name().to_string()));
+    names.sort();
+    names.dedup();
+    let prompt = crate::minibuffer::format_prompt("Describe symbol", default.as_deref());
+    let name = ed.completing_read(
+        &prompt,
+        names,
+        Require::Yes,
+        "",
+        HistKind::Variable,
+        default.clone().into_iter().collect(),
+    )?;
+    let name = match (name.is_empty(), default) {
+        (true, Some(d)) => d,
+        (true, None) => return Err(CmdError::user("You didn't specify a function or variable")),
+        (false, _) => name,
+    };
+    let buffer = ed.current;
+    show_help_item(ed, HelpItem::Symbol { name, buffer });
+    Ok(())
+}
+
+/// `describe-symbol`'s text: a command's help, and a setting's after it if
+/// the name is both, with a line between.
+fn symbol_help(ed: &Editor, name: &str, b: BufferId) -> String {
+    let command = ed.commands.lookup(name).map(|id| {
+        let header = format!("{name} is an interactive command in ‘gmacs’.");
+        command_help(ed, id, &header)
+    });
+    let setting = SettingId::from_name(name).map(|id| variable_help(ed, id, b));
+    match (command, setting) {
+        (Some(c), Some(v)) => {
+            // `make-separator-line` on a terminal.
+            let width = ed.tree.rect(ed.selected).map_or(80, |r| r.w as usize);
+            let line = "-".repeat(width.saturating_sub(1));
+            format!(
+                "{}\n\n{line}\n{name} is also a variable.\n\n{v}",
+                c.trim_end()
+            )
+        }
+        (Some(c), None) => c,
+        (None, Some(v)) => v,
+        (None, None) => String::new(),
+    }
+}
+
+/// `describe-char` (`C-u C-x =`): what the character after point is.
+pub fn describe_char(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let pos = ed.point();
+    if ed.cur().text.char_at(pos).is_none() {
+        return Err(CmdError::user("No character follows specified position"));
+    }
+    let buffer = ed.current;
+    show_help_item(ed, HelpItem::Char { buffer, pos });
+    Ok(())
+}
+
+/// `describe-char`'s text, without what gmacs doesn't know: the charset,
+/// script, Unicode name and fonts.
+fn char_help(ed: &Editor, b: BufferId, pos: usize) -> String {
+    let buf = ed.buf(b);
+    let t = &buf.text;
+    let pos = t.rope().floor_char_boundary(pos.min(t.len()));
+    let Some(c) = t.char_at(pos) else {
+        return "No character follows specified position\n".to_string();
+    };
+    let p = t.char_index(pos) + 1;
+    let total = t.char_count();
+    let percent = ((100.0 * (p as f64 - 1.0)) / total.max(1) as f64).round_ties_even() as i64;
+    let tw = ed.get_in::<crate::settings::s::TabWidth>(b).max(1) as usize;
+    let col = crate::display::layout::current_column(t, pos, tw);
+    let desc = if (c as u32) < 128 {
+        crate::commands::edit::char_description(c)
+    } else {
+        c.to_string()
+    };
+    let n = c as u32;
+    let mut bytes = [0u8; 4];
+    let code: Vec<String> = c
+        .encode_utf8(&mut bytes)
+        .bytes()
+        .map(|b| format!("#x{b:02X}"))
+        .collect();
+    let code = code.join(" ");
+    let eol = match buf.file.as_ref().map(|f| f.format.eol) {
+        Some(gmacs_text::Eol::Dos) => "dos",
+        _ => "unix",
+    };
+    let items = [
+        (
+            "position",
+            format!("{p} of {total} ({percent}%), column: {col}"),
+        ),
+        (
+            "character",
+            format!("{desc} (displayed as {desc}) (codepoint {n}, #o{n:o}, #x{n:x})"),
+        ),
+        ("syntax", syntax_description(buf.mode, c)),
+        ("buffer code", code.clone()),
+        (
+            "file code",
+            format!("{code} (encoded by coding system utf-8-{eol})"),
+        ),
+    ];
+    let width = items.iter().map(|(l, _)| l.len()).max().unwrap_or(0);
+    let mut s = String::new();
+    for (label, value) in items {
+        s.push_str(&format!("{label:>width$}: {value}\n"));
+    }
+    let (cat, cat_desc) = gmacs_text::regex::general_category(c);
+    s.push_str(&format!(
+        "\nCharacter code properties:\n  general-category: {cat} ({cat_desc})\n"
+    ));
+    s
+}
+
+/// A character's syntax in `mode`, as `describe-char` says it.
+fn syntax_description(mode: Mode, c: char) -> String {
+    let (class, means) = match c {
+        '(' | '[' | '{' => {
+            let close = match c {
+                '(' => ')',
+                '[' => ']',
+                _ => '}',
+            };
+            return format!("{c}{close}\twhich means: open, matches {close}");
+        }
+        ')' | ']' | '}' => {
+            let open = match c {
+                ')' => '(',
+                ']' => '[',
+                _ => '{',
+            };
+            return format!("{c}{open}\twhich means: close, matches {open}");
+        }
+        c if c.is_whitespace() => (' ', "whitespace"),
+        c if crate::commands::motion::is_word_char_in(c, mode.word_punct()) => ('w', "word"),
+        c if crate::commands::sexp::symbol_constituent_in(mode, c) => ('_', "symbol"),
+        _ => ('.', "punctuation"),
+    };
+    format!("{class} \twhich means: {means}")
+}
+
 pub fn view_echo_area_messages(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let mb = ed.messages_buffer();
     let (w, _) = crate::commands::windows::display_buffer(ed, mb);
@@ -532,6 +781,57 @@ pub fn emacs_version(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 #[cfg(test)]
 mod tests {
     use crate::testing::Harness;
+
+    // The batch oracle doesn't see gmacs's own help text, which isn't
+    // Emacs's: these check it.
+    #[test]
+    fn describe_char_and_symbol() {
+        let mut h = Harness::new().file("t.txt", "é\n");
+        h.type_keys("C-u C-x = C-x o");
+        let text = h.text();
+        for line in [
+            "   position: 1 of 2 (0%), column: 0",
+            "  character: é (displayed as é) (codepoint 233, #o351, #xe9)",
+            "     syntax: w \twhich means: word",
+            "buffer code: #xC3 #xA9",
+            "  file code: #xC3 #xA9 (encoded by coding system utf-8-unix)",
+            "  general-category: Ll (Letter, Lowercase)",
+        ] {
+            assert!(text.contains(line), "{line:?} in {text}");
+        }
+        // A name both a command and a setting has both helps.
+        let both = crate::settings::SettingId::ALL
+            .iter()
+            .map(|id| id.name())
+            .find(|n| h.ed.commands.lookup(n).is_some())
+            .expect("a command that is also a setting");
+        h.type_keys(&format!("C-x o C-h o {both} RET C-x o"));
+        let text = h.text();
+        assert!(
+            text.contains(&format!("{both} is an interactive command")),
+            "{text}"
+        );
+        assert!(
+            text.contains(&format!("{both} is also a variable.")),
+            "{text}"
+        );
+        assert!(
+            text.contains(&format!("{both} is a variable defined")),
+            "{text}"
+        );
+    }
+
+    #[test]
+    fn view_lossage_made_again_has_the_keys_since() {
+        let mut h = Harness::new().file("t.txt", "abc\n");
+        h.type_keys("x C-h l C-x o g");
+        let text = h.text();
+        assert!(text.ends_with(" g     ;; revert-buffer\n"), "{text}");
+        assert!(
+            text.starts_with(" x     ;; self-insert-command\n"),
+            "{text}"
+        );
+    }
 
     // gmacs's help text isn't Emacs's, so the batch oracle only sees that
     // `g` asks and says nothing (help-revert*); these check the text.

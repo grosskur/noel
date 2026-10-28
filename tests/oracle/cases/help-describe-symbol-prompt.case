@@ -1,0 +1,5 @@
+# C-h o offers the symbol at point
+--- file t.txt
+<point>fill-column
+--- keys
+C-h o

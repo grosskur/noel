@@ -100,6 +100,17 @@ pub struct MacroState {
     pub iterations: i64,
 }
 
+/// An entry of `recent-keys`: a key typed, or a command the command loop
+/// ran.
+#[derive(Clone, Debug)]
+pub enum Lossage {
+    Key(Key),
+    Command(&'static str),
+}
+
+/// How many keys and commands `recent-keys` keeps (`lossage-size`).
+const LOSSAGE_SIZE: usize = 300;
+
 /// What `cycle-spacing` remembers between calls.
 #[derive(Clone, Debug)]
 pub struct CycleSpacing {
@@ -221,6 +232,9 @@ pub struct Editor {
     pub window_snapshots: Vec<crate::commands::windows::WindowSnapshot>,
     /// The multi-file operation `M-x fileloop-continue` goes on with.
     pub fileloop: Option<crate::commands::fileloop::FileLoop>,
+    /// The last keys typed and the commands run, for `C-h l`
+    /// (`recent-keys`).
+    pub lossage: VecDeque<Lossage>,
     /// The transient map that was active when the current command's keys
     /// were read.
     pub used_transient_map: Option<KeymapId>,
@@ -369,6 +383,7 @@ impl Editor {
             last_input_origin: None,
             window_snapshots: Vec::new(),
             fileloop: None,
+            lossage: VecDeque::new(),
             used_transient_map: None,
             loop_exit: None,
             depth: 0,
@@ -993,6 +1008,14 @@ impl Editor {
     // ----------------------------------------------------------------
     // Reading input.
 
+    /// Adds to `recent-keys`, dropping the oldest past `lossage-size`.
+    fn record_lossage(&mut self, l: Lossage) {
+        self.lossage.push_back(l);
+        while self.lossage.len() > LOSSAGE_SIZE {
+            self.lossage.pop_front();
+        }
+    }
+
     /// Reads one input, redisplaying when idle and running timers.
     pub fn read_input(&mut self, deadline: Option<Instant>) -> Result<Input, ReadEnd> {
         loop {
@@ -1023,6 +1046,9 @@ impl Editor {
             match ev {
                 Poll::Event(e) => {
                     if let Some(i) = self.handle_event(e) {
+                        if let Input::Key(k) = &i {
+                            self.record_lossage(Lossage::Key(*k));
+                        }
                         self.clock.last_input = Instant::now();
                         self.clock.input_events_since_auto_save += 1;
                         if let Some(rec) = &mut self.kmacro.recording {
@@ -1421,6 +1447,7 @@ impl Editor {
     pub fn execute_command(&mut self, id: CommandId) {
         let spec = self.commands.get(id);
         let (name, run, flags) = (spec.name, spec.run, spec.flags);
+        self.record_lossage(Lossage::Command(name));
         self.this_command = Some(name);
         self.current_prefix_arg = self.prefix_arg.take().unwrap_or(PrefixArg::None);
         self.deactivate_mark = false;

@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "abc\n",
+  "point": 5,
+  "mark": 1,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "point=5 of 4 (EOB) column=0",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "abc\n"
+  },
+  "minibuffer": null
+}
