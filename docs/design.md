@@ -428,7 +428,10 @@ suffix that tells them apart. Non-file buffers with the same name get `<2>`,
 `Buffer main.go modified; kill anyway? (yes/no/save and then kill) ` and
 reads the answer with completion, as Emacs 30.1's `read-multiple-choice`
 does in its long form. An answer that isn't one of the three says
-`[No match]`.
+`[No match]`. Before that, a buffer with a running process asks
+`Buffer "*compilation*" has a running process; kill it? (y or n) `; killing
+it sends the process's group `SIGHUP`, and the process's sentinel still
+runs when it ends.
 
 Built-in special buffers: `*scratch*` (text mode, since there is no Lisp),
 `*Messages*`, `*Completions*`, `*compilation*`,
@@ -698,7 +701,15 @@ outermost key reader, which includes keys read by nested loops. `C-x )`
 (`kmacro-end-macro`) or `<f4>` stops. `C-x e` or `<f4>` runs the macro (`e`
 repeats). Running a macro feeds keys from a queue
 that takes priority over terminal input, and redisplay is skipped until the
-queue is empty. An error stops the macro.
+queue is empty. An error stops the macro, and so does the bell, which says
+`Keyboard macro terminated by a command ringing the bell`.
+
+The macro counter starts at the prefix argument of `C-x (`, or at what
+`C-x C-k C-c` (`kmacro-set-counter`) set while no macro was being defined
+or run. `C-x C-k C-i` inserts it as `<f3>` does while recording. `C-x C-k r`
+(`apply-macro-to-region-lines`) runs the last macro at the start of each
+line of the region, and `C-x C-k n` (`kmacro-name-last-macro`) makes it a
+command, which keeps a counter of its own.
 
 ## 12. Minibuffer and echo area
 
@@ -1442,7 +1453,13 @@ events, gmacs takes keys a terminal sends as escape sequences (`<next>`,
 `M-x diff-buffer-with-file` runs `diff -u` on a buffer's file and a copy
 of the buffer, showing the command, the diff and `Diff finished` in
 `*Diff*`. A read-only diff takes diff-mode's keys there: `n` and `p`
-between hunks, `g` to run the diff again.
+between hunks, `g` to run the diff again, and in any diff `RET`, `o` and
+`C-c C-c` (`diff-goto-source`) go to the text the hunk at point changes, in
+the file its header names, found near the hunk's line as either side has
+it or ignoring whitespace. A hunk whose lines aren't what its header counts
+is an error, or offered to be mended (`diff-sanity-check-hunk`). `C-c C-f`
+(`next-error-follow-minor-mode`) goes to the source of each hunk line point
+moves to, as Emacs 30.1 does.
 
 1. An unmodified buffer reports `(No changes need to be saved)` and runs no
    formatter.
@@ -1477,6 +1494,12 @@ file's mtime and size with what was recorded:
 
 `M-x revert-buffer` asks for confirmation and reloads, keeping point where
 possible.
+
+With `global-auto-revert-mode` on, an unmodified buffer whose file changed
+is reread instead of pointed out, saying `Reverting buffer ‘x’`: when it is
+switched to, on `FocusIn`, and every `auto-revert-interval` (5) seconds for
+every file buffer, where Emacs uses file notifications. Point and window
+points at the end of the buffer stay at its end.
 
 ### 17.5 Auto-save
 
