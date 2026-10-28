@@ -1,0 +1,20 @@
+{
+  "buffer": "*Help*",
+  "text": " M-% ;; query-replace\n a   ;; self-insert-command\n RET ;; exit-minibuffer\n b   ;; self-insert-command\n RET ;; exit-minibuffer\n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n q C-h l ;; view-lossage\n",
+  "point": 211,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "*Help*",
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a\n"
+  },
+  "minibuffer": null
+}

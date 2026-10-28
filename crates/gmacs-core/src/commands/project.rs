@@ -378,55 +378,68 @@ const SWITCH_COMMANDS: &[(&str, &str, &str)] = &[
 ];
 
 /// `project-switch-project`: asks for a project, then runs a command of
-/// the menu in it (`project-current-directory-override`).
-pub fn project_switch_project(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+/// the menu in it (`project-current-directory-override`), with the prefix
+/// argument given before.
+pub fn project_switch_project(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let dir = prompt_project_dir(ed)?;
     remember(ed, &dir);
-    let mut prompt = String::new();
+    // `project--menu-prompt`, the keys in `help-key-binding`.
+    let mut prompt = String::from("Choose: ");
     let mut faces = Vec::new();
     for (i, (key, _, label)) in SWITCH_COMMANDS.iter().enumerate() {
         if i > 0 {
             prompt.push_str("  ");
         }
-        prompt.push('[');
-        faces.push((prompt.len()..prompt.len() + key.len(), "bold"));
-        prompt.push_str(&format!("{key}] {label}"));
+        faces.push((prompt.len()..prompt.len() + key.len(), "help-key-binding"));
+        prompt.push_str(&format!("{key} {label}"));
     }
+    let mut asked = (prompt.clone(), faces.clone());
     let name = loop {
-        ed.message_nolog(prompt.clone());
-        ed.echo.message_faces = Some((prompt.clone(), faces.clone()));
+        ed.message_nolog(asked.0.clone());
+        ed.echo.message_faces = Some(asked.clone());
         let (keys, _) = ed.read_key_sequence().map_err(|_| CmdError::Quit)?;
         ed.clear_message();
         let desc = crate::key::describe_keys(&keys);
         if let Some(&(_, name, _)) = SWITCH_COMMANDS.iter().find(|(k, _, _)| *k == desc) {
             break name;
         }
-        // Shown for a second (`sit-for`) before the menu again.
-        let msg = format!("Invalid choice: {desc}");
-        ed.message(msg.clone());
-        let until = std::time::Instant::now() + std::time::Duration::from_secs(1);
-        ed.echo.temp_message = Some((msg, until));
+        // The global map's `keyboard-quit` and `keyboard-escape-quit` run.
+        let maps = [ed.global_map];
+        if let crate::keymap::Lookup::Command(c) = ed.keymaps.lookup(&maps, &keys)
+            && matches!(
+                ed.commands.get(c).name,
+                "keyboard-quit" | "keyboard-escape-quit"
+            )
+        {
+            run_command(ed, c, PrefixArg::None)?;
+        }
+        // Asked again, saying what was wrong.
+        let (mut p, mut f) = (prompt.clone(), faces.clone());
+        p.push(' ');
+        f.push((p.len()..p.len() + "Unrecognized input".len(), "warning"));
+        p.push_str("Unrecognized input: ");
+        f.push((p.len()..p.len() + desc.len(), "help-key-binding"));
+        p.push_str(&desc);
+        asked = (p, f);
     };
     let id = ed
         .commands
         .lookup(name)
         .ok_or_else(|| CmdError::user(format!("No such command: {name}")))?;
-    in_directory(ed, dir, |ed| run_command(ed, id, PrefixArg::None))
+    in_directory(ed, dir, |ed| run_command(ed, id, arg))
 }
 
 /// `project-any-command` (`C-x p o`): runs the next command in the
-/// project's root.
-pub fn project_any_command(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+/// project's root, with the prefix argument given before. An undefined
+/// key runs nothing.
+pub fn project_any_command(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let root = current_project(ed)?.root;
     let shown = format!("{}/", dir_name(ed, &root).trim_end_matches('/'));
-    let (keys, id) = ed.read_key_sequence_with_prompt(&format!("[execute in {shown}]:"))?;
+    let (_, id) = ed.read_key_sequence_with_prompt(&format!("[execute in {shown}]:"))?;
     let Some(id) = id else {
-        return Err(CmdError::user(format!(
-            "{} is undefined",
-            crate::key::describe_keys(&keys)
-        )));
+        return Ok(());
     };
-    in_directory(ed, root, |ed| run_command(ed, id, PrefixArg::None))
+    in_directory(ed, root, |ed| run_command(ed, id, arg))
 }
 
 /// Runs `f` with the current buffer's directory `dir`.

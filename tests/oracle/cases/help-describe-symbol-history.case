@@ -1,0 +1,5 @@
+# C-h o M-p after C-h x
+--- file t.txt
+abc
+--- keys
+C-h x forward-char RET C-h o M-p

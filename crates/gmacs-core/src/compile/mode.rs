@@ -379,6 +379,11 @@ pub fn insert_output(ed: &mut Editor, b: BufferId, mark: gmacs_text::MarkerId, t
 /// the buffer and in its mode line, and says so in the echo area.
 pub fn sentinel(ed: &mut Editor, p: &Process, status: ExitStatus) {
     let b = p.buffer;
+    // Killed with its buffer: nothing to write in.
+    if !ed.buffers.contains_key(b) {
+        ed.needs_redisplay = true;
+        return;
+    }
     let (word, code, face) = describe_exit(status);
     let elapsed = ed
         .buf(b)
@@ -488,17 +493,19 @@ impl Editor {
         }
     }
 
-    /// Hangs up on process `id` and forgets it without running its
-    /// sentinel, as killing its buffer does (`kill_buffer_processes`):
-    /// `SIGHUP` to its group while its output hasn't ended, even once it
-    /// has exited, for what it left running in the background.
+    /// Hangs up on process `id` as killing its buffer does
+    /// (`kill_buffer_processes`): `SIGHUP` to its group while its output
+    /// hasn't ended, even once it has exited, for what it left running in
+    /// the background. The process is kept, without its buffer's mark,
+    /// until it ends and its sentinel runs.
     pub fn hang_up_process(&mut self, id: ProcId) {
-        if let Some(p) = self.procs.procs.remove(&id) {
+        if let Some(p) = self.procs.procs.get(&id) {
             if !p.output_ended() {
                 signal_group(p.pgid, libc::SIGHUP);
             }
-            if let Some(b) = self.buffers.get_mut(p.buffer) {
-                b.text.remove_marker(p.mark);
+            let (b, mark) = (p.buffer, p.mark);
+            if let Some(b) = self.buffers.get_mut(b) {
+                b.text.remove_marker(mark);
             }
         }
     }

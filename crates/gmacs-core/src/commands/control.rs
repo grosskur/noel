@@ -361,6 +361,7 @@ pub fn execute_extended_command(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let spec = ed.commands.get(id);
     let (cname, run, flags) = (spec.name, spec.run, spec.flags);
     ed.this_command = Some(cname);
+    ed.push_command_history(cname);
     let before = ed.echo.message.clone();
     ed.echo.message = None;
     let r = ed.call_command(cname, run, flags, arg);

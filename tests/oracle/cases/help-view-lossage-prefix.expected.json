@@ -1,0 +1,22 @@
+{
+  "buffer": "*Help*",
+  "text": " C-u   ;; universal-argument\n 2     ;; digit-argument\n C-k   ;; kill-line\n C-h l ;; view-lossage\n",
+  "point": 97,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [
+    "abc\ndef\n"
+  ],
+  "message": null,
+  "buffers": [
+    "*Help*",
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "abc\ndef\nghi\n"
+  },
+  "minibuffer": null
+}

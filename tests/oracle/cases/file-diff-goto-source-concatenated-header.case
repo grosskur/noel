@@ -1,0 +1,22 @@
+# C-c C-c in concatenated diffs puts an empty line before the next header
+--- file p.diff
+=-- a.txt	2024-01-01 00:00:00.000000000 +0000
++++ a.txt	2024-01-02 00:00:00.000000000 +0000
+@@ -1,2 +1,2 @@
+ one
+-two
++TWO
+=-- b.txt	2024-01-01 00:00:00.000000000 +0000
++++ b.txt	2024-01-02 00:00:00.000000000 +0000
+@@ -1,1 +1,1 @@
+-x
++y
+--- mode diff-mode
+--- file a.txt
+zero
+one
+two
+--- file b.txt
+x
+--- keys
+M-% =-- RET --- RET ! M-< C-s +TWO RET C-a C-c C-c C-x b p.diff RET

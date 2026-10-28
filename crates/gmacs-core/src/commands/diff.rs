@@ -341,17 +341,10 @@ fn no_newline_end(t: &gmacs_text::Text, pos: usize) -> usize {
 /// lines before it, and in a git diff, before a `-- ` line before them.
 fn scanned_end(t: &gmacs_text::Text, body: usize) -> usize {
     let line = |pos: usize| t.slice_string(pos..t.eol(pos));
-    let file_header = |pos: usize| {
-        let (a, b) = (next_line(t, pos), next_line(t, next_line(t, pos)));
-        let (l0, l1) = (line(pos), line(a));
-        let pair = (l0.len() > 4 && l0.starts_with("--- ") && l1.starts_with("+++ "))
-            || (l0.len() > 4 && l0.starts_with("*** ") && l1.starts_with("--- ") && l1.len() > 4);
-        pair && b < t.len() && unified_header_end(&line(b)).is_some()
-    };
     let mut pos = body;
     while pos < t.len() {
         match t.char_at(pos) {
-            Some('-' | '+' | '#' | ' ' | '\\' | '\n') if !file_header(pos) => {
+            Some('-' | '+' | '#' | ' ' | '\\' | '\n') if !file_header_at(t, pos) => {
                 pos = next_line(t, pos)
             }
             _ => break,
@@ -372,6 +365,146 @@ fn scanned_end(t: &gmacs_text::Text, body: usize) -> usize {
         }
     }
     end
+}
+
+/// Whether a file's header starts at `pos` (`diff-file-header-re`): `--- `
+/// and `+++ ` lines, or `*** ` and `--- ` lines, then a hunk header; or
+/// another line of two characters or more that can't be in a hunk, then
+/// a hunk header.
+fn file_header_at(t: &gmacs_text::Text, pos: usize) -> bool {
+    let line = |p: usize| t.slice_string(p..t.eol(p));
+    let header = |p: usize| p < t.len() && unified_header_end(&line(p)).is_some();
+    let (a, b) = (next_line(t, pos), next_line(t, next_line(t, pos)));
+    let (l0, l1) = (line(pos), if a < t.len() { line(a) } else { String::new() });
+    let pair = l0.len() > 4
+        && l1.len() > 4
+        && ((l0.starts_with("--- ") && l1.starts_with("+++ "))
+            || (l0.starts_with("*** ") && l1.starts_with("--- ")));
+    let other = l0.chars().count() >= 2
+        && !l0.starts_with(['-', '+', '!', '<', '>', '@', '*', ' '])
+        && !l0.starts_with(|c: char| c.is_ascii_digit());
+    (pair && header(b)) || (other && header(a))
+}
+
+/// `diff-sanity-check-hunk` for the unified hunk whose header starts at
+/// `start`: an error if its lines aren't what its header counts, but for
+/// a line that lost its leading space (whitespace loss) or a line broken
+/// in two (word-wrap damage), which it offers to mend. An empty line
+/// counts as context while both sides have lines left; a file's header
+/// right after the hunk gets an empty line before it. Point is where it
+/// checks while it asks, and back where it was after.
+fn sanity_check_hunk(ed: &mut Editor, start: usize) -> CmdResult {
+    let pt = ed.point();
+    let saved = ed
+        .cur_mut()
+        .text
+        .add_marker(pt, gmacs_text::Insertion::StayBefore);
+    let result = check_hunk(ed, start);
+    let b = ed.cur_mut();
+    let pt = b.text.marker_pos(saved);
+    b.text.remove_marker(saved);
+    b.text.set_point(pt);
+    result
+}
+
+fn check_hunk(ed: &mut Editor, start: usize) -> CmdResult {
+    let header = {
+        let t = &ed.cur().text;
+        t.slice_string(start..t.eol(start))
+    };
+    let count = |r: &str| {
+        r.split_once(',')
+            .map_or(Some(1), |(_, n)| n.parse::<i64>().ok())
+    };
+    let counts = header.strip_prefix("@@ -").and_then(|rest| {
+        let (old, rest) = rest.split_once(" +")?;
+        Some((count(old)?, count(rest.split_once(" @@")?.0)?))
+    });
+    let Some((mut before, mut after)) = counts else {
+        return Err(CmdError::user(
+            "Unrecognized unified diff hunk header format",
+        ));
+    };
+    let mut pos = next_line(&ed.cur().text, start);
+    loop {
+        let t = &ed.cur().text;
+        let line = t.slice_string(pos..t.eol(pos));
+        let go_on = match t.char_at(pos) {
+            Some(' ') => {
+                before -= 1;
+                after -= 1;
+                true
+            }
+            Some('-') => {
+                let separator = line.trim_end_matches(' ').len() >= 2
+                    && line.trim_end_matches(' ').bytes().all(|b| b == b'-')
+                    && line.len() - line.trim_end_matches(' ').len() <= 1;
+                if separator && before == 0 && after == 0 {
+                    false
+                } else if before == 0 && after == 0 && file_header_at(t, pos) {
+                    fix_diff(ed, pos..pos, "\n")?;
+                    false
+                } else {
+                    before -= 1;
+                    true
+                }
+            }
+            Some('+') => {
+                after -= 1;
+                true
+            }
+            c => {
+                let eolp = line.is_empty();
+                if c == Some('\n') && before > 0 && after > 0 {
+                    before -= 1;
+                    after -= 1;
+                    true
+                } else if before == 0 && after == 0 {
+                    false
+                } else if before < 0 || after < 0 {
+                    return Err(CmdError::user(if before == 0 || after == 0 {
+                        "End of hunk ambiguously marked"
+                    } else {
+                        "Hunk seriously messed up"
+                    }));
+                } else {
+                    let what = if eolp {
+                        "whitespace loss"
+                    } else {
+                        "word-wrap damage"
+                    };
+                    ed.set_point(pos);
+                    if !ed.y_or_n_p(&format!("Try to auto-fix {what}?"))? {
+                        return Err(CmdError::user("Abort!"));
+                    }
+                    fix_diff(ed, pos..pos, " ")?;
+                    if eolp {
+                        // From the line before, to come back to this one.
+                        pos = ed.cur().text.bol(pos.saturating_sub(1));
+                    } else {
+                        // Joined to the line before, after a space.
+                        fix_diff(ed, pos - 1..pos, "")?;
+                    }
+                    true
+                }
+            }
+        };
+        if !go_on {
+            return Ok(());
+        }
+        pos = next_line(&ed.cur().text, pos);
+    }
+}
+
+/// Changes the diff's text even if it is read-only, as the hunk checks
+/// do (`inhibit-read-only`).
+fn fix_diff(ed: &mut Editor, range: std::ops::Range<usize>, s: &str) -> CmdResult {
+    let b = ed.current;
+    let ro = ed.buf(b).text.is_read_only();
+    ed.buf_mut(b).text.set_read_only(false);
+    let r = ed.replace(range, s);
+    ed.buf_mut(b).text.set_read_only(ro);
+    r
 }
 
 /// The hunk `diff-goto-source` is about (`diff-beginning-of-hunk`, trying
@@ -451,11 +584,14 @@ pub fn diff_goto_source(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let pt = ed.point();
     let start =
         hunk_at(t, pt).ok_or_else(|| CmdError::user("Can't find the beginning of the hunk"))?;
-    let hunk = t.slice_string(start..hunk_end(t, start));
     let offset = pt.saturating_sub(start);
     let line = t.slice_string(t.bol(pt)..t.eol(pt));
     // On a removed line, the old side first.
     let reverse = !line.starts_with(['-', '<']);
+    // Checked, and perhaps mended, before its text is taken.
+    sanity_check_hunk(ed, start)?;
+    let t = &ed.cur().text;
+    let hunk = t.slice_string(start..hunk_end(t, start));
     let src = hunk_text(&hunk, reverse, offset);
     let dst = hunk_text(&hunk, !reverse, offset);
     let (old_line, new_line) =

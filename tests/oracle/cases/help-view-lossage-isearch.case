@@ -1,0 +1,7 @@
+# C-h l after isearch
+--- file t.txt
+abc
+def
+ghi
+--- keys
+C-s d e RET C-h l C-x o

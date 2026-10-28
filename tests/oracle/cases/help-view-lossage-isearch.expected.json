@@ -1,0 +1,20 @@
+{
+  "buffer": "*Help*",
+  "text": " C-s   ;; isearch-forward\n d     ;; isearch-printing-char\n e     ;; isearch-printing-char\n RET   ;; isearch-exit\n C-h l ;; view-lossage\n",
+  "point": 136,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "*Help*",
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "abc\ndef\nghi\n"
+  },
+  "minibuffer": null
+}

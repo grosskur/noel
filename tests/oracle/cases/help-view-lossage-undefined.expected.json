@@ -1,0 +1,20 @@
+{
+  "buffer": "*Help*",
+  "text": " C-c z ;; nil\n x     ;; self-insert-command\n C-h l ;; view-lossage\n",
+  "point": 67,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "*Help*",
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "abc\n"
+  },
+  "minibuffer": null
+}

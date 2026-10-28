@@ -1,0 +1,5 @@
+# C-h l with a long line of keys
+--- file t.txt
+a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a
+--- keys
+M-% a RET b RET n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n q C-h l C-x o

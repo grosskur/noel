@@ -362,17 +362,35 @@ pub fn describe_key_briefly(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     Ok(())
 }
 
-fn read_command_name(ed: &mut Editor, prompt: &str) -> Result<CommandId, CmdError> {
+/// Reads a command's name, which empty input takes `default` for or is
+/// the error `none` without one (`help-fns--describe-function-or-command-prompt`).
+fn read_command_name(
+    ed: &mut Editor,
+    prompt: &str,
+    default: Option<&'static str>,
+    none: &str,
+) -> Result<CommandId, CmdError> {
     let names = ed.commands.names();
-    let p = format!("{prompt}: ");
-    let name = ed.completing_read(&p, names, Require::Yes, "", HistKind::Function, Vec::new())?;
+    let p = crate::minibuffer::format_prompt(prompt, default);
+    let defaults = default.map(str::to_string).into_iter().collect();
+    let name = ed.completing_read(&p, names, Require::Yes, "", HistKind::Minibuffer, defaults)?;
+    let name = match (name.is_empty(), default) {
+        (false, _) => name,
+        (true, Some(d)) => d.to_string(),
+        (true, None) => return Err(CmdError::user(none)),
+    };
     ed.commands
         .lookup(&name)
-        .ok_or_else(|| CmdError::user(format!("No such command: {name}")))
+        .ok_or_else(|| CmdError::user(format!("Symbol is not a command: {name}")))
 }
 
 pub fn describe_function(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
-    let id = read_command_name(ed, "Describe function")?;
+    let id = read_command_name(
+        ed,
+        "Describe function",
+        None,
+        "You didn’t specify a function symbol",
+    )?;
     describe_command(ed, id);
     Ok(())
 }
@@ -395,7 +413,7 @@ pub fn describe_variable(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         names,
         Require::Yes,
         "",
-        HistKind::Variable,
+        HistKind::Minibuffer,
         Vec::new(),
     )?;
     let id = SettingId::from_name(&name)
@@ -472,7 +490,7 @@ fn bindings_help(ed: &Editor, b: BufferId) -> String {
 }
 
 pub fn where_is(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
-    let id = read_command_name(ed, "Where is command")?;
+    let id = read_command_name(ed, "Where is command", None, "No command")?;
     let name = ed.commands.get(id).name;
     let keys = bindings_of(ed, id);
     if keys.is_empty() {
@@ -544,8 +562,8 @@ pub fn view_lossage(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 }
 
 /// `view-lossage`'s text: the keys, and after the keys of each command
-/// the command, all as `comment-indent` lines them up: one column past
-/// the widest keys. A command a keyboard macro ran has no keys.
+/// the command, as a comment. A command a keyboard macro ran has no keys,
+/// and an undefined key's command is `nil`.
 fn lossage_help(ed: &Editor) -> String {
     let parts: Vec<String> = ed
         .lossage
@@ -556,34 +574,87 @@ fn lossage_help(ed: &Editor) -> String {
         })
         .collect();
     let text = format!(" {}", parts.join(" "));
-    let keys = |line: &str| {
-        line.split_once(";; ")
-            .map(|(k, _)| k.trim_end().to_string())
+    let fill = match ed.settings.default_value(SettingId::FillColumn) {
+        crate::settings::Value::Int(n) => *n,
+        _ => 70,
     };
-    let width = text
-        .split_inclusive('\n')
-        .filter_map(keys)
-        .filter(|k| !k.trim().is_empty())
-        .map(|k| k.chars().count())
-        .max()
-        .unwrap_or(0);
-    let mut out = String::new();
-    for line in text.split_inclusive('\n') {
-        match line.split_once(";; ") {
-            Some((k, command)) if !k.trim().is_empty() => {
-                let k = k.trim_end();
-                let pad = width + 1 - k.chars().count();
-                out.push_str(&format!("{k}{:pad$};; {command}", ""));
-            }
-            _ => out.push_str(line),
+    let mut lines: Vec<String> = text.split_inclusive('\n').map(str::to_string).collect();
+    for i in 0..lines.len() {
+        if let Some(line) = comment_indent(&lines, i, fill) {
+            lines[i] = line;
         }
     }
-    out
+    lines.concat()
 }
 
-/// `describe-command` (`C-h x`): a command's documentation.
+/// A line's comment's column, its end's, and its keys, if it has one.
+fn comment_columns(line: &str) -> Option<(i64, i64, &str)> {
+    use unicode_width::UnicodeWidthStr;
+    let (before, _) = line.split_once(";; ")?;
+    let body = line.trim_end_matches('\n');
+    let keys = before.trim_end_matches([' ', '\t']);
+    Some((before.width() as i64, body.width() as i64, keys))
+}
+
+/// Line `i` of `lines` with its `;; ` comment moved as `comment-indent`
+/// moves it in *Help*, whose syntax makes `;;` a comment starter, so that
+/// the column it prefers is 0: after keys, to the comment column of the
+/// line before if that fits, or else to the first column that fits it
+/// and the lines after it up to one that it can't share a column with,
+/// a column fitting a line if it is past its keys and the comment then
+/// ends by `fill-column`. A comment with no keys before it is indented
+/// as the line before. None if the line has no comment.
+fn comment_indent(lines: &[String], i: usize, fill: i64) -> Option<String> {
+    use unicode_width::UnicodeWidthStr;
+    let columns = comment_columns;
+    let line = &lines[i];
+    let (col, eol, keys) = columns(line)?;
+    let comment = &line[line.find(";; ")?..];
+    let indentation = |l: &str| l.len() - l.trim_start_matches([' ', '\t']).len();
+    if keys.is_empty() {
+        // `indent-according-to-mode` with `indent-relative`: the previous
+        // line's indentation, or none after a blank line or at the top.
+        let to = match i.checked_sub(1).map(|j| lines[j].as_str()) {
+            Some(prev) if !prev.trim().is_empty() => indentation(prev),
+            _ => 0,
+        };
+        return Some(format!("{}{comment}", " ".repeat(to)));
+    }
+    let mut min = keys.width() as i64 + 1;
+    let mut max = (col + fill - eol).max(min);
+    let prev = i.checked_sub(1).and_then(|j| columns(&lines[j]));
+    let to = match prev {
+        Some((other, _, _)) if min <= other && other <= max => other,
+        _ => {
+            for next in &lines[i + 1..] {
+                let Some((ocol, oeol, okeys)) = columns(next) else {
+                    break;
+                };
+                let (omin, omax) = (okeys.width() as i64 + 1, ocol + fill - oeol);
+                if omax >= min && omin <= max {
+                    min = min.max(omin);
+                    max = max.min(omax);
+                } else {
+                    break;
+                }
+            }
+            min
+        }
+    };
+    let pad = (to - keys.width() as i64).max(0) as usize;
+    Some(format!("{keys}{}{comment}", " ".repeat(pad)))
+}
+
+/// `describe-command` (`C-h x`): a command's documentation, the last one
+/// that read its arguments the default.
 pub fn describe_command_cmd(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
-    let id = read_command_name(ed, "Describe command")?;
+    let default = ed.command_history.first().copied();
+    let id = read_command_name(
+        ed,
+        "Describe command",
+        default,
+        "You didn’t specify a command’s symbol",
+    )?;
     describe_command(ed, id);
     Ok(())
 }
@@ -604,7 +675,7 @@ pub fn describe_symbol(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         names,
         Require::Yes,
         "",
-        HistKind::Variable,
+        HistKind::Minibuffer,
         default.clone().into_iter().collect(),
     )?;
     let name = match (name.is_empty(), default) {

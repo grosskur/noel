@@ -1,0 +1,16 @@
+# C-c C-c on a hunk with no newline at end of file markers
+--- file p.diff
+diff -u a/t.txt b/t.txt
+@@ -1,2 +1,2 @@
+ one
+-two
+\ No newline at end of file
++TWO
+\ No newline at end of file
+--- mode diff-mode
+--- file t.txt
+zero
+one
+two<eof>
+--- keys
+C-n C-n C-n C-n C-n C-f C-f C-c C-c

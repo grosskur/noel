@@ -1,0 +1,13 @@
+# C-u C-x p p ... o C-k
+--- file proj/a.txt
+one
+two
+three
+--- file proj/.git/HEAD
+ref: refs/heads/main
+--- file proj/.git/objects/.keep
+<eof>
+--- file proj/.git/refs/.keep
+<eof>
+--- keys
+C-x p f C-g C-u 2 C-x p p / TAB RET o C-k

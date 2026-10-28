@@ -1,0 +1,7 @@
+# C-h l after a prefix argument
+--- file t.txt
+abc
+def
+ghi
+--- keys
+C-u 2 C-k C-h l C-x o

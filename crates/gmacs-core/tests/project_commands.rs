@@ -86,12 +86,25 @@ fn switch_project_offers_its_menu() {
     // The batch oracle can't stop at a key prompt; Emacs's menu also has
     // the commands gmacs doesn't.
     let (menu, _) = echo_at_end(in_repo(), "C-x p f C-g C-x p p ~/ RET");
-    assert_eq!(menu.as_deref(), Some("[f] Find file  [o] Other"));
-    // Another key says so, and the menu asks again.
-    let (menu, h) = echo_at_end(in_repo(), "C-x p f C-g C-x p p ~/ RET c");
-    assert_eq!(menu.as_deref(), Some("[f] Find file  [o] Other"));
-    let log = h.ed.buf(h.ed.messages).contents();
-    assert!(log.contains("Invalid choice: c"), "{log}");
+    assert_eq!(menu.as_deref(), Some("Choose: f Find file  o Other"));
+    // Another key asks again, saying so.
+    let (menu, _) = echo_at_end(in_repo(), "C-x p f C-g C-x p p ~/ RET c");
+    assert_eq!(
+        menu.as_deref(),
+        Some("Choose: f Find file  o Other Unrecognized input: c")
+    );
+    // C-g quits.
+    let (_, h) = echo_at_end(in_repo(), "C-x p f C-g C-x p p ~/ RET C-g");
+    assert_eq!(h.message().as_deref(), Some("Quit"));
+    assert!(h.ed.mini.is_none());
     let (prompt, _) = echo_at_end(in_repo(), "C-x p o");
     assert_eq!(prompt.as_deref(), Some("[execute in ~/]:"));
+}
+
+#[test]
+fn fileloop_continue_with_nothing_to_continue() {
+    // Emacs has fileloop-continue only once fileloop.el is loaded, which
+    // the batch oracle would need `M-x load-library` for; then it says so.
+    let h = in_repo().keys("M-x fileloop-continue RET");
+    assert_eq!(h.message().as_deref(), Some("No operation in progress"));
 }

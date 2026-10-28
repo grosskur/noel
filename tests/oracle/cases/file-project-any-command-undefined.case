@@ -1,0 +1,11 @@
+# C-x p o with an undefined key
+--- file proj/a.txt
+one
+--- file proj/.git/HEAD
+ref: refs/heads/main
+--- file proj/.git/objects/.keep
+<eof>
+--- file proj/.git/refs/.keep
+<eof>
+--- keys
+C-x p o C-c z

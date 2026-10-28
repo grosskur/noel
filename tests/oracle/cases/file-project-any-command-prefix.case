@@ -1,0 +1,13 @@
+# C-u 2 C-x p o C-k kills two lines
+--- file proj/a.txt
+one
+two
+three
+--- file proj/.git/HEAD
+ref: refs/heads/main
+--- file proj/.git/objects/.keep
+<eof>
+--- file proj/.git/refs/.keep
+<eof>
+--- keys
+C-u 2 C-x p o C-k

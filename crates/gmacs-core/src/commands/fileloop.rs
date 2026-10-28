@@ -52,8 +52,8 @@ pub fn replace(ed: &mut Editor, from: String, to: String, files: Vec<PathBuf>) -
 /// replaced in from there. Says "All files processed" at the end.
 pub fn fileloop_continue(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let Some(mut l) = ed.fileloop.take() else {
-        // What Emacs says, its scan function being nil.
-        return Err(CmdError::user("Symbol’s function definition is void: nil"));
+        // fileloop's scan function before any operation.
+        return Err(CmdError::user("No operation in progress"));
     };
     let result = run(ed, &mut l);
     ed.fileloop = Some(l);
@@ -73,8 +73,8 @@ fn run(ed: &mut Editor, l: &mut FileLoop) -> CmdResult {
             if !l.fresh && !finished {
                 let (t, pt) = (&ed.cur().text, ed.point());
                 if let Some(m) = t.search_forward(&re, pt, t.len()) {
-                    let pt = ed.point();
-                    ed.push_mark(pt, true, false);
+                    // The mark goes where the scan leaves point.
+                    ed.push_mark(m.end(), true, false);
                     break (ed.current, m.start());
                 }
             }

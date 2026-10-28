@@ -314,6 +314,10 @@ impl Editor {
             let max = self.get::<s::HistoryLength>() as usize;
             self.histories.add(h, &contents, max);
         }
+        // A question a command asks as it runs isn't an argument.
+        if history != Some(HistKind::YesOrNo) {
+            self.record_command_history();
+        }
         Ok(contents)
     }
 

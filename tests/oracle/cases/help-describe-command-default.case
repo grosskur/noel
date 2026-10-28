@@ -1,0 +1,5 @@
+# C-h x after M-x offers the command
+--- file t.txt
+abc
+--- keys
+M-x forward-char RET C-h x

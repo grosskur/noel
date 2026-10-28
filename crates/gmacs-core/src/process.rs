@@ -365,10 +365,8 @@ impl Editor {
         }
     }
 
+    /// Runs process `p`'s sentinel, whose buffer may have been killed.
     fn process_sentinel(&mut self, p: &Process) {
-        if !self.buffers.contains_key(p.buffer) {
-            return;
-        }
         let status = p.status.unwrap();
         match p.kind {
             ProcKind::Compilation => crate::compile::sentinel(self, p, status),

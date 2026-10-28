@@ -1,0 +1,23 @@
+{
+  "buffer": "a.txt",
+  "text": "foo bar\nfoo\n",
+  "point": 12,
+  "mark": 1,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    ".git/HEAD": "ref: refs/heads/main\n",
+    ".git/objects/.keep": "",
+    ".git/refs/.keep": "",
+    "src/a.txt": "foo bar\nfoo\n",
+    "src/b.txt": "a foo\n"
+  },
+  "minibuffer": null
+}

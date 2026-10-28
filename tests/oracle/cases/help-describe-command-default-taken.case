@@ -1,0 +1,5 @@
+# C-h x RET after M-x describes it
+--- file t.txt
+abc
+--- keys
+M-x forward-char RET C-h x RET

@@ -411,8 +411,9 @@ impl Editor {
         let mut query = args.query;
         let mut next_replacement = args.to.clone();
         let mut keep_going = true;
-        // `Y` or `N` answered, replacing many buffers.
-        let mut multi_buffer = false;
+        // `Y` or `N` answered, replacing many buffers; or `Y` answered in
+        // a buffer before, so that there are no more questions here.
+        let mut multi_buffer = args.multi && !args.query;
         let mut all = false;
         let mut stack: Vec<StackEntry> = Vec::new();
         let mut count = 0usize;

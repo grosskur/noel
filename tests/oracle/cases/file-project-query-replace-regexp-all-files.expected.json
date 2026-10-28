@@ -1,0 +1,26 @@
+{
+  "buffer": "c.txt",
+  "text": "c baz\n",
+  "point": 6,
+  "mark": 1,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "c.txt",
+    "b.txt",
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    ".git/HEAD": "ref: refs/heads/main\n",
+    ".git/objects/.keep": "",
+    ".git/refs/.keep": "",
+    "src/a.txt": "baz bar\n",
+    "src/b.txt": "a baz\n",
+    "src/c.txt": "c baz\n"
+  },
+  "minibuffer": null
+}

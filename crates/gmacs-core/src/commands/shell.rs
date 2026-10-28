@@ -725,7 +725,8 @@ pub fn async_filter(ed: &mut Editor, b: BufferId, mark: gmacs_text::MarkerId, te
 pub fn async_sentinel(ed: &mut Editor, p: &Process, status: ExitStatus) {
     let b = p.buffer;
     set_point_after_cmd(ed, b);
-    if ed.procs.for_buffer(b).is_none() {
+    // The buffer may have been killed, hanging up on the command.
+    if ed.buffers.contains_key(b) && ed.procs.for_buffer(b).is_none() {
         ed.buf_mut(b).mode_line_process = vec![(":no process".to_string(), None)];
     }
     ed.needs_redisplay = true;

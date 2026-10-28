@@ -89,17 +89,17 @@ fn async_while_running() {
 }
 
 #[test]
-fn killing_the_buffer_kills_the_process() {
-    // After the question the batch oracle records (buffer-kill-process-*).
+fn killing_the_buffer_hangs_up_on_the_process() {
+    // After the question the batch oracle records (buffer-kill-process-*),
+    // the process ends, as Emacs 30.1 has it, and its sentinel says so,
+    // which the oracle doesn't wait for.
     let h = Harness::new()
         .file("t.txt", "abc\n")
-        .keys("M-& sleep SPC 10 RET C-x o C-x k RET y");
+        .keys("M-& sleep SPC 10 RET C-x o C-x k RET y")
+        .wait_for_processes();
     assert!(h.ed.find_buffer(ASYNC).is_none());
-    assert!(
-        h.ed.procs.procs.values().all(|p| !p.running()),
-        "a process outlived its buffer"
-    );
-    assert!(h.ed.procs.procs.is_empty());
+    assert!(h.ed.procs.procs.is_empty(), "a process outlived its buffer");
+    assert_eq!(h.message().as_deref(), Some("sleep 10: hangup."));
 }
 
 #[test]

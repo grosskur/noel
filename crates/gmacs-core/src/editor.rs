@@ -235,6 +235,11 @@ pub struct Editor {
     /// The last keys typed and the commands run, for `C-h l`
     /// (`recent-keys`).
     pub lossage: VecDeque<Lossage>,
+    /// The commands that read their arguments in the minibuffer, newest
+    /// first, as `command-history` has them (without the arguments).
+    pub command_history: Vec<&'static str>,
+    /// Whether the running command is in `command_history` already.
+    command_recorded: bool,
     /// The faces highlighting commands choose from
     /// (`hi-lock-face-defaults`), to which a face chosen is added.
     pub hi_lock_faces: Vec<&'static str>,
@@ -388,6 +393,8 @@ impl Editor {
             fileloop: None,
             lossage: VecDeque::new(),
             hi_lock_faces: crate::commands::hilock::FACE_DEFAULTS.to_vec(),
+            command_history: Vec::new(),
+            command_recorded: false,
             used_transient_map: None,
             loop_exit: None,
             depth: 0,
@@ -1014,6 +1021,26 @@ impl Editor {
     // ----------------------------------------------------------------
     // Reading input.
 
+    /// Records the running command in `command-history` once its first
+    /// minibuffer argument is read, as `call-interactively` does when its
+    /// arguments took input.
+    pub fn record_command_history(&mut self) {
+        if let Some(name) = self.this_command
+            && !self.command_recorded
+        {
+            self.push_command_history(name);
+        }
+    }
+
+    /// Adds `name` to `command-history`, as `execute-extended-command`
+    /// records the command it runs.
+    pub fn push_command_history(&mut self, name: &'static str) {
+        let max = self.get::<s::HistoryLength>() as usize;
+        self.command_history.insert(0, name);
+        self.command_history.truncate(max.max(1));
+        self.command_recorded = true;
+    }
+
     /// Adds to `recent-keys`, dropping the oldest past `lossage-size`.
     fn record_lossage(&mut self, l: Lossage) {
         self.lossage.push_back(l);
@@ -1422,6 +1449,8 @@ impl Editor {
             None => {
                 // `undefined`: an error while defining a macro, which ends
                 // the definition; otherwise a message.
+                // `recent-keys` has a command of nil for it.
+                self.record_lossage(Lossage::Command("nil"));
                 let desc = describe_keys(&keys);
                 let msg = format!("{desc} is undefined");
                 if self.kmacro.recording.is_some() {
@@ -1482,7 +1511,10 @@ impl Editor {
         }
 
         let arg = self.current_prefix_arg;
+        // A command run inside another's minibuffer is recorded apart.
+        let recorded = std::mem::replace(&mut self.command_recorded, false);
         let result = self.call_command(name, run, flags, arg);
+        self.command_recorded = recorded;
         if let Err(e) = &result {
             if !(self.input_closed || self.exiting.is_some()) || !matches!(e, CmdError::Quit) {
                 self.report_error(name, e);
