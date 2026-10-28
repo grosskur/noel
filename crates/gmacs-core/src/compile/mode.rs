@@ -462,7 +462,7 @@ fn describe_exit(status: ExitStatus) -> (String, i32, &'static str) {
 }
 
 /// `prin1-to-string` of a string: quoted, with `"` and `\` escaped.
-fn prin1_string(s: &str) -> String {
+pub fn prin1_string(s: &str) -> String {
     let mut out = String::from("\"");
     for c in s.chars() {
         if c == '"' || c == '\\' {

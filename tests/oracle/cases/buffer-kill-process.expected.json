@@ -1,0 +1,24 @@
+{
+  "buffer": "*Async Shell Command*",
+  "text": "",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "*Async Shell Command*",
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "alpha\n"
+  },
+  "minibuffer": {
+    "prompt": "Buffer \"*Async Shell Command*\" has a running process; kill it? (y or n) ",
+    "contents": "",
+    "point": 1
+  }
+}

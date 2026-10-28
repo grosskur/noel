@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "alpha\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Buffer \"*Async Shell Command*\" has a running process; kill it? (y or n) y",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "alpha\n"
+  },
+  "minibuffer": null
+}

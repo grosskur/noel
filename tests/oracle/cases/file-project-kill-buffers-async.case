@@ -1,0 +1,11 @@
+# C-x p k asks about M-&'s buffer, whose process is running
+--- file src/a.txt
+alpha
+--- file .git/HEAD
+ref: refs/heads/main
+--- file .git/objects/.keep
+<eof>
+--- file .git/refs/.keep
+<eof>
+--- keys
+C-x p & sleep SPC 10 RET C-x p k y

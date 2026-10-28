@@ -89,6 +89,20 @@ fn async_while_running() {
 }
 
 #[test]
+fn killing_the_buffer_kills_the_process() {
+    // After the question the batch oracle records (buffer-kill-process-*).
+    let h = Harness::new()
+        .file("t.txt", "abc\n")
+        .keys("M-& sleep SPC 10 RET C-x o C-x k RET y");
+    assert!(h.ed.find_buffer(ASYNC).is_none());
+    assert!(
+        h.ed.procs.procs.values().all(|p| !p.running()),
+        "a process outlived its buffer"
+    );
+    assert!(h.ed.procs.procs.is_empty());
+}
+
+#[test]
 fn async_failures() {
     let h = Harness::new()
         .file("t.txt", "abc\n")

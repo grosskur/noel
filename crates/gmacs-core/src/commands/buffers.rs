@@ -271,6 +271,13 @@ pub fn switch_to_buffer_other_window(ed: &mut Editor, _arg: PrefixArg) -> CmdRes
 /// Kills buffer `b` after confirmation; returns false if the user said
 /// no.
 pub fn kill_buffer_confirmed(ed: &mut Editor, b: BufferId) -> Result<bool, CmdError> {
+    // `process-kill-buffer-query-function`, which Emacs asks first.
+    if ed.procs.for_buffer(b).is_some() {
+        let name = crate::compile::mode::prin1_string(&ed.buf(b).name);
+        if !ed.y_or_n_p(&format!("Buffer {name} has a running process; kill it?"))? {
+            return Ok(false);
+        }
+    }
     if ed.buf(b).is_file_buffer() && ed.buf(b).is_modified() {
         // `read-multiple-choice` in its long form, which Emacs 30.1 uses
         // unless `use-short-answers` is set.
@@ -303,6 +310,17 @@ pub fn kill_buffer_confirmed(ed: &mut Editor, b: BufferId) -> Result<bool, CmdEr
 pub fn kill_buffer_internal(ed: &mut Editor, b: BufferId) {
     if b == ed.minibuffer || !ed.buffers.contains_key(b) {
         return;
+    }
+    // Its processes die with it, as Emacs's `kill_buffer_processes` has it.
+    let procs: Vec<_> = ed
+        .procs
+        .procs
+        .values()
+        .filter(|p| p.buffer == b)
+        .map(|p| p.id)
+        .collect();
+    for id in procs {
+        ed.delete_process(id);
     }
     ed.check_markers(b);
     crate::files::delete_auto_save(ed, b);

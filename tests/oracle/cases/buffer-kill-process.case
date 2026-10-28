@@ -1,0 +1,5 @@
+# C-x k asks before killing a buffer with a running process
+--- file t.txt
+alpha
+--- keys
+M-& sleep SPC 10 RET C-x o C-x k RET
