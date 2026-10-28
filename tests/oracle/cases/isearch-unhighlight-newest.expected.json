@@ -1,0 +1,23 @@
+{
+  "buffer": "t.txt",
+  "text": "abc def abc  x\n",
+  "point": 13,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "abc def abc  x\n"
+  },
+  "minibuffer": {
+    "prompt": "Regexp to unhighlight (default def): ",
+    "contents": "",
+    "point": 1
+  }
+}

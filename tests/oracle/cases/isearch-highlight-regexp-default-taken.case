@@ -1,0 +1,5 @@
+# M-s h r RET takes the default regexp
+--- file t.txt
+abc def abc
+--- keys
+M-s h r abc RET RET M-s h u RET M-s h r RET RET M-s h u

@@ -1,0 +1,5 @@
+# M-s h r of a regexp already highlighted adds nothing
+--- file t.txt
+abc def abc
+--- keys
+M-s h r abc RET RET M-s h r abc RET RET M-s h u TAB

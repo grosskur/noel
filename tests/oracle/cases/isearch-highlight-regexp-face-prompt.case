@@ -1,0 +1,5 @@
+# M-s h r then asks for a face, the first unused one the default
+--- file t.txt
+abc def abc
+--- keys
+M-s h r abc RET

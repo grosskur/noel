@@ -1,0 +1,5 @@
+# M-s h r with an invalid regexp
+--- file t.txt
+abc def abc
+--- keys
+M-s h r a\( RET

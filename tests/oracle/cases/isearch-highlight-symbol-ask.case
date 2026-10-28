@@ -1,0 +1,5 @@
+# C-u M-s h . asks for the face
+--- file t.txt
+<point>abc def abc
+--- keys
+C-u M-s h .

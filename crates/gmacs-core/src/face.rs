@@ -499,6 +499,90 @@ static SPECS: &[(&str, &[Attr], &[Clause])] = &[
             c(0, ANY, &[Inverse]),
         ],
     ),
+    // hi-lock's faces (lisp/hi-lock.el). hi-black-hb's height and
+    // variable pitch don't show on a terminal.
+    (
+        "hi-yellow",
+        &[],
+        &[
+            c(88, DARK, &[Bg("yellow1"), Fg("black")]),
+            c(0, DARK, &[Bg("yellow"), Fg("black")]),
+            c(88, ANY, &[Bg("yellow1")]),
+            c(0, ANY, &[Bg("yellow")]),
+        ],
+    ),
+    (
+        "hi-pink",
+        &[],
+        &[
+            c(0, DARK, &[Bg("pink"), Fg("black")]),
+            c(0, ANY, &[Bg("pink")]),
+        ],
+    ),
+    (
+        "hi-green",
+        &[],
+        &[
+            c(88, DARK, &[Bg("light green"), Fg("black")]),
+            c(0, DARK, &[Bg("green"), Fg("black")]),
+            c(88, ANY, &[Bg("light green")]),
+            c(0, ANY, &[Bg("green")]),
+        ],
+    ),
+    (
+        "hi-blue",
+        &[],
+        &[
+            c(0, DARK, &[Bg("light blue"), Fg("black")]),
+            c(0, ANY, &[Bg("light blue")]),
+        ],
+    ),
+    (
+        "hi-salmon",
+        &[],
+        &[
+            c(88, DARK, &[Bg("light salmon"), Fg("black")]),
+            c(0, DARK, &[Bg("red"), Fg("black")]),
+            c(88, ANY, &[Bg("light salmon")]),
+            c(0, ANY, &[Bg("red")]),
+        ],
+    ),
+    (
+        "hi-aquamarine",
+        &[],
+        &[
+            c(88, DARK, &[Bg("aquamarine"), Fg("black")]),
+            c(0, DARK, &[Bg("blue"), Fg("black")]),
+            c(88, ANY, &[Bg("aquamarine")]),
+            c(0, ANY, &[Bg("blue")]),
+        ],
+    ),
+    ("hi-black-b", &[], &[c(0, ANY, &[Bold])]),
+    (
+        "hi-blue-b",
+        &[],
+        &[
+            c(88, ANY, &[Bold, Fg("blue1")]),
+            c(0, ANY, &[Bold, Fg("blue")]),
+        ],
+    ),
+    (
+        "hi-green-b",
+        &[],
+        &[
+            c(88, ANY, &[Bold, Fg("green3")]),
+            c(0, ANY, &[Bold, Fg("green")]),
+        ],
+    ),
+    (
+        "hi-red-b",
+        &[],
+        &[
+            c(88, ANY, &[Bold, Fg("firebrick2")]),
+            c(0, ANY, &[Bold, Fg("red")]),
+        ],
+    ),
+    ("hi-black-hb", &[], &[c(0, ANY, &[Bold])]),
     // Compilation (lisp/progmodes/compile.el, lisp/simple.el).
     ("compilation-error", &[Inherit("error")], &[]),
     ("compilation-warning", &[Inherit("warning")], &[]),

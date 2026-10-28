@@ -1,0 +1,5 @@
+# M-s h r with no match in a text buffer highlights nothing
+--- file t.txt
+abc def abc
+--- keys
+M-s h r xyz RET RET M-s h u

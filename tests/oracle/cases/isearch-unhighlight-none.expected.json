@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "abc def abc\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No highlighting to remove",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "abc def abc\n"
+  },
+  "minibuffer": null
+}

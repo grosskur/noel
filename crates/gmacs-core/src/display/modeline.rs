@@ -113,6 +113,10 @@ fn buffer_coding_mnemonic(ed: &Editor, b: crate::buffer::BufferId) -> char {
 fn minor_mode_lighters(ed: &Editor, b: crate::buffer::BufferId) -> Vec<&'static str> {
     let mut v = Vec::new();
     let buf = ed.buf(b);
+    // hi-lock, loaded after the others, is first in `minor-mode-alist`.
+    if buf.hi_lock.active() {
+        v.push(" Hi");
+    }
     if ed.isearch.is_some() {
         v.push(" Isearch");
     }

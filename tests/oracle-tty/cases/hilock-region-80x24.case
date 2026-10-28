@@ -1,0 +1,6 @@
+# The region shows over a highlight
+--- file t.txt
+<point>foo bar foo
+--- keys
+M-s h r foo RET RET C-SPC C-f C-f C-f C-f C-f
+--- size 80x24

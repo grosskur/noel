@@ -1,0 +1,6 @@
+# M-s h r with a prefix argument highlights a group
+--- file t.txt
+key=value other=thing
+--- keys
+C-u 1 M-s h r \(\w+\)= RET RET
+--- size 80x24

@@ -11,6 +11,7 @@ pub mod fileloop;
 pub mod files;
 pub mod fill;
 pub mod help;
+pub mod hilock;
 pub mod imenu;
 pub mod kill;
 pub mod mark;
@@ -41,6 +42,7 @@ pub fn register_all(c: &mut Commands) {
         undo::commands(),
         control::commands(),
         fileloop::commands(),
+        hilock::commands(),
         files::commands(),
         diff::commands(),
         project::commands(),

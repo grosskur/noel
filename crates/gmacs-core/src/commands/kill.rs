@@ -291,7 +291,7 @@ fn indicate_copied_region(ed: &mut Editor) {
 }
 
 /// `query-replace-descr`: shows control characters as `^X`.
-fn query_replace_descr(s: &str) -> String {
+pub(crate) fn query_replace_descr(s: &str) -> String {
     let mut out = String::new();
     for c in s.chars() {
         if (c as u32) < 32 && c != '\t' {

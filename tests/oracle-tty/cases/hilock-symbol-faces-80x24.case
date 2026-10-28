@@ -1,0 +1,7 @@
+# M-s h . highlights each symbol at point with the next face in turn, then the first again
+--- file t.txt
+<point>a b c d e f g h i j k l
+a b c d e f g h i j k l
+--- keys
+M-s h . C-f C-f M-s h . C-f C-f M-s h . C-f C-f M-s h . C-f C-f M-s h . C-f C-f M-s h . C-f C-f M-s h . C-f C-f M-s h . C-f C-f M-s h . C-f C-f M-s h . C-f C-f M-s h . C-f C-f M-s h .
+--- size 80x24

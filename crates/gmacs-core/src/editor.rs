@@ -235,6 +235,9 @@ pub struct Editor {
     /// The last keys typed and the commands run, for `C-h l`
     /// (`recent-keys`).
     pub lossage: VecDeque<Lossage>,
+    /// The faces highlighting commands choose from
+    /// (`hi-lock-face-defaults`), to which a face chosen is added.
+    pub hi_lock_faces: Vec<&'static str>,
     /// The transient map that was active when the current command's keys
     /// were read.
     pub used_transient_map: Option<KeymapId>,
@@ -384,6 +387,7 @@ impl Editor {
             window_snapshots: Vec::new(),
             fileloop: None,
             lossage: VecDeque::new(),
+            hi_lock_faces: crate::commands::hilock::FACE_DEFAULTS.to_vec(),
             used_transient_map: None,
             loop_exit: None,
             depth: 0,
@@ -1753,6 +1757,7 @@ impl Editor {
         if let Some(index) = &buf.imenu {
             owned.extend(index.markers());
         }
+        owned.extend(buf.hi_lock.markers());
         for snap in &self.window_snapshots {
             owned.extend(snap.markers_in(b));
         }

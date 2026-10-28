@@ -94,8 +94,7 @@ fn read_pattern(ed: &mut Editor, subject: &str) -> Result<(Pattern, String), Cmd
 fn matching(ed: &Editor, pattern: &Pattern) -> Result<Vec<(String, CommandId)>, CmdError> {
     let fold = ed.get::<s::CaseFoldSearch>();
     let compile = |re: &str| {
-        gmacs_text::Regex::new(re, fold)
-            .map_err(|e| CmdError::user(format!("Invalid regexp: \"{}\"", e.message)))
+        gmacs_text::Regex::new(re, fold).map_err(|e| crate::commands::replace::invalid_regexp(&e))
     };
     let re = match pattern {
         Pattern::Words(ws) => compile(&words_to_regexp(ws))?,

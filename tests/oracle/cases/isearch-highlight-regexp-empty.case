@@ -1,0 +1,5 @@
+# M-s h r refuses a regexp that matches the empty string
+--- file t.txt
+abc def abc
+--- keys
+M-s h r x* RET

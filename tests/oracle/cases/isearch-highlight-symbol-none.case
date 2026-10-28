@@ -1,0 +1,5 @@
+# M-s h . with no symbol at point
+--- file t.txt
+abc  <point> def
+--- keys
+M-s h .

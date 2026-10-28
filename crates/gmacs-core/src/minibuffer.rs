@@ -57,6 +57,8 @@ pub enum HistKind {
     ProjectDir,
     /// `imenu--history-list`.
     Imenu,
+    /// `face-name-history`.
+    FaceName,
 }
 
 #[derive(Clone, Debug, Default)]

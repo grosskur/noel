@@ -1,0 +1,5 @@
+# M-s h r's face must be one
+--- file t.txt
+abc def abc
+--- keys
+M-s h r abc RET nosuch RET

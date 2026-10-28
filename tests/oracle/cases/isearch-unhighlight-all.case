@@ -1,0 +1,5 @@
+# C-u M-s h u removes all
+--- file t.txt
+<point>abc def abc
+--- keys
+M-s h r abc RET RET M-s h r def RET RET C-u M-s h u M-s h u

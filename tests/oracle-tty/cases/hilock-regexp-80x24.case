@@ -1,0 +1,7 @@
+# M-s h r highlights each match with hi-yellow, and the mode line shows Hi
+--- file t.txt
+foo bar foo
+baz foo qux
+--- keys
+M-s h r foo RET RET
+--- size 80x24

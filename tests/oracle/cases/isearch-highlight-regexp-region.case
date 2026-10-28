@@ -1,0 +1,5 @@
+# M-s h r offers the active region and deactivates it
+--- file t.txt
+<point>abc def abc
+--- keys
+C-SPC C-f C-f M-s h r

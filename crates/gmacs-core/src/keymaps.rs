@@ -278,6 +278,9 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     bind(km, global, "M-s .", "isearch-forward-symbol-at-point");
     bind(km, global, "M-s w", "isearch-forward-word");
     bind(km, global, "M-s _", "isearch-forward-symbol");
+    bind(km, global, "M-s h r", "highlight-regexp");
+    bind(km, global, "M-s h .", "highlight-symbol-at-point");
+    bind(km, global, "M-s h u", "unhighlight-regexp");
 
     // Minibuffer maps (src/minibuf.c, lisp/bindings.el, lisp/minibuffer.el).
     let mini = km.create("minibuffer-local-map", None);

@@ -418,8 +418,10 @@ pub fn revert_buffer_from_file(ed: &mut Editor, b: BufferId) -> CmdResult {
         let start = ed.window_start(w);
         ed.set_window_start(w, start);
     }
-    // Reverting runs the mode again, which drops imenu's index.
+    // Reverting runs the mode again, which drops imenu's index, and
+    // highlights the patterns again.
     crate::commands::imenu::forget(ed, b);
+    crate::commands::hilock::rehighlight(ed, b);
     Ok(())
 }
 
@@ -433,6 +435,7 @@ pub fn revert_buffer_from_auto_save(ed: &mut Editor, b: BufferId, auto: &Path) -
     text.set_read_only(ro);
     text.set_modified(true);
     crate::commands::imenu::forget(ed, b);
+    crate::commands::hilock::rehighlight(ed, b);
     Ok(())
 }
 

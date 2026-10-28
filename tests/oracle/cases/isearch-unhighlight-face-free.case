@@ -1,0 +1,5 @@
+# M-s h u frees the face for the next M-s h r
+--- file t.txt
+<point>abc def abc
+--- keys
+M-s h r abc RET RET M-s h r def RET RET M-s h u abc RET M-s h r ghi\\|abc RET

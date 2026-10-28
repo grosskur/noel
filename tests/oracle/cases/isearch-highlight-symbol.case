@@ -1,0 +1,5 @@
+# M-s h . highlights the symbol at point without asking
+--- file t.txt
+<point>abc def abc
+--- keys
+M-s h . M-s h u

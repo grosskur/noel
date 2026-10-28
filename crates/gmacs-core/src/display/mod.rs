@@ -253,6 +253,18 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
             extra_names.push((there, face));
         }
     }
+    // hi-lock's faces, over syntax highlighting, and over the region and
+    // text properties too if they are overlays'.
+    let hi: Vec<(std::ops::Range<usize>, Face, bool)> =
+        crate::commands::hilock::faces(ed, w, visible.clone())
+            .into_iter()
+            .map(|(r, f, overlay)| (r, ed.faces.face(f), overlay))
+            .collect();
+    let hi_at = |pos: usize, overlay: bool| {
+        hi.iter()
+            .filter(move |(r, _, o)| *o == overlay && r.start <= pos && pos < r.end)
+            .map(|(_, f, _)| f)
+    };
     extra_names.extend(ed.isearch_faces(w, visible.clone()));
     extra_names.extend(ed.replace_faces(w, visible));
     extra_names.extend(crate::compile::nav::highlight_faces(ed, w));
@@ -298,6 +310,9 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
             if let Some(f) = syntax_face(g.pos) {
                 face = f.merge(&face);
             }
+            for f in hi_at(g.pos, false) {
+                face = face.merge(f);
+            }
             if let Some(r) = &region
                 && g.pos >= r.start
                 && g.pos < r.end
@@ -311,6 +326,9 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
             }
             for f in ed.buf(b).prop_faces_at(g.pos).iter().rev() {
                 face = face.merge(&faces.face(f));
+            }
+            for f in hi_at(g.pos, true) {
+                face = face.merge(f);
             }
             for (r, f) in &extra {
                 if g.pos >= r.start && g.pos < r.end {

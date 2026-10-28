@@ -1,0 +1,6 @@
+# Text typed after M-s h r in a text buffer isn't highlighted
+--- file t.txt
+foo bar
+--- keys
+M-s h r foo RET RET M-> SPC foo C-a fo
+--- size 80x24

@@ -1,0 +1,31 @@
+key=value other=thing
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+-UU-:---  F1  t.txt          All   (1,0)      (Text Hi) <time>
+
+--- cursor 0 0
+--- attrs
+0 0-2 fg=0 bg=11
+0 10-14 fg=0 bg=11
+22 0-13 fg=0 bg=250
+22 14-25 fg=0 bg=250 bold
+22 26-79 fg=0 bg=250

@@ -1,0 +1,6 @@
+# Text typed at a highlight's start in a text buffer is highlighted; at its end, not
+--- file t.txt
+foo bar
+--- keys
+M-s h r foo RET RET C-a x C-f C-f C-f y
+--- size 80x24

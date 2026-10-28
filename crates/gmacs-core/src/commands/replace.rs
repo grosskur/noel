@@ -111,7 +111,7 @@ fn descr(s: &str) -> String {
 }
 
 /// The active region (`use-region-p`): non-empty, in Transient Mark mode.
-fn use_region(ed: &Editor) -> Option<std::ops::Range<usize>> {
+pub(crate) fn use_region(ed: &Editor) -> Option<std::ops::Range<usize>> {
     if !ed.get::<s::TransientMarkMode>() {
         return None;
     }
@@ -431,7 +431,14 @@ fn read_regexp(ed: &mut Editor, prompt: &str) -> Result<String, CmdError> {
 /// uppercase letters.
 fn line_regex(ed: &Editor, re: &str) -> Result<Regex, CmdError> {
     let fold = ed.get::<s::CaseFoldSearch>() && gmacs_text::regex::no_upper_case(re, true);
-    Regex::new(re, fold).map_err(|e| CmdError::user(format!("Invalid regexp: \"{}\"", e.message)))
+    Regex::new(re, fold).map_err(|e| invalid_regexp(&e))
+}
+
+/// The `invalid-regexp` error, its message printed as Emacs prints the
+/// error's data.
+pub(crate) fn invalid_regexp(e: &gmacs_text::regex::RegexError) -> CmdError {
+    let message = crate::compile::mode::prin1_string(&e.message);
+    CmdError::user(format!("Invalid regexp: {message}"))
 }
 
 /// The range a line command works on: the active region, or point to the

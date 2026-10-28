@@ -1,0 +1,5 @@
+# M-s h u RET removes one; the other stays
+--- file t.txt
+<point>abc def abc
+--- keys
+M-s h r abc RET RET M-s h r def RET RET M-s h u RET M-s h u

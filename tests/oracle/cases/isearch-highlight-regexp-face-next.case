@@ -1,0 +1,5 @@
+# M-s h r's second face default is the next unused one
+--- file t.txt
+abc def abc
+--- keys
+M-s h r abc RET RET M-s h r def RET

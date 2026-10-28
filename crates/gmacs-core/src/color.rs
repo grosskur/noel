@@ -84,6 +84,8 @@ static NAMES: &[(&str, Rgb)] = &[
     ("palegreen", (152, 251, 152)),
     ("aquamarine", (127, 255, 212)),
     ("firebrick", (178, 34, 34)),
+    ("firebrick2", (238, 44, 44)),
+    ("lightgreen", (144, 238, 144)),
     ("violetred4", (139, 34, 82)),
     ("darkcyan", (0, 139, 139)),
     ("sienna", (160, 82, 45)),

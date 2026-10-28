@@ -1,0 +1,7 @@
+# M-s h u removes one regexp's highlighting
+--- file t.txt
+foo bar foo
+bar foo
+--- keys
+M-s h r foo RET RET M-s h r bar RET RET M-s h u foo RET
+--- size 80x24

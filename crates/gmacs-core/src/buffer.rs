@@ -257,6 +257,8 @@ pub struct Buffer {
     pub apropos: Option<crate::commands::apropos::Apropos>,
     /// The index `M-g i` built, kept until `*Rescan*`.
     pub imenu: Option<crate::commands::imenu::Cached>,
+    /// What `M-s h r` and `M-s h .` highlight.
+    pub hi_lock: crate::commands::hilock::HiLock,
 }
 
 /// The buffers listed in `*Buffer List*`, one per line, and their marks.
@@ -309,6 +311,7 @@ impl Buffer {
             help: None,
             apropos: None,
             imenu: None,
+            hi_lock: Default::default(),
         }
     }
 
