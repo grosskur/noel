@@ -277,12 +277,13 @@ At least one oracle case per command, plus cases for interactions:
 
 | Group | Bindings |
 |---|---|
-| Files | `C-x C-f` `find-file`, `C-x C-r` `find-file-read-only`, `C-x C-v` `find-alternate-file`, `C-x 4 f` `find-file-other-window`, `C-x C-s` `save-buffer`, `C-x C-w` `write-file`, `C-x s` `save-some-buffers`, `C-x i` `insert-file`, `C-x C-q` `read-only-mode`, `M-x revert-buffer`, `M-x recover-this-file`, `C-x p f` `project-find-file` |
-| Buffers | `C-x b` `switch-to-buffer`, `C-x 4 b` `switch-to-buffer-other-window`, `C-x k` `kill-buffer`, `C-x C-b` `list-buffers`, `C-x <left>` `previous-buffer`, `C-x <right>` `next-buffer`, `M-x rename-buffer` |
+| Files | `C-x C-f` `find-file`, `C-x C-r` `find-file-read-only`, `C-x C-v` `find-alternate-file`, `C-x 4 f` `find-file-other-window`, `C-x C-s` `save-buffer`, `C-x C-w` `write-file`, `C-x s` `save-some-buffers`, `C-x i` `insert-file`, `C-x C-q` `read-only-mode`, `M-x revert-buffer`, `C-x x g` `revert-buffer-quick`, `M-x recover-this-file`, `M-x diff-buffer-with-file` |
+| Projects | `C-x p f` `project-find-file`, `C-x p c` `project-compile`, `C-x p !` `project-shell-command`, `C-x p &` `project-async-shell-command`, `C-x p b` `project-switch-to-buffer`, `C-x p k` `project-kill-buffers` |
+| Buffers | `C-x b` `switch-to-buffer`, `C-x 4 b` `switch-to-buffer-other-window`, `C-x k` `kill-buffer`, `C-x C-b` `list-buffers`, `C-x <left>` `previous-buffer`, `C-x <right>` `next-buffer`, `M-x rename-buffer` (`C-x x r`), `C-x x u` `rename-uniquely`, `C-x x i` `insert-buffer`, `C-x x t` `toggle-truncate-lines` |
 | Windows | `C-x 2` `split-window-below`, `C-x 3` `split-window-right`, `C-x o` `other-window`, `C-x 0` `delete-window`, `C-x 1` `delete-other-windows`, `C-x ^` `enlarge-window`, `C-x }` `enlarge-window-horizontally`, `C-x {` `shrink-window-horizontally`, `C-x -` `shrink-window-if-larger-than-buffer`, `C-x +` `balance-windows`, `C-x 4 0` `kill-buffer-and-window`, `C-M-v` `scroll-other-window`, `C-M-S-v` `scroll-other-window-down` |
 | Scrolling | `C-v`/`<next>` `scroll-up-command`, `M-v`/`<prior>` `scroll-down-command`, `C-l` `recenter-top-bottom`, `M-r` `move-to-window-line-top-bottom`, `M-x toggle-truncate-lines` |
 | Minibuffer | `TAB` `minibuffer-complete`, `?` `minibuffer-completion-help`, `RET` `minibuffer-complete-and-exit`/`exit-minibuffer`, `M-p`/`M-n` history, `M-<up>`/`M-<down>` move through completions, `C-g` `abort-minibuffers` |
-| Going places | `M-x` `execute-extended-command`, `M-g g`/`M-g M-g` `goto-line`, `M-g c` `goto-char`, `M-g TAB` `move-to-column` |
+| Going places | `M-x` `execute-extended-command`, `M-g g`/`M-g M-g` `goto-line`, `M-g c` `goto-char`, `M-g TAB` `move-to-column`, `M-g i` `imenu` |
 | Help | `C-h k` `describe-key`, `C-h c` `describe-key-briefly`, `C-h f` `describe-function`, `C-h v` `describe-variable`, `C-h b` `describe-bindings`, `C-h w` `where-is`, `C-h a` `apropos-command`, `C-h m` `describe-mode`, `C-h e` `view-echo-area-messages`, `M-x version` (`emacs-version`) |
 | Kill ring | `M-y` without a preceding yank: pick from the kill ring with completion |
 
@@ -329,7 +330,7 @@ At least one oracle case per command, plus cases for interactions:
 
 | Group | Bindings |
 |---|---|
-| isearch | `C-s` `isearch-forward`, `C-r` `isearch-backward`, `C-M-s` `isearch-forward-regexp`, `C-M-r` `isearch-backward-regexp`, `M-s .` `isearch-forward-symbol-at-point`. Inside isearch: `C-s`, `C-r`, `DEL`, `C-w`, `M-y`, `M-e`, `M-c`, `M-r`, `RET`, `C-g`, `M-%`, `C-M-%` |
+| isearch | `C-s` `isearch-forward`, `C-r` `isearch-backward`, `C-M-s` `isearch-forward-regexp`, `C-M-r` `isearch-backward-regexp`, `M-s .` `isearch-forward-symbol-at-point`, `M-s w` `isearch-forward-word`, `M-s _` `isearch-forward-symbol`. Inside isearch: `M-s w`, `M-s _`, `C-s`, `C-r`, `DEL`, `C-w`, `M-y`, `M-e`, `M-c`, `M-r`, `RET`, `C-g`, `M-%`, `C-M-%` |
 | Replace | `M-%` `query-replace`, `C-M-%` `query-replace-regexp` (alias `qrr`), `M-x replace-string`, `M-x replace-regexp` |
 | Lines | `M-x how-many` (`count-matches`), `M-x flush-lines`, `M-x keep-lines`, `M-x sort-lines`, `M-x reverse-region`, `M-x delete-duplicate-lines` |
 

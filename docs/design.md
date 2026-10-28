@@ -1318,6 +1318,14 @@ formatter-clean code, reindenting every line must change nothing.
     own after a blank one (python-mode's `pep-257` style).
 
   `C-x f` sets `fill-column`.
+- **imenu** (`M-g i`): a definition chosen by name from the buffer's index
+  (`gmacs_syntax::imenu`). Each language's index is the one the author's
+  Emacs mode builds, or, where that mode builds none, the one Emacs 30.1's
+  tree-sitter mode builds; protocol buffers, which have neither, get one
+  in that style. The rules are gmacs's own, compared with recordings of
+  what the modes build (`just imenu-dumps`), with the deliberate
+  differences listed in `tests/imenu/known-divergences.txt`. The index is
+  kept, with markers for its positions, until `*Rescan*`.
 
 ## 16. isearch and query-replace
 
@@ -1328,6 +1336,12 @@ of states (search string, point, success, wrapped) that `DEL` pops.
   `Overwrapped I-search:`, `Regexp I-search:`, `I-search backward:`.
 - `C-s`/`C-r` again finds the next or previous match, and switches
   direction. With an empty string they reuse the last search.
+- `M-s w` and `M-s _` search for words or symbols with anything between
+  them (`Word I-search:`, `Symbol I-search:`), and toggle those modes
+  inside isearch; `M-s .` searches for the symbol at point. The ends must
+  be at word or symbol boundaries, checked against the buffer's mode,
+  except the last word's end while typing. `M-%` from such a search
+  replaces whole words or symbols.
   - `C-w` yanks the next word from the buffer into the search string.
   - `M-y` yanks the newest kill.
   - `M-e` edits the search string in the minibuffer.
@@ -1385,7 +1399,14 @@ Candidates are relative to their common directory and complete with the
 `substring` style first. Outside a repository it asks for a project: one
 used earlier in the session (gmacs doesn't save the list, as Emacs does),
 or any directory, whose files are then all those under it. Only Git is
-recognized.
+recognized. `C-x p c`, `C-x p !` and `C-x p &` run `compile`, `M-!` and
+`M-&` in the project's root; `C-x p b` switches among the buffers whose
+directory is in the project; `C-x p k` kills those that visit files or
+are in compilation, diff, fundamental or special modes, after asking.
+
+The `C-x x` prefix has Emacs 28's buffer commands: `g` reverts without
+asking when nothing would be lost, `u` renames the buffer uniquely, `i`
+inserts another buffer, `r` renames and `t` toggles truncation.
 
 ### 17.2 Encoding and line endings
 
@@ -1401,7 +1422,18 @@ recognized.
 ### 17.3 Saving
 
 `C-x C-s`, `C-x C-w`, `C-x s` (`save-some-buffers`, with answers
-`y`/`n`/`!`/`q`/`.`), and exiting with `C-x C-c`.
+`y`/`n`/`!`/`q`/`.`), and exiting with `C-x C-c`. The question also takes
+`d`, which shows the buffer's changes in `*Diff*`, and `C-r`, which shows
+the buffer, both asking again; `C-f`, which quits and shows the buffer;
+`C-h` and `?`, which explain the answers; and, as `map-y-or-n-p` takes
+them from `query-replace-map`, `C-l` and the scrolling keys. What they
+show goes away when the questions are over (`save-window-excursion`).
+Any other key says `Type C-h for help.` for a second.
+
+`M-x diff-buffer-with-file` runs `diff -u` on a buffer's file and a copy
+of the buffer, showing the command, the diff and `Diff finished` in
+`*Diff*`. A read-only diff takes diff-mode's keys there: `n` and `p`
+between hunks, `g` to run the diff again.
 
 1. An unmodified buffer reports `(No changes need to be saved)` and runs no
    formatter.
@@ -1855,6 +1887,7 @@ regex translator.
   | `just grammars` | Regenerate the vendored grammars' parsers with the pinned tree-sitter CLI and run their tests; `just grammars check` fails if one is out of date (§15.1) | phase 6 |
   | `just sql-referee [FILES]` | Check SQL with Postgres's parser (`pglast`, through `uv`) and SQLite's, beside the vendored SQL grammar: with no files, each example of gmacs's grammar changes; with files, how each fares (§15.1) | phase 6 |
   | `just highlight-dumps` | Record the author's Emacs's faces for the highlight samples (§15.4) | phase 5 |
+  | `just imenu-dumps` | Record the imenu index the author's Emacs modes, or Emacs's tree-sitter modes, build for the samples in `tests/imenu` (§15.6) | phase 6 |
   | `just compile-oracle` | Record Emacs 30.1's messages, faces and SGR handling for the error-pattern fixtures (§24.7) | phase 6 |
 
 ## 26. Open questions
