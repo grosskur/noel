@@ -187,6 +187,7 @@ pub fn save_buffer_impl(ed: &mut Editor, b: BufferId) -> CmdResult {
     }
     if ed.buf(b).file.is_none() {
         let path = ed.read_file_name("File to save in: ", None, None, false, None)?;
+        ed.not_an_argument();
         set_visited(ed, b, &path)?;
     }
     if files::changed_on_disk(ed, b) {

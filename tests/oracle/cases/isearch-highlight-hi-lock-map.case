@@ -1,0 +1,5 @@
+# hi-lock-mode's map binds C-x w r
+--- file t.txt
+<point>abc def
+--- keys
+M-s h r abc RET RET C-x w r

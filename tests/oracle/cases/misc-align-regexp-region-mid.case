@@ -1,0 +1,6 @@
+# align-regexp of a region that starts at the match
+--- file t.txt
+a <point>= 1
+bbb = 2
+--- keys
+C-SPC M-> C-x C-x M-x align-regexp RET = RET

@@ -1,0 +1,7 @@
+# align-regexp where the blank space before a match is a newline
+--- file t.txt
+<point>a
+= 1
+bb = 2
+--- keys
+C-x h M-x align-regexp RET = RET

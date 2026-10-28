@@ -1,0 +1,6 @@
+# a highlight whose text inside is deleted and the deletion undone
+--- file t.txt
+<point>abcdef xyz
+--- keys
+M-s h r abcdef RET RET C-f C-f C-d C-d C-_
+--- size 80x24

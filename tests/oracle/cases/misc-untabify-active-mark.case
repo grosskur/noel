@@ -1,0 +1,5 @@
+# untabify leaves the mark how?
+--- file t.txt
+<point>a	b
+--- keys
+C-SPC C-e M-x untabify RET

@@ -1,0 +1,20 @@
+{
+  "buffer": "*scratch*",
+  "text": "",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {},
+  "minibuffer": {
+    "prompt": "M-x ",
+    "contents": "abcdef",
+    "point": 5
+  }
+}

@@ -245,7 +245,7 @@ impl Text {
             let adjustments: Vec<UndoEntry> = self
                 .markers()
                 .iter()
-                .filter(|&(id, m)| id != point && beg <= m.pos && m.pos <= end)
+                .filter(|&(id, m)| id != point && m.undone && beg <= m.pos && m.pos <= end)
                 .filter_map(|(id, m)| {
                     let target = if m.insertion == Insertion::Advance {
                         end

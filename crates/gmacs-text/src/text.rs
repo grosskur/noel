@@ -30,6 +30,9 @@ pub enum Insertion {
 pub(crate) struct Marker {
     pub(crate) pos: usize,
     pub(crate) insertion: Insertion,
+    /// Whether undoing a deletion moves it back to where it was in the
+    /// deleted text, as it does Emacs's markers but not its overlays.
+    pub(crate) undone: bool,
 }
 
 /// A tree-sitter style position: 0-based row, and the byte offset within
@@ -129,6 +132,7 @@ impl Text {
         let point = markers.insert(Marker {
             pos: 0,
             insertion: Insertion::StayBefore,
+            undone: true,
         });
         Text {
             rope,
@@ -392,7 +396,23 @@ impl Text {
     #[track_caller]
     pub fn add_marker(&mut self, pos: usize, insertion: Insertion) -> MarkerId {
         self.assert_pos(pos);
-        self.markers.insert(Marker { pos, insertion })
+        self.markers.insert(Marker {
+            pos,
+            insertion,
+            undone: true,
+        })
+    }
+
+    /// A marker for an end of an overlay, which undoing a deletion leaves
+    /// where the deletion put it.
+    #[track_caller]
+    pub fn add_overlay_marker(&mut self, pos: usize, insertion: Insertion) -> MarkerId {
+        self.assert_pos(pos);
+        self.markers.insert(Marker {
+            pos,
+            insertion,
+            undone: false,
+        })
     }
 
     /// The marker's position, or `None` if it was removed.

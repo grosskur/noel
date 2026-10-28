@@ -380,12 +380,16 @@ fn string_to_number(s: &str, base: u32) -> Number {
     if base == 10 {
         let int = digits(s, 10);
         let rest = &s[int..];
+        let dot = rest.starts_with('.');
         let frac = rest.strip_prefix('.').map_or(0, |r| digits(r, 10));
         let mut len = int;
         let mut float = false;
         if frac > 0 {
             len += 1 + frac;
             float = true;
+        } else if dot && int > 0 && rest[1..].starts_with(['e', 'E']) {
+            // `1.e3`: the dot goes with an exponent after it.
+            len += 1;
         }
         if int + frac > 0 {
             let after = &s[len..];

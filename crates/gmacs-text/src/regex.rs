@@ -401,7 +401,8 @@ impl Translator {
                 }
                 self.i += 1;
             }
-            'b' => self.push_anchor(r"\b"),
+            // At the ends of the text too, whatever is next to them.
+            'b' => self.push_anchor(r"(?:\b|\A|\z)"),
             'B' => self.push_anchor(r"\B"),
             'w' => self.push_atom(&class(&word_items(), false)),
             'W' => self.push_atom(&class(&word_items(), true)),

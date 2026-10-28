@@ -333,6 +333,7 @@ fn describe_command_at_keys(
 pub fn describe_key(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let (keys, cmd) = ed
         .read_key_sequence_with_prompt("Describe the following key, mouse click, or menu item: ")?;
+    ed.record_command_history();
     match describe_command_at_keys(ed, &keys, cmd) {
         Err(m) => {
             ed.message(m);
@@ -351,6 +352,7 @@ pub fn describe_key_briefly(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let (keys, cmd) = ed.read_key_sequence_with_prompt(
         "Describe the following key, mouse click, or menu item briefly: ",
     )?;
+    ed.record_command_history();
     let desc = describe_keys(&keys);
     match cmd {
         None => ed.message(format!("{desc} is undefined")),

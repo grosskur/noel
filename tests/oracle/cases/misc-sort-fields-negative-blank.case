@@ -1,0 +1,6 @@
+# M-- M-x sort-fields with trailing blanks
+--- file t.txt
+<point>b x	
+a y 
+--- keys
+C-x h M-- M-x sort-fields RET

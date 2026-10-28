@@ -1,0 +1,6 @@
+# M-s h r of text inside an older highlight: the inner one shows over the outer
+--- file t.txt
+<point>abcdef
+--- keys
+M-s h r bcd RET RET M-s h r abcdef RET RET
+--- size 80x24

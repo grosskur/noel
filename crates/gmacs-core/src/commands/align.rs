@@ -249,7 +249,7 @@ fn align_areas(
         }
     }
     if rule.column.is_none() {
-        col = adjust_col(col, rule.spacing) + width;
+        col = adjust_col(ed, col, rule.spacing) + width;
     }
     change = change || ecol.is_some_and(|e| e != col);
     if !change {
@@ -290,20 +290,26 @@ fn align_areas(
             ed.replace(here..there, "")?;
             if abuts {
                 let c = current_column(&ed.cur().text, here, tw);
-                indent_at(ed, here, adjust_col(c, rule.spacing))?;
+                let to = adjust_col(ed, c, rule.spacing);
+                indent_at(ed, here, to)?;
             }
         }
     }
     Ok(())
 }
 
-/// `align-adjust-col-for-rule` without tab stops: `spacing` past `col`.
-fn adjust_col(col: usize, spacing: i64) -> usize {
+/// `align-adjust-col-for-rule`: `spacing` past `col`, or with
+/// `align-to-tab-stop`, which is `indent-tabs-mode`, `spacing` tab stops
+/// past it.
+fn adjust_col(ed: &Editor, col: usize, spacing: i64) -> usize {
     if spacing <= 0 {
-        col
-    } else {
-        col + spacing as usize
+        return col;
     }
+    if !ed.get::<s::IndentTabsMode>() {
+        return col + spacing as usize;
+    }
+    let tw = ed.get::<s::TabWidth>().max(1) as usize;
+    (0..spacing).fold(col, |c, _| (c / tw + 1) * tw)
 }
 
 /// `indent-to` at `pos`: blank space from its column to `column`.
@@ -331,11 +337,16 @@ fn move_to_column_force(ed: &mut Editor, pos: usize, col: usize) -> Result<usize
         return Ok(move_to_column(t, t.bol(p), col, tw).0);
     }
     if t.char_before(p) == Some('\t') {
-        // The tab becomes spaces to its end, and point goes to `col`.
+        // Spaces before the tab up to `col`, and in the tab's place blank
+        // space to where it reached, as `indent-to` makes it.
         let tab = p - 1;
         let before = current_column(t, tab, tw);
-        ed.replace(tab..p, &" ".repeat(reached - before))?;
-        return Ok(tab + (col - before));
+        let spaces = " ".repeat(col - before);
+        ed.replace(tab..tab, &spaces)?;
+        let goal = tab + spaces.len();
+        ed.replace(goal..goal + 1, "")?;
+        indent_at(ed, goal, reached)?;
+        return Ok(goal);
     }
     Ok(p)
 }

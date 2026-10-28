@@ -1,0 +1,5 @@
+# C-h x after quitting M-% in its second prompt
+--- file t.txt
+<point>abc def
+--- keys
+M-% abc RET C-g C-h x

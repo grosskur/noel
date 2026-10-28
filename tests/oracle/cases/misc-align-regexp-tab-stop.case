@@ -1,0 +1,6 @@
+# align-regexp with indent-tabs-mode aligns to a tab stop
+--- file t.txt
+<point>a = 1
+bbbb = 2
+--- keys
+M-x set-variable RET indent-tabs-mode RET t RET C-x h M-x align-regexp RET = RET

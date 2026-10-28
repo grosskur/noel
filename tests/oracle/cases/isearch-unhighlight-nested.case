@@ -1,0 +1,5 @@
+# M-s h u at point in two highlights offers the inner one
+--- file t.txt
+ab<point>cdef
+--- keys
+M-s h r bcd RET RET M-s h r abcdef RET RET M-s h u

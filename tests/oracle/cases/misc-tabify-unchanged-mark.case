@@ -1,0 +1,5 @@
+# tabify that changes nothing, mark active
+--- file t.txt
+<point>a b
+--- keys
+C-SPC C-e M-x tabify RET

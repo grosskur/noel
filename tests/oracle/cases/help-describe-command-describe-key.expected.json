@@ -1,0 +1,24 @@
+{
+  "buffer": "t.txt",
+  "text": "abc def\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*",
+    "*Help*"
+  ],
+  "files": {
+    "t.txt": "abc def\n"
+  },
+  "minibuffer": {
+    "prompt": "Describe command (default describe-key): ",
+    "contents": "",
+    "point": 1
+  }
+}

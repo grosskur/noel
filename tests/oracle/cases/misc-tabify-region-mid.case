@@ -1,0 +1,5 @@
+# tabify of a region that starts and ends inside a run of spaces
+--- file t.txt
+<point>a          b
+--- keys
+C-f C-f C-f C-SPC C-f C-f C-f C-f C-f C-f M-x tabify RET

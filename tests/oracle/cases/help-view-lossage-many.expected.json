@@ -1,0 +1,20 @@
+{
+  "buffer": "*Help*",
+  "text": " C-s   ;; isearch-forward\n a     ;; isearch-printing-char\n b     ;; isearch-printing-char\n c     ;; isearch-printing-char\n C-s   ;; isearch-repeat-forward\n C-s   ;; isearch-repeat-forward\n RET   ;; isearch-exit\n M-x   ;; execute-extended-command\n c     ;; self-insert-command\n o     ;; self-insert-command\n u     ;; self-insert-command\n n     ;; self-insert-command\n t     ;; self-insert-command\n -     ;; self-insert-command\n w     ;; self-insert-command\n o     ;; self-insert-command\n r     ;; self-insert-command\n d     ;; self-insert-command\n s     ;; self-insert-command\n -     ;; self-insert-command\n r     ;; self-insert-command\n e     ;; self-insert-command\n g     ;; self-insert-command\n i     ;; self-insert-command\n o     ;; self-insert-command\n n     ;; self-insert-command\n RET   ;; minibuffer-complete-and-exit\n C-x h ;; mark-whole-buffer\n M-x   ;; execute-extended-command\n h     ;; self-insert-command\n o     ;; self-insert-command\n w     ;; self-insert-command\n -     ;; self-insert-command\n m     ;; self-insert-command\n a     ;; self-insert-command\n n     ;; self-insert-command\n y     ;; self-insert-command\n RET   ;; minibuffer-complete-and-exit\n a     ;; self-insert-command\n b     ;; self-insert-command\n c     ;; self-insert-command\n RET   ;; exit-minibuffer\n C-h l ;; view-lossage\n",
+  "point": 1306,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "*Help*",
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "abc abc abc abc\n"
+  },
+  "minibuffer": null
+}

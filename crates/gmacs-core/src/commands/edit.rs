@@ -652,7 +652,7 @@ pub fn indent_string_with(from: usize, to: usize, tabs: bool, tw: usize) -> Stri
 /// the last line given a newline first if it lacks one; point stays, or
 /// goes to a copy as `duplicate-line-final-position` says, at its column.
 pub fn duplicate_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    let n = arg.count().max(0) as usize;
+    let count = arg.count();
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
     let t = &ed.cur().text;
     let pos = t.point();
@@ -665,7 +665,13 @@ pub fn duplicate_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     if !at_bol {
         ed.insert("\n")?;
     }
-    let copies = line.repeat(n);
+    // `make-list` refuses a negative count.
+    if count < 0 {
+        return Err(CmdError::user(format!(
+            "Wrong type argument: wholenump, {count}"
+        )));
+    }
+    let copies = line.repeat(count as usize);
     if !copies.is_empty() {
         ed.insert(&copies)?;
     }
@@ -1869,6 +1875,7 @@ pub fn transpose_lines(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 
 pub fn zap_to_char(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let k = ed.read_key(Some("Zap to char: "))?;
+    ed.record_command_history();
     let c = match k.code {
         KeyCode::Char(c) if k.mods.is_empty() => c,
         KeyCode::Ret => '\r',

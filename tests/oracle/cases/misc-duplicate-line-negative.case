@@ -1,0 +1,5 @@
+# duplicate-line with a negative count
+--- file t.txt
+<point>abc
+--- keys
+C-u -1 M-x duplicate-line RET

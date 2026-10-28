@@ -1,0 +1,6 @@
+# align-regexp past wide characters
+--- file t.txt
+<point>日本 = 1
+abc = 2
+--- keys
+C-x h M-x align-regexp RET = RET

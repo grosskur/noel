@@ -1,0 +1,6 @@
+# sort-numeric-fields reads 1.e3 as a float
+--- file t.txt
+<point>1.e3 a
+2 b
+--- keys
+C-x h M-x sort-numeric-fields RET

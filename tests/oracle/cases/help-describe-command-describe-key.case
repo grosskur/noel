@@ -1,0 +1,5 @@
+# C-h x after C-h k offers describe-key
+--- file t.txt
+<point>abc def
+--- keys
+C-h k C-f C-x 1 C-h x

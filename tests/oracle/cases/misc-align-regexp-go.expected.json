@@ -1,0 +1,19 @@
+{
+  "buffer": "t.go",
+  "text": "package main\n\nconst (\n\ta\t\t= 1\n\tbbbb\t= 2\n)\n",
+  "point": 40,
+  "mark": 23,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.go": "package main\n\nconst (\n\ta = 1\n\tbbbb = 2\n)\n"
+  },
+  "minibuffer": null
+}

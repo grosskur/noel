@@ -1,0 +1,6 @@
+# typing in the minibuffer takes its region down
+--- file t.txt
+<point>abc
+--- keys
+M-x abcdef C-SPC C-b C-b x
+--- size 80x24

@@ -255,6 +255,9 @@ pub struct Editor {
     pub command_history: Vec<&'static str>,
     /// Whether the running command is in `command_history` already.
     command_recorded: bool,
+    /// The running command, to be recorded when it ends, as its arguments
+    /// took input.
+    command_to_record: Option<&'static str>,
     /// The faces highlighting commands choose from
     /// (`hi-lock-face-defaults`), to which a face chosen is added.
     pub hi_lock_faces: Vec<&'static str>,
@@ -411,6 +414,7 @@ impl Editor {
             hi_lock_faces: crate::commands::hilock::FACE_DEFAULTS.to_vec(),
             command_history: Vec::new(),
             command_recorded: false,
+            command_to_record: None,
             used_transient_map: None,
             loop_exit: None,
             depth: 0,
@@ -1053,13 +1057,25 @@ impl Editor {
     // ----------------------------------------------------------------
     // Reading input.
 
-    /// Records the running command in `command-history` once its first
-    /// minibuffer argument is read, as `call-interactively` does when its
-    /// arguments took input.
+    /// Notes that the running command read an argument, in the
+    /// minibuffer or as a key, so that it goes in `command-history` when it
+    /// ends, as `call-interactively` records a command whose arguments
+    /// took input.
     pub fn record_command_history(&mut self) {
-        if let Some(name) = self.this_command
-            && !self.command_recorded
-        {
+        if !self.command_recorded && self.command_to_record.is_none() {
+            self.command_to_record = self.this_command;
+        }
+    }
+
+    /// Forgets that the running command read an argument: what it read
+    /// was asked as it ran, as `save-buffer` asks for a file name.
+    pub fn not_an_argument(&mut self) {
+        self.command_to_record = None;
+    }
+
+    /// Records the running command, if it read an argument.
+    pub fn commit_command_history(&mut self) {
+        if let Some(name) = self.command_to_record.take() {
             self.push_command_history(name);
         }
     }
@@ -1310,7 +1326,7 @@ impl Editor {
     /// The keymaps of buffer `b`'s modes, then the global map.
     pub fn buffer_keymaps(&self, b: BufferId) -> Vec<KeymapId> {
         let mut maps = Vec::new();
-        maps.extend(crate::keymaps::minor_mode_map(self, b));
+        maps.extend(crate::keymaps::minor_mode_maps(self, b));
         maps.extend(crate::keymaps::mode_map(self, self.buf(b).mode));
         maps.push(self.global_map);
         maps
@@ -1551,7 +1567,13 @@ impl Editor {
         let arg = self.current_prefix_arg;
         // A command run inside another's minibuffer is recorded apart.
         let recorded = std::mem::replace(&mut self.command_recorded, false);
+        let to_record = self.command_to_record.take();
         let result = self.call_command(name, run, flags, arg);
+        // Not if reading its arguments was quit.
+        if !matches!(result, Err(CmdError::Quit)) {
+            self.commit_command_history();
+        }
+        self.command_to_record = to_record;
         self.command_recorded = recorded;
         if let Err(e) = &result {
             if !(self.input_closed || self.exiting.is_some()) || !matches!(e, CmdError::Quit) {
@@ -1635,10 +1657,10 @@ impl Editor {
             }
         }
         // `deactivate-mark` is local to each buffer: typing in the
-        // minibuffer leaves the region alone.
+        // minibuffer leaves the region of the buffer it reads for alone.
         let modified_any = changed
             .iter()
-            .any(|&b| b != self.messages && b != self.minibuffer);
+            .any(|&b| b != self.messages && (b != self.minibuffer || b == self.current));
         if self.buffers.contains_key(self.current) {
             let deactivate =
                 self.deactivate_mark || (modified_any && !flags.contains(CmdFlags::KEEP_REGION));

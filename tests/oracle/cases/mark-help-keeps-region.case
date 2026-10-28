@@ -1,0 +1,5 @@
+# C-h f leaves the region active, as only *Help* changes
+--- file t.txt
+<point>abc
+--- keys
+C-x h C-h f forward-char RET

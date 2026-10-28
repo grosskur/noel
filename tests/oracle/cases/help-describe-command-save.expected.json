@@ -1,0 +1,22 @@
+{
+  "buffer": "x.txt",
+  "text": "abc",
+  "point": 4,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "x.txt",
+    "*Messages*"
+  ],
+  "files": {
+    "x.txt": "abc"
+  },
+  "minibuffer": {
+    "prompt": "Describe command: ",
+    "contents": "",
+    "point": 1
+  }
+}

@@ -1,0 +1,5 @@
+# M-x how-many leaves the region active
+--- file t.txt
+<point>abc
+--- keys
+C-x h M-x how-many RET b RET

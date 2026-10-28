@@ -1,0 +1,6 @@
+# a highlight whose text is killed and the kill undone
+--- file t.txt
+<point>abc def
+--- keys
+M-s h r abc RET RET M-d C-_
+--- size 80x24

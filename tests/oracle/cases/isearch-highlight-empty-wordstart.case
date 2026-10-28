@@ -1,0 +1,5 @@
+# M-s h r wordstart
+--- file t.txt
+abc def
+--- keys
+M-s h r \< RET

@@ -1,0 +1,20 @@
+{
+  "buffer": "t.txt",
+  "text": "abc\n",
+  "point": 1,
+  "mark": 5,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Type q in help window to delete it",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*",
+    "*Help*"
+  ],
+  "files": {
+    "t.txt": "abc\n"
+  },
+  "minibuffer": null
+}

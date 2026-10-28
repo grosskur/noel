@@ -1,0 +1,5 @@
+# untabify of a region that ends between tabs
+--- file t.txt
+<point>a			b
+--- keys
+C-f C-f C-SPC C-a M-x untabify RET

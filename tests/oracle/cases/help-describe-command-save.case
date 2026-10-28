@@ -1,0 +1,3 @@
+# C-h x after C-x C-s asked for a file name in its body
+--- keys
+abc C-x C-s x.txt RET C-h x

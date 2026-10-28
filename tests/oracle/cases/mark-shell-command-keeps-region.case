@@ -1,0 +1,5 @@
+# M-! with output in another buffer leaves the region active
+--- file t.txt
+<point>abc
+--- keys
+C-x h M-! printf SPC 'a\nb\n' RET

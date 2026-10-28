@@ -1,0 +1,22 @@
+{
+  "buffer": "t.txt",
+  "text": "a    1 x 22\nbb 333 y  4\n",
+  "point": 1,
+  "mark": 25,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "1",
+    "\\(\\s-*\\) "
+  ],
+  "message": "Repeat throughout line? (y or n) y",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "a 1 x 22\nbb 333 y 4\n"
+  },
+  "minibuffer": null
+}

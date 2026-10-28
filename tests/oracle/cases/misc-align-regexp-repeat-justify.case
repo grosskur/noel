@@ -1,0 +1,6 @@
+# C-u M-x align-regexp repeated with a negative group
+--- file t.txt
+<point>a 1 x 22
+bb 333 y 4
+--- keys
+C-x h C-u M-x align-regexp RET C-a C-k \(\s-*[0-9]+\) RET C-a C-k -1 RET RET y

@@ -72,6 +72,9 @@ pub struct HiLock {
     patterns: Vec<Pattern>,
     /// The faces not in use, to take next (`hi-lock--unused-faces`).
     unused: Vec<&'static str>,
+    /// `hi-lock-mode`, which the highlighting commands turn on, for its
+    /// keys.
+    pub mode: bool,
 }
 
 #[derive(Debug)]
@@ -325,6 +328,8 @@ fn read_face_name(ed: &mut Editor, auto: bool, ask: bool) -> Result<&'static str
 /// ignoring case unless it has upper case letters, unless it already is.
 fn set_pattern(ed: &mut Editor, regexp: &str, face: &'static str, subexp: usize) -> CmdResult {
     let b = ed.current;
+    // `(unless hi-lock-mode (hi-lock-mode 1))`.
+    ed.buf_mut(b).hi_lock.mode = true;
     if ed
         .buf(b)
         .hi_lock
@@ -389,8 +394,8 @@ fn overlays(t: &mut Text, p: &Pattern, start: usize, end: usize) -> Vec<(MarkerI
     let mut out = Vec::new();
     for r in matches(t, p, start, end) {
         out.push((
-            t.add_marker(r.start, Insertion::StayBefore),
-            t.add_marker(r.end, Insertion::StayBefore),
+            t.add_overlay_marker(r.start, Insertion::StayBefore),
+            t.add_overlay_marker(r.end, Insertion::StayBefore),
         ));
     }
     out
@@ -427,13 +432,11 @@ fn regexps_at_point(ed: &Editor) -> Vec<String> {
     let t = &buf.text;
     let pt = buf.point();
     let hl = &buf.hi_lock;
-    let overlay = hl.patterns.iter().find(|p| {
-        p.overlays.iter().flatten().any(|&(a, b)| {
-            let (a, b) = (t.marker_pos(a), t.marker_pos(b));
-            a <= pt && pt < b
-        })
-    });
-    if let Some(p) = overlay {
+    // The overlay on top there (`get-char-property`).
+    let overlay = overlays_by_precedence(t, hl)
+        .into_iter()
+        .rfind(|(r, _)| r.start <= pt && pt < r.end);
+    if let Some((_, p)) = overlay {
         return vec![p.regexp.clone()];
     }
     let from = t.bol(pt);
@@ -466,26 +469,43 @@ pub fn faces(
     let buf = ed.buf(ed.win(w).buffer);
     let t = &buf.text;
     let mut out = Vec::new();
-    for p in buf.hi_lock.patterns.iter().rev() {
-        match &p.overlays {
-            Some(ovs) => {
-                for &(a, b) in ovs {
-                    let r = t.marker_pos(a)..t.marker_pos(b);
-                    if r.start < visible.end && r.end > visible.start {
-                        out.push((r, p.face, true));
-                    }
-                }
-            }
-            None => {
-                // To the end of the last line, so that a match running
-                // past the window is found whole.
-                let end = t.eol(visible.end);
-                for r in matches(t, p, visible.start, end) {
-                    out.push((r, p.face, false));
-                }
-            }
+    for p in buf
+        .hi_lock
+        .patterns
+        .iter()
+        .rev()
+        .filter(|p| p.overlays.is_none())
+    {
+        // To the end of the last line, so that a match running past the
+        // window is found whole.
+        let end = t.eol(visible.end);
+        for r in matches(t, p, visible.start, end) {
+            out.push((r, p.face, false));
         }
     }
+    for (r, p) in overlays_by_precedence(t, &buf.hi_lock) {
+        if r.start < visible.end && r.end > visible.start {
+            out.push((r, p.face, true));
+        }
+    }
+    out
+}
+
+/// The overlays, lowest precedence first: all have the same priority, so
+/// one that starts later, or with the same start ends sooner, is on top,
+/// and then the newer.
+fn overlays_by_precedence<'a>(
+    t: &Text,
+    hl: &'a HiLock,
+) -> Vec<(std::ops::Range<usize>, &'a Pattern)> {
+    let mut out: Vec<(std::ops::Range<usize>, &Pattern)> = Vec::new();
+    for p in hl.patterns.iter().rev() {
+        for &(a, b) in p.overlays.iter().flatten() {
+            out.push((t.marker_pos(a)..t.marker_pos(b), p));
+        }
+    }
+    // Stable, so that the newer of the same range comes after.
+    out.sort_by(|(x, _), (y, _)| x.start.cmp(&y.start).then(y.end.cmp(&x.end)));
     out
 }
 

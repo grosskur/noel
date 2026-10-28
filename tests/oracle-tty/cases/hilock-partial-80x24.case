@@ -1,0 +1,6 @@
+# two highlights that overlap, neither inside the other
+--- file t.txt
+<point>abcdef
+--- keys
+M-s h r cde RET RET M-s h r abcd RET RET
+--- size 80x24

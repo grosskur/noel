@@ -1,0 +1,11 @@
+# align-regexp in a Go buffer, which indents with tabs, aligns to a tab stop
+--- file t.go
+<point>package main
+
+const (
+	a = 1
+	bbbb = 2
+)
+--- mode go-mode
+--- keys
+C-n C-n C-n C-SPC C-n C-e M-x align-regexp RET = RET

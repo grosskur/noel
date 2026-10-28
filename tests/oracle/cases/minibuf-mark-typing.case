@@ -1,0 +1,3 @@
+# typing in the minibuffer deactivates the minibuffer's mark
+--- keys
+M-x abcdef C-SPC C-b C-b x DEL

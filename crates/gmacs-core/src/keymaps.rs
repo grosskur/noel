@@ -556,6 +556,15 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     ] {
         bind(km, apropos, k, c);
     }
+    // hi-lock-mode's keys, once a highlighting command has turned it on.
+    let hi_lock = km.create("hi-lock-map", None);
+    for (k, c) in [
+        ("C-x w h", "highlight-regexp"),
+        ("C-x w .", "highlight-symbol-at-point"),
+        ("C-x w r", "unhighlight-regexp"),
+    ] {
+        bind(km, hi_lock, k, c);
+    }
     let comps = km.create("completion-list-mode-map", Some(special));
     for (k, c) in [
         ("RET", "choose-completion"),
@@ -570,9 +579,18 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     global
 }
 
-/// The keymap of a minor mode buffer `b` has on: diff-mode's keys in a
-/// read-only diff (`diff-mode-read-only`).
-pub fn minor_mode_map(ed: &Editor, b: BufferId) -> Option<KeymapId> {
+/// The keymaps of the minor modes buffer `b` has on: hi-lock-mode's,
+/// and diff-mode's keys in a read-only diff (`diff-mode-read-only`).
+pub fn minor_mode_maps(ed: &Editor, b: BufferId) -> Vec<KeymapId> {
+    let mut maps = Vec::new();
+    if ed.buf(b).hi_lock.mode {
+        maps.extend(ed.keymaps.by_name("hi-lock-map"));
+    }
+    maps.extend(minor_mode_map(ed, b));
+    maps
+}
+
+fn minor_mode_map(ed: &Editor, b: BufferId) -> Option<KeymapId> {
     let b = ed.buf(b);
     if b.mode == Mode::Lang(gmacs_syntax::Lang::Diff) && b.is_read_only() {
         return ed.keymaps.by_name("diff-mode-shared-map");

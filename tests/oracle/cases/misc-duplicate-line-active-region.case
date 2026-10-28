@@ -1,0 +1,6 @@
+# duplicate-line with an active region
+--- file t.txt
+<point>abc
+def
+--- keys
+C-SPC C-n M-x duplicate-line RET
