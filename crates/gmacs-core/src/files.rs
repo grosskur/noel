@@ -340,6 +340,11 @@ pub fn check_all_changed_on_disk(ed: &mut Editor) {
 }
 
 pub fn check_changed_on_disk(ed: &mut Editor, b: BufferId) {
+    // With auto-revert, rereading it instead.
+    if ed.get::<s::GlobalAutoRevertMode>() {
+        crate::commands::autorevert::auto_revert_buffer(ed, b);
+        return;
+    }
     if changed_on_disk(ed, b) && !ed.buf(b).is_modified() {
         let name = ed.buf(b).name.clone();
         ed.message(format!(

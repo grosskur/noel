@@ -2,6 +2,7 @@
 
 pub mod align;
 pub mod apropos;
+pub mod autorevert;
 pub mod buffers;
 pub mod comment;
 pub mod control;
@@ -45,6 +46,7 @@ pub fn register_all(c: &mut Commands) {
         control::commands(),
         fileloop::commands(),
         align::commands(),
+        autorevert::commands(),
         tabify::commands(),
         hilock::commands(),
         files::commands(),

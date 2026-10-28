@@ -1,0 +1,18 @@
+{
+  "buffer": "t.txt",
+  "text": "abc\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Global Auto-Revert mode enabled",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*",
+    "*Shell Command Output*"
+  ],
+  "files": {},
+  "minibuffer": null
+}

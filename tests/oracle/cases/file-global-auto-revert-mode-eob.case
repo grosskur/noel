@@ -1,0 +1,5 @@
+# global-auto-revert-mode keeps point at the end of a buffer that grows
+--- file t.txt
+<point>abc
+--- keys
+M-> M-! printf SPC 'abc\\nmore\\n' SPC > SPC t.txt RET M-x global-auto-revert-mode RET

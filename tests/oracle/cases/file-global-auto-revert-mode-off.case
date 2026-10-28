@@ -1,0 +1,5 @@
+# M-x global-auto-revert-mode twice turns it off
+--- file t.txt
+<point>abc
+--- keys
+M-x global-auto-revert-mode RET M-x global-auto-revert-mode RET

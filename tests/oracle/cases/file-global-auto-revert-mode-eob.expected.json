@@ -1,0 +1,20 @@
+{
+  "buffer": "t.txt",
+  "text": "abc\\nmore\\n",
+  "point": 12,
+  "mark": 1,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Reverting buffer ‘t.txt’",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*",
+    "*Shell Command Output*"
+  ],
+  "files": {
+    "t.txt": "abc\\nmore\\n"
+  },
+  "minibuffer": null
+}

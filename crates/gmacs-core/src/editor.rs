@@ -141,6 +141,8 @@ pub struct Clock {
     pub next_time_update: Instant,
     pub last_input: Instant,
     pub input_events_since_auto_save: u64,
+    /// When `global-auto-revert-mode` next looks at the files.
+    pub next_auto_revert: Instant,
 }
 
 pub struct Editor {
@@ -373,6 +375,7 @@ impl Editor {
                 next_time_update: Instant::now(),
                 last_input: Instant::now(),
                 input_events_since_auto_save: 0,
+                next_auto_revert: Instant::now(),
             },
             last_command: None,
             this_command: None,
@@ -1214,6 +1217,9 @@ impl Editor {
         if timeout > 0 && crate::files::any_needs_auto_save(self) {
             add(self.clock.last_input + Duration::from_secs(timeout as u64));
         }
+        if self.get::<s::GlobalAutoRevertMode>() {
+            add(self.clock.next_auto_revert);
+        }
         d
     }
 
@@ -1252,6 +1258,9 @@ impl Editor {
         if timeout > 0 && now >= self.clock.last_input + Duration::from_secs(timeout as u64) {
             crate::files::do_auto_save(self, false);
             self.clock.last_input = now;
+        }
+        if self.get::<s::GlobalAutoRevertMode>() && now >= self.clock.next_auto_revert {
+            crate::commands::autorevert::auto_revert_buffers(self);
         }
     }
 

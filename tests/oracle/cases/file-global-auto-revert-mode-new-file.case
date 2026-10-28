@@ -1,0 +1,5 @@
+# global-auto-revert-mode rereads a new file's buffer once the file appears
+--- file t.txt
+<point>abc
+--- keys
+C-x C-f u.txt RET M-! printf SPC 'new\\n' SPC > SPC u.txt RET M-x global-auto-revert-mode RET

@@ -1,0 +1,5 @@
+# global-auto-revert-mode rereads a buffer whose file changed
+--- file t.txt
+a<point>bc
+--- keys
+M-! printf SPC 'abc\\nnew\\n' SPC > SPC t.txt RET M-x global-auto-revert-mode RET

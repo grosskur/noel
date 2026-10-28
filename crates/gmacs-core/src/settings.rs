@@ -328,6 +328,12 @@ define_settings! {
         "Input events between auto-saves; 0 disables auto-saving by count.";
     AutoSaveTimeout: "auto-save-timeout", NAT, Global, Value::Int(30),
         "Seconds of idle time before auto-saving.";
+    GlobalAutoRevertMode: "global-auto-revert-mode", Kind::Bool, Global, Value::Bool(false),
+        "Whether a file buffer is reread when its file changes on disk, if it isn't modified (`M-x global-auto-revert-mode').";
+    AutoRevertInterval: "auto-revert-interval", Kind::Int { min: 1, max: 86400 }, Global, Value::Int(5),
+        "Seconds between `global-auto-revert-mode''s checks of the files.";
+    AutoRevertVerbose: "auto-revert-verbose", Kind::Bool, Global, Value::Bool(true),
+        "Whether reverting a buffer automatically says so.";
     AutoSaveDefault: "auto-save-default", Kind::Bool, Global, Value::Bool(true),
         "Whether file buffers are auto-saved.";
     FilePreciousFlag: "file-precious-flag", Kind::Bool, Global, Value::Bool(false),
@@ -453,6 +459,9 @@ typed! {
     RequireFinalNewline => bool,
     AutoSaveInterval => i64,
     AutoSaveTimeout => i64,
+    GlobalAutoRevertMode => bool,
+    AutoRevertInterval => i64,
+    AutoRevertVerbose => bool,
     AutoSaveDefault => bool,
     FilePreciousFlag => bool,
     LargeFileWarningThreshold => i64,

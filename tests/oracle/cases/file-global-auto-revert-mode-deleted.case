@@ -1,0 +1,5 @@
+# global-auto-revert-mode leaves a buffer whose file is gone
+--- file t.txt
+<point>abc
+--- keys
+M-! rm SPC t.txt RET M-x global-auto-revert-mode RET
