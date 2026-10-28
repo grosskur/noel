@@ -487,4 +487,19 @@ impl Editor {
             }
         }
     }
+
+    /// Hangs up on process `id` and forgets it without running its
+    /// sentinel, as killing its buffer does (`kill_buffer_processes`):
+    /// `SIGHUP` to its group while its output hasn't ended, even once it
+    /// has exited, for what it left running in the background.
+    pub fn hang_up_process(&mut self, id: ProcId) {
+        if let Some(p) = self.procs.procs.remove(&id) {
+            if !p.output_ended() {
+                signal_group(p.pgid, libc::SIGHUP);
+            }
+            if let Some(b) = self.buffers.get_mut(p.buffer) {
+                b.text.remove_marker(p.mark);
+            }
+        }
+    }
 }

@@ -561,6 +561,18 @@ pub fn no_upper_case(s: &str, regexp: bool) -> bool {
 mod tests {
     use super::*;
 
+    #[test]
+    fn general_categories() {
+        assert_eq!(general_category('a'), ("Ll", "Letter, Lowercase"));
+        assert_eq!(general_category('A').0, "Lu");
+        assert_eq!(general_category('7').0, "Nd");
+        assert_eq!(general_category(' ').0, "Zs");
+        assert_eq!(general_category('→').0, "Sm");
+        assert_eq!(general_category('€').0, "Sc");
+        assert_eq!(general_category('\u{e000}').0, "Co");
+        assert_eq!(general_category('\u{378}').0, "Cn");
+    }
+
     fn tr(p: &str) -> String {
         translate(p).unwrap().pattern
     }

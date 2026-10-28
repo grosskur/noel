@@ -1,0 +1,5 @@
+# Buffer menu x on a modified buffer answered no, then x again
+--- file t.txt
+abc
+--- keys
+x C-x C-f u.txt RET C-x C-b C-x o C-s t.txt RET C-a d x no RET x yes RET C-x o

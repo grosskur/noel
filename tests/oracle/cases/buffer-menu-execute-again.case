@@ -1,0 +1,5 @@
+# Buffer menu x answered n keeps the D mark, so x asks again
+--- file t.txt
+abc
+--- keys
+M-& sleep SPC 10 RET C-x C-b C-x o C-s Async RET C-a d x n x y C-x o

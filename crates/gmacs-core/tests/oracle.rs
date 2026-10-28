@@ -44,9 +44,11 @@ fn read_files(dir: &Path) -> BTreeMap<String, String> {
 /// What the oracle records, read from gmacs.
 fn snapshot(ed: &Editor, dir: &Path) -> Expected {
     let sub = |s: &str| s.replace(&dir.to_string_lossy().into_owned(), "<dir>");
+    // `minibuffer-selected-window`, which is nil unless the minibuffer's
+    // window is selected.
     let win = match &ed.mini {
-        Some(m) => m.selected_window,
-        None => ed.selected,
+        Some(m) if ed.selected == ed.mini_window => m.selected_window,
+        _ => ed.selected,
     };
     let b = ed.win(win).buffer;
     let buf = ed.buf(b);

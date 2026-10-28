@@ -1,0 +1,21 @@
+{
+  "buffer": "c.txt",
+  "text": "one\ntwo\nthree\nfour\nfive\nsix\n",
+  "point": 20,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "c.txt",
+    "p.diff",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "p.diff": "Index: sub/c.txt\n===================================================================\n=-- c.txt\t(revision 1)\n+++ c.txt\t(working copy)\n@@ -1,2 +1,2 @@\n-one\n+ONE\n two\n@@ -5,2 +5,2 @@\n-five\n+FIVE\n six\n",
+    "sub/c.txt": "one\ntwo\nthree\nfour\nfive\nsix\n"
+  },
+  "minibuffer": null
+}

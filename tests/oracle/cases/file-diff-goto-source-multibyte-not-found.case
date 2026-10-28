@@ -1,0 +1,11 @@
+# C-c C-c where the hunk's text isn't found, in a file with multibyte text
+--- file p.diff
+diff -u a/t.txt b/t.txt
+@@ -1,1 +1,1 @@
+-abc
++abX
+--- mode diff-mode
+--- file t.txt
+é
+--- keys
+C-n C-n C-n C-f C-f C-c C-c

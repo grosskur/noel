@@ -1,0 +1,21 @@
+{
+  "buffer": "t.txt",
+  "text": "zero\none\n\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\neleven\n",
+  "point": 10,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "p.diff",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "p.diff": "diff -u a/t.txt b/t.txt\n@@ -1,4 +1,4 @@\n one\n\n-two\n+2\n three\n@@ -10,2 +10,2 @@\n-ten\n+10\n eleven\n",
+    "t.txt": "zero\none\n\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\neleven\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,24 @@
+# C-c C-c on the second hunk of an svn diff whose Index: names a subdirectory
+--- file p.diff
+Index: sub/c.txt
+===================================================================
+=-- c.txt	(revision 1)
++++ c.txt	(working copy)
+@@ -1,2 +1,2 @@
+-one
++ONE
+ two
+@@ -5,2 +5,2 @@
+-five
++FIVE
+ six
+--- mode diff-mode
+--- file sub/c.txt
+one
+two
+three
+four
+five
+six
+--- keys
+M-% =-- RET --- RET ! M-< C-s +FIVE RET C-a C-c C-c

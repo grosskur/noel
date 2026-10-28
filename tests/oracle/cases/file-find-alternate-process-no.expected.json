@@ -1,0 +1,21 @@
+{
+  "buffer": "*Async Shell Command*",
+  "text": "",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Aborted",
+  "buffers": [
+    "*Async Shell Command*",
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "alpha\n",
+    "u.txt": "beta\n"
+  },
+  "minibuffer": null
+}

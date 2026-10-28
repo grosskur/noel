@@ -1,0 +1,23 @@
+{
+  "buffer": "real.txt",
+  "text": "one\ntwo\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [
+    "gone.txt"
+  ],
+  "message": null,
+  "buffers": [
+    "real.txt",
+    "p.diff",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "p.diff": "diff -u a/gone.txt b/gone.txt\n@@ -1,2 +1,2 @@\n-one\n+ONE\n two\n",
+    "real.txt": "one\ntwo\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,30 @@
+# C-c C-c after an empty context line, as whitespace-stripping tools leave
+--- file p.diff
+diff -u a/t.txt b/t.txt
+@@ -1,4 +1,4 @@
+ one
+
+-two
++2
+ three
+@@ -10,2 +10,2 @@
+-ten
++10
+ eleven
+--- mode diff-mode
+--- file t.txt
+zero
+one
+
+two
+three
+four
+five
+six
+seven
+eight
+nine
+ten
+eleven
+--- keys
+C-n C-n C-n C-n C-n C-c C-c

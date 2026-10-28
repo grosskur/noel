@@ -271,13 +271,27 @@ pub fn switch_to_buffer_other_window(ed: &mut Editor, _arg: PrefixArg) -> CmdRes
 /// Kills buffer `b` after confirmation; returns false if the user said
 /// no.
 pub fn kill_buffer_confirmed(ed: &mut Editor, b: BufferId) -> Result<bool, CmdError> {
-    // `process-kill-buffer-query-function`, which Emacs asks first.
+    if !kill_buffer_query(ed, b)? {
+        return Ok(false);
+    }
+    kill_buffer_asking_if_modified(ed, b)
+}
+
+/// Whether `b` may be killed, as `kill-buffer-query-functions` say, which
+/// Emacs runs first: only `process-kill-buffer-query-function`, which
+/// asks about a running process.
+pub fn kill_buffer_query(ed: &mut Editor, b: BufferId) -> Result<bool, CmdError> {
     if ed.procs.for_buffer(b).is_some() {
         let name = crate::compile::mode::prin1_string(&ed.buf(b).name);
-        if !ed.y_or_n_p(&format!("Buffer {name} has a running process; kill it?"))? {
-            return Ok(false);
-        }
+        return ed.y_or_n_p(&format!("Buffer {name} has a running process; kill it?"));
     }
+    Ok(true)
+}
+
+/// Kills `b`, asking first if it is a modified file buffer, as
+/// `kill-buffer` does after its query functions; returns false if the
+/// user said no.
+pub fn kill_buffer_asking_if_modified(ed: &mut Editor, b: BufferId) -> Result<bool, CmdError> {
     if ed.buf(b).is_file_buffer() && ed.buf(b).is_modified() {
         // `read-multiple-choice` in its long form, which Emacs 30.1 uses
         // unless `use-short-answers` is set.
@@ -311,7 +325,8 @@ pub fn kill_buffer_internal(ed: &mut Editor, b: BufferId) {
     if b == ed.minibuffer || !ed.buffers.contains_key(b) {
         return;
     }
-    // Its processes die with it, as Emacs's `kill_buffer_processes` has it.
+    // Its processes are hung up on, as Emacs's `kill_buffer_processes`
+    // has it.
     let procs: Vec<_> = ed
         .procs
         .procs
@@ -320,7 +335,7 @@ pub fn kill_buffer_internal(ed: &mut Editor, b: BufferId) {
         .map(|p| p.id)
         .collect();
     for id in procs {
-        ed.delete_process(id);
+        ed.hang_up_process(id);
     }
     ed.check_markers(b);
     crate::files::delete_auto_save(ed, b);
@@ -754,6 +769,9 @@ pub fn menu_execute(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let Some(m) = ed.buf(menu).menu.clone() else {
         return Ok(());
     };
+    // A buffer not killed after all keeps its mark, so that `x` asks
+    // again.
+    let mut kept = Vec::new();
     for (b, mark) in m.entries.iter().zip(m.marks.iter()) {
         if !ed.buffers.contains_key(*b) {
             continue;
@@ -762,14 +780,16 @@ pub fn menu_execute(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             'S' => {
                 ed.with_buffer(*b, |ed| crate::commands::files::save_buffer_impl(ed, *b))?;
             }
-            'D' => {
-                kill_buffer_confirmed(ed, *b)?;
-            }
+            'D' if !kill_buffer_confirmed(ed, *b)? => kept.push(*b),
             _ => {}
         }
     }
     if let Some(mm) = ed.buf_mut(menu).menu.as_mut() {
-        mm.marks.iter_mut().for_each(|c| *c = ' ');
+        for (b, c) in mm.entries.iter().zip(mm.marks.iter_mut()) {
+            if !kept.contains(b) {
+                *c = ' ';
+            }
+        }
     }
     refresh_menu(ed, menu, m.files_only, None);
     Ok(())

@@ -1,0 +1,14 @@
+# C-c C-c for a line past the end of a file with no final newline: the
+# end of the buffer
+--- file p.diff
+diff -u a/t.txt b/t.txt
+@@ -9,1 +9,1 @@
+-nine
++NINE
+--- mode diff-mode
+--- file t.txt
+one
+two
+three<eof>
+--- keys
+C-n C-n C-n C-f C-c C-c

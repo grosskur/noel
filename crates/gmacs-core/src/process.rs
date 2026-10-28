@@ -112,6 +112,11 @@ impl Process {
     pub fn running(&self) -> bool {
         self.status.is_none()
     }
+
+    /// Whether its output has ended: nothing it started holds the pipe.
+    pub fn output_ended(&self) -> bool {
+        self.eof
+    }
 }
 
 /// What a process's threads report.

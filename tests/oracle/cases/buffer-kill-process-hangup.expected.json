@@ -1,0 +1,21 @@
+{
+  "buffer": "t.txt",
+  "text": "alpha\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "(Shell command succeeded with no output)",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*",
+    "*Shell Command Output*"
+  ],
+  "files": {
+    "sig.txt": "hup\n",
+    "t.txt": "alpha\n"
+  },
+  "minibuffer": null
+}

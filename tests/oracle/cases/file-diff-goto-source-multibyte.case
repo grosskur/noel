@@ -1,0 +1,15 @@
+# C-c C-c on a line with multibyte text, found two lines down
+--- file p.diff
+diff -u a/t.txt b/t.txt
+@@ -1,2 +1,2 @@
+ éé one
+-ñ two
++ñ TWO
+--- mode diff-mode
+--- file t.txt
+zero
+zero
+éé one
+ñ two
+--- keys
+C-n C-n C-n C-n C-e C-b C-c C-c

@@ -1,0 +1,24 @@
+{
+  "buffer": "*Completions*",
+  "text": "Type M-RET on a completion to select it.\nType M-<down> or M-<up> to move point between completions.\n\n2 possible completions:\n*Messages*\n*scratch*",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "[g is undefined]",
+  "buffers": [
+    "*Completions*",
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "abc\n"
+  },
+  "minibuffer": {
+    "prompt": "Switch to buffer (default *scratch*): ",
+    "contents": "*",
+    "point": 2
+  }
+}

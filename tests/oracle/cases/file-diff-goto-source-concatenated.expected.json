@@ -1,0 +1,22 @@
+{
+  "buffer": "a.txt",
+  "text": "zero\none\ntwo\n",
+  "point": 10,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.txt",
+    "p.diff",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.txt": "zero\none\ntwo\n",
+    "b.txt": "x\n",
+    "p.diff": "=-- a.txt\t2024-01-01 00:00:00.000000000 +0000\n+++ a.txt\t2024-01-02 00:00:00.000000000 +0000\n@@ -1,2 +1,2 @@\n one\n-two\n+TWO\n=-- b.txt\t2024-01-01 00:00:00.000000000 +0000\n+++ b.txt\t2024-01-02 00:00:00.000000000 +0000\n@@ -1,1 +1,1 @@\n-x\n+y\n"
+  },
+  "minibuffer": null
+}

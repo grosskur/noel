@@ -749,7 +749,9 @@ impl Editor {
     pub fn message(&mut self, msg: impl Into<String>) {
         let msg = msg.into();
         self.log_message(&msg);
-        if self.mini.is_some() && self.in_minibuffer() {
+        // While a minibuffer is active, from whichever window, it shows
+        // the message after its text (`set-minibuffer-message`).
+        if self.mini.is_some() {
             let timeout = self.get::<s::MinibufferMessageTimeout>() as u64;
             self.echo.minibuffer_message = Some((
                 format!(" [{msg}]"),
@@ -1229,10 +1231,18 @@ impl Editor {
             && let Some(m) = &self.mini
         {
             maps.push(m.keymap);
+            maps.push(self.global_map);
         } else {
-            maps.extend(crate::keymaps::minor_mode_map(self));
-            maps.extend(crate::keymaps::mode_map(self, self.cur().mode));
+            maps.extend(self.buffer_keymaps(self.current));
         }
+        maps
+    }
+
+    /// The keymaps of buffer `b`'s modes, then the global map.
+    pub fn buffer_keymaps(&self, b: BufferId) -> Vec<KeymapId> {
+        let mut maps = Vec::new();
+        maps.extend(crate::keymaps::minor_mode_map(self, b));
+        maps.extend(crate::keymaps::mode_map(self, self.buf(b).mode));
         maps.push(self.global_map);
         maps
     }

@@ -1,0 +1,21 @@
+{
+  "buffer": "t.txt",
+  "text": "zero\none\ntwo\nthree\n",
+  "point": 14,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "p.diff",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "p.diff": "From 1 Mon Sep 17 00:00:00 2001\nSubject: [PATCH] x\n\ndiff --git a/t.txt b/t.txt\nindex 111..222 100644\n=-- a/t.txt\n+++ b/t.txt\n@@ -1,3 +1,3 @@\n one\n-two\n+2\n three\n-- \n2.39.0\n\n",
+    "t.txt": "zero\none\ntwo\nthree\n"
+  },
+  "minibuffer": null
+}

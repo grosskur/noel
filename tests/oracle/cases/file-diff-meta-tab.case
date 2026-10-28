@@ -1,0 +1,12 @@
+# M-TAB in a writable diff goes to the next hunk
+--- file p.diff
+diff -u a/t.txt b/t.txt
+@@ -1,1 +1,1 @@
+-one
++ONE
+@@ -5,1 +5,1 @@
+-five
++FIVE
+--- mode diff-mode
+--- keys
+C-n C-n M-TAB

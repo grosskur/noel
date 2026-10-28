@@ -1090,8 +1090,8 @@ pub fn completions_buffer_text(
         line.push_str(&s);
         column += colwidth * length.div_ceil(colwidth).max(1);
     }
+    // Lines end only before the next.
     out.push_str(line.trim_end());
-    out.push('\n');
     out
 }
 

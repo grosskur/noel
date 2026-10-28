@@ -1,0 +1,5 @@
+# g in *Completions* is undefined: there's nothing to make again
+--- file t.txt
+abc
+--- keys
+C-x b * TAB C-x o C-x o g

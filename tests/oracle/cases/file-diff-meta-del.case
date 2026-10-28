@@ -1,0 +1,10 @@
+# M-DEL in a writable diff scrolls down, as DEL does in a read-only one
+--- file p.diff
+diff -u a/t.txt b/t.txt
+@@ -1,2 +1,2 @@
+ one
+-two<point>
++TWO
+--- mode diff-mode
+--- keys
+M-DEL

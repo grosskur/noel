@@ -1,0 +1,25 @@
+# C-c C-c in a format-patch with a signature, not applied, offset
+--- file p.diff
+From 1 Mon Sep 17 00:00:00 2001
+Subject: [PATCH] x
+
+diff --git a/t.txt b/t.txt
+index 111..222 100644
+=-- a/t.txt
++++ b/t.txt
+@@ -1,3 +1,3 @@
+ one
+-two
++2
+ three
+-- 
+2.39.0
+
+--- mode diff-mode
+--- file t.txt
+zero
+one
+two
+three
+--- keys
+M-% =-- RET --- RET ! M-< C-s +2 RET C-a C-c C-c

@@ -157,6 +157,9 @@ pub fn find_alternate_file(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         false,
         initial.as_deref(),
     )?;
+    if !buffers::kill_buffer_query(ed, cur)? {
+        return Err(CmdError::user("Aborted"));
+    }
     if ed.buf(cur).is_modified() && ed.buf(cur).file.is_some() {
         let q = format!(
             "Kill and replace buffer ‘{}’ without saving it?",
@@ -166,9 +169,9 @@ pub fn find_alternate_file(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             return Err(CmdError::user("Aborted"));
         }
     }
-    // Emacs kills the old buffer (asking again if it's modified), then
-    // visits the file.
-    if !buffers::kill_buffer_confirmed(ed, cur)? {
+    // Emacs kills the old buffer, asking again if it's modified but not
+    // running its query functions again, then visits the file.
+    if !buffers::kill_buffer_asking_if_modified(ed, cur)? {
         return Ok(());
     }
     let b = files::find_file_noselect(ed, &path)?;

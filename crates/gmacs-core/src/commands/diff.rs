@@ -270,18 +270,171 @@ fn unified_header_end(line: &str) -> Option<usize> {
     Some(4 + a + 2 + b + 3)
 }
 
-/// The end of the hunk whose header starts at `start`: the start of the
-/// first line after it that isn't a context, added, removed or
-/// "\ No newline" line.
+/// The end of the hunk whose header starts at `start` (`diff-end-of-hunk`):
+/// after as many old and new lines as the header counts, an empty line
+/// counting as context; or, if it has no old count, at the first line
+/// that can't be in a hunk, or a file's header, before any empty lines.
 fn hunk_end(t: &gmacs_text::Text, start: usize) -> usize {
-    let mut pos = t.eol(start) + 1;
+    let header = t.slice_string(start..t.eol(start));
+    // The header's match ends at its second `@@`.
+    let after = start + unified_header_end(&header).unwrap_or(header.len());
+    match hunk_counts(&header) {
+        Some((old, new)) => counted_end(t, after, '-', old).max(counted_end(t, after, '+', new)),
+        None => scanned_end(t, next_line(t, start)),
+    }
+}
+
+/// The start of the line after `pos`'s, or the end of the text.
+fn next_line(t: &gmacs_text::Text, pos: usize) -> usize {
+    (t.eol(pos) + 1).min(t.len())
+}
+
+/// A unified hunk header's counts of old and new lines, if it has the old
+/// one: `@@ -N,OLD +N[,NEW] @@`, `NEW` 1 if it isn't there.
+fn hunk_counts(header: &str) -> Option<(usize, usize)> {
+    let rest = header.strip_prefix("@@ -")?;
+    let (old, rest) = rest.split_once(" +")?;
+    let new = rest.split_once(" @@")?.0;
+    let count = |r: &str| r.split_once(',').and_then(|(_, n)| n.parse::<usize>().ok());
+    Some((count(old)?, count(new).unwrap_or(1)))
+}
+
+/// Where the `n` lines of one side end, searching from `from`, on the
+/// header: the line after the `n`th that starts with `side` or a space
+/// or is empty, and after a "\ No newline" line that follows it. Short
+/// of `n`, it is the line after the header. As Emacs's search leaves it,
+/// an empty line's match ends at the start of the next, which is the one
+/// whose end is then looked for.
+fn counted_end(t: &gmacs_text::Text, from: usize, side: char, n: usize) -> usize {
+    let mut at = from;
+    let mut pos = next_line(t, from);
+    for _ in 0..n {
+        loop {
+            match t.char_at(pos) {
+                Some(c) if c == side || c == ' ' || c == '\n' => break,
+                Some(_) => pos = next_line(t, pos),
+                None => return no_newline_end(t, from),
+            }
+        }
+        at = pos + 1;
+        pos = next_line(t, pos);
+    }
+    no_newline_end(t, at)
+}
+
+/// The start of the line after `pos`'s, or of the one after that if it is
+/// a "\ No newline" line (`(line-beginning-position (if (looking-at
+/// ".*\n\\\\") 3 2))`).
+fn no_newline_end(t: &gmacs_text::Text, pos: usize) -> usize {
+    let next = next_line(t, pos);
+    if t.eol(pos) < t.len() && t.char_at(next) == Some('\\') {
+        next_line(t, next)
+    } else {
+        next
+    }
+}
+
+/// The end of a hunk with no old count, from its first line: the first
+/// line that doesn't start with `-`, `+`, `#`, a space or `\`, and isn't
+/// empty, or that starts a file's header (`--- ` and `+++ ` lines, or
+/// `*** ` and `--- ` lines, then a hunk header); then before the empty
+/// lines before it, and in a git diff, before a `-- ` line before them.
+fn scanned_end(t: &gmacs_text::Text, body: usize) -> usize {
+    let line = |pos: usize| t.slice_string(pos..t.eol(pos));
+    let file_header = |pos: usize| {
+        let (a, b) = (next_line(t, pos), next_line(t, next_line(t, pos)));
+        let (l0, l1) = (line(pos), line(a));
+        let pair = (l0.len() > 4 && l0.starts_with("--- ") && l1.starts_with("+++ "))
+            || (l0.len() > 4 && l0.starts_with("*** ") && l1.starts_with("--- ") && l1.len() > 4);
+        pair && b < t.len() && unified_header_end(&line(b)).is_some()
+    };
+    let mut pos = body;
     while pos < t.len() {
         match t.char_at(pos) {
-            Some(' ' | '+' | '-' | '\\') => pos = t.eol(pos) + 1,
-            _ => return pos,
+            Some('-' | '+' | '#' | ' ' | '\\' | '\n') if !file_header(pos) => {
+                pos = next_line(t, pos)
+            }
+            _ => break,
         }
     }
-    t.len()
+    let mut end = pos.min(t.len());
+    // While the character before the one before is a newline.
+    while let Some(c) = t.char_before(end)
+        && t.char_before(end - c.len_utf8()) == Some('\n')
+    {
+        end -= c.len_utf8();
+    }
+    if end > 0 {
+        let prev = t.bol(end - 1);
+        let git = || (0..t.line_count()).any(|l| line(t.line_start(l)).starts_with("diff --git"));
+        if line(prev) == "-- " && git() {
+            return prev;
+        }
+    }
+    end
+}
+
+/// The hunk `diff-goto-source` is about (`diff-beginning-of-hunk`, trying
+/// harder): the one whose header point is on; the next one if point is in
+/// a file's header; or else the one before point, or the first.
+fn hunk_at(t: &gmacs_text::Text, pt: usize) -> Option<usize> {
+    let headers: Vec<usize> = hunk_headers(t).into_iter().map(|(s, _)| s).collect();
+    let bol = t.bol(pt);
+    let next = headers.iter().copied().find(|&s| s > bol);
+    if headers.contains(&bol) {
+        Some(bol)
+    } else if in_file_header(t, bol) {
+        next
+    } else {
+        headers.iter().rev().copied().find(|&s| s < bol).or(next)
+    }
+}
+
+/// Whether the line at `bol` is in a file's header (`diff--at-diff-header-p`):
+/// a file header ends within two lines of it, starting no earlier than the
+/// line before; or it is a line like `diff`, `index` or `Index:` that comes
+/// before one.
+fn in_file_header(t: &gmacs_text::Text, bol: usize) -> bool {
+    const JUNK: [&str; 9] = [
+        "Index: ",
+        "Prereq: ",
+        "====================",
+        "diff ",
+        "index ",
+        "deleted file mode",
+        "new file mode",
+        "new mode",
+        "old mode",
+    ];
+    let line_of = |l: usize| {
+        let s = t.line_start(l);
+        if s >= t.len() && l > 0 {
+            return None;
+        }
+        Some(t.slice_string(s..t.eol(s)))
+    };
+    let cur = t.line_of(bol);
+    let text = line_of(cur).unwrap_or_default();
+    if JUNK.iter().any(|j| text.starts_with(j)) || text.starts_with("=== modified file") {
+        return true;
+    }
+    // A file header (`diff-file-header-re`): `--- ` and `+++ ` lines, or
+    // `*** ` and `--- ` lines, or else another line of two characters or
+    // more that can't be in a hunk, then a hunk header; searched for from
+    // the line before, ending within three lines of it.
+    let base = cur.saturating_sub(1);
+    let header_at = |l: usize| line_of(l).is_some_and(|s| unified_header_end(&s).is_some());
+    (base..=base + 2).any(|s| {
+        let (Some(a), b) = (line_of(s), line_of(s + 1).unwrap_or_default()) else {
+            return false;
+        };
+        let pair = (a.len() > 4 && a.starts_with("--- ") && b.len() > 4 && b.starts_with("+++ "))
+            || (a.len() > 4 && a.starts_with("*** ") && b.len() > 4 && b.starts_with("--- "));
+        let other = a.chars().count() >= 2
+            && !a.starts_with(['-', '+', '!', '<', '>', '@', '*', ' '])
+            && !a.starts_with(|c: char| c.is_ascii_digit());
+        (pair && s + 2 <= base + 3 && header_at(s + 2)) || (other && header_at(s + 1))
+    })
 }
 
 // ----------------------------------------------------------------
@@ -296,16 +449,8 @@ pub fn diff_goto_source(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let other = !arg.is_none();
     let t = &ed.cur().text;
     let pt = ed.point();
-    let headers = hunk_headers(t);
-    // The hunk point is in, or else the next one, or the last.
-    let start = headers
-        .iter()
-        .rev()
-        .find(|&&(s, _)| s <= pt && pt < hunk_end(t, s))
-        .or_else(|| headers.iter().find(|&&(s, _)| s >= pt))
-        .or_else(|| headers.last())
-        .map(|&(s, _)| s)
-        .ok_or_else(|| CmdError::user("Can't find the beginning of the hunk"))?;
+    let start =
+        hunk_at(t, pt).ok_or_else(|| CmdError::user("Can't find the beginning of the hunk"))?;
     let hunk = t.slice_string(start..hunk_end(t, start));
     let offset = pt.saturating_sub(start);
     let line = t.slice_string(t.bol(pt)..t.eol(pt));
@@ -319,22 +464,29 @@ pub fn diff_goto_source(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let file = find_file_name(ed, start, other)?;
     let fb = crate::files::find_file_noselect(ed, &file)?;
     let ft = &ed.buf(fb).text;
-    let orig = ft.line_start(
-        target
-            .saturating_sub(1)
-            .min(ft.line_count().saturating_sub(1)),
-    );
-    let found = match find_text(ft, &src.0, orig) {
-        Some(r) => Some((r, &src, false)),
-        None => find_text(ft, &dst.0, orig).map(|r| (r, &dst, true)),
+    // `forward-line` from the start, which stops at the end.
+    let n = target.saturating_sub(1);
+    let orig = if n < ft.line_count() {
+        ft.line_start(n)
+    } else {
+        ft.len()
     };
-    let pos = match found {
-        Some((r, (_, off), _)) => r.start + off,
-        None => orig + src.1,
+    // The text as it is, on one side and then the other, and then ignoring
+    // whitespace.
+    let found = find_text(ft, &src.0, orig)
+        .map(|r| (r, &src))
+        .or_else(|| find_text(ft, &dst.0, orig).map(|r| (r, &dst)))
+        .or_else(|| find_approx_text(ft, &src.0, orig).map(|r| (r, &src)))
+        .or_else(|| find_approx_text(ft, &dst.0, orig).map(|r| (r, &dst)));
+    let (from, (text, off)) = match found {
+        Some((r, side)) => (r.start, side),
+        None => (orig, &src),
     };
+    // The offset in the hunk's text counts characters.
+    let chars = text[..*off].chars().count();
+    let pos = ft.chars_from(from).nth(chars).map_or(ft.len(), |(p, _)| p);
     let w = crate::commands::windows::pop_to_buffer_other_window(ed, fb);
     ed.select_window(w);
-    let pos = pos.min(ed.cur().len());
     ed.set_point(pos);
     Ok(())
 }
@@ -359,13 +511,31 @@ fn hunk_text(hunk: &str, dest: bool, offset: usize) -> (String, usize) {
         })
         .collect();
     let mut last = None;
-    for (i, &(start, l)) in lines.iter().enumerate() {
+    let mut i = 0;
+    while let Some(&(start, l)) = lines.get(i) {
+        i += 1;
         let first = l.chars().next();
         let within = at.is_none() && offset >= start && offset < start + l.len();
+        if first == Some('\n') {
+            // Emacs deletes an empty line's newline as a prefix, and then
+            // goes past the next line, joined to it, leaving it as it is.
+            if within {
+                at = Some(out.len());
+            }
+            if let Some(&(next, l)) = lines.get(i) {
+                if at.is_none() && offset >= next && offset < next + l.len() {
+                    at = Some(out.len() + offset - next);
+                }
+                out.push_str(l);
+                i += 1;
+            }
+            last = first;
+            continue;
+        }
         if first == Some(kill) || first == Some('\\') {
             // A "\ No newline at end of file" line also takes the newline
             // before it, on the side it is about.
-            let next = lines.get(i + 1).and_then(|(_, l)| l.chars().next());
+            let next = lines.get(i).and_then(|(_, l)| l.chars().next());
             if first == Some('\\')
                 && last != Some(kill)
                 && (next.is_none() || (last == Some('-') && next == Some('+')))
@@ -401,16 +571,93 @@ fn hunk_lines(hunk: &str) -> Option<(usize, usize)> {
 /// before it (`diff-find-text`).
 fn find_text(t: &gmacs_text::Text, text: &str, orig: usize) -> Option<std::ops::Range<usize>> {
     let re = gmacs_text::Regex::literal(text, true, false);
-    let forward = t.search_forward(&re, orig, t.len()).map(|m| m.range());
+    nearest(t, &re, text, orig)
+}
+
+/// The nearest occurrence of `text` to `orig` ignoring whitespace, as
+/// whole lines (`diff-find-approx-text`): its words, ignoring case, with
+/// spaces, tabs and newlines between them, before them from the start of
+/// a line, and after them to the end of one. None if the regexp is too
+/// big.
+fn find_approx_text(
+    t: &gmacs_text::Text,
+    text: &str,
+    orig: usize,
+) -> Option<std::ops::Range<usize>> {
+    let words: Vec<String> = text
+        .split([' ', '\x0c', '\t', '\n', '\r', '\x0b'])
+        .filter(|w| !w.is_empty())
+        .map(crate::isearch::regexp_quote)
+        .collect();
+    let pattern = format!("^[ \t\n]*{}[ \t\n]*\n", words.join("[ \t\n]+"));
+    let re = gmacs_text::Regex::new(&pattern, true).ok()?;
+    nearest(t, &re, text, orig)
+}
+
+/// The match of `re` nearest `orig`: the first after it, or the last
+/// before `orig` plus the length of `text`, whichever starts nearer.
+fn nearest(
+    t: &gmacs_text::Text,
+    re: &gmacs_text::Regex,
+    text: &str,
+    orig: usize,
+) -> Option<std::ops::Range<usize>> {
+    let forward = t.search_forward(re, orig, t.len()).map(|m| m.range());
+    // `(+ orig (length text))` counts characters.
     let back_from = t
-        .rope()
-        .floor_char_boundary((orig + text.len()).min(t.len()));
-    let back = t.search_backward(&re, back_from, 0).map(|m| m.range());
+        .chars_from(orig)
+        .nth(text.chars().count())
+        .map_or(t.len(), |(p, _)| p);
+    let back = t.search_backward(re, back_from, 0).map(|m| m.range());
+    // Distances in characters, the one back perhaps negative.
+    let at = |p: usize| t.char_index(p) as i64;
     match (forward, back) {
-        (Some(f), Some(b)) if f.start - orig > orig.saturating_sub(b.start) => Some(b),
+        (Some(f), Some(b)) if at(f.start) - at(orig) > at(orig) - at(b.start) => Some(b),
         (Some(f), _) => Some(f),
         (None, b) => b,
     }
+}
+
+/// The files given for hunks, by the names the hunks have, and the
+/// directory they were given in, for which they hold.
+#[derive(Clone, Debug, Default)]
+pub struct RememberedFiles {
+    dir: PathBuf,
+    files: Vec<(Vec<String>, PathBuf)>,
+}
+
+/// `to` with the change from `ancestor` to `from` made in it, or None
+/// (`diff-merge-strings`): for `b/foo`, `b/bar` and `/a/c/foo`,
+/// `/a/c/bar`. The part of `ancestor` that `from` changes, between the
+/// shortest prefix and then the longest middle they can share, is
+/// replaced in `to` where it is last.
+fn merge_strings(ancestor: &str, from: &str, to: &str) -> Option<String> {
+    let bounds: Vec<usize> = ancestor
+        .char_indices()
+        .map(|(i, _)| i)
+        .chain([ancestor.len()])
+        .collect();
+    for (k, &a) in bounds.iter().enumerate() {
+        for &m in bounds[k..].iter().rev() {
+            let (prefix, middle, suffix) = (&ancestor[..a], &ancestor[a..m], &ancestor[m..]);
+            if from.len() < prefix.len() + suffix.len()
+                || !from.starts_with(prefix)
+                || !from[prefix.len()..].ends_with(suffix)
+            {
+                continue;
+            }
+            let changed = &from[prefix.len()..from.len() - suffix.len()];
+            let Some(at) = to.rfind(middle) else {
+                continue;
+            };
+            return Some(format!(
+                "{}{changed}{}",
+                &to[..at],
+                &to[at + middle.len()..]
+            ));
+        }
+    }
+    None
 }
 
 /// The file the hunk starting at `start` is about (`diff-find-file-name`):
@@ -428,28 +675,30 @@ fn find_file_name(ed: &mut Editor, start: usize, old: bool) -> Result<PathBuf, C
     let name = |s: &str| s.split('\t').next().unwrap_or("").to_string();
     let first = t.line_of(start);
     let mut names: Vec<String> = Vec::new();
-    // `Index:`, back to the previous hunk.
-    if !old {
-        let index = (0..first)
-            .rev()
-            .map(line)
-            .take_while(|l| !l.starts_with("@@"))
-            .find_map(|l| l.strip_prefix("Index: ").map(str::to_string));
-        names.extend(index);
-    }
     // The file's header, and the `diff` line from where it, or the hunk,
     // is.
     let mut from = first;
+    let mut header = Vec::new();
     for l in (1..first).rev() {
         if let Some(new) = line(l).strip_prefix("+++ ")
             && let Some(prev) = line(l - 1).strip_prefix("--- ").map(str::to_string)
         {
             let (o, n) = (name(&prev), name(new));
-            names.extend(if old { [o, n] } else { [n, o] });
+            header.extend(if old { [o, n] } else { [n, o] });
             from = l - 1;
             break;
         }
     }
+    // `Index:`, back from the header to the hunk before it.
+    if !old {
+        let index = (0..from)
+            .rev()
+            .map(line)
+            .take_while(|l| unified_header_end(l).is_none())
+            .find_map(|l| l.strip_prefix("Index: ").map(str::to_string));
+        names.extend(index);
+    }
+    names.extend(header);
     let diff_line = (0..from).rev().map(line).find(|l| l.starts_with("diff "));
     if let Some(d) = diff_line {
         let files: Vec<&str> = d["diff ".len()..]
@@ -458,6 +707,31 @@ fn find_file_name(ed: &mut Editor, start: usize, old: bool) -> Result<PathBuf, C
             .collect();
         if let [a, b] = files[..] {
             names.extend(if old { [a, b] } else { [b, a] }.map(str::to_string));
+        }
+    }
+    // What was given for these names, or else for others, the change in
+    // the name made in what was given then, if that is a file.
+    let b = ed.current;
+    if ed.buf(b).diff_files.dir != dir {
+        ed.buf_mut(b).diff_files = RememberedFiles {
+            dir: dir.clone(),
+            files: Vec::new(),
+        };
+    }
+    let remembered = &ed.buf(b).diff_files.files;
+    if let Some((_, f)) = remembered.iter().find(|(n, _)| *n == names) {
+        return Ok(f.clone());
+    }
+    for (n, f) in remembered {
+        let merged = n
+            .first()
+            .zip(names.first())
+            .and_then(|(a, from)| merge_strings(a, from, &f.to_string_lossy()))
+            .map(|m| dir.join(m));
+        if let Some(m) = merged
+            && m.exists()
+        {
+            return Ok(m);
         }
     }
     let mut tries = names.clone();
@@ -476,7 +750,13 @@ fn find_file_name(ed: &mut Editor, start: usize, old: bool) -> Result<PathBuf, C
     let parent = guess.parent().map(Path::to_path_buf);
     let initial = guess.file_name().map(|f| f.to_string_lossy().into_owned());
     let prompt = format!("Use file {}: ", guess.display());
-    ed.read_file_name(&prompt, parent, Some(guess), true, initial.as_deref())
+    let file = ed.read_file_name(&prompt, parent, Some(guess), true, initial.as_deref())?;
+    // Latest first, as Emacs pushes them.
+    ed.buf_mut(b)
+        .diff_files
+        .files
+        .insert(0, (names, file.clone()));
+    Ok(file)
 }
 
 pub fn diff_hunk_next(ed: &mut Editor, arg: PrefixArg) -> CmdResult {

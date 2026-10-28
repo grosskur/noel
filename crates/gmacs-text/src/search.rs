@@ -28,9 +28,11 @@ impl Regex {
     }
 
     /// A literal string. With `lax_whitespace`, a run of spaces matches
-    /// any run of spaces and tabs.
+    /// any run of spaces and tabs. Its automaton has no size limit, as
+    /// the literal's size bounds it: a long one, like a big yank searched
+    /// for, still compiles.
     pub fn literal(s: &str, case_fold: bool, lax_whitespace: bool) -> Regex {
-        Regex::compile(&literal(s, lax_whitespace), case_fold)
+        Regex::build(&literal(s, lax_whitespace), case_fold, false)
             .expect("an escaped literal always compiles")
     }
 
@@ -62,12 +64,22 @@ impl Regex {
     }
 
     fn compile(pattern: &str, case_fold: bool) -> Result<Regex, RegexError> {
+        Regex::build(pattern, case_fold, true)
+    }
+
+    /// Compiles a pattern, its automaton's size limited with `limited`.
+    fn build(pattern: &str, case_fold: bool, limited: bool) -> Result<Regex, RegexError> {
         let pattern = if case_fold {
             format!("(?i:{pattern})")
         } else {
             pattern.to_string()
         };
-        meta::Regex::new(&pattern)
+        let mut builder = meta::Regex::builder();
+        if !limited {
+            builder.configure(meta::Regex::config().nfa_size_limit(None));
+        }
+        builder
+            .build(&pattern)
             .map(|re| Regex { re })
             .map_err(|e| RegexError {
                 message: format!("Invalid regexp: {e}"),
@@ -335,17 +347,20 @@ mod separated_tests {
 }
 
 #[cfg(test)]
-mod category_tests {
+mod big_literal_tests {
+    use super::*;
+
     #[test]
-    fn general_categories() {
-        use crate::regex::general_category;
-        assert_eq!(general_category('a'), ("Ll", "Letter, Lowercase"));
-        assert_eq!(general_category('A').0, "Lu");
-        assert_eq!(general_category('7').0, "Nd");
-        assert_eq!(general_category(' ').0, "Zs");
-        assert_eq!(general_category('→').0, "Sm");
-        assert_eq!(general_category('€').0, "Sc");
-        assert_eq!(general_category('\u{e000}').0, "Co");
-        assert_eq!(general_category('\u{378}').0, "Cn");
+    fn a_long_literal_compiles_and_is_found() {
+        // 200 KB, which ignoring case is past the default automaton limit.
+        let lines: String = (1..=8000)
+            .map(|i| format!("line {i} of the big hunk\n"))
+            .collect();
+        assert!(Regex::compile(&literal(&lines, false), true).is_err());
+        let re = Regex::literal(&lines, true, false);
+        let text = Text::from_str(&format!("zero\n{}end\n", lines.to_uppercase()));
+        let found = |m: Option<Match>| m.map(|m| m.start());
+        assert_eq!(found(text.search_forward(&re, 0, text.len())), Some(5));
+        assert_eq!(found(text.search_backward(&re, text.len(), 0)), Some(5));
     }
 }

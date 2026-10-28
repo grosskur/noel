@@ -2,7 +2,7 @@
 //! bindings for the commands gmacs has. Comments name where Emacs defines
 //! each group.
 
-use crate::buffer::Mode;
+use crate::buffer::{BufferId, Mode};
 use crate::command::Commands;
 use crate::editor::Editor;
 use crate::keymap::{KeymapId, Keymaps};
@@ -442,7 +442,7 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     // Special modes (lisp/simple.el `special-mode-map`, help-mode.el,
     // buff-menu.el, simple.el `completion-list-mode-map`).
     let special = km.create("special-mode-map", None);
-    for (k, c) in [
+    let special_keys = [
         ("q", "quit-window"),
         ("SPC", "scroll-up-command"),
         ("S-SPC", "scroll-down-command"),
@@ -453,7 +453,8 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("<", "beginning-of-buffer"),
         ("-", "negative-argument"),
         ("g", "revert-buffer"),
-    ] {
+    ];
+    for (k, c) in special_keys {
         bind(km, special, k, c);
     }
     for d in 0..=9 {
@@ -514,7 +515,7 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     }
     // diff-mode's keys in a read-only buffer, such as `*Diff*`.
     let diff = km.create("diff-mode-shared-map", Some(special));
-    for (k, c) in [
+    let diff_keys = [
         ("n", "diff-hunk-next"),
         ("p", "diff-hunk-prev"),
         ("TAB", "diff-hunk-next"),
@@ -522,19 +523,19 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("g", "revert-buffer"),
         ("RET", "diff-goto-source"),
         ("o", "diff-goto-source"),
-    ] {
+    ];
+    for (k, c) in diff_keys {
         bind(km, diff, k, c);
     }
-    // diff-mode's keys in any diff: the read-only ones with Meta.
+    // diff-mode's keys in any diff: the read-only ones and special-mode's
+    // with Meta, but for those that would hide useful global ones.
+    // (`M--`, `M-<` and `M->` are the global ones anyway.)
     let diff_mode = km.create("diff-mode-map", None);
-    for (k, c) in [
-        ("C-c C-c", "diff-goto-source"),
-        ("M-n", "diff-hunk-next"),
-        ("M-p", "diff-hunk-prev"),
-        ("M-RET", "diff-goto-source"),
-        ("M-o", "diff-goto-source"),
-    ] {
-        bind(km, diff_mode, k, c);
+    bind(km, diff_mode, "C-c C-c", "diff-goto-source");
+    for (k, c) in special_keys.into_iter().chain(diff_keys) {
+        if !["A", "r", "R", "g", "q", "W", "z"].contains(&k) {
+            bind(km, diff_mode, &format!("M-{k}"), c);
+        }
     }
     let apropos = km.create("apropos-mode-map", Some(special));
     for (k, c) in [
@@ -550,16 +551,18 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("q", "quit-window"),
         ("n", "next-line"),
         ("p", "previous-line"),
+        // There's nothing to make again.
+        ("g", "undefined"),
     ] {
         bind(km, comps, k, c);
     }
     global
 }
 
-/// The keymap of a minor mode the current buffer has on: diff-mode's
-/// keys in a read-only diff (`diff-mode-read-only`).
-pub fn minor_mode_map(ed: &Editor) -> Option<KeymapId> {
-    let b = ed.cur();
+/// The keymap of a minor mode buffer `b` has on: diff-mode's keys in a
+/// read-only diff (`diff-mode-read-only`).
+pub fn minor_mode_map(ed: &Editor, b: BufferId) -> Option<KeymapId> {
+    let b = ed.buf(b);
     if b.mode == Mode::Lang(gmacs_syntax::Lang::Diff) && b.is_read_only() {
         return ed.keymaps.by_name("diff-mode-shared-map");
     }

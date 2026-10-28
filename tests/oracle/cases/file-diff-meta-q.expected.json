@@ -1,0 +1,19 @@
+{
+  "buffer": "p.diff",
+  "text": "diff -u a/t.txt b/t.txt @@ -1,2 +1,2 @@ one -two +TWO\n",
+  "point": 41,
+  "mark": 1,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "p.diff",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "p.diff": "diff -u a/t.txt b/t.txt\n@@ -1,2 +1,2 @@\n one\n-two\n+TWO\n"
+  },
+  "minibuffer": null
+}

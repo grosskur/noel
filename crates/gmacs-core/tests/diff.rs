@@ -229,3 +229,25 @@ fn goto_source_asks_for_a_file_it_cant_find() {
         )
     );
 }
+
+#[test]
+fn goto_source_finds_a_big_hunk() {
+    // Too big for an oracle case to keep: a hunk adding 8000 lines (200
+    // KB), which ignoring case are past the search automaton's default
+    // limit. Emacs 30.1 finds them, after the line they follow.
+    let lines: String = (1..=8000)
+        .map(|i| format!("line {i} of the big hunk\n"))
+        .collect();
+    let added: String = lines.lines().map(|l| format!("+{l}\n")).collect();
+    let h = Harness::new()
+        .file(
+            "p.diff",
+            &format!("diff -u a/t.txt b/t.txt\n@@ -1,1 +1,8001 @@\n zero\n{added}"),
+        )
+        .file("t.txt", &format!("zero\n{lines}"))
+        .keys("C-n C-n C-n C-n C-c C-c");
+    assert_eq!(h.ed.cur().name, "t.txt");
+    assert_eq!(h.message(), None);
+    // On the second added line, as point is.
+    assert_eq!(h.point(), "zero\nline 1 of the big hunk\n".len());
+}

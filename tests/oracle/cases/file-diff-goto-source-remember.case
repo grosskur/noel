@@ -1,0 +1,13 @@
+# C-c C-c remembers the file given for a hunk whose own isn't found
+--- file p.diff
+diff -u a/gone.txt b/gone.txt
+@@ -1,2 +1,2 @@
+-one
++ONE
+ two
+--- mode diff-mode
+--- file real.txt
+one
+two
+--- keys
+C-n C-n C-c C-c C-k DEL DEL real.txt RET C-x o C-c C-c

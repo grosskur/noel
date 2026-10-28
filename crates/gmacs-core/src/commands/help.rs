@@ -155,6 +155,11 @@ pub enum HelpItem {
     /// A command, as `describe-function` describes it, or `describe-key`
     /// with its own first line.
     Command { id: CommandId, header: String },
+    /// What keys run in a buffer (`describe-key`).
+    Key {
+        keys: Vec<crate::key::Key>,
+        buffer: BufferId,
+    },
     /// A setting, with its value in a buffer.
     Variable { id: SettingId, buffer: BufferId },
     /// A buffer's key bindings.
@@ -183,6 +188,17 @@ fn help_text(ed: &Editor, item: &HelpItem) -> String {
     };
     match item {
         HelpItem::Command { id, header } => command_help(ed, *id, header),
+        HelpItem::Key { keys, buffer } => {
+            let maps = ed.buffer_keymaps(live(*buffer));
+            let cmd = match ed.keymaps.lookup(&maps, keys) {
+                crate::keymap::Lookup::Command(c) => Some(c),
+                _ => None,
+            };
+            match describe_command_at_keys(ed, keys, cmd) {
+                Ok((header, id)) => command_help(ed, id, &header),
+                Err(m) => format!("{m}\n"),
+            }
+        }
         HelpItem::Variable { id, buffer } => variable_help(ed, *id, live(*buffer)),
         HelpItem::Bindings { buffer } => bindings_help(ed, live(*buffer)),
         HelpItem::Mode { buffer } => mode_help(ed, live(*buffer)),
@@ -322,8 +338,10 @@ pub fn describe_key(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             ed.message(m);
             Ok(())
         }
-        Ok((header, id)) => {
-            show_help_item(ed, HelpItem::Command { id, header });
+        Ok(_) => {
+            let buffer = ed.current;
+            let keys = keys.to_vec();
+            show_help_item(ed, HelpItem::Key { keys, buffer });
             Ok(())
         }
     }
@@ -818,6 +836,26 @@ mod tests {
         assert!(
             text.contains(&format!("{both} is a variable defined")),
             "{text}"
+        );
+    }
+
+    #[test]
+    fn g_after_c_h_k_looks_the_key_up_again() {
+        // In a diff, `o` inserts itself, and once it is read-only, goes to
+        // the hunk's source.
+        let mut h = Harness::new().file("p.diff", "@@ -1 +1 @@\n-a\n+b\n");
+        h.type_keys("C-h k o C-x C-q C-x o");
+        assert!(
+            h.text()
+                .starts_with("o runs the command self-insert-command"),
+            "{}",
+            h.text()
+        );
+        h.type_keys("g");
+        assert!(
+            h.text().starts_with("o runs the command diff-goto-source"),
+            "{}",
+            h.text()
         );
     }
 
