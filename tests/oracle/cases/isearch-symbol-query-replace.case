@@ -1,0 +1,5 @@
+# M-% from a symbol search replaces only whole symbols
+--- file t.txt
+foo foo_bar foo
+--- keys
+M-s _ foo M-% qux RET !

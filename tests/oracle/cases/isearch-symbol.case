@@ -1,0 +1,6 @@
+# M-s _ matches a whole symbol: foo_bar and foo-baz are symbols in text
+# mode, so the search goes on to the foo after them
+--- file t.txt
+foo_bar foo-baz foo end
+--- keys
+M-s _ foo C-s RET

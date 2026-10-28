@@ -1,0 +1,5 @@
+# M-r in a word search turns regexp search on and word search off
+--- file t.txt
+foo
+--- keys
+M-s w M-r

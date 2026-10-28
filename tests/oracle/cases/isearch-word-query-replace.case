@@ -1,0 +1,5 @@
+# M-% from a word search replaces only whole words
+--- file t.txt
+foo foobar foo.
+--- keys
+M-s w foo M-% x RET !

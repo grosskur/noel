@@ -1,0 +1,5 @@
+# M-s _ starts a symbol search
+--- file t.txt
+foo
+--- keys
+M-s _

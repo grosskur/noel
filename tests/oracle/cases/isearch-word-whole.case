@@ -1,0 +1,6 @@
+# C-s in a word search goes on to a whole word, past one that only
+# starts with the string, which typing matched
+--- file t.txt
+foobar foo bar
+--- keys
+M-s w foo C-s RET

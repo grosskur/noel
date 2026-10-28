@@ -1,0 +1,5 @@
+# M-% from a symbol search says it replaces a symbol
+--- file t.txt
+foo foo_bar foo
+--- keys
+M-s _ foo M-%

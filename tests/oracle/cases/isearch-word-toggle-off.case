@@ -1,0 +1,6 @@
+# M-s w in a search that M-s w started leaves word search on: the
+# search's mode is t, which isearch-toggle-word doesn't take for words
+--- file t.txt
+foo-bar
+--- keys
+M-s w M-s w

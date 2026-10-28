@@ -1,0 +1,5 @@
+# M-s w in isearch turns word search on
+--- file t.txt
+foo-bar
+--- keys
+C-s foo M-s w

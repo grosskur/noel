@@ -1,0 +1,5 @@
+# M-s _ in isearch turns symbol search on, and M-s w then word search
+--- file t.txt
+foo
+--- keys
+C-s M-s _ M-s w

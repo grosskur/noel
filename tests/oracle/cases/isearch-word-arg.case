@@ -1,0 +1,5 @@
+# C-u M-s w is a plain search
+--- file t.txt
+foo
+--- keys
+C-u M-s w

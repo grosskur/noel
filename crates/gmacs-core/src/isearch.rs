@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 
 use gmacs_text::{Match, Regex, Text};
 
-use crate::buffer::BufferId;
+use crate::buffer::{BufferId, Mode};
 use crate::command::{CmdError, CmdResult};
 use crate::editor::Editor;
 use crate::minibuffer::HistKind;
@@ -68,8 +68,11 @@ pub struct Isearch {
     pub window: WindowId,
     pub forward: bool,
     pub regexp: bool,
-    /// Symbol search (`M-s .`, `isearch-regexp-function` for symbols).
-    pub symbol: bool,
+    /// Word or symbol search (`isearch-regexp-function`).
+    pub regexp_function: Option<RegexpFunction>,
+    /// The buffer's mode, whose syntax decides where words and symbols
+    /// begin and end.
+    pub mode: Mode,
     pub string: String,
     pub success: bool,
     pub wrapped: bool,
@@ -100,9 +103,19 @@ pub struct Isearch {
     /// When lazy highlighting is due, and the matches it found.
     pub lazy_due: Option<Instant>,
     pub lazy: Vec<Range<usize>>,
-    /// What `lazy` was computed for: string, flags, window range, tick.
-    lazy_key: Option<(String, bool, bool, bool, Range<usize>, u64)>,
+    lazy_key: Option<LazyKey>,
 }
+
+/// What lazy highlighting was computed for: the string, regexp, word or
+/// symbol, case folding, the window's range, and the text's tick.
+type LazyKey = (
+    String,
+    bool,
+    Option<RegexpFunction>,
+    bool,
+    Range<usize>,
+    u64,
+);
 
 /// `isearch-text-char-description`: control characters as `^X`.
 pub fn char_description(s: &str) -> String {
@@ -130,6 +143,119 @@ pub fn regexp_quote(s: &str) -> String {
         out.push(c);
     }
     out
+}
+
+/// What the search string stands for besides itself
+/// (`isearch-regexp-function`): words or symbols separated by anything.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RegexpFunction {
+    /// `word-search-regexp` (`M-s w`).
+    Word,
+    /// `isearch-symbol-regexp` (`M-s _`, `M-s .`).
+    Symbol,
+}
+
+/// Runs of characters that aren't words or symbols: in gmacs's syntax
+/// classes, whitespace, punctuation and brackets.
+const NOT_WORD_OR_SYMBOL: &str = "\\(?:\\s-\\|\\s.\\|\\s(\\|\\s)\\)+";
+
+impl RegexpFunction {
+    /// Whether `c` is part of a word or symbol in `mode`.
+    fn constituent(self, c: char, mode: Mode) -> bool {
+        match self {
+            RegexpFunction::Word => crate::commands::motion::is_word_char_in(c, mode.word_punct()),
+            RegexpFunction::Symbol => crate::commands::sexp::symbol_constituent_in(mode, c),
+        }
+    }
+
+    /// The regexp for `string` in `mode`: its words or symbols, separated
+    /// by runs of other characters (`word-search-regexp`,
+    /// `isearch-symbol-regexp`). The boundaries Emacs puts at the ends
+    /// are left to [`RegexpFunction::at_bounds`], as gmacs's `\<` and
+    /// `\_<` don't know the mode's syntax.
+    pub fn regexp(self, string: &str, mode: Mode) -> String {
+        let sep = match self {
+            RegexpFunction::Word => "\\W+",
+            RegexpFunction::Symbol => NOT_WORD_OR_SYMBOL,
+        };
+        let is_sep = |c: char| !self.constituent(c, mode);
+        if string.is_empty() {
+            return String::new();
+        }
+        if string.chars().all(is_sep) {
+            return sep.to_string();
+        }
+        let mut out = String::new();
+        if string.starts_with(is_sep) {
+            out.push_str(sep);
+        }
+        let parts: Vec<String> = string
+            .split(is_sep)
+            .filter(|p| !p.is_empty())
+            .map(regexp_quote)
+            .collect();
+        out.push_str(&parts.join(sep));
+        if string.ends_with(is_sep) {
+            out.push_str(sep);
+        }
+        out
+    }
+
+    /// Whether match `m` of [`RegexpFunction::regexp`] starts and ends at
+    /// a word or symbol boundary, where the string needs one: at a start
+    /// that isn't separation, and at an end that isn't, unless `lax`, as
+    /// while typing.
+    pub fn at_bounds(self, string: &str, lax: bool, mode: Mode, text: &Text, m: &Match) -> bool {
+        let inside = |c: Option<char>| c.is_some_and(|c| self.constituent(c, mode));
+        let starts = string
+            .chars()
+            .next()
+            .is_some_and(|c| self.constituent(c, mode));
+        let ends = string
+            .chars()
+            .next_back()
+            .is_some_and(|c| self.constituent(c, mode));
+        let bad_start = starts && inside(text.char_before(m.start()));
+        let bad_end = ends && !lax && inside(text.char_at(m.end()));
+        !(bad_start || bad_end)
+    }
+
+    /// How prompts name the search (`isearch-message-prefix`'s part).
+    pub fn name(self) -> &'static str {
+        match self {
+            RegexpFunction::Word => "word",
+            RegexpFunction::Symbol => "symbol",
+        }
+    }
+}
+
+/// The first match of `re` from `pt` that `ok` accepts, trying again past
+/// each one it doesn't.
+pub fn search_until(
+    text: &Text,
+    re: &Regex,
+    pt: usize,
+    forward: bool,
+    ok: impl Fn(&Match) -> bool,
+) -> Option<Match> {
+    let mut from = pt;
+    loop {
+        let m = search(text, re, from, forward)?;
+        if ok(&m) {
+            return Some(m);
+        }
+        from = if forward {
+            if m.start() >= text.len() {
+                return None;
+            }
+            text.next_char_pos(m.start())
+        } else {
+            if m.end() == 0 {
+                return None;
+            }
+            text.prev_char_pos(m.end())
+        };
+    }
 }
 
 impl Isearch {
@@ -181,24 +307,26 @@ impl Isearch {
     }
 
     /// The regexp the search uses, in Emacs syntax.
-    fn pattern(&self, lax: bool) -> String {
-        if self.symbol {
-            if self.string.is_empty() {
-                return String::new();
-            }
-            let end = if lax { "" } else { "\\_>" };
-            format!("\\_<{}{end}", regexp_quote(&self.string))
-        } else {
-            self.string.clone()
+    fn pattern(&self) -> String {
+        match self.regexp_function {
+            Some(f) => f.regexp(&self.string, self.mode),
+            None => self.string.clone(),
         }
+    }
+
+    /// Whether a match is at the boundaries a word or symbol search
+    /// needs.
+    fn at_bounds(&self, text: &Text, m: &Match, lax: bool) -> bool {
+        self.regexp_function
+            .is_none_or(|f| f.at_bounds(&self.string, lax, self.mode, text, m))
     }
 
     /// Compiles the search. Literal searches match spaces loosely
     /// (`isearch-lax-whitespace`); regexp searches don't.
-    fn compile(&self, lax: bool) -> Result<Regex, gmacs_text::RegexError> {
+    fn compile(&self) -> Result<Regex, gmacs_text::RegexError> {
         let fold = self.case_fold.folds();
-        if self.regexp || self.symbol {
-            Regex::new(&self.pattern(lax), fold)
+        if self.regexp || self.regexp_function.is_some() {
+            Regex::new(&self.pattern(), fold)
         } else {
             Ok(Regex::literal(&self.string, fold, true))
         }
@@ -229,8 +357,9 @@ impl Isearch {
         if !self.success && !self.case_fold.folds() {
             m.push_str("case-sensitive ");
         }
-        if self.symbol {
-            m.push_str("symbol ");
+        if let Some(f) = self.regexp_function {
+            m.push_str(f.name());
+            m.push(' ');
         } else if self.regexp {
             m.push_str("regexp ");
         }
@@ -254,7 +383,12 @@ impl Isearch {
 
 impl Editor {
     /// Starts isearch in the selected window (`isearch-mode`).
-    pub fn isearch_mode(&mut self, forward: bool, regexp: bool, symbol: bool) {
+    pub fn isearch_mode(
+        &mut self,
+        forward: bool,
+        regexp: bool,
+        regexp_function: Option<RegexpFunction>,
+    ) {
         let case_fold = if self.get::<s::CaseFoldSearch>() {
             Fold::T
         } else {
@@ -266,7 +400,8 @@ impl Editor {
             window: self.selected,
             forward,
             regexp,
-            symbol,
+            regexp_function,
+            mode: self.cur().mode,
             string: String::new(),
             success: true,
             wrapped: false,
@@ -354,9 +489,7 @@ impl Editor {
     fn isearch_search(&mut self, lax: bool) {
         {
             let is = self.is();
-            if is.case_fold == Fold::T
-                && !gmacs_text::regex::no_upper_case(&is.string, is.regexp || is.symbol)
-            {
+            if is.case_fold == Fold::T && !gmacs_text::regex::no_upper_case(&is.string, is.regexp) {
                 is.case_fold = Fold::Nil;
             }
             is.error = None;
@@ -364,7 +497,7 @@ impl Editor {
         let pt = self.point();
         let is = self.isearch.as_ref().unwrap();
         let forward = is.forward;
-        let result = match is.compile(lax) {
+        let result = match is.compile() {
             Err(e) => {
                 let msg =
                     if e.message.starts_with("Premature ") || e.message.starts_with("Unmatched ") {
@@ -374,7 +507,12 @@ impl Editor {
                     };
                 Err(msg)
             }
-            Ok(re) => Ok(search(&self.buf(is.buffer).text, &re, pt, forward)),
+            Ok(re) => {
+                let text = &self.buf(is.buffer).text;
+                Ok(search_until(text, &re, pt, forward, |m| {
+                    is.at_bounds(text, m, lax)
+                }))
+            }
         };
         let was_success = is.cmds.last().is_some_and(|st| st.success);
         match result {
@@ -429,16 +567,14 @@ impl Editor {
             if !is.forward && is.adjusted == Adjusted::No {
                 let mut probe = is.clone();
                 if probe.case_fold == Fold::T
-                    && !gmacs_text::regex::no_upper_case(
-                        &probe.string,
-                        probe.regexp || probe.symbol,
-                    )
+                    && !gmacs_text::regex::no_upper_case(&probe.string, probe.regexp)
                 {
                     probe.case_fold = Fold::Nil;
                 }
                 let text = &self.buf(is.buffer).text;
-                if let Ok(re) = probe.compile(true)
+                if let Ok(re) = probe.compile()
                     && let Some(m) = text.match_at(&re, pt, text.len())
+                    && probe.at_bounds(text, &m, true)
                     && (is.yank_flag || m.end() <= is.opoint.min(is.barrier))
                 {
                     let end = m.end();
@@ -813,12 +949,27 @@ impl Editor {
         self.isearch_update();
     }
 
+    /// `M-s w` and `M-s _`: toggles word or symbol search, which turns
+    /// regexp search off (`isearch-toggle-word`, `isearch-toggle-symbol`).
+    pub fn isearch_toggle_regexp_function(&mut self, f: RegexpFunction) {
+        let is = self.is();
+        is.regexp_function = if is.regexp_function == Some(f) {
+            None
+        } else {
+            Some(f)
+        };
+        is.regexp = false;
+        is.success = true;
+        is.adjusted = Adjusted::Toggle;
+        self.isearch_update();
+    }
+
     /// `M-r`: toggles regexp search.
     pub fn isearch_toggle_regexp(&mut self) {
         let is = self.is();
         is.regexp = !is.regexp;
         if is.regexp {
-            is.symbol = false;
+            is.regexp_function = None;
         }
         is.success = true;
         is.adjusted = Adjusted::Toggle;
@@ -854,7 +1005,7 @@ impl Editor {
         let key = (
             is.string.clone(),
             is.regexp,
-            is.symbol,
+            is.regexp_function,
             is.case_fold.folds(),
             range.clone(),
             text.tick(),
@@ -863,9 +1014,13 @@ impl Editor {
             return is.lazy.clone();
         }
         let mut found = Vec::new();
-        if let Ok(re) = is.compile(false) {
+        if let Ok(re) = is.compile() {
             let mut pos = range.start;
             while let Some(m) = text.search_forward(&re, pos, range.end) {
+                if !is.at_bounds(text, &m, false) {
+                    pos = text.next_char_pos(m.start());
+                    continue;
+                }
                 if m.start() == m.end() {
                     if m.end() >= range.end {
                         break;
@@ -935,5 +1090,40 @@ fn search(text: &Text, re: &Regex, pt: usize, forward: bool) -> Option<Match> {
         text.search_forward(re, pt, text.len())
     } else {
         text.search_backward(re, pt, 0)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const W: RegexpFunction = RegexpFunction::Word;
+    const S: RegexpFunction = RegexpFunction::Symbol;
+
+    #[test]
+    fn word_and_symbol_regexps_separate_the_parts() {
+        let text = Mode::Text;
+        assert_eq!(W.regexp("foo bar", text), "foo\\W+bar");
+        assert_eq!(W.regexp(" foo.", text), "\\W+foo\\W+");
+        assert_eq!(W.regexp("...", text), "\\W+");
+        assert_eq!(W.regexp("", text), "");
+        // `-` and `_` are symbol characters in text mode, not words.
+        assert_eq!(W.regexp("a_b", text), "a\\W+b");
+        assert_eq!(S.regexp("a_b c", text), format!("a_b{NOT_WORD_OR_SYMBOL}c"));
+        assert_eq!(S.regexp("a.b", text), format!("a{NOT_WORD_OR_SYMBOL}b"));
+    }
+
+    #[test]
+    fn matches_need_boundaries_where_the_string_has_them() {
+        let text = Text::from_str("xfoo foo_bar foo");
+        let re = Regex::new(&S.regexp("foo", Mode::Text), false).unwrap();
+        let ok = |m: &Match, lax| S.at_bounds("foo", lax, Mode::Text, &text, m);
+        let m = search_until(&text, &re, 0, true, |m| ok(m, false)).unwrap();
+        assert_eq!(m.range(), 13..16);
+        // Typing, the end needn't be at a boundary.
+        let m = search_until(&text, &re, 0, true, |m| ok(m, true)).unwrap();
+        assert_eq!(m.range(), 5..8);
+        let m = search_until(&text, &re, text.len(), false, |m| ok(m, false)).unwrap();
+        assert_eq!(m.range(), 13..16);
     }
 }

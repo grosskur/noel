@@ -7,7 +7,7 @@ use crate::cmd;
 use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
 use crate::commands::motion::{forward_word_in, is_word_char, is_word_char_in};
 use crate::editor::Editor;
-use crate::isearch::char_description;
+use crate::isearch::{RegexpFunction, char_description};
 use crate::minibuffer::{HistKind, ReadOpts};
 
 pub fn commands() -> Vec<CommandSpec> {
@@ -40,6 +40,20 @@ pub fn commands() -> Vec<CommandSpec> {
             n,
             "&optional NOT-REGEXP",
             "Search incrementally backward for a regexp as you type."
+        ),
+        cmd!(
+            "isearch-forward-word",
+            isearch_forward_word,
+            n,
+            "&optional NOT-WORD NO-RECURSIVE-EDIT",
+            "Search forward for a sequence of words, ignoring the punctuation\nbetween them. With a prefix argument, search for plain text."
+        ),
+        cmd!(
+            "isearch-forward-symbol",
+            isearch_forward_symbol,
+            n,
+            "&optional NOT-SYMBOL NO-RECURSIVE-EDIT",
+            "Search forward for a sequence of symbols, ignoring what is between\nthem. With a prefix argument, search for plain text."
         ),
         cmd!(
             "isearch-forward-symbol-at-point",
@@ -161,6 +175,20 @@ pub fn commands() -> Vec<CommandSpec> {
             "Toggle between searching for a regexp and for plain text."
         ),
         cmd!(
+            "isearch-toggle-word",
+            isearch_toggle_word,
+            n,
+            "",
+            "Toggle word searching on or off.\nTurning on word search turns off regexp mode."
+        ),
+        cmd!(
+            "isearch-toggle-symbol",
+            isearch_toggle_symbol,
+            n,
+            "",
+            "Toggle symbol searching on or off.\nTurning on symbol search turns off regexp mode."
+        ),
+        cmd!(
             "isearch-ring-advance",
             isearch_ring_advance,
             n,
@@ -185,8 +213,23 @@ pub fn commands() -> Vec<CommandSpec> {
 }
 
 fn start(ed: &mut Editor, forward: bool, regexp: bool) -> CmdResult {
-    ed.isearch_mode(forward, regexp, false);
+    ed.isearch_mode(forward, regexp, None);
     Ok(())
+}
+
+/// `M-s w` and `M-s _`: a search for words or symbols; with a prefix
+/// argument, a plain one.
+fn start_with(ed: &mut Editor, arg: PrefixArg, f: RegexpFunction) -> CmdResult {
+    ed.isearch_mode(true, false, arg.is_none().then_some(f));
+    Ok(())
+}
+
+pub fn isearch_forward_word(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    start_with(ed, arg, RegexpFunction::Word)
+}
+
+pub fn isearch_forward_symbol(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    start_with(ed, arg, RegexpFunction::Symbol)
 }
 
 pub fn isearch_forward(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
@@ -231,7 +274,7 @@ fn symbol_bounds(t: &Text, pt: usize) -> Option<(usize, usize)> {
 }
 
 pub fn isearch_forward_symbol_at_point(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    ed.isearch_mode(true, false, true);
+    ed.isearch_mode(true, false, Some(RegexpFunction::Symbol));
     let pt = ed.point();
     match symbol_bounds(&ed.cur().text, pt) {
         Some((start, end)) => {
@@ -256,7 +299,7 @@ pub fn isearch_forward_symbol_at_point(ed: &mut Editor, arg: PrefixArg) -> CmdRe
 
 fn active(ed: &mut Editor) -> Result<(), CmdError> {
     if ed.isearch.is_none() {
-        ed.isearch_mode(true, false, false);
+        ed.isearch_mode(true, false, None);
     }
     Ok(())
 }
@@ -490,6 +533,18 @@ pub fn isearch_toggle_case_fold(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 pub fn isearch_toggle_regexp(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     active(ed)?;
     ed.isearch_toggle_regexp();
+    Ok(())
+}
+
+pub fn isearch_toggle_word(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    active(ed)?;
+    ed.isearch_toggle_regexp_function(RegexpFunction::Word);
+    Ok(())
+}
+
+pub fn isearch_toggle_symbol(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    active(ed)?;
+    ed.isearch_toggle_regexp_function(RegexpFunction::Symbol);
     Ok(())
 }
 

@@ -7,7 +7,7 @@ use gmacs_text::Regex;
 use crate::cmd;
 use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
 use crate::editor::Editor;
-use crate::isearch::char_description;
+use crate::isearch::{RegexpFunction, char_description};
 use crate::minibuffer::{HistKind, ReadOpts, format_prompt};
 use crate::replace::{Replace, prefix_flags};
 use crate::settings::s;
@@ -255,7 +255,7 @@ fn replace_cmd(ed: &mut Editor, arg: PrefixArg, query: bool, regexp: bool) -> Cm
         to,
         query,
         regexp,
-        delimited,
+        delimited: delimited.then_some(RegexpFunction::Word),
         region,
         backward,
         case_fold: None,
@@ -285,7 +285,12 @@ fn isearch_replace(ed: &mut Editor, arg: PrefixArg, regexp_flag: bool) -> CmdRes
         return Ok(());
     };
     let backward = arg == PrefixArg::Minus;
-    let delimited = !arg.is_none() && !backward;
+    // A word or symbol search goes on as one (`isearch-regexp-function`).
+    let delimited = if !arg.is_none() && !backward {
+        Some(RegexpFunction::Word)
+    } else {
+        is.regexp_function
+    };
     let regexp = is.regexp || regexp_flag;
     ed.isearch_done(false, true);
     let pt = ed.point();
@@ -296,10 +301,9 @@ fn isearch_replace(ed: &mut Editor, arg: PrefixArg, regexp_flag: bool) -> CmdRes
     }
     push_history(ed, &is.string);
     let mut prompt = String::from("Query replace");
-    if delimited {
-        prompt.push_str(" word");
-    } else if is.symbol {
-        prompt.push_str(" symbol");
+    if let Some(f) = delimited {
+        prompt.push(' ');
+        prompt.push_str(f.name());
     } else if regexp {
         prompt.push_str(" regexp");
     }

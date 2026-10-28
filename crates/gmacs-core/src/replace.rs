@@ -7,11 +7,11 @@ use std::time::{Duration, Instant};
 
 use gmacs_text::{Insertion, Match, Regex, Text};
 
-use crate::buffer::BufferId;
+use crate::buffer::{BufferId, Mode};
 use crate::command::{CmdError, CmdResult, PrefixArg};
 use crate::commands::motion::is_word_char_in;
 use crate::editor::{Editor, Input};
-use crate::isearch::{char_description, regexp_quote};
+use crate::isearch::{RegexpFunction, char_description, regexp_quote};
 use crate::key::Key;
 use crate::settings::s;
 use crate::window::WindowId;
@@ -152,8 +152,9 @@ pub struct ReplaceHighlight {
     pub current: Range<usize>,
     pub groups: Vec<Range<usize>>,
     regex: Regex,
-    /// Only matches at word boundaries count (`C-u M-%`).
-    words: bool,
+    /// Only matches at word or symbol boundaries count (`C-u M-%`, or
+    /// `M-%` from a word or symbol search), with the string replaced.
+    delimited: Option<(RegexpFunction, String)>,
     /// The region being replaced in, if any.
     range: Option<Range<usize>>,
 }
@@ -236,13 +237,24 @@ pub struct Replace {
     pub to: String,
     pub query: bool,
     pub regexp: bool,
-    /// Match whole words (`C-u M-%`).
-    pub delimited: bool,
+    /// Match whole words (`C-u M-%`), or the words or symbols of a word or
+    /// symbol search that `M-%` in isearch continues.
+    pub delimited: Option<crate::isearch::RegexpFunction>,
     /// The region to replace in.
     pub region: Option<Range<usize>>,
     pub backward: bool,
     /// Case folding when the caller decided it (isearch's `M-%`).
     pub case_fold: Option<bool>,
+}
+
+/// Whether match `m` is at the word or symbol boundaries a delimited
+/// replace needs in a buffer in `mode`.
+fn at_bounds(delimited: Option<(RegexpFunction, &str)>, t: &Text, m: &Match, mode: Mode) -> bool {
+    match delimited {
+        None => true,
+        Some((RegexpFunction::Word, _)) => at_word_bounds(t, m, mode.word_punct()),
+        Some((f, from)) => f.at_bounds(from, false, mode, t, m),
+    }
 }
 
 /// A regexp matching the words of `s` separated by non-words
@@ -296,13 +308,13 @@ impl Editor {
     }
 
     /// Searches for the next match from point, bounded by `limit`. With
-    /// `words`, only matches at word boundaries count.
+    /// `delimited`, only matches at word or symbol boundaries count.
     fn replace_search(
         &self,
         re: &Regex,
         limit: Option<usize>,
         backward: bool,
-        words: bool,
+        delimited: Option<(RegexpFunction, &str)>,
     ) -> Option<Match> {
         let t = &self.cur().text;
         let mut pt = self.point();
@@ -312,7 +324,7 @@ impl Editor {
             } else {
                 t.search_forward(re, pt, limit.unwrap_or(t.len()).max(pt))
             }?;
-            if !words || at_word_bounds(t, &m, self.word_punct()) {
+            if at_bounds(delimited, t, &m, self.cur().mode) {
                 return Some(m);
             }
             pt = if backward {
@@ -341,7 +353,9 @@ impl Editor {
         });
         let nocasify = !(self.get::<s::CaseReplace>() && case_fold);
         let literal = !args.regexp;
-        let pattern = if args.delimited {
+        let pattern = if let Some(f @ RegexpFunction::Symbol) = args.delimited {
+            f.regexp(&args.from, self.cur().mode)
+        } else if args.delimited.is_some() {
             word_regexp(&args.from, self.word_punct())
         } else if args.regexp {
             args.from.clone()
@@ -386,6 +400,12 @@ impl Editor {
         literal: bool,
     ) -> Result<usize, CmdError> {
         let backward = args.backward;
+        // Word and symbol searches check the match's ends too.
+        let bounds = args.delimited.map(|f| (f, args.from.as_str()));
+        // How the question names a word or symbol search.
+        let delimited = args
+            .delimited
+            .map_or(String::new(), |f| format!("{} ", f.name()));
         let punct = self.word_punct();
         let mut query = args.query;
         let mut next_replacement = args.to.clone();
@@ -417,7 +437,7 @@ impl Editor {
                     self.set_point(if backward { m.start() } else { m.end() });
                     Some(m)
                 }
-                Again::Accept => self.replace_search(re, l, backward, args.delimited),
+                Again::Accept => self.replace_search(re, l, backward, bounds),
                 Again::No => {
                     let t = &self.cur().text;
                     let can = if backward {
@@ -434,7 +454,7 @@ impl Editor {
                             t.next_char_pos(pt)
                         };
                         self.set_point(p);
-                        let m = self.replace_search(re, l, backward, args.delimited);
+                        let m = self.replace_search(re, l, backward, bounds);
                         if m.is_none() {
                             self.set_point(pt);
                         }
@@ -500,7 +520,7 @@ impl Editor {
                         Vec::new()
                     },
                     regex: re.clone(),
-                    words: args.delimited,
+                    delimited: args.delimited.map(|f| (f, args.from.clone())),
                     range: args.region.clone(),
                 });
                 search_string_replaced = self.cur().text.slice_string(real.range());
@@ -516,7 +536,7 @@ impl Editor {
                 let msg = format!(
                     "Query replacing {}{}{}{} with {}: (? for help) ",
                     if backward { "backward " } else { "" },
-                    if args.delimited { "word " } else { "" },
+                    delimited,
                     if args.regexp { "regexp " } else { "" },
                     char_description(&args.from),
                     char_description(&presentation),
@@ -544,7 +564,7 @@ impl Editor {
                         let text = format!(
                             "Query replacing {}{}{}{} with {}.\n\n{}",
                             if backward { "backward " } else { "" },
-                            if args.delimited { "word " } else { "" },
+                            delimited,
                             if args.regexp { "regexp " } else { "" },
                             args.from,
                             next_replacement,
@@ -802,7 +822,8 @@ impl Editor {
                 pos = t.next_char_pos(m.end());
                 continue;
             }
-            if !h.words || at_word_bounds(t, &m, self.buf(h.buffer).mode.word_punct()) {
+            let delimited = h.delimited.as_ref().map(|(f, s)| (*f, s.as_str()));
+            if at_bounds(delimited, t, &m, self.buf(h.buffer).mode) {
                 out.push((m.range(), "lazy-highlight"));
             }
             pos = m.end();

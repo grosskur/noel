@@ -1,0 +1,5 @@
+# A failing word search says so in its prompt
+--- file t.txt
+foo
+--- keys
+M-s w zz

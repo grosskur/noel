@@ -1,0 +1,5 @@
+# While typing, a word search matches the start of a longer word
+--- file t.txt
+xx foobar foo
+--- keys
+M-s w foo

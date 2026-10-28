@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "xx foobar foo\n",
+  "point": 7,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Word I-search: foo",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "xx foobar foo\n"
+  },
+  "minibuffer": null
+}

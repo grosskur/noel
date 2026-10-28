@@ -1,0 +1,5 @@
+# M-s w matches words across the punctuation between them
+--- file t.txt
+foobar foo-bar foo bar
+--- keys
+M-s w foo SPC bar RET

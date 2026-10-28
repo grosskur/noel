@@ -1,0 +1,5 @@
+# A symbol search for two symbols matches them with anything between
+--- file t.txt
+a_b c a (c)
+--- keys
+M-s _ a SPC c RET
