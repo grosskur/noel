@@ -13,3 +13,5 @@ minibuffer-kill-modified-80x24  harness-tty.el sets use-short-answers; with the 
 syntax-typescript-80x24  gmacs colors every type reference as a type; typescript-mode's regexps skip some (Promise in Promise<Item[]>, Item after as).
 shell-output-window-80x24   harness-tty.el's major-mode default puts *Shell Command Output* in text mode; the author's Emacs 30.1 (whose default-major-mode no longer exists) and gmacs use fundamental-mode. shell_output_window_matches_but_for_its_mode checks the rest.
 shell-output-window-200x50  As shell-output-window-80x24.
+diff-follow-80x24          gmacs colors diffs with its tree-sitter faces, not diff-mode's (no diff case compared them before). diff_follow_matches_but_for_diff_faces checks the text and cursor.
+diff-follow-toggle-80x24   As diff-follow-80x24.

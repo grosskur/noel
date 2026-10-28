@@ -259,6 +259,10 @@ pub struct Buffer {
     pub imenu: Option<crate::commands::imenu::Cached>,
     /// What `M-s h r` and `M-s h .` highlight.
     pub hi_lock: crate::commands::hilock::HiLock,
+    /// `next-error-follow-minor-mode`, and the line point was on when it
+    /// last followed (`next-error-follow-last-line`).
+    pub next_error_follow: bool,
+    pub next_error_follow_line: Option<usize>,
 }
 
 /// The buffers listed in `*Buffer List*`, one per line, and their marks.
@@ -312,6 +316,8 @@ impl Buffer {
             apropos: None,
             imenu: None,
             hi_lock: Default::default(),
+            next_error_follow: false,
+            next_error_follow_line: None,
         }
     }
 

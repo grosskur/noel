@@ -310,6 +310,20 @@ fn shell_output_window_matches_but_for_its_mode() {
     }
 }
 
+#[test]
+fn diff_follow_matches_but_for_diff_faces() {
+    let dir = cases_dir();
+    for name in ["diff-follow-80x24", "diff-follow-toggle-80x24"] {
+        let path = dir.join(format!("{name}.case"));
+        let case = Case::load(&path).unwrap();
+        let src = std::fs::read_to_string(path.with_extension("expected.txt")).unwrap();
+        let want = TtyExpected::parse(&src).unwrap();
+        let (screen, cursor, _) = run_case(&case);
+        assert_eq!(screen, want.screen, "{name}");
+        assert_eq!(cursor, Some(want.cursor), "{name}");
+    }
+}
+
 /// Prints a case's screen and attributes as gmacs renders them, for
 /// debugging: `CASE=name cargo test -p gmacs-core --test oracle_tty
 /// dump_case -- --ignored --nocapture`.

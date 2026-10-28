@@ -1638,6 +1638,7 @@ impl Editor {
             }
         }
         self.last_command = self.this_command;
+        crate::compile::nav::follow(self);
         if self.get::<s::ShowParenMode>() {
             self.paren_due = Some(Instant::now() + Duration::from_millis(125));
             self.paren_shown = false;

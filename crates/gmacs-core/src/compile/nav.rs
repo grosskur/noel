@@ -98,6 +98,27 @@ pub fn commands() -> Vec<CommandSpec> {
             "Move point to the previous message in the compilation buffer,\nwithout visiting its source."
         ),
         cmd!(
+            "compilation-next-file",
+            compilation_next_file,
+            CmdFlags::NONE,
+            "N",
+            "Move point to the next error for a different file than the current one.\nPrefix arg N says how many files to move forwards (or backwards, if negative)."
+        ),
+        cmd!(
+            "compilation-previous-file",
+            compilation_previous_file,
+            CmdFlags::NONE,
+            "N",
+            "Move point to the previous error for a different file than the current one.\nPrefix arg N says how many files to move backwards (or forwards, if negative)."
+        ),
+        cmd!(
+            "next-error-follow-minor-mode",
+            next_error_follow_minor_mode,
+            CmdFlags::NONE,
+            "&optional ARG",
+            "Minor mode for compilation and diff modes.\nWhen turned on, cursor motion in the compilation or diff buffer causes\nautomatic display of the corresponding source code location."
+        ),
+        cmd!(
             "compilation-display-error",
             compilation_display_error,
             CmdFlags::NONE,
@@ -155,6 +176,19 @@ fn find_buffer(ed: &Editor) -> Result<BufferId, CmdError> {
 /// skipping those below `compilation-skip-threshold`, or the error Emacs
 /// signals at either end.
 fn step(ed: &Editor, b: BufferId, from: From, n: i64) -> Result<usize, CmdError> {
+    step_by(ed, b, from, n, false)
+}
+
+/// [`step`], counting with `different_file` only a message for a file
+/// other than the one before it, the first after the message on point's
+/// line (`compilation-loop`).
+fn step_by(
+    ed: &Editor,
+    b: BufferId,
+    from: From,
+    n: i64,
+    different_file: bool,
+) -> Result<usize, CmdError> {
     let c = ed.buf(b).compilation.as_ref().unwrap();
     let threshold = match ed.get_in::<s::CompilationSkipThreshold>(b) {
         0 => Severity::Info,
@@ -170,22 +204,50 @@ fn step(ed: &Editor, b: BufferId, from: From, n: i64) -> Result<usize, CmdError>
             .iter()
             .position(|m| m.span.start < line.end.max(line.start + 1) && m.span.end >= line.start)
     };
-    let here = match from {
-        From::Start => None,
-        From::Current => c.current,
-        From::Point => {
-            if n == 0 {
-                return at_point().ok_or_else(|| CmdError::user("No error here"));
-            }
-            at_point().or(c.current)
-        }
-    };
     if n == 0 {
+        let here = match from {
+            From::Start => None,
+            From::Current => c.current,
+            From::Point => at_point(),
+        };
         return here.ok_or_else(|| CmdError::user("No error here"));
     }
+    // Where to look forward from and back from: after or before the
+    // message the motion is from, or off one, after or before point.
+    let (forward_from, back_to) = match from {
+        From::Start => (0, 0),
+        From::Current => c.current.map_or((0, 0), |i| (i + 1, i)),
+        From::Point => match at_point() {
+            Some(i) => (i + 1, i),
+            None => (
+                c.messages
+                    .iter()
+                    .position(|m| m.pos > pt)
+                    .unwrap_or(c.messages.len()),
+                c.messages.iter().filter(|m| m.span.end <= pt).count(),
+            ),
+        },
+    };
+    // The file of the message before, as a file and directory.
+    let file = |i: usize| {
+        let m = &c.messages[i];
+        Some((m.file.clone(), m.dirs.first().cloned()))
+    };
+    let mut last = at_point().and_then(file);
+    let mut new_file = |i: &usize| {
+        if !different_file {
+            return true;
+        }
+        let f = file(*i);
+        let same = f == last;
+        last = f;
+        !same
+    };
     if n > 0 {
-        let start = here.map_or(0, |i| i + 1);
-        let found = (start..c.messages.len()).filter(counts).nth(n as usize - 1);
+        let found = (forward_from..c.messages.len())
+            .filter(counts)
+            .filter(&mut new_file)
+            .nth(n as usize - 1);
         found.ok_or_else(|| {
             CmdError::user(if ed.procs.for_buffer(b).is_some() {
                 "No more errors yet"
@@ -194,10 +256,10 @@ fn step(ed: &Editor, b: BufferId, from: From, n: i64) -> Result<usize, CmdError>
             })
         })
     } else {
-        let end = here.unwrap_or(0);
-        (0..end)
+        (0..back_to)
             .rev()
             .filter(counts)
+            .filter(&mut new_file)
             .nth((-n) as usize - 1)
             .ok_or_else(|| CmdError::user("Moved back before first error"))
     }
@@ -280,24 +342,98 @@ pub fn previous_error_no_select(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     no_select(ed, -arg.count())
 }
 
-/// Moves point in the compilation buffer by `n` messages.
-fn move_in_buffer(ed: &mut Editor, n: i64) -> CmdResult {
+/// Moves point in the compilation buffer by `n` messages, or with
+/// `different_file` by `n` files.
+fn move_in_buffer(ed: &mut Editor, n: i64, different_file: bool) -> CmdResult {
     let b = ed.current;
     if ed.cur().compilation.is_none() {
         return Err(CmdError::user("Not in a compilation buffer"));
     }
-    let i = step(ed, b, From::Point, n)?;
+    let i = step_by(ed, b, From::Point, n, different_file)?;
     let start = ed.cur().compilation.as_ref().unwrap().messages[i].pos;
     ed.set_point(start);
     Ok(())
 }
 
 pub fn compilation_next_error(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    move_in_buffer(ed, arg.count())
+    move_in_buffer(ed, arg.count(), false)
 }
 
 pub fn compilation_previous_error(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    move_in_buffer(ed, -arg.count())
+    move_in_buffer(ed, -arg.count(), false)
+}
+
+/// `compilation-next-file` (`M-}`).
+pub fn compilation_next_file(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    move_in_buffer(ed, arg.count(), true)
+}
+
+/// `compilation-previous-file` (`M-{`): to the last message of the file
+/// before.
+pub fn compilation_previous_file(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    move_in_buffer(ed, -arg.count(), true)
+}
+
+/// `next-error-follow-minor-mode` (`C-c C-f`): toggles, or with a prefix
+/// argument turns on if positive, the buffer's following of the message
+/// or hunk point is on.
+pub fn next_error_follow_minor_mode(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let b = ed.cur_mut();
+    let on = match arg {
+        PrefixArg::None => !b.next_error_follow,
+        _ => arg.count() > 0,
+    };
+    b.next_error_follow = on;
+    let state = if on { "enabled" } else { "disabled" };
+    ed.message(format!(
+        "Next-Error-Follow minor mode {state} in current buffer"
+    ));
+    ed.needs_redisplay = true;
+    Ok(())
+}
+
+/// `next-error-follow-mode-post-command-hook`: after a command leaves
+/// point on another line of a buffer following, `next-error-no-select 0`
+/// there, any error ignored. In a compilation buffer the message's source
+/// shows in another window. In a diff, as `diff-next-error` has it in
+/// Emacs 30.1 under `next-error-no-select`, the diff goes to another
+/// window, and from there the hunk's source to the window that was
+/// selected, which stays so.
+pub fn follow(ed: &mut Editor) {
+    let b = ed.current;
+    let buf = ed.buf(b);
+    if !buf.next_error_follow {
+        return;
+    }
+    let line = buf.text.line_of(buf.point());
+    if buf.next_error_follow_line == Some(line) {
+        return;
+    }
+    ed.buf_mut(b).next_error_follow_line = Some(line);
+    let name = ed.buf(b).name.clone();
+    let shown = if ed.buf(b).compilation.is_some() {
+        let sel = ed.selected;
+        let shown = step(ed, b, From::Point, 0).and_then(|i| goto_locus(ed, b, i, false));
+        if ed.windows.contains_key(sel) {
+            ed.select_window(sel);
+        }
+        shown.is_ok()
+    } else if ed.buf(b).mode == crate::buffer::Mode::Lang(gmacs_syntax::Lang::Diff) {
+        let sel = ed.selected;
+        let w = crate::commands::windows::pop_to_buffer_other_window(ed, b);
+        ed.select_window(w);
+        let shown = crate::commands::diff::diff_goto_source(ed, PrefixArg::None).is_ok();
+        if ed.windows.contains_key(sel) {
+            ed.select_window(sel);
+        }
+        shown
+    } else {
+        false
+    };
+    if shown {
+        ed.next_error_last_buffer = Some(b);
+        ed.message(format!("Current locus from {name}"));
+    }
 }
 
 pub fn compilation_display_error(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {

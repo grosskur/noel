@@ -512,6 +512,9 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("C-c C-c", "compile-goto-error"),
         ("C-o", "compilation-display-error"),
         ("M-n", "compilation-next-error"),
+        ("M-}", "compilation-next-file"),
+        ("M-{", "compilation-previous-file"),
+        ("C-c C-f", "next-error-follow-minor-mode"),
         ("M-p", "compilation-previous-error"),
         ("TAB", "compilation-next-error"),
         ("S-TAB", "compilation-previous-error"),
@@ -539,6 +542,7 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     // (`M--`, `M-<` and `M->` are the global ones anyway.)
     let diff_mode = km.create("diff-mode-map", None);
     bind(km, diff_mode, "C-c C-c", "diff-goto-source");
+    bind(km, diff_mode, "C-c C-f", "next-error-follow-minor-mode");
     for (k, c) in special_keys.into_iter().chain(diff_keys) {
         if !["A", "r", "R", "g", "q", "W", "z"].contains(&k) {
             bind(km, diff_mode, &format!("M-{k}"), c);

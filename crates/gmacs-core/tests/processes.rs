@@ -578,3 +578,95 @@ fn ansi_colors_become_faces() {
     assert!(c.color_at(i + 4).is_none());
     assert!(c.color_at(i + 10).unwrap().bold());
 }
+
+/// A compilation with errors in `a.c`, `b.c` and `c.c`, its window
+/// selected, at its top.
+fn with_files() -> Harness {
+    let mut h = Harness::new().file("a.c", "int x;\n  int y = z;\n");
+    let dir = h.ed.cur().default_directory.clone();
+    std::fs::write(dir.join("b.c"), "b\nbb\n").unwrap();
+    std::fs::write(dir.join("c.c"), "c\n").unwrap();
+    h.ed.settings.user.insert(
+        SettingId::CompileCommand,
+        Value::Str(
+            "printf 'a.c:2:7: error: e1\\na.c:1: error: e2\\nb.c:1: error: e3\\nb.c:2: error: e4\\nc.c:1: error: e5\\n'"
+                .into(),
+        ),
+    );
+    h.keys("M-x compile RET")
+        .wait_for_processes()
+        .keys("C-x o M-<")
+}
+
+/// The line point is on.
+fn current_line(h: &Harness) -> String {
+    let t = &h.ed.cur().text;
+    let pt = h.point();
+    t.slice_string(t.bol(pt)..t.eol(pt))
+}
+
+// The batch oracle can't wait for a compilation, and the terminal one
+// would need gmacs to wait for its output between keys; these follow
+// what Emacs 30.1's compilation-mode does with the same output.
+
+#[test]
+fn next_and_previous_file_move_by_file() {
+    let mut h = with_files();
+    let mut go = |keys: &str| {
+        h.type_keys(keys);
+        (current_line(&h), h.message())
+    };
+    assert_eq!(go("M-}").0, "a.c:2:7: error: e1");
+    assert_eq!(go("M-}").0, "b.c:1: error: e3");
+    assert_eq!(go("M-}").0, "c.c:1: error: e5");
+    assert_eq!(go("M-}").1.as_deref(), Some("Past last error"));
+    // Back, to the last message of the file before.
+    assert_eq!(go("M-{").0, "b.c:2: error: e4");
+    assert_eq!(go("M-{").0, "a.c:1: error: e2");
+    assert_eq!(
+        go("M-{").1.as_deref(),
+        Some("Moved back before first error")
+    );
+    assert_eq!(go("M-< C-u 2 M-}").0, "b.c:1: error: e3");
+    assert_eq!(go("M-< C-u 3 M-}").0, "c.c:1: error: e5");
+}
+
+#[test]
+fn follow_mode_shows_the_source_of_the_line_moved_to() {
+    let h = with_files().keys("C-c C-f");
+    // Off a message, nothing to show, and the mode says it is on.
+    assert_eq!(
+        h.message().as_deref(),
+        Some("Next-Error-Follow minor mode enabled in current buffer")
+    );
+    assert!(h.screen().contains("[5 0 0] Fol"), "{}", h.screen());
+    let comp = h.ed.current;
+    let shown = |h: &Harness| {
+        let w =
+            h.ed.tree
+                .leaves()
+                .into_iter()
+                .find(|&w| w != h.ed.selected)
+                .unwrap();
+        let b = h.ed.win(w).buffer;
+        let t = &h.ed.buf(b).text;
+        let pt = h.ed.window_point(w);
+        (h.ed.buf(b).name.clone(), t.line_of(pt) + 1, pt - t.bol(pt))
+    };
+    let h = h.keys("M-n");
+    assert_eq!(h.ed.current, comp);
+    assert_eq!(shown(&h), ("a.c".to_string(), 2, 6));
+    assert_eq!(
+        h.message().as_deref(),
+        Some("Current locus from *compilation*")
+    );
+    let h = h.keys("C-n C-n");
+    assert_eq!(shown(&h), ("b.c".to_string(), 1, 0));
+    // On the same line, nothing again.
+    let h = h.keys("C-e");
+    assert_eq!(h.message(), None);
+    // Off: moving shows nothing.
+    let h = h.keys("C-c C-f C-n");
+    assert_eq!(shown(&h), ("b.c".to_string(), 1, 0));
+    assert!(!h.screen().contains("Fol"));
+}
