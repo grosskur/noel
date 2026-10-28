@@ -1,0 +1,5 @@
+# C-l in C-x s recenters and asks again
+--- file t.txt
+one
+--- keys
+x C-x s C-l y

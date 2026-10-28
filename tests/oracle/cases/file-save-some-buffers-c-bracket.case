@@ -1,0 +1,5 @@
+# C-] in C-x s quits, as C-g does
+--- file t.txt
+one
+--- keys
+x C-x s C-] y

@@ -1,0 +1,5 @@
+# u in C-x s runs undo, as query-replace-map has it, and asks again
+--- file t.txt
+one
+--- keys
+x C-x s u y

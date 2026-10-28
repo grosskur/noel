@@ -313,8 +313,6 @@ fn buffers_to_save(ed: &Editor) -> Vec<BufferId> {
         .collect()
 }
 
-/// `save-some-buffers`. With `all`, saves without asking. When `exiting`
-/// (`C-x C-c`), the prompt is the same; returns how many were saved.
 /// What `C-h` shows while `save-some-buffers` asks (from `map-y-or-n-p`
 /// and `save-some-buffers-action-alist`).
 const SAVE_HELP: &str = "\
@@ -327,6 +325,36 @@ C-r to view this buffer;
 C-f to view this buffer and quit;
 d to view changes in this buffer;
 or . (period) to save the current buffer and exit.";
+
+/// `save-some-buffers`. With `all`, saves without asking. When `exiting`
+/// (`C-x C-c`), the prompt is the same; returns how many were saved.
+/// The keys `save-some-buffers`'s question runs as commands, as
+/// `map-y-or-n-p` does with those `query-replace-map` binds to commands.
+const SAVE_COMMAND_KEYS: &[(&[&str], crate::command::CommandFn)] = &[
+    (&["C-l"], crate::commands::scroll::recenter_cmd),
+    (
+        &["C-v", "<next>"],
+        crate::commands::scroll::scroll_up_command,
+    ),
+    (
+        &["M-v", "<prior>"],
+        crate::commands::scroll::scroll_down_command,
+    ),
+    (
+        &["C-M-v", "M-<next>"],
+        crate::commands::scroll::scroll_other_window,
+    ),
+    (
+        &["C-M-S-v", "M-<prior>"],
+        crate::commands::scroll::scroll_other_window_down,
+    ),
+    (&["u"], crate::commands::undo::undo),
+];
+
+/// The key `s` describes, in `kbd` notation.
+fn parse_key(s: &str) -> crate::key::Key {
+    crate::key::parse_keys(s).expect("a valid key")[0]
+}
 
 pub fn save_some_buffers_impl(
     ed: &mut Editor,
@@ -383,14 +411,28 @@ fn ask_save_buffers(
         let answer = loop {
             ed.message_nolog(prompt.clone());
             let k = ed.read_key(None)?;
+            // A key ends the hint's second.
+            ed.echo.temp_message = None;
             use crate::key::{Key, KeyCode};
+            let is = |keys: &[&str]| keys.iter().any(|s| parse_key(s) == k);
+            // Keys `query-replace-map` binds to commands run, and the
+            // question is asked again.
+            let command = SAVE_COMMAND_KEYS
+                .iter()
+                .find(|(keys, _)| is(keys))
+                .map(|&(_, c)| c);
+            if let Some(c) = command {
+                c(ed, PrefixArg::None)?;
+                continue;
+            }
             let a = match (k.code, k.mods.is_empty()) {
                 (KeyCode::Char('y' | 'Y' | ' '), true) => 'y',
-                (KeyCode::Char('n' | 'N'), true) | (KeyCode::Del, true) => 'n',
+                (KeyCode::Char('n' | 'N'), true)
+                | (KeyCode::Del | KeyCode::Backspace | KeyCode::Delete, true) => 'n',
                 (KeyCode::Char('!'), true) => '!',
                 (KeyCode::Char('.'), true) => '.',
-                (KeyCode::Char('q'), true) | (KeyCode::Ret, true) | (KeyCode::Esc, true) => 'q',
-                _ if k == Key::ctrl('g') => {
+                (KeyCode::Char('q'), true) | (KeyCode::Ret, true) => 'q',
+                _ if is(&["C-g", "C-]"]) => {
                     ed.clear_message();
                     return Err(CmdError::Quit);
                 }
@@ -409,11 +451,11 @@ fn ask_save_buffers(
                 (KeyCode::Char('d'), true) => {
                     let file = ed.buf(b).file.as_ref().unwrap().path.clone();
                     let dir = ed.cur().default_directory.clone();
-                    let d = crate::commands::diff::diff_no_select(ed, &file, b, dir)?;
+                    let d = crate::commands::diff::diff_no_select(ed, &file, b, dir, None)?;
                     crate::commands::windows::display_buffer(ed, d);
                     continue;
                 }
-                _ if k == Key::ctrl('h') => {
+                _ if is(&["C-h", "?", "<f1>"]) => {
                     crate::commands::help::show_help(ed, SAVE_HELP);
                     continue;
                 }

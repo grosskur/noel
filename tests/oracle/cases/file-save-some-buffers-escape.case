@@ -1,0 +1,5 @@
+# ESC in C-x s isn't an answer: it says to type C-h for help
+--- file t.txt
+one
+--- keys
+x C-x s ESC y

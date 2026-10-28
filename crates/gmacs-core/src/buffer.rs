@@ -246,6 +246,8 @@ pub struct Buffer {
     pub mode_line_process: Vec<(String, Option<&'static str>)>,
     /// The compilation whose output the buffer holds (`*compilation*`).
     pub compilation: Option<crate::compile::Compilation>,
+    /// What the diff the buffer holds compares (`*Diff*`), for `g`.
+    pub diff_source: Option<crate::commands::diff::DiffSource>,
 }
 
 /// The buffers listed in `*Buffer List*`, one per line, and their marks.
@@ -293,6 +295,7 @@ impl Buffer {
             menu: None,
             mode_line_process: Vec::new(),
             compilation: None,
+            diff_source: None,
         }
     }
 

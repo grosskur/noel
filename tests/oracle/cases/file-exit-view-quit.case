@@ -1,0 +1,5 @@
+# C-f in C-x C-c's question quits instead of exiting
+--- file t.txt
+one
+--- keys
+x C-x C-c C-f

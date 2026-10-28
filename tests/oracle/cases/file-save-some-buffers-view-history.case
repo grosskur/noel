@@ -1,0 +1,11 @@
+# Showing a buffer with C-r in C-x s leaves the window's buffer history
+# as it was, so C-x k there goes back to the buffer shown before
+--- file a.txt
+a
+--- file b.txt
+b
+--- file c.txt
+c
+--- keys
+x C-x C-f b.txt RET C-x 2 C-x o C-x C-f c.txt RET C-x o C-x s C-r n
+C-x o C-x k RET

@@ -105,3 +105,64 @@ fn the_hint_is_logged() {
     let log = h.ed.buf(h.ed.messages).contents();
     assert!(log.contains("Type C-h for help."), "{log}");
 }
+
+#[test]
+fn what_the_answers_show_goes_away_after() {
+    for keys in ["x C-x s d y", "x C-x s C-h y", "x C-x s ? n"] {
+        let h = Harness::with_size(80, 24).file("t.txt", "one\n").keys(keys);
+        assert_eq!(h.ed.tree.leaves().len(), 1, "{keys}");
+    }
+    // C-f quits, showing the buffer asked about in the selected window.
+    let h = Harness::with_size(80, 24)
+        .file("a.txt", "a\n")
+        .file("b.txt", "b\n")
+        .keys("x C-x C-f b.txt RET C-x s C-f");
+    assert_eq!(h.ed.tree.leaves().len(), 1);
+    assert_eq!(h.ed.cur().name, "a.txt");
+    assert_eq!(h.message().as_deref(), Some("Quit"));
+}
+
+#[test]
+fn positions_follow_edits_made_while_asking() {
+    // As when saving formats the buffer: the restored window shows the
+    // buffer where its text went, not at the old offsets.
+    let mut h = Harness::with_size(80, 24)
+        .file("t.txt", "one\ntwo\nthree\n")
+        .keys("C-x 2 C-x o M-> C-x o C-n");
+    let other = *h
+        .ed
+        .tree
+        .leaves()
+        .iter()
+        .find(|&&w| w != h.ed.selected)
+        .unwrap();
+    let (point, other_point) = (h.point(), h.ed.window_point(other));
+    let snap = gmacs_core::commands::windows::snapshot_windows(&h.ed);
+    let scratch = h.ed.find_buffer("*scratch*").unwrap();
+    gmacs_core::commands::windows::display_buffer(&mut h.ed, scratch);
+    h.ed.insert_at(0, "zero\n").unwrap();
+    gmacs_core::commands::windows::restore_windows(&mut h.ed, snap);
+    assert_eq!(h.ed.win(other).buffer, h.ed.current);
+    assert_eq!(h.point(), point + 5);
+    assert_eq!(h.ed.window_point(other), other_point + 5);
+    // The window's history doesn't gain *scratch*.
+    assert!(
+        !h.ed
+            .win(other)
+            .prev_buffers
+            .iter()
+            .any(|p| p.buffer == scratch),
+        "{:?}",
+        h.ed.win(other).prev_buffers
+    );
+    let b = h.ed.current;
+    h.ed.check_markers(b);
+}
+
+#[test]
+fn a_key_ends_the_hint() {
+    let h = Harness::with_size(80, 24)
+        .file("t.txt", "one\n")
+        .keys("x C-x s z y");
+    assert!(h.ed.echo.temp_message.is_none());
+}

@@ -1,0 +1,5 @@
+# ? in C-x s explains the answers, as C-h does, and asks again
+--- file t.txt
+one
+--- keys
+x C-x s ? y

@@ -107,3 +107,62 @@ fn q_quits_the_window() {
     assert_eq!(h.ed.tree.leaves().len(), 1);
     assert_eq!(h.ed.cur().name, "t.txt");
 }
+
+#[test]
+fn running_the_diff_again_starts_its_windows_at_the_top() {
+    let h = Harness::new().file("t.txt", "one\n").keys(
+        "x M-x diff-buffer-with-file RET RET C-x o M-> C-x o y M-x diff-buffer-with-file RET RET",
+    );
+    let d = h.ed.find_buffer("*Diff*").unwrap();
+    let w = h.ed.windows_showing(d)[0];
+    assert_eq!(h.ed.window_point(w), 0);
+    assert_eq!(h.ed.window_start(w), 0);
+    // Erased and filled, as Emacs leaves it.
+    assert!(h.ed.buf(d).is_modified());
+}
+
+#[test]
+fn tab_and_counts_move_between_hunks() {
+    let mut h = two_hunks();
+    h.type_keys("TAB");
+    assert_eq!(line_at_point(&h), "@@ -1,4 +1,4 @@");
+    // A count of 0 stays put.
+    h.type_keys("C-u 0 n C-u 0 p");
+    assert_eq!(line_at_point(&h), "@@ -1,4 +1,4 @@");
+    assert_eq!(h.message(), None);
+    // Past the last header, n goes to the end of the hunk at point,
+    // which here is where the next one starts.
+    h.type_keys("C-u 2 n");
+    assert_eq!(line_at_point(&h), "@@ -17,4 +17,4 @@");
+    h.type_keys("n");
+    assert_eq!(line_at_point(&h), "");
+    h.type_keys("S-TAB");
+    assert_eq!(line_at_point(&h), "@@ -17,4 +17,4 @@");
+}
+
+#[test]
+fn p_in_a_header_with_context_doesnt_find_it() {
+    // A read-only diff file gets the same keys. Point in the context
+    // after the header's `@@` is still inside the header's match, which
+    // runs to the end of the line.
+    let h = Harness::new()
+        .file(
+            "a.diff",
+            "--- a\n+++ b\n@@ -1,2 +1,2 @@ fn main()\n-x\n+y\n z\n",
+        )
+        .keys("C-x C-q C-n C-n C-e M-b p");
+    assert_eq!(h.message().as_deref(), Some("No previous hunk"));
+}
+
+#[test]
+fn a_file_gone_from_disk_is_a_diff_error() {
+    let h = Harness::new().file("t.txt", "one\n");
+    std::fs::remove_file(h.dir.path().join("t.txt")).unwrap();
+    let h = h.keys("M-x diff-buffer-with-file RET RET");
+    let text = diff_text(&h);
+    assert!(
+        text.lines()
+            .any(|l| l.starts_with("Diff finished (diff error).  ")),
+        "{text}"
+    );
+}

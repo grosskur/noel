@@ -80,9 +80,10 @@ fn diff_takes_labels() -> bool {
 }
 
 /// Writes buffer `b`'s text, as saving would encode it, to a new
-/// temporary file (`diff-file-local-copy`).
+/// temporary file only the user can read (`diff-file-local-copy`).
 fn temp_copy(ed: &Editor, b: BufferId) -> Result<PathBuf, CmdError> {
     use std::io::Write;
+    use std::os::unix::fs::OpenOptionsExt;
     let buf = ed.buf(b);
     let dir = std::env::temp_dir();
     let nanos = std::time::SystemTime::now()
@@ -104,14 +105,19 @@ fn temp_copy(ed: &Editor, b: BufferId) -> Result<PathBuf, CmdError> {
         let f = std::fs::OpenOptions::new()
             .write(true)
             .create_new(true)
+            .mode(0o600)
             .open(&path);
         match f {
             Ok(mut f) => {
-                let mut w = std::io::BufWriter::new(&mut f);
                 let format = buf.file.as_ref().map(|f| f.format).unwrap_or_default();
-                gmacs_text::encode(buf.text.rope(), format, &mut w)
-                    .and_then(|_| w.flush())
-                    .map_err(|e| CmdError::user(format!("Writing {}: {e}", path.display())))?;
+                let mut w = std::io::BufWriter::new(&mut f);
+                let written =
+                    gmacs_text::encode(buf.text.rope(), format, &mut w).and_then(|_| w.flush());
+                if let Err(e) = written {
+                    drop(w);
+                    let _ = std::fs::remove_file(&path);
+                    return Err(CmdError::user(format!("Writing {}: {e}", path.display())));
+                }
                 return Ok(path);
             }
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
@@ -122,13 +128,14 @@ fn temp_copy(ed: &Editor, b: BufferId) -> Result<PathBuf, CmdError> {
 }
 
 /// Runs `diff -u FILE BUFFER` in `dir`, comparing a file with buffer `b`,
-/// and puts the command and its output in `*Diff*`, which it returns
-/// (`diff-no-select`).
+/// and puts the command and its output in `target`, or `*Diff*`, which it
+/// returns (`diff-no-select`).
 pub fn diff_no_select(
     ed: &mut Editor,
     file: &Path,
     b: BufferId,
     dir: PathBuf,
+    target: Option<BufferId>,
 ) -> Result<BufferId, CmdError> {
     let copy = temp_copy(ed, b)?;
     let mut args = Vec::new();
@@ -158,42 +165,39 @@ pub fn diff_no_select(
         String::from_utf8_lossy(&out.stdout),
         crate::display::modeline::current_time_string()
     );
-    let d = ed.get_buffer_create(
-        BUFFER,
-        BufferKind::Special,
-        Mode::Lang(gmacs_syntax::Lang::Diff),
-    );
+    let d = match target {
+        Some(d) => d,
+        None => ed.get_buffer_create(
+            BUFFER,
+            BufferKind::Special,
+            Mode::Lang(gmacs_syntax::Lang::Diff),
+        ),
+    };
+    // Emacs erases the buffer and inserts the diff, which leaves it
+    // modified and every window showing it at the start.
     let buf = ed.buf_mut(d);
-    buf.with_writable(|t| {
-        let len = t.len();
-        t.replace(0..len, &text)
-    })
-    .map_err(|e| CmdError::Internal(e.into()))?;
+    buf.set_contents(&text);
     buf.text.set_read_only(true);
-    buf.text.set_point(0);
-    buf.text.set_modified(false);
     buf.default_directory = dir;
-    ed.diff_source = Some((
-        d,
-        DiffSource {
-            file: file.to_path_buf(),
-            buffer: b,
-        },
-    ));
+    buf.diff_source = Some(DiffSource {
+        file: file.to_path_buf(),
+        buffer: b,
+    });
+    for w in ed.windows_showing(d) {
+        ed.set_window_start(w, 0);
+        ed.set_window_point(w, 0);
+    }
     Ok(d)
 }
 
-/// Runs the diff shown in `*Diff*` again, for `revert-buffer` there.
+/// Runs the diff that buffer `d` shows again, for `revert-buffer` there.
 pub fn revert_diff(ed: &mut Editor, d: BufferId) -> Option<CmdResult> {
-    let (buf, src) = ed.diff_source.clone()?;
-    if buf != d {
-        return None;
-    }
+    let src = ed.buf(d).diff_source.clone()?;
     if !ed.buffers.contains_key(src.buffer) {
         return Some(Err(CmdError::user("Selecting deleted buffer")));
     }
     let dir = ed.buf(d).default_directory.clone();
-    Some(diff_no_select(ed, &src.file, src.buffer, dir).map(|_| ()))
+    Some(diff_no_select(ed, &src.file, src.buffer, dir, Some(d)).map(|_| ()))
 }
 
 pub fn diff_buffer_with_file(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
@@ -208,7 +212,7 @@ pub fn diff_buffer_with_file(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     // The diff runs in the chosen buffer's directory, as Emacs runs it
     // with that buffer current.
     let dir = ed.buf(b).default_directory.clone();
-    let d = diff_no_select(ed, &file, b, dir)?;
+    let d = diff_no_select(ed, &file, b, dir, None)?;
     crate::commands::windows::display_buffer(ed, d);
     Ok(())
 }
@@ -217,16 +221,15 @@ pub fn diff_buffer_with_file(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 // Hunks (`diff-hunk-next`, `diff-hunk-prev`), in unified diffs, the
 // kind `diff -u` writes.
 
-/// The starts of the hunk header lines (`@@ -1,3 +1,4 @@`), with where
-/// each header's `@@ ... @@` ends.
+/// The starts of the hunk header lines (`@@ -1,3 +1,4 @@`), with their
+/// ends.
 fn hunk_headers(t: &gmacs_text::Text) -> Vec<(usize, usize)> {
     let mut out = Vec::new();
     let mut pos = 0;
     while pos < t.len() {
         let eol = t.eol(pos);
-        let line = t.slice_string(pos..eol);
-        if let Some(end) = unified_header_end(&line) {
-            out.push((pos, pos + end));
+        if t.byte_at(pos) == Some(b'@') && unified_header_end(&t.slice_string(pos..eol)).is_some() {
+            out.push((pos, eol));
         }
         pos = eol + 1;
     }
@@ -279,6 +282,9 @@ pub fn diff_hunk_next(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     if count < 0 {
         return hunk_prev(ed, -count);
     }
+    if count == 0 {
+        return Ok(());
+    }
     let t = &ed.cur().text;
     let pt = ed.point();
     let headers = hunk_headers(t);
@@ -291,12 +297,32 @@ pub fn diff_hunk_next(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         .map(|&(s, _)| s)
         .filter(|&s| s >= pt)
         .collect();
-    let target = match count.checked_sub(1).and_then(|i| ahead.get(i)) {
+    let target = match ahead.get(count - 1) {
         Some(&s) => s,
-        None if at_header => hunk_end(t, pt),
+        None if at_header => {
+            ed.set_point(hunk_end(t, pt));
+            return Ok(());
+        }
         None => return Err(CmdError::user("No next hunk")),
     };
     ed.set_point(target);
+    // As easy-mmode's navigation does: a hunk whose end isn't in view
+    // goes to the top of the window, unless that would scroll back.
+    let end = hunk_end(&ed.cur().text, target);
+    let w = ed.selected;
+    let visible = ed.win(w).rows.iter().any(|r| r.start <= end && end < r.end)
+        || ed
+            .win(w)
+            .rows
+            .last()
+            .is_some_and(|r| r.end == end && end == ed.cur().len());
+    if !visible {
+        let start = ed.window_start(w);
+        crate::commands::scroll::recenter(ed, Some(0));
+        if ed.window_start(w) < start {
+            ed.set_window_start(w, start);
+        }
+    }
     Ok(())
 }
 
@@ -309,14 +335,18 @@ pub fn diff_hunk_prev(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 }
 
 fn hunk_prev(ed: &mut Editor, count: i64) -> CmdResult {
+    if count == 0 {
+        return Ok(());
+    }
     let pt = ed.point();
-    // A search backward finds headers that end before point.
+    // A search backward finds headers that end before point; a header's
+    // match runs to the end of its line.
     let behind: Vec<usize> = hunk_headers(&ed.cur().text)
         .into_iter()
         .filter(|&(_, end)| end <= pt)
         .map(|(s, _)| s)
         .collect();
-    let i = behind.len().checked_sub(count.max(1) as usize);
+    let i = behind.len().checked_sub(count as usize);
     match i.and_then(|i| behind.get(i)) {
         Some(&s) => {
             ed.set_point(s);
