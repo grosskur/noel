@@ -223,9 +223,12 @@ impl<'a> Structure<'a> {
     }
 
     /// The parts of the text in strings and comments, in order and apart,
-    /// with which they are, as `context_at` finds them: one walk of the
-    /// tree for many positions, where `context_at` searches it from the
-    /// root for each, which in a deeply nested tree takes long.
+    /// with which they are, as `context_at` finds them but for two corners:
+    /// the end of a line comment inside an interpolation, which is code to
+    /// `context_at`, and a comment the parser put in a string it recovered
+    /// from an error, which is string here. It is one walk of the tree for
+    /// many positions, where `context_at` searches it from the root for
+    /// each, which in a deeply nested tree takes long.
     pub fn literal_segments(&self) -> Vec<(Range<usize>, Context)> {
         let Some((tree, kinds)) = self.syntax() else {
             return Vec::new();

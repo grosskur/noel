@@ -28,10 +28,8 @@ use super::generic::{Menus, code_lines};
 const FUNCTION: usize = 0;
 const CLASS: usize = 1;
 
-/// How far to look for the end of a definition's head, in bytes, and in
-/// lines for its parameters.
+/// How far to look for the end of a definition's head, in characters.
 const LIMIT: usize = 4096;
-const LINES: usize = 50;
 
 /// Finds the first `)` from a position, remembering how far it looked,
 /// so that the lines of a long stretch without one don't each look
@@ -45,29 +43,30 @@ struct Closer {
 }
 
 impl Closer {
+    /// The first `)` within `LIMIT` characters from `from`.
     fn find(&mut self, t: &Text, from: usize) -> Option<usize> {
-        let limit = from + LIMIT;
         if self.lo <= from && from < self.hi {
             match self.at {
-                Some(c) => return (c < limit).then_some(c),
-                None => return self.scan(t, self.lo, self.hi, limit),
+                Some(c) => return (t.char_index(c) - t.char_index(from) < LIMIT).then_some(c),
+                None => return self.scan(t, self.lo, self.hi, from),
             }
         }
-        self.scan(t, from, from, limit)
+        self.scan(t, from, from, from)
     }
 
-    /// Looks from `start` to `limit`, knowing there is none in `lo..start`.
-    fn scan(&mut self, t: &Text, lo: usize, start: usize, limit: usize) -> Option<usize> {
-        let at = t
-            .chars_from(start)
-            .take_while(|&(p, _)| p < limit)
-            .find(|&(_, c)| c == ')')
-            .map(|(p, _)| p);
-        *self = Closer {
-            lo,
-            hi: at.map_or(limit.min(t.len()), |p| p + 1),
-            at,
-        };
+    /// Looks on from `start`, knowing there is none in `lo..start`, up to
+    /// `LIMIT` characters from `from`.
+    fn scan(&mut self, t: &Text, lo: usize, start: usize, from: usize) -> Option<usize> {
+        let left = LIMIT.saturating_sub(t.char_index(start) - t.char_index(from));
+        let (mut hi, mut at) = (start, None);
+        for (p, c) in t.chars_from(start).take(left) {
+            hi = p + c.len_utf8();
+            if c == ')' {
+                at = Some(p);
+                break;
+            }
+        }
+        *self = Closer { lo, hi, at };
         at
     }
 }
@@ -138,11 +137,8 @@ fn definition_follows(t: &Text, open: usize) -> bool {
     }
     let mut depth = 0;
     let mut close = None;
-    let mut lines = 0;
     for (p, c) in t.chars_from(first).take(LIMIT) {
         match c {
-            '\n' if lines == LINES => return false,
-            '\n' => lines += 1,
             '(' if depth == 0 => depth = 1,
             '(' => return false,
             ')' if depth == 1 => depth = 0,

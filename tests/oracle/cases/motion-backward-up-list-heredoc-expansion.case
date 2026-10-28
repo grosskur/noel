@@ -1,0 +1,8 @@
+# C-M-u twice in an expansion in a heredoc body
+--- file t.sh
+cat <<EOF
+a ${x:-hel<point>lo} b
+EOF
+--- mode sh-mode
+--- keys
+C-M-u C-M-u

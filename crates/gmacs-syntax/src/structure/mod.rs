@@ -223,27 +223,19 @@ impl<'a> Structure<'a> {
                 }
             };
             match region.kind {
-                // A heredoc's body, which has no quotes, is left backward
-                // at the newline before it, where Emacs puts the string's
-                // fence, and forward past its end marker.
+                // A Dockerfile's heredoc isn't a level, as in
+                // dockerfile-ts-mode.
                 RegionKind::Inside {
                     node,
                     comment: false,
-                } if syntax::heredoc_body(node) => {
-                    p = if inc < 0 {
-                        node.start_byte().saturating_sub(1)
-                    } else {
-                        node.next_sibling()
-                            .filter(|s| s.kind() == "heredoc_end")
-                            .map_or(node.end_byte(), |s| s.end_byte())
-                    };
-                    left -= inc;
+                } if syntax::heredoc_body(node) && self.lang == Some(Lang::Dockerfile) => {
+                    return Err(ScanError::user("At top level", p));
                 }
                 RegionKind::Inside {
                     node,
                     comment: false,
                 } => {
-                    p = ends(node);
+                    p = self.out_of_string(node, inc);
                     left -= inc;
                 }
                 // Out of the comment (forward, past the end of its line),
@@ -277,13 +269,37 @@ impl<'a> Structure<'a> {
                             None => return Err(ScanError::user("At top level", p)),
                         }
                     }
-                    p = ends(s);
+                    p = self.out_of_string(s, inc);
                     left -= inc;
                 }
                 _ => return Err(ScanError::user("At top level", p)),
             }
         }
         Ok(p)
+    }
+
+    /// Where `up_list` leaves string `s`, going backward (negative `inc`)
+    /// or forward: at its opening quote or past its closing one. A
+    /// heredoc's body, which has no quotes, is left backward at the newline
+    /// before its first line (a `<<-` body starts after its tabs), where
+    /// Emacs puts the string's fence, and forward past the newline after
+    /// its end marker.
+    fn out_of_string(&self, s: Node, inc: i64) -> usize {
+        if !syntax::heredoc_body(s) {
+            return if inc < 0 {
+                s.start_byte()
+            } else {
+                s.end_byte()
+            };
+        }
+        if inc < 0 {
+            return self.text.bol(s.start_byte()).saturating_sub(1);
+        }
+        let end = s
+            .next_sibling()
+            .filter(|n| n.kind() == "heredoc_end")
+            .map_or(s.end_byte(), |n| n.end_byte());
+        end + usize::from(self.text.char_at(end) == Some('\n'))
     }
 
     /// `down-list` (`C-M-d`): into `n` lists, forward past the next opening

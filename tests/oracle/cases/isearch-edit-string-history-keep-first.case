@@ -1,0 +1,6 @@
+# M-e M-p, C-a C-f C-k then retyped after the first character
+--- file t.txt
+xfoo bar
+xfoo-bar xfoo bar
+--- keys
+M-s w x f o o SPC b a r RET M-< C-s M-e M-p C-a C-f C-k f o o SPC b a r RET RET

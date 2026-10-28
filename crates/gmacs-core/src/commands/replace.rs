@@ -193,11 +193,27 @@ pub fn read_args(
         return Ok((f, t, searched));
     }
     // A string taken from the history keeps the word or symbol search an
-    // isearch's `M-%` gave it, while its first character stays.
-    let searched = match origin {
-        Some(InputOrigin::History(el)) => ed.query_replace_props.get(&el).copied(),
+    // isearch's `M-%` gave it, while its first character stays; so does
+    // a pair's FROM.
+    let searched = match &origin {
+        Some(InputOrigin::History(el)) => match pairs.iter().position(|p| p == el) {
+            Some(i) => ed.query_replace_defaults[i].2,
+            None => ed.query_replace_props.get(el).copied(),
+        },
         _ => None,
     };
+    // A pair edited after it was taken: FROM and TO are either side of its
+    // separator, which Emacs knows by its text property.
+    if !pairs.is_empty()
+        && let Some((f, t)) = from.split_once(SEPARATOR)
+    {
+        let (f, t) = (f.to_string(), t.to_string());
+        push_history(ed, &f);
+        set_props(ed, &f, searched);
+        push_history(ed, &t);
+        add_default(ed, &f, &t, searched);
+        return Ok((f, t, searched));
+    }
     push_history(ed, &from);
     set_props(ed, &from, searched);
     let _ = regexp;

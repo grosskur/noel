@@ -58,3 +58,5 @@ tests/imenu/samples/guarded.py python-mode
 tests/imenu/samples/deep.py python-mode
 tests/imenu/samples/quotes.yaml yaml-mode
 tests/imenu/samples/quirks.c c-mode
+tests/imenu/samples/wide-params.c c-mode
+tests/imenu/samples/longparams.c c-mode

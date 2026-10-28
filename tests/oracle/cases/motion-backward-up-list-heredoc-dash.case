@@ -1,0 +1,10 @@
+# C-M-u in a <<- heredoc body
+--- file t.sh
+if true; then
+	cat <<-EOF
+	hel<point>lo
+	EOF
+fi
+--- mode sh-mode
+--- keys
+C-M-u

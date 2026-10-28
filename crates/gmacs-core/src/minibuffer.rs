@@ -15,6 +15,15 @@ use crate::keymap::KeymapId;
 use crate::settings::s;
 use crate::window::WindowId;
 
+/// Where a minibuffer input came from, with markers before and after the
+/// text it was given.
+#[derive(Clone, Debug)]
+struct Origin {
+    from: InputOrigin,
+    start: MarkerId,
+    end: MarkerId,
+}
+
 /// Where the first character of a minibuffer input came from, if it is
 /// still there: the input it started with, or a history element.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -119,10 +128,9 @@ pub struct MiniState {
     pub last_tab_state: Option<(u64, usize)>,
     /// The candidate selected in `*Completions*` with `M-<down>`.
     pub selected_candidate: Option<usize>,
-    /// A marker after the first character of the initial input or of the
-    /// history element last taken, and that offset: while the character
-    /// stays, the input keeps where it came from.
-    first_char: Option<(MarkerId, usize)>,
+    /// Where the input came from, the initial input or the history element
+    /// last taken, with markers around that text.
+    origin: Option<Origin>,
     pub candidates: Vec<String>,
     /// Where point goes after inserting a history element
     /// (`minibuffer-temporary-goal-position`): `Some(0)` if point was at
@@ -222,8 +230,14 @@ impl Editor {
         );
         let saved_selected = self.selected;
         let mb = self.minibuffer;
+        // A read inside another (`enable-recursive-minibuffers`) puts the
+        // outer one's state and input back after.
+        let outer = self
+            .mini
+            .take()
+            .map(|m| (m, self.buf(mb).contents(), self.buf(mb).point()));
         self.buf_mut(mb).set_contents(&opts.initial);
-        let first_char = self.mark_first_char(&opts.initial);
+        let origin = self.mark_origin(&opts.initial, InputOrigin::Initial);
         let len = self.buf(mb).len();
         self.buf_mut(mb).text.set_point(len);
         self.buf_mut(mb).text.set_undo_enabled(true);
@@ -245,7 +259,7 @@ impl Editor {
             selected_candidate: None,
             candidates: Vec::new(),
             history_goal: None,
-            first_char,
+            origin,
         });
         self.update_shadow();
         self.echo.message = None;
@@ -269,23 +283,15 @@ impl Editor {
         let history = self.mini.as_ref().and_then(|m| m.history);
         // Where the input's first character came from, which Emacs keeps
         // the text properties of.
-        self.last_input_origin = self.mini.as_ref().and_then(|m| {
-            let (mark, at) = m.first_char?;
-            if self.buf(mb).text.marker_pos(mark) != at {
-                return None;
-            }
-            match usize::try_from(m.history_pos).ok()? {
-                0 => Some(InputOrigin::Initial),
-                pos => Some(InputOrigin::History(
-                    self.histories.get(m.history?).get(pos - 1)?.clone(),
-                )),
-            }
-        });
-        if let Some((mark, _)) = self.mini.as_ref().and_then(|m| m.first_char) {
-            self.buf_mut(mb).text.remove_marker(mark);
-        }
+        let origin = self.mini.as_mut().and_then(|m| m.origin.take());
+        self.last_input_origin = origin.and_then(|o| self.end_origin(o));
         self.mini = None;
         self.buf_mut(mb).set_contents("");
+        if let Some((m, contents, pt)) = outer {
+            self.buf_mut(mb).set_contents(&contents);
+            self.buf_mut(mb).text.set_point(pt);
+            self.mini = Some(m);
+        }
         self.echo.minibuffer_message = None;
         self.mini_height = 1;
         if self.windows.contains_key(saved_selected) && self.tree.contains(saved_selected) {
@@ -599,15 +605,29 @@ impl Editor {
         self.buf(self.minibuffer).contents()
     }
 
-    /// A marker in the minibuffer after the first character of `s`, which
-    /// it starts with, and that offset.
-    fn mark_first_char(&mut self, s: &str) -> Option<(MarkerId, usize)> {
-        let at = s.chars().next()?.len_utf8();
-        let mb = self.minibuffer;
-        Some((
-            self.buf_mut(mb).text.add_marker(at, Insertion::StayBefore),
-            at,
-        ))
+    /// Marks the minibuffer's input `s`, just inserted, as from `from`.
+    fn mark_origin(&mut self, s: &str, from: InputOrigin) -> Option<Origin> {
+        if s.is_empty() {
+            return None;
+        }
+        let t = &mut self.buf_mut(self.minibuffer).text;
+        Some(Origin {
+            from,
+            start: t.add_marker(0, Insertion::Advance),
+            end: t.add_marker(s.len(), Insertion::StayBefore),
+        })
+    }
+
+    /// Where the input's first character came from, as `o` marked it:
+    /// while text is inserted before none of it, and some is left, the
+    /// first character is from it, as Emacs's text properties are on each.
+    /// Frees `o`'s markers.
+    fn end_origin(&mut self, o: Origin) -> Option<InputOrigin> {
+        let t = &mut self.buf_mut(self.minibuffer).text;
+        let kept = t.marker_pos(o.start) == 0 && t.marker_pos(o.end) > 0;
+        t.remove_marker(o.start);
+        t.remove_marker(o.end);
+        kept.then_some(o.from)
     }
 
     pub fn set_minibuffer_contents(&mut self, s: &str) {
@@ -973,17 +993,16 @@ impl Editor {
         self.set_minibuffer_contents(&text);
         // A history element's text keeps where it came from; the input
         // returned to (Emacs's `minibuffer-text-before-history`) doesn't.
-        let mb = self.minibuffer;
-        if let Some((mark, _)) = self.mini.as_mut().and_then(|m| m.first_char.take()) {
-            self.buf_mut(mb).text.remove_marker(mark);
+        if let Some(o) = self.mini.as_mut().and_then(|m| m.origin.take()) {
+            self.end_origin(o);
         }
-        let first_char = if pos > 0 {
-            self.mark_first_char(&text)
+        let origin = if pos > 0 {
+            self.mark_origin(&text, InputOrigin::History(text.clone()))
         } else {
             None
         };
         if let Some(m) = &mut self.mini {
-            m.first_char = first_char;
+            m.origin = origin;
         }
         if let Some(g) = goal {
             let mb = self.minibuffer;
@@ -1079,6 +1098,30 @@ pub fn completions_buffer_text(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_read_inside_another_gives_it_back() {
+        // With recursive minibuffers, M-x in M-%'s question, after M-p
+        // took a history element.
+        let mut h = crate::testing::Harness::new().file("a.txt", "abc\n");
+        h.type_keys("M-x set-variable RET enable-recursive-minibuffers RET t RET");
+        h.type_keys("M-% a RET b RET !");
+        let seen = std::rc::Rc::new(std::cell::RefCell::new(None));
+        let s = seen.clone();
+        h.ed.on_input_closed = Some(Box::new(move |ed: &mut Editor| {
+            let input = ed.minibuffer_contents();
+            *s.borrow_mut() = ed.mini.as_ref().map(|m| (m.prompt.clone(), input));
+        }));
+        h.type_keys("M-< M-% M-p M-x forward-char RET");
+        let (prompt, input) = seen.borrow_mut().take().expect("the outer question");
+        assert!(prompt.starts_with("Query replace"), "{prompt}");
+        assert!(input.starts_with('a'), "{input}");
+        h.ed.on_input_closed = None;
+        h.type_keys("C-g");
+        assert!(h.ed.mini.is_none());
+        let mb = h.ed.minibuffer;
+        assert_eq!(h.ed.leaked_markers(mb), 0);
+    }
 
     #[test]
     fn completions_layout() {

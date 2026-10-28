@@ -1,0 +1,6 @@
+# M-e M-p, C-a x
+--- file t.txt
+foo bar
+xfoo-bar xfoo bar
+--- keys
+M-s w f o o SPC b a r RET M-< C-s M-e M-p C-a x RET RET

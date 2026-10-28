@@ -52,3 +52,4 @@ quirks.c: sizeof@93 => - -- CC Mode takes the keyword sizeof after an opening pa
 quirks.c: sizeof@121 => vroundup_ct@121 -- CC Mode takes the last name before a parenthesis, here the keyword sizeof; gmacs takes the first
 quirks.c: if@195 => - -- CC Mode takes a statement at the left margin for a definition
 quirks.c: while@206 => - -- CC Mode takes a statement at the left margin for a definition
+wide-params.c: ^b@3 => a@0 -- CC Mode, searching backward, misses a definition whose parameters hold a line that looks like the start of one

@@ -1,0 +1,8 @@
+# C-M-u in a heredoc whose command goes on after the marker
+--- file t.sh
+cat <<EOF | grep x
+hel<point>lo
+EOF
+--- mode sh-mode
+--- keys
+C-M-u

@@ -1,0 +1,6 @@
+# M-e C-a C-d after C-s C-s took a word search
+--- file t.txt
+xfoo bar
+foo-bar xfoo bar foo bar
+--- keys
+M-s w x f o o SPC b a r RET M-< C-s C-s M-r M-r M-e C-a C-d RET RET

@@ -1,0 +1,19 @@
+{
+  "buffer": "t.sh",
+  "text": "cat <<'EOF'\nhello $x\nEOF\n",
+  "point": 12,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.sh": "cat <<'EOF'\nhello $x\nEOF\n"
+  },
+  "minibuffer": null
+}

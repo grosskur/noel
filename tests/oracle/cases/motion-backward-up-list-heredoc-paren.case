@@ -1,0 +1,10 @@
+# C-M-u twice from inside parens in a heredoc body
+--- file t.sh
+f() {
+  cat <<EOF
+say (hel<point>lo)
+EOF
+}
+--- mode sh-mode
+--- keys
+C-M-u C-M-u

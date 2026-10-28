@@ -1,0 +1,6 @@
+# M-% M-p C-a C-d after isearch M-% put a word search in the history
+--- file t.txt
+xfoo food
+foo-food xfoo food
+--- keys
+C-s M-s w x f o o M-% b a r RET ! M-< M-% M-p C-a C-d RET z RET !
