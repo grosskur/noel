@@ -1,0 +1,441 @@
+//! Indentation cases that the round-trip samples can't show: blank lines
+//! (what `RET` gives before the user types), broken code, and lines a
+//! formatter would never leave misindented. In each case `@` marks the
+//! line to indent and is removed first.
+
+#[path = "indent/common.rs"]
+mod common;
+
+use noel_syntax::{IndentOptions, Indentation, Lang, closed_block, electric, indent_line};
+use noel_text::Text;
+
+fn indent(lang: Lang, src: &str) -> Indentation {
+    let line = src
+        .lines()
+        .position(|l| l.contains('@'))
+        .expect("a line marked with @");
+    let src = src.replacen('@', "", 1);
+    let tree = common::parse(lang, &src);
+    let text = Text::from_str(&src);
+    indent_line(lang, &tree, &text, line, &IndentOptions::new(lang, 8))
+}
+
+#[track_caller]
+fn col(lang: Lang, src: &str, want: usize) {
+    assert_eq!(indent(lang, src), Indentation::Column(want), "{src}");
+}
+
+#[track_caller]
+fn cycle(lang: Lang, src: &str, want: &[usize]) {
+    assert_eq!(
+        indent(lang, src),
+        Indentation::Cycle(want.to_vec()),
+        "{src}"
+    );
+}
+
+#[test]
+fn go_blank_lines() {
+    // After an opening brace, and between statements.
+    col(Lang::Go, "func f() {\n@\n}\n", 8);
+    col(Lang::Go, "func f() {\n\tx()\n@\n\ty()\n}\n", 8);
+    // At the end of a function that isn't closed yet.
+    col(Lang::Go, "func f() {\n\tif x {\n\t\ty()\n@", 16);
+    // After a case, for its statements; right after the switch's brace,
+    // for a case.
+    col(
+        Lang::Go,
+        "func f() {\n\tswitch x {\n\tcase 1:\n@\n\t}\n}\n",
+        16,
+    );
+    col(Lang::Go, "func f() {\n\tswitch x {\n@\n\t}\n}\n", 8);
+    col(
+        Lang::Go,
+        "func f() {\n\tswitch x {\n\tcase 1: // one\n@\n\tcase 2:\n\t}\n}\n",
+        16,
+    );
+    // Continuing an expression that ends with an operator.
+    col(Lang::Go, "func f() bool {\n\treturn a &&\n@\n}\n", 16);
+    col(
+        Lang::Go,
+        "func f() bool {\n\treturn a &&\n\t\tb &&\n@\n}\n",
+        16,
+    );
+    col(Lang::Go, "func f() {\n\tx.\n\t\tA().\n@\n}\n", 16);
+    // Inside an argument list that isn't closed.
+    col(Lang::Go, "func f() {\n\tfoo(a,\n@", 16);
+}
+
+#[test]
+fn go_closing_lines() {
+    col(
+        Lang::Go,
+        "func f() {\n\tif a ||\n\t\tb {\n\t\tc()\n@}\n}\n",
+        8,
+    );
+    col(Lang::Go, "func f() {\n\tx := []int{\n\t\t1,\n@}\n}\n", 8);
+}
+
+#[test]
+fn go_misindented_lines() {
+    col(Lang::Go, "func f() {\nx()\n@y()\n}\n", 8);
+    col(Lang::Go, "func f() {\n\t\t\t@x()\n}\n", 8);
+}
+
+#[test]
+fn go_comments_in_switch() {
+    let src = "func f() {\n\tswitch x {\n\tcase 1:\n\t\ta()\n@%s// c\n\tcase 2:\n\t}\n}\n";
+    // Either column is gofmt-clean before a case; anything else goes with
+    // the statements.
+    col(Lang::Go, &src.replace("%s", "\t"), 8);
+    col(Lang::Go, &src.replace("%s", "\t\t"), 16);
+    col(Lang::Go, &src.replace("%s", "   "), 16);
+}
+
+#[test]
+fn star_comments() {
+    col(Lang::Go, "func f() {\n\t/*\n@* x\n\t */\n}\n", 9);
+    // Without stars on the second line, the comment is left alone.
+    assert_eq!(indent(Lang::Go, "/*\nx\n@*/\n"), Indentation::Keep);
+}
+
+#[test]
+fn raw_strings_are_kept() {
+    assert_eq!(
+        indent(Lang::Go, "func f() {\n\tq := `\n@  select\n`\n}\n"),
+        Indentation::Keep
+    );
+}
+
+#[test]
+fn rust_lines() {
+    col(Lang::Rust, "fn f() {\n@\n}\n", 4);
+    col(
+        Lang::Rust,
+        "fn f() {\n    match x {\n        A => 1,\n@\n    }\n}\n",
+        8,
+    );
+    col(Lang::Rust, "fn f() {\n    let x = foo(\n@", 8);
+    // A return type too long for the signature's line.
+    col(
+        Lang::Rust,
+        "impl A {\n    fn f()\n    @-> u32 {\n        1\n    }\n}\n",
+        4,
+    );
+    col(
+        Lang::Rust,
+        "fn f() {\n    let Some(x) = y\n        .z()\n    @else {\n        return;\n    };\n}\n",
+        4,
+    );
+    col(
+        Lang::Rust,
+        "fn f() {\n    match x {\n        #[allow(unused)]\n        @A => 1,\n    }\n}\n",
+        8,
+    );
+    // In a macro's token tree, method calls continue the line before.
+    col(
+        Lang::Rust,
+        "fn f() {\n    assert!(\n        x\n            .y()\n@.z()\n    );\n}\n",
+        12,
+    );
+    col(
+        Lang::Rust,
+        "fn f() {\n    assert!(\n        x\n@.y()\n    );\n}\n",
+        12,
+    );
+    // ... and so do operators, guards and values after `=` or `:`, but not
+    // an argument that starts with `&` or `|`.
+    col(
+        Lang::Rust,
+        "fn f() {\n    assert!(matches!(\n        x,\n        A\n@| B\n    ));\n}\n",
+        12,
+    );
+    col(
+        Lang::Rust,
+        "fn f() {\n    assert!(matches!(\n        x,\n        A(y)\n@if y > 0\n    ));\n}\n",
+        12,
+    );
+    col(
+        Lang::Rust,
+        "fn f() {\n    select! {\n        _ = a => {\n            x =\n@y;\n        }\n    }\n}\n",
+        16,
+    );
+    col(
+        Lang::Rust,
+        "fn f() {\n    assert_eq!(\n        a,\n@&b,\n    );\n}\n",
+        8,
+    );
+    // A match arm's block after a guard on a line of its own.
+    col(
+        Lang::Rust,
+        "fn f() {\n    match x {\n        A(y)\n            if y > 0 =>\n        @{\n            1\n        }\n    }\n}\n",
+        8,
+    );
+}
+
+#[test]
+fn js_lines() {
+    col(Lang::TypeScript, "const x = {\n@\n};\n", 2);
+    col(
+        Lang::TypeScript,
+        "switch (x) {\n  case 1:\n    a();\n@\n}\n",
+        4,
+    );
+    col(
+        Lang::Tsx,
+        "const x = (\n  <div>\n    <p />\n@</div>\n);\n",
+        2,
+    );
+    // In a conditional's branch, dprint and Prettier differ: a line keeps
+    // Prettier's column, and gets dprint's otherwise.
+    let src = "const x = a\n  ? f({\n@%sb: 1,\n  })\n  : null;\n";
+    col(Lang::TypeScript, &src.replace("%s", "      "), 6);
+    col(Lang::TypeScript, &src.replace("%s", "    "), 4);
+    col(Lang::TypeScript, &src.replace("%s", ""), 4);
+    // `else` without braces, as Biome and Prettier leave it.
+    col(Lang::TypeScript, "if (a) foo();\n@else bar();\n", 0);
+    col(
+        Lang::JavaScript,
+        "function f() {\n  if (a)\n    foo();\n  @else\n    bar();\n}\n",
+        2,
+    );
+}
+
+#[test]
+fn c_lines() {
+    col(Lang::C, "int\nf (void)\n{\n@\n}\n", 2);
+    col(
+        Lang::C,
+        "int\nf (void)\n{\n  if (x)\n    {\n@\n    }\n}\n",
+        6,
+    );
+    col(Lang::C, "int\nf (void)\n{\n  foo (a,\n@", 7);
+    col(Lang::C, "int\nf (void)\n{\n  x = 1;\n@#ifdef A\n}\n", 0);
+    // A header whose body is still to come, before and after typing the
+    // body's brace, which the parser pairs with the function's.
+    col(Lang::C, "int\nf (void)\n{\n  if (x)\n@\n}\n", 4);
+    col(Lang::C, "int\nf (void)\n{\n  if (x)\n@{\n}\n", 4);
+}
+
+#[test]
+fn json_lines() {
+    col(Lang::Json, "{\n  \"a\": [\n@\n  ]\n}\n", 4);
+    col(Lang::Json, "{\n  \"a\": [\n    1\n@]\n}\n", 2);
+}
+
+#[test]
+fn shell_lines() {
+    col(Lang::Bash, "if x; then\n@\nfi\n", 4);
+    col(Lang::Bash, "if x; then\n    y\n@else\n    z\nfi\n", 0);
+    col(Lang::Bash, "for f in a b; do\n    y\n@done\n", 0);
+    col(Lang::Bash, "while x\n@do\n    y\ndone\n", 0);
+    // The body of a `for` whose header spans lines is indented from the
+    // `for`.
+    col(
+        Lang::Bash,
+        "for f in \\\n    a \\\n    b; do\n@echo\ndone\n",
+        4,
+    );
+    // Continuations nest.
+    col(Lang::Bash, "a ||\n    b \\\n@-c\n", 8);
+    col(Lang::Bash, "foo \\\n    --bar \\\n@", 4);
+    col(Lang::Bash, "foo \\\n@", 4);
+    // An arithmetic command is a statement, not a brace group.
+    col(Lang::Bash, "if x; then\n@((n += 1))\nfi\n", 4);
+    col(
+        Lang::Bash,
+        "if x; then\n    ((n += 1))\n@else\n    y\nfi\n",
+        0,
+    );
+    // Case items may line up with `case` (shfmt) or be indented (sh-mode).
+    let src = "case x in\n%sa)\n    y\n    ;;\nesac\n";
+    col(Lang::Bash, &src.replace("%s", "@"), 0);
+    col(Lang::Bash, &src.replace("%s", "@    "), 4);
+    col(Lang::Bash, &src.replace("%s", "@  "), 4);
+}
+
+#[test]
+fn generic_lines() {
+    col(Lang::Sql, "SELECT\n  a\n@FROM\n  t;\n", 0);
+    col(Lang::Sql, "SELECT\n  a\nFROM\n@", 2);
+    // A list continues after a comma, though the tree ends there.
+    col(Lang::Sql, "SELECT\n  a,\n@\n", 2);
+    // A trigger's clauses line up with CREATE, as SQL's clauses do, and
+    // SQLite's BEGIN ... END nests.
+    let trigger = "CREATE TRIGGER g\n%1AFTER INSERT ON t\n%2WHEN NEW.id IS NULL\n\
+                   %3BEGIN\n%4  UPDATE t SET id = 1\n%5  WHERE id = NEW.id;\n%6END;\n";
+    for (mark, want) in [
+        ("%1", 0),
+        ("%2", 0),
+        ("%3", 0),
+        ("%4", 2),
+        ("%5", 2),
+        ("%6", 0),
+    ] {
+        let src = trigger.replace(mark, "@");
+        let src = (1..=6).fold(src, |s, i| s.replace(&format!("%{i}"), ""));
+        col(Lang::Sql, &src, want);
+    }
+    col(Lang::Sql, "CREATE TRIGGER g AFTER INSERT ON t\nBEGIN\n@", 2);
+    col(
+        Lang::Sql,
+        "CREATE TRIGGER g\nBEFORE INSERT ON t\n@FOR EACH ROW\nEXECUTE FUNCTION f();\n",
+        0,
+    );
+    col(
+        Lang::Proto,
+        "service S {\n  rpc R(A)\n@returns (B);\n}\n",
+        6,
+    );
+    col(Lang::Proto, "message M {\n@\n}\n", 2);
+    col(Lang::Toml, "a = [\n  1,\n@\n]\n", 2);
+    col(Lang::Toml, "[t]\n@x = 1\n", 0);
+    col(Lang::Terraform, "a \"b\" {\n  c = [\n@\n  ]\n}\n", 4);
+    col(Lang::Hcl, "a {\n  b = 1\n@}\n", 0);
+}
+
+#[test]
+fn makefile_lines() {
+    let tab = |src: &str| assert_eq!(indent(Lang::Make, src), Indentation::Tab, "{src}");
+    tab("all: x\n@\n");
+    tab("all: x\n\techo\n@\n");
+    tab("all: x\n@\techo\n");
+    col(Lang::Make, "all: x\n\techo\n\n@\n", 0);
+    col(Lang::Make, "A = a \\\n@b\n", 8);
+}
+
+#[test]
+fn python_cycles() {
+    // The lists python-mode cycles through (Emacs 30.1).
+    cycle(Lang::Python, "def f():\n@\n", &[4, 0]);
+    cycle(Lang::Python, "def f():\n    x = 1\n@\n", &[4, 0]);
+    cycle(
+        Lang::Python,
+        "def f():\n    if x:\n        return 1\n@\n",
+        &[4, 0],
+    );
+    cycle(
+        Lang::Python,
+        "def f():\n    if x:\n        y = 1\n@\n",
+        &[8, 4, 0],
+    );
+    cycle(
+        Lang::Python,
+        "def f():\n    if x:\n        y = 1\n@else:\n",
+        &[4],
+    );
+    cycle(
+        Lang::Python,
+        "if a:\n    if b:\n        x = 1\n    else:\n        y = 2\n@else:\n",
+        &[0],
+    );
+    cycle(
+        Lang::Python,
+        "def f():\n    if x:\n        y = 1\n    # c\n@\n",
+        &[4, 0],
+    );
+    cycle(Lang::Python, "x = foo(\n@\n", &[4]);
+    cycle(Lang::Python, "x = foo(a,\n@\n", &[8, 4]);
+    cycle(Lang::Python, "x = [\n    1,\n@]\n", &[0]);
+    cycle(
+        Lang::Python,
+        "try:\n    x\nexcept E:\n    y\n@finally:\n",
+        &[0],
+    );
+    cycle(Lang::Python, "for x in y:\n    pass\n@\n", &[0]);
+    // A body emptied in the middle of a function.
+    cycle(
+        Lang::Python,
+        "def f():\n    if x:\n@\n    y = 1\n",
+        &[8, 4, 0],
+    );
+    assert_eq!(
+        indent(
+            Lang::Python,
+            "def f():\n    \"\"\"Doc\n@    string.\"\"\"\n"
+        ),
+        Indentation::Keep
+    );
+}
+
+#[test]
+fn yaml_cycles() {
+    // The lists yaml-mode cycles through.
+    cycle(Lang::Yaml, "a:\n@\n", &[2, 0]);
+    cycle(Lang::Yaml, "a:\n  b: 1\n@\n", &[2, 0]);
+    cycle(Lang::Yaml, "a:\n  - b: 1\n@\n", &[4, 2, 0]);
+    cycle(Lang::Yaml, "a:\n  - b:\n@\n", &[6, 4, 2, 0]);
+    cycle(Lang::Yaml, "a: |\n@\n", &[2, 0]);
+    cycle(Lang::Yaml, "a:\n  b: 1\n@---\n", &[0]);
+    assert_eq!(
+        indent(Lang::Yaml, "a: |\n  text\n@    more\n"),
+        Indentation::Keep
+    );
+}
+
+#[test]
+fn starlark_cycles() {
+    cycle(Lang::Starlark, "cc_library(\n@\n)\n", &[4]);
+    cycle(
+        Lang::Starlark,
+        "cc_library(\n    srcs = [\n@\n    ],\n)\n",
+        &[8],
+    );
+    cycle(Lang::Starlark, "def f():\n@\n", &[4, 0]);
+}
+
+#[test]
+fn python_dedenters() {
+    // A colon ending a dedenter's line reindents it (python-mode's
+    // electric colon); other lines and other colons don't.
+    let src = "if x:\n    y\n    else:\n";
+    let text = Text::from_str(src);
+    let after = src.find("else:").unwrap() + "else:".len();
+    assert!(electric(Lang::Python, &text, after, ':'));
+    assert!(!electric(
+        Lang::Python,
+        &text,
+        src.find("x:").unwrap() + 2,
+        ':'
+    ));
+    let text2 = Text::from_str("if x:\n    y\nelsewhere = {a::\n");
+    assert!(!electric(Lang::Python, &text2, text2.len() - 1, ':'));
+    assert!(electric(Lang::Rust, &text, after, '}') && !electric(Lang::Rust, &text, after, ')'));
+    // The block an `else` closes is the deepest one not indented more.
+    let src = "for a in b:\n    if x:\n        y\n    else:\n        z\nelse:\n";
+    let tree = common::parse(Lang::Python, src);
+    let text = Text::from_str(src);
+    let opts = IndentOptions::new(Lang::Python, 8);
+    assert_eq!(closed_block(&tree, &text, 3, &opts), src.find("if x"));
+    assert_eq!(closed_block(&tree, &text, 5, &opts), Some(0));
+    assert_eq!(closed_block(&tree, &text, 2, &opts), None);
+}
+
+#[test]
+fn vendored_languages() {
+    // Justfiles: one level in after a header, lined up with the recipe's
+    // line before, and the recipe's own indentation kept.
+    col(Lang::Just, "build:\n@\n", 4);
+    col(Lang::Just, "build target: deps\n    a\n@\n", 4);
+    col(
+        Lang::Just,
+        "test:\n    #!/usr/bin/env bash\n    if x; then\n        y\n@\n",
+        8,
+    );
+    assert_eq!(
+        indent(Lang::Just, "test:\n    #!/usr/bin/env bash\n@        y\n"),
+        Indentation::Keep
+    );
+    col(Lang::Just, "build:\n    a\n@version := \"1\"\n", 0);
+    // go.mod: a block's lines are a level in, with a tab per level.
+    col(Lang::GoMod, "module m\n\nrequire (\n@\n)\n", 8);
+    col(Lang::GoMod, "require (\n\ta v1.0.0\n@)\n", 0);
+    // Dockerfiles: a continued line is a level in, and stays there.
+    col(Lang::Dockerfile, "RUN a && \\\n@\n", 4);
+    col(Lang::Dockerfile, "RUN a && \\\n    b && \\\n@\n", 4);
+    col(Lang::Dockerfile, "RUN a && \\\n    b\n@\n", 0);
+    assert_eq!(
+        indent(Lang::Dockerfile, "RUN <<EOF\n  keep\n@  this\nEOF\n"),
+        Indentation::Keep
+    );
+}

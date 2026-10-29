@@ -1,5 +1,5 @@
 ;; Highlight queries for markdown, vendored by `just sync-queries`.
-;; gmacs's edits are in highlights.patch next to this file.
+;; noel's edits are in highlights.patch next to this file.
 
 ;; From tree-sitter-md 0.5.4, tree-sitter-markdown/queries/highlights.scm.
 

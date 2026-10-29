@@ -1,11 +1,11 @@
-# Batch oracle cases where gmacs deliberately differs from Emacs 30.1.
+# Batch oracle cases where noel deliberately differs from Emacs 30.1.
 # Format: CASE-NAME  REASON. The test skips these and fails if one passes.
 undo-in-region  Undo within the region is not planned (design §8.4).
-motion-sexp-py-forward  python-mode's forward-sexp-function moves by statements and blocks; gmacs moves by syntax-tree sexps in every language.
+motion-sexp-py-forward  python-mode's forward-sexp-function moves by statements and blocks; noel moves by syntax-tree sexps in every language.
 indent-js-ret  JavaScript indents by 2 (design §15.1); js-mode's js-indent-level is 4.
 indent-sql-ret  SQL indents in pg_format's layout (design §15.1), so a line after a select list's last item starts the next clause at column 0; sql-mode uses indent-relative.
-indent-py-region-dedent  python-mode's indent-region moves a statement after a block into the block, changing the program; gmacs keeps a line at any level the syntax allows (design §15.5).
-indent-yaml-region  yaml-mode's indent-region indents every line to its deepest level, nesting keys under the ones above; gmacs keeps a line at any level the syntax allows (design §15.5).
-complete-dabbrev-file-name  Emacs 30.1 looks in the parts of the visited file's name last, then fails with "Selecting deleted buffer" (it selects the temporary buffer it searched after killing it); gmacs leaves the file name out, so it says no expansion was found.
-isearch-word-toggle-off  Emacs 30.1's M-s w starts a word search with isearch-regexp-function t, which isearch-toggle-word doesn't recognize, so M-s w in it leaves word search on and only a second one turns it off; gmacs turns it off the first time.
-replace-notwordbound-ends  Emacs's \B never matches at the ends of the buffer; the regex engine gmacs uses has no assertion for "not at the end", so gmacs's \B matches there between non-word characters as Rust's does.
+indent-py-region-dedent  python-mode's indent-region moves a statement after a block into the block, changing the program; noel keeps a line at any level the syntax allows (design §15.5).
+indent-yaml-region  yaml-mode's indent-region indents every line to its deepest level, nesting keys under the ones above; noel keeps a line at any level the syntax allows (design §15.5).
+complete-dabbrev-file-name  Emacs 30.1 looks in the parts of the visited file's name last, then fails with "Selecting deleted buffer" (it selects the temporary buffer it searched after killing it); noel leaves the file name out, so it says no expansion was found.
+isearch-word-toggle-off  Emacs 30.1's M-s w starts a word search with isearch-regexp-function t, which isearch-toggle-word doesn't recognize, so M-s w in it leaves word search on and only a second one turns it off; noel turns it off the first time.
+replace-notwordbound-ends  Emacs's \B never matches at the ends of the buffer; the regex engine noel uses has no assertion for "not at the end", so noel's \B matches there between non-word characters as Rust's does.

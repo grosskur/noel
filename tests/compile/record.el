@@ -46,7 +46,7 @@
 ;; own, and design §18 wants them, so the fixtures are recorded with them.
 (load (expand-file-name "~/.emacs.d/lisp/rust-mode/rust-compile.el") nil t)
 
-(defun gmacs-compile--face-list (face)
+(defun noel-compile--face-list (face)
   "FACE, a face property value, as a list of JSON-ready face entries."
   (cond ((null face) nil)
         ((symbolp face) (list (symbol-name face)))
@@ -60,9 +60,9 @@
                    acc)
              (setq face (cddr face)))
            (list (nreverse acc))))
-        (t (apply #'append (mapcar #'gmacs-compile--face-list face)))))
+        (t (apply #'append (mapcar #'noel-compile--face-list face)))))
 
-(defun gmacs-compile--runs (beg end face-at)
+(defun noel-compile--runs (beg end face-at)
   "Runs of equal faces between BEG and END, as [START END FACES] offsets from BEG."
   (let ((pos beg) acc)
     (while (< pos end)
@@ -75,14 +75,14 @@
         (setq pos next)))
     (vconcat (nreverse acc))))
 
-(defun gmacs-compile--display-face (pos)
-  (gmacs-compile--face-list
+(defun noel-compile--display-face (pos)
+  (noel-compile--face-list
    (or (get-text-property pos 'face)
        (get-text-property pos 'font-lock-face))))
 
-(defun gmacs-compile--json-or-null (v) (if v v :null))
+(defun noel-compile--json-or-null (v) (if v v :null))
 
-(defun gmacs-compile--message (msg beg end bol)
+(defun noel-compile--message (msg beg end bol)
   "MSG, a `compilation-message' on BEG..END of the line at BOL, as JSON."
   (let ((loc (compilation--message->loc msg))
         (end-loc (compilation--message->end-loc msg))
@@ -93,31 +93,31 @@
             (directory . ,(vconcat (delq nil (copy-sequence stack))))))
       (let ((fs (compilation--loc->file-struct loc)))
         `((range . ,range)
-          (rule . ,(gmacs-compile--json-or-null
+          (rule . ,(noel-compile--json-or-null
                     (and (compilation--message->rule msg)
                          (symbol-name (compilation--message->rule msg)))))
           (type . ,(compilation--message->type msg))
           (file . ,(let ((f (caar fs))) (if (stringp f) f (format "%s" f))))
-          (dir . ,(gmacs-compile--json-or-null (cadr (car fs))))
-          (line . ,(gmacs-compile--json-or-null (compilation--loc->line loc)))
-          (col . ,(gmacs-compile--json-or-null (compilation--loc->col loc)))
-          (end_line . ,(gmacs-compile--json-or-null
+          (dir . ,(noel-compile--json-or-null (cadr (car fs))))
+          (line . ,(noel-compile--json-or-null (compilation--loc->line loc)))
+          (col . ,(noel-compile--json-or-null (compilation--loc->col loc)))
+          (end_line . ,(noel-compile--json-or-null
                         (and end-loc (compilation--loc->line end-loc))))
-          (end_col . ,(gmacs-compile--json-or-null
+          (end_col . ,(noel-compile--json-or-null
                        (and end-loc (compilation--loc->col end-loc)))))))))
 
-(defun gmacs-compile--line-messages (bol eol)
+(defun noel-compile--line-messages (bol eol)
   "The messages on the line BOL..EOL, each with the part of it they cover."
   (let ((pos bol) acc)
     (while (< pos eol)
       (let ((msg (get-text-property pos 'compilation-message))
             (next (next-single-property-change pos 'compilation-message nil eol)))
         (when msg
-          (push (gmacs-compile--message msg pos next bol) acc))
+          (push (noel-compile--message msg pos next bol) acc))
         (setq pos next)))
     (vconcat (nreverse acc))))
 
-(defun gmacs-compile--fixture-body (file)
+(defun noel-compile--fixture-body (file)
   "FILE's contents without its leading \";;\" description lines."
   (with-temp-buffer
     (let ((coding-system-for-read 'utf-8-unix))
@@ -127,8 +127,8 @@
       (forward-line 1))
     (buffer-substring-no-properties (point) (point-max))))
 
-(defun gmacs-compile--record-fixture (file)
-  (let ((body (gmacs-compile--fixture-body file))
+(defun noel-compile--record-fixture (file)
+  (let ((body (noel-compile--fixture-body file))
         (lines nil))
     (with-current-buffer (get-buffer-create "*compilation*")
       (erase-buffer)
@@ -148,15 +148,15 @@
         (let ((beg (line-beginning-position))
               (end (line-end-position)))
           (push `((text . ,(buffer-substring-no-properties beg end))
-                  (messages . ,(gmacs-compile--line-messages beg end))
-                  (faces . ,(gmacs-compile--runs
-                             beg end #'gmacs-compile--display-face)))
+                  (messages . ,(noel-compile--line-messages beg end))
+                  (faces . ,(noel-compile--runs
+                             beg end #'noel-compile--display-face)))
                 lines)
           (forward-line 1)))
       (kill-buffer))
     (nreverse lines)))
 
-(defun gmacs-compile--record-sgr-case (case)
+(defun noel-compile--record-sgr-case (case)
   (with-temp-buffer
     (setq-local ansi-color-context-region nil)
     (dolist (chunk (append (gethash "chunks" case) nil))
@@ -166,24 +166,24 @@
         (ansi-color-compilation-filter)))
     `((name . ,(gethash "name" case))
       (text . ,(buffer-string))
-      (faces . ,(gmacs-compile--runs
+      (faces . ,(noel-compile--runs
                  (point-min) (point-max)
                  (lambda (pos)
-                   (gmacs-compile--face-list (get-char-property pos 'face))))))))
+                   (noel-compile--face-list (get-char-property pos 'face))))))))
 
-(defun gmacs-compile--record-sgr (file)
+(defun noel-compile--record-sgr (file)
   (with-temp-buffer
     (let ((coding-system-for-read 'utf-8-unix))
       (insert-file-contents file))
     (mapcar (lambda (line)
-              (gmacs-compile--record-sgr-case
+              (noel-compile--record-sgr-case
                (json-parse-string line :false-object nil)))
             (split-string (buffer-string) "\n" t))))
 
 (dolist (file command-line-args-left)
   (let* ((records (if (string-suffix-p ".jsonl" file)
-                      (gmacs-compile--record-sgr file)
-                    (gmacs-compile--record-fixture file)))
+                      (noel-compile--record-sgr file)
+                    (noel-compile--record-fixture file)))
          (out (concat (file-name-sans-extension file) ".expected.jsonl")))
     (let ((coding-system-for-write 'utf-8-unix))
       (with-temp-file out

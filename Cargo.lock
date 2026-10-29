@@ -224,102 +224,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "gmacs"
-version = "0.1.0"
-dependencies = [
- "gmacs-core",
- "gmacs-syntax",
- "gmacs-tty",
- "signal-hook 0.4.5",
-]
-
-[[package]]
-name = "gmacs-core"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "compact_str",
- "gmacs-oracle",
- "gmacs-syntax",
- "gmacs-text",
- "insta",
- "libc",
- "proptest",
- "serde",
- "serde_json",
- "similar",
- "slotmap",
- "smallvec",
- "toml",
- "unicode-segmentation",
- "unicode-width",
-]
-
-[[package]]
-name = "gmacs-oracle"
-version = "0.1.0"
-dependencies = [
- "rustix",
- "serde",
- "serde_json",
- "vt100",
-]
-
-[[package]]
-name = "gmacs-syntax"
-version = "0.1.0"
-dependencies = [
- "cc",
- "gmacs-text",
- "insta",
- "proptest",
- "ropey",
- "serde_json",
- "streaming-iterator",
- "tree-sitter",
- "tree-sitter-bash",
- "tree-sitter-c",
- "tree-sitter-diff",
- "tree-sitter-go",
- "tree-sitter-hcl",
- "tree-sitter-javascript",
- "tree-sitter-json",
- "tree-sitter-language",
- "tree-sitter-make",
- "tree-sitter-md",
- "tree-sitter-proto",
- "tree-sitter-python",
- "tree-sitter-rust",
- "tree-sitter-starlark",
- "tree-sitter-toml-ng",
- "tree-sitter-typescript",
- "tree-sitter-yaml",
-]
-
-[[package]]
-name = "gmacs-text"
-version = "0.1.0"
-dependencies = [
- "proptest",
- "regex-cursor",
- "ropey",
- "serde_json",
- "slotmap",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "gmacs-tty"
-version = "0.1.0"
-dependencies = [
- "gmacs-core",
- "rustix",
- "termina",
- "unicode-width",
- "vt100",
-]
-
-[[package]]
 name = "hashbrown"
 version = "0.17.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -385,6 +289,102 @@ name = "memchr"
 version = "2.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
+
+[[package]]
+name = "noel"
+version = "0.1.0"
+dependencies = [
+ "noel-core",
+ "noel-syntax",
+ "noel-tty",
+ "signal-hook 0.4.5",
+]
+
+[[package]]
+name = "noel-core"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "compact_str",
+ "insta",
+ "libc",
+ "noel-oracle",
+ "noel-syntax",
+ "noel-text",
+ "proptest",
+ "serde",
+ "serde_json",
+ "similar",
+ "slotmap",
+ "smallvec",
+ "toml",
+ "unicode-segmentation",
+ "unicode-width",
+]
+
+[[package]]
+name = "noel-oracle"
+version = "0.1.0"
+dependencies = [
+ "rustix",
+ "serde",
+ "serde_json",
+ "vt100",
+]
+
+[[package]]
+name = "noel-syntax"
+version = "0.1.0"
+dependencies = [
+ "cc",
+ "insta",
+ "noel-text",
+ "proptest",
+ "ropey",
+ "serde_json",
+ "streaming-iterator",
+ "tree-sitter",
+ "tree-sitter-bash",
+ "tree-sitter-c",
+ "tree-sitter-diff",
+ "tree-sitter-go",
+ "tree-sitter-hcl",
+ "tree-sitter-javascript",
+ "tree-sitter-json",
+ "tree-sitter-language",
+ "tree-sitter-make",
+ "tree-sitter-md",
+ "tree-sitter-proto",
+ "tree-sitter-python",
+ "tree-sitter-rust",
+ "tree-sitter-starlark",
+ "tree-sitter-toml-ng",
+ "tree-sitter-typescript",
+ "tree-sitter-yaml",
+]
+
+[[package]]
+name = "noel-text"
+version = "0.1.0"
+dependencies = [
+ "proptest",
+ "regex-cursor",
+ "ropey",
+ "serde_json",
+ "slotmap",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "noel-tty"
+version = "0.1.0"
+dependencies = [
+ "noel-core",
+ "rustix",
+ "termina",
+ "unicode-width",
+ "vt100",
+]
 
 [[package]]
 name = "num-traits"

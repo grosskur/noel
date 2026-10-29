@@ -1,0 +1,186 @@
+//! What `C-x s` shows while it asks: the answers that display something
+//! and ask again. The terminal oracle can't keep these as cases, as the
+//! question names the file by its full path, which holds the recording's
+//! temporary directory, and the echo area wraps it. The windows above
+//! the echo area are compared with what Emacs 30.1 showed for the same
+//! keys at 80x24, recorded with the terminal oracle.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use noel_core::editor::Editor;
+use noel_core::testing::Harness;
+use noel_oracle::mask_screen;
+
+/// Types `keys` and returns the screen's rows when they run out, before
+/// the question unwinds, once timed messages are gone.
+fn screen(mut h: Harness, keys: &str) -> Vec<String> {
+    let captured = Rc::new(RefCell::new(None));
+    let c = captured.clone();
+    h.ed.on_input_closed = Some(Box::new(move |ed: &mut Editor| {
+        ed.expire_timed_messages();
+        ed.redisplay();
+        *c.borrow_mut() = ed.last_grid.clone();
+    }));
+    h.type_keys(keys);
+    let grid = captured.borrow_mut().take().expect("a frame");
+    mask_screen(&grid.to_text())
+        .lines()
+        .map(str::to_string)
+        .collect()
+}
+
+/// Checks the windows (rows 0 to 21) against Emacs's, and that the echo
+/// area asks the question again.
+fn check(rows: &[String], windows: &[&str]) {
+    assert_eq!(&rows[..22], windows, "{}", rows.join("\n"));
+    let echo = format!("{}{}", rows[22].trim_end_matches('\\'), rows[23]);
+    assert!(echo.starts_with("Save file "), "{echo}");
+    assert!(
+        echo.ends_with("? (y, n, !, ., q, C-r, C-f, d or C-h)"),
+        "{echo}"
+    );
+}
+
+/// A directory for the files whose name makes the question wrap onto a
+/// second line, as the recordings' long temporary directory did.
+const DIR: &str = "a-directory-whose-name-makes-the-question-wrap";
+
+fn blank(n: usize) -> Vec<&'static str> {
+    vec![""; n]
+}
+
+#[test]
+fn help_shows_the_answers_and_asks_again() {
+    let h = Harness::with_size(80, 24).file(&format!("{DIR}/t.txt"), "one\n");
+    let rows = screen(h, "x C-x s C-h");
+    let mut want = vec!["xone"];
+    want.extend(blank(9));
+    want.push("-UU-:**-  F1  t.txt          All   (1,1)      (Text) <time>");
+    want.extend([
+        "Type SPC or y to save the current buffer;",
+        "DEL or n to skip the current buffer;",
+        "RET or q to skip the current and all remaining buffers;",
+        "C-g to quit (cancel the whole command);",
+        "! to save all remaining buffers;",
+        "C-r to view this buffer;",
+        "C-f to view this buffer and quit;",
+        "d to view changes in this buffer;",
+        "or . (period) to save the current buffer and exit.",
+        "",
+        "-UUU:%%-  F1  *Help*         All   (1,0)      (Help) <time>",
+    ]);
+    check(&rows, &want);
+}
+
+#[test]
+fn another_key_asks_again_after_its_hint() {
+    let h = Harness::with_size(80, 24).file(&format!("{DIR}/t.txt"), "one\n");
+    let rows = screen(h, "x C-x s z");
+    let mut want = vec!["xone"];
+    want.extend(blank(20));
+    want.push("-UU-:**-  F1  t.txt          All   (1,1)      (Text) <time>");
+    check(&rows, &want);
+}
+
+#[test]
+fn c_r_shows_the_buffer_and_asks_again() {
+    let h = Harness::with_size(80, 24)
+        .file(&format!("{DIR}/a.txt"), "a\n")
+        .file(&format!("{DIR}/b.txt"), "b\n");
+    let rows = screen(h, "x C-x C-f b.txt RET C-x s C-r");
+    let mut want = vec!["b"];
+    want.extend(blank(9));
+    want.push("-UU-:---  F1  b.txt          All   (1,0)      (Text) <time>");
+    want.push("xa");
+    want.extend(blank(9));
+    want.push("-UU-:**-  F1  a.txt          All   (1,1)      (Text) <time>");
+    check(&rows, &want);
+}
+
+#[test]
+fn the_hint_is_logged() {
+    let mut h = Harness::with_size(80, 24).file(&format!("{DIR}/t.txt"), "one\n");
+    h.type_keys("x C-x s z y");
+    let log = h.ed.buf(h.ed.messages).contents();
+    assert!(log.contains("Type C-h for help."), "{log}");
+}
+
+#[test]
+fn what_the_answers_show_goes_away_after() {
+    for keys in ["x C-x s d y", "x C-x s C-h y", "x C-x s ? n"] {
+        let h = Harness::with_size(80, 24).file("t.txt", "one\n").keys(keys);
+        assert_eq!(h.ed.tree.leaves().len(), 1, "{keys}");
+    }
+    // C-f quits, showing the buffer asked about in the selected window.
+    let h = Harness::with_size(80, 24)
+        .file("a.txt", "a\n")
+        .file("b.txt", "b\n")
+        .keys("x C-x C-f b.txt RET C-x s C-f");
+    assert_eq!(h.ed.tree.leaves().len(), 1);
+    assert_eq!(h.ed.cur().name, "a.txt");
+    assert_eq!(h.message().as_deref(), Some("Quit"));
+}
+
+#[test]
+fn positions_follow_edits_made_while_asking() {
+    // As when saving formats the buffer: the restored window shows the
+    // buffer where its text went, not at the old offsets.
+    let mut h = Harness::with_size(80, 24)
+        .file("t.txt", "one\ntwo\nthree\n")
+        .keys("C-x 2 C-x o M-> C-x o C-n");
+    let other = *h
+        .ed
+        .tree
+        .leaves()
+        .iter()
+        .find(|&&w| w != h.ed.selected)
+        .unwrap();
+    let (point, other_point) = (h.point(), h.ed.window_point(other));
+    noel_core::commands::windows::save_windows(&mut h.ed);
+    let scratch = h.ed.find_buffer("*scratch*").unwrap();
+    noel_core::commands::windows::display_buffer(&mut h.ed, scratch);
+    h.ed.insert_at(0, "zero\n").unwrap();
+    noel_core::commands::windows::restore_windows(&mut h.ed);
+    assert_eq!(h.ed.win(other).buffer, h.ed.current);
+    assert_eq!(h.point(), point + 5);
+    assert_eq!(h.ed.window_point(other), other_point + 5);
+    // The window's history doesn't gain *scratch*.
+    assert!(
+        !h.ed
+            .win(other)
+            .prev_buffers
+            .iter()
+            .any(|p| p.buffer == scratch),
+        "{:?}",
+        h.ed.win(other).prev_buffers
+    );
+    let b = h.ed.current;
+    h.ed.check_markers(b);
+}
+
+#[test]
+fn the_selected_window_keeps_its_scrolled_point() {
+    // As in Emacs, which puts back its start and the other windows'
+    // points (file-save-some-buffers-scroll-other, and the terminal
+    // oracle's save-some-buffers-scroll). The batch oracle runs noel in a
+    // taller frame than its Emacs, so a C-v there scrolls further.
+    let text: String = (1..=100).map(|i| format!("line {i}\n")).collect();
+    let scrolled = Harness::with_size(80, 24)
+        .file("t.txt", &text)
+        .keys("x C-v");
+    let asked = Harness::with_size(80, 24)
+        .file("t.txt", &text)
+        .keys("x C-x s C-v n");
+    assert!(scrolled.point() > 1);
+    assert_eq!(asked.point(), scrolled.point());
+    assert_eq!(asked.ed.window_start(asked.ed.selected), 0);
+}
+
+#[test]
+fn a_key_ends_the_hint() {
+    let h = Harness::with_size(80, 24)
+        .file("t.txt", "one\n")
+        .keys("x C-x s z y");
+    assert!(h.ed.echo.temp_message.is_none());
+}

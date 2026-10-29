@@ -1,5 +1,5 @@
 ;; Highlight queries for diff, vendored by `just sync-queries`.
-;; gmacs's edits are in highlights.patch next to this file.
+;; noel's edits are in highlights.patch next to this file.
 
 ;; From tree-sitter-diff 0.1.0, queries/highlights.scm.
 

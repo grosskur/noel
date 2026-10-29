@@ -1,4 +1,4 @@
-;;; record.el --- record Emacs regexp matches for the gmacs corpus  -*- lexical-binding: t -*-
+;;; record.el --- record Emacs regexp matches for the noel corpus  -*- lexical-binding: t -*-
 
 ;; Usage: emacs -Q --batch -l tests/regex/record.el CORPUS.jsonl...
 ;; For each case {"re", "text", "fold"} in a corpus file, searches TEXT
@@ -9,7 +9,7 @@
 
 (require 'json)
 
-(defun gmacs-regex--groups ()
+(defun noel-regex--groups ()
   (let ((n (/ (length (match-data t)) 2)) acc)
     (dotimes (i n)
       (push (if (match-beginning i)
@@ -18,7 +18,7 @@
             acc))
     (vconcat (nreverse acc))))
 
-(defun gmacs-regex--search (re forward)
+(defun noel-regex--search (re forward)
   "All matches of RE, searching forward from the start or backward from the end."
   (goto-char (if forward (point-min) (point-max)))
   (let (acc (done nil))
@@ -26,7 +26,7 @@
                 (if forward
                     (re-search-forward re nil t)
                   (re-search-backward re nil t)))
-      (push (gmacs-regex--groups) acc)
+      (push (noel-regex--groups) acc)
       ;; An empty match would be found again: step past it.
       (when (= (match-beginning 0) (match-end 0))
         (if (if forward (eobp) (bobp))
@@ -34,15 +34,15 @@
           (forward-char (if forward 1 -1)))))
     (vconcat (nreverse acc))))
 
-(defun gmacs-regex--case (c)
+(defun noel-regex--case (c)
   (with-temp-buffer
     (text-mode)
     (insert (gethash "text" c))
     (let ((case-fold-search (eq (gethash "fold" c) t))
           (re (gethash "re" c)))
       (condition-case err
-          (let ((fwd (gmacs-regex--search re t))
-                (bwd (gmacs-regex--search re nil)))
+          (let ((fwd (noel-regex--search re t))
+                (bwd (noel-regex--search re nil)))
             `((forward . ,fwd) (backward . ,bwd)))
         (invalid-regexp `((error . ,(cadr err))))))))
 
@@ -53,7 +53,7 @@
       (insert-file-contents file)
       (dolist (line (split-string (buffer-string) "\n" t))
         (let ((c (json-parse-string line :false-object nil)))
-          (push (json-serialize (gmacs-regex--case c)) lines))))
+          (push (json-serialize (noel-regex--case c)) lines))))
     (setq lines (nreverse lines))
     (with-temp-file out
       (insert (mapconcat #'identity lines "\n") "\n"))

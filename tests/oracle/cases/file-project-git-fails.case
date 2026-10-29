@@ -2,6 +2,6 @@
 --- file a.txt
 alpha
 --- file .git
-gitdir: /nonexistent-gmacs-oracle/.git
+gitdir: /nonexistent-noel-oracle/.git
 --- keys
 C-x p f

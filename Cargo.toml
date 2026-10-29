@@ -10,11 +10,11 @@ license = "MIT"
 publish = false
 
 [workspace.dependencies]
-gmacs-text = { path = "crates/gmacs-text" }
-gmacs-syntax = { path = "crates/gmacs-syntax" }
-gmacs-core = { path = "crates/gmacs-core" }
-gmacs-tty = { path = "crates/gmacs-tty" }
-gmacs-oracle = { path = "crates/gmacs-oracle" }
+noel-text = { path = "crates/noel-text" }
+noel-syntax = { path = "crates/noel-syntax" }
+noel-core = { path = "crates/noel-core" }
+noel-tty = { path = "crates/noel-tty" }
+noel-oracle = { path = "crates/noel-oracle" }
 
 # ropey 2.x from the 2.x branch, pinned to dd48740 in Cargo.lock (design D3).
 ropey = { git = "https://github.com/cessen/ropey", branch = "2.x", default-features = false, features = ["metric_lines_lf", "metric_chars", "simd"] }
@@ -37,7 +37,7 @@ similar = "2"
 tree-sitter = "0.27"
 tree-sitter-language = "0.1"
 streaming-iterator = "0.1"
-# For the grammars vendored in crates/gmacs-syntax/grammars.
+# For the grammars vendored in crates/noel-syntax/grammars.
 cc = "1"
 tree-sitter-bash = "0.25.1"
 tree-sitter-c = "0.24.2"

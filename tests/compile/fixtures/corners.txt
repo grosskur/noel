@@ -1,5 +1,5 @@
 ;; Not tool output: lines written to exercise the corners of the rules
-;; gmacs reproduces (gnu's severities, ranges, program names and file
+;; noel reproduces (gnu's severities, ranges, program names and file
 ;; names; directory tracking; gmake, gcc-include and clang-include; the -o
 ;; keyword; rustc's header lines).
 foo.c:12: error: no column

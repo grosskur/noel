@@ -1,0 +1,220 @@
+---
+source: crates/noel-syntax/tests/highlight.rs
+expression: "render(\"TaskList.tsx\", Lang::Tsx)"
+---
+legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+kkkkkk                                                      kkkk sssssss
+import type { ChangeEvent, FormEvent } from "react";
+kkkkkk kkkk                            kkkk sssssss
+import { fetchTasks, saveTask } from "../api/tasks";
+kkkkkk                          kkkk ssssssssssssss
+import styles from "./TaskList.module.css";
+kkkkkk        kkkk sssssssssssssssssssssss
+
+export interface Task {
+kkkkkk kkkkkkkkk tttt
+  id: number;
+      kkkkkk
+  title: string;
+         kkkkkk
+  done: boolean;
+        kkkkkkk
+  tags: string[];
+        kkkkkk
+}
+
+type Filter = "all" | "open" | "done";
+kkkk tttttt   sssss   ssssss   ssssss
+
+interface TaskListProps {
+kkkkkkkkk ttttttttttttt
+  projectId: string;
+             kkkkkk
+  initialFilter?: Filter;
+                  tttttt
+  onSelect?: (task: Task) => void;
+              vvvv  tttt  kk kkkk
+}
+
+const FILTERS: Filter[] = ["all", "open", "done"];
+kkkkk vvvvvvv  tttttt      sssss  ssssss  ssssss
+
+function matches(task: Task, filter: Filter, query: string): boolean {
+kkkkkkkk fffffff vvvv  tttt  vvvvvv  tttttt  vvvvv  kkkkkk   kkkkkkk
+  if (filter === "open" && task.done) return false;
+  kk             ssssss               kkkkkk kkkkk
+  if (filter === "done" && !task.done) return false;
+  kk             ssssss                kkkkkk kkkkk
+  const q = query.trim().toLowerCase();
+  kkkkk v         ffff   fffffffffff
+  return q === "" || task.title.toLowerCase().includes(q);
+  kkkkkk       ss               fffffffffff   ffffffff
+}
+
+// Shows a project's tasks with a filter bar and an add form.
+ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+export function TaskList({ projectId, initialFilter = "all", onSelect }: TaskListProps) {
+kkkkkk kkkkkkkk ffffffff                              sssss              ttttttttttttt
+  const [tasks, setTasks] = useState<Task[]>([]);
+  kkkkk  vvvvv  vvvvvvvv    ffffffff tttt
+  const [filter, setFilter] = useState<Filter>(initialFilter);
+  kkkkk  vvvvvv  vvvvvvvvv    ffffffff tttttt
+  const [query, setQuery] = useState("");
+  kkkkk  vvvvv  vvvvvvvv    ffffffff ss
+  const [draft, setDraft] = useState("");
+  kkkkk  vvvvv  vvvvvvvv    ffffffff ss
+  const [error, setError] = useState<string | null>(null);
+  kkkkk  vvvvv  vvvvvvvv    ffffffff kkkkkk   kkkk  kkkk
+
+  useEffect(() => {
+  fffffffff    kk
+    let cancelled = false;
+    kkk vvvvvvvvv   kkkkk
+    fetchTasks(projectId)
+    ffffffffff
+      .then((ts) => {
+       ffff  vv  kk
+        if (!cancelled) setTasks(ts);
+        kk              ffffffff
+      })
+      .catch((e: Error) => setError(e.message));
+       fffff  v  ttttt  kk ffffffff
+    return () => {
+    kkkkkk    kk
+      cancelled = true;
+                  kkkk
+    };
+  }, [projectId]);
+
+  const visible = useMemo(
+  kkkkk vvvvvvv   fffffff
+    () => tasks.filter((t) => matches(t, filter, query)),
+       kk       ffffff  v  kk fffffff
+    [tasks, filter, query],
+  );
+
+  const toggle = useCallback(async (task: Task) => {
+  kkkkk vvvvvv   fffffffffff kkkkk  vvvv  tttt  kk
+    const updated = { ...task, done: !task.done };
+    kkkkk vvvvvvv
+    setTasks((ts) => ts.map((t) => (t.id === task.id ? updated : t)));
+    ffffffff  vv  kk    fff  v  kk
+    await saveTask(projectId, updated);
+    kkkkk ffffffff
+  }, [projectId]);
+
+  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
+  kkkkk ffffffff   kkkkk  v  ttttttttt ttttttttttttttt   kk
+    e.preventDefault();
+      ffffffffffffff
+    if (draft.trim().length === 0) {
+    kk        ffff              n
+      return;
+      kkkkkk
+    }
+    const task = await saveTask(projectId, { id: 0, title: draft, done: false, tags: [] });
+    kkkkk vvvv   kkkkk ffffffff                  n                      kkkkk
+    setTasks([...tasks, task]);
+    ffffffff
+    setDraft("");
+    ffffffff ss
+  };
+
+  const remaining = tasks.filter((t) => !t.done).length;
+  kkkkk vvvvvvvvv         ffffff  v  kk
+
+  return (
+  kkkkkk
+    <section className={styles.list} aria-label="Tasks">
+     fffffff                                    sssssss
+      <header className={styles.header}>
+       ffffff
+        <h2>Tasks</h2>
+         ff        ff
+        <span className={styles.count}>{remaining} left</span>
+         ffff                                            ffff
+      </header>
+        ffffff
+      {error && <p className={styles.error} role="alert">{error}</p>}
+                 f                               sssssss          f
+      <nav>
+       fff
+        {FILTERS.map((f) => (
+                 fff  v  kk
+          <button
+           ffffff
+            key={f}
+            type="button"
+                 ssssssss
+            className={f === filter ? styles.active : undefined}
+                                                      CCCCCCCCC
+            onClick={() => setFilter(f)}
+                        kk fffffffff
+          >
+            {f}
+          </button>
+            ffffff
+        ))}
+        <input
+         fffff
+          type="search"
+               ssssssss
+          value={query}
+          placeholder="Search"
+                      ssssssss
+          onChange={(e: ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)}
+                     v  ttttttttttt tttttttttttttttt   kk ffffffff
+        />
+      </nav>
+        fff
+      <ul>
+       ff
+        {visible.map((task) => (
+                 fff  vvvv  kk
+          <li key={task.id} onClick={() => onSelect?.(task)}>
+           ff                           kk ffffffff
+            <label>
+             fffff
+              <input type="checkbox" checked={task.done} onChange={() => toggle(task)} />
+               fffff      ssssssssss                                  kk ffffff
+              {task.title}
+            </label>
+              fffff
+            {task.tags.length > 0 && (
+                                n
+              <TagList tags={task.tags} />
+            )}
+          </li>
+            ff
+        ))}
+      </ul>
+        ff
+      <form onSubmit={onSubmit}>
+       ffff
+        <input value={draft} onChange={(e) => setDraft(e.target.value)} />
+         fffff                          v  kk ffffffff
+        <button type="submit" disabled={!draft}>Add</button>
+         ffffff      ssssssss                        ffffff
+      </form>
+        ffff
+    </section>
+      fffffff
+  );
+}
+
+function TagList({ tags }: { tags: string[] }) {
+kkkkkkkk fffffff                   kkkkkk
+  return (
+  kkkkkk
+    <span className={styles.tags}>
+     ffff
+      {tags.map((tag) => <em key={tag}>#{tag}</em>)}
+            fff  vvv  kk  ff                   ff
+    </span>
+      ffff
+  );
+}
+
+export default TaskList;
+kkkkkk kkkkkkk

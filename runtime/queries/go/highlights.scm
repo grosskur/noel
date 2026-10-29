@@ -1,9 +1,9 @@
 ;; Highlight queries for go, vendored by `just sync-queries`.
-;; gmacs's edits are in highlights.patch next to this file.
+;; noel's edits are in highlights.patch next to this file.
 
 ;; From tree-sitter-go 0.25.0, queries/highlights.scm.
 
-; gmacs: the later pattern wins, so the general identifier patterns come
+; noel: the later pattern wins, so the general identifier patterns come
 ; first.
 
 ; Identifiers
@@ -12,7 +12,7 @@
 (field_identifier) @property
 (identifier) @variable
 
-; gmacs: as go-mode does, show a qualified type (`time.Time`) as one
+; noel: as go-mode does, show a qualified type (`time.Time`) as one
 ; type, parameter and variable names where they are declared, and
 ; constant names.
 

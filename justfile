@@ -1,4 +1,4 @@
-# Development commands for gmacs. Run `just` to list them.
+# Development commands for noel. Run `just` to list them.
 # See docs/design.md §25.
 
 set positional-arguments
@@ -11,9 +11,9 @@ default:
 build:
     cargo build --workspace
 
-# Run gmacs, passing arguments through: `just run +12 src/main.rs`.
+# Run noel, passing arguments through: `just run +12 src/main.rs`.
 run *args:
-    cargo run -p gmacs -- "$@"
+    cargo run -p noel -- "$@"
 
 # Run all tests.
 test:
@@ -31,12 +31,12 @@ fmt-check:
 lint:
     cargo clippy --workspace --all-targets -- -D warnings
 
-# Fail if gmacs-core depends on termina (design §7).
+# Fail if noel-core depends on termina (design §7).
 layering:
     #!/usr/bin/env bash
     set -euo pipefail
-    if cargo tree -p gmacs-core -e normal --prefix none | grep -q '^termina '; then
-        echo "error: gmacs-core must not depend on termina" >&2
+    if cargo tree -p noel-core -e normal --prefix none | grep -q '^termina '; then
+        echo "error: noel-core must not depend on termina" >&2
         exit 1
     fi
 
@@ -128,7 +128,7 @@ oracle-tty pattern="*":
         echo "error: no cases match tests/oracle-tty/cases/$pattern.case" >&2
         exit 1
     fi
-    cargo run -q -p gmacs-oracle --bin oracle-tty -- "${cases[@]}"
+    cargo run -q -p noel-oracle --bin oracle-tty -- "${cases[@]}"
 
 # Download the Emacs source pinned in third_party/emacs-version.txt.
 fetch-emacs dest="third_party/emacs":
@@ -149,7 +149,7 @@ fetch-emacs dest="third_party/emacs":
     echo "Fetched Emacs $rev into $dest"
 
 # Record the faces the author's Emacs modes (~/.emacs.d/lisp) give the
-# highlight samples, which the highlight tests compare gmacs with.
+# highlight samples, which the highlight tests compare noel with.
 highlight-dumps:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -181,7 +181,7 @@ _tree-sitter-cli:
     fi
 
 # Regenerate the parsers of the grammars vendored in
-# crates/gmacs-syntax/grammars with the pinned tree-sitter CLI, installed
+# crates/noel-syntax/grammars with the pinned tree-sitter CLI, installed
 # into target/tools if needed, and run each grammar's tests. `just
 # grammars check` fails instead if a generated file is out of date.
 grammars mode="generate": _tree-sitter-cli
@@ -206,7 +206,7 @@ grammars mode="generate": _tree-sitter-cli
     tmp=$(mktemp -d)
     trap 'rm -rf "$tmp"' EXIT
     stale=0
-    for dir in crates/gmacs-syntax/grammars/*/; do
+    for dir in crates/noel-syntax/grammars/*/; do
         name=$(basename "$dir")
         if [ "$mode" = check ]; then
             cp -r "$dir" "$tmp/$name"
@@ -227,7 +227,7 @@ grammars mode="generate": _tree-sitter-cli
 
 # Record the index imenu builds for each sample in tests/imenu/samples.txt,
 # in the author's mode or Emacs's tree-sitter mode, which the imenu tests
-# compare gmacs with (design §15.6). Builds the grammars those tree-sitter
+# compare noel with (design §15.6). Builds the grammars those tree-sitter
 # modes need, at the ABI Emacs 30.1 loads, into target/tools.
 imenu-dumps: _tree-sitter-cli
     #!/usr/bin/env bash
@@ -262,8 +262,8 @@ imenu-dumps: _tree-sitter-cli
     build tsx "$(crate_dir tree-sitter-typescript)/tsx/src"
     build json "$(crate_dir tree-sitter-json)/src"
     build python "$(crate_dir tree-sitter-python)/src"
-    build dockerfile crates/gmacs-syntax/grammars/dockerfile/src
-    export GMACS_EMACS_GRAMMARS=$grammars
+    build dockerfile crates/noel-syntax/grammars/dockerfile/src
+    export NOEL_EMACS_GRAMMARS=$grammars
     mkdir -p tests/imenu/emacs
     grep -v '^#' tests/imenu/samples.txt | while read -r path mode; do
         out=tests/imenu/emacs/$(basename "$path").json
@@ -280,8 +280,8 @@ imenu-dumps: _tree-sitter-cli
 pglast := "8.7"
 
 # Check SQL with Postgres's parser and SQLite's, beside the vendored SQL
-# grammar (crates/gmacs-syntax/grammars/sql/referee.py). Needs uv. With no
-# files, fail unless each example in the grammar's test/corpus/gmacs.txt
+# grammar (crates/noel-syntax/grammars/sql/referee.py). Needs uv. With no
+# files, fail unless each example in the grammar's test/corpus/noel.txt
 # parses and Postgres or SQLite accepts it. With files, relative to the
 # current directory, show how each fares: `just sql-referee *.sql`.
 [no-cd]
@@ -298,10 +298,10 @@ sql-referee *files: _tree-sitter-cli
     export TREE_SITTER_LIBDIR=$root/target/tools/tree-sitter-lib
     mkdir -p "$TREE_SITTER_LIBDIR"
     exec uv run --quiet --no-project --with pglast=={{ pglast }} python3 -I \
-        "$root/crates/gmacs-syntax/grammars/sql/referee.py" "$@"
+        "$root/crates/noel-syntax/grammars/sql/referee.py" "$@"
 
 # Vendor highlight queries from the grammar crates in Cargo.lock into
-# runtime/queries (design §15.2) and apply gmacs's edits, kept in each
+# runtime/queries (design §15.2) and apply noel's edits, kept in each
 # language's highlights.patch. After editing a vendored highlights.scm,
 # `just sync-queries save` records the edits as its patch; `just
 # sync-queries check` fails if the committed files are out of date.
@@ -314,7 +314,7 @@ sync-queries mode="write":
     esac
     # Each language: its directory, then crate:path for each source file,
     # or vendored:NAME:path for a grammar vendored in
-    # crates/gmacs-syntax/grammars, concatenated in this order. The later
+    # crates/noel-syntax/grammars, concatenated in this order. The later
     # pattern wins for the same node, so TypeScript's queries come after
     # the JavaScript ones they refine.
     langs=(
@@ -350,15 +350,15 @@ sync-queries mode="write":
         local name=$1 src krate path version manifest
         shift
         echo ";; Highlight queries for $name, vendored by \`just sync-queries\`."
-        echo ";; gmacs's edits are in highlights.patch next to this file."
+        echo ";; noel's edits are in highlights.patch next to this file."
         for src in "$@"; do
             krate=${src%%:*} path=${src#*:}
             if [ "$krate" = vendored ]; then
                 name=${path%%:*} path=${path#*:}
                 echo
-                echo ";; From the grammar vendored in crates/gmacs-syntax/grammars/$name, $path."
+                echo ";; From the grammar vendored in crates/noel-syntax/grammars/$name, $path."
                 echo
-                cat "crates/gmacs-syntax/grammars/$name/$path"
+                cat "crates/noel-syntax/grammars/$name/$path"
                 continue
             fi
             read -r version manifest < <(crate_info "$krate")

@@ -1,22 +1,22 @@
-;;; harness-tty.el --- Emacs side of the gmacs terminal oracle  -*- lexical-binding: t -*-
+;;; harness-tty.el --- Emacs side of the noel terminal oracle  -*- lexical-binding: t -*-
 
-;; The oracle-tty runner (crates/gmacs-oracle/src/tty.rs) starts
+;; The oracle-tty runner (crates/noel-oracle/src/tty.rs) starts
 ;;
 ;;   emacs -nw -Q -l harness-tty.el
 ;;
 ;; in a pseudo-terminal whose current directory and $HOME are the case's
 ;; temporary directory, so file prompts show "~/".  This file applies the
-;; author's init.el settings that gmacs takes as its defaults (design
+;; author's init.el settings that noel takes as its defaults (design
 ;; §2.3), visits the case's first file, and tells the runner each time
 ;; Emacs is idle, so it knows when redisplay has finished.
 ;;
 ;; Environment variables set by the runner:
-;;   GMACS_ORACLE_FILE   the file to visit, relative to the case directory
+;;   NOEL_ORACLE_FILE   the file to visit, relative to the case directory
 ;;                       (unset: stay in *scratch*)
-;;   GMACS_ORACLE_POINT  1-based character position of point in that file
-;;   GMACS_ORACLE_MARK   1-based character position of the (inactive) mark
-;;   GMACS_ORACLE_MODE   the file's major mode (unset: text mode)
-;;   GMACS_ORACLE_LISP   the author's ~/.emacs.d/lisp, where modes Emacs
+;;   NOEL_ORACLE_POINT  1-based character position of point in that file
+;;   NOEL_ORACLE_MARK   1-based character position of the (inactive) mark
+;;   NOEL_ORACLE_MODE   the file's major mode (unset: text mode)
+;;   NOEL_ORACLE_LISP   the author's ~/.emacs.d/lisp, where modes Emacs
 ;;                       doesn't have load from
 
 ;;; Keep the run self-contained and deterministic.
@@ -89,16 +89,16 @@
      (setq-local js-indent-level 2)
      (setq tab-width 2))))
 
-(let ((file (getenv "GMACS_ORACLE_FILE"))
-      (point (getenv "GMACS_ORACLE_POINT"))
-      (mark (getenv "GMACS_ORACLE_MARK"))
-      (mode (getenv "GMACS_ORACLE_MODE")))
+(let ((file (getenv "NOEL_ORACLE_FILE"))
+      (point (getenv "NOEL_ORACLE_POINT"))
+      (mark (getenv "NOEL_ORACLE_MARK"))
+      (mode (getenv "NOEL_ORACLE_MODE")))
   (when (and file (not (string-empty-p file)))
     (find-file file)
     (when (and mode (not (string-empty-p mode)))
       (let ((m (intern mode)))
         (unless (fboundp m)
-          (let ((lisp (getenv "GMACS_ORACLE_LISP")))
+          (let ((lisp (getenv "NOEL_ORACLE_LISP")))
             (when lisp
               (add-to-list 'load-path lisp)
               (add-to-list 'load-path (expand-file-name "rust-mode" lisp))))
@@ -125,6 +125,6 @@
 ;; runner reads this private OSC sequence the screen is up to date.  The
 ;; terminal emulator in the runner ignores unknown OSC sequences.
 (run-with-idle-timer
- 0 t (lambda () (send-string-to-terminal "\e]5379;gmacs-oracle-idle\a")))
+ 0 t (lambda () (send-string-to-terminal "\e]5379;noel-oracle-idle\a")))
 
 ;;; harness-tty.el ends here

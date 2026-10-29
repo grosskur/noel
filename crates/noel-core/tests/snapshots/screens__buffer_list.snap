@@ -1,0 +1,27 @@
+---
+source: crates/noel-core/tests/screens.rs
+expression: "screen(h, \"C-x C-f ../b/notes.txt RET x C-x C-b\")"
+---
+xOther notes.
+
+
+
+
+
+
+
+
+
+
+-UU-:**-  F1  notes.txt<b>   All   (1,1)      (Text) <time>
+ CRM Buffer                 Size Mode             File
+ . * notes.txt<b>             14 Text             ~/b/notes.txt
+     notes.txt<a>             23 Text             ~/a/notes.txt
+     *scratch*                 0 Text
+  %* *Messages*                0 Messages
+
+
+
+
+
+-UUU:%%-  F1  *Buffer List*   All   (1,0)      (Buffer Menu) <time>

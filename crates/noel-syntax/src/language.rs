@@ -1,0 +1,730 @@
+//! The language table (design §15.1) and language detection.
+
+use std::path::Path;
+
+/// A language with a grammar. Text mode has none.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Lang {
+    Go,
+    TypeScript,
+    Tsx,
+    Rust,
+    Yaml,
+    Json,
+    Sql,
+    Proto,
+    Terraform,
+    Hcl,
+    Starlark,
+    Bash,
+    Make,
+    Python,
+    Markdown,
+    Toml,
+    C,
+    JavaScript,
+    Diff,
+    Dockerfile,
+    GoMod,
+    Just,
+}
+
+/// How lines are indented (design §15.5).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum IndentStrategy {
+    /// A rule table for the language.
+    Rules,
+    /// The innermost enclosing bracket's line, plus the offset.
+    Generic,
+    /// A list of plausible columns that repeated `TAB` cycles through
+    /// (YAML, Python, Starlark).
+    Cycling,
+    /// `TAB` in a recipe inserts a tab; elsewhere, generic.
+    Makefile,
+    /// Justfiles: a recipe's lines keep their indentation; a new one
+    /// lines up with the line before it in the recipe, or goes one level
+    /// in after the recipe's header.
+    Justfile,
+    /// No indentation engine: `indent-relative`, as in text mode.
+    None,
+}
+
+pub struct Language {
+    pub lang: Lang,
+    /// The name used for the query directory and `[language.NAME]` in the
+    /// config: `go`.
+    pub name: &'static str,
+    /// The mode name shown in the mode line, as the author's Emacs mode
+    /// shows it: `Go`, `Shell-script[bash]`.
+    pub mode_name: &'static str,
+    /// File-name patterns: an exact name (`BUILD`) or `*` and a suffix
+    /// (`*.go`).
+    pub files: &'static [&'static str],
+    /// Interpreters named on a `#!` line.
+    pub interpreters: &'static [&'static str],
+    /// Names accepted in a `-*- mode: NAME -*-` cookie, without `-mode`.
+    pub cookies: &'static [&'static str],
+    pub grammar: fn() -> tree_sitter::Language,
+    /// `comment-start` and `comment-end`, as the Emacs mode sets them.
+    /// `comment-padding` (one space) goes after a start that doesn't end
+    /// in a space.
+    pub comment_start: Option<&'static str>,
+    pub comment_end: &'static str,
+    pub indent: IndentStrategy,
+    /// `indent-offset`: columns per level.
+    pub indent_offset: usize,
+    /// Indent with tabs (`indent-tabs-mode`).
+    pub tabs: bool,
+    /// Typing one of these reindents the line (`electric-indent-chars`,
+    /// as the Emacs mode has them, or the keys CC Mode's electric commands
+    /// are on). With `\n`, `RET` also reindents the line it ends, which
+    /// Emacs skips in modes whose `indent-line-function` can't reindent
+    /// or that set `electric-indent-inhibit`.
+    pub electric: &'static str,
+    /// The ASCII characters besides letters and digits that are part of a
+    /// symbol, as the Emacs mode's syntax table has them (rust-mode's has
+    /// `=`, sh-mode's `-` and `.`). `C-M-f` moves over a symbol. A mode's
+    /// punctuation that is part of words is `Mode::word_punct` in
+    /// noel-core.
+    pub symbol_chars: &'static str,
+    /// Node kinds that `C-M-a`, `C-M-e` and `C-M-h` treat as defuns.
+    pub defuns: &'static [&'static str],
+}
+
+fn typescript() -> tree_sitter::Language {
+    tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into()
+}
+
+fn tsx() -> tree_sitter::Language {
+    tree_sitter_typescript::LANGUAGE_TSX.into()
+}
+
+/// A grammar vendored in `grammars/` (`crate::grammars`).
+macro_rules! vendored {
+    ($name:ident) => {{
+        fn f() -> tree_sitter::Language {
+            crate::grammars::$name.into()
+        }
+        f
+    }};
+}
+
+macro_rules! grammar {
+    ($krate:ident) => {{
+        fn f() -> tree_sitter::Language {
+            $krate::LANGUAGE.into()
+        }
+        f
+    }};
+}
+
+// As Emacs 30.1's js-ts-mode and typescript-ts-mode have them: js-mode
+// and typescript-mode only know `function`. A `lexical_declaration`
+// (`const f = () => {}`) counts at top level only (structure/defun.rs).
+const JS_DEFUNS: &[&str] = &[
+    "function_declaration",
+    "generator_function_declaration",
+    "class_declaration",
+    "method_definition",
+    "lexical_declaration",
+];
+
+const TS_DEFUNS: &[&str] = &[
+    "function_declaration",
+    "generator_function_declaration",
+    "class_declaration",
+    "abstract_class_declaration",
+    "method_definition",
+    "lexical_declaration",
+];
+
+/// Every language, in the order their file patterns are checked: later
+/// entries win, as later `auto-mode-alist` entries do in the author's
+/// `init.el`.
+pub static LANGUAGES: &[Language] = &[
+    Language {
+        lang: Lang::Bash,
+        name: "bash",
+        mode_name: "Shell-script[bash]",
+        files: &["*.sh", "*.bash", ".bashrc", ".bash_profile", ".profile"],
+        interpreters: &["bash", "sh", "dash", "ksh", "zsh"],
+        cookies: &["sh", "shell-script", "bash"],
+        grammar: grammar!(tree_sitter_bash),
+        comment_start: Some("# "),
+        comment_end: "",
+        indent: IndentStrategy::Generic,
+        indent_offset: 4,
+        tabs: false,
+        electric: "\n",
+        symbol_chars: "_-.:!%*+,^~",
+        defuns: &["function_definition"],
+    },
+    Language {
+        lang: Lang::C,
+        name: "c",
+        mode_name: "C/*l",
+        files: &["*.c", "*.h"],
+        interpreters: &[],
+        cookies: &["c"],
+        grammar: grammar!(tree_sitter_c),
+        comment_start: Some("/* "),
+        comment_end: " */",
+        indent: IndentStrategy::Rules,
+        indent_offset: 2,
+        tabs: false,
+        electric: "{}():;,#",
+        symbol_chars: "_",
+        // Top-level declarations with braces, as in CC Mode; the specifiers
+        // only with a body and at top level (structure/defun.rs).
+        defuns: &[
+            "function_definition",
+            "type_definition",
+            "struct_specifier",
+            "union_specifier",
+            "enum_specifier",
+        ],
+    },
+    Language {
+        lang: Lang::Diff,
+        name: "diff",
+        mode_name: "Diff",
+        files: &["*.diff", "*.patch"],
+        interpreters: &[],
+        cookies: &["diff"],
+        grammar: grammar!(tree_sitter_diff),
+        comment_start: None,
+        comment_end: "",
+        indent: IndentStrategy::None,
+        indent_offset: 0,
+        tabs: false,
+        electric: "",
+        symbol_chars: "&*+-/<=>_|",
+        defuns: &[],
+    },
+    Language {
+        lang: Lang::JavaScript,
+        name: "javascript",
+        mode_name: "JavaScript",
+        files: &["*.js", "*.mjs", "*.cjs", "*.jsx"],
+        interpreters: &["node", "nodejs"],
+        cookies: &["js", "javascript"],
+        grammar: grammar!(tree_sitter_javascript),
+        comment_start: Some("// "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        indent_offset: 2,
+        tabs: false,
+        electric: "\n{}():;,",
+        symbol_chars: "_$",
+        defuns: JS_DEFUNS,
+    },
+    Language {
+        lang: Lang::Make,
+        name: "make",
+        mode_name: "GNUmakefile",
+        files: &["Makefile", "makefile", "GNUmakefile", "*.mk", "*.make"],
+        interpreters: &["make"],
+        cookies: &["makefile", "makefile-gmake"],
+        grammar: grammar!(tree_sitter_make),
+        comment_start: Some("#"),
+        comment_end: "",
+        indent: IndentStrategy::Makefile,
+        indent_offset: 8,
+        tabs: true,
+        electric: "",
+        symbol_chars: "&*+-/<>_|",
+        defuns: &["rule"],
+    },
+    Language {
+        lang: Lang::Markdown,
+        name: "markdown",
+        mode_name: "Markdown",
+        files: &["*.md", "*.markdown"],
+        interpreters: &[],
+        cookies: &["markdown"],
+        grammar: grammar!(tree_sitter_md),
+        comment_start: None,
+        comment_end: "",
+        indent: IndentStrategy::None,
+        indent_offset: 0,
+        tabs: false,
+        electric: "",
+        symbol_chars: "&*+-/<=>_|",
+        defuns: &[],
+    },
+    Language {
+        lang: Lang::Python,
+        name: "python",
+        mode_name: "Python",
+        files: &["*.py", "*.pyi", "*.pyw"],
+        interpreters: &["python", "python2", "python3"],
+        cookies: &["python"],
+        grammar: grammar!(tree_sitter_python),
+        comment_start: Some("# "),
+        comment_end: "",
+        indent: IndentStrategy::Cycling,
+        indent_offset: 4,
+        tabs: false,
+        electric: ":",
+        symbol_chars: "_",
+        defuns: &["function_definition", "class_definition"],
+    },
+    Language {
+        lang: Lang::Sql,
+        name: "sql",
+        mode_name: "SQL[ANSI]",
+        files: &["*.sql"],
+        interpreters: &[],
+        cookies: &["sql"],
+        grammar: vendored!(SQL),
+        comment_start: Some("--"),
+        comment_end: "",
+        indent: IndentStrategy::Generic,
+        indent_offset: 2,
+        tabs: false,
+        electric: "",
+        symbol_chars: "_",
+        defuns: &[],
+    },
+    Language {
+        lang: Lang::Toml,
+        name: "toml",
+        mode_name: "Conf[TOML]",
+        files: &["*.toml"],
+        interpreters: &[],
+        cookies: &["conf-toml", "toml"],
+        grammar: grammar!(tree_sitter_toml_ng),
+        comment_start: Some("#"),
+        comment_end: "",
+        indent: IndentStrategy::Generic,
+        indent_offset: 2,
+        tabs: false,
+        electric: "",
+        symbol_chars: "_-.+/*&<>|$%",
+        defuns: &["table", "table_array_element"],
+    },
+    // The rest come from the author's `init.el`, which adds them after
+    // Emacs's own entries.
+    Language {
+        lang: Lang::Starlark,
+        name: "starlark",
+        mode_name: "Bazel",
+        files: &[
+            "BUILD",
+            "BUILD.bazel",
+            "WORKSPACE",
+            "WORKSPACE.bazel",
+            "MODULE.bazel",
+            "*.bzl",
+            "*.bazel",
+        ],
+        interpreters: &[],
+        cookies: &["bazel", "starlark"],
+        grammar: grammar!(tree_sitter_starlark),
+        comment_start: Some("# "),
+        comment_end: "",
+        indent: IndentStrategy::Cycling,
+        indent_offset: 4,
+        tabs: false,
+        electric: "",
+        symbol_chars: "&*+-/<=>_|",
+        defuns: &["function_definition"],
+    },
+    Language {
+        lang: Lang::Go,
+        name: "go",
+        mode_name: "Go",
+        files: &["*.go"],
+        interpreters: &[],
+        cookies: &["go"],
+        grammar: grammar!(tree_sitter_go),
+        comment_start: Some("// "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        indent_offset: 8,
+        tabs: true,
+        electric: "\n}):",
+        symbol_chars: "_",
+        // go-mode's defuns are `func`s only.
+        defuns: &["function_declaration", "method_declaration"],
+    },
+    Language {
+        lang: Lang::TypeScript,
+        name: "typescript",
+        mode_name: "typescript",
+        files: &["*.ts", "*.mts", "*.cts"],
+        interpreters: &["deno", "ts-node"],
+        cookies: &["typescript"],
+        grammar: typescript,
+        comment_start: Some("// "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        indent_offset: 2,
+        tabs: false,
+        electric: "\n",
+        symbol_chars: "_$",
+        defuns: TS_DEFUNS,
+    },
+    Language {
+        lang: Lang::Tsx,
+        name: "tsx",
+        mode_name: "typescript",
+        files: &["*.tsx"],
+        interpreters: &[],
+        cookies: &["tsx"],
+        grammar: tsx,
+        comment_start: Some("// "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        indent_offset: 2,
+        tabs: false,
+        electric: "\n",
+        symbol_chars: "_$",
+        defuns: TS_DEFUNS,
+    },
+    Language {
+        lang: Lang::Yaml,
+        name: "yaml",
+        mode_name: "YAML",
+        files: &["*.yml", "*.yaml"],
+        interpreters: &[],
+        cookies: &["yaml"],
+        grammar: grammar!(tree_sitter_yaml),
+        comment_start: Some("# "),
+        comment_end: "",
+        indent: IndentStrategy::Cycling,
+        indent_offset: 2,
+        tabs: false,
+        electric: "",
+        symbol_chars: "_-+/<=>|$%",
+        defuns: &[],
+    },
+    Language {
+        lang: Lang::Proto,
+        name: "proto",
+        mode_name: "Protocol-Buffers//l",
+        files: &["*.proto"],
+        interpreters: &[],
+        cookies: &["protobuf"],
+        grammar: grammar!(tree_sitter_proto),
+        comment_start: Some("// "),
+        comment_end: "",
+        indent: IndentStrategy::Generic,
+        indent_offset: 2,
+        tabs: false,
+        electric: "{}():;,",
+        symbol_chars: "_",
+        defuns: &["message", "enum", "service", "rpc"],
+    },
+    Language {
+        lang: Lang::Hcl,
+        name: "hcl",
+        mode_name: "HCL",
+        files: &["*.hcl"],
+        interpreters: &[],
+        cookies: &["hcl"],
+        grammar: grammar!(tree_sitter_hcl),
+        comment_start: Some("#"),
+        comment_end: "",
+        indent: IndentStrategy::Generic,
+        indent_offset: 2,
+        tabs: false,
+        electric: "\n{}[]",
+        symbol_chars: "&+-<>_|",
+        defuns: &["block"],
+    },
+    Language {
+        lang: Lang::Terraform,
+        name: "terraform",
+        mode_name: "Terraform",
+        files: &["*.tf", "*.tfvars"],
+        interpreters: &[],
+        cookies: &["terraform"],
+        grammar: grammar!(tree_sitter_hcl),
+        comment_start: Some("#"),
+        comment_end: "",
+        indent: IndentStrategy::Generic,
+        indent_offset: 2,
+        tabs: false,
+        electric: "\n{}[]",
+        symbol_chars: "&+-<>_|",
+        defuns: &["block"],
+    },
+    Language {
+        lang: Lang::Json,
+        name: "json",
+        mode_name: "JSON",
+        files: &["*.json"],
+        interpreters: &[],
+        cookies: &["json", "js-json"],
+        grammar: grammar!(tree_sitter_json),
+        comment_start: Some("// "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        indent_offset: 2,
+        tabs: false,
+        electric: "\n{}():;,",
+        symbol_chars: "&*+-./<=>_|",
+        defuns: &[],
+    },
+    Language {
+        lang: Lang::Rust,
+        name: "rust",
+        mode_name: "Rust",
+        files: &["*.rs"],
+        interpreters: &[],
+        cookies: &["rust"],
+        grammar: grammar!(tree_sitter_rust),
+        comment_start: Some("// "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        indent_offset: 4,
+        tabs: false,
+        electric: "\n}",
+        symbol_chars: "_$=",
+        defuns: &[
+            // The items rust-mode's `rust-top-item-beg-re` finds.
+            "function_item",
+            "function_signature_item",
+            "impl_item",
+            "struct_item",
+            "enum_item",
+            "union_item",
+            "trait_item",
+            "mod_item",
+            "type_item",
+            "static_item",
+            "foreign_mod_item",
+            "extern_crate_declaration",
+        ],
+    },
+    // Vendored grammars (`grammars/`). The author's Emacs has a mode only
+    // for go.mod: go-mode's go-dot-mod-mode.
+    Language {
+        lang: Lang::Dockerfile,
+        name: "dockerfile",
+        mode_name: "Dockerfile",
+        files: &[
+            "Dockerfile",
+            "Dockerfile.*",
+            "*.dockerfile",
+            "*.Dockerfile",
+            "Containerfile",
+            "Containerfile.*",
+        ],
+        interpreters: &[],
+        cookies: &["dockerfile", "dockerfile-ts"],
+        grammar: vendored!(DOCKERFILE),
+        comment_start: Some("#"),
+        comment_end: "",
+        indent: IndentStrategy::Generic,
+        indent_offset: 4,
+        tabs: false,
+        electric: "",
+        symbol_chars: "&*+-/<=>_|",
+        defuns: &[],
+    },
+    Language {
+        lang: Lang::GoMod,
+        name: "gomod",
+        mode_name: "Go Mod",
+        files: &["go.mod"],
+        interpreters: &[],
+        cookies: &["go-dot-mod"],
+        grammar: vendored!(GOMOD),
+        comment_start: Some("// "),
+        comment_end: "",
+        indent: IndentStrategy::Generic,
+        indent_offset: 8,
+        tabs: true,
+        // go-dot-mod-mode indents with go-mode-indent-line, which can
+        // reindent the line RET ends.
+        electric: "\n",
+        symbol_chars: "&*+-<=>_|",
+        defuns: &[],
+    },
+    Language {
+        lang: Lang::Just,
+        name: "just",
+        mode_name: "Just",
+        files: &["justfile", "Justfile", ".justfile", "*.just"],
+        interpreters: &["just"],
+        cookies: &["just"],
+        grammar: vendored!(JUST),
+        comment_start: Some("#"),
+        comment_end: "",
+        indent: IndentStrategy::Justfile,
+        indent_offset: 4,
+        tabs: false,
+        electric: "",
+        symbol_chars: "&*+-/<=>_|",
+        defuns: &["recipe"],
+    },
+];
+
+impl Lang {
+    pub fn info(self) -> &'static Language {
+        LANGUAGES
+            .iter()
+            .find(|l| l.lang == self)
+            .expect("every Lang is in LANGUAGES")
+    }
+
+    pub fn from_name(name: &str) -> Option<Lang> {
+        LANGUAGES.iter().find(|l| l.name == name).map(|l| l.lang)
+    }
+
+    pub fn grammar(self) -> tree_sitter::Language {
+        (self.info().grammar)()
+    }
+}
+
+/// What a file's mode is: a language, or text mode.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Detected {
+    Lang(Lang),
+    Text,
+}
+
+impl Detected {
+    pub fn lang(self) -> Option<Lang> {
+        match self {
+            Detected::Lang(l) => Some(l),
+            Detected::Text => None,
+        }
+    }
+}
+
+/// The language of a file, from its first line and its name, in the order
+/// Emacs 30.1's `set-auto-mode` uses: a `-*- mode: NAME -*-` cookie, then
+/// a `#!` interpreter, then the file name (the last matching pattern).
+pub fn detect(path: &Path, first_line: &str) -> Detected {
+    if let Some(mode) = mode_cookie(first_line) {
+        if matches!(mode.as_str(), "text" | "fundamental") {
+            return Detected::Text;
+        }
+        if let Some(l) = LANGUAGES
+            .iter()
+            .find(|l| l.cookies.contains(&mode.as_str()))
+        {
+            return Detected::Lang(l.lang);
+        }
+    }
+    if let Some(interp) = interpreter(first_line)
+        && let Some(l) = LANGUAGES
+            .iter()
+            .find(|l| l.interpreters.contains(&interp.as_str()))
+    {
+        return Detected::Lang(l.lang);
+    }
+    let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+        return Detected::Text;
+    };
+    LANGUAGES
+        .iter()
+        .rev()
+        .find(|l| l.files.iter().any(|p| pattern_matches(p, name)))
+        .map_or(Detected::Text, |l| Detected::Lang(l.lang))
+}
+
+/// Whether file name `name` matches `pattern`: an exact name, `*` and a
+/// suffix, or a prefix and `*` (`Dockerfile.*`).
+fn pattern_matches(pattern: &str, name: &str) -> bool {
+    if let Some(suffix) = pattern.strip_prefix('*') {
+        return name.len() > suffix.len() && name.ends_with(suffix);
+    }
+    if let Some(prefix) = pattern.strip_suffix('*') {
+        return name.len() > prefix.len() && name.starts_with(prefix);
+    }
+    name == pattern
+}
+
+/// The mode named by a `-*- mode: NAME -*-` or `-*- NAME -*-` cookie on
+/// the first line, lowercased and without `-mode`.
+fn mode_cookie(line: &str) -> Option<String> {
+    let start = line.find("-*-")? + 3;
+    let end = start + line[start..].find("-*-")?;
+    let inner = line[start..end].trim();
+    let mode = if inner.contains(':') {
+        inner.split(';').find_map(|part| {
+            let (k, v) = part.split_once(':')?;
+            k.trim().eq_ignore_ascii_case("mode").then(|| v.trim())
+        })?
+    } else {
+        inner
+    };
+    let mode = mode.to_ascii_lowercase();
+    Some(mode.strip_suffix("-mode").unwrap_or(&mode).to_string())
+}
+
+/// The interpreter on a `#!` line, without its directory or a version
+/// suffix: `#!/usr/bin/env -S python3 -u` gives `python3`.
+fn interpreter(line: &str) -> Option<String> {
+    let rest = line.strip_prefix("#!")?;
+    let mut words = rest.split_whitespace();
+    let mut prog = words.next()?.rsplit('/').next()?;
+    if prog == "env" {
+        prog = words.find(|w| !w.starts_with('-'))?;
+    }
+    Some(prog.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn d(name: &str, first: &str) -> Option<Lang> {
+        detect(Path::new(name), first).lang()
+    }
+
+    #[test]
+    fn every_grammar_parses() {
+        for l in LANGUAGES {
+            let mut p = tree_sitter::Parser::new();
+            p.set_language(&l.lang.grammar()).unwrap();
+            assert!(p.parse("x\n", None).is_some(), "{}", l.name);
+            assert_eq!(Lang::from_name(l.name), Some(l.lang));
+            assert_eq!(l.lang.info().name, l.name);
+        }
+    }
+
+    #[test]
+    fn detection_follows_set_auto_mode() {
+        assert_eq!(d("main.go", ""), Some(Lang::Go));
+        assert_eq!(d("BUILD", ""), Some(Lang::Starlark));
+        assert_eq!(d("x.tsx", ""), Some(Lang::Tsx));
+        assert_eq!(d("main.tf", ""), Some(Lang::Terraform));
+        assert_eq!(d("x.hcl", ""), Some(Lang::Hcl));
+        assert_eq!(d("Makefile", ""), Some(Lang::Make));
+        assert_eq!(d("notes.txt", ""), None);
+        assert_eq!(d("COMMIT_EDITMSG", ""), None);
+        // As in Emacs 30.1, the interpreter beats the file name and the
+        // cookie beats both.
+        assert_eq!(d("x.py", "#!/bin/bash"), Some(Lang::Bash));
+        assert_eq!(d("run", "#!/usr/bin/env -S python3 -u"), Some(Lang::Python));
+        assert_eq!(d("y.sh", "# -*- mode: python -*-"), Some(Lang::Python));
+        assert_eq!(d("y.sh", "# -*- Python -*-"), Some(Lang::Python));
+        assert_eq!(d("y.rs", "// -*- mode: text; fill-column: 70 -*-"), None);
+    }
+
+    #[test]
+    fn detects_the_vendored_languages() {
+        for name in [
+            "Dockerfile",
+            "Dockerfile.dev",
+            "app.dockerfile",
+            "Containerfile",
+        ] {
+            assert_eq!(d(name, ""), Some(Lang::Dockerfile), "{name}");
+        }
+        assert_eq!(d("go.mod", ""), Some(Lang::GoMod));
+        assert_eq!(d("go.sum", ""), None);
+        for name in ["justfile", "Justfile", ".justfile", "build.just"] {
+            assert_eq!(d(name, ""), Some(Lang::Just), "{name}");
+        }
+        assert_eq!(
+            d("tasks", "#!/usr/bin/env -S just --justfile"),
+            Some(Lang::Just)
+        );
+    }
+}

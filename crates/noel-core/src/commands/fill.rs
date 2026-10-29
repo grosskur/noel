@@ -1,0 +1,656 @@
+//! Filling (`M-q`): text paragraphs, and in code, a paragraph of the
+//! comment or string at point, keeping its prefix (design §15.6).
+
+use std::ops::Range;
+
+use noel_syntax::{Context, Lang};
+use noel_text::Text;
+use unicode_width::UnicodeWidthStr;
+
+use crate::cmd;
+use crate::command::{CmdFlags, CmdResult, CommandSpec, PrefixArg};
+use crate::commands::edit::indent_region_lines;
+use crate::commands::motion::forward_paragraph;
+use crate::editor::Editor;
+use crate::settings::s;
+
+const CH: CmdFlags = CmdFlags::CHANGES;
+
+pub fn commands() -> Vec<CommandSpec> {
+    vec![
+        cmd!(
+            "fill-paragraph",
+            fill_paragraph,
+            CH,
+            "&optional JUSTIFY REGION",
+            "Fill the paragraph at or after point to `fill-column'.\nWords are rejoined into lines no longer than `fill-column', keeping\nthe first line's indentation.  In code, the paragraph of the comment\nor string point is in is filled, keeping its prefix."
+        ),
+        cmd!(
+            "prog-fill-reindent-defun",
+            prog_fill_reindent_defun,
+            CH,
+            "&optional ARGUMENT",
+            "Refill or reindent the paragraph or defun that contains point.\nIn a string or comment, fill its paragraph that contains or follows\npoint.  Otherwise, reindent the function definition that contains or\nfollows point."
+        ),
+        cmd!(
+            "c-fill-paragraph",
+            c_fill_paragraph,
+            CH,
+            "&optional ARG",
+            "Fill the paragraph of the comment or string on the current line,\nkeeping its prefix and delimiters.  Elsewhere, do nothing."
+        ),
+    ]
+}
+
+/// A word of a paragraph, and whether it ends a sentence: it ends with
+/// `.`, `?` or `!` (and maybe closing quotes or brackets), followed by two
+/// spaces or the end of a line, as `sentence-end` has it when
+/// `sentence-end-double-space` is on.
+struct Word<'s> {
+    text: &'s str,
+    sentence_end: bool,
+}
+
+/// The words of `lines`, the text of a paragraph's lines without their
+/// prefixes.
+fn words<'s>(lines: &[&'s str]) -> Vec<Word<'s>> {
+    let mut out = Vec::new();
+    for line in lines {
+        let mut rest = line.trim_start_matches([' ', '\t']);
+        while !rest.is_empty() {
+            let end = rest.find([' ', '\t']).unwrap_or(rest.len());
+            let (text, after) = rest.split_at(end);
+            let spaced = after.is_empty() || after.starts_with('\t') || after.starts_with("  ");
+            let ended = text
+                .trim_end_matches(['"', '\'', ')', ']', '}', '»', '”', '’'])
+                .ends_with(['.', '?', '!']);
+            out.push(Word {
+                text,
+                sentence_end: ended && spaced,
+            });
+            rest = after.trim_start_matches([' ', '\t']);
+        }
+    }
+    out
+}
+
+/// The display width of `s` starting at column `col`, with tabs.
+fn width(s: &str, col: usize, tw: usize) -> usize {
+    let mut c = col;
+    for ch in s.chars() {
+        c = if ch == '\t' {
+            (c / tw + 1) * tw
+        } else {
+            c + UnicodeWidthStr::width(ch.encode_utf8(&mut [0; 4]) as &str)
+        };
+    }
+    c - col
+}
+
+/// Rejoins `words` into lines no wider than `fill` columns, the first
+/// starting with `first` and the others with `rest`.
+fn fill_words(
+    words: &[Word],
+    first: &str,
+    rest: &str,
+    fill: usize,
+    double_space: bool,
+    tw: usize,
+) -> String {
+    let mut out = first.to_string();
+    let mut col = width(first, 0, tw);
+    let mut prev: Option<&Word> = None;
+    for w in words {
+        let sep = match prev {
+            None => "",
+            Some(p) if p.sentence_end && double_space => "  ",
+            Some(_) => " ",
+        };
+        let ww = width(w.text, 0, tw);
+        if prev.is_some() && col + sep.len() + ww > fill {
+            out.push('\n');
+            out.push_str(rest);
+            col = width(rest, 0, tw);
+        } else {
+            out.push_str(sep);
+            col += sep.len();
+        }
+        out.push_str(w.text);
+        col += ww;
+        prev = Some(w);
+    }
+    out
+}
+
+/// The fill prefix a line starts with, as `adaptive-fill-regexp` matches
+/// it: blanks, and list and quotation marks.
+fn adaptive_prefix(line: &str) -> &str {
+    let end = line
+        .find(|c: char| !"-–!|#%;>*·•‣⁃◦ \t".contains(c))
+        .unwrap_or(line.len());
+    &line[..end]
+}
+
+/// The prefix for a paragraph's lines after the first, from its first two
+/// lines (`fill-context-prefix`): the second line's, if its marks are on
+/// the first line too, else what both start with; for one line, blanks as
+/// wide as the first line's prefix.
+fn context_prefix(first: &str, second: Option<&str>, tw: usize) -> String {
+    let p1 = adaptive_prefix(first);
+    let Some(second) = second else {
+        return if p1.chars().all(|c| c == ' ' || c == '\t') {
+            p1.to_string()
+        } else {
+            " ".repeat(width(p1, 0, tw))
+        };
+    };
+    let p2 = adaptive_prefix(second);
+    let mut rest = p1;
+    let compatible = p2
+        .split([' ', '\t'])
+        .filter(|m| !m.is_empty())
+        .all(|m| rest.find(m).map(|i| rest = &rest[i + m.len()..]).is_some());
+    if compatible {
+        return p2.to_string();
+    }
+    let common = p1
+        .char_indices()
+        .zip(p2.chars())
+        .find(|((_, a), b)| a != b)
+        .map_or(p1.len().min(p2.len()), |((i, _), _)| i);
+    p1[..common].to_string()
+}
+
+/// Refills `text` (one paragraph, without its final newline) to `width`
+/// columns, as `fill-paragraph` does in text.
+pub fn fill_text(text: &str, width: usize, double_space: bool) -> String {
+    let lines: Vec<&str> = text.lines().collect();
+    let rest = context_prefix(lines[0], lines.get(1).copied(), 8);
+    let parts: Vec<&str> = lines
+        .iter()
+        .enumerate()
+        .map(|(i, l)| match i {
+            0 => &l[adaptive_prefix(l).len()..],
+            _ => l.strip_prefix(rest.as_str()).unwrap_or(l),
+        })
+        .collect();
+    let first = adaptive_prefix(lines[0]);
+    fill_words(&words(&parts), first, &rest, width, double_space, 8)
+}
+
+/// One paragraph to refill: lines `first..=last`, each with the text
+/// after its prefix.
+struct Paragraph {
+    /// From the start of the first line to the end of the last.
+    range: Range<usize>,
+    /// Where each line's text starts and ends.
+    texts: Vec<Range<usize>>,
+    first_prefix: String,
+    rest_prefix: String,
+    /// What stays after the last word: a block comment's or string's
+    /// closing delimiter on the same line.
+    suffix: String,
+    /// For a Python docstring on more than one line: its extent, quotes
+    /// and indentation, for the closing quotes PEP 257 puts on a line of
+    /// their own after a blank one (python-mode's `pep-257` style).
+    docstring: Option<(Range<usize>, usize, String)>,
+}
+
+/// Refills `p`, keeping point on the same character of its words.
+fn refill(ed: &mut Editor, p: Paragraph) -> CmdResult {
+    let fill = ed.get::<s::FillColumn>().max(1) as usize;
+    let tw = ed.get::<s::TabWidth>().max(1) as usize;
+    let double = ed.get::<s::SentenceEndDoubleSpace>();
+    let pt = ed.point();
+    let t = &ed.cur().text;
+    let lines: Vec<String> = p.texts.iter().map(|r| t.slice_string(r.clone())).collect();
+    let line_refs: Vec<&str> = lines.iter().map(String::as_str).collect();
+    let ws = words(&line_refs);
+    let mut new = fill_words(&ws, &p.first_prefix, &p.rest_prefix, fill, double, tw);
+    new.push_str(&p.suffix);
+    if t.slice_string(p.range.clone()) == new {
+        return Ok(());
+    }
+    // How many non-blank characters of the words come before point.
+    let before = (pt >= p.texts[0].start && pt <= p.range.end).then(|| {
+        p.texts
+            .iter()
+            .zip(&lines)
+            .map(|(r, s)| {
+                s.char_indices()
+                    .filter(|&(i, c)| r.start + i < pt && !c.is_whitespace())
+                    .count()
+            })
+            .sum::<usize>()
+    });
+    let start = p.range.start;
+    let old_end = p.range.end;
+    let delta = new.len() as isize - p.range.len() as isize;
+    ed.replace(p.range, &new)?;
+    let words_end = new.len() - p.suffix.len();
+    match before {
+        Some(k) => {
+            // The same character, past each line's prefix.
+            let mut seen = 0;
+            let mut pos = words_end;
+            let mut text_start = p.first_prefix.len();
+            for (j, c) in new[..words_end].char_indices() {
+                if c == '\n' {
+                    text_start = j + 1 + p.rest_prefix.len();
+                } else if j >= text_start && !c.is_whitespace() {
+                    if seen == k {
+                        pos = j;
+                        break;
+                    }
+                    seen += 1;
+                }
+            }
+            ed.set_point(start + pos);
+        }
+        None if pt > old_end => ed.set_point((pt as isize + delta) as usize),
+        None => ed.set_point(pt),
+    }
+    if let Some((r, quotes, indent)) = p.docstring {
+        pep257_close(ed, (r.end as isize + delta) as usize - quotes, &indent)?;
+    }
+    Ok(())
+}
+
+/// Puts a docstring's closing quotes, which start at `close`, on a line of
+/// their own after a blank one.
+fn pep257_close(ed: &mut Editor, close: usize, indent: &str) -> CmdResult {
+    let t = &ed.cur().text;
+    let mut ws = close;
+    while matches!(t.char_before(ws), Some(' ' | '\t' | '\n')) {
+        ws -= 1;
+    }
+    let want = format!("\n\n{indent}");
+    if t.slice_string(ws..close) != want {
+        ed.replace(ws..close, &want)?;
+    }
+    Ok(())
+}
+
+pub fn fill_paragraph(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    if let Some(p) = code_paragraph(ed) {
+        return match p {
+            Some(p) => refill(ed, p),
+            None => Ok(()),
+        };
+    }
+    fill_text_paragraph(ed)
+}
+
+/// `fill-paragraph` in text: the paragraph at or after point, refilled
+/// with the first line's indentation.
+fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
+    let pt = ed.point();
+    let t = &ed.cur().text;
+    let end = forward_paragraph(t, pt, 1);
+    let start = forward_paragraph(t, end, -1);
+    let mut s = start;
+    while s < end && matches!(t.char_at(s), Some('\n')) {
+        s += 1;
+    }
+    let mut e = end;
+    while e > s && matches!(t.char_before(e), Some('\n')) {
+        e -= 1;
+    }
+    if s >= e {
+        return Ok(());
+    }
+    let tw = ed.get::<s::TabWidth>().max(1) as usize;
+    let mut lines = Vec::new();
+    let mut bol = s;
+    while bol < e {
+        let eol = t.eol(bol).min(e);
+        lines.push((bol, t.slice_string(bol..eol)));
+        bol = eol + 1;
+    }
+    let first = adaptive_prefix(&lines[0].1).to_string();
+    let rest = context_prefix(&lines[0].1, lines.get(1).map(|l| l.1.as_str()), tw);
+    let texts = lines
+        .iter()
+        .enumerate()
+        .map(|(i, (bol, line))| {
+            let skip = match i {
+                0 => first.len(),
+                _ if line.starts_with(rest.as_str()) => rest.len(),
+                _ => 0,
+            };
+            bol + skip..bol + line.len()
+        })
+        .collect();
+    refill(
+        ed,
+        Paragraph {
+            range: s..e,
+            texts,
+            first_prefix: first,
+            rest_prefix: rest,
+            suffix: String::new(),
+            docstring: None,
+        },
+    )
+}
+
+/// `prog-fill-reindent-defun`, `M-q` in programming modes: in a string or
+/// comment, or before a `#` comment on the line, fill; otherwise reindent
+/// the defun around or before point.
+pub fn prog_fill_reindent_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let pt = ed.point();
+    let eol = ed.cur().text.eol(pt);
+    // Emacs finds a comment ahead by its starter's syntax class, which
+    // only one-character starters such as `#` have.
+    let hash = ed
+        .cur()
+        .mode
+        .lang()
+        .and_then(|l| l.info().comment_start)
+        .is_some_and(|c| c.starts_with('#'));
+    let st = ed.structure();
+    if st.literal_at(pt).is_some() || hash && st.comment_between(pt, eol).is_some() {
+        return fill_paragraph(ed, arg);
+    }
+    let start = st.beginning_of_defun(pt, 1).unwrap_or(0);
+    let end = st.end_of_defun(start, 1).unwrap_or(st.text.len());
+    indent_region_lines(ed, start..end)
+}
+
+/// `c-fill-paragraph`, `M-q` in C and Protobuf: fills a comment or string
+/// as `fill-paragraph` does, and does nothing in code.
+pub fn c_fill_paragraph(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    match code_paragraph(ed) {
+        Some(Some(p)) => refill(ed, p),
+        _ => Ok(()),
+    }
+}
+
+/// In a buffer with a syntax tree, the paragraph to fill of the comment
+/// or string at point, or of the comment on point's line: `Some(None)` if
+/// there is one but no paragraph in it to fill. `None` outside of them.
+fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
+    let lang = ed.cur().mode.lang()?;
+    let tw = ed.get::<s::TabWidth>().max(1) as usize;
+    let tabs = ed.get::<s::IndentTabsMode>();
+    let pt = ed.point();
+    let st = ed.structure();
+    st.tree?;
+    let t = st.text;
+    let (kind, r) = match st.literal_at(pt) {
+        Some(lit) => lit,
+        None => (Context::Comment, st.comment_between(t.bol(pt), t.eol(pt))?),
+    };
+    let indent = |col: usize| {
+        let mut s = String::new();
+        let mut c = 0;
+        if tabs {
+            while c + tw <= col {
+                s.push('\t');
+                c += tw;
+            }
+        }
+        s.push_str(&" ".repeat(col - c));
+        s
+    };
+    let column = |pos: usize| width(&t.slice_string(t.bol(pos)..pos), 0, tw);
+    Some(match kind {
+        Context::Comment if t.slice_string(r.start..(r.start + 2).min(r.end)) == "/*" => {
+            block_comment(t, &r, pt)
+        }
+        Context::Comment => line_comment(&st, &r, &indent, &column),
+        _ => string(&st, &r, pt, lang),
+    })
+}
+
+fn skip_blanks(t: &Text, mut pos: usize) -> usize {
+    while matches!(t.char_at(pos), Some(' ' | '\t')) {
+        pos += 1;
+    }
+    pos
+}
+
+/// The end of the text on a line before trailing blanks, from `start`
+/// to `end`.
+fn trim_end(t: &Text, start: usize, mut end: usize) -> usize {
+    while end > start && matches!(t.char_before(end), Some(' ' | '\t')) {
+        end -= 1;
+    }
+    end
+}
+
+/// A line comment's marker at `pos`: `//`, `///`, `#`, `--`.
+fn marker_at(t: &Text, pos: usize) -> String {
+    t.chars_from(pos)
+        .map(|(_, c)| c)
+        .take_while(|c| !c.is_alphanumeric() && !c.is_whitespace() && !"\"'`([{".contains(*c))
+        .take(4)
+        .collect()
+}
+
+/// The paragraph of the line comment `r` that point's line is in: the
+/// comment lines around it with the same marker in the same column, up to
+/// one with nothing after its marker. A comment after code continues only
+/// on the comment lines below it.
+fn line_comment(
+    st: &noel_syntax::Structure,
+    r: &Range<usize>,
+    indent: &dyn Fn(usize) -> String,
+    column: &dyn Fn(usize) -> usize,
+) -> Option<Paragraph> {
+    let t = st.text;
+    let marker = marker_at(t, r.start);
+    let col = column(r.start);
+    let line = t.line_of(r.start);
+    let code_before = skip_blanks(t, t.bol(r.start)) < r.start;
+    // A line of the comment: where its marker and text start.
+    let member = |l: usize| -> Option<(usize, usize)> {
+        let bol = t.line_start(l);
+        let eol = t.line_end(l);
+        let m = skip_blanks(t, bol);
+        if marker_at(t, m) != marker || column(m) != col {
+            return None;
+        }
+        if st.comment_between(m, eol).is_none_or(|c| c.start != m) {
+            return None;
+        }
+        let ts = skip_blanks(t, m + marker.len());
+        (ts < eol).then_some((m, ts))
+    };
+    let eol = t.line_end(line);
+    let ts = skip_blanks(t, r.start + marker.len());
+    if ts >= eol {
+        return None;
+    }
+    let mut first = line;
+    if !code_before {
+        while first > 0 && member(first - 1).is_some() {
+            first -= 1;
+        }
+    }
+    let mut last = line;
+    while last + 1 < t.line_count() && member(last + 1).is_some() {
+        last += 1;
+    }
+    let text_start = |l: usize| if l == line { ts } else { member(l).unwrap().1 };
+    let texts: Vec<Range<usize>> = (first..=last)
+        .map(|l| text_start(l)..trim_end(t, text_start(l), t.line_end(l)))
+        .collect();
+    let first_prefix = t.slice_string(t.line_start(first)..text_start(first));
+    let rest_prefix = if last > first {
+        t.slice_string(t.line_start(first + 1)..text_start(first + 1))
+    } else {
+        let gap = t.slice_string(r.start + marker.len()..ts);
+        let gap = if gap.is_empty() { " ".to_string() } else { gap };
+        format!("{}{marker}{gap}", indent(col))
+    };
+    Some(Paragraph {
+        range: t.line_start(first)..t.line_end(last),
+        texts,
+        first_prefix,
+        rest_prefix,
+        suffix: String::new(),
+        docstring: None,
+    })
+}
+
+/// The paragraph of block comment `r` (`/* ... */`) around point's line:
+/// its lines with text, after `/*` on the first line and an optional `*`
+/// on the others, up to the closing `*/`.
+fn block_comment(t: &Text, r: &Range<usize>, pt: usize) -> Option<Paragraph> {
+    let (first_line, last_line) = (t.line_of(r.start), t.line_of(r.end - 1));
+    let close = r.end - 2;
+    // Where each line's text starts and ends.
+    let text = |l: usize| -> Range<usize> {
+        let bol = t.line_start(l);
+        let mut ts = if l == first_line {
+            let mut p = r.start + 2;
+            while matches!(t.char_at(p), Some('*' | '!')) && p < close {
+                p += 1;
+            }
+            skip_blanks(t, p)
+        } else {
+            let m = skip_blanks(t, bol);
+            if t.char_at(m) == Some('*') && m < close {
+                skip_blanks(t, m + 1)
+            } else {
+                m
+            }
+        };
+        let end = if l == last_line { close } else { t.line_end(l) };
+        ts = ts.min(end);
+        ts..trim_end(t, ts, end)
+    };
+    let line = t.line_of(pt).clamp(first_line, last_line);
+    if text(line).is_empty() {
+        return None;
+    }
+    let mut first = line;
+    while first > first_line && !text(first - 1).is_empty() {
+        first -= 1;
+    }
+    let mut last = line;
+    while last < last_line && !text(last + 1).is_empty() {
+        last += 1;
+    }
+    let texts: Vec<Range<usize>> = (first..=last).map(text).collect();
+    let prefix = |l: usize| t.slice_string(t.line_start(l)..text(l).start);
+    let rest_prefix = if last > first {
+        prefix(first + 1)
+    } else if let Some(l) = (first_line + 1..=last_line).find(|&l| {
+        let m = skip_blanks(t, t.line_start(l));
+        t.char_at(m) == Some('*') && m < close
+    }) {
+        let m = skip_blanks(t, t.line_start(l));
+        let p = prefix(l);
+        if text(l).is_empty() {
+            format!("{} ", t.slice_string(t.line_start(l)..m + 1))
+        } else {
+            p
+        }
+    } else {
+        " ".repeat(texts[0].start - t.line_start(first))
+    };
+    let end = texts.last().unwrap().end;
+    let line_end = t.line_end(last);
+    Some(Paragraph {
+        range: t.line_start(first)..line_end,
+        first_prefix: prefix(first),
+        rest_prefix,
+        suffix: t.slice_string(end..line_end),
+        texts,
+        docstring: None,
+    })
+}
+
+/// The paragraph of string `r` around point's line: lines with text,
+/// separated by blank ones, inside its quotes. Only strings on more than
+/// one line are filled, and Python's triple-quoted ones.
+fn string(
+    st: &noel_syntax::Structure,
+    r: &Range<usize>,
+    pt: usize,
+    lang: Lang,
+) -> Option<Paragraph> {
+    let t = st.text;
+    let raw = t.slice_string(r.clone());
+    let lead = raw.find(['"', '\'', '`'])?;
+    let q = raw[lead..].chars().next()?;
+    let quotes = if raw[lead..].starts_with(&q.to_string().repeat(3)) && raw.len() >= lead + 6 {
+        3
+    } else {
+        1
+    };
+    let open = r.start + lead + quotes;
+    let close = r.end - quotes;
+    let (first_line, last_line) = (t.line_of(r.start), t.line_of(r.end - 1));
+    let python = lang == Lang::Python;
+    if first_line == last_line && !(python && quotes == 3) {
+        return None;
+    }
+    let text = |l: usize| -> Range<usize> {
+        let start = if l == first_line {
+            open
+        } else {
+            t.line_start(l)
+        };
+        let end = if l == last_line { close } else { t.line_end(l) };
+        let ts = skip_blanks(t, start).min(end);
+        ts..trim_end(t, ts, end)
+    };
+    let line = t.line_of(pt).clamp(first_line, last_line);
+    if text(line).is_empty() {
+        return None;
+    }
+    let mut first = line;
+    while first > first_line && !text(first - 1).is_empty() {
+        first -= 1;
+    }
+    let mut last = line;
+    while last < last_line && !text(last + 1).is_empty() {
+        last += 1;
+    }
+    let texts: Vec<Range<usize>> = (first..=last).map(text).collect();
+    let indent_of = |l: usize| {
+        let bol = t.line_start(l);
+        t.slice_string(bol..skip_blanks(t, bol))
+    };
+    let rest_prefix = if last > first {
+        t.slice_string(t.line_start(first + 1)..texts[1].start)
+    } else {
+        indent_of(first)
+    };
+    let end = texts.last().unwrap().end;
+    let line_end = t.line_end(last);
+    let docstring = (python && first_line < last_line && st.docstring(r.start))
+        .then(|| (r.clone(), quotes, indent_of(first_line)));
+    Some(Paragraph {
+        range: t.line_start(first)..line_end,
+        first_prefix: t.slice_string(t.line_start(first)..texts[0].start),
+        rest_prefix,
+        suffix: t.slice_string(end..line_end),
+        texts,
+        docstring,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fills() {
+        assert_eq!(fill_text("a b c d", 3, true), "a b\nc d");
+        assert_eq!(fill_text("One.  Two", 20, true), "One.  Two");
+        assert_eq!(fill_text("One.\nTwo", 20, true), "One.  Two");
+        // One space after a period isn't a sentence end.
+        assert_eq!(fill_text("e.g. this", 20, true), "e.g. this");
+        assert_eq!(fill_text("  x y", 4, true), "  x\n  y");
+        // Later lines take the second line's prefix.
+        assert_eq!(fill_text("  a b\nc d", 4, true), "  a\nb c\nd");
+        assert_eq!(fill_text("- a b c\n  d", 6, true), "- a b\n  c d");
+        assert_eq!(fill_text("> a b\n> c", 5, true), "> a b\n> c");
+        // One line: its prefix as blanks.
+        assert_eq!(fill_text("- a b c", 5, true), "- a b\n  c");
+    }
+}

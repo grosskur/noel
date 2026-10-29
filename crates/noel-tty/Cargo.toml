@@ -1,0 +1,21 @@
+[package]
+name = "noel-tty"
+description = "Terminal layer for noel: termina setup, input decoding, grid drawing"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+noel-core.workspace = true
+termina.workspace = true
+rustix = { workspace = true, features = ["process", "termios"] }
+unicode-width.workspace = true
+
+[dev-dependencies]
+vt100.workspace = true
+
+[[bench]]
+name = "latency"
+harness = false

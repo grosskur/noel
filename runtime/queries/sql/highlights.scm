@@ -1,10 +1,10 @@
 ;; Highlight queries for sql, vendored by `just sync-queries`.
-;; gmacs's edits are in highlights.patch next to this file.
+;; noel's edits are in highlights.patch next to this file.
 
-;; From the grammar vendored in crates/gmacs-syntax/grammars/sql, queries/highlights.scm.
+;; From the grammar vendored in crates/noel-syntax/grammars/sql, queries/highlights.scm.
 
-; gmacs: table names have no face, as in sql-mode, except where a table
-; or view is created. Capture names are the ones gmacs's face table
+; noel: table names have no face, as in sql-mode, except where a table
+; or view is created. Capture names are the ones noel's face table
 ; knows, rather than nvim's older ones (@conditional, @float, ...), and
 ; @spell, which isn't a face, is gone.
 
@@ -56,28 +56,28 @@
 (comment) @comment
 (marginalia) @comment
 
-; gmacs: these were Lua patterns.
+; noel: these were Lua patterns.
 ((literal) @number
    (#match? @number "^[-+]?\\d+$"))
 
 ((literal) @number.float
   (#match? @number.float "^[-+]?\\d*\\.\\d*$"))
 
-; gmacs: `interval '90 days'`.
+; noel: `interval '90 days'`.
 (interval) @string
 (interval
   (keyword_interval) @type.builtin)
 
 (parameter) @variable.parameter
 
-; gmacs: sql-mode shows these as keywords.
+; noel: sql-mode shows these as keywords.
 [
  (keyword_true)
  (keyword_false)
  (keyword_null)
 ] @keyword
 
-; gmacs: standard SQL functions, as sql-mode shows them.
+; noel: standard SQL functions, as sql-mode shows them.
 ((invocation
   (object_reference
     name: (identifier) @function.builtin))

@@ -1,7 +1,7 @@
 ;; Highlight queries for dockerfile, vendored by `just sync-queries`.
-;; gmacs's edits are in highlights.patch next to this file.
+;; noel's edits are in highlights.patch next to this file.
 
-;; From the grammar vendored in crates/gmacs-syntax/grammars/dockerfile, queries/highlights.scm.
+;; From the grammar vendored in crates/noel-syntax/grammars/dockerfile, queries/highlights.scm.
 
 [
 	"FROM"

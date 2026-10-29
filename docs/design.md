@@ -1,10 +1,10 @@
-# gmacs design
+# noel design
 
-Status: draft. Last updated 2026-10-26. Companion document: [roadmap.md](roadmap.md).
+Status: draft. Last updated 2026-10-29. Companion document: [roadmap.md](roadmap.md).
 
 ## 1. Summary
 
-gmacs is a terminal-only text editor written in Rust that behaves like GNU
+noel is a terminal-only text editor written in Rust that behaves like GNU
 Emacs run as `emacs -nw` with the author's configuration. It reproduces
 Emacs's editing model (buffers, windows, point and mark, the kill ring, undo,
 the minibuffer, keymaps, prefix arguments) and adds tree-sitter based
@@ -12,9 +12,10 @@ highlighting, indentation and structural motion for the languages the author
 works in, plus a development workflow built around format-on-save and
 `M-x compile`.
 
-gmacs has no Emacs Lisp. Commands are Rust functions, configuration is a TOML
-file, and the behavior of real Emacs is the specification: where this
-document is silent, gmacs does what Emacs 30.1 does.
+noel has no Emacs Lisp, and is named for it: "noel" stands for "NO Emacs
+Lisp". Commands are Rust functions, configuration is a TOML file, and the
+behavior of real Emacs is the specification: where this document is silent,
+noel does what Emacs 30.1 does.
 
 ## 2. Goals and non-goals
 
@@ -47,10 +48,10 @@ document is silent, gmacs does what Emacs 30.1 does.
 
 ### 2.3 Compatibility target: the author's `init.el`
 
-gmacs's built-in defaults are Emacs's defaults plus the settings in
-`~/.emacs.d/init.el`. Every setting there maps to gmacs behavior:
+noel's built-in defaults are Emacs's defaults plus the settings in
+`~/.emacs.d/init.el`. Every setting there maps to noel behavior:
 
-| `init.el` | gmacs behavior |
+| `init.el` | noel behavior |
 |---|---|
 | `menu-bar-mode -1`, `inhibit-startup-message t` | No menu bar, no splash screen. Start in `*scratch*` or the named files. |
 | `(fset 'yes-or-no-p 'y-or-n-p)` | Every `yes-or-no-p` question is a single-key `y`/`n`. Questions Emacs 30.1 asks with `read-multiple-choice` keep its long form, which this setting doesn't change; killing a modified buffer is one (§9.2). |
@@ -74,7 +75,7 @@ gmacs's built-in defaults are Emacs's defaults plus the settings in
 | `query-replace-highlight t`, `search-highlight t` | Matches are highlighted (also defaults). |
 | `scroll-conservatively 9999`, `scroll-step 1` | Scroll just enough to keep point visible; never recenter (§13.6). |
 | `scroll-preserve-screen-position t` | `C-v`/`M-v` keep point on the same screen row. |
-| `temporary-file-directory "~/.emacs.d/tmp/"` | Auto-save files live in gmacs's state directory (§17.5). |
+| `temporary-file-directory "~/.emacs.d/tmp/"` | Auto-save files live in noel's state directory (§17.5). |
 | `transient-mark-mode t` | The active region is highlighted (also a default). |
 | `x-select-enable-clipboard t` | Kills are copied to the system clipboard with OSC 52 (§9.4). Under tmux this is an improvement: Emacs 30.1 `-nw` enables OSC 52 copying only on xterm-like terminals that report version 203 or later, and never under tmux. |
 | `(defalias 'qrr 'query-replace-regexp)` | Built-in command alias `qrr`. |
@@ -86,7 +87,7 @@ gmacs's built-in defaults are Emacs's defaults plus the settings in
 | protobuf `c-basic-offset 2` | Protobuf indent 2. |
 | `terraform-format-on-save-mode` | `terraform fmt -` on save for Terraform. |
 | json `tab-width 2`, `js-indent-level 2` | JSON indent 2. |
-| `bazel-mode-buildifier-before-save t` | `buildifier` on save for Bazel files. `bazel-mode.el` always passes `-type=build`; gmacs passes `-type=bzl` for `.bzl` files (deliberate fix). |
+| `bazel-mode-buildifier-before-save t` | `buildifier` on save for Bazel files. `bazel-mode.el` always passes `-type=build`; noel passes `-type=bzl` for `.bzl` files (deliberate fix). |
 | `mojo-mode` | Not carried over: Mojo is out of scope, so `.mojo` files open in text mode. |
 | `rust-mode` | Rust grammar, indent 4. No format-on-save, because `rust-format-on-save` is nil today. |
 
@@ -95,7 +96,7 @@ gmacs's built-in defaults are Emacs's defaults plus the settings in
 1. **Emacs is the spec.** When unsure, do what Emacs 30.1 does, and add a test
    that checks it against real Emacs (§24.4).
 2. **The core is independent of the terminal.** Everything except the
-   `gmacs-tty` crate runs and is tested without a terminal. Redisplay produces
+   `noel-tty` crate runs and is tested without a terminal. Redisplay produces
    a grid of cells; the terminal layer only draws grids.
 3. **Byte offsets everywhere.** Positions are byte offsets into UTF-8 text.
    Character counts and display columns are computed when displayed, never
@@ -120,21 +121,21 @@ gmacs's built-in defaults are Emacs's defaults plus the settings in
 | `/usr/bin/emacs` (30.1) | The behavioral oracle (§24.4). If the snapshot and 30.1 disagree, 30.1 wins, because it is what the author uses. Example: `split-width-threshold` is 160 in 30.1 and 150 in the snapshot. |
 | Helix (`helix-editor/helix`) | Prior art for a Rust terminal editor built on ropey, tree-sitter and termina. Its `runtime/queries` are a source of highlight queries (MPL-2.0). |
 
-**Licensing.** gmacs is MIT-licensed (`LICENSE`), and no Emacs code is copied into it (D12).
+**Licensing.** noel is MIT-licensed (`LICENSE`), and no Emacs code is copied into it (D12).
 Emacs is GPL-3.0-or-later, so its source is read only to understand behavior.
-Nothing in it is copied or translated into gmacs, including the
+Nothing in it is copied or translated into noel, including the
 `treesit-simple-indent-rules` tables and font-lock queries in the
-`*-ts-mode.el` files. gmacs's indentation and highlighting rules are written
+`*-ts-mode.el` files. noel's indentation and highlighting rules are written
 from scratch against each grammar's node types, and checked against
 observable behavior: the formatter round trips (§24.6) and Emacs itself.
-What gmacs does reproduce is Emacs's interface: key bindings, command and
+What noel does reproduce is Emacs's interface: key bindings, command and
 setting names, default values, face colors and message texts. Helix queries
 are MPL-2.0, a file-level copyleft, so any copied query file keeps its
 license header. The vendored tree-sitter grammars (§15.1) are MIT and keep
 their own `LICENSE` files.
 
 **Agent instructions.** `third_party/emacs/` contains `CLAUDE.md` and
-`AGENTS.md` written for Emacs contributors. They do not apply to gmacs. The
+`AGENTS.md` written for Emacs contributors. They do not apply to noel. The
 top-level `AGENTS.md` must say that `third_party/` is read-only reference
 material.
 
@@ -146,8 +147,8 @@ material.
 | D2 | Terminal only, one frame. | Matches how the author uses Emacs. | Never. |
 | D3 | `ropey` 2.x from the `2.x` git branch, pinned in `Cargo.lock`. | Byte-based indexing matches tree-sitter and regex; line-break type is chosen per call. The branch has fixes not yet on crates.io. | 2.x stalls or has a blocking bug. Fallback: ropey 1.6 with `default-features = false`. |
 | D4 | Official `tree-sitter` crate plus our own highlighter. Not `tree-house`, not `tree-sitter-highlight`. | `tree-house` requires ropey 1.6. `tree-sitter-highlight` needs the whole source as one slice. Our highlighter only needs captures over the visible range. | We need language injections for many languages. |
-| D5 | Grammars linked statically from crates.io grammar crates, or, where no crate works with tree-sitter 0.27 or gmacs changes the grammar, vendored in `crates/gmacs-syntax/grammars/` and regenerated with a pinned tree-sitter CLI (§15.1). Queries vendored in `runtime/queries/` and compiled in, with a runtime override directory. | One binary; queries can be tuned without rebuilding. | — |
-| D6 | `termina` for terminal I/O, behind the `gmacs-tty` crate. Our own cell grid and diff. No ratatui. | We need precise control of escapes (scroll regions, underline styles, OSC 52, synchronized output). Ratatui's widgets do not fit Emacs's display. | termina is abandoned; switch to crossterm behind the same interface. |
+| D5 | Grammars linked statically from crates.io grammar crates, or, where no crate works with tree-sitter 0.27 or noel changes the grammar, vendored in `crates/noel-syntax/grammars/` and regenerated with a pinned tree-sitter CLI (§15.1). Queries vendored in `runtime/queries/` and compiled in, with a runtime override directory. | One binary; queries can be tuned without rebuilding. | — |
+| D6 | `termina` for terminal I/O, behind the `noel-tty` crate. Our own cell grid and diff. No ratatui. | We need precise control of escapes (scroll regions, underline styles, OSC 52, synchronized output). Ratatui's widgets do not fit Emacs's display. | termina is abandoned; switch to crossterm behind the same interface. |
 | D7 | Editor state owned by one thread; workers communicate over one `std::sync::mpsc` channel. No async runtime. | Simple, deterministic, easy to test. | An LSP client gets awkward (unlikely; threads work fine there too). |
 | D8 | Commands are named Rust functions with doc strings, registered in a table. Keymaps refer to command names. | Gives `M-x`, `C-h k`, aliases, and config-file bindings for free. | — |
 | D9 | Prompts run a nested command loop, as Emacs's `read-from-minibuffer` does. | Lets commands be written top to bottom (`let f = ed.read_file_name(..)?`). | — |
@@ -166,7 +167,7 @@ material.
 | `tree-sitter-language` | 0.1 | The handle to a vendored grammar (§15.1). |
 | `cc` | 1 (build) | Compiling the vendored grammars' parsers. |
 | `regex-cursor` | 0.1.5, `default-features = false, features = ["perf-inline"]` | Regex search over rope chunks. |
-| `termina` | 0.4 | Terminal I/O (`gmacs-tty` only). |
+| `termina` | 0.4 | Terminal I/O (`noel-tty` only). |
 | `unicode-width`, `unicode-segmentation` | current | Display width, grapheme clusters. |
 | `similar` | current | Line diffs for formatter output. |
 | `slotmap` | current | Generational IDs for buffers, windows, markers. |
@@ -187,15 +188,15 @@ backreferences; see §8.6).
 ## 7. Workspace layout
 
 ```
-gmacs/
+noel/
 ├── Cargo.toml            workspace
 ├── crates/
-│   ├── gmacs-text/       rope wrapper, positions, markers, undo, Emacs regex, search
-│   ├── gmacs-syntax/     grammars, queries, parsing, highlight spans, indent, structure
-│   ├── gmacs-core/       Editor, buffers, windows, keys, keymaps, commands,
+│   ├── noel-text/        rope wrapper, positions, markers, undo, Emacs regex, search
+│   ├── noel-syntax/      grammars, queries, parsing, highlight spans, indent, structure
+│   ├── noel-core/        Editor, buffers, windows, keys, keymaps, commands,
 │   │                     minibuffer, redisplay → Grid, processes, config
-│   ├── gmacs-tty/        termina: setup/teardown, input → Key, Grid diff → escapes
-│   └── gmacs/            binary: CLI, event loop wiring, signals
+│   ├── noel-tty/         termina: setup/teardown, input → Key, Grid diff → escapes
+│   └── noel/             binary: CLI, event loop wiring, signals
 ├── runtime/queries/<lang>/{highlights,indents}.scm
 ├── tests/oracle/         Emacs differential test cases and harness.el
 ├── justfile              development commands (§25)
@@ -205,15 +206,15 @@ gmacs/
 └── third_party/emacs/    read-only reference
 ```
 
-Dependency direction: `gmacs` → `gmacs-tty` → `gmacs-core` → `gmacs-syntax` →
-`gmacs-text`. `gmacs-core` must never depend on `termina`. `Grid` and `Key`
-are defined in `gmacs-core` and translated by `gmacs-tty`.
+Dependency direction: `noel` → `noel-tty` → `noel-core` → `noel-syntax` →
+`noel-text`. `noel-core` must never depend on `termina`. `Grid` and `Key`
+are defined in `noel-core` and translated by `noel-tty`.
 
-`gmacs-syntax` is its own crate because compiling the grammars' C sources is
+`noel-syntax` is its own crate because compiling the grammars' C sources is
 the slowest part of a clean build. Keeping it separate means changes to
 the core don't recompile them.
 
-## 8. Text model (`gmacs-text`)
+## 8. Text model (`noel-text`)
 
 ### 8.1 Positions
 
@@ -285,7 +286,7 @@ in debug builds when the buffer is dropped.
 
 ### 8.4 Undo
 
-gmacs reproduces Emacs's linear undo list exactly, because users notice when
+noel reproduces Emacs's linear undo list exactly, because users notice when
 undo behaves differently.
 
 ```rust
@@ -320,8 +321,8 @@ enum UndoEntry {
 
 ### 8.5 Kill-related primitives
 
-`gmacs-text` gives plain range deletion and extraction. The kill ring and its
-append rules belong to `gmacs-core` (§9.4) because they depend on
+`noel-text` gives plain range deletion and extraction. The kill ring and its
+append rules belong to `noel-core` (§9.4) because they depend on
 `last-command`.
 
 ### 8.6 Search and Emacs regex syntax
@@ -370,7 +371,7 @@ The translator is tested against Emacs directly: a corpus of patterns and
 texts searched with `re-search-forward` in batch Emacs, plus generated
 patterns (§24.2).
 
-## 9. Editor model (`gmacs-core`)
+## 9. Editor model (`noel-core`)
 
 ### 9.1 The editor
 
@@ -476,8 +477,8 @@ The roadmap lists the initial settings. They include `fill-column`,
 `split-width-threshold`, `comment-column`, `show-paren-mode`,
 `line-number-mode`, `column-number-mode`, `display-time-mode`,
 `electric-indent-mode`, `large-file-warning-threshold`,
-`frame-background-mode`, `gmacs-format-timeout`, and
-`gmacs-osc52-clipboard`.
+`frame-background-mode`, `noel-format-timeout`, and
+`noel-osc52-clipboard`.
 
 ### 9.4 Kill ring and clipboard
 
@@ -499,7 +500,7 @@ The roadmap lists the initial settings. They include `fill-column`,
   next older entry, moving the yank pointer, and cycles. Without a preceding yank (Emacs 28+), it
   offers the kill ring in the minibuffer with completion.
 - **Copying to the system clipboard**: each new kill is also sent to the
-  terminal with OSC 52 when `gmacs-osc52-clipboard` is on (default on). This
+  terminal with OSC 52 when `noel-osc52-clipboard` is on (default on). This
   works over SSH. Under tmux, it needs `set -g set-clipboard on`: tmux's
   default, `external`, ignores OSC 52 from programs running inside it.
 - **Pasting from the system clipboard** uses the terminal's own paste, which
@@ -509,7 +510,7 @@ The roadmap lists the initial settings. They include `fill-column`,
   mark set.
 - **`C-y` never reads the system clipboard**, as in Emacs. Emacs 30.1 never
   turns on its OSC 52 clipboard query automatically, because on terminals
-  that ignore the query `C-y` would stall until a 2-second timeout. gmacs
+  that ignore the query `C-y` would stall until a 2-second timeout. noel
   doesn't implement the query at all.
 
 ### 9.5 Mark and region
@@ -552,7 +553,7 @@ normalization Emacs uses on a text terminal:
   `meta-prefix-char`. There is no timeout: `ESC` waits for the next key, as
   in Emacs. `ESC ESC ESC` runs `keyboard-escape-quit`.
 - **Kitty keyboard protocol**: when the terminal supports it (detected at
-  startup), gmacs enables the "disambiguate escape codes" flag. It still maps
+  startup), noel enables the "disambiguate escape codes" flag. It still maps
   `C-i`/`C-m`/`C-[` to `TAB`/`RET`/`ESC` unless they are explicitly bound,
   so behavior matches Emacs. What it gains: keys like `C-;`, `C-.`, `C-,`,
   `C-RET` and `S-RET` become bindable, and Alt+key is never confused with
@@ -732,7 +733,7 @@ command, which keeps a counter of its own.
   - `RET` with a required match completes first, then accepts.
 - **File names**:
   - The prompt starts with the buffer's directory, abbreviated
-    (`~/code/gmacs/`).
+    (`~/code/noel/`).
   - Typing `~/` or `/` after text starts a new path, and the old part is
     shown dimmed (`file-name-shadow-mode`). `$VAR` is expanded.
   - Directories complete with a trailing `/`.
@@ -888,7 +889,7 @@ The light-background and 16-color variants come from `lisp/font-lock.el` and
 `face-default-spec`.
 
 - **Colors** are stored as RGB, using the X11 color names that Emacs uses,
-  in a built-in table of the names gmacs needs. With fewer colors available
+  in a built-in table of the names noel needs. With fewer colors available
   they are approximated to the nearest xterm-256 or ANSI color, as
   `tty-color-approximate` does.
 - **Color depth**: truecolor if `COLORTERM` is `truecolor` or `24bit`; 256 if
@@ -944,7 +945,7 @@ oracle (§24.5):
 -UUU:%*-d  F1  *Completions*   14%   (17,0)     (Completion List) 6:33PM 0.93
 ```
 
-gmacs reproduces this layout field by field, from Emacs's default
+noel reproduces this layout field by field, from Emacs's default
 `mode-line-format`, and fills the rest of the row with dashes:
 
 | Field | Values |
@@ -961,7 +962,7 @@ gmacs reproduces this layout field by field, from Emacs's default
 | Mode | `(Text)`, `(Rust)`, with minor-mode lighters such as ` Ovwrt` and ` Def`; `(Compilation:run)` / `(Compilation:exit [2])` for compile buffers |
 | Time | 12-hour clock and the load average from `/proc/loadavg`, updated every 60 s |
 
-gmacs shows no VC indicator (Emacs shows one, e.g. `Git-main`, when VC is
+noel shows no VC indicator (Emacs shows one, e.g. `Git-main`, when VC is
 on). The inactive window's mode line uses `mode-line-inactive`.
 
 ### 13.8 Screen grid and diff
@@ -972,7 +973,7 @@ pub struct Cell { text: CompactString /* one grapheme, or empty for a wide char'
 pub struct Grid { width: u16, height: u16, cells: Vec<Cell>, cursor: Option<(u16, u16)> }
 ```
 
-`gmacs-tty` keeps the last grid it drew. For each changed row it writes the
+`noel-tty` keeps the last grid it drew. For each changed row it writes the
 span from the first to the last changed cell. It tracks the current style so
 it only emits SGR changes, moves the cursor only when needed, and ends with
 the cursor at point.
@@ -986,7 +987,7 @@ Later optimization (roadmap): detect a block of rows that moved vertically
 them, then repaint only the uncovered rows. This is what Emacs's terminal
 redisplay does, and it matters over slow SSH connections.
 
-## 14. Terminal layer (`gmacs-tty`)
+## 14. Terminal layer (`noel-tty`)
 
 - **Start**: enter raw mode and the alternate screen, enable bracketed paste,
   then send capability queries:
@@ -1009,17 +1010,17 @@ redisplay does, and it matters over slow SSH connections.
   The binary catches `SIGTSTP` to deliver it as an event, and `SIGSTOP`
   can't be caught. When the process continues, it re-enters raw mode and the
   alternate screen and repaints everything. An external `SIGTSTP` is handled
-  the same way. When no job-control shell could continue gmacs (it leads its
+  the same way. When no job-control shell could continue noel (it leads its
   session, or its parent is in its process group), suspending does nothing,
   so the terminal can't hang.
 - **tmux**: OSC 52 needs `set-clipboard on`. Synchronized output works with
   tmux 3.4+. Extended keys need `extended-keys on`. Detection must fall back
   cleanly when these are missing.
 
-Everything above `gmacs-tty` sees only `Key`, `Event` and `Grid`, so moving
+Everything above `noel-tty` sees only `Key`, `Event` and `Grid`, so moving
 from termina to crossterm would be contained in this crate.
 
-## 15. Syntax (`gmacs-syntax`)
+## 15. Syntax (`noel-syntax`)
 
 ### 15.1 Languages
 
@@ -1042,7 +1043,7 @@ it.
 
 Tier 1 comes from `init.el`. Tier 2 covers Emacs built-in modes the author
 gets without configuration and is likely to use. Tier 3, Dockerfile and
-justfile, has no mode in the author's Emacs: gmacs adds them, following
+justfile, has no mode in the author's Emacs: noel adds them, following
 Emacs's conventions. Every grammar listed was compiled and test-parsed
 against tree-sitter 0.27 (§A).
 
@@ -1073,24 +1074,24 @@ against tree-sitter 0.27 (§A).
 
 Notes:
 
-- **Vendored grammars** live in `crates/gmacs-syntax/grammars/`, one
+- **Vendored grammars** live in `crates/noel-syntax/grammars/`, one
   directory each: upstream's `grammar.js`, scanner, tests and queries at
-  a recorded commit, with gmacs's changes marked `gmacs:` and listed in
+  a recorded commit, with noel's changes marked `noel:` and listed in
   the directory's `UPSTREAM.md`. `just grammars` regenerates the parsers
   with the tree-sitter CLI pinned in the justfile and runs each grammar's
   tests; `build.rs` compiles them. The grammars and why each is vendored:
-  - `gomod`: `tree-sitter-gomod` 1.0.1 depends on tree-sitter 0.20. gmacs
+  - `gomod`: `tree-sitter-gomod` 1.0.1 depends on tree-sitter 0.20. noel
     adds `godebug`, ends the last line at the end of the file, and parses
     empty blocks (`require ()`), checked against `go mod edit -json`.
   - `dockerfile`: `tree-sitter-dockerfile` 0.2.0 is built for tree-sitter
-    0.20. gmacs splits instructions as BuildKit's parser does (trailing
+    0.20. noel splits instructions as BuildKit's parser does (trailing
     spaces, indented instructions, the end of the file, blank lines after
     a continuation) and accepts `ARG` lists, flags without values and
     legacy `ENV name value`. `# escape=` with a backtick isn't supported.
   - `just`: `tree-sitter-just` 0.2.0 is older than upstream's grammar
     (`[arg(...)]` attributes). Unchanged.
   - `sql`: at the `tree-sitter-sequel` 0.3.11 release, as upstream's
-    newer grammar is two and a half times the size for T-SQL. gmacs adds
+    newer grammar is two and a half times the size for T-SQL. noel adds
     the Postgres and SQLite forms the author's files use (`CHECK` with any
     expression, `COLLATE` and `AUTOINCREMENT` columns, SQLite triggers and
     `INSERT OR IGNORE`) and `ON CONFLICT` targets, checked against
@@ -1111,7 +1112,7 @@ Notes:
 - Queries live in `runtime/queries/<lang>/highlights.scm` (and `indents.scm`
   where used). They are copied from the grammar crate at a recorded version,
   embedded with `include_str!`, and overridable from
-  `~/.config/gmacs/queries/<lang>/`. `M-x gmacs-reload-queries` reloads them
+  `~/.config/noel/queries/<lang>/`. `M-x noel-reload-queries` reloads them
   without restarting.
 - Capture names follow the common tree-sitter convention (`keyword`,
   `string`, `comment`, `function`, `function.call`, `function.method`,
@@ -1130,7 +1131,7 @@ Notes:
   A capture with no face lets the face around it show through. Go's and
   JSON's upstream queries were written for earliest-wins and are reordered.
 - `just sync-queries` vendors the queries from the grammar crates at their
-  Cargo.lock versions. gmacs's edits are kept as a patch per language
+  Cargo.lock versions. noel's edits are kept as a patch per language
   (`runtime/queries/<lang>/highlights.patch`) that the recipe applies, so
   a re-sync reproduces the committed files; `just sync-queries save`
   records new edits and `just sync-queries check` verifies them.
@@ -1243,7 +1244,7 @@ Indentation strategies, per language:
    - Offsets: integers, or the language's `indent-offset`.
 
    Rule tables for Go, Rust, TypeScript/TSX/JavaScript, JSON and C are
-   written for gmacs from each grammar's node types, not translated from
+   written for noel from each grammar's node types, not translated from
    Emacs (§4), and tuned until the round-trip tests (§24.6) pass. Where
    the formatters disagree with the author's Emacs modes (JavaScript's
    offset of 2, where js-mode's `js-indent-level` is 4), the formatters
@@ -1285,7 +1286,7 @@ formatter-clean code, reindenting every line must change nothing.
   inside `foo_bar` except in Go. Symbol characters are the word characters
   plus the symbol constituents of the mode's syntax table: `_` everywhere,
   `$` in JS/TS, `=` in Rust, and more in shell, SQL and Makefiles (the
-  language table in `gmacs-syntax` lists them).
+  language table in `noel-syntax` lists them).
 - **Sexps** (`C-M-f`, `C-M-b`, `C-M-k`, `C-M-SPC`, `C-M-t`, `C-M-u`, `C-M-d`):
   brackets and strings come from the syntax tree, which knows which
   brackets are code and which are in strings or comments. Everything else
@@ -1330,13 +1331,13 @@ formatter-clean code, reindenting every line must change nothing.
 
   `C-x f` sets `fill-column`.
 - **imenu** (`M-g i`): a definition chosen by name from the buffer's index
-  (`gmacs_syntax::imenu`). Each language's index is the one the author's
+  (`noel_syntax::imenu`). Each language's index is the one the author's
   Emacs mode builds, or, where that mode builds none, the one Emacs 30.1's
   tree-sitter mode builds; protocol buffers, which have neither, get one
-  in that style. The rules are gmacs's own, compared with recordings of
+  in that style. The rules are noel's own, compared with recordings of
   what the modes build (`just imenu-dumps`), with the deliberate
   differences listed in `tests/imenu/known-divergences.txt`. Where a mode
-  reads definitions from lines, so does gmacs, so that code being written
+  reads definitions from lines, so does noel, so that code being written
   doesn't hide the rest; the syntax tree tells comments and strings, and a
   buffer without one is parsed for the index. The index is kept, with
   markers for its positions, until `*Rescan*` or a revert.
@@ -1395,7 +1396,7 @@ Also in the search set: `replace-string`, `replace-regexp`, `how-many`,
 ### 17.1 Opening
 
 `C-x C-f`, `C-x 4 f` and `C-x C-v`, plus command-line arguments:
-`gmacs [-nw] [-q|-Q] [+LINE[:COL]] FILE...`. `-nw` is accepted and ignored
+`noel [-nw] [-q|-Q] [+LINE[:COL]] FILE...`. `-nw` is accepted and ignored
 so shell aliases keep working, and `-q`/`-Q` skip the user config.
 
 - A missing file opens an empty buffer with the message `(New file)`.
@@ -1413,7 +1414,7 @@ the buffer's directory (a submodule's parent), whose files are what
 `git ls-files -c -o --exclude-standard` lists, plus the submodules'.
 Candidates are relative to their common directory and complete with the
 `substring` style first. Outside a repository it asks for a project: one
-used earlier in the session (gmacs doesn't save the list, as Emacs does),
+used earlier in the session (noel doesn't save the list, as Emacs does),
 or any directory, whose files are then all those under it. Only Git is
 recognized. `C-x p c`, `C-x p !` and `C-x p &` run `compile`, `M-!` and
 `M-&` in the project's root; `C-x p b` switches among the buffers whose
@@ -1447,7 +1448,7 @@ them from `query-replace-map`, `C-l` and the scrolling keys. What they
 show goes away when the questions are over (`save-window-excursion`),
 but for the selected window's point. Any other key says `Type C-h for
 help.` for a second. Unlike terminal Emacs, whose question reads single
-events, gmacs takes keys a terminal sends as escape sequences (`<next>`,
+events, noel takes keys a terminal sends as escape sequences (`<next>`,
 `M-v`, `C-M-v`, `<f1>`) as the keys they are.
 
 `M-x diff-buffer-with-file` runs `diff -u` on a buffer's file and a copy
@@ -1477,7 +1478,7 @@ moves to, as Emacs 30.1 does.
 
 The final newline is never added (`require-final-newline nil`).
 
-### 17.4 Files changed outside gmacs
+### 17.4 Files changed outside noel
 
 On `FocusIn`, on switching to a buffer, and before saving, compare the
 file's mtime and size with what was recorded:
@@ -1506,7 +1507,7 @@ points at the end of the buffer stay at its end.
 A modified buffer is auto-saved after `auto-save-interval` (300) input events
 or `auto-save-timeout` (30 s) idle. Unlike Emacs's default of `#file#` next
 to the file, the copy is written to
-`$XDG_STATE_HOME/gmacs/auto-save/!path!to!file` (Emacs's `!`-mangled naming),
+`$XDG_STATE_HOME/noel/auto-save/!path!to!file` (Emacs's `!`-mangled naming),
 to keep repositories clean.
 
 The copy is deleted after a successful save, or when the buffer is killed
@@ -1522,7 +1523,7 @@ All subprocesses run through one `ProcessTable`:
   stdout and stderr merged into one pipe and stdin either closed or fed
   from a string. Formatters run a program and its arguments instead, with
   stderr kept apart.
-- Environment: `TERM=dumb` and `GMACS=1` are added.
+- Environment: `TERM=dumb` and `NOEL=1` are added.
 - Asynchronous processes (`M-x compile`, `M-&`) have a reader thread,
   which sends what it reads, and a waiter thread, which sends the exit
   status, through the table's channel; each send wakes the event loop
@@ -1534,7 +1535,7 @@ All subprocesses run through one `ProcessTable`:
 - Synchronous ones (`M-!`, `M-|`, formatters) are waited for by the
   command, which `C-g` and a timeout can cut short.
 - Each process gets its own process group, so killing it also kills its
-  children. `kill-compilation` sends `SIGINT` to the group; exiting gmacs
+  children. `kill-compilation` sends `SIGINT` to the group; exiting noel
   sends `SIGKILL`.
 
 **`M-x compile`**:
@@ -1586,7 +1587,7 @@ Lines containing `warning:` or `note:` get warning or info severity.
   (`make: finished.`). While a command runs there, another asks
   `A command is running in the default buffer.  Use a new buffer?` and uses
   `*Async Shell Command*<2>` (`async-shell-command-buffer`). The command
-  gets no input: Emacs's buffer is a comint buffer, which gmacs doesn't
+  gets no input: Emacs's buffer is a comint buffer, which noel doesn't
   have.
 - With no output, the echo area says how the command ended, in Emacs's
   words: `(Shell command succeeded with no output)`,
@@ -1619,9 +1620,9 @@ needs no trust.
 2. The command waits for the result, through the process layer's
    `run_sync`, which reads and writes the pipes on threads. `C-g` cancels
    the formatter **and the save**, as quitting a `before-save-hook` does
-   in Emacs. So does the timeout, `gmacs-format-timeout` (10 s; 0 means
+   in Emacs. So does the timeout, `noel-format-timeout` (10 s; 0 means
    none), with `goimports timed out after 10 seconds`. Neither Emacs nor
-   the author's packages have a timeout, hence the gmacs name.
+   the author's packages have a timeout, hence the noel name.
 3. **Exit 0**: compute a line diff between the buffer and the output
    (`similar`) and apply the hunks from last to first with `Text::replace`,
    as one undo group. Point, mark and window starts move with the edits, the
@@ -1652,22 +1653,22 @@ or directory, goimports`, is shown after `Wrote`.
 
 ## 20. Configuration
 
-- **User config**: `$XDG_CONFIG_HOME/gmacs/config.toml`. Keys use Emacs
+- **User config**: `$XDG_CONFIG_HOME/noel/config.toml`. Keys use Emacs
   setting names.
 - **Errors**: problems in the config (unknown key, wrong type, unknown
   command) are listed in `*Warnings*` at startup. They never prevent
-  startup. `gmacs --check-config` validates and exits.
-- **Project config**: the nearest `.gmacs.toml` going up from the file,
+  startup. `noel --check-config` validates and exits.
+- **Project config**: the nearest `.noel.toml` going up from the file,
   read when the file is visited. It may set per-buffer settings and
   `compile-command` in `[settings]` and `[language.NAME]`, and formatters
   in `[language.NAME.format-on-save]`; other sections and global settings
   are warned about in `*Warnings*`. Settings that run programs
   (`compile-command`, formatters) require trusting the file once:
-  `Trust /path/.gmacs.toml? (y or n)`, asked when one would first be used,
+  `Trust /path/.noel.toml? (y or n)`, asked when one would first be used,
   never when visiting. Until then they are ignored, and the user config's
   or the built-in ones apply. The answer is stored in the state
   directory's trust store, like Emacs's safe-local-variable checks for
-  `.dir-locals.el`: `trust/!path!to!.gmacs.toml` holds `yes` or `no` and
+  `.dir-locals.el`: `trust/!path!to!.noel.toml` holds `yes` or `no` and
   the text it was about, so either answer holds until the file changes.
   `M-x compile` gets its command from `project::compile_command`, which
   asks.
@@ -1678,7 +1679,7 @@ fill-column = 76
 tab-width = 4
 scroll-conservatively = 9999
 frame-background-mode = "dark"     # or "light"; default: detect
-gmacs-osc52-clipboard = true
+noel-osc52-clipboard = true
 
 [aliases]
 qrr = "query-replace-regexp"
@@ -1735,8 +1736,8 @@ everything keeps working while a prompt is open.
 ## 22. Robustness
 
 - **Commands run inside `catch_unwind`.** A panic is logged to `*Messages*`
-  and to `$XDG_STATE_HOME/gmacs/crash.log` with a backtrace, triggers an
-  auto-save of every modified buffer, and shows `gmacs bug in <command>:
+  and to `$XDG_STATE_HOME/noel/crash.log` with a backtrace, triggers an
+  auto-save of every modified buffer, and shows `noel bug in <command>:
   <message>`. Editing continues. `Text::replace` checks everything before it
   changes anything, so a panicking command does not leave half an edit
   behind.
@@ -1752,7 +1753,7 @@ everything keeps working while a prompt is open.
 - **`SIGHUP` or `SIGTERM`** (a closed terminal or an SSH drop): auto-save all
   modified buffers, restore the terminal if one is still there, and exit.
   Emacs does the same.
-- **Invariant checks in `gmacs-text` are always on**, including in release
+- **Invariant checks in `noel-text` are always on**, including in release
   builds. They use explicit checks, not `debug_assert!`. Detecting a broken
   invariant is better than corrupting a file.
 
@@ -1765,7 +1766,7 @@ everything keeps working while a prompt is open.
 | Incremental reparse after typing | < 5 ms (measured ≈ 1 ms, 90 KB Rust file) |
 | Highlighting a visible screen | < 1 ms |
 | Open 10 MB file to first frame | < 300 ms |
-| Startup to first frame (`gmacs file.rs`) | < 50 ms |
+| Startup to first frame (`noel file.rs`) | < 50 ms |
 | Memory | < 3 × file size, plus a fixed overhead |
 
 `just bench` replays recorded key sequences through the headless
@@ -1822,7 +1823,7 @@ C-k C-k C-y C-y
   buffer text, point, mark, whether the mark is active, the top of the kill
   ring and the last message. This works (verified).
 - The results are committed as `*.expected.json`, so `cargo test` checks
-  gmacs against them without needing Emacs installed.
+  noel against them without needing Emacs installed.
 - Limits:
   - Batch Emacs has no real window, so window and scrolling commands can't
     be tested here; use §24.5.
@@ -1840,7 +1841,7 @@ For display behavior:
   sizes: 80×24, 100×30 and 200×50. Only the last is wider than the
   160-column split threshold, so both window-splitting paths are covered.
   Send keys, and parse the output into screen text with the `vt100` crate.
-- Compare that with gmacs's grid as text, masking the clock and load
+- Compare that with noel's grid as text, masking the clock and load
   average.
 - Covers: scrolling, `C-l`, continuation and truncation glyphs, the mode
   line, window splitting, `*Completions*` and `*compilation*` placement,
@@ -1880,7 +1881,7 @@ regex translator.
 
 ## 25. Development environment
 
-- **Toolchain**: gmacs builds with clang 21 from `/opt/llvm-21`. The
+- **Toolchain**: noel builds with clang 21 from `/opt/llvm-21`. The
   author's `~/.cargo/config.toml` sets it as the linker (with `lld`), and as
   `CC`, `CXX` and `AR` for C code compiled by build scripts, such as the
   tree-sitter grammars; the repository has no cargo config of its own.
@@ -1906,9 +1907,9 @@ regex translator.
 
   | Recipe | What it does | Available from |
   |---|---|---|
-  | `just build`, `just test`, `just run ARGS` | Build, test, or run gmacs | phase 0 |
+  | `just build`, `just test`, `just run ARGS` | Build, test, or run noel | phase 0 |
   | `just fmt`, `just fmt-check`, `just lint` | `cargo fmt`; `cargo clippy` with warnings as errors | phase 0 |
-  | `just layering` | Fail if `gmacs-core` depends on `termina` (§7) | phase 0 |
+  | `just layering` | Fail if `noel-core` depends on `termina` (§7) | phase 0 |
   | `just check` | `fmt-check`, `lint`, `layering` and `test`: what must pass before a commit | phase 0 |
   | `just bench` | Benchmarks (§23) | phase 1 |
   | `just fetch-emacs` | Download the Emacs snapshot pinned in `third_party/emacs-version.txt` | now |
@@ -1917,7 +1918,7 @@ regex translator.
   | `just regex-oracle` | Record Emacs 30.1's regexp matches for the search corpus (§8.6) | phase 4 |
   | `just sync-queries` | Copy highlight queries from the grammar crates at their pinned versions (§15.2) | phase 5 |
   | `just grammars` | Regenerate the vendored grammars' parsers with the pinned tree-sitter CLI and run their tests; `just grammars check` fails if one is out of date (§15.1) | phase 6 |
-  | `just sql-referee [FILES]` | Check SQL with Postgres's parser (`pglast`, through `uv`) and SQLite's, beside the vendored SQL grammar: with no files, each example of gmacs's grammar changes; with files, how each fares (§15.1) | phase 6 |
+  | `just sql-referee [FILES]` | Check SQL with Postgres's parser (`pglast`, through `uv`) and SQLite's, beside the vendored SQL grammar: with no files, each example of noel's grammar changes; with files, how each fares (§15.1) | phase 6 |
   | `just highlight-dumps` | Record the author's Emacs's faces for the highlight samples (§15.4) | phase 5 |
   | `just imenu-dumps` | Record the imenu index the author's Emacs modes, or Emacs's tree-sitter modes, build for the samples in `tests/imenu` (§15.6) | phase 6 |
   | `just compile-oracle` | Record Emacs 30.1's messages, faces and SGR handling for the error-pattern fixtures (§24.7) | phase 6 |

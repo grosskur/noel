@@ -10,7 +10,7 @@
  (string) @string
  
 -(number) @number
-+; gmacs: the later pattern wins, so keys come after strings. They are
++; noel: the later pattern wins, so keys come after strings. They are
 +; keywords and numbers are constants, as json-mode shows them.
 +
 +(pair

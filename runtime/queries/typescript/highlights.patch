@@ -4,7 +4,7 @@
  
  (identifier) @variable
  
-+; gmacs: variables where they are declared, as js-mode and
++; noel: variables where they are declared, as js-mode and
 +; typescript-mode show them.
 +
 +(variable_declarator
@@ -27,7 +27,7 @@
  
 -((identifier) @constructor
 - (#match? @constructor "^[A-Z]"))
-+; gmacs: no guessing at constructors and constants from capitals, which
++; noel: no guessing at constructors and constants from capitals, which
 +; hid function names and made constants busier than in Emacs. The class
 +; after `new` is a type.
  
@@ -55,7 +55,7 @@
  
 -(this) @variable.builtin
 -(super) @variable.builtin
-+; gmacs: keywords, as in Emacs.
++; noel: keywords, as in Emacs.
 +(this) @keyword
 +(super) @keyword
  
@@ -69,7 +69,7 @@
  
 -((identifier) @type
 - (#match? @type "^[A-Z]"))
-+; gmacs: typescript-mode shows predefined types and literals as keywords,
++; noel: typescript-mode shows predefined types and literals as keywords,
 +; and doesn't guess at types from capitals.
 +(predefined_type) @keyword
 +
@@ -85,7 +85,7 @@
  (required_parameter (identifier) @variable.parameter)
  (optional_parameter (identifier) @variable.parameter)
  
-+; gmacs: `x => ...`.
++; noel: `x => ...`.
 +(arrow_function
 +  parameter: (identifier) @variable.parameter)
 +
@@ -97,14 +97,14 @@
    "satisfies"
  ] @keyword
 +
-+; gmacs: as in typescript-mode.
++; noel: as in typescript-mode.
 +"=>" @keyword
 +
-+; gmacs: typescript-mode shows a template's substitutions as part of the
++; noel: typescript-mode shows a template's substitutions as part of the
 +; string, rather than as embedded code.
 +(template_substitution) @string
 +
-+; gmacs: as in typescript-mode.
++; noel: as in typescript-mode.
 +(enum_declaration
 +  name: (identifier) @type)
 +

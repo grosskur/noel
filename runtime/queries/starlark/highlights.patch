@@ -12,8 +12,8 @@
 - (#match? @type "^[A-Z].*[a-z]"))
 -((identifier) @constant
 - (#match? @constant "^[A-Z][A-Z_0-9]*$"))
-+; gmacs: no guessing at types and constants from capitals, as in
-+; bazel-mode. Capture names are the ones gmacs's face table knows, rather
++; noel: no guessing at types and constants from capitals, as in
++; bazel-mode. Capture names are the ones noel's face table knows, rather
 +; than nvim's older ones (@conditional, @float, ...), and the captures
 +; that aren't faces (@spell, @conceal, @none) are gone.
  
@@ -47,7 +47,7 @@
 +(attribute
 +  attribute: (identifier) @variable.member)
 +
-+; gmacs: Python's builtin types and exceptions are left alone, as in
++; noel: Python's builtin types and exceptions are left alone, as in
 +; bazel-mode.
  
  ((assignment
@@ -85,7 +85,7 @@
   (#eq? @_isinstance "isinstance"))
  
 -;; Normal parameters
-+;; Parameters, and keyword arguments in calls: gmacs leaves them alone,
++;; Parameters, and keyword arguments in calls: noel leaves them alone,
 +;; as bazel-mode does, so `name = ...` in rules doesn't stand out.
  (parameters
 -  (identifier) @parameter)
@@ -183,7 +183,7 @@
                attribute: (identifier) @constructor))
   (#match? @constructor "^[A-Z]"))
  
-+;; gmacs: `load` is a keyword, and the functions that BUILD files get as
++;; noel: `load` is a keyword, and the functions that BUILD files get as
 +;; builtins are builtins, as in bazel-mode.
  
 +((call

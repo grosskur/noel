@@ -1,14 +1,14 @@
-# gmacs roadmap
+# noel roadmap
 
-Status: draft. Last updated 2026-10-26. Companion document: [design.md](design.md).
+Status: draft. Last updated 2026-10-29. Companion document: [design.md](design.md).
 
 ## How to read this
 
-The phases are ordered so gmacs becomes usable as early as possible, and each
+The phases are ordered so noel becomes usable as early as possible, and each
 phase builds on the design without throwaway work. There are three
 milestones:
 
-- **M1, plain-text daily use** (end of phase 3): gmacs edits notes, config
+- **M1, plain-text daily use** (end of phase 3): noel edits notes, config
   files and commit messages, and works as `$EDITOR`.
 - **M2, code-aware** (end of phase 5): highlighting, indentation and
   structural commands for the tier-1 languages.
@@ -64,17 +64,17 @@ ready so every later phase starts with tests.
         `third_party/emacs-version.txt` into `third_party/emacs/`.
   - [x] Top-level `AGENTS.md`, with the contents listed in design §25.
 - **Workspace**
-  - [x] Cargo workspace with `gmacs-text`, `gmacs-syntax` (empty for now),
-        `gmacs-core`, `gmacs-tty` and `gmacs`.
+  - [x] Cargo workspace with `noel-text`, `noel-syntax` (empty for now),
+        `noel-core`, `noel-tty` and `noel`.
   - [x] Make the `justfile` recipes pass: `just check` runs fmt, clippy,
         the layering check and the tests.
   - [x] Pin ropey to the `2.x` branch.
-- **`gmacs-tty`**
+- **`noel-tty`**
   - [x] Raw mode, alternate screen, and a panic hook that restores the
         terminal.
   - [x] Input thread turning termina events into `Event::Key`/`Resize`.
   - [x] Grid diff writer (repaint changed rows; scroll regions come later).
-- **`gmacs-core`**
+- **`noel-core`**
   - [x] `Key` type, plus a `kbd`-syntax parser and printer.
   - [x] Single buffer and window.
   - [x] Minimal global keymap with prefix-key support (`C-x`).
@@ -90,7 +90,7 @@ ready so every later phase starts with tests.
   - [x] `tests/oracle/harness.el` (the command-loop driver, design §24.4).
   - [x] Case-file parser.
   - [x] `just oracle` recipe writing `*.expected.json`.
-  - [x] A test that runs gmacs headless on each case and compares the
+  - [x] A test that runs noel headless on each case and compares the
         results.
 
 ### Commands
@@ -113,7 +113,7 @@ ready so every later phase starts with tests.
 ## Phase 1: Text core
 
 **Goal**: a correct, heavily tested text model (design §8) that the rest of
-gmacs can rely on.
+noel can rely on.
 
 ### Work
 
@@ -221,7 +221,7 @@ At least one oracle case per command, plus cases for interactions:
 
 ## Phase 3: Minibuffer, files, buffers, windows, display (M1)
 
-**Goal**: everything needed to use gmacs every day for plain text.
+**Goal**: everything needed to use noel every day for plain text.
 
 ### Work
 
@@ -243,7 +243,7 @@ At least one oracle case per command, plus cases for interactions:
   - [x] Open, save, write, save-some, alternate, insert.
   - [x] Read-only files and new files.
   - [x] Large-file prompt.
-  - [x] Detecting files changed outside gmacs; `revert-buffer`.
+  - [x] Detecting files changed outside noel; `revert-buffer`.
   - [x] `+LINE:COL` and multiple files on the command line.
   - [x] Full exit flow: `save-some-buffers` questions, then the
         running-process question (phase 6).
@@ -301,7 +301,7 @@ At least one oracle case per command, plus cases for interactions:
 
 ### Exit criteria (M1)
 
-- gmacs is the author's `$EDITOR` and plain-text editor for a week with no
+- noel is the author's `$EDITOR` and plain-text editor for a week with no
   data loss.
 - All batch and terminal oracle cases pass.
 - The keystroke latency budgets in design §23 are met for plain text.
@@ -359,11 +359,11 @@ At least one oracle case per command, plus cases for interactions:
 §15.1).
 
 **No Emacs code is copied** (design §4, D12). Rule tables and queries are
-written for gmacs and checked against behavior.
+written for noel and checked against behavior.
 
 ### Work
 
-- [x] `gmacs-syntax`:
+- [x] `noel-syntax`:
   - grammar registry (tier 1, then tier 2);
   - language detection by mode cookie, then shebang, then file-name
     patterns, as `set-auto-mode` orders them;
@@ -372,7 +372,7 @@ written for gmacs and checked against behavior.
   - the TypeScript query concatenation (TS+JS, plus JSX for TSX);
   - proto's unexported queries; HCL highlights, written or taken from
     Helix;
-  - a query override directory and `gmacs-reload-queries`.
+  - a query override directory and `noel-reload-queries`.
 - [x] Incremental parsing with time budgets, and background reparsing for
       large files (design §15.3).
 - [x] Highlighting, with the capture-to-face table and longest-prefix
@@ -394,7 +394,7 @@ written for gmacs and checked against behavior.
   - electric indentation on `RET` and on electric characters.
 - [x] Filling: `M-q` that understands comments and strings, and
       reindents a defun in code; `set-fill-column`.
-- [x] `M-x gmacs-inspect-syntax`: show the node path at point, for tuning
+- [x] `M-x noel-inspect-syntax`: show the node path at point, for tuning
       queries and rules.
 
 ### Commands
@@ -480,7 +480,7 @@ needed.
 
 ### Exit criteria (M3)
 
-- Two weeks of daily development in gmacs on the author's real projects
+- Two weeks of daily development in noel on the author's real projects
   (Go, TypeScript, Rust, Terraform, Bazel, SQL, YAML) without falling back
   to Emacs.
 - All performance budgets (design §23) are met.

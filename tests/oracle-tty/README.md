@@ -1,9 +1,9 @@
 # Terminal oracle
 
-These cases record what Emacs 30.1 `-nw` shows on a terminal, so gmacs's
+These cases record what Emacs 30.1 `-nw` shows on a terminal, so noel's
 redisplay can be compared with it (design §24.5). Each case types keys into
 Emacs running in a pseudo-terminal and records the screen afterwards in
-`NAME.expected.txt`. Both files are committed; `cargo test` checks gmacs
+`NAME.expected.txt`. Both files are committed; `cargo test` checks noel
 against the recordings without needing Emacs.
 
 ```sh
@@ -12,7 +12,7 @@ just oracle-tty 'window-*'    # record the cases whose names match
 ```
 
 The recipe fails if `emacs` on `PATH` isn't GNU Emacs 30.1, or if any case
-fails or times out. It runs the `oracle-tty` binary from `gmacs-oracle`,
+fails or times out. It runs the `oracle-tty` binary from `noel-oracle`,
 which also takes:
 
 - `--check`: compare with the recorded files instead of writing them. Run it
@@ -23,16 +23,16 @@ which also takes:
 - `-j N`: run N cases at a time (default: the number of CPUs, at most 8).
 - `--program PATH`: drive `PATH [+LINE:COL FILE]` instead of Emacs, the same
   way, and compare its screens with the recordings (text and cursor only).
-  This is for end-to-end tests of the gmacs binary.
+  This is for end-to-end tests of the noel binary.
 
 ```sh
-cargo run -p gmacs-oracle --bin oracle-tty -- --check tests/oracle-tty/cases/*.case
+cargo run -p noel-oracle --bin oracle-tty -- --check tests/oracle-tty/cases/*.case
 ```
 
 ## Case files
 
 The format is the batch oracle's (see `Case::parse` in
-`crates/gmacs-oracle/src/lib.rs`), with a required `--- size COLSxROWS`
+`crates/noel-oracle/src/lib.rs`), with a required `--- size COLSxROWS`
 section:
 
 ```
@@ -67,9 +67,9 @@ C-x 3
 
 ### The environment
 
-Each case runs in a new directory `/tmp/gmacs-oracle-tty-*/home` that holds
+Each case runs in a new directory `/tmp/noel-oracle-tty-*/home` that holds
 its files and is both the working directory and `$HOME`, so file prompts
-show `~/`. gmacs's side must run cases the same way. `TERM` is
+show `~/`. noel's side must run cases the same way. `TERM` is
 `xterm-256color` and the locale is `C.UTF-8`.
 
 Emacs runs as `emacs -nw -Q -l harness-tty.el`. `harness-tty.el` applies the
@@ -98,7 +98,7 @@ load average with `<time>` when it reaches the end of the row. When the span
 ends at a `|` window divider, the replacement is `<time> ---` cut to the
 span's length, so the divider and the next window's mode line stay in
 place. A narrow window may cut the span anywhere; a prefix of it right
-before the window edge is masked the same way. gmacs's tests must apply
+before the window edge is masked the same way. noel's tests must apply
 `mask_screen` to their own screen before comparing:
 
 ```rust
@@ -114,7 +114,7 @@ assert_eq!(grid.cursor, Some(want.cursor));
 3. Read `NAME-*.expected.txt` and check that the screen shows what the
    description says.
 4. Check that it is reproducible with
-   `cargo run -p gmacs-oracle --bin oracle-tty -- --check tests/oracle-tty/cases/NAME-*.case`,
+   `cargo run -p noel-oracle --bin oracle-tty -- --check tests/oracle-tty/cases/NAME-*.case`,
    and commit both files.
 
 Things the oracle can't record reliably:

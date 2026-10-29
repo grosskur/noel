@@ -1,0 +1,424 @@
+//! Buffers (design §9.2).
+
+use std::collections::VecDeque;
+use std::path::PathBuf;
+use std::time::SystemTime;
+
+use noel_text::{FileFormat, Insertion, MarkerId, Text};
+use slotmap::new_key_type;
+
+use crate::settings::LocalSettings;
+
+new_key_type! {
+    pub struct BufferId;
+}
+
+/// Faces for a run of text, the first taking precedence where they
+/// differ, as in an Emacs face list.
+pub type FaceList = smallvec::SmallVec<[&'static str; 2]>;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BufferKind {
+    File,
+    Scratch,
+    Messages,
+    Minibuffer,
+    Help,
+    BufferList,
+    Completions,
+    Warnings,
+    /// Any other non-file buffer.
+    Special,
+}
+
+/// The major mode, which picks the mode-line name and a local keymap.
+/// A file in a language with a grammar (design §15.1) gets that
+/// language's mode; any other file is in text mode.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mode {
+    Text,
+    Lang(noel_syntax::Lang),
+    Fundamental,
+    Messages,
+    Help,
+    BufferMenu,
+    Completions,
+    Minibuffer,
+    /// `compilation-mode`, in `*compilation*`.
+    Compilation,
+    /// `shell-command-mode`, in `*Async Shell Command*`.
+    ShellCommand,
+    /// `process-menu-mode`, in `*Process List*`.
+    ProcessMenu,
+    /// `apropos-mode`, in `*Apropos*`.
+    Apropos,
+}
+
+impl Mode {
+    /// The name shown in the mode line.
+    pub fn name(self) -> &'static str {
+        match self {
+            Mode::Text => "Text",
+            Mode::Lang(l) => l.info().mode_name,
+            Mode::Fundamental => "Fundamental",
+            Mode::Messages => "Messages",
+            Mode::Help => "Help",
+            Mode::BufferMenu => "Buffer Menu",
+            Mode::Completions => "Completion List",
+            Mode::Minibuffer => "Minibuffer",
+            Mode::Compilation => "Compilation",
+            Mode::ShellCommand => "Shell",
+            Mode::ProcessMenu => "Process Menu",
+            Mode::Apropos => "Apropos",
+        }
+    }
+
+    /// The command name of the mode, for `C-h m`.
+    pub fn command(self) -> &'static str {
+        match self {
+            Mode::Text => "text-mode",
+            Mode::Lang(l) => lang_mode_command(l),
+            Mode::Fundamental => "fundamental-mode",
+            Mode::Messages => "messages-buffer-mode",
+            Mode::Help => "help-mode",
+            Mode::BufferMenu => "Buffer-menu-mode",
+            Mode::Completions => "completion-list-mode",
+            Mode::Minibuffer => "minibuffer-mode",
+            Mode::Compilation => "compilation-mode",
+            Mode::ShellCommand => "shell-command-mode",
+            Mode::ProcessMenu => "process-menu-mode",
+            Mode::Apropos => "apropos-mode",
+        }
+    }
+
+    /// The mode whose command is `name` (`python-mode`), for oracle cases.
+    pub fn from_command(name: &str) -> Option<Mode> {
+        if name == "text-mode" {
+            return Some(Mode::Text);
+        }
+        noel_syntax::LANGUAGES
+            .iter()
+            .map(|l| Mode::Lang(l.lang))
+            .find(|m| m.command() == name)
+    }
+
+    /// The ASCII punctuation the mode's syntax table makes word
+    /// characters, as the author's Emacs modes have them.
+    pub fn word_punct(self) -> &'static str {
+        use noel_syntax::Lang::*;
+        match self {
+            Mode::Lang(l) => match l {
+                Go => "$_",
+                Rust | C | Proto => "$",
+                Yaml | Json | Toml | Terraform | Hcl | Starlark | Diff => "$%",
+                // Modes built on the standard syntax table: go-mode's
+                // go-dot-mod-mode, and Emacs's dockerfile-ts-mode and the
+                // just modes, which the author's Emacs doesn't have.
+                GoMod | Dockerfile | Just => "$%",
+                Make => "%",
+                // Markdown has no mode of its own there: text mode.
+                Markdown => "$%'",
+                TypeScript | Tsx | JavaScript | Python | Bash | Sql => "",
+            },
+            _ => crate::commands::motion::TEXT_WORD_PUNCT,
+        }
+    }
+
+    /// The buffer's language, if its mode has one.
+    pub fn lang(self) -> Option<noel_syntax::Lang> {
+        match self {
+            Mode::Lang(l) => Some(l),
+            _ => None,
+        }
+    }
+
+    /// Special modes are read-only and bind `q` to `quit-window`.
+    pub fn is_special(self) -> bool {
+        matches!(
+            self,
+            Mode::Messages
+                | Mode::Help
+                | Mode::BufferMenu
+                | Mode::Completions
+                | Mode::Compilation
+                | Mode::ProcessMenu
+                | Mode::Apropos
+        )
+    }
+}
+
+/// The command of the Emacs mode a language stands in for, as the
+/// author's Emacs names it.
+fn lang_mode_command(l: noel_syntax::Lang) -> &'static str {
+    use noel_syntax::Lang::*;
+    match l {
+        Go => "go-mode",
+        TypeScript | Tsx => "typescript-mode",
+        Rust => "rust-mode",
+        Yaml => "yaml-mode",
+        Json => "json-mode",
+        Sql => "sql-mode",
+        Proto => "protobuf-mode",
+        Terraform => "terraform-mode",
+        Hcl => "hcl-mode",
+        Starlark => "bazel-mode",
+        Bash => "sh-mode",
+        Make => "makefile-gmake-mode",
+        Python => "python-mode",
+        Markdown => "markdown-mode",
+        Toml => "conf-toml-mode",
+        C => "c-mode",
+        JavaScript => "js-mode",
+        Diff => "diff-mode",
+        Dockerfile => "dockerfile-ts-mode",
+        GoMod => "go-dot-mod-mode",
+        Just => "just-mode",
+    }
+}
+
+/// What noel knows about a visited file.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FileInfo {
+    /// Absolute path as visited (not resolving symlinks).
+    pub path: PathBuf,
+    /// Canonical path, for detecting a file that is already open.
+    pub truename: PathBuf,
+    /// Modification time and size when last read or saved; `None` if the
+    /// file didn't exist.
+    pub mtime: Option<SystemTime>,
+    pub size: u64,
+    pub format: FileFormat,
+    /// The file held only ASCII when read, so its coding system is still
+    /// undecided, as Emacs shows with `-` in the mode line.
+    pub ascii_only: bool,
+}
+
+/// Auto-save bookkeeping (design §17.5).
+#[derive(Clone, Debug, Default)]
+pub struct AutoSave {
+    /// The text tick at the last auto-save.
+    pub saved_tick: u64,
+    /// The auto-save file, if one was written.
+    pub file: Option<PathBuf>,
+}
+
+pub struct Buffer {
+    pub name: String,
+    pub text: Text,
+    pub kind: BufferKind,
+    pub mode: Mode,
+    pub file: Option<FileInfo>,
+    /// The directory for `C-x C-f` prompts and subprocesses.
+    pub default_directory: PathBuf,
+    pub mark: Option<MarkerId>,
+    pub mark_active: bool,
+    /// The region was activated by shift selection and is deactivated by
+    /// the next unshifted motion (Emacs's `(only . OLDVAL)`).
+    pub shift_selection: bool,
+    pub mark_ring: VecDeque<MarkerId>,
+    pub local: LocalSettings,
+    pub auto_save: AutoSave,
+    /// Set after the user answered the "changed on disk" question for the
+    /// current edit sequence, so it isn't asked again.
+    pub supersession_ok: bool,
+    /// The buffer's name is managed by uniquify (file buffers that the
+    /// user hasn't renamed).
+    pub uniquify: bool,
+    /// Overwrite mode is on (`overwrite-mode`).
+    pub overwrite: bool,
+    /// A header line shown above the text (`*Buffer List*`'s columns).
+    pub header_line: Option<String>,
+    /// The parser and syntax tree, for a language buffer that isn't too
+    /// big to parse (design §15.3).
+    pub syntax: Option<noel_syntax::SyntaxState>,
+    /// The language `syntax` was set up for, so a mode change starts over.
+    pub syntax_lang: Option<noel_syntax::Lang>,
+    /// A `comment-start` the user gave when the mode had none
+    /// (`comment-normalize-vars`'s question).
+    pub comment_start: Option<String>,
+    /// Faces over byte ranges, for special buffers that noel fills: runs
+    /// sorted by position that don't overlap.
+    pub props: Vec<(std::ops::Range<usize>, FaceList)>,
+    /// State of the buffer menu, in `*Buffer List*`.
+    pub menu: Option<BufferMenu>,
+    /// What the mode line shows after the mode name, each part with its
+    /// face (`mode-line-process`): `:run`, `:exit [1]`.
+    pub mode_line_process: Vec<(String, Option<&'static str>)>,
+    /// The compilation whose output the buffer holds (`*compilation*`).
+    pub compilation: Option<crate::compile::Compilation>,
+    /// What the diff the buffer holds compares (`*Diff*`), for `g`.
+    pub diff_source: Option<crate::commands::diff::DiffSource>,
+    /// The files given for a diff's hunks whose own weren't found
+    /// (`diff-remembered-files-alist`).
+    pub diff_files: crate::commands::diff::RememberedFiles,
+    /// What the help the buffer shows is (`*Help*`), for `g`.
+    pub help: Option<crate::commands::help::HelpItem>,
+    /// What the commands `*Apropos*` lists matched, for `g`.
+    pub apropos: Option<crate::commands::apropos::Apropos>,
+    /// The index `M-g i` built, kept until `*Rescan*`.
+    pub imenu: Option<crate::commands::imenu::Cached>,
+    /// What `M-s h r` and `M-s h .` highlight.
+    pub hi_lock: crate::commands::hilock::HiLock,
+    /// `next-error-follow-minor-mode`, and the line point was on when it
+    /// last followed (`next-error-follow-last-line`).
+    pub next_error_follow: bool,
+    pub next_error_follow_line: Option<usize>,
+}
+
+/// The buffers listed in `*Buffer List*`, one per line, and their marks.
+#[derive(Clone, Debug, Default)]
+pub struct BufferMenu {
+    pub entries: Vec<BufferId>,
+    pub marks: Vec<char>,
+    pub files_only: bool,
+    /// The buffer that was current when the menu was made.
+    pub current: Option<BufferId>,
+}
+
+impl Buffer {
+    pub fn new(
+        name: impl Into<String>,
+        kind: BufferKind,
+        mode: Mode,
+        default_directory: PathBuf,
+    ) -> Buffer {
+        let mut text = Text::new();
+        if matches!(kind, BufferKind::Messages | BufferKind::Completions) {
+            text.set_undo_enabled(false);
+        }
+        Buffer {
+            name: name.into(),
+            text,
+            kind,
+            mode,
+            file: None,
+            default_directory,
+            mark: None,
+            mark_active: false,
+            shift_selection: false,
+            mark_ring: VecDeque::new(),
+            local: LocalSettings::default(),
+            auto_save: AutoSave::default(),
+            supersession_ok: false,
+            uniquify: kind == BufferKind::File,
+            overwrite: false,
+            header_line: None,
+            comment_start: None,
+            syntax: None,
+            syntax_lang: None,
+            props: Vec::new(),
+            menu: None,
+            mode_line_process: Vec::new(),
+            compilation: None,
+            diff_source: None,
+            diff_files: Default::default(),
+            help: None,
+            apropos: None,
+            imenu: None,
+            hi_lock: Default::default(),
+            next_error_follow: false,
+            next_error_follow_line: None,
+        }
+    }
+
+    pub fn point(&self) -> usize {
+        self.text.point()
+    }
+
+    pub fn len(&self) -> usize {
+        self.text.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.text.is_empty()
+    }
+
+    pub fn is_modified(&self) -> bool {
+        self.text.is_modified()
+    }
+
+    pub fn is_read_only(&self) -> bool {
+        self.text.is_read_only()
+    }
+
+    /// The mark's position, active or not.
+    pub fn mark_pos(&self) -> Option<usize> {
+        self.mark.and_then(|m| self.text.marker(m))
+    }
+
+    /// Sets the mark (without activating it), creating its marker.
+    pub fn set_mark_pos(&mut self, pos: usize) {
+        match self.mark {
+            Some(m) => self.text.set_marker(m, pos),
+            None => self.mark = Some(self.text.add_marker(pos, Insertion::StayBefore)),
+        }
+    }
+
+    /// The buffer's structure as of the last syntax update, without its
+    /// tree if the text has changed since (`Editor::structure` brings the
+    /// tree up to date).
+    pub fn structure(&self) -> noel_syntax::Structure<'_> {
+        let tree = self.syntax.as_ref().and_then(|s| s.tree_for(&self.text));
+        noel_syntax::Structure::new(&self.text, tree, self.mode.lang())
+    }
+
+    /// The active region as an ordered range.
+    pub fn region(&self) -> Option<std::ops::Range<usize>> {
+        if !self.mark_active {
+            return None;
+        }
+        let m = self.mark_pos()?;
+        let p = self.point();
+        Some(m.min(p)..m.max(p))
+    }
+
+    /// The region between point and mark, active or not.
+    pub fn region_any(&self) -> Option<std::ops::Range<usize>> {
+        let m = self.mark_pos()?;
+        let p = self.point();
+        Some(m.min(p)..m.max(p))
+    }
+
+    /// Whether this buffer visits a file (or will, once saved).
+    pub fn is_file_buffer(&self) -> bool {
+        self.file.is_some()
+    }
+
+    pub fn contents(&self) -> String {
+        self.text.to_string_lossless()
+    }
+
+    /// Runs `f` with read-only status lifted, for noel's own writes into
+    /// special buffers (`inhibit-read-only`).
+    pub fn with_writable<R>(&mut self, f: impl FnOnce(&mut Text) -> R) -> R {
+        let ro = self.text.is_read_only();
+        self.text.set_read_only(false);
+        let r = f(&mut self.text);
+        self.text.set_read_only(ro);
+        r
+    }
+
+    /// The faces of the property run covering `pos`, the first taking
+    /// precedence.
+    pub fn prop_faces_at(&self, pos: usize) -> &[&'static str] {
+        let i = self.props.partition_point(|(r, _)| r.end <= pos);
+        match self.props.get(i) {
+            Some((r, f)) if r.start <= pos => f,
+            _ => &[],
+        }
+    }
+
+    /// Replaces the whole contents of a special buffer, without undo, and
+    /// puts point at the start.
+    pub fn set_contents(&mut self, s: &str) {
+        self.props.clear();
+        self.with_writable(|t| {
+            let len = t.len();
+            let undo = t.undo_enabled();
+            t.set_undo_enabled(false);
+            t.replace(0..len, s).expect("writable");
+            t.set_undo_enabled(undo);
+            t.set_point(0);
+        });
+    }
+}

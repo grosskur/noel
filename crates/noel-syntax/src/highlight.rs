@@ -1,0 +1,339 @@
+//! Highlighting (design §15.4): run a language's highlight query over a
+//! byte range of the tree and turn the captures into face spans.
+
+use std::ops::Range;
+
+use noel_text::Text;
+use streaming_iterator::StreamingIterator;
+use tree_sitter::{Node, QueryCursor, Tree};
+
+use crate::parse::SyntaxState;
+use crate::queries::{HighlightQuery, highlight_query};
+
+/// Bytes of the text shown in a face.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Span {
+    pub range: Range<usize>,
+    pub face: &'static str,
+}
+
+/// Capture names and their faces, aiming to look like the author's
+/// Emacs. `None` means no face, and stops the fallback to a shorter name.
+const FACES: &[(&str, Option<&str>)] = &[
+    ("comment", Some("font-lock-comment-face")),
+    ("comment.documentation", Some("font-lock-doc-face")),
+    ("string", Some("font-lock-string-face")),
+    ("string.special", Some("font-lock-string-face")),
+    ("string.escape", Some("font-lock-escape-face")),
+    ("string.regexp", Some("font-lock-regexp-face")),
+    ("keyword", Some("font-lock-keyword-face")),
+    ("function", Some("font-lock-function-name-face")),
+    // Emacs's modes mostly leave calls alone.
+    ("function.call", None),
+    ("function.method.call", None),
+    ("function.builtin", Some("font-lock-builtin-face")),
+    // Beyond §15.4: macros, as rust-mode and c-mode show them.
+    ("function.macro", Some("font-lock-preprocessor-face")),
+    ("type", Some("font-lock-type-face")),
+    ("type.builtin", Some("font-lock-type-face")),
+    ("constant", Some("font-lock-constant-face")),
+    ("constant.builtin", Some("font-lock-constant-face")),
+    ("boolean", Some("font-lock-constant-face")),
+    ("number", Some("font-lock-number-face")),
+    ("variable", None),
+    ("variable.parameter", Some("font-lock-variable-name-face")),
+    // Also beyond §15.4, as above.
+    ("variable.definition", Some("font-lock-variable-name-face")),
+    ("variable.member", None),
+    ("property", None),
+    ("attribute", Some("font-lock-preprocessor-face")),
+    // Beyond design §15.4, as the author's modes show them: namespaces
+    // (rust-mode, protobuf-mode), interpolations in strings (hcl-mode,
+    // sh-mode), and names where they are declared.
+    ("module", Some("font-lock-constant-face")),
+    ("embedded", Some("font-lock-variable-name-face")),
+    ("operator", None),
+    ("punctuation", None),
+    ("tag", Some("font-lock-function-name-face")),
+    ("error", None),
+];
+
+/// The face for a capture name: the table's entry for the name, or else
+/// for its longest dotted prefix that has one (`function.method.call`,
+/// `function.method`, `function`). `None` if there is no entry at all.
+pub fn face_for_capture(name: &str) -> Option<&'static str> {
+    let mut name = name;
+    loop {
+        if let Some(&(_, face)) = FACES.iter().find(|(n, _)| *n == name) {
+            return face;
+        }
+        name = &name[..name.rfind('.')?];
+    }
+}
+
+/// One capture of a node.
+struct Hit<'tree> {
+    node: Node<'tree>,
+    start: usize,
+    end: usize,
+    pattern: usize,
+    /// The capture's position in its match, so that `@a @b` on one node
+    /// gives `b`.
+    position: usize,
+    face: Option<&'static str>,
+}
+
+/// Face spans for the bytes in `range`: sorted, not overlapping, and
+/// within `range`. Bytes without a face have no span.
+///
+/// For one node, the capture from the last pattern wins, as in
+/// tree-sitter's own highlighter since 0.22, which the vendored queries
+/// are written for. A capture with no face shows the faces of the nodes
+/// around it. Between nested nodes, the inner one wins.
+pub fn highlight(state: &SyntaxState, text: &Text, range: Range<usize>) -> Vec<Span> {
+    match state.tree() {
+        Some(tree) => highlight_with(&highlight_query(state.lang()), tree, text, range),
+        None => Vec::new(),
+    }
+}
+
+/// [`highlight`] with a given query and tree.
+pub fn highlight_with(
+    q: &HighlightQuery,
+    tree: &Tree,
+    text: &Text,
+    range: Range<usize>,
+) -> Vec<Span> {
+    let range = range.start.min(text.len())..range.end.min(text.len());
+    if range.is_empty() {
+        return Vec::new();
+    }
+    let rope = text.rope();
+    let len = rope.len();
+    let source = |node: Node| {
+        let r = node.byte_range();
+        rope.slice(r.start.min(len)..r.end.min(len))
+            .chunks()
+            .map(str::as_bytes)
+    };
+    let mut cursor = QueryCursor::new();
+    cursor.set_byte_range(range.clone());
+    let mut captures = cursor.captures(&q.query, tree.root_node(), source);
+    let mut hits = Vec::new();
+    while let Some((m, i)) = captures.next() {
+        let c = m.captures()[*i];
+        if q.hidden[c.index as usize] {
+            continue;
+        }
+        let (start, end) = (c.node.start_byte(), c.node.end_byte());
+        if start >= end || end <= range.start || start >= range.end {
+            continue;
+        }
+        hits.push(Hit {
+            node: c.node,
+            start,
+            end,
+            pattern: m.pattern_index,
+            position: *i,
+            face: q.faces[c.index as usize],
+        });
+    }
+    drop(captures);
+
+    // Outer nodes first, and each node's captures together, in pattern
+    // order.
+    hits.sort_unstable_by(|a, b| {
+        (a.start, b.end, a.node.id(), a.pattern, a.position).cmp(&(
+            b.start,
+            a.end,
+            b.node.id(),
+            b.pattern,
+            b.position,
+        ))
+    });
+    let mut winners: Vec<Hit> = Vec::with_capacity(hits.len());
+    for h in hits {
+        match winners.last_mut() {
+            Some(last) if last.node.id() == h.node.id() => *last = h,
+            _ => winners.push(h),
+        }
+    }
+    // A node whose capture has no face shows the faces around it.
+    winners.retain(|w| w.face.is_some());
+    order_equal_ranges(&mut winners);
+
+    let mut spans: Vec<Span> = Vec::new();
+    let mut emit = |from: usize, to: usize, face: &'static str| {
+        let (from, to) = (from.max(range.start), to.min(range.end));
+        if from >= to {
+            return;
+        }
+        match spans.last_mut() {
+            Some(last) if last.range.end == from && last.face == face => last.range.end = to,
+            _ => spans.push(Span {
+                range: from..to,
+                face,
+            }),
+        }
+    };
+    // The faced nodes enclosing `pos`, innermost last.
+    let mut stack: Vec<(usize, &'static str)> = Vec::new();
+    let mut pos = range.start;
+    for w in &winners {
+        let Some(face) = w.face else {
+            continue;
+        };
+        while let Some(&(end, outer)) = stack.last() {
+            if end > w.start {
+                break;
+            }
+            emit(pos, end, outer);
+            pos = pos.max(end);
+            stack.pop();
+        }
+        let mut end = w.end;
+        if let Some(&(outer_end, outer)) = stack.last() {
+            emit(pos, w.start, outer);
+            end = end.min(outer_end);
+        }
+        pos = pos.max(w.start);
+        stack.push((end, face));
+    }
+    while let Some((end, face)) = stack.pop() {
+        emit(pos, end, face);
+        pos = pos.max(end);
+    }
+    spans
+}
+
+/// Puts an ancestor before its descendants among nodes with the same
+/// range, which sort in no particular order.
+fn order_equal_ranges(winners: &mut [Hit]) {
+    let mut i = 0;
+    while i < winners.len() {
+        let mut j = i + 1;
+        while j < winners.len()
+            && (winners[j].start, winners[j].end) == (winners[i].start, winners[i].end)
+        {
+            j += 1;
+        }
+        if j - i > 1 {
+            winners[i..j].sort_by_cached_key(|h| depth(h.node));
+        }
+        i = j;
+    }
+}
+
+fn depth(mut node: Node) -> usize {
+    let mut d = 0;
+    while let Some(p) = node.parent() {
+        d += 1;
+        node = p;
+    }
+    d
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+    use std::time::Duration;
+
+    use super::*;
+    use crate::language::Lang;
+
+    #[test]
+    fn faces_fall_back_to_the_longest_prefix() {
+        assert_eq!(face_for_capture("comment"), Some("font-lock-comment-face"));
+        assert_eq!(
+            face_for_capture("keyword.control.repeat"),
+            Some("font-lock-keyword-face")
+        );
+        assert_eq!(
+            face_for_capture("function.method"),
+            Some("font-lock-function-name-face")
+        );
+        assert_eq!(face_for_capture("function.method.call"), None);
+        assert_eq!(face_for_capture("function.call.special"), None);
+        assert_eq!(
+            face_for_capture("string.special.key"),
+            Some("font-lock-string-face")
+        );
+        assert_eq!(face_for_capture("variable.builtin"), None);
+        assert_eq!(face_for_capture("spell"), None);
+        assert_eq!(face_for_capture(""), None);
+    }
+
+    /// The spans for `src` highlighted with `query`, as text and face.
+    fn spans(lang: Lang, query: &str, src: &str) -> Vec<(String, &'static str)> {
+        let (q, _) = HighlightQuery::new(lang, query, Path::new("test.scm")).unwrap();
+        let text = Text::from_str(src);
+        let mut s = SyntaxState::new(lang);
+        s.update(&text, Duration::from_secs(5));
+        highlight_with(&q, s.tree().unwrap(), &text, 0..text.len())
+            .into_iter()
+            .map(|sp| (src[sp.range].to_string(), sp.face))
+            .collect()
+    }
+
+    const COMMENT: &str = "font-lock-comment-face";
+    const FUNCTION: &str = "font-lock-function-name-face";
+    const STRING: &str = "font-lock-string-face";
+
+    #[test]
+    fn the_last_pattern_wins_for_a_node() {
+        let src = "package p\n\nfunc f() { g() }\n";
+        let q = "(identifier) @function
+                 (call_expression function: (identifier) @function.call)
+                 ((identifier) @_name (#eq? @_name \"f\"))";
+        // `@_name` only feeds the predicate.
+        assert_eq!(spans(Lang::Go, q, src), [("f".into(), FUNCTION)]);
+    }
+
+    #[test]
+    fn inner_nodes_win_and_faceless_captures_show_through() {
+        let src = "package p\n\nvar x = g(1)\n";
+        let q = "(call_expression) @string
+                 (argument_list) @comment
+                 (int_literal) @variable";
+        assert_eq!(
+            spans(Lang::Go, q, src),
+            [("g".into(), STRING), ("(1)".into(), COMMENT)]
+        );
+    }
+
+    #[test]
+    fn the_descendant_wins_between_nodes_with_the_same_range() {
+        // The call is the statement's only child.
+        let src = "package p\n\nfunc f() {\n\tg()\n}\n";
+        for q in [
+            "(call_expression) @string (expression_statement) @comment",
+            "(expression_statement) @comment (call_expression) @string",
+        ] {
+            assert_eq!(spans(Lang::Go, q, src), [("g()".into(), STRING)], "{q}");
+        }
+    }
+
+    #[test]
+    fn spans_are_clipped_to_the_range() {
+        let src = "// one\n// two\nfn main() {}\n";
+        let text = Text::from_str(src);
+        let mut s = SyntaxState::new(Lang::Rust);
+        s.update(&text, Duration::from_secs(5));
+        let got = highlight(&s, &text, 3..10);
+        assert_eq!(
+            got,
+            [
+                Span {
+                    range: 3..6,
+                    face: "font-lock-comment-face"
+                },
+                Span {
+                    range: 7..10,
+                    face: "font-lock-comment-face"
+                },
+            ]
+        );
+        assert!(highlight(&s, &text, 6..6).is_empty());
+        assert!(highlight(&s, &text, 100..200).is_empty());
+    }
+}

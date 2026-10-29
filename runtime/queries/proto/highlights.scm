@@ -1,5 +1,5 @@
 ;; Highlight queries for proto, vendored by `just sync-queries`.
-;; gmacs's edits are in highlights.patch next to this file.
+;; noel's edits are in highlights.patch next to this file.
 
 ;; From tree-sitter-proto 0.6.0, queries/highlights.scm.
 
@@ -15,7 +15,7 @@
   (full_ident
     (identifier) @constant))
 
-; gmacs: field and option names are variable names where they are
+; noel: field and option names are variable names where they are
 ; declared, as protobuf-mode shows them.
 
 (field
@@ -131,7 +131,7 @@
 
 (key_type) @type.builtin
 
-; gmacs: only scalar types, so the dots of `google.protobuf.Timestamp`
+; noel: only scalar types, so the dots of `google.protobuf.Timestamp`
 ; have no face, as in protobuf-mode.
 ((type) @type.builtin
   (#not-match? @type.builtin "\\."))
@@ -144,7 +144,7 @@
 
 (rpc_name) @function.method
 
-; gmacs: enum values have no face, as in protobuf-mode. The package
+; noel: enum values have no face, as in protobuf-mode. The package
 ; part of a qualified type is a module.
 
 (message_or_enum_type

@@ -1,5 +1,5 @@
 ;; Highlight queries for bash, vendored by `just sync-queries`.
-;; gmacs's edits are in highlights.patch next to this file.
+;; noel's edits are in highlights.patch next to this file.
 
 ;; From tree-sitter-bash 0.25.1, queries/highlights.scm.
 

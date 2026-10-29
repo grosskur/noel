@@ -52,34 +52,34 @@
 (autoload 'rust-mode "rust-mode" nil t)
 (add-to-list 'auto-mode-alist '("\\.rs\\'" . rust-mode))
 
-(defun gmacs-faces--first (prop)
+(defun noel-faces--first (prop)
   "The first face named by the face property value PROP."
   (cond ((null prop) nil)
         ((symbolp prop) prop)
         ((and (consp prop) (keywordp (car prop))) 'anonymous-face)
-        ((consp prop) (gmacs-faces--first (car prop)))))
+        ((consp prop) (noel-faces--first (car prop)))))
 
-(defun gmacs-faces--spec-attrs (clause)
+(defun noel-faces--spec-attrs (clause)
   "The attribute plist of a defface spec CLAUSE."
   (let ((rest (cdr clause)))
     (if (and (consp rest) (null (cdr rest)) (listp (car rest)))
         (car rest)
       rest)))
 
-(defun gmacs-faces--inherit (face)
+(defun noel-faces--inherit (face)
   "The face FACE inherits from in its default spec, if just one."
-  (let ((inherit (cl-some (lambda (c) (plist-get (gmacs-faces--spec-attrs c) :inherit))
+  (let ((inherit (cl-some (lambda (c) (plist-get (noel-faces--spec-attrs c) :inherit))
                           (face-default-spec face))))
     (if (consp inherit) (car inherit) inherit)))
 
-(defun gmacs-faces--font-lock-p (face)
+(defun noel-faces--font-lock-p (face)
   (and face (symbolp face) (string-prefix-p "font-lock-" (symbol-name face))))
 
-(defun gmacs-faces--pure-alias (face)
+(defun noel-faces--pure-alias (face)
   "The face FACE only inherits from, if its spec says nothing else."
   (let* ((spec (face-default-spec face))
          (parents (mapcar (lambda (c)
-                            (let ((attrs (gmacs-faces--spec-attrs c)))
+                            (let ((attrs (noel-faces--spec-attrs c)))
                               (and (= (length attrs) 2)
                                    (eq (car attrs) :inherit)
                                    (cadr attrs))))
@@ -88,33 +88,33 @@
          (cl-every (lambda (p) (and p (symbolp p) (eq p (car parents)))) parents)
          (car parents))))
 
-(defun gmacs-faces--alias (face)
+(defun noel-faces--alias (face)
   "The font-lock face that FACE looks the same as, or FACE."
   (let ((f face) (seen nil))
     ;; A mode's face: the font-lock face it inherits from.
-    (while (and f (not (gmacs-faces--font-lock-p f)) (not (memq f seen)))
+    (while (and f (not (noel-faces--font-lock-p f)) (not (memq f seen)))
       (push f seen)
-      (setq f (and (facep f) (gmacs-faces--inherit f))))
-    (if (not (gmacs-faces--font-lock-p f))
+      (setq f (and (facep f) (noel-faces--inherit f))))
+    (if (not (noel-faces--font-lock-p f))
         face
       ;; A font-lock face that only inherits another.
-      (let ((next (gmacs-faces--pure-alias f)))
-        (while (and (gmacs-faces--font-lock-p next) (not (memq next seen)))
+      (let ((next (noel-faces--pure-alias f)))
+        (while (and (noel-faces--font-lock-p next) (not (memq next seen)))
           (push f seen)
-          (setq f next next (gmacs-faces--pure-alias f))))
+          (setq f next next (noel-faces--pure-alias f))))
       f)))
 
-(defun gmacs-faces--invisible-p (face)
+(defun noel-faces--invisible-p (face)
   "Whether FACE has no attributes in any display, even inherited ones."
   (and (facep face)
        (cl-every (lambda (clause)
-                   (let ((attrs (gmacs-faces--spec-attrs clause)))
+                   (let ((attrs (noel-faces--spec-attrs clause)))
                      (or (null attrs)
                          (and (equal (cl-remove :inherit attrs) (list (plist-get attrs :inherit)))
-                              (gmacs-faces--invisible-p (plist-get attrs :inherit))))))
+                              (noel-faces--invisible-p (plist-get attrs :inherit))))))
                  (face-default-spec face))))
 
-(defun gmacs-faces-dump (file out)
+(defun noel-faces-dump (file out)
   (find-file file)
   (font-lock-ensure)
   (let ((mode major-mode) (runs nil) (seen nil) (pos (point-min)))
@@ -123,7 +123,7 @@
                     pos 'face nil (point-max)))
              (next (min next (next-single-char-property-change
                               pos 'font-lock-face nil (point-max))))
-             (face (gmacs-faces--first (or (get-text-property pos 'face)
+             (face (noel-faces--first (or (get-text-property pos 'face)
                                            (get-text-property pos 'font-lock-face)))))
         (when face
           (cl-pushnew face seen)
@@ -131,11 +131,11 @@
         (setq pos next)))
     (let* ((faces (cl-remove-duplicates
                    (append seen
-                           (cl-remove-if-not #'gmacs-faces--font-lock-p (face-list)))))
+                           (cl-remove-if-not #'noel-faces--font-lock-p (face-list)))))
            (aliases (cl-loop for f in faces
-                             for a = (gmacs-faces--alias f)
+                             for a = (noel-faces--alias f)
                              unless (eq a f) collect (cons f a)))
-           (invisible (cl-remove-if-not #'gmacs-faces--invisible-p faces)))
+           (invisible (cl-remove-if-not #'noel-faces--invisible-p faces)))
       (with-temp-file out
         (insert (json-encode
                  `((file . ,(file-name-nondirectory file))
@@ -148,4 +148,4 @@
 
 (let ((file (pop command-line-args-left))
       (out (pop command-line-args-left)))
-  (gmacs-faces-dump (expand-file-name file) (expand-file-name out)))
+  (noel-faces-dump (expand-file-name file) (expand-file-name out)))

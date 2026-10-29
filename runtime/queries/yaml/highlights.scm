@@ -1,5 +1,5 @@
 ;; Highlight queries for yaml, vendored by `just sync-queries`.
-;; gmacs's edits are in highlights.patch next to this file.
+;; noel's edits are in highlights.patch next to this file.
 
 ;; From tree-sitter-yaml 0.7.2, queries/highlights.scm.
 
@@ -7,7 +7,7 @@
 
 (null_scalar) @constant.builtin
 
-; gmacs: as in yaml-mode, plain scalars have no face, and the YAML 1.1
+; noel: as in yaml-mode, plain scalars have no face, and the YAML 1.1
 ; booleans are constants.
 [
   (double_quote_scalar)
@@ -27,7 +27,7 @@
 
 (comment) @comment
 
-; gmacs: yaml-mode shows anchors and aliases like function names.
+; noel: yaml-mode shows anchors and aliases like function names.
 [
   (anchor)
   (alias)
@@ -41,7 +41,7 @@
   (reserved_directive)
 ] @attribute
 
-; gmacs: keys are variable names, as in yaml-mode; quoted keys stay
+; noel: keys are variable names, as in yaml-mode; quoted keys stay
 ; strings.
 
 (block_mapping_pair
@@ -76,7 +76,7 @@
   "&"
 ] @punctuation.special
 
-; gmacs: document markers look like comments, as in yaml-mode.
+; noel: document markers look like comments, as in yaml-mode.
 [
   "---"
   "..."

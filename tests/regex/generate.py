@@ -1,4 +1,4 @@
-"""Writes generated.jsonl: random Emacs regexps over the constructs gmacs
+"""Writes generated.jsonl: random Emacs regexps over the constructs noel
 supports, with random texts (design §24.2). Deterministic; rerun only to
 change the corpus, then record it with `just regex-oracle`."""
 import json

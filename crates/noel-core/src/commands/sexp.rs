@@ -1,0 +1,458 @@
+//! Sexp, list and defun commands (design §15.6), on the structure
+//! primitives in noel-syntax, with the messages Emacs 30.1's interactive
+//! commands show.
+
+use noel_syntax::ScanError;
+
+use crate::buffer::Mode;
+use crate::cmd;
+use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
+use crate::commands::edit::transpose_subr_with;
+use crate::commands::motion::is_word_char_in;
+use crate::editor::Editor;
+use crate::settings::s;
+
+pub fn commands() -> Vec<CommandSpec> {
+    let ss = CmdFlags::SHIFT_SELECT;
+    let n = CmdFlags::NONE;
+    let kill = CmdFlags::KILL.union(CmdFlags::CHANGES);
+    vec![
+        cmd!(
+            "forward-sexp",
+            forward_sexp,
+            ss,
+            "&optional ARG INTERACTIVE",
+            "Move forward across one balanced expression (sexp).\nWith ARG, do it that many times; a negative ARG moves backward."
+        ),
+        cmd!(
+            "backward-sexp",
+            backward_sexp,
+            ss,
+            "&optional ARG INTERACTIVE",
+            "Move backward across one balanced expression (sexp)."
+        ),
+        cmd!(
+            "kill-sexp",
+            kill_sexp,
+            kill,
+            "&optional ARG INTERACTIVE",
+            "Kill the sexp following point; with ARG, that many."
+        ),
+        cmd!(
+            "backward-kill-sexp",
+            backward_kill_sexp,
+            kill,
+            "&optional ARG INTERACTIVE",
+            "Kill the sexp before point; with ARG, that many."
+        ),
+        cmd!(
+            "mark-sexp",
+            mark_sexp,
+            n,
+            "&optional ARG ALLOW-EXTEND",
+            "Set the mark ARG sexps from point, activating the region.\nRepeated, or with an active region, extend the region by a sexp."
+        ),
+        cmd!(
+            "transpose-sexps",
+            transpose_sexps,
+            CmdFlags::CHANGES,
+            "ARG &optional INTERACTIVE",
+            "Swap the sexps around point, leaving point after both.\nWith ARG, move the sexp before point past ARG sexps."
+        ),
+        cmd!(
+            "forward-list",
+            forward_list,
+            ss,
+            "&optional ARG INTERACTIVE",
+            "Move forward across one balanced group of brackets."
+        ),
+        cmd!(
+            "backward-list",
+            backward_list,
+            ss,
+            "&optional ARG INTERACTIVE",
+            "Move backward across one balanced group of brackets."
+        ),
+        cmd!(
+            "backward-up-list",
+            backward_up_list,
+            ss,
+            "&optional ARG ESCAPE-STRINGS NO-SYNTAX-CROSSING",
+            "Move backward out of one level of brackets, or out of a string."
+        ),
+        cmd!(
+            "up-list",
+            up_list,
+            ss,
+            "&optional ARG ESCAPE-STRINGS NO-SYNTAX-CROSSING",
+            "Move forward out of one level of brackets, or out of a string."
+        ),
+        cmd!(
+            "down-list",
+            down_list,
+            ss,
+            "&optional ARG INTERACTIVE",
+            "Move forward down one level of brackets."
+        ),
+        cmd!(
+            "beginning-of-defun",
+            beginning_of_defun,
+            ss,
+            "&optional ARG",
+            "Move to the beginning of the function definition around or before point.\nThe first time, the mark is set where point was."
+        ),
+        cmd!(
+            "end-of-defun",
+            end_of_defun,
+            ss,
+            "&optional ARG INTERACTIVE",
+            "Move to the end of the function definition around or after point.\nThe first time, the mark is set where point was."
+        ),
+        cmd!(
+            "mark-defun",
+            mark_defun,
+            n,
+            "&optional ARG INTERACTIVE",
+            "Put the region around the function definition at or after point,\nwith the comments and blank lines before it."
+        ),
+        cmd!(
+            "noel-inspect-syntax",
+            noel_inspect_syntax,
+            n,
+            "",
+            "Show the syntax tree's nodes from the root to the one at point, for\ntuning highlight queries and indentation rules."
+        ),
+    ]
+}
+
+/// A scan error as an interactive command reports it.
+fn user(msg: &str) -> CmdError {
+    CmdError::user(msg)
+}
+
+fn scan_err(e: ScanError) -> CmdError {
+    CmdError::user(e.message)
+}
+
+pub fn forward_sexp(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    move_sexp(ed, arg.count())
+}
+
+pub fn backward_sexp(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    move_sexp(ed, -arg.count())
+}
+
+fn move_sexp(ed: &mut Editor, n: i64) -> CmdResult {
+    let pt = ed.point();
+    let p = ed.structure().forward_sexp(pt, n).map_err(|_| {
+        user(if n > 0 {
+            "No next sexp"
+        } else {
+            "No previous sexp"
+        })
+    })?;
+    ed.set_point(p);
+    Ok(())
+}
+
+fn kill_sexp_n(ed: &mut Editor, n: i64) -> CmdResult {
+    let pt = ed.point();
+    let p = ed.structure().forward_sexp(pt, n).map_err(|_| {
+        user(if n > 0 {
+            "No next sexp"
+        } else {
+            "No previous sexp"
+        })
+    })?;
+    ed.set_point(p);
+    crate::commands::kill::kill_region_between(ed, pt.min(p), pt.max(p))
+}
+
+pub fn kill_sexp(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    kill_sexp_n(ed, arg.count())
+}
+
+pub fn backward_kill_sexp(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    kill_sexp_n(ed, -arg.count())
+}
+
+/// `mark-sexp`'s error: "No sexp to select" when it ran off the end of
+/// the list, else the scan error's reason.
+fn select_err(e: ScanError, more: bool) -> CmdError {
+    match e.reason {
+        Some("Containing expression ends prematurely") => user(if more {
+            "No more sexp to select"
+        } else {
+            "No sexp to select"
+        }),
+        Some(r) => user(r),
+        None => user(&e.message),
+    }
+}
+
+pub fn mark_sexp(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let mark = ed.cur().mark_pos();
+    let extend = (ed.last_command == Some("mark-sexp") && mark.is_some())
+        || (ed.get::<s::TransientMarkMode>() && ed.cur().mark_active);
+    if extend && let Some(m) = mark {
+        let pt = ed.point();
+        let n = if arg.is_none() {
+            if m < pt { -1 } else { 1 }
+        } else {
+            arg.count()
+        };
+        let p = ed
+            .structure()
+            .forward_sexp(m, n)
+            .map_err(|e| select_err(e, true))?;
+        ed.cur_mut().set_mark_pos(p);
+        return Ok(());
+    }
+    let pt = ed.point();
+    let p = ed
+        .structure()
+        .forward_sexp(pt, arg.count())
+        .map_err(|e| select_err(e, false))?;
+    ed.push_mark(p, false, true);
+    Ok(())
+}
+
+/// The current buffer's word and symbol characters (`\sw\|\s_`).
+fn symbol_constituent(ed: &Editor, c: char) -> bool {
+    symbol_constituent_in(ed.cur().mode, c)
+}
+
+/// The word and symbol characters (`\sw\|\s_`) of a buffer in `mode`:
+/// non-ASCII symbols are symbol characters in every mode.
+pub fn symbol_constituent_in(mode: Mode, c: char) -> bool {
+    is_word_char_in(c, mode.word_punct())
+        || symbol_chars(mode).contains(c)
+        || (!c.is_ascii() && noel_text::regex::is_symbol_char(c))
+}
+
+/// The ASCII symbol characters of a buffer in `mode`.
+pub fn symbol_chars(mode: Mode) -> &'static str {
+    match mode.lang() {
+        Some(l) => l.info().symbol_chars,
+        None => "&*+-/<=>_|",
+    }
+}
+
+/// Punctuation for `skip-syntax-* " ."`: not a word, symbol, bracket or
+/// quote character.
+fn punct_or_space(ed: &Editor, c: char) -> bool {
+    c.is_whitespace() || !(symbol_constituent(ed, c) || "()[]{}\"'`".contains(c))
+}
+
+/// `transpose-sexps-default-function`: the two ends of the sexp to move,
+/// in `arg`'s direction from point.
+fn sexp_ends(ed: &mut Editor, arg: i64) -> Result<(usize, usize), CmdError> {
+    let pt = ed.point();
+    let t = &ed.cur().text;
+    let on_symbol = if arg > 0 {
+        t.char_at(pt).is_some_and(|c| symbol_constituent(ed, c))
+    } else {
+        t.char_before(pt).is_some_and(|c| symbol_constituent(ed, c))
+    };
+    let not_between = || user("Not between two complete sexps");
+    if on_symbol {
+        // Inside or at a symbol: from its edge.
+        let t = &ed.cur().text;
+        let edge = if arg > 0 {
+            let mut p = pt;
+            for (q, c) in t.chars_before(pt) {
+                if !symbol_constituent(ed, c) {
+                    break;
+                }
+                p = q;
+            }
+            p
+        } else {
+            let mut p = pt;
+            for (q, c) in t.chars_from(pt) {
+                if !symbol_constituent(ed, c) {
+                    break;
+                }
+                p = q + c.len_utf8();
+            }
+            p
+        };
+        ed.set_point(edge);
+        let other = ed
+            .structure()
+            .forward_sexp(edge, arg)
+            .map_err(|_| not_between())?;
+        return Ok((other, edge));
+    }
+    // Between sexps: back over spaces and punctuation first.
+    let t = &ed.cur().text;
+    let mut p = pt;
+    if arg > 0 {
+        for (q, c) in t.chars_before(pt) {
+            if !punct_or_space(ed, c) {
+                break;
+            }
+            p = q;
+        }
+    } else {
+        for (q, c) in t.chars_from(pt) {
+            if !punct_or_space(ed, c) {
+                break;
+            }
+            p = q + c.len_utf8();
+        }
+    }
+    let other = ed
+        .structure()
+        .forward_sexp(p, arg)
+        .map_err(|_| not_between())?;
+    // Then over whitespace and punctuation the other way, as
+    // `forward-comment` and `skip-syntax-forward "."` go.
+    let t = &ed.cur().text;
+    let mut q = p;
+    if arg > 0 {
+        for (r, c) in t.chars_from(p) {
+            if !punct_or_space(ed, c) {
+                break;
+            }
+            q = r + c.len_utf8();
+        }
+    } else {
+        for (r, c) in t.chars_before(p) {
+            if !punct_or_space(ed, c) {
+                break;
+            }
+            q = r;
+        }
+    }
+    ed.set_point(q);
+    Ok((other, q))
+}
+
+pub fn transpose_sexps(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    transpose_subr_with(ed, &sexp_ends, arg.count())
+}
+
+pub fn forward_list(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    move_list(ed, arg.count())
+}
+
+pub fn backward_list(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    move_list(ed, -arg.count())
+}
+
+fn move_list(ed: &mut Editor, n: i64) -> CmdResult {
+    let pt = ed.point();
+    let p = ed.structure().forward_list(pt, n).map_err(|_| {
+        user(if n > 0 {
+            "No next group"
+        } else {
+            "No previous group"
+        })
+    })?;
+    ed.set_point(p);
+    Ok(())
+}
+
+pub fn backward_up_list(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let pt = ed.point();
+    let p = ed.structure().up_list(pt, -arg.count()).map_err(scan_err)?;
+    ed.set_point(p);
+    Ok(())
+}
+
+pub fn up_list(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let pt = ed.point();
+    let p = ed.structure().up_list(pt, arg.count()).map_err(scan_err)?;
+    ed.set_point(p);
+    Ok(())
+}
+
+pub fn down_list(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let pt = ed.point();
+    let p = ed.structure().down_list(pt, arg.count()).map_err(|e| {
+        if e.reason.is_some() {
+            user("At bottom level")
+        } else {
+            scan_err(e)
+        }
+    })?;
+    ed.set_point(p);
+    Ok(())
+}
+
+/// The first `C-M-a` or `C-M-e` in a row sets the mark where point was,
+/// unless the region is active.
+fn push_mark_once(ed: &mut Editor, name: &str) {
+    let first = ed.last_command != Some(name);
+    let active = ed.get::<s::TransientMarkMode>() && ed.cur().mark_active;
+    if first && !active {
+        let pt = ed.point();
+        ed.push_mark(pt, false, false);
+    }
+}
+
+pub fn beginning_of_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    push_mark_once(ed, "beginning-of-defun");
+    let n = arg.count();
+    let pt = ed.point();
+    let len = ed.cur().len();
+    let p = ed
+        .structure()
+        .beginning_of_defun(pt, n)
+        .unwrap_or(if n >= 0 { 0 } else { len });
+    ed.set_point(p);
+    Ok(())
+}
+
+pub fn end_of_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    push_mark_once(ed, "end-of-defun");
+    let n = arg.count();
+    let pt = ed.point();
+    let len = ed.cur().len();
+    let p = ed
+        .structure()
+        .end_of_defun(pt, n)
+        .unwrap_or(if n >= 0 { len } else { 0 });
+    ed.set_point(p);
+    Ok(())
+}
+
+pub fn mark_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let n = arg.count();
+    let region =
+        ed.get::<s::TransientMarkMode>() && ed.cur().region().is_some_and(|r| !r.is_empty());
+    if region && n >= 0 {
+        // Extend the region to the end of the next defun.
+        let m = ed.cur().mark_pos().unwrap_or(ed.point());
+        let mut p = m;
+        for _ in 0..n.max(1) {
+            p = ed.structure().end_of_defun(p, 1).unwrap_or(ed.cur().len());
+        }
+        ed.cur_mut().set_mark_pos(p);
+        return Ok(());
+    }
+    let pt = ed.point();
+    let Some(r) = ed.structure().defun_range(pt) else {
+        return Ok(());
+    };
+    ed.push_mark(pt, false, false);
+    let mut end = r.end;
+    for _ in 1..n.max(1) {
+        end = ed.structure().end_of_defun(end, 1).unwrap_or(end);
+    }
+    ed.push_mark(end, false, true);
+    ed.set_point(r.start);
+    Ok(())
+}
+
+pub fn noel_inspect_syntax(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let pt = ed.point();
+    let st = ed.structure();
+    if st.tree.is_none() {
+        return Err(user("This buffer has no syntax tree"));
+    }
+    let path = st.node_path(pt);
+    ed.message(path);
+    Ok(())
+}

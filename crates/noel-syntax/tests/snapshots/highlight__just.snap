@@ -1,0 +1,36 @@
+---
+source: crates/noel-syntax/tests/highlight.rs
+expression: "render(\"justfile\", Lang::Just)"
+---
+legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face
+set shell := ["bash", "-uc"]
+kkk kkkkk     ssssss  sssss
+
+version := `git describe --tags`
+           sssssssssssssssssssss
+export RUST_LOG := "info"
+kkkkkk             ssssss
+
+# Build everything.
+ccccccccccccccccccc
+[group("dev")]
+ ppppp sssss
+build profile="debug": fmt
+fffff vvvvvvv sssssss
+    cargo build --profile {{profile}}
+
+alias b := build
+kkkkk
+
+test *args:
+ffff  vvvv
+    cargo test {{args}}
+
+release: (build "release")
+fffffff         sssssssss
+    #!/usr/bin/env bash
+    kkkkkkkkkkkkkkkkkkk
+    set -euo pipefail
+    if [ -n "{{version}}" ]; then
+        echo "releasing {{version}}"
+    fi

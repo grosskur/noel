@@ -4,7 +4,7 @@
 ;;
 ;; Opens FILE in MODE, loading the author's modes from ~/.emacs.d/lisp,
 ;; or one of Emacs's tree-sitter modes with grammars from the directory
-;; in $GMACS_EMACS_GRAMMARS, builds imenu's index and writes it as JSON:
+;; in $NOEL_EMACS_GRAMMARS, builds imenu's index and writes it as JSON:
 ;;
 ;;   {"file": "cache.go", "mode": "go-mode",
 ;;    "index": [{"name": NAME, "pos": POS},
@@ -20,7 +20,7 @@
 
 (add-to-list 'load-path (expand-file-name "~/.emacs.d/lisp"))
 (add-to-list 'load-path (expand-file-name "~/.emacs.d/lisp/rust-mode"))
-(when-let* ((dir (getenv "GMACS_EMACS_GRAMMARS")))
+(when-let* ((dir (getenv "NOEL_EMACS_GRAMMARS")))
   (setq treesit-extra-load-path (list dir)))
 (setq-default indent-tabs-mode nil)
 

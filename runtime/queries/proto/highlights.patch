@@ -4,7 +4,7 @@
    (full_ident
      (identifier) @constant))
  
-+; gmacs: field and option names are variable names where they are
++; noel: field and option names are variable names where they are
 +; declared, as protobuf-mode shows them.
 +
  (field
@@ -44,7 +44,7 @@
 -] @type.builtin
 +(key_type) @type.builtin
 +
-+; gmacs: only scalar types, so the dots of `google.protobuf.Timestamp`
++; noel: only scalar types, so the dots of `google.protobuf.Timestamp`
 +; have no face, as in protobuf-mode.
 +((type) @type.builtin
 +  (#not-match? @type.builtin "\\."))
@@ -60,7 +60,7 @@
  
 -(enum_field
 -  (identifier) @constant)
-+; gmacs: enum values have no face, as in protobuf-mode. The package
++; noel: enum values have no face, as in protobuf-mode. The package
 +; part of a qualified type is a module.
 +
 +(message_or_enum_type

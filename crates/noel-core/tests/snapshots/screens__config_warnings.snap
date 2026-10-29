@@ -1,0 +1,27 @@
+---
+source: crates/noel-core/tests/screens.rs
+expression: "screen(h, \"\")"
+---
+Some notes.
+    Indented.
+
+
+
+
+
+
+
+
+
+-UU-:---  F1  notes.txt      All   (1,0)      (Text) <time>
+Warning (noel): [keys.global]: ‘C-c x’: unknown command ‘no-such-command’
+Warning (noel): [settings]: ‘fill-column’: expected an integer
+Warning (noel): [settings]: unknown setting ‘no-such-setting’
+
+
+
+
+
+
+
+-UUU:%%-  F1  *Warnings*     All   (1,0)      (Messages) <time>

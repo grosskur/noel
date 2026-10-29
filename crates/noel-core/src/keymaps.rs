@@ -1,0 +1,624 @@
+//! The built-in keymaps (design §10.3), with Emacs 30.1's default
+//! bindings for the commands noel has. Comments name where Emacs defines
+//! each group.
+
+use crate::buffer::{BufferId, Mode};
+use crate::command::Commands;
+use crate::editor::Editor;
+use crate::keymap::{KeymapId, Keymaps};
+
+/// Builds every built-in keymap and returns the global map.
+pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
+    let global = km.create("global-map", None);
+    let bind = |km: &mut Keymaps, map: KeymapId, keys: &str, cmd: &str| {
+        km.bind(map, keys, cmds.id(cmd));
+    };
+    km.get_mut(global).default = Some(cmds.id("self-insert-command"));
+
+    // Control keys (src/keymap.c, lisp/bindings.el, lisp/simple.el).
+    for (k, c) in [
+        ("C-@", "set-mark-command"),
+        ("C-SPC", "set-mark-command"),
+        ("C-a", "move-beginning-of-line"),
+        ("C-b", "backward-char"),
+        ("C-d", "delete-char"),
+        ("C-e", "move-end-of-line"),
+        ("C-f", "forward-char"),
+        ("C-g", "keyboard-quit"),
+        ("TAB", "indent-for-tab-command"),
+        ("C-j", "electric-newline-and-maybe-indent"),
+        ("C-k", "kill-line"),
+        ("C-l", "recenter-top-bottom"),
+        ("RET", "newline"),
+        ("C-n", "next-line"),
+        ("C-o", "open-line"),
+        ("C-p", "previous-line"),
+        ("C-q", "quoted-insert"),
+        ("C-t", "transpose-chars"),
+        ("C-u", "universal-argument"),
+        ("C-v", "scroll-up-command"),
+        ("C-w", "kill-region"),
+        ("C-y", "yank"),
+        ("C-z", "suspend-frame"),
+        ("C-_", "undo"),
+        ("C-/", "undo"),
+        ("C-?", "undo-redo"),
+        ("C-M-_", "undo-redo"),
+        ("DEL", "delete-backward-char"),
+        ("C--", "negative-argument"),
+        ("C-M-o", "split-line"),
+        ("C-M-w", "append-next-kill"),
+        ("C-M-v", "scroll-other-window"),
+        ("C-M-S-v", "scroll-other-window-down"),
+        ("C-M-l", "redraw-display"),
+    ] {
+        bind(km, global, k, c);
+    }
+    for d in 0..=9 {
+        bind(km, global, &format!("C-{d}"), "digit-argument");
+        bind(km, global, &format!("M-{d}"), "digit-argument");
+        bind(km, global, &format!("C-M-{d}"), "digit-argument");
+    }
+    // Meta keys (lisp/bindings.el, lisp/simple.el, lisp/paragraphs.el).
+    for (k, c) in [
+        ("M-x", "execute-extended-command"),
+        ("M-f", "forward-word"),
+        ("M-b", "backward-word"),
+        ("M-d", "kill-word"),
+        ("M-DEL", "backward-kill-word"),
+        ("M-a", "backward-sentence"),
+        ("M-e", "forward-sentence"),
+        ("M-{", "backward-paragraph"),
+        ("M-}", "forward-paragraph"),
+        ("M-<", "beginning-of-buffer"),
+        ("M->", "end-of-buffer"),
+        ("M-m", "back-to-indentation"),
+        ("M-u", "upcase-word"),
+        ("M-l", "downcase-word"),
+        ("M-c", "capitalize-word"),
+        ("M-t", "transpose-words"),
+        ("M-w", "kill-ring-save"),
+        ("M-y", "yank-pop"),
+        ("M-z", "zap-to-char"),
+        ("M-v", "scroll-down-command"),
+        ("M-r", "move-to-window-line-top-bottom"),
+        ("M-\\", "delete-horizontal-space"),
+        ("M-SPC", "cycle-spacing"),
+        ("M-^", "delete-indentation"),
+        ("M-=", "count-words-region"),
+        ("M-@", "mark-word"),
+        ("M-h", "mark-paragraph"),
+        ("M-i", "tab-to-tab-stop"),
+        ("M-q", "fill-paragraph"),
+        ("M--", "negative-argument"),
+        ("C-M--", "negative-argument"),
+        ("M-ESC ESC", "keyboard-escape-quit"),
+        ("M-g g", "goto-line"),
+        ("M-g M-g", "goto-line"),
+        ("M-g c", "goto-char"),
+        ("M-g i", "imenu"),
+        ("M-g TAB", "move-to-column"),
+    ] {
+        bind(km, global, k, c);
+    }
+    // Function keys (lisp/bindings.el).
+    for (k, c) in [
+        ("<up>", "previous-line"),
+        ("<down>", "next-line"),
+        ("<left>", "left-char"),
+        ("<right>", "right-char"),
+        ("C-<left>", "left-word"),
+        ("C-<right>", "right-word"),
+        ("M-<left>", "left-word"),
+        ("M-<right>", "right-word"),
+        ("C-<up>", "backward-paragraph"),
+        ("C-<down>", "forward-paragraph"),
+        ("<home>", "move-beginning-of-line"),
+        ("<end>", "move-end-of-line"),
+        ("C-<home>", "beginning-of-buffer"),
+        ("C-<end>", "end-of-buffer"),
+        ("M-<home>", "beginning-of-buffer"),
+        ("M-<end>", "end-of-buffer"),
+        ("<prior>", "scroll-down-command"),
+        ("<next>", "scroll-up-command"),
+        ("C-M-<next>", "scroll-other-window"),
+        ("C-M-<prior>", "scroll-other-window-down"),
+        ("<insert>", "overwrite-mode"),
+        ("<deletechar>", "delete-forward-char"),
+        ("C-<deletechar>", "kill-word"),
+        ("M-<deletechar>", "kill-word"),
+        ("C-DEL", "backward-kill-word"),
+        ("C-S-DEL", "kill-whole-line"),
+        ("<f3>", "kmacro-start-macro-or-insert-counter"),
+        ("<f4>", "kmacro-end-or-call-macro"),
+    ] {
+        bind(km, global, k, c);
+    }
+    // C-x (lisp/bindings.el, lisp/files.el, lisp/window.el, lisp/simple.el,
+    // lisp/progmodes/project.el).
+    for (k, c) in [
+        ("C-x C-f", "find-file"),
+        ("C-x C-r", "find-file-read-only"),
+        ("C-x C-v", "find-alternate-file"),
+        ("C-x C-s", "save-buffer"),
+        ("C-x C-w", "write-file"),
+        ("C-x s", "save-some-buffers"),
+        ("C-x i", "insert-file"),
+        ("C-x C-q", "read-only-mode"),
+        ("C-x b", "switch-to-buffer"),
+        ("C-x k", "kill-buffer"),
+        ("C-x C-b", "list-buffers"),
+        ("C-x <left>", "previous-buffer"),
+        ("C-x <right>", "next-buffer"),
+        ("C-x C-<left>", "previous-buffer"),
+        ("C-x C-<right>", "next-buffer"),
+        ("C-x 2", "split-window-below"),
+        ("C-x 3", "split-window-right"),
+        ("C-x o", "other-window"),
+        ("C-x 0", "delete-window"),
+        ("C-x 1", "delete-other-windows"),
+        ("C-x ^", "enlarge-window"),
+        ("C-x }", "enlarge-window-horizontally"),
+        ("C-x {", "shrink-window-horizontally"),
+        ("C-x -", "shrink-window-if-larger-than-buffer"),
+        ("C-x +", "balance-windows"),
+        ("C-x 4 f", "find-file-other-window"),
+        ("C-x 4 C-f", "find-file-other-window"),
+        ("C-x 4 b", "switch-to-buffer-other-window"),
+        ("C-x 4 0", "kill-buffer-and-window"),
+        ("C-x x g", "revert-buffer-quick"),
+        ("C-x x r", "rename-buffer"),
+        ("C-x x u", "rename-uniquely"),
+        ("C-x x i", "insert-buffer"),
+        ("C-x x t", "toggle-truncate-lines"),
+        ("C-x p f", "project-find-file"),
+        ("C-x p c", "project-compile"),
+        ("C-x p x", "project-execute-extended-command"),
+        ("C-x p p", "project-switch-project"),
+        ("C-x p o", "project-any-command"),
+        ("C-x p r", "project-query-replace-regexp"),
+        ("C-x p !", "project-shell-command"),
+        ("C-x p &", "project-async-shell-command"),
+        ("C-x p b", "project-switch-to-buffer"),
+        ("C-x p k", "project-kill-buffers"),
+        ("C-x C-c", "save-buffers-kill-terminal"),
+        ("C-x C-z", "suspend-frame"),
+        ("C-x u", "undo"),
+        ("C-x z", "repeat"),
+        ("C-x (", "kmacro-start-macro"),
+        ("C-x )", "kmacro-end-macro"),
+        ("C-x e", "kmacro-end-and-call-macro"),
+        ("C-x C-k r", "apply-macro-to-region-lines"),
+        ("C-x C-k C-c", "kmacro-set-counter"),
+        ("C-x C-k C-i", "kmacro-insert-counter"),
+        ("C-x C-k n", "kmacro-name-last-macro"),
+        ("C-x C-x", "exchange-point-and-mark"),
+        ("C-x h", "mark-whole-buffer"),
+        ("C-x C-u", "upcase-region"),
+        ("C-x C-l", "downcase-region"),
+        ("C-x C-t", "transpose-lines"),
+        ("C-x C-o", "delete-blank-lines"),
+        ("C-x TAB", "indent-rigidly"),
+        ("C-M-\\", "indent-region"),
+        ("M-g n", "next-error"),
+        ("M-g M-n", "next-error"),
+        ("C-x `", "next-error"),
+        ("M-g p", "previous-error"),
+        ("M-g M-p", "previous-error"),
+        ("C-x =", "what-cursor-position"),
+        ("C-x f", "set-fill-column"),
+        ("C-x ~", "not-modified"),
+        ("M-~", "not-modified"),
+    ] {
+        bind(km, global, k, c);
+    }
+    // C-h (lisp/help.el).
+    for (k, c) in [
+        ("C-h a", "apropos-command"),
+        ("C-h k", "describe-key"),
+        ("C-h c", "describe-key-briefly"),
+        ("C-h f", "describe-function"),
+        ("C-h v", "describe-variable"),
+        ("C-h b", "describe-bindings"),
+        ("C-h w", "where-is"),
+        ("C-h m", "describe-mode"),
+        ("C-h e", "view-echo-area-messages"),
+        ("C-h l", "view-lossage"),
+        ("C-h x", "describe-command"),
+        ("C-h o", "describe-symbol"),
+        ("C-h C-h", "help-for-help"),
+        ("C-h ?", "help-for-help"),
+        ("<f1> a", "apropos-command"),
+        ("<f1> k", "describe-key"),
+        ("<f1> c", "describe-key-briefly"),
+        ("<f1> f", "describe-function"),
+        ("<f1> v", "describe-variable"),
+        ("<f1> b", "describe-bindings"),
+        ("<f1> w", "where-is"),
+        ("<f1> m", "describe-mode"),
+        ("<f1> e", "view-echo-area-messages"),
+    ] {
+        bind(km, global, k, c);
+    }
+
+    // Prefix keys Emacs defines whose commands noel doesn't have yet, so
+    // that typing them reads a whole sequence ("C-c C-c is undefined").
+    for p in [
+        "C-c",
+        "C-x r",
+        "C-x n",
+        "C-x a",
+        "C-x 5",
+        "C-x 6",
+        "C-x 8",
+        "C-x v",
+        "C-x t",
+        "C-x x",
+        "C-x C-k",
+        "C-x RET",
+        "C-x @",
+        "C-x ESC",
+        "M-s",
+        "C-x 4 C-o",
+    ] {
+        let seq = crate::key::parse_keys(p).unwrap();
+        let name = format!("{p} prefix");
+        let m = km.create(&name, None);
+        let mut cur = global;
+        for (i, k) in seq.iter().enumerate() {
+            if i + 1 == seq.len() {
+                km.get_mut(cur)
+                    .map
+                    .entry(*k)
+                    .or_insert(crate::keymap::Binding::Prefix(m));
+            } else if let Some(crate::keymap::Binding::Prefix(next)) =
+                km.get(cur).map.get(k).copied()
+            {
+                cur = next;
+            }
+        }
+    }
+
+    bind(km, global, "M-s .", "isearch-forward-symbol-at-point");
+    bind(km, global, "M-s w", "isearch-forward-word");
+    bind(km, global, "M-s _", "isearch-forward-symbol");
+    bind(km, global, "M-s h r", "highlight-regexp");
+    bind(km, global, "M-s h .", "highlight-symbol-at-point");
+    bind(km, global, "M-s h u", "unhighlight-regexp");
+
+    // Minibuffer maps (src/minibuf.c, lisp/bindings.el, lisp/minibuffer.el).
+    let mini = km.create("minibuffer-local-map", None);
+    for (k, c) in [
+        ("RET", "exit-minibuffer"),
+        ("C-j", "exit-minibuffer"),
+        ("C-g", "abort-minibuffers"),
+        ("M-n", "next-history-element"),
+        ("<next>", "next-history-element"),
+        ("<down>", "next-history-element"),
+        ("M-p", "previous-history-element"),
+        ("<prior>", "previous-history-element"),
+        ("<up>", "previous-history-element"),
+        ("TAB", "self-insert-command"),
+    ] {
+        bind(km, mini, k, c);
+    }
+    let completion = km.create("minibuffer-local-completion-map", Some(mini));
+    for (k, c) in [
+        ("TAB", "minibuffer-complete"),
+        ("S-TAB", "minibuffer-complete"),
+        ("SPC", "minibuffer-complete-word"),
+        ("?", "minibuffer-completion-help"),
+        ("<prior>", "switch-to-completions"),
+        ("M-v", "switch-to-completions"),
+        ("M-<up>", "minibuffer-previous-completion"),
+        ("M-<down>", "minibuffer-next-completion"),
+        ("M-RET", "minibuffer-choose-completion"),
+    ] {
+        bind(km, completion, k, c);
+    }
+    let must = km.create("minibuffer-local-must-match-map", Some(completion));
+    bind(km, must, "RET", "minibuffer-complete-and-exit");
+    bind(km, must, "C-j", "minibuffer-complete-and-exit");
+    let filename = km.create("minibuffer-local-filename-completion-map", Some(completion));
+    bind(km, filename, "SPC", "self-insert-command");
+    bind(km, filename, "RET", "minibuffer-complete-and-exit");
+    bind(km, filename, "C-j", "minibuffer-complete-and-exit");
+    let filename_must = km.create("minibuffer-local-filename-must-match-map", Some(filename));
+    bind(km, filename_must, "RET", "minibuffer-complete-and-exit");
+    // `minibuffer-complete-and-exit` with `confirm-after-completion` in
+    // the non-must-match file map is handled by the completer's Require.
+    // Reading shell commands (lisp/simple.el).
+    let shell = km.create("minibuffer-local-shell-command-map", Some(mini));
+    bind(km, shell, "TAB", "completion-at-point");
+
+    // y-or-n-p (lisp/subr.el, with query-replace-map's answers).
+    let yn = km.create("y-or-n-p-map", Some(mini));
+    for k in ["y", "Y", "SPC", ",", ".", "!"] {
+        bind(km, yn, k, "y-or-n-p-insert-y");
+    }
+    for k in ["n", "N", "DEL", "<deletechar>"] {
+        bind(km, yn, k, "y-or-n-p-insert-n");
+    }
+    for k in ["q", "RET", "e", "E", "^", "u", "U", "C-r", "C-w"] {
+        bind(km, yn, k, "y-or-n-p-insert-other");
+    }
+    for k in ["C-g", "C-]", "ESC"] {
+        bind(km, yn, k, "abort-recursive-edit");
+    }
+    // `help-char` shows the question's `help-form`, if it has one.
+    bind(km, yn, "C-h", "help-form-show");
+    km.get_mut(yn).default = Some(cmds.id("y-or-n-p-insert-other"));
+
+    // isearch (lisp/isearch.el `isearch-mode-map`): printing characters
+    // add to the string; keys it doesn't bind end the search.
+    for (k, c) in [
+        ("C-s", "isearch-forward"),
+        ("C-r", "isearch-backward"),
+        ("C-M-s", "isearch-forward-regexp"),
+        ("C-M-r", "isearch-backward-regexp"),
+        ("M-%", "query-replace"),
+        ("C-M-%", "query-replace-regexp"),
+        // lisp/newcomment.el, lisp/bindings.el.
+        ("M-;", "comment-dwim"),
+        ("C-x C-;", "comment-line"),
+        ("M-j", "default-indent-new-line"),
+        ("C-M-j", "default-indent-new-line"),
+        // lisp/emacs-lisp/lisp.el, lisp/bindings.el.
+        ("C-M-f", "forward-sexp"),
+        ("C-M-<right>", "forward-sexp"),
+        ("C-M-b", "backward-sexp"),
+        ("C-M-<left>", "backward-sexp"),
+        ("C-M-k", "kill-sexp"),
+        ("C-M-DEL", "backward-kill-sexp"),
+        ("C-M-<backspace>", "backward-kill-sexp"),
+        ("C-M-SPC", "mark-sexp"),
+        ("C-M-@", "mark-sexp"),
+        ("C-M-t", "transpose-sexps"),
+        ("C-M-n", "forward-list"),
+        ("C-M-p", "backward-list"),
+        ("C-M-u", "backward-up-list"),
+        ("C-M-<up>", "backward-up-list"),
+        ("C-M-d", "down-list"),
+        ("C-M-<down>", "down-list"),
+        ("C-M-a", "beginning-of-defun"),
+        ("C-M-<home>", "beginning-of-defun"),
+        ("C-M-e", "end-of-defun"),
+        ("C-M-<end>", "end-of-defun"),
+        ("C-M-h", "mark-defun"),
+        // lisp/dabbrev.el.
+        ("M-/", "dabbrev-expand"),
+        // lisp/bindings.el.
+        ("M-!", "shell-command"),
+        ("M-|", "shell-command-on-region"),
+        ("M-&", "async-shell-command"),
+    ] {
+        bind(km, global, k, c);
+    }
+    let isearch = km.create("isearch-mode-map", None);
+    km.get_mut(isearch).default = Some(cmds.id("isearch-printing-char"));
+    for (k, c) in [
+        ("TAB", "isearch-printing-char"),
+        ("C-j", "isearch-printing-char"),
+        ("C-s", "isearch-repeat-forward"),
+        ("C-M-s", "isearch-repeat-forward"),
+        ("C-r", "isearch-repeat-backward"),
+        ("C-M-r", "isearch-repeat-backward"),
+        ("DEL", "isearch-delete-char"),
+        ("C-M-d", "isearch-del-char"),
+        ("C-g", "isearch-abort"),
+        ("M-ESC ESC", "isearch-cancel"),
+        ("RET", "isearch-exit"),
+        ("C-q", "isearch-quote-char"),
+        ("C-w", "isearch-yank-word-or-char"),
+        ("C-M-w", "isearch-yank-symbol-or-char"),
+        ("C-M-y", "isearch-yank-char"),
+        ("C-y", "isearch-yank-kill"),
+        ("M-y", "isearch-yank-pop-only"),
+        ("M-e", "isearch-edit-string"),
+        ("M-s e", "isearch-edit-string"),
+        ("M-c", "isearch-toggle-case-fold"),
+        ("M-s c", "isearch-toggle-case-fold"),
+        ("M-r", "isearch-toggle-regexp"),
+        ("M-s r", "isearch-toggle-regexp"),
+        ("M-s w", "isearch-toggle-word"),
+        ("M-s _", "isearch-toggle-symbol"),
+        ("M-n", "isearch-ring-advance"),
+        ("M-p", "isearch-ring-retreat"),
+        ("M-%", "isearch-query-replace"),
+        ("C-M-%", "isearch-query-replace-regexp"),
+    ] {
+        bind(km, isearch, k, c);
+    }
+
+    // Transient maps.
+    let uarg = km.create("universal-argument-map", None);
+    for d in 0..=9 {
+        bind(km, uarg, &d.to_string(), "digit-argument");
+    }
+    bind(km, uarg, "-", "universal-argument-minus");
+    bind(km, uarg, "C-u", "universal-argument-more");
+    let repeat = km.create("repeat-map", None);
+    bind(km, repeat, "z", "repeat");
+    km.create("kmacro-repeat-map", None);
+    let rigid = km.create("indent-rigidly-map", None);
+    bind(km, rigid, "<left>", "indent-rigidly-left");
+    bind(km, rigid, "<right>", "indent-rigidly-right");
+    bind(km, rigid, "S-<left>", "indent-rigidly-left-to-tab-stop");
+    bind(km, rigid, "S-<right>", "indent-rigidly-right-to-tab-stop");
+
+    // Special modes (lisp/simple.el `special-mode-map`, help-mode.el,
+    // buff-menu.el, simple.el `completion-list-mode-map`).
+    let special = km.create("special-mode-map", None);
+    let special_keys = [
+        ("q", "quit-window"),
+        ("SPC", "scroll-up-command"),
+        ("S-SPC", "scroll-down-command"),
+        ("DEL", "scroll-down-command"),
+        ("?", "describe-mode"),
+        ("h", "describe-mode"),
+        (">", "end-of-buffer"),
+        ("<", "beginning-of-buffer"),
+        ("-", "negative-argument"),
+        ("g", "revert-buffer"),
+    ];
+    for (k, c) in special_keys {
+        bind(km, special, k, c);
+    }
+    for d in 0..=9 {
+        bind(km, special, &d.to_string(), "digit-argument");
+    }
+    km.create("help-mode-map", Some(special));
+    // There's nothing to revert *Messages* from.
+    let messages = km.create("messages-buffer-mode-map", Some(special));
+    bind(km, messages, "g", "undefined");
+    let menu = km.create("Buffer-menu-mode-map", Some(special));
+    for (k, c) in [
+        ("v", "Buffer-menu-this-window"),
+        ("1", "Buffer-menu-1-window"),
+        ("f", "Buffer-menu-this-window"),
+        ("e", "Buffer-menu-this-window"),
+        ("RET", "Buffer-menu-this-window"),
+        ("o", "Buffer-menu-other-window"),
+        ("C-o", "Buffer-menu-switch-other-window"),
+        ("s", "Buffer-menu-save"),
+        ("d", "Buffer-menu-delete"),
+        ("k", "Buffer-menu-delete"),
+        ("C-k", "Buffer-menu-delete"),
+        ("C-d", "Buffer-menu-delete-backwards"),
+        ("x", "Buffer-menu-execute"),
+        ("SPC", "next-line"),
+        ("n", "next-line"),
+        ("p", "previous-line"),
+        ("DEL", "Buffer-menu-backup-unmark"),
+        ("~", "Buffer-menu-not-modified"),
+        ("u", "Buffer-menu-unmark"),
+        ("%", "Buffer-menu-toggle-read-only"),
+        ("g", "Buffer-menu-revert"),
+    ] {
+        bind(km, menu, k, c);
+    }
+    // Programming modes (lisp/progmodes/prog-mode.el), and CC Mode's
+    // `M-q` (C and Protobuf).
+    let prog = km.create("prog-mode-map", None);
+    bind(km, prog, "M-q", "prog-fill-reindent-defun");
+    let c = km.create("c-mode-map", None);
+    bind(km, c, "M-q", "c-fill-paragraph");
+    // lisp/progmodes/compile.el.
+    let compilation = km.create("compilation-mode-map", Some(special));
+    for (k, c) in [
+        ("g", "recompile"),
+        ("C-c C-k", "kill-compilation"),
+        ("RET", "compile-goto-error"),
+        ("C-c C-c", "compile-goto-error"),
+        ("C-o", "compilation-display-error"),
+        ("M-n", "compilation-next-error"),
+        ("M-}", "compilation-next-file"),
+        ("M-{", "compilation-previous-file"),
+        ("C-c C-f", "next-error-follow-minor-mode"),
+        ("M-p", "compilation-previous-error"),
+        ("TAB", "compilation-next-error"),
+        ("S-TAB", "compilation-previous-error"),
+        ("n", "next-error-no-select"),
+        ("p", "previous-error-no-select"),
+    ] {
+        bind(km, compilation, k, c);
+    }
+    // diff-mode's keys in a read-only buffer, such as `*Diff*`.
+    let diff = km.create("diff-mode-shared-map", Some(special));
+    let diff_keys = [
+        ("n", "diff-hunk-next"),
+        ("p", "diff-hunk-prev"),
+        ("TAB", "diff-hunk-next"),
+        ("S-TAB", "diff-hunk-prev"),
+        ("g", "revert-buffer"),
+        ("RET", "diff-goto-source"),
+        ("o", "diff-goto-source"),
+    ];
+    for (k, c) in diff_keys {
+        bind(km, diff, k, c);
+    }
+    // diff-mode's keys in any diff: the read-only ones and special-mode's
+    // with Meta, but for those that would hide useful global ones.
+    // (`M--`, `M-<` and `M->` are the global ones anyway.)
+    let diff_mode = km.create("diff-mode-map", None);
+    bind(km, diff_mode, "C-c C-c", "diff-goto-source");
+    bind(km, diff_mode, "C-c C-f", "next-error-follow-minor-mode");
+    for (k, c) in special_keys.into_iter().chain(diff_keys) {
+        if !["A", "r", "R", "g", "q", "W", "z"].contains(&k) {
+            bind(km, diff_mode, &format!("M-{k}"), c);
+        }
+    }
+    let apropos = km.create("apropos-mode-map", Some(special));
+    for (k, c) in [
+        ("RET", "apropos-follow"),
+        ("n", "apropos-next-symbol"),
+        ("p", "apropos-previous-symbol"),
+    ] {
+        bind(km, apropos, k, c);
+    }
+    // hi-lock-mode's keys, once a highlighting command has turned it on.
+    let hi_lock = km.create("hi-lock-map", None);
+    for (k, c) in [
+        ("C-x w h", "highlight-regexp"),
+        ("C-x w .", "highlight-symbol-at-point"),
+        ("C-x w r", "unhighlight-regexp"),
+    ] {
+        bind(km, hi_lock, k, c);
+    }
+    let comps = km.create("completion-list-mode-map", Some(special));
+    for (k, c) in [
+        ("RET", "choose-completion"),
+        ("q", "quit-window"),
+        ("n", "next-line"),
+        ("p", "previous-line"),
+        // There's nothing to make again.
+        ("g", "undefined"),
+    ] {
+        bind(km, comps, k, c);
+    }
+    global
+}
+
+/// The keymaps of the minor modes buffer `b` has on: hi-lock-mode's,
+/// and diff-mode's keys in a read-only diff (`diff-mode-read-only`).
+pub fn minor_mode_maps(ed: &Editor, b: BufferId) -> Vec<KeymapId> {
+    let mut maps = Vec::new();
+    if ed.buf(b).hi_lock.mode {
+        maps.extend(ed.keymaps.by_name("hi-lock-map"));
+    }
+    maps.extend(minor_mode_map(ed, b));
+    maps
+}
+
+fn minor_mode_map(ed: &Editor, b: BufferId) -> Option<KeymapId> {
+    let b = ed.buf(b);
+    if b.mode == Mode::Lang(noel_syntax::Lang::Diff) && b.is_read_only() {
+        return ed.keymaps.by_name("diff-mode-shared-map");
+    }
+    None
+}
+
+/// The local keymap of a buffer's major mode.
+pub fn mode_map(ed: &Editor, mode: Mode) -> Option<KeymapId> {
+    let name = match mode {
+        Mode::Help => "help-mode-map",
+        Mode::Messages => "messages-buffer-mode-map",
+        Mode::BufferMenu => "Buffer-menu-mode-map",
+        Mode::Completions => "completion-list-mode-map",
+        Mode::Apropos => "apropos-mode-map",
+        Mode::Compilation => "compilation-mode-map",
+        Mode::Lang(l) => {
+            use noel_syntax::Lang::*;
+            match l {
+                C | Proto => "c-mode-map",
+                Diff => "diff-mode-map",
+                // yaml-mode, conf-toml-mode and go-mode's go-dot-mod-mode
+                // aren't programming modes; Emacs has no Markdown mode.
+                Yaml | Toml | Markdown | GoMod => return None,
+                _ => "prog-mode-map",
+            }
+        }
+        _ => return None,
+    };
+    ed.keymaps.by_name(name)
+}

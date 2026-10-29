@@ -1,5 +1,5 @@
 ;; Highlight queries for c, vendored by `just sync-queries`.
-;; gmacs's edits are in highlights.patch next to this file.
+;; noel's edits are in highlights.patch next to this file.
 
 ;; From tree-sitter-c 0.24.2, queries/highlights.scm.
 

@@ -1,11 +1,11 @@
 ;; Highlight queries for json, vendored by `just sync-queries`.
-;; gmacs's edits are in highlights.patch next to this file.
+;; noel's edits are in highlights.patch next to this file.
 
 ;; From tree-sitter-json 0.24.8, queries/highlights.scm.
 
 (string) @string
 
-; gmacs: the later pattern wins, so keys come after strings. They are
+; noel: the later pattern wins, so keys come after strings. They are
 ; keywords and numbers are constants, as json-mode shows them.
 
 (pair

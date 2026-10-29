@@ -1,5 +1,5 @@
 ;; Highlight queries for javascript, vendored by `just sync-queries`.
-;; gmacs's edits are in highlights.patch next to this file.
+;; noel's edits are in highlights.patch next to this file.
 
 ;; From tree-sitter-javascript 0.25.0, queries/highlights.scm.
 
@@ -8,7 +8,7 @@
 
 (identifier) @variable
 
-; gmacs: variables where they are declared, as js-mode and
+; noel: variables where they are declared, as js-mode and
 ; typescript-mode show them.
 
 (variable_declarator
@@ -67,7 +67,7 @@
 ; Special identifiers
 ;--------------------
 
-; gmacs: no guessing at constructors and constants from capitals, which
+; noel: no guessing at constructors and constants from capitals, which
 ; hid function names and made constants busier than in Emacs. The class
 ; after `new` is a type.
 
@@ -83,7 +83,7 @@
 ; Literals
 ;---------
 
-; gmacs: keywords, as in Emacs.
+; noel: keywords, as in Emacs.
 (this) @keyword
 (super) @keyword
 
@@ -224,7 +224,7 @@
 (jsx_closing_element (identifier) @tag (#match? @tag "^[a-z][^.]*$"))
 (jsx_self_closing_element (identifier) @tag (#match? @tag "^[a-z][^.]*$"))
 
-; gmacs: attribute names are properties, not attributes like Rust's
+; noel: attribute names are properties, not attributes like Rust's
 ; `#[...]`.
 (jsx_attribute (property_identifier) @property)
 (jsx_opening_element (["<" ">"]) @punctuation.bracket)

@@ -1,5 +1,5 @@
 ;; Highlight queries for starlark, vendored by `just sync-queries`.
-;; gmacs's edits are in highlights.patch next to this file.
+;; noel's edits are in highlights.patch next to this file.
 
 ;; From tree-sitter-starlark 1.3.0, queries/highlights.scm.
 
@@ -9,8 +9,8 @@
 ; Variables
 (identifier) @variable
 
-; gmacs: no guessing at types and constants from capitals, as in
-; bazel-mode. Capture names are the ones gmacs's face table knows, rather
+; noel: no guessing at types and constants from capitals, as in
+; bazel-mode. Capture names are the ones noel's face table knows, rather
 ; than nvim's older ones (@conditional, @float, ...), and the captures
 ; that aren't faces (@spell, @conceal, @none) are gone.
 
@@ -31,7 +31,7 @@
 (attribute
   attribute: (identifier) @variable.member)
 
-; gmacs: Python's builtin types and exceptions are left alone, as in
+; noel: Python's builtin types and exceptions are left alone, as in
 ; bazel-mode.
 
 ((assignment
@@ -81,7 +81,7 @@
     (identifier) @type))
  (#eq? @_isinstance "isinstance"))
 
-;; Parameters, and keyword arguments in calls: gmacs leaves them alone,
+;; Parameters, and keyword arguments in calls: noel leaves them alone,
 ;; as bazel-mode does, so `name = ...` in rules doesn't stand out.
 (parameters
   (identifier) @variable)
@@ -225,7 +225,7 @@
               attribute: (identifier) @constructor))
  (#match? @constructor "^[A-Z]"))
 
-;; gmacs: `load` is a keyword, and the functions that BUILD files get as
+;; noel: `load` is a keyword, and the functions that BUILD files get as
 ;; builtins are builtins, as in bazel-mode.
 
 ((call

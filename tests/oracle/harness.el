@@ -1,4 +1,4 @@
-;;; harness.el --- Emacs batch oracle for gmacs -*- lexical-binding: t -*-
+;;; harness.el --- Emacs batch oracle for noel -*- lexical-binding: t -*-
 
 ;; Runs one oracle case (design §24.4, tests/oracle/README.md) in Emacs
 ;; 30.1 and writes what happened as JSON:
@@ -76,12 +76,12 @@ user's.")
 
 (defun harness--cleanup ()
   (when (and harness--dir (file-directory-p harness--dir)
-             (not (getenv "GMACS_ORACLE_KEEP")))
+             (not (getenv "NOEL_ORACLE_KEEP")))
     (ignore-errors (delete-directory harness--dir t)))
   (when (and harness--state-dir (file-directory-p harness--state-dir))
     (ignore-errors (delete-directory harness--state-dir t))))
 
-;;;; Case files (keep in sync with `Case::parse' in crates/gmacs-oracle)
+;;;; Case files (keep in sync with `Case::parse' in crates/noel-oracle)
 
 (defun harness--read-file (file)
   (with-temp-buffer
@@ -153,7 +153,7 @@ user's.")
         (unless found (setq rest nil))))))
 
 (defun harness--parse-case (src)
-  "Parse the case file text SRC, as `Case::parse' in crates/gmacs-oracle does.
+  "Parse the case file text SRC, as `Case::parse' in crates/noel-oracle does.
 Return a plist with :description, :files (a list of (PATH . CONTENTS)),
 :point and :mark (0-based character offsets into the first file, or nil),
 and :keys."
@@ -681,7 +681,7 @@ loop (an unfinished key sequence or an unanswered prompt), in: %s"
   ;; Advising primitives needs native-compiled trampolines.  Cache them
   ;; under /tmp rather than in ~/.emacs.d.
   (when (and (featurep 'native-compile) native-comp-enable-subr-trampolines)
-    (setq native-comp-enable-subr-trampolines "/tmp/gmacs-oracle-trampolines/"))
+    (setq native-comp-enable-subr-trampolines "/tmp/noel-oracle-trampolines/"))
   (advice-add 'message :around #'harness--message-advice)
   (advice-add 'minibuffer-message :around #'harness--minibuffer-message-advice)
   (advice-add 'current-message :override #'harness--current-message-advice)
@@ -722,14 +722,14 @@ loop (an unfinished key sequence or an unanswered prompt), in: %s"
     (setq harness--case-file case-file
           harness--out-file (expand-file-name out-file))
     (unless (or (equal emacs-version harness--emacs-version)
-                (getenv "GMACS_ORACLE_ANY_EMACS"))
+                (getenv "NOEL_ORACLE_ANY_EMACS"))
       (error "The oracle needs Emacs %s, not %s" harness--emacs-version emacs-version))
     (let* ((case (harness--parse-case (harness--read-file case-file)))
            (files (plist-get case :files))
            (temporary-file-directory "/tmp/"))
       (setq harness--dir (directory-file-name
-                          (file-truename (make-temp-file "gmacs-oracle-" t)))
-            harness--state-dir (make-temp-file "gmacs-oracle-state-" t))
+                          (file-truename (make-temp-file "noel-oracle-" t)))
+            harness--state-dir (make-temp-file "noel-oracle-state-" t))
       (dolist (f files)
         (let ((path (expand-file-name (car f) harness--dir))
               (coding-system-for-write 'utf-8-unix))

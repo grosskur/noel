@@ -5,7 +5,7 @@
  ; Identifier conventions
  
 -; Assume all-caps names are constants
-+; gmacs: capitalized names are types or enum variants, as rust-mode shows
++; noel: capitalized names are types or enum variants, as rust-mode shows
 +; them, and all-caps names are constants. (The later pattern wins, and
 +; upstream's constant pattern had a stray quote.)
 +((identifier) @type
@@ -18,7 +18,7 @@
 -; Assume uppercase names are enum constructors
 -((identifier) @constructor
 - (#match? @constructor "^[A-Z]"))
-+; gmacs: module names, as rust-mode shows them.
++; noel: module names, as rust-mode shows them.
 +(scoped_identifier
 +  path: (identifier) @module)
 +(scoped_identifier
@@ -49,12 +49,12 @@
 -(struct_pattern
 -  type: (scoped_type_identifier
 -    name: (type_identifier) @constructor))
-+; gmacs: no pattern for constructors in struct patterns, which have no
++; noel: no pattern for constructors in struct patterns, which have no
 +; face here; they are types, as in rust-mode.
  
  ; Function calls
  
-+; gmacs: calls, which rust-mode leaves alone, are function.call.
++; noel: calls, which rust-mode leaves alone, are function.call.
 +
  (call_expression
 -  function: (identifier) @function)
@@ -81,7 +81,7 @@
 -    field: (field_identifier) @function.method))
 +    field: (field_identifier) @function.method.call))
 +
-+; gmacs: `Some(x)` and `PushError::TooLong(x)` construct enum variants.
++; noel: `Some(x)` and `PushError::TooLong(x)` construct enum variants.
 +((call_expression
 +  function: (identifier) @type)
 + (#match? @type "^[A-Z]"))
@@ -96,7 +96,7 @@
  (function_item (identifier) @function)
  (function_signature_item (identifier) @function)
  
-+; gmacs: names where they are declared, as rust-mode shows them.
++; noel: names where they are declared, as rust-mode shows them.
 +
 +(let_declaration
 +  pattern: (identifier) @variable.definition)
@@ -122,7 +122,7 @@
  (parameter (identifier) @variable.parameter)
  
 -(lifetime (identifier) @label)
-+; gmacs: rust-mode shows lifetimes as variable names.
++; noel: rust-mode shows lifetimes as variable names.
 +(lifetime (identifier) @variable.parameter)
  
  "as" @keyword
@@ -132,7 +132,7 @@
  (super) @keyword
  
 -(self) @variable.builtin
-+; gmacs: `self`, `true` and `false` are keywords and numbers have no face,
++; noel: `self`, `true` and `false` are keywords and numbers have no face,
 +; as in rust-mode.
 +(self) @keyword
  
@@ -152,7 +152,7 @@
  (attribute_item) @attribute
  (inner_attribute_item) @attribute
  
-+; gmacs: an attribute is all one face, as in rust-mode, so the names in
++; noel: an attribute is all one face, as in rust-mode, so the names in
 +; it are attributes too.
 +(attribute
 +  (token_tree
@@ -162,7 +162,7 @@
 +    (token_tree
 +      (identifier) @attribute)))
 +
-+; gmacs: a macro call in another macro's arguments, which are only
++; noel: a macro call in another macro's arguments, which are only
 +; tokens.
 +(token_tree
 +  (identifier) @function.macro

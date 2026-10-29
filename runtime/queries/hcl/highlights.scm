@@ -1,4 +1,4 @@
-;; Highlight queries for HCL and Terraform, written for gmacs (the
+;; Highlight queries for HCL and Terraform, written for noel (the
 ;; tree-sitter-hcl crate ships none). The later pattern wins for the same
 ;; node.
 

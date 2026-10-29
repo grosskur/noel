@@ -1,0 +1,357 @@
+//! Indentation (design §15.5): the column a line should be indented to,
+//! computed from the syntax tree. The editor does the buffer edits
+//! (`indent-for-tab-command`, electric indentation, `indent-region`); this
+//! module only computes columns.
+//!
+//! Each language has one of the strategies of [`IndentStrategy`]:
+//!
+//! - rule tables (`rules`) for Go, Rust, JavaScript/TypeScript, JSON and
+//!   C, written for noel from each grammar's node types and checked
+//!   against the formatters' output;
+//! - generic nesting (`generic`), also the fallback for the others and
+//!   for code that doesn't parse;
+//! - cycling (`cycle`) for Python, Starlark and YAML;
+//! - recipe tabs for Makefiles (`make`);
+//! - recipes that keep their lines' indentation for justfiles (`just`).
+
+mod c;
+mod cycle;
+mod generic;
+mod go;
+mod js;
+mod json;
+mod just;
+mod make;
+mod rules;
+mod rust;
+
+use noel_text::Text;
+use tree_sitter::{Node, Tree};
+
+use crate::{IndentStrategy, Lang};
+
+/// What `indent_line` needs besides the text and tree.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct IndentOptions {
+    /// Columns per level (`indent-offset`).
+    pub offset: usize,
+    /// The buffer's `tab-width`, for the columns of tabs.
+    pub tab_width: usize,
+}
+
+impl IndentOptions {
+    /// The options for `lang` in a buffer whose `tab-width` is
+    /// `tab_width`: the language's `indent-offset`, or one tab per level
+    /// for a language indented with tabs (Go, Makefile).
+    pub fn new(lang: Lang, tab_width: usize) -> IndentOptions {
+        let info = lang.info();
+        let offset = if info.tabs {
+            tab_width
+        } else {
+            info.indent_offset
+        };
+        IndentOptions { offset, tab_width }
+    }
+}
+
+/// How to indent a line.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Indentation {
+    /// Indent the line to this column.
+    Column(usize),
+    /// Candidate columns, best first (YAML, Python, Starlark). The first
+    /// `TAB` goes to the first; repeated `TAB` goes to the one after the
+    /// line's column, wrapping around. `indent-region` keeps a line whose
+    /// column is a candidate, as the round-trip tests assume.
+    Cycle(Vec<usize>),
+    /// Leave the line alone: it is inside a multi-line string, raw string,
+    /// block comment or heredoc.
+    Keep,
+    /// A Makefile recipe line: `TAB` inserts a tab.
+    Tab,
+    /// No engine (text-like languages): the editor runs `indent-relative`.
+    Relative,
+}
+
+/// The indentation for `line` (0-based) of `text`, whose syntax tree is
+/// `tree` (up to date with `text`).
+///
+/// The line may be empty or whitespace-only, as after `RET`: then the
+/// result is for what the user is about to type there, from the nodes
+/// around the line's position.
+pub fn indent_line(
+    lang: Lang,
+    tree: &Tree,
+    text: &Text,
+    line: usize,
+    opts: &IndentOptions,
+) -> Indentation {
+    if line >= text.line_count() {
+        return Indentation::Column(0);
+    }
+    let cx = Cx::new(lang, tree, text, line, *opts);
+    match lang.info().indent {
+        IndentStrategy::None => Indentation::Relative,
+        IndentStrategy::Rules => match lang {
+            Lang::Go => rules::indent(&cx, &go::TABLE),
+            Lang::Rust => rules::indent(&cx, &rust::TABLE),
+            Lang::JavaScript | Lang::TypeScript | Lang::Tsx => rules::indent(&cx, &js::TABLE),
+            Lang::Json => rules::indent(&cx, &json::TABLE),
+            Lang::C => rules::indent(&cx, &c::TABLE),
+            _ => generic::indent(&cx, generic::nesting_for(lang)),
+        },
+        IndentStrategy::Generic => generic::indent(&cx, generic::nesting_for(lang)),
+        IndentStrategy::Cycling => match lang {
+            Lang::Yaml => cycle::yaml(&cx),
+            _ => cycle::python(&cx),
+        },
+        IndentStrategy::Makefile => make::indent(&cx),
+        IndentStrategy::Justfile => just::indent(&cx),
+    }
+}
+
+/// Whether typing `c`, which ends just before `pos`, reindents the line
+/// (`electric-indent-mode`): `c` is one of the language's electric
+/// characters. python-mode sets `electric-indent-inhibit` and reindents
+/// only a line that starts with `else`, `elif`, `except` or `finally`,
+/// when a colon ends it.
+pub fn electric(lang: Lang, text: &Text, pos: usize, c: char) -> bool {
+    if c == '\n' || !lang.info().electric.contains(c) {
+        return false;
+    }
+    match lang {
+        Lang::Python => cycle::electric_colon(text, pos),
+        _ => true,
+    }
+}
+
+/// Whether python-mode's `indent-region` leaves `line` (0-based) alone:
+/// a line after a blank one, or after a comment unless it is one too, and
+/// one that starts, closes or ends a block (`if`, `else`, `return`).
+pub fn region_skips(lang: Lang, text: &Text, line: usize) -> bool {
+    const KEYWORDS: &[&str] = &[
+        "def", "class", "if", "elif", "else", "try", "except", "finally", "for", "while", "with",
+        "match", "case", "async", "break", "continue", "pass", "raise", "return",
+    ];
+    if lang != Lang::Python || line >= text.line_count() {
+        return false;
+    }
+    let first = |l: usize| {
+        let start = skip_blanks(text, text.line_start(l));
+        (start, text.line_end(l))
+    };
+    let (start, end) = first(line);
+    let comment = text.byte_at(start) == Some(b'#');
+    if line > 0 {
+        let (p, pend) = first(line - 1);
+        if p == pend || (text.byte_at(p) == Some(b'#') && !comment) {
+            return true;
+        }
+    }
+    let mut word_end = start;
+    while word_end < end
+        && text
+            .byte_at(word_end)
+            .is_some_and(|b| b == b'_' || b.is_ascii_alphanumeric())
+    {
+        word_end += 1;
+    }
+    let word = text.slice_string(start..word_end);
+    KEYWORDS.contains(&word.as_str())
+        && (word != "async"
+            || ["def", "for", "with"]
+                .iter()
+                .any(|k| text.slice_string(word_end..end).trim_start().starts_with(k)))
+}
+
+/// For a Python line (0-based) that starts with `else`, `elif`, `except`
+/// or `finally`, the start of the block it closes at its current column,
+/// which python-mode names in a "Closes ..." message.
+pub fn closed_block(tree: &Tree, text: &Text, line: usize, opts: &IndentOptions) -> Option<usize> {
+    if line >= text.line_count() {
+        return None;
+    }
+    cycle::closed_block(&Cx::new(Lang::Python, tree, text, line, *opts))
+}
+
+/// How many of the root's children before a line its indentation looks
+/// at, at most.
+pub(crate) const ROOT_LOOKBACK: usize = 256;
+
+/// The line being indented, and ways to look at the text around it.
+pub(crate) struct Cx<'a> {
+    pub lang: Lang,
+    pub text: &'a Text,
+    pub root: Node<'a>,
+    pub opts: IndentOptions,
+    pub line: usize,
+    /// The start of the line.
+    pub start: usize,
+    /// The first non-blank character of the line, or its end if it is
+    /// blank.
+    pub bol: usize,
+    pub blank: bool,
+}
+
+impl<'a> Cx<'a> {
+    fn new(lang: Lang, tree: &'a Tree, text: &'a Text, line: usize, opts: IndentOptions) -> Cx<'a> {
+        let start = text.line_start(line);
+        let bol = skip_blanks(text, start);
+        let blank = bol == text.line_end(line);
+        Cx {
+            lang,
+            text,
+            root: tree.root_node(),
+            opts,
+            line,
+            start,
+            bol,
+            blank,
+        }
+    }
+
+    /// The children of `node` that start before `pos`, in order. Of the
+    /// root's, which a large file has thousands of, only the last
+    /// [`ROOT_LOOKBACK`]: code further up doesn't change how a line
+    /// indents, and there is no bracket around the root to miss.
+    pub fn kids_before(&self, node: Node<'a>, pos: usize) -> Vec<Node<'a>> {
+        if node.id() != self.root.id() {
+            let mut kids: Vec<Node<'a>> = children(node).collect();
+            kids.truncate(kids.partition_point(|c| c.start_byte() < pos));
+            return kids;
+        }
+        let mut c = node.walk();
+        if c.goto_first_child_for_byte(pos).is_none() && !c.goto_last_child() {
+            return Vec::new();
+        }
+        let mut kids = Vec::new();
+        if c.node().start_byte() < pos {
+            kids.push(c.node());
+        }
+        while kids.len() < ROOT_LOOKBACK && c.goto_previous_sibling() {
+            kids.push(c.node());
+        }
+        kids.reverse();
+        kids
+    }
+
+    /// The display column of `pos`, with tabs expanded.
+    pub fn column(&self, pos: usize) -> usize {
+        let tw = self.opts.tab_width.max(1);
+        let mut col = 0;
+        for (p, c) in self.text.chars_from(self.text.bol(pos)) {
+            if p >= pos {
+                break;
+            }
+            col = if c == '\t' {
+                (col / tw + 1) * tw
+            } else {
+                col + 1
+            };
+        }
+        col
+    }
+
+    /// The indentation of the line containing `pos`.
+    pub fn bol_column(&self, pos: usize) -> usize {
+        self.column(skip_blanks(self.text, self.text.bol(pos)))
+    }
+
+    /// The indentation of line `line`.
+    pub fn line_indent(&self, line: usize) -> usize {
+        self.bol_column(self.text.line_start(line))
+    }
+
+    /// The current indentation of the line being indented.
+    pub fn current(&self) -> usize {
+        self.column(self.bol)
+    }
+
+    /// The first non-blank position of `line`.
+    pub fn first_nonblank(&self, line: usize) -> usize {
+        skip_blanks(self.text, self.text.line_start(line))
+    }
+
+    pub fn is_blank_line(&self, line: usize) -> bool {
+        self.first_nonblank(line) == self.text.line_end(line)
+    }
+
+    /// The nearest non-blank line before the one being indented.
+    pub fn prev_nonblank_line(&self) -> Option<usize> {
+        (0..self.line).rev().find(|&l| !self.is_blank_line(l))
+    }
+
+    /// Whether `node` is the first thing on its line.
+    pub fn standalone(&self, node: Node) -> bool {
+        let pos = node.start_byte();
+        skip_blanks(self.text, self.text.bol(pos)) == pos
+    }
+
+    /// Whether the line, from its first non-blank character, starts with
+    /// `s`.
+    pub fn starts_with(&self, s: &str) -> bool {
+        self.bol + s.len() <= self.text.line_end(self.line) && self.has_at(self.bol, s)
+    }
+
+    /// Whether the text at `pos` is `s`.
+    pub fn has_at(&self, pos: usize, s: &str) -> bool {
+        s.bytes()
+            .enumerate()
+            .all(|(i, b)| self.text.byte_at(pos + i) == Some(b))
+    }
+
+    /// The smallest node containing `pos`, or the root.
+    pub fn smallest_at(&self, pos: usize) -> Node<'a> {
+        self.root
+            .descendant_for_byte_range(pos, pos)
+            .unwrap_or(self.root)
+    }
+}
+
+fn skip_blanks(text: &Text, mut pos: usize) -> usize {
+    while let Some(b' ' | b'\t') = text.byte_at(pos) {
+        pos += 1;
+    }
+    pos
+}
+
+/// A bracket token's side.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Bracket {
+    Open,
+    Close,
+}
+
+/// Which side of a bracket `node` is, if it is a bracket token.
+pub(crate) fn bracket(node: Node) -> Option<Bracket> {
+    if node.is_named() || node.is_missing() {
+        return None;
+    }
+    match node.kind() {
+        "(" | "[" | "{" | "${" | "#{" | "#[" | "#![" | "@{" | "$(" | "$((" | "((" | "${{" => {
+            Some(Bracket::Open)
+        }
+        ")" | "]" | "}" | "))" | "}}" => Some(Bracket::Close),
+        _ => None,
+    }
+}
+
+/// The children of `node`. A cursor walks them in linear time, where
+/// fetching each by index would take quadratic time over the many
+/// children of a large file's root.
+pub(crate) fn children<'t>(node: Node<'t>) -> impl DoubleEndedIterator<Item = Node<'t>> {
+    let mut cursor = node.walk();
+    node.children(&mut cursor).collect::<Vec<_>>().into_iter()
+}
+
+/// The indentation of a column, as the round-trip tests and the editor
+/// write it: tabs then spaces when `tabs`, otherwise spaces.
+pub fn indentation_string(col: usize, tabs: bool, tab_width: usize) -> String {
+    if tabs && tab_width > 0 {
+        let mut s = "\t".repeat(col / tab_width);
+        s.push_str(&" ".repeat(col % tab_width));
+        s
+    } else {
+        " ".repeat(col)
+    }
+}

@@ -1,9 +1,9 @@
 # Emacs batch oracle
 
-gmacs's behavior spec is "do what Emacs 30.1 does" (design §3). The batch
+noel's behavior spec is "do what Emacs 30.1 does" (design §3). The batch
 oracle (design §24.4) makes that testable: each case here is run once in
 real Emacs 30.1, which records what happened in `NAME.expected.json`, and
-gmacs's tests run the same case headless and compare. `cargo test` never
+noel's tests run the same case headless and compare. `cargo test` never
 needs Emacs; only recording does. Per AGENTS.md, every new command needs a
 case here, or in the terminal oracle, or a headless test that explains why
 neither oracle can cover it.
@@ -11,7 +11,7 @@ neither oracle can cover it.
 - `cases/NAME.case`: the case, written by hand.
 - `cases/NAME.expected.json`: what Emacs did, recorded by `just oracle`.
 - `harness.el`: drives Emacs. Test tooling only; nothing in it is part of
-  gmacs.
+  noel.
 
 ## Running
 
@@ -28,7 +28,7 @@ emacs -Q --batch -l tests/oracle/harness.el CASE.case OUT.json </dev/null
 ```
 
 Exit status 0 means OUT.json was written. On failure the harness prints a
-line starting with `harness:` and writes nothing. Set `GMACS_ORACLE_KEEP=1`
+line starting with `harness:` and writes nothing. Set `NOEL_ORACLE_KEEP=1`
 to keep the case's directory under `/tmp`.
 
 ## Case files
@@ -78,8 +78,8 @@ Name a case `GROUP-WHAT.case`, where the group is one of `motion`,
 `goto`, `help`, `isearch`, `replace`, `shell` or `misc`. Keep each case
 small and about one thing.
 
-The Rust parser is `Case::parse` in `crates/gmacs-oracle`; harness.el has
-its own copy. `crates/gmacs-oracle/tests/cases.rs` parses every case and
+The Rust parser is `Case::parse` in `crates/noel-oracle`; harness.el has
+its own copy. `crates/noel-oracle/tests/cases.rs` parses every case and
 every expectation, and checks that the keyless `misc-parse-*` cases record
 exactly what the Rust parser read, so drift between the two shows up in
 `cargo test`.
@@ -96,7 +96,7 @@ exactly what the Rust parser read, so drift between the two shows up in
 
 ## Recorded fields
 
-`Expected` in `crates/gmacs-oracle/src/lib.rs` is the schema. Paths inside
+`Expected` in `crates/noel-oracle/src/lib.rs` is the schema. Paths inside
 the case's directory are written as `<dir>`, everywhere: messages, prompts,
 minibuffer contents, buffer text and file contents. Positions in text that
 contains the directory are counted in the text after the substitution.
@@ -117,13 +117,13 @@ contains the directory are counted in the text after the substitution.
 
 ## The Emacs the cases run in
 
-`emacs -Q`, plus the settings that gmacs uses as defaults (design §2.3):
+`emacs -Q`, plus the settings that noel uses as defaults (design §2.3):
 every buffer in `text-mode`, `indent-tabs-mode nil`, `tab-width 4`,
 `fill-column 76`, no final newline added on save, no backup, lock or
 auto-save files, `yes-or-no-p` answered with `y`/`n`, `transient-mark-mode`,
 `kill-ring-max 120`, `column-number-mode`, no menu bar, `upcase-region` and
 `downcase-region` enabled, no clipboard. The list of known projects starts
-empty and is kept in a temporary file, not `~/.emacs.d/projects`, as gmacs
+empty and is kept in a temporary file, not `~/.emacs.d/projects`, as noel
 keeps it only for the session. Everything else is Emacs 30.1's
 default, including `electric-indent-mode` (so `RET` indents in text mode)
 and `completion-styles` `basic`, `partial-completion` and `emacs22`.
@@ -204,7 +204,7 @@ and the messages these commands show. They can't cover:
   work, and the `shell` cases use deterministic commands (`echo`,
   `printf`, `seq`, `tr`). An asynchronous command that keeps running
   (`sleep 10`) shows its buffer and questions reliably.
-- The frame size: gmacs runs the cases in a 200x50 frame, where output of
+- The frame size: noel runs the cases in a 200x50 frame, where output of
   up to 12 lines fits in the echo area, against Emacs's 6 in 80x24. The
   `shell` cases stay clear of the difference, which the terminal oracle
   covers.
@@ -212,7 +212,7 @@ and the messages these commands show. They can't cover:
   (design §24.6), since `emacs -Q` doesn't have the author's language
   modes.
 - Contents of help and list buffers (`*Help*`, `*Buffer List*`,
-  `*Completions*`), which describe Emacs rather than gmacs.
+  `*Completions*`), which describe Emacs rather than noel.
 - Tracked files in a Git repository. A case's files can make a repository
   (`.git/HEAD` holding `ref: refs/heads/main`, and empty
   `.git/objects/.keep` and `.git/refs/.keep`), but every file in it is
@@ -221,5 +221,5 @@ and the messages these commands show. They can't cover:
 Keep lines under 80 columns and buffers under 22 lines, so screen lines
 equal logical lines and nothing scrolls. Answer every prompt within the
 keys. `M-x` completion depends on which commands exist, so choose inputs
-whose matches are commands gmacs has too (`ren-buf`, not `fi-fi`, which in
+whose matches are commands noel has too (`ren-buf`, not `fi-fi`, which in
 Emacs also matches `find-alternate-file` and many others).

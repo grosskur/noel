@@ -1,4 +1,4 @@
-;;; subdirs.el --- loaded first by the gmacs terminal oracle  -*- lexical-binding: t -*-
+;;; subdirs.el --- loaded first by the noel terminal oracle  -*- lexical-binding: t -*-
 
 ;; The oracle-tty runner puts this directory first in EMACSLOADPATH.
 ;; Emacs's startup loads `subdirs.el' from every `load-path' directory
