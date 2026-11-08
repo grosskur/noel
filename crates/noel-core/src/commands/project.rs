@@ -118,15 +118,52 @@ const VC_DIRS: &[&str] = &[
 const CHOOSE_DIR: &str = "... (choose a dir)";
 
 /// The arguments of `git` that list a repository's files, as Emacs's
-/// vc-git passes them.
-const LS_FILES: &[&str] = &[
-    "--no-pager",
-    "ls-files",
-    "-z",
-    "-c",
-    "--exclude-standard",
-    "-o",
-];
+/// vc-git passes them to a git of version `version`: `--sparse` from 2.35
+/// and `--deduplicate` from 2.31.
+fn ls_files_args(version: &[u32]) -> Vec<&'static str> {
+    let mut args = vec!["--no-pager", "ls-files", "-z", "-c", "--exclude-standard"];
+    if version >= [2, 35].as_slice() {
+        args.push("--sparse");
+    }
+    args.push("-o");
+    if version >= [2, 31].as_slice() {
+        args.push("--deduplicate");
+    }
+    args
+}
+
+/// The version of `git`, as `git version` gives its leading numbers, or
+/// `[0]` if it doesn't run (`vc-git--program-version`). Asked once.
+fn git_version() -> &'static [u32] {
+    static VERSION: std::sync::OnceLock<Vec<u32>> = std::sync::OnceLock::new();
+    VERSION.get_or_init(|| {
+        let out = std::process::Command::new("git")
+            .arg("version")
+            .env("LC_MESSAGES", "C")
+            .stdin(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .output();
+        let text = out.map(|o| String::from_utf8_lossy(&o.stdout).into_owned());
+        parse_git_version(&text.unwrap_or_default())
+    })
+}
+
+/// The numbers of `git version 2.47.3` and the like: those of the first
+/// run of digits and dots after `git version `, or `[0]`.
+fn parse_git_version(text: &str) -> Vec<u32> {
+    let Some(i) = text.find("git version ") else {
+        return vec![0];
+    };
+    let rest = &text[i + "git version ".len()..];
+    let end = rest
+        .find(|c: char| !c.is_ascii_digit() && c != '.')
+        .unwrap_or(rest.len());
+    let nums: Vec<u32> = rest[..end]
+        .split('.')
+        .map_while(|n| n.parse().ok())
+        .collect();
+    if nums.is_empty() { vec![0] } else { nums }
+}
 
 /// The root of the Git repository containing `dir`: the nearest directory,
 /// `dir` or above, with a `.git` in it. A submodule's root is its parent
@@ -188,10 +225,13 @@ fn submodules(dir: &Path) -> Vec<String> {
 }
 
 /// The files of the Git repository at `dir`, relative to it: those
-/// `git ls-files` lists, then each submodule's.
+/// `git ls-files` lists, but for the directories of a sparse index, then
+/// each submodule's.
 fn git_files(ed: &mut Editor, dir: &Path) -> Result<Vec<String>, CmdError> {
+    let version = git_version();
+    let args = ls_files_args(version);
     let argv = std::iter::once("git")
-        .chain(LS_FILES.iter().copied())
+        .chain(args.iter().copied())
         .map(str::to_string)
         .collect();
     let mut cmd = Program::Argv(argv).command();
@@ -201,14 +241,14 @@ fn git_files(ed: &mut Editor, dir: &Path) -> Result<Vec<String>, CmdError> {
     let status = out.status.map_or(-1, exit_code);
     if status != 0 {
         return Err(CmdError::user(format!(
-            "Failed (status {status}): git {} .",
-            LS_FILES.join(" ")
+            "Failed (status {status}): git {}",
+            args.join(" ")
         )));
     }
     let subs = submodules(dir);
     let mut list: Vec<String> = String::from_utf8_lossy(&out.stdout)
         .split('\0')
-        .filter(|f| !f.is_empty() && !subs.iter().any(|s| s == f))
+        .filter(|f| !f.is_empty() && !f.ends_with('/') && !subs.iter().any(|s| s == f))
         .map(str::to_string)
         .collect();
     for sub in &subs {
@@ -219,8 +259,11 @@ fn git_files(ed: &mut Editor, dir: &Path) -> Result<Vec<String>, CmdError> {
             }
         }
     }
-    // A file with a merge conflict is listed once for each side.
-    list.dedup();
+    // A file with a merge conflict is listed once for each side, unless
+    // git leaves out the duplicates itself.
+    if version < [2, 31].as_slice() {
+        list.dedup();
+    }
     Ok(list)
 }
 
@@ -698,8 +741,7 @@ fn read_project_file(
     suggested: &[String],
 ) -> Result<PathBuf, CmdError> {
     if files.is_empty() {
-        // Emacs looks at the first file to see if the names are absolute.
-        return Err(CmdError::user("Wrong type argument: stringp, nil"));
+        return Err(CmdError::user("Empty file list"));
     }
     let common = common_prefix(files);
     let cpd = &common[..common.rfind('/').map_or(0, |i| i + 1)];
@@ -759,6 +801,31 @@ fn read_project_file(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn git_versions_and_their_ls_files_arguments() {
+        assert_eq!(parse_git_version("git version 2.47.3\n"), vec![2, 47, 3]);
+        assert_eq!(
+            parse_git_version("git version 2.39.5 (Apple Git-154)"),
+            vec![2, 39, 5]
+        );
+        assert_eq!(
+            parse_git_version("git version 2.45.1.windows.1"),
+            vec![2, 45, 1]
+        );
+        assert_eq!(parse_git_version(""), vec![0]);
+        let base = ["--no-pager", "ls-files", "-z", "-c", "--exclude-standard"];
+        let with = |extra: &[&'static str]| -> Vec<&'static str> {
+            base.iter().copied().chain(extra.iter().copied()).collect()
+        };
+        assert_eq!(ls_files_args(&[2, 30]), with(&["-o"]));
+        assert_eq!(ls_files_args(&[2, 31]), with(&["-o", "--deduplicate"]));
+        assert_eq!(
+            ls_files_args(&[2, 47, 3]),
+            with(&["--sparse", "-o", "--deduplicate"])
+        );
+        assert_eq!(ls_files_args(&[0]), with(&["-o"]));
+    }
 
     #[test]
     fn submodule_gitdirs() {

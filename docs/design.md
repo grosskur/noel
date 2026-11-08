@@ -1419,7 +1419,10 @@ so shell aliases keep working, and `-q`/`-Q` skip the user config.
 `C-x p f` (`project-find-file`) completes over the files of the current
 project, as project.el's defaults have it: the Git repository containing
 the buffer's directory (a submodule's parent), whose files are what
-`git ls-files -c -o --exclude-standard` lists, plus the submodules'.
+`git ls-files -c --exclude-standard --sparse -o --deduplicate` lists
+(`--sparse` from git 2.35, `--deduplicate` from 2.31), but for the
+directories it lists, plus the submodules'. With no files it says
+`Empty file list`.
 Candidates are relative to their common directory and complete with the
 `substring` style first. Outside a repository it asks for a project: one
 used earlier in the session (noel doesn't save the list, as Emacs does),

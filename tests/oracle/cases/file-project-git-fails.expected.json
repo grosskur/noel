@@ -6,7 +6,7 @@
   "mark_active": false,
   "modified": false,
   "kill_ring": [],
-  "message": "Failed (status 128): git --no-pager ls-files -z -c --exclude-standard -o .",
+  "message": "Failed (status 128): git --no-pager ls-files -z -c --exclude-standard --sparse -o --deduplicate",
   "buffers": [
     "a.txt",
     "*scratch*",

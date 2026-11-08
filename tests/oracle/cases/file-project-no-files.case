@@ -1,4 +1,4 @@
-# In a repository with no files, C-x p f fails looking at the first one
+# In a repository with no files, C-x p f says the file list is empty
 --- file .git/HEAD
 ref: refs/heads/main
 --- file .git/objects/.keep

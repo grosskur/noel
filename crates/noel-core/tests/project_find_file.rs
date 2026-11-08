@@ -119,8 +119,9 @@ fn a_submodule_is_part_of_its_parent() {
     let mut h = h.file("repo/sub/x.txt", "x\n").file("repo/a.txt", "a\n");
     let (prompt, cands) = at_end(&mut h, "C-x p f", prompt_and_candidates);
     assert_eq!(prompt, "Find file in ~/repo/: ");
-    // Without `.gitmodules`, git lists the submodule as a directory.
-    assert_eq!(cands, ["a.txt", "sub/"]);
+    // Without `.gitmodules`, git lists the submodule as a directory, which
+    // project.el leaves out, as it does a sparse index's directories.
+    assert_eq!(cands, ["a.txt"]);
 }
 
 #[test]
