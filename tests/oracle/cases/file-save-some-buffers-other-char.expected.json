@@ -1,0 +1,23 @@
+{
+  "buffer": "t.txt",
+  "text": "xone\n",
+  "point": 2,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "[Type C-h for help]",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "one\n"
+  },
+  "minibuffer": {
+    "prompt": "Save file <dir>/t.txt? (y, n, !, ., q, M-~, C-r, C-f, d or C-h) ",
+    "contents": "",
+    "point": 1
+  }
+}

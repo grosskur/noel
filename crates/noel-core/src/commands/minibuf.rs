@@ -101,6 +101,20 @@ pub fn commands() -> Vec<CommandSpec> {
             "Answer the yes-or-no question with no."
         ),
         cmd!(
+            "map-y-or-n-p-answer",
+            map_y_or_n_p_answer,
+            n,
+            "",
+            "Answer the question being asked with the key typed."
+        ),
+        cmd!(
+            "map-y-or-n-p-help",
+            map_y_or_n_p_help,
+            n,
+            "",
+            "Say how to get help for the question being asked."
+        ),
+        cmd!(
             "y-or-n-p-insert-other",
             y_or_n_p_insert_other,
             n,
@@ -192,6 +206,20 @@ pub fn y_or_n_p_insert_y(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 
 pub fn y_or_n_p_insert_n(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     answer(ed, "n");
+    Ok(())
+}
+
+/// The answer to a `map-y-or-n-p` question: the keys that ran this, which
+/// become the input.
+pub fn map_y_or_n_p_answer(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let keys = crate::key::describe_keys(&crate::keymap::meta_fold(&ed.this_command_keys));
+    ed.set_minibuffer_contents(&keys);
+    ed.exit_minibuffer();
+    Ok(())
+}
+
+pub fn map_y_or_n_p_help(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    ed.message("Type C-h for help");
     Ok(())
 }
 

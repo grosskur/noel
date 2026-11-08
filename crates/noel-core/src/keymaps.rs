@@ -350,6 +350,55 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     bind(km, yn, "C-h", "help-form-show");
     km.get_mut(yn).default = Some(cmds.id("y-or-n-p-insert-other"));
 
+    // map-y-or-n-p (lisp/emacs-lisp/map-ynp.el) as `save-some-buffers`
+    // asks with it, in the minibuffer: its answer keys, query-replace-map's
+    // and the action keys, end the reading; other insertable characters
+    // say how to get help; the rest are the minibuffer's own. `<escape>`
+    // is left out, as noel can't tell it from the `ESC` of a Meta key.
+    let ynp = km.create("map-y-or-n-p-map", Some(mini));
+    for k in [
+        "y",
+        "Y",
+        "SPC",
+        "n",
+        "N",
+        "DEL",
+        "<backspace>",
+        "<deletechar>",
+        "!",
+        ".",
+        ",",
+        "q",
+        "RET",
+        "^",
+        "u",
+        "U",
+        "e",
+        "E",
+        "C-w",
+        "C-g",
+        "C-]",
+        "C-h",
+        "?",
+        "<f1>",
+        "C-l",
+        "C-v",
+        "<next>",
+        "M-v",
+        "<prior>",
+        "C-M-v",
+        "M-<next>",
+        "C-M-S-v",
+        "M-<prior>",
+        "M-~",
+        "C-r",
+        "C-f",
+        "d",
+    ] {
+        bind(km, ynp, k, "map-y-or-n-p-answer");
+    }
+    km.get_mut(ynp).default = Some(cmds.id("map-y-or-n-p-help"));
+
     // isearch (lisp/isearch.el `isearch-mode-map`): printing characters
     // add to the string; keys it doesn't bind end the search.
     for (k, c) in [

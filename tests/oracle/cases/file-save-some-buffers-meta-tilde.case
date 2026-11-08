@@ -1,0 +1,5 @@
+# M-~ at C-x s's question skips the buffer and marks it unmodified
+--- file t.txt
+one
+--- keys
+x C-x s M-~

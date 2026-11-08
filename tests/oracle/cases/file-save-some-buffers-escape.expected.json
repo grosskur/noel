@@ -4,16 +4,20 @@
   "point": 2,
   "mark": null,
   "mark_active": false,
-  "modified": false,
+  "modified": true,
   "kill_ring": [],
-  "message": null,
+  "message": "[Kill ring is empty]",
   "buffers": [
     "t.txt",
     "*scratch*",
     "*Messages*"
   ],
   "files": {
-    "t.txt": "xone\n"
+    "t.txt": "one\n"
   },
-  "minibuffer": null
+  "minibuffer": {
+    "prompt": "Save file <dir>/t.txt? (y, n, !, ., q, M-~, C-r, C-f, d or C-h) ",
+    "contents": "",
+    "point": 1
+  }
 }

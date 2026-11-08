@@ -1,0 +1,6 @@
+# A character that isn't an answer to C-x s's question says how to get
+# help, and the question stays
+--- file t.txt
+one
+--- keys
+x C-x s z

@@ -325,13 +325,15 @@ DEL or n to skip the current buffer;
 RET or q to skip the current and all remaining buffers;
 C-g to quit (cancel the whole command);
 ! to save all remaining buffers;
+M-~ to skip this buffer and mark it unmodified;
 C-r to view this buffer;
 C-f to view this buffer and quit;
 d to view changes in this buffer;
 or . (period) to save the current buffer and exit.";
 
-/// The keys `save-some-buffers`'s question runs as commands, as
-/// `map-y-or-n-p` does with those `query-replace-map` binds to commands.
+/// The keys `save-some-buffers`'s question runs as commands once it has
+/// read them, as `map-y-or-n-p` does with those `query-replace-map`
+/// binds to commands.
 const SAVE_COMMAND_KEYS: &[(&[&str], crate::command::CommandFn)] = &[
     (&["C-l"], crate::commands::scroll::recenter_cmd),
     (
@@ -374,6 +376,35 @@ pub fn save_some_buffers_impl(
     result
 }
 
+/// Asks `question` as `map-y-or-n-p` does, in the minibuffer: the keys of
+/// `map-y-or-n-p-map` answer it, other insertable characters say how to
+/// get help, and the rest do what they do in the minibuffer. The prompt
+/// and the answer are then shown. Returns the answer's keys.
+fn read_save_answer(ed: &mut Editor, question: &str) -> Result<String, CmdError> {
+    let mut prompt = question.to_string();
+    let mut prompt_faces = Vec::new();
+    prompt.push('(');
+    let keys = ["y", "n", "!", ".", "q", "M-~", "C-r", "C-f", "d"];
+    for k in keys {
+        prompt_faces.push((prompt.len()..prompt.len() + k.len(), "help-key-binding"));
+        prompt.push_str(k);
+        prompt.push_str(", ");
+    }
+    prompt.truncate(prompt.len() - ", ".len());
+    prompt.push_str(" or ");
+    prompt_faces.push((prompt.len()..prompt.len() + "C-h".len(), "help-key-binding"));
+    prompt.push_str("C-h) ");
+    let km = ed.keymaps.by_name("map-y-or-n-p-map");
+    let opts = crate::minibuffer::ReadOpts {
+        keymap: km,
+        prompt_faces,
+        ..crate::minibuffer::ReadOpts::default()
+    };
+    let answer = ed.read_from_minibuffer(&prompt, opts)?;
+    ed.message(format!("{prompt}{answer}"));
+    Ok(answer)
+}
+
 fn ask_save_buffers(
     ed: &mut Editor,
     all: bool,
@@ -406,17 +437,11 @@ fn ask_save_buffers(
         } else {
             format!("Save file {path} (buffer {})? ", buf.name)
         };
-        let prompt = format!("{q}(y, n, !, ., q, C-r, C-f, d or C-h) ");
         let answer = loop {
-            ed.message_nolog(prompt.clone());
-            let k = ed.read_key(None)?;
-            // A key ends the hint's second.
+            let a = read_save_answer(ed, &q)?;
+            // The hint's second ends with the next question.
             ed.echo.temp_message = None;
-            use crate::key::{Key, KeyCode};
-            let is = |keys: &[&str]| {
-                keys.iter()
-                    .any(|s| crate::key::parse_key(s).is_ok_and(|p| p == k))
-            };
+            let is = |keys: &[&str]| keys.contains(&a.as_str());
             // Keys `query-replace-map` binds to commands run, and the
             // question is asked again.
             let command = SAVE_COMMAND_KEYS
@@ -427,60 +452,60 @@ fn ask_save_buffers(
                 c(ed, PrefixArg::None)?;
                 continue;
             }
-            let a = match (k.code, k.mods.is_empty()) {
-                (KeyCode::Char('y' | 'Y' | ' '), true) => 'y',
-                (KeyCode::Char('n' | 'N'), true)
-                | (KeyCode::Del | KeyCode::Backspace | KeyCode::Delete, true) => 'n',
-                (KeyCode::Char('!'), true) => '!',
-                (KeyCode::Char('.'), true) => '.',
-                (KeyCode::Char('q'), true) | (KeyCode::Ret, true) => 'q',
-                _ if is(&["C-g", "C-]"]) => {
+            match a.as_str() {
+                "y" | "Y" | "SPC" => break 'y',
+                "n" | "N" | "DEL" | "<deletechar>" => break 'n',
+                "!" => break '!',
+                "." => break '.',
+                "q" | "RET" => break 'q',
+                "C-g" | "C-]" => {
                     ed.clear_message();
                     return Err(CmdError::Quit);
                 }
+                // Skip this buffer, marking it unmodified.
+                "M-~" => break '~',
                 // View this buffer, and ask again.
-                _ if k == Key::ctrl('r') => {
+                "C-r" => {
                     crate::commands::windows::display_buffer(ed, b);
-                    continue;
                 }
                 // View this buffer, and quit.
-                _ if k == Key::ctrl('f') => {
+                "C-f" => {
                     *switched = Some(b);
                     ed.clear_message();
                     return Err(CmdError::Quit);
                 }
                 // View the changes, and ask again.
-                (KeyCode::Char('d'), true) => {
+                "d" => {
                     let file = ed.buf(b).file.as_ref().unwrap().path.clone();
                     let dir = ed.cur().default_directory.clone();
                     let d = crate::commands::diff::diff_no_select(ed, &file, b, dir, None)?;
                     crate::commands::windows::display_buffer(ed, d);
-                    continue;
                 }
-                _ if is(&["C-h", "?", "<f1>"]) => {
+                "C-h" | "?" | "<f1>" => {
                     crate::commands::help::show_help(ed, SAVE_HELP);
-                    continue;
                 }
                 _ => {
-                    // The hint shows for a second (`sit-for`), and then the
-                    // question again; a key typed meanwhile answers it.
-                    let hint = "Type C-h for help.";
+                    // query-replace-map's answers that mean nothing here:
+                    // the hint shows for a second (`sit-for`), and then
+                    // the question again.
+                    let hint = "Type C-h for help";
                     ed.message(hint);
                     ed.ding();
                     let until = std::time::Instant::now() + std::time::Duration::from_secs(1);
                     ed.echo.temp_message = Some((hint.to_string(), until));
-                    continue;
                 }
-            };
-            break a;
+            }
         };
-        ed.clear_message();
         match answer {
             'y' => {
                 save_buffer_impl(ed, b)?;
                 done += 1;
             }
             'n' => {}
+            '~' => {
+                ed.buf_mut(b).text.set_modified(false);
+                done += 1;
+            }
             '!' => {
                 save_buffer_impl(ed, b)?;
                 done += 1;

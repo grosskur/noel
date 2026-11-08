@@ -1,4 +1,5 @@
-# ESC in C-x s isn't an answer: it says to type C-h for help
+# ESC y at C-x s's question is M-y, which runs in the minibuffer the
+# question is read in, and the question stays
 --- file t.txt
 one
 --- keys

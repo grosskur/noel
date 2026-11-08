@@ -1449,15 +1449,19 @@ inserts another buffer, `r` renames and `t` toggles truncation.
 
 `C-x C-s`, `C-x C-w`, `C-x s` (`save-some-buffers`, with answers
 `y`/`n`/`!`/`q`/`.`), and exiting with `C-x C-c`. The question also takes
-`d`, which shows the buffer's changes in `*Diff*`, and `C-r`, which shows
-the buffer, both asking again; `C-f`, which quits and shows the buffer;
-`C-h` and `?`, which explain the answers; and, as `map-y-or-n-p` takes
-them from `query-replace-map`, `C-l` and the scrolling keys. What they
-show goes away when the questions are over (`save-window-excursion`),
-but for the selected window's point. Any other key says `Type C-h for
-help.` for a second. Unlike terminal Emacs, whose question reads single
-events, noel takes keys a terminal sends as escape sequences (`<next>`,
-`M-v`, `C-M-v`, `<f1>`) as the keys they are.
+`M-~`, which skips the buffer and marks it unmodified; `d`, which shows
+the buffer's changes in `*Diff*`, and `C-r`, which shows the buffer, both
+asking again; `C-f`, which quits and shows the buffer; `C-h` and `?`,
+which explain the answers; and, as `map-y-or-n-p` takes them from
+`query-replace-map`, `C-l` and the scrolling keys. What they show goes
+away when the questions are over (`save-window-excursion`), but for the
+selected window's point. As in Emacs 31, the question is read in the
+minibuffer (`map-y-or-n-p-map`): a character that isn't an answer says
+`[Type C-h for help]` after it, and other keys do what they do in the
+minibuffer, so `ESC y` is `M-y`. `query-replace-map`'s answers that mean
+nothing here (`e`, `^`, `U`) say `Type C-h for help` for a second. Each
+answer is shown after the question. The terminal's `<escape>` key isn't
+an answer, as noel can't tell it from the `ESC` of a Meta key.
 
 `M-x diff-buffer-with-file` runs `diff -u` on a buffer's file and a copy
 of the buffer, showing the command, the diff and `Diff finished` in

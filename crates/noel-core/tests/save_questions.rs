@@ -2,8 +2,8 @@
 //! and ask again. The terminal oracle can't keep these as cases, as the
 //! question names the file by its full path, which holds the recording's
 //! temporary directory, and the echo area wraps it. The windows above
-//! the echo area are compared with what Emacs 30.1 showed for the same
-//! keys at 80x24, recorded with the terminal oracle.
+//! the echo area are compared with what the oracle Emacs showed for the
+//! same keys at 80x24, recorded with the terminal oracle.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -30,14 +30,19 @@ fn screen(mut h: Harness, keys: &str) -> Vec<String> {
         .collect()
 }
 
-/// Checks the windows (rows 0 to 21) against Emacs's, and that the echo
-/// area asks the question again.
-fn check(rows: &[String], windows: &[&str]) {
-    assert_eq!(&rows[..22], windows, "{}", rows.join("\n"));
-    let echo = format!("{}{}", rows[22].trim_end_matches('\\'), rows[23]);
+/// Checks the windows (the rows above the echo area) against Emacs's,
+/// and that the echo area, the rows below them, asks the question again,
+/// followed by `after`.
+fn check(rows: &[String], windows: &[&str], after: &str) {
+    let n = windows.len();
+    assert_eq!(&rows[..n], windows, "{}", rows.join("\n"));
+    let echo: String = rows[n..].iter().map(|r| r.trim_end_matches('\\')).collect();
+    let echo = echo.trim_end();
     assert!(echo.starts_with("Save file "), "{echo}");
     assert!(
-        echo.ends_with("? (y, n, !, ., q, C-r, C-f, d or C-h)"),
+        echo.ends_with(&format!(
+            "? (y, n, !, ., q, M-~, C-r, C-f, d or C-h){after}"
+        )),
         "{echo}"
     );
 }
@@ -63,24 +68,27 @@ fn help_shows_the_answers_and_asks_again() {
         "RET or q to skip the current and all remaining buffers;",
         "C-g to quit (cancel the whole command);",
         "! to save all remaining buffers;",
+        "M-~ to skip this buffer and mark it unmodified;",
         "C-r to view this buffer;",
         "C-f to view this buffer and quit;",
         "d to view changes in this buffer;",
         "or . (period) to save the current buffer and exit.",
-        "",
         "-UUU:%%- F1  *Help*         All (1,0)      (Help) <time>",
     ]);
-    check(&rows, &want);
+    check(&rows, &want, "");
 }
 
 #[test]
 fn another_key_asks_again_after_its_hint() {
-    let h = Harness::with_size(80, 24).file(&format!("{DIR}/t.txt"), "one\n");
+    // The hint follows the question in the minibuffer, which grows to a
+    // third line for it: a longer directory makes it wrap there, as the
+    // recording's longer temporary directory did.
+    let h = Harness::with_size(80, 24).file(&format!("{DIR}-and-wrap-again/t.txt"), "one\n");
     let rows = screen(h, "x C-x s z");
     let mut want = vec!["xone"];
-    want.extend(blank(20));
+    want.extend(blank(19));
     want.push("-UU-:**- F1  t.txt          All (1,1)      (Text) <time>");
-    check(&rows, &want);
+    check(&rows, &want, "  [Type C-h for help]");
 }
 
 #[test]
@@ -95,7 +103,7 @@ fn c_r_shows_the_buffer_and_asks_again() {
     want.push("xa");
     want.extend(blank(9));
     want.push("-UU-:**- F1  a.txt          All (1,1)      (Text) <time>");
-    check(&rows, &want);
+    check(&rows, &want, "");
 }
 
 #[test]
@@ -103,7 +111,7 @@ fn the_hint_is_logged() {
     let mut h = Harness::with_size(80, 24).file(&format!("{DIR}/t.txt"), "one\n");
     h.type_keys("x C-x s z y");
     let log = h.ed.buf(h.ed.messages).contents();
-    assert!(log.contains("Type C-h for help."), "{log}");
+    assert!(log.contains("Type C-h for help"), "{log}");
 }
 
 #[test]
