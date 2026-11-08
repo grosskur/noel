@@ -1,1 +1,1 @@
-{"file":"declared.ts","mode":"typescript-ts-mode","unavailable":"No items suitable for an index found in this buffer"}
+{"file":"declared.ts","mode":"typescript-ts-mode","index":[{"name":"Namespace","items":[{"name":"NS","pos":79}]},{"name":"Variable","items":[{"name":"declared","pos":8},{"name":"exportedDeclared","pos":47},{"name":"inNamespace","pos":103},{"name":"inGlobal","pos":147},{"name":"inIf","pos":187},{"name":"top","pos":205}]}]}

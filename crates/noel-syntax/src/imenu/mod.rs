@@ -64,13 +64,13 @@ pub fn uses_tree(lang: Option<Lang>) -> bool {
 }
 
 /// The index of `text`, a buffer in `lang` (`None` for text), whose tree
-/// is `tree`.
-pub fn index(lang: Option<Lang>, text: &Text, tree: Option<&Tree>) -> Index {
+/// is `tree`, visiting the file named `file`, if any.
+pub fn index(lang: Option<Lang>, text: &Text, tree: Option<&Tree>, file: Option<&str>) -> Index {
     let s = Structure::new(text, tree, lang);
     let mut entries = match lang {
         Some(Lang::Go) => go::index(&s),
         Some(Lang::Rust) => rust::index(&s),
-        Some(Lang::Bash) => shell::index(&s),
+        Some(Lang::Bash) => shell::index(&s, file),
         Some(Lang::Python) => python::index(&s),
         Some(Lang::C) => c::index(&s),
         Some(Lang::JavaScript) => js::index(&s),

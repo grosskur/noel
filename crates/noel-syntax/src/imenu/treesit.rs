@@ -100,12 +100,34 @@ fn entry(s: &Structure, set: &Setting, t: &Sparse) -> Vec<Entry> {
 // The languages.
 
 /// TypeScript and TSX, as typescript-ts-mode and tsx-ts-mode index them:
-/// functions, the variables of `const` and `let` declarations outside
-/// functions and classes, and classes with their methods. Emacs 30.1's
-/// modes keep only the declarations inside a function or class instead,
-/// the reverse of what they mean to do; noel keeps the others, as later
-/// Emacs does.
+/// namespaces, interfaces, classes, methods, functions, and the variables
+/// of `const`, `let` and `var` declarations outside functions and
+/// classes.
 pub const TYPESCRIPT: &[Setting] = &[
+    Setting {
+        title: Some("Namespace"),
+        types: &["internal_module"],
+        keep: always,
+        name: js_name,
+    },
+    Setting {
+        title: Some("Interface"),
+        types: &["interface_declaration"],
+        keep: always,
+        name: js_name,
+    },
+    Setting {
+        title: Some("Class"),
+        types: &["class_declaration"],
+        keep: always,
+        name: js_name,
+    },
+    Setting {
+        title: Some("Method"),
+        types: &["method_definition"],
+        keep: always,
+        name: js_name,
+    },
     Setting {
         title: Some("Function"),
         types: &["function_declaration"],
@@ -114,21 +136,15 @@ pub const TYPESCRIPT: &[Setting] = &[
     },
     Setting {
         title: Some("Variable"),
-        types: &["lexical_declaration"],
+        types: &["lexical_declaration", "variable_declaration"],
         keep: top_level,
-        name: js_name,
-    },
-    Setting {
-        title: Some("Class"),
-        types: &["class_declaration", "method_definition"],
-        keep: always,
         name: js_name,
     },
 ];
 
 /// A declaration's name: a declaration's first variable's.
 fn js_name(s: &Structure, node: Node) -> Option<String> {
-    if node.kind() == "lexical_declaration" {
+    if matches!(node.kind(), "lexical_declaration" | "variable_declaration") {
         let mut cur = node.walk();
         let decl = node
             .named_children(&mut cur)
