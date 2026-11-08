@@ -628,6 +628,17 @@ static SPECS: &[(&str, &[Attr], &[Clause])] = &[
     ),
     ("next-error", &[Inherit("region")], &[]),
     ("next-error-message", &[Inherit("highlight"), Extend], &[]),
+    // typescript-ts-mode's, for TSX's JSX.
+    (
+        "typescript-ts-jsx-tag-face",
+        &[Inherit("font-lock-function-call-face")],
+        &[],
+    ),
+    (
+        "typescript-ts-jsx-attribute-face",
+        &[Inherit("font-lock-constant-face")],
+        &[],
+    ),
     // markdown-ts-mode's (lisp/textmodes/markdown-ts-mode.el). On a
     // terminal, `fixed-pitch` has no attributes, so the code faces are
     // their font-lock faces, extended.
@@ -995,7 +1006,11 @@ mod tests {
         };
         let f = Faces::new(&caps, Some(true));
         let names = f.names();
-        for face in noel_syntax::ranked::MARKDOWN_FACES {
+        for face in noel_syntax::ranked::MARKDOWN_FACES
+            .iter()
+            .chain(noel_syntax::ranked::FONT_LOCK_FACES)
+            .chain(noel_syntax::ranked::MODE_FACES)
+        {
             assert!(names.contains(face), "{face}");
         }
         let h = f.face("markdown-ts-heading-1");

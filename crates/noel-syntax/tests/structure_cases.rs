@@ -61,13 +61,13 @@ fn python_docstring_is_one_sexp() {
 
 #[test]
 fn template_substitutions_are_code() {
-    // typescript-mode has a template string as one string, so C-M-u from
-    // `${a(|b)}` goes to `(`, then `{`, then the backquote, as here; but
-    // down-list there says it doesn't work in strings, where noel, which
-    // knows `${}` holds code, moves.
+    // The character scan knows `${}` holds code: C-M-u from `${a(|b)}`
+    // goes to `(`, then `{`, then the backquote, and down-list moves there.
+    // (typescript-ts-mode's lists, which the structure test checks, start
+    // the substitution at `$`.)
     let src = "const s = `x ${a(b, [c])} y`;\n";
     let (text, tree) = parse(Some(Lang::TypeScript), src);
-    let s = Structure::new(&text, tree.as_ref(), Some(Lang::TypeScript));
+    let s = Structure::new(&text, tree.as_ref(), Some(Lang::TypeScript)).character_scan();
     let b = at(src, "b", 0);
     assert_eq!(s.context_at(b), Context::Code);
     assert_eq!(s.context_at(at(src, " y", 0)), Context::String);
@@ -248,43 +248,6 @@ fn blink_context() {
     assert_eq!(s.blink_context(6), "foo (");
     assert_eq!(s.blink_context(13), "(x");
     assert_eq!(s.blink_context(34), "  prev line...(");
-}
-
-#[test]
-fn typescript_defuns() {
-    // typescript-mode only knows `function` declarations as defuns (and
-    // its defun commands fail in batch Emacs); typescript-ts-mode has
-    // classes, methods, functions and `const`s. Its mark-defun marks
-    // these same regions; its beginning- and end-of-defun move by its own
-    // rules, where noel uses Emacs's end-of-defun.
-    let src = std::fs::read_to_string(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/structure/typescript.ts"
-    ))
-    .unwrap();
-    let (text, tree) = parse(Some(Lang::TypeScript), &src);
-    let s = Structure::new(&text, tree.as_ref(), Some(Lang::TypeScript));
-    let line = |n: usize| text.line_start(n - 1);
-    // Inside greet: its line; again, the constructor's; then the class.
-    let greet = at(&src, "return `", 0);
-    assert_eq!(s.beginning_of_defun(greet, 1), Some(line(9)));
-    assert_eq!(s.beginning_of_defun(greet, 2), Some(line(5)));
-    assert_eq!(s.beginning_of_defun(greet, 3), Some(line(2)));
-    assert_eq!(s.beginning_of_defun(greet, 4), None);
-    // The interface isn't a defun.
-    assert_eq!(s.beginning_of_defun(line(9), -1), Some(line(18)));
-    assert_eq!(s.end_of_defun(greet, 1), Some(line(12)));
-    assert_eq!(s.end_of_defun(line(18), 1), Some(line(22)));
-    // mark-defun, as typescript-ts-mode marks: the class with its
-    // comment; between methods, the next one with the blank line; on the
-    // interface, the next defun.
-    assert_eq!(s.defun_range(5), Some(0..line(13)));
-    assert_eq!(s.defun_range(line(8)), Some(line(8)..line(12)));
-    assert_eq!(s.defun_range(line(12)), Some(0..line(13)));
-    assert_eq!(s.defun_range(line(15)), Some(line(17)..line(22)));
-    // A `const` inside a function isn't a defun (typescript-ts-mode marks
-    // it alone), or C-M-a would stop at each one.
-    assert_eq!(s.defun_range(line(19) + 4), Some(line(17)..line(22)));
 }
 
 #[test]

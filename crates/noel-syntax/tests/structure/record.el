@@ -49,7 +49,7 @@
   '(("go.go" go-ts-mode)
     ("go-unbalanced.go" go-ts-mode)
     ("rust.rs" rust-ts-mode)
-    ("typescript.ts" typescript-mode)
+    ("typescript.ts" typescript-ts-mode)
     ("javascript.js" js-mode)
     ;; python-mode's and sh-mode's `forward-sexp-function's move over
     ;; statements (`python-nav-forward-sexp', SMIE); noel's sexps are

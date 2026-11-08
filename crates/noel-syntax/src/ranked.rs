@@ -45,6 +45,12 @@ pub const FONT_LOCK_FACES: &[&str] = &[
     "font-lock-misc-punctuation-face",
 ];
 
+/// Other modes' own faces that ranked captures can name.
+pub const MODE_FACES: &[&str] = &[
+    "typescript-ts-jsx-tag-face",
+    "typescript-ts-jsx-attribute-face",
+];
+
 /// markdown-ts-mode's faces.
 pub const MARKDOWN_FACES: &[&str] = &[
     "markdown-ts-delimiter",
@@ -115,6 +121,7 @@ pub(crate) fn parse_rule(name: &str) -> Option<Rule> {
     let face = FONT_LOCK_FACES
         .iter()
         .chain(MARKDOWN_FACES)
+        .chain(MODE_FACES)
         .chain([&NIL])
         .find(|f| **f == name)?;
     let narrow = match parts.next() {

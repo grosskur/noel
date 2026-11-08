@@ -1,4 +1,4 @@
-# A TypeScript file in typescript-mode, highlighted
+# A TypeScript file in typescript-ts-mode, highlighted
 --- file main.ts
 import { readFile } from "fs";
 
@@ -11,7 +11,7 @@ export async function load(path: string): Promise<Item[]> {
   const text = await readFile(path, "utf8");
   return JSON.parse(text) as Item[];
 }
---- mode typescript-mode
+--- mode typescript-ts-mode
 --- keys
 
 --- size 80x24

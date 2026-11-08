@@ -131,8 +131,9 @@ pub fn embedded_query(lang: Lang) -> &'static str {
     }
     match lang {
         Lang::Go => q!("go"),
-        Lang::TypeScript => q!("typescript"),
-        Lang::Tsx => q!("tsx"),
+        // noel's own queries for the ECMAScript languages share a base.
+        Lang::TypeScript => concat!(q!("ecma"), q!("typescript")),
+        Lang::Tsx => concat!(q!("ecma"), q!("typescript"), q!("tsx")),
         Lang::Rust => q!("rust"),
         Lang::Yaml => q!("yaml"),
         Lang::Json => q!("json"),

@@ -30,8 +30,8 @@ const SAMPLES: &[(&str, Lang)] = &[
 /// doesn't regress unnoticed.
 const FLOORS: &[(&str, f64)] = &[
     ("cache.go", 100.0),
-    ("queue.ts", 92.0),
-    ("TaskList.tsx", 90.0),
+    ("queue.ts", 100.0),
+    ("TaskList.tsx", 100.0),
     ("ring.rs", 100.0),
     ("deploy.yaml", 99.5),
     ("fixture.json", 100.0),

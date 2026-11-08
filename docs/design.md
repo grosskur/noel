@@ -1060,8 +1060,8 @@ against tree-sitter 0.27 (§A).
 |---|---|---|---|---|---|
 | Go | `*.go` | `tree-sitter-go` 0.25.0 | crate (`HIGHLIGHTS_QUERY`) | rules, tabs | `goimports` |
 | Go module | `go.mod` | vendored `gomod` | grammar's `queries/` | generic, tabs | none |
-| TypeScript | `*.ts` | `tree-sitter-typescript` 0.23.2 (`LANGUAGE_TYPESCRIPT`) | TS **+ JavaScript** queries concatenated | rules, 2 | `dprint fmt --stdin FILE` |
-| TSX | `*.tsx` | same (`LANGUAGE_TSX`) | TS + JS + JSX queries | same | same |
+| TypeScript | `*.ts` | `tree-sitter-typescript` 0.23.2 (`LANGUAGE_TYPESCRIPT`) | noel's own: ECMAScript's, then TypeScript's | rules, 2 | `dprint fmt --stdin FILE` |
+| TSX | `*.tsx` | same (`LANGUAGE_TSX`) | noel's own: ECMAScript's, TypeScript's, then JSX's | same | same |
 | Rust | `*.rs` | `tree-sitter-rust` 0.24.2 | crate | rules, 4 | none (optional `rustfmt`) |
 | YAML | `*.yml`, `*.yaml` | `tree-sitter-yaml` 0.7.2 | crate | cycling (§15.5), 2 | none |
 | JSON | `*.json` | `tree-sitter-json` 0.24.8 | crate | rules, 2 | none |
@@ -1200,8 +1200,8 @@ Initial table, aiming to look like the author's current Emacs:
 | `function.macro` | `font-lock-preprocessor-face` |
 | `error` (ERROR nodes) | none (no squiggles in v1) |
 
-**Languages whose Emacs mode is a tree-sitter one** (`json-ts-mode` so
-far, Markdown below) have a query of noel's own, written against the
+**Languages whose Emacs mode is a tree-sitter one** (JSON, Rust, Go,
+TypeScript and TSX so far, and Markdown below) have a query of noel's own, written against the
 grammar's node types to give the faces the oracle shows, and their
 captures name a rank and a face, `@r1.font-lock-keyword-face`, rather
 than the table's names. A character shows the face of the lowest rank over
@@ -1335,7 +1335,7 @@ formatter-clean code, reindenting every line must change nothing.
 - **Defuns** (`C-M-a`, `C-M-e`, `C-M-h`): per-language node types (Go
   `function_declaration` and `method_declaration`, Rust `function_item` and
   `impl_item`, and so on).
-- **In tree-sitter modes** (JSON, Rust and Go so far), sexps and defuns move as
+- **In tree-sitter modes** (JSON, Rust, Go, TypeScript and TSX so far), sexps and defuns move as
   treesit's commands do (`crates/noel-syntax/src/structure/treesit.rs`):
   - Each language names the node kinds that are its lists and defuns,
     noel's own kinds, checked against the oracle's recordings.

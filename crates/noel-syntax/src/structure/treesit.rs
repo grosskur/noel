@@ -81,12 +81,54 @@ const GO: Things = Things {
     },
 };
 
+/// TypeScript's and TSX's defuns: functions, classes, methods,
+/// interfaces, namespaces, and declarations of a function.
+fn ts_defun(n: Node) -> bool {
+    match n.kind() {
+        "function_declaration"
+        | "class_declaration"
+        | "method_definition"
+        | "interface_declaration"
+        | "internal_module" => true,
+        "lexical_declaration" => {
+            let mut c = n.walk();
+            n.named_children(&mut c).any(|d| {
+                d.kind() == "variable_declarator"
+                    && d.child_by_field_name("value").is_some_and(|v| {
+                        matches!(v.kind(), "arrow_function" | "function_expression")
+                    })
+            })
+        }
+        _ => false,
+    }
+}
+
+const TYPESCRIPT: Things = Things {
+    // Not an interface's body, as typescript-ts-mode has it.
+    list: |n| {
+        (bracketed(n) && n.kind() != "interface_body")
+            || kind_in(
+                n,
+                &[
+                    "regex",
+                    "template_string",
+                    "template_substitution",
+                    "type_arguments",
+                    "type_parameters",
+                ],
+            )
+    },
+    sexp_default: never,
+    defun: ts_defun,
+};
+
 /// The kinds `lang`'s motion goes by, if it follows a tree-sitter mode.
 pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
     match lang? {
         Lang::Json => Some(&JSON),
         Lang::Rust => Some(&RUST),
         Lang::Go => Some(&GO),
+        Lang::TypeScript | Lang::Tsx => Some(&TYPESCRIPT),
         _ => None,
     }
 }

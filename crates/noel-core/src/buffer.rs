@@ -159,7 +159,8 @@ fn lang_mode_command(l: noel_syntax::Lang) -> &'static str {
     use noel_syntax::Lang::*;
     match l {
         Go => "go-ts-mode",
-        TypeScript | Tsx => "typescript-mode",
+        TypeScript => "typescript-ts-mode",
+        Tsx => "tsx-ts-mode",
         Rust => "rust-ts-mode",
         Yaml => "yaml-mode",
         Json => "json-ts-mode",

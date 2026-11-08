@@ -47,14 +47,6 @@ const DEFUN_CMDS: &[&str] = &["bod1", "bod2", "bod-1", "eod1", "eod2", "eod-1", 
 /// Commands not compared for a sample, and why.
 const SKIP: &[(&str, &[&str], &str)] = &[
     (
-        "typescript.ts",
-        DEFUN_CMDS,
-        "typescript-mode's defun commands only know `function` \
-         declarations, and fail on this sample; noel's defuns follow \
-         typescript-ts-mode: classes, methods, interfaces, top-level \
-         declarations",
-    ),
-    (
         "javascript.js",
         DEFUN_CMDS,
         "js-mode's defun commands only know `function` declarations; \
