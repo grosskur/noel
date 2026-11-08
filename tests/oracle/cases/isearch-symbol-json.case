@@ -1,4 +1,4 @@
-# M-s _ in json-mode: foo-bar is one symbol
+# M-s _ in json-ts-mode, where - is punctuation: foo-bar is no symbol
 --- file t.json
 {"foo-bar": 1, "foo bar": 2}
 --- mode json-ts-mode
