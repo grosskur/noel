@@ -392,7 +392,6 @@ sync-queries mode="write":
         "diff tree-sitter-diff:queries/highlights.scm"
         "go tree-sitter-go:queries/highlights.scm"
         "javascript tree-sitter-javascript:queries/highlights.scm tree-sitter-javascript:queries/highlights-jsx.scm tree-sitter-javascript:queries/highlights-params.scm"
-        "json tree-sitter-json:queries/highlights.scm"
         "make tree-sitter-make:queries/highlights.scm"
         "proto tree-sitter-proto:queries/highlights.scm"
         "python tree-sitter-python:queries/highlights.scm"

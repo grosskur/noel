@@ -56,10 +56,7 @@ affects editing."
     ('typescript-mode (setq typescript-indent-level 2))
     ('yaml-mode (define-key yaml-mode-map "\C-m" #'newline-and-indent))
     ('protobuf-mode
-     (c-add-style "my-style" '((c-basic-offset . 2) (indent-tabs-mode . nil)) t))
-    ('json-mode
-     (setq-local js-indent-level 2)
-     (setq tab-width 2))))
+     (c-add-style "my-style" '((c-basic-offset . 2) (indent-tabs-mode . nil)) t))))
 
 (defun author-enable-mode (mode)
   "Turn on MODE in the current buffer as the author's Emacs does."
@@ -79,8 +76,9 @@ affects editing."
     ("\\.yaml\\'" . yaml-mode)
     ("\\.proto\\'" . protobuf-mode)
     ("\\.tf\\(vars\\)?\\'" . terraform-mode)
-    ("\\.json\\'" . json-mode)
-    ("\\.rs\\'" . rust-mode))
+    ("\\.rs\\'" . rust-mode)
+    ;; The tree-sitter modes treesit-auto picks.
+    ("\\.json\\'" . json-ts-mode))
   "The file names the author's modes take, before Emacs's own.")
 
 (defun author-set-mode-for-file ()

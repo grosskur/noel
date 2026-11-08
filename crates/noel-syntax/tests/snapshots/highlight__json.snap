@@ -2,274 +2,318 @@
 source: crates/noel-syntax/tests/highlight.rs
 expression: "render(\"fixture.json\", Lang::Json)"
 ---
-legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face
+legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face B=bracket-face x=comment-delimiter-face D=delimiter-face m=doc-markup-face F=function-call-face M=misc-punctuation-face N=negation-char-face o=operator-face y=property-name-face Y=property-use-face P=punctuation-face V=variable-use-face w=warning-face
 {
+B
   "version": 3,
-  kkkkkkkkk  C
+  YYYYYYYYYD nD
   "generatedAt": "2026-10-20T14:03:11Z",
-  kkkkkkkkkkkkk  ssssssssssssssssssssss
+  YYYYYYYYYYYYYD ssssssssssssssssssssssD
   "project": {
-  kkkkkkkkk
+  YYYYYYYYYD B
     "id": "proj_7f3a91",
-    kkkk  sssssssssssss
+    YYYYD sssssssssssssD
     "name": "Storage sync",
-    kkkkkk  ssssssssssssss
+    YYYYYYD ssssssssssssssD
     "archived": false,
-    kkkkkkkkkk  CCCCC
+    YYYYYYYYYYD CCCCCD
     "owner": null,
-    kkkkkkk  CCCC
+    YYYYYYYD CCCCD
     "settings": {
-    kkkkkkkkkk
+    YYYYYYYYYYD B
       "retention_days": 30,
-      kkkkkkkkkkkkkkkk  CC
+      YYYYYYYYYYYYYYYYD nnD
       "replication": 2.5,
-      kkkkkkkkkkkkk  CCC
+      YYYYYYYYYYYYYD nnnD
       "regions": ["us-east-1", "eu-west-1"],
-      kkkkkkkkk   sssssssssss  sssssssssss
+      YYYYYYYYYD BsssssssssssD sssssssssssBD
       "notify": {
-      kkkkkkkk
+      YYYYYYYYD B
         "email": true,
-        kkkkkkk  CCCC
+        YYYYYYYD CCCCD
         "slack": "#storage-alerts",
-        kkkkkkk  sssssssssssssssss
+        YYYYYYYD sssssssssssssssssD
         "threshold": -0.75
-        kkkkkkkkkkk  CCCCC
+        YYYYYYYYYYYD nnnnn
       }
+      B
     }
+    B
   },
+  BD
   "tasks": [
-  kkkkkkk
+  YYYYYYYD B
     {
+    B
       "id": 101,
-      kkkk  CCC
+      YYYYD nnnD
       "title": "Rotate \"primary\" credentials",
-      kkkkkkk  ssssssssssssssssssssssssssssssss
+      YYYYYYYD sssssssseessssssseesssssssssssssD
       "done": false,
-      kkkkkk  CCCCC
+      YYYYYYD CCCCCD
       "tags": ["security", "ops"],
-      kkkkkk   ssssssssss  sssss
+      YYYYYYD BssssssssssD sssssBD
       "estimate": 3,
-      kkkkkkkkkk  C
+      YYYYYYYYYYD nD
       "assignee": {
-      kkkkkkkkkk
+      YYYYYYYYYYD B
         "login": "mira",
-        kkkkkkk  ssssss
+        YYYYYYYD ssssssD
         "displayName": "Mira Okafor"
-        kkkkkkkkkkkkk  sssssssssssss
+        YYYYYYYYYYYYYD sssssssssssss
       }
+      B
     },
+    BD
     {
+    B
       "id": 102,
-      kkkk  CCC
+      YYYYD nnnD
       "title": "Backfill C:\\data\\archive into cold storage",
-      kkkkkkk  ssssssssssssssssssssssssssssssssssssssssssssss
+      YYYYYYYD sssssssssssseesssseessssssssssssssssssssssssssD
       "done": true,
-      kkkkkk  CCCC
+      YYYYYYD CCCCD
       "tags": [],
-      kkkkkk
+      YYYYYYD BBD
       "estimate": 8,
-      kkkkkkkkkk  C
+      YYYYYYYYYYD nD
       "assignee": null
-      kkkkkkkkkk  CCCC
+      YYYYYYYYYYD CCCC
     },
+    BD
     {
+    B
       "id": 103,
-      kkkk  CCC
+      YYYYD nnnD
       "title": "Investigate p99 latency regression",
-      kkkkkkk  ssssssssssssssssssssssssssssssssssss
+      YYYYYYYD ssssssssssssssssssssssssssssssssssssD
       "done": false,
-      kkkkkk  CCCCC
+      YYYYYYD CCCCCD
       "tags": ["perf"],
-      kkkkkk   ssssss
+      YYYYYYD BssssssBD
       "estimate": 1.5e1,
-      kkkkkkkkkk  CCCCC
+      YYYYYYYYYYD nnnnnD
       "assignee": {
-      kkkkkkkkkk
+      YYYYYYYYYYD B
         "login": "dev",
-        kkkkkkk  sssss
+        YYYYYYYD sssssD
         "displayName": "Dev Patel"
-        kkkkkkkkkkkkk  sssssssssss
+        YYYYYYYYYYYYYD sssssssssss
       },
+      BD
       "notes": "Line one\nLine two\ttabbed \u00e9"
-      kkkkkkk  sssssssssssssssssssssssssssssssssss
+      YYYYYYYD ssssssssseesssssssseessssssseesssss
     }
+    B
   ],
+  BD
   "metrics": {
-  kkkkkkkkk
+  YYYYYYYYYD B
     "requests": {
-    kkkkkkkkkk
+    YYYYYYYYYYD B
       "total": 1834020,
-      kkkkkkk  CCCCCCC
+      YYYYYYYD nnnnnnnD
       "errors": 112,
-      kkkkkkkk  CCC
+      YYYYYYYYD nnnD
       "latency_ms": {
-      kkkkkkkkkkkk
+      YYYYYYYYYYYYD B
         "p50": 12.4,
-        kkkkk  CCCC
+        YYYYYD nnnnD
         "p90": 48.0,
-        kkkkk  CCCC
+        YYYYYD nnnnD
         "p99": 310.25
-        kkkkk  CCCCCC
+        YYYYYD nnnnnn
       }
+      B
     },
+    BD
     "storage": {
-    kkkkkkkkk
+    YYYYYYYYYD B
       "bytes": 8.1e12,
-      kkkkkkk  CCCCCC
+      YYYYYYYD nnnnnnD
       "objects": 4400213,
-      kkkkkkkkk  CCCCCCC
+      YYYYYYYYYD nnnnnnnD
       "growth": [
-      kkkkkkkk
+      YYYYYYYYD B
         { "month": "2026-07", "bytes": 7.2e12 },
-          kkkkkkk  sssssssss  kkkkkkk  CCCCCC
+        B YYYYYYYD sssssssssD YYYYYYYD nnnnnn BD
         { "month": "2026-08", "bytes": 7.6e12 },
-          kkkkkkk  sssssssss  kkkkkkk  CCCCCC
+        B YYYYYYYD sssssssssD YYYYYYYD nnnnnn BD
         { "month": "2026-09", "bytes": 7.9e12 }
-          kkkkkkk  sssssssss  kkkkkkk  CCCCCC
+        B YYYYYYYD sssssssssD YYYYYYYD nnnnnn B
       ]
+      B
     }
+    B
   },
+  BD
   "webhooks": [
-  kkkkkkkkkk
+  YYYYYYYYYYD B
     {
+    B
       "url": "https://hooks.example.com/storage",
-      kkkkk  sssssssssssssssssssssssssssssssssss
+      YYYYYD sssssssssssssssssssssssssssssssssssD
       "events": ["task.created", "task.closed"],
-      kkkkkkkk   ssssssssssssss  sssssssssssss
+      YYYYYYYYD BssssssssssssssD sssssssssssssBD
       "secret": "whsec_0123456789abcdef",
-      kkkkkkkk  ssssssssssssssssssssssss
+      YYYYYYYYD ssssssssssssssssssssssssD
       "active": true,
-      kkkkkkkk  CCCC
+      YYYYYYYYD CCCCD
       "retries": {
-      kkkkkkkkk
+      YYYYYYYYYD B
         "max": 5,
-        kkkkk  C
+        YYYYYD nD
         "backoffSeconds": [1, 5, 30, 120, 600]
-        kkkkkkkkkkkkkkkk   C  C  CC  CCC  CCC
+        YYYYYYYYYYYYYYYYD BnD nD nnD nnnD nnnB
       }
+      B
     },
+    BD
     {
+    B
       "url": "https://ci.example.com/hooks/42",
-      kkkkk  sssssssssssssssssssssssssssssssss
+      YYYYYD sssssssssssssssssssssssssssssssssD
       "events": ["*"],
-      kkkkkkkk   sss
+      YYYYYYYYD BsssBD
       "secret": null,
-      kkkkkkkk  CCCC
+      YYYYYYYYD CCCCD
       "active": false,
-      kkkkkkkk  CCCCC
+      YYYYYYYYD CCCCCD
       "retries": {
-      kkkkkkkkk
+      YYYYYYYYYD B
         "max": 0,
-        kkkkk  C
+        YYYYYD nD
         "backoffSeconds": []
-        kkkkkkkkkkkkkkkk
+        YYYYYYYYYYYYYYYYD BB
       }
+      B
     }
+    B
   ],
+  BD
   "members": [
-  kkkkkkkkk
+  YYYYYYYYYD B
     {
+    B
       "login": "mira",
-      kkkkkkk  ssssss
+      YYYYYYYD ssssssD
       "role": "admin",
-      kkkkkk  sssssss
+      YYYYYYD sssssssD
       "since": "2024-02-11",
-      kkkkkkk  ssssssssssss
+      YYYYYYYD ssssssssssssD
       "permissions": {
-      kkkkkkkkkkkkk
+      YYYYYYYYYYYYYD B
         "read": true,
-        kkkkkk  CCCC
+        YYYYYYD CCCCD
         "write": true,
-        kkkkkkk  CCCC
+        YYYYYYYD CCCCD
         "admin": true
-        kkkkkkk  CCCC
+        YYYYYYYD CCCC
       }
+      B
     },
+    BD
     {
+    B
       "login": "dev",
-      kkkkkkk  sssss
+      YYYYYYYD sssssD
       "role": "member",
-      kkkkkk  ssssssss
+      YYYYYYD ssssssssD
       "since": "2025-06-30",
-      kkkkkkk  ssssssssssss
+      YYYYYYYD ssssssssssssD
       "permissions": {
-      kkkkkkkkkkkkk
+      YYYYYYYYYYYYYD B
         "read": true,
-        kkkkkk  CCCC
+        YYYYYYD CCCCD
         "write": true,
-        kkkkkkk  CCCC
+        YYYYYYYD CCCCD
         "admin": false
-        kkkkkkk  CCCCC
+        YYYYYYYD CCCCC
       }
+      B
     },
+    BD
     {
+    B
       "login": "ops-bot",
-      kkkkkkk  sssssssss
+      YYYYYYYD sssssssssD
       "role": "service",
-      kkkkkk  sssssssss
+      YYYYYYD sssssssssD
       "since": "2025-01-01",
-      kkkkkkk  ssssssssssss
+      YYYYYYYD ssssssssssssD
       "permissions": {
-      kkkkkkkkkkkkk
+      YYYYYYYYYYYYYD B
         "read": true,
-        kkkkkk  CCCC
+        YYYYYYD CCCCD
         "write": false,
-        kkkkkkk  CCCCC
+        YYYYYYYD CCCCCD
         "admin": false
-        kkkkkkk  CCCCC
+        YYYYYYYD CCCCC
       }
+      B
     }
+    B
   ],
+  BD
   "labels": {
-  kkkkkkkk
+  YYYYYYYYD B
     "env": "production",
-    kkkkk  ssssssssssss
+    YYYYYD ssssssssssssD
     "cost-center": "4410",
-    kkkkkkkkkkkkk  ssssss
+    YYYYYYYYYYYYYD ssssssD
     "tier": "gold"
-    kkkkkk  ssssss
+    YYYYYYD ssssss
   },
+  BD
   "limits": {
-  kkkkkkkk
+  YYYYYYYYD B
     "maxTasks": 10000,
-    kkkkkkkkkk  CCCCC
+    YYYYYYYYYYD nnnnnD
     "maxMembers": 50,
-    kkkkkkkkkkkk  CC
+    YYYYYYYYYYYYD nnD
     "maxWebhooks": 10,
-    kkkkkkkkkkkkk  CC
+    YYYYYYYYYYYYYD nnD
     "rateLimit": {
-    kkkkkkkkkkk
+    YYYYYYYYYYYD B
       "perMinute": 600,
-      kkkkkkkkkkk  CCC
+      YYYYYYYYYYYD nnnD
       "burst": 100
-      kkkkkkk  CCC
+      YYYYYYYD nnn
     }
+    B
   },
+  BD
   "audit": [
-  kkkkkkk
+  YYYYYYYD B
     {
+    B
       "at": "2026-10-19T08:00:00Z",
-      kkkk  ssssssssssssssssssssss
+      YYYYD ssssssssssssssssssssssD
       "actor": "mira",
-      kkkkkkk  ssssss
+      YYYYYYYD ssssssD
       "action": "settings.update",
-      kkkkkkkk  sssssssssssssssss
+      YYYYYYYYD sssssssssssssssssD
       "diff": { "retention_days": [14, 30] }
-      kkkkkk    kkkkkkkkkkkkkkkk   CC  CC
+      YYYYYYD B YYYYYYYYYYYYYYYYD BnnD nnB B
     },
+    BD
     {
+    B
       "at": "2026-10-19T09:30:12Z",
-      kkkk  ssssssssssssssssssssss
+      YYYYD ssssssssssssssssssssssD
       "actor": "ops-bot",
-      kkkkkkk  sssssssss
+      YYYYYYYD sssssssssD
       "action": "webhook.disable",
-      kkkkkkkk  sssssssssssssssss
+      YYYYYYYYD sssssssssssssssssD
       "diff": { "active": [true, false] }
-      kkkkkk    kkkkkkkk   CCCC  CCCCC
+      YYYYYYD B YYYYYYYYD BCCCCD CCCCCB B
     }
+    B
   ],
+  BD
   "empty": {},
-  kkkkkkk
+  YYYYYYYD BBD
   "matrix": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
-  kkkkkkkk    C  C  C    C  C  C    C  C  C
+  YYYYYYYYD BBnD nD nBD BnD nD nBD BnD nD nBB
 }
+B

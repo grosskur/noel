@@ -34,7 +34,7 @@ const FLOORS: &[(&str, f64)] = &[
     ("TaskList.tsx", 90.0),
     ("ring.rs", 97.0),
     ("deploy.yaml", 99.5),
-    ("fixture.json", 99.5),
+    ("fixture.json", 100.0),
     ("schema.sql", 93.0),
     ("inventory.proto", 92.0),
     ("main.tf", 98.0),
@@ -289,6 +289,20 @@ const LETTERS: &[(&str, char)] = &[
     ("font-lock-string-face", 's'),
     ("font-lock-type-face", 't'),
     ("font-lock-variable-name-face", 'v'),
+    // The faces of Emacs's tree-sitter modes.
+    ("font-lock-bracket-face", 'B'),
+    ("font-lock-comment-delimiter-face", 'x'),
+    ("font-lock-delimiter-face", 'D'),
+    ("font-lock-doc-markup-face", 'm'),
+    ("font-lock-function-call-face", 'F'),
+    ("font-lock-misc-punctuation-face", 'M'),
+    ("font-lock-negation-char-face", 'N'),
+    ("font-lock-operator-face", 'o'),
+    ("font-lock-property-name-face", 'y'),
+    ("font-lock-property-use-face", 'Y'),
+    ("font-lock-punctuation-face", 'P'),
+    ("font-lock-variable-use-face", 'V'),
+    ("font-lock-warning-face", 'w'),
 ];
 
 /// Each line of the sample, followed by a line of face letters under it

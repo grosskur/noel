@@ -1,6 +1,6 @@
 # M-s _ in json-mode: foo-bar is one symbol
 --- file t.json
 {"foo-bar": 1, "foo bar": 2}
---- mode json-mode
+--- mode json-ts-mode
 --- keys
 M-s _ foo SPC bar RET

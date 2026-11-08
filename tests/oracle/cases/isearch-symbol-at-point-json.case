@@ -1,6 +1,6 @@
 # M-s . on a JSON key with a dash
 --- file t.json
 {"a-b": 1, "a": 2, "b": "a-b", "c": "x/a-b.y"}
---- mode json-mode
+--- mode json-ts-mode
 --- keys
 C-f C-f C-f M-s . C-s C-s RET

@@ -2,7 +2,7 @@
 source: crates/noel-syntax/tests/highlight.rs
 expression: "render(\"main.tf\", Lang::Terraform)"
 ---
-legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face
+legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face B=bracket-face x=comment-delimiter-face D=delimiter-face m=doc-markup-face F=function-call-face M=misc-punctuation-face N=negation-char-face o=operator-face y=property-name-face Y=property-use-face P=punctuation-face V=variable-use-face w=warning-face
 # Storage sync worker: bucket, queue and service.
 ccccccccccccccccccccccccccccccccccccccccccccccccc
 terraform {

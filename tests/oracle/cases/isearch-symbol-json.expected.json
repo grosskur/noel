@@ -1,7 +1,7 @@
 {
   "buffer": "t.json",
   "text": "{\"foo-bar\": 1, \"foo bar\": 2}\n",
-  "point": 24,
+  "point": 10,
   "mark": 1,
   "mark_active": false,
   "modified": false,

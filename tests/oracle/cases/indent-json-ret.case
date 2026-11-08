@@ -2,6 +2,6 @@
 --- file a.json
 {<point>
 }
---- mode json-mode
+--- mode json-ts-mode
 --- keys
 RET " a " : SPC [ RET 1 RET ] RET

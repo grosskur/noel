@@ -1200,6 +1200,16 @@ Initial table, aiming to look like the author's current Emacs:
 | `function.macro` | `font-lock-preprocessor-face` |
 | `error` (ERROR nodes) | none (no squiggles in v1) |
 
+**Languages whose Emacs mode is a tree-sitter one** (`json-ts-mode` so
+far, Markdown below) have a query of noel's own, written against the
+grammar's node types to give the faces the oracle shows, and their
+captures name a rank and a face, `@r1.font-lock-keyword-face`, rather
+than the table's names. A character shows the face of the lowest rank over
+it, and of the outermost node within a rank, so a JSON key's face hides
+the escapes in it (`crates/noel-syntax/src/ranked.rs`). They use the
+faces of Emacs's tree-sitter modes too: `font-lock-property-use-face`,
+`font-lock-bracket-face`, `font-lock-delimiter-face` and the rest.
+
 **Markdown** is highlighted as Emacs's `markdown-ts-mode` fontifies it,
 with its `markdown-ts-*` faces (headings bold in the function-name
 color, markup in `shadow`, code in the constant color, links in `link`).
@@ -1235,7 +1245,7 @@ description after their language.
 
 `RET` inserts a newline and indents the new line (`electric-indent-mode`).
 Where the Emacs mode's indentation function can reindent (go-mode and
-its go-dot-mod-mode, rust-mode, js-mode, typescript-mode, json-mode,
+its go-dot-mod-mode, rust-mode, js-mode, typescript-mode, json-ts-mode,
 sh-mode, hcl-mode and terraform-mode), `RET` first reindents the line it
 ends; python-mode and CC Mode set `electric-indent-inhibit`, and the
 others use `indent-relative`, so they don't. `C-j` inserts a newline without
