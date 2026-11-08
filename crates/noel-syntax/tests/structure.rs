@@ -147,14 +147,6 @@ const DEVIATIONS: &[Deviation] = &[
         266,
         GO_RAW_STRING,
     ),
-    dev(
-        "rust.rs",
-        &["fs1", "fs-1", "fs2", "fs-2", "ul-1"],
-        355,
-        366,
-        "rust-ts-mode's syntax table starts a raw string at its quote, so \
-         `r` is a symbol of its own; noel moves over `r\"...\"` as one string",
-    ),
     dev("go.go", &["paren"], 193, 193, BRACKET_IN_STRING),
     dev("go.go", &["paren"], 216, 216, BRACKET_IN_STRING),
     dev("go.go", &["paren", "blink"], 245, 245, BRACKET_IN_STRING),

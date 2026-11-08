@@ -23,4 +23,5 @@ impl Point {
 fn main() {
     let v = vec![1, 2, 3];
     println!("{:?} {}", v, r"a)b");
+    let w = [br"xy", b"z", b'c'];
 }

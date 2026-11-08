@@ -113,7 +113,10 @@ impl<'a> Structure<'a> {
     /// and its extent.
     pub fn literal_at(&self, pos: usize) -> Option<(Context, Range<usize>)> {
         match self.enclosing(pos)? {
-            (n, Enclosing::String) => Some((Context::String, n.byte_range())),
+            (n, Enclosing::String) => {
+                let start = self.string_prefix_end(n).unwrap_or(n.start_byte());
+                Some((Context::String, start..n.end_byte()))
+            }
             (n, Enclosing::Comment) => Some((Context::Comment, n.byte_range())),
             _ => None,
         }
@@ -321,7 +324,8 @@ impl<'a> Structure<'a> {
     }
 
     /// Where `up_list` leaves string `s`, going backward (negative `inc`)
-    /// or forward: at its opening quote or past its closing one. A
+    /// or forward: at its opening quote (after a Rust string's `r`) or past
+    /// its closing one. A
     /// heredoc's body, which has no quotes, is left backward at the newline
     /// before its first line (a `<<-` body starts after its tabs), where
     /// Emacs puts the string's fence, and forward past the newline after
@@ -329,7 +333,7 @@ impl<'a> Structure<'a> {
     fn out_of_string(&self, s: Node, inc: i64) -> usize {
         if !syntax::heredoc_body(s) {
             return if inc < 0 {
-                s.start_byte()
+                self.string_prefix_end(s).unwrap_or(s.start_byte())
             } else {
                 s.end_byte()
             };

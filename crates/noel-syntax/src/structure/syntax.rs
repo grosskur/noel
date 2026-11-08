@@ -358,6 +358,24 @@ impl<'a> Structure<'a> {
     }
 
     /// The text of a string or comment without its delimiters.
+    /// Where the letters before a Rust string's quote end (`r"`, `b'`,
+    /// `br#"`), if it has any: rust-ts-mode's syntax table makes them a
+    /// symbol of their own, its string starting at the quote. A `#` is a
+    /// prefix there, so the string noel takes from it on is Emacs's too.
+    pub(super) fn string_prefix_end(&self, n: Node) -> Option<usize> {
+        let (_, kinds) = self.syntax()?;
+        if self.lang != Some(Lang::Rust) || !kinds.string(n) {
+            return None;
+        }
+        let start = n.start_byte();
+        let letters = self
+            .text
+            .chars_from(start)
+            .take_while(|&(p, c)| p < n.end_byte() && c.is_ascii_alphabetic())
+            .count();
+        (letters > 0).then_some(start + letters)
+    }
+
     pub(super) fn inside(&self, n: Node, comment: bool) -> Range<usize> {
         let (start, end) = (n.start_byte(), n.end_byte());
         let text = self.text;
@@ -507,6 +525,11 @@ impl<'s, 't> Units<'s, 't> {
             u.seek(node, pos);
         }
         u
+    }
+
+    /// [`Structure::string_prefix_end`].
+    fn string_prefix_end(&self, n: Node) -> Option<usize> {
+        self.st.string_prefix_end(n)
     }
 
     /// Leaves of the walk: tokens, strings and comments.
@@ -699,6 +722,15 @@ impl Units<'_, '_> {
                     self.descend();
                     continue;
                 }
+                // A string's letter prefix first, then the rest of it.
+                if let Some(q) = self.string_prefix_end(n)
+                    && self.pos < q
+                {
+                    let e = q.min(self.hi);
+                    let u = Unit::Chars(self.pos, e);
+                    self.pos = e;
+                    return Some(u);
+                }
                 let end = self.unit_end(n).min(self.hi);
                 let u = self.unit(n, self.pos, end);
                 self.pos = end;
@@ -729,6 +761,18 @@ impl Units<'_, '_> {
                     continue;
                 }
                 let start = n.start_byte().max(self.lo);
+                if let Some(q) = self.string_prefix_end(n) {
+                    if self.pos > q {
+                        let s = q.max(self.lo);
+                        let u = Unit::Atom(s, self.pos);
+                        self.pos = s;
+                        return Some(u);
+                    }
+                    let u = Unit::Chars(start, self.pos);
+                    self.pos = start;
+                    self.advance();
+                    return Some(u);
+                }
                 let u = self.unit(n, start, self.pos);
                 self.pos = start;
                 self.advance();
