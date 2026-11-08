@@ -29,7 +29,13 @@ pub struct Things {
     /// Whether a defun motion steps over a `;` after the defun, as
     /// c-ts-mode's does after `struct s { ... };`.
     pub defun_semicolon: bool,
+    /// Sexps, where `C-M-f` moves over them rather than over lists, as
+    /// python-ts-mode's does, and the text it scans by characters inside.
+    pub sexp: Option<(Pred, Pred)>,
 }
+
+/// Whether a node is of a kind.
+pub type Pred = fn(Node) -> bool;
 
 fn never(_: Node) -> bool {
     false
@@ -44,6 +50,7 @@ const JSON: Things = Things {
     sexp_default: never,
     sexp_lists: true,
     defun_semicolon: false,
+    sexp: None,
     defun: |n| kind_in(n, &["pair", "object"]),
 };
 
@@ -68,6 +75,7 @@ const RUST: Things = Things {
     sexp_default: never,
     sexp_lists: true,
     defun_semicolon: false,
+    sexp: None,
     defun: |n| {
         kind_in(
             n,
@@ -81,6 +89,7 @@ const GO: Things = Things {
     sexp_default: never,
     sexp_lists: true,
     defun_semicolon: false,
+    sexp: None,
     defun: |n| {
         kind_in(
             n,
@@ -136,6 +145,7 @@ const TYPESCRIPT: Things = Things {
     sexp_default: never,
     sexp_lists: true,
     defun_semicolon: false,
+    sexp: None,
     defun: ts_defun,
 };
 
@@ -157,6 +167,7 @@ const JAVASCRIPT: Things = Things {
     sexp_default: never,
     sexp_lists: true,
     defun_semicolon: false,
+    sexp: None,
     // Every declaration of a variable, not only a function's.
     defun: |n| {
         kind_in(
@@ -178,6 +189,7 @@ const YAML: Things = Things {
     sexp_default: never,
     sexp_lists: false,
     defun_semicolon: false,
+    sexp: None,
     // A document's own keys, not the ones nested in them.
     defun: |n| {
         n.kind() == "block_mapping_pair"
@@ -193,6 +205,7 @@ const TOML: Things = Things {
     sexp_default: never,
     sexp_lists: true,
     defun_semicolon: false,
+    sexp: None,
     defun: |n| kind_in(n, &["table", "table_array_element", "inline_table"]),
 };
 
@@ -215,6 +228,7 @@ const BASH: Things = Things {
     sexp_default: never,
     sexp_lists: true,
     defun_semicolon: false,
+    sexp: None,
     defun: |n| n.kind() == "function_definition",
 };
 
@@ -224,6 +238,7 @@ const C: Things = Things {
     sexp_default: never,
     sexp_lists: true,
     defun_semicolon: true,
+    sexp: None,
     // Functions, and structs, unions and enums with their bodies.
     defun: |n| match n.kind() {
         "function_definition" => true,
@@ -233,6 +248,49 @@ const C: Things = Things {
         _ => false,
     },
 };
+
+const PYTHON: Things = Things {
+    list: bracketed,
+    sexp_default: never,
+    sexp_lists: false,
+    defun_semicolon: false,
+    defun: |n| kind_in(n, &["function_definition", "class_definition"]),
+    // Every node but brackets, commas, blocks and comments, keywords and
+    // operators included; strings and comments are text.
+    sexp: Some((
+        |n| {
+            !kind_in(
+                n,
+                &[
+                    "(", ")", "[", "]", "{", "}", ",", "block", "comment", "module",
+                ],
+            )
+        },
+        |n| {
+            kind_in(
+                n,
+                &[
+                    "comment",
+                    "string",
+                    "string_content",
+                    "string_start",
+                    "string_end",
+                ],
+            )
+        },
+    )),
+};
+
+impl Things {
+    /// What `C-M-n`, `C-M-u` and `C-M-d` move by: sexps, in a mode that
+    /// moves `C-M-f` over them, else lists; and its name in errors.
+    fn motion(&self) -> (fn(Node) -> bool, &'static str) {
+        match self.sexp {
+            Some((sexp, _)) => (sexp, "No more sexp to move across"),
+            None => (self.list, "No more list to move across"),
+        }
+    }
+}
 
 /// The kinds `lang`'s motion goes by, if it follows a tree-sitter mode.
 pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
@@ -246,6 +304,7 @@ pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
         Lang::Toml => Some(&TOML),
         Lang::Bash => Some(&BASH),
         Lang::C => Some(&C),
+        Lang::Python => Some(&PYTHON),
         _ => None,
     }
 }
@@ -333,7 +392,7 @@ impl<'a> Structure<'a> {
                 if child.end_byte() <= pos && child.start_byte() < pos {
                     continue;
                 }
-                if child.start_byte() >= pos && child.is_named() && pred(child) {
+                if child.start_byte() >= pos && pred(child) {
                     return Some(child);
                 }
                 if let Some(t) = first(child, pos, pred) {
@@ -367,16 +426,16 @@ impl<'a> Structure<'a> {
         last(self.container(root, pos, pred), pos, pred)
     }
 
-    /// The error a motion gives when it can't leave `parent`: its last
-    /// child going forward, its first going backward.
-    fn no_more(&self, what: &'static str, parent: Node, forward: bool) -> ScanError {
+    /// The error a motion gives when it can't leave `parent`, naming its
+    /// last child going forward, its first going backward; none for a
+    /// token, which has no children, and the motion stays where it is.
+    fn no_more(&self, what: &'static str, parent: Node, forward: bool) -> Option<ScanError> {
         let child = if forward {
-            parent.child(parent.child_count().saturating_sub(1))
+            parent.child(parent.child_count().checked_sub(1)?)
         } else {
             parent.child(0)
-        };
-        let r = child.map_or(parent.byte_range(), |c| c.byte_range());
-        self.scan_error(what, r.start, r.end)
+        }?;
+        Some(self.scan_error(what, child.start_byte(), child.end_byte()))
     }
 
     /// One step of `forward-sexp` or `forward-list` over lists: where the
@@ -391,11 +450,12 @@ impl<'a> Structure<'a> {
         default: Option<usize>,
         sexp: bool,
     ) -> Result<usize, ScanError> {
-        let parent = self.thing_at(root, pos, t.list, true);
+        let (pred, what) = t.motion();
+        let parent = self.thing_at(root, pos, pred, true);
         let sibling = if forward {
-            self.thing_next(root, pos, t.list)
+            self.thing_next(root, pos, pred)
         } else {
-            self.thing_prev(root, pos, t.list)
+            self.thing_prev(root, pos, pred)
         };
         if let Some(d) = default {
             let leaf = if forward {
@@ -432,7 +492,7 @@ impl<'a> Structure<'a> {
             });
         }
         match parent {
-            Some(p) => Err(self.no_more("No more list to move across", p, forward)),
+            Some(p) => self.no_more(what, p, forward).map_or(Ok(pos), Err),
             None => Ok(pos),
         }
     }
@@ -446,6 +506,9 @@ impl<'a> Structure<'a> {
         sexp: bool,
     ) -> Option<Result<usize, ScanError>> {
         let (t, root) = self.things()?;
+        if let (true, Some((pred, text))) = (sexp, t.sexp) {
+            return Some(self.sexp_forward(root, pos, n, pred, text));
+        }
         if sexp && !t.sexp_lists {
             return None;
         }
@@ -466,21 +529,71 @@ impl<'a> Structure<'a> {
         Some(Ok(p))
     }
 
+    /// `C-M-f` over sexps, as `treesit-forward-sexp` moves: in text, by
+    /// the character scan; elsewhere `n` sexps at once or not at all,
+    /// each to the end of the next sexp in the one around (or the start of
+    /// the previous), or out to its end if there is none either way.
+    fn sexp_forward(
+        &self,
+        root: Node<'a>,
+        pos: usize,
+        n: i64,
+        pred: fn(Node) -> bool,
+        text: fn(Node) -> bool,
+    ) -> Result<usize, ScanError> {
+        let leaf = node_at(root, pos);
+        if leaf.start_byte() < pos && pos < leaf.end_byte() && text(leaf) {
+            return self.forward_sexp_default(pos, n);
+        }
+        let forward = n > 0;
+        let mut p = pos;
+        for _ in 0..n.unsigned_abs() {
+            let parent = self.thing_at(root, p, pred, true);
+            let next = self.thing_next(root, p, pred);
+            let prev = self.thing_prev(root, p, pred);
+            let step = match (forward, next, prev) {
+                (true, Some(x), _) => Some(x.end_byte()),
+                (false, _, Some(x)) => Some(x.start_byte()),
+                (true, None, None) => parent.map(|q| q.end_byte()),
+                (false, None, None) => parent.map(|q| q.start_byte()),
+                _ => None,
+            };
+            match step {
+                Some(q) => p = q,
+                None => {
+                    return match self.thing_at(root, pos, pred, true) {
+                        Some(q) => self
+                            .no_more("No more sexp to move across", q, forward)
+                            .map_or(Ok(pos), Err),
+                        None => Ok(pos),
+                    };
+                }
+            }
+        }
+        Ok(p)
+    }
+
     /// `up-list` in a tree-sitter mode: where the character scan goes, if
     /// that stays in the list around, else to that list's edge.
     pub(super) fn ts_up_list(&self, pos: usize, n: i64) -> Option<Result<usize, ScanError>> {
         let (t, root) = self.things()?;
+        let (pred, _) = t.motion();
         let inc = n.signum();
         let mut p = pos;
         for _ in 0..n.unsigned_abs() {
-            let default = self.up_list_default(p, inc).ok();
-            let mut parent = self.thing_at(root, p, t.list, false);
+            // A mode with sexps of its own goes by the tree alone.
+            let default = if t.sexp.is_some() {
+                None
+            } else {
+                self.up_list_default(p, inc).ok()
+            };
+            let mut parent = self.thing_at(root, p, pred, false);
             if inc < 0 {
                 while let Some(q) = parent.filter(|q| q.start_byte() == p) {
                     parent = q.parent().and_then(|up| {
                         let mut n = Some(up);
                         while let Some(x) = n {
-                            if (t.list)(x) {
+                            if pred(x) {
                                 return Some(x);
                             }
                             n = x.parent();
@@ -512,14 +625,20 @@ impl<'a> Structure<'a> {
     /// unless that passes the first bracket of the next list.
     pub(super) fn ts_down_list(&self, pos: usize, n: i64) -> Option<Result<usize, ScanError>> {
         let (t, root) = self.things()?;
+        // Into lists, even where the other motions go by sexps.
+        let (pred, what) = (t.list, "No more list to move across");
         let forward = n > 0;
         let mut p = pos;
         for _ in 0..n.unsigned_abs() {
-            let default = self.down_list_default(p, n.signum());
-            let sibling = if forward {
-                self.thing_next(root, p, t.list)
+            let default = if t.sexp.is_some() {
+                None
             } else {
-                self.thing_prev(root, p, t.list)
+                self.down_list_default(p, n.signum())
+            };
+            let sibling = if forward {
+                self.thing_next(root, p, pred)
+            } else {
+                self.thing_prev(root, p, pred)
             };
             let child = sibling.and_then(|s| {
                 if forward {
@@ -541,10 +660,11 @@ impl<'a> Structure<'a> {
                 (Some(d), _) if before_child(d) => d,
                 (_, Some(c)) if forward => c.end_byte(),
                 (_, Some(c)) => c.start_byte(),
-                _ => match self.thing_at(root, p, t.list, true) {
-                    Some(q) => {
-                        return Some(Err(self.no_more("No more list to move across", q, forward)));
-                    }
+                _ => match self.thing_at(root, p, pred, true) {
+                    Some(q) => match self.no_more(what, q, forward) {
+                        Some(e) => return Some(Err(e)),
+                        None => p,
+                    },
                     None => p,
                 },
             };

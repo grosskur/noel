@@ -1341,8 +1341,8 @@ formatter-clean code, reindenting every line must change nothing.
   `function_declaration` and `method_declaration`, Rust `function_item` and
   `impl_item`, and so on).
 - **In tree-sitter modes** (JSON, Rust, Go, TypeScript, TSX, JavaScript,
-  YAML, whose `C-M-f` alone still scans characters, TOML, shell and C so far),
-  sexps and defuns move as
+  YAML, whose `C-M-f` alone still scans characters, TOML, shell, C and
+  Python), sexps and defuns move as
   treesit's commands do (`crates/noel-syntax/src/structure/treesit.rs`):
   - Each language names the node kinds that are its lists and defuns,
     noel's own kinds, checked against the oracle's recordings.
@@ -1358,6 +1358,10 @@ formatter-clean code, reindenting every line must change nothing.
   - `C-M-h` is lisp.el's `mark-defun` over those motions.
   - `blink-matching-paren` searches the text before point alone, parsed
     on its own, as Emacs does when it narrows the buffer to it.
+  - In Python, as python-ts-mode has it, `C-M-f` moves over sexp nodes,
+    nearly every node, keywords and operators too, but scans characters
+    in strings and comments; `C-M-n` and `C-M-u` go by those sexps, by the
+    tree alone, and `C-M-d` into lists.
   - `C-M-t` swaps the named nodes before and after point, falling back to
     the character scan's sexps where there aren't any.
   - `M-q` outside comments and strings reindents the innermost defun

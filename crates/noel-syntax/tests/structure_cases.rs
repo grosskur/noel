@@ -48,7 +48,7 @@ fn python_docstring_is_one_sexp() {
     // an empty string and a quote.
     let src = "def f():\n    \"\"\"Doc ( string.\"\"\"\n    return 1\n";
     let (text, tree) = parse(Some(Lang::Python), src);
-    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Python));
+    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Python)).character_scan();
     let start = at(src, "\"\"\"", 0);
     let end = at(src, "\"\"\"", 1) + 3;
     assert_eq!(s.forward_sexp(start, 1), Ok(end));
@@ -99,7 +99,7 @@ fn python_f_string_interpolation() {
     // it goes to the `f`.
     let src = "x = f\"a {b(c)} d\"\n";
     let (text, tree) = parse(Some(Lang::Python), src);
-    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Python));
+    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Python)).character_scan();
     let c = at(src, "c", 0);
     assert_eq!(s.context_at(c), Context::Code);
     assert_eq!(s.up_list(c, -1), Ok(at(src, "(", 0)));

@@ -69,10 +69,6 @@ const BRACKET_IN_STRING: &str = "a bracket in a string or comment with no \
     partner there: Emacs scans out of the string and matches it with a \
     bracket elsewhere; noel matches brackets within one string or comment";
 
-const NESTED_MARK: &str = "on nested defuns (methods in a class), \
-    python-mode's mark-defun marks the outer defun or the wrong one; noel marks the innermost defun around point, or on a blank \
-    or comment line the next one, with its comment lines";
-
 const YAML_COMMENTS: &str = "yaml-ts-mode doesn't skip comments (its \
     parse-sexp-ignore-comments is nil) and scans their text as code; noel \
     skips comments everywhere";
@@ -92,6 +88,15 @@ const GO_RAW_STRING: &str = "go-ts-mode's syntax table gives a raw string's \
     back to takes the `]` in one for code; noel knows it's in a string";
 
 const DEVIATIONS: &[Deviation] = &[
+    dev(
+        "python.py",
+        &["md"],
+        140,
+        144,
+        "in the indentation of a method's line, python-ts-mode's mark-defun \
+         marks the method with the comment above; noel marks the class \
+         around it",
+    ),
     dev(
         "c.c",
         &["fl-1", "dl-1"],
@@ -165,17 +170,6 @@ const DEVIATIONS: &[Deviation] = &[
         BRACKET_IN_STRING,
     ),
     dev("c.c", &["paren", "blink"], 196, 196, BRACKET_IN_STRING),
-    dev("python.py", &["md"], 103, 104, NESTED_MARK),
-    dev("python.py", &["md"], 118, 139, NESTED_MARK),
-    dev(
-        "python.py",
-        &["bod1", "bod2"],
-        212,
-        233,
-        "python-mode's beginning-of-defun skips defuns nested deeper than \
-         point's (the method, from the next top-level def); noel goes to \
-         the previous defun, nested or not, as rust-mode does",
-    ),
     dev(
         "text.txt",
         &["md"],
