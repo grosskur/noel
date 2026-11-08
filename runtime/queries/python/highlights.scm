@@ -38,6 +38,8 @@
 
 ;; Variables where they are bound: assignments, loops and parameters.
 (assignment left: (identifier) @r6.font-lock-variable-name-face)
+;; An attribute assigned to directly, not in a tuple or with `+=`.
+(assignment left: (attribute attribute: (identifier) @r6.font-lock-variable-name-face))
 (augmented_assignment left: (identifier) @r6.font-lock-variable-name-face)
 (pattern_list (identifier) @r6.font-lock-variable-name-face)
 (for_statement left: (identifier) @r6.font-lock-variable-name-face)
