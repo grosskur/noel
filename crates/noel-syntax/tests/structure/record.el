@@ -56,7 +56,7 @@
     ;; brackets, strings and symbols everywhere, which is what their
     ;; syntax tables give without them.
     ("python.py" python-mode (forward-sexp-function))
-    ("c.c" c-mode)
+    ("c.c" c-ts-mode)
     ("json.json" json-ts-mode)
     ("yaml.yaml" yaml-ts-mode)
     ("toml.toml" toml-ts-mode)

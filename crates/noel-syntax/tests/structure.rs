@@ -93,6 +93,15 @@ const GO_RAW_STRING: &str = "go-ts-mode's syntax table gives a raw string's \
 
 const DEVIATIONS: &[Deviation] = &[
     dev(
+        "c.c",
+        &["fl-1", "dl-1"],
+        19,
+        20,
+        "after an #include's file name, c-ts-mode moves back as if the \
+         include line, not the name's string, were the list; noel moves \
+         over the string",
+    ),
+    dev(
         "bash.sh",
         &["fs1", "fs-1", "fs2", "fs-2", "fl1", "fl-1", "dl-1"],
         50,
@@ -166,53 +175,6 @@ const DEVIATIONS: &[Deviation] = &[
         "python-mode's beginning-of-defun skips defuns nested deeper than \
          point's (the method, from the next top-level def); noel goes to \
          the previous defun, nested or not, as rust-mode does",
-    ),
-    dev(
-        "c.c",
-        &["eod1", "eod-1"],
-        93,
-        94,
-        "CC Mode's end-of-defun takes point right after a defun's end, or \
-         at the start of the next line, as after the defun",
-    ),
-    dev(
-        "c.c",
-        &["eod1", "eod-1"],
-        122,
-        123,
-        "CC Mode's end-of-defun takes point right after a defun's end as \
-         after the defun",
-    ),
-    dev(
-        "c.c",
-        &["eod-1"],
-        211,
-        211,
-        "CC Mode's end-of-defun takes point right after a defun's end as \
-         after the defun",
-    ),
-    dev(
-        "c.c",
-        &["md"],
-        1,
-        19,
-        "c-mark-function marks an #include line as a declaration",
-    ),
-    dev(
-        "c.c",
-        &["md"],
-        109,
-        120,
-        "c-mark-function fails inside a struct's braces with \"Cannot find \
-         any declaration\"",
-    ),
-    dev(
-        "c.c",
-        &["md"],
-        211,
-        211,
-        "c-mark-function fails after the last defun with \"Cannot find any \
-         declaration\"; noel marks the last defun, as mark-defun does",
     ),
     dev(
         "text.txt",

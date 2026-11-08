@@ -166,7 +166,7 @@ fn kill_compilation_interrupts_it() {
 fn a_new_compilation_asks_to_kill_the_running_one() {
     let h = with_command("sleep 10").keys("M-x compile RET");
     assert!(h.ed.procs.compiling());
-    assert!(h.screen().contains("[Compiling] (C/*l)"));
+    assert!(h.screen().contains("[Compiling] (C/*)"));
     let h = h.keys("M-x compile RET n");
     assert_eq!(
         h.message().as_deref(),

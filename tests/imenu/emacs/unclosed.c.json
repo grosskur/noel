@@ -1,1 +1,1 @@
-{"file":"unclosed.c","mode":"c-mode","index":[{"name":"Class","items":[{"name":"S","pos":110}]},{"name":"before","pos":0},{"name":"editing","pos":34},{"name":"after","pos":77},{"name":"after2","pos":145}]}
+{"file":"unclosed.c","mode":"c-ts-mode","index":[{"name":"Struct","items":[{"name":"S","pos":110}]},{"name":"Function","items":[{"name":"before","pos":0},{"name":"after","pos":77},{"name":"after2","pos":134}]}]}

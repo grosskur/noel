@@ -174,7 +174,7 @@ fn lang_mode_command(l: noel_syntax::Lang) -> &'static str {
         Python => "python-mode",
         Markdown => "markdown-ts-mode",
         Toml => "toml-ts-mode",
-        C => "c-mode",
+        C => "c-ts-mode",
         JavaScript => "js-ts-mode",
         Diff => "diff-mode",
         Dockerfile => "dockerfile-ts-mode",

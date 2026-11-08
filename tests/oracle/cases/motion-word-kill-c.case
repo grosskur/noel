@@ -1,6 +1,6 @@
 # M-d in c-mode
 --- file x.c
 <point>foo_bar $baz qux%1 it's done
---- mode c-mode
+--- mode c-ts-mode
 --- keys
 M-d M-d

@@ -7,7 +7,7 @@ tests/highlight/samples/cache.go go-ts-mode
 crates/noel-syntax/tests/indent/samples/sample.rs rust-ts-mode
 tests/highlight/samples/ring.rs rust-ts-mode
 crates/noel-syntax/tests/indent/samples/sample.py python-mode
-crates/noel-syntax/tests/indent/samples/sample.c c-mode
+crates/noel-syntax/tests/indent/samples/sample.c c-ts-mode
 crates/noel-syntax/tests/indent/samples/sample.sh bash-ts-mode
 crates/noel-syntax/tests/indent/samples/sample.js js-ts-mode
 crates/noel-syntax/tests/indent/samples/sample.ts typescript-ts-mode
@@ -29,7 +29,7 @@ tests/highlight/samples/BUILD.bazel python-ts-mode
 tests/highlight/samples/go.mod go-mod-ts-mode
 tests/imenu/samples/defs.py python-mode
 tests/imenu/samples/types.go go-ts-mode
-tests/imenu/samples/defs.c c-mode
+tests/imenu/samples/defs.c c-ts-mode
 tests/imenu/samples/defs.js js-ts-mode
 tests/imenu/samples/es5.js js-ts-mode
 tests/imenu/samples/changes.diff diff-mode
@@ -42,9 +42,9 @@ tests/imenu/samples/odd.go go-ts-mode
 tests/imenu/samples/unclosed.go go-ts-mode
 tests/imenu/samples/odd.toml toml-ts-mode
 tests/imenu/samples/unclosed.toml toml-ts-mode
-tests/imenu/samples/odd.c c-mode
-tests/imenu/samples/macros.c c-mode
-tests/imenu/samples/unclosed.c c-mode
+tests/imenu/samples/odd.c c-ts-mode
+tests/imenu/samples/macros.c c-ts-mode
+tests/imenu/samples/unclosed.c c-ts-mode
 tests/imenu/samples/case.sql sql-mode
 tests/imenu/samples/keys.json json-ts-mode
 tests/imenu/samples/heredocs.sh bash-ts-mode
@@ -57,6 +57,6 @@ tests/imenu/samples/spaces.rs rust-ts-mode
 tests/imenu/samples/guarded.py python-mode
 tests/imenu/samples/deep.py python-mode
 tests/imenu/samples/quotes.yaml yaml-ts-mode
-tests/imenu/samples/quirks.c c-mode
-tests/imenu/samples/wide-params.c c-mode
-tests/imenu/samples/longparams.c c-mode
+tests/imenu/samples/quirks.c c-ts-mode
+tests/imenu/samples/wide-params.c c-ts-mode
+tests/imenu/samples/longparams.c c-ts-mode

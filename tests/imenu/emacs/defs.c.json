@@ -1,1 +1,1 @@
-{"file":"defs.c","mode":"c-mode","index":[{"name":"Class","items":[{"name":"list","pos":77}]},{"name":"helper","pos":197},{"name":"basename","pos":227},{"name":"trace","pos":326}]}
+{"file":"defs.c","mode":"c-ts-mode","index":[{"name":"Struct","items":[{"name":"node","pos":63},{"name":"list","pos":77}]},{"name":"Function","items":[{"name":"helper","pos":186},{"name":"basename","pos":227},{"name":"pick","pos":273},{"name":"trace","pos":326}]}]}

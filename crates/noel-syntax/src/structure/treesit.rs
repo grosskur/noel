@@ -26,6 +26,9 @@ pub struct Things {
     /// Whether `C-M-f` moves over lists too, or scans characters as in
     /// the syntax-table modes (yaml-ts-mode's).
     pub sexp_lists: bool,
+    /// Whether a defun motion steps over a `;` after the defun, as
+    /// c-ts-mode's does after `struct s { ... };`.
+    pub defun_semicolon: bool,
 }
 
 fn never(_: Node) -> bool {
@@ -40,6 +43,7 @@ const JSON: Things = Things {
     list: |n| kind_in(n, &["object", "array"]),
     sexp_default: never,
     sexp_lists: true,
+    defun_semicolon: false,
     defun: |n| kind_in(n, &["pair", "object"]),
 };
 
@@ -63,6 +67,7 @@ const RUST: Things = Things {
     list: |n| bracketed(n) || kind_in(n, &["attribute_item", "inner_attribute_item"]),
     sexp_default: never,
     sexp_lists: true,
+    defun_semicolon: false,
     defun: |n| {
         kind_in(
             n,
@@ -75,6 +80,7 @@ const GO: Things = Things {
     list: bracketed,
     sexp_default: never,
     sexp_lists: true,
+    defun_semicolon: false,
     defun: |n| {
         kind_in(
             n,
@@ -129,6 +135,7 @@ const TYPESCRIPT: Things = Things {
     },
     sexp_default: never,
     sexp_lists: true,
+    defun_semicolon: false,
     defun: ts_defun,
 };
 
@@ -149,6 +156,7 @@ const JAVASCRIPT: Things = Things {
     },
     sexp_default: never,
     sexp_lists: true,
+    defun_semicolon: false,
     // Every declaration of a variable, not only a function's.
     defun: |n| {
         kind_in(
@@ -169,6 +177,7 @@ const YAML: Things = Things {
     list: |n| kind_in(n, &["flow_sequence", "block_mapping_pair"]),
     sexp_default: never,
     sexp_lists: false,
+    defun_semicolon: false,
     // A document's own keys, not the ones nested in them.
     defun: |n| {
         n.kind() == "block_mapping_pair"
@@ -183,6 +192,7 @@ const TOML: Things = Things {
     list: bracketed,
     sexp_default: never,
     sexp_lists: true,
+    defun_semicolon: false,
     defun: |n| kind_in(n, &["table", "table_array_element", "inline_table"]),
 };
 
@@ -204,7 +214,24 @@ const BASH: Things = Things {
     },
     sexp_default: never,
     sexp_lists: true,
+    defun_semicolon: false,
     defun: |n| n.kind() == "function_definition",
+};
+
+const C: Things = Things {
+    // Strings too, from quote to quote.
+    list: |n| bracketed(n) || kind_in(n, &["string_literal", "system_lib_string"]),
+    sexp_default: never,
+    sexp_lists: true,
+    defun_semicolon: true,
+    // Functions, and structs, unions and enums with their bodies.
+    defun: |n| match n.kind() {
+        "function_definition" => true,
+        "struct_specifier" | "union_specifier" | "enum_specifier" => {
+            n.child_by_field_name("body").is_some()
+        }
+        _ => false,
+    },
 };
 
 /// The kinds `lang`'s motion goes by, if it follows a tree-sitter mode.
@@ -218,6 +245,7 @@ pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
         Lang::Yaml => Some(&YAML),
         Lang::Toml => Some(&TOML),
         Lang::Bash => Some(&BASH),
+        Lang::C => Some(&C),
         _ => None,
     }
 }
@@ -693,11 +721,19 @@ impl<'a> Structure<'a> {
     /// `treesit-beginning-of-defun` or `treesit-end-of-defun` (`end`),
     /// `None` if it fails.
     fn ts_defun_raw(&self, pos: usize, n: i64, end: bool) -> Option<usize> {
+        let (t, _) = self.things()?;
         let n = if end && n == 0 { 1 } else { n };
         let steps = if end { n } else { -n };
+        let semicolon = |p: usize| {
+            if t.defun_semicolon && self.text.char_at(p) == Some(';') {
+                p + 1
+            } else {
+                p
+            }
+        };
         let go = |k: i64| {
             self.navigate_defuns(pos, k, end)
-                .map(|p| self.defun_skip(p))
+                .map(|p| self.defun_skip(semicolon(p)))
         };
         match go(steps)? {
             p if p == pos => go(steps + steps.signum()),

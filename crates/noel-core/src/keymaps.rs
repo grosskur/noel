@@ -547,12 +547,9 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     ] {
         bind(km, menu, k, c);
     }
-    // Programming modes (lisp/progmodes/prog-mode.el), and CC Mode's
-    // `M-q` (C).
+    // Programming modes (lisp/progmodes/prog-mode.el).
     let prog = km.create("prog-mode-map", None);
     bind(km, prog, "M-q", "prog-fill-reindent-defun");
-    let c = km.create("c-mode-map", None);
-    bind(km, c, "M-q", "c-fill-paragraph");
     // lisp/progmodes/compile.el.
     let compilation = km.create("compilation-mode-map", Some(special));
     for (k, c) in [
@@ -663,7 +660,6 @@ pub fn mode_map(ed: &Editor, mode: Mode) -> Option<KeymapId> {
         Mode::Lang(l) => {
             use noel_syntax::Lang::*;
             match l {
-                C => "c-mode-map",
                 Diff => "diff-mode-map",
                 // yaml-ts-mode and toml-ts-mode aren't programming modes,
                 // nor is markdown-ts-mode, none of whose own keys noel has.

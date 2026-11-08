@@ -1,1 +1,1 @@
-{"file":"macros.c","mode":"c-mode","index":[{"name":"SYSCALL_DEFINE3","pos":0},{"name":"DEFUN","pos":85},{"name":"main","pos":182},{"name":"real","pos":227}]}
+{"file":"macros.c","mode":"c-ts-mode","index":[{"name":"Variable","items":[{"name":"argc","pos":199},{"name":"argv","pos":209}]},{"name":"Function","items":[{"name":"real","pos":227}]}]}

@@ -1,1 +1,1 @@
-{"file":"sample.c","mode":"c-mode","index":[{"name":"Class","items":[{"name":"point","pos":342}]},{"name":"compute","pos":569},{"name":"main","pos":1230},{"name":"more","pos":1547}]}
+{"file":"sample.c","mode":"c-ts-mode","index":[{"name":"Enum","items":[{"name":"color","pos":379}]},{"name":"Struct","items":[{"name":"point","pos":342}]},{"name":"Variable","items":[{"name":"table","pos":503}]},{"name":"Function","items":[{"name":"compute","pos":558},{"name":"main","pos":1226},{"name":"more","pos":1536}]}]}

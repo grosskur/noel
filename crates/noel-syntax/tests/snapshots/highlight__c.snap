@@ -1,0 +1,333 @@
+---
+source: crates/noel-syntax/tests/highlight.rs
+expression: "render(\"shapes.c\", Lang::C)"
+---
+legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face B=bracket-face x=comment-delimiter-face D=delimiter-face m=doc-markup-face F=function-call-face M=misc-punctuation-face N=negation-char-face o=operator-face y=property-name-face Y=property-use-face P=punctuation-face V=variable-use-face w=warning-face
+/* A sample for the C indentation rules: GNU style, as Emacs 30.1's
+ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+   c-mode indents it.  */
+ccccccccccccccccccccccccc
+
+#include <stdio.h>
+pppppppp sssssssss
+#include <stdlib.h>
+pppppppp ssssssssss
+
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
+ppppppp fff v  v
+#define LONG_MACRO(x)                           \
+ppppppp ffffffffff v
+  do {                                          \
+    foo (x);                                    \
+  } while (0)
+
+struct point
+kkkkkk ttttt
+{
+  int x;
+  ttt y
+  int y;
+  ttt y
+};
+
+enum color
+kkkk ttttt
+  {
+    RED,
+    yyy
+    GREEN = 2,
+    yyyyy   n
+    BLUE
+    yyyy
+  };
+
+typedef struct
+kkkkkkk kkkkkk
+{
+  const char *name;
+  kkkkk tttt  vvvv
+  struct point origin;
+  kkkkkk ttttt yyyyyy
+} shape;
+  ttttt
+
+static const int table[] = {
+kkkkkk kkkkk ttt vvvvv
+  1, 2, 3,
+  n  n  n
+  4, 5, 6,
+  n  n  n
+};
+
+static int
+kkkkkk ttt
+compute (int a, int b,
+fffffff  ttt v  ttt v
+         int c)
+         ttt v
+{
+  int total = 0;
+  ttt vvvvv   n
+  if (a > b)
+  kk
+    {
+      total = a;
+      VVVVV
+    }
+  else if (b > c)
+  kkkk kk
+    total = b;
+    VVVVV
+  else
+  kkkk
+    {
+      total = c;
+      VVVVV
+    }
+  for (int i = 0; i < a; i++)
+  kkk  ttt v   n
+    {
+      total += i;
+      VVVVV
+      if (total > 100)
+      kk          nnn
+        break;
+        kkkkk
+    }
+  while (total > 0)
+  kkkkk          n
+    total--;
+  do
+  kk
+    {
+      total++;
+    }
+  while (total < 10);
+  kkkkk          nn
+  switch (total)
+  kkkkkk
+    {
+    case 0:
+    kkkk n
+      return -1;
+      kkkkkk nn
+    case 1:
+    kkkk n
+    case 2:
+    kkkk n
+      {
+        int z = total * 2;
+        ttt v           n
+        return z;
+        kkkkkk
+      }
+    default:
+    kkkkkkk
+      break;
+      kkkkk
+    }
+  total = compute_something_long (a, b)
+  VVVVV
+    + compute_something_else (c);
+ label:
+ CCCCC
+  if (total < 0)
+  kk          n
+    goto label;
+    kkkk
+  return total;
+  kkkkkk
+}
+
+int
+ttt
+main (int argc, char **argv)
+ffff  ttt vvvv  tttt   vvvv
+{
+  shape s = { "square", { 1, 2 } };
+  ttttt v     ssssssss    n  n
+  struct point p = {
+  kkkkkk ttttt v
+    .x = 1,
+         n
+    .y = 2,
+         n
+  };
+  /* A comment
+  cccccccccccc
+     that spans lines. */
+ccccccccccccccccccccccccc
+  printf ("%s %d %d\n",
+          sssssssssees
+          s.name, p.x,
+          p.y);
+  return compute (argc,
+  kkkkkk
+                  argc + 1,
+                         n
+                  argc + 2);
+                         n
+}
+
+
+static int
+kkkkkk ttt
+more (int a, int b, int x, int i, int alpha, int beta)
+ffff  ttt v  ttt v  ttt v  ttt v  ttt vvvvv  ttt vvvv
+{
+  if (a)
+  kk
+    {
+      if (b)
+      kk
+        {
+        inner:
+        CCCCC
+          foo ();
+        }
+    }
+  x = foo (
+  V
+           a,
+           b
+           );
+  if (alpha
+  kk
+      && beta)
+    gamma ();
+  for (i = 0;
+  kkk  V   n
+       i < 10;
+           nn
+       i++)
+    foo ();
+  struct s2 {
+  kkkkkk tt
+    int a;
+    ttt y
+  };
+  static const struct s2 v[] = {
+  kkkkkk kkkkk kkkkkk tt v
+    { 1 },
+      n
+    {
+      2
+      n
+    },
+  };
+#ifdef X
+pppppp v
+  y = 1;
+  V   n
+#endif
+pppppp
+  /*
+  cc
+   * Star comment.
+cccccccccccccccccc
+   */
+ccccc
+  if (a)
+  kk
+    {
+    }
+  else if (b)
+  kkkk kk
+    {
+    }
+  else
+  kkkk
+    foo ();
+  return x
+  kkkkkk
+    ? 1
+      n
+    : 2;
+      n
+}
+#include <stdio.h>
+pppppppp sssssssss
+
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
+ppppppp fff v  v
+
+struct node;
+kkkkkk tttt
+
+struct list {
+kkkkkk tttt
+	struct node *head;
+	kkkkkk tttt  vvvv
+};
+
+typedef struct pair {
+kkkkkkk kkkkkk tttt
+	int a, b;
+	ttt y  y
+} pair_t;
+  tttttt
+
+static int helper(int x);
+kkkkkk ttt ffffff ttt v
+
+static int
+kkkkkk ttt
+helper(int x)
+ffffff ttt v
+{
+	return x;
+	kkkkkk
+}
+
+char *basename(char *path) {
+tttt  ffffffff tttt  vvvv
+	return path;
+	kkkkkk
+}
+
+int (*pick(int n))(int) {
+ttt   ffff ttt v   ttt
+	return 0;
+	kkkkkk n
+}
+
+#ifdef DEBUG
+pppppp vvvvv
+void trace(const char *msg) {
+tttt fffff kkkkk tttt  vvv
+	puts(msg);
+}
+#endif
+pppppp
+
+/* int commented(void) { } */
+ccccccccccccccccccccccccccccc
+#include "point.h"
+pppppppp sssssssss
+
+/* Add two numbers. */
+cccccccccccccccccccccc
+static int
+kkkkkk ttt
+add (int a, int b)
+fff  ttt v  ttt v
+{
+  return a + b;
+  kkkkkk
+}
+
+struct point { int x, y; };
+kkkkkk ttttt   ttt y  y
+
+int
+ttt
+main (void)
+ffff  tttt
+{
+  char c = '(';
+  tttt v   CCC
+  printf ("%d\n", add (1, (2)));  // )
+          sssees       n   n      cccc
+  return 0;
+  kkkkkk n
+}

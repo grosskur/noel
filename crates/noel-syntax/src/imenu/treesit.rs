@@ -372,6 +372,89 @@ pub const BASH: &[Setting] = &[Setting {
     name: name_field,
 }];
 
+/// C, as c-ts-mode indexes it: enums and structs where they are
+/// declared (not in a typedef), variables declared at the top, and
+/// functions.
+pub const C: &[Setting] = &[
+    Setting {
+        title: Some("Enum"),
+        types: &["enum_specifier"],
+        keep: c_declared,
+        name: name_field,
+    },
+    Setting {
+        title: Some("Struct"),
+        types: &["struct_specifier"],
+        keep: c_declared,
+        name: name_field,
+    },
+    Setting {
+        title: Some("Variable"),
+        types: &["declaration"],
+        keep: |n| {
+            n.parent().is_some_and(|p| p.kind() == "translation_unit")
+                && c_declarator(n).is_some_and(|d| d.kind() != "function_declarator")
+        },
+        name: |s, n| c_name(s, c_declarator(n)?),
+    },
+    Setting {
+        title: Some("Function"),
+        types: &["function_definition"],
+        keep: always,
+        name: |s, n| c_name(s, n.child_by_field_name("declarator")?),
+    },
+];
+
+/// Whether an enum or struct is declared outside functions, fields,
+/// typedefs and parameters: with its body, or on its own, as `struct
+/// node;` is, not where it is only the type of a variable.
+fn c_declared(n: Node) -> bool {
+    if let Some(d) = n.parent().filter(|d| d.kind() == "declaration")
+        && n.child_by_field_name("body").is_none()
+        && d.child_by_field_name("declarator").is_some()
+    {
+        return false;
+    }
+    let mut p = n.parent();
+    while let Some(x) = p {
+        if matches!(
+            x.kind(),
+            "function_definition"
+                | "compound_statement"
+                | "field_declaration_list"
+                | "type_definition"
+                | "parameter_declaration"
+        ) {
+            return false;
+        }
+        p = x.parent();
+    }
+    true
+}
+
+/// A declaration's first declarator, through an initializer.
+fn c_declarator(n: Node) -> Option<Node> {
+    let d = n.child_by_field_name("declarator")?;
+    if d.kind() == "init_declarator" {
+        return d.child_by_field_name("declarator");
+    }
+    Some(d)
+}
+
+/// The name a declarator declares, through pointers, arrays, functions
+/// and parentheses.
+fn c_name(s: &Structure, mut d: Node) -> Option<String> {
+    loop {
+        match d.kind() {
+            "identifier" | "field_identifier" | "type_identifier" => {
+                return Some(s.text.slice_string(d.byte_range()));
+            }
+            "parenthesized_declarator" => d = d.named_child(0)?,
+            _ => d = d.child_by_field_name("declarator")?,
+        }
+    }
+}
+
 /// Dockerfiles, as dockerfile-ts-mode indexes them: a `Stage` menu with
 /// each `FROM`, named by its `AS` name or else its image.
 pub const DOCKERFILE: &[Setting] = &[Setting {

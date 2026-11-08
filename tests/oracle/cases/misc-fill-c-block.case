@@ -4,6 +4,6 @@
  * Ut enim <point>ad minim veniam.
  */
 int x;
---- mode c-mode
+--- mode c-ts-mode
 --- keys
 M-q

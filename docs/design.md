@@ -1110,11 +1110,12 @@ Notes:
   2. a `#!` interpreter line (so `x.py` starting with `#!/bin/bash` is a
      shell script);
   3. file-name patterns, last match wins, as in `auto-mode-alist`.
-- **Mode names** in the mode line are those of the author's Emacs modes
-  (`Go`, `Go Mod`, `Rust`, `typescript`, `YAML`, `Protocol-Buffers//l`,
-  `Bazel`) and, for tier 2, of Emacs's built-in ones (`Shell-script[bash]`,
-  `GNUmakefile`, `Python`, `Conf[TOML]`, `C/*l`). Tier 3's are
-  `Dockerfile`, as Emacs's `dockerfile-ts-mode` has it, and `Just`.
+- **Mode names** in the mode line are those of the author's Emacs modes,
+  the tree-sitter ones among them (`Go`, `Go Mod`, `Rust`, `TypeScript`,
+  `TypeScript[TSX]`, `JavaScript`, `JSON`, `YAML`, `TOML`, `Bash`, `C/*`,
+  `Protocol-Buffers`, `Bazel`) and, for tier 2, of Emacs's built-in ones
+  (`GNUmakefile`, `Python`). Tier 3's are `Dockerfile`, as Emacs's
+  `dockerfile-ts-mode` has it, and `Just`.
 
 ### 15.2 Queries
 
@@ -1201,8 +1202,8 @@ Initial table, aiming to look like the author's current Emacs:
 | `error` (ERROR nodes) | none (no squiggles in v1) |
 
 **Languages whose Emacs mode is a tree-sitter one** (JSON, Rust, Go,
-TypeScript, TSX, JavaScript, YAML, TOML and shell so far, and Markdown
-below) have a query of noel's own, written against the
+TypeScript, TSX, JavaScript, YAML, TOML, shell, go.mod, Protobuf and C so
+far, and Markdown below) have a query of noel's own, written against the
 grammar's node types to give the faces the oracle shows, and their
 captures name a rank and a face, `@r1.font-lock-keyword-face`, rather
 than the table's names. A character shows the face of the lowest rank over
@@ -1337,7 +1338,8 @@ formatter-clean code, reindenting every line must change nothing.
   `function_declaration` and `method_declaration`, Rust `function_item` and
   `impl_item`, and so on).
 - **In tree-sitter modes** (JSON, Rust, Go, TypeScript, TSX, JavaScript,
-  YAML, whose `C-M-f` alone still scans characters, TOML and shell so far), sexps and defuns move as
+  YAML, whose `C-M-f` alone still scans characters, TOML, shell and C so far),
+  sexps and defuns move as
   treesit's commands do (`crates/noel-syntax/src/structure/treesit.rs`):
   - Each language names the node kinds that are its lists and defuns,
     noel's own kinds, checked against the oracle's recordings.

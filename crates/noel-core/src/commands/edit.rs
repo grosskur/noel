@@ -1320,14 +1320,13 @@ fn line_blank(t: &Text, bol: usize) -> bool {
 /// the standard syntax table's whitespace, no-break space included,
 /// except that cc-mode's tables (c-mode, js-mode, typescript-mode,
 /// protobuf-mode), rust-mode's and conf-toml-mode's make a carriage return
-/// end a comment.
+/// end a comment, and c-ts-mode's makes a no-break space punctuation.
 fn is_trailing_whitespace(mode: crate::buffer::Mode, c: char) -> bool {
     use noel_syntax::Lang::*;
     let lang = mode.lang();
     match c {
-        ' ' | '\t' | '\u{a0}' | '\u{2000}'..='\u{200b}' | '\u{202f}' | '\u{205f}' | '\u{3000}' => {
-            true
-        }
+        '\u{a0}' => lang != Some(C),
+        ' ' | '\t' | '\u{2000}'..='\u{200b}' | '\u{202f}' | '\u{205f}' | '\u{3000}' => true,
         '\r' => !matches!(
             lang,
             Some(C | JavaScript | TypeScript | Tsx | Proto | Rust | Toml)

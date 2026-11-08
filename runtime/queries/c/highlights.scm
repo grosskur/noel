@@ -1,86 +1,47 @@
-;; Highlight queries for c, vendored by `just sync-queries`.
-;; noel's edits are in highlights.patch next to this file.
+;; Highlight query for C, noel's own, written against tree-sitter-c's node
+;; types to give the faces the oracle Emacs's c-ts-mode shows. Captures
+;; are ranked (crates/noel-syntax/src/ranked.rs): a character shows the
+;; face of the lowest rank over it.
 
-;; From tree-sitter-c 0.24.2, queries/highlights.scm.
+(comment) @r1.font-lock-comment-face
 
-(identifier) @variable
+(escape_sequence) @r2.font-lock-escape-face
+[(string_literal) (system_lib_string)] @r3.font-lock-string-face
+(char_literal) @r3.font-lock-constant-face
 
-((identifier) @constant
- (#match? @constant "^[A-Z][A-Z\\d_]*$"))
+;; The preprocessor: its directives, macros as functions, their
+;; parameters and the names tested as variables.
+[
+  "#define" "#elif" "#elifdef" "#elifndef" "#else" "#endif" "#if" "#ifdef"
+  "#ifndef" "#include"
+] @r4.font-lock-preprocessor-face
+(preproc_directive) @r4.font-lock-preprocessor-face
+(preproc_function_def name: (identifier) @r4.font-lock-function-name-face)
+(preproc_def name: (identifier) @r4.font-lock-variable-name-face)
+(preproc_params (identifier) @r4.font-lock-variable-name-face)
+(preproc_ifdef name: (identifier) @r4.font-lock-variable-name-face)
 
-"break" @keyword
-"case" @keyword
-"const" @keyword
-"continue" @keyword
-"default" @keyword
-"do" @keyword
-"else" @keyword
-"enum" @keyword
-"extern" @keyword
-"for" @keyword
-"if" @keyword
-"inline" @keyword
-"return" @keyword
-"sizeof" @keyword
-"static" @keyword
-"struct" @keyword
-"switch" @keyword
-"typedef" @keyword
-"union" @keyword
-"volatile" @keyword
-"while" @keyword
+;; What declarators declare: functions, then variables and fields.
+(function_declarator declarator: (identifier) @r4.font-lock-function-name-face)
+(field_declaration declarator: (field_identifier) @r4.font-lock-property-name-face)
+(enumerator name: (identifier) @r4.font-lock-property-name-face)
+(init_declarator declarator: (identifier) @r4.font-lock-variable-name-face)
+(declaration declarator: (identifier) @r4.font-lock-variable-name-face)
+(array_declarator declarator: (_) @r4.font-lock-variable-name-face)
+(pointer_declarator declarator: [(identifier) (field_identifier)] @r4.font-lock-variable-name-face)
+(parameter_declaration declarator: (identifier) @r4.font-lock-variable-name-face)
 
-"#define" @keyword
-"#elif" @keyword
-"#else" @keyword
-"#endif" @keyword
-"#if" @keyword
-"#ifdef" @keyword
-"#ifndef" @keyword
-"#include" @keyword
-(preproc_directive) @keyword
+;; What an assignment changes, and labels.
+(assignment_expression left: (identifier) @r4.font-lock-variable-use-face)
+(labeled_statement label: (statement_identifier) @r4.font-lock-constant-face)
 
-"--" @operator
-"-" @operator
-"-=" @operator
-"->" @operator
-"=" @operator
-"!=" @operator
-"*" @operator
-"&" @operator
-"&&" @operator
-"+" @operator
-"++" @operator
-"+=" @operator
-"<" @operator
-"==" @operator
-">" @operator
-"||" @operator
+;; Types and literals.
+[(primitive_type) (type_identifier) (sized_type_specifier)] @r5.font-lock-type-face
+(number_literal) @r5.font-lock-number-face
+[(true) (false) (null)] @r5.font-lock-constant-face
 
-"." @delimiter
-";" @delimiter
-
-(string_literal) @string
-(system_lib_string) @string
-
-(null) @constant
-(number_literal) @number
-(char_literal) @number
-
-(field_identifier) @property
-(statement_identifier) @label
-(type_identifier) @type
-(primitive_type) @type
-(sized_type_specifier) @type
-
-(call_expression
-  function: (identifier) @function)
-(call_expression
-  function: (field_expression
-    field: (field_identifier) @function))
-(function_declarator
-  declarator: (identifier) @function)
-(preproc_function_def
-  name: (identifier) @function.special)
-
-(comment) @comment
+[
+  "break" "case" "const" "continue" "default" "do" "else" "enum" "extern"
+  "for" "goto" "if" "inline" "register" "restrict" "return" "sizeof"
+  "static" "struct" "switch" "typedef" "union" "volatile" "while"
+] @r5.font-lock-keyword-face

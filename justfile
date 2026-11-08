@@ -386,7 +386,6 @@ sync-queries mode="write":
     langs=(
         "dockerfile vendored:dockerfile:queries/highlights.scm"
         "just vendored:just:queries/just/highlights.scm"
-        "c tree-sitter-c:queries/highlights.scm"
         "diff tree-sitter-diff:queries/highlights.scm"
         "make tree-sitter-make:queries/highlights.scm"
         "python tree-sitter-python:queries/highlights.scm"

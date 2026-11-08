@@ -4,7 +4,6 @@
 //! tree-sitter mode for the language builds. The rules are noel's own,
 //! written from what those modes show (`tests/imenu`), not from their code.
 
-mod c;
 mod diff;
 mod generic;
 mod make;
@@ -64,7 +63,7 @@ pub fn index(lang: Option<Lang>, text: &Text, tree: Option<&Tree>) -> Index {
         Some(Lang::Rust) => treesit::index(&s, treesit::RUST),
         Some(Lang::Bash) => treesit::index(&s, treesit::BASH),
         Some(Lang::Python) => python::index(&s),
-        Some(Lang::C) => c::index(&s),
+        Some(Lang::C) => treesit::index(&s, treesit::C),
         Some(Lang::JavaScript) => treesit::index(&s, treesit::TYPESCRIPT),
         Some(Lang::TypeScript | Lang::Tsx) => treesit::index(&s, treesit::TYPESCRIPT),
         Some(Lang::Json) => treesit::index(&s, treesit::JSON),

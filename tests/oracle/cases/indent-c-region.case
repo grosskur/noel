@@ -9,6 +9,6 @@ return 1;
 }
 return 0;
 }
---- mode c-mode
+--- mode c-ts-mode
 --- keys
 C-x h C-M-\

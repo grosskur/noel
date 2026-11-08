@@ -5,6 +5,6 @@ f (void)
 {
 <point>return 1;
 }
---- mode c-mode
+--- mode c-ts-mode
 --- keys
 M-q

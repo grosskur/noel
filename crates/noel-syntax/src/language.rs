@@ -162,7 +162,7 @@ pub static LANGUAGES: &[Language] = &[
     Language {
         lang: Lang::C,
         name: "c",
-        mode_name: "C/*l",
+        mode_name: "C/*",
         files: &["*.c", "*.h"],
         interpreters: &[],
         cookies: &["c"],
@@ -172,7 +172,7 @@ pub static LANGUAGES: &[Language] = &[
         indent: IndentStrategy::Rules,
         indent_offset: 2,
         tabs: false,
-        electric: "{}():;,#",
+        electric: "\n{}():;,#",
         symbol_chars: "_",
         // Top-level declarations with braces, as in CC Mode; the specifiers
         // only with a body and at top level (structure/defun.rs).

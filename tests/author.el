@@ -72,6 +72,7 @@ affects editing."
     ("\\.bzl\\'" . bazel-mode)
     ("\\.tf\\(vars\\)?\\'" . terraform-mode)
     ;; The tree-sitter modes treesit-auto picks.
+    ("\\.[ch]\\'" . c-ts-mode)
     ("\\.proto\\'" . protobuf-ts-mode)
     ("/go\\.mod\\'" . go-mod-ts-mode)
     ("\\.\\(ba\\)?sh\\'" . bash-ts-mode)
