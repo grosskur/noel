@@ -1,0 +1,5 @@
+# S-SPC inserts a space, as SPC does, by shift translation
+--- file t.txt
+<point>
+--- keys
+a S-SPC b C-u 2 S-SPC c

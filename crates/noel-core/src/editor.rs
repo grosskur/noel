@@ -1407,6 +1407,10 @@ impl Editor {
                         match self.keymaps.lookup(&maps, &alt) {
                             Lookup::Command(c) => {
                                 self.shift_translated = true;
+                                // The command sees the key it's bound to,
+                                // as Emacs's `last-command-event` is the
+                                // translated one: `S-SPC` inserts a space.
+                                self.last_input = Some(Input::Key(unshifted));
                                 self.echo.keystrokes = None;
                                 return Ok((alt, Some(c)));
                             }
