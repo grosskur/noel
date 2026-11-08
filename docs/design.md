@@ -1205,12 +1205,13 @@ with its `markdown-ts-*` faces (headings bold in the function-name
 color, markup in `shadow`, code in the constant color, links in `link`).
 Its block grammar parses the buffer, and the inline grammar the text of
 each `inline` node the window overlaps, when it is drawn. The two queries,
-`markdown/highlights.scm` and `markdown_inline/highlights.scm`, name in
-each capture the stage of markdown-ts-mode's rules it belongs to, and how
-its face goes on (`put`, `keep`, `prepend` or `append`, as treesit's
-`:override` has it). Each character ends up with a list of faces, merged
-as Emacs merges one, the first face's attributes over the next's, so an
-emphasis marker is italic and in `shadow`. A face with `:extend` on a
+`markdown/highlights.scm` and `markdown_inline/highlights.scm`, are noel's
+own (D12), written against the grammars' node types to give the faces the
+oracle shows. Each capture names a rank with its face: a character gets
+the faces of all the captures over it, in the order of their ranks,
+outer nodes first within one. It shows them merged as Emacs merges a
+face list, the first face's attributes over the next's, so an emphasis
+marker is italic and in `shadow`. A face with `:extend` on a
 newline fills the rest of its row, in any buffer.
 markdown-ts-mode also fontifies the code of a fenced block with a
 language in that language's mode, and has `outline-minor-mode` on, with

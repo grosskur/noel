@@ -1,10 +1,10 @@
-//! Markdown highlighting, as Emacs's markdown-ts-mode fontifies
-//! (lisp/textmodes/markdown-ts-mode.el): the block grammar's tree, and
-//! the inline grammar's for the text of each `inline` node in it, each
-//! with its query, whose captures say when and how each face goes on
-//! (`runtime/queries/markdown/highlights.scm`). Each character ends up
-//! with a list of faces, merged as Emacs merges them: the first face's
-//! attributes over the next's, and so on.
+//! Markdown highlighting, with the faces of Emacs's markdown-ts-mode:
+//! the block grammar's tree, and the inline grammar's for the text of
+//! each `inline` node in it, each with its query, whose captures rank the
+//! faces they put on (`runtime/queries/markdown/highlights.scm`). Each
+//! character ends up with a list of faces, ordered by rank, merged as
+//! Emacs merges a face list: the first face's attributes over the
+//! next's, and so on.
 //!
 //! Only the inline nodes that the range highlighted overlaps are parsed,
 //! each on its own, when highlighting. Emacs parses all of them as one
@@ -62,19 +62,6 @@ pub const FACES: &[&str] = &[
     "markdown-ts-task-checked",
 ];
 
-/// How a face goes on (treesit's `:override`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum How {
-    /// Replaces the faces there (t).
-    Put,
-    /// Only where the whole range has none (nil).
-    Keep,
-    /// Before the faces there.
-    Prepend,
-    /// After them.
-    Append,
-}
-
 /// How a capture narrows its node.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Narrow {
@@ -87,27 +74,22 @@ enum Narrow {
     First,
     /// Without leading spaces and tabs.
     SkipBlank,
+    /// The closing sequence of `#`s of a heading's text: the last run of
+    /// them before trailing spaces and tabs, after a space or at the start.
+    Closing,
 }
 
-/// What a capture name says: `STAGE.HOW.FACE[.RANGE]`.
+/// What a capture name says: `rRANK.FACE[.RANGE]`.
 #[derive(Clone, Copy, Debug)]
 struct Rule {
-    stage: u32,
-    how: How,
+    rank: u32,
     face: &'static str,
     narrow: Narrow,
 }
 
 fn parse_rule(name: &str) -> Option<Rule> {
     let mut parts = name.split('.');
-    let stage = parts.next()?.strip_prefix('s')?.parse().ok()?;
-    let how = match parts.next()? {
-        "put" => How::Put,
-        "keep" => How::Keep,
-        "prepend" => How::Prepend,
-        "append" => How::Append,
-        _ => return None,
-    };
+    let rank = parts.next()?.strip_prefix('r')?.parse().ok()?;
     let suffix = parts.next()?;
     let face = FACES
         .iter()
@@ -118,24 +100,22 @@ fn parse_rule(name: &str) -> Option<Rule> {
         Some("inner") => Narrow::Inner,
         Some("first") => Narrow::First,
         Some("skipblank") => Narrow::SkipBlank,
+        Some("closing") => Narrow::Closing,
         Some(_) => return None,
     };
-    parts.next().is_none().then_some(Rule {
-        stage,
-        how,
-        face,
-        narrow,
-    })
+    parts
+        .next()
+        .is_none()
+        .then_some(Rule { rank, face, narrow })
 }
 
 /// A face to put on a range, at its place in the order of the rules.
 struct Application {
-    stage: u32,
+    rank: u32,
     /// The node's start and the negated end, so that outer nodes come
     /// first, then the pattern.
     order: (usize, std::cmp::Reverse<usize>, usize),
     range: Range<usize>,
-    how: How,
     face: &'static str,
 }
 
@@ -161,34 +141,17 @@ pub fn highlight(state: &SyntaxState, text: &Text, range: Range<usize>) -> Vec<S
             }
         }
     }
-    apps.sort_by_key(|a| (a.stage, a.order));
-    // Each byte's faces, first the one with priority, as font-lock's face
-    // lists are.
+    apps.sort_by_key(|a| (a.rank, a.order));
+    // Each byte's faces, first the one shown, as font-lock's face lists
+    // are.
     let mut lists: Vec<Vec<&'static str>> = vec![Vec::new(); range.len()];
     for a in apps {
         let r =
             a.range.start.max(range.start) - range.start..a.range.end.min(range.end) - range.start;
-        if r.is_empty() {
-            continue;
-        }
-        let cells = &mut lists[r];
-        match a.how {
-            How::Put => cells.iter_mut().for_each(|c| *c = vec![a.face]),
-            How::Keep => {
-                if cells.iter().all(Vec::is_empty) {
-                    cells.iter_mut().for_each(|c| c.push(a.face));
-                }
+        for list in &mut lists[r] {
+            if !list.contains(&a.face) {
+                list.push(a.face);
             }
-            // A face already in a list stays where it is
-            // (`font-lock-prepend-text-property`).
-            How::Prepend => cells
-                .iter_mut()
-                .filter(|c| !c.contains(&a.face))
-                .for_each(|c| c.insert(0, a.face)),
-            How::Append => cells
-                .iter_mut()
-                .filter(|c| !c.contains(&a.face))
-                .for_each(|c| c.push(a.face)),
         }
     }
     let mut spans: Vec<Span> = Vec::new();
@@ -243,10 +206,9 @@ fn collect(
         };
         let node = c.node.byte_range();
         out.push(Application {
-            stage: rule.stage,
+            rank: rule.rank,
             order: (node.start, std::cmp::Reverse(node.end), m.pattern_index),
             range: narrow(text, node, rule.narrow),
-            how: rule.how,
             face: rule.face,
         });
     }
@@ -272,6 +234,15 @@ fn narrow(text: &Text, r: Range<usize>, how: Narrow) -> Range<usize> {
                 s += 1;
             }
             s..r.end
+        }
+        Narrow::Closing => {
+            let line = text.slice_string(r.clone());
+            let body = line.trim_end_matches([' ', '\t', '\n']);
+            let open = body.trim_end_matches('#');
+            if open.len() == body.len() || !(open.is_empty() || open.ends_with([' ', '\t'])) {
+                return r.start..r.start;
+            }
+            r.start + open.len()..r.start + body.len()
         }
     }
 }
@@ -323,13 +294,13 @@ mod tests {
 
     #[test]
     fn reads_capture_names() {
-        let r = parse_rule("s10.append.delimiter.first").unwrap();
+        let r = parse_rule("r5.delimiter.first").unwrap();
         assert_eq!(
-            (r.stage, r.how, r.face, r.narrow),
-            (10, How::Append, "markdown-ts-delimiter", Narrow::First)
+            (r.rank, r.face, r.narrow),
+            (5, "markdown-ts-delimiter", Narrow::First)
         );
-        assert!(parse_rule("s10.append.nonesuch").is_none());
-        assert!(parse_rule("s10.sideways.delimiter").is_none());
+        assert!(parse_rule("r5.nonesuch").is_none());
+        assert!(parse_rule("r5.delimiter.sideways").is_none());
         assert!(parse_rule("_x").is_none());
     }
 }
