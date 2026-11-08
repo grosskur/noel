@@ -17,9 +17,10 @@ noel is a terminal-only Emacs-like editor in Rust. Read these first:
   its own copy of, unlike `third_party/` editable. Edit `grammar.js` or
   `src/scanner.c`, never the generated parser, and run `just grammars`
   (see its `README.md`).
-* Emacs 30.1 (`/usr/bin/emacs`) is the behavioral oracle. Where the
-  design is silent, noel does what Emacs 30.1 does. If the snapshot and
-  30.1 disagree, 30.1 wins.
+* The oracle Emacs (`/opt/bin/emacs`) is the behavioral oracle: GNU
+  Emacs master at the commit pinned in `third_party/emacs-version.txt`,
+  the same commit as the snapshot, built by `just install-emacs`. Where
+  the design is silent, noel does what the oracle Emacs does.
 
 ## Oracle cases
 
@@ -28,7 +29,7 @@ comment explaining why the oracle can't cover it.
 
 * Batch oracle (design §24.4): add a case file under
   `tests/oracle/cases/` (see `tests/oracle/README.md` for the format),
-  then run `just oracle` to record `*.expected.json` with Emacs 30.1.
+  then run `just oracle` to record `*.expected.json` with the oracle Emacs.
   Commit both. `cargo test` checks noel against the recorded
   expectations without needing Emacs.
 * Terminal oracle (design §24.5): cases under `tests/oracle-tty/cases/`,

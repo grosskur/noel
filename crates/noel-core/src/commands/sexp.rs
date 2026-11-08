@@ -1,5 +1,5 @@
 //! Sexp, list and defun commands (design §15.6), on the structure
-//! primitives in noel-syntax, with the messages Emacs 30.1's interactive
+//! primitives in noel-syntax, with the messages the oracle Emacs's interactive
 //! commands show.
 
 use noel_syntax::ScanError;

@@ -293,7 +293,7 @@ pub fn kill_buffer_query(ed: &mut Editor, b: BufferId) -> Result<bool, CmdError>
 /// user said no.
 pub fn kill_buffer_asking_if_modified(ed: &mut Editor, b: BufferId) -> Result<bool, CmdError> {
     if ed.buf(b).is_file_buffer() && ed.buf(b).is_modified() {
-        // `read-multiple-choice` in its long form, which Emacs 30.1 uses
+        // `read-multiple-choice` in its long form, which the oracle Emacs uses
         // unless `use-short-answers` is set.
         let name = ed.buf(b).name.clone();
         let prompt = format!("Buffer {name} modified; kill anyway? (yes/no/save and then kill) ");

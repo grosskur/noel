@@ -118,7 +118,7 @@ macro_rules! grammar {
     }};
 }
 
-// As Emacs 30.1's js-ts-mode and typescript-ts-mode have them: js-mode
+// As the oracle Emacs's js-ts-mode and typescript-ts-mode have them: js-mode
 // and typescript-mode only know `function`. A `lexical_declaration`
 // (`const f = () => {}`) counts at top level only (structure/defun.rs).
 const JS_DEFUNS: &[&str] = &[
@@ -596,7 +596,7 @@ impl Detected {
 }
 
 /// The language of a file, from its first line and its name, in the order
-/// Emacs 30.1's `set-auto-mode` uses: a `-*- mode: NAME -*-` cookie, then
+/// the oracle Emacs's `set-auto-mode` uses: a `-*- mode: NAME -*-` cookie, then
 /// a `#!` interpreter, then the file name (the last matching pattern).
 pub fn detect(path: &Path, first_line: &str) -> Detected {
     if let Some(mode) = mode_cookie(first_line) {
@@ -698,7 +698,7 @@ mod tests {
         assert_eq!(d("Makefile", ""), Some(Lang::Make));
         assert_eq!(d("notes.txt", ""), None);
         assert_eq!(d("COMMIT_EDITMSG", ""), None);
-        // As in Emacs 30.1, the interpreter beats the file name and the
+        // As in the oracle Emacs, the interpreter beats the file name and the
         // cookie beats both.
         assert_eq!(d("x.py", "#!/bin/bash"), Some(Lang::Bash));
         assert_eq!(d("run", "#!/usr/bin/env -S python3 -u"), Some(Lang::Python));

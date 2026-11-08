@@ -2,7 +2,7 @@
 //! (design §8.6). Patterns are what a user types in the minibuffer, with
 //! single backslashes: `\(foo\|bar\)`.
 //!
-//! Character classes follow text mode's syntax table, as Emacs 30.1 sets
+//! Character classes follow text mode's syntax table, as the oracle Emacs sets
 //! it up: `$`, `%` and `'` are word characters, `& * + - / < = > _ |` are
 //! symbol characters, and most other ASCII punctuation is punctuation.
 //! Word boundaries (`\<`, `\>`, `\b`) and symbol boundaries (`\_<`,

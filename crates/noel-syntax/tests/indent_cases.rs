@@ -306,7 +306,7 @@ fn makefile_lines() {
 
 #[test]
 fn python_cycles() {
-    // The lists python-mode cycles through (Emacs 30.1).
+    // The lists python-mode cycles through (the oracle Emacs).
     cycle(Lang::Python, "def f():\n@\n", &[4, 0]);
     cycle(Lang::Python, "def f():\n    x = 1\n@\n", &[4, 0]);
     cycle(

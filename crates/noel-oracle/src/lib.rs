@@ -1,7 +1,7 @@
 //! Emacs differential testing (design §24.4, §24.5).
 //!
 //! A case file describes files to create, where point and mark start, and
-//! keys to type. Emacs 30.1 runs each case and records what happened in a
+//! keys to type. The oracle Emacs runs each case and records what happened in a
 //! `*.expected.json` (batch oracle) or `*.expected.txt` (terminal oracle)
 //! file next to it. noel's tests run the same case headless and compare.
 //!

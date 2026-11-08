@@ -1,6 +1,6 @@
 //! Imenu indexes (design §15.6): the definitions in a buffer, as `M-g i`
 //! offers them. Each language's index is the one the author's Emacs mode
-//! builds, or, where that mode builds none, the one Emacs 30.1's
+//! builds, or, where that mode builds none, the one the oracle Emacs's
 //! tree-sitter mode for the language builds. The rules are noel's own,
 //! written from what those modes show (`tests/imenu`), not from their code.
 

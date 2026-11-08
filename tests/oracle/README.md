@@ -1,9 +1,11 @@
 # Emacs batch oracle
 
-noel's behavior spec is "do what Emacs 30.1 does" (design §3). The batch
+noel's behavior spec is "do what Emacs does" (design §3). The batch
 oracle (design §24.4) makes that testable: each case here is run once in
-real Emacs 30.1, which records what happened in `NAME.expected.json`, and
-noel's tests run the same case headless and compare. `cargo test` never
+the oracle Emacs, `/opt/bin/emacs`, built from the master commit pinned in
+`third_party/emacs-version.txt` by `just install-emacs`. It records what
+happened in `NAME.expected.json`, and noel's tests run the same case
+headless and compare. `cargo test` never
 needs Emacs; only recording does. Per AGENTS.md, every new command needs a
 case here, or in the terminal oracle, or a headless test that explains why
 neither oracle can cover it.
@@ -20,11 +22,11 @@ just oracle              # record every case
 just oracle 'kill-*'     # record the cases matching a glob
 ```
 
-The recipe checks that `emacs --version` is 30.1, runs the cases in
+The recipe checks that `/opt/bin/emacs` is the pinned commit, runs the cases in
 parallel, and fails if any case fails. To run one case by hand:
 
 ```sh
-emacs -Q --batch -l tests/oracle/harness.el CASE.case OUT.json </dev/null
+/opt/bin/emacs -Q --batch -l tests/oracle/harness.el CASE.case OUT.json </dev/null
 ```
 
 Exit status 0 means OUT.json was written. On failure the harness prints a
@@ -124,7 +126,7 @@ auto-save files, `yes-or-no-p` answered with `y`/`n`, `transient-mark-mode`,
 `kill-ring-max 120`, `column-number-mode`, no menu bar, `upcase-region` and
 `downcase-region` enabled, no clipboard. The list of known projects starts
 empty and is kept in a temporary file, not `~/.emacs.d/projects`, as noel
-keeps it only for the session. Everything else is Emacs 30.1's
+keeps it only for the session. Everything else is the oracle Emacs's
 default, including `electric-indent-mode` (so `RET` indents in text mode)
 and `completion-styles` `basic`, `partial-completion` and `emacs22`.
 

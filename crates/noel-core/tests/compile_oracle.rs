@@ -1,4 +1,4 @@
-//! Compares noel's reading of compilation output with Emacs 30.1's
+//! Compares noel's reading of compilation output with the oracle Emacs's
 //! `compilation-mode`, recorded by `tests/compile/record.el` (design §18,
 //! §24.7): the messages, directory changes and faces of every line of the
 //! fixtures in `tests/compile/fixtures/`, and the text and faces SGR

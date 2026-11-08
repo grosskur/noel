@@ -1,4 +1,4 @@
-//! Compares noel's regexp search with Emacs 30.1's `re-search-forward`
+//! Compares noel's regexp search with the oracle Emacs's `re-search-forward`
 //! and `re-search-backward`, recorded by `tests/regex/record.el` (design
 //! §8.6). `just regex-oracle` re-records the expectations.
 

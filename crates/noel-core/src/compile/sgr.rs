@@ -3,7 +3,7 @@
 //!
 //! [`SgrFilter`] works on output as it arrives, in chunks that can split
 //! an escape sequence, and keeps the attributes from one chunk and line to
-//! the next. SGR sequences are read the way Emacs 30.1's `ansi-color` reads
+//! the next. SGR sequences are read the way the oracle Emacs's `ansi-color` reads
 //! them in `ansi-color-compilation-filter`: the same codes set and clear
 //! the same attributes, and the colors are those of its `ansi-color-*`
 //! faces. Emacs doesn't use that filter in compilation buffers unless

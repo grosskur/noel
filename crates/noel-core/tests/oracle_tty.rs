@@ -1,6 +1,6 @@
 //! Runs the terminal oracle cases (design §24.5) through headless noel
 //! and compares the screens, cursors and display attributes with what
-//! Emacs 30.1 `-nw` showed.
+//! the oracle Emacs `-nw` showed.
 //!
 //! `ORACLE_TTY_FILTER=substring` runs only matching cases.
 

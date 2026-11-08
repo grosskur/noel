@@ -1,6 +1,6 @@
 //! Messages in compilation output (design §18).
 //!
-//! A [`Parser`] reads output a line at a time and finds what Emacs 30.1's
+//! A [`Parser`] reads output a line at a time and finds what the oracle Emacs's
 //! `compilation-mode` finds there: error messages with their file, line and
 //! column, `make`'s directory changes, and the faces each line shows. Its
 //! rules are those of Emacs's `compilation-error-regexp-alist` that match

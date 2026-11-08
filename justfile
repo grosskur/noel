@@ -55,15 +55,10 @@ check: fmt-check lint layering test
 bench:
     cargo bench --workspace
 
-# Record batch oracle expectations with Emacs 30.1: `just oracle 'kill-*'`.
-oracle pattern="*":
+# Record batch oracle expectations with the oracle Emacs: `just oracle 'kill-*'`.
+oracle pattern="*": _oracle-emacs
     #!/usr/bin/env bash
     set -euo pipefail
-    version=$(emacs --version | head -n 1)
-    if [ "$version" != "GNU Emacs 30.1" ]; then
-        echo "error: the oracle needs GNU Emacs 30.1, found: $version" >&2
-        exit 1
-    fi
     shopt -s nullglob
     cases=(tests/oracle/cases/{{ pattern }}.case)
     if [ ${#cases[@]} -eq 0 ]; then
@@ -73,7 +68,7 @@ oracle pattern="*":
     run() {
         local log
         log=$(mktemp)
-        if timeout 60 emacs -Q --batch -l tests/oracle/harness.el "$1" \
+        if timeout 60 {{ oracle_emacs }} -Q --batch -l tests/oracle/harness.el "$1" \
             "${1%.case}.expected.json" </dev/null >/dev/null 2>"$log"; then
             rm -f "$log"
         else
@@ -91,44 +86,29 @@ oracle pattern="*":
     fi
     echo "Recorded ${#cases[@]} oracle cases"
 
-# Record terminal oracle screens with Emacs 30.1 (design §24.5): `just oracle-tty 'window-*'`.
-# Record Emacs 30.1's regexp matches for the search corpus (design §8.6).
-regex-oracle:
+# Record the oracle Emacs's regexp matches for the search corpus (design §8.6).
+regex-oracle: _oracle-emacs
     #!/usr/bin/env bash
     set -euo pipefail
-    version=$(emacs --version | head -n 1)
-    if [ "$version" != "GNU Emacs 30.1" ]; then
-        echo "error: the regexp oracle needs GNU Emacs 30.1, found: $version" >&2
-        exit 1
-    fi
-    LANG=C.UTF-8 LC_ALL=C.UTF-8 emacs -Q --batch -l tests/regex/record.el \
+    LANG=C.UTF-8 LC_ALL=C.UTF-8 {{ oracle_emacs }} -Q --batch -l tests/regex/record.el \
         tests/regex/corpus.jsonl tests/regex/generated.jsonl
 
-# Record what Emacs 30.1's compilation-mode finds in the output fixtures
-# and SGR sequences of tests/compile (design §18, §24.7).
-compile-oracle:
+# Record what the oracle Emacs's compilation-mode finds in the output
+# fixtures and SGR sequences of tests/compile (design §18, §24.7).
+compile-oracle: _oracle-emacs
     #!/usr/bin/env bash
     set -euo pipefail
-    version=$(emacs --version | head -n 1)
-    if [ "$version" != "GNU Emacs 30.1" ]; then
-        echo "error: the compilation oracle needs GNU Emacs 30.1, found: $version" >&2
-        exit 1
-    fi
     if [ ! -f ~/.emacs.d/lisp/rust-mode/rust-compile.el ]; then
         echo "error: the compilation oracle needs rust-mode in ~/.emacs.d/lisp/rust-mode" >&2
         exit 1
     fi
-    LANG=C.UTF-8 LC_ALL=C.UTF-8 emacs -Q --batch -l tests/compile/record.el \
+    LANG=C.UTF-8 LC_ALL=C.UTF-8 {{ oracle_emacs }} -Q --batch -l tests/compile/record.el \
         tests/compile/fixtures/*.txt tests/compile/sgr.jsonl
 
-oracle-tty pattern="*":
+# Record terminal oracle screens with the oracle Emacs (design §24.5): `just oracle-tty 'window-*'`.
+oracle-tty pattern="*": _oracle-emacs
     #!/usr/bin/env bash
     set -euo pipefail
-    version=$(emacs --version 2>/dev/null | head -n 1 || true)
-    if [ "$version" != "GNU Emacs 30.1" ]; then
-        echo "error: the terminal oracle needs GNU Emacs 30.1, found: ${version:-no emacs on PATH}" >&2
-        exit 1
-    fi
     pattern={{ quote(pattern) }}
     shopt -s nullglob
     cases=(tests/oracle-tty/cases/$pattern.case)
@@ -136,7 +116,7 @@ oracle-tty pattern="*":
         echo "error: no cases match tests/oracle-tty/cases/$pattern.case" >&2
         exit 1
     fi
-    cargo run -q -p noel-oracle --bin oracle-tty -- "${cases[@]}"
+    cargo run -q -p noel-oracle --bin oracle-tty -- --emacs {{ oracle_emacs }} "${cases[@]}"
 
 # Download the Emacs source pinned in third_party/emacs-version.txt.
 fetch-emacs dest="third_party/emacs":
@@ -156,15 +136,66 @@ fetch-emacs dest="third_party/emacs":
     trap - EXIT
     echo "Fetched Emacs $rev into $dest"
 
+# The Emacs the oracles record with: master at the commit pinned in
+# third_party/emacs-version.txt, installed by `just install-emacs`.
+oracle_emacs := "/opt/bin/emacs"
+
+# Build the pinned Emacs into /opt/emacs-REV, linked from /opt/bin/emacs (uses sudo).
+install-emacs:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    rev=$(tr -d '[:space:]' < third_party/emacs-version.txt)
+    prefix=/opt/emacs-${rev:0:12}
+    if [ ! -x "$prefix/bin/emacs" ]; then
+        src=$PWD/target/tools/emacs-src
+        rm -rf "$src"
+        mkdir -p "$src"
+        git -C "$src" init -q
+        git -C "$src" fetch -q --depth 1 https://github.com/emacs-mirror/emacs.git "$rev"
+        git -C "$src" checkout -q FETCH_HEAD
+        cd "$src"
+        ./autogen.sh
+        ./configure --quiet --prefix="$prefix" --with-x=no --with-tree-sitter \
+            --with-gnutls --with-xml2 --with-modules --without-native-compilation \
+            --without-sound --without-dbus --without-gsettings --without-gconf \
+            --without-selinux --without-libsystemd --without-gpm --without-lcms2 \
+            --without-sqlite3 --without-mailutils --without-pop
+        make -j"$(nproc)"
+        sudo make install
+        cd - >/dev/null
+        rm -rf "$src"
+    fi
+    sudo mkdir -p "$(dirname {{ oracle_emacs }})"
+    sudo ln -sfn "$prefix/bin/emacs" {{ oracle_emacs }}
+    just _oracle-emacs
+
+# Fail unless oracle_emacs is the pinned commit, built with tree-sitter.
+_oracle-emacs:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    want=$(tr -d '[:space:]' < third_party/emacs-version.txt)
+    emacs={{ oracle_emacs }}
+    if [ ! -x "$emacs" ]; then
+        echo "error: the oracles need Emacs $want at $emacs; run \`just install-emacs\`" >&2
+        exit 1
+    fi
+    got=$("$emacs" -Q --batch --eval \
+        '(princ (format "%s %s" emacs-repository-version (and (treesit-available-p) t)))')
+    if [ "$got" != "$want t" ]; then
+        echo "error: the oracles need Emacs $want with tree-sitter at $emacs, found: $got" >&2
+        echo "run \`just install-emacs\`" >&2
+        exit 1
+    fi
+
 # Record the faces the author's Emacs modes (~/.emacs.d/lisp) give the
 # highlight samples, which the highlight tests compare noel with.
-highlight-dumps:
+highlight-dumps: _oracle-emacs
     #!/usr/bin/env bash
     set -euo pipefail
     export LANG=C.UTF-8 LC_ALL=C.UTF-8
     for f in tests/highlight/samples/*; do
         out=tests/highlight/emacs/$(basename "$f").json
-        if ! log=$(timeout 60 emacs -Q --batch -l tests/highlight/emacs-faces.el \
+        if ! log=$(timeout 60 {{ oracle_emacs }} -Q --batch -l tests/highlight/emacs-faces.el \
             "$f" "$out" 2>&1 </dev/null); then
             echo "FAILED: $f" >&2
             tail -n 20 <<<"$log" >&2
@@ -236,8 +267,8 @@ grammars mode="generate": _tree-sitter-cli
 # Record the index imenu builds for each sample in tests/imenu/samples.txt,
 # in the author's mode or Emacs's tree-sitter mode, which the imenu tests
 # compare noel with (design §15.6). Builds the grammars those tree-sitter
-# modes need, at the ABI Emacs 30.1 loads, into target/tools.
-imenu-dumps: _tree-sitter-cli
+# modes need, at the ABI the oracle Emacs loads, into target/tools.
+imenu-dumps: _oracle-emacs _tree-sitter-cli
     #!/usr/bin/env bash
     set -euo pipefail
     export LANG=C.UTF-8 LC_ALL=C.UTF-8
@@ -275,7 +306,7 @@ imenu-dumps: _tree-sitter-cli
     mkdir -p tests/imenu/emacs
     grep -v '^#' tests/imenu/samples.txt | while read -r path mode; do
         out=tests/imenu/emacs/$(basename "$path").json
-        if ! log=$(timeout 60 emacs -Q --batch -l tests/imenu/record.el \
+        if ! log=$(timeout 60 {{ oracle_emacs }} -Q --batch -l tests/imenu/record.el \
             "$path" "$mode" "$out" 2>&1 </dev/null); then
             echo "FAILED: $path" >&2
             tail -n 20 <<<"$log" >&2

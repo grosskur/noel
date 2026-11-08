@@ -1,6 +1,6 @@
 # The samples `just imenu-dumps` records imenu's index for, and the Emacs
 # mode each is recorded in: the author's mode, or, where it has no index,
-# Emacs 30.1's tree-sitter mode for the language (design §15.6).
+# the oracle Emacs's tree-sitter mode for the language (design §15.6).
 # PATH MODE
 crates/noel-syntax/tests/indent/samples/sample.go go-mode
 tests/highlight/samples/cache.go go-mode

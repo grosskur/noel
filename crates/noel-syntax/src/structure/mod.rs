@@ -1,7 +1,7 @@
 //! Structure-aware motion (design §15.6): sexps, lists and defuns, paren
 //! matching, and whether a position is in a string or comment.
 //!
-//! The primitives behave as Emacs 30.1's do in the author's modes, with
+//! The primitives behave as the oracle Emacs's do in the author's modes, with
 //! one difference by design: brackets and strings come from the syntax
 //! tree, which knows which brackets are code, where Emacs's modes scan
 //! characters with a syntax table. Without a tree, characters are scanned
@@ -45,7 +45,7 @@ pub enum Context {
 
 /// Why a motion failed.
 ///
-/// `message` is what Emacs 30.1 shows in the echo area when the Lisp
+/// `message` is what the oracle Emacs shows in the echo area when the Lisp
 /// function signals the error. The interactive commands replace scan
 /// errors with messages of their own: `forward-sexp`, `backward-sexp` and
 /// `kill-sexp` show "No next sexp" or "No previous sexp", `forward-list`

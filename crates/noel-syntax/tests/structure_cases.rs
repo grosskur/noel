@@ -1,5 +1,5 @@
 //! Structure primitives on cases the recorded samples (structure.rs) don't
-//! cover. Each expectation comes from Emacs 30.1 where it has one, in the
+//! cover. Each expectation comes from the oracle Emacs where it has one, in the
 //! mode named in the comment, or says why noel differs.
 
 use noel_syntax::{Context, Lang, Structure};

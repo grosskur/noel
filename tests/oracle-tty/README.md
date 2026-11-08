@@ -1,7 +1,8 @@
 # Terminal oracle
 
-These cases record what Emacs 30.1 `-nw` shows on a terminal, so noel's
-redisplay can be compared with it (design §24.5). Each case types keys into
+These cases record what the oracle Emacs (`/opt/bin/emacs`) shows with
+`-nw` on a terminal, so noel's redisplay can be compared with it (design
+§24.5). Each case types keys into
 Emacs running in a pseudo-terminal and records the screen afterwards in
 `NAME.expected.txt`. Both files are committed; `cargo test` checks noel
 against the recordings without needing Emacs.
@@ -11,7 +12,8 @@ just oracle-tty               # record every case
 just oracle-tty 'window-*'    # record the cases whose names match
 ```
 
-The recipe fails if `emacs` on `PATH` isn't GNU Emacs 30.1, or if any case
+The recipe fails if `/opt/bin/emacs` isn't the commit pinned in
+`third_party/emacs-version.txt` (`just install-emacs`), or if any case
 fails or times out. It runs the `oracle-tty` binary from `noel-oracle`,
 which also takes:
 

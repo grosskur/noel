@@ -1,5 +1,5 @@
 //! Runs the Emacs batch oracle cases (design §24.4) through headless noel
-//! and compares the results with what Emacs 30.1 recorded.
+//! and compares the results with what the oracle Emacs recorded.
 //!
 //! `ORACLE_CASES=dir` runs the cases in another directory, and
 //! `ORACLE_FILTER=substring` runs only matching cases.

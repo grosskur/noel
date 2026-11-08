@@ -1,6 +1,6 @@
 //! Imenu indexes compared with the ones Emacs builds for the same samples
 //! (`tests/imenu`, recorded by `just imenu-dumps`): in the author's mode,
-//! or, where it builds none, in Emacs 30.1's tree-sitter mode. The
+//! or, where it builds none, in the oracle Emacs's tree-sitter mode. The
 //! deliberate differences are in `tests/imenu/known-divergences.txt`.
 
 use std::path::{Path, PathBuf};

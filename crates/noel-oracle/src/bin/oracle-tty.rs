@@ -4,13 +4,14 @@
 //! oracle-tty [OPTIONS] CASE.case...
 //! ```
 //!
-//! For each case, runs Emacs 30.1 in a pseudo-terminal at the case's size,
+//! For each case, runs the oracle Emacs in a pseudo-terminal at the case's size,
 //! types its keys, and writes the screen to `NAME.expected.txt` next to the
 //! case. See `tests/oracle-tty/README.md`.
 //!
 //! Options:
 //!
-//! - `--emacs PATH`: the Emacs to run (default `emacs`). It must be 30.1.
+//! - `--emacs PATH`: the Emacs to run (default `/opt/bin/emacs`). It must be
+//!   built from the commit pinned in `third_party/emacs-version.txt`.
 //! - `--harness PATH`: the harness (default `tests/oracle-tty/harness-tty.el`).
 //! - `--check`: compare with the existing expected files instead of writing.
 //! - `--program PATH`: drive `PATH [+LINE:COL FILE]` instead of Emacs and
@@ -30,7 +31,8 @@ use noel_oracle::Case;
 use noel_oracle::TtyExpected;
 use noel_oracle::tty::{Capture, RunOptions, run_case};
 
-const EMACS_VERSION: &str = "30.1";
+/// The Emacs commit the oracle records with (`just install-emacs`).
+const EMACS_REVISION: &str = include_str!("../../../../third_party/emacs-version.txt");
 
 struct Args {
     emacs: PathBuf,
@@ -48,7 +50,7 @@ fn parse_args() -> Result<Args, String> {
     let default_harness =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/oracle-tty/harness-tty.el");
     let mut args = Args {
-        emacs: PathBuf::from("emacs"),
+        emacs: PathBuf::from("/opt/bin/emacs"),
         harness: default_harness,
         program: None,
         check: false,
@@ -99,9 +101,14 @@ fn parse_args() -> Result<Args, String> {
     Ok(args)
 }
 
-fn emacs_version(emacs: &Path) -> Result<String, String> {
+fn emacs_revision(emacs: &Path) -> Result<String, String> {
     let out = std::process::Command::new(emacs)
-        .args(["-Q", "--batch", "--eval", "(princ emacs-version)"])
+        .args([
+            "-Q",
+            "--batch",
+            "--eval",
+            "(princ emacs-repository-version)",
+        ])
         .output()
         .map_err(|e| format!("can't run {}: {e}", emacs.display()))?;
     Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
@@ -218,12 +225,13 @@ fn main() -> ExitCode {
     let mut opts = match &args.program {
         Some(p) => RunOptions::other(p.clone()),
         None => {
-            match emacs_version(&args.emacs) {
-                Ok(v) if v == EMACS_VERSION => {}
+            match emacs_revision(&args.emacs) {
+                Ok(v) if v == EMACS_REVISION.trim() => {}
                 Ok(v) => {
                     eprintln!(
-                        "oracle-tty: {} is Emacs {v:?}; the oracle needs Emacs {EMACS_VERSION}",
-                        args.emacs.display()
+                        "oracle-tty: {} is Emacs {v:?}; the oracle needs Emacs {}",
+                        args.emacs.display(),
+                        EMACS_REVISION.trim()
                     );
                     return ExitCode::FAILURE;
                 }

@@ -1,4 +1,4 @@
-;;; record.el --- record Emacs 30.1's structure motion for noel -*- lexical-binding: t -*-
+;;; record.el --- record the oracle Emacs's structure motion for noel -*- lexical-binding: t -*-
 
 ;; Test tooling only; nothing here is part of noel.  For each sample in
 ;; this directory, visit it in the Emacs mode the author uses for that
@@ -7,7 +7,7 @@
 ;; crates/noel-syntax/tests/structure.rs runs the same commands on the
 ;; noel primitives and compares.  Run it from the repository root:
 ;;
-;;   emacs -Q --batch -l crates/noel-syntax/tests/structure/record.el
+;;   /opt/bin/emacs -Q --batch -l crates/noel-syntax/tests/structure/record.el
 ;;
 ;; The author's own modes (go-mode, rust-mode, typescript-mode,
 ;; yaml-mode) are loaded from ~/.emacs.d/lisp, as the author's init.el
@@ -25,8 +25,17 @@
 (require 'cl-lib)
 (require 'paren)
 
-(unless (equal emacs-version "30.1")
-  (error "record.el needs GNU Emacs 30.1, not %s" emacs-version))
+(defconst record--emacs-revision
+  (with-temp-buffer
+    (insert-file-contents
+     (expand-file-name "../../../../third_party/emacs-version.txt"
+                       (file-name-directory (or load-file-name buffer-file-name))))
+    (string-trim (buffer-string)))
+  "The Emacs commit whose behavior record.el records.")
+
+(unless (equal emacs-repository-version record--emacs-revision)
+  (error "record.el needs Emacs %s, not %s"
+         record--emacs-revision emacs-repository-version))
 
 (add-to-list 'load-path (expand-file-name "~/.emacs.d/lisp"))
 (add-to-list 'load-path (expand-file-name "~/.emacs.d/lisp/rust-mode"))
@@ -166,8 +175,8 @@ position or `_', and `,1' for a mismatch.  This is the search that
           (push (concat (car c) "\t" (string-join (nreverse results) " "))
                 lines))))
     (with-temp-file (expand-file-name (concat file ".expected") record--dir)
-      (insert (format ";; Recorded by record.el with GNU Emacs %s in %s.\n"
-                      emacs-version mode))
+      (insert (format ";; Recorded by record.el with GNU Emacs %s (%s) in %s.\n"
+                      emacs-version (substring emacs-repository-version 0 12) mode))
       (dolist (l (nreverse lines))
         (insert l "\n"))
       (cl-loop for e in errors for i from 0

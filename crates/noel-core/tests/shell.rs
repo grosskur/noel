@@ -3,7 +3,7 @@
 //! not `M-&`'s output and how it ends: batch Emacs only runs a process's
 //! filter and sentinel while it waits for input, which it never does
 //! before recording. Nor can it type `C-g` while a command runs. These
-//! tests cover both against what Emacs 30.1 shows interactively.
+//! tests cover both against what the oracle Emacs shows interactively.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -91,7 +91,7 @@ fn async_while_running() {
 #[test]
 fn killing_the_buffer_hangs_up_on_the_process() {
     // After the question the batch oracle records (buffer-kill-process-*),
-    // the process ends, as Emacs 30.1 has it, and its sentinel says so,
+    // the process ends, as the oracle Emacs has it, and its sentinel says so,
     // which the oracle doesn't wait for.
     let h = Harness::new()
         .file("t.txt", "abc\n")

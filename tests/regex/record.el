@@ -1,6 +1,6 @@
 ;;; record.el --- record Emacs regexp matches for the noel corpus  -*- lexical-binding: t -*-
 
-;; Usage: emacs -Q --batch -l tests/regex/record.el CORPUS.jsonl...
+;; Usage: /opt/bin/emacs -Q --batch -l tests/regex/record.el CORPUS.jsonl...
 ;; For each case {"re", "text", "fold"} in a corpus file, searches TEXT
 ;; in a text-mode buffer with `re-search-forward' from the start, then
 ;; with `re-search-backward' from the end, and writes the matches (0-based

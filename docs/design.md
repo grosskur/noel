@@ -15,13 +15,14 @@ works in, plus a development workflow built around format-on-save and
 noel has no Emacs Lisp, and is named for it: "noel" stands for "NO Emacs
 Lisp". Commands are Rust functions, configuration is a TOML file, and the
 behavior of real Emacs is the specification: where this document is silent,
-noel does what Emacs 30.1 does.
+noel does what the oracle Emacs does: GNU Emacs master at a pinned commit
+(§4).
 
 ## 2. Goals and non-goals
 
 ### 2.1 Goals
 
-1. **Muscle-memory compatibility** with Emacs 30.1 `-nw` for every command in
+1. **Muscle-memory compatibility** with Emacs `-nw` for every command in
    the roadmap's command inventory: same keys, same results, including the
    subtle parts (kill appending, undo chaining, isearch exit rules, scrolling).
 2. **Code awareness** via tree-sitter for the languages in §15.1:
@@ -54,7 +55,7 @@ noel's built-in defaults are Emacs's defaults plus the settings in
 | `init.el` | noel behavior |
 |---|---|
 | `menu-bar-mode -1`, `inhibit-startup-message t` | No menu bar, no splash screen. Start in `*scratch*` or the named files. |
-| `(fset 'yes-or-no-p 'y-or-n-p)` | Every `yes-or-no-p` question is a single-key `y`/`n`. Questions Emacs 30.1 asks with `read-multiple-choice` keep its long form, which this setting doesn't change; killing a modified buffer is one (§9.2). |
+| `(fset 'yes-or-no-p 'y-or-n-p)` | Every `yes-or-no-p` question is a single-key `y`/`n`. Questions the oracle Emacs asks with `read-multiple-choice` keep its long form, which this setting doesn't change; killing a modified buffer is one (§9.2). |
 | `global-font-lock-mode 1`, `font-lock-maximum-decoration t` | Highlighting is on for every buffer whose language has a grammar. |
 | `show-paren-mode` | Paren matching on (§15.6). |
 | `display-time` | Mode line shows time and 1-minute load average, e.g. `6:33PM 0.93`. |
@@ -77,7 +78,7 @@ noel's built-in defaults are Emacs's defaults plus the settings in
 | `scroll-preserve-screen-position t` | `C-v`/`M-v` keep point on the same screen row. |
 | `temporary-file-directory "~/.emacs.d/tmp/"` | Auto-save files live in noel's state directory (§17.5). |
 | `transient-mark-mode t` | The active region is highlighted (also a default). |
-| `x-select-enable-clipboard t` | Kills are copied to the system clipboard with OSC 52 (§9.4). Under tmux this is an improvement: Emacs 30.1 `-nw` enables OSC 52 copying only on xterm-like terminals that report version 203 or later, and never under tmux. |
+| `x-select-enable-clipboard t` | Kills are copied to the system clipboard with OSC 52 (§9.4). Under tmux this is an improvement: the oracle Emacs `-nw` enables OSC 52 copying only on xterm-like terminals that report version 203 or later, and never under tmux. |
 | `(defalias 'qrr 'query-replace-regexp)` | Built-in command alias `qrr`. |
 | `auto-mode-alist` entries | Language detection table (§15.1). |
 | `gofmt-before-save`, `gofmt-command "goimports"` | `goimports` on save for Go. |
@@ -93,7 +94,7 @@ noel's built-in defaults are Emacs's defaults plus the settings in
 
 ## 3. Design principles
 
-1. **Emacs is the spec.** When unsure, do what Emacs 30.1 does, and add a test
+1. **Emacs is the spec.** When unsure, do what the oracle Emacs does, and add a test
    that checks it against real Emacs (§24.4).
 2. **The core is independent of the terminal.** Everything except the
    `noel-tty` crate runs and is tested without a terminal. Redisplay produces
@@ -117,8 +118,8 @@ noel's built-in defaults are Emacs's defaults plus the settings in
 
 | Source | Use |
 |---|---|
-| `third_party/emacs/` | Emacs source snapshot, version 32.0.50 (development), commit `d0312ead` (`third_party/emacs-version.txt`). Read-only. Read it to understand behavior: `lisp/simple.el` (editing commands, kill ring, undo), `lisp/isearch.el`, `lisp/replace.el`, `lisp/window.el`, `lisp/minibuffer.el`, `lisp/files.el`, `lisp/progmodes/compile.el`, `lisp/bindings.el` (default keys), `lisp/faces.el` and `lisp/font-lock.el` (colors), `lisp/progmodes/*-ts-mode.el` (how Emacs's tree-sitter modes behave; never translated, see Licensing), `src/cmds.c`, `src/keyboard.c`, `src/xdisp.c`, `src/window.c`. |
-| `/usr/bin/emacs` (30.1) | The behavioral oracle (§24.4). If the snapshot and 30.1 disagree, 30.1 wins, because it is what the author uses. Example: `split-width-threshold` is 160 in 30.1 and 150 in the snapshot. |
+| `third_party/emacs/` | Emacs source snapshot, version 32.0.50 (development), commit `2f9a4fde` on master (`third_party/emacs-version.txt`). Read-only. Read it to understand behavior: `lisp/simple.el` (editing commands, kill ring, undo), `lisp/isearch.el`, `lisp/replace.el`, `lisp/window.el`, `lisp/minibuffer.el`, `lisp/files.el`, `lisp/progmodes/compile.el`, `lisp/bindings.el` (default keys), `lisp/faces.el` and `lisp/font-lock.el` (colors), `lisp/progmodes/*-ts-mode.el` (how Emacs's tree-sitter modes behave; never translated, see Licensing), `src/cmds.c`, `src/keyboard.c`, `src/xdisp.c`, `src/window.c`. |
+| `/opt/bin/emacs` | The oracle Emacs (§24.4): the snapshot's commit, built with tree-sitter by `just install-emacs` into `/opt/emacs-REV`. Every recording comes from it, and the recipes fail if it isn't the pinned commit. To move to a newer commit, change `third_party/emacs-version.txt`, run `just install-emacs` and re-record. |
 | Helix (`helix-editor/helix`) | Prior art for a Rust terminal editor built on ropey, tree-sitter and termina. Its `runtime/queries` are a source of highlight queries (MPL-2.0). |
 
 **Licensing.** noel is MIT-licensed (`LICENSE`), and no Emacs code is copied into it (D12).
@@ -427,7 +428,7 @@ directory names both buffers `main.go<dir>`, using the shortest directory
 suffix that tells them apart. Non-file buffers with the same name get `<2>`,
 `<3>`. Killing a file buffer that has unsaved changes asks
 `Buffer main.go modified; kill anyway? (yes/no/save and then kill) ` and
-reads the answer with completion, as Emacs 30.1's `read-multiple-choice`
+reads the answer with completion, as the oracle Emacs's `read-multiple-choice`
 does in its long form. An answer that isn't one of the three says
 `[No match]`. Before that, a buffer with a running process asks
 `Buffer "*compilation*" has a running process; kill it? (y or n) `; killing
@@ -508,7 +509,7 @@ The roadmap lists the initial settings. They include `fill-column`,
   `xterm-store-paste-on-kill-ring t`, the text is pushed onto the kill ring
   and yanked. That makes it one undo step, with no auto-indentation and with
   mark set.
-- **`C-y` never reads the system clipboard**, as in Emacs. Emacs 30.1 never
+- **`C-y` never reads the system clipboard**, as in Emacs. The oracle Emacs never
   turns on its OSC 52 clipboard query automatically, because on terminals
   that ignore the query `C-y` would stall until a 2-second timeout. noel
   doesn't implement the query at all.
@@ -856,7 +857,7 @@ updating each window's `start` and `rows`.
 
 A `Face` has optional foreground and background colors, weight, slant,
 underline (style and color), inverse video, strike-through and `inherit`.
-Faces are merged attribute by attribute. The defaults are Emacs 30.1's,
+Faces are merged attribute by attribute. The defaults are the oracle Emacs's,
 picked by color depth and background (dark or light) as Emacs does for its
 face specs. On a dark, 256-color or truecolor terminal:
 
@@ -885,7 +886,7 @@ face specs. On a dark, 256-color or truecolor terminal:
 | `error` / `warning` / `success` | bold `Pink` / bold `DarkOrange` / bold `Green1` | |
 
 The light-background and 16-color variants come from `lisp/font-lock.el` and
-`lisp/faces.el`. The table was checked against Emacs 30.1's
+`lisp/faces.el`. The table was checked against the oracle Emacs's
 `face-default-spec`.
 
 - **Colors** are stored as RGB, using the X11 color names that Emacs uses,
@@ -916,7 +917,7 @@ After each command, if point is outside the window:
   putting point on the third row from the bottom (`recenter -3`), instead of
   scrolling minimally.
 - `C-M-v`/`C-M-S-v` run `C-v`/`M-v` in the other window, with the same
-  `scroll-preserve-screen-position` and buffer-edge rules, as Emacs 30.1's
+  `scroll-preserve-screen-position` and buffer-edge rules, as the oracle Emacs's
   `scroll-other-window` runs `scroll-up-command`.
 
 Long lines: `window.start` is always at the start of a screen row and may be
@@ -1096,7 +1097,7 @@ Notes:
     expression, `COLLATE` and `AUTOINCREMENT` columns, SQLite triggers and
     `INSERT OR IGNORE`) and `ON CONFLICT` targets, checked against
     Postgres's parser and SQLite by `just sql-referee`.
-- **Language detection order**, as Emacs 30.1's `set-auto-mode` has it:
+- **Language detection order**, as the oracle Emacs's `set-auto-mode` has it:
   1. a `-*- mode: NAME -*-` cookie on the first line;
   2. a `#!` interpreter line (so `x.py` starting with `#!/bin/bash` is a
      shell script);
@@ -1332,8 +1333,8 @@ formatter-clean code, reindenting every line must change nothing.
   `C-x f` sets `fill-column`.
 - **imenu** (`M-g i`): a definition chosen by name from the buffer's index
   (`noel_syntax::imenu`). Each language's index is the one the author's
-  Emacs mode builds, or, where that mode builds none, the one Emacs 30.1's
-  tree-sitter mode builds; protocol buffers, which have neither, get one
+  Emacs mode builds, or, where that mode builds none, the one the oracle
+  Emacs's tree-sitter mode builds; protocol buffers, which have neither, get one
   in that style. The rules are noel's own, compared with recordings of
   what the modes build (`just imenu-dumps`), with the deliberate
   differences listed in `tests/imenu/known-divergences.txt`. Where a mode
@@ -1863,7 +1864,7 @@ Output in `tests/compile/fixtures/`: captured from `go build`, `go vet`,
 `go test`, `cargo build`, `cargo test`, `cargo run`, `gcc` and `make -k`,
 and written from the documented formats of `tsc`, `terraform validate` and
 `buildifier --lint=warn`, which aren't installed. `just compile-oracle`
-loads each into `compilation-mode` in Emacs 30.1 (with the author's
+loads each into `compilation-mode` in the oracle Emacs (with the author's
 rust-mode rules) and records, per line, the messages Emacs finds (rule,
 severity, file, line, column, end) and the faces it gives; it also records
 what `ansi-color` does with a corpus of SGR sequences. `cargo test` checks
@@ -1896,7 +1897,7 @@ regex translator.
 - **`AGENTS.md`** (top level) should cover:
   - this document and the roadmap;
   - `third_party/` is read-only and its `CLAUDE.md`/`AGENTS.md` don't apply;
-  - Emacs 30.1 is the oracle, and how to add an oracle case;
+  - the oracle Emacs (§4) is the oracle, and how to add an oracle case;
   - development commands are `just` recipes;
   - code style follows the surrounding code;
   - every new command needs an oracle case or an explanation of why it
@@ -1913,15 +1914,16 @@ regex translator.
   | `just check` | `fmt-check`, `lint`, `layering` and `test`: what must pass before a commit | phase 0 |
   | `just bench` | Benchmarks (§23) | phase 1 |
   | `just fetch-emacs` | Download the Emacs snapshot pinned in `third_party/emacs-version.txt` | now |
-  | `just oracle` | Regenerate batch oracle expectations with Emacs 30.1 (§24.4) | phase 0 |
-  | `just oracle-tty` | Record terminal oracle screens with Emacs 30.1 (§24.5) | phase 3 |
-  | `just regex-oracle` | Record Emacs 30.1's regexp matches for the search corpus (§8.6) | phase 4 |
+  | `just install-emacs` | Build the pinned Emacs commit into `/opt/emacs-REV` and link `/opt/bin/emacs`, the oracle Emacs (§4) | now |
+  | `just oracle` | Regenerate batch oracle expectations with the oracle Emacs (§24.4) | phase 0 |
+  | `just oracle-tty` | Record terminal oracle screens with the oracle Emacs (§24.5) | phase 3 |
+  | `just regex-oracle` | Record the oracle Emacs's regexp matches for the search corpus (§8.6) | phase 4 |
   | `just sync-queries` | Copy highlight queries from the grammar crates at their pinned versions (§15.2) | phase 5 |
   | `just grammars` | Regenerate the vendored grammars' parsers with the pinned tree-sitter CLI and run their tests; `just grammars check` fails if one is out of date (§15.1) | phase 6 |
   | `just sql-referee [FILES]` | Check SQL with Postgres's parser (`pglast`, through `uv`) and SQLite's, beside the vendored SQL grammar: with no files, each example of noel's grammar changes; with files, how each fares (§15.1) | phase 6 |
   | `just highlight-dumps` | Record the author's Emacs's faces for the highlight samples (§15.4) | phase 5 |
   | `just imenu-dumps` | Record the imenu index the author's Emacs modes, or Emacs's tree-sitter modes, build for the samples in `tests/imenu` (§15.6) | phase 6 |
-  | `just compile-oracle` | Record Emacs 30.1's messages, faces and SGR handling for the error-pattern fixtures (§24.7) | phase 6 |
+  | `just compile-oracle` | Record the oracle Emacs's messages, faces and SGR handling for the error-pattern fixtures (§24.7) | phase 6 |
 
 ## 26. Open questions
 
@@ -1954,4 +1956,4 @@ Resolved on 2026-10-25:
 | Batch oracle via the real command loop | `harness.el` with `unread-command-events` + `recursive-edit` produced correct results, including undo boundaries and amalgamation. |
 | Mode line layout | Captured from `emacs -nw -Q` running under `script`. |
 | `C-y` inserts at the yank pointer, which `M-y` moves | Oracle run: after killing `aaa`, `bbb` and `ccc`, the keys `C-y M-y C-a C-y` leave `bbb  bbb`. |
-| Emacs `-nw` clipboard behavior | Read Emacs 30.1's `term/xterm.el` and `term/tmux.el`. OSC 52 copying is turned on for xterm-like terminals that report version 203 or later. The clipboard query for yanking is never turned on automatically. Under tmux, neither is turned on. |
+| Emacs `-nw` clipboard behavior | Read the oracle Emacs's `term/xterm.el` and `term/tmux.el`. OSC 52 copying is turned on for xterm-like terminals that report version 203 or later. The clipboard query for yanking is never turned on automatically. Under tmux, neither is turned on. |

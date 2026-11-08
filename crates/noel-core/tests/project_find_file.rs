@@ -3,7 +3,7 @@
 //! made of a case's text files, which can only have untracked files: an
 //! index is binary, and a submodule needs a second repository's metadata.
 //! These tests cover tracked files and submodules, with the results
-//! Emacs 30.1's `project-files` gives for the same repositories, and the
+//! the oracle Emacs's `project-files` gives for the same repositories, and the
 //! one deliberate difference: an empty answer names the directory, which
 //! Emacs opens in Dired and noel can't visit (design §17.1).
 

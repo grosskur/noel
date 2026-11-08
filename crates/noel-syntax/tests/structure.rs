@@ -1,4 +1,4 @@
-//! The structure primitives against Emacs 30.1.
+//! The structure primitives against the oracle Emacs.
 //!
 //! `tests/structure/record.el` ran each sexp, list, defun and paren command
 //! from every position of each sample in the Emacs mode the author uses

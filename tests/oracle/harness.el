@@ -1,9 +1,10 @@
 ;;; harness.el --- Emacs batch oracle for noel -*- lexical-binding: t -*-
 
-;; Runs one oracle case (design §24.4, tests/oracle/README.md) in Emacs
-;; 30.1 and writes what happened as JSON:
+;; Runs one oracle case (design §24.4, tests/oracle/README.md) in the
+;; oracle Emacs, built from the commit pinned in
+;; third_party/emacs-version.txt, and writes what happened as JSON:
 ;;
-;;   emacs -Q --batch -l tests/oracle/harness.el CASE.case OUT.json </dev/null
+;;   /opt/bin/emacs -Q --batch -l tests/oracle/harness.el CASE.case OUT.json </dev/null
 ;;
 ;; The case's files are created in a fresh directory under /tmp, the first
 ;; one is visited, and the keys are queued in `unread-command-events'.
@@ -37,8 +38,13 @@
 
 (require 'subr-x)
 
-(defconst harness--emacs-version "30.1"
-  "The Emacs version whose behavior the oracle records.")
+(defconst harness--emacs-revision
+  (with-temp-buffer
+    (insert-file-contents
+     (expand-file-name "../../third_party/emacs-version.txt"
+                       (file-name-directory (or load-file-name buffer-file-name))))
+    (string-trim (buffer-string)))
+  "The Emacs commit whose behavior the oracle records.")
 
 (defvar harness--case-file nil "The case file being run.")
 (defvar harness--out-file nil "Where to write the JSON result.")
@@ -204,11 +210,14 @@ and :keys."
   (unless (fboundp mode)
     (add-to-list 'load-path (expand-file-name "~/.emacs.d/lisp"))
     (add-to-list 'load-path (expand-file-name "~/.emacs.d/lisp/rust-mode"))
-    (require (or (alist-get mode harness--mode-features)
-                 (intern (replace-regexp-in-string "-mode\\'" "" (symbol-name mode))))
-             nil t)
-    (unless (fboundp mode)
-      (require mode)))
+    ;; Some of the author's modes have no lexical-binding cookie, which
+    ;; Emacs 31 warns about in a *Warnings* buffer the case would record.
+    (let ((warning-inhibit-types '((files missing-lexbind-cookie))))
+      (require (or (alist-get mode harness--mode-features)
+                   (intern (replace-regexp-in-string "-mode\\'" "" (symbol-name mode))))
+               nil t)
+      (unless (fboundp mode)
+        (require mode))))
   (funcall mode)
   (harness--author-mode-hook mode))
 
@@ -721,9 +730,10 @@ loop (an unfinished key sequence or an unanswered prompt), in: %s"
       (error "Usage: emacs -Q --batch -l harness.el CASE.case OUT.json"))
     (setq harness--case-file case-file
           harness--out-file (expand-file-name out-file))
-    (unless (or (equal emacs-version harness--emacs-version)
+    (unless (or (equal emacs-repository-version harness--emacs-revision)
                 (getenv "NOEL_ORACLE_ANY_EMACS"))
-      (error "The oracle needs Emacs %s, not %s" harness--emacs-version emacs-version))
+      (error "The oracle needs Emacs %s, not %s"
+             harness--emacs-revision emacs-repository-version))
     (let* ((case (harness--parse-case (harness--read-file case-file)))
            (files (plist-get case :files))
            (temporary-file-directory "/tmp/"))

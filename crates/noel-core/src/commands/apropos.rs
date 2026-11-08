@@ -202,7 +202,7 @@ fn listing(ed: &Editor, mut entries: Vec<(String, CommandId)>, all: bool) -> Str
             crate::commands::help::strip_command_keys(ed, first)
         };
         // Filled to 77 columns (`emacs-lisp-docstring-fill-column`, 72 in
-        // Emacs 30.1, plus 5), each line after the first indented to where
+        // the oracle Emacs, plus 5), each line after the first indented to where
         // the first one's text starts.
         let filled = crate::commands::help::fill(&first, 77 - label.len());
         for (i, line) in filled.split('\n').enumerate() {

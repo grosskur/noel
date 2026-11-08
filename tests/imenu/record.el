@@ -1,6 +1,6 @@
 ;;; record.el --- dump imenu's index for a file -*- lexical-binding: t -*-
 
-;; Usage: emacs -Q --batch -l tests/imenu/record.el FILE MODE OUT.json
+;; Usage: /opt/bin/emacs -Q --batch -l tests/imenu/record.el FILE MODE OUT.json
 ;;
 ;; Opens FILE in MODE, loading the author's modes from ~/.emacs.d/lisp,
 ;; or one of Emacs's tree-sitter modes with grammars from the directory

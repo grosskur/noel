@@ -1,6 +1,6 @@
 ;;; emacs-faces.el --- dump the author's Emacs faces for a file -*- lexical-binding: t -*-
 
-;; Usage: emacs -Q --batch -l tests/highlight/emacs-faces.el FILE OUT.json
+;; Usage: /opt/bin/emacs -Q --batch -l tests/highlight/emacs-faces.el FILE OUT.json
 ;;
 ;; Opens FILE in the mode the author's init.el picks for it, using the
 ;; modes in ~/.emacs.d/lisp, fontifies it, and writes the face of every

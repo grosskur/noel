@@ -1,4 +1,4 @@
-# Corpus patterns where noel deliberately differs from Emacs 30.1.
+# Corpus patterns where noel deliberately differs from the oracle Emacs.
 # Format: PATTERN<TAB>REASON. The test fails if a listed pattern matches.
 \<it\>	Word boundaries use the regex engine's word characters, which exclude ' (a word character in text mode).
 \_<foo\_>	Symbol boundaries use the regex engine's word characters; in text mode Emacs's symbols also take - and others.

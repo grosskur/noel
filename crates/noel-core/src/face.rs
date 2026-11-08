@@ -1,4 +1,4 @@
-//! Faces (design §13.5). Defaults are Emacs 30.1's face specs, picked by
+//! Faces (design §13.5). Defaults are the oracle Emacs's face specs, picked by
 //! color depth and background the way Emacs matches display requirements.
 
 use std::collections::HashMap;

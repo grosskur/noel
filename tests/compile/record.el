@@ -1,6 +1,6 @@
 ;;; record.el --- record what compilation-mode finds in tool output  -*- lexical-binding: t -*-
 
-;; Usage: emacs -Q --batch -l tests/compile/record.el FILE...
+;; Usage: /opt/bin/emacs -Q --batch -l tests/compile/record.el FILE...
 ;;
 ;; A FILE NAME.txt is a fixture: tool output after leading lines starting
 ;; with ";;" that describe it. The output goes into a buffer in
@@ -29,7 +29,7 @@
 ;; A FILE NAME.jsonl is an SGR corpus: each line is {"name": NAME,
 ;; "chunks": [STRING, ...]}. The chunks are inserted one at a time at the
 ;; end of a buffer, as process output arrives, each followed by
-;; `ansi-color-compilation-filter' (which Emacs 30.1 doesn't put in
+;; `ansi-color-compilation-filter' (which the oracle Emacs doesn't put in
 ;; `compilation-filter-hook' by default, but design §18 asks for), and
 ;; NAME.expected.jsonl gets {"name": NAME, "text": TEXT, "faces": FACES}
 ;; with the final buffer text and faces, in character offsets.
@@ -42,8 +42,9 @@
 
 ;; The author's init.el autoloads rust-mode, which loads rust-compile.el,
 ;; whose rules for rustc and cargo output (`-->' lines, panics) go at the
-;; front of `compilation-error-regexp-alist'. Emacs 30.1 has none of its
-;; own, and design §18 wants them, so the fixtures are recorded with them.
+;; front of `compilation-error-regexp-alist', before the oracle Emacs's
+;; own `rust' and `rust-panic' rules. Design §18 wants them, so the
+;; fixtures are recorded with them.
 (load (expand-file-name "~/.emacs.d/lisp/rust-mode/rust-compile.el") nil t)
 
 (defun noel-compile--face-list (face)

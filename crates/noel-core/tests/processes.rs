@@ -398,7 +398,7 @@ fn messages_get_compilation_faces() {
         .iter()
         .map(|(r, f)| (text[r.clone()].to_string(), f.to_vec()))
         .collect();
-    // As Emacs 30.1's compilation-mode fontifies the lines (the parser's
+    // As the oracle Emacs's compilation-mode fontifies the lines (the parser's
     // own tests check that against recordings), and nothing in the
     // header, though the command there looks like messages.
     let has = |t: &str, face: &str| faces.iter().any(|(x, f)| x == t && f.contains(&face));
@@ -607,7 +607,7 @@ fn current_line(h: &Harness) -> String {
 
 // The batch oracle can't wait for a compilation, and the terminal one
 // would need noel to wait for its output between keys; these follow
-// what Emacs 30.1's compilation-mode does with the same output.
+// what the oracle Emacs's compilation-mode does with the same output.
 
 #[test]
 fn next_and_previous_file_move_by_file() {
@@ -697,7 +697,7 @@ fn at(h: &Harness) -> (String, usize) {
 
 #[test]
 fn motions_go_from_the_message_text_point_is_in() {
-    // As Emacs 30.1's compilation-mode has these: a motion is from the
+    // As the oracle Emacs's compilation-mode has these: a motion is from the
     // message whose text, which the compilation-message property marks,
     // point is in; off one, from point.
     let gnu = "a.c:1:1: error: one\\na.c:2:1: error: two\\nb.c:3:1: error: three\\nb.c:4:1: error: four\\nc.c:5:1: error: five\\n";

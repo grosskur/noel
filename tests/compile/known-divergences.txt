@@ -1,4 +1,4 @@
-# Compilation output where noel deliberately differs from Emacs 30.1.
+# Compilation output where noel deliberately differs from the oracle Emacs.
 # Format: KEY  REASON, where KEY is FIXTURE.txt:LINE (the line in the
 # fixture file) or sgr:NAME. The test fails if a listed line matches.
 cargo-run.txt:10  Rust now writes a thread id after the name in a panic, which rust-mode's rustc-panics rule doesn't expect, so gnu takes the line with all of `thread ... at src/main.rs` as the file; noel's rustc-panics accepts the id.

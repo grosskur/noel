@@ -1,6 +1,6 @@
 # noel
 
-A terminal-only text editor in Rust that behaves like GNU Emacs 30.1 run as
+A terminal-only text editor in Rust that behaves like GNU Emacs run as
 `emacs -nw`: buffers, windows, the kill ring, undo, the minibuffer, keymaps
 and prefix arguments, with the same keys and results.
 
@@ -47,9 +47,10 @@ formatters (design §20).
 - [docs/roadmap.md](docs/roadmap.md): phases and the command inventory.
 - [AGENTS.md](AGENTS.md): conventions for working on the code.
 
-Emacs 30.1 is the specification: tests record what Emacs does with the same
-keys and check that noel does the same (design §24). No Emacs code is copied
-or translated.
+Emacs is the specification, at a pinned commit of its master branch
+(`third_party/emacs-version.txt`): tests record what Emacs does with the
+same keys and check that noel does the same (design §24). No Emacs code is
+copied or translated.
 
 ## License
 

@@ -1,7 +1,7 @@
 //! `*Diff*` from `diff-buffer-with-file`. The batch oracle covers the
 //! prompts, the messages and the buffers (`file-diff-buffer-with-file-*`),
 //! but `*Diff*`'s text holds a temporary file's name and the time, so it
-//! is checked here, against the layout Emacs 30.1 gives it, with GNU diff.
+//! is checked here, against the layout the oracle Emacs gives it, with GNU diff.
 
 use noel_core::testing::Harness;
 
@@ -207,7 +207,7 @@ fn question(mut h: Harness, keys: &str) -> (String, String) {
 
 #[test]
 fn goto_source_asks_for_a_file_it_cant_find() {
-    // As Emacs 30.1 asks. The batch oracle can't keep these: while it
+    // As the oracle Emacs asks. The batch oracle can't keep these: while it
     // asks, Emacs has point at the top of the diff, in a save-excursion.
     let h = Harness::new().file("p.diff", "@@ -1,2 +1,2 @@\n-one\n+ONE\n two\n");
     let dir = h.dir.path().display().to_string();
@@ -234,7 +234,7 @@ fn goto_source_asks_for_a_file_it_cant_find() {
 fn goto_source_finds_a_big_hunk() {
     // Too big for an oracle case to keep: a hunk adding 8000 lines (200
     // KB), which ignoring case are past the search automaton's default
-    // limit. Emacs 30.1 finds them, after the line they follow.
+    // limit. The oracle Emacs finds them, after the line they follow.
     let lines: String = (1..=8000)
         .map(|i| format!("line {i} of the big hunk\n"))
         .collect();

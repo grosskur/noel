@@ -1,4 +1,4 @@
-//! Indexes as Emacs 30.1's tree-sitter modes build them
+//! Indexes as the oracle Emacs's tree-sitter modes build them
 //! (`treesit-simple-imenu`), for the languages whose author's mode builds
 //! none: for each menu, the definitions of some node types, nested as they
 //! are in the tree, each at its node's start. A definition with others

@@ -137,7 +137,7 @@ mod tests {
 
     #[test]
     fn undo_brings_back_the_text_before_the_revert() {
-        // As Emacs 30.1 has it once auto-revert gets to the buffer.
+        // As the oracle Emacs has it once auto-revert gets to the buffer.
         let mut h = Harness::new().file("t.txt", "abc\n");
         h.type_keys("x C-x C-s M-x global-auto-revert-mode RET");
         std::fs::write(h.dir.path().join("t.txt"), "hello world").unwrap();

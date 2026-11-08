@@ -1,6 +1,6 @@
 //! Moving through a compilation's messages (design §18): `next-error`,
 //! `previous-error`, `first-error`, `compile-goto-error`, and the motion
-//! commands of `*compilation*`, as Emacs 30.1 has them on a terminal.
+//! commands of `*compilation*`, as the oracle Emacs has them on a terminal.
 
 use std::ops::Range;
 use std::path::{Path, PathBuf};
@@ -401,7 +401,7 @@ pub fn next_error_follow_minor_mode(ed: &mut Editor, arg: PrefixArg) -> CmdResul
 /// point on another line of a buffer following, `next-error-no-select 0`
 /// there, any error ignored. In a compilation buffer the message's source
 /// shows in another window. In a diff, as `diff-next-error` has it in
-/// Emacs 30.1 under `next-error-no-select`, the diff goes to another
+/// the oracle Emacs under `next-error-no-select`, the diff goes to another
 /// window, and from there the hunk's source to the window that was
 /// selected, which stays so.
 pub fn follow(ed: &mut Editor) {

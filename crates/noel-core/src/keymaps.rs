@@ -1,4 +1,4 @@
-//! The built-in keymaps (design §10.3), with Emacs 30.1's default
+//! The built-in keymaps (design §10.3), with the oracle Emacs's default
 //! bindings for the commands noel has. Comments name where Emacs defines
 //! each group.
 

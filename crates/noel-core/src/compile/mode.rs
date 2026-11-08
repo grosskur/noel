@@ -1,5 +1,5 @@
 //! `compilation-mode`: running the compile command into `*compilation*`
-//! with Emacs 30.1's header, footer and mode-line status.
+//! with the oracle Emacs's header, footer and mode-line status.
 
 use std::os::unix::process::ExitStatusExt;
 use std::path::PathBuf;

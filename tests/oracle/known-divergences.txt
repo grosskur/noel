@@ -1,4 +1,4 @@
-# Batch oracle cases where noel deliberately differs from Emacs 30.1.
+# Batch oracle cases where noel deliberately differs from the oracle Emacs.
 # Format: CASE-NAME  REASON. The test skips these and fails if one passes.
 undo-in-region  Undo within the region is not planned (design §8.4).
 motion-sexp-py-forward  python-mode's forward-sexp-function moves by statements and blocks; noel moves by syntax-tree sexps in every language.

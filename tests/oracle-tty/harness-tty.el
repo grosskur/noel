@@ -102,10 +102,13 @@
             (when lisp
               (add-to-list 'load-path lisp)
               (add-to-list 'load-path (expand-file-name "rust-mode" lisp))))
-          (require (or (alist-get m '((go-dot-mod-mode . go-mode)))
-                       (intern (replace-regexp-in-string "-mode\\'" "" mode)))
-                   nil t)
-          (unless (fboundp m) (require m)))
+          ;; As in tests/oracle/harness.el: no *Warnings* window for the
+          ;; author's modes without a lexical-binding cookie.
+          (let ((warning-inhibit-types '((files missing-lexbind-cookie))))
+            (require (or (alist-get m '((go-dot-mod-mode . go-mode)))
+                         (intern (replace-regexp-in-string "-mode\\'" "" mode)))
+                     nil t)
+            (unless (fboundp m) (require m))))
         (funcall m)
         (harness--author-mode-hook m)))
     (delete-other-windows)
