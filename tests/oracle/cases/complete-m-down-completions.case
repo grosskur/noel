@@ -1,4 +1,5 @@
-# M-<down> with *Completions* shown inserts the first completion
+# M-<down> with *Completions* shown selects the first completion there,
+# leaving the input as it is
 --- file t.txt
 <point>x
 --- file alpha-beta.txt

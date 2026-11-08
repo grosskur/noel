@@ -23,6 +23,6 @@
   "minibuffer": {
     "prompt": "Find file in <dir>/: ",
     "contents": ".txt",
-    "point": 5
+    "point": 1
   }
 }

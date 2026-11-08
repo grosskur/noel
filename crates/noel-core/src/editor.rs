@@ -1678,6 +1678,9 @@ impl Editor {
             }
         }
         self.last_command = self.this_command;
+        if changed.contains(&self.minibuffer) {
+            self.deselect_completion_if_typed();
+        }
         crate::compile::nav::follow(self);
         if self.get::<s::ShowParenMode>() {
             self.paren_due = Some(Instant::now() + Duration::from_millis(125));

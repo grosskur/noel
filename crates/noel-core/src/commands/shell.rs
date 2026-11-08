@@ -163,7 +163,7 @@ pub fn completion_at_point(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             finish_word(ed, start..pt, &word);
             ed.minibuffer_message("Sole completion");
         }
-        Try::Completed(c) if c != word => {
+        Try::Completed(c, _) if c != word => {
             ed.hide_completions();
             if unique(&c) {
                 finish_word(ed, start..pt, &c);
@@ -171,7 +171,7 @@ pub fn completion_at_point(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
                 replace_word(ed, start..pt, &c);
             }
         }
-        Try::Completed(c) => {
+        Try::Completed(c, _) => {
             if table.test(&c) {
                 ed.minibuffer_message("Complete, but not unique");
             } else {

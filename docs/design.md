@@ -732,6 +732,14 @@ command, which keeps a counter of its own.
     minibuffer. Completions are shown after a failed attempt
     (`completion-auto-help t`).
   - `RET` with a required match completes first, then accepts.
+  - `M-<down>` and `M-<up>` select a candidate in `*Completions*` without
+    changing the input (`minibuffer-completion-auto-choose` is off);
+    `RET` then takes the selected candidate, and typing deselects it
+    (`completion-auto-deselect`).
+  - After partial or `substring` completion, point goes where typing a
+    character would tell the candidates apart, if there is such a place
+    (`TAB` on `txt` among `a.txt` and `src/c.txt` gives `.txt`, point
+    before the dot).
 - **File names**:
   - The prompt starts with the buffer's directory, abbreviated
     (`~/code/noel/`).

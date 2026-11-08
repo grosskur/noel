@@ -17,6 +17,13 @@ pub fn commands() -> Vec<CommandSpec> {
             "Finish reading input and return what the minibuffer contains."
         ),
         cmd!(
+            "minibuffer-completion-exit",
+            minibuffer_completion_exit,
+            n,
+            "&optional NO-EXIT",
+            "Finish reading input, putting the candidate selected in the completions window in it first if there is one."
+        ),
+        cmd!(
             "minibuffer-complete",
             minibuffer_complete,
             n,
@@ -131,6 +138,12 @@ pub fn exit_minibuffer(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 
 pub fn minibuffer_complete(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     ed.minibuffer_complete()
+}
+
+pub fn minibuffer_completion_exit(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    ed.insert_selected_completion();
+    ed.exit_minibuffer();
+    Ok(())
 }
 
 pub fn minibuffer_complete_and_exit(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {

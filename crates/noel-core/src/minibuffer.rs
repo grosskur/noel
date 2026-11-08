@@ -132,6 +132,9 @@ pub struct MiniState {
     pub last_tab_state: Option<(u64, usize)>,
     /// The candidate selected in `*Completions*` with `M-<down>`.
     pub selected_candidate: Option<usize>,
+    /// The minibuffer's text tick when the candidate was selected: typing
+    /// deselects it (`completion-auto-deselect`).
+    pub selected_tick: u64,
     /// Where the input came from, the initial input or the history element
     /// last taken, with markers around that text.
     origin: Option<Origin>,
@@ -261,6 +264,7 @@ impl Editor {
             completions_window: None,
             last_tab_state: None,
             selected_candidate: None,
+            selected_tick: 0,
             candidates: Vec::new(),
             history_goal: None,
             origin,
@@ -733,20 +737,26 @@ impl Editor {
                 }
                 0b001
             }
-            Try::Completed(c) => {
+            Try::Completed(c, pos) => {
                 let completed = c != input;
                 if completed {
                     let full = format!("{}{}", &self.minibuffer_contents()[..start], c);
                     self.set_minibuffer_contents(&full);
-                } else {
-                    let mb = self.minibuffer;
-                    let len = self.buf(mb).len();
-                    self.buf_mut(mb).text.set_point(len);
                 }
+                // Point goes where completion puts it, in the text or not.
+                let mb = self.minibuffer;
+                self.buf_mut(mb).text.set_point(start + pos);
+                // Point moved out of the input's last file name component.
+                let boundary = match comp.table {
+                    crate::completion::Table::Files { .. } => c.rfind('/').map_or(0, |i| i + 1),
+                    _ => 0,
+                };
+                let only_changed_boundaries = !completed && pos != c.len() && pos < boundary;
                 let exact = comp.table.test(&c);
-                if completed {
+                if completed || only_changed_boundaries {
                     self.hide_completions();
-                    0b100 | 0b010 | if exact { 0b001 } else { 0 }
+                    let completed = if completed { 0b100 } else { 0 };
+                    completed | 0b010 | if exact { 0b001 } else { 0 }
                 } else if !exact {
                     if self.get::<s::CompletionAutoHelp>() {
                         self.minibuffer_completion_help();
@@ -771,9 +781,8 @@ impl Editor {
 
     /// `minibuffer-complete-and-exit` (`RET` with completion).
     pub fn minibuffer_complete_and_exit(&mut self) -> CmdResult {
-        if self.choose_selected_completion() {
-            return Ok(());
-        }
+        // A candidate selected with `M-<down>` is put in the input first.
+        self.insert_selected_completion();
         let Some(m) = &self.mini else { return Ok(()) };
         let Some(comp) = m.completion.clone() else {
             self.exit_minibuffer();
@@ -924,21 +933,27 @@ impl Editor {
         }
         // `minibuffer-completion-auto-choose`: the candidate replaces the
         // input.
-        let (start, input) = self.completion_input();
-        let boundary = if file_names {
-            input.rfind('/').map_or(0, |b| b + 1)
-        } else {
-            0
-        };
-        let contents = self.minibuffer_contents();
-        let full = format!("{}{}", &contents[..start + boundary], cand);
-        self.set_minibuffer_contents(&full);
+        if self.get::<s::MinibufferCompletionAutoChoose>() {
+            let (start, input) = self.completion_input();
+            let boundary = if file_names {
+                input.rfind('/').map_or(0, |b| b + 1)
+            } else {
+                0
+            };
+            let contents = self.minibuffer_contents();
+            let full = format!("{}{}", &contents[..start + boundary], cand);
+            self.set_minibuffer_contents(&full);
+        }
+        let tick = self.buf(self.minibuffer).text.tick();
+        if let Some(m) = &mut self.mini {
+            m.selected_tick = tick;
+        }
         self.needs_redisplay = true;
     }
 
-    /// Inserts the candidate selected with `M-<down>`; returns false if
-    /// none is selected.
-    pub fn choose_selected_completion(&mut self) -> bool {
+    /// Puts the candidate selected with `M-<down>` in the input; returns
+    /// false if none is selected.
+    pub fn insert_selected_completion(&mut self) -> bool {
         let Some(m) = &self.mini else { return false };
         let Some(i) = m.selected_candidate else {
             return false;
@@ -952,8 +967,42 @@ impl Editor {
         let contents = self.minibuffer_contents();
         let full = format!("{}{}", &contents[..start + boundary], cand);
         self.set_minibuffer_contents(&full);
+        true
+    }
+
+    /// Inserts the candidate selected with `M-<down>` and finishes;
+    /// returns false if none is selected.
+    pub fn choose_selected_completion(&mut self) -> bool {
+        if !self.insert_selected_completion() {
+            return false;
+        }
         self.exit_minibuffer();
         true
+    }
+
+    /// Deselects the candidate selected in `*Completions*` if the input
+    /// changed since (`completion-auto-deselect`), moving the window's
+    /// point past it as `completions--deselect` does.
+    pub(crate) fn deselect_completion_if_typed(&mut self) {
+        let tick = self.buf(self.minibuffer).text.tick();
+        let Some(m) = &mut self.mini else { return };
+        let Some(i) = m.selected_candidate else {
+            return;
+        };
+        if m.selected_tick == tick {
+            return;
+        }
+        m.selected_candidate = None;
+        let cand = m.candidates[i].clone();
+        if let Some((w, _)) = m.completions_window
+            && self.tree.contains(w)
+        {
+            let b = self.win(w).buffer;
+            let text = self.buf(b).contents();
+            if let Some(pos) = find_candidate(&text, &cand) {
+                self.set_window_point(w, pos + cand.len());
+            }
+        }
     }
 
     /// `previous-history-element` (`M-p`) and `next-history-element`

@@ -1,4 +1,4 @@
-# M-<down> M-<down> moves to the second completion
+# M-<down> M-<down> selects the second completion, leaving the input
 --- file t.txt
 <point>x
 --- file alpha-beta.txt

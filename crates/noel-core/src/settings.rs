@@ -407,6 +407,8 @@ define_settings! {
         "Most entries kept in each minibuffer history.";
     MinibufferMessageTimeout: "minibuffer-message-timeout", NAT, Global, Value::Int(2),
         "Seconds a message shows after the minibuffer input.";
+    MinibufferCompletionAutoChoose: "minibuffer-completion-auto-choose", Kind::Bool, Global, Value::Bool(false),
+        "Whether `M-<down>' and `M-<up>' in the minibuffer also put the candidate they select in the input.";
     DisplayTime24hrFormat: "display-time-24hr-format", Kind::Bool, Global, Value::Bool(false),
         "Whether the mode line clock uses 24-hour time.";
     VisibleBell: "visible-bell", Kind::Bool, Global, Value::Bool(false),
@@ -499,6 +501,7 @@ typed! {
     CompletionAutoHelp => bool,
     HistoryLength => i64,
     MinibufferMessageTimeout => i64,
+    MinibufferCompletionAutoChoose => bool,
     DisplayTime24hrFormat => bool,
     VisibleBell => bool,
     TabStopList => Vec<String>,

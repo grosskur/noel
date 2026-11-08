@@ -1,4 +1,4 @@
-# M-<up> moves to the last completion
+# M-<up> selects the last completion, leaving the input
 --- file t.txt
 <point>x
 --- file alpha-beta.txt

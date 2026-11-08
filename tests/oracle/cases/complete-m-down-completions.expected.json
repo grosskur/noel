@@ -22,7 +22,7 @@
   },
   "minibuffer": {
     "prompt": "Switch to buffer (default alpha-gamma.txt): ",
-    "contents": "alpha-beta.txt",
-    "point": 15
+    "contents": "alpha-",
+    "point": 7
   }
 }

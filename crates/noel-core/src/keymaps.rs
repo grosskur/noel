@@ -307,6 +307,7 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("TAB", "minibuffer-complete"),
         ("S-TAB", "minibuffer-complete"),
         ("SPC", "minibuffer-complete-word"),
+        ("RET", "minibuffer-completion-exit"),
         ("?", "minibuffer-completion-help"),
         ("<prior>", "switch-to-completions"),
         ("M-v", "switch-to-completions"),

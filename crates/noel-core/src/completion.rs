@@ -11,8 +11,9 @@ pub enum Try {
     NoMatch,
     /// The input is the only match.
     Unique,
-    /// The input can be completed to this (possibly unchanged) string.
-    Completed(String),
+    /// The input can be completed to this (possibly unchanged) string,
+    /// with point at the byte offset given in it.
+    Completed(String, usize),
 }
 
 /// A source of candidates.
@@ -135,9 +136,6 @@ impl Table {
             first
         } else {
             pcm_matches(prefix, &cands)
-                .into_iter()
-                .map(|(c, _)| c)
-                .collect()
         };
         // `./` and `../` only when the input asks for them.
         if let Table::Files { .. } = self
@@ -168,7 +166,8 @@ impl Table {
                 if subs.len() == 1 && subs[0] == prefix {
                     return Try::Unique;
                 }
-                return Try::Completed(format!("{head}{}", substring_merge(prefix, &subs)));
+                let (merged, pos) = substring_merge(prefix, &subs);
+                return Try::Completed(format!("{head}{merged}"), head.len() + pos);
             }
         }
         // basic.
@@ -188,17 +187,20 @@ impl Table {
                 return Try::Unique;
             }
             let common = common_prefix(&basic);
-            return Try::Completed(format!("{head}{common}"));
+            let c = format!("{head}{common}");
+            let len = c.len();
+            return Try::Completed(c, len);
         }
         // partial-completion.
         let pcm = pcm_matches(prefix, &cands);
         if pcm.is_empty() {
             return Try::NoMatch;
         }
-        if pcm.len() == 1 && pcm[0].0 == prefix {
+        if pcm.len() == 1 && pcm[0] == prefix {
             return Try::Unique;
         }
-        Try::Completed(format!("{head}{}", pcm_merge(prefix, &pcm)))
+        let (merged, pos) = pcm_merge(prefix, &pcm);
+        Try::Completed(format!("{head}{merged}"), head.len() + pos)
     }
 }
 
@@ -242,29 +244,167 @@ fn common_suffix(v: &[&str]) -> String {
     first[start..].to_string()
 }
 
-/// Merges the `substring` style's matches of `input`, as Emacs's
-/// `completion-pcm--merge-completions` does with the pattern that style
-/// makes when point is at the end of the input. Each match splits where
-/// `input` first occurs. What comes before is merged from the right:
-/// their common suffix, or nothing if one match starts with the input,
-/// or all of it if it's the same in every match. From the input on,
-/// their common prefix.
-fn substring_merge(input: &str, matches: &[String]) -> String {
-    let mut before = Vec::new();
-    let mut after = Vec::new();
-    for m in matches {
-        let i = m.find(input).unwrap_or(0);
-        before.push(&m[..i]);
-        after.push(m[i..].to_string());
+/// A wildcard of a completion pattern, as `completion-pcm--merge-completions`
+/// knows them: `any` grows from the left, `prefix` from the right, and
+/// `point`, where point is, from both.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Wild {
+    Any,
+    Point,
+    Prefix,
+}
+
+/// An element of a completion pattern.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Pat {
+    Text(String),
+    Wild(Wild),
+}
+
+/// An element of a merged pattern: also where typing a character would
+/// tell the matches apart (`nonempty`).
+enum Merged {
+    Text(String),
+    Wild(Wild),
+    Nonempty,
+}
+
+/// `pattern`, with the implicit trailing `any`, as fixed text and the
+/// wildcards after it (`completion-pcm--pattern->segments`), once
+/// `completion-pcm--optimize-pattern` has dropped empty text and an `any`
+/// before another wildcard but `prefix`.
+fn segments(pattern: &[Pat]) -> Vec<(String, Vec<Wild>)> {
+    let mut p: Vec<Pat> = pattern
+        .iter()
+        .filter(|e| !matches!(e, Pat::Text(t) if t.is_empty()))
+        .cloned()
+        .collect();
+    p.push(Pat::Wild(Wild::Any));
+    let mut opt: Vec<Pat> = Vec::new();
+    for (i, e) in p.iter().enumerate() {
+        let any_then_wild = *e == Pat::Wild(Wild::Any)
+            && matches!(p.get(i + 1), Some(Pat::Wild(Wild::Any | Wild::Point)));
+        if !any_then_wild {
+            opt.push(e.clone());
+        }
     }
-    let head = if before.iter().all(|b| *b == before[0]) {
-        before[0].to_string()
-    } else if before.contains(&"") {
-        String::new()
-    } else {
-        common_suffix(&before)
+    let mut out: Vec<(String, Vec<Wild>)> = Vec::new();
+    let mut i = 0;
+    while i < opt.len() {
+        let mut fixed = String::new();
+        while let Some(Pat::Text(t)) = opt.get(i) {
+            fixed.push_str(t);
+            i += 1;
+        }
+        let mut wilds = Vec::new();
+        while let Some(Pat::Wild(w)) = opt.get(i) {
+            wilds.push(*w);
+            i += 1;
+        }
+        out.push((fixed, wilds));
+    }
+    out
+}
+
+/// `s` split into the text of each segment, its fixed text and what its
+/// wildcards match, as the anchored regexp with a shortest group for
+/// each segment's wildcards matches it. None if `s` doesn't match.
+fn chop<'a>(segs: &[(String, Vec<Wild>)], s: &'a str) -> Option<Vec<&'a str>> {
+    fn go<'a>(segs: &[(String, Vec<Wild>)], s: &'a str, at: usize, out: &mut Vec<&'a str>) -> bool {
+        let Some(((fixed, _), rest)) = segs.split_first() else {
+            return at == s.len();
+        };
+        if !s[at..].starts_with(fixed.as_str()) {
+            return false;
+        }
+        let from = at + fixed.len();
+        if rest.is_empty() {
+            out.push(&s[at..]);
+            return true;
+        }
+        let ends = s[from..]
+            .char_indices()
+            .map(|(i, _)| from + i)
+            .chain([s.len()]);
+        for end in ends {
+            out.push(&s[at..end]);
+            if go(rest, s, end, out) {
+                return true;
+            }
+            out.pop();
+        }
+        false
+    }
+    let mut out = Vec::new();
+    go(segs, s, 0, &mut out).then_some(out)
+}
+
+/// Merges matches of `pattern` as Emacs's `completion-pcm--merge-completions`
+/// does, and places point as `completion-pcm--merge-try` does: at the
+/// last `point` left in the merged pattern, or else at the last place
+/// where typing a character would tell the matches apart, or else at the
+/// last `any`, or else at the end. Returns the merged text and point, a
+/// byte offset in it.
+fn merge(pattern: &[Pat], matches: &[String]) -> (String, usize) {
+    if let [only] = matches {
+        return (only.clone(), only.len());
+    }
+    let segs = segments(pattern);
+    let chopped: Vec<Vec<&str>> = matches.iter().filter_map(|m| chop(&segs, m)).collect();
+    let mut res = Vec::new();
+    for (k, (fixed, wilds)) in segs.iter().enumerate() {
+        let comps: Vec<String> = chopped.iter().map(|c| c[k].to_string()).collect();
+        let mut prefix = common_prefix(&comps);
+        if comps.iter().all(|c| c.len() == prefix.len()) {
+            res.push(Merged::Text(prefix));
+            continue;
+        }
+        if wilds.contains(&Wild::Prefix) {
+            prefix = fixed.clone();
+        }
+        res.push(Merged::Text(prefix.clone()));
+        if comps.iter().all(|c| c.len() > prefix.len()) {
+            res.push(Merged::Nonempty);
+        }
+        res.extend(wilds.iter().map(|w| Merged::Wild(*w)));
+        let lower = prefix.to_lowercase();
+        if wilds
+            .iter()
+            .any(|w| matches!(w, Wild::Point | Wild::Prefix))
+            && !comps.iter().any(|c| c.to_lowercase() == lower)
+        {
+            let rests: Vec<&str> = comps.iter().map(|c| &c[prefix.len()..]).collect();
+            let suffix = common_suffix(&rests);
+            if !suffix.is_empty() {
+                res.push(Merged::Text(suffix));
+            }
+        }
+    }
+    let last = |f: &dyn Fn(&Merged) -> bool| res.iter().rposition(f);
+    let at = last(&|m| matches!(m, Merged::Wild(Wild::Point)))
+        .or_else(|| last(&|m| matches!(m, Merged::Nonempty)))
+        .or_else(|| last(&|m| matches!(m, Merged::Wild(Wild::Any))))
+        .unwrap_or(res.len());
+    let text = |ms: &[Merged]| -> String {
+        ms.iter()
+            .filter_map(|m| match m {
+                Merged::Text(t) => Some(t.as_str()),
+                _ => None,
+            })
+            .collect()
     };
-    head + &common_prefix(&after)
+    (text(&res), text(&res[..at]).len())
+}
+
+/// Merges the `substring` style's matches of `input`, with point at the
+/// end of it: the pattern `prefix`, the input, `point`.
+fn substring_merge(input: &str, matches: &[String]) -> (String, usize) {
+    let pattern = [
+        Pat::Wild(Wild::Prefix),
+        Pat::Text(input.to_string()),
+        Pat::Wild(Wild::Point),
+    ];
+    merge(&pattern, matches)
 }
 
 /// Splits a partial-completion pattern into literal words: `fi-fi` →
@@ -280,44 +420,36 @@ fn pcm_words(input: &str) -> Vec<String> {
     words
 }
 
-/// Candidates matching the partial-completion pattern, with the text
-/// each hole matched.
-fn pcm_matches(input: &str, cands: &[String]) -> Vec<(String, Vec<String>)> {
+/// The partial-completion pattern of `input`, with point at its end: its
+/// words with `any` between them, then `point`.
+fn pcm_pattern(input: &str) -> Vec<Pat> {
+    let mut pattern = Vec::new();
+    for (i, w) in pcm_words(input).into_iter().enumerate() {
+        if i > 0 {
+            pattern.push(Pat::Wild(Wild::Any));
+        }
+        pattern.push(Pat::Text(w));
+    }
+    pattern.push(Pat::Wild(Wild::Point));
+    pattern
+}
+
+/// Candidates matching the partial-completion pattern.
+fn pcm_matches(input: &str, cands: &[String]) -> Vec<String> {
     if input.is_empty() {
         return Vec::new();
     }
-    let words = pcm_words(input);
-    let mut out = Vec::new();
-    'cand: for c in cands {
-        let Some(mut rest) = c.strip_prefix(words[0].as_str()) else {
-            continue;
-        };
-        let mut holes = Vec::new();
-        for w in &words[1..] {
-            let Some(i) = rest.find(w.as_str()) else {
-                continue 'cand;
-            };
-            holes.push(rest[..i].to_string());
-            rest = &rest[i + w.len()..];
-        }
-        holes.push(rest.to_string());
-        out.push((c.clone(), holes));
-    }
-    out
+    let segs = segments(&pcm_pattern(input));
+    cands
+        .iter()
+        .filter(|c| chop(&segs, c).is_some())
+        .cloned()
+        .collect()
 }
 
-/// Merges partial-completion matches: each word, followed by the common
-/// prefix of what its hole matched (`completion-pcm--merge-completions`;
-/// a hole whose matches differ stays empty past that prefix).
-fn pcm_merge(input: &str, matches: &[(String, Vec<String>)]) -> String {
-    let words = pcm_words(input);
-    let mut out = String::new();
-    for (i, w) in words.iter().enumerate() {
-        out.push_str(w);
-        let holes: Vec<String> = matches.iter().map(|(_, h)| h[i].clone()).collect();
-        out.push_str(&common_prefix(&holes));
-    }
-    out
+/// Merges partial-completion matches (`completion-pcm--merge-completions`).
+fn pcm_merge(input: &str, matches: &[String]) -> (String, usize) {
+    merge(&pcm_pattern(input), matches)
 }
 
 /// Expands a file name the way `substitute-in-file-name` then
@@ -436,6 +568,7 @@ mod tests {
         Table::List(v.iter().map(|s| s.to_string()).collect())
     }
 
+    /// Checked against the oracle Emacs's `completion-try-completion`.
     #[test]
     fn basic_and_pcm() {
         let t = list(&[
@@ -444,56 +577,68 @@ mod tests {
             "find-alternate-file",
             "fill-paragraph",
         ]);
-        assert_eq!(t.try_complete("find-f"), Try::Completed("find-file".into()));
-        assert_eq!(t.try_complete("fi-fi"), Try::Completed("find-file".into()));
+        let done = |s: &str, pos: usize| Try::Completed(s.into(), pos);
+        assert_eq!(t.try_complete("find-f"), done("find-file", 9));
+        assert_eq!(t.try_complete("fi-fi"), done("find-file", 9));
         assert_eq!(t.try_complete("fill-paragraph"), Try::Unique);
         assert_eq!(t.try_complete("xyz"), Try::NoMatch);
         assert_eq!(t.all("f-o"), vec!["find-file-other-window".to_string()]);
-        assert_eq!(t.try_complete("fi"), Try::Completed("fi".into()));
+        assert_eq!(t.try_complete("fi"), done("fi", 2));
+        // What the hole at point matched ends the same in both.
+        let ab = list(&["find-file-a.txt", "find-file-b.txt"]);
+        assert_eq!(ab.try_complete("fi-fi"), done("find-file-.txt", 10));
+        // Point goes where the matches first differ.
+        assert_eq!(
+            list(&["find-file", "fill-file"]).try_complete("f-f"),
+            done("fi-file", 2)
+        );
+        let alpha = list(&["alpha-beta.txt", "alpha-gamma.txt"]);
+        assert_eq!(alpha.try_complete("al"), done("alpha-", 6));
+        assert_eq!(alpha.try_complete("a-b"), done("alpha-beta.txt", 14));
     }
 
-    /// Checked against Emacs 30.1's `completion-try-completion` with a
+    /// Checked against the oracle Emacs's `completion-try-completion` with a
     /// `project-file` table.
     #[test]
     fn substring() {
         let t = |v: &[&str]| Table::ProjectFiles(v.iter().map(|s| s.to_string()).collect());
-        let done = |s: &str| Try::Completed(s.into());
+        let done = |s: &str, pos: usize| Try::Completed(s.into(), pos);
         let files = t(&["src/main.rs", "tests/main_test.rs", "README"]);
-        assert_eq!(files.try_complete("main"), done("/main"));
-        assert_eq!(files.try_complete(""), done(""));
+        assert_eq!(files.try_complete("main"), done("/main.rs", 5));
+        assert_eq!(files.try_complete(""), done("", 0));
         assert_eq!(
             files.all("main"),
             vec!["src/main.rs".to_string(), "tests/main_test.rs".into()]
         );
         let foo = t(&["foo1.txt", "foo2.txt"]);
-        assert_eq!(foo.try_complete(""), done("foo"));
-        assert_eq!(foo.try_complete("f"), done("foo"));
-        assert_eq!(foo.try_complete("1"), done("foo1.txt"));
+        assert_eq!(foo.try_complete(""), done(".txt", 0));
+        assert_eq!(foo.try_complete("f"), done("foo.txt", 3));
+        assert_eq!(foo.try_complete("1"), done("foo1.txt", 8));
         assert_eq!(
             t(&["src/main.rs"]).try_complete("main"),
-            done("src/main.rs")
+            done("src/main.rs", 11)
         );
         assert_eq!(
             t(&["src/main.rs", "src/mainx.rs"]).try_complete("main"),
-            done("src/main")
+            done("src/main.rs", 8)
         );
         let abc = t(&["a.txt", "b.txt", "sub/c.txt"]);
-        assert_eq!(abc.try_complete("c"), done("sub/c.txt"));
-        assert_eq!(abc.try_complete("txt"), done(".txt"));
+        assert_eq!(abc.try_complete("c"), done("sub/c.txt", 9));
+        assert_eq!(abc.try_complete("txt"), done(".txt", 0));
         // partial-completion when nothing has the input in it.
-        assert_eq!(abc.try_complete("s/c"), done("sub/c.txt"));
+        assert_eq!(abc.try_complete("s/c"), done("sub/c.txt", 9));
         assert_eq!(abc.try_complete("sub/c.txt"), Try::Unique);
         assert_eq!(t(&["a.txt", "ab.txt"]).try_complete("a.txt"), Try::Unique);
         assert_eq!(
             t(&["abc-def.txt", "abc-xyz.txt"]).try_complete("c-d"),
-            done("abc-def.txt")
+            done("abc-def.txt", 11)
         );
-        assert_eq!(t(&["xab", "yab"]).try_complete("ab"), done("ab"));
-        assert_eq!(t(&["xabc", "yabd"]).try_complete("ab"), done("ab"));
-        assert_eq!(t(&["a", "ba"]).try_complete("a"), done("a"));
+        assert_eq!(t(&["xab", "yab"]).try_complete("ab"), done("ab", 0));
+        assert_eq!(t(&["xabc", "yabd"]).try_complete("ab"), done("ab", 2));
+        assert_eq!(t(&["a", "ba"]).try_complete("a"), done("a", 1));
         assert_eq!(t(&["a", "ba"]).try_complete("x"), Try::NoMatch);
-        assert_eq!(t(&["éa", "üéb"]).try_complete("b"), done("üéb"));
-        assert_eq!(t(&["xéa", "yéa"]).try_complete("a"), done("éa"));
+        assert_eq!(t(&["éa", "üéb"]).try_complete("b"), done("üéb", 5));
+        assert_eq!(t(&["xéa", "yéa"]).try_complete("a"), done("éa", 0));
     }
 
     #[test]

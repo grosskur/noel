@@ -1,0 +1,25 @@
+{
+  "buffer": "alpha-z",
+  "text": "",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "alpha-z",
+    "t.txt",
+    "alpha-gamma.txt",
+    "alpha-beta.txt",
+    "*scratch*",
+    "*Messages*",
+    "*Completions*"
+  ],
+  "files": {
+    "alpha-beta.txt": "b\n",
+    "alpha-gamma.txt": "g\n",
+    "t.txt": "x\n"
+  },
+  "minibuffer": null
+}

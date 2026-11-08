@@ -1,4 +1,5 @@
-# TAB on text several candidates contain adds what they share around it
+# TAB on text several candidates contain adds what they share around it,
+# with point where they first differ
 --- file a.txt
 alpha
 --- file notes.txt
