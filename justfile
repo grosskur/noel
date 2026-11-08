@@ -301,7 +301,7 @@ _emacs-grammars: _tree-sitter-cli
     }
     build typescript "$(crate_dir tree-sitter-typescript)/typescript/src"
     build tsx "$(crate_dir tree-sitter-typescript)/tsx/src"
-    for c in go rust yaml json proto bash python c javascript; do
+    for c in go rust yaml json proto bash python c javascript jsdoc; do
         build "$c" "$(crate_dir "tree-sitter-$c")/src"
     done
     build toml "$(crate_dir tree-sitter-toml-ng)/src"
