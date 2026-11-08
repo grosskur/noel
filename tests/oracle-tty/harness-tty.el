@@ -18,8 +18,13 @@
 ;;   NOEL_ORACLE_MODE   the file's major mode (unset: text mode)
 ;;   NOEL_ORACLE_LISP   the author's ~/.emacs.d/lisp, where modes Emacs
 ;;                       doesn't have load from
+;;   NOEL_EMACS_GRAMMARS tree-sitter grammars for Emacs's own modes, such
+;;                       as markdown-ts-mode's
 
 ;;; Keep the run self-contained and deterministic.
+
+(when-let* ((dir (getenv "NOEL_EMACS_GRAMMARS")))
+  (setq treesit-extra-load-path (list dir)))
 
 ;; Redefining `yes-or-no-p' below would otherwise compile a native-code
 ;; trampoline into ~/.emacs.d/eln-cache, i.e. into the case directory.

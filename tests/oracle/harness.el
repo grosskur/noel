@@ -38,6 +38,11 @@
 
 (require 'subr-x)
 
+;; Tree-sitter grammars for the oracle Emacs's own modes, such as
+;; markdown-ts-mode, which `just oracle' builds.
+(when-let* ((dir (getenv "NOEL_EMACS_GRAMMARS")))
+  (setq treesit-extra-load-path (list dir)))
+
 (defconst harness--emacs-revision
   (with-temp-buffer
     (insert-file-contents

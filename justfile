@@ -56,9 +56,10 @@ bench:
     cargo bench --workspace
 
 # Record batch oracle expectations with the oracle Emacs: `just oracle 'kill-*'`.
-oracle pattern="*": _oracle-emacs
+oracle pattern="*": _oracle-emacs _emacs-grammars
     #!/usr/bin/env bash
     set -euo pipefail
+    export NOEL_EMACS_GRAMMARS=$PWD/target/tools/emacs-grammars
     shopt -s nullglob
     cases=(tests/oracle/cases/{{ pattern }}.case)
     if [ ${#cases[@]} -eq 0 ]; then
@@ -106,9 +107,10 @@ compile-oracle: _oracle-emacs
         tests/compile/fixtures/*.txt tests/compile/sgr.jsonl
 
 # Record terminal oracle screens with the oracle Emacs (design §24.5): `just oracle-tty 'window-*'`.
-oracle-tty pattern="*": _oracle-emacs
+oracle-tty pattern="*": _oracle-emacs _emacs-grammars
     #!/usr/bin/env bash
     set -euo pipefail
+    export NOEL_EMACS_GRAMMARS=$PWD/target/tools/emacs-grammars
     pattern={{ quote(pattern) }}
     shopt -s nullglob
     cases=(tests/oracle-tty/cases/$pattern.case)
@@ -187,12 +189,14 @@ _oracle-emacs:
         exit 1
     fi
 
-# Record the faces the author's Emacs modes (~/.emacs.d/lisp) give the
-# highlight samples, which the highlight tests compare noel with.
-highlight-dumps: _oracle-emacs
+# Record the faces the author's Emacs modes (~/.emacs.d/lisp), or the
+# oracle Emacs's own tree-sitter modes, give the highlight samples, which
+# the highlight tests compare noel with.
+highlight-dumps: _oracle-emacs _emacs-grammars
     #!/usr/bin/env bash
     set -euo pipefail
     export LANG=C.UTF-8 LC_ALL=C.UTF-8
+    export NOEL_EMACS_GRAMMARS=$PWD/target/tools/emacs-grammars
     for f in tests/highlight/samples/*; do
         out=tests/highlight/emacs/$(basename "$f").json
         if ! log=$(timeout 60 {{ oracle_emacs }} -Q --batch -l tests/highlight/emacs-faces.el \
@@ -264,14 +268,12 @@ grammars mode="generate": _tree-sitter-cli
         exit 1
     fi
 
-# Record the index imenu builds for each sample in tests/imenu/samples.txt,
-# in the author's mode or Emacs's tree-sitter mode, which the imenu tests
-# compare noel with (design §15.6). Builds the grammars those tree-sitter
-# modes need, at the ABI the oracle Emacs loads, into target/tools.
-imenu-dumps: _oracle-emacs _tree-sitter-cli
+# Build the grammars the oracle Emacs's tree-sitter modes need for the
+# imenu and highlight dumps, at the ABI it loads, into
+# target/tools/emacs-grammars.
+_emacs-grammars: _tree-sitter-cli
     #!/usr/bin/env bash
     set -euo pipefail
-    export LANG=C.UTF-8 LC_ALL=C.UTF-8
     ts=$PWD/target/tools/bin/tree-sitter
     cc=${CC:-/opt/llvm-21/bin/clang}
     grammars=$PWD/target/tools/emacs-grammars
@@ -302,6 +304,18 @@ imenu-dumps: _oracle-emacs _tree-sitter-cli
     build json "$(crate_dir tree-sitter-json)/src"
     build python "$(crate_dir tree-sitter-python)/src"
     build dockerfile crates/noel-syntax/grammars/dockerfile/src
+    md=$(crate_dir tree-sitter-md)
+    build markdown "$md/tree-sitter-markdown/src"
+    build markdown-inline "$md/tree-sitter-markdown-inline/src"
+
+# Record the index imenu builds for each sample in tests/imenu/samples.txt,
+# in the author's mode or Emacs's tree-sitter mode, which the imenu tests
+# compare noel with (design §15.6).
+imenu-dumps: _oracle-emacs _emacs-grammars
+    #!/usr/bin/env bash
+    set -euo pipefail
+    export LANG=C.UTF-8 LC_ALL=C.UTF-8
+    grammars=$PWD/target/tools/emacs-grammars
     export NOEL_EMACS_GRAMMARS=$grammars
     mkdir -p tests/imenu/emacs
     grep -v '^#' tests/imenu/samples.txt | while read -r path mode; do

@@ -206,6 +206,10 @@ fn run_in(
             let mut load_path = harness.with_file_name("early-load-path").into_os_string();
             load_path.push(":");
             cmd.env("EMACSLOADPATH", load_path);
+            // Grammars for the oracle Emacs's own tree-sitter modes.
+            if let Some(g) = std::env::var_os("NOEL_EMACS_GRAMMARS") {
+                cmd.env("NOEL_EMACS_GRAMMARS", g);
+            }
             if let Some(f) = case.files.first() {
                 cmd.env("NOEL_ORACLE_FILE", &f.path);
                 if let Some(p) = case.point_char() {

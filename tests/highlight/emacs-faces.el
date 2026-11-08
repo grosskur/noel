@@ -28,6 +28,11 @@
 (setq-default indent-tabs-mode nil)
 (global-font-lock-mode 1)
 
+;; Tree-sitter grammars for the oracle Emacs's own modes, such as
+;; markdown-ts-mode, which `just highlight-dumps' builds.
+(when-let* ((dir (getenv "NOEL_EMACS_GRAMMARS")))
+  (setq treesit-extra-load-path (list dir)))
+
 ;; The modes and file associations of the author's init.el.
 (add-to-list 'load-path (expand-file-name "~/.emacs.d/lisp"))
 (add-to-list 'load-path (expand-file-name "~/.emacs.d/lisp/rust-mode/"))
