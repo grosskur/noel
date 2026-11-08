@@ -375,7 +375,15 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
                     face = face.merge(f);
                 }
             }
-            if face != Face::default() {
+            if face.extend == Some(true) {
+                // A face that extends fills the rest of the row (`:extend`).
+                grid.fill(
+                    rect.x + row.end_col as u16..rect.x + width as u16,
+                    y,
+                    " ",
+                    faces.to_style(&face),
+                );
+            } else if face != Face::default() {
                 let x = rect.x + row.end_col as u16;
                 *grid.cell_mut(x, y) = Cell {
                     text: " ".into(),
