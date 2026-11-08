@@ -389,7 +389,6 @@ sync-queries mode="write":
         "c tree-sitter-c:queries/highlights.scm"
         "diff tree-sitter-diff:queries/highlights.scm"
         "make tree-sitter-make:queries/highlights.scm"
-        "proto tree-sitter-proto:queries/highlights.scm"
         "python tree-sitter-python:queries/highlights.scm"
         "sql vendored:sql:queries/highlights.scm"
         "starlark tree-sitter-starlark:queries/highlights.scm"

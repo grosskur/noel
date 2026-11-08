@@ -9,7 +9,7 @@ syntax = "proto3";
 kkkkkk   ssssssss
 
 package example.inventory.v1;
-kkkkkkk CCCCCCC CCCCCCCCC CC
+kkkkkkk tttttttttttttttttttt
 
 import "google/protobuf/timestamp.proto";
 kkkkkk sssssssssssssssssssssssssssssssss
@@ -19,149 +19,147 @@ kkkkkk ssssssssssssssssssssssssssssssssss
 option go_package = "example.com/inventory/gen/inventoryv1";
 kkkkkk vvvvvvvvvv   sssssssssssssssssssssssssssssssssssssss
 option java_multiple_files = true;
-kkkkkk vvvvvvvvvvvvvvvvvvv   CCCC
+kkkkkk vvvvvvvvvvvvvvvvvvv
 
 // A product's stock in one warehouse.
 cccccccccccccccccccccccccccccccccccccc
 message StockLevel {
 kkkkkkk tttttttttt
   string sku = 1;
-  tttttt vvv   n
+  tttttt vvv
   string warehouse_id = 2;
-  tttttt vvvvvvvvvvvv   n
+  tttttt vvvvvvvvvvvv
   int64 on_hand = 3;
-  ttttt vvvvvvv   n
+  ttttt vvvvvvv
   int64 reserved = 4;
-  ttttt vvvvvvvv   n
+  ttttt vvvvvvvv
   // When the count was last reconciled with a physical audit.
   cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
   google.protobuf.Timestamp audited_at = 5;
-  CCCCCC CCCCCCCC ttttttttt vvvvvvvvvv   n
+  ttttttttttttttttttttttttt vvvvvvvvvv
   map<string, string> attributes = 6;
-  kkk tttttt  tttttt  vvvvvvvvvv   n
+  ttt tttttt  tttttt  vvvvvvvvvv
   reserved 7, 9 to 11;
-  kkkkkkkk n  n kk nn
   reserved "legacy_count";
-  kkkkkkkk ssssssssssssss
 }
 
 enum ReservationState {
 kkkk tttttttttttttttt
   RESERVATION_STATE_UNSPECIFIED = 0;
-                                  n
+  vvvvvvvvvvvvvvvvvvvvvvvvvvvvv
   RESERVATION_STATE_HELD = 1;
-                           n
+  vvvvvvvvvvvvvvvvvvvvvv
   RESERVATION_STATE_COMMITTED = 2;
-                                n
+  vvvvvvvvvvvvvvvvvvvvvvvvvvv
   RESERVATION_STATE_RELEASED = 3 [deprecated = true];
-                               n               CCCC
+  vvvvvvvvvvvvvvvvvvvvvvvvvv      vvvvvvvvvv
 }
 
 message Reservation {
 kkkkkkk ttttttttttt
   string id = 1;
-  tttttt vv   n
+  tttttt vv
   string sku = 2;
-  tttttt vvv   n
+  tttttt vvv
   string warehouse_id = 3;
-  tttttt vvvvvvvvvvvv   n
+  tttttt vvvvvvvvvvvv
   int32 quantity = 4;
-  ttttt vvvvvvvv   n
+  ttttt vvvvvvvv
   ReservationState state = 5;
-  tttttttttttttttt vvvvv   n
+  tttttttttttttttt vvvvv
   google.protobuf.Timestamp expires_at = 6;
-  CCCCCC CCCCCCCC ttttttttt vvvvvvvvvv   n
+  ttttttttttttttttttttttttt vvvvvvvvvv
 
   message Line {
   kkkkkkk tttt
     string sku = 1;
-    tttttt vvv   n
+    tttttt vvv
     uint32 quantity = 2;
-    tttttt vvvvvvvv   n
+    tttttt vvvvvvvv
     optional string note = 3;
-    kkkkkkkk tttttt vvvv   n
+    kkkkkkkk tttttt vvvv
   }
 
   repeated Line lines = 7;
-  kkkkkkkk tttt vvvvv   n
+  kkkkkkkk tttt vvvvv
 
   oneof owner {
-  kkkkk vvvvv
+  ttttt vvvvv
     string order_id = 8;
-    tttttt vvvvvvvv   n
+    tttttt vvvvvvvv
     string transfer_id = 9;
-    tttttt vvvvvvvvvvv   n
+    tttttt vvvvvvvvvvv
   }
 }
 
 message GetStockRequest {
 kkkkkkk ttttttttttttttt
   string sku = 1;
-  tttttt vvv   n
+  tttttt vvv
   // Empty means every warehouse.
   ccccccccccccccccccccccccccccccc
   repeated string warehouse_ids = 2;
-  kkkkkkkk tttttt vvvvvvvvvvvvv   n
+  kkkkkkkk tttttt vvvvvvvvvvvvv
 }
 
 message GetStockResponse {
 kkkkkkk tttttttttttttttt
   repeated StockLevel levels = 1;
-  kkkkkkkk tttttttttt vvvvvv   n
+  kkkkkkkk tttttttttt vvvvvv
 }
 
 message ReserveRequest {
 kkkkkkk tttttttttttttt
   string sku = 1;
-  tttttt vvv   n
+  tttttt vvv
   string warehouse_id = 2;
-  tttttt vvvvvvvvvvvv   n
+  tttttt vvvvvvvvvvvv
   int32 quantity = 3 [json_name = "qty"];
-  ttttt vvvvvvvv   n              sssss
+  ttttt vvvvvvvv      vvvvvvvvv   sssss
   // How long to hold the stock, in seconds; at most one hour.
   cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
   uint32 hold_seconds = 4;
-  tttttt vvvvvvvvvvvv   n
+  tttttt vvvvvvvvvvvv
   bytes idempotency_key = 5;
-  ttttt vvvvvvvvvvvvvvv   n
+  ttttt vvvvvvvvvvvvvvv
 }
 
 message ReserveResponse {
 kkkkkkk ttttttttttttttt
   Reservation reservation = 1;
-  ttttttttttt vvvvvvvvvvv   n
+  ttttttttttt vvvvvvvvvvv
 }
 
 message UpdateStockRequest {
 kkkkkkk tttttttttttttttttt
   StockLevel level = 1;
-  tttttttttt vvvvv   n
+  tttttttttt vvvvv
   google.protobuf.FieldMask update_mask = 2;
-  CCCCCC CCCCCCCC ttttttttt vvvvvvvvvvv   n
+  ttttttttttttttttttttttttt vvvvvvvvvvv
   bool allow_negative = 3;
-  tttt vvvvvvvvvvvvvv   n
+  tttt vvvvvvvvvvvvvv
   double tolerance = 4;
-  tttttt vvvvvvvvv   n
+  tttttt vvvvvvvvv
   fixed64 version = 5;
-  ttttttt vvvvvvv   n
+  ttttttt vvvvvvv
   sint32 delta = 6;
-  tttttt vvvvv   n
+  tttttt vvvvv
   float ratio = 7;
-  ttttt vvvvv   n
+  ttttt vvvvv
 }
 
 message WatchRequest {
 kkkkkkk tttttttttttt
   repeated string skus = 1;
-  kkkkkkkk tttttt vvvv   n
+  kkkkkkkk tttttt vvvv
 }
 
 message StockEvent {
 kkkkkkk tttttttttt
   StockLevel level = 1;
-  tttttttttt vvvvv   n
+  tttttttttt vvvvv
   string cause = 2;
-  tttttt vvvvv   n
+  tttttt vvvvv
 }
 
 // Inventory reads and writes stock.
@@ -174,7 +172,7 @@ kkkkkkk ttttttttt
   rpc Reserve(ReserveRequest) returns (ReserveResponse) {
   kkk fffffff tttttttttttttt  kkkkkkk  ttttttttttttttt
     option idempotency_level = IDEMPOTENT;
-    kkkkkk vvvvvvvvvvvvvvvvv   CCCCCCCCCC
+    kkkkkk vvvvvvvvvvvvvvvvv   vvvvvvvvvv
   }
 
   rpc UpdateStock(UpdateStockRequest) returns (StockLevel);
@@ -183,42 +181,42 @@ kkkkkkk ttttttttt
   // Streams changes to the given SKUs until the client hangs up.
   ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
   rpc Watch(WatchRequest) returns (stream StockEvent);
-  kkk fffff tttttttttttt  kkkkkkk  kkkkkk tttttttttt
+  kkk fffff tttttttttttt  kkkkkkk         tttttttttt
 }
 
 message Audit {
 kkkkkkk ttttt
   string auditor = 1;
-  tttttt vvvvvvv   n
+  tttttt vvvvvvv
   repeated Count counts = 2;
-  kkkkkkkk ttttt vvvvvv   n
+  kkkkkkkk ttttt vvvvvv
   message Count {
   kkkkkkk ttttt
     string sku = 1;
-    tttttt vvv   n
+    tttttt vvv
     int64 counted = 2;
-    ttttt vvvvvvv   n
+    ttttt vvvvvvv
     int64 expected = 3;
-    ttttt vvvvvvvv   n
+    ttttt vvvvvvvv
   }
   string comment = 3;
-  tttttt vvvvvvv   n
+  tttttt vvvvvvv
   bool final = 4;
-  tttt vvvvv   n
+  tttt vvvvv
 }
 
 enum Unit {
 kkkk tttt
   option allow_alias = true;
-  kkkkkk vvvvvvvvvvv   CCCC
+  kkkkkk vvvvvvvvvvv
   UNIT_UNSPECIFIED = 0;
-                     n
+  vvvvvvvvvvvvvvvv
   UNIT_EACH = 1;
-              n
+  vvvvvvvvv
   UNIT_PIECE = 1;
-               n
+  vvvvvvvvvv
   UNIT_CASE = 2;
-              n
+  vvvvvvvvv
   UNIT_PALLET = -3;
-                 n
+  vvvvvvvvvvv
 }

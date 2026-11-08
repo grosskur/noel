@@ -406,7 +406,7 @@ pub static LANGUAGES: &[Language] = &[
     Language {
         lang: Lang::Proto,
         name: "proto",
-        mode_name: "Protocol-Buffers//l",
+        mode_name: "Protocol-Buffers",
         files: &["*.proto"],
         interpreters: &[],
         cookies: &["protobuf"],
@@ -416,8 +416,8 @@ pub static LANGUAGES: &[Language] = &[
         indent: IndentStrategy::Generic,
         indent_offset: 2,
         tabs: false,
-        electric: "{}():;,",
-        symbol_chars: "_",
+        electric: "\n",
+        symbol_chars: "&*+-/<=>_|",
         defuns: &["message", "enum", "service", "rpc"],
     },
     Language {

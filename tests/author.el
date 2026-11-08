@@ -57,8 +57,7 @@ affects editing."
      (setq-local tab-width 4)
      (setq-local indent-tabs-mode t)
      (setq-local go-ts-mode-indent-offset 4))
-    ('protobuf-mode
-     (c-add-style "my-style" '((c-basic-offset . 2) (indent-tabs-mode . nil)) t))))
+    ('protobuf-ts-mode (setq-local protobuf-ts-indent-offset 2))))
 
 (defun author-enable-mode (mode)
   "Turn on MODE in the current buffer as the author's Emacs does."
@@ -71,9 +70,9 @@ affects editing."
     ("BUILD\\'" . bazel-mode)
     ("\\.bazel\\'" . bazel-mode)
     ("\\.bzl\\'" . bazel-mode)
-    ("\\.proto\\'" . protobuf-mode)
     ("\\.tf\\(vars\\)?\\'" . terraform-mode)
     ;; The tree-sitter modes treesit-auto picks.
+    ("\\.proto\\'" . protobuf-ts-mode)
     ("/go\\.mod\\'" . go-mod-ts-mode)
     ("\\.\\(ba\\)?sh\\'" . bash-ts-mode)
     ("\\.toml\\'" . toml-ts-mode)

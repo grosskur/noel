@@ -340,7 +340,8 @@ fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
 /// around point.
 pub fn prog_fill_reindent_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let pt = ed.point();
-    let treesit = ed.cur().mode.treesit();
+    // Tree-sitter modes with defuns reindent the one around point.
+    let treesit = ed.cur().mode.treesit() && noel_syntax::things(ed.cur().mode.lang()).is_some();
     let eol = ed.cur().text.eol(pt);
     // Emacs finds a comment ahead by its starter's syntax class, which
     // only one-character starters such as `#` have.
@@ -354,7 +355,6 @@ pub fn prog_fill_reindent_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     if st.literal_at(pt).is_some() || hash && st.comment_between(pt, eol).is_some() {
         return fill_paragraph(ed, arg);
     }
-    // Tree-sitter modes reindent the defun around point, if any.
     if treesit {
         return match st.defun_at(pt) {
             Some(r) => indent_region_lines(ed, r),
@@ -366,7 +366,7 @@ pub fn prog_fill_reindent_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     indent_region_lines(ed, start..end)
 }
 
-/// `c-fill-paragraph`, `M-q` in C and Protobuf: fills a comment or string
+/// `c-fill-paragraph`, `M-q` in C: fills a comment or string
 /// as `fill-paragraph` does, and does nothing in code.
 pub fn c_fill_paragraph(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     match code_paragraph(ed) {

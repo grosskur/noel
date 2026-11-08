@@ -42,7 +42,7 @@ const FLOORS: &[(&str, f64)] = &[
     ("deploy.yaml", 100.0),
     ("fixture.json", 100.0),
     ("schema.sql", 93.0),
-    ("inventory.proto", 92.0),
+    ("inventory.proto", 100.0),
     ("main.tf", 98.0),
     ("BUILD.bazel", 99.0),
     // All but the fenced shell code, which markdown-ts-mode fontifies in
