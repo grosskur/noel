@@ -320,6 +320,11 @@ fn run(s: &Structure, cmd: &str, pos: usize) -> (String, bool) {
 /// the string's or comment's delimiters.
 const CODE_ONLY: &[&str] = &["fs1", "fs-1", "fs2", "fs-2", "fl1", "fl-1"];
 
+/// The same, for the languages that follow a tree-sitter mode, whose
+/// `down-list` works in strings and comments, and scans their text as
+/// code when they have no bracket.
+const TREESIT_CODE_ONLY: &[&str] = &["dl1", "dl-1"];
+
 /// Whether `pos` is in the delimiter of a string or comment: inside the
 /// node but not inside its text (`r|"x"`, `/|/`). Emacs's modes and the
 /// tree disagree about where those start, so nothing is compared there.
@@ -351,6 +356,7 @@ fn check(file: &str, lang: Option<Lang>) {
         p.parse(&source, None).unwrap()
     });
     let s = Structure::new(&text, tree.as_ref(), lang);
+    let treesit = noel_syntax::things(lang).is_some();
     let rec = read_recording(file);
     let positions: Vec<usize> = source
         .char_indices()
@@ -372,7 +378,9 @@ fn check(file: &str, lang: Option<Lang>) {
         assert_eq!(expected.len(), positions.len(), "{file} {cmd}");
         for (i, &pos) in positions.iter().enumerate() {
             let emacs_pos = i + 1;
-            if CODE_ONLY.contains(&cmd) && s.context_at(pos) != Context::Code {
+            let code_only =
+                CODE_ONLY.contains(&cmd) || (treesit && TREESIT_CODE_ONLY.contains(&cmd));
+            if code_only && s.context_at(pos) != Context::Code {
                 continue;
             }
             if in_delimiter(&s, tree.as_ref(), pos) {
@@ -386,6 +394,11 @@ fn check(file: &str, lang: Option<Lang>) {
             let mut want = expected[i].clone();
             if let Some(e) = rec.errors.get(&want) {
                 want = e.clone();
+            }
+            // Tree-sitter modes' show-paren data has no mismatch flag:
+            // they find no mismatch.
+            if cmd == "paren" && want.split(',').count() == 4 {
+                want.push_str(",_");
             }
             let (got, failed) = run(&s, cmd, pos);
             // Where there's no defun to go to, rust-mode, CC Mode and

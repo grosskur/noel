@@ -46,6 +46,9 @@ impl Structure<'_> {
     /// `None` when point is next to no bracket, or the match found doesn't
     /// lead back to this bracket.
     pub fn paren_match(&self, pos: usize) -> Option<ParenMatch> {
+        if let Some(Some(m)) = self.ts_paren_match(pos) {
+            return Some(m);
+        }
         let region = self.region_at(pos);
         let (here, dir) = match self.bracket(&region, pos, false) {
             Some(it) => (it.start..it.end, -1),

@@ -1,0 +1,541 @@
+//! Structure motion as the oracle Emacs's tree-sitter modes have it
+//! (design §15.6): sexps and lists are moved over by the syntax tree's
+//! nodes of the language's kinds, falling back to the character scan of
+//! the syntax-table modes where that stays among them, and defuns are
+//! nodes too. Each language's kinds are noel's own, written against its
+//! grammar to give the motion the oracle records.
+
+use std::ops::Range;
+
+use noel_text::Text;
+use tree_sitter::{Node, Parser};
+
+use super::{ParenMatch, ScanError, Structure};
+use crate::Lang;
+
+/// The kinds of nodes a language's motion goes by.
+pub struct Things {
+    /// Lists: what `C-M-f`, `C-M-n`, `C-M-u` and `C-M-d` move over, out
+    /// of and into, and whose ends `show-paren-mode` matches.
+    pub list: fn(Node) -> bool,
+    /// Tokens after (or, going backward, before) which `C-M-f` always
+    /// moves as the character scan does.
+    pub sexp_default: fn(Node) -> bool,
+    /// Defuns, for `C-M-a`, `C-M-e` and `C-M-h`.
+    pub defun: fn(Node) -> bool,
+}
+
+fn never(_: Node) -> bool {
+    false
+}
+
+fn kind_in(n: Node, kinds: &[&str]) -> bool {
+    kinds.contains(&n.kind())
+}
+
+const JSON: Things = Things {
+    list: |n| kind_in(n, &["object", "array"]),
+    sexp_default: never,
+    defun: |n| kind_in(n, &["pair", "object"]),
+};
+
+/// The kinds `lang`'s motion goes by, if it follows a tree-sitter mode.
+pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
+    match lang? {
+        Lang::Json => Some(&JSON),
+        _ => None,
+    }
+}
+
+/// The leaf at `pos`, named or not, as `treesit-node-at` finds it: the one
+/// around or at `pos`, else the one ending at `pos`, else the next one.
+pub fn node_at(root: Node, pos: usize) -> Node {
+    let mut n = root;
+    while n.child_count() > 0 {
+        let mut c = n.walk();
+        let children: Vec<Node> = n.children(&mut c).collect();
+        n = children
+            .iter()
+            .copied()
+            .find(|c| c.end_byte() > pos)
+            .unwrap_or(*children.last().unwrap());
+    }
+    if n.start_byte() <= pos {
+        return n;
+    }
+    match prev_leaf(n) {
+        Some(p) if p.end_byte() == pos => p,
+        _ => n,
+    }
+}
+
+fn prev_leaf(n: Node) -> Option<Node> {
+    let mut n = n;
+    loop {
+        if let Some(mut p) = n.prev_sibling() {
+            while p.child_count() > 0 {
+                p = p.child(p.child_count() - 1)?;
+            }
+            return Some(p);
+        }
+        n = n.parent()?;
+    }
+}
+
+impl<'a> Structure<'a> {
+    pub(super) fn things(&self) -> Option<(&'static Things, Node<'a>)> {
+        Some((things(self.lang)?, self.tree?.root_node()))
+    }
+
+    /// The smallest node matching `pred` around `pos`: starting at or
+    /// before it (strictly before, with `strict`), ending after it.
+    fn thing_at(
+        &self,
+        root: Node<'a>,
+        pos: usize,
+        pred: fn(Node) -> bool,
+        strict: bool,
+    ) -> Option<Node<'a>> {
+        let mut n = Some(node_at(root, pos));
+        while let Some(node) = n {
+            let r = node.byte_range();
+            let starts = if strict {
+                r.start < pos
+            } else {
+                r.start <= pos
+            };
+            if pred(node) && starts && pos < r.end {
+                return Some(node);
+            }
+            n = node.parent();
+        }
+        None
+    }
+
+    /// The node whose things the next and previous ones are looked for
+    /// among: the innermost thing that `pos` is strictly inside.
+    fn container(&self, root: Node<'a>, pos: usize, pred: fn(Node) -> bool) -> Node<'a> {
+        self.thing_at(root, pos, pred, true).unwrap_or(root)
+    }
+
+    /// The first thing that starts at or after `pos`, the outermost of
+    /// those starting there, within the innermost thing `pos` is in.
+    fn thing_next(&self, root: Node<'a>, pos: usize, pred: fn(Node) -> bool) -> Option<Node<'a>> {
+        fn first<'t>(n: Node<'t>, pos: usize, pred: fn(Node) -> bool) -> Option<Node<'t>> {
+            let mut c = n.walk();
+            for child in n.children(&mut c) {
+                if child.end_byte() <= pos && child.start_byte() < pos {
+                    continue;
+                }
+                if child.start_byte() >= pos && child.is_named() && pred(child) {
+                    return Some(child);
+                }
+                if let Some(t) = first(child, pos, pred) {
+                    return Some(t);
+                }
+            }
+            None
+        }
+        first(self.container(root, pos, pred), pos, pred)
+    }
+
+    /// The last thing that ends at or before `pos`, the outermost of those
+    /// ending there, within the innermost thing `pos` is in.
+    fn thing_prev(&self, root: Node<'a>, pos: usize, pred: fn(Node) -> bool) -> Option<Node<'a>> {
+        fn last<'t>(n: Node<'t>, pos: usize, pred: fn(Node) -> bool) -> Option<Node<'t>> {
+            let mut c = n.walk();
+            let children: Vec<Node> = n.children(&mut c).collect();
+            for child in children.into_iter().rev() {
+                if child.start_byte() >= pos && child.end_byte() > pos {
+                    continue;
+                }
+                if child.end_byte() <= pos && pred(child) {
+                    return Some(child);
+                }
+                if let Some(t) = last(child, pos, pred) {
+                    return Some(t);
+                }
+            }
+            None
+        }
+        last(self.container(root, pos, pred), pos, pred)
+    }
+
+    /// The error a motion gives when it can't leave `parent`: its last
+    /// child going forward, its first going backward.
+    fn no_more(&self, what: &'static str, parent: Node, forward: bool) -> ScanError {
+        let child = if forward {
+            parent.child(parent.child_count().saturating_sub(1))
+        } else {
+            parent.child(0)
+        };
+        let r = child.map_or(parent.byte_range(), |c| c.byte_range());
+        self.scan_error(what, r.start, r.end)
+    }
+
+    /// One step of `forward-sexp` or `forward-list` over lists: where the
+    /// character scan's step, `default`, goes if it stays among the lists
+    /// around, else past the next list.
+    fn list_step(
+        &self,
+        t: &Things,
+        root: Node<'a>,
+        pos: usize,
+        forward: bool,
+        default: Option<usize>,
+        sexp: bool,
+    ) -> Result<usize, ScanError> {
+        let parent = self.thing_at(root, pos, t.list, true);
+        let sibling = if forward {
+            self.thing_next(root, pos, t.list)
+        } else {
+            self.thing_prev(root, pos, t.list)
+        };
+        if let Some(d) = default {
+            let leaf = if forward {
+                node_at(root, pos)
+            } else {
+                node_at(root, pos.saturating_sub(1))
+            };
+            if sexp && (t.sexp_default)(leaf) {
+                return Ok(d);
+            }
+            let before_sibling = sibling.is_none_or(|s| {
+                if forward {
+                    d <= s.start_byte()
+                } else {
+                    d >= s.end_byte()
+                }
+            });
+            let inside = parent.is_none_or(|p| {
+                if forward {
+                    d < p.end_byte()
+                } else {
+                    d > p.start_byte()
+                }
+            });
+            if before_sibling && inside {
+                return Ok(d);
+            }
+        }
+        if let Some(s) = sibling {
+            return Ok(if forward {
+                s.end_byte()
+            } else {
+                s.start_byte()
+            });
+        }
+        match parent {
+            Some(p) => Err(self.no_more("No more list to move across", p, forward)),
+            None => Ok(pos),
+        }
+    }
+
+    /// `forward-sexp` (with `sexp`) or `forward-list` in a tree-sitter
+    /// mode.
+    pub(super) fn ts_forward(
+        &self,
+        pos: usize,
+        n: i64,
+        sexp: bool,
+    ) -> Option<Result<usize, ScanError>> {
+        let (t, root) = self.things()?;
+        let forward = n > 0;
+        let mut p = pos;
+        for _ in 0..n.unsigned_abs() {
+            let step = n.signum();
+            let default = if sexp {
+                self.forward_sexp_default(p, step)
+            } else {
+                self.forward_list_default(p, step)
+            };
+            p = match self.list_step(t, root, p, forward, default.ok(), sexp) {
+                Ok(q) => q,
+                Err(e) => return Some(Err(e)),
+            };
+        }
+        Some(Ok(p))
+    }
+
+    /// `up-list` in a tree-sitter mode: where the character scan goes, if
+    /// that stays in the list around, else to that list's edge.
+    pub(super) fn ts_up_list(&self, pos: usize, n: i64) -> Option<Result<usize, ScanError>> {
+        let (t, root) = self.things()?;
+        let inc = n.signum();
+        let mut p = pos;
+        for _ in 0..n.unsigned_abs() {
+            let default = self.up_list_default(p, inc).ok();
+            let mut parent = self.thing_at(root, p, t.list, false);
+            if inc < 0 {
+                while let Some(q) = parent.filter(|q| q.start_byte() == p) {
+                    parent = q.parent().and_then(|up| {
+                        let mut n = Some(up);
+                        while let Some(x) = n {
+                            if (t.list)(x) {
+                                return Some(x);
+                            }
+                            n = x.parent();
+                        }
+                        None
+                    });
+                }
+            }
+            let within = |d: usize| {
+                parent.is_none_or(|q| {
+                    if inc > 0 {
+                        d <= q.end_byte()
+                    } else {
+                        d >= q.start_byte()
+                    }
+                })
+            };
+            p = match (default, parent) {
+                (Some(d), _) if within(d) => d,
+                (_, Some(q)) if inc > 0 => q.end_byte(),
+                (_, Some(q)) => q.start_byte(),
+                _ => return Some(Err(ScanError::user("At top level", p))),
+            };
+        }
+        Some(Ok(p))
+    }
+
+    /// `down-list` in a tree-sitter mode: where the character scan goes,
+    /// unless that passes the first bracket of the next list.
+    pub(super) fn ts_down_list(&self, pos: usize, n: i64) -> Option<Result<usize, ScanError>> {
+        let (t, root) = self.things()?;
+        let forward = n > 0;
+        let mut p = pos;
+        for _ in 0..n.unsigned_abs() {
+            let default = self.down_list_default(p, n.signum());
+            let sibling = if forward {
+                self.thing_next(root, p, t.list)
+            } else {
+                self.thing_prev(root, p, t.list)
+            };
+            let child = sibling.and_then(|s| {
+                if forward {
+                    s.child(0)
+                } else {
+                    s.child(s.child_count().saturating_sub(1))
+                }
+            });
+            let before_child = |d: usize| {
+                child.is_none_or(|c| {
+                    if forward {
+                        d <= c.start_byte()
+                    } else {
+                        d >= c.end_byte()
+                    }
+                })
+            };
+            p = match (default, child) {
+                (Some(d), _) if before_child(d) => d,
+                (_, Some(c)) if forward => c.end_byte(),
+                (_, Some(c)) => c.start_byte(),
+                _ => match self.thing_at(root, p, t.list, true) {
+                    Some(q) => {
+                        return Some(Err(self.no_more("No more list to move across", q, forward)));
+                    }
+                    None => p,
+                },
+            };
+        }
+        Some(Ok(p))
+    }
+
+    /// `show-paren-mode` in a tree-sitter mode: point at the start of a
+    /// list or at its end, from the leaf at point or else the one before.
+    /// `None` when neither, and the character scan is to say.
+    pub(super) fn ts_paren_match(&self, pos: usize) -> Option<Option<ParenMatch>> {
+        let (t, root) = self.things()?;
+        let categorize = |leaf: Node| -> Option<ParenMatch> {
+            let mut n = leaf.parent();
+            while let Some(x) = n {
+                if (t.list)(x) && x.child_count() > 1 {
+                    break;
+                }
+                n = x.parent();
+            }
+            let list = n?;
+            let first = list.child(0)?.byte_range();
+            let last = list.child(list.child_count() - 1)?.byte_range();
+            let (here, there) = if pos == first.start {
+                (first, last)
+            } else if pos == last.end {
+                (last, first)
+            } else {
+                return None;
+            };
+            Some(ParenMatch {
+                here,
+                there: Some(there),
+                mismatch: false,
+            })
+        };
+        let m = categorize(node_at(root, pos)).or_else(|| {
+            (pos > 0)
+                .then(|| categorize(node_at(root, pos - 1)))
+                .flatten()
+        });
+        Some(m)
+    }
+
+    /// For `blink-matching-paren` in a tree-sitter mode: the text up to
+    /// `pos` and its tree alone, which is what Emacs parses, having
+    /// narrowed the buffer to it.
+    fn ts_prefix(&self, pos: usize) -> Option<(Text, tree_sitter::Tree)> {
+        self.things()?;
+        if pos >= self.text.len() {
+            return None;
+        }
+        let text = Text::from_str(&self.text.slice_string(0..pos));
+        let mut parser = Parser::new();
+        parser.set_language(&self.lang?.grammar()).ok()?;
+        let tree = parser.parse(text.slice_string(0..text.len()), None)?;
+        Some((text, tree))
+    }
+
+    /// `blink-matching-paren`'s search: [`Structure::matching_open`], but
+    /// in a tree-sitter mode over the text before `pos` alone, which
+    /// Emacs narrows the buffer to, and its tree. So a closing bracket
+    /// typed before the brackets after it are can match the opening one
+    /// of a list that doesn't end yet.
+    pub fn blink_open(&self, pos: usize) -> Option<ParenMatch> {
+        match self.ts_prefix(pos) {
+            Some((text, tree)) => Structure::new(&text, Some(&tree), self.lang).matching_open(pos),
+            None => self.matching_open(pos),
+        }
+    }
+
+    /// One step of navigation over defuns, Emacs's nested tactic: `side`
+    /// is the end (`true`) or the start that the step goes to.
+    fn defun_step(
+        &self,
+        t: &Things,
+        root: Node<'a>,
+        pos: usize,
+        forward: bool,
+        end_side: bool,
+        recursing: bool,
+    ) -> Option<usize> {
+        let parent = self.thing_at(root, pos, t.defun, true);
+        let prev = self.thing_prev(root, pos, t.defun);
+        let next = self.thing_next(root, pos, t.defun);
+        match (forward, end_side) {
+            (true, false) => {
+                let at_next = next.is_some_and(|n| n.start_byte() == pos) && !recursing;
+                if at_next || (next.is_none() && parent.is_some()) {
+                    let from = next.or(parent)?.end_byte();
+                    return self.defun_step(t, root, from, true, false, true);
+                }
+                next.map(|n| n.start_byte())
+            }
+            (false, true) => {
+                let at_prev = prev.is_some_and(|p| p.end_byte() == pos) && !recursing;
+                if at_prev || (prev.is_none() && parent.is_some()) {
+                    let from = prev.or(parent)?.start_byte();
+                    return self.defun_step(t, root, from, false, true, true);
+                }
+                prev.map(|p| p.end_byte())
+            }
+            (true, true) => next.or(parent).map(|n| n.end_byte()),
+            (false, false) => prev.or(parent).map(|p| p.start_byte()),
+        }
+    }
+
+    fn navigate_defuns(&self, pos: usize, n: i64, end_side: bool) -> Option<usize> {
+        let (t, root) = self.things()?;
+        let mut p = pos;
+        for _ in 0..n.unsigned_abs() {
+            p = self.defun_step(t, root, p, n > 0, end_side, false)?;
+        }
+        Some(p)
+    }
+
+    /// After a defun motion, Emacs's `treesit-default-defun-skipper`: to
+    /// the next line if only blanks follow on this one, else to the line's
+    /// start if only blanks precede.
+    fn defun_skip(&self, p: usize) -> usize {
+        let text = self.text;
+        let eol = text.eol(p);
+        let bol = text.bol(p);
+        let blank = |r: Range<usize>| text.slice_string(r).chars().all(|c| c == ' ' || c == '\t');
+        if p != bol && blank(p..eol) && eol < text.len() {
+            return eol + 1;
+        }
+        if blank(bol..p) {
+            return bol;
+        }
+        p
+    }
+
+    /// `treesit-beginning-of-defun` or `treesit-end-of-defun` (`end`),
+    /// `None` if it fails.
+    fn ts_defun_raw(&self, pos: usize, n: i64, end: bool) -> Option<usize> {
+        let n = if end && n == 0 { 1 } else { n };
+        let steps = if end { n } else { -n };
+        let go = |k: i64| {
+            self.navigate_defuns(pos, k, end)
+                .map(|p| self.defun_skip(p))
+        };
+        match go(steps)? {
+            p if p == pos => go(steps + steps.signum()),
+            p => Some(p),
+        }
+    }
+
+    /// Lisp's `beginning-of-defun` (the tree-sitter one, then to the
+    /// line's start) and the comment lines right above, as
+    /// `beginning-of-defun-comments` goes.
+    fn bod_comments(&self, pos: usize) -> usize {
+        match self.ts_defun_raw(pos, 1, false) {
+            Some(p) => self.comment_head(self.text.bol(p)),
+            None => pos,
+        }
+    }
+
+    /// Lisp's `end-of-defun` with no argument, over the tree-sitter
+    /// motions: the end of the defun that the line's end is in, or else
+    /// of the next one.
+    fn lisp_end_of_defun(&self, pos: usize) -> usize {
+        let eol = self.text.eol(pos);
+        let beg = self.ts_defun_raw(eol, 1, false).unwrap_or(eol);
+        let end = self.ts_defun_raw(beg, 1, true).unwrap_or(beg);
+        let p = self.skip_after(end);
+        if p > pos {
+            return p;
+        }
+        let next = self.ts_defun_raw(pos, -1, false).unwrap_or(pos);
+        let end = self.ts_defun_raw(next, 1, true).unwrap_or(next);
+        self.skip_after(end)
+    }
+
+    /// `mark-defun` in a tree-sitter mode: lisp.el's, from the comments
+    /// above the defun to after its end, and the blank lines before.
+    pub(super) fn ts_mark_defun(&self, pos: usize) -> Range<usize> {
+        let mut beg = self.bod_comments(pos);
+        let end = self.lisp_end_of_defun(beg);
+        if end <= pos || beg == 0 {
+            let end = self.lisp_end_of_defun(pos);
+            beg = self.bod_comments(end);
+        }
+        let mark = self.lisp_end_of_defun(beg);
+        let start = match self
+            .text
+            .chars_before(beg)
+            .find(|&(_, c)| !c.is_whitespace())
+        {
+            Some((q, _)) => self.text.next_char_pos(self.text.eol(q)).min(beg),
+            None => 0,
+        };
+        start.min(mark)..start.max(mark)
+    }
+
+    /// `treesit-beginning-of-defun` (negative `n`) or
+    /// `treesit-end-of-defun`: where it leaves point; `pos` itself when it
+    /// fails, as it then doesn't move.
+    pub(super) fn ts_defun_motion(&self, pos: usize, n: i64, end: bool) -> Option<usize> {
+        self.things()?;
+        Some(self.ts_defun_raw(pos, n, end).unwrap_or(pos))
+    }
+}

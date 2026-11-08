@@ -57,7 +57,7 @@
     ;; syntax tables give without them.
     ("python.py" python-mode (forward-sexp-function))
     ("c.c" c-mode)
-    ("json.json" js-json-mode)
+    ("json.json" json-ts-mode)
     ("yaml.yaml" yaml-mode)
     ("toml.toml" conf-toml-mode)
     ("bash.sh" sh-mode (forward-sexp-function))

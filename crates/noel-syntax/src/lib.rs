@@ -20,4 +20,4 @@ pub use parse::{Notifier, SyntaxState, should_parse};
 pub use queries::{
     HighlightQuery, highlight_query, reload_queries, set_query_dir, take_query_errors,
 };
-pub use structure::{Context, ParenMatch, ScanError, Structure};
+pub use structure::{Context, ParenMatch, ScanError, Structure, Things, things};

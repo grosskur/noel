@@ -352,7 +352,7 @@ fn blink_matching_open(ed: &mut Editor) {
         return;
     }
     let pt = ed.point();
-    let Some(m) = ed.structure().matching_open(pt) else {
+    let Some(m) = ed.structure().blink_open(pt) else {
         return;
     };
     let open = match m.there {

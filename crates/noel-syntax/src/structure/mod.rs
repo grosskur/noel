@@ -13,6 +13,7 @@ mod kinds;
 mod paren;
 mod scan;
 mod syntax;
+mod treesit;
 
 use std::ops::Range;
 
@@ -24,6 +25,7 @@ use self::syntax::{Class, Enclosing, Items, Region, RegionKind};
 use crate::Lang;
 
 pub use self::paren::ParenMatch;
+pub use self::treesit::{Things, things};
 
 /// What the primitives look at: the text, and the tree and its language
 /// when the buffer has them. The tree must be up to date with the text; a
@@ -172,6 +174,15 @@ impl<'a> Structure<'a> {
         if n == 0 {
             return Ok(pos);
         }
+        if let Some(r) = self.ts_forward(pos, n, true) {
+            return r;
+        }
+        self.forward_sexp_default(pos, n)
+    }
+
+    /// `forward-sexp` as the syntax-table modes have it, which the
+    /// tree-sitter modes fall back to.
+    fn forward_sexp_default(&self, pos: usize, n: i64) -> Result<usize, ScanError> {
         let region = self.region_at(pos);
         let p = match Scanner::new(self, region).scan(pos, n, 0, true)? {
             Some(p) => p,
@@ -191,6 +202,13 @@ impl<'a> Structure<'a> {
         if n == 0 {
             return Ok(pos);
         }
+        if let Some(r) = self.ts_forward(pos, n, false) {
+            return r;
+        }
+        self.forward_list_default(pos, n)
+    }
+
+    fn forward_list_default(&self, pos: usize, n: i64) -> Result<usize, ScanError> {
         let region = self.region_at(pos);
         Ok(match Scanner::new(self, region).scan(pos, n, 0, false)? {
             Some(p) => p,
@@ -205,6 +223,13 @@ impl<'a> Structure<'a> {
     /// string counts as a level and is left by its quote; inside a comment,
     /// the brackets in it count first. Fails with "At top level".
     pub fn up_list(&self, pos: usize, n: i64) -> Result<usize, ScanError> {
+        if let Some(r) = self.ts_up_list(pos, n) {
+            return r;
+        }
+        self.up_list_default(pos, n)
+    }
+
+    fn up_list_default(&self, pos: usize, n: i64) -> Result<usize, ScanError> {
         let inc = n.signum();
         let mut left = n;
         let mut p = pos;
@@ -305,6 +330,9 @@ impl<'a> Structure<'a> {
     /// `down-list` (`C-M-d`): into `n` lists, forward past the next opening
     /// bracket, or backward (negative `n`) before the previous closing one.
     pub fn down_list(&self, pos: usize, n: i64) -> Result<usize, ScanError> {
+        if let Some(r) = self.ts_down_list(pos, n) {
+            return r;
+        }
         if self.context_at(pos) != Context::Code {
             return Err(ScanError::user(
                 "This command doesn\u{2019}t work in strings or comments",
@@ -324,6 +352,16 @@ impl<'a> Structure<'a> {
             left -= inc;
         }
         Ok(p)
+    }
+
+    /// One step of `scan-lists` into a list, which the tree-sitter modes'
+    /// `down-list` starts from: `None` if there's none to enter.
+    fn down_list_default(&self, pos: usize, inc: i64) -> Option<usize> {
+        let region = self.region_at(pos);
+        Scanner::new(self, region)
+            .scan(pos, inc, -1, false)
+            .ok()
+            .flatten()
     }
 
     /// Back over expression prefixes before `p` (Emacs's

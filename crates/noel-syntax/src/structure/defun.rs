@@ -220,7 +220,7 @@ impl Structure<'_> {
 
     /// After the end of a defun: past the rest of the line if only blanks
     /// or a comment follow.
-    fn skip_after(&self, p: usize) -> usize {
+    pub(super) fn skip_after(&self, p: usize) -> usize {
         if p == self.text.bol(p) {
             return p;
         }
@@ -275,7 +275,7 @@ impl Structure<'_> {
 
     /// The start of the comment lines right above the line `line`, or
     /// `line` (Emacs's `beginning-of-defun-comments`).
-    fn comment_head(&self, line: usize) -> usize {
+    pub(super) fn comment_head(&self, line: usize) -> usize {
         let mut head = line;
         while head > 0 {
             let prev = self.text.bol(head - 1);
@@ -293,6 +293,9 @@ impl Structure<'_> {
     /// line comes first. `None` if there aren't that many; Emacs's modes
     /// then go to the buffer's edge.
     pub fn beginning_of_defun(&self, pos: usize, n: i64) -> Option<usize> {
+        if let Some(p) = self.ts_defun_motion(pos, n, false) {
+            return Some(p);
+        }
         let k = n.unsigned_abs() as usize;
         let defuns = self.defuns(pos, if n > 0 { k } else { 0 }, if n < 0 { k } else { 0 });
         self.bod_raw(&defuns, pos, n).ok()
@@ -306,6 +309,9 @@ impl Structure<'_> {
     /// it goes to the end of the next one. `None` if there aren't that many
     /// defuns; Emacs's modes then go to the buffer's edge.
     pub fn end_of_defun(&self, pos: usize, n: i64) -> Option<usize> {
+        if let Some(p) = self.ts_defun_motion(pos, n, true) {
+            return Some(p);
+        }
         let k = n.unsigned_abs() as usize + 3;
         let defuns = self.defuns(pos, k, k);
         if defuns.is_empty() && self.syntax().is_some() {
@@ -359,6 +365,9 @@ impl Structure<'_> {
     /// method; on a line of a class's own code, the class. `None` if there
     /// are no defuns.
     pub fn defun_range(&self, pos: usize) -> Option<Range<usize>> {
+        if self.things().is_some() {
+            return Some(self.ts_mark_defun(pos));
+        }
         let defuns = self.defuns(pos, 1, 1);
         let extent = |d: &Defun| self.comment_head(d.line)..self.skip_after(self.end_of(d));
         let around = (0..defuns.len())
