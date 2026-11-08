@@ -293,15 +293,14 @@ impl Editor {
         backward: bool,
     ) -> Result<Range<usize>, CmdError> {
         let start = r.start;
-        // As in Emacs's `replace-match`, markers at the end of the match,
-        // even an empty one, end up after the new text.
-        let t = &mut self.cur_mut().text;
-        if r.is_empty() {
-            t.insert_before_markers(start, text)
-        } else {
-            t.replace(r, text)
-        }
-        .map_err(|e| CmdError::Internal(e.into()))?;
+        // As in Emacs's `replace-match`, markers at the end of a match end
+        // up after the new text, and those in it at its start; the text
+        // for an empty match is inserted, which moves only the markers
+        // that advance on insertion.
+        self.cur_mut()
+            .text
+            .replace(r, text)
+            .map_err(|e| CmdError::Internal(e.into()))?;
         let end = start + text.len();
         self.set_point(if backward { start } else { end });
         Ok(start..end)

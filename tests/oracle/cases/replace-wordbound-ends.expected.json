@@ -2,7 +2,7 @@
   "buffer": "t.txt",
   "text": "X XabX ",
   "point": 7,
-  "mark": 2,
+  "mark": 1,
   "mark_active": false,
   "modified": true,
   "kill_ring": [],
