@@ -1,12 +1,12 @@
 {
   "buffer": "t.txt",
-  "text": "tx\n",
-  "point": 3,
+  "text": "txt\n",
+  "point": 4,
   "mark": null,
   "mark_active": false,
-  "modified": false,
+  "modified": true,
   "kill_ring": [],
-  "message": "Selecting deleted buffer",
+  "message": "Scanning for dabbrevs...done",
   "buffers": [
     "t.txt",
     "*scratch*",

@@ -1,7 +1,8 @@
-//! Dynamic abbreviations: `dabbrev-expand` (`M-/`), with Emacs 30.1's
-//! default settings. The text before point is expanded to a word or
-//! symbol that starts with it, looking backward from point, then forward,
-//! then in the other buffers. Typed again, `M-/` replaces the expansion
+//! Dynamic abbreviations: `dabbrev-expand` (`M-/`), with the oracle
+//! Emacs's default settings. The text before point is expanded to a word
+//! or symbol that starts with it, looking backward from point, then
+//! forward, then in the other buffers, and last in the parts of the
+//! visited file's name. Typed again, `M-/` replaces the expansion
 //! with the next one.
 
 use std::ops::Range;
@@ -30,15 +31,13 @@ pub fn commands() -> Vec<CommandSpec> {
 const IGNORED_BUFFERS: [&str; 2] = ["*Messages*", "*Buffer List*"];
 
 /// A place to look for expansions.
-///
-/// Emacs 30.1 also looks in the parts of the visited file's name, last,
-/// but fails with "Selecting deleted buffer" whenever it finds an
-/// expansion there: it selects the temporary buffer it searched after
-/// killing it. noel leaves the file name out instead
-/// (`tests/oracle/known-divergences.txt`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Source {
     Buffer(BufferId),
+    /// The parts of the visited file's name, one to a line, looked in
+    /// after the other buffers, as Emacs puts them in a temporary buffer
+    /// it kills once it has looked.
+    FileName(String),
 }
 
 /// What `dabbrev-expand` remembers between calls.
@@ -102,9 +101,10 @@ pub fn dabbrev_expand(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     };
     match &st.scanning {
         None => ed.clear_message(),
-        // Found here after the other buffer being scanned was killed: Emacs
-        // has no name to give.
+        // Found here after the other buffer being scanned was killed, or
+        // in the file name's buffer, which is: Emacs has no name to give.
         Some(Source::Buffer(b)) if !ed.buffers.contains_key(*b) => {}
+        Some(Source::FileName(_)) => {}
         Some(Source::Buffer(b)) => {
             let name = ed.buf(*b).name.clone();
             ed.message(format!("Expansion found in ‘{name}’"));
@@ -171,6 +171,12 @@ impl<'a> SearchText<'a> {
                     point: buf.point() + prompt.len(),
                 }
             }
+            Source::FileName(parts) => SearchText {
+                text: TextRef::Owned(Box::new(Text::from_str(parts))),
+                mode: Mode::Fundamental,
+                offset: 0,
+                point: 0,
+            },
         }
     }
 
@@ -237,6 +243,12 @@ fn find_expansion(ed: &mut Editor, st: &mut Dabbrev, direction: i64, ic: bool) -
             .into_iter()
             .map(Source::Buffer)
             .collect();
+    }
+    // The file name's parts, last, each time (`file-name-split`).
+    if let Some(f) = &ed.buf(st.buffer).file {
+        let name = f.path.to_string_lossy();
+        let parts: String = name.split('/').map(|p| format!("{p}\n")).collect();
+        st.others.push(Source::FileName(parts));
     }
     let mut found = None;
     while found.is_none() && !st.others.is_empty() {
