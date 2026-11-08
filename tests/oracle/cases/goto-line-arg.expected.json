@@ -2,11 +2,11 @@
   "buffer": "t.txt",
   "text": "one\ntwo\nthree\n",
   "point": 9,
-  "mark": 1,
+  "mark": null,
   "mark_active": false,
   "modified": false,
   "kill_ring": [],
-  "message": "Mark set",
+  "message": null,
   "buffers": [
     "t.txt",
     "*scratch*",

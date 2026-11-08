@@ -1,4 +1,4 @@
-# C-u 3 M-g g goes to line 3 without prompting
+# C-u 3 M-g g goes to line 3 without prompting, and leaves the mark
 --- file t.txt
 one
 two

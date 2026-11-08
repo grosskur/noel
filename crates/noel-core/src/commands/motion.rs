@@ -779,7 +779,12 @@ pub fn window_shows(ed: &mut Editor, w: crate::window::WindowId, pos: usize) -> 
 }
 
 pub fn goto_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    let line = if arg.is_num() || arg == PrefixArg::Minus {
+    // A line given as a numeric argument leaves the mark alone: in the
+    // oracle Emacs, `goto-line-read-args` then returns just the line, so
+    // the `t` its interactive spec appends lands in RELATIVE instead of
+    // INTERACTIVE, which is what pushes the mark.
+    let numeric = arg.is_num() || arg == PrefixArg::Minus;
+    let line = if numeric {
         arg.count()
     } else {
         let pt = ed.point();
@@ -812,7 +817,7 @@ pub fn goto_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
             ed.message("Please enter a number.");
         }
     };
-    if !ed.region_active() {
+    if !numeric && !ed.region_active() {
         let pt = ed.point();
         ed.push_mark(pt, false, false);
     }
