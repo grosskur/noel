@@ -36,8 +36,17 @@ impl HighlightQuery {
         source: &str,
         path: &Path,
     ) -> Result<(HighlightQuery, Vec<String>), String> {
-        let query =
-            Query::new(&lang.grammar(), source).map_err(|e| query_error(path, source, &e))?;
+        HighlightQuery::for_language(&lang.grammar(), source, path)
+    }
+
+    /// [`HighlightQuery::new`] for a grammar that isn't a [`Lang`]'s, such
+    /// as Markdown's inline one.
+    pub fn for_language(
+        language: &tree_sitter::Language,
+        source: &str,
+        path: &Path,
+    ) -> Result<(HighlightQuery, Vec<String>), String> {
+        let query = Query::new(language, source).map_err(|e| query_error(path, source, &e))?;
         let mut warnings = Vec::new();
         for i in 0..query.pattern_count() {
             let ops = query
@@ -151,6 +160,8 @@ fn embedded_path(lang: Lang) -> PathBuf {
 struct Registry {
     dir: Option<PathBuf>,
     compiled: BTreeMap<Lang, Arc<HighlightQuery>>,
+    /// Markdown's inline query, once compiled.
+    inline: Option<Arc<HighlightQuery>>,
     /// Problems found while compiling on first use, not yet taken.
     errors: Vec<String>,
 }
@@ -158,6 +169,7 @@ struct Registry {
 static REGISTRY: Mutex<Registry> = Mutex::new(Registry {
     dir: None,
     compiled: BTreeMap::new(),
+    inline: None,
     errors: Vec::new(),
 });
 
@@ -171,6 +183,7 @@ pub fn set_query_dir(dir: Option<PathBuf>) {
     let mut r = registry();
     r.dir = dir;
     r.compiled.clear();
+    r.inline = None;
 }
 
 /// The highlight query for `lang`, compiled on first use. An override
@@ -184,6 +197,21 @@ pub fn highlight_query(lang: Lang) -> Arc<HighlightQuery> {
     let (q, mut errors) = compile(lang, r.dir.as_deref());
     let q = Arc::new(q);
     r.compiled.insert(lang, q.clone());
+    r.errors.append(&mut errors);
+    q
+}
+
+/// The highlight query for the inline content of Markdown, in
+/// `markdown_inline/highlights.scm`, compiled on first use as
+/// [`highlight_query`]'s are.
+pub fn markdown_inline_query() -> Arc<HighlightQuery> {
+    let mut r = registry();
+    if let Some(q) = &r.inline {
+        return q.clone();
+    }
+    let (q, mut errors) = compile_inline(r.dir.as_deref());
+    let q = Arc::new(q);
+    r.inline = Some(q.clone());
     r.errors.append(&mut errors);
     q
 }
@@ -205,18 +233,53 @@ pub fn reload_queries() -> Vec<String> {
         compiled.insert(l.lang, Arc::new(q));
         errors.append(&mut e);
     }
+    let (inline, mut e) = compile_inline(dir.as_deref());
+    errors.append(&mut e);
     let mut r = registry();
     r.compiled = compiled;
+    r.inline = Some(Arc::new(inline));
     r.errors.clear();
     errors
 }
 
 fn compile(lang: Lang, dir: Option<&Path>) -> (HighlightQuery, Vec<String>) {
+    compile_from(
+        &lang.grammar(),
+        lang.info().name,
+        embedded_query(lang),
+        &embedded_path(lang),
+        dir,
+    )
+}
+
+/// The embedded query for Markdown's inline content.
+const MARKDOWN_INLINE: &str =
+    include_str!("../../../runtime/queries/markdown_inline/highlights.scm");
+
+fn compile_inline(dir: Option<&Path>) -> (HighlightQuery, Vec<String>) {
+    compile_from(
+        &crate::markdown::inline_language(),
+        "markdown_inline",
+        MARKDOWN_INLINE,
+        Path::new("runtime/queries/markdown_inline/highlights.scm"),
+        dir,
+    )
+}
+
+/// The query in `dir/NAME/highlights.scm`, or else `embedded`, whose
+/// path is `path`, for `language`.
+fn compile_from(
+    language: &tree_sitter::Language,
+    name: &str,
+    embedded: &str,
+    path: &Path,
+    dir: Option<&Path>,
+) -> (HighlightQuery, Vec<String>) {
     let mut errors = Vec::new();
     if let Some(dir) = dir {
-        let path = dir.join(lang.info().name).join("highlights.scm");
+        let path = dir.join(name).join("highlights.scm");
         match std::fs::read_to_string(&path) {
-            Ok(source) => match HighlightQuery::new(lang, &source, &path) {
+            Ok(source) => match HighlightQuery::for_language(language, &source, &path) {
                 Ok((q, mut warnings)) => {
                     errors.append(&mut warnings);
                     return (q, errors);
@@ -227,8 +290,7 @@ fn compile(lang: Lang, dir: Option<&Path>) -> (HighlightQuery, Vec<String>) {
             Err(e) => errors.push(format!("{}: {e}", path.display())),
         }
     }
-    let path = embedded_path(lang);
-    match HighlightQuery::new(lang, embedded_query(lang), &path) {
+    match HighlightQuery::for_language(language, embedded, path) {
         Ok((q, mut warnings)) => {
             errors.append(&mut warnings);
             (q, errors)
@@ -237,7 +299,8 @@ fn compile(lang: Lang, dir: Option<&Path>) -> (HighlightQuery, Vec<String>) {
             // The embedded queries are tested to compile, so this is a
             // bug; highlight nothing rather than fail.
             errors.push(e);
-            let (q, _) = HighlightQuery::new(lang, "", &path).expect("an empty query compiles");
+            let (q, _) =
+                HighlightQuery::for_language(language, "", path).expect("an empty query compiles");
             (q, errors)
         }
     }
@@ -256,6 +319,8 @@ mod tests {
                 Err(e) => panic!("{e}"),
             }
         }
+        let (_, warnings) = compile_inline(None);
+        assert!(warnings.is_empty(), "{warnings:#?}");
     }
 
     #[test]

@@ -84,6 +84,11 @@ enum Attr {
     Inverse,
     NoInverse,
     Extend,
+    Strike,
+    /// `:weight normal`, which a merged bold face doesn't override.
+    NoBold,
+    /// `:slant normal`.
+    NoItalic,
     Inherit(&'static str),
 }
 
@@ -623,6 +628,163 @@ static SPECS: &[(&str, &[Attr], &[Clause])] = &[
     ),
     ("next-error", &[Inherit("region")], &[]),
     ("next-error-message", &[Inherit("highlight"), Extend], &[]),
+    // markdown-ts-mode's (lisp/textmodes/markdown-ts-mode.el). On a
+    // terminal, `fixed-pitch` has no attributes, so the code faces are
+    // their font-lock faces, extended.
+    (
+        "markdown-ts-delimiter",
+        &[Inherit("shadow"), NoItalic, NoBold],
+        &[],
+    ),
+    (
+        "markdown-ts-heading-1",
+        &[Inherit("font-lock-function-name-face"), Bold],
+        &[],
+    ),
+    (
+        "markdown-ts-setext-heading",
+        &[Inherit("markdown-ts-heading-1")],
+        &[],
+    ),
+    (
+        "markdown-ts-heading-2",
+        &[Inherit("font-lock-function-name-face"), Bold],
+        &[],
+    ),
+    (
+        "markdown-ts-heading-3",
+        &[Inherit("font-lock-function-name-face"), Bold],
+        &[],
+    ),
+    (
+        "markdown-ts-heading-4",
+        &[Inherit("font-lock-function-name-face"), Bold],
+        &[],
+    ),
+    (
+        "markdown-ts-heading-5",
+        &[Inherit("font-lock-function-name-face"), Bold],
+        &[],
+    ),
+    (
+        "markdown-ts-heading-6",
+        &[Inherit("font-lock-function-name-face"), Bold],
+        &[],
+    ),
+    ("markdown-ts-emphasis", &[Inherit("italic")], &[]),
+    ("markdown-ts-bold", &[Inherit("bold")], &[]),
+    ("markdown-ts-strikethrough", &[Strike], &[]),
+    (
+        "markdown-ts-block-quote",
+        &[Inherit("font-lock-doc-face")],
+        &[],
+    ),
+    ("markdown-ts-link", &[Inherit("link")], &[]),
+    (
+        "markdown-ts-link-destination",
+        &[Inherit("font-lock-string-face")],
+        &[],
+    ),
+    ("markdown-ts-code-block", &[Extend], &[]),
+    (
+        "markdown-ts-code-span",
+        &[
+            Inherit("markdown-ts-code-block"),
+            Inherit("font-lock-constant-face"),
+        ],
+        &[],
+    ),
+    (
+        "markdown-ts-indented-code-block",
+        &[
+            Inherit("markdown-ts-code-block"),
+            Inherit("font-lock-constant-face"),
+        ],
+        &[],
+    ),
+    (
+        "markdown-ts-html-tag",
+        &[Inherit("font-lock-type-face")],
+        &[],
+    ),
+    (
+        "markdown-ts-html-block",
+        &[Inherit("font-lock-type-face")],
+        &[],
+    ),
+    (
+        "markdown-ts-thematic-break",
+        &[Inherit("markdown-ts-delimiter"), Extend],
+        &[],
+    ),
+    (
+        "markdown-ts-entity-reference",
+        &[Inherit("font-lock-variable-name-face")],
+        &[],
+    ),
+    (
+        "markdown-ts-numeric-character-reference",
+        &[Inherit("font-lock-variable-name-face")],
+        &[],
+    ),
+    (
+        "markdown-ts-latex",
+        &[Inherit("font-lock-string-face")],
+        &[],
+    ),
+    (
+        "markdown-ts-table",
+        &[Inherit("markdown-ts-code-block"), Extend],
+        &[],
+    ),
+    (
+        "markdown-ts-table-header",
+        &[Inherit("markdown-ts-table")],
+        &[],
+    ),
+    (
+        "markdown-ts-table-cell",
+        &[Inherit("markdown-ts-table")],
+        &[],
+    ),
+    (
+        "markdown-ts-table-delimiter-cell",
+        &[Inherit("markdown-ts-table")],
+        &[],
+    ),
+    (
+        "markdown-ts-language-keyword",
+        &[Inherit("font-lock-type-face")],
+        &[],
+    ),
+    (
+        "markdown-ts-list-marker",
+        &[Inherit("shadow"), NoItalic, NoBold],
+        &[],
+    ),
+    (
+        "markdown-ts-hard-line-break-backslash",
+        &[Inherit("font-lock-constant-face"), Underline],
+        &[],
+    ),
+    (
+        "markdown-ts-hard-line-break-space",
+        &[],
+        &[
+            c(0, LIGHT, &[Bg("gray70"), Bold]),
+            c(0, DARK, &[Bg("gray40"), Bold]),
+        ],
+    ),
+    (
+        "markdown-ts-task-unchecked",
+        &[Inherit("font-lock-builtin-face")],
+        &[],
+    ),
+    (
+        "markdown-ts-task-checked",
+        &[Inherit("font-lock-builtin-face")],
+        &[],
+    ),
     // SGR colors in compilation output (lisp/ansi-color.el). A color
     // face's foreground is used for a foreground color and its background
     // for a background one.
@@ -791,6 +953,9 @@ fn apply(base: &Face, attrs: &[Attr]) -> Face {
             Inverse => f.inverse = Some(true),
             NoInverse => f.inverse = Some(false),
             Extend => f.extend = Some(true),
+            Strike => f.strike = Some(true),
+            NoBold => f.bold = Some(false),
+            NoItalic => f.italic = Some(false),
             Inherit(p) => f.inherit.push(p),
         }
     }
@@ -820,6 +985,23 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn markdown_faces_are_defined() {
+        let caps = TermCaps {
+            color_depth: ColorDepth::TwoFiftySix,
+            ..TermCaps::default()
+        };
+        let f = Faces::new(&caps, Some(true));
+        let names = f.names();
+        for face in noel_syntax::markdown::FACES {
+            assert!(names.contains(face), "{face}");
+        }
+        let h = f.face("markdown-ts-heading-1");
+        assert_eq!(h.bold, Some(true));
+        assert_eq!(h.fg, f.face("font-lock-function-name-face").fg);
+        assert_eq!(f.face("markdown-ts-strikethrough").strike, Some(true));
     }
 
     #[test]

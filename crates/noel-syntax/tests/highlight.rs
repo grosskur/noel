@@ -23,6 +23,7 @@ const SAMPLES: &[(&str, Lang)] = &[
     ("inventory.proto", Lang::Proto),
     ("main.tf", Lang::Terraform),
     ("BUILD.bazel", Lang::Starlark),
+    ("notes.md", Lang::Markdown),
 ];
 
 /// The lowest agreement each sample may have, in percent, so tuning
@@ -38,6 +39,9 @@ const FLOORS: &[(&str, f64)] = &[
     ("inventory.proto", 92.0),
     ("main.tf", 98.0),
     ("BUILD.bazel", 99.0),
+    // All but the fenced shell code, which markdown-ts-mode fontifies in
+    // sh-mode.
+    ("notes.md", 95.5),
 ];
 
 fn dir() -> PathBuf {
@@ -71,6 +75,7 @@ fn noel_faces(lang: Lang, src: &str) -> Vec<Option<&'static str>> {
         .map(|s| noel_syntax::Span {
             range: s.range.start.max(mid)..s.range.end,
             face: s.face,
+            under: s.under.clone(),
         })
         .collect();
     assert_eq!(part, tail);

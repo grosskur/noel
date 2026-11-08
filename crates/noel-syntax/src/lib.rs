@@ -7,6 +7,7 @@ pub mod highlight;
 pub mod imenu;
 pub mod indent;
 pub mod language;
+pub mod markdown;
 pub mod parse;
 pub mod queries;
 pub mod structure;

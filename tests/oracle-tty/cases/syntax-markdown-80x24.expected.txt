@@ -1,0 +1,66 @@
+# Release notes
+
+The *queue* now retries **failed** jobs, with ~~no~~ a limit, and
+`MAX_ATTEMPTS` sets it. See [the design](docs/design.md "Design").
+
+## Changes
+
+- Retries back off: 1, 2, then 4 seconds.
+- [x] Done
+1. Numbered
+
+> A *quoted* line with `code`.
+
+```text
+plain fenced text
+```
+
+| Option | Default |
+|--------|---------|
+
+---
+
+-UU-:--- F1  notes.md       All (1,0)      (Markdown Outl) <time>
+
+--- cursor 0 0
+--- attrs
+0 0-0 fg=249
+0 1-14 fg=117 bold
+2 4-4 fg=249 italic
+2 5-9 italic
+2 10-10 fg=249 italic
+2 24-25 fg=249 bold
+2 26-31 bold
+2 32-33 fg=249 bold
+2 46-47 fg=249
+2 50-51 fg=249
+3 0-0 fg=249
+3 1-12 fg=122
+3 13-13 fg=249
+3 28-28 fg=249
+3 29-38 fg=14 underline
+3 39-40 fg=249
+3 41-54 fg=216
+3 56-63 fg=216
+3 64-64 fg=249
+5 0-1 fg=249
+5 2-9 fg=117 bold
+7 0-1 fg=249
+8 0-1 fg=249
+8 2-4 fg=152
+9 0-2 fg=249
+11 0-1 fg=249
+11 2-3 fg=216
+11 4-11 fg=216 italic
+11 12-22 fg=216
+11 23-23 fg=249
+11 24-27 fg=122
+11 28-28 fg=249
+11 29-30 fg=216
+13 0-2 fg=249
+13 3-6 fg=120
+15 0-2 fg=249
+20 0-79 fg=249
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236

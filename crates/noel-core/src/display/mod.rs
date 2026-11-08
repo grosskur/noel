@@ -220,7 +220,15 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
                     {
                         r.end += 1;
                     }
-                    (r, ed.faces.face(sp.face))
+                    // The faces under the first show where it has no
+                    // attributes.
+                    let face = sp
+                        .under
+                        .iter()
+                        .rev()
+                        .fold(Face::default(), |f, u| f.merge(&ed.faces.face(u)))
+                        .merge(&ed.faces.face(sp.face));
+                    (r, face)
                 })
                 .collect()
         }

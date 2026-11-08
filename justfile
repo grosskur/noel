@@ -381,7 +381,6 @@ sync-queries mode="write":
         "javascript tree-sitter-javascript:queries/highlights.scm tree-sitter-javascript:queries/highlights-jsx.scm tree-sitter-javascript:queries/highlights-params.scm"
         "json tree-sitter-json:queries/highlights.scm"
         "make tree-sitter-make:queries/highlights.scm"
-        "markdown tree-sitter-md:tree-sitter-markdown/queries/highlights.scm"
         "proto tree-sitter-proto:queries/highlights.scm"
         "python tree-sitter-python:queries/highlights.scm"
         "rust tree-sitter-rust:queries/highlights.scm"

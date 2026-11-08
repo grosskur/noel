@@ -1,0 +1,25 @@
+# A Markdown file in markdown-ts-mode, highlighted
+--- file notes.md
+# Release notes
+
+The *queue* now retries **failed** jobs, with ~~no~~ a limit, and
+`MAX_ATTEMPTS` sets it. See [the design](docs/design.md "Design").
+
+## Changes
+
+- Retries back off: 1, 2, then 4 seconds.
+- [x] Done
+1. Numbered
+
+> A *quoted* line with `code`.
+
+```text
+plain fenced text
+```
+
+| Option | Default |
+|--------|---------|
+
+---
+--- mode markdown-ts-mode
+--- size 80x24

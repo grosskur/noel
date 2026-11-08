@@ -1072,7 +1072,7 @@ against tree-sitter 0.27 (§A).
 | Shell | `*.sh`, `*.bash`, `.bashrc`, shebang | `tree-sitter-bash` 0.25.1 | crate (`HIGHLIGHT_QUERY`) | generic, 4 | none |
 | Makefile | `Makefile`, `*.mk`, `GNUmakefile` | `tree-sitter-make` 1.1.1 | crate | `TAB` inserts a tab in recipes | none |
 | Python | `*.py`, shebang | `tree-sitter-python` 0.25.0 | crate | Python-style cycling, 4 | none |
-| Markdown | `*.md`, `*.markdown`, `*.mdx` | `tree-sitter-md` 0.5.4 | crate, block grammar only (the inline grammar needs injections, so later) | none | none |
+| Markdown | `*.md`, `*.markdown`, `*.mdx` | `tree-sitter-md` 0.5.4, block and inline grammars | noel's own, after markdown-ts-mode (§15.4) | none | none |
 | TOML | `*.toml` | `tree-sitter-toml-ng` 0.7.0 | crate | generic, 2 | none |
 | C | `*.c`, `*.h` | `tree-sitter-c` 0.24.2 | crate | rules (GNU style), 2 | none |
 | JavaScript | `*.js`, `*.mjs`, `*.cjs` | `tree-sitter-javascript` 0.25.0 | crate + JSX | rules (shared with TypeScript), 2 | none |
@@ -1199,6 +1199,23 @@ Initial table, aiming to look like the author's current Emacs:
 | `variable.definition` | `font-lock-variable-name-face` |
 | `function.macro` | `font-lock-preprocessor-face` |
 | `error` (ERROR nodes) | none (no squiggles in v1) |
+
+**Markdown** is highlighted as Emacs's `markdown-ts-mode` fontifies it,
+with its `markdown-ts-*` faces (headings bold in the function-name
+color, markup in `shadow`, code in the constant color, links in `link`).
+Its block grammar parses the buffer, and the inline grammar the text of
+each `inline` node the window overlaps, when it is drawn. The two queries,
+`markdown/highlights.scm` and `markdown_inline/highlights.scm`, name in
+each capture the stage of markdown-ts-mode's rules it belongs to, and how
+its face goes on (`put`, `keep`, `prepend` or `append`, as treesit's
+`:override` has it). Each character ends up with a list of faces, merged
+as Emacs merges one, the first face's attributes over the next's, so an
+emphasis marker is italic and in `shadow`. A face with `:extend` on a
+newline fills the rest of its row, in any buffer.
+markdown-ts-mode also fontifies the code of a fenced block with a
+language in that language's mode, and has `outline-minor-mode` on, with
+`TAB` cycling headings; noel does neither yet, nor its own keys
+(`markdown-ts-promote`, `markdown-ts-emphasize` ...).
 
 ### 15.5 Indentation
 

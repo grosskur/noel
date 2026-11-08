@@ -15,6 +15,9 @@ use crate::queries::{HighlightQuery, highlight_query};
 pub struct Span {
     pub range: Range<usize>,
     pub face: &'static str,
+    /// Faces under `face`, highest first, whose attributes show where it
+    /// has none, as when Emacs merges a list of faces (Markdown's).
+    pub under: Vec<&'static str>,
 }
 
 /// Capture names and their faces, aiming to look like the author's
@@ -91,6 +94,9 @@ struct Hit<'tree> {
 /// are written for. A capture with no face shows the faces of the nodes
 /// around it. Between nested nodes, the inner one wins.
 pub fn highlight(state: &SyntaxState, text: &Text, range: Range<usize>) -> Vec<Span> {
+    if state.lang() == crate::Lang::Markdown {
+        return crate::markdown::highlight(state, text, range);
+    }
     match state.tree() {
         Some(tree) => highlight_with(&highlight_query(state.lang()), tree, text, range),
         None => Vec::new(),
@@ -173,6 +179,7 @@ pub fn highlight_with(
             _ => spans.push(Span {
                 range: from..to,
                 face,
+                under: Vec::new(),
             }),
         }
     };
@@ -325,11 +332,13 @@ mod tests {
             [
                 Span {
                     range: 3..6,
-                    face: "font-lock-comment-face"
+                    face: "font-lock-comment-face",
+                    under: Vec::new(),
                 },
                 Span {
                     range: 7..10,
-                    face: "font-lock-comment-face"
+                    face: "font-lock-comment-face",
+                    under: Vec::new(),
                 },
             ]
         );
