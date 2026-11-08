@@ -1058,24 +1058,24 @@ against tree-sitter 0.27 (§A).
 
 | Language | Files | Grammar crate | Highlight queries | Indent | Formatter |
 |---|---|---|---|---|---|
-| Go | `*.go` | `tree-sitter-go` 0.25.0 | crate (`HIGHLIGHTS_QUERY`) | rules, tabs | `goimports` |
-| Go module | `go.mod` | vendored `gomod` | grammar's `queries/` | generic, tabs | none |
+| Go | `*.go` | `tree-sitter-go` 0.25.0 | noel's own | rules, tabs | `goimports` |
+| Go module | `go.mod` | vendored `gomod` | noel's own | generic, tabs | none |
 | TypeScript | `*.ts` | `tree-sitter-typescript` 0.23.2 (`LANGUAGE_TYPESCRIPT`) | noel's own: ECMAScript's, then TypeScript's | rules, 2 | `dprint fmt --stdin FILE` |
 | TSX | `*.tsx` | same (`LANGUAGE_TSX`) | noel's own: ECMAScript's, TypeScript's, then JSX's | same | same |
-| Rust | `*.rs` | `tree-sitter-rust` 0.24.2 | crate | rules, 4 | none (optional `rustfmt`) |
+| Rust | `*.rs` | `tree-sitter-rust` 0.24.2 | noel's own | rules, 4 | none (optional `rustfmt`) |
 | YAML | `*.yml`, `*.yaml` | `tree-sitter-yaml` 0.7.2 | noel's own | `indent-relative`, as yaml-ts-mode | none |
-| JSON | `*.json` | `tree-sitter-json` 0.24.8 | crate | rules, 2 | none |
+| JSON | `*.json` | `tree-sitter-json` 0.24.8 | noel's own | rules, 2 | none |
 | SQL | `*.sql` | vendored `sql` | grammar's `queries/` | generic, 2 | `pg_format -s2 -g -u1 -` |
-| Protobuf | `*.proto` | `tree-sitter-proto` 0.6.0 | crate's `queries/` files (not exported by its Rust API; vendor them) | generic, 2 | none |
+| Protobuf | `*.proto` | `tree-sitter-proto` 0.6.0 | noel's own | generic, 2 | none |
 | Terraform/HCL | `*.tf`, `*.tfvars`, `*.hcl` | `tree-sitter-hcl` 1.1.0 | **none shipped**; vendor from Helix or write | generic, 2 | `terraform fmt -` (`.tf`/`.tfvars`) |
 | Bazel/Starlark | `BUILD`, `BUILD.bazel`, `WORKSPACE`, `MODULE.bazel`, `*.bzl`, `*.bazel` | `tree-sitter-starlark` 1.3.0 | crate | Python-style cycling, 4 | `buildifier -type=build` (`-type=bzl` for `.bzl`) |
-| Shell | `*.sh`, `*.bash`, `.bashrc`, shebang | `tree-sitter-bash` 0.25.1 | crate (`HIGHLIGHT_QUERY`) | generic, 4 | none |
+| Shell | `*.sh`, `*.bash`, `.bashrc`, shebang | `tree-sitter-bash` 0.25.1 | noel's own | generic, 4 | none |
 | Makefile | `Makefile`, `*.mk`, `GNUmakefile` | `tree-sitter-make` 1.1.1 | crate | `TAB` inserts a tab in recipes | none |
 | Python | `*.py`, shebang | `tree-sitter-python` 0.25.0 | crate | Python-style cycling, 4 | none |
 | Markdown | `*.md`, `*.markdown`, `*.mdx` | `tree-sitter-md` 0.5.4, block and inline grammars | noel's own, after markdown-ts-mode (§15.4) | none | none |
-| TOML | `*.toml` | `tree-sitter-toml-ng` 0.7.0 | crate | generic, 2 | none |
-| C | `*.c`, `*.h` | `tree-sitter-c` 0.24.2 | crate | rules (GNU style), 2 | none |
-| JavaScript | `*.js`, `*.mjs`, `*.cjs` | `tree-sitter-javascript` 0.25.0 | crate + JSX | rules (shared with TypeScript), 2 | none |
+| TOML | `*.toml` | `tree-sitter-toml-ng` 0.7.0 | noel's own | generic, 2 | none |
+| C | `*.c`, `*.h` | `tree-sitter-c` 0.24.2 | noel's own | rules (GNU style), 2 | none |
+| JavaScript | `*.js`, `*.mjs`, `*.cjs` | `tree-sitter-javascript` 0.25.0 | noel's own | rules (shared with TypeScript), 2 | none |
 | Diff | `*.diff`, `*.patch` | `tree-sitter-diff` 0.1.0 | crate | none | none |
 | Dockerfile | `Dockerfile`, `Containerfile`, either followed by `.*`, `*.dockerfile`, `*.Dockerfile` | vendored `dockerfile` | grammar's `queries/` | generic, 4 | none |
 | Justfile | `justfile`, `Justfile`, `.justfile`, `*.just`, shebang | vendored `just` | grammar's `queries/just/` | justfile (§15.5), 4 | none |
