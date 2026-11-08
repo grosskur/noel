@@ -482,22 +482,13 @@ pub static LANGUAGES: &[Language] = &[
         indent_offset: 4,
         tabs: false,
         electric: "\n{}():;,#",
-        // rust-mode's, which structure motion still follows.
-        symbol_chars: "_$=",
+        symbol_chars: "_",
         defuns: &[
-            // The items rust-mode's `rust-top-item-beg-re` finds.
+            // rust-ts-mode's, as structure/treesit.rs has them.
             "function_item",
-            "function_signature_item",
-            "impl_item",
             "struct_item",
             "enum_item",
-            "union_item",
-            "trait_item",
-            "mod_item",
-            "type_item",
-            "static_item",
-            "foreign_mod_item",
-            "extern_crate_declaration",
+            "impl_item",
         ],
     },
     // Vendored grammars (`grammars/`). The author's Emacs has a mode only

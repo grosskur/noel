@@ -48,7 +48,7 @@
 (defconst record--samples
   '(("go.go" go-mode)
     ("go-unbalanced.go" go-mode)
-    ("rust.rs" rust-mode)
+    ("rust.rs" rust-ts-mode)
     ("typescript.ts" typescript-mode)
     ("javascript.js" js-mode)
     ;; python-mode's and sh-mode's `forward-sexp-function's move over

@@ -1335,7 +1335,7 @@ formatter-clean code, reindenting every line must change nothing.
 - **Defuns** (`C-M-a`, `C-M-e`, `C-M-h`): per-language node types (Go
   `function_declaration` and `method_declaration`, Rust `function_item` and
   `impl_item`, and so on).
-- **In tree-sitter modes** (JSON so far), sexps and defuns move as
+- **In tree-sitter modes** (JSON and Rust so far), sexps and defuns move as
   treesit's commands do (`crates/noel-syntax/src/structure/treesit.rs`):
   - Each language names the node kinds that are its lists and defuns,
     noel's own kinds, checked against the oracle's recordings.

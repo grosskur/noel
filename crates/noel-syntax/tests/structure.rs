@@ -104,22 +104,25 @@ const BRACKET_IN_STRING: &str = "a bracket in a string or comment with no \
     partner there: Emacs scans out of the string and matches it with a \
     bracket elsewhere; noel matches brackets within one string or comment";
 
-const RUST_KEYWORD: &str = "rust-mode's regexp finds a defun's line only \
-    once point is past its keyword (`fn`, `pub fn`); noel counts it from \
-    the defun's first character, as go-mode and python-mode do";
-
-const NESTED_MARK: &str = "on nested defuns (methods in an impl or class), \
-    rust-mode's and python-mode's mark-defun mark the outer defun or the \
-    wrong one; noel marks the innermost defun around point, or on a blank \
+const NESTED_MARK: &str = "on nested defuns (methods in a class), \
+    python-mode's mark-defun marks the outer defun or the wrong one; noel marks the innermost defun around point, or on a blank \
     or comment line the next one, with its comment lines";
 
 const DEVIATIONS: &[Deviation] = &[
+    dev(
+        "rust.rs",
+        &["fs1", "fs-1", "fs2", "fs-2", "ul-1"],
+        355,
+        366,
+        "rust-ts-mode's syntax table starts a raw string at its quote, so \
+         `r` is a symbol of its own; noel moves over `r\"...\"` as one string",
+    ),
     dev("go.go", &["paren"], 193, 193, BRACKET_IN_STRING),
     dev("go.go", &["paren"], 216, 216, BRACKET_IN_STRING),
     dev("go.go", &["paren", "blink"], 245, 245, BRACKET_IN_STRING),
     dev("rust.rs", &["paren"], 231, 231, BRACKET_IN_STRING),
-    dev("rust.rs", &["paren", "blink"], 284, 284, BRACKET_IN_STRING),
-    dev("rust.rs", &["paren", "blink"], 364, 364, BRACKET_IN_STRING),
+    dev("rust.rs", &["paren"], 284, 284, BRACKET_IN_STRING),
+    dev("rust.rs", &["paren"], 364, 364, BRACKET_IN_STRING),
     dev("python.py", &["paren"], 62, 62, BRACKET_IN_STRING),
     dev(
         "python.py",
@@ -137,13 +140,6 @@ const DEVIATIONS: &[Deviation] = &[
         "go-mode's beginning-of-defun, finding no func before point, stops \
          at the end of the code line before, and mark-defun starts there",
     ),
-    dev("rust.rs", &["bod1", "bod2"], 47, 51, RUST_KEYWORD),
-    dev("rust.rs", &["bod1", "bod2"], 89, 91, RUST_KEYWORD),
-    dev("rust.rs", &["bod1", "bod2"], 125, 125, RUST_KEYWORD),
-    dev("rust.rs", &["bod1", "bod2"], 188, 192, RUST_KEYWORD),
-    dev("rust.rs", &["bod1", "bod2"], 295, 295, RUST_KEYWORD),
-    dev("rust.rs", &["md"], 87, 192, NESTED_MARK),
-    dev("rust.rs", &["md"], 291, 292, NESTED_MARK),
     dev("python.py", &["md"], 103, 104, NESTED_MARK),
     dev("python.py", &["md"], 118, 139, NESTED_MARK),
     dev(

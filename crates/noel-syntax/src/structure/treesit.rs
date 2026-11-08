@@ -39,10 +39,38 @@ const JSON: Things = Things {
     defun: |n| kind_in(n, &["pair", "object"]),
 };
 
+/// Whether `n` is bracketed: its first and last tokens are a matching
+/// pair of `(` and `)`, `[` and `]`, or `{` and `}`.
+fn bracketed(n: Node) -> bool {
+    let count = n.child_count();
+    if count < 2 {
+        return false;
+    }
+    let (Some(first), Some(last)) = (n.child(0), n.child(count - 1)) else {
+        return false;
+    };
+    matches!(
+        (first.kind(), last.kind()),
+        ("(", ")") | ("[", "]") | ("{", "}")
+    )
+}
+
+const RUST: Things = Things {
+    list: |n| bracketed(n) || kind_in(n, &["attribute_item", "inner_attribute_item"]),
+    sexp_default: never,
+    defun: |n| {
+        kind_in(
+            n,
+            &["function_item", "struct_item", "enum_item", "impl_item"],
+        )
+    },
+};
+
 /// The kinds `lang`'s motion goes by, if it follows a tree-sitter mode.
 pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
     match lang? {
         Lang::Json => Some(&JSON),
+        Lang::Rust => Some(&RUST),
         _ => None,
     }
 }
@@ -485,13 +513,12 @@ impl<'a> Structure<'a> {
     }
 
     /// Lisp's `beginning-of-defun` (the tree-sitter one, then to the
-    /// line's start) and the comment lines right above, as
-    /// `beginning-of-defun-comments` goes.
+    /// line's start), and up over the comment lines right above, as
+    /// `beginning-of-defun-comments` goes: from `pos`'s line if there's
+    /// no defun before.
     fn bod_comments(&self, pos: usize) -> usize {
-        match self.ts_defun_raw(pos, 1, false) {
-            Some(p) => self.comment_head(self.text.bol(p)),
-            None => pos,
-        }
+        let p = self.ts_defun_raw(pos, 1, false).unwrap_or(pos);
+        self.comment_head(self.text.bol(p))
     }
 
     /// Lisp's `end-of-defun` with no argument, over the tree-sitter
