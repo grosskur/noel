@@ -20,7 +20,7 @@ Last line with foxes and a fox.
 
 
 
--UU-:---  F1  notes.txt      All   (1,19)     (Text Isearch) <time>
+-UU-:--- F1  notes.txt      All (1,19)     (Text Isearch) <time>
 Wrapped I-search: fox
 --- cursor 19 0
 --- attrs
@@ -31,7 +31,7 @@ Wrapped I-search: fox
 2 12-14 bg=66
 3 15-17 bg=66
 3 27-29 bg=66
-22 0-13 fg=0 bg=250
-22 14-25 fg=0 bg=250 bold
-22 26-79 fg=0 bg=250
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236
 23 0-17 fg=6

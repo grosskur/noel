@@ -9,7 +9,7 @@ abc
 
 
 
--UU-:---  F1  t.txt          All   (1,0)      (Text) <time>
+-UU-:--- F1  t.txt          All (1,0)      (Text) <time>
 hi
 
 
@@ -20,13 +20,13 @@ hi
 
 
 
--UUU:**-  F1  *Async Shell Command*   All   (2,0)      (Shell:no process) <time>
+-UUU:**- F1  *Async Shell Command*   All (2,0)      (Shell:no process) <time>
 echo hi: finished.
 --- cursor 0 0
 --- attrs
-11 0-13 fg=0 bg=250
-11 14-25 fg=0 bg=250 bold
-11 26-79 fg=0 bg=250
-22 0-13 fg=252 bg=239
-22 14-34 fg=252 bg=239 bold
-22 35-79 fg=252 bg=239
+11 0-12 fg=7 bg=236
+11 13-24 fg=7 bg=236 bold
+11 25-79 fg=7 bg=236
+22 0-12 fg=252 bg=239
+22 13-33 fg=252 bg=239 bold
+22 34-79 fg=252 bg=239

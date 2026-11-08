@@ -20,7 +20,7 @@ line 19                                 |line 19
 line 20                                 |line 20
 line 21                                 |line 21
 line 22                                 |line 22
--UU-:---  F1  long.txt       Top   (1,0)|-UU-:---  F1  long.txt       Top   (1,0
+-UU-:--- F1  long.txt       Top (1,0)   |-UU-:--- F1  long.txt       Top (1,0)
 
 --- cursor 0 0
 --- attrs
@@ -46,9 +46,9 @@ line 22                                 |line 22
 19 40-40 fg=252 bg=239
 20 40-40 fg=252 bg=239
 21 40-40 fg=252 bg=239
-22 0-13 fg=0 bg=250
-22 14-25 fg=0 bg=250 bold
-22 26-39 fg=0 bg=250
-22 40-54 fg=252 bg=239
-22 55-66 fg=252 bg=239 bold
-22 67-79 fg=252 bg=239
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-39 fg=7 bg=236
+22 40-53 fg=252 bg=239
+22 54-65 fg=252 bg=239 bold
+22 66-79 fg=252 bg=239

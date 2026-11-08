@@ -20,7 +20,7 @@ a b c d e f g h i j k l
 
 
 
--UU-:---  F1  t.txt          All   (1,22)     (Text Hi) <time>
+-UU-:--- F1  t.txt          All (1,22)     (Text Hi) <time>
 
 --- cursor 22 0
 --- attrs
@@ -48,6 +48,6 @@ a b c d e f g h i j k l
 1 18-18 fg=2 bold
 1 20-20 bold
 1 22-22 fg=0 bg=11
-22 0-13 fg=0 bg=250
-22 14-25 fg=0 bg=250 bold
-22 26-79 fg=0 bg=250
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236

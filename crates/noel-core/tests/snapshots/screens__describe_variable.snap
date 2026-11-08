@@ -1,5 +1,6 @@
 ---
 source: crates/noel-core/tests/screens.rs
+assertion_line: 39
 expression: "screen(notes(), \"C-h v fill-column RET\")"
 ---
 Some notes.
@@ -13,7 +14,7 @@ Some notes.
 
 
 
--UU-:---  F1  notes.txt      All   (1,0)      (Text) <time>
+-UU-:--- F1  notes.txt      All (1,0)      (Text) <time>
 fill-column is a variable defined in ‘noel’.
 
 Its value is 76
@@ -24,5 +25,5 @@ It comes from the built-in default.
 Documentation:
 Column that filling (‘M-q’) wraps lines before.
 
--UUU:%%-  F1  *Help*         All   (1,0)      (Help) <time>
+-UUU:%%- F1  *Help*         All (1,0)      (Help) <time>
 Type q in help window to delete it

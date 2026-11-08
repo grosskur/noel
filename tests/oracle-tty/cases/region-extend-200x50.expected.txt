@@ -46,7 +46,7 @@ Fourth line, after a blank one.
 
 
 
--UU-:---  F1  notes.txt      All   (4,7)      (Text) <time>
+-UU-:--- F1  notes.txt      All (4,7)      (Text) <time>
 
 --- cursor 7 3
 --- attrs
@@ -54,6 +54,6 @@ Fourth line, after a blank one.
 1 0-199 bg=20
 2 0-199 bg=20
 3 0-6 bg=20
-48 0-13 fg=0 bg=250
-48 14-25 fg=0 bg=250 bold
-48 26-199 fg=0 bg=250
+48 0-12 fg=7 bg=236
+48 13-24 fg=7 bg=236 bold
+48 25-199 fg=7 bg=236

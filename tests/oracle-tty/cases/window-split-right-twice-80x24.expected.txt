@@ -20,7 +20,7 @@ row 3: abcdefghija$|row 3: abcdefghija$|row 3: abcdefghijabcdefghijabcdefghij
                    |                   |
                    |                   |
                    |                   |
--UU-:---  F1  narro|-UU-:---  F1  narro|-UU-:---  F1  narrow.txt     All   (1,0)
+-UU-:--- F1  narrow|-UU-:--- F1  narrow|-UU-:--- F1  narrow.txt     All (1,0)
 
 --- cursor 0 0
 --- attrs
@@ -68,10 +68,10 @@ row 3: abcdefghija$|row 3: abcdefghija$|row 3: abcdefghijabcdefghijabcdefghij
 20 39-39 fg=252 bg=239
 21 19-19 fg=252 bg=239
 21 39-39 fg=252 bg=239
-22 0-13 fg=0 bg=250
-22 14-18 fg=0 bg=250 bold
-22 19-33 fg=252 bg=239
-22 34-38 fg=252 bg=239 bold
-22 39-53 fg=252 bg=239
-22 54-65 fg=252 bg=239 bold
-22 66-79 fg=252 bg=239
+22 0-12 fg=7 bg=236
+22 13-18 fg=7 bg=236 bold
+22 19-32 fg=252 bg=239
+22 33-38 fg=252 bg=239 bold
+22 39-52 fg=252 bg=239
+22 53-64 fg=252 bg=239 bold
+22 65-79 fg=252 bg=239

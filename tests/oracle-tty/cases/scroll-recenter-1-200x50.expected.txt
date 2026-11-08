@@ -46,10 +46,10 @@ line 60
 line 61
 line 62
 line 63
--UU-:---  F1  long.txt        9%   (40,0)     (Text) <time>
+-UU-:--- F1  long.txt        9% (40,0)     (Text) <time>
 
 --- cursor 0 24
 --- attrs
-48 0-13 fg=0 bg=250
-48 14-25 fg=0 bg=250 bold
-48 26-199 fg=0 bg=250
+48 0-12 fg=7 bg=236
+48 13-24 fg=7 bg=236 bold
+48 25-199 fg=7 bg=236

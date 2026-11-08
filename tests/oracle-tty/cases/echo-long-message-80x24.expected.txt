@@ -18,12 +18,12 @@ Fourth line, after a blank one.
 
 
 
--UU-:---  F1  notes.txt      All   (1,0)      (Text) <time>
+-UU-:--- F1  notes.txt      All (1,0)      (Text) <time>
 "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm\
 mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm\
 mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm"
 --- cursor 0 0
 --- attrs
-20 0-13 fg=0 bg=250
-20 14-25 fg=0 bg=250 bold
-20 26-79 fg=0 bg=250
+20 0-12 fg=7 bg=236
+20 13-24 fg=7 bg=236 bold
+20 25-79 fg=7 bg=236

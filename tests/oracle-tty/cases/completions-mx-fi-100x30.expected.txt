@@ -1,19 +1,21 @@
 
 
 
--UUU:---  F1  *scratch*      All   (1,0)      (Text) <time>
+-UUU:--- F1  *scratch*      All (1,0)      (Text) <time>
 Type M-RET on a completion to select it.
 Type M-<down> or M-<up> to move point between completions.
 
-64 possible completions:
+69 possible completions:
 fido-mode                                        fido-vertical-mode
 file-cache-add-directory                         file-cache-add-directory-list
 file-cache-add-directory-recursively             file-cache-add-directory-using-find
 file-cache-add-directory-using-locate            file-cache-add-file
 file-cache-minibuffer-complete                   file-name-shadow-mode
-file-notify-handle-event                         fill-individual-paragraphs
-fill-nonuniform-paragraphs                       fill-paragraph (M-q)
+file-notify-handle-event                         file-to-register (C-x r F)
+fill-individual-paragraphs                       fill-nonuniform-paragraphs
+fill-paragraph (M-q)                             fill-paragraph-semlf
 fill-region                                      fill-region-as-paragraph
+fill-region-as-paragraph-default                 fill-region-as-paragraph-semlf
 find-alternate-file (C-x C-v)                    find-alternate-file-other-window
 find-dired                                       find-dired-with-command
 find-face-definition                             find-file (C-x C-f)
@@ -23,16 +25,14 @@ find-file-other-tab (C-x t C-f)                  find-file-other-window (C-x 4 C
 find-file-read-only (C-x C-r)                    find-file-read-only-other-frame (C-x 5 r)
 find-file-read-only-other-tab (C-x t C-r)        find-file-read-only-other-window (C-x 4 r)
 find-function                                    find-function-at-point
-find-function-on-key                             find-function-on-key-other-frame
-find-function-on-key-other-window                find-function-other-frame
-find-function-other-window                       find-grep (grep-find)
--UUU:%*-d  F1  *Completions*   Top   (1,0)      (Completion List) <time>
+find-function-mode                               find-function-on-key
+-UUU:%*-d F1  *Completions*   Top (1,0)      (Completion List) <time>
 M-x fi
 --- cursor 6 29
 --- attrs
-3 0-13 fg=0 bg=250
-3 14-25 fg=0 bg=250 bold
-3 26-99 fg=0 bg=250
+3 0-12 fg=7 bg=236
+3 13-24 fg=7 bg=236 bold
+3 25-99 fg=7 bg=236
 4 5-9 fg=152 bg=236
 5 5-12 fg=152 bg=236
 5 17-22 fg=152 bg=236
@@ -61,18 +61,18 @@ M-x fi
 13 2-2 bold
 13 49-50 fg=152
 13 51-51 bold
+13 65-74 fg=249 italic
 14 0-1 fg=152
 14 2-2 bold
 14 49-50 fg=152
 14 51-51 bold
-14 63-68 fg=249 italic
 15 0-1 fg=152
 15 2-2 bold
+15 14-19 fg=249 italic
 15 49-50 fg=152
 15 51-51 bold
 16 0-1 fg=152
 16 2-2 bold
-16 19-28 fg=249 italic
 16 49-50 fg=152
 16 51-51 bold
 17 0-1 fg=152
@@ -81,9 +81,9 @@ M-x fi
 17 51-51 bold
 18 0-1 fg=152
 18 2-2 bold
+18 19-28 fg=249 italic
 18 49-50 fg=152
 18 51-51 bold
-18 58-67 fg=249 italic
 19 0-1 fg=152
 19 2-2 bold
 19 49-50 fg=152
@@ -92,33 +92,34 @@ M-x fi
 20 2-2 bold
 20 49-50 fg=152
 20 51-51 bold
-20 70-81 fg=249 italic
+20 58-67 fg=249 italic
 21 0-1 fg=152
 21 2-2 bold
-21 19-30 fg=249 italic
 21 49-50 fg=152
 21 51-51 bold
-21 71-82 fg=249 italic
 22 0-1 fg=152
 22 2-2 bold
-22 19-28 fg=249 italic
 22 49-50 fg=152
 22 51-51 bold
-22 80-89 fg=249 italic
+22 70-81 fg=249 italic
 23 0-1 fg=152
 23 2-2 bold
-23 29-40 fg=249 italic
+23 19-30 fg=249 italic
 23 49-50 fg=152
 23 51-51 bold
-23 81-90 fg=249 italic
+23 71-82 fg=249 italic
 24 0-1 fg=152
 24 2-2 bold
+24 19-28 fg=249 italic
 24 49-50 fg=152
 24 51-51 bold
+24 80-89 fg=249 italic
 25 0-1 fg=152
 25 2-2 bold
+25 29-40 fg=249 italic
 25 49-50 fg=152
 25 51-51 bold
+25 81-90 fg=249 italic
 26 0-1 fg=152
 26 2-2 bold
 26 49-50 fg=152
@@ -127,8 +128,7 @@ M-x fi
 27 2-2 bold
 27 49-50 fg=152
 27 51-51 bold
-27 58-69 fg=249 italic
-28 0-14 fg=252 bg=239
-28 15-27 fg=252 bg=239 bold
-28 28-99 fg=252 bg=239
+28 0-13 fg=252 bg=239
+28 14-26 fg=252 bg=239 bold
+28 27-99 fg=252 bg=239
 29 0-3 fg=6

@@ -20,10 +20,10 @@ text
 
 
 
--UU-:---  F1  a-rather-long-file-name.txt   All   (1,0)      (Text) <time>
+-UU-:--- F1  a-rather-long-file-name.txt   All (1,0)      (Text) <time>
 
 --- cursor 0 0
 --- attrs
-22 0-13 fg=0 bg=250
-22 14-40 fg=0 bg=250 bold
-22 41-79 fg=0 bg=250
+22 0-12 fg=7 bg=236
+22 13-39 fg=7 bg=236 bold
+22 40-79 fg=7 bg=236

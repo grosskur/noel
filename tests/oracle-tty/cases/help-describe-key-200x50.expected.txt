@@ -15,8 +15,6 @@ Fourth line, after a blank one.                                                 
                                                                                                    |<right>, which see.
                                                                                                    |
                                                                                                    |  Probably introduced at or before Emacs version 20.1.
-                                                                                                   |  This function has a ‘byte-compile’ property
-                                                                                                   |    ‘byte-compile-zero-or-one-arg’.  See the manual for details.
                                                                                                    |
                                                                                                    |
                                                                                                    |
@@ -46,8 +44,10 @@ Fourth line, after a blank one.                                                 
                                                                                                    |
                                                                                                    |
                                                                                                    |
--UU-:---  F1  notes.txt      All   (1,0)      (Text) <time> ---------------------------------------|-UUU:%%-  F1  *Help*         All   (1,0)      (Help) <time>
-Type q in help window to delete it.
+                                                                                                   |
+                                                                                                   |
+-UU-:--- F1  notes.txt      All (1,0)      (Text) <time> ------------------------------------------|-UUU:%%- F1  *Help*         All (1,0)      (Help) <time>
+Type C-x 1 to delete the help window.
 --- cursor 0 0
 --- attrs
 0 99-99 fg=252 bg=239
@@ -79,10 +79,7 @@ Type q in help window to delete it.
 16 99-99 fg=252 bg=239
 16 149-152 fg=14 underline
 17 99-99 fg=252 bg=239
-17 123-134 fg=14 underline
 18 99-99 fg=252 bg=239
-18 105-132 fg=14 underline
-18 141-150 fg=14 underline
 19 99-99 fg=252 bg=239
 20 99-99 fg=252 bg=239
 21 99-99 fg=252 bg=239
@@ -112,10 +109,10 @@ Type q in help window to delete it.
 45 99-99 fg=252 bg=239
 46 99-99 fg=252 bg=239
 47 99-99 fg=252 bg=239
-48 0-13 fg=0 bg=250
-48 14-25 fg=0 bg=250 bold
-48 26-98 fg=0 bg=250
-48 99-113 fg=252 bg=239
-48 114-125 fg=252 bg=239 bold
-48 126-199 fg=252 bg=239
-49 5-5 fg=152 bg=236
+48 0-12 fg=7 bg=236
+48 13-24 fg=7 bg=236 bold
+48 25-98 fg=7 bg=236
+48 99-112 fg=252 bg=239
+48 113-124 fg=252 bg=239 bold
+48 125-199 fg=252 bg=239
+49 5-9 fg=152 bg=236

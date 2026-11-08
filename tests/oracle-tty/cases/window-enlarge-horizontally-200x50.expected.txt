@@ -46,7 +46,7 @@ line 45                                                                         
 line 46                                                                                             |line 46
 line 47                                                                                             |line 47
 line 48                                                                                             |line 48
--UU-:---  F1  long.txt       Top   (1,0)      (Text) <time> ----------------------------------------|-UU-:---  F1  long.txt       Top   (1,0)      (Text) <time>
+-UU-:--- F1  long.txt       Top (1,0)      (Text) <time> -------------------------------------------|-UU-:--- F1  long.txt       Top (1,0)      (Text) <time>
 
 --- cursor 0 0
 --- attrs
@@ -98,9 +98,9 @@ line 48                                                                         
 45 100-100 fg=252 bg=239
 46 100-100 fg=252 bg=239
 47 100-100 fg=252 bg=239
-48 0-13 fg=0 bg=250
-48 14-25 fg=0 bg=250 bold
-48 26-99 fg=0 bg=250
-48 100-114 fg=252 bg=239
-48 115-126 fg=252 bg=239 bold
-48 127-199 fg=252 bg=239
+48 0-12 fg=7 bg=236
+48 13-24 fg=7 bg=236 bold
+48 25-99 fg=7 bg=236
+48 100-113 fg=252 bg=239
+48 114-125 fg=252 bg=239 bold
+48 126-199 fg=252 bg=239

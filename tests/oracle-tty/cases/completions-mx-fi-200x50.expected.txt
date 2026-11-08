@@ -23,40 +23,56 @@
 
 
 
-
-
--UUU:---  F1  *scratch*      All   (1,0)      (Text) <time>
+-UUU:--- F1  *scratch*      All (1,0)      (Text) <time>
 Type M-RET on a completion to select it.
 Type M-<down> or M-<up> to move point between completions.
 
-64 possible completions:
+69 possible completions:
 fido-mode                                        fido-vertical-mode                               file-cache-add-directory                         file-cache-add-directory-list
 file-cache-add-directory-recursively             file-cache-add-directory-using-find              file-cache-add-directory-using-locate            file-cache-add-file
-file-cache-minibuffer-complete                   file-name-shadow-mode                            file-notify-handle-event                         fill-individual-paragraphs
-fill-nonuniform-paragraphs                       fill-paragraph (M-q)                             fill-region                                      fill-region-as-paragraph
+file-cache-minibuffer-complete                   file-name-shadow-mode                            file-notify-handle-event                         file-to-register (C-x r F)
+fill-individual-paragraphs                       fill-nonuniform-paragraphs                       fill-paragraph (M-q)                             fill-paragraph-semlf
+fill-region                                      fill-region-as-paragraph                         fill-region-as-paragraph-default                 fill-region-as-paragraph-semlf
 find-alternate-file (C-x C-v)                    find-alternate-file-other-window                 find-dired                                       find-dired-with-command
 find-face-definition                             find-file (C-x C-f)                              find-file-at-point                               find-file-existing
 find-file-literally                              find-file-other-frame (C-x 5 C-f)                find-file-other-tab (C-x t C-f)                  find-file-other-window (C-x 4 C-f)
 find-file-read-only (C-x C-r)                    find-file-read-only-other-frame (C-x 5 r)        find-file-read-only-other-tab (C-x t C-r)        find-file-read-only-other-window (C-x 4 r)
-find-function                                    find-function-at-point                           find-function-on-key                             find-function-on-key-other-frame
-find-function-on-key-other-window                find-function-other-frame                        find-function-other-window                       find-grep (grep-find)
-find-grep-dired                                  find-library                                     find-library-other-frame                         find-library-other-window
-find-lisp-find-dired                             find-lisp-find-dired-filter                      find-lisp-find-dired-subdirectories              find-lisp-find-dired-subdirs-other-window
-find-name-dired                                  find-sibling-file                                find-tag-noselect                                find-variable
-find-variable-at-point                           find-variable-other-frame                        find-variable-other-window                       finder-by-keyword (C-h p)
-finder-commentary                                finder-list-keywords                             finger                                           first-completion
-first-error                                      fit-frame-to-buffer                              fit-window-to-buffer (C-x w -)                   fixup-whitespace
--UUU:%*-d  F1  *Completions*   All   (1,0)      (Completion List) <time>
+find-function                                    find-function-at-point                           find-function-mode                               find-function-on-key
+find-function-on-key-other-frame                 find-function-on-key-other-window                find-function-other-frame                        find-function-other-window
+find-grep (grep-find)                            find-grep-dired                                  find-library                                     find-library-other-frame
+find-library-other-window                        find-lisp-find-dired                             find-lisp-find-dired-filter                      find-lisp-find-dired-subdirectories
+find-lisp-find-dired-subdirs-other-window        find-name-dired                                  find-sibling-file                                find-tag-noselect
+find-variable                                    find-variable-at-point                           find-variable-other-frame                        find-variable-other-window
+finder-by-keyword (C-h p)                        finder-commentary                                finder-list-keywords                             finger
+first-completion                                 first-error                                      fit-frame-to-buffer                              fit-window-to-buffer (C-x w -)
+fixup-whitespace
+-UUU:%*-d F1  *Completions*   All (1,0)      (Completion List) <time>
 M-x fi
 --- cursor 6 49
 --- attrs
-27 0-13 fg=0 bg=250
-27 14-25 fg=0 bg=250 bold
-27 26-199 fg=0 bg=250
-28 5-9 fg=152 bg=236
-29 5-12 fg=152 bg=236
-29 17-22 fg=152 bg=236
-31 0-24 fg=249
+25 0-12 fg=7 bg=236
+25 13-24 fg=7 bg=236 bold
+25 25-199 fg=7 bg=236
+26 5-9 fg=152 bg=236
+27 5-12 fg=152 bg=236
+27 17-22 fg=152 bg=236
+29 0-24 fg=249
+30 0-1 fg=152
+30 2-2 bold
+30 49-50 fg=152
+30 51-51 bold
+30 98-99 fg=152
+30 100-100 bold
+30 147-148 fg=152
+30 149-149 bold
+31 0-1 fg=152
+31 2-2 bold
+31 49-50 fg=152
+31 51-51 bold
+31 98-99 fg=152
+31 100-100 bold
+31 147-148 fg=152
+31 149-149 bold
 32 0-1 fg=152
 32 2-2 bold
 32 49-50 fg=152
@@ -65,12 +81,14 @@ M-x fi
 32 100-100 bold
 32 147-148 fg=152
 32 149-149 bold
+32 163-172 fg=249 italic
 33 0-1 fg=152
 33 2-2 bold
 33 49-50 fg=152
 33 51-51 bold
 33 98-99 fg=152
 33 100-100 bold
+33 112-117 fg=249 italic
 33 147-148 fg=152
 33 149-149 bold
 34 0-1 fg=152
@@ -83,18 +101,18 @@ M-x fi
 34 149-149 bold
 35 0-1 fg=152
 35 2-2 bold
+35 19-28 fg=249 italic
 35 49-50 fg=152
 35 51-51 bold
-35 63-68 fg=249 italic
 35 98-99 fg=152
 35 100-100 bold
 35 147-148 fg=152
 35 149-149 bold
 36 0-1 fg=152
 36 2-2 bold
-36 19-28 fg=249 italic
 36 49-50 fg=152
 36 51-51 bold
+36 58-67 fg=249 italic
 36 98-99 fg=152
 36 100-100 bold
 36 147-148 fg=152
@@ -103,34 +121,33 @@ M-x fi
 37 2-2 bold
 37 49-50 fg=152
 37 51-51 bold
-37 58-67 fg=249 italic
+37 70-81 fg=249 italic
 37 98-99 fg=152
 37 100-100 bold
+37 117-128 fg=249 italic
 37 147-148 fg=152
 37 149-149 bold
+37 169-180 fg=249 italic
 38 0-1 fg=152
 38 2-2 bold
+38 19-28 fg=249 italic
 38 49-50 fg=152
 38 51-51 bold
-38 70-81 fg=249 italic
+38 80-89 fg=249 italic
 38 98-99 fg=152
 38 100-100 bold
-38 117-128 fg=249 italic
+38 127-138 fg=249 italic
 38 147-148 fg=152
 38 149-149 bold
-38 169-180 fg=249 italic
+38 179-188 fg=249 italic
 39 0-1 fg=152
 39 2-2 bold
-39 19-28 fg=249 italic
 39 49-50 fg=152
 39 51-51 bold
-39 80-89 fg=249 italic
 39 98-99 fg=152
 39 100-100 bold
-39 127-138 fg=249 italic
 39 147-148 fg=152
 39 149-149 bold
-39 179-188 fg=249 italic
 40 0-1 fg=152
 40 2-2 bold
 40 49-50 fg=152
@@ -141,13 +158,13 @@ M-x fi
 40 149-149 bold
 41 0-1 fg=152
 41 2-2 bold
+41 9-20 fg=249 italic
 41 49-50 fg=152
 41 51-51 bold
 41 98-99 fg=152
 41 100-100 bold
 41 147-148 fg=152
 41 149-149 bold
-41 156-167 fg=249 italic
 42 0-1 fg=152
 42 2-2 bold
 42 49-50 fg=152
@@ -174,13 +191,13 @@ M-x fi
 44 149-149 bold
 45 0-1 fg=152
 45 2-2 bold
+45 17-24 fg=249 italic
 45 49-50 fg=152
 45 51-51 bold
 45 98-99 fg=152
 45 100-100 bold
 45 147-148 fg=152
 45 149-149 bold
-45 164-171 fg=249 italic
 46 0-1 fg=152
 46 2-2 bold
 46 49-50 fg=152
@@ -189,16 +206,10 @@ M-x fi
 46 100-100 bold
 46 147-148 fg=152
 46 149-149 bold
+46 167-176 fg=249 italic
 47 0-1 fg=152
 47 2-2 bold
-47 49-50 fg=152
-47 51-51 bold
-47 98-99 fg=152
-47 100-100 bold
-47 118-127 fg=249 italic
-47 147-148 fg=152
-47 149-149 bold
-48 0-14 fg=252 bg=239
-48 15-27 fg=252 bg=239 bold
-48 28-199 fg=252 bg=239
+48 0-13 fg=252 bg=239
+48 14-26 fg=252 bg=239 bold
+48 27-199 fg=252 bg=239
 49 0-3 fg=6

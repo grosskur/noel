@@ -9,7 +9,7 @@ abc
 
 
 
--UU-:---  F1  t.txt          All   (1,0)      (Text) <time>
+-UU-:--- F1  t.txt          All (1,0)      (Text) <time>
 1
 2
 3
@@ -20,13 +20,13 @@ abc
 
 
 
--UUU:**-  F1  *Shell Command Output*   All   (1,0)      (Text - Exit [3]) <time>
+-UUU:**- F1  *Shell Command Output*   All (1,0)      (Text - Exit [3]) <time>
 
 --- cursor 0 0
 --- attrs
-11 0-13 fg=0 bg=250
-11 14-25 fg=0 bg=250 bold
-11 26-79 fg=0 bg=250
-22 0-13 fg=252 bg=239
-22 14-35 fg=252 bg=239 bold
-22 36-79 fg=252 bg=239
+11 0-12 fg=7 bg=236
+11 13-24 fg=7 bg=236 bold
+11 25-79 fg=7 bg=236
+22 0-12 fg=252 bg=239
+22 13-34 fg=252 bg=239 bold
+22 35-79 fg=252 bg=239

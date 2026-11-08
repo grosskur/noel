@@ -74,7 +74,7 @@ fn async_output_and_how_it_ended() {
     assert_eq!(h.ed.window_point(w), 3);
     assert!(
         h.screen()
-            .contains("*Async Shell Command*   All   (2,0)      (Shell:no process)")
+            .contains("*Async Shell Command*   All (2,0)      (Shell:no process)")
     );
 }
 

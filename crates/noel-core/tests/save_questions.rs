@@ -56,7 +56,7 @@ fn help_shows_the_answers_and_asks_again() {
     let rows = screen(h, "x C-x s C-h");
     let mut want = vec!["xone"];
     want.extend(blank(9));
-    want.push("-UU-:**-  F1  t.txt          All   (1,1)      (Text) <time>");
+    want.push("-UU-:**- F1  t.txt          All (1,1)      (Text) <time>");
     want.extend([
         "Type SPC or y to save the current buffer;",
         "DEL or n to skip the current buffer;",
@@ -68,7 +68,7 @@ fn help_shows_the_answers_and_asks_again() {
         "d to view changes in this buffer;",
         "or . (period) to save the current buffer and exit.",
         "",
-        "-UUU:%%-  F1  *Help*         All   (1,0)      (Help) <time>",
+        "-UUU:%%- F1  *Help*         All (1,0)      (Help) <time>",
     ]);
     check(&rows, &want);
 }
@@ -79,7 +79,7 @@ fn another_key_asks_again_after_its_hint() {
     let rows = screen(h, "x C-x s z");
     let mut want = vec!["xone"];
     want.extend(blank(20));
-    want.push("-UU-:**-  F1  t.txt          All   (1,1)      (Text) <time>");
+    want.push("-UU-:**- F1  t.txt          All (1,1)      (Text) <time>");
     check(&rows, &want);
 }
 
@@ -91,10 +91,10 @@ fn c_r_shows_the_buffer_and_asks_again() {
     let rows = screen(h, "x C-x C-f b.txt RET C-x s C-r");
     let mut want = vec!["b"];
     want.extend(blank(9));
-    want.push("-UU-:---  F1  b.txt          All   (1,0)      (Text) <time>");
+    want.push("-UU-:--- F1  b.txt          All (1,0)      (Text) <time>");
     want.push("xa");
     want.extend(blank(9));
-    want.push("-UU-:**-  F1  a.txt          All   (1,1)      (Text) <time>");
+    want.push("-UU-:**- F1  a.txt          All (1,1)      (Text) <time>");
     check(&rows, &want);
 }
 

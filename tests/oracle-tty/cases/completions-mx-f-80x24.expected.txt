@@ -1,8 +1,7 @@
 
 
 
--UUU:---  F1  *scratch*      All   (1,0)      (Text) <time>
-ff-find-related-file (ff-find-other-file)
+-UUU:--- F1  *scratch*      All (1,0)      (Text) <time>
 ff-get-other-file
 ffap (find-file-at-point)
 ffap-at-mouse
@@ -20,21 +19,22 @@ file-cache-add-file
 file-cache-minibuffer-complete
 file-name-shadow-mode
 file-notify-handle-event
--UUU:%*-d  F1  *Completions*   14%   (17,0)     (Completion List) <time>
+file-to-register (C-x r F)
+-UUU:%*-d F1  *Completions*   14% (17,0)     (Completion List) <time>
 M-x f
 --- cursor 5 23
 --- attrs
-3 0-13 fg=0 bg=250
-3 14-25 fg=0 bg=250 bold
-3 26-79 fg=0 bg=250
-4 0-0 fg=152
-4 1-1 bold
-4 20-40 fg=249 italic
+3 0-12 fg=7 bg=236
+3 13-24 fg=7 bg=236 bold
+3 25-79 fg=7 bg=236
+4 0-0 fg=152 bg=58
+4 1-1 bg=58 bold
+4 2-16 bg=58
 5 0-0 fg=152
 5 1-1 bold
+5 4-24 fg=249 italic
 6 0-0 fg=152
 6 1-1 bold
-6 4-24 fg=249 italic
 7 0-0 fg=152
 7 1-1 bold
 8 0-0 fg=152
@@ -65,7 +65,8 @@ M-x f
 20 1-1 bold
 21 0-0 fg=152
 21 1-1 bold
-22 0-14 fg=252 bg=239
-22 15-27 fg=252 bg=239 bold
-22 28-79 fg=252 bg=239
+21 16-25 fg=249 italic
+22 0-13 fg=252 bg=239
+22 14-26 fg=252 bg=239 bold
+22 27-79 fg=252 bg=239
 23 0-3 fg=6

@@ -121,7 +121,8 @@ static SPECS: &[(&str, &[Attr], &[Clause])] = &[
         "mode-line",
         &[],
         &[
-            c(88, ANY, &[Bg("grey75"), Fg("black")]),
+            c(88, LIGHT, &[Bg("grey75"), Fg("black")]),
+            c(88, DARK, &[Bg("grey20"), Fg("white")]),
             c(0, ANY, &[Inverse]),
         ],
     ),
@@ -829,7 +830,8 @@ mod tests {
         };
         let f = Faces::new(&caps, Some(true));
         assert_eq!(f.face("region").bg, Some((0, 0, 205)));
-        assert_eq!(f.face("mode-line").bg, Some((191, 191, 191)));
+        // grey20 on a dark background.
+        assert_eq!(f.face("mode-line").bg, Some((51, 51, 51)));
         let inactive = f.face("mode-line-inactive");
         assert_eq!(inactive.bg, Some((77, 77, 77)));
         assert_eq!(inactive.dim, None);

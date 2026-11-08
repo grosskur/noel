@@ -1,8 +1,8 @@
-//! The mode line (design §13.7), laid out like Emacs 30.1's default
+//! The mode line (design §13.7), laid out like the oracle Emacs's default
 //! `mode-line-format` on a terminal, as recorded by the terminal oracle:
 //!
 //! ```text
-//! -UU-:---  F1  notes.txt      All   (1,0)      (Text) 8:40PM 0.63 -----
+//! -UU-:--- F1  notes.txt      All (1,0)      (Text) 8:40PM 0.63 -----
 //! ```
 
 use crate::buffer::BufferKind;
@@ -48,14 +48,13 @@ pub fn mode_line(ed: &Editor, w: WindowId, percent: &str) -> (String, Faces) {
     if win.dedicated {
         s.push('d');
     }
-    s.push_str("  F1  ");
+    s.push_str(" F1  ");
     let name_start = s.chars().count();
     let name = format!("{:<12}", b.name);
     s.push_str(&name);
     let name_end = s.chars().count();
     s.push_str("   ");
-    // `mode-line-percent-position` is at least 5 columns wide.
-    s.push_str(&format!("{:<5}", format!("{percent:>3}")));
+    s.push_str(&format!("{percent:>3}"));
     let line_mode = ed.get::<s::LineNumberMode>();
     let col_mode = ed.get::<s::ColumnNumberMode>();
     let pt = ed.window_point(w);

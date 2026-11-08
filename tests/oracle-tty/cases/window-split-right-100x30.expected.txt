@@ -26,7 +26,7 @@ line 25                                          |line 25
 line 26                                          |line 26
 line 27                                          |line 27
 line 28                                          |line 28
--UU-:---  F1  long.txt       Top   (1,0)      (Te|-UU-:---  F1  long.txt       Top   (1,0)      (Tex
+-UU-:--- F1  long.txt       Top (1,0)      (Text)|-UU-:--- F1  long.txt       Top (1,0)      (Text)
 
 --- cursor 0 0
 --- attrs
@@ -58,9 +58,9 @@ line 28                                          |line 28
 25 49-49 fg=252 bg=239
 26 49-49 fg=252 bg=239
 27 49-49 fg=252 bg=239
-28 0-13 fg=0 bg=250
-28 14-25 fg=0 bg=250 bold
-28 26-48 fg=0 bg=250
-28 49-63 fg=252 bg=239
-28 64-75 fg=252 bg=239 bold
-28 76-99 fg=252 bg=239
+28 0-12 fg=7 bg=236
+28 13-24 fg=7 bg=236 bold
+28 25-48 fg=7 bg=236
+28 49-62 fg=252 bg=239
+28 63-74 fg=252 bg=239 bold
+28 75-99 fg=252 bg=239

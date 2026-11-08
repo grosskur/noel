@@ -20,13 +20,13 @@ c1 \200 \205 \237 end
 
 
 
--UUU:---  F1  c1.txt         All   (1,7)      (Text) <time>
+-UUU:--- F1  c1.txt         All (1,7)      (Text) <time>
 
 --- cursor 7 0
 --- attrs
 0 3-6 fg=6
 0 8-11 fg=6
 0 13-16 fg=6
-22 0-13 fg=0 bg=250
-22 14-25 fg=0 bg=250 bold
-22 26-79 fg=0 bg=250
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236

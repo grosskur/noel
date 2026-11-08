@@ -345,8 +345,8 @@ pub fn self_insert_command(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 
 /// `blink-matching-open` after typing a closing bracket: with
 /// `show-paren-mode` on, nothing for an opener on the screen; one off the
-/// screen is shown as `Matches ...` for a while. A mismatch is a plain
-/// message.
+/// screen is shown as `Matches ...` until the next key, without logging.
+/// A mismatch is a plain message.
 fn blink_matching_open(ed: &mut Editor) {
     if !ed.get::<s::BlinkMatchingParen>() || ed.kmacro.depth > 0 {
         return;
@@ -365,16 +365,11 @@ fn blink_matching_open(ed: &mut Editor) {
         return;
     }
     let msg = format!("Matches {}", ed.structure().blink_context(open.start));
-    // `minibuffer-message` outside the minibuffer: shown without
-    // logging, until a key or `minibuffer-message-timeout`.
-    let secs = ed.get::<s::MinibufferMessageTimeout>().max(0) as u64;
+    // `minibuffer-message` outside the minibuffer is a plain `message`,
+    // which `blink-matching-open` doesn't log.
     let faces = vec![(0.."Matches ".len(), "shadow")];
     ed.echo.message_faces = Some((msg.clone(), faces));
-    ed.echo.temp_message = Some((
-        msg,
-        std::time::Instant::now() + std::time::Duration::from_secs(secs),
-    ));
-    ed.needs_redisplay = true;
+    ed.message_nolog(msg);
 }
 
 /// Inserts `c` `n` times, replacing text in Overwrite mode

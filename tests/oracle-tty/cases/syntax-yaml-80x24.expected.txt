@@ -20,7 +20,7 @@ jobs:
 
 
 
--UU-:---  F1  ci.yml         All   (1,0)      (YAML) <time>
+-UU-:--- F1  ci.yml         All (1,0)      (YAML) <time>
 
 --- cursor 0 0
 --- attrs
@@ -35,6 +35,6 @@ jobs:
 7 4-8 fg=222
 8 8-11 fg=222
 9 8-10 fg=222
-22 0-13 fg=0 bg=250
-22 14-25 fg=0 bg=250 bold
-22 26-79 fg=0 bg=250
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236

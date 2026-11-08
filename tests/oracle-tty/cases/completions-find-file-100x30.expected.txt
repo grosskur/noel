@@ -19,25 +19,25 @@ Fourth line, after a blank one.
 
 
 
--UU-:---  F1  notes.txt      All   (1,0)      (Text) <time>
+-UU-:--- F1  notes.txt      All (1,0)      (Text) <time>
 Type M-RET on a completion to select it.
 Type M-<down> or M-<up> to move point between completions.
 
 6 possible completions:
 ../                              ./                               alpha.txt
 beta.txt                         notes.txt                        sub/
--UUU:%*-d  F1  *Completions*   All   (1,0)      (Completion List) <time>
-Find file: ~/
+-UUU:%*-d F1  *Completions*   All (1,0)      (Completion List) <time>
+Find file: ~/ [Complete, but not unique]
 --- cursor 13 29
 --- attrs
-21 0-13 fg=0 bg=250
-21 14-25 fg=0 bg=250 bold
-21 26-99 fg=0 bg=250
+21 0-12 fg=7 bg=236
+21 13-24 fg=7 bg=236 bold
+21 25-99 fg=7 bg=236
 22 5-9 fg=152 bg=236
 23 5-12 fg=152 bg=236
 23 17-22 fg=152 bg=236
 25 0-23 fg=249
-28 0-14 fg=252 bg=239
-28 15-27 fg=252 bg=239 bold
-28 28-99 fg=252 bg=239
+28 0-13 fg=252 bg=239
+28 14-26 fg=252 bg=239 bold
+28 27-99 fg=252 bg=239
 29 0-10 fg=6

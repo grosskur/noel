@@ -20,7 +20,7 @@ func f() {
 
 
 
--UU-:---  F1  main.go        All   (5,1)      (Go) <time>
+-UU-:--- F1  main.go        All (5,1)      (Go) <time>
 
 --- cursor 1 4
 --- attrs
@@ -31,6 +31,6 @@ func f() {
 3 4-4 fg=117
 3 6-8 fg=216
 4 0-0 bg=68
-22 0-13 fg=0 bg=250
-22 14-25 fg=0 bg=250 bold
-22 26-79 fg=0 bg=250
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236

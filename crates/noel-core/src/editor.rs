@@ -1288,13 +1288,12 @@ impl Editor {
         }
     }
 
-    /// Removes messages that would have timed out by now: bracketed
-    /// minibuffer messages and temporary messages. Tests use this to see
-    /// the screen as it is once the editor has been idle for a while.
+    /// Removes temporary messages, which Emacs shows while a command
+    /// waits (`sit-for`), so they are gone by the time it is idle. Tests
+    /// use this to see the screen as it is once the editor has gone idle.
+    /// Bracketed minibuffer messages stay: Emacs removes them with a timer
+    /// (`minibuffer-message-timeout`) after it has gone idle.
     pub fn expire_timed_messages(&mut self) {
-        if matches!(self.echo.minibuffer_message, Some((_, Some(_)))) {
-            self.echo.minibuffer_message = None;
-        }
         self.echo.temp_message = None;
         if self.paren_due.is_some() {
             self.paren_due = Some(Instant::now());

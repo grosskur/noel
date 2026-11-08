@@ -1,7 +1,7 @@
 one
 two
 three
--UU-:---  F1  short.txt      All   (1,0)      (Text) <time>
+-UU-:--- F1  short.txt      All (1,0)      (Text) <time>
 one
 two
 three
@@ -20,13 +20,13 @@ three
 
 
 
--UU-:---  F1  short.txt      All   (1,0)      (Text) <time>
+-UU-:--- F1  short.txt      All (1,0)      (Text) <time>
 
 --- cursor 0 0
 --- attrs
-3 0-13 fg=0 bg=250
-3 14-25 fg=0 bg=250 bold
-3 26-79 fg=0 bg=250
-22 0-13 fg=252 bg=239
-22 14-25 fg=252 bg=239 bold
-22 26-79 fg=252 bg=239
+3 0-12 fg=7 bg=236
+3 13-24 fg=7 bg=236 bold
+3 25-79 fg=7 bg=236
+22 0-12 fg=252 bg=239
+22 13-24 fg=252 bg=239 bold
+22 25-79 fg=252 bg=239

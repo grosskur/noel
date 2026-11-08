@@ -46,7 +46,7 @@ Fourth line, after a blank one.                                                 
                                                                                                    |line 92
                                                                                                    |line 93
                                                                                                    |line 94
--UU-:---  F1  notes.txt      All   (1,0)      (Text) <time> ---------------------------------------|-UU-:---  F1  long.txt       29%   (47,0)     (Text) <time>
+-UU-:--- F1  notes.txt      All (1,0)      (Text) <time> ------------------------------------------|-UU-:--- F1  long.txt       29% (47,0)     (Text) <time>
 
 --- cursor 0 0
 --- attrs
@@ -98,9 +98,9 @@ Fourth line, after a blank one.                                                 
 45 99-99 fg=252 bg=239
 46 99-99 fg=252 bg=239
 47 99-99 fg=252 bg=239
-48 0-13 fg=0 bg=250
-48 14-25 fg=0 bg=250 bold
-48 26-98 fg=0 bg=250
-48 99-113 fg=252 bg=239
-48 114-125 fg=252 bg=239 bold
-48 126-199 fg=252 bg=239
+48 0-12 fg=7 bg=236
+48 13-24 fg=7 bg=236 bold
+48 25-98 fg=7 bg=236
+48 99-112 fg=252 bg=239
+48 113-124 fg=252 bg=239 bold
+48 125-199 fg=252 bg=239

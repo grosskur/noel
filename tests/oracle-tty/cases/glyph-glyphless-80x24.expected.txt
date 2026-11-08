@@ -20,7 +20,7 @@ zwsp [ ] zwj [ ] lrm [ ] bom [ ] end
 
 
 
--UUU:---  F1  zw.txt         All   (1,0)      (Text) <time>
+-UUU:--- F1  zw.txt         All (1,0)      (Text) <time>
 
 --- cursor 0 0
 --- attrs
@@ -28,6 +28,6 @@ zwsp [ ] zwj [ ] lrm [ ] bom [ ] end
 0 14-14 fg=6 underline
 0 22-22 fg=6 underline
 0 30-30 fg=6 underline
-22 0-13 fg=0 bg=250
-22 14-25 fg=0 bg=250 bold
-22 26-79 fg=0 bg=250
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236

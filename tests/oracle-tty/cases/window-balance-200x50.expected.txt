@@ -14,7 +14,7 @@ line 13
 line 14
 line 15
 line 16
--UU-:---  F1  long.txt       Top   (1,0)      (Text) <time>
+-UU-:--- F1  long.txt       Top (1,0)      (Text) <time>
 line 1
 line 2
 line 3
@@ -30,7 +30,7 @@ line 12
 line 13
 line 14
 line 15
--UU-:---  F1  long.txt       Top   (1,0)      (Text) <time>
+-UU-:--- F1  long.txt       Top (1,0)      (Text) <time>
 line 1
 line 2
 line 3
@@ -46,16 +46,16 @@ line 12
 line 13
 line 14
 line 15
--UU-:---  F1  long.txt       Top   (1,0)      (Text) <time>
+-UU-:--- F1  long.txt       Top (1,0)      (Text) <time>
 
 --- cursor 0 0
 --- attrs
-16 0-13 fg=0 bg=250
-16 14-25 fg=0 bg=250 bold
-16 26-199 fg=0 bg=250
-32 0-13 fg=252 bg=239
-32 14-25 fg=252 bg=239 bold
-32 26-199 fg=252 bg=239
-48 0-13 fg=252 bg=239
-48 14-25 fg=252 bg=239 bold
-48 26-199 fg=252 bg=239
+16 0-12 fg=7 bg=236
+16 13-24 fg=7 bg=236 bold
+16 25-199 fg=7 bg=236
+32 0-12 fg=252 bg=239
+32 13-24 fg=252 bg=239 bold
+32 25-199 fg=252 bg=239
+48 0-12 fg=252 bg=239
+48 13-24 fg=252 bg=239 bold
+48 25-199 fg=252 bg=239

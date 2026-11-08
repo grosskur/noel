@@ -22,7 +22,7 @@ Fourth line, after a blank one.                                                 
                                                                                                    |
                                                                                                    |
                                                                                                    |
--UU-:---  F1  notes.txt      All   (1,0)      (Text) <time> ---------------------------------------|-UU-:---  F1  other.txt      All   (1,0)      (Text) <time>
+-UU-:--- F1  notes.txt      All (1,0)      (Text) <time> ------------------------------------------|-UU-:--- F1  other.txt      All (1,0)      (Text) <time>
 First line of the notes.
 Second line.
 
@@ -46,7 +46,7 @@ Fourth line, after a blank one.
 
 
 
--UU-:---  F1  notes.txt      All   (1,0)      (Text) <time>
+-UU-:--- F1  notes.txt      All (1,0)      (Text) <time>
 
 --- cursor 100 0
 --- attrs
@@ -74,12 +74,12 @@ Fourth line, after a blank one.
 21 99-99 fg=252 bg=239
 22 99-99 fg=252 bg=239
 23 99-99 fg=252 bg=239
-24 0-13 fg=252 bg=239
-24 14-25 fg=252 bg=239 bold
-24 26-99 fg=252 bg=239
-24 100-113 fg=0 bg=250
-24 114-125 fg=0 bg=250 bold
-24 126-199 fg=0 bg=250
-48 0-13 fg=252 bg=239
-48 14-25 fg=252 bg=239 bold
-48 26-199 fg=252 bg=239
+24 0-12 fg=252 bg=239
+24 13-24 fg=252 bg=239 bold
+24 25-99 fg=252 bg=239
+24 100-112 fg=7 bg=236
+24 113-124 fg=7 bg=236 bold
+24 125-199 fg=7 bg=236
+48 0-12 fg=252 bg=239
+48 13-24 fg=252 bg=239 bold
+48 25-199 fg=252 bg=239

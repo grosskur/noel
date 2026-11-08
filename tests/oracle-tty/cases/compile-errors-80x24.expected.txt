@@ -5,11 +5,11 @@ int x;
 
 
 
--UU-:---  F1  a.c            All   (1,0)      (Text) <time>
+-UU-:--- F1  a.c            All (1,0)      (Text) <time>
 -*- mode: compilation; default-directory: "~/" -*-
 Compilation started at <time>
 
-make -k
+make -k -j3
 a.c:2:7: error: z undeclared
 a.c:1: warning: w
 
@@ -20,13 +20,13 @@ Compilation finished at <time>, duration <duration>
 
 
 
--UUU:%*-  F1  *compilation*   All   (1,0)      (Compilation:exit [0] [1 1 0]) <time>
+-UUU:%*- F1  *compilation*   All (1,0)      (Compilation:exit [0] [1 1 0]) <time>
 Compilation finished
 --- cursor 0 0
 --- attrs
-7 0-13 fg=0 bg=250
-7 14-25 fg=0 bg=250 bold
-7 26-79 fg=0 bg=250
+7 0-12 fg=7 bg=236
+7 13-24 fg=7 bg=236 bold
+7 25-79 fg=7 bg=236
 12 0-2 fg=218 bold underline
 12 3-3 underline
 12 4-4 fg=14 underline
@@ -38,14 +38,14 @@ Compilation finished
 13 4-4 fg=14 underline
 13 5-13 underline
 15 12-19 fg=10 bold
-22 0-13 fg=252 bg=239
-22 14-26 fg=252 bg=239 bold
-22 27-58 fg=252 bg=239
-22 59-67 fg=28 bg=239 bold
-22 68-69 fg=252 bg=239
-22 70-70 fg=218 bg=239 bold
-22 71-71 fg=252 bg=239
-22 72-72 fg=208 bg=239 bold
-22 73-73 fg=252 bg=239
-22 74-74 fg=10 bg=239 bold
-22 75-79 fg=252 bg=239
+22 0-12 fg=252 bg=239
+22 13-25 fg=252 bg=239 bold
+22 26-55 fg=252 bg=239
+22 56-64 fg=28 bg=239 bold
+22 65-66 fg=252 bg=239
+22 67-67 fg=218 bg=239 bold
+22 68-68 fg=252 bg=239
+22 69-69 fg=208 bg=239 bold
+22 70-70 fg=252 bg=239
+22 71-71 fg=10 bg=239 bold
+22 72-79 fg=252 bg=239

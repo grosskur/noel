@@ -20,11 +20,11 @@ abcdef xyz
 
 
 
--UU-:---  F1  t.txt          All   (1,2)      (Text Hi) <time>
+-UU-:--- F1  t.txt          All (1,2)      (Text Hi) <time>
 Undo
 --- cursor 2 0
 --- attrs
 0 0-5 fg=0 bg=11
-22 0-13 fg=0 bg=250
-22 14-25 fg=0 bg=250 bold
-22 26-79 fg=0 bg=250
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236

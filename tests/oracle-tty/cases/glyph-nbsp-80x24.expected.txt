@@ -20,12 +20,12 @@ price: 10 EUR
 
 
 
--UUU:---  F1  nbsp.txt       All   (1,0)      (Text) <time>
+-UUU:--- F1  nbsp.txt       All (1,0)      (Text) <time>
 
 --- cursor 0 0
 --- attrs
 0 1-1 fg=6 underline
 1 9-9 fg=6 underline
-22 0-13 fg=0 bg=250
-22 14-25 fg=0 bg=250 bold
-22 26-79 fg=0 bg=250
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236

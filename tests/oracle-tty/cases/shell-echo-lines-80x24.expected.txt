@@ -15,7 +15,7 @@ abc
 
 
 
--UU-:---  F1  t.txt          All   (1,0)      (Text) <time>
+-UU-:--- F1  t.txt          All (1,0)      (Text) <time>
 1
 2
 3
@@ -24,6 +24,6 @@ abc
 6
 --- cursor 0 0
 --- attrs
-17 0-13 fg=0 bg=250
-17 14-25 fg=0 bg=250 bold
-17 26-79 fg=0 bg=250
+17 0-12 fg=7 bg=236
+17 13-24 fg=7 bg=236 bold
+17 25-79 fg=7 bg=236

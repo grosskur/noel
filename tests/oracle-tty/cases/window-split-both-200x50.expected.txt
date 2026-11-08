@@ -22,7 +22,7 @@ line 21                                                                         
 line 22                                                                                            |line 22
 line 23                                                                                            |line 23
 line 24                                                                                            |line 24
--UU-:---  F1  long.txt       Top   (1,0)      (Text) <time> ---------------------------------------|-UU-:---  F1  long.txt       Top   (1,0)      (Text) <time>
+-UU-:--- F1  long.txt       Top (1,0)      (Text) <time> ------------------------------------------|-UU-:--- F1  long.txt       Top (1,0)      (Text) <time>
 line 1
 line 2
 line 3
@@ -46,7 +46,7 @@ line 20
 line 21
 line 22
 line 23
--UU-:---  F1  long.txt       Top   (1,0)      (Text) <time>
+-UU-:--- F1  long.txt       Top (1,0)      (Text) <time>
 
 --- cursor 0 0
 --- attrs
@@ -74,12 +74,12 @@ line 23
 21 99-99 fg=252 bg=239
 22 99-99 fg=252 bg=239
 23 99-99 fg=252 bg=239
-24 0-13 fg=0 bg=250
-24 14-25 fg=0 bg=250 bold
-24 26-98 fg=0 bg=250
-24 99-113 fg=252 bg=239
-24 114-125 fg=252 bg=239 bold
-24 126-199 fg=252 bg=239
-48 0-13 fg=252 bg=239
-48 14-25 fg=252 bg=239 bold
-48 26-199 fg=252 bg=239
+24 0-12 fg=7 bg=236
+24 13-24 fg=7 bg=236 bold
+24 25-98 fg=7 bg=236
+24 99-112 fg=252 bg=239
+24 113-124 fg=252 bg=239 bold
+24 125-199 fg=252 bg=239
+48 0-12 fg=252 bg=239
+48 13-24 fg=252 bg=239 bold
+48 25-199 fg=252 bg=239

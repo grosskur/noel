@@ -9,7 +9,7 @@ three
 
 
 
--UU-:---  F1  t.txt          All   (4,0)      (Text) <time>
+-UU-:--- F1  t.txt          All (4,0)      (Text) <time>
 diff -u a/t.txt b/t.txt
 @@ -1,3 +1,3 @@
  one
@@ -20,21 +20,21 @@ diff -u a/t.txt b/t.txt
 
 
 
--UU-:---  F1  p.diff         All   (1,0)      (Diff Fol) <time>
+-UU-:--- F1  p.diff         All (1,0)      (Diff Fol) <time>
 
 --- cursor 0 3
 --- attrs
-11 0-13 fg=0 bg=250
-11 14-25 fg=0 bg=250 bold
-11 26-79 fg=0 bg=250
+11 0-12 fg=7 bg=236
+11 13-24 fg=7 bg=236 bold
+11 25-79 fg=7 bg=236
 12 0-79 bg=243
 13 0-14 bg=243
 15 0-0 fg=124 bg=53
-15 1-3 bg=124
+15 1-3 bg=88
 15 4-79 bg=53
 16 0-0 fg=34 bg=23
-16 1-3 bg=34
+16 1-3 bg=28
 16 4-79 bg=23
-22 0-13 fg=252 bg=239
-22 14-25 fg=252 bg=239 bold
-22 26-79 fg=252 bg=239
+22 0-12 fg=252 bg=239
+22 13-24 fg=252 bg=239 bold
+22 25-79 fg=252 bg=239

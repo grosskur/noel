@@ -20,7 +20,7 @@ export async function load(path: string): Promise<Item[]> {
 
 
 
--UU-:---  F1  main.ts        All   (1,0)      (typescript) <time>
+-UU-:--- F1  main.ts        All (1,0)      (typescript) <time>
 
 --- cursor 0 0
 --- attrs
@@ -46,6 +46,6 @@ export async function load(path: string): Promise<Item[]> {
 9 2-7 fg=14
 9 14-18 fg=117
 9 26-27 fg=14
-22 0-13 fg=0 bg=250
-22 14-25 fg=0 bg=250 bold
-22 26-79 fg=0 bg=250
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236

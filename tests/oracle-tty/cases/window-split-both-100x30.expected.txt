@@ -12,7 +12,7 @@ line 11                                          |line 11
 line 12                                          |line 12
 line 13                                          |line 13
 line 14                                          |line 14
--UU-:---  F1  long.txt       Top   (1,0)      (Te|-UU-:---  F1  long.txt       Top   (1,0)      (Tex
+-UU-:--- F1  long.txt       Top (1,0)      (Text)|-UU-:--- F1  long.txt       Top (1,0)      (Text)
 line 1
 line 2
 line 3
@@ -26,7 +26,7 @@ line 10
 line 11
 line 12
 line 13
--UU-:---  F1  long.txt       Top   (1,0)      (Text) <time>
+-UU-:--- F1  long.txt       Top (1,0)      (Text) <time>
 
 --- cursor 0 0
 --- attrs
@@ -44,12 +44,12 @@ line 13
 11 49-49 fg=252 bg=239
 12 49-49 fg=252 bg=239
 13 49-49 fg=252 bg=239
-14 0-13 fg=0 bg=250
-14 14-25 fg=0 bg=250 bold
-14 26-48 fg=0 bg=250
-14 49-63 fg=252 bg=239
-14 64-75 fg=252 bg=239 bold
-14 76-99 fg=252 bg=239
-28 0-13 fg=252 bg=239
-28 14-25 fg=252 bg=239 bold
-28 26-99 fg=252 bg=239
+14 0-12 fg=7 bg=236
+14 13-24 fg=7 bg=236 bold
+14 25-48 fg=7 bg=236
+14 49-62 fg=252 bg=239
+14 63-74 fg=252 bg=239 bold
+14 75-99 fg=252 bg=239
+28 0-12 fg=252 bg=239
+28 13-24 fg=252 bg=239 bold
+28 25-99 fg=252 bg=239

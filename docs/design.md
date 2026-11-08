@@ -880,7 +880,7 @@ face specs. On a dark, 256-color or truecolor terminal:
 | `isearch` | bg `palevioletred2`, fg `brown4` | bg magenta4, fg cyan1 |
 | `lazy-highlight` | bg `paleturquoise4` | bg turquoise3 |
 | `show-paren-match` / `-mismatch` | bg `steelblue3` / fg white on `purple` | |
-| `mode-line` / `mode-line-inactive` | bg `grey75` fg black / bg `grey30` fg `grey80` | inverse video |
+| `mode-line` / `mode-line-inactive` | bg `grey20` fg white (light background: bg `grey75` fg black) / bg `grey30` fg `grey80` | inverse video |
 | `vertical-border` | inherit `mode-line-inactive` | |
 | `minibuffer-prompt`, `escape-glyph` | fg cyan | |
 | `error` / `warning` / `success` | bold `Pink` / bold `DarkOrange` / bold `Green1` | |
@@ -938,12 +938,12 @@ the buffer, as Emacs 29+'s long-line optimizations do.
 
 ### 13.7 Mode line
 
-Emacs 30.1 `-nw` with the author's settings, as recorded by the terminal
-oracle (§24.5):
+The oracle Emacs `-nw` with the author's settings, as recorded by the
+terminal oracle (§24.5):
 
 ```
--UU-:**-  F1  notes.txt      All   (1,1)      (Text) 6:33PM 0.93 ---------
--UUU:%*-d  F1  *Completions*   14%   (17,0)     (Completion List) 6:33PM 0.93
+-UU-:**- F1  notes.txt      All (1,1)      (Text) 6:33PM 0.93 ---------
+-UUU:%*-d F1  *Completions*   14% (17,0)     (Completion List) 6:33PM 0.93
 ```
 
 noel reproduces this layout field by field, from Emacs's default
@@ -956,9 +956,9 @@ noel reproduces this layout field by field, from Emacs's default
 | Modified / read-only | `**`, `--`, `%%`, `%*` |
 | Remote | `-` (files are always local) |
 | Dedicated | `d` for a dedicated window, such as `*Completions*` |
-| Frame | `F1`, with two spaces on each side |
+| Frame | `F1`, with a space before and two after |
 | Buffer name | in bold, padded to 12 columns, then three spaces |
-| Position | `Top` / `Bot` / `All` / `NN%` in at least 5 columns; percentages round up |
+| Position | `Top` / `Bot` / `All` / `NN%`; percentages round up. Emacs 31's mode line has no minimum widths, so nothing pads it |
 | Line and column | ` (LINE,COL)` in at least 10 columns, column 0-based |
 | Mode | `(Text)`, `(Rust)`, with minor-mode lighters such as ` Ovwrt` and ` Def`; `(Compilation:run)` / `(Compilation:exit [2])` for compile buffers |
 | Time | 12-hour clock and the load average from `/proc/loadavg`, updated every 60 s |
@@ -1309,8 +1309,7 @@ formatter-clean code, reindenting every line must change nothing.
   `show-paren-delay` (0.125 s), using `show-paren-match`, or both in
   `show-paren-mismatch` if they don't match. Typing a closing bracket whose
   partner is off-screen shows "Matches `<line text>`" in the echo area
-  until the next key or `minibuffer-message-timeout`
-  (`blink-matching-paren`); a mismatch says "Mismatched parentheses", and
+  until the next key (`blink-matching-paren`); a mismatch says "Mismatched parentheses", and
   a closer with no opener "No matching parenthesis found".
 - **Filling**: `M-q` is `fill-paragraph` in text, YAML, TOML and Diff,
   which fills the paragraph at or after point to `fill-column`. Paragraphs
