@@ -148,9 +148,9 @@ mod tests {
         h.type_keys("C-/");
         assert_eq!(h.text(), "xabc\n");
         assert_eq!(h.point(), 0);
-        // Unmodified, as the revert's record of its first change has the
-        // file as it now is.
-        assert!(!h.ed.cur().is_modified());
+        // Modified, as the revert's record of its first change has the
+        // file as it was saved, not as it now is.
+        assert!(h.ed.cur().is_modified());
     }
 
     #[test]

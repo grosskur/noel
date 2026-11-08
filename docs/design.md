@@ -1512,7 +1512,8 @@ file's mtime and size with what was recorded:
   is recorded, as `userlock--check-content-unchanged` does.
 
 `M-x revert-buffer` asks for confirmation and reloads, keeping point where
-possible.
+possible. Undoing the reread brings back the text before it, modified, as
+the file's modification time has changed since.
 
 With `global-auto-revert-mode` on, an unmodified buffer whose file changed
 is reread instead of pointed out, saying `Reverting buffer ‘x’`: when it is

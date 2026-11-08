@@ -4,7 +4,7 @@
   "point": 1,
   "mark": null,
   "mark_active": false,
-  "modified": false,
+  "modified": true,
   "kill_ring": [],
   "message": "Undo",
   "buffers": [

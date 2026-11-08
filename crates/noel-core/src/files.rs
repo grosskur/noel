@@ -408,13 +408,12 @@ pub fn revert_buffer_from_file(ed: &mut Editor, b: BufferId) -> CmdResult {
     let ascii_only = loaded.exists && is_plain_ascii(&loaded.decoded.text);
     let buf = ed.buf_mut(b);
     let ro = buf.text.is_read_only();
-    // Saved first, so that undo's record of the first change is of the
-    // file as it is now, as Emacs's has the new modification time: undone,
-    // the buffer is unmodified.
-    buf.text.mark_saved();
+    // Undo's record of the first change is of the buffer as last saved,
+    // and the reread is saved anew after it, as Emacs's visited file has a
+    // new modification time: undone, the buffer is modified.
     replace_differing(&mut buf.text, &loaded.decoded.text);
     buf.text.set_read_only(ro || !loaded.writable);
-    buf.text.set_modified(false);
+    buf.text.mark_saved();
     buf.supersession_ok = false;
     if let Some(f) = &mut buf.file {
         f.mtime = loaded.stamp.map(|s| s.0);
