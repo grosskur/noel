@@ -3,14 +3,14 @@
 {"text":"PASS","messages":[],"faces":[]}
 {"text":"ok  \texample.com/demo/strs\t0.002s","messages":[],"faces":[]}
 {"text":"=== RUN   TestAdd","messages":[],"faces":[]}
-{"text":"    calc_test.go:7: Add(1, 2) = 4, want 3","messages":[],"faces":[]}
+{"text":"    calc_test.go:7: Add(1, 2) = 4, want 3","messages":[{"range":[0,20],"rule":"gnu","type":2,"file":"calc_test.go","dir":null,"line":7,"col":null,"end_line":null,"end_col":null}],"faces":[[0,4,["underline"]],[4,16,["compilation-error","underline"]],[16,17,["underline"]],[17,18,["compilation-line-number","underline"]],[18,20,["underline"]]]}
 {"text":"--- FAIL: TestAdd (0.00s)","messages":[],"faces":[]}
 {"text":"=== RUN   TestTable","messages":[],"faces":[]}
 {"text":"=== RUN   TestTable/zero","messages":[],"faces":[]}
-{"text":"    calc_test.go:22: Add(0, 0) = 1, want 0","messages":[],"faces":[]}
+{"text":"    calc_test.go:22: Add(0, 0) = 1, want 0","messages":[{"range":[0,21],"rule":"gnu","type":2,"file":"calc_test.go","dir":null,"line":22,"col":null,"end_line":null,"end_col":null}],"faces":[[0,4,["underline"]],[4,16,["compilation-error","underline"]],[16,17,["underline"]],[17,19,["compilation-line-number","underline"]],[19,21,["underline"]]]}
 {"text":"        second line","messages":[],"faces":[]}
 {"text":"=== RUN   TestTable/one","messages":[],"faces":[]}
-{"text":"    calc_test.go:22: Add(1, 0) = 2, want 1","messages":[],"faces":[]}
+{"text":"    calc_test.go:22: Add(1, 0) = 2, want 1","messages":[{"range":[0,21],"rule":"gnu","type":2,"file":"calc_test.go","dir":null,"line":22,"col":null,"end_line":null,"end_col":null}],"faces":[[0,4,["underline"]],[4,16,["compilation-error","underline"]],[16,17,["underline"]],[17,19,["compilation-line-number","underline"]],[19,21,["underline"]]]}
 {"text":"        second line","messages":[],"faces":[]}
 {"text":"--- FAIL: TestTable (0.00s)","messages":[],"faces":[]}
 {"text":"    --- FAIL: TestTable/zero (0.00s)","messages":[],"faces":[]}

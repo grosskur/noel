@@ -913,10 +913,14 @@ fn gnu(t: &str, from: usize) -> Option<Hit> {
             starts.push(i + 1);
         }
     }
-    // Indentation from gcc's -fanalyzer, `    |`.
+    // Indentation from gcc's -fanalyzer, `    |`, or pip's two spaces,
+    // then without the `|` if the name would start with a space.
     let rest = t.trim_start_matches(' ');
-    if rest.len() < t.len() && rest.starts_with('|') {
-        starts.push(t.len() - rest.len() + 1);
+    if rest.len() < t.len() {
+        if rest.starts_with('|') {
+            starts.push(t.len() - rest.len() + 1);
+        }
+        starts.push(t.len() - rest.len());
     }
     starts.push(0);
     starts.into_iter().find_map(|s| gnu_from(t, s))
@@ -1338,14 +1342,16 @@ mod tests {
         let m = &p.line(" --> src/lib.rs:4:9").messages[0];
         assert_eq!((m.rule, m.severity), ("rustc", Severity::Warning));
         assert_eq!(m.range, 5..19);
-        // Without a new header line, a `-->` line is not a message.
-        assert!(p.line("  --> src/lib.rs:5:1").messages.is_empty());
         // A source line is in the previous message's file.
         let m = &p.line("4 |     let x = 5;").messages[0];
         assert_eq!(
             (m.rule, m.file.as_deref(), m.line),
             ("rustc-refs", Some("src/lib.rs"), Some(4))
         );
+        // Without a new header line, a `-->` line isn't rustc's message,
+        // though gnu's takes it, `-->` and all, after pip's indentation.
+        let m = &p.line("  --> src/lib.rs:5:1").messages[0];
+        assert_eq!((m.rule, m.file.as_deref()), ("gnu", Some("--> src/lib.rs")));
     }
 
     #[test]

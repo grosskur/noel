@@ -1,16 +1,16 @@
 # Compilation output where noel deliberately differs from the oracle Emacs.
 # Format: KEY  REASON, where KEY is FIXTURE.txt:LINE (the line in the
 # fixture file) or sgr:NAME. The test fails if a listed line matches.
-cargo-run.txt:10  Rust now writes a thread id after the name in a panic, which rust-mode's rustc-panics rule doesn't expect, so gnu takes the line with all of `thread ... at src/main.rs` as the file; noel's rustc-panics accepts the id.
-cargo-test.txt:17  A panic with a thread id: gnu takes `thread ... at src/lib.rs` as the file; noel's rustc-panics accepts the id.
-cargo-test.txt:23  A panic with a thread id: gnu takes `thread ... at src/lib.rs` as the file; noel's rustc-panics accepts the id.
-cargo-test.txt:30  A panic with a thread id: gnu takes `thread ... at src/lib.rs` as the file; noel's rustc-panics accepts the id.
-go-test.txt:15  A go test message, in the package's directory (design §18). Emacs has no rule for these.
-go-test.txt:18  A go test message in a subtest (design §18). Emacs's cucumber rule takes it, with spaces at the start of the file name.
-go-test.txt:21  A go test message in a subtest (design §18). Emacs's cucumber rule takes it, with spaces at the start of the file name.
-go-test-v.txt:8  A go test message, in the package's directory (design §18). Emacs has no rule for these.
-go-test-v.txt:12  A go test message, in the package's directory (design §18). Emacs has no rule for these.
-go-test-v.txt:15  A go test message, in the package's directory (design §18). Emacs has no rule for these.
+cargo-run.txt:10  A panic with a thread id, which rust-mode's rustc-panics rule doesn't expect: Emacs's own rust-panic rule takes the whole line; noel's rustc-panics accepts the id and takes just the location.
+cargo-test.txt:17  A panic with a thread id, which rust-mode's rustc-panics rule doesn't expect: Emacs's own rust-panic rule takes the whole line; noel's rustc-panics accepts the id and takes just the location.
+cargo-test.txt:23  A panic with a thread id, which rust-mode's rustc-panics rule doesn't expect: Emacs's own rust-panic rule takes the whole line; noel's rustc-panics accepts the id and takes just the location.
+cargo-test.txt:30  A panic with a thread id, which rust-mode's rustc-panics rule doesn't expect: Emacs's own rust-panic rule takes the whole line; noel's rustc-panics accepts the id and takes just the location.
+go-test.txt:15  A go test message, in the package's directory (design §18). Emacs's gnu rule takes it after its indentation, from the line's start, with the file in the compilation's directory; noel's go-test rule takes just the location.
+go-test.txt:18  A go test message in a subtest (design §18). Emacs's gnu rule takes it after its indentation, from the line's start, with the file in the compilation's directory; noel's go-test rule takes just the location.
+go-test.txt:21  A go test message in a subtest (design §18). Emacs's gnu rule takes it after its indentation, from the line's start, with the file in the compilation's directory; noel's go-test rule takes just the location.
+go-test-v.txt:8  A go test message, in the package's directory (design §18). Emacs's gnu rule takes it after its indentation, from the line's start, with the file in the compilation's directory; noel's go-test rule takes just the location.
+go-test-v.txt:12  A go test message, in the package's directory (design §18). Emacs's gnu rule takes it after its indentation, from the line's start, with the file in the compilation's directory; noel's go-test rule takes just the location.
+go-test-v.txt:15  A go test message, in the package's directory (design §18). Emacs's gnu rule takes it after its indentation, from the line's start, with the file in the compilation's directory; noel's go-test rule takes just the location.
 tsc.txt:9  tsc's pretty format (design §18). Emacs tries gnu before typescript-tsc-pretty, and gnu takes the line without its column; noel tries typescript-tsc-pretty first.
 tsc.txt:14  tsc's pretty format (design §18). Emacs tries gnu first, which drops the column.
 corners.txt:73  A rustc location's severity comes from the latest error, warning or note line. Emacs's comes from the first since the previous location, if both arrive in one chunk of output.
