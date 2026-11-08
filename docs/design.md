@@ -1335,8 +1335,8 @@ formatter-clean code, reindenting every line must change nothing.
   brackets and strings come from the syntax tree, which knows which
   brackets are code and which are in strings or comments. Everything else
   is a symbol. Without a tree, fall back to scanning characters. This is
-  the same in every language: python-mode's `forward-sexp-function`, which
-  moves over whole statements and blocks, isn't followed.
+  how the syntax-table modes move, and the step the tree-sitter modes'
+  motion starts from (below).
 - **Defuns** (`C-M-a`, `C-M-e`, `C-M-h`): per-language node types (Go
   `function_declaration` and `method_declaration`, Rust `function_item` and
   `impl_item`, and so on).
