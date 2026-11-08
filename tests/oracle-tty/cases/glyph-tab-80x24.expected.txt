@@ -20,7 +20,7 @@ abc     x
 
 
 
--UU-:--- F1  tabs.txt       All (3,4)      (Text) <time>
+-UU-:--- F1  tabs.txt       All L3     (Text) ----------------------------------
 
 --- cursor 4 2
 --- attrs

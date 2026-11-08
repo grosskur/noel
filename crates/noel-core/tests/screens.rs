@@ -68,6 +68,11 @@ fn config_warnings() {
 fn long_line_segments() {
     let mut line = "€".repeat(20_000);
     line.push('\n');
-    let h = Harness::with_size(40, 16).file("long.txt", &line);
+    let mut h = Harness::with_size(40, 16).file("long.txt", &line);
+    // Continued, not truncated as the author's lines are.
+    h.ed.settings.user.insert(
+        noel_core::settings::SettingId::TruncateLines,
+        noel_core::settings::Value::Bool(false),
+    );
     insta::assert_snapshot!(screen(h, "C-v"));
 }

@@ -20,7 +20,7 @@ jobs:
 
 
 
--UU-:--- F1  ci.yml         All (1,0)      (YAML) <time>
+-UU-:--- F1  ci.yml         All L1     (YAML) ----------------------------------
 
 --- cursor 0 0
 --- attrs

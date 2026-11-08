@@ -20,7 +20,7 @@ fo foo
 
 
 
--UU-:**- F1  t.txt          All (2,2)      (Text Hi) <time>
+-UU-:**- F1  t.txt          All L2     (Text Hi) -------------------------------
 
 --- cursor 2 1
 --- attrs

@@ -46,7 +46,7 @@ row 5: abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij   
                                                                                                    |
                                                                                                    |
                                                                                                    |
--UU-:--- F1  narrow.txt     All (1,0)      (Text) <time> ------------------------------------------|-UU-:--- F1  narrow.txt     All (1,0)      (Text) <time>
+-UU-:--- F1  narrow.txt     All L1     (Text) -----------------------------------------------------|-UU-:--- F1  narrow.txt     All L1     (Text) ------------------------------------------------------
 
 --- cursor 0 0
 --- attrs

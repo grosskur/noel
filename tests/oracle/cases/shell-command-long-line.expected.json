@@ -6,7 +6,7 @@
   "mark_active": false,
   "modified": false,
   "kill_ring": [],
-  "message": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+  "message": null,
   "buffers": [
     "t.txt",
     "*scratch*",

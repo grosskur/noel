@@ -20,7 +20,7 @@ text
 
 
 
--UU-:--- F1  a-rather-long-file-name.txt   All (1,0)      (Text) <time>
+-UU-:--- F1  a-rather-long-file-name.txt   All L1     (Text) -------------------
 
 --- cursor 0 0
 --- attrs

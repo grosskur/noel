@@ -20,7 +20,7 @@ x
 
 
 
--UU-:--- F1  t.txt          All (1,0)      (Text) <time>
+-UU-:--- F1  t.txt          All L1     (Text) ----------------------------------
 No keyboard macro defined
 --- cursor 0 0
 --- attrs

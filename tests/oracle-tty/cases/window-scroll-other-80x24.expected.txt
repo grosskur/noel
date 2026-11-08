@@ -9,9 +9,7 @@ Fourth line, after a blank one.
 
 
 
--UU-:--- F1  notes.txt      All (1,0)      (Text) <time>
-line 9
-line 10
+-UU-:--- F1  notes.txt      All L1     (Text) ----------------------------------
 line 11
 line 12
 line 13
@@ -20,7 +18,9 @@ line 15
 line 16
 line 17
 line 18
--UU-:--- F1  long.txt        5% (9,0)      (Text) <time>
+line 19
+line 20
+-UU-:--- F1  long.txt        6% L11    (Text) ----------------------------------
 
 --- cursor 0 0
 --- attrs

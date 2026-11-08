@@ -278,27 +278,29 @@ define_settings! {
         "Whether indentation may use tab characters; otherwise only spaces.";
     IndentOffset: "indent-offset", NAT, PerBuffer, Value::Int(4),
         "Columns per indentation level in code.";
-    TruncateLines: "truncate-lines", Kind::Bool, PerBuffer, Value::Bool(false),
+    TruncateLines: "truncate-lines", Kind::Bool, PerBuffer, Value::Bool(true),
         "Whether long lines are cut off at the window edge instead of continued on the next screen line.";
-    TruncatePartialWidthWindows: "truncate-partial-width-windows", NAT, Global, Value::Int(50),
-        "Windows narrower than this many columns truncate long lines.";
-    ScrollConservatively: "scroll-conservatively", NAT, Global, Value::Int(9999),
+    WordWrap: "word-wrap", Kind::Bool, PerBuffer, Value::Bool(true),
+        "Continue long lines after a space or tab rather than at the window's edge.";
+    TruncatePartialWidthWindows: "truncate-partial-width-windows", NAT, Global, Value::Int(0),
+        "Windows narrower than this many columns truncate long lines (0: none do, Emacs's nil).";
+    ScrollConservatively: "scroll-conservatively", NAT, Global, Value::Int(20),
         "How far, in lines, redisplay scrolls to bring point back into view before recentering instead. Above 100, it never recenters.";
     ScrollMargin: "scroll-margin", NAT, Global, Value::Int(0),
         "Lines kept between point and the top or bottom of the window.";
     DuplicateLineFinalPosition: "duplicate-line-final-position", Kind::Int { min: i64::MIN, max: i64::MAX }, Global, Value::Int(0),
         "Where to put point after `duplicate-line': 0 leaves it on the original line, 1 moves it to the first new line, -1 to the last, keeping its column.";
-    ScrollStep: "scroll-step", NAT, Global, Value::Int(1),
+    ScrollStep: "scroll-step", NAT, Global, Value::Int(0),
         "Lines to scroll when point leaves the window (unused while `scroll-conservatively' is set).";
     ScrollPreserveScreenPosition: "scroll-preserve-screen-position", Kind::Bool, Global, Value::Bool(true),
         "Whether scrolling commands keep point on the same screen row.";
-    NextScreenContextLines: "next-screen-context-lines", NAT, Global, Value::Int(2),
+    NextScreenContextLines: "next-screen-context-lines", NAT, Global, Value::Int(0),
         "Lines of the old screen kept visible when scrolling by a screenful.";
     ScrollErrorTopBottom: "scroll-error-top-bottom", Kind::Bool, Global, Value::Bool(true),
         "Whether scrolling at the buffer's edge first moves point there instead of signaling an error.";
-    HscrollMargin: "hscroll-margin", NAT, Global, Value::Int(5),
+    HscrollMargin: "hscroll-margin", NAT, Global, Value::Int(2),
         "Columns kept between point and the window's side before scrolling horizontally.";
-    HscrollStep: "hscroll-step", NAT, Global, Value::Int(0),
+    HscrollStep: "hscroll-step", NAT, Global, Value::Int(1),
         "Columns to scroll horizontally; 0 centers point.";
     CaseFoldSearch: "case-fold-search", Kind::Bool, PerBuffer, Value::Bool(true),
         "Whether searching ignores case.";
@@ -348,8 +350,8 @@ define_settings! {
         "Whether `M-x compile' asks for the command first.";
     CompilationAskAboutSave: "compilation-ask-about-save", Kind::Bool, Global, Value::Bool(false),
         "Whether `M-x compile' asks before saving modified buffers.";
-    CompilationWindowHeight: "compilation-window-height", NAT, Global, Value::Int(15),
-        "Lines in a new compilation window.";
+    CompilationWindowHeight: "compilation-window-height", NAT, Global, Value::Int(0),
+        "Lines in a new compilation window (0: as it comes, Emacs's nil).";
     CompilationSkipThreshold: "compilation-skip-threshold", NAT, PerBuffer, Value::Int(1),
         "Messages `next-error' skips: 2 skips all but errors, 1 informational messages, 0 none.";
     FormatTimeout: "noel-format-timeout", NAT, PerBuffer, Value::Int(10),
@@ -358,9 +360,10 @@ define_settings! {
         "Whether shell commands keep the old output in their output buffer. nil erases it unless it is the current buffer, and `erase' always does; the others keep it and put point at the start of the new output (`beg-last-out'), its end (`end-last-out') or where it was (`save-point').";
     AsyncShellCommandBuffer: "async-shell-command-buffer", Kind::Enum(&["confirm-kill-process", "confirm-new-buffer", "new-buffer", "confirm-rename-buffer", "rename-buffer"]), Global, Value::Sym("confirm-new-buffer".into()),
         "What `M-&' does while a command still runs in its output buffer: kill that command, use a new buffer, or rename the old one, asking first with the `confirm-' values.";
-    SplitHeightThreshold: "split-height-threshold", NAT, Global, Value::Int(80),
-        "Smallest window height that may be split into windows above and below each other.";
-    SplitWidthThreshold: "split-width-threshold", NAT, Global, Value::Int(150),
+    SplitHeightThreshold: "split-height-threshold", NAT, Global, Value::Int(65_535),
+        "Smallest window height that may be split into windows above and below each other \
+         (65535: none, Emacs's nil).";
+    SplitWidthThreshold: "split-width-threshold", NAT, Global, Value::Int(170),
         "Smallest window width that may be split into side-by-side windows.";
     WindowMinHeight: "window-min-height", Kind::Int { min: 1, max: 1000 }, Global, Value::Int(4),
         "Smallest window height, in lines, mode line included.";
@@ -372,9 +375,9 @@ define_settings! {
         "Whether matching brackets are highlighted.";
     LineNumberMode: "line-number-mode", Kind::Bool, Global, Value::Bool(true),
         "Whether the mode line shows the line number.";
-    ColumnNumberMode: "column-number-mode", Kind::Bool, Global, Value::Bool(true),
+    ColumnNumberMode: "column-number-mode", Kind::Bool, Global, Value::Bool(false),
         "Whether the mode line shows the column number.";
-    DisplayTimeMode: "display-time-mode", Kind::Bool, Global, Value::Bool(true),
+    DisplayTimeMode: "display-time-mode", Kind::Bool, Global, Value::Bool(false),
         "Whether the mode line shows the time and load average.";
     ElectricIndentMode: "electric-indent-mode", Kind::Bool, Global, Value::Bool(true),
         "Whether a newline indents the new line.";
@@ -439,6 +442,7 @@ typed! {
     IndentTabsMode => bool,
     IndentOffset => i64,
     TruncateLines => bool,
+    WordWrap => bool,
     TruncatePartialWidthWindows => i64,
     ScrollConservatively => i64,
     ScrollMargin => i64,

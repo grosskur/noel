@@ -12,7 +12,7 @@ Fourth line, after a blank one.
 
 
 
--UU-:--- F1  notes.txt      All (1,0)      (Text) <time>
+-UU-:--- F1  notes.txt      All L1     (Text) ------------------------------------------------------
 This is other.txt.
 
 
@@ -26,7 +26,7 @@ This is other.txt.
 
 
 
--UU-:--- F1  other.txt      All (1,0)      (Text) <time>
+-UU-:--- F1  other.txt      All L1     (Text) ------------------------------------------------------
 
 --- cursor 0 15
 --- attrs

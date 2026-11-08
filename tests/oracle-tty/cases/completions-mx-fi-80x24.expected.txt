@@ -1,7 +1,7 @@
 
 
 
--UUU:--- F1  *scratch*      All (1,0)      (Text) <time>
+-UUU:--- F1  *scratch*      All L1     (Text) ----------------------------------
 Type M-RET on a completion to select it.
 Type M-<down> or M-<up> to move point between completions.
 
@@ -20,7 +20,7 @@ file-notify-handle-event
 file-to-register (C-x r F)
 fill-individual-paragraphs
 fill-nonuniform-paragraphs
--UUU:%*-d F1  *Completions*   Top (1,0)      (Completion List) <time>
+-UUU:%*-d F1  *Completions*   Top L1     (Completion List) ---------------------
 M-x fi
 --- cursor 6 23
 --- attrs

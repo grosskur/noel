@@ -20,7 +20,7 @@ aaaax
 
 
 
--UU-:**- F1  t.txt          All (1,4)      (Text) <time>
+-UU-:**- F1  t.txt          All L1     (Text) ----------------------------------
 
 --- cursor 4 0
 --- attrs

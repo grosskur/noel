@@ -9,7 +9,7 @@ abc
 
 
 
--UU-:--- F1  t.txt          All (1,0)      (Text) <time>
+-UU-:--- F1  t.txt          All L1     (Text) ----------------------------------
 1
 2
 3
@@ -20,7 +20,7 @@ abc
 
 
 
--UUU:**- F1  *Shell Command Output*   All (1,0)      (Text - Exit [3]) <time>
+-UUU:**- F1  *Shell Command Output*   All L1     (Text - Exit [3]) -------------
 
 --- cursor 0 0
 --- attrs

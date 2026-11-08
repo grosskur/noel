@@ -20,7 +20,7 @@
 
 
 
--UU-:**- F1  t.txt          All (1,3)      (Text) <time>
+-UU-:**- F1  t.txt          All L1     (Text) ----------------------------------
 Ignore empty macro
 --- cursor 3 0
 --- attrs

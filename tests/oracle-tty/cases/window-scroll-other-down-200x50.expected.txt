@@ -1,9 +1,7 @@
-First line of the notes.                                                                           |line 47
-Second line.                                                                                       |line 48
-                                                                                                   |line 49
-Fourth line, after a blank one.                                                                    |line 50
+First line of the notes.                                                                           |line 49
+Second line.                                                                                       |line 50
                                                                                                    |line 51
-                                                                                                   |line 52
+Fourth line, after a blank one.                                                                    |line 52
                                                                                                    |line 53
                                                                                                    |line 54
                                                                                                    |line 55
@@ -46,7 +44,9 @@ Fourth line, after a blank one.                                                 
                                                                                                    |line 92
                                                                                                    |line 93
                                                                                                    |line 94
--UU-:--- F1  notes.txt      All (1,0)      (Text) <time> ------------------------------------------|-UU-:--- F1  long.txt       29% (47,0)     (Text) <time>
+                                                                                                   |line 95
+                                                                                                   |line 96
+-UU-:--- F1  notes.txt      All L1     (Text) -----------------------------------------------------|-UU-:--- F1  long.txt       31% L49    (Text) ------------------------------------------------------
 
 --- cursor 0 0
 --- attrs

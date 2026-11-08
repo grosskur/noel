@@ -20,7 +20,7 @@ ctl ^A ^L ^[ ^? end
 
 
 
--UUU:--- F1  ctl.txt        All (1,9)      (Text) <time>
+-UUU:--- F1  ctl.txt        All L1     (Text) ----------------------------------
 
 --- cursor 9 0
 --- attrs

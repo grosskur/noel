@@ -20,7 +20,7 @@ thumbs 👍 ok
 
 
 
--UUU:--- F1  emoji.txt      All (1,8)      (Text) <time>
+-UUU:--- F1  emoji.txt      All L1     (Text) ----------------------------------
 
 --- cursor 8 0
 --- attrs

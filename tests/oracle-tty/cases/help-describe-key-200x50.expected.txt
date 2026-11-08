@@ -46,7 +46,7 @@ Fourth line, after a blank one.                                                 
                                                                                                    |
                                                                                                    |
                                                                                                    |
--UU-:--- F1  notes.txt      All (1,0)      (Text) <time> ------------------------------------------|-UUU:%%- F1  *Help*         All (1,0)      (Help) <time>
+-UU-:--- F1  notes.txt      All L1     (Text) -----------------------------------------------------|-UUU:%%- F1  *Help*         All L1     (Help) ------------------------------------------------------
 Type C-x 1 to delete the help window.
 --- cursor 0 0
 --- attrs

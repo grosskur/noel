@@ -1,13 +1,3 @@
-line 79
-line 80
-line 81
-line 82
-line 83
-line 84
-line 85
-line 86
-line 87
-line 88
 line 89
 line 90
 line 91
@@ -20,9 +10,19 @@ line 97
 line 98
 line 99
 line 100
--UU-:--- F1  long.txt       50% (100,0)    (Text) <time>
+line 101
+line 102
+line 103
+line 104
+line 105
+line 106
+line 107
+line 108
+line 109
+line 110
+-UU-:--- F1  long.txt       56% L100   (Text) ----------------------------------
 Mark set
---- cursor 0 21
+--- cursor 0 11
 --- attrs
 22 0-12 fg=7 bg=236
 22 13-24 fg=7 bg=236 bold

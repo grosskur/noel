@@ -9,7 +9,7 @@ abc
 
 
 
--UU-:--- F1  t.txt          All (1,0)      (Text) <time>
+-UU-:--- F1  t.txt          All L1     (Text) ----------------------------------
 hi
 
 
@@ -20,7 +20,7 @@ hi
 
 
 
--UUU:**- F1  *Async Shell Command*   All (2,0)      (Shell:no process) <time>
+-UUU:**- F1  *Async Shell Command*   All L2     (Shell:no process) -------------
 echo hi: finished.
 --- cursor 0 0
 --- attrs

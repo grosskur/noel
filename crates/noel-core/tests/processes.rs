@@ -212,6 +212,10 @@ fn the_compilation_window_gets_its_height() {
     h.ed.settings
         .user
         .insert(SettingId::CompileCommand, Value::Str("true".into()));
+    // The author's is nil, which leaves the window as it comes.
+    h.ed.settings
+        .user
+        .insert(SettingId::CompilationWindowHeight, Value::Int(15));
     let h = h.keys("M-x compile RET").wait_for_processes();
     let b = h.ed.find_buffer("*compilation*").unwrap();
     let w = h.ed.windows_showing(b)[0];

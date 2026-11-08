@@ -9,7 +9,7 @@ abc
 
 
 
--UU-:--- F1  t.txt          All (1,0)      (Text) <time>
+-UU-:--- F1  t.txt          All L1     (Text) ----------------------------------
 
 
 
@@ -20,7 +20,7 @@ abc
 
 
 
--UUU:--- F1  *Async Shell Command*   All (1,0)      (Shell:run) <time>
+-UUU:--- F1  *Async Shell Command*   All L1     (Shell:run) --------------------
 
 --- cursor 0 0
 --- attrs

@@ -20,7 +20,7 @@
 )
 
 
--UU-:**- F1  notes.txt      Bot (32,1)     (Text) <time>
+-UU-:**- F1  notes.txt      Bot L32    (Text) ----------------------------------
 
 --- cursor 1 19
 --- attrs

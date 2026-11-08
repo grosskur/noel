@@ -6,7 +6,7 @@
   "mark_active": false,
   "modified": false,
   "kill_ring": [],
-  "message": "Display-Time mode enabled",
+  "message": "Display-Time mode disabled",
   "buffers": [
     "*scratch*",
     "*Messages*"

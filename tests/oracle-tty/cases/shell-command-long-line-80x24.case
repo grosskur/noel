@@ -1,0 +1,6 @@
+# M-! with a 100-character line of output, which Emacs shows in the echo area, truncated
+--- file t.txt
+x
+--- keys
+M-! printf SPC %0100d SPC 0 RET
+--- size 80x24

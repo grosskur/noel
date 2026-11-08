@@ -20,7 +20,7 @@ abcdef xyz
 
 
 
--UU-:--- F1  t.txt          All (1,2)      (Text Hi) <time>
+-UU-:--- F1  t.txt          All L1     (Text Hi) -------------------------------
 Undo
 --- cursor 2 0
 --- attrs

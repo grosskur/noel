@@ -36,7 +36,16 @@ fn screen(mut h: Harness, keys: &str) -> Vec<String> {
 fn check(rows: &[String], windows: &[&str], after: &str) {
     let n = windows.len();
     assert_eq!(&rows[..n], windows, "{}", rows.join("\n"));
-    let echo: String = rows[n..].iter().map(|r| r.trim_end_matches('\\')).collect();
+    // A row continued by `\` joins the next; one word-wrapped after a
+    // space, which the screen's text loses at a row's end, joins it with
+    // one.
+    let echo: String = rows[n..]
+        .iter()
+        .map(|r| match r.strip_suffix('\\') {
+            Some(r) => r.to_string(),
+            None => format!("{r} "),
+        })
+        .collect();
     let echo = echo.trim_end();
     assert!(echo.starts_with("Save file "), "{echo}");
     assert!(
@@ -59,9 +68,10 @@ fn blank(n: usize) -> Vec<&'static str> {
 fn help_shows_the_answers_and_asks_again() {
     let h = Harness::with_size(80, 24).file(&format!("{DIR}/t.txt"), "one\n");
     let rows = screen(h, "x C-x s C-h");
+    // The question, wrapped after a space with word-wrap, takes three rows.
     let mut want = vec!["xone"];
-    want.extend(blank(9));
-    want.push("-UU-:**- F1  t.txt          All (1,1)      (Text) <time>");
+    want.extend(blank(8));
+    want.push("-UU-:**- F1  t.txt          All L1     (Text) ----------------------------------");
     want.extend([
         "Type SPC or y to save the current buffer;",
         "DEL or n to skip the current buffer;",
@@ -73,7 +83,7 @@ fn help_shows_the_answers_and_asks_again() {
         "C-f to view this buffer and quit;",
         "d to view changes in this buffer;",
         "or . (period) to save the current buffer and exit.",
-        "-UUU:%%- F1  *Help*         All (1,0)      (Help) <time>",
+        "-UUU:%%- F1  *Help*         All L1     (Help) ----------------------------------",
     ]);
     check(&rows, &want, "");
 }
@@ -87,7 +97,7 @@ fn another_key_asks_again_after_its_hint() {
     let rows = screen(h, "x C-x s z");
     let mut want = vec!["xone"];
     want.extend(blank(19));
-    want.push("-UU-:**- F1  t.txt          All (1,1)      (Text) <time>");
+    want.push("-UU-:**- F1  t.txt          All L1     (Text) ----------------------------------");
     check(&rows, &want, "  [Type C-h for help]");
 }
 
@@ -98,11 +108,11 @@ fn c_r_shows_the_buffer_and_asks_again() {
         .file(&format!("{DIR}/b.txt"), "b\n");
     let rows = screen(h, "x C-x C-f b.txt RET C-x s C-r");
     let mut want = vec!["b"];
-    want.extend(blank(9));
-    want.push("-UU-:--- F1  b.txt          All (1,0)      (Text) <time>");
+    want.extend(blank(8));
+    want.push("-UU-:--- F1  b.txt          All L1     (Text) ----------------------------------");
     want.push("xa");
     want.extend(blank(9));
-    want.push("-UU-:**- F1  a.txt          All (1,1)      (Text) <time>");
+    want.push("-UU-:**- F1  a.txt          All L1     (Text) ----------------------------------");
     check(&rows, &want, "");
 }
 
@@ -169,10 +179,11 @@ fn positions_follow_edits_made_while_asking() {
 
 #[test]
 fn the_selected_window_keeps_its_scrolled_point() {
-    // As in Emacs, which puts back its start and the other windows'
-    // points (file-save-some-buffers-scroll-other, and the terminal
-    // oracle's save-some-buffers-scroll). The batch oracle runs noel in a
-    // taller frame than its Emacs, so a C-v there scrolls further.
+    // As in Emacs, which puts back its start and keeps the point C-v
+    // left (file-save-some-buffers-scroll-other, and the terminal
+    // oracle's save-some-buffers-scroll). The question, wrapped onto a
+    // second row, makes the window a row shorter for the C-v than without
+    // it, so the points differ by that.
     let text: String = (1..=100).map(|i| format!("line {i}\n")).collect();
     let scrolled = Harness::with_size(80, 24)
         .file("t.txt", &text)
@@ -180,8 +191,8 @@ fn the_selected_window_keeps_its_scrolled_point() {
     let asked = Harness::with_size(80, 24)
         .file("t.txt", &text)
         .keys("x C-x s C-v n");
-    assert!(scrolled.point() > 1);
-    assert_eq!(asked.point(), scrolled.point());
+    assert!(scrolled.point() > 1 && asked.point() > 1);
+    assert!(asked.point() < scrolled.point());
     assert_eq!(asked.ed.window_start(asked.ed.selected), 0);
 }
 

@@ -39,14 +39,14 @@ Fourth line, after a blank one.
 
 
 
--UU-:--- F1  notes.txt      All (1,0)      (Text) <time>
+-UU-:--- F1  notes.txt      All L1     (Text) ----------------------------------------------------------------------------------------------------------------------------------------------------------
 Type M-RET on a completion to select it.
 Type M-<down> or M-<up> to move point between completions.
 
 6 possible completions:
 ../                                                               ./                                                                alpha.txt
 beta.txt                                                          notes.txt                                                         sub/
--UUU:%*-d F1  *Completions*   All (1,0)      (Completion List) <time>
+-UUU:%*-d F1  *Completions*   All L1     (Completion List) ---------------------------------------------------------------------------------------------------------------------------------------------
 Find file: ~/ [Complete, but not unique]
 --- cursor 13 49
 --- attrs

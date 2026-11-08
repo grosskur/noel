@@ -9,7 +9,7 @@ abc
 
 
 
--UU-:--- F1  t.txt          All (1,0)      (Text) <time>
+-UU-:--- F1  t.txt          All L1     (Text) ----------------------------------
 There's a command already running in the default buffer,
 so we can't start a new one in the same one.
 
@@ -20,7 +20,7 @@ start the new command.
 
 Also see the `async-shell-command-buffer' variable.
 
--UUU:%%- F1   *Char Help*   All (1,0)      (Help) <time>
+-UUU:%%- F1   *Char Help*   All L1     (Help) ----------------------------------
 A command is running in the default buffer.  Use a new buffer? (y, n or C-h)
 --- cursor 77 23
 --- attrs

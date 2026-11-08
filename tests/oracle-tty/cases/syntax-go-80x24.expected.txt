@@ -20,7 +20,7 @@ var debug = true
 
 
 
--UU-:--- F1  main.go        All (1,0)      (Go) <time>
+-UU-:--- F1  main.go        All L1     (Go) ------------------------------------
 
 --- cursor 0 0
 --- attrs

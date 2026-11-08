@@ -20,7 +20,7 @@ line 19                                |line 19
 line 20                                |line 20
 line 21                                |line 21
 line 22                                |line 22
--UU-:--- F1  long.txt       Top (1,0)  |-UU-:--- F1  long.txt       Top (1,0)
+-UU-:--- F1  long.txt       Top L1     |-UU-:--- F1  long.txt       Top L1     (
 
 --- cursor 0 0
 --- attrs

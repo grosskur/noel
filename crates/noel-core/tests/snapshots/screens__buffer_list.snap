@@ -1,6 +1,5 @@
 ---
 source: crates/noel-core/tests/screens.rs
-assertion_line: 45
 expression: "screen(h, \"C-x C-f ../b/notes.txt RET x C-x C-b\")"
 ---
 xOther notes.
@@ -14,7 +13,7 @@ xOther notes.
 
 
 
--UU-:**- F1  notes.txt<b>   All (1,1)      (Text) <time>
+-UU-:**- F1  notes.txt<b>   All L1     (Text) ----------------------------------
  CRM Buffer                 Size Mode             File
  . * notes.txt<b>             14 Text             ~/b/notes.txt
      notes.txt<a>             23 Text             ~/a/notes.txt
@@ -25,4 +24,4 @@ xOther notes.
 
 
 
--UUU:%%- F1  *Buffer List*   All (1,0)      (Buffer Menu) <time>
+-UUU:%%- F1  *Buffer List*   All L1     (Buffer Menu) --------------------------

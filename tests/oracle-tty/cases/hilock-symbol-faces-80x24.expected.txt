@@ -20,7 +20,7 @@ a b c d e f g h i j k l
 
 
 
--UU-:--- F1  t.txt          All (1,22)     (Text Hi) <time>
+-UU-:--- F1  t.txt          All L1     (Text Hi) -------------------------------
 
 --- cursor 22 0
 --- attrs

@@ -210,12 +210,15 @@ pub fn line_move(ed: &mut Editor, n: i64) -> CmdResult {
     let p = crate::display::params(ed, w, width);
     let pt = ed.point();
     let text = &ed.cur().text;
+    // `line-move` moves by display lines even when they're truncated,
+    // unless the window is scrolled sideways (`line-move-1`).
+    let logical = p.truncate && p.hscroll > 0;
     let continuing = matches!(ed.last_command, Some("next-line" | "previous-line"));
     let goal = match ed.goal_column {
         Some(g) if continuing => g,
         _ => {
             let (row, _, _) = layout::row_of(text, pt, &p);
-            let g = if p.truncate {
+            let g = if logical {
                 layout::current_column(text, pt, p.tab_width)
             } else {
                 layout::col_in_row(&row, pt)
@@ -229,7 +232,7 @@ pub fn line_move(ed: &mut Editor, n: i64) -> CmdResult {
     };
     ed.goal_column = Some(goal);
     let text = &ed.cur().text;
-    let (new, moved) = if p.truncate {
+    let (new, moved) = if logical {
         logical_line_move(text, pt, n, goal, p.tab_width)
     } else {
         layout::vertical_motion(text, pt, n, goal, &p)

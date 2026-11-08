@@ -1,6 +1,5 @@
 ---
 source: crates/noel-core/tests/screens.rs
-assertion_line: 34
 expression: "screen(notes(), \"C-h k C-f\")"
 ---
 Some notes.
@@ -14,7 +13,7 @@ Some notes.
 
 
 
--UU-:--- F1  notes.txt      All (1,0)      (Text) <time>
+-UU-:--- F1  notes.txt      All L1     (Text) ----------------------------------
 C-f runs the command forward-char (found in global-map), which is an
 interactive command in ‘noel’.
 
@@ -25,5 +24,5 @@ It is bound to C-f.
 Move point forward by a prefix argument’s characters (backward if negative).
 Signals an error at the end of the buffer.
 
--UUU:%%- F1  *Help*         All (1,0)      (Help) <time>
+-UUU:%%- F1  *Help*         All L1     (Help) ----------------------------------
 Type C-x 1 to delete the help window.

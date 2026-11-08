@@ -20,7 +20,7 @@ export async function load(path: string): Promise<Item[]> {
 
 
 
--UU-:--- F1  main.ts        All (1,0)      (TypeScript) <time>
+-UU-:--- F1  main.ts        All L1     (TypeScript) ----------------------------
 
 --- cursor 0 0
 --- attrs

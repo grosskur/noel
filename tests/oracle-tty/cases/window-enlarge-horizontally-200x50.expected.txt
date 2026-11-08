@@ -46,7 +46,7 @@ line 45                                                                         
 line 46                                                                                             |line 46
 line 47                                                                                             |line 47
 line 48                                                                                             |line 48
--UU-:--- F1  long.txt       Top (1,0)      (Text) <time> -------------------------------------------|-UU-:--- F1  long.txt       Top (1,0)      (Text) <time>
+-UU-:--- F1  long.txt       Top L1     (Text) ------------------------------------------------------|-UU-:--- F1  long.txt       Top L1     (Text) -----------------------------------------------------
 
 --- cursor 0 0
 --- attrs

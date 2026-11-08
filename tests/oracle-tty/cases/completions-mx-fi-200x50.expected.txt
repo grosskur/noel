@@ -23,7 +23,7 @@
 
 
 
--UUU:--- F1  *scratch*      All (1,0)      (Text) <time>
+-UUU:--- F1  *scratch*      All L1     (Text) ----------------------------------------------------------------------------------------------------------------------------------------------------------
 Type M-RET on a completion to select it.
 Type M-<down> or M-<up> to move point between completions.
 
@@ -46,7 +46,7 @@ find-variable                                    find-variable-at-point         
 finder-by-keyword (C-h p)                        finder-commentary                                finder-list-keywords                             finger
 first-completion                                 first-error                                      fit-frame-to-buffer                              fit-window-to-buffer (C-x w -)
 fixup-whitespace
--UUU:%*-d F1  *Completions*   All (1,0)      (Completion List) <time>
+-UUU:%*-d F1  *Completions*   All L1     (Completion List) ---------------------------------------------------------------------------------------------------------------------------------------------
 M-x fi
 --- cursor 6 49
 --- attrs

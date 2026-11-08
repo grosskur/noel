@@ -20,7 +20,7 @@
 
 
 
--UUU:--- F1  new.txt        All (1,0)      (Text) <time>
+-UUU:--- F1  new.txt        All L1     (Text) ----------------------------------
 (New file)
 --- cursor 0 0
 --- attrs

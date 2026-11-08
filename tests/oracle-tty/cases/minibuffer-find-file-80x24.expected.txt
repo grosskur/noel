@@ -20,7 +20,7 @@ Fourth line, after a blank one.
 
 
 
--UU-:--- F1  notes.txt      All (1,0)      (Text) <time>
+-UU-:--- F1  notes.txt      All L1     (Text) ----------------------------------
 Find file: ~/
 --- cursor 13 23
 --- attrs

@@ -1,6 +1,5 @@
 ---
 source: crates/noel-core/tests/screens.rs
-assertion_line: 50
 expression: "screen(notes(), \"M-x f i n d - TAB\")"
 ---
 Some notes.
@@ -18,12 +17,12 @@ Some notes.
 
 
 
--UU-:--- F1  notes.txt      All (1,0)      (Text) <time>
+-UU-:--- F1  notes.txt      All L1     (Text) ----------------------------------
 Type M-RET on a completion to select it.
 Type M-<down> or M-<up> to move point between completions.
 
 4 possible completions:
 find-alternate-file (C-x C-v)          find-file (C-x C-f)
 find-file-other-window (C-x 4 f)       find-file-read-only (C-x C-r)
--UUU:%*-d F1  *Completions*   All (1,0)      (Completion List) <time>
+-UUU:%*-d F1  *Completions*   All L1     (Completion List) ---------------------
 M-x find-

@@ -5,7 +5,7 @@
 
 
 
--UUU:--- F1  *scratch*      All (1,0)      (Text) <time>
+-UUU:--- F1  *scratch*      All L1     (Text) ----------------------------------------------------------------------------------------------------------------------------------------------------------
 Type M-RET on a completion to select it.
 Type M-<down> or M-<up> to move point between completions.
 
@@ -46,7 +46,7 @@ forward-paragraph (M-})                          forward-same-syntax            
 forward-symbol                                   forward-to-indentation                           forward-to-word                                  forward-whitespace
 forward-word (M-f)                               frameset-to-register (C-x r f)                   ftp                                              full-calc
 full-calc-keypad                                 fullwidth-region                                 fullwidth-word                                   fundamental-mode
--UUU:%*-d F1  *Completions*   All (1,0)      (Completion List) <time>
+-UUU:%*-d F1  *Completions*   All L1     (Completion List) ---------------------------------------------------------------------------------------------------------------------------------------------
 M-x f
 --- cursor 5 49
 --- attrs

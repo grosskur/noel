@@ -1,6 +1,5 @@
 ---
 source: crates/noel-core/tests/screens.rs
-assertion_line: 62
 expression: "screen(h, \"\")"
 ---
 Some notes.
@@ -14,7 +13,7 @@ Some notes.
 
 
 
--UU-:--- F1  notes.txt      All (1,0)      (Text) <time>
+-UU-:--- F1  notes.txt      All L1     (Text) ----------------------------------
 Warning (noel): [keys.global]: ‘C-c x’: unknown command ‘no-such-command’
 Warning (noel): [settings]: ‘fill-column’: expected an integer
 Warning (noel): [settings]: unknown setting ‘no-such-setting’
@@ -25,4 +24,4 @@ Warning (noel): [settings]: unknown setting ‘no-such-setting’
 
 
 
--UUU:%%- F1  *Warnings*     All (1,0)      (Messages) <time>
+-UUU:%%- F1  *Warnings*     All L1     (Messages) ------------------------------

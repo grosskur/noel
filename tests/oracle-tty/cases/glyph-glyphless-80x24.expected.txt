@@ -20,7 +20,7 @@ zwsp [ ] zwj [ ] lrm [ ] bom [ ] end
 
 
 
--UUU:--- F1  zw.txt         All (1,0)      (Text) <time>
+-UUU:--- F1  zw.txt         All L1     (Text) ----------------------------------
 
 --- cursor 0 0
 --- attrs

@@ -20,7 +20,7 @@ row 5: abcdefghijabcdefghijabcdefghija$|row 5: abcdefghijabcdefghijabcdefghijab$
                                        |
                                        |
                                        |
--UU-:--- F1  narrow.txt     All (1,0)  |-UU-:--- F1  narrow.txt     All (1,0)
+-UU-:--- F1  narrow.txt     All L1     |-UU-:--- F1  narrow.txt     All L1     (
 
 --- cursor 0 0
 --- attrs

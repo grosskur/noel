@@ -1,13 +1,8 @@
-row 1: abcdefghijabcdefghijabcdefghijabcdefghija\|row 1: abcdefghijabcdefghijabcdefghijabcdefghijab\
-bcdefghijabcdefghijabcdefghij                    |cdefghijabcdefghijabcdefghij
-row 2: abcdefghijabcdefghijabcdefghijabcdefghija\|row 2: abcdefghijabcdefghijabcdefghijabcdefghijab\
-bcdefghijabcdefghijabcdefghij                    |cdefghijabcdefghijabcdefghij
-row 3: abcdefghijabcdefghijabcdefghijabcdefghija\|row 3: abcdefghijabcdefghijabcdefghijabcdefghijab\
-bcdefghijabcdefghijabcdefghij                    |cdefghijabcdefghijabcdefghij
-row 4: abcdefghijabcdefghijabcdefghijabcdefghija\|row 4: abcdefghijabcdefghijabcdefghijabcdefghijab\
-bcdefghijabcdefghijabcdefghij                    |cdefghijabcdefghijabcdefghij
-row 5: abcdefghijabcdefghijabcdefghijabcdefghija\|row 5: abcdefghijabcdefghijabcdefghijabcdefghijab\
-bcdefghijabcdefghijabcdefghij                    |cdefghijabcdefghijabcdefghij
+row 1: abcdefghijabcdefghijabcdefghijabcdefghija$|row 1: abcdefghijabcdefghijabcdefghijabcdefghijab$
+row 2: abcdefghijabcdefghijabcdefghijabcdefghija$|row 2: abcdefghijabcdefghijabcdefghijabcdefghijab$
+row 3: abcdefghijabcdefghijabcdefghijabcdefghija$|row 3: abcdefghijabcdefghijabcdefghijabcdefghijab$
+row 4: abcdefghijabcdefghijabcdefghijabcdefghija$|row 4: abcdefghijabcdefghijabcdefghijabcdefghijab$
+row 5: abcdefghijabcdefghijabcdefghijabcdefghija$|row 5: abcdefghijabcdefghijabcdefghijabcdefghijab$
                                                  |
                                                  |
                                                  |
@@ -26,7 +21,12 @@ bcdefghijabcdefghijabcdefghij                    |cdefghijabcdefghijabcdefghij
                                                  |
                                                  |
                                                  |
--UU-:--- F1  narrow.txt     All (1,0)      (Text)|-UU-:--- F1  narrow.txt     All (1,0)      (Text)
+                                                 |
+                                                 |
+                                                 |
+                                                 |
+                                                 |
+-UU-:--- F1  narrow.txt     All L1     (Text) ---|-UU-:--- F1  narrow.txt     All L1     (Text) ----
 
 --- cursor 0 0
 --- attrs

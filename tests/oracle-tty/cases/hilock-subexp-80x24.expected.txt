@@ -20,7 +20,7 @@ key=value other=thing
 
 
 
--UU-:--- F1  t.txt          All (1,0)      (Text Hi) <time>
+-UU-:--- F1  t.txt          All L1     (Text Hi) -------------------------------
 
 --- cursor 0 0
 --- attrs

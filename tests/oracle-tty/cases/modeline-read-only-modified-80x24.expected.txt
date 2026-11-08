@@ -20,7 +20,7 @@ Fourth line, after a blank one.
 
 
 
--UU-:%*- F1  notes.txt      All (1,1)      (Text) <time>
+-UU-:%*- F1  notes.txt      All L1     (Text) ----------------------------------
 Read-Only mode enabled in current buffer
 --- cursor 1 0
 --- attrs

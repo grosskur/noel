@@ -107,7 +107,22 @@ minimal-emacs.d's init.el with the author's post-init.el."
         undo-outer-limit 312000000
         blink-matching-paren nil
         revert-without-query '(".")
-        scroll-error-top-bottom t))
+        scroll-error-top-bottom t)
+  ;; The display.
+  (column-number-mode -1)
+  (display-time-mode -1)
+  (setq-default truncate-lines t
+                word-wrap t)
+  (setq truncate-partial-width-windows nil
+        hscroll-margin 2
+        hscroll-step 1
+        scroll-conservatively 20
+        scroll-step 0
+        scroll-preserve-screen-position t
+        next-screen-context-lines 0
+        split-width-threshold 170
+        split-height-threshold nil
+        compilation-window-height nil))
 
 (provide 'author)
 

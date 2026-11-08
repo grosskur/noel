@@ -20,7 +20,7 @@ plain fenced text
 
 ---
 
--UU-:--- F1  notes.md       All (1,0)      (Markdown Outl) <time>
+-UU-:--- F1  notes.md       All L1     (Markdown Outl) -------------------------
 
 --- cursor 0 0
 --- attrs

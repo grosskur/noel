@@ -46,7 +46,7 @@ abc                                                                             
                                                                                                    |
                                                                                                    |
                                                                                                    |
--UU-:--- F1  t.txt          All (1,0)      (Text) <time> ------------------------------------------|-UUU:**- F1  *Shell Command Output*   All (1,0)      (Text) <time>
+-UU-:--- F1  t.txt          All L1     (Text) -----------------------------------------------------|-UUU:**- F1  *Shell Command Output*   All L1     (Text) --------------------------------------------
 
 --- cursor 0 0
 --- attrs

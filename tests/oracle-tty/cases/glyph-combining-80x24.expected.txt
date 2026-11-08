@@ -20,7 +20,7 @@ café ö ǻ end
 
 
 
--UUU:--- F1  comb.txt       All (1,6)      (Text) <time>
+-UUU:--- F1  comb.txt       All L1     (Text) ----------------------------------
 
 --- cursor 6 0
 --- attrs

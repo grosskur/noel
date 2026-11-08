@@ -20,7 +20,7 @@ third line: foo foo foo.
 
 
 
--UU-:--- F1  notes.txt      All (1,3)      (Text) <time>
+-UU-:--- F1  notes.txt      All L1     (Text) ----------------------------------
 Query replace (default foo → bar):
 --- cursor 35 23
 --- attrs

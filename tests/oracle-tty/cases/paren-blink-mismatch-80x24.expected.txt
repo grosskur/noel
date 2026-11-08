@@ -20,7 +20,7 @@ a (b c]
 
 
 
--UU-:**- F1  notes.txt      All (1,7)      (Text) <time>
+-UU-:**- F1  notes.txt      All L1     (Text) ----------------------------------
 
 --- cursor 7 0
 --- attrs

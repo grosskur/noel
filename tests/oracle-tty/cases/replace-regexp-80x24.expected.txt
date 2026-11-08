@@ -20,7 +20,7 @@ third line: foo foo foo.
 
 
 
--UU-:--- F1  notes.txt      All (1,3)      (Text) <time>
+-UU-:--- F1  notes.txt      All L1     (Text) ----------------------------------
 Query replacing regexp f\(o+\) with <oo>: (? for help)
 --- cursor 3 0
 --- attrs

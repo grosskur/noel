@@ -20,7 +20,7 @@ abcdef
 
 
 
--UU-:--- F1  t.txt          All (2,0)      (Text) <time>
+-UU-:--- F1  t.txt          All L2     (Text) ----------------------------------
 After 6 kbd macro iterations: End of buffer
 --- cursor 0 1
 --- attrs

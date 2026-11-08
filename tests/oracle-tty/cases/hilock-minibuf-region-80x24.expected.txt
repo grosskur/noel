@@ -20,7 +20,7 @@ abc
 
 
 
--UU-:--- F1  t.txt          All (1,0)      (Text) <time>
+-UU-:--- F1  t.txt          All L1     (Text) ----------------------------------
 M-x abcdxef
 --- cursor 9 23
 --- attrs

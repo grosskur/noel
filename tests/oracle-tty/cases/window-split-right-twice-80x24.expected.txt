@@ -20,7 +20,7 @@ row 3: abcdefghija$|row 3: abcdefghija$|row 3: abcdefghijabcdefghijabcdefghij
                    |                   |
                    |                   |
                    |                   |
--UU-:--- F1  narrow|-UU-:--- F1  narrow|-UU-:--- F1  narrow.txt     All (1,0)
+-UU-:--- F1  narrow|-UU-:--- F1  narrow|-UU-:--- F1  narrow.txt     All L1     (
 
 --- cursor 0 0
 --- attrs

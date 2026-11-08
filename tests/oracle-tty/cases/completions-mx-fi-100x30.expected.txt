@@ -1,7 +1,7 @@
 
 
 
--UUU:--- F1  *scratch*      All (1,0)      (Text) <time>
+-UUU:--- F1  *scratch*      All L1     (Text) ------------------------------------------------------
 Type M-RET on a completion to select it.
 Type M-<down> or M-<up> to move point between completions.
 
@@ -26,7 +26,7 @@ find-file-read-only (C-x C-r)                    find-file-read-only-other-frame
 find-file-read-only-other-tab (C-x t C-r)        find-file-read-only-other-window (C-x 4 r)
 find-function                                    find-function-at-point
 find-function-mode                               find-function-on-key
--UUU:%*-d F1  *Completions*   Top (1,0)      (Completion List) <time>
+-UUU:%*-d F1  *Completions*   Top L1     (Completion List) -----------------------------------------
 M-x fi
 --- cursor 6 29
 --- attrs

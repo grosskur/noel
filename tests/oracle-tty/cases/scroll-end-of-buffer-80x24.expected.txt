@@ -20,7 +20,7 @@ line 150
 
 
 
--UU-:--- F1  long.txt       Bot (151,0)    (Text) <time>
+-UU-:--- F1  long.txt       Bot L151   (Text) ----------------------------------
 Mark set
 --- cursor 0 19
 --- attrs

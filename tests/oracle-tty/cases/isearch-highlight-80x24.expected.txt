@@ -20,7 +20,7 @@ Last line with foxes and a fox.
 
 
 
--UU-:--- F1  notes.txt      All (3,15)     (Text Isearch) <time>
+-UU-:--- F1  notes.txt      All L3     (Text Isearch) --------------------------
 I-search: fox
 --- cursor 15 2
 --- attrs

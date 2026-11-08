@@ -12,7 +12,7 @@ line 11
 line 12
 line 13
 line 14
--UU-:--- F1  long.txt       Top (4,0)      (Text) <time>
+-UU-:--- F1  long.txt       Top L4     (Text) ------------------------------------------------------
 line 1
 line 2
 line 3
@@ -26,7 +26,7 @@ line 10
 line 11
 line 12
 line 13
--UU-:--- F1  long.txt       Top (5,0)      (Text) <time>
+-UU-:--- F1  long.txt       Top L5     (Text) ------------------------------------------------------
 
 --- cursor 0 19
 --- attrs

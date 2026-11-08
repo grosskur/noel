@@ -12,7 +12,7 @@ Fourth line, after a blank one.
 
 
 
--UU-:--- F1  notes.txt      All (1,0)      (Text) <time>
+-UU-:--- F1  notes.txt      All L1     (Text) ------------------------------------------------------
 C-f runs the command forward-char (found in global-map), which is an
 interactive primitive-function in ‘C source code’.
 
@@ -26,7 +26,7 @@ Interactively, N is the numeric prefix argument.
 If N is omitted or nil, move point 1 character forward.
 
 Depending on the bidirectional context, the movement may be to the
--UUU:%%- F1  *Help*         Top (1,0)      (Help) <time>
+-UUU:%%- F1  *Help*         Top L1     (Help) ------------------------------------------------------
 Type C-x 1 to delete the help window, C-M-v to scroll help.
 --- cursor 0 0
 --- attrs

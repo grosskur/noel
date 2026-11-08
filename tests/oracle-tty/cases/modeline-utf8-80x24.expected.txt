@@ -20,7 +20,7 @@ naïve café
 
 
 
--UUU:--- F1  cafe.txt       All (1,0)      (Text) <time>
+-UUU:--- F1  cafe.txt       All L1     (Text) ----------------------------------
 
 --- cursor 0 0
 --- attrs

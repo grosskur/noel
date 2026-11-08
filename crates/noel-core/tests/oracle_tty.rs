@@ -323,7 +323,11 @@ fn markdown_matches_but_for_outline_minor_mode() {
     let src = std::fs::read_to_string(path.with_extension("expected.txt")).unwrap();
     let want = TtyExpected::parse(&src).unwrap();
     let (screen, cursor, attrs) = run_case(&case);
-    assert_eq!(screen, want.screen.replace("(Markdown Outl)", "(Markdown)"));
+    // The mode line's dashes fill the space the lighter left.
+    assert_eq!(
+        screen,
+        want.screen.replace("(Markdown Outl) ", "(Markdown) -----")
+    );
     assert_eq!(cursor, Some(want.cursor));
     let mode_line = want
         .screen

@@ -20,7 +20,7 @@ ax
 
 
 
--UU-:**- F1  t.txt          All (1,1)      (Text) <time>
+-UU-:**- F1  t.txt          All L1     (Text) ----------------------------------
 Name for last kbd macro:
 --- cursor 25 23
 --- attrs

@@ -6,7 +6,7 @@
   "mark_active": false,
   "modified": false,
   "kill_ring": [],
-  "message": "Truncate long lines enabled",
+  "message": "Truncate long lines disabled",
   "buffers": [
     "t.txt",
     "*scratch*",

@@ -20,7 +20,7 @@ Fourth line, after a blank one.
 
 
 
--UU-:**- F1  notes.txt      All (1,1)      (Text) <time>
+-UU-:**- F1  notes.txt      All L1     (Text) ----------------------------------
 Buffer notes.txt modified; kill anyway? (yes, no, save and then kill, ?):
 --- cursor 74 23
 --- attrs

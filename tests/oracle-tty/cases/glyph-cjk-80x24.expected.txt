@@ -20,7 +20,7 @@ abc日本def
 
 
 
--UUU:--- F1  cjk.txt        All (2,5)      (Text) <time>
+-UUU:--- F1  cjk.txt        All L2     (Text) ----------------------------------
 
 --- cursor 5 1
 --- attrs

@@ -9,7 +9,7 @@ Fourth line, after a blank one.
 
 
 
--UU-:--- F1  notes.txt      All (1,0)      (Text) <time>
+-UU-:--- F1  notes.txt      All L1     (Text) ----------------------------------
 
 
 
@@ -20,7 +20,7 @@ Fourth line, after a blank one.
 
 
 
--UUU:--- F1  *scratch*      All (1,0)      (Text) <time>
+-UUU:--- F1  *scratch*      All L1     (Text) ----------------------------------
 
 --- cursor 0 12
 --- attrs

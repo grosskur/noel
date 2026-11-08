@@ -22,6 +22,7 @@ pub fn params(ed: &Editor, w: WindowId, width: usize) -> Params {
         width,
         tab_width: tw,
         truncate,
+        word_wrap: ed.get_in::<s::WordWrap>(b),
         hscroll: if truncate { ed.win(w).hscroll } else { 0 },
         long_line: ed.get::<s::LongLineThreshold>().max(0) as usize,
     }
@@ -93,10 +94,17 @@ pub fn keep_point_visible(ed: &mut Editor, w: WindowId) {
         } else {
             layout::rows_back(text, pt_row, margin, &p).0
         };
-    } else if line_distance > conservative {
-        start = layout::rows_back(text, pt_row, height / 2, &p).0;
     } else {
-        start = layout::rows_back(text, pt_row, height.saturating_sub(1 + margin), &p).0;
+        // Below: scroll just enough, if that's at most
+        // `scroll-conservatively` lines (any number past 100), else
+        // recenter.
+        let just = layout::rows_back(text, pt_row, height.saturating_sub(1 + margin), &p).0;
+        let amount = text.line_of(just).saturating_sub(text.line_of(start));
+        start = if amount > conservative && conservative <= 100 {
+            layout::rows_back(text, pt_row, height / 2, &p).0
+        } else {
+            just
+        };
     }
     ed.set_window_start(w, start);
 }
@@ -132,7 +140,8 @@ fn auto_hscroll(ed: &mut Editor, w: WindowId, p: &Params, pt: usize) {
                 col.saturating_sub(avail / 2)
             }
         } else {
-            col.saturating_sub(avail.saturating_sub(margin + step))
+            // Point `hscroll-margin` columns from the right edge.
+            col.saturating_sub(avail.saturating_sub(margin))
         }
     } else {
         hs
@@ -403,7 +412,7 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
                 };
             }
         }
-        if row.continued {
+        if row.continued && !row.word_wrapped {
             let x0 = rect.x + row.end_col as u16;
             // A wide character that didn't fit leaves continuation glyphs
             // in the gap, as Emacs shows. The end of a long line's layout
@@ -560,37 +569,45 @@ fn echo_area_lines(ed: &Editor, width: usize) -> (Vec<EchoLine>, Option<(usize, 
             .iter()
             .position(|(_, _, p)| *p == Some(pt))
             .unwrap_or(spans.len());
+        let base = lines.len();
         if let Some((m, _)) = &ed.echo.minibuffer_message {
             for ch in m.chars() {
                 spans.push((ch.to_string(), Style::default(), None));
             }
         }
-        // Wrap into rows of `width - 1` columns plus `\`.
-        let mut row: Vec<(String, Style)> = Vec::new();
-        let mut col = 0;
+        // Wrap into rows of `width - 1` columns plus `\`, or after a space
+        // with `word-wrap`.
+        let items: Vec<(String, Style)> = spans.iter().map(|(t, s, _)| (t.clone(), *s)).collect();
+        let word_wrap = ed.get_in::<s::WordWrap>(ed.minibuffer);
+        let rows = wrap_echo(&items, width, word_wrap);
         let mut cur = None;
-        for (k, (text, style, _)) in spans.iter().enumerate() {
-            let w = unicode_width::UnicodeWidthStr::width(text.as_str()).max(1);
-            if col + w > width.saturating_sub(1) {
-                row.push(("\\".into(), Style::default()));
-                lines.push(std::mem::take(&mut row));
-                col = 0;
+        for (r, (_, idx)) in rows.iter().enumerate() {
+            if let Some(k) = idx.iter().position(|&i| i == cursor_index) {
+                let col = idx[..k]
+                    .iter()
+                    .map(|&i| unicode_width::UnicodeWidthStr::width(items[i].0.as_str()).max(1))
+                    .sum();
+                cur = Some((col, base + r));
             }
-            if k == cursor_index {
-                cur = Some((col, lines.len()));
-            }
-            row.push((text.clone(), *style));
-            col += w;
         }
+        let mut rows: Vec<EchoLine> = rows.into_iter().map(|(row, _)| row).collect();
         if cur.is_none() {
-            if col >= width.saturating_sub(1) && width > 1 {
-                row.push(("\\".into(), Style::default()));
-                lines.push(std::mem::take(&mut row));
-                col = 0;
+            let last = rows.last().map_or(0, |r| {
+                r.iter()
+                    .map(|(t, _)| unicode_width::UnicodeWidthStr::width(t.as_str()).max(1))
+                    .sum()
+            });
+            if last >= width.saturating_sub(1) && width > 1 {
+                if let Some(r) = rows.last_mut() {
+                    r.push(("\\".into(), Style::default()));
+                }
+                rows.push(Vec::new());
+                cur = Some((0, base + rows.len() - 1));
+            } else {
+                cur = Some((last, base + rows.len().saturating_sub(1)));
             }
-            cur = Some((col, lines.len()));
         }
-        lines.push(row);
+        lines.extend(rows);
         if ed.in_minibuffer() {
             cursor = cur;
         }
@@ -610,16 +627,10 @@ fn echo_area_lines(ed: &Editor, width: usize) -> (Vec<EchoLine>, Option<(usize, 
             _ => &[],
         };
         let mut offset = 0;
+        let word_wrap = ed.get::<s::WordWrap>();
         for line in m.split('\n') {
             let mut row = Vec::new();
-            let mut col = 0;
             for (i, g) in unicode_segmentation::UnicodeSegmentation::grapheme_indices(line, true) {
-                let w = unicode_width::UnicodeWidthStr::width(g).max(1);
-                if col + w > width.saturating_sub(1) {
-                    row.push(("\\".into(), Style::default()));
-                    lines.push(std::mem::take(&mut row));
-                    col = 0;
-                }
                 let at = offset + i;
                 let mut style = faces
                     .iter()
@@ -634,11 +645,13 @@ fn echo_area_lines(ed: &Editor, width: usize) -> (Vec<EchoLine>, Option<(usize, 
                     }
                     _ => g.to_string(),
                 };
-                let w = unicode_width::UnicodeWidthStr::width(shown.as_str()).max(1);
                 row.push((shown, style));
-                col += w;
             }
-            lines.push(row);
+            lines.extend(
+                wrap_echo(&row, width, word_wrap)
+                    .into_iter()
+                    .map(|(r, _)| r),
+            );
             offset += line.len() + 1;
         }
     }
@@ -646,6 +659,44 @@ fn echo_area_lines(ed: &Editor, width: usize) -> (Vec<EchoLine>, Option<(usize, 
         lines.push(Vec::new());
     }
     (lines, cursor)
+}
+
+/// `items`, an echo area line's graphemes, in rows of `width - 1`
+/// columns and a `\`, or with `word_wrap` ending after the last space
+/// that fits, without one; each row with the indices of its items.
+fn wrap_echo(
+    items: &[(String, Style)],
+    width: usize,
+    word_wrap: bool,
+) -> Vec<(EchoLine, Vec<usize>)> {
+    let avail = width.saturating_sub(1);
+    let w = |i: usize| unicode_width::UnicodeWidthStr::width(items[i].0.as_str()).max(1);
+    let mut rows = Vec::new();
+    let mut idx: Vec<usize> = Vec::new();
+    let mut col = 0;
+    for i in 0..items.len() {
+        if col + w(i) > avail && !idx.is_empty() {
+            let space = idx.iter().rposition(|&j| items[j].0 == " ");
+            match space.filter(|_| word_wrap) {
+                Some(k) if k + 1 < idx.len() || items[i].0 != " " => {
+                    let rest = idx.split_off(k + 1);
+                    let row = idx.iter().map(|&j| items[j].clone()).collect();
+                    rows.push((row, std::mem::replace(&mut idx, rest)));
+                }
+                _ => {
+                    let mut row: EchoLine = idx.iter().map(|&j| items[j].clone()).collect();
+                    row.push(("\\".into(), Style::default()));
+                    rows.push((row, std::mem::take(&mut idx)));
+                }
+            }
+            col = idx.iter().map(|&j| w(j)).sum();
+        }
+        idx.push(i);
+        col += w(i);
+    }
+    let row = idx.iter().map(|&j| items[j].clone()).collect();
+    rows.push((row, idx));
+    rows
 }
 
 /// Draws the last `n` rows of the echo area at the bottom of the frame;

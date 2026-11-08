@@ -24,6 +24,9 @@ pub struct Params {
     pub tab_width: usize,
     /// Truncate long lines instead of continuing them.
     pub truncate: bool,
+    /// Continue long lines after the last space or tab that fits, not
+    /// at the last character (`word-wrap`).
+    pub word_wrap: bool,
     /// Horizontal scroll in columns (truncation only).
     pub hscroll: usize,
     /// Lines longer than this many bytes are laid out in segments
@@ -103,6 +106,8 @@ pub struct Row {
     pub glyphs: Vec<Glyph>,
     /// Ends with a `\` continuation glyph.
     pub continued: bool,
+    /// Continued after a space or tab, by `word-wrap`, which shows no `\`.
+    pub word_wrapped: bool,
     /// The row starts in the middle of a logical line.
     pub continuation: bool,
     /// Truncated on the right (`$` in the last column).
@@ -355,6 +360,7 @@ pub fn layout_row_skip(text: &Text, start: usize, line_col: usize, skip: usize, 
         end: start,
         glyphs: Vec::new(),
         continued: false,
+        word_wrapped: false,
         continuation: line_col > 0 && !p.truncate,
         truncated_right: false,
         truncated_left: false,
@@ -401,6 +407,23 @@ pub fn layout_row_skip(text: &Text, start: usize, line_col: usize, skip: usize, 
                 row.end = pos;
                 row.end_col = col;
                 row.next_skip = skipped + fit;
+                return row;
+            }
+            // With `word-wrap`, the row ends after its last space or tab,
+            // and what follows moves to the next row.
+            if p.word_wrap
+                && let Some(i) = row
+                    .glyphs
+                    .iter()
+                    .rposition(|g| g.kind == GlyphKind::Tab || text.char_at(g.pos) == Some(' '))
+                && (i + 1 < row.glyphs.len() || !is_blank(&g))
+            {
+                row.glyphs.truncate(i + 1);
+                let last = &row.glyphs[i];
+                row.continued = true;
+                row.word_wrapped = true;
+                row.end = last.end;
+                row.end_col = last.col + last.width;
                 return row;
             }
             // A tab that crosses the edge fills the row and its remaining
@@ -465,6 +488,10 @@ pub fn layout_row_skip(text: &Text, start: usize, line_col: usize, skip: usize, 
     };
     row.end_col = col;
     row
+}
+
+fn is_blank(g: &str) -> bool {
+    g == " " || g == "\t"
 }
 
 fn layout_truncated(text: &Text, start: usize, eol_pos: usize, p: &Params, mut row: Row) -> Row {
@@ -817,6 +844,7 @@ mod tests {
     fn p(width: usize) -> Params {
         Params {
             width,
+            word_wrap: false,
             tab_width: 4,
             truncate: false,
             hscroll: 0,

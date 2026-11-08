@@ -20,7 +20,7 @@ Some (nested [text] here) and more.
 
 
 
--UU-:--- F1  notes.txt      All (1,5)      (Text) <time>
+-UU-:--- F1  notes.txt      All L1     (Text) ----------------------------------
 
 --- cursor 5 0
 --- attrs

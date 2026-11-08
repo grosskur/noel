@@ -570,6 +570,7 @@ fn screen_lines(ed: &Editor, b: BufferId, width: usize, limit: usize) -> usize {
         width,
         tab_width: ed.get_in::<s::TabWidth>(b).max(1) as usize,
         truncate: false,
+        word_wrap: ed.get_in::<s::WordWrap>(b),
         hscroll: 0,
         long_line: 0,
     };

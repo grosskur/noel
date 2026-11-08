@@ -20,7 +20,7 @@
 
 
 
--UU-:**- F1  t.txt          All (2,2)      (Text) <time>
+-UU-:**- F1  t.txt          All L2     (Text) ----------------------------------
 After 0 kbd macro iterations: End of buffer
 --- cursor 2 1
 --- attrs

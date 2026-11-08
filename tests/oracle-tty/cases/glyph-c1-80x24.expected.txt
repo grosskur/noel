@@ -20,7 +20,7 @@ c1 \200 \205 \237 end
 
 
 
--UUU:--- F1  c1.txt         All (1,7)      (Text) <time>
+-UUU:--- F1  c1.txt         All L1     (Text) ----------------------------------
 
 --- cursor 7 0
 --- attrs

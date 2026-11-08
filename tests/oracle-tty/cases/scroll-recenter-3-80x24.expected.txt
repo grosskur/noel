@@ -20,7 +20,7 @@ line 37
 line 38
 line 39
 line 40
--UU-:--- F1  long.txt       11% (40,0)     (Text) <time>
+-UU-:--- F1  long.txt       11% L40    (Text) ----------------------------------
 
 --- cursor 0 21
 --- attrs
