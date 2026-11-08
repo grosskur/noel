@@ -11,6 +11,14 @@ default:
 build:
     cargo build --workspace
 
+# Build a stripped release binary and its debug info into target/dist.
+dist:
+    cargo build --release --locked --bin noel
+    mkdir -p target/dist
+    objcopy --only-keep-debug target/release/noel target/dist/noel.debug
+    objcopy --strip-all target/release/noel target/dist/noel
+    objcopy --add-gnu-debuglink=target/dist/noel.debug target/dist/noel
+
 # Run noel, passing arguments through: `just run +12 src/main.rs`.
 run *args:
     cargo run -p noel -- "$@"
