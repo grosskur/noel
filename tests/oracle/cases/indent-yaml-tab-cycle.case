@@ -4,6 +4,6 @@ a:
   b:
     c: 1
 <point>d: 2
---- mode yaml-mode
+--- mode yaml-ts-mode
 --- keys
 TAB TAB TAB TAB

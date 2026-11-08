@@ -359,17 +359,12 @@ fn python_cycles() {
 }
 
 #[test]
-fn yaml_cycles() {
-    // The lists yaml-mode cycles through.
-    cycle(Lang::Yaml, "a:\n@\n", &[2, 0]);
-    cycle(Lang::Yaml, "a:\n  b: 1\n@\n", &[2, 0]);
-    cycle(Lang::Yaml, "a:\n  - b: 1\n@\n", &[4, 2, 0]);
-    cycle(Lang::Yaml, "a:\n  - b:\n@\n", &[6, 4, 2, 0]);
-    cycle(Lang::Yaml, "a: |\n@\n", &[2, 0]);
-    cycle(Lang::Yaml, "a:\n  b: 1\n@---\n", &[0]);
+fn yaml_indents_relatively() {
+    // yaml-ts-mode's indentation is `indent-relative`'s.
+    assert_eq!(indent(Lang::Yaml, "a:\n@\n"), Indentation::Relative);
     assert_eq!(
-        indent(Lang::Yaml, "a: |\n  text\n@    more\n"),
-        Indentation::Keep
+        indent(Lang::Yaml, "a:\n  - b: 1\n@\n"),
+        Indentation::Relative
     );
 }
 

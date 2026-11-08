@@ -1,4 +1,4 @@
-# A YAML file in yaml-mode, highlighted
+# A YAML file in yaml-ts-mode, highlighted
 --- file ci.yml
 name: build
 on:
@@ -10,7 +10,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: cargo test
---- mode yaml-mode
+--- mode yaml-ts-mode
 --- keys
 
 --- size 80x24

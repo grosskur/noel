@@ -1063,7 +1063,7 @@ against tree-sitter 0.27 (§A).
 | TypeScript | `*.ts` | `tree-sitter-typescript` 0.23.2 (`LANGUAGE_TYPESCRIPT`) | noel's own: ECMAScript's, then TypeScript's | rules, 2 | `dprint fmt --stdin FILE` |
 | TSX | `*.tsx` | same (`LANGUAGE_TSX`) | noel's own: ECMAScript's, TypeScript's, then JSX's | same | same |
 | Rust | `*.rs` | `tree-sitter-rust` 0.24.2 | crate | rules, 4 | none (optional `rustfmt`) |
-| YAML | `*.yml`, `*.yaml` | `tree-sitter-yaml` 0.7.2 | crate | cycling (§15.5), 2 | none |
+| YAML | `*.yml`, `*.yaml` | `tree-sitter-yaml` 0.7.2 | noel's own | `indent-relative`, as yaml-ts-mode | none |
 | JSON | `*.json` | `tree-sitter-json` 0.24.8 | crate | rules, 2 | none |
 | SQL | `*.sql` | vendored `sql` | grammar's `queries/` | generic, 2 | `pg_format -s2 -g -u1 -` |
 | Protobuf | `*.proto` | `tree-sitter-proto` 0.6.0 | crate's `queries/` files (not exported by its Rust API; vendor them) | generic, 2 | none |
@@ -1201,7 +1201,7 @@ Initial table, aiming to look like the author's current Emacs:
 | `error` (ERROR nodes) | none (no squiggles in v1) |
 
 **Languages whose Emacs mode is a tree-sitter one** (JSON, Rust, Go,
-TypeScript, TSX and JavaScript so far, and Markdown below) have a query of noel's own, written against the
+TypeScript, TSX, JavaScript and YAML so far, and Markdown below) have a query of noel's own, written against the
 grammar's node types to give the faces the oracle shows, and their
 captures name a rank and a face, `@r1.font-lock-keyword-face`, rather
 than the table's names. A character shows the face of the lowest rank over
@@ -1261,7 +1261,7 @@ it, and indenting such a line says which block it closes
 `C-M-\` (`indent-region`) indents each non-empty line in the region and
 says `Indenting region...done` (CC Mode: `Indenting region... done`). With
 a numeric argument, it indents each line to that column. A cycling line
-already at one of its candidates keeps it: python-mode and yaml-mode would
+already at one of its candidates keeps it: python-mode would
 move it to their deepest level, into the block above, which changes the
 program. In Python, the lines python-mode's `indent-region` skips are left
 alone too: those after a blank or comment line, and those that start,
@@ -1293,12 +1293,12 @@ Indentation strategies, per language:
    that starts with a closing bracket lines up with the opening line. Used
    for SQL (in `pg_format`'s layout, where sql-mode uses
    `indent-relative`), Protobuf, HCL, TOML, shell, and as a fallback.
-3. **Cycling** (YAML, Python, Starlark): compute a list of plausible
+3. **Cycling** (Python, Starlark): compute a list of plausible
    columns, best first. For Python-style languages: one level deeper after
    a line ending in `:`, then the previous line's indentation, then each
    enclosing block's level. Lines starting with `return`, `pass`, `break`,
    `continue` or `raise` dedent the line after them. Repeated `TAB` cycles
-   through the list, as `yaml-mode` and `python-mode` do today.
+   through the list, as `python-mode` does.
 4. **Justfile**: a recipe's lines are shell, or another language after a
    shebang, so `TAB` leaves them where they are. A new line after a
    recipe's header goes one level in, and one after a line of the recipe
@@ -1317,15 +1317,15 @@ formatter-clean code, reindenting every line must change nothing.
 ### 15.6 Structure-aware commands
 
 - **Words and symbols**: word characters are letters, digits, and the
-  punctuation the Emacs mode's syntax table makes word constituents: `_`
-  and `$` in Go; `$` in Rust, C and Protobuf; `$` and `%` in YAML, JSON,
-  TOML, HCL, Starlark, Diff, go.mod, Dockerfile and justfile; `%` in
-  Makefiles; `$`, `%` and `'` in text; none in JavaScript/TypeScript,
-  Python, shell and SQL. `M-f`/`M-b`/`M-d` move by words, so `M-f` stops
-  inside `foo_bar` except in Go. Symbol characters are the word characters
-  plus the symbol constituents of the mode's syntax table: `_` everywhere,
-  `$` in JS/TS, `=` in Rust, and more in shell, SQL and Makefiles (the
-  language table in `noel-syntax` lists them).
+  punctuation the Emacs mode's syntax table makes word constituents: `$`
+  in Go, Rust, JSON, C and Protobuf; `$` and `%` in YAML, TOML, HCL,
+  Starlark, Diff, go.mod, Dockerfile and justfile; `%` in Makefiles; `$`,
+  `%` and `'` in text; none in JavaScript/TypeScript, Python, shell and
+  SQL. `M-f`/`M-b`/`M-d` move by words, so `M-f` stops inside `foo_bar`.
+  Symbol characters are the word characters plus the symbol constituents
+  of the mode's syntax table: `_` everywhere, `$` in JS/TS, and more in
+  YAML, shell, SQL and Makefiles (the language table in `noel-syntax`
+  lists them).
 - **Sexps** (`C-M-f`, `C-M-b`, `C-M-k`, `C-M-SPC`, `C-M-t`, `C-M-u`, `C-M-d`):
   brackets and strings come from the syntax tree, which knows which
   brackets are code and which are in strings or comments. Everything else
@@ -1335,7 +1335,8 @@ formatter-clean code, reindenting every line must change nothing.
 - **Defuns** (`C-M-a`, `C-M-e`, `C-M-h`): per-language node types (Go
   `function_declaration` and `method_declaration`, Rust `function_item` and
   `impl_item`, and so on).
-- **In tree-sitter modes** (JSON, Rust, Go, TypeScript, TSX and JavaScript so far), sexps and defuns move as
+- **In tree-sitter modes** (JSON, Rust, Go, TypeScript, TSX, JavaScript and
+  YAML so far, whose `C-M-f` alone still scans characters), sexps and defuns move as
   treesit's commands do (`crates/noel-syntax/src/structure/treesit.rs`):
   - Each language names the node kinds that are its lists and defuns,
     noel's own kinds, checked against the oracle's recordings.

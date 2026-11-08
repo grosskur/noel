@@ -1,83 +1,23 @@
-;; Highlight queries for yaml, vendored by `just sync-queries`.
-;; noel's edits are in highlights.patch next to this file.
+;; Highlight query for YAML, noel's own, written against tree-sitter-yaml's
+;; node types to give the faces the oracle Emacs's yaml-ts-mode shows
+;; (tests/highlight/emacs/deploy.yaml.json). Captures are ranked
+;; (crates/noel-syntax/src/ranked.rs): a character shows the face of the
+;; lowest rank over it.
 
-;; From tree-sitter-yaml 0.7.2, queries/highlights.scm.
+(comment) @r1.font-lock-comment-face
 
-(boolean_scalar) @boolean
+;; Keys, whatever their scalar, then the scalars elsewhere.
+(block_mapping_pair key: (_) @r2.font-lock-property-use-face)
+(flow_pair key: (_) @r2.font-lock-property-use-face)
+(escape_sequence) @r3.font-lock-escape-face
+[(double_quote_scalar) (single_quote_scalar) (block_scalar)] @r4.font-lock-string-face
+(string_scalar) @r4.font-lock-string-face
+[(integer_scalar) (float_scalar)] @r4.font-lock-number-face
+[(boolean_scalar) (null_scalar)] @r4.font-lock-constant-face
 
-(null_scalar) @constant.builtin
+;; Anchors and aliases, by name.
+[(anchor_name) (alias_name)] @r4.font-lock-type-face
 
-; noel: as in yaml-mode, plain scalars have no face, and the YAML 1.1
-; booleans are constants.
-[
-  (double_quote_scalar)
-  (single_quote_scalar)
-  (block_scalar)
-] @string
-
-((string_scalar) @boolean
-  (#any-of? @boolean
-    "y" "Y" "yes" "Yes" "YES" "n" "N" "no" "No" "NO"
-    "on" "On" "ON" "off" "Off" "OFF"))
-
-[
-  (integer_scalar)
-  (float_scalar)
-] @number
-
-(comment) @comment
-
-; noel: yaml-mode shows anchors and aliases like function names.
-[
-  (anchor)
-  (alias)
-] @function
-
-(tag) @type
-
-[
-  (yaml_directive)
-  (tag_directive)
-  (reserved_directive)
-] @attribute
-
-; noel: keys are variable names, as in yaml-mode; quoted keys stay
-; strings.
-
-(block_mapping_pair
-  key: (flow_node
-    (plain_scalar
-      (string_scalar) @variable.definition)))
-
-(flow_mapping
-  (_
-    key: (flow_node
-      (plain_scalar
-        (string_scalar) @variable.definition))))
-
-[
-  ","
-  "-"
-  ":"
-  ">"
-  "?"
-  "|"
-] @punctuation.delimiter
-
-[
-  "["
-  "]"
-  "{"
-  "}"
-] @punctuation.bracket
-
-[
-  "*"
-  "&"
-] @punctuation.special
-
-; noel: document markers look like comments, as in yaml-mode.
-[
-  "---"
-  "..."
-] @comment
+;; Directives, and tags.
+(yaml_directive) @r4.font-lock-constant-face
+(tag) @r4.font-lock-type-face

@@ -66,12 +66,6 @@ const SKIP: &[(&str, &[&str], &str)] = &[
          the object starting in column 0",
     ),
     (
-        "yaml.yaml",
-        &["eod1", "eod2", "eod-1", "md"],
-        "YAML has no defuns; without one, Emacs's end-of-defun and \
-         mark-defun use the sexps after the buffer's start",
-    ),
-    (
         "text-unbalanced.txt",
         &["md"],
         "with no defun (a bracket in column 0), Emacs's mark-defun marks \
@@ -86,6 +80,10 @@ const BRACKET_IN_STRING: &str = "a bracket in a string or comment with no \
 const NESTED_MARK: &str = "on nested defuns (methods in a class), \
     python-mode's mark-defun marks the outer defun or the wrong one; noel marks the innermost defun around point, or on a blank \
     or comment line the next one, with its comment lines";
+
+const YAML_COMMENTS: &str = "yaml-ts-mode doesn't skip comments (its \
+    parse-sexp-ignore-comments is nil) and scans their text as code; noel \
+    skips comments everywhere";
 
 /// go.go's line 14 holds `]` in a raw string.
 const GO_RAW_STRING: &str = "go-ts-mode's syntax table gives a raw string's \
@@ -194,19 +192,19 @@ const DEVIATIONS: &[Deviation] = &[
     ),
     dev(
         "yaml.yaml",
-        &["fs1", "fs2"],
-        1,
-        1,
-        "yaml-mode doesn't skip comments (its parse-sexp-ignore-comments is \
-         nil) and scans their text as code; noel skips comments everywhere",
+        &["bod1", "bod2", "dl-1", "fl-1", "eod-1"],
+        72,
+        73,
+        "at the end of the buffer's last key, yaml-ts-mode finds no list \
+         or defun before point; noel finds that key's",
     ),
+    dev("yaml.yaml", &["fs1", "fs2"], 1, 1, YAML_COMMENTS),
     dev(
         "yaml.yaml",
         &["fs-1", "fs-2", "dl-1"],
         13,
         34,
-        "yaml-mode doesn't skip comments (its parse-sexp-ignore-comments is \
-         nil) and scans their text as code; noel skips comments everywhere",
+        YAML_COMMENTS,
     ),
 ];
 

@@ -37,7 +37,7 @@ pub enum IndentStrategy {
     /// The innermost enclosing bracket's line, plus the offset.
     Generic,
     /// A list of plausible columns that repeated `TAB` cycles through
-    /// (YAML, Python, Starlark).
+    /// (Python, Starlark).
     Cycling,
     /// `TAB` in a recipe inserts a tab; elsewhere, generic.
     Makefile,
@@ -394,11 +394,13 @@ pub static LANGUAGES: &[Language] = &[
         grammar: grammar!(tree_sitter_yaml),
         comment_start: Some("# "),
         comment_end: "",
-        indent: IndentStrategy::Cycling,
+        // yaml-ts-mode indents as `indent-relative` does.
+        indent: IndentStrategy::None,
         indent_offset: 2,
         tabs: false,
+        // No reindenting after RET, as `indent-relative` has it.
         electric: "",
-        symbol_chars: "_-+/<=>|$%",
+        symbol_chars: "+-/<=>_|",
         defuns: &[],
     },
     Language {

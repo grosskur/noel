@@ -23,7 +23,6 @@ guarded.py: A (class)/outer (def)/*function definition*@453 => outer (def)/*func
 guarded.py: A (class)/outer (def)/cond_inner (def)@476 => outer (def)/cond_inner (def)@476 -- python-mode puts a def with an indented def inside an if after a class into the class
 deep.py: A (class)/prop (def)/inner (def)@29 => A (class)/prop (def)/inner (def)/*function definition*@29 -- python-mode flattens a third level of nesting
 deep.py: A (class)/prop (def)/innermost (def)@50 => A (class)/prop (def)/inner (def)/innermost (def)@50 -- python-mode flattens a third level of nesting
-quotes.yaml: desc@106 => desc@106 && after_quote@121 && msg@136 && after_dq@146 && text@158 && literal@177 && not_inner@188 && second_doc@221 && last@290 -- yaml-mode takes the apostrophe in a plain scalar like the '90s for a string's start, which hides the keys after it
 quirks.c: POWER_OF_2@51 => - -- CC Mode takes a name after an opening parenthesis for a definition's
 quirks.c: sizeof@93 => - -- CC Mode takes the keyword sizeof after an opening parenthesis for a definition's name
 quirks.c: sizeof@121 => vroundup_ct@121 -- CC Mode takes the last name before a parenthesis, here the keyword sizeof; noel takes the first

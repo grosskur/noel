@@ -6,31 +6,30 @@ legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f
 # Deployment for the sync worker, with its config map and service.
 cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 ---
-ccc
 apiVersion: v1
-vvvvvvvvvv
+YYYYYYYYYY  ss
 kind: ConfigMap
-vvvv
+YYYY  sssssssss
 metadata:
-vvvvvvvv
+YYYYYYYY
   name: sync-worker-config
-  vvvv
+  YYYY  ssssssssssssssssss
   namespace: platform
-  vvvvvvvvv
+  YYYYYYYYY  ssssssss
   labels:
-  vvvvvv
+  YYYYYY
     app.kubernetes.io/name: sync-worker
-    vvvvvvvvvvvvvvvvvvvvvv
+    YYYYYYYYYYYYYYYYYYYYYY  sssssssssss
     app.kubernetes.io/part-of: "storage"
-    vvvvvvvvvvvvvvvvvvvvvvvvv  sssssssss
+    YYYYYYYYYYYYYYYYYYYYYYYYY  sssssssss
 data:
-vvvv
+YYYY
   LOG_LEVEL: info
-  vvvvvvvvv
+  YYYYYYYYY  ssss
   MAX_ATTEMPTS: "5"
-  vvvvvvvvvvvv  sss
+  YYYYYYYYYYYY  sss
   config.yaml: |
-  vvvvvvvvvvv  s
+  YYYYYYYYYYY  s
     queue:
 ssssssssss
       concurrency: 8
@@ -44,222 +43,223 @@ ssssssssssssssssssssssssssssssssssssssssssssss
       timeout: 30s
 ssssssssssssssssss
 ---
-ccc
 apiVersion: apps/v1
-vvvvvvvvvv
+YYYYYYYYYY  sssssss
 kind: Deployment
-vvvv
+YYYY  ssssssssss
 metadata:
-vvvvvvvv
+YYYYYYYY
   name: sync-worker
-  vvvv
+  YYYY  sssssssssss
   namespace: platform
-  vvvvvvvvv
+  YYYYYYYYY  ssssssss
   annotations:
-  vvvvvvvvvvv
+  YYYYYYYYYYY
     deploy.example.com/owner: 'team-storage'
-    vvvvvvvvvvvvvvvvvvvvvvvv  ssssssssssssss
+    YYYYYYYYYYYYYYYYYYYYYYYY  ssssssssssssss
     deploy.example.com/revision: "42"
-    vvvvvvvvvvvvvvvvvvvvvvvvvvv  ssss
+    YYYYYYYYYYYYYYYYYYYYYYYYYYY  ssss
 spec:
-vvvv
+YYYY
   replicas: 3
-  vvvvvvvv  n
+  YYYYYYYY  n
   revisionHistoryLimit: 5
-  vvvvvvvvvvvvvvvvvvvv  n
+  YYYYYYYYYYYYYYYYYYYY  n
   strategy:
-  vvvvvvvv
+  YYYYYYYY
     type: RollingUpdate
-    vvvv
+    YYYY  sssssssssssss
     rollingUpdate:
-    vvvvvvvvvvvvv
+    YYYYYYYYYYYYY
       maxSurge: 25%
-      vvvvvvvv
+      YYYYYYYY  sss
       maxUnavailable: 0
-      vvvvvvvvvvvvvv  n
+      YYYYYYYYYYYYYY  n
   selector:
-  vvvvvvvv
+  YYYYYYYY
     matchLabels: &labels
-    vvvvvvvvvvv  fffffff
+    YYYYYYYYYYY   tttttt
       app: sync-worker
-      vvv
+      YYY  sssssssssss
       tier: backend
-      vvvv
+      YYYY  sssssss
   template:
-  vvvvvvvv
+  YYYYYYYY
     metadata:
-    vvvvvvvv
+    YYYYYYYY
       labels: *labels
-      vvvvvv  fffffff
+      YYYYYY   tttttt
     spec:
-    vvvv
+    YYYY
       serviceAccountName: sync-worker
-      vvvvvvvvvvvvvvvvvv
+      YYYYYYYYYYYYYYYYYY  sssssssssss
       terminationGracePeriodSeconds: 60
-      vvvvvvvvvvvvvvvvvvvvvvvvvvvvv  nn
+      YYYYYYYYYYYYYYYYYYYYYYYYYYYYY  nn
       securityContext:
-      vvvvvvvvvvvvvvv
+      YYYYYYYYYYYYYYY
         runAsNonRoot: true
-        vvvvvvvvvvvv  CCCC
+        YYYYYYYYYYYY  CCCC
         runAsUser: 10001
-        vvvvvvvvv  nnnnn
+        YYYYYYYYY  nnnnn
         fsGroup: 10001
-        vvvvvvv  nnnnn
+        YYYYYYY  nnnnn
       containers:
-      vvvvvvvvvv
+      YYYYYYYYYY
         - name: worker
-          vvvv
+          YYYY  ssssss
           image: registry.example.com/storage/sync-worker:1.14.2
-          vvvvv
+          YYYYY  sssssssssssssssssssssssssssssssssssssssssssssss
           imagePullPolicy: IfNotPresent
-          vvvvvvvvvvvvvvv
+          YYYYYYYYYYYYYYY  ssssssssssss
           args: ["--config", "/etc/sync/config.yaml", "--metrics-port=9090"]
-          vvvv   ssssssssss  sssssssssssssssssssssss  sssssssssssssssssssss
+          YYYY   ssssssssss  sssssssssssssssssssssss  sssssssssssssssssssss
           env:
-          vvv
+          YYY
             - name: LOG_LEVEL
-              vvvv
+              YYYY  sssssssss
               valueFrom:
-              vvvvvvvvv
+              YYYYYYYYY
                 configMapKeyRef:
-                vvvvvvvvvvvvvvv
+                YYYYYYYYYYYYYYY
                   name: sync-worker-config
-                  vvvv
+                  YYYY  ssssssssssssssssss
                   key: LOG_LEVEL
-                  vvv
+                  YYY  sssssssss
             - name: GOMAXPROCS
-              vvvv
+              YYYY  ssssssssss
               value: "2"
-              vvvvv  sss
+              YYYYY  sss
             - name: ENABLE_TRACING
-              vvvv
+              YYYY  ssssssssssssss
               value: "false"
-              vvvvv  sssssss
+              YYYYY  sssssss
           ports:
-          vvvvv
+          YYYYY
             - name: metrics
-              vvvv
+              YYYY  sssssss
               containerPort: 9090
-              vvvvvvvvvvvvv  nnnn
+              YYYYYYYYYYYYY  nnnn
               protocol: TCP
-              vvvvvvvv
+              YYYYYYYY  sss
           resources:
-          vvvvvvvvv
+          YYYYYYYYY
             requests:
-            vvvvvvvv
+            YYYYYYYY
               cpu: 250m
-              vvv
+              YYY  ssss
               memory: 256Mi
-              vvvvvv
+              YYYYYY  sssss
             limits:
-            vvvvvv
+            YYYYYY
               cpu: "1"
-              vvv  sss
+              YYY  sss
               memory: 512Mi
-              vvvvvv
+              YYYYYY  sssss
           readinessProbe:
-          vvvvvvvvvvvvvv
+          YYYYYYYYYYYYYY
             httpGet:
-            vvvvvvv
+            YYYYYYY
               path: /healthz
-              vvvv
+              YYYY  ssssssss
               port: metrics
-              vvvv
+              YYYY  sssssss
             initialDelaySeconds: 5
-            vvvvvvvvvvvvvvvvvvv  n
+            YYYYYYYYYYYYYYYYYYY  n
             periodSeconds: 10
-            vvvvvvvvvvvvv  nn
+            YYYYYYYYYYYYY  nn
           livenessProbe:
-          vvvvvvvvvvvvv
+          YYYYYYYYYYYYY
             exec:
-            vvvv
+            YYYY
               command:
-              vvvvvvv
+              YYYYYYY
                 - /bin/sh
+                  sssssss
                 - -c
+                  ss
                 - test -f /tmp/alive && echo ok
+                  sssssssssssssssssssssssssssss
             failureThreshold: 3
-            vvvvvvvvvvvvvvvv  n
+            YYYYYYYYYYYYYYYY  n
           volumeMounts:
-          vvvvvvvvvvvv
+          YYYYYYYYYYYY
             - name: config
-              vvvv
+              YYYY  ssssss
               mountPath: /etc/sync
-              vvvvvvvvv
+              YYYYYYYYY  sssssssss
               readOnly: true
-              vvvvvvvv  CCCC
+              YYYYYYYY  CCCC
       volumes:
-      vvvvvvv
+      YYYYYYY
         - name: config
-          vvvv
+          YYYY  ssssss
           configMap:
-          vvvvvvvvv
+          YYYYYYYYY
             name: sync-worker-config
-            vvvv
+            YYYY  ssssssssssssssssss
             items:
-            vvvvv
+            YYYYY
               - key: config.yaml
-                vvv
+                YYY  sssssssssss
                 path: config.yaml
-                vvvv
+                YYYY  sssssssssss
       tolerations: []
-      vvvvvvvvvvv
+      YYYYYYYYYYY
       nodeSelector: {kubernetes.io/os: linux, pool: general}
-      vvvvvvvvvvvv   vvvvvvvvvvvvvvvv         vvvv
+      YYYYYYYYYYYY   YYYYYYYYYYYYYYYY  sssss  YYYY  sssssss
       affinity:
-      vvvvvvvv
+      YYYYYYYY
         podAntiAffinity:
-        vvvvvvvvvvvvvvv
+        YYYYYYYYYYYYYYY
           preferredDuringSchedulingIgnoredDuringExecution:
-          vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv
+          YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
             - weight: 100
-              vvvvvv  nnn
+              YYYYYY  nnn
               podAffinityTerm:
-              vvvvvvvvvvvvvvv
+              YYYYYYYYYYYYYYY
                 topologyKey: kubernetes.io/hostname
-                vvvvvvvvvvv
+                YYYYYYYYYYY  ssssssssssssssssssssss
                 labelSelector:
-                vvvvvvvvvvvvv
+                YYYYYYYYYYYYY
                   matchLabels:
-                  vvvvvvvvvvv
+                  YYYYYYYYYYY
                     app: sync-worker
-                    vvv
+                    YYY  sssssssssss
 ---
-ccc
 apiVersion: v1
-vvvvvvvvvv
+YYYYYYYYYY  ss
 kind: Service
-vvvv
+YYYY  sssssss
 metadata:
-vvvvvvvv
+YYYYYYYY
   name: sync-worker
-  vvvv
+  YYYY  sssssssssss
   namespace: platform
-  vvvvvvvvv
+  YYYYYYYYY  ssssssss
 spec:
-vvvv
+YYYY
   type: ClusterIP
-  vvvv
+  YYYY  sssssssss
   clusterIP: None
-  vvvvvvvvv
+  YYYYYYYYY  ssss
   selector:
-  vvvvvvvv
+  YYYYYYYY
     app: sync-worker
-    vvv
+    YYY  sssssssssss
   ports:
-  vvvvv
+  YYYYY
     - name: metrics
-      vvvv
+      YYYY  sssssss
       port: 9090
-      vvvv  nnnn
+      YYYY  nnnn
       targetPort: metrics
-      vvvvvvvvvv
+      YYYYYYYYYY  sssssss
   sessionAffinity: ~
-  vvvvvvvvvvvvvvv  C
+  YYYYYYYYYYYYYYY  C
   publishNotReadyAddresses: yes
-  vvvvvvvvvvvvvvvvvvvvvvvv  CCC
+  YYYYYYYYYYYYYYYYYYYYYYYY  sss
   description: >
-  vvvvvvvvvvv  s
+  YYYYYYYYYYY  s
     Headless service so that Prometheus can scrape
 ssssssssssssssssssssssssssssssssssssssssssssssssss
     every replica directly.

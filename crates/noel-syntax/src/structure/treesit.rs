@@ -23,6 +23,9 @@ pub struct Things {
     pub sexp_default: fn(Node) -> bool,
     /// Defuns, for `C-M-a`, `C-M-e` and `C-M-h`.
     pub defun: fn(Node) -> bool,
+    /// Whether `C-M-f` moves over lists too, or scans characters as in
+    /// the syntax-table modes (yaml-ts-mode's).
+    pub sexp_lists: bool,
 }
 
 fn never(_: Node) -> bool {
@@ -36,6 +39,7 @@ fn kind_in(n: Node, kinds: &[&str]) -> bool {
 const JSON: Things = Things {
     list: |n| kind_in(n, &["object", "array"]),
     sexp_default: never,
+    sexp_lists: true,
     defun: |n| kind_in(n, &["pair", "object"]),
 };
 
@@ -58,6 +62,7 @@ fn bracketed(n: Node) -> bool {
 const RUST: Things = Things {
     list: |n| bracketed(n) || kind_in(n, &["attribute_item", "inner_attribute_item"]),
     sexp_default: never,
+    sexp_lists: true,
     defun: |n| {
         kind_in(
             n,
@@ -69,6 +74,7 @@ const RUST: Things = Things {
 const GO: Things = Things {
     list: bracketed,
     sexp_default: never,
+    sexp_lists: true,
     defun: |n| {
         kind_in(
             n,
@@ -122,6 +128,7 @@ const TYPESCRIPT: Things = Things {
             )
     },
     sexp_default: never,
+    sexp_lists: true,
     defun: ts_defun,
 };
 
@@ -141,6 +148,7 @@ const JAVASCRIPT: Things = Things {
             )
     },
     sexp_default: never,
+    sexp_lists: true,
     // Every declaration of a variable, not only a function's.
     defun: |n| {
         kind_in(
@@ -156,6 +164,21 @@ const JAVASCRIPT: Things = Things {
     },
 };
 
+const YAML: Things = Things {
+    // Not a flow mapping, `{...}`.
+    list: |n| kind_in(n, &["flow_sequence", "block_mapping_pair"]),
+    sexp_default: never,
+    sexp_lists: false,
+    // A document's own keys, not the ones nested in them.
+    defun: |n| {
+        n.kind() == "block_mapping_pair"
+            && n.parent()
+                .and_then(|m| m.parent())
+                .and_then(|b| b.parent())
+                .is_some_and(|d| d.kind() == "document")
+    },
+};
+
 /// The kinds `lang`'s motion goes by, if it follows a tree-sitter mode.
 pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
     match lang? {
@@ -164,6 +187,7 @@ pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
         Lang::Go => Some(&GO),
         Lang::TypeScript | Lang::Tsx => Some(&TYPESCRIPT),
         Lang::JavaScript => Some(&JAVASCRIPT),
+        Lang::Yaml => Some(&YAML),
         _ => None,
     }
 }
@@ -364,6 +388,9 @@ impl<'a> Structure<'a> {
         sexp: bool,
     ) -> Option<Result<usize, ScanError>> {
         let (t, root) = self.things()?;
+        if sexp && !t.sexp_lists {
+            return None;
+        }
         let forward = n > 0;
         let mut p = pos;
         for _ in 0..n.unsigned_abs() {
@@ -481,8 +508,13 @@ impl<'a> Structure<'a> {
                 n = x.parent();
             }
             let list = n?;
-            let first = list.child(0)?.byte_range();
-            let last = list.child(list.child_count() - 1)?.byte_range();
+            let (first, last) = (list.child(0)?, list.child(list.child_count() - 1)?);
+            // Its ends are tokens, as brackets are, not the key and value
+            // of a YAML pair.
+            if first.is_named() || last.is_named() {
+                return None;
+            }
+            let (first, last) = (first.byte_range(), last.byte_range());
             let (here, there) = if pos == first.start {
                 (first, last)
             } else if pos == last.end {

@@ -101,10 +101,7 @@ pub fn indent_line(
             _ => generic::indent(&cx, generic::nesting_for(lang)),
         },
         IndentStrategy::Generic => generic::indent(&cx, generic::nesting_for(lang)),
-        IndentStrategy::Cycling => match lang {
-            Lang::Yaml => cycle::yaml(&cx),
-            _ => cycle::python(&cx),
-        },
+        IndentStrategy::Cycling => cycle::python(&cx),
         IndentStrategy::Makefile => make::indent(&cx),
         IndentStrategy::Justfile => just::indent(&cx),
     }

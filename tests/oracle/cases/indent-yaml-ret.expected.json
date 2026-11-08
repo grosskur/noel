@@ -1,7 +1,7 @@
 {
   "buffer": "a.yml",
-  "text": "a:\n  b:\n    c: 1\n    \n",
-  "point": 22,
+  "text": "a:\n  b:\n  c: 1\n  \n",
+  "point": 18,
   "mark": null,
   "mark_active": false,
   "modified": true,

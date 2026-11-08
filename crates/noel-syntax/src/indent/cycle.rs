@@ -1,7 +1,7 @@
 //! Cycling (design §15.5, strategy 3): where indentation is part of the
 //! syntax, several columns can be right, so a line gets a list of
 //! candidates, best first, that repeated `TAB` cycles through. The lists
-//! are the ones Emacs's `python-mode` and `yaml-mode` cycle through.
+//! are the ones Emacs's `python-mode` cycles through.
 //!
 //! Python and Starlark: the best column comes from the line before (one
 //! level in after a line ending in `:`, one level out after `return`,
@@ -308,122 +308,6 @@ fn inside_bracket_or_string(cx: &Cx, pos: usize) -> bool {
     false
 }
 
-pub(crate) fn yaml(cx: &Cx) -> Indentation {
-    if !cx.blank
-        && generic::inside(
-            cx,
-            &[
-                "block_scalar",
-                "plain_scalar",
-                "double_quote_scalar",
-                "single_quote_scalar",
-                "comment",
-            ],
-        )
-        .is_some()
-    {
-        return Indentation::Keep;
-    }
-    if !cx.blank && (cx.starts_with("---") || cx.starts_with("...")) {
-        return Indentation::Cycle(vec![0]);
-    }
-    let level = cx.opts.offset;
-    let Some(prev) = cx.prev_nonblank_line() else {
-        return Indentation::Cycle(vec![0]);
-    };
-    let text = cx
-        .text
-        .slice_string(cx.text.line_start(prev)..cx.text.line_end(prev));
-    let mut best = cx.line_indent(prev);
-    if opens_map(&text) {
-        best += level;
-    }
-    if opens_sequence_item(&text) {
-        best += level;
-    }
-    if opens_block_scalar(&text) {
-        best += level;
-    }
-    Indentation::Cycle(levels(best, level))
-}
-
-/// The line without a trailing comment (` #` outside quotes).
-fn strip_comment(line: &str) -> &str {
-    let mut quote = None;
-    let bytes = line.as_bytes();
-    for (i, &b) in bytes.iter().enumerate() {
-        match (quote, b) {
-            (None, b'"' | b'\'') => quote = Some(b),
-            (Some(q), _) if b == q => quote = None,
-            (None, b'#') if i == 0 || bytes[i - 1] == b' ' || bytes[i - 1] == b'\t' => {
-                return &line[..i];
-            }
-            _ => {}
-        }
-    }
-    line
-}
-
-/// A line ending with `key:`, optionally followed by an anchor, a tag or
-/// `{`: what follows is nested in it.
-fn opens_map(line: &str) -> bool {
-    let line = strip_comment(line).trim_end();
-    let mut rest = line;
-    // `key: &anchor`, `key: !tag`, `key: {`
-    if let Some((before, last)) = line.rsplit_once(' ')
-        && (last.starts_with('&') || last.starts_with('!') || last == "{")
-    {
-        rest = before.trim_end();
-    }
-    rest.ends_with(':') && !rest.trim_start().starts_with('#')
-}
-
-/// A sequence item that starts a mapping (`- key:` or `- key: value`), or
-/// a bare `-`: what follows lines up with the item's content.
-fn opens_sequence_item(line: &str) -> bool {
-    let line = strip_comment(line).trim_end();
-    let trimmed = line.trim_start();
-    let Some(mut item) = trimmed.strip_prefix('-') else {
-        return false;
-    };
-    if item.is_empty() {
-        return true;
-    }
-    if !item.starts_with(' ') {
-        return false;
-    }
-    // Nested items: `- - key:`.
-    loop {
-        item = item.trim_start();
-        match item.strip_prefix('-') {
-            Some(rest) if rest.is_empty() || rest.starts_with(' ') => item = rest,
-            _ => break,
-        }
-    }
-    if item.is_empty() {
-        return true;
-    }
-    match item.find(':') {
-        Some(i) => {
-            let after = &item[i + 1..];
-            !item[..i].contains(['{', '[', '"', '\''])
-                && (after.is_empty() || after.starts_with(' '))
-        }
-        None => false,
-    }
-}
-
-/// A line ending with a block scalar's `|` or `>`, with optional
-/// indicators: its text is nested in it.
-fn opens_block_scalar(line: &str) -> bool {
-    let line = strip_comment(line).trim_end();
-    let last = line.rsplit([' ', ':']).next().unwrap_or("");
-    let mut chars = last.chars();
-    matches!(chars.next(), Some('|' | '>'))
-        && chars.all(|c| c == '-' || c == '+' || c.is_ascii_digit())
-        && line.len() > last.len()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -434,24 +318,5 @@ mod tests {
         assert_eq!(levels(0, 4), vec![0]);
         assert_eq!(levels(5, 2), vec![5, 4, 2, 0]);
         assert_eq!(levels(6, 4), vec![6, 4, 0]);
-    }
-
-    #[test]
-    fn yaml_lines() {
-        assert!(opens_map("key:"));
-        assert!(opens_map("  key: # comment"));
-        assert!(opens_map("key: &anchor"));
-        assert!(!opens_map("key: value"));
-        assert!(!opens_map("url: http://x"));
-        assert!(opens_sequence_item("- key:"));
-        assert!(opens_sequence_item("- key: value"));
-        assert!(opens_sequence_item("-"));
-        assert!(!opens_sequence_item("- value"));
-        assert!(!opens_sequence_item("-1"));
-        assert!(opens_block_scalar("key: |"));
-        assert!(opens_block_scalar("key: >-"));
-        assert!(opens_block_scalar("- |2"));
-        assert!(!opens_block_scalar("key: a|b"));
-        assert!(!opens_block_scalar("|"));
     }
 }

@@ -57,7 +57,6 @@ affects editing."
      (setq-local tab-width 4)
      (setq-local indent-tabs-mode t)
      (setq-local go-ts-mode-indent-offset 4))
-    ('yaml-mode (define-key yaml-mode-map "\C-m" #'newline-and-indent))
     ('protobuf-mode
      (c-add-style "my-style" '((c-basic-offset . 2) (indent-tabs-mode . nil)) t))))
 
@@ -72,11 +71,10 @@ affects editing."
     ("BUILD\\'" . bazel-mode)
     ("\\.bazel\\'" . bazel-mode)
     ("\\.bzl\\'" . bazel-mode)
-    ("\\.yml\\'" . yaml-mode)
-    ("\\.yaml\\'" . yaml-mode)
     ("\\.proto\\'" . protobuf-mode)
     ("\\.tf\\(vars\\)?\\'" . terraform-mode)
     ;; The tree-sitter modes treesit-auto picks.
+    ("\\.ya?ml\\'" . yaml-ts-mode)
     ("\\.js\\'" . js-ts-mode)
     ("\\.ts\\'" . typescript-ts-mode)
     ("\\.tsx\\'" . tsx-ts-mode)

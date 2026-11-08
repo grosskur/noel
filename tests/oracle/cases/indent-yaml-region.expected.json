@@ -1,8 +1,8 @@
 {
   "buffer": "a.yml",
-  "text": "  a:\n    b: 1\n    c: 2\n    d:\n      e: 3\n",
+  "text": "a:\nb: 1\nc: 2\nd:\ne: 3\n",
   "point": 1,
-  "mark": 42,
+  "mark": 22,
   "mark_active": false,
   "modified": true,
   "kill_ring": [],

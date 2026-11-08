@@ -35,7 +35,7 @@ const FLOORS: &[(&str, f64)] = &[
     ("TaskList.tsx", 100.0),
     ("router.js", 100.0),
     ("ring.rs", 100.0),
-    ("deploy.yaml", 99.5),
+    ("deploy.yaml", 100.0),
     ("fixture.json", 100.0),
     ("schema.sql", 93.0),
     ("inventory.proto", 92.0),

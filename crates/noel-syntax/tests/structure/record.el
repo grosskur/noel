@@ -58,7 +58,7 @@
     ("python.py" python-mode (forward-sexp-function))
     ("c.c" c-mode)
     ("json.json" json-ts-mode)
-    ("yaml.yaml" yaml-mode)
+    ("yaml.yaml" yaml-ts-mode)
     ("toml.toml" conf-toml-mode)
     ("bash.sh" sh-mode (forward-sexp-function))
     ("text.txt" text-mode)

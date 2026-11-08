@@ -2,6 +2,6 @@
 --- file a.yml
 a:
   b:<point>
---- mode yaml-mode
+--- mode yaml-ts-mode
 --- keys
 RET c : SPC 1 RET

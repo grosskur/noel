@@ -330,6 +330,15 @@ fn json_key(s: &Structure, node: Node) -> Option<String> {
     Some(key.strip_suffix('"').unwrap_or(key).to_string())
 }
 
+/// YAML, as yaml-ts-mode indexes it: every key of a block mapping, nested
+/// as the mappings are, by its text as written.
+pub const YAML: &[Setting] = &[Setting {
+    title: None,
+    types: &["block_mapping_pair"],
+    keep: always,
+    name: |s, n| field(s, n, "key"),
+}];
+
 /// Dockerfiles, as dockerfile-ts-mode indexes them: a `Stage` menu with
 /// each `FROM`, named by its `AS` name or else its image.
 pub const DOCKERFILE: &[Setting] = &[Setting {

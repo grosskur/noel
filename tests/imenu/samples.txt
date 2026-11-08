@@ -20,8 +20,8 @@ crates/noel-syntax/tests/indent/samples/sample.sql sql-mode
 tests/highlight/samples/schema.sql sql-mode
 crates/noel-syntax/tests/indent/samples/sample.tf terraform-mode
 tests/highlight/samples/main.tf terraform-mode
-crates/noel-syntax/tests/indent/samples/sample.yaml yaml-mode
-tests/highlight/samples/deploy.yaml yaml-mode
+crates/noel-syntax/tests/indent/samples/sample.yaml yaml-ts-mode
+tests/highlight/samples/deploy.yaml yaml-ts-mode
 crates/noel-syntax/tests/indent/samples/sample.mk makefile-gmake-mode
 crates/noel-syntax/tests/indent/samples/sample.toml conf-toml-mode
 crates/noel-syntax/tests/indent/samples/sample.bzl python-ts-mode
@@ -56,7 +56,7 @@ tests/imenu/samples/items.rs rust-ts-mode
 tests/imenu/samples/spaces.rs rust-ts-mode
 tests/imenu/samples/guarded.py python-mode
 tests/imenu/samples/deep.py python-mode
-tests/imenu/samples/quotes.yaml yaml-mode
+tests/imenu/samples/quotes.yaml yaml-ts-mode
 tests/imenu/samples/quirks.c c-mode
 tests/imenu/samples/wide-params.c c-mode
 tests/imenu/samples/longparams.c c-mode

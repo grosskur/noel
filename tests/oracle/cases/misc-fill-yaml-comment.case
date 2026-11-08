@@ -4,6 +4,6 @@ a: 1
 # Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
 # Ut enim <point>ad minim veniam.
 b: 2
---- mode yaml-mode
+--- mode yaml-ts-mode
 --- keys
 M-q

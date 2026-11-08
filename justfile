@@ -396,7 +396,6 @@ sync-queries mode="write":
         "sql vendored:sql:queries/highlights.scm"
         "starlark tree-sitter-starlark:queries/highlights.scm"
         "toml tree-sitter-toml-ng:queries/highlights.scm"
-        "yaml tree-sitter-yaml:queries/highlights.scm"
     )
     meta=$(cargo metadata --format-version 1 --locked)
     crate_info() {

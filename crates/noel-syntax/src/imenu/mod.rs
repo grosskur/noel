@@ -14,7 +14,6 @@ mod sql;
 mod terraform;
 mod toml;
 mod treesit;
-mod yaml;
 
 use noel_text::Text;
 use tree_sitter::Tree;
@@ -77,7 +76,7 @@ pub fn index(lang: Option<Lang>, text: &Text, tree: Option<&Tree>, file: Option<
         Some(Lang::Starlark) => treesit::starlark(&s),
         Some(Lang::Sql) => sql::index(&s),
         Some(Lang::Terraform) => terraform::index(&s),
-        Some(Lang::Yaml) => yaml::index(&s),
+        Some(Lang::Yaml) => treesit::index(&s, treesit::YAML),
         Some(Lang::Make) => make::index(&s),
         Some(Lang::Toml) => toml::index(&s),
         Some(Lang::Diff) => diff::index(&s),

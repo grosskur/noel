@@ -162,7 +162,7 @@ fn lang_mode_command(l: noel_syntax::Lang) -> &'static str {
         TypeScript => "typescript-ts-mode",
         Tsx => "tsx-ts-mode",
         Rust => "rust-ts-mode",
-        Yaml => "yaml-mode",
+        Yaml => "yaml-ts-mode",
         Json => "json-ts-mode",
         Sql => "sql-mode",
         Proto => "protobuf-mode",
