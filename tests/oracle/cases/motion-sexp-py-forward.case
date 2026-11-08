@@ -9,6 +9,6 @@ def a(x):
 <point>class B:
     def m(self):
         return "q("
---- mode python-mode
+--- mode python-ts-mode
 --- keys
 C-M-f C-M-f

@@ -5,6 +5,6 @@ def f():
     Ut enim <point>ad minim veniam.
     """
     return 1
---- mode python-mode
+--- mode python-ts-mode
 --- keys
 M-q

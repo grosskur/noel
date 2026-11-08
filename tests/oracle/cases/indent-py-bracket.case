@@ -2,6 +2,6 @@
 --- file a.py
 x = f(a,
 <point>b)
---- mode python-mode
+--- mode python-ts-mode
 --- keys
 TAB

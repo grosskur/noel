@@ -3,18 +3,9 @@
 # REASON, where OLD is a line of Emacs's index as the imenu test writes it
 # (menu/name@position), and NEW its replacements, separated by " && ", or
 # "-" for none. With OLD written ^LINE, NEW goes before LINE instead.
-defs.py: Outer (class)/main (def)@517 => main (def)@517 -- python-mode nests by indentation alone, so a def indented in an `if` after a class is put in the class
 sample.mk: Macro Assignment/.c@98 => - -- make-mode takes the `.c` of a substitution reference like `$(SRCS:.c=.o)` for a variable assigned after a rule's colon
 rules.mk: Macro Assignment/FOO@195 => - -- make-mode takes a shell variable set in a recipe line for a make variable
 rules.mk: Macro Assignment/.c@417 => - -- make-mode takes the `.c` of a substitution reference like `$(SRCS:.c=.o)` for a variable assigned after a rule's colon
 rules.mk: Dependencies/  indented_rule@325 => Dependencies/indented_rule@325 -- make-mode keeps an indented rule's leading spaces in its name
 rules.mk: Dependencies/body@372 => - -- make-mode takes a line of a define for a rule
 rules.mk: Dependencies/vpath %.c src@438 => - -- make-mode takes a vpath line with a colon in its directories for a rule
-guarded.py: ^decorated (def)@192 => guarded (def)@82 && in_try (def)@120 -- python-mode leaves out a def in a top-level if or try before the first class
-guarded.py: A (class)/prop (def)@275 => A (class)/prop (def)/*function definition*@275 -- python-mode nests by indentation, which puts a function's inner defs beside it
-guarded.py: A (class)/inner (def)/*function definition*@295 => A (class)/prop (def)/inner (def)/*function definition*@295 -- python-mode nests by indentation, which puts a function's inner defs beside it
-guarded.py: A (class)/inner (def)/innermost (def)@316 => A (class)/prop (def)/inner (def)/innermost (def)@316 -- python-mode nests by indentation, which puts a function's inner defs beside it
-guarded.py: A (class)/outer (def)/*function definition*@453 => outer (def)/*function definition*@453 -- python-mode puts a def with an indented def inside an if after a class into the class
-guarded.py: A (class)/outer (def)/cond_inner (def)@476 => outer (def)/cond_inner (def)@476 -- python-mode puts a def with an indented def inside an if after a class into the class
-deep.py: A (class)/prop (def)/inner (def)@29 => A (class)/prop (def)/inner (def)/*function definition*@29 -- python-mode flattens a third level of nesting
-deep.py: A (class)/prop (def)/innermost (def)@50 => A (class)/prop (def)/inner (def)/innermost (def)@50 -- python-mode flattens a third level of nesting

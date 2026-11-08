@@ -6,7 +6,7 @@ crates/noel-syntax/tests/indent/samples/sample.go go-ts-mode
 tests/highlight/samples/cache.go go-ts-mode
 crates/noel-syntax/tests/indent/samples/sample.rs rust-ts-mode
 tests/highlight/samples/ring.rs rust-ts-mode
-crates/noel-syntax/tests/indent/samples/sample.py python-mode
+crates/noel-syntax/tests/indent/samples/sample.py python-ts-mode
 crates/noel-syntax/tests/indent/samples/sample.c c-ts-mode
 crates/noel-syntax/tests/indent/samples/sample.sh bash-ts-mode
 crates/noel-syntax/tests/indent/samples/sample.js js-ts-mode
@@ -27,7 +27,7 @@ crates/noel-syntax/tests/indent/samples/sample.toml toml-ts-mode
 crates/noel-syntax/tests/indent/samples/sample.bzl python-ts-mode
 tests/highlight/samples/BUILD.bazel python-ts-mode
 tests/highlight/samples/go.mod go-mod-ts-mode
-tests/imenu/samples/defs.py python-mode
+tests/imenu/samples/defs.py python-ts-mode
 tests/imenu/samples/types.go go-ts-mode
 tests/imenu/samples/defs.c c-ts-mode
 tests/imenu/samples/defs.js js-ts-mode
@@ -54,8 +54,8 @@ tests/imenu/samples/menu-first.js js-ts-mode
 tests/imenu/samples/declared.ts typescript-ts-mode
 tests/imenu/samples/items.rs rust-ts-mode
 tests/imenu/samples/spaces.rs rust-ts-mode
-tests/imenu/samples/guarded.py python-mode
-tests/imenu/samples/deep.py python-mode
+tests/imenu/samples/guarded.py python-ts-mode
+tests/imenu/samples/deep.py python-ts-mode
 tests/imenu/samples/quotes.yaml yaml-ts-mode
 tests/imenu/samples/quirks.c c-ts-mode
 tests/imenu/samples/wide-params.c c-ts-mode

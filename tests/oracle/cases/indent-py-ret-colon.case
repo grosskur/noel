@@ -1,6 +1,6 @@
 # RET after a colon indents a level
 --- file a.py
 def f(x):<point>
---- mode python-mode
+--- mode python-ts-mode
 --- keys
 RET r e t u r n SPC x RET

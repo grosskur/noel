@@ -171,7 +171,7 @@ fn lang_mode_command(l: noel_syntax::Lang) -> &'static str {
         Starlark => "bazel-mode",
         Bash => "bash-ts-mode",
         Make => "makefile-gmake-mode",
-        Python => "python-mode",
+        Python => "python-ts-mode",
         Markdown => "markdown-ts-mode",
         Toml => "toml-ts-mode",
         C => "c-ts-mode",

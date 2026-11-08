@@ -3,6 +3,6 @@
 <point>x = 1
 y = 2  # two
 z = compute(x, y)
---- mode python-mode
+--- mode python-ts-mode
 --- keys
 M-;

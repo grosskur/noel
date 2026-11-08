@@ -4,6 +4,6 @@ def f(x):
     if x:
         g()
         <point>
---- mode python-mode
+--- mode python-ts-mode
 --- keys
 e l s e :

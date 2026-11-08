@@ -10,6 +10,6 @@ def main():
 
 
 <point>main()
---- mode python-mode
+--- mode python-ts-mode
 --- keys
 M-g i

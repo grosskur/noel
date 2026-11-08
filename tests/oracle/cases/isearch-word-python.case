@@ -2,6 +2,6 @@
 # words, and matches
 --- file t.py
 # we don't stop
---- mode python-mode
+--- mode python-ts-mode
 --- keys
 M-s w don't RET

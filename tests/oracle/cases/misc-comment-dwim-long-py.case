@@ -1,6 +1,6 @@
 # M-; after code past comment-column puts the comment one space after
 --- file x.py
 <point>result = some_function_with_a_long_name(argument_one, argument_two)
---- mode python-mode
+--- mode python-ts-mode
 --- keys
 M-;

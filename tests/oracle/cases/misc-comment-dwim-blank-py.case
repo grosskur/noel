@@ -3,6 +3,6 @@
 x = 1
 <point>
 y = 2
---- mode python-mode
+--- mode python-ts-mode
 --- keys
 M-;

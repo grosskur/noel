@@ -1,6 +1,6 @@
 # M-f in python-mode, where _ isn't a word character
 --- file x.py
 <point>foo_bar $baz qux%1 it's done
---- mode python-mode
+--- mode python-ts-mode
 --- keys
 M-f M-f M-f M-f

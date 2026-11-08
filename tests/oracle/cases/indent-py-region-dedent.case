@@ -6,6 +6,6 @@ def f(x):
     z = 2
    w = 3
     return z
---- mode python-mode
+--- mode python-ts-mode
 --- keys
 C-x h C-M-\

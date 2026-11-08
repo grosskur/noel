@@ -3,6 +3,6 @@
 <point>x = 1
 y = 2  # two
 z = compute(x, y)
---- mode python-mode
+--- mode python-ts-mode
 --- keys
 M-x c o m m e n t - l i n e RET M-x c o m m e n t - l i n e RET

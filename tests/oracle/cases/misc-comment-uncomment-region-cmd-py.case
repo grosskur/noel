@@ -3,6 +3,6 @@
 <point>## x = 1
 #y = 2
 #  z = 3
---- mode python-mode
+--- mode python-ts-mode
 --- keys
 C-SPC M-> M-x u n c o m m e n t - r e g i o n RET

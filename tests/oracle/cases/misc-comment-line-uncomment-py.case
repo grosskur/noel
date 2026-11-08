@@ -2,6 +2,6 @@
 --- file x.py
 <point># x = 1
 y = 2
---- mode python-mode
+--- mode python-ts-mode
 --- keys
 M-x c o m m e n t - l i n e RET

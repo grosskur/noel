@@ -1,7 +1,7 @@
 {
   "buffer": "x.py",
   "text": "import os\n\ndef a(x):\n    return [x, (1, 2)]\n\n\nclass B:\n    def m(self):\n        return \"q(\"\n",
-  "point": 93,
+  "point": 92,
   "mark": null,
   "mark_active": false,
   "modified": false,

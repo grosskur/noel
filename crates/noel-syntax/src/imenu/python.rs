@@ -1,8 +1,8 @@
-//! Python, as python-mode indexes it: an item for each `def` and `class`,
-//! labeled `NAME (def)`, `NAME (async def)` or `NAME (class)`, at the start
-//! of its line. A definition with definitions inside is a submenu with the
-//! same label, whose first item, `*class definition*` or `*function
-//! definition*`, is the definition itself.
+//! Python, as python-ts-mode indexes it: an item for each `def` and
+//! `class`, labeled `NAME (def)` or `NAME (class)`, where it starts. A
+//! definition with definitions inside is a submenu labeled with `...`
+//! after, `NAME (class)...`, whose first item, `*class definition*` or
+//! `*function definition*`, is the definition itself.
 
 use tree_sitter::Node;
 
@@ -26,7 +26,7 @@ fn entries(s: &Structure, node: Node) -> Vec<Entry> {
             continue;
         };
         let label = format!("{name} ({kind})");
-        let pos = s.text.bol(child.start_byte());
+        let pos = child.start_byte();
         let inner = child
             .child_by_field_name("body")
             .map(|b| entries(s, b))
@@ -41,24 +41,17 @@ fn entries(s: &Structure, node: Node) -> Vec<Entry> {
             };
             let mut items = vec![Entry::Item(jump.to_string(), pos)];
             items.extend(inner);
-            out.push(Entry::Menu(label, items));
+            out.push(Entry::Menu(format!("{label}..."), items));
         }
     }
     out
 }
 
-/// The kind (`def`, `async def`, `class`) and name of a definition node.
+/// The kind (`def`, `class`) and name of a definition node.
 fn definition(s: &Structure, node: Node) -> Option<(&'static str, String)> {
     let kind = match node.kind() {
         "class_definition" => "class",
-        "function_definition" => {
-            let first = node.child(0)?;
-            if first.kind() == "async" {
-                "async def"
-            } else {
-                "def"
-            }
-        }
+        "function_definition" => "def",
         _ => return None,
     };
     let name = node.child_by_field_name("name")?;
