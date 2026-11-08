@@ -29,6 +29,7 @@ const SAMPLES: &[(&str, Lang)] = &[
     ("main.tf", Lang::Terraform),
     ("BUILD.bazel", Lang::Starlark),
     ("notes.md", Lang::Markdown),
+    ("fences.md", Lang::Markdown),
 ];
 
 /// The lowest agreement each sample may have, in percent, so tuning
@@ -49,9 +50,8 @@ const FLOORS: &[(&str, f64)] = &[
     ("inventory.proto", 100.0),
     ("main.tf", 98.0),
     ("BUILD.bazel", 99.0),
-    // All but the fenced shell code, which markdown-ts-mode fontifies in
-    // sh-mode.
-    ("notes.md", 95.5),
+    ("notes.md", 100.0),
+    ("fences.md", 100.0),
 ];
 
 fn dir() -> PathBuf {

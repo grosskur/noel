@@ -502,8 +502,8 @@ They are listed roughly in expected order of value.
     ropey's `metric_utf16`).
 - **Redisplay scroll optimization**: scroll regions for rows that moved
   (design §13.8). This matters over slow SSH connections.
-- **Language injections**: the code of Markdown's fenced blocks, in its
-  language as markdown-ts-mode fontifies it, and SQL in strings.
+- **Language injections**: SQL in strings. (Markdown's fenced code is
+  highlighted in its language, design §15.4.)
 - **markdown-ts-mode's commands**: `outline-minor-mode` with `TAB` cycling
   headings, promoting and demoting headings and list items, and its other
   `C-c` keys.

@@ -1228,10 +1228,22 @@ outer nodes first within one. It shows them merged as Emacs merges a
 face list, the first face's attributes over the next's, so an emphasis
 marker is italic and in `shadow`. A face with `:extend` on a
 newline fills the rest of its row, in any buffer.
-markdown-ts-mode also fontifies the code of a fenced block with a
-language in that language's mode, and has `outline-minor-mode` on, with
-`TAB` cycling headings; noel does neither yet, nor its own keys
-(`markdown-ts-promote`, `markdown-ts-emphasize` ...). Comments are HTML
+The code of a fenced block whose tag names a language is highlighted as
+that language, as markdown-ts-mode fontifies it in the language's
+tree-sitter mode: each block parsed on its own with the language's
+grammar, and shown with its query's faces and none of Markdown's. Tags
+are markdown-ts-mode's, ignoring case: a tree-sitter mode's name
+(`rust`, `python`, `typescript`) or its short names (`rs`, `py`, `ts`,
+`sh`, `yml`). Where markdown-ts-mode's features differ from the
+language's own mode's, noel follows them: YAML's and TOML's delimiters
+are in `font-lock-delimiter-face`, and a Python f-string is string
+throughout. A block in a block quote keeps the quote's face, as in
+Emacs. Tags whose Emacs mode is a conventional one (`diff`, `sql`,
+`makefile`, `elisp`) aren't highlighted; Emacs fontifies those with the
+mode's own rules.
+markdown-ts-mode also has `outline-minor-mode` on, with `TAB` cycling
+headings; noel doesn't yet, nor its own keys (`markdown-ts-promote`,
+`markdown-ts-emphasize` ...). Comments are HTML
 comments, and `M-g i` lists the ATX headings and the code blocks with a
 description after their language.
 

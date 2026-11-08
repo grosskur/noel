@@ -99,9 +99,12 @@
   (font-lock-ensure)
   (let ((mode major-mode) (runs nil) (seen nil) (pos (point-min)))
     (while (< pos (point-max))
-      (let* ((next (next-single-char-property-change
+      ;; Text properties only: an overlay's face isn't read, so its
+      ;; changes mustn't end a run either (markdown-ts-mode puts one in
+      ;; `markdown-ts-code-block', fixed-pitch, over a block's code).
+      (let* ((next (next-single-property-change
                     pos 'face nil (point-max)))
-             (next (min next (next-single-char-property-change
+             (next (min next (next-single-property-change
                               pos 'font-lock-face nil (point-max))))
              (face (noel-faces--first (or (get-text-property pos 'face)
                                            (get-text-property pos 'font-lock-face)))))

@@ -100,12 +100,23 @@ pub fn highlight(state: &SyntaxState, text: &Text, range: Range<usize>) -> Vec<S
     let Some(tree) = state.tree() else {
         return Vec::new();
     };
-    let q = highlight_query(state.lang());
+    highlight_tree(state.lang(), tree, text, range)
+}
+
+/// [`highlight`] for `tree`, a parse of `text` (or of a part of it, as
+/// Markdown's fenced code) in `lang`, which isn't Markdown.
+pub(crate) fn highlight_tree(
+    lang: crate::Lang,
+    tree: &Tree,
+    text: &Text,
+    range: Range<usize>,
+) -> Vec<Span> {
+    let q = highlight_query(lang);
     if q.ranks.is_some() {
         let range = range.start.min(text.len())..range.end.min(text.len());
         let mut apps = Vec::new();
         crate::ranked::collect(&q, tree, text, &range, &mut apps);
-        if state.lang() == crate::Lang::JavaScript {
+        if lang == crate::Lang::JavaScript {
             crate::ranked::collect_jsdoc(tree, text, &range, &mut apps);
         }
         return crate::ranked::spans(apps, &range, false);
