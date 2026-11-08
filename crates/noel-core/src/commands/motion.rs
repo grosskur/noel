@@ -605,8 +605,10 @@ fn start_of_paragraph_text(t: &Text, pos: usize) -> usize {
 }
 
 /// Matches the default `sentence-end` regexp at `pos`, returning the end
-/// of the match (including trailing whitespace).
-fn sentence_end_at(t: &Text, pos: usize) -> Option<usize> {
+/// of the match (including trailing whitespace). With `double`
+/// (`sentence-end-double-space`), a sentence ends at a line's end, or with
+/// two spaces or a tab after it; without, with one space or tab.
+fn sentence_end_at(t: &Text, pos: usize, double: bool) -> Option<usize> {
     let c = t.char_at(pos)?;
     let mut p;
     if matches!(c, '。' | '．' | '？' | '！') {
@@ -629,7 +631,9 @@ fn sentence_end_at(t: &Text, pos: usize) -> Option<usize> {
         let eol = |q: usize| matches!(t.char_at(q), None | Some('\n'));
         let c1 = t.char_at(p);
         if eol(p) {
-        } else if nb(c1) && eol(p + c1.unwrap().len_utf8()) {
+        } else if (!double || eol(p + c1.map_or(0, char::len_utf8))) && nb(c1) {
+            // One space: enough without `sentence-end-double-space`, else
+            // only at the line's end.
             p += c1.unwrap().len_utf8();
         } else if c1 == Some('\t') {
             p += 1;
@@ -651,7 +655,7 @@ fn sentence_end_at(t: &Text, pos: usize) -> Option<usize> {
     Some(p)
 }
 
-pub fn forward_sentence(t: &Text, mut pos: usize, mut arg: i64) -> usize {
+pub fn forward_sentence(t: &Text, mut pos: usize, mut arg: i64, double: bool) -> usize {
     while arg < 0 {
         let par_text_beg = start_of_paragraph_text(t, pos);
         let par_beg = t.bol(par_text_beg);
@@ -663,7 +667,7 @@ pub fn forward_sentence(t: &Text, mut pos: usize, mut arg: i64) -> usize {
         let mut matches_seen = 0;
         while q > par_beg {
             q = t.prev_char_pos(q);
-            if let Some(e) = sentence_end_at(t, q)
+            if let Some(e) = sentence_end_at(t, q, double)
                 && e <= pos
             {
                 matches_seen += 1;
@@ -681,7 +685,7 @@ pub fn forward_sentence(t: &Text, mut pos: usize, mut arg: i64) -> usize {
         let mut q = pos;
         let mut found = None;
         while q < par_end {
-            if let Some(e) = sentence_end_at(t, q)
+            if let Some(e) = sentence_end_at(t, q, double)
                 && e <= par_end.max(q)
             {
                 found = Some(e.min(par_end.max(e)));
@@ -704,13 +708,15 @@ pub fn forward_sentence(t: &Text, mut pos: usize, mut arg: i64) -> usize {
 }
 
 pub fn forward_sentence_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    let p = forward_sentence(&ed.cur().text, ed.point(), count(arg));
+    let double = ed.get::<s::SentenceEndDoubleSpace>();
+    let p = forward_sentence(&ed.cur().text, ed.point(), count(arg), double);
     ed.set_point(p);
     Ok(())
 }
 
 pub fn backward_sentence_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    let p = forward_sentence(&ed.cur().text, ed.point(), -count(arg));
+    let double = ed.get::<s::SentenceEndDoubleSpace>();
+    let p = forward_sentence(&ed.cur().text, ed.point(), -count(arg), double);
     ed.set_point(p);
     Ok(())
 }
@@ -917,10 +923,10 @@ mod tests {
     #[test]
     fn sentences() {
         let t = Text::from_str("One.  Two three.  Four\nfive.\n\nSix.");
-        assert_eq!(forward_sentence(&t, 0, 1), 4);
-        assert_eq!(forward_sentence(&t, 4, 1), 16);
-        assert_eq!(forward_sentence(&t, 16, 1), 28);
-        assert_eq!(forward_sentence(&t, 28, -1), 18);
-        assert_eq!(forward_sentence(&t, 18, -1), 6);
+        assert_eq!(forward_sentence(&t, 0, 1, true), 4);
+        assert_eq!(forward_sentence(&t, 4, 1, true), 16);
+        assert_eq!(forward_sentence(&t, 16, 1, true), 28);
+        assert_eq!(forward_sentence(&t, 28, -1, true), 18);
+        assert_eq!(forward_sentence(&t, 18, -1, true), 6);
     }
 }

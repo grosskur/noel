@@ -15,9 +15,5 @@
   "files": {
     "t.txt": "one\n"
   },
-  "minibuffer": {
-    "prompt": "Revert buffer from file <dir>/t.txt? (y or n) ",
-    "contents": "",
-    "point": 1
-  }
+  "minibuffer": null
 }

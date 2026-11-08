@@ -270,7 +270,7 @@ fn strs(l: &[&str]) -> Value {
 }
 
 define_settings! {
-    FillColumn: "fill-column", NAT, PerBuffer, Value::Int(76),
+    FillColumn: "fill-column", NAT, PerBuffer, Value::Int(70),
         "Column that filling (`M-q') wraps lines before.";
     TabWidth: "tab-width", Kind::Int { min: 1, max: 1000 }, PerBuffer, Value::Int(4),
         "Columns between tab stops, for showing tab characters.";
@@ -294,7 +294,7 @@ define_settings! {
         "Whether scrolling commands keep point on the same screen row.";
     NextScreenContextLines: "next-screen-context-lines", NAT, Global, Value::Int(2),
         "Lines of the old screen kept visible when scrolling by a screenful.";
-    ScrollErrorTopBottom: "scroll-error-top-bottom", Kind::Bool, Global, Value::Bool(false),
+    ScrollErrorTopBottom: "scroll-error-top-bottom", Kind::Bool, Global, Value::Bool(true),
         "Whether scrolling at the buffer's edge first moves point there instead of signaling an error.";
     HscrollMargin: "hscroll-margin", NAT, Global, Value::Int(5),
         "Columns kept between point and the window's side before scrolling horizontally.";
@@ -310,7 +310,7 @@ define_settings! {
         "Most entries the kill ring holds; older ones are dropped.";
     KillWholeLine: "kill-whole-line", Kind::Bool, Global, Value::Bool(false),
         "Whether `kill-line' at the start of a line kills its line break too.";
-    KillDoNotSaveDuplicates: "kill-do-not-save-duplicates", Kind::Bool, Global, Value::Bool(false),
+    KillDoNotSaveDuplicates: "kill-do-not-save-duplicates", Kind::Bool, Global, Value::Bool(true),
         "Whether a kill equal to the newest kill ring entry is left out.";
     MarkRingMax: "mark-ring-max", Kind::Int { min: 1, max: 1000 }, Global, Value::Int(16),
         "Most positions the mark ring holds.";
@@ -384,9 +384,9 @@ define_settings! {
         "Whether kills are copied to the system clipboard with OSC 52.";
     EchoKeystrokes: "echo-keystrokes", NAT, Global, Value::Int(1),
         "Seconds to wait before echoing an unfinished key sequence; 0 never echoes.";
-    UndoLimit: "undo-limit", NAT, Global, Value::Int(160_000),
+    UndoLimit: "undo-limit", NAT, Global, Value::Int(2_080_000),
         "Undo history kept beyond the newest change, in bytes, before trimming.";
-    UndoStrongLimit: "undo-strong-limit", NAT, Global, Value::Int(240_000),
+    UndoStrongLimit: "undo-strong-limit", NAT, Global, Value::Int(3_120_000),
         "Undo history never kept beyond this many bytes, except the newest change.";
     AmalgamatingUndoLimit: "amalgamating-undo-limit", NAT, Global, Value::Int(20),
         "Consecutive typed characters or deletions undone as one change.";
@@ -396,14 +396,14 @@ define_settings! {
         "Whether `C-n' and `C-p' move by screen lines rather than lines of text.";
     NextLineAddNewlines: "next-line-add-newlines", Kind::Bool, Global, Value::Bool(false),
         "Whether `C-n' at the end of the buffer adds a line.";
-    SentenceEndDoubleSpace: "sentence-end-double-space", Kind::Bool, Global, Value::Bool(true),
+    SentenceEndDoubleSpace: "sentence-end-double-space", Kind::Bool, Global, Value::Bool(false),
         "Whether a sentence ends only at punctuation followed by two spaces.";
     CompletionIgnoredExtensions: "completion-ignored-extensions", Kind::StrList, Global,
         strs(&[".o", "~", ".bin", ".lbin", ".so", ".a", ".ln", ".blg", ".bbl", ".elc", ".lof", ".glo", ".idx", ".lot", ".svn/", ".hg/", ".git/", ".bzr/", "CVS/", "_darcs/", "_MTN/", ".fmt", ".tfm", ".class", ".fas", ".lib", ".mem", ".x86f", ".sparcf", ".dfsl", ".pfsl", ".d64fsl", ".p64fsl", ".lx64fsl", ".lx32fsl", ".dx64fsl", ".dx32fsl", ".fx64fsl", ".fx32fsl", ".sx64fsl", ".sx32fsl", ".wx64fsl", ".wx32fsl", ".fasl", ".ufsl", ".fsl", ".dxl", ".lo", ".la", ".gmo", ".mo", ".toc", ".aux", ".cp", ".fn", ".ky", ".pg", ".tp", ".vr", ".cps", ".fns", ".kys", ".pgs", ".tps", ".vrs", ".pyc", ".pyo"]),
         "File name endings that completion skips when other files match.";
     CompletionAutoHelp: "completion-auto-help", Kind::Bool, Global, Value::Bool(true),
         "Whether completion that can't go further shows the possible completions.";
-    HistoryLength: "history-length", NAT, Global, Value::Int(100),
+    HistoryLength: "history-length", NAT, Global, Value::Int(300),
         "Most entries kept in each minibuffer history.";
     MinibufferMessageTimeout: "minibuffer-message-timeout", NAT, Global, Value::Int(2),
         "Seconds a message shows after the minibuffer input.";
@@ -419,7 +419,7 @@ define_settings! {
         "Line length beyond which redisplay takes shortcuts and highlighting is turned off.";
     SyntaxMaxFileSize: "syntax-max-file-size", NAT, Global, Value::Int(5_000_000),
         "Files larger than this many bytes are not parsed or highlighted.";
-    RevertWithoutQuery: "revert-without-query", Kind::StrList, Global, Value::StrList(Vec::new()),
+    RevertWithoutQuery: "revert-without-query", Kind::StrList, Global, Value::StrList(vec![".".to_string()]),
         "File name patterns that `revert-buffer' rereads without asking.";
     SaveInterprogramPasteBeforeKill: "save-interprogram-paste-before-kill", Kind::Bool, Global, Value::Bool(false),
         "Whether the clipboard's text is saved in the kill ring before a kill replaces it.";
@@ -429,7 +429,7 @@ define_settings! {
         "Whether a buffer's auto-save file is deleted when the buffer is saved.";
     EnableRecursiveMinibuffers: "enable-recursive-minibuffers", Kind::Bool, Global, Value::Bool(false),
         "Whether a command may use the minibuffer while it is already active.";
-    BlinkMatchingParen: "blink-matching-paren", Kind::Bool, Global, Value::Bool(true),
+    BlinkMatchingParen: "blink-matching-paren", Kind::Bool, Global, Value::Bool(false),
         "Whether typing a closing bracket shows the bracket it matches.";
 }
 
@@ -663,8 +663,8 @@ mod tests {
         let mut s = Settings::new(4);
         let mut local = LocalSettings::default();
         let id = SettingId::FillColumn;
-        assert_eq!(s.lookup(id, Some(&local), None).0, &Value::Int(76));
-        s.user.insert(id, Value::Int(70));
+        assert_eq!(s.lookup(id, Some(&local), None).0, &Value::Int(70));
+        s.user.insert(id, Value::Int(72));
         assert_eq!(s.lookup(id, Some(&local), Some("go")).1, Source::UserConfig);
         s.user_language
             .entry("go".into())

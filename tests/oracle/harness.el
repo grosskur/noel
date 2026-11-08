@@ -268,7 +268,9 @@ Each word is parsed on its own: given a whole sequence that starts with
   ;; Toggling a global minor mode interactively loads cus-start, which in
   ;; batch prints notes about built-in variables this build lacks.
   (let ((inhibit-message t))
-    (require 'cus-start)))
+    (require 'cus-start))
+  ;; The author's current config, over the settings above.
+  (author-settings))
 
 ;;;; Messages
 

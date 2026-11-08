@@ -1955,12 +1955,12 @@ fn count_words_in(t: &Text, start: usize, end: usize, punct: &str) -> usize {
     }
 }
 
-fn count_sentences(t: &Text, start: usize, end: usize) -> usize {
+fn count_sentences(t: &Text, start: usize, end: usize, double: bool) -> usize {
     let sub = Text::from_str(&t.slice_string(start..end));
     let mut n = 0;
     let mut prev = 0;
     loop {
-        let next = motion::forward_sentence(&sub, prev, 1);
+        let next = motion::forward_sentence(&sub, prev, 1, double);
         if next == prev {
             break;
         }
@@ -1987,7 +1987,7 @@ fn plural(n: usize, word: &str) -> String {
 fn count_words_format(ed: &Editor, what: &str, start: usize, end: usize) -> String {
     let t = &ed.cur().text;
     let lines = count_lines(t, start, end);
-    let sentences = count_sentences(t, start, end);
+    let sentences = count_sentences(t, start, end, ed.get::<s::SentenceEndDoubleSpace>());
     let words = count_words_in(t, start, end, ed.word_punct());
     let chars = t.char_index(end) - t.char_index(start);
     format!(

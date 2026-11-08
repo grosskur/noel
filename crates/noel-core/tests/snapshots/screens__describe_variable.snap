@@ -1,6 +1,5 @@
 ---
 source: crates/noel-core/tests/screens.rs
-assertion_line: 39
 expression: "screen(notes(), \"C-h v fill-column RET\")"
 ---
 Some notes.
@@ -17,7 +16,7 @@ Some notes.
 -UU-:--- F1  notes.txt      All (1,0)      (Text) <time>
 fill-column is a variable defined in ‘noel’.
 
-Its value is 76
+Its value is 70
 It comes from the built-in default.
 
   Automatically becomes buffer-local when set.

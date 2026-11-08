@@ -1,6 +1,6 @@
 {
   "buffer": "main.go",
-  "text": "package main\n\n// First paragraph is short.\n//\n// Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod\n// tempor incididunt ut labore et dolore magna aliqua.\n//\n// Third.\nvar x = 1\n",
+  "text": "package main\n\n// First paragraph is short.\n//\n// Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do\n// eiusmod tempor incididunt ut labore et dolore magna aliqua.\n//\n// Third.\nvar x = 1\n",
   "point": 50,
   "mark": null,
   "mark_active": false,

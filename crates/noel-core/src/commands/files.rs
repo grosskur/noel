@@ -623,7 +623,19 @@ fn revert(ed: &mut Editor, ignore_auto: bool, noconfirm: bool) -> CmdResult {
             "Buffer does not seem to be associated with any file",
         ));
     };
-    if !noconfirm {
+    // An unmodified buffer whose file `revert-without-query` matches
+    // (every one, as the author has it) reverts without asking.
+    let quiet = !ed.buf(b).is_modified() && auto.is_none() && {
+        let name = path.to_string_lossy().into_owned();
+        let t = noel_text::Text::from_str(&name);
+        ed.get::<crate::settings::s::RevertWithoutQuery>()
+            .iter()
+            .any(|re| {
+                noel_text::Regex::new(re, false)
+                    .is_ok_and(|r| t.search_forward(&r, 0, t.len()).is_some())
+            })
+    };
+    if !noconfirm && !quiet {
         let q = if ed.buf(b).is_modified() {
             format!("Discard edits and reread from {}?", path.display())
         } else {

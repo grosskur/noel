@@ -20,9 +20,9 @@ line 39
 line 40
 
 
--UU-:--- F1  long.txt       Bot (23,0)     (Text) <time>
-End of buffer
---- cursor 0 2
+-UU-:--- F1  long.txt       Bot (41,0)     (Text) <time>
+
+--- cursor 0 20
 --- attrs
 22 0-12 fg=7 bg=236
 22 13-24 fg=7 bg=236 bold

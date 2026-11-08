@@ -1,7 +1,7 @@
 {
   "buffer": "a.js",
-  "text": "function f() {\n  // Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod\n  // tempor incididunt ut labore et dolore magna aliqua.  Ut enim ad minim\n  // veniam.\n  return 1;\n}\n",
-  "point": 159,
+  "text": "function f() {\n  // Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do\n  // eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut\n  // enim ad minim veniam.\n  return 1;\n}\n",
+  "point": 163,
   "mark": null,
   "mark_active": false,
   "modified": true,

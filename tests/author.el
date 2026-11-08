@@ -94,6 +94,21 @@ affects editing."
     (when mode
       (author-enable-mode mode))))
 
+(defun author-settings ()
+  "Set what the author's config sets that affects editing, over the
+recorders' own settings, which model an older config. It's
+minimal-emacs.d's init.el with the author's post-init.el."
+  (setq-default fill-column 70)
+  (setq sentence-end-double-space nil
+        kill-do-not-save-duplicates t
+        history-length 300
+        undo-limit 2080000
+        undo-strong-limit 3120000
+        undo-outer-limit 312000000
+        blink-matching-paren nil
+        revert-without-query '(".")
+        scroll-error-top-bottom t))
+
 (provide 'author)
 
 ;;; author.el ends here

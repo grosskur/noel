@@ -81,6 +81,8 @@
   (xterm-mouse-mode -1))
 (setq frame-background-mode 'dark)
 (mapc #'frame-set-background-mode (frame-list))
+;; The author's current config, over the settings above.
+(author-settings)
 
 ;;; Visit the case's file.
 

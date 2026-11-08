@@ -1,7 +1,7 @@
 {
   "buffer": "t.txt",
-  "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod\ntempor incididunt ut labore et dolore magna aliqua.  Ut enim ad minim\nveniam, quis nostrud.\n\nNext paragraph.\n",
-  "point": 137,
+  "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do\neiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad\nminim veniam, quis nostrud.\n\nNext paragraph.\n",
+  "point": 136,
   "mark": null,
   "mark_active": false,
   "modified": true,

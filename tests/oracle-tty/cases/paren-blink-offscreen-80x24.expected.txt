@@ -21,11 +21,10 @@
 
 
 -UU-:**- F1  notes.txt      Bot (32,1)     (Text) <time>
-Matches f(
+
 --- cursor 1 19
 --- attrs
 19 0-0 bg=68
 22 0-12 fg=7 bg=236
 22 13-24 fg=7 bg=236 bold
 22 25-79 fg=7 bg=236
-23 0-7 fg=249

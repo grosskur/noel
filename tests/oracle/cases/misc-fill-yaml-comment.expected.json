@@ -1,7 +1,7 @@
 {
   "buffer": "a.yml",
-  "text": "a: 1\n# Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod\n# tempor incididunt ut labore et dolore magna aliqua.  Ut enim ad minim\n# veniam.\nb: 2\n",
-  "point": 143,
+  "text": "a: 1\n# Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do\n# eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim\n# ad minim veniam.\nb: 2\n",
+  "point": 144,
   "mark": null,
   "mark_active": false,
   "modified": true,

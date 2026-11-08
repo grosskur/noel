@@ -74,7 +74,7 @@ fn settings_come_from_the_nearest_file_above() {
     )
     .unwrap();
     visit(&mut h, "a/b/other.txt", "x\n");
-    assert_eq!(h.ed.get::<s::FillColumn>(), 76);
+    assert_eq!(h.ed.get::<s::FillColumn>(), 70);
     assert_eq!(h.ed.get::<s::TabWidth>(), 3);
     // Settings set at runtime still win.
     h.type_keys("C-u 3 0 C-x f");
@@ -224,7 +224,7 @@ fn problems_go_to_warnings_once() {
             .starts_with(&format!("Warning (noel): {}: ", project_file(&h).display()))
     );
     visit(&mut h, "y.txt", "y\n");
-    assert_eq!(h.ed.get::<s::FillColumn>(), 76);
+    assert_eq!(h.ed.get::<s::FillColumn>(), 70);
 }
 
 #[test]

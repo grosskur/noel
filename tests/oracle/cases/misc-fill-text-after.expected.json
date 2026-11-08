@@ -1,6 +1,6 @@
 {
   "buffer": "t.txt",
-  "text": "First.\n\nLorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod\ntempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam.\n",
+  "text": "First.\n\nLorem ipsum dolor sit amet, consectetur adipiscing elit, sed do\neiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad\nminim veniam.\n",
   "point": 8,
   "mark": null,
   "mark_active": false,
