@@ -1,5 +1,5 @@
-# C-u M-! with a command ending in & takes the argument for a buffer name
-# and fails
+# C-u M-! with a command ending in & fails: an asynchronous command's
+# output can't go in the current buffer
 --- file t.txt
 abc
 --- keys

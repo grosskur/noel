@@ -314,27 +314,15 @@ fn strip_ampersand(command: &str) -> Option<&str> {
 fn run_shell_command(ed: &mut Editor, command: &str, arg: PrefixArg) -> CmdResult {
     match (strip_ampersand(command), arg.is_none()) {
         (Some(c), true) => start_async(ed, c),
-        // Emacs takes the prefix argument for the name of the output
-        // buffer here, which it isn't.
-        (Some(_), false) => Err(CmdError::user(format!(
-            "Wrong type argument: stringp, {}",
-            lisp_prefix_arg(arg)
-        ))),
+        // The prefix argument asks for the output in the current buffer.
+        (Some(_), false) => Err(CmdError::user(
+            "Asynchronous shell commands cannot output to current buffer",
+        )),
         (None, false) => insert_at_point(ed, command),
         (None, true) => {
             let pt = ed.point();
             output_to_buffer(ed, pt..pt, command)
         }
-    }
-}
-
-/// The raw prefix argument as Lisp prints it: `(4)`, `2`, `-`.
-fn lisp_prefix_arg(arg: PrefixArg) -> String {
-    match arg {
-        PrefixArg::None => "nil".to_string(),
-        PrefixArg::Raw(n) => format!("({n})"),
-        PrefixArg::Minus => "-".to_string(),
-        PrefixArg::Num(n) => n.to_string(),
     }
 }
 
