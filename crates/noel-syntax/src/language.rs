@@ -481,7 +481,8 @@ pub static LANGUAGES: &[Language] = &[
         indent: IndentStrategy::Rules,
         indent_offset: 4,
         tabs: false,
-        electric: "\n}",
+        electric: "\n{}():;,#",
+        // rust-mode's, which structure motion still follows.
         symbol_chars: "_$=",
         defuns: &[
             // The items rust-mode's `rust-top-item-beg-re` finds.

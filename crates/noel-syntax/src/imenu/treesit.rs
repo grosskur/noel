@@ -172,6 +172,62 @@ fn top_level(node: Node) -> bool {
     true
 }
 
+/// Rust, as rust-ts-mode indexes it: modules, enums, impls, type
+/// aliases, structs and functions, methods among them, each kind in a
+/// menu of its own.
+pub const RUST: &[Setting] = &[
+    Setting {
+        title: Some("Module"),
+        types: &["mod_item"],
+        keep: always,
+        name: name_field,
+    },
+    Setting {
+        title: Some("Enum"),
+        types: &["enum_item"],
+        keep: always,
+        name: name_field,
+    },
+    Setting {
+        title: Some("Impl"),
+        types: &["impl_item"],
+        keep: always,
+        name: rust_impl_name,
+    },
+    Setting {
+        title: Some("Type"),
+        types: &["type_item"],
+        keep: always,
+        name: name_field,
+    },
+    Setting {
+        title: Some("Struct"),
+        types: &["struct_item"],
+        keep: always,
+        name: name_field,
+    },
+    Setting {
+        title: Some("Fn"),
+        types: &["function_item"],
+        keep: always,
+        name: name_field,
+    },
+];
+
+fn name_field(s: &Structure, node: Node) -> Option<String> {
+    field(s, node, "name")
+}
+
+/// An impl's type, after the trait and `for` if it has one: `Foo<'a>`,
+/// `fmt::Display for Y`.
+fn rust_impl_name(s: &Structure, node: Node) -> Option<String> {
+    let ty = field(s, node, "type")?;
+    match field(s, node, "trait") {
+        Some(t) => Some(format!("{t} for {ty}")),
+        None => Some(ty),
+    }
+}
+
 /// JSON, as json-ts-mode indexes it: every key, at the top, nested as the
 /// objects are.
 pub const JSON: &[Setting] = &[Setting {

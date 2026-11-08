@@ -1,231 +1,100 @@
-;; Highlight queries for rust, vendored by `just sync-queries`.
-;; noel's edits are in highlights.patch next to this file.
+;; Highlight query for Rust, noel's own, written against tree-sitter-rust's
+;; node types to give the faces the oracle Emacs's rust-ts-mode shows
+;; (tests/highlight/emacs/ring.rs.json). Captures are ranked
+;; (crates/noel-syntax/src/ranked.rs): a character shows the face of the
+;; lowest rank over it.
+;;
+;; - r1: comments and attributes, over everything in them.
+;; - r2: escapes in strings.
+;; - r3: strings and characters.
+;; - r4: the names that declarations and patterns introduce, and the
+;;   standard library's macros.
+;; - r5: everything else: keywords, types, paths, literals.
 
-;; From tree-sitter-rust 0.24.2, queries/highlights.scm.
+;; Comments, doc comments in the doc face (the first pattern for a node
+;; wins within a rank).
+(line_comment (doc_comment)) @r1.font-lock-doc-face
+(block_comment (doc_comment)) @r1.font-lock-doc-face
+(line_comment) @r1.font-lock-comment-face.chomp
+(block_comment) @r1.font-lock-comment-face
 
-; Identifiers
+[(attribute_item) (inner_attribute_item)] @r1.font-lock-preprocessor-face
 
-(type_identifier) @type
-(primitive_type) @type.builtin
-(field_identifier) @property
+;; Strings and characters.
+(string_literal (escape_sequence) @r2.font-lock-escape-face)
+[(string_literal) (raw_string_literal) (char_literal)] @r3.font-lock-string-face
 
-; Identifier conventions
+;; Functions, fields and enum variants where they are declared.
+(function_item name: (identifier) @r4.font-lock-function-name-face)
+(function_signature_item name: (identifier) @r4.font-lock-function-name-face)
+(field_declaration name: (field_identifier) @r4.font-lock-property-name-face)
+(enum_variant name: (identifier) @r4.font-lock-type-face)
 
-; noel: capitalized names are types or enum variants, as rust-mode shows
-; them, and all-caps names are constants. (The later pattern wins, and
-; upstream's constant pattern had a stray quote.)
-((identifier) @type
- (#match? @type "^[A-Z]"))
+;; Names that start with a capital letter, as types, enum variants and
+;; constants are written, even in patterns.
+((identifier) @r4.font-lock-type-face (#match? @r4.font-lock-type-face "^[A-Z]"))
 
-((identifier) @constant
- (#match? @constant "^[A-Z][A-Z\\d_]+$"))
+;; But not the name a path ends with where it is called or imported.
+(call_expression function: (scoped_identifier name: (identifier) @r4.nil))
+(use_declaration argument: (scoped_identifier name: (identifier) @r4.nil))
+(use_as_clause path: (scoped_identifier name: (identifier) @r4.nil))
 
-; noel: module names, as rust-mode shows them.
-(scoped_identifier
-  path: (identifier) @module)
-(scoped_identifier
-  path: (scoped_identifier
-    name: (identifier) @module))
-(scoped_type_identifier
-  path: (identifier) @module)
-(scoped_type_identifier
-  path: (scoped_identifier
-    name: (identifier) @module))
-(scoped_use_list
-  path: (identifier) @module)
-(scoped_use_list
-  path: (scoped_identifier
-    name: (identifier) @module))
-(mod_item
-  name: (identifier) @module)
+;; Variables where patterns bind them: in let, parameters, closures, for,
+;; if let and match arms (their guards too), and the variable an
+;; assignment changes.
+(let_declaration pattern: (identifier) @r4.font-lock-variable-name-face)
+(parameter pattern: (identifier) @r4.font-lock-variable-name-face)
+(closure_parameters (identifier) @r4.font-lock-variable-name-face)
+(closure_parameters (parameter pattern: (identifier) @r4.font-lock-variable-name-face))
+(for_expression pattern: (identifier) @r4.font-lock-variable-name-face)
+(let_condition pattern: (_ (identifier) @r4.font-lock-variable-name-face))
+(match_pattern (identifier) @r4.font-lock-variable-name-face)
+(match_pattern (_ (identifier) @r4.font-lock-variable-name-face))
+(match_pattern condition: (_ (identifier) @r4.font-lock-variable-name-face))
+(tuple_pattern (identifier) @r4.font-lock-variable-name-face)
+(slice_pattern (identifier) @r4.font-lock-variable-name-face)
+(tuple_struct_pattern (identifier) @r4.font-lock-variable-name-face)
+(reference_pattern (identifier) @r4.font-lock-variable-name-face)
+(mut_pattern (identifier) @r4.font-lock-variable-name-face)
+(struct_pattern (field_pattern (shorthand_field_identifier) @r4.font-lock-variable-name-face))
+(assignment_expression left: (_) @r4.font-lock-variable-name-face.identifiers)
+(compound_assignment_expr left: (_) @r4.font-lock-variable-name-face.identifiers)
 
-; Assume that uppercase names in paths are types
-((scoped_identifier
-  path: (identifier) @type)
- (#match? @type "^[A-Z]"))
-((scoped_identifier
-  path: (scoped_identifier
-    name: (identifier) @type))
- (#match? @type "^[A-Z]"))
-((scoped_type_identifier
-  path: (identifier) @type)
- (#match? @type "^[A-Z]"))
-((scoped_type_identifier
-  path: (scoped_identifier
-    name: (identifier) @type))
- (#match? @type "^[A-Z]"))
+;; Macros: the standard library's by name, and a macro_rules! definition
+;; with its metavariables.
+((macro_invocation macro: (identifier) @r4.font-lock-builtin-face)
+ (#any-of? @r4.font-lock-builtin-face
+   "assert" "assert_eq" "assert_ne" "cfg" "column" "compile_error" "concat"
+   "dbg" "debug_assert" "debug_assert_eq" "debug_assert_ne" "env" "eprint"
+   "eprintln" "file" "format" "format_args" "include" "include_bytes"
+   "include_str" "line" "matches" "module_path" "option_env" "panic" "print"
+   "println" "stringify" "thread_local" "todo" "unimplemented" "unreachable"
+   "vec" "write" "writeln"))
+(macro_definition "macro_rules!" @r4.font-lock-constant-face)
+(macro_definition name: (identifier) @r4.font-lock-preprocessor-face)
+(token_binding_pattern name: (metavariable) @r4.font-lock-variable-name-face)
+(fragment_specifier) @r4.font-lock-type-face
 
-; noel: no pattern for constructors in struct patterns, which have no
-; face here; they are types, as in rust-mode.
+;; Types.
+[(type_identifier) (primitive_type)] @r5.font-lock-type-face
 
-; Function calls
+;; Paths: their modules, and the names they end with.
+(scoped_identifier path: (identifier) @r5.font-lock-constant-face)
+(scoped_identifier name: (identifier) @r5.font-lock-constant-face)
+(scoped_type_identifier path: (identifier) @r5.font-lock-constant-face)
+(scoped_use_list path: (identifier) @r5.font-lock-constant-face)
+(use_wildcard (identifier) @r5.font-lock-constant-face)
+(mod_item name: (identifier) @r5.font-lock-constant-face)
 
-; noel: calls, which rust-mode leaves alone, are function.call.
+;; Literals.
+[(integer_literal) (float_literal)] @r5.font-lock-number-face
+(boolean_literal) @r5.font-lock-constant-face
 
-(call_expression
-  function: (identifier) @function.call)
-(call_expression
-  function: (field_expression
-    field: (field_identifier) @function.method.call))
-(call_expression
-  function: (scoped_identifier
-    "::"
-    name: (identifier) @function.call))
-
-(generic_function
-  function: (identifier) @function.call)
-(generic_function
-  function: (scoped_identifier
-    name: (identifier) @function.call))
-(generic_function
-  function: (field_expression
-    field: (field_identifier) @function.method.call))
-
-; noel: `Some(x)` and `PushError::TooLong(x)` construct enum variants.
-((call_expression
-  function: (identifier) @type)
- (#match? @type "^[A-Z]"))
-((call_expression
-  function: (scoped_identifier
-    name: (identifier) @type))
- (#match? @type "^[A-Z]"))
-
-(macro_invocation
-  macro: (identifier) @function.macro
-  "!" @function.macro)
-
-; Function definitions
-
-(function_item (identifier) @function)
-(function_signature_item (identifier) @function)
-
-; noel: names where they are declared, as rust-mode shows them.
-
-(let_declaration
-  pattern: (identifier) @variable.definition)
-(let_declaration
-  pattern: (tuple_pattern
-    (identifier) @variable.definition))
-(for_expression
-  pattern: (identifier) @variable.definition)
-(const_item
-  name: (identifier) @variable.definition)
-(static_item
-  name: (identifier) @variable.definition)
-(field_declaration
-  name: (field_identifier) @variable.definition)
-(enum_variant
-  name: (identifier) @type)
-
-(line_comment) @comment
-(block_comment) @comment
-
-(line_comment (doc_comment)) @comment.documentation
-(block_comment (doc_comment)) @comment.documentation
-
-"(" @punctuation.bracket
-")" @punctuation.bracket
-"[" @punctuation.bracket
-"]" @punctuation.bracket
-"{" @punctuation.bracket
-"}" @punctuation.bracket
-
-(type_arguments
-  "<" @punctuation.bracket
-  ">" @punctuation.bracket)
-(type_parameters
-  "<" @punctuation.bracket
-  ">" @punctuation.bracket)
-
-"::" @punctuation.delimiter
-":" @punctuation.delimiter
-"." @punctuation.delimiter
-"," @punctuation.delimiter
-";" @punctuation.delimiter
-
-(parameter (identifier) @variable.parameter)
-
-; noel: rust-mode shows lifetimes as variable names.
-(lifetime (identifier) @variable.parameter)
-
-"as" @keyword
-"async" @keyword
-"await" @keyword
-"break" @keyword
-"const" @keyword
-"continue" @keyword
-"default" @keyword
-"dyn" @keyword
-"else" @keyword
-"enum" @keyword
-"extern" @keyword
-"fn" @keyword
-"for" @keyword
-"gen" @keyword
-"if" @keyword
-"impl" @keyword
-"in" @keyword
-"let" @keyword
-"loop" @keyword
-"macro_rules!" @keyword
-"match" @keyword
-"mod" @keyword
-"move" @keyword
-"pub" @keyword
-"raw" @keyword
-"ref" @keyword
-"return" @keyword
-"static" @keyword
-"struct" @keyword
-"trait" @keyword
-"type" @keyword
-"union" @keyword
-"unsafe" @keyword
-"use" @keyword
-"where" @keyword
-"while" @keyword
-"yield" @keyword
-(crate) @keyword
-(mutable_specifier) @keyword
-(use_list (self) @keyword)
-(scoped_use_list (self) @keyword)
-(scoped_identifier (self) @keyword)
-(super) @keyword
-
-; noel: `self`, `true` and `false` are keywords and numbers have no face,
-; as in rust-mode.
-(self) @keyword
-
-(char_literal) @string
-(string_literal) @string
-(raw_string_literal) @string
-
-(boolean_literal) @keyword
-(integer_literal) @number
-(float_literal) @number
-
-(escape_sequence) @escape
-
-(attribute_item) @attribute
-(inner_attribute_item) @attribute
-
-; noel: an attribute is all one face, as in rust-mode, so the names in
-; it are attributes too.
-(attribute
-  (token_tree
-    (identifier) @attribute))
-(attribute
-  (token_tree
-    (token_tree
-      (identifier) @attribute)))
-
-; noel: a macro call in another macro's arguments, which are only
-; tokens.
-(token_tree
-  (identifier) @function.macro
-  .
-  "!" @function.macro)
-
-"*" @operator
-"&" @operator
-"'" @operator
+;; Keywords.
+[
+  "as" "async" "await" "break" "const" "continue" "dyn" "else" "enum"
+  "extern" "fn" "for" "if" "impl" "in" "let" "loop" "match" "mod" "move"
+  "pub" "ref" "return" "static" "struct" "trait" "type" "union" "unsafe"
+  "use" "where" "while"
+  (crate) (self) (super) (mutable_specifier)
+] @r5.font-lock-keyword-face

@@ -400,7 +400,7 @@ fn python_dedenters() {
     ));
     let text2 = Text::from_str("if x:\n    y\nelsewhere = {a::\n");
     assert!(!electric(Lang::Python, &text2, text2.len() - 1, ':'));
-    assert!(electric(Lang::Rust, &text, after, '}') && !electric(Lang::Rust, &text, after, ')'));
+    assert!(electric(Lang::Rust, &text, after, '}') && !electric(Lang::Rust, &text, after, ']'));
     // The block an `else` closes is the deepest one not indented more.
     let src = "for a in b:\n    if x:\n        y\n    else:\n        z\nelse:\n";
     let tree = common::parse(Lang::Python, src);

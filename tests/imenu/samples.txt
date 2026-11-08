@@ -4,8 +4,8 @@
 # PATH MODE
 crates/noel-syntax/tests/indent/samples/sample.go go-mode
 tests/highlight/samples/cache.go go-mode
-crates/noel-syntax/tests/indent/samples/sample.rs rust-mode
-tests/highlight/samples/ring.rs rust-mode
+crates/noel-syntax/tests/indent/samples/sample.rs rust-ts-mode
+tests/highlight/samples/ring.rs rust-ts-mode
 crates/noel-syntax/tests/indent/samples/sample.py python-mode
 crates/noel-syntax/tests/indent/samples/sample.c c-mode
 crates/noel-syntax/tests/indent/samples/sample.sh sh-mode
@@ -52,8 +52,8 @@ tests/imenu/samples/functions.js js-mode
 tests/imenu/samples/prototype-order.js js-mode
 tests/imenu/samples/menu-first.js js-mode
 tests/imenu/samples/declared.ts typescript-ts-mode
-tests/imenu/samples/items.rs rust-mode
-tests/imenu/samples/spaces.rs rust-mode
+tests/imenu/samples/items.rs rust-ts-mode
+tests/imenu/samples/spaces.rs rust-ts-mode
 tests/imenu/samples/guarded.py python-mode
 tests/imenu/samples/deep.py python-mode
 tests/imenu/samples/quotes.yaml yaml-mode

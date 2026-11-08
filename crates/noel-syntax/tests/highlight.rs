@@ -32,7 +32,7 @@ const FLOORS: &[(&str, f64)] = &[
     ("cache.go", 97.0),
     ("queue.ts", 92.0),
     ("TaskList.tsx", 90.0),
-    ("ring.rs", 97.0),
+    ("ring.rs", 100.0),
     ("deploy.yaml", 99.5),
     ("fixture.json", 100.0),
     ("schema.sql", 93.0),

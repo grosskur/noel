@@ -209,14 +209,18 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
     let syntax: Vec<(std::ops::Range<usize>, Face)> = match &ed.buf(b).syntax {
         Some(st) => {
             let text = &ed.buf(b).text;
+            let treesit = ed.buf(b).mode.treesit();
             noel_syntax::highlight(st, text, visible.clone())
                 .into_iter()
                 .map(|sp| {
                     // A line comment's face covers its newline, as the
                     // author's syntax-table modes fontify it, so the cell
-                    // after the comment shows it too.
+                    // after the comment shows it too. Tree-sitter modes'
+                    // queries say where their faces end.
                     let mut r = sp.range;
-                    if sp.face.starts_with("font-lock-comment") && text.char_at(r.end) == Some('\n')
+                    if !treesit
+                        && sp.face.starts_with("font-lock-comment")
+                        && text.char_at(r.end) == Some('\n')
                     {
                         r.end += 1;
                     }

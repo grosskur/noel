@@ -1,4 +1,4 @@
-# A Rust file in rust-mode, highlighted
+# A Rust file in rust-ts-mode, highlighted
 --- file main.rs
 use std::collections::HashMap;
 
@@ -12,7 +12,7 @@ pub fn count(text: &str) -> HashMap<String, usize> {
 }
 
 const LIMIT: u32 = 10; // max
---- mode rust-mode
+--- mode rust-ts-mode
 --- keys
 
 --- size 80x24

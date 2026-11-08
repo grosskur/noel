@@ -76,8 +76,8 @@ affects editing."
     ("\\.yaml\\'" . yaml-mode)
     ("\\.proto\\'" . protobuf-mode)
     ("\\.tf\\(vars\\)?\\'" . terraform-mode)
-    ("\\.rs\\'" . rust-mode)
     ;; The tree-sitter modes treesit-auto picks.
+    ("\\.rs\\'" . rust-ts-mode)
     ("\\.json\\'" . json-ts-mode))
   "The file names the author's modes take, before Emacs's own.")
 

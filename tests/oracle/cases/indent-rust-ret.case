@@ -2,6 +2,6 @@
 --- file main.rs
 fn main() {<point>
 }
---- mode rust-mode
+--- mode rust-ts-mode
 --- keys
 RET l e t SPC x SPC = SPC 1 ; RET i f SPC x SPC { RET y ( ) ; RET }

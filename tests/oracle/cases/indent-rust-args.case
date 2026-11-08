@@ -6,6 +6,6 @@ fn f() {
         b,
     );
 }
---- mode rust-mode
+--- mode rust-ts-mode
 --- keys
 TAB

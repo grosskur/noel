@@ -96,6 +96,8 @@ enum Narrow {
     /// The closing sequence of `#`s of a heading's text: the last run of
     /// them before trailing spaces and tabs, after a space or at the start.
     Closing,
+    /// Each `identifier` node in it, itself included.
+    Identifiers,
 }
 
 /// What a capture name says: `rRANK.FACE[.RANGE]`.
@@ -113,6 +115,7 @@ pub(crate) fn parse_rule(name: &str) -> Option<Rule> {
     let face = FONT_LOCK_FACES
         .iter()
         .chain(MARKDOWN_FACES)
+        .chain([&NIL])
         .find(|f| **f == name)?;
     let narrow = match parts.next() {
         None => Narrow::Whole,
@@ -121,6 +124,7 @@ pub(crate) fn parse_rule(name: &str) -> Option<Rule> {
         Some("first") => Narrow::First,
         Some("skipblank") => Narrow::SkipBlank,
         Some("closing") => Narrow::Closing,
+        Some("identifiers") => Narrow::Identifiers,
         Some(_) => return None,
     };
     parts
@@ -128,6 +132,10 @@ pub(crate) fn parse_rule(name: &str) -> Option<Rule> {
         .is_none()
         .then_some(Rule { rank, face, narrow })
 }
+
+/// The face that claims a character for no face, so that none of a
+/// higher rank shows there.
+pub const NIL: &str = "nil";
 
 /// A face to put on a range, at its place in the order of the rules.
 pub(crate) struct Application {
@@ -148,6 +156,9 @@ pub(crate) fn spans(mut apps: Vec<Application>, range: &Range<usize>, lists: boo
     for a in apps {
         let r =
             a.range.start.max(range.start) - range.start..a.range.end.min(range.end) - range.start;
+        if lists && a.face == NIL {
+            continue;
+        }
         for list in faces.get_mut(r).into_iter().flatten() {
             if !list.contains(&a.face) && (lists || list.is_empty()) {
                 list.push(a.face);
@@ -156,7 +167,7 @@ pub(crate) fn spans(mut apps: Vec<Application>, range: &Range<usize>, lists: boo
     }
     let mut spans: Vec<Span> = Vec::new();
     for (i, list) in faces.into_iter().enumerate() {
-        let Some((&face, under)) = list.split_first() else {
+        let Some((&face, under)) = list.split_first().filter(|(f, _)| **f != NIL) else {
             continue;
         };
         let pos = range.start + i;
@@ -201,20 +212,33 @@ pub(crate) fn collect(
         let Some(rule) = rules[c.index as usize] else {
             continue;
         };
-        let node = c.node.byte_range();
-        out.push(Application {
-            rank: rule.rank,
-            order: (node.start, std::cmp::Reverse(node.end), m.pattern_index),
-            range: narrow(text, node, rule.narrow),
-            face: rule.face,
-        });
+        let mut push = |node: Range<usize>| {
+            out.push(Application {
+                rank: rule.rank,
+                order: (node.start, std::cmp::Reverse(node.end), m.pattern_index),
+                range: narrow(text, node, rule.narrow),
+                face: rule.face,
+            })
+        };
+        if rule.narrow == Narrow::Identifiers {
+            let mut stack = vec![c.node];
+            while let Some(n) = stack.pop() {
+                if n.kind() == "identifier" {
+                    push(n.byte_range());
+                }
+                let mut w = n.walk();
+                stack.extend(n.children(&mut w));
+            }
+        } else {
+            push(c.node.byte_range());
+        }
     }
 }
 
 fn narrow(text: &Text, r: Range<usize>, how: Narrow) -> Range<usize> {
     let first_len = |p: usize| text.char_at(p).map_or(0, char::len_utf8);
     match how {
-        Narrow::Whole => r,
+        Narrow::Whole | Narrow::Identifiers => r,
         Narrow::Chomp if r.end > r.start && text.char_before(r.end) == Some('\n') => {
             r.start..r.end - 1
         }

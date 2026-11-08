@@ -1,1 +1,1 @@
-{"file":"spaces.rs","mode":"rust-mode","index":[{"name":"Fn","items":[{"name":"split","pos":4},{"name":"a ","pos":54},{"name":"nbsp","pos":65},{"name":"ff","pos":78}]},{"name":"Struct","items":[{"name":"S","pos":42}]}]}
+{"file":"spaces.rs","mode":"rust-ts-mode","index":[{"name":"Impl","items":[{"name":"Foo","pos":18}]},{"name":"Struct","items":[{"name":"S","pos":42}]},{"name":"Fn","items":[{"name":"split","pos":0},{"name":"bar","pos":30},{"name":"a","pos":54},{"name":"nbsp","pos":65},{"name":"ff","pos":78}]}]}

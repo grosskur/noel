@@ -3,6 +3,6 @@
 /// Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
 /// Ut enim <point>ad minim veniam.
 fn f() {}
---- mode rust-mode
+--- mode rust-ts-mode
 --- keys
 M-q

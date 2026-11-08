@@ -10,6 +10,6 @@ _ => {
 }
 }
 }
---- mode rust-mode
+--- mode rust-ts-mode
 --- keys
 C-x h C-M-\

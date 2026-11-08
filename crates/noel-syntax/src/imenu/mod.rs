@@ -11,7 +11,6 @@ mod go;
 mod js;
 mod make;
 mod python;
-mod rust;
 mod shell;
 mod sql;
 mod terraform;
@@ -67,7 +66,7 @@ pub fn index(lang: Option<Lang>, text: &Text, tree: Option<&Tree>, file: Option<
     let s = Structure::new(text, tree, lang);
     let mut entries = match lang {
         Some(Lang::Go) => go::index(&s),
-        Some(Lang::Rust) => rust::index(&s),
+        Some(Lang::Rust) => treesit::index(&s, treesit::RUST),
         Some(Lang::Bash) => shell::index(&s, file),
         Some(Lang::Python) => python::index(&s),
         Some(Lang::C) => c::index(&s),

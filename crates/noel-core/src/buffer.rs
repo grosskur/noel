@@ -92,6 +92,13 @@ impl Mode {
     }
 
     /// The mode whose command is `name` (`python-mode`), for oracle cases.
+    /// Whether the mode stands in for one of Emacs's tree-sitter modes,
+    /// whose indentation, structure motion and the like come from
+    /// treesit rather than the mode's own code.
+    pub fn treesit(self) -> bool {
+        self.command().ends_with("-ts-mode")
+    }
+
     pub fn from_command(name: &str) -> Option<Mode> {
         if name == "text-mode" {
             return Some(Mode::Text);
@@ -154,7 +161,7 @@ fn lang_mode_command(l: noel_syntax::Lang) -> &'static str {
     match l {
         Go => "go-mode",
         TypeScript | Tsx => "typescript-mode",
-        Rust => "rust-mode",
+        Rust => "rust-ts-mode",
         Yaml => "yaml-mode",
         Json => "json-ts-mode",
         Sql => "sql-mode",

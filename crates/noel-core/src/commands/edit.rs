@@ -1078,9 +1078,12 @@ pub fn indent_region(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 
 /// What `indent-region` reports when done: CC Mode's progress message,
 /// `indent-region-line-by-line`'s, or none for python-mode's
-/// `indent-region-function`.
+/// `indent-region-function` and treesit's.
 fn indent_region_message(ed: &mut Editor) {
     use noel_syntax::Lang;
+    if ed.cur().mode.treesit() {
+        return;
+    }
     match ed.cur().mode.lang() {
         Some(Lang::Python) => {}
         Some(Lang::C | Lang::Proto) => ed.message("Indenting region... done"),
