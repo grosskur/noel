@@ -301,8 +301,11 @@ _emacs-grammars: _tree-sitter-cli
     }
     build typescript "$(crate_dir tree-sitter-typescript)/typescript/src"
     build tsx "$(crate_dir tree-sitter-typescript)/tsx/src"
-    build json "$(crate_dir tree-sitter-json)/src"
-    build python "$(crate_dir tree-sitter-python)/src"
+    for c in go rust yaml json proto bash python c javascript; do
+        build "$c" "$(crate_dir "tree-sitter-$c")/src"
+    done
+    build toml "$(crate_dir tree-sitter-toml-ng)/src"
+    build gomod crates/noel-syntax/grammars/gomod/src
     build dockerfile crates/noel-syntax/grammars/dockerfile/src
     md=$(crate_dir tree-sitter-md)
     build markdown "$md/tree-sitter-markdown/src"
@@ -328,6 +331,16 @@ imenu-dumps: _oracle-emacs _emacs-grammars
         fi
         echo "$out: $mode"
     done
+
+# Record the structure motion of the author's modes for the samples in
+# crates/noel-syntax/tests/structure, which the structure tests compare
+# noel with (design §15.6).
+structure-dumps: _oracle-emacs _emacs-grammars
+    #!/usr/bin/env bash
+    set -euo pipefail
+    export LANG=C.UTF-8 LC_ALL=C.UTF-8
+    export NOEL_EMACS_GRAMMARS=$PWD/target/tools/emacs-grammars
+    {{ oracle_emacs }} -Q --batch -l crates/noel-syntax/tests/structure/record.el
 
 # pglast, whose libpg_query is Postgres's own parser, for sql-referee.
 pglast := "8.7"

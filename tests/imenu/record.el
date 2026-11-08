@@ -18,10 +18,8 @@
 (require 'json)
 (require 'imenu)
 
-(add-to-list 'load-path (expand-file-name "~/.emacs.d/lisp"))
-(add-to-list 'load-path (expand-file-name "~/.emacs.d/lisp/rust-mode"))
-(when-let* ((dir (getenv "NOEL_EMACS_GRAMMARS")))
-  (setq treesit-extra-load-path (list dir)))
+;; The author's modes, and the grammars for Emacs's tree-sitter ones.
+(load (expand-file-name "../author.el" (file-name-directory load-file-name)) nil t)
 (setq-default indent-tabs-mode nil)
 
 (defun record--entry (entry)
@@ -40,14 +38,7 @@
                  (mode . ,(symbol-name mode)))))
   (setq command-line-args-left nil)
   (find-file file)
-  (unless (fboundp mode)
-    (require (or (alist-get mode '((go-dot-mod-mode . go-mode)))
-                 (intern (replace-regexp-in-string "-mode\\'" ""
-                                                   (symbol-name mode))))
-             nil t))
-  (unless (fboundp mode)
-    (require mode))
-  (funcall mode)
+  (author-enable-mode mode)
   ;; As in an interactive Emacs that has shown the whole buffer:
   ;; make-mode's index skips colons font-lock gave a face.
   (let ((noninteractive nil))

@@ -38,10 +38,8 @@
 
 (require 'subr-x)
 
-;; Tree-sitter grammars for the oracle Emacs's own modes, such as
-;; markdown-ts-mode, which `just oracle' builds.
-(when-let* ((dir (getenv "NOEL_EMACS_GRAMMARS")))
-  (setq treesit-extra-load-path (list dir)))
+;; The author's modes, and the grammars for Emacs's tree-sitter ones.
+(load (expand-file-name "../author.el" (file-name-directory load-file-name)) nil t)
 
 (defconst harness--emacs-revision
   (with-temp-buffer
@@ -206,36 +204,6 @@ and :keys."
         :mark (plist-get harness--parse :mark)
         :mode (plist-get harness--parse :mode)
         :keys (string-join (reverse (plist-get harness--parse :keys)) " ")))
-
-(defvar harness--mode-features '((go-dot-mod-mode . go-mode))
-  "Modes defined in a file not named after them.")
-
-(defun harness--enable-mode (mode)
-  "Turn on major MODE, loading the author's modes from ~/.emacs.d/lisp."
-  (unless (fboundp mode)
-    (add-to-list 'load-path (expand-file-name "~/.emacs.d/lisp"))
-    (add-to-list 'load-path (expand-file-name "~/.emacs.d/lisp/rust-mode"))
-    ;; Some of the author's modes have no lexical-binding cookie, which
-    ;; Emacs 31 warns about in a *Warnings* buffer the case would record.
-    (let ((warning-inhibit-types '((files missing-lexbind-cookie))))
-      (require (or (alist-get mode harness--mode-features)
-                   (intern (replace-regexp-in-string "-mode\\'" "" (symbol-name mode))))
-               nil t)
-      (unless (fboundp mode)
-        (require mode))))
-  (funcall mode)
-  (harness--author-mode-hook mode))
-
-(defun harness--author-mode-hook (mode)
-  "Do what the author's init.el hooks do in MODE, where it affects editing."
-  (pcase mode
-    ('typescript-mode (setq typescript-indent-level 2))
-    ('yaml-mode (define-key yaml-mode-map "\C-m" #'newline-and-indent))
-    ('protobuf-mode
-     (c-add-style "my-style" '((c-basic-offset . 2) (indent-tabs-mode . nil)) t))
-    ('json-mode
-     (setq-local js-indent-level 2)
-     (setq tab-width 2))))
 
 (defun harness--parse-keys (keys)
   "The events for KEYS, in `kbd' notation.
@@ -772,7 +740,7 @@ loop (an unfinished key sequence or an unanswered prompt), in: %s"
       (when files
         (find-file (expand-file-name (car (car files)) harness--dir))
         (when-let* ((mode (plist-get case :mode)))
-          (harness--enable-mode (intern mode)))
+          (author-enable-mode (intern mode)))
         (let ((point (plist-get case :point))
               (mark (plist-get case :mark)))
           (goto-char (if point (1+ point) (point-min)))

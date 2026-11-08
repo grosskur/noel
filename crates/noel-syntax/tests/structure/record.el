@@ -37,12 +37,10 @@
   (error "record.el needs Emacs %s, not %s"
          record--emacs-revision emacs-repository-version))
 
-(add-to-list 'load-path (expand-file-name "~/.emacs.d/lisp"))
-(add-to-list 'load-path (expand-file-name "~/.emacs.d/lisp/rust-mode"))
-(autoload 'go-mode "go-mode" nil t)
-(autoload 'rust-mode "rust-mode" nil t)
-(autoload 'typescript-mode "typescript-mode" nil t)
-(autoload 'yaml-mode "yaml-mode" nil t)
+;; The author's modes, and the grammars for Emacs's tree-sitter ones.
+(load (expand-file-name "../../../../tests/author.el"
+                        (file-name-directory (or load-file-name buffer-file-name)))
+      nil t)
 
 (defconst record--dir
   (file-name-directory (or load-file-name buffer-file-name)))
@@ -143,7 +141,7 @@ position or `_', and `,1' for a mismatch.  This is the search that
         (lines nil))
     (with-temp-buffer
       (insert-file-contents (expand-file-name file record--dir))
-      (funcall mode)
+      (author-enable-mode mode)
       (dolist (l locals)
         (set (make-local-variable (if (consp l) (car l) l))
              (if (consp l) (cadr l) nil)))

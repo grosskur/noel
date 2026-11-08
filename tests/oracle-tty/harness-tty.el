@@ -23,8 +23,7 @@
 
 ;;; Keep the run self-contained and deterministic.
 
-(when-let* ((dir (getenv "NOEL_EMACS_GRAMMARS")))
-  (setq treesit-extra-load-path (list dir)))
+(load (expand-file-name "../author.el" (file-name-directory load-file-name)) nil t)
 
 ;; Redefining `yes-or-no-p' below would otherwise compile a native-code
 ;; trampoline into ~/.emacs.d/eln-cache, i.e. into the case directory.
@@ -85,17 +84,6 @@
 
 ;;; Visit the case's file.
 
-(defun harness--author-mode-hook (mode)
-  "Do what the author's init.el hooks do in MODE, where it affects editing."
-  (pcase mode
-    ('typescript-mode (setq typescript-indent-level 2))
-    ('yaml-mode (define-key yaml-mode-map "\C-m" #'newline-and-indent))
-    ('protobuf-mode
-     (c-add-style "my-style" '((c-basic-offset . 2) (indent-tabs-mode . nil)) t))
-    ('json-mode
-     (setq-local js-indent-level 2)
-     (setq tab-width 2))))
-
 (let ((file (getenv "NOEL_ORACLE_FILE"))
       (point (getenv "NOEL_ORACLE_POINT"))
       (mark (getenv "NOEL_ORACLE_MARK"))
@@ -103,21 +91,7 @@
   (when (and file (not (string-empty-p file)))
     (find-file file)
     (when (and mode (not (string-empty-p mode)))
-      (let ((m (intern mode)))
-        (unless (fboundp m)
-          (let ((lisp (getenv "NOEL_ORACLE_LISP")))
-            (when lisp
-              (add-to-list 'load-path lisp)
-              (add-to-list 'load-path (expand-file-name "rust-mode" lisp))))
-          ;; As in tests/oracle/harness.el: no *Warnings* window for the
-          ;; author's modes without a lexical-binding cookie.
-          (let ((warning-inhibit-types '((files missing-lexbind-cookie))))
-            (require (or (alist-get m '((go-dot-mod-mode . go-mode)))
-                         (intern (replace-regexp-in-string "-mode\\'" "" mode)))
-                     nil t)
-            (unless (fboundp m) (require m))))
-        (funcall m)
-        (harness--author-mode-hook m)))
+      (author-enable-mode (intern mode)))
     (delete-other-windows)
     (when (and mark (not (string-empty-p mark)))
       (set-mark (string-to-number mark))

@@ -1,0 +1,95 @@
+;;; author.el --- the author's major modes, for noel's recorders -*- lexical-binding: t -*-
+
+;; Test tooling only; nothing here is part of noel. The recorders
+;; (tests/oracle/harness.el, tests/oracle-tty/harness-tty.el,
+;; tests/highlight/emacs-faces.el, tests/imenu/record.el and the structure
+;; recorder) load this file to open each language in the mode the
+;; author's Emacs uses (design §15), with that mode's settings from the
+;; author's config:
+;;
+;; - The oracle Emacs's own modes, the tree-sitter ones among them, with
+;;   the grammars `just _emacs-grammars' builds from the grammars noel
+;;   uses, in $NOEL_EMACS_GRAMMARS.
+;; - The author's hand-written modes in ~/.emacs.d/lisp, or the directory
+;;   $NOEL_ORACLE_LISP names (the terminal oracle's $HOME is elsewhere),
+;;   and the packages in ~/.emacs.d/elpa next to it.
+
+;;; Code:
+
+(require 'treesit)
+
+(when-let* ((dir (getenv "NOEL_EMACS_GRAMMARS")))
+  (setq treesit-extra-load-path (list dir)))
+
+(defconst author--lisp
+  (file-name-as-directory
+   (or (getenv "NOEL_ORACLE_LISP") (expand-file-name "~/.emacs.d/lisp")))
+  "The author's own modes.")
+
+(add-to-list 'load-path author--lisp)
+(add-to-list 'load-path (expand-file-name "rust-mode" author--lisp))
+(dolist (dir (file-expand-wildcards
+              (expand-file-name "../elpa/*/" author--lisp)))
+  (add-to-list 'load-path dir t))
+
+(defconst author--features '((go-dot-mod-mode . go-mode))
+  "Modes defined in a file not named after them.")
+
+(defun author-load-mode (mode)
+  "Make MODE defined, loading its file if need be.
+Some of the author's modes have no lexical-binding cookie, which the
+oracle Emacs warns about in a *Warnings* buffer the recordings would
+show, so that warning is inhibited while loading."
+  (unless (fboundp mode)
+    (let ((warning-inhibit-types '((files missing-lexbind-cookie))))
+      (require (or (alist-get mode author--features)
+                   (intern (replace-regexp-in-string "-mode\\'" ""
+                                                     (symbol-name mode))))
+               nil t)
+      (unless (fboundp mode)
+        (require mode)))))
+
+(defun author-mode-hook (mode)
+  "Do what the author's config does on turning on MODE, where it
+affects editing."
+  (pcase mode
+    ('typescript-mode (setq typescript-indent-level 2))
+    ('yaml-mode (define-key yaml-mode-map "\C-m" #'newline-and-indent))
+    ('protobuf-mode
+     (c-add-style "my-style" '((c-basic-offset . 2) (indent-tabs-mode . nil)) t))
+    ('json-mode
+     (setq-local js-indent-level 2)
+     (setq tab-width 2))))
+
+(defun author-enable-mode (mode)
+  "Turn on MODE in the current buffer as the author's Emacs does."
+  (author-load-mode mode)
+  (funcall mode)
+  (author-mode-hook mode))
+
+(defconst author-auto-mode-alist
+  '(("WORKSPACE\\'" . bazel-mode)
+    ("BUILD\\'" . bazel-mode)
+    ("\\.bazel\\'" . bazel-mode)
+    ("\\.bzl\\'" . bazel-mode)
+    ("\\.go\\'" . go-mode)
+    ("\\.ts\\'" . typescript-mode)
+    ("\\.tsx\\'" . typescript-mode)
+    ("\\.yml\\'" . yaml-mode)
+    ("\\.yaml\\'" . yaml-mode)
+    ("\\.proto\\'" . protobuf-mode)
+    ("\\.tf\\(vars\\)?\\'" . terraform-mode)
+    ("\\.json\\'" . json-mode)
+    ("\\.rs\\'" . rust-mode))
+  "The file names the author's modes take, before Emacs's own.")
+
+(defun author-set-mode-for-file ()
+  "Turn on the author's mode for the visited file's name, if it has one."
+  (let ((mode (assoc-default buffer-file-name author-auto-mode-alist
+                             #'string-match-p)))
+    (when mode
+      (author-enable-mode mode))))
+
+(provide 'author)
+
+;;; author.el ends here

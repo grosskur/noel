@@ -28,34 +28,8 @@
 (setq-default indent-tabs-mode nil)
 (global-font-lock-mode 1)
 
-;; Tree-sitter grammars for the oracle Emacs's own modes, such as
-;; markdown-ts-mode, which `just highlight-dumps' builds.
-(when-let* ((dir (getenv "NOEL_EMACS_GRAMMARS")))
-  (setq treesit-extra-load-path (list dir)))
-
-;; The modes and file associations of the author's init.el.
-(add-to-list 'load-path (expand-file-name "~/.emacs.d/lisp"))
-(add-to-list 'load-path (expand-file-name "~/.emacs.d/lisp/rust-mode/"))
-(autoload 'bazel-mode "bazel-mode" nil t)
-(add-to-list 'auto-mode-alist '("WORKSPACE$" . bazel-mode))
-(add-to-list 'auto-mode-alist '("BUILD$" . bazel-mode))
-(add-to-list 'auto-mode-alist '("\\.bazel$" . bazel-mode))
-(add-to-list 'auto-mode-alist '("\\.bzl$" . bazel-mode))
-(autoload 'go-mode "go-mode" nil t)
-(add-to-list 'auto-mode-alist '("\\.go$" . go-mode))
-(autoload 'typescript-mode "typescript-mode" nil t)
-(add-to-list 'auto-mode-alist '("\\.ts$" . typescript-mode))
-(add-to-list 'auto-mode-alist '("\\.tsx$" . typescript-mode))
-(require 'yaml-mode)
-(add-to-list 'auto-mode-alist '("\\.yml$" . yaml-mode))
-(require 'protobuf-mode)
-(add-to-list 'auto-mode-alist '("\\.proto$" . protobuf-mode))
-(require 'terraform-mode)
-(add-to-list 'auto-mode-alist '("\\.tf\\(vars\\)?\\'" . terraform-mode))
-(require 'json-mode)
-(add-to-list 'auto-mode-alist '("\\.json$" . json-mode))
-(autoload 'rust-mode "rust-mode" nil t)
-(add-to-list 'auto-mode-alist '("\\.rs\\'" . rust-mode))
+;; The author's modes, and the grammars for Emacs's tree-sitter ones.
+(load (expand-file-name "../author.el" (file-name-directory load-file-name)) nil t)
 
 (defun noel-faces--first (prop)
   "The first face named by the face property value PROP."
@@ -121,6 +95,7 @@
 
 (defun noel-faces-dump (file out)
   (find-file file)
+  (author-set-mode-for-file)
   (font-lock-ensure)
   (let ((mode major-mode) (runs nil) (seen nil) (pos (point-min)))
     (while (< pos (point-max))
