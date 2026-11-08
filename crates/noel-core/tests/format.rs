@@ -376,3 +376,23 @@ fn config_sets_and_turns_off_formatters() {
     assert_eq!(fs::read_to_string(&sql).unwrap(), "xselect 1;\n");
     assert!(!messages(&h).contains("pg_format"));
 }
+
+#[test]
+fn the_built_in_goimports_is_skipped_quietly_when_missing() {
+    // The author's go-ts-mode-hook runs goimports only if it's installed,
+    // and says nothing then. Where it's installed, there's nothing to see.
+    if std::process::Command::new("goimports")
+        .arg("-h")
+        .output()
+        .is_ok()
+    {
+        return;
+    }
+    let mut h = Harness::new().file("main.go", MAIN);
+    h.type_keys("x C-x C-s");
+    assert_eq!(file_text(&h, "main.go"), format!("x{MAIN}"));
+    assert_eq!(
+        h.message(),
+        Some(format!("Wrote {}", h.dir.path().join("main.go").display()))
+    );
+}

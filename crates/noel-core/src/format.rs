@@ -109,19 +109,12 @@ pub fn parse_format_on_save(
     }
 }
 
-/// The built-in formatter for `lang` (design §15.1): the author's
-/// `init.el` ones. `bazel-mode` always passes `-type=build`; noel
-/// passes `-type=bzl` for `.bzl` files.
-pub fn default_command(lang: Lang, file: Option<&Path>) -> Option<Vec<String>> {
+/// The built-in formatter for `lang` (design §15.1): the author's, whose
+/// go-ts-mode-hook runs goimports before saving. Other languages have
+/// formatters only as configured.
+pub fn default_command(lang: Lang, _file: Option<&Path>) -> Option<Vec<String>> {
     let argv: &[&str] = match lang {
         Lang::Go => &["goimports"],
-        Lang::TypeScript | Lang::Tsx => &["dprint", "fmt", "--stdin", "{file}"],
-        Lang::Sql => &["pg_format", "-s2", "-g", "-u1", "-"],
-        Lang::Terraform => &["terraform", "fmt", "-"],
-        Lang::Starlark if file.is_some_and(|f| f.extension().is_some_and(|e| e == "bzl")) => {
-            &["buildifier", "-type=bzl"]
-        }
-        Lang::Starlark => &["buildifier", "-type=build"],
         _ => return None,
     };
     Some(argv.iter().map(|a| a.to_string()).collect())
@@ -131,6 +124,12 @@ pub fn default_command(lang: Lang, file: Option<&Path>) -> Option<Vec<String>> {
 /// has none. A project config's formatter counts only once the project
 /// file is trusted, which this asks about the first time.
 pub fn buffer_formatter(ed: &mut Editor, b: BufferId) -> Result<Option<Vec<String>>, CmdError> {
+    Ok(formatter_entry(ed, b)?.map(|(argv, _)| argv))
+}
+
+/// [`buffer_formatter`], and whether it's the built-in one, not one a
+/// config file names.
+fn formatter_entry(ed: &mut Editor, b: BufferId) -> Result<Option<(Vec<String>, bool)>, CmdError> {
     let Some(lang) = ed.buf(b).mode.lang() else {
         return Ok(None);
     };
@@ -144,8 +143,9 @@ pub fn buffer_formatter(ed: &mut Editor, b: BufferId) -> Result<Option<Vec<Strin
     };
     Ok(match entry {
         Some(FormatOnSave::Off) => None,
-        Some(FormatOnSave::Command(argv)) => Some(argv),
-        None => default_command(lang, ed.buf(b).file.as_ref().map(|f| f.path.as_path())),
+        Some(FormatOnSave::Command(argv)) => Some((argv, false)),
+        None => default_command(lang, ed.buf(b).file.as_ref().map(|f| f.path.as_path()))
+            .map(|argv| (argv, true)),
     })
 }
 
@@ -182,8 +182,15 @@ pub fn error_buffer_name(name: &str) -> String {
 const DIFF_TIMEOUT: Duration = Duration::from_secs(1);
 
 /// Runs formatter `argv` on buffer `b` and applies its output, saying
-/// what happened as go-mode does.
-pub fn format_with(ed: &mut Editor, b: BufferId, argv: &[String]) -> Result<Formatted, CmdError> {
+/// what happened as go-mode does, or with `quiet` as the author's
+/// goimports hook does: nothing when it works, and only `NAME failed`
+/// when it doesn't.
+pub fn format_with(
+    ed: &mut Editor,
+    b: BufferId,
+    argv: &[String],
+    quiet: bool,
+) -> Result<Formatted, CmdError> {
     let name = formatter_name(argv);
     let file = ed.buf(b).file.as_ref().map(|f| f.path.clone());
     let program = expand(argv, file.as_deref())?;
@@ -235,6 +242,13 @@ pub fn format_with(ed: &mut Editor, b: BufferId, argv: &[String]) -> Result<Form
         Ok(new) => {
             let changed = apply(ed, b, &old, &new)?;
             kill_error_buffer(ed, &name);
+            if quiet {
+                return Ok(if changed {
+                    Formatted::Changed
+                } else {
+                    Formatted::Unchanged
+                });
+            }
             if changed {
                 ed.message(format!("Applied {name}"));
                 Ok(Formatted::Changed)
@@ -242,6 +256,10 @@ pub fn format_with(ed: &mut Editor, b: BufferId, argv: &[String]) -> Result<Form
                 ed.message("Buffer is already formatted");
                 Ok(Formatted::Unchanged)
             }
+        }
+        Err(_) if quiet => {
+            ed.message(format!("{name} failed"));
+            Ok(Formatted::Failed)
         }
         Err(errors) => {
             ed.message(format!("Could not apply {name}"));
@@ -438,11 +456,13 @@ fn kill_error_buffer(ed: &mut Editor, name: &str) {
 /// what to say once the file is written, if the formatter couldn't be
 /// started.
 pub fn before_save(ed: &mut Editor, b: BufferId) -> Result<Option<String>, CmdError> {
-    let Some(argv) = buffer_formatter(ed, b)? else {
+    let Some((argv, builtin)) = formatter_entry(ed, b)? else {
         return Ok(None);
     };
-    match format_with(ed, b, &argv)? {
-        Formatted::NotStarted(why) => Ok(Some(why)),
+    // The built-in formatter runs as the author's hook does: only if it's
+    // installed, and quietly.
+    match format_with(ed, b, &argv, builtin)? {
+        Formatted::NotStarted(why) if !builtin => Ok(Some(why)),
         _ => Ok(None),
     }
 }
@@ -455,7 +475,7 @@ pub fn format_buffer(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             ed.buf(b).mode.name()
         )));
     };
-    match format_with(ed, b, &argv)? {
+    match format_with(ed, b, &argv, false)? {
         Formatted::NotStarted(why) => Err(CmdError::user(why)),
         _ => Ok(()),
     }
@@ -536,30 +556,20 @@ mod tests {
 
     #[test]
     fn defaults() {
+        // Go's, as the author's go-ts-mode-hook runs goimports; no other
+        // language has one built in.
         let cmd = |l, f: &str| default_command(l, Some(Path::new(f))).map(|v| v.join(" "));
         assert_eq!(cmd(Lang::Go, "a.go").as_deref(), Some("goimports"));
-        assert_eq!(
-            cmd(Lang::Tsx, "a.tsx").as_deref(),
-            Some("dprint fmt --stdin {file}")
-        );
-        assert_eq!(
-            cmd(Lang::Sql, "a.sql").as_deref(),
-            Some("pg_format -s2 -g -u1 -")
-        );
-        assert_eq!(
-            cmd(Lang::Terraform, "a.tf").as_deref(),
-            Some("terraform fmt -")
-        );
-        assert_eq!(
-            cmd(Lang::Starlark, "BUILD").as_deref(),
-            Some("buildifier -type=build")
-        );
-        assert_eq!(
-            cmd(Lang::Starlark, "defs.bzl").as_deref(),
-            Some("buildifier -type=bzl")
-        );
-        assert_eq!(cmd(Lang::Rust, "a.rs"), None);
-        assert_eq!(cmd(Lang::Hcl, "a.hcl"), None);
+        for (l, f) in [
+            (Lang::Tsx, "a.tsx"),
+            (Lang::Sql, "a.sql"),
+            (Lang::Terraform, "a.tf"),
+            (Lang::Starlark, "BUILD"),
+            (Lang::Rust, "a.rs"),
+            (Lang::Hcl, "a.hcl"),
+        ] {
+            assert_eq!(cmd(l, f), None, "{f}");
+        }
     }
 
     #[test]
