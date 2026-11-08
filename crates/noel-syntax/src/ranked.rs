@@ -10,7 +10,7 @@ use std::ops::Range;
 
 use noel_text::Text;
 use streaming_iterator::StreamingIterator;
-use tree_sitter::{Node, QueryCursor, Tree};
+use tree_sitter::{Node, Parser, QueryCursor, Tree};
 
 use crate::highlight::Span;
 use crate::queries::HighlightQuery;
@@ -272,6 +272,61 @@ fn narrow(text: &Text, r: Range<usize>, how: Narrow) -> Range<usize> {
             }
             r.start + open.len()..r.start + body.len()
         }
+    }
+}
+
+/// The tree that `parser`'s grammar gives the text of `node` alone, as
+/// Emacs parses text embedded in another language's.
+pub(crate) fn parse_node(parser: &mut Parser, text: &Text, node: Node) -> Option<Tree> {
+    parser.set_included_ranges(&[node.range()]).ok()?;
+    let rope = text.rope();
+    let tree = parser.parse_with_options(
+        &mut |byte, _| {
+            if byte >= rope.len() {
+                return &[][..];
+            }
+            let (chunk, start) = rope.chunk(byte);
+            &chunk.as_bytes()[byte - start..]
+        },
+        None,
+        None,
+    );
+    parser.reset();
+    tree
+}
+
+/// JavaScript's doc comments in `range`, `/**` ones, highlighted by the
+/// jsdoc grammar and query as js-ts-mode does.
+pub(crate) fn collect_jsdoc(
+    tree: &Tree,
+    text: &Text,
+    range: &Range<usize>,
+    out: &mut Vec<Application>,
+) {
+    let mut parser = Parser::new();
+    if parser
+        .set_language(&tree_sitter_jsdoc::LANGUAGE.into())
+        .is_err()
+    {
+        return;
+    }
+    let q = crate::queries::jsdoc_query();
+    let mut stack = vec![tree.root_node()];
+    while let Some(n) = stack.pop() {
+        let r = n.byte_range();
+        if r.end <= range.start || r.start >= range.end {
+            continue;
+        }
+        if n.kind() == "comment" {
+            if text.slice_string(r.start..(r.start + 3).min(r.end)) == "/**"
+                && let Some(t) = parse_node(&mut parser, text, n)
+            {
+                collect(&q, &t, text, range, out);
+            }
+            continue;
+        }
+        let mut c = n.walk();
+        stack.extend(n.children(&mut c));
     }
 }
 

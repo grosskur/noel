@@ -105,6 +105,9 @@ pub fn highlight(state: &SyntaxState, text: &Text, range: Range<usize>) -> Vec<S
         let range = range.start.min(text.len())..range.end.min(text.len());
         let mut apps = Vec::new();
         crate::ranked::collect(&q, tree, text, &range, &mut apps);
+        if state.lang() == crate::Lang::JavaScript {
+            crate::ranked::collect_jsdoc(tree, text, &range, &mut apps);
+        }
         return crate::ranked::spans(apps, &range, false);
     }
     highlight_with(&q, tree, text, range)

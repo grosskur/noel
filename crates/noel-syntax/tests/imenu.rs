@@ -197,7 +197,14 @@ fn deep_nesting_doesnt_overflow_the_stack() {
             // A pair and its object are two levels: 500 nested menus.
             "deep.json" => assert_eq!(lines.len(), 500),
             "deep.py" => assert_eq!(lines, ["f (def)@n".replace('n', &(2 * n + 5).to_string())]),
-            _ => assert_eq!(lines, [format!("f@{}", 2 * n + 10)]),
+            // js-ts-mode's menus.
+            _ => assert_eq!(
+                lines,
+                [
+                    format!("Function/f@{}", 2 * n + 10),
+                    "Variable/x@0".to_string()
+                ]
+            ),
         }
     }
     std::fs::remove_dir_all(&dir).unwrap();

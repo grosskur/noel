@@ -1,1 +1,1 @@
-{"file":"sample.js","mode":"js-mode","index":[{"name":"describeScope","pos":313},{"name":"retryState","pos":588},{"name":"encodeContinuation","pos":1470},{"name":"parseRetryAfter","pos":1709}]}
+{"file":"sample.js","mode":"js-ts-mode","index":[{"name":"Function","items":[{"name":"describeScope","pos":313},{"name":"retryState","pos":588},{"name":"encodeContinuation","pos":1470},{"name":"parseRetryAfter","pos":1709}]},{"name":"Variable","items":[{"name":"LIMITS","pos":162}]}]}

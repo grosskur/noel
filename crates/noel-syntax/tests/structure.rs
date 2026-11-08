@@ -47,12 +47,6 @@ const DEFUN_CMDS: &[&str] = &["bod1", "bod2", "bod-1", "eod1", "eod2", "eod-1", 
 /// Commands not compared for a sample, and why.
 const SKIP: &[(&str, &[&str], &str)] = &[
     (
-        "javascript.js",
-        DEFUN_CMDS,
-        "js-mode's defun commands only know `function` declarations; \
-         noel's follow js-ts-mode and include classes and methods",
-    ),
-    (
         "bash.sh",
         DEFUN_CMDS,
         "sh-mode has no defuns but lines starting with `(`; noel's are \

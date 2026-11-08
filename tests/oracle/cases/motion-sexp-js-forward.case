@@ -5,6 +5,6 @@ const f = (a, b) => {
 };
 
 <point>function h() {}
---- mode js-mode
+--- mode js-ts-mode
 --- keys
 M-< C-M-f C-M-f C-M-f C-M-f

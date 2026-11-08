@@ -4,7 +4,6 @@
 # (menu/name@position), and NEW its replacements, separated by " && ", or
 # "-" for none. With OLD written ^LINE, NEW goes before LINE instead.
 defs.py: Outer (class)/main (def)@517 => main (def)@517 -- python-mode nests by indentation alone, so a def indented in an `if` after a class is put in the class
-defs.js: [unknown 1]@108 => assigned@97 -- js-mode names a function assigned with `let` or `const` `[unknown N]`, not by the variable as with `var`
 sample.mk: Macro Assignment/.c@98 => - -- make-mode takes the `.c` of a substitution reference like `$(SRCS:.c=.o)` for a variable assigned after a rule's colon
 sample.toml: 1, 2@314 => - -- conf-mode takes a line in an array that starts with `[` for a table
 rules.mk: Macro Assignment/FOO@195 => - -- make-mode takes a shell variable set in a recipe line for a make variable
@@ -16,14 +15,6 @@ odd.toml: spaced @88 => spaced@88 -- conf-mode keeps the spaces before a table's
 odd.toml: [arr] @113 => [arr]@113 -- conf-mode keeps the spaces before a table's closing bracket in its name
 odd.toml: t] # comment [x@123 => t@123 -- conf-mode takes a comment with a bracket in it into a table's name
 odd.toml: "a",@149 => - -- conf-mode takes a line followed by one starting with `{` for a section, as in other configuration files
-functions.js: [unknown 7]@45 => [unknown 2]@45 -- noel names functions js-mode leaves unknown, so fewer are numbered
-functions.js: [unknown 6]@488 => quoted@478 -- js-mode doesn't name a function that is a property with a quoted name
-functions.js: [unknown 5]@587 => [unknown 1]@587 -- noel names functions js-mode leaves unknown, so fewer are numbered
-functions.js: [unknown 4]@634 => [unknown 0]@634 -- noel names functions js-mode leaves unknown, so fewer are numbered
-functions.js: [unknown 3]@751 => c@747 -- js-mode doesn't name an async function
-functions.js: [unknown 2]@884 => e@880 -- js-mode doesn't name a function assigned in a declaration's second variable
-functions.js: [unknown 1]@910 => f@906 -- js-mode doesn't name a function assigned with const
-functions.js: [unknown 0]@930 => g@926 -- js-mode doesn't name a function assigned with const
 guarded.py: ^decorated (def)@192 => guarded (def)@82 && in_try (def)@120 -- python-mode leaves out a def in a top-level if or try before the first class
 guarded.py: A (class)/prop (def)@275 => A (class)/prop (def)/*function definition*@275 -- python-mode nests by indentation, which puts a function's inner defs beside it
 guarded.py: A (class)/inner (def)/*function definition*@295 => A (class)/prop (def)/inner (def)/*function definition*@295 -- python-mode nests by indentation, which puts a function's inner defs beside it

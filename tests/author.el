@@ -77,6 +77,7 @@ affects editing."
     ("\\.proto\\'" . protobuf-mode)
     ("\\.tf\\(vars\\)?\\'" . terraform-mode)
     ;; The tree-sitter modes treesit-auto picks.
+    ("\\.js\\'" . js-ts-mode)
     ("\\.ts\\'" . typescript-ts-mode)
     ("\\.tsx\\'" . tsx-ts-mode)
     ("\\.go\\'" . go-ts-mode)

@@ -2,6 +2,6 @@
 --- file a.js
 function f(x) {<point>
 }
---- mode js-mode
+--- mode js-ts-mode
 --- keys
 RET i f SPC ( x ) SPC { RET r e t u r n SPC 1 ; RET }

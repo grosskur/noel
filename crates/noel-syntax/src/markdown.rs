@@ -43,7 +43,7 @@ pub fn highlight(state: &SyntaxState, text: &Text, range: Range<usize>) -> Vec<S
     let mut parser = Parser::new();
     if parser.set_language(&inline_language()).is_ok() {
         for node in inline_nodes(tree, &range) {
-            if let Some(t) = parse_inline(&mut parser, text, node) {
+            if let Some(t) = ranked::parse_node(&mut parser, text, node) {
                 ranked::collect(&inline, &t, text, &range, &mut apps);
             }
         }
@@ -71,23 +71,4 @@ fn inline_nodes<'t>(tree: &'t Tree, range: &Range<usize>) -> Vec<Node<'t>> {
         stack.extend(children.into_iter().rev());
     }
     out
-}
-
-/// The inline grammar's tree of the text of `node`, an `inline` node.
-fn parse_inline(parser: &mut Parser, text: &Text, node: Node) -> Option<Tree> {
-    parser.set_included_ranges(&[node.range()]).ok()?;
-    let rope = text.rope();
-    let tree = parser.parse_with_options(
-        &mut |byte, _| {
-            if byte >= rope.len() {
-                return &[][..];
-            }
-            let (chunk, start) = rope.chunk(byte);
-            &chunk.as_bytes()[byte - start..]
-        },
-        None,
-        None,
-    );
-    parser.reset();
-    tree
 }

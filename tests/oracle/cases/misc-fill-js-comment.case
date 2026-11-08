@@ -5,6 +5,6 @@ function f() {
   // Ut enim <point>ad minim veniam.
   return 1;
 }
---- mode js-mode
+--- mode js-ts-mode
 --- keys
 M-q

@@ -115,11 +115,45 @@ const TYPESCRIPT: Things = Things {
                     "template_substitution",
                     "type_arguments",
                     "type_parameters",
+                    "jsx_element",
+                    "jsx_closing_element",
+                    "jsx_self_closing_element",
                 ],
             )
     },
     sexp_default: never,
     defun: ts_defun,
+};
+
+const JAVASCRIPT: Things = Things {
+    list: |n| {
+        bracketed(n)
+            || kind_in(
+                n,
+                &[
+                    "regex",
+                    "template_string",
+                    "template_substitution",
+                    "jsx_element",
+                    "jsx_closing_element",
+                    "jsx_self_closing_element",
+                ],
+            )
+    },
+    sexp_default: never,
+    // Every declaration of a variable, not only a function's.
+    defun: |n| {
+        kind_in(
+            n,
+            &[
+                "function_declaration",
+                "class_declaration",
+                "method_definition",
+                "lexical_declaration",
+                "variable_declaration",
+            ],
+        )
+    },
 };
 
 /// The kinds `lang`'s motion goes by, if it follows a tree-sitter mode.
@@ -129,6 +163,7 @@ pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
         Lang::Rust => Some(&RUST),
         Lang::Go => Some(&GO),
         Lang::TypeScript | Lang::Tsx => Some(&TYPESCRIPT),
+        Lang::JavaScript => Some(&JAVASCRIPT),
         _ => None,
     }
 }

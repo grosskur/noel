@@ -1,0 +1,104 @@
+---
+source: crates/noel-syntax/tests/highlight.rs
+expression: "render(\"router.js\", Lang::JavaScript)"
+---
+legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face B=bracket-face x=comment-delimiter-face D=delimiter-face m=doc-markup-face F=function-call-face M=misc-punctuation-face N=negation-char-face o=operator-face y=property-name-face Y=property-use-face P=punctuation-face V=variable-use-face w=warning-face
+// A tiny router for the dashboard's pages.
+ccccccccccccccccccccccccccccccccccccccccccc
+import { parse as parseQuery } from "./query.js";
+kkkkkk         kk vvvvvvvvvv   kkkk ssssssssssss
+import * as log from "./log.js";
+kkkkkk   kk vvv kkkk ssssssssss
+
+const ROUTE_LIMIT = 64;
+kkkkk CCCCCCCCCCC   nn
+const routes = [];
+kkkkk vvvvvv
+
+/**
+ddd
+ * Registers a page under a path.
+ddddddddddddddddddddddddddddddddd
+ * @param {string} path the path, with :params
+dddmmmmmmddddddddddvvvvddddddddddddddddddddddd
+ * @param {Function} render what draws the page
+dddmmmmmmddddddddddddvvvvvvdddddddddddddddddddd
+ * @returns {number} how many routes there are
+dddmmmmmmmmddddddddddddddddddddddddddddddddddd
+ */
+ddd
+export function route(path, render = () => null) {
+kkkkkk kkkkkkkk fffff vvvv                 CCCC
+  if (routes.length >= ROUTE_LIMIT) {
+  kk                   CCCCCCCCCCC
+    throw new Error(`too many routes: ${routes.length}`);
+    kkkkk kkk       ssssssssssssssssssMM             Ms
+  }
+  const pattern = new RegExp("^" + path.replace(/:\w+/g, "([^/]+)") + "$");
+  kkkkk vvvvvvv   kkk        sss                rrrrrrr  sssssssss    sss
+  routes.push({ path, pattern, render });
+  return routes.length;
+  kkkkkk
+}
+
+export class Router {
+kkkkkk kkkkk tttttt
+  #current = null;
+             CCCC
+
+  constructor(root, { fallback = "/" } = {}) {
+  fffffffffff vvvv               sss
+    this.root = root;
+    kkkk YYYY
+    this.fallback = fallback;
+    kkkk YYYYYYYY
+  }
+
+  get current() {
+  kkk fffffff
+    return this.#current;
+    kkkkkk kkkk
+  }
+
+  /** Shows the page for a location. */
+  ddddddddddddddddddddddddddddddddddddd
+  async go(location) {
+  kkkkk ff vvvvvvvv
+    const [path, query] = location.split("?");
+    kkkkk  vvvv  vvvvv                   sss
+    for (const r of routes) {
+    kkk  kkkkk   kk
+      const m = r.pattern.exec(path);
+      kkkkk v
+      if (m) {
+      kk
+        this.#current = r;
+        kkkk
+        await r.render(this.root, m.slice(1), parseQuery(query ?? ""));
+        kkkkk          kkkk               n                       ss
+        return true;
+        kkkkkk CCCC
+      }
+    }
+    log.warn("no route for %s", path);
+             sssssssssssssssss
+    return path !== this.fallback && this.go(this.fallback);
+    kkkkkk          kkkk             kkkk    kkkk
+  }
+}
+
+Router.prototype.reload = function reload() {
+VVVVVV YYYYYYYYY YYYYYY   kkkkkkkk ffffff
+  return this.go(window.location.pathname);
+  kkkkkk kkkk
+};
+
+let started = false;
+kkk vvvvvvv   CCCCC
+export default function start(root) {
+kkkkkk kkkkkkk kkkkkkkk fffff vvvv
+  started = true;
+  VVVVVVV   CCCC
+  return new Router(root);
+  kkkkkk kkk
+}

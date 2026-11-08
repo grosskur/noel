@@ -214,7 +214,7 @@ pub static LANGUAGES: &[Language] = &[
         indent: IndentStrategy::Rules,
         indent_offset: 2,
         tabs: false,
-        electric: "\n{}():;,",
+        electric: "\n{}():;,<>/",
         symbol_chars: "_$",
         defuns: JS_DEFUNS,
     },

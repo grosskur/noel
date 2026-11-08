@@ -1,247 +1,49 @@
-;; Highlight queries for javascript, vendored by `just sync-queries`.
-;; noel's edits are in highlights.patch next to this file.
+;; Highlight query for JavaScript's names and JSX, noel's own, after
+;; ../ecma/highlights.scm (see there for the ranks), to give the faces
+;; the oracle Emacs's js-ts-mode shows, which are fewer than
+;; typescript-ts-mode's: only an assignment's targets are shown where
+;; names are used.
 
-;; From tree-sitter-javascript 0.25.0, queries/highlights.scm.
+;; Doc comments, which ../jsdoc/highlights.scm highlights in.
+((comment) @r1.font-lock-doc-face (#match? @r1.font-lock-doc-face "^/[*][*]"))
 
-; Variables
-;----------
+;; Classes and functions named in capitals are constants.
+((identifier) @r4.font-lock-constant-face
+ (#match? @r4.font-lock-constant-face "^[A-Z_][A-Z0-9_]*$"))
 
-(identifier) @variable
+;; Declarations.
+(function_declaration name: (identifier) @r4.font-lock-function-name-face)
+(function_expression name: (identifier) @r4.font-lock-function-name-face)
+(method_definition name: (_) @r4.font-lock-function-name-face)
+(class_declaration name: (identifier) @r4.font-lock-type-face)
+(variable_declarator name: (identifier) @r4.font-lock-variable-name-face)
+(variable_declarator name: (array_pattern (identifier) @r4.font-lock-variable-name-face))
+(formal_parameters (identifier) @r4.font-lock-variable-name-face)
+(catch_clause parameter: (identifier) @r4.font-lock-variable-name-face)
+(import_specifier alias: (identifier) @r4.font-lock-variable-name-face)
+(import_specifier name: (identifier) @r4.font-lock-variable-name-face !alias)
+(import_clause (identifier) @r4.font-lock-variable-name-face)
+(namespace_import (identifier) @r4.font-lock-variable-name-face)
 
-; noel: variables where they are declared, as js-mode and
-; typescript-mode show them.
-
-(variable_declarator
-  name: (identifier) @variable.definition)
-
-(variable_declarator
-  name: (array_pattern
-    (identifier) @variable.definition))
-
-(variable_declarator
-  name: (object_pattern
-    (shorthand_property_identifier_pattern) @variable.definition))
-
-; Properties
-;-----------
-
-(property_identifier) @property
-
-; Function and method definitions
-;--------------------------------
-
-(function_expression
-  name: (identifier) @function)
-(function_declaration
-  name: (identifier) @function)
-(method_definition
-  name: (property_identifier) @function.method)
-
-(pair
-  key: (property_identifier) @function.method
-  value: [(function_expression) (arrow_function)])
-
+;; What an assignment changes: a variable, or a member of one.
+(assignment_expression left: (identifier) @r5.font-lock-variable-use-face)
 (assignment_expression
   left: (member_expression
-    property: (property_identifier) @function.method)
-  right: [(function_expression) (arrow_function)])
-
-(variable_declarator
-  name: (identifier) @function
-  value: [(function_expression) (arrow_function)])
-
+          object: (identifier) @r5.font-lock-variable-use-face))
 (assignment_expression
-  left: (identifier) @function
-  right: [(function_expression) (arrow_function)])
+  left: (member_expression
+          object: (member_expression
+                    object: (identifier) @r5.font-lock-variable-use-face)))
+(assignment_expression
+  left: (member_expression
+          property: (property_identifier) @r5.font-lock-property-use-face))
+(assignment_expression
+  left: (member_expression
+          object: (member_expression
+                    property: (property_identifier) @r5.font-lock-property-use-face)))
 
-; Function and method calls
-;--------------------------
-
-(call_expression
-  function: (identifier) @function)
-
-(call_expression
-  function: (member_expression
-    property: (property_identifier) @function.method))
-
-; Special identifiers
-;--------------------
-
-; noel: no guessing at constructors and constants from capitals, which
-; hid function names and made constants busier than in Emacs. The class
-; after `new` is a type.
-
-(new_expression
-  constructor: (identifier) @type)
-
-((identifier) @variable.builtin
- (#match? @variable.builtin "^(arguments|module|console|window|document)$"))
-
-((identifier) @function.builtin
- (#eq? @function.builtin "require"))
-
-; Literals
-;---------
-
-; noel: keywords, as in Emacs.
-(this) @keyword
-(super) @keyword
-
-[
-  (true)
-  (false)
-  (null)
-  (undefined)
-] @constant.builtin
-
-(comment) @comment
-
-[
-  (string)
-  (template_string)
-] @string
-
-(regex) @string.special
-(number) @number
-
-; Tokens
-;-------
-
-[
-  ";"
-  (optional_chain)
-  "."
-  ","
-] @punctuation.delimiter
-
-[
-  "-"
-  "--"
-  "-="
-  "+"
-  "++"
-  "+="
-  "*"
-  "*="
-  "**"
-  "**="
-  "/"
-  "/="
-  "%"
-  "%="
-  "<"
-  "<="
-  "<<"
-  "<<="
-  "="
-  "=="
-  "==="
-  "!"
-  "!="
-  "!=="
-  "=>"
-  ">"
-  ">="
-  ">>"
-  ">>="
-  ">>>"
-  ">>>="
-  "~"
-  "^"
-  "&"
-  "|"
-  "^="
-  "&="
-  "|="
-  "&&"
-  "||"
-  "??"
-  "&&="
-  "||="
-  "??="
-] @operator
-
-[
-  "("
-  ")"
-  "["
-  "]"
-  "{"
-  "}"
-]  @punctuation.bracket
-
-(template_substitution
-  "${" @punctuation.special
-  "}" @punctuation.special) @embedded
-
-[
-  "as"
-  "async"
-  "await"
-  "break"
-  "case"
-  "catch"
-  "class"
-  "const"
-  "continue"
-  "debugger"
-  "default"
-  "delete"
-  "do"
-  "else"
-  "export"
-  "extends"
-  "finally"
-  "for"
-  "from"
-  "function"
-  "get"
-  "if"
-  "import"
-  "in"
-  "instanceof"
-  "let"
-  "new"
-  "of"
-  "return"
-  "set"
-  "static"
-  "switch"
-  "target"
-  "throw"
-  "try"
-  "typeof"
-  "var"
-  "void"
-  "while"
-  "with"
-  "yield"
-] @keyword
-
-;; From tree-sitter-javascript 0.25.0, queries/highlights-jsx.scm.
-
-(jsx_opening_element (identifier) @tag (#match? @tag "^[a-z][^.]*$"))
-(jsx_closing_element (identifier) @tag (#match? @tag "^[a-z][^.]*$"))
-(jsx_self_closing_element (identifier) @tag (#match? @tag "^[a-z][^.]*$"))
-
-; noel: attribute names are properties, not attributes like Rust's
-; `#[...]`.
-(jsx_attribute (property_identifier) @property)
-(jsx_opening_element (["<" ">"]) @punctuation.bracket)
-(jsx_closing_element (["</" ">"]) @punctuation.bracket)
-(jsx_self_closing_element (["<" "/>"]) @punctuation.bracket)
-
-;; From tree-sitter-javascript 0.25.0, queries/highlights-params.scm.
-
-(formal_parameters
-  [
-    (identifier) @variable.parameter
-    (array_pattern
-      (identifier) @variable.parameter)
-    (object_pattern
-      [
-        (pair_pattern value: (identifier) @variable.parameter)
-        (shorthand_property_identifier_pattern) @variable.parameter
-      ])
-  ]
-)
+;; JSX: tags as calls, attributes as constants.
+(jsx_opening_element name: (_) @r4.font-lock-function-call-face)
+(jsx_closing_element name: (_) @r4.font-lock-function-call-face)
+(jsx_self_closing_element name: (_) @r4.font-lock-function-call-face)
+(jsx_attribute (property_identifier) @r4.font-lock-constant-face)

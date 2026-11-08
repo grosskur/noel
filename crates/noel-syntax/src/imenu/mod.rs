@@ -7,7 +7,6 @@
 mod c;
 mod diff;
 mod generic;
-mod js;
 mod make;
 mod python;
 mod shell;
@@ -69,7 +68,7 @@ pub fn index(lang: Option<Lang>, text: &Text, tree: Option<&Tree>, file: Option<
         Some(Lang::Bash) => shell::index(&s, file),
         Some(Lang::Python) => python::index(&s),
         Some(Lang::C) => c::index(&s),
-        Some(Lang::JavaScript) => js::index(&s),
+        Some(Lang::JavaScript) => treesit::index(&s, treesit::TYPESCRIPT),
         Some(Lang::TypeScript | Lang::Tsx) => treesit::index(&s, treesit::TYPESCRIPT),
         Some(Lang::Json) => treesit::index(&s, treesit::JSON),
         Some(Lang::Dockerfile) => treesit::index(&s, treesit::DOCKERFILE),

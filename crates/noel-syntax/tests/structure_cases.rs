@@ -251,18 +251,6 @@ fn blink_context() {
 }
 
 #[test]
-fn javascript_top_level_consts_are_defuns() {
-    let src = "const f = (x) => {\n  const y = x;\n  return y;\n};\n\nclass A {\n  m() {}\n}\n";
-    let (text, tree) = parse(Some(Lang::JavaScript), src);
-    let s = Structure::new(&text, tree.as_ref(), Some(Lang::JavaScript));
-    let y = at(src, "return", 0);
-    assert_eq!(s.beginning_of_defun(y, 1), Some(0));
-    assert_eq!(s.end_of_defun(y, 1), Some(at(src, "\n\n", 0) + 1));
-    assert_eq!(s.beginning_of_defun(0, -1), Some(at(src, "class", 0)));
-    assert_eq!(s.beginning_of_defun(0, -2), Some(at(src, "  m()", 0)));
-}
-
-#[test]
 fn node_path() {
     let src = "package main\n\nfunc main() {\n\tf(x)\n}\n";
     let (text, tree) = parse(Some(Lang::Go), src);

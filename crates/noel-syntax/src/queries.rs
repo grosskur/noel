@@ -148,7 +148,7 @@ pub fn embedded_query(lang: Lang) -> &'static str {
         Lang::Markdown => q!("markdown"),
         Lang::Toml => q!("toml"),
         Lang::C => q!("c"),
-        Lang::JavaScript => q!("javascript"),
+        Lang::JavaScript => concat!(q!("ecma"), q!("javascript")),
         Lang::Diff => q!("diff"),
         Lang::Dockerfile => q!("dockerfile"),
         Lang::GoMod => q!("gomod"),
@@ -171,6 +171,8 @@ struct Registry {
     compiled: BTreeMap<Lang, Arc<HighlightQuery>>,
     /// Markdown's inline query, once compiled.
     inline: Option<Arc<HighlightQuery>>,
+    /// The query for JavaScript's doc comments, once compiled.
+    jsdoc: Option<Arc<HighlightQuery>>,
     /// Problems found while compiling on first use, not yet taken.
     errors: Vec<String>,
 }
@@ -179,6 +181,7 @@ static REGISTRY: Mutex<Registry> = Mutex::new(Registry {
     dir: None,
     compiled: BTreeMap::new(),
     inline: None,
+    jsdoc: None,
     errors: Vec::new(),
 });
 
@@ -193,6 +196,7 @@ pub fn set_query_dir(dir: Option<PathBuf>) {
     r.dir = dir;
     r.compiled.clear();
     r.inline = None;
+    r.jsdoc = None;
 }
 
 /// The highlight query for `lang`, compiled on first use. An override
@@ -244,9 +248,12 @@ pub fn reload_queries() -> Vec<String> {
     }
     let (inline, mut e) = compile_inline(dir.as_deref());
     errors.append(&mut e);
+    let (jsdoc, mut e) = compile_jsdoc(dir.as_deref());
+    errors.append(&mut e);
     let mut r = registry();
     r.compiled = compiled;
     r.inline = Some(Arc::new(inline));
+    r.jsdoc = Some(Arc::new(jsdoc));
     r.errors.clear();
     errors
 }
@@ -271,6 +278,31 @@ fn compile_inline(dir: Option<&Path>) -> (HighlightQuery, Vec<String>) {
         "markdown_inline",
         MARKDOWN_INLINE,
         Path::new("runtime/queries/markdown_inline/highlights.scm"),
+        dir,
+    )
+}
+
+/// The highlight query for the doc comments of JavaScript, which
+/// js-ts-mode parses with the jsdoc grammar, in `jsdoc/highlights.scm`,
+/// compiled on first use as [`markdown_inline_query`] is.
+pub fn jsdoc_query() -> Arc<HighlightQuery> {
+    let mut r = registry();
+    if let Some(q) = &r.jsdoc {
+        return q.clone();
+    }
+    let (q, mut errors) = compile_jsdoc(r.dir.as_deref());
+    let q = Arc::new(q);
+    r.jsdoc = Some(q.clone());
+    r.errors.append(&mut errors);
+    q
+}
+
+fn compile_jsdoc(dir: Option<&Path>) -> (HighlightQuery, Vec<String>) {
+    compile_from(
+        &tree_sitter_jsdoc::LANGUAGE.into(),
+        "jsdoc",
+        include_str!("../../../runtime/queries/jsdoc/highlights.scm"),
+        Path::new("runtime/queries/jsdoc/highlights.scm"),
         dir,
     )
 }
@@ -329,6 +361,8 @@ mod tests {
             }
         }
         let (_, warnings) = compile_inline(None);
+        assert!(warnings.is_empty(), "{warnings:#?}");
+        let (_, warnings) = compile_jsdoc(None);
         assert!(warnings.is_empty(), "{warnings:#?}");
     }
 
