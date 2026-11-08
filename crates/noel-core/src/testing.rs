@@ -163,6 +163,7 @@ impl Harness {
             no_config: true,
             text_mode_only: false,
             processors: Some(4),
+            batch_display: false,
             paths: Paths {
                 state_dir: Some(dir.path().join(".state")),
                 config_file: None,

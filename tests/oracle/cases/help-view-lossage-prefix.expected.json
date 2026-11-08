@@ -1,7 +1,7 @@
 {
   "buffer": "*Help*",
-  "text": " C-u   ;; universal-argument\n 2     ;; digit-argument\n C-k   ;; kill-line\n C-h l ;; view-lossage\n",
-  "point": 97,
+  "text": " C-u                    ;; universal-argument\n 2                      ;; digit-argument\n C-k                    ;; kill-line\n C-h l                  ;; view-lossage\n",
+  "point": 165,
   "mark": null,
   "mark_active": false,
   "modified": false,

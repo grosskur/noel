@@ -104,6 +104,7 @@ fn check_config(paths: Paths) -> ExitCode {
             no_config: false,
             text_mode_only: false,
             processors: None,
+            batch_display: false,
         },
     );
     let warnings = noel_core::config::load_user_config(&mut ed);
@@ -205,6 +206,7 @@ fn main() -> ExitCode {
         no_config: args.no_config,
         text_mode_only: false,
         processors: None,
+        batch_display: false,
     };
     let mut ed = Editor::new(Box::new(frontend), options);
     if !args.no_config {

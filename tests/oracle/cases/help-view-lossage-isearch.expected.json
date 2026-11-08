@@ -1,7 +1,7 @@
 {
   "buffer": "*Help*",
-  "text": " C-s   ;; isearch-forward\n d     ;; isearch-printing-char\n e     ;; isearch-printing-char\n RET   ;; isearch-exit\n C-h l ;; view-lossage\n",
-  "point": 136,
+  "text": " C-s                    ;; isearch-forward\n d                      ;; isearch-printing-char\n e                      ;; isearch-printing-char\n RET                    ;; isearch-exit\n C-h l                  ;; view-lossage\n",
+  "point": 221,
   "mark": null,
   "mark_active": false,
   "modified": false,

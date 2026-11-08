@@ -7,7 +7,7 @@ use crate::editor::Editor;
 use crate::key::describe_keys;
 use crate::minibuffer::{HistKind, Require};
 use crate::settings::{SettingId, Source};
-use crate::window::QuitRestore;
+use crate::window::{QuitRestore, WindowId};
 
 pub fn commands() -> Vec<CommandSpec> {
     let n = CmdFlags::NONE;
@@ -239,6 +239,7 @@ pub fn revert_help(ed: &mut Editor, b: BufferId) -> Option<CmdResult> {
 /// shown, and returns it.
 pub fn show_help(ed: &mut Editor, text: &str) -> BufferId {
     let hb = ed.get_buffer_create("*Help*", BufferKind::Help, Mode::Help);
+    let shown = !ed.windows_showing(hb).is_empty();
     ed.buf_mut(hb).help = None;
     ed.buf_mut(hb).set_contents(text);
     ed.buf_mut(hb).text.set_modified(false);
@@ -246,12 +247,51 @@ pub fn show_help(ed: &mut Editor, text: &str) -> BufferId {
     let (w, _created) = crate::commands::windows::display_buffer(ed, hb);
     ed.set_window_start(w, 0);
     ed.set_window_point(w, 0);
-    let msg = match ed.win(w).quit_restore {
-        Some(QuitRestore::Delete) => "Type q in help window to delete it",
-        _ => "Type q in help window to restore its previous buffer",
-    };
-    ed.message(msg);
+    if let Some(msg) = help_window_message(ed, w, shown) {
+        ed.message(msg);
+    }
     hb
+}
+
+/// What `help-window-setup` says about help window `w`: how to quit it
+/// and, unless its text ends on the screen, how to scroll it. Nothing if
+/// `w` already showed `*Help*`.
+fn help_window_message(ed: &mut Editor, w: WindowId, shown: bool) -> Option<String> {
+    let delete = match ed.win(w).quit_restore {
+        _ if shown => return None,
+        Some(QuitRestore::Delete) => true,
+        Some(QuitRestore::PreviousBuffer) => false,
+        None => return None,
+    };
+    let (quit, scroll) = if w == ed.selected {
+        let quit = if delete {
+            "Type q to delete help window"
+        } else {
+            "Type q to restore previous buffer"
+        };
+        (quit, Some(", SPC to scroll help."))
+    } else if ed.tree.leaves().len() == 2 {
+        let quit = if delete {
+            "Type C-x 1 to delete the help window"
+        } else {
+            "Type q in help window to restore its previous buffer"
+        };
+        (quit, Some(", C-M-v to scroll help."))
+    } else {
+        let quit = if delete {
+            "Type q in help window to delete it"
+        } else {
+            "Type q in help window to restore previous buffer"
+        };
+        (quit, None)
+    };
+    let end = ed.buf(ed.win(w).buffer).len();
+    let scroll = if crate::commands::motion::pos_visible(ed, w, end) {
+        Some(".")
+    } else {
+        scroll
+    };
+    Some(format!("{quit}{}", scroll.unwrap_or("")))
 }
 
 /// The keys bound to a command in the global map, for "It is bound to".
@@ -598,14 +638,17 @@ fn comment_columns(line: &str) -> Option<(i64, i64, &str)> {
     Some((before.width() as i64, body.width() as i64, keys))
 }
 
+/// The column `view-lossage` aligns its comments to (`comment-column`).
+const LOSSAGE_COMMENT_COLUMN: i64 = 24;
+
 /// Line `i` of `lines` with its `;; ` comment moved as `comment-indent`
-/// moves it in *Help*, whose syntax makes `;;` a comment starter, so that
-/// the column it prefers is 0: after keys, to the comment column of the
-/// line before if that fits, or else to the first column that fits it
-/// and the lines after it up to one that it can't share a column with,
-/// a column fitting a line if it is past its keys and the comment then
-/// ends by `fill-column`. A comment with no keys before it is indented
-/// as the line before. None if the line has no comment.
+/// moves it with `view-lossage`'s `comment-column` of 24: after keys, to
+/// the comment column of the line before if that fits, or else to the
+/// column nearest 24 among those that fit it and the lines after it up to
+/// one that it can't share a column with, a column fitting a line if it
+/// is past its keys and the comment then ends by `fill-column`. A comment
+/// with no keys before it is indented as the line before. None if the
+/// line has no comment.
 fn comment_indent(lines: &[String], i: usize, fill: i64) -> Option<String> {
     use unicode_width::UnicodeWidthStr;
     let columns = comment_columns;
@@ -640,7 +683,7 @@ fn comment_indent(lines: &[String], i: usize, fill: i64) -> Option<String> {
                     break;
                 }
             }
-            min
+            min.max(max.min(LOSSAGE_COMMENT_COLUMN))
         }
     };
     let pad = (to - keys.width() as i64).max(0) as usize;
@@ -937,9 +980,12 @@ mod tests {
         let mut h = Harness::new().file("t.txt", "abc\n");
         h.type_keys("x C-h l C-x o g");
         let text = h.text();
-        assert!(text.ends_with(" g     ;; revert-buffer\n"), "{text}");
         assert!(
-            text.starts_with(" x     ;; self-insert-command\n"),
+            text.ends_with(" g                      ;; revert-buffer\n"),
+            "{text}"
+        );
+        assert!(
+            text.starts_with(" x                      ;; self-insert-command\n"),
             "{text}"
         );
     }

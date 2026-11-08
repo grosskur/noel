@@ -26,4 +26,4 @@ Move point forward by a prefix argument’s characters (backward if negative).
 Signals an error at the end of the buffer.
 
 -UUU:%%- F1  *Help*         All (1,0)      (Help) <time>
-Type q in help window to delete it
+Type C-x 1 to delete the help window.

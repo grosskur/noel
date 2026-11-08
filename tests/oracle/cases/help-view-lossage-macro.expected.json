@@ -1,7 +1,7 @@
 {
   "buffer": "*Help*",
-  "text": " C-x ( ;; kmacro-start-macro\n x     ;; self-insert-command\n y     ;; self-insert-command\n C-x ) ;; kmacro-end-macro\n C-x e ;; kmacro-end-and-call-macro\n ;; self-insert-command\n ;; self-insert-command\n C-h l ;; view-lossage\n",
-  "point": 223,
+  "text": " C-x (                  ;; kmacro-start-macro\n x                      ;; self-insert-command\n y                      ;; self-insert-command\n C-x )                  ;; kmacro-end-macro\n C-x e                  ;; kmacro-end-and-call-macro\n ;; self-insert-command\n ;; self-insert-command\n C-h l                  ;; view-lossage\n",
+  "point": 325,
   "mark": null,
   "mark_active": false,
   "modified": false,

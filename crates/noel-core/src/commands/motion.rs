@@ -760,6 +760,12 @@ pub fn end_of_buffer(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     Ok(())
 }
 
+/// Whether window `w` would show `pos` (`pos-visible-in-window-p`), never
+/// with [`batch_display`](crate::editor::Options::batch_display).
+pub fn pos_visible(ed: &mut Editor, w: crate::window::WindowId, pos: usize) -> bool {
+    !ed.options.batch_display && window_shows(ed, w, pos)
+}
+
 /// Whether window `w` shows `pos`, laying it out as redisplay would
 /// (`pos-visible-in-window-p`).
 pub fn window_shows(ed: &mut Editor, w: crate::window::WindowId, pos: usize) -> bool {

@@ -114,6 +114,7 @@ fn run_case(case: &Case) -> Expected {
         no_config: true,
         text_mode_only: true,
         processors: Some(4),
+        batch_display: true,
         paths: Paths {
             state_dir: None,
             config_file: None,

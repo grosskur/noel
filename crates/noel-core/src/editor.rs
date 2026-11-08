@@ -45,6 +45,10 @@ pub struct Options {
     /// computed for; `None` asks the system. Tests use the oracle
     /// harnesses' 4.
     pub processors: Option<usize>,
+    /// Answer `pos-visible-in-window-p` as `emacs --batch` does, whose
+    /// windows are never displayed: nothing is visible. The batch oracle
+    /// test sets it.
+    pub batch_display: bool,
 }
 
 /// How a nested command loop ends.

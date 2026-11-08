@@ -108,6 +108,7 @@ fn run_case_with(
         no_config: true,
         text_mode_only: true,
         processors: Some(4),
+        batch_display: false,
         paths: Paths {
             state_dir: None,
             config_file: None,

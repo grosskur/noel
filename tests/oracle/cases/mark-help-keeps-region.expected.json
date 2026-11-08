@@ -6,7 +6,7 @@
   "mark_active": true,
   "modified": false,
   "kill_ring": [],
-  "message": "Type q in help window to delete it",
+  "message": "Type C-x 1 to delete the help window, C-M-v to scroll help.",
   "buffers": [
     "t.txt",
     "*scratch*",
