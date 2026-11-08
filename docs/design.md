@@ -554,7 +554,10 @@ normalization Emacs uses on a text terminal:
   `meta-prefix-char`. There is no timeout: `ESC` waits for the next key, as
   in Emacs. `ESC ESC ESC` runs `keyboard-escape-quit`.
 - **Kitty keyboard protocol**: when the terminal supports it (detected at
-  startup), noel enables the "disambiguate escape codes" flag. It still maps
+  startup), noel enables the "disambiguate escape codes" and "report
+  alternate keys" flags; with the second, a shifted key with Ctrl or Alt is
+  the character it types, `C-_` and `M-%` as from a terminal's bytes, not
+  `C-S--` and `M-S-5`. It still maps
   `C-i`/`C-m`/`C-[` to `TAB`/`RET`/`ESC` unless they are explicitly bound,
   so behavior matches Emacs. What it gains: keys like `C-;`, `C-.`, `C-,`,
   `C-RET` and `S-RET` become bindable, and Alt+key is never confused with

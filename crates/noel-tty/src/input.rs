@@ -234,6 +234,13 @@ mod tests {
         assert_eq!(kitty(b"\x1b[120;7u"), "C-M-x");
         assert_eq!(kitty(b"\x1b[97;4u"), "M-A");
         assert_eq!(kitty(b"\x1b[97;6u"), "C-S-a");
+        // With the shifted key reported too, it's the key typed.
+        assert_eq!(kitty(b"\x1b[45:95;6u"), "C-_");
+        assert_eq!(kitty(b"\x1b[53:37;4u"), "M-%");
+        assert_eq!(kitty(b"\x1b[44:60;4u"), "M-<");
+        assert_eq!(kitty(b"\x1b[53:37;8u"), "C-M-%");
+        assert_eq!(kitty(b"\x1b[97:65;6u"), "C-S-a");
+        assert_eq!(kitty(b"\x1b[97:65;4u"), "M-A");
         assert_eq!(kitty(b"\x1b[97;9u"), "s-a");
         assert_eq!(kitty(b"\x1b[27u"), "ESC");
         assert_eq!(kitty(b"\x1b[27;3u"), "M-ESC");

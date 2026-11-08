@@ -21,8 +21,11 @@ use crate::render::Renderer;
 
 /// Alternate screen, bracketed paste, focus reporting.
 const ENTER: &[u8] = b"\x1b[?1049h\x1b[?2004h\x1b[?1004h";
-/// Push the kitty keyboard flag "disambiguate escape codes".
-const KITTY_PUSH: &[u8] = b"\x1b[>1u";
+/// Push the kitty keyboard flags "disambiguate escape codes" and "report
+/// alternate keys", so a shifted key with Ctrl or Alt comes as the
+/// character it types: Ctrl+Shift+- as `C-_`, Alt+Shift+5 as `M-%`, as a
+/// terminal's bytes give them to Emacs.
+const KITTY_PUSH: &[u8] = b"\x1b[>5u";
 const KITTY_POP: &[u8] = b"\x1b[<u";
 /// [`ENTER`] undone in reverse order, plus anything a frame may have left
 /// behind: synchronized output, SGR attributes, a hidden cursor.
