@@ -10,6 +10,12 @@
 //! new row at column 0, so finding a row never lays out the whole line.
 //! For plain ASCII the segment boundaries fall where the rows would break
 //! anyway.
+//!
+//! Hidden text (an outline fold) is shown as `...` where it starts, and
+//! the lines it joins are one: a visible line runs from the start of the
+//! line its first character is on to the end of the line its last one is
+//! on, past every hidden stretch between. A line with hidden text isn't
+//! laid out in segments.
 
 use compact_str::CompactString;
 use noel_text::Text;
@@ -17,7 +23,7 @@ use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;
 
 /// Layout parameters for a window.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Params {
     /// Text columns, including the column used for `\` or `$`.
     pub width: usize,
@@ -32,6 +38,95 @@ pub struct Params {
     /// Lines longer than this many bytes are laid out in segments
     /// (`long-line-threshold`); 0 never segments.
     pub long_line: usize,
+    /// The buffer's hidden stretches, sorted and apart, each shown as an
+    /// ellipsis.
+    pub folds: std::sync::Arc<[std::ops::Range<usize>]>,
+}
+
+/// The start of the visible line containing `pos`: the start of its line,
+/// or of the line before a hidden newline before it.
+pub fn vis_bol(text: &Text, pos: usize, p: &Params) -> usize {
+    vis_bol_in(text, pos, &p.folds)
+}
+
+/// [`vis_bol`] with hidden stretches `folds`.
+pub fn vis_bol_in(text: &Text, pos: usize, folds: &[std::ops::Range<usize>]) -> usize {
+    let mut b = text.bol(pos);
+    while b > 0
+        && let Some(f) = folds.iter().find(|f| f.start < b && b <= f.end)
+    {
+        b = text.bol(f.start);
+    }
+    b
+}
+
+/// The end of the visible line containing `pos`: the end of its line, or
+/// of the line a hidden stretch over its newline ends on.
+pub fn vis_eol(text: &Text, pos: usize, p: &Params) -> usize {
+    vis_eol_in(text, pos, &p.folds)
+}
+
+/// [`vis_eol`] with hidden stretches `folds`.
+pub fn vis_eol_in(text: &Text, pos: usize, folds: &[std::ops::Range<usize>]) -> usize {
+    let mut e = text.eol(pos);
+    while let Some(f) = folds.iter().find(|f| f.start <= e && e < f.end) {
+        e = text.eol(f.end);
+    }
+    e
+}
+
+/// The graphemes of `pos..limit` that show, with each hidden stretch as
+/// one `...`: `(position, grapheme, the stretch's end if hidden)`.
+struct Visible<'a> {
+    text: &'a Text,
+    folds: &'a [std::ops::Range<usize>],
+    limit: usize,
+    inner: Graphemes<'a>,
+}
+
+impl<'a> Visible<'a> {
+    fn new(text: &'a Text, pos: usize, limit: usize, folds: &'a [std::ops::Range<usize>]) -> Self {
+        // Starting in hidden text, it is the first thing shown.
+        let cut = if folds.iter().any(|f| f.start <= pos && pos < f.end) {
+            pos
+        } else {
+            Self::cut(folds, pos, limit)
+        };
+        Visible {
+            text,
+            folds,
+            limit,
+            inner: Graphemes::new(text, pos, cut),
+        }
+    }
+
+    /// Where the graphemes from `pos` stop: the next hidden stretch.
+    fn cut(folds: &[std::ops::Range<usize>], pos: usize, limit: usize) -> usize {
+        folds
+            .iter()
+            .map(|f| f.start)
+            .find(|&s| s >= pos)
+            .unwrap_or(limit)
+            .min(limit)
+    }
+}
+
+impl Iterator for Visible<'_> {
+    type Item = (usize, CompactString, Option<usize>);
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if let Some((pos, g)) = self.inner.next() {
+            return Some((pos, g, None));
+        }
+        let pos = self.inner.pos;
+        if pos >= self.limit {
+            return None;
+        }
+        let f = self.folds.iter().find(|f| f.start <= pos && pos < f.end)?;
+        let end = f.end.min(self.limit);
+        self.inner = Graphemes::new(self.text, end, Self::cut(self.folds, end, self.limit));
+        Some((pos, CompactString::from("..."), Some(end)))
+    }
 }
 
 /// Rows per layout segment of a long line.
@@ -40,9 +135,13 @@ const SEGMENT_ROWS: usize = 32;
 /// The layout segment of a line containing `pos`: the whole line, or for
 /// a long line, the fixed-size piece of it containing `pos`.
 fn segment(text: &Text, pos: usize, p: &Params) -> std::ops::Range<usize> {
-    let bol = text.bol(pos);
-    let eol = text.eol(pos);
-    if p.truncate || p.long_line == 0 || eol - bol <= p.long_line {
+    let bol = vis_bol(text, pos, p);
+    let eol = vis_eol(text, pos, p);
+    if p.truncate
+        || p.long_line == 0
+        || eol - bol <= p.long_line
+        || p.folds.iter().any(|f| f.start < eol && f.end > bol)
+    {
         return bol..eol;
     }
     let n = p.width.saturating_sub(1).max(1) * SEGMENT_ROWS;
@@ -79,6 +178,9 @@ pub enum GlyphKind {
     NobreakHyphen,
     /// A format-control character, shown as a thin space.
     Glyphless,
+    /// `...` for hidden text, from `pos` to `end`, in the face of its
+    /// first character.
+    Ellipsis,
 }
 
 /// One displayed character (grapheme cluster) of a row.
@@ -354,7 +456,7 @@ pub fn layout_row(text: &Text, start: usize, line_col: usize, p: &Params) -> Row
 /// (shown at the end of the previous row).
 pub fn layout_row_skip(text: &Text, start: usize, line_col: usize, skip: usize, p: &Params) -> Row {
     let seg_end = segment(text, start, p).end;
-    let eol_pos = text.eol(start);
+    let eol_pos = vis_eol(text, start, p);
     let mut row = Row {
         start,
         end: start,
@@ -379,8 +481,12 @@ pub fn layout_row_skip(text: &Text, start: usize, line_col: usize, skip: usize, 
     let mut col = 0;
     let mut lcol = line_col;
     let mut first = true;
-    for (pos, g) in Graphemes::new(text, start, seg_end) {
-        let (kind, mut cells) = glyph_for(&g, lcol, p.tab_width);
+    for (pos, g, hidden) in Visible::new(text, start, seg_end, &p.folds) {
+        let gend = hidden.unwrap_or(pos + g.len());
+        let (kind, mut cells) = match hidden {
+            Some(_) => (GlyphKind::Ellipsis, vec![CompactString::from("."); 3]),
+            None => glyph_for(&g, lcol, p.tab_width),
+        };
         let mut skipped = 0;
         if first && skip > 0 && kind == GlyphKind::Escape {
             skipped = skip.min(cells.len());
@@ -396,7 +502,7 @@ pub fn layout_row_skip(text: &Text, start: usize, line_col: usize, skip: usize, 
                 let fit = avail - col;
                 row.glyphs.push(Glyph {
                     pos,
-                    end: pos + g.len(),
+                    end: gend,
                     col,
                     width: fit,
                     cells: cells[..fit].to_vec(),
@@ -433,7 +539,7 @@ pub fn layout_row_skip(text: &Text, start: usize, line_col: usize, skip: usize, 
                 let fit = avail - col;
                 row.glyphs.push(Glyph {
                     pos,
-                    end: pos + g.len(),
+                    end: gend,
                     col,
                     width: fit,
                     cells: cells[..fit].to_vec(),
@@ -446,7 +552,7 @@ pub fn layout_row_skip(text: &Text, start: usize, line_col: usize, skip: usize, 
             row.end_col = col;
             if row.glyphs.is_empty() {
                 // A glyph wider than the whole row: show it anyway.
-                let end = pos + g.len();
+                let end = gend;
                 row.glyphs.push(Glyph {
                     pos,
                     end,
@@ -462,7 +568,7 @@ pub fn layout_row_skip(text: &Text, start: usize, line_col: usize, skip: usize, 
         }
         row.glyphs.push(Glyph {
             pos,
-            end: pos + g.len(),
+            end: gend,
             col,
             width: w,
             cells,
@@ -501,8 +607,12 @@ fn layout_truncated(text: &Text, start: usize, eol_pos: usize, p: &Params, mut r
     let left_margin = if p.hscroll > 0 { 1 } else { 0 };
     let mut lcol = row.line_col;
     let mut last_col = left_margin;
-    for (pos, g) in Graphemes::new(text, start, eol_pos) {
-        let (kind, cells) = glyph_for(&g, lcol, p.tab_width);
+    for (pos, g, hidden) in Visible::new(text, start, eol_pos, &p.folds) {
+        let gend = hidden.unwrap_or(pos + g.len());
+        let (kind, cells) = match hidden {
+            Some(_) => (GlyphKind::Ellipsis, vec![CompactString::from("."); 3]),
+            None => glyph_for(&g, lcol, p.tab_width),
+        };
         let w = cells.len();
         let lstart = lcol;
         lcol += w;
@@ -519,7 +629,7 @@ fn layout_truncated(text: &Text, start: usize, eol_pos: usize, p: &Params, mut r
                 let fit = avail - scol as usize;
                 row.glyphs.push(Glyph {
                     pos,
-                    end: pos + g.len(),
+                    end: gend,
                     col: scol as usize,
                     width: fit,
                     cells: cells[..fit.min(cells.len())].to_vec(),
@@ -534,7 +644,7 @@ fn layout_truncated(text: &Text, start: usize, eol_pos: usize, p: &Params, mut r
         }
         row.glyphs.push(Glyph {
             pos,
-            end: pos + g.len(),
+            end: gend,
             col: scol as usize,
             width: w,
             cells,
@@ -849,6 +959,7 @@ mod tests {
             truncate: false,
             hscroll: 0,
             long_line: 0,
+            folds: std::sync::Arc::from([]),
         }
     }
 
@@ -860,6 +971,49 @@ mod tests {
             }
         }
         s
+    }
+
+    /// `# A`, hidden from its end to the end of `b`'s line, as an outline
+    /// fold hides a subtree.
+    fn folded() -> (Text, Params) {
+        let t = Text::from_str("# A\nbody\nb\n# C\n");
+        let mut p = p(20);
+        let fold: std::ops::Range<usize> = 3..10;
+        p.folds = std::iter::once(fold).collect();
+        (t, p)
+    }
+
+    #[test]
+    fn hidden_text_shows_as_an_ellipsis() {
+        for truncate in [false, true] {
+            let (t, mut p) = folded();
+            p.truncate = truncate;
+            let rows = rows_from(&t, 0, 3, &p);
+            let texts: Vec<String> = rows.iter().map(row_text).collect();
+            assert_eq!(texts, ["# A...", "# C", ""], "truncate {truncate}");
+            let dots = &rows[0].glyphs[3];
+            assert_eq!(
+                (dots.kind, dots.pos, dots.end),
+                (GlyphKind::Ellipsis, 3, 10)
+            );
+            // The row ends at the newline after the hidden text.
+            assert_eq!((rows[0].eol, rows[0].end), (Some(10), 11));
+        }
+    }
+
+    #[test]
+    fn a_visible_line_spans_its_hidden_text() {
+        let (t, p) = folded();
+        for pos in [0, 3, 5, 9, 10] {
+            assert_eq!(vis_bol(&t, pos, &p), 0, "{pos}");
+            assert_eq!(vis_eol(&t, pos, &p), 10, "{pos}");
+            assert_eq!(row_start_of(&t, pos, &p), 0, "{pos}");
+        }
+        assert_eq!(vis_bol(&t, 11, &p), 11);
+        // Moving by rows passes over it, both ways.
+        assert_eq!(vertical_motion(&t, 1, 1, 1, &p).0, 12);
+        assert_eq!(vertical_motion(&t, 12, -1, 1, &p).0, 1);
+        assert_eq!(rows_back(&t, 11, 1, &p), (0, 1));
     }
 
     #[test]

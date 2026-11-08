@@ -1,0 +1,25 @@
+# C-n twice after TAB TAB on a heading moves past its first
+# subheading's hidden body to the next subheading
+--- file notes.md
+<point># Alpha
+
+Intro text.
+
+## Beta
+
+Beta text.
+
+### Gamma
+
+Gamma text.
+
+## Delta
+
+Delta text.
+
+# Epsilon
+
+Last.
+--- mode markdown-ts-mode
+--- keys
+TAB TAB C-n C-n

@@ -1,0 +1,24 @@
+# TAB off a heading in Markdown does nothing
+--- file notes.md
+# Alpha
+
+<point>Intro text.
+
+## Beta
+
+Beta text.
+
+### Gamma
+
+Gamma text.
+
+## Delta
+
+Delta text.
+
+# Epsilon
+
+Last.
+--- mode markdown-ts-mode
+--- keys
+TAB

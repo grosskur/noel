@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "# Alpha\n\nIntro text.\n\n## Beta\n\nBeta text.\n\n### Gamma\n\nGamma text.\n\n## Delta\n\nDelta text.\n\n# Epsilon\n\nLast.\n",
+  "point": 10,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "# Alpha\n\nIntro text.\n\n## Beta\n\nBeta text.\n\n### Gamma\n\nGamma text.\n\n## Delta\n\nDelta text.\n\n# Epsilon\n\nLast.\n"
+  },
+  "minibuffer": null
+}

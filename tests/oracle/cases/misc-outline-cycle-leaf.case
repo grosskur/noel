@@ -1,0 +1,24 @@
+# TAB on a heading with no subheadings hides its body, and again shows it
+--- file notes.md
+# Alpha
+
+Intro text.
+
+## Beta
+
+Beta text.
+
+<point>### Gamma
+
+Gamma text.
+
+## Delta
+
+Delta text.
+
+# Epsilon
+
+Last.
+--- mode markdown-ts-mode
+--- keys
+TAB TAB

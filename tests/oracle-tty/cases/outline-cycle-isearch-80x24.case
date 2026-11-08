@@ -1,0 +1,25 @@
+# Searching for hidden text shows its entry and the headings above it
+--- file notes.md
+<point># Alpha
+
+Intro text.
+
+## Beta
+
+Beta text.
+
+### Gamma
+
+Gamma text.
+
+## Delta
+
+Delta text.
+
+# Epsilon
+
+Last.
+--- mode markdown-ts-mode
+--- keys
+TAB C-s G a m m a RET
+--- size 80x24

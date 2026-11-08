@@ -1,0 +1,25 @@
+# C-b from after a folded heading's ellipsis puts the cursor on it
+--- file notes.md
+<point># Alpha
+
+Intro text.
+
+## Beta
+
+Beta text.
+
+### Gamma
+
+Gamma text.
+
+## Delta
+
+Delta text.
+
+# Epsilon
+
+Last.
+--- mode markdown-ts-mode
+--- keys
+TAB C-e C-b
+--- size 80x24

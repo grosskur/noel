@@ -14,5 +14,4 @@ shell-output-window-80x24   harness-tty.el's major-mode default puts *Shell Comm
 shell-output-window-200x50  As shell-output-window-80x24.
 diff-follow-80x24          noel colors diffs with its tree-sitter faces, not diff-mode's (no diff case compared them before). diff_follow_matches_but_for_diff_faces checks the text and cursor.
 diff-follow-toggle-80x24   As diff-follow-80x24.
-syntax-markdown-80x24       markdown-ts-mode turns on outline-minor-mode, which noel doesn't have, so its mode line has no Outl. markdown_matches_but_for_outline_minor_mode checks the rest.
 save-some-buffers-scroll-80x24  After C-v at C-x s's two-row question and n, Emacs restores the window's start while the question still shows, so point, a row below the shortened window, moves up a line; noel restores it after the minibuffer shrinks, so point stays.

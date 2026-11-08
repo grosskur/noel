@@ -1,0 +1,33 @@
+# Alpha...
+# Epsilon
+
+Last.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+-UU-:--- F1  notes.md       All L1     (Markdown Outl) -------------------------
+Hide all
+--- cursor 0 0
+--- attrs
+0 0-0 fg=249
+0 1-9 fg=117 bold
+1 0-0 fg=249
+1 1-8 fg=117 bold
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236

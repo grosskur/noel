@@ -268,6 +268,10 @@ pub struct Buffer {
     pub hi_lock: crate::commands::hilock::HiLock,
     /// `next-error-follow-minor-mode`, and the line point was on when it
     /// last followed (`next-error-follow-last-line`).
+    /// Hidden text (design §13.3), and what `outline-cycle-buffer` showed
+    /// last.
+    pub folds: Vec<crate::commands::outline::Fold>,
+    pub outline_cycle_buffer: crate::commands::outline::CycleBuffer,
     pub next_error_follow: bool,
     pub next_error_follow_line: Option<usize>,
 }
@@ -323,6 +327,8 @@ impl Buffer {
             apropos: None,
             imenu: None,
             hi_lock: Default::default(),
+            folds: Vec::new(),
+            outline_cycle_buffer: Default::default(),
             next_error_follow: false,
             next_error_follow_line: None,
         }
@@ -419,6 +425,7 @@ impl Buffer {
     /// puts point at the start.
     pub fn set_contents(&mut self, s: &str) {
         self.props.clear();
+        crate::commands::outline::clear(self);
         self.with_writable(|t| {
             let len = t.len();
             let undo = t.undo_enabled();

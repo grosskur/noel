@@ -1,0 +1,25 @@
+# C-e on a folded heading goes past the hidden text, to the end of its
+# screen line, so what is typed there follows the hidden text
+--- file notes.md
+<point># Alpha
+
+Intro text.
+
+## Beta
+
+Beta text.
+
+### Gamma
+
+Gamma text.
+
+## Delta
+
+Delta text.
+
+# Epsilon
+
+Last.
+--- mode markdown-ts-mode
+--- keys
+TAB C-e x

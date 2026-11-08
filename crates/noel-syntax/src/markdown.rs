@@ -72,6 +72,29 @@ pub fn highlight(state: &SyntaxState, text: &Text, range: Range<usize>) -> Vec<S
     overlay(spans, code)
 }
 
+/// The outline headings of a Markdown buffer whose block tree is `tree`,
+/// as markdown-ts-mode's tree-sitter outline finds them: where each
+/// `section` that starts with an ATX heading starts, and its depth among
+/// such sections, from 1. A setext heading isn't one.
+pub fn outline_headings(tree: &Tree) -> Vec<(usize, usize)> {
+    let heading =
+        |n: Node| n.kind() == "section" && n.child(0).is_some_and(|c| c.kind() == "atx_heading");
+    let mut out = Vec::new();
+    let mut stack = vec![(tree.root_node(), 0)];
+    while let Some((n, depth)) = stack.pop() {
+        let depth = if heading(n) {
+            out.push((n.start_byte(), depth + 1));
+            depth + 1
+        } else {
+            depth
+        };
+        let mut c = n.walk();
+        let children: Vec<Node> = n.children(&mut c).collect();
+        stack.extend(children.into_iter().rev().map(|c| (c, depth)));
+    }
+    out
+}
+
 /// The language a fenced block's tag names, as markdown-ts-mode finds a
 /// mode for it, ignoring case: its own short names (`sh`, `rs`, `py`,
 /// `yml` ...), or the language of the tree-sitter mode named after the

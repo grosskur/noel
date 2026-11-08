@@ -1,0 +1,24 @@
+# S-TAB with a prefix argument shows the headings down to that level
+--- file notes.md
+<point># Alpha
+
+Intro text.
+
+## Beta
+
+Beta text.
+
+### Gamma
+
+Gamma text.
+
+## Delta
+
+Delta text.
+
+# Epsilon
+
+Last.
+--- mode markdown-ts-mode
+--- keys
+C-u 2 <backtab> C-n C-n C-n

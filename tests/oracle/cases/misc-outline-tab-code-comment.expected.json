@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "# Code\n\n```sh\n  # not a heading\n```\n",
+  "point": 15,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "# Code\n\n```sh\n  # not a heading\n```\n"
+  },
+  "minibuffer": null
+}

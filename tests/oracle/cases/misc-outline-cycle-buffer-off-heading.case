@@ -1,0 +1,9 @@
+# S-TAB off a heading is undefined: outline-minor-mode binds it only on
+# heading lines
+--- file notes.md
+# Alpha
+
+<point>Intro text.
+--- mode markdown-ts-mode
+--- keys
+<backtab>

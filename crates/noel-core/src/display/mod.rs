@@ -25,6 +25,11 @@ pub fn params(ed: &Editor, w: WindowId, width: usize) -> Params {
         word_wrap: ed.get_in::<s::WordWrap>(b),
         hscroll: if truncate { ed.win(w).hscroll } else { 0 },
         long_line: ed.get::<s::LongLineThreshold>().max(0) as usize,
+        folds: if ed.buf(b).folds.is_empty() {
+            std::sync::Arc::from([])
+        } else {
+            crate::commands::outline::hidden(ed.buf(b)).into()
+        },
     }
 }
 
@@ -328,10 +333,17 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
                 GlyphKind::Glyphless => glyphless.clone(),
                 _ => Face::default(),
             };
-            if let Some(f) = syntax_face(g.pos) {
+            // An ellipsis is in the face of the character before it, as in
+            // Emacs, which leaves the hidden text's own faces out.
+            let at = if g.kind == GlyphKind::Ellipsis {
+                g.pos.saturating_sub(1)
+            } else {
+                g.pos
+            };
+            if let Some(f) = syntax_face(at) {
                 face = f.merge(&face);
             }
-            for f in hi_at(g.pos, false) {
+            for f in hi_at(at, false) {
                 face = face.merge(f);
             }
             if let Some(r) = &region

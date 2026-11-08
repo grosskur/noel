@@ -69,7 +69,7 @@ pub fn translate_key(key: &KeyEvent, kitty: bool) -> Option<Key> {
         TKeyCode::Char(c) => KeyCode::Char(c),
         TKeyCode::Enter => KeyCode::Ret,
         TKeyCode::Tab => KeyCode::Tab,
-        // `CSI Z`. noel has no `<backtab>`; it is S-TAB.
+        // `CSI Z`: S-TAB, which noel shows as Emacs does, `<backtab>`.
         TKeyCode::BackTab => {
             mods |= Mods::SHIFT;
             KeyCode::Tab
@@ -207,7 +207,7 @@ mod tests {
         assert_eq!(keys(b"\x1bOP"), "<f1>");
         assert_eq!(keys(b"\x1b[15~"), "<f5>");
         assert_eq!(keys(b"\x1b[24~"), "<f12>");
-        assert_eq!(keys(b"\x1b[Z"), "S-TAB");
+        assert_eq!(keys(b"\x1b[Z"), "<backtab>");
     }
 
     #[test]
@@ -250,7 +250,7 @@ mod tests {
         assert_eq!(kitty(b"\x1b[92;5u"), "C-\\");
         assert_eq!(kitty(b"\x1b[127;5u"), "C-DEL");
         assert_eq!(kitty(b"\x1b[9;5u"), "C-TAB");
-        assert_eq!(kitty(b"\x1b[9;2u"), "S-TAB");
+        assert_eq!(kitty(b"\x1b[9;2u"), "<backtab>");
         // Emacs's terminal normalization still applies.
         assert_eq!(kitty(b"\x1b[105;5u"), "TAB");
         assert_eq!(kitty(b"\x1b[109;5u"), "RET");

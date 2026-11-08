@@ -863,6 +863,7 @@ updating each window's `start` and `rows`.
 | Line too long, wrapping | Last column shows `\` and the text continues on the next row. |
 | Line too long, truncating | Last column shows `$`. Truncation applies when `truncate-lines` is on, or the window is narrower than `truncate-partial-width-windows` (50). |
 | Region on a fully selected line | Highlight extends to the window edge (the region face has `:extend t`). |
+| Hidden text (an outline fold, §15.4) | `...` where it starts, in the face of the character before it. The lines it joins are one visible line, which `C-a`, `C-e`, `C-k` and `C-n` treat as one, as Emacs's do; after a command, point inside it moves to its start or end, whichever way the command moved point. |
 
 ### 13.5 Faces and themes
 
@@ -1241,9 +1242,20 @@ throughout. A block in a block quote keeps the quote's face, as in
 Emacs. Tags whose Emacs mode is a conventional one (`diff`, `sql`,
 `makefile`, `elisp`) aren't highlighted; Emacs fontifies those with the
 mode's own rules.
-markdown-ts-mode also has `outline-minor-mode` on, with `TAB` cycling
-headings; noel doesn't yet, nor its own keys (`markdown-ts-promote`,
-`markdown-ts-emphasize` ...). Comments are HTML
+markdown-ts-mode also has `outline-minor-mode` on (` Outl` in the mode
+line), with `outline-minor-mode-cycle`. `TAB` on a heading cycles its
+subtree between hiding it, showing its subheadings and showing it all
+(`outline-cycle`, saying `Hide all`, `Only headings`, `Show all`), and
+does nothing anywhere else; `S-TAB` on a heading cycles the whole buffer
+between its top-level headings, all its headings and all its text
+(`outline-cycle-buffer`), and is undefined anywhere else, as there. The
+headings are markdown-ts-mode's outline's: each section starting with an
+ATX heading, at the depth of the sections it is in. Hidden text shows as
+`...` (§13.4). A search that finds hidden text shows its entry and the
+headings over it (`outline-show-entry-and-parents`), for good, where
+Emacs hides it again if the search moves on. noel doesn't have
+markdown-ts-mode's other keys (`markdown-ts-promote`,
+`markdown-ts-emphasize` ...) yet. Comments are HTML
 comments, and `M-g i` lists the ATX headings and the code blocks with a
 description after their language.
 

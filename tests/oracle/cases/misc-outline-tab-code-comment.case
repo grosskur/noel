@@ -1,0 +1,10 @@
+# A `#` line in a fenced block is no heading: TAB leaves it alone
+--- file notes.md
+# Code
+
+```sh
+<point>  # not a heading
+```
+--- mode markdown-ts-mode
+--- keys
+C-a TAB

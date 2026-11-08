@@ -197,6 +197,10 @@ impl Key {
 
 impl fmt::Display for Key {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        // A terminal's `CSI Z`, which Emacs reads as `<backtab>`.
+        if self.code == KeyCode::Tab && self.mods == Mods::SHIFT {
+            return f.write_str("<backtab>");
+        }
         let mut s = String::new();
         push_mods(&mut s, self.mods);
         match self.code {
@@ -320,6 +324,11 @@ pub fn parse_key(s: &str) -> Result<Key, KeyParseError> {
 
 fn parse_word(word: &str, keys: &mut KeySeq) -> Result<(), KeyParseError> {
     let err = || KeyParseError(word.to_string());
+    // A terminal's name for S-TAB, which is how noel shows it.
+    if word == "<backtab>" {
+        keys.push(Key::new(KeyCode::Tab, Mods::SHIFT));
+        return Ok(());
+    }
     // `<C-up>` style: modifiers inside the brackets.
     if word.len() > 2 && word.starts_with('<') && word.ends_with('>') {
         let inner = &word[1..word.len() - 1];

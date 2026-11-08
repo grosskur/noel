@@ -1,0 +1,25 @@
+# C-k at the start of a folded heading kills it and its hidden text, to
+# the end of the visible line
+--- file notes.md
+<point># Alpha
+
+Intro text.
+
+## Beta
+
+Beta text.
+
+### Gamma
+
+Gamma text.
+
+## Delta
+
+Delta text.
+
+# Epsilon
+
+Last.
+--- mode markdown-ts-mode
+--- keys
+TAB C-e C-a C-k

@@ -19,6 +19,7 @@ pub mod kill;
 pub mod mark;
 pub mod minibuf;
 pub mod motion;
+pub mod outline;
 pub mod project;
 pub mod replace;
 pub mod scroll;
@@ -49,6 +50,7 @@ pub fn register_all(c: &mut Commands) {
         autorevert::commands(),
         tabify::commands(),
         hilock::commands(),
+        outline::commands(),
         files::commands(),
         diff::commands(),
         project::commands(),

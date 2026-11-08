@@ -267,8 +267,10 @@ pub fn move_beginning_of_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     if n != 1 {
         forward_line(ed, n - 1);
     }
+    // The visible line's start, before any hidden text it shows as `...`.
     let pt = ed.point();
-    let bol = ed.cur().text.bol(pt);
+    let folds = crate::commands::outline::hidden(ed.cur());
+    let bol = crate::display::layout::vis_bol_in(&ed.cur().text, pt, &folds);
     ed.set_point(bol);
     Ok(())
 }
@@ -278,8 +280,10 @@ pub fn move_end_of_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     if n != 1 {
         forward_line(ed, n - 1);
     }
+    // The visible line's end, past any hidden text it shows as `...`.
     let pt = ed.point();
-    let eol = ed.cur().text.eol(pt);
+    let folds = crate::commands::outline::hidden(ed.cur());
+    let eol = crate::display::layout::vis_eol_in(&ed.cur().text, pt, &folds);
     ed.set_point(eol);
     Ok(())
 }

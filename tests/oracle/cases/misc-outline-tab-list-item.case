@@ -1,0 +1,9 @@
+# TAB on a list item in Markdown does nothing
+--- file notes.md
+# List
+
+- one
+<point>- two
+--- mode markdown-ts-mode
+--- keys
+TAB

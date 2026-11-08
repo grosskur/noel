@@ -187,6 +187,9 @@ pub struct Editor {
 
     // Command loop state.
     pub last_command: Option<&'static str>,
+    /// The current buffer and its point when the command started, which
+    /// says which way a command moved point out of hidden text.
+    pub point_before_command: Option<(BufferId, usize)>,
     pub this_command: Option<&'static str>,
     /// The argument for the command now running (`current-prefix-arg`).
     pub current_prefix_arg: PrefixArg,
@@ -392,6 +395,7 @@ impl Editor {
                 next_auto_revert: Instant::now(),
             },
             last_command: None,
+            point_before_command: None,
             this_command: None,
             current_prefix_arg: PrefixArg::None,
             prefix_arg: None,
@@ -1570,6 +1574,7 @@ impl Editor {
         self.add_undo_boundaries();
         let cur = self.current;
         let pt = self.buffers[cur].point();
+        self.point_before_command = Some((cur, pt));
         for (bid, b) in self.buffers.iter_mut() {
             b.text
                 .set_point_before_command(if bid == cur { Some(pt) } else { None });
@@ -1686,6 +1691,13 @@ impl Editor {
             }
         }
         self.last_command = self.this_command;
+        if self.buffers.contains_key(self.current) {
+            let before = self
+                .point_before_command
+                .filter(|(b, _)| *b == self.current)
+                .map(|(_, p)| p);
+            crate::commands::outline::adjust_point(self, before);
+        }
         if changed.contains(&self.minibuffer) {
             self.deselect_completion_if_typed();
         }
@@ -1875,6 +1887,7 @@ impl Editor {
             owned.extend(index.markers());
         }
         owned.extend(buf.hi_lock.markers());
+        owned.extend(buf.folds.iter().flat_map(|f| [f.start, f.end]));
         owned.extend(
             self.held_markers
                 .iter()

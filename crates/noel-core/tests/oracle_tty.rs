@@ -313,37 +313,6 @@ fn shell_output_window_matches_but_for_its_mode() {
 }
 
 #[test]
-fn markdown_matches_but_for_outline_minor_mode() {
-    // markdown-ts-mode turns on outline-minor-mode, whose lighter noel's
-    // mode line doesn't have; the rest of the screen, its faces included,
-    // is the same.
-    let name = "syntax-markdown-80x24";
-    let path = cases_dir().join(format!("{name}.case"));
-    let case = Case::load(&path).unwrap();
-    let src = std::fs::read_to_string(path.with_extension("expected.txt")).unwrap();
-    let want = TtyExpected::parse(&src).unwrap();
-    let (screen, cursor, attrs) = run_case(&case);
-    // The mode line's dashes fill the space the lighter left.
-    assert_eq!(
-        screen,
-        want.screen.replace("(Markdown Outl) ", "(Markdown) -----")
-    );
-    assert_eq!(cursor, Some(want.cursor));
-    let mode_line = want
-        .screen
-        .lines()
-        .position(|l| l.contains("(Markdown Outl)"))
-        .unwrap() as u16;
-    let rows = |a: &[AttrRun]| -> Vec<String> {
-        a.iter()
-            .filter(|r| r.row != mode_line)
-            .map(|r| format!("{} {}-{} {}", r.row, r.start, r.end, r.attrs))
-            .collect()
-    };
-    assert_eq!(rows(&attrs), rows(&want.attrs));
-}
-
-#[test]
 fn diff_follow_matches_but_for_diff_faces() {
     let dir = cases_dir();
     for name in ["diff-follow-80x24", "diff-follow-toggle-80x24"] {

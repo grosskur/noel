@@ -142,7 +142,10 @@ pub fn kill_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         if pt >= t.len() {
             return Err(CmdError::user("End of buffer"));
         }
-        let eol = t.eol(pt);
+        // To the end of the visible line (`end-of-visible-line`), with the
+        // text hidden in it.
+        let folds = crate::commands::outline::hidden(ed.cur());
+        let eol = crate::display::layout::vis_eol_in(t, pt, &folds);
         let rest_blank = motion::skip_whitespace(t, pt, eol) == eol;
         if rest_blank || (ed.get::<s::KillWholeLine>() && t.bol(pt) == pt) {
             if eol < t.len() { eol + 1 } else { eol }

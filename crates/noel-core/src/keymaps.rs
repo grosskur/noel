@@ -598,6 +598,11 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     for (k, c) in diff_keys {
         bind(km, diff_mode, &format!("M-{k}"), c);
     }
+    // markdown-ts-mode's TAB, which cycles a heading's subtree there and
+    // does nothing elsewhere, and outline-minor-mode's S-TAB.
+    let markdown = km.create("markdown-ts-mode-map", None);
+    bind(km, markdown, "TAB", "markdown-ts-outline-cycle");
+    bind(km, markdown, "S-TAB", "outline-cycle-buffer");
     let apropos = km.create("apropos-mode-map", Some(special));
     for (k, c) in [
         ("RET", "apropos-follow"),
@@ -662,8 +667,9 @@ pub fn mode_map(ed: &Editor, mode: Mode) -> Option<KeymapId> {
             match l {
                 Diff => "diff-mode-map",
                 // yaml-ts-mode and toml-ts-mode aren't programming modes,
-                // nor is markdown-ts-mode, none of whose own keys noel has.
-                Yaml | Toml | Markdown => return None,
+                // nor is markdown-ts-mode, whose keys noel has only TAB of.
+                Yaml | Toml => return None,
+                Markdown => "markdown-ts-mode-map",
                 _ => "prog-mode-map",
             }
         }

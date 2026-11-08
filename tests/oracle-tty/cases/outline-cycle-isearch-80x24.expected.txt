@@ -1,0 +1,39 @@
+# Alpha
+
+Intro text.
+
+## Beta
+
+Beta text.
+
+### Gamma
+
+Gamma text.
+
+## Delta...
+# Epsilon
+
+Last.
+
+
+
+
+
+
+-UU-:--- F1  notes.md       All L9     (Markdown Outl) -------------------------
+Mark saved where search started
+--- cursor 9 8
+--- attrs
+0 0-0 fg=249
+0 1-6 fg=117 bold
+4 0-1 fg=249
+4 2-6 fg=117 bold
+8 0-2 fg=249
+8 3-8 fg=117 bold
+12 0-1 fg=249
+12 2-10 fg=117 bold
+13 0-0 fg=249
+13 1-8 fg=117 bold
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236

@@ -1,0 +1,24 @@
+# TAB in the middle of a heading line cycles it too
+--- file notes.md
+# Alpha
+
+Intro text.
+
+<point>## Beta
+
+Beta text.
+
+### Gamma
+
+Gamma text.
+
+## Delta
+
+Delta text.
+
+# Epsilon
+
+Last.
+--- mode markdown-ts-mode
+--- keys
+C-f C-f TAB C-n

@@ -1,0 +1,12 @@
+# TAB in a fenced Python block leaves the line alone: markdown-ts-mode
+# runs indent-for-tab-command there, which doesn't indent the code
+--- file notes.md
+# Code
+
+```python
+def f():
+<point>x = 1
+```
+--- mode markdown-ts-mode
+--- keys
+C-a TAB
