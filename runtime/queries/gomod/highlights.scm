@@ -1,29 +1,12 @@
-;; Highlight queries for gomod, vendored by `just sync-queries`.
-;; noel's edits are in highlights.patch next to this file.
+;; Highlight query for go.mod files, noel's own, written against the
+;; vendored gomod grammar's node types to give the faces the oracle
+;; Emacs's go-mod-ts-mode shows (tests/highlight/emacs/go.mod.json).
+;; Captures are ranked (crates/noel-syntax/src/ranked.rs).
 
-;; From the grammar vendored in crates/noel-syntax/grammars/gomod, queries/highlights.scm.
-
-[
-  "require"
-  "replace"
-  "go"
-  "toolchain"
-  "exclude"
-  "retract"
-  "module"
-  "tool"
-  "ignore"
-  "godebug"
-] @keyword
-
-"=>" @operator
-
-(comment) @comment
+(comment) @r1.font-lock-comment-face
 
 [
-(version)
-(go_version)
-] @string
+  "exclude" "go" "ignore" "module" "replace" "require" "retract"
+] @r2.font-lock-keyword-face
 
-(godebug_key) @property
-(godebug_value) @string
+[(version) (go_version)] @r2.font-lock-number-face

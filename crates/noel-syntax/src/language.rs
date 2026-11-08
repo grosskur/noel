@@ -526,15 +526,15 @@ pub static LANGUAGES: &[Language] = &[
         mode_name: "Go Mod",
         files: &["go.mod"],
         interpreters: &[],
-        cookies: &["go-dot-mod"],
+        cookies: &["go-mod-ts", "go-dot-mod"],
         grammar: vendored!(GOMOD),
         comment_start: Some("// "),
         comment_end: "",
         indent: IndentStrategy::Generic,
         indent_offset: 8,
         tabs: true,
-        // go-dot-mod-mode indents with go-mode-indent-line, which can
-        // reindent the line RET ends.
+        // go-mod-ts-mode-indent-offset, and its treesit indentation
+        // reindents the line RET ends.
         electric: "\n",
         symbol_chars: "&*+-<=>_|",
         defuns: &[],

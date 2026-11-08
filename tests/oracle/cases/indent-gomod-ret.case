@@ -1,9 +1,9 @@
-# RET in a go.mod block indents with a tab, as go-dot-mod-mode does
+# RET in a go.mod block indents by go-mod-ts-mode-indent-offset, 8, in tabs
 --- file go.mod
 module example.com/m
 
 require (<point>
 )
---- mode go-dot-mod-mode
+--- mode go-mod-ts-mode
 --- keys
 RET a SPC v 1 . 0 . 0 RET )

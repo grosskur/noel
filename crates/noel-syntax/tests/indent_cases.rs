@@ -17,7 +17,12 @@ fn indent(lang: Lang, src: &str) -> Indentation {
     let src = src.replacen('@', "", 1);
     let tree = common::parse(lang, &src);
     let text = Text::from_str(&src);
-    indent_line(lang, &tree, &text, line, &IndentOptions::new(lang, 8))
+    let mut opts = IndentOptions::new(lang, 8);
+    // These cases' Go levels are a tab, 8 columns wide.
+    if lang == Lang::Go {
+        opts.offset = 8;
+    }
+    indent_line(lang, &tree, &text, line, &opts)
 }
 
 #[track_caller]

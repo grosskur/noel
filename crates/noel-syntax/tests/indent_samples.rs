@@ -31,7 +31,11 @@ fn samples_reindent_unchanged() {
         // tab width.
         let widths: &[usize] = if lang.info().tabs { &[8, 4] } else { &[8] };
         for &tw in widths {
-            let opts = IndentOptions::new(lang, tw);
+            let mut opts = IndentOptions::new(lang, tw);
+            // A level is a tab, as the author's go-ts-mode-hook has it.
+            if lang.info().tabs {
+                opts.offset = tw;
+            }
             let r = common::reindent(lang, &src, &opts);
             checked += r.lines;
             let name = path.file_name().unwrap().to_string_lossy();

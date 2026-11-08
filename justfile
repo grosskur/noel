@@ -385,7 +385,6 @@ sync-queries mode="write":
     # the JavaScript ones they refine.
     langs=(
         "dockerfile vendored:dockerfile:queries/highlights.scm"
-        "gomod vendored:gomod:queries/highlights.scm"
         "just vendored:just:queries/just/highlights.scm"
         "c tree-sitter-c:queries/highlights.scm"
         "diff tree-sitter-diff:queries/highlights.scm"

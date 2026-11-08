@@ -9,27 +9,24 @@ module example.com/inventory
 kkkkkk
 
 go 1.24.0
-kk ssssss
+kk nnnnnn
 
 toolchain go1.24.1
-kkkkkkkkk
 
 godebug default=go1.21
-kkkkkkk         ssssss
 
 require (
 kkkkkkk
 	github.com/google/uuid v1.6.0
-	                       ssssss
+	                       nnnnnn
 	golang.org/x/sync v0.10.0 // indirect
-	                  sssssss ccccccccccc
+	                  nnnnnnn ccccccccccc
 )
 
 replace example.com/legacy => ../legacy
 kkkkkkk
 
 retract [v1.0.0, v1.0.3] // Published by mistake.
-kkkkkkk  ssssss  ssssss  cccccccccccccccccccccccc
+kkkkkkk  nnnnnn  nnnnnn  cccccccccccccccccccccccc
 
 tool golang.org/x/tools/cmd/stringer
-kkkk

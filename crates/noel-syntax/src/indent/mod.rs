@@ -44,13 +44,10 @@ impl IndentOptions {
     /// `tab_width`: the language's `indent-offset`, or one tab per level
     /// for a language indented with tabs (Go, Makefile).
     pub fn new(lang: Lang, tab_width: usize) -> IndentOptions {
-        let info = lang.info();
-        let offset = if info.tabs {
-            tab_width
-        } else {
-            info.indent_offset
-        };
-        IndentOptions { offset, tab_width }
+        IndentOptions {
+            offset: lang.info().indent_offset,
+            tab_width,
+        }
     }
 }
 

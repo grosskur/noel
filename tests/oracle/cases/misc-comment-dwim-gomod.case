@@ -1,6 +1,6 @@
 # M-; on a go.mod line starts a // comment at comment-column
 --- file go.mod
 module example.com/m<point>
---- mode go-dot-mod-mode
+--- mode go-mod-ts-mode
 --- keys
 M-; x

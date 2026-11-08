@@ -26,7 +26,7 @@ crates/noel-syntax/tests/indent/samples/sample.mk makefile-gmake-mode
 crates/noel-syntax/tests/indent/samples/sample.toml toml-ts-mode
 crates/noel-syntax/tests/indent/samples/sample.bzl python-ts-mode
 tests/highlight/samples/BUILD.bazel python-ts-mode
-tests/highlight/samples/go.mod go-dot-mod-mode
+tests/highlight/samples/go.mod go-mod-ts-mode
 tests/imenu/samples/defs.py python-mode
 tests/imenu/samples/types.go go-ts-mode
 tests/imenu/samples/defs.c c-mode

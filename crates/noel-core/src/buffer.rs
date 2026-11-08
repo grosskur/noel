@@ -178,7 +178,7 @@ fn lang_mode_command(l: noel_syntax::Lang) -> &'static str {
         JavaScript => "js-ts-mode",
         Diff => "diff-mode",
         Dockerfile => "dockerfile-ts-mode",
-        GoMod => "go-dot-mod-mode",
+        GoMod => "go-mod-ts-mode",
         Just => "just-mode",
     }
 }

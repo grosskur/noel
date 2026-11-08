@@ -489,9 +489,7 @@ fn python_closes_message(ed: &mut Editor) {
 fn indent_options(ed: &Editor, lang: noel_syntax::Lang) -> noel_syntax::IndentOptions {
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
     let mut opts = noel_syntax::IndentOptions::new(lang, tw);
-    if !lang.info().tabs {
-        opts.offset = ed.get::<s::IndentOffset>().max(1) as usize;
-    }
+    opts.offset = ed.get::<s::IndentOffset>().max(1) as usize;
     opts
 }
 
