@@ -995,7 +995,7 @@ mod tests {
         };
         let f = Faces::new(&caps, Some(true));
         let names = f.names();
-        for face in noel_syntax::markdown::FACES {
+        for face in noel_syntax::ranked::MARKDOWN_FACES {
             assert!(names.contains(face), "{face}");
         }
         let h = f.face("markdown-ts-heading-1");

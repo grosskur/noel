@@ -97,10 +97,17 @@ pub fn highlight(state: &SyntaxState, text: &Text, range: Range<usize>) -> Vec<S
     if state.lang() == crate::Lang::Markdown {
         return crate::markdown::highlight(state, text, range);
     }
-    match state.tree() {
-        Some(tree) => highlight_with(&highlight_query(state.lang()), tree, text, range),
-        None => Vec::new(),
+    let Some(tree) = state.tree() else {
+        return Vec::new();
+    };
+    let q = highlight_query(state.lang());
+    if q.ranks.is_some() {
+        let range = range.start.min(text.len())..range.end.min(text.len());
+        let mut apps = Vec::new();
+        crate::ranked::collect(&q, tree, text, &range, &mut apps);
+        return crate::ranked::spans(apps, &range, false);
     }
+    highlight_with(&q, tree, text, range)
 }
 
 /// [`highlight`] with a given query and tree.

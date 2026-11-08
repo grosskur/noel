@@ -10,6 +10,7 @@ pub mod language;
 pub mod markdown;
 pub mod parse;
 pub mod queries;
+pub mod ranked;
 pub mod structure;
 
 pub use highlight::{Span, face_for_capture, highlight};

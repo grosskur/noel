@@ -24,6 +24,9 @@ pub struct HighlightQuery {
     /// Captures named `@_name`, which only feed predicates: highlighting
     /// skips them.
     pub(crate) hidden: Box<[bool]>,
+    /// For a query of ranked captures ([`crate::ranked`]), each capture's
+    /// rule, `None` for hidden ones.
+    pub(crate) ranks: Option<Box<[Option<crate::ranked::Rule>]>>,
 }
 
 impl HighlightQuery {
@@ -72,12 +75,17 @@ impl HighlightQuery {
         }
         let names = query.capture_names();
         let faces = names.iter().map(|n| face_for_capture(n)).collect();
-        let hidden = names.iter().map(|n| n.starts_with('_')).collect();
+        let hidden: Box<[bool]> = names.iter().map(|n| n.starts_with('_')).collect();
+        let rules: Box<[Option<crate::ranked::Rule>]> =
+            names.iter().map(|n| crate::ranked::parse_rule(n)).collect();
+        let ranked = rules.iter().any(Option::is_some)
+            && rules.iter().zip(&hidden).all(|(r, h)| r.is_some() || *h);
         Ok((
             HighlightQuery {
                 query,
                 faces,
                 hidden,
+                ranks: ranked.then_some(rules),
             },
             warnings,
         ))
