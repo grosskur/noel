@@ -1,0 +1,6 @@
+# M-f in Markdown moves over a word with an apostrophe, as in text
+--- file notes.md
+<point>it's `code` here
+--- mode markdown-ts-mode
+--- keys
+M-f M-f M-f

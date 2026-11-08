@@ -1,0 +1,6 @@
+# M-; on a Markdown line in a comment removes the comment with C-u
+--- file notes.md
+<!-- one --><point>
+--- mode markdown-ts-mode
+--- keys
+C-u M-;

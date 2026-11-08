@@ -1,0 +1,7 @@
+# comment-region in Markdown wraps the region in an HTML comment
+--- file notes.md
+<point>one
+two
+--- mode markdown-ts-mode
+--- keys
+C-x h M-x comment-region RET

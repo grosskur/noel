@@ -1,0 +1,6 @@
+# M-; in Markdown adds an HTML comment at the end of the line
+--- file notes.md
+Some text<point>
+--- mode markdown-ts-mode
+--- keys
+M-;

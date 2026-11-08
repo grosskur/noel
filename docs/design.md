@@ -1072,7 +1072,7 @@ against tree-sitter 0.27 (§A).
 | Shell | `*.sh`, `*.bash`, `.bashrc`, shebang | `tree-sitter-bash` 0.25.1 | crate (`HIGHLIGHT_QUERY`) | generic, 4 | none |
 | Makefile | `Makefile`, `*.mk`, `GNUmakefile` | `tree-sitter-make` 1.1.1 | crate | `TAB` inserts a tab in recipes | none |
 | Python | `*.py`, shebang | `tree-sitter-python` 0.25.0 | crate | Python-style cycling, 4 | none |
-| Markdown | `*.md` | `tree-sitter-md` 0.5.4 | crate, block grammar only (the inline grammar needs injections, so later) | none | none |
+| Markdown | `*.md`, `*.markdown`, `*.mdx` | `tree-sitter-md` 0.5.4 | crate, block grammar only (the inline grammar needs injections, so later) | none | none |
 | TOML | `*.toml` | `tree-sitter-toml-ng` 0.7.0 | crate | generic, 2 | none |
 | C | `*.c`, `*.h` | `tree-sitter-c` 0.24.2 | crate | rules (GNU style), 2 | none |
 | JavaScript | `*.js`, `*.mjs`, `*.cjs` | `tree-sitter-javascript` 0.25.0 | crate + JSX | rules (shared with TypeScript), 2 | none |

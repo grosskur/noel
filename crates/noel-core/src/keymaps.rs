@@ -666,7 +666,8 @@ pub fn mode_map(ed: &Editor, mode: Mode) -> Option<KeymapId> {
                 C | Proto => "c-mode-map",
                 Diff => "diff-mode-map",
                 // yaml-mode, conf-toml-mode and go-mode's go-dot-mod-mode
-                // aren't programming modes; Emacs has no Markdown mode.
+                // aren't programming modes, nor is markdown-ts-mode, none of
+                // whose own keys noel has.
                 Yaml | Toml | Markdown | GoMod => return None,
                 _ => "prog-mode-map",
             }

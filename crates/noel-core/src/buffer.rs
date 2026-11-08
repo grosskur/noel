@@ -116,7 +116,7 @@ impl Mode {
                 // just modes, which the author's Emacs doesn't have.
                 GoMod | Dockerfile | Just => "$%",
                 Make => "%",
-                // Markdown has no mode of its own there: text mode.
+                // markdown-ts-mode's syntax table is text mode's.
                 Markdown => "$%'",
                 TypeScript | Tsx | JavaScript | Python | Bash | Sql => "",
             },
@@ -165,7 +165,7 @@ fn lang_mode_command(l: noel_syntax::Lang) -> &'static str {
         Bash => "sh-mode",
         Make => "makefile-gmake-mode",
         Python => "python-mode",
-        Markdown => "markdown-mode",
+        Markdown => "markdown-ts-mode",
         Toml => "conf-toml-mode",
         C => "c-mode",
         JavaScript => "js-mode",
