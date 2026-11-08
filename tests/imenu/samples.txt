@@ -35,7 +35,7 @@ tests/imenu/samples/es5.js js-mode
 tests/imenu/samples/changes.diff diff-mode
 tests/highlight/samples/Dockerfile dockerfile-ts-mode
 tests/imenu/samples/config.hcl hcl-mode
-tests/imenu/samples/notes.md text-mode
+tests/imenu/samples/notes.md markdown-ts-mode
 tests/imenu/samples/rules.mk makefile-gmake-mode
 tests/imenu/samples/continued.mk makefile-gmake-mode
 tests/imenu/samples/odd.go go-mode

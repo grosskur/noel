@@ -57,9 +57,7 @@ const MAX_NAME: usize = 60;
 pub fn uses_tree(lang: Option<Lang>) -> bool {
     !matches!(
         lang,
-        None | Some(
-            Lang::Make | Lang::Diff | Lang::Markdown | Lang::Hcl | Lang::GoMod | Lang::Just
-        )
+        None | Some(Lang::Make | Lang::Diff | Lang::Hcl | Lang::GoMod | Lang::Just)
     )
 }
 
@@ -78,6 +76,7 @@ pub fn index(lang: Option<Lang>, text: &Text, tree: Option<&Tree>, file: Option<
         Some(Lang::Json) => treesit::index(&s, treesit::JSON),
         Some(Lang::Dockerfile) => treesit::index(&s, treesit::DOCKERFILE),
         Some(Lang::Proto) => treesit::index(&s, treesit::PROTO),
+        Some(Lang::Markdown) => treesit::index(&s, treesit::MARKDOWN),
         Some(Lang::Starlark) => treesit::starlark(&s),
         Some(Lang::Sql) => sql::index(&s),
         Some(Lang::Terraform) => terraform::index(&s),

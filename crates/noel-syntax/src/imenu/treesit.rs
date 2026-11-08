@@ -273,3 +273,43 @@ fn python_ts_entry(s: &Structure, t: &Sparse) -> Vec<Entry> {
     items.extend(inner);
     vec![Entry::Menu(format!("{name} ({kind})..."), items)]
 }
+
+/// Markdown, as markdown-ts-mode indexes it: its ATX headings, each named
+/// by its line, `#`s and all, and its code blocks with something after
+/// their language, named `LANGUAGE: TEXT`.
+pub const MARKDOWN: &[Setting] = &[
+    Setting {
+        title: Some("Headings"),
+        types: &["inline"],
+        keep: |n| n.parent().is_some_and(|p| p.kind() == "atx_heading"),
+        name: heading_name,
+    },
+    Setting {
+        title: Some("Code Blocks"),
+        types: &["info_string"],
+        keep: |n| language_child(n).is_some_and(|l| l.end_byte() < n.end_byte()),
+        name: code_block_name,
+    },
+];
+
+fn language_child(n: Node) -> Option<Node> {
+    let mut c = n.walk();
+    n.named_children(&mut c).find(|c| c.kind() == "language")
+}
+
+/// A heading's first line without spaces around it.
+fn heading_name(s: &Structure, node: Node) -> Option<String> {
+    let heading = node.parent()?;
+    let text = s.text.slice_string(heading.byte_range());
+    text.split('\n')
+        .map(|l| l.trim_matches(' '))
+        .find(|l| !l.is_empty())
+        .map(str::to_string)
+}
+
+fn code_block_name(s: &Structure, node: Node) -> Option<String> {
+    let lang = language_child(node)?;
+    let name = s.text.slice_string(lang.byte_range());
+    let desc = s.text.slice_string(lang.end_byte()..node.end_byte());
+    Some(format!("{name}: {}", desc.trim()))
+}

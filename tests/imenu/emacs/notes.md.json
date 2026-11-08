@@ -1,1 +1,1 @@
-{"file":"notes.md","mode":"text-mode","unavailable":"This buffer cannot use ‘imenu-default-create-index-function’"}
+{"file":"notes.md","mode":"markdown-ts-mode","index":[{"name":"Headings","items":[{"name":"# Notes","pos":2},{"name":"## Section","pos":12},{"name":"### Closed heading ###","pos":32},{"name":"#### Fourth level","pos":160}]},{"name":"Code Blocks","items":[{"name":"go: Building the index","pos":86}]}]}

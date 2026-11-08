@@ -1215,7 +1215,9 @@ newline fills the rest of its row, in any buffer.
 markdown-ts-mode also fontifies the code of a fenced block with a
 language in that language's mode, and has `outline-minor-mode` on, with
 `TAB` cycling headings; noel does neither yet, nor its own keys
-(`markdown-ts-promote`, `markdown-ts-emphasize` ...).
+(`markdown-ts-promote`, `markdown-ts-emphasize` ...). Comments are HTML
+comments, and `M-g i` lists the ATX headings and the code blocks with a
+description after their language.
 
 ### 15.5 Indentation
 
