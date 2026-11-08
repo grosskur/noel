@@ -5,5 +5,5 @@ Second line.
 
 Fourth line, after a blank one.
 --- keys
-C-h k C-f C-x o q
+C-h k C-f q
 --- size 80x24

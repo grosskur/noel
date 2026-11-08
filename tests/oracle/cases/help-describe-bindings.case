@@ -2,4 +2,4 @@
 --- file t.txt
 <point>abc
 --- keys
-C-h b
+C-h b C-x o

@@ -2,4 +2,4 @@
 --- file t.txt
 abc
 --- keys
-C-h a forward-char RET C-x o g n C-x o
+C-h a forward-char RET g n C-x o

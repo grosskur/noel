@@ -122,7 +122,18 @@ minimal-emacs.d's init.el with the author's post-init.el."
         next-screen-context-lines 0
         split-width-threshold 170
         split-height-threshold nil
-        compilation-window-height nil))
+        compilation-window-height nil)
+  ;; The rest.
+  (setq help-window-select t
+        tab-always-indent 'complete
+        uniquify-buffer-name-style 'forward
+        comment-empty-lines t
+        find-file-visit-truename t
+        confirm-nonexistent-file-or-buffer nil
+        compilation-scroll-output 'first-error
+        ring-bell-function #'ignore
+        vc-follow-symlinks t
+        auto-save-default nil))
 
 (provide 'author)
 

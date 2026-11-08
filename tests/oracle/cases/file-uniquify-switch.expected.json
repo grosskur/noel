@@ -1,5 +1,5 @@
 {
-  "buffer": "main.go<b>",
+  "buffer": "b/main.go",
   "text": "package b\n",
   "point": 1,
   "mark": null,
@@ -8,8 +8,8 @@
   "kill_ring": [],
   "message": null,
   "buffers": [
-    "main.go<b>",
-    "main.go<a>",
+    "b/main.go",
+    "a/main.go",
     "*scratch*",
     "*Messages*"
   ],
@@ -18,8 +18,8 @@
     "b/main.go": "package b\n"
   },
   "minibuffer": {
-    "prompt": "Switch to buffer (default main.go<a>): ",
-    "contents": "main.go<a>",
-    "point": 11
+    "prompt": "Switch to buffer (default a/main.go): ",
+    "contents": "a/main.go",
+    "point": 10
   }
 }

@@ -6,12 +6,12 @@
   "mark_active": false,
   "modified": false,
   "kill_ring": [],
-  "message": "Type C-x 1 to remove help window.  ",
+  "message": null,
   "buffers": [
     "t.txt",
+    "*Apropos*",
     "*scratch*",
-    "*Messages*",
-    "*Apropos*"
+    "*Messages*"
   ],
   "files": {
     "t.txt": "text\n"

@@ -2,4 +2,4 @@
 --- file t.txt
 abc
 --- keys
-C-h v fill-column RET C-u 40 C-x f C-x o g C-x o
+C-h v fill-column RET C-x o C-u 40 C-x f C-x o g C-x o

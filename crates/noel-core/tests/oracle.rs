@@ -108,7 +108,7 @@ fn run_case(case: &Case) -> Expected {
         std::fs::create_dir_all(p.parent().unwrap()).unwrap();
         std::fs::write(&p, &f.contents).unwrap();
     }
-    let frontend = HeadlessFrontend::new(200, 50);
+    let frontend = HeadlessFrontend::new(80, 24);
     let options = Options {
         cwd: dir.path().to_path_buf(),
         no_config: true,

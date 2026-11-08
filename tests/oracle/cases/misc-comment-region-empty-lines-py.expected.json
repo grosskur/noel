@@ -1,0 +1,19 @@
+{
+  "buffer": "x.py",
+  "text": "# def f():\n#     a = 1\n# \n#     b = 2\n#     \n#     c = 3\n",
+  "point": 58,
+  "mark": 1,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "x.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "x.py": "def f():\n    a = 1\n\n    b = 2\n    \n    c = 3\n"
+  },
+  "minibuffer": null
+}

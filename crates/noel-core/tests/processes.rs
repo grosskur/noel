@@ -78,11 +78,13 @@ fn compile_writes_header_output_and_footer() {
     );
     assert_eq!(mode_line_process(&h), ":exit [0] [0 0 0]");
     assert_eq!(h.message().as_deref(), Some("Compilation finished"));
-    // Shown in another window, which isn't selected, from the top.
+    // Shown in another window, which isn't selected, from the top, its
+    // point following the output to the end (compilation-scroll-output).
     assert_eq!(h.ed.buf(h.ed.current).name, "main.c");
     let b = h.ed.find_buffer("*compilation*").unwrap();
     let w = h.ed.windows_showing(b)[0];
-    assert_eq!(h.ed.window_point(w), 0);
+    assert_eq!(h.ed.window_start(w), 0);
+    assert_eq!(h.ed.window_point(w), h.ed.buf(b).len());
     assert!(h.screen().contains("(Compilation:exit [0] [0 0 0])"));
 }
 
@@ -421,7 +423,10 @@ fn messages_get_compilation_faces() {
 
 #[test]
 fn goto_error_from_the_compilation_buffer() {
-    let h = with_messages().keys("C-x o C-n C-n C-n C-n C-n");
+    // compilation-scroll-output first-error left point on the error.
+    let h = with_messages().keys("C-x o");
+    assert_eq!(line_col(&h), (5, 0));
+    let h = h.keys("C-n");
     assert_eq!(h.ed.cur().name, "*compilation*");
     // On the warning's line.
     let h = h.keys("RET");

@@ -1,5 +1,5 @@
 {
-  "buffer": "util.txt<b>",
+  "buffer": "b/util.txt",
   "text": "two\n",
   "point": 1,
   "mark": null,
@@ -8,8 +8,8 @@
   "kill_ring": [],
   "message": null,
   "buffers": [
-    "util.txt<b>",
-    "util.txt<a>",
+    "b/util.txt",
+    "a/util.txt",
     "*scratch*",
     "*Messages*"
   ],

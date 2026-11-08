@@ -1,0 +1,12 @@
+# comment-region comments empty and blank lines too, with
+# comment-empty-lines t
+--- file x.py
+<point>def f():
+    a = 1
+
+    b = 2
+    
+    c = 3
+--- mode python-ts-mode
+--- keys
+C-SPC M-> M-;

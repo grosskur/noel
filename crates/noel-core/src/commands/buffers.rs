@@ -240,7 +240,7 @@ fn read_buffer_to_switch(ed: &mut Editor, prompt: &str) -> Result<BufferId, CmdE
     let p = format_prompt(prompt, Some(&default_name));
     let completer = crate::minibuffer::Completer {
         table: ed.buffer_table(names),
-        require: Require::ConfirmAfterCompletion,
+        require: ed.confirm_nonexistent(),
         annotations: Default::default(),
     };
     let name = ed.completing_read_with(&p, completer, "", HistKind::Buffer, vec![default_name])?;

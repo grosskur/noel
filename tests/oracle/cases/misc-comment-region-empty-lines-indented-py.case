@@ -1,0 +1,10 @@
+# comment-region on an indented block with an empty line: the empty
+# line counts for the indentation, with comment-empty-lines t
+--- file x.py
+def f():
+<point>    a = 1
+
+    b = 2
+--- mode python-ts-mode
+--- keys
+C-SPC M-> M-;

@@ -206,10 +206,6 @@ and the messages these commands show. They can't cover:
   work, and the `shell` cases use deterministic commands (`echo`,
   `printf`, `seq`, `tr`). An asynchronous command that keeps running
   (`sleep 10`) shows its buffer and questions reliably.
-- The frame size: noel runs the cases in a 200x50 frame, where output of
-  up to 12 lines fits in the echo area, against Emacs's 6 in 80x24. The
-  `shell` cases stay clear of the difference, which the terminal oracle
-  covers.
 - Language-aware commands, which are tested against formatter output
   (design §24.6), since `emacs -Q` doesn't have the author's language
   modes.

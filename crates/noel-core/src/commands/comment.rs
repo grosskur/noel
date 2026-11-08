@@ -504,17 +504,24 @@ fn comment_region(ed: &mut Editor, beg: usize, end: usize, arg: PrefixArg) -> Cm
         .map(|b| current_indentation(t, b, tw))
         .min()
         .unwrap_or(0);
+    // Blank lines don't count for the indentation, but with
+    // comment-empty-lines are commented too.
+    let empty_lines = ed.get::<s::CommentEmptyLines>();
     let result = (|| -> CmdResult {
         for l in first..=last {
             let b = ed.cur().text.line_start(l);
-            if line_blank(&ed.cur().text, b) {
+            if !empty_lines && line_blank(&ed.cur().text, b) {
                 continue;
             }
             // `move-to-column` with FORCE, then the starter.
             let (p, col) =
                 crate::display::layout::move_to_column(&ed.cur().text, b, min_indent, tw);
             ed.set_point(p);
-            if col > min_indent {
+            if col < min_indent {
+                // The line ends short of the column: pad it out.
+                let pad = crate::commands::edit::indent_string(ed, col, min_indent);
+                ed.insert(&pad)?;
+            } else if col > min_indent {
                 // A tab spans the column: replace it with spaces.
                 let before = ed.cur().text.prev_char_pos(p);
                 let start_col = column(ed, before);

@@ -2,4 +2,4 @@
 --- file t.txt
 abc
 --- keys
-C-u C-x =
+C-u C-x = C-x o

@@ -247,6 +247,9 @@ pub fn show_help(ed: &mut Editor, text: &str) -> BufferId {
     let (w, _created) = crate::commands::windows::display_buffer(ed, hb);
     ed.set_window_start(w, 0);
     ed.set_window_point(w, 0);
+    if ed.get::<crate::settings::s::HelpWindowSelect>() {
+        ed.select_window(w);
+    }
     if let Some(msg) = help_window_message(ed, w, shown) {
         ed.message(msg);
     }
@@ -269,7 +272,7 @@ fn help_window_message(ed: &mut Editor, w: WindowId, shown: bool) -> Option<Stri
         } else {
             "Type q to restore previous buffer"
         };
-        (quit, Some(", SPC to scroll help."))
+        (quit, Some(", C-v to scroll help."))
     } else if ed.tree.leaves().len() == 2 {
         let quit = if delete {
             "Type C-x 1 to delete the help window"
@@ -921,7 +924,7 @@ mod tests {
     #[test]
     fn describe_char_and_symbol() {
         let mut h = Harness::new().file("t.txt", "é\n");
-        h.type_keys("C-u C-x = C-x o");
+        h.type_keys("C-u C-x =");
         let text = h.text();
         for line in [
             "   position: 1 of 2 (0%), column: 0",
@@ -939,7 +942,7 @@ mod tests {
             .map(|id| id.name())
             .find(|n| h.ed.commands.lookup(n).is_some())
             .expect("a command that is also a setting");
-        h.type_keys(&format!("C-x o C-h o {both} RET C-x o"));
+        h.type_keys(&format!("C-h o {both} RET"));
         let text = h.text();
         assert!(
             text.contains(&format!("{both} is an interactive command")),
@@ -960,7 +963,7 @@ mod tests {
         // In a diff, `o` inserts itself, and once it is read-only, goes to
         // the hunk's source.
         let mut h = Harness::new().file("p.diff", "@@ -1 +1 @@\n-a\n+b\n");
-        h.type_keys("C-h k o C-x C-q C-x o");
+        h.type_keys("C-h k o C-x o C-x C-q C-x o");
         assert!(
             h.text()
                 .starts_with("o runs the command self-insert-command"),
@@ -978,7 +981,7 @@ mod tests {
     #[test]
     fn view_lossage_made_again_has_the_keys_since() {
         let mut h = Harness::new().file("t.txt", "abc\n");
-        h.type_keys("x C-h l C-x o g");
+        h.type_keys("x C-h l g");
         let text = h.text();
         assert!(
             text.ends_with(" g                      ;; revert-buffer\n"),
@@ -995,7 +998,7 @@ mod tests {
     #[test]
     fn g_makes_the_help_again_where_point_was() {
         let mut h = Harness::new().file("t.txt", "abc\n");
-        h.type_keys("C-h v fill-column RET C-u 40 C-x f C-x o");
+        h.type_keys("C-h v fill-column RET C-x o C-u 40 C-x f C-x o");
         let before = h.text();
         assert!(!before.contains("is 40"), "{before}");
         h.type_keys("C-n M-f g");
@@ -1015,7 +1018,7 @@ mod tests {
             "C-h m",
             "C-h C-h",
         ] {
-            h.type_keys(&format!("C-x o {keys} C-x o"));
+            h.type_keys(keys);
             let text = h.text();
             h.type_keys("C-x x g");
             assert_eq!(h.text(), text, "{keys}");

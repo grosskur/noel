@@ -1,0 +1,11 @@
+# comment-region on a tab-indented Go block with an empty line: the
+# empty line is padded with a tab, as indent-tabs-mode has it
+--- file x.go
+func f() {
+<point>	a := 1
+
+	b := 2
+}
+--- mode go-ts-mode
+--- keys
+C-SPC C-n C-n C-n M-;

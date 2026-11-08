@@ -67,7 +67,7 @@ model it in `tests/author.el`):
 | `compilation-ask-about-save nil`, `compilation-read-command nil` | `M-x compile` saves modified buffers without asking and runs `compile-command` without prompting; `C-u M-x compile` prompts. |
 | `compilation-window-height nil` | A `*compilation*` window keeps the size its split gives it. |
 | `fill-column 70`, `sentence-end-double-space nil` | `M-q` fills to column 70; one space after a period ends a sentence. |
-| `make-backup-files nil`, `auto-save-default nil` | No backup files (also a non-goal). |
+| `make-backup-files nil`, `auto-save-default nil` | No backup files (also a non-goal), and no auto-saving as you type (§17.5). Unlike Emacs, noel still auto-saves modified buffers when it crashes or loses its terminal (§22). |
 | `truncate-lines t`, `word-wrap t` | Long lines are truncated, the window scrolled sideways to point (`hscroll-margin 2`, `hscroll-step 1`); where text continues, as in the echo area, it does after a space. |
 | `scroll-conservatively 20`, `scroll-step 0`, `scroll-preserve-screen-position t`, `next-screen-context-lines 0`, `scroll-error-top-bottom t` | Scroll just enough to keep point visible if that's at most 20 lines, else recenter; `C-v`/`M-v` keep point on its screen row and scroll by a whole window, and move to the buffer's edge before failing. |
 | `split-width-threshold 170`, `split-height-threshold nil` | `display-buffer` splits a window side by side if it's 170 columns wide, and else not below unless it's the only one. |
@@ -78,12 +78,18 @@ model it in `tests/author.el`):
 | `treesit-auto` | Files open in Emacs's tree-sitter modes, which noel follows (§15). |
 | `go-ts-mode-hook`: tabs 4 wide, `go-ts-mode-indent-offset 4`, goimports before saving | Go indents by a tab; goimports formats Go on save, if installed, quietly (§19). |
 | `protobuf-ts-indent-offset 2` | Protobuf indent 2. |
+| `help-window-select t` | Help commands (`C-h f`, `C-h a`, `C-h l`, ...) select the window they show their help in, which says `Type q to delete help window`. |
+| `tab-always-indent 'complete` | `TAB` indents. On a line it leaves as it was, Emacs would then complete at point, but none of the author's completion functions answers (the only one is for tags tables), so noel indents only. |
+| `uniquify-buffer-name-style 'forward` | Two `main.go`s are `a/main.go` and `b/main.go`. Buffer names complete with `basic`, then `substring`, so `main` finds both. |
+| `comment-empty-lines t` | `comment-region` comments blank lines too. |
+| `find-file-visit-truename t` | Visiting a symbolic link visits the file it points to, keeping the link's name for the buffer. |
+| `confirm-nonexistent-file-or-buffer nil` | `C-x C-f` and `C-x b` take a name that doesn't exist yet without asking. |
+| `compilation-scroll-output 'first-error` | `*compilation*`'s point follows the output until the first error or warning, then stays there. |
+| `ring-bell-function 'ignore` | The bell is silent; what rings it (a failed search, a keyboard macro stopping) works as before. |
+| `vc-follow-symlinks t` | Nothing to follow: noel has no version control, and never asks about symbolic links. |
 
-Not followed yet: `enable-recursive-minibuffers t`, `tab-always-indent
-'complete`, `help-window-select t`, `uniquify-buffer-name-style
-'forward`, `comment-empty-lines t`, `find-file-visit-truename t`,
-`confirm-nonexistent-file-or-buffer nil`, `compilation-scroll-output
-'first-error`, `ring-bell-function 'ignore` and `vc-follow-symlinks t`.
+Not followed: `enable-recursive-minibuffers t`, as noel has no recursive
+minibuffers.
 
 ## 3. Design principles
 
@@ -415,10 +421,9 @@ pub struct Buffer {
 }
 ```
 
-Buffer names follow Emacs's default `uniquify` style
-(`post-forward-angle-brackets`). Visiting a second `main.go` from another
-directory names both buffers `main.go<dir>`, using the shortest directory
-suffix that tells them apart. Non-file buffers with the same name get `<2>`,
+Buffer names follow the author's `uniquify` style (`forward`). Visiting a
+second `main.go` from another directory names both buffers `dir/main.go`,
+using the shortest directory suffix that tells them apart. Non-file buffers with the same name get `<2>`,
 `<3>`. Killing a file buffer that has unsaved changes asks
 `Buffer main.go modified; kill anyway? (yes/no/save and then kill) ` and
 reads the answer with completion, as the oracle Emacs's `read-multiple-choice`
@@ -718,6 +723,8 @@ command, which keeps a counter of its own.
   `resize-mini-windows grow-only`.
 - **Completion** uses the `basic` and then `partial-completion` styles, so
   `M-x del-bl TAB` completes to `delete-blank-lines`; `emacs22` is optional.
+  As Emacs's `completion-category-defaults` has it, buffer names use
+  `basic` and then `substring` instead, and project files `substring`.
   - `TAB` completes as much as possible. Completing a unique match shows no
     message.
   - `TAB` on input that already is the only match says `[Sole completion]`.
@@ -1582,7 +1589,8 @@ points at the end of the buffer stay at its end.
 
 ### 17.5 Auto-save
 
-A modified buffer is auto-saved after `auto-save-interval` (300) input events
+With `auto-save-default`, which is off as in the author's config (§2.3), a
+modified buffer is auto-saved after `auto-save-interval` (300) input events
 or `auto-save-timeout` (30 s) idle. Unlike Emacs's default of `#file#` next
 to the file, the copy is written to
 `$XDG_STATE_HOME/noel/auto-save/!path!to!file` (Emacs's `!`-mangled naming),
@@ -1591,7 +1599,8 @@ to keep repositories clean.
 The copy is deleted after a successful save, or when the buffer is killed
 without saving. Opening a file with a newer auto-save shows
 `x has auto save data; consider M-x recover-this-file`. All modified buffers
-are auto-saved on a crash or a fatal signal (§22).
+are auto-saved on a crash or a fatal signal (§22), whatever
+`auto-save-default` says.
 
 ## 18. Processes
 

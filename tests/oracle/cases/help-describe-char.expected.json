@@ -6,12 +6,12 @@
   "mark_active": false,
   "modified": false,
   "kill_ring": [],
-  "message": "Char: a (97, #o141, #x61) point=1 of 4 (0%) column=0",
+  "message": null,
   "buffers": [
     "t.txt",
+    "*Help*",
     "*scratch*",
-    "*Messages*",
-    "*Help*"
+    "*Messages*"
   ],
   "files": {
     "t.txt": "abc\n"

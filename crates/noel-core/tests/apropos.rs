@@ -82,11 +82,11 @@ fn a_prefix_argument_labels_the_documentation() {
 fn ret_on_a_second_documentation_line_describes_the_next_entry() {
     // The lines: the preamble, a blank line, then backward-char and its
     // documentation's two lines, and forward-char and its two.
-    let h = Harness::new().keys("C-h a ^[bf][a-z]*ward-char$ RET C-x o C-n C-n C-n C-n RET");
+    let h = Harness::new().keys("C-h a ^[bf][a-z]*ward-char$ RET C-n C-n C-n C-n RET");
     let b = h.ed.find_buffer("*Help*").expect("*Help* exists");
     let help = h.ed.buf(b).contents();
     assert!(help.starts_with("forward-char is"), "{}", apropos_text(&h));
-    let h = Harness::new().keys("C-h a ^[bf][a-z]*ward-char$ RET C-x o M-> C-p RET");
+    let h = Harness::new().keys("C-h a ^[bf][a-z]*ward-char$ RET M-> C-p RET");
     assert_eq!(
         h.message().as_deref(),
         Some("There is nothing to follow here")
@@ -104,7 +104,7 @@ fn unbound_commands_show_m_x() {
 #[test]
 fn ret_describes_the_entry_on_either_of_its_lines() {
     for down in ["C-n C-n", "C-n C-n C-n C-n C-n"] {
-        let h = Harness::new().keys(&format!("C-h a ^transpose-[cl] RET C-x o {down} RET"));
+        let h = Harness::new().keys(&format!("C-h a ^transpose-[cl] RET {down} RET"));
         let b = h.ed.find_buffer("*Help*").expect("*Help* exists");
         let help = h.ed.buf(b).contents();
         let want = if down.len() > 7 {
@@ -118,7 +118,7 @@ fn ret_describes_the_entry_on_either_of_its_lines() {
 
 #[test]
 fn n_and_p_move_between_entries() {
-    let mut h = Harness::new().keys("C-h a ^transpose-[cl] RET C-x o");
+    let mut h = Harness::new().keys("C-h a ^transpose-[cl] RET");
     let text = h.text();
     let second = text.find("\ntranspose-lines").unwrap() + 1;
     h.type_keys("n n");
@@ -136,7 +136,7 @@ fn g_lists_again_with_the_same_pattern_and_layout() {
     // is noel's.
     let h = Harness::new().keys("C-u C-h a ^transpose-[cl] RET");
     let before = apropos_text(&h);
-    let mut h = h.keys("C-x o M-> g y");
+    let mut h = h.keys("M-> g y");
     assert_eq!(apropos_text(&h), before);
     assert_eq!(h.point(), 0);
     // C-x x g asks too.

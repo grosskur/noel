@@ -25,4 +25,4 @@ Documentation:
 Column that filling (‘M-q’) wraps lines before.
 
 -UUU:%%- F1  *Help*         All L1     (Help) ----------------------------------
-Type C-x 1 to delete the help window.
+Type q to delete help window.

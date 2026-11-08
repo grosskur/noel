@@ -41,6 +41,9 @@ pub struct Compilation {
     /// colors of runs of text, sorted and not overlapping.
     pub sgr: crate::compile::sgr::SgrFilter,
     pub colors: Vec<(std::ops::Range<usize>, crate::compile::sgr::Attrs)>,
+    /// Whether the first message at `compilation-skip-threshold` or above
+    /// is still to move point to it (`compilation-auto-jump-to-next`).
+    pub auto_jump: bool,
 }
 
 impl Compilation {
@@ -57,6 +60,7 @@ impl Compilation {
             parser: Default::default(),
             sgr: Default::default(),
             colors: Vec::new(),
+            auto_jump: false,
         }
     }
 
@@ -234,9 +238,17 @@ pub fn compilation_start(ed: &mut Editor, command: String, dir: PathBuf) -> CmdR
         ));
     }
     set_mode_line(ed, b, (":run", "compilation-mode-line-run"));
+    // With compilation-scroll-output, point starts at the end, so that it
+    // follows the output; with `first-error', until the first error.
+    let scroll = ed.get::<s::CompilationScrollOutput>();
+    let follow = if scroll == "nil" { 0 } else { ed.buf(b).len() };
+    ed.buf_mut(b).text.set_point(follow);
+    if let Some(c) = ed.buf_mut(b).compilation.as_mut() {
+        c.auto_jump = scroll == "first-error";
+    }
     let (w, _) = crate::commands::windows::display_buffer(ed, b);
     ed.set_window_start(w, 0);
-    ed.set_window_point(w, 0);
+    ed.set_window_point(w, follow);
     set_window_height(ed, w);
     ed.start_process(Start {
         name: "compilation".to_string(),
@@ -415,6 +427,15 @@ pub fn sentinel(ed: &mut Editor, p: &Process, status: ExitStatus) {
             t.replace(len..len, &rest)
         });
     }
+    // Point, and the points of windows, at the end follow the footer;
+    // others stay where they are (`compilation-handle-exit`).
+    let omax = ed.buf(b).len();
+    let followers: Vec<_> = ed
+        .windows_showing(b)
+        .into_iter()
+        .filter(|&w| ed.window_point(w) == omax)
+        .collect();
+    let point_follows = ed.buf(b).text.point() == omax;
     // The last line ends here even without a newline; the footer isn't
     // output.
     let _ = ed.buf_mut(b).with_writable(|t| {
@@ -429,6 +450,13 @@ pub fn sentinel(ed: &mut Editor, p: &Process, status: ExitStatus) {
     });
     // The footer is never a message, but has faces.
     crate::compile::parse_new_lines(ed, b);
+    let end = ed.buf(b).len();
+    if point_follows {
+        ed.buf_mut(b).text.set_point(end);
+    }
+    for w in followers {
+        ed.set_window_point(w, end);
+    }
     let kind = if status.signal().is_some() {
         "signal"
     } else {

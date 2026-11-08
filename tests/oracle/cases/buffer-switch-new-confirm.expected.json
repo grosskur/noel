@@ -1,13 +1,14 @@
 {
-  "buffer": "t.txt",
-  "text": "one\n",
+  "buffer": "zz",
+  "text": "",
   "point": 1,
   "mark": null,
   "mark_active": false,
   "modified": false,
   "kill_ring": [],
-  "message": "[Confirm]",
+  "message": null,
   "buffers": [
+    "zz",
     "t.txt",
     "*scratch*",
     "*Messages*"
@@ -15,9 +16,5 @@
   "files": {
     "t.txt": "one\n"
   },
-  "minibuffer": {
-    "prompt": "Switch to buffer (default *scratch*): ",
-    "contents": "zz",
-    "point": 3
-  }
+  "minibuffer": null
 }

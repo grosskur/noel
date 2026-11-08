@@ -6,12 +6,12 @@
   "mark_active": false,
   "modified": false,
   "kill_ring": [],
-  "message": "Type C-x 1 to delete the help window, C-M-v to scroll help.",
+  "message": null,
   "buffers": [
     "t.txt",
+    "*Help*",
     "*scratch*",
-    "*Messages*",
-    "*Help*"
+    "*Messages*"
   ],
   "files": {
     "t.txt": "abc\n"

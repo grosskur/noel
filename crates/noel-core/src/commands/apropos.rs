@@ -297,6 +297,9 @@ fn show(ed: &mut Editor, a: Apropos) -> CmdResult {
     let (w, _) = crate::commands::windows::display_buffer(ed, b);
     ed.set_window_start(w, 0);
     ed.set_window_point(w, 0);
+    if ed.get::<crate::settings::s::HelpWindowSelect>() {
+        ed.select_window(w);
+    }
     if let Some(m) = message {
         ed.message(m);
     }

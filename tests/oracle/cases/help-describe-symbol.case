@@ -2,4 +2,4 @@
 --- file t.txt
 abc
 --- keys
-C-h o fill-column RET
+C-h o fill-column RET C-x o

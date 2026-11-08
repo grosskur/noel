@@ -61,6 +61,18 @@ fn is_plain_ascii(s: &str) -> bool {
     s.is_ascii() && !s.contains('\x1b')
 }
 
+/// `path` with symbolic links resolved (`file-truename`), also for a file
+/// that doesn't exist yet in a directory that does.
+pub fn truename(path: &Path) -> PathBuf {
+    if let Ok(t) = fs::canonicalize(path) {
+        return t;
+    }
+    match (path.parent().map(fs::canonicalize), path.file_name()) {
+        (Some(Ok(dir)), Some(name)) => dir.join(name),
+        _ => path.to_path_buf(),
+    }
+}
+
 /// The file buffer visiting `path`, comparing resolved names.
 pub fn find_file_buffer(ed: &Editor, path: &Path) -> Option<BufferId> {
     let truename = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
@@ -124,6 +136,17 @@ pub fn find_file_noselect(ed: &mut Editor, path: &Path) -> Result<BufferId, CmdE
         )));
     }
     if let Some(b) = find_file_buffer(ed, &path) {
+        // Another name for a file a buffer visits.
+        if let Some(f) = &ed.buf(b).file
+            && f.path != path
+        {
+            let msg = format!(
+                "{} and {} are the same file",
+                ed.abbreviate(&path),
+                ed.abbreviate(&f.path)
+            );
+            ed.message(msg);
+        }
         verify_visited_on_reuse(ed, b)?;
         return Ok(b);
     }
@@ -141,8 +164,16 @@ pub fn find_file_noselect(ed: &mut Editor, path: &Path) -> Result<BufferId, CmdE
             }
         }
     }
+    // With find-file-visit-truename, the buffer visits the file by its
+    // true name, symbolic links resolved, but is named as it was asked for.
+    let given = path.clone();
+    let path = if ed.get::<s::FindFileVisitTruename>() {
+        truename(&path)
+    } else {
+        path
+    };
     let loaded = load_file(&path)?;
-    let name = uniquified_name(ed, &path);
+    let name = uniquified_name(ed, &given);
     let first_line = loaded.decoded.text.lines().next().unwrap_or("");
     let mode = match noel_syntax::detect(&path, first_line) {
         noel_syntax::Detected::Lang(l) if !ed.options.text_mode_only => Mode::Lang(l),
@@ -172,7 +203,7 @@ pub fn find_file_noselect(ed: &mut Editor, path: &Path) -> Result<BufferId, CmdE
         let read_only = !loaded.writable || !loaded.decoded.valid_utf8;
         buf.text.set_read_only(read_only);
     }
-    rename_uniquified(ed, &base_name(&path));
+    rename_uniquified(ed, &base_name(&given));
     crate::project::visit(ed, b);
     // Messages, as `after-find-file` shows them.
     if !loaded.decoded.valid_utf8 {
@@ -245,8 +276,8 @@ fn uniquified_name(ed: &Editor, path: &Path) -> String {
 }
 
 /// Renames every file buffer whose file has base name `base` using
-/// `post-forward-angle-brackets` uniquify style: `main.go<a>`,
-/// `main.go<b>`, with the shortest directory suffixes that differ.
+/// `forward` uniquify style, the author's: `a/main.go`, `b/main.go`,
+/// with the shortest directory suffixes that differ.
 pub fn rename_uniquified(ed: &mut Editor, base: &str) {
     let group: Vec<BufferId> = ed
         .buffer_list
@@ -313,7 +344,7 @@ pub fn rename_uniquified(ed: &mut Editor, base: &str) {
         ed.buf_mut(b).name = if s.is_empty() {
             base.to_string()
         } else {
-            format!("{base}<{s}>")
+            format!("{s}/{base}")
         };
     }
 }
@@ -715,6 +746,53 @@ mod tests {
     use crate::testing::Harness;
     use std::time::Duration;
 
+    // Case files can't make symbolic links, so the oracle can't cover
+    // these; they're what the oracle Emacs does when asked directly.
+    #[test]
+    fn visiting_a_symlink_visits_its_true_name() {
+        let mut h = Harness::new().file("t.txt", "x\n");
+        let dir = h.dir.path().canonicalize().unwrap();
+        fs::create_dir(dir.join("real")).unwrap();
+        fs::write(dir.join("real/a.txt"), "hi\n").unwrap();
+        std::os::unix::fs::symlink("real/a.txt", dir.join("link.txt")).unwrap();
+        h.type_keys("C-x C-f link.txt RET");
+        // Named as asked for, but visiting the true name, in its directory.
+        assert_eq!(h.ed.cur().name, "link.txt");
+        assert_eq!(
+            h.ed.cur().file.as_ref().unwrap().path,
+            dir.join("real/a.txt")
+        );
+        assert_eq!(h.ed.cur().default_directory, dir.join("real"));
+        // Visiting it by its true name finds the buffer, saying nothing.
+        h.type_keys("C-x b t.txt RET C-x C-f real/a.txt RET");
+        assert_eq!(h.ed.cur().name, "link.txt");
+        assert_eq!(h.message(), None);
+    }
+
+    #[test]
+    fn another_name_for_a_visited_file_is_the_same_file() {
+        let mut h = Harness::new().file("t.txt", "x\n");
+        let dir = h.dir.path().canonicalize().unwrap();
+        fs::create_dir(dir.join("real")).unwrap();
+        fs::write(dir.join("real/a.txt"), "hi\n").unwrap();
+        std::os::unix::fs::symlink("real/a.txt", dir.join("link.txt")).unwrap();
+        h.ed.settings
+            .user
+            .insert(SettingId::FindFileVisitTruename, Value::Bool(false));
+        h.type_keys("C-x C-f link.txt RET");
+        assert_eq!(h.ed.cur().file.as_ref().unwrap().path, dir.join("link.txt"));
+        h.type_keys("C-x b t.txt RET C-x C-f real/a.txt RET");
+        assert_eq!(h.ed.cur().name, "link.txt");
+        assert_eq!(
+            h.message(),
+            Some(format!(
+                "{} and {} are the same file",
+                h.ed.abbreviate(&dir.join("real/a.txt")),
+                h.ed.abbreviate(&dir.join("link.txt"))
+            ))
+        );
+    }
+
     #[test]
     fn sizes() {
         assert_eq!(human_size(12_900_000), "12.3 MiB");
@@ -728,6 +806,10 @@ mod tests {
     #[test]
     fn auto_saves_after_an_interval_or_a_timeout() {
         let mut h = Harness::new().file("a.txt", "abc\n");
+        // Auto-saving is on in Emacs's defaults, if not the author's.
+        h.ed.settings
+            .runtime
+            .insert(SettingId::AutoSaveDefault, Value::Bool(true));
         h.ed.settings
             .runtime
             .insert(SettingId::AutoSaveInterval, Value::Int(5));
@@ -750,6 +832,9 @@ mod tests {
     fn revert_with_a_prefix_offers_the_auto_save_file() {
         // `C-u M-x revert-buffer` (IGNORE-AUTO nil).
         let mut h = Harness::new().file("a.txt", "abc\n");
+        h.ed.settings
+            .runtime
+            .insert(SettingId::AutoSaveDefault, Value::Bool(true));
         h.type_keys("x y");
         do_auto_save(&mut h.ed, true);
         h.type_keys("z C-u M-x revert-buffer RET y y");

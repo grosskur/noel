@@ -840,12 +840,16 @@ impl Editor {
         });
     }
 
-    /// Rings the bell (`ding`), and stops a keyboard macro being run.
+    /// Rings the bell (`ding`), and stops a keyboard macro being run. With
+    /// `ring-bell-function` `ignore`, the bell is silent, but the macro
+    /// still stops.
     pub fn ding(&mut self) {
-        if self.get::<s::VisibleBell>() {
-            self.full_redraw = true;
+        if self.get::<s::RingBellFunction>() != "ignore" {
+            if self.get::<s::VisibleBell>() {
+                self.full_redraw = true;
+            }
+            self.frontend.bell();
         }
-        self.frontend.bell();
         if self.kmacro.depth > 0 {
             // In a macro, the bell is an error of its own, unless an error
             // rings it.

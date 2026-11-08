@@ -623,6 +623,8 @@ fn go_package_dir(ed: &Editor, b: BufferId, msg: &CompileMsg) -> Option<PathBuf>
 /// Reads the lines of compilation buffer `b` that ended since the last
 /// call: their faces, their messages, and the counts.
 pub fn parse_new_lines(ed: &mut Editor, b: BufferId) {
+    let threshold = ed.get_in::<s::CompilationSkipThreshold>(b);
+    let mut jump = None;
     let buf = ed.buf_mut(b);
     let Some(c) = buf.compilation.as_mut() else {
         return;
@@ -643,6 +645,10 @@ pub fn parse_new_lines(ed: &mut Editor, b: BufferId) {
         }
         for m in line.messages {
             c.counts[2 - m.severity.level() as usize] += 1;
+            if c.auto_jump && i64::from(m.severity.level()) >= threshold {
+                c.auto_jump = false;
+                jump = Some(pos);
+            }
             let mut dirs: Vec<PathBuf> = m.dir.iter().map(|d| c.dir.join(d)).collect();
             for d in c.parser.directories().iter().rev() {
                 let d = c.dir.join(d);
@@ -668,6 +674,13 @@ pub fn parse_new_lines(ed: &mut Editor, b: BufferId) {
         pos = eol + 1;
     }
     c.parsed = pos;
+    // `compilation-auto-jump`: point, and the window's, go to the message.
+    if let Some(p) = jump {
+        buf.text.set_point(p);
+        if let Some(&w) = ed.windows_showing(b).first() {
+            ed.set_window_point(w, p);
+        }
+    }
 }
 
 /// The `next-error` highlight in window `w`.

@@ -1,0 +1,10 @@
+# M-x compile with no errors: compilation-scroll-output first-error
+# leaves the window's point following the output to its end
+--- file a.c
+int x;
+--- file Makefile
+all:
+	@printf 'one\ntwo\nthree\n'
+--- keys
+M-x compile RET
+--- size 80x24

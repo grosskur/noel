@@ -1,0 +1,20 @@
+{
+  "buffer": "*Help*",
+  "text": " C-x 2                  ;; split-window-below\n C-h l                  ;; view-lossage\n",
+  "point": 86,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Type q to restore previous buffer, C-v to scroll help.",
+  "buffers": [
+    "*Help*",
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "abc\n"
+  },
+  "minibuffer": null
+}

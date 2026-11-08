@@ -20,7 +20,7 @@ a.c:1: warning: w
 Compilation finished at <time>, duration <duration>
 
 
--UUU:%*- F1  *compilation*   All L1     (Compilation:exit [0] [1 1 0]) ---------
+-UUU:%*- F1  *compilation*   All L5     (Compilation:exit [0] [1 1 0]) ---------
 Compilation finished
 --- cursor 0 0
 --- attrs

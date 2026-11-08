@@ -280,6 +280,16 @@ define_settings! {
         "Columns per indentation level in code.";
     TruncateLines: "truncate-lines", Kind::Bool, PerBuffer, Value::Bool(true),
         "Whether long lines are cut off at the window edge instead of continued on the next screen line.";
+    ConfirmNonexistentFileOrBuffer: "confirm-nonexistent-file-or-buffer", Kind::Enum(&["t", "nil", "after-completion"]), Global, Value::Sym("nil".into()),
+        "Whether visiting a file or switching to a buffer that doesn't exist asks first; `after-completion' asks only right after completing.";
+    CompilationScrollOutput: "compilation-scroll-output", Kind::Enum(&["nil", "t", "first-error"]), Global, Value::Sym("first-error".into()),
+        "Whether *compilation*'s window follows the output; `first-error' stops at the first error.";
+    CommentEmptyLines: "comment-empty-lines", Kind::Bool, PerBuffer, Value::Bool(true),
+        "Whether comment-region comments empty and blank lines too.";
+    FindFileVisitTruename: "find-file-visit-truename", Kind::Bool, Global, Value::Bool(true),
+        "Whether a visited file's name is its true name, with symbolic links resolved.";
+    HelpWindowSelect: "help-window-select", Kind::Bool, Global, Value::Bool(true),
+        "Select the window that help commands show their help in.";
     WordWrap: "word-wrap", Kind::Bool, PerBuffer, Value::Bool(true),
         "Continue long lines after a space or tab rather than at the window's edge.";
     TruncatePartialWidthWindows: "truncate-partial-width-windows", NAT, Global, Value::Int(0),
@@ -336,7 +346,7 @@ define_settings! {
         "Seconds between `global-auto-revert-mode''s checks of the files.";
     AutoRevertVerbose: "auto-revert-verbose", Kind::Bool, Global, Value::Bool(true),
         "Whether reverting a buffer automatically says so.";
-    AutoSaveDefault: "auto-save-default", Kind::Bool, Global, Value::Bool(true),
+    AutoSaveDefault: "auto-save-default", Kind::Bool, Global, Value::Bool(false),
         "Whether file buffers are auto-saved.";
     FilePreciousFlag: "file-precious-flag", Kind::Bool, Global, Value::Bool(false),
         "Whether saving writes a temporary file and renames it over the original, instead of writing in place.";
@@ -414,6 +424,8 @@ define_settings! {
         "Whether `M-<down>' and `M-<up>' in the minibuffer also put the candidate they select in the input.";
     DisplayTime24hrFormat: "display-time-24hr-format", Kind::Bool, Global, Value::Bool(false),
         "Whether the mode line clock uses 24-hour time.";
+    RingBellFunction: "ring-bell-function", Kind::Enum(&["nil", "ignore"]), Global, Value::Sym("ignore".into()),
+        "What ringing the bell does: `ignore', the author's, does nothing; nil beeps, or flashes with visible-bell.";
     VisibleBell: "visible-bell", Kind::Bool, Global, Value::Bool(false),
         "Whether the bell flashes the screen instead of beeping.";
     TabStopList: "tab-stop-list", Kind::StrList, Global, Value::StrList(Vec::new()),
@@ -443,6 +455,12 @@ typed! {
     IndentOffset => i64,
     TruncateLines => bool,
     WordWrap => bool,
+    HelpWindowSelect => bool,
+    FindFileVisitTruename => bool,
+    RingBellFunction => String,
+    CommentEmptyLines => bool,
+    CompilationScrollOutput => String,
+    ConfirmNonexistentFileOrBuffer => String,
     TruncatePartialWidthWindows => i64,
     ScrollConservatively => i64,
     ScrollMargin => i64,

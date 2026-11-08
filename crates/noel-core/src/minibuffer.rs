@@ -423,7 +423,7 @@ impl Editor {
             require: if must_match {
                 Require::Yes
             } else {
-                Require::ConfirmAfterCompletion
+                self.confirm_nonexistent()
             },
             annotations: HashMap::new(),
         };
@@ -1155,6 +1155,18 @@ pub fn completions_buffer_text(
     // Lines end only before the next.
     out.push_str(line.trim_end());
     out
+}
+
+impl Editor {
+    /// What `confirm-nonexistent-file-or-buffer` asks of a file or buffer
+    /// name that names nothing yet.
+    pub fn confirm_nonexistent(&self) -> Require {
+        match self.get::<s::ConfirmNonexistentFileOrBuffer>().as_str() {
+            "nil" => Require::No,
+            "after-completion" => Require::ConfirmAfterCompletion,
+            _ => Require::Confirm,
+        }
+    }
 }
 
 #[cfg(test)]

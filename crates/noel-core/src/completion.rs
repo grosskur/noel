@@ -1,7 +1,8 @@
 //! Completion styles and tables (design §12): `basic` then
 //! `partial-completion`, as Emacs's default `completion-styles` tries them,
-//! with `substring` first for project files, as Emacs's
-//! `completion-category-defaults` has it for the `project-file` category.
+//! with `substring` first for project files, and `basic` then
+//! `substring` for buffer names, as Emacs's `completion-category-defaults`
+//! has them for the `project-file` and `buffer` categories.
 
 use std::path::{Path, PathBuf};
 
@@ -134,6 +135,12 @@ impl Table {
             .collect();
         let mut matches = if !first.is_empty() {
             first
+        } else if let Table::Buffers { .. } = self {
+            cands
+                .iter()
+                .filter(|c| c.contains(prefix))
+                .cloned()
+                .collect()
         } else {
             pcm_matches(prefix, &cands)
         };
@@ -190,6 +197,22 @@ impl Table {
             let c = format!("{head}{common}");
             let len = c.len();
             return Try::Completed(c, len);
+        }
+        // substring, for buffer names.
+        if let Table::Buffers { .. } = self {
+            let subs: Vec<String> = cands
+                .iter()
+                .filter(|c| c.contains(prefix))
+                .cloned()
+                .collect();
+            if subs.is_empty() {
+                return Try::NoMatch;
+            }
+            if subs.len() == 1 && subs[0] == prefix {
+                return Try::Unique;
+            }
+            let (merged, pos) = substring_merge(prefix, &subs);
+            return Try::Completed(format!("{head}{merged}"), head.len() + pos);
         }
         // partial-completion.
         let pcm = pcm_matches(prefix, &cands);

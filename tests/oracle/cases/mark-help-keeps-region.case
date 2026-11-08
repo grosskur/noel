@@ -2,4 +2,4 @@
 --- file t.txt
 <point>abc
 --- keys
-C-x h C-h f forward-char RET
+C-x h C-h f forward-char RET C-x o

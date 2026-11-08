@@ -9,9 +9,9 @@
   "message": null,
   "buffers": [
     "t.txt",
+    "*Help*",
     "*scratch*",
-    "*Messages*",
-    "*Help*"
+    "*Messages*"
   ],
   "files": {
     "t.txt": "abc def\n"

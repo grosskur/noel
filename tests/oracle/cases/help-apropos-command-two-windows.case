@@ -1,5 +1,5 @@
-# With two windows, C-h a says how to restore the other window
+# With two windows, C-h a shows *Apropos* in the other one and selects it
 --- file t.txt
 text
 --- keys
-C-x 2 C-h a transpose-lines RET
+C-x 2 C-h a transpose-lines RET C-x o

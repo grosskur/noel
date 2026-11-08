@@ -1,0 +1,19 @@
+{
+  "buffer": "x.go",
+  "text": "func f() {\n\t// a := 1\n\t// \n\t// b := 2\n}\n",
+  "point": 39,
+  "mark": 12,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "x.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "x.go": "func f() {\n\ta := 1\n\n\tb := 2\n}\n"
+  },
+  "minibuffer": null
+}

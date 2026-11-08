@@ -2043,11 +2043,6 @@ pub(crate) fn char_description(c: char) -> String {
 }
 
 pub fn what_cursor_position(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    // With a prefix argument, the details in *Help* too (`describe-char`),
-    // but for the end of the buffer.
-    if !arg.is_none() && ed.cur().text.char_at(ed.point()).is_some() {
-        crate::commands::help::describe_char(ed, PrefixArg::None)?;
-    }
     // In the minibuffer, Emacs counts the prompt, which is buffer text.
     let (pchars, pcols) = match (&ed.mini, ed.current == ed.minibuffer) {
         (Some(m), true) => (
@@ -2095,6 +2090,12 @@ pub fn what_cursor_position(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
             )
         }
     };
+    // With a prefix argument, the details in *Help* too (`describe-char`),
+    // but for the end of the buffer; the message is about this buffer's
+    // character even where the help window is then selected.
+    if !arg.is_none() && ed.cur().text.char_at(ed.point()).is_some() {
+        crate::commands::help::describe_char(ed, PrefixArg::None)?;
+    }
     ed.message(msg);
     Ok(())
 }
