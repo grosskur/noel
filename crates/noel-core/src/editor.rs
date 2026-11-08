@@ -41,6 +41,10 @@ pub struct Options {
     pub no_config: bool,
     /// Put every file in text mode, as the oracle harnesses make Emacs do.
     pub text_mode_only: bool,
+    /// The number of processors defaults such as `compile-command`'s are
+    /// computed for; `None` asks the system. Tests use the oracle
+    /// harnesses' 4.
+    pub processors: Option<usize>,
 }
 
 /// How a nested command loop ends.
@@ -370,7 +374,7 @@ impl Editor {
             commands: Commands::default(),
             keymaps: Keymaps::default(),
             global_map: KeymapId(0),
-            settings: Settings::new(),
+            settings: Settings::new(options.processors.unwrap_or_else(num_processors)),
             faces: Faces::default(),
             histories: Histories::default(),
             kmacro: MacroState::default(),
@@ -1911,6 +1915,11 @@ impl Drop for Editor {
             }
         }
     }
+}
+
+/// The number of processors noel may use (`num-processors`).
+fn num_processors() -> usize {
+    std::thread::available_parallelism().map_or(1, |n| n.get())
 }
 
 fn new_window(buf: &mut Buffer, b: BufferId) -> Window {

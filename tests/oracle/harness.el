@@ -273,6 +273,9 @@ Each word is parsed on its own: given a whole sequence that starts with
         use-dialog-box nil
         compilation-ask-about-save nil
         compilation-read-command nil
+        ;; `compile-command''s default depends on the number of processors;
+        ;; recordings are made as on a machine with 4, as noel's tests run.
+        compile-command (format "make -k -j%d " (ceiling 4 1.5))
         user-emacs-directory-warning nil
         ;; No known projects, and none remembered in ~/.emacs.d.
         project-list-file (expand-file-name "projects" harness--state-dir)

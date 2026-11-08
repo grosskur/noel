@@ -62,7 +62,9 @@
 (defalias 'qrr 'query-replace-regexp)
 (setq compilation-ask-about-save nil
       compilation-read-command nil
-      compilation-window-height 15)
+      compilation-window-height 15
+      ;; As in tests/oracle/harness.el: as on a machine with 4 processors.
+      compile-command (format "make -k -j%d " (ceiling 4 1.5)))
 ;; Without trampolines, natively compiled callers of `yes-or-no-p' would
 ;; miss the `fset' above; this makes them ask y/n as well.
 (setq use-short-answers t)

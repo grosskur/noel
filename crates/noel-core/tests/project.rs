@@ -85,7 +85,7 @@ fn settings_come_from_the_nearest_file_above() {
 fn compile_command_needs_trust_asked_once_across_restarts() {
     let mut h = with_project(CC, "main.go", "package main\n");
     // Visiting never asks, and the untrusted command isn't used.
-    assert_eq!(h.ed.get::<s::CompileCommand>(), "make -k ");
+    assert_eq!(h.ed.get::<s::CompileCommand>(), "make -k -j3 ");
     queue_keys(&h, "y");
     assert_eq!(compile_command(&mut h).unwrap(), "go build ./...");
     let q = format!("Trust {}? (y or n) y", project_file(&h).display());
@@ -108,9 +108,9 @@ fn compile_command_needs_trust_asked_once_across_restarts() {
     )
     .unwrap();
     visit(&mut h, "other.go", "package main\n");
-    assert_eq!(h.ed.get::<s::CompileCommand>(), "make -k ");
+    assert_eq!(h.ed.get::<s::CompileCommand>(), "make -k -j3 ");
     queue_keys(&h, "n");
-    assert_eq!(compile_command(&mut h).unwrap(), "make -k ");
+    assert_eq!(compile_command(&mut h).unwrap(), "make -k -j3 ");
 }
 
 #[test]
@@ -126,7 +126,7 @@ fn an_untrusted_compile_command_is_ignored() {
     assert_eq!(compile_command(&mut h).unwrap(), "make all");
     let mut h = h.restart();
     visit(&mut h, "main.go", "package main\n");
-    assert_eq!(compile_command(&mut h).unwrap(), "make -k ");
+    assert_eq!(compile_command(&mut h).unwrap(), "make -k -j3 ");
     // C-g at the question quits.
     fs::write(
         project_file(&h),
@@ -231,5 +231,5 @@ fn problems_go_to_warnings_once() {
 fn files_outside_a_project_have_none() {
     let mut h = Harness::new().file("a/main.go", "package main\n");
     assert_eq!(h.ed.cur().local.project_path, None);
-    assert_eq!(compile_command(&mut h).unwrap(), "make -k ");
+    assert_eq!(compile_command(&mut h).unwrap(), "make -k -j3 ");
 }

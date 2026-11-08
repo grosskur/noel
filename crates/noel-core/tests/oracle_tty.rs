@@ -107,6 +107,7 @@ fn run_case_with(
         cwd: dir.path().to_path_buf(),
         no_config: true,
         text_mode_only: true,
+        processors: Some(4),
         paths: Paths {
             state_dir: None,
             config_file: None,

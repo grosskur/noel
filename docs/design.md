@@ -1542,7 +1542,8 @@ All subprocesses run through one `ProcessTable`:
 **`M-x compile`**:
 
 1. Save modified buffers without asking (`compilation-ask-about-save nil`).
-2. Run `compile-command` (default `make -k `, overridable per project, §20)
+2. Run `compile-command` (default `make -k -jN `, N being two thirds of the
+   processors rounded up, as compile.el has it; overridable per project, §20)
    without prompting (`compilation-read-command nil`); `C-u M-x compile`
    prompts with history.
 3. Stream output into `*compilation*`, with Emacs's header and footer

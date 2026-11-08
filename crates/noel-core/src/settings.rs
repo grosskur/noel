@@ -340,6 +340,8 @@ define_settings! {
         "Whether saving writes a temporary file and renames it over the original, instead of writing in place.";
     LargeFileWarningThreshold: "large-file-warning-threshold", NAT, Global, Value::Int(10_000_000),
         "Bytes above which visiting a file asks for confirmation.";
+    // Settings::new replaces this with `make -k -jN `, N from the number of
+    // processors.
     CompileCommand: "compile-command", Kind::Str, PerBuffer, Value::Str("make -k ".into()),
         "Shell command `M-x compile' runs.";
     CompilationReadCommand: "compilation-read-command", Kind::Bool, Global, Value::Bool(false),
@@ -569,10 +571,20 @@ fn language_defaults() -> HashMap<String, HashMap<SettingId, Value>> {
     out
 }
 
+/// `compile-command`'s default: `make` running jobs on fewer than two
+/// thirds of the processors, rounded up, as compile.el has it.
+fn default_compile_command(processors: usize) -> String {
+    format!("make -k -j{} ", (processors.max(1) * 2).div_ceil(3))
+}
+
 impl Settings {
-    pub fn new() -> Settings {
+    /// The settings of an editor that may use `processors` processors.
+    pub fn new(processors: usize) -> Settings {
+        let mut defaults: Vec<Value> = SPECS.iter().map(|s| (s.default)()).collect();
+        defaults[SettingId::CompileCommand as usize] =
+            Value::Str(default_compile_command(processors));
         Settings {
-            defaults: SPECS.iter().map(|s| (s.default)()).collect(),
+            defaults,
             language_defaults: language_defaults(),
             ..Settings::default()
         }
@@ -645,7 +657,7 @@ mod tests {
 
     #[test]
     fn lookup_order() {
-        let mut s = Settings::new();
+        let mut s = Settings::new(4);
         let mut local = LocalSettings::default();
         let id = SettingId::FillColumn;
         assert_eq!(s.lookup(id, Some(&local), None).0, &Value::Int(76));
