@@ -805,7 +805,7 @@ Simplified from Emacs's `display-buffer`:
    1. If a window already shows the buffer, reuse it.
    2. Otherwise split the selected window "sensibly": below if its height is
       at least `split-height-threshold` (80); else to the right if its width
-      is at least `split-width-threshold` (160); else, if it is the only
+      is at least `split-width-threshold` (150); else, if it is the only
       window, below anyway.
    3. Otherwise reuse the least recently used other window.
 3. When a newly created `*compilation*` window spans the full width, it is
@@ -1859,7 +1859,7 @@ For display behavior:
 
 - Run `emacs -nw -Q -l harness-tty.el` in a pseudo-terminal at standard
   sizes: 80×24, 100×30 and 200×50. Only the last is wider than the
-  160-column split threshold, so both window-splitting paths are covered.
+  150-column split threshold, so both window-splitting paths are covered.
   Send keys, and parse the output into screen text with the `vt100` crate.
 - Compare that with noel's grid as text, masking the clock and load
   average.
@@ -1971,7 +1971,7 @@ Resolved on 2026-10-25:
 | regex-cursor supports `\<`, `\>`, `\b{start}`, `\b{end}` | Compiled them in a test. |
 | All §15.1 grammar crates load in tree-sitter 0.27 | Each parsed a sample (ABI 14 or 15) and its highlight query compiled. `tree-sitter-gomod` 1.0.1 failed: it depends on tree-sitter 0.20, so it was later vendored (2026-10-26) with the Dockerfile and just grammars, regenerated at ABI 15 with tree-sitter CLI 0.27.1. |
 | TypeScript needs the JavaScript highlight queries | TS alone has 5 capture names; TS+JS has 22; TSX with JSX has 24. All compiled. |
-| Emacs defaults quoted in this document | Read from Emacs 30.1 in batch mode: `split-width-threshold` 160, `recenter-redisplay` `tty`, `xterm-store-paste-on-kill-ring` t, `kill-ring-max` 120, `comment-column` 32 (40 is `*scratch*`'s local value, which an earlier check read by mistake), `completion-styles`, and the face specs in §13.5. |
+| Emacs defaults quoted in this document | Read from the oracle Emacs in batch mode: `split-width-threshold` 150 (160 in Emacs 30.1), `recenter-redisplay` `tty`, `xterm-store-paste-on-kill-ring` t, `kill-ring-max` 120, `comment-column` 32 (40 is `*scratch*`'s local value, which an earlier check read by mistake), `completion-styles`, and the face specs in §13.5. |
 | Batch oracle via the real command loop | `harness.el` with `unread-command-events` + `recursive-edit` produced correct results, including undo boundaries and amalgamation. |
 | Mode line layout | Captured from `emacs -nw -Q` running under `script`. |
 | `C-y` inserts at the yank pointer, which `M-y` moves | Oracle run: after killing `aaa`, `bbb` and `ccc`, the keys `C-y M-y C-a C-y` leave `bbb  bbb`. |

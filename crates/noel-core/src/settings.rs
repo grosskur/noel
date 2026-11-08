@@ -360,7 +360,7 @@ define_settings! {
         "What `M-&' does while a command still runs in its output buffer: kill that command, use a new buffer, or rename the old one, asking first with the `confirm-' values.";
     SplitHeightThreshold: "split-height-threshold", NAT, Global, Value::Int(80),
         "Smallest window height that may be split into windows above and below each other.";
-    SplitWidthThreshold: "split-width-threshold", NAT, Global, Value::Int(160),
+    SplitWidthThreshold: "split-width-threshold", NAT, Global, Value::Int(150),
         "Smallest window width that may be split into side-by-side windows.";
     WindowMinHeight: "window-min-height", Kind::Int { min: 1, max: 1000 }, Global, Value::Int(4),
         "Smallest window height, in lines, mode line included.";
