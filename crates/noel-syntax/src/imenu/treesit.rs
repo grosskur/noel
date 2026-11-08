@@ -339,6 +339,31 @@ pub const YAML: &[Setting] = &[Setting {
     name: |s, n| field(s, n, "key"),
 }];
 
+/// TOML, as toml-ts-mode indexes it: tables and arrays of tables, by
+/// their keys.
+pub const TOML: &[Setting] = &[
+    Setting {
+        title: Some("Header"),
+        types: &["table"],
+        keep: always,
+        name: toml_key,
+    },
+    Setting {
+        title: Some("Array"),
+        types: &["table_array_element"],
+        keep: always,
+        name: toml_key,
+    },
+];
+
+fn toml_key(s: &Structure, n: Node) -> Option<String> {
+    let mut c = n.walk();
+    let key = n
+        .named_children(&mut c)
+        .find(|c| matches!(c.kind(), "bare_key" | "dotted_key" | "quoted_key"))?;
+    Some(s.text.slice_string(key.byte_range()))
+}
+
 /// Dockerfiles, as dockerfile-ts-mode indexes them: a `Stage` menu with
 /// each `FROM`, named by its `AS` name or else its image.
 pub const DOCKERFILE: &[Setting] = &[Setting {

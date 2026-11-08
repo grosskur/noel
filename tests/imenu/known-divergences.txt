@@ -5,16 +5,11 @@
 # "-" for none. With OLD written ^LINE, NEW goes before LINE instead.
 defs.py: Outer (class)/main (def)@517 => main (def)@517 -- python-mode nests by indentation alone, so a def indented in an `if` after a class is put in the class
 sample.mk: Macro Assignment/.c@98 => - -- make-mode takes the `.c` of a substitution reference like `$(SRCS:.c=.o)` for a variable assigned after a rule's colon
-sample.toml: 1, 2@314 => - -- conf-mode takes a line in an array that starts with `[` for a table
 rules.mk: Macro Assignment/FOO@195 => - -- make-mode takes a shell variable set in a recipe line for a make variable
 rules.mk: Macro Assignment/.c@417 => - -- make-mode takes the `.c` of a substitution reference like `$(SRCS:.c=.o)` for a variable assigned after a rule's colon
 rules.mk: Dependencies/  indented_rule@325 => Dependencies/indented_rule@325 -- make-mode keeps an indented rule's leading spaces in its name
 rules.mk: Dependencies/body@372 => - -- make-mode takes a line of a define for a rule
 rules.mk: Dependencies/vpath %.c src@438 => - -- make-mode takes a vpath line with a colon in its directories for a rule
-odd.toml: spaced @88 => spaced@88 -- conf-mode keeps the spaces before a table's closing bracket in its name
-odd.toml: [arr] @113 => [arr]@113 -- conf-mode keeps the spaces before a table's closing bracket in its name
-odd.toml: t] # comment [x@123 => t@123 -- conf-mode takes a comment with a bracket in it into a table's name
-odd.toml: "a",@149 => - -- conf-mode takes a line followed by one starting with `{` for a section, as in other configuration files
 guarded.py: ^decorated (def)@192 => guarded (def)@82 && in_try (def)@120 -- python-mode leaves out a def in a top-level if or try before the first class
 guarded.py: A (class)/prop (def)@275 => A (class)/prop (def)/*function definition*@275 -- python-mode nests by indentation, which puts a function's inner defs beside it
 guarded.py: A (class)/inner (def)/*function definition*@295 => A (class)/prop (def)/inner (def)/*function definition*@295 -- python-mode nests by indentation, which puts a function's inner defs beside it

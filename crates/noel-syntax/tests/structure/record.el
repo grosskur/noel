@@ -59,7 +59,7 @@
     ("c.c" c-mode)
     ("json.json" json-ts-mode)
     ("yaml.yaml" yaml-ts-mode)
-    ("toml.toml" conf-toml-mode)
+    ("toml.toml" toml-ts-mode)
     ("bash.sh" sh-mode (forward-sexp-function))
     ("text.txt" text-mode)
     ("text-unbalanced.txt" text-mode))

@@ -1,0 +1,25 @@
+# Settings for the sync worker.
+title = "sync worker"
+version = 3
+"quoted key" = 'literal \n stays'
+tags = ["a", "b"]
+retry.backoff = 1.5
+enabled = true
+started = 1979-05-27T07:32:00Z
+
+[server]
+host = "0.0.0.0"
+port = 8080
+limits = { conns = 100, burst = 20 }
+
+[server.tls]
+cert = """
+-----BEGIN-----\tdata
+"""
+
+[[workers]]
+name = "fetch"
+threads = 4
+
+[[workers]]
+name = "store"

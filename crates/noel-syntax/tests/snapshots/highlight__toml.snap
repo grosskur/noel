@@ -1,0 +1,51 @@
+---
+source: crates/noel-syntax/tests/highlight.rs
+expression: "render(\"app.toml\", Lang::Toml)"
+---
+legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face B=bracket-face x=comment-delimiter-face D=delimiter-face m=doc-markup-face F=function-call-face M=misc-punctuation-face N=negation-char-face o=operator-face y=property-name-face Y=property-use-face P=punctuation-face V=variable-use-face w=warning-face
+# Settings for the sync worker.
+ccccccccccccccccccccccccccccccc
+title = "sync worker"
+YYYYY   sssssssssssss
+version = 3
+YYYYYYY   n
+"quoted key" = 'literal \n stays'
+YYYYYYYYYYYY   ssssssssssssssssss
+tags = ["a", "b"]
+YYYY    sss  sss
+retry.backoff = 1.5
+YYYYY YYYYYYY   nnn
+enabled = true
+YYYYYYY   CCCC
+started = 1979-05-27T07:32:00Z
+YYYYYYY
+
+[server]
+BttttttB
+host = "0.0.0.0"
+YYYY   sssssssss
+port = 8080
+YYYY   nnnn
+limits = { conns = 100, burst = 20 }
+YYYYYY     YYYYY   nnn  YYYYY   nn
+
+[server.tls]
+BttttttttttB
+cert = """
+YYYY   sss
+-----BEGIN-----\tdata
+ssssssssssssssseessss
+"""
+sss
+
+[[workers]]
+BBtttttttBB
+name = "fetch"
+YYYY   sssssss
+threads = 4
+YYYYYYY   n
+
+[[workers]]
+BBtttttttBB
+name = "store"
+YYYY   sssssss

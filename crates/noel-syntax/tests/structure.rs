@@ -85,12 +85,34 @@ const YAML_COMMENTS: &str = "yaml-ts-mode doesn't skip comments (its \
     parse-sexp-ignore-comments is nil) and scans their text as code; noel \
     skips comments everywhere";
 
+/// toml.toml's first line is a comment with an unclosed `[`.
+const TOML_COMMENTS: &str = "toml-ts-mode scans a comment's text as code, \
+    as yaml-ts-mode does, so the `[` in the first line's comment is an \
+    unclosed bracket around the rest; noel skips comments everywhere";
+
 /// go.go's line 14 holds `]` in a raw string.
 const GO_RAW_STRING: &str = "go-ts-mode's syntax table gives a raw string's \
     backquotes no string syntax, so the character scan its commands fall \
     back to takes the `]` in one for code; noel knows it's in a string";
 
 const DEVIATIONS: &[Deviation] = &[
+    dev("toml.toml", &["ul-1", "ul-2"], 1, 74, TOML_COMMENTS),
+    dev(
+        "toml.toml",
+        &["fs1", "fs2", "fs-1", "fs-2", "fl1", "fl-1", "dl1"],
+        1,
+        21,
+        TOML_COMMENTS,
+    ),
+    dev(
+        "toml.toml",
+        &["bod1", "bod2"],
+        73,
+        73,
+        "at the end of the buffer's last inline table, toml-ts-mode's \
+         beginning-of-defun goes to the table around it; noel to the inline \
+         table's start",
+    ),
     dev("go.go", &["ul1"], 1, 251, GO_RAW_STRING),
     dev(
         "go.go",

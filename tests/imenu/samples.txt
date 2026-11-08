@@ -23,7 +23,7 @@ tests/highlight/samples/main.tf terraform-mode
 crates/noel-syntax/tests/indent/samples/sample.yaml yaml-ts-mode
 tests/highlight/samples/deploy.yaml yaml-ts-mode
 crates/noel-syntax/tests/indent/samples/sample.mk makefile-gmake-mode
-crates/noel-syntax/tests/indent/samples/sample.toml conf-toml-mode
+crates/noel-syntax/tests/indent/samples/sample.toml toml-ts-mode
 crates/noel-syntax/tests/indent/samples/sample.bzl python-ts-mode
 tests/highlight/samples/BUILD.bazel python-ts-mode
 tests/highlight/samples/go.mod go-dot-mod-mode
@@ -40,8 +40,8 @@ tests/imenu/samples/rules.mk makefile-gmake-mode
 tests/imenu/samples/continued.mk makefile-gmake-mode
 tests/imenu/samples/odd.go go-ts-mode
 tests/imenu/samples/unclosed.go go-ts-mode
-tests/imenu/samples/odd.toml conf-toml-mode
-tests/imenu/samples/unclosed.toml conf-toml-mode
+tests/imenu/samples/odd.toml toml-ts-mode
+tests/imenu/samples/unclosed.toml toml-ts-mode
 tests/imenu/samples/odd.c c-mode
 tests/imenu/samples/macros.c c-mode
 tests/imenu/samples/unclosed.c c-mode

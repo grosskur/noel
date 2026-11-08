@@ -173,7 +173,7 @@ fn lang_mode_command(l: noel_syntax::Lang) -> &'static str {
         Make => "makefile-gmake-mode",
         Python => "python-mode",
         Markdown => "markdown-ts-mode",
-        Toml => "conf-toml-mode",
+        Toml => "toml-ts-mode",
         C => "c-mode",
         JavaScript => "js-ts-mode",
         Diff => "diff-mode",

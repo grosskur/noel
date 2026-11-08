@@ -179,6 +179,13 @@ const YAML: Things = Things {
     },
 };
 
+const TOML: Things = Things {
+    list: bracketed,
+    sexp_default: never,
+    sexp_lists: true,
+    defun: |n| kind_in(n, &["table", "table_array_element", "inline_table"]),
+};
+
 /// The kinds `lang`'s motion goes by, if it follows a tree-sitter mode.
 pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
     match lang? {
@@ -188,6 +195,7 @@ pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
         Lang::TypeScript | Lang::Tsx => Some(&TYPESCRIPT),
         Lang::JavaScript => Some(&JAVASCRIPT),
         Lang::Yaml => Some(&YAML),
+        Lang::Toml => Some(&TOML),
         _ => None,
     }
 }

@@ -290,7 +290,7 @@ pub static LANGUAGES: &[Language] = &[
     Language {
         lang: Lang::Toml,
         name: "toml",
-        mode_name: "Conf[TOML]",
+        mode_name: "TOML",
         files: &["*.toml"],
         interpreters: &[],
         cookies: &["conf-toml", "toml"],
@@ -301,7 +301,7 @@ pub static LANGUAGES: &[Language] = &[
         indent_offset: 2,
         tabs: false,
         electric: "",
-        symbol_chars: "_-.+/*&<>|$%",
+        symbol_chars: "&*+-/<>_|",
         defuns: &["table", "table_array_element"],
     },
     // The rest come from the author's `init.el`, which adds them after

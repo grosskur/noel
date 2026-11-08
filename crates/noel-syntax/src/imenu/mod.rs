@@ -12,7 +12,6 @@ mod python;
 mod shell;
 mod sql;
 mod terraform;
-mod toml;
 mod treesit;
 
 use noel_text::Text;
@@ -78,7 +77,7 @@ pub fn index(lang: Option<Lang>, text: &Text, tree: Option<&Tree>, file: Option<
         Some(Lang::Terraform) => terraform::index(&s),
         Some(Lang::Yaml) => treesit::index(&s, treesit::YAML),
         Some(Lang::Make) => make::index(&s),
-        Some(Lang::Toml) => toml::index(&s),
+        Some(Lang::Toml) => treesit::index(&s, treesit::TOML),
         Some(Lang::Diff) => diff::index(&s),
         _ => return Index::Unavailable,
     };
