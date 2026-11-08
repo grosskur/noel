@@ -140,11 +140,7 @@ fn index(ed: &mut Editor) -> Result<Vec<Item>, CmdError> {
         }
         _ => tree,
     };
-    let file = buf
-        .file
-        .as_ref()
-        .map(|f| f.path.to_string_lossy().into_owned());
-    let found = noel_syntax::imenu::index(lang, &buf.text, tree, file.as_deref());
+    let found = noel_syntax::imenu::index(lang, &buf.text, tree);
     let entries = match found {
         Index::Unavailable => {
             return Err(CmdError::user(

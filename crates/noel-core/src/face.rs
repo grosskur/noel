@@ -628,6 +628,27 @@ static SPECS: &[(&str, &[Attr], &[Clause])] = &[
     ),
     ("next-error", &[Inherit("region")], &[]),
     ("next-error-message", &[Inherit("highlight"), Extend], &[]),
+    // sh-script's, which bash-ts-mode uses for heredocs and the commands
+    // run in `$(...)`.
+    (
+        "sh-heredoc",
+        &[],
+        &[
+            c(88, DARK, &[Fg("yellow1"), Bold]),
+            c(16, DARK, &[Fg("yellow"), Bold]),
+            c(16, LIGHT, &[Fg("tan1")]),
+            c(0, ANY, &[Bold]),
+        ],
+    ),
+    (
+        "sh-quoted-exec",
+        &[],
+        &[
+            c(16, DARK, &[Fg("salmon")]),
+            c(16, LIGHT, &[Fg("magenta")]),
+            c(0, ANY, &[Bold]),
+        ],
+    ),
     // typescript-ts-mode's, for TSX's JSX.
     (
         "typescript-ts-jsx-tag-face",

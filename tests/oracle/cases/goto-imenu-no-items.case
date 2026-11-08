@@ -1,6 +1,6 @@
 # M-g i with nothing to index says so
 --- file t.sh
 echo hi
---- mode sh-mode
+--- mode bash-ts-mode
 --- keys
 M-g i

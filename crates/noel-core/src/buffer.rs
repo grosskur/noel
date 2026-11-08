@@ -169,7 +169,7 @@ fn lang_mode_command(l: noel_syntax::Lang) -> &'static str {
         Terraform => "terraform-mode",
         Hcl => "hcl-mode",
         Starlark => "bazel-mode",
-        Bash => "sh-mode",
+        Bash => "bash-ts-mode",
         Make => "makefile-gmake-mode",
         Python => "python-mode",
         Markdown => "markdown-ts-mode",

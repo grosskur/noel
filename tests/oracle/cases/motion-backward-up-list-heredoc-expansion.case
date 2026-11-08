@@ -3,6 +3,6 @@
 cat <<EOF
 a ${x:-hel<point>lo} b
 EOF
---- mode sh-mode
+--- mode bash-ts-mode
 --- keys
 C-M-u C-M-u

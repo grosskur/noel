@@ -1079,10 +1079,12 @@ pub fn indent_region(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 
 /// What `indent-region` reports when done: CC Mode's progress message,
 /// `indent-region-line-by-line`'s, or none for python-mode's
-/// `indent-region-function` and treesit's.
+/// `indent-region-function` and treesit's, which bash-ts-mode doesn't
+/// use (it indents as sh-mode does).
 fn indent_region_message(ed: &mut Editor) {
     use noel_syntax::Lang;
-    if ed.cur().mode.treesit() {
+    let mode = ed.cur().mode;
+    if mode.treesit() && mode.lang() != Some(Lang::Bash) {
         return;
     }
     match ed.cur().mode.lang() {

@@ -8,6 +8,6 @@ usage() {
 main() {
   usage
 }
---- mode sh-mode
+--- mode bash-ts-mode
 --- keys
 M-g i main RET C-x h C-w C-/ M-< M-g i main RET

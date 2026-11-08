@@ -3,6 +3,6 @@
 cat <<EOF | grep x
 hel<point>lo
 EOF
---- mode sh-mode
+--- mode bash-ts-mode
 --- keys
 C-M-u

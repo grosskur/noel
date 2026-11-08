@@ -364,6 +364,14 @@ fn toml_key(s: &Structure, n: Node) -> Option<String> {
     Some(s.text.slice_string(key.byte_range()))
 }
 
+/// Shell scripts, as bash-ts-mode indexes them: the functions.
+pub const BASH: &[Setting] = &[Setting {
+    title: None,
+    types: &["function_definition"],
+    keep: always,
+    name: name_field,
+}];
+
 /// Dockerfiles, as dockerfile-ts-mode indexes them: a `Stage` menu with
 /// each `FROM`, named by its `AS` name or else its image.
 pub const DOCKERFILE: &[Setting] = &[Setting {

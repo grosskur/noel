@@ -5,6 +5,6 @@ cat <<EOF
 <point>hello world
 EOF
 echo done
---- mode sh-mode
+--- mode bash-ts-mode
 --- keys
 C-M-b

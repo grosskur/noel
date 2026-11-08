@@ -4,6 +4,6 @@
 usage() {
   echo "usage: t"
 }
---- mode sh-mode
+--- mode bash-ts-mode
 --- keys
 M-g i RET

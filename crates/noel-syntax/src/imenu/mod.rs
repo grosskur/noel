@@ -9,7 +9,6 @@ mod diff;
 mod generic;
 mod make;
 mod python;
-mod shell;
 mod sql;
 mod terraform;
 mod treesit;
@@ -57,13 +56,13 @@ pub fn uses_tree(lang: Option<Lang>) -> bool {
 }
 
 /// The index of `text`, a buffer in `lang` (`None` for text), whose tree
-/// is `tree`, visiting the file named `file`, if any.
-pub fn index(lang: Option<Lang>, text: &Text, tree: Option<&Tree>, file: Option<&str>) -> Index {
+/// is `tree`.
+pub fn index(lang: Option<Lang>, text: &Text, tree: Option<&Tree>) -> Index {
     let s = Structure::new(text, tree, lang);
     let mut entries = match lang {
         Some(Lang::Go) => treesit::index(&s, treesit::GO),
         Some(Lang::Rust) => treesit::index(&s, treesit::RUST),
-        Some(Lang::Bash) => shell::index(&s, file),
+        Some(Lang::Bash) => treesit::index(&s, treesit::BASH),
         Some(Lang::Python) => python::index(&s),
         Some(Lang::C) => c::index(&s),
         Some(Lang::JavaScript) => treesit::index(&s, treesit::TYPESCRIPT),

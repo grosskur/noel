@@ -18,6 +18,7 @@ const SAMPLES: &[(&str, Lang)] = &[
     ("TaskList.tsx", Lang::Tsx),
     ("router.js", Lang::JavaScript),
     ("app.toml", Lang::Toml),
+    ("build.sh", Lang::Bash),
     ("ring.rs", Lang::Rust),
     ("deploy.yaml", Lang::Yaml),
     ("fixture.json", Lang::Json),
@@ -36,6 +37,7 @@ const FLOORS: &[(&str, f64)] = &[
     ("TaskList.tsx", 100.0),
     ("router.js", 100.0),
     ("app.toml", 100.0),
+    ("build.sh", 100.0),
     ("ring.rs", 100.0),
     ("deploy.yaml", 100.0),
     ("fixture.json", 100.0),
@@ -361,6 +363,7 @@ snapshot!(typescript, "queue.ts", Lang::TypeScript);
 snapshot!(tsx, "TaskList.tsx", Lang::Tsx);
 snapshot!(javascript, "router.js", Lang::JavaScript);
 snapshot!(toml, "app.toml", Lang::Toml);
+snapshot!(bash, "build.sh", Lang::Bash);
 snapshot!(rust, "ring.rs", Lang::Rust);
 snapshot!(yaml, "deploy.yaml", Lang::Yaml);
 snapshot!(json, "fixture.json", Lang::Json);

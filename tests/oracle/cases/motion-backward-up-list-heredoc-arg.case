@@ -5,6 +5,6 @@ f() {
 hello wo<point>rld
 EOF
 }
---- mode sh-mode
+--- mode bash-ts-mode
 --- keys
 C-u 2 C-M-u

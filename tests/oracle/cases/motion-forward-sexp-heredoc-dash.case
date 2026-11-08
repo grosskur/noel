@@ -5,6 +5,6 @@ if true; then
 	<point>hello world
 	EOF
 fi
---- mode sh-mode
+--- mode bash-ts-mode
 --- keys
 C-M-f

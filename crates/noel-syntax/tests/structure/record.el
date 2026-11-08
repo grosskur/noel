@@ -60,7 +60,7 @@
     ("json.json" json-ts-mode)
     ("yaml.yaml" yaml-ts-mode)
     ("toml.toml" toml-ts-mode)
-    ("bash.sh" sh-mode (forward-sexp-function))
+    ("bash.sh" bash-ts-mode)
     ("text.txt" text-mode)
     ("text-unbalanced.txt" text-mode))
   "Each sample, its mode, and buffer-local variables to set after it.")

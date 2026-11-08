@@ -1,0 +1,150 @@
+---
+source: crates/noel-syntax/tests/highlight.rs
+expression: "render(\"build.sh\", Lang::Bash)"
+---
+legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face B=bracket-face x=comment-delimiter-face D=delimiter-face m=doc-markup-face F=function-call-face M=misc-punctuation-face N=negation-char-face o=operator-face y=property-name-face Y=property-use-face P=punctuation-face V=variable-use-face w=warning-face
+#!/usr/bin/env bash
+ccccccccccccccccccc
+# A sample for generic nesting in shell scripts. It is clean for
+cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+# `shfmt -i 4 -ci`, which indents case items as Emacs's sh-mode does.
+ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+
+set -euo pipefail
+FFF
+
+usage() {
+fffff
+    echo "usage: $0 [-v] FILE..." >&2
+    FFFF ssssssssBVssssssssssssss
+    exit 2
+    kkkk
+}
+
+verbose=0
+vvvvvvv
+while getopts "vh" opt; do
+kkkkk FFFFFFF ssss      kk
+    case "$opt" in
+    kkkk sBVVVs kk
+        v) verbose=1 ;;
+        C  vvvvvvv
+        h)
+        C
+            usage
+            FFFFF
+            ;;
+        *)
+            echo "unknown option" >&2
+            FFFF ssssssssssssssss
+            usage
+            FFFFF
+            ;;
+    esac
+    kkkk
+done
+kkkk
+shift $((OPTIND - 1))
+FFFFF    vvvvvv
+
+for file in "$@"; do
+kkk vvvv kk ssss  kk
+    if [[ ! -f "$file" ]]; then
+    kk         sBVVVVs     kkkk
+        echo "missing: $file" >&2
+        FFFF ssssssssssBVVVVs
+        continue
+        kkkkkkkk
+    elif [[ "$verbose" -eq 1 ]]; then
+    kkkk    sBVVVVVVVs           kkkk
+        echo "checking $file"
+        FFFF ssssssssssBVVVVs
+    else
+    kkkk
+        :
+        F
+    fi
+    kk
+    count=$(grep -c "TODO" "$file" || true)
+    vvvvv   FFFF    ssssss sBVVVVs    FFFF
+    if ((count > 0)) &&
+    kk   vvvvv
+        [[ "$verbose" -eq 1 ]]; then
+           sBVVVVVVVs           kkkk
+        echo "$file: $count"
+        FFFF sBVVVVssBVVVVVs
+    fi
+    kk
+done
+kkkk
+
+find . -name '*.sh' -type f |
+FFFF         ssssss
+    sort |
+    FFFF
+    while read -r path; do
+    kkkkk FFFF          kk
+        printf '%s\n' "$path"
+        FFFFFF ssssss sBVVVVs
+    done
+    kkkk
+
+curl --fail --silent --show-error \
+FFFF
+    --location \
+    --output /dev/null \
+    "https://example.com/" || echo "offline"
+    ssssssssssssssssssssss    FFFF sssssssss
+
+(
+    cd /tmp
+    FF
+    ls
+    FF
+)
+
+{
+    echo "grouped"
+    FFFF sssssssss
+    echo "output"
+    FFFF ssssssss
+} >/dev/null
+
+cat <<EOF
+FFF   ???
+A heredoc keeps
+???????????????
+    its lines as they are.
+??????????????????????????
+EOF
+
+message="a string
+vvvvvvv sssssssss
+  that spans lines"
+sssssssssssssssssss
+echo "$message"
+FFFF sBVVVVVVVs
+for i in 1 2; do echo "$i"; done
+kkk v kk      kk FFFF sBVs  kkkk
+case $x in a|b) ;; *) exit 1 ;; esac
+kkkk BV kk   C        kkkk      kkkk
+while read -r line; do printf "%s\n" "$line"; done < file
+kkkkk FFFF          kk FFFFFF ssssss sBVVVVs  kkkk
+export FOO=bar
+kkkkkk vvv
+readonly R=1
+kkkkkkkk v
+declare -a arr=(1 2)
+kkkkkkk    vvv
+echo $((1 + 2)) ${#arr[@]} 'single' $"loc" `old`
+FFFF            BB vvv   B ssssssss  sssss  ???
+[[ -f x && -n "$y" ]] && echo yes || echo no
+              sBVs       FFFF        FFFF
+local v; unset v; source f.sh; . f.sh
+kkkkk v  kkkkk v  FFFFFF       F
+function z { return 0; }
+kkkkkkkk f   kkkkkk
+select s in a b; do break; done
+       v kk      kk kkkkk  kkkk
+until false; do continue; done
+      FFFFF  kk kkkkkkkk  kkkk

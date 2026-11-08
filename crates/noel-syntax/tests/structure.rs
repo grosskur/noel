@@ -42,16 +42,8 @@ fn read_recording(file: &str) -> Recording {
     Recording { results, errors }
 }
 
-const DEFUN_CMDS: &[&str] = &["bod1", "bod2", "bod-1", "eod1", "eod2", "eod-1", "md"];
-
 /// Commands not compared for a sample, and why.
 const SKIP: &[(&str, &[&str], &str)] = &[
-    (
-        "bash.sh",
-        DEFUN_CMDS,
-        "sh-mode has no defuns but lines starting with `(`; noel's are \
-         shell functions",
-    ),
     (
         "toml.toml",
         &["eod1", "eod2", "eod-1", "md"],
@@ -90,12 +82,30 @@ const TOML_COMMENTS: &str = "toml-ts-mode scans a comment's text as code, \
     as yaml-ts-mode does, so the `[` in the first line's comment is an \
     unclosed bracket around the rest; noel skips comments everywhere";
 
+const BASH_OPENER: &str = "between the `$` and the bracket of `$(` or \
+    `${`, bash-ts-mode moves as if before the expansion; noel as if \
+    inside it, as in a token";
+
 /// go.go's line 14 holds `]` in a raw string.
 const GO_RAW_STRING: &str = "go-ts-mode's syntax table gives a raw string's \
     backquotes no string syntax, so the character scan its commands fall \
     back to takes the `]` in one for code; noel knows it's in a string";
 
 const DEVIATIONS: &[Deviation] = &[
+    dev(
+        "bash.sh",
+        &["fs1", "fs-1", "fs2", "fs-2", "fl1", "fl-1", "dl-1"],
+        50,
+        50,
+        BASH_OPENER,
+    ),
+    dev(
+        "bash.sh",
+        &["fs1", "fs-1", "fs2", "fs-2", "fl1", "fl-1", "dl-1"],
+        58,
+        58,
+        BASH_OPENER,
+    ),
     dev("toml.toml", &["ul-1", "ul-2"], 1, 74, TOML_COMMENTS),
     dev(
         "toml.toml",

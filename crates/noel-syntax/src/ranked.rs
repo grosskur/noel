@@ -47,6 +47,8 @@ pub const FONT_LOCK_FACES: &[&str] = &[
 
 /// Other modes' own faces that ranked captures can name.
 pub const MODE_FACES: &[&str] = &[
+    "sh-heredoc",
+    "sh-quoted-exec",
     "typescript-ts-jsx-tag-face",
     "typescript-ts-jsx-attribute-face",
 ];

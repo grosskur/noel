@@ -145,7 +145,7 @@ pub static LANGUAGES: &[Language] = &[
     Language {
         lang: Lang::Bash,
         name: "bash",
-        mode_name: "Shell-script[bash]",
+        mode_name: "Bash",
         files: &["*.sh", "*.bash", ".bashrc", ".bash_profile", ".profile"],
         interpreters: &["bash", "sh", "dash", "ksh", "zsh"],
         cookies: &["sh", "shell-script", "bash"],
@@ -156,7 +156,7 @@ pub static LANGUAGES: &[Language] = &[
         indent_offset: 4,
         tabs: false,
         electric: "\n",
-        symbol_chars: "_-.:!%*+,^~",
+        symbol_chars: "*+-_",
         defuns: &["function_definition"],
     },
     Language {

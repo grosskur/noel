@@ -1201,7 +1201,8 @@ Initial table, aiming to look like the author's current Emacs:
 | `error` (ERROR nodes) | none (no squiggles in v1) |
 
 **Languages whose Emacs mode is a tree-sitter one** (JSON, Rust, Go,
-TypeScript, TSX, JavaScript, YAML and TOML so far, and Markdown below) have a query of noel's own, written against the
+TypeScript, TSX, JavaScript, YAML, TOML and shell so far, and Markdown
+below) have a query of noel's own, written against the
 grammar's node types to give the faces the oracle shows, and their
 captures name a rank and a face, `@r1.font-lock-keyword-face`, rather
 than the table's names. A character shows the face of the lowest rank over
@@ -1336,7 +1337,7 @@ formatter-clean code, reindenting every line must change nothing.
   `function_declaration` and `method_declaration`, Rust `function_item` and
   `impl_item`, and so on).
 - **In tree-sitter modes** (JSON, Rust, Go, TypeScript, TSX, JavaScript,
-  YAML, whose `C-M-f` alone still scans characters, and TOML so far), sexps and defuns move as
+  YAML, whose `C-M-f` alone still scans characters, TOML and shell so far), sexps and defuns move as
   treesit's commands do (`crates/noel-syntax/src/structure/treesit.rs`):
   - Each language names the node kinds that are its lists and defuns,
     noel's own kinds, checked against the oracle's recordings.

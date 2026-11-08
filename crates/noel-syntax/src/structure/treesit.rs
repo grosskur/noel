@@ -186,6 +186,27 @@ const TOML: Things = Things {
     defun: |n| kind_in(n, &["table", "table_array_element", "inline_table"]),
 };
 
+const BASH: Things = Things {
+    // Strings and expansions too, from `"` to `"` and `${` to `}`.
+    list: |n| {
+        bracketed(n)
+            || kind_in(
+                n,
+                &[
+                    "string",
+                    "raw_string",
+                    "command_substitution",
+                    "expansion",
+                    "arithmetic_expansion",
+                    "process_substitution",
+                ],
+            )
+    },
+    sexp_default: never,
+    sexp_lists: true,
+    defun: |n| n.kind() == "function_definition",
+};
+
 /// The kinds `lang`'s motion goes by, if it follows a tree-sitter mode.
 pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
     match lang? {
@@ -196,6 +217,7 @@ pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
         Lang::JavaScript => Some(&JAVASCRIPT),
         Lang::Yaml => Some(&YAML),
         Lang::Toml => Some(&TOML),
+        Lang::Bash => Some(&BASH),
         _ => None,
     }
 }

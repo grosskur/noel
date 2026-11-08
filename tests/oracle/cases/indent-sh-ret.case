@@ -3,6 +3,6 @@
 if true; then
     echo a
     fi<point>
---- mode sh-mode
+--- mode bash-ts-mode
 --- keys
 RET

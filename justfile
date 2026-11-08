@@ -387,7 +387,6 @@ sync-queries mode="write":
         "dockerfile vendored:dockerfile:queries/highlights.scm"
         "gomod vendored:gomod:queries/highlights.scm"
         "just vendored:just:queries/just/highlights.scm"
-        "bash tree-sitter-bash:queries/highlights.scm"
         "c tree-sitter-c:queries/highlights.scm"
         "diff tree-sitter-diff:queries/highlights.scm"
         "make tree-sitter-make:queries/highlights.scm"

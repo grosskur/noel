@@ -6,6 +6,6 @@ for x in 1 2; do
 echo $x
 done
 fi
---- mode sh-mode
+--- mode bash-ts-mode
 --- keys
 C-x h C-M-\
