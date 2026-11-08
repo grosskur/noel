@@ -210,7 +210,7 @@ fn is_plain(b: u8) -> bool {
 /// sixteen bytes at a time.
 fn plain_prefix(b: &[u8]) -> usize {
     let mut n = 0;
-    for block in b.chunks_exact(16) {
+    for block in b.as_chunks::<16>().0 {
         if !block.iter().fold(true, |ok, &c| ok & is_plain(c)) {
             break;
         }
