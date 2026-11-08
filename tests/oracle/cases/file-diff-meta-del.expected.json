@@ -1,12 +1,14 @@
 {
   "buffer": "p.diff",
-  "text": "diff -u a/t.txt b/t.txt\n@@ -1,2 +1,2 @@\n one\n-two\n+TWO\n",
-  "point": 50,
+  "text": "diff -u a/t.txt b/t.txt\n@@ -1,2 +1,2 @@\n one\n-\n+TWO\n",
+  "point": 47,
   "mark": null,
   "mark_active": false,
-  "modified": false,
-  "kill_ring": [],
-  "message": "Beginning of buffer",
+  "modified": true,
+  "kill_ring": [
+    "two"
+  ],
+  "message": null,
   "buffers": [
     "p.diff",
     "*scratch*",

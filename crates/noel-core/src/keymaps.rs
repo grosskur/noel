@@ -573,30 +573,33 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     ] {
         bind(km, compilation, k, c);
     }
-    // diff-mode's keys in a read-only buffer, such as `*Diff*`.
-    let diff = km.create("diff-mode-shared-map", Some(special));
+    // diff-mode's keys that work in any diff: as they are in a read-only
+    // one, and with Meta in any.
     let diff_keys = [
         ("n", "diff-hunk-next"),
         ("p", "diff-hunk-prev"),
         ("TAB", "diff-hunk-next"),
         ("S-TAB", "diff-hunk-prev"),
-        ("g", "revert-buffer"),
         ("RET", "diff-goto-source"),
         ("o", "diff-goto-source"),
     ];
+    let diff = km.create("diff-mode-shared-map", None);
     for (k, c) in diff_keys {
         bind(km, diff, k, c);
     }
-    // diff-mode's keys in any diff: the read-only ones and special-mode's
-    // with Meta, but for those that would hide useful global ones.
-    // (`M--`, `M-<` and `M->` are the global ones anyway.)
+    // A read-only diff's keys, such as `*Diff*`'s: the shared ones over
+    // special-mode's (`diff-read-only-map`).
+    let diff_read_only = km.create("diff-read-only-map", Some(special));
+    for (k, c) in diff_keys {
+        bind(km, diff_read_only, k, c);
+    }
+    // Any diff's keys: the shared ones with Meta, but not special-mode's,
+    // so that `M-DEL` and the like stay global.
     let diff_mode = km.create("diff-mode-map", None);
     bind(km, diff_mode, "C-c C-c", "diff-goto-source");
     bind(km, diff_mode, "C-c C-f", "next-error-follow-minor-mode");
-    for (k, c) in special_keys.into_iter().chain(diff_keys) {
-        if !["A", "r", "R", "g", "q", "W", "z"].contains(&k) {
-            bind(km, diff_mode, &format!("M-{k}"), c);
-        }
+    for (k, c) in diff_keys {
+        bind(km, diff_mode, &format!("M-{k}"), c);
     }
     let apropos = km.create("apropos-mode-map", Some(special));
     for (k, c) in [
@@ -643,7 +646,7 @@ pub fn minor_mode_maps(ed: &Editor, b: BufferId) -> Vec<KeymapId> {
 fn minor_mode_map(ed: &Editor, b: BufferId) -> Option<KeymapId> {
     let b = ed.buf(b);
     if b.mode == Mode::Lang(noel_syntax::Lang::Diff) && b.is_read_only() {
-        return ed.keymaps.by_name("diff-mode-shared-map");
+        return ed.keymaps.by_name("diff-read-only-map");
     }
     None
 }

@@ -1,13 +1,14 @@
 {
-  "buffer": "p.diff",
-  "text": "diff -u a/t.txt b/t.txt\n@@ -1,2 +1,2 @@\n one\n-two\n\\ No newline at end of file\n+TWO\n\\ No newline at end of file\n",
-  "point": 51,
+  "buffer": "t.txt",
+  "text": "zero\none\ntwo",
+  "point": 13,
   "mark": null,
   "mark_active": false,
   "modified": false,
   "kill_ring": [],
   "message": null,
   "buffers": [
+    "t.txt",
     "p.diff",
     "*scratch*",
     "*Messages*"
@@ -16,9 +17,5 @@
     "p.diff": "diff -u a/t.txt b/t.txt\n@@ -1,2 +1,2 @@\n one\n-two\n\\ No newline at end of file\n+TWO\n\\ No newline at end of file\n",
     "t.txt": "zero\none\ntwo"
   },
-  "minibuffer": {
-    "prompt": "Try to auto-fix word-wrap damage? (y or n) ",
-    "contents": "",
-    "point": 1
-  }
+  "minibuffer": null
 }

@@ -1,4 +1,4 @@
-# M-DEL in a writable diff scrolls down, as DEL does in a read-only one
+# M-DEL in a writable diff kills a word, as it does outside diffs
 --- file p.diff
 diff -u a/t.txt b/t.txt
 @@ -1,2 +1,2 @@

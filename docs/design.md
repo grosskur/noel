@@ -1466,13 +1466,16 @@ an answer, as noel can't tell it from the `ESC` of a Meta key.
 `M-x diff-buffer-with-file` runs `diff -u` on a buffer's file and a copy
 of the buffer, showing the command, the diff and `Diff finished` in
 `*Diff*`. A read-only diff takes diff-mode's keys there: `n` and `p`
-between hunks, `g` to run the diff again, and in any diff `RET`, `o` and
-`C-c C-c` (`diff-goto-source`) go to the text the hunk at point changes, in
-the file its header names, found near the hunk's line as either side has
-it or ignoring whitespace. A hunk whose lines aren't what its header counts
-is an error, or offered to be mended (`diff-sanity-check-hunk`). `C-c C-f`
-(`next-error-follow-minor-mode`) goes to the source of each hunk line point
-moves to, as Emacs 30.1 does.
+between hunks, special-mode's (`g` runs the diff again), and in any diff
+`RET`, `o` and `C-c C-c` (`diff-goto-source`) go to the text the hunk at
+point changes, in the file its header names, found near the hunk's line as
+either side has it, case mattering (on a removed line, the new side if the
+file has both), or ignoring whitespace. Any diff takes the read-only keys
+with Meta (`M-n`, `M-RET`), but not special-mode's, so `M-DEL` kills a
+word there. A hunk whose lines aren't what its header counts is an error,
+or offered to be mended (`diff-sanity-check-hunk`); `\ No newline at end
+of file` lines are fine. `C-c C-f` (`next-error-follow-minor-mode`) goes
+to the source of each hunk line point moves to, as Emacs does.
 
 1. An unmodified buffer reports `(No changes need to be saved)` and runs no
    formatter.

@@ -459,6 +459,9 @@ fn check_hunk(ed: &mut Editor, start: usize) -> CmdResult {
                     before -= 1;
                     after -= 1;
                     true
+                } else if line.starts_with("\\ ") {
+                    // `\ No newline at end of file`.
+                    true
                 } else if before == 0 && after == 0 {
                     false
                 } else if before < 0 || after < 0 {
@@ -577,7 +580,8 @@ fn in_file_header(t: &noel_text::Text, bol: usize) -> bool {
 /// at point changes, in the new file, or the old one with a prefix
 /// argument, found nearest the hunk's line as it is on the side of point
 /// (the new side unless point is on a removed line), or else on the
-/// other. Only unified hunks are understood.
+/// other; on a removed line, the new side if both are there. Only unified
+/// hunks are understood.
 pub fn diff_goto_source(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let other = !arg.is_none();
     let t = &ed.cur().text;
@@ -609,9 +613,13 @@ pub fn diff_goto_source(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     };
     // The text as it is, on one side and then the other, and then ignoring
     // whitespace.
-    let found = find_text(ft, &src.0, orig)
-        .map(|r| (r, &src))
-        .or_else(|| find_text(ft, &dst.0, orig).map(|r| (r, &dst)))
+    let (maybe_src, maybe_dst) = (find_text(ft, &src.0, orig), find_text(ft, &dst.0, orig));
+    let found = match (maybe_src, maybe_dst) {
+        (Some(_), Some(d)) if !reverse => Some((d, &dst)),
+        (Some(s), _) => Some((s, &src)),
+        (None, d) => d.map(|d| (d, &dst)),
+    };
+    let found = found
         .or_else(|| find_approx_text(ft, &src.0, orig).map(|r| (r, &src)))
         .or_else(|| find_approx_text(ft, &dst.0, orig).map(|r| (r, &dst)));
     let (from, (text, off)) = match found {
@@ -703,10 +711,10 @@ fn hunk_lines(hunk: &str) -> Option<(usize, usize)> {
     Some((old, new))
 }
 
-/// The nearest occurrence of `text` to `orig`, ignoring case, after or
-/// before it (`diff-find-text`).
+/// The nearest occurrence of `text` to `orig`, after or before it, case
+/// mattering (`diff-find-text`).
 fn find_text(t: &noel_text::Text, text: &str, orig: usize) -> Option<std::ops::Range<usize>> {
-    let re = noel_text::Regex::literal(text, true, false);
+    let re = noel_text::Regex::literal(text, false, false);
     nearest(t, &re, text, orig)
 }
 

@@ -1,7 +1,7 @@
 {
   "buffer": "a.txt",
   "text": "zero\none\ntwo\n",
-  "point": 10,
+  "point": 14,
   "mark": null,
   "mark_active": false,
   "modified": false,

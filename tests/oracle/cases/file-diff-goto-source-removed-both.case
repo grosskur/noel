@@ -1,0 +1,17 @@
+# C-c C-c on a removed line when the file has both the old and the new
+# text: the new text's place
+--- file p.diff
+diff -u a/t.txt b/t.txt
+@@ -1,2 +1,2 @@
+ one
+-two
++TWO
+--- mode diff-mode
+--- file t.txt
+one
+TWO
+x
+one
+two
+--- keys
+C-n C-n C-n C-c C-c
