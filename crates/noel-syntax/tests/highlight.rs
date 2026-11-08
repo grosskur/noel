@@ -20,6 +20,7 @@ const SAMPLES: &[(&str, Lang)] = &[
     ("app.toml", Lang::Toml),
     ("build.sh", Lang::Bash),
     ("shapes.c", Lang::C),
+    ("points.py", Lang::Python),
     ("ring.rs", Lang::Rust),
     ("deploy.yaml", Lang::Yaml),
     ("fixture.json", Lang::Json),
@@ -40,6 +41,7 @@ const FLOORS: &[(&str, f64)] = &[
     ("app.toml", 100.0),
     ("build.sh", 100.0),
     ("shapes.c", 100.0),
+    ("points.py", 100.0),
     ("ring.rs", 100.0),
     ("deploy.yaml", 100.0),
     ("fixture.json", 100.0),
@@ -367,6 +369,7 @@ snapshot!(javascript, "router.js", Lang::JavaScript);
 snapshot!(toml, "app.toml", Lang::Toml);
 snapshot!(bash, "build.sh", Lang::Bash);
 snapshot!(c, "shapes.c", Lang::C);
+snapshot!(python, "points.py", Lang::Python);
 snapshot!(rust, "ring.rs", Lang::Rust);
 snapshot!(yaml, "deploy.yaml", Lang::Yaml);
 snapshot!(json, "fixture.json", Lang::Json);

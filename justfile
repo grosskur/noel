@@ -388,7 +388,6 @@ sync-queries mode="write":
         "just vendored:just:queries/just/highlights.scm"
         "diff tree-sitter-diff:queries/highlights.scm"
         "make tree-sitter-make:queries/highlights.scm"
-        "python tree-sitter-python:queries/highlights.scm"
         "sql vendored:sql:queries/highlights.scm"
         "starlark tree-sitter-starlark:queries/highlights.scm"
     )

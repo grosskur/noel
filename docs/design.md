@@ -1074,7 +1074,7 @@ against tree-sitter 0.27 (§A).
 | Bazel/Starlark | `BUILD`, `BUILD.bazel`, `WORKSPACE`, `MODULE.bazel`, `*.bzl`, `*.bazel` | `tree-sitter-starlark` 1.3.0 | crate | Python-style cycling, 4 | `buildifier -type=build` (`-type=bzl` for `.bzl`) |
 | Shell | `*.sh`, `*.bash`, `.bashrc`, shebang | `tree-sitter-bash` 0.25.1 | noel's own | generic, 4 | none |
 | Makefile | `Makefile`, `*.mk`, `GNUmakefile` | `tree-sitter-make` 1.1.1 | crate | `TAB` inserts a tab in recipes | none |
-| Python | `*.py`, shebang | `tree-sitter-python` 0.25.0 | crate | Python-style cycling, 4 | none |
+| Python | `*.py`, shebang | `tree-sitter-python` 0.25.0 | noel's own | Python-style cycling, 4 | none |
 | Markdown | `*.md`, `*.markdown`, `*.mdx` | `tree-sitter-md` 0.5.4, block and inline grammars | noel's own, after markdown-ts-mode (§15.4) | none | none |
 | TOML | `*.toml` | `tree-sitter-toml-ng` 0.7.0 | noel's own | generic, 2 | none |
 | C | `*.c`, `*.h` | `tree-sitter-c` 0.24.2 | noel's own | rules (GNU style), 2 | none |
@@ -1205,8 +1205,8 @@ Initial table, aiming to look like the author's current Emacs:
 | `error` (ERROR nodes) | none (no squiggles in v1) |
 
 **Languages whose Emacs mode is a tree-sitter one** (JSON, Rust, Go,
-TypeScript, TSX, JavaScript, YAML, TOML, shell, go.mod, Protobuf and C so
-far, and Markdown below) have a query of noel's own, written against the
+TypeScript, TSX, JavaScript, YAML, TOML, shell, go.mod, Protobuf, C and
+Python, and Markdown below) have a query of noel's own, written against the
 grammar's node types to give the faces the oracle shows, and their
 captures name a rank and a face, `@r1.font-lock-keyword-face`, rather
 than the table's names. A character shows the face of the lowest rank over

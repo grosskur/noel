@@ -1,0 +1,103 @@
+---
+source: crates/noel-syntax/tests/highlight.rs
+expression: "render(\"points.py\", Lang::Python)"
+---
+legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face B=bracket-face x=comment-delimiter-face D=delimiter-face m=doc-markup-face F=function-call-face M=misc-punctuation-face N=negation-char-face o=operator-face y=property-name-face Y=property-use-face P=punctuation-face V=variable-use-face w=warning-face
+"""Module doc."""
+ddddddddddddddddd
+import os.path as osp
+kkkkkk         kk
+from typing import Optional, List
+kkkk        kkkkkk tttttttt  tttt
+x: Optional[int] = None
+v  tttttttt ttt    CCCC
+count = 0
+vvvvv   n
+CONST = 0x1F + 1.5e3 + 2j
+CCCCC   nnnn   nnnnn   nn
+
+@app.route("/x", methods=["GET"])
+tttt ttttt ssss           sssss
+def view(a, b=1, *args, c: int = 2, **kwargs) -> List[str]:
+kkk ffff v  v n         v  ttt   n               tttt ttt
+    """Function doc."""
+    ddddddddddddddddddd
+    global count
+    kkkkkk
+    nonlocal_thing = lambda y, z=3: y + z
+    vvvvvvvvvvvvvv   kkkkkk v    n
+    if (n := len(a)) > 10:
+    kk  v    bbb       nn
+        print(f"{n!r:>10} {a['k']}", sep="")
+        bbbbb  sM       MsM  sss Ms      ss
+    try:
+    kkk
+        pass
+        kkkk
+    except (KeyError, ValueError) as e:
+    kkkkkk  tttttttt  tttttttttt  kk
+        raise RuntimeError("bad") from e
+        kkkkk tttttttttttt sssss  kkkk
+    with open(osp.join("a", "b")) as fh, open("c") as g:
+    kkkk bbbb          sss  sss   kk     bbbb sss  kk
+        data = fh.read()
+        vvvv
+    assert data, "empty"
+    kkkkkk       sssssss
+    del data
+    kkk
+    result = [i * 2 for i in range(3) if i]
+    vvvvvv        n kkk v kk       n  kk
+    pairs = {k: v for k, v in kwargs.items()}
+    vvvvv         kkk v  v kk
+    s = {1, 2}
+    v    n  n
+    b = b"bytes" + rb"raw"
+    v    sssssss     sssss
+    return isinstance(x, int) and not hasattr(x, "y") or x is None
+    kkkkkk bbbbbbbbbb    ttt  kkk kkk bbbbbbb    sss  kk   kk CCCC
+
+
+class Point(Base, metaclass=Meta):
+kkkkk ttttt tttt            tttt
+    """Class doc."""
+    dddddddddddddddd
+    x: int
+    v  ttt
+    y: int = 0
+    v  ttt   n
+
+    async def go(self, other: "Point") -> None:
+    kkkkk kkk ff kkkk  vvvvv  sssssss     CCCC
+        await other.go(self)
+        kkkkk          kkkk
+        async for item in self.items():
+        kkkkk kkk vvvv kk kkkk
+            yield item
+            kkkkk
+        async with lock:
+        kkkkk kkkk
+            self.x += other.x
+            kkkk
+
+    @property
+    ttttttttt
+    def norm(self):
+    kkk ffff kkkk
+        return (self.x ** 2 + self.y ** 2) ** 0.5
+        kkkkkk  kkkk      n   kkkk      n     nnn
+
+match command.split():
+kkkkk
+    case [action, obj]:
+    kkkk
+        pass
+        kkkk
+    case Point(x=0, y=0):
+    kkkk ttttt   n    n
+        pass
+        kkkk
+    case _:
+    kkkk
+        pass
+        kkkk

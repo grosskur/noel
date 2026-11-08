@@ -106,6 +106,8 @@ enum Narrow {
     Closing,
     /// Each `identifier` node in it, itself included.
     Identifiers,
+    /// From its first quote, after a string's prefix such as `f` or `rb`.
+    Quoted,
 }
 
 /// What a capture name says: `rRANK.FACE[.RANGE]`.
@@ -134,6 +136,7 @@ pub(crate) fn parse_rule(name: &str) -> Option<Rule> {
         Some("skipblank") => Narrow::SkipBlank,
         Some("closing") => Narrow::Closing,
         Some("identifiers") => Narrow::Identifiers,
+        Some("quoted") => Narrow::Quoted,
         Some(_) => return None,
     };
     parts
@@ -261,6 +264,13 @@ fn narrow(text: &Text, r: Range<usize>, how: Narrow) -> Range<usize> {
         Narrow::SkipBlank => {
             let mut s = r.start;
             while s < r.end && matches!(text.char_at(s), Some(' ' | '\t')) {
+                s += 1;
+            }
+            s..r.end
+        }
+        Narrow::Quoted => {
+            let mut s = r.start;
+            while s < r.end && text.char_at(s).is_some_and(|c| c.is_ascii_alphabetic()) {
                 s += 1;
             }
             s..r.end
