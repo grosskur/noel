@@ -1,6 +1,6 @@
-# M-x delete-trailing-whitespace in C keeps a no-break space and a
-# carriage return ending a line, which c-mode's syntax table doesn't
-# count as whitespace
+# M-x delete-trailing-whitespace in C deletes a no-break space but keeps
+# a carriage return ending a line, which c-mode's syntax table makes a
+# comment end
 --- file t.c
 int a; 
 int b;

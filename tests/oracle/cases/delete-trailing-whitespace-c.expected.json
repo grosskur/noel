@@ -1,7 +1,7 @@
 {
   "buffer": "t.c",
-  "text": "int a; \nint b; \r\nint c;",
-  "point": 24,
+  "text": "int a;\nint b; \r\nint c;",
+  "point": 23,
   "mark": null,
   "mark_active": false,
   "modified": true,
