@@ -556,8 +556,7 @@ pub struct Settings {
 }
 
 /// Each language's defaults from the language table (design §15.1):
-/// its indentation offset and whether it indents with tabs, and the
-/// author's per-mode settings (`tab-width` 2 in JSON).
+/// its indentation offset and whether it indents with tabs.
 fn language_defaults() -> HashMap<String, HashMap<SettingId, Value>> {
     let mut out = HashMap::new();
     for l in noel_syntax::LANGUAGES {
@@ -565,9 +564,6 @@ fn language_defaults() -> HashMap<String, HashMap<SettingId, Value>> {
         m.insert(SettingId::IndentTabsMode, Value::Bool(l.tabs));
         if l.indent_offset > 0 {
             m.insert(SettingId::IndentOffset, Value::Int(l.indent_offset as i64));
-        }
-        if l.lang == noel_syntax::Lang::Json {
-            m.insert(SettingId::TabWidth, Value::Int(2));
         }
         out.insert(l.name.to_string(), m);
     }

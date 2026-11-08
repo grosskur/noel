@@ -1,6 +1,6 @@
 {
   "buffer": "main.go",
-  "text": "package main\n\n// a does things.\nfunc a() {\n\tf(x, \"s(\", [1, 2])\n}\n\nfunc b() int {\n\treturn 1\n}\n",
+  "text": "package main\n\n// a does things.\nfunc a() {\n\tf(x, [1, \"s(\"], 2)\n}\n\nfunc b() int {\n\treturn 1\n}\n",
   "point": 62,
   "mark": null,
   "mark_active": false,

@@ -510,11 +510,12 @@ fn indent_line_as(ed: &mut Editor, ind: Option<Indentation>) -> CmdResult {
 }
 
 /// Indents the current line to `column` as the mode's indentation
-/// function does: go-mode and CC Mode replace all of the indentation when
-/// its column is wrong, the others use `indent-line-to`.
+/// function does: CC Mode replaces all of the indentation when its column
+/// is wrong, the others, treesit's among them, use `indent-line-to`.
 fn lang_indent_line_to(ed: &mut Editor, column: usize) -> CmdResult {
     use noel_syntax::Lang;
-    if matches!(ed.cur().mode.lang(), Some(Lang::Go | Lang::C | Lang::Proto)) {
+    let mode = ed.cur().mode;
+    if !mode.treesit() && matches!(mode.lang(), Some(Lang::C | Lang::Proto)) {
         let tw = ed.get::<s::TabWidth>().max(1) as usize;
         let t = &ed.cur().text;
         let bol = t.bol(ed.point());

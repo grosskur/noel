@@ -342,9 +342,10 @@ pub static LANGUAGES: &[Language] = &[
         comment_start: Some("// "),
         comment_end: "",
         indent: IndentStrategy::Rules,
-        indent_offset: 8,
+        // go-ts-mode-indent-offset, as the author's go-ts-mode-hook sets it.
+        indent_offset: 4,
         tabs: true,
-        electric: "\n}):",
+        electric: "\n{}()",
         symbol_chars: "_",
         // go-mode's defuns are `func`s only.
         defuns: &["function_declaration", "method_declaration"],

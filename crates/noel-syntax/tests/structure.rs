@@ -91,13 +91,6 @@ const SKIP: &[(&str, &[&str], &str)] = &[
         "with no defun (a bracket in column 0), Emacs's mark-defun marks \
          the first sexp; noel marks nothing",
     ),
-    (
-        "go-unbalanced.go",
-        &["eod1", "eod2", "eod-1", "md"],
-        "go-mode's end-of-defun counts braces and fails with \"End of \
-         buffer\" when they don't balance; noel ends a defun where the \
-         tree does",
-    ),
 ];
 
 const BRACKET_IN_STRING: &str = "a bracket in a string or comment with no \
@@ -108,7 +101,22 @@ const NESTED_MARK: &str = "on nested defuns (methods in a class), \
     python-mode's mark-defun marks the outer defun or the wrong one; noel marks the innermost defun around point, or on a blank \
     or comment line the next one, with its comment lines";
 
+/// go.go's line 14 holds `]` in a raw string.
+const GO_RAW_STRING: &str = "go-ts-mode's syntax table gives a raw string's \
+    backquotes no string syntax, so the character scan its commands fall \
+    back to takes the `]` in one for code; noel knows it's in a string";
+
 const DEVIATIONS: &[Deviation] = &[
+    dev("go.go", &["ul1"], 1, 251, GO_RAW_STRING),
+    dev(
+        "go.go",
+        &[
+            "fs1", "fs-1", "fs2", "fs-2", "dl-1", "ul-1", "ul-2", "paren",
+        ],
+        240,
+        266,
+        GO_RAW_STRING,
+    ),
     dev(
         "rust.rs",
         &["fs1", "fs-1", "fs2", "fs-2", "ul-1"],
@@ -132,14 +140,6 @@ const DEVIATIONS: &[Deviation] = &[
         BRACKET_IN_STRING,
     ),
     dev("c.c", &["paren", "blink"], 196, 196, BRACKET_IN_STRING),
-    dev(
-        "go.go",
-        &["md"],
-        16,
-        67,
-        "go-mode's beginning-of-defun, finding no func before point, stops \
-         at the end of the code line before, and mark-defun starts there",
-    ),
     dev("python.py", &["md"], 103, 104, NESTED_MARK),
     dev("python.py", &["md"], 118, 139, NESTED_MARK),
     dev(
@@ -397,11 +397,10 @@ fn check(file: &str, lang: Option<Lang>) {
                 want.push_str(",_");
             }
             let (got, failed) = run(&s, cmd, pos);
-            // Where there's no defun to go to, rust-mode, CC Mode and
-            // text-mode go to the buffer's edge, as noel's callers do;
-            // python-mode leaves point, and go-mode leaves it on the line
-            // it searched from.
-            if failed && matches!(lang, Some(Lang::Go | Lang::Python)) {
+            // Where there's no defun to go to, CC Mode and text-mode go
+            // to the buffer's edge, as noel's callers do; python-mode
+            // leaves point.
+            if failed && matches!(lang, Some(Lang::Python)) {
                 continue;
             }
             if got != want {

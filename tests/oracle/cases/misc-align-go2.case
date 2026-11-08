@@ -1,10 +1,10 @@
-# align-regexp in go-mode with :
+# align-regexp in go-ts-mode with :
 --- file t.go
 var x = map[string]int{
 	"a": 1,
 	"bbbbbbb": 2,
 	"cc": 3,
 }
---- mode go-mode
+--- mode go-ts-mode
 --- keys
 C-x h M-x align-regexp RET : RET

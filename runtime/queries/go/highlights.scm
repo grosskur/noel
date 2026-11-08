@@ -1,169 +1,51 @@
-;; Highlight queries for go, vendored by `just sync-queries`.
-;; noel's edits are in highlights.patch next to this file.
+;; Highlight query for Go, noel's own, written against tree-sitter-go's
+;; node types to give the faces the oracle Emacs's go-ts-mode shows
+;; (tests/highlight/emacs/cache.go.json). Captures are ranked
+;; (crates/noel-syntax/src/ranked.rs): a character shows the face of the
+;; lowest rank over it.
+;;
+;; - r1: comments.
+;; - r2: escapes in strings.
+;; - r3: strings.
+;; - r4: names where they are declared.
+;; - r5: everything else: keywords, types, packages, literals.
 
-;; From tree-sitter-go 0.25.0, queries/highlights.scm.
+(comment) @r1.font-lock-comment-face
 
-; noel: the later pattern wins, so the general identifier patterns come
-; first.
+(escape_sequence) @r2.font-lock-escape-face
+[(interpreted_string_literal) (raw_string_literal) (rune_literal)] @r3.font-lock-string-face
 
-; Identifiers
+;; Declarations: functions and methods, struct fields, constants and
+;; variables, and the variables of parameters, short declarations and
+;; range clauses.
+(function_declaration name: (identifier) @r4.font-lock-function-name-face)
+(method_declaration name: (field_identifier) @r4.font-lock-function-name-face)
+(method_elem name: (field_identifier) @r4.font-lock-function-name-face)
+(field_declaration name: (field_identifier) @r4.font-lock-property-name-face)
+(const_spec (identifier) @r4.font-lock-constant-face)
+(var_spec name: (identifier) @r4.font-lock-variable-name-face)
+(parameter_declaration name: (identifier) @r4.font-lock-variable-name-face)
+(variadic_parameter_declaration name: (identifier) @r4.font-lock-variable-name-face)
+(short_var_declaration left: (expression_list (identifier) @r4.font-lock-variable-name-face))
+(range_clause left: (expression_list (identifier) @r4.font-lock-variable-name-face))
+(label_name) @r4.font-lock-constant-face
 
-(type_identifier) @type
-(field_identifier) @property
-(identifier) @variable
+;; The built-in functions, where called.
+((call_expression function: (identifier) @r4.font-lock-builtin-face)
+ (#any-of? @r4.font-lock-builtin-face
+   "append" "cap" "clear" "close" "complex" "copy" "delete" "imag" "len"
+   "make" "max" "min" "new" "panic" "print" "println" "real" "recover"))
 
-; noel: as go-mode does, show a qualified type (`time.Time`) as one
-; type, parameter and variable names where they are declared, and
-; constant names.
+;; Types and packages.
+[(type_identifier) (package_identifier)] @r5.font-lock-type-face
 
-(qualified_type) @type
+;; Literals.
+[(int_literal) (float_literal) (imaginary_literal)] @r5.font-lock-number-face
+[(nil) (true) (false) (iota)] @r5.font-lock-constant-face
 
-(parameter_declaration
-  name: (identifier) @variable.parameter)
-
-(variadic_parameter_declaration
-  name: (identifier) @variable.parameter)
-
-(short_var_declaration
-  left: (expression_list
-    (identifier) @variable.definition))
-
-(var_spec
-  name: (identifier) @variable.definition)
-
-(range_clause
-  left: (expression_list
-    (identifier) @variable.definition))
-
-(type_switch_statement
-  alias: (expression_list
-    (identifier) @variable.definition))
-
-(receive_statement
-  left: (expression_list
-    (identifier) @variable.definition))
-
-(const_spec
-  name: (identifier) @constant)
-
-; `case nil:` in a type switch.
-((type_identifier) @constant.builtin
-  (#eq? @constant.builtin "nil"))
-
-; Function calls
-
-(call_expression
-  function: (identifier) @function)
-
-(call_expression
-  function: (identifier) @function.builtin
-  (#match? @function.builtin "^(append|cap|close|complex|copy|delete|imag|len|make|new|panic|print|println|real|recover)$"))
-
-(call_expression
-  function: (selector_expression
-    field: (field_identifier) @function.method))
-
-; Function definitions
-
-(function_declaration
-  name: (identifier) @function)
-
-(method_declaration
-  name: (field_identifier) @function.method)
-
-; Operators
-
+;; Keywords.
 [
-  "--"
-  "-"
-  "-="
-  ":="
-  "!"
-  "!="
-  "..."
-  "*"
-  "*"
-  "*="
-  "/"
-  "/="
-  "&"
-  "&&"
-  "&="
-  "%"
-  "%="
-  "^"
-  "^="
-  "+"
-  "++"
-  "+="
-  "<-"
-  "<"
-  "<<"
-  "<<="
-  "<="
-  "="
-  "=="
-  ">"
-  ">="
-  ">>"
-  ">>="
-  "|"
-  "|="
-  "||"
-  "~"
-] @operator
-
-; Keywords
-
-[
-  "break"
-  "case"
-  "chan"
-  "const"
-  "continue"
-  "default"
-  "defer"
-  "else"
-  "fallthrough"
-  "for"
-  "func"
-  "go"
-  "goto"
-  "if"
-  "import"
-  "interface"
-  "map"
-  "package"
-  "range"
-  "return"
-  "select"
-  "struct"
-  "switch"
-  "type"
-  "var"
-] @keyword
-
-; Literals
-
-[
-  (interpreted_string_literal)
-  (raw_string_literal)
-  (rune_literal)
-] @string
-
-(escape_sequence) @escape
-
-[
-  (int_literal)
-  (float_literal)
-  (imaginary_literal)
-] @number
-
-[
-  (true)
-  (false)
-  (nil)
-  (iota)
-] @constant.builtin
-
-(comment) @comment
+  "break" "case" "chan" "const" "continue" "default" "defer" "else"
+  "fallthrough" "for" "func" "go" "goto" "if" "import" "interface" "map"
+  "package" "range" "return" "select" "struct" "switch" "type" "var"
+] @r5.font-lock-keyword-face

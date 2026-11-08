@@ -1,10 +1,10 @@
-# align-regexp in go-mode
+# align-regexp in go-ts-mode
 --- file t.go
 func f() {
 	a = 1
 	bbbbb = 2
 	cc := 3
 }
---- mode go-mode
+--- mode go-ts-mode
 --- keys
 C-x h M-x align-regexp RET = RET

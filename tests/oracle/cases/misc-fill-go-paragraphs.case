@@ -8,6 +8,6 @@ package main
 //
 // Third.
 var x = 1
---- mode go-mode
+--- mode go-ts-mode
 --- keys
 M-q

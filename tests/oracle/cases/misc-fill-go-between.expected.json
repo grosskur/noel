@@ -1,12 +1,12 @@
 {
   "buffer": "main.go",
-  "text": "package main\n\nfunc f() {\n\tx()\n}\n\nfunc g() {\n  y()\n}\n",
-  "point": 33,
+  "text": "package main\n\nfunc f() {\n  x()\n}\n\nfunc g() {\n  y()\n}\n",
+  "point": 34,
   "mark": null,
   "mark_active": false,
-  "modified": true,
+  "modified": false,
   "kill_ring": [],
-  "message": "Indenting region...done",
+  "message": "No defun detected at point",
   "buffers": [
     "main.go",
     "*scratch*",

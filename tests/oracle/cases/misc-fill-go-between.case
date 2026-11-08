@@ -9,6 +9,6 @@ func f() {
 func g() {
   y()
 }
---- mode go-mode
+--- mode go-ts-mode
 --- keys
 M-q

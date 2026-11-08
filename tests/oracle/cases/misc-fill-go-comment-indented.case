@@ -7,6 +7,6 @@ func main() {
 	// <point>Ut enim ad minim veniam.
 	x := 1
 }
---- mode go-mode
+--- mode go-ts-mode
 --- keys
 M-q

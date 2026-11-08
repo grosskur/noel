@@ -1,12 +1,12 @@
 {
   "buffer": "t.go",
   "text": "package main\n\ntype Shape interface{}\n\ntype pair[K comparable, V any] struct{}\n\nfunc (p *pair[K, V]) Area() float64 {\n\treturn 0\n}\n\nfunc short() {}\n",
-  "point": 80,
-  "mark": 147,
+  "point": 147,
+  "mark": 1,
   "mark_active": false,
   "modified": false,
   "kill_ring": [],
-  "message": null,
+  "message": "[No match]",
   "buffers": [
     "t.go",
     "*scratch*",
@@ -15,5 +15,9 @@
   "files": {
     "t.go": "package main\n\ntype Shape interface{}\n\ntype pair[K comparable, V any] struct{}\n\nfunc (p *pair[K, V]) Area() float64 {\n\treturn 0\n}\n\nfunc short() {}\n"
   },
-  "minibuffer": null
+  "minibuffer": {
+    "prompt": "Index item: ",
+    "contents": "func(p.*pair[K,.V]).Area().float64",
+    "point": 35
+  }
 }

@@ -9,6 +9,6 @@ func f(a int) {
 		<point>
 	}
 }
---- mode go-mode
+--- mode go-ts-mode
 --- keys
 c a s e SPC 2 :

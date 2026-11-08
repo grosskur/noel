@@ -5,6 +5,6 @@ package main
 func f() {
       x := 1<point>
 }
---- mode go-mode
+--- mode go-ts-mode
 --- keys
 RET

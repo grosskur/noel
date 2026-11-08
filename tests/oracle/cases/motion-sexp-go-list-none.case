@@ -10,6 +10,6 @@ func a() {
 <point>func b() int {
 	return 1
 }
---- mode go-mode
+--- mode go-ts-mode
 --- keys
 C-e C-n C-n C-M-n

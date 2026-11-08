@@ -248,6 +248,10 @@ fn punct_or_space(ed: &Editor, c: char) -> bool {
 /// in `arg`'s direction from point.
 fn sexp_ends(ed: &mut Editor, arg: i64) -> Result<(usize, usize), CmdError> {
     let pt = ed.point();
+    // Tree-sitter modes transpose named nodes, where there are any.
+    if let Some(ends) = ed.structure().transpose_sexp_ends(pt, arg) {
+        return Ok(ends);
+    }
     let t = &ed.cur().text;
     let on_symbol = if arg > 0 {
         t.char_at(pt).is_some_and(|c| symbol_constituent(ed, c))

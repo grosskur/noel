@@ -8,6 +8,6 @@ func f() {
 	h()
 }
 }
---- mode go-mode
+--- mode go-ts-mode
 --- keys
 C-u TAB

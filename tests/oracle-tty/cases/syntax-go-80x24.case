@@ -1,4 +1,4 @@
-# A Go file in go-mode, highlighted
+# A Go file in go-ts-mode, highlighted
 --- file main.go
 package main
 
@@ -12,7 +12,7 @@ func Greet(name string) string {
 const answer = 42
 
 var debug = true
---- mode go-mode
+--- mode go-ts-mode
 --- keys
 
 --- size 80x24

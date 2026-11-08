@@ -6,7 +6,7 @@
   "mark_active": false,
   "modified": false,
   "kill_ring": [],
-  "message": null,
+  "message": "[No match]",
   "buffers": [
     "t.go",
     "*scratch*",
@@ -17,7 +17,7 @@
   },
   "minibuffer": {
     "prompt": "Index item: ",
-    "contents": "",
-    "point": 1
+    "contents": "type",
+    "point": 5
   }
 }

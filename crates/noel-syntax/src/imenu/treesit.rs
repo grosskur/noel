@@ -172,6 +172,93 @@ fn top_level(node: Node) -> bool {
     true
 }
 
+/// Go, as go-ts-mode indexes it: functions, methods, and type
+/// declarations by the kind of their first type, each named by that
+/// type (a group of them only by its first).
+pub const GO: &[Setting] = &[
+    Setting {
+        title: Some("Function"),
+        types: &["function_declaration"],
+        keep: always,
+        name: name_field,
+    },
+    Setting {
+        title: Some("Method"),
+        types: &["method_declaration"],
+        keep: always,
+        name: go_method_name,
+    },
+    Setting {
+        title: Some("Struct"),
+        types: &["type_declaration"],
+        keep: |n| go_type_kind(n) == Some("struct_type"),
+        name: go_type_name,
+    },
+    Setting {
+        title: Some("Interface"),
+        types: &["type_declaration"],
+        keep: |n| go_type_kind(n) == Some("interface_type"),
+        name: go_type_name,
+    },
+    Setting {
+        title: Some("Type"),
+        types: &["type_declaration"],
+        keep: |n| {
+            !matches!(
+                go_type_kind(n),
+                Some("struct_type" | "interface_type" | "type_alias")
+            )
+        },
+        name: go_type_name,
+    },
+    Setting {
+        title: Some("Alias"),
+        types: &["type_declaration"],
+        keep: |n| go_type_kind(n) == Some("type_alias"),
+        name: go_type_name,
+    },
+];
+
+/// A type declaration's first type: its spec, or alias.
+fn go_first_type(n: Node) -> Option<Node> {
+    let mut c = n.walk();
+    n.named_children(&mut c)
+        .find(|c| matches!(c.kind(), "type_spec" | "type_alias"))
+}
+
+/// What a type declaration's first type is: `type_alias`, or the kind of
+/// the type a spec declares (`struct_type`, `interface_type` ...).
+fn go_type_kind(n: Node<'_>) -> Option<&str> {
+    let first = go_first_type(n)?;
+    if first.kind() == "type_alias" {
+        return Some("type_alias");
+    }
+    Some(first.child_by_field_name("type")?.kind())
+}
+
+fn go_type_name(s: &Structure, n: Node) -> Option<String> {
+    field(s, go_first_type(n)?, "name")
+}
+
+/// A method's name after its receiver's type, without a pointer's `*`:
+/// `(point).Area`.
+fn go_method_name(s: &Structure, n: Node) -> Option<String> {
+    let name = field(s, n, "name")?;
+    let receiver = n.child_by_field_name("receiver")?;
+    let mut c = receiver.walk();
+    let param = receiver
+        .named_children(&mut c)
+        .find(|c| c.kind() == "parameter_declaration")?;
+    let mut ty = param.child_by_field_name("type")?;
+    while ty.kind() == "pointer_type" {
+        ty = ty.named_child(0)?;
+    }
+    if ty.kind() == "generic_type" {
+        ty = ty.child_by_field_name("type")?;
+    }
+    Some(format!("({}).{name}", s.text.slice_string(ty.byte_range())))
+}
+
 /// Rust, as rust-ts-mode indexes it: modules, enums, impls, type
 /// aliases, structs and functions, methods among them, each kind in a
 /// menu of its own.

@@ -6,6 +6,6 @@ const (
 	a = 1
 	bbbb = 2
 )
---- mode go-mode
+--- mode go-ts-mode
 --- keys
 C-n C-n C-n C-SPC C-n C-e M-x align-regexp RET = RET

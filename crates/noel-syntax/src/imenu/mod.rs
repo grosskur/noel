@@ -7,7 +7,6 @@
 mod c;
 mod diff;
 mod generic;
-mod go;
 mod js;
 mod make;
 mod python;
@@ -65,7 +64,7 @@ pub fn uses_tree(lang: Option<Lang>) -> bool {
 pub fn index(lang: Option<Lang>, text: &Text, tree: Option<&Tree>, file: Option<&str>) -> Index {
     let s = Structure::new(text, tree, lang);
     let mut entries = match lang {
-        Some(Lang::Go) => go::index(&s),
+        Some(Lang::Go) => treesit::index(&s, treesit::GO),
         Some(Lang::Rust) => treesit::index(&s, treesit::RUST),
         Some(Lang::Bash) => shell::index(&s, file),
         Some(Lang::Python) => python::index(&s),

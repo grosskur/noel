@@ -131,12 +131,13 @@ fn shell_case_patterns() {
 
 #[test]
 fn context_follows_emacs_at_delimiters() {
-    // Go, as go-mode's syntax-ppss has it: inside a string after its
+    // Go's character scan, as go-mode's syntax-ppss had it: inside a
+    // string after its
     // opening quote, through its closing one; inside a line comment after
     // `//`, through the end of the line.
     let src = "x := \"a(b\" // c(\ny := 1\n";
     let (text, tree) = parse(Some(Lang::Go), src);
-    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Go));
+    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Go)).character_scan();
     let q = at(src, "\"", 0);
     assert_eq!(s.context_at(q), Context::Code);
     assert_eq!(s.context_at(q + 1), Context::String);
@@ -156,7 +157,7 @@ fn context_follows_emacs_at_delimiters() {
     // A block comment ends after `*/`.
     let src = "a /* b */ c";
     let (text, tree) = parse(Some(Lang::Go), src);
-    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Go));
+    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Go)).character_scan();
     assert_eq!(s.context_at(at(src, "*/", 0) + 1), Context::Comment);
     assert_eq!(s.context_at(at(src, "*/", 0) + 2), Context::Code);
 }
@@ -169,7 +170,7 @@ fn inside_strings_and_comments() {
     // does instead.
     let src = "s := \"one (two) three\" // four (five\n";
     let (text, tree) = parse(Some(Lang::Go), src);
-    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Go));
+    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Go)).character_scan();
     let one = at(src, "one", 0);
     assert_eq!(s.forward_sexp(one, 1), Ok(one + 3));
     assert_eq!(s.forward_sexp(one, 2), Ok(at(src, ")", 0) + 1));
@@ -327,7 +328,7 @@ fn empty_and_edges() {
     // forward-sexp goes to the edge without an error.
     for lang in [None, Some(Lang::Go)] {
         let (text, tree) = parse(lang, "");
-        let s = Structure::new(&text, tree.as_ref(), lang);
+        let s = Structure::new(&text, tree.as_ref(), lang).character_scan();
         assert_eq!(s.forward_sexp(0, 1), Ok(0));
         assert_eq!(s.forward_sexp(0, -1), Ok(0));
         assert_eq!(s.forward_list(0, 1), Ok(0));

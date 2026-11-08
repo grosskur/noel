@@ -4,6 +4,6 @@ package main
 
 func f() {<point>
 }
---- mode go-mode
+--- mode go-ts-mode
 --- keys
 RET i f SPC x SPC { RET y ( ) RET }

@@ -390,7 +390,6 @@ sync-queries mode="write":
         "bash tree-sitter-bash:queries/highlights.scm"
         "c tree-sitter-c:queries/highlights.scm"
         "diff tree-sitter-diff:queries/highlights.scm"
-        "go tree-sitter-go:queries/highlights.scm"
         "javascript tree-sitter-javascript:queries/highlights.scm tree-sitter-javascript:queries/highlights-jsx.scm tree-sitter-javascript:queries/highlights-params.scm"
         "make tree-sitter-make:queries/highlights.scm"
         "proto tree-sitter-proto:queries/highlights.scm"

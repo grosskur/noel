@@ -1,7 +1,7 @@
 {
   "buffer": "t.go",
   "text": "package p\n\nvar foo_bar, foo, bar int\n// foo bar\n",
-  "point": 33,
+  "point": 23,
   "mark": 1,
   "mark_active": false,
   "modified": false,

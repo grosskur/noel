@@ -66,11 +66,27 @@ const RUST: Things = Things {
     },
 };
 
+const GO: Things = Things {
+    list: bracketed,
+    sexp_default: never,
+    defun: |n| {
+        kind_in(
+            n,
+            &[
+                "function_declaration",
+                "method_declaration",
+                "type_declaration",
+            ],
+        )
+    },
+};
+
 /// The kinds `lang`'s motion goes by, if it follows a tree-sitter mode.
 pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
     match lang? {
         Lang::Json => Some(&JSON),
         Lang::Rust => Some(&RUST),
+        Lang::Go => Some(&GO),
         _ => None,
     }
 }
@@ -112,6 +128,9 @@ fn prev_leaf(n: Node) -> Option<Node> {
 
 impl<'a> Structure<'a> {
     pub(super) fn things(&self) -> Option<(&'static Things, Node<'a>)> {
+        if !self.treesit {
+            return None;
+        }
         Some((things(self.lang)?, self.tree?.root_node()))
     }
 
@@ -421,6 +440,41 @@ impl<'a> Structure<'a> {
         parser.set_language(&self.lang?.grammar()).ok()?;
         let tree = parser.parse(text.slice_string(0..text.len()), None)?;
         Some((text, tree))
+    }
+
+    /// In a tree-sitter mode, the innermost defun around `pos`, which
+    /// `M-q` reindents (`treesit-defun-at-point`); `None` outside one.
+    /// `None` too in other modes.
+    pub fn defun_at(&self, pos: usize) -> Option<Range<usize>> {
+        let (t, root) = self.things()?;
+        Some(self.thing_at(root, pos, t.defun, false)?.byte_range())
+    }
+
+    /// What `C-M-t` transposes in a tree-sitter mode, as
+    /// `treesit-transpose-sexps` finds it: going `n` named nodes forward
+    /// (or back), the far end of the last and the near end of the first,
+    /// as `transpose-subr` takes them. `None` when there aren't that many,
+    /// or in other modes, and the character scan's sexps are used.
+    pub fn transpose_sexp_ends(&self, pos: usize, n: i64) -> Option<(usize, usize)> {
+        let (_, root) = self.things()?;
+        let named: fn(Node) -> bool = |n| n.is_named();
+        let mut p = pos;
+        let mut first = None;
+        for _ in 0..n.unsigned_abs().max(1) {
+            let sibling = if n > 0 {
+                self.thing_next(root, p, named)?
+            } else {
+                self.thing_prev(root, p, named)?
+            };
+            let (near, far) = if n > 0 {
+                (sibling.start_byte(), sibling.end_byte())
+            } else {
+                (sibling.end_byte(), sibling.start_byte())
+            };
+            first.get_or_insert(near);
+            p = far;
+        }
+        Some((p, first?))
     }
 
     /// `blink-matching-paren`'s search: [`Structure::matching_open`], but

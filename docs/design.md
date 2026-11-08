@@ -1335,7 +1335,7 @@ formatter-clean code, reindenting every line must change nothing.
 - **Defuns** (`C-M-a`, `C-M-e`, `C-M-h`): per-language node types (Go
   `function_declaration` and `method_declaration`, Rust `function_item` and
   `impl_item`, and so on).
-- **In tree-sitter modes** (JSON and Rust so far), sexps and defuns move as
+- **In tree-sitter modes** (JSON, Rust and Go so far), sexps and defuns move as
   treesit's commands do (`crates/noel-syntax/src/structure/treesit.rs`):
   - Each language names the node kinds that are its lists and defuns,
     noel's own kinds, checked against the oracle's recordings.
@@ -1351,6 +1351,15 @@ formatter-clean code, reindenting every line must change nothing.
   - `C-M-h` is lisp.el's `mark-defun` over those motions.
   - `blink-matching-paren` searches the text before point alone, parsed
     on its own, as Emacs does when it narrows the buffer to it.
+  - `C-M-t` swaps the named nodes before and after point, falling back to
+    the character scan's sexps where there aren't any.
+  - `M-q` outside comments and strings reindents the innermost defun
+    around point, or says "No defun detected at point".
+  - Strings still come from the tree where the mode's syntax table
+    disagrees: go-ts-mode gives a raw string's backquotes no string
+    syntax, so Emacs takes a bracket or `//` in one for code; noel
+    doesn't. rust-ts-mode starts a raw string at its quote, so `r` is a
+    symbol of its own; noel moves over `r"..."` as one string.
 - **Comments**:
   - `M-;` (`comment-dwim`) comments or uncomments an active region;
     otherwise it jumps to the line's comment, or inserts one at

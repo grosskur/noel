@@ -53,6 +53,10 @@ show, so that warning is inhibited while loading."
   "Do what the author's config does on turning on MODE, where it
 affects editing."
   (pcase mode
+    ('go-ts-mode
+     (setq-local tab-width 4)
+     (setq-local indent-tabs-mode t)
+     (setq-local go-ts-mode-indent-offset 4))
     ('typescript-mode (setq typescript-indent-level 2))
     ('yaml-mode (define-key yaml-mode-map "\C-m" #'newline-and-indent))
     ('protobuf-mode
@@ -69,7 +73,6 @@ affects editing."
     ("BUILD\\'" . bazel-mode)
     ("\\.bazel\\'" . bazel-mode)
     ("\\.bzl\\'" . bazel-mode)
-    ("\\.go\\'" . go-mode)
     ("\\.ts\\'" . typescript-mode)
     ("\\.tsx\\'" . typescript-mode)
     ("\\.yml\\'" . yaml-mode)
@@ -77,6 +80,7 @@ affects editing."
     ("\\.proto\\'" . protobuf-mode)
     ("\\.tf\\(vars\\)?\\'" . terraform-mode)
     ;; The tree-sitter modes treesit-auto picks.
+    ("\\.go\\'" . go-ts-mode)
     ("\\.rs\\'" . rust-ts-mode)
     ("\\.json\\'" . json-ts-mode))
   "The file names the author's modes take, before Emacs's own.")

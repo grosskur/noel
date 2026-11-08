@@ -10,6 +10,6 @@ func a() {
 func b() int {
 	return 1
 }
---- mode go-mode
+--- mode go-ts-mode
 --- keys
 C-M-f C-M-f C-M-f

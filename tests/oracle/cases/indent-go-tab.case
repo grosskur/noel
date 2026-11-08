@@ -8,6 +8,6 @@ func main() {
 		x++
 	}
 }
---- mode go-mode
+--- mode go-ts-mode
 --- keys
 TAB

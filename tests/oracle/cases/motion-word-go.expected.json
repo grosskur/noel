@@ -1,7 +1,7 @@
 {
   "buffer": "main.go",
   "text": "foo_bar $baz qux%1 it's done\n",
-  "point": 19,
+  "point": 17,
   "mark": null,
   "mark_active": false,
   "modified": false,

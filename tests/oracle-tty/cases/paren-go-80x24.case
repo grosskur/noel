@@ -5,7 +5,7 @@ package main
 func f() {
 	g("(", x)
 }
---- mode go-mode
+--- mode go-ts-mode
 --- keys
 M-> C-p C-e
 --- size 80x24

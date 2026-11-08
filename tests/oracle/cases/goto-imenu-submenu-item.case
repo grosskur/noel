@@ -11,6 +11,6 @@ func (p *pair[K, V]) Area() float64 {
 }
 
 func short() {}
---- mode go-mode
+--- mode go-ts-mode
 --- keys
 M-> M-g i type RET Shape RET

@@ -35,6 +35,9 @@ pub struct Structure<'a> {
     pub text: &'a Text,
     pub tree: Option<&'a Tree>,
     pub lang: Option<Lang>,
+    /// Whether the tree-sitter modes' motion is used for languages that
+    /// have it ([`things`]).
+    treesit: bool,
 }
 
 /// What a position is in.
@@ -79,7 +82,21 @@ impl ScanError {
 
 impl<'a> Structure<'a> {
     pub fn new(text: &'a Text, tree: Option<&'a Tree>, lang: Option<Lang>) -> Self {
-        Structure { text, tree, lang }
+        Structure {
+            text,
+            tree,
+            lang,
+            treesit: true,
+        }
+    }
+
+    /// The primitives as the syntax-table modes have them, scanning
+    /// characters, which the tree-sitter modes' motion falls back to.
+    pub fn character_scan(self) -> Self {
+        Structure {
+            treesit: false,
+            ..self
+        }
     }
 
     /// Whether `pos` is strictly inside a string or comment node. Code

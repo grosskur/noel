@@ -7,6 +7,6 @@ package main
 // ad <point>minim veniam.
 func main() {
 }
---- mode go-mode
+--- mode go-ts-mode
 --- keys
 M-q

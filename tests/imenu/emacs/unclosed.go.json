@@ -1,1 +1,1 @@
-{"file":"unclosed.go","mode":"go-mode","index":[{"name":"func","items":[{"name":"half()","pos":31},{"name":"next()","pos":61},{"name":"(a *After) M()","pos":108}]},{"name":"type","items":[{"name":"Before","pos":14},{"name":"After","pos":78}]}]}
+{"file":"unclosed.go","mode":"go-ts-mode","index":[{"name":"Function","items":[{"name":"half","pos":31}]},{"name":"Struct","items":[{"name":"After","pos":78}]},{"name":"Type","items":[{"name":"Before","pos":14}]}]}

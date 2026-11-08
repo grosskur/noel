@@ -46,8 +46,8 @@
   (file-name-directory (or load-file-name buffer-file-name)))
 
 (defconst record--samples
-  '(("go.go" go-mode)
-    ("go-unbalanced.go" go-mode)
+  '(("go.go" go-ts-mode)
+    ("go-unbalanced.go" go-ts-mode)
     ("rust.rs" rust-ts-mode)
     ("typescript.ts" typescript-mode)
     ("javascript.js" js-mode)

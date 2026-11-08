@@ -1,1 +1,1 @@
-{"file":"types.go","mode":"go-mode","index":[{"name":"func","items":[{"name":"one()","pos":112},{"name":"(n Name) String() string","pos":198}]},{"name":"type","items":[{"name":"(","pos":30},{"name":"Alias","pos":63}]}]}
+{"file":"types.go","mode":"go-ts-mode","index":[{"name":"Function","items":[{"name":"one","pos":112},{"name":"multi","pos":145}]},{"name":"Method","items":[{"name":"(Name).String","pos":198}]},{"name":"Type","items":[{"name":"ID","pos":30}]},{"name":"Alias","items":[{"name":"Alias","pos":63}]}]}

@@ -29,7 +29,7 @@ const SAMPLES: &[(&str, Lang)] = &[
 /// The lowest agreement each sample may have, in percent, so tuning
 /// doesn't regress unnoticed.
 const FLOORS: &[(&str, f64)] = &[
-    ("cache.go", 97.0),
+    ("cache.go", 100.0),
     ("queue.ts", 92.0),
     ("TaskList.tsx", 90.0),
     ("ring.rs", 100.0),

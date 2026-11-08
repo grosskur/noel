@@ -1159,10 +1159,10 @@ mod tests {
             find(W, "don t", Mode::Text, "don't don t"),
             Some("don t".into())
         );
-        // `_` is in Go's words.
+        // `_` isn't in Go's words, as go-ts-mode has them.
         assert_eq!(
             find(W, "foo bar", go, "foo_bar foo bar"),
-            Some("foo bar".into())
+            Some("foo_bar".into())
         );
         // Non-ASCII symbols are symbols, and not words.
         assert_eq!(

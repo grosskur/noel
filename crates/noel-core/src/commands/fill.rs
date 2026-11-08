@@ -8,7 +8,7 @@ use noel_text::Text;
 use unicode_width::UnicodeWidthStr;
 
 use crate::cmd;
-use crate::command::{CmdFlags, CmdResult, CommandSpec, PrefixArg};
+use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
 use crate::commands::edit::indent_region_lines;
 use crate::commands::motion::forward_paragraph;
 use crate::editor::Editor;
@@ -336,9 +336,11 @@ fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
 
 /// `prog-fill-reindent-defun`, `M-q` in programming modes: in a string or
 /// comment, or before a `#` comment on the line, fill; otherwise reindent
-/// the defun around or before point.
+/// the defun around or before point, or in a tree-sitter mode the one
+/// around point.
 pub fn prog_fill_reindent_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let pt = ed.point();
+    let treesit = ed.cur().mode.treesit();
     let eol = ed.cur().text.eol(pt);
     // Emacs finds a comment ahead by its starter's syntax class, which
     // only one-character starters such as `#` have.
@@ -351,6 +353,13 @@ pub fn prog_fill_reindent_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let st = ed.structure();
     if st.literal_at(pt).is_some() || hash && st.comment_between(pt, eol).is_some() {
         return fill_paragraph(ed, arg);
+    }
+    // Tree-sitter modes reindent the defun around point, if any.
+    if treesit {
+        return match st.defun_at(pt) {
+            Some(r) => indent_region_lines(ed, r),
+            None => Err(CmdError::user("No defun detected at point")),
+        };
     }
     let start = st.beginning_of_defun(pt, 1).unwrap_or(0);
     let end = st.end_of_defun(start, 1).unwrap_or(st.text.len());

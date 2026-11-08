@@ -1,7 +1,7 @@
 {
   "buffer": "main.go",
-  "text": "package main\n\nfunc f(a int) {\n\tswitch a {\n\tcase 1:\n\t\tg()\n\tcase 2:\n\t}\n}\n",
-  "point": 66,
+  "text": "package main\n\nfunc f(a int) {\n\tswitch a {\n\tcase 1:\n\t\tg()\n\t\tcase 2:\n\t}\n}\n",
+  "point": 67,
   "mark": null,
   "mark_active": false,
   "modified": true,

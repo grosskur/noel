@@ -3,11 +3,6 @@
 # REASON, where OLD is a line of Emacs's index as the imenu test writes it
 # (menu/name@position), and NEW its replacements, separated by " && ", or
 # "-" for none. With OLD written ^LINE, NEW goes before LINE instead.
-sample.go: type/pair[K@571 => type/pair@571 -- go-mode names a type by the word after `type`, which cuts a generic type's name at its first space
-cache.go: type/entry[V@688 => type/entry@688 -- go-mode cuts a generic type's name at its first space
-cache.go: type/Cache[V@839 => type/Cache@839 -- go-mode cuts a generic type's name at its first space
-cache.go: type/Option[V@1045 => type/Option@1045 -- go-mode cuts a generic type's name at its first space
-types.go: type/(@30 => type/ID@37 && type/Name@47 -- go-mode names a group of types `(`; noel lists each type in it
 defs.py: Outer (class)/main (def)@517 => main (def)@517 -- python-mode nests by indentation alone, so a def indented in an `if` after a class is put in the class
 defs.js: [unknown 1]@108 => assigned@97 -- js-mode names a function assigned with `let` or `const` `[unknown N]`, not by the variable as with `var`
 sample.mk: Macro Assignment/.c@98 => - -- make-mode takes the `.c` of a substitution reference like `$(SRCS:.c=.o)` for a variable assigned after a rule's colon
@@ -17,10 +12,6 @@ rules.mk: Macro Assignment/.c@417 => - -- make-mode takes the `.c` of a substitu
 rules.mk: Dependencies/  indented_rule@325 => Dependencies/indented_rule@325 -- make-mode keeps an indented rule's leading spaces in its name
 rules.mk: Dependencies/body@372 => - -- make-mode takes a line of a define for a rule
 rules.mk: Dependencies/vpath %.c src@438 => - -- make-mode takes a vpath line with a colon in its directories for a rule
-odd.go: func/@169 => - -- go-mode lists a func line with no name before its ` {`
-odd.go: type/@139 => type/Tabbed@139 -- go-mode's name is empty when a tab follows `type`
-odd.go: type/(@155 => - -- go-mode names a group of types `(`, here an empty one
-odd.go: type/@164 => - -- go-mode lists a `type` line with no name
 odd.toml: spaced @88 => spaced@88 -- conf-mode keeps the spaces before a table's closing bracket in its name
 odd.toml: [arr] @113 => [arr]@113 -- conf-mode keeps the spaces before a table's closing bracket in its name
 odd.toml: t] # comment [x@123 => t@123 -- conf-mode takes a comment with a bracket in it into a table's name

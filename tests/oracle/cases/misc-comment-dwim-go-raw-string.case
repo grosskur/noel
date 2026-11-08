@@ -1,9 +1,0 @@
-# M-; on a raw string's line starts a comment after it, not at its //
---- file main.go
-package main
-
-var s = `a
-b // <point>c`
---- mode go-mode
---- keys
-M-; x

@@ -7,6 +7,6 @@ func main() {
     fmt.<point>Println("hi")
 	}
 }
---- mode go-mode
+--- mode go-ts-mode
 --- keys
 TAB

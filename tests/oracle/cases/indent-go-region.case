@@ -13,6 +13,6 @@ return 3
 }
     return 0
 }
---- mode go-mode
+--- mode go-ts-mode
 --- keys
 C-x h C-M-\

@@ -9,6 +9,6 @@ func short() {}
 func f() {
 	var x <point>Shape
 }
---- mode go-mode
+--- mode go-ts-mode
 --- keys
 M-g i type RET

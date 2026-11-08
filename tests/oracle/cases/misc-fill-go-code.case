@@ -12,6 +12,6 @@ x := 1
 func g() {
   y()
 }
---- mode go-mode
+--- mode go-ts-mode
 --- keys
 M-q

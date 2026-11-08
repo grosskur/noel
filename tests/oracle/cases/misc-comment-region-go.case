@@ -5,6 +5,6 @@ package main
 <point>func main() {
 	x := 1
 }
---- mode go-mode
+--- mode go-ts-mode
 --- keys
 C-SPC C-n C-n C-e M-;
