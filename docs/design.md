@@ -867,6 +867,7 @@ updating each window's `start` and `rows`.
 | Line too long, wrapping | Last column shows `\` and the text continues on the next row. |
 | Line too long, truncating | Last column shows `$`. Truncation applies when `truncate-lines` is on, or the window is narrower than `truncate-partial-width-windows` (50). |
 | Region on a fully selected line | Highlight extends to the window edge (the region face has `:extend t`). |
+| Text shown as other text (Markdown's hidden markup, §15.4) | Its replacement, maybe nothing, in the face of its first character; one over a newline joins lines as a fold does. |
 | Hidden text (an outline fold, §15.4) | `...` where it starts, in the face of the character before it. The lines it joins are one visible line, which `C-a`, `C-e`, `C-k` and `C-n` treat as one, as Emacs's do; after a command, point inside it moves to its start or end, whichever is nearer where the command began but not that spot itself, as Emacs moves it: `C-f` at a folded heading's end goes past the fold, `C-b` after it to its start. |
 
 ### 13.5 Faces and themes
@@ -1274,6 +1275,7 @@ markdown-ts-mode's other keys that noel has:
 | `C-c C-,` | `markdown-ts-insert-structure`: a fenced code block (asking for its language) around the region or empty, a quote, a divider or a table |
 | `C-c C-v n`, `C-c C-v p` | to the next or previous fenced code block, not the one point is in; with a prefix argument, to that one's closing or opening fence |
 | `C-c C-x C-v` | `markdown-ts-toggle-inline-images`, which says so; a terminal shows no images either way |
+| `C-c C-x C-m` | `markdown-ts-toggle-hide-markup`: hides the markup, as markdown-ts-mode does — emphasis, code and heading markers, quote markers, fences, link brackets and destinations, escapes' backslashes — and shows `●`, `○`, `◼`, `•` for list markers by depth, `☐`/`☑` for task boxes, `¶` for a hard break, an entity's character, and a thematic break as an underline across its row; code blocks get a background. Point inside hidden text moves out the way it moved, a character further if that would leave it where it showed (§13.4) |
 | `RET`, `C-j`, `M-RET`, `M-q` in a code block's code | markdown-ts-code-block-in-context-mode's: a plain newline, and `M-q` leaves the code alone, as the oracle Emacs's run in the block's language does |
 
 They find the node at a position as Emacs's `treesit-node-at` does, so the

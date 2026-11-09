@@ -1,0 +1,45 @@
+Setext title
+
+Two spaces break¶¶
+here, and a ref link[ref] and an image.
+A shortcut and me@example.com, x math.
+
+quoted
+continued lazily
+
+Closing
+
+● ☐ link in a task
+
+ref "T"
+shortcut
+
+
+
+
+
+
+
+-UU-:--- F1  notes.md       All L1     (Markdown Outl) -------------------------
+
+--- cursor 0 0
+--- attrs
+0 0-11 fg=117 bold
+2 16-17 fg=122 underline
+3 12-19 fg=14 underline
+3 30-37 fg=14 underline
+4 2-9 fg=14 underline
+4 15-28 fg=14 underline
+4 31-31 fg=216
+6 0-6 fg=216
+7 0-16 fg=216
+9 0-6 fg=117 bold
+11 0-1 fg=249
+11 2-2 fg=152
+11 4-7 fg=14 underline
+13 0-2 fg=14 underline
+13 4-6 fg=216
+14 0-7 fg=14 underline
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236

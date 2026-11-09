@@ -41,12 +41,28 @@ pub struct Params {
     /// The buffer's hidden stretches, sorted and apart, each shown as an
     /// ellipsis.
     pub folds: std::sync::Arc<[std::ops::Range<usize>]>,
+    /// Text shown in place of other text, sorted and apart, none in a
+    /// fold: an empty one hides it (Markdown's hidden markup).
+    pub displays: std::sync::Arc<[(std::ops::Range<usize>, CompactString)]>,
 }
 
 /// The start of the visible line containing `pos`: the start of its line,
 /// or of the line before a hidden newline before it.
 pub fn vis_bol(text: &Text, pos: usize, p: &Params) -> usize {
-    vis_bol_in(text, pos, &p.folds)
+    vis_bol_in(text, pos, &joins(p))
+}
+
+/// The hidden stretches that can join lines: folds, and display ranges
+/// over a newline.
+fn joins(p: &Params) -> Vec<std::ops::Range<usize>> {
+    let mut v: Vec<std::ops::Range<usize>> = p.folds.to_vec();
+    v.extend(
+        p.displays
+            .iter()
+            .map(|(r, _)| r.clone())
+            .filter(|r| r.end > r.start),
+    );
+    v
 }
 
 /// [`vis_bol`] with hidden stretches `folds`.
@@ -63,7 +79,7 @@ pub fn vis_bol_in(text: &Text, pos: usize, folds: &[std::ops::Range<usize>]) -> 
 /// The end of the visible line containing `pos`: the end of its line, or
 /// of the line a hidden stretch over its newline ends on.
 pub fn vis_eol(text: &Text, pos: usize, p: &Params) -> usize {
-    vis_eol_in(text, pos, &p.folds)
+    vis_eol_in(text, pos, &joins(p))
 }
 
 /// [`vis_eol`] with hidden stretches `folds`.
@@ -75,57 +91,98 @@ pub fn vis_eol_in(text: &Text, pos: usize, folds: &[std::ops::Range<usize>]) -> 
     e
 }
 
-/// The graphemes of `pos..limit` that show, with each hidden stretch as
-/// one `...`: `(position, grapheme, the stretch's end if hidden)`.
+/// What a hidden stretch shows: `...` for a fold, or a character of the
+/// text displayed in place of markup.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Shown {
+    Fold,
+    Display,
+}
+
+/// The graphemes of `pos..limit` that show, with each fold as one `...`
+/// and each display range as its text: `(position, grapheme, the hidden
+/// stretch's end and what it is, if one)`.
 struct Visible<'a> {
     text: &'a Text,
     folds: &'a [std::ops::Range<usize>],
+    displays: &'a [(std::ops::Range<usize>, CompactString)],
     limit: usize,
     inner: Graphemes<'a>,
+    /// The rest of a display range's text being shown, and its end.
+    pending: std::collections::VecDeque<CompactString>,
+    pending_at: (usize, usize),
 }
 
 impl<'a> Visible<'a> {
-    fn new(text: &'a Text, pos: usize, limit: usize, folds: &'a [std::ops::Range<usize>]) -> Self {
+    fn new(text: &'a Text, pos: usize, limit: usize, p: &'a Params) -> Self {
+        let (folds, displays) = (&p.folds[..], &p.displays[..]);
         // Starting in hidden text, it is the first thing shown.
-        let cut = if folds.iter().any(|f| f.start <= pos && pos < f.end) {
+        let inside = folds.iter().any(|f| f.start <= pos && pos < f.end)
+            || displays.iter().any(|(r, _)| r.start <= pos && pos < r.end);
+        let cut = if inside {
             pos
         } else {
-            Self::cut(folds, pos, limit)
+            Self::cut(folds, displays, pos, limit)
         };
         Visible {
             text,
             folds,
+            displays,
             limit,
             inner: Graphemes::new(text, pos, cut),
+            pending: Default::default(),
+            pending_at: (0, 0),
         }
     }
 
     /// Where the graphemes from `pos` stop: the next hidden stretch.
-    fn cut(folds: &[std::ops::Range<usize>], pos: usize, limit: usize) -> usize {
-        folds
-            .iter()
-            .map(|f| f.start)
-            .find(|&s| s >= pos)
-            .unwrap_or(limit)
-            .min(limit)
+    fn cut(
+        folds: &[std::ops::Range<usize>],
+        displays: &[(std::ops::Range<usize>, CompactString)],
+        pos: usize,
+        limit: usize,
+    ) -> usize {
+        let f = folds.iter().map(|f| f.start).find(|&s| s >= pos);
+        let d = displays.iter().map(|d| d.0.start).find(|&s| s >= pos);
+        f.into_iter().chain(d).min().unwrap_or(limit).min(limit)
+    }
+
+    fn resume(&mut self, end: usize) {
+        let cut = Self::cut(self.folds, self.displays, end, self.limit);
+        self.inner = Graphemes::new(self.text, end, cut);
     }
 }
 
 impl Iterator for Visible<'_> {
-    type Item = (usize, CompactString, Option<usize>);
+    type Item = (usize, CompactString, Option<(usize, Shown)>);
 
     fn next(&mut self) -> Option<Self::Item> {
-        if let Some((pos, g)) = self.inner.next() {
-            return Some((pos, g, None));
+        loop {
+            if let Some(g) = self.pending.pop_front() {
+                let (pos, end) = self.pending_at;
+                return Some((pos, g, Some((end, Shown::Display))));
+            }
+            if let Some((pos, g)) = self.inner.next() {
+                return Some((pos, g, None));
+            }
+            let pos = self.inner.pos;
+            if pos >= self.limit {
+                return None;
+            }
+            if let Some(f) = self.folds.iter().find(|f| f.start <= pos && pos < f.end) {
+                let end = f.end.min(self.limit);
+                self.resume(end);
+                return Some((pos, CompactString::from("..."), Some((end, Shown::Fold))));
+            }
+            let (r, shown) = self
+                .displays
+                .iter()
+                .find(|(r, _)| r.start <= pos && pos < r.end)?;
+            let end = r.end.min(self.limit);
+            self.pending = shown.graphemes(true).map(CompactString::from).collect();
+            self.pending_at = (pos, end);
+            self.resume(end);
         }
-        let pos = self.inner.pos;
-        if pos >= self.limit {
-            return None;
-        }
-        let f = self.folds.iter().find(|f| f.start <= pos && pos < f.end)?;
-        let end = f.end.min(self.limit);
-        self.inner = Graphemes::new(self.text, end, Self::cut(self.folds, end, self.limit));
-        Some((pos, CompactString::from("..."), Some(end)))
     }
 }
 
@@ -141,6 +198,7 @@ fn segment(text: &Text, pos: usize, p: &Params) -> std::ops::Range<usize> {
         || p.long_line == 0
         || eol - bol <= p.long_line
         || p.folds.iter().any(|f| f.start < eol && f.end > bol)
+        || p.displays.iter().any(|(r, _)| r.start < eol && r.end > bol)
     {
         return bol..eol;
     }
@@ -178,9 +236,12 @@ pub enum GlyphKind {
     NobreakHyphen,
     /// A format-control character, shown as a thin space.
     Glyphless,
-    /// `...` for hidden text, from `pos` to `end`, in the face of its
-    /// first character.
+    /// `...` for hidden text, from `pos` to `end`, in the face of the
+    /// character before it.
     Ellipsis,
+    /// A character of the text shown in place of `pos..end`, in the face
+    /// of the first character it replaces.
+    Display,
 }
 
 /// One displayed character (grapheme cluster) of a row.
@@ -481,10 +542,11 @@ pub fn layout_row_skip(text: &Text, start: usize, line_col: usize, skip: usize, 
     let mut col = 0;
     let mut lcol = line_col;
     let mut first = true;
-    for (pos, g, hidden) in Visible::new(text, start, seg_end, &p.folds) {
-        let gend = hidden.unwrap_or(pos + g.len());
+    for (pos, g, hidden) in Visible::new(text, start, seg_end, p) {
+        let gend = hidden.map_or(pos + g.len(), |h| h.0);
         let (kind, mut cells) = match hidden {
-            Some(_) => (GlyphKind::Ellipsis, vec![CompactString::from("."); 3]),
+            Some((_, Shown::Fold)) => (GlyphKind::Ellipsis, vec![CompactString::from("."); 3]),
+            Some((_, Shown::Display)) => (GlyphKind::Display, glyph_for(&g, lcol, p.tab_width).1),
             None => glyph_for(&g, lcol, p.tab_width),
         };
         let mut skipped = 0;
@@ -607,10 +669,11 @@ fn layout_truncated(text: &Text, start: usize, eol_pos: usize, p: &Params, mut r
     let left_margin = if p.hscroll > 0 { 1 } else { 0 };
     let mut lcol = row.line_col;
     let mut last_col = left_margin;
-    for (pos, g, hidden) in Visible::new(text, start, eol_pos, &p.folds) {
-        let gend = hidden.unwrap_or(pos + g.len());
+    for (pos, g, hidden) in Visible::new(text, start, eol_pos, p) {
+        let gend = hidden.map_or(pos + g.len(), |h| h.0);
         let (kind, cells) = match hidden {
-            Some(_) => (GlyphKind::Ellipsis, vec![CompactString::from("."); 3]),
+            Some((_, Shown::Fold)) => (GlyphKind::Ellipsis, vec![CompactString::from("."); 3]),
+            Some((_, Shown::Display)) => (GlyphKind::Display, glyph_for(&g, lcol, p.tab_width).1),
             None => glyph_for(&g, lcol, p.tab_width),
         };
         let w = cells.len();
@@ -960,6 +1023,7 @@ mod tests {
             hscroll: 0,
             long_line: 0,
             folds: std::sync::Arc::from([]),
+            displays: std::sync::Arc::from([]),
         }
     }
 

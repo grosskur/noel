@@ -625,6 +625,7 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("C-c C-r", "markdown-ts-renumber-list"),
         ("C-c C-x C-f", "markdown-ts-emphasize"),
         ("C-c C-x C-v", "markdown-ts-toggle-inline-images"),
+        ("C-c C-x C-m", "markdown-ts-toggle-hide-markup"),
         ("C-c C-,", "markdown-ts-insert-structure"),
         ("C-c C-v n", "markdown-ts-move-to-next-code-block"),
         ("C-c C-v p", "markdown-ts-move-to-previous-code-block"),

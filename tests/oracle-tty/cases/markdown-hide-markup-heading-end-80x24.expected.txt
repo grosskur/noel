@@ -1,0 +1,30 @@
+Title
+next
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+-UU-:--- F1  notes.md       All L1     (Markdown Outl) -------------------------
+
+--- cursor 5 0
+--- attrs
+0 0-4 fg=117 bold
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236

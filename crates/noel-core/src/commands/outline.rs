@@ -130,6 +130,37 @@ pub fn hidden(buf: &Buffer) -> Vec<Range<usize>> {
     out
 }
 
+/// What `buf` shows in place of hidden Markdown markup, but none in a
+/// fold, which hides it all.
+pub fn displays(buf: &Buffer) -> crate::buffer::MarkupDisplays {
+    let Some(d) = buf.markup_displays() else {
+        return std::sync::Arc::from([]);
+    };
+    if buf.folds.is_empty() {
+        return d;
+    }
+    let folds = hidden(buf);
+    d.iter()
+        .filter(|(r, _)| !folds.iter().any(|f| f.start < r.end && r.start < f.end))
+        .cloned()
+        .collect()
+}
+
+/// The hidden stretches that make one visible line of several: folds,
+/// and hidden markup over a newline.
+pub fn line_joins(buf: &Buffer) -> Vec<Range<usize>> {
+    let mut v = hidden(buf);
+    let t = &buf.text;
+    v.extend(
+        displays(buf)
+            .iter()
+            .filter(|(r, _)| t.slice_string(r.clone()).contains('\n'))
+            .map(|(r, _)| r.clone()),
+    );
+    v.sort_by_key(|r| r.start);
+    v
+}
+
 /// Whether the character at `pos` is hidden (`outline-invisible-p`).
 fn invisible_p(buf: &Buffer, pos: usize) -> bool {
     ranges(buf).iter().any(|r| r.start <= pos && pos < r.end)
@@ -745,7 +776,7 @@ pub fn outline_cycle_buffer(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 /// Emacs hides it again if the search moves on.
 pub fn adjust_point(ed: &mut Editor, before: Option<usize>) {
     let b = ed.current;
-    if ed.buf(b).folds.is_empty() {
+    if ed.buf(b).folds.is_empty() && !ed.buf(b).hide_markup {
         return;
     }
     evaporate(ed.buf_mut(b));
@@ -763,24 +794,52 @@ pub fn adjust_point(ed: &mut Editor, before: Option<usize>) {
     }
     let buf = ed.buf_mut(b);
     let pt = buf.point();
-    let Some(r) = hidden(buf).into_iter().find(|r| r.start < pt && pt < r.end) else {
+    let len = buf.len();
+    let markup = displays(buf);
+    if let Some(r) = hidden(buf).into_iter().find(|r| r.start < pt && pt < r.end) {
+        let to = match before {
+            Some(last) => {
+                let near = if last.abs_diff(r.start) <= last.abs_diff(r.end) {
+                    r.start
+                } else {
+                    r.end
+                };
+                match near {
+                    n if n != last => n,
+                    n if n == r.start => r.end,
+                    _ => r.start,
+                }
+            }
+            None => r.end,
+        };
+        ed.set_point(to);
+        return;
+    }
+    // Hidden markup, and what shows in its place: out the way point
+    // moved; text that is just hidden shows its two ends at one column,
+    // so a move from one to the other goes a character further, as
+    // Emacs's does for invisible text without an ellipsis.
+    // Next to each other, hidden ranges are one run of invisible text.
+    let mut runs: Vec<(Range<usize>, bool)> = Vec::new();
+    for (r, shown) in markup.iter() {
+        let empty = shown.is_empty();
+        match runs.last_mut() {
+            Some((last, true)) if empty && last.end == r.start => last.end = r.end,
+            _ => runs.push((r.clone(), empty)),
+        }
+    }
+    let Some((r, empty)) = runs.into_iter().find(|(r, _)| r.start < pt && pt < r.end) else {
         return;
     };
-    let to = match before {
-        Some(last) => {
-            let near = if last.abs_diff(r.start) <= last.abs_diff(r.end) {
-                r.start
-            } else {
-                r.end
-            };
-            match near {
-                n if n != last => n,
-                n if n == r.start => r.end,
-                _ => r.start,
-            }
+    let back = before.is_some_and(|last| pt < last);
+    let mut to = if back { r.start } else { r.end };
+    if empty {
+        if before == Some(r.start) && to == r.end && r.end < len {
+            to = r.end + 1;
+        } else if before == Some(r.end) && to == r.start && r.start > 0 {
+            to = r.start - 1;
         }
-        None => r.end,
-    };
+    }
     ed.set_point(to);
 }
 

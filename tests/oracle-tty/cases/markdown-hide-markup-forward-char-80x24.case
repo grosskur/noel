@@ -1,0 +1,7 @@
+# C-f across hidden emphasis markers moves past them
+--- file notes.md
+Some **bold** text.
+--- mode markdown-ts-mode
+--- keys
+C-c C-x C-m C-f C-f C-f C-f C-f C-f
+--- size 80x24

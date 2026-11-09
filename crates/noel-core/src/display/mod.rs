@@ -30,6 +30,7 @@ pub fn params(ed: &Editor, w: WindowId, width: usize) -> Params {
         } else {
             crate::commands::outline::hidden(ed.buf(b)).into()
         },
+        displays: crate::commands::outline::displays(ed.buf(b)),
     }
 }
 
@@ -224,31 +225,35 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
         Some(st) => {
             let text = &ed.buf(b).text;
             let treesit = ed.buf(b).mode.treesit();
-            noel_syntax::highlight(st, text, visible.clone())
-                .into_iter()
-                .map(|sp| {
-                    // A line comment's face covers its newline, as the
-                    // author's syntax-table modes fontify it, so the cell
-                    // after the comment shows it too. Tree-sitter modes'
-                    // queries say where their faces end.
-                    let mut r = sp.range;
-                    if !treesit
-                        && sp.face.starts_with("font-lock-comment")
-                        && text.char_at(r.end) == Some('\n')
-                    {
-                        r.end += 1;
-                    }
-                    // The faces under the first show where it has no
-                    // attributes.
-                    let face = sp
-                        .under
-                        .iter()
-                        .rev()
-                        .fold(Face::default(), |f, u| f.merge(&ed.faces.face(u)))
-                        .merge(&ed.faces.face(sp.face));
-                    (r, face)
-                })
-                .collect()
+            if ed.buf(b).hide_markup {
+                noel_syntax::markdown::highlight_markup(st, text, visible.clone(), true)
+            } else {
+                noel_syntax::highlight(st, text, visible.clone())
+            }
+            .into_iter()
+            .map(|sp| {
+                // A line comment's face covers its newline, as the
+                // author's syntax-table modes fontify it, so the cell
+                // after the comment shows it too. Tree-sitter modes'
+                // queries say where their faces end.
+                let mut r = sp.range;
+                if !treesit
+                    && sp.face.starts_with("font-lock-comment")
+                    && text.char_at(r.end) == Some('\n')
+                {
+                    r.end += 1;
+                }
+                // The faces under the first show where it has no
+                // attributes.
+                let face = sp
+                    .under
+                    .iter()
+                    .rev()
+                    .fold(Face::default(), |f, u| f.merge(&ed.faces.face(u)))
+                    .merge(&ed.faces.face(sp.face));
+                (r, face)
+            })
+            .collect()
         }
         None => Vec::new(),
     };

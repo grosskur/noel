@@ -724,6 +724,24 @@ static SPECS: &[(&str, &[Attr], &[Clause])] = &[
     ),
     ("markdown-ts-code-block", &[Extend], &[]),
     (
+        "markdown-ts-code-block-markup-hidden",
+        &[Extend],
+        &[c(0, LIGHT, &[Bg("gray95")]), c(0, DARK, &[Bg("gray15")])],
+    ),
+    (
+        "markdown-ts-hard-line-break-backslash-hidden",
+        &[Inherit("font-lock-constant-face"), Underline],
+        &[],
+    ),
+    (
+        "markdown-ts-hard-line-break-space-hidden",
+        &[Inherit("font-lock-constant-face"), Underline],
+        &[],
+    ),
+    // The line markdown-ts-mode shows for a thematic break while markup is
+    // hidden: a newline displayed in `(:extend t :underline t)`.
+    ("markdown-ts-thematic-break-rule", &[Underline, Extend], &[]),
+    (
         "markdown-ts-code-span",
         &[
             Inherit("markdown-ts-code-block"),

@@ -1,0 +1,8 @@
+# C-e on a heading with a hidden closing sequence
+--- file notes.md
+## Title ##
+next
+--- mode markdown-ts-mode
+--- keys
+C-c C-x C-m C-e
+--- size 80x24

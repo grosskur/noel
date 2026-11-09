@@ -1,0 +1,22 @@
+# C-c C-x C-m on setext headings, references, images and hard breaks
+--- file notes.md
+Setext title
+============
+
+Two spaces break  
+here, and a [ref link][ref] and ![an image](pic.png).
+A [shortcut] and <me@example.com>, $x$ math.
+
+> quoted
+continued lazily
+
+## Closing ##   
+
+- [ ] [link](u) in a task
+
+[ref]: https://ref.example "T"
+[shortcut]: /s
+--- mode markdown-ts-mode
+--- keys
+C-c C-x C-m
+--- size 80x24

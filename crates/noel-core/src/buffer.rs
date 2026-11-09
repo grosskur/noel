@@ -17,6 +17,9 @@ new_key_type! {
 /// differ, as in an Emacs face list.
 pub type FaceList = smallvec::SmallVec<[&'static str; 2]>;
 
+/// Text shown in place of other text: Markdown's hidden markup.
+pub type MarkupDisplays = std::sync::Arc<[(std::ops::Range<usize>, compact_str::CompactString)]>;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BufferKind {
     File,
@@ -274,6 +277,9 @@ pub struct Buffer {
     pub outline_cycle_buffer: crate::commands::outline::CycleBuffer,
     /// `markdown-ts-inline-images`, which a terminal has no way to show.
     pub inline_images: bool,
+    /// `markdown-ts-hide-markup`, and what it shows as of a text tick.
+    pub hide_markup: bool,
+    pub markup_cache: std::cell::RefCell<Option<(u64, MarkupDisplays)>>,
     pub next_error_follow: bool,
     pub next_error_follow_line: Option<usize>,
 }
@@ -332,6 +338,8 @@ impl Buffer {
             folds: Vec::new(),
             outline_cycle_buffer: Default::default(),
             inline_images: false,
+            hide_markup: false,
+            markup_cache: Default::default(),
             next_error_follow: false,
             next_error_follow_line: None,
         }
@@ -437,5 +445,29 @@ impl Buffer {
             t.set_undo_enabled(undo);
             t.set_point(0);
         });
+    }
+}
+
+impl Buffer {
+    /// What hidden Markdown markup shows instead, if this buffer hides it:
+    /// worked out once for each version of the text, and kept while the
+    /// tree is out of date.
+    pub fn markup_displays(&self) -> Option<MarkupDisplays> {
+        if !self.hide_markup {
+            return None;
+        }
+        let tick = self.text.tick();
+        if let Some((t, d)) = &*self.markup_cache.borrow()
+            && *t == tick
+        {
+            return Some(d.clone());
+        }
+        let tree = self.syntax.as_ref().and_then(|s| s.tree_for(&self.text))?;
+        let d: MarkupDisplays = noel_syntax::markdown::hidden_markup(tree, &self.text)
+            .into_iter()
+            .map(|(r, s)| (r, compact_str::CompactString::from(s)))
+            .collect();
+        *self.markup_cache.borrow_mut() = Some((tick, d.clone()));
+        Some(d)
     }
 }

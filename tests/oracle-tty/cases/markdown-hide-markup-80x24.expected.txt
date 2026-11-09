@@ -1,0 +1,51 @@
+Heading one
+
+Some emphasis, strong, struck and code text.
+A link "Title" and https://auto.link.
+An escaped * star, & an entity, © a number.
+
+● item
+  ○ nested
+    ◼ deeper
+● ☐ todo
+● ☑ done
+1. ordered
+
+quoted text
+
+
+
+
+x = 1
+
+
+Line with break¶
+-UU-:--- F1  notes.md       Top L1     (Markdown Outl) -------------------------
+
+--- cursor 0 0
+--- attrs
+0 0-10 fg=117 bold
+2 5-12 italic
+2 15-20 bold
+2 34-37 fg=122
+3 2-5 fg=14 underline
+3 7-13 fg=216
+3 19-35 fg=14 underline
+4 19-19 fg=222
+4 32-32 fg=222
+6 0-1 fg=249
+7 2-3 fg=249
+8 4-5 fg=249
+9 0-1 fg=249
+9 2-2 fg=152
+10 0-1 fg=249
+10 2-2 fg=152
+11 0-2 fg=249
+13 0-11 fg=216
+15 0-79 fg=249 underline
+18 0-0 fg=222 bg=235
+18 1-79 bg=235
+21 15-15 fg=122 underline
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236

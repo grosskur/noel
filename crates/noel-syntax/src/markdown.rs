@@ -37,6 +37,164 @@ pub fn inline_language() -> tree_sitter::Language {
 /// The faces of the bytes in `range` of `text`, a Markdown buffer whose
 /// block tree is `state`'s.
 pub fn highlight(state: &SyntaxState, text: &Text, range: Range<usize>) -> Vec<Span> {
+    highlight_markup(state, text, range, false)
+}
+
+/// [`highlight`] with markup hidden or not: hidden, a code block's code
+/// has `markdown-ts-code-block-markup-hidden` under its faces, to the end
+/// of its last line; a thematic break's newline is underlined across its
+/// row (the line markdown-ts-mode shows for it); and hard line breaks have
+/// their `-hidden` faces.
+pub fn highlight_markup(
+    state: &SyntaxState,
+    text: &Text,
+    range: Range<usize>,
+    hidden: bool,
+) -> Vec<Span> {
+    let spans = highlight_shown(state, text, range.clone());
+    if !hidden {
+        return spans;
+    }
+    let Some(tree) = state.tree() else {
+        return spans;
+    };
+    let mut code = Vec::new();
+    let mut top = Vec::new();
+    let mut stack = vec![tree.root_node()];
+    let mut inlines = Vec::new();
+    while let Some(n) = stack.pop() {
+        let r = n.byte_range();
+        if r.end < range.start || r.start > range.end {
+            continue;
+        }
+        match n.kind() {
+            "code_fence_content" => {
+                let mut e = r.end;
+                while e > r.start && matches!(text.char_before(e), Some(' ' | '\t')) {
+                    e -= 1;
+                }
+                code.push(text.bol(r.start)..e);
+            }
+            "thematic_break" => {
+                let e = text.eol(r.start);
+                if e < text.len() {
+                    top.push(Span {
+                        range: e..e + 1,
+                        face: "markdown-ts-thematic-break-rule",
+                        under: vec!["markdown-ts-thematic-break"],
+                    });
+                }
+            }
+            "inline" => inlines.push(n),
+            _ => {}
+        }
+        let mut c = n.walk();
+        let children: Vec<Node> = n.children(&mut c).collect();
+        stack.extend(children.into_iter().rev());
+    }
+    let mut parser = Parser::new();
+    if parser.set_language(&inline_language()).is_ok() {
+        for node in inlines {
+            let Some(t) = ranked::parse_node(&mut parser, text, node) else {
+                continue;
+            };
+            let mut stack = vec![t.root_node()];
+            while let Some(n) = stack.pop() {
+                if n.kind() == "hard_line_break" {
+                    let r = n.byte_range();
+                    let (r, face) = if text.char_at(r.start) == Some('\\') {
+                        let e = if text.char_before(r.end) == Some('\n') {
+                            r.end - 1
+                        } else {
+                            r.end
+                        };
+                        (r.start..e, "markdown-ts-hard-line-break-backslash-hidden")
+                    } else {
+                        let e = text.eol(r.start);
+                        let mut b = e;
+                        while b > text.bol(r.start) && text.char_before(b) == Some(' ') {
+                            b -= 1;
+                        }
+                        (b..e, "markdown-ts-hard-line-break-space-hidden")
+                    };
+                    if !r.is_empty() {
+                        top.push(Span {
+                            range: r,
+                            face,
+                            under: Vec::new(),
+                        });
+                    }
+                }
+                let mut c = n.walk();
+                let children: Vec<Node> = n.children(&mut c).collect();
+                stack.extend(children);
+            }
+        }
+    }
+    let clip = |r: Range<usize>| r.start.max(range.start)..r.end.min(range.end);
+    let mut spans = spans;
+    for r in code {
+        let r = clip(r);
+        if !r.is_empty() {
+            spans = underlay(spans, r, "markdown-ts-code-block-markup-hidden");
+        }
+    }
+    top.retain_mut(|s| {
+        s.range = clip(s.range.clone());
+        !s.range.is_empty()
+    });
+    top.sort_by_key(|s| s.range.start);
+    overlay(spans, top)
+}
+
+/// `spans` with `face` under their faces over `r`, and alone where they
+/// have none there.
+fn underlay(spans: Vec<Span>, r: Range<usize>, face: &'static str) -> Vec<Span> {
+    let mut out = Vec::with_capacity(spans.len() + 2);
+    let mut pos = r.start;
+    for mut s in spans {
+        if s.range.end <= r.start || s.range.start >= r.end {
+            out.push(s);
+            continue;
+        }
+        if s.range.start > pos {
+            out.push(Span {
+                range: pos..s.range.start,
+                face,
+                under: Vec::new(),
+            });
+        }
+        // The parts outside `r` keep their faces as they were.
+        if s.range.start < r.start {
+            out.push(Span {
+                range: s.range.start..r.start,
+                ..s.clone()
+            });
+            s.range.start = r.start;
+        }
+        let rest = (s.range.end > r.end).then(|| Span {
+            range: r.end..s.range.end,
+            ..s.clone()
+        });
+        s.range.end = s.range.end.min(r.end);
+        pos = s.range.end;
+        s.under.push(face);
+        out.push(s);
+        out.extend(rest);
+    }
+    if pos < r.end {
+        out.push(Span {
+            range: pos..r.end,
+            face,
+            under: Vec::new(),
+        });
+    }
+    out.sort_by_key(|s| s.range.start);
+    out
+}
+
+/// [`highlight`] as markdown-ts-mode shows the markup.
+fn highlight_shown(state: &SyntaxState, text: &Text, range: Range<usize>) -> Vec<Span> {
     let Some(tree) = state.tree() else {
         return Vec::new();
     };
@@ -128,6 +286,286 @@ pub fn emphasis_at(tree: &Tree, text: &Text, pos: usize) -> Option<(Range<usize>
     }
     let kind = KINDS.into_iter().find(|k| *k == n.kind())?;
     Some((n.byte_range(), kind))
+}
+
+/// What markdown-ts-mode shows in place of a Markdown buffer's markup when
+/// it hides it (`markdown-ts-hide-markup`): sorted ranges that don't
+/// overlap, each with the text shown instead, empty where it is just
+/// hidden. Delimiters are hidden: emphasis and code span markers, a
+/// heading's `#`s with the blanks after them, its closing `#`s and
+/// trailing blanks, a setext underline, block quote markers, code fences
+/// and their info strings, link brackets and destinations, autolinks'
+/// angle brackets, escapes' backslashes, LaTeX delimiters and a thematic
+/// break's dashes. List markers show as `● `, `○ `, `◼ `, `• ` by depth,
+/// task boxes as `☐` and `☑`, a hard line break as `¶` (one for each
+/// trailing space), and an entity as its character.
+pub fn hidden_markup(tree: &Tree, text: &Text) -> Vec<(Range<usize>, String)> {
+    let mut out: Vec<(Range<usize>, String)> = Vec::new();
+    let mut hide = |r: Range<usize>, s: &str| {
+        if r.start < r.end {
+            out.push((r, s.to_string()));
+        }
+    };
+    let eol = |p: usize| text.eol(p);
+    let skip_blanks = |mut p: usize, limit: usize| {
+        while p < limit && matches!(text.char_at(p), Some(' ' | '\t')) {
+            p += 1;
+        }
+        p
+    };
+    let mut stack = vec![tree.root_node()];
+    let mut inlines = Vec::new();
+    while let Some(n) = stack.pop() {
+        let r = n.byte_range();
+        match n.kind() {
+            k if k.starts_with("atx_h") && k.ends_with("_marker") => {
+                hide(r.start..skip_blanks(r.end, eol(r.end)), "");
+            }
+            "atx_heading" => {
+                // Trailing blanks, and a closing sequence of `#`s with the
+                // blanks before it.
+                let e = eol(r.start);
+                let mut t = e;
+                while t > r.start && matches!(text.char_before(t), Some(' ' | '\t')) {
+                    t -= 1;
+                }
+                let mut h = t;
+                while h > r.start && text.char_before(h) == Some('#') {
+                    h -= 1;
+                }
+                let content = n.child(0).map_or(r.start, |m| m.end_byte());
+                if h < t && h > content && matches!(text.char_before(h), Some(' ' | '\t')) {
+                    let mut b = h;
+                    while b > r.start && matches!(text.char_before(b), Some(' ' | '\t')) {
+                        b -= 1;
+                    }
+                    hide(b..e, "");
+                } else {
+                    hide(t..e, "");
+                }
+            }
+            "setext_h1_underline"
+            | "setext_h2_underline"
+            | "block_quote_marker"
+            | "fenced_code_block_delimiter"
+            | "info_string" => hide(r.clone(), ""),
+            "setext_heading" => {
+                // The title's trailing blanks and its newline, which puts
+                // the hidden underline on its line.
+                if let Some(c) = n.named_child(0) {
+                    let mut t = c.end_byte();
+                    while t > c.start_byte() && text.char_before(t).is_some_and(char::is_whitespace)
+                    {
+                        t -= 1;
+                    }
+                    hide(t..c.end_byte(), "");
+                }
+            }
+            "thematic_break" => hide(r.start..eol(r.start), ""),
+            "list_marker_minus" | "list_marker_plus" | "list_marker_star" => {
+                let mut depth = -1i32;
+                let mut a = Some(n);
+                while let Some(x) = a.filter(|x| x.kind() != "section") {
+                    if x.kind() == "list" {
+                        depth += 1;
+                    }
+                    a = x.parent();
+                }
+                let bullet = ["● ", "○ ", "◼ ", "• "][depth.max(0) as usize % 4];
+                hide(skip_blanks(r.start, r.end)..r.end, bullet);
+            }
+            "task_list_marker_unchecked" => hide(r.clone(), "☐"),
+            "task_list_marker_checked" => hide(r.clone(), "☑"),
+            "link_reference_definition" => {
+                let mut c = n.walk();
+                let kids: Vec<Node> = n.named_children(&mut c).collect();
+                let label = kids.iter().find(|k| k.kind() == "link_label");
+                let dest = kids.iter().find(|k| k.kind() == "link_destination");
+                if let Some(l) = label {
+                    hide(l.start_byte()..l.start_byte() + 1, "");
+                    let to = dest.map_or(l.end_byte() + 1, |d| d.start_byte());
+                    hide(l.end_byte() - 1..to, "");
+                }
+                if let Some(d) = dest {
+                    hide(d.byte_range(), "");
+                }
+            }
+            "inline" => {
+                inlines.push(n);
+                // A quoted paragraph's continuation markers.
+                let quoted = n
+                    .parent()
+                    .filter(|p| p.kind() == "paragraph")
+                    .and_then(|p| p.parent())
+                    .is_some_and(|q| q.kind() == "block_quote");
+                if quoted {
+                    let mut c = n.walk();
+                    for k in n
+                        .children(&mut c)
+                        .filter(|k| k.kind() == "block_continuation")
+                    {
+                        hide(k.byte_range(), "");
+                    }
+                }
+                continue;
+            }
+            _ => {}
+        }
+        let mut c = n.walk();
+        let children: Vec<Node> = n.children(&mut c).collect();
+        stack.extend(children.into_iter().rev());
+    }
+    let mut parser = Parser::new();
+    if parser.set_language(&inline_language()).is_ok() {
+        for node in inlines {
+            if let Some(t) = ranked::parse_node(&mut parser, text, node) {
+                inline_markup(t.root_node(), text, &mut out);
+            }
+        }
+    }
+    out.sort_by_key(|(r, _)| (r.start, r.end));
+    let mut merged: Vec<(Range<usize>, String)> = Vec::with_capacity(out.len());
+    for (r, s) in out {
+        match merged.last() {
+            Some((last, _)) if r.start < last.end => {}
+            _ => merged.push((r, s)),
+        }
+    }
+    merged
+}
+
+/// [`hidden_markup`] for the inline grammar's tree under `root`.
+fn inline_markup(root: Node, text: &Text, out: &mut Vec<(Range<usize>, String)>) {
+    let mut hide = |r: Range<usize>, s: &str| {
+        if r.start < r.end {
+            out.push((r, s.to_string()));
+        }
+    };
+    let mut stack = vec![root];
+    while let Some(n) = stack.pop() {
+        let r = n.byte_range();
+        match n.kind() {
+            "emphasis_delimiter" | "code_span_delimiter" | "link_destination" => {
+                hide(r.clone(), "")
+            }
+            "inline_link"
+            | "full_reference_link"
+            | "collapsed_reference_link"
+            | "shortcut_link"
+            | "image" => {
+                let mut c = n.walk();
+                for k in n.children(&mut c) {
+                    if !k.is_named() && matches!(k.kind(), "[" | "]" | "(" | ")" | "!") {
+                        hide(k.byte_range(), "");
+                    }
+                }
+            }
+            "uri_autolink" | "email_autolink" if r.len() >= 2 => {
+                hide(r.start..r.start + 1, "");
+                hide(r.end - 1..r.end, "");
+            }
+            "backslash_escape" => {
+                if n.parent().is_none_or(|p| p.kind() != "latex_block") {
+                    hide(r.start..r.start + 1, "");
+                }
+            }
+            "latex_block" => {
+                let mut c = n.walk();
+                for k in n
+                    .children(&mut c)
+                    .filter(|k| k.kind() == "latex_span_delimiter")
+                {
+                    hide(k.byte_range(), "");
+                }
+            }
+            "entity_reference" | "numeric_character_reference" => {
+                if let Some(c) = decode_entity(&text.slice_string(r.clone())) {
+                    hide(r.clone(), &c);
+                }
+            }
+            "hard_line_break" => {
+                if text.char_at(r.start) == Some('\\') {
+                    let end = if text.char_before(r.end) == Some('\n') {
+                        r.end - 1
+                    } else {
+                        r.end
+                    };
+                    hide(r.start..end, "¶");
+                } else {
+                    let e = text.eol(r.start);
+                    let mut b = e;
+                    while b > text.bol(r.start) && text.char_before(b) == Some(' ') {
+                        b -= 1;
+                    }
+                    if b < e {
+                        hide(b..b + 1, &"¶".repeat(e - b));
+                        hide(b + 1..e, "");
+                    }
+                }
+            }
+            _ => {}
+        }
+        let mut c = n.walk();
+        let children: Vec<Node> = n.children(&mut c).collect();
+        stack.extend(children.into_iter().rev());
+    }
+}
+
+/// The character an HTML entity stands for: `&#169;`, `&#xA9;`, or one
+/// of the common named ones; `None` for one it doesn't know.
+fn decode_entity(s: &str) -> Option<String> {
+    let body = s.strip_prefix('&')?.strip_suffix(';')?;
+    if let Some(num) = body.strip_prefix('#') {
+        let code = match num.strip_prefix(['x', 'X']) {
+            Some(hex) if (1..=6).contains(&hex.len()) => u32::from_str_radix(hex, 16).ok()?,
+            None if (1..=7).contains(&num.len()) => num.parse().ok()?,
+            _ => return None,
+        };
+        let c = char::from_u32(code)
+            .filter(|_| code > 0)
+            .unwrap_or('\u{FFFD}');
+        return Some(c.to_string());
+    }
+    let c = match body {
+        "amp" => '&',
+        "lt" => '<',
+        "gt" => '>',
+        "quot" => '"',
+        "apos" => '\'',
+        "nbsp" => '\u{a0}',
+        "copy" => '©',
+        "reg" => '®',
+        "trade" => '™',
+        "hellip" => '…',
+        "mdash" => '—',
+        "ndash" => '–',
+        "laquo" => '«',
+        "raquo" => '»',
+        "lsquo" => '‘',
+        "rsquo" => '’',
+        "ldquo" => '“',
+        "rdquo" => '”',
+        "deg" => '°',
+        "plusmn" => '±',
+        "times" => '×',
+        "divide" => '÷',
+        "euro" => '€',
+        "pound" => '£',
+        "yen" => '¥',
+        "cent" => '¢',
+        "sect" => '§',
+        "para" => '¶',
+        "middot" => '·',
+        "bull" => '•',
+        "larr" => '←',
+        "rarr" => '→',
+        "uarr" => '↑',
+        "darr" => '↓',
+        "harr" => '↔',
+        "check" => '✓',
+        _ => return None,
+    };
+    Some(c.to_string())
 }
 
 /// The outline headings of a Markdown buffer whose block tree is `tree`,

@@ -107,6 +107,13 @@ pub fn commands() -> Vec<CommandSpec> {
             "Move point to the start of the previous code block.\nWith the prefix argument ARG, remain within the current code block."
         ),
         cmd!(
+            "markdown-ts-toggle-hide-markup",
+            markdown_ts_toggle_hide_markup,
+            CmdFlags::NONE,
+            "",
+            "Toggle hiding of Markdown markup delimiters in the current buffer."
+        ),
+        cmd!(
             "markdown-ts-toggle-inline-images",
             markdown_ts_toggle_inline_images,
             CmdFlags::NONE,
@@ -1096,4 +1103,13 @@ pub fn markdown_ts_code_block_fill_paragraph(ed: &mut Editor, arg: PrefixArg) ->
         return Ok(());
     }
     crate::commands::fill::fill_paragraph(ed, arg)
+}
+
+/// `markdown-ts-toggle-hide-markup` (`C-c C-x C-m`).
+pub fn markdown_ts_toggle_hide_markup(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let b = ed.cur_mut();
+    b.hide_markup = !b.hide_markup;
+    *b.markup_cache.borrow_mut() = None;
+    ed.needs_redisplay = true;
+    Ok(())
 }

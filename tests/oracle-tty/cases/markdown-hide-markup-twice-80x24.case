@@ -1,0 +1,9 @@
+# C-c C-x C-m twice shows the markup again
+--- file notes.md
+# Title
+
+- **item**
+--- mode markdown-ts-mode
+--- keys
+C-c C-x C-m C-c C-x C-m
+--- size 80x24

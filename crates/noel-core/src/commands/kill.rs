@@ -144,7 +144,7 @@ pub fn kill_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         }
         // To the end of the visible line (`end-of-visible-line`), with the
         // text hidden in it.
-        let folds = crate::commands::outline::hidden(ed.cur());
+        let folds = crate::commands::outline::line_joins(ed.cur());
         let eol = crate::display::layout::vis_eol_in(t, pt, &folds);
         let rest_blank = motion::skip_whitespace(t, pt, eol) == eol;
         if rest_blank || (ed.get::<s::KillWholeLine>() && t.bol(pt) == pt) {

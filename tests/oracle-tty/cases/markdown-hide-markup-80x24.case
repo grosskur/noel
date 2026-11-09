@@ -1,0 +1,35 @@
+# C-c C-x C-m hides Markdown's markup and shows symbols for list markers,
+# checkboxes and rules
+--- file notes.md
+# Heading one
+
+Some *emphasis*, **strong**, ~~struck~~ and `code` text.
+A [link](https://example.com "Title") and <https://auto.link>.
+An escaped \* star, &amp; an entity, &#169; a number.
+
+- item
+  - nested
+    - deeper
+- [ ] todo
+- [x] done
+1. ordered
+
+> quoted text
+
+---
+
+```python
+x = 1
+```
+
+Line with break\
+next line.
+
+Setext title
+============
+
+[ref]: https://ref.example
+--- mode markdown-ts-mode
+--- keys
+C-c C-x C-m
+--- size 80x24
