@@ -1,0 +1,26 @@
+{
+  "buffer": "*Flymake diagnostics for `<dir>/'*",
+  "text": "main.go            4   1 error   undefined: foo\nother.go           1   1 warning elsewhere\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "*Flymake diagnostics for `<dir>/'*",
+    "main.go",
+    "*scratch*",
+    "*Messages*",
+    "*EGLOT (<dir-name>/fake-lsp) events*"
+  ],
+  "files": {
+    ".git/HEAD": "ref: refs/heads/main\n",
+    ".git/objects/.keep": "",
+    ".git/refs/.keep": "",
+    "main.go": "package main\n\nfunc main() {\n\tfoo()\n}\n",
+    "sub/other.go": "package sub\n"
+  },
+  "minibuffer": null,
+  "server_text": "package main\n\nfunc main() {\n\tfoo()\n}\n"
+}

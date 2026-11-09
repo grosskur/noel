@@ -86,6 +86,20 @@ pub fn commands() -> Vec<CommandSpec> {
             "Show the source of the previous message in another window, staying\nin the compilation buffer."
         ),
         cmd!(
+            "next-error-this-buffer-no-select",
+            next_error_this_buffer_no_select,
+            CmdFlags::NONE,
+            "&optional N",
+            "Move point to the next error in the current buffer and show its source\nin another window, staying here."
+        ),
+        cmd!(
+            "previous-error-this-buffer-no-select",
+            previous_error_this_buffer_no_select,
+            CmdFlags::NONE,
+            "&optional N",
+            "Move point to the previous error in the current buffer and show its\nsource in another window, staying here."
+        ),
+        cmd!(
             "compilation-next-error",
             compilation_next_error,
             CmdFlags::NONE,
@@ -131,7 +145,7 @@ pub fn commands() -> Vec<CommandSpec> {
 }
 
 /// `next-error-highlight`: how long a visited line stays highlighted.
-const HIGHLIGHT: Duration = Duration::from_millis(500);
+pub const HIGHLIGHT: Duration = Duration::from_millis(500);
 
 /// A source line `next-error` highlights in `next-error` face, until the
 /// next command or the deadline.
@@ -156,7 +170,12 @@ enum From {
 /// `next-error-find-buffer`: the buffer the last `next-error` used, the
 /// current one if it is a compilation buffer, one in a window, or any.
 fn find_buffer(ed: &Editor) -> Result<BufferId, CmdError> {
-    let has = |b: BufferId| ed.buffers.get(b).is_some_and(|b| b.compilation.is_some());
+    let has = |b: BufferId| {
+        ed.buffers
+            .get(b)
+            .is_some_and(|x| x.compilation.is_some() || x.lsp_listing.is_some())
+            || crate::lsp::flymake::next_error_here(ed, b)
+    };
     if let Some(b) = ed.next_error_last_buffer.filter(|&b| has(b)) {
         return Ok(b);
     }
@@ -274,6 +293,13 @@ fn step_by(
 /// the locus came from, as `next-error` does with `next-error-verbose`.
 fn next_error_n(ed: &mut Editor, n: i64, from: From, word: &str) -> CmdResult {
     let b = find_buffer(ed)?;
+    if ed.buf(b).compilation.is_none() {
+        crate::lsp::next_error(ed, b, n, from == From::Start, true)?;
+        ed.next_error_last_buffer = Some(b);
+        let name = ed.buf(b).name.clone();
+        ed.message(format!("{word} locus from {name}"));
+        return Ok(());
+    }
     let i = step(ed, b, from, n)?;
     goto_locus(ed, b, i, true)?;
     ed.next_error_last_buffer = Some(b);
@@ -329,6 +355,18 @@ pub fn compile_goto_error(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 fn no_select(ed: &mut Editor, n: i64) -> CmdResult {
     let sel = ed.selected;
     let b = find_buffer(ed)?;
+    if ed.buf(b).compilation.is_none() {
+        // flymake's `next-error-function` pops to the source,
+        // selecting it, and `save-selected-window` comes back without
+        // recording: the source's buffer ends up first in the list.
+        crate::lsp::next_error(ed, b, n, false, true)?;
+        ed.next_error_last_buffer = Some(b);
+        let name = ed.buf(b).name.clone();
+        ed.select_window_norecord(sel);
+        let word = if n < 0 { "Previous" } else { "Next" };
+        ed.message(format!("{word} locus from {name}"));
+        return Ok(());
+    }
     let i = step(ed, b, From::Current, n)?;
     goto_locus(ed, b, i, false)?;
     ed.next_error_last_buffer = Some(b);
@@ -344,6 +382,19 @@ pub fn next_error_no_select(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 }
 
 pub fn previous_error_no_select(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    no_select(ed, -arg.count())
+}
+
+/// `next-error-this-buffer-no-select`: the current buffer becomes the
+/// `next-error` buffer (`next-error-select-buffer`), then
+/// `next-error-no-select`.
+pub fn next_error_this_buffer_no_select(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    ed.next_error_last_buffer = Some(ed.current);
+    no_select(ed, arg.count())
+}
+
+pub fn previous_error_this_buffer_no_select(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    ed.next_error_last_buffer = Some(ed.current);
     no_select(ed, -arg.count())
 }
 

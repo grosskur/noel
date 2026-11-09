@@ -639,6 +639,16 @@ impl Editor {
     /// Selects window `w`: saves the old window's point and takes `w`'s
     /// point as its buffer's point (`select-window`).
     pub fn select_window(&mut self, w: WindowId) {
+        self.select_window_maybe_record(w, true);
+    }
+
+    /// `select-window` with NORECORD, as `save-selected-window` restores
+    /// a selection: the buffer list and the windows' use times stay.
+    pub fn select_window_norecord(&mut self, w: WindowId) {
+        self.select_window_maybe_record(w, false);
+    }
+
+    fn select_window_maybe_record(&mut self, w: WindowId, record: bool) {
         if w == self.selected {
             self.current = self.windows[w].buffer;
             return;
@@ -654,6 +664,9 @@ impl Editor {
         let p = self.buffers[nb].text.marker_pos(nm);
         self.buffers[nb].text.set_point(p);
         self.current = nb;
+        if !record {
+            return;
+        }
         self.window_use_counter += 1;
         self.windows[w].use_time = self.window_use_counter;
         if w != self.mini_window {

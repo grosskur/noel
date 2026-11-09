@@ -23,6 +23,9 @@ pub struct Face {
     pub dim: Option<bool>,
     pub italic: Option<bool>,
     pub underline: Option<bool>,
+    /// A wavy underline in a color (`:underline (:style wave :color C)`),
+    /// on a terminal that can draw one.
+    pub wave: Option<Rgb>,
     pub inverse: Option<bool>,
     pub strike: Option<bool>,
     /// The face extends to the window edge past the end of a line.
@@ -50,6 +53,7 @@ impl Face {
             dim: top.dim.or(self.dim),
             italic: top.italic.or(self.italic),
             underline: top.underline.or(self.underline),
+            wave: top.wave.or(self.wave),
             inverse: top.inverse.or(self.inverse),
             strike: top.strike.or(self.strike),
             extend: top.extend.or(self.extend),
@@ -63,6 +67,9 @@ impl Face {
 struct Display {
     colors: u32,
     dark: bool,
+    /// `(supports :underline (:style wave))`: the terminal's terminfo
+    /// entry has `Smulx` or `Su` (design §27.5).
+    wave: bool,
 }
 
 /// One clause of a face spec: a condition and attributes.
@@ -70,6 +77,8 @@ struct Clause {
     min_colors: u32,
     /// `Some(true)` for `(background dark)`.
     background: Option<bool>,
+    /// `(supports :underline (:style wave))`.
+    wave: bool,
     attrs: &'static [Attr],
 }
 
@@ -90,12 +99,25 @@ enum Attr {
     /// `:slant normal`.
     NoItalic,
     Inherit(&'static str),
+    /// `:underline (:style wave :color C)`.
+    Wave(&'static str),
 }
 
 const fn c(min_colors: u32, background: Option<bool>, attrs: &'static [Attr]) -> Clause {
     Clause {
         min_colors,
         background,
+        wave: false,
+        attrs,
+    }
+}
+
+/// A clause for terminals that draw wavy underlines.
+const fn cw(attrs: &'static [Attr]) -> Clause {
+    Clause {
+        min_colors: 0,
+        background: None,
+        wave: true,
         attrs,
     }
 }
@@ -883,10 +905,50 @@ static SPECS: &[(&str, &[Attr], &[Clause])] = &[
     ),
     ("ansi-color-bright-cyan", &[Fg("cyan2"), Bg("cyan2")], &[]),
     ("ansi-color-bright-white", &[Fg("white"), Bg("white")], &[]),
-    // Language servers (design §27). lisp/progmodes/eglot.el.
+    // Language servers (design §27). lisp/progmodes/flymake.el: a wavy
+    // underline where the terminal draws one, else the error faces.
+    (
+        "flymake-error",
+        &[],
+        &[cw(&[Wave("Red1")]), c(0, ANY, &[Inherit("error")])],
+    ),
+    (
+        "flymake-warning",
+        &[],
+        &[
+            cw(&[Wave("deep sky blue")]),
+            c(0, ANY, &[Inherit("warning")]),
+        ],
+    ),
+    (
+        "flymake-note",
+        &[],
+        &[
+            cw(&[Wave("yellow green")]),
+            c(0, ANY, &[Inherit("warning")]),
+        ],
+    ),
+    ("flymake-error-echo", &[Inherit("compilation-error")], &[]),
+    (
+        "flymake-warning-echo",
+        &[Inherit("compilation-warning")],
+        &[],
+    ),
+    ("flymake-note-echo", &[Inherit("compilation-info")], &[]),
+    // lisp/progmodes/eglot.el.
     (
         "eglot-mode-line",
         &[Inherit("font-lock-constant-face"), Bold],
+        &[],
+    ),
+    (
+        "eglot-diagnostic-tag-unnecessary-face",
+        &[Inherit("shadow")],
+        &[],
+    ),
+    (
+        "eglot-diagnostic-tag-deprecated-face",
+        &[Inherit("shadow"), Strike],
         &[],
     ),
 ];
@@ -916,12 +978,18 @@ impl Faces {
             ColorDepth::TwoFiftySix => 256,
             ColorDepth::TrueColor => 16_777_216,
         };
-        let display = Display { colors, dark };
+        let display = Display {
+            colors,
+            dark,
+            wave: caps.styled_underlines,
+        };
         let mut faces = HashMap::new();
         for (name, defaults, clauses) in SPECS {
             let mut face = apply(&Face::default(), defaults);
             if let Some(cl) = clauses.iter().find(|cl| {
-                display.colors >= cl.min_colors && cl.background.is_none_or(|d| d == display.dark)
+                display.colors >= cl.min_colors
+                    && cl.background.is_none_or(|d| d == display.dark)
+                    && (!cl.wave || display.wave)
             }) {
                 face = apply(&face, cl.attrs);
             }
@@ -976,12 +1044,14 @@ impl Faces {
             bold: f.bold.unwrap_or(false),
             dim: f.dim.unwrap_or(false),
             italic: f.italic.unwrap_or(false),
-            underline: if f.underline.unwrap_or(false) {
+            underline: if f.wave.is_some() {
+                UnderlineStyle::Curly
+            } else if f.underline.unwrap_or(false) {
                 UnderlineStyle::Single
             } else {
                 UnderlineStyle::None
             },
-            underline_color: None,
+            underline_color: f.wave.map(|c| approximate(c, depth)),
             inverse: f.inverse.unwrap_or(false),
             strike: f.strike.unwrap_or(false),
         }
@@ -1018,6 +1088,7 @@ fn apply(base: &Face, attrs: &[Attr]) -> Face {
             NoBold => f.bold = Some(false),
             NoItalic => f.italic = Some(false),
             Inherit(p) => f.inherit.push(p),
+            Wave(n) => f.wave = parse_color(n),
         }
     }
     f

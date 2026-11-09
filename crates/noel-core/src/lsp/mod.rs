@@ -11,8 +11,9 @@
 //! A managed buffer is a document. Its text keeps the changes the server
 //! hasn't been told of ([`noel_text::Text::track_lsp_changes`]), which go
 //! out `eglot-send-changes-idle-time` after the last one, or before any
-//! request.
+//! request. The features eglot drives live in the submodules: flymake.
 
+pub mod flymake;
 pub mod programs;
 
 use std::collections::{BTreeMap, HashMap};
@@ -148,6 +149,7 @@ pub struct Managed {
     pub docver: i64,
     /// When the changes not yet sent go out.
     pub changes_due: Option<Instant>,
+    pub diagnostics: flymake::Diagnostics,
 }
 
 /// The servers, and what they report.
@@ -168,8 +170,20 @@ pub struct Servers {
     /// Buffers `eglot-ensure` starts a server for once the command that
     /// visited them ends.
     pub ensure: Vec<BufferId>,
+    /// Diagnostics for files no buffer visits, by path, for the project
+    /// listing.
+    pub unvisited: HashMap<PathBuf, (ServerId, Vec<types::Diagnostic>)>,
+    /// The listing buffers of diagnostics, kept up to date.
+    pub listings: Vec<BufferId>,
     /// An ended server's events buffer, reused when it reconnects.
     reconnecting: Option<(BufferId, BufferId)>,
+}
+
+/// What a buffer of eglot's facilities lists.
+#[derive(Clone, Debug)]
+pub enum Listing {
+    /// A flymake listing's diagnostics.
+    Diagnostics(flymake::Listed),
 }
 
 impl Servers {
@@ -185,6 +199,8 @@ impl Servers {
             workspace_configuration: json!({}),
             initialization_options: json!({}),
             ensure: Vec::new(),
+            unvisited: HashMap::new(),
+            listings: Vec::new(),
             reconnecting: None,
         }
     }
@@ -671,7 +687,7 @@ pub fn arm_changes(ed: &mut Editor) {
 
 /// Schedules the changes of managed buffers that have some to send,
 /// restarting the idle time after a command, or else only where none
-/// is scheduled.
+/// is scheduled; diagnostics move with the text either way.
 fn schedule_changes(ed: &mut Editor, restart: bool) {
     let idle = Duration::from_millis(ed.get::<s::EglotSendChangesIdleTime>().max(0) as u64);
     let now = Instant::now();
@@ -688,6 +704,7 @@ fn schedule_changes(ed: &mut Editor, restart: bool) {
         if !buf.text.lsp_changes_pending() {
             continue;
         }
+        flymake::changed(buf);
         if let Some(m) = &mut buf.lsp
             && (restart || m.changes_due.is_none())
         {
@@ -1132,6 +1149,12 @@ pub fn client_capabilities() -> Value {
         },
         "textDocument": {
             "synchronization": {"dynamicRegistration": false, "willSave": true, "willSaveWaitUntil": false, "didSave": true},
+            "publishDiagnostics": {
+                "relatedInformation": false,
+                "versionSupport": true,
+                "codeDescriptionSupport": false,
+                "tagSupport": {"valueSet": [1, 2]},
+            },
         },
         "window": {
             "showDocument": {"support": true},
@@ -1248,6 +1271,7 @@ fn manage(ed: &mut Editor, sid: ServerId, b: BufferId) {
         language_id: language_id.clone(),
         docver: 0,
         changes_due: None,
+        diagnostics: flymake::Diagnostics::default(),
     });
     let text = buf.text.to_string_lossless();
     ed.lsp.servers.get_mut(&sid).unwrap().managed.push(b);
@@ -1259,6 +1283,7 @@ fn manage(ed: &mut Editor, sid: ServerId, b: BufferId) {
         "textDocument/didOpen",
         json!({"textDocument": {"uri": uri, "languageId": language_id, "version": 0, "text": text}}),
     );
+    flymake::managed(ed, b);
     ed.needs_redisplay = true;
 }
 
@@ -1280,6 +1305,7 @@ pub fn unmanage(ed: &mut Editor, b: BufferId, close: bool) {
             json!({"textDocument": {"uri": m.uri}}),
         );
     }
+    flymake::update_listings(ed);
     ed.needs_redisplay = true;
     // eglot-autoshutdown: the last buffer gone, so is the server.
     if close
@@ -1296,6 +1322,7 @@ pub fn unmanage(ed: &mut Editor, b: BufferId, close: bool) {
 pub fn killed(ed: &mut Editor, b: BufferId) {
     unmanage(ed, b, true);
     ed.lsp.ensure.retain(|&x| x != b);
+    ed.lsp.listings.retain(|&x| x != b);
 }
 
 /// A buffer's file changed (`C-x C-w`) or its mode did: it stops being
@@ -1555,6 +1582,11 @@ fn response(ed: &mut Editor, sid: ServerId, id: Id, result: Result<Value, Respon
 
 fn notification(ed: &mut Editor, sid: ServerId, method: &str, params: Value) {
     match method {
+        "textDocument/publishDiagnostics" => {
+            if let Ok(p) = serde_json::from_value(params) {
+                flymake::published(ed, sid, p);
+            }
+        }
         "window/showMessage" => {
             let p: types::ShowMessageParams = serde_json::from_value(params).unwrap_or_default();
             ed.message(format!("[eglot] {}", p.message));
@@ -1766,6 +1798,8 @@ fn exited(ed: &mut Editor, sid: ServerId, code: Option<i32>, signal: Option<i32>
     for b in managed {
         unmanage(ed, b, false);
     }
+    ed.lsp.unvisited.retain(|_, (s, _)| *s != sid);
+    flymake::update_listings(ed);
     let server = ed.lsp.servers.remove(&sid).unwrap();
     ed.needs_redisplay = true;
     if requested {
@@ -1783,6 +1817,32 @@ fn exited(ed: &mut Editor, sid: ServerId, code: Option<i32>, signal: Option<i32>
         let _ = connect(ed, server.contact, server.root, server.argv);
     } else {
         warn(ed, "Not auto-reconnecting, last one didn’t last long.");
+    }
+}
+
+// ----------------------------------------------------------------
+// For next-error.
+
+/// `next-error` in an eglot buffer: a flymake listing, or a buffer whose
+/// `next-error-function` is `flymake-goto-next-error`.
+pub fn next_error(ed: &mut Editor, b: BufferId, n: i64, reset: bool, select: bool) -> CmdResult {
+    match &ed.buf(b).lsp_listing {
+        Some(Listing::Diagnostics(_)) => flymake::next_error(ed, b, n, reset, select),
+        None => {
+            let cur = ed.current;
+            if b != cur {
+                if let Some(w) = ed.windows_showing(b).first().copied() {
+                    ed.select_window(w);
+                } else {
+                    crate::commands::buffers::switch_to_buffer_in_selected(ed, b);
+                }
+                ed.current = b;
+            }
+            if reset {
+                ed.set_point(0);
+            }
+            flymake::goto_next(ed, n, None, false)
+        }
     }
 }
 

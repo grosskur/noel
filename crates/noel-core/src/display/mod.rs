@@ -49,10 +49,22 @@ pub fn text_area(ed: &Editor, w: WindowId) -> (usize, usize) {
     } else {
         0
     };
+    let margin = margin_width(ed, w);
     (
-        (r.w as usize).saturating_sub(divider).max(1),
+        (r.w as usize).saturating_sub(divider + margin).max(1),
         (r.h as usize).saturating_sub(1 + header).max(1),
     )
+}
+
+/// The width of window `w`'s left margin: flymake's indicators take one
+/// column on a terminal (design §27.5).
+pub fn margin_width(ed: &Editor, w: WindowId) -> usize {
+    if w == ed.mini_window {
+        return 0;
+    }
+    let Some(r) = ed.tree.rect(w) else { return 0 };
+    let m = crate::lsp::flymake::margin_width(ed, ed.win(w).buffer);
+    if (r.w as usize) > m + 2 { m } else { 0 }
 }
 
 /// Makes sure window `w` shows its point, moving the window start the
@@ -221,6 +233,9 @@ pub fn render(ed: &mut Editor) -> Grid {
 /// Draws one window; returns the cursor position if it's selected.
 fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Option<(u16, u16)> {
     let (width, height) = text_area(ed, w);
+    let margin = margin_width(ed, w);
+    // The text starts after the margin.
+    let tx = rect.x + margin as u16;
     let p = params(ed, w, width);
     let selected = w == ed.selected;
     let b = ed.win(w).buffer;
@@ -229,6 +244,12 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
     let rows = layout::rows_from(&ed.buf(b).text, start, height, &p);
     // Faces over ranges of text, lowest priority first.
     let visible = start..rows.last().map_or(start, |r| r.end);
+    // A language server's diagnostics, over the syntax (design §27.5).
+    let diags: Vec<(std::ops::Range<usize>, Face)> =
+        crate::lsp::flymake::faces(ed, b, visible.clone())
+            .into_iter()
+            .map(|(r, f)| (r, ed.faces.face(f)))
+            .collect();
     // Syntax highlighting: sorted, non-overlapping spans, the lowest
     // layer.
     let syntax: Vec<(std::ops::Range<usize>, Face)> = match &ed.buf(b).syntax {
@@ -341,6 +362,23 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
     let colors = ed.buf(b).compilation.as_ref();
     for (i, row) in rows.iter().enumerate() {
         let y = rect.y + header_rows + i as u16;
+        if margin > 0 {
+            let mut style = faces.style("default");
+            let mut text = " ";
+            if !row.continuation
+                && let Some((mark, face)) =
+                    crate::lsp::flymake::margin_mark(ed, b, row.start..row.end)
+            {
+                text = mark;
+                style = faces.style(face);
+            }
+            for k in 0..margin {
+                *grid.cell_mut(rect.x + k as u16, y) = Cell {
+                    text: if k == 0 { text.into() } else { " ".into() },
+                    style,
+                };
+            }
+        }
         for g in &row.glyphs {
             let mut face = match g.kind {
                 GlyphKind::Escape => escape.clone(),
@@ -357,6 +395,11 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
             };
             if let Some(f) = syntax_face(at) {
                 face = f.merge(&face);
+            }
+            for (r, f) in &diags {
+                if r.start <= g.pos && g.pos < r.end.max(r.start + 1) {
+                    face = face.merge(f);
+                }
             }
             for f in hi_at(at, false) {
                 face = face.merge(f);
@@ -385,7 +428,7 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
             }
             let style = faces.to_style(&face);
             for (k, c) in g.cells.iter().enumerate() {
-                let x = rect.x + (g.col + k) as u16;
+                let x = tx + (g.col + k) as u16;
                 if (g.col + k) < width {
                     *grid.cell_mut(x, y) = Cell {
                         text: c.clone(),
@@ -402,12 +445,7 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
             && region_face.extend == Some(true)
         {
             let style = faces.to_style(&region_face);
-            grid.fill(
-                rect.x + row.end_col as u16..rect.x + width as u16,
-                y,
-                " ",
-                style,
-            );
+            grid.fill(tx + row.end_col as u16..tx + width as u16, y, " ", style);
         } else if let Some(eol) = row.eol
             && eol < len
             && row.end_col < width
@@ -426,13 +464,13 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
             if face.extend == Some(true) {
                 // A face that extends fills the rest of the row (`:extend`).
                 grid.fill(
-                    rect.x + row.end_col as u16..rect.x + width as u16,
+                    tx + row.end_col as u16..tx + width as u16,
                     y,
                     " ",
                     faces.to_style(&face),
                 );
             } else if face != Face::default() {
-                let x = rect.x + row.end_col as u16;
+                let x = tx + row.end_col as u16;
                 *grid.cell_mut(x, y) = Cell {
                     text: " ".into(),
                     style: faces.to_style(&face),
@@ -440,34 +478,34 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
             }
         }
         if row.continued && !row.word_wrapped {
-            let x0 = rect.x + row.end_col as u16;
+            let x0 = tx + row.end_col as u16;
             // A wide character that didn't fit leaves continuation glyphs
             // in the gap, as Emacs shows. The end of a long line's layout
             // segment leaves the gap blank.
             if !row.segment_end {
-                for x in x0..rect.x + width as u16 - 1 {
+                for x in x0..tx + width as u16 - 1 {
                     grid.cell_mut(x, y).text = "\\".into();
                 }
             }
-            grid.cell_mut(rect.x + width as u16 - 1, y).text = "\\".into();
+            grid.cell_mut(tx + width as u16 - 1, y).text = "\\".into();
         }
         if row.truncated_right {
-            let x0 = rect.x + row.end_col as u16;
-            for x in x0..rect.x + width as u16 - 1 {
+            let x0 = tx + row.end_col as u16;
+            for x in x0..tx + width as u16 - 1 {
                 grid.cell_mut(x, y).text = "$".into();
             }
-            grid.cell_mut(rect.x + width as u16 - 1, y).text = "$".into();
+            grid.cell_mut(tx + width as u16 - 1, y).text = "$".into();
         }
         // The empty line after a final newline has no text to cut off.
         if row.truncated_left && !(row.start == len && row.glyphs.is_empty()) {
-            grid.cell_mut(rect.x, y).text = "$".into();
+            grid.cell_mut(tx, y).text = "$".into();
         }
         // The overlay arrow: on a terminal, `=>` over the first columns of
         // the current compilation message's line.
         if arrow == Some(row.start) && width >= 2 {
             let style = faces.style("default");
             for (i, c) in ["=", ">"].into_iter().enumerate() {
-                let cell = grid.cell_mut(rect.x + i as u16, y);
+                let cell = grid.cell_mut(tx + i as u16, y);
                 cell.text = c.into();
                 cell.style = style;
             }
@@ -484,7 +522,7 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
             } else {
                 layout::col_in_row(row, pt)
             };
-            cursor = Some((rect.x + col.min(width - 1) as u16, y));
+            cursor = Some((tx + col.min(width - 1) as u16, y));
         }
     }
     let end_visible = end_visible(&rows, len);

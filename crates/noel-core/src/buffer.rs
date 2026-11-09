@@ -55,6 +55,9 @@ pub enum Mode {
     ProcessMenu,
     /// `apropos-mode`, in `*Apropos*`.
     Apropos,
+    /// `flymake-diagnostics-buffer-mode` and
+    /// `flymake-project-diagnostics-mode` (design §27.5).
+    FlymakeDiagnostics,
 }
 
 impl Mode {
@@ -73,6 +76,7 @@ impl Mode {
             Mode::ShellCommand => "Shell",
             Mode::ProcessMenu => "Process Menu",
             Mode::Apropos => "Apropos",
+            Mode::FlymakeDiagnostics => "Flymake diagnostics",
         }
     }
 
@@ -91,6 +95,7 @@ impl Mode {
             Mode::ShellCommand => "shell-command-mode",
             Mode::ProcessMenu => "process-menu-mode",
             Mode::Apropos => "apropos-mode",
+            Mode::FlymakeDiagnostics => "flymake-diagnostics-buffer-mode",
         }
     }
 
@@ -163,6 +168,7 @@ impl Mode {
                 | Mode::Compilation
                 | Mode::ProcessMenu
                 | Mode::Apropos
+                | Mode::FlymakeDiagnostics
         )
     }
 }
@@ -295,6 +301,9 @@ pub struct Buffer {
     pub next_error_follow_line: Option<usize>,
     /// The language server managing the buffer, if one does (design §27).
     pub lsp: Option<crate::lsp::Managed>,
+    /// What a buffer of eglot's shows: a flymake listing's diagnostics
+    /// (design §27.5).
+    pub lsp_listing: Option<crate::lsp::Listing>,
 }
 
 /// The buffers listed in `*Buffer List*`, one per line, and their marks.
@@ -356,6 +365,7 @@ impl Buffer {
             next_error_follow: false,
             next_error_follow_line: None,
             lsp: None,
+            lsp_listing: None,
         }
     }
 

@@ -576,6 +576,17 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     ] {
         bind(km, compilation, k, c);
     }
+    // lisp/progmodes/flymake.el's `flymake-diagnostics-buffer-mode-map`.
+    let flymake = km.create("flymake-diagnostics-buffer-mode-map", Some(special));
+    for (k, c) in [
+        ("RET", "flymake-goto-diagnostic"),
+        ("SPC", "flymake-show-diagnostic"),
+        ("C-o", "flymake-show-diagnostic"),
+        ("n", "next-error-this-buffer-no-select"),
+        ("p", "previous-error-this-buffer-no-select"),
+    ] {
+        bind(km, flymake, k, c);
+    }
     // diff-mode's keys that work in any diff: as they are in a read-only
     // one, and with Meta in any.
     let diff_keys = [
@@ -704,6 +715,7 @@ pub fn mode_map(ed: &Editor, mode: Mode) -> Option<KeymapId> {
         Mode::Completions => "completion-list-mode-map",
         Mode::Apropos => "apropos-mode-map",
         Mode::Compilation => "compilation-mode-map",
+        Mode::FlymakeDiagnostics => "flymake-diagnostics-buffer-mode-map",
         Mode::Lang(l) => {
             use noel_syntax::Lang::*;
             match l {

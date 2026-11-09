@@ -1,0 +1,27 @@
+{
+  "buffer": "other.go",
+  "text": "package sub\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "other.go",
+    "*Flymake diagnostics for `<dir>/'*",
+    "main.go",
+    "*scratch*",
+    "*Messages*",
+    "*EGLOT (<dir-name>/fake-lsp) events*"
+  ],
+  "files": {
+    ".git/HEAD": "ref: refs/heads/main\n",
+    ".git/objects/.keep": "",
+    ".git/refs/.keep": "",
+    "main.go": "package main\n\nfunc main() {\n\tfoo()\n}\n",
+    "sub/other.go": "package sub\n"
+  },
+  "minibuffer": null,
+  "server_text": "package main\n\nfunc main() {\n\tfoo()\n}\n"
+}

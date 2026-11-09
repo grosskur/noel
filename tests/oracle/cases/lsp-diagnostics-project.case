@@ -1,0 +1,24 @@
+# flymake-show-project-diagnostics lists the project's diagnostics, visited or not
+--- file main.go
+<point>package main
+
+func main() {
+	foo()
+}
+--- file sub/other.go
+package sub
+--- file .git/HEAD
+ref: refs/heads/main
+--- file .git/objects/.keep
+<eof>
+--- file .git/refs/.keep
+<eof>
+--- mode go-ts-mode
+--- server
+{"after": {"textDocument/didOpen": [
+   {"method": "textDocument/publishDiagnostics", "params": {"uri": "${uri}", "version": "${version}", "diagnostics": [
+     {"range": {"start": {"line": 3, "character": 1}, "end": {"line": 3, "character": 4}}, "severity": 1, "message": "undefined: foo"}]}},
+   {"method": "textDocument/publishDiagnostics", "params": {"uri": "${file:sub/other.go}", "diagnostics": [
+     {"range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 7}}, "severity": 2, "message": "elsewhere"}]}}]}}
+--- keys
+<wait> M-x flymake-show-project-diagnostics RET C-x o

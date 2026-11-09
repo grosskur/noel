@@ -97,9 +97,14 @@ fn connects_and_opens_the_buffer() {
             "textDocument/didOpen"
         ]
     );
-    // The mode line has eglot's part.
+    // The mode line has eglot's part and flymake's, waiting.
     let screen = h.screen();
-    assert!(screen.contains("(Go)  [eglot:noel"), "{screen}");
+    assert!(
+        screen.contains("(Go Flymake:Wait[0 0])  [eglot:noel"),
+        "{screen}"
+    );
+    // Flymake's margin takes the first column.
+    assert!(screen.starts_with(" package main\n"), "{screen}");
 }
 
 #[test]
@@ -138,6 +143,98 @@ fn changes_wait_for_idleness() {
     let _ = sid;
     assert_eq!(before, 1);
     assert_eq!(documents(&mut h)[uri(&h, "main.go")]["text"], h.text());
+}
+
+fn range(l0: u32, c0: u32, l1: u32, c1: u32) -> Value {
+    json!({"start": {"line": l0, "character": c0}, "end": {"line": l1, "character": c1}})
+}
+
+/// The current buffer's line and column, 1-based line and 0-based
+/// column, as the mode line shows them.
+fn line_col(h: &Harness) -> (usize, usize) {
+    let t = &h.ed.cur().text;
+    let pt = h.point();
+    (t.line_of(pt) + 1, pt - t.bol(pt))
+}
+
+/// A script that reports one error and one warning after each open and
+/// change.
+fn diagnostics_script() -> Value {
+    let publish = json!({"method": "textDocument/publishDiagnostics", "params": {
+    "uri": "${uri}", "version": "${version}", "diagnostics": [
+        {"range": range(3, 1, 3, 4), "severity": 1, "source": "fake", "code": "E1",
+         "message": "undefined: foo\nsecond line"},
+        {"range": range(2, 5, 2, 9), "severity": 2, "message": "shadows"},
+    ]}});
+    json!({
+        "after": {"textDocument/didOpen": [publish], "textDocument/didChange": [publish]},
+    })
+}
+
+#[test]
+fn shows_and_walks_diagnostics() {
+    let mut h = harness(diagnostics_script(), "main.go", GO);
+    connect(&mut h);
+    let screen = h.screen();
+    assert!(screen.contains("(Go Flymake[1 1])"), "{screen}");
+    let lines: Vec<&str> = screen.lines().collect();
+    assert_eq!(lines[2], "!func main() {");
+    assert_eq!(lines[3], "‼        foo(\"é🦀\")");
+    h.type_keys("M-x flymake-goto-next-error RET");
+    assert_eq!(line_col(&h), (3, 5));
+    assert_eq!(h.message().as_deref(), Some("  shadows"));
+    h.type_keys("M-x flymake-goto-next-error RET");
+    assert_eq!(line_col(&h), (4, 1));
+    assert_eq!(h.message().as_deref(), Some("fake [E1]: undefined: foo"));
+    // It wraps around.
+    h.type_keys("M-x flymake-goto-next-error RET");
+    assert_eq!(line_col(&h), (3, 5));
+    // A prefix argument skips notes, and there are none to skip here.
+    h.type_keys("C-u M-x flymake-goto-prev-error RET");
+    assert_eq!(line_col(&h), (4, 1));
+}
+
+#[test]
+fn diagnostics_move_with_edits_and_drop_old_versions() {
+    let mut h = harness(diagnostics_script(), "main.go", GO);
+    connect(&mut h);
+    // A line inserted above moves them down before the server answers.
+    h.type_keys("M-< RET");
+    let cur = h.ed.current;
+    let d = noel_core::lsp::flymake::diagnostics(&mut h.ed, cur);
+    let t = &h.ed.cur().text;
+    assert_eq!(t.line_of(d[0].range.start), 3);
+    sync(&mut h);
+    let cur = h.ed.current;
+    let d = noel_core::lsp::flymake::diagnostics(&mut h.ed, cur);
+    // The server's new report, for the version it was told of, takes
+    // their place: it doesn't know of the new line, so they move up.
+    let t = &h.ed.cur().text;
+    assert_eq!(t.line_of(d[0].range.start), 2);
+}
+
+#[test]
+fn lists_diagnostics_and_reaches_them_with_next_error() {
+    let mut h = harness(diagnostics_script(), "main.go", GO);
+    connect(&mut h);
+    h.type_keys("M-x flymake-show-buffer-diagnostics RET");
+    let lb =
+        h.ed.find_buffer("*Flymake diagnostics for `main.go'*")
+            .expect("a listing");
+    // flymake's columns; the batch oracle can't see the header line.
+    assert_eq!(
+        h.ed.buf(lb).contents(),
+        "   3   5 warning -      -    shadows\n   4   1 error   fake   E1   undefined: foo\n"
+    );
+    assert_eq!(
+        h.ed.buf(lb).header_line.as_deref(),
+        Some("Line Col Type    Origin Code Message")
+    );
+    h.type_keys("M-g n");
+    assert_eq!(h.ed.cur().name, "main.go");
+    assert_eq!(line_col(&h), (3, 5));
+    h.type_keys("M-g n");
+    assert_eq!(line_col(&h), (4, 1));
 }
 
 #[test]
@@ -381,6 +478,34 @@ fn asks_for_a_program_when_none_is_found() {
     );
 }
 
+#[test]
+fn lists_a_projects_diagnostics() {
+    let publish_other = json!({"method": "textDocument/publishDiagnostics", "params": {
+        "uri": "${file:other.go}", "diagnostics": [{"range": range(0, 0, 0, 7), "severity": 2, "message": "elsewhere"}]}});
+    let script = json!({"after": {"textDocument/didOpen": [publish_other]}});
+    let mut h = harness(script, "main.go", GO);
+    std::fs::write(h.dir.path().join("other.go"), "package main\n").unwrap();
+    connect(&mut h);
+    h.type_keys("M-x flymake-show-project-diagnostics RET");
+    // The root is abbreviated, the test's home being its directory.
+    let lb =
+        h.ed.find_buffer("*Flymake diagnostics for `~/'*")
+            .expect("project listing");
+    // A file nobody visits has its column counted from 1, as eglot
+    // keeps it; columns with no values are left out.
+    assert_eq!(
+        h.ed.buf(lb).contents(),
+        "other.go           1   1 warning elsewhere\n"
+    );
+    assert_eq!(
+        h.ed.buf(lb).header_line.as_deref(),
+        Some("File            Line Col Type    Message")
+    );
+    // Going to it visits the file.
+    h.type_keys("C-x o RET");
+    assert_eq!(h.ed.cur().name, "other.go");
+}
+
 /// Headless: in the batch oracle, the case's mode isn't the one
 /// `set-auto-mode` chose, so `C-x C-w` runs it again and eglot opens the
 /// new name before its own hook can close the old one. In a session the
@@ -404,6 +529,8 @@ fn the_other_commands() {
         "responses": {
             "textDocument/hover": {"$error": {"code": -32603, "message": "boom"}},
         },
+        "after": {"textDocument/didOpen": [{"method": "textDocument/publishDiagnostics", "params": {
+            "uri": "${uri}", "diagnostics": [{"range": range(3, 1, 3, 4), "message": "x"}]}}]},
     });
     let h = harness(script, "main.go", GO).file("other.go", "package main\n");
     let mut h = h;
@@ -448,6 +575,11 @@ fn the_other_commands() {
             .0
             .contains("/error")
     );
+    // SPC in a listing shows the diagnostic, keeping the listing.
+    h.type_keys("M-x flymake-show-buffer-diagnostics RET C-x o SPC");
+    assert!(h.ed.cur().name.starts_with("*Flymake diagnostics"));
+    h.type_keys("C-x 1");
+    h.ed.current = h.ed.win(h.ed.selected).buffer;
     h.type_keys("M-x eglot-shutdown-all RET");
     assert!(h.ed.lsp.servers.is_empty());
 }

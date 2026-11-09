@@ -1,0 +1,15 @@
+# flymake-goto-next-error walks the diagnostics in order and wraps around
+--- file main.go
+<point>package main
+
+func main() {
+	foo()
+}
+--- mode go-ts-mode
+--- server
+{"after": {"textDocument/didOpen": [{"method": "textDocument/publishDiagnostics", "params": {
+   "uri": "${uri}", "version": "${version}", "diagnostics": [
+   {"range": {"start": {"line": 2, "character": 5}, "end": {"line": 2, "character": 9}}, "severity": 2, "message": "shadows"},
+   {"range": {"start": {"line": 3, "character": 1}, "end": {"line": 3, "character": 4}}, "severity": 1, "source": "compiler", "code": "E1", "message": "undefined: foo\nsecond line"}]}}]}}
+--- keys
+<wait> M-x flymake-goto-next-error RET M-x flymake-goto-next-error RET M-x flymake-goto-next-error RET

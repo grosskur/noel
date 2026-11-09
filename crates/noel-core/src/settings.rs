@@ -475,6 +475,8 @@ define_settings! {
         "Whether visiting a file starts an LSP server for it, as `eglot-ensure' in the mode's hook does.";
     EglotServerProgram: "eglot-server-program", Kind::StrList, PerBuffer, Value::StrList(Vec::new()),
         "The LSP server program and its arguments for the language, in place of the ones `eglot-server-programs' has for it.";
+    NextErrorFunction: "next-error-function", Kind::Enum(&["nil", "flymake-goto-next-error"]), PerBuffer, Value::Sym("nil".into()),
+        "What `next-error' does in the buffer: nil uses a buffer of error messages; `flymake-goto-next-error' moves through the buffer's diagnostics.";
     EglotSyncConnect: "eglot-sync-connect", Kind::Seconds, Global, Value::Int(3000),
         "Seconds starting an LSP server waits for it before going on in the background.";
     EglotConnectTimeout: "eglot-connect-timeout", Kind::Seconds, Global, Value::Int(30_000),
@@ -497,11 +499,18 @@ define_settings! {
         "What LSP management leaves alone: \"flymake\", \"eldoc\", \"xref\", \"imenu\", \"refactor\".";
     JsonrpcDefaultRequestTimeout: "jsonrpc-default-request-timeout", Kind::Seconds, Global, Value::Int(10_000),
         "Seconds before an LSP request a command waits for gives up.";
+    FlymakeIndicatorType: "flymake-indicator-type", Kind::Enum(&["auto", "margins", "fringes", "nil"]), Global, Value::Sym("auto".into()),
+        "How lines with diagnostics are marked: on a terminal, `auto' and `margins' use the left margin; nil doesn't mark them.";
+    FlymakeWrapAround: "flymake-wrap-around", Kind::Bool, Global, Value::Bool(true),
+        "Whether moving to the next diagnostic goes on from the start after the last.";
+    FlymakeSuppressZeroCounters: "flymake-suppress-zero-counters", Kind::Enum(&[":warning", ":error", ":note", "t", "nil"]), Global, Value::Sym(":warning".into()),
+        "Which zero counts the mode line leaves out: those below the severity named, all (t) or none (nil).";
 }
 
 typed! {
     EglotEnsure => bool,
     EglotServerProgram => Vec<String>,
+    NextErrorFunction => String,
     EglotSyncConnect => i64,
     EglotConnectTimeout => i64,
     EglotAutoreconnect => i64,
@@ -513,6 +522,9 @@ typed! {
     EglotAdvertiseCancellation => bool,
     EglotStayOutOf => Vec<String>,
     JsonrpcDefaultRequestTimeout => i64,
+    FlymakeIndicatorType => String,
+    FlymakeWrapAround => bool,
+    FlymakeSuppressZeroCounters => String,
 }
 
 typed! {
