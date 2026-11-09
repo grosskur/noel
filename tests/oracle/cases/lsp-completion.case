@@ -1,0 +1,14 @@
+# C-M-i inserts the one completion the server offers that matches
+--- file main.go
+package main
+
+func main() {
+	fo<point>
+}
+--- mode go-ts-mode
+--- server
+{"capabilities": {"completionProvider": {}},
+ "responses": {"textDocument/completion": {"isIncomplete": false, "items": [
+   {"label": "fooBar", "kind": 3}, {"label": "other", "kind": 6}]}}}
+--- keys
+C-M-i

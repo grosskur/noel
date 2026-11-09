@@ -1,0 +1,15 @@
+# A completion's text edit replaces what it says, and its additional edits apply too
+--- file main.go
+package main
+
+func main() {
+	foo<point>
+}
+--- mode go-ts-mode
+--- server
+{"capabilities": {"completionProvider": {}},
+ "responses": {"textDocument/completion": [
+   {"label": "Println", "filterText": "foo", "textEdit": {"range": {"start": {"line": 3, "character": 1}, "end": {"line": 3, "character": 4}}, "newText": "fmt.Println"},
+    "additionalTextEdits": [{"range": {"start": {"line": 1, "character": 0}, "end": {"line": 1, "character": 0}}, "newText": "import \"fmt\"\n"}]}]}}
+--- keys
+C-M-i

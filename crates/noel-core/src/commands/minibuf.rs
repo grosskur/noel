@@ -192,16 +192,39 @@ pub fn next_history_element(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 }
 
 pub fn minibuffer_next_completion(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    if ed.mini.is_none() && crate::lsp::capf::in_region(ed) {
+        crate::lsp::capf::move_selection(ed, arg.count());
+        return Ok(());
+    }
     ed.minibuffer_move_completion(arg.count());
     Ok(())
 }
 
 pub fn minibuffer_previous_completion(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    if ed.mini.is_none() && crate::lsp::capf::in_region(ed) {
+        crate::lsp::capf::move_selection(ed, -arg.count());
+        return Ok(());
+    }
     ed.minibuffer_move_completion(-arg.count());
     Ok(())
 }
 
-pub fn minibuffer_choose_completion(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+pub fn minibuffer_choose_completion(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    if ed.mini.is_none() && crate::lsp::capf::in_region(ed) {
+        // completion-in-region-mode's RET chooses only a selected
+        // candidate; otherwise it is RET as it was.
+        if !crate::lsp::capf::choose_selected(ed)? {
+            crate::lsp::capf::hide(ed);
+            if ed.last_input
+                == Some(crate::editor::Input::Key(crate::key::Key::plain(
+                    crate::key::KeyCode::Ret,
+                )))
+            {
+                return crate::commands::edit::newline_cmd(ed, arg);
+            }
+        }
+        return Ok(());
+    }
     if !ed.choose_selected_completion() {
         ed.exit_minibuffer();
     }
@@ -290,6 +313,12 @@ pub fn choose_completion(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let b = ed.cur();
     let pt = b.point();
     let text = b.contents();
+    if ed.mini.is_none() && ed.lsp.capf.is_some() {
+        // Completion in a buffer (design §27.7).
+        let line_start = text[..pt].rfind('\n').map_or(0, |i| i + 1);
+        let line_end = text[pt..].find('\n').map_or(text.len(), |i| pt + i);
+        return crate::lsp::capf::choose_at(ed, &text[line_start..line_end], pt - line_start);
+    }
     let Some(cands) = ed.mini.as_ref().map(|m| m.candidates.clone()) else {
         return Ok(());
     };

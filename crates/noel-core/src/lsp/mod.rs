@@ -12,8 +12,9 @@
 //! hasn't been told of ([`noel_text::Text::track_lsp_changes`]), which go
 //! out `eglot-send-changes-idle-time` after the last one, or before any
 //! request. The features eglot drives live in the submodules: xref,
-//! flymake, eldoc, refactoring and formatting.
+//! flymake, eldoc, completion at point, refactoring and formatting.
 
+pub mod capf;
 pub mod eldoc;
 pub mod flymake;
 pub mod programs;
@@ -185,6 +186,8 @@ pub struct Servers {
     reconnecting: Option<(BufferId, BufferId)>,
     /// eldoc's timer and what it shows (design §27.6).
     pub eldoc: eldoc::Eldoc,
+    /// The completion at point in progress (design §27.7).
+    pub capf: Option<capf::Session>,
     /// Where xref jumped from (design §27.4).
     pub xref_history: xref::History,
 }
@@ -215,6 +218,7 @@ impl Servers {
             listings: Vec::new(),
             reconnecting: None,
             eldoc: eldoc::Eldoc::default(),
+            capf: None,
             xref_history: xref::History::default(),
         }
     }
@@ -1170,6 +1174,18 @@ pub fn client_capabilities() -> Value {
         },
         "textDocument": {
             "synchronization": {"dynamicRegistration": false, "willSave": true, "willSaveWaitUntil": true, "didSave": true},
+            "completion": {
+                "dynamicRegistration": false,
+                "completionItem": {
+                    "snippetSupport": false,
+                    "deprecatedSupport": true,
+                    "documentationFormat": ["markdown", "plaintext"],
+                    "resolveSupport": {"properties": ["documentation", "details", "additionalTextEdits"]},
+                    "tagSupport": {"valueSet": [1]},
+                    "insertReplaceSupport": true,
+                },
+                "contextSupport": true,
+            },
             "hover": {"dynamicRegistration": false, "contentFormat": ["markdown", "plaintext"]},
             "signatureHelp": {
                 "dynamicRegistration": false,
@@ -1411,6 +1427,7 @@ pub fn post_command(ed: &mut Editor) {
         refactor::after_self_insert(ed, c);
     }
     eldoc::post_command(ed);
+    capf::post_command(ed);
 }
 
 /// Sends the changes buffer `b` has kept (`didChange`).

@@ -1,0 +1,14 @@
+# C-M-i lists the completions that match, flexibly, in *Completions*
+--- file main.go
+package main
+
+func main() {
+	fB<point>
+}
+--- mode go-ts-mode
+--- server
+{"capabilities": {"completionProvider": {}},
+ "responses": {"textDocument/completion": {"isIncomplete": false, "items": [
+   {"label": "fooBar", "kind": 3, "detail": "func()"}, {"label": "fooBaz", "kind": 6}, {"label": "other"}]}}}
+--- keys
+C-M-i

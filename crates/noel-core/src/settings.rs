@@ -495,6 +495,8 @@ define_settings! {
         "LSP server capabilities not to use, by name (\"inlayHintProvider\").";
     EglotReportProgress: "eglot-report-progress", Kind::Enum(&["t", "messages", "nil"]), Global, Value::Sym("t".into()),
         "How LSP servers' progress shows: in the mode line (t), as messages, or not at all (nil).";
+    EglotCompletionReplaceSemantics: "eglot-completion-replace-semantics", Kind::Bool, Global, Value::Bool(true),
+        "Whether a completion replaces the whole symbol at point, rather than only the text before point.";
     EglotAdvertiseCancellation: "eglot-advertise-cancellation", Kind::Bool, Global, Value::Bool(true),
         "Whether LSP servers are told of requests given up on.";
     EglotStayOutOf: "eglot-stay-out-of", Kind::StrList, Global, Value::StrList(Vec::new()),
@@ -528,6 +530,7 @@ typed! {
     EglotExtendToXref => bool,
     EglotIgnoredServerCapabilities => Vec<String>,
     EglotReportProgress => String,
+    EglotCompletionReplaceSemantics => bool,
     EglotAdvertiseCancellation => bool,
     EglotStayOutOf => Vec<String>,
     JsonrpcDefaultRequestTimeout => i64,

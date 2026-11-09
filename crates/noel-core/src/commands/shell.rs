@@ -131,7 +131,10 @@ const QUOTED: &[char] = &[
 /// file name. A unique completion gets a space after it (or nothing after
 /// a directory's `/`), and when completion can't go further the
 /// candidates are shown in `*Completions*`.
-pub fn completion_at_point(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+pub fn completion_at_point(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    if ed.mini.is_none() && crate::lsp::managing(ed, ed.current).is_some() {
+        return crate::lsp::capf::complete_symbol(ed, arg);
+    }
     if ed.mini.as_ref().and_then(|m| m.history) != Some(HistKind::Shell) {
         return Ok(());
     }

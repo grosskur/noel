@@ -27,6 +27,10 @@ run *args:
 test:
     cargo test --workspace
 
+# Check the LSP client against the real servers installed (design §27.12).
+lsp-smoke:
+    cargo test -p noel-core --test lsp -- --ignored smoke --nocapture
+
 # Format all code. `just fmt --check` checks without changing files.
 fmt *args:
     cargo fmt --all "$@"

@@ -84,6 +84,7 @@ pub fn register_all(c: &mut Commands) {
         crate::lsp::flymake::commands(),
         crate::lsp::eldoc::commands(),
         crate::lsp::refactor::commands(),
+        crate::lsp::capf::commands(),
         aliases(),
     ] {
         for spec in group {

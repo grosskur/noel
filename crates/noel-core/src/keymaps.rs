@@ -211,6 +211,8 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("M-g .", "xref-find-by-kind"),
         ("M-g M-.", "xref-find-by-kind"),
         ("C-x 4 .", "xref-find-definitions-other-window"),
+        // lisp/bindings.el: `(define-key esc-map "\t" 'complete-symbol)'.
+        ("C-M-i", "complete-symbol"),
         ("C-x `", "next-error"),
         ("M-g p", "previous-error"),
         ("M-g M-p", "previous-error"),
@@ -613,6 +615,18 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     ] {
         bind(km, flymake, k, c);
     }
+    // lisp/minibuffer.el's `completion-in-region-mode-map`; its RET
+    // chooses only a selected candidate.
+    let cir = km.create("completion-in-region-mode-map", None);
+    for (k, c) in [
+        ("TAB", "completion-at-point"),
+        ("M-<up>", "minibuffer-previous-completion"),
+        ("M-<down>", "minibuffer-next-completion"),
+        ("M-RET", "minibuffer-choose-completion"),
+        ("RET", "minibuffer-choose-completion"),
+    ] {
+        bind(km, cir, k, c);
+    }
     // diff-mode's keys that work in any diff: as they are in a read-only
     // one, and with Meta in any.
     let diff_keys = [
@@ -713,10 +727,19 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     global
 }
 
-/// The keymaps of the minor modes buffer `b` has on: hi-lock-mode's,
-/// and diff-mode's keys in a read-only diff (`diff-mode-read-only`).
+/// The keymaps of the minor modes buffer `b` has on:
+/// completion-in-region-mode's, hi-lock-mode's, and diff-mode's keys in
+/// a read-only diff (`diff-mode-read-only`).
 pub fn minor_mode_maps(ed: &Editor, b: BufferId) -> Vec<KeymapId> {
     let mut maps = Vec::new();
+    if ed
+        .lsp
+        .capf
+        .as_ref()
+        .is_some_and(|s| s.in_region && s.buffer == b)
+    {
+        maps.extend(ed.keymaps.by_name("completion-in-region-mode-map"));
+    }
     if ed.buf(b).hi_lock.mode {
         maps.extend(ed.keymaps.by_name("hi-lock-map"));
     }

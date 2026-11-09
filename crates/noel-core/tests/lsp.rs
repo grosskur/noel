@@ -350,6 +350,53 @@ fn eldoc_shows_hover_and_signature() {
 }
 
 #[test]
+fn completes_at_point() {
+    let script = json!({
+        "capabilities": {"completionProvider": {}},
+        "responses": {"textDocument/completion": {"isIncomplete": false, "items": [
+            {"label": "fooBar", "kind": 3, "detail": "func()"},
+            {"label": "fooBaz", "kind": 6},
+            {"label": "other"},
+        ]}},
+    });
+    let mut h = harness(script, "main.go", GO);
+    connect(&mut h);
+    // `fb` matches two by eglot's flex style: they are listed.
+    h.type_keys("C-n C-n C-n C-e RET f B C-M-i");
+    let cb = h.ed.find_buffer("*Completions*").expect("*Completions*");
+    let text = h.ed.buf(cb).contents();
+    assert!(text.contains("fooBar func()"), "{text}");
+    assert!(text.contains("fooBaz Variable"), "{text}");
+    assert!(!text.contains("other"), "{text}");
+    // M-<down> selects one, RET takes it.
+    h.type_keys("M-<down> M-<down> RET");
+    assert!(h.text().contains("\n\tfooBaz\n}"), "{}", h.text());
+    // A unique one is inserted at once.
+    h.type_keys("RET o t C-M-i");
+    assert!(h.text().contains("\n\tfooBaz\n\tother\n}"), "{}", h.text());
+    sync(&mut h);
+    assert_eq!(documents(&mut h)[uri(&h, "main.go")]["text"], h.text());
+}
+
+#[test]
+fn completion_applies_text_edits() {
+    let script = json!({
+        "capabilities": {"completionProvider": {}},
+        "responses": {"textDocument/completion": [
+            {"label": "Println", "filterText": "foo", "textEdit": {"range": range(3, 1, 3, 4), "newText": "fmt.Println"},
+             "additionalTextEdits": [{"range": range(1, 0, 1, 0), "newText": "import \"fmt\"\n"}]},
+        ]},
+    });
+    let mut h = harness(script, "main.go", GO);
+    connect(&mut h);
+    h.type_keys("C-n C-n C-n C-f C-f C-f C-f C-M-i");
+    assert_eq!(
+        h.text(),
+        "package main\nimport \"fmt\"\n\nfunc main() {\n\tfmt.Println(\"é🦀\")\n}\n"
+    );
+}
+
+#[test]
 fn renames_across_files() {
     let script = json!({
         "capabilities": {"renameProvider": true},
@@ -897,4 +944,62 @@ fn the_other_commands() {
     assert!(h.text().contains("\n  foo("), "{}", h.text());
     h.type_keys("M-x eglot-shutdown-all RET");
     assert!(h.ed.lsp.servers.is_empty());
+}
+
+/// Against a real rust-analyzer, if installed: `just lsp-smoke`. It
+/// indexes the project first, which takes a while, so this asks until it
+/// answers.
+#[test]
+#[ignore]
+fn smoke_rust_analyzer() {
+    // rustup's proxy is on PATH even without the component.
+    let runs = std::process::Command::new("rust-analyzer")
+        .arg("--version")
+        .output()
+        .is_ok_and(|o| o.status.success());
+    if !runs {
+        eprintln!("rust-analyzer can't run here; skipped");
+        return;
+    }
+    let h = Harness::new()
+        .file("Cargo.toml", "[package]\nname = \"smoke\"\nversion = \"0.1.0\"\nedition = \"2021\"\n")
+        .file("src/main.rs", "fn helper() -> u32 {\n    1\n}\n\nfn main() {\n    let x = helper();\n    println!(\"{x}\");\n    undefined_thing();\n}\n");
+    let mut h = h;
+    std::fs::create_dir(h.dir.path().join(".git")).unwrap();
+    h.type_keys("C-x C-f src/main.rs RET");
+    h.type_keys("M-x eglot RET");
+    sync(&mut h);
+    assert!(h.ed.cur().lsp.is_some(), "{:?}", h.message());
+    // M-. on `helper` in main, once the server can answer.
+    let mut found = false;
+    for _ in 0..60 {
+        h.type_keys("M-< C-n C-n C-n C-n C-n C-e C-b C-b C-b C-b C-b M-.");
+        if line_col(&h).0 == 1 {
+            found = true;
+            break;
+        }
+        std::thread::sleep(Duration::from_secs(1));
+        sync(&mut h);
+    }
+    assert!(found, "M-. never went to the definition: {:?}", h.message());
+    // The undefined call is diagnosed.
+    let mut diagnosed = false;
+    for _ in 0..60 {
+        sync(&mut h);
+        let cur = h.ed.current;
+        let d = noel_core::lsp::flymake::diagnostics(&mut h.ed, cur);
+        if d.iter()
+            .any(|x| x.message.contains("undefined_thing") || x.message.contains("cannot find"))
+        {
+            diagnosed = true;
+            break;
+        }
+        std::thread::sleep(Duration::from_secs(1));
+    }
+    assert!(diagnosed, "no diagnostic for the undefined call");
+    // Completion offers `helper`.
+    h.type_keys("M-> C-p C-p C-e RET h e l C-M-i");
+    sync(&mut h);
+    assert!(h.text().contains("\n    helper"), "{}", h.text());
+    h.type_keys("M-x eglot-shutdown RET");
 }
