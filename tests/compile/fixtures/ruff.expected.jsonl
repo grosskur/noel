@@ -1,0 +1,66 @@
+{"text":"F401 [*] `os` imported but unused","messages":[{"range":[0,33],"rule":"ruff","type":2,"file":"pkg/app.py","dir":null,"line":1,"col":8,"end_line":null,"end_col":null}],"faces":[[0,33,["underline"]]]}
+{"text":" --> pkg/app.py:1:8","messages":[{"range":[0,19],"rule":"ruff","type":2,"file":"pkg/app.py","dir":null,"line":1,"col":8,"end_line":null,"end_col":null}],"faces":[[0,5,["underline"]],[5,15,["compilation-error","underline"]],[15,16,["underline"]],[16,17,["compilation-line-number","underline"]],[17,18,["underline"]],[18,19,["compilation-column-number","underline"]]]}
+{"text":"  |","messages":[],"faces":[]}
+{"text":"1 | import os","messages":[],"faces":[]}
+{"text":"  |        ^^","messages":[],"faces":[]}
+{"text":"2 | import sys","messages":[],"faces":[]}
+{"text":"  |","messages":[],"faces":[]}
+{"text":"help: Remove unused import: `os`","messages":[],"faces":[[0,4,["font-lock-function-name-face"]]]}
+{"text":"  |","messages":[],"faces":[]}
+{"text":"  - import os","messages":[],"faces":[]}
+{"text":"1 | import sys","messages":[],"faces":[]}
+{"text":"  |","messages":[],"faces":[]}
+{"text":"","messages":[],"faces":[]}
+{"text":"F401 [*] `sys` imported but unused","messages":[{"range":[0,34],"rule":"ruff","type":2,"file":"pkg/app.py","dir":null,"line":2,"col":8,"end_line":null,"end_col":null}],"faces":[[0,34,["underline"]]]}
+{"text":" --> pkg/app.py:2:8","messages":[{"range":[0,19],"rule":"ruff","type":2,"file":"pkg/app.py","dir":null,"line":2,"col":8,"end_line":null,"end_col":null}],"faces":[[0,5,["underline"]],[5,15,["compilation-error","underline"]],[15,16,["underline"]],[16,17,["compilation-line-number","underline"]],[17,18,["underline"]],[18,19,["compilation-column-number","underline"]]]}
+{"text":"  |","messages":[],"faces":[]}
+{"text":"1 | import os","messages":[],"faces":[]}
+{"text":"2 | import sys","messages":[],"faces":[]}
+{"text":"  |        ^^^","messages":[],"faces":[]}
+{"text":"help: Remove unused import: `sys`","messages":[],"faces":[[0,4,["font-lock-function-name-face"]]]}
+{"text":"  |","messages":[],"faces":[]}
+{"text":"1 | import os","messages":[],"faces":[]}
+{"text":"  - import sys","messages":[],"faces":[]}
+{"text":"2 |","messages":[],"faces":[]}
+{"text":"  |","messages":[],"faces":[]}
+{"text":"","messages":[],"faces":[]}
+{"text":"F841 Local variable `y` is assigned to but never used","messages":[{"range":[0,53],"rule":"ruff","type":2,"file":"pkg/app.py","dir":null,"line":6,"col":5,"end_line":null,"end_col":null}],"faces":[[0,53,["underline"]]]}
+{"text":" --> pkg/app.py:6:5","messages":[{"range":[0,19],"rule":"ruff","type":2,"file":"pkg/app.py","dir":null,"line":6,"col":5,"end_line":null,"end_col":null}],"faces":[[0,5,["underline"]],[5,15,["compilation-error","underline"]],[15,16,["underline"]],[16,17,["compilation-line-number","underline"]],[17,18,["underline"]],[18,19,["compilation-column-number","underline"]]]}
+{"text":"  |","messages":[],"faces":[]}
+{"text":"5 | def f(x):","messages":[],"faces":[]}
+{"text":"6 |     y = 1","messages":[],"faces":[]}
+{"text":"  |     ^","messages":[],"faces":[]}
+{"text":"7 |     return x == None","messages":[],"faces":[]}
+{"text":"  |","messages":[],"faces":[]}
+{"text":"help: Remove assignment to unused variable `y`","messages":[],"faces":[[0,4,["font-lock-function-name-face"]]]}
+{"text":"  |","messages":[],"faces":[]}
+{"text":"5 | def f(x):","messages":[],"faces":[]}
+{"text":"  -     y = 1","messages":[],"faces":[]}
+{"text":"6 |     return x == None","messages":[],"faces":[]}
+{"text":"  |","messages":[],"faces":[]}
+{"text":"note: This is an unsafe fix and may change runtime behavior","messages":[],"faces":[[0,4,["font-lock-function-name-face"]]]}
+{"text":"","messages":[],"faces":[]}
+{"text":"F821 Undefined name `undefined_name`","messages":[{"range":[0,36],"rule":"ruff","type":2,"file":"pkg/app.py","dir":null,"line":10,"col":7,"end_line":null,"end_col":null}],"faces":[[0,36,["underline"]]]}
+{"text":"  --> pkg/app.py:10:7","messages":[{"range":[0,21],"rule":"ruff","type":2,"file":"pkg/app.py","dir":null,"line":10,"col":7,"end_line":null,"end_col":null}],"faces":[[0,6,["underline"]],[6,16,["compilation-error","underline"]],[16,17,["underline"]],[17,19,["compilation-line-number","underline"]],[19,20,["underline"]],[20,21,["compilation-column-number","underline"]]]}
+{"text":"   |","messages":[],"faces":[]}
+{"text":"10 | print(undefined_name)","messages":[],"faces":[]}
+{"text":"   |       ^^^^^^^^^^^^^^","messages":[],"faces":[]}
+{"text":"","messages":[],"faces":[]}
+{"text":"invalid-syntax: Expected a parameter or the end of the parameter list","messages":[{"range":[0,69],"rule":"ruff","type":2,"file":"pkg/broken.py","dir":null,"line":1,"col":7,"end_line":null,"end_col":null}],"faces":[[0,69,["underline"]]]}
+{"text":" --> pkg/broken.py:1:7","messages":[{"range":[0,22],"rule":"ruff","type":2,"file":"pkg/broken.py","dir":null,"line":1,"col":7,"end_line":null,"end_col":null}],"faces":[[0,5,["underline"]],[5,18,["compilation-error","underline"]],[18,19,["underline"]],[19,20,["compilation-line-number","underline"]],[20,21,["underline"]],[21,22,["compilation-column-number","underline"]]]}
+{"text":"  |","messages":[],"faces":[]}
+{"text":"1 | def g(:","messages":[],"faces":[]}
+{"text":"  |       ^","messages":[],"faces":[]}
+{"text":"2 |     pass","messages":[],"faces":[]}
+{"text":"  |","messages":[],"faces":[]}
+{"text":"","messages":[],"faces":[]}
+{"text":"invalid-syntax: Expected `)`, found newline","messages":[{"range":[0,43],"rule":"ruff","type":2,"file":"pkg/broken.py","dir":null,"line":1,"col":8,"end_line":null,"end_col":null}],"faces":[[0,43,["underline"]]]}
+{"text":" --> pkg/broken.py:1:8","messages":[{"range":[0,22],"rule":"ruff","type":2,"file":"pkg/broken.py","dir":null,"line":1,"col":8,"end_line":null,"end_col":null}],"faces":[[0,5,["underline"]],[5,18,["compilation-error","underline"]],[18,19,["underline"]],[19,20,["compilation-line-number","underline"]],[20,21,["underline"]],[21,22,["compilation-column-number","underline"]]]}
+{"text":"  |","messages":[],"faces":[]}
+{"text":"1 | def g(:","messages":[],"faces":[]}
+{"text":"  |        ^","messages":[],"faces":[]}
+{"text":"2 |     pass","messages":[],"faces":[]}
+{"text":"  |","messages":[],"faces":[]}
+{"text":"","messages":[],"faces":[]}
+{"text":"Found 6 errors.","messages":[],"faces":[]}
+{"text":"[*] 2 fixable with `--fix` (1 unsafe fix available with `--fix --unsafe-fixes`).","messages":[],"faces":[]}

@@ -4,8 +4,9 @@
 ;;
 ;; A FILE NAME.txt is a fixture: tool output after leading lines starting
 ;; with ";;" that describe it. The output goes into a buffer in
-;; `compilation-mode', with the rules of the author's rust-mode added (see
-;; below), which parses and fontifies it, and NAME.expected.jsonl gets one
+;; `compilation-mode', with the oracle Emacs's own rules, which the author's
+;; Emacs has (see below), which parses and fontifies it, and
+;; NAME.expected.jsonl gets one
 ;; JSON object per line:
 ;;
 ;;   {"text": LINE,
@@ -40,12 +41,10 @@
 (require 'ansi-color)
 (require 'json)
 
-;; The author's init.el autoloads rust-mode, which loads rust-compile.el,
-;; whose rules for rustc and cargo output (`-->' lines, panics) go at the
-;; front of `compilation-error-regexp-alist', before the oracle Emacs's
-;; own `rust' and `rust-panic' rules. Design §18 wants them, so the
-;; fixtures are recorded with them.
-(load (expand-file-name "~/.emacs.d/lisp/rust-mode/rust-compile.el") nil t)
+;; The author's current config has no rust-mode, whose rust-compile.el
+;; put its own rules for rustc and cargo output first in
+;; `compilation-error-regexp-alist'; the oracle Emacs's own `rust' and
+;; `rust-panic' rules read that output instead.
 
 (defun noel-compile--face-list (face)
   "FACE, a face property value, as a list of JSON-ready face entries."

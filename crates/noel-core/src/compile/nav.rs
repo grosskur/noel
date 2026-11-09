@@ -639,11 +639,59 @@ pub fn parse_new_lines(ed: &mut Editor, b: BufferId) {
         }
         let text = t.slice_string(pos..eol);
         let line = c.parser.line(&text);
+        // A message over two lines, found on its second: the first gets
+        // its faces again, and the message starts there.
+        if let Some(rev) = line.revise {
+            let mut start = pos;
+            for _ in 0..rev.back {
+                start = t.bol(start.saturating_sub(1));
+            }
+            let end = t.eol(start);
+            while buf.props.last().is_some_and(|(r, _)| r.start >= start) {
+                buf.props.pop();
+            }
+            for (r, faces) in rev.spans {
+                buf.props
+                    .push((start + r.start..start + r.end, faces.into_iter().collect()));
+            }
+            let m = rev.message;
+            let rest = line
+                .messages
+                .iter()
+                .find(|m| m.continues)
+                .map_or(end, |m| pos + m.range.end);
+            c.counts[2 - m.severity.level() as usize] += 1;
+            if c.auto_jump && i64::from(m.severity.level()) >= threshold {
+                c.auto_jump = false;
+                jump = Some(start);
+            }
+            let mut dirs: Vec<PathBuf> = m.dir.iter().map(|d| c.dir.join(d)).collect();
+            for d in c.parser.directories().iter().rev() {
+                let d = c.dir.join(d);
+                if !dirs.contains(&d) {
+                    dirs.push(d);
+                }
+            }
+            dirs.push(c.dir.clone());
+            c.messages.push(CompileMsg {
+                span: start..end,
+                pos: start + m.range.start,
+                end: rest,
+                severity: m.severity,
+                rule: m.rule,
+                file: m.file,
+                dirs,
+                line: m.line,
+                col: m.column,
+                end_line: m.end_line,
+                end_col: m.end_column,
+            });
+        }
         for (r, faces) in line.spans {
             buf.props
                 .push((pos + r.start..pos + r.end, faces.into_iter().collect()));
         }
-        for m in line.messages {
+        for m in line.messages.into_iter().filter(|m| !m.continues) {
             c.counts[2 - m.severity.level() as usize] += 1;
             if c.auto_jump && i64::from(m.severity.level()) >= threshold {
                 c.auto_jump = false;

@@ -1,0 +1,22 @@
+;; ansible-playbook's messages, written after its output: ansible isn't
+;; installed here. A failed task, warnings, an error with the place it
+;; came from, and an included task file.
+PLAY [web] *********************************************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [web1]
+
+TASK [web : Include setup] *****************************************************
+included: /home/user/site/roles/web/tasks/setup.yml for web1
+
+TASK [web : Install nginx] *****************************************************
+fatal: [web1]: FAILED! => {"changed": false, "msg": "No package matching 'nginxx' is available"}
+[WARNING]: Platform linux on host web1 is using the discovered Python interpreter at /usr/bin/python3.11
+[DEPRECATION WARNING]: The 'include' module is deprecated.
+[ERROR]: Task failed: Module failed: No package matching 'nginxx' is available
+Origin: /home/user/site/roles/web/tasks/main.yml:12:3
+
+12 - name: Install nginx
+     ^ column 3
+included: relative/tasks.yml for web1
+fatal: [web2]: UNREACHABLE! => {"changed": false}

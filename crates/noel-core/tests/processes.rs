@@ -562,13 +562,14 @@ fn go_test_messages_are_in_their_package() {
 }
 
 #[test]
-fn rustc_locations_are_on_their_arrow_lines() {
+fn rust_messages_are_their_header_and_arrow_lines() {
     let h = compile_output(
         &[("src/main.rs", "fn main() {\n    z;\n}\n")],
         "error[E0425]: cannot find value `z` in this scope\n --> src/main.rs:2:5\n  |\n2 |     z;\n  |     ^ not found\n",
     );
-    // The `2 |` source line is an info message, as rust-mode has it.
-    assert_eq!(mode_line_process(&h), ":exit [0] [1 0 1]");
+    // One message, over the header and the `-->` line; the `2 |` source
+    // line is none, as rust-mode made it.
+    assert_eq!(mode_line_process(&h), ":exit [0] [1 0 0]");
     let h = h.keys("M-g n");
     assert_eq!(h.ed.cur().name, "main.rs");
     assert_eq!(line_col(&h), (2, 4));
@@ -733,12 +734,45 @@ fn motions_go_from_the_message_text_point_is_in() {
         h.type_keys(keys);
         at(&h)
     };
-    // rustc's message text starts after ` --> `.
-    let lib = (" --> src/lib.rs:4:9".to_string(), 5);
-    let main = (" --> src/main.rs:2:13".to_string(), 5);
-    assert_eq!(go("M-n C-a M-n"), lib);
-    assert_eq!(go("M-n C-a M-}"), lib);
+    // The `rust` rule's message text starts at its header, and takes the
+    // `-->` line under it too.
+    let lib = ("warning: unused variable: `x`".to_string(), 0);
+    let main = ("error[E0425]: cannot find value `z`".to_string(), 0);
+    assert_eq!(go("M-n C-a M-n"), main);
+    assert_eq!(go("M-n C-a M-}"), main);
     assert_eq!(go("M-n M-}"), main);
     assert_eq!(go("M-n M-n C-a M-p"), lib);
     assert_eq!(go("M-n C-n C-n M-n"), main);
+}
+
+#[test]
+fn a_two_line_rust_message_is_one_stop() {
+    // The `rust` rule's message is its header and the location under it,
+    // as Emacs's one property over both: counted once, and visited once,
+    // the arrow on its first line, where compilation-scroll-output's
+    // first-error leaves point too.
+    let mut h = Harness::new().file("a.rs", "fn f() {\n    let s: i32 = \"x\";\n}\n");
+    h.ed.settings.user.insert(
+        SettingId::CompileCommand,
+        Value::Str(
+            "printf 'error[E0308]: mismatched types\\n --> a.rs:2:18\\n  |\\n2 |     let s\\n'"
+                .into(),
+        ),
+    );
+    let h = h.keys("M-x compile RET").wait_for_processes();
+    assert_eq!(mode_line_process(&h), ":exit [0] [1 0 0]");
+    let b = h.ed.find_buffer("*compilation*").unwrap();
+    let w = h.ed.windows_showing(b)[0];
+    let at = h.ed.buf(b).contents().rfind("error[E0308]").unwrap();
+    assert_eq!(h.ed.window_point(w), at);
+    let h = h.keys("M-g n");
+    assert_eq!(h.ed.cur().name, "a.rs");
+    assert_eq!(line_col(&h), (2, 17));
+    assert!(
+        h.screen().contains("=>ror[E0308]: mismatched types"),
+        "{}",
+        h.screen()
+    );
+    let h = h.keys("M-g n");
+    assert_eq!(h.message().as_deref(), Some("Past last error"));
 }

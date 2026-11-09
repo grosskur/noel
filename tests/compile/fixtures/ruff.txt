@@ -1,0 +1,69 @@
+;; Real output of `ruff check` (ruff 0.17.3) on a package with unused
+;; imports, an unused variable, an undefined name and a syntax error, in
+;; its default full format. TERM=dumb, so no colors.
+F401 [*] `os` imported but unused
+ --> pkg/app.py:1:8
+  |
+1 | import os
+  |        ^^
+2 | import sys
+  |
+help: Remove unused import: `os`
+  |
+  - import os
+1 | import sys
+  |
+
+F401 [*] `sys` imported but unused
+ --> pkg/app.py:2:8
+  |
+1 | import os
+2 | import sys
+  |        ^^^
+help: Remove unused import: `sys`
+  |
+1 | import os
+  - import sys
+2 |
+  |
+
+F841 Local variable `y` is assigned to but never used
+ --> pkg/app.py:6:5
+  |
+5 | def f(x):
+6 |     y = 1
+  |     ^
+7 |     return x == None
+  |
+help: Remove assignment to unused variable `y`
+  |
+5 | def f(x):
+  -     y = 1
+6 |     return x == None
+  |
+note: This is an unsafe fix and may change runtime behavior
+
+F821 Undefined name `undefined_name`
+  --> pkg/app.py:10:7
+   |
+10 | print(undefined_name)
+   |       ^^^^^^^^^^^^^^
+
+invalid-syntax: Expected a parameter or the end of the parameter list
+ --> pkg/broken.py:1:7
+  |
+1 | def g(:
+  |       ^
+2 |     pass
+  |
+
+invalid-syntax: Expected `)`, found newline
+ --> pkg/broken.py:1:8
+  |
+1 | def g(:
+  |        ^
+2 |     pass
+  |
+
+Found 6 errors.
+[*] 2 fixable with `--fix` (1 unsafe fix available with `--fix --unsafe-fixes`).

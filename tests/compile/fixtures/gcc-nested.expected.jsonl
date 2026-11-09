@@ -1,0 +1,23 @@
+{"text":"demo.cc: In function 'int main()':","messages":[],"faces":[[0,7,["font-lock-function-name-face"]]]}
+{"text":"demo.cc:17:6: error: no matching function for call to 'pass_vector_only(foo)'","messages":[{"range":[0,19],"rule":"gnu","type":2,"file":"demo.cc","dir":null,"line":17,"col":6,"end_line":null,"end_col":null}],"faces":[[0,7,["compilation-error","underline"]],[7,8,["underline"]],[8,10,["compilation-line-number","underline"]],[10,11,["underline"]],[11,12,["compilation-column-number","underline"]],[12,19,["underline"]]]}
+{"text":"   17 |   pass_vector_only (f);","messages":[],"faces":[]}
+{"text":"      |   ~~~~~~~~~~~~~~~~~^~~","messages":[],"faces":[]}
+{"text":"  • there is 1 candidate","messages":[],"faces":[]}
+{"text":"    • candidate 1: 'template<class T>  requires  is_vector<T> void pass_vector_only(T)'","messages":[{"range":[0,87],"rule":"gcc-nested-notes","type":0,"file":"demo.cc","dir":null,"line":13,"col":6,"end_line":null,"end_col":null}],"faces":[[0,87,["underline"]]]}
+{"text":"      demo.cc:13:6:","messages":[{"range":[0,19],"rule":"gcc-nested-notes","type":0,"file":"demo.cc","dir":null,"line":13,"col":6,"end_line":null,"end_col":null}],"faces":[[0,6,["underline"]],[6,13,["compilation-info","underline"]],[13,14,["underline"]],[14,16,["compilation-line-number","underline"]],[16,17,["underline"]],[17,18,["compilation-column-number","underline"]],[18,19,["underline"]]]}
+{"text":"         13 | void pass_vector_only (T t);","messages":[],"faces":[]}
+{"text":"            |      ^~~~~~~~~~~~~~~~","messages":[],"faces":[]}
+{"text":"      • template argument deduction/substitution failed:","messages":[],"faces":[]}
+{"text":"        • constraints not satisfied","messages":[],"faces":[]}
+{"text":"          • demo.cc: In substitution of 'template<class T>  requires  is_vector<T> void pass_vector_only(T) [with T = foo]':","messages":[],"faces":[]}
+{"text":"          • required from here","messages":[{"range":[0,30],"rule":"gcc-nested-notes","type":0,"file":"demo.cc","dir":null,"line":17,"col":24,"end_line":null,"end_col":null}],"faces":[[0,30,["underline"]]]}
+{"text":"            demo.cc:17:24:","messages":[{"range":[0,26],"rule":"gcc-nested-notes","type":0,"file":"demo.cc","dir":null,"line":17,"col":24,"end_line":null,"end_col":null}],"faces":[[0,12,["underline"]],[12,19,["compilation-info","underline"]],[19,20,["underline"]],[20,22,["compilation-line-number","underline"]],[22,23,["underline"]],[23,25,["compilation-column-number","underline"]],[25,26,["underline"]]]}
+{"text":"               17 |   pass_vector_only (f);","messages":[],"faces":[]}
+{"text":"                  |   ~~~~~~~~~~~~~~~~~^~~","messages":[],"faces":[]}
+{"text":"          • required for the satisfaction of 'is_vector<T>' [with T = foo]","messages":[{"range":[0,74],"rule":"gcc-nested-notes","type":0,"file":"demo.cc","dir":null,"line":9,"col":9,"end_line":null,"end_col":null}],"faces":[[0,74,["underline"]]]}
+{"text":"","messages":[],"faces":[]}
+{"text":"            demo.cc:9:9:","messages":[{"range":[0,24],"rule":"gcc-nested-notes","type":0,"file":"demo.cc","dir":null,"line":9,"col":9,"end_line":null,"end_col":null}],"faces":[[0,12,["underline"]],[12,19,["compilation-info","underline"]],[19,20,["underline"]],[20,21,["compilation-line-number","underline"]],[21,22,["underline"]],[22,23,["compilation-column-number","underline"]],[23,24,["underline"]]]}
+{"text":"                9 | concept is_vector = requires (T t) { t.size (); };","messages":[],"faces":[]}
+{"text":"                  |         ^~~~~~~~~","messages":[],"faces":[]}
+{"text":"          * in requirements with 'T t' [with T = foo]","messages":[{"range":[0,53],"rule":"gcc-nested-notes","type":0,"file":"demo.cc","dir":null,"line":9,"col":21,"end_line":null,"end_col":null}],"faces":[[0,53,["underline"]]]}
+{"text":"            demo.cc:9:21:","messages":[{"range":[0,25],"rule":"gcc-nested-notes","type":0,"file":"demo.cc","dir":null,"line":9,"col":21,"end_line":null,"end_col":null}],"faces":[[0,12,["underline"]],[12,19,["compilation-info","underline"]],[19,20,["underline"]],[20,21,["compilation-line-number","underline"]],[21,22,["underline"]],[22,24,["compilation-column-number","underline"]],[24,25,["underline"]]]}

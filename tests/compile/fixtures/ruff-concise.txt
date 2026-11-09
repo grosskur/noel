@@ -1,0 +1,10 @@
+;; Real output of `ruff check --output-format concise` (ruff 0.17.3) on
+;; the package of ruff.txt.
+pkg/app.py:1:8: F401 [*] `os` imported but unused
+pkg/app.py:2:8: F401 [*] `sys` imported but unused
+pkg/app.py:6:5: F841 Local variable `y` is assigned to but never used
+pkg/app.py:10:7: F821 Undefined name `undefined_name`
+pkg/broken.py:1:7: invalid-syntax: Expected a parameter or the end of the parameter list
+pkg/broken.py:1:8: invalid-syntax: Expected `)`, found newline
+Found 6 errors.
+[*] 2 fixable with `--fix` (1 unsafe fix available with `--fix --unsafe-fixes`).

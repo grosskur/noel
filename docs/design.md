@@ -1677,11 +1677,17 @@ In `*compilation*`:
 | Pattern | Example |
 |---|---|
 | GNU style | `file:line:col: message`, `file:line: message` (Go compiler and vet, gcc, buildifier) |
-| rustc/cargo | `--> src/main.rs:12:5` |
+| rustc/cargo (`rust`, `rust-panic`) | `error[E0308]: ...` with ` --> src/main.rs:12:5` under it, one message over both lines; `thread 'main' (12) panicked at src/main.rs:2:5:`. A backtrace's `at ./src/main.rs:8:5` is the `ada` rule's, which takes `./src/main.rs:8` for the file, as it does in Emacs |
+| ruff | `F401 ...` or `invalid-syntax: ...` with ` --> pkg/app.py:1:8` under it |
+| GCC's nested notes | `  • note` with `    demo.cc:13:6:` under it |
+| Ansible | `fatal: [host]: FAILED!`, `[WARNING]:`, `[ERROR]:` (no file), `included: FILE`, `Origin: FILE:LINE:COL` |
 | TypeScript | `src/a.ts(12,5): error TS2322` and `src/a.ts:12:5 - error TS2322` |
 | Go test | `    foo_test.go:12: message`, relative to the package directory |
 
 Lines containing `warning:` or `note:` get warning or info severity.
+The rules are the oracle Emacs's own, which are all the author's Emacs
+has: its config has no rust-mode, whose rules for rustc and cargo came
+first.
 
 **Shell commands**:
 
@@ -1976,11 +1982,12 @@ committed samples.
 ### 24.7 Error pattern fixtures
 
 Output in `tests/compile/fixtures/`: captured from `go build`, `go vet`,
-`go test`, `cargo build`, `cargo test`, `cargo run`, `gcc` and `make -k`,
-and written from the documented formats of `tsc`, `terraform validate` and
-`buildifier --lint=warn`, which aren't installed. `just compile-oracle`
-loads each into `compilation-mode` in the oracle Emacs (with the author's
-rust-mode rules) and records, per line, the messages Emacs finds (rule,
+`go test`, `cargo build`, `cargo test`, `cargo run`, `gcc`, `make -k` and
+`ruff check`, and written from the documented formats of `tsc`,
+`terraform validate`, `buildifier --lint=warn`, `ansible-playbook` and
+GCC 15's nested diagnostics, which aren't installed. `just
+compile-oracle` loads each into `compilation-mode` in the oracle Emacs
+and records, per line, the messages Emacs finds (rule,
 severity, file, line, column, end) and the faces it gives; it also records
 what `ansi-color` does with a corpus of SGR sequences. `cargo test` checks
 the pattern parser and SGR filter against the recordings, with deliberate

@@ -1,0 +1,19 @@
+{"text":"PLAY [web] *********************************************************************","messages":[],"faces":[]}
+{"text":"","messages":[],"faces":[]}
+{"text":"TASK [Gathering Facts] *********************************************************","messages":[],"faces":[]}
+{"text":"ok: [web1]","messages":[],"faces":[[0,2,["font-lock-function-name-face"]]]}
+{"text":"","messages":[],"faces":[]}
+{"text":"TASK [web : Include setup] *****************************************************","messages":[],"faces":[]}
+{"text":"included: /home/user/site/roles/web/tasks/setup.yml for web1","messages":[{"range":[10,51],"rule":"ansible-included","type":0,"file":"/home/user/site/roles/web/tasks/setup.yml","dir":null,"line":null,"col":null,"end_line":null,"end_col":null}],"faces":[[0,8,["font-lock-function-name-face"]],[10,51,["compilation-info","underline"]]]}
+{"text":"","messages":[],"faces":[]}
+{"text":"TASK [web : Install nginx] *****************************************************","messages":[],"faces":[]}
+{"text":"fatal: [web1]: FAILED! => {\"changed\": false, \"msg\": \"No package matching 'nginxx' is available\"}","messages":[{"range":[0,22],"rule":"ansible-fatal","type":2,"file":"*unknown*","dir":null,"line":null,"col":null,"end_line":null,"end_col":null}],"faces":[[0,22,["compilation-error","underline"]]]}
+{"text":"[WARNING]: Platform linux on host web1 is using the discovered Python interpreter at /usr/bin/python3.11","messages":[{"range":[0,10],"rule":"ansible-warning","type":1,"file":"*unknown*","dir":null,"line":null,"col":null,"end_line":null,"end_col":null}],"faces":[[0,10,["compilation-warning","underline"]]]}
+{"text":"[DEPRECATION WARNING]: The 'include' module is deprecated.","messages":[{"range":[0,22],"rule":"ansible-warning","type":1,"file":"*unknown*","dir":null,"line":null,"col":null,"end_line":null,"end_col":null}],"faces":[[0,22,["compilation-warning","underline"]]]}
+{"text":"[ERROR]: Task failed: Module failed: No package matching 'nginxx' is available","messages":[{"range":[0,8],"rule":"ansible-error","type":2,"file":"*unknown*","dir":null,"line":null,"col":null,"end_line":null,"end_col":null}],"faces":[[0,8,["compilation-error","underline"]]]}
+{"text":"Origin: /home/user/site/roles/web/tasks/main.yml:12:3","messages":[{"range":[8,48],"rule":"ansible-origin","type":0,"file":"/home/user/site/roles/web/tasks/main.yml","dir":null,"line":12,"col":3,"end_line":null,"end_col":null}],"faces":[[0,6,["font-lock-function-name-face"]],[8,48,["compilation-info","underline"]],[49,51,["compilation-line-number"]],[52,53,["compilation-column-number"]]]}
+{"text":"","messages":[],"faces":[]}
+{"text":"12 - name: Install nginx","messages":[],"faces":[]}
+{"text":"     ^ column 3","messages":[],"faces":[]}
+{"text":"included: relative/tasks.yml for web1","messages":[{"range":[10,28],"rule":"ansible-included","type":0,"file":"relative/tasks.yml","dir":null,"line":null,"col":null,"end_line":null,"end_col":null}],"faces":[[0,8,["font-lock-function-name-face"]],[10,28,["compilation-info","underline"]]]}
+{"text":"fatal: [web2]: UNREACHABLE! => {\"changed\": false}","messages":[],"faces":[[0,5,["font-lock-function-name-face"]]]}

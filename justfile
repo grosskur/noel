@@ -99,10 +99,6 @@ regex-oracle: _oracle-emacs
 compile-oracle: _oracle-emacs
     #!/usr/bin/env bash
     set -euo pipefail
-    if [ ! -f ~/.emacs.d/lisp/rust-mode/rust-compile.el ]; then
-        echo "error: the compilation oracle needs rust-mode in ~/.emacs.d/lisp/rust-mode" >&2
-        exit 1
-    fi
     LANG=C.UTF-8 LC_ALL=C.UTF-8 {{ oracle_emacs }} -Q --batch -l tests/compile/record.el \
         tests/compile/fixtures/*.txt tests/compile/sgr.jsonl
 

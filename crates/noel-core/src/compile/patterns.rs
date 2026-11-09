@@ -5,13 +5,18 @@
 //! column, `make`'s directory changes, and the faces each line shows. Its
 //! rules are those of Emacs's `compilation-error-regexp-alist` that match
 //! the output of the author's tools (`gnu`, `gmake`, `gcc-include`,
-//! `clang-include`, `bash`, `gcov-called-line`, `typescript-tsc-plain` and
-//! `typescript-tsc-pretty`), the rules rust-mode adds for rustc and cargo
-//! output, which the author's Emacs has once a Rust file has been opened,
-//! and `go-test`, noel's own rule for `go test`'s indented messages. They
-//! are written from Emacs's behavior and checked against it by the fixtures
-//! in `tests/compile/`, recorded by `just compile-oracle`. Emacs's other
-//! rules, for other tools, are left out.
+//! `gcc-nested-notes`, `clang-include`, `bash`, `gcov-called-line`,
+//! `rust`, `rust-panic`, `ruff`, the `ansible-*` rules,
+//! `typescript-tsc-plain` and `typescript-tsc-pretty`), and `go-test`,
+//! noel's own rule for `go test`'s indented messages. They are written from
+//! Emacs's behavior and checked against it by the fixtures in
+//! `tests/compile/`, recorded by `just compile-oracle`. Emacs's other rules,
+//! for other tools, are left out.
+//!
+//! `rust`, `ruff` and `gcc-nested-notes` match two lines, a message's
+//! header and the location under it, as one message. As the parser reads a
+//! line at a time, it finds them on the second line, and revises the first
+//! ([`Line::revise`]).
 //!
 //! Positions are byte offsets in the line. Line and column numbers are kept
 //! as the tool wrote them; [`Message`] says how Emacs uses them.
@@ -85,6 +90,21 @@ pub struct Message {
     pub column: Option<usize>,
     pub end_line: Option<usize>,
     pub end_column: Option<usize>,
+    /// The message began on an earlier line, which [`Line::revise`] gives
+    /// it to: this is the rest of the one message, not another.
+    pub continues: bool,
+}
+
+/// The faces and message an earlier line gets once a rule matching two
+/// lines finds its second: the line `back` lines before this one.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Revision {
+    pub back: usize,
+    /// The message's start, on that line, the rest of it being the
+    /// continuing message on this one.
+    pub message: Message,
+    /// All of that line's faces, which replace those it had.
+    pub spans: Vec<(Range<usize>, FaceList)>,
 }
 
 /// A `make` message that it entered or left a directory, such as
@@ -113,17 +133,21 @@ pub struct Line {
     /// The faces of the line, as sorted runs that don't overlap. Text not
     /// in a run has no face.
     pub spans: Vec<(Range<usize>, FaceList)>,
+    /// What an earlier line becomes, with the start of a message this line
+    /// ends.
+    pub revise: Option<Revision>,
 }
 
 /// Reads compilation output a line at a time. It keeps what Emacs knows
-/// from earlier lines: the directories `make` has entered, the severity of
-/// a rustc message whose location is on a later `-->` line, and the
-/// previous message's file.
+/// from earlier lines: the directories `make` has entered, the previous
+/// message's file, and the last line that wasn't empty, with the empty
+/// ones after it, for the rules that match two lines.
 #[derive(Clone, Debug, Default)]
 pub struct Parser {
     dirs: Vec<String>,
-    rustc: Option<Severity>,
     last_file: Option<(Option<String>, Option<String>)>,
+    prev: Option<(String, Paint)>,
+    blanks: usize,
 }
 
 impl Parser {
@@ -164,12 +188,21 @@ impl Parser {
         }
 
         let mut messages = Vec::new();
+        let mut revise = None;
         for &(rule, finder) in RULES {
             let mut from = 0;
             while from <= text.len() {
-                let hit = match finder {
-                    Rule::Plain(f) => f(text, from),
-                    Rule::Rustc => self.rustc(text, from),
+                let (hit, head) = match finder {
+                    Rule::Plain(f) => (f(text, from), None),
+                    Rule::Next(f) => match &self.prev {
+                        Some((prev, _)) if from == 0 && revise.is_none() => {
+                            match f(prev, self.blanks, text) {
+                                Some((hit, head)) => (Some(hit), Some(head)),
+                                None => (None, None),
+                            }
+                        }
+                        _ => (None, None),
+                    },
                 };
                 let Some(hit) = hit else { break };
                 // Rules are tried in order, and a match that overlaps an
@@ -182,6 +215,7 @@ impl Parser {
                     continue;
                 }
                 let (file, dir) = match &hit.file {
+                    _ if hit.unknown_file => (None, None),
                     Some(r) => {
                         let file = text[r.clone()].to_string();
                         let dir = if is_absolute(&file) {
@@ -216,7 +250,7 @@ impl Parser {
                 // `compilation-message-face`.
                 paint.append(hit.link.clone(), "underline");
                 let num = |r: &Option<Range<usize>>| r.as_ref().map(|r| number(&text[r.clone()]));
-                messages.push(Message {
+                let message = Message {
                     rule,
                     severity: hit.severity,
                     range: hit.link.clone(),
@@ -226,7 +260,27 @@ impl Parser {
                     column: num(&hit.col),
                     end_line: num(&hit.end_line),
                     end_column: num(&hit.end_col),
-                });
+                    continues: head.is_some(),
+                };
+                if let (Some(head), Some((prev, prev_paint))) = (head, &self.prev) {
+                    // The message starts on the earlier line, all of which
+                    // it covers, in its faces over the ones there.
+                    let mut paint = prev_paint.clone();
+                    for (r, face) in &head.faces {
+                        paint.put(r.clone(), face);
+                    }
+                    paint.append(0..prev.len(), "underline");
+                    revise = Some(Revision {
+                        back: self.blanks + 1,
+                        message: Message {
+                            range: 0..prev.len(),
+                            continues: false,
+                            ..message.clone()
+                        },
+                        spans: paint.runs(),
+                    });
+                }
+                messages.push(message);
             }
         }
         // Rules run one after another over the whole line, so messages
@@ -239,51 +293,21 @@ impl Parser {
         if keywords(text, &mut paint) {
             // The footer `M-x compile` writes is never a message.
             messages.clear();
+            revise = None;
+        }
+        let spans = paint.runs();
+        if text.is_empty() {
+            self.blanks += 1;
+        } else {
+            self.prev = Some((text.to_string(), paint));
+            self.blanks = 0;
         }
         Line {
             messages,
             directory,
-            spans: paint.runs(),
+            spans,
+            revise,
         }
-    }
-
-    /// rust-mode's `rustc` rule: a location on a `-->` line, whose severity
-    /// is given by the `error`, `warning` or `note` line before it. Emacs
-    /// matches the lines with one regexp, so its severity comes from the
-    /// first such line since the previous location, and only if both lines
-    /// arrive in one chunk of output. noel uses the latest such line, which
-    /// is the same unless one without a location comes in between, as
-    /// `warning: unused manifest key` can before an error.
-    fn rustc(&mut self, t: &str, from: usize) -> Option<Hit> {
-        if from > 0 {
-            return None;
-        }
-        let mut search = 0;
-        for (kw, sev) in [
-            ("error", Severity::Error),
-            ("warning", Severity::Warning),
-            ("note", Severity::Info),
-        ] {
-            if let Some(rest) = t.strip_prefix(kw) {
-                self.rustc = Some(sev);
-                // At least one character comes between the word and `-->`.
-                search = kw.len() + rest.chars().next().map_or(1, char::len_utf8);
-                break;
-            }
-        }
-        let severity = self.rustc?;
-        let arrow = t.get(search..)?.find("--> ")? + search;
-        let (file, line, col) = rust_location(t, arrow + 4)?;
-        self.rustc = None;
-        Some(Hit {
-            whole: 0..col.end,
-            link: file.start..col.end,
-            file: Some(file),
-            line: Some(line),
-            col: Some(col),
-            severity,
-            ..Hit::default()
-        })
     }
 }
 
@@ -333,16 +357,28 @@ struct Hit {
     severity: Severity,
     /// Other faces the rule gives parts of the match, in order.
     extra: SmallVec<[(Range<usize>, &'static str); 3]>,
+    /// The rule names no file and isn't in the previous message's:
+    /// Emacs's `*unknown*`.
+    unknown_file: bool,
 }
 
 /// A rule finds its first match that starts at or after a position.
 type Finder = fn(&str, usize) -> Option<Hit>;
 
+/// The first line of a message a rule matches on two lines: where the
+/// message is on it (all of it), and the faces it puts there.
+struct Head {
+    faces: SmallVec<[(Range<usize>, &'static str); 1]>,
+}
+
+/// A rule that matches two lines, given the last line that wasn't empty,
+/// the empty lines since, and this line, which ends the message.
+type NextFinder = fn(&str, usize, &str) -> Option<(Hit, Head)>;
+
 #[derive(Clone, Copy)]
 enum Rule {
     Plain(Finder),
-    /// The `rustc` rule, which needs the parser's state.
-    Rustc,
+    Next(NextFinder),
 }
 
 /// The rules in the order Emacs tries them. A match that overlaps an
@@ -350,18 +386,21 @@ enum Rule {
 /// `typescript-tsc-pretty` comes before `gnu` here, though it is last in
 /// Emacs, where `gnu` takes its lines and loses the column.
 static RULES: &[(&str, Rule)] = &[
-    ("rust-dbg!", Rule::Plain(rust_dbg)),
-    ("cargo", Rule::Plain(cargo)),
-    ("rustc-panics", Rule::Plain(rustc_panics)),
-    ("rustc-backtrace", Rule::Plain(rustc_backtrace)),
-    ("rustc-colon", Rule::Plain(rustc_colon)),
-    ("rustc", Rule::Rustc),
-    ("rustc-refs", Rule::Plain(rustc_refs)),
+    ("ada", Rule::Plain(ada)),
+    ("ansible-fatal", Rule::Plain(ansible_fatal)),
+    ("ansible-error", Rule::Plain(ansible_error)),
+    ("ansible-warning", Rule::Plain(ansible_warning)),
+    ("ansible-included", Rule::Plain(ansible_included)),
+    ("ansible-origin", Rule::Plain(ansible_origin)),
     ("go-test", Rule::Plain(go_test)),
     ("bash", Rule::Plain(bash)),
     ("clang-include", Rule::Plain(clang_include)),
     ("gcc-include", Rule::Plain(gcc_include)),
+    ("rust-panic", Rule::Plain(rust_panic)),
+    ("rust", Rule::Next(rust)),
+    ("ruff", Rule::Next(ruff)),
     ("gmake", Rule::Plain(gmake)),
+    ("gcc-nested-notes", Rule::Next(gcc_nested_notes)),
     ("typescript-tsc-pretty", Rule::Plain(tsc_pretty)),
     ("gnu", Rule::Plain(gnu)),
     ("gcov-called-line", Rule::Plain(gcov_called_line)),
@@ -439,150 +478,359 @@ fn colon_line_col(b: &[u8], i: usize) -> Option<(Range<usize>, Range<usize>)> {
     Some((line, col))
 }
 
-fn info_location(file: Range<usize>, line: Range<usize>, col: Range<usize>, whole: usize) -> Hit {
-    Hit {
-        whole: whole..col.end,
-        link: file.start..col.end,
-        file: Some(file),
+/// `ada`: ` at FILE:LINE` ending a line, where FILE has no blank, from
+/// `warning: ` before it if there is one, which makes it a warning. It
+/// takes the frames of a Rust backtrace, `   at ./src/main.rs:8:5`, with
+/// `./src/main.rs:8` as the file and 5 as the line.
+fn ada(t: &str, from: usize) -> Option<Hit> {
+    let b = t.as_bytes();
+    let colon = t.rfind(':')?;
+    let line = colon + 1..t.len();
+    if line.is_empty() || !b[line.clone()].iter().all(u8::is_ascii_digit) {
+        return None;
+    }
+    let file_start = t[..colon].rfind(' ').map(|i| i + 1)?;
+    if file_start >= colon || file_start < from + 4 || &t[file_start - 4..file_start] != " at " {
+        return None;
+    }
+    let at = file_start - 4;
+    let (start, severity) = match t[from..at].find("warning: ") {
+        Some(w) => (from + w, Severity::Warning),
+        None => (at, Severity::Error),
+    };
+    Some(Hit {
+        whole: start..t.len(),
+        link: start..t.len(),
+        file: Some(file_start..colon),
         line: Some(line),
-        col: Some(col),
-        severity: Severity::Info,
+        severity,
+        ..Hit::default()
+    })
+}
+
+/// `ansible-fatal`: `fatal: [host]: FAILED! => {...}`, up to the last
+/// `: FAILED!`, an error in no file.
+fn ansible_fatal(t: &str, from: usize) -> Option<Hit> {
+    if from > 0 || !t.starts_with("fatal: ") {
+        return None;
+    }
+    let q = t.rfind(": FAILED!").filter(|&q| q >= 7)?;
+    Some(no_file(0..q + 9, Severity::Error))
+}
+
+/// `ansible-error`: `[ERROR]:`.
+fn ansible_error(t: &str, from: usize) -> Option<Hit> {
+    (from == 0 && t.starts_with("[ERROR]:")).then(|| no_file(0..8, Severity::Error))
+}
+
+/// `ansible-warning`: `[WARNING]:` or `[DEPRECATION WARNING]:`.
+fn ansible_warning(t: &str, from: usize) -> Option<Hit> {
+    if from > 0 {
+        return None;
+    }
+    ["[WARNING]:", "[DEPRECATION WARNING]:"]
+        .iter()
+        .find(|w| t.starts_with(**w))
+        .map(|w| no_file(0..w.len(), Severity::Warning))
+}
+
+/// A message in no file, all in its severity's face.
+fn no_file(r: Range<usize>, severity: Severity) -> Hit {
+    let mut extra = SmallVec::new();
+    extra.push((r.clone(), severity.face()));
+    Hit {
+        whole: r.clone(),
+        link: r,
+        severity,
+        extra,
+        unknown_file: true,
         ..Hit::default()
     }
 }
 
-/// rust-mode's `rust-dbg!`: `[src/main.rs:6:13] x = 1`, from `dbg!`.
-fn rust_dbg(t: &str, from: usize) -> Option<Hit> {
-    let b = t.as_bytes();
-    // The file is as long as it can be, so the location is the last
-    // `:LINE:COL]` on the line.
-    let mut q = None;
-    let mut end = t.len();
-    while let Some(i) = t[..end].rfind(':') {
-        if let Some((_, col)) = colon_line_col(b, i)
-            && b.get(col.end) == Some(&b']')
-        {
-            q = Some(i);
-            break;
-        }
-        end = i;
-    }
-    let q = q?;
-    let open = from + t.get(from..q)?.find('[')?;
-    if open + 1 >= q {
-        return None;
-    }
-    let (line, col) = colon_line_col(b, q)?;
-    let mut hit = info_location(open + 1..q, line, col, open);
-    hit.whole.end += 1;
-    Some(hit)
+/// The run of non-blank characters at `s`.
+fn word_at(t: &str, s: usize) -> Range<usize> {
+    let n = t[s..]
+        .find(|c: char| c.is_whitespace())
+        .unwrap_or(t.len() - s);
+    s..s + n
 }
 
-/// rust-mode's `cargo`: `', src/main.rs:2`, from panics before Rust 1.73.
-fn cargo(t: &str, from: usize) -> Option<Hit> {
-    let b = t.as_bytes();
-    let mut at = from;
-    while let Some(i) = t.get(at..)?.find("', ") {
-        let s = at + i + 3;
-        let colon = s + t[s..].find(':')?;
-        if colon > s
-            && let Some(line) = number_at(b, colon + 1)
-        {
-            return Some(Hit {
-                whole: at + i..line.end,
-                link: s..line.end,
-                file: Some(s..colon),
-                line: Some(line),
-                ..Hit::default()
-            });
-        }
-        // Any `', ` before the colon has the same file, which failed.
-        at = colon;
-    }
-    None
-}
-
-/// rust-mode's `rustc-panics`: `thread 'main' panicked at src/main.rs:2:5:`.
-/// Rust now writes a thread id after the name, `thread 'main' (1234)
-/// panicked at`, which rust-mode's rule doesn't expect, so Emacs's `gnu`
-/// rule takes the line, with all of `thread ... at src/main.rs` as the file
-/// name. noel accepts the id.
-fn rustc_panics(t: &str, from: usize) -> Option<Hit> {
-    let b = t.as_bytes();
-    let mut at = from;
-    while let Some(i) = t.get(at..)?.find("thread '") {
-        let start = at + i;
-        let name = start + 8;
-        at = start + 1;
-        let Some(close) = t[name..].find('\'').map(|c| c + name) else {
-            continue;
-        };
-        if close == name {
-            continue;
-        }
-        let mut rest = close + 1;
-        if t[rest..].starts_with(" (")
-            && let Some(id) = number_at(b, rest + 2)
-            && b.get(id.end) == Some(&b')')
-        {
-            rest = id.end + 1;
-        }
-        let Some(s) = t[rest..].strip_prefix(" panicked at ").map(|_| rest + 13) else {
-            continue;
-        };
-        if let Some((file, line, col)) = rust_location(t, s) {
-            let mut hit = info_location(file, line, col, start);
-            hit.severity = Severity::Error;
-            return Some(hit);
-        }
-    }
-    None
-}
-
-/// rust-mode's `rustc-backtrace`: `             at ./src/main.rs:8:5`.
-fn rustc_backtrace(t: &str, from: usize) -> Option<Hit> {
-    if from > 0 {
+/// `ansible-included`: `included: FILE for host`, linking the file.
+fn ansible_included(t: &str, from: usize) -> Option<Hit> {
+    if from > 0 || !t.starts_with("included: ") {
         return None;
     }
-    let rest = t.trim_start_matches(' ');
-    if rest.len() == t.len() {
-        return None;
-    }
-    let s = t.len() - rest.len() + rest.strip_prefix("at ").map(|_| 3)?;
-    let (file, line, col) = rust_location(t, s)?;
-    Some(info_location(file, line, col, 0))
-}
-
-/// rust-mode's `rustc-colon`: `  ::: src/util.rs:5:1`, a location in
-/// another file in the same message.
-fn rustc_colon(t: &str, from: usize) -> Option<Hit> {
-    if from > 0 {
-        return None;
-    }
-    let rest = t.trim_start_matches(' ');
-    let s = t.len() - rest.len() + rest.strip_prefix("::: ").map(|_| 4)?;
-    let (file, line, col) = rust_location(t, s)?;
-    Some(info_location(file, line, col, 0))
-}
-
-/// rust-mode's `rustc-refs`: a source line in a rustc message, `21 |     foo`,
-/// in the previous message's file.
-fn rustc_refs(t: &str, from: usize) -> Option<Hit> {
-    if from > 0 {
-        return None;
-    }
-    let line = number_at(t.as_bytes(), 0)?;
-    let rest = t[line.end..].trim_start_matches(is_space);
-    if !rest.starts_with('|') {
+    let file = word_at(t, 10);
+    if file.is_empty() {
         return None;
     }
     Some(Hit {
-        whole: 0..t.len() - rest.len() + 1,
-        link: line.clone(),
-        line: Some(line),
+        whole: 0..file.end,
+        link: file.clone(),
+        file: Some(file),
         severity: Severity::Info,
         ..Hit::default()
     })
+}
+
+/// `ansible-origin`: `Origin: FILE:LINE:COL`, linking the file, which is
+/// as long as it can be.
+fn ansible_origin(t: &str, from: usize) -> Option<Hit> {
+    if from > 0 || !t.starts_with("Origin: ") {
+        return None;
+    }
+    let word = word_at(t, 8);
+    let b = t.as_bytes();
+    let mut end = word.end;
+    while let Some(i) = t[word.start..end].rfind(':').map(|i| i + word.start) {
+        if i > word.start
+            && let Some((line, col)) = colon_line_col(b, i)
+        {
+            return Some(Hit {
+                whole: 0..col.end,
+                link: word.start..i,
+                file: Some(word.start..i),
+                line: Some(line),
+                col: Some(col),
+                severity: Severity::Info,
+                ..Hit::default()
+            });
+        }
+        end = i;
+    }
+    None
+}
+
+/// `rust-panic`: `thread 'main' (1234) panicked at src/main.rs:2:5:`,
+/// maybe indented by 4, with `panicked` in the error face.
+fn rust_panic(t: &str, from: usize) -> Option<Hit> {
+    if from > 0 {
+        return None;
+    }
+    let s = if t.starts_with("    thread '") { 4 } else { 0 };
+    let name = s + t[s..].strip_prefix("thread '").map(|_| 8)?;
+    let b = t.as_bytes();
+    let loc_end = t.len().checked_sub(1).filter(|&e| b[e] == b':')?;
+    let mut search = t.len();
+    while let Some(p) = t[name..search].rfind("panicked at ").map(|p| p + name) {
+        search = p;
+        let before = &t[name..p];
+        // `NAME' ` or `NAME' (ID) `.
+        let name_end = match before.strip_suffix(") ") {
+            Some(rest) => {
+                let open = rest.rfind("' (")?;
+                let id = &rest[open + 3..];
+                if id.is_empty() || !id.bytes().all(|c| c.is_ascii_digit()) {
+                    before.strip_suffix("' ").map(|r| r.len())
+                } else {
+                    Some(open)
+                }
+            }
+            None => before.strip_suffix("' ").map(|r| r.len()),
+        };
+        if name_end.is_none_or(|n| n == 0) {
+            continue;
+        }
+        let at = p + 12;
+        let Some((file, line, col)) = rust_location(&t[..loc_end], at) else {
+            continue;
+        };
+        if col.end != loc_end || file.is_empty() {
+            continue;
+        }
+        let mut extra = SmallVec::new();
+        extra.push((p..p + 8, "compilation-error"));
+        return Some(Hit {
+            whole: 0..t.len(),
+            link: 0..t.len(),
+            file: Some(file),
+            line: Some(line),
+            col: Some(col),
+            severity: Severity::Error,
+            extra,
+            ..Hit::default()
+        });
+    }
+    None
+}
+
+/// `rust`: a rustc message's first line, `error[E0308]: ...`,
+/// `warning: ...` or `note: ...`, with its location on the next, `  -->
+/// src/lib.rs:9:18`. The word is in its severity's face.
+fn rust(prev: &str, blanks: usize, t: &str) -> Option<(Hit, Head)> {
+    if blanks > 0 {
+        return None;
+    }
+    let (kw, severity) = [
+        ("error", Severity::Error),
+        ("warning", Severity::Warning),
+        ("note", Severity::Info),
+    ]
+    .into_iter()
+    .find(|(k, _)| prev.starts_with(k))?;
+    let b = prev.as_bytes();
+    let mut i = kw.len();
+    if b.get(i) == Some(&b'[') {
+        let mut j = i + 1;
+        while j < b.len() && (b[j].is_ascii_digit() || b[j].is_ascii_uppercase()) {
+            j += 1;
+        }
+        if j > i + 1 && b.get(j) == Some(&b']') {
+            i = j + 1;
+        }
+    }
+    if b.get(i) != Some(&b':') {
+        return None;
+    }
+    let spaces = t.len() - t.trim_start_matches(' ').len();
+    if spaces == 0 || !t[spaces..].starts_with("--> ") {
+        return None;
+    }
+    let (file, line, col) = rust_location(t, spaces + 4)?;
+    let mut faces = SmallVec::new();
+    faces.push((0..kw.len(), severity.face()));
+    Some((
+        Hit {
+            whole: 0..col.end,
+            link: 0..col.end,
+            file: Some(file),
+            line: Some(line),
+            col: Some(col),
+            severity,
+            ..Hit::default()
+        },
+        Head { faces },
+    ))
+}
+
+/// `ruff`: a ruff message's first line, `F401 [*] ...` or
+/// `invalid-syntax: ...`, with its location on the next, ending it,
+/// ` --> pkg/app.py:1:8`. An error.
+fn ruff(prev: &str, blanks: usize, t: &str) -> Option<(Hit, Head)> {
+    if blanks > 0 {
+        return None;
+    }
+    let b = prev.as_bytes();
+    let upper = b.iter().take_while(|c| c.is_ascii_uppercase()).count();
+    let digits = b[upper..].iter().take_while(|c| c.is_ascii_digit()).count();
+    let code = if upper > 0 && digits > 0 {
+        upper + digits
+    } else {
+        let name = b
+            .iter()
+            .take_while(|&&c| c.is_ascii_digit() || c.is_ascii_lowercase() || c == b'-')
+            .count();
+        if name == 0 || b.get(name) != Some(&b':') {
+            return None;
+        }
+        name + 1
+    };
+    if b.get(code) != Some(&b' ')
+        || b.get(code + 1).is_none_or(|&c| c == b' ')
+        || b.len() < code + 3
+    {
+        return None;
+    }
+    let spaces = t.len() - t.trim_start_matches(' ').len();
+    let s = spaces + t[spaces..].strip_prefix("--> ").map(|_| 4)?;
+    let tb = t.as_bytes();
+    let q = t.rfind(':')?;
+    let p = t[..q].rfind(':')?;
+    let nonzero_digits = |r: Range<usize>| {
+        !r.is_empty() && tb[r.start] != b'0' && tb[r.clone()].iter().all(|c| c.is_ascii_digit())
+    };
+    if p <= s || !nonzero_digits(p + 1..q) || !nonzero_digits(q + 1..t.len()) {
+        return None;
+    }
+    Some((
+        Hit {
+            whole: 0..t.len(),
+            link: 0..t.len(),
+            file: Some(s..p),
+            line: Some(p + 1..q),
+            col: Some(q + 1..t.len()),
+            severity: Severity::Error,
+            ..Hit::default()
+        },
+        Head {
+            faces: SmallVec::new(),
+        },
+    ))
+}
+
+/// `gcc-nested-notes`: a bullet of GCC's nested diagnostics, `  • note`
+/// (or `*`), indented by pairs of spaces, with its location on the next
+/// line that isn't empty, two columns further in: `    demo.cc:13:6:`.
+/// Info.
+fn gcc_nested_notes(prev: &str, _blanks: usize, t: &str) -> Option<(Hit, Head)> {
+    let indent = prev.len() - prev.trim_start_matches(' ').len();
+    if indent < 2 || !indent.is_multiple_of(2) {
+        return None;
+    }
+    let mut rest = prev[indent..].chars();
+    if !matches!(rest.next(), Some('*' | '•')) || !rest.next().is_some_and(char::is_whitespace) {
+        return None;
+    }
+    let s = indent + 2;
+    if t.len() <= s || !t.as_bytes()[..s].iter().all(|&c| c == b' ') {
+        return None;
+    }
+    let (file, line, col) = nested_note_location(t, s)?;
+    Some((
+        Hit {
+            whole: 0..col.end + 1,
+            link: 0..col.end + 1,
+            file: Some(file),
+            line: Some(line),
+            col: Some(col),
+            severity: Severity::Info,
+            ..Hit::default()
+        },
+        Head {
+            faces: SmallVec::new(),
+        },
+    ))
+}
+
+/// The shortest `FILE:LINE:COL:` at `s` whose file starts with no blank
+/// or digit (or with digits and something else), and has no colon before a
+/// blank or blank before `/` or `-`, as in GCC's nested notes.
+fn nested_note_location(t: &str, s: usize) -> Option<(Range<usize>, Range<usize>, Range<usize>)> {
+    let b = t.as_bytes();
+    let mut i = s;
+    match *b.get(i)? {
+        b' ' | b'\t' => return None,
+        c if c.is_ascii_digit() => {
+            i = digits(b, i);
+            let c = t[i..].chars().next()?;
+            i += c.len_utf8();
+        }
+        _ => i += t[i..].chars().next()?.len_utf8(),
+    }
+    while i < b.len() {
+        match b[i] {
+            b':' => {
+                if let Some((line, col)) = colon_line_col(b, i)
+                    && b.get(col.end) == Some(&b':')
+                {
+                    return Some((s..i, line, col));
+                }
+                if b.get(i + 1).is_none_or(|&c| c == b' ') {
+                    return None;
+                }
+                i += 1;
+            }
+            b' ' => {
+                if b.get(i + 1).is_none_or(|&c| c == b'/' || c == b'-') {
+                    return None;
+                }
+                i += 1;
+            }
+            _ => i += t[i..].chars().next()?.len_utf8(),
+        }
+    }
+    None
 }
 
 /// Whitespace in compilation mode's syntax table.
@@ -1220,7 +1468,7 @@ fn keywords(t: &str, paint: &mut Paint) -> bool {
 /// which shows instead where present. A keyword doesn't apply if any of
 /// its text has a `font-lock-face` already, which font-lock counts as a
 /// face (keywords without OVERRIDE).
-#[derive(Default)]
+#[derive(Clone, Debug, Default)]
 struct Paint {
     ops: Vec<(Range<usize>, &'static str, bool)>,
     keywords: Vec<(Range<usize>, &'static str)>,
@@ -1336,22 +1584,49 @@ mod tests {
     }
 
     #[test]
-    fn rustc_severity_comes_from_the_line_before() {
+    fn a_rust_message_is_its_header_and_location() {
         let mut p = Parser::new();
-        p.line("warning: unused variable: `x`");
-        let m = &p.line(" --> src/lib.rs:4:9").messages[0];
-        assert_eq!((m.rule, m.severity), ("rustc", Severity::Warning));
-        assert_eq!(m.range, 5..19);
-        // A source line is in the previous message's file.
-        let m = &p.line("4 |     let x = 5;").messages[0];
+        assert!(p.line("warning: unused variable: `x`").messages.is_empty());
+        // The location's line ends the message, and gives its start to the
+        // header, `back` lines before, with the word in the warning face.
+        let line = p.line(" --> src/lib.rs:4:9");
+        let m = &line.messages[0];
         assert_eq!(
-            (m.rule, m.file.as_deref(), m.line),
-            ("rustc-refs", Some("src/lib.rs"), Some(4))
+            (m.rule, m.severity, m.continues),
+            ("rust", Severity::Warning, true)
         );
-        // Without a new header line, a `-->` line isn't rustc's message,
-        // though gnu's takes it, `-->` and all, after pip's indentation.
+        assert_eq!(m.range, 0..19);
+        let rev = line.revise.as_ref().unwrap();
+        assert_eq!((rev.back, rev.message.range.clone()), (1, 0..29));
+        assert_eq!(rev.message.file.as_deref(), Some("src/lib.rs"));
+        assert_eq!(
+            rev.spans[0],
+            (
+                0..7,
+                smallvec::smallvec!["compilation-warning", "underline"]
+            )
+        );
+        // A source line is nothing.
+        assert!(p.line("4 |     let x = 5;").messages.is_empty());
+        // Without a header line just before, a `-->` line isn't rust's
+        // message, though gnu's takes it, `-->` and all, after pip's
+        // indentation.
         let m = &p.line("  --> src/lib.rs:5:1").messages[0];
         assert_eq!((m.rule, m.file.as_deref()), ("gnu", Some("--> src/lib.rs")));
+    }
+
+    #[test]
+    fn a_nested_note_finds_its_location_past_empty_lines() {
+        let mut p = Parser::new();
+        p.line("  • required from here");
+        p.line("");
+        let line = p.line("    demo.cc:17:24:");
+        let m = &line.messages[0];
+        assert_eq!(
+            (m.rule, m.severity, m.line, m.column),
+            ("gcc-nested-notes", Severity::Info, Some(17), Some(24))
+        );
+        assert_eq!(line.revise.as_ref().map(|r| r.back), Some(2));
     }
 
     #[test]

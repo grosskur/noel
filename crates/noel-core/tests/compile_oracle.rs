@@ -117,12 +117,34 @@ fn fixtures_match_emacs() {
             expected.len(),
             "{name}: re-run just compile-oracle"
         );
+        // Every line first: a later one can revise an earlier one.
         let mut parser = Parser::new();
-        for (i, (line, want)) in body.iter().zip(&expected).enumerate() {
+        let mut parsed: Vec<Value> = Vec::new();
+        for (i, line) in body.iter().enumerate() {
+            let got = parser.line(line);
+            if let Some(rev) = &got.revise {
+                let at = i - rev.back;
+                let earlier = body[at];
+                let mut messages = parsed[at]["messages"]
+                    .as_array()
+                    .cloned()
+                    .unwrap_or_default();
+                messages.push(message(earlier, &rev.message));
+                messages.sort_by_key(|m| m["range"][0].as_u64());
+                let faces: Vec<Value> = rev
+                    .spans
+                    .iter()
+                    .map(|(r, f)| {
+                        json!([chars(earlier, r.start), chars(earlier, r.end), f.as_slice()])
+                    })
+                    .collect();
+                parsed[at] = json!({"messages": messages, "faces": faces});
+            }
+            parsed.push(line_json(line, &got, parser.directories()));
+        }
+        for (i, ((line, want), got)) in body.iter().zip(&expected).zip(parsed).enumerate() {
             let key = format!("{name}:{}", header + i + 1);
             assert_eq!(want["text"], *line, "{key}: re-run just compile-oracle");
-            let got = parser.line(line);
-            let got = line_json(line, &got, parser.directories());
             let want = json!({"messages": want["messages"], "faces": want["faces"]});
             total += 1;
             let reason = known.iter().find(|(k, _)| *k == key).map(|(_, r)| r);

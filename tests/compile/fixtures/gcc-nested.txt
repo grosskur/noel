@@ -1,0 +1,27 @@
+;; GCC 15's nested diagnostics (-fdiagnostics-set-output=text:
+;; experimental-nesting=yes), written after the example in its release
+;; notes: gcc 14 here can't print them. Each bullet's location is on the
+;; next line, two columns further in, sometimes after a blank line.
+demo.cc: In function 'int main()':
+demo.cc:17:6: error: no matching function for call to 'pass_vector_only(foo)'
+   17 |   pass_vector_only (f);
+      |   ~~~~~~~~~~~~~~~~~^~~
+  • there is 1 candidate
+    • candidate 1: 'template<class T>  requires  is_vector<T> void pass_vector_only(T)'
+      demo.cc:13:6:
+         13 | void pass_vector_only (T t);
+            |      ^~~~~~~~~~~~~~~~
+      • template argument deduction/substitution failed:
+        • constraints not satisfied
+          • demo.cc: In substitution of 'template<class T>  requires  is_vector<T> void pass_vector_only(T) [with T = foo]':
+          • required from here
+            demo.cc:17:24:
+               17 |   pass_vector_only (f);
+                  |   ~~~~~~~~~~~~~~~~~^~~
+          • required for the satisfaction of 'is_vector<T>' [with T = foo]
+
+            demo.cc:9:9:
+                9 | concept is_vector = requires (T t) { t.size (); };
+                  |         ^~~~~~~~~
+          * in requirements with 'T t' [with T = foo]
+            demo.cc:9:21:
