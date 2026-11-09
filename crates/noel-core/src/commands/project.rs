@@ -168,7 +168,7 @@ fn parse_git_version(text: &str) -> Vec<u32> {
 /// The root of the Git repository containing `dir`: the nearest directory,
 /// `dir` or above, with a `.git` in it. A submodule's root is its parent
 /// repository's (`project-vc-merge-submodules`).
-fn git_root(dir: &Path) -> Option<PathBuf> {
+pub fn git_root(dir: &Path) -> Option<PathBuf> {
     let has_git = |d: &&Path| d.join(".git").symlink_metadata().is_ok();
     let root = dir.ancestors().find(has_git)?;
     if is_submodule(root) {

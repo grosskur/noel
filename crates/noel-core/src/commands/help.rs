@@ -476,9 +476,9 @@ fn variable_help(ed: &Editor, id: SettingId, b: BufferId) -> String {
     let mut s = format!("{name} is a variable defined in ‘noel’.\n\n");
     let where_ = match &src {
         Source::Runtime if spec.scope == crate::settings::Scope::PerBuffer => {
-            format!("Its value in buffer ‘{}’ is {v}", ed.buf(b).name)
+            format!("Its value in buffer ‘{}’ is {}", ed.buf(b).name, id.show(v))
         }
-        _ => format!("Its value is {v}"),
+        _ => format!("Its value is {}", id.show(v)),
     };
     s.push_str(&where_);
     s.push('\n');
@@ -496,7 +496,7 @@ fn variable_help(ed: &Editor, id: SettingId, b: BufferId) -> String {
     }
     let default = ed.settings.default_value(id);
     if default != v {
-        s.push_str(&format!("\nOriginal value was {default}\n"));
+        s.push_str(&format!("\nOriginal value was {}\n", id.show(default)));
     }
     s.push_str("\nDocumentation:\n");
     s.push_str(&strip_command_keys(ed, spec.doc));

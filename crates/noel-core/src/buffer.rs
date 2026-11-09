@@ -293,6 +293,8 @@ pub struct Buffer {
     pub markup_cache: std::cell::RefCell<Option<(u64, MarkupDisplays)>>,
     pub next_error_follow: bool,
     pub next_error_follow_line: Option<usize>,
+    /// The language server managing the buffer, if one does (design §27).
+    pub lsp: Option<crate::lsp::Managed>,
 }
 
 /// The buffers listed in `*Buffer List*`, one per line, and their marks.
@@ -353,6 +355,7 @@ impl Buffer {
             markup_cache: Default::default(),
             next_error_follow: false,
             next_error_follow_line: None,
+            lsp: None,
         }
     }
 

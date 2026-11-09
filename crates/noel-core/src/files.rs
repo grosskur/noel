@@ -205,6 +205,7 @@ pub fn find_file_noselect(ed: &mut Editor, path: &Path) -> Result<BufferId, CmdE
     }
     rename_uniquified(ed, &base_name(&given));
     crate::project::visit(ed, b);
+    crate::lsp::visited(ed, b);
     // Messages, as `after-find-file` shows them.
     if !loaded.decoded.valid_utf8 {
         ed.message(format!(

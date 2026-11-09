@@ -233,7 +233,9 @@ fn add_final_newline(ed: &mut Editor, b: BufferId) {
 fn format_and_write(ed: &mut Editor, b: BufferId) -> CmdResult {
     add_final_newline(ed, b);
     let not_started = crate::format::before_save(ed, b)?;
+    crate::lsp::will_save(ed, b);
     files::write_buffer(ed, b)?;
+    crate::lsp::did_save(ed, b);
     if let Some(why) = not_started {
         ed.message(why);
     }
@@ -293,6 +295,7 @@ fn set_visited(ed: &mut Editor, b: BufferId, path: &Path) -> CmdResult {
     if let Some(old) = old_base {
         files::rename_uniquified(ed, &old);
     }
+    crate::lsp::file_or_mode_changed(ed, b);
     Ok(())
 }
 

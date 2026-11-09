@@ -91,6 +91,14 @@ pub fn mode_line(ed: &Editor, w: WindowId, percent: &str) -> (String, Faces) {
     }
     s.push(')');
     s.push(' ');
+    // eglot's entry in `mode-line-misc-info`, before the clock.
+    if let Some((part, fs)) = crate::lsp::mode_line(ed, win.buffer) {
+        let base = s.chars().count();
+        s.push_str(&part);
+        for (r, f) in fs {
+            faces.push((base + r.start..base + r.end, f));
+        }
+    }
     if ed.get::<s::DisplayTimeMode>() {
         s.push_str(&ed.clock.time_string);
         s.push(' ');
@@ -216,7 +224,7 @@ pub fn current_time_string() -> String {
 }
 
 /// Local hour, minute and second for a Unix time.
-fn local_hms(t: i64) -> (u32, u32, u32) {
+pub fn local_hms(t: i64) -> (u32, u32, u32) {
     let tt = t as libc::time_t;
     let mut tm: libc::tm = unsafe { std::mem::zeroed() };
     // SAFETY: localtime_r writes into `tm`, which we own.

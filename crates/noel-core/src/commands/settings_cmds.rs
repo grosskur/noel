@@ -66,7 +66,7 @@ pub fn set_variable(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     )?;
     let id = SettingId::from_name(&name)
         .ok_or_else(|| CmdError::user(format!("No such variable: {name}")))?;
-    let cur = ed.setting_value(id, Some(ed.current)).to_string();
+    let cur = id.show(ed.setting_value(id, Some(ed.current)));
     let prompt = format!("Set {name} to value: ");
     let opts = crate::minibuffer::ReadOpts {
         history: Some(HistKind::Minibuffer),

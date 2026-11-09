@@ -1,0 +1,190 @@
+//! Which servers manage which languages (design §27.1): the rows of
+//! eglot's `eglot-server-programs` for noel's languages, in eglot's order.
+
+use noel_syntax::Lang;
+
+/// One row of the table: the languages a server manages, each with the
+/// language id eglot gives it if not the one from its mode's name, the
+/// Emacs modes eglot's row names (for messages), and the servers to try.
+pub struct Row {
+    pub langs: &'static [(Lang, Option<&'static str>)],
+    pub modes: &'static [&'static str],
+    /// Programs and their arguments, the first found on `PATH` used.
+    /// More than one is eglot's `eglot-alternatives`.
+    pub programs: &'static [&'static [&'static str]],
+}
+
+impl Row {
+    /// Whether eglot's row lists alternatives, whose missing programs
+    /// say `None of ... are valid executables`.
+    pub fn alternatives(&self) -> bool {
+        self.programs.len() > 1
+    }
+}
+
+use Lang::*;
+
+pub static ROWS: &[Row] = &[
+    Row {
+        langs: &[(Rust, None)],
+        modes: &["rust-ts-mode", "rust-mode"],
+        programs: &[&["rust-analyzer"]],
+    },
+    Row {
+        langs: &[(Python, None)],
+        modes: &["python-mode", "python-ts-mode"],
+        programs: &[
+            &["rass", "python"],
+            &["pylsp"],
+            &["pyls"],
+            &["basedpyright-langserver", "--stdio"],
+            &["pyright-langserver", "--stdio"],
+            &["pyrefly", "lsp"],
+            &["ty", "server"],
+            &["jedi-language-server"],
+            &["ruff", "server"],
+            &["ruff-lsp"],
+        ],
+    },
+    Row {
+        langs: &[(Json, None)],
+        modes: &["js-json-mode", "json-mode", "json-ts-mode", "jsonc-mode"],
+        programs: &[
+            &["vscode-json-language-server", "--stdio"],
+            &["vscode-json-languageserver", "--stdio"],
+            &["json-languageserver", "--stdio"],
+        ],
+    },
+    Row {
+        langs: &[
+            (JavaScript, Some("javascript")),
+            (Tsx, Some("typescriptreact")),
+            (TypeScript, Some("typescript")),
+        ],
+        modes: &[
+            "js-mode",
+            "js-ts-mode",
+            "tsx-ts-mode",
+            "typescript-ts-mode",
+            "typescript-mode",
+        ],
+        // eglot's first alternative is the one string "rass ts", which is
+        // looked up as a program's name and so never found.
+        programs: &[&["rass ts"], &["typescript-language-server", "--stdio"]],
+    },
+    Row {
+        langs: &[(Bash, None)],
+        modes: &["bash-ts-mode", "sh-mode"],
+        programs: &[&["bash-language-server", "start"]],
+    },
+    Row {
+        langs: &[(C, None)],
+        modes: &[
+            "c-mode",
+            "c-ts-mode",
+            "c++-mode",
+            "c++-ts-mode",
+            "objc-mode",
+        ],
+        programs: &[&["clangd"], &["ccls"]],
+    },
+    Row {
+        langs: &[(Go, None), (GoMod, None)],
+        modes: &[
+            "go-mode",
+            "go-dot-mod-mode",
+            "go-dot-work-mode",
+            "go-ts-mode",
+            "go-mod-ts-mode",
+            "go-work-ts-mode",
+        ],
+        programs: &[&["gopls"]],
+    },
+    Row {
+        langs: &[(Yaml, None)],
+        modes: &["yaml-ts-mode", "yaml-mode"],
+        programs: &[&["yaml-language-server", "--stdio"]],
+    },
+    Row {
+        langs: &[(Toml, None)],
+        modes: &["toml-ts-mode", "conf-toml-mode"],
+        programs: &[&["tombi", "lsp"]],
+    },
+    Row {
+        langs: &[(Dockerfile, None)],
+        modes: &["dockerfile-mode", "dockerfile-ts-mode"],
+        programs: &[&["docker-langserver", "--stdio"]],
+    },
+    Row {
+        // markdown-ts-mode counts as markdown-mode here
+        // (`derived-mode-add-parents`).
+        langs: &[(Markdown, None)],
+        modes: &["markdown-mode"],
+        programs: &[
+            &["marksman", "server"],
+            &["vscode-markdown-language-server", "--stdio"],
+        ],
+    },
+    Row {
+        langs: &[(Terraform, None)],
+        modes: &["terraform-mode"],
+        programs: &[&["terraform-ls", "serve"]],
+    },
+];
+
+/// The row that manages `lang`, if one does.
+pub fn row_for(lang: Lang) -> Option<usize> {
+    ROWS.iter()
+        .position(|r| r.langs.iter().any(|(l, _)| *l == lang))
+}
+
+/// The language id of a buffer in `lang`: eglot's for its row, or its
+/// mode's name without `-ts-mode` or `-mode`.
+pub fn language_id(lang: Lang, mode_command: &str) -> String {
+    if let Some(r) = row_for(lang)
+        && let Some((_, Some(id))) = ROWS[r].langs.iter().find(|(l, _)| *l == lang)
+    {
+        return id.to_string();
+    }
+    mode_command
+        .strip_suffix("-ts-mode")
+        .or_else(|| mode_command.strip_suffix("-mode"))
+        .unwrap_or(mode_command)
+        .to_string()
+}
+
+/// The absolute path of `program` on `PATH` (`executable-find`), or the
+/// program itself if it names a file with a directory.
+pub fn executable_find(program: &str) -> Option<std::path::PathBuf> {
+    use std::os::unix::fs::PermissionsExt;
+    let is_exe = |p: &std::path::Path| {
+        p.metadata()
+            .is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+    };
+    if program.contains('/') {
+        let p = std::path::PathBuf::from(program);
+        return is_exe(&p).then_some(p);
+    }
+    let path = std::env::var_os("PATH")?;
+    std::env::split_paths(&path)
+        .map(|d| d.join(program))
+        .find(|p| is_exe(p))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rows_and_ids() {
+        assert_eq!(row_for(Go), row_for(GoMod));
+        assert_eq!(row_for(TypeScript), row_for(Tsx));
+        assert_eq!(row_for(Sql), None);
+        assert_eq!(language_id(Go, "go-ts-mode"), "go");
+        assert_eq!(language_id(GoMod, "go-mod-ts-mode"), "go-mod");
+        assert_eq!(language_id(Tsx, "tsx-ts-mode"), "typescriptreact");
+        assert_eq!(language_id(Terraform, "terraform-mode"), "terraform");
+        assert!(ROWS[row_for(C).unwrap()].alternatives());
+        assert!(!ROWS[row_for(Go).unwrap()].alternatives());
+    }
+}

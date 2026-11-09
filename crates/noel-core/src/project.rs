@@ -47,6 +47,10 @@ pub struct Project {
     pub languages: HashMap<String, HashMap<SettingId, Value>>,
     /// `[language.NAME.format-on-save]`, by language name.
     pub format_on_save: HashMap<String, FormatOnSave>,
+    /// `[eglot-workspace-configuration]`, which can make a language server
+    /// run programs, so it counts only once the file is trusted (design
+    /// §27.10).
+    pub workspace_configuration: Option<serde_json::Value>,
     /// Whether the file is trusted, once that is known: from the trust
     /// store, or asked this session.
     pub trusted: Option<bool>,
@@ -54,7 +58,10 @@ pub struct Project {
 
 /// Settings whose values run programs, which need the file trusted.
 fn runs_programs(id: SettingId) -> bool {
-    id == SettingId::CompileCommand
+    matches!(
+        id,
+        SettingId::CompileCommand | SettingId::EglotServerProgram
+    )
 }
 
 impl Project {
@@ -102,6 +109,13 @@ pub fn parse(path: &Path, text: &str) -> (Project, Vec<String>) {
         ok
     };
     for (section, v) in &doc {
+        if section == "eglot-workspace-configuration" {
+            match v.as_table() {
+                Some(t) => p.workspace_configuration = serde_json::to_value(t).ok(),
+                None => warnings.push(format!("{file}: [{section}] must be a table")),
+            }
+            continue;
+        }
         let t = match (section.as_str(), v.as_table()) {
             ("settings" | "language", Some(t)) => t,
             ("settings" | "language", None) => {
@@ -254,9 +268,24 @@ pub fn compile_command(ed: &mut Editor, b: BufferId) -> Result<String, CmdError>
     Ok(ed.get_in::<s::CompileCommand>(b))
 }
 
+/// The `[eglot-workspace-configuration]` of the project file at or above
+/// `root`, if it has one and is trusted (asking first, the first time).
+pub fn workspace_configuration(ed: &mut Editor, root: &Path) -> Option<serde_json::Value> {
+    let path = find(root)?;
+    if !ed.projects.contains_key(&path) {
+        let text = fs::read_to_string(&path).ok()?;
+        let (mut project, warnings) = parse(&path, &text);
+        project.trusted = stored_answer(ed, &path, &text);
+        ed.projects.insert(path.clone(), project);
+        crate::config::show_warnings(ed, &warnings);
+    }
+    let config = ed.projects.get(&path)?.workspace_configuration.clone()?;
+    trusted(ed, &path).ok()?.then_some(config)
+}
+
 /// If `b`'s project sets `id`, a setting that runs programs, and isn't
 /// known to be trusted yet, asks whether to trust it.
-fn ensure_trusted_for(ed: &mut Editor, b: BufferId, id: SettingId) -> Result<(), CmdError> {
+pub fn ensure_trusted_for(ed: &mut Editor, b: BufferId, id: SettingId) -> Result<(), CmdError> {
     let buf = ed.buf(b);
     if buf.local.runtime.contains_key(&id) {
         return Ok(());

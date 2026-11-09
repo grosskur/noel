@@ -47,10 +47,17 @@ impl fmt::Display for Value {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     Bool,
-    Int { min: i64, max: i64 },
+    Int {
+        min: i64,
+        max: i64,
+    },
     Str,
     Enum(&'static [&'static str]),
     StrList,
+    /// A number of seconds, possibly fractional (`0.5`), kept as
+    /// milliseconds in a [`Value::Int`]. Emacs's nil, where it means
+    /// "never", is -1.
+    Seconds,
 }
 
 impl Kind {
@@ -60,6 +67,7 @@ impl Kind {
             (Kind::Bool, Value::Bool(_))
             | (Kind::Str, Value::Str(_))
             | (Kind::StrList, Value::StrList(_)) => Ok(()),
+            (Kind::Seconds, Value::Int(n)) if *n >= -1 => Ok(()),
             (Kind::Int { min, max }, Value::Int(n)) => {
                 if n < min || n > max {
                     Err(format!("{n} is out of range {min}..{max}"))
@@ -85,6 +93,7 @@ impl Kind {
             Kind::Str => "a string",
             Kind::Enum(_) => "a symbol",
             Kind::StrList => "a list of strings",
+            Kind::Seconds => "a number of seconds",
         }
     }
 
@@ -108,6 +117,13 @@ impl Kind {
             Kind::Int { .. } => Value::Int(
                 s.parse()
                     .map_err(|_| format!("Value {s} is not an integer"))?,
+            ),
+            Kind::Seconds if s == "nil" => Value::Int(-1),
+            Kind::Seconds => Value::Int(
+                (s.parse::<f64>()
+                    .map_err(|_| format!("Value {s} is not a number"))?
+                    * 1000.0)
+                    .round() as i64,
             ),
             Kind::Str => Value::Str(parse_lisp_string(s).unwrap_or_else(|| s.to_string())),
             Kind::Enum(_) => Value::Sym(s.trim_start_matches('\'').to_string()),
@@ -454,6 +470,49 @@ define_settings! {
         "What runs in place of a disabled command: `disabled-command-function', which asks about it, or nil, which runs it.";
     BlinkMatchingParen: "blink-matching-paren", Kind::Bool, Global, Value::Bool(true),
         "Whether typing a closing bracket shows the bracket it matches.";
+    // Language servers (design §27.10).
+    EglotEnsure: "eglot-ensure", Kind::Bool, PerBuffer, Value::Bool(false),
+        "Whether visiting a file starts an LSP server for it, as `eglot-ensure' in the mode's hook does.";
+    EglotServerProgram: "eglot-server-program", Kind::StrList, PerBuffer, Value::StrList(Vec::new()),
+        "The LSP server program and its arguments for the language, in place of the ones `eglot-server-programs' has for it.";
+    EglotSyncConnect: "eglot-sync-connect", Kind::Seconds, Global, Value::Int(3000),
+        "Seconds starting an LSP server waits for it before going on in the background.";
+    EglotConnectTimeout: "eglot-connect-timeout", Kind::Seconds, Global, Value::Int(30_000),
+        "Seconds before an LSP connection attempt gives up.";
+    EglotAutoreconnect: "eglot-autoreconnect", Kind::Seconds, Global, Value::Int(3000),
+        "Reconnect to an LSP server that exits unexpectedly if its connection lasted this many seconds; nil never reconnects.";
+    EglotAutoshutdown: "eglot-autoshutdown", Kind::Bool, Global, Value::Bool(false),
+        "Whether killing the last buffer an LSP server manages shuts the server down.";
+    EglotSendChangesIdleTime: "eglot-send-changes-idle-time", Kind::Seconds, Global, Value::Int(500),
+        "Seconds of idleness after a change before LSP servers are told of it.";
+    EglotEventsBufferSize: "eglot-events-buffer-size", NAT, Global, Value::Int(2_000_000),
+        "Characters kept in an LSP server's events buffer (0 keeps none).";
+    EglotIgnoredServerCapabilities: "eglot-ignored-server-capabilities", Kind::StrList, Global, Value::StrList(Vec::new()),
+        "LSP server capabilities not to use, by name (\"inlayHintProvider\").";
+    EglotReportProgress: "eglot-report-progress", Kind::Enum(&["t", "messages", "nil"]), Global, Value::Sym("t".into()),
+        "How LSP servers' progress shows: in the mode line (t), as messages, or not at all (nil).";
+    EglotAdvertiseCancellation: "eglot-advertise-cancellation", Kind::Bool, Global, Value::Bool(true),
+        "Whether LSP servers are told of requests given up on.";
+    EglotStayOutOf: "eglot-stay-out-of", Kind::StrList, Global, Value::StrList(Vec::new()),
+        "What LSP management leaves alone: \"flymake\", \"eldoc\", \"xref\", \"imenu\", \"refactor\".";
+    JsonrpcDefaultRequestTimeout: "jsonrpc-default-request-timeout", Kind::Seconds, Global, Value::Int(10_000),
+        "Seconds before an LSP request a command waits for gives up.";
+}
+
+typed! {
+    EglotEnsure => bool,
+    EglotServerProgram => Vec<String>,
+    EglotSyncConnect => i64,
+    EglotConnectTimeout => i64,
+    EglotAutoreconnect => i64,
+    EglotAutoshutdown => bool,
+    EglotSendChangesIdleTime => i64,
+    EglotEventsBufferSize => i64,
+    EglotIgnoredServerCapabilities => Vec<String>,
+    EglotReportProgress => String,
+    EglotAdvertiseCancellation => bool,
+    EglotStayOutOf => Vec<String>,
+    JsonrpcDefaultRequestTimeout => i64,
 }
 
 typed! {
@@ -556,6 +615,16 @@ impl SettingId {
 
     pub fn name(self) -> &'static str {
         self.spec().name
+    }
+
+    /// A value of this setting as Emacs prints it: seconds as seconds.
+    pub fn show(self, v: &Value) -> String {
+        match (self.spec().kind, v) {
+            (Kind::Seconds, Value::Int(-1)) => "nil".to_string(),
+            (Kind::Seconds, Value::Int(ms)) if ms % 1000 == 0 => format!("{}", ms / 1000),
+            (Kind::Seconds, Value::Int(ms)) => format!("{}", *ms as f64 / 1000.0),
+            _ => v.to_string(),
+        }
     }
 
     pub fn from_name(name: &str) -> Option<SettingId> {

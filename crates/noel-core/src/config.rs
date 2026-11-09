@@ -38,7 +38,15 @@ pub(crate) fn setting_from(
         warnings.push(format!("{ctx}: unknown setting ‘{name}’"));
         return None;
     };
-    let Some(val) = to_value(v) else {
+    let val = match (id.spec().kind, v) {
+        (crate::settings::Kind::Seconds, toml::Value::Float(f)) => {
+            Some(Value::Int((f * 1000.0).round() as i64))
+        }
+        (crate::settings::Kind::Seconds, toml::Value::Integer(n)) => Some(Value::Int(n * 1000)),
+        (crate::settings::Kind::Seconds, toml::Value::Boolean(false)) => Some(Value::Int(-1)),
+        _ => to_value(v),
+    };
+    let Some(val) = val else {
         warnings.push(format!(
             "{ctx}: ‘{name}’ must be {}",
             id.spec().kind.describe()
@@ -228,6 +236,26 @@ pub fn apply_config(ed: &mut Editor, text: &str, path: &Path) -> Vec<String> {
                     }
                 }
             }
+            "eglot-initialization-options" => {
+                // What `initialize` sends each server program, by its
+                // file name (design §27.10).
+                match v.as_table() {
+                    Some(t) => {
+                        ed.lsp.initialization_options = serde_json::to_value(t).unwrap_or_default()
+                    }
+                    None => warnings.push(format!("{file}: [{section}] must be a table")),
+                }
+            }
+            "eglot-workspace-configuration" => {
+                // `eglot-workspace-configuration`, a section per server
+                // (design §27.10).
+                match v.as_table() {
+                    Some(t) => {
+                        ed.lsp.workspace_configuration = serde_json::to_value(t).unwrap_or_default()
+                    }
+                    None => warnings.push(format!("{file}: [{section}] must be a table")),
+                }
+            }
             "faces" => {
                 let Some(t) = v.as_table() else { continue };
                 for (name, spec) in t {
@@ -264,7 +292,11 @@ pub fn settings_report(ed: &Editor) -> String {
     use crate::settings::{SettingId, Value};
     let mut out = String::new();
     for &id in SettingId::ALL {
-        out.push_str(&format!("{}\t{}\n", id.name(), ed.setting_value(id, None)));
+        out.push_str(&format!(
+            "{}\t{}\n",
+            id.name(),
+            id.show(ed.setting_value(id, None))
+        ));
     }
     for l in noel_syntax::LANGUAGES {
         for id in [
@@ -296,15 +328,22 @@ pub fn show_warnings(ed: &mut Editor, warnings: &[String]) {
     if warnings.is_empty() {
         return;
     }
+    let b = log_warnings(ed, "noel", warnings);
+    crate::commands::windows::display_buffer(ed, b);
+}
+
+/// Adds warnings of `kind` to `*Warnings*` without showing it, as
+/// `display-warning` does for a level below `warning-minimum-level`.
+pub fn log_warnings(ed: &mut Editor, kind: &str, warnings: &[String]) -> crate::buffer::BufferId {
     let b = ed.get_buffer_create("*Warnings*", BufferKind::Warnings, Mode::Messages);
     let mut text = ed.buf(b).contents();
     for w in warnings {
-        text.push_str(&format!("Warning (noel): {w}\n"));
+        text.push_str(&format!("Warning ({kind}): {w}\n"));
     }
     ed.buf_mut(b).set_contents(&text);
     ed.buf_mut(b).text.set_read_only(true);
     ed.buf_mut(b).text.set_modified(false);
-    crate::commands::windows::display_buffer(ed, b);
+    b
 }
 
 #[cfg(test)]

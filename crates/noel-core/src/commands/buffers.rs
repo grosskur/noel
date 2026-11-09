@@ -362,6 +362,7 @@ pub fn kill_buffer_internal(ed: &mut Editor, b: BufferId) {
     for id in procs {
         ed.hang_up_process(id);
     }
+    crate::lsp::killed(ed, b);
     ed.check_markers(b);
     crate::files::delete_auto_save(ed, b);
     let replacement = other_buffer(ed, b, true);

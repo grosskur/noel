@@ -221,6 +221,8 @@ pub struct Editor {
     pub isearch: Option<crate::isearch::Isearch>,
     /// Asynchronous subprocesses (design §18).
     pub procs: crate::process::ProcessTable,
+    /// Language servers (design §27).
+    pub lsp: crate::lsp::Servers,
     /// The compilation buffer `next-error` used last
     /// (`next-error-last-buffer`).
     pub next_error_last_buffer: Option<BufferId>,
@@ -341,6 +343,7 @@ impl Editor {
     pub fn new(frontend: Box<dyn Frontend>, options: Options) -> Editor {
         let (cols, rows) = frontend.size();
         let procs = crate::process::ProcessTable::new(frontend.waker());
+        let lsp = crate::lsp::Servers::new(frontend.waker());
         let cwd = options.cwd.clone();
         let mut buffers: SlotMap<BufferId, Buffer> = SlotMap::with_key();
         let mut scratch = Buffer::new("*scratch*", BufferKind::Scratch, Mode::Text, cwd.clone());
@@ -416,6 +419,7 @@ impl Editor {
             overriding_map: None,
             isearch: None,
             procs,
+            lsp,
             next_error_last_buffer: None,
             next_error_highlight: None,
             projects: HashMap::new(),
@@ -1238,6 +1242,7 @@ impl Editor {
             Event::Wake => {
                 self.poll_syntax();
                 self.poll_processes();
+                crate::lsp::poll(self);
                 None
             }
             Event::Signal(Signal::Hup | Signal::Term) => {
@@ -1289,11 +1294,15 @@ impl Editor {
         if self.get::<s::GlobalAutoRevertMode>() {
             add(self.clock.next_auto_revert);
         }
+        if let Some(t) = self.lsp.next_deadline(self) {
+            add(t);
+        }
         d
     }
 
     pub(crate) fn run_timers(&mut self) {
         self.poll_processes();
+        crate::lsp::run_timers(self);
         let now = Instant::now();
         if self
             .next_error_highlight
@@ -1331,6 +1340,9 @@ impl Editor {
         if self.get::<s::GlobalAutoRevertMode>() && now >= self.clock.next_auto_revert {
             crate::commands::autorevert::auto_revert_buffers(self);
         }
+        // Language servers last, so that what the timers above changed
+        // (a reverted buffer) is scheduled to be sent.
+        crate::lsp::arm_changes(self);
     }
 
     /// Removes temporary messages, which Emacs shows while a command
@@ -1754,6 +1766,7 @@ impl Editor {
             self.deselect_completion_if_typed();
         }
         crate::compile::nav::follow(self);
+        crate::lsp::post_command(self);
         if self.get::<s::ShowParenMode>() {
             self.paren_due = Some(Instant::now() + Duration::from_millis(125));
             self.paren_shown = false;

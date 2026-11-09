@@ -79,6 +79,7 @@ pub fn register_all(c: &mut Commands) {
         settings_cmds::commands(),
         fill::commands(),
         dabbrev::commands(),
+        crate::lsp::commands(),
         aliases(),
     ] {
         for spec in group {

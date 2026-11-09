@@ -883,6 +883,12 @@ static SPECS: &[(&str, &[Attr], &[Clause])] = &[
     ),
     ("ansi-color-bright-cyan", &[Fg("cyan2"), Bg("cyan2")], &[]),
     ("ansi-color-bright-white", &[Fg("white"), Bg("white")], &[]),
+    // Language servers (design §27). lisp/progmodes/eglot.el.
+    (
+        "eglot-mode-line",
+        &[Inherit("font-lock-constant-face"), Bold],
+        &[],
+    ),
 ];
 
 /// Resolved faces for the current terminal.

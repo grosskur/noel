@@ -21,6 +21,7 @@ pub mod key;
 pub mod keymap;
 pub mod keymaps;
 pub mod killring;
+pub mod lsp;
 pub mod minibuffer;
 pub mod process;
 pub mod project;

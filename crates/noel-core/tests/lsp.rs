@@ -1,0 +1,452 @@
+//! Language servers (design §27), against the scripted fake server
+//! `noel-fake-lsp` (§27.12): what the server was sent, what the screen
+//! shows, what depends on time, files changed outside noel, and noel's
+//! own config.
+
+use std::time::Duration;
+
+use noel_core::testing::Harness;
+use noel_lsp::{Value, json};
+
+const FAKE: &str = env!("CARGO_BIN_EXE_noel-fake-lsp");
+
+/// A harness whose languages all use the fake server with `script`,
+/// visiting `name` with `text`.
+fn harness(script: Value, name: &str, text: &str) -> Harness {
+    let h = Harness::new();
+    let path = h.dir.path().join("script.json");
+    std::fs::write(&path, script.to_string()).unwrap();
+    let program = format!("(\"{FAKE}\" \"{}\")", path.display());
+    h.set("eglot-server-program", &program).file(name, text)
+}
+
+/// Starts the server for the visited file and waits for it.
+fn connect(h: &mut Harness) {
+    h.type_keys("M-x eglot RET");
+    sync(h);
+}
+
+fn sync(h: &mut Harness) {
+    noel_core::lsp::sync_all(&mut h.ed, Duration::from_secs(10));
+    h.ed.redisplay();
+}
+
+fn server(h: &Harness) -> noel_core::lsp::ServerId {
+    *h.ed.lsp.servers.keys().next().expect("a server")
+}
+
+/// What the fake server holds for each document.
+fn documents(h: &mut Harness) -> Value {
+    let sid = server(h);
+    noel_core::lsp::request(&mut h.ed, sid, "noel/documents", Value::Null).unwrap()
+}
+
+/// Everything the fake server has received.
+fn received(h: &mut Harness) -> Vec<Value> {
+    let sid = server(h);
+    match noel_core::lsp::request(&mut h.ed, sid, "noel/received", Value::Null).unwrap() {
+        Value::Array(a) => a,
+        _ => vec![],
+    }
+}
+
+fn methods(h: &mut Harness) -> Vec<String> {
+    received(h)
+        .iter()
+        .filter_map(|m| m["method"].as_str().map(String::from))
+        .collect()
+}
+
+fn uri(h: &Harness, name: &str) -> String {
+    noel_lsp::path_to_uri(&h.dir.path().join(name))
+}
+
+const GO: &str = "package main\n\nfunc main() {\n\tfoo(\"é🦀\")\n}\n";
+
+#[test]
+fn connects_and_opens_the_buffer() {
+    let mut h = harness(json!({}), "main.go", GO);
+    connect(&mut h);
+    let msg = h.message().unwrap_or_default();
+    let nick = h
+        .dir
+        .path()
+        .file_name()
+        .unwrap()
+        .to_string_lossy()
+        .into_owned();
+    assert_eq!(
+        msg,
+        format!(
+            "[eglot] Connected! Server ‘fake-lsp’ now managing ‘(go-ts-mode)’ buffers in project ‘{nick}’."
+        )
+    );
+    let docs = documents(&mut h);
+    let d = &docs[uri(&h, "main.go")];
+    assert_eq!(d["languageId"], "go");
+    assert_eq!(d["version"], 0);
+    assert_eq!(d["text"], GO);
+    let m = methods(&mut h);
+    assert_eq!(
+        &m[..4],
+        [
+            "initialize",
+            "initialized",
+            "workspace/didChangeConfiguration",
+            "textDocument/didOpen"
+        ]
+    );
+    // The mode line has eglot's part.
+    let screen = h.screen();
+    assert!(screen.contains("(Go)  [eglot:noel"), "{screen}");
+}
+
+#[test]
+fn edits_reach_the_server_in_each_encoding() {
+    for enc in [None, Some("utf-8"), Some("utf-32")] {
+        let script = match enc {
+            Some(e) => json!({"encoding": e}),
+            None => json!({}),
+        };
+        let mut h = harness(script, "main.go", GO);
+        connect(&mut h);
+        // Edits after multibyte text, and edits an earlier one inserted.
+        h.type_keys("C-n C-n C-n C-e C-b C-b x y z C-b C-d M-< a b RET");
+        h.type_keys("C-x h C-w q");
+        h.type_keys("C-/ C-/");
+        sync(&mut h);
+        let docs = documents(&mut h);
+        assert_eq!(docs[uri(&h, "main.go")]["text"], h.text(), "{enc:?}");
+        let v = docs[uri(&h, "main.go")]["version"].as_i64().unwrap();
+        assert!(v > 0);
+    }
+}
+
+#[test]
+fn changes_wait_for_idleness() {
+    let mut h = harness(json!({}), "main.go", GO);
+    connect(&mut h);
+    h.type_keys("a");
+    // Nothing goes out until eglot-send-changes-idle-time passes...
+    let sid = server(&h);
+    let before = methods(&mut h)
+        .iter()
+        .filter(|m| *m == "textDocument/didChange")
+        .count();
+    // ...or a request goes (the documents request above flushed them).
+    let _ = sid;
+    assert_eq!(before, 1);
+    assert_eq!(documents(&mut h)[uri(&h, "main.go")]["text"], h.text());
+}
+
+#[test]
+fn shuts_down_and_reconnects() {
+    let mut h = harness(json!({}), "main.go", GO);
+    connect(&mut h);
+    h.type_keys("M-x eglot-shutdown RET");
+    assert!(h.ed.lsp.servers.is_empty());
+    assert!(h.ed.cur().lsp.is_none());
+    // eglot asks, then jsonrpc's sentinel reports the exit; the events
+    // buffer goes.
+    assert_eq!(
+        h.message().as_deref(),
+        Some("[jsonrpc] Server exited with status 0")
+    );
+    let logged = h.ed.buf(h.ed.messages).contents();
+    assert!(
+        logged.contains("[eglot] Asking EGLOT (noel-test-")
+            && logged.contains("/(go-ts-mode)) politely to terminate"),
+        "{logged}"
+    );
+    assert!(
+        !h.ed
+            .buffer_list
+            .iter()
+            .any(|&b| h.ed.buf(b).name.starts_with("*EGLOT"))
+    );
+    connect(&mut h);
+    h.type_keys("M-x eglot-reconnect RET");
+    sync(&mut h);
+    assert_eq!(h.message().as_deref(), Some("[eglot] Reconnected!"));
+    assert!(h.ed.cur().lsp.is_some());
+}
+
+#[test]
+fn autoshutdown_doesnt_shut_down_twice() {
+    // Shutting down unmanages the last buffer, which with
+    // eglot-autoshutdown would shut the server down again.
+    let mut h = harness(json!({}), "main.go", GO).set("eglot-autoshutdown", "t");
+    connect(&mut h);
+    h.type_keys("M-x eglot-shutdown RET");
+    assert!(h.ed.lsp.servers.is_empty());
+    connect(&mut h);
+    h.type_keys("C-x k RET");
+    sync(&mut h);
+    assert!(h.ed.lsp.servers.is_empty());
+}
+
+#[test]
+fn reconnecting_makes_a_killed_events_buffer_again() {
+    let mut h = harness(json!({}), "main.go", GO);
+    connect(&mut h);
+    h.type_keys("M-x eglot-events-buffer RET C-x o C-x k RET");
+    h.type_keys("M-x eglot-reconnect RET");
+    sync(&mut h);
+    assert_eq!(h.message().as_deref(), Some("[eglot] Reconnected!"));
+    assert!(h.ed.cur().lsp.is_some());
+    assert!(
+        h.ed.buffer_list
+            .iter()
+            .any(|&b| h.ed.buf(b).name.starts_with("*EGLOT"))
+    );
+}
+
+#[test]
+fn connecting_times_out() {
+    let script = json!({"responses": {"initialize": {"$delay": 5000}}});
+    let mut h = harness(script, "main.go", GO)
+        .set("eglot-sync-connect", "0")
+        .set("eglot-connect-timeout", "0.2");
+    h.type_keys("M-x eglot RET");
+    assert!(
+        h.message()
+            .unwrap_or_default()
+            .starts_with("[eglot] Waiting in background for server ‘EGLOT ("),
+        "{:?}",
+        h.message()
+    );
+    std::thread::sleep(Duration::from_millis(300));
+    noel_core::lsp::run_timers(&mut h.ed);
+    assert!(h.ed.lsp.servers.is_empty());
+    assert_eq!(
+        h.message().as_deref(),
+        Some("[eglot] Timed out after 0.2 seconds")
+    );
+}
+
+#[test]
+fn a_crash_is_reported() {
+    let mut h = harness(json!({}), "main.go", GO);
+    connect(&mut h);
+    let sid = server(&h);
+    let _ = noel_core::lsp::request(&mut h.ed, sid, "noel/crash", Value::Null);
+    sync(&mut h);
+    assert!(h.ed.lsp.servers.is_empty());
+    assert_eq!(
+        h.message().as_deref(),
+        Some("[eglot] (warning) Not auto-reconnecting, last one didn’t last long.")
+    );
+    assert!(h.ed.cur().lsp.is_none());
+}
+
+#[test]
+fn eglot_ensure_starts_a_server_on_visiting() {
+    let h = Harness::new();
+    let path = h.dir.path().join("script.json");
+    std::fs::write(&path, "{}").unwrap();
+    let program = format!("(\"{FAKE}\" \"{}\")", path.display());
+    let mut h = h
+        .set("eglot-server-program", &program)
+        .set("eglot-ensure", "t");
+    std::fs::write(h.dir.path().join("a.go"), GO).unwrap();
+    h.type_keys("C-x C-f a.go RET");
+    sync(&mut h);
+    assert!(h.ed.cur().lsp.is_some());
+    // A second file joins the same server.
+    std::fs::write(h.dir.path().join("b.go"), "package main\n").unwrap();
+    h.type_keys("C-x C-f b.go RET");
+    sync(&mut h);
+    assert_eq!(h.ed.lsp.servers.len(), 1);
+    assert_eq!(documents(&mut h).as_object().unwrap().len(), 2);
+    // Killing a buffer closes its document.
+    h.type_keys("C-x k RET");
+    assert_eq!(documents(&mut h).as_object().unwrap().len(), 1);
+}
+
+#[test]
+fn saving_tells_the_server() {
+    let script = json!({"capabilities": {"textDocumentSync": {"openClose": true, "change": 2, "willSave": true, "save": {}}}});
+    let mut h = harness(script, "main.go", GO);
+    connect(&mut h);
+    h.type_keys("a C-x C-s");
+    let m = methods(&mut h);
+    let i = m
+        .iter()
+        .position(|x| x == "textDocument/willSave")
+        .expect("willSave");
+    let j = m
+        .iter()
+        .position(|x| x == "textDocument/didSave")
+        .expect("didSave");
+    assert!(i < j);
+}
+
+/// Sends the client a message from the server.
+fn server_sends(h: &mut Harness, msg: Value) {
+    let sid = server(h);
+    noel_core::lsp::request(&mut h.ed, sid, "noel/send", msg).unwrap();
+    sync(h);
+}
+
+#[test]
+fn answers_configuration_and_shows_messages() {
+    let mut h = harness(json!({}), "main.go", GO);
+    let toml = "[eglot-workspace-configuration.gopls]\nstaticcheck = true\n\n[eglot-initialization-options.noel-fake-lsp]\nhints = 1\n";
+    noel_core::config::apply_config(&mut h.ed, toml, std::path::Path::new("config.toml"));
+    connect(&mut h);
+    // The initialization options went with `initialize`...
+    let r = received(&mut h);
+    let init = r.iter().find(|m| m["method"] == "initialize").unwrap();
+    assert_eq!(init["params"]["initializationOptions"], json!({"hints": 1}));
+    // ...and the configuration on connecting...
+    let cfg = r
+        .iter()
+        .find(|m| m["method"] == "workspace/didChangeConfiguration")
+        .unwrap();
+    assert_eq!(
+        cfg["params"]["settings"],
+        json!({"gopls": {"staticcheck": true}})
+    );
+    // ...and answers the server's request for a section.
+    server_sends(
+        &mut h,
+        json!({"jsonrpc": "2.0", "id": "c1", "method": "workspace/configuration",
+                                "params": {"items": [{"section": "gopls"}, {"section": "gopls.staticcheck"}, {"section": "x"}]}}),
+    );
+    let r = received(&mut h);
+    let ans = r.iter().find(|m| m["response"] == "c1").unwrap();
+    assert_eq!(
+        ans["answer"]["result"],
+        json!([{"staticcheck": true}, true, null])
+    );
+    server_sends(
+        &mut h,
+        json!({"jsonrpc": "2.0", "method": "window/showMessage", "params": {"type": 3, "message": "hello"}}),
+    );
+    assert_eq!(h.message().as_deref(), Some("[eglot] hello"));
+    // An unsupported registration is warned about.
+    server_sends(
+        &mut h,
+        json!({"jsonrpc": "2.0", "id": "r1", "method": "client/registerCapability",
+        "params": {"registrations": [{"id": "1", "method": "textDocument/codeLens"}]}}),
+    );
+    assert_eq!(
+        h.message().as_deref(),
+        Some(
+            "[eglot] (warning) Server tried to register unsupported capability ‘textDocument/codeLens’"
+        )
+    );
+}
+
+#[test]
+fn reports_progress_in_the_mode_line() {
+    let mut h = harness(json!({}), "main.go", GO);
+    connect(&mut h);
+    let begin = json!({"jsonrpc": "2.0", "method": "$/progress", "params": {"token": "t", "value": {"kind": "begin", "title": "Indexing", "percentage": 42}}});
+    server_sends(&mut h, begin);
+    assert!(h.screen().contains("[eglot:noel"), "{}", h.screen());
+    let b = h.ed.current;
+    let (ml, _) = noel_core::lsp::mode_line(&h.ed, b).unwrap();
+    assert!(ml.ends_with("/42%] "), "{ml}");
+    let end = json!({"jsonrpc": "2.0", "method": "$/progress", "params": {"token": "t", "value": {"kind": "end"}}});
+    server_sends(&mut h, end);
+    let (ml, _) = noel_core::lsp::mode_line(&h.ed, b).unwrap();
+    assert!(ml.ends_with("/100%] "), "{ml}");
+}
+
+#[test]
+fn asks_for_a_program_when_none_is_found() {
+    // No eglot-server-program: the table's gopls, which isn't installed
+    // where the tests run, unless it is.
+    if noel_core::lsp::programs::executable_find("gopls").is_some() {
+        return;
+    }
+    let mut h = Harness::new().file("main.go", GO);
+    let script = h.dir.path().join("s.json");
+    std::fs::write(&script, "{}").unwrap();
+    h.type_keys(&format!(
+        "M-x eglot RET C-a C-k {FAKE} SPC {} RET",
+        script.display()
+    ));
+    sync(&mut h);
+    assert!(h.ed.cur().lsp.is_some());
+    // Without a terminal, eglot-ensure only warns.
+    let mut h = Harness::new().set("eglot-ensure", "t");
+    std::fs::write(h.dir.path().join("a.go"), GO).unwrap();
+    h.type_keys("C-x C-f a.go RET");
+    assert_eq!(
+        h.message().as_deref(),
+        Some("[eglot] (warning) Searching for program: No such file or directory, gopls")
+    );
+}
+
+/// Headless: in the batch oracle, the case's mode isn't the one
+/// `set-auto-mode` chose, so `C-x C-w` runs it again and eglot opens the
+/// new name before its own hook can close the old one. In a session the
+/// mode stays, and eglot closes the old document and opens the new.
+#[test]
+fn writing_to_another_file_reopens_the_document() {
+    let mut h = harness(json!({}), "main.go", GO);
+    connect(&mut h);
+    h.type_keys("C-x C-w new.go RET");
+    let docs = documents(&mut h);
+    assert!(docs.get(uri(&h, "main.go")).is_none());
+    assert_eq!(docs[uri(&h, "new.go")]["text"], GO);
+}
+
+/// The commands the other tests leave out. Headless: the batch oracle
+/// can't show windows, and the terminal oracle has no fake server.
+#[test]
+fn the_other_commands() {
+    let script = json!({
+        "capabilities": {"hoverProvider": true},
+        "responses": {
+            "textDocument/hover": {"$error": {"code": -32603, "message": "boom"}},
+        },
+    });
+    let h = harness(script, "main.go", GO).file("other.go", "package main\n");
+    let mut h = h;
+    connect(&mut h);
+    // The events buffer logs what went each way; the stderr buffer, what
+    // the server wrote there.
+    h.type_keys("M-x eglot-events-buffer RET");
+    let ev = h.ed.find_buffer(&format!(
+        "*EGLOT ({}/fake-lsp) events*",
+        h.dir.path().file_name().unwrap().to_string_lossy()
+    ));
+    let ev = ev.expect("events buffer");
+    let text = h.ed.buf(ev).contents();
+    assert!(text.contains("[jsonrpc] e["), "{text}");
+    assert!(text.contains(" --> initialize[1] {"), "{text}");
+    assert!(text.contains(" <-- initialize[1] {"), "{text}");
+    h.type_keys("M-x eglot-stderr-buffer RET");
+    sync(&mut h);
+    let st =
+        h.ed.buffer_list
+            .iter()
+            .copied()
+            .find(|&b| h.ed.buf(b).name.ends_with("stderr*"))
+            .unwrap();
+    assert!(h.ed.buf(st).contents().contains("noel-fake-lsp: started"));
+    h.type_keys("C-x 1");
+    // An error answer shows in the mode line until cleared.
+    let sid = server(&h);
+    let b = h.ed.current;
+    let params = noel_core::lsp::position_params(&h.ed, b, 0);
+    assert!(noel_core::lsp::request(&mut h.ed, sid, "textDocument/hover", params).is_err());
+    assert!(
+        noel_core::lsp::mode_line(&h.ed, b)
+            .unwrap()
+            .0
+            .contains("/error")
+    );
+    h.type_keys("M-x eglot-clear-status RET M-x eglot-forget-pending-continuations RET");
+    assert!(
+        !noel_core::lsp::mode_line(&h.ed, b)
+            .unwrap()
+            .0
+            .contains("/error")
+    );
+    h.type_keys("M-x eglot-shutdown-all RET");
+    assert!(h.ed.lsp.servers.is_empty());
+}
