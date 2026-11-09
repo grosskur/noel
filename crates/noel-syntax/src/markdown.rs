@@ -235,9 +235,25 @@ fn highlight_shown(state: &SyntaxState, text: &Text, range: Range<usize>) -> Vec
 /// `pos`, a node ending at `pos` if there is one; past all the text, the
 /// last leaf. On the empty line after a heading, it finds the heading.
 pub fn node_at(root: Node<'_>, pos: usize) -> Node<'_> {
+    node_at_in(root, pos, false)
+}
+
+/// [`node_at`] among named nodes only (`treesit-node-at` with NAMED).
+pub fn named_node_at(root: Node<'_>, pos: usize) -> Node<'_> {
+    node_at_in(root, pos, true)
+}
+
+fn node_at_in<'t>(root: Node<'t>, pos: usize, named: bool) -> Node<'t> {
+    fn first<'t>(n: Node<'t>, p: usize, named: bool) -> Option<Node<'t>> {
+        if named {
+            n.first_named_child_for_byte(p)
+        } else {
+            n.first_child_for_byte(p)
+        }
+    }
     let descend = |p: usize| {
         let mut node = root;
-        while let Some(next) = node.first_child_for_byte(p) {
+        while let Some(next) = first(node, p, named) {
             node = next;
         }
         node
@@ -245,14 +261,21 @@ pub fn node_at(root: Node<'_>, pos: usize) -> Node<'_> {
     let node = descend(pos);
     if node.id() == root.id() {
         let mut node = root;
-        while let Some(last) = node
-            .child_count()
-            .checked_sub(1)
-            .and_then(|i| node.child(i as _))
-        {
-            node = last;
+        loop {
+            let last = if named {
+                node.named_child_count()
+                    .checked_sub(1)
+                    .and_then(|i| node.named_child(i as _))
+            } else {
+                node.child_count()
+                    .checked_sub(1)
+                    .and_then(|i| node.child(i as _))
+            };
+            match last {
+                Some(l) => node = l,
+                None => return node,
+            }
         }
-        return node;
     }
     if node.start_byte() <= pos {
         return node;

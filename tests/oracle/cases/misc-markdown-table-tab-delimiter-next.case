@@ -1,0 +1,9 @@
+# TAB in the delimiter row moves along it, then to the body
+--- file notes.md
+| Left | Center | Right |
+<point>|:-----|:------:|------:|
+| a | b | c |
+| longer text | mid | 1 |
+--- mode markdown-ts-mode
+--- keys
+C-a C-f TAB TAB TAB

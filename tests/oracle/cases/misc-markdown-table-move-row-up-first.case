@@ -1,0 +1,13 @@
+# M-<up> on a table's first row does nothing
+--- file notes.md
+Text.
+
+| Name | Qty |
+|------|-----|
+<point>| apple | 3 |
+| fig | 12 |
+
+After.
+--- mode markdown-ts-mode
+--- keys
+C-a C-f C-f M-<up>

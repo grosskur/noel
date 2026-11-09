@@ -1,0 +1,9 @@
+# C-u RET on a table's last row copies it into a new one
+--- file notes.md
+| Left | Center | Right |
+|:-----|:------:|------:|
+| a | b | c |
+<point>| longer text | mid | 1 |
+--- mode markdown-ts-mode
+--- keys
+C-a C-f C-f C-u RET

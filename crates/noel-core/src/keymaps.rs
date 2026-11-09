@@ -626,6 +626,15 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("C-c C-x C-f", "markdown-ts-emphasize"),
         ("C-c C-x C-v", "markdown-ts-toggle-inline-images"),
         ("C-c C-x C-m", "markdown-ts-toggle-hide-markup"),
+        // markdown-ts-in-table-mode's own; its others share keys with the
+        // mode's, whose commands do the table's at a table.
+        ("S-RET", "markdown-ts-table-previous-row"),
+        ("M-S-<up>", "markdown-ts-table-insert-row-above"),
+        ("M-S-<down>", "markdown-ts-table-delete-row"),
+        ("M-S-<right>", "markdown-ts-table-insert-column-left"),
+        ("M-S-<left>", "markdown-ts-table-delete-column"),
+        ("C-c C-t a", "markdown-ts-table-align-column"),
+        ("C-c C-t t", "markdown-ts-table-transpose-table"),
         ("C-c C-,", "markdown-ts-insert-structure"),
         ("C-c C-v n", "markdown-ts-move-to-next-code-block"),
         ("C-c C-v p", "markdown-ts-move-to-previous-code-block"),

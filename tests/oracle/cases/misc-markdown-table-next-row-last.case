@@ -1,0 +1,13 @@
+# RET on a table's last row adds a row
+--- file notes.md
+Text.
+
+| Name | Qty |
+|------|-----|
+| apple | 3 |
+<point>| fig | 12 |
+
+After.
+--- mode markdown-ts-mode
+--- keys
+C-a C-f C-f RET x

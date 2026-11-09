@@ -1,0 +1,8 @@
+# TAB in a table without outer pipes
+--- file notes.md
+a | b
+--|--
+<point>1 | 2
+--- mode markdown-ts-mode
+--- keys
+C-a TAB

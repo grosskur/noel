@@ -1,0 +1,9 @@
+# C-c C-t t transposes an aligned table
+--- file notes.md
+| Left | Center | Right |
+|:-----|:------:|------:|
+<point>| a | b | c |
+| longer text | mid | 1 |
+--- mode markdown-ts-mode
+--- keys
+C-a C-c C-t t

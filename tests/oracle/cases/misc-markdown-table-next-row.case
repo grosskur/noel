@@ -1,0 +1,13 @@
+# RET in a table moves to the next row at the same column
+--- file notes.md
+Text.
+
+| Name | Qty |
+|------|-----|
+<point>| apple | 3 |
+| fig | 12 |
+
+After.
+--- mode markdown-ts-mode
+--- keys
+C-a C-f C-f RET

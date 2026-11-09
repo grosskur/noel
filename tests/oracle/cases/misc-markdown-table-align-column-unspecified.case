@@ -1,0 +1,9 @@
+# C-c C-t a u takes a column's alignment away
+--- file notes.md
+| Left | Center | Right |
+|:-----|:------:|------:|
+<point>| a | b | c |
+| longer text | mid | 1 |
+--- mode markdown-ts-mode
+--- keys
+C-a C-f C-f C-c C-t a u

@@ -1,0 +1,13 @@
+# S-TAB in a table moves to the previous cell
+--- file notes.md
+Text.
+
+| Name | Qty |
+|------|-----|
+<point>| apple | 3 |
+| fig | 12 |
+
+After.
+--- mode markdown-ts-mode
+--- keys
+C-e C-b C-b <backtab>

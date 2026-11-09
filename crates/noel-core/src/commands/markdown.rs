@@ -146,7 +146,7 @@ pub fn commands() -> Vec<CommandSpec> {
 
 /// The current buffer's block tree, brought up to date; `None` outside
 /// Markdown or before a parse.
-fn tree(ed: &mut Editor) -> Option<Tree> {
+pub(crate) fn tree(ed: &mut Editor) -> Option<Tree> {
     if ed.cur().mode.lang() != Some(noel_syntax::Lang::Markdown) {
         return None;
     }
@@ -161,7 +161,7 @@ fn node_at(tree: &Tree, pos: usize) -> Option<Node<'_>> {
 }
 
 /// `n` or its nearest ancestor of kind `kind`.
-fn up_to<'t>(n: Node<'t>, kind: &str) -> Option<Node<'t>> {
+pub(crate) fn up_to<'t>(n: Node<'t>, kind: &str) -> Option<Node<'t>> {
     let mut n = Some(n);
     while let Some(x) = n {
         if x.kind() == kind {
@@ -184,7 +184,7 @@ fn indentation_col(ed: &Editor, pos: usize) -> usize {
     crate::commands::edit::current_indentation(&ed.cur().text, ed.cur().text.bol(pos), tw)
 }
 
-fn column(ed: &Editor, pos: usize) -> usize {
+pub(crate) fn column(ed: &Editor, pos: usize) -> usize {
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
     crate::display::layout::current_column(&ed.cur().text, pos, tw)
 }
@@ -212,7 +212,10 @@ fn heading_at(tree: &Tree, pos: usize) -> Option<Node<'_>> {
 
 /// Runs `f`, then puts point back where a marker at point that stays
 /// before inserted text would be, as `save-excursion` does.
-fn keeping_point(ed: &mut Editor, f: impl FnOnce(&mut Editor) -> CmdResult) -> CmdResult {
+pub(crate) fn keeping_point(
+    ed: &mut Editor,
+    f: impl FnOnce(&mut Editor) -> CmdResult,
+) -> CmdResult {
     let pt = ed.point();
     let m = ed.cur_mut().text.add_marker(pt, Insertion::StayBefore);
     let r = f(ed);
@@ -308,7 +311,10 @@ fn delete_blanks(ed: &mut Editor) -> CmdResult {
 }
 
 /// `markdown-ts-newline` (`RET`).
-pub fn markdown_ts_newline(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+pub fn markdown_ts_newline(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    if crate::commands::mdtable::in_table(ed) {
+        return crate::commands::mdtable::next_row(ed, false, !arg.is_none());
+    }
     let Some(tree) = tree(ed) else {
         return ed.insert("\n");
     };
@@ -415,6 +421,9 @@ fn new_marker_for_line(ed: &Editor, item: Node) -> String {
 
 /// `markdown-ts-insert-list-item` (`M-RET`).
 pub fn markdown_ts_insert_list_item(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    if crate::commands::mdtable::in_table(ed) {
+        return crate::commands::mdtable::insert_row(ed, false, !arg.is_none());
+    }
     let Some(tree) = tree(ed) else {
         return markdown_ts_newline(ed, arg);
     };
@@ -469,11 +478,17 @@ fn region_active(ed: &Editor) -> bool {
 
 /// `markdown-ts-promote` (`M-<left>`).
 pub fn markdown_ts_promote(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    if crate::commands::mdtable::in_table(ed) {
+        return crate::commands::mdtable::move_column(ed, true);
+    }
     promote_or_demote(ed, -1)
 }
 
 /// `markdown-ts-demote` (`M-<right>`).
 pub fn markdown_ts_demote(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    if crate::commands::mdtable::in_table(ed) {
+        return crate::commands::mdtable::move_column(ed, false);
+    }
     promote_or_demote(ed, 1)
 }
 
@@ -584,11 +599,17 @@ fn change_item(ed: &mut Editor, item: Node, demote: bool) -> CmdResult {
 
 /// `markdown-ts-move-subtree-up` (`M-<up>`).
 pub fn markdown_ts_move_subtree_up(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    if crate::commands::mdtable::in_table(ed) {
+        return crate::commands::mdtable::move_row(ed, false);
+    }
     move_subtree(ed, true)
 }
 
 /// `markdown-ts-move-subtree-down` (`M-<down>`).
 pub fn markdown_ts_move_subtree_down(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    if crate::commands::mdtable::in_table(ed) {
+        return crate::commands::mdtable::move_row(ed, true);
+    }
     move_subtree(ed, false)
 }
 
@@ -658,7 +679,10 @@ fn move_subtree(ed: &mut Editor, up: bool) -> CmdResult {
 }
 
 /// `markdown-ts-toggle-checkbox` (`C-c C-c`).
-pub fn markdown_ts_toggle_checkbox(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+pub fn markdown_ts_toggle_checkbox(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    if crate::commands::mdtable::in_table(ed) {
+        return crate::commands::mdtable::align_table_cmd(ed, arg);
+    }
     let Some(tree) = tree(ed) else {
         return Ok(());
     };

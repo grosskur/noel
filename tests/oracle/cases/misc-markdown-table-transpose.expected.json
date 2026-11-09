@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "Text.\n\n|Name|apple|fig|\n|----|-----|---|\n|Qty |3    |12 |\n\nAfter.\n",
+  "point": 42,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "Text.\n\n| Name | Qty |\n|------|-----|\n| apple | 3 |\n| fig | 12 |\n\nAfter.\n"
+  },
+  "minibuffer": null
+}

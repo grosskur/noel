@@ -1,0 +1,8 @@
+# RET on a table row with text after the last pipe
+--- file notes.md
+| a | b |
+|---|---|
+<point>| 1 | 2 |
+--- mode markdown-ts-mode
+--- keys
+C-a C-f C-f RET RET x

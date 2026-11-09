@@ -1,0 +1,13 @@
+# TAB at a row's last cell moves to the next row's first
+--- file notes.md
+Text.
+
+| <point>Name | Qty |
+|------|-----|
+| apple | 3 |
+| fig | 12 |
+
+After.
+--- mode markdown-ts-mode
+--- keys
+C-a TAB TAB

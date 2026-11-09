@@ -1,0 +1,9 @@
+# M-<right> in a middle column moves it right
+--- file notes.md
+| Left | Center | Right |
+|:-----|:------:|------:|
+<point>| a | b | c |
+| longer text | mid | 1 |
+--- mode markdown-ts-mode
+--- keys
+C-a M-f M-f M-<right>

@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "| Left | Center | Right |\n|:-----|:------:|------:|\n| a | b | c |\n| longer text | mid | 1 |\n",
+  "point": 55,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Leftmost column cannot be moved left",
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "| Left | Center | Right |\n|:-----|:------:|------:|\n| a | b | c |\n| longer text | mid | 1 |\n"
+  },
+  "minibuffer": null
+}

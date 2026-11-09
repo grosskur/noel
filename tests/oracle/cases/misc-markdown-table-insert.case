@@ -1,0 +1,6 @@
+# C-c C-, t inserts a table
+--- file notes.md
+<point>Text.
+--- mode markdown-ts-mode
+--- keys
+C-e RET C-c C-, t

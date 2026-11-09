@@ -1,0 +1,9 @@
+# M-RET in a table's header inserts a row below its first body row
+--- file notes.md
+<point>| Left | Center | Right |
+|:-----|:------:|------:|
+| a | b | c |
+| longer text | mid | 1 |
+--- mode markdown-ts-mode
+--- keys
+C-a C-f C-f M-RET

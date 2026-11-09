@@ -1,0 +1,9 @@
+# M-S-<left> in the last column deletes it
+--- file notes.md
+| Left | Center | Right |
+|:-----|:------:|------:|
+<point>| a | b | c |
+| longer text | mid | 1 |
+--- mode markdown-ts-mode
+--- keys
+C-e C-b C-b M-S-<left>

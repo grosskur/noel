@@ -1,0 +1,7 @@
+# C-c C-, t in a paragraph line starts the table after a blank line
+--- file notes.md
+<point>Some text
+more
+--- mode markdown-ts-mode
+--- keys
+C-e C-c C-, t

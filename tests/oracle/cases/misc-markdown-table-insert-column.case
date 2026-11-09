@@ -1,0 +1,13 @@
+# M-S-<right> in a table inserts a column to the left
+--- file notes.md
+Text.
+
+| Name | Qty |
+|------|-----|
+<point>| apple | 3 |
+| fig | 12 |
+
+After.
+--- mode markdown-ts-mode
+--- keys
+C-a C-f C-f C-f M-S-<right>

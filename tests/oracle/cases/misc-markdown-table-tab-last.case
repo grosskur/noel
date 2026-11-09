@@ -1,0 +1,9 @@
+# TAB in a table's last cell stays, aligning it
+--- file notes.md
+| Left | Center | Right |
+|:-----|:------:|------:|
+| a | b | c |
+<point>| longer text | mid | 1 |
+--- mode markdown-ts-mode
+--- keys
+C-e C-b C-b TAB

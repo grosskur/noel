@@ -561,6 +561,10 @@ enum State {
 
 /// `markdown-ts-outline-cycle` (`TAB` in Markdown).
 pub fn markdown_ts_outline_cycle(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    // markdown-ts-in-table-mode's TAB.
+    if crate::commands::mdtable::in_table(ed) {
+        return crate::commands::mdtable::next_cell(ed, false);
+    }
     let b = ed.current;
     let Some(o) = Outline::of(ed, b) else {
         return Ok(());
@@ -721,6 +725,9 @@ pub fn next_heading_after(ed: &mut Editor, pos: usize) -> usize {
 /// `outline-cycle-buffer`. Typed as `S-TAB` off a heading, it is
 /// undefined, as outline-minor-mode binds the key only on headings.
 pub fn outline_cycle_buffer(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    if crate::commands::mdtable::in_table(ed) {
+        return crate::commands::mdtable::next_cell(ed, true);
+    }
     let b = ed.current;
     let Some(o) = Outline::of(ed, b) else {
         return crate::commands::control::undefined(ed, arg);

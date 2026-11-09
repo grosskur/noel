@@ -1,0 +1,9 @@
+# C-c C-c on a table with ragged rows
+--- file notes.md
+| a | b | c |
+|---|---|
+<point>| 1 | 2 |
+| 3 |
+--- mode markdown-ts-mode
+--- keys
+C-a C-c C-c

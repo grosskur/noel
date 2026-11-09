@@ -1,0 +1,9 @@
+# TAB from the header's last cell goes to the delimiter row
+--- file notes.md
+<point>| Left | Center | Right |
+|:-----|:------:|------:|
+| a | b | c |
+| longer text | mid | 1 |
+--- mode markdown-ts-mode
+--- keys
+C-e C-b C-b TAB

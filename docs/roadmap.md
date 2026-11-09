@@ -504,9 +504,9 @@ They are listed roughly in expected order of value.
   (design §13.8). This matters over slow SSH connections.
 - **Language injections**: SQL in strings. (Markdown's fenced code is
   highlighted in its language, design §15.4.)
-- **markdown-ts-mode's remaining commands**: emphasizing, hiding markup,
-  inline images, code-block motions, inserting structure and tables.
-  (Its lists, headings, outline cycling and motions are in, design §15.4.)
+- **markdown-ts-mode's last commands**: `M-.` in a code block (xref),
+  converting regions to tables and exporting them, and
+  `markdown-ts-view-mode`. (Its keys are in, design §15.4.)
 - **PTYs for subprocesses**, for tools that buffer output on pipes.
 - **Regex backreferences** through a `fancy-regex` fallback on a
   materialized region.

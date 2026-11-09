@@ -1,0 +1,13 @@
+# TAB in a table moves to the next cell and aligns the table
+--- file notes.md
+Text.
+
+| <point>Name | Qty |
+|------|-----|
+| apple | 3 |
+| fig | 12 |
+
+After.
+--- mode markdown-ts-mode
+--- keys
+C-a TAB

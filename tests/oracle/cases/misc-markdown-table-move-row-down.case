@@ -1,0 +1,13 @@
+# M-<down> in a table moves the row down
+--- file notes.md
+Text.
+
+| Name | Qty |
+|------|-----|
+<point>| apple | 3 |
+| fig | 12 |
+
+After.
+--- mode markdown-ts-mode
+--- keys
+C-a C-f C-f M-<down>
