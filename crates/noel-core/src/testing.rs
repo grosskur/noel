@@ -18,6 +18,8 @@ use crate::frontend::{ColorDepth, Event, Frontend, Poll, TermCaps};
 use crate::grid::Grid;
 use crate::key::parse_keys;
 
+pub mod fake_lsp;
+
 /// What the headless frontend saw, shared with the test.
 #[derive(Debug, Default)]
 pub struct HeadlessState {

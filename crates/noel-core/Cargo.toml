@@ -10,10 +10,12 @@ publish.workspace = true
 [dependencies]
 noel-text.workspace = true
 noel-syntax.workspace = true
+noel-lsp.workspace = true
 anyhow.workspace = true
 compact_str.workspace = true
 libc.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 similar.workspace = true
 slotmap.workspace = true
 smallvec.workspace = true

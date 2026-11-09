@@ -308,6 +308,7 @@ dependencies = [
  "compact_str",
  "insta",
  "libc",
+ "noel-lsp",
  "noel-oracle",
  "noel-syntax",
  "noel-text",
