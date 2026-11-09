@@ -82,6 +82,7 @@ pub fn register_all(c: &mut Commands) {
         crate::lsp::commands(),
         crate::lsp::xref::commands(),
         crate::lsp::flymake::commands(),
+        crate::lsp::eldoc::commands(),
         crate::lsp::refactor::commands(),
         aliases(),
     ] {

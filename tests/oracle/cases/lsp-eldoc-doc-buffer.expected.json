@@ -1,0 +1,22 @@
+{
+  "buffer": "*eldoc*",
+  "text": "foo(s string)\n\n\nfunc foo(s string)\n\nfoo does it.",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "foo(s string)\nfunc foo(s string)",
+  "buffers": [
+    "*eldoc*",
+    "main.go",
+    "*scratch*",
+    "*Messages*",
+    "*EGLOT (<dir-name>/fake-lsp) events*"
+  ],
+  "files": {
+    "main.go": "package main\n\nfunc main() {\n\tfoo(\"x\")\n}\n"
+  },
+  "minibuffer": null,
+  "server_text": "package main\n\nfunc main() {\n\tfoo(\"x\")\n}\n"
+}

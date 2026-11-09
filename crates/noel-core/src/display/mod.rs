@@ -327,6 +327,11 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
             .filter(move |(r, _, o)| *o == overlay && r.start <= pos && pos < r.end)
             .map(|(_, f, _)| f)
     };
+    for r in crate::lsp::eldoc::highlights(ed, b) {
+        if r.end > visible.start && r.start < visible.end {
+            extra_names.push((r, "eglot-highlight-symbol-face"));
+        }
+    }
     extra_names.extend(ed.isearch_faces(w, visible.clone()));
     extra_names.extend(ed.replace_faces(w, visible));
     extra_names.extend(crate::compile::nav::highlight_faces(ed, w));

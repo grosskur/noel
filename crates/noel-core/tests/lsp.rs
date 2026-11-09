@@ -100,7 +100,7 @@ fn connects_and_opens_the_buffer() {
     // The mode line has eglot's part and flymake's, waiting.
     let screen = h.screen();
     assert!(
-        screen.contains("(Go Flymake:Wait[0 0])  [eglot:noel"),
+        screen.contains("(Go Flymake:Wait[0 0] ElDoc)  [eglot:noel"),
         "{screen}"
     );
     // Flymake's margin takes the first column.
@@ -254,7 +254,7 @@ fn shows_and_walks_diagnostics() {
     let mut h = harness(diagnostics_script(), "main.go", GO);
     connect(&mut h);
     let screen = h.screen();
-    assert!(screen.contains("(Go Flymake[1 1])"), "{screen}");
+    assert!(screen.contains("(Go Flymake[1 1] ElDoc)"), "{screen}");
     let lines: Vec<&str> = screen.lines().collect();
     assert_eq!(lines[2], "!func main() {");
     assert_eq!(lines[3], "‼        foo(\"é🦀\")");
@@ -313,6 +313,40 @@ fn lists_diagnostics_and_reaches_them_with_next_error() {
     assert_eq!(line_col(&h), (3, 5));
     h.type_keys("M-g n");
     assert_eq!(line_col(&h), (4, 1));
+}
+
+#[test]
+fn eldoc_shows_hover_and_signature() {
+    let script = json!({
+        "capabilities": {"hoverProvider": true, "signatureHelpProvider": {"triggerCharacters": ["("]},
+                         "documentHighlightProvider": true},
+        "responses": {
+            "textDocument/hover": {"contents": {"kind": "markdown", "value": "func foo(s string)\n\nfoo does it."}},
+            "textDocument/signatureHelp": {"signatures": [{"label": "foo(s string)", "parameters": [{"label": "s string"}]}]},
+            "textDocument/documentHighlight": [{"range": range(3, 1, 3, 4)}],
+        },
+    });
+    let mut h = harness(script, "main.go", GO);
+    connect(&mut h);
+    h.type_keys("C-n C-n C-n C-f");
+    noel_core::lsp::eldoc::idle(&mut h.ed);
+    sync(&mut h);
+    assert_eq!(
+        h.message().as_deref(),
+        Some("foo(s string)\nfunc foo(s string)")
+    );
+    // The symbol's occurrences are highlighted.
+    assert_eq!(
+        noel_core::lsp::eldoc::highlights(&h.ed, h.ed.current).len(),
+        1
+    );
+    // C-h . shows the whole of it.
+    h.type_keys("C-h .");
+    let b = h.ed.find_buffer("*eldoc*").expect("*eldoc*");
+    assert_eq!(
+        h.ed.buf(b).contents(),
+        "foo(s string)\n\n\nfunc foo(s string)\n\nfoo does it."
+    );
 }
 
 #[test]

@@ -1,0 +1,5 @@
+# C-h . says when there is no help text at point
+--- file t.txt
+hello
+--- keys
+C-h .

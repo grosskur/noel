@@ -1,0 +1,16 @@
+# eldoc shows the diagnostic at point before the hover text
+--- file main.go
+package main
+
+func main() {
+	<point>foo("x")
+}
+--- mode go-ts-mode
+--- server
+{"capabilities": {"hoverProvider": true},
+ "responses": {"textDocument/hover": {"contents": {"kind": "plaintext", "value": "var x int"}}},
+ "after": {"textDocument/didOpen": [{"method": "textDocument/publishDiagnostics", "params": {
+   "uri": "${uri}", "version": "${version}", "diagnostics": [
+   {"range": {"start": {"line": 3, "character": 1}, "end": {"line": 3, "character": 4}}, "severity": 1, "source": "compiler", "message": "undefined: foo\nmore"}]}}]}}
+--- keys
+<wait> M-x eldoc RET <wait>

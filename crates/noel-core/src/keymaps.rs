@@ -236,6 +236,7 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("C-h x", "describe-command"),
         ("C-h o", "describe-symbol"),
         ("C-h C-h", "help-for-help"),
+        ("C-h .", "display-local-help"),
         ("C-h ?", "help-for-help"),
         ("<f1> a", "apropos-command"),
         ("<f1> k", "describe-key"),

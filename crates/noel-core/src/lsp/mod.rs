@@ -12,8 +12,9 @@
 //! hasn't been told of ([`noel_text::Text::track_lsp_changes`]), which go
 //! out `eglot-send-changes-idle-time` after the last one, or before any
 //! request. The features eglot drives live in the submodules: xref,
-//! flymake, refactoring and formatting.
+//! flymake, eldoc, refactoring and formatting.
 
+pub mod eldoc;
 pub mod flymake;
 pub mod programs;
 pub mod refactor;
@@ -56,6 +57,7 @@ pub enum Pending {
     /// A command waits for it: the answer is kept for the command.
     Waited,
     Shutdown,
+    Eldoc(eldoc::Asked),
     /// Nothing; the answer is only logged.
     Ignore,
 }
@@ -153,6 +155,7 @@ pub struct Managed {
     /// When the changes not yet sent go out.
     pub changes_due: Option<Instant>,
     pub diagnostics: flymake::Diagnostics,
+    pub eldoc: eldoc::State,
 }
 
 /// The servers, and what they report.
@@ -180,6 +183,8 @@ pub struct Servers {
     pub listings: Vec<BufferId>,
     /// An ended server's events buffer, reused when it reconnects.
     reconnecting: Option<(BufferId, BufferId)>,
+    /// eldoc's timer and what it shows (design §27.6).
+    pub eldoc: eldoc::Eldoc,
     /// Where xref jumped from (design §27.4).
     pub xref_history: xref::History,
 }
@@ -209,6 +214,7 @@ impl Servers {
             unvisited: HashMap::new(),
             listings: Vec::new(),
             reconnecting: None,
+            eldoc: eldoc::Eldoc::default(),
             xref_history: xref::History::default(),
         }
     }
@@ -230,6 +236,9 @@ impl Servers {
             if let (State::Connecting, Some(t)) = (s.state, s.connect_deadline) {
                 d = Some(d.map_or(t, |x| x.min(t)));
             }
+        }
+        if let Some(t) = self.eldoc.due {
+            d = Some(d.map_or(t, |x| x.min(t)));
         }
         d
     }
@@ -1161,11 +1170,21 @@ pub fn client_capabilities() -> Value {
         },
         "textDocument": {
             "synchronization": {"dynamicRegistration": false, "willSave": true, "willSaveWaitUntil": true, "didSave": true},
+            "hover": {"dynamicRegistration": false, "contentFormat": ["markdown", "plaintext"]},
+            "signatureHelp": {
+                "dynamicRegistration": false,
+                "signatureInformation": {
+                    "parameterInformation": {"labelOffsetSupport": true},
+                    "documentationFormat": ["markdown", "plaintext"],
+                    "activeParameterSupport": true,
+                },
+            },
             "references": {"dynamicRegistration": false},
             "definition": {"dynamicRegistration": false, "linkSupport": true},
             "declaration": {"dynamicRegistration": false, "linkSupport": true},
             "implementation": {"dynamicRegistration": false, "linkSupport": true},
             "typeDefinition": {"dynamicRegistration": false, "linkSupport": true},
+            "documentHighlight": {"dynamicRegistration": false},
             "codeAction": {
                 "dynamicRegistration": false,
                 "resolveSupport": {"properties": ["edit", "command"]},
@@ -1302,6 +1321,7 @@ fn manage(ed: &mut Editor, sid: ServerId, b: BufferId) {
         docver: 0,
         changes_due: None,
         diagnostics: flymake::Diagnostics::default(),
+        eldoc: eldoc::State::default(),
     });
     let text = buf.text.to_string_lossless();
     ed.lsp.servers.get_mut(&sid).unwrap().managed.push(b);
@@ -1366,7 +1386,8 @@ pub fn file_or_mode_changed(ed: &mut Editor, b: BufferId) {
 // Synchronizing.
 
 /// After a command: changed managed buffers' changes go out after
-/// `eglot-send-changes-idle-time`; `eglot-ensure` runs.
+/// `eglot-send-changes-idle-time`; `eglot-ensure` runs; eldoc's timer
+/// restarts.
 pub fn post_command(ed: &mut Editor) {
     schedule_changes(ed, true);
     if !ed.lsp.ensure.is_empty() {
@@ -1389,6 +1410,7 @@ pub fn post_command(ed: &mut Editor) {
     {
         refactor::after_self_insert(ed, c);
     }
+    eldoc::post_command(ed);
 }
 
 /// Sends the changes buffer `b` has kept (`didChange`).
@@ -1472,6 +1494,7 @@ pub fn run_timers(ed: &mut Editor) {
             ed.needs_redisplay = true;
         }
     }
+    eldoc::run_timers(ed);
 }
 
 /// The text document identifier of a managed buffer.
@@ -1634,6 +1657,11 @@ fn response(ed: &mut Editor, sid: ServerId, id: Id, result: Result<Value, Respon
                 && let Some(t) = &mut s.transport
             {
                 t.close();
+            }
+        }
+        Pending::Eldoc(asked) => {
+            if let Ok(v) = result {
+                eldoc::answered(ed, asked, v);
             }
         }
         Pending::Ignore => {}

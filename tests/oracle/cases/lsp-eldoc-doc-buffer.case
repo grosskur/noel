@@ -1,0 +1,15 @@
+# *eldoc* holds the whole of each documentation item
+--- file main.go
+package main
+
+func main() {
+	<point>foo("x")
+}
+--- mode go-ts-mode
+--- server
+{"capabilities": {"hoverProvider": true, "signatureHelpProvider": {"triggerCharacters": ["("]}},
+ "responses": {
+   "textDocument/hover": {"contents": {"kind": "markdown", "value": "func foo(s string)\n\nfoo does it."}},
+   "textDocument/signatureHelp": {"signatures": [{"label": "foo(s string)", "parameters": [{"label": "s string"}]}]}}}
+--- keys
+M-x eldoc RET <wait> C-x o

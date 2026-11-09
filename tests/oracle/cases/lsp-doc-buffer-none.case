@@ -1,0 +1,12 @@
+# C-h . in a managed buffer is eldoc-doc-buffer, which needs documentation first
+--- file main.go
+package main
+
+func main() {
+	<point>foo()
+}
+--- mode go-ts-mode
+--- server
+{}
+--- keys
+C-h .

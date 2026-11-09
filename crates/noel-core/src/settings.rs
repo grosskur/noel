@@ -501,6 +501,10 @@ define_settings! {
         "What LSP management leaves alone: \"flymake\", \"eldoc\", \"xref\", \"imenu\", \"refactor\".";
     JsonrpcDefaultRequestTimeout: "jsonrpc-default-request-timeout", Kind::Seconds, Global, Value::Int(10_000),
         "Seconds before an LSP request a command waits for gives up.";
+    EldocIdleDelay: "eldoc-idle-delay", Kind::Seconds, Global, Value::Int(500),
+        "Seconds of idleness before documentation for the thing at point is shown.";
+    EldocEchoAreaUseMultilineP: "eldoc-echo-area-use-multiline-p", Kind::Enum(&["truncate-sym-name-if-fit", "t", "nil"]), Global, Value::Sym("truncate-sym-name-if-fit".into()),
+        "Whether documentation in the echo area may take more than one line.";
     FlymakeIndicatorType: "flymake-indicator-type", Kind::Enum(&["auto", "margins", "fringes", "nil"]), Global, Value::Sym("auto".into()),
         "How lines with diagnostics are marked: on a terminal, `auto' and `margins' use the left margin; nil doesn't mark them.";
     FlymakeWrapAround: "flymake-wrap-around", Kind::Bool, Global, Value::Bool(true),
@@ -527,6 +531,8 @@ typed! {
     EglotAdvertiseCancellation => bool,
     EglotStayOutOf => Vec<String>,
     JsonrpcDefaultRequestTimeout => i64,
+    EldocIdleDelay => i64,
+    EldocEchoAreaUseMultilineP => String,
     FlymakeIndicatorType => String,
     FlymakeWrapAround => bool,
     FlymakeSuppressZeroCounters => String,

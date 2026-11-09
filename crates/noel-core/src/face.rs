@@ -936,6 +936,7 @@ static SPECS: &[(&str, &[Attr], &[Clause])] = &[
     ),
     ("flymake-note-echo", &[Inherit("compilation-info")], &[]),
     // lisp/progmodes/eglot.el.
+    ("eglot-highlight-symbol-face", &[Inherit("bold")], &[]),
     (
         "eglot-mode-line",
         &[Inherit("font-lock-constant-face"), Bold],
@@ -959,6 +960,8 @@ static SPECS: &[(&str, &[Attr], &[Clause])] = &[
         &[],
     ),
     ("xref-match", &[Inherit("match")], &[]),
+    // lisp/emacs-lisp/eldoc.el.
+    ("eldoc-highlight-function-argument", &[Inherit("bold")], &[]),
 ];
 
 /// Resolved faces for the current terminal.

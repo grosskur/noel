@@ -86,14 +86,17 @@ pub fn mode_line(ed: &Editor, w: WindowId, percent: &str) -> (String, Faces) {
             faces.push((start..s.chars().count(), f));
         }
     }
-    // flymake in a buffer a language server manages (design §27.5),
-    // loaded after the modes below.
+    // flymake and eldoc in a buffer a language server manages (design
+    // §27.5, §27.6), loaded after the modes below.
     for (part, face) in crate::lsp::flymake::lighter(ed, win.buffer) {
         let start = s.chars().count();
         s.push_str(&part);
         if let Some(f) = face {
             faces.push((start..s.chars().count(), f));
         }
+    }
+    if crate::lsp::eldoc::on(ed, win.buffer) {
+        s.push_str(" ElDoc");
     }
     for m in minor_mode_lighters(ed, win.buffer) {
         s.push_str(m);
