@@ -1,0 +1,12 @@
+# eglot-shutdown with a prefix argument keeps the events buffer
+--- file main.go
+package main
+
+func main() {
+	<point>foo()
+}
+--- mode go-ts-mode
+--- server
+{}
+--- keys
+C-u M-x eglot-shutdown RET

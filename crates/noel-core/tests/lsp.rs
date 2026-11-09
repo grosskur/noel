@@ -1,7 +1,8 @@
 //! Language servers (design §27), against the scripted fake server
-//! `noel-fake-lsp` (§27.12): what the server was sent, what the screen
-//! shows, what depends on time, files changed outside noel, and noel's
-//! own config.
+//! `noel-fake-lsp` (§27.12). The batch oracle's `lsp-*` cases check
+//! noel against eglot itself. These headless tests check what those
+//! can't see: what the server was sent, what the screen shows, what
+//! depends on time, files changed outside noel, and noel's own config.
 
 use std::time::Duration;
 

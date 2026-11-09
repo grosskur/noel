@@ -1,0 +1,12 @@
+# A server registering a capability noel doesn't support is warned about
+--- file main.go
+package main
+
+func main() {
+	<point>foo()
+}
+--- mode go-ts-mode
+--- server
+{"after": {"textDocument/didChange": [{"id": 1, "method": "client/registerCapability", "params": {"registrations": [{"id": "1", "method": "textDocument/codeLens"}]}}]}}
+--- keys
+x <wait>

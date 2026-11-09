@@ -72,6 +72,18 @@ C-k C-k C-y C-y
   the files are visited, and noel as the config's `[settings]` would.
   Use it for the author's settings (`use-short-answers t`) and other
   values worth checking; without it, a case checks `emacs -Q`.
+- `--- server`: the first file's buffer is managed by a language server,
+  the scripted fake one, `noel-fake-lsp` (design §27.12), started for it
+  as `M-x eglot` starts one, before the keys. The section's lines are
+  the server's script, JSON as `crates/noel-core/src/testing/fake_lsp.rs`
+  describes it. The case needs a `--- mode` with a language. In the
+  keys, `<wait>` waits until the server has handled everything sent to
+  it, so that what it sent back (diagnostics, say) has been handled too,
+  and has answered every request, including those eglot defers. Answers
+  that jsonrpc holds while it waits, and runs from timers after, as
+  eldoc's are, are handled by then too.
+  The recording adds `server_text`, the text the server holds for the
+  first file, which must be its buffer's.
 - `--- keys`: the keys, in Emacs `kbd` notation. Lines are joined with
   spaces, and each space-separated word is parsed by `kbd` on its own:
   `C-x C-f`, `M-<`, `<f3>`, `RET`, `TAB`, `SPC`, `DEL`, `ESC`, and `abc`
@@ -83,7 +95,7 @@ C-k C-k C-y C-y
 Name a case `GROUP-WHAT.case`, where the group is one of `motion`,
 `insert`, `delete`, `kill`, `yank`, `mark`, `undo`, `case`, `transpose`,
 `indent`, `arg`, `macro`, `info`, `minibuf`, `complete`, `file`, `buffer`,
-`goto`, `help`, `isearch`, `replace`, `shell` or `misc`. Keep each case
+`goto`, `help`, `isearch`, `replace`, `shell`, `lsp` or `misc`. Keep each case
 small and about one thing.
 
 The Rust parser is `Case::parse` in `crates/noel-oracle`; harness.el has
@@ -106,7 +118,8 @@ exactly what the Rust parser read, so drift between the two shows up in
 
 `Expected` in `crates/noel-oracle/src/lib.rs` is the schema. Paths inside
 the case's directory are written as `<dir>`, everywhere: messages, prompts,
-minibuffer contents, buffer text and file contents. Positions in text that
+minibuffer contents, buffer text and file contents; the directory's own
+name, which eglot calls the project's, is `<dir-name>`. Positions in text that
 contains the directory are counted in the text after the substitution.
 
 | Field | Meaning |
@@ -122,6 +135,7 @@ contains the directory are counted in the text after the substitution.
 | `files` | Every regular file in the case directory afterwards, by relative path. |
 | `minibuffer` | If the keys end inside the minibuffer: its `prompt`, `contents`, and `point` (1-based, within the contents). |
 | `exited` | Present and true if the keys made Emacs exit (`C-x C-c`); the other fields describe the state just before. |
+| `server_text` | Present for a `--- server` case: the text the fake language server holds for the first file, after the keys. |
 
 ## The Emacs the cases run in
 

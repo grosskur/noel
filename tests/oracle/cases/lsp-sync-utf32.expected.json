@@ -1,0 +1,23 @@
+{
+  "buffer": "main.go",
+  "text": "package main\n\nfunc main() {\n\tfoo(\"é🦀xy\")\n}\n",
+  "point": 41,
+  "mark": 41,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "\tfoo(\"é🦀xy\")"
+  ],
+  "message": null,
+  "buffers": [
+    "main.go",
+    "*scratch*",
+    "*Messages*",
+    "*EGLOT (<dir-name>/fake-lsp) events*"
+  ],
+  "files": {
+    "main.go": "package main\n\nfunc main() {\n\tfoo(\"é🦀\")\n}\n"
+  },
+  "minibuffer": null,
+  "server_text": "package main\n\nfunc main() {\n\tfoo(\"é🦀xy\")\n}\n"
+}

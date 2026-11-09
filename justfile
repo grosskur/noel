@@ -60,6 +60,9 @@ oracle pattern="*": _oracle-emacs _emacs-grammars
     #!/usr/bin/env bash
     set -euo pipefail
     export NOEL_EMACS_GRAMMARS=$PWD/target/tools/emacs-grammars
+    # The fake language server `--- server` cases use (design §27.12).
+    cargo build -q -p noel-core --bin noel-fake-lsp
+    export NOEL_FAKE_LSP=$PWD/target/debug/noel-fake-lsp
     shopt -s nullglob
     cases=(tests/oracle/cases/{{ pattern }}.case)
     if [ ${#cases[@]} -eq 0 ]; then

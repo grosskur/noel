@@ -1,0 +1,12 @@
+# Edits reach a server that counts columns in code points
+--- file main.go
+package main
+
+func main() {
+	foo("é🦀")<point>
+}
+--- mode go-ts-mode
+--- server
+{"encoding": "utf-32"}
+--- keys
+C-b C-b x y C-a C-k C-y C-y C-/ <wait>

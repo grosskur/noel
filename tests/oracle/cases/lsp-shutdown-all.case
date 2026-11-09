@@ -1,0 +1,12 @@
+# eglot-shutdown-all shuts down every server
+--- file main.go
+package main
+
+func main() {
+	<point>foo()
+}
+--- mode go-ts-mode
+--- server
+{}
+--- keys
+M-x eglot-shutdown-all RET

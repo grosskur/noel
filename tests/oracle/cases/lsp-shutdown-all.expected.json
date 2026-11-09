@@ -1,0 +1,19 @@
+{
+  "buffer": "main.go",
+  "text": "package main\n\nfunc main() {\n\tfoo()\n}\n",
+  "point": 30,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "[jsonrpc] Server exited with status 0",
+  "buffers": [
+    "main.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "main.go": "package main\n\nfunc main() {\n\tfoo()\n}\n"
+  },
+  "minibuffer": null
+}

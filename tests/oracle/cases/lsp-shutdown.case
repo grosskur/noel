@@ -1,0 +1,8 @@
+# eglot-shutdown asks the server to quit and stops managing its buffers
+--- file main.go
+package main
+--- mode go-ts-mode
+--- server
+{}
+--- keys
+M-x eglot-shutdown RET

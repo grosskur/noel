@@ -74,6 +74,10 @@ pub struct Case {
     /// `forward`, `(".")`). Emacs sets them as an init file's
     /// `setq-default` or a `custom-set` would, before visiting the files.
     pub settings: Vec<(String, String)>,
+    /// The script of the fake language server the first file's buffer is
+    /// managed by, from a `--- server` section: JSON, as `noel-fake-lsp`
+    /// reads it (design §27.12).
+    pub server: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -100,6 +104,7 @@ enum Section {
     Preamble,
     File,
     Keys,
+    Server,
     Done,
 }
 
@@ -115,6 +120,7 @@ impl Case {
             keys: String::new(),
             size: None,
             settings: Vec::new(),
+            server: None,
         };
         let mut section = Section::Preamble;
         let mut keys: Vec<&str> = Vec::new();
@@ -144,6 +150,10 @@ impl Case {
                         section = Section::File;
                     }
                     "keys" => section = Section::Keys,
+                    "server" => {
+                        case.server = Some(String::new());
+                        section = Section::Server;
+                    }
                     "mode" => {
                         if !arg.ends_with("-mode") || arg.contains(' ') {
                             return Err(err(format!("bad mode {arg:?}")));
@@ -226,12 +236,21 @@ impl Case {
                         keys.push(l);
                     }
                 }
+                Section::Server => case.server.as_mut().unwrap().push_str(line),
                 Section::Done => {
                     if !line.trim().is_empty() {
                         return Err(err("unexpected text".into()));
                     }
                 }
             }
+        }
+        if let Some(s) = &case.server
+            && let Err(e) = serde_json::from_str::<serde_json::Value>(s)
+        {
+            return Err(ParseError {
+                line: 0,
+                message: format!("the server script isn't JSON: {e}"),
+            });
         }
         case.keys = keys.join(" ");
         Ok(case)
@@ -305,6 +324,10 @@ pub struct Expected {
     /// describe the state just before it exited.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub exited: bool,
+    /// With a `--- server`, the text the fake server holds for the first
+    /// file, which must be its buffer's (design §27.12).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub server_text: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -318,6 +341,18 @@ pub struct MinibufferState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn parses_server_scripts() {
+        let c = Case::parse(
+            "x",
+            "--- file a.go\nx\n--- server\n{\"capabilities\":\n {}}\n--- keys\nM-. <wait>\n",
+        )
+        .unwrap();
+        assert_eq!(c.server.as_deref(), Some("{\"capabilities\":\n {}}\n"));
+        assert_eq!(c.keys, "M-. <wait>");
+        assert!(Case::parse("x", "--- server\n{\n").is_err());
+    }
 
     #[test]
     fn parses_case() {

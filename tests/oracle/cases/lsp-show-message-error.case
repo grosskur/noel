@@ -1,0 +1,12 @@
+# A server's error showMessage is marked as one
+--- file main.go
+package main
+
+func main() {
+	<point>foo()
+}
+--- mode go-ts-mode
+--- server
+{"after": {"textDocument/didChange": [{"method": "window/showMessage", "params": {"type": 1, "message": "it broke"}}]}}
+--- keys
+x <wait>

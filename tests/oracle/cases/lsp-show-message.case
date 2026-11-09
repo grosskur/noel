@@ -1,0 +1,12 @@
+# A server's window/showMessage appears in the echo area
+--- file main.go
+package main
+
+func main() {
+	<point>foo()
+}
+--- mode go-ts-mode
+--- server
+{"after": {"textDocument/didChange": [{"method": "window/showMessage", "params": {"type": 3, "message": "hello"}}]}}
+--- keys
+x <wait>

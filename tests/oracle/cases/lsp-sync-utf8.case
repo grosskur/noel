@@ -1,0 +1,12 @@
+# Edits reach a server that counts columns in UTF-8 bytes
+--- file main.go
+package main
+
+func main() {
+	foo("é🦀")<point>
+}
+--- mode go-ts-mode
+--- server
+{"encoding": "utf-8"}
+--- keys
+C-b C-b x y C-a C-k C-y C-y C-/ <wait>

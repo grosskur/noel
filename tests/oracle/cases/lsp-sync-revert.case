@@ -1,0 +1,12 @@
+# Reverting tells the server the file's text again
+--- file main.go
+package main
+
+func main() {
+	foo("é🦀")<point>
+}
+--- mode go-ts-mode
+--- server
+{}
+--- keys
+C-b x y RET M-x revert-buffer RET yes RET <wait>

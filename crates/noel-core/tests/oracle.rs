@@ -43,7 +43,15 @@ fn read_files(dir: &Path) -> BTreeMap<String, String> {
 
 /// What the oracle records, read from noel.
 fn snapshot(ed: &Editor, dir: &Path) -> Expected {
-    let sub = |s: &str| s.replace(&dir.to_string_lossy().into_owned(), "<dir>");
+    // The directory, and its name, which eglot calls the project's.
+    let name = dir
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let sub = |s: &str| {
+        s.replace(&dir.to_string_lossy().into_owned(), "<dir>")
+            .replace(&name, "<dir-name>")
+    };
     // `minibuffer-selected-window`, which is nil unless the minibuffer's
     // window is selected.
     let win = match &ed.mini {
@@ -68,11 +76,15 @@ fn snapshot(ed: &Editor, dir: &Path) -> Expected {
             point: before.chars().count() + 1,
         }
     });
+    // Positions count in the text with the directory replaced.
+    let contents = buf.contents();
+    let pos = |p: usize| sub(&contents[..p.min(contents.len())]).chars().count() + 1;
+    let _ = t;
     Expected {
         buffer: sub(&buf.name),
-        text: buf.contents(),
-        point: t.char_index(pt) + 1,
-        mark: buf.mark_pos().map(|m| t.char_index(m) + 1),
+        text: sub(&contents),
+        point: pos(pt),
+        mark: buf.mark_pos().map(pos),
         mark_active: buf.mark_active,
         modified: buf.is_modified(),
         kill_ring: ed.kill_ring.entries().map(str::to_string).collect(),
@@ -98,11 +110,33 @@ fn snapshot(ed: &Editor, dir: &Path) -> Expected {
         files: read_files(dir),
         minibuffer,
         exited: ed.exiting.is_some(),
+        server_text: None,
     }
+}
+
+/// The text the fake server started for a case, `sid`, holds for its
+/// first file, if that server still runs: the harness asks only the one
+/// it started.
+fn server_text(
+    ed: &mut Editor,
+    dir: &Path,
+    case: &Case,
+    sid: Option<noel_core::lsp::ServerId>,
+) -> Option<String> {
+    let sid = sid?;
+    let first = case.files.first()?;
+    let uri = noel_lsp::path_to_uri(&dir.join(&first.path));
+    ed.lsp.servers.get(&sid)?;
+    let docs = noel_core::lsp::request(ed, sid, "noel/documents", noel_lsp::Value::Null).ok()?;
+    let sub = |s: &str| s.replace(&dir.to_string_lossy().into_owned(), "<dir>");
+    docs[uri.as_str()]["text"].as_str().map(sub)
 }
 
 fn run_case(case: &Case) -> Expected {
     let dir = TempDir::new("oracle");
+    // The fake server's script lives outside the case directory, whose
+    // files are recorded.
+    let scripts = TempDir::new("oracle-server");
     for f in &case.files {
         let p = dir.path().join(&f.path);
         std::fs::create_dir_all(p.parent().unwrap()).unwrap();
@@ -122,6 +156,7 @@ fn run_case(case: &Case) -> Expected {
         },
     };
     let mut ed = Editor::new(Box::new(frontend.clone()), options);
+    let mut started = None;
     for b in ed.buffer_list.clone() {
         ed.buf_mut(b).default_directory = dir.path().to_path_buf();
     }
@@ -133,6 +168,19 @@ fn run_case(case: &Case) -> Expected {
             .parse_emacs(value)
             .unwrap_or_else(|e| panic!("{}: {name}: {e}", case.name));
         ed.settings.user.insert(id, v);
+    }
+    if let Some(script) = &case.server {
+        let path = scripts.path().join("script.json");
+        std::fs::write(&path, script).unwrap();
+        let program = format!(
+            "(\"{}\" \"{}\")",
+            env!("CARGO_BIN_EXE_noel-fake-lsp"),
+            path.display()
+        );
+        let id = noel_core::settings::SettingId::EglotServerProgram;
+        ed.settings
+            .user
+            .insert(id, id.parse_emacs(&program).unwrap());
     }
     if let Some(first) = case.files.first() {
         ed.visit_startup_file(&dir.path().join(&first.path), None)
@@ -151,23 +199,55 @@ fn run_case(case: &Case) -> Expected {
         if let Some(m) = case.mark {
             ed.cur_mut().set_mark_pos(m);
         }
-    }
-    {
-        let keys = parse_keys(&case.keys).unwrap_or_else(|e| panic!("{}: {e}", case.name));
-        let mut s = frontend.state.borrow_mut();
-        for k in keys {
-            s.queue.push_back(Event::Key(k));
+        // A case with a server starts it for the file, as `M-x eglot`
+        // does, before the keys (the harness's `eglot` call).
+        if case.server.is_some() {
+            noel_core::lsp::eglot(&mut ed, noel_core::command::PrefixArg::None)
+                .unwrap_or_else(|e| panic!("{}: eglot: {e:?}", case.name));
+            noel_core::lsp::sync_all(&mut ed, std::time::Duration::from_secs(10));
+            ed.clear_message();
+            started = ed.lsp.servers.keys().next().copied();
         }
     }
+    // `<wait>` waits for the server, as the harness's does: everything
+    // it sent before is handled by then. The keys between are run in
+    // turn.
+    let words: Vec<&str> = case.keys.split_whitespace().collect();
+    let segments: Vec<String> = words
+        .split(|w| *w == "<wait>")
+        .map(|ws| ws.join(" "))
+        .collect();
     let captured = std::rc::Rc::new(std::cell::RefCell::new(None));
-    let c2 = captured.clone();
-    let dpath = dir.path().to_path_buf();
-    ed.on_input_closed = Some(Box::new(move |ed: &mut Editor| {
-        *c2.borrow_mut() = Some(snapshot(ed, &dpath));
-    }));
-    ed.run();
+    for (i, seg) in segments.iter().enumerate() {
+        let last = i + 1 == segments.len();
+        {
+            let keys = parse_keys(seg).unwrap_or_else(|e| panic!("{}: {e}", case.name));
+            let mut s = frontend.state.borrow_mut();
+            for k in keys {
+                s.queue.push_back(Event::Key(k));
+            }
+        }
+        if last {
+            let c2 = captured.clone();
+            let dpath = dir.path().to_path_buf();
+            ed.on_input_closed = Some(Box::new(move |ed: &mut Editor| {
+                *c2.borrow_mut() = Some(snapshot(ed, &dpath));
+            }));
+        }
+        ed.input_closed = false;
+        ed.run();
+        if !last {
+            // Reading `<wait>' clears the echo area, as reading any key
+            // does; what the server's messages show while waiting stays.
+            ed.clear_message();
+            noel_core::lsp::sync_all(&mut ed, std::time::Duration::from_secs(10));
+        }
+    }
     let got = captured.borrow_mut().take();
-    got.unwrap_or_else(|| snapshot(&ed, dir.path()))
+    let mut got = got.unwrap_or_else(|| snapshot(&ed, dir.path()));
+    ed.input_closed = false;
+    got.server_text = server_text(&mut ed, dir.path(), case, started);
+    got
 }
 
 fn diff(want: &Expected, got: &Expected) -> Vec<String> {
@@ -197,6 +277,7 @@ fn diff(want: &Expected, got: &Expected) -> Vec<String> {
     field!(files);
     field!(minibuffer);
     field!(exited);
+    field!(server_text);
     d
 }
 

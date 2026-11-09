@@ -58,6 +58,9 @@ the list of known projects, so the case neither reads nor writes the
 user's.")
 (defvar harness--finished nil "Non-nil once the result is written or the case failed.")
 (defvar harness--started nil "Non-nil once the keys are queued.")
+(defvar harness--server nil
+  "The eglot server of a case with a `--- server' section (design §27.12).")
+(defvar harness--first-file nil "The absolute name of the case's first file.")
 
 (defvar harness--message nil
   "What the echo area (or the end of an active minibuffer) shows, or nil.")
@@ -120,6 +123,9 @@ user's.")
        (setf (plist-get harness--parse :file-done) nil
              (plist-get harness--parse :section) 'file))
       ("keys" (setf (plist-get harness--parse :section) 'keys))
+      ("server"
+       (setf (plist-get harness--parse :server) ""
+             (plist-get harness--parse :section) 'server))
       ("mode"
        (unless (string-match-p "\\`[a-z0-9-]+-mode\\'" arg)
          (harness--parse-error lineno (format "bad mode %S" arg)))
@@ -175,7 +181,7 @@ Return a plist with :description, :files (a list of (PATH . CONTENTS)),
 and :keys."
   (setq harness--parse (list :section 'preamble :description "" :files nil
                              :point nil :mark nil :keys nil :file-done nil
-                             :mode nil :settings nil))
+                             :mode nil :settings nil :server nil))
   (let ((pos 0) (len (length src)) (lineno 0))
     (while (< pos len)
       (let* ((nl (string-search "\n" src pos))
@@ -202,6 +208,9 @@ and :keys."
              (let ((l (string-trim line)))
                (unless (string-empty-p l)
                  (push l (plist-get harness--parse :keys)))))
+            ('server
+             (setf (plist-get harness--parse :server)
+                   (concat (plist-get harness--parse :server) line)))
             ('done
              (unless (string-blank-p line)
                (harness--parse-error lineno "unexpected text"))))))))
@@ -211,6 +220,7 @@ and :keys."
         :mark (plist-get harness--parse :mark)
         :mode (plist-get harness--parse :mode)
         :settings (reverse (plist-get harness--parse :settings))
+        :server (plist-get harness--parse :server)
         :keys (string-join (reverse (plist-get harness--parse :keys)) " ")))
 
 (defun harness--parse-keys (keys)
@@ -219,6 +229,61 @@ Each word is parsed on its own: given a whole sequence that starts with
 \"C-x (\" and ends with \"C-x )\", `kbd' would drop those keys."
   (mapcan (lambda (word) (listify-key-sequence (kbd word)))
           (split-string keys)))
+
+;;;; Language servers (design §27.12)
+
+(defun harness--start-server (script)
+  "Start the fake language server, playing SCRIPT, for the visited buffer,
+as `M-x eglot' does, and wait until it has answered everything.
+`NOEL_FAKE_LSP' names the server, built by `just oracle'."
+  (let ((fake (or (getenv "NOEL_FAKE_LSP")
+                  (error "A --- server case needs NOEL_FAKE_LSP")))
+        (file (expand-file-name "script.json" harness--state-dir)))
+    (let ((coding-system-for-write 'utf-8-unix))
+      (write-region script nil file nil 'silent))
+    (require 'eglot)
+    ;; Batch Emacs has no input to cancel a request: waiting for some
+    ;; would read the end of stdin, which exits.
+    (advice-add 'jsonrpc-request :around #'harness--jsonrpc-request-advice)
+    (setq eglot-server-programs `((,major-mode . (,fake ,file))))
+    (let ((eglot-sync-connect t))
+      (apply #'eglot (eglot--guess-contact)))
+    (setq harness--server (eglot-current-server))
+    (unless harness--server
+      (error "The fake server didn't start"))
+    (harness-wait)))
+
+(defun harness--jsonrpc-request-advice (orig conn method params &rest args)
+  (let ((args (copy-sequence args)))
+    (when (plist-member args :cancel-on-input)
+      (setq args (plist-put args :cancel-on-input nil)))
+    (apply orig conn method params args)))
+
+(defun harness-wait ()
+  "The `<wait>' key: wait until the fake server has handled everything
+sent to it before, so that what it sent back is handled too.  jsonrpc
+holds the answers to other requests that arrive during the wait, and
+runs them from timers once it is over, as an idle Emacs soon would:
+this lets those timers run.  While requests are still unanswered
+(eglot defers some), it waits again."
+  (interactive)
+  (when harness--server
+    (let ((rounds 0))
+      (while (progn
+               (eglot--request harness--server :noel/barrier nil)
+               (accept-process-output nil 0.05)
+               (and (< (cl-incf rounds) 10)
+                    (or (jsonrpc--continuations harness--server)
+                        (> (hash-table-count
+                            (jsonrpc--deferred-actions harness--server))
+                           0))))))))
+
+(defun harness--server-text (file)
+  "The text the fake server holds for FILE, or nil without a server."
+  (when (and harness--server (jsonrpc-running-p harness--server))
+    (let* ((docs (eglot--request harness--server :noel/documents nil))
+           (doc (plist-get docs (intern (concat ":" (eglot-path-to-uri file))))))
+      (plist-get doc :text))))
 
 ;;;; Settings: `emacs -Q' (design §2.3)
 
@@ -479,9 +544,11 @@ its (design §2.3). Nothing here is a preference."
 ;;;; Results
 
 (defun harness--scrub (s)
-  "S with the case directory replaced by <dir>."
+  "S with the case directory replaced by <dir>, and its name, which eglot
+calls the project's, by <dir-name>."
   (if (and s harness--dir)
-      (string-replace harness--dir "<dir>" s)
+      (string-replace (file-name-nondirectory harness--dir) "<dir-name>"
+                      (string-replace harness--dir "<dir>" s))
     s))
 
 (defun harness--scrub-pos (text pos)
@@ -581,7 +648,10 @@ Objects are (:object (KEY . VALUE)...), arrays are vectors, and :null,
                                                 (or (minibuffer-prompt) ""))))
                   ("contents" . ,(harness--scrub contents))
                   ("point" . ,(if (< pt 0) 1 (harness--scrub-pos contents (1+ pt)))))))))
-      ,@(and exited '(("exited" . t))))))
+      ,@(and exited '(("exited" . t)))
+      ,@(when-let* ((text (and harness--first-file
+                               (harness--server-text harness--first-file))))
+          `(("server_text" . ,(harness--scrub text)))))))
 
 (defun harness--write-result (&optional exited)
   (let ((json (concat (harness--json (harness--state exited) 0) "\n"))
@@ -615,11 +685,28 @@ Objects are (:object (KEY . VALUE)...), arrays are vectors, and :null,
         (harness--finish))
     (error (harness--fail "post-command-hook: %S" err))))
 
-(defun harness--pre-command ()
+(defvar harness--key-cleared nil
+  "Non-nil once the key of the command about to run has cleared the
+echo area.")
+
+(defun harness--clear-echo ()
   ;; Reading a key clears the echo area, and so does running the next
   ;; command of a keyboard macro.
   (unless harness--inhibit-capture
     (setq harness--message nil harness--echo nil harness--printing nil)))
+
+(defun harness--pre-command ()
+  (if harness--key-cleared
+      (setq harness--key-cleared nil)
+    (harness--clear-echo)))
+
+(defun harness--local-pre-command-advice (&rest _)
+  "Clear the echo area before a buffer-local `pre-command-hook' function.
+Interactively the key has cleared it before any of the hook runs, but
+local functions run before the global ones, the harness's among them.
+eldoc's reprints its last message, which must stay."
+  (harness--clear-echo)
+  (setq harness--key-cleared t))
 
 (defun harness--kill-emacs-advice (orig &rest args)
   (if harness--finished
@@ -662,6 +749,8 @@ loop (an unfinished key sequence or an unanswered prompt), in: %s"
   (when (and (featurep 'native-compile) native-comp-enable-subr-trampolines)
     (setq native-comp-enable-subr-trampolines "/tmp/noel-oracle-trampolines/"))
   (advice-add 'message :around #'harness--message-advice)
+  (advice-add 'eldoc-pre-command-refresh-echo-area :before
+              #'harness--local-pre-command-advice)
   (advice-add 'minibuffer-message :around #'harness--minibuffer-message-advice)
   (advice-add 'current-message :override #'harness--current-message-advice)
   (advice-add 'write-region :after #'harness--write-region-advice)
@@ -737,6 +826,7 @@ loop (an unfinished key sequence or an unanswered prompt), in: %s"
         (set-buffer-modified-p nil))
       (switch-to-buffer "*scratch*")
       (when files
+        (setq harness--first-file (expand-file-name (car (car files)) harness--dir))
         (find-file (expand-file-name (car (car files)) harness--dir))
         (when-let* ((mode (plist-get case :mode)))
           (author-enable-mode (intern mode)))
@@ -746,7 +836,10 @@ loop (an unfinished key sequence or an unanswered prompt), in: %s"
           (when mark
             (set-marker (mark-marker) (1+ mark)))
           (setq mark-active nil
-                buffer-undo-list nil)))
+                buffer-undo-list nil))
+        (when-let* ((script (plist-get case :server)))
+          (harness--start-server script)
+          (global-set-key [wait] #'harness-wait)))
       (with-current-buffer (messages-buffer)
         (let ((inhibit-read-only t)) (erase-buffer)))
       (harness--install)

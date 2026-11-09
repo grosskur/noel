@@ -1,0 +1,12 @@
+# eglot-stderr-buffer shows the server's stderr buffer without selecting it
+--- file main.go
+package main
+
+func main() {
+	<point>foo()
+}
+--- mode go-ts-mode
+--- server
+{}
+--- keys
+M-x eglot-stderr-buffer RET
