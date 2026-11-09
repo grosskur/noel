@@ -542,20 +542,65 @@ pub fn layout_row_skip(text: &Text, start: usize, line_col: usize, skip: usize, 
     let mut col = 0;
     let mut lcol = line_col;
     let mut first = true;
+    // Display text is wrapped across rows as Emacs wraps an overlay
+    // string. A row that starts inside some has `skip` of its graphemes
+    // shown by the rows before; `shown` counts those of the display text
+    // at `shown.0` passed so far.
+    let mut starts_in_display = false;
+    let mut shown: (usize, usize) = (usize::MAX, 0);
     for (pos, g, hidden) in Visible::new(text, start, seg_end, p) {
         let gend = hidden.map_or(pos + g.len(), |h| h.0);
+        let display = matches!(hidden, Some((_, Shown::Display)));
+        if first {
+            starts_in_display = display && pos == start;
+        }
+        if display {
+            if shown.0 != pos {
+                shown = (pos, 0);
+            }
+            if starts_in_display && pos == start && shown.1 < skip {
+                shown.1 += 1;
+                first = false;
+                continue;
+            }
+        }
         let (kind, mut cells) = match hidden {
             Some((_, Shown::Fold)) => (GlyphKind::Ellipsis, vec![CompactString::from("."); 3]),
             Some((_, Shown::Display)) => (GlyphKind::Display, glyph_for(&g, lcol, p.tab_width).1),
             None => glyph_for(&g, lcol, p.tab_width),
         };
         let mut skipped = 0;
-        if first && skip > 0 && kind == GlyphKind::Escape {
+        if first && skip > 0 && kind == GlyphKind::Escape && !starts_in_display {
             skipped = skip.min(cells.len());
             cells.drain(..skipped);
         }
         first = false;
         let w = cells.len();
+        if col + w > avail && display {
+            // Display text crossing the edge goes on in the next row, at
+            // the same position, after what this row shows of it. A
+            // grapheme wider than the row alone is cut to it.
+            if row.glyphs.is_empty() {
+                row.glyphs.push(Glyph {
+                    pos,
+                    end: gend,
+                    col: 0,
+                    width: w.min(avail),
+                    cells: cells[..w.min(avail)].to_vec(),
+                    kind,
+                });
+                col = w.min(avail);
+                shown.1 += 1;
+            }
+            row.continued = true;
+            row.end = pos;
+            row.end_col = col;
+            row.next_skip = shown.1;
+            return row;
+        }
+        if display {
+            shown.1 += 1;
+        }
         if col + w > avail {
             // An escape like `^A` is split: the cells that fit end this row
             // and the rest start the next, which begins at the same
@@ -1202,5 +1247,26 @@ mod tests {
         assert_eq!((start, moved), (0, 3));
         assert_eq!(row_start_of(&t, 7, &q), 5);
         assert_eq!(move_to_column(&t, 0, 3, 4), (3, 3));
+    }
+
+    #[test]
+    fn display_text_wider_than_the_row_wraps() {
+        // `b` shows as 12 columns of other text, in rows of 4 (the last
+        // column is for `\`).
+        let t = Text::from_str("ab c\n");
+        let mut q = p(5);
+        q.displays = std::iter::once((1..2, CompactString::from("0123456789:b"))).collect();
+        let rows = line_rows(&t, 0, &q);
+        let texts: Vec<String> = rows.iter().map(row_text).collect();
+        assert_eq!(texts, ["a012", "3456", "789:", "b c"]);
+        assert_eq!(rows[1].start, 1);
+        assert_eq!(rows[3].start, 1);
+        // Point on `b` is in the row that shows its last part.
+        assert_eq!(row_start_of(&t, 1, &q), 1);
+        assert_eq!(row_index_of(&rows, 1), Some(3));
+        let from = rows_from(&t, 0, 4, &q);
+        assert_eq!(from.iter().map(row_text).collect::<Vec<_>>(), texts);
+        // Rows from `b`'s position go on where the line's rows do.
+        assert_eq!(row_text(&rows_from(&t, 1, 1, &q)[0]), "3456");
     }
 }
