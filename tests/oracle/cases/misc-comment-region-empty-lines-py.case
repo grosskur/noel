@@ -8,5 +8,6 @@
     
     c = 3
 --- mode python-ts-mode
+--- set comment-empty-lines t
 --- keys
 C-SPC M-> M-;

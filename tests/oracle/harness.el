@@ -125,6 +125,13 @@ user's.")
          (harness--parse-error lineno (format "bad mode %S" arg)))
        (setf (plist-get harness--parse :mode) arg
              (plist-get harness--parse :section) 'done))
+      ("set"
+       (unless (string-match-p "\\`[^ ]+ +[^ ]" arg)
+         (harness--parse-error lineno (format "bad setting %S" arg)))
+       (let ((sp (string-search " " arg)))
+         (push (cons (substring arg 0 sp) (string-trim (substring arg sp)))
+               (plist-get harness--parse :settings)))
+       (setf (plist-get harness--parse :section) 'done))
       ("size"
        (unless (string-match-p "\\`[0-9]+x[0-9]+\\'" arg)
          (harness--parse-error lineno (format "bad size %S" arg)))
@@ -168,7 +175,7 @@ Return a plist with :description, :files (a list of (PATH . CONTENTS)),
 and :keys."
   (setq harness--parse (list :section 'preamble :description "" :files nil
                              :point nil :mark nil :keys nil :file-done nil
-                             :mode nil))
+                             :mode nil :settings nil))
   (let ((pos 0) (len (length src)) (lineno 0))
     (while (< pos len)
       (let* ((nl (string-search "\n" src pos))
@@ -203,6 +210,7 @@ and :keys."
         :point (plist-get harness--parse :point)
         :mark (plist-get harness--parse :mark)
         :mode (plist-get harness--parse :mode)
+        :settings (reverse (plist-get harness--parse :settings))
         :keys (string-join (reverse (plist-get harness--parse :keys)) " ")))
 
 (defun harness--parse-keys (keys)
@@ -710,6 +718,9 @@ loop (an unfinished key sequence or an unanswered prompt), in: %s"
           (make-directory (file-name-directory path) t)
           (write-region (cdr f) nil path nil 'silent)))
       (harness--apply-settings)
+      ;; The case's own settings, as an init file would set them.
+      (dolist (s (plist-get case :settings))
+        (author-set (car s) (cdr s)))
       ;; Lay the frame out like an 80x24 terminal: a 22-line window, its
       ;; mode line, and the echo area.
       (let ((f (selected-frame)))

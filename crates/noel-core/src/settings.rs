@@ -450,6 +450,8 @@ define_settings! {
         "Whether a buffer's auto-save file is deleted when the buffer is saved.";
     EnableRecursiveMinibuffers: "enable-recursive-minibuffers", Kind::Bool, Global, Value::Bool(false),
         "Whether a command may use the minibuffer while it is already active.";
+    DisabledCommandFunction: "disabled-command-function", Kind::Enum(&["disabled-command-function", "nil"]), Global, Value::Sym("disabled-command-function".into()),
+        "What runs in place of a disabled command: `disabled-command-function', which asks about it, or nil, which runs it.";
     BlinkMatchingParen: "blink-matching-paren", Kind::Bool, Global, Value::Bool(true),
         "Whether typing a closing bracket shows the bracket it matches.";
 }
@@ -543,6 +545,7 @@ typed! {
     InhibitStartupScreen => bool,
     DeleteAutoSaveFiles => bool,
     EnableRecursiveMinibuffers => bool,
+    DisabledCommandFunction => String,
     BlinkMatchingParen => bool,
 }
 
@@ -557,6 +560,29 @@ impl SettingId {
 
     pub fn from_name(name: &str) -> Option<SettingId> {
         SettingId::ALL.iter().copied().find(|id| id.name() == name)
+    }
+
+    /// The number this setting has for Emacs's nil, where noel's kind is a
+    /// number and Emacs's value may be nil.
+    pub fn nil_number(self) -> Option<i64> {
+        match self {
+            SettingId::TruncatePartialWidthWindows | SettingId::CompilationWindowHeight => Some(0),
+            SettingId::SplitHeightThreshold => Some(65_535),
+            _ => None,
+        }
+    }
+
+    /// Reads a value written as Emacs writes it (`t`, `20`, `forward`,
+    /// `(".")`), nil included where noel has a number for it.
+    pub fn parse_emacs(self, s: &str) -> Result<Value, String> {
+        match self.nil_number() {
+            Some(n) if s.trim() == "nil" => Ok(Value::Int(n)),
+            _ => {
+                let v = self.spec().kind.parse(s)?;
+                self.spec().kind.check(&v)?;
+                Ok(v)
+            }
+        }
     }
 }
 

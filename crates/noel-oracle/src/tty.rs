@@ -218,6 +218,14 @@ fn run_in(
                 if let Some(m) = case.mark_char() {
                     cmd.env("NOEL_ORACLE_MARK", m.to_string());
                 }
+                if !case.settings.is_empty() {
+                    let lines: Vec<String> = case
+                        .settings
+                        .iter()
+                        .map(|(n, v)| format!("{n} {v}"))
+                        .collect();
+                    cmd.env("NOEL_ORACLE_SETTINGS", lines.join("\n"));
+                }
                 if let Some(mode) = &case.mode {
                     cmd.env("NOEL_ORACLE_MODE", mode);
                     // $HOME is the case's directory: name the author's

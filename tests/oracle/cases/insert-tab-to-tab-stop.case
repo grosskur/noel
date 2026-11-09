@@ -1,5 +1,7 @@
 # M-i inserts spaces to the next tab stop (every 4 columns, no tabs)
 --- file t.txt
 ab<point>c
+--- set tab-width 4
+--- set indent-tabs-mode nil
 --- keys
 M-i

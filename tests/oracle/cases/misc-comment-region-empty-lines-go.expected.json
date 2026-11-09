@@ -1,7 +1,7 @@
 {
   "buffer": "x.go",
-  "text": "func f() {\n\t// a := 1\n\n\t// b := 2\n}\n",
-  "point": 35,
+  "text": "func f() {\n\t// a := 1\n\t// \n\t// b := 2\n}\n",
+  "point": 39,
   "mark": 12,
   "mark_active": false,
   "modified": true,

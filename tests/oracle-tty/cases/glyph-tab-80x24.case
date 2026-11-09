@@ -5,4 +5,5 @@ a	b	c
 ab	<point>cd	ef
 1234	5
 abc		x
+--- set tab-width 4
 --- size 80x24

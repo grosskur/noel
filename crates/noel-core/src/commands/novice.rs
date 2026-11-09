@@ -1,14 +1,38 @@
 //! Disabled commands (novice.el's `disabled-command-function`): a command
 //! with Emacs's `disabled` property asks before it runs, in
-//! `*Disabled Command*`, whether to run it once, enable it for the session,
-//! or enable every disabled command. The config's `[disabled-commands]`
-//! enables or disables commands, as `(put 'CMD 'disabled nil)` does in an
-//! init file.
+//! `*Disabled Command*`, whether to run it once, enable it, or enable
+//! every disabled command. The config's `[disabled-commands]` enables or
+//! disables commands, as `(put 'CMD 'disabled nil)` does in an init file,
+//! and `enable-command` and `disable-command` write it there, as Emacs's
+//! write the init file.
 
-use crate::command::{CmdFlags, CmdResult, CommandFn, PrefixArg};
+use std::path::PathBuf;
+
+use crate::cmd;
+use crate::command::{CmdError, CmdFlags, CmdResult, CommandFn, CommandSpec, PrefixArg};
+
 use crate::editor::Editor;
 use crate::key::describe_keys;
-use crate::minibuffer::RmcHelp;
+use crate::minibuffer::{HistKind, Require, RmcHelp};
+
+pub fn commands() -> Vec<CommandSpec> {
+    vec![
+        cmd!(
+            "enable-command",
+            enable_command,
+            CmdFlags::NONE,
+            "COMMAND",
+            "Allow COMMAND to be executed without special confirmation from now on.\nCOMMAND must be a symbol.\nThis command alters the user's config file (`[disabled-commands]')\nso that this will apply to future sessions."
+        ),
+        cmd!(
+            "disable-command",
+            disable_command,
+            CmdFlags::NONE,
+            "COMMAND",
+            "Require special confirmation to execute COMMAND from now on.\nCOMMAND must be a symbol.\nThis command alters the user's config file (`[disabled-commands]')\nso that this will apply to future sessions."
+        ),
+    ]
+}
 
 /// The commands noel has that `emacs -Q` disables.
 pub const DISABLED: &[&str] = &["upcase-region", "downcase-region"];
@@ -35,9 +59,20 @@ pub fn disabled_command(
     let answer = ed.read_multiple_choice_with_help("Use this command?", &choices, Some(help))?;
     match answer {
         Some('n') | None => return Ok(()),
-        Some('!') => ed.disabled_command_function = false,
+        // `(setq disabled-command-function nil)`.
+        Some('!') => ed.set_setting(
+            crate::settings::SettingId::DisabledCommandFunction,
+            crate::settings::Value::Sym("nil".into()),
+        ),
         Some('y') => {
-            ed.disabled_commands.remove(name);
+            // With a config to remember it in, Emacs's init file.
+            if config_file(ed).is_some()
+                && ed.y_or_n_p("Enable command for future editing sessions also?")?
+            {
+                en_disable_command(ed, name, false)?;
+            } else {
+                ed.disabled_commands.remove(name);
+            }
         }
         _ => {}
     }
@@ -113,5 +148,165 @@ fn help(ed: &Editor, name: &str, by_name: bool) -> RmcHelp {
         buffer: "*Disabled Command*".to_string(),
         text,
         faces,
+    }
+}
+
+/// The user config, if noel read one (or would have: there was none).
+fn config_file(ed: &Editor) -> Option<PathBuf> {
+    if ed.options.no_config {
+        return None;
+    }
+    ed.options.paths.config_file.clone()
+}
+
+fn read_command(ed: &mut Editor, prompt: &str) -> Result<&'static str, CmdError> {
+    let names = ed.commands.names();
+    let name = ed.completing_read(
+        prompt,
+        names,
+        Require::Yes,
+        "",
+        HistKind::Minibuffer,
+        Vec::new(),
+    )?;
+    match ed.commands.lookup(&name) {
+        Some(id) => Ok(ed.commands.get(id).name),
+        None => Err(CmdError::user(format!("Invalid command name ‘{name}’"))),
+    }
+}
+
+fn enable_command(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let name = read_command(ed, "Enable command: ")?;
+    en_disable_command(ed, name, false)
+}
+
+fn disable_command(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let name = read_command(ed, "Disable command: ")?;
+    en_disable_command(ed, name, true)
+}
+
+/// `en/disable-command`: disables or enables `name` for the session, and
+/// says so in the config's `[disabled-commands]`, keeping the rest of the
+/// file as it is, as Emacs rewrites the `put` form in the init file.
+/// Started with `-q`, a config there would lose its settings, which
+/// Emacs refuses as well.
+pub fn en_disable_command(ed: &mut Editor, name: &'static str, disable: bool) -> CmdResult {
+    let Some(path) = ed.options.paths.config_file.clone() else {
+        return Err(CmdError::user("No config file to save the setting in"));
+    };
+    if ed.options.no_config && path.exists() {
+        return Err(CmdError::user(
+            "Saving settings from \"noel -q\" would overwrite existing customizations",
+        ));
+    }
+    if disable {
+        ed.disabled_commands.insert(name);
+    } else {
+        ed.disabled_commands.remove(name);
+    }
+    let text = match std::fs::read_to_string(&path) {
+        Ok(t) => t,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(e) => return Err(CmdError::user(format!("{}: {e}", path.display()))),
+    };
+    let mut doc: toml_edit::DocumentMut = text
+        .parse()
+        .map_err(|e| CmdError::user(format!("{}: {e}", path.display())))?;
+    let table = doc
+        .entry("disabled-commands")
+        .or_insert_with(toml_edit::table)
+        .as_table_mut()
+        .ok_or_else(|| {
+            CmdError::user(format!(
+                "{}: [disabled-commands] must be a table",
+                path.display()
+            ))
+        })?;
+    table[name] = toml_edit::value(disable);
+    if let Some(dir) = path.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    std::fs::write(&path, doc.to_string())
+        .map_err(|e| CmdError::user(format!("{}: {e}", path.display())))?;
+    ed.message(format!("Wrote {}", path.display()));
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::testing::Harness;
+
+    // The batch oracle can't cover these: its `emacs -Q` has no init file,
+    // and `enable-command` would write the real `~/.emacs`. They follow
+    // what novice.el does with an init file.
+
+    /// A harness whose user config is `config.toml` in its directory,
+    /// holding `text`.
+    fn with_config(text: &str) -> (Harness, std::path::PathBuf) {
+        let mut h = Harness::new().file("t.txt", "abc def\n");
+        let path = h.dir.path().join("config.toml");
+        std::fs::write(&path, text).unwrap();
+        h.ed.options.no_config = false;
+        h.ed.options.paths.config_file = Some(path.clone());
+        (h, path)
+    }
+
+    #[test]
+    fn y_and_y_again_enables_it_in_the_config() {
+        let (mut h, path) = with_config("# mine\n[settings]\nfill-column = 72\n");
+        h.type_keys("C-x h C-x C-u y y");
+        assert_eq!(h.text(), "ABC DEF\n");
+        let log = h.ed.buf(h.ed.messages).contents();
+        assert!(
+            log.contains("Enable command for future editing sessions also? (y or n) y"),
+            "{log}"
+        );
+        assert!(log.contains(&format!("Wrote {}", path.display())), "{log}");
+        assert_eq!(
+            std::fs::read_to_string(&path).unwrap(),
+            "# mine\n[settings]\nfill-column = 72\n\n[disabled-commands]\nupcase-region = false\n"
+        );
+        // It asks no more.
+        h.type_keys("C-x h C-x C-u");
+        assert!(h.ed.find_buffer("*Disabled Command*").is_none());
+    }
+
+    #[test]
+    fn y_and_n_enables_it_for_the_session_only() {
+        let (mut h, path) = with_config("");
+        h.type_keys("C-x h C-x C-u y n");
+        assert_eq!(h.text(), "ABC DEF\n");
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "");
+        assert!(!h.ed.disabled_commands.contains("upcase-region"));
+    }
+
+    #[test]
+    fn disable_command_writes_true_over_the_old_entry() {
+        let (mut h, path) = with_config("[disabled-commands]\nupcase-region = false # yes\n");
+        h.ed.disabled_commands.remove("upcase-region");
+        h.type_keys("M-x disable-command RET upcase-region RET");
+        assert!(h.ed.disabled_commands.contains("upcase-region"));
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(text.contains("upcase-region = true"), "{text}");
+        assert_eq!(text.matches("upcase-region").count(), 1, "{text}");
+        h.type_keys("M-x enable-command RET downcase-region RET");
+        assert!(!h.ed.disabled_commands.contains("downcase-region"));
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(text.contains("downcase-region = false"), "{text}");
+    }
+
+    #[test]
+    fn started_with_q_it_keeps_the_config() {
+        let (mut h, path) = with_config("[settings]\n");
+        h.ed.options.no_config = true;
+        h.type_keys("M-x enable-command RET upcase-region RET");
+        assert_eq!(
+            h.message().as_deref(),
+            Some("Saving settings from \"noel -q\" would overwrite existing customizations")
+        );
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "[settings]\n");
+        // And the question doesn't offer it.
+        h.type_keys("C-x h C-x C-u y");
+        assert_eq!(h.text(), "ABC DEF\n");
     }
 }

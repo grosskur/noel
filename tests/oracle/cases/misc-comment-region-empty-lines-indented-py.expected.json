@@ -1,7 +1,7 @@
 {
   "buffer": "x.py",
-  "text": "def f():\n    # a = 1\n\n    # b = 2\n",
-  "point": 35,
+  "text": "def f():\n    # a = 1\n    # \n    # b = 2\n",
+  "point": 41,
   "mark": 10,
   "mark_active": false,
   "modified": true,

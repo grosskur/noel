@@ -16,6 +16,7 @@
 ;;   NOEL_ORACLE_POINT  1-based character position of point in that file
 ;;   NOEL_ORACLE_MARK   1-based character position of the (inactive) mark
 ;;   NOEL_ORACLE_MODE   the file's major mode (unset: text mode)
+;;   NOEL_ORACLE_SETTINGS the case's settings, one "NAME VALUE" a line
 ;;   NOEL_ORACLE_LISP   the author's ~/.emacs.d/lisp, where modes Emacs
 ;;                       doesn't have load from
 ;;   NOEL_EMACS_GRAMMARS tree-sitter grammars for Emacs's own modes, such
@@ -64,6 +65,11 @@
   (xterm-mouse-mode -1))
 (setq frame-background-mode 'dark)
 (mapc #'frame-set-background-mode (frame-list))
+
+;; The case's own settings, as an init file would set them.
+(dolist (line (split-string (or (getenv "NOEL_ORACLE_SETTINGS") "") "\n" t))
+  (let ((sp (string-search " " line)))
+    (author-set (substring line 0 sp) (string-trim (substring line sp)))))
 
 ;;; Visit the case's file.
 

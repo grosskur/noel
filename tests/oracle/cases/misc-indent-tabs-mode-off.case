@@ -1,5 +1,6 @@
 # Indentation uses spaces, not tabs (indent-tabs-mode nil)
 --- file t.txt
 <point>x
+--- set indent-tabs-mode nil
 --- keys
 M-i M-i M-i

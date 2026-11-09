@@ -50,6 +50,9 @@ C-x 3
 - The first `--- file` is visited with point at `<point>` (or at the start);
   other files only exist on disk. With no file, Emacs stays in an empty
   `*scratch*`.
+- `--- set NAME VALUE` lines change settings from `emacs -Q`'s, as in the
+  batch oracle; the runner passes them to Emacs in
+  `NOEL_ORACLE_SETTINGS`, and they are set before the file is visited.
 - Keys are in `kbd` notation. Each key is sent as the bytes an xterm sends
   for it, and the runner waits for Emacs to finish redisplay before sending
   the next. Only keys a terminal can send are allowed: `C-a`..`C-z`,

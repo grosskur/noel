@@ -1,0 +1,7 @@
+# With use-short-answers, y at the kill-buffer question kills the modified
+# buffer without saving
+--- file t.txt
+<point>one
+--- set use-short-answers t
+--- keys
+x C-x k RET y

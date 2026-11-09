@@ -85,6 +85,15 @@ show, so that warning is inhibited while loading."
     (when mode
       (author-enable-mode mode))))
 
+;; Not a mode, but what both oracle harnesses do with a case's settings.
+(defun author-set (name value)
+  "Set the setting NAME to VALUE, which is in read syntax, as an init
+file would: with its `custom-set' function if it has one (which turns a
+minor mode on or off), else `set-default'."
+  (let ((sym (intern name))
+        (val (car (read-from-string value))))
+    (funcall (or (get sym 'custom-set) #'set-default) sym val)))
+
 (provide 'author)
 
 ;;; author.el ends here

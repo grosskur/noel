@@ -1,5 +1,6 @@
-# Saving never adds a final newline
+# With mode-require-final-newline nil, saving adds no final newline
 --- file t.txt
 abc<point><eof>
+--- set mode-require-final-newline nil
 --- keys
 d C-x C-s

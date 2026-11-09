@@ -5,6 +5,7 @@ First line of the notes.
 Second line.
 
 Fourth line, after a blank one.
+--- set use-short-answers t
 --- keys
 x C-x C-c n
 --- size 80x24

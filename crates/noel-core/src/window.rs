@@ -129,6 +129,10 @@ pub struct WindowTree {
     pub root: Node,
     pub width: u16,
     pub height: u16,
+    /// The layout and height from before the echo area grew, which it
+    /// gets back when the echo area shrinks again, as Emacs's windows get
+    /// their normal sizes back. Changing the layout forgets it.
+    pub mini_saved: Option<(u16, Node)>,
 }
 
 impl Node {
@@ -206,6 +210,27 @@ impl Node {
     }
 }
 
+impl Node {
+    /// Whether `other` has the same windows, split the same ways.
+    fn same_shape(&self, other: &Node) -> bool {
+        match (self, other) {
+            (Node::Leaf(a), Node::Leaf(b)) => a == b,
+            (
+                Node::Split { dir, children },
+                Node::Split {
+                    dir: d2,
+                    children: c2,
+                },
+            ) => {
+                dir == d2
+                    && children.len() == c2.len()
+                    && children.iter().zip(c2).all(|(a, b)| a.0.same_shape(&b.0))
+            }
+            _ => false,
+        }
+    }
+}
+
 /// Distributes `total` cells over children with sizes `olds`
 /// proportionally, respecting minimums, with rounding leftovers going to
 /// the last children.
@@ -239,6 +264,7 @@ impl WindowTree {
             root: Node::Leaf(root),
             width,
             height,
+            mini_saved: None,
         }
     }
 
@@ -371,6 +397,7 @@ impl WindowTree {
         new_size: Option<u16>,
         min: MinSize,
     ) -> Result<(), WindowError> {
+        self.mini_saved = None;
         let path = self.path_to(w).ok_or(WindowError::TooSmallToSplit)?;
         let old = self.size_at(&path, dir);
         let min_one = match dir {
@@ -402,6 +429,7 @@ impl WindowTree {
     /// Deletes `w`, giving its space to the sibling before it, or else the
     /// one after it.
     pub fn delete(&mut self, w: WindowId, min: MinSize) -> Result<(), WindowError> {
+        self.mini_saved = None;
         let path = self.path_to(w).ok_or(WindowError::OnlyWindow)?;
         let Some((&last, parent_path)) = path.split_last() else {
             return Err(WindowError::OnlyWindow);
@@ -454,6 +482,7 @@ impl WindowTree {
 
     /// Makes `w` the only window.
     pub fn delete_others(&mut self, w: WindowId) {
+        self.mini_saved = None;
         self.root = Node::Leaf(w);
     }
 
@@ -498,6 +527,7 @@ impl WindowTree {
         delta: i32,
         min: MinSize,
     ) -> Result<(), WindowError> {
+        self.mini_saved = None;
         if delta == 0 {
             return Ok(());
         }
@@ -546,6 +576,7 @@ impl WindowTree {
 
     /// Makes windows the same size, recursively (`balance-windows`).
     pub fn balance(&mut self, min: MinSize) {
+        self.mini_saved = None;
         fn walk(n: &mut Node, min: MinSize) {
             if let Node::Split { dir, children } = n {
                 let dir = *dir;
@@ -574,6 +605,7 @@ impl WindowTree {
 
     /// Resizes the whole tree for a new frame size.
     pub fn set_size(&mut self, width: u16, height: u16, min: MinSize) {
+        self.mini_saved = None;
         let (ow, oh) = (self.width, self.height);
         self.width = width;
         self.height = height;
@@ -582,6 +614,38 @@ impl WindowTree {
         if let Node::Split { .. } = self.root {
             // Top-level sizes along the root's direction were handled by
             // `resize`; nothing else to do.
+        }
+    }
+
+    /// Changes the height to `height` where the echo area grows or shrinks
+    /// (`resize-mini-windows`). Growing, it shares the rows out by size,
+    /// remembering the layout; shrinking, it gives the windows back the
+    /// sizes they had, scaled to the height, as Emacs gives windows their
+    /// normal sizes back, or shares the rows out by size if the layout
+    /// has changed since.
+    pub fn set_height_for_echo_area(&mut self, height: u16, min: MinSize) {
+        let old = self.height;
+        if height < old {
+            if self.mini_saved.is_none() {
+                self.mini_saved = Some((old, self.root.clone()));
+            }
+            self.height = height;
+            self.root.resize(Dir::Vertical, old, height, min);
+            return;
+        }
+        match self.mini_saved.take() {
+            Some((saved_h, saved)) if saved.same_shape(&self.root) => {
+                self.root = saved;
+                self.height = height;
+                self.root.resize(Dir::Vertical, saved_h, height, min);
+                if height < saved_h {
+                    self.mini_saved = Some((saved_h, self.root.clone()));
+                }
+            }
+            _ => {
+                self.height = height;
+                self.root.resize(Dir::Vertical, old, height, min);
+            }
         }
     }
 
@@ -608,6 +672,28 @@ mod tests {
     fn ids(n: usize) -> Vec<WindowId> {
         let mut m: SlotMap<WindowId, ()> = SlotMap::with_key();
         (0..n).map(|_| m.insert(())).collect()
+    }
+
+    #[test]
+    fn echo_area_rows_come_back_to_the_windows_they_left() {
+        let w = ids(3);
+        let min = MinSize::default();
+        let mut t = WindowTree::new(w[0], 80, 23);
+        t.split(w[0], Dir::Vertical, w[1], None, min).unwrap();
+        let heights = |t: &WindowTree| t.rects().iter().map(|r| r.1.h).collect::<Vec<_>>();
+        assert_eq!(heights(&t), [12, 11]);
+        // Shared out by size, then given back as they were, where sharing
+        // 23 rows out by size would give the last window the odd one.
+        t.set_height_for_echo_area(22, min);
+        assert_eq!(heights(&t), [11, 11]);
+        t.set_height_for_echo_area(23, min);
+        assert_eq!(heights(&t), [12, 11]);
+        // A split while the echo area is tall is the new layout.
+        t.set_height_for_echo_area(21, min);
+        t.split(w[1], Dir::Vertical, w[2], None, min).unwrap();
+        t.set_height_for_echo_area(23, min);
+        assert_eq!(heights(&t).iter().sum::<u16>(), 23);
+        assert!(t.mini_saved.is_none());
     }
 
     #[test]

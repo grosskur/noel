@@ -2,5 +2,6 @@
 --- file t.txt
 	ab<point>cd
 abcdefgh
+--- set tab-width 4
 --- keys
 C-n

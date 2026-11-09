@@ -1,5 +1,6 @@
 # Buffer menu x on a modified buffer answered n, then x again answered y
 --- file t.txt
 abc
+--- set use-short-answers t
 --- keys
 x C-x C-f u.txt RET C-x C-b C-x o C-s t.txt RET C-a d x n x y C-x o

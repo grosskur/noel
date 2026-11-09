@@ -5,5 +5,6 @@
 
 int y = 2;
 --- mode c-ts-mode
+--- set comment-empty-lines t
 --- keys
 C-SPC M-> M-;

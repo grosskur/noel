@@ -1,0 +1,9 @@
+# With uniquify-buffer-name-style forward, two main.go files are a/main.go
+# and b/main.go
+--- file a/main.go
+<point>package a
+--- file b/main.go
+package b
+--- set uniquify-buffer-name-style forward
+--- keys
+C-x C-f ../b/main.go RET

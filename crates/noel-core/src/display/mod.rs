@@ -181,13 +181,23 @@ pub fn render(ed: &mut Editor) -> Grid {
     // The minibuffer window grows to fit (`resize-mini-windows`), up to a
     // quarter of the frame.
     let n = echo.0.len().min((rows as usize / 4).max(1)) as u16;
+    // Whether the frame is the size it was, so only the echo area changes.
+    let same_frame = ed.tree.width == cols
+        && ed
+            .last_grid
+            .as_ref()
+            .is_some_and(|g| g.width == cols && g.height == rows);
     if n != ed.mini_height && (n > ed.mini_height || ed.mini.is_none()) {
         ed.mini_height = n.max(1);
     }
     let want_h = rows.saturating_sub(ed.mini_height).max(1);
     if ed.tree.width != cols || ed.tree.height != want_h {
         let min = ed.min_size();
-        ed.tree.set_size(cols.max(1), want_h, min);
+        if same_frame {
+            ed.tree.set_height_for_echo_area(want_h, min);
+        } else {
+            ed.tree.set_size(cols.max(1), want_h, min);
+        }
     }
     let mut grid = Grid::new(cols, rows);
     let leaves = ed.tree.rects();

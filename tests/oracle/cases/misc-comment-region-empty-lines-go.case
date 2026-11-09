@@ -7,5 +7,6 @@ func f() {
 	b := 2
 }
 --- mode go-ts-mode
+--- set comment-empty-lines t
 --- keys
 C-SPC C-n C-n C-n M-;

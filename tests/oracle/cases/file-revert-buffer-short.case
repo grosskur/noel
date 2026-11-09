@@ -1,0 +1,6 @@
+# With use-short-answers, M-x revert-buffer asks y or n, then rereads the file
+--- file t.txt
+<point>one
+--- set use-short-answers t
+--- keys
+x M-x revert-buffer RET y

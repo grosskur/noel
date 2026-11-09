@@ -2,5 +2,6 @@
 # Help*, and n then keeps the buffer
 --- file t.txt
 one
+--- set use-short-answers t
 --- keys
 x C-x k RET ? n

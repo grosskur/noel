@@ -150,6 +150,7 @@ line 147
 line 148
 line 149
 line 150
+--- set scroll-conservatively 20
 --- keys
 C-v C-p C-p
 --- size 80x24

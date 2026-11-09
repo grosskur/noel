@@ -1,0 +1,7 @@
+# With sentence-end-double-space nil, M-e stops after a period followed by
+# one space
+--- file t.txt
+<point>One. Two.
+--- set sentence-end-double-space nil
+--- keys
+M-e

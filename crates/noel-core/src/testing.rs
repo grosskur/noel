@@ -207,7 +207,7 @@ impl Harness {
     /// Emacs name and value (`"t"`, `"20"`, `"\"text\""`).
     pub fn set(mut self, name: &str, value: &str) -> Harness {
         let id = crate::settings::SettingId::from_name(name).expect("a setting");
-        let v = id.spec().kind.parse(value).expect("a value for it");
+        let v = id.parse_emacs(value).expect("a value for it");
         self.ed.settings.user.insert(id, v);
         self
     }

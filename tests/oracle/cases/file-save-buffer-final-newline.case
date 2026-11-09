@@ -1,0 +1,5 @@
+# Saving a text file adds a final newline, from mode-require-final-newline
+--- file t.txt
+<point>one<eof>
+--- keys
+x C-x C-s

@@ -204,10 +204,9 @@ pub struct Editor {
     pub last_input: Option<Input>,
     /// Input pushed back to be read again (`unread-command-events`).
     pub unread: VecDeque<Input>,
-    /// Commands that ask before they run (their `disabled` property), and
-    /// whether they do (`disabled-command-function`; `!` turns it off).
+    /// Commands that ask before they run (their `disabled` property), as
+    /// long as `disabled-command-function` isn't nil.
     pub disabled_commands: std::collections::HashSet<&'static str>,
-    pub disabled_command_function: bool,
     /// The current command's keys were found by removing Shift.
     pub shift_translated: bool,
     /// Deactivate the mark after this command (`deactivate-mark`).
@@ -411,7 +410,6 @@ impl Editor {
             last_input: None,
             unread: VecDeque::new(),
             disabled_commands: crate::commands::novice::DISABLED.iter().copied().collect(),
-            disabled_command_function: true,
             shift_translated: false,
             deactivate_mark: false,
             transient_map: None,
@@ -1665,7 +1663,9 @@ impl Editor {
         arg: PrefixArg,
         by_name: bool,
     ) -> CmdResult {
-        if self.disabled_command_function && self.disabled_commands.contains(name) {
+        if self.disabled_commands.contains(name)
+            && self.get::<s::DisabledCommandFunction>() != "nil"
+        {
             return crate::commands::novice::disabled_command(self, name, run, flags, arg, by_name);
         }
         self.call_command(name, run, flags, arg)

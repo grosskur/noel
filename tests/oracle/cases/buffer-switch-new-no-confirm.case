@@ -1,0 +1,7 @@
+# With confirm-nonexistent-file-or-buffer nil, RET on a new buffer name
+# after a TAB that found no match creates it
+--- file t.txt
+<point>one
+--- set confirm-nonexistent-file-or-buffer nil
+--- keys
+C-x b zz TAB RET

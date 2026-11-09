@@ -1,0 +1,8 @@
+# With kill-do-not-save-duplicates, killing the same text again adds no
+# kill ring entry
+--- file t.txt
+<point>abc
+abc
+--- set kill-do-not-save-duplicates t
+--- keys
+C-k C-n C-a C-k

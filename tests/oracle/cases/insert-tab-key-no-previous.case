@@ -1,5 +1,6 @@
 # TAB on the first line in text mode inserts spaces to the next tab stop
 --- file t.txt
 <point>x
+--- set indent-tabs-mode nil
 --- keys
 TAB

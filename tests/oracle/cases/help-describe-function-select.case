@@ -1,0 +1,6 @@
+# With help-window-select, C-h f selects *Help*, so C-x o goes back
+--- file t.txt
+<point>one
+--- set help-window-select t
+--- keys
+C-h f forward-char RET C-x o

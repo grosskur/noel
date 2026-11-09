@@ -69,6 +69,11 @@ pub struct Case {
     /// The Emacs major mode the first file is in (`python-mode`); without
     /// one, every file is in text mode.
     pub mode: Option<String>,
+    /// Settings changed from `emacs -Q`'s, in order, from `--- set NAME
+    /// VALUE` lines: the name, and the value as Emacs reads it (`t`, `20`,
+    /// `forward`, `(".")`). Emacs sets them as an init file's
+    /// `setq-default` or a `custom-set` would, before visiting the files.
+    pub settings: Vec<(String, String)>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -109,6 +114,7 @@ impl Case {
             mode: None,
             keys: String::new(),
             size: None,
+            settings: Vec::new(),
         };
         let mut section = Section::Preamble;
         let mut keys: Vec<&str> = Vec::new();
@@ -143,6 +149,15 @@ impl Case {
                             return Err(err(format!("bad mode {arg:?}")));
                         }
                         case.mode = Some(arg.to_string());
+                        section = Section::Done;
+                    }
+                    "set" => {
+                        let (name, value) = arg
+                            .split_once(' ')
+                            .map(|(n, v)| (n, v.trim()))
+                            .filter(|(n, v)| !n.is_empty() && !v.is_empty())
+                            .ok_or_else(|| err(format!("bad setting {arg:?}")))?;
+                        case.settings.push((name.to_string(), value.to_string()));
                         section = Section::Done;
                     }
                     "size" => {
@@ -315,6 +330,24 @@ mod tests {
         assert_eq!(c.point, Some(12));
         assert_eq!(c.point_char(), Some(13));
         assert_eq!(c.keys, "C-k C-k C-y C-y");
+    }
+
+    #[test]
+    fn parses_settings() {
+        let c = Case::parse(
+            "x",
+            "--- file a\nab\n--- set use-short-answers t\n--- set revert-without-query (\".\")\n--- keys\nC-f\n",
+        )
+        .unwrap();
+        assert_eq!(
+            c.settings,
+            [
+                ("use-short-answers".to_string(), "t".to_string()),
+                ("revert-without-query".to_string(), "(\".\")".to_string())
+            ]
+        );
+        assert_eq!(c.keys, "C-f");
+        assert!(Case::parse("x", "--- set fill-column\n").is_err());
     }
 
     #[test]

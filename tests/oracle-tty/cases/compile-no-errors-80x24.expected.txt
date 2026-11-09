@@ -9,22 +9,33 @@ int x;
 
 
 
-
-
-
-
-
-
-
-
-
-
-
 -UU-:--- F1  a.c            All L1     (Text) ----------------------------------
-Compile command: make -k -j3
---- cursor 29 23
+-*- mode: compilation; default-directory: "~/" -*-
+Compilation started at <time>
+
+make -k -j3
+one
+two
+three
+
+Compilation finished at <time>, duration <duration>
+
+-UUU:%*- F1  *compilation*   All L10    (Compilation:exit [0] [0 0 0]) ---------
+Compilation finished
+--- cursor 0 0
 --- attrs
-22 0-12 fg=7 bg=236
-22 13-24 fg=7 bg=236 bold
-22 25-79 fg=7 bg=236
-23 0-16 fg=6
+11 0-12 fg=7 bg=236
+11 13-24 fg=7 bg=236 bold
+11 25-79 fg=7 bg=236
+20 12-19 fg=10 bold
+22 0-12 fg=252 bg=239
+22 13-25 fg=252 bg=239 bold
+22 26-51 fg=252 bg=239
+22 52-60 fg=28 bg=239 bold
+22 61-62 fg=252 bg=239
+22 63-63 fg=218 bg=239 bold
+22 64-64 fg=252 bg=239
+22 65-65 fg=208 bg=239 bold
+22 66-66 fg=252 bg=239
+22 67-67 fg=10 bg=239 bold
+22 68-79 fg=252 bg=239

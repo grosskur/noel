@@ -694,6 +694,7 @@ fn resize_node(n: &mut Node, old: u16, new: u16, min: crate::window::MinSize) {
         ),
         width: 1,
         height: old,
+        mini_saved: None,
     };
     t.set_size(1, new, min);
     *n = t.root;

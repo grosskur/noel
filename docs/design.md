@@ -431,8 +431,13 @@ command was invoked and the first paragraph of its documentation, and
 `Use this command? (no, yes, SPC (space bar) only once, ! use and enable
 all): ` asks, as novice.el does: `n` or `C-g` runs nothing, `y` enables
 the command for the session, `SPC` runs it once, and `!` enables every
-disabled command for the session. The config's `[disabled-commands]`
-enables or disables commands for good (§20).
+disabled command for the session (`disabled-command-function` nil, which
+also turns the question off from the start). With a user config, `y`
+then asks `Enable command for future editing sessions also? (y or n)`,
+and yes records it in the config's `[disabled-commands]` (§20), keeping
+the rest of the file as it is; so do `M-x enable-command` and `M-x
+disable-command`, as Emacs's write the init file. Started with `-q`,
+they refuse to, as Emacs does, rather than lose the config's settings.
 
 Built-in special buffers: `*scratch*` (text mode, since there is no Lisp),
 `*Messages*`, `*Completions*`, `*compilation*`,
@@ -779,7 +784,9 @@ command, which keeps a counter of its own.
   - A message wider than the frame continues on the next row with `\` in
     the last column, as window text does, and the echo area grows to show
     it, up to a quarter of the frame (`max-mini-window-height` 0.25). The
-    windows above shrink in the same frame.
+    windows above share the rows out by size, and when the echo area
+    shrinks again they get back the sizes they had, as Emacs's windows get
+    their normal sizes back, unless the layout changed meanwhile.
 
 ## 13. Windows and display
 
@@ -2010,8 +2017,10 @@ C-k C-k C-y C-y
     has it, loading the author's packages from `~/.emacs.d` for the
     languages Emacs has no mode for. Indentation is also checked against
     the formatters (§24.6).
-  - Cases can't change settings, so they check `emacs -Q`'s behavior;
-    headless tests set others with `Harness::set`.
+  - Cases check `emacs -Q`'s behavior unless they say otherwise: `--- set
+    NAME VALUE` sets a setting, as an init file would, in both Emacs and
+    noel, so the author's settings have cases too. Headless tests set
+    them with `Harness::set`.
 
 ### 24.5 Emacs terminal oracle
 

@@ -1,0 +1,24 @@
+{
+  "buffer": "t.txt",
+  "text": "xone\n",
+  "point": 2,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "[Invalid choice]",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*",
+    "*Multiple Choice Help*"
+  ],
+  "files": {
+    "t.txt": "one\n"
+  },
+  "minibuffer": {
+    "prompt": "Buffer t.txt modified; kill anyway? ([Y]es, [N]o, [S]ave and then kill, [?]): ",
+    "contents": "",
+    "point": 1
+  }
+}

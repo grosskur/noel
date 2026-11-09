@@ -15,9 +15,5 @@
   "files": {
     "t.txt": "one\n"
   },
-  "minibuffer": {
-    "prompt": "Buffer t.txt modified; kill anyway? (yes/no/save and then kill) ",
-    "contents": "n",
-    "point": 2
-  }
+  "minibuffer": null
 }

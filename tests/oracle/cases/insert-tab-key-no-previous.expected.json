@@ -1,7 +1,7 @@
 {
   "buffer": "t.txt",
-  "text": "\tx\n",
-  "point": 2,
+  "text": "        x\n",
+  "point": 9,
   "mark": null,
   "mark_active": false,
   "modified": true,

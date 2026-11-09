@@ -7,5 +7,5 @@ int x;
 all:
 	@printf 'a.c:2:7: error: z undeclared\na.c:1: warning: w\n'
 --- keys
-M-x compile RET
+M-x compile RET RET
 --- size 80x24

@@ -318,6 +318,7 @@ dependencies = [
  "slotmap",
  "smallvec",
  "toml",
+ "toml_edit",
  "unicode-segmentation",
  "unicode-width",
 ]
@@ -803,6 +804,7 @@ dependencies = [
  "indexmap",
  "toml_datetime",
  "toml_parser",
+ "toml_writer",
  "winnow",
 ]
 

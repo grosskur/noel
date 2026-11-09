@@ -125,6 +125,15 @@ fn run_case(case: &Case) -> Expected {
     for b in ed.buffer_list.clone() {
         ed.buf_mut(b).default_directory = dir.path().to_path_buf();
     }
+    // The case's settings, as the config's [settings] would set them.
+    for (name, value) in &case.settings {
+        let id = noel_core::settings::SettingId::from_name(name)
+            .unwrap_or_else(|| panic!("{}: no setting {name}", case.name));
+        let v = id
+            .parse_emacs(value)
+            .unwrap_or_else(|e| panic!("{}: {name}: {e}", case.name));
+        ed.settings.user.insert(id, v);
+    }
     if let Some(first) = case.files.first() {
         ed.visit_startup_file(&dir.path().join(&first.path), None)
             .expect("visit");

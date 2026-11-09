@@ -1,0 +1,10 @@
+# C-x 4 f at 100x30 with split-width-threshold 90: wide enough to split side
+# by side, where emacs -Q's 150 splits below.
+--- file t.txt
+<point>one
+--- file other.txt
+two
+--- set split-width-threshold 90
+--- keys
+C-x 4 f other.txt RET
+--- size 100x30

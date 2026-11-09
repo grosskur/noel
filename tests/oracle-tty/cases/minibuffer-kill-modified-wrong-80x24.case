@@ -1,6 +1,7 @@
 # A wrong answer at the kill-buffer question shows the help and says so
 --- file notes.txt
 First line of the notes.
+--- set use-short-answers t
 --- keys
 x C-x k RET z
 --- size 80x24

@@ -1,6 +1,6 @@
 {
   "buffer": "t.txt",
-  "text": "abcd\n",
+  "text": "abcd",
   "point": 5,
   "mark": null,
   "mark_active": false,
@@ -13,7 +13,7 @@
     "*Messages*"
   ],
   "files": {
-    "t.txt": "abcd\n"
+    "t.txt": "abcd"
   },
   "minibuffer": null
 }

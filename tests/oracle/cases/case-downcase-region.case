@@ -1,5 +1,6 @@
 # C-x C-l downcases the region
 --- file t.txt
 <point>HELLO WORLD
+--- set disabled-command-function nil
 --- keys
 C-SPC M-f M-f C-x C-l

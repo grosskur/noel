@@ -1,0 +1,7 @@
+# When revert-without-query matches the file, M-x revert-buffer rereads an
+# unmodified buffer without asking
+--- file t.txt
+<point>one
+--- set revert-without-query (".")
+--- keys
+M-x revert-buffer RET

@@ -1,5 +1,6 @@
 # C-x C-l with no mark signals an error
 --- file t.txt
 HEL<point>LO
+--- set disabled-command-function nil
 --- keys
 C-x C-l

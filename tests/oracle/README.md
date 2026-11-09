@@ -64,8 +64,14 @@ C-k C-k C-y C-y
 - `<point>` and `<mark>` in the first file set point and an inactive mark,
   and are removed from the text. Without `<point>`, point is at the start.
 - `--- mode NAME-mode`: the major mode of the first file. Without it,
-  every file is in text mode. The author's modes (`go-mode`, `rust-mode`,
-  ...) are loaded from `~/.emacs.d/lisp` when the case is recorded.
+  every file is in text mode. Modes Emacs doesn't have are loaded from the
+  author's `~/.emacs.d` (`tests/author.el`) when the case is recorded.
+- `--- set NAME VALUE`: a setting changed from `emacs -Q`'s, one line
+  each, VALUE as Emacs reads it (`t`, `20`, `forward`, `(".")`). Emacs
+  sets it as an init file would (`custom-set`, or `set-default`) before
+  the files are visited, and noel as the config's `[settings]` would.
+  Use it for the author's settings (`use-short-answers t`) and other
+  values worth checking; without it, a case checks `emacs -Q`.
 - `--- keys`: the keys, in Emacs `kbd` notation. Lines are joined with
   spaces, and each space-separated word is parsed by `kbd` on its own:
   `C-x C-f`, `M-<`, `<f3>`, `RET`, `TAB`, `SPC`, `DEL`, `ESC`, and `abc`
@@ -131,8 +137,7 @@ Emacs's default: `indent-tabs-mode` on with `tab-width` 8, `fill-column`
 with `yes`/`no` where Emacs asks with `yes-or-no-p`, `upcase-region` and
 `downcase-region` disabled, `electric-indent-mode` (so `RET` indents in
 text mode), and `completion-styles` `basic`, `partial-completion` and
-`emacs22`. Cases can't change settings; headless tests cover other values
-(`Harness::set`).
+`emacs22`. A case changes settings with `--- set` lines.
 
 The case directory is a fresh directory under `/tmp`, and is the default
 directory of every buffer. The frame is laid out like an 80x24 terminal: a

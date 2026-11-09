@@ -1,0 +1,7 @@
+# With use-short-answers, a key that is no answer to the kill-buffer
+# question rings the bell, lists the answers and asks again
+--- file t.txt
+<point>one
+--- set use-short-answers t
+--- keys
+x C-x k RET z

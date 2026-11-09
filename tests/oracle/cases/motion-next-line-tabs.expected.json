@@ -1,7 +1,7 @@
 {
   "buffer": "t.txt",
   "text": "\tabcd\nabcdefgh\n",
-  "point": 15,
+  "point": 13,
   "mark": null,
   "mark_active": false,
   "modified": false,

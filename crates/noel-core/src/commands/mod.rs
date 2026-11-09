@@ -56,6 +56,7 @@ pub fn register_all(c: &mut Commands) {
         outline::commands(),
         markdown::commands(),
         mdtable::commands(),
+        novice::commands(),
         files::commands(),
         diff::commands(),
         project::commands(),

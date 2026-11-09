@@ -5,6 +5,7 @@ int x;
 --- file Makefile
 all:
 	@printf 'one\ntwo\nthree\n'
+--- set compilation-scroll-output first-error
 --- keys
-M-x compile RET
+M-x compile RET RET
 --- size 80x24
