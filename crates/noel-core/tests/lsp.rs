@@ -694,6 +694,21 @@ fn shows_inlay_hints() {
 }
 
 #[test]
+fn imenu_uses_document_symbols() {
+    let script = json!({
+        "capabilities": {"documentSymbolProvider": true},
+        "responses": {"textDocument/documentSymbol": [
+            {"name": "main", "kind": 12, "range": range(2, 0, 4, 1), "selectionRange": range(2, 5, 2, 9),
+             "children": [{"name": "inner", "kind": 13, "range": range(3, 1, 3, 4), "selectionRange": range(3, 1, 3, 4)}]},
+        ]},
+    });
+    let mut h = harness(script, "main.go", GO);
+    connect(&mut h);
+    h.type_keys("M-g i main RET inner RET");
+    assert_eq!(line_col(&h), (4, 1));
+}
+
+#[test]
 fn answers_configuration_and_shows_messages() {
     let mut h = harness(json!({}), "main.go", GO);
     let toml = "[eglot-workspace-configuration.gopls]\nstaticcheck = true\n\n[eglot-initialization-options.noel-fake-lsp]\nhints = 1\n";

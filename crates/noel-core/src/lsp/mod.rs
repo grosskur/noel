@@ -1206,6 +1206,11 @@ pub fn client_capabilities() -> Value {
             "declaration": {"dynamicRegistration": false, "linkSupport": true},
             "implementation": {"dynamicRegistration": false, "linkSupport": true},
             "typeDefinition": {"dynamicRegistration": false, "linkSupport": true},
+            "documentSymbol": {
+                "dynamicRegistration": false,
+                "hierarchicalDocumentSymbolSupport": true,
+                "symbolKind": {"valueSet": (1..=26).collect::<Vec<u32>>()},
+            },
             "documentHighlight": {"dynamicRegistration": false},
             "codeAction": {
                 "dynamicRegistration": false,
@@ -1965,7 +1970,98 @@ fn exited(ed: &mut Editor, sid: ServerId, code: Option<i32>, signal: Option<i32>
 }
 
 // ----------------------------------------------------------------
-// For next-error.
+// For imenu and next-error.
+
+/// `eglot-imenu`: buffer `b`'s index from the server's document symbols,
+/// if it has them and imenu isn't stayed out of (design §27.9). Nested
+/// symbols are a menu of their children; flat symbol information is
+/// grouped by kind, then by container.
+pub fn imenu_index(
+    ed: &mut Editor,
+    b: BufferId,
+) -> Result<Option<Vec<noel_syntax::imenu::Entry>>, CmdError> {
+    use noel_syntax::imenu::Entry;
+    let Some(sid) = managing(ed, b) else {
+        return Ok(None);
+    };
+    if stays_out_of(ed, "imenu") || server_capable(ed, sid, &["documentSymbolProvider"]).is_none() {
+        return Ok(None);
+    }
+    let v = request(
+        ed,
+        sid,
+        "textDocument/documentSymbol",
+        json!({"textDocument": text_document(ed, b)}),
+    )?;
+    let Value::Array(a) = &v else {
+        return Ok(Some(Vec::new()));
+    };
+    if a.first().is_some_and(|x| x.get("location").is_some()) {
+        // SymbolInformation: by kind, then by container, in the order
+        // they first appear, as `seq-group-by` groups them.
+        type Groups = Vec<(Option<String>, Vec<Entry>)>;
+        let mut kinds: Vec<(String, Groups)> = Vec::new();
+        for x in a {
+            let Ok(si) = serde_json::from_value::<types::SymbolInformation>(x.clone()) else {
+                continue;
+            };
+            let kind = types::kind_name(&types::SYMBOL_KINDS, si.kind)
+                .unwrap_or("Unknown")
+                .to_string();
+            let r: types::Range = si
+                .location
+                .get("range")
+                .cloned()
+                .and_then(|r| serde_json::from_value(r).ok())
+                .unwrap_or_default();
+            let pos = pos_of(ed, b, r.start);
+            let k = match kinds.iter_mut().position(|(n, _)| *n == kind) {
+                Some(i) => i,
+                None => {
+                    kinds.push((kind, Vec::new()));
+                    kinds.len() - 1
+                }
+            };
+            let groups = &mut kinds[k].1;
+            let g = match groups.iter().position(|(c, _)| *c == si.container_name) {
+                Some(i) => i,
+                None => {
+                    groups.push((si.container_name.clone(), Vec::new()));
+                    groups.len() - 1
+                }
+            };
+            groups[g].1.push(Entry::Item(si.name, pos));
+        }
+        let mut out = Vec::new();
+        for (kind, groups) in kinds {
+            let mut items = Vec::new();
+            for (container, mut elems) in groups {
+                elems.sort_by_key(|e| match e {
+                    Entry::Item(_, p) => *p,
+                    _ => 0,
+                });
+                match container {
+                    Some(c) => items.push(Entry::Menu(c, elems)),
+                    None => items.extend(elems),
+                }
+            }
+            out.push(Entry::Menu(kind, items));
+        }
+        return Ok(Some(out));
+    }
+    fn dfs(ed: &Editor, b: BufferId, s: &types::DocumentSymbol) -> Entry {
+        if s.children.is_empty() {
+            Entry::Item(s.name.clone(), pos_of(ed, b, s.range.start))
+        } else {
+            Entry::Menu(
+                s.name.clone(),
+                s.children.iter().map(|c| dfs(ed, b, c)).collect(),
+            )
+        }
+    }
+    let syms = types::document_symbols(&v);
+    Ok(Some(syms.iter().map(|s| dfs(ed, b, s)).collect()))
+}
 
 /// `next-error` in an eglot buffer: `*xref*`, a flymake listing, or a
 /// buffer whose `next-error-function` is `flymake-goto-next-error`.

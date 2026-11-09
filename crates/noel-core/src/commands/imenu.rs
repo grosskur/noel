@@ -105,6 +105,21 @@ fn index(ed: &mut Editor) -> Result<Vec<Item>, CmdError> {
         return Ok(c.entries.clone());
     }
     forget(ed, b);
+    // A language server's document symbols, as eglot replaces
+    // `imenu-create-index-function` (design §27.9).
+    if let Some(e) = crate::lsp::imenu_index(ed, b)? {
+        if e.is_empty() {
+            return Err(CmdError::user(
+                "imenu unavailable: \"No items suitable for an index found in this buffer\"",
+            ));
+        }
+        let entries = with_markers(ed, b, e);
+        ed.buf_mut(b).imenu = Some(Cached {
+            mode,
+            entries: entries.clone(),
+        });
+        return Ok(entries);
+    }
     ed.update_syntax();
     let lang = ed.buf(b).mode.lang();
     let uses_tree = noel_syntax::imenu::uses_tree(lang);
