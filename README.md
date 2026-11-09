@@ -13,9 +13,13 @@ TypeScript, JavaScript, Rust, Python, C, SQL, shell, YAML, JSON, TOML,
 Terraform/HCL, Bazel/Starlark, Protobuf, Makefiles, Markdown, Dockerfiles,
 justfiles, `go.mod` and diffs, plus format-on-save, `M-x compile` with error
 navigation, and shell commands. Grammars and queries are compiled into one
-binary.
+binary. It talks to language servers as Emacs's eglot does: `M-x eglot` or
+`eglot-ensure = true` in a language's config, then `M-.` and `M-?`,
+flymake's diagnostics, documentation in the echo area, `C-M-i`,
+`refactor-rename` and `eglot-format-buffer` (design §27).
 
-Status: phases 0 to 6 of the [roadmap](docs/roadmap.md) are implemented.
+Status: phases 0 to 6 of the [roadmap](docs/roadmap.md) are implemented, and
+from phase 7, the LSP client.
 
 ## Building
 
@@ -38,8 +42,8 @@ noel [+LINE[:COL]] FILE...
 
 `-Q` starts without the user config, and `--check-config` validates it and
 exits. The user config is `$XDG_CONFIG_HOME/noel/config.toml`, and a
-project's `.noel.toml` sets per-project settings, `compile-command` and
-formatters (design §20).
+project's `.noel.toml` sets per-project settings, `compile-command`,
+formatters and language servers (design §20, §27.10).
 
 ## Documentation
 

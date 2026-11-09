@@ -1,6 +1,6 @@
 # noel roadmap
 
-Status: draft. Last updated 2026-10-29. Companion document: [design.md](design.md).
+Status: draft. Last updated 2026-11-09. Companion document: [design.md](design.md).
 
 ## How to read this
 
@@ -492,14 +492,35 @@ needed.
 These are prioritized after M3, based on what the author actually misses.
 They are listed roughly in expected order of value.
 
-- **LSP client**
-  - `M-.` `xref-find-definitions`, `M-,` `xref-go-back`, `M-?`
-    `xref-find-references`.
-  - Diagnostics fed into `next-error`, shown with curly underlines (termina
-    supports them).
-  - `C-M-i` `completion-at-point`, signature help in the echo area.
-  - Negotiate UTF-8 position encoding, with UTF-16 as the fallback (enable
-    ropey's `metric_utf16`).
+- **LSP client**, as eglot (design §27): built, in these steps, with
+  batch oracle cases for its commands (`tests/oracle/cases/lsp-*`). The
+  terminal oracle has no LSP cases yet (the mode line, flymake's margin
+  and faces, inlay hints, header lines); headless tests against the
+  fake server cover them meanwhile (`crates/noel-core/tests/lsp.rs`).
+  1. [x] The `noel-lsp` crate, the fake server and the oracle harness's
+     `--- server` support, eglot shown to run in batch Emacs (design
+     §26). Connections: `M-x eglot`, `eglot-ensure`,
+     `eglot-shutdown`, `eglot-shutdown-all`, `eglot-reconnect`, the
+     events and stderr buffers, the mode line. Text synchronization in
+     UTF-8, UTF-32 and UTF-16 (ropey's `metric_utf16`).
+  2. [x] Cross-references: `M-.` `xref-find-definitions`, `M-,`
+     `xref-go-back`, `C-M-,` `xref-go-forward`, `M-?`
+     `xref-find-references`, `C-M-.` `xref-find-apropos`, `C-x 4 .`,
+     `M-g .` `xref-find-by-kind`, and `*xref*`.
+  3. [x] Diagnostics: flymake's faces, with wavy underlines where terminfo
+     has `Smulx` or `Su`, the margin indicators, the mode-line counters,
+     `flymake-goto-next-error`/`-prev-error`, and the
+     `flymake-show-buffer-diagnostics` and
+     `flymake-show-project-diagnostics` listings, through which
+     diagnostics reach `next-error`.
+  4. [x] eldoc: hover, signature help and the symbol highlight after
+     `eldoc-idle-delay`, `C-h .` `eldoc-doc-buffer`. `C-M-i`
+     `completion-at-point` with `completion-in-region-mode`.
+  5. [x] `refactor-rename`, `refactor` and its kind commands,
+     `eglot-format-buffer`, `eglot-format`, on-type formatting,
+     `format-on-save = { eglot = true }`, imenu from document symbols.
+  6. [x] Semantic tokens, inlay hints, progress in the mode line,
+     watched files (inotify, on Linux).
 - **Redisplay scroll optimization**: scroll regions for rows that moved
   (design §13.8). This matters over slow SSH connections.
 - **Language injections**: SQL in strings. (Markdown's fenced code is
