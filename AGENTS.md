@@ -44,7 +44,8 @@ Development commands are `just` recipes; run `just` to list them.
 
 * Workspace: `crates/noel-text` (rope, markers, undo, file decoding),
   `crates/noel-syntax` (tree-sitter, from phase 5), `crates/noel-core`
-  (editor, commands, redisplay), `crates/noel-tty` (terminal I/O),
+  (editor, commands, redisplay), `crates/noel-lsp` (the LSP protocol
+  and server processes), `crates/noel-tty` (terminal I/O),
   `crates/noel` (the binary), `crates/noel-oracle` (Emacs differential
   testing).
 * `noel-core` must never depend on `termina` (`just layering`).

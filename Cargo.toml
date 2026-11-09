@@ -12,6 +12,7 @@ publish = false
 [workspace.dependencies]
 noel-text = { path = "crates/noel-text" }
 noel-syntax = { path = "crates/noel-syntax" }
+noel-lsp = { path = "crates/noel-lsp" }
 noel-core = { path = "crates/noel-core" }
 noel-tty = { path = "crates/noel-tty" }
 noel-oracle = { path = "crates/noel-oracle" }
