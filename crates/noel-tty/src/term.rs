@@ -222,6 +222,8 @@ impl TtyFrontend {
             background: probe.background,
             synchronized_output: probe.synchronized_output,
             kitty_keyboard: probe.kitty_keyboard,
+            styled_underlines: std::env::var("TERM")
+                .is_ok_and(|t| crate::terminfo::styled_underlines(&t)),
         };
 
         let (tx, rx) = mpsc::channel();

@@ -14,6 +14,7 @@ mod caps;
 mod input;
 mod render;
 mod term;
+mod terminfo;
 
 pub use caps::color_depth_from_env;
 pub use input::{translate_event, translate_key};

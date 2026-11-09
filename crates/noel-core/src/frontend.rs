@@ -66,6 +66,9 @@ pub struct TermCaps {
     pub synchronized_output: bool,
     /// The kitty keyboard protocol ("disambiguate escape codes" is on).
     pub kitty_keyboard: bool,
+    /// Styled (wavy) underlines: the terminfo entry for `TERM` has
+    /// `Smulx` or `Su`, as Emacs 30 decides (design §27.5).
+    pub styled_underlines: bool,
 }
 
 impl Default for TermCaps {
@@ -75,6 +78,7 @@ impl Default for TermCaps {
             background: None,
             synchronized_output: false,
             kitty_keyboard: false,
+            styled_underlines: false,
         }
     }
 }
