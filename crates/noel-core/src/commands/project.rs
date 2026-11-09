@@ -508,6 +508,19 @@ fn run_command(ed: &mut Editor, id: crate::command::CommandId, arg: PrefixArg) -
     ed.call_command(name, run, flags, arg)
 }
 
+/// The files of the project rooted at `root`, as `project-files` lists
+/// them: Git's if it is a repository's root, else those under it.
+pub fn files_of(ed: &mut Editor, root: &Path) -> Result<Vec<PathBuf>, CmdError> {
+    let git = git_root(root).as_deref() == Some(root);
+    project_files(
+        ed,
+        &Project {
+            root: root.to_path_buf(),
+            git,
+        },
+    )
+}
+
 /// The project's files, as `C-x p f` offers them (`project-files`).
 fn project_files(ed: &mut Editor, pr: &Project) -> Result<Vec<PathBuf>, CmdError> {
     let files = if pr.git {

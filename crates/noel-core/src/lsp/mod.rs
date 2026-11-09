@@ -21,6 +21,7 @@ pub mod eldoc;
 pub mod flymake;
 pub mod programs;
 pub mod refactor;
+pub mod watch;
 pub mod xref;
 
 use std::collections::{BTreeMap, HashMap};
@@ -194,6 +195,8 @@ pub struct Servers {
     pub capf: Option<capf::Session>,
     /// Where xref jumped from (design §27.4).
     pub xref_history: xref::History,
+    /// Watched files, for servers that register them.
+    pub watches: watch::Watches,
 }
 
 /// What a buffer of eglot's facilities lists.
@@ -224,6 +227,7 @@ impl Servers {
             eldoc: eldoc::Eldoc::default(),
             capf: None,
             xref_history: xref::History::default(),
+            watches: watch::Watches::default(),
         }
     }
 
@@ -699,6 +703,7 @@ pub fn poll(ed: &mut Editor) {
     while let Ok((sid, ev)) = ed.lsp.rx.try_recv() {
         handle_incoming(ed, sid, ev);
     }
+    watch::poll(ed);
     // A server's own edits (`workspace/applyEdit`) are changes too.
     arm_changes(ed);
 }
@@ -1172,6 +1177,7 @@ pub fn client_capabilities() -> Value {
             "applyEdit": true,
             "executeCommand": {"dynamicRegistration": false},
             "workspaceEdit": {"documentChanges": true, "resourceOperations": ["create", "rename", "delete"]},
+            "didChangeWatchedFiles": {"dynamicRegistration": watch::SUPPORTED, "relativePatternSupport": true},
             "symbol": {"dynamicRegistration": false},
             "configuration": true,
             "workspaceFolders": true,
@@ -1873,10 +1879,19 @@ fn server_request(
         "client/registerCapability" => {
             for r in params["registrations"].as_array().into_iter().flatten() {
                 let m = r["method"].as_str().unwrap_or("");
-                warn(
-                    ed,
-                    format!("Server tried to register unsupported capability ‘{m}’"),
-                );
+                let id = r["id"].as_str().unwrap_or("");
+                if m == "workspace/didChangeWatchedFiles" && watch::SUPPORTED {
+                    let watchers = r["registerOptions"]["watchers"]
+                        .as_array()
+                        .cloned()
+                        .unwrap_or_default();
+                    watch::register(ed, sid, id, &watchers);
+                } else {
+                    warn(
+                        ed,
+                        format!("Server tried to register unsupported capability ‘{m}’"),
+                    );
+                }
             }
             Ok(Value::Null)
         }
@@ -1884,10 +1899,15 @@ fn server_request(
             // `unregisterations`: the protocol's own spelling.
             for r in params["unregisterations"].as_array().into_iter().flatten() {
                 let m = r["method"].as_str().unwrap_or("");
-                warn(
-                    ed,
-                    format!("Server tried to unregister unsupported capability ‘{m}’"),
-                );
+                let id = r["id"].as_str().unwrap_or("");
+                if m == "workspace/didChangeWatchedFiles" && watch::SUPPORTED {
+                    watch::unregister(ed, sid, id);
+                } else {
+                    warn(
+                        ed,
+                        format!("Server tried to unregister unsupported capability ‘{m}’"),
+                    );
+                }
             }
             Ok(Value::Null)
         }
@@ -1948,6 +1968,7 @@ fn exited(ed: &mut Editor, sid: ServerId, code: Option<i32>, signal: Option<i32>
         unmanage(ed, b, false);
     }
     ed.lsp.unvisited.retain(|_, (s, _)| *s != sid);
+    watch::server_gone(ed, sid);
     flymake::update_listings(ed);
     let server = ed.lsp.servers.remove(&sid).unwrap();
     ed.needs_redisplay = true;
@@ -2098,6 +2119,7 @@ pub fn shutdown(ed: &mut Editor, sid: ServerId, preserve_buffers: bool) {
     };
     s.shutdown_requested = true;
     let name = jsonrpc_name(s);
+    watch::server_gone(ed, sid);
     let s = &ed.lsp.servers[&sid];
     let bufs = (s.events, s.stderr);
     if s.state == State::Exited {

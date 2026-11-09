@@ -900,6 +900,62 @@ fn writing_to_another_file_reopens_the_document() {
     assert_eq!(docs[uri(&h, "new.go")]["text"], GO);
 }
 
+#[cfg(target_os = "linux")]
+#[test]
+fn reports_watched_files() {
+    let mut h = harness(json!({}), "main.go", GO);
+    std::fs::create_dir(h.dir.path().join("sub")).unwrap();
+    std::fs::write(h.dir.path().join("sub/x.go"), "package sub\n").unwrap();
+    connect(&mut h);
+    server_sends(
+        &mut h,
+        json!({"jsonrpc": "2.0", "id": "w1", "method": "client/registerCapability",
+        "params": {"registrations": [{"id": "watch", "method": "workspace/didChangeWatchedFiles",
+            "registerOptions": {"watchers": [{"globPattern": "**/*.go"}, {"globPattern": "**/go.mod", "kind": 1}]}}]}}),
+    );
+    assert_eq!(noel_core::lsp::watch::watched_dirs(&h.ed), 2);
+    // Changes made outside noel: a Go file written, a go.mod created,
+    // a text file the globs don't match.
+    std::fs::write(h.dir.path().join("sub/x.go"), "package sub // changed\n").unwrap();
+    std::fs::write(h.dir.path().join("go.mod"), "module x\n").unwrap();
+    std::fs::write(h.dir.path().join("notes.txt"), "x\n").unwrap();
+    std::thread::sleep(Duration::from_millis(300));
+    noel_core::lsp::poll(&mut h.ed);
+    sync(&mut h);
+    let changes: Vec<Value> = received(&mut h)
+        .into_iter()
+        .filter(|m| m["method"] == "workspace/didChangeWatchedFiles")
+        .flat_map(|m| {
+            m["params"]["changes"]
+                .as_array()
+                .cloned()
+                .unwrap_or_default()
+        })
+        .collect();
+    let has = |name: &str, typ: u64| {
+        changes
+            .iter()
+            .any(|c| c["uri"] == uri(&h, name) && c["type"] == typ)
+    };
+    assert!(has("sub/x.go", 2), "{changes:?}");
+    assert!(has("go.mod", 1), "{changes:?}");
+    assert!(
+        !changes.iter().any(|c| c["uri"] == uri(&h, "notes.txt")),
+        "{changes:?}"
+    );
+    // The visited file is the buffer's business, not the watcher's.
+    std::fs::write(h.dir.path().join("main.go"), GO).unwrap();
+    std::thread::sleep(Duration::from_millis(300));
+    noel_core::lsp::poll(&mut h.ed);
+    sync(&mut h);
+    let main_changes = received(&mut h)
+        .into_iter()
+        .filter(|m| m["method"] == "workspace/didChangeWatchedFiles")
+        .filter(|m| m["params"]["changes"][0]["uri"] == uri(&h, "main.go"))
+        .count();
+    assert_eq!(main_changes, 0);
+}
+
 /// The commands the other tests leave out. Headless: the batch oracle
 /// can't show windows, and the terminal oracle has no fake server.
 #[test]
