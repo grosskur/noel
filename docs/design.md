@@ -1,6 +1,6 @@
 # noel design
 
-Status: draft. Last updated 2026-11-08. Companion document: [roadmap.md](roadmap.md).
+Status: draft. Last updated 2026-11-09. Companion document: [roadmap.md](roadmap.md).
 
 ## 1. Summary
 
@@ -135,18 +135,19 @@ material.
 | D4 | Official `tree-sitter` crate plus our own highlighter. Not `tree-house`, not `tree-sitter-highlight`. | `tree-house` requires ropey 1.6. `tree-sitter-highlight` needs the whole source as one slice. Our highlighter only needs captures over the visible range. | We need language injections for many languages. |
 | D5 | Grammars linked statically from crates.io grammar crates, or, where no crate works with tree-sitter 0.27 or noel changes the grammar, vendored in `crates/noel-syntax/grammars/` and regenerated with a pinned tree-sitter CLI (§15.1). Queries vendored in `runtime/queries/` and compiled in, with a runtime override directory. | One binary; queries can be tuned without rebuilding. | — |
 | D6 | `termina` for terminal I/O, behind the `noel-tty` crate. Our own cell grid and diff. No ratatui. | We need precise control of escapes (scroll regions, underline styles, OSC 52, synchronized output). Ratatui's widgets do not fit Emacs's display. | termina is abandoned; switch to crossterm behind the same interface. |
-| D7 | Editor state owned by one thread; workers communicate over one `std::sync::mpsc` channel. No async runtime. | Simple, deterministic, easy to test. | An LSP client gets awkward (unlikely; threads work fine there too). |
+| D7 | Editor state owned by one thread; workers communicate over one `std::sync::mpsc` channel. No async runtime. | Simple, deterministic, easy to test. | Threads stop being enough. The LSP client (§27.2) needs only a reader, a writer, a stderr reader and a waiter per server. |
 | D8 | Commands are named Rust functions with doc strings, registered in a table. Keymaps refer to command names. | Gives `M-x`, `C-h k`, aliases, and config-file bindings for free. | — |
 | D9 | Prompts run a nested command loop, as Emacs's `read-from-minibuffer` does. | Lets commands be written top to bottom (`let f = ed.read_file_name(..)?`). | — |
 | D10 | Formatter output is applied as a minimal diff. | Keeps point, mark, window positions and undo history intact, as `gofmt-before-save` does. | — |
 | D11 | Subprocesses use pipes, not PTYs, in v1. | Simpler; tools produce plain output. | Tools that buffer when not on a tty cause problems. |
 | D12 | MIT license. No Emacs code is copied or translated, including indentation rules. | The author's choice. Emacs is GPL-3.0-or-later, so behavior is matched through tests, not code. | — |
+| D13 | The LSP client behaves as eglot does, with xref, flymake, eldoc, refactor.el and `completion-at-point`; its protocol types are noel's own serde structs, in the `noel-lsp` crate (§27). | eglot is the oracle Emacs's client, so it has an observable spec and oracle cases. noel uses a small subset of LSP and passes the rest through as JSON. | A server noel needs requires much more of the protocol; then take the `lsp-types` crate. |
 
 ## 6. Dependencies
 
 | Crate | Version | Used for |
 |---|---|---|
-| `ropey` | git `2.x` (`dd48740`), features `metric_lines_lf`, `metric_chars`, `simd` | Text storage. Add `metric_utf16` when LSP arrives. |
+| `ropey` | git `2.x` (`dd48740`), features `metric_lines_lf`, `metric_chars`, `simd` | Text storage. Add `metric_utf16` with the LSP client (§27.3). |
 | `tree-sitter` | 0.27 | Parsing and queries. |
 | `streaming-iterator` | 0.1 | Iterating query matches (tree-sitter 0.27 API). |
 | `tree-sitter-*` | §15.1 | Grammars. All use `tree-sitter-language` 0.1 and work with tree-sitter 0.27. |
@@ -160,6 +161,7 @@ material.
 | `compact_str` | current | Grapheme storage in screen cells. |
 | `anyhow` | current | Internal errors (`CmdError::Internal`). |
 | `serde`, `toml` | current | Configuration. |
+| `serde_json` | 1 | The LSP protocol (`noel-lsp`, §27.2); oracle recordings. |
 | `rustix` | current | `kill(SIGSTOP)` for suspend, process groups. |
 | `signal-hook` | current | `SIGHUP`, `SIGTERM`, `SIGCONT` delivery as events. |
 | `insta`, `proptest` (dev) | current | Snapshot and property tests. |
@@ -179,6 +181,7 @@ noel/
 ├── crates/
 │   ├── noel-text/        rope wrapper, positions, markers, undo, Emacs regex, search
 │   ├── noel-syntax/      grammars, queries, parsing, highlight spans, indent, structure
+│   ├── noel-lsp/         LSP framing, JSON-RPC, protocol types (§27)
 │   ├── noel-core/        Editor, buffers, windows, keys, keymaps, commands,
 │   │                     minibuffer, redisplay → Grid, processes, config
 │   ├── noel-tty/         termina: setup/teardown, input → Key, Grid diff → escapes
@@ -193,8 +196,9 @@ noel/
 ```
 
 Dependency direction: `noel` → `noel-tty` → `noel-core` → `noel-syntax` →
-`noel-text`. `noel-core` must never depend on `termina`. `Grid` and `Key`
-are defined in `noel-core` and translated by `noel-tty`.
+`noel-text`. `noel-core` also depends on `noel-lsp`, which depends on no
+other noel crate. `noel-core` must never depend on `termina`. `Grid` and
+`Key` are defined in `noel-core` and translated by `noel-tty`.
 
 `noel-syntax` is its own crate because compiling the grammars' C sources is
 the slowest part of a clean build. Keeping it separate means changes to
@@ -849,16 +853,20 @@ updating each window's `start` and `rows`.
 3. **Lay out each window**: produce screen rows from `start` until the window
    is full, recording each row's byte range in `rows`. `C-n`/`C-p` (which
    move by screen line, as with `line-move-visual t`), `M-r` and
-   `move-to-window-line` use `rows`.
+   `move-to-window-line` use `rows`. A left margin, which flymake's
+   indicators use (§27.5), comes before the text and narrows it.
 4. **Faces**: collect spans for the window's byte range. Layers, lowest
    first:
    1. `default`;
-   2. syntax highlighting (§15.4);
-   3. overlays (compilation error highlight, trailing whitespace if enabled);
-   4. region;
-   5. lazy highlight;
-   6. isearch's current match;
-   7. show-paren.
+   2. syntax highlighting (§15.4), then a language server's semantic
+      tokens (§27.9);
+   3. diagnostics (§27.5);
+   4. overlays (compilation error highlight, eglot's symbol highlight,
+      trailing whitespace if enabled);
+   5. region;
+   6. lazy highlight;
+   7. isearch's current match;
+   8. show-paren.
 
    Later layers override only the attributes they set.
 5. **Draw** mode lines, dividers, and the minibuffer or echo area.
@@ -2113,10 +2121,25 @@ regex translator.
   | `just highlight-dumps` | Record the author's Emacs's faces for the highlight samples (§15.4) | phase 5 |
   | `just imenu-dumps` | Record the imenu index the author's Emacs modes, or Emacs's tree-sitter modes, build for the samples in `tests/imenu` (§15.6) | phase 6 |
   | `just compile-oracle` | Record the oracle Emacs's messages, faces and SGR handling for the error-pattern fixtures (§24.7) | phase 6 |
+  | `just lsp-smoke` | Check the LSP client against the real servers installed (§27.12) | phase 7 |
 
 ## 26. Open questions
 
 None at the moment.
+
+Resolved on 2026-11-09, with the language server client (§27):
+
+- **Watched files**: watched as eglot does, with inotify, on Linux, where
+  the capability is advertised (§27.11).
+- **Semantic tokens and inlay hints**: on by default wherever the server
+  provides them, as in `emacs -Q` with Emacs 32's eglot (§27.9); a
+  config turns them off with `eglot-ignored-server-capabilities`.
+- **eglot in batch Emacs**: the harness runs eglot with the fake server
+  (§27.12), and the `lsp-*` cases are recorded with the oracle Emacs.
+  Its `<wait>` also lets the answers jsonrpc holds during a wait run,
+  as an idle Emacs would, and it clears the echo area before eldoc's
+  buffer-local `pre-command-hook` reprints its message, as reading the
+  key does.
 
 Resolved on 2026-10-25:
 
@@ -2132,6 +2155,666 @@ Resolved on 2026-10-25:
   (§2.2).
 - **Terminal sizes**: standard sizes (§24.5).
 
+## 27. Language servers
+
+noel talks to language servers as eglot, Emacs's LSP client, does in the
+oracle Emacs, and through the facilities eglot drives there: xref for
+definitions and references, flymake for diagnostics, eldoc for
+documentation in the echo area, `completion-at-point`, and refactor.el
+(new in Emacs 32) for renaming and code actions. The behavior comes from
+the snapshot's `lisp/progmodes/eglot.el`, `flymake.el`, `xref.el` and
+`refactor.el`, `lisp/emacs-lisp/eldoc.el` and `lisp/jsonrpc.el`.
+`emacs -Q` starts no server by itself, and the author's Emacs config has
+no LSP setup, so this is beyond parity (roadmap Phase 7): the spec is
+`emacs -Q` after `M-x eglot`, or with `eglot-ensure` in a mode hook. As
+everywhere, noel uses the Emacs names: `eglot`, `eglot-ensure`,
+`xref-find-definitions`, `flymake-goto-next-error`.
+
+### 27.1 Servers and projects
+
+**Programs.** Each language (§15.1) has the servers `eglot-server-programs`
+lists for its Emacs mode. When there are several, the first one on `PATH`
+runs (`eglot-alternatives`). `M-x eglot` instead asks
+`[eglot] More than one server executable available: ` when more than one is
+installed. With none installed, `eglot-ensure` warns with the error
+(`None of 'clangd, ccls' are valid executables` for a row with
+alternatives), and `M-x eglot` says it can't find the program and asks
+for one.
+
+| Language | Servers, in order |
+|---|---|
+| Go, Go module | `gopls` |
+| Rust | `rust-analyzer` |
+| TypeScript, TSX, JavaScript | `typescript-language-server --stdio`, one server for the three (eglot lists `rass ts` first, which is looked up as one program name and never found) |
+| Python | `rass python`, `pylsp`, `pyls`, `basedpyright-langserver --stdio`, `pyright-langserver --stdio`, `pyrefly lsp`, `ty server`, `jedi-language-server`, `ruff server`, `ruff-lsp` |
+| JSON | `vscode-json-language-server --stdio`, `vscode-json-languageserver --stdio`, `json-languageserver --stdio` |
+| Shell | `bash-language-server start` |
+| C | `clangd`, `ccls` |
+| YAML | `yaml-language-server --stdio` |
+| TOML | `tombi lsp` |
+| Markdown | `marksman server`, `vscode-markdown-language-server --stdio` (`markdown-ts-mode` counts as `markdown-mode`) |
+| Dockerfile | `docker-langserver --stdio` |
+| Terraform | `terraform-ls serve` |
+| Protobuf, Bazel, Makefile, SQL, Diff, justfile, Text | none |
+
+A buffer's language id is its Emacs mode's name without `-ts-mode` or
+`-mode` (`go`, `go-mod`, `rust`), except where eglot's table gives one:
+`typescript`, `typescriptreact`, `javascript`. The config can replace a
+language's servers (§27.10).
+
+**Projects.** A server belongs to a project: the Git repository around the
+buffer's directory, found as `C-x p f` finds it (§17.1), or else the
+buffer's directory alone (eglot's transient project). There is one server
+per project and table row. It manages every buffer that visits a file
+under the project root in one of the row's languages, including buffers
+visited after it started, which it takes over as eglot's
+`after-change-major-mode-hook` does. The project's nickname, the root
+directory's last component, names the server in the mode line and
+messages.
+
+**Starting.**
+
+- `M-x eglot` starts a server for the current buffer's language and
+  project. If one is already running, it first asks
+  `[eglot] Shut down current connection before attempting new one? (y or n)`.
+  `C-u M-x eglot` asks `Enter program to execute (or <host>:<port>): `,
+  with the guessed command already in the minibuffer. noel connects only
+  to programs, so a `host:port` answer is an error.
+- `eglot-ensure = true` in a language's config (§27.10) starts one after
+  visiting a file, as `(add-hook 'go-ts-mode-hook #'eglot-ensure)` does:
+  once the command that visited the file ends, and only if no server
+  manages the buffer.
+- The program runs directly, not through `sh -c`, in the project root.
+  Its stdin, stdout and stderr are three pipes. Like other subprocesses it
+  gets its own process group, `TERM=dumb` and `NOEL=1` (§18). eglot's
+  processes are `:noquery`, so a running server doesn't make `C-x C-c`
+  ask `Active processes exist`. Exiting noel kills them as it kills
+  others.
+- The `initialize` request sends the process id, the root as `rootUri`
+  and as the one workspace folder, and `clientInfo` (`noel` and its
+  version). It also sends the client capabilities: eglot's, minus what
+  noel doesn't do (§27.11). Its `initializationOptions` come from the
+  config.
+- The command waits up to `eglot-sync-connect` (3 s) for the answer, and
+  `C-g` stops the wait. After that the connection finishes in the
+  background: `[eglot] Waiting in background for server ‘EGLOT
+  (noel/(go-mode ...))’`, naming the connection. If `initialize` hasn't
+  been answered after `eglot-connect-timeout` (30 s), the server is shut
+  down: `[eglot] Timed out after 30 seconds`. On success, `[eglot]
+  Connected! Server ‘gopls’ now managing ‘(go-mode ... go-work-ts-mode)’
+  buffers in project ‘noel’.`, the list being the Emacs modes of the
+  row. eglot's own messages, warnings and errors curve their quotes, as
+  `substitute-quotes` does, so noel's do too; text in them that came
+  from elsewhere (a buffer name, a server's message) keeps its own.
+
+**Stopping.**
+
+- `M-x eglot-shutdown` sends `shutdown` and then `exit` (``[eglot] Asking
+  EGLOT (noel/(go-mode ...)) politely to terminate``, naming the
+  connection as eglot names it for jsonrpc) and kills the server if it
+  hasn't exited after a short wait. Its buffers stop being managed, and
+  its events and stderr buffers are killed, unless `C-u`. `M-x
+  eglot-shutdown-all` does this for every server, and `M-x
+  eglot-reconnect` restarts one, keeping its events buffer (`[eglot]
+  Reconnected!`).
+- Whenever a server exits, jsonrpc's sentinel adds a `bye` line to the
+  events buffer and says `[jsonrpc] Server exited with status N`.
+- With `eglot-autoshutdown` (off by default), killing the last buffer a
+  server manages shuts it down.
+- When a server exits unexpectedly, noel reconnects if it had answered
+  `initialize` more than `eglot-autoreconnect` (3) seconds before:
+  `[eglot] (warning) Reconnecting after unexpected server exit.` Sooner,
+  it says `[eglot] (warning) Not auto-reconnecting, last one didn’t last
+  long.` A server that never answered `initialize`, or any server with
+  `eglot-autoreconnect` nil, isn't reconnected, and nothing is said, as
+  eglot arms reconnection only once it connects. eglot's warnings say
+  `(warning)` and are logged in `*Warnings*` too.
+
+**Logs.** Each server has an events buffer, with every message in and out
+as eglot logs it (trimmed to `eglot-events-buffer-config`'s 2 000 000
+characters), and a stderr buffer. `M-x eglot-events-buffer` and `M-x
+eglot-stderr-buffer` show them, under eglot's names. They are the first
+place to look when a server misbehaves.
+
+### 27.2 Protocol and threads
+
+The `noel-lsp` crate holds the protocol: `Content-Length` framing,
+JSON-RPC 2.0 messages through `serde_json`, and the LSP types noel uses,
+written as serde structs that ignore unknown fields. Values noel passes
+through without reading stay `serde_json::Value`: initialization options,
+workspace configuration, command arguments, and the `data` of code actions
+and completion items. The crate knows nothing of buffers or the editor,
+so it is tested on its own.
+
+Threads follow D7 and §21. Each server has four:
+
+- a **writer** that owns the server's stdin and writes what the main
+  thread sends it over a channel, so a server that stops reading never
+  blocks the editor;
+- a **reader** that parses frames and JSON from stdout, then puts the
+  decoded messages in the server table's channel and sends `Wake`;
+- a **stderr reader** for the stderr buffer;
+- a **waiter** for the exit status.
+
+The main thread drains the channel as it drains the process table's
+(`poll_processes`, §18).
+
+**Requests** carry ids. A table of pending requests says what to do with
+each answer, for example "show hover text in buffer B if it is still at
+version 12 with point at 4031". Most requests don't block anything: eldoc,
+diagnostics, semantic tokens and inlay hints apply their answers when they
+arrive, and drop answers that are out of date. Commands that need an
+answer before they can go on (`M-.`, renaming, code actions, formatting,
+completion) wait for it as a formatter's caller does (§19), in a loop that
+keeps handling events. `C-g` stops the wait, forgets the request and sends
+`$/cancelRequest` (`eglot-advertise-cancellation`). A request also fails
+after `jsonrpc-default-request-timeout` (10 s). The mode line counts the
+requests still unanswered.
+
+**Server messages.**
+
+- **Requests noel answers:**
+  - `workspace/configuration`, from §27.10;
+  - `workspace/applyEdit` (§27.8);
+  - `window/showMessageRequest`, by asking with completion as eglot does;
+  - `window/workDoneProgress/create`;
+  - `workspace/workspaceFolders`;
+  - the semantic token, inlay hint and diagnostic `refresh` requests;
+  - `client/registerCapability` and `client/unregisterCapability`: watched
+    files (below); any other capability is warned about, as eglot does
+    (`Server tried to register unsupported capability ‘x’`).
+
+  Any other request is answered with `null`, as eglot answers outside its
+  strict mode.
+- **Notifications:**
+  - `textDocument/publishDiagnostics` (§27.5);
+  - `window/showMessage`, shown in the echo area after `[eglot] `;
+  - `window/logMessage`, logged to the events buffer;
+  - `$/progress`, shown in the mode line (`eglot-report-progress`).
+
+**Mode line.** A managed buffer's mode line shows eglot's ` [eglot:noel] `
+where Emacs's `mode-line-misc-info` goes, before `display-time-mode`'s
+clock. After `eglot:noel` it can add, separated by `/`: `error` (in
+`compilation-mode-line-fail`) after an error from the server, which `M-x
+eglot-clear-status` clears; the number of requests not yet answered (in
+`warning`); and the average progress of the work the server reports, such
+as `42%`. Flymake and ElDoc add their minor-mode lighters (§27.5,
+§27.6). The terminal oracle records the order of the pieces.
+
+### 27.3 Positions and text synchronization
+
+**Position encodings.** LSP positions are a line and a column, and the
+column's unit is negotiated in `general.positionEncodings`. eglot offers
+`utf-32`, `utf-8` and `utf-16`, in that order. noel offers `utf-8` first,
+then `utf-32` and `utf-16`: a UTF-8 position is a row and a byte column,
+which is exactly the tree-sitter `Point` noel already has (§8.1), so it
+needs no conversion. A server that names no encoding uses `utf-16`, the
+protocol's default. Conversions live in `noel-text`
+(`Text::lsp_position`, `Text::from_lsp_position`):
+
+- With ropey's `metric_utf16` and `metric_chars`, a UTF-16 or character
+  column takes O(log n).
+- A column past the end of its line means the end of the line, and a
+  line past the last means the end of the buffer, as eglot's
+  `eglot-move-to-*-linepos` functions clamp them.
+- A column inside a character, such as half of a surrogate pair, means
+  that character's start.
+- Lines end at LF, as noel counts them (§8.1). A DOS file's buffer holds
+  LF only, and servers see that text, as with eglot. LSP also ends a
+  line at a lone CR, which noel and Emacs don't, so positions after a
+  lone CR on its line are off, as they are in eglot.
+
+**Documents.**
+
+- A managed buffer is a document with a version (eglot's `docver`): 0 on
+  `didOpen`, then one more for each change.
+- `textDocument/didOpen` is sent when a buffer becomes managed.
+- `didClose` is sent when it stops being managed: its buffer is killed,
+  or its server shuts down. `C-x C-w` to another file closes the
+  document and opens the new one. A revert changes the text only where
+  the file differs (§17.4), so the server is told of those edits, where
+  eglot's revert hooks close and reopen the document.
+- Saving sends `willSave` before writing and `didSave` after (with the
+  text, as eglot sends it). With `willSaveWaitUntil`, noel applies the
+  server's edits if they arrive within 0.5 s and ignores any error, as
+  eglot does.
+
+**Changes.** A managed buffer's text keeps the changes its server hasn't
+been told of (`Text::track_lsp_changes`): `Text::replace` records each
+edit's range as LSP positions in the server's unit, taken before the edit,
+and the text it inserted. A batch can't be worked out from the change log
+(§8.2) afterwards: by then a later edit may have changed what an earlier
+one inserted, which is why eglot records changes in
+`after-change-functions` too. Past 4096 changes or 4 MB inserted, and
+after `Text::reset`, only the whole text will do.
+
+- Changes are sent `eglot-send-changes-idle-time` (0.5 s) after the last
+  one (a timer deadline, §21), and before any request, `willSave` or
+  `didSave`, as eglot sends them. Changes made outside a command (a
+  revert by `auto-revert-mode`, a server's own edit) are scheduled the
+  same way.
+- They are incremental unless the server's `textDocumentSync` asks for
+  the whole text (kind 1); then each `didChange` carries it. So does one
+  sent after the text kept too much, which eglot calls `:emacs-messup`.
+  As eglot does, noel opens, changes and closes documents whatever
+  `textDocumentSync` says.
+
+Keeping a server's copy of the text identical to the buffer is the
+client's central invariant, and §27.12 tests it directly.
+
+### 27.4 Cross-references
+
+**Keys**, global as `xref.el` binds them:
+
+| Key | Command |
+|---|---|
+| `M-.` | `xref-find-definitions` |
+| `M-,` | `xref-go-back` |
+| `C-M-,` | `xref-go-forward` |
+| `M-?` | `xref-find-references` |
+| `C-M-.` | `xref-find-apropos` (`workspace/symbol`) |
+| `C-x 4 .` | `xref-find-definitions-other-window` |
+| `M-g .`, `M-g M-.` | `xref-find-by-kind`: declaration, implementation or type definition |
+
+**Finding.**
+
+- In a managed buffer, the identifier is the one at point, with no
+  prompt (eglot turns `xref-prompt-for-identifier` off). With `C-u`,
+  noel prompts for it, completing over the server's workspace symbols,
+  as eglot's identifier table does.
+- A single result jumps there and pushes the old position onto the xref
+  history (`xref-history-storage` is `xref-global-history`). It then
+  recenters and briefly highlights the line, as `next-error` does (§18).
+- Several results go to `*xref*`, grouped under their file names,
+  relative to the root of the `project-current` (a Git repository) if
+  there is one, else absolute (`xref-file-name-display`); each line is a
+  location's line number, a colon and the line's text. Point starts at
+  the top. Its keys are xref's: `n`/`p`, `N`/`P` between files, `RET`,
+  `TAB`, `C-o`, `.`/`,` and `M-,`. `*xref*` is a `next-error` source
+  (§18): `M-g n` goes to the item after the one point is on there.
+- A location in a file nobody visits is visited. A file outside the
+  project isn't managed, as `eglot-extend-to-xref` is off.
+- Only `file:` URIs are understood. The others some servers use for
+  generated or library sources (`jdt:`, rust-analyzer's virtual files)
+  are an error. noel spells a file's URI as eglot does, percent-encoding
+  all but the unreserved characters, the sub-delimiters, `/` and `@`,
+  and finds the buffer for a server's URI by its file, as servers spell
+  URIs their own way.
+- Going back to a place in a buffer since killed fails with `The marked
+  buffer has been deleted`, as xref's dead markers do.
+- Messages are xref's: `No definitions found for: foo`, `No references
+  found for: foo`, `At start of xref history`, `At end of xref history`.
+
+**Without a server**, `emacs -Q`'s xref falls back to tags tables and asks
+`Visit tags table (default TAGS): `. noel has no tags tables, so in a
+buffer no server manages, the xref keys fail with
+`No xref backend here (start one with M-x eglot)`: noel's own message,
+and a deliberate divergence.
+
+### 27.5 Diagnostics
+
+A managed buffer has flymake on, with eglot's backend.
+
+**Reports.**
+
+- A `publishDiagnostics` for the buffer's current version replaces its
+  diagnostics. One for another version is dropped, and one with no
+  version counts as current, as in `eglot--flymake-handle-push`.
+- Diagnostics for files nobody visits are kept for the project listing.
+- A diagnostic whose range is empty covers the symbol at its start, or
+  else its whole line, as `flymake-diag-region` widens it.
+- Each buffer keeps its diagnostics in a vector sorted by position. The
+  same change-log pass that serves the syntax layer moves their ranges
+  as markers move (§8.3): both ends stay before an insertion, as
+  flymake's overlays do with their default insertion types. So a buffer
+  with thousands of diagnostics costs one pass over a vector per
+  command, not thousands of markers.
+
+**Display.**
+
+- Faces are a redisplay layer between syntax highlighting and overlays
+  (§13.3):
+  - `flymake-error`: a wavy underline in `Red1`;
+  - `flymake-warning`: a wavy underline in `deep sky blue`;
+  - `flymake-note`: a wavy underline in `yellow green`;
+  - `eglot-diagnostic-tag-unnecessary-face` (`shadow`) and
+    `eglot-diagnostic-tag-deprecated-face` (`shadow`, struck through)
+    for the diagnostic tags.
+- The wavy underlines apply only where `(supports :underline (:style
+  wave))` holds. On a terminal, Emacs 30 decides that from the terminfo
+  entry's `Smulx` or `Su` capability, so noel reads those two
+  capabilities from the entry for `TERM`. `tmux-256color`, foot,
+  Alacritty, WezTerm and Ghostty have one; `xterm-256color` has
+  neither. Elsewhere the faces inherit `error` and `warning`: bold
+  `Pink` and bold `DarkOrange` text.
+- On a terminal, `flymake-indicator-type`'s `auto` means margin
+  indicators. A window showing the buffer gets a one-column left margin,
+  with `‼` (in `compilation-error`) on the line where an error starts and
+  `!` for a warning (`compilation-warning`) or note (`compilation-info`).
+  The margin is new to noel's display (§13). It narrows the text area,
+  so wrapping, truncation and column-based commands work in the
+  narrower width, and it is blank on lines without diagnostics and on
+  continuation rows.
+- The mode line has flymake's lighter, ` Flymake[2 1]`: errors, then
+  warnings, then notes, in compilation's faces. A zero count of notes is
+  left out (`flymake-suppress-zero-counters` is `:warning`). Until the
+  server's first report, `Flymake` is followed by `:Wait`.
+
+**Navigation.**
+
+- `M-x flymake-goto-next-error` and `flymake-goto-prev-error` move to
+  the next diagnostic and show it in the echo area: `origin [code]:
+  message`'s first line, as `flymake-diagnostic-format-alist` has it.
+  They wrap around (`flymake-wrap-around`), and with `C-u` they skip
+  notes. With nothing to go to they fail with `No more Flymake
+  diagnostics`. As in
+  `emacs -Q`, they have no keys; a config binds them.
+- `M-x flymake-show-buffer-diagnostics` and
+  `flymake-show-project-diagnostics` list the diagnostics in a table, in
+  flymake's `*Flymake diagnostics for ...*` buffers, its column names in
+  the header line. The columns are flymake's: File (a project's listing
+  only, the file's name without its directory), Line, Col, Type,
+  Origin, Code and the message's first line. A column no diagnostic has
+  a value for is left out, and a missing value in one that stays is
+  `-`. A file nobody visits has its column counted from 1, as eglot
+  keeps the server's position. There, `RET` goes to one, `SPC` and
+  `C-o` show it, and `n` and `p` (`next-error-this-buffer-no-select`)
+  move while showing the source. Both buffers are `next-error` sources
+  (§18), and that is how diagnostics reach `M-g n`: as in Emacs,
+  `next-error` only walks them through a listing, from the line shown
+  last, staying on the last or first line at either end. `C-u M-g n`
+  counts from the first line, so it goes to the second, as flymake's
+  `next-error-function` does.
+- As flymake's documentation suggests, `next-error-function =
+  "flymake-goto-next-error"` in a language's config (§27.10) makes
+  `M-g n` move through the buffer's own diagnostics instead.
+
+### 27.6 Documentation at point
+
+A managed buffer has eldoc on (` ElDoc` in the mode line).
+
+- When point has stayed put for `eldoc-idle-delay` (0.5 s), noel asks for
+  what eglot's eldoc functions ask for: signature help when point is in
+  a call's arguments, hover text, and the symbol's other occurrences
+  (`textDocument/documentHighlight`). It adds flymake's diagnostic at
+  point.
+- The echo area shows them together, as `eldoc-documentation-compose`
+  does, in eglot's order. It uses as many lines as
+  `eldoc-echo-area-use-multiline-p` and `max-mini-window-height` allow,
+  truncating as eldoc does.
+- eldoc doesn't replace another message, and says nothing while the
+  minibuffer is active.
+- The other occurrences of the symbol at point are shown in
+  `eglot-highlight-symbol-face` (bold) until point leaves the symbol.
+- `C-h .` (`display-local-help`, which eglot remaps to
+  `eldoc-doc-buffer`) shows the whole text in `*eldoc*`: each item
+  whole, three newlines apart. Before eldoc has found anything it fails
+  with `ElDoc buffer doesn’t exist, maybe ‘M-x eldoc’ to produce one.`
+  Outside a managed buffer, `C-h .` says `No local help at point`.
+- `M-x eldoc` asks at once, and shows what comes in the echo area,
+  whatever the last command, and in `*eldoc*`, which it displays.
+- Server documentation is mostly Markdown. With no `gfm-view-mode` and
+  `eglot-documentation-renderer` nil, `emacs -Q` shows it as plain text,
+  so noel does too.
+
+### 27.7 Completion at point
+
+`C-M-i` (`complete-symbol`, which runs `completion-at-point`) in a managed
+buffer works as follows:
+
+- It asks for `textDocument/completion` at point and completes the text
+  before point among the answers. eglot's completion category uses its
+  own style, `eglot--dumb-flex`, which keeps whatever the server sent
+  (servers filter on their own) and only highlights the typed
+  characters.
+- A unique candidate is inserted. Several show `*Completions*` (§12)
+  with each candidate's annotation (its detail, or else its kind), in
+  `completion-in-region-mode`, which ends when point leaves the text
+  being completed.
+- Choosing a candidate applies the item's `textEdit`, replacing the
+  whole symbol (`eglot-completion-replace-semantics`), and its
+  `additionalTextEdits`, such as an import, in one undo group.
+- noel advertises no snippet support, as eglot doesn't without yasnippet.
+- Items are resolved (`completionItem/resolve`) only when their
+  documentation or edits are needed.
+
+Completing in an ordinary buffer is new to noel: today
+`completion-at-point` only completes a shell command in the minibuffer.
+`*Completions*` and the completion styles are shared with the minibuffer
+(§12).
+
+### 27.8 Refactoring and formatting
+
+**Renaming.** `M-x refactor-rename` asks ``Rename `foo' to: ``, with
+the symbol as the default that `M-n` inserts. It applies the server's
+workspace edit as `refactor-apply-changeset` does. (eglot's names for
+these commands, `eglot-rename`, `eglot-code-actions` and the
+`eglot-code-action-*` ones, are obsolete aliases in Emacs 32, and noel,
+having no obsolete commands, doesn't have them.)
+
+- **Confirmation**, from `refactor-confirmation` (`((t . maybe-summary))`):
+  edits only to files in buffers apply without a question. Edits to
+  files that aren't visited are summarized first (``Change `FILE'``
+  for each), asking yes or no. Declining changes nothing and says
+  nothing more.
+- **Versions**: edits for another version of a document than the
+  buffer's fail as jsonrpc's errors do when nothing catches them,
+  showing the error's data too.
+- **Text edits** go through `Text::replace`, last to first, as one undo
+  group per buffer. Files that aren't visited are visited first. Every
+  buffer changed is left modified, not saved, as in Emacs.
+- **File operations** (create, rename, delete) are done as refactor.el
+  does them, renaming or killing the buffers that visit the files.
+
+**Code actions.**
+
+- `M-x refactor` asks for the code actions at point, or in the region,
+  sending the diagnostics there. With one action it runs it. With
+  several it asks `Pick a refactoring (default X): `, the default being
+  the action the server prefers. With none it fails: `No refactorings
+  here`.
+- `refactor-quickfix`, `refactor-organize-imports`, `refactor-extract`,
+  `refactor-inline`, `refactor-rewrite` and `refactor-fix-all` ask only
+  for their kind of action.
+- An action's edit is applied as a rename's is. An action's command is
+  run with `workspace/executeCommand`, and what it changes arrives as
+  `workspace/applyEdit` requests, applied the same way.
+
+**Formatting.**
+
+- `M-x eglot-format-buffer` formats the buffer, and `M-x eglot-format`
+  the region when it is active. The server's edits are applied last to
+  first, as one undo group, so point, mark and window starts move with
+  them, as formatter diffs do (D10).
+- Where the server formats as you type (`documentOnTypeFormatting`),
+  typing one of its trigger characters formats as eglot's
+  `post-self-insert-hook` does.
+- `format-on-save = { eglot = true }` in a language's config makes
+  saving run `eglot-format-buffer` where a formatter would run (§19).
+  `noel-format-timeout` and `C-g` cancel the save as they do for a
+  formatter. A server error is shown and the unformatted text is saved.
+
+### 27.9 Imenu, semantic tokens and inlay hints
+
+- **Imenu**: when the server has `documentSymbolProvider`, `M-g i`
+  completes over the server's document symbols, nested as `eglot-imenu`
+  nests them, instead of noel's own index (§15.6), as eglot replaces
+  `imenu-create-index-function`.
+- **Semantic tokens**: Emacs 32's eglot turns
+  `eglot-semantic-tokens-mode` on in every managed buffer whose server
+  has `semanticTokensProvider`, rust-analyzer and clangd among them.
+  Tokens get faces named `eglot-semantic-TYPE` and
+  `eglot-semantic-MODIFIER`, which inherit font-lock faces from eglot's
+  table (`function` → `font-lock-function-name-face`, `readonly` →
+  `font-lock-constant-face`). They are a redisplay layer above
+  tree-sitter highlighting (§15.4). They are asked for after changes are
+  sent (`full/delta` where the server has it). Until the new ones arrive,
+  the buffer shows tree-sitter's faces alone, where eglot repaints with
+  its stale ones.
+- **Inlay hints**: `eglot-inlay-hints-mode` is on likewise where the
+  server has `inlayHintProvider`. Hints are asked for over the whole
+  buffer whenever changes are sent, and shown as display-only text before
+  or after their positions,
+  with the server's padding spaces, in `eglot-type-hint-face` or
+  `eglot-parameter-hint-face` (both `shadow`; their smaller height means
+  nothing on a terminal). Like eglot's overlays, a type hint is shown
+  before the character at its position (a `before-string`, with the
+  cursor before the hint) and any other after the character before it
+  (an `after-string`, the cursor after it), or the other way round where
+  that character is a newline. Each is display text over that one
+  character, the mechanism Markdown's hidden markup uses (§13.4), so
+  wrapping and the cursor work as for it; the hint's own characters are
+  in its face. A hint over hidden text, or between two newlines, isn't
+  shown. They count as screen columns for `C-n` and `C-p`, as Emacs's
+  overlay strings do for `line-move-visual`; the terminal oracle is to
+  confirm the details.
+- `eglot-ignored-server-capabilities` turns any of these off, by
+  capability name.
+
+### 27.10 Configuration
+
+```toml
+# (add-hook 'go-ts-mode-hook #'eglot-ensure)
+[language.go]
+eglot-ensure = true
+
+# (add-to-list 'eglot-server-programs
+#              '(python-ts-mode "basedpyright-langserver" "--stdio"))
+[language.python]
+eglot-ensure = true
+eglot-server-program = ["basedpyright-langserver", "--stdio"]
+
+# (add-hook 'before-save-hook #'eglot-format-buffer nil t), in a hook
+[language.rust]
+format-on-save = { eglot = true }
+next-error-function = "flymake-goto-next-error"
+
+# (setq-default eglot-workspace-configuration '(:gopls (:staticcheck t)))
+[eglot-workspace-configuration.gopls]
+staticcheck = true
+
+# '(go-ts-mode "gopls" :initializationOptions (:hints (...)))
+[eglot-initialization-options.gopls]
+hints = { parameterNames = true }
+
+[settings]
+eglot-autoshutdown = true
+eglot-ignored-server-capabilities = ["inlayHintProvider"]
+```
+
+- **Settings** keep their Emacs names and defaults:
+  `eglot-sync-connect`, `eglot-connect-timeout`, `eglot-autoreconnect`,
+  `eglot-autoshutdown`, `eglot-send-changes-idle-time`,
+  `eglot-events-buffer-size` (the size `eglot-events-buffer-config`
+  holds), `eglot-extend-to-xref`, `eglot-ignored-server-capabilities`,
+  `eglot-report-progress`, `eglot-completion-replace-semantics`,
+  `eglot-advertise-cancellation`, `eglot-stay-out-of` (`flymake`,
+  `eldoc`, `xref`, `imenu`, `refactor`), `jsonrpc-default-request-timeout`,
+  `eldoc-idle-delay`, `eldoc-echo-area-use-multiline-p`,
+  `flymake-indicator-type`, `flymake-wrap-around`,
+  `flymake-suppress-zero-counters` and `refactor-confirmation`; and per
+  language, `eglot-ensure`, `eglot-server-program` and
+  `next-error-function`. Those that are seconds (`0.5`) are a settings
+  kind of their own, kept as milliseconds.
+- **`[eglot-initialization-options.PROGRAM]`**, by the server program's
+  file name, is what `initialize` sends it as `initializationOptions`,
+  as eglot's contacts carry them.
+- **`eglot-workspace-configuration`** is sent as JSON, a section per
+  server, both in answer to `workspace/configuration` and in
+  `workspace/didChangeConfiguration` after connecting, as eglot sends
+  them.
+- **Project config** (`.noel.toml`, §20) may set `eglot-ensure`, a
+  language's `eglot-server-program`, and
+  `eglot-workspace-configuration` (where Emacs users put the last in
+  `.dir-locals.el`). A server program runs a program, and workspace
+  configuration can make a server run one (rust-analyzer's
+  `cargo.buildScripts.overrideCommand`), so both need the project file
+  trusted, as `compile-command` does. Without trust, the user config's
+  values apply.
+- **Starting a server runs project code**: rust-analyzer runs build
+  scripts and proc macros, and gopls runs `go list`. As in Emacs,
+  `eglot-ensure` in the user config accepts that for every project the
+  user opens.
+
+### 27.11 Watched files, and what is not in this design
+
+**Watched files.** A server that registers
+`workspace/didChangeWatchedFiles` is told of files created, changed or
+deleted outside noel, as eglot tells it: every directory of the project's
+files (`project-files`, so Git's ignores count), or under a pattern's base
+directory, is watched with inotify, on Linux only, where the capability is
+advertised; a directory created is watched too. A change one of the
+registration's globs matches (eglot's glob syntax: `**/`, `*`, `?`,
+`{a,b}`, `[a-z]`), with the kind of change it asks for, and to a file no
+buffer the server manages visits, goes out as it comes. At most
+`eglot-max-file-watches` (10000) directories are watched; past that, eglot's
+warning, and the registration goes.
+
+**Not in this design:**
+
+- TCP and `:autoport` servers.
+- More than one server per buffer (eglot has none either).
+- Pull diagnostics (`textDocument/diagnostic`).
+- Call and type hierarchies.
+- Code lens and inline completion.
+- `refactor-suggestion-mode`'s indicator of available code actions.
+- `xref-query-replace-in-results` (`r`) and `xref-edit-mode` (`e`) in
+  `*xref*`.
+- `eglot-list-connections`.
+
+The client capabilities leave these out, so servers don't count on them.
+
+### 27.12 Testing
+
+- **A fake server**, `noel-fake-lsp`, makes sessions deterministic
+  without real servers. It is a binary of `noel-core`
+  (`src/bin/noel-fake-lsp.rs`, its code in `noel_core::testing::fake_lsp`),
+  so that `noel-core`'s tests can run it (`CARGO_BIN_EXE_noel-fake-lsp`).
+  - It plays a script: its answer to `initialize` (capabilities and
+    position encoding), a canned answer for each request method,
+    possibly built from the request's position, and notifications to
+    send after given messages (diagnostics for version N after a
+    `didChange`).
+  - It applies every `didChange` to its own copy of each document.
+  - It answers requests a test uses to look at it: `noel/barrier`
+    (`null`, once everything before is handled), `noel/documents` (each
+    open document's version, language id and text), `noel/received`
+    (everything it received), `noel/send` (sends the client a message)
+    and `noel/crash`.
+- **Batch oracle** cases (§24.4) gain a `--- server` section, the
+  script. The harness points `eglot-server-programs` at the fake server
+  for the case's mode, starts eglot (`M-x eglot` with
+  `eglot-sync-connect` t), and waits for it before typing the keys. A
+  `<wait>` key sends `noel/barrier` and waits for its answer. jsonrpc's
+  `:cancel-on-input` is turned off, as batch Emacs has no input to
+  cancel a request with. The recording adds `server_text`, the text the
+  server holds for the first file, which must equal the buffer's; the
+  case directory's name, which eglot calls the project's, is written
+  `<dir-name>`. noel runs the same scripts. This covers xref jumps and
+  `*xref*`, renames and code actions, completion, formatting, diagnostic
+  navigation and its messages.
+- **Terminal oracle** cases (§24.5) with the fake server record the mode
+  line, flymake's margin and faces, `*xref*` and `*Completions*`
+  placement, eldoc's echo area, and inlay hints. They run with the
+  harness's `TERM=xterm-256color`, where flymake falls back to colored
+  text. One case under `tmux-256color` checks that the wavy underlines
+  are used.
+- **Synchronization property tests** (§24.2): random edit sequences on a
+  buffer must produce change notifications that, applied to a string in
+  each encoding, give the buffer's text, including after the change log
+  overflows.
+- **`noel-lsp` unit tests**: framing (split and merged frames, bad
+  headers) and every type against JSON taken from the LSP specification.
+- **`just lsp-smoke`**, outside `cargo test` (the `--ignored` tests of
+  `crates/noel-core/tests/lsp.rs`), opens a small Cargo project with
+  rust-analyzer, if it can run, and checks that `M-.`, diagnostics and
+  completion work against it. gopls and typescript-language-server are
+  to follow.
+- **Latency**: a managed buffer keeps the budgets of §23. On the key path
+  the client does only its change bookkeeping (O(log n) per edit). JSON
+  is parsed on the reader thread, and diagnostics are moved once per
+  command.
+
 ## Appendix A: verification log (2026-10-25)
 
 | Claim | How it was verified |
@@ -2146,3 +2829,8 @@ Resolved on 2026-10-25:
 | Mode line layout | Captured from `emacs -nw -Q` running under `script`. |
 | `C-y` inserts at the yank pointer, which `M-y` moves | Oracle run: after killing `aaa`, `bbb` and `ccc`, the keys `C-y M-y C-a C-y` leave `bbb  bbb`. |
 | Emacs `-nw` clipboard behavior | Read the oracle Emacs's `term/xterm.el` and `term/tmux.el`. OSC 52 copying is turned on for xterm-like terminals that report version 203 or later. The clipboard query for yanking is never turned on automatically. Under tmux, neither is turned on. |
+| eglot, flymake, xref, eldoc and refactor.el behavior quoted in §27 (2026-11-09) | Read from the snapshot's `eglot.el`, `flymake.el`, `xref.el`, `refactor.el`, `eldoc.el` and `jsonrpc.el`: the server table, `eglot-alternatives`, the mode-line constructs, the message texts, the position encodings offered, `willSaveWaitUntil`'s 0.5 s, the diagnostic version check and empty-range fallback, the faces, margin indicators on terminals, the semantic-token faces, and the inlay-hint and semantic-token modes being turned on when a buffer becomes managed. Not yet run in the oracle Emacs. |
+| Wavy underlines on terminals | Emacs 30's `etc/NEWS.30` and `src/term.c`: styled underlines need terminfo's `Smulx` or `Su`. `infocmp -x` shows `Smulx` for `tmux-256color`, `foot`, `alacritty`, `wezterm` and `xterm-ghostty`, and neither for `xterm-256color`. |
+| The batch harness runs eglot with the fake server (2026-11-09) | Emacs 30.1 (`/usr/bin/emacs`, not the oracle) ran `sql-mode` copies of nine `lsp-*` cases with `NOEL_ORACLE_ANY_EMACS=1`, and noel ran the same: they agreed but where Emacs 30.1's eglot differs from master's (the events buffer isn't renamed after the server, `M-.`'s identifier is `LSP identifier at point`, `eglot-format-buffer` says `[eglot] applying ...`). Waiting for a completion with `:cancel-on-input` read the end of stdin and exited, hence the harness's advice. Not committed: recordings come from the oracle Emacs only. |
+| Batched `didChange` needs changes recorded at edit time (2026-11-09) | `crates/noel-text/tests/lsp_positions.rs`: rebuilding a batch from the change log failed once a later edit changed what an earlier one inserted; the changes `Text` keeps replay exactly in UTF-8, UTF-16 and UTF-32, across resets and overflow. |
+| eglot, flymake, xref, eldoc and refactor.el, as the oracle Emacs runs them (2026-11-09) | The 78 `lsp-*` cases and `help-local-help-none`, recorded with the oracle Emacs, showed where noel had read the source wrong: point at an insertion a text edit makes moves past it (`replace-region-contents`); flymake's listing has Origin and Code columns, leaves out empty ones and keeps its column names in the header line; eglot's own messages curve their quotes; a declined changeset says nothing more, and eglot's give no change counts; `n` in a listing is `next-error-this-buffer-no-select`; an edit for a stale version shows jsonrpc's whole error; eglot's warnings are logged in `*Warnings*`; `C-h .` outside a managed buffer always answers. The harness needed two fixes of its own: `<wait>` lets the answers jsonrpc holds run, and the echo area is cleared before eldoc's buffer-local `pre-command-hook` reprints its message. |
