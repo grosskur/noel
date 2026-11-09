@@ -43,27 +43,12 @@ fn read_recording(file: &str) -> Recording {
 }
 
 /// Commands not compared for a sample, and why.
-const SKIP: &[(&str, &[&str], &str)] = &[
-    (
-        "toml.toml",
-        &["eod1", "eod2", "eod-1", "md"],
-        "conf-toml-mode's defun is a `[` in column 0 and ends with the \
-         matching `]`, so C-M-e goes to the end of a table's header; \
-         noel's defuns are whole tables",
-    ),
-    (
-        "json.json",
-        &["md"],
-        "JSON has no defuns, so noel marks nothing; js-json-mode marks \
-         the object starting in column 0",
-    ),
-    (
-        "text-unbalanced.txt",
-        &["md"],
-        "with no defun (a bracket in column 0), Emacs's mark-defun marks \
+const SKIP: &[(&str, &[&str], &str)] = &[(
+    "text-unbalanced.txt",
+    &["md"],
+    "with no defun (a bracket in column 0), Emacs's mark-defun marks \
          the first sexp; noel marks nothing",
-    ),
-];
+)];
 
 const BRACKET_IN_STRING: &str = "a bracket in a string or comment with no \
     partner there: Emacs scans out of the string and matches it with a \
@@ -130,12 +115,12 @@ const DEVIATIONS: &[Deviation] = &[
     ),
     dev(
         "toml.toml",
-        &["bod1", "bod2"],
+        &["bod1", "bod2", "md"],
         73,
         73,
         "at the end of the buffer's last inline table, toml-ts-mode's \
-         beginning-of-defun goes to the table around it; noel to the inline \
-         table's start",
+         beginning-of-defun goes to the table around it, and mark-defun \
+         marks that; noel goes to the inline table's start, and marks it",
     ),
     dev("go.go", &["ul1"], 1, 251, GO_RAW_STRING),
     dev(
@@ -218,16 +203,16 @@ const fn dev(
 /// Run `cmd` at byte position `pos` and format the result as record.el
 /// does. The flag says the defun primitive found no defun, and the result
 /// is the buffer's edge, where the caller goes then.
-fn run(s: &Structure, cmd: &str, pos: usize) -> (String, bool) {
+fn run(s: &Structure, cmd: &str, pos: usize) -> String {
     let at = |p: usize| (s.text.char_index(p) + 1).to_string();
     let len = s.text.len();
     let motion = |r: Result<usize, noel_syntax::ScanError>| match r {
-        Ok(p) => (at(p), false),
-        Err(e) => (e.message, false),
+        Ok(p) => at(p),
+        Err(e) => e.message,
     };
     let defun = |r: Option<usize>, edge: usize| match r {
-        Some(p) => (at(p), false),
-        None => (at(edge), true),
+        Some(p) => at(p),
+        None => at(edge),
     };
     match cmd {
         "fs1" => motion(s.forward_sexp(pos, 1)),
@@ -248,11 +233,11 @@ fn run(s: &Structure, cmd: &str, pos: usize) -> (String, bool) {
         "eod2" => defun(s.end_of_defun(pos, 2), len),
         "eod-1" => defun(s.end_of_defun(pos, -1), 0),
         "md" => match s.defun_range(pos) {
-            Some(r) => (format!("{},{}", at(r.start), at(r.end)), false),
-            None => ("-".to_string(), false),
+            Some(r) => format!("{},{}", at(r.start), at(r.end)),
+            None => "-".to_string(),
         },
         "paren" => match s.paren_match(pos) {
-            None => ("-".to_string(), false),
+            None => "-".to_string(),
             Some(m) => {
                 let (tb, te) = match m.there {
                     Some(r) => (at(r.start), at(r.end)),
@@ -260,15 +245,15 @@ fn run(s: &Structure, cmd: &str, pos: usize) -> (String, bool) {
                 };
                 let mismatch = if m.mismatch { "1" } else { "_" };
                 let here = format!("{},{}", at(m.here.start), at(m.here.end));
-                (format!("{here},{tb},{te},{mismatch}"), false)
+                format!("{here},{tb},{te},{mismatch}")
             }
         },
         "blink" => match s.matching_open(pos) {
-            None => ("-".to_string(), false),
+            None => "-".to_string(),
             Some(m) => {
                 let open = m.there.map_or("_".to_string(), |r| at(r.start));
                 let mismatch = if m.mismatch { ",1" } else { "" };
-                (format!("{open}{mismatch}"), false)
+                format!("{open}{mismatch}")
             }
         },
         _ => panic!("unknown command {cmd}"),
@@ -360,13 +345,7 @@ fn check(file: &str, lang: Option<Lang>) {
             if cmd == "paren" && want.split(',').count() == 4 {
                 want.push_str(",_");
             }
-            let (got, failed) = run(&s, cmd, pos);
-            // Where there's no defun to go to, CC Mode and text-mode go
-            // to the buffer's edge, as noel's callers do; python-mode
-            // leaves point.
-            if failed && matches!(lang, Some(Lang::Python)) {
-                continue;
-            }
+            let got = run(&s, cmd, pos);
             if got != want {
                 let bol = text.bol(pos);
                 let eol = text.eol(pos);

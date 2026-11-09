@@ -1,5 +1,6 @@
-# An answer that is not one of the choices says [No match]
+# A key that is no answer to the kill-buffer question rings the bell,
+# lists the answers and asks again
 --- file t.txt
 <point>one
 --- keys
-x C-x k RET maybe RET
+x C-x k RET z y

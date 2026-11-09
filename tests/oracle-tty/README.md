@@ -75,10 +75,10 @@ show `~/`. noel's side must run cases the same way. `TERM` is
 `xterm-256color` and the locale is `C.UTF-8`.
 
 Emacs runs as `emacs -nw -Q -l harness-tty.el`. `harness-tty.el` applies the
-author's settings from design §2.3 (text mode everywhere, `display-time-mode`
-with the load average, `column-number-mode`, `scroll-conservatively 9999`,
-`scroll-preserve-screen-position`, `tab-width 4`, and so on), visits the
-file, and tells the runner each time Emacs is idle. The runner puts
+author's settings from design §2.3 (`author-settings` in `tests/author.el`,
+over the harness's own: files in text mode unless the case names a mode,
+other new buffers in fundamental-mode, `tab-width 4`, and so on), visits
+the file, and tells the runner each time Emacs is idle. The runner puts
 `early-load-path/` first in `EMACSLOADPATH` so that native compilation is
 off before Emacs loads any Lisp; see the comments in both files.
 

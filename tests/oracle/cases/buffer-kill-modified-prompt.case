@@ -1,4 +1,4 @@
-# C-x k on a modified file buffer asks with yes/no/save and then kill
+# C-x k on a modified file buffer asks for a key: y, n, s, or ? for help
 --- file t.txt
 <point>one
 --- keys

@@ -288,6 +288,8 @@ define_settings! {
         "Whether comment-region comments empty and blank lines too.";
     FindFileVisitTruename: "find-file-visit-truename", Kind::Bool, Global, Value::Bool(true),
         "Whether a visited file's name is its true name, with symbolic links resolved.";
+    UseShortAnswers: "use-short-answers", Kind::Bool, Global, Value::Bool(true),
+        "Whether questions take a key for an answer, as kill-buffer's on a modified buffer does, rather than a word.";
     HelpWindowSelect: "help-window-select", Kind::Bool, Global, Value::Bool(true),
         "Select the window that help commands show their help in.";
     WordWrap: "word-wrap", Kind::Bool, PerBuffer, Value::Bool(true),
@@ -456,6 +458,7 @@ typed! {
     TruncateLines => bool,
     WordWrap => bool,
     HelpWindowSelect => bool,
+    UseShortAnswers => bool,
     FindFileVisitTruename => bool,
     RingBellFunction => String,
     CommentEmptyLines => bool,

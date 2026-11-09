@@ -115,6 +115,20 @@ pub fn commands() -> Vec<CommandSpec> {
             "Say how to get help for the question being asked."
         ),
         cmd!(
+            "rmc-char",
+            rmc_char,
+            n,
+            "",
+            "Answer a multiple-choice question with the key typed, list its choices for `?', or complain."
+        ),
+        cmd!(
+            "rmc-help",
+            rmc_help,
+            n,
+            "",
+            "List the choices of a multiple-choice question and what they do."
+        ),
+        cmd!(
             "y-or-n-p-insert-other",
             y_or_n_p_insert_other,
             n,
@@ -313,5 +327,54 @@ pub fn switch_to_completions(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         ed.select_window(w);
     }
     let _ = matches!(ed.last_input, Some(Input::Key(k)) if k.code == KeyCode::Tab);
+    Ok(())
+}
+
+/// A key typed at a `read-multiple-choice` question: an answer, `?` for
+/// the choices, or a wrong answer, which rings the bell and lists them.
+pub fn rmc_char(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let c = match ed.this_command_keys.last().map(|k| k.code) {
+        Some(crate::key::KeyCode::Char(c)) => c,
+        _ => '\0',
+    };
+    let Some(m) = ed.rmc.as_mut() else {
+        return Ok(());
+    };
+    if m.choices.iter().any(|x| x.0 == c) {
+        m.chosen = Some(c);
+        ed.set_minibuffer_contents("");
+        ed.exit_minibuffer();
+        return Ok(());
+    }
+    if c == '?' {
+        return rmc_help(ed, arg);
+    }
+    ed.ding();
+    rmc_help(ed, arg)?;
+    ed.minibuffer_message("Invalid choice");
+    Ok(())
+}
+
+/// `?` or `C-h` at a `read-multiple-choice` question: its choices in
+/// `*Multiple Choice Help*` at the bottom of the frame, fitted to them.
+pub fn rmc_help(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let Some(m) = ed.rmc.clone() else {
+        return Ok(());
+    };
+    let (text, keys) = crate::minibuffer::rmc_help_text(&m, ed.tree.width as usize);
+    let hb = ed.get_buffer_create(crate::minibuffer::RMC_HELP, BufferKind::Help, Mode::Help);
+    let b = ed.buf_mut(hb);
+    b.set_contents(&text);
+    b.props = keys
+        .into_iter()
+        .map(|r| (r, smallvec::smallvec!["read-multiple-choice-face"]))
+        .collect();
+    b.text.set_modified(false);
+    b.text.set_read_only(true);
+    // Fitted to the text, as fit-window-to-buffer leaves it, not
+    // dedicated, as *Completions*' window is.
+    let lines = text.trim_end().lines().count();
+    let (w, _) = crate::commands::windows::display_buffer_at_bottom(ed, hb, lines);
+    ed.win_mut(w).dedicated = false;
     Ok(())
 }

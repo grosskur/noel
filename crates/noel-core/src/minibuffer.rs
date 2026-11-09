@@ -587,6 +587,67 @@ impl Editor {
         r.map_err(|_| CmdError::Quit)
     }
 
+    /// `read-multiple-choice` in the short form `use-short-answers` asks
+    /// for: `PROMPT (yes, no, ?): ` in the minibuffer, each answer's key
+    /// highlighted in its name, or on a display without faces (the batch
+    /// oracle's) bracketed, `[Y]es`. A choice's key answers; `?` or `C-h`
+    /// lists the choices with their descriptions in `*Multiple Choice
+    /// Help*`; another key rings the bell and lists them too, saying
+    /// `Invalid choice`; `RET` answers nothing. `choices` are `(key, name,
+    /// description)`.
+    pub fn read_multiple_choice(
+        &mut self,
+        prompt: &str,
+        choices: &[(char, &str, &str)],
+    ) -> Result<Option<char>, CmdError> {
+        let batch = self.options.batch_display;
+        let mut names = Vec::new();
+        let mut p = format!("{prompt} (");
+        let mut prompt_faces = Vec::new();
+        let shown: Vec<(char, &str)> = choices
+            .iter()
+            .map(|c| (c.0, c.1))
+            .chain(std::iter::once(('?', "?")))
+            .collect();
+        for (i, (c, name)) in shown.iter().enumerate() {
+            if i > 0 {
+                p.push_str(", ");
+            }
+            let (alt, hl) = rmc_altered_name(*c, name, batch);
+            if let Some(r) = &hl {
+                prompt_faces.push((p.len() + r.start..p.len() + r.end, RMC_FACE));
+            }
+            p.push_str(&alt);
+            names.push((alt, hl));
+        }
+        p.push_str("): ");
+        self.rmc = Some(MultipleChoice {
+            prompt: prompt.to_string(),
+            choices: choices
+                .iter()
+                .zip(&names)
+                .map(|(c, n)| (c.0, n.0.clone(), n.1.clone(), c.2.to_string()))
+                .collect(),
+            chosen: None,
+        });
+        let km = self.keymap("read-multiple-choice-map");
+        let opts = ReadOpts {
+            keymap: Some(km),
+            prompt_faces,
+            ..ReadOpts::default()
+        };
+        let r = self.read_from_minibuffer(&p, opts);
+        let chosen = self.rmc.take().and_then(|m| m.chosen);
+        if let Some(hb) = self.find_buffer(RMC_HELP) {
+            for w in self.windows_showing(hb) {
+                crate::commands::windows::quit_window_restore(self, w);
+            }
+            crate::commands::buffers::kill_buffer_internal(self, hb);
+        }
+        r?;
+        Ok(chosen)
+    }
+
     /// `read-multiple-choice`-style prompt for one of `choices` (keys), as
     /// `kill-buffer` and `save-some-buffers` ask. `C-g` quits; other keys
     /// ask again.
@@ -1215,4 +1276,115 @@ mod tests {
             "beta.txt                  notes.txt                 sub/"
         );
     }
+}
+
+/// The face of an answer's key in a `read-multiple-choice` question.
+const RMC_FACE: &str = "read-multiple-choice-face";
+
+/// Where `read-multiple-choice` lists its choices.
+pub const RMC_HELP: &str = "*Multiple Choice Help*";
+
+/// A `read-multiple-choice` question being asked: its prompt, its choices
+/// as `(key, name as shown, where its key is highlighted in that,
+/// description)`, and the answer once given.
+#[derive(Clone, Debug)]
+pub struct MultipleChoice {
+    pub prompt: String,
+    pub choices: Vec<(char, String, Option<std::ops::Range<usize>>, String)>,
+    pub chosen: Option<char>,
+}
+
+/// An answer's name as `read-multiple-choice` shows it, and the part to
+/// highlight: the key in the name, or `[K]`ey without faces; a key not in
+/// it before it, `k name`.
+fn rmc_altered_name(c: char, name: &str, batch: bool) -> (String, Option<std::ops::Range<usize>>) {
+    let desc = crate::key::Key::char(c).to_string();
+    let special = matches!(desc.as_str(), "ESC" | "TAB" | "RET" | "DEL" | "SPC");
+    match name.char_indices().find(|&(_, x)| x == c) {
+        Some((i, _)) if !special => {
+            if batch {
+                let up: String = c.to_uppercase().collect();
+                (
+                    format!("{}[{up}]{}", &name[..i], &name[i + c.len_utf8()..]),
+                    None,
+                )
+            } else {
+                (name.to_string(), Some(i..i + c.len_utf8()))
+            }
+        }
+        _ => (format!("{desc} {name}"), (!batch).then_some(0..desc.len())),
+    }
+}
+
+/// The text of `*Multiple Choice Help*` for `m`, `width` columns wide, and
+/// where its keys are: the prompt, then each choice's `k: name` and
+/// description, filled at column 21, side by side in columns 25 wide, laid
+/// out as `rmc--show-help` lays them out, by editing the text: before
+/// each choice after the first in a row of them, every line from the
+/// row's start on is padded to its column, and its lines then go on the
+/// ends of the row's lines, or pad new ones.
+pub fn rmc_help_text(m: &MultipleChoice, width: usize) -> (String, Vec<std::ops::Range<usize>>) {
+    let columns = (width / 25).max(1);
+    let fill = |s: &str| -> String {
+        let mut lines: Vec<String> = Vec::new();
+        for word in s.split_whitespace() {
+            match lines.last_mut() {
+                Some(l) if l.chars().count() + 1 + word.chars().count() <= 21 => {
+                    l.push(' ');
+                    l.push_str(word);
+                }
+                _ => lines.push(word.to_string()),
+            }
+        }
+        lines.iter().map(|l| format!("{l}\n")).collect()
+    };
+    let bol = |b: &str, p: usize| b[..p].rfind('\n').map_or(0, |i| i + 1);
+    let eol = |b: &str, p: usize| b[p..].find('\n').map_or(b.len(), |i| p + i);
+    let col = |b: &str, p: usize| b[bol(b, p)..p].chars().count();
+    let next_line = |b: &str, p: usize| {
+        let e = eol(b, p);
+        if e < b.len() { e + 1 } else { e }
+    };
+    let mut buf = String::new();
+    let mut start = 0;
+    for (times, (c, name, _, desc)) in m.choices.iter().enumerate() {
+        let mut pt = start;
+        if times != 0 {
+            if times % columns == 0 {
+                start = buf.len();
+            } else {
+                while pt < buf.len() {
+                    pt = eol(&buf, pt);
+                    let pad = ((times % columns) * 25).saturating_sub(col(&buf, pt));
+                    buf.insert_str(pt, &" ".repeat(pad));
+                    pt = next_line(&buf, pt + pad);
+                }
+            }
+        }
+        let text = format!("{}{}", fill(&format!("{c}: {name}")), fill(desc));
+        let at = (times % columns) * 25;
+        pt = start;
+        for line in text.split('\n') {
+            pt = eol(&buf, pt);
+            if pt != bol(&buf, pt) {
+                buf.insert_str(pt, line);
+                pt += line.len();
+            } else {
+                let pad = " ".repeat(at.saturating_sub(col(&buf, pt)));
+                let s = format!("{pad}{line}\n");
+                buf.insert_str(pt, &s);
+                pt += s.len() - 1;
+            }
+            pt = next_line(&buf, pt);
+        }
+    }
+    let head = format!("{}\n\n", m.prompt);
+    let mut keys = Vec::new();
+    for (c, name, hl, _) in &m.choices {
+        if let (Some(r), Some(i)) = (hl, buf.find(&format!("{c}: {name}"))) {
+            let at = head.len() + i + 3 + r.start;
+            keys.push(at..at + r.len());
+        }
+    }
+    (head + &buf, keys)
 }

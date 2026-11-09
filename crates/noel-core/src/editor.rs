@@ -233,6 +233,8 @@ pub struct Editor {
     pub shell_command_saved_pos: Vec<(BufferId, usize)>,
     /// `help-form`: the text `C-h` shows while a question is asked.
     pub help_form: Option<String>,
+    /// The `read-multiple-choice` question being asked, if any.
+    pub rmc: Option<crate::minibuffer::MultipleChoice>,
     /// The last search's case folding (`isearch-last-case-fold-search`).
     pub last_isearch_case_fold: Option<crate::isearch::Fold>,
     /// When `show-paren-mode` next highlights brackets: after
@@ -396,6 +398,7 @@ impl Editor {
             },
             last_command: None,
             point_before_command: None,
+            rmc: None,
             this_command: None,
             current_prefix_arg: PrefixArg::None,
             prefix_arg: None,

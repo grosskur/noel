@@ -332,6 +332,12 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     let shell = km.create("minibuffer-local-shell-command-map", Some(mini));
     bind(km, shell, "TAB", "completion-at-point");
 
+    // read-multiple-choice's short form (lisp/emacs-lisp/rmc.el): a key
+    // answers, or is wrong; C-h lists the choices.
+    let rmc = km.create("read-multiple-choice-map", Some(mini));
+    km.get_mut(rmc).default = Some(cmds.id("rmc-char"));
+    bind(km, rmc, "C-h", "rmc-help");
+
     // y-or-n-p (lisp/subr.el, with query-replace-map's answers).
     let yn = km.create("y-or-n-p-map", Some(mini));
     for k in ["y", "Y", "SPC", ",", ".", "!"] {

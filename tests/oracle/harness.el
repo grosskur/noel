@@ -229,7 +229,8 @@ Each word is parsed on its own: given a whole sequence that starts with
         enable-dir-local-variables nil
         initial-major-mode 'text-mode
         initial-scratch-message nil)
-  (setq-default major-mode 'text-mode)
+  ;; New buffers that aren't files are in fundamental-mode, as in the
+  ;; author's Emacs, whose old default-major-mode setting is gone.
   (setq-default indent-tabs-mode nil
                 tab-width 4
                 fill-column 76

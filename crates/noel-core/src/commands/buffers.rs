@@ -292,9 +292,32 @@ pub fn kill_buffer_query(ed: &mut Editor, b: BufferId) -> Result<bool, CmdError>
 /// `kill-buffer` does after its query functions; returns false if the
 /// user said no.
 pub fn kill_buffer_asking_if_modified(ed: &mut Editor, b: BufferId) -> Result<bool, CmdError> {
-    if ed.buf(b).is_file_buffer() && ed.buf(b).is_modified() {
+    if ed.buf(b).is_file_buffer()
+        && ed.buf(b).is_modified()
+        && ed.get::<crate::settings::s::UseShortAnswers>()
+    {
+        let name = ed.buf(b).name.clone();
+        let answer = ed.read_multiple_choice(
+            &format!("Buffer {name} modified; kill anyway?"),
+            &[
+                ('y', "yes", "kill buffer without saving"),
+                ('n', "no", "exit without doing anything"),
+                (
+                    's',
+                    "save and then kill",
+                    "save the buffer and then kill it",
+                ),
+            ],
+        )?;
+        // Anything but yes or no saves first, no answer (RET) too.
+        match answer {
+            Some('y') => {}
+            Some('n') => return Ok(false),
+            _ => crate::commands::files::save_buffer_impl(ed, b)?,
+        }
+    } else if ed.buf(b).is_file_buffer() && ed.buf(b).is_modified() {
         // `read-multiple-choice` in its long form, which the oracle Emacs uses
-        // unless `use-short-answers` is set.
+        // without `use-short-answers`.
         let name = ed.buf(b).name.clone();
         let prompt = format!("Buffer {name} modified; kill anyway? (yes/no/save and then kill) ");
         let choices = vec![

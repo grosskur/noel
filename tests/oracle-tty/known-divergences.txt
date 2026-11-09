@@ -9,9 +9,7 @@ echo-long-message-80x24      Uses M-: (eval-expression); noel has no Lisp (desig
 help-describe-key-80x24      *Help* text is noel's own documentation, not Emacs's (design D12).
 help-describe-key-100x30     *Help* text is noel's own documentation, not Emacs's (design D12).
 help-describe-key-200x50     *Help* text is noel's own documentation, not Emacs's (design D12).
-minibuffer-kill-modified-80x24  harness-tty.el sets use-short-answers; with the author's settings the oracle Emacs asks the long-form question that the batch oracle records and noel follows.
-shell-output-window-80x24   harness-tty.el's major-mode default puts *Shell Command Output* in text mode; the author's Emacs (whose default-major-mode no longer exists) and noel use fundamental-mode. shell_output_window_matches_but_for_its_mode checks the rest.
-shell-output-window-200x50  As shell-output-window-80x24.
 diff-follow-80x24          noel colors diffs with its tree-sitter faces, not diff-mode's (no diff case compared them before). diff_follow_matches_but_for_diff_faces checks the text and cursor.
 diff-follow-toggle-80x24   As diff-follow-80x24.
 save-some-buffers-scroll-80x24  After C-v at C-x s's two-row question and n, Emacs restores the window's start while the question still shows, so point, a row below the shortened window, moves up a line; noel restores it after the minibuffer shrinks, so point stays.
+minibuffer-kill-modified-wrong-80x24  When "Invalid choice" makes the minibuffer two rows tall, Emacs takes the row from the help window just above it, and keeps the minibuffer that tall after the message goes; noel shares the shrink among the windows by size, which takes it from the taller one above.

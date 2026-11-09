@@ -1,0 +1,6 @@
+# ? at the kill-buffer question lists the answers in *Multiple Choice
+# Help*, and n then keeps the buffer
+--- file t.txt
+one
+--- keys
+x C-x k RET ? n

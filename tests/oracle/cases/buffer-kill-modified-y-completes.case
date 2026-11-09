@@ -1,5 +1,0 @@
-# y RET completes to yes, since the answer must match
---- file t.txt
-<point>one
---- keys
-x C-x k RET y RET

@@ -236,6 +236,11 @@ static SPECS: &[(&str, &[Attr], &[Clause])] = &[
         ],
     ),
     (
+        "read-multiple-choice-face",
+        &[Inherit("help-key-binding"), Bold, Underline],
+        &[],
+    ),
+    (
         "completions-common-part",
         &[],
         &[

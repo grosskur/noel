@@ -45,7 +45,8 @@
       interpreter-mode-alist nil
       magic-mode-alist nil
       magic-fallback-mode-alist nil)
-(setq-default major-mode 'text-mode)
+;; New buffers that aren't files are in fundamental-mode, as in the
+;; author's Emacs, whose old default-major-mode setting is gone.
 (setq initial-major-mode 'text-mode)
 (with-current-buffer "*scratch*"
   (text-mode))

@@ -1,5 +1,5 @@
-# Answering no keeps the buffer
+# n at the kill-buffer question keeps the buffer
 --- file t.txt
 <point>one
 --- keys
-x C-x k RET no RET
+x C-x k RET n

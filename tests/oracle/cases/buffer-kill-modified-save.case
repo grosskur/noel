@@ -1,5 +1,5 @@
-# Answering save and then kill saves the file first
+# s at the kill-buffer question saves the file, then kills the buffer
 --- file t.txt
 <point>one
 --- keys
-x C-x k RET s TAB RET
+x C-x k RET s

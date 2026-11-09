@@ -1,13 +1,14 @@
 {
-  "buffer": "*scratch*",
-  "text": "",
-  "point": 1,
+  "buffer": "t.txt",
+  "text": "xone\n",
+  "point": 2,
   "mark": null,
   "mark_active": false,
-  "modified": false,
+  "modified": true,
   "kill_ring": [],
   "message": null,
   "buffers": [
+    "t.txt",
     "*scratch*",
     "*Messages*"
   ],

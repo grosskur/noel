@@ -133,7 +133,8 @@ minimal-emacs.d's init.el with the author's post-init.el."
         compilation-scroll-output 'first-error
         ring-bell-function #'ignore
         vc-follow-symlinks t
-        auto-save-default nil))
+        auto-save-default nil
+        use-short-answers t))
 
 (provide 'author)
 

@@ -1,0 +1,6 @@
+# ? at the kill-buffer question lists its answers in *Multiple Choice Help*
+--- file notes.txt
+First line of the notes.
+--- keys
+x C-x k RET ?
+--- size 80x24

@@ -20,7 +20,7 @@ abc
 
 
 
--UUU:**- F1  *Shell Command Output*   All L1     (Text - Exit [3]) -------------
+-UUU:**- F1  *Shell Command Output*   All L1     (Fundamental - Exit [3]) ------
 
 --- cursor 0 0
 --- attrs

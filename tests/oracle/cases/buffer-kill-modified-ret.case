@@ -1,0 +1,6 @@
+# RET at the kill-buffer question answers nothing, which kill-buffer
+# takes, as anything but yes or no, to save the file and kill the buffer
+--- file t.txt
+<point>one
+--- keys
+x C-x k RET RET

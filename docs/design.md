@@ -57,7 +57,7 @@ model it in `tests/author.el`):
 | The author's config | noel behavior |
 |---|---|
 | No menu bar, no splash screen | Start in `*scratch*` or the named files. |
-| `use-short-answers t` | Every `yes-or-no-p` question is a single-key `y`/`n`. Questions the oracle Emacs asks with `read-multiple-choice` keep its long form; killing a modified buffer is one (§9.2). |
+| `use-short-answers t` | Every `yes-or-no-p` question is a single-key `y`/`n`, and `read-multiple-choice` questions take a key too, as killing a modified buffer does (§9.2). |
 | `global-font-lock-mode` | Highlighting is on for every buffer whose language has a grammar. |
 | `show-paren-mode` | Paren matching on (§15.6). `blink-matching-paren nil`: typing a closer doesn't show its opener. |
 | `prefer-coding-system 'utf-8` | UTF-8 is the only encoding (§17.2). |
@@ -425,10 +425,14 @@ Buffer names follow the author's `uniquify` style (`forward`). Visiting a
 second `main.go` from another directory names both buffers `dir/main.go`,
 using the shortest directory suffix that tells them apart. Non-file buffers with the same name get `<2>`,
 `<3>`. Killing a file buffer that has unsaved changes asks
-`Buffer main.go modified; kill anyway? (yes/no/save and then kill) ` and
-reads the answer with completion, as the oracle Emacs's `read-multiple-choice`
-does in its long form. An answer that isn't one of the three says
-`[No match]`. Before that, a buffer with a running process asks
+`Buffer main.go modified; kill anyway? (yes, no, save and then kill, ?): `
+in the minibuffer, each answer's key highlighted, as the oracle Emacs's
+`read-multiple-choice` does with `use-short-answers`: `y` kills, `n`
+keeps, `s` saves first; `?` or `C-h` lists the answers in `*Multiple
+Choice Help*`; another key rings the bell, lists them and says `Invalid
+choice`. `RET`, no answer, saves and kills, as `kill-buffer` takes
+anything but yes and no. Without `use-short-answers` it reads the answer
+with completion, in the long form, `(yes/no/save and then kill)`. Before that, a buffer with a running process asks
 `Buffer "*compilation*" has a running process; kill it? (y or n) `; killing
 it sends the process's group `SIGHUP`, and the process's sentinel still
 runs when it ends.
