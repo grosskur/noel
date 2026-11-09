@@ -56,6 +56,54 @@ pub struct Edit {
     pub tick: u64,
 }
 
+/// What a column counts, as LSP's position encodings have it (design
+/// §27.3): bytes (`utf-8`), UTF-16 code units (`utf-16`) or characters
+/// (`utf-32`).
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum ColumnUnit {
+    #[default]
+    Utf8,
+    Utf16,
+    Utf32,
+}
+
+/// An edit as a language server is told of it (design §27.3): the range
+/// it replaced, as LSP positions (line, column) in the server's column
+/// unit when the edit was made, and the text it put there. A batch of
+/// them can't be worked out from the change log later: by then a later
+/// edit may have changed what an earlier one inserted, as eglot's
+/// `after-change-functions` know.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LspChange {
+    pub start: (usize, usize),
+    pub end: (usize, usize),
+    pub text: String,
+}
+
+/// What a language server needs to be told since it was last told.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum LspChanges {
+    /// These changes, oldest first; possibly none.
+    Incremental(Vec<LspChange>),
+    /// The whole text: too much changed to keep the changes, or the text
+    /// was replaced wholesale (eglot's `:emacs-messup`).
+    Full,
+}
+
+#[derive(Clone, Debug)]
+struct LspTracking {
+    unit: ColumnUnit,
+    changes: Vec<LspChange>,
+    /// The bytes the kept changes insert.
+    bytes: usize,
+    full: bool,
+}
+
+/// How many changes, and how many inserted bytes, to keep for a language
+/// server before telling it the whole text instead.
+const LSP_CHANGE_LIMIT: usize = 4096;
+const LSP_CHANGE_BYTES: usize = 4 << 20;
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TextError {
     /// The text is read-only ("Buffer is read-only").
@@ -104,6 +152,9 @@ pub struct Text {
     /// (Emacs compares the visited file's modtime).
     save_generation: u64,
     read_only: bool,
+    /// The changes not yet sent to the language server managing the
+    /// text, if one does (design §27.3).
+    lsp: Option<LspTracking>,
 }
 
 impl Default for Text {
@@ -144,6 +195,7 @@ impl Text {
             saved_tick: 1,
             save_generation: 0,
             read_only: false,
+            lsp: None,
         }
     }
 
@@ -210,6 +262,10 @@ impl Text {
         let old_len = self.len();
         let old_end_point = self.point_at(old_len);
         self.rope = rope;
+        if let Some(lsp) = &mut self.lsp {
+            lsp.full = true;
+            lsp.changes.clear();
+        }
         let new_len = self.len();
         for m in self.markers.values_mut() {
             m.pos = 0;
@@ -278,6 +334,24 @@ impl Text {
 
         let start_point = self.point_at(start);
         let old_end_point = self.point_at(end);
+        if let Some(lsp) = &self.lsp
+            && !lsp.full
+        {
+            let unit = lsp.unit;
+            let change = LspChange {
+                start: self.lsp_position(start, unit),
+                end: self.lsp_position(end, unit),
+                text: new.to_string(),
+            };
+            let lsp = self.lsp.as_mut().unwrap();
+            lsp.bytes += new.len();
+            if lsp.changes.len() >= LSP_CHANGE_LIMIT || lsp.bytes > LSP_CHANGE_BYTES {
+                lsp.full = true;
+                lsp.changes.clear();
+            } else {
+                lsp.changes.push(change);
+            }
+        }
 
         // Undo recording, in the order Emacs's insdel.c uses.
         let old_text = if start < end {
@@ -596,6 +670,94 @@ impl Text {
         Point {
             row,
             column: pos - self.line_start(row),
+        }
+    }
+
+    // ----------------------------------------------------------------
+    // Language server positions (design §27.3).
+
+    /// Starts keeping the edits a language server counting columns in
+    /// `unit` is to be told of, or with `None`, stops. Starting forgets
+    /// what was kept: the server has just been told the whole text.
+    pub fn track_lsp_changes(&mut self, unit: Option<ColumnUnit>) {
+        self.lsp = unit.map(|unit| LspTracking {
+            unit,
+            changes: Vec::new(),
+            bytes: 0,
+            full: false,
+        });
+    }
+
+    /// The column unit of the language server the text's changes are kept
+    /// for, if any.
+    pub fn lsp_unit(&self) -> Option<ColumnUnit> {
+        self.lsp.as_ref().map(|l| l.unit)
+    }
+
+    /// Whether there are changes the language server hasn't been told of.
+    pub fn lsp_changes_pending(&self) -> bool {
+        self.lsp
+            .as_ref()
+            .is_some_and(|l| l.full || !l.changes.is_empty())
+    }
+
+    /// Takes the changes kept since they were last taken, if they are
+    /// being kept.
+    pub fn take_lsp_changes(&mut self) -> Option<LspChanges> {
+        let lsp = self.lsp.as_mut()?;
+        let out = if lsp.full {
+            LspChanges::Full
+        } else {
+            LspChanges::Incremental(std::mem::take(&mut lsp.changes))
+        };
+        lsp.full = false;
+        lsp.changes.clear();
+        lsp.bytes = 0;
+        Some(out)
+    }
+
+    /// The column of `pos` within its line, counted in `unit`.
+    #[track_caller]
+    pub fn column_in(&self, pos: usize, unit: ColumnUnit) -> usize {
+        let bol = self.bol(pos);
+        match unit {
+            ColumnUnit::Utf8 => pos - bol,
+            ColumnUnit::Utf16 => {
+                self.rope.byte_to_utf16_idx(pos) - self.rope.byte_to_utf16_idx(bol)
+            }
+            ColumnUnit::Utf32 => self.rope.byte_to_char_idx(pos) - self.rope.byte_to_char_idx(bol),
+        }
+    }
+
+    /// `pos` as an LSP position: its 0-based line and its column in
+    /// `unit`.
+    #[track_caller]
+    pub fn lsp_position(&self, pos: usize, unit: ColumnUnit) -> (usize, usize) {
+        (self.line_of(pos), self.column_in(pos, unit))
+    }
+
+    /// The position of an LSP position. A column past the end of its line
+    /// is the line's end, and a line past the last is the end of the text,
+    /// as eglot's `eglot-move-to-*-linepos` clamp them; a column inside a
+    /// character is that character's start.
+    pub fn from_lsp_position(&self, line: usize, col: usize, unit: ColumnUnit) -> usize {
+        if line >= self.line_count() {
+            return self.len();
+        }
+        let bol = self.line_start(line);
+        let eol = self.line_end(line);
+        match unit {
+            ColumnUnit::Utf8 => self.rope.floor_char_boundary((bol + col).min(eol)),
+            ColumnUnit::Utf16 => {
+                let base = self.rope.byte_to_utf16_idx(bol);
+                let end = self.rope.byte_to_utf16_idx(eol);
+                self.rope.utf16_to_byte_idx((base + col).min(end))
+            }
+            ColumnUnit::Utf32 => {
+                let base = self.rope.byte_to_char_idx(bol);
+                let end = self.rope.byte_to_char_idx(eol);
+                self.rope.char_to_byte_idx((base + col).min(end))
+            }
         }
     }
 

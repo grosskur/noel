@@ -11,5 +11,7 @@ pub use file::{Decoded, Eol, FileFormat, decode, encode};
 pub use regex::RegexError;
 pub use ropey::{Rope, RopeSlice};
 pub use search::{Match, Regex, RopeCursor};
-pub use text::{Edit, Insertion, MarkerId, Point, Text, TextError};
+pub use text::{
+    ColumnUnit, Edit, Insertion, LspChange, LspChanges, MarkerId, Point, Text, TextError,
+};
 pub use undo::{UNDO_LIMIT, UNDO_STRONG_LIMIT, UndoEntry, UndoError, UndoFailure, UndoOutcome};
