@@ -1,0 +1,7 @@
+# M-<right> on an ordered list item says it cannot be nested
+--- file notes.md
+1. one
+<point>2. two
+--- mode markdown-ts-mode
+--- keys
+M-<right>

@@ -1,0 +1,9 @@
+# M-<left> on a nested list item dedents it to its parent
+--- file notes.md
+- one
+- two
+  - <point>nested
+- three
+--- mode markdown-ts-mode
+--- keys
+M-<left>

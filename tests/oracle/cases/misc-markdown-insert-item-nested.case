@@ -1,0 +1,7 @@
+# M-RET in a nested item starts a sibling at its indentation
+--- file notes.md
+- one
+<point>  - nested
+--- mode markdown-ts-mode
+--- keys
+C-e M-RET x

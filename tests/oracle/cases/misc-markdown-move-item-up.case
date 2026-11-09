@@ -1,0 +1,9 @@
+# M-<up> on a list item swaps it with the previous
+--- file notes.md
+- one
+- two
+  - nested
+- <point>three
+--- mode markdown-ts-mode
+--- keys
+M-<up>

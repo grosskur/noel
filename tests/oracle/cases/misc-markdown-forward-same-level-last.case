@@ -1,0 +1,24 @@
+# C-c C-f on the last heading of a level says there is none
+--- file notes.md
+# Alpha
+
+Intro text.
+
+## Beta
+
+Beta text.
+
+### Gamma
+
+Gamma text.
+
+<point>## Delta
+
+Delta text.
+
+# Epsilon
+
+Last.
+--- mode markdown-ts-mode
+--- keys
+C-c C-f

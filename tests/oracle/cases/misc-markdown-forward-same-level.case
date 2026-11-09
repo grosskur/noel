@@ -1,0 +1,24 @@
+# C-c C-f moves to the next heading at the same level
+--- file notes.md
+# Alpha
+
+Intro text.
+
+<point>## Beta
+
+Beta text.
+
+### Gamma
+
+Gamma text.
+
+## Delta
+
+Delta text.
+
+# Epsilon
+
+Last.
+--- mode markdown-ts-mode
+--- keys
+C-c C-f

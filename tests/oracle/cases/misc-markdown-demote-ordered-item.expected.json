@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "1. one\n2. two\n",
+  "point": 8,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Ordered list items cannot be nested (grammar limitation)",
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "1. one\n2. two\n"
+  },
+  "minibuffer": null
+}

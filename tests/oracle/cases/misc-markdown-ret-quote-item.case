@@ -1,0 +1,6 @@
+# RET in a list in a block quote continues both
+--- file notes.md
+<point>> - one
+--- mode markdown-ts-mode
+--- keys
+C-e RET x

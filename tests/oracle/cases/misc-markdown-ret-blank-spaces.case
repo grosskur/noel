@@ -1,0 +1,7 @@
+# RET on a line of spaces clears it
+--- file notes.md
+<point>text
+<eof>
+--- mode markdown-ts-mode
+--- keys
+C-e RET SPC SPC RET x

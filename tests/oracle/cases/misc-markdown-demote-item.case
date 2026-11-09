@@ -1,0 +1,9 @@
+# M-<right> on a list item indents it under the item before
+--- file notes.md
+- one
+<point>- two
+  - nested
+- three
+--- mode markdown-ts-mode
+--- keys
+M-<right>

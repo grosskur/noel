@@ -1,0 +1,8 @@
+# RET in a fenced code block
+--- file notes.md
+<point>```python
+def f():
+```
+--- mode markdown-ts-mode
+--- keys
+C-n C-e RET x

@@ -1,0 +1,9 @@
+# M-<right> on a first list item does nothing
+--- file notes.md
+<point>- one
+- two
+  - nested
+- three
+--- mode markdown-ts-mode
+--- keys
+M-<right>

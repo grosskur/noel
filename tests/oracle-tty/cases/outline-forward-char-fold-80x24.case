@@ -1,0 +1,25 @@
+# C-f from the end of a folded heading moves past its hidden text
+--- file notes.md
+<point># Alpha
+
+Intro text.
+
+## Beta
+
+Beta text.
+
+### Gamma
+
+Gamma text.
+
+## Delta
+
+Delta text.
+
+# Epsilon
+
+Last.
+--- mode markdown-ts-mode
+--- keys
+TAB C-f C-f C-f C-f C-f C-f C-f C-f
+--- size 80x24

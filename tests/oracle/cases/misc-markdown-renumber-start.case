@@ -1,0 +1,7 @@
+# C-u N C-c C-r renumbers from N
+--- file notes.md
+<point>1. a
+2) b
+--- mode markdown-ts-mode
+--- keys
+C-u 5 C-c C-r

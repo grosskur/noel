@@ -1,0 +1,6 @@
+# C-c C-c on an item without a checkbox does nothing
+--- file notes.md
+<point>- plain
+--- mode markdown-ts-mode
+--- keys
+C-c C-c

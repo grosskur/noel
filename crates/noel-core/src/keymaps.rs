@@ -598,11 +598,28 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     for (k, c) in diff_keys {
         bind(km, diff_mode, &format!("M-{k}"), c);
     }
-    // markdown-ts-mode's TAB, which cycles a heading's subtree there and
-    // does nothing elsewhere, and outline-minor-mode's S-TAB.
+    // markdown-ts-mode's keys: its TAB cycles a heading's subtree there
+    // and does nothing elsewhere; S-TAB is outline-minor-mode's.
     let markdown = km.create("markdown-ts-mode-map", None);
-    bind(km, markdown, "TAB", "markdown-ts-outline-cycle");
-    bind(km, markdown, "S-TAB", "outline-cycle-buffer");
+    for (k, c) in [
+        ("TAB", "markdown-ts-outline-cycle"),
+        ("S-TAB", "outline-cycle-buffer"),
+        ("RET", "markdown-ts-newline"),
+        ("M-RET", "markdown-ts-insert-list-item"),
+        ("M-<left>", "markdown-ts-promote"),
+        ("M-<right>", "markdown-ts-demote"),
+        ("M-<up>", "markdown-ts-move-subtree-up"),
+        ("M-<down>", "markdown-ts-move-subtree-down"),
+        ("C-c C-n", "outline-next-heading"),
+        ("C-c C-p", "outline-previous-heading"),
+        ("C-c C-u", "outline-up-heading"),
+        ("C-c C-f", "outline-forward-same-level"),
+        ("C-c C-b", "outline-backward-same-level"),
+        ("C-c C-c", "markdown-ts-toggle-checkbox"),
+        ("C-c C-r", "markdown-ts-renumber-list"),
+    ] {
+        bind(km, markdown, k, c);
+    }
     let apropos = km.create("apropos-mode-map", Some(special));
     for (k, c) in [
         ("RET", "apropos-follow"),

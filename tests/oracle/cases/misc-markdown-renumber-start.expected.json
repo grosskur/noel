@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "5. a\n2) b\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Renumbered 1 items",
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "1. a\n2) b\n"
+  },
+  "minibuffer": null
+}

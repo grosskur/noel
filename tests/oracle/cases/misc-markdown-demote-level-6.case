@@ -1,0 +1,8 @@
+# M-<right> on a level-6 heading leaves it
+--- file notes.md
+<point>###### Six
+
+text
+--- mode markdown-ts-mode
+--- keys
+M-<right>

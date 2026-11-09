@@ -1,0 +1,7 @@
+# RET in a nested list item indents to its text
+--- file notes.md
+- one
+<point>  - nested
+--- mode markdown-ts-mode
+--- keys
+C-e RET x

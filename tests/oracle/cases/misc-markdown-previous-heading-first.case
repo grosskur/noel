@@ -1,0 +1,26 @@
+# C-c C-p before the first heading goes to the start of the buffer
+--- file notes.md
+Pref<point>ace.
+
+# Alpha
+
+Intro text.
+
+## Beta
+
+Beta text.
+
+### Gamma
+
+Gamma text.
+
+## Delta
+
+Delta text.
+
+# Epsilon
+
+Last.
+--- mode markdown-ts-mode
+--- keys
+C-c C-p

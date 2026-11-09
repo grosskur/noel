@@ -1,0 +1,24 @@
+# C-c C-u twice from a level-3 body moves to the level-1 heading
+--- file notes.md
+# Alpha
+
+Intro text.
+
+## Beta
+
+Beta text.
+
+### Gamma
+
+<point>Gamma text.
+
+## Delta
+
+Delta text.
+
+# Epsilon
+
+Last.
+--- mode markdown-ts-mode
+--- keys
+C-c C-u C-c C-u

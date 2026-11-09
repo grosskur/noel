@@ -1,0 +1,6 @@
+# RET in a paragraph is a plain newline
+--- file notes.md
+<point>Some text here.
+--- mode markdown-ts-mode
+--- keys
+C-e RET x

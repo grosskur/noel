@@ -1,0 +1,6 @@
+# M-RET on an item indented by a tab
+--- file notes.md
+<point>-	one
+--- mode markdown-ts-mode
+--- keys
+C-e M-RET x

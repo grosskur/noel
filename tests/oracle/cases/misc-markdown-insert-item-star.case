@@ -1,0 +1,7 @@
+# M-RET keeps the item's marker
+--- file notes.md
+<point>* one
++ two
+--- mode markdown-ts-mode
+--- keys
+C-e M-RET x C-n C-e M-RET y

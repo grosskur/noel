@@ -1,0 +1,7 @@
+# C-c C-c unchecks a task
+--- file notes.md
+- [ ] task
+<point>- [x] done
+--- mode markdown-ts-mode
+--- keys
+C-c C-c

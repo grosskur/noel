@@ -1,0 +1,7 @@
+# C-c C-c checks a task
+--- file notes.md
+- [ ]<point> task
+- [x] done
+--- mode markdown-ts-mode
+--- keys
+C-c C-c

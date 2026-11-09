@@ -1,0 +1,6 @@
+# RET in a block quote continues the quote
+--- file notes.md
+<point>> quoted text
+--- mode markdown-ts-mode
+--- keys
+C-e RET x

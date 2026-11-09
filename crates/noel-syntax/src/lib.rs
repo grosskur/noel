@@ -21,3 +21,6 @@ pub use queries::{
     HighlightQuery, highlight_query, reload_queries, set_query_dir, take_query_errors,
 };
 pub use structure::{Context, ParenMatch, ScanError, Structure, Things, things};
+/// The parse trees and nodes `SyntaxState` keeps, for commands that walk
+/// them, as markdown-ts-mode's do.
+pub use tree_sitter::{Node, Tree};

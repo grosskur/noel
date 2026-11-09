@@ -1,0 +1,7 @@
+# M-RET in an ordered list item numbers the new one after it
+--- file notes.md
+<point>1. one
+2. two
+--- mode markdown-ts-mode
+--- keys
+C-e M-RET x

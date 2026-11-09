@@ -1,0 +1,9 @@
+# RET at the start of a list item pushes it down
+--- file notes.md
+- one
+<point>- two
+  - nested
+- three
+--- mode markdown-ts-mode
+--- keys
+RET

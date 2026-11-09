@@ -1,0 +1,9 @@
+# M-<left> on a top-level list item does nothing
+--- file notes.md
+- one
+<point>- two
+  - nested
+- three
+--- mode markdown-ts-mode
+--- keys
+M-<left>

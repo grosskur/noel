@@ -1,0 +1,9 @@
+# M-RET in a list item's text moves the rest to a new item
+--- file notes.md
+- one
+- two
+  - nested
+<point>- three
+--- mode markdown-ts-mode
+--- keys
+C-e C-b C-b M-RET

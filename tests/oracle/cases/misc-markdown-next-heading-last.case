@@ -1,0 +1,24 @@
+# C-c C-n after the last heading goes to the end of the buffer
+--- file notes.md
+# Alpha
+
+Intro text.
+
+## Beta
+
+Beta text.
+
+### Gamma
+
+Gamma text.
+
+## Delta
+
+Delta text.
+
+<point># Epsilon
+
+Last.
+--- mode markdown-ts-mode
+--- keys
+C-c C-n

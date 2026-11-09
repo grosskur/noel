@@ -1,0 +1,24 @@
+# M-<up> on a heading swaps its section with the previous
+--- file notes.md
+# Alpha
+
+Intro text.
+
+## Beta
+
+Beta text.
+
+### Gamma
+
+Gamma text.
+
+## D<point>elta
+
+Delta text.
+
+# Epsilon
+
+Last.
+--- mode markdown-ts-mode
+--- keys
+M-<up>

@@ -1,0 +1,9 @@
+# RET at the end of a list item indents the new line to its text
+--- file notes.md
+<point>- one
+- two
+  - nested
+- three
+--- mode markdown-ts-mode
+--- keys
+C-e RET x

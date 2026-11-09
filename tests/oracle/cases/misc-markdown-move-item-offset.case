@@ -1,0 +1,8 @@
+# M-<up> on an item's second line keeps point on that line of the moved item
+--- file notes.md
+- one
+- two
+  mo<point>re
+--- mode markdown-ts-mode
+--- keys
+M-<up>

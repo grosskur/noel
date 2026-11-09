@@ -1,0 +1,24 @@
+# M-<right> with point among a heading's #s puts point before them
+--- file notes.md
+# Alpha
+
+Intro text.
+
+<point>## Beta
+
+Beta text.
+
+### Gamma
+
+Gamma text.
+
+## Delta
+
+Delta text.
+
+# Epsilon
+
+Last.
+--- mode markdown-ts-mode
+--- keys
+C-f M-<right>

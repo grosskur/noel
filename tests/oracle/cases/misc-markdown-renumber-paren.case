@@ -1,0 +1,8 @@
+# C-c C-r keeps a list's parenthesis markers
+--- file notes.md
+<point>1) a
+1) b
+  1) c
+--- mode markdown-ts-mode
+--- keys
+C-c C-r

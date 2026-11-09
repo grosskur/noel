@@ -1,0 +1,6 @@
+# RET in a nested block quote keeps its prefix
+--- file notes.md
+<point>> > deep
+--- mode markdown-ts-mode
+--- keys
+C-e RET x

@@ -1,0 +1,6 @@
+# RET twice in a block quote leaves the quote
+--- file notes.md
+<point>> quoted text
+--- mode markdown-ts-mode
+--- keys
+C-e RET RET x

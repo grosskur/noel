@@ -1,0 +1,9 @@
+# M-RET at the end of a list item starts the next item
+--- file notes.md
+<point>- one
+- two
+  - nested
+- three
+--- mode markdown-ts-mode
+--- keys
+C-e M-RET x

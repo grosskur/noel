@@ -1,0 +1,24 @@
+# M-<right> with an active region demotes every heading in it
+--- file notes.md
+<point># Alpha
+
+Intro text.
+
+## Beta
+
+Beta text.
+
+### Gamma
+
+Gamma text.
+
+## Delta
+
+Delta text.
+
+# Epsilon
+
+Last.
+--- mode markdown-ts-mode
+--- keys
+C-SPC C-n C-n C-n C-n C-n M-<right>

@@ -1,0 +1,9 @@
+# C-c C-r on a nested ordered list renumbers only it
+--- file notes.md
+1. a
+   1<point>. x
+   5. y
+2. b
+--- mode markdown-ts-mode
+--- keys
+C-c C-r

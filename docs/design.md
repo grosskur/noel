@@ -863,7 +863,7 @@ updating each window's `start` and `rows`.
 | Line too long, wrapping | Last column shows `\` and the text continues on the next row. |
 | Line too long, truncating | Last column shows `$`. Truncation applies when `truncate-lines` is on, or the window is narrower than `truncate-partial-width-windows` (50). |
 | Region on a fully selected line | Highlight extends to the window edge (the region face has `:extend t`). |
-| Hidden text (an outline fold, §15.4) | `...` where it starts, in the face of the character before it. The lines it joins are one visible line, which `C-a`, `C-e`, `C-k` and `C-n` treat as one, as Emacs's do; after a command, point inside it moves to its start or end, whichever way the command moved point. |
+| Hidden text (an outline fold, §15.4) | `...` where it starts, in the face of the character before it. The lines it joins are one visible line, which `C-a`, `C-e`, `C-k` and `C-n` treat as one, as Emacs's do; after a command, point inside it moves to its start or end, whichever is nearer where the command began but not that spot itself, as Emacs moves it: `C-f` at a folded heading's end goes past the fold, `C-b` after it to its start. |
 
 ### 13.5 Faces and themes
 
@@ -1253,9 +1253,25 @@ headings are markdown-ts-mode's outline's: each section starting with an
 ATX heading, at the depth of the sections it is in. Hidden text shows as
 `...` (§13.4). A search that finds hidden text shows its entry and the
 headings over it (`outline-show-entry-and-parents`), for good, where
-Emacs hides it again if the search moves on. noel doesn't have
-markdown-ts-mode's other keys (`markdown-ts-promote`,
-`markdown-ts-emphasize` ...) yet. Comments are HTML
+Emacs hides it again if the search moves on.
+
+markdown-ts-mode's other keys that noel has:
+
+| Key | Command |
+|---|---|
+| `RET` | `markdown-ts-newline`: in a list item, a new line indented to the item's text; in a block quote, one with its `>`s; on such a line still blank, a plain line at column 0, which ends the list or quote |
+| `M-RET` | `markdown-ts-insert-list-item`: a new item after this one with its marker (an ordered one's number plus one), taking the text after point; at the start of an item, an empty one above |
+| `M-<left>`, `M-<right>` | `markdown-ts-promote`, `markdown-ts-demote`: a heading's level (and its closing `#`s), every heading's in an active region, or a list item's nesting |
+| `M-<up>`, `M-<down>` | `markdown-ts-move-subtree-up`, `-down`: the list item or section past its sibling, folded as it was |
+| `C-c C-n`, `C-c C-p`, `C-c C-u`, `C-c C-f`, `C-c C-b` | outline's heading motions |
+| `C-c C-c` | `markdown-ts-toggle-checkbox` |
+| `C-c C-r` | `markdown-ts-renumber-list`, from the first number or the prefix argument |
+
+They find the node at a position as Emacs's `treesit-node-at` does, so the
+empty line after a heading counts as the heading, as there. Not yet:
+`markdown-ts-emphasize`, hiding markup, inline images, the code-block
+motions and `markdown-ts-insert-structure` (`C-c C-x ...`, `C-c C-v ...`,
+`C-c C-,`), and its table commands. Comments are HTML
 comments, and `M-g i` lists the ATX headings and the code blocks with a
 description after their language.
 

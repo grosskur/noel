@@ -19,7 +19,7 @@ use noel_text::{Insertion, MarkerId, Text};
 
 use crate::buffer::{Buffer, BufferId};
 use crate::cmd;
-use crate::command::{CmdFlags, CmdResult, CommandSpec, PrefixArg};
+use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
 use crate::editor::Editor;
 use crate::key::{Key, KeyCode, Mods};
 
@@ -39,6 +39,41 @@ pub fn commands() -> Vec<CommandSpec> {
             n,
             "&optional EVENT",
             "Cycle visibility state of the current heading line's body.\n\nThis cycles the visibility of the current heading line's subheadings\nand body between `hide all', `headings only' and `show all'.\n\n`Hide all' means hide all the subheadings and their bodies.\n`Headings only' means show the subheadings, but not their bodies.\n`Show all' means show all the subheadings and their bodies."
+        ),
+        cmd!(
+            "outline-next-heading",
+            outline_next_heading,
+            n,
+            "",
+            "Move to the next (possibly invisible) heading line."
+        ),
+        cmd!(
+            "outline-previous-heading",
+            outline_previous_heading,
+            n,
+            "",
+            "Move to the previous (possibly invisible) heading line."
+        ),
+        cmd!(
+            "outline-up-heading",
+            outline_up_heading,
+            n,
+            "ARG &optional INVISIBLE-OK",
+            "Move to the visible heading line of which the present line is a subheading.\nWith argument, move up ARG levels.\nIf INVISIBLE-OK is non-nil, also consider invisible lines."
+        ),
+        cmd!(
+            "outline-forward-same-level",
+            outline_forward_same_level,
+            n,
+            "ARG",
+            "Move forward to the ARG'th subheading at same level as this one.\nStop at the first and last subheadings of a superior heading."
+        ),
+        cmd!(
+            "outline-backward-same-level",
+            outline_backward_same_level,
+            n,
+            "ARG",
+            "Move backward to the ARG'th subheading at same level as this one.\nStop at the first and last subheadings of a superior heading."
         ),
         cmd!(
             "outline-cycle-buffer",
@@ -162,12 +197,12 @@ fn flag_region(buf: &mut Buffer, from: usize, to: usize, hide: bool) {
 }
 
 /// The outline of a Markdown buffer: its headings' line starts and levels.
-struct Outline {
+pub struct Outline {
     heads: Vec<(usize, usize)>,
 }
 
 impl Outline {
-    fn of(ed: &mut Editor, b: BufferId) -> Option<Outline> {
+    pub fn of(ed: &mut Editor, b: BufferId) -> Option<Outline> {
         if ed.buf(b).mode.lang() != Some(noel_syntax::Lang::Markdown) {
             return None;
         }
@@ -181,6 +216,74 @@ impl Outline {
         heads.sort();
         heads.dedup_by_key(|h| h.0);
         Some(Outline { heads })
+    }
+
+    /// The level of the heading at `pos`'s line start (`outline-level`),
+    /// which treesit's outline takes as 1 off a heading.
+    fn level_at(&self, buf: &Buffer, pos: usize) -> usize {
+        self.level(buf.text.bol(pos)).unwrap_or(1)
+    }
+
+    /// `outline-previous-heading`: the heading before `pos`, or that of
+    /// `pos`'s line if `pos` is past its start; the buffer's start if none.
+    fn previous_heading(&self, buf: &Buffer, pos: usize) -> usize {
+        let bol = buf.text.bol(pos);
+        let limit = if pos == bol { pos } else { bol + 1 };
+        self.heads
+            .iter()
+            .rev()
+            .map(|h| h.0)
+            .find(|&h| h < limit)
+            .unwrap_or(0)
+    }
+
+    /// `outline-next-visible-heading` by `n` lines (backward if negative):
+    /// the heading reached, or the buffer's end or start.
+    fn next_visible_heading(&self, buf: &Buffer, pos: usize, n: i64) -> (usize, bool) {
+        let t = &buf.text;
+        let mut pos = if n < 0 { t.bol(pos) } else { t.eol(pos) };
+        let mut found = false;
+        for _ in 0..n.unsigned_abs() {
+            loop {
+                let next = if n < 0 {
+                    self.heads.iter().rev().map(|h| h.0).find(|&h| h < pos)
+                } else {
+                    self.heads.iter().map(|h| h.0).find(|&h| h > pos)
+                };
+                found = next.is_some();
+                pos = next.unwrap_or(if n < 0 { 0 } else { buf.len() });
+                if !found || !invisible_p(buf, pos) {
+                    break;
+                }
+            }
+            if !found {
+                break;
+            }
+        }
+        (pos, found)
+    }
+
+    /// `outline-get-next-sibling` from heading `h`.
+    fn next_sibling(&self, buf: &Buffer, h: usize) -> Option<usize> {
+        let level = self.level_at(buf, h);
+        let (mut pos, _) = self.next_visible_heading(buf, h, 1);
+        while pos < buf.len() && self.level_at(buf, pos) > level {
+            pos = self.next_visible_heading(buf, pos, 1).0;
+        }
+        (pos < buf.len() && self.level_at(buf, pos) >= level).then_some(pos)
+    }
+
+    /// `outline-get-last-sibling` from heading `h`.
+    fn last_sibling(&self, buf: &Buffer, h: usize) -> Option<usize> {
+        let level = self.level_at(buf, h);
+        let (mut pos, _) = self.next_visible_heading(buf, h, -1);
+        if pos == h || !self.on_heading(buf, pos, false) {
+            return None;
+        }
+        while self.level_at(buf, pos) > level && pos > 0 {
+            pos = self.next_visible_heading(buf, pos, -1).0;
+        }
+        (self.level_at(buf, pos) >= level).then_some(pos)
     }
 
     /// The level of the heading whose line starts at `bol`.
@@ -467,6 +570,123 @@ pub fn outline_cycle(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     Ok(())
 }
 
+/// The current buffer's outline, or an error outside Markdown.
+fn outline(ed: &mut Editor) -> Result<Outline, CmdError> {
+    let b = ed.current;
+    Outline::of(ed, b).ok_or_else(|| CmdError::user("Not in an outline"))
+}
+
+/// `outline-next-heading`.
+pub fn outline_next_heading(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let o = outline(ed)?;
+    let to = o.next_heading(ed.cur(), ed.point());
+    ed.set_point(to);
+    Ok(())
+}
+
+/// `outline-previous-heading`.
+pub fn outline_previous_heading(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let o = outline(ed)?;
+    let to = o.previous_heading(ed.cur(), ed.point());
+    ed.set_point(to);
+    Ok(())
+}
+
+/// The heading of point's line or above it that shows, as
+/// `outline-back-to-heading` finds it, or its error.
+fn back_to_heading(ed: &Editor, o: &Outline) -> Result<usize, CmdError> {
+    o.back_to_heading(ed.cur(), ed.point())
+        .ok_or_else(|| CmdError::user("Before first heading"))
+}
+
+/// `outline-up-heading`: up `arg` levels, setting the mark first unless
+/// the command before was this one.
+pub fn outline_up_heading(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let o = outline(ed)?;
+    if ed.last_command != Some("outline-up-heading") {
+        let pt = ed.point();
+        ed.push_mark(pt, false, false);
+    }
+    let h = back_to_heading(ed, &o)?;
+    ed.set_point(h);
+    let buf = ed.cur();
+    let mut start_level = o.level_at(buf, h);
+    if start_level <= 1 {
+        return Err(CmdError::user("Already at top level of the outline"));
+    }
+    let mut pos = h;
+    let mut n = arg.count();
+    while start_level > 1 && n > 0 && pos > 0 {
+        let mut level = start_level;
+        while level >= start_level && pos > 0 {
+            pos = o.next_visible_heading(buf, pos, -1).0;
+            level = o.level_at(buf, pos);
+        }
+        start_level = level;
+        n -= 1;
+    }
+    ed.set_point(pos);
+    Ok(())
+}
+
+/// `outline-forward-same-level`.
+pub fn outline_forward_same_level(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let o = outline(ed)?;
+    let mut pos = back_to_heading(ed, &o)?;
+    ed.set_point(pos);
+    for _ in 0..arg.count().max(0) {
+        pos = o
+            .next_sibling(ed.cur(), pos)
+            .ok_or_else(|| CmdError::user("No following same-level heading"))?;
+        ed.set_point(pos);
+    }
+    Ok(())
+}
+
+/// `outline-backward-same-level`.
+pub fn outline_backward_same_level(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let o = outline(ed)?;
+    let mut pos = back_to_heading(ed, &o)?;
+    ed.set_point(pos);
+    for _ in 0..arg.count().max(0) {
+        pos = o
+            .last_sibling(ed.cur(), pos)
+            .ok_or_else(|| CmdError::user("No previous same-level heading"))?;
+        ed.set_point(pos);
+    }
+    Ok(())
+}
+
+/// Whether section heading `h`'s subtree is folded: its line's end is
+/// hidden (`markdown-ts--section-folded-p`).
+pub fn heading_folded(buf: &Buffer, h: usize) -> bool {
+    invisible_p(buf, buf.text.eol(h))
+}
+
+/// Hides or shows the subtree of the heading on `pos`'s line, if it is
+/// one, as `outline-hide-subtree` and `outline-show-subtree` do.
+pub fn set_subtree_hidden(ed: &mut Editor, pos: usize, hide: bool) {
+    let b = ed.current;
+    let Some(o) = Outline::of(ed, b) else {
+        return;
+    };
+    let buf = ed.buf_mut(b);
+    if o.on_heading(buf, pos, false) {
+        let h = buf.text.bol(pos);
+        o.flag_subtree(buf, h, hide);
+    }
+}
+
+/// The heading after `pos`'s (`outline-next-heading`), in the current
+/// buffer's outline.
+pub fn next_heading_after(ed: &mut Editor, pos: usize) -> usize {
+    let b = ed.current;
+    match Outline::of(ed, b) {
+        Some(o) => o.next_heading(ed.buf(b), pos),
+        None => ed.buf(b).len(),
+    }
+}
+
 /// `outline-cycle-buffer`. Typed as `S-TAB` off a heading, it is
 /// undefined, as outline-minor-mode binds the key only on headings.
 pub fn outline_cycle_buffer(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
@@ -515,12 +735,14 @@ pub fn outline_cycle_buffer(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     Ok(())
 }
 
-/// After a command: moves point out of a fold, to its end if the command
-/// moved point forward (or not at all), else to its start, as Emacs's
-/// `adjust_point_for_property` does for invisible text. A search shows
-/// the text it found instead, as isearch shows a match in Markdown's
-/// folds (`outline-isearch-open-invisible`), here for good: Emacs hides it
-/// again if the search moves on.
+/// After a command: moves point out of a fold, to whichever of its start
+/// and end is nearer where the command began, but not back to that spot,
+/// as Emacs moves point out of text shown as an ellipsis: `C-f` from the
+/// end of a folded heading goes past the fold, `C-c C-n` from above it
+/// stops at its start, and `C-b` from after it goes to its start. A search
+/// shows the text it found instead, as isearch shows a match in
+/// Markdown's folds (`outline-isearch-open-invisible`), here for good:
+/// Emacs hides it again if the search moves on.
 pub fn adjust_point(ed: &mut Editor, before: Option<usize>) {
     let b = ed.current;
     if ed.buf(b).folds.is_empty() {
@@ -544,10 +766,20 @@ pub fn adjust_point(ed: &mut Editor, before: Option<usize>) {
     let Some(r) = hidden(buf).into_iter().find(|r| r.start < pt && pt < r.end) else {
         return;
     };
-    let to = if before.is_some_and(|p| pt < p) {
-        r.start
-    } else {
-        r.end
+    let to = match before {
+        Some(last) => {
+            let near = if last.abs_diff(r.start) <= last.abs_diff(r.end) {
+                r.start
+            } else {
+                r.end
+            };
+            match near {
+                n if n != last => n,
+                n if n == r.start => r.end,
+                _ => r.start,
+            }
+        }
+        None => r.end,
     };
     ed.set_point(to);
 }

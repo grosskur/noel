@@ -1,0 +1,9 @@
+# M-RET at the start of a list item inserts an empty item above
+--- file notes.md
+- one
+<point>- two
+  - nested
+- three
+--- mode markdown-ts-mode
+--- keys
+M-RET x

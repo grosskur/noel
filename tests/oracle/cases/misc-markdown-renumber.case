@@ -1,0 +1,8 @@
+# C-c C-r renumbers an ordered list from its first number
+--- file notes.md
+3. a
+<point>7. b
+7. c
+--- mode markdown-ts-mode
+--- keys
+C-c C-r

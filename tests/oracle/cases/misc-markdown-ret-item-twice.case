@@ -1,0 +1,9 @@
+# RET twice in a list item leaves the list at column 0
+--- file notes.md
+<point>- one
+- two
+  - nested
+- three
+--- mode markdown-ts-mode
+--- keys
+C-e RET RET x

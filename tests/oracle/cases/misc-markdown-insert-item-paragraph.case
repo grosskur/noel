@@ -1,0 +1,6 @@
+# M-RET outside a list is RET
+--- file notes.md
+<point>Some text here.
+--- mode markdown-ts-mode
+--- keys
+C-e M-RET x

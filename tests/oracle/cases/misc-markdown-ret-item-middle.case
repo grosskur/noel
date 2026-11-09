@@ -1,0 +1,9 @@
+# RET in a list item's text carries the rest to an indented line
+--- file notes.md
+- one
+<point>- two
+  - nested
+- three
+--- mode markdown-ts-mode
+--- keys
+C-e C-b RET

@@ -1,0 +1,10 @@
+# M-<down> keeps the blank line between list items
+--- file notes.md
+<point>- one
+
+- two
+
+- three
+--- mode markdown-ts-mode
+--- keys
+M-<down>

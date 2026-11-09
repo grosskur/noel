@@ -1,0 +1,9 @@
+# C-c C-r on an unordered list does nothing
+--- file notes.md
+<point>- one
+- two
+  - nested
+- three
+--- mode markdown-ts-mode
+--- keys
+C-c C-r

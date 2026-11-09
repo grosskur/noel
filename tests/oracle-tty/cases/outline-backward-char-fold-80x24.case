@@ -1,0 +1,25 @@
+# C-b back over a fold moves to the end of its heading, then into it
+--- file notes.md
+<point># Alpha
+
+Intro text.
+
+## Beta
+
+Beta text.
+
+### Gamma
+
+Gamma text.
+
+## Delta
+
+Delta text.
+
+# Epsilon
+
+Last.
+--- mode markdown-ts-mode
+--- keys
+TAB C-e C-b C-b
+--- size 80x24

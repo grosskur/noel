@@ -1,0 +1,6 @@
+# M-RET in a task starts a plain item
+--- file notes.md
+<point>- [ ] task
+--- mode markdown-ts-mode
+--- keys
+C-e M-RET x

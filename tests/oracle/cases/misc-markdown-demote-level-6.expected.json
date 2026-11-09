@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "###### Six\n\ntext\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "###### Six\n\ntext\n"
+  },
+  "minibuffer": null
+}

@@ -17,6 +17,7 @@ pub mod hilock;
 pub mod imenu;
 pub mod kill;
 pub mod mark;
+pub mod markdown;
 pub mod minibuf;
 pub mod motion;
 pub mod outline;
@@ -51,6 +52,7 @@ pub fn register_all(c: &mut Commands) {
         tabify::commands(),
         hilock::commands(),
         outline::commands(),
+        markdown::commands(),
         files::commands(),
         diff::commands(),
         project::commands(),
