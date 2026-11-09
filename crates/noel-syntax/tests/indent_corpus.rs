@@ -111,7 +111,7 @@ fn corpus() {
             }
             let tw = 8;
             let mut opts = IndentOptions::new(lang, tw);
-            let mut tabs = info.tabs;
+            let mut tabs = info.tabs.unwrap_or(false);
             if guess_offset(lang) {
                 tabs = tabs_in(&src);
                 if tabs {

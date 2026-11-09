@@ -165,7 +165,7 @@ pub fn find_alternate_file(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             "Kill and replace buffer ‘{}’ without saving it?",
             ed.buf(cur).name
         );
-        if !ed.y_or_n_p(&q)? {
+        if !ed.yes_or_no_p(&q)? {
             return Err(CmdError::user("Aborted"));
         }
     }
@@ -185,11 +185,6 @@ pub fn save_buffer_impl(ed: &mut Editor, b: BufferId) -> CmdResult {
         ed.message("(No changes need to be saved)");
         return Ok(());
     }
-    if ed.buf(b).file.is_none() {
-        let path = ed.read_file_name("File to save in: ", None, None, false, None)?;
-        ed.not_an_argument();
-        set_visited(ed, b, &path)?;
-    }
     if files::changed_on_disk(ed, b) {
         let name = ed
             .buf(b)
@@ -204,17 +199,39 @@ pub fn save_buffer_impl(ed: &mut Editor, b: BufferId) -> CmdResult {
             })
             .unwrap_or_default();
         let q = format!("{name} has changed since visited or saved.  Save anyway?");
-        if !ed.y_or_n_p(&q)? {
+        if !ed.yes_or_no_p(&q)? {
             return Err(CmdError::user("Save not confirmed"));
         }
     }
+    // As basic-save-buffer does, the newline goes on before a file name is
+    // asked for.
+    add_final_newline(ed, b);
+    if ed.buf(b).file.is_none() {
+        let path = ed.read_file_name("File to save in: ", None, None, false, None)?;
+        ed.not_an_argument();
+        set_visited(ed, b, &path)?;
+    }
     format_and_write(ed, b)
+}
+
+/// `require-final-newline`: before the formatter runs, a buffer that
+/// doesn't end in a newline gets one, as `basic-save-buffer` does.
+fn add_final_newline(ed: &mut Editor, b: BufferId) {
+    let t = &ed.buf(b).text;
+    let len = t.len();
+    if len == 0 || t.char_before(len) == Some('\n') || t.is_read_only() {
+        return;
+    }
+    if ed.get_in::<crate::settings::s::RequireFinalNewline>(b) {
+        let _ = ed.buf_mut(b).text.replace(len..len, "\n");
+    }
 }
 
 /// Steps 3 and 4 of saving (design §17.3): runs the buffer's formatter,
 /// whose quit or failure to finish cancels the save, then writes the
 /// file. A formatter that couldn't be started is reported after `Wrote`.
 fn format_and_write(ed: &mut Editor, b: BufferId) -> CmdResult {
+    add_final_newline(ed, b);
     let not_started = crate::format::before_save(ed, b)?;
     files::write_buffer(ed, b)?;
     if let Some(why) = not_started {
@@ -594,7 +611,7 @@ fn revert(ed: &mut Editor, ignore_auto: bool, noconfirm: bool) -> CmdResult {
         && ed.buf(b).mode == Mode::Compilation
         && ed.buf(b).compilation.is_some()
     {
-        if noconfirm || ed.y_or_n_p("Restart compilation?")? {
+        if noconfirm || ed.yes_or_no_p("Restart compilation?")? {
             return crate::compile::mode::recompile(ed, PrefixArg::None);
         }
         return Ok(());
@@ -641,7 +658,7 @@ fn revert(ed: &mut Editor, ignore_auto: bool, noconfirm: bool) -> CmdResult {
         } else {
             format!("Revert buffer from file {}?", path.display())
         };
-        if !ed.y_or_n_p(&q)? {
+        if !ed.yes_or_no_p(&q)? {
             return Ok(());
         }
     }
@@ -670,7 +687,7 @@ pub fn recover_this_file(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         return Err(CmdError::user("Auto-save file not current"));
     };
     let q = format!("Recover auto save file {}?", auto.display());
-    if !ed.y_or_n_p(&q)? {
+    if !ed.yes_or_no_p(&q)? {
         return Err(CmdError::user("Recover-file canceled"));
     }
     let loaded = files::load_file(&auto)?;

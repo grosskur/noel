@@ -212,41 +212,32 @@ Each word is parsed on its own: given a whole sequence that starts with
   (mapcan (lambda (word) (listify-key-sequence (kbd word)))
           (split-string keys)))
 
-;;;; Settings: Emacs defaults plus the author's init.el (design §2.3)
+;;;; Settings: `emacs -Q' (design §2.3)
 
-(defvar compilation-ask-about-save)
-(defvar compilation-read-command)
 
 (defun harness--apply-settings ()
+  "Make `emacs -Q' deterministic for recording, as noel's defaults are
+its (design §2.3). Nothing here is a preference."
   (set-language-environment "UTF-8")
   (prefer-coding-system 'utf-8)
-  ;; Every buffer is in text mode.
+  ;; Every buffer is in text mode, unless the case names a mode.
   (setq auto-mode-alist '(("" . text-mode))
         interpreter-mode-alist nil
         magic-mode-alist nil
         magic-fallback-mode-alist nil
         enable-local-variables nil
         enable-dir-local-variables nil
+        ;; noel has no Lisp, so no lisp-interaction-mode *scratch*.
         initial-major-mode 'text-mode
         initial-scratch-message nil)
-  ;; New buffers that aren't files are in fundamental-mode, as in the
-  ;; author's Emacs, whose old default-major-mode setting is gone.
-  (setq-default indent-tabs-mode nil
-                tab-width 4
-                fill-column 76
-                require-final-newline nil)
-  (setq mode-require-final-newline nil
-        make-backup-files nil
+  ;; noel never writes backup or lock files (design §2.2).
+  (setq make-backup-files nil
         create-lockfiles nil
-        auto-save-default nil
+        ;; Nothing written in ~/.emacs.d.
         auto-save-list-file-prefix nil
-        next-line-add-newlines nil
-        kill-ring-max 120
         inhibit-startup-message t
         inhibit-startup-screen t
         use-dialog-box nil
-        compilation-ask-about-save nil
-        compilation-read-command nil
         ;; `compile-command''s default depends on the number of processors;
         ;; recordings are made as on a machine with 4, as noel's tests run.
         compile-command (format "make -k -j%d " (ceiling 4 1.5))
@@ -256,22 +247,14 @@ Each word is parsed on its own: given a whole sequence that starts with
         ;; No clipboard in batch.
         interprogram-cut-function nil
         interprogram-paste-function nil)
-  (fset 'yes-or-no-p 'y-or-n-p)
-  (defalias 'qrr 'query-replace-regexp)
-  (put 'upcase-region 'disabled nil)
-  (put 'downcase-region 'disabled nil)
+  ;; noel has no menu bar.
   (menu-bar-mode -1)
+  ;; On in an interactive `emacs -Q', but not in batch.
   (transient-mark-mode 1)
-  (column-number-mode 1)
-  (line-number-mode 1)
-  ;; init.el's (display-time).
-  (display-time-mode 1)
   ;; Toggling a global minor mode interactively loads cus-start, which in
   ;; batch prints notes about built-in variables this build lacks.
   (let ((inhibit-message t))
-    (require 'cus-start))
-  ;; The author's current config, over the settings above.
-  (author-settings))
+    (require 'cus-start)))
 
 ;;;; Messages
 
@@ -683,6 +666,8 @@ loop (an unfinished key sequence or an unanswered prompt), in: %s"
   (advice-add 'sit-for :around #'harness--sit-for-advice)
   (advice-add 'read-from-minibuffer :around #'harness--minibuffer-advice)
   (advice-add 'read-string :around #'harness--minibuffer-advice)
+  ;; `yes-or-no-p' calls `read-from-minibuffer' from C, past the advice.
+  (advice-add 'yes-or-no-p :around #'harness--minibuffer-advice)
   (advice-add 'kill-emacs :around #'harness--kill-emacs-advice)
   (advice-add 'kill-buffer :around #'harness--kill-buffer-advice)
   (advice-add 'line-move-to-column :after #'harness--line-move-to-column-advice)

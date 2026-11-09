@@ -197,7 +197,7 @@ pub fn compilation_start(ed: &mut Editor, command: String, dir: PathBuf) -> CmdR
     };
     if let Some(p) = ed.procs.for_buffer(b) {
         let id = p.id;
-        if !ed.y_or_n_p("A compilation process is running; kill it?")? {
+        if !ed.yes_or_no_p("A compilation process is running; kill it?")? {
             return Err(CmdError::user(format!(
                 "Cannot have two processes in ‘{}’ at once",
                 ed.buf(b).name

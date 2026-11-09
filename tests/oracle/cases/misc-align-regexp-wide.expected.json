@@ -1,8 +1,8 @@
 {
   "buffer": "t.txt",
-  "text": "日本 = 1\nabc  = 2\n",
+  "text": "日本\t= 1\nabc\t= 2\n",
   "point": 1,
-  "mark": 17,
+  "mark": 16,
   "mark_active": false,
   "modified": true,
   "kill_ring": [],

@@ -2,4 +2,4 @@
 --- file t.txt
 <point>one
 --- keys
-x M-x revert-buffer RET y
+x M-x revert-buffer RET yes RET

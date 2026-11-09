@@ -1,5 +1,5 @@
-# C-x C-c: n, then n stays in Emacs
+# C-x C-c: n, then no stays in Emacs
 --- file t.txt
 <point>one
 --- keys
-x C-x C-c n n
+x C-x C-c n no RET

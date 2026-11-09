@@ -1,8 +1,8 @@
 {
   "buffer": "t.txt",
-  "text": "a   = 1 = x\nbbb = 2 = yy\n",
+  "text": "a\t= 1 = x\nbbb\t= 2 = yy\n",
   "point": 1,
-  "mark": 26,
+  "mark": 24,
   "mark_active": false,
   "modified": true,
   "kill_ring": [],

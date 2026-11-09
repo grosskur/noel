@@ -1,6 +1,6 @@
 {
   "buffer": "x.txt",
-  "text": "abc",
+  "text": "abc\n",
   "point": 4,
   "mark": null,
   "mark_active": false,
@@ -12,7 +12,7 @@
     "*Messages*"
   ],
   "files": {
-    "x.txt": "abc"
+    "x.txt": "abc\n"
   },
   "minibuffer": {
     "prompt": "Describe command: ",

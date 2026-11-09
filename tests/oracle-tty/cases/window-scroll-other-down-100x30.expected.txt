@@ -13,6 +13,8 @@ Fourth line, after a blank one.
 
 
 -UU-:--- F1  notes.txt      All L1     (Text) ------------------------------------------------------
+line 12
+line 13
 line 14
 line 15
 line 16
@@ -24,9 +26,7 @@ line 21
 line 22
 line 23
 line 24
-line 25
-line 26
--UU-:--- F1  long.txt        8% L14    (Text) ------------------------------------------------------
+-UU-:--- F1  long.txt        7% L23    (Text) ------------------------------------------------------
 
 --- cursor 0 0
 --- attrs

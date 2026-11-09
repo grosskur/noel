@@ -74,11 +74,12 @@ its files and is both the working directory and `$HOME`, so file prompts
 show `~/`. noel's side must run cases the same way. `TERM` is
 `xterm-256color` and the locale is `C.UTF-8`.
 
-Emacs runs as `emacs -nw -Q -l harness-tty.el`. `harness-tty.el` applies the
-author's settings from design §2.3 (`author-settings` in `tests/author.el`,
-over the harness's own: files in text mode unless the case names a mode,
-other new buffers in fundamental-mode, `tab-width 4`, and so on), visits
-the file, and tells the runner each time Emacs is idle. The runner puts
+Emacs runs as `emacs -nw -Q -l harness-tty.el`. `harness-tty.el` makes
+`emacs -Q`, whose defaults are noel's (design §2.3), deterministic: files
+in text mode unless the case names a mode (as `tests/author.el` has it),
+no menu bar or startup screen, no backup or lock files, a steady cursor
+and a dark background. It visits the file, and tells the runner each time
+Emacs is idle. The runner puts
 `early-load-path/` first in `EMACSLOADPATH` so that native compilation is
 off before Emacs loads any Lisp; see the comments in both files.
 

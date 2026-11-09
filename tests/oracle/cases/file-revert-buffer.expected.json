@@ -6,7 +6,7 @@
   "mark_active": false,
   "modified": false,
   "kill_ring": [],
-  "message": "Discard edits and reread from <dir>/t.txt? (y or n) y",
+  "message": null,
   "buffers": [
     "t.txt",
     "*scratch*",

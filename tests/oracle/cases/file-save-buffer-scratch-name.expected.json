@@ -1,6 +1,6 @@
 {
   "buffer": "saved.txt",
-  "text": "hi",
+  "text": "hi\n",
   "point": 3,
   "mark": null,
   "mark_active": false,
@@ -12,7 +12,7 @@
     "*Messages*"
   ],
   "files": {
-    "saved.txt": "hi"
+    "saved.txt": "hi\n"
   },
   "minibuffer": null
 }

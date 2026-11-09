@@ -2,4 +2,4 @@
 --- file t.txt
 <point>abc
 --- keys
-x C-x C-s M-! printf SPC 'hello SPC world' SPC > SPC t.txt RET M-x revert-buffer RET C-/
+x C-x C-s M-! printf SPC 'hello SPC world' SPC > SPC t.txt RET M-x revert-buffer RET yes RET C-/

@@ -1,11 +1,13 @@
 # noel design
 
-Status: draft. Last updated 2026-10-29. Companion document: [roadmap.md](roadmap.md).
+Status: draft. Last updated 2026-11-08. Companion document: [roadmap.md](roadmap.md).
 
 ## 1. Summary
 
 noel is a terminal-only text editor written in Rust that behaves like GNU
-Emacs run as `emacs -nw` with the author's configuration. It reproduces
+Emacs run as `emacs -nw`: out of the box like `emacs -Q`, with the
+tree-sitter modes, and configured as an init file would configure it. It
+reproduces
 Emacs's editing model (buffers, windows, point and mark, the kill ring, undo,
 the minibuffer, keymaps, prefix arguments) and adds tree-sitter based
 highlighting, indentation and structural motion for the languages the author
@@ -47,49 +49,33 @@ noel does what the oracle Emacs does: GNU Emacs master at a pinned commit
 - Byte-for-byte reproduction of Emacs's display engine. The goal is that
   screens look the same to a person, not that escape sequences match.
 
-### 2.3 Compatibility target: the author's Emacs config
+### 2.3 Compatibility target: `emacs -Q`, with tree-sitter modes
 
-noel's built-in defaults are Emacs's defaults plus the author's config:
-minimal-emacs.d's `init.el` and the author's `post-init.el`, with
-`treesit-auto`. Every setting there maps to noel behavior (the recorders
-model it in `tests/author.el`):
+noel's built-in defaults are `emacs -Q`'s: the oracle Emacs's own defaults,
+on a terminal. Preferences go in the config (§20), as they would go in an
+init file, and `just config-diff` checks a config against the Emacs config
+it was written from. The recorders run `emacs -Q` too, made deterministic
+(no backup files, a fixed `compile-command`, every buffer in text mode
+unless a case names a mode) but otherwise as it comes. noel differs from
+`emacs -Q` where it doesn't have what Emacs has, and in its modes:
 
-| The author's config | noel behavior |
+| `emacs -Q` | noel |
 |---|---|
-| No menu bar, no splash screen | Start in `*scratch*` or the named files. |
-| `use-short-answers t` | Every `yes-or-no-p` question is a single-key `y`/`n`, and `read-multiple-choice` questions take a key too, as killing a modified buffer does (§9.2). |
-| `global-font-lock-mode` | Highlighting is on for every buffer whose language has a grammar. |
-| `show-paren-mode` | Paren matching on (§15.6). `blink-matching-paren nil`: typing a closer doesn't show its opener. |
-| `prefer-coding-system 'utf-8` | UTF-8 is the only encoding (§17.2). |
-| `indent-tabs-mode nil`, `tab-width 4` | Spaces by default. Go and Makefile buffers use tabs, as the author's hook and Makefile mode do. |
-| `require-final-newline nil` | Saving never adds a final newline. |
-| `line-number-mode`, no `column-number-mode`, no `display-time` | The mode line shows `L12`, no column and no clock. |
-| `compilation-ask-about-save nil`, `compilation-read-command nil` | `M-x compile` saves modified buffers without asking and runs `compile-command` without prompting; `C-u M-x compile` prompts. |
-| `compilation-window-height nil` | A `*compilation*` window keeps the size its split gives it. |
-| `fill-column 70`, `sentence-end-double-space nil` | `M-q` fills to column 70; one space after a period ends a sentence. |
-| `make-backup-files nil`, `auto-save-default nil` | No backup files (also a non-goal), and no auto-saving as you type (§17.5). Unlike Emacs, noel still auto-saves modified buffers when it crashes or loses its terminal (§22). |
-| `truncate-lines t`, `word-wrap t` | Long lines are truncated, the window scrolled sideways to point (`hscroll-margin 2`, `hscroll-step 1`); where text continues, as in the echo area, it does after a space. |
-| `scroll-conservatively 20`, `scroll-step 0`, `scroll-preserve-screen-position t`, `next-screen-context-lines 0`, `scroll-error-top-bottom t` | Scroll just enough to keep point visible if that's at most 20 lines, else recenter; `C-v`/`M-v` keep point on its screen row and scroll by a whole window, and move to the buffer's edge before failing. |
-| `split-width-threshold 170`, `split-height-threshold nil` | `display-buffer` splits a window side by side if it's 170 columns wide, and else not below unless it's the only one. |
-| `kill-do-not-save-duplicates t`, `history-length 300`, larger undo limits | A kill equal to the last one isn't added again; histories keep 300 entries. |
-| `revert-without-query '(".")` | `revert-buffer` rereads an unmodified buffer without asking. |
-| `x-select-enable-clipboard t` | Kills are copied to the system clipboard with OSC 52 (§9.4). |
-| `(defalias 'qrr 'query-replace-regexp)` | Built-in command alias `qrr`. |
-| `treesit-auto` | Files open in Emacs's tree-sitter modes, which noel follows (§15). |
-| `go-ts-mode-hook`: tabs 4 wide, `go-ts-mode-indent-offset 4`, goimports before saving | Go indents by a tab; goimports formats Go on save, if installed, quietly (§19). |
-| `protobuf-ts-indent-offset 2` | Protobuf indent 2. |
-| `help-window-select t` | Help commands (`C-h f`, `C-h a`, `C-h l`, ...) select the window they show their help in, which says `Type q to delete help window`. |
-| `tab-always-indent 'complete` | `TAB` indents. On a line it leaves as it was, Emacs would then complete at point, but none of the author's completion functions answers (the only one is for tags tables), so noel indents only. |
-| `uniquify-buffer-name-style 'forward` | Two `main.go`s are `a/main.go` and `b/main.go`. Buffer names complete with `basic`, then `substring`, so `main` finds both. |
-| `comment-empty-lines t` | `comment-region` comments blank lines too. |
-| `find-file-visit-truename t` | Visiting a symbolic link visits the file it points to, keeping the link's name for the buffer. |
-| `confirm-nonexistent-file-or-buffer nil` | `C-x C-f` and `C-x b` take a name that doesn't exist yet without asking. |
-| `compilation-scroll-output 'first-error` | `*compilation*`'s point follows the output until the first error or warning, then stays there. |
-| `ring-bell-function 'ignore` | The bell is silent; what rings it (a failed search, a keyboard macro stopping) works as before. |
-| `vc-follow-symlinks t` | Nothing to follow: noel has no version control, and never asks about symbolic links. |
+| Menu bar, splash screen, `*scratch*` in `lisp-interaction-mode` | None: noel starts in `*scratch*`, in text mode, as it has no Lisp, or the named files. |
+| Classic modes for Python, JavaScript, JSON, TOML, shell scripts and C, and fundamental-mode for protobuf, Terraform, Bazel and justfiles | Emacs's tree-sitter modes, as `treesit-auto` picks them; where Emacs has none, the modes of the packages the author uses (`protobuf-ts-mode`, `terraform-mode`, `bazel-mode`) and noel's own for justfiles (§15). The recorders open files in the same modes (`tests/author.el`). |
+| Backup and lock files | None (§2.2). |
+| Recursive minibuffers, with `enable-recursive-minibuffers` | None: a command can't use the minibuffer while it is active. |
+| `go-ts-mode` leaves a block's statements after its first where they are, as its rules predate the Go grammar's `statement_list` | Indents them a level in, as gofmt does (§15.5). |
 
-Not followed: `enable-recursive-minibuffers t`, as noel has no recursive
-minibuffers.
+So, as in `emacs -Q`: tabs are 8 columns wide and indentation uses them
+(`indent-tabs-mode`), except where a mode says otherwise (Python, Rust and
+YAML use spaces); long lines continue on the next screen line; questions
+that Emacs asks with `yes-or-no-p` want `yes` or `no` typed out;
+`upcase-region` and `downcase-region` ask before they run, being disabled
+commands (§9.2); two `main.go`s are `main.go<a>` and `main.go<b>`;
+saving a text or code buffer adds a final newline
+(`mode-require-final-newline`); and nothing is formatted on saving until
+the config says how (§19).
 
 ## 3. Design principles
 
@@ -421,21 +407,32 @@ pub struct Buffer {
 }
 ```
 
-Buffer names follow the author's `uniquify` style (`forward`). Visiting a
-second `main.go` from another directory names both buffers `dir/main.go`,
-using the shortest directory suffix that tells them apart. Non-file buffers with the same name get `<2>`,
-`<3>`. Killing a file buffer that has unsaved changes asks
-`Buffer main.go modified; kill anyway? (yes, no, save and then kill, ?): `
-in the minibuffer, each answer's key highlighted, as the oracle Emacs's
-`read-multiple-choice` does with `use-short-answers`: `y` kills, `n`
-keeps, `s` saves first; `?` or `C-h` lists the answers in `*Multiple
-Choice Help*`; another key rings the bell, lists them and says `Invalid
-choice`. `RET`, no answer, saves and kills, as `kill-buffer` takes
-anything but yes and no. Without `use-short-answers` it reads the answer
-with completion, in the long form, `(yes/no/save and then kill)`. Before that, a buffer with a running process asks
-`Buffer "*compilation*" has a running process; kill it? (y or n) `; killing
-it sends the process's group `SIGHUP`, and the process's sentinel still
-runs when it ends.
+Buffer names follow `uniquify-buffer-name-style`. With Emacs's
+`post-forward-angle-brackets`, visiting a second `main.go` from another
+directory names both buffers `main.go<dir>`, using the shortest directory
+suffix that tells them apart; `forward` makes them `dir/main.go`, and nil
+leaves the second `main.go<2>`. Non-file buffers with the same name get
+`<2>`, `<3>`. Killing a file buffer that has unsaved changes asks
+`Buffer main.go modified; kill anyway? (yes/no/save and then kill) `,
+reading the answer with completion, as the oracle Emacs's
+`read-multiple-choice` does in its long form; `RET`, no answer, saves and
+kills, as `kill-buffer` takes anything but yes and no. With
+`use-short-answers`, it asks `(yes, no, save and then kill, ?): ` instead,
+each answer's key highlighted: `y` kills, `n` keeps, `s` saves first; `?`
+or `C-h` lists the answers in `*Multiple Choice Help*`; another key rings
+the bell, lists them and says `Invalid choice`. Before that, a buffer with
+a running process asks `Buffer "*compilation*" has a running process;
+kill it? (yes or no) `; killing it sends the process's group `SIGHUP`,
+and the process's sentinel still runs when it ends.
+
+**Disabled commands**: as in `emacs -Q`, `upcase-region` and
+`downcase-region` ask before they run. `*Disabled Command*` shows how the
+command was invoked and the first paragraph of its documentation, and
+`Use this command? (no, yes, SPC (space bar) only once, ! use and enable
+all): ` asks, as novice.el does: `n` or `C-g` runs nothing, `y` enables
+the command for the session, `SPC` runs it once, and `!` enables every
+disabled command for the session. The config's `[disabled-commands]`
+enables or disables commands for good (§20).
 
 Built-in special buffers: `*scratch*` (text mode, since there is no Lisp),
 `*Messages*`, `*Completions*`, `*compilation*`,
@@ -460,9 +457,11 @@ Lookup order for per-buffer settings, highest priority first:
 
 1. Value set in the buffer at runtime (`M-x set-variable`).
 2. Project config.
-3. User config for the language.
-4. User config, global.
-5. Built-in language default.
+3. User config for the language, as a mode hook would set it.
+4. Built-in language default: what the Emacs mode sets locally, which
+   beats an init file's `setq-default`. `require-final-newline` in text
+   and programming modes is `mode-require-final-newline`'s value.
+5. User config, global.
 6. Built-in default.
 
 `C-h v` shows the value, where it came from, and the doc string. Code reads
@@ -478,6 +477,7 @@ The roadmap lists the initial settings. They include `fill-column`,
 `compile-command`, `compilation-read-command`, `compilation-ask-about-save`,
 `compilation-window-height`, `split-height-threshold`,
 `split-width-threshold`, `comment-column`, `show-paren-mode`,
+`mode-require-final-newline`, `uniquify-buffer-name-style`,
 `line-number-mode`, `column-number-mode`, `display-time-mode`,
 `electric-indent-mode`, `large-file-warning-threshold`,
 `frame-background-mode`, `noel-format-timeout`, and
@@ -764,6 +764,12 @@ command, which keeps a counter of its own.
 - **`y-or-n-p`** prompts `... (y or n) `. `y` or `SPC` means yes, `n` or `DEL`
   means no, `C-g` quits, and any other key rings the bell and shows
   `[Please answer y or n]` after the prompt, which stays open.
+- **`yes-or-no-p`**, for the questions Emacs asks with it (reverting,
+  killing a buffer with a process, exiting with modified buffers, ...),
+  prompts `... (yes or no) ` and reads a line: `yes` or `no`, in any case.
+  Another answer rings the bell, says `Please answer yes or no.` for two
+  seconds and asks again. With `use-short-answers` it is a `y-or-n-p`
+  question.
 - **The echo area** shares the bottom line.
   - `message` shows text until the next key.
   - Every message is logged to `*Messages*`, and repeats are collapsed as
@@ -921,7 +927,7 @@ Users can override faces in the config by name (§20).
 
 After each command, if point is outside the window:
 
-- With `scroll-conservatively` above 100 (the author has 9999), scroll by the
+- With `scroll-conservatively` above 100, scroll by the
   smallest number of rows that brings point into view, never recentering.
   Point ends up on the top or bottom row. `scroll-margin` (0) is respected.
 - `C-v`/`M-v` scroll by a window height minus `next-screen-context-lines`
@@ -955,8 +961,8 @@ the buffer, as Emacs 29+'s long-line optimizations do.
 
 ### 13.7 Mode line
 
-The oracle Emacs `-nw` with the author's settings, as recorded by the
-terminal oracle (§24.5):
+The oracle Emacs `-nw`, as recorded by the terminal oracle (§24.5), here
+with `column-number-mode` and `display-time-mode`:
 
 ```
 -UU-:**- F1  notes.txt      All (1,1)      (Text) 6:33PM 0.93 ---------
@@ -1059,7 +1065,7 @@ A language entry holds:
 The table below lists each language with the file-name patterns that select
 it.
 
-Tier 1 comes from the author's config (§2.3). Tier 2 covers Emacs built-in modes the author
+Tier 1 is what the author's Emacs config sets up. Tier 2 covers Emacs built-in modes the author
 gets without configuration and is likely to use. Tier 3, Dockerfile and
 justfile, has no mode in the author's Emacs: noel adds them, following
 Emacs's conventions. Every grammar listed was compiled and test-parsed
@@ -1067,14 +1073,14 @@ against tree-sitter 0.27 (§A).
 
 | Language | Files | Grammar crate | Highlight queries | Indent | Formatter |
 |---|---|---|---|---|---|
-| Go | `*.go` | `tree-sitter-go` 0.25.0 | noel's own | rules, tabs | `goimports` |
+| Go | `*.go` | `tree-sitter-go` 0.25.0 | noel's own | rules, tabs, 8 | none |
 | Go module | `go.mod` | vendored `gomod` | noel's own | generic, tabs | none |
 | TypeScript | `*.ts` | `tree-sitter-typescript` 0.23.2 (`LANGUAGE_TYPESCRIPT`) | noel's own: ECMAScript's, then TypeScript's | rules, 2 | none built in |
 | TSX | `*.tsx` | same (`LANGUAGE_TSX`) | noel's own: ECMAScript's, TypeScript's, then JSX's | same | same |
 | Rust | `*.rs` | `tree-sitter-rust` 0.24.2 | noel's own | rules, 4 | none (optional `rustfmt`) |
 | YAML | `*.yml`, `*.yaml` | `tree-sitter-yaml` 0.7.2 | noel's own | `indent-relative`, as yaml-ts-mode | none |
 | JSON | `*.json` | `tree-sitter-json` 0.24.8 | noel's own | rules, 2 | none |
-| SQL | `*.sql` | vendored `sql` | grammar's `queries/` | generic, 2 | none built in |
+| SQL | `*.sql` | vendored `sql` | grammar's `queries/` | `indent-relative`, as sql-mode | none |
 | Protobuf | `*.proto` | `tree-sitter-proto` 0.6.0 | noel's own | generic, 2 | none |
 | Terraform/HCL | `*.tf`, `*.tfvars`, `*.hcl` | `tree-sitter-hcl` 1.1.0 | **none shipped**; vendor from Helix or write | generic, 2 | none built in |
 | Bazel/Starlark | `BUILD`, `BUILD.bazel`, `WORKSPACE`, `MODULE.bazel`, `*.bzl`, `*.bazel` | `tree-sitter-starlark` 1.3.0 | crate | Python-style cycling, 4 | none built in |
@@ -1084,7 +1090,7 @@ against tree-sitter 0.27 (§A).
 | Markdown | `*.md`, `*.markdown`, `*.mdx` | `tree-sitter-md` 0.5.4, block and inline grammars | noel's own, after markdown-ts-mode (§15.4) | none | none |
 | TOML | `*.toml` | `tree-sitter-toml-ng` 0.7.0 | noel's own | generic, 2 | none |
 | C | `*.c`, `*.h` | `tree-sitter-c` 0.24.2 | noel's own | rules (GNU style), 2 | none |
-| JavaScript | `*.js`, `*.mjs`, `*.cjs` | `tree-sitter-javascript` 0.25.0 | noel's own | rules (shared with TypeScript), 2 | none |
+| JavaScript | `*.js`, `*.mjs`, `*.cjs` | `tree-sitter-javascript` 0.25.0 | noel's own | rules (shared with TypeScript), 4 | none |
 | Diff | `*.diff`, `*.patch` | `tree-sitter-diff` 0.1.0 | crate | none | none |
 | Dockerfile | `Dockerfile`, `Containerfile`, either followed by `.*`, `*.dockerfile`, `*.Dockerfile` | vendored `dockerfile` | grammar's `queries/` | generic, 4 | none |
 | Justfile | `justfile`, `Justfile`, `.justfile`, `*.just`, shebang | vendored `just` | grammar's `queries/just/` | justfile (§15.5), 4 | none |
@@ -1342,14 +1348,13 @@ Indentation strategies, per language:
    Rule tables for Go, Rust, TypeScript/TSX/JavaScript, JSON and C are
    written for noel from each grammar's node types, not translated from
    Emacs (§4), and tuned until the round-trip tests (§24.6) pass. Where
-   the formatters disagree with the author's Emacs modes (JavaScript's
-   offset of 2, where js-mode's `js-indent-level` is 4), the formatters
-   win.
+   the formatters and the Emacs modes disagree on the shape of the code,
+   the formatters win; offsets are the modes' (JavaScript's
+   `js-indent-level` of 4), which a config can change.
 2. **Generic nesting**: indent is the indentation of the line where the
    innermost enclosing bracket node starts, plus `indent-offset`. A line
    that starts with a closing bracket lines up with the opening line. Used
-   for SQL (in `pg_format`'s layout, where sql-mode uses
-   `indent-relative`), Protobuf, HCL, TOML, shell, and as a fallback.
+   for Protobuf, HCL, TOML, shell, and as a fallback.
 3. **Cycling** (Python, Starlark): compute a list of plausible
    columns, best first. For Python-style languages: one level deeper after
    a line ending in `:`, then the previous line's indentation, then each
@@ -1641,8 +1646,7 @@ points at the end of the buffer stay at its end.
 
 ### 17.5 Auto-save
 
-With `auto-save-default`, which is off as in the author's config (§2.3), a
-modified buffer is auto-saved after `auto-save-interval` (300) input events
+With `auto-save-default`, on as in Emacs, a modified buffer is auto-saved after `auto-save-interval` (300) input events
 or `auto-save-timeout` (30 s) idle. Unlike Emacs's default of `#file#` next
 to the file, the copy is written to
 `$XDG_STATE_HOME/noel/auto-save/!path!to!file` (Emacs's `!`-mangled naming),
@@ -1744,25 +1748,27 @@ first.
   goes, and a file name elsewhere.
 
 On exit with running processes, ask
-`Active processes exist; kill them and exit anyway? (y or n)`.
+`Active processes exist; kill them and exit anyway? (yes or no)`.
 
 ## 19. Formatting on save
 
 ```toml
 [language.go.format-on-save]
 command = ["goimports"]                     # stdin → stdout
+quiet = true
 [language.typescript.format-on-save]
 command = ["dprint", "fmt", "--stdin", "{file}"]
 ```
 
 A language's formatter is the project config's, once the project file is
-trusted (§20), else the user config's, else the built-in one from §15.1:
-Go's goimports, which the author's `go-ts-mode-hook` runs before saving,
-the only built-in one. As that hook does, it runs only if installed,
-saying nothing then, and when it fails says just `goimports failed`; the
-steps below are for a formatter a config names.
-Either config turns it off with `format-on-save = false`. Turning it off
-needs no trust.
+trusted (§20), else the user config's. As in `emacs -Q`, which runs
+nothing before saving, there is none built in. The project config turns
+the user's off with `format-on-save = false`, which needs no trust.
+
+With `quiet = true`, a formatter runs as a `before-save-hook` that checks
+`executable-find` first, such as the author's for goimports: only if
+installed, saying nothing then, and when it fails just `goimports
+failed`. The steps below are for one that isn't quiet.
 
 1. When a buffer with a formatter is saved (§17.3 step 3), send its text to
    the command's stdin, in the file's directory. `{file}` expands to the
@@ -1827,7 +1833,11 @@ or directory, goimports`, is shown after `Wrote`.
 [settings]
 fill-column = 76
 tab-width = 4
+indent-tabs-mode = false
+use-short-answers = true
 scroll-conservatively = 9999
+uniquify-buffer-name-style = "forward"
+confirm-nonexistent-file-or-buffer = "nil"   # a symbol: "nil", not false
 frame-background-mode = "dark"     # or "light"; default: detect
 noel-osc52-clipboard = true
 
@@ -1836,6 +1846,16 @@ qrr = "query-replace-regexp"
 
 [keys.global]
 "C-c c" = "compile"
+
+# (put 'upcase-region 'disabled nil)
+[disabled-commands]
+upcase-region = false
+
+# What a mode hook would set.
+[language.go]
+tab-width = 4
+indent-offset = 4
+format-on-save = { command = ["goimports"], quiet = true }
 
 [language.typescript]
 indent-offset = 2
@@ -1847,8 +1867,15 @@ command = ["pg_format", "-s2", "-g", "-u1", "-"]
 font-lock-comment-face = { fg = "chocolate1" }
 ```
 
-The author's Emacs settings are built-in defaults (§2.3), so their config
-file can start empty.
+The built-in defaults are `emacs -Q`'s (§2.3), so a config holds what an
+init file would change: `setq-default`s in `[settings]`, mode hooks'
+settings in `[language.NAME]`, which beat the mode's own as a hook's do,
+and `defalias`es in `[aliases]`. A setting whose Emacs value is nil and
+whose noel kind is a number takes the number its doc string names for
+nil (`split-height-threshold = 65535`). `just config-diff` compares the
+config with an Emacs config, `~/.emacs.d` or `$EMACS_DIR`, loaded in batch:
+it lists every setting, language setting, disabled command or alias the
+two give different values (`noel --print-settings` prints noel's side).
 
 ## 21. Event loop and threads
 
@@ -1966,7 +1993,7 @@ C-k C-k C-y C-y
 ```
 
 - `just oracle` runs each case in `emacs -Q --batch` with
-  `harness.el`. The harness applies the author's settings (`tests/author.el`), queues
+  `harness.el`. The harness makes `emacs -Q` deterministic (§2.3), queues
   the keys in `unread-command-events`, and enters `recursive-edit`, so
   Emacs's real command loop runs the keys (undo boundaries, `last-command`,
   amalgamation). Once the queue is empty, a `post-command-hook` dumps the
@@ -1978,10 +2005,13 @@ C-k C-k C-y C-y
   - Batch Emacs has no real window, so window and scrolling commands can't
     be tested here; use §24.5.
   - Prompts must be answered within the key sequence.
-  - Emacs `-Q` doesn't have the author's language modes, so a case that
-    needs one names it (`--- mode go-mode`), and the harness loads it from
-    `~/.emacs.d/lisp` and applies the author's hooks for it. Indentation is
-    also checked against the formatters (§24.6).
+  - Every buffer is in text mode unless a case names a mode
+    (`--- mode go-ts-mode`), which the harness turns on as `tests/author.el`
+    has it, loading the author's packages from `~/.emacs.d` for the
+    languages Emacs has no mode for. Indentation is also checked against
+    the formatters (§24.6).
+  - Cases can't change settings, so they check `emacs -Q`'s behavior;
+    headless tests set others with `Harness::set`.
 
 ### 24.5 Emacs terminal oracle
 

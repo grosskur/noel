@@ -1,10 +1,10 @@
 {
   "buffer": "t.txt",
-  "text": "a  = 1\nbb = 2\n",
+  "text": "a\t= 1\nbb\t= 2\n",
   "point": 1,
-  "mark": 15,
-  "mark_active": true,
-  "modified": false,
+  "mark": 14,
+  "mark_active": false,
+  "modified": true,
   "kill_ring": [],
   "message": null,
   "buffers": [

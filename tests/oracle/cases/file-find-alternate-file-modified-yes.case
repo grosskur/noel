@@ -1,8 +1,8 @@
-# C-x C-v of a modified buffer: after y, the oracle Emacs asks again from
-# kill-buffer; y replaces the buffer
+# C-x C-v of a modified buffer: after yes, the oracle Emacs asks again from
+# kill-buffer; yes replaces the buffer
 --- file t.txt
 <point>one
 --- file other.txt
 other
 --- keys
-x C-x C-v C-k other.txt RET y y
+x C-x C-v C-k other.txt RET yes RET yes RET

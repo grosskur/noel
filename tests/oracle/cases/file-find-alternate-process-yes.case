@@ -1,7 +1,7 @@
-# C-x C-v from a buffer with a running process, answered y
+# C-x C-v from a buffer with a running process, answered yes
 --- file t.txt
 alpha
 --- file u.txt
 beta
 --- keys
-M-& sleep SPC 10 RET C-x o C-x C-v u.txt RET y
+M-& sleep SPC 10 RET C-x o C-x C-v u.txt RET yes RET

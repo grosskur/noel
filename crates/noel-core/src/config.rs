@@ -203,6 +203,31 @@ pub fn apply_config(ed: &mut Editor, text: &str, path: &Path) -> Vec<String> {
                     }
                 }
             }
+            "disabled-commands" => {
+                // `(put 'upcase-region 'disabled nil)`.
+                let Some(t) = v.as_table() else { continue };
+                for (name, disabled) in t {
+                    let Some(disabled) = disabled.as_bool() else {
+                        warnings.push(format!(
+                            "[disabled-commands]: ‘{name}’ must be true or false"
+                        ));
+                        continue;
+                    };
+                    match ed.commands.lookup(name) {
+                        Some(id) => {
+                            let name = ed.commands.get(id).name;
+                            if disabled {
+                                ed.disabled_commands.insert(name);
+                            } else {
+                                ed.disabled_commands.remove(name);
+                            }
+                        }
+                        None => {
+                            warnings.push(format!("[disabled-commands]: unknown command ‘{name}’"))
+                        }
+                    }
+                }
+            }
             "faces" => {
                 let Some(t) = v.as_table() else { continue };
                 for (name, spec) in t {
@@ -227,6 +252,43 @@ pub fn load_user_config(ed: &mut Editor) -> Vec<String> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
         Err(e) => vec![format!("{}: {e}", path.display())],
     }
+}
+
+/// What the settings are, for `noel --print-settings`, as tab-separated
+/// lines an Emacs can check (`just config-diff`): each setting's value
+/// outside any buffer, `NAME\tVALUE`; each language's indentation,
+/// `LANG:NAME\tVALUE`; whether each command `emacs -Q` disables still is,
+/// `disabled:COMMAND\tt` or `nil`; and the config's aliases,
+/// `alias:NAME\tCOMMAND`. Values are printed as Emacs prints them.
+pub fn settings_report(ed: &Editor) -> String {
+    use crate::settings::{SettingId, Value};
+    let mut out = String::new();
+    for &id in SettingId::ALL {
+        out.push_str(&format!("{}\t{}\n", id.name(), ed.setting_value(id, None)));
+    }
+    for l in noel_syntax::LANGUAGES {
+        for id in [
+            SettingId::TabWidth,
+            SettingId::IndentTabsMode,
+            SettingId::IndentOffset,
+        ] {
+            let v: &Value = ed.settings.lookup(id, None, Some(l.name)).0;
+            out.push_str(&format!("{}:{}\t{v}\n", l.name, id.name()));
+        }
+    }
+    for name in crate::commands::novice::DISABLED {
+        let on = ed.disabled_commands.contains(name);
+        out.push_str(&format!(
+            "disabled:{name}\t{}\n",
+            if on { "t" } else { "nil" }
+        ));
+    }
+    let mut aliases: Vec<_> = ed.commands.aliases.iter().collect();
+    aliases.sort();
+    for (alias, &id) in aliases {
+        out.push_str(&format!("alias:{alias}\t{}\n", ed.commands.get(id).name));
+    }
+    out
 }
 
 /// Shows warnings in `*Warnings*`, as Emacs's `display-warning` does.
@@ -275,6 +337,9 @@ tab-width = 8
 
 [faces]
 region = { bg = "dark slate blue" }
+
+[disabled-commands]
+upcase-region = false
 "#,
             Path::new("config.toml"),
         );
@@ -286,5 +351,7 @@ region = { bg = "dark slate blue" }
         assert!(w.iter().any(|m| m.contains("no-such-command")));
         assert!(w.iter().any(|m| m.contains("tab-width")));
         assert_eq!(h.ed.faces.face("region").bg, Some((72, 61, 139)));
+        assert!(!h.ed.disabled_commands.contains("upcase-region"));
+        assert!(h.ed.disabled_commands.contains("downcase-region"));
     }
 }

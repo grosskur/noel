@@ -1,0 +1,5 @@
+# n at the disabled-command question runs nothing
+--- file t.txt
+<point>abc def
+--- keys
+C-x h C-x C-u n

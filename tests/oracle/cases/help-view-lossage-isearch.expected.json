@@ -1,12 +1,12 @@
 {
   "buffer": "*Help*",
-  "text": " C-s                    ;; isearch-forward\n d                      ;; isearch-printing-char\n e                      ;; isearch-printing-char\n RET                    ;; isearch-exit\n C-h l                  ;; view-lossage\n",
-  "point": 221,
+  "text": " C-s\t\t\t;; isearch-forward\n d\t\t\t;; isearch-printing-char\n e\t\t\t;; isearch-printing-char\n RET\t\t\t;; isearch-exit\n C-h l\t\t\t;; view-lossage\n",
+  "point": 134,
   "mark": null,
   "mark_active": false,
   "modified": false,
   "kill_ring": [],
-  "message": "Type q to delete help window, C-v to scroll help.",
+  "message": null,
   "buffers": [
     "*Help*",
     "t.txt",

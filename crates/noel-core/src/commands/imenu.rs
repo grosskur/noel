@@ -317,7 +317,7 @@ mod tests {
         let mut text = std::fs::read_to_string(&path).unwrap();
         text.push_str("f2() { :; }\n");
         std::fs::write(&path, text).unwrap();
-        h.type_keys("M-x revert-buffer RET y M-< M-g i f2 RET");
+        h.type_keys("M-x revert-buffer RET yes RET M-< M-g i f2 RET");
         assert_eq!(h.point(), h.text().find("f2()").unwrap());
         assert!(h.ed.cur().imenu.is_some());
     }

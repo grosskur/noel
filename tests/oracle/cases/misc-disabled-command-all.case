@@ -1,0 +1,5 @@
+# ! at the disabled-command question enables every disabled command
+--- file t.txt
+<point>abc def
+--- keys
+C-x h C-x C-u ! C-x h C-x C-l

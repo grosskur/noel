@@ -1,12 +1,12 @@
 {
   "buffer": "*Help*",
-  "text": " M-%                    ;; query-replace\n a                      ;; self-insert-command\n RET                    ;; exit-minibuffer\n b                      ;; self-insert-command\n RET                    ;; exit-minibuffer\n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n q C-h l ;; view-lossage\n",
-  "point": 306,
+  "text": " M-%\t\t\t;; query-replace\n a\t\t\t;; self-insert-command\n RET\t\t\t;; exit-minibuffer\n b\t\t\t;; self-insert-command\n RET\t\t\t;; exit-minibuffer\n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n n q C-h l ;; view-lossage\n",
+  "point": 217,
   "mark": null,
   "mark_active": false,
   "modified": false,
   "kill_ring": [],
-  "message": "Type q to delete help window, C-v to scroll help.",
+  "message": null,
   "buffers": [
     "*Help*",
     "t.txt",

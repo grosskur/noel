@@ -1,8 +1,8 @@
 {
   "buffer": "t.txt",
-  "text": "a   x 1\nbbb X 2\n",
+  "text": "a\tx 1\nbbb\tX 2\n",
   "point": 1,
-  "mark": 17,
+  "mark": 15,
   "mark_active": false,
   "modified": true,
   "kill_ring": [],

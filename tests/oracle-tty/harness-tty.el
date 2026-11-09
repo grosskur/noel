@@ -5,10 +5,10 @@
 ;;   emacs -nw -Q -l harness-tty.el
 ;;
 ;; in a pseudo-terminal whose current directory and $HOME are the case's
-;; temporary directory, so file prompts show "~/".  This file applies the
-;; author's init.el settings that noel takes as its defaults (design
-;; §2.3), visits the case's first file, and tells the runner each time
-;; Emacs is idle, so it knows when redisplay has finished.
+;; temporary directory, so file prompts show "~/".  This file makes
+;; `emacs -Q', whose defaults are noel's (design §2.3), deterministic,
+;; visits the case's first file, and tells the runner each time Emacs is
+;; idle, so it knows when redisplay has finished.
 ;;
 ;; Environment variables set by the runner:
 ;;   NOEL_ORACLE_FILE   the file to visit, relative to the case directory
@@ -25,65 +25,45 @@
 
 (load (expand-file-name "../author.el" (file-name-directory load-file-name)) nil t)
 
-;; Redefining `yes-or-no-p' below would otherwise compile a native-code
-;; trampoline into ~/.emacs.d/eln-cache, i.e. into the case directory.
+;; Nothing compiled into ~/.emacs.d/eln-cache, i.e. into the case
+;; directory.
 (setq native-comp-enable-subr-trampolines nil
       native-comp-jit-compilation nil)
-;; No "Mail" indicator in the mode line.
-(setq display-time-mail-file 'none)
-;; Show the load average even when it is below 0.1, so the mode line
-;; always has the same fields.  The oracle masks the time and load.
-(setq display-time-load-average-threshold 0)
+;; If a case turns on display-time-mode: no "Mail" indicator, and the
+;; load average even when it is below 0.1, so the mode line always has
+;; the same fields.  The oracle masks the time and load.
+(setq display-time-mail-file 'none
+      display-time-load-average-threshold 0
+      display-time-default-load-average 0)
 
-;;; The author's settings (design §2.3).
+;;; `emacs -Q', made deterministic for recording (design §2.3).
 
+;; noel has no startup screen, no Lisp and so no lisp-interaction-mode
+;; *scratch*, and no menu bar.
 (setq inhibit-startup-screen t
       initial-scratch-message nil)
 (menu-bar-mode -1)
 (prefer-coding-system 'utf-8)
+;; Every buffer is in text mode, unless the case names a mode.
 (setq auto-mode-alist '(("" . text-mode))
       interpreter-mode-alist nil
       magic-mode-alist nil
       magic-fallback-mode-alist nil)
-;; New buffers that aren't files are in fundamental-mode, as in the
-;; author's Emacs, whose old default-major-mode setting is gone.
 (setq initial-major-mode 'text-mode)
 (with-current-buffer "*scratch*"
   (text-mode))
-(setq display-time-default-load-average 0)
-(display-time-mode 1)
-(column-number-mode 1)
-(line-number-mode 1)
-(setq scroll-conservatively 9999
-      scroll-step 1
-      scroll-preserve-screen-position t)
-(setq-default indent-tabs-mode nil
-              tab-width 4
-              fill-column 76)
+;; noel never writes backup or lock files (design §2.2).
 (setq make-backup-files nil
-      create-lockfiles nil
-      auto-save-default nil)
-(fset 'yes-or-no-p 'y-or-n-p)
-(defalias 'qrr 'query-replace-regexp)
-(setq compilation-ask-about-save nil
-      compilation-read-command nil
-      compilation-window-height 15
-      ;; As in tests/oracle/harness.el: as on a machine with 4 processors.
+      create-lockfiles nil)
+(setq ;; As in tests/oracle/harness.el: as on a machine with 4 processors.
       compile-command (format "make -k -j%d " (ceiling 4 1.5)))
-;; Without trampolines, natively compiled callers of `yes-or-no-p' would
-;; miss the `fset' above; this makes them ask y/n as well.
-(setq use-short-answers t)
+;; A steady cursor, no mouse, and the dark background noel's tests
+;; assume.
 (blink-cursor-mode 0)
-(transient-mark-mode 1)
-(setq require-final-newline nil
-      mode-require-final-newline nil
-      next-line-add-newlines nil)
 (when (bound-and-true-p xterm-mouse-mode)
   (xterm-mouse-mode -1))
 (setq frame-background-mode 'dark)
 (mapc #'frame-set-background-mode (frame-list))
-;; The author's current config, over the settings above.
-(author-settings)
 
 ;;; Visit the case's file.
 

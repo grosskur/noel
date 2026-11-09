@@ -683,7 +683,7 @@ fn same_buffer_confirm(ed: &mut Editor, action: &str) -> CmdResult {
         action.to_lowercase()
     );
     let prompt = format!("A command is running in the default buffer.  {action}? ");
-    if ed.y_or_n_p_with_help(&prompt, &help)? {
+    if ed.yes_or_no_p_with_help(&prompt, &help)? {
         Ok(())
     } else {
         Err(CmdError::user("Shell command in progress"))

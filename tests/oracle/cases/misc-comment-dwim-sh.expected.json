@@ -1,7 +1,7 @@
 {
   "buffer": "x.sh",
-  "text": "echo hi                         # \n",
-  "point": 35,
+  "text": "echo hi\t\t\t\t# \n",
+  "point": 14,
   "mark": null,
   "mark_active": false,
   "modified": true,

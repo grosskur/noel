@@ -20,9 +20,9 @@ line 19
 line 20
 line 21
 line 22
--UU-:--- F1  long.txt       Top L1     (Text) ----------------------------------
-
---- cursor 0 0
+-UU-:--- F1  long.txt       Top L3     (Text) ----------------------------------
+Beginning of buffer
+--- cursor 0 2
 --- attrs
 22 0-12 fg=7 bg=236
 22 13-24 fg=7 bg=236 bold

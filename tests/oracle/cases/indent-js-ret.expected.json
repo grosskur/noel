@@ -1,7 +1,7 @@
 {
   "buffer": "a.js",
-  "text": "function f(x) {\n    if (x) {\n        return 1;\n    }\n}\n",
-  "point": 53,
+  "text": "function f(x) {\n    if (x) {\n\treturn 1;\n    }\n}\n",
+  "point": 46,
   "mark": null,
   "mark_active": false,
   "modified": true,

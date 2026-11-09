@@ -1,0 +1,5 @@
+# Another key at the disabled-command question rings the bell and asks again
+--- file t.txt
+<point>abc def
+--- keys
+C-x h C-x C-u z

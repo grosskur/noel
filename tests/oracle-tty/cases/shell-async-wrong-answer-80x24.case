@@ -1,0 +1,7 @@
+# An answer other than yes or no to M-&'s question about the running
+# command rings the bell, says so, and asks again.
+--- file t.txt
+abc
+--- keys
+M-& sleep SPC 10 RET M-& sleep SPC 10 RET maybe RET
+--- size 80x24

@@ -1,6 +1,6 @@
 {
   "buffer": "t.txt",
-  "text": "a\nx\t\ty\nend\n",
+  "text": "a\nx\ty\nend\n",
   "point": 4,
   "mark": null,
   "mark_active": false,

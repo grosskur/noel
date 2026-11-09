@@ -1,12 +1,12 @@
 {
   "buffer": "*Help*",
-  "text": " a                      ;; self-insert-command\n C-x b                  ;; switch-to-buffer\n RET                    ;; minibuffer-completion-exit\n M-x                    ;; execute-extended-command\n f                      ;; self-insert-command\n o                      ;; self-insert-command\n r                      ;; self-insert-command\n w                      ;; self-insert-command\n a                      ;; self-insert-command\n r                      ;; self-insert-command\n d                      ;; self-insert-command\n -                      ;; self-insert-command\n c                      ;; self-insert-command\n h                      ;; self-insert-command\n a                      ;; self-insert-command\n r                      ;; self-insert-command\n RET                    ;; minibuffer-complete-and-exit\n C-u                    ;; universal-argument\n 1                      ;; digit-argument\n 2                      ;; digit-argument\n C-f                    ;; forward-char\n C-x C-x                ;; exchange-point-and-mark\n C-g                    ;; keyboard-quit\n M-%                    ;; query-replace\n a                      ;; self-insert-command\n RET                    ;; exit-minibuffer\n b                      ;; self-insert-command\n RET                    ;; exit-minibuffer\n q                      ;; self-insert-command\n C-h l                  ;; view-lossage\n",
-  "point": 1387,
+  "text": " a\t\t\t;; self-insert-command\n C-x b\t\t\t;; switch-to-buffer\n RET\t\t\t;; minibuffer-complete-and-exit\n M-x\t\t\t;; execute-extended-command\n f\t\t\t;; self-insert-command\n o\t\t\t;; self-insert-command\n r\t\t\t;; self-insert-command\n w\t\t\t;; self-insert-command\n a\t\t\t;; self-insert-command\n r\t\t\t;; self-insert-command\n d\t\t\t;; self-insert-command\n -\t\t\t;; self-insert-command\n c\t\t\t;; self-insert-command\n h\t\t\t;; self-insert-command\n a\t\t\t;; self-insert-command\n r\t\t\t;; self-insert-command\n RET\t\t\t;; minibuffer-complete-and-exit\n C-u\t\t\t;; universal-argument\n 1\t\t\t;; digit-argument\n 2\t\t\t;; digit-argument\n C-f\t\t\t;; forward-char\n C-x C-x\t\t;; exchange-point-and-mark\n C-g\t\t\t;; keyboard-quit\n M-%\t\t\t;; query-replace\n a\t\t\t;; self-insert-command\n RET\t\t\t;; exit-minibuffer\n b\t\t\t;; self-insert-command\n RET\t\t\t;; exit-minibuffer\n q\t\t\t;; self-insert-command\n C-h l\t\t\t;; view-lossage\n",
+  "point": 850,
   "mark": null,
   "mark_active": false,
   "modified": false,
   "kill_ring": [],
-  "message": "Type q to delete help window, C-v to scroll help.",
+  "message": null,
   "buffers": [
     "*Help*",
     "*scratch*",

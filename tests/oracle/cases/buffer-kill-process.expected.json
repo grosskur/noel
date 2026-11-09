@@ -17,7 +17,7 @@
     "t.txt": "alpha\n"
   },
   "minibuffer": {
-    "prompt": "Buffer \"*Async Shell Command*\" has a running process; kill it? (y or n) ",
+    "prompt": "Buffer \"*Async Shell Command*\" has a running process; kill it? (yes or no) ",
     "contents": "",
     "point": 1
   }

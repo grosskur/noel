@@ -87,6 +87,31 @@ oracle pattern="*": _oracle-emacs _emacs-grammars
     fi
     echo "Recorded ${#cases[@]} oracle cases"
 
+# Check the noel config against the Emacs config it was written from
+# (~/.emacs.d, or EMACS_DIR): lists each setting, language setting,
+# disabled command or alias the two give different values. Emacs loads
+# its config in batch, as tests/config-diff.el says.
+config-diff:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    dir=${EMACS_DIR:-$HOME/.emacs.d}
+    repo=$PWD
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    cargo run -q -p noel -- --print-settings > "$tmp/noel.tsv"
+    load=()
+    for f in early-init.el init.el; do
+        [ -f "$dir/$f" ] && load+=(-l "$dir/$f")
+    done
+    (cd "$tmp" && NOEL_SETTINGS="$tmp/noel.tsv" \
+        /opt/bin/emacs --batch "${load[@]}" -l "$repo/tests/config-diff.el" \
+        </dev/null 2>/dev/null) > "$tmp/emacs.tsv"
+    awk -F'\t' 'NR == FNR { emacs[$1] = $2; next }
+        ($1 in emacs) && emacs[$1] != $2 {
+            printf "%s: noel %s, Emacs %s\n", $1, $2, emacs[$1]; n++ }
+        END { if (n) exit 1; print "The noel config matches the Emacs config." }' \
+        "$tmp/emacs.tsv" "$tmp/noel.tsv"
+
 # Record the oracle Emacs's regexp matches for the search corpus (design §8.6).
 regex-oracle: _oracle-emacs
     #!/usr/bin/env bash

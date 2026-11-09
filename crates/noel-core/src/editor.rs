@@ -17,7 +17,7 @@ use crate::key::{Key, KeyCode, KeySeq, Mods, describe_keys};
 use crate::keymap::{KeymapId, Keymaps, Lookup};
 use crate::killring::KillRing;
 use crate::minibuffer::{Histories, MiniState};
-use crate::settings::{FromValue, Setting, SettingId, Settings, Value, s};
+use crate::settings::{FromValue, Setting, SettingId, Settings, Source, Value, s};
 use crate::window::{MinSize, Window, WindowId, WindowTree};
 
 /// Where noel keeps state and finds its config.
@@ -204,6 +204,10 @@ pub struct Editor {
     pub last_input: Option<Input>,
     /// Input pushed back to be read again (`unread-command-events`).
     pub unread: VecDeque<Input>,
+    /// Commands that ask before they run (their `disabled` property), and
+    /// whether they do (`disabled-command-function`; `!` turns it off).
+    pub disabled_commands: std::collections::HashSet<&'static str>,
+    pub disabled_command_function: bool,
     /// The current command's keys were found by removing Shift.
     pub shift_translated: bool,
     /// Deactivate the mark after this command (`deactivate-mark`).
@@ -406,6 +410,8 @@ impl Editor {
             prefix_keys: KeySeq::new(),
             last_input: None,
             unread: VecDeque::new(),
+            disabled_commands: crate::commands::novice::DISABLED.iter().copied().collect(),
+            disabled_command_function: true,
             shift_translated: false,
             deactivate_mark: false,
             transient_map: None,
@@ -773,7 +779,16 @@ impl Editor {
         let buf = b.and_then(|b| self.buffers.get(b));
         let local = buf.map(|b| &b.local);
         let lang = buf.and_then(|b| b.mode.lang()).map(|l| l.info().name);
-        self.settings.lookup(id, local, lang).0
+        let (v, src) = self.settings.lookup(id, local, lang);
+        // Text and programming modes set `require-final-newline` locally
+        // from `mode-require-final-newline`, over the init file's.
+        if id == SettingId::RequireFinalNewline
+            && matches!(src, Source::Default | Source::UserConfig)
+            && buf.is_some_and(|b| b.mode.requires_final_newline())
+        {
+            return self.setting_value(SettingId::ModeRequireFinalNewline, None);
+        }
+        v
     }
 
     /// Sets a setting the way `M-x set-variable` does: per-buffer settings
@@ -1177,6 +1192,23 @@ impl Editor {
                     return Err(ReadEnd::Closed);
                 }
             }
+        }
+    }
+
+    /// `sleep-for`: shows the screen and waits, until input arrives, which
+    /// is kept to be read next.
+    pub fn sleep_for(&mut self, d: Duration) {
+        if self.kmacro.depth > 0 || !self.unread.is_empty() {
+            return;
+        }
+        if self.needs_redisplay || self.full_redraw {
+            self.redisplay();
+        }
+        // Input that has run out is left for the next read to find.
+        if let Poll::Event(e) = self.frontend.poll(Some(Instant::now() + d))
+            && let Some(i) = self.handle_event(e)
+        {
+            self.unread.push_back(i);
         }
     }
 
@@ -1595,7 +1627,7 @@ impl Editor {
         // A command run inside another's minibuffer is recorded apart.
         let recorded = std::mem::replace(&mut self.command_recorded, false);
         let to_record = self.command_to_record.take();
-        let result = self.call_command(name, run, flags, arg);
+        let result = self.command_execute(name, run, flags, arg, false);
         // Even if it then failed: its arguments were read.
         self.commit_command_history();
         self.command_to_record = to_record;
@@ -1620,6 +1652,23 @@ impl Editor {
                 self.last_repeatable = Some((id, arg, self.last_input.clone()));
             }
         }
+    }
+
+    /// `command-execute`: calls a command, unless it is disabled, which
+    /// asks first (`disabled-command-function`). `by_name` says `M-x` ran
+    /// it, which the question says.
+    pub fn command_execute(
+        &mut self,
+        name: &'static str,
+        run: crate::command::CommandFn,
+        flags: CmdFlags,
+        arg: PrefixArg,
+        by_name: bool,
+    ) -> CmdResult {
+        if self.disabled_command_function && self.disabled_commands.contains(name) {
+            return crate::commands::novice::disabled_command(self, name, run, flags, arg, by_name);
+        }
+        self.call_command(name, run, flags, arg)
     }
 
     /// Calls a command function inside `catch_unwind` (design §22).

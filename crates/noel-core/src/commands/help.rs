@@ -629,6 +629,26 @@ fn lossage_help(ed: &Editor) -> String {
             lines[i] = line;
         }
     }
+    // `indent-to` pads with tabs where `indent-tabs-mode` has it.
+    let tabs =
+        ed.setting_value(SettingId::IndentTabsMode, None) == &crate::settings::Value::Bool(true);
+    let tw = match ed.setting_value(SettingId::TabWidth, None) {
+        crate::settings::Value::Int(n) => *n as usize,
+        _ => 8,
+    };
+    if tabs {
+        use unicode_width::UnicodeWidthStr;
+        for line in &mut lines {
+            if let Some((col, _, keys)) = comment_columns(line)
+                && !keys.is_empty()
+            {
+                let comment = &line[line.find(";; ").unwrap_or(0)..];
+                let pad =
+                    crate::commands::edit::indent_string_with(keys.width(), col as usize, true, tw);
+                *line = format!("{keys}{pad}{comment}");
+            }
+        }
+    }
     lines.concat()
 }
 
@@ -923,7 +943,9 @@ mod tests {
     // Emacs's: these check it.
     #[test]
     fn describe_char_and_symbol() {
-        let mut h = Harness::new().file("t.txt", "é\n");
+        let mut h = Harness::new()
+            .set("help-window-select", "t")
+            .file("t.txt", "é\n");
         h.type_keys("C-u C-x =");
         let text = h.text();
         for line in [
@@ -962,7 +984,9 @@ mod tests {
     fn g_after_c_h_k_looks_the_key_up_again() {
         // In a diff, `o` inserts itself, and once it is read-only, goes to
         // the hunk's source.
-        let mut h = Harness::new().file("p.diff", "@@ -1 +1 @@\n-a\n+b\n");
+        let mut h = Harness::new()
+            .set("help-window-select", "t")
+            .file("p.diff", "@@ -1 +1 @@\n-a\n+b\n");
         h.type_keys("C-h k o C-x o C-x C-q C-x o");
         assert!(
             h.text()
@@ -980,15 +1004,14 @@ mod tests {
 
     #[test]
     fn view_lossage_made_again_has_the_keys_since() {
-        let mut h = Harness::new().file("t.txt", "abc\n");
+        let mut h = Harness::new()
+            .set("help-window-select", "t")
+            .file("t.txt", "abc\n");
         h.type_keys("x C-h l g");
         let text = h.text();
+        assert!(text.ends_with(" g\t\t\t;; revert-buffer\n"), "{text}");
         assert!(
-            text.ends_with(" g                      ;; revert-buffer\n"),
-            "{text}"
-        );
-        assert!(
-            text.starts_with(" x                      ;; self-insert-command\n"),
+            text.starts_with(" x\t\t\t;; self-insert-command\n"),
             "{text}"
         );
     }
@@ -997,7 +1020,9 @@ mod tests {
     // `g` asks and says nothing (help-revert*); these check the text.
     #[test]
     fn g_makes_the_help_again_where_point_was() {
-        let mut h = Harness::new().file("t.txt", "abc\n");
+        let mut h = Harness::new()
+            .set("help-window-select", "t")
+            .file("t.txt", "abc\n");
         h.type_keys("C-h v fill-column RET C-x o C-u 40 C-x f C-x o");
         let before = h.text();
         assert!(!before.contains("is 40"), "{before}");

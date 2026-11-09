@@ -17,7 +17,7 @@
     "t.txt": "abc\n"
   },
   "minibuffer": {
-    "prompt": "A command is running in the default buffer.  Use a new buffer? (y, n or C-h) ",
+    "prompt": "A command is running in the default buffer.  Use a new buffer? (yes or no) ",
     "contents": "",
     "point": 1
   }

@@ -1,5 +1,0 @@
-# C-h in the question shows its help and asks again
---- file t.txt
-abc
---- keys
-M-& sleep SPC 10 RET M-& sleep SPC 10 RET C-h

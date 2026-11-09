@@ -1,4 +1,4 @@
-# M-& while a command runs asks whether to use a new buffer, offering C-h
+# M-& while a command runs asks whether to use a new buffer
 --- file t.txt
 abc
 --- keys

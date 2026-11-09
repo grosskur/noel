@@ -1,0 +1,5 @@
+# y at the disabled-command question enables it, so it asks no more
+--- file t.txt
+<point>abc def
+--- keys
+C-x h C-x C-u y M-< x C-x h C-x C-u

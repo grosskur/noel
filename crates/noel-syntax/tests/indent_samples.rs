@@ -29,12 +29,20 @@ fn samples_reindent_unchanged() {
         };
         // A tab-indented language must come out the same whatever the
         // tab width.
-        let widths: &[usize] = if lang.info().tabs { &[8, 4] } else { &[8] };
+        let widths: &[usize] = if lang.info().tabs == Some(true) {
+            &[8, 4]
+        } else {
+            &[8]
+        };
         for &tw in widths {
             let mut opts = IndentOptions::new(lang, tw);
-            // A level is a tab, as the author's go-ts-mode-hook has it.
-            if lang.info().tabs {
+            // A level is a tab, as gofmt has it.
+            if lang.info().tabs == Some(true) {
                 opts.offset = tw;
+            }
+            // dprint's offset, which js-ts-mode's 4 isn't.
+            if lang == noel_syntax::Lang::JavaScript {
+                opts.offset = 2;
             }
             let r = common::reindent(lang, &src, &opts);
             checked += r.lines;

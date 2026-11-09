@@ -111,7 +111,7 @@ contains the directory are counted in the text after the substitution.
 | `mark_active` | Whether the region is active, after the command loop's own deactivation following the last command. |
 | `modified` | `buffer-modified-p`. |
 | `kill_ring` | Kill ring entries, newest first, without text properties. |
-| `message` | What the echo area shows after the last command, or `null`. Messages that Emacs takes down after a timeout, like `[Sole completion]`, are recorded as shown. While the minibuffer is active, messages appear in brackets after its contents and are recorded that way. Errors appear as Emacs shows them: `End of buffer`, `Buffer is read-only: #<buffer t.txt>`, `After 0 kbd macro iterations: End of buffer`. A `y-or-n-p` answer is echoed as the prompt followed by the key. |
+| `message` | What the echo area shows after the last command, or `null`. Messages that Emacs takes down after a timeout, like `[Sole completion]`, are recorded as shown. While the minibuffer is active, messages appear in brackets after its contents and are recorded that way. Errors appear as Emacs shows them: `End of buffer`, `Buffer is read-only: #<buffer t.txt>`, `After 0 kbd macro iterations: End of buffer`. A `y-or-n-p` answer is echoed as the prompt followed by the key; a `yes-or-no-p` answer isn't. |
 | `buffers` | `buffer-list` order (most recently selected first), leaving out internal buffers whose names start with a space. |
 | `files` | Every regular file in the case directory afterwards, by relative path. |
 | `minibuffer` | If the keys end inside the minibuffer: its `prompt`, `contents`, and `point` (1-based, within the contents). |
@@ -119,16 +119,20 @@ contains the directory are counted in the text after the substitution.
 
 ## The Emacs the cases run in
 
-`emacs -Q`, plus the settings that noel uses as defaults (design §2.3):
-every buffer in `text-mode`, `indent-tabs-mode nil`, `tab-width 4`,
-`fill-column 76`, no final newline added on save, no backup, lock or
-auto-save files, `yes-or-no-p` answered with `y`/`n`, `transient-mark-mode`,
-`kill-ring-max 120`, `column-number-mode`, no menu bar, `upcase-region` and
-`downcase-region` enabled, no clipboard. The list of known projects starts
-empty and is kept in a temporary file, not `~/.emacs.d/projects`, as noel
-keeps it only for the session. Everything else is the oracle Emacs's
-default, including `electric-indent-mode` (so `RET` indents in text mode)
-and `completion-styles` `basic`, `partial-completion` and `emacs22`.
+`emacs -Q`, whose defaults are noel's (design §2.3), made deterministic:
+every buffer in `text-mode` unless the case names a mode, no backup or
+lock files, no menu bar, no clipboard, `compile-command` as on a machine
+with 4 processors, and `transient-mark-mode` on, as in an interactive
+`emacs -Q` (batch Emacs starts with it off). The list of known projects
+starts empty and is kept in a temporary file, not `~/.emacs.d/projects`,
+as noel keeps it only for the session. Everything else is the oracle
+Emacs's default: `indent-tabs-mode` on with `tab-width` 8, `fill-column`
+70, a final newline added when saving in text mode, questions answered
+with `yes`/`no` where Emacs asks with `yes-or-no-p`, `upcase-region` and
+`downcase-region` disabled, `electric-indent-mode` (so `RET` indents in
+text mode), and `completion-styles` `basic`, `partial-completion` and
+`emacs22`. Cases can't change settings; headless tests cover other values
+(`Harness::set`).
 
 The case directory is a fresh directory under `/tmp`, and is the default
 directory of every buffer. The frame is laid out like an 80x24 terminal: a
@@ -150,7 +154,10 @@ difference. Each workaround below was checked by running the cases in a
 real `emacs -nw` in a pseudo-terminal and comparing.
 
 - The minibuffer: batch `read-from-minibuffer` reads a line from stdin. The
-  harness makes the C code use the real minibuffer.
+  harness makes the C code use the real minibuffer, for `yes-or-no-p`'s
+  first question too. A wrong answer asks again from C, past the harness,
+  and the C-level `help-form` isn't seen for queued keys, so those cases
+  are terminal-oracle cases (`shell-async-*-80x24`).
 - The echo area: batch Emacs has none, so the harness records what an
   interactive Emacs would show, including C-level messages that batch
   Emacs leaves out (`Wrote FILE`, `Keyboard macro defined`), output printed

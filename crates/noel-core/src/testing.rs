@@ -203,6 +203,15 @@ impl Harness {
         }
     }
 
+    /// Sets a setting as the user config's `[settings]` would, from its
+    /// Emacs name and value (`"t"`, `"20"`, `"\"text\""`).
+    pub fn set(mut self, name: &str, value: &str) -> Harness {
+        let id = crate::settings::SettingId::from_name(name).expect("a setting");
+        let v = id.spec().kind.parse(value).expect("a value for it");
+        self.ed.settings.user.insert(id, v);
+        self
+    }
+
     /// Writes a file into the directory. The first file written is visited.
     pub fn file(mut self, name: &str, contents: &str) -> Harness {
         let p = self.dir.path().join(name);

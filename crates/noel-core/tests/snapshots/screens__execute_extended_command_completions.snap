@@ -3,7 +3,7 @@ source: crates/noel-core/tests/screens.rs
 expression: "screen(notes(), \"M-x f i n d - TAB\")"
 ---
 Some notes.
-    Indented.
+        Indented.
 
 
 

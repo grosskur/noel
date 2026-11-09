@@ -272,31 +272,31 @@ fn strs(l: &[&str]) -> Value {
 define_settings! {
     FillColumn: "fill-column", NAT, PerBuffer, Value::Int(70),
         "Column that filling (`M-q') wraps lines before.";
-    TabWidth: "tab-width", Kind::Int { min: 1, max: 1000 }, PerBuffer, Value::Int(4),
+    TabWidth: "tab-width", Kind::Int { min: 1, max: 1000 }, PerBuffer, Value::Int(8),
         "Columns between tab stops, for showing tab characters.";
-    IndentTabsMode: "indent-tabs-mode", Kind::Bool, PerBuffer, Value::Bool(false),
+    IndentTabsMode: "indent-tabs-mode", Kind::Bool, PerBuffer, Value::Bool(true),
         "Whether indentation may use tab characters; otherwise only spaces.";
     IndentOffset: "indent-offset", NAT, PerBuffer, Value::Int(4),
         "Columns per indentation level in code.";
-    TruncateLines: "truncate-lines", Kind::Bool, PerBuffer, Value::Bool(true),
+    TruncateLines: "truncate-lines", Kind::Bool, PerBuffer, Value::Bool(false),
         "Whether long lines are cut off at the window edge instead of continued on the next screen line.";
-    ConfirmNonexistentFileOrBuffer: "confirm-nonexistent-file-or-buffer", Kind::Enum(&["t", "nil", "after-completion"]), Global, Value::Sym("nil".into()),
+    ConfirmNonexistentFileOrBuffer: "confirm-nonexistent-file-or-buffer", Kind::Enum(&["t", "nil", "after-completion"]), Global, Value::Sym("after-completion".into()),
         "Whether visiting a file or switching to a buffer that doesn't exist asks first; `after-completion' asks only right after completing.";
-    CompilationScrollOutput: "compilation-scroll-output", Kind::Enum(&["nil", "t", "first-error"]), Global, Value::Sym("first-error".into()),
+    CompilationScrollOutput: "compilation-scroll-output", Kind::Enum(&["nil", "t", "first-error"]), Global, Value::Sym("nil".into()),
         "Whether *compilation*'s window follows the output; `first-error' stops at the first error.";
-    CommentEmptyLines: "comment-empty-lines", Kind::Bool, PerBuffer, Value::Bool(true),
+    CommentEmptyLines: "comment-empty-lines", Kind::Bool, PerBuffer, Value::Bool(false),
         "Whether comment-region comments empty and blank lines too.";
-    FindFileVisitTruename: "find-file-visit-truename", Kind::Bool, Global, Value::Bool(true),
+    FindFileVisitTruename: "find-file-visit-truename", Kind::Bool, Global, Value::Bool(false),
         "Whether a visited file's name is its true name, with symbolic links resolved.";
-    UseShortAnswers: "use-short-answers", Kind::Bool, Global, Value::Bool(true),
+    UseShortAnswers: "use-short-answers", Kind::Bool, Global, Value::Bool(false),
         "Whether questions take a key for an answer, as kill-buffer's on a modified buffer does, rather than a word.";
-    HelpWindowSelect: "help-window-select", Kind::Bool, Global, Value::Bool(true),
+    HelpWindowSelect: "help-window-select", Kind::Bool, Global, Value::Bool(false),
         "Select the window that help commands show their help in.";
-    WordWrap: "word-wrap", Kind::Bool, PerBuffer, Value::Bool(true),
+    WordWrap: "word-wrap", Kind::Bool, PerBuffer, Value::Bool(false),
         "Continue long lines after a space or tab rather than at the window's edge.";
-    TruncatePartialWidthWindows: "truncate-partial-width-windows", NAT, Global, Value::Int(0),
+    TruncatePartialWidthWindows: "truncate-partial-width-windows", NAT, Global, Value::Int(50),
         "Windows narrower than this many columns truncate long lines (0: none do, Emacs's nil).";
-    ScrollConservatively: "scroll-conservatively", NAT, Global, Value::Int(20),
+    ScrollConservatively: "scroll-conservatively", NAT, Global, Value::Int(0),
         "How far, in lines, redisplay scrolls to bring point back into view before recentering instead. Above 100, it never recenters.";
     ScrollMargin: "scroll-margin", NAT, Global, Value::Int(0),
         "Lines kept between point and the top or bottom of the window.";
@@ -304,15 +304,15 @@ define_settings! {
         "Where to put point after `duplicate-line': 0 leaves it on the original line, 1 moves it to the first new line, -1 to the last, keeping its column.";
     ScrollStep: "scroll-step", NAT, Global, Value::Int(0),
         "Lines to scroll when point leaves the window (unused while `scroll-conservatively' is set).";
-    ScrollPreserveScreenPosition: "scroll-preserve-screen-position", Kind::Bool, Global, Value::Bool(true),
+    ScrollPreserveScreenPosition: "scroll-preserve-screen-position", Kind::Bool, Global, Value::Bool(false),
         "Whether scrolling commands keep point on the same screen row.";
-    NextScreenContextLines: "next-screen-context-lines", NAT, Global, Value::Int(0),
+    NextScreenContextLines: "next-screen-context-lines", NAT, Global, Value::Int(2),
         "Lines of the old screen kept visible when scrolling by a screenful.";
-    ScrollErrorTopBottom: "scroll-error-top-bottom", Kind::Bool, Global, Value::Bool(true),
+    ScrollErrorTopBottom: "scroll-error-top-bottom", Kind::Bool, Global, Value::Bool(false),
         "Whether scrolling at the buffer's edge first moves point there instead of signaling an error.";
-    HscrollMargin: "hscroll-margin", NAT, Global, Value::Int(2),
+    HscrollMargin: "hscroll-margin", NAT, Global, Value::Int(5),
         "Columns kept between point and the window's side before scrolling horizontally.";
-    HscrollStep: "hscroll-step", NAT, Global, Value::Int(1),
+    HscrollStep: "hscroll-step", NAT, Global, Value::Int(0),
         "Columns to scroll horizontally; 0 centers point.";
     CaseFoldSearch: "case-fold-search", Kind::Bool, PerBuffer, Value::Bool(true),
         "Whether searching ignores case.";
@@ -324,7 +324,7 @@ define_settings! {
         "Most entries the kill ring holds; older ones are dropped.";
     KillWholeLine: "kill-whole-line", Kind::Bool, Global, Value::Bool(false),
         "Whether `kill-line' at the start of a line kills its line break too.";
-    KillDoNotSaveDuplicates: "kill-do-not-save-duplicates", Kind::Bool, Global, Value::Bool(true),
+    KillDoNotSaveDuplicates: "kill-do-not-save-duplicates", Kind::Bool, Global, Value::Bool(false),
         "Whether a kill equal to the newest kill ring entry is left out.";
     MarkRingMax: "mark-ring-max", Kind::Int { min: 1, max: 1000 }, Global, Value::Int(16),
         "Most positions the mark ring holds.";
@@ -336,6 +336,10 @@ define_settings! {
         "Whether shifted motion keys select text with a temporary region.";
     TransientMarkMode: "transient-mark-mode", Kind::Bool, Global, Value::Bool(true),
         "Whether the region is active only after setting the mark, and highlighted.";
+    ModeRequireFinalNewline: "mode-require-final-newline", Kind::Bool, Global, Value::Bool(true),
+        "Whether saving adds a newline at the end if there isn't one, in text and programming modes, which set `require-final-newline' from it.";
+    UniquifyBufferNameStyle: "uniquify-buffer-name-style", Kind::Enum(&["post-forward-angle-brackets", "forward", "reverse", "post-forward", "nil"]), Global, Value::Sym("post-forward-angle-brackets".into()),
+        "How buffers visiting files with the same name are told apart: `name<dir>', `dir/name', `name\\dir', `name|dir', or nil for `name<2>'.";
     RequireFinalNewline: "require-final-newline", Kind::Bool, PerBuffer, Value::Bool(false),
         "Whether saving adds a newline at the end if there isn't one.";
     AutoSaveInterval: "auto-save-interval", NAT, Global, Value::Int(300),
@@ -348,7 +352,7 @@ define_settings! {
         "Seconds between `global-auto-revert-mode''s checks of the files.";
     AutoRevertVerbose: "auto-revert-verbose", Kind::Bool, Global, Value::Bool(true),
         "Whether reverting a buffer automatically says so.";
-    AutoSaveDefault: "auto-save-default", Kind::Bool, Global, Value::Bool(false),
+    AutoSaveDefault: "auto-save-default", Kind::Bool, Global, Value::Bool(true),
         "Whether file buffers are auto-saved.";
     FilePreciousFlag: "file-precious-flag", Kind::Bool, Global, Value::Bool(false),
         "Whether saving writes a temporary file and renames it over the original, instead of writing in place.";
@@ -358,9 +362,9 @@ define_settings! {
     // processors.
     CompileCommand: "compile-command", Kind::Str, PerBuffer, Value::Str("make -k ".into()),
         "Shell command `M-x compile' runs.";
-    CompilationReadCommand: "compilation-read-command", Kind::Bool, Global, Value::Bool(false),
+    CompilationReadCommand: "compilation-read-command", Kind::Bool, Global, Value::Bool(true),
         "Whether `M-x compile' asks for the command first.";
-    CompilationAskAboutSave: "compilation-ask-about-save", Kind::Bool, Global, Value::Bool(false),
+    CompilationAskAboutSave: "compilation-ask-about-save", Kind::Bool, Global, Value::Bool(true),
         "Whether `M-x compile' asks before saving modified buffers.";
     CompilationWindowHeight: "compilation-window-height", NAT, Global, Value::Int(0),
         "Lines in a new compilation window (0: as it comes, Emacs's nil).";
@@ -372,10 +376,10 @@ define_settings! {
         "Whether shell commands keep the old output in their output buffer. nil erases it unless it is the current buffer, and `erase' always does; the others keep it and put point at the start of the new output (`beg-last-out'), its end (`end-last-out') or where it was (`save-point').";
     AsyncShellCommandBuffer: "async-shell-command-buffer", Kind::Enum(&["confirm-kill-process", "confirm-new-buffer", "new-buffer", "confirm-rename-buffer", "rename-buffer"]), Global, Value::Sym("confirm-new-buffer".into()),
         "What `M-&' does while a command still runs in its output buffer: kill that command, use a new buffer, or rename the old one, asking first with the `confirm-' values.";
-    SplitHeightThreshold: "split-height-threshold", NAT, Global, Value::Int(65_535),
+    SplitHeightThreshold: "split-height-threshold", NAT, Global, Value::Int(80),
         "Smallest window height that may be split into windows above and below each other \
          (65535: none, Emacs's nil).";
-    SplitWidthThreshold: "split-width-threshold", NAT, Global, Value::Int(170),
+    SplitWidthThreshold: "split-width-threshold", NAT, Global, Value::Int(150),
         "Smallest window width that may be split into side-by-side windows.";
     WindowMinHeight: "window-min-height", Kind::Int { min: 1, max: 1000 }, Global, Value::Int(4),
         "Smallest window height, in lines, mode line included.";
@@ -399,9 +403,9 @@ define_settings! {
         "Whether kills are copied to the system clipboard with OSC 52.";
     EchoKeystrokes: "echo-keystrokes", NAT, Global, Value::Int(1),
         "Seconds to wait before echoing an unfinished key sequence; 0 never echoes.";
-    UndoLimit: "undo-limit", NAT, Global, Value::Int(2_080_000),
+    UndoLimit: "undo-limit", NAT, Global, Value::Int(160_000),
         "Undo history kept beyond the newest change, in bytes, before trimming.";
-    UndoStrongLimit: "undo-strong-limit", NAT, Global, Value::Int(3_120_000),
+    UndoStrongLimit: "undo-strong-limit", NAT, Global, Value::Int(240_000),
         "Undo history never kept beyond this many bytes, except the newest change.";
     AmalgamatingUndoLimit: "amalgamating-undo-limit", NAT, Global, Value::Int(20),
         "Consecutive typed characters or deletions undone as one change.";
@@ -411,14 +415,14 @@ define_settings! {
         "Whether `C-n' and `C-p' move by screen lines rather than lines of text.";
     NextLineAddNewlines: "next-line-add-newlines", Kind::Bool, Global, Value::Bool(false),
         "Whether `C-n' at the end of the buffer adds a line.";
-    SentenceEndDoubleSpace: "sentence-end-double-space", Kind::Bool, Global, Value::Bool(false),
+    SentenceEndDoubleSpace: "sentence-end-double-space", Kind::Bool, Global, Value::Bool(true),
         "Whether a sentence ends only at punctuation followed by two spaces.";
     CompletionIgnoredExtensions: "completion-ignored-extensions", Kind::StrList, Global,
         strs(&[".o", "~", ".bin", ".lbin", ".so", ".a", ".ln", ".blg", ".bbl", ".elc", ".lof", ".glo", ".idx", ".lot", ".svn/", ".hg/", ".git/", ".bzr/", "CVS/", "_darcs/", "_MTN/", ".fmt", ".tfm", ".class", ".fas", ".lib", ".mem", ".x86f", ".sparcf", ".dfsl", ".pfsl", ".d64fsl", ".p64fsl", ".lx64fsl", ".lx32fsl", ".dx64fsl", ".dx32fsl", ".fx64fsl", ".fx32fsl", ".sx64fsl", ".sx32fsl", ".wx64fsl", ".wx32fsl", ".fasl", ".ufsl", ".fsl", ".dxl", ".lo", ".la", ".gmo", ".mo", ".toc", ".aux", ".cp", ".fn", ".ky", ".pg", ".tp", ".vr", ".cps", ".fns", ".kys", ".pgs", ".tps", ".vrs", ".pyc", ".pyo"]),
         "File name endings that completion skips when other files match.";
     CompletionAutoHelp: "completion-auto-help", Kind::Bool, Global, Value::Bool(true),
         "Whether completion that can't go further shows the possible completions.";
-    HistoryLength: "history-length", NAT, Global, Value::Int(300),
+    HistoryLength: "history-length", NAT, Global, Value::Int(100),
         "Most entries kept in each minibuffer history.";
     MinibufferMessageTimeout: "minibuffer-message-timeout", NAT, Global, Value::Int(2),
         "Seconds a message shows after the minibuffer input.";
@@ -426,8 +430,8 @@ define_settings! {
         "Whether `M-<down>' and `M-<up>' in the minibuffer also put the candidate they select in the input.";
     DisplayTime24hrFormat: "display-time-24hr-format", Kind::Bool, Global, Value::Bool(false),
         "Whether the mode line clock uses 24-hour time.";
-    RingBellFunction: "ring-bell-function", Kind::Enum(&["nil", "ignore"]), Global, Value::Sym("ignore".into()),
-        "What ringing the bell does: `ignore', the author's, does nothing; nil beeps, or flashes with visible-bell.";
+    RingBellFunction: "ring-bell-function", Kind::Enum(&["nil", "ignore"]), Global, Value::Sym("nil".into()),
+        "What ringing the bell does: nil beeps, or flashes with visible-bell; `ignore' does nothing.";
     VisibleBell: "visible-bell", Kind::Bool, Global, Value::Bool(false),
         "Whether the bell flashes the screen instead of beeping.";
     TabStopList: "tab-stop-list", Kind::StrList, Global, Value::StrList(Vec::new()),
@@ -436,7 +440,7 @@ define_settings! {
         "Line length beyond which redisplay takes shortcuts and highlighting is turned off.";
     SyntaxMaxFileSize: "syntax-max-file-size", NAT, Global, Value::Int(5_000_000),
         "Files larger than this many bytes are not parsed or highlighted.";
-    RevertWithoutQuery: "revert-without-query", Kind::StrList, Global, Value::StrList(vec![".".to_string()]),
+    RevertWithoutQuery: "revert-without-query", Kind::StrList, Global, Value::StrList(Vec::new()),
         "File name patterns that `revert-buffer' rereads without asking.";
     SaveInterprogramPasteBeforeKill: "save-interprogram-paste-before-kill", Kind::Bool, Global, Value::Bool(false),
         "Whether the clipboard's text is saved in the kill ring before a kill replaces it.";
@@ -446,7 +450,7 @@ define_settings! {
         "Whether a buffer's auto-save file is deleted when the buffer is saved.";
     EnableRecursiveMinibuffers: "enable-recursive-minibuffers", Kind::Bool, Global, Value::Bool(false),
         "Whether a command may use the minibuffer while it is already active.";
-    BlinkMatchingParen: "blink-matching-paren", Kind::Bool, Global, Value::Bool(false),
+    BlinkMatchingParen: "blink-matching-paren", Kind::Bool, Global, Value::Bool(true),
         "Whether typing a closing bracket shows the bracket it matches.";
 }
 
@@ -485,6 +489,8 @@ typed! {
     DeleteActiveRegion => bool,
     ShiftSelectMode => bool,
     TransientMarkMode => bool,
+    ModeRequireFinalNewline => bool,
+    UniquifyBufferNameStyle => String,
     RequireFinalNewline => bool,
     AutoSaveInterval => i64,
     AutoSaveTimeout => i64,
@@ -580,14 +586,17 @@ pub struct Settings {
     defaults: Vec<Value>,
 }
 
-/// Each language's defaults from the language table (design §15.1):
-/// its indentation offset and whether it indents with tabs, and the
-/// `tab-width` of 2 that yaml-ts-mode sets.
+/// Each language's defaults from the language table (design §15.1), what
+/// its Emacs mode sets locally: its indentation offset, whether it indents
+/// with tabs where the mode says, and the `tab-width` of 2 that
+/// yaml-ts-mode sets.
 fn language_defaults() -> HashMap<String, HashMap<SettingId, Value>> {
     let mut out = HashMap::new();
     for l in noel_syntax::LANGUAGES {
         let mut m = HashMap::new();
-        m.insert(SettingId::IndentTabsMode, Value::Bool(l.tabs));
+        if let Some(tabs) = l.tabs {
+            m.insert(SettingId::IndentTabsMode, Value::Bool(tabs));
+        }
         if l.indent_offset > 0 {
             m.insert(SettingId::IndentOffset, Value::Int(l.indent_offset as i64));
         }
@@ -650,18 +659,21 @@ impl Settings {
                 );
             }
         }
+        // As in Emacs: a mode hook's settings (`[language.NAME]`) beat the
+        // mode's own (`setq-local`), which beat the init file's
+        // `setq-default` (`[settings]`).
         if let Some(lang) = language
             && let Some(v) = self.user_language.get(lang).and_then(|m| m.get(&id))
         {
             return (v, Source::UserConfigLanguage(lang.to_string()));
         }
-        if let Some(v) = self.user.get(&id) {
-            return (v, Source::UserConfig);
-        }
         if let Some(lang) = language
             && let Some(v) = self.language_defaults.get(lang).and_then(|m| m.get(&id))
         {
             return (v, Source::LanguageDefault(lang.to_string()));
+        }
+        if let Some(v) = self.user.get(&id) {
+            return (v, Source::UserConfig);
         }
         (self.default_value(id), Source::Default)
     }

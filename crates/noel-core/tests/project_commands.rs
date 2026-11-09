@@ -17,7 +17,7 @@ fn in_repo() -> Harness {
 
 #[test]
 fn compile_runs_in_the_root() {
-    let h = in_repo().keys("C-x p c");
+    let h = in_repo().keys("C-x p c RET");
     let b = h.ed.find_buffer("*compilation*").expect("*compilation*");
     assert_eq!(h.ed.buf(b).default_directory, h.dir.path());
     // The visited buffer's directory is its own again.
@@ -30,7 +30,7 @@ fn kill_buffers_kills_by_mode() {
     // being in the project's directory here, and comes back with the
     // next message.
     let h = in_repo().keys(
-        "M-x diff-buffer-with-file RET RET C-h a ^kill-line$ RET C-h f kill-line RET C-x p k y",
+        "M-x diff-buffer-with-file RET RET C-h a ^kill-line$ RET C-h f kill-line RET C-x p k yes RET",
     );
     let names: Vec<String> =
         h.ed.buffer_list
@@ -54,18 +54,21 @@ fn kill_buffers_kills_async_shell_output() {
     let mut h = in_repo()
         .keys("C-x p & printf SPC a RET C-x p ! printf SPC 'a\nb\n' RET")
         .wait_for_processes();
-    h.type_keys("C-x p k y");
+    h.type_keys("C-x p k yes RET");
     let names: Vec<String> =
         h.ed.buffer_list
             .iter()
             .map(|&b| h.ed.buf(b).name.clone())
             .collect();
-    for gone in ["a.txt", "*Async Shell Command*", "*Shell Command Output*"] {
+    // *Messages* is the fourth.
+    for gone in [
+        "a.txt",
+        "*Async Shell Command*",
+        "*Shell Command Output*",
+        "*Messages*",
+    ] {
         assert!(!names.contains(&gone.to_string()), "{gone} in {names:?}");
     }
-    // *Messages* is the fourth.
-    let msg = h.message().unwrap_or_default();
-    assert!(msg.starts_with("Kill 4 buffers in "), "{msg}");
 }
 
 /// The echo area when the keys run out, with timed messages gone.

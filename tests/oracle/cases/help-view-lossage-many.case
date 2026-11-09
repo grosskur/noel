@@ -2,4 +2,4 @@
 --- file t.txt
 abc abc abc abc
 --- keys
-C-s a b c C-s C-s RET M-x count-words-region RET C-x h M-x how-many RET abc RET C-h l
+C-s a b c C-s C-s RET M-x count-words-region RET C-x h M-x how-many RET abc RET C-h l C-x o

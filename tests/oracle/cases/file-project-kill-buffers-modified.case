@@ -8,4 +8,4 @@ ref: refs/heads/main
 --- file .git/refs/.keep
 <eof>
 --- keys
-x C-x p k y
+x C-x p k yes RET

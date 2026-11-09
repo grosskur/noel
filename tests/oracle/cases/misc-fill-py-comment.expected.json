@@ -1,7 +1,7 @@
 {
   "buffer": "a.py",
-  "text": "def f():\n    # Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do\n    # eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut\n    # enim ad minim veniam.\n    return 1\n",
-  "point": 146,
+  "text": "def f():\n    # Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do\n    # eiusmod tempor incididunt ut labore et dolore magna aliqua.  Ut\n    # enim ad minim veniam.\n    return 1\n",
+  "point": 147,
   "mark": null,
   "mark_active": false,
   "modified": true,

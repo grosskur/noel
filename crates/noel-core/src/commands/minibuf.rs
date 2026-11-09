@@ -346,7 +346,7 @@ pub fn rmc_char(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         ed.exit_minibuffer();
         return Ok(());
     }
-    if c == '?' {
+    if c == '?' && m.help.is_none() {
         return rmc_help(ed, arg);
     }
     ed.ding();
@@ -361,13 +361,20 @@ pub fn rmc_help(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let Some(m) = ed.rmc.clone() else {
         return Ok(());
     };
-    let (text, keys) = crate::minibuffer::rmc_help_text(&m, ed.tree.width as usize);
-    let hb = ed.get_buffer_create(crate::minibuffer::RMC_HELP, BufferKind::Help, Mode::Help);
+    let (name, text, faces) = match &m.help {
+        Some(h) => (h.buffer.as_str(), h.text.clone(), h.faces.clone()),
+        None => {
+            let (text, keys) = crate::minibuffer::rmc_help_text(&m, ed.tree.width as usize);
+            let faces = keys.into_iter().map(|r| (r, "read-multiple-choice-face"));
+            (crate::minibuffer::RMC_HELP, text, faces.collect())
+        }
+    };
+    let hb = ed.get_buffer_create(name, BufferKind::Help, Mode::Help);
     let b = ed.buf_mut(hb);
     b.set_contents(&text);
-    b.props = keys
+    b.props = faces
         .into_iter()
-        .map(|r| (r, smallvec::smallvec!["read-multiple-choice-face"]))
+        .map(|(r, f)| (r, smallvec::smallvec![f]))
         .collect();
     b.text.set_modified(false);
     b.text.set_read_only(true);

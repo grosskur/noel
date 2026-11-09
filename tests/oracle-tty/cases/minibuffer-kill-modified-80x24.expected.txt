@@ -21,18 +21,10 @@ Fourth line, after a blank one.
 
 
 -UU-:**- F1  notes.txt      All L1     (Text) ----------------------------------
-Buffer notes.txt modified; kill anyway? (yes, no, save and then kill, ?):
---- cursor 74 23
+Buffer notes.txt modified; kill anyway? (yes/no/save and then kill)
+--- cursor 68 23
 --- attrs
 22 0-12 fg=7 bg=236
 22 13-24 fg=7 bg=236 bold
 22 25-79 fg=7 bg=236
-23 0-40 fg=6
-23 41-41 fg=152 bg=236 bold underline
-23 42-45 fg=6
-23 46-46 fg=152 bg=236 bold underline
-23 47-49 fg=6
-23 50-50 fg=152 bg=236 bold underline
-23 51-69 fg=6
-23 70-70 fg=152 bg=236 bold underline
-23 71-73 fg=6
+23 0-67 fg=6

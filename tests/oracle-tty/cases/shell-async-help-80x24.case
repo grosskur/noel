@@ -1,5 +1,5 @@
-# C-h in M-&'s question about the running command shows its help in the
-# other window.
+# C-h in M-&'s yes-or-no question about the running command is the help
+# prefix, as in any minibuffer, whose help-form is nil: no help shows.
 --- file t.txt
 abc
 --- keys

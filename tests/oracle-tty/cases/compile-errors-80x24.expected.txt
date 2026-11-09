@@ -9,43 +9,22 @@ int x;
 
 
 
+
+
+
+
+
+
+
+
+
+
+
 -UU-:--- F1  a.c            All L1     (Text) ----------------------------------
--*- mode: compilation; default-directory: "~/" -*-
-Compilation started at <time>
-
-make -k -j3
-a.c:2:7: error: z undeclared
-a.c:1: warning: w
-
-Compilation finished at <time>, duration <duration>
-
-
--UUU:%*- F1  *compilation*   All L5     (Compilation:exit [0] [1 1 0]) ---------
-Compilation finished
---- cursor 0 0
+Compile command: make -k -j3
+--- cursor 29 23
 --- attrs
-11 0-12 fg=7 bg=236
-11 13-24 fg=7 bg=236 bold
-11 25-79 fg=7 bg=236
-16 0-2 fg=218 bold underline
-16 3-3 underline
-16 4-4 fg=14 underline
-16 5-5 underline
-16 6-6 fg=216 underline
-16 7-13 underline
-17 0-2 fg=208 bold underline
-17 3-3 underline
-17 4-4 fg=14 underline
-17 5-13 underline
-19 12-19 fg=10 bold
-22 0-12 fg=252 bg=239
-22 13-25 fg=252 bg=239 bold
-22 26-51 fg=252 bg=239
-22 52-60 fg=28 bg=239 bold
-22 61-62 fg=252 bg=239
-22 63-63 fg=218 bg=239 bold
-22 64-64 fg=252 bg=239
-22 65-65 fg=208 bg=239 bold
-22 66-66 fg=252 bg=239
-22 67-67 fg=10 bg=239 bold
-22 68-79 fg=252 bg=239
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236
+23 0-16 fg=6

@@ -241,7 +241,7 @@ fn verify_visited_on_reuse(ed: &mut Editor, b: BufferId) -> CmdResult {
     } else {
         format!("File {name} changed on disk.  Reread from disk?")
     };
-    if ed.y_or_n_p(&q)? {
+    if ed.yes_or_no_p(&q)? {
         revert_buffer_from_file(ed, b)?;
     }
     Ok(())
@@ -275,10 +275,16 @@ fn uniquified_name(ed: &Editor, path: &Path) -> String {
     ed.generate_new_buffer_name(&base)
 }
 
-/// Renames every file buffer whose file has base name `base` using
-/// `forward` uniquify style, the author's: `a/main.go`, `b/main.go`,
-/// with the shortest directory suffixes that differ.
+/// Renames every file buffer whose file has base name `base` in the
+/// `uniquify-buffer-name-style`, with the shortest directory suffixes
+/// that differ: `main.go<a>` and `main.go<b>`, or `a/main.go` with
+/// `forward`. With nil, names stay as `generate-new-buffer-name` made
+/// them, `main.go<2>`.
 pub fn rename_uniquified(ed: &mut Editor, base: &str) {
+    let style = ed.get::<s::UniquifyBufferNameStyle>();
+    if style == "nil" {
+        return;
+    }
     let group: Vec<BufferId> = ed
         .buffer_list
         .iter()
@@ -344,7 +350,15 @@ pub fn rename_uniquified(ed: &mut Editor, base: &str) {
         ed.buf_mut(b).name = if s.is_empty() {
             base.to_string()
         } else {
-            format!("{s}/{base}")
+            match style.as_str() {
+                "forward" => format!("{s}/{base}"),
+                "reverse" => {
+                    let rev: Vec<&str> = s.split('/').rev().collect();
+                    format!("{base}\\{}", rev.join("\\"))
+                }
+                "post-forward" => format!("{base}|{s}"),
+                _ => format!("{base}<{s}>"),
+            }
         };
     }
 }
@@ -750,7 +764,9 @@ mod tests {
     // these; they're what the oracle Emacs does when asked directly.
     #[test]
     fn visiting_a_symlink_visits_its_true_name() {
-        let mut h = Harness::new().file("t.txt", "x\n");
+        let mut h = Harness::new()
+            .set("find-file-visit-truename", "t")
+            .file("t.txt", "x\n");
         let dir = h.dir.path().canonicalize().unwrap();
         fs::create_dir(dir.join("real")).unwrap();
         fs::write(dir.join("real/a.txt"), "hi\n").unwrap();
@@ -837,7 +853,7 @@ mod tests {
             .insert(SettingId::AutoSaveDefault, Value::Bool(true));
         h.type_keys("x y");
         do_auto_save(&mut h.ed, true);
-        h.type_keys("z C-u M-x revert-buffer RET y y");
+        h.type_keys("z C-u M-x revert-buffer RET y yes RET");
         assert_eq!(h.text(), "xyabc\n");
         assert!(h.ed.cur().is_modified());
         let log = h.ed.buf(h.ed.messages).contents();
@@ -848,12 +864,12 @@ mod tests {
             "{log}"
         );
         // Without one, the file, which deletes the auto-save file.
-        h.type_keys("M-x revert-buffer RET y");
+        h.type_keys("M-x revert-buffer RET yes RET");
         assert_eq!(h.text(), "abc\n");
         // C-x x g passes it on.
         h.type_keys("w");
         do_auto_save(&mut h.ed, true);
-        h.type_keys("C-u C-x x g y y");
+        h.type_keys("C-u C-x x g y yes RET");
         assert_eq!(h.text(), "wabc\n");
     }
 
@@ -871,7 +887,7 @@ mod tests {
             h.message().as_deref(),
             Some("a.txt has auto save data; consider M-x recover-this-file")
         );
-        h.type_keys("M-x recover-this-file RET y");
+        h.type_keys("M-x recover-this-file RET yes RET");
         assert_eq!(h.text(), "xyabc\n");
         assert!(h.ed.cur().is_modified());
         h.type_keys("C-x C-s");

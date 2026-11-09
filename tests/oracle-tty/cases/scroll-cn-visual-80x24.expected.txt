@@ -1,26 +1,26 @@
-para 1: word word word word word word word word word word word word word word w$
-para 2: word word word word word word word word word word word word word word w$
-para 3: word word word word word word word word word word word word word word w$
-para 4: word word word word word word word word word word word word word word w$
-para 5: word word word word word word word word word word word word word word w$
-para 6: word word word word word word word word word word word word word word w$
-para 7: word word word word word word word word word word word word word word w$
-para 8: word word word word word word word word word word word word word word w$
-para 9: word word word word word word word word word word word word word word w$
-para 10: word word word word word word word word word word word word word word $
-para 11: word word word word word word word word word word word word word word $
-para 12: word word word word word word word word word word word word word word $
-para 13: word word word word word word word word word word word word word word $
-para 14: word word word word word word word word word word word word word word $
-para 15: word word word word word word word word word word word word word word $
-para 16: word word word word word word word word word word word word word word $
-para 17: word word word word word word word word word word word word word word $
-para 18: word word word word word word word word word word word word word word $
-para 19: word word word word word word word word word word word word word word $
-para 20: word word word word word word word word word word word word word word $
-para 21: word word word word word word word word word word word word word word $
-para 22: word word word word word word word word word word word word word word $
--UU-:--- F1  wrap.txt       Top L4     (Text) ----------------------------------
+para 1: word word word word word word word word word word word word word word w\
+ord word word word word word word word word word word word word word word word \
+word word word word word word word word word word
+para 2: word word word word word word word word word word word word word word w\
+ord word word word word word word word word word word word word word word word \
+word word word word word word word word word word
+para 3: word word word word word word word word word word word word word word w\
+ord word word word word word word word word word word word word word word word \
+word word word word word word word word word word
+para 4: word word word word word word word word word word word word word word w\
+ord word word word word word word word word word word word word word word word \
+word word word word word word word word word word
+para 5: word word word word word word word word word word word word word word w\
+ord word word word word word word word word word word word word word word word \
+word word word word word word word word word word
+para 6: word word word word word word word word word word word word word word w\
+ord word word word word word word word word word word word word word word word \
+word word word word word word word word word word
+para 7: word word word word word word word word word word word word word word w\
+ord word word word word word word word word word word word word word word word \
+word word word word word word word word word word
+para 8: word word word word word word word word word word word word word word w\
+-UU-:--- F1  wrap.txt       Top L2     (Text) ----------------------------------
 
 --- cursor 20 3
 --- attrs

@@ -1,6 +1,5 @@
-# A key that is no answer to the kill-buffer question rings the bell,
-# lists the answers and asks again
+# An answer that isn't one of the kill-buffer question's isn't taken
 --- file t.txt
 <point>one
 --- keys
-x C-x k RET z y
+x C-x k RET z RET

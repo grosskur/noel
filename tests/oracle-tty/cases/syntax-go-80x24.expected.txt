@@ -4,7 +4,7 @@ import "fmt"
 
 // Greet says hello.
 func Greet(name string) string {
-    return fmt.Sprintf("hello, %s", name)
+        return fmt.Sprintf("hello, %s", name)
 }
 
 const answer = 42
@@ -34,8 +34,8 @@ var debug = true
 5 11-14 fg=222
 5 16-21 fg=120
 5 24-29 fg=120
-6 4-9 fg=14
-6 23-33 fg=216
+6 8-13 fg=14
+6 27-37 fg=216
 9 0-4 fg=14
 9 6-11 fg=122
 11 0-2 fg=14

@@ -95,7 +95,7 @@ fn killing_the_buffer_hangs_up_on_the_process() {
     // which the oracle doesn't wait for.
     let h = Harness::new()
         .file("t.txt", "abc\n")
-        .keys("M-& sleep SPC 10 RET C-x o C-x k RET y")
+        .keys("M-& sleep SPC 10 RET C-x o C-x k RET yes RET")
         .wait_for_processes();
     assert!(h.ed.find_buffer(ASYNC).is_none());
     assert!(h.ed.procs.procs.is_empty(), "a process outlived its buffer");
@@ -146,7 +146,7 @@ fn async_runs_in_the_buffers_directory() {
 fn async_new_buffer_while_one_runs() {
     let h = Harness::new()
         .file("t.txt", "abc\n")
-        .keys("M-& sleep SPC 10 RET M-& echo SPC two RET y");
+        .keys("M-& sleep SPC 10 RET M-& echo SPC two RET yes RET");
     let h = {
         let mut h = h;
         // Only the second one finishes.
@@ -164,7 +164,11 @@ fn async_new_buffer_while_one_runs() {
 
 #[test]
 fn async_help_for_the_question() {
-    let mut h = Harness::new().file("t.txt", "abc\n");
+    // With the author's use-short-answers; the terminal oracle's
+    // shell-async-help has C-h in the yes-or-no question.
+    let mut h = Harness::new()
+        .set("use-short-answers", "t")
+        .file("t.txt", "abc\n");
     let asking = at_end(
         &mut h,
         "M-& sleep SPC 10 RET M-& sleep SPC 10 RET C-h",
@@ -183,7 +187,10 @@ fn async_help_for_the_question() {
 
 #[test]
 fn help_char_in_a_question_without_help() {
-    let mut h = Harness::new().file("main.c", "int x;\n");
+    let mut h = Harness::new()
+        .set("use-short-answers", "t")
+        .set("compilation-read-command", "nil")
+        .file("main.c", "int x;\n");
     h.ed.settings
         .user
         .insert(SettingId::CompileCommand, Value::Str("sleep 10".into()));
@@ -202,7 +209,9 @@ fn help_char_in_a_question_without_help() {
 #[test]
 fn async_kill_process_setting() {
     let h = with_setting(
-        Harness::new().file("t.txt", "abc\n"),
+        Harness::new()
+            .set("use-short-answers", "t")
+            .file("t.txt", "abc\n"),
         SettingId::AsyncShellCommandBuffer,
         "confirm-kill-process",
     );

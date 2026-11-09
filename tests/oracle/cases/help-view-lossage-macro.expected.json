@@ -1,12 +1,12 @@
 {
   "buffer": "*Help*",
-  "text": " C-x (                  ;; kmacro-start-macro\n x                      ;; self-insert-command\n y                      ;; self-insert-command\n C-x )                  ;; kmacro-end-macro\n C-x e                  ;; kmacro-end-and-call-macro\n ;; self-insert-command\n ;; self-insert-command\n C-h l                  ;; view-lossage\n",
-  "point": 325,
+  "text": " C-x (\t\t\t;; kmacro-start-macro\n x\t\t\t;; self-insert-command\n y\t\t\t;; self-insert-command\n C-x )\t\t\t;; kmacro-end-macro\n C-x e\t\t\t;; kmacro-end-and-call-macro\n ;; self-insert-command\n ;; self-insert-command\n C-h l\t\t\t;; view-lossage\n",
+  "point": 227,
   "mark": null,
   "mark_active": false,
   "modified": false,
   "kill_ring": [],
-  "message": "Type q to delete help window, C-v to scroll help.",
+  "message": null,
   "buffers": [
     "*Help*",
     "t.txt",

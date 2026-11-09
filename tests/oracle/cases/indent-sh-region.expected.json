@@ -1,8 +1,8 @@
 {
   "buffer": "a.sh",
-  "text": "if true; then\n    echo a\n    for x in 1 2; do\n        echo $x\n    done\nfi\n",
+  "text": "if true; then\n    echo a\n    for x in 1 2; do\n\techo $x\n    done\nfi\n",
   "point": 1,
-  "mark": 75,
+  "mark": 68,
   "mark_active": false,
   "modified": true,
   "kill_ring": [],

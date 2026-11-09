@@ -1,6 +1,6 @@
 //! The noel binary: command line, terminal setup, signals.
 //!
-//! `noel [-nw] [-q|-Q] [--check-config] [+LINE[:COL]] FILE...`
+//! `noel [-nw] [-q|-Q] [--check-config] [--print-settings] [+LINE[:COL]] FILE...`
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -12,12 +12,15 @@ use noel_core::testing::HeadlessFrontend;
 struct Args {
     no_config: bool,
     check_config: bool,
+    print_settings: bool,
     /// Files to visit, each with an optional `+LINE[:COL]`.
     files: Vec<(PathBuf, Option<(usize, usize)>)>,
 }
 
 fn usage() -> ! {
-    eprintln!("usage: noel [-nw] [-q|-Q] [--check-config] [+LINE[:COL]] FILE...");
+    eprintln!(
+        "usage: noel [-nw] [-q|-Q] [--check-config] [--print-settings] [+LINE[:COL]] FILE..."
+    );
     std::process::exit(2);
 }
 
@@ -25,6 +28,7 @@ fn parse_args() -> Args {
     let mut a = Args {
         no_config: false,
         check_config: false,
+        print_settings: false,
         files: Vec::new(),
     };
     let mut pos = None;
@@ -40,6 +44,10 @@ fn parse_args() -> Args {
                 }
                 "--check-config" => {
                     a.check_config = true;
+                    continue;
+                }
+                "--print-settings" => {
+                    a.print_settings = true;
                     continue;
                 }
                 "--" => {
@@ -119,6 +127,30 @@ fn check_config(paths: Paths) -> ExitCode {
     }
 }
 
+/// `noel --print-settings`: the settings with the user config applied
+/// (none with `-Q`), as `config::settings_report` prints them.
+fn print_settings(paths: Paths, no_config: bool) -> ExitCode {
+    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("/"));
+    let mut ed = Editor::new(
+        Box::new(HeadlessFrontend::new(80, 24)),
+        Options {
+            paths,
+            cwd,
+            no_config,
+            text_mode_only: false,
+            processors: None,
+            batch_display: false,
+        },
+    );
+    if !no_config {
+        for w in noel_core::config::load_user_config(&mut ed) {
+            eprintln!("{w}");
+        }
+    }
+    print!("{}", noel_core::config::settings_report(&ed));
+    ExitCode::SUCCESS
+}
+
 /// Visits the command-line files and arranges windows as Emacs does: the
 /// last file in the selected window, a second window for another.
 fn visit_files(ed: &mut Editor, files: &[(PathBuf, Option<(usize, usize)>)]) {
@@ -154,6 +186,9 @@ fn main() -> ExitCode {
     let paths = paths();
     if args.check_config {
         return check_config(paths);
+    }
+    if args.print_settings {
+        return print_settings(paths, args.no_config);
     }
     let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("/"));
 

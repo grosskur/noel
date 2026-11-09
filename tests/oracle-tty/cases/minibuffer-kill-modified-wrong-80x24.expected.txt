@@ -14,31 +14,17 @@ xFirst line of the notes.
 
 
 
+
+
+
+
+
+
 -UU-:**- F1  notes.txt      All L1     (Text) ----------------------------------
-Buffer notes.txt modified; kill anyway?
-
-y: yes                   n: no                    s: save and then kill
-kill buffer without      exit without doing       save the buffer and
--UUU:%%- F1  *Multiple Choice Help*   Top L1     (Help) ------------------------
-Buffer notes.txt modified; kill anyway? (yes, no, save and then kill, ?):
-
---- cursor 74 22
+Buffer notes.txt modified; kill anyway? (yes/no/save and then kill) z
+--- cursor 69 23
 --- attrs
-16 0-12 fg=7 bg=236
-16 13-24 fg=7 bg=236 bold
-16 25-79 fg=7 bg=236
-19 3-3 fg=152 bg=236 bold underline
-19 28-28 fg=152 bg=236 bold underline
-19 53-53 fg=152 bg=236 bold underline
-21 0-12 fg=252 bg=239
-21 13-34 fg=252 bg=239 bold
-21 35-79 fg=252 bg=239
-22 0-40 fg=6
-22 41-41 fg=152 bg=236 bold underline
-22 42-45 fg=6
-22 46-46 fg=152 bg=236 bold underline
-22 47-49 fg=6
-22 50-50 fg=152 bg=236 bold underline
-22 51-69 fg=6
-22 70-70 fg=152 bg=236 bold underline
-22 71-73 fg=6
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236
+23 0-67 fg=6

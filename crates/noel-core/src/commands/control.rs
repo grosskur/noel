@@ -387,7 +387,7 @@ pub fn execute_extended_command(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     ed.push_command_history(cname);
     let before = ed.echo.message.clone();
     ed.echo.message = None;
-    let r = ed.call_command(cname, run, flags, arg);
+    let r = ed.command_execute(cname, run, flags, arg, true);
     if flags.contains(CmdFlags::PREFIX) {
         return r;
     }
@@ -464,7 +464,7 @@ pub fn save_buffers_kill_emacs(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         .buffer_list
         .iter()
         .any(|&b| ed.buf(b).is_file_buffer() && ed.buf(b).is_modified());
-    if modified_left && !ed.y_or_n_p("Modified buffers exist; exit anyway?")? {
+    if modified_left && !ed.yes_or_no_p("Modified buffers exist; exit anyway?")? {
         return Ok(());
     }
     if ed.procs.any_running() && !confirm_kill_processes(ed)? {
@@ -517,7 +517,7 @@ fn confirm_kill_processes(ed: &mut Editor) -> Result<bool, CmdError> {
         buf.text.set_modified(false);
     }
     let (w, created) = crate::commands::windows::display_buffer_at_bottom(ed, b, rows.len() + 1);
-    let answer = ed.y_or_n_p("Active processes exist; kill them and exit anyway?");
+    let answer = ed.yes_or_no_p("Active processes exist; kill them and exit anyway?");
     if created {
         let _ = crate::commands::windows::delete_window_internal(ed, w);
     }

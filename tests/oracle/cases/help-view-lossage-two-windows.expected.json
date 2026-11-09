@@ -1,12 +1,12 @@
 {
   "buffer": "*Help*",
-  "text": " C-x 2                  ;; split-window-below\n C-h l                  ;; view-lossage\n",
-  "point": 86,
+  "text": " C-x 2\t\t\t;; split-window-below\n C-h l\t\t\t;; view-lossage\n",
+  "point": 56,
   "mark": null,
   "mark_active": false,
   "modified": false,
   "kill_ring": [],
-  "message": "Type q to restore previous buffer, C-v to scroll help.",
+  "message": null,
   "buffers": [
     "*Help*",
     "t.txt",

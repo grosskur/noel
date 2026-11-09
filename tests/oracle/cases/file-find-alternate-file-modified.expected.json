@@ -19,7 +19,7 @@
     "t.txt": "one\n"
   },
   "minibuffer": {
-    "prompt": "Kill and replace buffer ‘t.txt’ without saving it? (y or n) ",
+    "prompt": "Kill and replace buffer ‘t.txt’ without saving it? (yes or no) ",
     "contents": "",
     "point": 1
   }

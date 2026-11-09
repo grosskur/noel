@@ -1,7 +1,7 @@
 {
   "buffer": "main.go",
-  "text": "package main\n\n// Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do\n// eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim\n// ad minim veniam.\nfunc main() {\n}\n",
-  "point": 159,
+  "text": "package main\n\n// Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do\n// eiusmod tempor incididunt ut labore et dolore magna aliqua.  Ut\n// enim ad minim veniam.\nfunc main() {\n}\n",
+  "point": 160,
   "mark": null,
   "mark_active": false,
   "modified": true,

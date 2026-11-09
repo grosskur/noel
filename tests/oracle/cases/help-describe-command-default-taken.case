@@ -2,4 +2,4 @@
 --- file t.txt
 abc
 --- keys
-M-x forward-char RET C-h x RET C-x o
+M-x forward-char RET C-h x RET C-x o C-x o

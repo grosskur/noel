@@ -594,7 +594,7 @@ pub fn project_kill_buffers(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         return Ok(());
     }
     let q = format!("Kill {} buffers in {}?", bufs.len(), project_name(&root));
-    if !ed.y_or_n_p(&q)? {
+    if !ed.yes_or_no_p(&q)? {
         return Ok(());
     }
     for b in bufs {

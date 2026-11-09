@@ -254,7 +254,7 @@ pub struct Apropos {
 pub fn revert(ed: &mut Editor, b: BufferId, noconfirm: bool) -> Option<CmdResult> {
     let a = ed.buf(b).apropos.clone()?;
     if !noconfirm {
-        match ed.y_or_n_p("Revert apropos buffer?") {
+        match ed.yes_or_no_p("Revert apropos buffer?") {
             Ok(true) => {}
             Ok(false) => return Some(Ok(())),
             Err(e) => return Some(Err(e)),

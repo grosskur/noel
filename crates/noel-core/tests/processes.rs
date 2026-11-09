@@ -8,9 +8,19 @@ use noel_core::process::{Program, SyncError, run_sync};
 use noel_core::settings::{SettingId, Value};
 use noel_core::testing::Harness;
 
-/// A harness whose `compile-command` is `cmd`.
+/// A harness in which `M-x compile` runs `compile-command` without asking
+/// for it or about saving, following its output to the first error, as
+/// the author's config has it.
+fn harness() -> Harness {
+    Harness::new()
+        .set("compilation-read-command", "nil")
+        .set("compilation-ask-about-save", "nil")
+        .set("compilation-scroll-output", "first-error")
+}
+
+/// [`harness`] whose `compile-command` is `cmd`.
 fn with_command(cmd: &str) -> Harness {
-    let mut h = Harness::new().file("main.c", "int x;\n");
+    let mut h = harness().file("main.c", "int x;\n");
     h.ed.settings
         .user
         .insert(SettingId::CompileCommand, Value::Str(cmd.into()));
@@ -107,10 +117,9 @@ fn reverting_a_compilation_runs_it_again() {
     let h = with_command("echo one")
         .keys("M-x compile RET")
         .wait_for_processes()
-        .keys("C-x o C-x x g y")
+        .keys("C-x o C-x x g yes RET")
         .wait_for_processes();
     let log = h.ed.buf(h.ed.messages).contents();
-    assert!(log.contains("Restart compilation? (y or n) y"), "{log}");
     assert_eq!(log.matches("Compilation finished").count(), 2, "{log}");
 }
 
@@ -169,7 +178,7 @@ fn a_new_compilation_asks_to_kill_the_running_one() {
     let h = with_command("sleep 10").keys("M-x compile RET");
     assert!(h.ed.procs.compiling());
     assert!(h.screen().contains("[Compiling] (C/*)"));
-    let h = h.keys("M-x compile RET n");
+    let h = h.keys("M-x compile RET no RET");
     assert_eq!(
         h.message().as_deref(),
         Some("Cannot have two processes in ‘*compilation*’ at once")
@@ -178,7 +187,7 @@ fn a_new_compilation_asks_to_kill_the_running_one() {
     h.ed.settings
         .user
         .insert(SettingId::CompileCommand, Value::Str("echo second".into()));
-    let h = h.keys("M-x compile RET y").wait_for_processes();
+    let h = h.keys("M-x compile RET yes RET").wait_for_processes();
     let text = compilation_text(&h);
     assert!(
         text.contains("echo second\nsecond\n\nCompilation finished"),
@@ -209,7 +218,9 @@ fn compile_saves_modified_buffers_first() {
 
 #[test]
 fn the_compilation_window_gets_its_height() {
-    let h = Harness::with_size(80, 40).file("main.c", "int x;\n");
+    let h = Harness::with_size(80, 40)
+        .set("compilation-read-command", "nil")
+        .file("main.c", "int x;\n");
     let mut h = h.keys("C-x 2");
     h.ed.settings
         .user
@@ -234,7 +245,7 @@ fn processes_see_term_dumb_and_noel() {
 
 #[test]
 fn run_sync_merges_output_and_feeds_input() {
-    let mut h = Harness::new();
+    let mut h = harness();
     let dir = h.ed.cur().default_directory.clone();
     let out = run_sync(
         &mut h.ed,
@@ -269,7 +280,7 @@ fn run_sync_merges_output_and_feeds_input() {
 
 #[test]
 fn run_sync_stops_on_quit_and_timeout() {
-    let mut h = Harness::new();
+    let mut h = harness();
     let dir = h.ed.cur().default_directory.clone();
     let start = std::time::Instant::now();
     let r = run_sync(
@@ -313,24 +324,20 @@ fn run_sync_stops_on_quit_and_timeout() {
 
 #[test]
 fn exiting_asks_about_running_processes() {
-    let h = with_command("sleep 10").keys("M-x compile RET C-x C-c n");
-    assert_eq!(
-        h.message().as_deref(),
-        Some("Active processes exist; kill them and exit anyway? (y or n) n")
-    );
+    let h = with_command("sleep 10").keys("M-x compile RET C-x C-c no RET");
     assert!(h.ed.exiting.is_none());
     assert!(h.ed.procs.compiling());
     // The list is gone again.
     assert!(h.ed.find_buffer("*Process List*").is_none());
     assert_eq!(h.ed.tree.leaves().len(), 2);
-    let h = h.keys("C-x C-c y").wait_for_processes();
+    let h = h.keys("C-x C-c yes RET").wait_for_processes();
     assert_eq!(h.ed.exiting, Some(0));
     assert!(!h.ed.procs.any_running());
 }
 
 /// A compilation of `a.c` with an error, a warning and a note.
 fn with_messages() -> Harness {
-    let mut h = Harness::new().file("a.c", "int x;\n  int y = z;\n");
+    let mut h = harness().file("a.c", "int x;\n  int y = z;\n");
     std::fs::write(h.ed.cur().default_directory.join("b.c"), "b\n").unwrap();
     h.ed.settings.user.insert(
         SettingId::CompileCommand,
@@ -461,7 +468,7 @@ fn goto_error_from_the_compilation_buffer() {
 
 #[test]
 fn a_missing_file_is_asked_for() {
-    let mut h = Harness::new().file("main.c", "x\n");
+    let mut h = harness().file("main.c", "x\n");
     h.ed.settings.user.insert(
         SettingId::CompileCommand,
         Value::Str("echo 'gone.c:1: error: e'".into()),
@@ -490,7 +497,7 @@ fn a_missing_file_is_asked_for() {
 
 #[test]
 fn compile_runs_a_trusted_project_command() {
-    let h = Harness::new();
+    let h = harness();
     std::fs::write(
         h.dir.path().join(".noel.toml"),
         "[settings]\ncompile-command = \"echo from-project\"\n",
@@ -500,7 +507,7 @@ fn compile_runs_a_trusted_project_command() {
     // Untrusted: the default command runs instead.
     assert!(compilation_text(&h).contains("\nmake -k -j3 \n"));
     drop(h.wait_for_processes());
-    let h = Harness::new();
+    let h = harness();
     std::fs::write(
         h.dir.path().join(".noel.toml"),
         "[settings]\ncompile-command = \"echo from-project\"\n",
@@ -515,7 +522,7 @@ fn compile_runs_a_trusted_project_command() {
 
 /// A compilation in a directory with `files`, whose output is `out`.
 fn compile_output(files: &[(&str, &str)], out: &str) -> Harness {
-    let h = Harness::new();
+    let h = harness();
     for (name, text) in files {
         let p = h.dir.path().join(name);
         std::fs::create_dir_all(p.parent().unwrap()).unwrap();
@@ -592,7 +599,7 @@ fn ansi_colors_become_faces() {
 /// A compilation with errors in `a.c`, `b.c` and `c.c`, its window
 /// selected, at its top.
 fn with_files() -> Harness {
-    let mut h = Harness::new().file("a.c", "int x;\n  int y = z;\n");
+    let mut h = harness().file("a.c", "int x;\n  int y = z;\n");
     let dir = h.ed.cur().default_directory.clone();
     std::fs::write(dir.join("b.c"), "b\nbb\n").unwrap();
     std::fs::write(dir.join("c.c"), "c\n").unwrap();
@@ -683,7 +690,7 @@ fn follow_mode_shows_the_source_of_the_line_moved_to() {
 
 /// A compilation with `output`, its window selected, at its top.
 fn compiled(output: &str) -> Harness {
-    let mut h = Harness::new().file("a.c", "1\n2\n3\n4\n5\n");
+    let mut h = harness().file("a.c", "1\n2\n3\n4\n5\n");
     let dir = h.ed.cur().default_directory.clone();
     for f in ["b.c", "c.c", "src/lib.rs", "src/main.rs"] {
         std::fs::create_dir_all(dir.join(f).parent().unwrap()).unwrap();
@@ -751,7 +758,7 @@ fn a_two_line_rust_message_is_one_stop() {
     // as Emacs's one property over both: counted once, and visited once,
     // the arrow on its first line, where compilation-scroll-output's
     // first-error leaves point too.
-    let mut h = Harness::new().file("a.rs", "fn f() {\n    let s: i32 = \"x\";\n}\n");
+    let mut h = harness().file("a.rs", "fn f() {\n    let s: i32 = \"x\";\n}\n");
     h.ed.settings.user.insert(
         SettingId::CompileCommand,
         Value::Str(

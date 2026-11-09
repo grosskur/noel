@@ -21,7 +21,7 @@ a (b c]
 
 
 -UU-:**- F1  notes.txt      All L1     (Text) ----------------------------------
-
+Mismatched parentheses
 --- cursor 7 0
 --- attrs
 0 2-2 fg=7 bg=129

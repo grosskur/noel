@@ -1,6 +1,6 @@
-# C-x C-v RET revisits the file; after y, and y to kill-buffer's question,
+# C-x C-v RET revisits the file; after yes, and yes to kill-buffer's question,
 # the changes are gone
 --- file t.txt
 <point>one
 --- keys
-x C-x C-v RET y y
+x C-x C-v RET yes RET yes RET

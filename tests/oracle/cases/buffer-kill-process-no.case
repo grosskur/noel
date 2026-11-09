@@ -1,5 +1,5 @@
-# C-x k with a running process, answered n, keeps the buffer
+# C-x k with a running process, answered no, keeps the buffer
 --- file t.txt
 alpha
 --- keys
-M-& sleep SPC 10 RET C-x o C-x k RET n
+M-& sleep SPC 10 RET C-x o C-x k RET no RET

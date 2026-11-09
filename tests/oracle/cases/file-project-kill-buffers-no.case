@@ -1,4 +1,4 @@
-# n at C-x p k's question keeps the buffers
+# no at C-x p k's question keeps the buffers
 --- file proj/a.txt
 alpha
 --- file proj/.git/HEAD
@@ -8,4 +8,4 @@ ref: refs/heads/main
 --- file proj/.git/refs/.keep
 <eof>
 --- keys
-C-x p k n
+C-x p k no RET

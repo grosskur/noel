@@ -10,11 +10,16 @@
   "buffers": [
     "u.txt",
     "*Buffer List*",
+    "t.txt",
     "*scratch*",
     "*Messages*"
   ],
   "files": {
     "t.txt": "abc\n"
   },
-  "minibuffer": null
+  "minibuffer": {
+    "prompt": "Buffer t.txt modified; kill anyway? (yes/no/save and then kill) ",
+    "contents": "nxy",
+    "point": 4
+  }
 }

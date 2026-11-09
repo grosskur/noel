@@ -6,7 +6,7 @@
   "mark_active": false,
   "modified": false,
   "kill_ring": [],
-  "message": "Buffer \"*Async Shell Command*\" has a running process; kill it? (y or n) y",
+  "message": null,
   "buffers": [
     "t.txt",
     "*scratch*",

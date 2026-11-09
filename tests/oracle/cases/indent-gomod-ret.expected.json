@@ -1,7 +1,7 @@
 {
   "buffer": "go.mod",
-  "text": "module example.com/m\n\nrequire (\n\t\ta v1.0.0\n\t\t)\n)\n",
-  "point": 47,
+  "text": "module example.com/m\n\nrequire (\n\ta v1.0.0\n\t)\n)\n",
+  "point": 45,
   "mark": null,
   "mark_active": false,
   "modified": true,

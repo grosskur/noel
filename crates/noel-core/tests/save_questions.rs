@@ -56,6 +56,17 @@ fn check(rows: &[String], windows: &[&str], after: &str) {
     );
 }
 
+/// An 80x24 harness with the author's settings the recordings had: long
+/// lines truncated, the echo area word-wrapped, and C-v keeping point's
+/// row and no context lines.
+fn harness() -> Harness {
+    Harness::with_size(80, 24)
+        .set("truncate-lines", "t")
+        .set("word-wrap", "t")
+        .set("scroll-preserve-screen-position", "t")
+        .set("next-screen-context-lines", "0")
+}
+
 /// A directory for the files whose name makes the question wrap onto a
 /// second line, as the recordings' long temporary directory did.
 const DIR: &str = "a-directory-whose-name-makes-the-question-wrap";
@@ -66,7 +77,7 @@ fn blank(n: usize) -> Vec<&'static str> {
 
 #[test]
 fn help_shows_the_answers_and_asks_again() {
-    let h = Harness::with_size(80, 24).file(&format!("{DIR}/t.txt"), "one\n");
+    let h = harness().file(&format!("{DIR}/t.txt"), "one\n");
     let rows = screen(h, "x C-x s C-h");
     // The question, wrapped after a space with word-wrap, takes three rows.
     let mut want = vec!["xone"];
@@ -93,7 +104,7 @@ fn another_key_asks_again_after_its_hint() {
     // The hint follows the question in the minibuffer, which grows to a
     // third line for it: a longer directory makes it wrap there, as the
     // recording's longer temporary directory did.
-    let h = Harness::with_size(80, 24).file(&format!("{DIR}-and-wrap-again/t.txt"), "one\n");
+    let h = harness().file(&format!("{DIR}-and-wrap-again/t.txt"), "one\n");
     let rows = screen(h, "x C-x s z");
     let mut want = vec!["xone"];
     want.extend(blank(19));
@@ -103,7 +114,7 @@ fn another_key_asks_again_after_its_hint() {
 
 #[test]
 fn c_r_shows_the_buffer_and_asks_again() {
-    let h = Harness::with_size(80, 24)
+    let h = harness()
         .file(&format!("{DIR}/a.txt"), "a\n")
         .file(&format!("{DIR}/b.txt"), "b\n");
     let rows = screen(h, "x C-x C-f b.txt RET C-x s C-r");
@@ -118,7 +129,7 @@ fn c_r_shows_the_buffer_and_asks_again() {
 
 #[test]
 fn the_hint_is_logged() {
-    let mut h = Harness::with_size(80, 24).file(&format!("{DIR}/t.txt"), "one\n");
+    let mut h = harness().file(&format!("{DIR}/t.txt"), "one\n");
     h.type_keys("x C-x s z y");
     let log = h.ed.buf(h.ed.messages).contents();
     assert!(log.contains("Type C-h for help"), "{log}");
@@ -127,11 +138,11 @@ fn the_hint_is_logged() {
 #[test]
 fn what_the_answers_show_goes_away_after() {
     for keys in ["x C-x s d y", "x C-x s C-h y", "x C-x s ? n"] {
-        let h = Harness::with_size(80, 24).file("t.txt", "one\n").keys(keys);
+        let h = harness().file("t.txt", "one\n").keys(keys);
         assert_eq!(h.ed.tree.leaves().len(), 1, "{keys}");
     }
     // C-f quits, showing the buffer asked about in the selected window.
-    let h = Harness::with_size(80, 24)
+    let h = harness()
         .file("a.txt", "a\n")
         .file("b.txt", "b\n")
         .keys("x C-x C-f b.txt RET C-x s C-f");
@@ -144,7 +155,7 @@ fn what_the_answers_show_goes_away_after() {
 fn positions_follow_edits_made_while_asking() {
     // As when saving formats the buffer: the restored window shows the
     // buffer where its text went, not at the old offsets.
-    let mut h = Harness::with_size(80, 24)
+    let mut h = harness()
         .file("t.txt", "one\ntwo\nthree\n")
         .keys("C-x 2 C-x o M-> C-x o C-n");
     let other = *h
@@ -185,12 +196,8 @@ fn the_selected_window_keeps_its_scrolled_point() {
     // second row, makes the window a row shorter for the C-v than without
     // it, so the points differ by that.
     let text: String = (1..=100).map(|i| format!("line {i}\n")).collect();
-    let scrolled = Harness::with_size(80, 24)
-        .file("t.txt", &text)
-        .keys("x C-v");
-    let asked = Harness::with_size(80, 24)
-        .file("t.txt", &text)
-        .keys("x C-x s C-v n");
+    let scrolled = harness().file("t.txt", &text).keys("x C-v");
+    let asked = harness().file("t.txt", &text).keys("x C-x s C-v n");
     assert!(scrolled.point() > 1 && asked.point() > 1);
     assert!(asked.point() < scrolled.point());
     assert_eq!(asked.ed.window_start(asked.ed.selected), 0);
@@ -198,8 +205,6 @@ fn the_selected_window_keeps_its_scrolled_point() {
 
 #[test]
 fn a_key_ends_the_hint() {
-    let h = Harness::with_size(80, 24)
-        .file("t.txt", "one\n")
-        .keys("x C-x s z y");
+    let h = harness().file("t.txt", "one\n").keys("x C-x s z y");
     assert!(h.ed.echo.temp_message.is_none());
 }

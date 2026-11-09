@@ -1,8 +1,8 @@
 {
   "buffer": "t.go",
-  "text": "func f() {\n\ta\t\t= 1\n\tbbbbb\t= 2\n\tcc :\t= 3\n}\n",
+  "text": "func f() {\n\ta\t= 1\n\tbbbbb\t= 2\n\tcc :\t= 3\n}\n",
   "point": 1,
-  "mark": 43,
+  "mark": 42,
   "mark_active": false,
   "modified": true,
   "kill_ring": [],

@@ -16,5 +16,9 @@
   "files": {
     "t.txt": "abc\n"
   },
-  "minibuffer": null
+  "minibuffer": {
+    "prompt": "Revert apropos buffer? (yes or no) ",
+    "contents": "y",
+    "point": 2
+  }
 }

@@ -1,5 +1,5 @@
-# y at the kill-buffer question kills the modified buffer without saving
+# yes at the kill-buffer question kills the modified buffer without saving
 --- file t.txt
 <point>one
 --- keys
-x C-x k RET y
+x C-x k RET yes RET

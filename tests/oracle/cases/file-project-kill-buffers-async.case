@@ -8,4 +8,4 @@ ref: refs/heads/main
 --- file .git/refs/.keep
 <eof>
 --- keys
-C-x p & sleep SPC 10 RET C-x p k y
+C-x p & sleep SPC 10 RET C-x p k yes RET

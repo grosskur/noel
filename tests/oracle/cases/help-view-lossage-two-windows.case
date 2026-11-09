@@ -1,6 +1,6 @@
-# With two windows, C-h l shows the keys in the other one, selects it,
-# and says how to restore its buffer
+# With two windows, C-h l shows the keys in the other one, and says how
+# to restore its buffer
 --- file t.txt
 abc
 --- keys
-C-x 2 C-h l
+C-x 2 C-h l C-x o

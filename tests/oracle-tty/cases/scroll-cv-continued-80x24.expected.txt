@@ -1,28 +1,28 @@
-para 23: word word word word word word word word word word word word word word $
-para 24: word word word word word word word word word word word word word word $
-para 25: word word word word word word word word word word word word word word $
-para 26: word word word word word word word word word word word word word word $
-para 27: word word word word word word word word word word word word word word $
-para 28: word word word word word word word word word word word word word word $
-para 29: word word word word word word word word word word word word word word $
-para 30: word word word word word word word word word word word word word word $
+word word word word word word word word word word
+para 8: word word word word word word word word word word word word word word w\
+ord word word word word word word word word word word word word word word word \
+word word word word word word word word word word
+para 9: word word word word word word word word word word word word word word w\
+ord word word word word word word word word word word word word word word word \
+word word word word word word word word word word
+para 10: word word word word word word word word word word word word word word \
+word word word word word word word word word word word word word word word word\
+ word word word word word word word word word word
+para 11: word word word word word word word word word word word word word word \
+word word word word word word word word word word word word word word word word\
+ word word word word word word word word word word
+para 12: word word word word word word word word word word word word word word \
+word word word word word word word word word word word word word word word word\
+ word word word word word word word word word word
+para 13: word word word word word word word word word word word word word word \
+word word word word word word word word word word word word word word word word\
+ word word word word word word word word word word
+para 14: word word word word word word word word word word word word word word \
+word word word word word word word word word word word word word word word word\
+ word word word word word word word word word word
+-UU-:--- F1  wrap.txt       23% L7     (Text) ----------------------------------
 
-
-
-
-
-
-
-
-
-
-
-
-
-
--UU-:--- F1  wrap.txt       Bot L24    (Text) ----------------------------------
-
---- cursor 0 1
+--- cursor 0 0
 --- attrs
 22 0-12 fg=7 bg=236
 22 13-24 fg=7 bg=236 bold

@@ -51,7 +51,10 @@ pub enum HistKind {
     /// The FROM question of `query-replace`: the `FROM → TO` pairs, then
     /// `query-replace-history`, for one question.
     QueryReplaceFrom,
+    /// `y-or-n-p`'s and `read-multiple-choice`'s questions.
     YesOrNo,
+    /// `yes-or-no-p-history`.
+    YesOrNoP,
     KillRing,
     /// `project--dir-history`: the known project roots, for one question.
     ProjectDir,
@@ -319,7 +322,8 @@ impl Editor {
         self.needs_redisplay = true;
         // An argument not read: the command isn't recorded, but for a
         // question it asks as it runs.
-        if result.is_err() && history != Some(HistKind::YesOrNo) {
+        let question = matches!(history, Some(HistKind::YesOrNo | HistKind::YesOrNoP));
+        if result.is_err() && !question {
             self.not_an_argument();
         }
         result?;
@@ -328,7 +332,7 @@ impl Editor {
             self.histories.add(h, &contents, max);
         }
         // A question a command asks as it runs isn't an argument.
-        if history != Some(HistKind::YesOrNo) {
+        if !question {
             self.record_command_history();
         }
         Ok(contents)
@@ -551,10 +555,44 @@ impl Editor {
         Ok(yes)
     }
 
-    /// `y-or-n-p` with `help-form` bound to `help`, which `C-h` shows.
-    pub fn y_or_n_p_with_help(&mut self, prompt: &str, help: &str) -> Result<bool, CmdError> {
+    /// `yes-or-no-p`: with `use-short-answers`, `y-or-n-p`; otherwise asks
+    /// `prompt (yes or no) ` until the answer is `yes` or `no`, in any
+    /// case. Another answer rings the bell and says `Please answer yes or
+    /// no.` for two seconds.
+    pub fn yes_or_no_p(&mut self, prompt: &str) -> Result<bool, CmdError> {
+        if self.get::<s::UseShortAnswers>() {
+            return self.y_or_n_p(prompt);
+        }
+        let mut p = prompt.to_string();
+        if !p.is_empty() && !p.ends_with(' ') {
+            p.push(' ');
+        }
+        p.push_str("(yes or no) ");
+        loop {
+            // The minibuffer's `help-form` is `minibuffer-help-form`, nil,
+            // so `C-h` is the help prefix here, not the question's help.
+            let opts = ReadOpts {
+                history: Some(HistKind::YesOrNoP),
+                ..ReadOpts::default()
+            };
+            let answer = self.read_from_minibuffer(&p, opts)?.to_lowercase();
+            match answer.as_str() {
+                "yes" => return Ok(true),
+                "no" => return Ok(false),
+                _ => {}
+            }
+            self.ding();
+            self.discard_input();
+            self.message("Please answer yes or no.");
+            self.sleep_for(std::time::Duration::from_secs(2));
+        }
+    }
+
+    /// `yes-or-no-p` with `help-form` bound to `help`, which `C-h` shows
+    /// when `use-short-answers` makes it a `y-or-n-p` question.
+    pub fn yes_or_no_p_with_help(&mut self, prompt: &str, help: &str) -> Result<bool, CmdError> {
         let saved = self.help_form.replace(help.to_string());
-        let r = self.y_or_n_p(prompt);
+        let r = self.yes_or_no_p(prompt);
         self.help_form = saved;
         r
     }
@@ -602,6 +640,17 @@ impl Editor {
         prompt: &str,
         choices: &[(char, &str, &str)],
     ) -> Result<Option<char>, CmdError> {
+        self.read_multiple_choice_with_help(prompt, choices, None)
+    }
+
+    /// [`read_multiple_choice`](Self::read_multiple_choice) showing `help`
+    /// from the start, in its own buffer, instead of offering `?`.
+    pub fn read_multiple_choice_with_help(
+        &mut self,
+        prompt: &str,
+        choices: &[(char, &str, &str)],
+        help: Option<RmcHelp>,
+    ) -> Result<Option<char>, CmdError> {
         let batch = self.options.batch_display;
         let mut names = Vec::new();
         let mut p = format!("{prompt} (");
@@ -609,7 +658,7 @@ impl Editor {
         let shown: Vec<(char, &str)> = choices
             .iter()
             .map(|c| (c.0, c.1))
-            .chain(std::iter::once(('?', "?")))
+            .chain(help.is_none().then_some(('?', "?")))
             .collect();
         for (i, (c, name)) in shown.iter().enumerate() {
             if i > 0 {
@@ -631,7 +680,11 @@ impl Editor {
                 .map(|(c, n)| (c.0, n.0.clone(), n.1.clone(), c.2.to_string()))
                 .collect(),
             chosen: None,
+            help: help.clone(),
         });
+        if help.is_some() {
+            crate::commands::minibuf::rmc_help(self, crate::command::PrefixArg::None)?;
+        }
         let km = self.keymap("read-multiple-choice-map");
         let opts = ReadOpts {
             keymap: Some(km),
@@ -640,7 +693,8 @@ impl Editor {
         };
         let r = self.read_from_minibuffer(&p, opts);
         let chosen = self.rmc.take().and_then(|m| m.chosen);
-        if let Some(hb) = self.find_buffer(RMC_HELP) {
+        let help_buffer = help.as_ref().map_or(RMC_HELP, |h| h.buffer.as_str());
+        if let Some(hb) = self.find_buffer(help_buffer) {
             for w in self.windows_showing(hb) {
                 crate::commands::windows::quit_window_restore(self, w);
             }
@@ -1294,6 +1348,18 @@ pub struct MultipleChoice {
     pub prompt: String,
     pub choices: Vec<(char, String, Option<std::ops::Range<usize>>, String)>,
     pub chosen: Option<char>,
+    /// The caller's own help, shown from the start (`read-multiple-choice`'s
+    /// HELP-STRING and SHOW-HELP).
+    pub help: Option<RmcHelp>,
+}
+
+/// Help a `read-multiple-choice` question shows from the start: the
+/// buffer it goes in, its text, and the faces on that.
+#[derive(Clone, Debug)]
+pub struct RmcHelp {
+    pub buffer: String,
+    pub text: String,
+    pub faces: Vec<(std::ops::Range<usize>, &'static str)>,
 }
 
 /// An answer's name as `read-multiple-choice` shows it, and the part to

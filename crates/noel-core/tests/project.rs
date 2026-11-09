@@ -66,7 +66,7 @@ fn settings_come_from_the_nearest_file_above() {
     // Another language gets [settings] but not [language.go].
     visit(&mut h, "a/notes.txt", "notes\n");
     assert_eq!(h.ed.get::<s::FillColumn>(), 60);
-    assert_eq!(h.ed.get::<s::TabWidth>(), 4);
+    assert_eq!(h.ed.get::<s::TabWidth>(), 8);
     // A nearer file replaces it entirely.
     fs::write(
         h.dir.path().join("a/.noel.toml"),
@@ -165,7 +165,10 @@ fn a_project_formatter_needs_trust() {
     // The user's formatter, which the project's replaces once trusted.
     h.ed.settings.user_format_on_save.insert(
         "go".into(),
-        FormatOnSave::Command(vec!["sed".into(), "s/^/U/".into()]),
+        FormatOnSave::Command {
+            argv: vec!["sed".into(), "s/^/U/".into()],
+            quiet: false,
+        },
     );
     h.type_keys("x C-x C-s n");
     assert_eq!(h.text(), "Uxpackage main\n");
@@ -190,7 +193,10 @@ fn turning_a_formatter_off_needs_no_trust() {
     );
     h.ed.settings.user_format_on_save.insert(
         "go".into(),
-        FormatOnSave::Command(vec!["sed".into(), "s/^/U/".into()]),
+        FormatOnSave::Command {
+            argv: vec!["sed".into(), "s/^/U/".into()],
+            quiet: false,
+        },
     );
     h.type_keys("x C-x C-s");
     assert_eq!(h.text(), "xpackage main\n");

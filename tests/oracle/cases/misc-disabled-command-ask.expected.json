@@ -1,9 +1,9 @@
 {
   "buffer": "t.txt",
-  "text": "abc\n",
+  "text": "abc def\n",
   "point": 1,
-  "mark": null,
-  "mark_active": false,
+  "mark": 9,
+  "mark_active": true,
   "modified": false,
   "kill_ring": [],
   "message": null,
@@ -11,13 +11,13 @@
     "t.txt",
     "*scratch*",
     "*Messages*",
-    "*Async Shell Command*"
+    "*Disabled Command*"
   ],
   "files": {
-    "t.txt": "abc\n"
+    "t.txt": "abc def\n"
   },
   "minibuffer": {
-    "prompt": "A command is running in the default buffer.  Use a new buffer? (y, n or C-h) ",
+    "prompt": "Use this command? ([N]o, [Y]es, SPC (space bar) only once, ! use and enable all): ",
     "contents": "",
     "point": 1
   }

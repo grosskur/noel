@@ -1,0 +1,33 @@
+abc
+
+
+
+
+
+
+
+
+
+
+-UU-:--- F1  t.txt          All L1     (Text) ----------------------------------
+
+
+
+
+
+
+
+
+
+
+-UUU:--- F1  *Async Shell Command*   All L1     (Shell:run) --------------------
+A command is running in the default buffer.  Use a new buffer? (yes or no)
+--- cursor 75 23
+--- attrs
+11 0-12 fg=7 bg=236
+11 13-24 fg=7 bg=236 bold
+11 25-79 fg=7 bg=236
+22 0-12 fg=252 bg=239
+22 13-33 fg=252 bg=239 bold
+22 34-79 fg=252 bg=239
+23 0-74 fg=6

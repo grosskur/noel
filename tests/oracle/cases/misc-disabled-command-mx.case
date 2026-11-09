@@ -1,0 +1,5 @@
+# M-x upcase-region asks first too
+--- file t.txt
+<point>abc def
+--- keys
+C-x h M-x upcase-region RET

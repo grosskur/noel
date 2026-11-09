@@ -1,19 +1,24 @@
 {
   "buffer": "t.txt",
-  "text": "HELLO WOrld\n",
+  "text": "hello world\n",
   "point": 9,
   "mark": 1,
   "mark_active": false,
-  "modified": true,
+  "modified": false,
   "kill_ring": [],
   "message": null,
   "buffers": [
     "t.txt",
     "*scratch*",
-    "*Messages*"
+    "*Messages*",
+    "*Disabled Command*"
   ],
   "files": {
     "t.txt": "hello world\n"
   },
-  "minibuffer": null
+  "minibuffer": {
+    "prompt": "Use this command? ([N]o, [Y]es, SPC (space bar) only once, ! use and enable all): ",
+    "contents": "",
+    "point": 1
+  }
 }

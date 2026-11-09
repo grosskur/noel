@@ -21,6 +21,7 @@ pub mod markdown;
 pub mod mdtable;
 pub mod minibuf;
 pub mod motion;
+pub mod novice;
 pub mod outline;
 pub mod project;
 pub mod replace;
@@ -83,9 +84,6 @@ pub fn register_all(c: &mut Commands) {
             c.register(spec);
         }
     }
-    // The author's `(defalias 'qrr 'query-replace-regexp)`.
-    let qrr = c.lookup("query-replace-regexp").expect("registered");
-    c.aliases.insert("qrr".to_string(), qrr);
 }
 
 /// Commands Emacs binds to arrow keys, which move by characters or words

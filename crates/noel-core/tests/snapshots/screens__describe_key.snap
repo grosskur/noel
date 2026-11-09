@@ -3,7 +3,7 @@ source: crates/noel-core/tests/screens.rs
 expression: "screen(notes(), \"C-h k C-f\")"
 ---
 Some notes.
-    Indented.
+        Indented.
 
 
 
@@ -25,4 +25,4 @@ Move point forward by a prefix argument’s characters (backward if negative).
 Signals an error at the end of the buffer.
 
 -UUU:%%- F1  *Help*         All L1     (Help) ----------------------------------
-Type q to delete help window.
+Type C-x 1 to delete the help window.

@@ -1,7 +1,7 @@
 {
   "buffer": "main.go",
-  "text": "package main\n\nfunc f() {\n    x := 1\n\t\n}\n",
-  "point": 38,
+  "text": "package main\n\nfunc f() {\n\tx := 1\n\t\n}\n",
+  "point": 35,
   "mark": null,
   "mark_active": false,
   "modified": true,

@@ -1,5 +1,5 @@
-# s at the kill-buffer question saves the file, then kills the buffer
+# "save and then kill" at the kill-buffer question saves the file, then kills the buffer
 --- file t.txt
 <point>one
 --- keys
-x C-x k RET s
+x C-x k RET s TAB RET

@@ -14,4 +14,4 @@ ref: refs/heads/main
 <eof>
 --- keys
 C-x C-f ../outside.txt RET C-x C-f proj/b.txt RET C-x C-f a.txt RET
-C-x p k y
+C-x p k yes RET

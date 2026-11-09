@@ -62,8 +62,6 @@ pub(crate) enum Continuation {
     /// Some levels in from the line where the innermost node it continues
     /// starts, so continuations nest (shell).
     Innermost(usize),
-    /// Some levels in from the line where the outermost one starts (SQL).
-    Outermost(usize),
 }
 
 /// Brackets only: the fallback for the rule tables.
@@ -168,58 +166,6 @@ static TOML: Nesting = Nesting {
     openers: &[],
 };
 
-/// SQL as pg_format lays it out: each clause's keyword starts a line at
-/// the statement's level, and what follows it is one level in.
-static SQL: Nesting = Nesting {
-    open: &[("case", "keyword_then"), ("block", "keyword_begin")],
-    close: &[("case", "keyword_end"), ("block", "keyword_end")],
-    owned: &[],
-    align: &[
-        "cte",
-        "select",
-        "create_query",
-        "from",
-        "where",
-        "group_by",
-        "order_by",
-        "having",
-        "limit",
-        "offset",
-        "keyword_set",
-        "returning",
-        "keyword_union",
-        "keyword_except",
-        "keyword_intersect",
-        "keyword_having",
-        "keyword_when",
-        "keyword_else",
-        // A trigger's clauses, and its body (SQLite's BEGIN ... END).
-        "keyword_before",
-        "keyword_after",
-        "keyword_instead",
-        "keyword_for",
-        "keyword_execute",
-        "block",
-    ],
-    either: &[],
-    lists: &["program", "constraints"],
-    keep: &["comment", "marginalia", "literal"],
-    continuation: Continuation::Outermost(1),
-    backslash: false,
-    comma: true,
-    openers: &[
-        "keyword_select",
-        "keyword_from",
-        "keyword_where",
-        "keyword_by",
-        "keyword_set",
-        "keyword_having",
-        "keyword_then",
-        "keyword_else",
-        "keyword_begin",
-    ],
-};
-
 static MAKE: Nesting = Nesting {
     open: &[],
     close: &[],
@@ -258,7 +204,6 @@ pub(crate) fn nesting_for(lang: Lang) -> &'static Nesting {
         Lang::Hcl | Lang::Terraform => &HCL,
         Lang::Proto => &PROTO,
         Lang::Toml => &TOML,
-        Lang::Sql => &SQL,
         Lang::Make => &MAKE,
         _ => &BRACKETS,
     }
@@ -354,7 +299,6 @@ pub(crate) fn column(cx: &Cx, nest: &Nesting) -> usize {
     // The nodes that started on an earlier line inside the nesting node:
     // the statement this line continues.
     let mut inner: Option<Node> = None;
-    let mut outer: Option<Node> = None;
     while let Some(a) = n {
         if let Some(e) = encloses(cx, nest, a) {
             let start = match a.parent() {
@@ -365,7 +309,7 @@ pub(crate) fn column(cx: &Cx, nest: &Nesting) -> usize {
             if e == Enclosed::Closing {
                 return base;
             }
-            if let Some(col) = continued(cx, nest, inner, outer) {
+            if let Some(col) = continued(cx, nest, inner) {
                 return col;
             }
             if nest.either.contains(&a.kind()) && !cx.blank && cx.current() == base {
@@ -379,11 +323,10 @@ pub(crate) fn column(cx: &Cx, nest: &Nesting) -> usize {
             && !a.is_error()
         {
             inner = inner.or(Some(a));
-            outer = Some(a);
         }
         n = a.parent();
     }
-    continued(cx, nest, inner, outer).unwrap_or(0)
+    continued(cx, nest, inner).unwrap_or(0)
 }
 
 fn ends_with_backslash(cx: &Cx, line: usize) -> bool {
@@ -391,13 +334,12 @@ fn ends_with_backslash(cx: &Cx, line: usize) -> bool {
     end > cx.text.line_start(line) && cx.text.byte_at(end - 1) == Some(b'\\')
 }
 
-/// The column of a line that continues `inner` (the innermost node it
-/// continues) or `outer` (the outermost).
-fn continued(cx: &Cx, nest: &Nesting, inner: Option<Node>, outer: Option<Node>) -> Option<usize> {
+/// The column of a line that continues `inner`, the innermost node it
+/// continues.
+fn continued(cx: &Cx, nest: &Nesting, inner: Option<Node>) -> Option<usize> {
     let (node, levels) = match nest.continuation {
         Continuation::None => return None,
         Continuation::Innermost(n) => (inner?, n),
-        Continuation::Outermost(n) => (outer?, n),
     };
     Some(cx.bol_column(node.start_byte()) + levels * cx.opts.offset)
 }

@@ -1,14 +1,14 @@
 {
   "buffer": "*Help*",
-  "text": " C-u                    ;; universal-argument\n 2                      ;; digit-argument\n C-k                    ;; kill-line\n C-h l                  ;; view-lossage\n",
-  "point": 165,
+  "text": " C-u\t\t\t;; universal-argument\n 2\t\t\t;; digit-argument\n C-k\t\t\t;; kill-line\n C-h l\t\t\t;; view-lossage\n",
+  "point": 97,
   "mark": null,
   "mark_active": false,
   "modified": false,
   "kill_ring": [
     "abc\ndef\n"
   ],
-  "message": "Type q to delete help window, C-v to scroll help.",
+  "message": null,
   "buffers": [
     "*Help*",
     "t.txt",

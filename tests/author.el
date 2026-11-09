@@ -1,11 +1,13 @@
-;;; author.el --- the author's major modes, for noel's recorders -*- lexical-binding: t -*-
+;;; author.el --- the major modes noel follows, for its recorders -*- lexical-binding: t -*-
 
 ;; Test tooling only; nothing here is part of noel. The recorders
 ;; (tests/oracle/harness.el, tests/oracle-tty/harness-tty.el,
 ;; tests/highlight/emacs-faces.el, tests/imenu/record.el and the structure
-;; recorder) load this file to open each language in the mode the
-;; author's Emacs uses (design §15), with that mode's settings from the
-;; author's config:
+;; recorder) load this file to open each language in the mode noel
+;; follows (design §15): the tree-sitter mode `treesit-auto' picks, as in
+;; the author's Emacs, or for a language Emacs has no mode for, the
+;; package the author uses. Their settings are `emacs -Q''s; the
+;; author's own are in their noel config, not here:
 ;;
 ;; - The oracle Emacs's own modes, the tree-sitter ones among them, with
 ;;   the grammars `just _emacs-grammars' builds from the grammars noel
@@ -49,21 +51,10 @@ show, so that warning is inhibited while loading."
       (unless (fboundp mode)
         (require mode)))))
 
-(defun author-mode-hook (mode)
-  "Do what the author's config does on turning on MODE, where it
-affects editing."
-  (pcase mode
-    ('go-ts-mode
-     (setq-local tab-width 4)
-     (setq-local indent-tabs-mode t)
-     (setq-local go-ts-mode-indent-offset 4))
-    ('protobuf-ts-mode (setq-local protobuf-ts-indent-offset 2))))
-
 (defun author-enable-mode (mode)
-  "Turn on MODE in the current buffer as the author's Emacs does."
+  "Turn on MODE in the current buffer."
   (author-load-mode mode)
-  (funcall mode)
-  (author-mode-hook mode))
+  (funcall mode))
 
 (defconst author-auto-mode-alist
   '(("WORKSPACE\\'" . bazel-mode)
@@ -93,48 +84,6 @@ affects editing."
                              #'string-match-p)))
     (when mode
       (author-enable-mode mode))))
-
-(defun author-settings ()
-  "Set what the author's config sets that affects editing, over the
-recorders' own settings, which model an older config. It's
-minimal-emacs.d's init.el with the author's post-init.el."
-  (setq-default fill-column 70)
-  (setq sentence-end-double-space nil
-        kill-do-not-save-duplicates t
-        history-length 300
-        undo-limit 2080000
-        undo-strong-limit 3120000
-        undo-outer-limit 312000000
-        blink-matching-paren nil
-        revert-without-query '(".")
-        scroll-error-top-bottom t)
-  ;; The display.
-  (column-number-mode -1)
-  (display-time-mode -1)
-  (setq-default truncate-lines t
-                word-wrap t)
-  (setq truncate-partial-width-windows nil
-        hscroll-margin 2
-        hscroll-step 1
-        scroll-conservatively 20
-        scroll-step 0
-        scroll-preserve-screen-position t
-        next-screen-context-lines 0
-        split-width-threshold 170
-        split-height-threshold nil
-        compilation-window-height nil)
-  ;; The rest.
-  (setq help-window-select t
-        tab-always-indent 'complete
-        uniquify-buffer-name-style 'forward
-        comment-empty-lines t
-        find-file-visit-truename t
-        confirm-nonexistent-file-or-buffer nil
-        compilation-scroll-output 'first-error
-        ring-bell-function #'ignore
-        vc-follow-symlinks t
-        auto-save-default nil
-        use-short-answers t))
 
 (provide 'author)
 

@@ -141,6 +141,17 @@ impl Mode {
         }
     }
 
+    /// Whether the mode sets `require-final-newline` from
+    /// `mode-require-final-newline`, as Emacs's text and programming modes
+    /// do; diff-mode and fundamental-mode (justfiles, in Emacs) don't.
+    pub fn requires_final_newline(self) -> bool {
+        match self {
+            Mode::Text => true,
+            Mode::Lang(l) => !matches!(l, noel_syntax::Lang::Diff | noel_syntax::Lang::Just),
+            _ => false,
+        }
+    }
+
     /// Special modes are read-only and bind `q` to `quit-window`.
     pub fn is_special(self) -> bool {
         matches!(

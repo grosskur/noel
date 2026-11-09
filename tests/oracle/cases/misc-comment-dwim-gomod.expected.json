@@ -1,7 +1,7 @@
 {
   "buffer": "go.mod",
-  "text": "module example.com/m\t\t\t// x\n",
-  "point": 28,
+  "text": "module example.com/m\t\t// x\n",
+  "point": 27,
   "mark": null,
   "mark_active": false,
   "modified": true,

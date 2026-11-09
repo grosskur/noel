@@ -1,8 +1,8 @@
 {
   "buffer": "t.txt",
-  "text": "a    bb  c\nddd  e   ffff\ng    h   i\n",
+  "text": "a\t bb\t c\nddd\t e\t ffff\ng\t h\t i\n",
   "point": 1,
-  "mark": 37,
+  "mark": 31,
   "mark_active": false,
   "modified": true,
   "kill_ring": [],

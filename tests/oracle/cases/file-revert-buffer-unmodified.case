@@ -1,5 +1,5 @@
-# M-x revert-buffer on an unmodified buffer rereads it without asking, as revert-without-query matches every file
+# M-x revert-buffer on an unmodified buffer asks, and yes rereads it
 --- file t.txt
 o<point>ne
 --- keys
-M-x revert-buffer RET
+M-x revert-buffer RET yes RET

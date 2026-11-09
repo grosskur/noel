@@ -1,0 +1,5 @@
+# C-x C-u on an active region asks first, as upcase-region is disabled
+--- file t.txt
+<point>abc def
+--- keys
+C-x h C-x C-u

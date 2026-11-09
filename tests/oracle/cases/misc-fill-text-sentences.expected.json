@@ -1,6 +1,6 @@
 {
   "buffer": "t.txt",
-  "text": "One sentence. Another, e.g. this one. A third line. Done.\n",
+  "text": "One sentence. Another, e.g. this one.  A third line. Done.\n",
   "point": 1,
   "mark": null,
   "mark_active": false,

@@ -36,7 +36,7 @@ fn path_str(p: PathBuf) -> String {
 fn use_formatter(h: &mut Harness, argv: Vec<String>) {
     h.ed.settings
         .user_format_on_save
-        .insert("go".into(), FormatOnSave::Command(argv));
+        .insert("go".into(), FormatOnSave::Command { argv, quiet: false });
 }
 
 /// A formatter of sorts: indents with tabs and puts one blank line

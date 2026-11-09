@@ -1,5 +1,5 @@
-# C-x k y on M-&'s buffer sends its command SIGHUP
+# C-x k yes on M-&'s buffer sends its command SIGHUP
 --- file t.txt
 alpha
 --- keys
-M-& trap SPC 'echo SPC hup SPC > SPC sig.txt' SPC HUP; SPC trap SPC 'echo SPC term SPC > SPC sig.txt' SPC TERM; SPC sleep SPC 5 SPC & SPC wait RET M-! sleep SPC 0.5 RET C-x o C-x k RET y M-! sleep SPC 0.5 RET
+M-& trap SPC 'echo SPC hup SPC > SPC sig.txt' SPC HUP; SPC trap SPC 'echo SPC term SPC > SPC sig.txt' SPC TERM; SPC sleep SPC 5 SPC & SPC wait RET M-! sleep SPC 0.5 RET C-x o C-x k RET yes RET M-! sleep SPC 0.5 RET

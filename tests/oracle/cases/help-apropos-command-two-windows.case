@@ -1,5 +1,5 @@
-# With two windows, C-h a shows *Apropos* in the other one and selects it
+# With two windows, C-h a shows *Apropos* in the other one
 --- file t.txt
 text
 --- keys
-C-x 2 C-h a transpose-lines RET C-x o
+C-x 2 C-h a transpose-lines RET C-x o C-x o

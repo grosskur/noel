@@ -2,4 +2,4 @@
 --- file t.txt
 one
 --- keys
-x C-x x g y
+x C-x x g yes RET

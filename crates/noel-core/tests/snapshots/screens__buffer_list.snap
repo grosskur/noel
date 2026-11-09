@@ -13,10 +13,10 @@ xOther notes.
 
 
 
--UU-:**- F1  b/notes.txt    All L1     (Text) ----------------------------------
+-UU-:**- F1  notes.txt<b>   All L1     (Text) ----------------------------------
  CRM Buffer                 Size Mode             File
- . * b/notes.txt              14 Text             ~/b/notes.txt
-     a/notes.txt              23 Text             ~/a/notes.txt
+ . * notes.txt<b>             14 Text             ~/b/notes.txt
+     notes.txt<a>             23 Text             ~/a/notes.txt
      *scratch*                 0 Text
   %* *Messages*                0 Messages
 

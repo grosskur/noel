@@ -1,10 +1,10 @@
 {
   "buffer": "t.txt",
-  "text": "text\n",
-  "point": 1,
+  "text": "qtext\n",
+  "point": 2,
   "mark": null,
   "mark_active": false,
-  "modified": false,
+  "modified": true,
   "kill_ring": [],
   "message": null,
   "buffers": [

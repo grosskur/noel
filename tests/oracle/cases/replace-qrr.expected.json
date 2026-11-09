@@ -1,12 +1,12 @@
 {
   "buffer": "t.txt",
-  "text": "foo BA Foo BA FOO qux foo_BA fooBA\nsecond foo line, fooo and fo.\nthird line: foo foo foo.\n",
-  "point": 35,
-  "mark": 1,
+  "text": "foo bar Foo baz FOO qux foo_bar foobar\nsecond foo line, fooo and fo.\nthird line: foo foo foo.\n",
+  "point": 1,
+  "mark": null,
   "mark_active": false,
-  "modified": true,
+  "modified": false,
   "kill_ring": [],
-  "message": "Replaced 4 occurrences",
+  "message": null,
   "buffers": [
     "t.txt",
     "*scratch*",
@@ -15,5 +15,9 @@
   "files": {
     "t.txt": "foo bar Foo baz FOO qux foo_bar foobar\nsecond foo line, fooo and fo.\nthird line: foo foo foo.\n"
   },
-  "minibuffer": null
+  "minibuffer": {
+    "prompt": "M-x ",
+    "contents": "qrrba.BA!",
+    "point": 10
+  }
 }

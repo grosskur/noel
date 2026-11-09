@@ -1,12 +1,12 @@
 {
   "buffer": "*Help*",
-  "text": " x                      ;; self-insert-command\n y                      ;; self-insert-command\n C-x b                  ;; switch-to-buffer\n RET                    ;; minibuffer-completion-exit\n C-h l                  ;; view-lossage\n",
-  "point": 232,
+  "text": " x\t\t\t;; self-insert-command\n y\t\t\t;; self-insert-command\n C-x b\t\t\t;; switch-to-buffer\n RET\t\t\t;; minibuffer-complete-and-exit\n C-h l\t\t\t;; view-lossage\n",
+  "point": 149,
   "mark": null,
   "mark_active": false,
   "modified": false,
   "kill_ring": [],
-  "message": "Type q to delete help window, C-v to scroll help.",
+  "message": null,
   "buffers": [
     "*Help*",
     "*scratch*",

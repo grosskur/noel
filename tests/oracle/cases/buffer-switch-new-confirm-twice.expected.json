@@ -1,10 +1,10 @@
 {
   "buffer": "zz",
-  "text": "\n",
-  "point": 2,
+  "text": "",
+  "point": 1,
   "mark": null,
   "mark_active": false,
-  "modified": true,
+  "modified": false,
   "kill_ring": [],
   "message": null,
   "buffers": [

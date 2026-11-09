@@ -2,6 +2,8 @@
 
 
 -UUU:--- F1  *scratch*      All L1     (Text) ----------------------------------
+ff-get-other-file
+ffap (find-file-at-point)
 ffap-at-mouse
 ffap-bindings
 ffap-menu
@@ -18,9 +20,7 @@ file-cache-minibuffer-complete
 file-name-shadow-mode
 file-notify-handle-event
 file-to-register (C-x r F)
-fill-individual-paragraphs
-fill-nonuniform-paragraphs
--UUU:%*-d F1  *Completions*   15% L19    (Completion List) ---------------------
+-UUU:%*-d F1  *Completions*   14% L17    (Completion List) ---------------------
 M-x f
 --- cursor 5 23
 --- attrs
@@ -29,9 +29,10 @@ M-x f
 3 25-79 fg=7 bg=236
 4 0-0 fg=152 bg=58
 4 1-1 bg=58 bold
-4 2-12 bg=58
+4 2-16 bg=58
 5 0-0 fg=152
 5 1-1 bold
+5 4-24 fg=249 italic
 6 0-0 fg=152
 6 1-1 bold
 7 0-0 fg=152
@@ -60,11 +61,11 @@ M-x f
 18 1-1 bold
 19 0-0 fg=152
 19 1-1 bold
-19 16-25 fg=249 italic
 20 0-0 fg=152
 20 1-1 bold
 21 0-0 fg=152
 21 1-1 bold
+21 16-25 fg=249 italic
 22 0-13 fg=252 bg=239
 22 14-26 fg=252 bg=239 bold
 22 27-79 fg=252 bg=239

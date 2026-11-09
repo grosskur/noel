@@ -1,7 +1,7 @@
 {
   "buffer": "notes.md",
-  "text": "Some text                       <!--  -->\n",
-  "point": 38,
+  "text": "Some text\t\t\t<!--  -->\n",
+  "point": 18,
   "mark": null,
   "mark_active": false,
   "modified": true,

@@ -1,8 +1,8 @@
-a   b   c
-    indented
-ab  cd  ef
+a       b       c
+        indented
+ab      cd      ef
 1234    5
-abc     x
+abc             x
 
 
 
@@ -22,7 +22,7 @@ abc     x
 
 -UU-:--- F1  tabs.txt       All L3     (Text) ----------------------------------
 
---- cursor 4 2
+--- cursor 8 2
 --- attrs
 22 0-12 fg=7 bg=236
 22 13-24 fg=7 bg=236 bold

@@ -576,7 +576,7 @@ mod tests {
         // The file changes on disk, and the buffer is reverted.
         let path = h.dir.path().join("t.txt");
         std::fs::write(&path, "foo foo\n").unwrap();
-        h.type_keys("C-x x g y");
+        h.type_keys("C-x x g yes RET");
         assert_eq!(h.text(), "foo foo\n");
         assert_eq!(highlighted(&h).len(), 2, "{:?}", highlighted(&h));
         // Killing the buffer frees the overlays' markers.

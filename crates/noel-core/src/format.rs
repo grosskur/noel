@@ -11,14 +11,13 @@
 //! back. Hunks are narrowed to what changed within their lines (see
 //! [`edits`]), which keeps markers on reindented lines in place.
 //!
-//! A language's formatter is, in order: the project config's
+//! A language's formatter is the project config's
 //! `[language.NAME.format-on-save]`, once the project file is trusted
-//! (§20); the user config's; and the built-in one from the language
-//! table (§15.1). Either config can turn it off with
+//! (§20), or else the user config's; as in Emacs, there is none
+//! otherwise. The project config can turn the user's off with
 //! `format-on-save = false`.
 //!
-//! What noel says follows go-mode's `gofmt`, which the author's Emacs
-//! runs on saving Go: `Applied NAME`, `Buffer is already formatted`
+//! What noel says follows go-mode's `gofmt`: `Applied NAME`, `Buffer is already formatted`
 //! (go-mode's "gofmted"), and on failure `Could not apply NAME`, with the
 //! formatter's errors after a `NAME errors:` line in `*NAME Errors*`, in
 //! compilation mode, and the unformatted text saved. As in go-mode and
@@ -32,8 +31,6 @@
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
-
-use noel_syntax::Lang;
 
 use crate::buffer::{BufferId, BufferKind, Mode};
 use crate::cmd;
@@ -58,12 +55,14 @@ pub fn commands() -> Vec<CommandSpec> {
 pub enum FormatOnSave {
     /// `format-on-save = false`, or an empty command: no formatter.
     Off,
-    /// A program and its arguments.
-    Command(Vec<String>),
+    /// A program and its arguments; `quiet`, it runs only if installed and
+    /// says only `NAME failed`, as a `before-save-hook` that checks
+    /// `executable-find` first does.
+    Command { argv: Vec<String>, quiet: bool },
 }
 
 /// Reads a `format-on-save` value: `false`, or a table with a `command`
-/// list.
+/// list and optionally `quiet`.
 pub fn parse_format_on_save(
     v: &toml::Value,
     ctx: &str,
@@ -81,7 +80,15 @@ pub fn parse_format_on_save(
     };
     let ctx = format!("{ctx}.format-on-save");
     let mut command = None;
+    let mut quiet = false;
     for (k, v) in t {
+        if k == "quiet" {
+            match v.as_bool() {
+                Some(b) => quiet = b,
+                None => warnings.push(format!("{ctx}: ‘quiet’ must be true or false")),
+            }
+            continue;
+        }
         if k != "command" {
             warnings.push(format!("{ctx}: unknown key ‘{k}’"));
             continue;
@@ -101,23 +108,12 @@ pub fn parse_format_on_save(
     }
     match command {
         Some(argv) if argv.is_empty() => Some(FormatOnSave::Off),
-        Some(argv) => Some(FormatOnSave::Command(argv)),
+        Some(argv) => Some(FormatOnSave::Command { argv, quiet }),
         None => {
             warnings.push(format!("{ctx}: ‘command’ is missing"));
             None
         }
     }
-}
-
-/// The built-in formatter for `lang` (design §15.1): the author's, whose
-/// go-ts-mode-hook runs goimports before saving. Other languages have
-/// formatters only as configured.
-pub fn default_command(lang: Lang, _file: Option<&Path>) -> Option<Vec<String>> {
-    let argv: &[&str] = match lang {
-        Lang::Go => &["goimports"],
-        _ => return None,
-    };
-    Some(argv.iter().map(|a| a.to_string()).collect())
 }
 
 /// Buffer `b`'s formatter, before `{file}` is expanded, or `None` if it
@@ -127,8 +123,7 @@ pub fn buffer_formatter(ed: &mut Editor, b: BufferId) -> Result<Option<Vec<Strin
     Ok(formatter_entry(ed, b)?.map(|(argv, _)| argv))
 }
 
-/// [`buffer_formatter`], and whether it's the built-in one, not one a
-/// config file names.
+/// [`buffer_formatter`], and whether it runs quietly.
 fn formatter_entry(ed: &mut Editor, b: BufferId) -> Result<Option<(Vec<String>, bool)>, CmdError> {
     let Some(lang) = ed.buf(b).mode.lang() else {
         return Ok(None);
@@ -142,10 +137,8 @@ fn formatter_entry(ed: &mut Editor, b: BufferId) -> Result<Option<(Vec<String>, 
             .cloned(),
     };
     Ok(match entry {
-        Some(FormatOnSave::Off) => None,
-        Some(FormatOnSave::Command(argv)) => Some((argv, false)),
-        None => default_command(lang, ed.buf(b).file.as_ref().map(|f| f.path.as_path()))
-            .map(|argv| (argv, true)),
+        Some(FormatOnSave::Command { argv, quiet }) => Some((argv, quiet)),
+        Some(FormatOnSave::Off) | None => None,
     })
 }
 
@@ -456,13 +449,11 @@ fn kill_error_buffer(ed: &mut Editor, name: &str) {
 /// what to say once the file is written, if the formatter couldn't be
 /// started.
 pub fn before_save(ed: &mut Editor, b: BufferId) -> Result<Option<String>, CmdError> {
-    let Some((argv, builtin)) = formatter_entry(ed, b)? else {
+    let Some((argv, quiet)) = formatter_entry(ed, b)? else {
         return Ok(None);
     };
-    // The built-in formatter runs as the author's hook does: only if it's
-    // installed, and quietly.
-    match format_with(ed, b, &argv, builtin)? {
-        Formatted::NotStarted(why) if !builtin => Ok(Some(why)),
+    match format_with(ed, b, &argv, quiet)? {
+        Formatted::NotStarted(why) if !quiet => Ok(Some(why)),
         _ => Ok(None),
     }
 }
@@ -555,24 +546,6 @@ mod tests {
     }
 
     #[test]
-    fn defaults() {
-        // Go's, as the author's go-ts-mode-hook runs goimports; no other
-        // language has one built in.
-        let cmd = |l, f: &str| default_command(l, Some(Path::new(f))).map(|v| v.join(" "));
-        assert_eq!(cmd(Lang::Go, "a.go").as_deref(), Some("goimports"));
-        for (l, f) in [
-            (Lang::Tsx, "a.tsx"),
-            (Lang::Sql, "a.sql"),
-            (Lang::Terraform, "a.tf"),
-            (Lang::Starlark, "BUILD"),
-            (Lang::Rust, "a.rs"),
-            (Lang::Hcl, "a.hcl"),
-        ] {
-            assert_eq!(cmd(l, f), None, "{f}");
-        }
-    }
-
-    #[test]
     fn parses_config_entries() {
         let parse = |s: &str| {
             let t: toml::Table = s.parse().unwrap();
@@ -580,12 +553,17 @@ mod tests {
             let r = parse_format_on_save(&t["format-on-save"], "[language.go]", &mut w);
             (r, w)
         };
+        let cmd = |argv: &[&str], quiet| FormatOnSave::Command {
+            argv: argv.iter().map(|a| a.to_string()).collect(),
+            quiet,
+        };
         assert_eq!(
             parse("format-on-save = { command = [\"gofmt\", \"-s\"] }"),
-            (
-                Some(FormatOnSave::Command(vec!["gofmt".into(), "-s".into()])),
-                vec![]
-            )
+            (Some(cmd(&["gofmt", "-s"], false)), vec![])
+        );
+        assert_eq!(
+            parse("format-on-save = { command = [\"goimports\"], quiet = true }"),
+            (Some(cmd(&["goimports"], true)), vec![])
         );
         assert_eq!(
             parse("format-on-save = false"),

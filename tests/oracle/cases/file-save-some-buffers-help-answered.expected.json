@@ -9,9 +9,9 @@
   "message": null,
   "buffers": [
     "t.txt",
-    "*Help*",
     "*scratch*",
-    "*Messages*"
+    "*Messages*",
+    "*Help*"
   ],
   "files": {
     "t.txt": "xone\n"

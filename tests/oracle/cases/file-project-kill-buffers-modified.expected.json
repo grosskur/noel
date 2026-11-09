@@ -18,7 +18,7 @@
     "src/a.txt": "alpha\n"
   },
   "minibuffer": {
-    "prompt": "Buffer a.txt modified; kill anyway? ([Y]es, [N]o, [S]ave and then kill, [?]): ",
+    "prompt": "Buffer a.txt modified; kill anyway? (yes/no/save and then kill) ",
     "contents": "",
     "point": 1
   }

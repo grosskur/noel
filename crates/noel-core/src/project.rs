@@ -296,8 +296,8 @@ pub fn format_on_save(ed: &mut Editor, b: BufferId) -> Result<Option<FormatOnSav
     };
     match f {
         FormatOnSave::Off => Ok(Some(f)),
-        FormatOnSave::Command(_) if trusted(ed, &path)? => Ok(Some(f)),
-        FormatOnSave::Command(_) => Ok(None),
+        FormatOnSave::Command { .. } if trusted(ed, &path)? => Ok(Some(f)),
+        FormatOnSave::Command { .. } => Ok(None),
     }
 }
 
@@ -383,7 +383,10 @@ tab-width = 8
         );
         assert_eq!(
             p.format_on_save["go"],
-            FormatOnSave::Command(vec!["gofmt".into()])
+            FormatOnSave::Command {
+                argv: vec!["gofmt".into()],
+                quiet: false,
+            }
         );
         assert_eq!(p.format_on_save["sql"], FormatOnSave::Off);
         assert_eq!(

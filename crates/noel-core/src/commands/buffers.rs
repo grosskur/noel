@@ -283,7 +283,7 @@ pub fn kill_buffer_confirmed(ed: &mut Editor, b: BufferId) -> Result<bool, CmdEr
 pub fn kill_buffer_query(ed: &mut Editor, b: BufferId) -> Result<bool, CmdError> {
     if ed.procs.for_buffer(b).is_some() {
         let name = crate::compile::mode::prin1_string(&ed.buf(b).name);
-        return ed.y_or_n_p(&format!("Buffer {name} has a running process; kill it?"));
+        return ed.yes_or_no_p(&format!("Buffer {name} has a running process; kill it?"));
     }
     Ok(true)
 }
@@ -333,10 +333,12 @@ pub fn kill_buffer_asking_if_modified(ed: &mut Editor, b: BufferId) -> Result<bo
             HistKind::YesOrNo,
             Vec::new(),
         )?;
+        // As in the short form, anything but yes or no (RET: nothing)
+        // saves first.
         match answer.as_str() {
-            "no" | "" => return Ok(false),
-            "save and then kill" => crate::commands::files::save_buffer_impl(ed, b)?,
-            _ => {}
+            "no" => return Ok(false),
+            "yes" => {}
+            _ => crate::commands::files::save_buffer_impl(ed, b)?,
         }
     }
     kill_buffer_internal(ed, b);

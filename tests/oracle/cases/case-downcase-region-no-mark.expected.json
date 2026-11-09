@@ -6,14 +6,19 @@
   "mark_active": false,
   "modified": false,
   "kill_ring": [],
-  "message": "The mark is not set now, so there is no region",
+  "message": null,
   "buffers": [
     "t.txt",
     "*scratch*",
-    "*Messages*"
+    "*Messages*",
+    "*Disabled Command*"
   ],
   "files": {
     "t.txt": "HELLO\n"
   },
-  "minibuffer": null
+  "minibuffer": {
+    "prompt": "Use this command? ([N]o, [Y]es, SPC (space bar) only once, ! use and enable all): ",
+    "contents": "",
+    "point": 1
+  }
 }

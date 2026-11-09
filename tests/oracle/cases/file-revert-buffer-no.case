@@ -1,5 +1,5 @@
-# M-x revert-buffer: n keeps the buffer
+# M-x revert-buffer: no keeps the buffer
 --- file t.txt
 <point>one
 --- keys
-x M-x revert-buffer RET n
+x M-x revert-buffer RET no RET

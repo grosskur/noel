@@ -16,7 +16,7 @@
     "t.txt": "one\n"
   },
   "minibuffer": {
-    "prompt": "Buffer t.txt modified; kill anyway? ([Y]es, [N]o, [S]ave and then kill, [?]): ",
+    "prompt": "Buffer t.txt modified; kill anyway? (yes/no/save and then kill) ",
     "contents": "",
     "point": 1
   }

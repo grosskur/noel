@@ -1,5 +1,5 @@
-# C-x C-c: n, then y to exit anyway, discards the changes
+# C-x C-c: n, then yes to exit anyway, discards the changes
 --- file t.txt
 <point>one
 --- keys
-x C-x C-c n y
+x C-x C-c n yes RET

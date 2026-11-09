@@ -1,0 +1,5 @@
+# SPC at the disabled-command question runs it once, and it asks again next time
+--- file t.txt
+<point>abc def
+--- keys
+C-x h C-x C-u SPC C-x h C-x C-u

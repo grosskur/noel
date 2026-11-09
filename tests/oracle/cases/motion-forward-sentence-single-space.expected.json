@@ -1,7 +1,7 @@
 {
   "buffer": "t.txt",
   "text": "Dr. Smith went home.  Then left.\n",
-  "point": 4,
+  "point": 21,
   "mark": null,
   "mark_active": false,
   "modified": false,

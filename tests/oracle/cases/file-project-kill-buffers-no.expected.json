@@ -6,7 +6,7 @@
   "mark_active": false,
   "modified": false,
   "kill_ring": [],
-  "message": "Kill 1 buffers in proj? (y or n) n",
+  "message": null,
   "buffers": [
     "a.txt",
     "*scratch*",
