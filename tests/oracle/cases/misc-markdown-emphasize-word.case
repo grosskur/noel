@@ -1,0 +1,6 @@
+# C-c C-x C-f b on a word makes it bold
+--- file notes.md
+<point>Some plain words here.
+--- mode markdown-ts-mode
+--- keys
+C-f C-f C-f C-f C-f C-f C-c C-x C-f b

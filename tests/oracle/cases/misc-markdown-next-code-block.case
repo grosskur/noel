@@ -1,0 +1,18 @@
+# C-c C-v n moves to the next code block's fence
+--- file notes.md
+<point>Intro.
+
+```python
+x = 1
+```
+
+Middle.
+
+```sh
+echo hi
+```
+
+End.
+--- mode markdown-ts-mode
+--- keys
+C-c C-v n

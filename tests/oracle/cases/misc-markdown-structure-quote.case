@@ -1,0 +1,6 @@
+# C-c C-, q inserts a block quote marker
+--- file notes.md
+<point>Text.
+--- mode markdown-ts-mode
+--- keys
+C-e RET C-c C-, q x

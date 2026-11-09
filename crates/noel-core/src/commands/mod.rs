@@ -18,6 +18,7 @@ pub mod imenu;
 pub mod kill;
 pub mod mark;
 pub mod markdown;
+pub mod mdtable;
 pub mod minibuf;
 pub mod motion;
 pub mod outline;

@@ -1,0 +1,18 @@
+# C-c C-v n twice moves to the second code block
+--- file notes.md
+<point>Intro.
+
+```python
+x = 1
+```
+
+Middle.
+
+```sh
+echo hi
+```
+
+End.
+--- mode markdown-ts-mode
+--- keys
+C-c C-v n C-c C-v n

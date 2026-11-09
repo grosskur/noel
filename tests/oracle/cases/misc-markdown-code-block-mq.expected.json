@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "```python\ndef f(a,\n      b): pass\n```\n",
+  "point": 11,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "```python\ndef f(a,\n      b): pass\n```\n"
+  },
+  "minibuffer": null
+}

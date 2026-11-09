@@ -1,0 +1,6 @@
+# C-c C-x C-f SPC with a region strips its outermost markers
+--- file notes.md
+<point>A ~~struck~~ here.
+--- mode markdown-ts-mode
+--- keys
+C-f C-f C-SPC C-s ~ ~ C-s RET C-c C-x C-f SPC

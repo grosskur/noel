@@ -61,6 +61,8 @@ pub enum HistKind {
     FaceName,
     /// `align-regexp-history`.
     AlignRegexp,
+    /// `markdown-ts-language-history`.
+    MarkdownLanguage,
 }
 
 #[derive(Clone, Debug, Default)]

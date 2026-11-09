@@ -1,0 +1,20 @@
+# C-c C-v p in a code block moves to the code block before it
+--- file notes.md
+Intro.
+
+```python
+<point>x = 1
+y = 2
+```
+
+Middle.
+
+```sh
+echo hi
+```
+
+End.
+--- mode markdown-ts-mode
+--- keys
+C-c C-v n C-n C-c C-v p
+--- size 80x24

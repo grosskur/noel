@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "```python\ndef f():\nx = 1\n```\n",
+  "point": 20,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "```python\ndef f():\nx = 1\n```\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,20 @@
+# C-u C-c C-v p in a code block moves to its opening fence
+--- file notes.md
+Intro.
+
+```python
+<point>x = 1
+y = 2
+```
+
+Middle.
+
+```sh
+echo hi
+```
+
+End.
+--- mode markdown-ts-mode
+--- keys
+C-n C-u C-c C-v p
+--- size 80x24

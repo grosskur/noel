@@ -1,0 +1,7 @@
+# C-c C-x C-f SPC in a code span removes its backticks
+--- file notes.md
+A `co<point>de` here.
+--- mode markdown-ts-mode
+--- keys
+C-c C-x C-f SPC
+--- size 80x24

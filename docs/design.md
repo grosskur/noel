@@ -1270,12 +1270,14 @@ markdown-ts-mode's other keys that noel has:
 | `C-c C-n`, `C-c C-p`, `C-c C-u`, `C-c C-f`, `C-c C-b` | outline's heading motions |
 | `C-c C-c` | `markdown-ts-toggle-checkbox` |
 | `C-c C-r` | `markdown-ts-renumber-list`, from the first number or the prefix argument |
+| `C-c C-x C-f` | `markdown-ts-emphasize`: a key for the markers (`b`, `B`, `i`, `I`, `a`, `s`, `c`) around the region, the word at point, or an empty pair; `SPC` removes the outermost around point or of the region |
+| `C-c C-,` | `markdown-ts-insert-structure`: a fenced code block (asking for its language) around the region or empty, a quote, a divider or a table |
+| `C-c C-v n`, `C-c C-v p` | to the next or previous fenced code block, not the one point is in; with a prefix argument, to that one's closing or opening fence |
+| `C-c C-x C-v` | `markdown-ts-toggle-inline-images`, which says so; a terminal shows no images either way |
+| `RET`, `C-j`, `M-RET`, `M-q` in a code block's code | markdown-ts-code-block-in-context-mode's: a plain newline, and `M-q` leaves the code alone, as the oracle Emacs's run in the block's language does |
 
 They find the node at a position as Emacs's `treesit-node-at` does, so the
-empty line after a heading counts as the heading, as there. Not yet:
-`markdown-ts-emphasize`, hiding markup, inline images, the code-block
-motions and `markdown-ts-insert-structure` (`C-c C-x ...`, `C-c C-v ...`,
-`C-c C-,`), and its table commands. Comments are HTML
+empty line after a heading counts as the heading, as there. Comments are HTML
 comments, and `M-g i` lists the ATX headings and the code blocks with a
 description after their language.
 

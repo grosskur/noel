@@ -1,0 +1,29 @@
+A code here.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+-UU-:**- F1  notes.md       All L1     (Markdown Outl) -------------------------
+
+--- cursor 4 0
+--- attrs
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236

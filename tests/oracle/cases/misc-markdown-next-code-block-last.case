@@ -1,0 +1,19 @@
+# C-c C-v n on the last line, after the last code block, stays
+--- file notes.md
+Intro.
+
+```python
+x = 1
+```
+
+Middle.
+
+```sh
+echo hi
+```
+
+End.
+<point>
+--- mode markdown-ts-mode
+--- keys
+C-c C-v n

@@ -1,0 +1,6 @@
+# C-c C-x C-f SPC outside emphasis does nothing
+--- file notes.md
+Som<point>e plain words here.
+--- mode markdown-ts-mode
+--- keys
+C-c C-x C-f SPC

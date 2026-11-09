@@ -1,0 +1,6 @@
+# C-c C-x C-f s with an active region strikes it through
+--- file notes.md
+<point>Some plain words here.
+--- mode markdown-ts-mode
+--- keys
+M-f C-f C-SPC M-f M-f C-c C-x C-f s

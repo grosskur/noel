@@ -1,0 +1,18 @@
+# C-c C-v p inside a code block skips its own fence
+--- file notes.md
+Intro.
+
+```python
+x = 1
+```
+
+Middle.
+
+```sh
+echo hi
+<point>```
+
+End.
+--- mode markdown-ts-mode
+--- keys
+C-c C-v p

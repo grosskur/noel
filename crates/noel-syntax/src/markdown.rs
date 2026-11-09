@@ -72,6 +72,64 @@ pub fn highlight(state: &SyntaxState, text: &Text, range: Range<usize>) -> Vec<S
     overlay(spans, code)
 }
 
+/// The leaf at `pos`, as Emacs's `treesit-node-at` finds it: down through
+/// the first child that ends past `pos`; or if that is a leaf after
+/// `pos`, a node ending at `pos` if there is one; past all the text, the
+/// last leaf. On the empty line after a heading, it finds the heading.
+pub fn node_at(root: Node<'_>, pos: usize) -> Node<'_> {
+    let descend = |p: usize| {
+        let mut node = root;
+        while let Some(next) = node.first_child_for_byte(p) {
+            node = next;
+        }
+        node
+    };
+    let node = descend(pos);
+    if node.id() == root.id() {
+        let mut node = root;
+        while let Some(last) = node
+            .child_count()
+            .checked_sub(1)
+            .and_then(|i| node.child(i as _))
+        {
+            node = last;
+        }
+        return node;
+    }
+    if node.start_byte() <= pos {
+        return node;
+    }
+    let before = descend(pos.saturating_sub(1));
+    if before.end_byte() == pos {
+        before
+    } else {
+        node
+    }
+}
+
+/// The emphasis, strong emphasis, strikethrough or code span around `pos`,
+/// the outermost of those nested there, in the inline text of a Markdown
+/// buffer whose block tree is `tree`: its range and kind.
+pub fn emphasis_at(tree: &Tree, text: &Text, pos: usize) -> Option<(Range<usize>, &'static str)> {
+    const KINDS: [&str; 4] = ["emphasis", "strong_emphasis", "strikethrough", "code_span"];
+    let inline = inline_nodes(tree, &(pos.saturating_sub(1)..pos + 1))
+        .into_iter()
+        .find(|n| n.start_byte() <= pos && pos <= n.end_byte())?;
+    let mut parser = Parser::new();
+    parser.set_language(&inline_language()).ok()?;
+    let t = ranked::parse_node(&mut parser, text, inline)?;
+    let mut n = Some(node_at(t.root_node(), pos));
+    while let Some(x) = n.filter(|x| !KINDS.contains(&x.kind())) {
+        n = x.parent();
+    }
+    let mut n = n?;
+    while let Some(p) = n.parent().filter(|p| KINDS.contains(&p.kind())) {
+        n = p;
+    }
+    let kind = KINDS.into_iter().find(|k| *k == n.kind())?;
+    Some((n.byte_range(), kind))
+}
+
 /// The outline headings of a Markdown buffer whose block tree is `tree`,
 /// as markdown-ts-mode's tree-sitter outline finds them: where each
 /// `section` that starts with an ATX heading starts, and its depth among

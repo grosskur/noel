@@ -1,0 +1,6 @@
+# C-c C-, d inserts a horizontal rule
+--- file notes.md
+<point>Text.
+--- mode markdown-ts-mode
+--- keys
+C-e C-c C-, d x

@@ -623,6 +623,15 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("C-c C-b", "outline-backward-same-level"),
         ("C-c C-c", "markdown-ts-toggle-checkbox"),
         ("C-c C-r", "markdown-ts-renumber-list"),
+        ("C-c C-x C-f", "markdown-ts-emphasize"),
+        ("C-c C-x C-v", "markdown-ts-toggle-inline-images"),
+        ("C-c C-,", "markdown-ts-insert-structure"),
+        ("C-c C-v n", "markdown-ts-move-to-next-code-block"),
+        ("C-c C-v p", "markdown-ts-move-to-previous-code-block"),
+        // markdown-ts-code-block-in-context-mode's, which do what they do
+        // elsewhere outside a code block.
+        ("C-j", "markdown-ts--code-block-newline"),
+        ("M-q", "markdown-ts--code-block-fill-paragraph"),
     ] {
         bind(km, markdown, k, c);
     }

@@ -1,0 +1,6 @@
+# C-j in a paragraph
+--- file notes.md
+<point>Some text.
+--- mode markdown-ts-mode
+--- keys
+C-e C-j x

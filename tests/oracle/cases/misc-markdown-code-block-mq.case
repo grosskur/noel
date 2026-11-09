@@ -1,0 +1,9 @@
+# M-q in a fenced code block
+--- file notes.md
+<point>```python
+def f(a,
+      b): pass
+```
+--- mode markdown-ts-mode
+--- keys
+C-n M-q

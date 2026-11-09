@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "Intro.\n\n```python\nx = 1\n```\n\nMiddle.\n\n```sh\necho hi\n```\n\nEnd.\n\n",
+  "point": 63,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "Intro.\n\n```python\nx = 1\n```\n\nMiddle.\n\n```sh\necho hi\n```\n\nEnd.\n\n"
+  },
+  "minibuffer": null
+}

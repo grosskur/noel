@@ -1,0 +1,6 @@
+# C-j in a list item
+--- file notes.md
+<point>- one
+--- mode markdown-ts-mode
+--- keys
+C-e C-j x

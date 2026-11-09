@@ -1,0 +1,9 @@
+# TAB in a fenced code block after moving there
+--- file notes.md
+<point>```python
+def f():
+x = 1
+```
+--- mode markdown-ts-mode
+--- keys
+C-n C-n TAB

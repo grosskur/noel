@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "A struck here.\n",
+  "point": 9,
+  "mark": 3,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "A ~~struck~~ here.\n"
+  },
+  "minibuffer": null
+}

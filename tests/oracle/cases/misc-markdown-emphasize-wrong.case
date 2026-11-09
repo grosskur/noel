@@ -1,0 +1,6 @@
+# C-c C-x C-f with a key that is no marker says so
+--- file notes.md
+<point>Some plain words here.
+--- mode markdown-ts-mode
+--- keys
+C-c C-x C-f z

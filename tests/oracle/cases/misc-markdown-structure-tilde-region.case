@@ -1,0 +1,7 @@
+# C-c C-, ~ with a region fences it
+--- file notes.md
+<point>one
+two
+--- mode markdown-ts-mode
+--- keys
+C-SPC C-n C-n C-c C-, ~ RET

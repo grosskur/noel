@@ -1,0 +1,38 @@
+Intro.
+
+```python
+x = 1
+y = 2
+```
+
+Middle.
+
+```sh
+echo hi
+```
+
+End.
+
+
+
+
+
+
+
+
+-UU-:--- F1  notes.md       All L3     (Markdown Outl) -------------------------
+
+--- cursor 0 2
+--- attrs
+2 0-2 fg=249
+2 3-8 fg=120
+3 0-0 fg=222
+4 0-0 fg=222
+5 0-2 fg=249
+9 0-2 fg=249
+9 3-4 fg=120
+10 0-3 fg=117
+11 0-2 fg=249
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236

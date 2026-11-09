@@ -272,6 +272,8 @@ pub struct Buffer {
     /// last.
     pub folds: Vec<crate::commands::outline::Fold>,
     pub outline_cycle_buffer: crate::commands::outline::CycleBuffer,
+    /// `markdown-ts-inline-images`, which a terminal has no way to show.
+    pub inline_images: bool,
     pub next_error_follow: bool,
     pub next_error_follow_line: Option<usize>,
 }
@@ -329,6 +331,7 @@ impl Buffer {
             hi_lock: Default::default(),
             folds: Vec::new(),
             outline_cycle_buffer: Default::default(),
+            inline_images: false,
             next_error_follow: false,
             next_error_follow_line: None,
         }

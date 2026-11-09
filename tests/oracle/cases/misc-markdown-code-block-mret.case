@@ -1,0 +1,8 @@
+# M-RET in a fenced code block is a newline
+--- file notes.md
+<point>```python
+- item
+```
+--- mode markdown-ts-mode
+--- keys
+C-n C-e M-RET x

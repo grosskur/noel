@@ -1,0 +1,7 @@
+# C-c C-x C-f SPC in bold text removes its markers
+--- file notes.md
+Some **bold<point> words** here.
+--- mode markdown-ts-mode
+--- keys
+C-c C-x C-f SPC
+--- size 80x24

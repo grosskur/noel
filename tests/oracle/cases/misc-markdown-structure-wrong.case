@@ -1,0 +1,6 @@
+# C-c C-, with a key that is no structure says so
+--- file notes.md
+<point>Text.
+--- mode markdown-ts-mode
+--- keys
+C-c C-, z

@@ -1,0 +1,6 @@
+# C-c C-x C-f B and I use underscores
+--- file notes.md
+<point>Some plain words here.
+--- mode markdown-ts-mode
+--- keys
+C-c C-x C-f B M-f M-f C-c C-x C-f I

@@ -1,0 +1,7 @@
+# C-c C-x C-f SPC in nested emphasis removes the outermost markers
+--- file notes.md
+A ***bo<point>th*** here.
+--- mode markdown-ts-mode
+--- keys
+C-c C-x C-f SPC
+--- size 80x24

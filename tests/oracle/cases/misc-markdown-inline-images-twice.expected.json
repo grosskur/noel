@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "Some plain words here.\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Inline images disabled",
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "Some plain words here.\n"
+  },
+  "minibuffer": null
+}

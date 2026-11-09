@@ -1,0 +1,8 @@
+# C-c C-, q with a region quotes every line in it
+--- file notes.md
+<point>one
+two
+three
+--- mode markdown-ts-mode
+--- keys
+C-SPC C-n C-n C-c C-, q

@@ -1,0 +1,6 @@
+# C-c C-x C-f a on an empty line inserts a pair of markers
+--- file notes.md
+<point>
+--- mode markdown-ts-mode
+--- keys
+C-c C-x C-f a x

@@ -1,0 +1,6 @@
+# C-c C-x C-f i at the end of a word makes it italic
+--- file notes.md
+<point>Some plain words here.
+--- mode markdown-ts-mode
+--- keys
+M-f M-f C-c C-x C-f i

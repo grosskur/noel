@@ -1,0 +1,6 @@
+# C-c C-x C-v toggles inline images
+--- file notes.md
+<point>Some plain words here.
+--- mode markdown-ts-mode
+--- keys
+C-c C-x C-v

@@ -72,6 +72,62 @@ pub fn commands() -> Vec<CommandSpec> {
             "Toggle the task list checkbox on the current line.\nSwitches between `[ ]' and `[x]'."
         ),
         cmd!(
+            "markdown-ts-emphasize",
+            markdown_ts_emphasize,
+            c,
+            "&optional CHAR",
+            "Insert or change emphasis on text.\nIf there is an active region, wrap it with emphasis markers.\nIf there is no region, insert marker pairs and place point between\nthem.  CHAR selects the emphasis type:\n\n  b   **bold**       B  __bold__\n  i   *italic*       I  _italic_\n  a   ***bold+italic***\n  s   ~~strikethrough~~\n  c   `code`\n  SPC remove emphasis at point or region"
+        ),
+        cmd!(
+            "markdown-ts-remove-emphasis",
+            markdown_ts_remove_emphasis,
+            c,
+            "",
+            "Remove emphasis around point or region.\nWith an active region, strip the outermost emphasis markers from\nthe selected text.  Without a region, find the emphasis node at\npoint using tree-sitter and remove its markers."
+        ),
+        cmd!(
+            "markdown-ts-insert-structure",
+            markdown_ts_insert_structure,
+            c,
+            "&optional CHAR",
+            "Insert a block structure.\nIf there is an active region, wrap it.  Otherwise, insert an empty\nblock and place point inside.  CHAR selects the structure type:\n\n  `  fenced code block (```)\n  ~  tilde fenced code block (~~~)\n  q  block quote (> )\n  d  horizontal divider/rule (---)\n  t  table"
+        ),
+        cmd!(
+            "markdown-ts-move-to-next-code-block",
+            markdown_ts_move_to_next_code_block,
+            CmdFlags::NONE,
+            "ARG",
+            "Move point to the start of the next code block.\nWith the prefix argument ARG, remain within the current code block."
+        ),
+        cmd!(
+            "markdown-ts-move-to-previous-code-block",
+            markdown_ts_move_to_previous_code_block,
+            CmdFlags::NONE,
+            "ARG",
+            "Move point to the start of the previous code block.\nWith the prefix argument ARG, remain within the current code block."
+        ),
+        cmd!(
+            "markdown-ts-toggle-inline-images",
+            markdown_ts_toggle_inline_images,
+            CmdFlags::NONE,
+            "",
+            "Toggle display of inline images in the current buffer."
+        ),
+        cmd!(
+            "markdown-ts--code-block-newline",
+            markdown_ts_code_block_newline,
+            c,
+            "&optional ARG INTERACTIVE",
+            "Insert a newline, and move to left margin of the new line."
+        ),
+        cmd!(
+            "markdown-ts--code-block-fill-paragraph",
+            markdown_ts_code_block_fill_paragraph,
+            c,
+            "&optional JUSTIFY",
+            "Refill or reindent the markdown content that contains point."
+        ),
+        cmd!(
             "markdown-ts-renumber-list",
             markdown_ts_renumber_list,
             c,
@@ -92,35 +148,9 @@ fn tree(ed: &mut Editor) -> Option<Tree> {
     buf.syntax.as_ref()?.tree_for(&buf.text).cloned()
 }
 
-/// The leaf at `pos`, as `treesit-node-at` finds it: down through the
-/// first child that ends past `pos`; or if that is a leaf after `pos`, a
-/// node ending at `pos` if there is one; past all the text, the last leaf.
+/// The leaf at `pos`, as `treesit-node-at` finds it.
 fn node_at(tree: &Tree, pos: usize) -> Option<Node<'_>> {
-    let root = tree.root_node();
-    let descend = |p: usize| {
-        let mut node = root;
-        while let Some(next) = node.first_child_for_byte(p) {
-            node = next;
-        }
-        node
-    };
-    let node = descend(pos);
-    if node.id() == root.id() {
-        let mut node = root;
-        while let Some(last) = node.child(node.child_count().checked_sub(1)? as _) {
-            node = last;
-        }
-        return Some(node);
-    }
-    if node.start_byte() <= pos {
-        return Some(node);
-    }
-    let before = descend(pos.saturating_sub(1));
-    Some(if before.end_byte() == pos {
-        before
-    } else {
-        node
-    })
+    Some(noel_syntax::markdown::node_at(tree.root_node(), pos))
 }
 
 /// `n` or its nearest ancestor of kind `kind`.
@@ -275,6 +305,10 @@ pub fn markdown_ts_newline(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let Some(tree) = tree(ed) else {
         return ed.insert("\n");
     };
+    // In a code block's code, markdown-ts-code-block-in-context-mode's RET.
+    if code_block_at(&code_blocks(&tree), ed.point()).is_some() {
+        return ed.insert("\n");
+    }
     let pt = ed.point();
     let quote = in_quote(ed, &tree);
     let blank = blank_quote_line(ed, pt);
@@ -377,6 +411,9 @@ pub fn markdown_ts_insert_list_item(ed: &mut Editor, arg: PrefixArg) -> CmdResul
     let Some(tree) = tree(ed) else {
         return markdown_ts_newline(ed, arg);
     };
+    if code_block_at(&code_blocks(&tree), ed.point()).is_some() {
+        return ed.insert("\n");
+    }
     let pt = ed.point();
     let quote = in_quote(ed, &tree);
     let prefix = if quote {
@@ -704,4 +741,359 @@ pub fn markdown_ts_renumber_list(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     })?;
     ed.message(format!("Renumbered {count} items"));
     Ok(())
+}
+
+/// Reads a key for a command's argument, showing `prompt` (`interactive`'s
+/// `c`).
+fn read_char(ed: &mut Editor, prompt: &str) -> Result<char, CmdError> {
+    let k = ed.read_key(Some(prompt))?;
+    if k == crate::key::Key::ctrl('g') {
+        return Err(CmdError::Quit);
+    }
+    match k.code {
+        crate::key::KeyCode::Char(c) if k.mods.is_empty() => Ok(c),
+        _ => Err(CmdError::user("Non-character input-event")),
+    }
+}
+
+/// The emphasis markers `markdown-ts-emphasize` takes keys for.
+const EMPHASIS: [(char, &str); 7] = [
+    ('b', "**"),
+    ('B', "__"),
+    ('i', "*"),
+    ('I', "_"),
+    ('s', "~~"),
+    ('c', "`"),
+    ('a', "***"),
+];
+
+/// Whether the region is active and not empty (`use-region-p`).
+fn use_region(ed: &Editor) -> Option<Range<usize>> {
+    region_active(ed)
+        .then(|| ed.cur().region())
+        .flatten()
+        .filter(|r| !r.is_empty())
+}
+
+/// The word at or just before `pos` (`bounds-of-thing-at-point 'word`).
+fn word_bounds(ed: &Editor, pos: usize) -> Option<Range<usize>> {
+    let t = &ed.cur().text;
+    let mode = ed.cur().mode;
+    let word = |c: Option<char>| {
+        c.is_some_and(|c| crate::commands::motion::is_word_char_in(c, mode.word_punct()))
+    };
+    if !word(t.char_at(pos)) && !word(t.char_before(pos)) {
+        return None;
+    }
+    let mut a = pos;
+    while word(t.char_before(a)) {
+        a = t.prev_char_pos(a);
+    }
+    let mut b = pos;
+    while word(t.char_at(b)) {
+        b = t.next_char_pos(b);
+    }
+    Some(a..b)
+}
+
+/// `markdown-ts-emphasize` (`C-c C-x C-f`).
+pub fn markdown_ts_emphasize(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let c = read_char(
+        ed,
+        "Emphasis [b]old [B]old_ [i]talic [I]talic_ [a]ll [s]trike [c]ode SPC remove:",
+    )?;
+    if c == ' ' {
+        return markdown_ts_remove_emphasis(ed, arg);
+    }
+    let Some(&(_, marker)) = EMPHASIS.iter().find(|e| e.0 == c) else {
+        return Err(CmdError::user(format!("No such emphasis marker: {c}")));
+    };
+    if let Some(r) = use_region(ed).or_else(|| word_bounds(ed, ed.point())) {
+        return keeping_point(ed, |ed| {
+            ed.insert_at(r.end, marker)?;
+            ed.insert_at(r.start, marker)
+        });
+    }
+    ed.insert(&format!("{marker}{marker}"))?;
+    let pt = ed.point();
+    ed.set_point(pt - marker.len());
+    Ok(())
+}
+
+/// `markdown-ts-remove-emphasis`: the outermost markers of the region, or
+/// of the emphasis around point.
+pub fn markdown_ts_remove_emphasis(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    if let Some(r) = use_region(ed) {
+        let text = ed.cur().text.slice_string(r.clone());
+        let mut markers: Vec<&str> = EMPHASIS.iter().map(|e| e.1).collect();
+        markers.sort_by_key(|m| std::cmp::Reverse(m.len()));
+        let stripped = markers.iter().find_map(|m| {
+            (text.len() >= 2 * m.len() && text.starts_with(m) && text.ends_with(m))
+                .then(|| text[m.len()..text.len() - m.len()].to_string())
+        });
+        if let Some(s) = stripped {
+            ed.replace(r.clone(), "")?;
+            ed.insert_at(r.start, &s)?;
+            ed.set_point(r.start + s.len());
+        }
+        return Ok(());
+    }
+    let Some(tree) = tree(ed) else {
+        return Ok(());
+    };
+    let pt = ed.point();
+    let Some((r, kind)) = noel_syntax::markdown::emphasis_at(&tree, &ed.cur().text, pt) else {
+        return Ok(());
+    };
+    let m = match kind {
+        "strong_emphasis" | "strikethrough" => 2,
+        _ => 1,
+    };
+    let text = ed.cur().text.slice_string(r.clone());
+    if text.len() < 2 * m {
+        return Ok(());
+    }
+    let inner = &text[m..text.len() - m];
+    let offset = pt.saturating_sub(r.start + m);
+    ed.replace(r.clone(), inner)?;
+    ed.set_point(r.start + offset.min(inner.len()));
+    Ok(())
+}
+
+/// The fenced code block names `C-c C-, `` ` `` offers: markdown-ts-mode's
+/// own short names and the tags of the buffer's fenced blocks.
+fn language_candidates(ed: &mut Editor) -> Vec<String> {
+    let mut v: Vec<String> = [
+        "sh",
+        "shell",
+        "c#",
+        "cpp",
+        "el",
+        "elisp",
+        "golang",
+        "gomod",
+        "gowork",
+        "javascript",
+        "md",
+        "py",
+        "rb",
+        "rs",
+        "tex",
+        "ts",
+        "yml",
+    ]
+    .iter()
+    .map(|s| s.to_string())
+    .collect();
+    if let Some(tree) = tree(ed) {
+        for b in code_blocks(&tree) {
+            if let Some(tag) = b.tag {
+                let tag = ed.cur().text.slice_string(tag);
+                if !v.contains(&tag) {
+                    v.push(tag);
+                }
+            }
+        }
+    }
+    v
+}
+
+/// `markdown-ts-insert-structure` (`C-c C-,`).
+pub fn markdown_ts_insert_structure(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let c = read_char(
+        ed,
+        "Structure [`]back-tick code block [~]tilde code block [q]uote [d]ivider [t]able:",
+    )?;
+    match c {
+        '`' | '~' => {
+            let candidates = language_candidates(ed);
+            let lang = ed.completing_read(
+                "Code block language: ",
+                candidates,
+                crate::minibuffer::Require::Confirm,
+                "",
+                crate::minibuffer::HistKind::MarkdownLanguage,
+                Vec::new(),
+            )?;
+            let lang: String = lang.chars().filter(|c| *c != ' ' && *c != '\t').collect();
+            let fence = c.to_string().repeat(3);
+            if let Some(r) = use_region(ed) {
+                return keeping_point(ed, |ed| {
+                    let t = &ed.cur().text;
+                    let close = if t.bol(r.end) == r.end {
+                        format!("{fence}\n")
+                    } else {
+                        format!("\n{fence}\n")
+                    };
+                    ed.insert_at(r.end, &close)?;
+                    ed.insert_at(r.start, &format!("{fence}{lang}\n"))
+                });
+            }
+            ed.insert(&format!("{fence}{lang}\n\n{fence}"))?;
+            crate::commands::motion::forward_line(ed, -1);
+            Ok(())
+        }
+        'q' => {
+            if let Some(r) = use_region(ed) {
+                return keeping_point(ed, |ed| {
+                    let end = ed.cur_mut().text.add_marker(r.end, Insertion::StayBefore);
+                    let mut pos = r.start;
+                    while pos < ed.cur().text.marker_pos(end) {
+                        ed.insert_at(pos, "> ")?;
+                        let t = &ed.cur().text;
+                        let e = t.eol(pos);
+                        if e >= t.len() {
+                            break;
+                        }
+                        pos = e + 1;
+                    }
+                    ed.cur_mut().text.remove_marker(end);
+                    Ok(())
+                });
+            }
+            ed.insert("> ")
+        }
+        'd' => {
+            let t = &ed.cur().text;
+            if t.bol(ed.point()) != ed.point() {
+                ed.insert("\n")?;
+            }
+            ed.insert("\n---\n\n")
+        }
+        't' => crate::commands::mdtable::markdown_ts_table_insert_table(ed, PrefixArg::None),
+        c => Err(CmdError::user(format!("No such structure: {c}"))),
+    }
+}
+
+/// A fenced code block: its opening fence, its tag, its code and its
+/// closing fence, if it has one.
+struct CodeBlock {
+    open: usize,
+    tag: Option<Range<usize>>,
+    content: Option<Range<usize>>,
+    close: Option<usize>,
+}
+
+fn code_blocks(tree: &Tree) -> Vec<CodeBlock> {
+    let mut out = Vec::new();
+    let mut stack = vec![tree.root_node()];
+    while let Some(n) = stack.pop() {
+        if n.kind() == "fenced_code_block" {
+            let mut c = n.walk();
+            let children: Vec<Node> = n.children(&mut c).collect();
+            let delims: Vec<usize> = children
+                .iter()
+                .filter(|c| c.kind() == "fenced_code_block_delimiter")
+                .map(|c| c.start_byte())
+                .collect();
+            let tag = children
+                .iter()
+                .find(|c| c.kind() == "info_string")
+                .and_then(|i| first_descendant(*i, "language"))
+                .map(|l| l.byte_range());
+            let content = children
+                .iter()
+                .find(|c| c.kind() == "code_fence_content")
+                .map(|c| c.byte_range());
+            if let Some(&open) = delims.first() {
+                out.push(CodeBlock {
+                    open,
+                    tag,
+                    content,
+                    close: delims.get(1).copied(),
+                });
+            }
+            continue;
+        }
+        let mut c = n.walk();
+        let children: Vec<Node> = n.children(&mut c).collect();
+        stack.extend(children.into_iter().rev());
+    }
+    out
+}
+
+/// The code block whose code `pos` is in (`markdown-ts-at-code-block-p`).
+fn code_block_at(blocks: &[CodeBlock], pos: usize) -> Option<&CodeBlock> {
+    blocks.iter().find(|b| {
+        b.content
+            .as_ref()
+            .is_some_and(|r| r.start <= pos && pos < r.end)
+    })
+}
+
+/// Whether point is in a fenced code block's code.
+fn in_code_block(ed: &mut Editor) -> bool {
+    let pt = ed.point();
+    tree(ed).is_some_and(|t| code_block_at(&code_blocks(&t), pt).is_some())
+}
+
+/// `markdown-ts-move-to-next-code-block` (`C-c C-v n`): to the next
+/// opening fence, or with a prefix argument, the closing fence of the code
+/// block point is in.
+pub fn markdown_ts_move_to_next_code_block(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    move_to_code_block(ed, !arg.is_none(), false)
+}
+
+/// `markdown-ts-move-to-previous-code-block` (`C-c C-v p`): to the opening
+/// fence before, but not the one of the code block point is in, or with a
+/// prefix argument, that one.
+pub fn markdown_ts_move_to_previous_code_block(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    move_to_code_block(ed, !arg.is_none(), true)
+}
+
+fn move_to_code_block(ed: &mut Editor, remain: bool, backward: bool) -> CmdResult {
+    let Some(tree) = tree(ed) else {
+        return Ok(());
+    };
+    let pt = ed.point();
+    let blocks = code_blocks(&tree);
+    let here = code_block_at(&blocks, pt);
+    let to = if remain {
+        here.and_then(|b| if backward { Some(b.open) } else { b.close })
+    } else if backward {
+        let own = here.map(|b| b.open);
+        blocks
+            .iter()
+            .rev()
+            .map(|b| b.open)
+            .find(|&o| o < pt && Some(o) != own)
+    } else {
+        blocks.iter().map(|b| b.open).find(|&o| o > pt)
+    };
+    if let Some(p) = to {
+        ed.set_point(p);
+    }
+    Ok(())
+}
+
+/// `markdown-ts-toggle-inline-images` (`C-c C-x C-v`): which a terminal
+/// doesn't show either way.
+pub fn markdown_ts_toggle_inline_images(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let on = !ed.cur().inline_images;
+    ed.cur_mut().inline_images = on;
+    ed.message(format!(
+        "Inline images {}",
+        if on { "enabled" } else { "disabled" }
+    ));
+    Ok(())
+}
+
+/// `RET`, `C-j` and `M-RET` in a fenced code block's code
+/// (`markdown-ts--code-block-newline`): a newline, which the block's
+/// language doesn't indent, as in the oracle Emacs.
+pub fn markdown_ts_code_block_newline(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    if in_code_block(ed) {
+        return ed.insert("\n");
+    }
+    crate::commands::edit::electric_newline_and_maybe_indent(ed, arg)
+}
+
+/// `M-q` in a fenced code block's code
+/// (`markdown-ts--code-block-fill-paragraph`), which leaves it as it is,
+/// as in the oracle Emacs; elsewhere `fill-paragraph`.
+pub fn markdown_ts_code_block_fill_paragraph(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    if in_code_block(ed) {
+        return Ok(());
+    }
+    crate::commands::fill::fill_paragraph(ed, arg)
 }

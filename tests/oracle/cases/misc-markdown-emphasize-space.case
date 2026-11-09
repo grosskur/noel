@@ -1,0 +1,6 @@
+# C-c C-x C-f c at the start of a word makes it a code span
+--- file notes.md
+<point>Some plain words here.
+--- mode markdown-ts-mode
+--- keys
+M-f C-f C-c C-x C-f c
