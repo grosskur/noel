@@ -507,6 +507,8 @@ define_settings! {
         "Whether moving to the next diagnostic goes on from the start after the last.";
     FlymakeSuppressZeroCounters: "flymake-suppress-zero-counters", Kind::Enum(&[":warning", ":error", ":note", "t", "nil"]), Global, Value::Sym(":warning".into()),
         "Which zero counts the mode line leaves out: those below the severity named, all (t) or none (nil).";
+    RefactorConfirmation: "refactor-confirmation", Kind::Enum(&["maybe-summary", "summary", "maybe-diff", "diff", "nil"]), Global, Value::Sym("maybe-summary".into()),
+        "Whether refactorings ask first: always (`summary'), only if they change files no buffer visits (`maybe-summary'), or never (nil).";
 }
 
 typed! {
@@ -528,6 +530,7 @@ typed! {
     FlymakeIndicatorType => String,
     FlymakeWrapAround => bool,
     FlymakeSuppressZeroCounters => String,
+    RefactorConfirmation => String,
 }
 
 typed! {

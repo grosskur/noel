@@ -1,0 +1,21 @@
+{
+  "buffer": "main.go",
+  "text": "// saved\npackage main\n\nfunc main() {\n\txfoo()\n}\n",
+  "point": 40,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "main.go",
+    "*scratch*",
+    "*Messages*",
+    "*EGLOT (<dir-name>/fake-lsp) events*"
+  ],
+  "files": {
+    "main.go": "// saved\npackage main\n\nfunc main() {\n\txfoo()\n}\n"
+  },
+  "minibuffer": null,
+  "server_text": "// saved\npackage main\n\nfunc main() {\n\txfoo()\n}\n"
+}

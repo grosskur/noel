@@ -1,0 +1,17 @@
+# A kind command says when there are no actions of its kind
+--- file main.go
+package main
+
+func main() {
+	<point>foo()
+}
+--- mode go-ts-mode
+--- server
+{"capabilities": {"codeActionProvider": true},
+ "responses": {"textDocument/codeAction": [
+   {"title": "Add comment", "kind": "refactor.rewrite",
+    "edit": {"changes": {"${uri}": [{"range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 0}}, "newText": "// c\n"}]}}},
+   {"title": "Add import", "kind": "quickfix", "isPreferred": true,
+    "edit": {"changes": {"${uri}": [{"range": {"start": {"line": 1, "character": 0}, "end": {"line": 1, "character": 0}}, "newText": "import \"x\"\n"}]}}}]}}
+--- keys
+M-x refactor-inline RET

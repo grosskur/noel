@@ -1,0 +1,866 @@
+//! Refactoring and formatting, as refactor.el and eglot do them (design
+//! §27.8): `refactor-rename`, `refactor` and its kind commands, workspace
+//! edits with `refactor-confirmation`, `eglot-format-buffer`,
+//! `eglot-format`, formatting as you type, and formatting on save.
+
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use noel_lsp::types::{self, DocumentChange, TextEdit, WorkspaceEdit};
+use noel_lsp::{Value, json};
+use noel_text::{Insertion, MarkerId};
+
+use crate::buffer::BufferId;
+use crate::cmd;
+use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
+use crate::editor::Editor;
+use crate::minibuffer::{HistKind, ReadOpts, Require};
+use crate::settings::s;
+
+pub fn commands() -> Vec<CommandSpec> {
+    let mut v = vec![
+        cmd!(
+            "refactor-rename",
+            rename,
+            CmdFlags::CHANGES,
+            "NEWNAME BACKEND",
+            "Rename the symbol at point to NEWNAME, everywhere the language server\nfinds it."
+        ),
+        cmd!(
+            "refactor",
+            refactor,
+            CmdFlags::NONE,
+            "BEG &optional END RKIND INTERACTIVE",
+            "Find refactoring actions between BEG and END, and offer to run them.\nInteractively, BEG and END are the region, or the diagnostics at point, or\nthe expression at point."
+        ),
+        cmd!(
+            "eglot-format-buffer",
+            format_buffer,
+            CmdFlags::CHANGES,
+            "",
+            "Format contents of current buffer."
+        ),
+        cmd!(
+            "eglot-format",
+            format,
+            CmdFlags::CHANGES,
+            "&optional BEG END ON-TYPE-FORMAT",
+            "Format region BEG END, or the whole buffer if the region is not active."
+        ),
+    ];
+    for (name, run) in [
+        (
+            "refactor-organize-imports",
+            organize_imports as crate::command::CommandFn,
+        ),
+        ("refactor-extract", extract),
+        ("refactor-inline", inline),
+        ("refactor-rewrite", rewrite),
+        ("refactor-quickfix", quickfix),
+        ("refactor-fix-all", fix_all),
+    ] {
+        v.push(crate::command::CommandSpec {
+            name,
+            doc: "Execute refactorings of this command's kind between BEG and END.",
+            args: "BEG &optional END",
+            run,
+            flags: CmdFlags::NONE,
+        });
+    }
+    v
+}
+
+// ----------------------------------------------------------------
+// Applying edits.
+
+/// Text edits as markers around the text each replaces, with its new
+/// text, in the server's order. Made up front, as
+/// `refactor-apply-text-edits` does, so applying one edit (last first)
+/// moves the positions of those still to come with the text.
+fn convert(ed: &mut Editor, b: BufferId, edits: &[TextEdit]) -> Vec<(MarkerId, MarkerId, String)> {
+    let ranges: Vec<_> = edits
+        .iter()
+        .map(|e| super::range_of(ed, b, e.range))
+        .collect();
+    let text = &mut ed.buf_mut(b).text;
+    ranges
+        .into_iter()
+        .zip(edits)
+        .map(|(r, e)| {
+            (
+                text.add_marker(r.start, Insertion::StayBefore),
+                text.add_marker(r.end, Insertion::StayBefore),
+                e.new_text.clone(),
+            )
+        })
+        .collect()
+}
+
+/// Replaces `range` with `new`, changing only what differs, as
+/// `replace-region-contents` does, so markers on unchanged text stay.
+fn replace_min(
+    ed: &mut Editor,
+    b: BufferId,
+    range: std::ops::Range<usize>,
+    new: &str,
+) -> CmdResult {
+    let old = ed.buf(b).text.slice_string(range.clone());
+    let mut pre = old
+        .bytes()
+        .zip(new.bytes())
+        .take_while(|(a, b)| a == b)
+        .count();
+    while !old.is_char_boundary(pre) || !new.is_char_boundary(pre) {
+        pre -= 1;
+    }
+    let max = (old.len() - pre).min(new.len() - pre);
+    let mut suf = old
+        .bytes()
+        .rev()
+        .zip(new.bytes().rev())
+        .take(max)
+        .take_while(|(a, b)| a == b)
+        .count();
+    while !old.is_char_boundary(old.len() - suf) || !new.is_char_boundary(new.len() - suf) {
+        suf -= 1;
+    }
+    let r = range.start + pre..range.end - suf;
+    let n = &new[pre..new.len() - suf];
+    if r.is_empty() && n.is_empty() {
+        return Ok(());
+    }
+    // Point moves as Emacs's `replace_range` moves it: to the end of the
+    // new text from the end of what it replaces or inside it (an insertion
+    // at point included, as `insert` would), and with the text after.
+    let pt = ed.buf(b).point();
+    let moved = (r.start < pt || pt == r.end).then(|| r.start + n.len() + pt.saturating_sub(r.end));
+    let text = &mut ed.buf_mut(b).text;
+    if let Err(e) = text.replace(r, n) {
+        return Err(ed.text_error(b, e));
+    }
+    if let Some(p) = moved {
+        text.set_point(p);
+    }
+    Ok(())
+}
+
+/// `eglot--apply-lsp-edits`: applies a server's text edits to buffer `b`
+/// as one step, after checking the document version they are for.
+/// Unless `silent`, says `Applying N edits to `NAME'...done`.
+pub fn apply_text_edits(
+    ed: &mut Editor,
+    b: BufferId,
+    edits: &[TextEdit],
+    version: Option<i64>,
+) -> CmdResult {
+    apply_text_edits_quietly(ed, b, edits, version, false)
+}
+
+pub fn apply_text_edits_quietly(
+    ed: &mut Editor,
+    b: BufferId,
+    edits: &[TextEdit],
+    version: Option<i64>,
+    silent: bool,
+) -> CmdResult {
+    if edits.is_empty() {
+        return Ok(());
+    }
+    // eglot's version goes up with every change, so changes not sent yet
+    // make the buffer's newer than any the server knows of.
+    let pending = ed.buf(b).text.lsp_changes_pending();
+    if let (Some(v), Some(m)) = (version, &ed.buf(b).lsp)
+        && (v != m.docver || pending)
+    {
+        return Err(super::jsonrpc_error(&format!(
+            "Edits on ‘{}’ require version {v}, have {}",
+            ed.buf(b).name,
+            m.docver + i64::from(pending)
+        )));
+    }
+    if ed.buf(b).is_read_only() {
+        return Err(ed.read_only_error(b));
+    }
+    let name = ed.buf(b).name.clone();
+    let n = edits.len();
+    if !silent {
+        ed.message(format!("Applying {n} edits to `{name}'..."));
+    }
+    let marks = convert(ed, b, edits);
+    let mut result = Ok(());
+    for (beg, end, t) in marks.iter().rev() {
+        let text = &ed.buf(b).text;
+        let r = text.marker_pos(*beg)..text.marker_pos(*end);
+        result = replace_min(ed, b, r, t);
+        if result.is_err() {
+            break;
+        }
+    }
+    for (beg, end, _) in marks {
+        ed.buf_mut(b).text.remove_marker(beg);
+        ed.buf_mut(b).text.remove_marker(end);
+    }
+    result?;
+    if !silent {
+        ed.message(format!("Applying {n} edits to `{name}'...done"));
+    }
+    Ok(())
+}
+
+/// An operation of a changeset, with the file it is about.
+#[derive(Clone, Debug)]
+enum Op {
+    Edit {
+        path: PathBuf,
+        version: Option<i64>,
+        edits: Vec<TextEdit>,
+    },
+    Create {
+        path: PathBuf,
+        overwrite: bool,
+        skip_existing: bool,
+    },
+    Rename {
+        from: PathBuf,
+        to: PathBuf,
+        overwrite: bool,
+        skip_existing: bool,
+    },
+    Delete {
+        path: PathBuf,
+        recursive: bool,
+        skip_missing: bool,
+    },
+}
+
+impl Op {
+    /// `refactor-describe`.
+    fn describe(&self) -> String {
+        match self {
+            // eglot gives refactor.el the edits as a function, made only
+            // when applied, so it has no count to give.
+            Op::Edit { path, .. } => format!("Change `{}'", path.display()),
+            Op::Create { path, .. } => format!("Create `{}'", path.display()),
+            Op::Rename { from, to, .. } => {
+                format!("Rename `{}' to `{}'", from.display(), to.display())
+            }
+            Op::Delete { path, .. } => format!("Delete `{}'", path.display()),
+        }
+    }
+}
+
+fn path_of(uri: &str) -> Result<PathBuf, CmdError> {
+    noel_lsp::uri_to_path(uri)
+        .ok_or_else(|| CmdError::user(format!("[eglot] Unsupported URI ‘{uri}’")))
+}
+
+fn ops_of(edit: &WorkspaceEdit) -> Result<Vec<Op>, CmdError> {
+    edit.changes
+        .iter()
+        .map(|c| {
+            Ok(match c {
+                DocumentChange::Edit {
+                    uri,
+                    version,
+                    edits,
+                } => Op::Edit {
+                    path: path_of(uri)?,
+                    version: *version,
+                    edits: edits.clone(),
+                },
+                DocumentChange::Create {
+                    uri,
+                    overwrite,
+                    ignore_if_exists,
+                } => Op::Create {
+                    path: path_of(uri)?,
+                    overwrite: *overwrite,
+                    skip_existing: *ignore_if_exists,
+                },
+                DocumentChange::Rename {
+                    old_uri,
+                    new_uri,
+                    overwrite,
+                    ignore_if_exists,
+                } => Op::Rename {
+                    from: path_of(old_uri)?,
+                    to: path_of(new_uri)?,
+                    overwrite: *overwrite,
+                    skip_existing: *ignore_if_exists,
+                },
+                DocumentChange::Delete {
+                    uri,
+                    recursive,
+                    ignore_if_not_exists,
+                } => Op::Delete {
+                    path: path_of(uri)?,
+                    recursive: *recursive,
+                    skip_missing: *ignore_if_not_exists,
+                },
+            })
+        })
+        .collect()
+}
+
+/// Carries an operation out (`refactor--apply-operation`).
+fn apply_op(ed: &mut Editor, op: &Op) -> CmdResult {
+    match op {
+        Op::Edit {
+            path,
+            version,
+            edits,
+        } => {
+            let b = crate::files::find_file_noselect(ed, path)?;
+            // The version only counts in a buffer the server manages.
+            let version = version.filter(|_| ed.buf(b).lsp.is_some());
+            apply_text_edits(ed, b, edits, version)
+        }
+        Op::Create {
+            path,
+            overwrite,
+            skip_existing,
+        } => {
+            let exists = path.exists();
+            if exists && !overwrite && !skip_existing {
+                return Err(CmdError::user(format!(
+                    "File {} already exists",
+                    path.display()
+                )));
+            }
+            if !exists || *overwrite {
+                if let Some(d) = path.parent() {
+                    std::fs::create_dir_all(d).map_err(|e| CmdError::user(e.to_string()))?;
+                }
+                std::fs::write(path, "").map_err(|e| CmdError::user(e.to_string()))?;
+            }
+            Ok(())
+        }
+        Op::Rename {
+            from,
+            to,
+            overwrite,
+            skip_existing,
+        } => {
+            let exists = to.exists();
+            if exists && !overwrite && !skip_existing {
+                return Err(CmdError::user(format!(
+                    "File {} already exists",
+                    to.display()
+                )));
+            }
+            if exists && *skip_existing && !overwrite {
+                return Ok(());
+            }
+            if let Some(d) = to.parent() {
+                std::fs::create_dir_all(d).map_err(|e| CmdError::user(e.to_string()))?;
+            }
+            std::fs::rename(from, to).map_err(|e| CmdError::user(e.to_string()))?;
+            // The buffer visiting it follows it.
+            if let Some(b) = crate::files::find_file_buffer(ed, from) {
+                super::unmanage(ed, b, true);
+                let truename = crate::files::truename(to);
+                if let Some(f) = &mut ed.buf_mut(b).file {
+                    f.path = to.clone();
+                    f.truename = truename;
+                }
+                let base = to
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                ed.buf_mut(b).name = ed.generate_new_buffer_name(&base);
+                super::visited(ed, b);
+            }
+            Ok(())
+        }
+        Op::Delete {
+            path,
+            recursive,
+            skip_missing,
+        } => {
+            if !path.exists() {
+                return if *skip_missing {
+                    Ok(())
+                } else {
+                    Err(CmdError::user(format!(
+                        "File {} does not exist",
+                        path.display()
+                    )))
+                };
+            }
+            if let Some(b) = crate::files::find_file_buffer(ed, path) {
+                crate::commands::buffers::kill_buffer_internal(ed, b);
+            }
+            let r = if path.is_dir() {
+                if *recursive {
+                    std::fs::remove_dir_all(path)
+                } else {
+                    std::fs::remove_dir(path)
+                }
+            } else {
+                std::fs::remove_file(path)
+            };
+            r.map_err(|e| CmdError::user(e.to_string()))
+        }
+    }
+}
+
+/// `refactor-apply-changeset`: applies a workspace edit, after asking as
+/// `refactor-confirmation` says. `origin` names the command that asked
+/// for it. Declining applies nothing and says nothing: the reason is
+/// returned, for a server that asked.
+pub fn apply_workspace_edit(
+    ed: &mut Editor,
+    edit: &WorkspaceEdit,
+    origin: &str,
+) -> Result<Option<&'static str>, CmdError> {
+    let _ = origin;
+    let ops = ops_of(edit)?;
+    let decision = ed.get::<s::RefactorConfirmation>();
+    let all_edits = ops.iter().all(|o| matches!(o, Op::Edit { .. }));
+    let peaceful = all_edits
+        && ops.iter().all(|o| match o {
+            Op::Edit { path, .. } => crate::files::find_file_buffer(ed, path).is_some(),
+            _ => false,
+        });
+    let ask = match decision.as_str() {
+        "nil" => false,
+        "maybe-summary" | "maybe-diff" => !peaceful,
+        _ => true,
+    };
+    if ask {
+        let list = ops
+            .iter()
+            .map(|o| format!("  {}", o.describe()))
+            .collect::<Vec<_>>()
+            .join("\n");
+        if !ed.y_or_n_p(&format!("These changes will be made:\n{list}\nProceed?"))? {
+            return Ok(Some("decision to decline"));
+        }
+    }
+    for op in &ops {
+        apply_op(ed, op)?;
+        match op {
+            Op::Edit { .. } => {}
+            op => {
+                // "Create `x'" says "Created `x'".
+                let d = op.describe();
+                let (verb, rest) = d.split_once(' ').unwrap_or((&d, ""));
+                ed.message(format!("{verb}d {rest}"));
+            }
+        }
+    }
+    ed.message("Refactoring applied");
+    Ok(None)
+}
+
+// ----------------------------------------------------------------
+// Renaming.
+
+fn server(ed: &Editor) -> Result<super::ServerId, CmdError> {
+    super::managing(ed, ed.current)
+        .filter(|_| !super::stays_out_of(ed, "refactor"))
+        .ok_or_else(|| CmdError::user("No backend can rename the symbol at point"))
+}
+
+/// `refactor-backend-rename-bounds` for eglot: `prepareRename`'s range
+/// where the server has it, else the symbol at point.
+fn rename_bounds(
+    ed: &mut Editor,
+    sid: super::ServerId,
+) -> Result<Option<std::ops::Range<usize>>, CmdError> {
+    let b = ed.current;
+    let pt = ed.point();
+    let Some(cap) = super::server_capable(ed, sid, &["renameProvider"]) else {
+        return Ok(None);
+    };
+    let symbol = || super::xref::symbol_at(ed, b, pt).map(|(_, r)| r);
+    if cap.get("prepareProvider").and_then(Value::as_bool) == Some(true) {
+        let params = super::position_params(ed, b, pt);
+        let v = super::request(ed, sid, "textDocument/prepareRename", params)?;
+        if v.is_null() {
+            return Ok(None);
+        }
+        if let Some(r) = v
+            .get("range")
+            .cloned()
+            .and_then(|r| serde_json::from_value(r).ok())
+        {
+            return Ok(Some(super::range_of(ed, b, r)));
+        }
+        if v.get("defaultBehavior").is_some() {
+            return Ok(super::xref::symbol_at(ed, b, pt).map(|(_, r)| r));
+        }
+        if let Ok(r) = serde_json::from_value::<types::Range>(v) {
+            return Ok(Some(super::range_of(ed, b, r)));
+        }
+        return Ok(None);
+    }
+    Ok(symbol())
+}
+
+pub fn rename(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let sid = server(ed)?;
+    let Some(bounds) = rename_bounds(ed, sid)? else {
+        return Err(CmdError::user("No backend can rename the symbol at point"));
+    };
+    let b = ed.current;
+    let pt = ed.point();
+    let sym = ed.buf(b).text.slice_string(bounds);
+    let opts = ReadOpts {
+        defaults: vec![sym.clone()],
+        ..ReadOpts::default()
+    };
+    let new = ed.read_from_minibuffer(&format!("Rename `{sym}' to: "), opts)?;
+    let new = new.trim().to_string();
+    let mut params = super::position_params(ed, b, pt);
+    params["newName"] = json!(new);
+    let v = super::request(ed, sid, "textDocument/rename", params)?;
+    apply_workspace_edit(ed, &WorkspaceEdit::from_json(&v), "refactor-rename").map(|_| ())
+}
+
+// ----------------------------------------------------------------
+// Code actions.
+
+/// `eglot--refactor-kinds`: refactor.el's kinds and LSP's.
+const KINDS: &[(&str, &str)] = &[
+    ("quickfix", "quickfix"),
+    ("refactor", "refactor"),
+    ("extract", "refactor.extract"),
+    ("inline", "refactor.inline"),
+    ("rewrite", "refactor.rewrite"),
+    ("move", "refactor.move"),
+    ("source", "source"),
+    ("organize-imports", "source.organizeImports"),
+    ("fix-all", "source.fixAll"),
+];
+
+/// `refactor--bounds`: the region, or the span of the diagnostics at
+/// point, or the expression at point, or point.
+fn bounds(ed: &mut Editor) -> std::ops::Range<usize> {
+    if ed.region_active()
+        && let Some(r) = ed.cur().region()
+    {
+        return r;
+    }
+    let b = ed.current;
+    let pt = ed.point();
+    let diags: Vec<_> = super::flymake::diagnostics(ed, b)
+        .into_iter()
+        .filter(|d| d.range.start <= pt && pt <= d.range.end)
+        .collect();
+    if !diags.is_empty() {
+        let s = diags.iter().map(|d| d.range.start).min().unwrap();
+        let e = diags.iter().map(|d| d.range.end).max().unwrap();
+        return s..e;
+    }
+    super::xref::symbol_at(ed, b, pt).map_or(pt..pt, |(_, r)| r)
+}
+
+/// Asks for the code actions in `range`, of `kind` if given.
+fn actions(
+    ed: &mut Editor,
+    range: std::ops::Range<usize>,
+    kind: Option<&str>,
+) -> Result<Vec<types::CodeAction>, CmdError> {
+    let sid = server(ed)?;
+    if super::server_capable(ed, sid, &["codeActionProvider"]).is_none() {
+        return Ok(Vec::new());
+    }
+    let b = ed.current;
+    // The server's own diagnostics in the range, as it sent them.
+    let lsp_diags: Vec<Value> = super::flymake::diagnostics(ed, b)
+        .into_iter()
+        .filter(|d| d.range.start <= range.end && range.start <= d.range.end)
+        .map(|d| {
+            let mut v = json!({
+                "range": super::range(ed, b, d.range.clone()),
+                "message": d.message,
+                "severity": match d.kind {
+                    super::flymake::Kind::Error => 1,
+                    super::flymake::Kind::Warning => 2,
+                    super::flymake::Kind::Note => 3,
+                },
+            });
+            if let Some(src) = &d.origin {
+                v["source"] = json!(src);
+            }
+            if let Some(c) = &d.code {
+                v["code"] = json!(c);
+            }
+            v
+        })
+        .collect();
+    let mut context = json!({"diagnostics": lsp_diags});
+    if let Some(k) = kind
+        && let Some((_, lsp)) = KINDS.iter().find(|(r, _)| *r == k)
+    {
+        context["only"] = json!([lsp]);
+    }
+    let params = json!({
+        "textDocument": super::text_document(ed, b),
+        "range": super::range(ed, b, range),
+        "context": context,
+    });
+    let v = super::request(ed, sid, "textDocument/codeAction", params)?;
+    let mut acts = types::code_actions(&v);
+    acts.retain(|a| a.disabled.is_none());
+    if let Some(k) = kind {
+        // A kind's actions are those of it and its sub-kinds.
+        let lsp = KINDS.iter().find(|(r, _)| *r == k).map(|(_, l)| *l);
+        if let Some(lsp) = lsp {
+            acts.retain(|a| {
+                a.kind
+                    .as_deref()
+                    .is_none_or(|ak| ak == lsp || ak.starts_with(&format!("{lsp}.")))
+            });
+        }
+    }
+    Ok(acts)
+}
+
+/// `eglot-execute`: an action's edit, then its command; one with
+/// neither is resolved first if the server can.
+fn execute(ed: &mut Editor, action: &types::CodeAction, origin: &str) -> CmdResult {
+    let sid = server(ed)?;
+    let mut action = action.clone();
+    if action.edit.is_none()
+        && action.command.is_none()
+        && super::server_capable(ed, sid, &["codeActionProvider", "resolveProvider"]).is_some()
+    {
+        let v = super::request(ed, sid, "codeAction/resolve", action.raw.clone())?;
+        if let Some(a) = types::code_actions(&json!([v])).into_iter().next() {
+            action = a;
+        }
+    }
+    if let Some(e) = &action.edit {
+        apply_workspace_edit(ed, e, origin)?;
+    }
+    if let Some(c) = &action.command {
+        let mut params = json!({"command": c.command});
+        if let Some(a) = &c.arguments {
+            params["arguments"] = json!(a);
+        }
+        super::request(ed, sid, "workspace/executeCommand", params)?;
+    }
+    Ok(())
+}
+
+/// `refactor` with a kind: the actions found, run or chosen among.
+fn refactor_kind(ed: &mut Editor, kind: Option<&str>, origin: &str) -> CmdResult {
+    server(ed)?;
+    let range = bounds(ed);
+    let acts = actions(ed, range, kind)?;
+    if acts.is_empty() {
+        return Err(CmdError::user(match kind {
+            Some(k) => format!("No \"{k}\" refactorings here"),
+            None => "No refactorings here".to_string(),
+        }));
+    }
+    let chosen = if acts.len() == 1 {
+        acts[0].clone()
+    } else {
+        let default = acts
+            .iter()
+            .find(|a| a.is_preferred)
+            .unwrap_or(&acts[0])
+            .title
+            .clone();
+        let titles: Vec<String> = acts.iter().map(|a| a.title.clone()).collect();
+        let pick = ed.completing_read(
+            &format!("Pick a refactoring (default {default}): "),
+            titles,
+            Require::Yes,
+            "",
+            HistKind::Minibuffer,
+            vec![default],
+        )?;
+        acts.iter()
+            .find(|a| a.title == pick)
+            .cloned()
+            .unwrap_or_else(|| acts[0].clone())
+    };
+    execute(ed, &chosen, origin)
+}
+
+pub fn refactor(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let kind = if arg.is_none() {
+        None
+    } else {
+        let names: Vec<String> = KINDS.iter().map(|(k, _)| k.to_string()).collect();
+        Some(ed.completing_read(
+            "Kind of refactoring: ",
+            names,
+            Require::Yes,
+            "",
+            HistKind::Minibuffer,
+            vec![],
+        )?)
+    };
+    refactor_kind(ed, kind.as_deref(), "refactor")
+}
+
+pub fn organize_imports(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    refactor_kind(ed, Some("organize-imports"), "refactor-organize-imports")
+}
+
+pub fn extract(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    refactor_kind(ed, Some("extract"), "refactor-extract")
+}
+
+pub fn inline(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    refactor_kind(ed, Some("inline"), "refactor-inline")
+}
+
+pub fn rewrite(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    refactor_kind(ed, Some("rewrite"), "refactor-rewrite")
+}
+
+pub fn quickfix(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    refactor_kind(ed, Some("quickfix"), "refactor-quickfix")
+}
+
+pub fn fix_all(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    refactor_kind(ed, Some("fix-all"), "refactor-fix-all")
+}
+
+// ----------------------------------------------------------------
+// Formatting.
+
+/// `eglot-format`'s formatting options, from the buffer's settings.
+fn options(ed: &Editor, b: BufferId) -> Value {
+    json!({
+        "tabSize": ed.get_in::<s::TabWidth>(b),
+        "insertSpaces": !ed.get_in::<s::IndentTabsMode>(b),
+        "insertFinalNewline": ed.get_in::<s::RequireFinalNewline>(b),
+        "trimFinalNewlines": false,
+    })
+}
+
+/// What to format.
+enum What {
+    Buffer,
+    Range(std::ops::Range<usize>),
+    /// The character just typed, at this position.
+    OnType(usize, char),
+}
+
+/// `eglot-format`: asks the server for edits and applies them.
+fn format_with(ed: &mut Editor, what: What, timeout: Option<Duration>) -> CmdResult {
+    let b = ed.current;
+    let sid = super::managing(ed, b)
+        .ok_or_else(|| CmdError::user("[eglot] No current JSON-RPC connection"))?;
+    let (method, cap, extra) = match &what {
+        What::Buffer => (
+            "textDocument/formatting",
+            "documentFormattingProvider",
+            json!({}),
+        ),
+        What::Range(r) => (
+            "textDocument/rangeFormatting",
+            "documentRangeFormattingProvider",
+            json!({"range": super::range(ed, b, r.clone())}),
+        ),
+        What::OnType(p, c) => (
+            "textDocument/onTypeFormatting",
+            "documentOnTypeFormattingProvider",
+            json!({"position": super::position(ed, b, *p), "ch": c.to_string()}),
+        ),
+    };
+    if super::server_capable(ed, sid, &[cap]).is_none() {
+        return Err(CmdError::user(format!(
+            "[eglot] Unsupported or ignored LSP capability ‘:{cap}’"
+        )));
+    }
+    let mut params =
+        json!({"textDocument": super::text_document(ed, b), "options": options(ed, b)});
+    if let (Some(p), Some(e)) = (params.as_object_mut(), extra.as_object()) {
+        for (k, v) in e {
+            p.insert(k.clone(), v.clone());
+        }
+    }
+    let v = match timeout {
+        Some(t) => match super::request_within(ed, sid, method, params, t)? {
+            Ok(v) => v,
+            Err((_, e)) => return Err(CmdError::user(format!("[eglot] {}", e.message))),
+        },
+        None => super::request(ed, sid, method, params)?,
+    };
+    let edits: Vec<TextEdit> = serde_json::from_value(v).unwrap_or_default();
+    let silent = matches!(what, What::OnType(..));
+    apply_text_edits_quietly(ed, b, &edits, None, silent)
+}
+
+pub fn format_buffer(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    format_with(ed, What::Buffer, None)
+}
+
+pub fn format(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    if ed.region_active()
+        && let Some(r) = ed.cur().region()
+    {
+        return format_with(ed, What::Range(r), None);
+    }
+    format_with(ed, What::Buffer, None)
+}
+
+/// `eglot--post-self-insert-hook`: typing one of the server's
+/// `documentOnTypeFormattingProvider` triggers formats there.
+pub fn after_self_insert(ed: &mut Editor, c: char) {
+    let b = ed.current;
+    let Some(sid) = super::managing(ed, b) else {
+        return;
+    };
+    let Some(cap) = super::server_capable(ed, sid, &["documentOnTypeFormattingProvider"]) else {
+        return;
+    };
+    let first = cap
+        .get("firstTriggerCharacter")
+        .and_then(Value::as_str)
+        .and_then(|s| s.chars().next());
+    let more = cap
+        .get("moreTriggerCharacter")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let hit = first == Some(c) || more.iter().any(|m| m.as_str() == Some(&c.to_string()));
+    if hit {
+        let pt = ed.point();
+        if let Err(e) = format_with(ed, What::OnType(pt, c), None) {
+            ed.report_error("eglot-format", &e);
+        }
+    }
+}
+
+/// `format-on-save = { eglot = true }`: formats buffer `b` before it is
+/// written, as `eglot-format-buffer` in `before-save-hook` would.
+/// `C-g` and `noel-format-timeout` cancel the save; a server error is
+/// shown and the save goes on.
+pub fn format_before_save(ed: &mut Editor, b: BufferId) -> CmdResult {
+    if super::managing(ed, b).is_none() {
+        return Ok(());
+    }
+    let secs = ed.get_in::<s::FormatTimeout>(b);
+    let timeout = (secs > 0).then(|| Duration::from_secs(secs as u64));
+    let cur = ed.current;
+    ed.current = b;
+    let r = format_with(
+        ed,
+        What::Buffer,
+        timeout.or(Some(Duration::from_secs(3600))),
+    );
+    ed.current = cur;
+    match r {
+        Err(CmdError::Quit) => Err(CmdError::Quit),
+        Err(CmdError::User(e)) if e.contains("\"Timed out\"") => Err(CmdError::user(format!(
+            "eglot-format-buffer timed out after {secs} seconds"
+        ))),
+        Err(e) => {
+            ed.report_error("eglot-format-buffer", &e);
+            Ok(())
+        }
+        Ok(()) => Ok(()),
+    }
+}
+
+#[allow(dead_code)]
+fn unused(_: &Path) {}

@@ -1,0 +1,13 @@
+# Typing a trigger character applies the server's on-type formatting
+--- file main.go
+package main
+
+func main() {
+	foo()
+<point>
+--- mode go-ts-mode
+--- server
+{"capabilities": {"documentOnTypeFormattingProvider": {"firstTriggerCharacter": "}"}},
+ "responses": {"textDocument/onTypeFormatting": [{"range": {"start": {"line": 3, "character": 0}, "end": {"line": 3, "character": 1}}, "newText": "  "}]}}
+--- keys
+}

@@ -1,0 +1,14 @@
+# refactor-rename refuses edits meant for another version of the document
+--- file main.go
+package main
+
+func main() {
+	<point>foo()
+}
+--- mode go-ts-mode
+--- server
+{"capabilities": {"renameProvider": true},
+ "responses": {"textDocument/rename": {"documentChanges": [
+   {"textDocument": {"uri": "${uri}", "version": 7}, "edits": [{"range": {"start": {"line": 3, "character": 1}, "end": {"line": 3, "character": 4}}, "newText": "bar"}]}]}}}
+--- keys
+M-x refactor-rename RET bar RET

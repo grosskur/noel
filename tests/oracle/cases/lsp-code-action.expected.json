@@ -1,0 +1,21 @@
+{
+  "buffer": "main.go",
+  "text": "package main\nimport \"x\"\n\nfunc main() {\n\tfoo()\n}\n",
+  "point": 41,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Refactoring applied",
+  "buffers": [
+    "main.go",
+    "*scratch*",
+    "*Messages*",
+    "*EGLOT (<dir-name>/fake-lsp) events*"
+  ],
+  "files": {
+    "main.go": "package main\n\nfunc main() {\n\tfoo()\n}\n"
+  },
+  "minibuffer": null,
+  "server_text": "package main\nimport \"x\"\n\nfunc main() {\n\tfoo()\n}\n"
+}

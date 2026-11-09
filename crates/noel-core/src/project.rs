@@ -325,8 +325,8 @@ pub fn format_on_save(ed: &mut Editor, b: BufferId) -> Result<Option<FormatOnSav
     };
     match f {
         FormatOnSave::Off => Ok(Some(f)),
-        FormatOnSave::Command { .. } if trusted(ed, &path)? => Ok(Some(f)),
-        FormatOnSave::Command { .. } => Ok(None),
+        FormatOnSave::Command { .. } | FormatOnSave::Eglot if trusted(ed, &path)? => Ok(Some(f)),
+        FormatOnSave::Command { .. } | FormatOnSave::Eglot => Ok(None),
     }
 }
 

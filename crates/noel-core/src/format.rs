@@ -59,6 +59,9 @@ pub enum FormatOnSave {
     /// says only `NAME failed`, as a `before-save-hook` that checks
     /// `executable-find` first does.
     Command { argv: Vec<String>, quiet: bool },
+    /// `{ eglot = true }`: the buffer's language server formats it, as
+    /// `eglot-format-buffer` in `before-save-hook` does (design §27.8).
+    Eglot,
 }
 
 /// Reads a `format-on-save` value: `false`, or a table with a `command`
@@ -81,6 +84,16 @@ pub fn parse_format_on_save(
     let ctx = format!("{ctx}.format-on-save");
     let mut command = None;
     let mut quiet = false;
+    if let Some(e) = t.get("eglot") {
+        return match e.as_bool() {
+            Some(true) => Some(FormatOnSave::Eglot),
+            Some(false) => Some(FormatOnSave::Off),
+            None => {
+                warnings.push(format!("{ctx}: ‘eglot’ must be true or false"));
+                None
+            }
+        };
+    }
     for (k, v) in t {
         if k == "quiet" {
             match v.as_bool() {
@@ -138,8 +151,24 @@ fn formatter_entry(ed: &mut Editor, b: BufferId) -> Result<Option<(Vec<String>, 
     };
     Ok(match entry {
         Some(FormatOnSave::Command { argv, quiet }) => Some((argv, quiet)),
-        Some(FormatOnSave::Off) | None => None,
+        Some(FormatOnSave::Off | FormatOnSave::Eglot) | None => None,
     })
+}
+
+/// Whether buffer `b`'s language server formats it on saving.
+fn formats_with_eglot(ed: &mut Editor, b: BufferId) -> Result<bool, CmdError> {
+    let Some(lang) = ed.buf(b).mode.lang() else {
+        return Ok(false);
+    };
+    let entry = match crate::project::format_on_save(ed, b)? {
+        Some(f) => Some(f),
+        None => ed
+            .settings
+            .user_format_on_save
+            .get(lang.info().name)
+            .cloned(),
+    };
+    Ok(entry == Some(FormatOnSave::Eglot))
 }
 
 /// How a formatter run ended, short of an error.
@@ -449,6 +478,10 @@ fn kill_error_buffer(ed: &mut Editor, name: &str) {
 /// what to say once the file is written, if the formatter couldn't be
 /// started.
 pub fn before_save(ed: &mut Editor, b: BufferId) -> Result<Option<String>, CmdError> {
+    if formats_with_eglot(ed, b)? {
+        crate::lsp::refactor::format_before_save(ed, b)?;
+        return Ok(None);
+    }
     let Some((argv, quiet)) = formatter_entry(ed, b)? else {
         return Ok(None);
     };

@@ -12,10 +12,11 @@
 //! hasn't been told of ([`noel_text::Text::track_lsp_changes`]), which go
 //! out `eglot-send-changes-idle-time` after the last one, or before any
 //! request. The features eglot drives live in the submodules: xref,
-//! flymake.
+//! flymake, refactoring and formatting.
 
 pub mod flymake;
 pub mod programs;
+pub mod refactor;
 pub mod xref;
 
 use std::collections::{BTreeMap, HashMap};
@@ -1151,17 +1152,33 @@ fn initialization_options(ed: &Editor, sid: ServerId) -> Value {
 pub fn client_capabilities() -> Value {
     json!({
         "workspace": {
+            "applyEdit": true,
+            "executeCommand": {"dynamicRegistration": false},
+            "workspaceEdit": {"documentChanges": true, "resourceOperations": ["create", "rename", "delete"]},
             "symbol": {"dynamicRegistration": false},
             "configuration": true,
             "workspaceFolders": true,
         },
         "textDocument": {
-            "synchronization": {"dynamicRegistration": false, "willSave": true, "willSaveWaitUntil": false, "didSave": true},
+            "synchronization": {"dynamicRegistration": false, "willSave": true, "willSaveWaitUntil": true, "didSave": true},
             "references": {"dynamicRegistration": false},
             "definition": {"dynamicRegistration": false, "linkSupport": true},
             "declaration": {"dynamicRegistration": false, "linkSupport": true},
             "implementation": {"dynamicRegistration": false, "linkSupport": true},
             "typeDefinition": {"dynamicRegistration": false, "linkSupport": true},
+            "codeAction": {
+                "dynamicRegistration": false,
+                "resolveSupport": {"properties": ["edit", "command"]},
+                "dataSupport": true,
+                "codeActionLiteralSupport": {"codeActionKind": {"valueSet": [
+                    "quickfix", "refactor", "refactor.extract", "refactor.inline",
+                    "refactor.rewrite", "source", "source.organizeImports"]}},
+                "isPreferredSupport": true,
+            },
+            "formatting": {"dynamicRegistration": false},
+            "rangeFormatting": {"dynamicRegistration": false},
+            "onTypeFormatting": {"dynamicRegistration": false},
+            "rename": {"dynamicRegistration": false, "prepareSupport": true},
             "publishDiagnostics": {
                 "relatedInformation": false,
                 "versionSupport": true,
@@ -1355,6 +1372,23 @@ pub fn post_command(ed: &mut Editor) {
     if !ed.lsp.ensure.is_empty() {
         run_ensure(ed);
     }
+    // eglot--post-self-insert-hook: formatting as you type.
+    let typed = match ed.last_command {
+        Some("self-insert-command") => match &ed.last_input {
+            Some(crate::editor::Input::Key(k)) => match k.code {
+                crate::key::KeyCode::Char(c) => Some(c),
+                _ => None,
+            },
+            _ => None,
+        },
+        Some("newline") => Some('\n'),
+        _ => None,
+    };
+    if let Some(c) = typed
+        && managing(ed, ed.current).is_some()
+    {
+        refactor::after_self_insert(ed, c);
+    }
 }
 
 /// Sends the changes buffer `b` has kept (`didChange`).
@@ -1492,12 +1526,25 @@ pub fn range_of(ed: &Editor, b: BufferId, r: types::Range) -> std::ops::Range<us
     a.min(e)..e.max(a)
 }
 
-/// Before writing: `willSave`.
+/// Before writing: `willSave`, and `willSaveWaitUntil`'s edits if they
+/// come within half a second; errors are ignored.
 pub fn will_save(ed: &mut Editor, b: BufferId) {
     let Some(sid) = managing(ed, b) else { return };
     let params = json!({"textDocument": text_document(ed, b), "reason": 1});
     if server_capable(ed, sid, &["textDocumentSync", "willSave"]).is_some() {
-        notify(ed, sid, "textDocument/willSave", params);
+        notify(ed, sid, "textDocument/willSave", params.clone());
+    }
+    if server_capable(ed, sid, &["textDocumentSync", "willSaveWaitUntil"]).is_some()
+        && let Ok(Ok(v)) = request_within(
+            ed,
+            sid,
+            "textDocument/willSaveWaitUntil",
+            params,
+            Duration::from_millis(500),
+        )
+    {
+        let edits: Vec<types::TextEdit> = serde_json::from_value(v).unwrap_or_default();
+        let _ = refactor::apply_text_edits(ed, b, &edits, None);
     }
 }
 
@@ -1701,6 +1748,14 @@ fn server_request(
                     })
                     .collect(),
             ))
+        }
+        "workspace/applyEdit" => {
+            let edit = types::WorkspaceEdit::from_json(&params["edit"]);
+            match refactor::apply_workspace_edit(ed, &edit, "eglot") {
+                Ok(None) => Ok(json!({"applied": true})),
+                Ok(Some(why)) => Ok(json!({"applied": false, "failureReason": why})),
+                Err(e) => Ok(json!({"applied": false, "failureReason": e.to_string()})),
+            }
         }
         "window/showMessageRequest" => {
             let p: types::ShowMessageRequestParams =

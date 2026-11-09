@@ -1,0 +1,14 @@
+# eglot-format formats the active region with the server's range formatting
+--- file main.go
+package main
+
+func main() {
+<point>foo()
+bar()
+}
+--- mode go-ts-mode
+--- server
+{"capabilities": {"documentRangeFormattingProvider": true},
+ "responses": {"textDocument/rangeFormatting": [{"range": {"start": {"line": 3, "character": 0}, "end": {"line": 3, "character": 0}}, "newText": "\t"}]}}
+--- keys
+C-SPC C-e M-x eglot-format RET

@@ -1,0 +1,21 @@
+{
+  "buffer": "main.go",
+  "text": "package main\n\nfunc main() {\n\tfoo()\nbar()\n}\n",
+  "point": 35,
+  "mark": 29,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Applying 1 edits to `main.go'...done",
+  "buffers": [
+    "main.go",
+    "*scratch*",
+    "*Messages*",
+    "*EGLOT (<dir-name>/fake-lsp) events*"
+  ],
+  "files": {
+    "main.go": "package main\n\nfunc main() {\nfoo()\nbar()\n}\n"
+  },
+  "minibuffer": null,
+  "server_text": "package main\n\nfunc main() {\n\tfoo()\nbar()\n}\n"
+}

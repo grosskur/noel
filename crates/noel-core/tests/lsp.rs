@@ -316,6 +316,103 @@ fn lists_diagnostics_and_reaches_them_with_next_error() {
 }
 
 #[test]
+fn renames_across_files() {
+    let script = json!({
+        "capabilities": {"renameProvider": true},
+        "responses": {"textDocument/rename": {"changes": {
+            "${uri}": [{"range": range(3, 1, 3, 4), "newText": "bar"}],
+        }}},
+    });
+    let mut h = harness(script, "main.go", GO);
+    connect(&mut h);
+    h.type_keys("C-n C-n C-n C-f M-x refactor-rename RET bar RET");
+    assert_eq!(h.message().as_deref(), Some("Refactoring applied"));
+    assert_eq!(h.text(), GO.replace("foo", "bar"));
+    // One undo takes it back.
+    h.type_keys("C-/");
+    assert_eq!(h.text(), GO);
+}
+
+#[test]
+fn renaming_unvisited_files_asks_first() {
+    let script = json!({
+        "capabilities": {"renameProvider": true},
+        "responses": {"textDocument/rename": {"documentChanges": [
+            {"textDocument": {"uri": "${uri}", "version": 0}, "edits": [{"range": range(3, 1, 3, 4), "newText": "bar"}]},
+            {"textDocument": {"uri": "${file:other.go}", "version": null}, "edits": [{"range": range(0, 0, 0, 0), "newText": "// bar\n"}]},
+        ]}},
+    });
+    let mut h = harness(script, "main.go", GO);
+    std::fs::write(h.dir.path().join("other.go"), "package main\n").unwrap();
+    connect(&mut h);
+    h.type_keys("C-n C-n C-n C-f M-x refactor-rename RET bar RET n");
+    assert_eq!(h.text(), GO);
+    h.type_keys("M-x refactor-rename RET bar RET y");
+    assert_eq!(h.message().as_deref(), Some("Refactoring applied"));
+    let ob = h.ed.find_buffer("other.go").expect("other.go visited");
+    assert_eq!(h.ed.buf(ob).contents(), "// bar\npackage main\n");
+    assert!(h.ed.buf(ob).is_modified());
+}
+
+#[test]
+fn runs_code_actions() {
+    let fix = json!({"title": "Add import", "kind": "quickfix", "isPreferred": true,
+                     "edit": {"changes": {"${uri}": [{"range": range(1, 0, 1, 0), "newText": "import \"x\"\n"}]}}});
+    let other = json!({"title": "Extract", "kind": "refactor.extract",
+                       "command": {"title": "Extract", "command": "extract", "arguments": [1]}});
+    let script = json!({
+        "capabilities": {"codeActionProvider": true, "executeCommandProvider": {"commands": ["extract"]}},
+        "responses": {"textDocument/codeAction": [fix, other]},
+    });
+    let mut h = harness(script, "main.go", GO);
+    connect(&mut h);
+    // Two actions: a choice, the preferred one the default.
+    h.type_keys("C-n C-n C-n C-f M-x refactor RET RET");
+    assert!(
+        h.text().starts_with("package main\nimport \"x\"\n"),
+        "{}",
+        h.text()
+    );
+    // The kind command picks only its kind: the command runs.
+    h.type_keys("M-x refactor-extract RET");
+    let r = received(&mut h);
+    let ex = r
+        .iter()
+        .find(|m| m["method"] == "workspace/executeCommand")
+        .expect("executeCommand");
+    assert_eq!(
+        ex["params"],
+        json!({"command": "extract", "arguments": [1]})
+    );
+}
+
+#[test]
+fn formats_the_buffer() {
+    let script = json!({
+        "capabilities": {"documentFormattingProvider": true},
+        "responses": {"textDocument/formatting": [{"range": range(3, 0, 3, 1), "newText": "    "}]},
+    });
+    let mut h = harness(script, "main.go", GO);
+    connect(&mut h);
+    h.type_keys("M-x eglot-format-buffer RET");
+    assert_eq!(h.text(), GO.replace("\tfoo", "    foo"));
+    assert_eq!(
+        h.message().as_deref(),
+        Some("Applying 1 edits to `main.go'...done")
+    );
+    let r = received(&mut h);
+    let f = r
+        .iter()
+        .find(|m| m["method"] == "textDocument/formatting")
+        .unwrap();
+    assert_eq!(
+        f["params"]["options"],
+        json!({"tabSize": 8, "insertSpaces": false,
+        "insertFinalNewline": true, "trimFinalNewlines": false})
+    );
+}
+
+#[test]
 fn shuts_down_and_reconnects() {
     let mut h = harness(json!({}), "main.go", GO);
     connect(&mut h);
@@ -515,6 +612,24 @@ fn answers_configuration_and_shows_messages() {
 }
 
 #[test]
+fn applies_the_servers_edits() {
+    let mut h = harness(json!({}), "main.go", GO);
+    connect(&mut h);
+    let u = uri(&h, "main.go");
+    server_sends(
+        &mut h,
+        json!({"jsonrpc": "2.0", "id": "a1", "method": "workspace/applyEdit",
+        "params": {"edit": {"changes": {u: [{"range": range(0, 8, 0, 12), "newText": "other"}]}}}}),
+    );
+    assert_eq!(h.text(), GO.replace("package main", "package other"));
+    let r = received(&mut h);
+    let ans = r.iter().find(|m| m["response"] == "a1").unwrap();
+    assert_eq!(ans["answer"]["result"], json!({"applied": true}));
+    // The server's copy was told of it.
+    assert_eq!(documents(&mut h)[uri(&h, "main.go")]["text"], h.text());
+}
+
+#[test]
 fn reports_progress_in_the_mode_line() {
     let mut h = harness(json!({}), "main.go", GO);
     connect(&mut h);
@@ -554,6 +669,27 @@ fn asks_for_a_program_when_none_is_found() {
         h.message().as_deref(),
         Some("[eglot] (warning) Searching for program: No such file or directory, gopls")
     );
+}
+
+#[test]
+fn formats_as_you_type_and_on_save() {
+    let script = json!({
+        "capabilities": {"documentOnTypeFormattingProvider": {"firstTriggerCharacter": "}"},
+                         "documentFormattingProvider": true},
+        "responses": {
+            "textDocument/onTypeFormatting": [{"range": range(5, 0, 5, 0), "newText": "// typed\n"}],
+            "textDocument/formatting": [{"range": range(0, 0, 0, 0), "newText": "// saved\n"}],
+        },
+    });
+    let mut h = harness(script, "main.go", GO);
+    let toml = "[language.go.format-on-save]\neglot = true\n";
+    noel_core::config::apply_config(&mut h.ed, toml, std::path::Path::new("config.toml"));
+    connect(&mut h);
+    h.type_keys("M-> }");
+    assert!(h.text().ends_with("}\n// typed\n}"), "{}", h.text());
+    h.type_keys("C-x C-s");
+    let saved = std::fs::read_to_string(h.dir.path().join("main.go")).unwrap();
+    assert!(saved.starts_with("// saved\npackage main"), "{saved}");
 }
 
 #[test]
@@ -627,10 +763,15 @@ fn the_other_commands() {
     ]);
     let script = json!({
         "capabilities": {"definitionProvider": true, "referencesProvider": true,
+                         "codeActionProvider": true, "documentRangeFormattingProvider": true,
                          "hoverProvider": true},
         "responses": {
             "textDocument/definition": {"uri": "${uri}", "range": range(2, 5, 2, 9)},
             "textDocument/references": refs,
+            "textDocument/codeAction": [{"title": "Organize", "kind": "source.organizeImports",
+                "edit": {"changes": {"${uri}": [{"range": range(0, 0, 0, 0), "newText": "// o\n"}]}}}],
+            // After the organize-imports edit adds a line.
+            "textDocument/rangeFormatting": [{"range": range(4, 0, 4, 1), "newText": "  "}],
             "textDocument/hover": {"$error": {"code": -32603, "message": "boom"}},
         },
         "after": {"textDocument/didOpen": [{"method": "textDocument/publishDiagnostics", "params": {
@@ -704,6 +845,22 @@ fn the_other_commands() {
     assert!(h.ed.cur().name.starts_with("*Flymake diagnostics"));
     h.type_keys("C-x 1");
     h.ed.current = h.ed.win(h.ed.selected).buffer;
+    // The kind commands run their kind of action, and say so when there
+    // is none.
+    h.type_keys("C-x b main.go RET M-x refactor-inline RET");
+    assert_eq!(
+        h.message().as_deref(),
+        Some("No \"inline\" refactorings here")
+    );
+    for k in ["rewrite", "quickfix", "fix-all", "extract"] {
+        h.type_keys(&format!("M-x refactor-{k} RET"));
+        assert_eq!(h.message(), Some(format!("No \"{k}\" refactorings here")));
+    }
+    h.type_keys("M-x refactor-organize-imports RET");
+    assert!(h.text().starts_with("// o\npackage main"), "{}", h.text());
+    // eglot-format formats the region.
+    h.type_keys("M-< C-n C-n C-n C-n C-SPC C-e M-x eglot-format RET");
+    assert!(h.text().contains("\n  foo("), "{}", h.text());
     h.type_keys("M-x eglot-shutdown-all RET");
     assert!(h.ed.lsp.servers.is_empty());
 }

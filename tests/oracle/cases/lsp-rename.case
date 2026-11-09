@@ -1,0 +1,16 @@
+# refactor-rename applies the server's edits to the buffers they are for
+--- file main.go
+package main
+
+func main() {
+	<point>foo()
+	foo()
+}
+--- mode go-ts-mode
+--- server
+{"capabilities": {"renameProvider": true},
+ "responses": {"textDocument/rename": {"changes": {"${uri}": [
+   {"range": {"start": {"line": 3, "character": 1}, "end": {"line": 3, "character": 4}}, "newText": "bar"},
+   {"range": {"start": {"line": 4, "character": 1}, "end": {"line": 4, "character": 4}}, "newText": "bar"}]}}}}
+--- keys
+M-x refactor-rename RET bar RET

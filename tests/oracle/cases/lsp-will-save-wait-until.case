@@ -1,0 +1,13 @@
+# Saving applies the edits the server sends for willSaveWaitUntil
+--- file main.go
+package main
+
+func main() {
+	<point>foo()
+}
+--- mode go-ts-mode
+--- server
+{"capabilities": {"textDocumentSync": {"openClose": true, "change": 2, "willSaveWaitUntil": true, "save": {}}},
+ "responses": {"textDocument/willSaveWaitUntil": [{"range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 0}}, "newText": "// saved\n"}]}}
+--- keys
+x C-x C-s <wait>

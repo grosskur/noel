@@ -1,0 +1,19 @@
+# refactor-rename asks before changing files nobody visits, and y visits and changes them
+--- file main.go
+package main
+
+func main() {
+	<point>foo()
+}
+--- file other.go
+package main
+
+func baz() { foo() }
+--- mode go-ts-mode
+--- server
+{"capabilities": {"renameProvider": true},
+ "responses": {"textDocument/rename": {"documentChanges": [
+   {"textDocument": {"uri": "${uri}", "version": 0}, "edits": [{"range": {"start": {"line": 3, "character": 1}, "end": {"line": 3, "character": 4}}, "newText": "bar"}]},
+   {"textDocument": {"uri": "${file:other.go}", "version": null}, "edits": [{"range": {"start": {"line": 2, "character": 13}, "end": {"line": 2, "character": 16}}, "newText": "bar"}]}]}}}
+--- keys
+M-x refactor-rename RET bar RET y
