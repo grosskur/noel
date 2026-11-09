@@ -578,6 +578,7 @@ fn screen_lines(ed: &Editor, b: BufferId, width: usize, limit: usize) -> usize {
         long_line: 0,
         folds: std::sync::Arc::from([]),
         displays: std::sync::Arc::from([]),
+        hint_faces: std::sync::Arc::from([]),
     };
     let t = &ed.buf(b).text;
     let (mut pos, mut n) = (0, 0);

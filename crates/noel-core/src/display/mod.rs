@@ -18,6 +18,8 @@ pub fn params(ed: &Editor, w: WindowId, width: usize) -> Params {
     let partial = ed.get::<s::TruncatePartialWidthWindows>() as usize;
     let truncate = ed.get_in::<s::TruncateLines>(b)
         || (partial > 0 && total_width < partial && total_width < ed.tree.width as usize);
+    let markup = crate::commands::outline::displays(ed.buf(b));
+    let (displays, hint_faces) = crate::lsp::decorations::with_hints(ed, b, markup);
     Params {
         width,
         tab_width: tw,
@@ -30,7 +32,8 @@ pub fn params(ed: &Editor, w: WindowId, width: usize) -> Params {
         } else {
             crate::commands::outline::hidden(ed.buf(b)).into()
         },
-        displays: crate::commands::outline::displays(ed.buf(b)),
+        displays,
+        hint_faces,
     }
 }
 
@@ -244,7 +247,19 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
     let rows = layout::rows_from(&ed.buf(b).text, start, height, &p);
     // Faces over ranges of text, lowest priority first.
     let visible = start..rows.last().map_or(start, |r| r.end);
-    // A language server's diagnostics, over the syntax (design §27.5).
+    // A language server's layers (design §27): semantic tokens over the
+    // syntax, then diagnostics.
+    let tokens: Vec<(std::ops::Range<usize>, Face)> =
+        crate::lsp::decorations::token_faces(ed, b, visible.clone())
+            .into_iter()
+            .map(|(r, fs)| {
+                let f = fs
+                    .iter()
+                    .rev()
+                    .fold(Face::default(), |f, n| f.merge(&ed.faces.face(n)));
+                (r, f)
+            })
+            .collect();
     let diags: Vec<(std::ops::Range<usize>, Face)> =
         crate::lsp::flymake::faces(ed, b, visible.clone())
             .into_iter()
@@ -385,6 +400,19 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
             }
         }
         for g in &row.glyphs {
+            if let GlyphKind::Hint(f) = g.kind {
+                // An inlay hint is in its own face, over nothing.
+                let style = faces.style(f);
+                for (k, c) in g.cells.iter().enumerate() {
+                    if (g.col + k) < width {
+                        *grid.cell_mut(tx + (g.col + k) as u16, y) = Cell {
+                            text: c.clone(),
+                            style,
+                        };
+                    }
+                }
+                continue;
+            }
             let mut face = match g.kind {
                 GlyphKind::Escape => escape.clone(),
                 GlyphKind::Nobreak | GlyphKind::NobreakHyphen => nobreak.clone(),
@@ -400,6 +428,11 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
             };
             if let Some(f) = syntax_face(at) {
                 face = f.merge(&face);
+            }
+            for (r, f) in &tokens {
+                if r.start <= at && at < r.end {
+                    face = face.merge(f);
+                }
             }
             for (r, f) in &diags {
                 if r.start <= g.pos && g.pos < r.end.max(r.start + 1) {

@@ -44,6 +44,10 @@ pub struct Params {
     /// Text shown in place of other text, sorted and apart, none in a
     /// fold: an empty one hides it (Markdown's hidden markup).
     pub displays: std::sync::Arc<[(std::ops::Range<usize>, CompactString)]>,
+    /// The graphemes of display texts that are a language server's inlay
+    /// hints (design §27.9): the display's start, the hint's graphemes in
+    /// its text, and their face.
+    pub hint_faces: std::sync::Arc<[(usize, std::ops::Range<usize>, &'static str)]>,
 }
 
 /// The start of the visible line containing `pos`: the start of its line,
@@ -97,6 +101,8 @@ pub fn vis_eol_in(text: &Text, pos: usize, folds: &[std::ops::Range<usize>]) -> 
 enum Shown {
     Fold,
     Display,
+    /// A grapheme of an inlay hint, in this face.
+    Hint(&'static str),
 }
 
 /// The graphemes of `pos..limit` that show, with each fold as one `...`
@@ -106,10 +112,11 @@ struct Visible<'a> {
     text: &'a Text,
     folds: &'a [std::ops::Range<usize>],
     displays: &'a [(std::ops::Range<usize>, CompactString)],
+    hint_faces: &'a [(usize, std::ops::Range<usize>, &'static str)],
     limit: usize,
     inner: Graphemes<'a>,
     /// The rest of a display range's text being shown, and its end.
-    pending: std::collections::VecDeque<CompactString>,
+    pending: std::collections::VecDeque<(CompactString, Shown)>,
     pending_at: (usize, usize),
 }
 
@@ -128,6 +135,7 @@ impl<'a> Visible<'a> {
             text,
             folds,
             displays,
+            hint_faces: &p.hint_faces[..],
             limit,
             inner: Graphemes::new(text, pos, cut),
             pending: Default::default(),
@@ -158,9 +166,9 @@ impl Iterator for Visible<'_> {
 
     fn next(&mut self) -> Option<Self::Item> {
         loop {
-            if let Some(g) = self.pending.pop_front() {
+            if let Some((g, shown)) = self.pending.pop_front() {
                 let (pos, end) = self.pending_at;
-                return Some((pos, g, Some((end, Shown::Display))));
+                return Some((pos, g, Some((end, shown))));
             }
             if let Some((pos, g)) = self.inner.next() {
                 return Some((pos, g, None));
@@ -179,7 +187,19 @@ impl Iterator for Visible<'_> {
                 .iter()
                 .find(|(r, _)| r.start <= pos && pos < r.end)?;
             let end = r.end.min(self.limit);
-            self.pending = shown.graphemes(true).map(CompactString::from).collect();
+            let start = r.start;
+            self.pending = shown
+                .graphemes(true)
+                .enumerate()
+                .map(|(i, g)| {
+                    let hint = self
+                        .hint_faces
+                        .iter()
+                        .find(|(s, gs, _)| *s == start && gs.contains(&i))
+                        .map(|(_, _, f)| Shown::Hint(f));
+                    (CompactString::from(g), hint.unwrap_or(Shown::Display))
+                })
+                .collect();
             self.pending_at = (pos, end);
             self.resume(end);
         }
@@ -242,6 +262,9 @@ pub enum GlyphKind {
     /// A character of the text shown in place of `pos..end`, in the face
     /// of the first character it replaces.
     Display,
+    /// A character of a language server's inlay hint shown with the
+    /// character at `pos`, in this face (design §27.9).
+    Hint(&'static str),
 }
 
 /// One displayed character (grapheme cluster) of a row.
@@ -542,15 +565,15 @@ pub fn layout_row_skip(text: &Text, start: usize, line_col: usize, skip: usize, 
     let mut col = 0;
     let mut lcol = line_col;
     let mut first = true;
-    // Display text is wrapped across rows as Emacs wraps an overlay
-    // string. A row that starts inside some has `skip` of its graphemes
-    // shown by the rows before; `shown` counts those of the display text
-    // at `shown.0` passed so far.
+    // Display text (an inlay hint, say) is wrapped across rows as Emacs
+    // wraps an overlay string. A row that starts inside some has `skip`
+    // of its graphemes shown by the rows before; `shown` counts those of
+    // the display text at `shown.0` passed so far.
     let mut starts_in_display = false;
     let mut shown: (usize, usize) = (usize::MAX, 0);
     for (pos, g, hidden) in Visible::new(text, start, seg_end, p) {
         let gend = hidden.map_or(pos + g.len(), |h| h.0);
-        let display = matches!(hidden, Some((_, Shown::Display)));
+        let display = matches!(hidden, Some((_, Shown::Display | Shown::Hint(_))));
         if first {
             starts_in_display = display && pos == start;
         }
@@ -567,6 +590,7 @@ pub fn layout_row_skip(text: &Text, start: usize, line_col: usize, skip: usize, 
         let (kind, mut cells) = match hidden {
             Some((_, Shown::Fold)) => (GlyphKind::Ellipsis, vec![CompactString::from("."); 3]),
             Some((_, Shown::Display)) => (GlyphKind::Display, glyph_for(&g, lcol, p.tab_width).1),
+            Some((_, Shown::Hint(f))) => (GlyphKind::Hint(f), glyph_for(&g, lcol, p.tab_width).1),
             None => glyph_for(&g, lcol, p.tab_width),
         };
         let mut skipped = 0;
@@ -719,6 +743,7 @@ fn layout_truncated(text: &Text, start: usize, eol_pos: usize, p: &Params, mut r
         let (kind, cells) = match hidden {
             Some((_, Shown::Fold)) => (GlyphKind::Ellipsis, vec![CompactString::from("."); 3]),
             Some((_, Shown::Display)) => (GlyphKind::Display, glyph_for(&g, lcol, p.tab_width).1),
+            Some((_, Shown::Hint(f))) => (GlyphKind::Hint(f), glyph_for(&g, lcol, p.tab_width).1),
             None => glyph_for(&g, lcol, p.tab_width),
         };
         let w = cells.len();
@@ -1069,6 +1094,7 @@ mod tests {
             long_line: 0,
             folds: std::sync::Arc::from([]),
             displays: std::sync::Arc::from([]),
+            hint_faces: std::sync::Arc::from([]),
         }
     }
 
@@ -1251,22 +1277,23 @@ mod tests {
 
     #[test]
     fn display_text_wider_than_the_row_wraps() {
-        // `b` shows as 12 columns of other text, in rows of 4 (the last
-        // column is for `\`).
+        // `b` shows as a hint and itself, 12 columns, in rows of 4 (the
+        // last column is for `\`).
         let t = Text::from_str("ab c\n");
         let mut q = p(5);
         q.displays = std::iter::once((1..2, CompactString::from("0123456789:b"))).collect();
+        q.hint_faces = std::iter::once((1, 0..11, "eglot-type-hint-face")).collect();
         let rows = line_rows(&t, 0, &q);
         let texts: Vec<String> = rows.iter().map(row_text).collect();
         assert_eq!(texts, ["a012", "3456", "789:", "b c"]);
         assert_eq!(rows[1].start, 1);
         assert_eq!(rows[3].start, 1);
-        // Point on `b` is in the row that shows its last part.
+        // Point on `b` is in the row that shows it.
         assert_eq!(row_start_of(&t, 1, &q), 1);
         assert_eq!(row_index_of(&rows, 1), Some(3));
         let from = rows_from(&t, 0, 4, &q);
         assert_eq!(from.iter().map(row_text).collect::<Vec<_>>(), texts);
-        // Rows from `b`'s position go on where the line's rows do.
+        // Rows from the hint's position go on where the line's rows do.
         assert_eq!(row_text(&rows_from(&t, 1, 1, &q)[0]), "3456");
     }
 }

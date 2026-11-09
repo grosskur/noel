@@ -643,6 +643,57 @@ fn server_sends(h: &mut Harness, msg: Value) {
 }
 
 #[test]
+fn paints_semantic_tokens() {
+    let script = json!({
+        "capabilities": {"semanticTokensProvider": {
+            "legend": {"tokenTypes": ["function", "variable"], "tokenModifiers": ["declaration", "readonly"]},
+            "full": true}},
+        // `main` a function with the declaration modifier; `foo` a
+        // readonly variable.
+        "responses": {"textDocument/semanticTokens/full": {"data": [2, 5, 4, 0, 1, 1, 1, 3, 1, 2]}},
+    });
+    let mut h = harness(script, "main.go", GO);
+    connect(&mut h);
+    let b = h.ed.current;
+    let toks = noel_core::lsp::decorations::token_faces(&h.ed, b, 0..h.ed.buf(b).len());
+    let t = &h.ed.buf(b).text;
+    let text = |r: &std::ops::Range<usize>| t.slice_string(r.clone());
+    assert_eq!(text(&toks[0].0), "main");
+    assert_eq!(
+        toks[0].1,
+        vec!["eglot-semantic-declaration", "eglot-semantic-function"]
+    );
+    assert_eq!(text(&toks[1].0), "foo");
+    assert_eq!(
+        toks[1].1,
+        vec!["eglot-semantic-readonly", "eglot-semantic-variable"]
+    );
+    // Typing makes them stale until the server is told and answers.
+    h.type_keys("M-< a");
+    let b = h.ed.current;
+    assert!(noel_core::lsp::decorations::token_faces(&h.ed, b, 0..10).is_empty());
+}
+
+#[test]
+fn shows_inlay_hints() {
+    let script = json!({
+        "capabilities": {"inlayHintProvider": true},
+        "responses": {"textDocument/inlayHint": [
+            {"position": {"line": 3, "character": 5}, "label": "s:", "kind": 2, "paddingRight": true},
+            {"position": {"line": 2, "character": 9}, "label": [{"value": "→ "}, {"value": "()"}], "kind": 1, "paddingLeft": true},
+        ]},
+    });
+    let mut h = harness(script, "main.go", GO);
+    connect(&mut h);
+    let screen = h.screen();
+    let lines: Vec<&str> = screen.lines().collect();
+    assert_eq!(lines[2], " func main → ()() {");
+    assert_eq!(lines[3], "         foo(s: \"é🦀\")");
+    // The hints are text of their own: the buffer is as it was.
+    assert_eq!(h.text(), GO);
+}
+
+#[test]
 fn answers_configuration_and_shows_messages() {
     let mut h = harness(json!({}), "main.go", GO);
     let toml = "[eglot-workspace-configuration.gopls]\nstaticcheck = true\n\n[eglot-initialization-options.noel-fake-lsp]\nhints = 1\n";

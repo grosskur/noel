@@ -12,9 +12,11 @@
 //! hasn't been told of ([`noel_text::Text::track_lsp_changes`]), which go
 //! out `eglot-send-changes-idle-time` after the last one, or before any
 //! request. The features eglot drives live in the submodules: xref,
-//! flymake, eldoc, completion at point, refactoring and formatting.
+//! flymake, eldoc, completion at point, refactoring and formatting,
+//! semantic tokens and inlay hints.
 
 pub mod capf;
+pub mod decorations;
 pub mod eldoc;
 pub mod flymake;
 pub mod programs;
@@ -59,6 +61,7 @@ pub enum Pending {
     Waited,
     Shutdown,
     Eldoc(eldoc::Asked),
+    Decorations(decorations::Asked),
     /// Nothing; the answer is only logged.
     Ignore,
 }
@@ -157,6 +160,7 @@ pub struct Managed {
     pub changes_due: Option<Instant>,
     pub diagnostics: flymake::Diagnostics,
     pub eldoc: eldoc::State,
+    pub decorations: decorations::State,
 }
 
 /// The servers, and what they report.
@@ -1171,6 +1175,8 @@ pub fn client_capabilities() -> Value {
             "symbol": {"dynamicRegistration": false},
             "configuration": true,
             "workspaceFolders": true,
+            "semanticTokens": {"refreshSupport": true},
+            "inlayHint": {"refreshSupport": true},
         },
         "textDocument": {
             "synchronization": {"dynamicRegistration": false, "willSave": true, "willSaveWaitUntil": true, "didSave": true},
@@ -1214,6 +1220,16 @@ pub fn client_capabilities() -> Value {
             "rangeFormatting": {"dynamicRegistration": false},
             "onTypeFormatting": {"dynamicRegistration": false},
             "rename": {"dynamicRegistration": false, "prepareSupport": true},
+            "inlayHint": {"dynamicRegistration": false},
+            "semanticTokens": {
+                "dynamicRegistration": false,
+                "requests": {"range": true, "full": {"delta": true}},
+                "tokenTypes": decorations::TOKEN_TYPES.iter().map(|(t, _)| *t).collect::<Vec<_>>(),
+                "tokenModifiers": decorations::TOKEN_MODIFIERS.iter().map(|(t, _)| *t).collect::<Vec<_>>(),
+                "formats": ["relative"],
+                "overlappingTokenSupport": false,
+                "multilineTokenSupport": false,
+            },
             "publishDiagnostics": {
                 "relatedInformation": false,
                 "versionSupport": true,
@@ -1338,6 +1354,7 @@ fn manage(ed: &mut Editor, sid: ServerId, b: BufferId) {
         changes_due: None,
         diagnostics: flymake::Diagnostics::default(),
         eldoc: eldoc::State::default(),
+        decorations: decorations::State::default(),
     });
     let text = buf.text.to_string_lossless();
     ed.lsp.servers.get_mut(&sid).unwrap().managed.push(b);
@@ -1350,6 +1367,7 @@ fn manage(ed: &mut Editor, sid: ServerId, b: BufferId) {
         json!({"textDocument": {"uri": uri, "languageId": language_id, "version": 0, "text": text}}),
     );
     flymake::managed(ed, b);
+    decorations::refresh(ed, b);
     ed.needs_redisplay = true;
 }
 
@@ -1463,6 +1481,7 @@ pub fn flush_changes(ed: &mut Editor, b: BufferId) {
         "contentChanges": content,
     });
     notify(ed, sid, "textDocument/didChange", params);
+    decorations::after_send(ed, b);
 }
 
 /// Sends the kept changes of every buffer server `sid` manages.
@@ -1681,6 +1700,11 @@ fn response(ed: &mut Editor, sid: ServerId, id: Id, result: Result<Value, Respon
                 eldoc::answered(ed, asked, v);
             }
         }
+        Pending::Decorations(asked) => {
+            if let Ok(v) = result {
+                decorations::answered(ed, asked, v);
+            }
+        }
         Pending::Ignore => {}
     }
 }
@@ -1859,6 +1883,13 @@ fn server_request(
                     ed,
                     format!("Server tried to unregister unsupported capability ‘{m}’"),
                 );
+            }
+            Ok(Value::Null)
+        }
+        "workspace/semanticTokens/refresh" | "workspace/inlayHint/refresh" => {
+            let bufs = ed.lsp.servers[&sid].managed.clone();
+            for b in bufs {
+                decorations::refresh(ed, b);
             }
             Ok(Value::Null)
         }
