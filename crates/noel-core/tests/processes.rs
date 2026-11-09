@@ -158,11 +158,28 @@ fn carriage_returns_start_the_line_over() {
     assert!(compilation_text(&h).contains("\ndone\nnext\n\nCompilation finished"));
 }
 
+/// Waits until the compilation's process is running `name` itself, past
+/// its shell: dash run with `-c` catches SIGINT until it execs the
+/// command, so an interrupt sent sooner, as a busy machine can make one,
+/// is lost.
+fn wait_until_running(h: &Harness, name: &str) {
+    let pid = h.ed.procs.procs.values().next().expect("a process").pgid;
+    let comm = format!("/proc/{pid}/comm");
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    while std::fs::read_to_string(&comm)
+        .map(|c| c.trim() != name)
+        .unwrap_or(false)
+        && std::time::Instant::now() < deadline
+    {
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+}
+
 #[test]
 fn kill_compilation_interrupts_it() {
-    let h = with_command("sleep 10")
-        .keys("M-x compile RET C-x o C-c C-k")
-        .wait_for_processes();
+    let h = with_command("exec sleep 10").keys("M-x compile RET");
+    wait_until_running(&h, "sleep");
+    let h = h.keys("C-x o C-c C-k").wait_for_processes();
     assert!(compilation_text(&h).ends_with("\nCompilation interrupt at <time>, duration <d>\n"));
     assert_eq!(mode_line_process(&h), ":signal [2] [0 0 0]");
     // Nothing left to kill.
