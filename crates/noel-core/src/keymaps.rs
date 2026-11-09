@@ -202,6 +202,15 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("C-M-\\", "indent-region"),
         ("M-g n", "next-error"),
         ("M-g M-n", "next-error"),
+        // lisp/progmodes/xref.el's autoloaded keys.
+        ("M-.", "xref-find-definitions"),
+        ("M-,", "xref-go-back"),
+        ("C-M-,", "xref-go-forward"),
+        ("M-?", "xref-find-references"),
+        ("C-M-.", "xref-find-apropos"),
+        ("M-g .", "xref-find-by-kind"),
+        ("M-g M-.", "xref-find-by-kind"),
+        ("C-x 4 .", "xref-find-definitions-other-window"),
         ("C-x `", "next-error"),
         ("M-g p", "previous-error"),
         ("M-g M-p", "previous-error"),
@@ -576,6 +585,22 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     ] {
         bind(km, compilation, k, c);
     }
+    // lisp/progmodes/xref.el's `xref--xref-buffer-mode-map`.
+    let xref = km.create("xref--xref-buffer-mode-map", Some(special));
+    for (k, c) in [
+        ("n", "xref-next-line"),
+        ("p", "xref-prev-line"),
+        ("N", "xref-next-group"),
+        ("P", "xref-prev-group"),
+        ("RET", "xref-goto-xref"),
+        ("TAB", "xref-quit-and-goto-xref"),
+        ("C-o", "xref-show-location-at-point"),
+        (".", "xref-next-line"),
+        (",", "xref-prev-line"),
+        ("M-,", "xref-quit-and-pop-marker-stack"),
+    ] {
+        bind(km, xref, k, c);
+    }
     // lisp/progmodes/flymake.el's `flymake-diagnostics-buffer-mode-map`.
     let flymake = km.create("flymake-diagnostics-buffer-mode-map", Some(special));
     for (k, c) in [
@@ -715,6 +740,7 @@ pub fn mode_map(ed: &Editor, mode: Mode) -> Option<KeymapId> {
         Mode::Completions => "completion-list-mode-map",
         Mode::Apropos => "apropos-mode-map",
         Mode::Compilation => "compilation-mode-map",
+        Mode::Xref => "xref--xref-buffer-mode-map",
         Mode::FlymakeDiagnostics => "flymake-diagnostics-buffer-mode-map",
         Mode::Lang(l) => {
             use noel_syntax::Lang::*;

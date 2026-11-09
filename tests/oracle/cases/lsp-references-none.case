@@ -1,0 +1,12 @@
+# M-? says when the server finds no references
+--- file main.go
+package main
+
+func main() {
+	<point>foo()
+}
+--- mode go-ts-mode
+--- server
+{"capabilities": {"referencesProvider": true}}
+--- keys
+M-?

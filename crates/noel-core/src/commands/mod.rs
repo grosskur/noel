@@ -80,6 +80,7 @@ pub fn register_all(c: &mut Commands) {
         fill::commands(),
         dabbrev::commands(),
         crate::lsp::commands(),
+        crate::lsp::xref::commands(),
         crate::lsp::flymake::commands(),
         aliases(),
     ] {

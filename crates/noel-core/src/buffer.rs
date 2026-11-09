@@ -55,6 +55,8 @@ pub enum Mode {
     ProcessMenu,
     /// `apropos-mode`, in `*Apropos*`.
     Apropos,
+    /// `xref--xref-buffer-mode`, in `*xref*` (design §27.4).
+    Xref,
     /// `flymake-diagnostics-buffer-mode` and
     /// `flymake-project-diagnostics-mode` (design §27.5).
     FlymakeDiagnostics,
@@ -76,6 +78,7 @@ impl Mode {
             Mode::ShellCommand => "Shell",
             Mode::ProcessMenu => "Process Menu",
             Mode::Apropos => "Apropos",
+            Mode::Xref => "Xref",
             Mode::FlymakeDiagnostics => "Flymake diagnostics",
         }
     }
@@ -95,6 +98,7 @@ impl Mode {
             Mode::ShellCommand => "shell-command-mode",
             Mode::ProcessMenu => "process-menu-mode",
             Mode::Apropos => "apropos-mode",
+            Mode::Xref => "xref--xref-buffer-mode",
             Mode::FlymakeDiagnostics => "flymake-diagnostics-buffer-mode",
         }
     }
@@ -168,6 +172,7 @@ impl Mode {
                 | Mode::Compilation
                 | Mode::ProcessMenu
                 | Mode::Apropos
+                | Mode::Xref
                 | Mode::FlymakeDiagnostics
         )
     }
@@ -301,8 +306,8 @@ pub struct Buffer {
     pub next_error_follow_line: Option<usize>,
     /// The language server managing the buffer, if one does (design §27).
     pub lsp: Option<crate::lsp::Managed>,
-    /// What a buffer of eglot's shows: a flymake listing's diagnostics
-    /// (design §27.5).
+    /// What a buffer of eglot's shows: `*xref*`'s locations, or a
+    /// flymake listing's diagnostics (design §27.4, §27.5).
     pub lsp_listing: Option<crate::lsp::Listing>,
 }
 

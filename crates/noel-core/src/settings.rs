@@ -489,6 +489,8 @@ define_settings! {
         "Seconds of idleness after a change before LSP servers are told of it.";
     EglotEventsBufferSize: "eglot-events-buffer-size", NAT, Global, Value::Int(2_000_000),
         "Characters kept in an LSP server's events buffer (0 keeps none).";
+    EglotExtendToXref: "eglot-extend-to-xref", Kind::Bool, Global, Value::Bool(false),
+        "Whether files outside the project that cross-references visit are managed too.";
     EglotIgnoredServerCapabilities: "eglot-ignored-server-capabilities", Kind::StrList, Global, Value::StrList(Vec::new()),
         "LSP server capabilities not to use, by name (\"inlayHintProvider\").";
     EglotReportProgress: "eglot-report-progress", Kind::Enum(&["t", "messages", "nil"]), Global, Value::Sym("t".into()),
@@ -517,6 +519,7 @@ typed! {
     EglotAutoshutdown => bool,
     EglotSendChangesIdleTime => i64,
     EglotEventsBufferSize => i64,
+    EglotExtendToXref => bool,
     EglotIgnoredServerCapabilities => Vec<String>,
     EglotReportProgress => String,
     EglotAdvertiseCancellation => bool,

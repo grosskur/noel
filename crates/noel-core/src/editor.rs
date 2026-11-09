@@ -1966,6 +1966,7 @@ impl Editor {
         }
         owned.extend(buf.hi_lock.markers());
         owned.extend(buf.folds.iter().flat_map(|f| [f.start, f.end]));
+        owned.extend(crate::lsp::xref::markers(self, b));
         owned.extend(
             self.held_markers
                 .iter()

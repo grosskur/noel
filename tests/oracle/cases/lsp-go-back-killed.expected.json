@@ -1,0 +1,21 @@
+{
+  "buffer": "other.go",
+  "text": "package main\n\nfunc foo() {}\n",
+  "point": 20,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "The marked buffer has been deleted",
+  "buffers": [
+    "other.go",
+    "*scratch*",
+    "*Messages*",
+    "*EGLOT (<dir-name>/fake-lsp) events*"
+  ],
+  "files": {
+    "main.go": "package main\n\nfunc main() {\n\tfoo()\n}\n",
+    "other.go": "package main\n\nfunc foo() {}\n"
+  },
+  "minibuffer": null
+}

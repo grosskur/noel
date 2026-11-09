@@ -1,0 +1,12 @@
+# M-, says when there is nowhere to go back to
+--- file main.go
+package main
+
+func main() {
+	<point>foo()
+}
+--- mode go-ts-mode
+--- server
+{"capabilities": {"definitionProvider": true}}
+--- keys
+M-,

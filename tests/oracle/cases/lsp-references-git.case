@@ -1,0 +1,27 @@
+# In a Git repository, *xref* names files relative to its root
+--- file main.go
+package main
+
+func main() {
+	<point>foo()
+	foo()
+}
+--- file sub/other.go
+package sub
+
+func bar() { foo() }
+--- file .git/HEAD
+ref: refs/heads/main
+--- file .git/objects/.keep
+<eof>
+--- file .git/refs/.keep
+<eof>
+--- mode go-ts-mode
+--- server
+{"capabilities": {"referencesProvider": true},
+ "responses": {"textDocument/references": [
+   {"uri": "${uri}", "range": {"start": {"line": 3, "character": 1}, "end": {"line": 3, "character": 4}}},
+   {"uri": "${uri}", "range": {"start": {"line": 4, "character": 1}, "end": {"line": 4, "character": 4}}},
+   {"uri": "${file:sub/other.go}", "range": {"start": {"line": 2, "character": 13}, "end": {"line": 2, "character": 16}}}]}}
+--- keys
+M-?

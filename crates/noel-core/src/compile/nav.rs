@@ -356,7 +356,7 @@ fn no_select(ed: &mut Editor, n: i64) -> CmdResult {
     let sel = ed.selected;
     let b = find_buffer(ed)?;
     if ed.buf(b).compilation.is_none() {
-        // flymake's `next-error-function` pops to the source,
+        // flymake's and xref's `next-error-function`s pop to the source,
         // selecting it, and `save-selected-window` comes back without
         // recording: the source's buffer ends up first in the list.
         crate::lsp::next_error(ed, b, n, false, true)?;

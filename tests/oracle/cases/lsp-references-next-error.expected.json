@@ -1,0 +1,22 @@
+{
+  "buffer": "main.go",
+  "text": "package main\n\nfunc main() {\n\tfoo()\n\tfoo()\n}\n",
+  "point": 37,
+  "mark": 30,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Next locus from *xref*",
+  "buffers": [
+    "main.go",
+    "*xref*",
+    "*scratch*",
+    "*Messages*",
+    "*EGLOT (<dir-name>/fake-lsp) events*"
+  ],
+  "files": {
+    "main.go": "package main\n\nfunc main() {\n\tfoo()\n\tfoo()\n}\n"
+  },
+  "minibuffer": null,
+  "server_text": "package main\n\nfunc main() {\n\tfoo()\n\tfoo()\n}\n"
+}

@@ -157,6 +157,84 @@ fn line_col(h: &Harness) -> (usize, usize) {
     (t.line_of(pt) + 1, pt - t.bol(pt))
 }
 
+#[test]
+fn finds_a_definition_and_goes_back() {
+    let script = json!({
+        "capabilities": {"definitionProvider": true},
+        "responses": {"textDocument/definition": {"uri": "${uri}", "range": range(2, 5, 2, 9)}},
+    });
+    let mut h = harness(script, "main.go", GO);
+    connect(&mut h);
+    h.type_keys("C-n C-n C-n C-f C-f M-.");
+    assert_eq!(line_col(&h), (3, 5));
+    // The definition is highlighted until the next command.
+    assert!(h.ed.next_error_highlight.is_some());
+    h.type_keys("M-,");
+    assert_eq!(line_col(&h), (4, 2));
+    h.type_keys("C-M-,");
+    assert_eq!(line_col(&h), (3, 5));
+    h.type_keys("C-M-,");
+    assert_eq!(h.message().as_deref(), Some("At end of xref history"));
+    h.type_keys("M-, M-,");
+    assert_eq!(h.message().as_deref(), Some("At start of xref history"));
+}
+
+#[test]
+fn says_when_nothing_is_found() {
+    let script = json!({"capabilities": {"definitionProvider": true, "referencesProvider": true}});
+    let mut h = harness(script, "main.go", GO);
+    connect(&mut h);
+    h.type_keys("C-n C-n C-n C-f M-.");
+    assert_eq!(
+        h.message().as_deref(),
+        Some("No definitions found for: foo")
+    );
+    h.type_keys("M-?");
+    assert_eq!(h.message().as_deref(), Some("No references found for: foo"));
+    // Without a server, there is no backend at all.
+    h.type_keys("M-x eglot-shutdown RET");
+    sync(&mut h);
+    h.type_keys("M-.");
+    assert_eq!(
+        h.message().as_deref(),
+        Some("No xref backend here (start one with M-x eglot)")
+    );
+}
+
+#[test]
+fn lists_references_in_xref() {
+    let script = json!({
+        "capabilities": {"referencesProvider": true},
+        "responses": {"textDocument/references": [
+            {"uri": "${uri}", "range": range(3, 1, 3, 4)},
+            {"uri": "${file:other.go}", "range": range(0, 0, 0, 7)},
+            {"uri": "${uri}", "range": range(2, 5, 2, 9)},
+        ]},
+    });
+    let h = harness(script, "main.go", GO).file("other.go", "package main\n");
+    // A Git repository, so xref names files relative to its root.
+    std::fs::create_dir(h.dir.path().join(".git")).unwrap();
+    let mut h = h;
+    connect(&mut h);
+    h.type_keys("C-n C-n C-n C-f M-?");
+    assert_eq!(h.ed.cur().name, "*xref*");
+    assert_eq!(
+        h.text(),
+        "main.go\n4:\tfoo(\"é🦀\")\n3:func main() {\nother.go\n1:package main\n"
+    );
+    assert!(h.screen().contains("(Xref [3])"), "{}", h.screen());
+    // Point starts at the top: n shows the first; RET goes there.
+    h.type_keys("n RET");
+    assert_eq!(h.ed.cur().name, "main.go");
+    assert_eq!(line_col(&h), (4, 1));
+    // next-error walks the list from the item point is on there.
+    h.type_keys("M-g n");
+    assert_eq!(line_col(&h), (3, 5));
+    assert_eq!(h.message().as_deref(), Some("Next locus from *xref*"));
+    h.type_keys("M-g n");
+    assert_eq!(h.ed.cur().name, "other.go");
+}
+
 /// A script that reports one error and one warning after each open and
 /// change.
 fn diagnostics_script() -> Value {
@@ -479,6 +557,25 @@ fn asks_for_a_program_when_none_is_found() {
 }
 
 #[test]
+fn finds_by_kind_and_apropos() {
+    let script = json!({
+        "capabilities": {"implementationProvider": true, "workspaceSymbolProvider": true},
+        "responses": {
+            "textDocument/implementation": {"uri": "${uri}", "range": range(0, 8, 0, 12)},
+            "workspace/symbol": [{"name": "main", "kind": 12, "location": {"uri": "${file:main.go}", "range": range(2, 5, 2, 9)}}],
+        },
+    });
+    let mut h = harness(script, "main.go", GO);
+    std::fs::create_dir(h.dir.path().join(".git")).unwrap();
+    connect(&mut h);
+    h.type_keys("C-n C-n C-n C-f M-g . i");
+    assert_eq!(line_col(&h), (1, 8));
+    h.type_keys("C-M-. main RET");
+    assert_eq!(h.ed.cur().name, "*xref*", "{:?}", h.message());
+    assert_eq!(h.text(), "main.go\n3:func main() {\n");
+}
+
+#[test]
 fn lists_a_projects_diagnostics() {
     let publish_other = json!({"method": "textDocument/publishDiagnostics", "params": {
         "uri": "${file:other.go}", "diagnostics": [{"range": range(0, 0, 0, 7), "severity": 2, "message": "elsewhere"}]}});
@@ -524,9 +621,16 @@ fn writing_to_another_file_reopens_the_document() {
 /// can't show windows, and the terminal oracle has no fake server.
 #[test]
 fn the_other_commands() {
+    let refs = json!([
+        {"uri": "${uri}", "range": range(3, 1, 3, 4)},
+        {"uri": "${file:other.go}", "range": range(0, 0, 0, 7)},
+    ]);
     let script = json!({
-        "capabilities": {"hoverProvider": true},
+        "capabilities": {"definitionProvider": true, "referencesProvider": true,
+                         "hoverProvider": true},
         "responses": {
+            "textDocument/definition": {"uri": "${uri}", "range": range(2, 5, 2, 9)},
+            "textDocument/references": refs,
             "textDocument/hover": {"$error": {"code": -32603, "message": "boom"}},
         },
         "after": {"textDocument/didOpen": [{"method": "textDocument/publishDiagnostics", "params": {
@@ -575,6 +679,26 @@ fn the_other_commands() {
             .0
             .contains("/error")
     );
+    // C-x 4 . goes to the definition in another window.
+    h.type_keys("C-n C-n C-n C-f C-x 4 .");
+    assert_eq!(h.ed.tree.leaves().len(), 2);
+    assert_eq!(line_col(&h), (3, 5));
+    h.type_keys("C-x 1 M-<");
+    // In *xref*: next group, previous group, previous line, the location
+    // shown, then quit and go.
+    h.type_keys("C-n C-n C-n C-f M-? N");
+    assert_eq!(h.ed.buf(h.ed.current).text.line_of(h.point()), 3);
+    h.type_keys("P");
+    assert_eq!(h.ed.buf(h.ed.current).text.line_of(h.point()), 1);
+    h.type_keys("N p C-o");
+    assert_eq!(h.ed.cur().name, "*xref*");
+    h.type_keys("TAB");
+    assert_eq!(h.ed.cur().name, "main.go");
+    assert_eq!(line_col(&h), (4, 1));
+    // M-, in *xref* quits it and goes back.
+    h.type_keys("M-< M-? M-,");
+    assert_eq!(h.ed.cur().name, "main.go");
+    assert_eq!(h.ed.tree.leaves().len(), 1);
     // SPC in a listing shows the diagnostic, keeping the listing.
     h.type_keys("M-x flymake-show-buffer-diagnostics RET C-x o SPC");
     assert!(h.ed.cur().name.starts_with("*Flymake diagnostics"));

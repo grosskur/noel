@@ -951,6 +951,14 @@ static SPECS: &[(&str, &[Attr], &[Clause])] = &[
         &[Inherit("shadow"), Strike],
         &[],
     ),
+    // lisp/progmodes/xref.el.
+    ("xref-file-header", &[Inherit("compilation-info")], &[]),
+    (
+        "xref-line-number",
+        &[Inherit("compilation-line-number")],
+        &[],
+    ),
+    ("xref-match", &[Inherit("match")], &[]),
 ];
 
 /// Resolved faces for the current terminal.

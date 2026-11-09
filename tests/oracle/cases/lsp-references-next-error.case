@@ -1,0 +1,16 @@
+# next-error walks *xref*, from the item point is on there
+--- file main.go
+package main
+
+func main() {
+	<point>foo()
+	foo()
+}
+--- mode go-ts-mode
+--- server
+{"capabilities": {"referencesProvider": true},
+ "responses": {"textDocument/references": [
+   {"uri": "${uri}", "range": {"start": {"line": 3, "character": 1}, "end": {"line": 3, "character": 4}}},
+   {"uri": "${uri}", "range": {"start": {"line": 4, "character": 1}, "end": {"line": 4, "character": 4}}}]}}
+--- keys
+M-? M-g n M-g n

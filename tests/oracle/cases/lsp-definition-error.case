@@ -1,0 +1,13 @@
+# M-. shows the error a server answers with
+--- file main.go
+package main
+
+func main() {
+	<point>foo()
+}
+--- mode go-ts-mode
+--- server
+{"capabilities": {"definitionProvider": true},
+ "responses": {"textDocument/definition": {"$error": {"code": -32603, "message": "no package for file"}}}}
+--- keys
+M-.

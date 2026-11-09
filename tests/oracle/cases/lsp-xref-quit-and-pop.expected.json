@@ -1,0 +1,26 @@
+{
+  "buffer": "main.go",
+  "text": "package main\n\nfunc main() {\n\tfoo()\n\tfoo()\n}\n",
+  "point": 30,
+  "mark": 30,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "main.go",
+    "*scratch*",
+    "*Messages*",
+    "*EGLOT (<dir-name>/fake-lsp) events*",
+    "*xref*"
+  ],
+  "files": {
+    ".git/HEAD": "ref: refs/heads/main\n",
+    ".git/objects/.keep": "",
+    ".git/refs/.keep": "",
+    "main.go": "package main\n\nfunc main() {\n\tfoo()\n\tfoo()\n}\n",
+    "sub/other.go": "package sub\n\nfunc bar() { foo() }\n"
+  },
+  "minibuffer": null,
+  "server_text": "package main\n\nfunc main() {\n\tfoo()\n\tfoo()\n}\n"
+}

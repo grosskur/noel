@@ -11,10 +11,12 @@
 //! A managed buffer is a document. Its text keeps the changes the server
 //! hasn't been told of ([`noel_text::Text::track_lsp_changes`]), which go
 //! out `eglot-send-changes-idle-time` after the last one, or before any
-//! request. The features eglot drives live in the submodules: flymake.
+//! request. The features eglot drives live in the submodules: xref,
+//! flymake.
 
 pub mod flymake;
 pub mod programs;
+pub mod xref;
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
@@ -177,11 +179,15 @@ pub struct Servers {
     pub listings: Vec<BufferId>,
     /// An ended server's events buffer, reused when it reconnects.
     reconnecting: Option<(BufferId, BufferId)>,
+    /// Where xref jumped from (design §27.4).
+    pub xref_history: xref::History,
 }
 
 /// What a buffer of eglot's facilities lists.
 #[derive(Clone, Debug)]
 pub enum Listing {
+    /// `*xref*`'s locations.
+    Xref(xref::Results),
     /// A flymake listing's diagnostics.
     Diagnostics(flymake::Listed),
 }
@@ -202,6 +208,7 @@ impl Servers {
             unvisited: HashMap::new(),
             listings: Vec::new(),
             reconnecting: None,
+            xref_history: xref::History::default(),
         }
     }
 
@@ -1144,11 +1151,17 @@ fn initialization_options(ed: &Editor, sid: ServerId) -> Value {
 pub fn client_capabilities() -> Value {
     json!({
         "workspace": {
+            "symbol": {"dynamicRegistration": false},
             "configuration": true,
             "workspaceFolders": true,
         },
         "textDocument": {
             "synchronization": {"dynamicRegistration": false, "willSave": true, "willSaveWaitUntil": false, "didSave": true},
+            "references": {"dynamicRegistration": false},
+            "definition": {"dynamicRegistration": false, "linkSupport": true},
+            "declaration": {"dynamicRegistration": false, "linkSupport": true},
+            "implementation": {"dynamicRegistration": false, "linkSupport": true},
+            "typeDefinition": {"dynamicRegistration": false, "linkSupport": true},
             "publishDiagnostics": {
                 "relatedInformation": false,
                 "versionSupport": true,
@@ -1823,10 +1836,11 @@ fn exited(ed: &mut Editor, sid: ServerId, code: Option<i32>, signal: Option<i32>
 // ----------------------------------------------------------------
 // For next-error.
 
-/// `next-error` in an eglot buffer: a flymake listing, or a buffer whose
-/// `next-error-function` is `flymake-goto-next-error`.
+/// `next-error` in an eglot buffer: `*xref*`, a flymake listing, or a
+/// buffer whose `next-error-function` is `flymake-goto-next-error`.
 pub fn next_error(ed: &mut Editor, b: BufferId, n: i64, reset: bool, select: bool) -> CmdResult {
     match &ed.buf(b).lsp_listing {
+        Some(Listing::Xref(_)) => xref::next_error(ed, b, n, reset, select),
         Some(Listing::Diagnostics(_)) => flymake::next_error(ed, b, n, reset, select),
         None => {
             let cur = ed.current;
