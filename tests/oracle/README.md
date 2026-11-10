@@ -81,7 +81,9 @@ C-k C-k C-y C-y
   it, so that what it sent back (diagnostics, say) has been handled too,
   and has answered every request, including those eglot defers. Answers
   that jsonrpc holds while it waits, and runs from timers after, as
-  eldoc's are, are handled by then too.
+  eldoc's are, are handled by then too. `<wait>` is a key bound to a
+  command, so a question a server's request asks reads the keys after
+  it.
   The recording adds `server_text`, the text the server holds for the
   first file, which must be its buffer's.
 - `--- keys`: the keys, in Emacs `kbd` notation. Lines are joined with

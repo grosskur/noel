@@ -13,12 +13,59 @@ use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
 
+use crate::command::{CmdFlags, CmdResult, PrefixArg};
 use crate::editor::{Editor, Options, Paths};
 use crate::frontend::{ColorDepth, Event, Frontend, Poll, TermCaps};
 use crate::grid::Grid;
-use crate::key::parse_keys;
+use crate::key::{Key, KeyCode, Mods, parse_keys};
+use crate::keymap::Binding;
 
 pub mod fake_lsp;
+
+/// The key the word `<wait>` stands for in [`parse_keys_with_wait`]: one
+/// no terminal sends.
+pub const WAIT: Key = Key {
+    code: KeyCode::F(255),
+    mods: Mods::NONE,
+};
+
+/// Binds [`WAIT`] globally to `harness-wait`, which waits until every
+/// language server has handled everything sent to it, as the oracle
+/// harness's command of that name does. Being a command, it waits while
+/// the keys after it are still to be read, so a question a server's
+/// request asks reads them.
+pub fn bind_wait(ed: &mut Editor) {
+    if ed.commands.lookup("harness-wait").is_none() {
+        ed.commands.register(crate::cmd!(
+            "harness-wait",
+            harness_wait,
+            CmdFlags::NONE,
+            "",
+            "Wait until the language servers have handled everything sent to them."
+        ));
+    }
+    let id = ed.commands.id("harness-wait");
+    let global = ed.global_map;
+    ed.keymaps.bind_seq(global, &[WAIT], Binding::Command(id));
+}
+
+fn harness_wait(ed: &mut Editor, _: PrefixArg) -> CmdResult {
+    crate::lsp::sync_all(ed, std::time::Duration::from_secs(10));
+    Ok(())
+}
+
+/// [`parse_keys`], where the word `<wait>` is [`WAIT`].
+pub fn parse_keys_with_wait(keys: &str) -> Result<Vec<Key>, crate::key::KeyParseError> {
+    let words: Vec<&str> = keys.split_whitespace().collect();
+    let mut out = Vec::new();
+    for (i, seg) in words.split(|w| *w == "<wait>").enumerate() {
+        if i > 0 {
+            out.push(WAIT);
+        }
+        out.extend(parse_keys(&seg.join(" "))?);
+    }
+    Ok(out)
+}
 
 /// What the headless frontend saw, shared with the test.
 #[derive(Debug, Default)]
@@ -243,8 +290,13 @@ impl Harness {
         self
     }
 
+    /// Types `keys`, in `kbd` notation, where `<wait>` waits for the
+    /// language servers ([`bind_wait`]).
     pub fn type_keys(&mut self, keys: &str) {
-        let seq = parse_keys(keys).unwrap_or_else(|e| panic!("{e}"));
+        if keys.split_whitespace().any(|w| w == "<wait>") {
+            bind_wait(&mut self.ed);
+        }
+        let seq = parse_keys_with_wait(keys).unwrap_or_else(|e| panic!("{e}"));
         {
             let mut s = self.frontend.state.borrow_mut();
             for k in seq {

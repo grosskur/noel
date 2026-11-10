@@ -2139,7 +2139,9 @@ Resolved on 2026-11-09, with the language server client (§27):
   Its `<wait>` also lets the answers jsonrpc holds during a wait run,
   as an idle Emacs would, and it clears the echo area before eldoc's
   buffer-local `pre-command-hook` reprints its message, as reading the
-  key does.
+  key does. `<wait>` is a key bound to a command, in the harness and in
+  noel's runner, so a question a server's request asks while it waits
+  reads the keys after it.
 
 Resolved on 2026-10-25:
 

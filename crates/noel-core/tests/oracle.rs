@@ -9,8 +9,7 @@ use std::path::{Path, PathBuf};
 
 use noel_core::editor::{Editor, Options, Paths};
 use noel_core::frontend::Event;
-use noel_core::key::parse_keys;
-use noel_core::testing::{HeadlessFrontend, TempDir};
+use noel_core::testing::{HeadlessFrontend, TempDir, parse_keys_with_wait};
 use noel_oracle::{Case, Expected, MinibufferState, case_paths};
 
 fn cases_dir() -> PathBuf {
@@ -209,40 +208,24 @@ fn run_case(case: &Case) -> Expected {
             started = ed.lsp.servers.keys().next().copied();
         }
     }
-    // `<wait>` waits for the server, as the harness's does: everything
-    // it sent before is handled by then. The keys between are run in
-    // turn.
-    let words: Vec<&str> = case.keys.split_whitespace().collect();
-    let segments: Vec<String> = words
-        .split(|w| *w == "<wait>")
-        .map(|ws| ws.join(" "))
-        .collect();
-    let captured = std::rc::Rc::new(std::cell::RefCell::new(None));
-    for (i, seg) in segments.iter().enumerate() {
-        let last = i + 1 == segments.len();
-        {
-            let keys = parse_keys(seg).unwrap_or_else(|e| panic!("{}: {e}", case.name));
-            let mut s = frontend.state.borrow_mut();
-            for k in keys {
-                s.queue.push_back(Event::Key(k));
-            }
-        }
-        if last {
-            let c2 = captured.clone();
-            let dpath = dir.path().to_path_buf();
-            ed.on_input_closed = Some(Box::new(move |ed: &mut Editor| {
-                *c2.borrow_mut() = Some(snapshot(ed, &dpath));
-            }));
-        }
-        ed.input_closed = false;
-        ed.run();
-        if !last {
-            // Reading `<wait>' clears the echo area, as reading any key
-            // does; what the server's messages show while waiting stays.
-            ed.clear_message();
-            noel_core::lsp::sync_all(&mut ed, std::time::Duration::from_secs(10));
-        }
+    // `<wait>` is a key bound to `harness-wait`, as in the harness.
+    if case.server.is_some() {
+        noel_core::testing::bind_wait(&mut ed);
     }
+    {
+        let keys =
+            parse_keys_with_wait(&case.keys).unwrap_or_else(|e| panic!("{}: {e}", case.name));
+        let mut s = frontend.state.borrow_mut();
+        s.queue.extend(keys.into_iter().map(Event::Key));
+    }
+    let captured = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let c2 = captured.clone();
+    let dpath = dir.path().to_path_buf();
+    ed.on_input_closed = Some(Box::new(move |ed: &mut Editor| {
+        *c2.borrow_mut() = Some(snapshot(ed, &dpath));
+    }));
+    ed.input_closed = false;
+    ed.run();
     let got = captured.borrow_mut().take();
     let mut got = got.unwrap_or_else(|| snapshot(&ed, dir.path()));
     ed.input_closed = false;
