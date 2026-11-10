@@ -2828,9 +2828,9 @@ The client capabilities leave these out, so servers don't count on them.
   that is gone.
 - **`just lsp-smoke`**, outside `cargo test` (the `--ignored` tests of
   `crates/noel-core/tests/lsp.rs`), opens a small Cargo project with
-  rust-analyzer, if it can run, and checks that `M-.`, diagnostics and
-  completion work against it. gopls and typescript-language-server are
-  to follow.
+  rust-analyzer, if it can run, and checks that `M-.`, diagnostics,
+  documentation and completion work against it. gopls and
+  typescript-language-server are to follow.
 - **Latency**: a managed buffer keeps the budgets of §23. On the key path
   the client does only its change bookkeeping (O(log n) per edit). JSON
   is parsed on the reader thread, and diagnostics are moved once per
@@ -2855,3 +2855,4 @@ The client capabilities leave these out, so servers don't count on them.
 | The batch harness runs eglot with the fake server (2026-11-09) | Emacs 30.1 (`/usr/bin/emacs`, not the oracle) ran `sql-mode` copies of nine `lsp-*` cases with `NOEL_ORACLE_ANY_EMACS=1`, and noel ran the same: they agreed but where Emacs 30.1's eglot differs from master's (the events buffer isn't renamed after the server, `M-.`'s identifier is `LSP identifier at point`, `eglot-format-buffer` says `[eglot] applying ...`). Waiting for a completion with `:cancel-on-input` read the end of stdin and exited, hence the harness's advice. Not committed: recordings come from the oracle Emacs only. |
 | Batched `didChange` needs changes recorded at edit time (2026-11-09) | `crates/noel-text/tests/lsp_positions.rs`: rebuilding a batch from the change log failed once a later edit changed what an earlier one inserted; the changes `Text` keeps replay exactly in UTF-8, UTF-16 and UTF-32, across resets and overflow. |
 | eglot, flymake, xref, eldoc and refactor.el, as the oracle Emacs runs them (2026-11-09) | The 78 `lsp-*` cases and `help-local-help-none`, recorded with the oracle Emacs, showed where noel had read the source wrong: point at an insertion a text edit makes moves past it (`replace-region-contents`); flymake's listing has Origin and Code columns, leaves out empty ones and keeps its column names in the header line; eglot's own messages curve their quotes; a declined changeset says nothing more, and eglot's give no change counts; `n` in a listing is `next-error-this-buffer-no-select`; an edit for a stale version shows jsonrpc's whole error; eglot's warnings are logged in `*Warnings*`; `C-h .` outside a managed buffer always answers. The harness needed two fixes of its own: `<wait>` lets the answers jsonrpc holds run, and the echo area is cleared before eldoc's buffer-local `pre-command-hook` reprints its message. |
+| eglot against a real server (2026-11-09) | The oracle Emacs's eglot and noel ran on the smoke test's project with rust-analyzer 1.99.0. The capabilities eglot sent are those `tests/lsp/record.el` records; noel's asked for Markdown documentation, which rust-analyzer then sent it in code fences, and differed in seven smaller ways. `hel C-M-i` in `main` lists the same 21 candidates in both, so the smoke test chooses `helper` from them. eglot's eldoc also has `refactor-suggestion-mode`'s `M-x refactor: Inline ‘helper‘`, which noel leaves out (§27.11). |

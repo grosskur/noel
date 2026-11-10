@@ -1243,9 +1243,41 @@ fn smoke_rust_analyzer() {
         std::thread::sleep(Duration::from_secs(1));
     }
     assert!(diagnosed, "no diagnostic for the undefined call");
-    // Completion offers `helper`.
+    // Back at the call, the documentation is plain text, as eglot asks
+    // for it with no Markdown renderer: no code fences.
+    h.type_keys("M-, M-x eldoc RET");
+    let mut doc = String::new();
+    for _ in 0..50 {
+        sync(&mut h);
+        doc =
+            h.ed.buffers
+                .iter()
+                .find(|(_, b)| b.name == "*eldoc*")
+                .map(|(_, b)| b.contents())
+                .unwrap_or_default();
+        if doc.contains("fn helper() -> u32") {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    assert!(
+        doc.contains("fn helper() -> u32") && !doc.contains("```"),
+        "{doc}"
+    );
+    // Completion offers `helper`. rust-analyzer offers more that `hel`
+    // matches as eglot's style matches (`eglot--dumb-flex`), keywords and
+    // functions to import among them, which eglot lists, as noel does:
+    // `helper` is chosen from the list.
     h.type_keys("M-> C-p C-p C-e RET h e l C-M-i");
     sync(&mut h);
-    assert!(h.text().contains("\n    helper"), "{}", h.text());
+    if let Some(s) = &h.ed.lsp.capf {
+        let i = s
+            .shown
+            .iter()
+            .position(|&k| s.proxies[k] == "helper")
+            .unwrap_or_else(|| panic!("helper isn't offered: {:?}", s.proxies));
+        h.type_keys(&format!("{}M-RET", "M-<down> ".repeat(i + 1)));
+    }
+    assert!(h.text().contains("\n    helper\n"), "{}", h.text());
     h.type_keys("M-x eglot-shutdown RET");
 }
