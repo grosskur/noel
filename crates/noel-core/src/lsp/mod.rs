@@ -1250,7 +1250,7 @@ pub fn client_capabilities() -> Value {
         },
         "window": {
             "showDocument": {"support": true},
-            "showMessage": {"messageActionItem": {"additionalPropertiesSupport": false}},
+            "showMessage": {"messageActionItem": {"additionalPropertiesSupport": true}},
             "workDoneProgress": true,
         },
         "general": {"positionEncodings": ["utf-8", "utf-32", "utf-16"]},
@@ -1843,6 +1843,9 @@ fn server_request(
             }
         }
         "window/showMessageRequest" => {
+            // The chosen action goes back whole, with any properties
+            // besides its title (`additionalPropertiesSupport`).
+            let raw = params["actions"].as_array().cloned().unwrap_or_default();
             let p: types::ShowMessageRequestParams =
                 serde_json::from_value(params).unwrap_or_default();
             let mut titles: Vec<String> = p.actions.iter().map(|a| a.title.clone()).collect();
@@ -1858,7 +1861,11 @@ fn server_request(
                 HistKind::Minibuffer,
                 vec![],
             ) {
-                Ok(t) if !p.actions.is_empty() => Ok(json!({"title": t})),
+                Ok(t) if !p.actions.is_empty() => {
+                    let i = p.actions.iter().position(|a| a.title == t);
+                    Ok(i.and_then(|i| raw.get(i).cloned())
+                        .unwrap_or_else(|| json!({"title": t})))
+                }
                 _ => Ok(Value::Null),
             }
         }

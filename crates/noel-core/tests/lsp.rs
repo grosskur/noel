@@ -776,6 +776,22 @@ fn applies_the_servers_edits() {
     assert_eq!(documents(&mut h)[uri(&h, "main.go")]["text"], h.text());
 }
 
+/// The question itself is the oracle case `lsp-show-message-request`;
+/// what goes back to the server, which the oracle can't see, is here.
+#[test]
+fn answers_a_message_request_with_the_whole_action() {
+    let script = json!({"after": {"textDocument/didSave": [{"id": 1, "method": "window/showMessageRequest",
+        "params": {"type": 3, "message": "Reload the workspace?",
+                   "actions": [{"title": "Reload", "id": 7}, {"title": "Later"}]}}]}});
+    let mut h = harness(script, "main.go", GO);
+    connect(&mut h);
+    h.type_keys("x C-x C-s <wait> R TAB RET <wait>");
+    let r = received(&mut h);
+    // The fake server numbers the requests it sends.
+    let ans = r.iter().find(|m| m["response"] == "fake-1").unwrap();
+    assert_eq!(ans["answer"]["result"], json!({"title": "Reload", "id": 7}));
+}
+
 #[test]
 fn reports_progress_in_the_mode_line() {
     let mut h = harness(json!({}), "main.go", GO);

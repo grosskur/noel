@@ -1,0 +1,14 @@
+# A server's window/showMessageRequest asks with completion over its
+# actions' titles
+--- file main.go
+package main
+
+func main() {
+	<point>foo()
+}
+--- mode go-ts-mode
+--- server
+{"after": {"textDocument/didSave": [{"id": 1, "method": "window/showMessageRequest", "params": {"type": 3,
+   "message": "Reload the workspace?", "actions": [{"title": "Reload", "id": 7}, {"title": "Later"}]}}]}}
+--- keys
+x C-x C-s <wait> R TAB

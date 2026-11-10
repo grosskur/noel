@@ -1,0 +1,25 @@
+{
+  "buffer": "main.go",
+  "text": "package main\n\nfunc main() {\n\txfoo()\n}\n",
+  "point": 31,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "main.go",
+    "*scratch*",
+    "*Messages*",
+    "*EGLOT (<dir-name>/fake-lsp) events*"
+  ],
+  "files": {
+    "main.go": "package main\n\nfunc main() {\n\txfoo()\n}\n"
+  },
+  "minibuffer": {
+    "prompt": "[eglot] Reload the workspace?",
+    "contents": "Reload",
+    "point": 7
+  },
+  "server_text": "package main\n\nfunc main() {\n\txfoo()\n}\n"
+}
