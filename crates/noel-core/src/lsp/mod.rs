@@ -1169,14 +1169,19 @@ fn initialization_options(ed: &Editor, sid: ServerId) -> Value {
         .unwrap_or(Value::Null)
 }
 
-/// What noel can do, as eglot's `eglot-client-capabilities` says it, less
-/// what noel doesn't do (design §27.11).
+/// What noel can do, as `emacs -Q`'s eglot says it in
+/// `eglot-client-capabilities`, less what noel doesn't do (design §27.2,
+/// §27.11). `tests/lsp/known-divergences.txt` lists the differences.
 pub fn client_capabilities() -> Value {
     json!({
         "workspace": {
             "applyEdit": true,
             "executeCommand": {"dynamicRegistration": false},
-            "workspaceEdit": {"documentChanges": true, "resourceOperations": ["create", "rename", "delete"]},
+            "workspaceEdit": {
+                "documentChanges": true,
+                "resourceOperations": ["create", "delete", "rename"],
+                "failureHandling": "abort",
+            },
             "didChangeWatchedFiles": {"dynamicRegistration": watch::SUPPORTED, "relativePatternSupport": true},
             "symbol": {"dynamicRegistration": false},
             "configuration": true,
@@ -1191,19 +1196,20 @@ pub fn client_capabilities() -> Value {
                 "completionItem": {
                     "snippetSupport": false,
                     "deprecatedSupport": true,
-                    "documentationFormat": ["markdown", "plaintext"],
+                    // With no Markdown renderer (`eglot--accepted-formats`).
+                    "documentationFormat": ["plaintext"],
                     "resolveSupport": {"properties": ["documentation", "details", "additionalTextEdits"]},
                     "tagSupport": {"valueSet": [1]},
                     "insertReplaceSupport": true,
                 },
                 "contextSupport": true,
             },
-            "hover": {"dynamicRegistration": false, "contentFormat": ["markdown", "plaintext"]},
+            "hover": {"dynamicRegistration": false, "contentFormat": ["plaintext"]},
             "signatureHelp": {
                 "dynamicRegistration": false,
                 "signatureInformation": {
                     "parameterInformation": {"labelOffsetSupport": true},
-                    "documentationFormat": ["markdown", "plaintext"],
+                    "documentationFormat": ["plaintext"],
                     "activeParameterSupport": true,
                 },
             },
@@ -1229,17 +1235,19 @@ pub fn client_capabilities() -> Value {
             },
             "formatting": {"dynamicRegistration": false},
             "rangeFormatting": {"dynamicRegistration": false},
-            "onTypeFormatting": {"dynamicRegistration": false},
             "rename": {"dynamicRegistration": false, "prepareSupport": true},
             "inlayHint": {"dynamicRegistration": false},
             "semanticTokens": {
                 "dynamicRegistration": false,
-                "requests": {"range": true, "full": {"delta": true}},
+                "requests": {"full": {"delta": true}},
                 "tokenTypes": decorations::TOKEN_TYPES.iter().map(|(t, _)| *t).collect::<Vec<_>>(),
                 "tokenModifiers": decorations::TOKEN_MODIFIERS.iter().map(|(t, _)| *t).collect::<Vec<_>>(),
                 "formats": ["relative"],
-                "overlappingTokenSupport": false,
-                "multilineTokenSupport": false,
+                // Painted as eglot paints them: a token ends at the end
+                // of its line, and a later one's faces go over an
+                // earlier one's.
+                "overlappingTokenSupport": true,
+                "multilineTokenSupport": true,
             },
             "publishDiagnostics": {
                 "relatedInformation": false,

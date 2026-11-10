@@ -126,6 +126,11 @@ regex-oracle: _oracle-emacs
     LANG=C.UTF-8 LC_ALL=C.UTF-8 {{ oracle_emacs }} -Q --batch -l tests/regex/record.el \
         tests/regex/corpus.jsonl tests/regex/generated.jsonl
 
+# Record the client capabilities the oracle Emacs's eglot announces
+# (design §27.12).
+lsp-oracle: _oracle-emacs
+    {{ oracle_emacs }} -Q --batch -l tests/lsp/record.el tests/lsp/capabilities.expected.json
+
 # Record what the oracle Emacs's compilation-mode finds in the output
 # fixtures and SGR sequences of tests/compile (design §18, §24.7).
 compile-oracle: _oracle-emacs

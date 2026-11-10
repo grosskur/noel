@@ -1,0 +1,10 @@
+# Client capabilities where noel deliberately differs from eglot's.
+# Format: PATH  REASON, where PATH names a capability by its keys, dotted
+# (textDocument.callHierarchy), and covers what is under it. The test
+# fails if a listed one is the same.
+general.positionEncodings  noel offers utf-8 first, whose columns are the byte columns it keeps, where eglot offers utf-32 first (design §27.2).
+textDocument.callHierarchy  Call and type hierarchies aren't in the design (§27.11).
+textDocument.typeHierarchy  Call and type hierarchies aren't in the design (§27.11).
+textDocument.diagnostic  Pull diagnostics aren't in the design (§27.11).
+textDocument.$streamingDiagnostics  eglot's own $/streamDiagnostics notification isn't in the design (§27.11).
+workspace.inlayHint  noel asks for a buffer's hints only when changes are sent, not as text is displayed, so it lets the server say when they change (design §27.9).

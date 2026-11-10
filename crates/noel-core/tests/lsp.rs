@@ -674,6 +674,50 @@ fn paints_semantic_tokens() {
     assert!(noel_core::lsp::decorations::token_faces(&h.ed, b, 0..10).is_empty());
 }
 
+/// noel announces multiline and overlapping tokens, as eglot does, and
+/// paints them as eglot does: a token ends at the end of its line, and a
+/// later token's faces go over an earlier one's.
+#[test]
+fn paints_multiline_and_overlapping_tokens() {
+    let script = json!({
+        "capabilities": {"semanticTokensProvider": {
+            "legend": {"tokenTypes": ["function", "variable"], "tokenModifiers": []},
+            "full": true}},
+        // A function from `main` past the end of its line, then a
+        // variable over `main`.
+        "responses": {"textDocument/semanticTokens/full": {"data": [2, 5, 30, 0, 0, 0, 0, 4, 1, 0]}},
+    });
+    let mut h = harness(script, "main.go", GO);
+    connect(&mut h);
+    let b = h.ed.current;
+    let toks = noel_core::lsp::decorations::token_faces(&h.ed, b, 0..h.ed.buf(b).len());
+    let t = &h.ed.buf(b).text;
+    let ranges: Vec<String> = toks
+        .iter()
+        .map(|(r, _)| t.slice_string(r.clone()))
+        .collect();
+    assert_eq!(ranges, ["main() {", "main"]);
+    let _ = h.screen();
+    let grid = h.frontend.state.borrow().last_grid.clone().unwrap();
+    let row = (0..grid.height)
+        .find(|&y| {
+            (0..grid.width)
+                .map(|x| grid.cell(x, y).text.as_str())
+                .collect::<String>()
+                .contains("func main")
+        })
+        .unwrap();
+    let col = |s: &str| {
+        let line: String = (0..grid.width)
+            .map(|x| grid.cell(x, row).text.as_str())
+            .collect();
+        line.find(s).unwrap() as u16
+    };
+    let (m, paren) = (col("main"), col("() {"));
+    assert_ne!(grid.cell(m, row).style, grid.cell(paren, row).style);
+    assert_eq!(grid.cell(m, row).style, grid.cell(m + 3, row).style);
+}
+
 #[test]
 fn shows_inlay_hints() {
     let script = json!({
@@ -774,6 +818,70 @@ fn applies_the_servers_edits() {
     assert_eq!(ans["answer"]["result"], json!({"applied": true}));
     // The server's copy was told of it.
     assert_eq!(documents(&mut h)[uri(&h, "main.go")]["text"], h.text());
+}
+
+/// Every capability under `v`, by its dotted path: each value that isn't
+/// an object with keys.
+fn capability_leaves(v: &Value, path: &str, out: &mut std::collections::BTreeMap<String, Value>) {
+    match v {
+        Value::Object(o) if !o.is_empty() => {
+            for (k, x) in o {
+                let p = if path.is_empty() {
+                    k.clone()
+                } else {
+                    format!("{path}.{k}")
+                };
+                capability_leaves(x, &p, out);
+            }
+        }
+        _ => {
+            out.insert(path.to_string(), v.clone());
+        }
+    }
+}
+
+/// noel announces the client capabilities eglot does, as the oracle
+/// Emacs recorded them (`just lsp-oracle`), but for those
+/// `tests/lsp/known-divergences.txt` lists. Watched files are on Linux
+/// only (design §27.11).
+#[cfg(target_os = "linux")]
+#[test]
+fn client_capabilities_are_eglots() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/lsp");
+    let text = std::fs::read_to_string(dir.join("capabilities.expected.json")).unwrap();
+    let mut eglot = std::collections::BTreeMap::new();
+    capability_leaves(&serde_json::from_str(&text).unwrap(), "", &mut eglot);
+    let mut noel = std::collections::BTreeMap::new();
+    capability_leaves(&noel_core::lsp::client_capabilities(), "", &mut noel);
+    let known: Vec<String> = std::fs::read_to_string(dir.join("known-divergences.txt"))
+        .unwrap()
+        .lines()
+        .filter(|l| !l.trim().is_empty() && !l.starts_with('#'))
+        .filter_map(|l| l.split_whitespace().next().map(String::from))
+        .collect();
+    let listed = |p: &str| {
+        known
+            .iter()
+            .find(|k| p == k.as_str() || p.starts_with(&format!("{k}.")))
+    };
+    let mut wrong = Vec::new();
+    let mut differ = std::collections::BTreeSet::new();
+    let paths: std::collections::BTreeSet<&String> = eglot.keys().chain(noel.keys()).collect();
+    for p in paths {
+        let (e, n) = (eglot.get(p), noel.get(p));
+        if e == n {
+            continue;
+        }
+        match listed(p) {
+            Some(k) => {
+                differ.insert(k.clone());
+            }
+            None => wrong.push(format!("{p}: eglot {e:?}, noel {n:?}")),
+        }
+    }
+    assert!(wrong.is_empty(), "unlike eglot's:\n{}", wrong.join("\n"));
+    let same: Vec<&String> = known.iter().filter(|k| !differ.contains(*k)).collect();
+    assert!(same.is_empty(), "listed, but as eglot's: {same:?}");
 }
 
 /// The question itself is the oracle case `lsp-show-message-request`;

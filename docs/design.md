@@ -2234,9 +2234,12 @@ messages.
   others.
 - The `initialize` request sends the process id, the root as `rootUri`
   and as the one workspace folder, and `clientInfo` (`noel` and its
-  version). It also sends the client capabilities: eglot's, minus what
-  noel doesn't do (§27.11). Its `initializationOptions` come from the
-  config.
+  version). It also sends the client capabilities: those of `emacs -Q`'s
+  eglot, minus what noel doesn't do (§27.11), with UTF-8 positions first
+  (below) and inlay hint refreshes (§27.9). `just lsp-oracle` records
+  eglot's, and a test checks noel's against them, but for
+  `tests/lsp/known-divergences.txt`. Its `initializationOptions` come
+  from the config.
 - The command waits up to `eglot-sync-connect` (3 s) for the answer, and
   `C-g` stops the wait. After that the connection finishes in the
   background: `[eglot] Waiting in background for server ‘EGLOT
@@ -2560,9 +2563,10 @@ A managed buffer has eldoc on (` ElDoc` in the mode line).
   Outside a managed buffer, `C-h .` says `No local help at point`.
 - `M-x eldoc` asks at once, and shows what comes in the echo area,
   whatever the last command, and in `*eldoc*`, which it displays.
-- Server documentation is mostly Markdown. With no `gfm-view-mode` and
-  `eglot-documentation-renderer` nil, `emacs -Q` shows it as plain text,
-  so noel does too.
+- With no `gfm-view-mode` and `eglot-documentation-renderer` nil,
+  `emacs -Q`'s eglot asks servers for plain text documentation
+  (`eglot--accepted-formats`), and shows any Markdown one sends anyway as
+  it is. So does noel.
 
 ### 27.7 Completion at point
 
@@ -2660,7 +2664,11 @@ having no obsolete commands, doesn't have them.)
   its stale ones.
 - **Inlay hints**: `eglot-inlay-hints-mode` is on likewise where the
   server has `inlayHintProvider`. Hints are asked for over the whole
-  buffer whenever changes are sent, and shown as display-only text before
+  buffer whenever changes are sent, and when the server says they have
+  changed (`workspace/inlayHint/refresh`, which eglot doesn't announce:
+  it asks as jit-lock fontifies text, after a change or when the text is
+  first shown, so a server's new hints wait for one of those). They are
+  shown as display-only text before
   or after their positions,
   with the server's padding spaces, in `eglot-type-hint-face` or
   `eglot-parameter-hint-face` (both `shadow`; their smaller height means
@@ -2761,7 +2769,8 @@ warning, and the registration goes.
 
 - TCP and `:autoport` servers.
 - More than one server per buffer (eglot has none either).
-- Pull diagnostics (`textDocument/diagnostic`).
+- Pull diagnostics (`textDocument/diagnostic`), and eglot's own
+  `$/streamDiagnostics`.
 - Call and type hierarchies.
 - Code lens and inline completion.
 - `refactor-suggestion-mode`'s indicator of available code actions.
@@ -2812,6 +2821,11 @@ The client capabilities leave these out, so servers don't count on them.
   overflows.
 - **`noel-lsp` unit tests**: framing (split and merged frames, bad
   headers) and every type against JSON taken from the LSP specification.
+- **Client capabilities**: `just lsp-oracle` records the capabilities
+  the oracle Emacs's eglot sends (`tests/lsp/record.el`), and a test
+  compares noel's with them, failing on any difference
+  `tests/lsp/known-divergences.txt` doesn't list, and on a listed one
+  that is gone.
 - **`just lsp-smoke`**, outside `cargo test` (the `--ignored` tests of
   `crates/noel-core/tests/lsp.rs`), opens a small Cargo project with
   rust-analyzer, if it can run, and checks that `M-.`, diagnostics and

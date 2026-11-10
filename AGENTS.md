@@ -36,7 +36,8 @@ comment explaining why the oracle can't cover it.
   recorded with `just oracle-tty`.
 * Other recordings follow the same pattern: `just regex-oracle` (search
   regexps), `just compile-oracle` (compilation error patterns and SGR
-  colors) and `just highlight-dumps` (highlighting).
+  colors), `just highlight-dumps` (highlighting) and `just lsp-oracle`
+  (eglot's client capabilities).
 
 ## Development
 
