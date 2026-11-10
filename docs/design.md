@@ -2544,6 +2544,11 @@ A managed buffer has eldoc on (` ElDoc` in the mode line).
   truncating as eldoc does.
 - eldoc doesn't replace another message, and says nothing while the
   minibuffer is active.
+- Reading a key clears its message. Before the key's command runs, the
+  message shows again if the command is one after which eldoc speaks
+  (`eldoc-message-commands`: motion and the like), and is forgotten
+  otherwise (`eldoc-pre-command-refresh-echo-area`). So what a server
+  answers while a command waits shows until the next key.
 - The other occurrences of the symbol at point are shown in
   `eglot-highlight-symbol-face` (bold) until point leaves the symbol.
 - `C-h .` (`display-local-help`, which eglot remaps to

@@ -191,20 +191,30 @@ pub fn post_command(ed: &mut Editor) {
         m.eldoc.highlights.clear();
         ed.needs_redisplay = true;
     }
-    let cmd = ed.last_command.unwrap_or("");
-    let eldoc_cmd = message_command(cmd);
-    if let Some(msg) = ed.lsp.eldoc.last_message.clone() {
-        if eldoc_cmd && ed.echo.message.is_none() && !ed.in_minibuffer() {
-            ed.message_nolog(msg);
-        } else {
-            ed.lsp.eldoc.last_message = None;
-        }
-    }
     if on(ed, b) && !ed.in_minibuffer() {
         let delay = Duration::from_millis(ed.get::<s::EldocIdleDelay>().max(0) as u64);
         ed.lsp.eldoc.due = Some(Instant::now() + delay);
     } else {
         ed.lsp.eldoc.due = None;
+    }
+}
+
+/// `eldoc-pre-command-refresh-echo-area`, on the `pre-command-hook` of
+/// a buffer eldoc runs in: before one of eldoc's commands, its last
+/// message shows again, which reading the key cleared; before another,
+/// it is forgotten. This runs before the command `cmd`, not after the
+/// one before: what a server answers while a command runs shows until
+/// the next command's key.
+pub fn pre_command(ed: &mut Editor, cmd: Option<&str>) {
+    if ed.lsp.eldoc.last_message.is_none() || !on(ed, ed.current) || ed.in_minibuffer() {
+        return;
+    }
+    // `eldoc-display-message-no-interference-p`: not in a keyboard macro.
+    if cmd.is_some_and(message_command) && ed.kmacro.depth == 0 {
+        let msg = ed.lsp.eldoc.last_message.clone().unwrap();
+        ed.message_nolog(msg);
+    } else {
+        ed.lsp.eldoc.last_message = None;
     }
 }
 

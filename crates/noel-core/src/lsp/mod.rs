@@ -1430,6 +1430,11 @@ pub fn file_or_mode_changed(ed: &mut Editor, b: BufferId) {
 // ----------------------------------------------------------------
 // Synchronizing.
 
+/// Before command `cmd` runs (`pre-command-hook`).
+pub fn pre_command(ed: &mut Editor, cmd: Option<&str>) {
+    eldoc::pre_command(ed, cmd);
+}
+
 /// After a command: changed managed buffers' changes go out after
 /// `eglot-send-changes-idle-time`; `eglot-ensure` runs; eldoc's timer
 /// restarts.

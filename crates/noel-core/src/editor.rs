@@ -1576,6 +1576,8 @@ impl Editor {
         all.extend(keys.iter().copied());
         self.this_command_keys = all;
         self.isearch_pre_command(&keys, cmd);
+        let name = cmd.map(|c| self.commands.get(c).name);
+        crate::lsp::pre_command(self, name);
         // `compilation-goto-locus-delete-o` on `pre-command-hook`.
         if self.next_error_highlight.take().is_some() {
             self.needs_redisplay = true;
