@@ -1,0 +1,5 @@
+# M-l on a word already in lower case changes the buffer all the same
+--- file t.txt
+hello <point>world
+--- keys
+M-l

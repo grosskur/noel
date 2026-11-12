@@ -1666,7 +1666,9 @@ pub fn casify(ed: &mut Editor, range: std::ops::Range<usize>, case: Case) -> Cmd
         }
         inword = is_word_char_in(c, punct) && (was_inword || c != '\'');
     }
-    if out != s {
+    // Emacs's `casify_region` changes the text it is given, whether or
+    // not the case differs: the buffer is modified and undo has it.
+    if !range.is_empty() {
         let pt = ed.point();
         ed.replace(range.clone(), &out)?;
         let delta = out.len() as isize - s.len() as isize;

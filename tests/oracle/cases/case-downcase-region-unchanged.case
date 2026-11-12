@@ -1,0 +1,6 @@
+# C-x C-l on a region with nothing to change modifies the buffer
+--- file t.txt
+hello <mark>world<point> again
+--- set disabled-command-function nil
+--- keys
+C-x C-x C-x C-l

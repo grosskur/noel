@@ -1,0 +1,5 @@
+# M-u on text already in upper case, then a redo of an undone insertion
+--- file t.txt
+under_<point>SCO
+--- keys
+x C-/ C-? M-u C-/
