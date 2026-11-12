@@ -1992,8 +1992,7 @@ With `proptest`:
 - markers stay ordered and in bounds;
 - undoing everything restores the original text and the unmodified flag;
 - undo then redo is a no-op;
-- the Emacs regex translator agrees with an Emacs-generated corpus;
-- random key sequences never panic.
+- the Emacs regex translator agrees with an Emacs-generated corpus.
 
 ### 24.3 Headless integration tests
 
@@ -2087,8 +2086,26 @@ Small fake formatter scripts cover success, failure, timeout and huge output.
 
 ### 24.9 Fuzzing
 
-`cargo fuzz` targets: key sequences into the headless editor, and the Emacs
-regex translator.
+Random input never panics noel, hangs it or overflows its stack.
+`crates/noel-core/tests/random_keys.rs` runs sessions of random steps in
+the headless editor, each visiting a small file in one of the languages:
+key sequences bound in any keymap, characters (some wider than a byte or
+narrower than a column), commands by name through `M-x`, prefix arguments,
+answers to questions, pastes, and resizes down to a frame of one cell. A
+session stops at the first panic, wherever it was caught (§22), and the
+test then shortens it a step at a time and fails with the keys to type.
+A session that runs on has `C-g` typed at it, as random keys can define a
+macro that never ends, in Emacs too; it fails only if that doesn't end
+it. The sessions run with a `PATH` that holds only a `sh` that does
+nothing, so no command line made of random keys runs.
+
+`cargo test` runs the same 64 sessions each time. `just fuzz` runs more,
+from a new seed it prints, or from the one given (`just fuzz 1 SEED`
+repeats one session). A failure is fixed with an oracle case, where an
+oracle can see it, or a headless test.
+
+The Emacs regex translator has no fuzzer yet: the generated patterns of
+§8.6 check it.
 
 ## 25. Development environment
 
@@ -2123,6 +2140,7 @@ regex translator.
   | `just layering` | Fail if `noel-core` depends on `termina` (§7) | phase 0 |
   | `just check` | `fmt-check`, `lint`, `layering` and `test`: what must pass before a commit | phase 0 |
   | `just bench` | Benchmarks (§23) | phase 1 |
+  | `just fuzz [SESSIONS] [SEED]` | Type random keys at the headless editor, from a new seed or the one given (§24.9) | phase 7 |
   | `just fetch-emacs` | Download the Emacs snapshot pinned in `third_party/emacs-version.txt` | now |
   | `just install-emacs` | Build the pinned Emacs commit into `/opt/emacs-REV` and link `/opt/bin/emacs`, the oracle Emacs (§4) | now |
   | `just oracle` | Regenerate batch oracle expectations with the oracle Emacs (§24.4) | phase 0 |

@@ -27,6 +27,19 @@ run *args:
 test:
     cargo test --workspace
 
+# Type random keys at the headless editor (design §24.9), from a new seed
+# or the one given: `just fuzz 5000`, or `just fuzz 1 3901` for one session.
+fuzz sessions="2000" seed="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    seed="{{ seed }}"
+    if [ -z "$seed" ]; then
+        seed=$(( $(date +%s) % 1000000 * 10000 ))
+    fi
+    echo "seed $seed"
+    NOEL_FUZZ_SEED=$seed NOEL_FUZZ_SESSIONS="{{ sessions }}" NOEL_FUZZ_STEPS=150 \
+        cargo test -p noel-core --test random_keys -- --nocapture
+
 # Check the LSP client against the real servers installed (design §27.12).
 lsp-smoke:
     cargo test -p noel-core --test lsp -- --ignored smoke --nocapture

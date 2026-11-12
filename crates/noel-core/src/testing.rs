@@ -10,7 +10,8 @@ use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::Instant;
 
 use crate::command::{CmdFlags, CmdResult, PrefixArg};
@@ -84,6 +85,9 @@ pub struct HeadlessState {
     /// Set to have the next quit check see `C-g`, as if typed while a
     /// command was busy.
     pub quit: bool,
+    /// The same, for another thread to set, as the terminal's input
+    /// thread sets its flag.
+    pub interrupt: Arc<AtomicBool>,
 }
 
 /// A frontend fed from a queue of events. When the queue is empty, input
@@ -155,7 +159,10 @@ impl Frontend for HeadlessFrontend {
     }
 
     fn take_quit(&mut self) -> bool {
-        std::mem::take(&mut self.state.borrow_mut().quit)
+        let mut s = self.state.borrow_mut();
+        // Both are cleared.
+        let interrupted = s.interrupt.swap(false, Ordering::SeqCst);
+        std::mem::take(&mut s.quit) || interrupted
     }
 }
 

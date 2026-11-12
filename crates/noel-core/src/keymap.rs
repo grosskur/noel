@@ -66,6 +66,11 @@ impl Keymaps {
         self.by_name.get(name).copied()
     }
 
+    /// Every keymap, prefix maps included.
+    pub fn ids(&self) -> impl Iterator<Item = KeymapId> + use<> {
+        (0..self.maps.len() as u32).map(KeymapId)
+    }
+
     /// The binding of one key in one map, following parents.
     pub fn lookup_key(&self, map: KeymapId, key: Key) -> Option<Binding> {
         let mut m = Some(map);
