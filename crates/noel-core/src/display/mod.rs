@@ -214,8 +214,23 @@ pub fn render(ed: &mut Editor) -> Grid {
             ed.tree.set_size(cols.max(1), want_h, min);
         }
     }
-    let mut grid = Grid::new(cols, rows);
     let leaves = ed.tree.rects();
+    // Windows a frame is too small for reach past its edges, or into the
+    // echo area's rows (`Node::resize`). They are drawn whole, and the
+    // frame shows what fits, as a terminal shows what fits of Emacs's.
+    // A window smaller than its own parts (a margin, a column of text and
+    // a divider; a header line, a row of text and a mode line) draws
+    // those past its rectangle too.
+    let above = ed.tree.height.min(rows);
+    let (all_cols, all_rows) = leaves.iter().fold((cols, above), |(c, r), (_, rect)| {
+        (c.max(rect.x + rect.w.max(3)), r.max(rect.y + rect.h.max(3)))
+    });
+    let fit = (all_cols, all_rows) == (cols, above);
+    let mut grid = if fit {
+        Grid::new(cols, rows)
+    } else {
+        Grid::new(all_cols, all_rows)
+    };
     for &(w, _) in &leaves {
         keep_point_visible(ed, w);
     }
@@ -224,6 +239,10 @@ pub fn render(ed: &mut Editor) -> Grid {
         if let Some(c) = draw_window(ed, &mut grid, w, rect) {
             cursor = Some(c);
         }
+    }
+    if !fit {
+        grid = grid.crop(cols, above).crop(cols, rows);
+        cursor = cursor.filter(|&(col, row)| col < cols && row < above);
     }
     let mini_cursor = draw_echo_area(&mut grid, echo, n);
     if ed.in_minibuffer() {

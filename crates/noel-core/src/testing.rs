@@ -316,6 +316,17 @@ impl Harness {
         self
     }
 
+    /// Resizes the terminal to `cols`×`rows`.
+    pub fn resize(mut self, cols: u16, rows: u16) -> Harness {
+        {
+            let mut s = self.frontend.state.borrow_mut();
+            s.size = (cols, rows);
+            s.queue.push_back(Event::Resize { cols, rows });
+        }
+        self.run();
+        self
+    }
+
     /// Runs the command loop until input runs out, then redisplays.
     pub fn run(&mut self) {
         self.ed.input_closed = false;

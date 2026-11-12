@@ -1,5 +1,6 @@
 //! Snapshots of screens the Emacs oracle can't record: noel's own help
-//! text and command set, config warnings, and long-line layout. After an
+//! text and command set, config warnings, long-line layout, and frames
+//! that shrink, as the terminal oracle keeps a case at one size. After an
 //! intended change, rewrite them with `INSTA_UPDATE=always cargo test -p
 //! noel-core --test screens` and review the diff.
 
@@ -75,4 +76,31 @@ fn long_line_segments() {
         noel_core::settings::Value::Bool(false),
     );
     insta::assert_snapshot!(screen(h, "C-v"));
+}
+
+/// Two windows in a frame that shrinks.
+fn shrunk(cols: u16, rows: u16, keys: &str) -> String {
+    let h = Harness::new()
+        .file("a.txt", "one\ntwo\nthree\n")
+        .keys(keys)
+        .resize(cols, rows);
+    screen(h, "")
+}
+
+/// With no room for `window-min-height`, windows shrink to the safe
+/// minimum, as Emacs's `resize_frame_windows` has them.
+#[test]
+fn windows_shrink_below_their_minimum_height() {
+    insta::assert_snapshot!(shrunk(40, 6, "C-x 2"));
+}
+
+/// With no room for that either, the frame shows what fits of them.
+#[test]
+fn windows_too_many_for_the_frame_are_cut_off() {
+    insta::assert_snapshot!(shrunk(40, 3, "C-x 2 C-x 2"));
+}
+
+#[test]
+fn windows_too_wide_for_the_frame_are_cut_off() {
+    insta::assert_snapshot!(shrunk(7, 6, "C-x 3 C-x 3"));
 }

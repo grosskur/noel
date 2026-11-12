@@ -82,6 +82,27 @@ impl Grid {
         }
     }
 
+    /// The top left `width` by `height` cells: what a frame of that size
+    /// shows of a larger screen, with blanks where the screen is smaller.
+    /// A wide character cut in half at the right edge becomes a space.
+    pub fn crop(&self, width: u16, height: u16) -> Grid {
+        let mut g = Grid::new(width, height);
+        for row in 0..height.min(self.height) {
+            for col in 0..width.min(self.width) {
+                let cut = col + 1 == width
+                    && col + 1 < self.width
+                    && self.cell(col + 1, row).is_continuation();
+                if !cut {
+                    *g.cell_mut(col, row) = self.cell(col, row).clone();
+                }
+            }
+        }
+        g.cursor = self
+            .cursor
+            .filter(|&(col, row)| col < width && row < height);
+        g
+    }
+
     pub fn cell(&self, col: u16, row: u16) -> &Cell {
         &self.cells[row as usize * self.width as usize + col as usize]
     }

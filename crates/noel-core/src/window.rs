@@ -114,6 +114,15 @@ pub struct MinSize {
     pub width: u16,
 }
 
+impl MinSize {
+    /// `window-safe-min-height` and `window-safe-min-width`: the sizes
+    /// Emacs lets windows shrink to when a frame has no room for more.
+    pub const SAFE: MinSize = MinSize {
+        height: 1,
+        width: 2,
+    };
+}
+
 impl Default for MinSize {
     fn default() -> MinSize {
         MinSize {
@@ -189,8 +198,17 @@ impl Node {
     }
 
     /// Resizes a subtree along `dir` to `new` cells, spreading the change
-    /// over children in proportion to their sizes.
+    /// over children in proportion to their sizes. Windows that can't all
+    /// keep their minimum sizes get the safe ones instead, as when
+    /// Emacs's `resize_frame_windows` tries again; where those don't fit
+    /// either, the windows reach past the frame's edge, and redisplay
+    /// shows what fits.
     fn resize(&mut self, dir: Dir, old: u16, new: u16, min: MinSize) {
+        let min = if self.min_size(dir, min) > new {
+            MinSize::SAFE
+        } else {
+            min
+        };
         let Node::Split { dir: d, children } = self else {
             return;
         };
@@ -773,6 +791,28 @@ mod tests {
             t.split(w[0], Dir::Horizontal, w[1], None, min),
             Err(WindowError::TooSmallToSplit)
         );
+    }
+
+    #[test]
+    fn a_small_frame_takes_windows_below_their_minimum() {
+        let w = ids(3);
+        let min = MinSize::default();
+        let mut t = WindowTree::new(w[0], 80, 23);
+        t.split(w[0], Dir::Vertical, w[1], None, min).unwrap();
+        t.split(w[1], Dir::Horizontal, w[2], None, min).unwrap();
+        let sizes = |t: &WindowTree| t.rects().iter().map(|r| (r.1.w, r.1.h)).collect::<Vec<_>>();
+        // Room for the minimums: nothing goes below them.
+        t.set_size(20, 8, min);
+        assert_eq!(sizes(&t), [(20, 4), (10, 4), (10, 4)]);
+        // Room for the safe ones only.
+        t.set_size(7, 5, min);
+        assert_eq!(sizes(&t), [(7, 2), (3, 3), (4, 3)]);
+        // Room for neither: the windows reach past the frame.
+        t.set_size(3, 1, min);
+        assert_eq!(sizes(&t), [(3, 1), (2, 1), (2, 1)]);
+        // And they come back.
+        t.set_size(80, 23, min);
+        assert_eq!(sizes(&t), [(80, 11), (40, 12), (40, 12)]);
     }
 
     #[test]

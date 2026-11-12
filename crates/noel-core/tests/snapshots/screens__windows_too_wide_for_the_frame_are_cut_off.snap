@@ -1,0 +1,9 @@
+---
+source: crates/noel-core/tests/screens.rs
+expression: "shrunk(7, 6, \"C-x 3 C-x 3\")"
+---
+$|$|on$
+$|$|tw$
+$|$|th$
+ | |
+-|-|-UU

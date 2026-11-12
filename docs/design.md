@@ -1,6 +1,6 @@
 # noel design
 
-Status: draft. Last updated 2026-11-09. Companion document: [roadmap.md](roadmap.md).
+Status: draft. Last updated 2026-11-12. Companion document: [roadmap.md](roadmap.md).
 
 ## 1. Summary
 
@@ -818,6 +818,13 @@ Minimum sizes are `window-min-height` 4 and `window-min-width` 10. Resizing
 commands: `C-x ^`, `C-x {`, `C-x }`, `C-x +`, and `C-x 0`/`C-x 1`/`C-x 2`/
 `C-x 3`. Each window has its own point. A buffer shown in two windows has
 two independent points.
+
+When the terminal shrinks until the windows don't fit at their minimum
+sizes, they shrink to the safe ones, one line and two columns
+(`window-safe-min-height`, `window-safe-min-width`), as Emacs's
+`resize_frame_windows` has them. When they don't fit at those either,
+they keep sizes that reach past the frame, and redisplay shows what fits
+of them above the echo area, as a terminal shows what fits of Emacs's.
 
 ### 13.2 Where buffers are displayed
 

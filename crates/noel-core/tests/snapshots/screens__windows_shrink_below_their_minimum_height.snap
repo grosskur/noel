@@ -1,0 +1,9 @@
+---
+source: crates/noel-core/tests/screens.rs
+expression: "shrunk(40, 6, \"C-x 2\")"
+---
+one
+-UU-:--- F1  a.txt          Top L1     (
+one
+two
+-UU-:--- F1  a.txt          Top L1     (
