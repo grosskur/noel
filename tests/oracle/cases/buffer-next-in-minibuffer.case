@@ -1,0 +1,5 @@
+# C-x <right> in the minibuffer switches no buffer, there or in the window it was called from
+--- file t.txt
+<point>one
+--- keys
+M-x C-x <right> f o r w a r d - c h a r RET

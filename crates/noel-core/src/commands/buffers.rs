@@ -431,6 +431,9 @@ pub fn bury_buffer_cmd(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 
 /// `switch-to-prev-buffer` for the selected window.
 pub fn previous_buffer(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    if ed.selected == ed.mini_window {
+        return Err(CmdError::user("Cannot switch buffers in minibuffer window"));
+    }
     for _ in 0..arg.count().max(1) {
         let w = ed.selected;
         let cur = ed.win(w).buffer;
@@ -470,6 +473,9 @@ pub fn previous_buffer(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 }
 
 pub fn next_buffer(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    if ed.selected == ed.mini_window {
+        return Err(CmdError::user("Cannot switch buffers in minibuffer window"));
+    }
     for _ in 0..arg.count().max(1) {
         let w = ed.selected;
         let cur = ed.win(w).buffer;
