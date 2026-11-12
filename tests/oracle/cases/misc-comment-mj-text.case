@@ -1,0 +1,5 @@
+# M-j in a mode with no comment syntax breaks the line without asking for one, and indents the new line like the old
+--- file t.txt
+    hello   <point>   world
+--- keys
+M-j x

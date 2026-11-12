@@ -743,7 +743,10 @@ pub fn comment_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 /// `default-indent-new-line` (`M-j`): breaks the line; in a comment, the
 /// new line continues it at the same column with the same starter.
 pub fn default_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
-    let syn = syntax(ed).ok();
+    // `(comment-normalize-vars t)`: a mode with no comment syntax isn't
+    // asked for one, and its lines are just broken.
+    ed.update_syntax();
+    let syn = known_syntax(ed);
     let pt = ed.point();
     // The comment point is in, if any: its start and the end of its
     // starter.

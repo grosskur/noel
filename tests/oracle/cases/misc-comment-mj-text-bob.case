@@ -1,0 +1,5 @@
+# M-j at the start of a text buffer opens a line above
+--- file t.txt
+<point>one
+--- keys
+M-j x
