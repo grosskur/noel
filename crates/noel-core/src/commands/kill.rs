@@ -125,6 +125,11 @@ pub fn kill_region_between(ed: &mut Editor, from: usize, to: usize) -> CmdResult
         ed.set_point(to);
         return Err(ed.read_only_error(ed.current));
     }
+    // `filter-buffer-substring` deletes the text inside `(save-excursion
+    // (goto-char beg) ...)`, so the deletion is recorded with point at
+    // its start, which is where undoing it leaves point unless the
+    // command began somewhere else.
+    ed.set_point(beg);
     ed.delete_region(beg..end)?;
     save_kill(ed, text, to < from);
     ed.this_command = Some("kill-region");

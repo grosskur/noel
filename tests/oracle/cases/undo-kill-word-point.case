@@ -1,0 +1,5 @@
+# Undoing M-d after other commands leaves point before the word
+--- file t.txt
+one <point>two three
+--- keys
+C-b C-f M-d C-/

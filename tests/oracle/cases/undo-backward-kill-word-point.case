@@ -1,0 +1,5 @@
+# Undoing M-DEL puts point back after the word, where the command began
+--- file t.txt
+one two<point> three
+--- keys
+x M-DEL C-/

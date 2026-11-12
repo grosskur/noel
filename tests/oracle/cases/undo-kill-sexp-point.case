@@ -1,0 +1,5 @@
+# Undoing C-M-k leaves point before the expression it brings back
+--- file t.txt
+on<point>e (two three) four
+--- keys
+x C-M-k C-/ C-f C-M-k C-/
