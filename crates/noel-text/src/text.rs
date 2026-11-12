@@ -579,6 +579,15 @@ impl Text {
         self.rope.get_byte(pos)
     }
 
+    /// Whether the text from `pos` on starts with `s`. `pos` may be any
+    /// byte offset, as may the offset `s` would end at: a slice of
+    /// `s.len()` bytes can end inside a character.
+    pub fn starts_with_at(&self, pos: usize, s: &str) -> bool {
+        s.bytes()
+            .enumerate()
+            .all(|(i, b)| self.rope.get_byte(pos + i) == Some(b))
+    }
+
     /// The position after the character at `pos` (clamped at the end).
     #[track_caller]
     pub fn next_char_pos(&self, pos: usize) -> usize {
@@ -935,6 +944,22 @@ mod tests {
         assert_eq!(t.char_before(4), Some('\u{301}'));
         let back: String = t.chars_before(4).map(|(_, c)| c).collect();
         assert_eq!(back, "\u{301}ea");
+    }
+
+    #[test]
+    fn starts_with_at_any_byte() {
+        let t = Text::from_str("a/*é*/");
+        assert!(t.starts_with_at(1, "/*"));
+        assert!(t.starts_with_at(5, "*/"));
+        assert!(t.starts_with_at(3, "é*"));
+        assert!(t.starts_with_at(7, ""));
+        // Inside the é, and where the two bytes looked at would end
+        // inside it.
+        assert!(!t.starts_with_at(4, "*/"));
+        assert!(!t.starts_with_at(2, "*/"));
+        // Past the end.
+        assert!(!t.starts_with_at(6, "/*"));
+        assert!(!t.starts_with_at(9, "/"));
     }
 
     #[test]

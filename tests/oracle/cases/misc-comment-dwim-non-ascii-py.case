@@ -1,0 +1,6 @@
+# M-; adds a comment to a line whose text has characters wider than a byte
+--- file x.py
+name = "café, 漢字 and 👍"<point>
+--- mode python-ts-mode
+--- keys
+M-; x

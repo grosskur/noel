@@ -1,0 +1,19 @@
+{
+  "buffer": "x.py",
+  "text": "name = \"café, 漢字 and 👍\"      # x\n",
+  "point": 33,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "x.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "x.py": "name = \"café, 漢字 and 👍\"\n"
+  },
+  "minibuffer": null
+}

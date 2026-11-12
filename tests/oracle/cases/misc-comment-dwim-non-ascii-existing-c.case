@@ -1,0 +1,6 @@
+# M-; goes to a block comment after characters wider than a byte
+--- file x.c
+<point>char *s = "café 漢字";  /* 👍 là */
+--- mode c-ts-mode
+--- keys
+M-; x

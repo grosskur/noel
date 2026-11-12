@@ -205,8 +205,10 @@ fn comment_search_forward(
     let t = &b.text;
     let mut pos = from;
     while pos < limit {
-        let rest = t.slice_string(pos..limit.min(pos + 8));
-        if let Some(st) = syn.starters.iter().find(|s| rest.starts_with(s.as_str()))
+        if let Some(st) = syn
+            .starters
+            .iter()
+            .find(|s| pos + s.len() <= limit && t.starts_with_at(pos, s))
             && !in_string(&structure, pos, syn.quotes)
         {
             // The starter may repeat (`##`, `///`), then whitespace.
@@ -234,11 +236,10 @@ fn comment_search_forward(
 /// `comment-forward` from a comment's start: past its end, which for a
 /// line comment is the newline.
 fn comment_end_pos(t: &Text, start: usize) -> usize {
-    let rest = t.slice_string(start..t.len().min(start + 2));
-    if rest == "/*" {
+    if t.starts_with_at(start, "/*") {
         let mut p = start + 2;
         while p < t.len() {
-            if t.slice_string(p..t.len().min(p + 2)) == "*/" {
+            if t.starts_with_at(p, "*/") {
                 return p + 2;
             }
             p = t.next_char_pos(p);
@@ -591,7 +592,7 @@ fn uncomment_region(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
             }
             // The ender, if the comment has one, with its padding.
             let mut cut_end = None;
-            if st.starts_with("/*") && ept >= 2 && t.slice_string(ept - 2..ept) == "*/" {
+            if st.starts_with("/*") && ept >= 2 && t.starts_with_at(ept - 2, "*/") {
                 let mut ee = ept - 2;
                 if ee > se && t.char_before(ee) == Some(' ') {
                     ee -= 1;
