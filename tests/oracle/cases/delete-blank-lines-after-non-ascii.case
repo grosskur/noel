@@ -1,0 +1,9 @@
+# C-x C-o on a blank line after a line that ends in a character wider than a byte
+--- file t.txt
+漢
+
+<point>
+
+next
+--- keys
+C-x C-o

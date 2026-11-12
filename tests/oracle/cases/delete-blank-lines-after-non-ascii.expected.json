@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "漢\n\nnext\n",
+  "point": 3,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "漢\n\n\n\nnext\n"
+  },
+  "minibuffer": null
+}

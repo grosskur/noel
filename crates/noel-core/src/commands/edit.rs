@@ -1422,7 +1422,7 @@ pub fn delete_blank_lines(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             if q == 0 {
                 break 0;
             }
-            q -= 1;
+            q = t.prev_char_pos(q);
             if !matches!(t.char_at(q), Some(' ' | '\t' | '\n')) {
                 let e = t.eol(q);
                 break if e < t.len() { e + 1 } else { t.len() };
