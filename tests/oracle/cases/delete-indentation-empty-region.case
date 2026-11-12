@@ -1,0 +1,6 @@
+# M-^ with the mark active at point joins as with no region: on the first line it only goes to the line's start
+--- file t.txt
+foo<point> bar
+baz
+--- keys
+C-SPC M-^ x C-n C-e C-SPC M-^ y

@@ -1485,11 +1485,8 @@ fn fixup_whitespace(ed: &mut Editor) -> CmdResult {
 
 pub fn delete_indentation(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     ed.deactivate_mark = true;
-    let region = if ed.region_active() {
-        ed.cur().region()
-    } else {
-        None
-    };
+    // `use-region-p`: an empty region is no region to join the lines of.
+    let region = crate::commands::replace::use_region(ed);
     let beg: isize;
     if let (Some(r), true) = (region.clone(), arg.is_none()) {
         ed.set_point(r.start);
