@@ -376,7 +376,7 @@ impl Outline {
         }
         // `outline--end-of-previous`.
         if cur >= len {
-            if len > 0 && buf.text.char_at(len - 1) == Some('\n') {
+            if len > 0 && buf.text.byte_at(len - 1) == Some(b'\n') {
                 len - 1
             } else {
                 len
@@ -439,7 +439,7 @@ impl Outline {
         } else {
             self.next_heading(buf, 0)
         };
-        let ends_line = len == 0 || buf.text.char_at(len - 1) == Some('\n');
+        let ends_line = len == 0 || buf.text.byte_at(len - 1) == Some(b'\n');
         let mut end = if ends_line {
             len.saturating_sub(1)
         } else {
@@ -466,7 +466,7 @@ impl Outline {
         let q = if pos < len { pos + 1 } else { pos };
         match self.heads.iter().map(|h| h.0).find(|&h| h >= q) {
             Some(h) => h - 1,
-            None if len > 0 && buf.text.char_at(len - 1) == Some('\n') => len - 1,
+            None if len > 0 && buf.text.byte_at(len - 1) == Some(b'\n') => len - 1,
             None => len,
         }
     }

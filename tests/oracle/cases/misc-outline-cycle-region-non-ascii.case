@@ -1,0 +1,12 @@
+# TAB on a region that takes in the buffer's last character, one wider than a byte, hides the sections' bodies
+--- file a.md
+# One
+
+text
+
+## Two
+
+more é<point><eof>
+--- mode markdown-ts-mode
+--- keys
+C-x h TAB

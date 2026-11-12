@@ -358,7 +358,7 @@ fn scanned_end(t: &noel_text::Text, body: usize) -> usize {
         end -= c.len_utf8();
     }
     if end > 0 {
-        let prev = t.bol(end - 1);
+        let prev = t.bol(t.prev_char_pos(end));
         let git = || (0..t.line_count()).any(|l| line(t.line_start(l)).starts_with("diff --git"));
         if line(prev) == "-- " && git() {
             return prev;
