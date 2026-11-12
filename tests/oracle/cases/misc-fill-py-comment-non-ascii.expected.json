@@ -1,0 +1,19 @@
+{
+  "buffer": "x.py",
+  "text": "#é is how this comment starts, and it goes on for long enough that\n#filling it breaks the line\nx = 1\n",
+  "point": 16,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "x.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "x.py": "#é is how this comment starts, and it goes on for long enough that filling it breaks the line\nx = 1\n"
+  },
+  "minibuffer": null
+}

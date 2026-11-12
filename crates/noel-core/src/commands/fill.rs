@@ -404,7 +404,7 @@ fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
     };
     let column = |pos: usize| width(&t.slice_string(t.bol(pos)..pos), 0, tw);
     Some(match kind {
-        Context::Comment if t.slice_string(r.start..(r.start + 2).min(r.end)) == "/*" => {
+        Context::Comment if r.len() >= 2 && t.starts_with_at(r.start, "/*") => {
             block_comment(t, &r, pt)
         }
         Context::Comment => line_comment(&st, &r, &indent, &column),
@@ -489,8 +489,8 @@ fn line_comment(
     let rest_prefix = if last > first {
         t.slice_string(t.line_start(first + 1)..text_start(first + 1))
     } else {
+        // With what follows the marker, which may be nothing.
         let gap = t.slice_string(r.start + marker.len()..ts);
-        let gap = if gap.is_empty() { " ".to_string() } else { gap };
         format!("{}{marker}{gap}", indent(col))
     };
     Some(Paragraph {

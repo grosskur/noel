@@ -1,0 +1,7 @@
+# M-q fills a comment whose second character is wider than a byte
+--- file x.py
+#é is how this <point>comment starts, and it goes on for long enough that filling it breaks the line
+x = 1
+--- mode python-ts-mode
+--- keys
+M-q
