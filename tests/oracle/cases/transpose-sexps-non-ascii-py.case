@@ -1,0 +1,9 @@
+# C-M-t after an unclosed brace swaps expressions of different lengths in bytes and leaves point after them
+--- file x.py
+{stimport os
+0
+é漢👍<point>def f(x):
+    pass
+--- mode python-ts-mode
+--- keys
+C-M-t

@@ -1840,17 +1840,24 @@ pub fn transpose_subr_with(ed: &mut Editor, aux: Aux, arg: i64) -> CmdResult {
     if arg > 0 {
         let pos1 = aux(ed, -1)?;
         let pos2 = aux(ed, arg)?;
+        // Point goes to the end of the second thing, as `(goto-char (car
+        // pos2))`: the same character position, which things of
+        // different lengths in bytes may have moved.
+        let to = ed.cur().text.char_index(pos2.0);
         transpose_subr_1(ed, pos1, pos2)?;
-        ed.set_point(pos2.0.max(pos1.0).max(pos2.0));
-        // Point goes to the end of the second thing, as `(goto-char (car pos2))`.
-        ed.set_point(pos2.0);
+        let to = ed.cur().text.pos_of_char_index(to);
+        ed.set_point(to);
     } else {
         let pos1 = aux(ed, -1)?;
         ed.set_point(pos1.0);
         let pos2 = aux(ed, arg)?;
+        // `(goto-char (+ (car pos2) (- (cdr pos1) (car pos1))))`, in
+        // characters too.
+        let t = &ed.cur().text;
+        let to = t.char_index(pos2.0) + t.char_index(pos1.1).abs_diff(t.char_index(pos1.0));
         transpose_subr_1(ed, pos1, pos2)?;
-        let len1 = pos1.1.abs_diff(pos1.0);
-        ed.set_point(pos2.0 + len1);
+        let to = ed.cur().text.pos_of_char_index(to);
+        ed.set_point(to);
     }
     Ok(())
 }

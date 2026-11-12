@@ -357,7 +357,10 @@ pub fn yank_pop(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let before = pt < mark;
     let (s, e) = (pt.min(mark), pt.max(mark));
     let b = ed.current;
-    let start_window = ed.window_start(ed.selected);
+    // The window keeps its start, a character position as Emacs has
+    // it: the text before it may change length in bytes.
+    let shown = ed.win(ed.selected).buffer;
+    let start_window = ed.buf(shown).text.char_index(ed.window_start(ed.selected));
     ed.buf_mut(b)
         .with_writable(|t| t.delete(s..e))
         .map_err(|err| ed.text_error(b, err))?;
@@ -367,8 +370,11 @@ pub fn yank_pop(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         return Err(CmdError::user("Kill ring is empty"));
     };
     insert_for_yank(ed, &text)?;
-    ed.set_window_start(ed.selected, start_window);
-    ed.win_mut(ed.selected).force_start = true;
+    if ed.win(ed.selected).buffer == shown {
+        let start_window = ed.buf(shown).text.pos_of_char_index(start_window);
+        ed.set_window_start(ed.selected, start_window);
+        ed.win_mut(ed.selected).force_start = true;
+    }
     if before {
         let end = ed.point();
         ed.set_point(s);
@@ -413,4 +419,25 @@ fn yank_from_kill_ring(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     }
     ed.this_command = Some("yank");
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::testing::Harness;
+
+    /// `M-y` keeps the window's start, which may be inside the text it
+    /// replaces. The terminal oracle's frames all show such a yank
+    /// whole: it takes one too small to.
+    #[test]
+    fn yank_pop_keeps_a_window_start_inside_the_yank() {
+        let h = Harness::with_size(3, 3)
+            .file("a.txt", "ab\n")
+            .keys("C-k")
+            .paste("é漢👍");
+        // Past where the text it gives way to ends.
+        assert_eq!(h.ed.window_start(h.ed.selected), 5);
+        let h = h.keys("M-y");
+        assert_eq!(h.text(), "ab\n");
+        assert_eq!(h.message(), None);
+    }
 }

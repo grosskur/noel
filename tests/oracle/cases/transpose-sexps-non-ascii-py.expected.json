@@ -1,0 +1,19 @@
+{
+  "buffer": "x.py",
+  "text": "{stimport os\n0\n👍é漢def f(x):\n    pass\n",
+  "point": 18,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "x.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "x.py": "{stimport os\n0\né漢👍def f(x):\n    pass\n"
+  },
+  "minibuffer": null
+}
