@@ -34,6 +34,11 @@ comment explaining why the oracle can't cover it.
   expectations without needing Emacs.
 * Terminal oracle (design §24.5): cases under `tests/oracle-tty/cases/`,
   recorded with `just oracle-tty`.
+* Fuzzers (design §24.9): `just fuzz` types random keys at the headless
+  editor and fails on a panic or a hang; `just oracle-fuzz` types them
+  at noel and at the oracle Emacs and reports where the two differ. Run
+  both after changing a command. A finding gets an oracle case with its
+  fix, or a headless test where no oracle can see it.
 * Other recordings follow the same pattern: `just regex-oracle` (search
   regexps), `just compile-oracle` (compilation error patterns and SGR
   colors), `just highlight-dumps` (highlighting) and `just lsp-oracle`

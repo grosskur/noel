@@ -33,6 +33,23 @@ Exit status 0 means OUT.json was written. On failure the harness prints a
 line starting with `harness:` and writes nothing. Set `NOEL_ORACLE_KEEP=1`
 to keep the case's directory under `/tmp`.
 
+## Random cases
+
+```sh
+just oracle-fuzz             # 500 random cases, from a new seed
+just oracle-fuzz 2000        # more of them
+just oracle-fuzz 1 SEED      # one again, from the seed a report names
+```
+
+`just oracle-fuzz` (design §24.9) makes cases at random, a short text and
+a few editing keys each, records them with the oracle Emacs and runs noel
+on them. It shortens each case they differ on to the keys that matter and
+writes it, with its recording, to `target/oracle-fuzz/fuzz-SEED.case`.
+For each one: find out which of the two is right (the recording is what
+Emacs did), fix noel, give the case a name and a description and move it
+here with its recording; or, where noel means to differ, list it in
+`known-divergences.txt`.
+
 ## Case files
 
 ```

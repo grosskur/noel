@@ -351,3 +351,398 @@ fn oracle_cases() {
         ran - diverged
     );
 }
+
+/// Random keys typed at noel and at the oracle Emacs (design §24.9), by
+/// `just oracle-fuzz`: where the hand-written cases check what someone
+/// thought to check, these check what nobody did.
+///
+/// Each case is a short text, point somewhere in it, and a few of the
+/// editing keys the batch oracle can judge in text mode. The oracle
+/// Emacs records it, noel runs it, and a case they disagree on is
+/// shortened a key at a time, recording again each time, until every
+/// key left is needed. Cases shortened to the same keys are one
+/// finding, written to `target/oracle-fuzz` as a case and its
+/// recording, to move into `tests/oracle/cases` with the fix.
+///
+/// `NOEL_FUZZ_SEED` is the first case's seed and `NOEL_FUZZ_CASES` how
+/// many there are; `NOEL_ORACLE_EMACS` is the Emacs to ask.
+mod fuzz {
+    use super::*;
+    use std::process::{Command, Stdio};
+    use std::sync::Mutex;
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::time::{Duration, Instant};
+
+    /// Texts with words, sentences, paragraphs, parentheses, indentation
+    /// and characters wider than a byte. No line reaches the window's
+    /// width, where batch Emacs, with no window, moves by lines of text
+    /// and noel by lines of the screen.
+    const TEXTS: &[&str] = &[
+        "The quick brown fox jumps over the lazy dog.  It was (very) quick; the\n\
+         dog was not.  Is that so?  Yes.\n\nSecond paragraph here, with a list: one, two, three.\n\
+         And some \"quoted\ntext\" too.\n\n    indented line\n\tTabbed line\n\nlast paragraph, no newline",
+        "foo(bar, baz[1], {a: b})\n  (nested (parens (go here)) and more)\n\
+         x = \"a string (with parens)\" + 'c'\n\n\n\nword-with-dashes and under_scores\n\
+         CamelCase and ALLCAPS\nend.\n",
+        "café naïve 漢字 テスト — em dash… and émoji 👍 ok\nline two\n\n  third   with   spaces   \n",
+        "one\n",
+        "a b c d e f g h i j k l m n o p q r s t u v w x y z a b c d e f\nshort\n\n\nlast\n",
+        "",
+    ];
+
+    /// Keys that set the mark and may leave it active.
+    const MARK: &[&str] = &[
+        "C-SPC",
+        "C-SPC C-SPC",
+        "C-x C-x",
+        "C-x h",
+        "M-@",
+        "M-h",
+        "C-M-SPC",
+        "C-u C-SPC",
+    ];
+
+    /// Undo, alone and in the sequences that make it redo.
+    const UNDO: &[&str] = &[
+        "C-/",
+        "C-/",
+        "C-/ C-/",
+        "C-/ C-/ C-/",
+        "C-/ C-?",
+        "C-/ C-f C-/",
+        "C-?",
+    ];
+
+    /// Prefix arguments, which need a command after them.
+    const PREFIX: &[&str] = &["C-u", "C-u 3", "C-u 0", "M--", "M-2", "C-u - 2"];
+
+    /// Commands that prompt for nothing and show no window, so that a
+    /// case ends at the top level with only the buffer to compare.
+    const KEYS: &[&str] = &[
+        // Motion.
+        "C-f",
+        "C-f",
+        "C-b",
+        "C-b",
+        "C-n",
+        "C-n",
+        "C-p",
+        "C-p",
+        "C-a",
+        "C-e",
+        "M-f",
+        "M-f",
+        "M-b",
+        "M-b",
+        "M-a",
+        "M-e",
+        "M-{",
+        "M-}",
+        "M-<",
+        "M->",
+        "M-m",
+        "C-M-f",
+        "C-M-b",
+        "C-M-u",
+        "C-M-d",
+        "C-M-n",
+        "C-M-p",
+        // Inserting.
+        "a",
+        "b",
+        "SPC",
+        "SPC",
+        "RET",
+        "RET",
+        "x",
+        "(",
+        ")",
+        ".",
+        ",",
+        "Z",
+        "é",
+        "TAB",
+        "C-j",
+        "C-o",
+        "C-M-o",
+        "M-i",
+        "M-j",
+        "C-q a",
+        "M-/",
+        // Deleting and killing.
+        "DEL",
+        "DEL",
+        "C-d",
+        "C-d",
+        "M-d",
+        "M-DEL",
+        "C-k",
+        "C-k",
+        "C-k C-k",
+        "M-\\",
+        "M-SPC",
+        "C-x C-o",
+        "M-^",
+        "M-z o",
+        "C-w",
+        "M-w",
+        "C-M-w",
+        "C-M-k",
+        // Yanking: M-y only after a yank, as alone it asks which kill.
+        "C-y",
+        "C-y",
+        "C-y M-y",
+        "C-y M-y M-y",
+        // Changing.
+        "C-t",
+        "M-t",
+        "C-x C-t",
+        "C-M-t",
+        "M-u",
+        "M-l",
+        "M-c",
+        "M-q",
+        // Information, for its messages.
+        "M-=",
+        "C-x =",
+        "C-g",
+    ];
+
+    /// xorshift64.
+    struct Rng(u64);
+
+    impl Rng {
+        fn new(seed: u64) -> Rng {
+            let mut r = Rng(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
+            for _ in 0..8 {
+                r.next();
+            }
+            r
+        }
+
+        fn next(&mut self) -> u64 {
+            self.0 ^= self.0 << 13;
+            self.0 ^= self.0 >> 7;
+            self.0 ^= self.0 << 17;
+            self.0
+        }
+
+        fn below(&mut self, n: usize) -> usize {
+            (self.next() % n as u64) as usize
+        }
+
+        fn pick(&mut self, v: &[&'static str]) -> &'static str {
+            v[self.below(v.len())]
+        }
+    }
+
+    /// A text, point as a byte offset in it, and the keys, in the units
+    /// they were chosen in.
+    #[derive(Clone)]
+    struct Random {
+        text: &'static str,
+        point: usize,
+        keys: Vec<&'static str>,
+    }
+
+    impl Random {
+        fn new(seed: u64) -> Random {
+            let mut rng = Rng::new(seed);
+            let text = rng.pick(TEXTS);
+            let starts: Vec<usize> = text
+                .char_indices()
+                .map(|(i, _)| i)
+                .chain([text.len()])
+                .collect();
+            let point = starts[rng.below(starts.len())];
+            let mut keys = Vec::new();
+            // Undo with the region active is undo in the region, which
+            // noel doesn't have (design §8.4): C-g goes first.
+            let mut region = false;
+            for _ in 0..3 + rng.below(12) {
+                match rng.below(100) {
+                    0..=7 => {
+                        keys.push(rng.pick(MARK));
+                        region = true;
+                    }
+                    8..=17 => {
+                        if std::mem::take(&mut region) {
+                            keys.push("C-g");
+                        }
+                        keys.push(rng.pick(UNDO));
+                    }
+                    18..=24 => {
+                        keys.push(rng.pick(PREFIX));
+                        keys.push(rng.pick(KEYS));
+                    }
+                    _ => keys.push(rng.pick(KEYS)),
+                }
+            }
+            Random { text, point, keys }
+        }
+
+        /// The case file (`tests/oracle/README.md`).
+        fn source(&self) -> String {
+            let (before, after) = self.text.split_at(self.point);
+            let eof = if self.text.ends_with('\n') {
+                ""
+            } else {
+                "<eof>\n"
+            };
+            format!(
+                "# Random keys (just oracle-fuzz)\n--- file t.txt\n{before}<point>{after}{eof}--- keys\n{}\n",
+                self.keys.join(" ")
+            )
+        }
+    }
+
+    /// What the oracle Emacs records for the case in `path`, or `None`
+    /// if the harness won't take it (keys that end in a prefix argument,
+    /// say) or Emacs doesn't finish.
+    fn record(emacs: &Path, path: &Path) -> Option<Expected> {
+        let out = path.with_extension("expected.json");
+        let _ = std::fs::remove_file(&out);
+        let harness = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/oracle/harness.el");
+        let mut child = Command::new(emacs)
+            .args(["-Q", "--batch", "-l"])
+            .arg(harness)
+            .arg(path)
+            .arg(&out)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap_or_else(|e| panic!("{}: {e}", emacs.display()));
+        let started = Instant::now();
+        loop {
+            match child.try_wait() {
+                Ok(Some(status)) if status.success() => break,
+                Ok(Some(_)) | Err(_) => return None,
+                Ok(None) if started.elapsed() > Duration::from_secs(60) => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return None;
+                }
+                Ok(None) => std::thread::sleep(Duration::from_millis(5)),
+            }
+        }
+        serde_json::from_str(&std::fs::read_to_string(&out).ok()?).ok()
+    }
+
+    /// How noel differs from Emacs on `random`, written as a case in
+    /// `dir`: nothing if it doesn't, or if Emacs won't record it.
+    fn divergence(emacs: &Path, dir: &Path, name: &str, random: &Random) -> Vec<String> {
+        let source = random.source();
+        let path = dir.join(format!("{name}.case"));
+        std::fs::write(&path, &source).unwrap();
+        let Some(want) = record(emacs, &path) else {
+            return Vec::new();
+        };
+        // A line as wide as the window may have been made, and moved
+        // over by lines of the screen.
+        if want.text.lines().any(|l| l.chars().count() >= 72) {
+            return Vec::new();
+        }
+        let case = Case::parse(name, &source).unwrap_or_else(|e| panic!("{source}: {e}"));
+        match std::panic::catch_unwind(|| run_case(&case)) {
+            Ok(got) => diff(&want, &got),
+            Err(_) => vec!["  noel panicked".to_string()],
+        }
+    }
+
+    #[test]
+    #[ignore = "asks the oracle Emacs: run it with `just oracle-fuzz`"]
+    fn random_keys_match_emacs() {
+        let number = |name: &str, default: u64| match std::env::var(name) {
+            Ok(v) => v
+                .parse()
+                .unwrap_or_else(|_| panic!("{name}: not a number: {v}")),
+            Err(_) => default,
+        };
+        let first = number("NOEL_FUZZ_SEED", 1);
+        let cases = number("NOEL_FUZZ_CASES", 500);
+        let emacs = PathBuf::from(
+            std::env::var("NOEL_ORACLE_EMACS").unwrap_or_else(|_| "/opt/bin/emacs".to_string()),
+        );
+        let out = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/oracle-fuzz");
+        std::fs::create_dir_all(&out).unwrap();
+        // noel's panics are findings, reported with their keys.
+        std::panic::set_hook(Box::new(|_| {}));
+
+        // The keys each divergence was shortened to: how many cases came
+        // to them, and the first, with its differences.
+        type Found = BTreeMap<String, (usize, u64, Random, Vec<String>)>;
+        let found: Mutex<Found> = Mutex::new(BTreeMap::new());
+        let diverged = AtomicU64::new(0);
+        let next = AtomicU64::new(0);
+        let workers = std::thread::available_parallelism().map_or(4, |n| n.get());
+        std::thread::scope(|scope| {
+            for worker in 0..workers {
+                let (found, diverged, next, emacs) = (&found, &diverged, &next, &emacs);
+                scope.spawn(move || {
+                    let dir = TempDir::new("oracle-fuzz");
+                    let name = format!("w{worker}");
+                    loop {
+                        let i = next.fetch_add(1, Ordering::Relaxed);
+                        if i >= cases {
+                            break;
+                        }
+                        let seed = first.wrapping_add(i);
+                        let mut random = Random::new(seed);
+                        let mut d = divergence(emacs, dir.path(), &name, &random);
+                        if d.is_empty() {
+                            continue;
+                        }
+                        diverged.fetch_add(1, Ordering::Relaxed);
+                        // Shorten it, from the last key back.
+                        let mut k = random.keys.len();
+                        while k > 0 {
+                            k -= 1;
+                            let mut shorter = random.clone();
+                            shorter.keys.remove(k);
+                            let ds = divergence(emacs, dir.path(), &name, &shorter);
+                            if !ds.is_empty() {
+                                (random, d) = (shorter, ds);
+                            }
+                        }
+                        let mut found = found.lock().unwrap();
+                        let e = found
+                            .entry(random.keys.join(" "))
+                            .or_insert((0, seed, random, d));
+                        e.0 += 1;
+                    }
+                });
+            }
+        });
+        let _ = std::panic::take_hook();
+
+        let mut found: Vec<_> = found.into_inner().unwrap().into_values().collect();
+        if found.is_empty() {
+            eprintln!("{cases} random cases, from seed {first}, match Emacs");
+            return;
+        }
+        found.sort_by_key(|(count, seed, _, _)| (std::cmp::Reverse(*count), *seed));
+        let mut report = Vec::new();
+        for (count, seed, random, _) in &found {
+            // Recorded once more, under the name it keeps.
+            let name = format!("fuzz-{seed}");
+            let d = divergence(&emacs, &out, &name, random);
+            report.push(format!(
+                "{name} ({}), from {count} cases, at {:?} in {:?}\n{}",
+                random.keys.join(" "),
+                random.point,
+                random.text,
+                d.join("\n")
+            ));
+        }
+        panic!(
+            "{} of {cases} random cases (seeds {first} to {}) differ from Emacs, {} once \
+             shortened; their cases are in {}:\n\n{}",
+            diverged.into_inner(),
+            first.wrapping_add(cases).wrapping_sub(1),
+            found.len(),
+            out.display(),
+            report.join("\n\n")
+        );
+    }
+}

@@ -2104,6 +2104,22 @@ from a new seed it prints, or from the one given (`just fuzz 1 SEED`
 repeats one session). A failure is fixed with an oracle case, where an
 oracle can see it, or a headless test.
 
+Random keys also find where noel differs from Emacs, which the
+hand-written oracle cases find only where someone thought to look.
+`just oracle-fuzz` makes batch oracle cases (§24.4) at random: a short
+text, point somewhere in it, and three to fifteen of the editing keys the
+batch oracle can judge in text mode, which prompt for nothing and show no
+window. The oracle Emacs records each and noel runs it. A case they
+differ on is shortened a key at a time, recorded again each time, until
+every key left is needed; cases that shorten to the same keys are one
+finding. The findings are written to `target/oracle-fuzz` as cases with
+their recordings, to move into `tests/oracle/cases` with the fix, or into
+`known-divergences.txt`. It needs the oracle Emacs, so `cargo test`
+doesn't run it. Two things keep it from reporting what isn't a
+difference: no text has a line as wide as the window, where batch Emacs
+moves by lines of text for want of a window, and `C-g` goes before an
+undo that might be undo in the region (§8.4).
+
 The Emacs regex translator has no fuzzer yet: the generated patterns of
 §8.6 check it.
 
@@ -2145,6 +2161,7 @@ The Emacs regex translator has no fuzzer yet: the generated patterns of
   | `just install-emacs` | Build the pinned Emacs commit into `/opt/emacs-REV` and link `/opt/bin/emacs`, the oracle Emacs (§4) | now |
   | `just oracle` | Regenerate batch oracle expectations with the oracle Emacs (§24.4) | phase 0 |
   | `just oracle-tty` | Record terminal oracle screens with the oracle Emacs (§24.5) | phase 3 |
+  | `just oracle-fuzz [CASES] [SEED]` | Type random keys at noel and at the oracle Emacs, and report where they differ (§24.9) | phase 7 |
   | `just regex-oracle` | Record the oracle Emacs's regexp matches for the search corpus (§8.6) | phase 4 |
   | `just sync-queries` | Copy highlight queries from the grammar crates at their pinned versions (§15.2) | phase 5 |
   | `just grammars` | Regenerate the vendored grammars' parsers with the pinned tree-sitter CLI and run their tests; `just grammars check` fails if one is out of date (§15.1) | phase 6 |

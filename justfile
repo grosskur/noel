@@ -132,6 +132,19 @@ config-diff:
         END { if (n) exit 1; print "The noel config matches the Emacs config." }' \
         "$tmp/emacs.tsv" "$tmp/noel.tsv"
 
+# Type random keys at noel and at the oracle Emacs, and report where they
+# differ (design §24.9): `just oracle-fuzz 2000`, or `just oracle-fuzz 1 SEED`.
+oracle-fuzz cases="500" seed="": _oracle-emacs
+    #!/usr/bin/env bash
+    set -euo pipefail
+    seed="{{ seed }}"
+    if [ -z "$seed" ]; then
+        seed=$(( $(date +%s) % 1000000 * 10000 ))
+    fi
+    echo "seed $seed"
+    NOEL_ORACLE_EMACS={{ oracle_emacs }} NOEL_FUZZ_SEED=$seed NOEL_FUZZ_CASES="{{ cases }}" \
+        cargo test -p noel-core --test oracle -- --ignored --nocapture random_keys_match_emacs
+
 # Record the oracle Emacs's regexp matches for the search corpus (design §8.6).
 regex-oracle: _oracle-emacs
     #!/usr/bin/env bash

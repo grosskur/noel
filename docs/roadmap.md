@@ -1,6 +1,6 @@
 # noel roadmap
 
-Status: draft. Last updated 2026-11-09. Companion document: [design.md](design.md).
+Status: draft. Last updated 2026-11-12. Companion document: [design.md](design.md).
 
 ## How to read this
 
@@ -521,6 +521,13 @@ They are listed roughly in expected order of value.
      `format-on-save = { eglot = true }`, imenu from document symbols.
   6. [x] Semantic tokens, inlay hints, progress in the mode line,
      watched files (inotify, on Linux).
+- **Fuzzing** (design §24.9): built. `just fuzz` types random keys,
+  commands, pastes and resizes at the headless editor, and `cargo test`
+  runs 64 such sessions; `just oracle-fuzz` types random editing keys at
+  noel and at the oracle Emacs. What the second finds is fixed as it
+  comes, each with an oracle case; it still finds differences in text
+  mode, and has yet to learn the language modes, the minibuffer and
+  windows.
 - **Redisplay scroll optimization**: scroll regions for rows that moved
   (design §13.8). This matters over slow SSH connections.
 - **Language injections**: SQL in strings. (Markdown's fenced code is
