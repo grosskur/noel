@@ -717,8 +717,14 @@ outermost key reader, which includes keys read by nested loops. `C-x )`
 (`kmacro-end-macro`) or `<f4>` stops. `C-x e` or `<f4>` runs the macro (`e`
 repeats). Running a macro feeds keys from a queue
 that takes priority over terminal input, and redisplay is skipped until the
-queue is empty. An error stops the macro, and so does the bell, which says
-`Keyboard macro terminated by a command ringing the bell`.
+queue is empty. An error stops the macro, and the macros it runs in, and so
+does the bell, which says
+`Keyboard macro terminated by a command ringing the bell`. `C-g` stops a
+macro between its commands (§11.6), with `Quit`: one run until an error
+(`C-u 0 C-x e`) may never meet one. A macro that runs itself, as one made
+of `C-x C-k r` does when applied to lines, ends 100 macros deep with
+Emacs's error, `Lisp nesting exceeds ‘max-lisp-eval-depth’`: Emacs gets
+about as far.
 
 The macro counter starts at the prefix argument of `C-x (`, or at what
 `C-x C-k C-c` (`kmacro-set-counter`) set while no macro was being defined

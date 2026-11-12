@@ -1,0 +1,7 @@
+# A macro that applies the last macro to the region's lines, applied to them, runs itself until Lisp nesting ends it
+--- file t.txt
+<point>a
+b
+c<eof>
+--- keys
+<f3> x <f4> C-x h <f3> M-x apply-macro-to-region-lines RET <f4> C-x h M-x apply-macro-to-region-lines RET

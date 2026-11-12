@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "xxa\nxb\nxc",
+  "point": 1,
+  "mark": 10,
+  "mark_active": true,
+  "modified": true,
+  "kill_ring": [],
+  "message": "After 0 kbd macro iterations: Lisp nesting exceeds ‘max-lisp-eval-depth’",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "a\nb\nc"
+  },
+  "minibuffer": null
+}

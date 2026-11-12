@@ -798,10 +798,20 @@ pub fn execute_kbd_macro(ed: &mut Editor, count: i64) -> CmdResult {
     run_macro(ed, &keys, count, true).map(|_| ())
 }
 
+/// How deep macros may run macros. Emacs has no such number: a macro that
+/// runs itself through `apply-macro-to-region-lines` gets about this far
+/// before `max-lisp-eval-depth` stops it.
+const MAX_MACRO_DEPTH: u32 = 100;
+
 /// Runs the macro `keys` `count` times (0 or less: until an error), each time
 /// first noting the counter with `setup` (`kmacro-loop-setup-function`).
 /// Whether it ran them all without an error.
 fn run_macro(ed: &mut Editor, keys: &[Input], count: i64, setup: bool) -> Result<bool, CmdError> {
+    // A macro that runs itself would never end. Emacs's ends when its
+    // commands nest deeper than `max-lisp-eval-depth`.
+    if ed.kmacro.depth >= MAX_MACRO_DEPTH {
+        return Err(CmdError::user("Lisp nesting exceeds ‘max-lisp-eval-depth’"));
+    }
     let mut i = 0;
     let saved_keys = ed.this_command_keys.clone();
     ed.kmacro.iterations = 0;
@@ -816,6 +826,12 @@ fn run_macro(ed: &mut Editor, keys: &[Input], count: i64, setup: bool) -> Result
         let saved_this = ed.this_command;
         ed.last_command = None;
         while !ed.kmacro.executing.is_empty() && !ed.kmacro.failed && ed.exiting.is_none() {
+            // `C-g` ends a macro between its commands: one that runs
+            // until an error may never meet one.
+            if let Err(quit) = ed.check_quit() {
+                ed.report_error("", &quit);
+                break;
+            }
             if ed.command_loop_iteration().is_err() {
                 break;
             }
@@ -828,7 +844,9 @@ fn run_macro(ed: &mut Editor, keys: &[Input], count: i64, setup: bool) -> Result
         i += 1;
         ed.kmacro.iterations = i;
         if failed {
-            ed.kmacro.failed = false;
+            // An error ends the macros this one runs in too, as it
+            // returns to Emacs's top level.
+            ed.kmacro.failed = ed.kmacro.depth > 0;
             ed.this_command_keys = saved_keys;
             ed.macro_commands_done();
             // `bitch_at_user`'s error.
@@ -932,6 +950,22 @@ mod tests {
         let mut h = Harness::new().file("a.txt", "abc\n");
         h.type_keys("C-z C-x C-z x");
         assert_eq!(h.frontend.state.borrow().suspends, 2);
+        assert_eq!(h.text(), "xabc\n");
+    }
+
+    // The oracle's keys are all typed before any is read, so it can't
+    // type `C-g` while a macro runs.
+    #[test]
+    fn quit_ends_a_macro_that_would_run_forever() {
+        let mut h = Harness::new().file("a.txt", "abc\n").keys("<f3> x <f4>");
+        h.frontend.state.borrow_mut().quit = true;
+        // With a zero argument the macro runs until an error, which
+        // typing x never is.
+        h.type_keys("C-u 0 C-x e");
+        assert_eq!(
+            h.message().as_deref(),
+            Some("After 0 kbd macro iterations: Quit")
+        );
         assert_eq!(h.text(), "xabc\n");
     }
 
