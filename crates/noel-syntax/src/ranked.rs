@@ -163,11 +163,16 @@ pub(crate) struct Application {
 /// the faces of all the applications over it, as a face list ordered by
 /// rank, the way Emacs merges one; without, just the first.
 pub(crate) fn spans(mut apps: Vec<Application>, range: &Range<usize>, lists: bool) -> Vec<Span> {
+    if range.is_empty() {
+        return Vec::new();
+    }
     apps.sort_by_key(|a| (a.rank, a.order));
     let mut faces: Vec<Vec<&'static str>> = vec![Vec::new(); range.len()];
     for a in apps {
-        let r =
-            a.range.start.max(range.start) - range.start..a.range.end.min(range.end) - range.start;
+        // The part inside `range`: none, for a capture that a match
+        // reaching into `range` makes outside it.
+        let within = |p: usize| p.clamp(range.start, range.end) - range.start;
+        let r = within(a.range.start)..within(a.range.end);
         if lists && a.face == NIL {
             continue;
         }
@@ -330,7 +335,8 @@ pub(crate) fn collect_jsdoc(
             continue;
         }
         if n.kind() == "comment" {
-            if text.slice_string(r.start..(r.start + 3).min(r.end)) == "/**"
+            if r.len() >= 3
+                && text.starts_with_at(r.start, "/**")
                 && let Some(t) = parse_node(&mut parser, text, n)
             {
                 collect(&q, &t, text, range, out);
@@ -345,6 +351,22 @@ pub(crate) fn collect_jsdoc(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn applications_outside_the_range_give_no_spans() {
+        let app = |range: Range<usize>| Application {
+            rank: 1,
+            order: (range.start, std::cmp::Reverse(range.end), 0),
+            range,
+            face: "font-lock-keyword-face",
+        };
+        let apps = vec![app(2..6), app(8..12), app(14..16), app(30..40)];
+        let got: Vec<_> = spans(apps, &(10..20), true)
+            .into_iter()
+            .map(|s| s.range)
+            .collect();
+        assert_eq!(got, [10..12, 14..16]);
+    }
 
     #[test]
     fn reads_capture_names() {
