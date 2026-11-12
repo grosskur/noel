@@ -863,14 +863,25 @@ impl Editor {
         let b = &mut self.buffers[b];
         b.with_writable(|t| {
             let len = t.len();
-            let last_start = if len == 0 { 0 } else { t.bol(len - 1) };
-            let last_line = t.slice_string(last_start..len.saturating_sub(1).max(last_start));
-            let (base, count) = split_repeat(&last_line);
-            if len > 0 && base == msg {
-                let line = format!("{msg} [{} times]", count + 1);
-                let _ = t.replace(last_start..len - 1, &line);
-            } else {
-                let _ = t.insert(len, &format!("{msg}\n"));
+            // The last line, if the buffer ends with one: text typed at
+            // the end of a writable `*Messages*` is a line the message
+            // joins, as in Emacs.
+            let repeat = (len > 0 && t.byte_at(len - 1) == Some(b'\n'))
+                .then(|| {
+                    let start = t.bol(len - 1);
+                    let line = t.slice_string(start..len - 1);
+                    let (base, count) = split_repeat(&line);
+                    (base == msg).then_some((start, count))
+                })
+                .flatten();
+            match repeat {
+                Some((start, count)) => {
+                    let line = format!("{msg} [{} times]", count + 1);
+                    let _ = t.replace(start..len - 1, &line);
+                }
+                None => {
+                    let _ = t.insert(len, &format!("{msg}\n"));
+                }
             }
             let end = t.len();
             t.set_point(end);
@@ -2085,5 +2096,28 @@ pub(crate) fn panic_message(p: &Box<dyn std::any::Any + Send>) -> String {
         s.clone()
     } else {
         "panic".to_string()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::testing::Harness;
+
+    /// A message joins what was typed at the end of a writable
+    /// `*Messages*`, as Emacs's `message_dolog` has it, and only a whole
+    /// line counts as the message it repeats. No oracle case can check
+    /// it: batch Emacs's `*Messages*` holds the harness's own messages.
+    #[test]
+    fn a_message_joins_text_typed_into_the_log() {
+        let mut h = Harness::new().keys("C-x b * M e s s a g e s * RET C-x C-q M-> o n é");
+        for _ in 0..3 {
+            h.ed.log_message("on\u{e9}");
+        }
+        assert!(
+            h.text()
+                .ends_with("\non\u{e9}on\u{e9}\non\u{e9} [2 times]\n"),
+            "{:?}",
+            h.text()
+        );
     }
 }
