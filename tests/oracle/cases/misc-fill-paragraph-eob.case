@@ -1,0 +1,7 @@
+# M-q on the empty last line of a buffer fills nothing: there is no paragraph at or after point
+--- file t.txt
+aaa bbb
+ccc.
+<point><eof>
+--- keys
+M-q

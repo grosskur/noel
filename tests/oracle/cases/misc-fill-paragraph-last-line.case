@@ -1,0 +1,6 @@
+# M-q at the end of a last line with no newline fills its paragraph
+--- file t.txt
+aaa bbb
+ccc.<point><eof>
+--- keys
+M-q

@@ -286,6 +286,11 @@ pub fn fill_paragraph(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
     let pt = ed.point();
     let t = &ed.cur().text;
+    // `fill-paragraph` goes to the left margin and forward a paragraph,
+    // and gives up if there is none to cross: at the end of the buffer.
+    if t.bol(pt) == t.len() {
+        return Ok(());
+    }
     let end = forward_paragraph(t, pt, 1);
     let start = forward_paragraph(t, end, -1);
     let mut s = start;
