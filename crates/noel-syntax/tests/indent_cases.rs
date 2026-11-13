@@ -433,3 +433,48 @@ fn vendored_languages() {
     col(Lang::TextProto, "a {\n  b:\n    \"x\"\n@\"y\"\n}\n", 4);
     col(Lang::TextProto, "a {\n  b: \"x\"\n    \"y\"\n@c: 1\n}\n", 2);
 }
+
+#[test]
+fn query_lines() {
+    // `%` marks the line here, as captures start with `@`.
+    #[track_caller]
+    fn col(src: &str, want: usize) {
+        let line = src.lines().position(|l| l.contains('%')).unwrap();
+        let src = src.replacen('%', "", 1);
+        let tree = common::parse(Lang::Query, &src);
+        let text = Text::from_str(&src);
+        let opts = IndentOptions::new(Lang::Query, 8);
+        assert_eq!(
+            indent_line(Lang::Query, &tree, &text, line, &opts),
+            Indentation::Column(want),
+            "{src}"
+        );
+    }
+    // What a node holds is a level in from its bracket, wherever that is.
+    col("(pair\n%key: (_))\n", 2);
+    col("(a\n  left: (b\n%object: (c)))\n", 10);
+    col("(a\n  left: (b\n          object: (c))\n%right: (d))\n", 2);
+    // What a group holds lines up with its first pattern.
+    col("((identifier) @x\n%(#eq? @x \"y\"))\n", 1);
+    col(
+        "((call\n%function: (identifier) @f)\n (#eq? @f \"g\"))\n",
+        3,
+    );
+    // A predicate's parameters, a list's items and its closing bracket.
+    col("((a) @x\n (#any-of? @x\n%\"b\" \"c\"))\n", 3);
+    col("[\n%\"a\"\n  \"b\"\n] @k\n", 2);
+    col("[\n  \"a\"\n%  ] @k\n", 0);
+    col("(a\n  [(b) (c)]\n%@x)\n", 4);
+    col("(a\n  (b)\n%  )\n", 0);
+    // Comments go with the patterns around them.
+    col("(a\n%;; why\n  (b))\n", 2);
+    col("(a (b))\n%  ;; next\n(c)\n", 0);
+    // Blank lines, in a pattern that isn't closed yet too.
+    col("(a\n%\n  (b))\n", 2);
+    col("(a\n  (b\n%", 4);
+    col("((a\n   (b)) @x\n%", 1);
+    col("((a) @x\n (#eq? @x\n%", 3);
+    col("(a\n  [\n    (b)+\n%", 4);
+    col("(a\n  [\n    (b)\n%]", 2);
+    col("(a) @x\n%\n", 0);
+}

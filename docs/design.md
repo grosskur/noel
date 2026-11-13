@@ -1095,8 +1095,9 @@ it.
 
 Tier 1 is what the author's Emacs config sets up. Tier 2 covers Emacs built-in modes the author
 gets without configuration and is likely to use. Tier 3, Dockerfile,
-justfile and Protocol Buffers' text format, has no mode in the author's
-Emacs: noel adds them, following Emacs's conventions. Every grammar listed was compiled and test-parsed
+justfile, Protocol Buffers' text format and tree-sitter's queries, has
+no mode in the author's Emacs: noel adds them, following Emacs's
+conventions. Every grammar listed was compiled and test-parsed
 against tree-sitter 0.27 (§A).
 
 | Language | Files | Grammar crate | Highlight queries | Indent | Formatter |
@@ -1123,6 +1124,7 @@ against tree-sitter 0.27 (§A).
 | Dockerfile | `Dockerfile`, `Containerfile`, either followed by `.*`, `*.dockerfile`, `*.Dockerfile` | vendored `dockerfile` | grammar's `queries/` | generic, 4 | none |
 | Justfile | `justfile`, `Justfile`, `.justfile`, `*.just`, shebang | vendored `just` | grammar's `queries/just/` | justfile (§15.5), 4 | none |
 | Protobuf text format | `*.textproto`, `*.txtpb`, `*.textpb`, `*.pbtxt` | vendored `textproto` | noel's own | generic, 2, spaces | none |
+| Tree-sitter query | `*.scm` under a `queries` directory | `tree-sitter-tsquery` 0.8.0 | noel's own | rules, 2, spaces | none |
 | Text | everything else, `COMMIT_EDITMSG` | none | none | indent-relative | none |
 
 Notes:
@@ -1157,6 +1159,15 @@ Notes:
     specification. No Emacs mode highlights the format, so the query
     gives the faces json-ts-mode gives the same things; lines are
     indented as txtpbfmt has them, a continued string a level in.
+- **Tree-sitter's queries** are the `*.scm` files under a directory
+  named `queries`, however deep, as noel's own are
+  (`runtime/queries/go/highlights.scm`) and a grammar's. Emacs opens
+  every `*.scm` file as Scheme; noel has no Scheme mode, and any other
+  `*.scm` file is text. Lines are indented as noel's own queries are
+  written, after Lisp: what a node, a list or a predicate holds is a
+  level in from its opening bracket, wherever on the line that is, and
+  what a group holds lines up with its first pattern, a column in. A
+  comment starts with `;;`, and `;` is one too.
 - **Language detection order**, as the oracle Emacs's `set-auto-mode` has it:
   1. a `-*- mode: NAME -*-` cookie on the first line;
   2. a `#!` interpreter line (so `x.py` starting with `#!/bin/bash` is a
@@ -1167,7 +1178,7 @@ Notes:
   `TypeScript[TSX]`, `JavaScript`, `JSON`, `YAML`, `TOML`, `Bash`, `C/*`,
   `Protocol-Buffers`, `Bazel`) and, for tier 2, of Emacs's built-in ones
   (`GNUmakefile`, `Python`). Tier 3's are `Dockerfile`, as Emacs's
-  `dockerfile-ts-mode` has it, `Just` and `Text-Proto`.
+  `dockerfile-ts-mode` has it, `Just`, `Text-Proto` and `TS-Query`.
 
 ### 15.2 Queries
 
@@ -1420,8 +1431,8 @@ formatter-clean code, reindenting every line must change nothing.
   in Go, Rust, JSON, C and Protobuf; `$` and `%` in YAML, TOML, HCL,
   Starlark, Diff, go.mod, Dockerfile, justfile and Protobuf's text
   format; `%` in Makefiles; `$`,
-  `%` and `'` in text; none in JavaScript/TypeScript, Python, shell and
-  SQL. `M-f`/`M-b`/`M-d` move by words, so `M-f` stops inside `foo_bar`.
+  `%` and `'` in text; none in JavaScript/TypeScript, Python, shell,
+  SQL and tree-sitter's queries. `M-f`/`M-b`/`M-d` move by words, so `M-f` stops inside `foo_bar`.
   Symbol characters are the word characters plus the symbol constituents
   of the mode's syntax table: `_` everywhere, `$` in JS/TS, and more in
   YAML, shell, SQL and Makefiles (the language table in `noel-syntax`

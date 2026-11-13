@@ -32,8 +32,8 @@
 
 (object_elem
   key: (expression
-    (variable_expr
-      (identifier) @variable.definition)))
+         (variable_expr
+           (identifier) @variable.definition)))
 
 ; Expressions
 

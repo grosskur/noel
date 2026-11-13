@@ -1,0 +1,61 @@
+---
+source: crates/noel-syntax/tests/highlight.rs
+expression: "render(\"captures.scm\", Lang::Query)"
+---
+legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face B=bracket-face x=comment-delimiter-face D=delimiter-face m=doc-markup-face F=function-call-face M=misc-punctuation-face N=negation-char-face o=operator-face y=property-name-face Y=property-use-face P=punctuation-face V=variable-use-face w=warning-face
+;; Captures for a made-up language, in every form a query has.
+cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+;; inherits: base
+ccccccccccccccccc
+
+(comment) @comment
+BtttttttB vvvvvvvv
+(string (escape_sequence) @string.escape) @string
+Btttttt BtttttttttttttttB vvvvvvvvvvvvvvB vvvvvvv
+
+; A field, a negated one, a wildcard and an anchor.
+ccccccccccccccccccccccccccccccccccccccccccccccccccc
+(function_definition
+Bttttttttttttttttttt
+  name: (identifier) @function
+  yyyyD BttttttttttB vvvvvvvvv
+  !type_parameters
+  Nyyyyyyyyyyyyyyy
+  body: (block . (_) @first))
+  yyyyD Bttttt o BbB vvvvvvBB
+
+(call
+Btttt
+  function: [
+  yyyyyyyyD B
+    (identifier) @function.call
+    BttttttttttB vvvvvvvvvvvvvv
+    (attribute attribute: (identifier) @function.method)
+    Bttttttttt yyyyyyyyyD BttttttttttB vvvvvvvvvvvvvvvvB
+  ]
+  B
+  arguments: (argument_list (_)* @argument))
+  yyyyyyyyyD Bttttttttttttt BbBo vvvvvvvvvBB
+
+((identifier) @constant
+BBttttttttttB vvvvvvvvv
+  (#match? @constant "^[A-Z][A-Z_0-9]*$")
+  BFFFFFFF vvvvvvvvv sssssssssssssssssssB
+  (#set! priority 105))
+  BFFFFF             BB
+
+((pair key: (_) @key value: "\"quoted\\n\"")+
+BBtttt yyyD BbB vvvv yyyyyD seesssssseeseesBo
+  (#any-of? @key "name" "version"))
+  BFFFFFFFF vvvv ssssss sssssssssBB
+
+(expression/binary_expression operator: ["+" "-" "*" "/"] @operator)
+BttttttttttDttttttttttttttttt yyyyyyyyD Bsss sss sss sssB vvvvvvvvvB
+(MISSING identifier) @error
+Bkkkkkkk ttttttttttB vvvvvv
+(MISSING ";")
+Bkkkkkkk sssB
+(ERROR) @error
+BtttttB vvvvvv
+_ @anything
+b vvvvvvvvv

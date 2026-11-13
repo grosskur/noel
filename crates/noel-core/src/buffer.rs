@@ -137,7 +137,7 @@ impl Mode {
                 Make => "%",
                 // markdown-ts-mode's syntax table is text mode's.
                 Markdown => "$%'",
-                TypeScript | Tsx | JavaScript | Python | Bash | Sql => "",
+                TypeScript | Tsx | JavaScript | Python | Bash | Sql | Query => "",
             },
             _ => crate::commands::motion::TEXT_WORD_PUNCT,
         }
@@ -207,6 +207,7 @@ fn lang_mode_command(l: noel_syntax::Lang) -> &'static str {
         GoMod => "go-mod-ts-mode",
         Just => "just-mode",
         TextProto => "textproto-mode",
+        Query => "ts-query-mode",
     }
 }
 

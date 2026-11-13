@@ -97,6 +97,10 @@ const FILES: &[(&str, &str)] = &[
         "a.textproto",
         "# c\nname: \"a\\n# b\"\npool <\n  size: 1.5f\n  tags: [A, -inf]\n>\n[x.y] { n: 0x1 }\n",
     ),
+    (
+        "queries/a.scm",
+        ";; c\n((call\n   name: (id) @f . (_)* !type)\n (#eq? @f \"g\\n\"))\n[\"a\" \"b\"] @k\n(MISSING \";\")\n",
+    ),
     ("empty.txt", ""),
 ];
 

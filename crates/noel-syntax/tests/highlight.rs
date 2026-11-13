@@ -383,6 +383,7 @@ snapshot!(dockerfile, "Dockerfile", Lang::Dockerfile);
 snapshot!(gomod, "go.mod", Lang::GoMod);
 snapshot!(just, "justfile", Lang::Just);
 snapshot!(textproto, "fleet.textproto", Lang::TextProto);
+snapshot!(query, "captures.scm", Lang::Query);
 
 /// Looking for a JSDoc comment's `/**` doesn't cut a character wider than
 /// a byte in half.

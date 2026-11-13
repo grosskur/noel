@@ -460,6 +460,8 @@ needed.
       text format (empty files, escapes and floats fixed). SQL's
       grammar is vendored too, for the Postgres and SQLite forms it
       was missing.
+- [x] A mode for tree-sitter's queries, the `*.scm` files under a
+      `queries` directory, indented as noel's own are.
 
 ### Commands
 

@@ -5,9 +5,10 @@
 //!
 //! Each language has one of the strategies of [`IndentStrategy`]:
 //!
-//! - rule tables (`rules`) for Go, Rust, JavaScript/TypeScript, JSON and
-//!   C, written for noel from each grammar's node types and checked
-//!   against the formatters' output;
+//! - rule tables (`rules`) for Go, Rust, JavaScript/TypeScript, JSON, C
+//!   and tree-sitter's queries, written for noel from each grammar's node
+//!   types and checked against the formatters' output, or for queries
+//!   against noel's own;
 //! - generic nesting (`generic`), also the fallback for the others and
 //!   for code that doesn't parse;
 //! - cycling (`cycle`) for Python, Starlark and YAML;
@@ -22,6 +23,7 @@ mod js;
 mod json;
 mod just;
 mod make;
+mod query;
 mod rules;
 mod rust;
 
@@ -95,6 +97,7 @@ pub fn indent_line(
             Lang::JavaScript | Lang::TypeScript | Lang::Tsx => rules::indent(&cx, &js::TABLE),
             Lang::Json => rules::indent(&cx, &json::TABLE),
             Lang::C => rules::indent(&cx, &c::TABLE),
+            Lang::Query => query::indent(&cx),
             _ => generic::indent(&cx, generic::nesting_for(lang)),
         },
         IndentStrategy::Generic => generic::indent(&cx, generic::nesting_for(lang)),

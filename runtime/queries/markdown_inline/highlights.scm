@@ -30,7 +30,7 @@
 (backslash_escape) @r1.markdown-ts-delimiter.first
 (hard_line_break "\\" @r4.markdown-ts-hard-line-break-backslash)
 ((hard_line_break) @r4.markdown-ts-hard-line-break-space.chomp
-  (#match? @r4.markdown-ts-hard-line-break-space.chomp "^ "))
+ (#match? @r4.markdown-ts-hard-line-break-space.chomp "^ "))
 (entity_reference) @r4.markdown-ts-entity-reference
 (numeric_character_reference) @r4.markdown-ts-numeric-character-reference
 (html_tag) @r4.markdown-ts-html-tag

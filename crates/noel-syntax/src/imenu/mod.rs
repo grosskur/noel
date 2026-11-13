@@ -51,7 +51,13 @@ pub fn uses_tree(lang: Option<Lang>) -> bool {
     !matches!(
         lang,
         None | Some(
-            Lang::Make | Lang::Diff | Lang::Hcl | Lang::GoMod | Lang::Just | Lang::TextProto
+            Lang::Make
+                | Lang::Diff
+                | Lang::Hcl
+                | Lang::GoMod
+                | Lang::Just
+                | Lang::TextProto
+                | Lang::Query
         )
     )
 }

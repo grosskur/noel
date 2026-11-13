@@ -468,11 +468,7 @@ pub(crate) fn recover(cx: &Cx, align_in_parens: bool) -> Option<usize> {
             return Some(cx.line_indent(line));
         }
     }
-    let mut depth = 0;
-    let open = unmatched_open(cx, cx.root, cx.start, &mut depth)?;
-    if closed_after(cx, open) && !cx.smallest_at(cx.start).is_error() {
-        return None;
-    }
+    let open = unclosed(cx)?;
     if align_in_parens && open.kind() == "(" {
         return Some(cx.column(open.start_byte()) + 1);
     }
@@ -482,6 +478,22 @@ pub(crate) fn recover(cx: &Cx, align_in_parens: bool) -> Option<usize> {
         bracket(n) == Some(Bracket::Close)
     };
     Some(if closing { base } else { base + cx.opts.offset })
+}
+
+/// The bracket that decides a line in code that doesn't parse: the
+/// innermost one opened before the line and not closed. None where the
+/// tree is right about the line: its errors come after it, or the parser
+/// closed the bracket with a missing one.
+pub(crate) fn unclosed<'a>(cx: &Cx<'a>) -> Option<Node<'a>> {
+    if !error_before(cx, cx.root, cx.text.line_end(cx.line)) {
+        return None;
+    }
+    let mut depth = 0;
+    let open = unmatched_open(cx, cx.root, cx.start, &mut depth)?;
+    if closed_after(cx, open) && !cx.smallest_at(cx.start).is_error() {
+        return None;
+    }
+    Some(open)
 }
 
 /// Whether a line ending with `token` continues on the next line.

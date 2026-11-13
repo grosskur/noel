@@ -28,6 +28,7 @@ pub enum Lang {
     GoMod,
     Just,
     TextProto,
+    Query,
 }
 
 /// How lines are indented (design §15.5).
@@ -58,8 +59,10 @@ pub struct Language {
     /// The mode name shown in the mode line, as the author's Emacs mode
     /// shows it: `Go`, `Shell-script[bash]`.
     pub mode_name: &'static str,
-    /// File-name patterns: an exact name (`BUILD`) or `*` and a suffix
-    /// (`*.go`).
+    /// File-name patterns: an exact name (`BUILD`), `*` and a suffix
+    /// (`*.go`) or a prefix and `*` (`Dockerfile.*`). After a directory's
+    /// name and `/`, the pattern is for files anywhere under a directory
+    /// of that name (`queries/*.scm`).
     pub files: &'static [&'static str],
     /// Interpreters named on a `#!` line.
     pub interpreters: &'static [&'static str],
@@ -579,6 +582,29 @@ pub static LANGUAGES: &[Language] = &[
         symbol_chars: "&*+-/<=>_|",
         defuns: &[],
     },
+    // Tree-sitter's queries, noel's own among them (`runtime/queries`).
+    // Emacs opens a `*.scm` file as Scheme, which the ones under a
+    // `queries` directory aren't: the mode is noel's own, and indents
+    // them as noel's queries are written.
+    Language {
+        lang: Lang::Query,
+        name: "query",
+        mode_name: "TS-Query",
+        files: &["queries/*.scm"],
+        interpreters: &[],
+        cookies: &["ts-query", "tree-sitter-query"],
+        grammar: grammar!(tree_sitter_tsquery),
+        comment_start: Some(";; "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        indent_offset: 2,
+        tabs: Some(false),
+        electric: "\n",
+        // A capture, a predicate and a field's name are each a symbol:
+        // `@string.escape`, `#any-of?`, `key:`.
+        symbol_chars: "!#-./:?@_",
+        defuns: &[],
+    },
 ];
 
 impl Lang {
@@ -642,13 +668,25 @@ pub fn detect(path: &Path, first_line: &str) -> Detected {
     LANGUAGES
         .iter()
         .rev()
-        .find(|l| l.files.iter().any(|p| pattern_matches(p, name)))
+        .find(|l| l.files.iter().any(|p| pattern_matches(p, path, name)))
         .map_or(Detected::Text, |l| Detected::Lang(l.lang))
 }
 
-/// Whether file name `name` matches `pattern`: an exact name, `*` and a
-/// suffix, or a prefix and `*` (`Dockerfile.*`).
-fn pattern_matches(pattern: &str, name: &str) -> bool {
+/// Whether `path`, whose file name is `name`, matches `pattern`: an exact
+/// name, `*` and a suffix, or a prefix and `*` (`Dockerfile.*`), and with
+/// a directory before it (`queries/*.scm`), under a directory of that
+/// name.
+fn pattern_matches(pattern: &str, path: &Path, name: &str) -> bool {
+    if let Some((dir, pattern)) = pattern.split_once('/') {
+        let under = path
+            .parent()
+            .is_some_and(|d| d.components().any(|c| c.as_os_str() == dir));
+        return under && name_matches(pattern, name);
+    }
+    name_matches(pattern, name)
+}
+
+fn name_matches(pattern: &str, name: &str) -> bool {
     if let Some(suffix) = pattern.strip_prefix('*') {
         return name.len() > suffix.len() && name.ends_with(suffix);
     }
@@ -753,5 +791,18 @@ mod tests {
             d("config", "# -*- mode: textproto -*-"),
             Some(Lang::TextProto)
         );
+        // A query is a `*.scm` file under a `queries` directory, however
+        // deep; any other is Scheme, which has no mode.
+        for name in [
+            "queries/highlights.scm",
+            "runtime/queries/go/highlights.scm",
+            "/home/a/.config/noel/queries/rust/indents.scm",
+        ] {
+            assert_eq!(d(name, ""), Some(Lang::Query), "{name}");
+        }
+        assert_eq!(d("highlights.scm", ""), None);
+        assert_eq!(d("queries.scm", ""), None);
+        assert_eq!(d("queries/notes.txt", ""), None);
+        assert_eq!(d("a.scm", "; -*- mode: ts-query -*-"), Some(Lang::Query));
     }
 }

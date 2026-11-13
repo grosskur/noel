@@ -64,3 +64,45 @@ fn samples_reindent_unchanged() {
         failures.join("\n")
     );
 }
+
+/// noel's own queries are the samples for tree-sitter's queries: every
+/// line of each one under `runtime/queries` reindents to itself. Those
+/// `just sync-queries` vendors keep their upstream's indentation.
+#[test]
+fn noels_queries_reindent_unchanged() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../runtime/queries");
+    let mut failures = Vec::new();
+    let mut checked = 0;
+    let mut langs: Vec<_> = std::fs::read_dir(&dir)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .collect();
+    langs.sort();
+    for lang_dir in langs {
+        let path = lang_dir.join("highlights.scm");
+        let src = std::fs::read_to_string(&path).unwrap();
+        if src.lines().next().unwrap_or("").contains("vendored by") {
+            continue;
+        }
+        let Detected::Lang(lang) = detect(&path, "") else {
+            panic!("no language for {}", path.display());
+        };
+        let r = common::reindent(lang, &src, &IndentOptions::new(lang, 8));
+        checked += r.lines;
+        for (line, want, got) in r.failures {
+            failures.push(format!(
+                "{}:{line}: want {:?}, have {:?}",
+                path.display(),
+                common::show(&want),
+                common::show(&got)
+            ));
+        }
+    }
+    assert!(checked > 500, "{checked} lines in {}", dir.display());
+    assert!(
+        failures.is_empty(),
+        "{} lines would change:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
+}

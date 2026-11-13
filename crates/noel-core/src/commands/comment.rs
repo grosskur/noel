@@ -133,9 +133,14 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
             }
         }
     }
+    // A query's comment is `;;` on a line of its own, as in Lisp, and
+    // may be `;`.
+    if lang == Query {
+        starters.push(";".to_string());
+    }
     let quotes = match lang {
         Go | JavaScript | TypeScript | Tsx => "\"'`",
-        Rust | C | Proto | Json | Hcl | Terraform | Toml | Make => "\"",
+        Rust | C | Proto | Json | Hcl | Terraform | Toml | Make | Query => "\"",
         _ => "\"'",
     };
     Some(Syntax {
