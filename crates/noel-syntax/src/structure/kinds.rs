@@ -18,6 +18,7 @@ const STRINGS: &[&str] = &[
     "interpreted_string_literal",
     "rune_literal",
     "char_literal",
+    "character_literal",
     "template_string",
     "template_literal_type",
     "regex",

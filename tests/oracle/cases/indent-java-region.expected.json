@@ -1,0 +1,19 @@
+{
+  "buffer": "A.java",
+  "text": "class A {\n    private int x;\n    @Override\n    public String toString() {\n\tif (x > 0) {\n\t    return \"positive\";\n\t} else if (x < 0) {\n\t    return \"negative\";\n\t}\n\tswitch (x) {\n\t    case 0:\n\t\treturn \"zero\";\n\t    default:\n\t\tthrow new IllegalStateException(\n\t\t    \"never\");\n\t}\n    }\n}\n",
+  "point": 1,
+  "mark": 281,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "A.java",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "A.java": "class A {\nprivate int x;\n@Override\npublic String toString() {\nif (x > 0) {\nreturn \"positive\";\n} else if (x < 0) {\nreturn \"negative\";\n}\nswitch (x) {\ncase 0:\nreturn \"zero\";\ndefault:\nthrow new IllegalStateException(\n\"never\");\n}\n}\n}\n"
+  },
+  "minibuffer": null
+}

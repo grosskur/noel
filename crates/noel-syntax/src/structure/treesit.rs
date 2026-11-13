@@ -249,6 +249,40 @@ const C: Things = Things {
     },
 };
 
+const JAVA: Things = Things {
+    list: |n| {
+        kind_in(
+            n,
+            &[
+                "inferred_parameters",
+                "parenthesized_expression",
+                "argument_list",
+                "type_arguments",
+                "switch_block",
+                "record_pattern_body",
+                "block",
+                "resource_specification",
+                "annotation_argument_list",
+                "element_value_array_initializer",
+                "module_body",
+                "enum_body",
+                "type_parameters",
+                "class_body",
+                "constructor_body",
+                "annotation_type_body",
+                "interface_body",
+                "array_initializer",
+                "formal_parameters",
+            ],
+        )
+    },
+    sexp_default: never,
+    sexp_lists: true,
+    defun_semicolon: false,
+    sexp: None,
+    defun: |n| kind_in(n, crate::language::JAVA_DEFUNS),
+};
+
 const PYTHON: Things = Things {
     list: bracketed,
     sexp_default: never,
@@ -304,6 +338,7 @@ pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
         Lang::Toml => Some(&TOML),
         Lang::Bash => Some(&BASH),
         Lang::C => Some(&C),
+        Lang::Java => Some(&JAVA),
         Lang::Python => Some(&PYTHON),
         _ => None,
     }

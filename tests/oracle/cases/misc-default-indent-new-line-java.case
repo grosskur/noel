@@ -1,0 +1,12 @@
+# M-j in Java comments: a // comment continues with //, a doc comment
+# with *
+--- file A.java
+class A {
+    // one two<point>
+    /** three four
+     */
+    void f() {}
+}
+--- mode java-ts-mode
+--- keys
+M-b M-j C-n C-e M-b M-j

@@ -1,0 +1,19 @@
+{
+  "buffer": "A.java",
+  "text": "class A {\n    int x = 1;\n    int y = 2;\n}",
+  "point": 1,
+  "mark": 42,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "A.java",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "A.java": "class A {\n    // int x = 1;\n    /* int y = 2; */\n}"
+  },
+  "minibuffer": null
+}

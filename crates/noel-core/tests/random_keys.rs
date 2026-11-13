@@ -101,6 +101,11 @@ const FILES: &[(&str, &str)] = &[
         "queries/a.scm",
         ";; c\n((call\n   name: (id) @f . (_)* !type)\n (#eq? @f \"g\\n\"))\n[\"a\" \"b\"] @k\n(MISSING \";\")\n",
     ),
+    (
+        "A.java",
+        "/** Doc. */\n@Deprecated\nclass A<T> {\n    char c = '(';\n    String s = \"\"\"\n        x)\"\"\";\n\
+         \n    int f(int x) { // c\n        return x > 0 ? g(y -> y) : 0;\n    }\n}\n",
+    ),
     ("empty.txt", ""),
 ];
 

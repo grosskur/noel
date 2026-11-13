@@ -1,0 +1,11 @@
+# A continued method call in Java is two levels in, by
+# java-ts-method-chaining-indent-offset
+--- file A.java
+class A {
+    List<String> f(List<String> xs) {
+        return xs.stream()<point>
+    }
+}
+--- mode java-ts-mode
+--- keys
+RET .sorted() TAB RET .toList(); TAB

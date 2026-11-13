@@ -1,0 +1,23 @@
+# C-M-\ indents a Java class as java-ts-mode does
+--- file A.java
+class A {
+private int x;
+@Override
+public String toString() {
+if (x > 0) {
+return "positive";
+} else if (x < 0) {
+return "negative";
+}
+switch (x) {
+case 0:
+return "zero";
+default:
+throw new IllegalStateException(
+"never");
+}
+}
+}
+--- mode java-ts-mode
+--- keys
+C-x h C-M-\

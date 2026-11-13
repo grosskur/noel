@@ -1,0 +1,21 @@
+{
+  "buffer": "A.java",
+  "text": " qux%1 it's done\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "foo_bar $baz"
+  ],
+  "message": null,
+  "buffers": [
+    "A.java",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "A.java": "foo_bar $baz qux%1 it's done\n"
+  },
+  "minibuffer": null
+}

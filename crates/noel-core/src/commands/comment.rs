@@ -125,7 +125,7 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
     use noel_syntax::Lang::*;
     if matches!(
         lang,
-        C | Go | Rust | JavaScript | TypeScript | Tsx | Proto | Json | Hcl | Terraform
+        C | Go | Java | Rust | JavaScript | TypeScript | Tsx | Proto | Json | Hcl | Terraform
     ) {
         for s in ["//", "/*"] {
             if !starters.iter().any(|x| x == s) {
@@ -747,7 +747,73 @@ pub fn comment_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 
 /// `default-indent-new-line` (`M-j`): breaks the line; in a comment, the
 /// new line continues it at the same column with the same starter.
-pub fn default_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+pub fn default_indent_new_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    use noel_syntax::Lang;
+    let mode = ed.cur().mode;
+    if mode.treesit() && matches!(mode.lang(), Some(Lang::C | Lang::Java)) {
+        return c_ts_common_comment_indent_new_line(ed);
+    }
+    comment_indent_new_line(ed, arg)
+}
+
+/// c-ts-common's `comment-line-break-function`, which c-ts-mode and
+/// java-ts-mode break lines with: it goes by the line's text, not its
+/// syntax. A line with `//` in it continues with `//` at its column,
+/// and the `/`, `!` and spaces after it; else one with `/*` continues
+/// with ` *` under its `*`, and spaces for a second `*` and those after
+/// it; else one that starts with `*` or `|` continues with the same; and
+/// any other line with its leading spaces.
+fn c_ts_common_comment_indent_new_line(ed: &mut Editor) -> CmdResult {
+    let t = &ed.cur().text;
+    let pt = ed.point();
+    let line = t.slice_string(t.bol(pt)..t.eol(pt));
+    let chars = |s: &str| s.chars().count();
+    let run =
+        |s: &str, set: &[char]| -> String { s.chars().take_while(|c| set.contains(c)).collect() };
+    let prefix = if let Some(i) = line.find("//") {
+        let rest = &line[i + 2..];
+        let marks = run(rest, &['/', '!']);
+        let spaces = run(&rest[marks.len()..], &[' ']);
+        format!("{}//{marks}{spaces}", " ".repeat(chars(&line[..i])))
+    } else if let Some(i) = line.find("/*") {
+        let rest = &line[i + 2..];
+        let star = if rest.starts_with('*') { 1 } else { 0 };
+        let spaces = run(&rest[star..], &[' ']);
+        format!(
+            "{} *{}",
+            " ".repeat(chars(&line[..i])),
+            " ".repeat(star + spaces.len())
+        )
+    } else {
+        let lead = run(&line, &[' ']);
+        match line[lead.len()..].chars().next() {
+            Some(c @ ('*' | '|')) => {
+                let after = run(&line[lead.len() + 1..], &[' ']);
+                format!("{lead}{c}{after}")
+            }
+            _ => lead,
+        }
+    };
+    // `delete-horizontal-space`, then `(newline 1)`.
+    let t = &ed.cur().text;
+    let mut start = pt;
+    while start > 0 && matches!(t.char_before(start), Some(' ' | '\t')) {
+        start -= 1;
+    }
+    let end = crate::commands::motion::skip_whitespace(t, pt, t.eol(pt));
+    if start < end {
+        ed.replace(start..end, "")?;
+    }
+    crate::commands::edit::newline(ed, 1, false)?;
+    let p = ed.point();
+    let bol = ed.cur().text.bol(p);
+    ed.replace(bol..p, "")?;
+    ed.insert(&prefix)
+}
+
+/// `comment-indent-new-line`, the `comment-line-break-function` of the
+/// other modes.
+fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     // `(comment-normalize-vars t)`: a mode with no comment syntax isn't
     // asked for one, and its lines are just broken.
     ed.update_syntax();

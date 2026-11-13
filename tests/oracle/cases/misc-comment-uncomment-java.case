@@ -1,0 +1,9 @@
+# M-x uncomment-region in Java takes out // and /* */ comments
+--- file A.java
+class A {
+    // int x = 1;
+    /* int y = 2; */
+}<eof>
+--- mode java-ts-mode
+--- keys
+C-x h M-x uncomment-region RET

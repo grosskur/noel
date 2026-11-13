@@ -1,0 +1,11 @@
+# M-q in Java code reindents the method around point
+--- file A.java
+class A {
+    int f() {
+<point>int x = 1;
+            return x;
+    }
+}
+--- mode java-ts-mode
+--- keys
+M-q

@@ -628,6 +628,7 @@ pub fn fence_lang(tag: &str) -> Option<crate::Lang> {
         "dockerfile" => Dockerfile,
         "go" | "golang" => Go,
         "gomod" | "go-mod" => GoMod,
+        "java" => Java,
         "javascript" | "js" => JavaScript,
         "json" => Json,
         "python" | "py" => Python,
@@ -826,6 +827,7 @@ mod tests {
         assert_eq!(fence_lang("Python"), Some(Lang::Python));
         assert_eq!(fence_lang("yml"), Some(Lang::Yaml));
         assert_eq!(fence_lang("sh"), Some(Lang::Bash));
+        assert_eq!(fence_lang("Java"), Some(Lang::Java));
         // Emacs fontifies these with a mode's own rules, or not at all.
         for tag in ["sql", "diff", "makefile", "proto", "text", ""] {
             assert_eq!(fence_lang(tag), None, "{tag}");

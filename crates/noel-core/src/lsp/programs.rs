@@ -101,6 +101,11 @@ pub static ROWS: &[Row] = &[
         programs: &[&["gopls"]],
     },
     Row {
+        langs: &[(Java, None)],
+        modes: &["java-mode", "java-ts-mode"],
+        programs: &[&["jdtls"], &["java-language-server"]],
+    },
+    Row {
         langs: &[(Yaml, None)],
         modes: &["yaml-ts-mode", "yaml-mode"],
         programs: &[&["yaml-language-server", "--stdio"]],

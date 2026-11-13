@@ -1,0 +1,14 @@
+# RET in a Java doc comment, then * and TAB: the star lines up under
+# the first star of /**
+--- file A.java
+class A {
+    /**
+     * Returns x.<point>
+     */
+    int x() {
+        return 0;
+    }
+}
+--- mode java-ts-mode
+--- keys
+RET * TAB SPC More.

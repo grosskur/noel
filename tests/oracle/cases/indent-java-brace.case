@@ -1,0 +1,11 @@
+# RET and } in a Java method: the new line is a level in, and } goes
+# back out to the if's column
+--- file A.java
+class A {
+    void f(int x) {
+        if (x > 0) {<point>
+    }
+}
+--- mode java-ts-mode
+--- keys
+RET return; RET }

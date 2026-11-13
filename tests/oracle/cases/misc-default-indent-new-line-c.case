@@ -1,0 +1,10 @@
+# M-j in C comments: a // comment continues with //, a block comment
+# with *
+--- file a.c
+// one two<point>
+/* three four
+ */
+int x;
+--- mode c-ts-mode
+--- keys
+M-b M-j C-n C-e M-b M-j

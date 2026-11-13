@@ -187,7 +187,13 @@ pub struct Site<'a> {
 
 impl<'a> Site<'a> {
     pub(crate) fn new(cx: &Cx<'a>, transparent: &'static [&'static str]) -> Site<'a> {
-        if cx.blank {
+        // A blank line has a node only if one starts at its end, as a
+        // text block's text after a continued line does.
+        let starts_at_end = || {
+            let s = cx.smallest_at(cx.bol);
+            s.start_byte() == cx.bol && s.id() != cx.root.id()
+        };
+        if cx.blank && !starts_at_end() {
             let mut parent = cx.smallest_at(cx.start);
             let raw_parent = parent;
             while transparent.contains(&parent.kind())

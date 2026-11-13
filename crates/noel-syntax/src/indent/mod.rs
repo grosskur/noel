@@ -5,8 +5,8 @@
 //!
 //! Each language has one of the strategies of [`IndentStrategy`]:
 //!
-//! - rule tables (`rules`) for Go, Rust, JavaScript/TypeScript, JSON, C
-//!   and tree-sitter's queries, written for noel from each grammar's node
+//! - rule tables (`rules`) for Go, Rust, JavaScript/TypeScript, JSON, C,
+//!   Java and tree-sitter's queries, written for noel from each grammar's node
 //!   types and checked against the formatters' output, or for queries
 //!   against noel's own;
 //! - generic nesting (`generic`), also the fallback for the others and
@@ -19,6 +19,7 @@ mod c;
 mod cycle;
 mod generic;
 mod go;
+mod java;
 mod js;
 mod json;
 mod just;
@@ -97,6 +98,7 @@ pub fn indent_line(
             Lang::JavaScript | Lang::TypeScript | Lang::Tsx => rules::indent(&cx, &js::TABLE),
             Lang::Json => rules::indent(&cx, &json::TABLE),
             Lang::C => rules::indent(&cx, &c::TABLE),
+            Lang::Java => rules::indent(&cx, &java::TABLE),
             Lang::Query => query::indent(&cx),
             _ => generic::indent(&cx, generic::nesting_for(lang)),
         },

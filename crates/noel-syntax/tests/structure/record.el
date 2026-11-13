@@ -53,6 +53,7 @@
     ("javascript.js" js-ts-mode)
     ("python.py" python-ts-mode)
     ("c.c" c-ts-mode)
+    ("java.java" java-ts-mode)
     ("json.json" json-ts-mode)
     ("yaml.yaml" yaml-ts-mode)
     ("toml.toml" toml-ts-mode)

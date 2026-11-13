@@ -1,0 +1,12 @@
+# TAB in a Java text block: its first line is a level in from the line
+# it starts on, and the others line up with the line before
+--- file A.java
+class A {
+    String s = """
+first
+      second
+  """;
+}
+--- mode java-ts-mode
+--- keys
+C-n TAB C-n TAB C-n TAB

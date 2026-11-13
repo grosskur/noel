@@ -72,6 +72,13 @@ const GO_RAW_STRING: &str = "go-ts-mode's syntax table gives a raw string's \
     backquotes no string syntax, so the character scan its commands fall \
     back to takes the `]` in one for code; noel knows it's in a string";
 
+/// java.java's lines 22 and 23 hold a text block.
+const JAVA_TEXT_BLOCK: &str = "java-ts-mode's syntax table knows no text \
+    blocks: its character scan takes the opening `\"\"\"` for an empty \
+    string and a quote, so a text block's text is a string to it and the \
+    closing `\"\"\"` ends that and holds another empty string; noel knows \
+    the text block is one string";
+
 const DEVIATIONS: &[Deviation] = &[
     dev(
         "python.py",
@@ -147,6 +154,17 @@ const DEVIATIONS: &[Deviation] = &[
         BRACKET_IN_STRING,
     ),
     dev("c.c", &["paren", "blink"], 196, 196, BRACKET_IN_STRING),
+    dev("java.java", &["paren"], 247, 247, BRACKET_IN_STRING),
+    dev("java.java", &["paren"], 440, 440, BRACKET_IN_STRING),
+    dev(
+        "java.java",
+        &[
+            "fs1", "fs2", "fs-1", "fs-2", "ul-1", "ul1", "paren", "blink",
+        ],
+        446,
+        509,
+        JAVA_TEXT_BLOCK,
+    ),
     dev(
         "text.txt",
         &["md"],
@@ -401,6 +419,11 @@ fn c() {
 }
 
 #[test]
+fn java() {
+    check("java.java", Some(Lang::Java));
+}
+
+#[test]
 fn json() {
     check("json.json", Some(Lang::Json));
 }
@@ -463,6 +486,7 @@ fn literal_segments_agree_with_context_at() {
         ("c.c", Lang::C),
         ("go.go", Lang::Go),
         ("go-unbalanced.go", Lang::Go),
+        ("java.java", Lang::Java),
         ("javascript.js", Lang::JavaScript),
         ("json.json", Lang::Json),
         ("python.py", Lang::Python),

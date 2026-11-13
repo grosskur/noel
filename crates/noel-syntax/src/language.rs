@@ -22,6 +22,7 @@ pub enum Lang {
     Markdown,
     Toml,
     C,
+    Java,
     JavaScript,
     Diff,
     Dockerfile,
@@ -143,6 +144,21 @@ const TS_DEFUNS: &[&str] = &[
     "lexical_declaration",
 ];
 
+/// java-ts-mode's defuns: the kinds its `treesit-defun-type-regexp`,
+/// which isn't anchored, matches.
+pub(crate) const JAVA_DEFUNS: &[&str] = &[
+    "method_declaration",
+    "class_declaration",
+    "record_declaration",
+    "interface_declaration",
+    "enum_declaration",
+    "import_declaration",
+    "package_declaration",
+    "module_declaration",
+    "constructor_declaration",
+    "compact_constructor_declaration",
+];
+
 /// Every language, in the order their file patterns are checked: later
 /// entries win, as later `auto-mode-alist` entries do in the author's
 /// `init.el`.
@@ -205,6 +221,24 @@ pub static LANGUAGES: &[Language] = &[
         electric: "",
         symbol_chars: "&*+-/<=>_|",
         defuns: &[],
+    },
+    Language {
+        lang: Lang::Java,
+        name: "java",
+        mode_name: "Java",
+        files: &["*.java"],
+        interpreters: &[],
+        cookies: &["java", "java-ts"],
+        grammar: grammar!(tree_sitter_java),
+        comment_start: Some("// "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        indent_offset: 4,
+        tabs: None,
+        electric: "\n{}():;,",
+        symbol_chars: "_",
+        // What java-ts-mode's treesit-defun-type-regexp matches.
+        defuns: JAVA_DEFUNS,
     },
     Language {
         lang: Lang::JavaScript,

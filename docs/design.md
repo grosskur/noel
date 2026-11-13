@@ -1119,6 +1119,7 @@ against tree-sitter 0.27 (§A).
 | Markdown | `*.md`, `*.markdown`, `*.mdx` | `tree-sitter-md` 0.5.4, block and inline grammars | noel's own, after markdown-ts-mode (§15.4) | none | none |
 | TOML | `*.toml` | `tree-sitter-toml-ng` 0.7.0 | noel's own | generic, 2 | none |
 | C | `*.c`, `*.h` | `tree-sitter-c` 0.24.2 | noel's own | rules (GNU style), 2 | none |
+| Java | `*.java` | `tree-sitter-java` 0.23.5 | noel's own | rules, as java-ts-mode, 4 | none |
 | JavaScript | `*.js`, `*.mjs`, `*.cjs` | `tree-sitter-javascript` 0.25.0 | noel's own | rules (shared with TypeScript), 4 | none |
 | Diff | `*.diff`, `*.patch` | `tree-sitter-diff` 0.1.0 | crate | none | none |
 | Dockerfile | `Dockerfile`, `Containerfile`, either followed by `.*`, `*.dockerfile`, `*.Dockerfile` | vendored `dockerfile` | grammar's `queries/` | generic, 4 | none |
@@ -1159,6 +1160,14 @@ Notes:
     specification. No Emacs mode highlights the format, so the query
     gives the faces json-ts-mode gives the same things; lines are
     indented as txtpbfmt has them, a continued string a level in.
+- **Java** is java-ts-mode's, as treesit-auto picks it in the author's
+  Emacs, with the grammar it was tested with. The author has no
+  formatter for Java, so its indentation follows java-ts-mode's rules
+  and c-ts-common's baseline rule, its quirks included (a class's
+  members are a level in for each brace around them, a continued
+  method call two). Where c-ts-common signals an error, on a blank line
+  in a parameter list after its first parameter, noel lines the line up
+  with the parameter before it that starts a line.
 - **Tree-sitter's queries** are the `*.scm` files under a directory
   named `queries`, however deep, as noel's own are
   (`runtime/queries/go/highlights.scm`) and a grammar's. Emacs opens
@@ -1176,9 +1185,10 @@ Notes:
 - **Mode names** in the mode line are those of the author's Emacs modes,
   the tree-sitter ones among them (`Go`, `Go Mod`, `Rust`, `TypeScript`,
   `TypeScript[TSX]`, `JavaScript`, `JSON`, `YAML`, `TOML`, `Bash`, `C/*`,
-  `Protocol-Buffers`, `Bazel`) and, for tier 2, of Emacs's built-in ones
-  (`GNUmakefile`, `Python`). Tier 3's are `Dockerfile`, as Emacs's
-  `dockerfile-ts-mode` has it, `Just`, `Text-Proto` and `TS-Query`.
+  `Java`, `Protocol-Buffers`, `Bazel`) and, for tier 2, of Emacs's
+  built-in ones (`GNUmakefile`, `Python`). Tier 3's are `Dockerfile`, as
+  Emacs's `dockerfile-ts-mode` has it, `Just`, `Text-Proto` and
+  `TS-Query`.
 
 ### 15.2 Queries
 
@@ -1265,8 +1275,8 @@ Initial table, aiming to look like the author's current Emacs:
 | `error` (ERROR nodes) | none (no squiggles in v1) |
 
 **Languages whose Emacs mode is a tree-sitter one** (JSON, Rust, Go,
-TypeScript, TSX, JavaScript, YAML, TOML, shell, go.mod, Protobuf, C and
-Python, and Markdown below) have a query of noel's own, written against the
+TypeScript, TSX, JavaScript, YAML, TOML, shell, go.mod, Protobuf, C, Java
+and Python, and Markdown below) have a query of noel's own, written against the
 grammar's node types to give the faces the oracle shows, and their
 captures name a rank and a face, `@r1.font-lock-keyword-face`, rather
 than the table's names. A character shows the face of the lowest rank over
@@ -1362,8 +1372,8 @@ ends; python-mode and CC Mode set `electric-indent-inhibit`, and the
 others use `indent-relative`, so they don't. `C-j` inserts a newline without
 indenting. Typing one of the language's electric characters reindents the
 line. They are those of the author's Emacs modes: `}`, `)` and `:` in Go;
-`}` in Rust; `{}():;,` in JavaScript and JSON; `{}[]` in HCL and Terraform;
-CC Mode's electric keys `{}():;,` in C (and `#`) and Protobuf; none
+`}` in Rust; `{}():;,` in JavaScript, JSON and Java; `{}[]` in HCL and
+Terraform; CC Mode's electric keys `{}():;,` in C (and `#`) and Protobuf; none
 elsewhere. In Python, as python-mode's own hook has it, only a colon ending
 a line that starts with `else`, `elif`, `except` or `finally` reindents
 it, and indenting such a line says which block it closes
@@ -1395,7 +1405,9 @@ Indentation strategies, per language:
 
    Rule tables for Go, Rust, TypeScript/TSX/JavaScript, JSON and C are
    written for noel from each grammar's node types, not translated from
-   Emacs (§4), and tuned until the round-trip tests (§24.6) pass. Where
+   Emacs (§4), and tuned until the round-trip tests (§24.6) pass. Java's
+   has java-ts-mode's rules, checked against it line by line, as Java
+   has no formatter here (§15.1). Where
    the formatters and the Emacs modes disagree on the shape of the code,
    the formatters win; offsets are the modes' (JavaScript's
    `js-indent-level` of 4), which a config can change.
@@ -1428,7 +1440,7 @@ formatter-clean code, reindenting every line must change nothing.
 
 - **Words and symbols**: word characters are letters, digits, and the
   punctuation the Emacs mode's syntax table makes word constituents: `$`
-  in Go, Rust, JSON, C and Protobuf; `$` and `%` in YAML, TOML, HCL,
+  in Go, Rust, JSON, C, Java and Protobuf; `$` and `%` in YAML, TOML, HCL,
   Starlark, Diff, go.mod, Dockerfile, justfile and Protobuf's text
   format; `%` in Makefiles; `$`,
   `%` and `'` in text; none in JavaScript/TypeScript, Python, shell,
@@ -1447,8 +1459,8 @@ formatter-clean code, reindenting every line must change nothing.
   `function_declaration` and `method_declaration`, Rust `function_item` and
   `impl_item`, and so on).
 - **In tree-sitter modes** (JSON, Rust, Go, TypeScript, TSX, JavaScript,
-  YAML, whose `C-M-f` alone still scans characters, TOML, shell, C and
-  Python), sexps and defuns move as
+  YAML, whose `C-M-f` alone still scans characters, TOML, shell, C, Java
+  and Python), sexps and defuns move as
   treesit's commands do (`crates/noel-syntax/src/structure/treesit.rs`):
   - Each language names the node kinds that are its lists and defuns,
     noel's own kinds, checked against the oracle's recordings.
@@ -1482,7 +1494,10 @@ formatter-clean code, reindenting every line must change nothing.
     otherwise it jumps to the line's comment, or inserts one at
     `comment-column` (32), or at the code's indentation on a blank line.
   - `C-x C-;` comments the current line.
-  - `M-j` continues a comment on a new line.
+  - `M-j` continues a comment on a new line. In C and Java it goes by
+    the line's text, as c-ts-common's does: a line with `//` continues
+    with `//` in its column, one with `/*` with ` * ` under its star,
+    and any other with its leading spaces.
   - Each language has single-line and block comment syntax.
 - **Paren matching** (`show-paren-mode`): when point is just before an
   opening bracket or just after a closing one, highlight both brackets after
@@ -2261,6 +2276,7 @@ for one.
 | JSON | `vscode-json-language-server --stdio`, `vscode-json-languageserver --stdio`, `json-languageserver --stdio` |
 | Shell | `bash-language-server start` |
 | C | `clangd`, `ccls` |
+| Java | `jdtls`, `java-language-server` |
 | YAML | `yaml-language-server --stdio` |
 | TOML | `tombi lsp` |
 | Markdown | `marksman server`, `vscode-markdown-language-server --stdio` (`markdown-ts-mode` counts as `markdown-mode`) |

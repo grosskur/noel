@@ -65,6 +65,7 @@ show, so that warning is inhibited while loading."
     ;; The tree-sitter modes treesit-auto picks.
     ("\\.py\\'" . python-ts-mode)
     ("\\.[ch]\\'" . c-ts-mode)
+    ("\\.java\\'" . java-ts-mode)
     ("\\.proto\\'" . protobuf-ts-mode)
     ("/go\\.mod\\'" . go-mod-ts-mode)
     ("\\.\\(ba\\)?sh\\'" . bash-ts-mode)

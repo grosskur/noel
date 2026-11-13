@@ -1,0 +1,14 @@
+# M-q in a Java doc comment keeps its stars
+--- file A.java
+class A {
+    /**
+     * Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore.
+     * Ut enim <point>ad minim veniam.
+     *
+     * @return nothing
+     */
+    void f() {}
+}
+--- mode java-ts-mode
+--- keys
+M-q

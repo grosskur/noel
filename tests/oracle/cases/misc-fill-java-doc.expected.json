@@ -1,0 +1,19 @@
+{
+  "buffer": "A.java",
+  "text": "class A {\n    /**\n     * Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do\n     * eiusmod tempor incididunt ut labore.  Ut enim ad minim veniam.\n     *\n     * @return nothing\n     */\n    void f() {}\n}\n",
+  "point": 143,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "A.java",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "A.java": "class A {\n    /**\n     * Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore.\n     * Ut enim ad minim veniam.\n     *\n     * @return nothing\n     */\n    void f() {}\n}\n"
+  },
+  "minibuffer": null
+}

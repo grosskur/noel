@@ -1,0 +1,12 @@
+# M-j in Java code copies the line's leading spaces, and after code a
+# // comment continues at the comment's column
+--- file A.java
+class A {
+    int f() {
+        int x = 1;<point> int y = 2;
+        return x; // the result
+    }
+}
+--- mode java-ts-mode
+--- keys
+M-j C-n C-e M-b M-j

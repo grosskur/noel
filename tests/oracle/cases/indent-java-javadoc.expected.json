@@ -1,0 +1,19 @@
+{
+  "buffer": "A.java",
+  "text": "class A {\n    /**\n     * Returns x.\n     * More.\n     */\n    int x() {\n        return 0;\n    }\n}\n",
+  "point": 49,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "A.java",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "A.java": "class A {\n    /**\n     * Returns x.\n     */\n    int x() {\n        return 0;\n    }\n}\n"
+  },
+  "minibuffer": null
+}

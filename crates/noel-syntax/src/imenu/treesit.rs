@@ -405,6 +405,35 @@ pub const C: &[Setting] = &[
     },
 ];
 
+/// Java, as java-ts-mode indexes it: classes, interfaces, records (in a
+/// menu it titles "Enum") and methods, each by its name.
+pub const JAVA: &[Setting] = &[
+    Setting {
+        title: Some("Class"),
+        types: &["class_declaration"],
+        keep: always,
+        name: name_field,
+    },
+    Setting {
+        title: Some("Interface"),
+        types: &["interface_declaration"],
+        keep: always,
+        name: name_field,
+    },
+    Setting {
+        title: Some("Enum"),
+        types: &["record_declaration"],
+        keep: always,
+        name: name_field,
+    },
+    Setting {
+        title: Some("Method"),
+        types: &["method_declaration"],
+        keep: always,
+        name: name_field,
+    },
+];
+
 /// Whether an enum or struct is declared outside functions, fields,
 /// typedefs and parameters: with its body, or on its own, as `struct
 /// node;` is, not where it is only the type of a variable.

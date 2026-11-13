@@ -1,0 +1,14 @@
+# C-M-a and C-M-e in Java go by methods and classes
+--- file A.java
+class A {
+    int f() {
+        return 1;
+    }
+
+    int g() {
+        return <point>2;
+    }
+}
+--- mode java-ts-mode
+--- keys
+C-M-a C-M-a C-M-e C-M-e C-M-h

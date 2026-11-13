@@ -1,0 +1,19 @@
+{
+  "buffer": "A.java",
+  "text": "class A {\n    int f() {\n        int x = 1;\n        int y = 2;\n        return x; // the\n                  // result\n    }\n}\n",
+  "point": 109,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "A.java",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "A.java": "class A {\n    int f() {\n        int x = 1; int y = 2;\n        return x; // the result\n    }\n}\n"
+  },
+  "minibuffer": null
+}

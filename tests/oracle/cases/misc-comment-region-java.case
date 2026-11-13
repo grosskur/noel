@@ -1,0 +1,9 @@
+# M-x comment-region in Java comments each line with //
+--- file A.java
+class A {
+    int x = 1;
+    int y = 2;
+}<eof>
+--- mode java-ts-mode
+--- keys
+C-n C-SPC C-n C-n M-x comment-region RET

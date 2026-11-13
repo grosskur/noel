@@ -55,8 +55,13 @@ impl Table {
         Table::Code {
             symbols: lang.map_or("_", |l| l.info().symbol_chars),
             // sh-mode gives `$` expression-prefix syntax, so `$x` and
-            // `$(cmd)` are one sexp.
-            prefixes: if lang == Some(Lang::Bash) { "$" } else { "" },
+            // `$(cmd)` are one sexp, and java-ts-mode `@`, so an
+            // annotation is.
+            prefixes: match lang {
+                Some(Lang::Bash) => "$",
+                Some(Lang::Java) => "@",
+                _ => "",
+            },
             // yaml-mode has parentheses as punctuation.
             parens: lang != Some(Lang::Yaml),
         }

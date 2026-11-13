@@ -1,0 +1,19 @@
+{
+  "buffer": "A.java",
+  "text": "int a; \nint b; \r\nint c;",
+  "point": 24,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "A.java",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "A.java": "int a; \nint b;\nint c;"
+  },
+  "minibuffer": null
+}

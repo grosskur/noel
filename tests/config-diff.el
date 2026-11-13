@@ -31,6 +31,7 @@
   '(("bash" "a.sh" sh-basic-offset)
     ("c" "a.c" c-ts-mode-indent-offset)
     ("diff" "a.diff" nil)
+    ("java" "A.java" java-ts-indent-offset)
     ("javascript" "a.js" js-indent-level)
     ("make" "Makefile" nil)
     ("markdown" "a.md" nil)

@@ -1319,17 +1319,18 @@ fn line_blank(t: &Text, bol: usize) -> bool {
 /// less the form feed, which `delete-trailing-whitespace` keeps. That's
 /// the standard syntax table's whitespace, no-break space included,
 /// except that cc-mode's tables (c-mode, js-mode, typescript-mode,
-/// protobuf-mode), rust-mode's and conf-toml-mode's make a carriage return
-/// end a comment, and c-ts-mode's makes a no-break space punctuation.
+/// protobuf-mode), rust-mode's, conf-toml-mode's and java-ts-mode's make
+/// a carriage return end a comment, and c-ts-mode's and java-ts-mode's
+/// make a no-break space punctuation.
 fn is_trailing_whitespace(mode: crate::buffer::Mode, c: char) -> bool {
     use noel_syntax::Lang::*;
     let lang = mode.lang();
     match c {
-        '\u{a0}' => lang != Some(C),
+        '\u{a0}' => !matches!(lang, Some(C | Java)),
         ' ' | '\t' | '\u{2000}'..='\u{200b}' | '\u{202f}' | '\u{205f}' | '\u{3000}' => true,
         '\r' => !matches!(
             lang,
-            Some(C | JavaScript | TypeScript | Tsx | Proto | Rust | Toml)
+            Some(C | Java | JavaScript | TypeScript | Tsx | Proto | Rust | Toml)
         ),
         _ => false,
     }

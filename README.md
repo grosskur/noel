@@ -9,7 +9,7 @@ without what most people would call its defining feature: commands are Rust
 functions and configuration is TOML.
 
 It adds tree-sitter highlighting, indentation and structural motion for Go,
-TypeScript, JavaScript, Rust, Python, C, SQL, shell, YAML, JSON, TOML,
+TypeScript, JavaScript, Rust, Python, C, Java, SQL, shell, YAML, JSON, TOML,
 Terraform/HCL, Bazel/Starlark, Protobuf and its text format, Makefiles,
 Markdown, Dockerfiles, justfiles, `go.mod`, diffs and tree-sitter's own
 queries, plus format-on-save, `M-x compile` with error navigation, and shell

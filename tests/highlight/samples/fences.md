@@ -114,6 +114,20 @@ go 1.22
 require golang.org/x/sync v0.7.0
 ```
 
+```java
+/** Runs jobs until stopped. */
+final class Worker implements Runnable {
+    private static final int LIMIT = 32;
+
+    @Override
+    public void run() {
+        for (Job job : queue.take(LIMIT)) {
+            System.out.println("running " + job.id());
+        }
+    }
+}
+```
+
 A block with no language, and one Emacs has no mode for, stay plain:
 
 ```

@@ -1,0 +1,289 @@
+---
+source: crates/noel-syntax/tests/highlight.rs
+expression: "render(\"Inventory.java\", Lang::Java)"
+---
+legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face B=bracket-face x=comment-delimiter-face D=delimiter-face m=doc-markup-face F=function-call-face M=misc-punctuation-face N=negation-char-face o=operator-face y=property-name-face Y=property-use-face P=punctuation-face V=variable-use-face w=warning-face
+/*
+cc
+ * Inventory: stock levels per warehouse, with reservations that expire.
+cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+ */
+ccc
+package com.example.inventory;
+kkkkkkk CCC CCCCCCC CCCCCCCCC
+
+import static java.util.Objects.requireNonNull;
+kkkkkk kkkkkk CCCC CCCC ttttttt CCCCCCCCCCCCCC
+
+import java.time.Duration;
+kkkkkk CCCC CCCC tttttttt
+import java.time.Instant;
+kkkkkk CCCC CCCC ttttttt
+import java.util.*;
+kkkkkk CCCC CCCC
+import java.util.function.Function;
+kkkkkk CCCC CCCC CCCCCCCC tttttttt
+import java.util.stream.Collectors;
+kkkkkk CCCC CCCC CCCCCC tttttttttt
+
+/** Where a reservation came from. */
+ccccccccccccccccccccccccccccccccccccc
+enum Source {
+kkkk tttttt
+    WEB("web"),
+    CCC sssss
+    STORE("store"),
+    CCCCC sssssss
+    PHONE("phone") {
+    CCCCC sssssss
+        @Override
+         CCCCCCCC
+        String label() {
+        tttttt fffff
+            return "phone order";
+            kkkkkk sssssssssssss
+        }
+    };
+
+    private final String name;
+    kkkkkkk kkkkk tttttt vvvv
+
+    Source(String name) {
+    tttttt tttttt vvvv
+        this.name = name;
+        kkkk
+    }
+
+    String label() {
+    tttttt fffff
+        return name;
+        kkkkkk
+    }
+}
+
+@Retention(RetentionPolicy.RUNTIME)
+ CCCCCCCCC                 CCCCCCC
+@interface Audited {
+           ttttttt
+    String value() default "";
+    tttttt fffff   kkkkkkk ss
+
+    int level() default 1;
+    ttt fffff   kkkkkkk n
+}
+
+sealed interface Event permits Reserved, Released {}
+kkkkkk kkkkkkkkk ttttt kkkkkkk tttttttt  tttttttt
+
+record Reserved(String sku, int quantity, Instant at) implements Event {
+kkkkkk tttttttt tttttt vvv  ttt vvvvvvvv  ttttttt vv  kkkkkkkkkk ttttt
+    Reserved {
+    tttttttt
+        if (quantity <= 0) {
+        kk              n
+            throw new IllegalArgumentException("quantity must be positive: " + quantity);
+            kkkkk kkk tttttttttttttttttttttttt sssssssssssssssssssssssssssss
+        }
+    }
+}
+
+record Released(String sku, int quantity) implements Event {}
+kkkkkk tttttttt tttttt vvv  ttt vvvvvvvv  kkkkkkkkkk ttttt
+
+@Audited(value = "inventory", level = 2)
+ CCCCCCC YYYYY   sssssssssss  YYYYY   n
+public final class Inventory<K extends Comparable<K>> implements Iterable<K> {
+kkkkkk kkkkk kkkkk ttttttttt t kkkkkkk tttttttttt t   kkkkkkkkkk tttttttt t
+    public static final int MAX_ITEMS = 10_000;
+    kkkkkk kkkkkk kkkkk ttt CCCCCCCCC   nnnnnn
+    private static final Duration HOLD = Duration.ofMinutes(15);
+    kkkkkkk kkkkkk kkkkk tttttttt CCCC   VVVVVVVV FFFFFFFFF nn
+    private static final long MASK = 0xFF_FFL;
+    kkkkkkk kkkkkk kkkkk tttt CCCC   nnnnnnnn
+    private static final int FLAGS = 0b1010;
+    kkkkkkk kkkkkk kkkkk ttt CCCCC   nnnnnn
+    private static final int MODE = 0755;
+    kkkkkkk kkkkkk kkkkk ttt CCCC   nnnn
+    private static final double RATE = 1.5e-3;
+    kkkkkkk kkkkkk kkkkk tttttt CCCC   nnnnnn
+    private static final float SCALE = 0x1.8p1f;
+    kkkkkkk kkkkkk kkkkk ttttt CCCCC   nnnnnnnn
+
+    private final Map<K, Integer> stock = new TreeMap<>();
+    kkkkkkk kkkkk ttt t  ttttttt  vvvvv   kkk ttttttt
+    private final List<Event> log = new ArrayList<>();
+    kkkkkkk kkkkk tttt ttttt  vvv   kkk ttttttttt
+    private volatile boolean closed = false;
+    kkkkkkk kkkkkkkk ttttttt vvvvvv   CCCCC
+    private char separator = ',';
+    kkkkkkk tttt vvvvvvvvv
+
+    public Inventory() {
+    kkkkkk ttttttttt
+        this(Collections.emptyMap());
+        kkkk VVVVVVVVVVV FFFFFFFF
+    }
+
+    public Inventory(Map<K, Integer> initial) {
+    kkkkkk ttttttttt ttt t  ttttttt  vvvvvvv
+        super();
+        kkkkk
+        requireNonNull(initial, "initial");
+        FFFFFFFFFFFFFF vvvvvvv  sssssssss
+        stock.putAll(initial);
+        VVVVV FFFFFF vvvvvvv
+    }
+
+    @Override
+     CCCCCCCC
+    public Iterator<K> iterator() {
+    kkkkkk tttttttt t  ffffffff
+        return stock.keySet().iterator();
+        kkkkkk VVVVV FFFFFF   FFFFFFFF
+    }
+
+    /**
+    ccc
+     * Reserves {@code quantity} of {@code sku}, if there is enough.
+cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+     *
+cccccc
+     * @return whether the reservation was made
+ccccccccccccccccccccccccccccccccccccccccccccccc
+     */
+ccccccc
+    public synchronized boolean reserve(K sku, int quantity) throws InterruptedException {
+    kkkkkk kkkkkkkkkkkk ttttttt fffffff t vvv  ttt vvvvvvvv  kkkkkk tttttttttttttttttttt
+        if (closed || quantity > MAX_ITEMS) {
+        kk                       CCCCCCCCC
+            return false;
+            kkkkkk CCCCC
+        }
+        var have = stock.getOrDefault(sku, 0);
+        kkk vvvv   VVVVV FFFFFFFFFFFF vvv  n
+        if (have < quantity) {
+        kk
+            return false;
+            kkkkkk CCCCC
+        }
+        stock.put(sku, have - quantity);
+        VVVVV FFF vvv
+        log.add(new Reserved(sku.toString(), quantity, Instant.now()));
+        VVV FFF kkk tttttttt VVV FFFFFFFF    vvvvvvvv  VVVVVVV FFF
+        return true;
+        kkkkkk CCCC
+    }
+
+    public void release(K sku, int quantity) {
+    kkkkkk tttt fffffff t vvv  ttt vvvvvvvv
+        stock.merge(sku, quantity, Integer::sum);
+        VVVVV FFFFF vvv  vvvvvvvv  ttttttt  ttt
+        log.add(new Released(String.valueOf(sku), quantity));
+        VVV FFF kkk tttttttt VVVVVV FFFFFFF vvv   vvvvvvvv
+    }
+
+    static String describe(Event e) {
+    kkkkkk tttttt ffffffff ttttt v
+        return switch (e) {
+        kkkkkk kkkkkk
+            case Reserved r when r.quantity() > 100 -> "large reservation of " + r.sku();
+            kkkk tttttttt   kkkk V FFFFFFFF     nnn    sssssssssssssssssssssss   V FFF
+            case Reserved r -> "reservation of " + r.sku();
+            kkkk tttttttt      sssssssssssssssss   V FFF
+            case Released(String sku, int n) -> {
+            kkkk          tttttt      ttt
+                String what = n == 1 ? "one" : Integer.toString(n);
+                tttttt vvvv        n   sssss   VVVVVVV FFFFFFFF v
+                yield "release of " + what + " " + sku;
+                kkkkk sssssssssssss          sss
+            }
+        };
+    }
+
+    int total() {
+    ttt fffff
+        int sum = 0;
+        ttt vvv   n
+        outer:
+        kkkkk
+        for (K key : stock.keySet()) {
+        kkk  t       VVVVV FFFFFF
+            for (int i = 0; i < 3; i++) {
+            kkk  ttt v   n      n
+                if (key == null) {
+                kk         CCCC
+                    continue outer;
+                    kkkkkkkk
+                }
+            }
+            sum += stock.get(key);
+                   VVVVV FFF vvv
+        }
+        return sum;
+        kkkkkk
+    }
+
+    Map<Boolean, List<K>> partition(int threshold) {
+    ttt ttttttt  tttt t   fffffffff ttt vvvvvvvvv
+        Function<K, Boolean> low = k -> stock.get(k) < threshold;
+        tttttttt t  ttttttt  vvv        VVVVV FFF v
+        return stock.keySet().stream().collect(Collectors.partitioningBy(low::apply));
+        kkkkkk VVVVV FFFFFF   FFFFFF   FFFFFFF VVVVVVVVVV FFFFFFFFFFFFFF ttt  ttttt
+    }
+
+    String report() {
+    tttttt ffffff
+        String header = """
+        tttttt vvvvvv   sss
+            SKU\tQuantity
+sssssssssssssssssssssssss
+            ---\t--------
+sssssssssssssssssssssssss
+            """;
+sssssssssssssss
+        StringBuilder sb = new StringBuilder(header);
+        ttttttttttttt vv   kkk ttttttttttttt vvvvvv
+        for (Map.Entry<K, Integer> entry : stock.entrySet()) {
+        kkk  ttt ttttt t  ttttttt          VVVVV FFFFFFFF
+            sb.append(entry.getKey()).append(separator).append(entry.getValue()).append('\n');
+            VV FFFFFF VVVVV FFFFFF    FFFFFF vvvvvvvvv  FFFFFF VVVVV FFFFFFFF    FFFFFF
+        }
+        return sb.toString();
+        kkkkkk VV FFFFFFFF
+    }
+
+    void close() {
+    tttt fffff
+        try (var out = new java.io.StringWriter()) {
+        kkk  kkk       kkk tttt tt tttttttttttt
+            out.write(report());
+            VVV FFFFF FFFFFF
+        } catch (java.io.IOException | RuntimeException e) {
+          kkkkk  tttt tt ttttttttttt   tttttttttttttttt v
+            System.err.println("close failed: " + e.getMessage());
+                       FFFFFFF ssssssssssssssss   V FFFFFFFFFF
+        } finally {
+          kkkkkkk
+            closed = true;
+                     CCCC
+        }
+        assert closed : "still open";
+        kkkkkk          ssssssssssss
+        Object o = stock;
+        tttttt v
+        if (o instanceof Map<?, ?> m && !m.isEmpty()) {
+        kk    kkkkkkkkkk ttt             V FFFFFFF
+            int[] counts = new int[] {1, 2, 3};
+            ttt   vvvvvv   kkk ttt    n  n  n
+            System.out.println(counts.length + " " + this.getClass().getSimpleName());
+                       FFFFFFF                 sss   kkkk FFFFFFFF   FFFFFFFFFFFFF
+        }
+        do {
+        kk
+            separator = ';';
+        } while (separator != ';');
+          kkkkk
+        Object nothing = null;
+        tttttt vvvvvvv   CCCC
+    }
+}

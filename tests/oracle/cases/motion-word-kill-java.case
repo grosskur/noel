@@ -1,0 +1,6 @@
+# M-d in Java: $ is part of a word, _ ends one
+--- file A.java
+<point>foo_bar $baz qux%1 it's done
+--- mode java-ts-mode
+--- keys
+M-d M-d M-d
