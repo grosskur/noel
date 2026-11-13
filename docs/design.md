@@ -1112,7 +1112,7 @@ against tree-sitter 0.27 (§A).
 | SQL | `*.sql` | vendored `sql` | grammar's `queries/` | `indent-relative`, as sql-mode | none |
 | Protobuf | `*.proto` | `tree-sitter-proto` 0.6.0 | noel's own | generic, 2 | none |
 | Terraform/HCL | `*.tf`, `*.tfvars`, `*.hcl` | `tree-sitter-hcl` 1.1.0 | **none shipped**; vendor from Helix or write | generic, 2 | none built in |
-| Bazel/Starlark | `BUILD`, `BUILD.bazel`, `WORKSPACE`, `MODULE.bazel`, `*.bzl`, `*.bazel` | `tree-sitter-starlark` 1.3.0 | crate | Python-style cycling, 4 | none built in |
+| Bazel/Starlark | `BUILD`, `BUILD.bazel`, `WORKSPACE`, `MODULE.bazel`, `*.bzl`, `*.bazel`, `*.BUILD`, `*.star` | `tree-sitter-starlark` 1.3.0 | crate | Python-style cycling, 4 | none built in |
 | Shell | `*.sh`, `*.bash`, `.bashrc`, shebang | `tree-sitter-bash` 0.25.1 | noel's own | generic, 4 | none |
 | Makefile | `Makefile`, `*.mk`, `GNUmakefile` | `tree-sitter-make` 1.1.1 | crate | `TAB` inserts a tab in recipes | none |
 | Python | `*.py`, shebang | `tree-sitter-python` 0.25.0 | noel's own | Python-style cycling, 4 | none |

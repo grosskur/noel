@@ -316,6 +316,8 @@ pub static LANGUAGES: &[Language] = &[
         lang: Lang::Starlark,
         name: "starlark",
         mode_name: "Bazel",
+        // `*.star` is noel's: Starlark's own extension, outside Bazel,
+        // which neither Emacs nor the author's bazel-mode opens.
         files: &[
             "BUILD",
             "BUILD.bazel",
@@ -324,6 +326,8 @@ pub static LANGUAGES: &[Language] = &[
             "MODULE.bazel",
             "*.bzl",
             "*.bazel",
+            "*.BUILD",
+            "*.star",
         ],
         interpreters: &[],
         cookies: &["bazel", "starlark"],
@@ -749,6 +753,10 @@ mod tests {
     fn detection_follows_set_auto_mode() {
         assert_eq!(d("main.go", ""), Some(Lang::Go));
         assert_eq!(d("BUILD", ""), Some(Lang::Starlark));
+        assert_eq!(d("third_party/zlib.BUILD", ""), Some(Lang::Starlark));
+        // The oracle Emacs opens `*.star` in fundamental-mode, so no
+        // oracle case can check this.
+        assert_eq!(d("loop.star", ""), Some(Lang::Starlark));
         assert_eq!(d("x.tsx", ""), Some(Lang::Tsx));
         assert_eq!(d("main.tf", ""), Some(Lang::Terraform));
         assert_eq!(d("x.hcl", ""), Some(Lang::Hcl));
