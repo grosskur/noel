@@ -1,0 +1,508 @@
+==================
+An empty file
+==================
+
+---
+
+(document)
+
+==================
+Only comments
+==================
+
+# A comment.
+# Another.
+
+---
+
+(document
+  (comment)
+  (comment))
+
+==================
+Fields
+==================
+
+name: "x"
+count: 3;
+kind: FOO,
+inner { a: 1 }
+other: < b: 2 >
+
+---
+
+(document
+  (field
+    (scalar_field
+      (field_name
+        (identifier))
+      (scalar_value
+        (string
+          (double_string
+            (double_string_contents))))))
+  (field
+    (scalar_field
+      (field_name
+        (identifier))
+      (scalar_value
+        (number
+          (dec_int)))))
+  (field
+    (scalar_field
+      (field_name
+        (identifier))
+      (scalar_value
+        (identifier))))
+  (field
+    (message_field
+      (field_name
+        (identifier))
+      (message_value
+        (message
+          (field
+            (scalar_field
+              (field_name
+                (identifier))
+              (scalar_value
+                (number
+                  (dec_int)))))))))
+  (field
+    (message_field
+      (field_name
+        (identifier))
+      (message_value
+        (message
+          (field
+            (scalar_field
+              (field_name
+                (identifier))
+              (scalar_value
+                (number
+                  (dec_int))))))))))
+
+==================
+Lists
+==================
+
+nums: [1, -2, 0x1F, 017]
+names: ["a", 'b']
+kinds: [FOO, BAR]
+msgs: [{ a: 1 }, < b: 2 >]
+none: []
+
+---
+
+(document
+  (field
+    (scalar_field
+      (field_name
+        (identifier))
+      (scalar_list
+        (scalar_value
+          (number
+            (dec_int)))
+        (scalar_value
+          (number
+            (dec_int)))
+        (scalar_value
+          (number
+            (hex_int)))
+        (scalar_value
+          (number
+            (oct_int))))))
+  (field
+    (scalar_field
+      (field_name
+        (identifier))
+      (scalar_list
+        (scalar_value
+          (string
+            (double_string
+              (double_string_contents))))
+        (scalar_value
+          (string
+            (single_string
+              (single_string_contents)))))))
+  (field
+    (scalar_field
+      (field_name
+        (identifier))
+      (scalar_list
+        (scalar_value
+          (identifier))
+        (scalar_value
+          (identifier)))))
+  (field
+    (message_field
+      (field_name
+        (identifier))
+      (message_list
+        (message_value
+          (message
+            (field
+              (scalar_field
+                (field_name
+                  (identifier))
+                (scalar_value
+                  (number
+                    (dec_int)))))))
+        (message_value
+          (message
+            (field
+              (scalar_field
+                (field_name
+                  (identifier))
+                (scalar_value
+                  (number
+                    (dec_int))))))))))
+  (field
+    (message_field
+      (field_name
+        (identifier))
+      (message_list))))
+
+==================
+Extension and Any names
+==================
+
+[com.example.ext]: 1
+[com.example.msg] { a: 1 }
+any {
+  [type.googleapis.com/com.example.Thing] { a: 1 }
+}
+
+---
+
+(document
+  (field
+    (scalar_field
+      (field_name
+        (extension_name
+          (type_name
+            (identifier)
+            (identifier)
+            (identifier))))
+      (scalar_value
+        (number
+          (dec_int)))))
+  (field
+    (message_field
+      (field_name
+        (extension_name
+          (type_name
+            (identifier)
+            (identifier)
+            (identifier))))
+      (message_value
+        (message
+          (field
+            (scalar_field
+              (field_name
+                (identifier))
+              (scalar_value
+                (number
+                  (dec_int)))))))))
+  (field
+    (message_field
+      (field_name
+        (identifier))
+      (message_value
+        (message
+          (field
+            (message_field
+              (field_name
+                (any_name
+                  (domain
+                    (identifier)
+                    (identifier)
+                    (identifier))
+                  (type_name
+                    (identifier)
+                    (identifier)
+                    (identifier))))
+              (message_value
+                (message
+                  (field
+                    (scalar_field
+                      (field_name
+                        (identifier))
+                      (scalar_value
+                        (number
+                          (dec_int))))))))))))))
+
+==================
+Escapes
+==================
+
+a: "back\\slash"
+b: "\a\b\f\n\r\t\v\?\'\""
+c: "\0\12\345\x1\xfF"
+d: "\u00e9\U0001F600\U0010FFFF"
+
+---
+
+(document
+  (field
+    (scalar_field
+      (field_name
+        (identifier))
+      (scalar_value
+        (string
+          (double_string
+            (double_string_contents)
+            (string_escape)
+            (double_string_contents))))))
+  (field
+    (scalar_field
+      (field_name
+        (identifier))
+      (scalar_value
+        (string
+          (double_string
+            (string_escape)
+            (string_escape)
+            (string_escape)
+            (string_escape)
+            (string_escape)
+            (string_escape)
+            (string_escape)
+            (string_escape)
+            (string_escape)
+            (string_escape))))))
+  (field
+    (scalar_field
+      (field_name
+        (identifier))
+      (scalar_value
+        (string
+          (double_string
+            (string_escape)
+            (string_escape)
+            (string_escape)
+            (string_escape)
+            (string_escape))))))
+  (field
+    (scalar_field
+      (field_name
+        (identifier))
+      (scalar_value
+        (string
+          (double_string
+            (string_escape)
+            (string_escape)
+            (string_escape)))))))
+
+==================
+A string keeps its spaces and its number signs
+==================
+
+a: "p\n# q" # A comment.
+b: "x\n  y"
+c: '#' "#"
+
+---
+
+(document
+  (field
+    (scalar_field
+      (field_name
+        (identifier))
+      (scalar_value
+        (string
+          (double_string
+            (double_string_contents)
+            (string_escape)
+            (double_string_contents))))))
+  (comment)
+  (field
+    (scalar_field
+      (field_name
+        (identifier))
+      (scalar_value
+        (string
+          (double_string
+            (double_string_contents)
+            (string_escape)
+            (double_string_contents))))))
+  (field
+    (scalar_field
+      (field_name
+        (identifier))
+      (scalar_value
+        (string
+          (single_string
+            (single_string_contents)))
+        (string
+          (double_string
+            (double_string_contents)))))))
+
+==================
+Adjacent strings
+==================
+
+a: "one" 'two'
+   "three"
+
+---
+
+(document
+  (field
+    (scalar_field
+      (field_name
+        (identifier))
+      (scalar_value
+        (string
+          (double_string
+            (double_string_contents)))
+        (string
+          (single_string
+            (single_string_contents)))
+        (string
+          (double_string
+            (double_string_contents)))))))
+
+==================
+Floats
+==================
+
+a: 1.5
+b: 1.
+c: .5
+d: 1e5
+e: 1.5E-3
+f: 10f
+g: 1.5F
+h: 1043E-04f
+end: 6
+f: 7
+
+---
+
+(document
+  (field
+    (scalar_field
+      (field_name
+        (identifier))
+      (scalar_value
+        (number
+          (float)))))
+  (field
+    (scalar_field
+      (field_name
+        (identifier))
+      (scalar_value
+        (number
+          (float)))))
+  (field
+    (scalar_field
+      (field_name
+        (identifier))
+      (scalar_value
+        (number
+          (float)))))
+  (field
+    (scalar_field
+      (field_name
+        (identifier))
+      (scalar_value
+        (number
+          (float)))))
+  (field
+    (scalar_field
+      (field_name
+        (identifier))
+      (scalar_value
+        (number
+          (float)))))
+  (field
+    (scalar_field
+      (field_name
+        (identifier))
+      (scalar_value
+        (number
+          (float)))))
+  (field
+    (scalar_field
+      (field_name
+        (identifier))
+      (scalar_value
+        (number
+          (float)))))
+  (field
+    (scalar_field
+      (field_name
+        (identifier))
+      (scalar_value
+        (number
+          (float)))))
+  (field
+    (scalar_field
+      (field_name
+        (identifier))
+      (scalar_value
+        (number
+          (dec_int)))))
+  (field
+    (scalar_field
+      (field_name
+        (identifier))
+      (scalar_value
+        (number
+          (dec_int))))))
+
+==================
+Signs
+==================
+
+a: -1
+b: - 0x1F
+c: -1.5e3
+d: -inf
+e: - nan
+f: -017
+
+---
+
+(document
+  (field
+    (scalar_field
+      (field_name
+        (identifier))
+      (scalar_value
+        (number
+          (dec_int)))))
+  (field
+    (scalar_field
+      (field_name
+        (identifier))
+      (scalar_value
+        (number
+          (hex_int)))))
+  (field
+    (scalar_field
+      (field_name
+        (identifier))
+      (scalar_value
+        (number
+          (float)))))
+  (field
+    (scalar_field
+      (field_name
+        (identifier))
+      (scalar_value
+        (signed_identifier
+          (identifier)))))
+  (field
+    (scalar_field
+      (field_name
+        (identifier))
+      (scalar_value
+        (signed_identifier
+          (identifier)))))
+  (field
+    (scalar_field
+      (field_name
+        (identifier))
+      (scalar_value
+        (number
+          (oct_int))))))

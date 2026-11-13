@@ -1,0 +1,49 @@
+# Formatted in txtpbfmt's style: two spaces a level.
+# proto-file: example/fleet/v1/fleet.proto
+# proto-message: Fleet
+
+name: "west"
+revision: 42
+
+# The pools, largest first.
+pools {
+  name: "batch"
+  size: 120
+  labels: ["spot", "arm64"]
+  zones: [
+    "us-west1-a",
+    "us-west1-b"
+  ]
+  limits {
+    cpu: 3.5
+    memory_mb: 0x4000
+    burst { factor: 1.5e2 }
+  }
+  description:
+    "Runs the nightly jobs, "
+    "and whatever else fits."
+}
+pools <
+  name: "serving"
+  size: 24
+  drain: < timeout_s: 30 >
+>
+
+rollout: {
+  strategy: CANARY
+  steps: [
+    {
+      percent: 5
+      hold_s: 600
+    },
+    {
+      percent: 100
+    }
+  ]
+  [example.fleet.v1.audit] {
+    owner: "sre"
+    [type.googleapis.com/example.fleet.v1.Ticket] {
+      id: 1234
+    }
+  }
+}

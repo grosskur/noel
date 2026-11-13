@@ -49,7 +49,8 @@
     ("rust" "a.rs" rust-ts-mode-indent-offset)
     ("dockerfile" "Dockerfile" nil)
     ("gomod" "go.mod" go-ts-indent-offset)
-    ("just" "justfile" nil))
+    ("just" "justfile" nil)
+    ("textproto" "a.textproto" nil))
   "Each noel language's sample file name and its mode's offset variable.")
 
 (defconst config-diff--skip

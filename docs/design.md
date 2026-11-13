@@ -1094,9 +1094,9 @@ The table below lists each language with the file-name patterns that select
 it.
 
 Tier 1 is what the author's Emacs config sets up. Tier 2 covers Emacs built-in modes the author
-gets without configuration and is likely to use. Tier 3, Dockerfile and
-justfile, has no mode in the author's Emacs: noel adds them, following
-Emacs's conventions. Every grammar listed was compiled and test-parsed
+gets without configuration and is likely to use. Tier 3, Dockerfile,
+justfile and Protocol Buffers' text format, has no mode in the author's
+Emacs: noel adds them, following Emacs's conventions. Every grammar listed was compiled and test-parsed
 against tree-sitter 0.27 (§A).
 
 | Language | Files | Grammar crate | Highlight queries | Indent | Formatter |
@@ -1122,6 +1122,7 @@ against tree-sitter 0.27 (§A).
 | Diff | `*.diff`, `*.patch` | `tree-sitter-diff` 0.1.0 | crate | none | none |
 | Dockerfile | `Dockerfile`, `Containerfile`, either followed by `.*`, `*.dockerfile`, `*.Dockerfile` | vendored `dockerfile` | grammar's `queries/` | generic, 4 | none |
 | Justfile | `justfile`, `Justfile`, `.justfile`, `*.just`, shebang | vendored `just` | grammar's `queries/just/` | justfile (§15.5), 4 | none |
+| Protobuf text format | `*.textproto`, `*.txtpb`, `*.textpb`, `*.pbtxt` | vendored `textproto` | noel's own | generic, 2, spaces | none |
 | Text | everything else, `COMMIT_EDITMSG` | none | none | indent-relative | none |
 
 Notes:
@@ -1148,6 +1149,14 @@ Notes:
     expression, `COLLATE` and `AUTOINCREMENT` columns, SQLite triggers and
     `INSERT OR IGNORE`) and `ON CONFLICT` targets, checked against
     Postgres's parser and SQLite by `just sql-referee`.
+  - `textproto`: upstream publishes no crate, and the one on crates.io
+    is another project's copy with syntax of its own. noel parses an
+    empty file, `\\` and `\U0010FFFF` in strings, and floats with an
+    exponent or an `f` suffix (`1e5`, `1.5f`), all errors upstream, and
+    makes the brackets plain tokens, checked against the text format's
+    specification. No Emacs mode highlights the format, so the query
+    gives the faces json-ts-mode gives the same things; lines are
+    indented as txtpbfmt has them, a continued string a level in.
 - **Language detection order**, as the oracle Emacs's `set-auto-mode` has it:
   1. a `-*- mode: NAME -*-` cookie on the first line;
   2. a `#!` interpreter line (so `x.py` starting with `#!/bin/bash` is a
@@ -1158,7 +1167,7 @@ Notes:
   `TypeScript[TSX]`, `JavaScript`, `JSON`, `YAML`, `TOML`, `Bash`, `C/*`,
   `Protocol-Buffers`, `Bazel`) and, for tier 2, of Emacs's built-in ones
   (`GNUmakefile`, `Python`). Tier 3's are `Dockerfile`, as Emacs's
-  `dockerfile-ts-mode` has it, and `Just`.
+  `dockerfile-ts-mode` has it, `Just` and `Text-Proto`.
 
 ### 15.2 Queries
 
@@ -1409,7 +1418,8 @@ formatter-clean code, reindenting every line must change nothing.
 - **Words and symbols**: word characters are letters, digits, and the
   punctuation the Emacs mode's syntax table makes word constituents: `$`
   in Go, Rust, JSON, C and Protobuf; `$` and `%` in YAML, TOML, HCL,
-  Starlark, Diff, go.mod, Dockerfile and justfile; `%` in Makefiles; `$`,
+  Starlark, Diff, go.mod, Dockerfile, justfile and Protobuf's text
+  format; `%` in Makefiles; `$`,
   `%` and `'` in text; none in JavaScript/TypeScript, Python, shell and
   SQL. `M-f`/`M-b`/`M-d` move by words, so `M-f` stops inside `foo_bar`.
   Symbol characters are the word characters plus the symbol constituents

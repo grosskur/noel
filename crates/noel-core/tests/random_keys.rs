@@ -93,6 +93,10 @@ const FILES: &[(&str, &str)] = &[
         "SELECT a, b FROM t WHERE x = 1;\nCREATE TABLE t (a int);\n",
     ),
     ("a.diff", "--- a/x\n+++ b/x\n@@ -1,2 +1,2 @@\n-a\n+b\n c\n"),
+    (
+        "a.textproto",
+        "# c\nname: \"a\\n# b\"\npool <\n  size: 1.5f\n  tags: [A, -inf]\n>\n[x.y] { n: 0x1 }\n",
+    ),
     ("empty.txt", ""),
 ];
 

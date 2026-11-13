@@ -1,9 +1,10 @@
 # Vendored grammars
 
 Tree-sitter grammars that noel keeps its own copy of: grammars whose
-published crates are built for an older tree-sitter, and grammars noel has
-changed. `build.rs` compiles each directory's parser into the
-`noel-syntax` crate, and `src/grammars.rs` gives Rust its handle.
+published crates are built for an older tree-sitter, grammars with no
+crate, and grammars noel has changed. `build.rs` compiles each
+directory's parser into the `noel-syntax` crate, and `src/grammars.rs`
+gives Rust its handle.
 
 | Grammar | Upstream | Commit | noel's changes |
 |---|---|---|---|
@@ -11,6 +12,7 @@ changed. `build.rs` compiles each directory's parser into the
 | `gomod` | [camdencheek/tree-sitter-go-mod](https://github.com/camdencheek/tree-sitter-go-mod) | `2e88687` (2025-10-22) | `godebug`, the end of the file, empty blocks, highlight keywords |
 | `just` | [casey/tree-sitter-just](https://github.com/casey/tree-sitter-just) | `5685543` (2026-03-25) | none |
 | `sql` | [derekstride/tree-sitter-sql](https://github.com/derekstride/tree-sitter-sql) | `7b51ecd` (2025-10-01, `v0.3.11`) | `CHECK` expressions, `COLLATE` and `AUTOINCREMENT` columns, SQLite triggers and conflict clauses, `ON CONFLICT` targets |
+| `textproto` | [PorterAtGoogle/tree-sitter-textproto](https://github.com/PorterAtGoogle/tree-sitter-textproto) | `568471b` (2024-10-16) | empty files, plain bracket tokens, escapes, strings after an escape, floats with an exponent or a suffix |
 
 Each directory has:
 

@@ -27,6 +27,7 @@ pub enum Lang {
     Dockerfile,
     GoMod,
     Just,
+    TextProto,
 }
 
 /// How lines are indented (design §15.5).
@@ -558,6 +559,26 @@ pub static LANGUAGES: &[Language] = &[
         symbol_chars: "&*+-/<=>_|",
         defuns: &["recipe"],
     },
+    // Protocol Buffers' text format. No Emacs mode the author has edits
+    // it: the mode is noel's own, set up as protobuf-ts-mode is, but
+    // with spaces, as txtpbfmt indents.
+    Language {
+        lang: Lang::TextProto,
+        name: "textproto",
+        mode_name: "Text-Proto",
+        files: &["*.textproto", "*.txtpb", "*.textpb", "*.pbtxt"],
+        interpreters: &[],
+        cookies: &["textproto", "prototext"],
+        grammar: vendored!(TEXTPROTO),
+        comment_start: Some("# "),
+        comment_end: "",
+        indent: IndentStrategy::Generic,
+        indent_offset: 2,
+        tabs: Some(false),
+        electric: "\n",
+        symbol_chars: "&*+-/<=>_|",
+        defuns: &[],
+    },
 ];
 
 impl Lang {
@@ -723,6 +744,14 @@ mod tests {
         assert_eq!(
             d("tasks", "#!/usr/bin/env -S just --justfile"),
             Some(Lang::Just)
+        );
+        for name in ["a.textproto", "a.txtpb", "a.textpb", "a.pbtxt"] {
+            assert_eq!(d(name, ""), Some(Lang::TextProto), "{name}");
+        }
+        assert_eq!(d("a.proto", ""), Some(Lang::Proto));
+        assert_eq!(
+            d("config", "# -*- mode: textproto -*-"),
+            Some(Lang::TextProto)
         );
     }
 }

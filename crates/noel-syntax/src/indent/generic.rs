@@ -197,8 +197,33 @@ static DOCKERFILE: Nesting = Nesting {
     openers: &[],
 };
 
+/// Protocol Buffers' text format: a message may be in angle brackets,
+/// and a value on a line after its field's name, or a string that
+/// continues one, is a level in, as txtpbfmt has them.
+static TEXTPROTO: Nesting = Nesting {
+    open: &[("message_value", "<")],
+    close: &[("message_value", ">")],
+    owned: &[],
+    align: &[],
+    either: &[],
+    // A value's strings among them: each lines up with the first.
+    lists: &[
+        "document",
+        "message",
+        "message_list",
+        "scalar_list",
+        "scalar_value",
+    ],
+    keep: &[],
+    continuation: Continuation::Innermost(1),
+    backslash: false,
+    comma: false,
+    openers: &[],
+};
+
 pub(crate) fn nesting_for(lang: Lang) -> &'static Nesting {
     match lang {
+        Lang::TextProto => &TEXTPROTO,
         Lang::Dockerfile => &DOCKERFILE,
         Lang::Bash => &BASH,
         Lang::Hcl | Lang::Terraform => &HCL,

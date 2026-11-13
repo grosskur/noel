@@ -1,0 +1,70 @@
+---
+source: crates/noel-syntax/tests/highlight.rs
+expression: "render(\"fleet.textproto\", Lang::TextProto)"
+---
+legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face B=bracket-face x=comment-delimiter-face D=delimiter-face m=doc-markup-face F=function-call-face M=misc-punctuation-face N=negation-char-face o=operator-face y=property-name-face Y=property-use-face P=punctuation-face V=variable-use-face w=warning-face
+# proto-file: example/fleet/v1/fleet.proto
+cccccccccccccccccccccccccccccccccccccccccc
+# proto-message: Fleet
+cccccccccccccccccccccc
+
+name: "west"
+YYYYD ssssss
+revision: 42
+YYYYYYYYD nn
+enabled: true
+YYYYYYYD CCCC
+
+# The pools, largest first.
+ccccccccccccccccccccccccccc
+pools {
+YYYYY B
+  name: "batch"
+  YYYYD sssssss
+  size: 120
+  YYYYD nnn
+  labels: ["spot", 'arm64']
+  YYYYYYD BssssssD sssssssB
+  limits {
+  YYYYYY B
+    cpu: 3.5
+    YYYD nnn
+    memory_mb: 0x4000
+    YYYYYYYYYD nnnnnn
+    burst: -1.5e2f
+    YYYYYD nnnnnnn
+    floor: -inf
+    YYYYYD CCCC
+  }
+  B
+  description:
+  YYYYYYYYYYYD
+    "Runs the nightly jobs,\n"
+    sssssssssssssssssssssssees
+    "and \"whatever\" else fits: \u00e9 # not a comment"
+    ssssseesssssssseesssssssssssseeeeeesssssssssssssssss
+}
+B
+pools <
+YYYYY B
+  name: "serving"; size: 24,
+  YYYYD sssssssssD YYYYD nnD
+  drain: < timeout_s: 30 >  # Seconds.
+  YYYYYD B YYYYYYYYYD nn B  cccccccccc
+>
+B
+
+rollout: {
+YYYYYYYD B
+  strategy: CANARY
+  YYYYYYYYD CCCCCC
+  [example.fleet.v1.audit] {
+  BYYYYYYYYYYYYYYYYYYYYYYB B
+    owner: "sre"
+    YYYYYD sssss
+    [type.googleapis.com/example.fleet.v1.Ticket] { id: 1234 }
+    B                    tttttttttttttttttttttttB B YYD nnnn B
+  }
+  B
+}
+B

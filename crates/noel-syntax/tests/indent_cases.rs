@@ -412,4 +412,24 @@ fn vendored_languages() {
         indent(Lang::Dockerfile, "RUN <<EOF\n  keep\n@  this\nEOF\n"),
         Indentation::Keep
     );
+    // Protocol Buffers' text format: a message's fields and a list's
+    // items are a level in, whichever brackets the message has.
+    col(Lang::TextProto, "a {\n@\n}\n", 2);
+    col(Lang::TextProto, "a {\n  b: 1\n@c: 2\n}\n", 2);
+    col(Lang::TextProto, "a {\n  b {\n@c: 2\n  }\n}\n", 4);
+    col(Lang::TextProto, "a {\n  b: 1\n@  }\n", 0);
+    col(Lang::TextProto, "a <\n@b: 1\n>\n", 2);
+    col(Lang::TextProto, "a <\n  b: 1\n@  >\n", 0);
+    col(Lang::TextProto, "a: [\n@1,\n  2\n]\n", 2);
+    col(Lang::TextProto, "a: [\n  1\n@  ]\n", 0);
+    col(Lang::TextProto, "a: [\n  {\n@b: 1\n  }\n]\n", 4);
+    col(Lang::TextProto, "a { b: 1 }\n@  c: 2\n", 0);
+    // Before the message is closed, and on a blank line after a field.
+    col(Lang::TextProto, "a {\n  b {\n@", 4);
+    col(Lang::TextProto, "a {\n  b: 1\n@\n", 2);
+    // A string that continues the one before it.
+    col(Lang::TextProto, "a {\n  b: \"x\"\n@\"y\"\n}\n", 4);
+    col(Lang::TextProto, "a {\n  b:\n@\"x\"\n}\n", 4);
+    col(Lang::TextProto, "a {\n  b:\n    \"x\"\n@\"y\"\n}\n", 4);
+    col(Lang::TextProto, "a {\n  b: \"x\"\n    \"y\"\n@c: 1\n}\n", 2);
 }

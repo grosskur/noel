@@ -50,7 +50,9 @@ const MAX_NAME: usize = 60;
 pub fn uses_tree(lang: Option<Lang>) -> bool {
     !matches!(
         lang,
-        None | Some(Lang::Make | Lang::Diff | Lang::Hcl | Lang::GoMod | Lang::Just)
+        None | Some(
+            Lang::Make | Lang::Diff | Lang::Hcl | Lang::GoMod | Lang::Just | Lang::TextProto
+        )
     )
 }
 
