@@ -1,0 +1,11 @@
+# M-q in CMake code reindents the function around point
+--- file CMakeLists.txt
+function(f)
+<point>set(X 1)
+      if(A)
+message(a)
+  endif()
+endfunction()
+--- mode cmake-ts-mode
+--- keys
+M-q

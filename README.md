@@ -11,8 +11,8 @@ functions and configuration is TOML.
 It adds tree-sitter highlighting, indentation and structural motion for Go,
 TypeScript, JavaScript, Rust, Python, C, Java, Zig, SQL, shell, YAML, JSON,
 TOML, Terraform/HCL, Bazel/Starlark, Protobuf and its text format, Makefiles,
-Markdown, Dockerfiles, justfiles, `go.mod`, diffs and tree-sitter's own
-queries, plus format-on-save, `M-x compile` with error navigation, and shell
+CMake, Markdown, Dockerfiles, justfiles, `go.mod`, diffs and tree-sitter's
+own queries, plus format-on-save, `M-x compile` with error navigation, and shell
 commands. Grammars and queries are compiled into one binary. It talks to
 language servers as Emacs's eglot does: `M-x eglot` or `eglot-ensure = true`
 in a language's config, then `M-.` and `M-?`, flymake's diagnostics,

@@ -1,0 +1,6 @@
+# M-d in CMake: _ and $ end a word, and % is part of one
+--- file CMakeLists.txt
+<point>foo_bar $baz qux%1 it's done
+--- mode cmake-ts-mode
+--- keys
+M-d M-d M-d M-d

@@ -1,0 +1,7 @@
+# TAB on a CMake command outside any block leaves it, and point, where
+# they are, as cmake-ts-mode has no rule for the line
+--- file CMakeLists.txt
+<point>      set(X 1)
+--- mode cmake-ts-mode
+--- keys
+TAB

@@ -1,0 +1,19 @@
+{
+  "buffer": "CMakeLists.txt",
+  "text": "if(A)\n  set(X 1)\n  set(Y \"#2\")\nendif()",
+  "point": 1,
+  "mark": 39,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "CMakeLists.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "CMakeLists.txt": "if(A)\n  # set(X 1)\n  #set(Y \"#2\")\nendif()"
+  },
+  "minibuffer": null
+}

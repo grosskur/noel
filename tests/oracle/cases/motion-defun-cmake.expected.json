@@ -1,0 +1,19 @@
+{
+  "buffer": "CMakeLists.txt",
+  "text": "function(f)\n  set(X 1)\nendfunction()\n\nif(A)\n  macro(g)\n    set(Y 2)\n  endmacro()\nendif()\n",
+  "point": 45,
+  "mark": 82,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "CMakeLists.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "CMakeLists.txt": "function(f)\n  set(X 1)\nendfunction()\n\nif(A)\n  macro(g)\n    set(Y 2)\n  endmacro()\nendif()\n"
+  },
+  "minibuffer": null
+}

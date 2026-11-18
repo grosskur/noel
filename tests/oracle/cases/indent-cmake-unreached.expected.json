@@ -1,0 +1,19 @@
+{
+  "buffer": "CMakeLists.txt",
+  "text": "   project(demo)\n      # outside\nwhile(n LESS 3)\n        # starts a while\n  math(EXPR n \"${n} + 1\")\nendwhile()\nmacro(note)\n      # starts a macro\n  list(APPEND NOTES\n          -D${x}\n    plain\n    \"two\n       lines\")\nendmacro()\n",
+  "point": 1,
+  "mark": 229,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "CMakeLists.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "CMakeLists.txt": "   project(demo)\n      # outside\nwhile(n LESS 3)\n        # starts a while\nmath(EXPR n \"${n} + 1\")\nendwhile()\nmacro(note)\n      # starts a macro\nlist(APPEND NOTES\n          -D${x}\n     plain\n\"two\n       lines\")\nendmacro()\n"
+  },
+  "minibuffer": null
+}

@@ -112,6 +112,11 @@ const FILES: &[(&str, &str)] = &[
          if (x == ')') return error.No;\n    return switch (x) {\n        0 => s.len,\n        else => g(.{ .a = x }) orelse\n            1,\n    };\n}\n\n\
          test \"t\" {}\n",
     ),
+    (
+        "CMakeLists.txt",
+        "# c\n#[[ b\n]]\nproject(p)\nif(A AND (B OR C))\n  set(S a.c \"b ${X}\\n(\" [[r )]] -D${Y})\nelse()\n  \
+         foreach(f IN LISTS S)\n  endforeach()\nendif()\nfunction(f a)\n  g(\n    ${a}\n  )\nendfunction()\n",
+    ),
     ("empty.txt", ""),
 ];
 

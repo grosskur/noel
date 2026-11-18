@@ -1,0 +1,10 @@
+# M-q in CMake comments
+--- file CMakeLists.txt
+if(A)
+  # Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor
+  # incididunt <point>ut labore.
+  set(X 1)
+endif()
+--- mode cmake-ts-mode
+--- keys
+M-q

@@ -15,9 +15,12 @@
 //! - recipe tabs for Makefiles (`make`);
 //! - recipes that keep their lines' indentation for justfiles (`just`);
 //! - `zig fmt`'s scopes for Zig (`zig`), counted as its renderer counts
-//!   them.
+//!   them;
+//! - cmake-ts-mode's reach for CMake (`cmake`): a rule table, and the
+//!   lines no rule of its reaches left alone.
 
 mod c;
+mod cmake;
 mod cycle;
 mod generic;
 mod go;
@@ -102,6 +105,7 @@ pub fn indent_line(
             Lang::Json => rules::indent(&cx, &json::TABLE),
             Lang::C => rules::indent(&cx, &c::TABLE),
             Lang::Java => rules::indent(&cx, &java::TABLE),
+            Lang::Cmake => cmake::indent(&cx),
             Lang::Query => query::indent(&cx),
             Lang::Zig => zig::indent(&cx),
             _ => generic::indent(&cx, generic::nesting_for(lang)),

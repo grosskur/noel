@@ -1,0 +1,26 @@
+# C-M-\ indents CMake as cmake-ts-mode does: a block's commands and a
+# command's arguments a level in, and what closes them out again
+--- file CMakeLists.txt
+project(demo)
+if(WIN32 AND
+NOT MSVC)
+# first
+set(SOURCES
+a.c
+"b.c"
+)
+elseif(APPLE)
+set(X ON)
+else()
+foreach(f IN LISTS SOURCES)
+message(STATUS
+"${f}")
+endforeach()
+endif()
+function(add_tool name)
+add_executable(${name}
+tools/${name}.c)
+endfunction()
+--- mode cmake-ts-mode
+--- keys
+C-x h C-M-\

@@ -1,0 +1,22 @@
+# C-M-\ in CMake leaves the lines cmake-ts-mode's rules don't reach where
+# they are: commands outside any block, a comment that starts a while or
+# a macro, an argument with text before a variable, and the lines of a
+# string
+--- file CMakeLists.txt
+   project(demo)
+      # outside
+while(n LESS 3)
+        # starts a while
+math(EXPR n "${n} + 1")
+endwhile()
+macro(note)
+      # starts a macro
+list(APPEND NOTES
+          -D${x}
+     plain
+"two
+       lines")
+endmacro()
+--- mode cmake-ts-mode
+--- keys
+C-x h C-M-\

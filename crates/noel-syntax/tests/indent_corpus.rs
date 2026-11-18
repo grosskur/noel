@@ -354,6 +354,7 @@ fn guess_offset(lang: Lang) -> bool {
             | Lang::JavaScript
             | Lang::Make
             | Lang::Zig
+            | Lang::Cmake
     )
 }
 

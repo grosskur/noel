@@ -1,0 +1,14 @@
+# C-M-a and C-M-e in CMake go by functions and macros
+--- file CMakeLists.txt
+function(f)
+  set(X 1)
+endfunction()
+
+if(A)
+  macro(g)
+    set(Y <point>2)
+  endmacro()
+endif()
+--- mode cmake-ts-mode
+--- keys
+C-M-a C-M-a C-M-e C-M-e C-M-h

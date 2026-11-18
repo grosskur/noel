@@ -1120,6 +1120,7 @@ against tree-sitter 0.27 (§A).
 | TOML | `*.toml` | `tree-sitter-toml-ng` 0.7.0 | noel's own | generic, 2 | none |
 | C | `*.c`, `*.h` | `tree-sitter-c` 0.24.2 | noel's own | rules (GNU style), 2 | none |
 | Java | `*.java` | `tree-sitter-java` 0.23.5 | noel's own | rules, as java-ts-mode, 4 | none |
+| CMake | `CMakeLists.txt`, `*.cmake` | `tree-sitter-cmake` 0.7.6 | noel's own | rules, as cmake-ts-mode, 2 | none |
 | JavaScript | `*.js`, `*.mjs`, `*.cjs` | `tree-sitter-javascript` 0.25.0 | noel's own | rules (shared with TypeScript), 4 | none |
 | Diff | `*.diff`, `*.patch` | `tree-sitter-diff` 0.1.0 | crate | none | none |
 | Dockerfile | `Dockerfile`, `Containerfile`, either followed by `.*`, `*.dockerfile`, `*.Dockerfile` | vendored `dockerfile` | grammar's `queries/` | generic, 4 | none |
@@ -1178,6 +1179,27 @@ Notes:
   level in from its opening bracket, wherever on the line that is, and
   what a group holds lines up with its first pattern, a column in. A
   comment starts with `;;`, and `;` is one too.
+- **CMake** is cmake-ts-mode's, which treesit-auto picks, on the
+  grammar's current release rather than the 0.5.0 the mode was tested
+  with. Some of what the mode sets up doesn't reach that grammar, and
+  noel follows what the oracle shows with it:
+  - No face for a condition's operators (`AND`, `STREQUAL`), a
+    `foreach`'s keywords (`IN LISTS`), or `block` and `endblock`.
+  - Its indentation rules reach a block's commands, a command's
+    arguments on lines of their own, and what closes them. A line they
+    don't reach is left alone, and point with it: a command outside any
+    block, a comment that starts a `while`, a `macro` or a `block`, and
+    an argument with text before a variable or an escape
+    (`-DX=${x}`), for which treesit finds no node that starts the line.
+  - It names no lists or sexps, so sexp, list and paren motion is the
+    character scan's, with `$` an expression prefix; defuns are
+    functions and macros, treesit's.
+
+  Reindenting the 71 CMake files of llama.cpp, speedb and five more
+  checkouts, as they are, with their indentation taken out and with
+  each line three columns further in, gives `indent-region`'s output
+  in cmake-ts-mode on each of the 18,450 lines, and a blank line
+  opened after each of the files' 6,149 lines gets its column.
 - **Zig** has no mode in Emacs, nor a package in the author's, so the
   mode is noel's own, set up as rust-ts-mode is: its faces for the same
   things, treesit's motion over what brackets enclose, defuns that are
@@ -1198,7 +1220,7 @@ Notes:
 - **Mode names** in the mode line are those of the author's Emacs modes,
   the tree-sitter ones among them (`Go`, `Go Mod`, `Rust`, `TypeScript`,
   `TypeScript[TSX]`, `JavaScript`, `JSON`, `YAML`, `TOML`, `Bash`, `C/*`,
-  `Java`, `Protocol-Buffers`, `Bazel`) and, for tier 2, of Emacs's
+  `Java`, `CMake`, `Protocol-Buffers`, `Bazel`) and, for tier 2, of Emacs's
   built-in ones (`GNUmakefile`, `Python`). Tier 3's are `Dockerfile`, as
   Emacs's `dockerfile-ts-mode` has it, `Just`, `Text-Proto`,
   `TS-Query` and `Zig`.
@@ -1288,8 +1310,8 @@ Initial table, aiming to look like the author's current Emacs:
 | `error` (ERROR nodes) | none (no squiggles in v1) |
 
 **Languages whose Emacs mode is a tree-sitter one** (JSON, Rust, Go,
-TypeScript, TSX, JavaScript, YAML, TOML, shell, go.mod, Protobuf, C, Java
-and Python, and Markdown below) have a query of noel's own, written against the
+TypeScript, TSX, JavaScript, YAML, TOML, shell, go.mod, Protobuf, C, Java,
+CMake and Python, and Markdown below) have a query of noel's own, written against the
 grammar's node types to give the faces the oracle shows, and their
 captures name a rank and a face, `@r1.font-lock-keyword-face`, rather
 than the table's names. A character shows the face of the lowest rank over
@@ -1380,7 +1402,7 @@ description after their language.
 `RET` inserts a newline and indents the new line (`electric-indent-mode`).
 Where the Emacs mode's indentation function can reindent (go-mode and
 its go-dot-mod-mode, rust-mode, js-mode, typescript-mode, json-ts-mode,
-sh-mode, hcl-mode and terraform-mode), `RET` first reindents the line it
+cmake-ts-mode, sh-mode, hcl-mode and terraform-mode), `RET` first reindents the line it
 ends; python-mode and CC Mode set `electric-indent-inhibit`, and the
 others use `indent-relative`, so they don't. `C-j` inserts a newline without
 indenting. Typing one of the language's electric characters reindents the
@@ -1422,7 +1444,9 @@ Indentation strategies, per language:
    written for noel from each grammar's node types, not translated from
    Emacs (§4), and tuned until the round-trip tests (§24.6) pass. Java's
    has java-ts-mode's rules, checked against it line by line, as Java
-   has no formatter here (§15.1). Where
+   has no formatter here (§15.1), and so is CMake's against
+   cmake-ts-mode, whose table leaves the lines no rule reaches alone.
+   Where
    the formatters and the Emacs modes disagree on the shape of the code,
    the formatters win; offsets are the modes' (JavaScript's
    `js-indent-level` of 4), which a config can change.
@@ -1488,7 +1512,7 @@ formatter-clean code, reindenting every line must change nothing.
   punctuation the Emacs mode's syntax table makes word constituents: `$`
   in Go, Rust, JSON, C, Java and Protobuf; `$` and `%` in YAML, TOML, HCL,
   Starlark, Diff, go.mod, Dockerfile, justfile and Protobuf's text
-  format; `%` in Makefiles; `$`,
+  format; `%` in Makefiles and CMake; `$`,
   `%` and `'` in text; none in JavaScript/TypeScript, Python, shell,
   SQL, tree-sitter's queries and Zig. `M-f`/`M-b`/`M-d` move by words, so `M-f` stops inside `foo_bar`.
   Symbol characters are the word characters plus the symbol constituents
@@ -1506,7 +1530,8 @@ formatter-clean code, reindenting every line must change nothing.
   `impl_item`, and so on).
 - **In tree-sitter modes** (JSON, Rust, Go, TypeScript, TSX, JavaScript,
   YAML, whose `C-M-f` alone still scans characters, TOML, shell, C, Java
-  and Python, and Zig, noel's own), sexps and defuns move as
+  and Python, CMake, whose defuns alone are treesit's, and Zig, noel's
+  own), sexps and defuns move as
   treesit's commands do (`crates/noel-syntax/src/structure/treesit.rs`):
   - Each language names the node kinds that are its lists and defuns,
     noel's own kinds, checked against the oracle's recordings.
@@ -1535,6 +1560,8 @@ formatter-clean code, reindenting every line must change nothing.
     syntax, so Emacs takes a bracket or `//` in one for code; noel
     doesn't. rust-ts-mode starts a raw string at its quote, so `r` is a
     symbol of its own; noel moves over `r"..."` as one string.
+    cmake-ts-mode's has no bracket arguments or bracket comments, so
+    Emacs takes `[[a b]]` for two lists; noel takes it for one string.
 - **Comments**:
   - `M-;` (`comment-dwim`) comments or uncomments an active region;
     otherwise it jumps to the line's comment, or inserts one at
@@ -2322,6 +2349,7 @@ for one.
 | JSON | `vscode-json-language-server --stdio`, `vscode-json-languageserver --stdio`, `json-languageserver --stdio` |
 | Shell | `bash-language-server start` |
 | C | `clangd`, `ccls` |
+| CMake | `neocmakelsp stdio`, `cmake-language-server` |
 | Java | `jdtls`, `java-language-server` |
 | YAML | `yaml-language-server --stdio` |
 | TOML | `tombi lsp` |

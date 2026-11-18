@@ -1,0 +1,7 @@
+# C-M-f in CMake: ${var} is one sexp with its $, a quoted argument is a
+# string, and a command's arguments are a list
+--- file CMakeLists.txt
+<point>set(X ${A_B} "a (b" c-d)
+--- mode cmake-ts-mode
+--- keys
+C-M-f C-M-f C-M-b C-M-d C-M-f C-M-f C-M-f

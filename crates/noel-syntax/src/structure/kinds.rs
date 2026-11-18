@@ -87,6 +87,15 @@ impl Kinds {
                 if lang == Lang::Zig && matches!(name, "character" | "multiline_string") {
                     f |= STRING;
                 }
+                // CMake's quoted and bracket arguments, and its bracket
+                // comments.
+                if lang == Lang::Cmake {
+                    match name {
+                        "quoted_argument" | "bracket_argument" => f |= STRING,
+                        "bracket_comment" => f |= COMMENT,
+                        _ => {}
+                    }
+                }
                 for (list, flag) in [
                     (STRINGS, STRING),
                     (COMMENTS, COMMENT),

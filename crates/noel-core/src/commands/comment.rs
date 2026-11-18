@@ -140,7 +140,7 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
     }
     let quotes = match lang {
         Go | JavaScript | TypeScript | Tsx => "\"'`",
-        Rust | C | Proto | Json | Hcl | Terraform | Toml | Make | Query => "\"",
+        Rust | C | Proto | Json | Hcl | Terraform | Toml | Make | Query | Cmake => "\"",
         _ => "\"'",
     };
     Some(Syntax {

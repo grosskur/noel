@@ -56,9 +56,9 @@ impl Table {
             symbols: lang.map_or("_", |l| l.info().symbol_chars),
             // sh-mode gives `$` expression-prefix syntax, so `$x` and
             // `$(cmd)` are one sexp, and java-ts-mode `@`, so an
-            // annotation is.
+            // annotation is; cmake-ts-mode `$` too, for `${var}`.
             prefixes: match lang {
-                Some(Lang::Bash) => "$",
+                Some(Lang::Bash | Lang::Cmake) => "$",
                 Some(Lang::Java) => "@",
                 _ => "",
             },

@@ -586,3 +586,56 @@ fn zig_lines() {
     col(".{\n    .dependencies = .{\n%\n    },\n}\n", 8);
     col(".{\n    .name = .x,\n%}\n", 0);
 }
+
+/// CMake, each column as the oracle Emacs's cmake-ts-mode gives it, and
+/// `Keep` where its rules don't reach the line.
+#[test]
+fn cmake_lines() {
+    let keep = |src: &str| assert_eq!(indent(Lang::Cmake, src), Indentation::Keep, "{src}");
+    // A block's commands, blank lines and comments are a level in.
+    col(Lang::Cmake, "if(A)\n@set(X 1)\nendif()\n", 2);
+    col(Lang::Cmake, "if(A)\n@\nendif()\n", 2);
+    col(Lang::Cmake, "if(A)\n  set(X 1)\n@# c\nendif()\n", 2);
+    col(
+        Lang::Cmake,
+        "if(A)\n  if(B)\n@set(X 1)\n  endif()\nendif()\n",
+        4,
+    );
+    // What ends a block, or starts its next part, lines up with it.
+    col(Lang::Cmake, "if(A)\n  set(X 1)\n@  else()\nendif()\n", 0);
+    col(Lang::Cmake, "if(A)\n  if(B)\n@endif()\nendif()\n", 2);
+    col(Lang::Cmake, "foreach(f a)\n@  endforeach()\n", 0);
+    // A command's arguments on lines of their own, a comment among
+    // them, and the parenthesis that closes them.
+    col(Lang::Cmake, "set(X\n@a.c\n)\n", 2);
+    col(Lang::Cmake, "if(A)\n  set(X\n@a.c)\nendif()\n", 4);
+    col(Lang::Cmake, "set(X\n  a.c\n@# c\n)\n", 2);
+    col(Lang::Cmake, "set(X\n  a.c\n@  )\n", 0);
+    col(Lang::Cmake, "if(A AND\n@B)\nendif()\n", 2);
+    col(Lang::Cmake, "set(X\n@\n)\n", 2);
+    // Before the parenthesis is closed, the brackets decide.
+    col(Lang::Cmake, "if(A)\n  set(X\n@", 4);
+    // A comment that starts an if, a foreach or a function is a level
+    // in, and so is a blank line before it.
+    col(Lang::Cmake, "if(A)\n@# c\n  set(X 1)\nendif()\n", 2);
+    col(Lang::Cmake, "function(f)\n@# c\nendfunction()\n", 2);
+    col(Lang::Cmake, "if(A)\n@\n  # c\nendif()\n", 2);
+    // cmake-ts-mode's rules don't reach one that starts a while, a
+    // macro or a block,
+    keep("while(A)\n@      # c\n  set(X 1)\nendwhile()\n");
+    keep("macro(m)\n@# c\nendmacro()\n");
+    keep("block()\n@    # c\nendblock()\n");
+    // nor a command, a comment or a blank line outside any block,
+    keep("@   set(X 1)\n");
+    keep("set(X 1)\n@   # c\n");
+    keep("set(X 1)\n@\n");
+    // nor an argument with text before a variable or an escape,
+    keep("set(X\n@      -D${Y}\n)\n");
+    keep("set(X\n@a\\;b\n)\n");
+    col(Lang::Cmake, "set(X\n@${Y}\n)\n", 2);
+    // and the lines of a quoted or bracket argument, and of a bracket
+    // comment, are their text.
+    keep("set(X \"a\n@      b\")\n");
+    keep("set(X [[a\n@b]])\n");
+    keep("#[[ a\n@      b ]]\n");
+}

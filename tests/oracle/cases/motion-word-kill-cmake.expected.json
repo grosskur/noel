@@ -1,0 +1,21 @@
+{
+  "buffer": "CMakeLists.txt",
+  "text": " it's done\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "foo_bar $baz qux%1"
+  ],
+  "message": null,
+  "buffers": [
+    "CMakeLists.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "CMakeLists.txt": "foo_bar $baz qux%1 it's done\n"
+  },
+  "minibuffer": null
+}

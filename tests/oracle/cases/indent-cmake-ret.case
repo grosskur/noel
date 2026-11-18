@@ -1,0 +1,9 @@
+# RET in CMake indents the new line: a level in after if(), in line
+# with the command after an argument list closes, and TAB brings endif()
+# back out
+--- file CMakeLists.txt
+if(A)<point>
+endif()
+--- mode cmake-ts-mode
+--- keys
+RET set(X RET 1) RET if(B) RET endif() TAB

@@ -1,0 +1,19 @@
+{
+  "buffer": "CMakeLists.txt",
+  "text": "project(demo)\nif(WIN32 AND\n  NOT MSVC)\n  # first\n  set(SOURCES\n    a.c\n    \"b.c\"\n  )\nelseif(APPLE)\n  set(X ON)\nelse()\n  foreach(f IN LISTS SOURCES)\n    message(STATUS\n      \"${f}\")\n  endforeach()\nendif()\nfunction(add_tool name)\n  add_executable(${name}\ntools/${name}.c)\nendfunction()\n",
+  "point": 1,
+  "mark": 285,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "CMakeLists.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "CMakeLists.txt": "project(demo)\nif(WIN32 AND\nNOT MSVC)\n# first\nset(SOURCES\na.c\n\"b.c\"\n)\nelseif(APPLE)\nset(X ON)\nelse()\nforeach(f IN LISTS SOURCES)\nmessage(STATUS\n\"${f}\")\nendforeach()\nendif()\nfunction(add_tool name)\nadd_executable(${name}\ntools/${name}.c)\nendfunction()\n"
+  },
+  "minibuffer": null
+}

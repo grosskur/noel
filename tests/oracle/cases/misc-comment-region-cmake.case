@@ -1,0 +1,9 @@
+# M-x comment-region in CMake comments each line with #
+--- file CMakeLists.txt
+if(A)
+  set(X 1)
+  set(Y "#2")
+endif()<eof>
+--- mode cmake-ts-mode
+--- keys
+C-n C-SPC C-n C-n M-x comment-region RET

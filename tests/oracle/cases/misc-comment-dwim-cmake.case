@@ -1,0 +1,8 @@
+# M-; in CMake uses #
+--- file CMakeLists.txt
+if(A)
+  <point>set(X 1)
+endif()
+--- mode cmake-ts-mode
+--- keys
+M-;

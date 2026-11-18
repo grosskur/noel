@@ -1,0 +1,8 @@
+# M-q in CMake code outside a function or macro
+--- file CMakeLists.txt
+if(A)
+<point>set(X 1)
+endif()
+--- mode cmake-ts-mode
+--- keys
+M-q

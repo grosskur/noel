@@ -128,6 +128,14 @@ final class Worker implements Runnable {
 }
 ```
 
+```cmake
+# Builds the worker.
+if(NOT TARGET worker)
+  add_executable(worker main.c "${GEN_DIR}/jobs.c")
+  set(WORKER_LIMIT 32 CACHE STRING "jobs at once\n")
+endif()
+```
+
 A block with no language, and one Emacs has no mode for, stay plain:
 
 ```

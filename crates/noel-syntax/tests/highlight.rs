@@ -21,6 +21,7 @@ const SAMPLES: &[(&str, Lang)] = &[
     ("build.sh", Lang::Bash),
     ("shapes.c", Lang::C),
     ("Inventory.java", Lang::Java),
+    ("CMakeLists.txt", Lang::Cmake),
     ("points.py", Lang::Python),
     ("ring.rs", Lang::Rust),
     ("deploy.yaml", Lang::Yaml),
@@ -44,6 +45,7 @@ const FLOORS: &[(&str, f64)] = &[
     ("build.sh", 100.0),
     ("shapes.c", 100.0),
     ("Inventory.java", 100.0),
+    ("CMakeLists.txt", 100.0),
     ("points.py", 100.0),
     ("ring.rs", 100.0),
     ("deploy.yaml", 100.0),
@@ -372,6 +374,7 @@ snapshot!(toml, "app.toml", Lang::Toml);
 snapshot!(bash, "build.sh", Lang::Bash);
 snapshot!(c, "shapes.c", Lang::C);
 snapshot!(java, "Inventory.java", Lang::Java);
+snapshot!(cmake, "CMakeLists.txt", Lang::Cmake);
 snapshot!(python, "points.py", Lang::Python);
 snapshot!(rust, "ring.rs", Lang::Rust);
 snapshot!(yaml, "deploy.yaml", Lang::Yaml);

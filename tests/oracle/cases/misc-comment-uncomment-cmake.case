@@ -1,0 +1,10 @@
+# M-x uncomment-region in CMake takes out # comments, and leaves a # in
+# a string
+--- file CMakeLists.txt
+if(A)
+  # set(X 1)
+  #set(Y "#2")
+endif()<eof>
+--- mode cmake-ts-mode
+--- keys
+C-x h M-x uncomment-region RET

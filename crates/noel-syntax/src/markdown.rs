@@ -626,6 +626,7 @@ pub fn fence_lang(tag: &str) -> Option<crate::Lang> {
     Some(match tag.to_ascii_lowercase().as_str() {
         "bash" | "sh" | "shell" => Bash,
         "c" => C,
+        "cmake" => Cmake,
         "dockerfile" => Dockerfile,
         "go" | "golang" => Go,
         "gomod" | "go-mod" => GoMod,
@@ -831,6 +832,7 @@ mod tests {
         assert_eq!(fence_lang("sh"), Some(Lang::Bash));
         assert_eq!(fence_lang("Java"), Some(Lang::Java));
         assert_eq!(fence_lang("zig"), Some(Lang::Zig));
+        assert_eq!(fence_lang("CMake"), Some(Lang::Cmake));
         // Emacs fontifies these with a mode's own rules, or not at all.
         for tag in ["sql", "diff", "makefile", "proto", "text", ""] {
             assert_eq!(fence_lang(tag), None, "{tag}");

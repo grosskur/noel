@@ -1,0 +1,19 @@
+{
+  "buffer": "CMakeLists.txt",
+  "text": "function(f)\n  set(X 1)\n  if(A)\n    message(a)\n  endif()\nendfunction()\n",
+  "point": 13,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "CMakeLists.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "CMakeLists.txt": "function(f)\nset(X 1)\n      if(A)\nmessage(a)\n  endif()\nendfunction()\n"
+  },
+  "minibuffer": null
+}

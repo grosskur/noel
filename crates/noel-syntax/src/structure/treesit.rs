@@ -29,6 +29,9 @@ pub struct Things {
     /// Whether a defun motion steps over a `;` after the defun, as
     /// c-ts-mode's does after `struct s { ... };`.
     pub defun_semicolon: bool,
+    /// Whether the mode names only defuns, so that sexps, lists and
+    /// parens are the character scan's throughout, as cmake-ts-mode's.
+    pub defuns_only: bool,
     /// Sexps, where `C-M-f` moves over them rather than over lists, as
     /// python-ts-mode's does, and the text it scans by characters inside.
     pub sexp: Option<(Pred, Pred)>,
@@ -50,6 +53,7 @@ const JSON: Things = Things {
     sexp_default: never,
     sexp_lists: true,
     defun_semicolon: false,
+    defuns_only: false,
     sexp: None,
     defun: |n| kind_in(n, &["pair", "object"]),
 };
@@ -75,6 +79,7 @@ const RUST: Things = Things {
     sexp_default: never,
     sexp_lists: true,
     defun_semicolon: false,
+    defuns_only: false,
     sexp: None,
     defun: |n| {
         kind_in(
@@ -89,6 +94,7 @@ const GO: Things = Things {
     sexp_default: never,
     sexp_lists: true,
     defun_semicolon: false,
+    defuns_only: false,
     sexp: None,
     defun: |n| {
         kind_in(
@@ -145,6 +151,7 @@ const TYPESCRIPT: Things = Things {
     sexp_default: never,
     sexp_lists: true,
     defun_semicolon: false,
+    defuns_only: false,
     sexp: None,
     defun: ts_defun,
 };
@@ -167,6 +174,7 @@ const JAVASCRIPT: Things = Things {
     sexp_default: never,
     sexp_lists: true,
     defun_semicolon: false,
+    defuns_only: false,
     sexp: None,
     // Every declaration of a variable, not only a function's.
     defun: |n| {
@@ -189,6 +197,7 @@ const YAML: Things = Things {
     sexp_default: never,
     sexp_lists: false,
     defun_semicolon: false,
+    defuns_only: false,
     sexp: None,
     // A document's own keys, not the ones nested in them.
     defun: |n| {
@@ -205,6 +214,7 @@ const TOML: Things = Things {
     sexp_default: never,
     sexp_lists: true,
     defun_semicolon: false,
+    defuns_only: false,
     sexp: None,
     defun: |n| kind_in(n, &["table", "table_array_element", "inline_table"]),
 };
@@ -228,6 +238,7 @@ const BASH: Things = Things {
     sexp_default: never,
     sexp_lists: true,
     defun_semicolon: false,
+    defuns_only: false,
     sexp: None,
     defun: |n| n.kind() == "function_definition",
 };
@@ -238,6 +249,7 @@ const C: Things = Things {
     sexp_default: never,
     sexp_lists: true,
     defun_semicolon: true,
+    defuns_only: false,
     sexp: None,
     // Functions, and structs, unions and enums with their bodies.
     defun: |n| match n.kind() {
@@ -279,6 +291,7 @@ const JAVA: Things = Things {
     sexp_default: never,
     sexp_lists: true,
     defun_semicolon: false,
+    defuns_only: false,
     sexp: None,
     defun: |n| kind_in(n, crate::language::JAVA_DEFUNS),
 };
@@ -288,6 +301,7 @@ const PYTHON: Things = Things {
     sexp_default: never,
     sexp_lists: false,
     defun_semicolon: false,
+    defuns_only: false,
     defun: |n| kind_in(n, &["function_definition", "class_definition"]),
     // Every node but brackets, commas, blocks and comments, keywords and
     // operators included; strings and comments are text.
@@ -313,6 +327,18 @@ const PYTHON: Things = Things {
             )
         },
     )),
+};
+
+/// cmake-ts-mode names no lists or sexps, so its sexp and list motion
+/// is the character scan's; its defuns are functions and macros.
+const CMAKE: Things = Things {
+    list: never,
+    sexp_default: never,
+    sexp_lists: false,
+    defun_semicolon: false,
+    defuns_only: true,
+    sexp: None,
+    defun: |n| kind_in(n, &["function_def", "macro_def"]),
 };
 
 /// Zig's defuns: functions and tests, and the declarations of
@@ -345,6 +371,7 @@ const ZIG: Things = Things {
     sexp_default: never,
     sexp_lists: true,
     defun_semicolon: false,
+    defuns_only: false,
     sexp: None,
     defun: zig_defun,
 };
@@ -375,6 +402,7 @@ pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
         Lang::Java => Some(&JAVA),
         Lang::Python => Some(&PYTHON),
         Lang::Zig => Some(&ZIG),
+        Lang::Cmake => Some(&CMAKE),
         _ => None,
     }
 }
@@ -420,6 +448,12 @@ impl<'a> Structure<'a> {
             return None;
         }
         Some((things(self.lang)?, self.tree?.root_node()))
+    }
+
+    /// The kinds, for sexp, list and paren motion: none in a mode that
+    /// names only defuns.
+    fn list_things(&self) -> Option<(&'static Things, Node<'a>)> {
+        self.things().filter(|(t, _)| !t.defuns_only)
     }
 
     /// The smallest node matching `pred` around `pos`: starting at or
@@ -575,7 +609,7 @@ impl<'a> Structure<'a> {
         n: i64,
         sexp: bool,
     ) -> Option<Result<usize, ScanError>> {
-        let (t, root) = self.things()?;
+        let (t, root) = self.list_things()?;
         if let (true, Some((pred, text))) = (sexp, t.sexp) {
             return Some(self.sexp_forward(root, pos, n, pred, text));
         }
@@ -646,7 +680,7 @@ impl<'a> Structure<'a> {
     /// `up-list` in a tree-sitter mode: where the character scan goes, if
     /// that stays in the list around, else to that list's edge.
     pub(super) fn ts_up_list(&self, pos: usize, n: i64) -> Option<Result<usize, ScanError>> {
-        let (t, root) = self.things()?;
+        let (t, root) = self.list_things()?;
         let (pred, _) = t.motion();
         let inc = n.signum();
         let mut p = pos;
@@ -694,7 +728,7 @@ impl<'a> Structure<'a> {
     /// `down-list` in a tree-sitter mode: where the character scan goes,
     /// unless that passes the first bracket of the next list.
     pub(super) fn ts_down_list(&self, pos: usize, n: i64) -> Option<Result<usize, ScanError>> {
-        let (t, root) = self.things()?;
+        let (t, root) = self.list_things()?;
         // Into lists, even where the other motions go by sexps.
         let (pred, what) = (t.list, "No more list to move across");
         let forward = n > 0;
@@ -746,7 +780,7 @@ impl<'a> Structure<'a> {
     /// list or at its end, from the leaf at point or else the one before.
     /// `None` when neither, and the character scan is to say.
     pub(super) fn ts_paren_match(&self, pos: usize) -> Option<Option<ParenMatch>> {
-        let (t, root) = self.things()?;
+        let (t, root) = self.list_things()?;
         let categorize = |leaf: Node| -> Option<ParenMatch> {
             let mut n = leaf.parent();
             while let Some(x) = n {
@@ -788,7 +822,7 @@ impl<'a> Structure<'a> {
     /// `pos` and its tree alone, which is what Emacs parses, having
     /// narrowed the buffer to it.
     fn ts_prefix(&self, pos: usize) -> Option<(Text, tree_sitter::Tree)> {
-        self.things()?;
+        self.list_things()?;
         if pos >= self.text.len() {
             return None;
         }

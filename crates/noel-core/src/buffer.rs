@@ -134,7 +134,7 @@ impl Mode {
                 // just modes, which the author's Emacs doesn't have, as it
                 // has none for Protocol Buffers' text format.
                 GoMod | Dockerfile | Just | TextProto => "$%",
-                Make => "%",
+                Make | Cmake => "%",
                 // markdown-ts-mode's syntax table is text mode's.
                 Markdown => "$%'",
                 TypeScript | Tsx | JavaScript | Python | Bash | Sql | Query | Zig => "",
@@ -211,6 +211,7 @@ fn lang_mode_command(l: noel_syntax::Lang) -> &'static str {
         Query => "ts-query-mode",
         // No Emacs has it; eglot names it, beside zig-mode.
         Zig => "zig-ts-mode",
+        Cmake => "cmake-ts-mode",
     }
 }
 

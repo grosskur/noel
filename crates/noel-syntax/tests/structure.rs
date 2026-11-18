@@ -79,6 +79,11 @@ const JAVA_TEXT_BLOCK: &str = "java-ts-mode's syntax table knows no text \
     closing `\"\"\"` ends that and holds another empty string; noel knows \
     the text block is one string";
 
+/// cmake.cmake's line 5 holds a bracket argument, `[[c d]]`.
+const CMAKE_BRACKET_ARGUMENT: &str = "cmake-ts-mode's syntax table knows \
+    no bracket arguments: its character scan takes `[[c d]]` for two \
+    lists, one in the other; noel knows the bracket argument is one string";
+
 const DEVIATIONS: &[Deviation] = &[
     dev(
         "python.py",
@@ -154,6 +159,13 @@ const DEVIATIONS: &[Deviation] = &[
         BRACKET_IN_STRING,
     ),
     dev("c.c", &["paren", "blink"], 196, 196, BRACKET_IN_STRING),
+    dev(
+        "cmake.cmake",
+        &["fl1", "fl-1", "dl1", "dl-1", "paren", "blink"],
+        90,
+        121,
+        CMAKE_BRACKET_ARGUMENT,
+    ),
     dev("java.java", &["paren"], 247, 247, BRACKET_IN_STRING),
     dev("java.java", &["paren"], 440, 440, BRACKET_IN_STRING),
     dev(
@@ -424,6 +436,11 @@ fn java() {
 }
 
 #[test]
+fn cmake() {
+    check("cmake.cmake", Some(Lang::Cmake));
+}
+
+#[test]
 fn json() {
     check("json.json", Some(Lang::Json));
 }
@@ -484,6 +501,7 @@ fn literal_segments_agree_with_context_at() {
     let samples = [
         ("bash.sh", Lang::Bash),
         ("c.c", Lang::C),
+        ("cmake.cmake", Lang::Cmake),
         ("go.go", Lang::Go),
         ("go-unbalanced.go", Lang::Go),
         ("java.java", Lang::Java),

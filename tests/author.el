@@ -66,6 +66,7 @@ show, so that warning is inhibited while loading."
     ("\\.py\\'" . python-ts-mode)
     ("\\.[ch]\\'" . c-ts-mode)
     ("\\.java\\'" . java-ts-mode)
+    ("\\(?:/CMakeLists\\.txt\\|\\.cmake\\)\\'" . cmake-ts-mode)
     ("\\.proto\\'" . protobuf-ts-mode)
     ("/go\\.mod\\'" . go-mod-ts-mode)
     ("\\.\\(ba\\)?sh\\'" . bash-ts-mode)

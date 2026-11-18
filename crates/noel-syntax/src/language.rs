@@ -31,6 +31,7 @@ pub enum Lang {
     TextProto,
     Query,
     Zig,
+    Cmake,
 }
 
 /// How lines are indented (design §15.5).
@@ -205,6 +206,25 @@ pub static LANGUAGES: &[Language] = &[
             "union_specifier",
             "enum_specifier",
         ],
+    },
+    Language {
+        lang: Lang::Cmake,
+        name: "cmake",
+        mode_name: "CMake",
+        files: &["CMakeLists.txt", "*.cmake"],
+        interpreters: &[],
+        cookies: &["cmake", "cmake-ts"],
+        grammar: grammar!(tree_sitter_cmake),
+        comment_start: Some("# "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        // cmake-ts-indent-offset.
+        indent_offset: 2,
+        tabs: None,
+        electric: "\n",
+        symbol_chars: "&*+-/<=>_|",
+        // cmake-ts-mode's treesit-defun-type-regexp.
+        defuns: &["function_def", "macro_def"],
     },
     Language {
         lang: Lang::Diff,
@@ -877,6 +897,11 @@ mod tests {
         assert_eq!(d("queries.scm", ""), None);
         assert_eq!(d("queries/notes.txt", ""), None);
         assert_eq!(d("a.scm", "; -*- mode: ts-query -*-"), Some(Lang::Query));
+        // CMake: a directory's CMakeLists.txt and any `*.cmake`, not
+        // other text files.
+        assert_eq!(d("src/CMakeLists.txt", ""), Some(Lang::Cmake));
+        assert_eq!(d("cmake/FindFoo.cmake", ""), Some(Lang::Cmake));
+        assert_eq!(d("CMakeCache.txt", ""), None);
         // Zig, and its object notation, which is a Zig value.
         assert_eq!(d("src/vsr.zig", ""), Some(Lang::Zig));
         assert_eq!(d("build.zig.zon", ""), Some(Lang::Zig));

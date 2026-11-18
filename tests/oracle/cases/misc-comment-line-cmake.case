@@ -1,0 +1,9 @@
+# C-x C-; in CMake comments the line at its indentation, and again takes
+# the comment out
+--- file CMakeLists.txt
+if(A)
+  <point>set(X 1)
+endif()
+--- mode cmake-ts-mode
+--- keys
+C-x C-; C-p C-x C-; C-p C-x C-;

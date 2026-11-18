@@ -1,0 +1,10 @@
+# M-j in a CMake comment continues it with #, and in code breaks the
+# line and indents
+--- file CMakeLists.txt
+if(A)
+  # one two<point>
+  set(X 1 2)
+endif()
+--- mode cmake-ts-mode
+--- keys
+M-b M-j C-n C-e M-b M-b M-j

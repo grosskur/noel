@@ -31,6 +31,11 @@ pub static ROWS: &[Row] = &[
         programs: &[&["rust-analyzer"]],
     },
     Row {
+        langs: &[(Cmake, None)],
+        modes: &["cmake-mode", "cmake-ts-mode"],
+        programs: &[&["neocmakelsp", "stdio"], &["cmake-language-server"]],
+    },
+    Row {
         langs: &[(Python, None)],
         modes: &["python-mode", "python-ts-mode"],
         programs: &[
@@ -195,6 +200,8 @@ mod tests {
         assert_eq!(language_id(Tsx, "tsx-ts-mode"), "typescriptreact");
         assert_eq!(language_id(Terraform, "terraform-mode"), "terraform");
         assert_eq!(language_id(Zig, "zig-ts-mode"), "zig");
+        assert_eq!(language_id(Cmake, "cmake-ts-mode"), "cmake");
+        assert!(ROWS[row_for(Cmake).unwrap()].alternatives());
         assert!(ROWS[row_for(C).unwrap()].alternatives());
         assert!(!ROWS[row_for(Go).unwrap()].alternatives());
     }

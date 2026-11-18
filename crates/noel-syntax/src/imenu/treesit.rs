@@ -315,6 +315,38 @@ fn rust_impl_name(s: &Structure, node: Node) -> Option<String> {
     }
 }
 
+/// CMake, as cmake-ts-mode indexes it: functions and macros, each kind
+/// in a menu of its own, by the first argument of the command that
+/// defines them, as written; with none, the name is empty.
+pub const CMAKE: &[Setting] = &[
+    Setting {
+        title: Some("Function"),
+        types: &["function_def"],
+        keep: always,
+        name: cmake_name,
+    },
+    Setting {
+        title: Some("Macro"),
+        types: &["macro_def"],
+        keep: always,
+        name: cmake_name,
+    },
+];
+
+fn cmake_name(s: &Structure, node: Node) -> Option<String> {
+    let name = node
+        .named_child(0)
+        .and_then(|command| {
+            let mut c = command.walk();
+            command
+                .named_children(&mut c)
+                .find(|n| n.kind() == "argument_list")
+        })
+        .and_then(|args| args.named_child(0))
+        .filter(|arg| arg.kind() == "argument");
+    Some(name.map_or_else(String::new, |n| s.text.slice_string(n.byte_range())))
+}
+
 /// Zig, which no Emacs mode indexes, after rust-ts-mode's index: the
 /// declarations of structs, enums and unions, then functions and tests,
 /// each kind in a menu of its own, nested as they are.

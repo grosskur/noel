@@ -1,0 +1,10 @@
+# M-x delete-trailing-whitespace in CMake takes out a no-break space
+# and a carriage return ending a line
+--- file CMakeLists.txt
+set(A 1) 
+set(B 2)
+set(C 3)<eof>
+--- mode cmake-ts-mode
+--- keys
+C-n C-e SPC C-q C-m C-n C-e SPC SPC
+M-x delete-trailing-whitespace RET

@@ -54,6 +54,7 @@
     ("python.py" python-ts-mode)
     ("c.c" c-ts-mode)
     ("java.java" java-ts-mode)
+    ("cmake.cmake" cmake-ts-mode)
     ("json.json" json-ts-mode)
     ("yaml.yaml" yaml-ts-mode)
     ("toml.toml" toml-ts-mode)

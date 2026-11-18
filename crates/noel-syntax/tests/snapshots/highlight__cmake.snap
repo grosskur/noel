@@ -1,0 +1,151 @@
+---
+source: crates/noel-syntax/tests/highlight.rs
+expression: "render(\"CMakeLists.txt\", Lang::Cmake)"
+---
+legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face B=bracket-face x=comment-delimiter-face D=delimiter-face m=doc-markup-face F=function-call-face M=misc-punctuation-face N=negation-char-face o=operator-face y=property-name-face Y=property-use-face P=punctuation-face V=variable-use-face w=warning-face
+# Build file for a small tool and its library, to show CMake's syntax.
+cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+cmake_minimum_required(VERSION 3.20...3.28)
+FFFFFFFFFFFFFFFFFFFFFF
+project(ledger VERSION 1.4.2 LANGUAGES C CXX)
+FFFFFFF                nnnnn
+
+#[[ A bracket comment
+ccccccccccccccccccccc
+    over two lines. ]]
+cccccccccccccccccccccc
+set(CMAKE_C_STANDARD 11)
+FFF                  nn
+set(LEDGER_SOURCES src/ledger.c src/entry.c "src/with space.c")
+FFF                                         ssssssssssssssssss
+set(LEDGER_NOTE [=[kept as written: ${NOT_A_VARIABLE}]=])
+FFF             ssssssssssssssssssssssssssssssssssssssss
+option(LEDGER_TESTS "Build the tests" ON)
+FFFFFF              sssssssssssssssss CC
+set(LEDGER_PREFIX "$ENV{HOME}/.local" CACHE PATH "Where to install")
+FFF               ssssssVVVVsssssssss            ssssssssssssssssss
+
+if(NOT CMAKE_BUILD_TYPE AND NOT DEFINED ENV{CI})
+kk
+  set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
+  FFF                                       ss
+  message(STATUS "Defaulting to ${CMAKE_BUILD_TYPE}\n\tfor \"${PROJECT_NAME}\"")
+  FFFFFFF        sssssssssssssssssVVVVVVVVVVVVVVVVseeeesssseessVVVVVVVVVVVVsees
+elseif(CMAKE_VERSION VERSION_LESS 3.24 OR (WIN32 AND MSVC))
+kkkkkk                            nnnn
+  message(WARNING "old CMake; cache is $CACHE{LEDGER_PREFIX}")
+  FFFFFFF         ssssssssssesssssssssssssssssVVVVVVVVVVVVVss
+else()
+kkkk
+  add_compile_options(-Wall -Wextra $<$<CONFIG:Debug>:-O0>)
+  FFFFFFFFFFFFFFFFFFF
+endif()
+kkkkk
+
+function(ledger_add_test name)
+kkkkkkkk
+  cmake_parse_arguments(ARG "SLOW" "TIMEOUT" "SOURCES;LIBS" ${ARGN})
+  FFFFFFFFFFFFFFFFFFFFF     ssssss sssssssss ssssssssesssss   VVVV
+  if(NOT ARG_TIMEOUT)
+  kk
+    set(ARG_TIMEOUT 30)
+    FFF             nn
+  endif()
+  kkkkk
+  add_executable(${name} ${ARG_SOURCES})
+  FFFFFFFFFFFFFF   VVVV    VVVVVVVVVVV
+  target_link_libraries(${name} PRIVATE ledger ${ARG_LIBS})
+  FFFFFFFFFFFFFFFFFFFFF   VVVV                   VVVVVVVV
+  add_test(NAME ${name} COMMAND ${name})
+  FFFFFFFF        VVVV            VVVV
+  set_tests_properties(${name} PROPERTIES TIMEOUT ${ARG_TIMEOUT})
+  FFFFFFFFFFFFFFFFFFFF   VVVV                       VVVVVVVVVVV
+endfunction()
+kkkkkkkkkkk
+
+macro(ledger_note text)
+kkkkk
+  list(APPEND LEDGER_NOTES "${text}")
+  FFFF                     sssVVVVss
+endmacro()
+kkkkkkkk
+
+add_library(ledger STATIC ${LEDGER_SOURCES})
+FFFFFFFFFFF                 VVVVVVVVVVVVVV
+target_include_directories(ledger PUBLIC
+FFFFFFFFFFFFFFFFFFFFFFFFFF
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+                      VVVVVVVVVVVVVVVVVVVVVVVV
+  $<INSTALL_INTERFACE:include>
+)
+
+foreach(tool IN ITEMS report audit)
+kkkkkkk
+  add_executable(ledger-${tool} tools/${tool}.c)
+  FFFFFFFFFFFFFF          VVVV          VVVV
+  target_link_libraries(ledger-${tool} PRIVATE ledger)
+  FFFFFFFFFFFFFFFFFFFFF          VVVV
+endforeach()
+kkkkkkkkkk
+
+set(count 0)
+FFF       n
+while(count LESS 3)
+kkkkk            n
+  math(EXPR count "${count} + 1")
+  FFFF            sssVVVVVssssss
+  if(count EQUAL 2)
+  kk             n
+    continue()
+    FFFFFFFF
+  endif()
+  kkkkk
+  ledger_note("pass ${count}")
+  FFFFFFFFFFF ssssssssVVVVVss
+endwhile()
+kkkkkkkk
+
+block(SCOPE_FOR VARIABLES)
+  set(scratch TRUE)
+  FFF         CCCC
+  if(scratch STREQUAL "TRUE" AND EXISTS "${CMAKE_SOURCE_DIR}/README.md")
+  kk                  ssssss            sssVVVVVVVVVVVVVVVVssssssssssss
+    string(REGEX MATCH "^[0-9]+" major "${PROJECT_VERSION}")
+    FFFFFF             sssssssss       sssVVVVVVVVVVVVVVVss
+  endif()
+  kkkkk
+endblock()
+
+if(LEDGER_TESTS)
+kk
+  enable_testing()
+  FFFFFFFFFFFFFF
+  ledger_add_test(test_entry SOURCES tests/entry.c TIMEOUT 5)
+  FFFFFFFFFFFFFFF                                          n
+  ledger_add_test(test_ledger SLOW
+  FFFFFFFFFFFFFFF
+    SOURCES tests/ledger.c tests/util.c
+    LIBS m
+  )
+endif()
+kkkkk
+
+install(TARGETS ledger ledger-report ledger-audit
+FFFFFFF
+  RUNTIME DESTINATION bin
+  ARCHIVE DESTINATION lib)
+install(FILES include/ledger.h DESTINATION include)
+FFFFFFF
+
+# What counts as a number, a constant and an escape.
+cccccccccccccccccccccccccccccccccccccccccccccccccccc
+set(LEDGER_ODD -1 .5 1.2.3 ..5 5. 1.2.3.4 0x1F +2 on OFF Y N NO IGNORE X-NOTFOUND)
+FFF            nn nn nnnnn nnn                       CCC C C CC CCCCCC
+set(LEDGER_LIST a;b "c;d" a\;b a\ b \${x} ${a${b}} $ENV{a}b @VAR@ ENV{x} "ON" "1")
+FFF              e  ssess  ee   ee  ee      VVVVV       V                ssss sss
+IF(DEFINED CACHE{LEDGER_ODD} AND NOT 0)
+kk                                   n
+  Message(FATAL_ERROR [[never: ${LEDGER_ODD};\n]])
+  FFFFFFF             sssssssssssssssssssssssssss
+ENDIF()
+kkkkk

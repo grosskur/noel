@@ -1,0 +1,19 @@
+{
+  "buffer": "CMakeLists.txt",
+  "text": "if(A)\n  # Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do\n  # eiusmod tempor incididunt ut labore.\n  set(X 1)\nendif()\n",
+  "point": 105,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "CMakeLists.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "CMakeLists.txt": "if(A)\n  # Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor\n  # incididunt ut labore.\n  set(X 1)\nendif()\n"
+  },
+  "minibuffer": null
+}
