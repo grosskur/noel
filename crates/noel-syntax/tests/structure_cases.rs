@@ -303,3 +303,51 @@ fn empty_and_edges() {
     assert_eq!(s.forward_sexp(src.len(), i64::MIN), Ok(0));
     assert_eq!(s.beginning_of_defun(3, i64::MIN), None);
 }
+
+/// Zig has no mode in Emacs to record: its motion is that of the
+/// tree-sitter modes, over what brackets enclose, with functions, tests
+/// and containers' declarations as defuns.
+#[test]
+fn zig_moves_over_brackets_strings_and_defuns() {
+    let src = "const S = struct {\n    a: u8 = ')',\n\n    fn f(x: u8) u8 {\n        return g(x, \"(\") + @as(u8, 1);\n    }\n};\n\nconst m =\n    \\\\a ( b\n    \\\\c\n;\n\ntest \"t\" {\n    _ = S{ .a = 1 };\n}\n";
+    let (text, tree) = parse(Some(Lang::Zig), src);
+    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Zig));
+    // Over a parameter list, an argument list with a bracket in a
+    // string, and a block.
+    let params = at(src, "(x: u8)", 0);
+    assert_eq!(s.forward_sexp(params, 1), Ok(params + "(x: u8)".len()));
+    let args = at(src, "(x, \"(\")", 0);
+    assert_eq!(s.forward_sexp(args, 1), Ok(args + "(x, \"(\")".len()));
+    let body = at(src, "{\n        return", 0);
+    let body_end = at(src, "    }\n};", 0) + 5;
+    assert_eq!(s.forward_sexp(body, 1), Ok(body_end));
+    assert_eq!(s.forward_sexp(body_end, -1), Ok(body));
+    // A character and a multiline string are strings, brackets and all.
+    let ch = at(src, "')'", 0);
+    assert_eq!(s.forward_sexp(ch, 1), Ok(ch + 3));
+    assert_eq!(s.context_at(ch + 1), Context::String);
+    assert_eq!(s.context_at(at(src, "( b", 0)), Context::String);
+    // A builtin's name takes its `@`.
+    let builtin = at(src, "@as", 0);
+    assert_eq!(s.forward_sexp(builtin, 1), Ok(builtin + 3));
+    // Out of the function's body, and to the bracket that matches.
+    assert_eq!(s.up_list(at(src, "return", 0), -1), Ok(body));
+    let m = s.paren_match(body).unwrap();
+    assert_eq!(
+        (m.here, m.there, m.mismatch),
+        (body..body + 1, Some(body_end - 1..body_end), false)
+    );
+    // Defuns: the function in the struct, the struct, and the test.
+    let f = at(src, "    fn f", 0);
+    let st = at(src, "const S", 0);
+    let test = at(src, "test \"t\"", 0);
+    assert_eq!(s.beginning_of_defun(at(src, "return", 0), 1), Some(f));
+    assert_eq!(s.beginning_of_defun(f, 1), Some(st));
+    assert_eq!(s.beginning_of_defun(src.len(), 1), Some(test));
+    // `C-M-h` takes the blank line before the defun too, as mark-defun
+    // does.
+    assert_eq!(
+        s.defun_range(at(src, "_ = S", 0)),
+        Some(test - 1..src.len())
+    );
+}

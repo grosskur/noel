@@ -106,6 +106,12 @@ const FILES: &[(&str, &str)] = &[
         "/** Doc. */\n@Deprecated\nclass A<T> {\n    char c = '(';\n    String s = \"\"\"\n        x)\"\"\";\n\
          \n    int f(int x) { // c\n        return x > 0 ? g(y -> y) : 0;\n    }\n}\n",
     ),
+    (
+        "a.zig",
+        "//! Doc.\nconst std = @import(\"std\");\n\npub fn f(x: u8) !u8 {\n    const s =\n        \\\\a ( b\n    ;\n    \
+         if (x == ')') return error.No;\n    return switch (x) {\n        0 => s.len,\n        else => g(.{ .a = x }) orelse\n            1,\n    };\n}\n\n\
+         test \"t\" {}\n",
+    ),
     ("empty.txt", ""),
 ];
 

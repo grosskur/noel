@@ -478,3 +478,111 @@ fn query_lines() {
     col("(a\n  [\n    (b)\n%]", 2);
     col("(a) @x\n%\n", 0);
 }
+
+#[test]
+fn zig_lines() {
+    // `%` marks the line here, as builtins start with `@`.
+    #[track_caller]
+    fn col(src: &str, want: usize) {
+        let line = src.lines().position(|l| l.contains('%')).unwrap();
+        let src = src.replacen('%', "", 1);
+        let tree = common::parse(Lang::Zig, &src);
+        let text = Text::from_str(&src);
+        let opts = IndentOptions::new(Lang::Zig, 8);
+        assert_eq!(
+            indent_line(Lang::Zig, &tree, &text, line, &opts),
+            Indentation::Column(want),
+            "{src}"
+        );
+    }
+    // Blank lines: in a block, between statements, among a container's
+    // fields, in a list, and at the top of the file.
+    col("fn f() void {\n%\n}\n", 4);
+    col("fn f() void {\n    a();\n%\n    b();\n}\n", 4);
+    col("const S = struct {\n    a: u32,\n%\n};\n", 4);
+    col("fn f() void {\n    g(.{\n%\n    });\n}\n", 8);
+    col("const a = 1;\n%\nconst b = 2;\n", 0);
+    // In a function that isn't closed yet, the brackets decide.
+    col("fn f() void {\n    if (x) {\n        y();\n%", 8);
+    // Comments go with the statements, before a closing brace too.
+    col("fn f() void {\n    a();\n%// c\n}\n", 4);
+    col("const S = struct {\n%/// A field.\n    a: u32,\n};\n", 4);
+    // A list that starts on an operator's line is a level in from the
+    // statement, not from that line, and closes at the statement's.
+    let wrapped = "fn f() void {\n    p(\"a\" ++\n        \"b\", .{\n        x,\n    });\n}\n";
+    col(&wrapped.replacen("        \"b\"", "%\"b\"", 1), 8);
+    col(&wrapped.replacen("        x,", "%x,", 1), 8);
+    col(&wrapped.replacen("    });", "%});", 1), 4);
+    // An error further up the file doesn't change that.
+    col(
+        &format!(
+            "const a = ;\n\n{}",
+            wrapped.replacen("        x,", "%x,", 1)
+        ),
+        8,
+    );
+    // After `=`, a level in, and an operator's lines there no further.
+    col("fn f() void {\n    const x =\n%a + b;\n}\n", 8);
+    col("const x =\n    a +\n%b;\n", 4);
+    col("const x = a +\n%b;\n", 4);
+    // A multiline string's lines line up, and what follows it is a
+    // level out.
+    col("const s =\n%\\\\a\n    \\\\b\n;\n", 4);
+    col("const s =\n    \\\\a\n%\\\\b\n;\n", 4);
+    col("const s =\n    \\\\a\n    \\\\b\n%;\n", 0);
+    col("fn f() void {\n    p(\n        \\\\a\n%, .{x});\n}\n", 4);
+    // But not a field's value in an initializer.
+    col(
+        "const o = .{\n    .a =\n%\\\\a\n    ,\n    .b = 1,\n};\n",
+        4,
+    );
+    col(
+        "const o = .{\n    .a =\n    \\\\a\n    ,\n%.b = 1,\n};\n",
+        4,
+    );
+    // A switch's cases, and a case's values on lines of their own.
+    col("fn f() void {\n    switch (x) {\n%.a => {},\n    }\n}\n", 8);
+    col(
+        "fn f() void {\n    switch (x) {\n        .a,\n%.b,\n        => {},\n    }\n}\n",
+        8,
+    );
+    col(
+        "fn f() void {\n    switch (x) {\n        .a,\n        .b,\n%=> {},\n    }\n}\n",
+        8,
+    );
+    // A chain of calls is a level in, once.
+    col(
+        "fn f() void {\n    const x = a\n%.b()\n        .c();\n}\n",
+        8,
+    );
+    col(
+        "fn f() void {\n    const x = a\n        .b()\n%.c();\n}\n",
+        8,
+    );
+    // `else` lines up with the statement its `if` is in, and a body on
+    // a line of its own is a level in.
+    let branches = "fn f() void {\n    const x = if (c)\n        1\n    else\n        2;\n}\n";
+    col(&branches.replacen("        1", "%1", 1), 8);
+    col(&branches.replacen("    else", "%else", 1), 4);
+    col(&branches.replacen("        2", "%2", 1), 8);
+    col("fn f() void {\n    if (c)\n%return;\n    g();\n}\n", 8);
+    col("fn f() void {\n    if (c)\n        return;\n%g();\n}\n", 4);
+    // A body's brace on a line of its own, after a condition that
+    // spans lines.
+    let cond = "fn f() void {\n    if (a or\n        b)\n    {\n        c();\n    }\n}\n";
+    col(&cond.replacen("        b)", "%b)", 1), 8);
+    col(&cond.replacen("    {", "%{", 1), 4);
+    col(&cond.replacen("        c();", "%c();", 1), 8);
+    col(&cond.replacen("    }\n}", "%}\n}", 1), 4);
+    // A `for`'s inputs and captures on lines of their own.
+    let each = "fn f() void {\n    for (\n        a,\n        b,\n    ) |\n        x,\n        y,\n    | {\n        g(x, y);\n    }\n}\n";
+    col(&each.replacen("        b,", "%b,", 1), 8);
+    col(&each.replacen("    ) |", "%) |", 1), 4);
+    col(&each.replacen("        y,", "%y,", 1), 8);
+    col(&each.replacen("    | {", "%| {", 1), 4);
+    col(&each.replacen("        g(x, y);", "%g(x, y);", 1), 8);
+    // A `*.zon` file is one value.
+    col(".{\n    .name = .x,\n%.version = \"0\",\n}\n", 4);
+    col(".{\n    .dependencies = .{\n%\n    },\n}\n", 8);
+    col(".{\n    .name = .x,\n%}\n", 0);
+}

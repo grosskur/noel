@@ -86,6 +86,7 @@ pub fn index(lang: Option<Lang>, text: &Text, tree: Option<&Tree>) -> Index {
         Some(Lang::Make) => make::index(&s),
         Some(Lang::Toml) => treesit::index(&s, treesit::TOML),
         Some(Lang::Diff) => diff::index(&s),
+        Some(Lang::Zig) => treesit::index(&s, treesit::ZIG),
         _ => return Index::Unavailable,
     };
     truncate(&mut entries);

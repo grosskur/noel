@@ -116,6 +116,11 @@ pub static ROWS: &[Row] = &[
         programs: &[&["tombi", "lsp"]],
     },
     Row {
+        langs: &[(Zig, None)],
+        modes: &["zig-mode", "zig-ts-mode"],
+        programs: &[&["zls"]],
+    },
+    Row {
         langs: &[(Dockerfile, None)],
         modes: &["dockerfile-mode", "dockerfile-ts-mode"],
         programs: &[&["docker-langserver", "--stdio"]],
@@ -189,6 +194,7 @@ mod tests {
         assert_eq!(language_id(GoMod, "go-mod-ts-mode"), "go-mod");
         assert_eq!(language_id(Tsx, "tsx-ts-mode"), "typescriptreact");
         assert_eq!(language_id(Terraform, "terraform-mode"), "terraform");
+        assert_eq!(language_id(Zig, "zig-ts-mode"), "zig");
         assert!(ROWS[row_for(C).unwrap()].alternatives());
         assert!(!ROWS[row_for(Go).unwrap()].alternatives());
     }

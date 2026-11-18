@@ -1,0 +1,182 @@
+---
+source: crates/noel-syntax/tests/highlight.rs
+expression: "render(\"ledger.zig\", Lang::Zig)"
+---
+legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face B=bracket-face x=comment-delimiter-face D=delimiter-face m=doc-markup-face F=function-call-face M=misc-punctuation-face N=negation-char-face o=operator-face y=property-name-face Y=property-use-face P=punctuation-face V=variable-use-face w=warning-face
+//! A small ledger of transfers between accounts, to show Zig's syntax.
+ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+const std = @import("std");
+kkkkk vvv   bbbbbbb sssss
+const assert = std.debug.assert;
+kkkkk vvvvvv
+
+/// Why a transfer was refused.
+ddddddddddddddddddddddddddddddd
+pub const TransferError = error{ Overdraft, UnknownAccount, Closed };
+kkk kkkkk ttttttttttttt   kkkkk  ttttttttt  tttttttttttttt  tttttt
+
+pub const Flags = packed struct(u8) {
+kkk kkkkk ttttt   kkkkkk kkkkkk tt
+    linked: bool = false,
+    yyyyyy  tttt   CCCCC
+    pending: bool = false,
+    yyyyyyy  tttt   CCCCC
+    padding: u6 = 0,
+    yyyyyyy  tt   n
+};
+
+const Kind = enum(u2) { debit, credit, both };
+kkkkk tttt   kkkk tt    yyyyy  yyyyyy  yyyy
+
+const Entry = union(enum) {
+kkkkk ttttt   kkkkk kkkk
+    open: u64,
+    yyyy  ttt
+    transfer: struct { from: u32, to: u32, amount: u64 },
+    yyyyyyyy  kkkkkk   yyyy  ttt  yy  ttt  yyyyyy  ttt
+    close,
+    yyyyy
+};
+
+pub fn LedgerType(comptime capacity: usize) type {
+kkk kk ffffffffff kkkkkkkk vvvvvvvv  ttttt  tttt
+    return struct {
+    kkkkkk kkkkkk
+        const Ledger = @This();
+        kkkkk tttttt   bbbbb
+
+        balances: [capacity]i64 = @splat(0),
+        yyyyyyyy            ttt   bbbbbb n
+        count: usize = 0,
+        yyyyy  ttttt   n
+        log: ?*std.ArrayList(Entry) = null,
+        yyy        ttttttttt ttttt    CCCC
+
+        pub fn open(ledger: *Ledger, initial: u64) !u32 {
+        kkk kk ffff vvvvvv   tttttt  vvvvvvv  ttt   ttt
+            if (ledger.count == capacity) return error.Closed;
+            kk                            kkkkkk kkkkk tttttt
+            defer ledger.count += 1;
+            kkkkk                 n
+            ledger.balances[ledger.count] = @intCast(initial);
+                                            bbbbbbbb
+            return @intCast(ledger.count);
+            kkkkkk bbbbbbbb
+        }
+
+        /// Moves `amount`, or fails without changing anything.
+        ddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+        pub fn transfer(
+        kkk kk ffffffff
+            ledger: *Ledger,
+            vvvvvv   tttttt
+            from: u32,
+            vvvv  ttt
+            to: u32,
+            vv  ttt
+            amount: u64,
+            vvvvvv  ttt
+        ) TransferError!void {
+          ttttttttttttt tttt
+            assert(from != to);
+            if (from >= ledger.count or to >= ledger.count) {
+            kk                       kk
+                return error.UnknownAccount;
+                kkkkkk kkkkk tttttttttttttt
+            }
+            const delta: i64 = @intCast(amount);
+            kkkkk vvvvv  ttt   bbbbbbbb
+            if (ledger.balances[from] < delta) return error.Overdraft;
+            kk                                 kkkkkk kkkkk ttttttttt
+            ledger.balances[from] -= delta;
+            ledger.balances[to] += delta;
+        }
+
+        fn total(ledger: *const Ledger) i64 {
+        kk fffff vvvvvv   kkkkk tttttt  ttt
+            var sum: i64 = 0;
+            kkk vvv  ttt   n
+            for (ledger.balances[0..ledger.count], 0..) |balance, index| {
+            kkk                  n                 n     vvvvvvv  vvvvv
+                _ = index;
+                sum +%= balance;
+            }
+            return sum;
+            kkkkkk
+        }
+    };
+}
+
+fn describe(kind: Kind, flags: Flags) []const u8 {
+kk ffffffff vvvv  tttt  vvvvv  ttttt    kkkkk tt
+    return switch (kind) {
+    kkkkkk kkkkkk
+        .debit => if (flags.pending) "pending debit" else "debit",
+         CCCCC    kk                 sssssssssssssss kkkk sssssss
+        .credit => "credit",
+         CCCCCC    ssssssss
+        .both => blk: {
+         CCCC    CCC
+            const text = "both\t\"sides\"";
+            kkkkk vvvv   ssssseeeesssssees
+            break :blk text;
+            kkkkk  CCC
+        },
+    };
+}
+
+fn checksum(bytes: []const u8) u32 {
+kk ffffffff vvvvv    kkkkk tt  ttt
+    var hash: u32 = 0x811c_9dc5;
+    kkk vvvv  ttt   nnnnnnnnnnn
+    var index: usize = 0;
+    kkk vvvvv  ttttt   n
+    outer: while (index < bytes.len) : (index += 1) {
+    CCCCC  kkkkk                                 n
+        if (bytes[index] == '\n') continue :outer;
+        kk                  sees  kkkkkkkk  CCCCC
+        hash = (hash ^ bytes[index]) *% 16_777_619;
+                                        nnnnnnnnnn
+    }
+    return hash;
+    kkkkkk
+}
+
+const usage =
+kkkkk vvvvv
+    \\usage: ledger [--verbose] <file>
+    ssssssssssssssssssssssssssssssssss
+    \\  prints each account's balance // not a comment
+ssssssssssssssssssssssssssssssssssssssssssssssssssssss
+;
+
+test "transfers keep the total" {
+kkkk ssssssssssssssssssssssssss
+    var ledger: LedgerType(4) = .{};
+    kkk vvvvvv  tttttttttt n
+    const a = try ledger.open(100);
+    kkkkk v   kkk             nnn
+    const b = try ledger.open(0);
+    kkkkk v   kkk             n
+    try ledger.transfer(a, b, 60);
+    kkk                       nn
+    ledger.transfer(a, b, 60) catch |err| switch (err) {
+                          nn  kkkkk  vvv  kkkkkk
+        error.Overdraft => {},
+        kkkkk ttttttttt
+        else => unreachable,
+        kkkk    kkkkkkkkkkk
+    };
+    try std.testing.expectEqual(@as(i64, 100), ledger.total());
+    kkk                         bbb ttt  nnn
+    try std.testing.expect(checksum(usage) != 0 and 1.5e3 > 0.25);
+    kkk                                       n kkk nnnnn   nnnn
+    const entry: Entry = .{ .transfer = .{ .from = a, .to = b, .amount = 60 } };
+    kkkkk vvvvv  ttttt                                                   nn
+    const maybe: ?Kind = if (entry == .close) null else .both;
+    kkkkk vvvvv   tttt   kk            CCCCC  CCCC kkkk  CCCC
+    _ = describe(maybe orelse .debit, .{ .linked = true });
+                       kkkkkk  CCCCC               CCCC
+    _ = undefined;
+        CCCCCCCCC
+}

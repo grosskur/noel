@@ -52,7 +52,8 @@
     ("gomod" "go.mod" go-ts-indent-offset)
     ("just" "justfile" nil)
     ("textproto" "a.textproto" nil)
-    ("query" "queries/a.scm" nil))
+    ("query" "queries/a.scm" nil)
+    ("zig" "a.zig" nil))
   "Each noel language's sample file name and its mode's offset variable.")
 
 (defconst config-diff--skip

@@ -619,7 +619,8 @@ pub fn outline_headings(tree: &Tree) -> Vec<(usize, usize)> {
 /// `yml` ...), or the language of the tree-sitter mode named after the
 /// tag (`rust` for rust-ts-mode). Tags whose mode isn't one of the
 /// tree-sitter modes noel follows have none; Emacs fontifies those with
-/// the mode's own rules (`diff`, `sql`, `makefile`), or not at all.
+/// the mode's own rules (`diff`, `sql`, `makefile`), or not at all. `zig`
+/// is noel's own Zig mode, which stands where a zig-ts-mode would.
 pub fn fence_lang(tag: &str) -> Option<crate::Lang> {
     use crate::Lang::*;
     Some(match tag.to_ascii_lowercase().as_str() {
@@ -637,6 +638,7 @@ pub fn fence_lang(tag: &str) -> Option<crate::Lang> {
         "tsx" => Tsx,
         "typescript" | "ts" => TypeScript,
         "yaml" | "yml" => Yaml,
+        "zig" => Zig,
         _ => return None,
     })
 }
@@ -828,6 +830,7 @@ mod tests {
         assert_eq!(fence_lang("yml"), Some(Lang::Yaml));
         assert_eq!(fence_lang("sh"), Some(Lang::Bash));
         assert_eq!(fence_lang("Java"), Some(Lang::Java));
+        assert_eq!(fence_lang("zig"), Some(Lang::Zig));
         // Emacs fontifies these with a mode's own rules, or not at all.
         for tag in ["sql", "diff", "makefile", "proto", "text", ""] {
             assert_eq!(fence_lang(tag), None, "{tag}");

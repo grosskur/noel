@@ -30,6 +30,7 @@ pub enum Lang {
     Just,
     TextProto,
     Query,
+    Zig,
 }
 
 /// How lines are indented (design §15.5).
@@ -643,6 +644,27 @@ pub static LANGUAGES: &[Language] = &[
         symbol_chars: "!#-./:?@_",
         defuns: &[],
     },
+    // Zig. Emacs has no mode for it, and the author's has no package:
+    // the mode is noel's own, set up as rust-ts-mode is, and indents as
+    // `zig fmt` does. A `*.zon` file is a Zig value.
+    Language {
+        lang: Lang::Zig,
+        name: "zig",
+        mode_name: "Zig",
+        files: &["*.zig", "*.zon"],
+        interpreters: &[],
+        cookies: &["zig", "zig-ts"],
+        grammar: grammar!(tree_sitter_zig),
+        comment_start: Some("// "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        indent_offset: 4,
+        tabs: Some(false),
+        electric: "\n{}();,",
+        // A builtin's `@` is part of its name: `@import`.
+        symbol_chars: "@_",
+        defuns: &["function_declaration", "test_declaration"],
+    },
 ];
 
 impl Lang {
@@ -846,5 +868,9 @@ mod tests {
         assert_eq!(d("queries.scm", ""), None);
         assert_eq!(d("queries/notes.txt", ""), None);
         assert_eq!(d("a.scm", "; -*- mode: ts-query -*-"), Some(Lang::Query));
+        // Zig, and its object notation, which is a Zig value.
+        assert_eq!(d("src/vsr.zig", ""), Some(Lang::Zig));
+        assert_eq!(d("build.zig.zon", ""), Some(Lang::Zig));
+        assert_eq!(d("notes", "// -*- mode: zig -*-"), Some(Lang::Zig));
     }
 }

@@ -209,3 +209,25 @@ fn deep_nesting_doesnt_overflow_the_stack() {
     }
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+/// Zig has no mode in Emacs, so no index to compare with: noel's is in
+/// the style of rust-ts-mode's.
+#[test]
+fn zig_lists_containers_functions_and_tests() {
+    let lines = noel_lines(&root().join("tests/highlight/samples/ledger.zig"));
+    assert_eq!(
+        lines,
+        [
+            "Struct/Flags@237",
+            "Enum/Kind@353",
+            "Union/Entry@401",
+            "Fn/LedgerType/ @517",
+            "Fn/LedgerType/open@745",
+            "Fn/LedgerType/transfer@1084",
+            "Fn/LedgerType/total@1608",
+            "Fn/describe@1869",
+            "Fn/checksum@2161",
+            "Test/transfers keep the total@2551",
+        ]
+    );
+}

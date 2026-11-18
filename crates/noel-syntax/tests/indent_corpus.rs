@@ -347,7 +347,13 @@ fn pipe(cmd: &mut Command, input: &str) -> Option<String> {
 fn guess_offset(lang: Lang) -> bool {
     !matches!(
         lang,
-        Lang::Go | Lang::Rust | Lang::TypeScript | Lang::Tsx | Lang::JavaScript | Lang::Make
+        Lang::Go
+            | Lang::Rust
+            | Lang::TypeScript
+            | Lang::Tsx
+            | Lang::JavaScript
+            | Lang::Make
+            | Lang::Zig
     )
 }
 

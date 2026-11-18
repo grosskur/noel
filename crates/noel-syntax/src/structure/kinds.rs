@@ -81,6 +81,12 @@ impl Kinds {
                     return 0;
                 };
                 let mut f = 0;
+                // Zig's own names for a character and for a string of
+                // `\\` lines; C's grammar has a `character` in each of
+                // its character literals.
+                if lang == Lang::Zig && matches!(name, "character" | "multiline_string") {
+                    f |= STRING;
+                }
                 for (list, flag) in [
                     (STRINGS, STRING),
                     (COMMENTS, COMMENT),

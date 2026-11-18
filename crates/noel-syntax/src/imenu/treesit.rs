@@ -315,6 +315,68 @@ fn rust_impl_name(s: &Structure, node: Node) -> Option<String> {
     }
 }
 
+/// Zig, which no Emacs mode indexes, after rust-ts-mode's index: the
+/// declarations of structs, enums and unions, then functions and tests,
+/// each kind in a menu of its own, nested as they are.
+pub const ZIG: &[Setting] = &[
+    Setting {
+        title: Some("Struct"),
+        types: &["variable_declaration"],
+        keep: |n| zig_container(n, "struct_declaration"),
+        name: zig_declared,
+    },
+    Setting {
+        title: Some("Enum"),
+        types: &["variable_declaration"],
+        keep: |n| zig_container(n, "enum_declaration"),
+        name: zig_declared,
+    },
+    Setting {
+        title: Some("Union"),
+        types: &["variable_declaration"],
+        keep: |n| zig_container(n, "union_declaration"),
+        name: zig_declared,
+    },
+    Setting {
+        title: Some("Fn"),
+        types: &["function_declaration"],
+        keep: always,
+        name: name_field,
+    },
+    Setting {
+        title: Some("Test"),
+        types: &["test_declaration"],
+        keep: always,
+        name: zig_test_name,
+    },
+];
+
+/// Whether a declaration's value is a container of `kind`.
+fn zig_container(node: Node, kind: &str) -> bool {
+    let mut c = node.walk();
+    node.named_children(&mut c).any(|v| v.kind() == kind)
+}
+
+/// The name a declaration declares: its first identifier.
+fn zig_declared(s: &Structure, node: Node) -> Option<String> {
+    let mut c = node.walk();
+    let name = node
+        .named_children(&mut c)
+        .find(|n| n.kind() == "identifier")?;
+    Some(s.text.slice_string(name.byte_range()))
+}
+
+/// A test's name, without its quotes.
+fn zig_test_name(s: &Structure, node: Node) -> Option<String> {
+    let mut c = node.walk();
+    let name = node
+        .named_children(&mut c)
+        .find(|n| matches!(n.kind(), "string" | "identifier"))?;
+    let text = s.text.slice_string(name.byte_range());
+    let text = text.strip_prefix('"').unwrap_or(&text);
+    Some(text.strip_suffix('"').unwrap_or(text).to_string())
+}
+
 /// JSON, as json-ts-mode indexes it: every key, at the top, nested as the
 /// objects are.
 pub const JSON: &[Setting] = &[Setting {

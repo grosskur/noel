@@ -466,6 +466,9 @@ needed.
       (checked against it line by line on Bazel's and Envoy's Java),
       sexp and defun motion, imenu, filling, `M-j` (c-ts-common's, for
       C too) and `jdtls`.
+- [x] Zig, noel's own mode, as Emacs has none: highlighting, `zig fmt`'s
+      indentation (checked line by line on TigerBeetle's source and
+      Zig's standard library), sexp and defun motion, imenu and `zls`.
 
 ### Commands
 

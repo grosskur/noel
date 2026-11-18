@@ -156,6 +156,7 @@ pub fn embedded_query(lang: Lang) -> &'static str {
         Lang::Just => q!("just"),
         Lang::TextProto => q!("textproto"),
         Lang::Query => q!("query"),
+        Lang::Zig => q!("zig"),
     }
 }
 

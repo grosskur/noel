@@ -1095,8 +1095,8 @@ it.
 
 Tier 1 is what the author's Emacs config sets up. Tier 2 covers Emacs built-in modes the author
 gets without configuration and is likely to use. Tier 3, Dockerfile,
-justfile, Protocol Buffers' text format and tree-sitter's queries, has
-no mode in the author's Emacs: noel adds them, following Emacs's
+justfile, Protocol Buffers' text format, tree-sitter's queries and Zig,
+has no mode in the author's Emacs: noel adds them, following Emacs's
 conventions. Every grammar listed was compiled and test-parsed
 against tree-sitter 0.27 (§A).
 
@@ -1126,6 +1126,7 @@ against tree-sitter 0.27 (§A).
 | Justfile | `justfile`, `Justfile`, `.justfile`, `*.just`, shebang | vendored `just` | grammar's `queries/just/` | justfile (§15.5), 4 | none |
 | Protobuf text format | `*.textproto`, `*.txtpb`, `*.textpb`, `*.pbtxt` | vendored `textproto` | noel's own | generic, 2, spaces | none |
 | Tree-sitter query | `*.scm` under a `queries` directory | `tree-sitter-tsquery` 0.8.0 | noel's own | rules, 2, spaces | none |
+| Zig | `*.zig`, `*.zon` | `tree-sitter-zig` 1.1.2 | noel's own | as `zig fmt` (§15.5), 4, spaces | none (`zig fmt --stdin` in a config) |
 | Text | everything else, `COMMIT_EDITMSG` | none | none | indent-relative | none |
 
 Notes:
@@ -1177,6 +1178,18 @@ Notes:
   level in from its opening bracket, wherever on the line that is, and
   what a group holds lines up with its first pattern, a column in. A
   comment starts with `;;`, and `;` is one too.
+- **Zig** has no mode in Emacs, nor a package in the author's, so the
+  mode is noel's own, set up as rust-ts-mode is: its faces for the same
+  things, treesit's motion over what brackets enclose, defuns that are
+  functions, tests and the declarations of containers
+  (`const T = struct { ... };`), nested ones too, and an index of
+  those. It is named `zig-ts-mode`, the name eglot's table has beside
+  zig-mode's, with `zls` for its server. A `*.zon` file is a Zig value
+  and opens in the mode too, though the grammar, which takes a file for
+  a container's members, ends it with an error. The grammar parses Zig
+  as of 0.16; 0.17's inline assembly with its clobbers in `.{ ... }`,
+  and `async` as a name, are errors to it. Lines are indented as
+  `zig fmt` indents them (§15.5).
 - **Language detection order**, as the oracle Emacs's `set-auto-mode` has it:
   1. a `-*- mode: NAME -*-` cookie on the first line;
   2. a `#!` interpreter line (so `x.py` starting with `#!/bin/bash` is a
@@ -1187,8 +1200,8 @@ Notes:
   `TypeScript[TSX]`, `JavaScript`, `JSON`, `YAML`, `TOML`, `Bash`, `C/*`,
   `Java`, `Protocol-Buffers`, `Bazel`) and, for tier 2, of Emacs's
   built-in ones (`GNUmakefile`, `Python`). Tier 3's are `Dockerfile`, as
-  Emacs's `dockerfile-ts-mode` has it, `Just`, `Text-Proto` and
-  `TS-Query`.
+  Emacs's `dockerfile-ts-mode` has it, `Just`, `Text-Proto`,
+  `TS-Query` and `Zig`.
 
 ### 15.2 Queries
 
@@ -1304,7 +1317,7 @@ tree-sitter mode: each block parsed on its own with the language's
 grammar, and shown with its query's faces and none of Markdown's. Tags
 are markdown-ts-mode's, ignoring case: a tree-sitter mode's name
 (`rust`, `python`, `typescript`) or its short names (`rs`, `py`, `ts`,
-`sh`, `yml`). Where markdown-ts-mode's features differ from the
+`sh`, `yml`), and `zig` for noel's own Zig mode. Where markdown-ts-mode's features differ from the
 language's own mode's, noel follows them: YAML's and TOML's delimiters
 are in `font-lock-delimiter-face`, and a Python f-string is string
 throughout. A block in a block quote keeps the quote's face, as in
@@ -1373,7 +1386,7 @@ others use `indent-relative`, so they don't. `C-j` inserts a newline without
 indenting. Typing one of the language's electric characters reindents the
 line. They are those of the author's Emacs modes: `}`, `)` and `:` in Go;
 `}` in Rust; `{}():;,` in JavaScript, JSON and Java; `{}[]` in HCL and
-Terraform; CC Mode's electric keys `{}():;,` in C (and `#`) and Protobuf; none
+Terraform; `{}();,` in Zig; CC Mode's electric keys `{}():;,` in C (and `#`) and Protobuf; none
 elsewhere. In Python, as python-mode's own hook has it, only a colon ending
 a line that starts with `else`, `elif`, `except` or `finally` reindents
 it, and indenting such a line says which block it closes
@@ -1425,7 +1438,38 @@ Indentation strategies, per language:
    shebang, so `TAB` leaves them where they are. A new line after a
    recipe's header goes one level in, and one after a line of the recipe
    lines up with it. Everything else is at column 0.
-5. **None**: text mode uses `indent-relative`.
+5. **Zig**: `zig fmt`'s own way, which no table of anchors gives.
+   `zig fmt` opens a scope for each construct that may indent what is
+   in it (a block, a list, the right side of `=` or of an operator, a
+   chain of field accesses, a body with no braces), and a line break
+   indents only the innermost scope open where it falls, once. A line
+   is as many levels in as scopes around it have had a line break of
+   their own, so the list below is one level in, not two: the
+   operator's scope has ended where the list starts.
+
+   ```zig
+   log.info("{s}: " ++
+       "{d}", .{
+       name,
+       count,
+   });
+   ```
+
+   noel counts the same scopes over tree-sitter-zig's nodes
+   (`crates/noel-syntax/src/indent/zig.rs`), with the renderer's
+   special cases: an operator after a `=` that has had its line break
+   indents no further, a chain indents once, what follows a multiline
+   string is a level out, and the brace of a body on a line of its own
+   indents nothing. The count starts at the statement, container
+   member or switch case around the line, whose own line is taken as
+   it is. Code that doesn't parse goes by its brackets, as elsewhere,
+   but only where the error is in that statement or member: one
+   further up the file changes nothing. Reindenting every line of
+   TigerBeetle's source (282 files, 142,703 lines, formatted by
+   `zig fmt` 0.16) changes one line, which 0.17 changes the same way,
+   and of the 288,873 lines of 0.17's standard library outside files
+   with inline assembly or `zig fmt: off`, none.
+6. **None**: text mode uses `indent-relative`.
 
 Lines inside multi-line strings and comments keep their indentation,
 except the `*` lines of a block comment. In code that doesn't parse, the
@@ -1444,7 +1488,7 @@ formatter-clean code, reindenting every line must change nothing.
   Starlark, Diff, go.mod, Dockerfile, justfile and Protobuf's text
   format; `%` in Makefiles; `$`,
   `%` and `'` in text; none in JavaScript/TypeScript, Python, shell,
-  SQL and tree-sitter's queries. `M-f`/`M-b`/`M-d` move by words, so `M-f` stops inside `foo_bar`.
+  SQL, tree-sitter's queries and Zig. `M-f`/`M-b`/`M-d` move by words, so `M-f` stops inside `foo_bar`.
   Symbol characters are the word characters plus the symbol constituents
   of the mode's syntax table: `_` everywhere, `$` in JS/TS, and more in
   YAML, shell, SQL and Makefiles (the language table in `noel-syntax`
@@ -1460,7 +1504,7 @@ formatter-clean code, reindenting every line must change nothing.
   `impl_item`, and so on).
 - **In tree-sitter modes** (JSON, Rust, Go, TypeScript, TSX, JavaScript,
   YAML, whose `C-M-f` alone still scans characters, TOML, shell, C, Java
-  and Python), sexps and defuns move as
+  and Python, and Zig, noel's own), sexps and defuns move as
   treesit's commands do (`crates/noel-syntax/src/structure/treesit.rs`):
   - Each language names the node kinds that are its lists and defuns,
     noel's own kinds, checked against the oracle's recordings.
@@ -2280,6 +2324,7 @@ for one.
 | YAML | `yaml-language-server --stdio` |
 | TOML | `tombi lsp` |
 | Markdown | `marksman server`, `vscode-markdown-language-server --stdio` (`markdown-ts-mode` counts as `markdown-mode`) |
+| Zig | `zls` |
 | Dockerfile | `docker-langserver --stdio` |
 | Terraform | `terraform-ls serve` |
 | Protobuf, Bazel, Makefile, SQL, Diff, justfile, Text | none |

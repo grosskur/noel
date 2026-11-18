@@ -315,6 +315,40 @@ const PYTHON: Things = Things {
     )),
 };
 
+/// Zig's defuns: functions and tests, and the declarations of
+/// containers, `const T = struct { ... };`.
+fn zig_defun(n: Node) -> bool {
+    match n.kind() {
+        "function_declaration" | "test_declaration" => true,
+        "variable_declaration" => {
+            let mut c = n.walk();
+            n.named_children(&mut c).any(|v| {
+                kind_in(
+                    v,
+                    &[
+                        "struct_declaration",
+                        "enum_declaration",
+                        "union_declaration",
+                        "opaque_declaration",
+                    ],
+                )
+            })
+        }
+        _ => false,
+    }
+}
+
+/// Zig has no mode in Emacs to follow: its lists are what brackets
+/// enclose, as in rust-ts-mode and go-ts-mode.
+const ZIG: Things = Things {
+    list: bracketed,
+    sexp_default: never,
+    sexp_lists: true,
+    defun_semicolon: false,
+    sexp: None,
+    defun: zig_defun,
+};
+
 impl Things {
     /// What `C-M-n`, `C-M-u` and `C-M-d` move by: sexps, in a mode that
     /// moves `C-M-f` over them, else lists; and its name in errors.
@@ -340,6 +374,7 @@ pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
         Lang::C => Some(&C),
         Lang::Java => Some(&JAVA),
         Lang::Python => Some(&PYTHON),
+        Lang::Zig => Some(&ZIG),
         _ => None,
     }
 }

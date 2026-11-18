@@ -137,7 +137,7 @@ impl Mode {
                 Make => "%",
                 // markdown-ts-mode's syntax table is text mode's.
                 Markdown => "$%'",
-                TypeScript | Tsx | JavaScript | Python | Bash | Sql | Query => "",
+                TypeScript | Tsx | JavaScript | Python | Bash | Sql | Query | Zig => "",
             },
             _ => crate::commands::motion::TEXT_WORD_PUNCT,
         }
@@ -209,6 +209,8 @@ fn lang_mode_command(l: noel_syntax::Lang) -> &'static str {
         Just => "just-mode",
         TextProto => "textproto-mode",
         Query => "ts-query-mode",
+        // No Emacs has it; eglot names it, beside zig-mode.
+        Zig => "zig-ts-mode",
     }
 }
 

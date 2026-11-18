@@ -13,7 +13,9 @@
 //!   for code that doesn't parse;
 //! - cycling (`cycle`) for Python, Starlark and YAML;
 //! - recipe tabs for Makefiles (`make`);
-//! - recipes that keep their lines' indentation for justfiles (`just`).
+//! - recipes that keep their lines' indentation for justfiles (`just`);
+//! - `zig fmt`'s scopes for Zig (`zig`), counted as its renderer counts
+//!   them.
 
 mod c;
 mod cycle;
@@ -27,6 +29,7 @@ mod make;
 mod query;
 mod rules;
 mod rust;
+mod zig;
 
 use noel_text::Text;
 use tree_sitter::{Node, Tree};
@@ -100,6 +103,7 @@ pub fn indent_line(
             Lang::C => rules::indent(&cx, &c::TABLE),
             Lang::Java => rules::indent(&cx, &java::TABLE),
             Lang::Query => query::indent(&cx),
+            Lang::Zig => zig::indent(&cx),
             _ => generic::indent(&cx, generic::nesting_for(lang)),
         },
         IndentStrategy::Generic => generic::indent(&cx, generic::nesting_for(lang)),
