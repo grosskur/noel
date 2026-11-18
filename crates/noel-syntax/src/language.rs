@@ -352,7 +352,8 @@ pub static LANGUAGES: &[Language] = &[
         name: "starlark",
         mode_name: "Bazel",
         // `*.star` is noel's: Starlark's own extension, outside Bazel,
-        // which neither Emacs nor the author's bazel-mode opens.
+        // which neither Emacs nor the author's bazel-mode opens. So is
+        // `BUCK`, Buck's build file, which is Starlark too.
         files: &[
             "BUILD",
             "BUILD.bazel",
@@ -363,6 +364,7 @@ pub static LANGUAGES: &[Language] = &[
             "*.bazel",
             "*.BUILD",
             "*.star",
+            "BUCK",
         ],
         interpreters: &[],
         cookies: &["bazel", "starlark"],
@@ -469,7 +471,9 @@ pub static LANGUAGES: &[Language] = &[
         lang: Lang::Hcl,
         name: "hcl",
         mode_name: "HCL",
-        files: &["*.hcl"],
+        // Nomad's job files are HCL, and the author's hcl-mode opens
+        // them.
+        files: &["*.hcl", "*.nomad"],
         interpreters: &[],
         cookies: &["hcl"],
         grammar: grammar!(tree_sitter_hcl),
@@ -813,9 +817,14 @@ mod tests {
         // The oracle Emacs opens `*.star` in fundamental-mode, so no
         // oracle case can check this.
         assert_eq!(d("loop.star", ""), Some(Lang::Starlark));
+        // Nor `BUCK`, Buck's build file.
+        assert_eq!(d("app/BUCK", ""), Some(Lang::Starlark));
+        assert_eq!(d("BUCK.md", ""), Some(Lang::Markdown));
         assert_eq!(d("x.tsx", ""), Some(Lang::Tsx));
         assert_eq!(d("main.tf", ""), Some(Lang::Terraform));
         assert_eq!(d("x.hcl", ""), Some(Lang::Hcl));
+        // A Nomad job, as the author's hcl-mode opens it.
+        assert_eq!(d("jobs/web.nomad", ""), Some(Lang::Hcl));
         assert_eq!(d("Makefile", ""), Some(Lang::Make));
         assert_eq!(d("notes.txt", ""), None);
         assert_eq!(d("COMMIT_EDITMSG", ""), None);
