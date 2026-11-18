@@ -1,0 +1,11 @@
+# C-M-\ in Rust leaves a line of only spaces or tabs as it is, as
+# treesit's indent-region skips such lines, and indents the others
+--- file a.rs
+fn f() {
+      <point>
+x();
+	<mark>
+}
+--- mode rust-ts-mode
+--- keys
+C-x h C-M-\

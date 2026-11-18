@@ -1399,7 +1399,9 @@ already at one of its candidates keeps it: python-mode would
 move it to their deepest level, into the block above, which changes the
 program. In Python, the lines python-mode's `indent-region` skips are left
 alone too: those after a blank or comment line, and those that start,
-close or end a block.
+close or end a block. In the tree-sitter modes whose `indent-region` is
+treesit's (all but bash-ts-mode, python-ts-mode and those with no rules),
+a line of only spaces and tabs is left as it is, as there.
 
 The edit is the one the Emacs mode makes: go-mode and CC Mode replace the
 whole indentation when its column is wrong; the others use

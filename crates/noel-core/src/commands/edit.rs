@@ -1075,6 +1075,17 @@ pub fn indent_region(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     indent_region_lines(ed, r)
 }
 
+/// Whether the mode's `indent-region-function` is treesit's: the
+/// tree-sitter modes with indentation rules, but for bash-ts-mode, which
+/// indents as sh-mode does, and python-ts-mode, which has python-mode's.
+fn treesit_indent_region(mode: crate::buffer::Mode) -> bool {
+    use noel_syntax::{IndentStrategy, Lang};
+    mode.treesit()
+        && mode.lang().is_some_and(|l| {
+            !matches!(l, Lang::Bash | Lang::Python) && l.info().indent != IndentStrategy::None
+        })
+}
+
 /// What `indent-region` reports when done: CC Mode's progress message,
 /// `indent-region-line-by-line`'s, or none for python-mode's
 /// `indent-region-function` and treesit's, which bash-ts-mode doesn't
@@ -1140,7 +1151,9 @@ fn indent_region_to(ed: &mut Editor, r: std::ops::Range<usize>, column: usize) -
 /// `indent-according-to-mode` would. A cycling line whose column is a
 /// candidate keeps it, where python-mode's and yaml-mode's would move a
 /// line into the block above, and a Makefile recipe line is left alone.
-/// In Python, the lines python-mode's `indent-region` skips are too.
+/// In Python, the lines python-mode's `indent-region` skips are too, and
+/// in the tree-sitter modes whose `indent-region` is treesit's, the lines
+/// of only blanks.
 pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) -> CmdResult {
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
     let p = ed.point();
@@ -1154,6 +1167,7 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
         .add_marker(r.end, noel_text::Insertion::StayBefore);
     let mut line = ed.cur().text.line_of(r.start);
     let mut result = Ok(());
+    let treesit_region = treesit_indent_region(ed.cur().mode);
     loop {
         let t = &ed.cur().text;
         if line >= t.line_count() {
@@ -1168,7 +1182,15 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
             .mode
             .lang()
             .is_some_and(|l| noel_syntax::region_skips(l, t, line));
-        if t.eol(bol) > bol && !skip {
+        // treesit's indent-region leaves a line of only blanks alone.
+        let blank = treesit_region && {
+            let mut p = bol;
+            while matches!(t.byte_at(p), Some(b' ' | b'\t')) {
+                p += 1;
+            }
+            p == t.eol(bol)
+        };
+        if t.eol(bol) > bol && !skip && !blank {
             ed.set_point(bol);
             let ind = lang_indentation(ed);
             let r = match ind {
