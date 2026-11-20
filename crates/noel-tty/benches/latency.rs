@@ -102,6 +102,7 @@ fn main() {
     );
     // Highlighted Rust (design §23: the budgets hold with syntax on).
     let sample = include_str!("../../../tests/highlight/samples/ring.rs");
+    let motion = "C-n C-f C-f C-f C-b C-b C-p C-e C-a ".repeat(20);
     for (name, size, budget) in [
         ("100 KB Rust file, highlighted", 100_000, 2),
         ("2 MB Rust file, highlighted", 2_000_000, 8),
@@ -109,6 +110,14 @@ fn main() {
         let src = sample.repeat(size / sample.len() + 1);
         run_named(name, "bench.rs", &src, &keys, Duration::from_millis(budget));
     }
+    let src_100k = sample.repeat(100_000 / sample.len() + 1);
+    run_named(
+        "100 KB Rust file, cursor motion",
+        "bench.rs",
+        &src_100k,
+        &motion,
+        Duration::from_millis(2),
+    );
     let start = Instant::now();
     let mut h = Harness::with_size(100, 30).file("t.rs", "fn main() {}\n");
     h.ed.redisplay();

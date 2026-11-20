@@ -244,7 +244,7 @@ pub fn render(ed: &mut Editor) -> Grid {
         grid = grid.crop(cols, above).crop(cols, rows);
         cursor = cursor.filter(|&(col, row)| col < cols && row < above);
     }
-    let mini_cursor = draw_echo_area(&mut grid, echo, n);
+    let mini_cursor = draw_echo_area(&mut grid, echo, ed.mini_height);
     if ed.in_minibuffer() {
         cursor = mini_cursor;
     }
@@ -285,46 +285,91 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
             .map(|(r, f)| (r, ed.faces.face(f)))
             .collect();
     // Syntax highlighting: sorted, non-overlapping spans, the lowest
-    // layer.
-    let syntax: Vec<(std::ops::Range<usize>, Face)> = match &ed.buf(b).syntax {
-        Some(st) => {
+    // layer. Reuses this window's cached resolved face spans when the buffer
+    // tick, syntax tree generation, query generation, mode, markup visibility
+    // and visible range haven't changed.
+    let has_syntax = ed.buf(b).syntax.is_some();
+    if let Some(st) = ed.buf(b).syntax.as_ref() {
+        let text_tick = ed.buf(b).text.tick();
+        let syntax_gen = st.generation();
+        let query_gen = noel_syntax::query_generation();
+        let lang = st.lang();
+        let hide_markup = ed.buf(b).hide_markup;
+        let treesit = ed.buf(b).mode.treesit();
+        let dark = ed.faces.dark;
+        let face_overrides = ed.faces.overrides.len();
+        let cached = ed.win(w).highlight_cache.as_ref().is_some_and(|c| {
+            c.buffer == b
+                && c.text_tick == text_tick
+                && c.syntax_gen == syntax_gen
+                && c.query_gen == query_gen
+                && c.lang == lang
+                && c.hide_markup == hide_markup
+                && c.treesit == treesit
+                && c.dark == dark
+                && c.face_overrides == face_overrides
+                && c.range == visible
+        });
+        if !cached {
             let text = &ed.buf(b).text;
-            let treesit = ed.buf(b).mode.treesit();
-            if ed.buf(b).hide_markup {
+            let raw = if hide_markup {
                 noel_syntax::markdown::highlight_markup(st, text, visible.clone(), true)
             } else {
                 noel_syntax::highlight(st, text, visible.clone())
-            }
-            .into_iter()
-            .map(|sp| {
-                // A line comment's face covers its newline, as the
-                // author's syntax-table modes fontify it, so the cell
-                // after the comment shows it too. Tree-sitter modes'
-                // queries say where their faces end.
-                let mut r = sp.range;
-                if !treesit
-                    && sp.face.starts_with("font-lock-comment")
-                    && text.char_at(r.end) == Some('\n')
-                {
-                    r.end += 1;
-                }
-                // The faces under the first show where it has no
-                // attributes.
-                let face = sp
-                    .under
-                    .iter()
-                    .rev()
-                    .fold(Face::default(), |f, u| f.merge(&ed.faces.face(u)))
-                    .merge(&ed.faces.face(sp.face));
-                (r, face)
-            })
-            .collect()
+            };
+            let spans: Vec<(std::ops::Range<usize>, Face)> = raw
+                .into_iter()
+                .map(|sp| {
+                    // A line comment's face covers its newline, as the
+                    // author's syntax-table modes fontify it, so the cell
+                    // after the comment shows it too. Tree-sitter modes'
+                    // queries say where their faces end.
+                    let mut r = sp.range;
+                    if !treesit
+                        && sp.face.starts_with("font-lock-comment")
+                        && text.char_at(r.end) == Some('\n')
+                    {
+                        r.end += 1;
+                    }
+                    // The faces under the first show where it has no
+                    // attributes.
+                    let face = sp
+                        .under
+                        .iter()
+                        .rev()
+                        .fold(Face::default(), |f, u| f.merge(&ed.faces.face(u)))
+                        .merge(&ed.faces.face(sp.face));
+                    (r, face)
+                })
+                .collect();
+            ed.win_mut(w).highlight_cache = Some(crate::window::HighlightCache {
+                buffer: b,
+                text_tick,
+                syntax_gen,
+                query_gen,
+                lang,
+                hide_markup,
+                treesit,
+                dark,
+                face_overrides,
+                range: visible.clone(),
+                spans: spans.into(),
+            });
         }
-        None => Vec::new(),
+    } else {
+        ed.win_mut(w).highlight_cache = None;
+    }
+    let syntax_spans: std::sync::Arc<[(std::ops::Range<usize>, Face)]> = if has_syntax {
+        ed.win(w).highlight_cache.as_ref().map_or_else(
+            || std::sync::Arc::from([]),
+            |c| std::sync::Arc::clone(&c.spans),
+        )
+    } else {
+        std::sync::Arc::from([])
     };
     let syntax_face = |pos: usize| -> Option<&Face> {
-        let i = syntax.partition_point(|(r, _)| r.end <= pos);
-        syntax
+        let i = syntax_spans.partition_point(|(r, _)| r.end <= pos);
+        syntax_spans
             .get(i)
             .filter(|(r, _)| r.start <= pos)
             .map(|(_, f)| f)
@@ -829,7 +874,7 @@ fn draw_echo_area(
     n: u16,
 ) -> Option<(u16, u16)> {
     let width = grid.width as usize;
-    let skip = lines.len() - n as usize;
+    let skip = lines.len().saturating_sub(n as usize);
     let top = grid.height.saturating_sub(n);
     for (i, line) in lines.iter().skip(skip).enumerate() {
         let y = top + i as u16;

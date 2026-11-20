@@ -88,6 +88,24 @@ pub struct Window {
     pub use_time: u64,
     /// Dedicated to its buffer, shown as `d` in the mode line.
     pub dedicated: bool,
+    /// Cached raw tree-sitter highlight spans for this window's last visible
+    /// range, avoiding redundant query runs on pure cursor/mode-line redraws.
+    pub highlight_cache: Option<HighlightCache>,
+}
+
+#[derive(Clone, Debug)]
+pub struct HighlightCache {
+    pub buffer: BufferId,
+    pub text_tick: u64,
+    pub syntax_gen: u64,
+    pub query_gen: u64,
+    pub lang: noel_syntax::Lang,
+    pub hide_markup: bool,
+    pub treesit: bool,
+    pub dark: bool,
+    pub face_overrides: usize,
+    pub range: std::ops::Range<usize>,
+    pub spans: std::sync::Arc<[(std::ops::Range<usize>, crate::face::Face)]>,
 }
 
 #[derive(Clone, Debug)]
@@ -225,6 +243,47 @@ impl Node {
             *s = sizes[i];
         }
         let _ = old;
+    }
+
+    /// Shrinks vertically from `old` to `new` by taking rows from the
+    /// bottom-most windows first (down to their minimum height), as Emacs
+    /// does when the echo area or minibuffer grows.
+    fn shrink_from_bottom(&mut self, old: u16, new: u16, min: MinSize) {
+        if new >= old {
+            self.resize(Dir::Vertical, old, new, min);
+            return;
+        }
+        let min = if self.min_size(Dir::Vertical, min) > new {
+            MinSize::SAFE
+        } else {
+            min
+        };
+        let Node::Split { dir, children } = self else {
+            return;
+        };
+        if *dir != Dir::Vertical {
+            for (c, _) in children.iter_mut() {
+                c.shrink_from_bottom(old, new, min);
+            }
+            return;
+        }
+        let mut remaining = old - new;
+        for (c, s) in children.iter_mut().rev() {
+            if remaining == 0 {
+                break;
+            }
+            let floor = c.min_size(Dir::Vertical, min);
+            let take = remaining.min(s.saturating_sub(floor));
+            if take > 0 {
+                let prev = *s;
+                *s -= take;
+                c.shrink_from_bottom(prev, *s, min);
+                remaining -= take;
+            }
+        }
+        if remaining > 0 {
+            self.resize(Dir::Vertical, old - (old - new - remaining), new, min);
+        }
     }
 }
 
@@ -648,16 +707,18 @@ impl WindowTree {
                 self.mini_saved = Some((old, self.root.clone()));
             }
             self.height = height;
-            self.root.resize(Dir::Vertical, old, height, min);
+            self.root.shrink_from_bottom(old, height, min);
             return;
         }
         match self.mini_saved.take() {
             Some((saved_h, saved)) if saved.same_shape(&self.root) => {
                 self.root = saved;
                 self.height = height;
-                self.root.resize(Dir::Vertical, saved_h, height, min);
                 if height < saved_h {
+                    self.root.shrink_from_bottom(saved_h, height, min);
                     self.mini_saved = Some((saved_h, self.root.clone()));
+                } else {
+                    self.root.resize(Dir::Vertical, saved_h, height, min);
                 }
             }
             _ => {
@@ -700,10 +761,10 @@ mod tests {
         t.split(w[0], Dir::Vertical, w[1], None, min).unwrap();
         let heights = |t: &WindowTree| t.rects().iter().map(|r| r.1.h).collect::<Vec<_>>();
         assert_eq!(heights(&t), [12, 11]);
-        // Shared out by size, then given back as they were, where sharing
-        // 23 rows out by size would give the last window the odd one.
+        // Taken from the bottom-most window first, then given back as they
+        // were when the echo area returns to its normal height.
         t.set_height_for_echo_area(22, min);
-        assert_eq!(heights(&t), [11, 11]);
+        assert_eq!(heights(&t), [12, 10]);
         t.set_height_for_echo_area(23, min);
         assert_eq!(heights(&t), [12, 11]);
         // A split while the echo area is tall is the new layout.

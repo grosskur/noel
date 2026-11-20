@@ -240,6 +240,15 @@ pub fn take_query_errors() -> Vec<String> {
     std::mem::take(&mut registry().errors)
 }
 
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static QUERY_GEN: AtomicU64 = AtomicU64::new(0);
+
+/// Monotonic generation incremented each time [`reload_queries`] runs.
+pub fn query_generation() -> u64 {
+    QUERY_GEN.load(Ordering::Relaxed)
+}
+
 /// Compiles every language's query again, reading the override directory
 /// afresh (`M-x noel-reload-queries`). Returns the problems found.
 pub fn reload_queries() -> Vec<String> {
@@ -260,6 +269,7 @@ pub fn reload_queries() -> Vec<String> {
     r.inline = Some(Arc::new(inline));
     r.jsdoc = Some(Arc::new(jsdoc));
     r.errors.clear();
+    QUERY_GEN.fetch_add(1, Ordering::Relaxed);
     errors
 }
 

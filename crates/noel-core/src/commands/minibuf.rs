@@ -381,6 +381,10 @@ pub fn rmc_char(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     ed.ding();
     rmc_help(ed, arg)?;
     ed.minibuffer_message("Invalid choice");
+    ed.echo.minibuffer_sit_for = true;
+    // Let redisplay grow the minibuffer window for the message before it
+    // expires on idle, as Emacs's `sit-for` does.
+    ed.redisplay();
     Ok(())
 }
 

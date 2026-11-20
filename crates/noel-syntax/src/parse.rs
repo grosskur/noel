@@ -30,6 +30,8 @@ pub struct SyntaxState {
     tree: Option<Tree>,
     /// The text tick that `tree`'s positions match.
     tick: u64,
+    /// Incremented whenever `tree` is replaced or edited.
+    generation: u64,
     /// Whether `tree` is a full parse of the text at `tick`, not an older
     /// tree edited to match it.
     current: bool,
@@ -75,6 +77,7 @@ impl SyntaxState {
             parser: new_parser(lang),
             tree: None,
             tick: 0,
+            generation: 0,
             current: false,
             worker: None,
             notifier: None,
@@ -86,6 +89,11 @@ impl SyntaxState {
 
     pub fn lang(&self) -> Lang {
         self.lang
+    }
+
+    /// Monotonic counter incremented each time the syntax tree changes.
+    pub fn generation(&self) -> u64 {
+        self.generation
     }
 
     /// Sets the function a worker calls when its parse is done, so the
@@ -159,6 +167,7 @@ impl SyntaxState {
             }
         }
         self.tick = text.tick();
+        self.generation = self.generation.wrapping_add(1);
         self.current = false;
     }
 
@@ -182,6 +191,7 @@ impl SyntaxState {
         match tree {
             Some(tree) => {
                 self.tree = Some(tree);
+                self.generation = self.generation.wrapping_add(1);
                 self.current = true;
                 self.worker = None;
             }
@@ -271,6 +281,7 @@ impl SyntaxState {
         }
         self.tree = Some(tree);
         self.tick = text.tick();
+        self.generation = self.generation.wrapping_add(1);
         self.current = !edited;
         true
     }

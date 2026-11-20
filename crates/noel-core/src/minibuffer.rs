@@ -792,6 +792,7 @@ impl Editor {
             format!(" [{msg}]"),
             Some(std::time::Instant::now() + std::time::Duration::from_secs(timeout)),
         ));
+        self.echo.minibuffer_sit_for = false;
         self.needs_redisplay = true;
     }
 

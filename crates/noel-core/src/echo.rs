@@ -16,6 +16,9 @@ pub struct Echo {
     /// A message shown in brackets after the minibuffer's contents
     /// (`minibuffer-message`), until the deadline or the next key.
     pub minibuffer_message: Option<(String, Option<Instant>)>,
+    /// Whether `minibuffer_message` was shown with `sit-for` (gone before
+    /// idle), rather than an idle timer.
+    pub minibuffer_sit_for: bool,
     /// Set when a message was posted while a key sequence was being read,
     /// so reading the rest of it doesn't clear the message.
     pub posted_during_read: bool,
