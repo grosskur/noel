@@ -17,6 +17,10 @@ const SHOW_CURSOR: &[u8] = b"\x1b[?25h";
 /// instead of written as spaces.
 const MIN_ERASE: usize = 4;
 
+/// A vertical scroll region (`DECSTBM` + `SU`/`SD`) must preserve at least
+/// this many non-blank rows to pay for the escape sequence overhead.
+const MIN_SCROLL_SAVED: usize = 3;
+
 /// Writes the escape sequences that turn the previous frame into the next.
 #[derive(Debug)]
 pub struct Renderer {
@@ -82,6 +86,9 @@ impl Renderer {
                 Grid::new(grid.width, grid.height)
             }
         };
+        if !full {
+            self.apply_scroll_regions(&mut shown, grid, out);
+        }
         for row in 0..grid.height {
             self.render_row(&mut shown, grid, row, out);
         }
@@ -181,6 +188,144 @@ impl Renderer {
         }
         let base = row as usize * width;
         shown.cells[base + first..=base + last].clone_from_slice(&new[first..=last]);
+    }
+
+    /// Detects contiguous blocks of changed rows that shifted vertically
+    /// (such as scrolling a window) and moves them with `DECSTBM` + `SU`/`SD`
+    /// before the per-row diff pass (design §13.8).
+    fn apply_scroll_regions(&mut self, shown: &mut Grid, grid: &Grid, out: &mut Vec<u8>) {
+        let height = grid.height as usize;
+        if height < 4 {
+            return;
+        }
+        let width = grid.width as usize;
+        let blank_cell = Cell::default();
+        let old_hashes: Vec<u64> = (0..grid.height).map(|r| row_hash(shown.row(r))).collect();
+        let new_hashes: Vec<u64> = (0..grid.height).map(|r| row_hash(grid.row(r))).collect();
+        let new_blank: Vec<bool> = (0..grid.height)
+            .map(|r| grid.row(r).iter().all(|c| *c == blank_cell))
+            .collect();
+        let changed: Vec<bool> = (0..height)
+            .map(|r| old_hashes[r] != new_hashes[r] || shown.row(r as u16) != grid.row(r as u16))
+            .collect();
+
+        // Partition into maximal contiguous spans of changed rows so
+        // unchanged mode lines, header lines and echo areas act as natural
+        // window boundaries.
+        let mut span_start = 0;
+        while span_start < height {
+            if !changed[span_start] {
+                span_start += 1;
+                continue;
+            }
+            let mut span_end = span_start;
+            while span_end + 1 < height && changed[span_end + 1] {
+                span_end += 1;
+            }
+            let len = span_end - span_start + 1;
+            if len >= 4 {
+                let max_k = (len / 2).min(len - 2);
+                let mut best: Option<(usize, usize, usize, i32)> = None; // (score, top, bottom, delta)
+                for k in 1..=max_k {
+                    // Scroll UP by k: new[r] == old[r + k]
+                    let mut first = None;
+                    let mut last = 0;
+                    let mut score = 0usize;
+                    for r in span_start..=(span_end - k) {
+                        if !new_blank[r]
+                            && new_hashes[r] == old_hashes[r + k]
+                            && grid.row(r as u16) == shown.row((r + k) as u16)
+                        {
+                            if first.is_none() {
+                                first = Some(r);
+                            }
+                            last = r;
+                            score += 1;
+                        }
+                    }
+                    if let Some(f) = first
+                        && score >= MIN_SCROLL_SAVED
+                        && best.is_none_or(|b| score > b.0)
+                    {
+                        best = Some((score, f, last + k, k as i32));
+                    }
+
+                    // Scroll DOWN by k: new[r] == old[r - k]
+                    let mut first = None;
+                    let mut last = 0;
+                    let mut score = 0usize;
+                    for r in (span_start + k)..=span_end {
+                        if !new_blank[r]
+                            && new_hashes[r] == old_hashes[r - k]
+                            && grid.row(r as u16) == shown.row((r - k) as u16)
+                        {
+                            if first.is_none() {
+                                first = Some(r);
+                            }
+                            last = r;
+                            score += 1;
+                        }
+                    }
+                    if let Some(f) = first
+                        && score >= MIN_SCROLL_SAVED
+                        && best.is_none_or(|b| score > b.0)
+                    {
+                        best = Some((score, f - k, last, -(k as i32)));
+                    }
+                }
+
+                if let Some((_, top, bottom, delta)) = best {
+                    let k = delta.unsigned_abs() as usize;
+                    self.begin_changes(out);
+                    // Reset SGR before SU/SD so newly uncovered rows fill
+                    // with the default background under BCE terminals.
+                    self.set_style(&Style::default(), out);
+                    // DECSTBM: 1-based inclusive top;bottom.
+                    out.extend_from_slice(b"\x1b[");
+                    push_num(out, top as u32 + 1);
+                    out.push(b';');
+                    push_num(out, bottom as u32 + 1);
+                    out.push(b'r');
+                    // SU (scroll up) or SD (scroll down).
+                    out.extend_from_slice(b"\x1b[");
+                    if k > 1 {
+                        push_num(out, k as u32);
+                    }
+                    out.push(if delta > 0 { b'S' } else { b'T' });
+                    // Restore full-screen scroll region.
+                    out.extend_from_slice(b"\x1b[r");
+                    self.pos = None;
+
+                    // Mirror the scroll in `shown`.
+                    if delta > 0 {
+                        for r in top..=(bottom - k) {
+                            let src = (r + k) * width;
+                            let dst = r * width;
+                            for c in 0..width {
+                                shown.cells[dst + c] = shown.cells[src + c].clone();
+                            }
+                        }
+                        for r in (bottom - k + 1)..=bottom {
+                            let dst = r * width;
+                            shown.cells[dst..dst + width].fill(Cell::default());
+                        }
+                    } else {
+                        for r in ((top + k)..=bottom).rev() {
+                            let src = (r - k) * width;
+                            let dst = r * width;
+                            for c in 0..width {
+                                shown.cells[dst + c] = shown.cells[src + c].clone();
+                            }
+                        }
+                        for r in top..(top + k) {
+                            let dst = r * width;
+                            shown.cells[dst..dst + width].fill(Cell::default());
+                        }
+                    }
+                }
+            }
+            span_start = span_end + 1;
+        }
     }
 
     /// Moves the cursor to `(col, row)`, unless it is already there.
@@ -284,6 +429,47 @@ fn write_text(text: &str, cols: usize, out: &mut Vec<u8>) -> (usize, bool) {
 
 fn is_control(c: char) -> bool {
     c < ' ' || ('\x7f'..='\u{9f}').contains(&c)
+}
+
+/// Fast FNV-1a 64-bit hash over a row's cells for vertical scroll detection.
+fn row_hash(row: &[Cell]) -> u64 {
+    use std::hash::{Hash, Hasher};
+    struct Fnv(u64);
+    impl Hasher for Fnv {
+        fn finish(&self) -> u64 {
+            self.0
+        }
+        fn write(&mut self, bytes: &[u8]) {
+            for &b in bytes {
+                self.0 ^= u64::from(b);
+                self.0 = self.0.wrapping_mul(0x0000_0100_0000_01B3);
+            }
+        }
+    }
+    let mut h = Fnv(0xcbf2_9ce4_8422_2325);
+    for c in row {
+        c.text.as_bytes().hash(&mut h);
+        c.style.bold.hash(&mut h);
+        c.style.dim.hash(&mut h);
+        c.style.italic.hash(&mut h);
+        c.style.inverse.hash(&mut h);
+        c.style.strike.hash(&mut h);
+        (c.style.underline as u8).hash(&mut h);
+        for color in [c.style.fg, c.style.bg, c.style.underline_color] {
+            match color {
+                None => 0u8.hash(&mut h),
+                Some(Color::Indexed(i)) => {
+                    1u8.hash(&mut h);
+                    i.hash(&mut h);
+                }
+                Some(Color::Rgb(r, g, b)) => {
+                    2u8.hash(&mut h);
+                    [r, g, b].hash(&mut h);
+                }
+            }
+        }
+    }
+    h.finish()
 }
 
 /// Appends the SGR parameters that change `from` to `to`, each preceded by

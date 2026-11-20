@@ -394,3 +394,107 @@ fn malformed_grids_do_not_break_later_frames() {
     draw(&mut renderer, &mut parser, &good, true);
     assert_screen(&parser, &good, "after a malformed grid");
 }
+
+#[test]
+fn scroll_region_moves_rows_with_decstbm_and_saves_bytes() {
+    let d = Style::default();
+    let mode = Style {
+        fg: Some(Color::Indexed(7)),
+        bg: Some(Color::Indexed(236)),
+        ..d
+    };
+    let accent = Style {
+        fg: Some(Color::Indexed(12)),
+        bold: true,
+        ..d
+    };
+
+    let build = |top_offset: usize, bot_offset: usize| {
+        let mut g = Grid::new(80, 24);
+        // Top window: rows 0..11, mode line on row 11.
+        for r in 0..11u16 {
+            let line = format!(
+                "top line {:02}: 漢字 some long line content with padding for scrolling {:02}",
+                top_offset + r as usize,
+                top_offset + r as usize
+            );
+            g.put_str(0, r, 80, &line, if r % 2 == 0 { d } else { accent });
+        }
+        g.fill(0..80, 11, "-", mode);
+        g.put_str(
+            0,
+            11,
+            80,
+            "-UU-:--- F1  top.rs        All L1     (Rust) ",
+            mode,
+        );
+        // Bottom window: rows 12..22, mode line on row 22, echo on row 23.
+        for r in 0..10u16 {
+            let line = format!(
+                "bot line {:02}: another long line of code in the second split window {:02}",
+                bot_offset + r as usize,
+                bot_offset + r as usize
+            );
+            g.put_str(0, 12 + r, 80, &line, d);
+        }
+        g.fill(0..80, 22, "-", mode);
+        g.put_str(
+            0,
+            22,
+            80,
+            "-UU-:--- F1  bot.rs        All L1     (Rust) ",
+            mode,
+        );
+        g.cursor = Some((4, 5));
+        g
+    };
+
+    let mut renderer = Renderer::new(true);
+    let mut parser = vt100::Parser::new(24, 80, 0);
+
+    // Initial full frame.
+    let g0 = build(0, 100);
+    draw(&mut renderer, &mut parser, &g0, false);
+    assert_screen(&parser, &g0, "initial");
+
+    // Scroll top window UP by 2 lines (bottom window stays put).
+    let g1 = build(2, 100);
+    let mut out = Vec::new();
+    renderer.render(&g1, false, &mut out);
+    let s = String::from_utf8_lossy(&out);
+    assert!(
+        s.contains("\x1b[1;11r\x1b[2S\x1b[r"),
+        "expected DECSTBM + SU for top window, got: {s:?}"
+    );
+    assert!(
+        out.len() < 350,
+        "scroll up should emit far fewer bytes than repainting 11 rows (got {} bytes)",
+        out.len()
+    );
+    parser.process(&out);
+    assert_screen(&parser, &g1, "after top scroll up");
+
+    // Scroll bottom window DOWN by 3 lines (top window stays put).
+    let g2 = build(2, 97);
+    out.clear();
+    renderer.render(&g2, false, &mut out);
+    let s = String::from_utf8_lossy(&out);
+    assert!(
+        s.contains("\x1b[13;22r\x1b[3T\x1b[r"),
+        "expected DECSTBM + SD for bottom window, got: {s:?}"
+    );
+    assert!(
+        out.len() < 400,
+        "scroll down should emit far fewer bytes than repainting 10 rows (got {} bytes)",
+        out.len()
+    );
+    parser.process(&out);
+    assert_screen(&parser, &g2, "after bottom scroll down");
+
+    // Scroll both windows in opposite directions on the same frame.
+    let g3 = build(1, 99);
+    out.clear();
+    renderer.render(&g3, false, &mut out);
+    parser.process(&out);
+    assert_screen(&parser, &g3, "after simultaneous opposite scrolls");
+}
