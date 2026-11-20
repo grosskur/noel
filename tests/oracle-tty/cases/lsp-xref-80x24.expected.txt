@@ -1,0 +1,57 @@
+ package main
+
+ func main() {
+         foo()
+         foo()
+ }
+
+
+
+
+
+-UU-:--- F1  main.go        All L4     (Go Flymake[0 0] ElDoc)  [eglot:proj] ---
+main.go
+4:      foo()
+5:      foo()
+other.go
+3:func bar() { foo() }
+
+
+
+
+
+-UUU:%*- F1  *xref*         All L1     (Xref [3]) ------------------------------
+
+--- cursor 0 12
+--- attrs
+0 1-7 fg=14
+0 9-12 fg=120
+2 1-4 fg=14
+2 6-9 fg=117
+11 0-12 fg=252 bg=239
+11 13-24 fg=252 bg=239 bold
+11 25-50 fg=252 bg=239
+11 51-51 fg=218 bg=239 bold
+11 52-52 fg=252 bg=239
+11 53-53 fg=208 bg=239 bold
+11 54-64 fg=252 bg=239
+11 65-69 fg=122 bg=239 bold
+11 70-70 fg=252 bg=239
+11 71-74 fg=122 bg=239 bold
+11 75-79 fg=252 bg=239
+12 0-7 fg=10 bold
+13 0-0 fg=14
+13 1-1 fg=249
+13 8-10 bg=62
+14 0-0 fg=14
+14 1-1 fg=249
+14 8-10 bg=62
+15 0-8 fg=10 bold
+16 0-0 fg=14
+16 1-1 fg=249
+16 15-17 bg=62
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-45 fg=7 bg=236
+22 46-46 fg=10 bg=236 bold
+22 47-79 fg=7 bg=236

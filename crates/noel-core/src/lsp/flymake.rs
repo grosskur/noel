@@ -150,6 +150,8 @@ pub struct Diagnostics {
     pub list: Vec<Diag>,
     /// The text tick the ranges are for; edits since move them.
     pub tick: u64,
+    /// Last `resultId` returned by `textDocument/diagnostic` (pull diagnostics).
+    pub result_id: Option<String>,
 }
 
 pub fn commands() -> Vec<CommandSpec> {
@@ -219,6 +221,7 @@ pub fn managed(ed: &mut Editor, b: BufferId) {
             reported: false,
             list: Vec::new(),
             tick,
+            result_id: None,
         };
     }
 }
@@ -337,8 +340,16 @@ pub fn published(ed: &mut Editor, sid: ServerId, p: types::PublishDiagnosticsPar
     {
         return;
     }
-    let mut list: Vec<Diag> = p
-        .diagnostics
+    apply_buffer_diagnostics(ed, b, &p.diagnostics, None);
+}
+
+fn apply_buffer_diagnostics(
+    ed: &mut Editor,
+    b: BufferId,
+    raw: &[types::Diagnostic],
+    result_id: Option<Option<String>>,
+) {
+    let mut list: Vec<Diag> = raw
         .iter()
         .map(|d| {
             let mut range = super::range_of(ed, b, d.range);
@@ -358,13 +369,90 @@ pub fn published(ed: &mut Editor, sid: ServerId, p: types::PublishDiagnosticsPar
     list.sort_by_key(|d| (d.range.start, std::cmp::Reverse(d.kind)));
     let tick = ed.buf(b).text.tick();
     let m = ed.buf_mut(b).lsp.as_mut().unwrap();
+    let rid = match result_id {
+        Some(new_id) => new_id,
+        None => m.diagnostics.result_id.clone(),
+    };
     m.diagnostics = Diagnostics {
         reported: true,
         list,
         tick,
+        result_id: rid,
     };
     update_listings(ed);
     ed.needs_redisplay = true;
+}
+
+/// Sends `textDocument/diagnostic` (pull diagnostics, LSP 3.17) for buffer `b`
+/// when the managing server advertises `diagnosticProvider`.
+pub fn pull(ed: &mut Editor, b: BufferId) {
+    if !ed.buffers.contains_key(b) || !on(ed, b) {
+        return;
+    }
+    let Some(sid) = super::managing(ed, b) else {
+        return;
+    };
+    let Some(cap) = super::server_capable(ed, sid, &["diagnosticProvider"]) else {
+        return;
+    };
+    let Some(m) = ed.buf(b).lsp.as_ref() else {
+        return;
+    };
+    let mut params = noel_lsp::json!({
+        "textDocument": { "uri": m.uri },
+    });
+    if let Some(id) = cap.get("identifier").and_then(|v| v.as_str()) {
+        params["identifier"] = noel_lsp::Value::String(id.to_string());
+    }
+    if let Some(rid) = &m.diagnostics.result_id {
+        params["previousResultId"] = noel_lsp::Value::String(rid.clone());
+    }
+    let ver = m.docver;
+    super::send_request(
+        ed,
+        sid,
+        "textDocument/diagnostic",
+        params,
+        super::Pending::Diagnostic(b, ver),
+    );
+}
+
+/// Handles a `textDocument/diagnostic` reply (`DocumentDiagnosticReport`).
+pub fn pulled(ed: &mut Editor, sid: ServerId, b: BufferId, version: i64, val: noel_lsp::Value) {
+    if !ed.buffers.contains_key(b) {
+        return;
+    }
+    let Some(m) = ed.buf(b).lsp.as_ref() else {
+        return;
+    };
+    if m.server != sid || m.docver != version || ed.buf(b).text.lsp_changes_pending() {
+        return;
+    }
+    let kind = val.get("kind").and_then(|v| v.as_str()).unwrap_or("");
+    let rid = val
+        .get("resultId")
+        .and_then(|v| v.as_str())
+        .map(str::to_string);
+    match kind {
+        "full" => {
+            let items: Vec<types::Diagnostic> = val
+                .get("items")
+                .cloned()
+                .and_then(|v| serde_json::from_value(v).ok())
+                .unwrap_or_default();
+            apply_buffer_diagnostics(ed, b, &items, Some(rid));
+        }
+        "unchanged" => {
+            let m = ed.buf_mut(b).lsp.as_mut().unwrap();
+            m.diagnostics.reported = true;
+            if rid.is_some() {
+                m.diagnostics.result_id = rid;
+            }
+            update_listings(ed);
+            ed.needs_redisplay = true;
+        }
+        _ => {}
+    }
 }
 
 /// Faces over the diagnostics in `visible`, for redisplay.
@@ -614,7 +702,16 @@ fn tabulated_line(cells: &[(&str, usize, bool)]) -> String {
 /// project's), Line, Col, Type, Origin, Code and Message. A column no
 /// row has a value for is left out, and a missing value in one that
 /// stays is `-`.
-fn listing_text(ed: &mut Editor, source: &Source) -> (String, String, Vec<Row>) {
+#[allow(clippy::type_complexity)]
+fn listing_text(
+    ed: &mut Editor,
+    source: &Source,
+) -> (
+    String,
+    String,
+    Vec<(Range<usize>, crate::buffer::FaceList)>,
+    Vec<Row>,
+) {
     struct Item {
         file: Option<String>,
         row: Row,
@@ -754,7 +851,9 @@ fn listing_text(ed: &mut Editor, source: &Source) -> (String, String, Vec<Row>) 
             .collect::<Vec<_>>(),
     );
     let mut out = String::new();
-    for row in &cells {
+    let mut props = Vec::new();
+    for (item, row) in items.iter().zip(&cells) {
+        let line_start = out.len();
         let line = tabulated_line(
             &kept
                 .iter()
@@ -767,10 +866,37 @@ fn listing_text(ed: &mut Editor, source: &Source) -> (String, String, Vec<Row>) 
                 })
                 .collect::<Vec<_>>(),
         );
+        // Paint the Type column (index 3) in its compilation severity face.
+        if let Some(pos) = kept.iter().position(|&c| c == 3) {
+            let mut offset = 0;
+            for &c in &kept[..pos] {
+                offset += widths[c].unwrap() + 1;
+            }
+            let type_text = row[3].as_deref().unwrap_or("");
+            if !type_text.is_empty()
+                && line_start + offset + type_text.len() <= line_start + line.len()
+            {
+                let mut byte_off = 0;
+                for ch in line.chars().take(offset) {
+                    byte_off += ch.len_utf8();
+                }
+                let start = line_start + byte_off;
+                let end = start + type_text.len();
+                props.push((
+                    start..end,
+                    smallvec::smallvec![item.row.kind.mode_line_face()],
+                ));
+            }
+        }
         out.push_str(&line);
         out.push('\n');
     }
-    (header, out, items.into_iter().map(|it| it.row).collect())
+    (
+        header,
+        out,
+        props,
+        items.into_iter().map(|it| it.row).collect(),
+    )
 }
 
 /// Fills listing buffer `lb` from its source.
@@ -778,7 +904,7 @@ fn fill_listing(ed: &mut Editor, lb: BufferId) {
     let Some(Listing::Diagnostics(listed)) = ed.buf(lb).lsp_listing.clone() else {
         return;
     };
-    let (header, text, rows) = listing_text(ed, &listed.source);
+    let (header, text, props, rows) = listing_text(ed, &listed.source);
     // Point stays on its line and column, as `tabulated-list-print`
     // keeps it on its entry.
     let t = &ed.buf(lb).text;
@@ -791,7 +917,7 @@ fn fill_listing(ed: &mut Editor, lb: BufferId) {
     let bol = t.line_start(line.min(t.line_count().saturating_sub(1)));
     let pos = t.pos_of_char_index(t.char_index(bol) + col).min(t.eol(bol));
     buf.text.set_point(pos);
-    buf.props = Vec::new();
+    buf.props = props;
     buf.text.set_modified(false);
     buf.header_line = Some(header);
     buf.lsp_listing = Some(Listing::Diagnostics(Listed { rows, ..listed }));
@@ -827,7 +953,15 @@ fn show_listing(ed: &mut Editor, source: Source) -> CmdResult {
         ed.lsp.listings.push(lb);
     }
     fill_listing(ed, lb);
-    crate::commands::windows::display_buffer(ed, lb);
+    // Emacs's `flymake--fit-diagnostics-window` fits the window to 8..=15
+    // total rows (header line + body + mode line).
+    let rows = match &ed.buf(lb).lsp_listing {
+        Some(Listing::Diagnostics(l)) => l.rows.len(),
+        _ => 0,
+    };
+    let body_plus_header = (rows + 1).clamp(7, 14);
+    let (w, _) = crate::commands::windows::display_buffer_at_bottom(ed, lb, body_plus_header);
+    ed.win_mut(w).dedicated = false;
     Ok(())
 }
 

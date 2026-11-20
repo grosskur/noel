@@ -1281,3 +1281,226 @@ fn smoke_rust_analyzer() {
     assert!(h.text().contains("\n    helper\n"), "{}", h.text());
     h.type_keys("M-x eglot-shutdown RET");
 }
+
+#[test]
+fn pulls_diagnostics_via_text_document_diagnostic() {
+    let script = json!({
+        "capabilities": {"diagnosticProvider": {"interFileDependencies": false, "workspaceDiagnostics": false}},
+        "responses": {
+            "textDocument/diagnostic": {
+                "kind": "full",
+                "resultId": "rev-1",
+                "items": [
+                    {
+                        "range": range(3, 1, 3, 4),
+                        "severity": 1,
+                        "source": "pull-linter",
+                        "code": "P1",
+                        "message": "pulled error"
+                    }
+                ]
+            }
+        }
+    });
+    let mut h = harness(script, "main.go", GO);
+    connect(&mut h);
+    let cur = h.ed.current;
+    let diags = noel_core::lsp::flymake::diagnostics(&mut h.ed, cur);
+    assert_eq!(diags.len(), 1, "{diags:?}");
+    assert_eq!(diags[0].message, "pulled error");
+    assert_eq!(diags[0].origin.as_deref(), Some("pull-linter"));
+    assert_eq!(
+        h.ed.buf(cur)
+            .lsp
+            .as_ref()
+            .unwrap()
+            .diagnostics
+            .result_id
+            .as_deref(),
+        Some("rev-1")
+    );
+}
+
+#[test]
+fn lists_connections_and_replaces_in_xref_results() {
+    let script = json!({
+        "capabilities": {"referencesProvider": true},
+        "responses": {
+            "textDocument/references": [
+                {"uri": "${uri}", "range": range(3, 1, 3, 4)},
+            ]
+        }
+    });
+    let mut h = harness(script, "main.go", GO);
+    connect(&mut h);
+
+    // M-x eglot-list-connections shows the active server.
+    h.type_keys("M-x eglot-list-connections RET");
+    let conn_buf =
+        h.ed.buffers
+            .iter()
+            .find(|(_, b)| b.name == "*EGLOT connections*")
+            .map(|(_, b)| b.contents())
+            .expect("*EGLOT connections* buffer");
+    assert!(conn_buf.contains("fake-lsp"), "{conn_buf}");
+    assert!(conn_buf.contains("running"), "{conn_buf}");
+
+    // M-? lists references, then `r` runs query-replace across the matched files.
+    h.type_keys("M-< C-n C-n C-n C-f M-?");
+    sync(&mut h);
+    assert_eq!(h.ed.cur().name, "*xref*");
+    h.type_keys("r f o o RET b a r RET !");
+    let main_text =
+        h.ed.buffers
+            .iter()
+            .find(|(_, b)| b.name == "main.go")
+            .map(|(_, b)| b.contents())
+            .unwrap();
+    assert!(main_text.contains("bar(\"é🦀\")"), "{main_text}");
+}
+
+/// Against a real `gopls`, if installed: `just lsp-smoke`.
+#[test]
+#[ignore]
+fn smoke_gopls() {
+    let runs = std::process::Command::new("gopls")
+        .arg("version")
+        .output()
+        .is_ok_and(|o| o.status.success());
+    if !runs {
+        eprintln!("gopls can't run here; skipped");
+        return;
+    }
+    let mut h = Harness::new()
+        .file("go.mod", "module smoke\n\ngo 1.22\n")
+        .file(
+            "main.go",
+            "package main\n\nfunc helper() int {\n\treturn 1\n}\n\nfunc main() {\n\t_ = helper()\n\tundefinedThing()\n}\n",
+        );
+    std::fs::create_dir(h.dir.path().join(".git")).unwrap();
+    h.type_keys("C-x C-f main.go RET");
+    h.type_keys("M-x eglot RET");
+    sync(&mut h);
+    assert!(h.ed.cur().lsp.is_some(), "{:?}", h.message());
+    // M-. on `helper` in main.
+    let mut found = false;
+    for _ in 0..40 {
+        h.type_keys("M-< C-n C-n C-n C-n C-n C-n C-n C-e C-b C-b C-b M-.");
+        if line_col(&h).0 == 3 {
+            found = true;
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(250));
+        sync(&mut h);
+    }
+    assert!(
+        found,
+        "gopls: M-. never went to helper: {:?} at {:?}",
+        h.message(),
+        line_col(&h)
+    );
+    // Diagnostics report `undefinedThing`.
+    let mut diagnosed = false;
+    for _ in 0..40 {
+        sync(&mut h);
+        let cur = h.ed.current;
+        let d = noel_core::lsp::flymake::diagnostics(&mut h.ed, cur);
+        if d.iter()
+            .any(|x| x.message.contains("undefinedThing") || x.message.contains("undefined"))
+        {
+            diagnosed = true;
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(250));
+    }
+    assert!(diagnosed, "gopls: no diagnostic for undefinedThing");
+    // Completion offers `helper`.
+    h.type_keys("M-> C-p C-e RET h e l C-M-i");
+    sync(&mut h);
+    if let Some(s) = &h.ed.lsp.capf
+        && let Some(i) = s.shown.iter().position(|&k| s.proxies[k] == "helper")
+    {
+        h.type_keys(&format!("{}M-RET", "M-<down> ".repeat(i + 1)));
+    }
+    assert!(
+        h.text().contains("helper"),
+        "gopls completion: {}",
+        h.text()
+    );
+    h.type_keys("M-x eglot-shutdown RET");
+}
+
+/// Against a real `zls`, if installed: `just lsp-smoke`.
+#[test]
+#[ignore]
+fn smoke_zls() {
+    let runs = std::process::Command::new("zls")
+        .arg("--version")
+        .output()
+        .is_ok_and(|o| o.status.success());
+    if !runs {
+        eprintln!("zls can't run here; skipped");
+        return;
+    }
+    let mut h = Harness::new().file(
+        "main.zig",
+        "fn helper() u32 {\n    return 1;\n}\n\npub fn main() void {\n    _ = helper();\n}\n",
+    );
+    std::fs::create_dir(h.dir.path().join(".git")).unwrap();
+    h.type_keys("C-x C-f main.zig RET");
+    h.type_keys("M-x eglot RET");
+    sync(&mut h);
+    assert!(h.ed.cur().lsp.is_some(), "{:?}", h.message());
+    let mut found = false;
+    for _ in 0..40 {
+        h.type_keys("M-< C-n C-n C-n C-n C-n C-e C-b C-b C-b C-b M-.");
+        if line_col(&h).0 == 1 {
+            found = true;
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(250));
+        sync(&mut h);
+    }
+    assert!(
+        found,
+        "zls: M-. never went to helper: {:?} at {:?}",
+        h.message(),
+        line_col(&h)
+    );
+    h.type_keys("M-x eglot-shutdown RET");
+}
+
+/// Against a real `typescript-language-server`, if installed: `just lsp-smoke`.
+#[test]
+#[ignore]
+fn smoke_typescript_language_server() {
+    let runs = std::process::Command::new("typescript-language-server")
+        .arg("--version")
+        .output()
+        .is_ok_and(|o| o.status.success());
+    if !runs {
+        eprintln!("typescript-language-server can't run here; skipped");
+        return;
+    }
+    let mut h = Harness::new().file("tsconfig.json", "{}\n").file(
+        "main.ts",
+        "function helper(): number {\n  return 1;\n}\nconst x = helper();\nundefinedThing();\n",
+    );
+    std::fs::create_dir(h.dir.path().join(".git")).unwrap();
+    h.type_keys("C-x C-f main.ts RET");
+    h.type_keys("M-x eglot RET");
+    sync(&mut h);
+    assert!(h.ed.cur().lsp.is_some(), "{:?}", h.message());
+    let mut found = false;
+    for _ in 0..40 {
+        h.type_keys("M-< C-n C-n C-n C-e C-b C-b C-b C-b M-.");
+        if line_col(&h).0 == 1 {
+            found = true;
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(250));
+        sync(&mut h);
+    }
+    assert!(found, "tsserver: M-. never went to helper");
+    h.type_keys("M-x eglot-shutdown RET");
+}

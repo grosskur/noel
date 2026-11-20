@@ -1,0 +1,50 @@
+ package main
+
+!func main() {
+‼        foo()
+ }
+
+
+
+
+
+
+
+
+
+-UU-:--- F1  main.go        All L1     (Go Flymake[1 1] ElDoc)  [eglot:home] ---
+Line Col Type    Origin   Code Message
+   3   5 warning -        -    shadows
+   4   1 error   compiler E1   undefined: foo
+
+
+
+
+-UUU:%%- F1  *Flymake diagnostics for `main.go'*   All L1     (Flymake diagnosti
+
+--- cursor 1 0
+--- attrs
+0 1-7 fg=14
+0 9-12 fg=120
+2 0-0 fg=208 bold
+2 1-4 fg=14
+2 6-9 fg=208 bold
+3 0-0 fg=218 bold
+3 9-11 fg=218 bold
+14 0-12 fg=7 bg=236
+14 13-24 fg=7 bg=236 bold
+14 25-50 fg=7 bg=236
+14 51-51 fg=218 bg=236 bold
+14 52-52 fg=7 bg=236
+14 53-53 fg=208 bg=236 bold
+14 54-64 fg=7 bg=236
+14 65-69 fg=122 bg=236 bold
+14 70-70 fg=7 bg=236
+14 71-74 fg=122 bg=236 bold
+14 75-79 fg=7 bg=236
+15 0-79 fg=7 bg=236 underline
+16 9-15 fg=208 bold
+17 9-13 fg=218 bold
+22 0-12 fg=252 bg=239
+22 13-47 fg=252 bg=239 bold
+22 48-79 fg=252 bg=239

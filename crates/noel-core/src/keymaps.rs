@@ -601,6 +601,7 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         (".", "xref-next-line"),
         (",", "xref-prev-line"),
         ("M-,", "xref-quit-and-pop-marker-stack"),
+        ("r", "xref-query-replace-in-results"),
     ] {
         bind(km, xref, k, c);
     }

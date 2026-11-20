@@ -1,0 +1,16 @@
+# LSP inlay hints appear inline with eglot-inlay-hint-face
+--- size 80x24
+--- file main.go
+<point>package main
+
+func main() {
+	foo("hi")
+}
+--- mode go-ts-mode
+--- server
+{"capabilities": {"inlayHintProvider": true},
+ "after": {"textDocument/didOpen": [{"method": "textDocument/publishDiagnostics", "params": {
+   "uri": "${uri}", "version": "${version}", "diagnostics": []}}]},
+ "responses": {"textDocument/inlayHint": [
+   {"position": {"line": 3, "character": 5}, "label": "s:", "kind": 2, "paddingRight": true}]}}
+--- keys

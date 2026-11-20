@@ -163,6 +163,13 @@ pub fn commands() -> Vec<CommandSpec> {
             "",
             "Quit *xref* buffer, then pop the xref marker stack."
         ),
+        cmd!(
+            "xref-query-replace-in-results",
+            query_replace_in_results,
+            CmdFlags::NONE,
+            "FROM TO",
+            "Perform interactive replacement of FROM with TO in the files of `*xref*'."
+        ),
     ]
 }
 
@@ -446,8 +453,8 @@ fn show_buffer(ed: &mut Editor, items: Vec<Item>, unit: ColumnUnit) -> CmdResult
         };
         let s = text.len();
         text.push_str(&name);
-        props.push((s..text.len(), face("xref-file-header")));
         text.push('\n');
+        props.push((s..text.len(), face("xref-file-header")));
         lines.push(None);
         let max = idx.iter().map(|&i| items[i].line).max().unwrap_or(1);
         let w = max.to_string().len();
@@ -862,4 +869,38 @@ pub fn next_error(ed: &mut Editor, xb: BufferId, n: i64, reset: bool, select: bo
         },
         unit,
     )
+}
+
+/// `r` in `*xref*`: run `query-replace-regexp` across the files listed in
+/// the current `*xref*` buffer (design §27.11).
+pub fn query_replace_in_results(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let files: Vec<PathBuf> = match &ed.cur().lsp_listing {
+        Some(Listing::Xref(r)) => {
+            let mut seen = Vec::new();
+            for it in &r.items {
+                if !seen.contains(&it.path) {
+                    seen.push(it.path.clone());
+                }
+            }
+            seen
+        }
+        _ => return Err(CmdError::user("Not in an *xref* buffer")),
+    };
+    if files.is_empty() {
+        return Err(CmdError::user("No xref results"));
+    }
+    let from = ed.read_string(
+        "Query replace regexp in matches: ",
+        None,
+        HistKind::QueryReplace,
+    )?;
+    if from.is_empty() {
+        return Err(CmdError::user("Empty search pattern"));
+    }
+    let to = ed.read_string(
+        &format!("Query replace regexp {from} with: "),
+        None,
+        HistKind::QueryReplace,
+    )?;
+    crate::commands::fileloop::replace(ed, from, to, files)
 }

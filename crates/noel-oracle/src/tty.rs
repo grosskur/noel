@@ -235,6 +235,14 @@ fn run_in(
                         cmd.env("NOEL_ORACLE_LISP", lisp);
                     }
                 }
+                if let Some(script) = &case.server {
+                    let script_path = dir.root.join("script.json");
+                    std::fs::write(&script_path, script)?;
+                    cmd.env("NOEL_ORACLE_SERVER", script_path);
+                    if let Some(fake) = std::env::var_os("NOEL_FAKE_LSP") {
+                        cmd.env("NOEL_FAKE_LSP", fake);
+                    }
+                }
             }
             cmd
         }

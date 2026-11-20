@@ -94,8 +94,10 @@ fn run_case_with(
     setup: impl FnOnce(&mut Editor),
 ) -> (String, Option<(u16, u16)>, Vec<AttrRun>) {
     let dir = TempDir::new("oracle-tty");
+    let home = dir.path().join("home");
+    std::fs::create_dir_all(&home).unwrap();
     for f in &case.files {
-        let p = dir.path().join(&f.path);
+        let p = home.join(&f.path);
         std::fs::create_dir_all(p.parent().unwrap()).unwrap();
         std::fs::write(&p, &f.contents).unwrap();
     }
@@ -104,7 +106,7 @@ fn run_case_with(
     // The terminal oracle waits for Emacs to go idle after each key.
     frontend.state.borrow_mut().idle_between_events = true;
     let options = Options {
-        cwd: dir.path().to_path_buf(),
+        cwd: home.clone(),
         no_config: true,
         text_mode_only: true,
         processors: Some(4),
@@ -112,12 +114,12 @@ fn run_case_with(
         paths: Paths {
             state_dir: None,
             config_file: None,
-            home: Some(dir.path().to_path_buf()),
+            home: Some(home.clone()),
         },
     };
     let mut ed = Editor::new(Box::new(frontend.clone()), options);
     for b in ed.buffer_list.clone() {
-        ed.buf_mut(b).default_directory = dir.path().to_path_buf();
+        ed.buf_mut(b).default_directory = home.clone();
     }
     // The case's settings, as the config's [settings] would set them.
     for (name, value) in &case.settings {
@@ -128,8 +130,21 @@ fn run_case_with(
             .unwrap_or_else(|e| panic!("{}: {name}: {e}", case.name));
         ed.settings.user.insert(id, v);
     }
+    if let Some(script) = &case.server {
+        let path = dir.path().join("script.json");
+        std::fs::write(&path, script).unwrap();
+        let program = format!(
+            "(\"{}\" \"{}\")",
+            env!("CARGO_BIN_EXE_noel-fake-lsp"),
+            path.display()
+        );
+        let id = noel_core::settings::SettingId::EglotServerProgram;
+        ed.settings
+            .user
+            .insert(id, id.parse_emacs(&program).unwrap());
+    }
     if let Some(first) = case.files.first() {
-        ed.visit_startup_file(&dir.path().join(&first.path), None)
+        ed.visit_startup_file(&home.join(&first.path), None)
             .expect("visit");
         if let Some(m) = case
             .mode
@@ -143,6 +158,12 @@ fn run_case_with(
         }
         if let Some(m) = case.mark {
             ed.cur_mut().set_mark_pos(m);
+        }
+        if case.server.is_some() {
+            noel_core::lsp::eglot(&mut ed, noel_core::command::PrefixArg::None)
+                .unwrap_or_else(|e| panic!("{}: eglot: {e:?}", case.name));
+            noel_core::lsp::sync_all(&mut ed, std::time::Duration::from_secs(10));
+            ed.clear_message();
         }
     }
     ed.redisplay();
@@ -158,11 +179,15 @@ fn run_case_with(
     // still open unwinds.
     let captured = std::rc::Rc::new(std::cell::RefCell::new(None));
     let c2 = captured.clone();
+    let has_server = case.server.is_some();
     ed.on_input_closed = Some(Box::new(move |ed: &mut Editor| {
         // The runner records Emacs once its output has been quiet for a
         // while after the last key, by when a quick command started with
         // `M-&` has finished.
-        ed.wait_for_processes(std::time::Duration::from_millis(300));
+        ed.wait_for_processes(std::time::Duration::from_millis(1000));
+        if has_server {
+            noel_core::lsp::sync_all(ed, std::time::Duration::from_secs(10));
+        }
         ed.expire_timed_messages();
         ed.redisplay();
         *c2.borrow_mut() = ed.last_grid.clone();

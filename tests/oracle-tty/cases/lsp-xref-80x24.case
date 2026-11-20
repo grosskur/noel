@@ -1,0 +1,30 @@
+# M-? lists LSP references in *xref* with window split and faces
+--- size 80x24
+--- file proj/main.go
+package main
+
+func main() {
+	<point>foo()
+	foo()
+}
+--- file proj/other.go
+package main
+
+func bar() { foo() }
+--- file proj/.git/HEAD
+ref: refs/heads/main
+--- file proj/.git/objects/.keep
+<eof>
+--- file proj/.git/refs/.keep
+<eof>
+--- mode go-ts-mode
+--- server
+{"capabilities": {"referencesProvider": true},
+ "after": {"textDocument/didOpen": [{"method": "textDocument/publishDiagnostics", "params": {
+   "uri": "${uri}", "version": "${version}", "diagnostics": []}}]},
+ "responses": {"textDocument/references": [
+   {"uri": "${uri}", "range": {"start": {"line": 3, "character": 1}, "end": {"line": 3, "character": 4}}},
+   {"uri": "${file:other.go}", "range": {"start": {"line": 2, "character": 13}, "end": {"line": 2, "character": 16}}},
+   {"uri": "${uri}", "range": {"start": {"line": 4, "character": 1}, "end": {"line": 4, "character": 4}}}]}}
+--- keys
+M-?
