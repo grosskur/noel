@@ -322,7 +322,12 @@ impl Isearch {
         let fold = self.case_fold.folds();
         match self.regexp_function {
             Some(f) => Ok(f.regex(&self.string, self.mode, fold)),
-            None if self.regexp => Regex::new(&self.string, fold),
+            None if self.regexp => Regex::new_with_syntax(
+                &self.string,
+                fold,
+                self.mode.word_punct(),
+                crate::commands::sexp::symbol_chars(self.mode),
+            ),
             None => Ok(Regex::literal(&self.string, fold, true)),
         }
     }

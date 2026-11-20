@@ -360,7 +360,14 @@ impl Editor {
                 } else {
                     regexp_quote(&args.from)
                 };
-                Regex::new(&pattern, case_fold).map_err(|e| CmdError::user(e.message))?
+                let mode = self.cur().mode;
+                Regex::new_with_syntax(
+                    &pattern,
+                    case_fold,
+                    mode.word_punct(),
+                    crate::commands::sexp::symbol_chars(mode),
+                )
+                .map_err(|e| CmdError::user(e.message))?
             }
         };
         let backward = args.backward;

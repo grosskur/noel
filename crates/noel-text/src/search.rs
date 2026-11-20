@@ -11,20 +11,53 @@ use regex_cursor::{Cursor, Input};
 use ropey::{ChunkCursor, RopeSlice};
 
 use crate::Text;
-use crate::regex::{RegexError, literal, separator, translate};
+use crate::regex::{
+    BoundaryKind, RegexError, SyntaxTable, literal, separator, translate, translate_with_syntax,
+};
 
 /// A compiled search pattern.
 #[derive(Clone, Debug)]
 pub struct Regex {
     re: meta::Regex,
+    user_groups: Vec<usize>,
+    boundaries: Vec<(usize, BoundaryKind)>,
+    syntax: SyntaxTable,
 }
 
 impl Regex {
-    /// Compiles an Emacs regexp. With `case_fold`, letters match either
-    /// case (`case-fold-search`).
+    /// Compiles an Emacs regexp using text mode's syntax table. With
+    /// `case_fold`, letters match either case (`case-fold-search`).
     pub fn new(pattern: &str, case_fold: bool) -> Result<Regex, RegexError> {
+        let syntax = SyntaxTable::text_mode();
         let t = translate(pattern)?;
-        Regex::compile(&t.pattern, case_fold)
+        Regex::build(
+            &t.pattern,
+            case_fold,
+            true,
+            t.user_groups,
+            t.boundaries,
+            syntax,
+        )
+    }
+
+    /// Compiles an Emacs regexp using a mode's ASCII word and symbol
+    /// characters for `\w`, `\s_`, `\<`, `\>`, `\_<`, `\_>`, `\b` and `\B`.
+    pub fn new_with_syntax(
+        pattern: &str,
+        case_fold: bool,
+        word_ascii: &str,
+        symbol_ascii: &str,
+    ) -> Result<Regex, RegexError> {
+        let syntax = SyntaxTable::new(word_ascii, symbol_ascii);
+        let t = translate_with_syntax(pattern, &syntax)?;
+        Regex::build(
+            &t.pattern,
+            case_fold,
+            true,
+            t.user_groups,
+            t.boundaries,
+            syntax,
+        )
     }
 
     /// A literal string. With `lax_whitespace`, a run of spaces matches
@@ -32,8 +65,15 @@ impl Regex {
     /// the literal's size bounds it: a long one, like a big yank searched
     /// for, still compiles.
     pub fn literal(s: &str, case_fold: bool, lax_whitespace: bool) -> Regex {
-        Regex::build(&literal(s, lax_whitespace), case_fold, false)
-            .expect("an escaped literal always compiles")
+        Regex::build(
+            &literal(s, lax_whitespace),
+            case_fold,
+            false,
+            Vec::new(),
+            Vec::new(),
+            SyntaxTable::text_mode(),
+        )
+        .expect("an escaped literal always compiles")
     }
 
     /// Words or symbols separated by anything else, as `word-search-regexp`
@@ -60,15 +100,38 @@ impl Regex {
         if trail && !words.is_empty() {
             pattern.push_str(&sep);
         }
-        Regex::compile(&pattern, case_fold).expect("separated words always compile")
+        Regex::build(
+            &pattern,
+            case_fold,
+            true,
+            Vec::new(),
+            Vec::new(),
+            SyntaxTable::text_mode(),
+        )
+        .expect("separated words always compile")
     }
 
+    #[cfg(test)]
     fn compile(pattern: &str, case_fold: bool) -> Result<Regex, RegexError> {
-        Regex::build(pattern, case_fold, true)
+        Regex::build(
+            pattern,
+            case_fold,
+            true,
+            Vec::new(),
+            Vec::new(),
+            SyntaxTable::text_mode(),
+        )
     }
 
     /// Compiles a pattern, its automaton's size limited with `limited`.
-    fn build(pattern: &str, case_fold: bool, limited: bool) -> Result<Regex, RegexError> {
+    fn build(
+        pattern: &str,
+        case_fold: bool,
+        limited: bool,
+        user_groups: Vec<usize>,
+        boundaries: Vec<(usize, BoundaryKind)>,
+        syntax: SyntaxTable,
+    ) -> Result<Regex, RegexError> {
         let pattern = if case_fold {
             format!("(?i:{pattern})")
         } else {
@@ -80,7 +143,12 @@ impl Regex {
         }
         builder
             .build(&pattern)
-            .map(|re| Regex { re })
+            .map(|re| Regex {
+                re,
+                user_groups,
+                boundaries,
+                syntax,
+            })
             .map_err(|e| RegexError {
                 message: format!("Invalid regexp: {e}"),
                 unsupported: false,
@@ -89,7 +157,11 @@ impl Regex {
 
     /// Capturing groups, not counting the whole match.
     pub fn groups(&self) -> usize {
-        self.re.captures_len().saturating_sub(1)
+        if self.boundaries.is_empty() {
+            self.re.captures_len().saturating_sub(1)
+        } else {
+            self.user_groups.len().saturating_sub(1)
+        }
     }
 }
 
@@ -152,16 +224,75 @@ impl Text {
         Input::new(RopeCursor::new(self.rope().slice(..))).range(range)
     }
 
+    fn build_match(&self, re: &Regex, caps: &Captures) -> Match {
+        let groups = if re.boundaries.is_empty() {
+            (0..caps.group_len())
+                .map(|i| caps.get_group(i).map(|s| s.start..s.end))
+                .collect()
+        } else {
+            re.user_groups
+                .iter()
+                .map(|&i| caps.get_group(i).map(|s| s.start..s.end))
+                .collect()
+        };
+        Match { groups }
+    }
+
+    fn check_boundary(&self, pos: usize, kind: BoundaryKind, syntax: &SyntaxTable) -> bool {
+        let before = self.char_before(pos);
+        let after = self.char_at(pos);
+        match kind {
+            BoundaryKind::WordStart => {
+                !before.is_some_and(|c| syntax.is_word_char(c))
+                    && after.is_some_and(|c| syntax.is_word_char(c))
+            }
+            BoundaryKind::WordEnd => {
+                before.is_some_and(|c| syntax.is_word_char(c))
+                    && !after.is_some_and(|c| syntax.is_word_char(c))
+            }
+            BoundaryKind::WordBound => {
+                pos == 0
+                    || pos == self.len()
+                    || (before.is_some_and(|c| syntax.is_word_char(c))
+                        != after.is_some_and(|c| syntax.is_word_char(c)))
+            }
+            BoundaryKind::NotWordBound => {
+                pos > 0
+                    && pos < self.len()
+                    && (before.is_some_and(|c| syntax.is_word_char(c))
+                        == after.is_some_and(|c| syntax.is_word_char(c)))
+            }
+            BoundaryKind::SymStart => {
+                !before.is_some_and(|c| syntax.is_symbol_or_word_char(c))
+                    && after.is_some_and(|c| syntax.is_symbol_or_word_char(c))
+            }
+            BoundaryKind::SymEnd => {
+                before.is_some_and(|c| syntax.is_symbol_or_word_char(c))
+                    && !after.is_some_and(|c| syntax.is_symbol_or_word_char(c))
+            }
+        }
+    }
+
+    /// Returns `None` if every active boundary probe in `caps` holds, or
+    /// `Some(pos)` with the byte offset of the first failing probe.
+    fn failed_boundary(&self, re: &Regex, caps: &Captures) -> Option<usize> {
+        for &(group, kind) in &re.boundaries {
+            if let Some(span) = caps.get_group(group)
+                && !self.check_boundary(span.start, kind, &re.syntax)
+            {
+                return Some(span.start);
+            }
+        }
+        None
+    }
+
     fn captures(&self, re: &Regex, input: Input<RopeCursor<'_>>) -> Option<Match> {
         let mut caps: Captures = re.re.create_captures();
         re.re.search_captures(input, &mut caps);
         if !caps.is_match() {
             return None;
         }
-        let groups = (0..caps.group_len())
-            .map(|i| caps.get_group(i).map(|s| s.start..s.end))
-            .collect();
-        Some(Match { groups })
+        Some(self.build_match(re, &caps))
     }
 
     /// The first match starting at or after `from` and ending by `bound`
@@ -171,7 +302,34 @@ impl Text {
         if from > bound || bound > self.len() {
             return None;
         }
-        self.captures(re, self.input(from..bound))
+        if re.boundaries.is_empty() {
+            return self.captures(re, self.input(from..bound));
+        }
+        let mut caps: Captures = re.re.create_captures();
+        let mut cur = from;
+        loop {
+            re.re.search_captures(self.input(cur..bound), &mut caps);
+            if !caps.is_match() {
+                return None;
+            }
+            let whole = caps.get_group(0).unwrap();
+            match self.failed_boundary(re, &caps) {
+                None => return Some(self.build_match(re, &caps)),
+                Some(bpos) => {
+                    if bpos > whole.start
+                        && whole.end > whole.start
+                        && let Some(m) =
+                            self.match_at(re, whole.start, self.prev_char_pos(whole.end))
+                    {
+                        return Some(m);
+                    }
+                    if whole.start >= bound {
+                        return None;
+                    }
+                    cur = self.next_char_pos(whole.start);
+                }
+            }
+        }
     }
 
     /// The match starting nearest before `from`, at or after `bound`, and
@@ -185,20 +343,36 @@ impl Text {
         loop {
             let lo = from.saturating_sub(size).max(bound);
             let lo = self.rope().floor_char_boundary(lo).max(bound);
-            // The last of the non-overlapping matches, then any later one
-            // that overlaps it, searching on from each next start.
-            let last = re.re.find_iter(self.input(lo..from)).last();
-            if let Some(m) = last {
-                let mut start = m.start();
-                while start < from {
-                    match re.re.find(self.input(self.next_char_pos(start)..from)) {
-                        Some(m) => start = m.start(),
-                        None => break,
+            if re.boundaries.is_empty() {
+                // The last of the non-overlapping matches, then any later one
+                // that overlaps it, searching on from each next start.
+                let last = re.re.find_iter(self.input(lo..from)).last();
+                if let Some(m) = last {
+                    let mut start = m.start();
+                    while start < from {
+                        match re.re.find(self.input(self.next_char_pos(start)..from)) {
+                            Some(m) => start = m.start(),
+                            None => break,
+                        }
                     }
+                    let mut input = self.input(start..from);
+                    input.set_anchored(Anchored::Yes);
+                    return self.captures(re, input);
                 }
-                let mut input = self.input(start..from);
-                input.set_anchored(Anchored::Yes);
-                return self.captures(re, input);
+            } else {
+                let mut best: Option<Match> = None;
+                let mut cur = lo;
+                while let Some(m) = self.search_forward(re, cur, from) {
+                    let s = m.start();
+                    best = Some(m);
+                    if s >= from {
+                        break;
+                    }
+                    cur = self.next_char_pos(s);
+                }
+                if best.is_some() {
+                    return best;
+                }
             }
             if lo == bound {
                 return None;
@@ -213,9 +387,29 @@ impl Text {
         if pos > bound || bound > self.len() {
             return None;
         }
-        let mut input = self.input(pos..bound);
-        input.set_anchored(Anchored::Yes);
-        self.captures(re, input)
+        if re.boundaries.is_empty() {
+            let mut input = self.input(pos..bound);
+            input.set_anchored(Anchored::Yes);
+            return self.captures(re, input);
+        }
+        let mut caps: Captures = re.re.create_captures();
+        let mut limit = bound;
+        loop {
+            let mut input = self.input(pos..limit);
+            input.set_anchored(Anchored::Yes);
+            re.re.search_captures(input, &mut caps);
+            if !caps.is_match() {
+                return None;
+            }
+            let whole = caps.get_group(0).unwrap();
+            match self.failed_boundary(re, &caps) {
+                None => return Some(self.build_match(re, &caps)),
+                Some(bpos) if bpos > pos && whole.end > pos => {
+                    limit = self.prev_char_pos(whole.end);
+                }
+                Some(_) => return None,
+            }
+        }
     }
 }
 

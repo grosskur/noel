@@ -431,7 +431,14 @@ fn read_regexp(ed: &mut Editor, prompt: &str) -> Result<String, CmdError> {
 /// uppercase letters.
 fn line_regex(ed: &Editor, re: &str) -> Result<Regex, CmdError> {
     let fold = ed.get::<s::CaseFoldSearch>() && noel_text::regex::no_upper_case(re, true);
-    Regex::new(re, fold).map_err(|e| invalid_regexp(&e))
+    let mode = ed.cur().mode;
+    Regex::new_with_syntax(
+        re,
+        fold,
+        mode.word_punct(),
+        crate::commands::sexp::symbol_chars(mode),
+    )
+    .map_err(|e| invalid_regexp(&e))
 }
 
 /// The `invalid-regexp` error, its message printed as Emacs prints the

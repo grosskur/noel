@@ -1,12 +1,5 @@
 # Corpus patterns where noel deliberately differs from the oracle Emacs.
 # Format: PATTERN<TAB>REASON. The test fails if a listed pattern matches.
-\<it\>	Word boundaries use the regex engine's word characters, which exclude ' (a word character in text mode).
-\_<foo\_>	Symbol boundaries use the regex engine's word characters; in text mode Emacs's symbols also take - and others.
-\_<bar	Symbol boundaries use the regex engine's word characters, which include _.
-\<bar	Word boundaries use the regex engine's word characters, which include _ (a symbol character in Emacs).
-foo\b	Word boundaries use the regex engine's word characters, which include _.
-\Bbar	Word boundaries use the regex engine's word characters, which include _.
-\_<\w+\_>	Symbol boundaries use the regex engine's word characters.
 \(a\)\1	Backreferences are not supported in v1 (design §8.6).
 \=	\= (point) is not supported (design §8.6).
 \ca	Character categories are not supported (design §8.6).

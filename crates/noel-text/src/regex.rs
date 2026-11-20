@@ -2,12 +2,10 @@
 //! (design §8.6). Patterns are what a user types in the minibuffer, with
 //! single backslashes: `\(foo\|bar\)`.
 //!
-//! Character classes follow text mode's syntax table, as the oracle Emacs sets
-//! it up: `$`, `%` and `'` are word characters, `& * + - / < = > _ |` are
-//! symbol characters, and most other ASCII punctuation is punctuation.
-//! Word boundaries (`\<`, `\>`, `\b`) and symbol boundaries (`\_<`,
-//! `\_>`) use the regex engine's Unicode word characters, which include
-//! `_` and exclude `$`, `%` and `'`.
+//! Character classes and word/symbol boundaries (`\<`, `\>`, `\_<`, `\_>`,
+//! `\b`, `\B`) follow the buffer mode's syntax table (defaulting to text
+//! mode, where `$`, `%` and `'` are word characters and `& * + - / < = > _ |`
+//! are symbol characters).
 
 use std::fmt;
 use std::sync::OnceLock;
@@ -53,16 +51,109 @@ impl std::error::Error for RegexError {}
 /// uses, matching Emacs's `characters.el` closely enough).
 const NON_WORD_RANGES: &str = r"\s\x{A1}-\x{BF}\x{D7}\x{F7}\x{2000}-\x{206F}\x{20A0}-\x{20CF}\x{2100}-\x{214F}\x{2190}-\x{23FF}\x{2500}-\x{25FF}\x{3000}-\x{303F}\x{FE30}-\x{FE4F}\x{FF01}-\x{FF0F}\x{FF1A}-\x{FF20}\x{FF3B}-\x{FF40}\x{FF5B}-\x{FF65}";
 
-/// The items of a class matching word characters.
+/// ASCII punctuation that text mode treats as word characters (`\w`).
+pub const TEXT_WORD_ASCII: &str = "$%'";
+/// ASCII punctuation that text mode treats as symbol characters (`\s_`).
+pub const TEXT_SYMBOL_ASCII: &str = "&*+-/<=>_|";
+
+/// Mode-specific ASCII word and symbol characters for regexp syntax classes
+/// and boundary assertions (`\<`, `\>`, `\_<`, `\_>`, `\b`, `\B`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SyntaxTable {
+    pub word_ascii: String,
+    pub symbol_ascii: String,
+}
+
+impl SyntaxTable {
+    pub fn text_mode() -> SyntaxTable {
+        SyntaxTable {
+            word_ascii: TEXT_WORD_ASCII.to_string(),
+            symbol_ascii: TEXT_SYMBOL_ASCII.to_string(),
+        }
+    }
+
+    pub fn new(word_ascii: &str, symbol_ascii: &str) -> SyntaxTable {
+        SyntaxTable {
+            word_ascii: word_ascii.to_string(),
+            symbol_ascii: symbol_ascii.to_string(),
+        }
+    }
+
+    /// Whether `c` has word syntax (`\w`) in this table.
+    pub fn is_word_char(&self, c: char) -> bool {
+        if c.is_ascii() {
+            c.is_ascii_alphanumeric() || self.word_ascii.as_bytes().contains(&(c as u8))
+        } else {
+            is_non_ascii_word_char(c)
+        }
+    }
+
+    /// Whether `c` has word or symbol syntax (`\w` or `\s_`) in this table.
+    pub fn is_symbol_or_word_char(&self, c: char) -> bool {
+        if c.is_ascii() {
+            c.is_ascii_alphanumeric()
+                || self.word_ascii.as_bytes().contains(&(c as u8))
+                || self.symbol_ascii.as_bytes().contains(&(c as u8))
+        } else {
+            is_non_ascii_word_char(c) || is_symbol_char(c)
+        }
+    }
+}
+
+/// Escapes ASCII characters for inclusion inside a Rust regex `[...]` class.
+fn escape_ascii_class(chars: &str) -> String {
+    chars
+        .chars()
+        .filter(char::is_ascii)
+        .map(|c| format!(r"\x{{{:X}}}", c as u32))
+        .collect()
+}
+
+/// The items of a class matching word characters in text mode.
 fn word_items() -> String {
+    word_items_for(TEXT_WORD_ASCII)
+}
+
+/// The items of a class matching word characters for `word_ascii`.
+fn word_items_for(word_ascii: &str) -> String {
+    let extra = escape_ascii_class(word_ascii);
     format!(
-        r"$%'0-9A-Za-z\p{{Alphabetic}}\p{{M}}\p{{N}}[\x{{80}}-\x{{10FFFF}}--[{NON_WORD_RANGES}]]"
+        r"{extra}0-9A-Za-z\p{{Alphabetic}}\p{{M}}\p{{N}}[\x{{80}}-\x{{10FFFF}}--[{NON_WORD_RANGES}]]"
     )
 }
 
-/// The items of a class matching symbol characters (not words).
+/// The items of a class matching symbol characters (not words) in text mode.
 fn symbol_items() -> String {
-    format!(r"&*+\-/<=>_|[\p{{S}}--[\x{{0}}-\x{{7F}}{}]]", word_items())
+    symbol_items_for(TEXT_WORD_ASCII, TEXT_SYMBOL_ASCII)
+}
+
+/// The items of a class matching symbol characters (not words) for a mode.
+fn symbol_items_for(word_ascii: &str, symbol_ascii: &str) -> String {
+    let sym = escape_ascii_class(symbol_ascii);
+    format!(
+        r"{sym}[\p{{S}}--[\x{{0}}-\x{{7F}}{}]]",
+        word_items_for(word_ascii)
+    )
+}
+
+fn is_non_ascii_word_char(c: char) -> bool {
+    static WORD: OnceLock<meta::Regex> = OnceLock::new();
+    let re = WORD.get_or_init(|| {
+        meta::Regex::new(&format!("^{}$", class(&word_items(), false)))
+            .expect("the word class compiles")
+    });
+    re.is_match(Input::new(c.encode_utf8(&mut [0; 4]) as &str))
+}
+
+/// A boundary assertion verified against the mode's [`SyntaxTable`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BoundaryKind {
+    WordStart,
+    WordEnd,
+    WordBound,
+    NotWordBound,
+    SymStart,
+    SymEnd,
 }
 
 /// Whether `c` is a symbol character in text mode (`\s_`): one of
@@ -207,24 +298,40 @@ pub struct Translated {
     pub pattern: String,
     /// Capturing groups, not counting the whole match.
     pub groups: usize,
+    /// Mapping from user group index (0 = whole match, 1..=groups) to the
+    /// underlying Rust regex capture group index.
+    pub user_groups: Vec<usize>,
+    /// Underlying capture group indices holding zero-width boundary probes.
+    pub boundaries: Vec<(usize, BoundaryKind)>,
 }
 
-/// Translates an Emacs regexp.
+/// Translates an Emacs regexp using text mode's syntax table.
 pub fn translate(pat: &str) -> Result<Translated, RegexError> {
+    translate_with_syntax(pat, &SyntaxTable::text_mode())
+}
+
+/// Translates an Emacs regexp using `syntax`.
+pub fn translate_with_syntax(pat: &str, syntax: &SyntaxTable) -> Result<Translated, RegexError> {
     let mut t = Translator {
         chars: pat.chars().collect(),
         i: 0,
         out: String::new(),
         groups: 0,
+        raw_groups: 0,
+        user_groups: vec![0],
+        boundaries: Vec::new(),
         open: Vec::new(),
         atom: None,
         quantified: false,
         context_start: true,
+        syntax: syntax.clone(),
     };
     t.run()?;
     Ok(Translated {
         pattern: t.out,
         groups: t.groups,
+        user_groups: t.user_groups,
+        boundaries: t.boundaries,
     })
 }
 
@@ -252,6 +359,9 @@ struct Translator {
     i: usize,
     out: String,
     groups: usize,
+    raw_groups: usize,
+    user_groups: Vec<usize>,
+    boundaries: Vec<(usize, BoundaryKind)>,
     /// For each open group: where its `(` is in `out`.
     open: Vec<usize>,
     /// Where the last atom (what a quantifier applies to) starts in `out`.
@@ -261,6 +371,7 @@ struct Translator {
     /// At the start of the pattern or just after `\(` or `\|`, where `^`
     /// is an anchor and `*` is literal.
     context_start: bool,
+    syntax: SyntaxTable,
 }
 
 impl Translator {
@@ -285,6 +396,14 @@ impl Translator {
     fn push_anchor(&mut self, s: &str) {
         self.atom = None;
         self.out.push_str(s);
+        self.context_start = false;
+    }
+
+    /// Appends a zero-width capture probe for a syntax-aware boundary.
+    fn push_boundary(&mut self, kind: BoundaryKind) {
+        self.raw_groups += 1;
+        self.boundaries.push((self.raw_groups, kind));
+        self.push_anchor("()");
     }
 
     fn push_quantifier(&mut self, q: &str) {
@@ -358,12 +477,16 @@ impl Translator {
                         self.out.push_str("(?:");
                     } else if num.parse::<usize>().ok() == Some(self.groups + 1) {
                         self.groups += 1;
+                        self.raw_groups += 1;
+                        self.user_groups.push(self.raw_groups);
                         self.out.push('(');
                     } else {
                         return Err(RegexError::unsupported("explicitly numbered groups"));
                     }
                 } else {
                     self.groups += 1;
+                    self.raw_groups += 1;
+                    self.user_groups.push(self.raw_groups);
                     self.out.push('(');
                 }
                 self.open.push(start);
@@ -391,21 +514,20 @@ impl Translator {
             // With nothing to repeat, Emacs takes `\{` and `\}` literally.
             '{' | '}' => self.push_atom(&lit(d)),
             '1'..='9' => return Err(RegexError::unsupported("backreferences (\\1-\\9)")),
-            '<' => self.push_anchor(r"\<"),
-            '>' => self.push_anchor(r"\>"),
+            '<' => self.push_boundary(BoundaryKind::WordStart),
+            '>' => self.push_boundary(BoundaryKind::WordEnd),
             '_' => {
                 match self.peek(0) {
-                    Some('<') => self.push_anchor(r"\b{start}"),
-                    Some('>') => self.push_anchor(r"\b{end}"),
+                    Some('<') => self.push_boundary(BoundaryKind::SymStart),
+                    Some('>') => self.push_boundary(BoundaryKind::SymEnd),
                     _ => return Err(RegexError::invalid("Invalid \\_ construct")),
                 }
                 self.i += 1;
             }
-            // At the ends of the text too, whatever is next to them.
-            'b' => self.push_anchor(r"(?:\b|\A|\z)"),
-            'B' => self.push_anchor(r"\B"),
-            'w' => self.push_atom(&class(&word_items(), false)),
-            'W' => self.push_atom(&class(&word_items(), true)),
+            'b' => self.push_boundary(BoundaryKind::WordBound),
+            'B' => self.push_boundary(BoundaryKind::NotWordBound),
+            'w' => self.push_atom(&class(&word_items_for(&self.syntax.word_ascii), false)),
+            'W' => self.push_atom(&class(&word_items_for(&self.syntax.word_ascii), true)),
             's' | 'S' => {
                 let Some(k) = self.peek(0) else {
                     return Err(RegexError::invalid("Premature end of regular expression"));
@@ -413,8 +535,8 @@ impl Translator {
                 self.i += 1;
                 let items = match k {
                     '-' | ' ' => whitespace_items().to_string(),
-                    'w' => word_items(),
-                    '_' => symbol_items(),
+                    'w' => word_items_for(&self.syntax.word_ascii),
+                    '_' => symbol_items_for(&self.syntax.word_ascii, &self.syntax.symbol_ascii),
                     '.' => punct_items(),
                     '(' => r"(\[{".into(),
                     ')' => r")\]}".into(),

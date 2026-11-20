@@ -343,8 +343,14 @@ fn set_pattern(ed: &mut Editor, regexp: &str, face: &'static str, subexp: usize)
     let fold = ed.get::<s::CaseFoldSearch>()
         && (ed.get::<s::SearchUpperCase>() == "nil"
             || noel_text::regex::no_upper_case(regexp, true));
-    let regex =
-        Regex::new(regexp, fold).map_err(|e| crate::commands::replace::invalid_regexp(&e))?;
+    let mode = ed.buf(b).mode;
+    let regex = Regex::new_with_syntax(
+        regexp,
+        fold,
+        mode.word_punct(),
+        crate::commands::sexp::symbol_chars(mode),
+    )
+    .map_err(|e| crate::commands::replace::invalid_regexp(&e))?;
     let mut pattern = Pattern {
         regexp: regexp.to_string(),
         regex,
