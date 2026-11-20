@@ -1,0 +1,5 @@
+# M-l (downcase-word) preserves a mark inside the word
+--- file t.txt
+on<point>e
+--- keys
+M-< M-l

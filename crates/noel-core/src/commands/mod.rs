@@ -15,6 +15,7 @@ pub mod fill;
 pub mod help;
 pub mod hilock;
 pub mod imenu;
+pub mod indent;
 pub mod kill;
 pub mod mark;
 pub mod markdown;
@@ -32,6 +33,7 @@ pub mod sexp;
 pub mod shell;
 pub mod sort;
 pub mod tabify;
+pub mod transform;
 pub mod undo;
 pub mod windows;
 

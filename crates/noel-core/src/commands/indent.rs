@@ -1,0 +1,611 @@
+//! Indentation commands and helpers (`TAB`, `C-M-\`, `C-x TAB`, `M-i`).
+
+use crate::command::{CmdError, CmdResult, PrefixArg};
+use crate::commands::edit::line_blank;
+use crate::commands::motion::skip_whitespace;
+use crate::display::layout::{self, current_column};
+use crate::editor::Editor;
+use crate::settings::s;
+use noel_syntax::Indentation;
+use noel_text::Text;
+
+pub fn indent_according_to_mode(ed: &mut Editor) -> CmdResult {
+    let ind = lang_indentation(ed);
+    indent_line_as(ed, ind)?;
+    python_closes_message(ed);
+    Ok(())
+}
+
+/// After python-mode indents a line that closes a block, it names the
+/// block's first line (`python-info-dedenter-opening-block-message`).
+fn python_closes_message(ed: &mut Editor) {
+    let lang = noel_syntax::Lang::Python;
+    if ed.cur().mode.lang() != Some(lang) {
+        return;
+    }
+    ed.update_syntax();
+    let opts = indent_options(ed, lang);
+    let pt = ed.point();
+    let b = ed.cur();
+    let Some(tree) = b.syntax.as_ref().and_then(|s| s.tree()) else {
+        return;
+    };
+    let line = b.text.line_of(pt);
+    if let Some(pos) = noel_syntax::closed_block(tree, &b.text, line, &opts) {
+        let msg = format!("Closes {}", b.text.slice_string(pos..b.text.eol(pos)));
+        ed.message(msg);
+    }
+}
+
+/// The engine's options for `lang` in the current buffer.
+fn indent_options(ed: &Editor, lang: noel_syntax::Lang) -> noel_syntax::IndentOptions {
+    let tw = ed.get::<s::TabWidth>().max(1) as usize;
+    let mut opts = noel_syntax::IndentOptions::new(lang, tw);
+    opts.offset = ed.get::<s::IndentOffset>().max(1) as usize;
+    opts
+}
+
+/// Indents the current line as `ind` says, outside of `TAB`: a cycling
+/// line goes to the first candidate, and a Makefile's recipe tab is left
+/// for `TAB` to insert. Without an engine, `indent-relative`.
+pub(super) fn indent_line_as(ed: &mut Editor, ind: Option<Indentation>) -> CmdResult {
+    match ind {
+        Some(Indentation::Column(c)) => lang_indent_line_to(ed, c),
+        Some(Indentation::Cycle(cols)) => {
+            lang_indent_line_to(ed, cols.first().copied().unwrap_or(0))
+        }
+        Some(Indentation::Keep | Indentation::Tab) => Ok(()),
+        Some(Indentation::Relative) | None => indent_relative_line(ed),
+    }
+}
+
+/// Indents the current line to `column` as the mode's indentation
+/// function does: CC Mode replaces all of the indentation when its column
+/// is wrong, the others, treesit's among them, use `indent-line-to`.
+fn lang_indent_line_to(ed: &mut Editor, column: usize) -> CmdResult {
+    use noel_syntax::Lang;
+    let mode = ed.cur().mode;
+    if !mode.treesit() && matches!(mode.lang(), Some(Lang::C | Lang::Proto)) {
+        let tw = ed.get::<s::TabWidth>().max(1) as usize;
+        let t = &ed.cur().text;
+        let bol = t.bol(ed.point());
+        if current_indentation(t, bol, tw) != column {
+            let ind_end = skip_whitespace(t, bol, t.eol(bol));
+            ed.delete_region(bol..ind_end)?;
+        }
+    }
+    indent_line_to(ed, column)
+}
+
+/// The language's indentation for the current line (design §15.5), or
+/// `None` in text mode and in a language buffer without a syntax tree.
+pub(super) fn lang_indentation(ed: &mut Editor) -> Option<Indentation> {
+    let lang = ed.cur().mode.lang()?;
+    ed.update_syntax();
+    let opts = indent_options(ed, lang);
+    let pt = ed.point();
+    let b = ed.cur();
+    let tree = b.syntax.as_ref()?.tree()?;
+    let line = b.text.line_of(pt);
+    Some(noel_syntax::indent_line(lang, tree, &b.text, line, &opts))
+}
+
+/// Text mode's `indent-relative` for a whole line: indent to the previous
+/// line's indentation (0 after a blank line).
+fn indent_relative_line(ed: &mut Editor) -> CmdResult {
+    let pt = ed.point();
+    let tw = ed.get::<s::TabWidth>().max(1) as usize;
+    let t = &ed.cur().text;
+    let bol = t.bol(pt);
+    let column = if bol == 0 {
+        0
+    } else {
+        let prev = t.bol(bol - 1);
+        let prev_eol = t.eol(prev);
+        if skip_whitespace(t, prev, prev_eol) == prev_eol {
+            0
+        } else {
+            current_indentation(t, prev, tw)
+        }
+    };
+    indent_line_to(ed, column)
+}
+
+/// Display width of a line's indentation (`current-indentation`).
+pub fn current_indentation(t: &Text, bol: usize, tw: usize) -> usize {
+    let end = skip_whitespace(t, bol, t.eol(bol));
+    current_column(t, end, tw)
+}
+
+/// `indent-line-to`: changes the current line's indentation to reach
+/// `column`, keeping the whitespace that doesn't have to change. Point
+/// moves to the end of the indentation if it was inside it, else stays on
+/// the same text.
+pub fn indent_line_to(ed: &mut Editor, column: usize) -> CmdResult {
+    let pt = ed.point();
+    let tw = ed.get::<s::TabWidth>().max(1) as usize;
+    let t = &ed.cur().text;
+    let bol = t.bol(pt);
+    let ind_end = skip_whitespace(t, bol, t.eol(bol));
+    let cur = current_column(t, ind_end, tw);
+    let (from, ws) = if cur < column {
+        // Spaces before a tab stop the new indentation reaches give way
+        // to `indent-to`'s tabs.
+        let mut from = ind_end;
+        if column - cur / tw * tw >= tw {
+            while from > bol && t.char_before(from) == Some(' ') {
+                from -= 1;
+            }
+        }
+        (from, indent_string(ed, current_column(t, from, tw), column))
+    } else if cur > column {
+        let (p, reached) = layout::move_to_column(t, bol, column, tw);
+        if reached > column {
+            // A tab spans the column: it becomes spaces up to it.
+            let before = current_column(t, p - 1, tw);
+            (p - 1, " ".repeat(column - before))
+        } else {
+            (p, String::new())
+        }
+    } else {
+        (ind_end, String::new())
+    };
+    if from < ind_end || !ws.is_empty() {
+        ed.replace(from..ind_end, &ws)?;
+    }
+    if pt <= ind_end {
+        ed.set_point(from + ws.len());
+    } else {
+        ed.set_point(pt - (ind_end - from) + ws.len());
+    }
+    Ok(())
+}
+
+/// Whitespace from column `from` to column `to`, with tabs if
+/// `indent-tabs-mode`.
+pub fn indent_string(ed: &Editor, from: usize, to: usize) -> String {
+    let tw = ed.get::<s::TabWidth>().max(1) as usize;
+    indent_string_with(from, to, ed.get::<s::IndentTabsMode>(), tw)
+}
+
+/// [`indent_string`] with the buffer's `indent-tabs-mode` and
+/// `tab-width` given.
+pub fn indent_string_with(from: usize, to: usize, tabs: bool, tw: usize) -> String {
+    if to <= from {
+        return String::new();
+    }
+    let tw = tw.max(1);
+    let mut s = String::new();
+    let mut col = from;
+    if tabs {
+        loop {
+            let next = (col / tw + 1) * tw;
+            if next > to {
+                break;
+            }
+            s.push('\t');
+            col = next;
+        }
+    }
+    while col < to {
+        s.push(' ');
+        col += 1;
+    }
+    s
+}
+
+pub fn indent_to(ed: &mut Editor, column: usize, minimum: usize) -> CmdResult {
+    let pt = ed.point();
+    let tw = ed.get::<s::TabWidth>().max(1) as usize;
+    let col = current_column(&ed.cur().text, pt, tw);
+    let target = column.max(col + minimum);
+    let s = indent_string(ed, col, target);
+    ed.insert(&s)
+}
+
+pub fn next_tab_stop(ed: &Editor, column: usize) -> usize {
+    let stops: Vec<usize> = ed
+        .get::<s::TabStopList>()
+        .iter()
+        .filter_map(|s| s.parse().ok())
+        .collect();
+    if let Some(&s) = stops.iter().find(|&&s| s > column) {
+        return s;
+    }
+    let tw = ed.get::<s::TabWidth>().max(1) as usize;
+    let (last, step) = match stops.len() {
+        0 => (0, tw),
+        1 => (stops[0], tw),
+        n => (stops[n - 1], stops[n - 1] - stops[n - 2]),
+    };
+    last + step * (1 + (column.saturating_sub(last)) / step.max(1))
+}
+
+pub fn tab_to_tab_stop(ed: &mut Editor) -> CmdResult {
+    let pt = ed.point();
+    let tw = ed.get::<s::TabWidth>().max(1) as usize;
+    let col = current_column(&ed.cur().text, pt, tw);
+    let next = next_tab_stop(ed, col);
+    // `(delete-horizontal-space t)`, then indent to the stop.
+    let t = &ed.cur().text;
+    let mut s = pt;
+    while s > 0 && matches!(t.char_before(s), Some(' ' | '\t')) {
+        s -= 1;
+    }
+    if s < pt {
+        ed.delete_region(s..pt)?;
+    }
+    indent_to(ed, next, 0)
+}
+
+pub fn tab_to_tab_stop_cmd(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    tab_to_tab_stop(ed)
+}
+
+/// `indent-relative`: indents to the next indentation point of the
+/// previous nonblank line, or the next tab stop if there is none.
+pub fn indent_relative(ed: &mut Editor, first_only: bool) -> CmdResult {
+    let pt = ed.point();
+    let tw = ed.get::<s::TabWidth>().max(1) as usize;
+    let t = &ed.cur().text;
+    let start_col = current_column(t, pt, tw);
+    // The previous nonblank line (`^[^\n]` searching backward).
+    let mut indent = None;
+    let mut b = t.bol(pt);
+    while b > 0 {
+        b = t.bol(b - 1);
+        if t.eol(b) > b {
+            let end = t.eol(b);
+            let (mut p, col) = layout::move_to_column(t, b, start_col, tw);
+            if col > start_col {
+                p = t.prev_char_pos(p);
+            }
+            if !matches!(t.char_at(p), Some(' ' | '\t')) && !first_only {
+                while p < end && !matches!(t.char_at(p), Some(' ' | '\t')) {
+                    p = t.next_char_pos(p);
+                }
+            }
+            p = skip_whitespace(t, p, end);
+            if p != end {
+                indent = Some(current_column(t, p, tw));
+            }
+            break;
+        }
+    }
+    match indent {
+        Some(col) => {
+            let opoint = ed.point();
+            indent_to(ed, col, 0)?;
+            if opoint > ed.point() {
+                ed.set_point(opoint);
+            }
+            Ok(())
+        }
+        None => tab_to_tab_stop(ed),
+    }
+}
+
+pub fn indent_relative_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    indent_relative(ed, !arg.is_none())
+}
+
+/// `indent-for-tab-command` in text mode (`tab-always-indent` t, and
+/// `indent-line-function` `indent-relative`).
+pub fn indent_for_tab_command(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    if ed.region_active() {
+        let r = ed.cur().region().unwrap();
+        return indent_region_lines(ed, r);
+    }
+    let tw = ed.get::<s::TabWidth>().max(1) as usize;
+    let bol = ed.cur().text.bol(ed.point());
+    let old = current_indentation(&ed.cur().text, bol, tw);
+    let column = match lang_indentation(ed) {
+        Some(Indentation::Column(c)) => c,
+        Some(Indentation::Cycle(cols)) if !cols.is_empty() => {
+            if ed.last_command == ed.this_command {
+                next_candidate(&cols, old)
+            } else {
+                cols[0]
+            }
+        }
+        Some(Indentation::Cycle(_) | Indentation::Keep) => return Ok(()),
+        Some(Indentation::Tab) => return insert_tab(ed, arg),
+        Some(Indentation::Relative) | None => return indent_relative(ed, false),
+    };
+    lang_indent_line_to(ed, column)?;
+    python_closes_message(ed);
+    // With a prefix argument, shift the rest of the sexp that starts on
+    // this line by as much.
+    let delta = column as i64 - old as i64;
+    if !arg.is_none() && delta != 0 {
+        let bol = ed.cur().text.bol(ed.point());
+        if let Ok(end) = ed.structure().forward_sexp(bol, 1) {
+            let next = (ed.cur().text.eol(bol) + 1).min(ed.text_len());
+            if next < end {
+                indent_rigidly_by(ed, next, end, delta)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The column repeated `TAB` moves a cycling line to: the candidate after
+/// its column, wrapping around, or the first one below it.
+fn next_candidate(cols: &[usize], column: usize) -> usize {
+    match cols.iter().position(|&c| c == column) {
+        Some(i) => cols[(i + 1) % cols.len()],
+        None => cols
+            .iter()
+            .copied()
+            .find(|&c| c < column)
+            .unwrap_or(cols[0]),
+    }
+}
+
+/// `insert-tab`: a tab, or with `indent-tabs-mode` off, spaces to the
+/// next tab stop; with a prefix argument, that many.
+fn insert_tab(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let n = arg.count().max(0) as usize;
+    if ed.get::<s::IndentTabsMode>() {
+        return ed.insert(&"\t".repeat(n));
+    }
+    let tw = ed.get::<s::TabWidth>().max(1) as usize;
+    let col = current_column(&ed.cur().text, ed.point(), tw);
+    indent_to(ed, tw * (n + col / tw), 0)
+}
+
+pub fn indent_region(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let Some(r) = ed.cur().region() else {
+        return Err(CmdError::user(
+            "The mark is not set now, so there is no region",
+        ));
+    };
+    if !arg.is_none() {
+        return indent_region_to(ed, r, arg.count().max(0) as usize);
+    }
+    indent_region_lines(ed, r)
+}
+
+/// Whether the mode's `indent-region-function` is treesit's: the
+/// tree-sitter modes with indentation rules, but for bash-ts-mode, which
+/// indents as sh-mode does, and python-ts-mode, which has python-mode's.
+fn treesit_indent_region(mode: crate::buffer::Mode) -> bool {
+    use noel_syntax::{IndentStrategy, Lang};
+    mode.treesit()
+        && mode.lang().is_some_and(|l| {
+            !matches!(l, Lang::Bash | Lang::Python) && l.info().indent != IndentStrategy::None
+        })
+}
+
+/// What `indent-region` reports when done: CC Mode's progress message,
+/// `indent-region-line-by-line`'s, or none for python-mode's
+/// `indent-region-function` and treesit's, which bash-ts-mode doesn't
+/// use (it indents as sh-mode does).
+fn indent_region_message(ed: &mut Editor) {
+    use noel_syntax::Lang;
+    let mode = ed.cur().mode;
+    if mode.treesit() && mode.lang() != Some(Lang::Bash) {
+        return;
+    }
+    match ed.cur().mode.lang() {
+        Some(Lang::Python) => {}
+        Some(Lang::C | Lang::Proto) => ed.message("Indenting region... done"),
+        _ => ed.message("Indenting region...done"),
+    }
+}
+
+/// `indent-region` with a column: each line that starts in the region is
+/// indented to it, and blank lines are emptied.
+fn indent_region_to(ed: &mut Editor, r: std::ops::Range<usize>, column: usize) -> CmdResult {
+    let p = ed.point();
+    let pt = ed
+        .cur_mut()
+        .text
+        .add_marker(p, noel_text::Insertion::StayBefore);
+    let end = ed
+        .cur_mut()
+        .text
+        .add_marker(r.end, noel_text::Insertion::StayBefore);
+    let t = &ed.cur().text;
+    let mut bol = if t.bol(r.start) == r.start {
+        r.start
+    } else {
+        (t.eol(r.start) + 1).min(t.len())
+    };
+    while bol < ed.cur().text.marker_pos(end) {
+        let t = &ed.cur().text;
+        let eol = t.eol(bol);
+        let ind_end = skip_whitespace(t, bol, eol);
+        let ws = if ind_end == eol {
+            String::new()
+        } else {
+            indent_string(ed, 0, column)
+        };
+        ed.replace(bol..ind_end, &ws)?;
+        let t = &ed.cur().text;
+        let eol = t.eol(bol);
+        if eol >= t.len() {
+            break;
+        }
+        bol = eol + 1;
+    }
+    let p = ed.cur().text.marker_pos(pt);
+    ed.cur_mut().text.remove_marker(pt);
+    ed.cur_mut().text.remove_marker(end);
+    ed.set_point(p);
+    ed.deactivate_mark = true;
+    Ok(())
+}
+
+/// `indent-region-line-by-line`: indents each line from the one holding
+/// the region's start up to its end, except empty ones, as
+/// `indent-according-to-mode` would. A cycling line whose column is a
+/// candidate keeps it, where python-mode's and yaml-mode's would move a
+/// line into the block above, and a Makefile recipe line is left alone.
+/// In Python, the lines python-mode's `indent-region` skips are too, and
+/// in the tree-sitter modes whose `indent-region` is treesit's, the lines
+/// of only blanks.
+pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) -> CmdResult {
+    let tw = ed.get::<s::TabWidth>().max(1) as usize;
+    let p = ed.point();
+    let pt = ed
+        .cur_mut()
+        .text
+        .add_marker(p, noel_text::Insertion::StayBefore);
+    let end = ed
+        .cur_mut()
+        .text
+        .add_marker(r.end, noel_text::Insertion::StayBefore);
+    let mut line = ed.cur().text.line_of(r.start);
+    let mut result = Ok(());
+    let treesit_region = treesit_indent_region(ed.cur().mode);
+    loop {
+        let t = &ed.cur().text;
+        if line >= t.line_count() {
+            break;
+        }
+        let bol = t.line_start(line);
+        if bol >= t.marker_pos(end) {
+            break;
+        }
+        let skip = ed
+            .cur()
+            .mode
+            .lang()
+            .is_some_and(|l| noel_syntax::region_skips(l, t, line));
+        // treesit's indent-region leaves a line of only blanks alone.
+        let blank = treesit_region && {
+            let mut p = bol;
+            while matches!(t.byte_at(p), Some(b' ' | b'\t')) {
+                p += 1;
+            }
+            p == t.eol(bol)
+        };
+        if t.eol(bol) > bol && !skip && !blank {
+            ed.set_point(bol);
+            let ind = lang_indentation(ed);
+            let r = match ind {
+                Some(Indentation::Cycle(cols))
+                    if cols.contains(&current_indentation(&ed.cur().text, bol, tw)) =>
+                {
+                    Ok(())
+                }
+                ind => indent_line_as(ed, ind),
+            };
+            if let Err(e) = r {
+                result = Err(e);
+                break;
+            }
+        }
+        line += 1;
+    }
+    let p = ed.cur().text.marker_pos(pt);
+    ed.cur_mut().text.remove_marker(pt);
+    ed.cur_mut().text.remove_marker(end);
+    ed.set_point(p);
+    ed.deactivate_mark = true;
+    if result.is_ok() {
+        indent_region_message(ed);
+    }
+    result
+}
+
+fn region_lines(ed: &Editor) -> Result<(usize, usize), CmdError> {
+    let r = ed.region_or_error()?;
+    Ok((r.start, r.end))
+}
+
+/// Shifts the indentation of every line starting in `start..end` by
+/// `delta` columns (`indent-rigidly`).
+pub fn indent_rigidly_by(ed: &mut Editor, start: usize, end: usize, delta: i64) -> CmdResult {
+    let tw = ed.get::<s::TabWidth>().max(1) as usize;
+    let t = &ed.cur().text;
+    let mut line = t.line_of(start);
+    if t.bol(start) != start {
+        line += 1;
+    }
+    let end_marker = ed
+        .cur_mut()
+        .text
+        .add_marker(end, noel_text::Insertion::StayBefore);
+    let pt_marker = ed.cur_mut().text.point();
+    let _ = pt_marker;
+    loop {
+        let t = &ed.cur().text;
+        let end = t.marker_pos(end_marker);
+        let bol = t.line_start(line);
+        if bol >= end || line >= t.line_count() {
+            break;
+        }
+        let eol = t.eol(bol);
+        let ind_end = skip_whitespace(t, bol, eol);
+        let indent = current_column(t, ind_end, tw) as i64;
+        let new = if ind_end == eol {
+            String::new()
+        } else {
+            indent_string(ed, 0, (indent + delta).max(0) as usize)
+        };
+        ed.replace(bol..ind_end, &new)?;
+        line += 1;
+    }
+    ed.cur_mut().text.remove_marker(end_marker);
+    Ok(())
+}
+
+pub fn indent_rigidly(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let (start, end) = region_lines(ed)?;
+    if arg.is_none() {
+        // The interactive mode: arrows adjust the indentation.
+        ed.transient_map = ed.keymaps.by_name("indent-rigidly-map");
+        ed.message("Indent region with <left>, <right>, <S-left>, or <S-right>.");
+        return Ok(());
+    }
+    indent_rigidly_by(ed, start, end, arg.count())?;
+    Ok(())
+}
+
+fn rigid_step(ed: &mut Editor, f: impl Fn(&Editor, i64) -> i64) -> CmdResult {
+    let (start, end) = region_lines(ed)?;
+    let tw = ed.get::<s::TabWidth>().max(1) as usize;
+    let t = &ed.cur().text;
+    // The current indentation is the smallest of the lines'.
+    let mut cur: Option<usize> = None;
+    let first = t.line_of(start);
+    let last = t.line_of(end);
+    for l in first..=last {
+        let bol = t.line_start(l);
+        if bol >= end && l > first {
+            break;
+        }
+        let eol = t.eol(bol);
+        if !line_blank(t, bol) {
+            let ind = current_indentation(t, bol, tw);
+            cur = Some(cur.map_or(ind, |c| c.min(ind)));
+        }
+        let _ = eol;
+    }
+    let cur = cur.unwrap_or(0) as i64;
+    let target = f(ed, cur);
+    indent_rigidly_by(ed, start, end, target - cur)?;
+    ed.transient_map = ed.keymaps.by_name("indent-rigidly-map");
+    Ok(())
+}
+
+pub fn indent_rigidly_left(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    rigid_step(ed, |_, c| c - 1)
+}
+
+pub fn indent_rigidly_right(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    rigid_step(ed, |_, c| c + 1)
+}
+
+pub fn indent_rigidly_left_to_tab_stop(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    rigid_step(ed, |ed, c| {
+        let tw = ed.get::<s::TabWidth>().max(1);
+        if c <= 0 { 0 } else { ((c - 1) / tw) * tw }
+    })
+}
+
+pub fn indent_rigidly_right_to_tab_stop(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    rigid_step(ed, |ed, c| next_tab_stop(ed, c.max(0) as usize) as i64)
+}

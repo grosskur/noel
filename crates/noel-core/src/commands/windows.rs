@@ -186,6 +186,10 @@ pub fn window_cycle(ed: &Editor) -> Vec<WindowId> {
 
 pub fn other_window(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let cycle = window_cycle(ed);
+    if cycle.len() <= 1 {
+        ed.message("No other window to select");
+        return Ok(());
+    }
     let i = cycle.iter().position(|&w| w == ed.selected).unwrap_or(0) as i64;
     let n = cycle.len() as i64;
     let j = (i + arg.count()).rem_euclid(n) as usize;

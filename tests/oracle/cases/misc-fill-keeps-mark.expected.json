@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "a b c d e f g h i j k l m n o p q r s t u v w x y z a b c d e f short\n\nlast\n",
+  "point": 65,
+  "mark": 35,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "a b c d e f g h i j k l m n o p q r s t u v w x y z a b c d e f\nshort\n\nlast\n"
+  },
+  "minibuffer": null
+}

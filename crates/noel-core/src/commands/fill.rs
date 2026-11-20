@@ -208,7 +208,8 @@ fn refill(ed: &mut Editor, p: Paragraph) -> CmdResult {
     let ws = words(&line_refs);
     let mut new = fill_words(&ws, &p.first_prefix, &p.rest_prefix, fill, double, tw);
     new.push_str(&p.suffix);
-    if t.slice_string(p.range.clone()) == new {
+    let old = t.slice_string(p.range.clone());
+    if old == new {
         return Ok(());
     }
     // How many non-blank characters of the words come before point.
@@ -226,7 +227,24 @@ fn refill(ed: &mut Editor, p: Paragraph) -> CmdResult {
     let start = p.range.start;
     let old_end = p.range.end;
     let delta = new.len() as isize - p.range.len() as isize;
-    ed.replace(p.range, &new)?;
+    // Trim common prefix and suffix so markers in unchanged text stay put.
+    let prefix = old
+        .char_indices()
+        .zip(new.char_indices())
+        .take_while(|((_, a), (_, b))| a == b)
+        .last()
+        .map_or(0, |((i, a), _)| i + a.len_utf8());
+    let suffix = old[prefix..]
+        .chars()
+        .rev()
+        .zip(new[prefix..].chars().rev())
+        .take_while(|(a, b)| a == b)
+        .map(|(a, _)| a.len_utf8())
+        .sum::<usize>();
+    ed.replace(
+        (start + prefix)..(old_end - suffix),
+        &new[prefix..new.len() - suffix],
+    )?;
     let words_end = new.len() - p.suffix.len();
     match before {
         Some(k) => {

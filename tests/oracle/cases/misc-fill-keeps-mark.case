@@ -1,0 +1,8 @@
+# M-q (fill-paragraph) preserves a mark in the unchanged prefix
+--- file t.txt
+a b c d e f g h i j k l m n o p q <point>r s t u v w x y z a b c d e f
+short
+
+last
+--- keys
+M-g g 2 RET M-q

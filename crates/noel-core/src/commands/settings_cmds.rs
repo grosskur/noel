@@ -84,22 +84,18 @@ pub fn set_fill_column(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let new = if arg.is_num() || arg == PrefixArg::Minus {
         arg.count()
     } else if arg.is_raw() {
-        let s = ed.read_string(
-            &format!("Set fill-column to (default {old}): "),
-            None,
-            HistKind::Minibuffer,
-        )?;
-        if s.trim().is_empty() {
-            old
-        } else {
-            s.trim()
-                .parse()
-                .map_err(|_| CmdError::user("Please enter a number."))?
-        }
-    } else {
         let pt = ed.point();
         let tw = ed.get::<s::TabWidth>().max(1) as usize;
         crate::display::layout::current_column(&ed.cur().text, pt, tw) as i64
+    } else {
+        let prompt = format!("Change fill-column from {old} to: ");
+        loop {
+            let s = ed.read_string(&prompt, None, HistKind::Minibuffer)?;
+            match s.trim().parse::<i64>() {
+                Ok(n) => break n,
+                Err(_) => ed.message("Please enter a number."),
+            }
+        }
     };
     if new < 0 {
         return Err(CmdError::user(
