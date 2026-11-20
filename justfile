@@ -134,7 +134,8 @@ config-diff:
 
 # Type random keys at noel and at the oracle Emacs, and report where they
 # differ (design §24.9): `just oracle-fuzz 2000`, or `just oracle-fuzz 1 SEED`.
-oracle-fuzz cases="500" seed="": _oracle-emacs
+# Optional profile: `NOEL_FUZZ_PROFILE=text|modes|minibuffer|windows|all`.
+oracle-fuzz cases="500" seed="": _oracle-emacs _emacs-grammars
     #!/usr/bin/env bash
     set -euo pipefail
     seed="{{ seed }}"
@@ -142,7 +143,8 @@ oracle-fuzz cases="500" seed="": _oracle-emacs
         seed=$(( $(date +%s) % 1000000 * 10000 ))
     fi
     echo "seed $seed"
-    NOEL_ORACLE_EMACS={{ oracle_emacs }} NOEL_FUZZ_SEED=$seed NOEL_FUZZ_CASES="{{ cases }}" \
+    NOEL_EMACS_GRAMMARS=$PWD/target/tools/emacs-grammars \
+        NOEL_ORACLE_EMACS={{ oracle_emacs }} NOEL_FUZZ_SEED=$seed NOEL_FUZZ_CASES="{{ cases }}" \
         cargo test -p noel-core --test oracle -- --ignored --nocapture random_keys_match_emacs
 
 # Record the oracle Emacs's regexp matches for the search corpus (design §8.6).
@@ -151,6 +153,18 @@ regex-oracle: _oracle-emacs
     set -euo pipefail
     LANG=C.UTF-8 LC_ALL=C.UTF-8 {{ oracle_emacs }} -Q --batch -l tests/regex/record.el \
         tests/regex/corpus.jsonl tests/regex/generated.jsonl
+
+# Differential fuzz test for the Emacs regex translator against the oracle Emacs.
+regex-fuzz cases="300" seed="": _oracle-emacs
+    #!/usr/bin/env bash
+    set -euo pipefail
+    seed="{{ seed }}"
+    if [ -z "$seed" ]; then
+        seed=$(( $(date +%s) % 1000000 * 10000 ))
+    fi
+    echo "seed $seed"
+    NOEL_ORACLE_EMACS={{ oracle_emacs }} NOEL_FUZZ_SEED=$seed NOEL_FUZZ_CASES="{{ cases }}" \
+        cargo test -p noel-text --test regex_corpus -- --ignored --nocapture random_patterns_match_emacs
 
 # Record the client capabilities the oracle Emacs's eglot announces
 # (design §27.12).
@@ -170,6 +184,8 @@ oracle-tty pattern="*": _oracle-emacs _emacs-grammars
     #!/usr/bin/env bash
     set -euo pipefail
     export NOEL_EMACS_GRAMMARS=$PWD/target/tools/emacs-grammars
+    cargo build -q -p noel-core --bin noel-fake-lsp
+    export NOEL_FAKE_LSP=$PWD/target/debug/noel-fake-lsp
     pattern={{ quote(pattern) }}
     shopt -s nullglob
     cases=(tests/oracle-tty/cases/$pattern.case)

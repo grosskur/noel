@@ -72,6 +72,12 @@ user's.")
   "Non-nil while output printed to the echo area is accumulating.")
 (defvar harness--fake-macro nil
   "Non-nil while `executing-kbd-macro' is bound to enter the minibuffer.")
+(defvar harness--serve-mode nil
+  "Non-nil when running as a persistent worker reading cases on stdin.")
+(defvar harness--dirty nil
+  "Non-nil when the current case altered global state that requires a restart.")
+(defvar harness--orig-cwd nil
+  "The working directory when Emacs started.")
 
 ;;;; Failing
 
@@ -83,15 +89,20 @@ user's.")
                    (or harness--case-file "?")
                    (apply #'format fmt args))
            #'external-debugging-output)
+    (when harness--serve-mode
+      (princ "\nNOEL_HARNESS_ERR\n" #'external-debugging-output))
     (harness--cleanup)
     (kill-emacs 3)))
 
-(defun harness--cleanup ()
+(defun harness--cleanup (&optional keep-state)
   (when (and harness--dir (file-directory-p harness--dir)
              (not (getenv "NOEL_ORACLE_KEEP")))
     (ignore-errors (delete-directory harness--dir t)))
-  (when (and harness--state-dir (file-directory-p harness--state-dir))
-    (ignore-errors (delete-directory harness--state-dir t))))
+  (setq harness--dir nil)
+  (unless keep-state
+    (when (and harness--state-dir (file-directory-p harness--state-dir))
+      (ignore-errors (delete-directory harness--state-dir t)))
+    (setq harness--state-dir nil)))
 
 ;;;; Case files (keep in sync with `Case::parse' in crates/noel-oracle)
 
@@ -528,7 +539,7 @@ its (design §2.3). Nothing here is a preference."
 ;;;; The real minibuffer in batch mode
 
 (defun harness--minibuffer-advice (orig &rest args)
-  (if executing-kbd-macro
+  (if (or executing-kbd-macro noninteractive)
       (apply orig args)
     (let ((executing-kbd-macro t)
           (harness--fake-macro t))
@@ -662,15 +673,34 @@ Objects are (:object (KEY . VALUE)...), arrays are vectors, and :null,
     (rename-file tmp harness--out-file t)))
 
 (defun harness--finish (&optional exited)
-  "Write the result and exit, or fail if that goes wrong."
+  "Write the result and exit (or request the next case in `--serve' mode)."
   (unless harness--finished
     (condition-case err
         (progn
           (harness--write-result exited)
           (setq harness--finished t)
-          (harness--cleanup))
+          (harness--cleanup (and harness--serve-mode
+                                 (not exited)
+                                 (not harness--dirty)
+                                 (not defining-kbd-macro)
+                                 (= (minibuffer-depth) 0))))
       (error (harness--fail "writing the result failed: %S" err)))
-    (kill-emacs 0)))
+    (if (and harness--serve-mode
+             (not exited)
+             (not harness--dirty)
+             (not defining-kbd-macro)
+             (= (minibuffer-depth) 0))
+        (progn
+          (setq harness--started nil
+                harness--finished nil
+                harness--case-file nil
+                harness--out-file nil
+                harness--first-file nil
+                unread-command-events (list 'harness-serve))
+          (princ "\nNOEL_HARNESS_OK\n" #'external-debugging-output))
+      (when harness--serve-mode
+        (princ "\nNOEL_HARNESS_OK\n" #'external-debugging-output))
+      (kill-emacs 0))))
 
 (defun harness--post-command ()
   (condition-case err
@@ -729,7 +759,7 @@ eldoc's reprints its last message, which must stay."
 
 (defun harness--stalled ()
   "Run when Emacs is idle, which only happens once the keys ran out."
-  (unless harness--finished
+  (when (and harness--started (not harness--finished))
     ;; The Lisp functions that were waiting, innermost first, without
     ;; this timer's own frames.
     (let ((waiting (cdr (memq 'timer-event-handler
@@ -783,74 +813,174 @@ loop (an unfinished key sequence or an unanswered prompt), in: %s"
   (when (get-buffer "*Native-compile-Log*")
     (kill-buffer "*Native-compile-Log*")))
 
-(defun harness--main ()
-  (let ((case-file (nth 0 command-line-args-left))
-        (out-file (nth 1 command-line-args-left)))
-    (setq command-line-args-left nil)
-    (unless (and case-file out-file)
-      (error "Usage: emacs -Q --batch -l harness.el CASE.case OUT.json"))
+(defun harness--reset ()
+  "Restore clean state between cases in `--serve' mode."
+  (let ((harness--inhibit-capture t)
+        (kill-buffer-query-functions nil))
+    (delete-other-windows)
+    (with-current-buffer (get-buffer-create "*scratch*")
+      (let ((inhibit-read-only t)) (erase-buffer))
+      (text-mode)
+      (setq buffer-undo-list nil)
+      (set-buffer-modified-p nil))
+    (switch-to-buffer "*scratch*")
+    (dolist (b (buffer-list))
+      (let ((name (buffer-name b)))
+        (unless (or (equal name "*scratch*")
+                    (equal name "*Messages*")
+                    (string-prefix-p " " name))
+          (with-current-buffer b (set-buffer-modified-p nil))
+          (ignore-errors (kill-buffer b)))))
+    (setq kill-ring nil
+          kill-ring-yank-pointer nil
+          global-mark-ring nil
+          search-ring nil
+          regexp-search-ring nil
+          minibuffer-history nil
+          extended-command-history nil
+          query-replace-history nil
+          file-name-history nil
+          buffer-name-history nil
+          last-kbd-macro nil
+          defining-kbd-macro nil
+          executing-kbd-macro nil
+          prefix-arg nil
+          current-prefix-arg nil
+          last-command nil
+          real-last-command nil
+          this-command nil
+          harness--hidden-keys nil
+          harness--key-cleared nil
+          harness--dirty nil
+          harness--server nil
+          harness--first-file nil)
+    (when (boundp 'isearch-string) (setq isearch-string ""))
+    (when (boundp 'dabbrev--last-abbreviation)
+      (setq dabbrev--last-abbreviation nil
+            dabbrev--last-expansion nil
+            dabbrev--last-table nil
+            dabbrev--friend-buffer-list nil))
+    (transient-mark-mode 1)
+    (let ((f (selected-frame)))
+      (set-frame-size f 80 (+ (frame-height f)
+                              (- 23 (window-total-height (frame-root-window f))))))))
+
+(defun harness--load-case (case-file out-file)
+  "Load CASE-FILE into a fresh directory and queue its keys."
+  (let ((abs-case (expand-file-name case-file harness--orig-cwd))
+        (abs-out (expand-file-name out-file harness--orig-cwd)))
     (setq harness--case-file case-file
-          harness--out-file (expand-file-name out-file))
-    (unless (or (equal emacs-repository-version harness--emacs-revision)
-                (getenv "NOEL_ORACLE_ANY_EMACS"))
-      (error "The oracle needs Emacs %s, not %s"
-             harness--emacs-revision emacs-repository-version))
-    (let* ((case (harness--parse-case (harness--read-file case-file)))
-           (files (plist-get case :files))
-           (temporary-file-directory "/tmp/"))
-      (setq harness--dir (directory-file-name
-                          (file-truename (make-temp-file "noel-oracle-" t)))
-            harness--state-dir (make-temp-file "noel-oracle-state-" t))
-      (dolist (f files)
-        (let ((path (expand-file-name (car f) harness--dir))
-              (coding-system-for-write 'utf-8-unix))
-          (make-directory (file-name-directory path) t)
-          (write-region (cdr f) nil path nil 'silent)))
-      (harness--apply-settings)
-      ;; The case's own settings, as an init file would set them.
-      (dolist (s (plist-get case :settings))
-        (author-set (car s) (cdr s)))
-      ;; Lay the frame out like an 80x24 terminal: a 22-line window, its
-      ;; mode line, and the echo area.
-      (let ((f (selected-frame)))
-        (set-frame-size f 80 (+ (frame-height f)
-                                (- 23 (window-total-height (frame-root-window f))))))
-      (setq default-directory (file-name-as-directory harness--dir)
-            command-line-default-directory default-directory)
-      (dolist (b (buffer-list))
-        (with-current-buffer b (setq default-directory (file-name-as-directory harness--dir))))
-      (with-current-buffer (get-buffer-create "*scratch*")
-        (let ((inhibit-read-only t)) (erase-buffer))
-        (text-mode)
-        (setq buffer-undo-list nil)
-        (set-buffer-modified-p nil))
-      (switch-to-buffer "*scratch*")
-      (when files
-        (setq harness--first-file (expand-file-name (car (car files)) harness--dir))
-        (find-file (expand-file-name (car (car files)) harness--dir))
-        (when-let* ((mode (plist-get case :mode)))
-          (author-enable-mode (intern mode)))
-        (let ((point (plist-get case :point))
-              (mark (plist-get case :mark)))
-          (goto-char (if point (1+ point) (point-min)))
-          (when mark
-            (set-marker (mark-marker) (1+ mark)))
-          (setq mark-active nil
-                buffer-undo-list nil))
-        (when-let* ((script (plist-get case :server)))
-          (harness--start-server script)
-          (global-set-key [wait] #'harness-wait)))
-      (with-current-buffer (messages-buffer)
-        (let ((inhibit-read-only t)) (erase-buffer)))
+          harness--out-file abs-out
+          harness--finished nil
+          harness--dirty nil)
+    (let* ((case (harness--parse-case (harness--read-file abs-case)))
+         (files (plist-get case :files))
+         (temporary-file-directory "/tmp/"))
+    (setq harness--dir (directory-file-name
+                        (file-truename (make-temp-file "noel-oracle-" t))))
+    (dolist (f files)
+      (let ((path (expand-file-name (car f) harness--dir))
+            (coding-system-for-write 'utf-8-unix))
+        (make-directory (file-name-directory path) t)
+        (write-region (cdr f) nil path nil 'silent)))
+    (when (or (plist-get case :settings) (plist-get case :server))
+      (setq harness--dirty t))
+    ;; The case's own settings, as an init file would set them.
+    (dolist (s (plist-get case :settings))
+      (author-set (car s) (cdr s)))
+    (setq default-directory (file-name-as-directory harness--dir)
+          command-line-default-directory default-directory)
+    (dolist (b (buffer-list))
+      (with-current-buffer b (setq default-directory (file-name-as-directory harness--dir))))
+    (with-current-buffer (get-buffer-create "*scratch*")
+      (let ((inhibit-read-only t)) (erase-buffer))
+      (text-mode)
+      (setq buffer-undo-list nil)
+      (set-buffer-modified-p nil))
+    (switch-to-buffer "*scratch*")
+    (when files
+      (setq harness--first-file (expand-file-name (car (car files)) harness--dir))
+      (find-file harness--first-file)
+      (when-let* ((mode (plist-get case :mode)))
+        (author-enable-mode (intern mode)))
+      (let ((point (plist-get case :point))
+            (mark (plist-get case :mark)))
+        (goto-char (if point (1+ point) (point-min)))
+        (when mark
+          (set-marker (mark-marker) (1+ mark)))
+        (setq mark-active nil
+              buffer-undo-list nil))
+      (when-let* ((script (plist-get case :server)))
+        (harness--start-server script)
+        (global-set-key [wait] #'harness-wait)))
+    (with-current-buffer (messages-buffer)
+      (let ((inhibit-read-only t)) (erase-buffer)))
+    ;; (t . EVENT) marks each event as new input, not as one being
+    ;; re-read, so it is recorded in `this-command-keys' and keyboard
+    ;; macros like typed keys.
+    (setq unread-command-events (mapcar (lambda (e) (cons t e))
+                                        (harness--parse-keys (plist-get case :keys)))
+          harness--message nil
+          harness--echo nil
+          harness--printing nil
+          harness--key-cleared nil
+          harness--started t))))
+
+(defun harness--serve-next ()
+  "Read the next `CASE\\tOUT' line from stdin and queue its keys."
+  (interactive)
+  (condition-case err
+      (let ((line (condition-case nil
+                      (let ((noninteractive t))
+                        (read-from-minibuffer ""))
+                    (end-of-file nil))))
+        (if (or (null line) (string-empty-p line))
+            (progn
+              (setq harness--finished t)
+              (harness--cleanup)
+              (kill-emacs 0))
+          (let* ((tab (string-search "\t" line))
+                 (case-file (and tab (substring line 0 tab)))
+                 (out-file (and tab (substring line (1+ tab)))))
+            (unless (and case-file out-file)
+              (harness--fail "bad serve request: %S" line))
+            (let ((harness--inhibit-capture t))
+              (harness--reset)
+              (harness--load-case case-file out-file))
+            ;; Make `last-command' nil for the case's first command.
+            (setq this-command nil
+                  last-command nil
+                  real-last-command nil))))
+    (error (harness--fail "serve: %s" (error-message-string err)))))
+
+(defun harness--main ()
+  (setq harness--orig-cwd default-directory)
+  (unless (or (equal emacs-repository-version harness--emacs-revision)
+              (getenv "NOEL_ORACLE_ANY_EMACS"))
+    (error "The oracle needs Emacs %s, not %s"
+           harness--emacs-revision emacs-repository-version))
+  (let ((arg0 (nth 0 command-line-args-left))
+        (arg1 (nth 1 command-line-args-left)))
+    (setq command-line-args-left nil)
+    (let ((temporary-file-directory "/tmp/"))
+      (setq harness--state-dir (make-temp-file "noel-oracle-state-" t)))
+    (harness--apply-settings)
+    ;; Lay the frame out like an 80x24 terminal: a 22-line window, its
+    ;; mode line, and the echo area.
+    (let ((f (selected-frame)))
+      (set-frame-size f 80 (+ (frame-height f)
+                              (- 23 (window-total-height (frame-root-window f))))))
+    (if (equal arg0 "--serve")
+        (progn
+          (setq harness--serve-mode t)
+          (global-set-key [harness-serve] #'harness--serve-next)
+          (harness--install)
+          (setq unread-command-events (list 'harness-serve))
+          (setq noninteractive nil))
+      (unless (and arg0 arg1)
+        (error "Usage: emacs -Q --batch -l harness.el CASE.case OUT.json"))
+      (harness--load-case arg0 arg1)
       (harness--install)
-      ;; (t . EVENT) marks each event as new input, not as one being
-      ;; re-read, so it is recorded in `this-command-keys' and keyboard
-      ;; macros like typed keys.
-      (setq unread-command-events (mapcar (lambda (e) (cons t e))
-                                          (harness--parse-keys (plist-get case :keys)))
-            harness--message nil
-            harness--echo nil
-            harness--started t)
       ;; Let startup finish and enter the top-level command loop instead of
       ;; exiting.
       (setq noninteractive nil))))

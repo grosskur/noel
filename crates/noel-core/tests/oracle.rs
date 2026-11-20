@@ -368,10 +368,37 @@ fn oracle_cases() {
 /// many there are; `NOEL_ORACLE_EMACS` is the Emacs to ask.
 mod fuzz {
     use super::*;
-    use std::process::{Command, Stdio};
+    use std::io::{BufRead, BufReader, Write};
+    use std::process::{Child, ChildStdin, Command, Stdio};
     use std::sync::Mutex;
     use std::sync::atomic::{AtomicU64, Ordering};
+    use std::sync::mpsc::{self, Receiver};
     use std::time::{Duration, Instant};
+
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    enum Profile {
+        All,
+        Text,
+        Modes,
+        Minibuffer,
+        Windows,
+    }
+
+    impl Profile {
+        fn from_env() -> Profile {
+            match std::env::var("NOEL_FUZZ_PROFILE")
+                .unwrap_or_else(|_| "all".to_string())
+                .as_str()
+            {
+                "text" => Profile::Text,
+                "modes" => Profile::Modes,
+                "minibuffer" => Profile::Minibuffer,
+                "windows" => Profile::Windows,
+                "all" => Profile::All,
+                other => panic!("NOEL_FUZZ_PROFILE: unknown profile {other:?}"),
+            }
+        }
+    }
 
     /// Texts with words, sentences, paragraphs, parentheses, indentation
     /// and characters wider than a byte. No line reaches the window's
@@ -389,6 +416,61 @@ mod fuzz {
         "a b c d e f g h i j k l m n o p q r s t u v w x y z a b c d e f\nshort\n\n\nlast\n",
         "",
     ];
+
+    /// Language mode fixtures: `(filename, emacs_mode, text, skip_indent_region, skip_fill)`.
+    const MODE_FIXTURES: &[(&str, &str, &str, bool, bool)] = &[
+        (
+            "a.rs",
+            "rust-ts-mode",
+            "// comment line\nfn add(a: i32, b: i32) -> i32 {\n    let x = a + b;\n    x\n}\n\nfn main() {\n    let v = vec![1, 2, 3];\n    println!(\"{:?}\", v);\n}\n",
+            false,
+            false,
+        ),
+        (
+            "a.c",
+            "c-ts-mode",
+            "/* block comment */\nint add(int a, int b) {\n    if (a > 0) {\n        return a + b;\n    }\n    return b;\n}\n",
+            false,
+            false,
+        ),
+        (
+            "a.ts",
+            "typescript-ts-mode",
+            "// ts comment\nfunction greet(name: string): string {\n  const msg = \"hello \" + name;\n  return msg;\n}\n",
+            false,
+            false,
+        ),
+        (
+            "a.json",
+            "json-ts-mode",
+            "{\n  \"name\": \"noel\",\n  \"items\": [1, 2, 3],\n  \"nested\": {\n    \"ok\": true\n  }\n}\n",
+            false,
+            false,
+        ),
+        (
+            "a.sh",
+            "bash-ts-mode",
+            "# shell comment\nfoo() {\n  if [ -n \"$1\" ]; then\n    echo \"$1\"\n  fi\n}\n",
+            false,
+            false,
+        ),
+        (
+            "a.py",
+            "python-ts-mode",
+            "# py comment\ndef add(a, b):\n    if a > 0:\n        return a + b\n    return b\n",
+            true,
+            false,
+        ),
+        (
+            "a.go",
+            "go-ts-mode",
+            "package main\n\n// go comment\nfunc add(a, b int) int {\n\tif a > 0 {\n\t\treturn a + b\n\t}\n\treturn b\n}\n",
+            true,
+            true,
+        ),
+    ];
+
+    const SECOND_TEXT: &str = "alpha beta gamma\ndelta epsilon\nzeta eta\n";
 
     /// Keys that set the mark and may leave it active.
     const MARK: &[&str] = &[
@@ -508,6 +590,49 @@ mod fuzz {
         "C-g",
     ];
 
+    /// Extra code-oriented keys for tree-sitter language modes.
+    const MODE_KEYS: &[&str] = &[
+        "TAB", "RET", "C-j", "C-M-\\", "M-;", "C-x C-;", "M-j", "C-M-a", "C-M-e", "C-M-h", "C-M-f",
+        "C-M-b", "C-M-k", "C-M-u", "C-M-d", "C-M-n", "C-M-p", "C-M-t", "M-q",
+    ];
+
+    /// Complete, non-stalling minibuffer and isearch sequences.
+    const MINIBUFFER_KEYS: &[&str] = &[
+        "C-s o RET",
+        "C-r o RET",
+        "C-s a C-s RET",
+        "C-r e C-r RET",
+        "C-s z z z C-g",
+        "C-s o DEL a RET",
+        "C-s C-w RET",
+        "C-M-s [ a - z ] + RET",
+        "M-% o RET O RET y",
+        "M-% o RET O RET n",
+        "M-% o RET O RET !",
+        "M-% o RET O RET q",
+        "M-g g 2 RET",
+        "M-g g 1 RET",
+        "M-g c 5 RET",
+        "C-x f 4 0 RET",
+        "M-x how-many RET o RET",
+        "M-x flush-lines RET z z RET",
+        "M-x keep-lines RET . RET",
+    ];
+
+    /// Multi-window and multi-buffer keys (used with `t.txt` and `b.txt`).
+    const WINDOW_KEYS: &[&str] = &[
+        "C-x 2",
+        "C-x 3",
+        "C-x o",
+        "C-x 0",
+        "C-x 1",
+        "C-x b *scratch* RET",
+        "C-x b t.txt RET",
+        "C-x 4 b *scratch* RET",
+        "C-x C-f b.txt RET",
+        "C-x b b.txt RET",
+    ];
+
     /// xorshift64.
     struct Rng(u64);
 
@@ -536,19 +661,47 @@ mod fuzz {
         }
     }
 
-    /// A text, point as a byte offset in it, and the keys, in the units
-    /// they were chosen in.
+    /// A text, optional mode / second file, point as a byte offset, and the keys.
     #[derive(Clone)]
     struct Random {
+        filename: &'static str,
+        mode: Option<&'static str>,
         text: &'static str,
+        second_file: Option<(&'static str, &'static str)>,
         point: usize,
         keys: Vec<&'static str>,
     }
 
     impl Random {
-        fn new(seed: u64) -> Random {
+        fn new(seed: u64, profile: Profile) -> Random {
             let mut rng = Rng::new(seed);
-            let text = rng.pick(TEXTS);
+            let effective = match profile {
+                Profile::All => match rng.below(100) {
+                    0..=39 => Profile::Text,
+                    40..=64 => Profile::Modes,
+                    65..=84 => Profile::Minibuffer,
+                    _ => Profile::Windows,
+                },
+                p => p,
+            };
+            let (filename, mode, text, second_file, skip_indent_region, skip_fill) = match effective
+            {
+                Profile::Modes => {
+                    let (f, m, t, sir, sf) = MODE_FIXTURES[rng.below(MODE_FIXTURES.len())];
+                    (f, Some(m), t, None, sir, sf)
+                }
+                Profile::Windows => (
+                    "t.txt",
+                    None,
+                    rng.pick(TEXTS),
+                    Some(("b.txt", SECOND_TEXT)),
+                    false,
+                    false,
+                ),
+                Profile::Text | Profile::Minibuffer | Profile::All => {
+                    ("t.txt", None, rng.pick(TEXTS), None, false, false)
+                }
+            };
             let starts: Vec<usize> = text
                 .char_indices()
                 .map(|(i, _)| i)
@@ -559,7 +712,33 @@ mod fuzz {
             // Undo with the region active is undo in the region, which
             // noel doesn't have (design §8.4): C-g goes first.
             let mut region = false;
-            for _ in 0..3 + rng.below(12) {
+            let n = match effective {
+                Profile::Minibuffer | Profile::Windows => 2 + rng.below(7),
+                _ => 3 + rng.below(12),
+            };
+            for _ in 0..n {
+                match effective {
+                    Profile::Modes if rng.below(100) < 45 => {
+                        let k = rng.pick(MODE_KEYS);
+                        if (skip_indent_region && k == "C-M-\\") || (skip_fill && k == "M-q") {
+                            continue;
+                        }
+                        if k == "C-M-h" {
+                            region = true;
+                        }
+                        keys.push(k);
+                        continue;
+                    }
+                    Profile::Minibuffer if rng.below(100) < 55 => {
+                        keys.push(rng.pick(MINIBUFFER_KEYS));
+                        continue;
+                    }
+                    Profile::Windows if rng.below(100) < 55 => {
+                        keys.push(rng.pick(WINDOW_KEYS));
+                        continue;
+                    }
+                    _ => {}
+                }
                 match rng.below(100) {
                     0..=7 => {
                         keys.push(rng.pick(MARK));
@@ -572,13 +751,30 @@ mod fuzz {
                         keys.push(rng.pick(UNDO));
                     }
                     18..=24 => {
+                        let k = rng.pick(KEYS);
+                        if skip_fill && k == "M-q" {
+                            continue;
+                        }
                         keys.push(rng.pick(PREFIX));
-                        keys.push(rng.pick(KEYS));
+                        keys.push(k);
                     }
-                    _ => keys.push(rng.pick(KEYS)),
+                    _ => {
+                        let k = rng.pick(KEYS);
+                        if skip_fill && k == "M-q" {
+                            continue;
+                        }
+                        keys.push(k);
+                    }
                 }
             }
-            Random { text, point, keys }
+            Random {
+                filename,
+                mode,
+                text,
+                second_file,
+                point,
+                keys,
+            }
         }
 
         /// The case file (`tests/oracle/README.md`).
@@ -589,17 +785,138 @@ mod fuzz {
             } else {
                 "<eof>\n"
             };
-            format!(
-                "# Random keys (just oracle-fuzz)\n--- file t.txt\n{before}<point>{after}{eof}--- keys\n{}\n",
-                self.keys.join(" ")
-            )
+            let mut out = format!(
+                "# Random keys (just oracle-fuzz)\n--- file {}\n{before}<point>{after}{eof}",
+                self.filename
+            );
+            if let Some((name, contents)) = self.second_file {
+                out.push_str(&format!("--- file {name}\n{contents}"));
+            }
+            if let Some(m) = self.mode {
+                out.push_str(&format!("--- mode {m}\n"));
+            }
+            out.push_str(&format!("--- keys\n{}\n", self.keys.join(" ")));
+            out
         }
     }
 
-    /// What the oracle Emacs records for the case in `path`, or `None`
-    /// if the harness won't take it (keys that end in a prefix argument,
-    /// say) or Emacs doesn't finish.
-    fn record(emacs: &Path, path: &Path) -> Option<Expected> {
+    /// Persistent `harness.el --serve` Emacs process for one worker thread.
+    struct EmacsWorker {
+        emacs: PathBuf,
+        child: Option<Child>,
+        stdin: Option<ChildStdin>,
+        rx: Option<Receiver<bool>>,
+    }
+
+    impl EmacsWorker {
+        fn new(emacs: PathBuf) -> EmacsWorker {
+            EmacsWorker {
+                emacs,
+                child: None,
+                stdin: None,
+                rx: None,
+            }
+        }
+
+        fn reset(&mut self) {
+            self.stdin = None;
+            self.rx = None;
+            if let Some(mut c) = self.child.take() {
+                let _ = c.kill();
+                let _ = c.wait();
+            }
+        }
+
+        fn ensure_started(&mut self) {
+            if let Some(c) = &mut self.child {
+                if matches!(c.try_wait(), Ok(None)) {
+                    return;
+                }
+                self.reset();
+            }
+            let harness =
+                Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/oracle/harness.el");
+            let mut child = Command::new(&self.emacs)
+                .args(["-Q", "--batch", "-l"])
+                .arg(harness)
+                .arg("--serve")
+                .stdin(Stdio::piped())
+                .stdout(Stdio::null())
+                .stderr(Stdio::piped())
+                .spawn()
+                .unwrap_or_else(|e| panic!("{}: {e}", self.emacs.display()));
+            let stdin = child.stdin.take().unwrap();
+            let stderr = child.stderr.take().unwrap();
+            let (tx, rx) = mpsc::channel();
+            std::thread::spawn(move || {
+                let reader = BufReader::new(stderr);
+                for line in reader.lines().map_while(Result::ok) {
+                    if line == "NOEL_HARNESS_OK" {
+                        if tx.send(true).is_err() {
+                            break;
+                        }
+                    } else if line == "NOEL_HARNESS_ERR" && tx.send(false).is_err() {
+                        break;
+                    }
+                }
+            });
+            self.child = Some(child);
+            self.stdin = Some(stdin);
+            self.rx = Some(rx);
+        }
+
+        fn record(&mut self, path: &Path) -> Option<Expected> {
+            let out = path.with_extension("expected.json");
+            let _ = std::fs::remove_file(&out);
+            for attempt in 0..2 {
+                self.ensure_started();
+                let req = format!("{}\t{}\n", path.display(), out.display());
+                let write_ok = self
+                    .stdin
+                    .as_mut()
+                    .is_some_and(|s| s.write_all(req.as_bytes()).and_then(|()| s.flush()).is_ok());
+                if !write_ok {
+                    self.reset();
+                    if attempt == 0 {
+                        continue;
+                    }
+                    return None;
+                }
+                let res = self
+                    .rx
+                    .as_ref()
+                    .unwrap()
+                    .recv_timeout(Duration::from_secs(15));
+                match res {
+                    Ok(true) => {
+                        return serde_json::from_str(&std::fs::read_to_string(&out).ok()?).ok();
+                    }
+                    Ok(false) => {
+                        self.reset();
+                        return None;
+                    }
+                    Err(_) => {
+                        self.reset();
+                        if attempt == 0 {
+                            continue;
+                        }
+                        return None;
+                    }
+                }
+            }
+            None
+        }
+    }
+
+    impl Drop for EmacsWorker {
+        fn drop(&mut self) {
+            self.reset();
+        }
+    }
+
+    /// One-shot `harness.el` run used to verify any finding cleanly without
+    /// persistent worker state.
+    fn record_oneshot(emacs: &Path, path: &Path) -> Option<Expected> {
         let out = path.with_extension("expected.json");
         let _ = std::fs::remove_file(&out);
         let harness = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/oracle/harness.el");
@@ -629,13 +946,8 @@ mod fuzz {
         serde_json::from_str(&std::fs::read_to_string(&out).ok()?).ok()
     }
 
-    /// How noel differs from Emacs on `random`, written as a case in
-    /// `dir`: nothing if it doesn't, or if Emacs won't record it.
-    fn divergence(emacs: &Path, dir: &Path, name: &str, random: &Random) -> Vec<String> {
-        let source = random.source();
-        let path = dir.join(format!("{name}.case"));
-        std::fs::write(&path, &source).unwrap();
-        let Some(want) = record(emacs, &path) else {
+    fn compare(dir: &Path, name: &str, random: &Random, want: Option<Expected>) -> Vec<String> {
+        let Some(want) = want else {
             return Vec::new();
         };
         // A line as wide as the window may have been made, and moved
@@ -643,11 +955,34 @@ mod fuzz {
         if want.text.lines().any(|l| l.chars().count() >= 72) {
             return Vec::new();
         }
+        let source = random.source();
+        let _ = dir;
         let case = Case::parse(name, &source).unwrap_or_else(|e| panic!("{source}: {e}"));
         match std::panic::catch_unwind(|| run_case(&case)) {
             Ok(got) => diff(&want, &got),
             Err(_) => vec!["  noel panicked".to_string()],
         }
+    }
+
+    fn divergence_worker(
+        worker: &mut EmacsWorker,
+        dir: &Path,
+        name: &str,
+        random: &Random,
+    ) -> Vec<String> {
+        let source = random.source();
+        let path = dir.join(format!("{name}.case"));
+        std::fs::write(&path, &source).unwrap();
+        let want = worker.record(&path);
+        compare(dir, name, random, want)
+    }
+
+    fn divergence_oneshot(emacs: &Path, dir: &Path, name: &str, random: &Random) -> Vec<String> {
+        let source = random.source();
+        let path = dir.join(format!("{name}.case"));
+        std::fs::write(&path, &source).unwrap();
+        let want = record_oneshot(emacs, &path);
+        compare(dir, name, random, want)
     }
 
     #[test]
@@ -661,6 +996,7 @@ mod fuzz {
         };
         let first = number("NOEL_FUZZ_SEED", 1);
         let cases = number("NOEL_FUZZ_CASES", 500);
+        let profile = Profile::from_env();
         let emacs = PathBuf::from(
             std::env::var("NOEL_ORACLE_EMACS").unwrap_or_else(|_| "/opt/bin/emacs".to_string()),
         );
@@ -677,38 +1013,50 @@ mod fuzz {
         let next = AtomicU64::new(0);
         let workers = std::thread::available_parallelism().map_or(4, |n| n.get());
         std::thread::scope(|scope| {
-            for worker in 0..workers {
+            for worker_id in 0..workers {
                 let (found, diverged, next, emacs) = (&found, &diverged, &next, &emacs);
                 scope.spawn(move || {
                     let dir = TempDir::new("oracle-fuzz");
-                    let name = format!("w{worker}");
+                    let name = format!("w{worker_id}");
+                    let mut ew = EmacsWorker::new(emacs.clone());
                     loop {
                         let i = next.fetch_add(1, Ordering::Relaxed);
                         if i >= cases {
                             break;
                         }
                         let seed = first.wrapping_add(i);
-                        let mut random = Random::new(seed);
-                        let mut d = divergence(emacs, dir.path(), &name, &random);
+                        let mut random = Random::new(seed, profile);
+                        let mut d = divergence_worker(&mut ew, dir.path(), &name, &random);
                         if d.is_empty() {
                             continue;
                         }
-                        diverged.fetch_add(1, Ordering::Relaxed);
-                        // Shorten it, from the last key back.
+                        // Shorten it, from the last key back, using the fast worker.
                         let mut k = random.keys.len();
                         while k > 0 {
                             k -= 1;
                             let mut shorter = random.clone();
                             shorter.keys.remove(k);
-                            let ds = divergence(emacs, dir.path(), &name, &shorter);
+                            let ds = divergence_worker(&mut ew, dir.path(), &name, &shorter);
                             if !ds.is_empty() {
                                 (random, d) = (shorter, ds);
                             }
                         }
+                        // Confirm with a fresh one-shot Emacs so worker state
+                        // can never produce a false positive.
+                        let confirmed = divergence_oneshot(emacs, dir.path(), &name, &random);
+                        if confirmed.is_empty() {
+                            ew.reset();
+                            continue;
+                        }
+                        d = confirmed;
+                        diverged.fetch_add(1, Ordering::Relaxed);
+                        let key = format!(
+                            "{}:{}",
+                            random.mode.unwrap_or("text-mode"),
+                            random.keys.join(" ")
+                        );
                         let mut found = found.lock().unwrap();
-                        let e = found
-                            .entry(random.keys.join(" "))
-                            .or_insert((0, seed, random, d));
+                        let e = found.entry(key).or_insert((0, seed, random, d));
                         e.0 += 1;
                     }
                 });
@@ -718,7 +1066,7 @@ mod fuzz {
 
         let mut found: Vec<_> = found.into_inner().unwrap().into_values().collect();
         if found.is_empty() {
-            eprintln!("{cases} random cases, from seed {first}, match Emacs");
+            eprintln!("{cases} random cases ({profile:?}), from seed {first}, match Emacs");
             return;
         }
         found.sort_by_key(|(count, seed, _, _)| (std::cmp::Reverse(*count), *seed));
@@ -726,9 +1074,10 @@ mod fuzz {
         for (count, seed, random, _) in &found {
             // Recorded once more, under the name it keeps.
             let name = format!("fuzz-{seed}");
-            let d = divergence(&emacs, &out, &name, random);
+            let d = divergence_oneshot(&emacs, &out, &name, random);
             report.push(format!(
-                "{name} ({}), from {count} cases, at {:?} in {:?}\n{}",
+                "{name} ({}, {}), from {count} cases, at {:?} in {:?}\n{}",
+                random.mode.unwrap_or("text-mode"),
                 random.keys.join(" "),
                 random.point,
                 random.text,
@@ -736,8 +1085,8 @@ mod fuzz {
             ));
         }
         panic!(
-            "{} of {cases} random cases (seeds {first} to {}) differ from Emacs, {} once \
-             shortened; their cases are in {}:\n\n{}",
+            "{} of {cases} random cases ({profile:?}, seeds {first} to {}) differ from Emacs, {} \
+             once shortened; their cases are in {}:\n\n{}",
             diverged.into_inner(),
             first.wrapping_add(cases).wrapping_sub(1),
             found.len(),
