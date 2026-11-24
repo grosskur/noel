@@ -334,9 +334,9 @@ translated to `regex-syntax` 0.8 syntax:
 |---|---|---|
 | `\(` `\)` `\(?:` | `(` `)` `(?:` | |
 | `\{m,n\}` | `{m,n}` | |
-| `\<` `\>` | `\<` `\>` | Supported by regex-cursor (verified). Rust's word characters include `_`, Emacs's don't. |
-| `\_<` `\_>` | `\b{start}` `\b{end}` | Symbol boundaries. Close match in programming modes, where `_` is a symbol character. |
-| `\b` `\B` | `\b` `\B` | |
+| `\<` `\>` | mode-aware word boundary | Compiled with a buffer-mode `SyntaxTable` probe so `_` and mode-specific word/symbol characters match Emacs's syntax table rather than Rust's fixed `\w`. |
+| `\_<` `\_>` | mode-aware symbol boundary | Uses the mode's symbol constituent table (`SyntaxTable` probe). |
+| `\b` `\B` | mode-aware word boundary / non-boundary | Uses the mode's word table via `SyntaxTable` probes. |
 | `\w` `\W` | `[\p{Alphabetic}\p{M}\p{Nd}]` and its negation | Excludes `_`, like Emacs. |
 | `\s-` `\sw` `\s_` `\s.` | whitespace / word / symbol / punctuation classes | Other syntax classes are a translation error in v1. |
 | `` \` `` `\'` | `\A` `\z` | |
@@ -358,8 +358,8 @@ strings support `\&`, `\N` and `\\`. `\,(...)` and `\?` are errors. With
 preserves that case.
 
 The translator is tested against Emacs directly: a corpus of patterns and
-texts searched with `re-search-forward` in batch Emacs, plus generated
-patterns (§24.2).
+texts searched with `re-search-forward` in batch Emacs, generated
+patterns (§24.2), and `just regex-fuzz` (§24.9).
 
 ## 9. Editor model (`noel-core`)
 
@@ -1034,10 +1034,11 @@ A frame is wrapped in synchronized output (DEC mode 2026) when the terminal
 supports it. Full repaints happen after a resize, after resuming from
 suspend, and on `C-l`.
 
-Later optimization (roadmap): detect a block of rows that moved vertically
-(by row hashes) and use a scroll region (`DECSTBM` plus `SU`/`SD`) to move
-them, then repaint only the uncovered rows. This is what Emacs's terminal
-redisplay does, and it matters over slow SSH connections.
+When a contiguous block of rows moves vertically (detected by row hashes),
+`noel-tty` emits a scroll region (`DECSTBM` plus `SU`/`SD`) to shift the
+unchanged rows in place, then repaints only the newly uncovered rows,
+resetting the scroll region before writing outside it. This is what
+Emacs's terminal redisplay does, and it matters over slow SSH connections.
 
 ## 14. Terminal layer (`noel-tty`)
 
@@ -2215,10 +2216,12 @@ oracle can see it, or a headless test.
 
 Random keys also find where noel differs from Emacs, which the
 hand-written oracle cases find only where someone thought to look.
-`just oracle-fuzz` makes batch oracle cases (§24.4) at random: a short
-text, point somewhere in it, and three to fifteen of the editing keys the
-batch oracle can judge in text mode, which prompt for nothing and show no
-window. The oracle Emacs records each and noel runs it. A case they
+`just oracle-fuzz` makes batch oracle cases (§24.4) at random across
+selectable profiles (`NOEL_FUZZ_PROFILE=text|modes|minibuffer|windows|all`):
+a short buffer (in text mode or one of the tree-sitter language modes),
+point somewhere in it, and a random sequence of editing, motion,
+minibuffer, or window keys. A persistent oracle Emacs worker (`--serve` in
+`tests/oracle/harness.el`) records each case and noel runs it. A case they
 differ on is shortened a key at a time, recorded again each time, until
 every key left is needed; cases that shorten to the same keys are one
 finding. The findings are written to `target/oracle-fuzz` as cases with
@@ -2229,8 +2232,9 @@ difference: no text has a line as wide as the window, where batch Emacs
 moves by lines of text for want of a window, and `C-g` goes before an
 undo that might be undo in the region (§8.4).
 
-The Emacs regex translator has no fuzzer yet: the generated patterns of
-§8.6 check it.
+The Emacs regex translator is also fuzzed (`crates/noel-text/tests/regex_corpus.rs`):
+`cargo test` runs a panic fuzzer over random patterns, and `just regex-fuzz`
+differentially checks random Emacs patterns and texts against `/opt/bin/emacs`.
 
 ## 25. Development environment
 
@@ -2270,8 +2274,9 @@ The Emacs regex translator has no fuzzer yet: the generated patterns of
   | `just install-emacs` | Build the pinned Emacs commit into `/opt/emacs-REV` and link `/opt/bin/emacs`, the oracle Emacs (§4) | now |
   | `just oracle` | Regenerate batch oracle expectations with the oracle Emacs (§24.4) | phase 0 |
   | `just oracle-tty` | Record terminal oracle screens with the oracle Emacs (§24.5) | phase 3 |
-  | `just oracle-fuzz [CASES] [SEED]` | Type random keys at noel and at the oracle Emacs, and report where they differ (§24.9) | phase 7 |
+  | `just oracle-fuzz [CASES] [SEED]` | Type random keys at noel and at the oracle Emacs, and report where they differ (`NOEL_FUZZ_PROFILE=text\|modes\|minibuffer\|windows\|all`, §24.9) | phase 7 |
   | `just regex-oracle` | Record the oracle Emacs's regexp matches for the search corpus (§8.6) | phase 4 |
+  | `just regex-fuzz [CASES] [SEED]` | Differentially fuzz the Emacs regex translator against the oracle Emacs (§24.9) | phase 7 |
   | `just sync-queries` | Copy highlight queries from the grammar crates at their pinned versions (§15.2) | phase 5 |
   | `just grammars` | Regenerate the vendored grammars' parsers with the pinned tree-sitter CLI and run their tests; `just grammars check` fails if one is out of date (§15.1) | phase 6 |
   | `just sql-referee [FILES]` | Check SQL with Postgres's parser (`pglast`, through `uv`) and SQLite's, beside the vendored SQL grammar: with no files, each example of noel's grammar changes; with files, how each fares (§15.1) | phase 6 |
@@ -2625,6 +2630,9 @@ A managed buffer has flymake on, with eglot's backend.
 - A `publishDiagnostics` for the buffer's current version replaces its
   diagnostics. One for another version is dropped, and one with no
   version counts as current, as in `eglot--flymake-handle-push`.
+- When a server advertises `diagnosticProvider`, noel also issues pull
+  diagnostics (`textDocument/diagnostic`) on open and after edits,
+  caching `resultId` so `unchanged` reports avoid redundant work.
 - Diagnostics for files nobody visits are kept for the project listing.
 - A diagnostic whose range is empty covers the symbol at its start, or
   else its whole line, as `flymake-diag-region` widens it.
@@ -2929,14 +2937,11 @@ warning, and the registration goes.
 
 - TCP and `:autoport` servers.
 - More than one server per buffer (eglot has none either).
-- Pull diagnostics (`textDocument/diagnostic`), and eglot's own
-  `$/streamDiagnostics`.
+- Eglot's own `$/streamDiagnostics`.
 - Call and type hierarchies.
 - Code lens and inline completion.
 - `refactor-suggestion-mode`'s indicator of available code actions.
-- `xref-query-replace-in-results` (`r`) and `xref-edit-mode` (`e`) in
-  `*xref*`.
-- `eglot-list-connections`.
+- `xref-edit-mode` (`e`) in `*xref*`.
 
 The client capabilities leave these out, so servers don't count on them.
 
@@ -2987,10 +2992,10 @@ The client capabilities leave these out, so servers don't count on them.
   `tests/lsp/known-divergences.txt` doesn't list, and on a listed one
   that is gone.
 - **`just lsp-smoke`**, outside `cargo test` (the `--ignored` tests of
-  `crates/noel-core/tests/lsp.rs`), opens a small Cargo project with
-  rust-analyzer, if it can run, and checks that `M-.`, diagnostics,
-  documentation and completion work against it. gopls and
-  typescript-language-server are to follow.
+  `crates/noel-core/tests/lsp.rs`), opens small projects with whichever of
+  `rust-analyzer`, `gopls`, `zls`, and `typescript-language-server` are
+  installed on `PATH`, and checks that `M-.`, diagnostics, documentation
+  and completion work against them.
 - **Latency**: a managed buffer keeps the budgets of §23. On the key path
   the client does only its change bookkeeping (O(log n) per edit). JSON
   is parsed on the reader thread, and diagnostics are moved once per

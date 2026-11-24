@@ -19,8 +19,11 @@ in a language's config, then `M-.` and `M-?`, flymake's diagnostics,
 documentation in the echo area, `C-M-i`, `refactor-rename` and
 `eglot-format-buffer` (design §27).
 
-Status: phases 0 to 6 of the [roadmap](docs/roadmap.md) are implemented, and
-from phase 7, the LSP client.
+Status: phases 0 to 6 of the [roadmap](docs/roadmap.md) are implemented,
+along with the LSP client (push and pull diagnostics,
+`eglot-list-connections`, `xref-query-replace-in-results`), scroll-region
+rendering, per-window highlight caching, and differential fuzzing from
+phase 7.
 
 ## Building
 

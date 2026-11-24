@@ -1,6 +1,6 @@
 # noel roadmap
 
-Status: draft. Last updated 2026-11-12. Companion document: [design.md](design.md).
+Status: draft. Last updated 2026-11-20. Companion document: [design.md](design.md).
 
 ## How to read this
 
@@ -507,22 +507,28 @@ These are prioritized after M3, based on what the author actually misses.
 They are listed roughly in expected order of value.
 
 - **LSP client**, as eglot (design §27): built, in these steps, with
-  batch oracle cases for its commands (`tests/oracle/cases/lsp-*`). The
-  terminal oracle has no LSP cases yet (the mode line, flymake's margin
-  and faces, inlay hints, header lines); headless tests against the
-  fake server cover them meanwhile (`crates/noel-core/tests/lsp.rs`).
+  batch oracle cases for its commands (`tests/oracle/cases/lsp-*`),
+  terminal oracle cases (`tests/oracle-tty/cases/lsp-*`) covering the
+  mode line, flymake's margin/faces/listings, inlay hints and `*xref*`,
+  headless tests against the fake server (`crates/noel-core/tests/lsp.rs`),
+  and `just lsp-smoke` against installed real servers (`rust-analyzer`,
+  `gopls`, `zls`, `typescript-language-server`).
   1. [x] The `noel-lsp` crate, the fake server and the oracle harness's
      `--- server` support, eglot shown to run in batch Emacs (design
      §26). Connections: `M-x eglot`, `eglot-ensure`,
-     `eglot-shutdown`, `eglot-shutdown-all`, `eglot-reconnect`, the
-     events and stderr buffers, the mode line. Text synchronization in
-     UTF-8, UTF-32 and UTF-16 (ropey's `metric_utf16`).
+     `eglot-shutdown`, `eglot-shutdown-all`, `eglot-reconnect`,
+     `eglot-list-connections`, the events and stderr buffers, the mode
+     line. Text synchronization in UTF-8, UTF-32 and UTF-16 (ropey's
+     `metric_utf16`).
   2. [x] Cross-references: `M-.` `xref-find-definitions`, `M-,`
      `xref-go-back`, `C-M-,` `xref-go-forward`, `M-?`
      `xref-find-references`, `C-M-.` `xref-find-apropos`, `C-x 4 .`,
-     `M-g .` `xref-find-by-kind`, and `*xref*`.
-  3. [x] Diagnostics: flymake's faces, with wavy underlines where terminfo
-     has `Smulx` or `Su`, the margin indicators, the mode-line counters,
+     `M-g .` `xref-find-by-kind`, `*xref*`, and
+     `xref-query-replace-in-results` (`r`).
+  3. [x] Diagnostics: push (`publishDiagnostics`) and pull
+     (`textDocument/diagnostic` with `resultId`), flymake's faces, with
+     wavy underlines where terminfo has `Smulx` or `Su`, the margin
+     indicators, the mode-line counters,
      `flymake-goto-next-error`/`-prev-error`, and the
      `flymake-show-buffer-diagnostics` and
      `flymake-show-project-diagnostics` listings, through which
@@ -537,13 +543,20 @@ They are listed roughly in expected order of value.
      watched files (inotify, on Linux).
 - **Fuzzing** (design §24.9): built. `just fuzz` types random keys,
   commands, pastes and resizes at the headless editor, and `cargo test`
-  runs 64 such sessions; `just oracle-fuzz` types random editing keys at
-  noel and at the oracle Emacs. What the second finds is fixed as it
-  comes, each with an oracle case; it still finds differences in text
-  mode, and has yet to learn the language modes, the minibuffer and
-  windows.
-- **Redisplay scroll optimization**: scroll regions for rows that moved
-  (design §13.8). This matters over slow SSH connections.
+  runs 64 such sessions. `just oracle-fuzz` uses a persistent Emacs
+  worker (`--serve`) to test random key sequences across selectable
+  profiles (`NOEL_FUZZ_PROFILE=text|modes|minibuffer|windows|all`) and
+  minimizes each divergence into a standalone oracle case.
+  `just regex-fuzz` runs panic and differential fuzzing of the Emacs
+  regex translator against `/opt/bin/emacs`.
+- **Redisplay scroll optimization**: built. `noel-tty`'s grid renderer
+  detects vertically shifted row blocks by row hash and emits
+  `DECSTBM` + `SU`/`SD` scroll regions, repainting only uncovered rows
+  (design §13.8), verified with a `vt100` terminal emulator test suite.
+- **Highlight cache**: built. Per-window `Arc`-shared `HighlightCache`
+  keyed on buffer, syntax generation, query generation, visible range,
+  theme, and highlight toggle avoids re-running tree-sitter highlight
+  queries on unchanged cursor motion.
 - **Language injections**: SQL in strings. (Markdown's fenced code is
   highlighted in its language, design §15.4.)
 - **markdown-ts-mode's last commands**: `M-.` in a code block (xref),
@@ -553,7 +566,6 @@ They are listed roughly in expected order of value.
 - **Regex backreferences** through a `fancy-regex` fallback on a
   materialized region.
 - **Undo within the region.**
-- **Highlight cache**, but only if measurements show a need.
 - **Scripting**, by embedding an existing language such as Steel, only if a
   concrete need appears that configuration can't meet.
 
