@@ -262,6 +262,9 @@ pub struct Editor {
     pub query_replace_props: HashMap<String, crate::isearch::RegexpFunction>,
     /// Where the last minibuffer input's first character came from.
     pub last_input_origin: Option<crate::minibuffer::InputOrigin>,
+    /// Direction set by `isearch-forward-exit-minibuffer` /
+    /// `isearch-reverse-exit-minibuffer` when leaving `isearch-edit-string`.
+    pub isearch_exit_minibuffer_dir: Option<bool>,
     /// The windows saved while a command asks questions.
     pub window_snapshots: Vec<crate::commands::windows::WindowSnapshot>,
     /// The multi-file operation `M-x fileloop-continue` goes on with.
@@ -435,6 +438,7 @@ impl Editor {
             search_props: HashMap::new(),
             query_replace_props: HashMap::new(),
             last_input_origin: None,
+            isearch_exit_minibuffer_dir: None,
             window_snapshots: Vec::new(),
             fileloop: None,
             lossage: VecDeque::new(),
@@ -679,6 +683,17 @@ impl Editor {
     /// point and start come from the buffer, or from when `w` last showed
     /// it.
     pub fn set_window_buffer(&mut self, w: WindowId, b: BufferId) {
+        self.set_window_buffer_with_prev(w, b, true);
+    }
+
+    /// Shows buffer `b` in window `w` at `b`'s current point, without
+    /// restoring a stale position from `w`'s `prev_buffers` (as
+    /// `display-buffer` / `switch-to-buffer-other-window` do).
+    pub fn set_window_buffer_fresh(&mut self, w: WindowId, b: BufferId) {
+        self.set_window_buffer_with_prev(w, b, false);
+    }
+
+    fn set_window_buffer_with_prev(&mut self, w: WindowId, b: BufferId, restore_prev: bool) {
         let old_buf = self.windows[w].buffer;
         if old_buf == b {
             return;
@@ -698,11 +713,19 @@ impl Editor {
             start: old_start_m,
             point: old_point_m,
         });
-        // Reuse markers from a previous display of `b`, if any.
+        // Reuse markers from a previous display of `b`, if requested.
         let prev = win.prev_buffers.iter().position(|p| p.buffer == b);
         let (start_m, point_m) = match prev {
+            Some(i) if restore_prev => {
+                let p = win.prev_buffers.remove(i);
+                (p.start, p.point)
+            }
             Some(i) => {
                 let p = win.prev_buffers.remove(i);
+                let pt = self.buffers[b].point();
+                let t = &mut self.buffers[b].text;
+                t.set_marker(p.start, t.bol(pt));
+                t.set_marker(p.point, pt);
                 (p.start, p.point)
             }
             None => {

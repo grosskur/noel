@@ -344,6 +344,11 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     let shell = km.create("minibuffer-local-shell-command-map", Some(mini));
     bind(km, shell, "TAB", "completion-at-point");
 
+    // Editing the isearch string in the minibuffer (lisp/isearch.el).
+    let isearch_mini = km.create("minibuffer-local-isearch-map", Some(mini));
+    bind(km, isearch_mini, "C-s", "isearch-forward-exit-minibuffer");
+    bind(km, isearch_mini, "C-r", "isearch-reverse-exit-minibuffer");
+
     // read-multiple-choice's short form (lisp/emacs-lisp/rmc.el): a key
     // answers, or is wrong; C-h lists the choices.
     let rmc = km.create("read-multiple-choice-map", Some(mini));

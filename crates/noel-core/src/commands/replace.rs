@@ -484,6 +484,7 @@ pub fn flush_lines(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let re_s = read_regexp(ed, "Flush lines containing match for regexp")?;
     let re = line_regex(ed, &re_s)?;
     let r = line_range(ed);
+    ed.set_point(r.start);
     let end = ed
         .cur_mut()
         .text

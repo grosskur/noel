@@ -1,0 +1,5 @@
+# C-s inside nonincremental Search minibuffer exits the minibuffer and resumes isearch
+--- file t.txt
+<point>alpha beta
+--- keys
+C-s C-w RET C-s b e t RET

@@ -1,0 +1,5 @@
+# C-x 1 with only one window posts "No other windows to delete"
+--- file t.txt
+<point>hello
+--- keys
+C-x 1

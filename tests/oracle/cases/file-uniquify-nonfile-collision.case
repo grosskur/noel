@@ -1,0 +1,7 @@
+# Visiting a file whose basename matches a non-file buffer uniquifies with the directory
+--- file sub/a.txt
+<point>alpha
+--- file sub/b.txt
+beta
+--- keys
+C-x b b.txt RET C-x C-f b.txt RET

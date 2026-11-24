@@ -209,6 +209,20 @@ pub fn commands() -> Vec<CommandSpec> {
             "&optional COUNT",
             "Add the next character typed to the search string, even if it is special."
         ),
+        cmd!(
+            "isearch-forward-exit-minibuffer",
+            isearch_forward_exit_minibuffer,
+            n,
+            "",
+            "Bracket string input for incremental search and search forward."
+        ),
+        cmd!(
+            "isearch-reverse-exit-minibuffer",
+            isearch_reverse_exit_minibuffer,
+            n,
+            "",
+            "Bracket string input for incremental search and search backward."
+        ),
     ]
 }
 
@@ -497,9 +511,12 @@ pub fn isearch_edit_string(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         }),
         // `M-p` goes on from the ring entry `M-p` in isearch took.
         history_pos: saved.ring_ptr.map_or(0, |p| p as i64 + 1),
+        keymap: ed.keymaps.by_name("minibuffer-local-isearch-map"),
         ..Default::default()
     };
+    ed.isearch_exit_minibuffer_dir = None;
     let result = ed.read_from_minibuffer_at(&prompt, opts, Some(point_in_input));
+    let exit_dir = ed.isearch_exit_minibuffer_dir.take();
     let old_point = ed.point();
     ed.isearch = Some(saved);
     // The search starts again (`with-isearch-suspended`), with the ring's
@@ -525,6 +542,10 @@ pub fn isearch_edit_string(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             let is = ed.isearch.as_mut().unwrap();
             is.string = s;
             is.string_props = props;
+            if let Some(forward) = exit_dir {
+                is.nonincremental = false;
+                is.forward = forward;
+            }
             ed.isearch_update_from_props();
             let is = ed.isearch.as_mut().unwrap();
             if let Some(oe) = is.other_end
@@ -532,7 +553,7 @@ pub fn isearch_edit_string(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             {
                 ed.set_point(oe);
             }
-            if ed.isearch.as_ref().unwrap().string.is_empty() {
+            if ed.isearch.as_ref().unwrap().string.is_empty() && exit_dir.is_none() {
                 // The last search, as Emacs takes it: through the ring's
                 // pointer, with what the ring remembers of it.
                 ed.isearch_ring_adjust(false);
@@ -550,6 +571,16 @@ pub fn isearch_edit_string(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         Err(CmdError::Quit) => ed.isearch_abort(),
         Err(e) => Err(e),
     }
+}
+
+pub fn isearch_forward_exit_minibuffer(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    ed.isearch_exit_minibuffer_dir = Some(true);
+    crate::commands::minibuf::exit_minibuffer(ed, PrefixArg::None)
+}
+
+pub fn isearch_reverse_exit_minibuffer(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    ed.isearch_exit_minibuffer_dir = Some(false);
+    crate::commands::minibuf::exit_minibuffer(ed, PrefixArg::None)
 }
 
 pub fn isearch_toggle_case_fold(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {

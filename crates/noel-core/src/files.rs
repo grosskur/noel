@@ -300,10 +300,12 @@ pub fn rename_uniquified(ed: &mut Editor, base: &str) {
         .collect();
     if group.len() == 1 {
         let b = group[0];
-        if ed.buf(b).name != base && ed.find_buffer(base).is_none_or(|x| x == b) {
-            ed.buf_mut(b).name = base.to_string();
+        if ed.find_buffer(base).is_none_or(|x| x == b) {
+            if ed.buf(b).name != base {
+                ed.buf_mut(b).name = base.to_string();
+            }
+            return;
         }
-        return;
     }
     if group.is_empty() {
         return;
@@ -325,7 +327,10 @@ pub fn rename_uniquified(ed: &mut Editor, base: &str) {
     // `uniquify-strip-common-suffix`: directories all the files share at
     // the end don't tell them apart.
     let mut dirs = dirs;
-    while dirs.iter().all(|d| d.len() > 1) && dirs.windows(2).all(|w| w[0].last() == w[1].last()) {
+    while dirs.len() > 1
+        && dirs.iter().all(|d| d.len() > 1)
+        && dirs.windows(2).all(|w| w[0].last() == w[1].last())
+    {
         for d in dirs.iter_mut() {
             d.pop();
         }

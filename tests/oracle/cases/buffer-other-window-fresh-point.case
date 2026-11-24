@@ -1,0 +1,5 @@
+# C-x 4 b uses the buffer's current point instead of a stale prev-buffers point
+--- file t.txt
+<point>hello
+--- keys
+C-x 4 b *scratch* RET b C-x 4 b *scratch* RET

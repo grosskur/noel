@@ -250,6 +250,10 @@ pub fn delete_other_windows(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         ed.selected
     };
     let others: Vec<WindowId> = ed.tree.leaves().into_iter().filter(|&x| x != w).collect();
+    if others.is_empty() {
+        ed.message("No other windows to delete");
+        return Ok(());
+    }
     ed.tree.delete_others(w);
     for o in others {
         ed.free_window(o);
@@ -450,7 +454,7 @@ pub fn pop_to_buffer_other_window(ed: &mut Editor, b: BufferId) -> WindowId {
     }
     // 2. Split the selected window sensibly.
     if let Some(w) = split_sensibly(ed, sel) {
-        ed.set_window_buffer(w, b);
+        ed.set_window_buffer_fresh(w, b);
         ed.win_mut(w).quit_restore = Some(QuitRestore::Delete);
         return w;
     }
@@ -462,7 +466,7 @@ pub fn pop_to_buffer_other_window(ed: &mut Editor, b: BufferId) -> WindowId {
         .filter(|&w| w != sel)
         .min_by_key(|&w| ed.win(w).use_time)
         .unwrap_or(sel);
-    ed.set_window_buffer(w, b);
+    ed.set_window_buffer_fresh(w, b);
     ed.win_mut(w).quit_restore = Some(QuitRestore::PreviousBuffer);
     w
 }

@@ -1,0 +1,7 @@
+# flush-lines with an active region leaves point at the region start
+--- file t.txt
+<point>one
+two
+three
+--- keys
+C-SPC M-> M-x flush-lines RET zzz RET
