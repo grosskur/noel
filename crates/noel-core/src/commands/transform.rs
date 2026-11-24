@@ -53,14 +53,18 @@ pub fn casify(ed: &mut Editor, range: std::ops::Range<usize>, case: Case) -> Cmd
     if !range.is_empty() {
         let pt = ed.point();
         let saved_mark = ed.cur().mark_pos().and_then(|m| {
-            if m > range.start && m < range.end {
+            if m > range.start && m <= range.end {
                 let chars = s[..m - range.start].chars().count();
                 Some(chars)
             } else {
                 None
             }
         });
-        ed.replace(range.clone(), &out)?;
+        // Delete then insert so undo deletes the replacement before
+        // re-inserting the original (collapsing a mark at `range.end` to
+        // `range.start`, matching Emacs's `casify_region` undo entries).
+        ed.delete_region(range.clone())?;
+        ed.insert_at(range.start, &out)?;
         if let Some(chars) = saved_mark {
             let offset = out.char_indices().nth(chars).map_or(out.len(), |(i, _)| i);
             ed.cur_mut().set_mark_pos(range.start + offset);
@@ -405,6 +409,9 @@ fn count_words_format(ed: &Editor, what: &str, start: usize, end: usize) -> Stri
 pub fn count_words_region(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     if !arg.is_none() {
         let len = ed.text_len();
+        if len == 0 {
+            return Err(CmdError::user("End of buffer"));
+        }
         let msg = count_words_format(ed, "Buffer", 0, len);
         ed.message(msg);
         return Ok(());

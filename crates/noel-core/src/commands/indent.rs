@@ -292,8 +292,9 @@ pub fn indent_relative_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 /// `indent-for-tab-command` in text mode (`tab-always-indent` t, and
 /// `indent-line-function` `indent-relative`).
 pub fn indent_for_tab_command(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    if ed.region_active() {
-        let r = ed.cur().region().unwrap();
+    if let Some(r) = ed.cur().region()
+        && !r.is_empty()
+    {
         return indent_region_lines(ed, r);
     }
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
@@ -355,7 +356,7 @@ fn insert_tab(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 }
 
 pub fn indent_region(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    let Some(r) = ed.cur().region() else {
+    let Some(r) = ed.cur().region_any() else {
         return Err(CmdError::user(
             "The mark is not set now, so there is no region",
         ));

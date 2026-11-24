@@ -1,0 +1,7 @@
+# M-j at column 0 of a comment-only line continues the comment with a single newline
+--- file a.ts
+<point>// ts comment
+function f() {}
+--- mode typescript-ts-mode
+--- keys
+M-j

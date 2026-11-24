@@ -416,6 +416,11 @@ pub fn self_insert(ed: &mut Editor, c: char, n: usize) -> CmdResult {
 fn electric_indent_after_newline(ed: &mut Editor) -> CmdResult {
     let pt = ed.point();
     if pt == 0 || ed.cur().text.char_before(pt) != Some('\n') {
+        let bol = ed.cur().text.bol(pt);
+        ed.set_point(bol);
+        if bol > 0 {
+            indent_according_to_mode(ed)?;
+        }
         return Ok(());
     }
     if ed
@@ -614,8 +619,10 @@ pub fn delete_char_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 fn delete_active_region(ed: &mut Editor, arg: PrefixArg) -> Option<CmdResult> {
     if arg.count() == 1 && ed.region_active() && ed.get::<s::DeleteActiveRegion>() {
         let r = ed.cur().region().unwrap();
-        ed.deactivate_mark = true;
-        return Some(ed.delete_region(r));
+        if !r.is_empty() {
+            ed.deactivate_mark = true;
+            return Some(ed.delete_region(r));
+        }
     }
     None
 }
@@ -797,7 +804,8 @@ pub fn cycle_spacing(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         });
     }
     let mut ctx = ed.cycle_spacing.clone().unwrap();
-    // Restore the original whitespace first.
+    // Restore the original whitespace first (delete then insert, so
+    // markers anywhere in `start..=end` collapse to `start` as in Emacs).
     let pt = ed.point();
     let t = &ed.cur().text;
     let ws = [' ', '\t', '\n', '\r'];
@@ -809,7 +817,12 @@ pub fn cycle_spacing(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     while t.char_at(end).is_some_and(|c| ws.contains(&c)) {
         end += 1;
     }
-    ed.replace(start..end, &ctx.whitespace)?;
+    if start < end {
+        ed.delete_region(start..end)?;
+    }
+    if !ctx.whitespace.is_empty() {
+        ed.insert_at(start, &ctx.whitespace)?;
+    }
     ed.set_point(ctx.orig_pos);
     match ctx.step % 3 {
         0 => just_one_space_n(ed, ctx.n.count())?,

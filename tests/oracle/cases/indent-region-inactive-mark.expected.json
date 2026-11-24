@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rs",
+  "text": "fn f() {\n    let x = 1;\nlet y = 2;\n}\n",
+  "point": 1,
+  "mark": 25,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.rs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rs": "fn f() {\nlet x = 1;\nlet y = 2;\n}\n"
+  },
+  "minibuffer": null
+}

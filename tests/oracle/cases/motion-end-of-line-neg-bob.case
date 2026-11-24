@@ -1,0 +1,6 @@
+# M-- C-e on the first line stays at beginning of buffer instead of jumping to EOL
+--- file t.txt
+<point>hello world
+second line
+--- keys
+M-- C-e

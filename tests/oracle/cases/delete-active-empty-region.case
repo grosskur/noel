@@ -1,0 +1,5 @@
+# DEL with an active empty region deletes the character before point
+--- file t.txt
+<point>hello
+--- keys
+C-o C-SPC DEL

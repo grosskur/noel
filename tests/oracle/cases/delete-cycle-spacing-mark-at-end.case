@@ -1,0 +1,5 @@
+# M-SPC collapses a mark at the end of the surrounding whitespace span to its start
+--- file t.txt
+<point><eof>
+--- keys
+C-M-o C-M-SPC M-SPC

@@ -1,0 +1,8 @@
+# M-j in json-ts-mode uses comment-indent-new-line and does not continue a comment after point
+--- file a.json
+{
+<point>  "name": "noel", // note
+}
+--- mode json-ts-mode
+--- keys
+M-j

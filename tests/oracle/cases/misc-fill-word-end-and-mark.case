@@ -1,0 +1,8 @@
+# M-q keeps point attached to the end of a word before whitespace and preserves mark in unchanged words
+--- file t.txt
+café naïve 漢字 テスト — em dash…<point> and émoji 👍 ok
+line <mark>two
+
+  third   with   spaces   
+--- keys
+M-q

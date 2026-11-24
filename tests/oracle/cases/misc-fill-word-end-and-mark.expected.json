@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "café naïve 漢字 テスト — em dash… and émoji 👍 ok line two\n\n  third   with   spaces   \n",
+  "point": 29,
+  "mark": 50,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "café naïve 漢字 テスト — em dash… and émoji 👍 ok\nline two\n\n  third   with   spaces   \n"
+  },
+  "minibuffer": null
+}

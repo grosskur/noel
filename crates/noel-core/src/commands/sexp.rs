@@ -306,6 +306,7 @@ fn sexp_ends(ed: &mut Editor, arg: i64) -> Result<(usize, usize), CmdError> {
             p = q + c.len_utf8();
         }
     }
+    ed.set_point(p);
     let other = ed
         .structure()
         .forward_sexp(p, arg)

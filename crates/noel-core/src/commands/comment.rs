@@ -750,7 +750,20 @@ pub fn comment_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 pub fn default_indent_new_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     use noel_syntax::Lang;
     let mode = ed.cur().mode;
-    if mode.treesit() && matches!(mode.lang(), Some(Lang::C | Lang::Java)) {
+    if mode.treesit()
+        && matches!(
+            mode.lang(),
+            Some(
+                Lang::C
+                    | Lang::Java
+                    | Lang::Rust
+                    | Lang::Go
+                    | Lang::TypeScript
+                    | Lang::Tsx
+                    | Lang::JavaScript
+            )
+        )
+    {
         return c_ts_common_comment_indent_new_line(ed);
     }
     comment_indent_new_line(ed, arg)
@@ -819,12 +832,25 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     ed.update_syntax();
     let syn = known_syntax(ed);
     let pt = ed.point();
-    // The comment point is in, if any: its start and the end of its
-    // starter.
+    // The comment point is in, if any: its starter text and indentation
+    // (if alone on its line).
     let comment = syn.as_ref().and_then(|syn| {
         let t = &ed.cur().text;
         let bol = t.bol(pt);
-        comment_search_forward(ed.cur(), syn, bol, pt).filter(|&(_, after)| after <= pt)
+        let (start, after) = comment_search_forward(ed.cur(), syn, bol, pt)?;
+        let alone = t.slice_string(bol..start).trim().is_empty();
+        let starter = t.slice_string(start..after);
+        let starter = if starter.ends_with(' ') {
+            starter
+        } else {
+            padright(&starter)
+        };
+        let alone_indent = alone.then(|| {
+            let col = column(ed, start);
+            let comment_column = ed.get::<s::CommentColumn>().max(0) as usize;
+            col.min(comment_column.max(indentation(ed, start) + 2))
+        });
+        Some((starter, alone_indent))
     });
     crate::commands::edit::newline(ed, 1, false)?;
     // Delete the whitespace around the break.
@@ -847,15 +873,7 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     }
     match comment {
         None => indent_according_to_mode(ed),
-        Some((start, after)) => {
-            let t = &ed.cur().text;
-            let starter = t.slice_string(start..after);
-            let starter = if starter.ends_with(' ') {
-                starter
-            } else {
-                padright(&starter)
-            };
-            let alone = t.slice_string(t.bol(start)..start).trim().is_empty();
+        Some((starter, alone_indent)) => {
             let p = ed.point();
             ed.insert(&starter)?;
             let after = ed.point();
@@ -866,13 +884,9 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             ed.set_point(p);
             // A comment alone on its line continues at its column; one
             // after code continues on a line indented like code.
-            let r = if alone {
-                let col = column(ed, start);
-                let comment_column = ed.get::<s::CommentColumn>().max(0) as usize;
-                let indent = col.min(comment_column.max(indentation(ed, start) + 2));
-                indent_line_to(ed, indent)
-            } else {
-                indent_according_to_mode(ed)
+            let r = match alone_indent {
+                Some(indent) => indent_line_to(ed, indent),
+                None => indent_according_to_mode(ed),
             };
             let c = ed.cur().text.marker_pos(cmark);
             ed.cur_mut().text.remove_marker(cmark);

@@ -1,0 +1,9 @@
+# C-M-\ indents the region between point and mark even when the mark is inactive
+--- file a.rs
+fn f() {
+let x = 1;
+<point>let y = 2;
+}
+--- mode rust-ts-mode
+--- keys
+C-M-a C-M-\

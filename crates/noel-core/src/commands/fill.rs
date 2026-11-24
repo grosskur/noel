@@ -88,16 +88,18 @@ fn width(s: &str, col: usize, tw: usize) -> usize {
 }
 
 /// Rejoins `words` into lines no wider than `fill` columns, the first
-/// starting with `first` and the others with `rest`.
-fn fill_words(
+/// starting with `first` and the others with `rest`, also returning each
+/// word's byte span in the result.
+fn fill_words_spans(
     words: &[Word],
     first: &str,
     rest: &str,
     fill: usize,
     double_space: bool,
     tw: usize,
-) -> String {
+) -> (String, Vec<Range<usize>>) {
     let mut out = first.to_string();
+    let mut spans = Vec::with_capacity(words.len());
     let mut col = width(first, 0, tw);
     let mut prev: Option<&Word> = None;
     for w in words {
@@ -115,11 +117,24 @@ fn fill_words(
             out.push_str(sep);
             col += sep.len();
         }
+        let w_start = out.len();
         out.push_str(w.text);
+        spans.push(w_start..out.len());
         col += ww;
         prev = Some(w);
     }
-    out
+    (out, spans)
+}
+
+fn fill_words(
+    words: &[Word],
+    first: &str,
+    rest: &str,
+    fill: usize,
+    double_space: bool,
+    tw: usize,
+) -> String {
+    fill_words_spans(words, first, rest, fill, double_space, tw).0
 }
 
 /// The fill prefix a line starts with, as `adaptive-fill-regexp` matches
@@ -206,15 +221,20 @@ fn refill(ed: &mut Editor, p: Paragraph) -> CmdResult {
     let lines: Vec<String> = p.texts.iter().map(|r| t.slice_string(r.clone())).collect();
     let line_refs: Vec<&str> = lines.iter().map(String::as_str).collect();
     let ws = words(&line_refs);
-    let mut new = fill_words(&ws, &p.first_prefix, &p.rest_prefix, fill, double, tw);
+    let (mut new, new_spans) =
+        fill_words_spans(&ws, &p.first_prefix, &p.rest_prefix, fill, double, tw);
     new.push_str(&p.suffix);
     let old = t.slice_string(p.range.clone());
     if old == new {
         return Ok(());
     }
-    // How many non-blank characters of the words come before point.
+    // How many non-blank characters of the words come before point, and
+    // whether point sits immediately after a word (before whitespace or
+    // end of line), in which case it stays attached to that word's end
+    // rather than jumping across the space to the next word.
     let before = (pt >= p.texts[0].start && pt <= p.range.end).then(|| {
-        p.texts
+        let count = p
+            .texts
             .iter()
             .zip(&lines)
             .map(|(r, s)| {
@@ -222,32 +242,95 @@ fn refill(ed: &mut Editor, p: Paragraph) -> CmdResult {
                     .filter(|&(i, c)| r.start + i < pt && !c.is_whitespace())
                     .count()
             })
-            .sum::<usize>()
+            .sum::<usize>();
+        let at_word_end = count > 0
+            && t.char_before(pt).is_some_and(|c| !c.is_whitespace())
+            && t.char_at(pt).is_none_or(char::is_whitespace);
+        (count, at_word_end)
     });
     let start = p.range.start;
     let old_end = p.range.end;
     let delta = new.len() as isize - p.range.len() as isize;
-    // Trim common prefix and suffix so markers in unchanged text stay put.
-    let prefix = old
-        .char_indices()
-        .zip(new.char_indices())
-        .take_while(|((_, a), (_, b))| a == b)
-        .last()
-        .map_or(0, |((i, a), _)| i + a.len_utf8());
-    let suffix = old[prefix..]
-        .chars()
-        .rev()
-        .zip(new[prefix..].chars().rev())
-        .take_while(|(a, b)| a == b)
-        .map(|(a, _)| a.len_utf8())
-        .sum::<usize>();
-    ed.replace(
-        (start + prefix)..(old_end - suffix),
-        &new[prefix..new.len() - suffix],
-    )?;
+    // Collect each word's byte span in `old` so we edit only the changed
+    // inter-word whitespace/prefixes, leaving markers inside words put.
+    let mut old_spans = Vec::with_capacity(ws.len());
+    for (r, line) in p.texts.iter().zip(&lines) {
+        let base = r.start - start;
+        let mut off = 0;
+        let bytes = line.as_bytes();
+        while off < bytes.len() {
+            while off < bytes.len() && matches!(bytes[off], b' ' | b'\t') {
+                off += 1;
+            }
+            if off >= bytes.len() {
+                break;
+            }
+            let w_start = off;
+            while off < bytes.len() && !matches!(bytes[off], b' ' | b'\t') {
+                off += 1;
+            }
+            old_spans.push((base + w_start)..(base + off));
+        }
+    }
+    if old_spans.len() == new_spans.len() && !old_spans.is_empty() {
+        let mut shift: isize = 0;
+        let mut prev_old = 0usize;
+        let mut prev_new = 0usize;
+        for (ow, nw) in old_spans.iter().zip(&new_spans) {
+            let old_gap = &old[prev_old..ow.start];
+            let new_gap = &new[prev_new..nw.start];
+            if old_gap != new_gap {
+                let gp = old_gap
+                    .char_indices()
+                    .zip(new_gap.char_indices())
+                    .take_while(|((_, a), (_, b))| a == b)
+                    .last()
+                    .map_or(0, |((i, a), _)| i + a.len_utf8());
+                let s = (start as isize + (prev_old + gp) as isize + shift) as usize;
+                let e = (start as isize + ow.start as isize + shift) as usize;
+                ed.replace(s..e, &new_gap[gp..])?;
+                shift += new_gap.len() as isize - old_gap.len() as isize;
+            }
+            prev_old = ow.end;
+            prev_new = nw.end;
+        }
+        let old_tail = &old[prev_old..];
+        let new_tail = &new[prev_new..];
+        if old_tail != new_tail {
+            let tail_suf = old_tail
+                .chars()
+                .rev()
+                .zip(new_tail.chars().rev())
+                .take_while(|(a, b)| a == b)
+                .map(|(a, _)| a.len_utf8())
+                .sum::<usize>();
+            let s = (start as isize + prev_old as isize + shift) as usize;
+            let e = (start as isize + (old.len() - tail_suf) as isize + shift) as usize;
+            ed.replace(s..e, &new_tail[..new_tail.len() - tail_suf])?;
+        }
+    } else {
+        // Trim common prefix and suffix so markers in unchanged text stay put.
+        let prefix = old
+            .char_indices()
+            .zip(new.char_indices())
+            .take_while(|((_, a), (_, b))| a == b)
+            .last()
+            .map_or(0, |((i, a), _)| i + a.len_utf8());
+        let suffix = old[prefix..]
+            .chars()
+            .rev()
+            .zip(new[prefix..].chars().rev())
+            .take_while(|(a, b)| a == b)
+            .map(|(a, _)| a.len_utf8())
+            .sum::<usize>();
+        ed.replace(
+            (start + prefix)..(old_end - suffix),
+            &new[prefix..new.len() - suffix],
+        )?;
+    }
     let words_end = new.len() - p.suffix.len();
     match before {
-        Some(k) => {
+        Some((k, at_word_end)) => {
             // The same character, past each line's prefix.
             let mut seen = 0;
             let mut pos = words_end;
@@ -256,7 +339,12 @@ fn refill(ed: &mut Editor, p: Paragraph) -> CmdResult {
                 if c == '\n' {
                     text_start = j + 1 + p.rest_prefix.len();
                 } else if j >= text_start && !c.is_whitespace() {
-                    if seen == k {
+                    if at_word_end {
+                        if seen + 1 == k {
+                            pos = j + c.len_utf8();
+                            break;
+                        }
+                    } else if seen == k {
                         pos = j;
                         break;
                     }
@@ -290,6 +378,11 @@ fn pep257_close(ed: &mut Editor, close: usize, indent: &str) -> CmdResult {
 }
 
 pub fn fill_paragraph(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    if let Some(r) = ed.cur().region()
+        && !r.is_empty()
+    {
+        return fill_text_range(ed, r.start, r.end);
+    }
     if let Some(p) = code_paragraph(ed) {
         return match p {
             Some(p) => refill(ed, p),
@@ -299,18 +392,8 @@ pub fn fill_paragraph(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     fill_text_paragraph(ed)
 }
 
-/// `fill-paragraph` in text: the paragraph at or after point, refilled
-/// with the first line's indentation.
-fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
-    let pt = ed.point();
+fn fill_text_range(ed: &mut Editor, start: usize, end: usize) -> CmdResult {
     let t = &ed.cur().text;
-    // `fill-paragraph` goes to the left margin and forward a paragraph,
-    // and gives up if there is none to cross: at the end of the buffer.
-    if t.bol(pt) == t.len() {
-        return Ok(());
-    }
-    let end = forward_paragraph(t, pt, 1);
-    let start = forward_paragraph(t, end, -1);
     let mut s = start;
     while s < end && matches!(t.char_at(s), Some('\n')) {
         s += 1;
@@ -357,11 +440,31 @@ fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
     )
 }
 
+/// `fill-paragraph` in text: the paragraph at or after point, refilled
+/// with the first line's indentation.
+fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
+    let pt = ed.point();
+    let t = &ed.cur().text;
+    // `fill-paragraph` goes to the left margin and forward a paragraph,
+    // and gives up if there is none to cross: at the end of the buffer.
+    if t.bol(pt) == t.len() {
+        return Ok(());
+    }
+    let end = forward_paragraph(t, pt, 1);
+    let start = forward_paragraph(t, end, -1);
+    fill_text_range(ed, start, end)
+}
+
 /// `prog-fill-reindent-defun`, `M-q` in programming modes: in a string or
 /// comment, or before a `#` comment on the line, fill; otherwise reindent
 /// the defun around or before point, or in a tree-sitter mode the one
 /// around point.
 pub fn prog_fill_reindent_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    if let Some(r) = ed.cur().region()
+        && !r.is_empty()
+    {
+        return fill_text_range(ed, r.start, r.end);
+    }
     let pt = ed.point();
     // Tree-sitter modes with defuns reindent the one around point.
     let treesit = ed.cur().mode.treesit() && noel_syntax::things(ed.cur().mode.lang()).is_some();

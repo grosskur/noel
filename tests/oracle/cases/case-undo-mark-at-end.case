@@ -1,0 +1,5 @@
+# Undoing M-c collapses a mark at the end of the casified word back to its start
+--- file t.txt
+one <point>two three
+--- keys
+M-c C-SPC C-SPC C-/

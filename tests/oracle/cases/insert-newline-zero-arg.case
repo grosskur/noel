@@ -1,0 +1,6 @@
+# C-u 0 RET moves to beginning of line without inserting a newline
+--- file t.txt
+alpha
+  be<point>ta
+--- keys
+C-u 0 RET

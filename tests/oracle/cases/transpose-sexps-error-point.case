@@ -1,0 +1,6 @@
+# C-M-t skips whitespace before signaling "Not between two complete sexps"
+--- file t.txt
+last(<point>
+
+--- keys
+C-M-t

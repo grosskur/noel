@@ -1,0 +1,6 @@
+# TAB with an active empty region indents the current line instead of treating it as a region
+--- file t.txt
+    hello
+<point>world
+--- keys
+C-SPC TAB

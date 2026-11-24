@@ -1,0 +1,5 @@
+# M-- M-= on an empty buffer signals "End of buffer"
+--- file t.txt
+<point><eof>
+--- keys
+M-- M-=

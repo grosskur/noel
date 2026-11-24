@@ -1,0 +1,8 @@
+# M-j in typescript-ts-mode uses c-ts-common-comment-indent-new-line and aligns // to an inline comment's column
+--- file a.ts
+function f() {
+<point>  const x = 1; // note
+}
+--- mode typescript-ts-mode
+--- keys
+M-j

@@ -1,0 +1,6 @@
+# M-q with a non-empty active region fills only that region
+--- file t.txt
+<point>one   two   three
+four   five   six
+--- keys
+C-SPC C-e M-q

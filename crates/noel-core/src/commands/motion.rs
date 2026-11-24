@@ -277,8 +277,8 @@ pub fn move_beginning_of_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 
 pub fn move_end_of_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let n = count(arg);
-    if n != 1 {
-        forward_line(ed, n - 1);
+    if n != 1 && forward_line(ed, n - 1) != 0 && n < 1 {
+        return Ok(());
     }
     // The visible line's end, past any hidden text it shows as `...`.
     let pt = ed.point();
@@ -662,7 +662,16 @@ fn sentence_end_at(t: &Text, pos: usize, double: bool) -> Option<usize> {
     Some(p)
 }
 
-pub fn forward_sentence(t: &Text, mut pos: usize, mut arg: i64, double: bool) -> usize {
+pub fn forward_sentence(t: &Text, pos: usize, arg: i64, double: bool) -> usize {
+    forward_sentence_checked(t, pos, arg, double).0
+}
+
+fn forward_sentence_checked(
+    t: &Text,
+    mut pos: usize,
+    mut arg: i64,
+    double: bool,
+) -> (usize, Option<&'static str>) {
     while arg < 0 {
         let par_text_beg = start_of_paragraph_text(t, pos);
         let par_beg = t.bol(par_text_beg);
@@ -688,6 +697,9 @@ pub fn forward_sentence(t: &Text, mut pos: usize, mut arg: i64, double: bool) ->
         arg += 1;
     }
     while arg > 0 {
+        if pos == t.len() && t.char_before(pos) != Some('\n') {
+            return (pos, Some("End of buffer"));
+        }
         let par_end = end_of_paragraph_text(t, pos);
         let mut q = pos;
         let mut found = None;
@@ -711,20 +723,26 @@ pub fn forward_sentence(t: &Text, mut pos: usize, mut arg: i64, double: bool) ->
         }
         arg -= 1;
     }
-    pos
+    (pos, None)
 }
 
 pub fn forward_sentence_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let double = ed.get::<s::SentenceEndDoubleSpace>();
-    let p = forward_sentence(&ed.cur().text, ed.point(), count(arg), double);
+    let (p, err) = forward_sentence_checked(&ed.cur().text, ed.point(), count(arg), double);
     ed.set_point(p);
+    if let Some(msg) = err {
+        return Err(CmdError::user(msg));
+    }
     Ok(())
 }
 
 pub fn backward_sentence_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let double = ed.get::<s::SentenceEndDoubleSpace>();
-    let p = forward_sentence(&ed.cur().text, ed.point(), -count(arg), double);
+    let (p, err) = forward_sentence_checked(&ed.cur().text, ed.point(), -count(arg), double);
     ed.set_point(p);
+    if let Some(msg) = err {
+        return Err(CmdError::user(msg));
+    }
     Ok(())
 }
 
