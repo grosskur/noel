@@ -1,0 +1,19 @@
+{
+  "buffer": "a.json",
+  "text": "{\n  \"nested\": {\n    \"ok\": true\n  }\n}\n",
+  "point": 32,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Not between two complete sexps",
+  "buffers": [
+    "a.json",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.json": "{\n  \"nested\": {\n    \"ok\": true\n  }\n}\n"
+  },
+  "minibuffer": null
+}

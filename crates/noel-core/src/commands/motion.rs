@@ -727,8 +727,21 @@ fn forward_sentence_checked(
 }
 
 pub fn forward_sentence_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let n = count(arg);
+    let pt = ed.point();
+    if ed.cur().mode.treesit()
+        && ed.cur().mode.lang() == Some(noel_syntax::Lang::Python)
+        && let Some(p) = ed.structure().python_forward_block(pt, n)
+    {
+        ed.set_point(p);
+        return Ok(());
+    }
+    if let Some(p) = ed.structure().forward_sentence(pt, n) {
+        ed.set_point(p);
+        return Ok(());
+    }
     let double = ed.get::<s::SentenceEndDoubleSpace>();
-    let (p, err) = forward_sentence_checked(&ed.cur().text, ed.point(), count(arg), double);
+    let (p, err) = forward_sentence_checked(&ed.cur().text, pt, n, double);
     ed.set_point(p);
     if let Some(msg) = err {
         return Err(CmdError::user(msg));
@@ -737,8 +750,21 @@ pub fn forward_sentence_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 }
 
 pub fn backward_sentence_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let n = -count(arg);
+    let pt = ed.point();
+    if ed.cur().mode.treesit()
+        && ed.cur().mode.lang() == Some(noel_syntax::Lang::Python)
+        && let Some(p) = ed.structure().python_forward_block(pt, n)
+    {
+        ed.set_point(p);
+        return Ok(());
+    }
+    if let Some(p) = ed.structure().forward_sentence(pt, n) {
+        ed.set_point(p);
+        return Ok(());
+    }
     let double = ed.get::<s::SentenceEndDoubleSpace>();
-    let (p, err) = forward_sentence_checked(&ed.cur().text, ed.point(), -count(arg), double);
+    let (p, err) = forward_sentence_checked(&ed.cur().text, pt, n, double);
     ed.set_point(p);
     if let Some(msg) = err {
         return Err(CmdError::user(msg));

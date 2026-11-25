@@ -1,0 +1,11 @@
+# M-a in go-ts-mode navigates declarations and statements via treesit-forward-sentence
+--- file a.go
+package main
+
+// go comment
+fun<point>c add(a, b int) int {
+	return a + b
+}
+--- mode go-ts-mode
+--- keys
+M-a

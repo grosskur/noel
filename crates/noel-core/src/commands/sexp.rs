@@ -248,7 +248,9 @@ fn punct_or_space(ed: &Editor, c: char) -> bool {
 /// in `arg`'s direction from point.
 fn sexp_ends(ed: &mut Editor, arg: i64) -> Result<(usize, usize), CmdError> {
     let pt = ed.point();
-    // Tree-sitter modes transpose named nodes, where there are any.
+    let not_between = || user("Not between two complete sexps");
+    // Tree-sitter modes transpose named nodes in code, falling back to the
+    // character scan where no named sibling exists.
     if let Some(ends) = ed.structure().transpose_sexp_ends(pt, arg) {
         return Ok(ends);
     }
@@ -258,7 +260,6 @@ fn sexp_ends(ed: &mut Editor, arg: i64) -> Result<(usize, usize), CmdError> {
     } else {
         t.char_before(pt).is_some_and(|c| symbol_constituent(ed, c))
     };
-    let not_between = || user("Not between two complete sexps");
     if on_symbol {
         // Inside or at a symbol: from its edge.
         let t = &ed.cur().text;
@@ -307,10 +308,15 @@ fn sexp_ends(ed: &mut Editor, arg: i64) -> Result<(usize, usize), CmdError> {
         }
     }
     ed.set_point(p);
-    let other = ed
-        .structure()
-        .forward_sexp(p, arg)
-        .map_err(|_| not_between())?;
+    let other = match ed.structure().forward_sexp(p, arg) {
+        Ok(o) => o,
+        Err(_) => {
+            if ed.cur().mode.treesit() {
+                ed.set_point(pt);
+            }
+            return Err(not_between());
+        }
+    };
     // Then over whitespace and punctuation the other way, as
     // `forward-comment` and `skip-syntax-forward "."` go.
     let t = &ed.cur().text;
@@ -347,21 +353,33 @@ pub fn backward_list(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 }
 
 fn move_list(ed: &mut Editor, n: i64) -> CmdResult {
-    let pt = ed.point();
-    let p = ed.structure().forward_list(pt, n).map_err(|_| {
-        user(if n > 0 {
-            "No next group"
-        } else {
-            "No previous group"
-        })
-    })?;
-    ed.set_point(p);
+    let step = n.signum();
+    for _ in 0..n.unsigned_abs() {
+        let pt = ed.point();
+        let p = ed.structure().forward_list(pt, step).map_err(|_| {
+            user(if n > 0 {
+                "No next group"
+            } else {
+                "No previous group"
+            })
+        })?;
+        ed.set_point(p);
+    }
     Ok(())
 }
 
 pub fn backward_up_list(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let pt = ed.point();
-    let p = ed.structure().up_list(pt, -arg.count()).map_err(scan_err)?;
+    let n = arg.count();
+    if ed.cur().mode.treesit()
+        && ed.cur().mode.lang() == Some(noel_syntax::Lang::Python)
+        && n > 0
+        && let Some(p) = ed.structure().python_backward_up_list(pt, n)
+    {
+        ed.set_point(p);
+        return Ok(());
+    }
+    let p = ed.structure().up_list(pt, -n).map_err(scan_err)?;
     ed.set_point(p);
     Ok(())
 }

@@ -203,17 +203,7 @@ impl<'a> Structure<'a> {
     /// `forward-sexp` as the syntax-table modes have it, which the
     /// tree-sitter modes fall back to.
     fn forward_sexp_default(&self, pos: usize, n: i64) -> Result<usize, ScanError> {
-        let region = self.region_at(pos);
-        let p = match Scanner::new(self, region).scan(pos, n, 0, true)? {
-            Some(p) => p,
-            None if n > 0 => region.hi,
-            None => region.lo,
-        };
-        Ok(if n < 0 {
-            self.backward_prefix(&region, p)
-        } else {
-            p
-        })
+        self.scan_default(pos, n, true)
     }
 
     /// `forward-list` (`C-M-n`, and `C-M-p` with negative `n`): move over
@@ -229,12 +219,95 @@ impl<'a> Structure<'a> {
     }
 
     fn forward_list_default(&self, pos: usize, n: i64) -> Result<usize, ScanError> {
-        let region = self.region_at(pos);
-        Ok(match Scanner::new(self, region).scan(pos, n, 0, false)? {
-            Some(p) => p,
-            None if n > 0 => region.hi,
-            None => region.lo,
-        })
+        self.scan_default(pos, n, false)
+    }
+
+    /// One-step-at-a-time scan for `forward_sexp_default` and
+    /// `forward_list_default`. Comments are not walled: if a scan starting
+    /// inside a comment reaches the comment's edge without completing the
+    /// step, it steps out of the comment and finishes the step in code.
+    fn scan_default(&self, pos: usize, n: i64, sexp: bool) -> Result<usize, ScanError> {
+        let step = n.signum();
+        let mut p = pos;
+        for _ in 0..n.unsigned_abs() {
+            let mut region = self.region_at(p);
+            // Strictly inside a multi-char comment opener (e.g. `/|/ foo`),
+            // scan forward inside the comment rather than skipping it.
+            if step > 0
+                && matches!(region.kind, RegionKind::Code { .. })
+                && let Some(node) = self.comment_at(p)
+                && node.start_byte() < p
+            {
+                let inner = self.inside(node, true);
+                if p < inner.end {
+                    region = Region {
+                        lo: p,
+                        hi: inner.end,
+                        kind: RegionKind::Inside {
+                            node,
+                            comment: true,
+                        },
+                    };
+                }
+            }
+            match Scanner::new(self, region).scan(p, step, 0, sexp) {
+                Ok(Some(q)) => {
+                    p = if sexp && step < 0 {
+                        self.backward_prefix(&region, q)
+                    } else {
+                        q
+                    };
+                }
+                Ok(None) => {
+                    p = if step > 0 { region.hi } else { region.lo };
+                    break;
+                }
+                Err(e)
+                    if matches!(region.kind, RegionKind::Inside { comment: true, .. })
+                        && e.reason == Some("Containing expression ends prematurely") =>
+                {
+                    let RegionKind::Inside { node, .. } = region.kind else {
+                        unreachable!()
+                    };
+                    let out = if step > 0 {
+                        let q = node.end_byte();
+                        if self.text.char_at(q) == Some('\n') {
+                            q + 1
+                        } else {
+                            q
+                        }
+                    } else {
+                        node.start_byte()
+                    };
+                    let Some((tree, _)) = self.syntax() else {
+                        return Err(e);
+                    };
+                    let code = Region {
+                        lo: 0,
+                        hi: self.text.len(),
+                        kind: RegionKind::Code {
+                            node: tree.root_node(),
+                            walled: false,
+                        },
+                    };
+                    match Scanner::new(self, code).scan(out, step, 0, sexp)? {
+                        Some(q) => {
+                            p = if sexp && step < 0 {
+                                self.backward_prefix(&code, q)
+                            } else {
+                                q
+                            };
+                        }
+                        None => {
+                            p = if step > 0 { code.hi } else { code.lo };
+                            break;
+                        }
+                    }
+                }
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(p)
     }
 
     /// `up-list` as the commands call it: out of `n` enclosing lists,
@@ -379,10 +452,39 @@ impl<'a> Structure<'a> {
     /// `down-list` starts from: `None` if there's none to enter.
     fn down_list_default(&self, pos: usize, inc: i64) -> Option<usize> {
         let region = self.region_at(pos);
-        Scanner::new(self, region)
-            .scan(pos, inc, -1, false)
-            .ok()
-            .flatten()
+        if let Ok(Some(q)) = Scanner::new(self, region).scan(pos, inc, -1, false) {
+            return Some(q);
+        }
+        if let RegionKind::Inside {
+            node,
+            comment: true,
+        } = region.kind
+        {
+            let out = if inc > 0 {
+                let q = node.end_byte();
+                if self.text.char_at(q) == Some('\n') {
+                    q + 1
+                } else {
+                    q
+                }
+            } else {
+                node.start_byte()
+            };
+            let (tree, _) = self.syntax()?;
+            let code = Region {
+                lo: 0,
+                hi: self.text.len(),
+                kind: RegionKind::Code {
+                    node: tree.root_node(),
+                    walled: false,
+                },
+            };
+            return Scanner::new(self, code)
+                .scan(out, inc, -1, false)
+                .ok()
+                .flatten();
+        }
+        None
     }
 
     /// Back over expression prefixes before `p` (Emacs's

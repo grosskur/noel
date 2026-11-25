@@ -1,0 +1,9 @@
+# C-M-p and C-M-d inside a bash comment cross out of the comment
+--- file a.sh
+# shell comment<point>
+foo() {
+  echo "$1"
+}
+--- mode bash-ts-mode
+--- keys
+C-M-p C-f C-M-d

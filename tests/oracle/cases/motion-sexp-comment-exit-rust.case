@@ -1,0 +1,9 @@
+# C-M-f at the end of a Rust line comment crosses out of the comment to the next sexp
+--- file a.rs
+fn add(a: i32, b: i32) -> i32 {
+    let x = a + b;
+    x
+}
+--- mode rust-ts-mode
+--- keys
+C-n M-; C-M-f

@@ -1,0 +1,12 @@
+# M-a and M-e navigate JSON pairs via treesit-forward-sentence
+--- file a.json
+{
+  "name": "noel",
+ <point> "items": [1, 2, 3],
+  "nested": {
+    "ok": true
+  }
+}
+--- mode json-ts-mode
+--- keys
+M-a M-e M-e

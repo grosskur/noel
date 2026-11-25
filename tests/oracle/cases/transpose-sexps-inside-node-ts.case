@@ -1,0 +1,9 @@
+# C-M-t inside a named identifier transposes it with its previous named sibling
+--- file a.ts
+function greet(name: string): string {
+  const msg = "hello " + na<point>me;
+  return msg;
+}
+--- mode typescript-ts-mode
+--- keys
+C-M-t

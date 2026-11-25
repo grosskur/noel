@@ -120,10 +120,13 @@ fn shell_case_patterns() {
     assert_eq!(s.forward_sexp(a, 1), Ok(a + 1));
     let open = at(src, "(b)", 0);
     assert_eq!(s.forward_sexp(open, 1), Ok(open + 3));
-    // The function body is still one list.
+    // The function body is still one list; in bash-ts-mode `case_statement`
+    // is also a list, while sh-mode's character scan goes directly to `{`.
     let brace = at(src, "{", 0);
+    let case_kw = at(src, "case", 0);
     assert_eq!(s.forward_sexp(brace, 1), Ok(src.len() - 1));
-    assert_eq!(s.up_list(a, -1), Ok(brace));
+    assert_eq!(s.up_list(a, -1), Ok(case_kw));
+    assert_eq!(s.character_scan().up_list(a, -1), Ok(brace));
     // `$1` is one sexp: sh-mode has `$` as an expression prefix.
     let dollar = at(src, "$1", 0);
     assert_eq!(s.forward_sexp(dollar + 2, -1), Ok(dollar));

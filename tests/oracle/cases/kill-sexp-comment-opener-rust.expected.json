@@ -1,0 +1,21 @@
+{
+  "buffer": "a.rs",
+  "text": "/ line\nfn add() {}\n",
+  "point": 2,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "/ comment"
+  ],
+  "message": null,
+  "buffers": [
+    "a.rs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rs": "// comment line\nfn add() {}\n"
+  },
+  "minibuffer": null
+}

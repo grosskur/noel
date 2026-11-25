@@ -1,0 +1,10 @@
+# C-M-u in python-ts-mode moves up to the enclosing compound block and stays put at top level
+--- file a.py
+# py comment
+def add(a, b):
+    if a > 0:
+        return <point>a + b
+    return b
+--- mode python-ts-mode
+--- keys
+C-M-u C-M-u C-M-u

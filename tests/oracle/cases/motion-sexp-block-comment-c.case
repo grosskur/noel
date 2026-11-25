@@ -1,0 +1,9 @@
+# C-M-b after /* and C-M-p inside a C block comment cross out of the comment
+--- file a.c
+/*<point> block comment */
+int add(int a, int b) {
+    return a + b;
+}
+--- mode c-ts-mode
+--- keys
+C-M-b C-f C-f C-f C-M-p

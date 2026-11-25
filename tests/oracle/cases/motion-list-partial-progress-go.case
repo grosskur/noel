@@ -1,0 +1,13 @@
+# M-2 C-M-n in go-ts-mode leaves point after the first list before signaling No next group
+--- file a.go
+package main
+
+func add(a, b int) int {
+	if a > <point>0 {
+		return a + b
+	}
+	return b
+}
+--- mode go-ts-mode
+--- keys
+M-2 C-M-n

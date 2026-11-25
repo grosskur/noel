@@ -780,7 +780,7 @@ mod fuzz {
         /// The case file (`tests/oracle/README.md`).
         fn source(&self) -> String {
             let (before, after) = self.text.split_at(self.point);
-            let eof = if self.text.ends_with('\n') {
+            let eof = if self.text.ends_with('\n') && !after.is_empty() {
                 ""
             } else {
                 "<eof>\n"

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.c",
+  "text": "/* block comment */\nint add(int a, int b) {\n    return a + b;\n}\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.c",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.c": "/* block comment */\nint add(int a, int b) {\n    return a + b;\n}\n"
+  },
+  "minibuffer": null
+}

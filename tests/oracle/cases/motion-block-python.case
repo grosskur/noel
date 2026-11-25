@@ -1,0 +1,10 @@
+# M-e in python-ts-mode runs python-nav-forward-block
+--- file a.py
+# py comment
+def add(a, b):
+    if a <point>> 0:
+        return a + b
+    return b
+--- mode python-ts-mode
+--- keys
+M-e

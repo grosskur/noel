@@ -1,0 +1,10 @@
+# C-M-t in json-ts-mode restores point before signaling when no sibling follows
+--- file a.json
+{
+  "nested": {
+    "ok": true
+<point>  }
+}
+--- mode json-ts-mode
+--- keys
+C-M-t

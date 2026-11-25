@@ -35,6 +35,12 @@ pub struct Things {
     /// Sexps, where `C-M-f` moves over them rather than over lists, as
     /// python-ts-mode's does, and the text it scans by characters inside.
     pub sexp: Option<(Pred, Pred)>,
+    /// Sentences, for `M-a` and `M-e` (`treesit-forward-sentence`), when
+    /// the mode sets `forward-sentence-function` to it.
+    pub sentence: Option<Pred>,
+    /// Text nodes (comments, strings) inside which `M-a`/`M-e` fall back
+    /// to plain-text sentence motion.
+    pub text: Option<Pred>,
 }
 
 /// Whether a node is of a kind.
@@ -56,6 +62,8 @@ const JSON: Things = Things {
     defuns_only: false,
     sexp: None,
     defun: |n| kind_in(n, &["pair", "object"]),
+    sentence: Some(|n| n.kind() == "pair"),
+    text: None,
 };
 
 /// Whether `n` is bracketed: its first and last tokens are a matching
@@ -87,6 +95,8 @@ const RUST: Things = Things {
             &["function_item", "struct_item", "enum_item", "impl_item"],
         )
     },
+    sentence: None,
+    text: None,
 };
 
 const GO: Things = Things {
@@ -106,6 +116,11 @@ const GO: Things = Things {
             ],
         )
     },
+    sentence: Some(|n| {
+        let k = n.kind();
+        k.contains("declaration") || k.contains("statement")
+    }),
+    text: Some(|n| n.kind() == "comment"),
 };
 
 /// TypeScript's and TSX's defuns: functions, classes, methods,
@@ -128,6 +143,34 @@ fn ts_defun(n: Node) -> bool {
         }
         _ => false,
     }
+}
+
+fn js_sentence(n: Node) -> bool {
+    kind_in(
+        n,
+        &[
+            "break_statement",
+            "continue_statement",
+            "debugger_statement",
+            "do_statement",
+            "empty_statement",
+            "expression_statement",
+            "for_statement",
+            "for_in_statement",
+            "if_statement",
+            "import_statement",
+            "labeled_statement",
+            "lexical_declaration",
+            "property_signature",
+            "return_statement",
+            "switch_statement",
+            "throw_statement",
+            "try_statement",
+            "variable_declaration",
+            "while_statement",
+            "with_statement",
+        ],
+    )
 }
 
 const TYPESCRIPT: Things = Things {
@@ -154,6 +197,8 @@ const TYPESCRIPT: Things = Things {
     defuns_only: false,
     sexp: None,
     defun: ts_defun,
+    sentence: Some(js_sentence),
+    text: Some(|n| kind_in(n, &["comment", "template_string"])),
 };
 
 const JAVASCRIPT: Things = Things {
@@ -189,6 +234,8 @@ const JAVASCRIPT: Things = Things {
             ],
         )
     },
+    sentence: Some(js_sentence),
+    text: Some(|n| kind_in(n, &["comment", "template_string"])),
 };
 
 const YAML: Things = Things {
@@ -207,6 +254,8 @@ const YAML: Things = Things {
                 .and_then(|b| b.parent())
                 .is_some_and(|d| d.kind() == "document")
     },
+    sentence: None,
+    text: None,
 };
 
 const TOML: Things = Things {
@@ -217,21 +266,32 @@ const TOML: Things = Things {
     defuns_only: false,
     sexp: None,
     defun: |n| kind_in(n, &["table", "table_array_element", "inline_table"]),
+    sentence: None,
+    text: None,
 };
 
 const BASH: Things = Things {
-    // Strings and expansions too, from `"` to `"` and `${` to `}`.
+    // Strings, expansions, compound statements and tests, as bash-ts-mode has it.
     list: |n| {
         bracketed(n)
             || kind_in(
                 n,
                 &[
-                    "string",
-                    "raw_string",
-                    "command_substitution",
-                    "expansion",
                     "arithmetic_expansion",
+                    "array",
+                    "brace_expression",
+                    "case_statement",
+                    "command_substitution",
+                    "compound_statement",
+                    "do_group",
+                    "expansion",
+                    "if_statement",
+                    "parenthesized_expression",
                     "process_substitution",
+                    "raw_string",
+                    "string",
+                    "subshell",
+                    "test_command",
                 ],
             )
     },
@@ -241,6 +301,19 @@ const BASH: Things = Things {
     defuns_only: false,
     sexp: None,
     defun: |n| n.kind() == "function_definition",
+    sentence: Some(|n| {
+        kind_in(
+            n,
+            &[
+                "command",
+                "declaration_command",
+                "redirected_statement",
+                "unset_command",
+                "variable_assignment",
+            ],
+        )
+    }),
+    text: Some(|n| kind_in(n, &["comment", "heredoc_body"])),
 };
 
 const C: Things = Things {
@@ -259,6 +332,31 @@ const C: Things = Things {
         }
         _ => false,
     },
+    sentence: Some(|n| {
+        let k = n.kind();
+        k.starts_with("preproc")
+            || k.ends_with("specifier")
+            || kind_in(
+                n,
+                &[
+                    "attributed_statement",
+                    "break_statement",
+                    "case_statement",
+                    "continue_statement",
+                    "declaration",
+                    "do_statement",
+                    "expression_statement",
+                    "for_statement",
+                    "goto_statement",
+                    "if_statement",
+                    "labeled_statement",
+                    "return_statement",
+                    "switch_statement",
+                    "while_statement",
+                ],
+            )
+    }),
+    text: Some(|n| kind_in(n, &["comment", "raw_string_literal"])),
 };
 
 const JAVA: Things = Things {
@@ -294,6 +392,8 @@ const JAVA: Things = Things {
     defuns_only: false,
     sexp: None,
     defun: |n| kind_in(n, crate::language::JAVA_DEFUNS),
+    sentence: None,
+    text: None,
 };
 
 const PYTHON: Things = Things {
@@ -327,6 +427,8 @@ const PYTHON: Things = Things {
             )
         },
     )),
+    sentence: None,
+    text: Some(|n| kind_in(n, &["comment", "string", "string_content"])),
 };
 
 /// cmake-ts-mode names no lists or sexps, so its sexp and list motion
@@ -339,6 +441,8 @@ const CMAKE: Things = Things {
     defuns_only: true,
     sexp: None,
     defun: |n| kind_in(n, &["function_def", "macro_def"]),
+    sentence: None,
+    text: None,
 };
 
 /// Zig's defuns: functions and tests, and the declarations of
@@ -374,6 +478,8 @@ const ZIG: Things = Things {
     defuns_only: false,
     sexp: None,
     defun: zig_defun,
+    sentence: None,
+    text: None,
 };
 
 impl Things {
@@ -725,6 +831,125 @@ impl<'a> Structure<'a> {
         Some(Ok(p))
     }
 
+    /// `python-nav-backward-up-list` (`C-M-u` in `python-ts-mode`): out of
+    /// enclosing brackets if inside any, else to the start of the enclosing
+    /// compound block statement, staying put at top level without error.
+    pub fn python_backward_up_list(&self, pos: usize, count: i64) -> Option<usize> {
+        let (t, root) = self.list_things()?;
+        const BLOCKS: &[&str] = &[
+            "if_statement",
+            "elif_clause",
+            "else_clause",
+            "for_statement",
+            "while_statement",
+            "with_statement",
+            "try_statement",
+            "except_clause",
+            "finally_clause",
+            "match_statement",
+            "case_clause",
+            "function_definition",
+            "class_definition",
+        ];
+        let mut p = pos;
+        for _ in 0..count {
+            if let Some(list) = self.thing_at(root, p, t.list, true) {
+                p = list.start_byte();
+                continue;
+            }
+            let mut cur = Some(node_at(root, p));
+            let mut found = None;
+            while let Some(node) = cur {
+                if kind_in(node, BLOCKS) && node.start_byte() < p {
+                    found = Some(node.start_byte());
+                    break;
+                }
+                cur = node.parent();
+            }
+            match found {
+                Some(q) => p = q,
+                None => break,
+            }
+        }
+        Some(p)
+    }
+
+    /// `python-nav-forward-block` / `python-nav-backward-block` (`M-e` / `M-a`
+    /// in `python-ts-mode`): move to the next/previous sibling block statement
+    /// at the same indentation level, staying put if there is none.
+    pub fn python_forward_block(&self, pos: usize, n: i64) -> Option<usize> {
+        let (_, root) = self.things()?;
+        const BLOCKS: &[&str] = &[
+            "if_statement",
+            "for_statement",
+            "while_statement",
+            "with_statement",
+            "try_statement",
+            "match_statement",
+            "function_definition",
+            "class_definition",
+        ];
+        let mut p = pos;
+        let forward = n > 0;
+        for _ in 0..n.unsigned_abs() {
+            // Find the enclosing block (or module) whose children we move among.
+            let mut cur = Some(node_at(root, p));
+            let mut container = root;
+            while let Some(node) = cur {
+                if node.kind() == "block" || node.kind() == "module" {
+                    container = node;
+                    break;
+                }
+                cur = node.parent();
+            }
+            let mut cursor = container.walk();
+            let children: Vec<Node> = container.named_children(&mut cursor).collect();
+            let next = if forward {
+                children
+                    .iter()
+                    .find(|c| kind_in(**c, BLOCKS) && c.start_byte() > p)
+                    .map(|c| c.start_byte())
+            } else {
+                children
+                    .iter()
+                    .rev()
+                    .find(|c| kind_in(**c, BLOCKS) && c.start_byte() < p)
+                    .map(|c| c.start_byte())
+            };
+            match next {
+                Some(q) => p = q,
+                None => break,
+            }
+        }
+        Some(p)
+    }
+
+    /// `treesit-forward-sentence` (`M-e` / `M-a`) for tree-sitter modes
+    /// that define sentence things. Returns `None` when the mode uses
+    /// plain-text sentence motion or when point is strictly inside a text
+    /// node (comment / template string / heredoc).
+    pub fn forward_sentence(&self, pos: usize, n: i64) -> Option<usize> {
+        let (t, root) = self.things()?;
+        let pred = t.sentence?;
+        if let Some(text_pred) = t.text
+            && self.thing_at(root, pos, text_pred, true).is_some()
+        {
+            return None;
+        }
+        if n == 0 {
+            return Some(pos);
+        }
+        let mut p = pos;
+        let forward = n > 0;
+        for _ in 0..n.unsigned_abs() {
+            match self.thing_step(pred, root, p, forward, forward, false) {
+                Some(q) => p = q,
+                None => break,
+            }
+        }
+        Some(p)
+    }
+
     /// `down-list` in a tree-sitter mode: where the character scan goes,
     /// unless that passes the first bracket of the next list.
     pub(super) fn ts_down_list(&self, pos: usize, n: i64) -> Option<Result<usize, ScanError>> {
@@ -849,7 +1074,16 @@ impl<'a> Structure<'a> {
     pub fn transpose_sexp_ends(&self, pos: usize, n: i64) -> Option<(usize, usize)> {
         let (_, root) = self.things()?;
         let named: fn(Node) -> bool = |n| n.is_named();
+        // When strictly inside a named leaf/node (e.g. `na|me`), move to
+        // its start so `-1` picks its previous sibling and `+1` picks it.
+        // Do not step out of comments or strings, where character scan runs.
         let mut p = pos;
+        if self.context_at(pos) == super::Context::Code {
+            let leaf = node_at(root, pos);
+            if leaf.is_named() && leaf.start_byte() < pos && pos < leaf.end_byte() {
+                p = leaf.start_byte();
+            }
+        }
         let mut first = None;
         for _ in 0..n.unsigned_abs().max(1) {
             let sibling = if n > 0 {
@@ -880,26 +1114,26 @@ impl<'a> Structure<'a> {
         }
     }
 
-    /// One step of navigation over defuns, Emacs's nested tactic: `side`
-    /// is the end (`true`) or the start that the step goes to.
-    fn defun_step(
+    /// One step of navigation over `pred` things, Emacs's nested tactic:
+    /// `end_side` is the end (`true`) or the start that the step goes to.
+    fn thing_step(
         &self,
-        t: &Things,
+        pred: fn(Node) -> bool,
         root: Node<'a>,
         pos: usize,
         forward: bool,
         end_side: bool,
         recursing: bool,
     ) -> Option<usize> {
-        let parent = self.thing_at(root, pos, t.defun, true);
-        let prev = self.thing_prev(root, pos, t.defun);
-        let next = self.thing_next(root, pos, t.defun);
+        let parent = self.thing_at(root, pos, pred, true);
+        let prev = self.thing_prev(root, pos, pred);
+        let next = self.thing_next(root, pos, pred);
         match (forward, end_side) {
             (true, false) => {
                 let at_next = next.is_some_and(|n| n.start_byte() == pos) && !recursing;
                 if at_next || (next.is_none() && parent.is_some()) {
                     let from = next.or(parent)?.end_byte();
-                    return self.defun_step(t, root, from, true, false, true);
+                    return self.thing_step(pred, root, from, true, false, true);
                 }
                 next.map(|n| n.start_byte())
             }
@@ -907,7 +1141,7 @@ impl<'a> Structure<'a> {
                 let at_prev = prev.is_some_and(|p| p.end_byte() == pos) && !recursing;
                 if at_prev || (prev.is_none() && parent.is_some()) {
                     let from = prev.or(parent)?.start_byte();
-                    return self.defun_step(t, root, from, false, true, true);
+                    return self.thing_step(pred, root, from, false, true, true);
                 }
                 prev.map(|p| p.end_byte())
             }
@@ -920,7 +1154,7 @@ impl<'a> Structure<'a> {
         let (t, root) = self.things()?;
         let mut p = pos;
         for _ in 0..n.unsigned_abs() {
-            p = self.defun_step(t, root, p, n > 0, end_side, false)?;
+            p = self.thing_step(t.defun, root, p, n > 0, end_side, false)?;
         }
         Some(p)
     }

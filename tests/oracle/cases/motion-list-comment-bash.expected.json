@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "# shell comment\nfoo() {\n  echo \"$1\"\n}\n",
+  "point": 21,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "# shell comment\nfoo() {\n  echo \"$1\"\n}\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rs",
+  "text": "fn add(a: i32, b: i32) -> i32 {\n    let x = a + b;              // \n    x\n}\n",
+  "point": 74,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.rs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rs": "fn add(a: i32, b: i32) -> i32 {\n    let x = a + b;\n    x\n}\n"
+  },
+  "minibuffer": null
+}

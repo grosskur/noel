@@ -1,0 +1,7 @@
+# C-M-k inside a // opener kills the first word in the comment rather than skipping to code
+--- file a.rs
+/<point>/ comment line
+fn add() {}
+--- mode rust-ts-mode
+--- keys
+C-M-k
