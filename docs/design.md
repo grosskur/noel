@@ -307,7 +307,14 @@ enum UndoEntry {
   `undo-limit` (160 000 bytes) or `undo-strong-limit` (240 000).
 - Special buffers (`*compilation*`, `*Messages*`, the minibuffer history)
   have undo disabled.
-- Undo within the region (`undo` with an active region) is not planned.
+- **Undo within the region** (`undo-in-region`): when `undo` starts with
+  an active region or a non-numeric prefix argument (`C-u`, `C-u -`,
+  `M--`), noel walks the undo list backwards to build a selective list of
+  entries falling within the region, mapping coordinates forward through
+  any skipped edits (Emacs's `undo-make-selective-list`), and records
+  region-undo groups in the equivalence map so `undo-redo` reports
+  `Redo in region`. An empty region (`point == mark`) uses the full undo
+  list while keeping region-undo mode, matching Emacs.
 
 ### 8.5 Kill-related primitives
 
@@ -2227,10 +2234,9 @@ every key left is needed; cases that shorten to the same keys are one
 finding. The findings are written to `target/oracle-fuzz` as cases with
 their recordings, to move into `tests/oracle/cases` with the fix, or into
 `known-divergences.txt`. It needs the oracle Emacs, so `cargo test`
-doesn't run it. Two things keep it from reporting what isn't a
+doesn't run it. One thing keeps it from reporting what isn't a
 difference: no text has a line as wide as the window, where batch Emacs
-moves by lines of text for want of a window, and `C-g` goes before an
-undo that might be undo in the region (§8.4).
+moves by lines of text for want of a window.
 
 The Emacs regex translator is also fuzzed (`crates/noel-text/tests/regex_corpus.rs`):
 `cargo test` runs a panic fuzzer over random patterns, and `just regex-fuzz`

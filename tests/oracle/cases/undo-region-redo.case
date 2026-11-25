@@ -1,0 +1,6 @@
+# undo-redo after undo in region reports Redo in region and leaves region chain exhausted
+--- file t.txt
+<point>aaa
+bbb
+--- keys
+1 C-n C-a X M-< C-f 2 C-a C-SPC C-e C-/ C-/ C-M-_

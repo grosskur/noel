@@ -132,7 +132,7 @@ proptest! {
         let mut continuing = false;
         loop {
             let mut result = Ok(());
-            command(&mut t, |t| result = t.undo(continuing, 1).map(|_| ()));
+            command(&mut t, |t| result = t.undo(continuing, 1, None).map(|_| ()));
             match result {
                 Ok(()) => continuing = true,
                 Err(f) => {
@@ -167,24 +167,77 @@ proptest! {
         let k = k.min(cmds.len());
         // Undo k groups.
         for i in 0..k {
-            command(&mut t, |t| { t.undo(i > 0, 1).unwrap(); });
+            command(&mut t, |t| { t.undo(i > 0, 1, None).unwrap(); });
         }
         let undone = t.to_string_lossless();
         // undo-redo brings the edits back...
         for _ in 0..k {
-            command(&mut t, |t| t.undo_redo(1).unwrap());
+            command(&mut t, |t| { t.undo_redo(1).unwrap(); });
         }
         prop_assert_eq!(t.to_string_lossless(), edited.clone());
         // ...and undoing again returns to the undone state.
         for i in 0..k {
-            command(&mut t, |t| { t.undo(i > 0, 1).unwrap(); });
+            command(&mut t, |t| { t.undo(i > 0, 1, None).unwrap(); });
         }
         prop_assert_eq!(t.to_string_lossless(), undone.clone());
         // Breaking the chain and undoing the undos also redoes.
         command(&mut t, |t| t.set_point(0));
         for i in 0..k {
-            command(&mut t, |t| { t.undo(i > 0, 1).unwrap(); });
+            command(&mut t, |t| { t.undo(i > 0, 1, None).unwrap(); });
         }
         prop_assert_eq!(t.to_string_lossless(), edited);
+    }
+
+    #[test]
+    fn undo_in_region_never_panics_and_round_trips(
+        init in "[a-zé\n]{0,30}",
+        cmds in prop::collection::vec(prop::collection::vec(op(), 1..4), 1..12),
+        reg_a in 0.0..=1.0f64,
+        reg_b in 0.0..=1.0f64,
+    ) {
+        let mut t = Text::from_str(&init);
+        let mut model = init.clone();
+        for cmd in &cmds {
+            command(&mut t, |t| {
+                for op in cmd {
+                    apply(t, &mut model, op);
+                }
+            });
+        }
+        let before_region_undo = t.to_string_lossless();
+        let a = boundary(&before_region_undo, reg_a);
+        let b = boundary(&before_region_undo, reg_b);
+        let region = a.min(b)..a.max(b);
+        let mut steps = 0usize;
+        let mut continuing = false;
+        while steps < 20 {
+            let mut res = Ok(());
+            command(&mut t, |t| {
+                res = t.undo(continuing, 1, (!continuing).then(|| region.clone())).map(|_| ());
+            });
+            match res {
+                Ok(()) => {
+                    steps += 1;
+                    continuing = true;
+                }
+                Err(_) => break,
+            }
+        }
+        // Whole-buffer undo still restores the original text after any region undos.
+        command(&mut t, |t| t.set_point(0));
+        let mut whole_cont = false;
+        for _ in 0..200 {
+            let mut done = false;
+            command(&mut t, |t| {
+                if t.undo(whole_cont, 1, None).is_err() {
+                    done = true;
+                }
+            });
+            if done {
+                break;
+            }
+            whole_cont = true;
+        }
+        prop_assert_eq!(t.to_string_lossless(), init);
     }
 }

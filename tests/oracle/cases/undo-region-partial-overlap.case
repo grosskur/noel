@@ -1,0 +1,5 @@
+# Insertion partially overlapping the region is skipped while an earlier contained edit is undone
+--- file t.txt
+<point>abcdef
+--- keys
+C-f C-f C-f X M-< C-f 1 2 3 M-< C-f C-f C-SPC C-e C-/

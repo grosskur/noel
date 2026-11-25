@@ -1,0 +1,6 @@
+# Undo in region with no edits inside errors and leaves the mark active
+--- file t.txt
+<point>aaa
+bbb
+--- keys
+C-n C-a X M-< C-SPC C-e C-/

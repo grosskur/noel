@@ -1,0 +1,6 @@
+# Numeric prefix argument with active region undoes that many groups within the region
+--- file t.txt
+<point>aaa
+bbb
+--- keys
+1 C-n C-a X M-< C-f 2 C-n C-a Y M-< C-f C-f 3 C-a C-SPC C-e C-u 2 C-/

@@ -1,0 +1,6 @@
+# C-u 0 C-/ with an active region leaves text unchanged and the mark active
+--- file t.txt
+<point>aaa
+bbb
+--- keys
+1 C-n C-a X M-< C-SPC C-e C-u 0 C-/

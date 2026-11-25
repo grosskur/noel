@@ -1,6 +1,5 @@
 # Batch oracle cases where noel deliberately differs from the oracle Emacs.
 # Format: CASE-NAME  REASON. The test skips these and fails if one passes.
-undo-in-region  Undo within the region is not planned (design §8.4).
 indent-py-region-dedent  python-ts-mode's indent-region (python-mode's indentation) moves a statement after a block into the block, changing the program; noel keeps a line at any level the syntax allows (design §15.5).
 indent-yaml-region  yaml-ts-mode has no indentation rules, so its indent-region puts every line at column 0, flattening the mappings; noel keeps a line at any level the syntax allows (design §15.5).
 isearch-word-toggle-off  Emacs's M-s w starts a word search with isearch-regexp-function t, which isearch-toggle-word doesn't recognize, so M-s w in it leaves word search on and only a second one turns it off; noel turns it off the first time.

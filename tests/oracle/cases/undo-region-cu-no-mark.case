@@ -1,0 +1,6 @@
+# C-u C-/ signals an error when no mark is set
+--- file t.txt
+<point>aaa
+bbb
+--- keys
+1 C-u C-/

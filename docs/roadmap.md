@@ -565,7 +565,11 @@ They are listed roughly in expected order of value.
 - **PTYs for subprocesses**, for tools that buffer output on pipes.
 - **Regex backreferences** through a `fancy-regex` fallback on a
   materialized region.
-- **Undo within the region.**
+- **Undo within the region**: built. `undo` with an active region or
+  non-numeric prefix argument (`C-u`, `M--`) filters and coordinate-maps
+  the undo list to the region (design §8.4), including `undo-redo`
+  (`Redo in region`) and empty-region handling, verified by 15 batch
+  oracle cases and differential fuzzing.
 - **Scripting**, by embedding an existing language such as Steel, only if a
   concrete need appears that configuration can't meet.
 

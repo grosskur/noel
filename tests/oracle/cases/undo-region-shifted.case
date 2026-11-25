@@ -1,0 +1,7 @@
+# Chained undo in region tracks edits shifted by earlier insertions and deletions before the region
+--- file t.txt
+<point>aaa
+bbb
+ccc
+--- keys
+C-n C-n 1 M-< C-d C-d C-n C-n C-f 2 M-< Z Z Z Z C-n C-n C-a C-SPC C-e C-/ C-/ C-/

@@ -1,0 +1,5 @@
+# Deletion at the region boundary is undone when the region ends or starts at the deletion point
+--- file t.txt
+<point>abcdef
+--- keys
+C-f C-d C-d C-e X C-a C-SPC C-f C-/

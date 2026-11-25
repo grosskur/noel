@@ -709,9 +709,6 @@ mod fuzz {
                 .collect();
             let point = starts[rng.below(starts.len())];
             let mut keys = Vec::new();
-            // Undo with the region active is undo in the region, which
-            // noel doesn't have (design §8.4): C-g goes first.
-            let mut region = false;
             let n = match effective {
                 Profile::Minibuffer | Profile::Windows => 2 + rng.below(7),
                 _ => 3 + rng.below(12),
@@ -722,9 +719,6 @@ mod fuzz {
                         let k = rng.pick(MODE_KEYS);
                         if (skip_indent_region && k == "C-M-\\") || (skip_fill && k == "M-q") {
                             continue;
-                        }
-                        if k == "C-M-h" {
-                            region = true;
                         }
                         keys.push(k);
                         continue;
@@ -742,12 +736,8 @@ mod fuzz {
                 match rng.below(100) {
                     0..=7 => {
                         keys.push(rng.pick(MARK));
-                        region = true;
                     }
                     8..=17 => {
-                        if std::mem::take(&mut region) {
-                            keys.push("C-g");
-                        }
                         keys.push(rng.pick(UNDO));
                     }
                     18..=24 => {

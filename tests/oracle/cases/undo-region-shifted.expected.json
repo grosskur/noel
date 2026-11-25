@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "ZZZZa\nbbb\nccc\n",
+  "point": 11,
+  "mark": 11,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "No further undo information for region",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "aaa\nbbb\nccc\n"
+  },
+  "minibuffer": null
+}

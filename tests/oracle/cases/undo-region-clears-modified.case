@@ -1,0 +1,6 @@
+# Undoing the only edit via an active region clears the modified flag
+--- file t.txt
+<point>aaa
+bbb
+--- keys
+1 C-a C-SPC C-e C-/

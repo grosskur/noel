@@ -1,0 +1,6 @@
+# C-u C-/ undoes within the region even when the mark is inactive
+--- file t.txt
+<point>aaa
+bbb
+--- keys
+1 C-n C-a 2 M-< C-SPC C-e C-g C-u C-/

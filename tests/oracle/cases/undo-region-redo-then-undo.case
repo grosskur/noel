@@ -1,0 +1,6 @@
+# Continuing undo after undo-redo of a region undo stops at No further undo information for region
+--- file t.txt
+<point>aaa
+bbb
+--- keys
+1 C-f 2 C-f 3 C-n C-a X M-< C-SPC C-e C-/ C-/ C-M-_ C-/

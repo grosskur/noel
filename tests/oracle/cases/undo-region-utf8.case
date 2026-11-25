@@ -1,0 +1,6 @@
+# Undo in region shifts multibyte UTF-8 edits cleanly
+--- file t.txt
+<point>café
+naïve
+--- keys
+C-n C-a é M-< ö C-n C-a C-SPC C-e C-/

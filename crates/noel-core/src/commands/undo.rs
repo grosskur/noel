@@ -11,7 +11,7 @@ pub fn commands() -> Vec<CommandSpec> {
             undo,
             CmdFlags::CHANGES,
             "&optional ARG",
-            "Undo the last change; repeat it to undo earlier changes.\nAfter another command, undoing undoes the undos, which redoes.  A numeric\nargument undoes that many changes."
+            "Undo the last change; repeat it to undo earlier changes.\nAfter another command, undoing undoes the undos, which redoes.  A numeric\nargument undoes that many changes.  With an active region or a non-numeric\nprefix argument, undo only changes within the region."
         ),
         cmd!(
             "undo-only",
@@ -31,19 +31,35 @@ pub fn commands() -> Vec<CommandSpec> {
 }
 
 pub fn undo(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    let continuing = ed.last_command == Some("undo");
+    let continuing = ed.last_command == Some("undo") && ed.cur().text.undo_can_continue();
     ed.this_command = Some("undo-start");
-    let n = if arg.is_num() || arg == PrefixArg::Minus {
+    let n = if arg.is_num() {
         arg.count().max(0) as usize
     } else {
         1
     };
+    let region = if continuing {
+        None
+    } else if arg.is_raw() || arg == PrefixArg::Minus {
+        Some(ed.region_or_error()?)
+    } else if ed.region_active() {
+        ed.cur().region()
+    } else {
+        None
+    };
     let was_modified = ed.cur().is_modified();
-    match ed.cur_mut().text.undo(continuing, n) {
+    match ed.cur_mut().text.undo(continuing, n, region) {
         Ok(outcome) => {
             ed.this_command = Some("undo");
             if !ed.in_minibuffer() {
-                ed.message(if outcome.redo { "Redo" } else { "Undo" });
+                let msg = if outcome.in_region {
+                    "Undo in region"
+                } else if outcome.redo {
+                    "Redo"
+                } else {
+                    "Undo"
+                };
+                ed.message(msg);
             }
             if was_modified && !ed.cur().is_modified() {
                 crate::files::delete_auto_save(ed, ed.current);
@@ -68,10 +84,20 @@ pub fn undo_only(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 
 pub fn undo_redo(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let n = arg.count().max(1) as usize;
+    let was_modified = ed.cur().is_modified();
     match ed.cur_mut().text.undo_redo(n) {
-        Ok(()) => {
-            ed.message("Redo");
+        Ok(outcome) => {
+            if !ed.in_minibuffer() {
+                ed.message(if outcome.in_region {
+                    "Redo in region"
+                } else {
+                    "Redo"
+                });
+            }
             ed.this_command = Some("undo");
+            if was_modified && !ed.cur().is_modified() {
+                crate::files::delete_auto_save(ed, ed.current);
+            }
             Ok(())
         }
         Err(noel_text::UndoError::ReadOnly) => Err(ed.read_only_error(ed.current)),

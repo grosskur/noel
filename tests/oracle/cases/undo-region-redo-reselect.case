@@ -1,0 +1,6 @@
+# Breaking the chain after undo in region and re-selecting undoes the region undo
+--- file t.txt
+<point>aaa
+bbb
+--- keys
+1 C-n C-a X M-< C-SPC C-e C-/ C-f C-a C-SPC C-e C-/

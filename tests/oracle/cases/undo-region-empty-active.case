@@ -1,0 +1,6 @@
+# Active empty region (C-SPC C-/) undoes the whole buffer while reporting Undo in region
+--- file t.txt
+<point>aaa
+bbb
+--- keys
+1 C-n C-a 2 M-< C-SPC C-/

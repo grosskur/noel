@@ -9,6 +9,7 @@
 
 use std::collections::{HashMap, VecDeque};
 use std::fmt;
+use std::ops::Range;
 
 use crate::text::{Insertion, MarkerId, Text};
 
@@ -48,12 +49,17 @@ impl UndoEntry {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 enum Pending {
     /// The tail of the list of this length remains to be undone.
     At(u64),
     /// Undid all the way to the end (Emacs's `t`).
     Exhausted,
+    /// Selective list for `undo-in-region`, stored oldest-first.
+    Selective(Vec<UndoEntry>),
+    /// Undid all the way to the end of a selective region list (or after
+    /// `undo-redo` restored an `Equiv::InRegion` entry).
+    SelectiveExhausted,
 }
 
 /// What a redo record maps to in Emacs's `undo-equiv-table`.
@@ -63,12 +69,15 @@ enum Equiv {
     Exhausted,
     /// Emacs's `empty` placeholder.
     Empty,
+    /// Emacs's `undo-in-region` symbol.
+    InRegion,
 }
 
 /// Errors from the undo commands, worded as Emacs words them.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum UndoError {
     NoFurtherUndo,
+    NoFurtherUndoInRegion,
     NoUndoInformation,
     NoUndoneChanges,
     OutsideVisible,
@@ -79,6 +88,7 @@ impl fmt::Display for UndoError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             UndoError::NoFurtherUndo => "No further undo information",
+            UndoError::NoFurtherUndoInRegion => "No further undo information for region",
             UndoError::NoUndoInformation => "No undo information in this buffer",
             UndoError::NoUndoneChanges => "No undone changes to redo",
             UndoError::OutsideVisible => {
@@ -91,11 +101,14 @@ impl fmt::Display for UndoError {
 
 impl std::error::Error for UndoError {}
 
-/// The result of an `undo` command.
+/// The result of an `undo` or `undo-redo` command.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct UndoOutcome {
     /// True if this undo undid an undo, so Emacs says "Redo".
     pub redo: bool,
+    /// True if this undo ran in region mode, so Emacs says
+    /// "Undo in region" (or "Redo in region" for `undo-redo`).
+    pub in_region: bool,
 }
 
 /// An `undo` failure, plus whether the command still counts as `undo` for
@@ -119,6 +132,8 @@ pub(crate) struct Undo {
     /// Absolute index of `entries[0]`.
     base: u64,
     pending: Pending,
+    /// Whether the active undo chain is in region mode (`undo-in-region`).
+    in_region: bool,
     equiv: HashMap<u64, Equiv>,
     /// Emacs's `point_before_last_command_or_undo`, when this text was the
     /// current buffer for the last command.
@@ -135,6 +150,7 @@ impl Default for Undo {
             entries: VecDeque::new(),
             base: 0,
             pending: Pending::At(0),
+            in_region: false,
             equiv: HashMap::new(),
             point_before_command: None,
             size_estimate: 0,
@@ -191,6 +207,60 @@ impl Undo {
         self.entries.truncate(keep);
         self.equiv.retain(|&k, _| k <= len);
     }
+}
+
+/// One skipped edit recorded while walking backwards to build a selective
+/// undo list for a region, in its original historical coordinates.
+#[derive(Clone, Copy, Debug)]
+enum SkippedEdit {
+    Insert { pos: usize, len: usize },
+    Delete { pos: usize, len: usize },
+}
+
+/// Maps a point position forward from historical coordinates through skipped
+/// edits (stored newest-first in `skipped`, so applied in reverse order).
+fn map_point(mut p: usize, skipped: &[SkippedEdit]) -> usize {
+    for edit in skipped.iter().rev() {
+        match *edit {
+            SkippedEdit::Insert { pos, len } => {
+                if p >= pos {
+                    p += len;
+                }
+            }
+            SkippedEdit::Delete { pos, len } => {
+                if p > pos {
+                    p = if p <= pos + len { pos } else { p - len };
+                }
+            }
+        }
+    }
+    p
+}
+
+/// Maps a half-open insertion range `s..e` forward through skipped edits.
+/// Preserves `s <= e` even when a deletion collapses the range to empty.
+fn map_range(mut s: usize, mut e: usize, skipped: &[SkippedEdit]) -> (usize, usize) {
+    for edit in skipped.iter().rev() {
+        match *edit {
+            SkippedEdit::Insert { pos, len } => {
+                if s >= pos {
+                    s += len;
+                    e += len;
+                } else if e > pos {
+                    e += len;
+                }
+            }
+            SkippedEdit::Delete { pos, len } => {
+                if s > pos {
+                    s = if s <= pos + len { pos } else { s - len };
+                }
+                if e > pos {
+                    e = if e <= pos + len { pos } else { e - len };
+                }
+            }
+        }
+    }
+    (s, e)
 }
 
 impl Text {
@@ -377,6 +447,169 @@ impl Text {
     // ----------------------------------------------------------------
     // Undoing.
 
+    /// Whether a subsequent `undo` command would continue the current undo
+    /// sequence rather than starting a new one.
+    pub fn undo_can_continue(&self) -> bool {
+        matches!(
+            self.undo.pending,
+            Pending::Exhausted | Pending::SelectiveExhausted
+        ) || self.undo.last_change_was_undo(self.undo.len()).is_some()
+    }
+
+    /// Builds the selective undo list for `start..end` (Emacs's
+    /// `undo-make-selective-list`). Returns entries oldest-first with single
+    /// `Boundary` separators between groups and no leading/trailing boundary.
+    fn make_selective_list(&self, start: usize, end: usize) -> Vec<UndoEntry> {
+        let lo = start;
+        let mut hi = end;
+        let mut skipped: Vec<SkippedEdit> = Vec::new();
+        let mut skipped_any_change = false;
+        let mut out: Vec<UndoEntry> = Vec::new();
+
+        let entries = &self.undo.entries;
+        let mut i = entries.len();
+        while i > 0 {
+            i -= 1;
+            match &entries[i] {
+                UndoEntry::Boundary => {
+                    if !out.is_empty() && out.last() != Some(&UndoEntry::Boundary) {
+                        out.push(UndoEntry::Boundary);
+                    }
+                }
+                UndoEntry::Insert { start: s, end: e } => {
+                    let (ms, me) = map_range(*s, *e, &skipped);
+                    if ms >= lo && me <= hi {
+                        out.push(UndoEntry::Insert { start: ms, end: me });
+                        hi = hi.saturating_sub(me - ms);
+                    } else {
+                        skipped.push(SkippedEdit::Insert {
+                            pos: *s,
+                            len: *e - *s,
+                        });
+                        skipped_any_change = true;
+                    }
+                }
+                UndoEntry::Delete {
+                    text,
+                    at,
+                    point_at_end,
+                } => {
+                    let mat = map_point(*at, &skipped);
+                    let kept = mat >= lo && mat <= hi;
+                    if kept {
+                        out.push(UndoEntry::Delete {
+                            text: text.clone(),
+                            at: mat,
+                            point_at_end: *point_at_end,
+                        });
+                        hi += text.len();
+                    } else {
+                        skipped.push(SkippedEdit::Delete {
+                            pos: *at,
+                            len: text.len(),
+                        });
+                        skipped_any_change = true;
+                    }
+                    // Marker adjustments immediately precede their Delete in
+                    // oldest-first order, so they appear next walking back.
+                    while i > 0
+                        && let UndoEntry::MarkerAdjust { marker, adjustment } = entries[i - 1]
+                    {
+                        i -= 1;
+                        if kept {
+                            out.push(UndoEntry::MarkerAdjust { marker, adjustment });
+                        }
+                    }
+                }
+                UndoEntry::PointBefore(p) => {
+                    let mp = map_point(*p, &skipped);
+                    if mp >= lo && mp <= hi {
+                        out.push(UndoEntry::PointBefore(mp));
+                    }
+                }
+                UndoEntry::FirstChange { save_generation } => {
+                    if !skipped_any_change {
+                        out.push(UndoEntry::FirstChange {
+                            save_generation: *save_generation,
+                        });
+                    }
+                }
+                UndoEntry::MarkerAdjust { .. } => {}
+            }
+        }
+        if out.last() == Some(&UndoEntry::Boundary) {
+            out.pop();
+        }
+        out.reverse();
+        out
+    }
+
+    fn apply_undo_entry(
+        &mut self,
+        entry: UndoEntry,
+        marker_adjusts: &[(MarkerId, isize)],
+    ) -> Result<(), UndoError> {
+        match entry {
+            UndoEntry::Boundary => {}
+            UndoEntry::PointBefore(p) => {
+                let p = p.min(self.len());
+                if self.is_valid_pos(p) {
+                    self.set_point(p);
+                }
+            }
+            UndoEntry::FirstChange { save_generation } => {
+                if save_generation == self.save_generation() {
+                    self.force_unmodified();
+                }
+            }
+            UndoEntry::Insert { start, end } => {
+                if end > self.len()
+                    || start > end
+                    || !self.is_valid_pos(start)
+                    || !self.is_valid_pos(end)
+                {
+                    return Err(UndoError::OutsideVisible);
+                }
+                self.set_point(start);
+                self.delete(start..end).map_err(|_| UndoError::ReadOnly)?;
+            }
+            UndoEntry::Delete {
+                text,
+                at,
+                point_at_end,
+            } => {
+                if !self.is_valid_pos(at) {
+                    return Err(UndoError::OutsideVisible);
+                }
+                let valid: Vec<(MarkerId, isize)> = marker_adjusts
+                    .iter()
+                    .copied()
+                    .filter(|&(marker, _)| self.marker(marker) == Some(at))
+                    .collect();
+                self.insert(at, &text).map_err(|_| UndoError::ReadOnly)?;
+                self.set_point(if point_at_end { at + text.len() } else { at });
+                for (marker, adjustment) in valid {
+                    if let Some(pos) = self.marker(marker) {
+                        let target =
+                            (pos as isize - adjustment).clamp(0, self.len() as isize) as usize;
+                        if self.is_valid_pos(target) {
+                            self.set_marker(marker, target);
+                        }
+                    }
+                }
+            }
+            UndoEntry::MarkerAdjust { marker, adjustment } => {
+                if let Some(pos) = self.marker(marker) {
+                    let target = (pos as isize - adjustment).clamp(0, self.len() as isize) as usize;
+                    if self.is_valid_pos(target) {
+                        self.set_marker(marker, target);
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
     /// Emacs's `primitive-undo`: undoes `n` groups from the list of length
     /// `len`, returning the length of what remains.
     fn primitive_undo(&mut self, n: usize, mut len: u64) -> Result<u64, UndoError> {
@@ -388,109 +621,144 @@ impl Text {
                     .cloned()
                     .expect("undo entry in range");
                 len -= 1;
-                match entry {
-                    UndoEntry::Boundary => break,
-                    UndoEntry::PointBefore(p) => self.set_point(p.min(self.len())),
-                    UndoEntry::FirstChange { save_generation } => {
-                        if save_generation == self.save_generation() {
-                            self.force_unmodified();
-                        }
-                    }
-                    UndoEntry::Insert { start, end } => {
-                        if end > self.len()
-                            || start > end
-                            || !self.is_valid_pos(start)
-                            || !self.is_valid_pos(end)
-                        {
-                            return Err(UndoError::OutsideVisible);
-                        }
-                        self.set_point(start);
-                        self.delete(start..end).map_err(|_| UndoError::ReadOnly)?;
-                    }
-                    UndoEntry::Delete {
-                        text,
-                        at,
-                        point_at_end,
-                    } => {
-                        if !self.is_valid_pos(at) {
-                            return Err(UndoError::OutsideVisible);
-                        }
-                        let mut valid = Vec::new();
-                        while len > self.undo.base
-                            && let Some(UndoEntry::MarkerAdjust { marker, adjustment }) =
-                                self.undo.get(len - 1).cloned()
-                        {
-                            len -= 1;
-                            if self.marker(marker) == Some(at) {
-                                valid.push((marker, adjustment));
-                            }
-                        }
-                        self.insert(at, &text).map_err(|_| UndoError::ReadOnly)?;
-                        self.set_point(if point_at_end { at + text.len() } else { at });
-                        for (marker, adjustment) in valid {
-                            if let Some(pos) = self.marker(marker) {
-                                let target = (pos as isize - adjustment)
-                                    .clamp(0, self.len() as isize)
-                                    as usize;
-                                if self.is_valid_pos(target) {
-                                    self.set_marker(marker, target);
-                                }
-                            }
-                        }
-                    }
-                    UndoEntry::MarkerAdjust { marker, adjustment } => {
-                        if let Some(pos) = self.marker(marker) {
-                            let target =
-                                (pos as isize - adjustment).clamp(0, self.len() as isize) as usize;
-                            if self.is_valid_pos(target) {
-                                self.set_marker(marker, target);
-                            }
-                        }
+                if entry == UndoEntry::Boundary {
+                    break;
+                }
+                let mut adjusts = Vec::new();
+                if matches!(entry, UndoEntry::Delete { .. }) {
+                    while len > self.undo.base
+                        && let Some(UndoEntry::MarkerAdjust { marker, adjustment }) =
+                            self.undo.get(len - 1).cloned()
+                    {
+                        len -= 1;
+                        adjusts.push((marker, adjustment));
                     }
                 }
+                self.apply_undo_entry(entry, &adjusts)?;
             }
         }
         Ok(len)
     }
 
-    /// Emacs's `undo-more`.
-    fn undo_more(&mut self, n: usize) -> Result<(), UndoError> {
-        let Pending::At(len) = self.undo.pending else {
-            return Err(UndoError::NoFurtherUndo);
-        };
-        let rest = self.primitive_undo(n, len);
-        // Like Emacs, a failure part-way leaves the list where it stopped.
-        let rest = rest?;
-        self.undo.pending = if rest <= self.undo.base {
-            Pending::Exhausted
-        } else {
-            Pending::At(rest)
-        };
+    /// Runs `primitive-undo` against an owned selective undo list, popping
+    /// applied entries from the back.
+    fn primitive_undo_selective(
+        &mut self,
+        n: usize,
+        list: &mut Vec<UndoEntry>,
+    ) -> Result<(), UndoError> {
+        for _ in 0..n {
+            while let Some(entry) = list.pop() {
+                if entry == UndoEntry::Boundary {
+                    break;
+                }
+                let mut adjusts = Vec::new();
+                if matches!(entry, UndoEntry::Delete { .. }) {
+                    while let Some(UndoEntry::MarkerAdjust { marker, adjustment }) = list.last() {
+                        adjusts.push((*marker, *adjustment));
+                        list.pop();
+                    }
+                }
+                self.apply_undo_entry(entry, &adjusts)?;
+            }
+        }
         Ok(())
     }
 
+    /// Emacs's `undo-more`.
+    fn undo_more(&mut self, n: usize) -> Result<(), UndoError> {
+        let exhausted_err = if self.undo.in_region {
+            UndoError::NoFurtherUndoInRegion
+        } else {
+            UndoError::NoFurtherUndo
+        };
+        match std::mem::replace(&mut self.undo.pending, Pending::Exhausted) {
+            Pending::At(len) => {
+                let rest = self.primitive_undo(n, len);
+                // Like Emacs, a failure part-way leaves the list where it stopped.
+                let rest = match rest {
+                    Ok(r) => r,
+                    Err(e) => {
+                        self.undo.pending = Pending::At(len);
+                        return Err(e);
+                    }
+                };
+                self.undo.pending = if rest <= self.undo.base {
+                    Pending::Exhausted
+                } else {
+                    Pending::At(rest)
+                };
+                Ok(())
+            }
+            Pending::Selective(mut list) => {
+                let res = self.primitive_undo_selective(n, &mut list);
+                self.undo.pending = if list.is_empty() {
+                    Pending::SelectiveExhausted
+                } else {
+                    Pending::Selective(list)
+                };
+                res
+            }
+            Pending::Exhausted => {
+                self.undo.pending = Pending::Exhausted;
+                Err(exhausted_err)
+            }
+            Pending::SelectiveExhausted => {
+                self.undo.pending = Pending::SelectiveExhausted;
+                Err(UndoError::NoFurtherUndoInRegion)
+            }
+        }
+    }
+
     /// The `undo` command (`C-/`, `C-_`, `C-x u`). `continuing` is true if
-    /// the previous command was `undo`. Undoes `n` more groups.
-    pub fn undo(&mut self, continuing: bool, n: usize) -> Result<UndoOutcome, UndoFailure> {
+    /// the previous command was `undo`. Undoes `n` more groups. When
+    /// `region` is `Some` and a new sequence starts, undoes in that region
+    /// (Emacs's `undo-in-region`).
+    pub fn undo(
+        &mut self,
+        continuing: bool,
+        n: usize,
+        region: Option<Range<usize>>,
+    ) -> Result<UndoOutcome, UndoFailure> {
         let fail = |error, chained| UndoFailure { error, chained };
         if self.is_read_only() {
             return Err(fail(UndoError::ReadOnly, false));
         }
-        let continuing = continuing
-            && (self.undo.pending == Pending::Exhausted
-                || self.undo.last_change_was_undo(self.undo.len()).is_some());
+        let continuing = continuing && self.undo_can_continue();
         if !continuing {
             if !self.undo.enabled {
                 return Err(fail(UndoError::NoUndoInformation, false));
             }
-            self.undo.pending = Pending::At(self.undo.len());
-            // Get rid of the initial boundary.
-            self.undo_more(1).map_err(|e| fail(e, false))?;
+            match region {
+                Some(range) => {
+                    self.undo.in_region = true;
+                    if range.is_empty() {
+                        // Emacs's `undo-start` uses the full list when
+                        // beg == end, while keeping `undo-in-region` true.
+                        self.undo.pending = Pending::At(self.undo.len());
+                        self.undo_more(1).map_err(|e| fail(e, false))?;
+                    } else {
+                        let selective = self.make_selective_list(range.start, range.end);
+                        if selective.is_empty() {
+                            self.undo.pending = Pending::SelectiveExhausted;
+                            return Err(fail(UndoError::NoFurtherUndoInRegion, false));
+                        }
+                        self.undo.pending = Pending::Selective(selective);
+                    }
+                }
+                None => {
+                    self.undo.in_region = false;
+                    self.undo.pending = Pending::At(self.undo.len());
+                    // Get rid of the initial boundary.
+                    self.undo_more(1).map_err(|e| fail(e, false))?;
+                }
+            }
         }
-        let redo = match self.undo.pending {
-            Pending::At(p) => self.undo.equiv.contains_key(&p),
-            Pending::Exhausted => false,
-        };
+        let redo = !self.undo.in_region
+            && match self.undo.pending {
+                Pending::At(p) => self.undo.equiv.contains_key(&p),
+                Pending::Exhausted | Pending::Selective(_) | Pending::SelectiveExhausted => false,
+            };
         self.undo_more(n).map_err(|e| fail(e, true))?;
 
         // Don't give the undo's own changes a point record: undoing them
@@ -498,18 +766,25 @@ impl Text {
         self.strip_point_records_in_head_group();
 
         let key = self.undo.len_without_head_boundaries(self.undo.len());
-        let value = if Pending::At(key) == self.undo.pending {
+        let value = if self.undo.in_region {
+            Equiv::InRegion
+        } else if Pending::At(key) == self.undo.pending {
             self.undo.equiv.get(&key).copied().unwrap_or(Equiv::Empty)
         } else {
             match self.undo.pending {
                 Pending::At(p) => Equiv::At(p),
-                Pending::Exhausted => Equiv::Exhausted,
+                Pending::Exhausted | Pending::Selective(_) | Pending::SelectiveExhausted => {
+                    Equiv::Exhausted
+                }
             }
         };
         if key > self.undo.base {
             self.undo.equiv.insert(key, value);
         }
-        Ok(UndoOutcome { redo })
+        Ok(UndoOutcome {
+            redo,
+            in_region: self.undo.in_region,
+        })
     }
 
     fn strip_point_records_in_head_group(&mut self) {
@@ -534,23 +809,29 @@ impl Text {
     }
 
     /// The `undo-redo` command (`C-?`, `C-M-_`): undoes the last `n` undos.
-    pub fn undo_redo(&mut self, n: usize) -> Result<(), UndoError> {
+    pub fn undo_redo(&mut self, n: usize) -> Result<UndoOutcome, UndoError> {
         if self.is_read_only() {
             return Err(UndoError::ReadOnly);
         }
-        if self.undo.last_change_was_undo(self.undo.len()).is_none() {
+        let Some(eq) = self.undo.last_change_was_undo(self.undo.len()) else {
             return Err(UndoError::NoUndoneChanges);
-        }
+        };
+        let in_region = eq == Equiv::InRegion;
         let ul = self.undo.len_without_head_boundaries(self.undo.len());
         let new_ul = self.primitive_undo(n.max(1), ul)?;
-        let new_pending = match self.undo.last_change_was_undo(new_ul) {
-            Some(Equiv::At(p)) => Pending::At(p),
-            Some(Equiv::Exhausted | Equiv::Empty) => Pending::Exhausted,
-            None => Pending::At(self.undo.base),
+        let (new_pending, next_in_region) = match self.undo.last_change_was_undo(new_ul) {
+            Some(Equiv::At(p)) => (Pending::At(p), false),
+            Some(Equiv::Exhausted | Equiv::Empty) => (Pending::Exhausted, false),
+            Some(Equiv::InRegion) => (Pending::SelectiveExhausted, true),
+            None => (Pending::At(self.undo.base), false),
         };
         self.undo.truncate(new_ul);
         self.undo.pending = new_pending;
-        Ok(())
+        self.undo.in_region = next_in_region;
+        Ok(UndoOutcome {
+            redo: true,
+            in_region,
+        })
     }
 }
 
@@ -580,25 +861,40 @@ mod tests {
         });
         assert_eq!(s(&t), "ab");
         command(&mut t, |t| {
-            assert_eq!(t.undo(false, 1), Ok(UndoOutcome { redo: false }));
+            assert_eq!(
+                t.undo(false, 1, None),
+                Ok(UndoOutcome {
+                    redo: false,
+                    in_region: false,
+                })
+            );
         });
         assert_eq!(s(&t), "a");
         command(&mut t, |t| {
-            t.undo(true, 1).unwrap();
+            t.undo(true, 1, None).unwrap();
         });
         assert_eq!(s(&t), "");
         assert!(!t.is_modified());
         command(&mut t, |t| {
-            assert_eq!(t.undo(true, 1).unwrap_err().error, UndoError::NoFurtherUndo);
+            assert_eq!(
+                t.undo(true, 1, None).unwrap_err().error,
+                UndoError::NoFurtherUndo
+            );
         });
         // Break the chain with a motion command, then undo the undos.
         command(&mut t, |t| t.set_point(0));
         command(&mut t, |t| {
-            assert_eq!(t.undo(false, 1), Ok(UndoOutcome { redo: true }));
+            assert_eq!(
+                t.undo(false, 1, None),
+                Ok(UndoOutcome {
+                    redo: true,
+                    in_region: false,
+                })
+            );
         });
         assert_eq!(s(&t), "a");
         command(&mut t, |t| {
-            t.undo(true, 1).unwrap();
+            t.undo(true, 1, None).unwrap();
         });
         assert_eq!(s(&t), "ab");
     }
@@ -613,15 +909,25 @@ mod tests {
             t.insert_at_point("b").unwrap();
         });
         command(&mut t, |t| {
-            t.undo(false, 1).unwrap();
+            t.undo(false, 1, None).unwrap();
         });
         command(&mut t, |t| {
-            t.undo(true, 1).unwrap();
+            t.undo(true, 1, None).unwrap();
         });
         assert_eq!(s(&t), "");
-        command(&mut t, |t| t.undo_redo(1).unwrap());
+        command(&mut t, |t| {
+            assert_eq!(
+                t.undo_redo(1),
+                Ok(UndoOutcome {
+                    redo: true,
+                    in_region: false,
+                })
+            );
+        });
         assert_eq!(s(&t), "a");
-        command(&mut t, |t| t.undo_redo(1).unwrap());
+        command(&mut t, |t| {
+            t.undo_redo(1).unwrap();
+        });
         assert_eq!(s(&t), "ab");
         command(&mut t, |t| {
             assert_eq!(t.undo_redo(1), Err(UndoError::NoUndoneChanges));
@@ -637,7 +943,7 @@ mod tests {
         });
         command(&mut t, |t| t.set_point(0));
         command(&mut t, |t| {
-            t.undo(false, 1).unwrap();
+            t.undo(false, 1, None).unwrap();
         });
         assert_eq!(s(&t), "hello");
         assert_eq!(t.point(), 5);
@@ -651,7 +957,7 @@ mod tests {
             t.insert(0, "X").unwrap();
         });
         command(&mut t, |t| {
-            t.undo(false, 1).unwrap();
+            t.undo(false, 1, None).unwrap();
         });
         assert_eq!(s(&t), "abc def");
         assert_eq!(t.point(), 7);
@@ -680,7 +986,7 @@ mod tests {
         });
         assert_eq!(t.marker(m), Some(1));
         command(&mut t, |t| {
-            t.undo(false, 1).unwrap();
+            t.undo(false, 1, None).unwrap();
         });
         assert_eq!(t.marker(m), Some(3));
     }
@@ -698,16 +1004,176 @@ mod tests {
         let size: usize = t.undo_entries().map(UndoEntry::size).sum();
         assert!(size < 2000, "size {size}");
         command(&mut t, |t| {
-            t.undo(false, 1).unwrap();
+            t.undo(false, 1, None).unwrap();
         });
         // Undoing past the trimmed history stops quietly, like Emacs; the
         // next undo reports the end.
         command(&mut t, |t| {
-            t.undo(true, 100).unwrap();
+            t.undo(true, 100, None).unwrap();
         });
         assert!(!t.to_string_lossless().is_empty());
         command(&mut t, |t| {
-            assert_eq!(t.undo(true, 1).unwrap_err().error, UndoError::NoFurtherUndo);
+            assert_eq!(
+                t.undo(true, 1, None).unwrap_err().error,
+                UndoError::NoFurtherUndo
+            );
         });
+    }
+
+    #[test]
+    fn undo_in_region_shifted_and_chained() {
+        let mut t = Text::from_str("aaabbbccc");
+        t.set_point(6);
+        command(&mut t, |t| {
+            t.insert_at_point("1").unwrap();
+        });
+        t.set_point(0);
+        command(&mut t, |t| {
+            t.delete(0..2).unwrap();
+        });
+        t.set_point(5);
+        command(&mut t, |t| {
+            t.insert_at_point("2").unwrap();
+        });
+        t.set_point(0);
+        command(&mut t, |t| {
+            t.insert_at_point("ZZZZ").unwrap();
+        });
+        assert_eq!(s(&t), "ZZZZabbb12ccc");
+
+        // Region covering "12ccc" (8..13) undoes "2", then "1", then stops.
+        command(&mut t, |t| {
+            assert_eq!(
+                t.undo(false, 1, Some(8..13)),
+                Ok(UndoOutcome {
+                    redo: false,
+                    in_region: true,
+                })
+            );
+        });
+        assert_eq!(s(&t), "ZZZZabbb1ccc");
+        assert!(t.is_modified());
+        command(&mut t, |t| {
+            t.undo(true, 1, None).unwrap();
+        });
+        assert_eq!(s(&t), "ZZZZabbbccc");
+        command(&mut t, |t| {
+            let err = t.undo(true, 1, None).unwrap_err();
+            assert_eq!(err.error, UndoError::NoFurtherUndoInRegion);
+            assert!(err.chained);
+        });
+    }
+
+    #[test]
+    fn undo_in_region_modified_flag_and_first_change() {
+        // When the only edit is inside the region, undoing clears modified.
+        let mut t = Text::from_str("aaa\nbbb\n");
+        t.set_point(0);
+        command(&mut t, |t| {
+            t.insert_at_point("1").unwrap();
+        });
+        command(&mut t, |t| {
+            t.undo(false, 1, Some(0..4)).unwrap();
+        });
+        assert_eq!(s(&t), "aaa\nbbb\n");
+        assert!(!t.is_modified());
+
+        // When an edit outside the region exists, undoing inside stays modified.
+        let mut t = Text::from_str("aaa\nbbb\n");
+        t.set_point(0);
+        command(&mut t, |t| {
+            t.insert_at_point("1").unwrap();
+        });
+        t.set_point(5);
+        command(&mut t, |t| {
+            t.insert_at_point("X").unwrap();
+        });
+        command(&mut t, |t| {
+            t.undo(false, 1, Some(0..4)).unwrap();
+        });
+        assert_eq!(s(&t), "aaa\nXbbb\n");
+        assert!(t.is_modified());
+    }
+
+    #[test]
+    fn undo_in_region_marker_restore_and_undo_redo() {
+        let mut t = Text::from_str("abcdef\n");
+        let m = t.add_marker(3, Insertion::StayBefore);
+        t.set_point(2);
+        command(&mut t, |t| {
+            t.delete(2..5).unwrap();
+        });
+        assert_eq!(t.marker(m), Some(2));
+        // Point starts at 2 (inside the region) before jumping to 0 to insert
+        // "ZZ", so this group records PointBefore(2) which shifts to 4.
+        command(&mut t, |t| {
+            t.insert(0, "ZZ").unwrap();
+        });
+        assert_eq!(s(&t), "ZZabf\n");
+        assert_eq!(t.marker(m), Some(4));
+
+        // Region "abf" (3..6): step 1 restores shifted PointBefore(4); step 2
+        // restores "cde" and marker m (now at 5).
+        command(&mut t, |t| {
+            t.undo(false, 1, Some(3..6)).unwrap();
+        });
+        assert_eq!(t.point(), 4);
+        command(&mut t, |t| {
+            t.undo(true, 1, None).unwrap();
+        });
+        assert_eq!(s(&t), "ZZabcdef\n");
+        assert_eq!(t.marker(m), Some(5));
+
+        // `undo-redo` redoes the region undo and reports `in_region: true`.
+        command(&mut t, |t| {
+            assert_eq!(
+                t.undo_redo(1),
+                Ok(UndoOutcome {
+                    redo: true,
+                    in_region: true,
+                })
+            );
+        });
+        assert_eq!(s(&t), "ZZabf\n");
+    }
+
+    #[test]
+    fn undo_in_region_crossing_and_empty_region() {
+        // Insert partially overlapping region is skipped, earlier edit inside is undone.
+        let mut t = Text::from_str("abcdef");
+        t.set_point(3);
+        command(&mut t, |t| {
+            t.insert_at_point("X").unwrap();
+        });
+        t.set_point(1);
+        command(&mut t, |t| {
+            t.insert_at_point("123").unwrap();
+        });
+        assert_eq!(s(&t), "a123bcXdef");
+        command(&mut t, |t| {
+            t.undo(false, 1, Some(2..10)).unwrap();
+        });
+        assert_eq!(s(&t), "a123bcdef");
+
+        // Empty region (`start == end`) uses the whole undo list while staying in_region.
+        let mut t = Text::from_str("aaa\nbbb\n");
+        t.set_point(0);
+        command(&mut t, |t| {
+            t.insert_at_point("1").unwrap();
+        });
+        t.set_point(5);
+        command(&mut t, |t| {
+            t.insert_at_point("2").unwrap();
+        });
+        command(&mut t, |t| {
+            assert_eq!(
+                t.undo(false, 1, Some(0..0)),
+                Ok(UndoOutcome {
+                    redo: false,
+                    in_region: true,
+                })
+            );
+        });
+        assert_eq!(s(&t), "1aaa\nbbb\n");
     }
 }
