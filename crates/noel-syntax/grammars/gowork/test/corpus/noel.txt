@@ -1,0 +1,74 @@
+==================
+No newline at the end of the file
+==================
+
+go 1.24
+
+use .
+---
+
+(source_file
+  (go_directive
+    (go_version))
+  (use_directive
+    (use_spec
+      (file_path))))
+
+==================
+Empty blocks
+==================
+
+use ()
+
+replace (
+)
+
+---
+
+(source_file
+  (use_directive)
+  (replace_directive))
+
+==================
+Quoted and absolute paths
+==================
+
+use (
+	.
+	"./my mod"
+	/abs/path
+	./app/ // trailing slash
+)
+
+replace (
+	//comment1
+	example.com/a => "/local path"
+	// comment2
+	example.com/b v1.0.0 => /abs/fork
+)
+
+---
+
+(source_file
+  (use_directive
+    (use_spec
+      (file_path))
+    (use_spec
+      (file_path
+        (interpreted_string_literal)))
+    (use_spec
+      (file_path))
+    (use_spec
+      (file_path)
+      (comment)))
+  (replace_directive
+    (comment)
+    (replace_spec
+      (module_path)
+      (file_path
+        (interpreted_string_literal)))
+    (comment)
+    (replace_spec
+      (module_path)
+      (version)
+      (file_path))))

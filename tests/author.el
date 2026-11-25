@@ -69,6 +69,7 @@ show, so that warning is inhibited while loading."
     ("\\(?:/CMakeLists\\.txt\\|\\.cmake\\)\\'" . cmake-ts-mode)
     ("\\.proto\\'" . protobuf-ts-mode)
     ("/go\\.mod\\'" . go-mod-ts-mode)
+    ("/go\\.work\\'" . go-work-ts-mode)
     ("\\.\\(ba\\)?sh\\'" . bash-ts-mode)
     ("\\.toml\\'" . toml-ts-mode)
     ("\\.ya?ml\\'" . yaml-ts-mode)

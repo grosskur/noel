@@ -55,6 +55,7 @@ pub fn uses_tree(lang: Option<Lang>) -> bool {
                 | Lang::Diff
                 | Lang::Hcl
                 | Lang::GoMod
+                | Lang::GoWork
                 | Lang::Just
                 | Lang::TextProto
                 | Lang::Query

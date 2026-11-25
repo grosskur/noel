@@ -51,6 +51,7 @@
     ("rust" "a.rs" rust-ts-mode-indent-offset)
     ("dockerfile" "Dockerfile" nil)
     ("gomod" "go.mod" go-ts-indent-offset)
+    ("gowork" "go.work" go-ts-indent-offset)
     ("just" "justfile" nil)
     ("textproto" "a.textproto" nil)
     ("query" "queries/a.scm" nil)

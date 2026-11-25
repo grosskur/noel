@@ -1,0 +1,9 @@
+# RET in a go.work block indents by go-ts-indent-offset, 8, in tabs
+--- file go.work
+go 1.24
+
+use (<point>
+)
+--- mode go-work-ts-mode
+--- keys
+RET . / a p p RET )

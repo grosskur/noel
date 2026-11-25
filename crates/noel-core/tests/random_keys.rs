@@ -117,6 +117,10 @@ const FILES: &[(&str, &str)] = &[
         "# c\n#[[ b\n]]\nproject(p)\nif(A AND (B OR C))\n  set(S a.c \"b ${X}\\n(\" [[r )]] -D${Y})\nelse()\n  \
          foreach(f IN LISTS S)\n  endforeach()\nendif()\nfunction(f a)\n  g(\n    ${a}\n  )\nendfunction()\n",
     ),
+    (
+        "go.work",
+        "// c\ngo 1.24\n\ntoolchain go1.24.1\n\nuse (\n\t.\n\t\"./a b\"\n)\n\nreplace example.com/a => ../a\n",
+    ),
     ("empty.txt", ""),
 ];
 

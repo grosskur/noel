@@ -1,0 +1,21 @@
+{
+  "buffer": "go.work",
+  "text": " ./a/b\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "foo_bar $baz qux%1"
+  ],
+  "message": null,
+  "buffers": [
+    "go.work",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "go.work": "foo_bar $baz qux%1 ./a/b\n"
+  },
+  "minibuffer": null
+}

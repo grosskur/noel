@@ -1,0 +1,11 @@
+==================
+Toolchain directive
+==================
+
+toolchain go1.24.1
+
+---
+
+(source_file
+  (toolchain_directive
+    name: (toolchain_name)))

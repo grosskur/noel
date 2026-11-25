@@ -114,6 +114,18 @@ go 1.22
 require golang.org/x/sync v0.7.0
 ```
 
+```gowork
+// Workspace for local development.
+go 1.22
+
+use (
+	./queue
+	./worker
+)
+
+replace golang.org/x/sync v0.7.0 => ../sync
+```
+
 ```java
 /** Runs jobs until stopped. */
 final class Worker implements Runnable {

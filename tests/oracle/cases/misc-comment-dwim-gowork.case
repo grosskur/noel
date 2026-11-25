@@ -1,0 +1,6 @@
+# M-; on a go.work line starts a // comment at comment-column
+--- file go.work
+go 1.24<point>
+--- mode go-work-ts-mode
+--- keys
+M-; x

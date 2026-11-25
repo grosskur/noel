@@ -1,0 +1,19 @@
+{
+  "buffer": "go.work",
+  "text": "go 1.24\n\nuse (\n\t.\n\t./api\n)\n\nreplace (\n\texample.com/a => ../a\n\texample.com/b v1.0.0 => example.com/c v1.2.3\n)\n",
+  "point": 1,
+  "mark": 110,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "go.work",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "go.work": "go 1.24\n\nuse (\n.\n  ./api\n    )\n\nreplace (\nexample.com/a => ../a\n   example.com/b v1.0.0 => example.com/c v1.2.3\n  )\n"
+  },
+  "minibuffer": null
+}

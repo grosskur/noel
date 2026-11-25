@@ -153,6 +153,7 @@ pub fn embedded_query(lang: Lang) -> &'static str {
         Lang::Diff => q!("diff"),
         Lang::Dockerfile => q!("dockerfile"),
         Lang::GoMod => q!("gomod"),
+        Lang::GoWork => q!("gowork"),
         Lang::Just => q!("just"),
         Lang::TextProto => q!("textproto"),
         Lang::Query => q!("query"),

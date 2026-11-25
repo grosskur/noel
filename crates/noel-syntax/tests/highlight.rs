@@ -22,6 +22,7 @@ const SAMPLES: &[(&str, Lang)] = &[
     ("shapes.c", Lang::C),
     ("Inventory.java", Lang::Java),
     ("CMakeLists.txt", Lang::Cmake),
+    ("go.work", Lang::GoWork),
     ("points.py", Lang::Python),
     ("ring.rs", Lang::Rust),
     ("deploy.yaml", Lang::Yaml),
@@ -46,6 +47,7 @@ const FLOORS: &[(&str, f64)] = &[
     ("shapes.c", 100.0),
     ("Inventory.java", 100.0),
     ("CMakeLists.txt", 100.0),
+    ("go.work", 100.0),
     ("points.py", 100.0),
     ("ring.rs", 100.0),
     ("deploy.yaml", 100.0),
@@ -387,6 +389,7 @@ snapshot!(starlark, "BUILD.bazel", Lang::Starlark);
 // compare with.
 snapshot!(dockerfile, "Dockerfile", Lang::Dockerfile);
 snapshot!(gomod, "go.mod", Lang::GoMod);
+snapshot!(gowork, "go.work", Lang::GoWork);
 snapshot!(just, "justfile", Lang::Just);
 snapshot!(textproto, "fleet.textproto", Lang::TextProto);
 snapshot!(query, "captures.scm", Lang::Query);

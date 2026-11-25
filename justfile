@@ -381,6 +381,7 @@ _emacs-grammars: _tree-sitter-cli
     done
     build toml "$(crate_dir tree-sitter-toml-ng)/src"
     build gomod crates/noel-syntax/grammars/gomod/src
+    build gowork crates/noel-syntax/grammars/gowork/src
     build dockerfile crates/noel-syntax/grammars/dockerfile/src
     md=$(crate_dir tree-sitter-md)
     build markdown "$md/tree-sitter-markdown/src"

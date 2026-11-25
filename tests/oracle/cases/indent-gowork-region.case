@@ -1,0 +1,16 @@
+# indent-region indents use and replace blocks in go.work with tabs
+--- file go.work
+<point>go 1.24
+
+use (
+.
+  ./api
+    )
+
+replace (
+example.com/a => ../a
+   example.com/b v1.0.0 => example.com/c v1.2.3
+  )
+--- mode go-work-ts-mode
+--- keys
+C-x h C-M-\

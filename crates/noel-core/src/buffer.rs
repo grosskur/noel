@@ -133,7 +133,7 @@ impl Mode {
                 // go-dot-mod-mode, and Emacs's dockerfile-ts-mode and the
                 // just modes, which the author's Emacs doesn't have, as it
                 // has none for Protocol Buffers' text format.
-                GoMod | Dockerfile | Just | TextProto => "$%",
+                GoMod | GoWork | Dockerfile | Just | TextProto => "$%",
                 Make | Cmake => "%",
                 // markdown-ts-mode's syntax table is text mode's.
                 Markdown => "$%'",
@@ -206,6 +206,7 @@ fn lang_mode_command(l: noel_syntax::Lang) -> &'static str {
         Diff => "diff-mode",
         Dockerfile => "dockerfile-ts-mode",
         GoMod => "go-mod-ts-mode",
+        GoWork => "go-work-ts-mode",
         Just => "just-mode",
         TextProto => "textproto-mode",
         Query => "ts-query-mode",

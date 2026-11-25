@@ -1,0 +1,17 @@
+// Copyright 2026 The Authors.
+go 1.24.0
+
+toolchain go1.24.1
+
+godebug default=go1.21
+
+use (
+	.
+	./api
+	"./my mod" // local module
+)
+
+replace (
+	example.com/legacy => ../legacy
+	golang.org/x/sync v0.10.0 => example.com/fork/sync v0.10.1
+)

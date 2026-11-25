@@ -1112,6 +1112,7 @@ against tree-sitter 0.27 (§A).
 |---|---|---|---|---|---|
 | Go | `*.go` | `tree-sitter-go` 0.25.0 | noel's own | rules, tabs, 8 | none |
 | Go module | `go.mod` | vendored `gomod` | noel's own | generic, tabs | none |
+| Go workspace | `go.work` | vendored `gowork` | noel's own | generic, tabs | none |
 | TypeScript | `*.ts` | `tree-sitter-typescript` 0.23.2 (`LANGUAGE_TYPESCRIPT`) | noel's own: ECMAScript's, then TypeScript's | rules, 2 | none built in |
 | TSX | `*.tsx` | same (`LANGUAGE_TSX`) | noel's own: ECMAScript's, TypeScript's, then JSX's | same | same |
 | Rust | `*.rs` | `tree-sitter-rust` 0.24.2 | noel's own | rules, 4 | none (optional `rustfmt`) |
@@ -1149,6 +1150,11 @@ Notes:
   - `gomod`: `tree-sitter-gomod` 1.0.1 depends on tree-sitter 0.20. noel
     adds `godebug`, ends the last line at the end of the file, and parses
     empty blocks (`require ()`), checked against `go mod edit -json`.
+  - `gowork`: upstream (`omertuc/tree-sitter-go-work`) has no crate on
+    crates.io and predates `toolchain` and `godebug`. noel adds both,
+    ends the last line at the end of the file, and parses empty blocks
+    (`use ()`, `replace ()`) and quoted paths, checked against
+    `go work edit -json`.
   - `dockerfile`: `tree-sitter-dockerfile` 0.2.0 is built for tree-sitter
     0.20. noel splits instructions as BuildKit's parser does (trailing
     spaces, indented instructions, the end of the file, blank lines after
@@ -1226,7 +1232,7 @@ Notes:
      shell script);
   3. file-name patterns, last match wins, as in `auto-mode-alist`.
 - **Mode names** in the mode line are those of the author's Emacs modes,
-  the tree-sitter ones among them (`Go`, `Go Mod`, `Rust`, `TypeScript`,
+  the tree-sitter ones among them (`Go`, `Go Mod`, `Go Work`, `Rust`, `TypeScript`,
   `TypeScript[TSX]`, `JavaScript`, `JSON`, `YAML`, `TOML`, `Bash`, `C/*`,
   `Java`, `CMake`, `Protocol-Buffers`, `Bazel`) and, for tier 2, of Emacs's
   built-in ones (`GNUmakefile`, `Python`). Tier 3's are `Dockerfile`, as
@@ -1318,7 +1324,7 @@ Initial table, aiming to look like the author's current Emacs:
 | `error` (ERROR nodes) | none (no squiggles in v1) |
 
 **Languages whose Emacs mode is a tree-sitter one** (JSON, Rust, Go,
-TypeScript, TSX, JavaScript, YAML, TOML, shell, go.mod, Protobuf, C, Java,
+TypeScript, TSX, JavaScript, YAML, TOML, shell, go.mod, go.work, Protobuf, C, Java,
 CMake and Python, and Markdown below) have a query of noel's own, written against the
 grammar's node types to give the faces the oracle shows, and their
 captures name a rank and a face, `@r1.font-lock-keyword-face`, rather
@@ -2353,7 +2359,7 @@ for one.
 
 | Language | Servers, in order |
 |---|---|
-| Go, Go module | `gopls` |
+| Go, Go module, Go workspace | `gopls` |
 | Rust | `rust-analyzer` |
 | TypeScript, TSX, JavaScript | `typescript-language-server --stdio`, one server for the three (eglot lists `rass ts` first, which is looked up as one program name and never found) |
 | Python | `rass python`, `pylsp`, `pyls`, `basedpyright-langserver --stdio`, `pyright-langserver --stdio`, `pyrefly lsp`, `ty server`, `jedi-language-server`, `ruff server`, `ruff-lsp` |

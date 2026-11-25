@@ -1,0 +1,6 @@
+# M-d in go.work: $ and % are word characters, _ and / end a word
+--- file go.work
+<point>foo_bar $baz qux%1 ./a/b
+--- mode go-work-ts-mode
+--- keys
+M-d M-d M-d M-d

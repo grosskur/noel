@@ -1,0 +1,35 @@
+{
+  "grammars": [
+    {
+      "name": "gowork",
+      "camelcase": "Gowork",
+      "scope": "source.gowork",
+      "path": ".",
+      "file-types": [
+        "go.work"
+      ]
+    }
+  ],
+  "metadata": {
+    "version": "0.1.0",
+    "license": "MIT",
+    "description": "A tree-sitter grammar for go.work files",
+    "authors": [
+      {
+        "name": "Omer Tuchfeld",
+        "email": "omer@tuchfeld.dev"
+      }
+    ],
+    "links": {
+      "repository": "git+https://github.com/omertuc/tree-sitter-go-work.git"
+    }
+  },
+  "bindings": {
+    "c": true,
+    "go": true,
+    "node": true,
+    "python": true,
+    "rust": true,
+    "swift": true
+  }
+}

@@ -27,6 +27,7 @@ pub enum Lang {
     Diff,
     Dockerfile,
     GoMod,
+    GoWork,
     Just,
     TextProto,
     Query,
@@ -609,6 +610,27 @@ pub static LANGUAGES: &[Language] = &[
         defuns: &[],
     },
     Language {
+        lang: Lang::GoWork,
+        name: "gowork",
+        mode_name: "Go Work",
+        files: &["go.work"],
+        interpreters: &[],
+        cookies: &["go-work-ts", "go-work", "go-dot-work"],
+        grammar: vendored!(GOWORK),
+        comment_start: Some("// "),
+        comment_end: "",
+        indent: IndentStrategy::Generic,
+        indent_offset: 8,
+        tabs: Some(true),
+        // go-ts-indent-offset, and its treesit indentation reindents the
+        // line RET ends.
+        electric: "\n",
+        // go-work-ts-mode inherits prog-mode's syntax table, where `/`
+        // stays a symbol constituent (unlike go-mod-ts-mode).
+        symbol_chars: "&*+-/<=>_|",
+        defuns: &[],
+    },
+    Language {
         lang: Lang::Just,
         name: "just",
         mode_name: "Just",
@@ -868,7 +890,13 @@ mod tests {
             assert_eq!(d(name, ""), Some(Lang::Dockerfile), "{name}");
         }
         assert_eq!(d("go.mod", ""), Some(Lang::GoMod));
+        assert_eq!(d("go.work", ""), Some(Lang::GoWork));
+        assert_eq!(d("go.work.sum", ""), None);
         assert_eq!(d("go.sum", ""), None);
+        assert_eq!(
+            d("notes", "// -*- mode: go-work-ts -*-"),
+            Some(Lang::GoWork)
+        );
         for name in ["justfile", "Justfile", ".justfile", "build.just"] {
             assert_eq!(d(name, ""), Some(Lang::Just), "{name}");
         }

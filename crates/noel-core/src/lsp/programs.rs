@@ -94,7 +94,7 @@ pub static ROWS: &[Row] = &[
         programs: &[&["clangd"], &["ccls"]],
     },
     Row {
-        langs: &[(Go, None), (GoMod, None)],
+        langs: &[(Go, None), (GoMod, None), (GoWork, None)],
         modes: &[
             "go-mode",
             "go-dot-mod-mode",
@@ -193,10 +193,12 @@ mod tests {
     #[test]
     fn rows_and_ids() {
         assert_eq!(row_for(Go), row_for(GoMod));
+        assert_eq!(row_for(Go), row_for(GoWork));
         assert_eq!(row_for(TypeScript), row_for(Tsx));
         assert_eq!(row_for(Sql), None);
         assert_eq!(language_id(Go, "go-ts-mode"), "go");
         assert_eq!(language_id(GoMod, "go-mod-ts-mode"), "go-mod");
+        assert_eq!(language_id(GoWork, "go-work-ts-mode"), "go-work");
         assert_eq!(language_id(Tsx, "tsx-ts-mode"), "typescriptreact");
         assert_eq!(language_id(Terraform, "terraform-mode"), "terraform");
         assert_eq!(language_id(Zig, "zig-ts-mode"), "zig");

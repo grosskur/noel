@@ -1,0 +1,19 @@
+{
+  "buffer": "go.work",
+  "text": "go 1.24\n\nuse (\n\t./app/cmd\n\t\"./my mod\"\n)\n\nreplace example.com/foo-bar => ../fork/bar\n",
+  "point": 69,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "go.work",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "go.work": "go 1.24\n\nuse (\n\t./app/cmd\n\t\"./my mod\"\n)\n\nreplace example.com/foo-bar => ../fork/bar\n"
+  },
+  "minibuffer": null
+}

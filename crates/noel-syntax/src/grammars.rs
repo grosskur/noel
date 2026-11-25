@@ -8,6 +8,7 @@ use tree_sitter_language::LanguageFn;
 unsafe extern "C" {
     fn tree_sitter_dockerfile() -> *const ();
     fn tree_sitter_gomod() -> *const ();
+    fn tree_sitter_gowork() -> *const ();
     fn tree_sitter_just() -> *const ();
     fn tree_sitter_sql() -> *const ();
     fn tree_sitter_textproto() -> *const ();
@@ -18,6 +19,9 @@ pub const DOCKERFILE: LanguageFn = unsafe { LanguageFn::from_raw(tree_sitter_doc
 
 /// `go.mod`, from camdencheek/tree-sitter-go-mod.
 pub const GOMOD: LanguageFn = unsafe { LanguageFn::from_raw(tree_sitter_gomod) };
+
+/// `go.work`, from omertuc/tree-sitter-go-work.
+pub const GOWORK: LanguageFn = unsafe { LanguageFn::from_raw(tree_sitter_gowork) };
 
 /// Justfiles, from casey/tree-sitter-just.
 pub const JUST: LanguageFn = unsafe { LanguageFn::from_raw(tree_sitter_just) };
@@ -37,6 +41,7 @@ mod tests {
         for (lang, src) in [
             (DOCKERFILE, "FROM alpine\nRUN echo hi\n"),
             (GOMOD, "module example.com/m\n\ngo 1.24\n"),
+            (GOWORK, "go 1.24\n\nuse .\n"),
             (JUST, "build:\n    cargo build\n"),
             (SQL, "SELECT a FROM t;\n"),
             (TEXTPROTO, "name: \"x\"\ninner { n: 1.5f }\n"),

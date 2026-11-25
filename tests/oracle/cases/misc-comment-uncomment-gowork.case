@@ -1,0 +1,11 @@
+# M-x uncomment-region in go.work strips //
+--- file go.work
+go 1.24
+
+use (
+	// ./a
+	// ./b
+)<eof>
+--- mode go-work-ts-mode
+--- keys
+C-n C-n C-n C-SPC C-n C-n M-x uncomment-region RET

@@ -1,0 +1,13 @@
+# C-M-f in go.work treats / as a symbol constituent (prog-mode syntax table)
+--- file go.work
+<point>go 1.24
+
+use (
+	./app/cmd
+	"./my mod"
+)
+
+replace example.com/foo-bar => ../fork/bar
+--- mode go-work-ts-mode
+--- keys
+C-M-f C-M-f C-M-f C-M-f C-M-f C-M-f C-M-f C-M-f

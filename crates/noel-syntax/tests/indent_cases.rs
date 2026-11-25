@@ -404,6 +404,12 @@ fn vendored_languages() {
     // go.mod: a block's lines are a level in, with a tab per level.
     col(Lang::GoMod, "module m\n\nrequire (\n@\n)\n", 8);
     col(Lang::GoMod, "require (\n\ta v1.0.0\n@)\n", 0);
+    // go.work: use, replace, and godebug blocks indent by one tab.
+    col(Lang::GoWork, "go 1.24\n\nuse (\n@\n)\n", 8);
+    col(Lang::GoWork, "use (\n\t./app\n@)\n", 0);
+    col(Lang::GoWork, "replace (\n@example.com/a => ../a\n)\n", 8);
+    col(Lang::GoWork, "godebug (\n@panicnil=1\n)\n", 8);
+    col(Lang::GoWork, "use (\n\t./app\n)\n@replace a => b\n", 0);
     // Dockerfiles: a continued line is a level in, and stays there.
     col(Lang::Dockerfile, "RUN a && \\\n@\n", 4);
     col(Lang::Dockerfile, "RUN a && \\\n    b && \\\n@\n", 4);
