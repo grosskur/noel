@@ -1,0 +1,9 @@
+# M-; on a continuation line of a multi-line C block comment does not append a new /* */
+--- file a.c
+/* <point>block comment */
+int add(int a, int b) {
+    return a + b;
+}
+--- mode c-ts-mode
+--- keys
+RET M-;

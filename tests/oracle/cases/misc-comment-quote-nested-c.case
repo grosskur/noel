@@ -1,0 +1,9 @@
+# C-x C-; over a C block comment quotes nested /* and */ delimiters
+--- file a.c
+/* block comment */
+int add(int a, int b) {
+    <point>return a + b;
+}
+--- mode c-ts-mode
+--- keys
+C-x h C-x C-;

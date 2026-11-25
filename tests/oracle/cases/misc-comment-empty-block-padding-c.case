@@ -1,0 +1,11 @@
+# Repeated M-; on an empty C block comment keeps point between the two spaces
+--- file a.c
+int add(int a, int b) {
+    <point>if (a > 0) {
+        return a + b;
+    }
+    return b;
+}
+--- mode c-ts-mode
+--- keys
+M-; C-M-d M-;

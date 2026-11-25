@@ -231,6 +231,17 @@ fn comment_search_forward(
                 }
                 end = p + c.len_utf8();
             }
+            // Don't swallow the space padding before a block comment ender
+            // (e.g. `/*  */` leaves point between the two spaces).
+            let end_tok = syn.end.trim();
+            if !end_tok.is_empty()
+                && syn.end.starts_with(' ')
+                && end > pos + st.len() + 1
+                && t.starts_with_at(end, end_tok)
+                && t.char_before(end) == Some(' ')
+            {
+                end -= 1;
+            }
             return Some((pos, end));
         }
         pos = t.next_char_pos(pos);
@@ -348,6 +359,17 @@ fn comment_indent(ed: &mut Editor) -> CmdResult {
     let bol = t.bol(pt);
     let eol = t.eol(pt);
     let found = comment_search_forward(ed.cur(), &syn, bol, eol);
+    if found.is_none()
+        && matches!(
+            ed.structure().literal_at(bol),
+            Some((noel_syntax::Context::Comment, _))
+        )
+    {
+        indent_according_to_mode(ed)?;
+        let e = ed.cur().text.eol(ed.point());
+        ed.set_point(e);
+        return Ok(());
+    }
     let comment_column = ed.get::<s::CommentColumn>().max(0) as usize;
     let (begpos, cpos) = match found {
         Some(f) => f,
@@ -503,8 +525,19 @@ fn comment_region(ed: &mut Editor, beg: usize, end: usize, arg: PrefixArg) -> Cm
     let t = &ed.cur().text;
     let first = t.line_of(beg);
     let last = t.line_of(end);
+    let first_bol = t.line_start(first);
+    let first_ind_end = crate::commands::motion::skip_whitespace(t, first_bol, t.eol(first_bol));
+    let has_before = ce.is_empty() && beg > first_ind_end;
+    let last_eol = t.eol(end);
+    let has_after = ce.is_empty() && !t.slice_string(end..last_eol).trim().is_empty();
+    let end_mark = ed
+        .cur_mut()
+        .text
+        .add_marker(end, noel_text::Insertion::StayBefore);
+    let t = &ed.cur().text;
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
     let min_indent = (first..=last)
+        .filter(|&l| !(l == first && has_before))
         .map(|l| t.line_start(l))
         .filter(|&b| !line_blank(t, b))
         .map(|b| current_indentation(t, b, tw))
@@ -515,6 +548,11 @@ fn comment_region(ed: &mut Editor, beg: usize, end: usize, arg: PrefixArg) -> Cm
     let empty_lines = ed.get::<s::CommentEmptyLines>();
     let result = (|| -> CmdResult {
         for l in first..=last {
+            if l == first && has_before {
+                ed.set_point(beg);
+                ed.insert(&cs)?;
+                continue;
+            }
             let b = ed.cur().text.line_start(l);
             if !empty_lines && line_blank(&ed.cur().text, b) {
                 continue;
@@ -537,15 +575,41 @@ fn comment_region(ed: &mut Editor, beg: usize, end: usize, arg: PrefixArg) -> Cm
             }
             ed.insert(&cs)?;
             if !ce.is_empty() {
+                let after_cs = ed.point();
+                let e = ed.cur().text.eol(after_cs);
+                // `comment-quote-nested`: escape nested block comment
+                // delimiters inside the newly commented line.
+                if syn.start.trim() == "/*" && syn.end.trim() == "*/" && after_cs < e {
+                    let body = ed.cur().text.slice_string(after_cs..e);
+                    if body.contains("/*") || body.contains("*/") {
+                        let quoted = body.replace("/*", "/\\*").replace("*/", "*\\/");
+                        ed.replace(after_cs..e, &quoted)?;
+                    }
+                }
                 let e = ed.cur().text.eol(ed.point());
                 ed.set_point(e);
                 ed.insert(&ce)?;
+            }
+        }
+        if has_after {
+            let break_at = ed.cur().text.marker_pos(end_mark);
+            ed.set_point(break_at);
+            ed.insert("\n")?;
+            if first == last && !has_before {
+                let p = ed.point();
+                let t = &ed.cur().text;
+                let ws = crate::commands::motion::skip_whitespace(t, p, t.eol(p));
+                if ws > p {
+                    ed.replace(p..ws, "")?;
+                }
+                indent_according_to_mode(ed)?;
             }
         }
         Ok(())
     })();
     let p = ed.cur().text.marker_pos(pmark);
     ed.cur_mut().text.remove_marker(pmark);
+    ed.cur_mut().text.remove_marker(end_mark);
     ed.set_point(p);
     result
 }

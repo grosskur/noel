@@ -1,0 +1,8 @@
+# M-; on a partial-line active region with line comments breaks the line after the region
+--- file a.ts
+function greet(name: string): string {
+  <point>return msg;
+}
+--- mode typescript-ts-mode
+--- keys
+C-M-SPC M-;
