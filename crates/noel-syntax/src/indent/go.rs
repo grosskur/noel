@@ -39,7 +39,11 @@ pub(crate) static TABLE: Table = Table {
             Lvl(0),
         ),
         rule(node_is(CLOSE), ParentBol, Lvl(0)),
-        rule(parent_is(&["source_file"]), Column0, Lvl(0)),
+        rule(
+            parent_is(&["source_file", "package_clause"]),
+            Column0,
+            Lvl(0),
+        ),
         // A label is one level out from the statements around it.
         rule(
             and(&[node_is(&["labeled_statement"]), parent_is(&["block"])]),

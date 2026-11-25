@@ -1,0 +1,12 @@
+# M-q in json-ts-mode fills the buffer as plain text
+--- file a.json
+{
+  "name": "no<point>el",
+  "items": [1, 2, 3],
+  "nested": {
+    "ok": true
+  }
+}
+--- mode json-ts-mode
+--- keys
+M-q

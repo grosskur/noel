@@ -1,0 +1,11 @@
+# TAB in c-ts-mode aligns a statement in compound_statement to its previous statement sibling
+--- file a.c
+int add(int a, int b) {
+    if (a > 0) {
+        return a + b;
+    }
+    r<point>eturn b;
+}
+--- mode c-ts-mode
+--- keys
+TAB

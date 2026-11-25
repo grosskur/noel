@@ -10,10 +10,10 @@
 
 use tree_sitter::Node;
 
-use super::Cx;
 use super::rules::{
-    Anchor::*, Comments, Matcher::*, Offset::*, Site, Table, and, node_is, parent_is, rule,
+    self, Anchor::*, Comments, Matcher::*, Offset::*, Site, Table, and, node_is, parent_is, rule,
 };
+use super::{Cx, Indentation};
 
 pub(crate) static TABLE: Table = Table {
     transparent: &[],
@@ -69,6 +69,18 @@ pub(crate) static TABLE: Table = Table {
         rule(Always, Fn(parent_inner), Lvl(0)),
     ],
 };
+
+pub(crate) fn indent(cx: &Cx) -> Indentation {
+    if let Some(i) = rules::keep(cx, &TABLE) {
+        return i;
+    }
+    let site = Site::new(cx, TABLE.transparent);
+    if site.parent.kind() == "ERROR" && site.parent.parent().is_some_and(|g| g.kind() == "program")
+    {
+        return Indentation::Keep;
+    }
+    rules::indent(cx, &TABLE)
+}
 
 /// The column `delta` in from the line containing `pos`. If that line
 /// starts with a conditional's `? ` or `: `, Prettier counts them as part

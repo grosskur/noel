@@ -8,7 +8,7 @@
 use tree_sitter::Node;
 
 use super::rules::{
-    Anchor::*, Comments, Matcher::*, Offset::*, Site, Table, and, node_is, parent_is, rule,
+    Anchor::*, Comments, Matcher::*, Offset::*, Site, Table, and, node_is, not, parent_is, rule,
 };
 use super::{Cx, children};
 
@@ -81,6 +81,14 @@ pub(crate) static TABLE: Table = Table {
         // An enum's braces are indented, as a brace list's are.
         rule(node_is(&["enumerator_list"]), ParentBol, Lvl(1)),
         rule(parent_is(SUBSTATEMENTS), ParentBol, Lvl(1)),
+        rule(
+            and(&[
+                parent_is(&["compound_statement"]),
+                not(&node_is(&["}", "case_statement", "labeled_statement"])),
+            ]),
+            Fn(prev_stmt),
+            Lvl(0),
+        ),
         rule(parent_is(BRACES), Fn(brace_base), Lvl(1)),
         // Everything else continues a statement.
         rule(Always, ParentBol, Lvl(1)),
@@ -120,6 +128,27 @@ fn awaiting_header(_: &Site, cx: &Cx) -> Option<usize> {
 
 fn preprocessor_line(_: &Site, cx: &Cx) -> bool {
     !cx.blank && cx.text.byte_at(cx.bol) == Some(b'#')
+}
+
+/// The previous ordinary statement sibling in a `compound_statement`,
+/// skipping labels, cases, comments, and preprocessor directives.
+fn prev_stmt(s: &Site, cx: &Cx) -> Option<usize> {
+    let mut prev = s.prev_sibling();
+    while let Some(p) = prev {
+        if !p.is_extra()
+            && !matches!(p.kind(), "labeled_statement" | "case_statement")
+            && !p.kind().starts_with("preproc_")
+            && cx.text.line_of(p.start_byte()) > cx.text.line_of(s.parent.start_byte())
+            && cx
+                .text
+                .byte_at(cx.first_nonblank(cx.text.line_of(p.start_byte())))
+                != Some(b'#')
+        {
+            return Some(cx.bol_column(p.start_byte()));
+        }
+        prev = p.prev_named_sibling();
+    }
+    None
 }
 
 /// The column braces are counted from: the opening brace's own column if

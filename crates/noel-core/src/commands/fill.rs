@@ -506,6 +506,9 @@ pub fn c_fill_paragraph(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 /// there is one but no paragraph in it to fill. `None` outside of them.
 fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
     let lang = ed.cur().mode.lang()?;
+    if lang == Lang::Json {
+        return None;
+    }
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
     let tabs = ed.get::<s::IndentTabsMode>();
     let pt = ed.point();

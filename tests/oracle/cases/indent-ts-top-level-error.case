@@ -1,0 +1,9 @@
+# Typing an electric comma at top level in typescript-ts-mode does not indent the error line
+--- file a.ts
+function greet(name: string): string {
+  return name;
+}
+<point><eof>
+--- mode typescript-ts-mode
+--- keys
+SPC ,

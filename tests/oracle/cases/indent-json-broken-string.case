@@ -1,0 +1,9 @@
+# RET inside a JSON string leaves the broken continuation line at column 0
+--- file a.json
+{
+  "name": "noel",
+  "it<point>ems": [1, 2, 3]
+}
+--- mode json-ts-mode
+--- keys
+RET

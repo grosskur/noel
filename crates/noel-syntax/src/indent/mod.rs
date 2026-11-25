@@ -101,8 +101,8 @@ pub fn indent_line(
         IndentStrategy::Rules => match lang {
             Lang::Go => rules::indent(&cx, &go::TABLE),
             Lang::Rust => rules::indent(&cx, &rust::TABLE),
-            Lang::JavaScript | Lang::TypeScript | Lang::Tsx => rules::indent(&cx, &js::TABLE),
-            Lang::Json => rules::indent(&cx, &json::TABLE),
+            Lang::JavaScript | Lang::TypeScript | Lang::Tsx => js::indent(&cx),
+            Lang::Json => json::indent(&cx),
             Lang::C => rules::indent(&cx, &c::TABLE),
             Lang::Java => rules::indent(&cx, &java::TABLE),
             Lang::Cmake => cmake::indent(&cx),

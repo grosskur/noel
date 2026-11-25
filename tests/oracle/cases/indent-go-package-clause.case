@@ -1,0 +1,10 @@
+# RET after package in go-ts-mode keeps the package name at column 0
+--- file a.go
+package <point>main
+
+func add(a, b int) int {
+	return a + b
+}
+--- mode go-ts-mode
+--- keys
+RET

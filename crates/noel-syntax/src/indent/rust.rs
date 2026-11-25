@@ -51,6 +51,11 @@ pub(crate) static TABLE: Table = Table {
             Lvl(0),
         ),
         rule(parent_is(&["source_file"]), Column0, Lvl(0)),
+        rule(
+            NPGp(None, Some(&["ERROR"]), Some(&["source_file"])),
+            Column0,
+            Lvl(0),
+        ),
         // `where` and a body's brace on lines of their own line up with
         // the item: after a `where` clause, or a condition that spans
         // lines.
