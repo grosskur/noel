@@ -10,14 +10,16 @@ are compiled into a single binary.
 
 ## Why bother?
 
-Taking Emacs Lisp out of Emacs looks like a contradiction: for most people,
-runtime extensibility through Elisp is Emacs's defining feature.
+An Emacs-like editor without Elisp feels like a contradiction. For most
+people, runtime extensibility through Elisp is *the* defining feature of
+Emacs.
 
-Coding agents change that tradeoff. When adding a command or language mode
-directly in Rust is straightforward, compile-time extension can replace much
-of what people relied on Elisp for. In return, you get fast startup,
-tree-sitter and LSP built in, and a plain TOML config instead of an `init.el`
-and package manager—while keeping Emacs's editing model intact.
+However, in a world with coding agents, maybe Elisp is not as critical
+anymore. Language modes, commands, and other features can be written
+directly in Rust, and everyone can have their own bespoke editor through
+compile-time rather than runtime extension. In return, you get fast startup,
+a self-contained binary with tree-sitter and LSP ready out of the box, and a
+plain TOML config, all while keeping the Emacs editing model intact.
 
 ## Features
 
