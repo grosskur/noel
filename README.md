@@ -1,64 +1,198 @@
 # noel
 
-A terminal-only text editor in Rust that behaves like GNU Emacs run as
-`emacs -nw`: buffers, windows, the kill ring, undo, the minibuffer, keymaps
-and prefix arguments, with the same keys and results.
+noel is a terminal-only text editor in Rust that behaves like GNU Emacs run
+as `emacs -nw`: the same editing model, key bindings, and results.
 
-The name stands for "NO Emacs Lisp". noel has the look and feel of Emacs
-without what most people would call its defining feature: commands are Rust
-functions and configuration is TOML.
+The name stands for "NO Emacs Lisp": commands are Rust functions and
+configuration is TOML. Out of the box, noel matches `emacs -Q`, except that
+tree-sitter modes are enabled by default; all grammars and highlight queries
+are compiled into a single binary.
 
-It adds tree-sitter highlighting, indentation and structural motion for Go,
-TypeScript, JavaScript, Rust, Python, C, Java, Zig, SQL, shell, YAML, JSON,
-TOML, Terraform/HCL, Bazel/Starlark, Protobuf and its text format, Makefiles,
-CMake, Markdown, Dockerfiles, justfiles, `go.mod`, `go.work`, diffs and tree-sitter's
-own queries, plus format-on-save, `M-x compile` with error navigation, and shell
-commands. Grammars and queries are compiled into one binary. It talks to
-language servers as Emacs's eglot does: `M-x eglot` or `eglot-ensure = true`
-in a language's config, then `M-.` and `M-?`, flymake's diagnostics,
-documentation in the echo area, `C-M-i`, `refactor-rename` and
-`eglot-format-buffer` (design §27).
+## Why bother?
 
-Status: phases 0 to 6 of the [roadmap](docs/roadmap.md) are implemented,
-along with the LSP client (push and pull diagnostics,
-`eglot-list-connections`, `xref-query-replace-in-results`), scroll-region
-rendering, per-window highlight caching, and differential fuzzing from
-phase 7.
+Taking Emacs Lisp out of Emacs looks like a contradiction: for most people,
+runtime extensibility through Elisp is Emacs's defining feature.
+
+Coding agents change that tradeoff. When adding a command or language mode
+directly in Rust is straightforward, compile-time extension can replace much
+of what people relied on Elisp for. In return, you get fast startup,
+tree-sitter and LSP built in, and a plain TOML config instead of an `init.el`
+and package manager—while keeping Emacs's editing model intact.
+
+## Features
+
+- **Emacs editing model**: buffers, split windows, the kill ring,
+  Emacs-style linear undo (including `undo-redo` and `undo-in-region`),
+  transient mark and shift selection, prefix arguments, keyboard macros,
+  minibuffer completion, `M-x`, and `C-h` help.
+- **Search and replace**: `isearch` (`C-s`/`C-r`) with Emacs regex syntax,
+  `query-replace` (`M-%`) and `query-replace-regexp` (`C-M-%`), and line
+  commands (`flush-lines`, `keep-lines`, `how-many`).
+- **Tree-sitter modes**: syntax highlighting (with overridable highlight
+  queries), indentation, comments, paren matching, filling (`M-q`), `imenu`
+  (`M-g i`), and structural motion (sexps, lists, defuns).
+  - *Systems and application*: Go (including `go.mod` and `go.work`), Rust,
+    C, Zig, Java, Python, TypeScript/TSX, JavaScript.
+  - *Data, config, and docs*: JSON, YAML, TOML, SQL, Protobuf (and its text
+    format), Markdown, diffs.
+  - *Build, infra, and tooling*: shell, Makefiles, CMake, Bazel/Starlark,
+    Terraform/HCL, Dockerfiles, justfiles, tree-sitter queries.
+- **Language servers (`eglot`)**: start manually (`eglot`) or automatically
+  per language; cross-references (`xref`, `M-.`/`M-?`), push and pull
+  diagnostics (`flymake`), echo-area documentation (`eldoc`), completion at
+  point (`C-M-i`), code actions and rename (`refactor`, `refactor-rename`),
+  LSP formatting (`eglot-format-buffer`), semantic tokens, and inlay hints.
+- **Development workflow**: format-on-save (external formatter or LSP,
+  applied as a minimal diff), `compile` with error navigation (`next-error`),
+  project commands (`C-x p`), `diff-buffer-with-file`, and shell commands
+  (`M-!`, `M-|`, `M-&`).
+- **Terminal**: truecolor/256-color support, automatic light/dark background
+  detection (OSC 11), kitty keyboard protocol, bracketed paste, clipboard
+  sync (OSC 52), and scroll-region rendering for minimal redraws.
+- **Crash safety**: periodic auto-save and emergency saves on signals or
+  panics, with recovery via `recover-this-file`.
+
+## Status and non-goals
+
+noel is usable as a daily terminal editor on Unix-like systems (LSP file
+watching is currently Linux-only, via `inotify`). Phases 0 through 6 and the
+LSP client (`eglot`) from phase 7 are implemented; see
+[docs/roadmap.md](docs/roadmap.md) for the remaining backlog.
+
+Deliberate non-goals ([design §2.2](docs/design.md#22-non-goals)):
+
+- Emacs Lisp, Emacs packages, and package management.
+- GUI frames, menus, and mouse support.
+- Encodings other than UTF-8, bidirectional text, and input methods.
+- Backup (`file~`) and lock (`.#file`) files.
+- Org, Dired, TRAMP, VC, `M-x shell`, `M-x grep`, `occur`, registers,
+  rectangles, and bookmarks.
 
 ## Building
 
-You need Rust 1.96 or later and [just](https://github.com/casey/just). The
-author builds with clang 21 from `/opt/llvm-21`, set as cargo's linker and C
-compiler in `~/.cargo/config.toml`.
+Requires Rust 1.96+ ([rust-toolchain.toml](rust-toolchain.toml) pins 1.99.0
+for `rustup`), a C compiler for the bundled tree-sitter grammars, and
+optionally [just](https://github.com/casey/just).
+
+Install or build a release binary:
 
 ```sh
-just build            # build everything
-just run FILE         # run noel
-just check            # formatting, clippy and tests: run before committing
-just                  # list the other recipes
+cargo install --path crates/noel   # build and install into ~/.cargo/bin
+cargo build --release              # release binary in target/release/noel
+just dist                          # stripped binary in target/dist/noel (uses objcopy)
+```
+
+Development commands:
+
+```sh
+just build                         # debug build of the workspace
+just run FILE                      # run the debug build
+just check                         # formatting, clippy, layering, and tests
+just                               # list all recipes
 ```
 
 ## Usage
 
 ```sh
-noel [+LINE[:COL]] FILE...
+noel [-nw] [-q|-Q] [+LINE[:COL]] [FILE...]
+noel --check-config
+noel [-q|-Q] --print-settings
+noel --version
 ```
 
-`-Q` starts without the user config, and `--check-config` validates it and
-exits. The user config is `$XDG_CONFIG_HOME/noel/config.toml`, and a
-project's `.noel.toml` sets per-project settings, `compile-command`,
-formatters and language servers (design §20, §27.10).
+With no files, noel opens `*scratch*`.
+
+- `+LINE[:COL]` opens the next file argument at that line (and optional
+  column).
+- `-nw` is accepted as a no-op so noel can replace `emacs -nw` in aliases or
+  `$EDITOR`.
+- `-q` / `-Q` starts without loading the user config.
+- `--check-config` validates the user config and exits.
+- `--print-settings` prints effective settings (combine with `-Q` for
+  built-in defaults).
+- `--version` prints the version and exits.
+
+## Configuration
+
+Built-in defaults match `emacs -Q`
+([design §2.3](docs/design.md#23-compatibility-target-emacs--q-with-tree-sitter-modes)),
+so your config only needs the settings an `init.el` would change. User
+configuration lives at `$XDG_CONFIG_HOME/noel/config.toml` (defaulting to
+`~/.config/noel/config.toml`) and uses Emacs's setting and command names
+([design §20](docs/design.md#20-configuration),
+[§27.10](docs/design.md#2710-configuration)):
+
+```toml
+[settings]
+fill-column = 76
+indent-tabs-mode = false
+use-short-answers = true
+scroll-conservatively = 9999
+
+[aliases]
+qrr = "query-replace-regexp"
+
+[keys.global]
+"C-c c" = "compile"
+
+[disabled-commands]
+upcase-region = false   # enable a command Emacs disables by default
+
+[language.go]
+eglot-ensure = true     # start the language server automatically
+format-on-save = { command = ["goimports"], quiet = true }
+
+[language.rust]
+eglot-ensure = true
+format-on-save = { eglot = true }
+
+[faces]
+font-lock-comment-face = { fg = "chocolate1" }
+```
+
+- **Project config**: a `.noel.toml` in a project directory sets per-project
+  buffer settings, `compile-command`, formatters, and language servers.
+  Settings that run external commands prompt once for trust before
+  executing.
+- **Migrating from Emacs**: from a repository checkout, `just config-diff`
+  compares your `config.toml` against `~/.emacs.d` (requires the oracle
+  Emacs at `/opt/bin/emacs`).
+- **Highlight query overrides**: place custom queries under
+  `$XDG_CONFIG_HOME/noel/queries/<lang>/` to override built-in queries
+  without rebuilding, and reload them with `M-x noel-reload-queries`.
+
+## Compatibility and testing
+
+GNU Emacs (at the master commit pinned in
+[third_party/emacs-version.txt](third_party/emacs-version.txt)) is the
+behavioral specification. Because noel is MIT-licensed, no Emacs code is
+copied or translated ([design §4](docs/design.md#4-reference-material));
+instead, compatibility is verified against Emacs's observable behavior.
+
+Differential tests run the same key sequences and inputs against the pinned
+Emacs build (the "oracle"), commit the expected results, and check that noel
+matches ([design §24](docs/design.md#24-testing)):
+
+- **Batch cases** (`tests/oracle/`): buffer state, point, mark, kill ring,
+  and echo-area messages.
+- **Terminal screen cases** (`tests/oracle-tty/`): full pseudo-terminal
+  display output.
+- **Specialized recordings**: regex search, compilation error parsing, and
+  syntax highlighting.
+- **Differential fuzzing** (`just oracle-fuzz`): random key sequences run
+  live against both noel and Emacs.
+
+`cargo test` and `just check` run against the committed expectations and do
+not require Emacs. Only re-recording expectations (`just oracle`,
+`just oracle-tty`) or running differential fuzzers (`just oracle-fuzz`)
+requires the pinned Emacs build (`just install-emacs`).
 
 ## Documentation
 
-- [docs/design.md](docs/design.md): architecture and behavior.
-- [docs/roadmap.md](docs/roadmap.md): phases and the command inventory.
+- [docs/design.md](docs/design.md): architecture and behavior specification.
+- [docs/roadmap.md](docs/roadmap.md): phases, milestones, and the command
+  inventory.
 - [AGENTS.md](AGENTS.md): conventions for working on the code.
-
-Emacs is the specification, at a pinned commit of its master branch
-(`third_party/emacs-version.txt`): tests record what Emacs does with the
-same keys and check that noel does the same (design §24). No Emacs code is
-copied or translated.
 
 ## License
 
