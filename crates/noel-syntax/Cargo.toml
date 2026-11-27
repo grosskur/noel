@@ -11,32 +11,34 @@ publish.workspace = true
 noel-text.workspace = true
 ropey.workspace = true
 tree-sitter.workspace = true
-tree-sitter-language.workspace = true
 streaming-iterator.workspace = true
 tree-sitter-bash.workspace = true
 tree-sitter-c.workspace = true
 tree-sitter-cmake.workspace = true
 tree-sitter-diff.workspace = true
+tree-sitter-dockerfile.workspace = true
 tree-sitter-go.workspace = true
+tree-sitter-gomod.workspace = true
+tree-sitter-gowork.workspace = true
 tree-sitter-hcl.workspace = true
 tree-sitter-java.workspace = true
 tree-sitter-javascript.workspace = true
 tree-sitter-jsdoc.workspace = true
 tree-sitter-json.workspace = true
+tree-sitter-just.workspace = true
 tree-sitter-make.workspace = true
 tree-sitter-md.workspace = true
 tree-sitter-proto.workspace = true
 tree-sitter-python.workspace = true
 tree-sitter-rust.workspace = true
+tree-sitter-sql.workspace = true
 tree-sitter-starlark.workspace = true
+tree-sitter-textproto.workspace = true
 tree-sitter-toml-ng.workspace = true
 tree-sitter-tsquery.workspace = true
 tree-sitter-typescript.workspace = true
 tree-sitter-yaml.workspace = true
 tree-sitter-zig.workspace = true
-
-[build-dependencies]
-cc.workspace = true
 
 [dev-dependencies]
 insta.workspace = true

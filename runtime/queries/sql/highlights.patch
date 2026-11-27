@@ -2,7 +2,7 @@
 +++ b/highlights.scm
 @@ -3,8 +3,25 @@
  
- ;; From the grammar vendored in crates/noel-syntax/grammars/sql, queries/highlights.scm.
+ ;; From the grammar vendored in third_party/grammars/sql, queries/highlights.scm.
  
 -(object_reference
 -  name: (identifier) @type)

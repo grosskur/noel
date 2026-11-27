@@ -1,0 +1,5 @@
+third_party/** linguist-vendored
+third_party/grammars/*/src/parser.c linguist-generated
+third_party/grammars/*/src/grammar.json linguist-generated
+third_party/grammars/*/src/node-types.json linguist-generated
+third_party/grammars/*/src/tree_sitter/** linguist-generated

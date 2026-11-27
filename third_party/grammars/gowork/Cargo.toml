@@ -1,0 +1,16 @@
+[package]
+name = "tree-sitter-gowork"
+description = "go.work grammar for tree-sitter (vendored for noel)"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[lib]
+path = "bindings/rust/lib.rs"
+
+[dependencies]
+tree-sitter-language = "0.1"
+
+[build-dependencies]
+cc = "1"

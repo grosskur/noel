@@ -2,9 +2,10 @@
 
 Tree-sitter grammars that noel keeps its own copy of: grammars whose
 published crates are built for an older tree-sitter, grammars with no
-crate, and grammars noel has changed. `build.rs` compiles each
-directory's parser into the `noel-syntax` crate, and `src/grammars.rs`
-gives Rust its handle.
+crate, and grammars noel has changed. Each directory is a standalone
+path crate (`tree-sitter-NAME`, referenced from the root `Cargo.toml`)
+whose `build.rs` compiles its C parser and `bindings/rust/lib.rs`
+exports `LANGUAGE`, matching the crates.io grammar crates.
 
 | Grammar | Upstream | Commit | noel's changes |
 |---|---|---|---|
@@ -17,6 +18,8 @@ gives Rust its handle.
 
 Each directory has:
 
+- `Cargo.toml`, `build.rs` and `bindings/rust/lib.rs`: the tiny Rust
+  crate shim that builds the parser and exports `LANGUAGE`;
 - `grammar.js` and `src/scanner.c`: the grammar's sources, which are
   edited;
 - `src/parser.c`, `src/grammar.json`, `src/node-types.json` and
@@ -59,5 +62,7 @@ in `UPSTREAM.md` and the table above.
 ## Adding one
 
 Copy the same files into a new directory named after the grammar's C
-symbol (`tree_sitter_NAME`), add an `UPSTREAM.md`, run `just grammars`,
-and declare it in `src/grammars.rs`.
+symbol (`tree_sitter_NAME`), add `Cargo.toml`, `build.rs`,
+`bindings/rust/lib.rs` and `UPSTREAM.md`, run `just grammars`, and add
+the path dependency in the root `Cargo.toml` and
+`crates/noel-syntax/Cargo.toml`.

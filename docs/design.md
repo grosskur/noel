@@ -117,13 +117,13 @@ observable behavior: the formatter round trips (§24.6) and Emacs itself.
 What noel does reproduce is Emacs's interface: key bindings, command and
 setting names, default values, face colors and message texts. Helix queries
 are MPL-2.0, a file-level copyleft, so any copied query file keeps its
-license header. The vendored tree-sitter grammars (§15.1) are MIT and keep
-their own `LICENSE` files.
+license header. The vendored tree-sitter grammars (§15.1) are MIT,
+Apache-2.0 or ISC and keep their own `LICENSE` files.
 
 **Agent instructions.** `third_party/emacs/` contains `CLAUDE.md` and
 `AGENTS.md` written for Emacs contributors. They do not apply to noel. The
-top-level `AGENTS.md` must say that `third_party/` is read-only reference
-material.
+top-level `AGENTS.md` must say that `third_party/emacs/` is read-only
+reference material.
 
 ## 5. Key decisions
 
@@ -133,7 +133,7 @@ material.
 | D2 | Terminal only, one frame. | Matches how the author uses Emacs. | Never. |
 | D3 | `ropey` 2.x from the `2.x` git branch, pinned in `Cargo.lock`. | Byte-based indexing matches tree-sitter and regex; line-break type is chosen per call. The branch has fixes not yet on crates.io. | 2.x stalls or has a blocking bug. Fallback: ropey 1.6 with `default-features = false`. |
 | D4 | Official `tree-sitter` crate plus our own highlighter. Not `tree-house`, not `tree-sitter-highlight`. | `tree-house` requires ropey 1.6. `tree-sitter-highlight` needs the whole source as one slice. Our highlighter only needs captures over the visible range. | We need language injections for many languages. |
-| D5 | Grammars linked statically from crates.io grammar crates, or, where no crate works with tree-sitter 0.27 or noel changes the grammar, vendored in `crates/noel-syntax/grammars/` and regenerated with a pinned tree-sitter CLI (§15.1). Queries vendored in `runtime/queries/` and compiled in, with a runtime override directory. | One binary; queries can be tuned without rebuilding. | — |
+| D5 | Grammars linked statically from crates.io grammar crates, or, where no crate works with tree-sitter 0.27 or noel changes the grammar, vendored as standalone path crates in `third_party/grammars/` and regenerated with a pinned tree-sitter CLI (§15.1). Queries vendored in `runtime/queries/` and compiled in, with a runtime override directory. | One binary; queries can be tuned without rebuilding. | — |
 | D6 | `termina` for terminal I/O, behind the `noel-tty` crate. Our own cell grid and diff. No ratatui. | We need precise control of escapes (scroll regions, underline styles, OSC 52, synchronized output). Ratatui's widgets do not fit Emacs's display. | termina is abandoned; switch to crossterm behind the same interface. |
 | D7 | Editor state owned by one thread; workers communicate over one `std::sync::mpsc` channel. No async runtime. | Simple, deterministic, easy to test. | Threads stop being enough. The LSP client (§27.2) needs only a reader, a writer, a stderr reader and a waiter per server. |
 | D8 | Commands are named Rust functions with doc strings, registered in a table. Keymaps refer to command names. | Gives `M-x`, `C-h k`, aliases, and config-file bindings for free. | — |
@@ -192,7 +192,9 @@ noel/
 ├── docs/                 design.md, roadmap.md
 ├── README.md             overview, building and usage
 ├── LICENSE               MIT
-└── third_party/emacs/    read-only reference
+└── third_party/
+    ├── emacs/            read-only reference
+    └── grammars/         vendored tree-sitter grammar path crates (§15.1)
 ```
 
 Dependency direction: `noel` → `noel-tty` → `noel-core` → `noel-syntax` →
@@ -1141,12 +1143,13 @@ against tree-sitter 0.27 (§A).
 
 Notes:
 
-- **Vendored grammars** live in `crates/noel-syntax/grammars/`, one
-  directory each: upstream's `grammar.js`, scanner, tests and queries at
-  a recorded commit, with noel's changes marked `noel:` and listed in
-  the directory's `UPSTREAM.md`. `just grammars` regenerates the parsers
-  with the tree-sitter CLI pinned in the justfile and runs each grammar's
-  tests; `build.rs` compiles them. The grammars and why each is vendored:
+- **Vendored grammars** live in `third_party/grammars/`, one
+  standalone path crate each: upstream's `grammar.js`, scanner, tests
+  and queries at a recorded commit, with noel's changes marked `noel:`
+  and listed in the directory's `UPSTREAM.md`. `just grammars`
+  regenerates the parsers with the tree-sitter CLI pinned in the
+  justfile and runs each grammar's tests; each crate's `build.rs`
+  compiles its own parser. The grammars and why each is vendored:
   - `gomod`: `tree-sitter-gomod` 1.0.1 depends on tree-sitter 0.20. noel
     adds `godebug`, ends the last line at the end of the file, and parses
     empty blocks (`require ()`), checked against `go mod edit -json`.
@@ -2264,7 +2267,7 @@ differentially checks random Emacs patterns and texts against `/opt/bin/emacs`.
   one.
 - **`AGENTS.md`** (top level) should cover:
   - this document and the roadmap;
-  - `third_party/` is read-only and its `CLAUDE.md`/`AGENTS.md` don't apply;
+  - `third_party/emacs/` is read-only and its `CLAUDE.md`/`AGENTS.md` don't apply;
   - the oracle Emacs (§4) is the oracle, and how to add an oracle case;
   - development commands are `just` recipes;
   - code style follows the surrounding code;

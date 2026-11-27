@@ -108,16 +108,6 @@ fn tsx() -> tree_sitter::Language {
     tree_sitter_typescript::LANGUAGE_TSX.into()
 }
 
-/// A grammar vendored in `grammars/` (`crate::grammars`).
-macro_rules! vendored {
-    ($name:ident) => {{
-        fn f() -> tree_sitter::Language {
-            crate::grammars::$name.into()
-        }
-        f
-    }};
-}
-
 macro_rules! grammar {
     ($krate:ident) => {{
         fn f() -> tree_sitter::Language {
@@ -338,7 +328,7 @@ pub static LANGUAGES: &[Language] = &[
         files: &["*.sql"],
         interpreters: &[],
         cookies: &["sql"],
-        grammar: vendored!(SQL),
+        grammar: grammar!(tree_sitter_sql),
         comment_start: Some("--"),
         comment_end: "",
         // sql-mode has no indentation engine.
@@ -564,8 +554,8 @@ pub static LANGUAGES: &[Language] = &[
             "impl_item",
         ],
     },
-    // Vendored grammars (`grammars/`). The author's Emacs has a mode only
-    // for go.mod: go-mode's go-dot-mod-mode.
+    // Vendored grammars (`third_party/grammars/`). The author's Emacs has
+    // a mode only for go.mod: go-mode's go-dot-mod-mode.
     Language {
         lang: Lang::Dockerfile,
         name: "dockerfile",
@@ -580,7 +570,7 @@ pub static LANGUAGES: &[Language] = &[
         ],
         interpreters: &[],
         cookies: &["dockerfile", "dockerfile-ts"],
-        grammar: vendored!(DOCKERFILE),
+        grammar: grammar!(tree_sitter_dockerfile),
         comment_start: Some("#"),
         comment_end: "",
         indent: IndentStrategy::Generic,
@@ -597,7 +587,7 @@ pub static LANGUAGES: &[Language] = &[
         files: &["go.mod"],
         interpreters: &[],
         cookies: &["go-mod-ts", "go-dot-mod"],
-        grammar: vendored!(GOMOD),
+        grammar: grammar!(tree_sitter_gomod),
         comment_start: Some("// "),
         comment_end: "",
         indent: IndentStrategy::Generic,
@@ -616,7 +606,7 @@ pub static LANGUAGES: &[Language] = &[
         files: &["go.work"],
         interpreters: &[],
         cookies: &["go-work-ts", "go-work", "go-dot-work"],
-        grammar: vendored!(GOWORK),
+        grammar: grammar!(tree_sitter_gowork),
         comment_start: Some("// "),
         comment_end: "",
         indent: IndentStrategy::Generic,
@@ -637,7 +627,7 @@ pub static LANGUAGES: &[Language] = &[
         files: &["justfile", "Justfile", ".justfile", "*.just"],
         interpreters: &["just"],
         cookies: &["just"],
-        grammar: vendored!(JUST),
+        grammar: grammar!(tree_sitter_just),
         comment_start: Some("#"),
         comment_end: "",
         indent: IndentStrategy::Justfile,
@@ -657,7 +647,7 @@ pub static LANGUAGES: &[Language] = &[
         files: &["*.textproto", "*.txtpb", "*.textpb", "*.pbtxt"],
         interpreters: &[],
         cookies: &["textproto", "prototext"],
-        grammar: vendored!(TEXTPROTO),
+        grammar: grammar!(tree_sitter_textproto),
         comment_start: Some("# "),
         comment_end: "",
         indent: IndentStrategy::Generic,
@@ -848,6 +838,25 @@ mod tests {
             assert!(p.parse("x\n", None).is_some(), "{}", l.name);
             assert_eq!(Lang::from_name(l.name), Some(l.lang));
             assert_eq!(l.lang.info().name, l.name);
+        }
+    }
+
+    #[test]
+    fn vendored_grammars_load_and_parse() {
+        for (lang, src) in [
+            (Lang::Dockerfile, "FROM alpine\nRUN echo hi\n"),
+            (Lang::GoMod, "module example.com/m\n\ngo 1.24\n"),
+            (Lang::GoWork, "go 1.24\n\nuse .\n"),
+            (Lang::Just, "build:\n    cargo build\n"),
+            (Lang::Sql, "SELECT a FROM t;\n"),
+            (Lang::TextProto, "name: \"x\"\ninner { n: 1.5f }\n"),
+        ] {
+            let grammar = lang.grammar();
+            assert_eq!(grammar.abi_version(), 15, "{lang:?}");
+            let mut p = tree_sitter::Parser::new();
+            p.set_language(&grammar).unwrap();
+            let tree = p.parse(src, None).unwrap();
+            assert!(!tree.root_node().has_error(), "{src}");
         }
     }
 

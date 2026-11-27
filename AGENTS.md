@@ -7,16 +7,15 @@ noel is a terminal-only Emacs-like editor in Rust. Read these first:
 
 ## Reference material
 
-* `third_party/` is read-only reference material. Never edit it.
-  `third_party/emacs/` is an Emacs source snapshot (restore it with
-  `just fetch-emacs`). Its `CLAUDE.md` and `AGENTS.md` are for Emacs
-  contributors and do not apply to noel.
+* `third_party/emacs/` is a read-only Emacs source snapshot (restore it
+  with `just fetch-emacs`). Never edit it. Its `CLAUDE.md` and
+  `AGENTS.md` are for Emacs contributors and do not apply to noel.
 * No Emacs code is copied or translated into noel (design §4, D12).
   Read Emacs source only to understand behavior.
-* `crates/noel-syntax/grammars/` holds tree-sitter grammars noel keeps
-  its own copy of, unlike `third_party/` editable. Edit `grammar.js` or
-  `src/scanner.c`, never the generated parser, and run `just grammars`
-  (see its `README.md`).
+* `third_party/grammars/` holds vendored tree-sitter grammars (each its
+  own path crate), which unlike `third_party/emacs/` are editable. Edit
+  `grammar.js` or `src/scanner.c`, never the generated parser, and run
+  `just grammars` (see its `README.md`).
 * The oracle Emacs (`/opt/bin/emacs`) is the behavioral oracle: GNU
   Emacs master at the commit pinned in `third_party/emacs-version.txt`,
   the same commit as the snapshot, built by `just install-emacs`. Where

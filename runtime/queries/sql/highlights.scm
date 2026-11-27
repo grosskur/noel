@@ -1,7 +1,7 @@
 ;; Highlight queries for sql, vendored by `just sync-queries`.
 ;; noel's edits are in highlights.patch next to this file.
 
-;; From the grammar vendored in crates/noel-syntax/grammars/sql, queries/highlights.scm.
+;; From the grammar vendored in third_party/grammars/sql, queries/highlights.scm.
 
 ; noel: table names have no face, as in sql-mode, except where a table
 ; or view is created. Capture names are the ones noel's face table

@@ -299,7 +299,7 @@ _tree-sitter-cli:
     fi
 
 # Regenerate the parsers of the grammars vendored in
-# crates/noel-syntax/grammars with the pinned tree-sitter CLI, installed
+# third_party/grammars with the pinned tree-sitter CLI, installed
 # into target/tools if needed, and run each grammar's tests. `just
 # grammars check` fails instead if a generated file is out of date.
 grammars mode="generate": _tree-sitter-cli
@@ -324,7 +324,7 @@ grammars mode="generate": _tree-sitter-cli
     tmp=$(mktemp -d)
     trap 'rm -rf "$tmp"' EXIT
     stale=0
-    for dir in crates/noel-syntax/grammars/*/; do
+    for dir in third_party/grammars/*/; do
         name=$(basename "$dir")
         if [ "$mode" = check ]; then
             cp -r "$dir" "$tmp/$name"
@@ -380,9 +380,9 @@ _emacs-grammars: _tree-sitter-cli
         build "$c" "$(crate_dir "tree-sitter-$c")/src"
     done
     build toml "$(crate_dir tree-sitter-toml-ng)/src"
-    build gomod crates/noel-syntax/grammars/gomod/src
-    build gowork crates/noel-syntax/grammars/gowork/src
-    build dockerfile crates/noel-syntax/grammars/dockerfile/src
+    build gomod third_party/grammars/gomod/src
+    build gowork third_party/grammars/gowork/src
+    build dockerfile third_party/grammars/dockerfile/src
     md=$(crate_dir tree-sitter-md)
     build markdown "$md/tree-sitter-markdown/src"
     build markdown-inline "$md/tree-sitter-markdown-inline/src"
@@ -422,7 +422,7 @@ structure-dumps: _oracle-emacs _emacs-grammars
 pglast := "8.7"
 
 # Check SQL with Postgres's parser and SQLite's, beside the vendored SQL
-# grammar (crates/noel-syntax/grammars/sql/referee.py). Needs uv. With no
+# grammar (third_party/grammars/sql/referee.py). Needs uv. With no
 # files, fail unless each example in the grammar's test/corpus/noel.txt
 # parses and Postgres or SQLite accepts it. With files, relative to the
 # current directory, show how each fares: `just sql-referee *.sql`.
@@ -440,7 +440,7 @@ sql-referee *files: _tree-sitter-cli
     export TREE_SITTER_LIBDIR=$root/target/tools/tree-sitter-lib
     mkdir -p "$TREE_SITTER_LIBDIR"
     exec uv run --quiet --no-project --with pglast=={{ pglast }} python3 -I \
-        "$root/crates/noel-syntax/grammars/sql/referee.py" "$@"
+        "$root/third_party/grammars/sql/referee.py" "$@"
 
 # Vendor highlight queries from the grammar crates in Cargo.lock into
 # runtime/queries (design §15.2) and apply noel's edits, kept in each
@@ -456,7 +456,7 @@ sync-queries mode="write":
     esac
     # Each language: its directory, then crate:path for each source file,
     # or vendored:NAME:path for a grammar vendored in
-    # crates/noel-syntax/grammars, concatenated in this order. The later
+    # third_party/grammars, concatenated in this order. The later
     # pattern wins for the same node, so TypeScript's queries come after
     # the JavaScript ones they refine.
     langs=(
@@ -484,9 +484,9 @@ sync-queries mode="write":
             if [ "$krate" = vendored ]; then
                 name=${path%%:*} path=${path#*:}
                 echo
-                echo ";; From the grammar vendored in crates/noel-syntax/grammars/$name, $path."
+                echo ";; From the grammar vendored in third_party/grammars/$name, $path."
                 echo
-                cat "crates/noel-syntax/grammars/$name/$path"
+                cat "third_party/grammars/$name/$path"
                 continue
             fi
             read -r version manifest < <(crate_info "$krate")
