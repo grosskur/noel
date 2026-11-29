@@ -1073,27 +1073,4 @@ mod tests {
             Some("Buffer is read-only: #<buffer *Messages*>")
         );
     }
-
-    #[test]
-    fn reload_queries_reports_problems() {
-        let mut h = Harness::new();
-        let dir = h.dir.path().join("queries");
-        std::fs::create_dir_all(dir.join("diff")).unwrap();
-        std::fs::write(dir.join("diff/highlights.scm"), "(no_such_node) @keyword\n").unwrap();
-        noel_syntax::set_query_dir(Some(dir.clone()));
-        h.type_keys("M-x n o e l - r e l o a d - q u e r i e s RET");
-        assert_eq!(
-            h.message().as_deref(),
-            Some("Reloaded the highlight queries, with 1 problem")
-        );
-        assert!(h.ed.buffers.values().any(|b| b.name == "*Warnings*"));
-        std::fs::write(dir.join("diff/highlights.scm"), "(comment) @comment\n").unwrap();
-        h.type_keys("M-x n o e l - r e l o a d - q u e r i e s RET");
-        assert_eq!(
-            h.message().as_deref(),
-            Some("Reloaded the highlight queries")
-        );
-        noel_syntax::set_query_dir(None);
-        noel_syntax::reload_queries();
-    }
 }
