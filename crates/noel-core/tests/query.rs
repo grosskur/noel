@@ -46,6 +46,17 @@ fn comments_start_with_two_semicolons_and_one_is_a_comment_too() {
     assert_eq!(h.text(), ";; (a) @b\n(c) @d\n");
 }
 
+/// Uncommenting looks for the longest starter, `;;`, at a comment with
+/// one `;`, and a character wider than a byte may follow that: random
+/// keys typed a zero-width joiner there, and the two bytes ended inside
+/// it. No oracle has this mode, which is noel's own.
+#[test]
+fn a_comment_of_one_semicolon_and_a_wide_character_is_uncommented() {
+    let mut h = Harness::new().file("queries/highlights.scm", ";\u{200d}(c) @d\n");
+    h.type_keys("C-x C-;");
+    assert_eq!(h.text(), "\u{200d}(c) @d\n");
+}
+
 #[test]
 fn a_capture_and_a_predicate_are_symbols() {
     let src = "((string) @string.special (#match? @string.special \"^x\"))\n";

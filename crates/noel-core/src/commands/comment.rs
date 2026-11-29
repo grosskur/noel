@@ -648,7 +648,7 @@ fn uncomment_region(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
             let st = syn
                 .starters
                 .iter()
-                .find(|s| t.slice_string(spt..t.len().min(spt + s.len())) == **s)
+                .find(|s| t.starts_with_at(spt, s))
                 .cloned()
                 .unwrap_or_default();
             // The starter, repeated, and one space of padding.
