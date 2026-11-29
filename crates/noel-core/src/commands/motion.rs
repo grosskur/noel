@@ -448,33 +448,95 @@ pub fn skip_whitespace(t: &Text, mut pos: usize, limit: usize) -> usize {
 // paragraph separator is a line of only spaces, tabs and form feeds; a
 // paragraph starts after one or at a form feed).
 
-fn line_is_separator(t: &Text, bol: usize) -> bool {
-    let eol = t.eol(bol);
-    t.chars_from(bol)
-        .take_while(|(p, _)| *p < eol)
-        .all(|(_, c)| matches!(c, ' ' | '\t' | '\x0c'))
+/// What separates paragraphs in a mode besides text mode's blank lines:
+/// its `paragraph-separate` and `paragraph-start`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Paragraphs {
+    /// Text mode's defaults, which most modes keep.
+    #[default]
+    Text,
+    /// c-ts-common's, in the modes that set their comments up with it: a
+    /// line of only a comment marker, `//` or stars, separates too, so a
+    /// comment's paragraphs are apart as text's are.
+    CComments,
+    /// sh-mode's: a `#!/` line separates too.
+    Shell,
 }
 
-/// `^[ \t]*\(\f\|[ \t]*$\|[ \t\f]*$\)`: the line is a paragraph start or
-/// separator.
-fn line_starts_paragraph(t: &Text, bol: usize) -> bool {
-    let p = skip_whitespace(t, bol, t.eol(bol));
-    t.char_at(p) == Some('\x0c') || line_is_separator(t, bol)
+impl Paragraphs {
+    /// The paragraphs of a buffer in `mode`.
+    pub fn of(mode: crate::buffer::Mode) -> Paragraphs {
+        use noel_syntax::Lang::*;
+        match mode.lang() {
+            Some(C | Cpp | Java | Rust | JavaScript | TypeScript | Tsx | Go) => {
+                Paragraphs::CComments
+            }
+            Some(Bash) => Paragraphs::Shell,
+            _ => Paragraphs::Text,
+        }
+    }
+
+    /// Whether the text from `pos` to the end of its line is the mode's
+    /// own separator.
+    fn separates(self, t: &Text, pos: usize) -> bool {
+        match self {
+            Paragraphs::Text => false,
+            // `\s-*\(//+\|\**\)\s-*$`, less the blank line.
+            Paragraphs::CComments => {
+                let eol = t.eol(pos);
+                let m = skip_whitespace(t, pos, eol);
+                let mut p = m;
+                if t.starts_with_at(p, "//") {
+                    while p < eol && t.byte_at(p) == Some(b'/') {
+                        p += 1;
+                    }
+                } else {
+                    while p < eol && t.byte_at(p) == Some(b'*') {
+                        p += 1;
+                    }
+                }
+                p > m && skip_whitespace(t, p, eol) == eol
+            }
+            Paragraphs::Shell => t.starts_with_at(pos, "#!/"),
+        }
+    }
 }
 
-/// Whether the text from `pos` to the end of its line is only spaces,
-/// tabs and form feeds (`looking-at paragraph-separate`).
-fn looking_at_separator(t: &Text, pos: usize) -> bool {
+fn blank_to_eol(t: &Text, pos: usize) -> bool {
     let eol = t.eol(pos);
     t.chars_from(pos)
         .take_while(|(p, _)| *p < eol)
         .all(|(_, c)| matches!(c, ' ' | '\t' | '\x0c'))
 }
 
-pub fn forward_paragraph(t: &Text, mut pos: usize, mut arg: i64) -> usize {
+fn line_is_separator(t: &Text, bol: usize, style: Paragraphs) -> bool {
+    blank_to_eol(t, bol) || style.separates(t, bol)
+}
+
+/// `^[ \t]*\(\f\|[ \t]*$\|[ \t\f]*$\)`: the line is a paragraph start or
+/// separator.
+fn line_starts_paragraph(t: &Text, bol: usize, style: Paragraphs) -> bool {
+    let p = skip_whitespace(t, bol, t.eol(bol));
+    t.char_at(p) == Some('\x0c') || line_is_separator(t, bol, style)
+}
+
+/// Whether the text from `pos` to the end of its line is only spaces,
+/// tabs and form feeds (`looking-at paragraph-separate`), or the mode's
+/// own separator.
+fn looking_at_separator(t: &Text, pos: usize, style: Paragraphs) -> bool {
+    blank_to_eol(t, pos) || style.separates(t, pos)
+}
+
+/// `forward-paragraph` with text mode's paragraphs.
+pub fn forward_paragraph(t: &Text, pos: usize, arg: i64) -> usize {
+    forward_paragraph_in(t, pos, arg, Paragraphs::Text)
+}
+
+/// `forward-paragraph`, by a mode's paragraphs.
+pub fn forward_paragraph_in(t: &Text, mut pos: usize, mut arg: i64, style: Paragraphs) -> usize {
     while arg < 0 && pos > 0 {
         // Right after an empty line: that line is the boundary.
-        if !looking_at_separator(t, pos)
+        if !looking_at_separator(t, pos, style)
             && t.char_before(pos) == Some('\n')
             && t.bol(pos - 1) == pos - 1
         {
@@ -484,7 +546,7 @@ pub fn forward_paragraph(t: &Text, mut pos: usize, mut arg: i64) -> usize {
         }
         // Back to the last non-separator line before point.
         let mut b = t.bol(t.prev_char_pos(pos));
-        while b > 0 && line_is_separator(t, b) {
+        while b > 0 && line_is_separator(t, b, style) {
             b = t.bol(b - 1);
         }
         if b == 0 {
@@ -495,7 +557,7 @@ pub fn forward_paragraph(t: &Text, mut pos: usize, mut arg: i64) -> usize {
         // The nearest separator or paragraph-start line at or above it.
         let mut l = b;
         let found = loop {
-            if line_starts_paragraph(t, l) {
+            if line_starts_paragraph(t, l, style) {
                 break Some(l);
             }
             if l == 0 {
@@ -511,7 +573,7 @@ pub fn forward_paragraph(t: &Text, mut pos: usize, mut arg: i64) -> usize {
         // line before it; if that line has whitespace, the paragraph's
         // start instead.
         let mut q = l;
-        while q < t.len() && line_is_separator(t, q) {
+        while q < t.len() && line_is_separator(t, q, style) {
             let e = t.eol(q);
             if e >= t.len() {
                 q = t.len();
@@ -533,7 +595,7 @@ pub fn forward_paragraph(t: &Text, mut pos: usize, mut arg: i64) -> usize {
     while arg > 0 && pos < t.len() {
         // Skip separator lines.
         let mut bol = t.bol(pos);
-        while bol < t.len() && line_is_separator(t, bol) {
+        while bol < t.len() && line_is_separator(t, bol, style) {
             let e = t.eol(bol);
             if e >= t.len() {
                 return t.len();
@@ -552,7 +614,7 @@ pub fn forward_paragraph(t: &Text, mut pos: usize, mut arg: i64) -> usize {
                 pos = t.len();
                 break;
             }
-            if line_starts_paragraph(t, b) {
+            if line_starts_paragraph(t, b, style) {
                 pos = b;
                 break;
             }
@@ -568,27 +630,29 @@ pub fn forward_paragraph(t: &Text, mut pos: usize, mut arg: i64) -> usize {
 }
 
 pub fn forward_paragraph_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    let p = forward_paragraph(&ed.cur().text, ed.point(), count(arg));
+    let style = Paragraphs::of(ed.cur().mode);
+    let p = forward_paragraph_in(&ed.cur().text, ed.point(), count(arg), style);
     ed.set_point(p);
     Ok(())
 }
 
 pub fn backward_paragraph_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    let p = forward_paragraph(&ed.cur().text, ed.point(), -count(arg));
+    let style = Paragraphs::of(ed.cur().mode);
+    let p = forward_paragraph_in(&ed.cur().text, ed.point(), -count(arg), style);
     ed.set_point(p);
     Ok(())
 }
 
 /// `end-of-paragraph-text`.
-fn end_of_paragraph_text(t: &Text, pos: usize) -> usize {
-    let mut p = forward_paragraph(t, pos, 1);
+fn end_of_paragraph_text(t: &Text, pos: usize, style: Paragraphs) -> usize {
+    let mut p = forward_paragraph_in(t, pos, 1, style);
     if p > 0 && t.char_before(p) == Some('\n') {
         p -= 1;
     }
     if p <= pos {
         let q = t.next_char_pos(pos);
         if q < t.len() {
-            return end_of_paragraph_text(t, q);
+            return end_of_paragraph_text(t, q, style);
         }
         return q;
     }
@@ -596,15 +660,15 @@ fn end_of_paragraph_text(t: &Text, pos: usize) -> usize {
 }
 
 /// `start-of-paragraph-text`.
-fn start_of_paragraph_text(t: &Text, pos: usize) -> usize {
-    let np = forward_paragraph(t, pos, -1);
+fn start_of_paragraph_text(t: &Text, pos: usize, style: Paragraphs) -> usize {
+    let np = forward_paragraph_in(t, pos, -1, style);
     let mut p = np;
     while matches!(t.char_at(p), Some(' ' | '\t' | '\n')) {
         p += 1;
     }
     if p >= pos && np < pos {
         if np > 0 {
-            return start_of_paragraph_text(t, np);
+            return start_of_paragraph_text(t, np, style);
         }
         return np;
     }
@@ -663,7 +727,7 @@ fn sentence_end_at(t: &Text, pos: usize, double: bool) -> Option<usize> {
 }
 
 pub fn forward_sentence(t: &Text, pos: usize, arg: i64, double: bool) -> usize {
-    forward_sentence_checked(t, pos, arg, double).0
+    forward_sentence_checked(t, pos, arg, double, Paragraphs::Text).0
 }
 
 fn forward_sentence_checked(
@@ -671,9 +735,10 @@ fn forward_sentence_checked(
     mut pos: usize,
     mut arg: i64,
     double: bool,
+    style: Paragraphs,
 ) -> (usize, Option<&'static str>) {
     while arg < 0 {
-        let par_text_beg = start_of_paragraph_text(t, pos);
+        let par_text_beg = start_of_paragraph_text(t, pos, style);
         let par_beg = t.bol(par_text_beg);
         // The last two sentence ends before point, as `re-search-backward`
         // finds them: the nearest match starting before point that ends
@@ -700,7 +765,7 @@ fn forward_sentence_checked(
         if pos == t.len() && t.char_before(pos) != Some('\n') {
             return (pos, Some("End of buffer"));
         }
-        let par_end = end_of_paragraph_text(t, pos);
+        let par_end = end_of_paragraph_text(t, pos, style);
         let mut q = pos;
         let mut found = None;
         while q < par_end {
@@ -741,7 +806,8 @@ pub fn forward_sentence_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         return Ok(());
     }
     let double = ed.get::<s::SentenceEndDoubleSpace>();
-    let (p, err) = forward_sentence_checked(&ed.cur().text, pt, n, double);
+    let style = Paragraphs::of(ed.cur().mode);
+    let (p, err) = forward_sentence_checked(&ed.cur().text, pt, n, double, style);
     ed.set_point(p);
     if let Some(msg) = err {
         return Err(CmdError::user(msg));
@@ -764,7 +830,8 @@ pub fn backward_sentence_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         return Ok(());
     }
     let double = ed.get::<s::SentenceEndDoubleSpace>();
-    let (p, err) = forward_sentence_checked(&ed.cur().text, pt, n, double);
+    let style = Paragraphs::of(ed.cur().mode);
+    let (p, err) = forward_sentence_checked(&ed.cur().text, pt, n, double, style);
     ed.set_point(p);
     if let Some(msg) = err {
         return Err(CmdError::user(msg));

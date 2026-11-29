@@ -1,0 +1,19 @@
+{
+  "buffer": "a.py",
+  "text": "def add(a, b):\n    if a > 0:\n        return a + b\n    return b\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.py": "def add(a, b):\n    if a > 0:\n        return a + b\n    return b\n"
+  },
+  "minibuffer": null
+}

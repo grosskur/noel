@@ -1,0 +1,12 @@
+# M-h in a comment in C marks the lines up to the one of only a
+# comment marker
+--- file a.c
+int a;
+// Line one.  Line
+// t<point>wo.
+//
+// Line three.
+int b;
+--- mode c-ts-mode
+--- keys
+M-h

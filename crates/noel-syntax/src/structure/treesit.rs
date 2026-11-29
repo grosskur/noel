@@ -120,7 +120,7 @@ const GO: Things = Things {
         let k = n.kind();
         k.contains("declaration") || k.contains("statement")
     }),
-    text: Some(|n| n.kind() == "comment"),
+    text: None,
 };
 
 /// TypeScript's and TSX's defuns: functions, classes, methods,
@@ -145,32 +145,47 @@ fn ts_defun(n: Node) -> bool {
     }
 }
 
+/// The statements that are sentences in JavaScript and TypeScript both
+/// (js-ts-mode's and typescript-ts-mode's lists).
+const JS_SENTENCES: &[&str] = &[
+    "break_statement",
+    "continue_statement",
+    "debugger_statement",
+    "do_statement",
+    "empty_statement",
+    "expression_statement",
+    "for_statement",
+    "for_in_statement",
+    "if_statement",
+    "import_statement",
+    "labeled_statement",
+    "lexical_declaration",
+    "return_statement",
+    "switch_statement",
+    "throw_statement",
+    "try_statement",
+    "variable_declaration",
+    "while_statement",
+    "with_statement",
+];
+
+/// JSX's part of a sentence list.
+const JSX_SENTENCES: &[&str] = &[
+    "jsx_opening_element",
+    "jsx_attribute",
+    "jsx_closing_element",
+];
+
 fn js_sentence(n: Node) -> bool {
-    kind_in(
-        n,
-        &[
-            "break_statement",
-            "continue_statement",
-            "debugger_statement",
-            "do_statement",
-            "empty_statement",
-            "expression_statement",
-            "for_statement",
-            "for_in_statement",
-            "if_statement",
-            "import_statement",
-            "labeled_statement",
-            "lexical_declaration",
-            "property_signature",
-            "return_statement",
-            "switch_statement",
-            "throw_statement",
-            "try_statement",
-            "variable_declaration",
-            "while_statement",
-            "with_statement",
-        ],
-    )
+    kind_in(n, JS_SENTENCES) || kind_in(n, JSX_SENTENCES) || n.kind() == "using_declaration"
+}
+
+fn ts_sentence(n: Node) -> bool {
+    kind_in(n, JS_SENTENCES) || n.kind() == "property_signature"
+}
+
+fn tsx_sentence(n: Node) -> bool {
+    ts_sentence(n) || kind_in(n, JSX_SENTENCES)
 }
 
 const TYPESCRIPT: Things = Things {
@@ -197,8 +212,14 @@ const TYPESCRIPT: Things = Things {
     defuns_only: false,
     sexp: None,
     defun: ts_defun,
-    sentence: Some(js_sentence),
+    sentence: Some(ts_sentence),
     text: Some(|n| kind_in(n, &["comment", "template_string"])),
+};
+
+/// tsx-ts-mode's, whose sentences are JSX's tags and attributes too.
+const TSX: Things = Things {
+    sentence: Some(tsx_sentence),
+    ..TYPESCRIPT
 };
 
 const JAVASCRIPT: Things = Things {
@@ -235,7 +256,7 @@ const JAVASCRIPT: Things = Things {
         )
     },
     sentence: Some(js_sentence),
-    text: Some(|n| kind_in(n, &["comment", "template_string"])),
+    text: Some(|n| kind_in(n, &["comment", "string_fragment"])),
 };
 
 const YAML: Things = Things {
@@ -254,7 +275,7 @@ const YAML: Things = Things {
                 .and_then(|b| b.parent())
                 .is_some_and(|d| d.kind() == "document")
     },
-    sentence: None,
+    sentence: Some(|n| n.kind().contains("block_mapping_pair")),
     text: None,
 };
 
@@ -266,8 +287,8 @@ const TOML: Things = Things {
     defuns_only: false,
     sexp: None,
     defun: |n| kind_in(n, &["table", "table_array_element", "inline_table"]),
-    sentence: None,
-    text: None,
+    sentence: Some(|n| n.kind() == "pair"),
+    text: Some(|n| n.kind() == "comment"),
 };
 
 const BASH: Things = Things {
@@ -316,6 +337,38 @@ const BASH: Things = Things {
     text: Some(|n| kind_in(n, &["comment", "heredoc_body"])),
 };
 
+/// c-ts-mode's sentences, C's and C++'s both. Its regexps aren't
+/// anchored, so `specifier` is every kind with that in its name, a
+/// storage class's and a struct's alike.
+fn c_sentence(n: Node) -> bool {
+    kind_has(
+        n,
+        &[
+            "preproc",
+            "declaration",
+            "specifier",
+            "attributed_statement",
+            "labeled_statement",
+            "expression_statement",
+            "if_statement",
+            "switch_statement",
+            "do_statement",
+            "while_statement",
+            "for_statement",
+            "return_statement",
+            "break_statement",
+            "continue_statement",
+            "goto_statement",
+            "case_statement",
+        ],
+    )
+}
+
+/// c-ts-mode's text.
+fn c_text(n: Node) -> bool {
+    kind_has(n, &["comment", "raw_string_literal"])
+}
+
 const C: Things = Things {
     // Strings too, from quote to quote.
     list: |n| bracketed(n) || kind_in(n, &["string_literal", "system_lib_string"]),
@@ -332,31 +385,8 @@ const C: Things = Things {
         }
         _ => false,
     },
-    sentence: Some(|n| {
-        let k = n.kind();
-        k.starts_with("preproc")
-            || k.ends_with("specifier")
-            || kind_in(
-                n,
-                &[
-                    "attributed_statement",
-                    "break_statement",
-                    "case_statement",
-                    "continue_statement",
-                    "declaration",
-                    "do_statement",
-                    "expression_statement",
-                    "for_statement",
-                    "goto_statement",
-                    "if_statement",
-                    "labeled_statement",
-                    "return_statement",
-                    "switch_statement",
-                    "while_statement",
-                ],
-            )
-    }),
-    text: Some(|n| kind_in(n, &["comment", "raw_string_literal"])),
+    sentence: Some(c_sentence),
+    text: Some(c_text),
 };
 
 /// c-ts-mode's lists, in c++-ts-mode: what brackets and angle brackets
@@ -446,30 +476,8 @@ const CPP: Things = Things {
     defuns_only: false,
     sexp: None,
     defun: cpp_defun,
-    sentence: Some(|n| {
-        kind_has(
-            n,
-            &[
-                "preproc",
-                "declaration",
-                "specifier",
-                "attributed_statement",
-                "labeled_statement",
-                "expression_statement",
-                "if_statement",
-                "switch_statement",
-                "do_statement",
-                "while_statement",
-                "for_statement",
-                "return_statement",
-                "break_statement",
-                "continue_statement",
-                "goto_statement",
-                "case_statement",
-            ],
-        )
-    }),
-    text: Some(|n| kind_has(n, &["comment", "raw_string_literal"])),
+    sentence: Some(c_sentence),
+    text: Some(c_text),
 };
 
 const JAVA: Things = Things {
@@ -505,8 +513,20 @@ const JAVA: Things = Things {
     defuns_only: false,
     sexp: None,
     defun: |n| kind_in(n, crate::language::JAVA_DEFUNS),
-    sentence: None,
-    text: None,
+    sentence: Some(|n| {
+        kind_has(
+            n,
+            &[
+                "statement",
+                "local_variable_declaration",
+                "field_declaration",
+                "module_declaration",
+                "package_declaration",
+                "import_declaration",
+            ],
+        )
+    }),
+    text: Some(|n| kind_has(n, &["line_comment", "block_comment", "text_block"])),
 };
 
 const PYTHON: Things = Things {
@@ -612,7 +632,8 @@ pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
         Lang::Json => Some(&JSON),
         Lang::Rust => Some(&RUST),
         Lang::Go => Some(&GO),
-        Lang::TypeScript | Lang::Tsx => Some(&TYPESCRIPT),
+        Lang::TypeScript => Some(&TYPESCRIPT),
+        Lang::Tsx => Some(&TSX),
         Lang::JavaScript => Some(&JAVASCRIPT),
         Lang::Yaml => Some(&YAML),
         Lang::Toml => Some(&TOML),
@@ -1095,108 +1116,27 @@ impl<'a> Structure<'a> {
         Some(Ok(p))
     }
 
-    /// `python-nav-backward-up-list` (`C-M-u` in `python-ts-mode`): out of
-    /// enclosing brackets if inside any, else to the start of the enclosing
-    /// compound block statement, staying put at top level without error.
-    pub fn python_backward_up_list(&self, pos: usize, count: i64) -> Option<usize> {
-        let (t, root) = self.list_things()?;
-        const BLOCKS: &[&str] = &[
-            "if_statement",
-            "elif_clause",
-            "else_clause",
-            "for_statement",
-            "while_statement",
-            "with_statement",
-            "try_statement",
-            "except_clause",
-            "finally_clause",
-            "match_statement",
-            "case_clause",
-            "function_definition",
-            "class_definition",
-        ];
-        let mut p = pos;
-        for _ in 0..count {
-            if let Some(list) = self.thing_at(root, p, t.list, true) {
-                p = list.start_byte();
-                continue;
-            }
-            let found = crate::up::chain(root, node_at(root, p))
-                .find(|node| kind_in(*node, BLOCKS) && node.start_byte() < p)
-                .map(|node| node.start_byte());
-            match found {
-                Some(q) => p = q,
-                None => break,
-            }
-        }
-        Some(p)
-    }
-
-    /// `python-nav-forward-block` / `python-nav-backward-block` (`M-e` / `M-a`
-    /// in `python-ts-mode`): move to the next/previous sibling block statement
-    /// at the same indentation level, staying put if there is none.
-    pub fn python_forward_block(&self, pos: usize, n: i64) -> Option<usize> {
-        let (_, root) = self.things()?;
-        const BLOCKS: &[&str] = &[
-            "if_statement",
-            "for_statement",
-            "while_statement",
-            "with_statement",
-            "try_statement",
-            "match_statement",
-            "function_definition",
-            "class_definition",
-        ];
-        let mut p = pos;
-        let forward = n > 0;
-        for _ in 0..n.unsigned_abs() {
-            // Find the enclosing block (or module) whose children we move among.
-            let container = crate::up::chain(root, node_at(root, p))
-                .find(|node| node.kind() == "block" || node.kind() == "module")
-                .unwrap_or(root);
-            let mut cursor = container.walk();
-            let children: Vec<Node> = container.named_children(&mut cursor).collect();
-            let next = if forward {
-                children
-                    .iter()
-                    .find(|c| kind_in(**c, BLOCKS) && c.start_byte() > p)
-                    .map(|c| c.start_byte())
-            } else {
-                children
-                    .iter()
-                    .rev()
-                    .find(|c| kind_in(**c, BLOCKS) && c.start_byte() < p)
-                    .map(|c| c.start_byte())
-            };
-            match next {
-                Some(q) => p = q,
-                None => break,
-            }
-        }
-        Some(p)
-    }
-
     /// `treesit-forward-sentence` (`M-e` / `M-a`) for tree-sitter modes
-    /// that define sentence things. Returns `None` when the mode uses
-    /// plain-text sentence motion or when point is strictly inside a text
-    /// node (comment / template string / heredoc).
+    /// that name sentences: `n` of them forward, or back to their starts,
+    /// nested as defuns are, and the buffer's end or its start when
+    /// there aren't that many. `None` when the mode's sentences are
+    /// prose, or the leaf at `pos`, as `treesit-node-at` finds it, is
+    /// text (a comment, a heredoc), whose sentences are prose too.
     pub fn forward_sentence(&self, pos: usize, n: i64) -> Option<usize> {
         let (t, root) = self.things()?;
         let pred = t.sentence?;
-        if let Some(text_pred) = t.text
-            && self.thing_at(root, pos, text_pred, true).is_some()
+        if let Some(text) = t.text
+            && text(cursor_at(root, pos))
         {
             return None;
-        }
-        if n == 0 {
-            return Some(pos);
         }
         let mut p = pos;
         let forward = n > 0;
         for _ in 0..n.unsigned_abs() {
             match self.thing_step(pred, root, p, forward, forward, false) {
                 Some(q) => p = q,
-                None => break,
+                None if forward => return Some(self.text.len()),
+                None => return Some(0),
             }
         }
         Some(p)

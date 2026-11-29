@@ -1,0 +1,10 @@
+# C-M-u on the line that ends a heredoc goes to the heredoc's start:
+# the line is in its string
+--- file a.sh
+cat <<END
+here doc
+EN<point>D
+foo
+--- mode bash-ts-mode
+--- keys
+C-M-u

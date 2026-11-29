@@ -11,6 +11,7 @@
 mod defun;
 mod kinds;
 mod paren;
+mod python;
 mod scan;
 mod syntax;
 mod treesit;
@@ -471,10 +472,41 @@ impl<'a> Structure<'a> {
                     p = self.out_of_string(s, inc);
                     left -= inc;
                 }
-                _ => return Err(ScanError::user("At top level", p)),
+                // On the line that ends a shell heredoc, which is in
+                // the heredoc's string to sh-mode's syntax.
+                _ => match self.heredoc_ended_at(p) {
+                    Some(body) => {
+                        p = self.out_of_string(body, inc);
+                        left -= inc;
+                    }
+                    None => return Err(ScanError::user("At top level", p)),
+                },
             }
         }
         Ok(p)
+    }
+
+    /// The body of the shell heredoc whose closing delimiter `pos` is at
+    /// or in.
+    fn heredoc_ended_at(&self, pos: usize) -> Option<Node<'a>> {
+        if self.lang != Some(Lang::Bash) {
+            return None;
+        }
+        let (tree, _) = self.syntax()?;
+        let root = tree.root_node();
+        // The node there, or the one that ends there.
+        let before = self.text.prev_char_pos(pos);
+        [pos, before].into_iter().find_map(|at| {
+            let leaf = root.descendant_for_byte_range(at, pos)?;
+            crate::up::chain(root, leaf).find_map(|n| {
+                let mut c = n.walk();
+                let children: Vec<Node> = n.children(&mut c).collect();
+                children.iter().find(|e| {
+                    e.kind() == "heredoc_end" && e.start_byte() <= pos && pos <= e.end_byte()
+                })?;
+                children.into_iter().find(|b| syntax::heredoc_body(*b))
+            })
+        })
     }
 
     /// Where `up_list` leaves string `s`, going backward (negative `inc`)

@@ -1,0 +1,10 @@
+# M-e in a comment in Go goes by statements: go-ts-mode names no text
+# for sentences of prose to be in
+--- file a.go
+package main
+
+// One.  <point>Two.
+func f() {}
+--- mode go-ts-mode
+--- keys
+M-e

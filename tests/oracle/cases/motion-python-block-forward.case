@@ -1,0 +1,12 @@
+# M-e in Python goes on to the next line that starts a block, into
+# the block around point as well
+--- file a.py
+def add(a, b):<point>
+    x = [i
+         for i in a]
+    if a > 0:
+        return a + b
+    return b
+--- mode python-ts-mode
+--- keys
+M-e

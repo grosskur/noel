@@ -1,0 +1,11 @@
+# M-a in Java goes to the start of the statement
+# class A {
+--- file A.java
+    int add(int a, int b) {
+        int c = a +<point> b;
+        return c;
+    }
+}
+--- mode java-ts-mode
+--- keys
+M-a

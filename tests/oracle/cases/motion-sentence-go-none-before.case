@@ -1,0 +1,9 @@
+# M-a in the first statement of a Go file: no sentence starts before
+# point, and it goes to the start of the buffer
+--- file a.go
+packag<point>e main
+
+func f() {}
+--- mode go-ts-mode
+--- keys
+M-a

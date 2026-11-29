@@ -1,0 +1,8 @@
+# C-M-u in a subscript in Python goes out of its brackets, to the
+# start of the expression they end
+--- file a.py
+def f(x):
+    return x[<point>0]
+--- mode python-ts-mode
+--- keys
+C-M-u

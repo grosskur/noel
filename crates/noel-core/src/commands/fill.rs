@@ -10,7 +10,7 @@ use unicode_width::UnicodeWidthStr;
 use crate::cmd;
 use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
 use crate::commands::edit::indent_region_lines;
-use crate::commands::motion::forward_paragraph;
+use crate::commands::motion::{Paragraphs, forward_paragraph_in};
 use crate::editor::Editor;
 use crate::settings::s;
 
@@ -395,13 +395,14 @@ pub fn fill_paragraph(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 /// `fill-region`: each paragraph between `start` and `end` is filled by
 /// itself, the first from `start` on and the last as far as `end`.
 fn fill_region(ed: &mut Editor, start: usize, end: usize) -> CmdResult {
+    let style = Paragraphs::of(ed.cur().mode);
     let t = &ed.cur().text;
     let mut paragraphs = Vec::new();
     let mut p = t.bol(start);
     while p < end {
-        let next = forward_paragraph(t, p, 1);
+        let next = forward_paragraph_in(t, p, 1, style);
         let to = next.min(end);
-        let from = forward_paragraph(t, next, -1).max(start);
+        let from = forward_paragraph_in(t, next, -1, style).max(start);
         if from >= p && from < to {
             paragraphs.push(from..to);
         }
@@ -470,14 +471,15 @@ fn fill_text_range(ed: &mut Editor, start: usize, end: usize) -> CmdResult {
 fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
     let pt = ed.point();
     let starters = comment_starters(ed);
+    let style = Paragraphs::of(ed.cur().mode);
     let t = &ed.cur().text;
     // `fill-paragraph` goes to the left margin and forward a paragraph,
     // and gives up if there is none to cross: at the end of the buffer.
     if t.bol(pt) == t.len() {
         return Ok(());
     }
-    let mut end = forward_paragraph(t, pt, 1);
-    let mut start = forward_paragraph(t, end, -1);
+    let mut end = forward_paragraph_in(t, pt, 1, style);
+    let mut start = forward_paragraph_in(t, end, -1, style);
     // In a mode with comments, a line that starts with one starts a
     // paragraph, so that code and comments aren't filled together.
     let comment_line = |bol: usize| {

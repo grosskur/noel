@@ -408,6 +408,26 @@ imenu-dumps: _oracle-emacs _emacs-grammars
         echo "$out: $mode"
     done
 
+# Record where the oracle Emacs's modes leave point for keys typed from
+# every position of the samples in tests/positions/samples.txt, which
+# the positions test compares noel with (design §15.6).
+position-dumps: _oracle-emacs _emacs-grammars
+    #!/usr/bin/env bash
+    set -euo pipefail
+    export LANG=C.UTF-8 LC_ALL=C.UTF-8
+    export NOEL_EMACS_GRAMMARS=$PWD/target/tools/emacs-grammars
+    mkdir -p tests/positions/emacs
+    grep -v '^#' tests/positions/samples.txt | while read -r path mode; do
+        out=tests/positions/emacs/$(basename "$path").txt
+        if ! log=$(timeout 300 {{ oracle_emacs }} -Q --batch -l tests/positions/record.el \
+            "$path" "$mode" "$out" 2>&1 </dev/null); then
+            echo "FAILED: $path" >&2
+            tail -n 20 <<<"$log" >&2
+            exit 1
+        fi
+        echo "$out: $mode"
+    done
+
 # Record the structure motion of the author's modes for the samples in
 # crates/noel-syntax/tests/structure, which the structure tests compare
 # noel with (design §15.6).

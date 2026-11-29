@@ -1,0 +1,9 @@
+# M-a in a comment after the #! line of a shell script: that line
+# separates paragraphs, and the sentence starts at the comment
+--- file a.sh
+#!/bin/bash
+# shell comm<point>ent.  Two.
+x=1
+--- mode bash-ts-mode
+--- keys
+M-a

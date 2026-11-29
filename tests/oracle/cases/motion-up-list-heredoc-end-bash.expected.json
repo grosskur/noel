@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "cat <<END\nhere doc\nEND\nfoo\n",
+  "point": 10,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "cat <<END\nhere doc\nEND\nfoo\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,12 @@
+# M-e after the last pair of a JSON object: no pair ends after point,
+# and it goes to the end of the buffer
+--- file a.json
+{
+  "name": "noel",
+  "nested": {
+    "ok": true
+  }<point>
+}
+--- mode json-ts-mode
+--- keys
+M-e

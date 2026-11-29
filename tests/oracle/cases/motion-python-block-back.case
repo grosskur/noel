@@ -1,0 +1,10 @@
+# M-a in Python goes back to the nearest line that starts a block,
+# whatever its depth
+--- file a.py
+def add(a, b):
+    if a > 0:
+        return a<point> + b
+    return b
+--- mode python-ts-mode
+--- keys
+M-a

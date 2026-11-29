@@ -1,0 +1,27 @@
+# The samples `just position-dumps` records keys from every position of,
+# and the Emacs mode each is recorded in (design §15.6). A `code` sample
+# is a small program in its language; a `comments` one holds comments
+# with sentences and paragraphs in them, strings and heredocs.
+# PATH MODE
+tests/positions/samples/prose.txt text-mode
+tests/positions/samples/code.py python-ts-mode
+tests/positions/samples/shapes.py python-ts-mode
+tests/positions/samples/two-space.py python-ts-mode
+tests/positions/samples/code.sh bash-ts-mode
+tests/positions/samples/comments.sh bash-ts-mode
+tests/positions/samples/code.go go-ts-mode
+tests/positions/samples/code.c c-ts-mode
+tests/positions/samples/comments.c c-ts-mode
+tests/positions/samples/code.cc c++-ts-mode
+tests/positions/samples/comments.cc c++-ts-mode
+tests/positions/samples/code.json json-ts-mode
+tests/positions/samples/code.ts typescript-ts-mode
+tests/positions/samples/comments.ts typescript-ts-mode
+tests/positions/samples/code.js js-ts-mode
+tests/positions/samples/comments.js js-ts-mode
+tests/positions/samples/Code.java java-ts-mode
+tests/positions/samples/Comments.java java-ts-mode
+tests/positions/samples/code.toml toml-ts-mode
+tests/positions/samples/comments.toml toml-ts-mode
+tests/positions/samples/code.yaml yaml-ts-mode
+tests/positions/samples/code.rs rust-ts-mode

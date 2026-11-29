@@ -1,0 +1,11 @@
+# M-a in an if of a shell function, which is no sentence: none starts
+# before point, and it goes to the start of the buffer
+--- file a.sh
+foo() {
+  if [ -n "$1" ]; the<point>n
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+M-a

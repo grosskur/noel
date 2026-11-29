@@ -1650,8 +1650,16 @@ formatter-clean code, reindenting every line must change nothing.
     on its own, as Emacs does when it narrows the buffer to it.
   - In Python, as python-ts-mode has it, `C-M-f` moves over sexp nodes,
     nearly every node, keywords and operators too, but scans characters
-    in strings and comments; `C-M-n` and `C-M-u` go by those sexps, by the
-    tree alone, and `C-M-d` into lists.
+    in strings and comments; `C-M-n` goes by those sexps, by the tree
+    alone, and `C-M-d` into lists. `C-M-u` is python-mode's own
+    (`python-nav-backward-up-list`): out of the brackets around point,
+    or else to the first statement of the block point is in, and from
+    there to the start of the block around it; with a negative
+    argument, to the block's end. In a string or a comment, and at the
+    top level, it stays where it is and says nothing. python-mode finds
+    blocks by the keywords that start their lines and by indentation,
+    with the offset it guesses from the buffer's first block, and so
+    does noel (`structure/python.rs`).
   - `C-M-t` swaps the named nodes before and after point, which
     treesit's search finds from the node at point, in a name or a
     comment too, falling back to the character scan's sexps where
@@ -1665,6 +1673,35 @@ formatter-clean code, reindenting every line must change nothing.
     symbol of its own; noel moves over `r"..."` as one string.
     cmake-ts-mode's has no bracket arguments or bracket comments, so
     Emacs takes `[[a b]]` for two lists; noel takes it for one string.
+- **Sentences and paragraphs** (`M-a`, `M-e`, `M-{`, `M-}`, `M-h`) are
+  the mode's:
+  - Where the Emacs mode names sentences (JSON's and TOML's pairs,
+    YAML's mapping pairs, statements and declarations in Go, C, C++,
+    Java, JavaScript, TypeScript and shell scripts), `M-e` and `M-a` are
+    `treesit-forward-sentence`: to the end of the next such node, or
+    the start of the one before, nested as defuns are, and to the
+    buffer's end or start when there aren't as many as asked for.
+    Where the leaf at point is text to the mode (a comment, a heredoc,
+    a JavaScript string's text; Go names none), and in the modes
+    without sentences, they go by prose sentences.
+  - In Python they are python-mode's `python-nav-forward-block` and
+    `python-nav-backward-block`: to the next or the previous line that
+    starts with a block's keyword, at any depth, past those in strings
+    and brackets.
+  - Paragraphs are separated as the mode's `paragraph-separate` has
+    it: by a line of only a comment marker, `//` or stars, in the
+    modes that set their comments up with c-ts-common (C, C++, Java,
+    Rust, JavaScript, TypeScript, Go), so a comment's paragraphs are
+    apart as text's are; by a `#!/` line in shell scripts; by blank
+    lines everywhere. Prose sentences end with their paragraph, and
+    filling a region goes by the same paragraphs.
+  - `C-M-u` with a count greater than the levels around point goes out
+    of those there are and says "At top level" from there. On the
+    line that ends a shell heredoc it goes out of the heredoc, whose
+    string that line is in to sh-mode.
+  - These keys, typed from every position of the samples in
+    `tests/positions`, leave point where the oracle Emacs's modes do
+    (`just position-dumps` records it, 22 samples and 13 keys).
 - **Comments**:
   - `M-;` (`comment-dwim`) comments or uncomments an active region;
     otherwise it jumps to the line's comment, or inserts one at
@@ -2397,6 +2434,7 @@ differentially checks random Emacs patterns and texts against `/opt/bin/emacs`.
   | `just sql-referee [FILES]` | Check SQL with Postgres's parser (`pglast`, through `uv`) and SQLite's, beside the vendored SQL grammar: with no files, each example of noel's grammar changes; with files, how each fares (§15.1) | phase 6 |
   | `just highlight-dumps` | Record the author's Emacs's faces for the highlight samples (§15.4) | phase 5 |
   | `just imenu-dumps` | Record the imenu index the author's Emacs modes, or Emacs's tree-sitter modes, build for the samples in `tests/imenu` (§15.6) | phase 6 |
+  | `just position-dumps` | Record where the oracle Emacs's modes leave point for sentence, paragraph and up-list keys typed from every position of the samples in `tests/positions` (§15.6) | phase 7 |
   | `just compile-oracle` | Record the oracle Emacs's messages, faces and SGR handling for the error-pattern fixtures (§24.7) | phase 6 |
   | `just lsp-smoke` | Check the LSP client against the real servers installed (§27.12) | phase 7 |
 

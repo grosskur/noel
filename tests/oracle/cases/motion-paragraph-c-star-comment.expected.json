@@ -1,0 +1,19 @@
+{
+  "buffer": "a.c",
+  "text": " * Star one.\n *\n * Star two.\n */\nint e;\n",
+  "point": 14,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.c",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.c": " * Star one.\n *\n * Star two.\n */\nint e;\n"
+  },
+  "minibuffer": null
+}

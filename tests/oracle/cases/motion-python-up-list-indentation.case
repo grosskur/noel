@@ -1,0 +1,10 @@
+# C-M-u in the indentation of a line that starts a block, in Python:
+# python-mode's own, it goes to the block's start, forward here
+--- file a.py
+def add(a, b):
+ <point>   if a > 0:
+        return a + b
+    return b
+--- mode python-ts-mode
+--- keys
+C-M-u

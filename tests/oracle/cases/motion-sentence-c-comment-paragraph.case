@@ -1,0 +1,12 @@
+# M-a in a comment in C goes by the sentences of its paragraph, which
+# a line of only the comment marker ends
+--- file a.c
+int a;
+// Line one.  Line
+// two.
+//
+// Line th<point>ree.
+int b;
+--- mode c-ts-mode
+--- keys
+M-a

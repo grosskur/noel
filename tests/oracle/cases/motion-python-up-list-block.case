@@ -1,0 +1,10 @@
+# C-M-u in Python goes to the start of the block, and from there to
+# the start of the block around it
+--- file a.py
+def add(a, b):
+    if a > 0:
+        return a<point> + b
+    return b
+--- mode python-ts-mode
+--- keys
+C-M-u C-M-u

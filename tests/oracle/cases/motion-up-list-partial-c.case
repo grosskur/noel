@@ -1,0 +1,9 @@
+# C-u C-M-u with one level around point goes out of that one, and
+# says there are no more from there
+--- file a.c
+int add(int a, int b) {
+    r<point>eturn b;
+}
+--- mode c-ts-mode
+--- keys
+C-u C-M-u

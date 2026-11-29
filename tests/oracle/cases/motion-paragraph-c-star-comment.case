@@ -1,0 +1,11 @@
+# M-} in a block comment in C stops at the line of only a star
+# /*
+--- file a.c
+ * Star <point>one.
+ *
+ * Star two.
+ */
+int e;
+--- mode c-ts-mode
+--- keys
+M-}

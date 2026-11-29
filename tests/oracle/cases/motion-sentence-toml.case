@@ -1,0 +1,8 @@
+# M-e in TOML goes by pairs
+# [owner]
+--- file a.toml
+<point>name = "n"
+tags = [1, 2]
+--- mode toml-ts-mode
+--- keys
+M-e M-e

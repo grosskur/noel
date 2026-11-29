@@ -1,0 +1,10 @@
+# M-- C-M-u in Python goes to the end of the block
+# def add(a, b):
+--- file a.py
+    if a > 0:
+        x<point> = 1
+        return a + b
+    return b
+--- mode python-ts-mode
+--- keys
+M-- C-M-u

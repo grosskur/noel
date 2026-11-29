@@ -1,0 +1,19 @@
+{
+  "buffer": "a.go",
+  "text": "package main\n\n// One.  Two.\nfunc f() {}\n",
+  "point": 40,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.go": "package main\n\n// One.  Two.\nfunc f() {}\n"
+  },
+  "minibuffer": null
+}

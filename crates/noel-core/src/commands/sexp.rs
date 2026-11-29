@@ -389,26 +389,43 @@ fn move_list(ed: &mut Editor, n: i64) -> CmdResult {
 }
 
 pub fn backward_up_list(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    let pt = ed.point();
-    let n = arg.count();
-    if ed.cur().mode.treesit()
-        && ed.cur().mode.lang() == Some(noel_syntax::Lang::Python)
-        && n > 0
-        && let Some(p) = ed.structure().python_backward_up_list(pt, n)
-    {
-        ed.set_point(p);
-        return Ok(());
-    }
-    let p = ed.structure().up_list(pt, -n).map_err(scan_err)?;
-    ed.set_point(p);
-    Ok(())
+    up_lists(ed, -arg.count())
 }
 
 pub fn up_list(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    up_lists(ed, arg.count())
+}
+
+/// `up-list` with `n`, and `backward-up-list` with its negative. In
+/// Python the keys are python-mode's own commands, which go out of
+/// blocks too.
+fn up_lists(ed: &mut Editor, n: i64) -> CmdResult {
     let pt = ed.point();
-    let p = ed.structure().up_list(pt, arg.count()).map_err(scan_err)?;
-    ed.set_point(p);
-    Ok(())
+    let tw = ed.get::<s::TabWidth>().max(1) as usize;
+    let offset = ed.get::<s::IndentOffset>().max(1) as usize;
+    let python = if ed.cur().mode.treesit() {
+        ed.structure().python_up_list(pt, n, tw, offset)
+    } else {
+        None
+    };
+    let r = match python {
+        Some(r) => r,
+        None => ed.structure().up_list(pt, n),
+    };
+    match r {
+        Ok(p) => {
+            ed.set_point(p);
+            Ok(())
+        }
+        // With fewer levels than asked for, point stays at the last one
+        // it got out of, where Emacs signals the error from.
+        Err(e) => {
+            if e.reason.is_none() {
+                ed.set_point(e.obstacle.start);
+            }
+            Err(scan_err(e))
+        }
+    }
 }
 
 pub fn down_list(ed: &mut Editor, arg: PrefixArg) -> CmdResult {

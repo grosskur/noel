@@ -1,0 +1,19 @@
+{
+  "buffer": "A.java",
+  "text": "    int add(int a, int b) {\n        int c = a + b;\n        return c;\n    }\n}\n",
+  "point": 37,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "A.java",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "A.java": "    int add(int a, int b) {\n        int c = a + b;\n        return c;\n    }\n}\n"
+  },
+  "minibuffer": null
+}

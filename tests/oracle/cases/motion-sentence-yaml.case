@@ -1,0 +1,9 @@
+# M-e in YAML goes to the end of the pair, with what it holds
+# <point>nested:
+--- file a.yaml
+  ok: true
+  s: "x"
+last: 1
+--- mode yaml-ts-mode
+--- keys
+M-e

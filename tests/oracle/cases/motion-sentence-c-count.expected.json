@@ -1,0 +1,19 @@
+{
+  "buffer": "a.c",
+  "text": "int f(int a) {\n    if (a > 0) {\n        return a;\n    }\n    return 0;\n}\n",
+  "point": 70,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.c",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.c": "int f(int a) {\n    if (a > 0) {\n        return a;\n    }\n    return 0;\n}\n"
+  },
+  "minibuffer": null
+}

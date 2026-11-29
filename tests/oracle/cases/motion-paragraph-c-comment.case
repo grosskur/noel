@@ -1,0 +1,12 @@
+# M-{ in a comment in C stops at the line of only a comment marker:
+# it separates paragraphs there, as a blank line does
+--- file a.c
+int a;
+// Line one.  Line
+// two.
+//
+// Line th<point>ree.
+int b;
+--- mode c-ts-mode
+--- keys
+M-{

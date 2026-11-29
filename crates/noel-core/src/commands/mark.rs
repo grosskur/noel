@@ -2,7 +2,7 @@
 
 use crate::cmd;
 use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
-use crate::commands::motion::{forward_paragraph, forward_word_in};
+use crate::commands::motion::{Paragraphs, forward_paragraph_in, forward_word_in};
 use crate::editor::Editor;
 
 pub fn commands() -> Vec<CommandSpec> {
@@ -182,15 +182,16 @@ pub fn mark_paragraph(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         return Err(CmdError::user("Cannot mark zero paragraphs"));
     }
     let extend = (ed.last_command == ed.this_command && ed.mark().is_some()) || ed.region_active();
+    let style = Paragraphs::of(ed.cur().mode);
     if extend {
         let m = ed.mark().unwrap();
-        let p = forward_paragraph(&ed.cur().text, m, n);
+        let p = forward_paragraph_in(&ed.cur().text, m, n, style);
         ed.set_mark(p);
     } else {
-        let p = forward_paragraph(&ed.cur().text, ed.point(), n);
+        let p = forward_paragraph_in(&ed.cur().text, ed.point(), n, style);
         ed.set_point(p);
         ed.push_mark(p, true, true);
-        let b = forward_paragraph(&ed.cur().text, p, -n);
+        let b = forward_paragraph_in(&ed.cur().text, p, -n, style);
         ed.set_point(b);
     }
     Ok(())

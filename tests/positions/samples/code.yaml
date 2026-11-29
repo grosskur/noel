@@ -1,0 +1,8 @@
+# yaml comment.  Two.
+name: noel
+items:
+  - 1
+  - two
+nested:
+  ok: true
+  s: "x. y"
