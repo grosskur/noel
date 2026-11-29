@@ -1,0 +1,12 @@
+# C-M-b at the end of a Go statement's line goes back by characters,
+# to the [ of an index: from there treesit doesn't look inside the
+# statement for a list, the () before, to go back over
+--- file a.go
+package p
+
+func f() {
+	_ = a[a()]<point>
+}
+--- mode go-ts-mode
+--- keys
+C-M-b

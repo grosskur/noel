@@ -98,7 +98,14 @@ fn round_trips(src: &str, lang: Option<Lang>) -> Result<(), TestCaseError> {
                 prop_assert_eq!(q, src.len(), "{:?}: forward from {}", src, p);
             }
         }
-        if let Ok(r) = s.forward_sexp(p, -1) {
+        // At the end of a Go statement's line, which the statement list
+        // holds though no child of it does, treesit doesn't look inside
+        // the statement for a list to step back over, and the step goes
+        // by characters: from after `a[a()]` to the `[`, where no list
+        // starts, so the way forward from there is another
+        // (tests/oracle/cases/motion-sexp-go-line-end.case).
+        let line_end = lang == Some(Lang::Go) && src[p..].starts_with('\n');
+        if !line_end && let Ok(r) = s.forward_sexp(p, -1) {
             let q = s.forward_sexp(r, 1).ok();
             if q.and_then(|q| s.forward_sexp(q, -1).ok()) == Some(r) {
                 prop_assert!(r < q.unwrap(), "{src:?}: forward from {r} to {q:?}");

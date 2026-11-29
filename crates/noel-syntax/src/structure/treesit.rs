@@ -535,6 +535,38 @@ pub fn node_at(root: Node, pos: usize) -> Node {
     }
 }
 
+/// The node at `pos` exactly as `treesit-node-at` finds it, which isn't
+/// always a leaf: going down from the root by the first child that ends
+/// after `pos`, it stops at a node none of whose children does, as at a
+/// directive's line break, which is no child of the directive's. The
+/// tree's last leaf at its end, and the node ending at `pos` rather than
+/// one that starts after it.
+fn cursor_at(root: Node, pos: usize) -> Node {
+    let down = |pos: usize| {
+        let mut n = root;
+        loop {
+            let mut c = n.walk();
+            let Some(child) = n.children(&mut c).find(|c| c.end_byte() > pos) else {
+                return n;
+            };
+            n = child;
+        }
+    };
+    let n = down(pos);
+    if n.id() == root.id() {
+        let mut n = n;
+        while let Some(c) = n.child(n.child_count().saturating_sub(1)) {
+            n = c;
+        }
+        return n;
+    }
+    if n.start_byte() <= pos {
+        return n;
+    }
+    let before = down(pos.saturating_sub(1));
+    if before.end_byte() == pos { before } else { n }
+}
+
 fn prev_leaf(n: Node) -> Option<Node> {
     let mut n = n;
     loop {
@@ -616,6 +648,13 @@ impl<'a> Structure<'a> {
 
     /// The last thing that ends at or before `pos`, the outermost of those
     /// ending there, within the innermost thing `pos` is in.
+    ///
+    /// treesit looks for it from the node at `pos`, which has children
+    /// where none of them reaches `pos`: at a directive's line break,
+    /// which is no child of the directive's. It doesn't look among those
+    /// children then: the node itself or what is around it if that ends
+    /// at `pos`, else what is before the node, and nothing when the node
+    /// is the thing `pos` is in.
     fn thing_prev(&self, root: Node<'a>, pos: usize, pred: fn(Node) -> bool) -> Option<Node<'a>> {
         fn last<'t>(n: Node<'t>, pos: usize, pred: fn(Node) -> bool) -> Option<Node<'t>> {
             let mut c = n.walk();
@@ -633,7 +672,23 @@ impl<'a> Structure<'a> {
             }
             None
         }
-        last(self.container(root, pos, pred), pos, pred)
+        let container = self.container(root, pos, pred);
+        let at = cursor_at(root, pos);
+        if at.id() == root.id() || at.child_count() == 0 {
+            return last(container, pos, pred);
+        }
+        let mut top = None;
+        let mut up = Some(at);
+        while let Some(n) = up.filter(|n| n.end_byte() <= pos) {
+            if pred(n) {
+                top = Some(n);
+            }
+            up = n.parent();
+        }
+        if top.is_some() || container.id() == at.id() {
+            return top;
+        }
+        last(container, at.start_byte(), pred)
     }
 
     /// The error a motion gives when it can't leave `parent`, naming its
