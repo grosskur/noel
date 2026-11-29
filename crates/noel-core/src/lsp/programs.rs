@@ -83,7 +83,7 @@ pub static ROWS: &[Row] = &[
         programs: &[&["bash-language-server", "start"]],
     },
     Row {
-        langs: &[(C, None)],
+        langs: &[(C, None), (Cpp, None)],
         modes: &[
             "c-mode",
             "c-ts-mode",
@@ -203,6 +203,9 @@ mod tests {
         assert_eq!(language_id(Terraform, "terraform-mode"), "terraform");
         assert_eq!(language_id(Zig, "zig-ts-mode"), "zig");
         assert_eq!(language_id(Cmake, "cmake-ts-mode"), "cmake");
+        // eglot has no id of its own for C++, so it is the mode's name.
+        assert_eq!(row_for(C), row_for(Cpp));
+        assert_eq!(language_id(Cpp, "c++-ts-mode"), "c++");
         assert!(ROWS[row_for(Cmake).unwrap()].alternatives());
         assert!(ROWS[row_for(C).unwrap()].alternatives());
         assert!(!ROWS[row_for(Go).unwrap()].alternatives());

@@ -1,0 +1,12 @@
+# M-j in C++ comments: a // comment continues with //, a doc comment
+# with *
+--- file a.cc
+namespace n {
+  // one two<point>
+  /** three four
+   */
+  void f () {}
+}
+--- mode c++-ts-mode
+--- keys
+M-b M-j C-n C-e M-b M-j

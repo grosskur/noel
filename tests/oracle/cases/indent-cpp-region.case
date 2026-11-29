@@ -1,0 +1,32 @@
+# C-M-\ indents C++ as c++-ts-mode does
+--- file a.cc
+namespace geo {
+class Shape
+{
+public:
+virtual double area () const = 0;
+private:
+int id_;
+};
+template <typename T>
+T
+scale (T a, T b)
+{
+if (a > b)
+{
+return a;
+}
+else
+return b;
+switch (a)
+{
+case 0:
+return -1;
+default:
+break;
+}
+}
+}
+--- mode c++-ts-mode
+--- keys
+C-x h C-M-\

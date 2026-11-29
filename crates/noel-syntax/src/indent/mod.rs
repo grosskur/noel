@@ -20,7 +20,9 @@
 //!   lines no rule of its reaches left alone.
 
 mod c;
+mod c_common;
 mod cmake;
+mod cpp;
 mod cycle;
 mod generic;
 mod go;
@@ -92,10 +94,31 @@ pub fn indent_line(
     line: usize,
     opts: &IndentOptions,
 ) -> Indentation {
+    indent_line_in_region(lang, tree, text, line, opts, &[])
+}
+
+/// How many lines treesit's `indent-region` works out before it changes
+/// any of them.
+pub const REGION_BATCH: usize = 400;
+
+/// [`indent_line`] for a line `indent-region` has come to. Emacs's
+/// tree-sitter modes work out [`REGION_BATCH`] lines at a time and then
+/// indent them, so a rule that goes by another line's column sees the
+/// one it had before the batch. `moved` has the lines of the batch
+/// reindented so far, each with the column it had.
+pub fn indent_line_in_region(
+    lang: Lang,
+    tree: &Tree,
+    text: &Text,
+    line: usize,
+    opts: &IndentOptions,
+    moved: &[(usize, usize)],
+) -> Indentation {
     if line >= text.line_count() {
         return Indentation::Column(0);
     }
-    let cx = Cx::new(lang, tree, text, line, *opts);
+    let mut cx = Cx::new(lang, tree, text, line, *opts);
+    cx.moved = moved;
     match lang.info().indent {
         IndentStrategy::None => Indentation::Relative,
         IndentStrategy::Rules => match lang {
@@ -104,6 +127,7 @@ pub fn indent_line(
             Lang::JavaScript | Lang::TypeScript | Lang::Tsx => js::indent(&cx),
             Lang::Json => json::indent(&cx),
             Lang::C => rules::indent(&cx, &c::TABLE),
+            Lang::Cpp => cpp::indent(&cx),
             Lang::Java => rules::indent(&cx, &java::TABLE),
             Lang::Cmake => cmake::indent(&cx),
             Lang::Query => query::indent(&cx),
@@ -198,6 +222,9 @@ pub(crate) struct Cx<'a> {
     /// blank.
     pub bol: usize,
     pub blank: bool,
+    /// The lines `indent-region` has reindented in its batch, each with
+    /// the column it had ([`indent_line_in_region`]).
+    pub moved: &'a [(usize, usize)],
 }
 
 impl<'a> Cx<'a> {
@@ -214,7 +241,17 @@ impl<'a> Cx<'a> {
             start,
             bol,
             blank,
+            moved: &[],
         }
+    }
+
+    /// The indentation `line` had when `indent-region` started its
+    /// batch: its own, unless the batch has reindented it.
+    pub fn indent_before(&self, line: usize) -> usize {
+        self.moved
+            .iter()
+            .find(|(l, _)| *l == line)
+            .map_or_else(|| self.line_indent(line), |&(_, col)| col)
     }
 
     /// The children of `node` that start before `pos`, in order. Of the

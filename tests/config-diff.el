@@ -30,6 +30,7 @@
 (defconst config-diff--files
   '(("bash" "a.sh" sh-basic-offset)
     ("c" "a.c" c-ts-mode-indent-offset)
+    ("cpp" "a.cc" c-ts-mode-indent-offset)
     ("diff" "a.diff" nil)
     ("java" "A.java" java-ts-indent-offset)
     ("cmake" "CMakeLists.txt" cmake-ts-indent-offset)

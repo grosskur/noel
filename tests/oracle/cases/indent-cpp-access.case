@@ -1,0 +1,10 @@
+# public: typed in a C++ class goes out to its braces' line when the
+# colon is typed, and the member after it is a level in from there
+--- file a.cc
+class A
+{
+  int x;<point>
+};
+--- mode c++-ts-mode
+--- keys
+RET public: RET int SPC y;

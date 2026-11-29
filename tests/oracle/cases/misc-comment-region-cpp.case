@@ -1,0 +1,11 @@
+# M-x comment-region in C++ comments each line with //
+--- file a.cc
+int
+f ()
+{
+  int x = 1;
+  int y = 2;
+}<eof>
+--- mode c++-ts-mode
+--- keys
+C-n C-n C-n C-SPC C-n C-n M-x comment-region RET

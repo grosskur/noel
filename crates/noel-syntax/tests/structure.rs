@@ -159,6 +159,7 @@ const DEVIATIONS: &[Deviation] = &[
         BRACKET_IN_STRING,
     ),
     dev("c.c", &["paren", "blink"], 196, 196, BRACKET_IN_STRING),
+    dev("cpp.cpp", &["paren"], 463, 463, BRACKET_IN_STRING),
     dev(
         "cmake.cmake",
         &["fl1", "fl-1", "dl1", "dl-1", "paren", "blink"],
@@ -431,6 +432,11 @@ fn c() {
 }
 
 #[test]
+fn cpp() {
+    check("cpp.cpp", Some(Lang::Cpp));
+}
+
+#[test]
 fn java() {
     check("java.java", Some(Lang::Java));
 }
@@ -501,6 +507,7 @@ fn literal_segments_agree_with_context_at() {
     let samples = [
         ("bash.sh", Lang::Bash),
         ("c.c", Lang::C),
+        ("cpp.cpp", Lang::Cpp),
         ("cmake.cmake", Lang::Cmake),
         ("go.go", Lang::Go),
         ("go-unbalanced.go", Lang::Go),
@@ -529,8 +536,7 @@ fn literal_segments_agree_with_context_at() {
     {
         let path = std::path::Path::new(root).join(line.split_whitespace().next().unwrap());
         let source = std::fs::read_to_string(&path).unwrap();
-        let first = source.lines().next().unwrap_or("");
-        if let noel_syntax::Detected::Lang(l) = noel_syntax::detect(&path, first) {
+        if let noel_syntax::Detected::Lang(l) = noel_syntax::detect(&path, &source) {
             sources.push((source, l));
         }
     }

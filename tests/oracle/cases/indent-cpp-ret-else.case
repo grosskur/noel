@@ -1,0 +1,12 @@
+# else typed after an if's statement in C++ lines up with the if when
+# TAB is typed
+--- file a.cc
+void
+f (int x)
+{
+  if (x)
+    g ();<point>
+}
+--- mode c++-ts-mode
+--- keys
+RET else TAB RET h ();

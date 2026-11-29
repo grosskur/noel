@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cc",
+  "text": "namespace n {\n  int\n  f ()\n  {\n    int x = 1;\n    return x;\n  }\n}\n",
+  "point": 32,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cc",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cc": "namespace n {\n  int\n  f ()\n  {\nint x = 1;\n            return x;\n  }\n}\n"
+  },
+  "minibuffer": null
+}

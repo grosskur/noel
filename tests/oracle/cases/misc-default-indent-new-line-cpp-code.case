@@ -1,0 +1,12 @@
+# M-j in C++ code copies the line's leading spaces, and after code a
+# // comment continues at the comment's column
+--- file a.cc
+int
+f ()
+{
+  int x = 1;<point> int y = 2;
+  return x; // the result
+}
+--- mode c++-ts-mode
+--- keys
+M-j C-n C-e M-b M-j

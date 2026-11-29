@@ -102,6 +102,12 @@ const FILES: &[(&str, &str)] = &[
         ";; c\n((call\n   name: (id) @f . (_)* !type)\n (#eq? @f \"g\\n\"))\n[\"a\" \"b\"] @k\n(MISSING \";\")\n",
     ),
     (
+        "a.cc",
+        "#include <vector>\n\nnamespace n {\n/** Doc. */\ntemplate <typename T>\nclass A : public B\n{\npublic:\n  \
+         A () : x_ ('<') {}\n  T f (int x) const { // c\n    return x > 0 ? g<int> (R\"(a )\" \"b\") : T{};\n  }\n\n\
+         private:\n  char x_;\n};\n}  // namespace n\n",
+    ),
+    (
         "A.java",
         "/** Doc. */\n@Deprecated\nclass A<T> {\n    char c = '(';\n    String s = \"\"\"\n        x)\"\"\";\n\
          \n    int f(int x) { // c\n        return x > 0 ? g(y -> y) : 0;\n    }\n}\n",

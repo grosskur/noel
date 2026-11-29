@@ -1,0 +1,47 @@
+// A comment.
+namespace n {
+template <typename T>
+class A : public B
+{
+public:
+  int f (int x) const { return x + 1; }
+};
+}  // namespace n
+
+
+
+
+
+
+
+
+
+
+
+
+
+-UU-:--- F1  a.cc           All L1     (C++//) ---------------------------------
+
+--- cursor 0 0
+--- attrs
+0 0-12 fg=208
+1 0-8 fg=14
+1 10-10 fg=122
+2 0-7 fg=14
+2 10-17 fg=14
+2 19-19 fg=120
+3 0-4 fg=14
+3 6-6 fg=120
+3 10-15 fg=14
+3 17-17 fg=120
+5 0-5 fg=14
+6 2-4 fg=120
+6 6-6 fg=117
+6 9-11 fg=120
+6 13-13 fg=222
+6 16-20 fg=14
+6 24-29 fg=14
+8 3-16 fg=208
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236

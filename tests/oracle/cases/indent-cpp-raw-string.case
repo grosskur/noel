@@ -1,0 +1,9 @@
+# TAB on a line of a C++ raw string indents it as code, a level in
+# from the declaration: c++-ts-mode keeps no string's lines as they are
+--- file a.cc
+const char *usage = R"(usage:
+<point>shapes FILE
+)";
+--- mode c++-ts-mode
+--- keys
+TAB

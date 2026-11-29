@@ -367,16 +367,25 @@ impl<'a> Structure<'a> {
     /// `br#"`), if it has any: rust-ts-mode's syntax table makes them a
     /// symbol of their own, its string starting at the quote. A `#` is a
     /// prefix there, so the string noel takes from it on is Emacs's too.
+    /// So are the letters, and the `8` of `u8`, before a C++ string's or
+    /// character's (`R"`, `L'`, `u8R"`) in c++-ts-mode.
     pub(super) fn string_prefix_end(&self, n: Node) -> Option<usize> {
         let (_, kinds) = self.syntax()?;
-        if self.lang != Some(Lang::Rust) || !kinds.string(n) {
+        let digits = match self.lang {
+            Some(Lang::Rust) => false,
+            Some(Lang::Cpp) => true,
+            _ => return None,
+        };
+        if !kinds.string(n) {
             return None;
         }
         let start = n.start_byte();
         let letters = self
             .text
             .chars_from(start)
-            .take_while(|&(p, c)| p < n.end_byte() && c.is_ascii_alphabetic())
+            .take_while(|&(p, c)| {
+                p < n.end_byte() && (c.is_ascii_alphabetic() || (digits && c.is_ascii_digit()))
+            })
             .count();
         (letters > 0).then_some(start + letters)
     }
@@ -652,13 +661,18 @@ impl<'s, 't> Units<'s, 't> {
         }
         let text = token_text(self.st, n);
         let top = self.stack.last().expect("a token has a parent");
-        // rust-mode matches the angle brackets of generics.
-        let angle = self.st.lang == Some(Lang::Rust)
-            && (text == "<" || text == ">")
-            && matches!(
-                top.node.kind(),
-                "type_arguments" | "type_parameters" | "bracketed_type" | "for_lifetimes"
-            );
+        // rust-mode matches the angle brackets of generics, and
+        // c++-ts-mode those of a template's arguments, not of its
+        // parameters.
+        let angle = (text == "<" || text == ">")
+            && match self.st.lang {
+                Some(Lang::Rust) => matches!(
+                    top.node.kind(),
+                    "type_arguments" | "type_parameters" | "bracketed_type" | "for_lifetimes"
+                ),
+                Some(Lang::Cpp) => top.node.kind() == "template_argument_list",
+                _ => false,
+            };
         let has = |s: &str, c: char| match c {
             '<' | '>' => angle,
             _ => s.contains(c),

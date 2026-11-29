@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cc",
+  "text": "int x;\n\nnamespace geo {\nint y;\n}  // namespace geo\nint z;\n",
+  "point": 8,
+  "mark": 35,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "a.cc",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cc": "int x;\n\nnamespace geo {\nint y;\n}  // namespace geo\nint z;\n"
+  },
+  "minibuffer": null
+}

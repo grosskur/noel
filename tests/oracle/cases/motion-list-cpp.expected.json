@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cc",
+  "text": "std::map<std::string, std::vector<int>> m (a, {1, 2});\n",
+  "point": 43,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cc",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cc": "std::map<std::string, std::vector<int>> m (a, {1, 2});\n"
+  },
+  "minibuffer": null
+}

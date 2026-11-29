@@ -1,0 +1,13 @@
+# case and default in a C++ switch line up with its braces, and what
+# follows each is a level in
+--- file a.cc
+void
+f (int x)
+{
+  switch (x)
+    {<point>
+    }
+}
+--- mode c++-ts-mode
+--- keys
+RET case SPC 0: RET break; RET default: RET return;

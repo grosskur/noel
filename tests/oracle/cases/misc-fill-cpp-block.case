@@ -1,0 +1,8 @@
+# M-q in a C++ block comment with no stars fills it under its text
+--- file a.cc
+/* Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore.
+   Ut enim <point>ad minim veniam, quis nostrud exercitation.  */
+int x;
+--- mode c++-ts-mode
+--- keys
+M-q

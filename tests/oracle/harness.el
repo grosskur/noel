@@ -138,7 +138,7 @@ user's.")
        (setf (plist-get harness--parse :server) ""
              (plist-get harness--parse :section) 'server))
       ("mode"
-       (unless (string-match-p "\\`[a-z0-9-]+-mode\\'" arg)
+       (unless (string-match-p "\\`[a-z0-9+-]+-mode\\'" arg)
          (harness--parse-error lineno (format "bad mode %S" arg)))
        (setf (plist-get harness--parse :mode) arg
              (plist-get harness--parse :section) 'done))

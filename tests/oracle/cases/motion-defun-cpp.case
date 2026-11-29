@@ -1,0 +1,20 @@
+# C-M-a and C-M-e in C++ go by functions, methods and namespaces, not
+# classes, and C-M-h marks the function
+--- file a.cc
+namespace geo {
+
+class Shape
+{
+  int f () { return 1; }
+};
+
+int
+g ()
+{
+  return <point>2;
+}
+
+}  // namespace geo
+--- mode c++-ts-mode
+--- keys
+C-M-a C-M-a C-M-a C-M-e C-M-e C-M-h

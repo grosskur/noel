@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cc",
+  "text": "int x = f (beta<int> (1), alpha);\n",
+  "point": 32,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cc",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cc": "int x = f (alpha, beta<int> (1));\n"
+  },
+  "minibuffer": null
+}

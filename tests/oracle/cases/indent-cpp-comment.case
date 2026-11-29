@@ -1,0 +1,10 @@
+# RET in a C++ block comment: the second line starts under the
+# comment's text, the one after it under that, and a * line goes a
+# column in from the comment
+--- file a.cc
+  /* A comment<point>
+   */
+int x;
+--- mode c++-ts-mode
+--- keys
+RET with SPC text RET more RET * TAB

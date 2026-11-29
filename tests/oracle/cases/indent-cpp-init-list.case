@@ -1,0 +1,12 @@
+# A C++ constructor's initializers on a line of their own are a level
+# in from it, and the ones after the first line up with the first
+--- file a.cc
+class A
+{
+  A (int x)<point>
+  {
+  }
+};
+--- mode c++-ts-mode
+--- keys
+RET : SPC x_ SPC (x), RET y_ SPC (0)

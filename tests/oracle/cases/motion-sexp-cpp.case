@@ -1,0 +1,7 @@
+# C-M-f in C++: a template's arguments are a list, a raw string's R is
+# a symbol before its string, and a character is a string
+--- file a.cc
+<point>std::vector<Point<int>> v = f<int> (R"(a (b)", L'x');
+--- mode c++-ts-mode
+--- keys
+C-M-f C-M-f C-M-f C-M-f C-M-f C-M-f C-M-b C-M-d C-M-f C-M-f C-M-f C-M-f

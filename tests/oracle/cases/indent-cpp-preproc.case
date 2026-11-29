@@ -1,0 +1,12 @@
+# A # typed in a C++ function goes to column 0, and the statement
+# after the directive lines up with the one before it
+--- file a.cc
+int
+f (int x)
+{
+  int y = x;<point>
+  return y;
+}
+--- mode c++-ts-mode
+--- keys
+RET #ifdef SPC A RET y++; RET #endif

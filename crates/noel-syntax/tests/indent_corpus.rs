@@ -85,8 +85,7 @@ fn corpus() {
             let Ok(src) = std::fs::read_to_string(&path) else {
                 continue;
             };
-            let first = src.lines().next().unwrap_or("");
-            let Detected::Lang(lang) = detect(&path, first) else {
+            let Detected::Lang(lang) = detect(&path, &src) else {
                 continue;
             };
             let info = lang.info();
@@ -399,8 +398,7 @@ fn dump() {
 fn dump_file(path: &str) {
     println!("== {path}");
     let src = std::fs::read_to_string(path).unwrap();
-    let first = src.lines().next().unwrap_or("");
-    let Detected::Lang(lang) = detect(Path::new(path), first) else {
+    let Detected::Lang(lang) = detect(Path::new(path), &src) else {
         panic!("no language for {path}");
     };
     let tree = common::parse(lang, &src);

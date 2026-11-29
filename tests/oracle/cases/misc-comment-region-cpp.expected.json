@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cc",
+  "text": "int\nf ()\n{\n  // int x = 1;\n  // int y = 2;\n}",
+  "point": 44,
+  "mark": 12,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cc",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cc": "int\nf ()\n{\n  int x = 1;\n  int y = 2;\n}"
+  },
+  "minibuffer": null
+}

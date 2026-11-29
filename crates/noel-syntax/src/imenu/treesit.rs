@@ -499,6 +499,117 @@ pub const C: &[Setting] = &[
     },
 ];
 
+/// C++, as c++-ts-mode indexes it with c-ts-mode's settings: enums,
+/// structs, unions and variables declared outside everything else, a
+/// namespace included; every function defined, a method too; and
+/// classes, each with the functions defined in it. A function is named
+/// by its declarator's name, with the scopes written before it
+/// (`Task::run`), so an operator or a destructor defined in its class
+/// has none, and is `Anonymous`.
+pub const CPP: &[Setting] = &[
+    Setting {
+        title: Some("Enum"),
+        types: &["enum_specifier"],
+        keep: cpp_top_level,
+        name: name_field,
+    },
+    Setting {
+        title: Some("Struct"),
+        types: &["struct_specifier"],
+        keep: cpp_top_level,
+        name: name_field,
+    },
+    Setting {
+        title: Some("Union"),
+        types: &["union_specifier"],
+        keep: cpp_top_level,
+        name: name_field,
+    },
+    Setting {
+        title: Some("Variable"),
+        types: &["declaration"],
+        // One that declares a pointer to a function, or a function
+        // that returns one, counts: its declarator is the pointer's.
+        keep: |n| {
+            cpp_top_level(n)
+                && n.child_by_field_name("declarator")
+                    .is_none_or(|d| d.kind() != "function_declarator")
+        },
+        name: cpp_declared,
+    },
+    Setting {
+        title: Some("Function"),
+        types: &["function_definition"],
+        keep: always,
+        name: cpp_declared,
+    },
+    Setting {
+        title: Some("Class"),
+        types: &["class_specifier", "function_definition"],
+        keep: |n| {
+            n.kind() == "class_specifier" || {
+                let mut up = n.parent();
+                while let Some(p) = up.filter(|p| !p.kind().contains("class_specifier")) {
+                    up = p.parent();
+                }
+                up.is_some()
+            }
+        },
+        name: |s, n| match n.kind() {
+            "class_specifier" => name_field(s, n),
+            _ => cpp_declared(s, n),
+        },
+    },
+];
+
+/// Whether a node is outside every function, typedef, struct, enum and
+/// union, and every kind with `declaration` in its name: the list of
+/// them a namespace or `extern "C"` holds, a template's, a class's
+/// fields.
+fn cpp_top_level(n: Node) -> bool {
+    let mut up = n.parent();
+    while let Some(p) = up {
+        if [
+            "function_definition",
+            "type_definition",
+            "struct_specifier",
+            "enum_specifier",
+            "union_specifier",
+            "declaration",
+        ]
+        .iter()
+        .any(|k| p.kind().contains(k))
+        {
+            return false;
+        }
+        up = p.parent();
+    }
+    true
+}
+
+/// The name a declaration's or a function's declarator declares, as
+/// c-ts-mode finds it: through pointers, references, arrays, functions,
+/// parentheses and attributes to an identifier, or to a qualified name,
+/// which is taken whole.
+fn cpp_declared(s: &Structure, n: Node) -> Option<String> {
+    let mut d = n.child_by_field_name("declarator")?;
+    loop {
+        d = match d.kind() {
+            "attributed_declarator" | "parenthesized_declarator" => d.named_child(0)?,
+            "pointer_declarator" | "reference_declarator" => {
+                d.child(d.child_count().checked_sub(1)?)?
+            }
+            "function_declarator" | "array_declarator" | "init_declarator" => {
+                d.child_by_field_name("declarator")?
+            }
+            "qualified_identifier" | "identifier" | "field_identifier" => {
+                return Some(s.text.slice_string(d.byte_range()));
+            }
+            _ => return None,
+        };
+    }
+}
+
 /// Java, as java-ts-mode indexes it: classes, interfaces, records (in a
 /// menu it titles "Enum") and methods, each by its name.
 pub const JAVA: &[Setting] = &[

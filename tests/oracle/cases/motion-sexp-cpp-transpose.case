@@ -1,0 +1,6 @@
+# C-M-t in C++ swaps the arguments around point
+--- file a.cc
+int x = f (alpha,<point> beta<int> (1));
+--- mode c++-ts-mode
+--- keys
+C-M-t

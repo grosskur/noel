@@ -29,8 +29,7 @@ fn samples() -> Vec<PathBuf> {
 fn noel_lines(path: &Path) -> Vec<String> {
     let src = std::fs::read_to_string(path).unwrap();
     let text = Text::from_str(&src);
-    let first = src.lines().next().unwrap_or("");
-    let lang = match detect(path, first) {
+    let lang = match detect(path, &src) {
         Detected::Lang(l) => Some(l),
         Detected::Text => None,
     };

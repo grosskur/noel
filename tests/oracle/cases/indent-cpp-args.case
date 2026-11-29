@@ -1,0 +1,11 @@
+# RET in a C++ call's arguments: the next argument lines up with the
+# first
+--- file a.cc
+int
+f (int x)
+{
+  return g (x,<point> 1, 2);
+}
+--- mode c++-ts-mode
+--- keys
+RET C-f C-f RET

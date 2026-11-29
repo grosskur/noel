@@ -468,6 +468,12 @@ needed.
       (checked against it line by line on Bazel's and Envoy's Java),
       sexp and defun motion, imenu, filling, `M-j` (c-ts-common's, for
       C too) and `jdtls`.
+- [x] C++, as c++-ts-mode has it: highlighting (every character of
+      317 files of Envoy's, Abseil's and BoringSSL's), c-ts-mode's
+      indentation rules and c-ts-common's baseline (checked against it
+      line by line on 312 of them), a `*.h` file told from C by what
+      it holds, sexp and defun motion, imenu, filling, `M-j` and
+      `clangd`.
 - [x] CMake, as cmake-ts-mode has it: highlighting, its indentation
       (checked against it line by line on llama.cpp's and speedb's
       CMake), defun motion, imenu and `neocmakelsp`.

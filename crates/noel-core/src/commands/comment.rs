@@ -125,7 +125,7 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
     use noel_syntax::Lang::*;
     if matches!(
         lang,
-        C | Go | Java | Rust | JavaScript | TypeScript | Tsx | Proto | Json | Hcl | Terraform
+        C | Cpp | Go | Java | Rust | JavaScript | TypeScript | Tsx | Proto | Json | Hcl | Terraform
     ) {
         for s in ["//", "/*"] {
             if !starters.iter().any(|x| x == s) {
@@ -819,6 +819,7 @@ pub fn default_indent_new_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
             mode.lang(),
             Some(
                 Lang::C
+                    | Lang::Cpp
                     | Lang::Java
                     | Lang::Rust
                     | Lang::Go
@@ -833,8 +834,8 @@ pub fn default_indent_new_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     comment_indent_new_line(ed, arg)
 }
 
-/// c-ts-common's `comment-line-break-function`, which c-ts-mode and
-/// java-ts-mode break lines with: it goes by the line's text, not its
+/// c-ts-common's `comment-line-break-function`, which c-ts-mode,
+/// c++-ts-mode and java-ts-mode break lines with: it goes by the line's text, not its
 /// syntax. A line with `//` in it continues with `//` at its column,
 /// and the `/`, `!` and spaces after it; else one with `/*` continues
 /// with ` *` under its `*`, and spaces for a second `*` and those after

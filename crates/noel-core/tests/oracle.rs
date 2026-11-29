@@ -434,6 +434,13 @@ mod fuzz {
             false,
         ),
         (
+            "a.cc",
+            "c++-ts-mode",
+            "// cpp comment\nnamespace n {\n  class A\n    {\n    public:\n      int add (int a, int b)\n      {\n        if (a > 0)\n          return a + b;\n        return b;\n      }\n    };\n}  // namespace n\n",
+            false,
+            false,
+        ),
+        (
             "a.ts",
             "typescript-ts-mode",
             "// ts comment\nfunction greet(name: string): string {\n  const msg = \"hello \" + name;\n  return msg;\n}\n",

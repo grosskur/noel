@@ -53,6 +53,7 @@
     ("javascript.js" js-ts-mode)
     ("python.py" python-ts-mode)
     ("c.c" c-ts-mode)
+    ("cpp.cpp" c++-ts-mode)
     ("java.java" java-ts-mode)
     ("cmake.cmake" cmake-ts-mode)
     ("json.json" json-ts-mode)

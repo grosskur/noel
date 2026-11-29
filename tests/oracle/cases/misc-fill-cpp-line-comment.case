@@ -1,0 +1,11 @@
+# M-q in C++ // comments
+--- file a.cc
+class A
+{
+  // Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor
+  // incididunt <point>ut labore.
+  void f () {}
+};
+--- mode c++-ts-mode
+--- keys
+M-q

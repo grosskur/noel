@@ -1,0 +1,13 @@
+# M-e and M-a in C++ go by statements and declarations
+--- file a.cc
+int
+f (int x)
+{
+  <point>int y = x;
+  if (y)
+    return 1;
+  return 0;
+}
+--- mode c++-ts-mode
+--- keys
+M-e M-e M-e M-a

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cc",
+  "text": "int\nf ()\n{\n  int x = 1;\n  int y = 2;\n  return x; // the\n            // result\n}\n",
+  "point": 72,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cc",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cc": "int\nf ()\n{\n  int x = 1; int y = 2;\n  return x; // the result\n}\n"
+  },
+  "minibuffer": null
+}

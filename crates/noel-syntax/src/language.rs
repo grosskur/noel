@@ -22,6 +22,7 @@ pub enum Lang {
     Markdown,
     Toml,
     C,
+    Cpp,
     Java,
     JavaScript,
     Diff,
@@ -196,6 +197,41 @@ pub static LANGUAGES: &[Language] = &[
             "struct_specifier",
             "union_specifier",
             "enum_specifier",
+        ],
+    },
+    Language {
+        lang: Lang::Cpp,
+        name: "cpp",
+        // c-ts-mode-set-modeline's: the mode's name and its comment
+        // style.
+        mode_name: "C++//",
+        // The oracle Emacs's `auto-mode-alist` entries for c++-mode. A
+        // `*.h` file is C++ when it reads as C++ (`cpp_header`).
+        files: &[
+            "*.cc", "*.hh", "*.cpp", "*.hpp", "*.cxx", "*.hxx", "*.c++", "*.h++", "*.C", "*.CC",
+            "*.H", "*.HH", "*.ii",
+        ],
+        interpreters: &[],
+        cookies: &["c++", "c++-ts"],
+        grammar: grammar!(tree_sitter_cpp),
+        comment_start: Some("// "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        // c-ts-indent-offset.
+        indent_offset: 2,
+        tabs: None,
+        electric: "\n{}():;,#",
+        symbol_chars: "_",
+        // What c-ts-base-mode's treesit-defun-type-regexp matches, less
+        // the preprocessor's definitions.
+        defuns: &[
+            "function_definition",
+            "type_definition",
+            "struct_specifier",
+            "union_specifier",
+            "enum_specifier",
+            "class_specifier",
+            "namespace_definition",
         ],
     },
     Language {
@@ -736,10 +772,15 @@ impl Detected {
     }
 }
 
-/// The language of a file, from its first line and its name, in the order
-/// the oracle Emacs's `set-auto-mode` uses: a `-*- mode: NAME -*-` cookie, then
-/// a `#!` interpreter, then the file name (the last matching pattern).
-pub fn detect(path: &Path, first_line: &str) -> Detected {
+/// The language of a file, from its text and its name, in the order the
+/// oracle Emacs's `set-auto-mode` uses: a `-*- mode: NAME -*-` cookie on
+/// the first line, then a `#!` interpreter there, then the file name
+/// (the last matching pattern). `text` is the file's, or as much of its
+/// start as is at hand: the first line is enough for all but a `*.h`
+/// file, which is C++ rather than C when its text says so
+/// ([`cpp_header`]).
+pub fn detect(path: &Path, text: &str) -> Detected {
+    let first_line = text.lines().next().unwrap_or("");
     if let Some(mode) = mode_cookie(first_line) {
         if matches!(mode.as_str(), "text" | "fundamental") {
             return Detected::Text;
@@ -761,11 +802,133 @@ pub fn detect(path: &Path, first_line: &str) -> Detected {
     let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
         return Detected::Text;
     };
-    LANGUAGES
+    let lang = LANGUAGES
         .iter()
         .rev()
         .find(|l| l.files.iter().any(|p| pattern_matches(p, path, name)))
-        .map_or(Detected::Text, |l| Detected::Lang(l.lang))
+        .map(|l| l.lang);
+    match lang {
+        Some(Lang::C) if name.ends_with(".h") && cpp_header(text) => Detected::Lang(Lang::Cpp),
+        Some(l) => Detected::Lang(l),
+        None => Detected::Text,
+    }
+}
+
+/// Whether a header's text reads as C++, as the oracle Emacs's
+/// `c-or-c++-mode` decides it for a `*.h` file: one of its first 50,000
+/// characters' lines starts, after blanks, with `using namespace`,
+/// `using NAME::` or `using NAME =`; with `namespace`, perhaps `inline`
+/// and perhaps named, and its `{`; with `class NAME` and then `:`, `{`,
+/// `;` or the line's end, `final` allowed between; with `struct NAME`
+/// and a `:`, or `final` and one of those; with `template <...>`; or
+/// with `#include` of one of nine of the standard library's headers.
+/// Whatever the letters' case, as Emacs searches.
+pub fn cpp_header(text: &str) -> bool {
+    const HEADERS: &[&str] = &[
+        "string",
+        "string_view",
+        "iostream",
+        "map",
+        "unordered_map",
+        "set",
+        "unordered_set",
+        "vector",
+        "tuple",
+    ];
+    let end = text
+        .char_indices()
+        .nth(50_000)
+        .map_or(text.len(), |(i, _)| i);
+    let b = &text.as_bytes()[..end];
+    let at = |i: usize| b.get(i).copied();
+    let blanks = |mut i: usize| {
+        while matches!(at(i), Some(b' ' | b'\t')) {
+            i += 1;
+        }
+        i
+    };
+    // Past at least one blank.
+    let gap = |i: usize| Some(blanks(i)).filter(|&j| j > i);
+    let word = |i: usize, w: &str| {
+        b.get(i..i + w.len())
+            .is_some_and(|s| s.eq_ignore_ascii_case(w.as_bytes()))
+            .then_some(i + w.len())
+    };
+    let id = |i: usize| {
+        if !at(i).is_some_and(|c| c.is_ascii_alphabetic() || c == b'_') {
+            return None;
+        }
+        let mut j = i + 1;
+        while at(j).is_some_and(|c| c.is_ascii_alphanumeric() || c == b'_') {
+            j += 1;
+        }
+        Some(j)
+    };
+    let one_of = |i: usize, set: &[u8]| at(i).is_some_and(|c| set.contains(&c));
+    let using = |i: usize| {
+        let Some(i) = word(i, "using").and_then(gap) else {
+            return false;
+        };
+        word(i, "namespace").and_then(gap).is_some()
+            || id(i).is_some_and(|j| word(j, "::").is_some() || at(blanks(j)) == Some(b'='))
+    };
+    let namespace = |i: usize| {
+        let i = word(i, "inline").and_then(gap).unwrap_or(i);
+        let Some(i) = word(i, "namespace") else {
+            return false;
+        };
+        let named = gap(i).and_then(|mut j| {
+            while let Some(k) = id(j).and_then(|k| word(k, "::")) {
+                j = k;
+            }
+            id(j)
+        });
+        named.is_some_and(|j| at(blanks(j)) == Some(b'{')) || at(blanks(i)) == Some(b'{')
+    };
+    let class = |i: usize| {
+        let Some(j) = word(i, "class").and_then(gap).and_then(id) else {
+            return false;
+        };
+        let ends = |j: usize| one_of(blanks(j), b":{;\n");
+        gap(j).and_then(|k| word(k, "final")).is_some_and(ends) || ends(j)
+    };
+    let structure = |i: usize| {
+        let Some(j) = word(i, "struct").and_then(gap).and_then(id) else {
+            return false;
+        };
+        gap(j)
+            .and_then(|k| word(k, "final"))
+            .is_some_and(|k| one_of(blanks(k), b":{\n"))
+            || at(blanks(j)) == Some(b':')
+    };
+    let template = |i: usize| {
+        let Some(j) = word(i, "template").map(blanks).and_then(|j| word(j, "<")) else {
+            return false;
+        };
+        b[j..]
+            .iter()
+            .take_while(|&&c| c != b'\n')
+            .any(|&c| c == b'>')
+    };
+    let include = |i: usize| {
+        let Some(j) = word(i, "#include").map(blanks).and_then(|j| word(j, "<")) else {
+            return false;
+        };
+        HEADERS
+            .iter()
+            .any(|h| word(j, h).is_some_and(|k| at(k) == Some(b'>')))
+    };
+    let mut line = 0;
+    loop {
+        let i = blanks(line);
+        if using(i) || namespace(i) || class(i) || structure(i) || template(i) || include(i) {
+            return true;
+        }
+        match b[line..].iter().position(|&c| c == b'\n') {
+            Some(n) => line += n + 1,
+            None => return false,
+        }
+    }
 }
 
 /// Whether `path`, whose file name is `name`, matches `pattern`: an exact
@@ -888,6 +1051,50 @@ mod tests {
         assert_eq!(d("y.rs", "// -*- mode: text; fill-column: 70 -*-"), None);
     }
 
+    /// A `*.h` file is C++ when it reads as C++, as the oracle Emacs's
+    /// `c-or-c++-mode` has it; each of these was opened there.
+    #[test]
+    fn a_header_is_cpp_by_what_it_holds() {
+        for text in [
+            "  class Foo\n{\n};\n",
+            "class Foo final {\n",
+            "CLASS Foo;\n",
+            "struct Foo : Bar {\n};\n",
+            "typedef struct x x;\nstruct x:\n",
+            "struct Foo final\n{};\n",
+            "#include <string>\n",
+            "using namespace std;\n",
+            "using x = int;\n",
+            "using std::vector;\n",
+            "namespace {\n}\n",
+            "inline namespace a::b {\n}\n",
+            "template <typename T> T f();\n",
+            "template<T>\n",
+        ] {
+            assert_eq!(d("a.h", text), Some(Lang::Cpp), "{text:?}");
+            // Only a header is looked into.
+            assert_eq!(d("a.c", text), Some(Lang::C), "{text:?}");
+        }
+        for text in [
+            "",
+            "int x;\n",
+            "struct Foo {\n};\n",
+            "#include <stdio.h>\n",
+            "// class Foo;\nint x;\n",
+            "extern \"C\" {\n",
+            // Nothing ends the line after the name.
+            "class Foo",
+            "namespace foo\n{\n}\n",
+        ] {
+            assert_eq!(d("a.h", text), Some(Lang::C), "{text:?}");
+        }
+        // Past the first 50,000 characters it isn't looked for.
+        let late = format!("{}class Foo;\n", "int x;\n".repeat(8000));
+        assert_eq!(d("a.h", &late), Some(Lang::C));
+        let early = format!("{}class Foo;\n", "int x;\n".repeat(7000));
+        assert_eq!(d("a.h", &early), Some(Lang::Cpp));
+    }
+
     #[test]
     fn detects_the_vendored_languages() {
         for name in [
@@ -939,6 +1146,16 @@ mod tests {
         assert_eq!(d("src/CMakeLists.txt", ""), Some(Lang::Cmake));
         assert_eq!(d("cmake/FindFoo.cmake", ""), Some(Lang::Cmake));
         assert_eq!(d("CMakeCache.txt", ""), None);
+        // C++ by its name, and by a cookie.
+        for name in [
+            "a.cc", "a.hh", "a.cpp", "a.hpp", "a.cxx", "a.hxx", "a.c++", "a.h++", "a.C", "a.H",
+            "a.CC", "a.HH", "a.ii",
+        ] {
+            assert_eq!(d(name, ""), Some(Lang::Cpp), "{name}");
+        }
+        assert_eq!(d("a.c", ""), Some(Lang::C));
+        assert_eq!(d("a.h", "// -*- C++ -*-"), Some(Lang::Cpp));
+        assert_eq!(d("a.cc", "/* -*- mode: c -*- */"), Some(Lang::C));
         // Zig, and its object notation, which is a Zig value.
         assert_eq!(d("src/vsr.zig", ""), Some(Lang::Zig));
         assert_eq!(d("build.zig.zon", ""), Some(Lang::Zig));

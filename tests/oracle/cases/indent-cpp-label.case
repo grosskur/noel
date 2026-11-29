@@ -1,0 +1,14 @@
+# A label typed in a C++ function goes to column 1 when its colon is
+# typed, and the statement after it is a level in from the function's
+# brace
+--- file a.cc
+int
+f (int x)
+{
+  if (x)
+    goto out;
+  return 1;<point>
+}
+--- mode c++-ts-mode
+--- keys
+RET out: RET return SPC 0;

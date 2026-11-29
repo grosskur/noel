@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cc",
+  "text": "namespace geo {\n\nclass Shape\n{\n  int f () { return 1; }\n};\n\nint\ng ()\n{\n  return 2;\n}\n\n}  // namespace geo\n",
+  "point": 1,
+  "mark": 90,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "a.cc",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cc": "namespace geo {\n\nclass Shape\n{\n  int f () { return 1; }\n};\n\nint\ng ()\n{\n  return 2;\n}\n\n}  // namespace geo\n"
+  },
+  "minibuffer": null
+}

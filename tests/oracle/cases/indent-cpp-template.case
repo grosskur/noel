@@ -1,0 +1,14 @@
+# TAB on each line of a C++ function template: what follows
+# template <...> lines up with it, and the function's braces with those
+--- file a.cc
+namespace n {
+  template <typename T>
+      T
+        largest (T a)
+   {
+  return a;
+     }
+}
+--- mode c++-ts-mode
+--- keys
+C-n C-n TAB C-n TAB C-n TAB C-n TAB C-n TAB

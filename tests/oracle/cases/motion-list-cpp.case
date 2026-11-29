@@ -1,0 +1,7 @@
+# C-M-u, C-M-n and C-M-p in C++ go by brackets, a template's angle
+# brackets among them
+--- file a.cc
+std::map<std::string, std::vector<in<point>t>> m (a, {1, 2});
+--- mode c++-ts-mode
+--- keys
+C-M-u C-M-u C-M-n C-M-n C-M-p C-M-d C-M-u

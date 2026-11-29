@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cc",
+  "text": "std::vector<Point<int>> v = f<int> (R\"(a (b)\", L'x');\n",
+  "point": 34,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No next sexp",
+  "buffers": [
+    "a.cc",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cc": "std::vector<Point<int>> v = f<int> (R\"(a (b)\", L'x');\n"
+  },
+  "minibuffer": null
+}

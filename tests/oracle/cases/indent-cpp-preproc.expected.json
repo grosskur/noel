@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cc",
+  "text": "int\nf (int x)\n{\n  int y = x;\n#ifdef A\n  y++;\n  #endif\n  return y;\n}\n",
+  "point": 54,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cc",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cc": "int\nf (int x)\n{\n  int y = x;\n  return y;\n}\n"
+  },
+  "minibuffer": null
+}

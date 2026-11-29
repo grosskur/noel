@@ -359,6 +359,119 @@ const C: Things = Things {
     text: Some(|n| kind_in(n, &["comment", "raw_string_literal"])),
 };
 
+/// c-ts-mode's lists, in c++-ts-mode: what brackets and angle brackets
+/// enclose, strings from quote to quote, and the preprocessor's
+/// conditionals from `#if` to `#endif`.
+const CPP_LISTS: &[&str] = &[
+    "preproc_params",
+    "preproc_if",
+    "preproc_ifdef",
+    "attribute_declaration",
+    "declaration_list",
+    "parenthesized_declarator",
+    "abstract_parenthesized_declarator",
+    "compound_statement",
+    "enumerator_list",
+    "field_declaration_list",
+    "parameter_list",
+    "argument_list",
+    "parenthesized_expression",
+    "initializer_list",
+    "subscript_designator",
+    "subscript_range_designator",
+    "string_literal",
+    "system_lib_string",
+    "template_parameter_list",
+    "structured_binding_declarator",
+    "template_argument_list",
+    "condition_clause",
+    "subscript_argument_list",
+    "requirement_seq",
+    "lambda_capture_specifier",
+    "fold_expression",
+];
+
+/// Whether `n`'s kind has one of `texts` in its name, as c-ts-mode's
+/// unanchored regexps match kinds.
+fn kind_has(n: Node, texts: &[&str]) -> bool {
+    texts.iter().any(|t| n.kind().contains(t))
+}
+
+/// c++-ts-mode's defuns: functions, methods among them, typedefs,
+/// namespaces and the preprocessor's definitions; a struct, an enum or a
+/// union only outside any declaration, a namespace's or a class's list
+/// of them included. A class isn't one: the mode's regexp for it matches
+/// no kind.
+fn cpp_defun(n: Node) -> bool {
+    if matches!(
+        n.kind(),
+        "struct_specifier" | "enum_specifier" | "union_specifier"
+    ) {
+        let mut up = n.parent();
+        while let Some(p) = up {
+            if kind_has(
+                p,
+                &[
+                    "function_definition",
+                    "type_definition",
+                    "struct_specifier",
+                    "enum_specifier",
+                    "union_specifier",
+                    "declaration",
+                ],
+            ) {
+                return false;
+            }
+            up = p.parent();
+        }
+        return true;
+    }
+    kind_has(
+        n,
+        &[
+            "function_definition",
+            "type_definition",
+            "namespace_definition",
+            "preproc_def",
+            "preproc_function_def",
+        ],
+    )
+}
+
+const CPP: Things = Things {
+    list: |n| kind_in(n, CPP_LISTS),
+    sexp_default: never,
+    sexp_lists: true,
+    defun_semicolon: true,
+    defuns_only: false,
+    sexp: None,
+    defun: cpp_defun,
+    sentence: Some(|n| {
+        kind_has(
+            n,
+            &[
+                "preproc",
+                "declaration",
+                "specifier",
+                "attributed_statement",
+                "labeled_statement",
+                "expression_statement",
+                "if_statement",
+                "switch_statement",
+                "do_statement",
+                "while_statement",
+                "for_statement",
+                "return_statement",
+                "break_statement",
+                "continue_statement",
+                "goto_statement",
+                "case_statement",
+            ],
+        )
+    }),
+    text: Some(|n| kind_has(n, &["comment", "raw_string_literal"])),
+};
+
 const JAVA: Things = Things {
     list: |n| {
         kind_in(
@@ -505,6 +618,7 @@ pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
         Lang::Toml => Some(&TOML),
         Lang::Bash => Some(&BASH),
         Lang::C => Some(&C),
+        Lang::Cpp => Some(&CPP),
         Lang::Java => Some(&JAVA),
         Lang::Python => Some(&PYTHON),
         Lang::Zig => Some(&ZIG),

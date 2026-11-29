@@ -80,6 +80,13 @@ fn lang_indent_line_to(ed: &mut Editor, column: usize) -> CmdResult {
 /// The language's indentation for the current line (design §15.5), or
 /// `None` in text mode and in a language buffer without a syntax tree.
 pub(super) fn lang_indentation(ed: &mut Editor) -> Option<Indentation> {
+    lang_indentation_in_region(ed, &[])
+}
+
+/// [`lang_indentation`] for a line `indent-region` has come to, after
+/// reindenting the lines of `moved`, each given with the column it had
+/// (`noel_syntax::indent_line_in_region`).
+fn lang_indentation_in_region(ed: &mut Editor, moved: &[(usize, usize)]) -> Option<Indentation> {
     let lang = ed.cur().mode.lang()?;
     ed.update_syntax();
     let opts = indent_options(ed, lang);
@@ -87,7 +94,9 @@ pub(super) fn lang_indentation(ed: &mut Editor) -> Option<Indentation> {
     let b = ed.cur();
     let tree = b.syntax.as_ref()?.tree()?;
     let line = b.text.line_of(pt);
-    Some(noel_syntax::indent_line(lang, tree, &b.text, line, &opts))
+    Some(noel_syntax::indent_line_in_region(
+        lang, tree, &b.text, line, &opts, moved,
+    ))
 }
 
 /// Text mode's `indent-relative` for a whole line: indent to the previous
@@ -458,8 +467,12 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
         .text
         .add_marker(r.end, noel_text::Insertion::StayBefore);
     let mut line = ed.cur().text.line_of(r.start);
+    let first = line;
     let mut result = Ok(());
     let treesit_region = treesit_indent_region(ed.cur().mode);
+    // The lines treesit's indent-region has reindented in its batch,
+    // each with the column it had.
+    let mut moved: Vec<(usize, usize)> = Vec::new();
     loop {
         let t = &ed.cur().text;
         if line >= t.line_count() {
@@ -468,6 +481,9 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
         let bol = t.line_start(line);
         if bol >= t.marker_pos(end) {
             break;
+        }
+        if (line - first).is_multiple_of(noel_syntax::indent::REGION_BATCH) {
+            moved.clear();
         }
         let skip = ed
             .cur()
@@ -484,18 +500,18 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
         };
         if t.eol(bol) > bol && !skip && !blank {
             ed.set_point(bol);
-            let ind = lang_indentation(ed);
+            let before = current_indentation(&ed.cur().text, bol, tw);
+            let ind = lang_indentation_in_region(ed, &moved);
             let r = match ind {
-                Some(Indentation::Cycle(cols))
-                    if cols.contains(&current_indentation(&ed.cur().text, bol, tw)) =>
-                {
-                    Ok(())
-                }
+                Some(Indentation::Cycle(cols)) if cols.contains(&before) => Ok(()),
                 ind => indent_line_as(ed, ind),
             };
             if let Err(e) = r {
                 result = Err(e);
                 break;
+            }
+            if treesit_region && current_indentation(&ed.cur().text, bol, tw) != before {
+                moved.push((line, before));
             }
         }
         line += 1;

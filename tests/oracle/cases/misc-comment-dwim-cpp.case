@@ -1,0 +1,6 @@
+# M-; in C++ uses //
+--- file a.cc
+int <point>x = 1;
+--- mode c++-ts-mode
+--- keys
+M-;

@@ -20,6 +20,7 @@ const SAMPLES: &[(&str, Lang)] = &[
     ("app.toml", Lang::Toml),
     ("build.sh", Lang::Bash),
     ("shapes.c", Lang::C),
+    ("scheduler.cpp", Lang::Cpp),
     ("Inventory.java", Lang::Java),
     ("CMakeLists.txt", Lang::Cmake),
     ("go.work", Lang::GoWork),
@@ -45,6 +46,7 @@ const FLOORS: &[(&str, f64)] = &[
     ("app.toml", 100.0),
     ("build.sh", 100.0),
     ("shapes.c", 100.0),
+    ("scheduler.cpp", 100.0),
     ("Inventory.java", 100.0),
     ("CMakeLists.txt", 100.0),
     ("go.work", 100.0),
@@ -375,6 +377,7 @@ snapshot!(javascript, "router.js", Lang::JavaScript);
 snapshot!(toml, "app.toml", Lang::Toml);
 snapshot!(bash, "build.sh", Lang::Bash);
 snapshot!(c, "shapes.c", Lang::C);
+snapshot!(cpp, "scheduler.cpp", Lang::Cpp);
 snapshot!(java, "Inventory.java", Lang::Java);
 snapshot!(cmake, "CMakeLists.txt", Lang::Cmake);
 snapshot!(python, "points.py", Lang::Python);

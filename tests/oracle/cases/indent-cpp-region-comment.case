@@ -1,0 +1,13 @@
+# C-M-\ on a C++ block comment: its second line goes under the
+# comment's text, and the next stays as far from the comment's start as
+# the line before it was before the region was indented
+--- file a.cc
+namespace n {
+/* A comment
+ whose text
+ is a column in.  */
+int x;
+}
+--- mode c++-ts-mode
+--- keys
+C-x h C-M-\

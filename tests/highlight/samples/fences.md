@@ -140,6 +140,24 @@ final class Worker implements Runnable {
 }
 ```
 
+```cpp
+/** Runs jobs until stopped. */
+template <typename Job>
+class Worker final : public Runner
+{
+public:
+  void run () override
+  {
+    for (const auto &job : queue_.take (kLimit))
+      std::printf ("running %d\n", job.id ());
+  }
+
+private:
+  static constexpr int kLimit = 32;
+  Queue<Job> queue_;
+};
+```
+
 ```cmake
 # Builds the worker.
 if(NOT TARGET worker)

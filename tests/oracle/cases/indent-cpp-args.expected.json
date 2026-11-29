@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cc",
+  "text": "int\nf (int x)\n{\n  return g (x,\n\t    1,\n\t    2);\n}\n",
+  "point": 45,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cc",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cc": "int\nf (int x)\n{\n  return g (x, 1, 2);\n}\n"
+  },
+  "minibuffer": null
+}

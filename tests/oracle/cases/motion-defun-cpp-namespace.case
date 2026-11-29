@@ -1,0 +1,12 @@
+# C-M-h on a C++ namespace's line marks it up to the comment after its
+# closing brace, which takes two characters to start
+--- file a.cc
+int x;
+
+<point>namespace geo {
+int y;
+}  // namespace geo
+int z;
+--- mode c++-ts-mode
+--- keys
+C-M-h

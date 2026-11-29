@@ -56,6 +56,14 @@ show, so that warning is inhibited while loading."
   (author-load-mode mode)
   (funcall mode))
 
+(defun author-c-or-c++-mode ()
+  "Turn on c-ts-mode or c++-ts-mode in a header, by what it holds.
+`c-or-c++-mode' chooses, as it does for a `*.h' file in Emacs, and
+`treesit-auto' has the tree-sitter mode stand for the one it chose."
+  (let ((major-mode-remap-alist '((c-mode . c-ts-mode)
+                                  (c++-mode . c++-ts-mode))))
+    (c-or-c++-mode)))
+
 (defconst author-auto-mode-alist
   '(("WORKSPACE\\'" . bazel-mode)
     ("BUILD\\'" . bazel-mode)
@@ -64,7 +72,9 @@ show, so that warning is inhibited while loading."
     ("\\.tf\\(vars\\)?\\'" . terraform-mode)
     ;; The tree-sitter modes treesit-auto picks.
     ("\\.py\\'" . python-ts-mode)
-    ("\\.[ch]\\'" . c-ts-mode)
+    ("\\.c\\'" . c-ts-mode)
+    ("\\.h\\'" . author-c-or-c++-mode)
+    ("\\.\\(cc\\|hh\\|[ch]\\(pp\\|xx\\|\\+\\+\\)\\|ii\\)\\'" . c++-ts-mode)
     ("\\.java\\'" . java-ts-mode)
     ("\\(?:/CMakeLists\\.txt\\|\\.cmake\\)\\'" . cmake-ts-mode)
     ("\\.proto\\'" . protobuf-ts-mode)

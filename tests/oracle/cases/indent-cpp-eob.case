@@ -1,0 +1,9 @@
+# Typing a C++ function at the end of the buffer, its closing brace
+# not there yet: the statement is a level in from the brace
+--- file a.cc
+int
+main ()
+{<point><eof>
+--- mode c++-ts-mode
+--- keys
+RET return SPC 0; RET }

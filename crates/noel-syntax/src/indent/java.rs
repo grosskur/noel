@@ -12,6 +12,7 @@
 
 use tree_sitter::Node;
 
+use super::c_common::{self, Lists, standalone_from};
 use super::rules::{
     Anchor::*, Comments, Matcher, Matcher::*, Offset::*, Site, Table, and, node_is, parent_is, rule,
 };
@@ -265,34 +266,6 @@ fn first_text_block_line(s: &Site, cx: &Cx) -> bool {
             < 2
 }
 
-/// java-ts-mode's idea of a node that starts its line: only blanks, and
-/// perhaps a `.`, before it. A node on a line that starts with `.`, as a
-/// continued method call does, counts too, from the `.`. The position to
-/// line up with, if it does.
-fn standalone(cx: &Cx, node: Node) -> Option<usize> {
-    let start = node.start_byte();
-    let bol = cx.text.bol(start);
-    let before = cx.text.slice_string(bol..start);
-    let before = before.strip_suffix('.').unwrap_or(&before);
-    if before.chars().all(|c| c == ' ' || c == '\t') {
-        return Some(start);
-    }
-    let first = super::skip_blanks(cx.text, bol);
-    (cx.text.byte_at(first) == Some(b'.')).then_some(first)
-}
-
-/// The column of the first node from `node` up that starts its line.
-fn standalone_from(cx: &Cx, node: Node) -> Option<usize> {
-    let mut n = Some(node);
-    while let Some(a) = n {
-        if let Some(pos) = standalone(cx, a) {
-            return Some(cx.column(pos));
-        }
-        n = a.parent();
-    }
-    None
-}
-
 fn standalone_parent(s: &Site, cx: &Cx) -> Option<usize> {
     standalone_from(cx, s.parent)
 }
@@ -351,93 +324,7 @@ fn statement_offset(s: &Site, cx: &Cx) -> Option<usize> {
     Some((level.max(0) as usize) * cx.opts.offset)
 }
 
-/// The largest node that starts at the first non-blank character of the
-/// nearest non-blank line before this one.
-fn prev_line_node<'a>(cx: &Cx<'a>) -> Option<Node<'a>> {
-    let pos = cx.first_nonblank(cx.prev_nonblank_line()?);
-    let mut node = cx.smallest_at(pos);
-    if node.start_byte() != pos || node.id() == cx.root.id() {
-        return None;
-    }
-    while let Some(p) = node.parent() {
-        if p.start_byte() != pos || p.id() == cx.root.id() {
-            break;
-        }
-        node = p;
-    }
-    Some(node)
-}
-
-/// The column of the named sibling before the line that starts its line,
-/// as java-ts-mode has it. On a blank line, where c-ts-common signals an
-/// error, from the last named child of the parent before the line.
-fn prev_standalone_sibling(s: &Site, cx: &Cx) -> Option<usize> {
-    let mut n = match s.node {
-        Some(node) => node.prev_named_sibling(),
-        None => children(s.parent)
-            .rev()
-            .find(|c| c.is_named() && c.start_byte() < cx.start),
-    };
-    while let Some(sibling) = n {
-        if let Some(pos) = standalone(cx, sibling) {
-            return Some(cx.column(pos));
-        }
-        n = sibling.prev_named_sibling();
-    }
-    None
-}
-
 /// c-ts-common's baseline rule, in its `simple` list style.
 fn baseline(s: &Site, cx: &Cx) -> Option<usize> {
-    let offset = cx.opts.offset;
-    let node = s.node;
-    let parent = s.parent;
-    let kind_has = |n: Option<Node>, chars: &[char]| n.is_some_and(|n| n.kind().contains(chars));
-    let first = parent.child(0);
-    // A closing brace lines up with the line its braces start on.
-    if kind_has(node, &['}']) && kind_has(first, &['{']) {
-        return standalone_from(cx, parent);
-    }
-    // A line after a sibling's lines up with it.
-    if let Some(prev) = prev_line_node(cx)
-        && prev.parent().is_some_and(|p| p.id() == parent.id())
-        && !kind_has(node, &[')', ']'])
-    {
-        return Some(cx.column(prev.start_byte()));
-    }
-    if kind_has(first, &['(', '[']) {
-        let mut sibling = parent.named_child(0);
-        while let Some(c) = sibling
-            && is(c, COMMENTS)
-        {
-            sibling = c.next_named_sibling();
-        }
-        if kind_has(node, &[')', ']']) {
-            return standalone_from(cx, parent);
-        }
-        if let (Some(n), Some(f)) = (node, sibling)
-            && n.id() == f.id()
-        {
-            return Some(standalone_from(cx, parent)? + offset);
-        }
-        return prev_standalone_sibling(s, cx)
-            .or_else(|| sibling.map(|f| cx.column(f.start_byte())))
-            .or(Some(cx.current()));
-    }
-    if kind_has(first, &['{'])
-        && let Some(n) = node
-        && n.prev_named_sibling().is_some()
-    {
-        let named = parent.named_child(0)?;
-        return if is(named, COMMENTS) {
-            Some(standalone_from(cx, parent)? + offset)
-        } else {
-            Some(cx.column(named.start_byte()))
-        };
-    }
-    // Nothing at the top level is indented.
-    if node.is_some_and(|n| n.parent().is_some_and(|p| p.id() == cx.root.id())) {
-        return Some(0);
-    }
-    Some(standalone_from(cx, parent)? + offset)
+    c_common::baseline(s, cx, Lists::Simple, |n| is(n, COMMENTS))
 }

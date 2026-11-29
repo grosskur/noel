@@ -174,8 +174,7 @@ pub fn find_file_noselect(ed: &mut Editor, path: &Path) -> Result<BufferId, CmdE
     };
     let loaded = load_file(&path)?;
     let name = uniquified_name(ed, &given);
-    let first_line = loaded.decoded.text.lines().next().unwrap_or("");
-    let mode = match noel_syntax::detect(&path, first_line) {
+    let mode = match noel_syntax::detect(&path, &loaded.decoded.text) {
         noel_syntax::Detected::Lang(l) if !ed.options.text_mode_only => Mode::Lang(l),
         _ => Mode::Text,
     };

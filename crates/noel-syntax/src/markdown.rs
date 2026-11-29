@@ -627,6 +627,7 @@ pub fn fence_lang(tag: &str) -> Option<crate::Lang> {
         "bash" | "sh" | "shell" => Bash,
         "c" => C,
         "cmake" => Cmake,
+        "cpp" | "c++" => Cpp,
         "dockerfile" => Dockerfile,
         "go" | "golang" => Go,
         "gomod" | "go-mod" => GoMod,
@@ -832,6 +833,8 @@ mod tests {
         assert_eq!(fence_lang("yml"), Some(Lang::Yaml));
         assert_eq!(fence_lang("sh"), Some(Lang::Bash));
         assert_eq!(fence_lang("Java"), Some(Lang::Java));
+        assert_eq!(fence_lang("cpp"), Some(Lang::Cpp));
+        assert_eq!(fence_lang("C++"), Some(Lang::Cpp));
         assert_eq!(fence_lang("zig"), Some(Lang::Zig));
         assert_eq!(fence_lang("CMake"), Some(Lang::Cmake));
         assert_eq!(fence_lang("gowork"), Some(Lang::GoWork));

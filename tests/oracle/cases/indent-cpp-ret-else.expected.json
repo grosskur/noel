@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cc",
+  "text": "void\nf (int x)\n{\n  if (x)\n    g ();\n  else\n    h();\n}\n",
+  "point": 52,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cc",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cc": "void\nf (int x)\n{\n  if (x)\n    g ();\n}\n"
+  },
+  "minibuffer": null
+}

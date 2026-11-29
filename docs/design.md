@@ -1130,6 +1130,7 @@ against tree-sitter 0.27 (§A).
 | Markdown | `*.md`, `*.markdown`, `*.mdx` | `tree-sitter-md` 0.5.4, block and inline grammars | noel's own, after markdown-ts-mode (§15.4) | none | none |
 | TOML | `*.toml` | `tree-sitter-toml-ng` 0.7.0 | noel's own | generic, 2 | none |
 | C | `*.c`, `*.h` | `tree-sitter-c` 0.24.2 | noel's own | rules (GNU style), 2 | none |
+| C++ | `*.cc`, `*.hh`, `*.cpp`, `*.hpp`, `*.cxx`, `*.hxx`, `*.c++`, `*.h++`, `*.C`, `*.CC`, `*.H`, `*.HH`, `*.ii`, and a `*.h` that reads as C++ | `tree-sitter-cpp` 0.23.4 | noel's own | rules, as c++-ts-mode, 2 | none |
 | Java | `*.java` | `tree-sitter-java` 0.23.5 | noel's own | rules, as java-ts-mode, 4 | none |
 | CMake | `CMakeLists.txt`, `*.cmake` | `tree-sitter-cmake` 0.7.6 | noel's own | rules, as cmake-ts-mode, 2 | none |
 | JavaScript | `*.js`, `*.mjs`, `*.cjs` | `tree-sitter-javascript` 0.25.0 | noel's own | rules (shared with TypeScript), 4 | none |
@@ -1187,6 +1188,57 @@ Notes:
   method call two). Where c-ts-common signals an error, on a blank line
   in a parameter list after its first parameter, noel lines the line up
   with the parameter before it that starts a line.
+- **C++** is c++-ts-mode's, which treesit-auto picks, on the grammar it
+  was tested with. Its file names are those of the oracle Emacs's
+  `auto-mode-alist`, and a `*.h` file is C++ rather than C when one of
+  its first 50,000 characters' lines starts as C++ does, whatever its
+  letters' case, as `c-or-c++-mode` decides it: `using namespace`,
+  `namespace ... {`, `class NAME`, a `struct` with a `:` or `final`,
+  `template <...>`, or `#include` of `<string>`, `<vector>` and seven
+  more of the standard library's headers. A `-*- C++ -*-` cookie says so
+  too.
+  - Highlighting follows the mode's rules at its default level, in its
+    order (§15.4). What a declarator declares is found as the mode
+    finds it, through its pointers, references, arrays, functions and
+    parentheses, and past a qualified name's scopes, and shows as a
+    function's name, a field's or a variable's by what holds it; a
+    name with a default value, a range-for's and a structured
+    binding's have no face, as there. On 317 files of Envoy's,
+    Abseil's and BoringSSL's that parse without errors, every one of
+    2,083,503 characters has c++-ts-mode's face.
+  - Its indentation is c-ts-mode's rules in the GNU style, then
+    c-ts-common's baseline rule, the author having no formatter for
+    C++, with what they do to code that isn't written the GNU way:
+    what a namespace's braces hold is a level in, and so are a class's
+    braces, which a struct's aren't; the lines of a macro's body after
+    its first go to column 0; and a raw string's lines are indented as
+    code, as nothing keeps a string's lines. Reindenting 312 of those
+    files, as they are, with their indentation taken out and with each
+    line three columns further in, gives `indent-region`'s output in
+    c++-ts-mode on each of the 50,352 lines, and a blank line opened
+    after every seventh line gets its column, 9,029 of them. Emacs's
+    `indent-region` works out 400 lines at a time before changing
+    any, which shows in a block comment, whose lines go by the line
+    before; noel's does the same (§15.5).
+  - In code that doesn't parse the two differ: the oracle's tree-sitter
+    is 0.22, which recovers from an error into another tree than
+    noel's, and noel goes by the brackets around a broken line (§15.5).
+    Macros that are no C++ leave such errors in a quarter of those
+    files.
+  - Its lists are c-ts-mode's, a template's arguments, a string and a
+    `#if` to its `#endif` among them; its defuns functions, methods
+    too, namespaces, typedefs, the preprocessor's definitions, and a
+    struct, an enum or a union outside any declaration. A class isn't
+    one, as the mode's regexp for it matches nothing. The angle
+    brackets of a template's arguments, not of its parameters, are
+    brackets to the character scan, and the letters before a string's
+    quote (`R"`, `u8"`, `L'`) a symbol of their own, as in the mode's
+    syntax table, which knows no raw strings: one with a quote inside
+    is one string to noel.
+  - Its index is c-ts-mode's: `Enum`, `Struct`, `Union` and `Variable`
+    for what is declared outside everything else, a namespace
+    included; `Function` for every function defined; and `Class`, each
+    class with the functions defined in it.
 - **Tree-sitter's queries** are the `*.scm` files under a directory
   named `queries`, however deep, as noel's own are
   (`runtime/queries/go/highlights.scm`) and a grammar's. Emacs opens
@@ -1237,7 +1289,7 @@ Notes:
 - **Mode names** in the mode line are those of the author's Emacs modes,
   the tree-sitter ones among them (`Go`, `Go Mod`, `Go Work`, `Rust`, `TypeScript`,
   `TypeScript[TSX]`, `JavaScript`, `JSON`, `YAML`, `TOML`, `Bash`, `C/*`,
-  `Java`, `CMake`, `Protocol-Buffers`, `Bazel`) and, for tier 2, of Emacs's
+  `C++//`, `Java`, `CMake`, `Protocol-Buffers`, `Bazel`) and, for tier 2, of Emacs's
   built-in ones (`GNUmakefile`, `Python`). Tier 3's are `Dockerfile`, as
   Emacs's `dockerfile-ts-mode` has it, `Just`, `Text-Proto`,
   `TS-Query` and `Zig`.
@@ -1425,7 +1477,8 @@ others use `indent-relative`, so they don't. `C-j` inserts a newline without
 indenting. Typing one of the language's electric characters reindents the
 line. They are those of the author's Emacs modes: `}`, `)` and `:` in Go;
 `}` in Rust; `{}():;,` in JavaScript, JSON and Java; `{}[]` in HCL and
-Terraform; `{}();,` in Zig; CC Mode's electric keys `{}():;,` in C (and `#`) and Protobuf; none
+Terraform; `{}();,` in Zig; CC Mode's electric keys `{}():;,` in C and
+C++ (and `#`) and Protobuf; none
 elsewhere. In Python, as python-mode's own hook has it, only a colon ending
 a line that starts with `else`, `elif`, `except` or `finally` reindents
 it, and indenting such a line says which block it closes
@@ -1462,7 +1515,14 @@ Indentation strategies, per language:
    Emacs (§4), and tuned until the round-trip tests (§24.6) pass. Java's
    has java-ts-mode's rules, checked against it line by line, as Java
    has no formatter here (§15.1), and so is CMake's against
-   cmake-ts-mode, whose table leaves the lines no rule reaches alone.
+   cmake-ts-mode, whose table leaves the lines no rule reaches alone,
+   and C++'s against c++-ts-mode. Java's and C++'s end with
+   c-ts-common's baseline rule, which lines a line up with a sibling
+   on the line before, with what a list holds, or a level in from the
+   first node around it that starts its line. treesit's
+   `indent-region` works out 400 lines before it changes any, so a
+   rule that goes by another line's column sees the one it had before
+   the batch: C++'s for a block comment's lines does.
    Where
    the formatters and the Emacs modes disagree on the shape of the code,
    the formatters win; offsets are the modes' (JavaScript's
@@ -1527,7 +1587,7 @@ formatter-clean code, reindenting every line must change nothing.
 
 - **Words and symbols**: word characters are letters, digits, and the
   punctuation the Emacs mode's syntax table makes word constituents: `$`
-  in Go, Rust, JSON, C, Java and Protobuf; `$` and `%` in YAML, TOML, HCL,
+  in Go, Rust, JSON, C, C++, Java and Protobuf; `$` and `%` in YAML, TOML, HCL,
   Starlark, Diff, go.mod, Dockerfile, justfile and Protobuf's text
   format; `%` in Makefiles and CMake; `$`,
   `%` and `'` in text; none in JavaScript/TypeScript, Python, shell,
@@ -1546,9 +1606,9 @@ formatter-clean code, reindenting every line must change nothing.
   `function_declaration` and `method_declaration`, Rust `function_item` and
   `impl_item`, and so on).
 - **In tree-sitter modes** (JSON, Rust, Go, TypeScript, TSX, JavaScript,
-  YAML, whose `C-M-f` alone still scans characters, TOML, shell, C, Java
-  and Python, CMake, whose defuns alone are treesit's, and Zig, noel's
-  own), sexps and defuns move as
+  YAML, whose `C-M-f` alone still scans characters, TOML, shell, C, C++,
+  Java and Python, CMake, whose defuns alone are treesit's, and Zig,
+  noel's own), sexps and defuns move as
   treesit's commands do (`crates/noel-syntax/src/structure/treesit.rs`):
   - Each language names the node kinds that are its lists and defuns,
     noel's own kinds, checked against the oracle's recordings.
@@ -1584,7 +1644,7 @@ formatter-clean code, reindenting every line must change nothing.
     otherwise it jumps to the line's comment, or inserts one at
     `comment-column` (32), or at the code's indentation on a blank line.
   - `C-x C-;` comments the current line.
-  - `M-j` continues a comment on a new line. In C and Java it goes by
+  - `M-j` continues a comment on a new line. In C, C++ and Java it goes by
     the line's text, as c-ts-common's does: a line with `//` continues
     with `//` in its column, one with `/*` with ` * ` under its star,
     and any other with its leading spaces.
@@ -2368,7 +2428,7 @@ for one.
 | Python | `rass python`, `pylsp`, `pyls`, `basedpyright-langserver --stdio`, `pyright-langserver --stdio`, `pyrefly lsp`, `ty server`, `jedi-language-server`, `ruff server`, `ruff-lsp` |
 | JSON | `vscode-json-language-server --stdio`, `vscode-json-languageserver --stdio`, `json-languageserver --stdio` |
 | Shell | `bash-language-server start` |
-| C | `clangd`, `ccls` |
+| C, C++ | `clangd`, `ccls`, one server for the two; C++'s language id is `c++`, eglot having none for it but its mode's name |
 | CMake | `neocmakelsp stdio`, `cmake-language-server` |
 | Java | `jdtls`, `java-language-server` |
 | YAML | `yaml-language-server --stdio` |

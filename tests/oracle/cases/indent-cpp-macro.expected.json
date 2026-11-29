@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cc",
+  "text": "#define SWAP(a, b) \\\n  do { \\\nint t = a; \\\n  } while (0)\n",
+  "point": 31,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cc",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cc": "#define SWAP(a, b) \\\n  do { \\\n    int t = a; \\\n  } while (0)\n"
+  },
+  "minibuffer": null
+}

@@ -96,6 +96,12 @@ impl Kinds {
                         _ => {}
                     }
                 }
+                // What `#include <...>` names is no string to
+                // c++-ts-mode's syntax table: a name between two
+                // operators.
+                if lang == Lang::Cpp && name == "system_lib_string" {
+                    return f;
+                }
                 for (list, flag) in [
                     (STRINGS, STRING),
                     (COMMENTS, COMMENT),

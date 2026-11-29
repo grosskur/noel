@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cc",
+  "text": "const char *usage = R\"(usage:\n  shapes FILE\n)\";\n",
+  "point": 33,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cc",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cc": "const char *usage = R\"(usage:\nshapes FILE\n)\";\n"
+  },
+  "minibuffer": null
+}

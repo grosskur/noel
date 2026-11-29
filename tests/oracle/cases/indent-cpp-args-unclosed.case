@@ -1,0 +1,12 @@
+# RET in a C++ call whose closing parenthesis isn't typed yet: Emacs
+# goes by the tree of the broken code, and puts the argument a level in
+# from the statement
+--- file a.cc
+int
+f (int x)
+{
+  return g (x,<point>
+}
+--- mode c++-ts-mode
+--- keys
+RET 1, RET 2);

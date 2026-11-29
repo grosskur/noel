@@ -108,6 +108,9 @@ enum Narrow {
     Identifiers,
     /// From its first quote, after a string's prefix such as `f` or `rb`.
     Quoted,
+    /// The name a C or C++ declarator declares ([`declared`]), in the
+    /// face that kind of name has.
+    Declarator,
 }
 
 /// What a capture name says: `rRANK.FACE[.RANGE]`.
@@ -137,6 +140,7 @@ pub(crate) fn parse_rule(name: &str) -> Option<Rule> {
         Some("closing") => Narrow::Closing,
         Some("identifiers") => Narrow::Identifiers,
         Some("quoted") => Narrow::Quoted,
+        Some("declarator") => Narrow::Declarator,
         Some(_) => return None,
     };
     parts
@@ -237,7 +241,17 @@ pub(crate) fn collect(
                 face: rule.face,
             })
         };
-        if rule.narrow == Narrow::Identifiers {
+        if rule.narrow == Narrow::Declarator {
+            if let Some((name, face)) = declared(c.node, rule.face) {
+                let node = name.byte_range();
+                out.push(Application {
+                    rank: rule.rank,
+                    order: (node.start, std::cmp::Reverse(node.end), m.pattern_index),
+                    range: node,
+                    face,
+                });
+            }
+        } else if rule.narrow == Narrow::Identifiers {
             let mut stack = vec![c.node];
             while let Some(n) = stack.pop() {
                 if n.kind() == "identifier" {
@@ -255,7 +269,7 @@ pub(crate) fn collect(
 fn narrow(text: &Text, r: Range<usize>, how: Narrow) -> Range<usize> {
     let first_len = |p: usize| text.char_at(p).map_or(0, char::len_utf8);
     match how {
-        Narrow::Whole | Narrow::Identifiers => r,
+        Narrow::Whole | Narrow::Identifiers | Narrow::Declarator => r,
         Narrow::Chomp if r.end > r.start && text.char_before(r.end) == Some('\n') => {
             r.start..r.end - 1
         }
@@ -290,6 +304,50 @@ fn narrow(text: &Text, r: Range<usize>, how: Narrow) -> Range<usize> {
             r.start + open.len()..r.start + body.len()
         }
     }
+}
+
+/// The name the declarator `node` declares and its face, as c-ts-mode
+/// has them: the identifier inside the declarator's pointers,
+/// references, arrays, functions, parentheses and attributes, and after
+/// a qualified name's scopes. It is a function's name when what holds it
+/// (or the qualified name it ends) is a function declarator, a field's
+/// when that is a field declaration, and has `face` otherwise. None for
+/// a declarator that names something else: an operator, a destructor, a
+/// structured binding. A declarator in an error counts only when the
+/// error is the whole tree, which is where c-ts-mode looks for a
+/// function's declarator outside a definition.
+fn declared<'t>(node: Node<'t>, face: &'static str) -> Option<(Node<'t>, &'static str)> {
+    if let Some(p) = node.parent()
+        && p.is_error()
+        && p.parent().is_some()
+    {
+        return None;
+    }
+    let mut name = node;
+    loop {
+        name = match name.kind() {
+            "attributed_declarator" | "parenthesized_declarator" => name.named_child(0)?,
+            "pointer_declarator" | "reference_declarator" => {
+                name.child(name.child_count().checked_sub(1)?)?
+            }
+            "function_declarator" | "array_declarator" | "init_declarator" => {
+                name.child_by_field_name("declarator")?
+            }
+            "qualified_identifier" => name.child_by_field_name("name")?,
+            "identifier" | "field_identifier" => break,
+            _ => return None,
+        };
+    }
+    let mut holder = name.parent()?;
+    while holder.kind() == "qualified_identifier" {
+        holder = holder.parent()?;
+    }
+    let face = match holder.kind() {
+        "field_declaration" => "font-lock-property-name-face",
+        "function_declarator" => "font-lock-function-name-face",
+        _ => face,
+    };
+    Some((name, face))
 }
 
 /// The tree that `parser`'s grammar gives the text of `node` alone, as

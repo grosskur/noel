@@ -23,8 +23,7 @@ fn samples_reindent_unchanged() {
     let mut checked = 0;
     for path in &paths {
         let src = std::fs::read_to_string(path).unwrap();
-        let first = src.lines().next().unwrap_or("");
-        let Detected::Lang(lang) = detect(path, first) else {
+        let Detected::Lang(lang) = detect(path, &src) else {
             panic!("no language for {}", path.display());
         };
         // A tab-indented language must come out the same whatever the

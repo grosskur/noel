@@ -1,0 +1,13 @@
+# A C++ buffer's mode is C++//, with its faces.
+--- file a.cc
+// A comment.
+namespace n {
+template <typename T>
+class A : public B
+{
+public:
+  int f (int x) const { return x + 1; }
+};
+}  // namespace n
+--- mode c++-ts-mode
+--- size 80x24

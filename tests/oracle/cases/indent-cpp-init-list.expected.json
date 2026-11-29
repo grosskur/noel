@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cc",
+  "text": "class A\n{\n  A (int x)\n  : x_ (x),\n    y_ (0)\n  {\n  }\n};\n",
+  "point": 45,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cc",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cc": "class A\n{\n  A (int x)\n  {\n  }\n};\n"
+  },
+  "minibuffer": null
+}

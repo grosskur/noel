@@ -148,6 +148,7 @@ pub fn embedded_query(lang: Lang) -> &'static str {
         Lang::Markdown => q!("markdown"),
         Lang::Toml => q!("toml"),
         Lang::C => q!("c"),
+        Lang::Cpp => q!("cpp"),
         Lang::Java => q!("java"),
         Lang::JavaScript => concat!(q!("ecma"), q!("javascript")),
         Lang::Diff => q!("diff"),

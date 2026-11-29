@@ -247,6 +247,15 @@ impl<'a> Site<'a> {
         }
     }
 
+    /// The site with `parent` for the parent.
+    pub(crate) fn with_parent(self, parent: Node<'a>) -> Site<'a> {
+        Site {
+            parent,
+            raw_parent: parent,
+            ..self
+        }
+    }
+
     /// The node's index among its raw parent's children.
     pub fn index(&self) -> Option<usize> {
         let node = self.node?;

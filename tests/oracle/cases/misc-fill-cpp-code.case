@@ -1,0 +1,13 @@
+# M-q in C++ code reindents the function around point
+--- file a.cc
+namespace n {
+  int
+  f ()
+  {
+<point>int x = 1;
+            return x;
+  }
+}
+--- mode c++-ts-mode
+--- keys
+M-q

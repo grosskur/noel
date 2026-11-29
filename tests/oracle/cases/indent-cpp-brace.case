@@ -1,0 +1,13 @@
+# RET in a C++ block lines the new line up with the statement before
+# it, and } typed there goes back out to the block's brace
+--- file a.cc
+int
+f (int x)
+{
+  if (x)
+    {
+      return 1;<point>
+}
+--- mode c++-ts-mode
+--- keys
+RET }

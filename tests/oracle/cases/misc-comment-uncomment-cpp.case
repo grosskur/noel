@@ -1,0 +1,11 @@
+# M-x uncomment-region in C++ takes out // and /* */ comments
+--- file a.cc
+int
+f ()
+{
+  // int x = 1;
+  /* int y = 2; */
+}<eof>
+--- mode c++-ts-mode
+--- keys
+C-x h M-x uncomment-region RET

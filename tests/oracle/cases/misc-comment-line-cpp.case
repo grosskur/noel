@@ -1,0 +1,9 @@
+# C-x C-; in C++ comments the line out with //, and the next one after
+# it
+--- file a.cc
+int x = 1;
+<point>int y = 2;
+int z = 3;
+--- mode c++-ts-mode
+--- keys
+C-x C-; C-x C-;

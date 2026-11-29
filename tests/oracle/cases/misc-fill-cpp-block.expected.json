@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cc",
+  "text": "/* Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do\n   eiusmod tempor incididunt ut labore.  Ut enim ad minim veniam, quis\n   nostrud exercitation.  */\nint x;\n",
+  "point": 117,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cc",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cc": "/* Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore.\n   Ut enim ad minim veniam, quis nostrud exercitation.  */\nint x;\n"
+  },
+  "minibuffer": null
+}

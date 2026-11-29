@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cc",
+  "text": "namespace geo {\n  class Shape\n    {\n    public:\n      virtual double area () const = 0;\n    private:\n      int id_;\n    };\n  template <typename T>\n  T\n  scale (T a, T b)\n  {\n    if (a > b)\n      {\n\treturn a;\n      }\n    else\n      return b;\n    switch (a)\n      {\n      case 0:\n\treturn -1;\n      default:\n\tbreak;\n      }\n  }\n}\n",
+  "point": 1,
+  "mark": 328,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cc",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cc": "namespace geo {\nclass Shape\n{\npublic:\nvirtual double area () const = 0;\nprivate:\nint id_;\n};\ntemplate <typename T>\nT\nscale (T a, T b)\n{\nif (a > b)\n{\nreturn a;\n}\nelse\nreturn b;\nswitch (a)\n{\ncase 0:\nreturn -1;\ndefault:\nbreak;\n}\n}\n}\n"
+  },
+  "minibuffer": null
+}

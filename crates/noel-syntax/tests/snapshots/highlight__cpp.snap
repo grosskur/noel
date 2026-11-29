@@ -1,0 +1,364 @@
+---
+source: crates/noel-syntax/tests/highlight.rs
+expression: "render(\"scheduler.cpp\", Lang::Cpp)"
+---
+legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face B=bracket-face x=comment-delimiter-face D=delimiter-face m=doc-markup-face F=function-call-face M=misc-punctuation-face N=negation-char-face o=operator-face y=property-name-face Y=property-use-face P=punctuation-face V=variable-use-face w=warning-face
+/*
+cc
+ * Scheduler: a small work queue with priorities, timers and a pool of
+cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+ * workers that drain it.
+ccccccccccccccccccccccccc
+ */
+ccc
+#pragma once
+ppppppp
+
+#include <chrono>
+pppppppp ssssssss
+#include <functional>
+pppppppp ssssssssssss
+#include <map>
+pppppppp sssss
+#include <memory>
+pppppppp ssssssss
+#include <string>
+pppppppp ssssssss
+#include <vector>
+pppppppp ssssssss
+
+#include "scheduler/clock.h"
+pppppppp sssssssssssssssssss
+
+#define SCHED_VERSION 3
+ppppppp vvvvvvvvvvvvv
+#define SCHED_CHECK(cond, msg)                  \
+ppppppp fffffffffff vvvv  vvv
+  do {                                          \
+    if (!(cond))                                \
+      sched::fail (__FILE__, __LINE__, msg);    \
+  } while (0)
+
+#if defined(SCHED_TRACE) && SCHED_VERSION > 2
+ppp ppppppppvvvvvvvvvvvp                    n
+#  define TRACE(x) sched::trace (#x, x)
+ppppppppp fffff v
+#elif !defined(NDEBUG)
+ppppp  ppppppppvvvvvvp
+#  define TRACE(x) ((void) 0)
+ppppppppp fffff v
+#else
+ppppp
+#  undef TRACE
+pppppppp
+#endif
+pppppp
+
+extern "C" {
+kkkkkk sss
+int sched_abi_version (void);
+ttt fffffffffffffffff  tttt
+}
+
+namespace sched::detail {
+kkkkkkkkk CCCCC  CCCCCC
+
+/** How urgent a task is.  */
+ddddddddddddddddddddddddddddd
+enum class Priority : unsigned char { Low = 1, Normal, High = 0x10 };
+kkkk kkkkk tttttttt   ttttttttttttt   yyy   n  yyyyyy  yyyy   nnnn
+
+enum Flags { None = 0, Detached = 1 << 0, Repeating = 1 << 1 };
+kkkk ttttt   yyyy   n  yyyyyyyy   n    n  yyyyyyyyy   n    n
+
+using Clock = std::chrono::steady_clock;
+kkkkk ttttt   CCC  CCCCCC  tttttttttttt
+using Callback = std::function<void (int)>;
+kkkkk tttttttt   CCC  tttttttt tttt  ttt
+typedef std::map<std::string, std::vector<int>> Index;
+kkkkkkk CCC  ttt CCC  tttttt  CCC  tttttt ttt   ttttt
+
+template <typename T>
+kkkkkkkk  kkkkkkkk t
+concept Runnable = requires (T t, int n) {
+kkkkkkk            kkkkkkkk  t v  ttt v
+  { t.run (n) } -> std::same_as<bool>;
+                   CCC  ttttttt tttt
+  typename T::result_type;
+  kkkkkkkk C  ttttttttttt
+};
+
+struct Span
+kkkkkk tttt
+{
+  const char *data = nullptr;
+  kkkkk tttt  vvvv   CCCCCCC
+  std::size_t size{0};
+  CCC  tttttt yyyy n
+  mutable int hits : 4;
+  kkkkkkk ttt yyyy   n
+
+  constexpr bool empty () const noexcept { return size == 0; }
+  kkkkkkkkk tttt fffff    kkkkk kkkkkkkk   kkkkkk         n
+  char operator[] (std::size_t i) const { return data[i]; }
+  tttt kkkkkkkk    CCC  tttttt v  kkkkk   kkkkkk
+  auto operator<=> (const Span &other) const = default;
+  kkkk kkkkkkkk     kkkkk tttt  vvvvv  kkkkk   kkkkkkk
+};
+
+union Slot
+kkkkk tttt
+{
+  long word;
+  tttt yyyy
+  double real;
+  tttttt yyyy
+  char bytes[sizeof (long)];
+  tttt vvvvv kkkkkk  tttt
+};
+
+// A unit of work.  Tasks are ordered by priority, then by deadline.
+cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+class Task
+kkkkk tttt
+{
+public:
+kkkkkk
+  Task () = default;
+  ffff      kkkkkkk
+  explicit Task (std::string name, Priority p = Priority::Normal)
+  kkkkkkkk ffff  CCC  tttttt vvvv  tttttttt     CCCCCCCC
+    : name_ (std::move (name)), priority_ (p), id_ (next_id++)
+             CCC
+  {
+  }
+  Task (const Task &) = delete;
+  ffff  kkkkk tttt      kkkkkk
+  Task &operator= (Task &&other) noexcept;
+  tttt  kkkkkkkk   tttt   vvvvv  kkkkkkkk
+  virtual ~Task ();
+  kkkkkkk  ffff
+
+  virtual bool run (int budget) = 0;
+  kkkkkkk tttt fff  ttt vvvvvv    n
+  [[nodiscard]] const std::string &name () const { return name_; }
+                kkkkk CCC  tttttt  ffff    kkkkk   kkkkkk
+  static int count () { return next_id; }
+  kkkkkk ttt fffff      kkkkkk
+
+  friend bool operator< (const Task &a, const Task &b)
+  kkkkkk tttt kkkkkkkk   kkkkk tttt  v  kkkkk tttt  v
+  {
+    return a.priority_ < b.priority_ or (a.priority_ == b.priority_ and a.id_ > b.id_);
+    kkkkkk                           kk                             kkk
+  }
+
+protected:
+kkkkkkkkk
+  std::string name_;
+  CCC  tttttt yyyyy
+  Priority priority_ = Priority::Low;
+  tttttttt yyyyyyyyy   CCCCCCCC
+
+private:
+kkkkkkk
+  int id_ = 0;
+  ttt yyy   n
+  static inline int next_id = 1;
+  kkkkkk kkkkkk ttt yyyyyyy   n
+};
+
+Task::~Task () {}
+CCCC   ffff
+
+Task &
+tttt
+Task::operator= (Task &&other) noexcept
+CCCC  kkkkkkkk   tttt   vvvvv  kkkkkkkk
+{
+  if (this != &other)
+  kk  kkkk
+    {
+      name_ = std::move (other.name_);
+      VVVVV   CCC
+      priority_ = other.priority_;
+      VVVVVVVVV
+      this->id_ = other.id_;
+      kkkk  YYY
+    }
+  return *this;
+  kkkkkk  kkkk
+}
+
+template <typename T, std::size_t N = 16>
+kkkkkkkk  kkkkkkkk t  CCC  tttttt     nn
+class Ring final : public Task
+kkkkk tttt kkkkk   kkkkkk tttt
+{
+public:
+kkkkkk
+  using value_type = T;
+  kkkkk tttttttttt   t
+
+  bool run (int budget) override
+  tttt fff  ttt vvvvvv  kkkkkkkk
+  {
+    for (auto &item : items_)
+    kkk  kkkk
+      {
+        if (budget-- <= 0)
+        kk              n
+          return false;
+          kkkkkk CCCCC
+        item = T{};
+        VVVV   t
+      }
+    return true;
+    kkkkkk CCCC
+  }
+
+  template <typename... Args>
+  kkkkkkkk  kkkkkkkk    tttt
+  T &emplace (Args &&...args)
+  t  fffffff  tttt
+  {
+    items_[head_++ % N] = T (std::forward<Args> (args)...);
+    VVVVVV                   CCC          tttt
+    return items_[(head_ - 1) % N];
+    kkkkkk                 n
+  }
+
+private:
+kkkkkkk
+  T items_[N];
+  t vvvvvv
+  std::size_t head_ = 0;
+  CCC  tttttt yyyyy   n
+};
+
+template <>
+kkkkkkkk
+class Ring<bool, 8>;
+kkkkk tttt tttt  n
+
+}  // namespace sched::detail
+   cccccccccccccccccccccccccc
+
+namespace sched {
+kkkkkkkkk CCCCC
+
+using namespace detail;
+kkkkk kkkkkkkkk
+
+namespace {
+kkkkkkkkk
+const double kBackoff = 1.5e-3;
+kkkkk tttttt vvvvvvvv   nnnnnn
+const auto kBanner = R"sql(SELECT "id" FROM tasks -- not a comment)sql";
+kkkkk kkkk vvvvvvv   ssssssssssssssssssssssssssssssssssssssssssssssssss
+constexpr char kTab = '\t', kQuote = '\'';
+kkkkkkkkk tttt vvvv   CeeC  vvvvvv   CeeC
+unsigned long long mask = 0xFFULL | 0b1010 | 017;
+tttttttttttttttttt vvvv   nnnnnnn   nnnnnn   nnn
+}  // namespace
+   cccccccccccc
+
+template <Runnable R>
+kkkkkkkk  tttttttt v
+[[nodiscard]] auto
+              kkkk
+drain (std::vector<std::unique_ptr<R>> &queue, int budget) -> decltype (auto)
+fffff  CCC  tttttt CCC  tttttttttt t    vvvvv  ttt vvvvvv     kkkkkkkk  kkkk
+{
+  int done = 0;
+  ttt vvvv   n
+  auto ready = [&, budget] (const auto &task) mutable -> bool {
+  kkkk vvvvv                kkkkk kkkk  vvvv  kkkkkkk    tttt
+    return task != nullptr && budget > 0;
+    kkkkkk         CCCCCCC             n
+  };
+  for (auto it = queue.begin (); it != queue.end (); ++it)
+  kkk  kkkk vv
+    {
+      if (!ready (*it))
+      kk
+        continue;
+        kkkkkkkk
+      try
+      kkk
+        {
+          done += (*it)->run (budget) ? 1 : 0;
+          VVVV                          n   n
+        }
+      catch (const std::exception &e)
+      kkkkk  kkkkk CCC  ttttttttt  v
+        {
+          TRACE (e.what ());
+          throw;
+          kkkkk
+        }
+      catch (...)
+      kkkkk
+        {
+          goto failed;
+          kkkk
+        }
+    }
+  return done;
+  kkkkkk
+ failed:
+ CCCCCC
+  return -1;
+  kkkkkk nn
+}
+
+static const char *
+kkkkkk kkkkk tttt
+describe (Priority p, Flags flags = None)
+ffffffff  tttttttt v  ttttt
+{
+  switch (p)
+  kkkkkk
+    {
+    case Priority::Low:
+    kkkk CCCCCCCC
+      return "low";
+      kkkkkk sssss
+    case Priority::High:
+    kkkk CCCCCCCC
+      return flags & Detached ? "high\n(detached)" : "high";
+      kkkkkk                    ssssseesssssssssss   ssssss
+    default:
+    kkkkkkk
+      break;
+      kkkkk
+    }
+  auto *slot = new Slot{.word = static_cast<long> (p)};
+  kkkk  vvvv   kkk tttt                     tttt
+  bool odd = not (slot->word % 2 == 0) || slot->real != 0.0;
+  tttt vvv   kkk               n    n                   nnn
+  delete slot;
+  kkkkkk
+  return odd ? "odd" : "normal";
+  kkkkkk       sssss   ssssssss
+}
+
+}  // namespace sched
+   cccccccccccccccccc
+
+int
+ttt
+main (int argc, char **argv)
+ffff  ttt vvvv  tttt   vvvv
+{
+  std::vector<std::unique_ptr<sched::Ring<int>>> queue;
+  CCC  tttttt CCC  tttttttttt CCCCC  tttt ttt    vvvvv
+  queue.push_back (std::make_unique<sched::Ring<int>> ());
+                   CCC              CCCCC  tttt ttt
+  auto [first, second] = std::pair{argc, argv[0]};
+  kkkk                   CCC  tttt            n
+  std::size_t n = sizeof (sched::Span) + alignof (sched::Slot);
+  CCC  tttttt v   kkkkkk  CCCCC  tttt             CCCCC  tttt
+  return sched::drain (queue, first + static_cast<int> (n)) < 0 ? 1 : 0;
+  kkkkkk CCCCC                                    ttt         n   n   n
+}

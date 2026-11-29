@@ -1,0 +1,6 @@
+# M-d in C++: $ is part of a word, _ ends one
+--- file a.cc
+<point>foo_bar $baz qux%1 it's done
+--- mode c++-ts-mode
+--- keys
+M-d M-d M-d

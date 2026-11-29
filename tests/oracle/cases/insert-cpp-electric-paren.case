@@ -1,0 +1,10 @@
+# ) and ; typed in C++ reindent the line they are on
+--- file a.cc
+int
+f (int x)
+{
+        <point>
+}
+--- mode c++-ts-mode
+--- keys
+g SPC (x ) ;

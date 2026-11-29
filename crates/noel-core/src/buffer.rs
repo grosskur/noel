@@ -127,7 +127,7 @@ impl Mode {
         use noel_syntax::Lang::*;
         match self {
             Mode::Lang(l) => match l {
-                Rust | C | Java | Json | Go => "$",
+                Rust | C | Cpp | Java | Json | Go => "$",
                 Yaml | Toml | Proto | Terraform | Hcl | Starlark | Diff => "$%",
                 // Modes built on the standard syntax table: go-mode's
                 // go-dot-mod-mode, and Emacs's dockerfile-ts-mode and the
@@ -201,6 +201,7 @@ fn lang_mode_command(l: noel_syntax::Lang) -> &'static str {
         Markdown => "markdown-ts-mode",
         Toml => "toml-ts-mode",
         C => "c-ts-mode",
+        Cpp => "c++-ts-mode",
         Java => "java-ts-mode",
         JavaScript => "js-ts-mode",
         Diff => "diff-mode",

@@ -73,6 +73,7 @@ pub fn index(lang: Option<Lang>, text: &Text, tree: Option<&Tree>) -> Index {
         Some(Lang::Bash) => treesit::index(&s, treesit::BASH),
         Some(Lang::Python) => python::index(&s),
         Some(Lang::C) => treesit::index(&s, treesit::C),
+        Some(Lang::Cpp) => treesit::index(&s, treesit::CPP),
         Some(Lang::Java) => treesit::index(&s, treesit::JAVA),
         Some(Lang::JavaScript) => treesit::index(&s, treesit::TYPESCRIPT),
         Some(Lang::TypeScript | Lang::Tsx) => treesit::index(&s, treesit::TYPESCRIPT),

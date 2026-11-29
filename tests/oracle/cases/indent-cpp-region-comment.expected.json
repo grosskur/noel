@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cc",
+  "text": "namespace n {\n  /* A comment\n     whose text\n   is a column in.  */\n  int x;\n}\n",
+  "point": 1,
+  "mark": 80,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cc",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cc": "namespace n {\n/* A comment\n whose text\n is a column in.  */\nint x;\n}\n"
+  },
+  "minibuffer": null
+}

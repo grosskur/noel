@@ -1,0 +1,10 @@
+# TAB on a line of a C++ macro's body after its first takes it to
+# column 0, as c++-ts-mode has no more for it than the directive
+--- file a.cc
+#define SWAP(a, b) \
+  do { \
+    <point>int t = a; \
+  } while (0)
+--- mode c++-ts-mode
+--- keys
+TAB

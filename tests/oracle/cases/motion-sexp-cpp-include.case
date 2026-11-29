@@ -1,0 +1,8 @@
+# C-M-b after #include <vector> in C++ goes back over the name, not
+# the angle brackets, which are no list from the end of the line
+--- file a.cc
+#include <vector><point>
+int x;
+--- mode c++-ts-mode
+--- keys
+C-M-b
