@@ -1,0 +1,10 @@
+# C-M-h on a Rust function with a // comment after its closing brace
+# marks it up to the comment, which takes two characters to start
+--- file a.rs
+fn f() {
+    <point>1;
+} // end of f
+fn g() {}
+--- mode rust-ts-mode
+--- keys
+C-M-h

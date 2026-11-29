@@ -1265,7 +1265,8 @@ impl<'a> Structure<'a> {
 
     /// Lisp's `end-of-defun` with no argument, over the tree-sitter
     /// motions: the end of the defun that the line's end is in, or else
-    /// of the next one.
+    /// of the next one, and `pos` itself when there is no next one to
+    /// start from.
     fn lisp_end_of_defun(&self, pos: usize) -> usize {
         let eol = self.text.eol(pos);
         let beg = self.ts_defun_raw(eol, 1, false).unwrap_or(eol);
@@ -1274,7 +1275,9 @@ impl<'a> Structure<'a> {
         if p > pos {
             return p;
         }
-        let next = self.ts_defun_raw(pos, -1, false).unwrap_or(pos);
+        let Some(next) = self.ts_defun_raw(pos, -1, false) else {
+            return pos;
+        };
         let end = self.ts_defun_raw(next, 1, true).unwrap_or(next);
         self.skip_after(end)
     }

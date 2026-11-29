@@ -219,7 +219,9 @@ impl Structure<'_> {
     }
 
     /// After the end of a defun: past the rest of the line if only blanks
-    /// or a comment follow.
+    /// or a comment follow. Emacs's `end-of-defun` looks for a character
+    /// that starts a comment by itself, as `#` does: a comment that
+    /// takes two to start, `//` or `/*`, it stops before.
     pub(super) fn skip_after(&self, p: usize) -> usize {
         if p == self.text.bol(p) {
             return p;
@@ -229,7 +231,8 @@ impl Structure<'_> {
             .chars_from(p)
             .find(|&(_, c)| c != ' ' && c != '\t')
             .map_or(self.text.len(), |(q, _)| q);
-        let comment = self.comment_at(q).is_some_and(|c| c.start_byte() == q);
+        let comment = self.comment_at(q).is_some_and(|c| c.start_byte() == q)
+            && !matches!(self.text.char_at(q), Some('/' | '-' | '<'));
         if self.text.char_at(q) == Some('\n') || comment {
             let eol = self.text.eol(q);
             return self.text.next_char_pos(eol);
