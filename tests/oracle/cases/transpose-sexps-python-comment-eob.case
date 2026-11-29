@@ -1,0 +1,10 @@
+# C-M-t at the end of a Python comment that ends the buffer: nothing
+# follows but the newline, which forward-comment passes, and the
+# function before point goes after it
+--- file a.py
+x = 1
+def add(a, b):
+    return b  # <point>
+--- mode python-ts-mode
+--- keys
+C-M-t

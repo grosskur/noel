@@ -1,0 +1,8 @@
+# C-M-t between two statements with a comment between them in C++,
+# typed where the tree has no node before point: the scan passes the
+# whole comment, as forward-comment does
+--- file a.cc
+<point> /* one */ int a; int b;
+--- mode c++-ts-mode
+--- keys
+C-M-t

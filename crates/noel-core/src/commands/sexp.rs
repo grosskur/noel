@@ -239,22 +239,30 @@ pub fn symbol_chars(mode: Mode) -> &'static str {
 }
 
 /// Punctuation for `skip-syntax-* " ."`: not a word, symbol, bracket or
-/// quote character.
+/// quote character, nor the `#` that starts a comment in the languages
+/// where it does, whose syntax is a comment starter's.
 fn punct_or_space(ed: &Editor, c: char) -> bool {
-    c.is_whitespace() || !(symbol_constituent(ed, c) || "()[]{}\"'`".contains(c))
+    let starts_comment = c == '#'
+        && ed
+            .cur()
+            .mode
+            .lang()
+            .and_then(|l| l.info().comment_start)
+            .is_some_and(|s| s.starts_with('#'));
+    c.is_whitespace() || !(starts_comment || symbol_constituent(ed, c) || "()[]{}\"'`".contains(c))
 }
 
 /// What `skip-syntax-backward " ."` passes: blanks and punctuation, but
 /// no newline where one ends a comment, as it does in every language's
-/// syntax table but Markdown's and a diff's. There it is no whitespace,
-/// and the skip stops at the line's start.
+/// syntax table but Markdown's, a diff's and go.work's. There it is no
+/// whitespace, and the skip stops at the line's start.
 fn blank_or_punct(ed: &Editor, c: char) -> bool {
     use noel_syntax::Lang;
     let ends_comment = ed
         .cur()
         .mode
         .lang()
-        .is_some_and(|l| !matches!(l, Lang::Markdown | Lang::Diff));
+        .is_some_and(|l| !matches!(l, Lang::Markdown | Lang::Diff | Lang::GoWork));
     !(c == '\n' && ends_comment) && punct_or_space(ed, c)
 }
 
@@ -328,23 +336,24 @@ fn sexp_ends(ed: &mut Editor, arg: i64) -> Result<(usize, usize), CmdError> {
         // left it, as in Emacs, which signals the error from there.
         Err(_) => return Err(not_between()),
     };
-    // Then over whitespace and punctuation the other way, as
-    // `forward-comment` and `skip-syntax-forward "."` go.
-    let t = &ed.cur().text;
+    // Then over whitespace, whole comments and punctuation the other
+    // way, as `forward-comment` and `skip-syntax-forward "."` go.
     let mut q = p;
-    if arg > 0 {
-        for (r, c) in t.chars_from(p) {
-            if !punct_or_space(ed, c) {
-                break;
-            }
-            q = r + c.len_utf8();
+    loop {
+        if let Some(c) = ed.structure().comment_beside(q, arg < 0) {
+            q = if arg > 0 { c.end } else { c.start };
+            continue;
         }
-    } else {
-        for (r, c) in t.chars_before(p) {
-            if !punct_or_space(ed, c) {
-                break;
-            }
-            q = r;
+        let t = &ed.cur().text;
+        let next = if arg > 0 {
+            t.char_at(q)
+        } else {
+            t.char_before(q)
+        };
+        match next {
+            Some(c) if punct_or_space(ed, c) && arg > 0 => q += c.len_utf8(),
+            Some(c) if punct_or_space(ed, c) => q -= c.len_utf8(),
+            _ => break,
         }
     }
     ed.set_point(q);

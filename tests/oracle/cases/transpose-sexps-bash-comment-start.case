@@ -1,0 +1,11 @@
+# C-M-t after the # of a shell comment, where no node comes before
+# point: the step back over punctuation stops at the #, a comment
+# starter, which changes places with the function after it
+--- file a.sh
+# <point>shell comment
+foo() {
+  echo "$1"
+}
+--- mode bash-ts-mode
+--- keys
+C-M-t

@@ -122,6 +122,19 @@ impl<'a> Structure<'a> {
         }
     }
 
+    /// The comment that starts at `pos`, or with `before` the one that
+    /// ends there: what `forward-comment` passes from `pos`.
+    pub fn comment_beside(&self, pos: usize, before: bool) -> Option<Range<usize>> {
+        let n = if before {
+            let prev = self.text.prev_char_pos(pos);
+            self.comment_at(prev)
+                .filter(|n| prev < pos && n.end_byte() == pos)?
+        } else {
+            self.comment_at(pos).filter(|n| n.start_byte() == pos)?
+        };
+        Some(n.byte_range())
+    }
+
     /// The extent of the first comment that starts in `from..to`.
     pub fn comment_between(&self, from: usize, to: usize) -> Option<Range<usize>> {
         let mut p = from;
