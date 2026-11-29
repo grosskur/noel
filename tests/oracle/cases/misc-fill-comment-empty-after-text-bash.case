@@ -1,0 +1,10 @@
+# M-q on a # line without text after two with text joins those and
+# drops the empty one
+--- file a.sh
+# one
+# two
+#   <point>
+echo a
+--- mode bash-ts-mode
+--- keys
+M-q

@@ -1,0 +1,10 @@
+# M-q in a comment of two lines in JSON joins them
+--- file a.json
+{
+  // one <point>two   
+  // three
+  "b": 2
+}
+--- mode json-ts-mode
+--- keys
+M-q

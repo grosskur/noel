@@ -526,9 +526,6 @@ pub fn c_fill_paragraph(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 /// there is one but no paragraph in it to fill. `None` outside of them.
 fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
     let lang = ed.cur().mode.lang()?;
-    if lang == Lang::Json {
-        return None;
-    }
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
     let tabs = ed.get::<s::IndentTabsMode>();
     let pt = ed.point();
@@ -536,6 +533,15 @@ fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
     st.tree?;
     let t = st.text;
     let (kind, r) = match st.literal_at(pt) {
+        // JSON is filled as text, but for a `//` comment on point's
+        // line: json-ts-mode has no filling of its own.
+        _ if lang == Lang::Json => {
+            let r = st.comment_between(t.bol(pt), t.eol(pt));
+            (
+                Context::Comment,
+                r.filter(|r| t.starts_with_at(r.start, "//"))?,
+            )
+        }
         Some(lit) => lit,
         // In code, the modes with a filling function of their own fill
         // nothing: python-fill-paragraph, and c-ts-common's, which
@@ -620,8 +626,9 @@ fn line_comment(
     let col = column(r.start);
     let line = t.line_of(r.start);
     let code_before = skip_blanks(t, t.bol(r.start)) < r.start;
-    // A line of the comment: where its marker and text start.
-    let member = |l: usize| -> Option<(usize, usize)> {
+    // A line of the comment: where its marker starts and where its text
+    // does, which is the line's end when it has none.
+    let comment_line = |l: usize| -> Option<(usize, usize)> {
         let bol = t.line_start(l);
         let eol = t.line_end(l);
         let m = skip_blanks(t, bol);
@@ -631,13 +638,66 @@ fn line_comment(
         if st.comment_between(m, eol).is_none_or(|c| c.start != m) {
             return None;
         }
-        let ts = skip_blanks(t, m + marker.len());
-        (ts < eol).then_some((m, ts))
+        Some((m, skip_blanks(t, m + marker.len())))
     };
+    // One with text, and one without, which separates paragraphs.
+    let member = |l: usize| comment_line(l).filter(|&(_, ts)| ts < t.line_end(l));
+    let empty = |l: usize| comment_line(l).is_some_and(|(_, ts)| ts >= t.line_end(l));
     let eol = t.line_end(line);
-    let ts = skip_blanks(t, r.start + marker.len());
+    let mut ts = skip_blanks(t, r.start + marker.len());
+    let (mut line, mut start) = (line, r.start);
     if ts >= eol {
-        return None;
+        // On a line without text, the paragraph is the one after it,
+        // as `forward-paragraph` finds it.
+        let mut next = line + 1;
+        while !code_before && next < t.line_count() && empty(next) {
+            next += 1;
+        }
+        let after = (!code_before && next < t.line_count())
+            .then(|| member(next))
+            .flatten();
+        match after {
+            Some((m, text)) => (line, start, ts) = (next, m, text),
+            // With none after it, the one before, which takes in the
+            // lines without text and so loses them; or those lines
+            // alone, of which the first one's marker is left.
+            None => {
+                let end = t.line_end(next - 1);
+                let mut top = line;
+                while !code_before && top > 0 && empty(top - 1) {
+                    top -= 1;
+                }
+                let mut first = top;
+                while !code_before && first > 0 && member(first - 1).is_some() {
+                    first -= 1;
+                }
+                let after_marker = match comment_line(top) {
+                    Some((m, _)) => m + marker.len(),
+                    None => r.start + marker.len(),
+                };
+                let texts: Vec<Range<usize>> = if first < top {
+                    (first..top)
+                        .map(|l| member(l).unwrap().1)
+                        .map(|s| s..trim_end(t, s, t.line_end(t.line_of(s))))
+                        .collect()
+                } else {
+                    std::iter::once(after_marker..after_marker).collect()
+                };
+                let rest_prefix = if top - first > 1 {
+                    t.slice_string(t.line_start(first + 1)..texts[1].start)
+                } else {
+                    format!("{}{marker} ", indent(col))
+                };
+                return Some(Paragraph {
+                    range: t.line_start(first)..end,
+                    first_prefix: t.slice_string(t.line_start(first)..texts[0].start),
+                    texts,
+                    rest_prefix,
+                    suffix: String::new(),
+                    docstring: None,
+                });
+            }
+        }
     }
     let mut first = line;
     if !code_before {
@@ -658,7 +718,7 @@ fn line_comment(
         t.slice_string(t.line_start(first + 1)..text_start(first + 1))
     } else {
         // With what follows the marker, which may be nothing.
-        let gap = t.slice_string(r.start + marker.len()..ts);
+        let gap = t.slice_string(start + marker.len()..ts);
         format!("{}{marker}{gap}", indent(col))
     };
     Some(Paragraph {
@@ -734,7 +794,13 @@ fn block_comment(t: &Text, r: &Range<usize>, pt: usize) -> Option<Paragraph> {
         range: t.line_start(first)..line_end,
         first_prefix: prefix(first),
         rest_prefix,
-        suffix: t.slice_string(end..line_end),
+        // Blanks that end the paragraph go, unless the comment's end
+        // follows them on the line.
+        suffix: if last == last_line {
+            t.slice_string(end..line_end)
+        } else {
+            String::new()
+        },
         texts,
         docstring: None,
     })

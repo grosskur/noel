@@ -1,0 +1,9 @@
+# M-q among the blanks that end a comment without text deletes them
+# all, and point is left after the marker
+--- file a.ts
+function f() {
+  return 1; //  <point>   
+}
+--- mode typescript-ts-mode
+--- keys
+M-q

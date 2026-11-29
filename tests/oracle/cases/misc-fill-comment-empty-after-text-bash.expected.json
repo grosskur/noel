@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "# one two\necho a\n",
+  "point": 10,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "# one\n# two\n#   \necho a\n"
+  },
+  "minibuffer": null
+}

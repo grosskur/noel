@@ -1,0 +1,8 @@
+# M-; M-q in Python: the new comment has no text, and filling it
+# deletes the blank after the #
+--- file a.py
+x<point> = 1
+y = 2
+--- mode python-ts-mode
+--- keys
+M-; M-q

@@ -1,0 +1,9 @@
+# M-q in a block comment whose line ends in a blank, with the */ on
+# the next line, deletes the blank
+--- file a.c
+/* block comment <point>
+*/
+int x;
+--- mode c-ts-mode
+--- keys
+M-q

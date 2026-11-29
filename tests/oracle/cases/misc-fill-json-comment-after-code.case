@@ -1,0 +1,10 @@
+# M-q in a // comment after a pair, in JSON, fills the comment and
+# not the object around it, which filling as text would join
+--- file a.json
+{
+  "a": 1, // one <point>two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen
+  "b": 2
+}
+--- mode json-ts-mode
+--- keys
+M-q

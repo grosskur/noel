@@ -1,0 +1,11 @@
+# M-q on a comment line without text that ends the comment: no
+# paragraph follows, so the one before is filled, and takes in the
+# lines without text
+--- file a.ts
+// one
+// 
+// <point>
+function f() {}
+--- mode typescript-ts-mode
+--- keys
+M-q

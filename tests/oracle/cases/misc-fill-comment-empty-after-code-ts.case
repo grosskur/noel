@@ -1,0 +1,9 @@
+# M-q in a comment without text after code deletes the blank after
+# its marker: filling drops the blanks that end a paragraph
+--- file a.ts
+function f() {
+  return 1;   // <point>
+}
+--- mode typescript-ts-mode
+--- keys
+M-q

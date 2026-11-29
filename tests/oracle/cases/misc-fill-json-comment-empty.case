@@ -1,0 +1,10 @@
+# M-; M-q in JSON: the new comment has no text, and filling it deletes
+# the blank after its marker
+--- file a.json
+{
+  "a<point>": 1,
+  "b": 2
+}
+--- mode json-ts-mode
+--- keys
+M-; M-q
