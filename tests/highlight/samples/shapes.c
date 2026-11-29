@@ -187,6 +187,12 @@ void trace(const char *msg) {
 }
 #endif
 
+#if defined(DEBUG) && !defined NDEBUG
+#define CHECKED 1
+#elif defined (TRACE)
+#define CHECKED 0
+#endif
+
 /* int commented(void) { } */
 #include "point.h"
 

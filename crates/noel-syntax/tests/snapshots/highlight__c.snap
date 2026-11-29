@@ -300,6 +300,17 @@ tttt fffff kkkkk tttt  vvv
 #endif
 pppppp
 
+#if defined(DEBUG) && !defined NDEBUG
+ppp ppppppppvvvvvp
+#define CHECKED 1
+ppppppp vvvvvvv
+#elif defined (TRACE)
+ppppp ppppppp pvvvvvp
+#define CHECKED 0
+ppppppp vvvvvvv
+#endif
+pppppp
+
 /* int commented(void) { } */
 ccccccccccccccccccccccccccccc
 #include "point.h"

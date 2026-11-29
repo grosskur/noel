@@ -20,6 +20,12 @@
 (preproc_def name: (identifier) @r4.font-lock-variable-name-face)
 (preproc_params (identifier) @r4.font-lock-variable-name-face)
 (preproc_ifdef name: (identifier) @r4.font-lock-variable-name-face)
+;; `defined (NAME)`, where it has its parentheses.
+(preproc_defined
+  "defined" @r4.font-lock-preprocessor-face
+  "(" @r4.font-lock-preprocessor-face
+  (identifier) @r4.font-lock-variable-name-face
+  ")" @r4.font-lock-preprocessor-face)
 
 ;; What declarators declare: functions, then variables and fields.
 (function_declarator declarator: (identifier) @r4.font-lock-function-name-face)
