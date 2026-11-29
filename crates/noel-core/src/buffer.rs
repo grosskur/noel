@@ -277,6 +277,9 @@ pub struct Buffer {
     /// A `comment-start` the user gave when the mode had none
     /// (`comment-normalize-vars`'s question).
     pub comment_start: Option<String>,
+    /// c++-ts-mode's comment style, once `c-ts-mode-toggle-comment-style`
+    /// has set it: block comments, `/* */`, or line comments, `//`.
+    pub block_comments: Option<bool>,
     /// Faces over byte ranges, for special buffers that noel fills: runs
     /// sorted by position that don't overlap.
     pub props: Vec<(std::ops::Range<usize>, FaceList)>,
@@ -331,6 +334,15 @@ pub struct BufferMenu {
 }
 
 impl Buffer {
+    /// The mode's name in the mode line. c++-ts-mode's ends with the
+    /// comment style that is on, `C++//` or `C++/*`.
+    pub fn mode_name(&self) -> &'static str {
+        match (self.mode.lang(), self.block_comments) {
+            (Some(noel_syntax::Lang::Cpp), Some(true)) => "C++/*",
+            _ => self.mode.name(),
+        }
+    }
+
     pub fn new(
         name: impl Into<String>,
         kind: BufferKind,
@@ -359,6 +371,7 @@ impl Buffer {
             overwrite: false,
             header_line: None,
             comment_start: None,
+            block_comments: None,
             syntax: None,
             syntax_lang: None,
             props: Vec::new(),

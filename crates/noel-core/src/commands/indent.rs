@@ -42,6 +42,8 @@ fn indent_options(ed: &Editor, lang: noel_syntax::Lang) -> noel_syntax::IndentOp
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
     let mut opts = noel_syntax::IndentOptions::new(lang, tw);
     opts.offset = ed.get::<s::IndentOffset>().max(1) as usize;
+    opts.style =
+        noel_syntax::CStyle::from_name(&ed.get::<s::CTsModeIndentStyle>()).unwrap_or_default();
     opts
 }
 

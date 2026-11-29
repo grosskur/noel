@@ -1,0 +1,8 @@
+# The mode line names a C++ buffer's mode with its comment style:
+# C++//, and C++/* after C-c C-k.
+--- file a.cc
+int x = 1;
+--- mode c++-ts-mode
+--- keys
+C-c C-k
+--- size 80x24

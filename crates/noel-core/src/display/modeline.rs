@@ -78,7 +78,7 @@ pub fn mode_line(ed: &Editor, w: WindowId, percent: &str) -> (String, Faces) {
         s.push_str("[Compiling] ");
     }
     s.push('(');
-    s.push_str(b.mode.name());
+    s.push_str(b.mode_name());
     for (part, face) in &b.mode_line_process {
         let start = s.chars().count();
         s.push_str(part);

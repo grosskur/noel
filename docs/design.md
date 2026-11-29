@@ -1220,6 +1220,18 @@ Notes:
     `indent-region` works out 400 lines at a time before changing
     any, which shows in a block comment, whose lines go by the line
     before; noel's does the same (§15.5).
+  - `c-ts-mode-indent-style` names the style, `gnu`, `k&r`, `linux`
+    or `bsd`: outside `gnu` a function's label isn't at column 1 but
+    lines up with its block, in `linux` at column 0, and in `bsd` a
+    block's braces line up with the statement they follow. Each gives
+    c++-ts-mode's lines on the same files.
+  - The mode's keys are c-ts-base-mode's: `C-c C-q`
+    (`c-ts-mode-indent-defun`) reindents the defun around point,
+    `C-c .` (`c-ts-mode-set-style`) asks for the buffer's style,
+    `C-c C-c` is `comment-region`, and `C-c C-k`
+    (`c-ts-mode-toggle-comment-style`) changes between `//` and
+    `/* */` comments, the mode line's `C++//` becoming `C++/*`. C,
+    whose indentation is noel's own, has none of the four.
   - In code that doesn't parse the two differ: the oracle's tree-sitter
     is 0.22, which recovers from an error into another tree than
     noel's, and noel goes by the brackets around a broken line (§15.5).

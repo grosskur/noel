@@ -1,0 +1,18 @@
+# C-c . in C++ completes a style's name, and wants one of the four
+--- file a.cc
+int
+f (int x)
+{
+if (x)
+{
+goto out;
+}
+{
+x++;
+}
+out:
+return x;
+}
+--- mode c++-ts-mode
+--- keys
+C-c . l TAB RET C-x h C-M-\ C-c . x RET

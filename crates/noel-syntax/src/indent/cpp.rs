@@ -1,5 +1,6 @@
-//! C++, as the oracle Emacs's c++-ts-mode indents it in its GNU style:
-//! c-ts-mode's rules in its order, then c-ts-common's baseline rule.
+//! C++, as the oracle Emacs's c++-ts-mode indents it, in its GNU style
+//! unless `c-ts-mode-indent-style` names another: c-ts-mode's rules in
+//! its order, then c-ts-common's baseline rule.
 //! What is at the top level is at column 0, and what a namespace's or a
 //! class's braces hold a level in from the line they start on; a
 //! function's and a struct's braces line up with it, a class's are a
@@ -18,7 +19,7 @@ use tree_sitter::Node;
 
 use super::c_common::{self, Lists, prev_line_node, standalone_from};
 use super::rules::{self, Anchor::*, Comments, Matcher, Matcher::*, Offset::*, Site, Table, rule};
-use super::{Cx, Indentation, children, generic};
+use super::{CStyle, Cx, Indentation, children, generic};
 
 static TABLE: Table = Table {
     transparent: &[],
@@ -27,6 +28,27 @@ static TABLE: Table = Table {
     comments: Comments::Stars,
     align_in_parens: true,
     rules: &[
+        // The Linux style's labels, and the BSD style's braces, which
+        // come before the rules the styles share.
+        rule(
+            Pred(|s, cx| cx.opts.style == CStyle::Linux && is(s.node, &["labeled_statement"])),
+            Column0,
+            Lvl(0),
+        ),
+        rule(
+            Pred(|s, cx| {
+                cx.opts.style == CStyle::Bsd
+                    && is(s.node, &["compound_statement"])
+                    && has(s.parent, "compound_statement")
+            }),
+            StandaloneParent,
+            Lvl(1),
+        ),
+        rule(
+            Pred(|s, cx| cx.opts.style == CStyle::Bsd && is(s.node, &["compound_statement"])),
+            StandaloneParent,
+            Lvl(0),
+        ),
         rule(Matcher::Always, Fn(for_each_body), Lvl(0)),
         rule(
             Pred(|s, _| has(s.parent, "translation_unit")),
@@ -335,13 +357,14 @@ fn for_header(s: &Site, cx: &Cx) -> Option<usize> {
     has(node, ")").then(|| open(0))
 }
 
-/// Labels, in the GNU style: a function's own are at column 1, others
-/// line up with the block they are in, and the statement after one is a
-/// level in from that.
+/// Labels: in the GNU style a function's own are at column 1; others,
+/// and in the other styles those too, line up with the block they are
+/// in, and the statement after one is a level in from that.
 fn label(s: &Site, cx: &Cx) -> Option<usize> {
     let labeled = is(s.node, &["labeled_statement"]);
     let keep = cx.current();
     if labeled
+        && cx.opts.style == CStyle::Gnu
         && s.parent
             .parent()
             .is_some_and(|g| has(g, "function_definition"))

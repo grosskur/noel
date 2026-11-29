@@ -629,7 +629,7 @@ fn menu_text(
             " {c}{r}{m} {:<name_width$} {:>7} {:<16} {}",
             buf.name,
             buf.text.char_count(),
-            buf.mode.name(),
+            buf.mode_name(),
             file
         );
         text.push_str(line.trim_end());

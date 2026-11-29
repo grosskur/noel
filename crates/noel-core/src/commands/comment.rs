@@ -120,6 +120,12 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
     let lang = ed.cur().mode.lang()?;
     let info = lang.info();
     let start = info.comment_start?;
+    // c++-ts-mode's style, once C-c C-k has set it.
+    let (start, end) = match (lang, ed.cur().block_comments) {
+        (noel_syntax::Lang::Cpp, Some(true)) => ("/* ", " */"),
+        (noel_syntax::Lang::Cpp, Some(false)) => ("// ", ""),
+        _ => (start, info.comment_end),
+    };
     let first = start.trim_end().to_string();
     let mut starters = vec![first.clone()];
     use noel_syntax::Lang::*;
@@ -145,7 +151,7 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
     };
     Some(Syntax {
         start: start.to_string(),
-        end: info.comment_end.to_string(),
+        end: end.to_string(),
         starters,
         quotes,
     })

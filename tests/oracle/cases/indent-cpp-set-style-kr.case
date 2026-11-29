@@ -1,0 +1,18 @@
+# C-c . k&r in C++: a label lines up with its block's brace
+--- file a.cc
+int
+f (int x)
+{
+if (x)
+{
+goto out;
+}
+{
+x++;
+}
+out:
+return x;
+}
+--- mode c++-ts-mode
+--- keys
+C-c . k & r RET C-x h C-M-\

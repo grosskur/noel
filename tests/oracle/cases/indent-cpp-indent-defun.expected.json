@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cc",
+  "text": "  int x;\nint\nf ()\n{\n  int y = 1;\n  return y;\n}\n  int z;\n",
+  "point": 43,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cc",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cc": "  int x;\nint\nf ()\n{\nint y = 1;\n      return y;\n}\n  int z;\n"
+  },
+  "minibuffer": null
+}

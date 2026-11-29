@@ -4,6 +4,7 @@ pub mod align;
 pub mod apropos;
 pub mod autorevert;
 pub mod buffers;
+pub mod c_ts;
 pub mod comment;
 pub mod control;
 pub mod dabbrev;
@@ -67,6 +68,7 @@ pub fn register_all(c: &mut Commands) {
         windows::commands(),
         scroll::commands(),
         search::commands(),
+        c_ts::commands(),
         comment::commands(),
         sexp::commands(),
         crate::compile::mode::commands(),

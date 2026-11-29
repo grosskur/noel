@@ -1,0 +1,9 @@
+# C-c C-k in C++ with a prefix argument: a negative one keeps line
+# comments, a positive one sets block comments and keeps them
+--- file a.cc
+int x = 1;
+int y = 2;
+int z = 3;
+--- mode c++-ts-mode
+--- keys
+M-- C-c C-k M-; a C-n C-u C-c C-k M-; b C-n C-u 2 C-c C-k M-; c

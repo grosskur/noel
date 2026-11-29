@@ -472,8 +472,8 @@ needed.
       317 files of Envoy's, Abseil's and BoringSSL's), c-ts-mode's
       indentation rules and c-ts-common's baseline (checked against it
       line by line on 312 of them), a `*.h` file told from C by what
-      it holds, sexp and defun motion, imenu, filling, `M-j` and
-      `clangd`.
+      it holds, sexp and defun motion, imenu, filling, `M-j`, the
+      mode's four keys, its indentation styles and `clangd`.
 - [x] CMake, as cmake-ts-mode has it: highlighting, its indentation
       (checked against it line by line on llama.cpp's and speedb's
       CMake), defun motion, imenu and `neocmakelsp`.
@@ -489,6 +489,7 @@ needed.
 | Shell | `M-!` `shell-command`, `M-\|` `shell-command-on-region`, `M-&` `async-shell-command` |
 | Formatting | `M-x format-buffer`; automatic on `C-x C-s` |
 | Display | `M-x display-time-mode` |
+| C++ | `C-c C-q` `c-ts-mode-indent-defun`, `C-c .` `c-ts-mode-set-style`, `C-c C-c` `comment-region`, `C-c C-k` `c-ts-mode-toggle-comment-style` |
 
 ### Tests
 

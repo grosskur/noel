@@ -294,6 +294,8 @@ define_settings! {
         "Whether indentation may use tab characters; otherwise only spaces.";
     IndentOffset: "indent-offset", NAT, PerBuffer, Value::Int(4),
         "Columns per indentation level in code.";
+    CTsModeIndentStyle: "c-ts-mode-indent-style", Kind::Enum(&["gnu", "k&r", "linux", "bsd"]), PerBuffer, Value::Sym("gnu".into()),
+        "The style C++ is indented in: where a label goes and, in `bsd', a block's braces.";
     TruncateLines: "truncate-lines", Kind::Bool, PerBuffer, Value::Bool(false),
         "Whether long lines are cut off at the window edge instead of continued on the next screen line.";
     ConfirmNonexistentFileOrBuffer: "confirm-nonexistent-file-or-buffer", Kind::Enum(&["t", "nil", "after-completion"]), Global, Value::Sym("after-completion".into()),
@@ -547,6 +549,7 @@ typed! {
     TabWidth => i64,
     IndentTabsMode => bool,
     IndentOffset => i64,
+    CTsModeIndentStyle => String,
     TruncateLines => bool,
     WordWrap => bool,
     HelpWindowSelect => bool,

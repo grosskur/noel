@@ -1,0 +1,8 @@
+# C-c C-k in C++ changes to block comments, which M-; then inserts, and
+# back to line comments
+--- file a.cc
+int x = 1;
+int y = 2;
+--- mode c++-ts-mode
+--- keys
+C-c C-k M-; b l o c k C-n C-c C-k M-; l i n e

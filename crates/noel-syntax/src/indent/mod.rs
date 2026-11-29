@@ -48,6 +48,34 @@ pub struct IndentOptions {
     pub offset: usize,
     /// The buffer's `tab-width`, for the columns of tabs.
     pub tab_width: usize,
+    /// `c-ts-mode-indent-style`, for C++.
+    pub style: CStyle,
+}
+
+/// c-ts-mode's indentation styles (`c-ts-mode-indent-style`). They
+/// differ in where a label goes and, for BSD, a block's braces.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum CStyle {
+    #[default]
+    Gnu,
+    KAndR,
+    Linux,
+    Bsd,
+}
+
+impl CStyle {
+    /// The styles' names, as `c-ts-mode-set-style` offers them.
+    pub const NAMES: &'static [&'static str] = &["gnu", "k&r", "linux", "bsd"];
+
+    pub fn from_name(name: &str) -> Option<CStyle> {
+        Some(match name {
+            "gnu" => CStyle::Gnu,
+            "k&r" => CStyle::KAndR,
+            "linux" => CStyle::Linux,
+            "bsd" => CStyle::Bsd,
+            _ => return None,
+        })
+    }
 }
 
 impl IndentOptions {
@@ -58,6 +86,7 @@ impl IndentOptions {
         IndentOptions {
             offset: lang.info().indent_offset,
             tab_width,
+            style: CStyle::default(),
         }
     }
 }

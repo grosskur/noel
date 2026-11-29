@@ -1,0 +1,19 @@
+# C-c . in C++ asks for a style, gnu when nothing is typed: a
+# function's label goes to column 1
+--- file a.cc
+int
+f (int x)
+{
+if (x)
+{
+goto out;
+}
+{
+x++;
+}
+out:
+return x;
+}
+--- mode c++-ts-mode
+--- keys
+C-c . RET C-x h C-M-\

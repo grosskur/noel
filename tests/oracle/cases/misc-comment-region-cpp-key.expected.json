@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cc",
+  "text": "// int x = 1;\n// int y = 2;\nint z = 3;\n",
+  "point": 29,
+  "mark": 1,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cc",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cc": "int x = 1;\nint y = 2;\nint z = 3;\n"
+  },
+  "minibuffer": null
+}

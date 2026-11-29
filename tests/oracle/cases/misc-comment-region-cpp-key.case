@@ -1,0 +1,8 @@
+# C-c C-c in C++ is comment-region
+--- file a.cc
+int x = 1;
+int y = 2;
+int z = 3;
+--- mode c++-ts-mode
+--- keys
+C-SPC C-n C-n C-c C-c
