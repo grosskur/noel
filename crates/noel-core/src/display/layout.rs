@@ -955,7 +955,7 @@ pub fn rows_back(text: &Text, start: usize, n: usize, p: &Params) -> (usize, usi
         if seg == 0 {
             return (cur, moved);
         }
-        let prev = segment_start(text, seg - 1, p);
+        let prev = segment_start(text, text.prev_char_pos(seg), p);
         cur_rows = if p.truncate {
             vec![layout_row(text, prev, 0, p)]
         } else {
@@ -1244,6 +1244,22 @@ mod tests {
         assert_eq!(move_to_column(&t, 0, 5002, 4), (5004, 5004));
         assert_eq!(move_to_column(&t, 0, 6000, 4), (6000, 6000));
         assert_eq!(move_to_column(&t, 0, 99_999, 4), (t.len(), 8005));
+    }
+
+    /// Going back a row from a segment of a long line goes to the
+    /// segment before by its last character, which may be more than a
+    /// byte: random keys typed 240,402 `é` on a line.
+    #[test]
+    fn rows_back_crosses_segments_of_wide_characters() {
+        let t = Text::from_str(&format!("{}\n", "é".repeat(400)));
+        let mut q = p(10);
+        q.long_line = 100;
+        let second = segment_start(&t, 400, &q);
+        assert!(second > 0 && second < 400);
+        let (start, moved) = rows_back(&t, second, 1, &q);
+        assert_eq!(moved, 1);
+        assert!(start < second);
+        assert_eq!(rows_from(&t, start, 2, &q)[1].start, second);
     }
 
     #[test]

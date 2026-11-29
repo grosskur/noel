@@ -143,10 +143,11 @@ impl Regex {
         if trail && !words.is_empty() {
             pattern.push_str(&sep);
         }
+        // No size limit, as for a literal: the words' size bounds it.
         Regex::build(
             &pattern,
             case_fold,
-            true,
+            false,
             Vec::new(),
             Vec::new(),
             SyntaxTable::text_mode(),
@@ -738,6 +739,19 @@ mod long_pattern_tests {
         assert_eq!(text.search_forward(&re, 3, text.len()), None);
         let m = text.search_backward(&re, text.len(), 0).unwrap();
         assert_eq!(m.range(), 2..30_002);
+    }
+
+    /// A word search for a word past the automaton's default size
+    /// limit compiles, as a literal that long does: random keys typed
+    /// 240,402 `é` and searched for the symbol at point.
+    #[test]
+    fn a_long_word_compiles_and_is_found() {
+        let word = "é".repeat(150_000);
+        let re = Regex::separated(&[&word], false, false, "", true, true);
+        assert!(re.long);
+        let text = Text::from_str(&format!("{word}\n"));
+        let m = text.search_forward(&re, 0, text.len()).unwrap();
+        assert_eq!(m.range(), 0..word.len());
     }
 
     /// Once the quit flag is set, a search for a long pattern finds
