@@ -903,8 +903,21 @@ impl Editor {
             self.search_props.insert((kind, is.string.clone()), props);
         }
         let pt = self.point();
-        if pt != is.opoint && !(self.get::<s::TransientMarkMode>() && self.cur().mark_active) {
-            self.push_mark(is.opoint, true, false);
+        // Emacs's isearch-opoint is a number, which it uses in whatever
+        // buffer is current when the search ends: one begun in the
+        // minibuffer can end after an error has left it. The same
+        // character there, not the same byte, which could be inside one.
+        let opoint = if self.current == is.buffer {
+            is.opoint
+        } else {
+            let chars = self.buffers.get(is.buffer).map_or(0, |b| {
+                let t = &b.text;
+                t.char_index(t.rope().floor_char_boundary(is.opoint.min(t.len())))
+            });
+            self.cur().text.pos_of_char_index(chars)
+        };
+        if pt != opoint && !(self.get::<s::TransientMarkMode>() && self.cur().mark_active) {
+            self.push_mark(opoint, true, false);
             if self.kmacro.depth == 0 && self.mini.is_none() && !edit {
                 self.message("Mark saved where search started");
             }
@@ -1136,6 +1149,28 @@ mod tests {
             f.at_bounds(string, false, mode, &t, m)
         })
         .map(|m| t.slice_string(m.range()))
+    }
+
+    /// A search that ends in another buffer than it began in, as one
+    /// begun in the minibuffer does once an error has left that, marks
+    /// the character its start was the number of, as Emacs's
+    /// isearch-opoint is a number. No oracle can see this: there a
+    /// position is a character, where the byte the search started at
+    /// may be inside one here.
+    #[test]
+    fn a_search_ending_in_another_buffer_marks_a_character() {
+        let mut h = crate::testing::Harness::new()
+            .file("a.txt", "0123456789 abc abc\n")
+            .file("b.txt", "漢字漢字 text\n")
+            .keys("C-x C-f b.txt RET C-x b a.txt RET C-f C-f C-f C-f C-s a b c");
+        let search = h.ed.isearch.as_ref().expect("a search going on");
+        assert_eq!(search.opoint, 4);
+        let other = h.ed.find_buffer("b.txt").unwrap();
+        assert_eq!(h.ed.buf(other).point(), 0);
+        h.ed.current = other;
+        h.ed.isearch_done(false, false);
+        // The fifth character, after the four of three bytes each.
+        assert_eq!(h.ed.buf(other).mark_pos(), Some(12));
     }
 
     #[test]
