@@ -164,6 +164,10 @@ impl Frontend for HeadlessFrontend {
         let interrupted = s.interrupt.swap(false, Ordering::SeqCst);
         std::mem::take(&mut s.quit) || interrupted
     }
+
+    fn quit_flag(&self) -> Option<Arc<AtomicBool>> {
+        Some(self.state.borrow().interrupt.clone())
+    }
 }
 
 /// A fresh, empty temporary directory, removed on drop.

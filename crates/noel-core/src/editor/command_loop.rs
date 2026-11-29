@@ -380,6 +380,8 @@ impl Editor {
     /// Runs the top-level command loop until the editor exits. Returns the
     /// exit code.
     pub fn run(&mut self) -> i32 {
+        // A search for a long pattern stops when `C-g` is typed.
+        noel_text::watch_quit(self.frontend.quit_flag());
         loop {
             if let Some(code) = self.exiting {
                 return code;

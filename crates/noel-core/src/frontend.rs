@@ -123,4 +123,11 @@ pub trait Frontend {
     fn take_quit(&mut self) -> bool {
         false
     }
+
+    /// The quit flag itself, for what can't poll through the editor: a
+    /// search for a long pattern watches it (`noel_text::watch_quit`),
+    /// and gives up when it is set, leaving it for `take_quit`.
+    fn quit_flag(&self) -> Option<std::sync::Arc<std::sync::atomic::AtomicBool>> {
+        None
+    }
 }

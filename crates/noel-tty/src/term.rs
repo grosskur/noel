@@ -139,7 +139,7 @@ fn save_tty() -> io::Result<()> {
 /// State shared with the input thread.
 struct Shared {
     /// Set when the input thread decodes `C-g`.
-    quit: AtomicBool,
+    quit: Arc<AtomicBool>,
     /// No more input will come from the terminal.
     closed: AtomicBool,
     /// Tells the input thread to exit.
@@ -228,7 +228,7 @@ impl TtyFrontend {
 
         let (tx, rx) = mpsc::channel();
         let shared = Arc::new(Shared {
-            quit: AtomicBool::new(false),
+            quit: Arc::new(AtomicBool::new(false)),
             closed: AtomicBool::new(false),
             stop: AtomicBool::new(false),
             size: AtomicU32::new(pack_size(cols, rows)),
@@ -498,6 +498,10 @@ impl Frontend for TtyFrontend {
 
     fn take_quit(&mut self) -> bool {
         self.shared.quit.swap(false, Ordering::SeqCst)
+    }
+
+    fn quit_flag(&self) -> Option<Arc<AtomicBool>> {
+        Some(self.shared.quit.clone())
     }
 }
 

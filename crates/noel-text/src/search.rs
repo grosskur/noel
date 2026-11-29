@@ -2,7 +2,10 @@
 //! and anchored, for Emacs regexps (translated by [`crate::regex`]) and
 //! literal strings.
 
+use std::cell::RefCell;
 use std::ops::Range;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use regex_cursor::engines::meta;
 use regex_cursor::regex_automata::Anchored;
@@ -15,6 +18,29 @@ use crate::regex::{
     BoundaryKind, RegexError, SyntaxTable, literal, separator, translate, translate_with_syntax,
 };
 
+thread_local! {
+    /// The flag that ends a long search early ([`watch_quit`]).
+    static QUIT: RefCell<Option<Arc<AtomicBool>>> = const { RefCell::new(None) };
+}
+
+/// Has this thread's searches for long patterns give up, finding
+/// nothing, once `flag` is set: the editor's quit flag, which `C-g`
+/// sets, as a search in Emacs quits. `None` has them run to their end.
+pub fn watch_quit(flag: Option<Arc<AtomicBool>>) {
+    QUIT.with(|q| *q.borrow_mut() = flag);
+}
+
+fn quit_requested() -> bool {
+    QUIT.with(|q| {
+        q.borrow()
+            .as_ref()
+            .is_some_and(|f| f.load(Ordering::Relaxed))
+    })
+}
+
+/// A pattern longer than this, in bytes, is long ([`Regex::long`]).
+const LONG_PATTERN: usize = 1024;
+
 /// A compiled search pattern.
 #[derive(Clone, Debug)]
 pub struct Regex {
@@ -22,6 +48,16 @@ pub struct Regex {
     user_groups: Vec<usize>,
     boundaries: Vec<(usize, BoundaryKind)>,
     syntax: SyntaxTable,
+    /// Whether the pattern is a long one: a big yank searched for, or a
+    /// symbol that fills the buffer. Looking for one from every position
+    /// at once, as the automaton does, can take its length times the
+    /// text's, so it is tried at one position after another, as Emacs's
+    /// matcher goes, which a quit can come between.
+    long: bool,
+    /// For a long pattern, where it may start: at a boundary it begins
+    /// with, and with a literal's first character.
+    lead: Option<BoundaryKind>,
+    first: Option<(char, bool)>,
 }
 
 impl Regex {
@@ -65,7 +101,7 @@ impl Regex {
     /// the literal's size bounds it: a long one, like a big yank searched
     /// for, still compiles.
     pub fn literal(s: &str, case_fold: bool, lax_whitespace: bool) -> Regex {
-        Regex::build(
+        let mut re = Regex::build(
             &literal(s, lax_whitespace),
             case_fold,
             false,
@@ -73,7 +109,14 @@ impl Regex {
             Vec::new(),
             SyntaxTable::text_mode(),
         )
-        .expect("an escaped literal always compiles")
+        .expect("an escaped literal always compiles");
+        // A space may stand for a run of blanks.
+        re.first = s
+            .chars()
+            .next()
+            .filter(|c| !c.is_whitespace())
+            .map(|c| (c, case_fold));
+        re
     }
 
     /// Words or symbols separated by anything else, as `word-search-regexp`
@@ -132,6 +175,13 @@ impl Regex {
         boundaries: Vec<(usize, BoundaryKind)>,
         syntax: SyntaxTable,
     ) -> Result<Regex, RegexError> {
+        // A boundary the whole pattern begins with, when no alternative
+        // could begin without it.
+        let lead = boundaries
+            .first()
+            .filter(|(group, _)| *group == 1 && pattern.starts_with("()") && !pattern.contains('|'))
+            .map(|&(_, kind)| kind);
+        let long = pattern.len() > LONG_PATTERN;
         let pattern = if case_fold {
             format!("(?i:{pattern})")
         } else {
@@ -148,6 +198,9 @@ impl Regex {
                 user_groups,
                 boundaries,
                 syntax,
+                long,
+                lead,
+                first: None,
             })
             .map_err(|e| RegexError {
                 message: format!("Invalid regexp: {e}"),
@@ -302,6 +355,23 @@ impl Text {
         if from > bound || bound > self.len() {
             return None;
         }
+        if re.long {
+            let mut pos = from;
+            loop {
+                if quit_requested() {
+                    return None;
+                }
+                if self.may_start(re, pos)
+                    && let Some(m) = self.match_at(re, pos, bound)
+                {
+                    return Some(m);
+                }
+                if pos >= bound {
+                    return None;
+                }
+                pos = self.next_char_pos(pos);
+            }
+        }
         if re.boundaries.is_empty() {
             return self.captures(re, self.input(from..bound));
         }
@@ -338,6 +408,23 @@ impl Text {
     pub fn search_backward(&self, re: &Regex, from: usize, bound: usize) -> Option<Match> {
         if bound > from || from > self.len() {
             return None;
+        }
+        if re.long {
+            let mut pos = from;
+            loop {
+                if quit_requested() {
+                    return None;
+                }
+                if self.may_start(re, pos)
+                    && let Some(m) = self.match_at(re, pos, from)
+                {
+                    return Some(m);
+                }
+                if pos <= bound {
+                    return None;
+                }
+                pos = self.prev_char_pos(pos);
+            }
         }
         let mut size = 1024;
         loop {
@@ -378,6 +465,26 @@ impl Text {
                 return None;
             }
             size *= 2;
+        }
+    }
+
+    /// Whether a long pattern could match from `pos`: at the boundary it
+    /// begins with, and on a literal's first character. With case
+    /// folding only ASCII is told apart, as letters outside it fold to
+    /// ASCII ones.
+    fn may_start(&self, re: &Regex, pos: usize) -> bool {
+        if let Some(kind) = re.lead
+            && !self.check_boundary(pos, kind, &re.syntax)
+        {
+            return false;
+        }
+        match (re.first, self.char_at(pos)) {
+            (Some(_), None) => false,
+            (Some((first, false)), Some(c)) => c == first,
+            (Some((first, true)), Some(c)) if first.is_ascii() && c.is_ascii() => {
+                c.eq_ignore_ascii_case(&first)
+            }
+            _ => true,
         }
     }
 
@@ -556,5 +663,101 @@ mod big_literal_tests {
         let found = |m: Option<Match>| m.map(|m| m.start());
         assert_eq!(found(text.search_forward(&re, 0, text.len())), Some(5));
         assert_eq!(found(text.search_backward(&re, text.len(), 0)), Some(5));
+    }
+}
+
+#[cfg(test)]
+mod long_pattern_tests {
+    use super::*;
+
+    /// Every match of `re` in `text` forward from each position and
+    /// backward from each, with the pattern taken for a long one or not.
+    fn all(text: &Text, re: &Regex, long: bool) -> Vec<Option<Range<usize>>> {
+        let re = Regex { long, ..re.clone() };
+        let mut out = Vec::new();
+        let positions: Vec<usize> = text
+            .slice_string(0..text.len())
+            .char_indices()
+            .map(|(i, _)| i)
+            .chain([text.len()])
+            .collect();
+        for &p in &positions {
+            out.push(text.search_forward(&re, p, text.len()).map(|m| m.range()));
+            out.push(text.search_backward(&re, p, 0).map(|m| m.range()));
+        }
+        out
+    }
+
+    /// A long pattern is tried at one position after another, which
+    /// finds what the automaton finds from all of them at once.
+    #[test]
+    fn a_long_pattern_matches_as_a_short_one_does() {
+        let text = Text::from_str("ab Ab_ab ab-ab  ſab kab Kab\nab\tb ab");
+        let syntax = SyntaxTable::text_mode();
+        let translated = |p: &str| {
+            let t = translate_with_syntax(p, &syntax).unwrap();
+            Regex::build(
+                &t.pattern,
+                true,
+                true,
+                t.user_groups,
+                t.boundaries,
+                syntax.clone(),
+            )
+            .unwrap()
+        };
+        for re in [
+            Regex::literal("ab", false, false),
+            Regex::literal("ab", true, false),
+            Regex::literal("b ab", true, true),
+            Regex::literal(" ab", false, true),
+            Regex::literal("kab", true, false),
+            Regex::literal("ſab", true, false),
+            translated(r"\_<ab\_>"),
+            translated(r"\<ab\>"),
+            translated(r"\_<ab\|b"),
+            translated(r"a?b\b"),
+        ] {
+            assert_eq!(all(&text, &re, true), all(&text, &re, false), "{re:?}");
+        }
+    }
+
+    /// A symbol that fills the buffer, highlighted or searched for: each
+    /// of its characters could start a match of the same letters, which
+    /// took the automaton the symbol's length squared.
+    #[test]
+    fn a_long_symbol_is_found_without_trying_inside_it() {
+        let symbol = "r".repeat(30_000);
+        let text = Text::from_str(&format!("x {symbol} y\n"));
+        let syntax = SyntaxTable::text_mode();
+        let t = translate_with_syntax(&format!(r"\_<{symbol}\_>"), &syntax).unwrap();
+        let re = Regex::build(&t.pattern, true, true, t.user_groups, t.boundaries, syntax).unwrap();
+        assert!(re.long && re.lead.is_some());
+        let m = text.search_forward(&re, 0, text.len()).unwrap();
+        assert_eq!(m.range(), 2..30_002);
+        assert_eq!(text.search_forward(&re, 3, text.len()), None);
+        let m = text.search_backward(&re, text.len(), 0).unwrap();
+        assert_eq!(m.range(), 2..30_002);
+    }
+
+    /// Once the quit flag is set, a search for a long pattern finds
+    /// nothing, where it would have gone on for the pattern's length
+    /// times the text's.
+    #[test]
+    fn a_quit_ends_a_search_for_a_long_pattern() {
+        let re = Regex::literal(&format!("{}x", "r".repeat(2000)), true, false);
+        let text = Text::from_str(&format!("{}x", "r".repeat(4000)));
+        assert!(re.long);
+        let flag = Arc::new(AtomicBool::new(false));
+        watch_quit(Some(flag.clone()));
+        assert_eq!(
+            text.search_forward(&re, 0, text.len()).map(|m| m.range()),
+            Some(2000..4001)
+        );
+        flag.store(true, Ordering::SeqCst);
+        assert_eq!(text.search_forward(&re, 0, text.len()), None);
+        assert_eq!(text.search_backward(&re, text.len(), 0), None);
+        watch_quit(None);
+        assert!(text.search_backward(&re, text.len(), 0).is_some());
     }
 }

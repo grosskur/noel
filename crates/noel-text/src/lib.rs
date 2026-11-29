@@ -10,7 +10,7 @@ mod undo;
 pub use file::{Decoded, Eol, FileFormat, decode, encode};
 pub use regex::RegexError;
 pub use ropey::{Rope, RopeSlice};
-pub use search::{Match, Regex, RopeCursor};
+pub use search::{Match, Regex, RopeCursor, watch_quit};
 pub use text::{
     ColumnUnit, Edit, Insertion, LspChange, LspChanges, MarkerId, Point, Text, TextError,
 };
