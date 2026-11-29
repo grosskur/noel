@@ -829,8 +829,14 @@ fn string(
     // of the buffer, goes on to its last character, which may be more
     // than a byte.
     let closed = raw.len() >= lead + 2 * quotes && raw.ends_with(&q.to_string().repeat(quotes));
-    let close = if closed { r.end - quotes } else { r.end };
     let (first_line, last_line) = (t.line_of(r.start), t.line_of(t.prev_char_pos(r.end)));
+    // Nor past the end of its last line, when the newline is its last
+    // character.
+    let close = if closed {
+        r.end - quotes
+    } else {
+        r.end.min(t.line_end(last_line))
+    };
     let python = lang == Lang::Python;
     if first_line == last_line && !(python && quotes == 3) {
         return None;
@@ -884,6 +890,21 @@ fn string(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A string that the parser makes of broken code may have no closing
+    /// quote and end with its last line's newline. Filling one looked
+    /// for its text past the end of that line: random keys typed `z=;y`
+    /// before a Terraform block and M-q. No oracle has this tree, as the
+    /// oracle's Terraform mode has no parser and sees no string there.
+    #[test]
+    fn a_string_that_ends_with_its_newline_is_filled() {
+        let src = "resource \"x\" \"y\" {\n  a = 1\n  b = [1, 2]\n}\n";
+        let mut h = crate::testing::Harness::new().file("a.tf", src);
+        h.type_keys("z = ; y M-q");
+        // The string, as the parser has it, goes on to the end, and its
+        // lines are one paragraph. A panic would leave them as they were.
+        assert_eq!(h.text(), "z=;yresource \"x\" \"y\" { a = 1 b = [1, 2] }\n");
+    }
 
     #[test]
     fn fills() {
