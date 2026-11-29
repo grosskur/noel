@@ -717,20 +717,15 @@ impl<'a> Structure<'a> {
         pred: fn(Node) -> bool,
         strict: bool,
     ) -> Option<Node<'a>> {
-        let mut n = Some(node_at(root, pos));
-        while let Some(node) = n {
+        crate::up::chain(root, node_at(root, pos)).find(|node| {
             let r = node.byte_range();
             let starts = if strict {
                 r.start < pos
             } else {
                 r.start <= pos
             };
-            if pred(node) && starts && pos < r.end {
-                return Some(node);
-            }
-            n = node.parent();
-        }
-        None
+            pred(*node) && starts && pos < r.end
+        })
     }
 
     /// The node whose things the next and previous ones are looked for
@@ -791,14 +786,10 @@ impl<'a> Structure<'a> {
         if at.id() == root.id() || at.child_count() == 0 {
             return last(container, pos, pred);
         }
-        let mut top = None;
-        let mut up = Some(at);
-        while let Some(n) = up.filter(|n| n.end_byte() <= pos) {
-            if pred(n) {
-                top = Some(n);
-            }
-            up = n.parent();
-        }
+        let top = crate::up::chain(root, at)
+            .take_while(|n| n.end_byte() <= pos)
+            .filter(|n| pred(*n))
+            .last();
         if top.is_some() || container.id() == at.id() {
             return top;
         }
@@ -968,17 +959,10 @@ impl<'a> Structure<'a> {
             };
             let mut parent = self.thing_at(root, p, pred, false);
             if inc < 0 {
-                while let Some(q) = parent.filter(|q| q.start_byte() == p) {
-                    parent = q.parent().and_then(|up| {
-                        let mut n = Some(up);
-                        while let Some(x) = n {
-                            if pred(x) {
-                                return Some(x);
-                            }
-                            n = x.parent();
-                        }
-                        None
-                    });
+                // The first list around that doesn't start here too.
+                if let Some(q) = parent.filter(|q| q.start_byte() == p) {
+                    parent =
+                        crate::up::ancestors(root, q).find(|x| pred(*x) && x.start_byte() != p);
                 }
             }
             let within = |d: usize| {
@@ -1026,15 +1010,9 @@ impl<'a> Structure<'a> {
                 p = list.start_byte();
                 continue;
             }
-            let mut cur = Some(node_at(root, p));
-            let mut found = None;
-            while let Some(node) = cur {
-                if kind_in(node, BLOCKS) && node.start_byte() < p {
-                    found = Some(node.start_byte());
-                    break;
-                }
-                cur = node.parent();
-            }
+            let found = crate::up::chain(root, node_at(root, p))
+                .find(|node| kind_in(*node, BLOCKS) && node.start_byte() < p)
+                .map(|node| node.start_byte());
             match found {
                 Some(q) => p = q,
                 None => break,
@@ -1062,15 +1040,9 @@ impl<'a> Structure<'a> {
         let forward = n > 0;
         for _ in 0..n.unsigned_abs() {
             // Find the enclosing block (or module) whose children we move among.
-            let mut cur = Some(node_at(root, p));
-            let mut container = root;
-            while let Some(node) = cur {
-                if node.kind() == "block" || node.kind() == "module" {
-                    container = node;
-                    break;
-                }
-                cur = node.parent();
-            }
+            let container = crate::up::chain(root, node_at(root, p))
+                .find(|node| node.kind() == "block" || node.kind() == "module")
+                .unwrap_or(root);
             let mut cursor = container.walk();
             let children: Vec<Node> = container.named_children(&mut cursor).collect();
             let next = if forward {
@@ -1176,14 +1148,8 @@ impl<'a> Structure<'a> {
     pub(super) fn ts_paren_match(&self, pos: usize) -> Option<Option<ParenMatch>> {
         let (t, root) = self.list_things()?;
         let categorize = |leaf: Node| -> Option<ParenMatch> {
-            let mut n = leaf.parent();
-            while let Some(x) = n {
-                if (t.list)(x) && x.child_count() > 1 {
-                    break;
-                }
-                n = x.parent();
-            }
-            let list = n?;
+            let list =
+                crate::up::ancestors(root, leaf).find(|x| (t.list)(*x) && x.child_count() > 1)?;
             let (first, last) = (list.child(0)?, list.child(list.child_count() - 1)?);
             // Its ends are tokens, as brackets are, not the key and value
             // of a YAML pair.

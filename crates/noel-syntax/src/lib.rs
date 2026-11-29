@@ -11,6 +11,7 @@ pub mod parse;
 pub mod queries;
 pub mod ranked;
 pub mod structure;
+mod up;
 
 pub use highlight::{Span, face_for_capture, highlight};
 pub use indent::{

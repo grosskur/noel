@@ -163,11 +163,9 @@ impl<'a> Structure<'a> {
     /// The deepest node with `pos` strictly inside it.
     fn node_around(&self, pos: usize) -> Option<Node<'a>> {
         let (tree, _) = self.syntax()?;
-        let mut n = tree.root_node().descendant_for_byte_range(pos, pos)?;
-        while !(n.start_byte() < pos && pos < n.end_byte()) {
-            n = n.parent()?;
-        }
-        Some(n)
+        let root = tree.root_node();
+        let n = root.descendant_for_byte_range(pos, pos)?;
+        crate::up::chain(root, n).find(|n| n.start_byte() < pos && pos < n.end_byte())
     }
 
     /// The comment containing the character at `p`.
@@ -177,11 +175,9 @@ impl<'a> Structure<'a> {
             return None;
         }
         let end = self.text.next_char_pos(p);
-        let mut n = tree.root_node().descendant_for_byte_range(p, end)?;
-        while !kinds.comment(n) {
-            n = n.parent()?;
-        }
-        Some(n)
+        let root = tree.root_node();
+        let n = root.descendant_for_byte_range(p, end)?;
+        crate::up::chain(root, n).find(|n| kinds.comment(*n))
     }
 
     /// The innermost string, comment or interpolation (code in a string)
@@ -193,17 +189,21 @@ impl<'a> Structure<'a> {
     pub(super) fn enclosing(&self, pos: usize) -> Option<(Node<'a>, Enclosing)> {
         let (tree, kinds) = self.syntax()?;
         let heredocs = matches!(self.lang, Some(Lang::Bash | Lang::Dockerfile));
-        let mut d = heredocs
-            .then(|| tree.root_node().descendant_for_byte_range(pos, pos))
+        let root = tree.root_node();
+        let d = heredocs
+            .then(|| root.descendant_for_byte_range(pos, pos))
             .flatten();
-        while let Some(n) = d.filter(|n| n.start_byte() == pos && pos < n.end_byte()) {
-            if heredoc_body(n) && kinds.string(n) {
-                return Some((n, Enclosing::String));
+        if let Some(d) = d {
+            for n in crate::up::chain(root, d)
+                .take_while(|n| n.start_byte() == pos && pos < n.end_byte())
+            {
+                if heredoc_body(n) && kinds.string(n) {
+                    return Some((n, Enclosing::String));
+                }
             }
-            d = n.parent();
         }
-        if let Some(mut n) = self.node_around(pos) {
-            loop {
+        if let Some(around) = self.node_around(pos) {
+            for n in crate::up::chain(root, around) {
                 if kinds.interpolation(n) {
                     return Some((n, Enclosing::Interpolation));
                 }
@@ -215,10 +215,6 @@ impl<'a> Structure<'a> {
                 }
                 if kinds.comment(n) && self.inside(n, true).start <= pos {
                     return Some((n, Enclosing::Comment));
-                }
-                match n.parent() {
-                    Some(p) => n = p,
-                    None => break,
                 }
             }
         }
