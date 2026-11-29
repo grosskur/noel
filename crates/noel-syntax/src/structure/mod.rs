@@ -247,6 +247,52 @@ impl<'a> Structure<'a> {
         self.scan_default(pos, n, false)
     }
 
+    /// Where Emacs's `scan-sexps` goes from inside a string with nothing
+    /// but blanks before its closing quote. It doesn't know that it
+    /// starts in a string: it takes the quote for one that opens a
+    /// string, and goes on to the next such quote, wherever that is.
+    /// Going back, the same from after the opening quote, to before the
+    /// quote before it. `None` when the string's delimiter isn't one
+    /// quote character, or the buffer has no other such quote that way.
+    fn past_quote(&self, p: usize, step: i64, region: &Region, node: Node) -> Option<usize> {
+        let t = self.text;
+        let quote = |c: &char| "\"'`".contains(*c);
+        if step > 0 {
+            let blank = t
+                .chars_from(p)
+                .take_while(|&(i, _)| i < region.hi)
+                .all(|(_, c)| c.is_whitespace());
+            let q = t.char_at(region.hi).filter(quote)?;
+            if !blank || region.hi + q.len_utf8() != node.end_byte() {
+                return None;
+            }
+            let mut escaped = false;
+            for (i, c) in t.chars_from(node.end_byte()) {
+                if escaped {
+                    escaped = false;
+                } else if c == '\\' {
+                    escaped = true;
+                } else if c == q {
+                    return Some(i + c.len_utf8());
+                }
+            }
+            return None;
+        }
+        let blank = t
+            .chars_before(p)
+            .take_while(|&(i, _)| i >= region.lo)
+            .all(|(_, c)| c.is_whitespace());
+        let q = t.char_before(region.lo).filter(quote)?;
+        if !blank || region.lo - q.len_utf8() != node.start_byte() {
+            return None;
+        }
+        t.chars_before(node.start_byte())
+            .find(|&(i, c)| {
+                c == q && t.chars_before(i).take_while(|&(_, c)| c == '\\').count() % 2 == 0
+            })
+            .map(|(i, _)| i)
+    }
+
     /// One-step-at-a-time scan for `forward_sexp_default` and
     /// `forward_list_default`. Comments are not walled: if a scan starting
     /// inside a comment reaches the comment's edge without completing the
@@ -274,6 +320,16 @@ impl<'a> Structure<'a> {
                         },
                     };
                 }
+            }
+            if sexp
+                && let RegionKind::Inside {
+                    node,
+                    comment: false,
+                } = region.kind
+                && let Some(q) = self.past_quote(p, step, &region, node)
+            {
+                p = q;
+                continue;
             }
             match Scanner::new(self, region).scan(p, step, 0, sexp) {
                 Ok(Some(q)) => {

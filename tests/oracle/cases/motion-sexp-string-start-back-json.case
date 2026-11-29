@@ -1,0 +1,10 @@
+# C-M-b from the start of a string, after its opening quote, goes to
+# before the quote before it, which ends the string above
+--- file a.json
+{
+  "name": "noel",
+  "<point>items": [1, 2, 3]
+}
+--- mode json-ts-mode
+--- keys
+C-M-b

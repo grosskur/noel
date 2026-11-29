@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rs",
+  "text": "const A: &str = \"noel\";\nconst B: &str = \"items\";\n",
+  "point": 22,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.rs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rs": "const A: &str = \"noel\";\nconst B: &str = \"items\";\n"
+  },
+  "minibuffer": null
+}

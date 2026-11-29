@@ -1,0 +1,10 @@
+# C-M-f from the end of the last string in the buffer: no quote
+# follows to end the string the scan takes the closing quote to open
+--- file a.json
+{
+  "name": "noel"
+  "last": "x<point>"
+}
+--- mode json-ts-mode
+--- keys
+C-M-f

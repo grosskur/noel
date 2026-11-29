@@ -1,0 +1,8 @@
+# C-M-f from the end of a string in single quotes goes to after the
+# next single quote, past a string in double quotes
+--- file a.ts
+const a = 'noel<point>';
+const b = "it" + 'ems';
+--- mode typescript-ts-mode
+--- keys
+C-M-f

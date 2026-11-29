@@ -1,0 +1,11 @@
+# C-M-t in a word of a JSON string: no nodes to transpose, so the
+# scan takes the word and, from its end, what the blind scan passes:
+# the closing quote up to the opening quote of the next string
+--- file a.json
+{
+  "name": "n<point>oel",
+  "items": [1, 2, 3]
+}
+--- mode json-ts-mode
+--- keys
+C-M-t

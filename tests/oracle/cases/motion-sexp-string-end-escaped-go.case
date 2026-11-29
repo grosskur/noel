@@ -1,0 +1,10 @@
+# C-M-f from the end of a string in Go goes into the next string,
+# whose escaped quote does not end it
+--- file a.go
+package p
+
+var a = "noel<point>"
+var b = "it\"ems"
+--- mode go-ts-mode
+--- keys
+C-M-f

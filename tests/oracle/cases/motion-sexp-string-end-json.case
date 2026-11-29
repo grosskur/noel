@@ -1,0 +1,11 @@
+# C-M-f from the end of a string, before its closing quote: the scan
+# does not know it starts in a string, takes the quote for one that
+# opens a string, and goes to after the next quote in the buffer
+--- file a.json
+{
+  "name": "noel<point>",
+  "items": [1, 2, 3]
+}
+--- mode json-ts-mode
+--- keys
+C-M-f

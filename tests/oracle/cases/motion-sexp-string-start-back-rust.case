@@ -1,0 +1,8 @@
+# C-M-b from the start of a string in Rust goes to before the quote
+# that ends the string above
+--- file a.rs
+const A: &str = "noel";
+const B: &str = "<point>items";
+--- mode rust-ts-mode
+--- keys
+C-M-b

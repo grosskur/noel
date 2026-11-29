@@ -1,0 +1,8 @@
+# C-M-f from the end of a string in TypeScript goes into the next
+# string, as the blind scan does in every mode that moves by lists
+--- file a.ts
+const a = "noel<point>";
+const b = "items";
+--- mode typescript-ts-mode
+--- keys
+C-M-f

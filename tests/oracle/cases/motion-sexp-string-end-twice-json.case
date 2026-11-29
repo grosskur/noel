@@ -1,0 +1,10 @@
+# C-M-f twice from the end of a string: into the next string, then
+# over the word in it
+--- file a.json
+{
+  "name": "noel<point>",
+  "items": [1, 2, 3]
+}
+--- mode json-ts-mode
+--- keys
+C-M-f C-M-f
