@@ -225,7 +225,9 @@ fn abutting(ed: &Editor, tree: &Tree, pos: usize) -> Option<usize> {
     while q > bol && matches!(t.char_before(q), Some(' ' | '\t')) {
         q -= 1;
     }
-    (q != bol && row_at(tree, q - 1).is_some()).then(|| q - 1)
+    // The character before, which may be more than a byte.
+    let before = t.prev_char_pos(q);
+    (q != bol && row_at(tree, before).is_some()).then_some(before)
 }
 
 /// The table at `pos` (adjusted to abut its text if `abut`) and that

@@ -1,0 +1,12 @@
+# RET at the end of a table row with text after its last pipe that
+# ends in a character wider than a byte: the row is found from the
+# character before point
+--- file notes.md
+| a | b |
+|---|---|
+| 1 | 2 |é漢👍<point>
+
+After.
+--- mode markdown-ts-mode
+--- keys
+C-e RET x
