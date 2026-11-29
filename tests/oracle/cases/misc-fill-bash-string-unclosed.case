@@ -1,0 +1,8 @@
+# M-q in a shell string that the end of the buffer ends, after a
+# character wider than a byte
+--- file a.sh
+x="one two three four five six seven eight nine ten eleven twelve thirteen
+fourteen <point>é<eof>
+--- mode bash-ts-mode
+--- keys
+M-q

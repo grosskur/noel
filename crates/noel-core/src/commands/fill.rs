@@ -720,8 +720,12 @@ fn string(
         1
     };
     let open = r.start + lead + quotes;
-    let close = r.end - quotes;
-    let (first_line, last_line) = (t.line_of(r.start), t.line_of(r.end - 1));
+    // A string the parser ended without its closing quotes, at the end
+    // of the buffer, goes on to its last character, which may be more
+    // than a byte.
+    let closed = raw.len() >= lead + 2 * quotes && raw.ends_with(&q.to_string().repeat(quotes));
+    let close = if closed { r.end - quotes } else { r.end };
+    let (first_line, last_line) = (t.line_of(r.start), t.line_of(t.prev_char_pos(r.end)));
     let python = lang == Lang::Python;
     if first_line == last_line && !(python && quotes == 3) {
         return None;
