@@ -1,0 +1,12 @@
+# M-q in a string in a shell script: the mode has no filling of its
+# own and knows no strings, so the paragraph is filled as text, code
+# and all
+--- file a.sh
+foo() {
+  if [ -n "<point>$1" ]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+M-q

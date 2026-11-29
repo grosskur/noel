@@ -1,0 +1,9 @@
+# M-q in a quoted string in YAML does nothing
+--- file a.yaml
+a: "x <point>y"
+b: 2
+
+c: 3
+--- mode yaml-ts-mode
+--- keys
+M-q

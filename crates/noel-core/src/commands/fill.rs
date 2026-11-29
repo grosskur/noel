@@ -381,7 +381,7 @@ pub fn fill_paragraph(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     if let Some(r) = ed.cur().region()
         && !r.is_empty()
     {
-        return fill_text_range(ed, r.start, r.end);
+        return fill_region(ed, r.start, r.end);
     }
     if let Some(p) = code_paragraph(ed) {
         return match p {
@@ -390,6 +390,31 @@ pub fn fill_paragraph(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         };
     }
     fill_text_paragraph(ed)
+}
+
+/// `fill-region`: each paragraph between `start` and `end` is filled by
+/// itself, the first from `start` on and the last as far as `end`.
+fn fill_region(ed: &mut Editor, start: usize, end: usize) -> CmdResult {
+    let t = &ed.cur().text;
+    let mut paragraphs = Vec::new();
+    let mut p = t.bol(start);
+    while p < end {
+        let next = forward_paragraph(t, p, 1);
+        let to = next.min(end);
+        let from = forward_paragraph(t, next, -1).max(start);
+        if from >= p && from < to {
+            paragraphs.push(from..to);
+        }
+        if to <= p {
+            break;
+        }
+        p = to;
+    }
+    // From the last one, so that the others stay where they were found.
+    for r in paragraphs.into_iter().rev() {
+        fill_text_range(ed, r.start, r.end)?;
+    }
+    Ok(())
 }
 
 fn fill_text_range(ed: &mut Editor, start: usize, end: usize) -> CmdResult {
@@ -444,15 +469,64 @@ fn fill_text_range(ed: &mut Editor, start: usize, end: usize) -> CmdResult {
 /// with the first line's indentation.
 fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
     let pt = ed.point();
+    let starters = comment_starters(ed);
     let t = &ed.cur().text;
     // `fill-paragraph` goes to the left margin and forward a paragraph,
     // and gives up if there is none to cross: at the end of the buffer.
     if t.bol(pt) == t.len() {
         return Ok(());
     }
-    let end = forward_paragraph(t, pt, 1);
-    let start = forward_paragraph(t, end, -1);
+    let mut end = forward_paragraph(t, pt, 1);
+    let mut start = forward_paragraph(t, end, -1);
+    // In a mode with comments, a line that starts with one starts a
+    // paragraph, so that code and comments aren't filled together.
+    let comment_line = |bol: usize| {
+        let m = skip_blanks(t, bol);
+        starters.iter().any(|s| t.starts_with_at(m, s))
+    };
+    let next_line = |pos: usize| t.next_char_pos(t.eol(pos));
+    if !starters.is_empty() {
+        let mut l = next_line(pt);
+        while l < end {
+            if comment_line(l) {
+                end = l;
+                break;
+            }
+            l = next_line(l);
+        }
+        let mut l = t.bol(t.prev_char_pos(end));
+        while l > start {
+            if comment_line(l) {
+                start = l;
+                break;
+            }
+            l = t.bol(l - 1);
+        }
+        // And a comment line that starts the paragraph before point's
+        // line is left out, when it starts at the left margin: the
+        // code after it is filled without it.
+        let first = if t.char_at(start) == Some('\n') {
+            start + 1
+        } else {
+            start
+        };
+        if start < pt && starters.iter().any(|s| t.starts_with_at(first, s)) {
+            start = next_line(first);
+        }
+    }
     fill_text_range(ed, start, end)
+}
+
+/// What starts a comment in the buffer's mode, as its
+/// `comment-start-skip` has it: none in a mode without comments.
+fn comment_starters(ed: &Editor) -> &'static [&'static str] {
+    match ed.cur().mode.lang().and_then(|l| l.info().comment_start) {
+        Some(s) if s.starts_with('#') => &["#"],
+        Some(s) if s.starts_with("--") => &["--"],
+        Some(s) if s.starts_with(';') => &[";"],
+        Some(s) if s.starts_with('/') => &["//", "/*"],
+        _ => &[],
+    }
 }
 
 /// Whether `pos` is in text, as `prog-fill-reindent-defun` asks
@@ -460,13 +534,7 @@ fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
 /// whose first comment starter is in one, as the starter of a comment
 /// after code is, and one that a string holds.
 fn text_at(ed: &mut Editor, pos: usize) -> bool {
-    let starters: &[&str] = match ed.cur().mode.lang().and_then(|l| l.info().comment_start) {
-        Some(s) if s.starts_with('#') => &["#"],
-        Some(s) if s.starts_with("--") => &["--"],
-        Some(s) if s.starts_with(';') => &[";"],
-        Some(s) if s.starts_with('/') => &["//", "/*"],
-        _ => &[],
-    };
+    let starters = comment_starters(ed);
     let st = ed.structure();
     if st.literal_at(pos).is_some() {
         return true;
@@ -542,12 +610,19 @@ fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
                 r.filter(|r| t.starts_with_at(r.start, "//"))?,
             )
         }
+        // c-ts-common's filling takes only the comment that the node at
+        // point is, and YAML's too: nothing in a string.
+        Some((Context::String, _)) if c_ts_common(lang) => return Some(None),
+        // A mode without filling of its own knows no strings: it fills
+        // the comment on point's line, or the paragraph as text.
+        Some((Context::String, _)) if plain_fill(lang) => {
+            (Context::Comment, st.comment_between(t.bol(pt), t.eol(pt))?)
+        }
         Some(lit) => lit,
         // In code, the modes with a filling function of their own fill
-        // nothing: python-fill-paragraph, and c-ts-common's, which
-        // fills the comment that the node at point is.
+        // nothing: python-fill-paragraph, and the two above.
         None if lang == Lang::Python => return Some(None),
-        None if c_ts_common(lang) => match st.comment_leaf_at(pt) {
+        None if c_ts_common(lang) || lang == Lang::Yaml => match st.comment_leaf_at(pt) {
             Some(r) => (Context::Comment, r),
             None => return Some(None),
         },
@@ -584,6 +659,13 @@ fn c_ts_common(lang: Lang) -> bool {
         lang,
         C | Cpp | Java | Rust | JavaScript | TypeScript | Tsx | Go
     )
+}
+
+/// The languages whose modes have no filling function of their own, and
+/// fill with `fill-comment-paragraph` or as text.
+fn plain_fill(lang: Lang) -> bool {
+    use Lang::*;
+    matches!(lang, Bash | Cmake | Dockerfile | Toml)
 }
 
 fn skip_blanks(t: &Text, mut pos: usize) -> usize {

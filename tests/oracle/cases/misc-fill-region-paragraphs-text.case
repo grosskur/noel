@@ -1,0 +1,12 @@
+# M-q with a region over two paragraphs fills each by itself, and
+# leaves the blank lines between them
+--- file a.txt
+one
+two
+
+
+three
+four<point>
+--- mode text-mode
+--- keys
+C-x h M-q

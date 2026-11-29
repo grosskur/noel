@@ -1,0 +1,14 @@
+# M-q with a region from the middle of one paragraph to the middle
+# of the next fills the part of each that is in it
+--- file a.txt
+one
+t<point>wo
+three
+
+four
+five
+six
+seven
+--- mode text-mode
+--- keys
+C-SPC C-n C-n C-n C-n M-q

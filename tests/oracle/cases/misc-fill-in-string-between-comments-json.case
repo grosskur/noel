@@ -1,0 +1,13 @@
+# M-q in a string in JSON fills the pairs as text between the lines
+# that start with comments
+--- file a.json
+{
+// one
+"a": "x <point>y",
+"b": 2,
+  // two
+"c": 3
+}
+--- mode json-ts-mode
+--- keys
+M-q

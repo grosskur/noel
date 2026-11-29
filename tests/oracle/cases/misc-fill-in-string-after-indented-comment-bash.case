@@ -1,0 +1,10 @@
+# M-q in a string after an indented comment line: the comment starts
+# the paragraph, and only one at the left margin is left out of it
+--- file a.sh
+x=1
+  # note
+  y="a <point>b"
+  z=2
+--- mode bash-ts-mode
+--- keys
+M-q

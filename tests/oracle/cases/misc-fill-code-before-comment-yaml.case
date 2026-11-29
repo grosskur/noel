@@ -1,0 +1,8 @@
+# M-q in code on a line that a comment ends, in YAML, fills nothing:
+# its filling takes a comment only when the node at point is one
+--- file a.yaml
+a<point>: 1  # one two   
+b: 2
+--- mode yaml-ts-mode
+--- keys
+M-q

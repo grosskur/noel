@@ -1,0 +1,12 @@
+# M-q in a string in a shell script fills the paragraph as text, but
+# not the comment line that starts it at the left margin
+--- file a.sh
+# shell comment
+foo() {
+  if [ -n "<point>$1" ]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+M-q

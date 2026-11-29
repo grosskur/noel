@@ -1,0 +1,14 @@
+# M-q with the whole buffer marked and a comment at its start fills
+# the region, each paragraph by itself
+--- file a.rs
+// comment line
+fn add(a: i32) -> i32 {
+    a
+}
+
+fn main() {
+    add(1);<point>
+}
+--- mode rust-ts-mode
+--- keys
+C-x h M-q

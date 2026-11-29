@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rs",
+  "text": "// comment line fn add(a: i32) -> i32 { a }\n\nfn main() { add(1); }\n",
+  "point": 1,
+  "mark": 68,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.rs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rs": "// comment line\nfn add(a: i32) -> i32 {\n    a\n}\n\nfn main() {\n    add(1);\n}\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,12 @@
+# M-q in a string of two lines in a shell script fills the paragraph
+# of lines around it as text, up to the blank line
+--- file a.sh
+x=1
+y="one two
+three <point>four"
+z=2
+
+w=3
+--- mode bash-ts-mode
+--- keys
+M-q

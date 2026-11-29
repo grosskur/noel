@@ -1,0 +1,8 @@
+# M-q in a string in CMake fills the paragraph as text
+--- file CMakeLists.txt
+project(p)
+message("a <point>b")
+add_library(x y.c)
+--- mode cmake-ts-mode
+--- keys
+M-q

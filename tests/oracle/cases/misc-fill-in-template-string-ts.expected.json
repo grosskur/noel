@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "function f() {\nconst u = `one\ntwo three`;\nreturn u;\n}\n",
+  "point": 35,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "function f() {\nconst u = `one\ntwo three`;\nreturn u;\n}\n"
+  },
+  "minibuffer": null
+}

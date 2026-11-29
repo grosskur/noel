@@ -1,0 +1,10 @@
+# M-q in a string after two comment lines: each starts a paragraph,
+# and the code is filled without the second
+--- file a.sh
+# one
+# two
+x="a <point>b"
+y=2
+--- mode bash-ts-mode
+--- keys
+M-q

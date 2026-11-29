@@ -1,0 +1,19 @@
+{
+  "buffer": "a.json",
+  "text": "{\n// one\n\"a\": \"x y\", \"b\": 2,\n  // two\n\"c\": 3\n}\n",
+  "point": 18,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.json",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.json": "{\n// one\n\"a\": \"x y\",\n\"b\": 2,\n  // two\n\"c\": 3\n}\n"
+  },
+  "minibuffer": null
+}

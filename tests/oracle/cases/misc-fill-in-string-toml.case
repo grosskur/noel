@@ -1,0 +1,9 @@
+# M-q in a string in TOML fills the paragraph as text
+--- file a.toml
+a = "x <point>y"
+b = 2
+
+c = 3
+--- mode toml-ts-mode
+--- keys
+M-q

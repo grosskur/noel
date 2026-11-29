@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "x=\"a b\" y=2\n# note\nz=3\n",
+  "point": 6,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "x=\"a b\"\ny=2\n# note\nz=3\n"
+  },
+  "minibuffer": null
+}

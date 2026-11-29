@@ -1,0 +1,12 @@
+# M-q in a string in Go does nothing: the filling of the modes that
+# fill as C does takes only a comment
+--- file a.go
+package p
+
+func f() string {
+u := "a <point>b"
+return u
+}
+--- mode go-ts-mode
+--- keys
+M-q
