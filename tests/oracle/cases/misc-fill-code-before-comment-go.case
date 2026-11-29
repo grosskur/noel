@@ -1,0 +1,11 @@
+# M-q in code on a line that a comment ends, in Go: nothing is filled,
+# as in the other modes that fill as C does
+--- file a.go
+package p
+
+func f() int {
+ret<point>urn 1 // one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen
+}
+--- mode go-ts-mode
+--- keys
+M-q

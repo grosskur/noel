@@ -1,0 +1,11 @@
+# M-q in code on a line where a string holds what starts a comment:
+# that makes the line text to prog-fill-reindent-defun, which neither
+# reindents the function nor, in a mode that fills as C does, fills
+--- file a.ts
+function f() {
+const u<point>rl = "http://x";
+return url;
+}
+--- mode typescript-ts-mode
+--- keys
+M-q

@@ -1,0 +1,11 @@
+# M-q before a comment on its line, in C++, fills the comment: a
+# line with a comment is text from its start
+--- file a.cc
+<point>// one
+// two
+int f() {
+return 1;
+}
+--- mode c++-ts-mode
+--- keys
+M-q

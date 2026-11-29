@@ -1,0 +1,19 @@
+{
+  "buffer": "a.py",
+  "text": "def f():\n    x = 1  # one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen\n    return x\n",
+  "point": 15,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.py": "def f():\n    x = 1  # one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen\n    return x\n"
+  },
+  "minibuffer": null
+}

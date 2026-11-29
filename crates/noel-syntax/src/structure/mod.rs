@@ -122,6 +122,18 @@ impl<'a> Structure<'a> {
         }
     }
 
+    /// The comment that the leaf at `pos` is or is in, as `treesit-node-at`
+    /// finds the leaf: the one around `pos` or starting there, or the next
+    /// one when only blanks lie between. So a comment after code counts
+    /// from the blanks before it, and not from the code.
+    pub fn comment_leaf_at(&self, pos: usize) -> Option<Range<usize>> {
+        let (tree, kinds) = self.syntax()?;
+        let root = tree.root_node();
+        let leaf = treesit::node_at(root, pos);
+        let n = crate::up::chain(root, leaf).find(|n| kinds.comment(*n))?;
+        Some(n.byte_range())
+    }
+
     /// The comment that starts at `pos`, or with `before` the one that
     /// ends there: what `forward-comment` passes from `pos`.
     pub fn comment_beside(&self, pos: usize, before: bool) -> Option<Range<usize>> {

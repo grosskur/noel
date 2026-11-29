@@ -1,0 +1,9 @@
+# M-q in code on a line where a string holds what starts a comment
+# is in text too, and fills as text does
+--- file a.py
+def f():
+        x<point> = "a # b"
+        return x
+--- mode python-ts-mode
+--- keys
+M-q

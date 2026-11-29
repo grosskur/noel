@@ -455,32 +455,52 @@ fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
     fill_text_range(ed, start, end)
 }
 
-/// `prog-fill-reindent-defun`, `M-q` in programming modes: in a string or
-/// comment, or before a `#` comment on the line, fill; otherwise reindent
-/// the defun around or before point, or in a tree-sitter mode the one
-/// around point.
-pub fn prog_fill_reindent_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    if let Some(r) = ed.cur().region()
-        && !r.is_empty()
-    {
-        return fill_text_range(ed, r.start, r.end);
-    }
-    let pt = ed.point();
-    // Tree-sitter modes with defuns reindent the one around point.
-    let treesit = ed.cur().mode.treesit() && noel_syntax::things(ed.cur().mode.lang()).is_some();
-    let eol = ed.cur().text.eol(pt);
-    // Emacs finds a comment ahead by its starter's syntax class, which
-    // only one-character starters such as `#` have.
-    let hash = ed
-        .cur()
-        .mode
-        .lang()
-        .and_then(|l| l.info().comment_start)
-        .is_some_and(|c| c.starts_with('#'));
+/// Whether `pos` is in text, as `prog-fill-reindent-defun` asks
+/// (`prog--text-at-point-p`): in a string or a comment, or on a line
+/// whose first comment starter is in one, as the starter of a comment
+/// after code is, and one that a string holds.
+fn text_at(ed: &mut Editor, pos: usize) -> bool {
+    let starters: &[&str] = match ed.cur().mode.lang().and_then(|l| l.info().comment_start) {
+        Some(s) if s.starts_with('#') => &["#"],
+        Some(s) if s.starts_with("--") => &["--"],
+        Some(s) if s.starts_with(';') => &[";"],
+        Some(s) if s.starts_with('/') => &["//", "/*"],
+        _ => &[],
+    };
     let st = ed.structure();
-    if st.literal_at(pt).is_some() || hash && st.comment_between(pt, eol).is_some() {
+    if st.literal_at(pos).is_some() {
+        return true;
+    }
+    let t = st.text;
+    let eol = t.eol(pos);
+    let mut p = t.bol(pos);
+    while p < eol {
+        if let Some(s) = starters.iter().find(|s| t.starts_with_at(p, s)) {
+            return st.literal_at(p + s.len()).is_some();
+        }
+        p = t.next_char_pos(p);
+    }
+    false
+}
+
+/// `prog-fill-reindent-defun`, `M-q` in programming modes: in a string or
+/// comment, or on a line with a comment, fill, and so too when the other
+/// end of the region is in one; otherwise reindent the defun around or
+/// before point, or in a tree-sitter mode the one around point, whatever
+/// the region.
+pub fn prog_fill_reindent_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let pt = ed.point();
+    let mark = ed
+        .cur()
+        .region()
+        .filter(|r| !r.is_empty() && ed.get::<s::TransientMarkMode>())
+        .map(|r| if r.start == pt { r.end } else { r.start });
+    if text_at(ed, pt) || mark.is_some_and(|m| text_at(ed, m)) {
         return fill_paragraph(ed, arg);
     }
+    // Tree-sitter modes with defuns reindent the one around point.
+    let treesit = ed.cur().mode.treesit() && noel_syntax::things(ed.cur().mode.lang()).is_some();
+    let st = ed.structure();
     if treesit {
         return match st.defun_at(pt) {
             Some(r) => indent_region_lines(ed, r),
@@ -517,6 +537,16 @@ fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
     let t = st.text;
     let (kind, r) = match st.literal_at(pt) {
         Some(lit) => lit,
+        // In code, the modes with a filling function of their own fill
+        // nothing: python-fill-paragraph, and c-ts-common's, which
+        // fills the comment that the node at point is.
+        None if lang == Lang::Python => return Some(None),
+        None if c_ts_common(lang) => match st.comment_leaf_at(pt) {
+            Some(r) => (Context::Comment, r),
+            None => return Some(None),
+        },
+        // The others fill the comment on point's line, wherever point
+        // is on it (`fill-comment-paragraph`).
         None => (Context::Comment, st.comment_between(t.bol(pt), t.eol(pt))?),
     };
     let indent = |col: usize| {
@@ -539,6 +569,15 @@ fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
         Context::Comment => line_comment(&st, &r, &indent, &column),
         _ => string(&st, &r, pt, lang),
     })
+}
+
+/// The languages whose modes fill with `c-ts-common--fill-paragraph`.
+fn c_ts_common(lang: Lang) -> bool {
+    use Lang::*;
+    matches!(
+        lang,
+        C | Cpp | Java | Rust | JavaScript | TypeScript | Tsx | Go
+    )
 }
 
 fn skip_blanks(t: &Text, mut pos: usize) -> usize {

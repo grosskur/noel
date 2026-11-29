@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "foo() {\n  echo 1 # one two three four five six seven eight nine ten eleven\n\t # twelve thirteen fourteen fifteen sixteen\n}\n",
+  "point": 13,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "foo() {\n  echo 1 # one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen\n}\n"
+  },
+  "minibuffer": null
+}

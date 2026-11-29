@@ -1,0 +1,11 @@
+# M-q in code on a line where a string holds a #, in a shell script:
+# the line is text, there is no comment to fill, and the paragraph is
+# filled as text
+--- file a.sh
+foo() {
+  ec<point>ho "a # b"
+  echo c
+}
+--- mode bash-ts-mode
+--- keys
+M-q

@@ -1,0 +1,9 @@
+# M-q in code on a line that a comment ends, in a shell script, fills
+# the comment: the mode has no filling of its own
+--- file a.sh
+foo() {
+  ec<point>ho 1 # one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen
+}
+--- mode bash-ts-mode
+--- keys
+M-q

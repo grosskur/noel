@@ -1,0 +1,9 @@
+# M-q with a region whose other end is in a comment fills the
+# region, code and all
+--- file a.cc
+// one two
+int
+x = 1;<point>
+--- mode c++-ts-mode
+--- keys
+C-SPC M-< C-f C-f C-f C-f M-q

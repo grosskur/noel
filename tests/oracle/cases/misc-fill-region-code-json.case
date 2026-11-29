@@ -1,0 +1,14 @@
+# M-q with a region in code reindents the defun at point, as with
+# none: here nothing changes, where filling the region would join
+# its lines
+--- file a.json
+{
+  "name": "noel",
+  "items": [1, 2,<point> 3],
+  "nested": {
+    "ok": true
+  }
+}
+--- mode json-ts-mode
+--- keys
+M-h M-q

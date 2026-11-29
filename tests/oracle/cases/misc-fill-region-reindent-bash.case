@@ -1,0 +1,10 @@
+# M-q with a region in code reindents the function around point
+--- file a.sh
+foo() {
+if [ -n "$1" ]; then
+echo "$1"
+fi
+<point>}
+--- mode bash-ts-mode
+--- keys
+M-@ M-b M-q

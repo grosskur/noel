@@ -1,0 +1,9 @@
+# M-q in code on a line that a comment ends, in C++: the node at point
+# is no comment, so nothing is filled, and nothing reindented either
+--- file a.cc
+int f() {
+ret<point>urn 1; // one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen
+}
+--- mode c++-ts-mode
+--- keys
+M-q

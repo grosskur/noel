@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "\nfoo() {\n  if [ -n \"$1\" ]; then\n    echo \"$1\"\n  fi\n}\n",
+  "point": 1,
+  "mark": 54,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No defun detected at point",
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "\nfoo() {\n  if [ -n \"$1\" ]; then\n    echo \"$1\"\n  fi\n}\n"
+  },
+  "minibuffer": null
+}

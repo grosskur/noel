@@ -1,0 +1,12 @@
+# M-q with the whole buffer marked, in a shell script: point is at
+# the start, in no defun, and the region is not filled
+--- file a.sh
+
+foo() {
+  if [ -n "$1" ]; then
+    echo "$1"
+  fi
+}<point>
+--- mode bash-ts-mode
+--- keys
+C-x h M-q

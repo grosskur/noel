@@ -1,0 +1,9 @@
+# M-q in code on a line that a comment ends, in Python, whose own
+# filling takes a comment only with point in it
+--- file a.py
+def f():
+    x<point> = 1  # one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen
+    return x
+--- mode python-ts-mode
+--- keys
+M-q

@@ -1,0 +1,9 @@
+# M-q in the blanks between code and the comment after it, in C++,
+# fills the comment: it is the node at point
+--- file a.cc
+int f() {
+return 1; <point>  // one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen
+}
+--- mode c++-ts-mode
+--- keys
+M-q
