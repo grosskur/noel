@@ -475,6 +475,11 @@ impl<'a> Graphemes<'a> {
     }
 }
 
+/// The most bytes of text the display takes for one grapheme cluster.
+/// The longest that mean something, an emoji joined of several or a
+/// letter under a stack of marks, are a tenth of it.
+const CLUSTER_MAX: usize = 512;
+
 impl Iterator for Graphemes<'_> {
     /// `(position, grapheme)`.
     type Item = (usize, CompactString);
@@ -485,18 +490,26 @@ impl Iterator for Graphemes<'_> {
         }
         self.load();
         let offset = self.pos - self.chunk_start;
-        let g = self.chunk[offset..].graphemes(true).next()?;
+        // No further than `CLUSTER_MAX` bytes: a cluster can be as long
+        // as the text, a letter and thousands of marks or joiners after
+        // it, and what follows shows part of it as glyphs of their own,
+        // so each of those would look through the rest of it again.
+        let rest = &self.chunk[offset..];
+        let near = &rest[..rest.floor_char_boundary(CLUSTER_MAX)];
+        let g = near.graphemes(true).next()?;
         // A grapheme reaching the end of a chunk that isn't the end of the
         // text may continue in the next chunk: take the rope's view.
         let at = self.pos;
-        let (g, len) = if offset + g.len() == self.chunk.len()
+        let (g, len) = if g.len() < CLUSTER_MAX
+            && offset + g.len() == self.chunk.len()
             && self.chunk_start + self.chunk.len() < self.limit
         {
-            let end = self.text.next_grapheme(at).min(self.limit);
-            (
-                CompactString::from(self.text.slice_string(at..end)),
-                end - at,
-            )
+            let rope = self.text.rope();
+            let end = rope.floor_char_boundary((at + CLUSTER_MAX).min(self.limit));
+            let end = end.max(self.text.next_char_pos(at).min(self.limit));
+            let near = self.text.slice_string(at..end);
+            let g = near.graphemes(true).next().unwrap_or(&near);
+            (CompactString::from(g), g.len())
         } else {
             (CompactString::from(g), g.len())
         };
@@ -1083,6 +1096,42 @@ pub fn move_to_column(text: &Text, bol: usize, col: usize, tab_width: usize) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A run of joiners after a letter is one cluster as long as the
+    /// run, of which the display shows each joiner as a glyph of its
+    /// own. Taking the next glyph looks no further than `CLUSTER_MAX`
+    /// bytes for the cluster's end: looking to the end of the run for
+    /// each took the run's length squared, and redisplay of 8,700 of
+    /// them most of a second. No oracle sees how long a redisplay takes.
+    #[test]
+    fn a_long_cluster_is_taken_in_pieces() {
+        let joiners = "\u{200d}".repeat(20_000);
+        let text = Text::from_str(&format!("a{joiners}b\n"));
+        let glyphs: Vec<_> = Graphemes::new(&text, 0, text.len()).collect();
+        // The letter, each joiner, the letter after them and the newline.
+        assert_eq!(glyphs.len(), 20_003);
+        assert_eq!(glyphs[1].1.as_str(), "\u{200d}");
+        assert_eq!(glyphs[20_001], (1 + 3 * 20_000, "b".into()));
+        // A letter under more marks than the display takes for one
+        // cluster is shown in pieces, each starting where the last
+        // ended.
+        let marks = "\u{301}".repeat(1000);
+        let text = Text::from_str(&format!("e{marks}\n"));
+        let glyphs: Vec<_> = Graphemes::new(&text, 0, text.len()).collect();
+        assert!(glyphs.len() > 2 && glyphs.len() < 10, "{}", glyphs.len());
+        let mut pos = 0;
+        for (at, g) in &glyphs {
+            assert_eq!(*at, pos);
+            assert!(g.len() <= CLUSTER_MAX);
+            pos += g.len();
+        }
+        assert_eq!(pos, text.len());
+        // An ordinary cluster is whole, across the rope's chunks too.
+        let family = "👨\u{200d}👩\u{200d}👧";
+        let text = Text::from_str(&format!("{}{family}\n", "x".repeat(5000)));
+        let glyphs: Vec<_> = Graphemes::new(&text, 4990, text.len()).collect();
+        assert_eq!(glyphs[10].1.as_str(), family);
+    }
 
     fn p(width: usize) -> Params {
         Params {
