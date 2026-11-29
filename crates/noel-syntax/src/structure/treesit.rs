@@ -681,6 +681,117 @@ fn cursor_at(root: Node, pos: usize) -> Node {
     if before.end_byte() == pos { before } else { n }
 }
 
+/// A cursor at `node`, for walking on from it.
+fn cursor_to<'t>(root: Node<'t>, node: Node<'t>) -> tree_sitter::TreeCursor<'t> {
+    let mut down: Vec<Node> = crate::up::chain(root, node).collect();
+    down.reverse();
+    let mut c = root.walk();
+    for want in down.iter().skip(1) {
+        if !c.goto_first_child() {
+            break;
+        }
+        while c.node().id() != want.id() {
+            if !c.goto_next_sibling() {
+                break;
+            }
+        }
+    }
+    c
+}
+
+/// The next node from the cursor's that `pred` holds for, in the order
+/// `treesit-search-forward` goes: a node after everything under it,
+/// so on from a node to the first leaf of the sibling after it (the
+/// last of the one before, going back), and from a last sibling up to
+/// its parent. With `named`, only named nodes are siblings or found,
+/// though the way down to a leaf goes by any. False when the tree ends.
+fn search_on(
+    c: &mut tree_sitter::TreeCursor,
+    forward: bool,
+    named: bool,
+    pred: &dyn Fn(Node) -> bool,
+) -> bool {
+    let sibling = |c: &mut tree_sitter::TreeCursor| loop {
+        let moved = if forward {
+            c.goto_next_sibling()
+        } else {
+            c.goto_previous_sibling()
+        };
+        if !moved || !named || c.node().is_named() {
+            return moved;
+        }
+    };
+    let holds = |n: Node| (!named || n.is_named()) && pred(n);
+    loop {
+        while !sibling(c) {
+            if !c.goto_parent() {
+                return false;
+            }
+            if holds(c.node()) {
+                return true;
+            }
+        }
+        while if forward {
+            c.goto_first_child()
+        } else {
+            c.goto_last_child()
+        } {}
+        if holds(c.node()) {
+            return true;
+        }
+    }
+}
+
+/// The thing next to `pos`, before it with `prev`, as treesit's own
+/// search finds it (`treesit-thing-prev` and `treesit-thing-next`): from
+/// the node at `pos`, on to the first node wholly on that side, and from
+/// there the highest thing around a node that is still on that side,
+/// looking on through the things further that way. It isn't kept to
+/// the thing `pos` is in, as [`Structure::thing_next`] is for motion.
+fn sibling_thing<'t>(
+    root: Node<'t>,
+    pos: usize,
+    pred: fn(Node) -> bool,
+    prev: bool,
+) -> Option<Node<'t>> {
+    let on_side = |n: Node| {
+        if prev {
+            n.end_byte() <= pos
+        } else {
+            n.start_byte() >= pos
+        }
+    };
+    let edge = |n: Node| {
+        if prev { n.start_byte() } else { n.end_byte() }
+    };
+    let mut c = cursor_to(root, cursor_at(root, pos));
+    while !on_side(c.node()) {
+        // On to a node that starts before this one, or ends after it.
+        let from = edge(c.node());
+        loop {
+            if !search_on(&mut c, !prev, false, &|_| true) {
+                return None;
+            }
+            let at = edge(c.node());
+            if (prev && at < from) || (!prev && at > from) {
+                break;
+            }
+        }
+    }
+    while on_side(c.node()) {
+        let top = crate::up::chain(root, c.node())
+            .filter(|n| pred(*n) && on_side(*n))
+            .last();
+        if top.is_some() {
+            return top;
+        }
+        if !search_on(&mut c, !prev, !prev, &|n| pred(n)) {
+            return None;
+        }
+    }
+    None
+}
+
 fn prev_leaf(n: Node) -> Option<Node> {
     let mut n = n;
     loop {
@@ -1205,27 +1316,17 @@ impl<'a> Structure<'a> {
     /// `treesit-transpose-sexps` finds it: going `n` named nodes forward
     /// (or back), the far end of the last and the near end of the first,
     /// as `transpose-subr` takes them. `None` when there aren't that many,
-    /// or in other modes, and the character scan's sexps are used.
+    /// or in other modes, and the character scan's sexps are used. The
+    /// nodes are the ones treesit's search for a thing next to a
+    /// position comes to ([`sibling_thing`]), which from inside a name or
+    /// a comment are the ones around it, however far up the tree.
     pub fn transpose_sexp_ends(&self, pos: usize, n: i64) -> Option<(usize, usize)> {
         let (_, root) = self.things()?;
         let named: fn(Node) -> bool = |n| n.is_named();
-        // When strictly inside a named leaf/node (e.g. `na|me`), move to
-        // its start so `-1` picks its previous sibling and `+1` picks it.
-        // Do not step out of comments or strings, where character scan runs.
         let mut p = pos;
-        if self.context_at(pos) == super::Context::Code {
-            let leaf = node_at(root, pos);
-            if leaf.is_named() && leaf.start_byte() < pos && pos < leaf.end_byte() {
-                p = leaf.start_byte();
-            }
-        }
         let mut first = None;
         for _ in 0..n.unsigned_abs().max(1) {
-            let sibling = if n > 0 {
-                self.thing_next(root, p, named)?
-            } else {
-                self.thing_prev(root, p, named)?
-            };
+            let sibling = sibling_thing(root, p, named, n < 0)?;
             let (near, far) = if n > 0 {
                 (sibling.start_byte(), sibling.end_byte())
             } else {

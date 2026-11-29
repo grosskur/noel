@@ -1,0 +1,8 @@
+# C-M-t in the middle of a name in C++ transposes the nodes around
+# point: the declaration before it and what follows in this one
+--- file a.cc
+int alpha;
+int be<point>ta = gamma;
+--- mode c++-ts-mode
+--- keys
+C-M-t

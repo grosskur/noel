@@ -244,6 +244,20 @@ fn punct_or_space(ed: &Editor, c: char) -> bool {
     c.is_whitespace() || !(symbol_constituent(ed, c) || "()[]{}\"'`".contains(c))
 }
 
+/// What `skip-syntax-backward " ."` passes: blanks and punctuation, but
+/// no newline where one ends a comment, as it does in every language's
+/// syntax table but Markdown's and a diff's. There it is no whitespace,
+/// and the skip stops at the line's start.
+fn blank_or_punct(ed: &Editor, c: char) -> bool {
+    use noel_syntax::Lang;
+    let ends_comment = ed
+        .cur()
+        .mode
+        .lang()
+        .is_some_and(|l| !matches!(l, Lang::Markdown | Lang::Diff));
+    !(c == '\n' && ends_comment) && punct_or_space(ed, c)
+}
+
 /// `transpose-sexps-default-function`: the two ends of the sexp to move,
 /// in `arg`'s direction from point.
 fn sexp_ends(ed: &mut Editor, arg: i64) -> Result<(usize, usize), CmdError> {
@@ -294,14 +308,14 @@ fn sexp_ends(ed: &mut Editor, arg: i64) -> Result<(usize, usize), CmdError> {
     let mut p = pt;
     if arg > 0 {
         for (q, c) in t.chars_before(pt) {
-            if !punct_or_space(ed, c) {
+            if !blank_or_punct(ed, c) {
                 break;
             }
             p = q;
         }
     } else {
         for (q, c) in t.chars_from(pt) {
-            if !punct_or_space(ed, c) {
+            if !blank_or_punct(ed, c) {
                 break;
             }
             p = q + c.len_utf8();
@@ -310,12 +324,9 @@ fn sexp_ends(ed: &mut Editor, arg: i64) -> Result<(usize, usize), CmdError> {
     ed.set_point(p);
     let other = match ed.structure().forward_sexp(p, arg) {
         Ok(o) => o,
-        Err(_) => {
-            if ed.cur().mode.treesit() {
-                ed.set_point(pt);
-            }
-            return Err(not_between());
-        }
+        // Point stays where the step back over blanks and punctuation
+        // left it, as in Emacs, which signals the error from there.
+        Err(_) => return Err(not_between()),
     };
     // Then over whitespace and punctuation the other way, as
     // `forward-comment` and `skip-syntax-forward "."` go.

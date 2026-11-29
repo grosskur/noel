@@ -1,0 +1,12 @@
+# C-M-t before a closing brace in C++ finds nothing after point to
+# transpose, and leaves point at the start of the line: the step back
+# over blanks stops at the newline, which ends a comment there
+--- file a.cc
+int
+f ()
+{
+  return 1;
+  <point>  }
+--- mode c++-ts-mode
+--- keys
+C-M-t

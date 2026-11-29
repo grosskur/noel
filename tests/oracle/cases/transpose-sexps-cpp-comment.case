@@ -1,0 +1,9 @@
+# C-M-t in a C++ comment goes by the syntax tree all the same: the
+# namespace before point and the word after it change places
+--- file a.cc
+namespace n {
+int x;
+}  // na<point>mespace n
+--- mode c++-ts-mode
+--- keys
+C-M-t
