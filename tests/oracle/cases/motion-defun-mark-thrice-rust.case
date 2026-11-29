@@ -1,0 +1,15 @@
+# C-M-h three times in Rust takes in a function more each time
+--- file a.rs
+fn add(a: i32, b: i32) -> i32 {
+    a<point> + b
+}
+
+fn sub(a: i32, b: i32) -> i32 {
+    a - b
+}
+
+fn main() {
+}
+--- mode rust-ts-mode
+--- keys
+C-M-h C-M-h C-M-h

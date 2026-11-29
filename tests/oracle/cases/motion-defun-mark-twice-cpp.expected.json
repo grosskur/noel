@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cc",
+  "text": "namespace n {\n  class A\n    {\n    public:\n      int add (int a, int b)\n      {\n        return a + b;\n      }\n    };\n}  // namespace n\n",
+  "point": 43,
+  "mark": 110,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cc",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cc": "namespace n {\n  class A\n    {\n    public:\n      int add (int a, int b)\n      {\n        return a + b;\n      }\n    };\n}  // namespace n\n"
+  },
+  "minibuffer": null
+}

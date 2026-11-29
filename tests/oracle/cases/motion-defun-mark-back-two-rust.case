@@ -1,0 +1,18 @@
+# C-u - 2 C-M-h marks this function and the one before, from its
+# own line: not from the comment above it
+--- file a.rs
+fn add(a: i32, b: i32) -> i32 {
+    a + b
+}
+
+// about sub
+fn sub(a: i32, b: i32) -> i32 {
+    a - b
+}
+
+fn main() {
+    let v<point> = 1;
+}
+--- mode rust-ts-mode
+--- keys
+C-u - 2 C-M-h

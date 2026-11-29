@@ -1,0 +1,14 @@
+# C-M-h with a region that marks no defun, in JSON: the mark goes to
+# the end of the next pair, and point to the start of the next line,
+# as it would go back over blanks from a defun and down a line
+--- file a.json
+{
+  "name": "noel",
+  "items": [1, 2<point>, 3],
+  "nested": {
+    "ok": true
+  }
+}
+--- mode json-ts-mode
+--- keys
+M-@ C-M-h

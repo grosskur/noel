@@ -1444,11 +1444,25 @@ impl<'a> Structure<'a> {
         self.comment_head(self.text.bol(p))
     }
 
+    /// The defun `mark-defun` starts from in a tree-sitter mode, as
+    /// lisp.el finds it: from the comments above it to its end. The one
+    /// around `pos` or after it; with `back`, for an argument that
+    /// isn't positive, the one before `pos` when `pos` is after its end.
+    pub(super) fn ts_defun_to_mark(&self, pos: usize, back: bool) -> Range<usize> {
+        let mut beg = self.bod_comments(pos);
+        let mut end = self.lisp_end_of_defun(beg);
+        if (end <= pos && !back) || beg == 0 {
+            end = self.lisp_end_of_defun(pos);
+            beg = self.bod_comments(end);
+        }
+        beg..end
+    }
+
     /// Lisp's `end-of-defun` with no argument, over the tree-sitter
     /// motions: the end of the defun that the line's end is in, or else
     /// of the next one, and `pos` itself when there is no next one to
     /// start from.
-    fn lisp_end_of_defun(&self, pos: usize) -> usize {
+    pub(super) fn lisp_end_of_defun(&self, pos: usize) -> usize {
         let eol = self.text.eol(pos);
         let beg = self.ts_defun_raw(eol, 1, false).unwrap_or(eol);
         let end = self.ts_defun_raw(beg, 1, true).unwrap_or(beg);
@@ -1466,12 +1480,7 @@ impl<'a> Structure<'a> {
     /// `mark-defun` in a tree-sitter mode: lisp.el's, from the comments
     /// above the defun to after its end, and the blank lines before.
     pub(super) fn ts_mark_defun(&self, pos: usize) -> Range<usize> {
-        let mut beg = self.bod_comments(pos);
-        let end = self.lisp_end_of_defun(beg);
-        if end <= pos || beg == 0 {
-            let end = self.lisp_end_of_defun(pos);
-            beg = self.bod_comments(end);
-        }
+        let beg = self.ts_defun_to_mark(pos, false).start;
         let mark = self.lisp_end_of_defun(beg);
         let start = match self
             .text

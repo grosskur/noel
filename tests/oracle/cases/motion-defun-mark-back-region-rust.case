@@ -1,0 +1,18 @@
+# M-- C-M-h with a function marked moves point back over the function
+# before
+--- file a.rs
+fn add(a: i32, b: i32) -> i32 {
+    a + b
+}
+
+// about sub
+fn sub(a: i32, b: i32) -> i32 {
+    a - b
+}
+
+fn main() {
+    let v<point> = 1;
+}
+--- mode rust-ts-mode
+--- keys
+C-M-h M-- C-M-h

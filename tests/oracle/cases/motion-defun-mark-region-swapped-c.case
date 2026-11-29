@@ -1,0 +1,17 @@
+# C-M-h with the region the other way round, in C: the mark is
+# before point, at the function, and goes to its end; point goes on
+# to the next line
+--- file a.c
+int add(int a, int b) {
+    if<point> (a > 0) {
+        return a + b;
+    }
+    return b;
+}
+
+int sub(int a, int b) {
+    return a - b;
+}
+--- mode c-ts-mode
+--- keys
+C-M-e C-x C-x C-M-h

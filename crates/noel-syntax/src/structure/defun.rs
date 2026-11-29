@@ -361,6 +361,59 @@ impl Structure<'_> {
         Some(p)
     }
 
+    /// `beginning-of-defun-comments`: the start of the comment lines right
+    /// above the `n`th defun before `pos`, or above `pos`'s own line when
+    /// there aren't that many.
+    pub fn beginning_of_defun_comments(&self, pos: usize, n: i64) -> usize {
+        self.comment_head(self.text.bol(self.defun_line(pos, n)))
+    }
+
+    /// Lisp's `beginning-of-defun`, as `mark-defun` calls it: the start of
+    /// the line where the `n`th defun before `pos` starts (after it, with
+    /// negative `n`), and `pos` itself when a tree-sitter mode has none.
+    pub fn defun_line(&self, pos: usize, n: i64) -> usize {
+        match self.beginning_of_defun(pos, n) {
+            Some(p) if p != pos => self.text.bol(p),
+            Some(p) => p,
+            None if n > 0 => 0,
+            None => self.text.len(),
+        }
+    }
+
+    /// The defun `mark-defun` starts from with an argument that isn't
+    /// positive: from the comment lines right above it to its end, as
+    /// [`Structure::defun_range`] has it but without the blank lines
+    /// above, and the defun before `pos` when `pos` is after its end.
+    pub fn defun_range_back(&self, pos: usize) -> Option<Range<usize>> {
+        if self.things().is_some() {
+            return Some(self.ts_defun_to_mark(pos, true));
+        }
+        let defuns = self.defuns(pos, 1, 1);
+        let extent = |d: &Defun| self.comment_head(d.line)..self.skip_after(self.end_of(d));
+        let around = defuns
+            .iter()
+            .filter(|d| extent(d).contains(&pos))
+            .max_by_key(|d| d.start);
+        let before = defuns
+            .iter()
+            .filter(|d| extent(d).end <= pos)
+            .max_by_key(|d| d.start);
+        around
+            .or(before)
+            .or(defuns.iter().min_by_key(|d| d.start))
+            .map(extent)
+    }
+
+    /// Where `mark-defun` puts the mark to take in one more defun after
+    /// `pos`: lisp's `end-of-defun` from there, which a tree-sitter mode's
+    /// own `C-M-e` isn't. It stays at `pos` when no defun starts after it.
+    pub fn end_of_next_defun(&self, pos: usize) -> usize {
+        if self.things().is_some() {
+            return self.lisp_end_of_defun(pos);
+        }
+        self.end_of_defun(pos, 1).unwrap_or(self.text.len())
+    }
+
     /// What `mark-defun` (`C-M-h`) marks: the defun around `pos`, from the
     /// comment lines right above it (and the blank lines above those) to
     /// the end of its last line. On a blank or comment line before a

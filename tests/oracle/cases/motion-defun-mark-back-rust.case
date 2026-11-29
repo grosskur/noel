@@ -1,0 +1,18 @@
+# M-- C-M-h marks this function as C-M-h does, and each C-M-h after
+# it takes in the function before, with the comment above it
+--- file a.rs
+fn add(a: i32, b: i32) -> i32 {
+    a + b
+}
+
+// about sub
+fn sub(a: i32, b: i32) -> i32 {
+    a - b
+}
+
+fn main() {
+    let v<point> = 1;
+}
+--- mode rust-ts-mode
+--- keys
+M-- C-M-h C-M-h C-M-h

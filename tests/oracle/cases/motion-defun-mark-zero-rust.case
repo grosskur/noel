@@ -1,0 +1,18 @@
+# C-u 0 C-M-h puts point at the next function and the mark at the end
+# of this one
+--- file a.rs
+fn add(a: i32, b: i32) -> i32 {
+    a<point> + b
+}
+
+// about sub
+fn sub(a: i32, b: i32) -> i32 {
+    a - b
+}
+
+fn main() {
+    let v = 1;
+}
+--- mode rust-ts-mode
+--- keys
+C-u 0 C-M-h

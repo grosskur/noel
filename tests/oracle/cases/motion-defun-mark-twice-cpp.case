@@ -1,0 +1,16 @@
+# C-M-h twice in a C++ method: the second finds no defun after the
+# first to take in (a class is none), and the mark stays
+--- file a.cc
+namespace n {
+  class A
+    {
+    public:
+      int add (int a, int b)
+      {
+        r<point>eturn a + b;
+      }
+    };
+}  // namespace n
+--- mode c++-ts-mode
+--- keys
+C-M-h C-M-h

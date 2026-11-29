@@ -1,0 +1,19 @@
+{
+  "buffer": "a.json",
+  "text": "{\n  \"name\": \"noel\",\n  \"items\": [1, 2, 3],\n  \"nested\": {\n    \"ok\": true\n  }\n}\n",
+  "point": 43,
+  "mark": 41,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.json",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.json": "{\n  \"name\": \"noel\",\n  \"items\": [1, 2, 3],\n  \"nested\": {\n    \"ok\": true\n  }\n}\n"
+  },
+  "minibuffer": null
+}

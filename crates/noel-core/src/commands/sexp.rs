@@ -462,30 +462,63 @@ pub fn end_of_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 }
 
 pub fn mark_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    let n = arg.count();
+    let mut n = arg.count();
+    // A negative argument marks defuns backward, and so does each
+    // `C-M-h` right after it (Emacs's `mark-defun-back`).
+    if ed.last_command == Some("mark-defun-back") {
+        n = -n;
+    }
+    if n < 0 {
+        ed.this_command = Some("mark-defun-back");
+    }
     let region =
         ed.get::<s::TransientMarkMode>() && ed.cur().region().is_some_and(|r| !r.is_empty());
-    if region && n >= 0 {
+    let pt = ed.point();
+    let to = if region && n >= 0 {
         // Extend the region to the end of the next defun.
-        let m = ed.cur().mark_pos().unwrap_or(ed.point());
+        let m = ed.cur().mark_pos().unwrap_or(pt);
         let mut p = m;
-        for _ in 0..n.max(1) {
-            p = ed.structure().end_of_defun(p, 1).unwrap_or(ed.cur().len());
+        for _ in 0..n {
+            p = ed.structure().end_of_next_defun(p);
         }
         ed.cur_mut().set_mark_pos(p);
+        pt
+    } else if region {
+        // Or back to the start of the defun before.
+        ed.structure().beginning_of_defun_comments(pt, -n)
+    } else if n > 0 {
+        let Some(r) = ed.structure().defun_range(pt) else {
+            return Ok(());
+        };
+        ed.push_mark(pt, false, false);
+        let mut end = r.end;
+        for _ in 1..n {
+            end = ed.structure().end_of_next_defun(end);
+        }
+        ed.push_mark(end, false, true);
+        ed.set_point(r.start);
         return Ok(());
-    }
-    let pt = ed.point();
-    let Some(r) = ed.structure().defun_range(pt) else {
-        return Ok(());
+    } else {
+        let Some(r) = ed.structure().defun_range_back(pt) else {
+            return Ok(());
+        };
+        ed.push_mark(pt, false, false);
+        let mut p = r.start;
+        if n != -1 {
+            p = ed.structure().defun_line(p, -n - 1);
+        }
+        ed.push_mark(r.end, false, true);
+        p
     };
-    ed.push_mark(pt, false, false);
-    let mut end = r.end;
-    for _ in 1..n.max(1) {
-        end = ed.structure().end_of_defun(end, 1).unwrap_or(end);
-    }
-    ed.push_mark(end, false, true);
-    ed.set_point(r.start);
+    // Point goes back over blanks and on to the next line, to take in
+    // the blank lines above a defun; with a region to extend, from
+    // wherever it is.
+    let t = &ed.cur().text;
+    let to = match t.chars_before(to).find(|&(_, c)| !c.is_whitespace()) {
+        Some((q, _)) => t.next_char_pos(t.eol(q)),
+        None => 0,
+    };
+    ed.set_point(to);
     Ok(())
 }
 

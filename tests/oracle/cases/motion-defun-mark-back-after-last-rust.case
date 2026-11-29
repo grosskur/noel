@@ -1,0 +1,14 @@
+# M-- C-M-h after the last function marks it, not what follows
+--- file a.rs
+fn add(a: i32, b: i32) -> i32 {
+    a + b
+}
+
+fn sub(a: i32, b: i32) -> i32 {
+    a - b
+}
+
+// the end<point>
+--- mode rust-ts-mode
+--- keys
+M-- C-M-h

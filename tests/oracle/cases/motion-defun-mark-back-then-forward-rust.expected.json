@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rs",
+  "text": "fn add(a: i32, b: i32) -> i32 {\n    a + b\n}\n\n// about sub\nfn sub(a: i32, b: i32) -> i32 {\n    a - b\n}\n\nfn main() {\n    let v = 1;\n}\n",
+  "point": 103,
+  "mark": 133,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.rs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rs": "fn add(a: i32, b: i32) -> i32 {\n    a + b\n}\n\n// about sub\nfn sub(a: i32, b: i32) -> i32 {\n    a - b\n}\n\nfn main() {\n    let v = 1;\n}\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,10 @@
+# C-u - 2 C-M-h in text goes back a defun more than there is
+--- file a.txt
+one
+
+(two <point>words)
+
+three
+--- mode text-mode
+--- keys
+C-u - 2 C-M-h

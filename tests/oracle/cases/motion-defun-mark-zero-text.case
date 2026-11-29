@@ -1,0 +1,11 @@
+# C-u 0 C-M-h in text puts point where the next defun would start,
+# at the end of the buffer
+--- file a.txt
+one
+
+(two <point>words)
+
+three
+--- mode text-mode
+--- keys
+C-u 0 C-M-h

@@ -1,0 +1,11 @@
+# M-- C-M-h C-M-h in text, where a parenthesis in column 0 starts a
+# defun: the second takes point back to the start of the buffer
+--- file a.txt
+one
+
+(two <point>words)
+
+three
+--- mode text-mode
+--- keys
+M-- C-M-h C-M-h

@@ -1,0 +1,17 @@
+# C-M-h marks forward again once another command has come between
+--- file a.rs
+fn add(a: i32, b: i32) -> i32 {
+    a + b
+}
+
+// about sub
+fn sub(a: i32, b: i32) -> i32 {
+    a - b
+}
+
+fn main() {
+    let v<point> = 1;
+}
+--- mode rust-ts-mode
+--- keys
+M-- C-M-h C-f C-M-h
