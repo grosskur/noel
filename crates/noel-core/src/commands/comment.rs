@@ -120,10 +120,10 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
     let lang = ed.cur().mode.lang()?;
     let info = lang.info();
     let start = info.comment_start?;
-    // c++-ts-mode's style, once C-c C-k has set it.
+    // c-ts-mode's style and c++-ts-mode's, once C-c C-k has set it.
     let (start, end) = match (lang, ed.cur().block_comments) {
-        (noel_syntax::Lang::Cpp, Some(true)) => ("/* ", " */"),
-        (noel_syntax::Lang::Cpp, Some(false)) => ("// ", ""),
+        (noel_syntax::Lang::C | noel_syntax::Lang::Cpp, Some(true)) => ("/* ", " */"),
+        (noel_syntax::Lang::C | noel_syntax::Lang::Cpp, Some(false)) => ("// ", ""),
         _ => (start, info.comment_end),
     };
     let first = start.trim_end().to_string();

@@ -1,0 +1,18 @@
+# C-c . linux in C: a label goes to column 0
+--- file a.c
+int
+f (int x)
+{
+if (x)
+{
+goto out;
+}
+{
+x++;
+}
+out:
+return x;
+}
+--- mode c-ts-mode
+--- keys
+C-c . l i n u x RET C-x h C-M-\

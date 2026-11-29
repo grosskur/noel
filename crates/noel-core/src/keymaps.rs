@@ -661,7 +661,8 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     for (k, c) in diff_keys {
         bind(km, diff_mode, &format!("M-{k}"), c);
     }
-    // c-ts-base-mode's keys, which c++-ts-mode's map inherits.
+    // c-ts-base-mode's keys, which c-ts-mode's map and c++-ts-mode's
+    // inherit.
     let c_base = km.create("c-ts-base-mode-map", Some(prog));
     for (k, c) in [
         ("C-c C-q", "c-ts-mode-indent-defun"),
@@ -671,6 +672,7 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     ] {
         bind(km, c_base, k, c);
     }
+    km.create("c-ts-mode-map", Some(c_base));
     km.create("c++-ts-mode-map", Some(c_base));
     // markdown-ts-mode's keys: its TAB cycles a heading's subtree there
     // and does nothing elsewhere; S-TAB is outline-minor-mode's.
@@ -791,6 +793,7 @@ pub fn mode_map(ed: &Editor, mode: Mode) -> Option<KeymapId> {
                 // nor is markdown-ts-mode, whose keys noel has only TAB of.
                 Yaml | Toml => return None,
                 Markdown => "markdown-ts-mode-map",
+                C => "c-ts-mode-map",
                 Cpp => "c++-ts-mode-map",
                 _ => "prog-mode-map",
             }

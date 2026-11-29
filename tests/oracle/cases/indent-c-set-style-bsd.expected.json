@@ -1,0 +1,19 @@
+{
+  "buffer": "a.c",
+  "text": "int\nf (int x)\n{\n  if (x)\n  {\n    goto out;\n  }\n  {\n    x++;\n  }\nout:\n  return x;\n}\n",
+  "point": 1,
+  "mark": 84,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.c",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.c": "int\nf (int x)\n{\nif (x)\n{\ngoto out;\n}\n{\nx++;\n}\nout:\nreturn x;\n}\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,14 @@
+# C-c C-q in C reindents the function around point, which stays on
+# its text, and nothing outside the function
+--- file a.c
+  int x;
+int
+f ()
+{
+int y = 1;
+      return <point>y;
+}
+  int z;
+--- mode c-ts-mode
+--- keys
+C-c C-q

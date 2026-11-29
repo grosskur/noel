@@ -19,7 +19,6 @@
 //! - cmake-ts-mode's reach for CMake (`cmake`): a rule table, and the
 //!   lines no rule of its reaches left alone.
 
-mod c;
 mod c_common;
 mod cmake;
 mod cpp;
@@ -155,7 +154,7 @@ pub fn indent_line_in_region(
             Lang::Rust => rules::indent(&cx, &rust::TABLE),
             Lang::JavaScript | Lang::TypeScript | Lang::Tsx => js::indent(&cx),
             Lang::Json => json::indent(&cx),
-            Lang::C => rules::indent(&cx, &c::TABLE),
+            Lang::C => cpp::indent(&cx),
             Lang::Cpp => cpp::indent(&cx),
             Lang::Java => rules::indent(&cx, &java::TABLE),
             Lang::Cmake => cmake::indent(&cx),

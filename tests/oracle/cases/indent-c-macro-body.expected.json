@@ -1,0 +1,19 @@
+{
+  "buffer": "a.c",
+  "text": "#define LONG_MACRO(x) \\\ndo { \\\nfoo (x); \\\n} while (0)\n\nint y;\n",
+  "point": 1,
+  "mark": 63,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.c",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.c": "#define LONG_MACRO(x) \\\n  do { \\\n    foo (x); \\\n  } while (0)\n\nint y;\n"
+  },
+  "minibuffer": null
+}

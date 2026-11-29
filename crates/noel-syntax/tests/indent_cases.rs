@@ -216,9 +216,10 @@ fn c_lines() {
     );
     col(Lang::C, "int\nf (void)\n{\n  foo (a,\n@", 7);
     col(Lang::C, "int\nf (void)\n{\n  x = 1;\n@#ifdef A\n}\n", 0);
-    // A header whose body is still to come, before and after typing the
-    // body's brace, which the parser pairs with the function's.
-    col(Lang::C, "int\nf (void)\n{\n  if (x)\n@\n}\n", 4);
+    // A header whose body is still to come: a blank line after it lines
+    // up with it, as in c-ts-mode, and the body's brace, which the
+    // parser pairs with the function's, goes a level in once typed.
+    col(Lang::C, "int\nf (void)\n{\n  if (x)\n@\n}\n", 2);
     col(Lang::C, "int\nf (void)\n{\n  if (x)\n@{\n}\n", 4);
 }
 

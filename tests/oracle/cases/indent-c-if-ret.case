@@ -1,0 +1,11 @@
+# RET after an if header in C: the new line lines up with the if, as
+# c-ts-mode has it while the body is still to come
+--- file a.c
+int
+f (void)
+{
+  if (x)<point>
+}
+--- mode c-ts-mode
+--- keys
+RET

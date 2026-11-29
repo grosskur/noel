@@ -1,0 +1,20 @@
+# c-ts-mode-indent-style set to linux: C-M-\ in C puts a label at
+# column 0
+--- file a.c
+int
+f (int x)
+{
+if (x)
+{
+goto out;
+}
+{
+x++;
+}
+out:
+return x;
+}
+--- mode c-ts-mode
+--- set c-ts-mode-indent-style linux
+--- keys
+C-x h C-M-\

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.c",
+  "text": "int a;\t\t\t\t// x\nint b;\t\t\t\t/* y */\nint c;\n",
+  "point": 30,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.c",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.c": "int a;\nint b;\nint c;\n"
+  },
+  "minibuffer": null
+}

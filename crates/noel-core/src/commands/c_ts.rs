@@ -74,12 +74,13 @@ pub fn set_style(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 
 /// `c-ts-mode-toggle-comment-style`: the other style, or with a prefix
 /// argument block comments if it is positive and line comments if it is
-/// negative. The mode line's `C++//` or `C++/*` says which is on.
+/// negative. The mode line's `C++//` or `C++/*` says which is on, and
+/// `C/*` or `C//` in C, which starts with block comments.
 pub fn toggle_comment_style(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    if ed.cur().mode.lang() != Some(Lang::Cpp) {
+    let Some(lang @ (Lang::C | Lang::Cpp)) = ed.cur().mode.lang() else {
         return Ok(());
-    }
-    let line = !ed.cur().block_comments.unwrap_or(false);
+    };
+    let line = !ed.cur().block_comments.unwrap_or(lang == Lang::C);
     let n = arg.count();
     if arg.is_none() || n == 0 || ((n < 0) != line) {
         ed.cur_mut().block_comments = Some(line);

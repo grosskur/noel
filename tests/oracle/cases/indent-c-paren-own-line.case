@@ -1,0 +1,21 @@
+# C-M-\ in C: a closing parenthesis on a line of its own lines up
+# with the arguments, and an enum is braced as a struct is
+--- file a.c
+enum color
+{
+RED,
+GREEN
+};
+
+int
+f (void)
+{
+x = foo (
+a,
+b
+);
+return x;
+}
+--- mode c-ts-mode
+--- keys
+C-x h C-M-\

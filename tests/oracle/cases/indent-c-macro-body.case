@@ -1,0 +1,12 @@
+# C-M-\ in C puts the lines of a macro body after its first at
+# column 0, as c-ts-mode does
+--- file a.c
+#define LONG_MACRO(x) \
+  do { \
+    foo (x); \
+  } while (0)
+
+int y;
+--- mode c-ts-mode
+--- keys
+C-x h C-M-\

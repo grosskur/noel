@@ -334,10 +334,12 @@ pub struct BufferMenu {
 }
 
 impl Buffer {
-    /// The mode's name in the mode line. c++-ts-mode's ends with the
-    /// comment style that is on, `C++//` or `C++/*`.
+    /// The mode's name in the mode line. c-ts-mode's and c++-ts-mode's
+    /// end with the comment style that is on: `C/*` or `C//`, `C++//`
+    /// or `C++/*`.
     pub fn mode_name(&self) -> &'static str {
         match (self.mode.lang(), self.block_comments) {
+            (Some(noel_syntax::Lang::C), Some(false)) => "C//",
             (Some(noel_syntax::Lang::Cpp), Some(true)) => "C++/*",
             _ => self.mode.name(),
         }

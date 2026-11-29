@@ -1,0 +1,8 @@
+# C-c C-k in C changes to // comments, and again back to /* */
+--- file a.c
+int a<point>;
+int b;
+int c;
+--- mode c-ts-mode
+--- keys
+C-c C-k M-; x C-c C-k C-n M-; y

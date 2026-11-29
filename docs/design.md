@@ -1129,7 +1129,7 @@ against tree-sitter 0.27 (§A).
 | Python | `*.py`, shebang | `tree-sitter-python` 0.25.0 | noel's own | Python-style cycling, 4 | none |
 | Markdown | `*.md`, `*.markdown`, `*.mdx` | `tree-sitter-md` 0.5.4, block and inline grammars | noel's own, after markdown-ts-mode (§15.4) | none | none |
 | TOML | `*.toml` | `tree-sitter-toml-ng` 0.7.0 | noel's own | generic, 2 | none |
-| C | `*.c`, `*.h` | `tree-sitter-c` 0.24.2 | noel's own | rules (GNU style), 2 | none |
+| C | `*.c`, `*.h` | `tree-sitter-c` 0.24.2 | noel's own | rules, as c-ts-mode, 2 | none |
 | C++ | `*.cc`, `*.hh`, `*.cpp`, `*.hpp`, `*.cxx`, `*.hxx`, `*.c++`, `*.h++`, `*.C`, `*.CC`, `*.H`, `*.HH`, `*.ii`, and a `*.h` that reads as C++ | `tree-sitter-cpp` 0.23.4 | noel's own | rules, as c++-ts-mode, 2 | none |
 | Java | `*.java` | `tree-sitter-java` 0.23.5 | noel's own | rules, as java-ts-mode, 4 | none |
 | CMake | `CMakeLists.txt`, `*.cmake` | `tree-sitter-cmake` 0.7.6 | noel's own | rules, as cmake-ts-mode, 2 | none |
@@ -1230,8 +1230,14 @@ Notes:
     `C-c .` (`c-ts-mode-set-style`) asks for the buffer's style,
     `C-c C-c` is `comment-region`, and `C-c C-k`
     (`c-ts-mode-toggle-comment-style`) changes between `//` and
-    `/* */` comments, the mode line's `C++//` becoming `C++/*`. C,
-    whose indentation is noel's own, has none of the four.
+    `/* */` comments, the mode line's `C++//` becoming `C++/*`.
+  - C is c-ts-mode's in the same ways: the rules, the styles and the
+    four keys are the two modes' both, and its mode line says `C/*`,
+    or `C//` after `C-c C-k`. Reindenting 101 files of C that parse
+    without errors (Envoy's tests in C, and some of Emacs's own
+    sources with their tabs expanded) the same three ways gives
+    c-ts-mode's output on each of 37,839 lines, in each of the four
+    styles.
   - In code that doesn't parse the two differ: the oracle's tree-sitter
     is 0.22, which recovers from an error into another tree than
     noel's, and noel goes by the brackets around a broken line (§15.5).
@@ -1613,7 +1619,10 @@ formatter-clean code, reindenting every line must change nothing.
   brackets are code and which are in strings or comments. Everything else
   is a symbol. Without a tree, fall back to scanning characters. This is
   how the syntax-table modes move, and the step the tree-sitter modes'
-  motion starts from (below).
+  motion starts from (below). One thing the scan takes from Emacs's,
+  which doesn't know where it starts: from a string's end, the closing
+  quote opens a string that ends at the next such quote in the buffer,
+  and going back from a string's start likewise.
 - **Defuns** (`C-M-a`, `C-M-e`, `C-M-h`): per-language node types (Go
   `function_declaration` and `method_declaration`, Rust `function_item` and
   `impl_item`, and so on).
@@ -1633,15 +1642,20 @@ formatter-clean code, reindenting every line must change nothing.
   - `C-M-a` and `C-M-e` move between defun nodes, nested ones included:
     without entering one, then to the start of the line if only blanks
     are before it, or to the next line if only blanks are after it.
-  - `C-M-h` is lisp.el's `mark-defun` over those motions.
+  - `C-M-h` is lisp.el's `mark-defun` over those motions: with a
+    region it takes in the next defun, by lisp's `end-of-defun`, which
+    a mode's own `C-M-e` isn't; a negative argument marks backward,
+    and so does each `C-M-h` after it.
   - `blink-matching-paren` searches the text before point alone, parsed
     on its own, as Emacs does when it narrows the buffer to it.
   - In Python, as python-ts-mode has it, `C-M-f` moves over sexp nodes,
     nearly every node, keywords and operators too, but scans characters
     in strings and comments; `C-M-n` and `C-M-u` go by those sexps, by the
     tree alone, and `C-M-d` into lists.
-  - `C-M-t` swaps the named nodes before and after point, falling back to
-    the character scan's sexps where there aren't any.
+  - `C-M-t` swaps the named nodes before and after point, which
+    treesit's search finds from the node at point, in a name or a
+    comment too, falling back to the character scan's sexps where
+    there aren't any.
   - `M-q` outside comments and strings reindents the innermost defun
     around point, or says "No defun detected at point".
   - Strings still come from the tree where the mode's syntax table
@@ -1674,14 +1688,28 @@ formatter-clean code, reindenting every line must change nothing.
   line's prefix (blanks and list or quotation marks, as adaptive fill
   finds them), and sentences that ended with two spaces or a line keep two
   spaces. In programming modes `M-q` is `prog-fill-reindent-defun`: in a
-  comment or string, or before a `#` comment on the line, it fills the
-  paragraph there; elsewhere it reindents the defun around or before
-  point. In C and Protobuf it is CC Mode's `c-fill-paragraph`, which only
-  fills comments and strings.
+  comment or string, or on a line whose first comment starter is in one
+  (a comment after code, or a starter that a string holds), it fills;
+  elsewhere it reindents the defun around or before point. A region
+  changes this only where point or the region's other end is in such
+  text: then the region is filled, each of its paragraphs by itself.
+  What filling does is the mode's: the modes that fill as C does (C,
+  C++, Java, Rust, JavaScript, TypeScript, Go) and YAML fill the
+  comment that the node at point is, and nothing in code or in a
+  string; Python fills a comment or a string in triple quotes with
+  point in it; a mode with no filling of its own (sh, CMake, TOML,
+  JSON) fills the comment on point's line, and otherwise the
+  paragraph as text, code and all, apart from the lines that start
+  with comments. In Protobuf it is CC Mode's `c-fill-paragraph`, which
+  only fills comments and strings.
   - A line comment's paragraph is the lines with the same marker (`//`,
     `///`, `#`, `--`) in the same column, up to a line with only the
     marker; its text is refilled behind the marker. A comment after code
-    continues in its column.
+    continues in its column. On a line with only the marker, the
+    paragraph is the one after it, or with none after it the one
+    before, which takes in the lines without text and so loses them;
+    filling drops the blanks that end a paragraph, so `// ` alone
+    becomes `//`.
   - A block comment keeps `/*`, its ` * ` lines and `*/`; a string keeps
     its quotes. A Python docstring's closing quotes go on a line of their
     own after a blank one (python-mode's `pep-257` style).

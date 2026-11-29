@@ -1,14 +1,14 @@
-/* A sample for the C indentation rules: GNU style, as Emacs 30.1's
-   c-mode indents it.  */
+/* A sample for the C indentation rules: GNU style, as the oracle
+   Emacs's c-ts-mode indents it.  */
 
 #include <stdio.h>
 #include <stdlib.h>
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #define LONG_MACRO(x)                           \
-  do {                                          \
-    foo (x);                                    \
-  } while (0)
+do {                                          \
+foo (x);                                    \
+} while (0)
 
 struct point
 {
@@ -17,11 +17,11 @@ struct point
 };
 
 enum color
-  {
-    RED,
-    GREEN = 2,
-    BLUE
-  };
+{
+  RED,
+  GREEN = 2,
+  BLUE
+};
 
 typedef struct
 {
@@ -116,7 +116,7 @@ more (int a, int b, int x, int i, int alpha, int beta)
   x = foo (
            a,
            b
-           );
+          );
   if (alpha
       && beta)
     gamma ();

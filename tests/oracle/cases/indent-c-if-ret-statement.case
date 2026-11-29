@@ -1,0 +1,11 @@
+# A statement typed on the line after an if header in C goes a level
+# in once its semicolon is typed
+--- file a.c
+int
+f (void)
+{
+  if (x)<point>
+}
+--- mode c-ts-mode
+--- keys
+RET x ;

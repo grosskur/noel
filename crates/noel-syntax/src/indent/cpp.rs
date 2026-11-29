@@ -1,6 +1,8 @@
-//! C++, as the oracle Emacs's c++-ts-mode indents it, in its GNU style
-//! unless `c-ts-mode-indent-style` names another: c-ts-mode's rules in
-//! its order, then c-ts-common's baseline rule.
+//! C and C++, as the oracle Emacs's c-ts-mode and c++-ts-mode indent
+//! them, in the GNU style unless `c-ts-mode-indent-style` names another:
+//! c-ts-mode's rules in its order, which the two modes share, then
+//! c-ts-common's baseline rule. The rules for what only C++ has match
+//! nothing in C.
 //! What is at the top level is at column 0, and what a namespace's or a
 //! class's braces hold a level in from the line they start on; a
 //! function's and a struct's braces line up with it, a class's are a

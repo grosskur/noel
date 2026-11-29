@@ -1,0 +1,19 @@
+{
+  "buffer": "a.c",
+  "text": "enum color\n{\n  RED,\n  GREEN\n};\n\nint\nf (void)\n{\n  x = foo (\n\t   a,\n\t   b\n\t  );\n  return x;\n}\n",
+  "point": 1,
+  "mark": 93,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.c",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.c": "enum color\n{\nRED,\nGREEN\n};\n\nint\nf (void)\n{\nx = foo (\na,\nb\n);\nreturn x;\n}\n"
+  },
+  "minibuffer": null
+}
