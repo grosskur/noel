@@ -1,0 +1,6 @@
+# M-q doesn't end a line after a period that one space follows: the
+# word with the period goes to the next line too
+--- file t.txt
+<point>These words are here so that the one to end the first line is abbr. and not it.
+--- keys
+M-q

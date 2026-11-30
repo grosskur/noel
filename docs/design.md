@@ -1925,7 +1925,10 @@ formatter-clean code, reindenting every line must change nothing.
   are separated by blank lines; lines after the first take the second
   line's prefix (blanks and list or quotation marks, as adaptive fill
   finds them), and sentences that ended with two spaces or a line keep two
-  spaces. In programming modes `M-q` is `prog-fill-reindent-defun`: in a
+  spaces. No line ends after a period that one space follows, which
+  would look like a sentence's end: the word with the period goes to the
+  next line too (`fill-nobreak-p`).
+  In programming modes `M-q` is `prog-fill-reindent-defun`: in a
   comment or string, or on a line whose first comment starter is in one
   (a comment after code, or a starter that a string holds), it fills;
   elsewhere it reindents the defun around or before point. A region

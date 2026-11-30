@@ -89,7 +89,10 @@ fn width(s: &str, col: usize, tw: usize) -> usize {
 
 /// Rejoins `words` into lines no wider than `fill` columns, the first
 /// starting with `first` and the others with `rest`, also returning each
-/// word's byte span in the result.
+/// word's byte span in the result. No line ends after a period that one
+/// space follows, which wouldn't end a sentence where it would look like
+/// it (`fill-nobreak-p`): the line is broken before the last word that
+/// may start one, or goes on past `fill` if it has none.
 fn fill_words_spans(
     words: &[Word],
     first: &str,
@@ -98,22 +101,37 @@ fn fill_words_spans(
     double_space: bool,
     tw: usize,
 ) -> (String, Vec<Range<usize>>) {
+    let sep = |before: &Word| match before.sentence_end && double_space {
+        true => "  ",
+        false => " ",
+    };
+    let may_end_line = |w: &Word| !(double_space && w.text.ends_with('.') && !w.sentence_end);
     let mut out = first.to_string();
-    let mut spans = Vec::with_capacity(words.len());
+    let mut spans: Vec<Range<usize>> = Vec::with_capacity(words.len());
     let mut col = width(first, 0, tw);
-    let mut prev: Option<&Word> = None;
-    for w in words {
-        let sep = match prev {
-            None => "",
-            Some(p) if p.sentence_end && double_space => "  ",
-            Some(_) => " ",
-        };
+    // The first word of the line being filled.
+    let mut line = 0;
+    let mut i = 0;
+    while i < words.len() {
+        let w = &words[i];
         let ww = width(w.text, 0, tw);
-        if prev.is_some() && col + sep.len() + ww > fill {
-            out.push('\n');
-            out.push_str(rest);
-            col = width(rest, 0, tw);
-        } else {
+        if i > line {
+            let sep = sep(&words[i - 1]);
+            let start = (line + 1..=i)
+                .rev()
+                .find(|&j| may_end_line(&words[j - 1]))
+                .filter(|_| col + sep.len() + ww > fill);
+            if let Some(j) = start {
+                // The words from `j` on go to the next line.
+                out.truncate(spans[j - 1].end);
+                spans.truncate(j);
+                out.push('\n');
+                out.push_str(rest);
+                col = width(rest, 0, tw);
+                line = j;
+                i = j;
+                continue;
+            }
             out.push_str(sep);
             col += sep.len();
         }
@@ -121,7 +139,7 @@ fn fill_words_spans(
         out.push_str(w.text);
         spans.push(w_start..out.len());
         col += ww;
-        prev = Some(w);
+        i += 1;
     }
     (out, spans)
 }
@@ -1082,8 +1100,15 @@ mod tests {
         assert_eq!(fill_text("a b c d", 3, true), "a b\nc d");
         assert_eq!(fill_text("One.  Two", 20, true), "One.  Two");
         assert_eq!(fill_text("One.\nTwo", 20, true), "One.  Two");
-        // One space after a period isn't a sentence end.
+        // One space after a period isn't a sentence end, so no line ends
+        // there: the word with the period goes to the next line too,
         assert_eq!(fill_text("e.g. this", 20, true), "e.g. this");
+        assert_eq!(fill_text("aa bb cc. dd", 9, true), "aa bb\ncc. dd");
+        // unless it is the line's first word. A sentence's end may end
+        // a line, and so may any period where one space ends a sentence.
+        assert_eq!(fill_text("aa. bb. cc", 6, true), "aa. bb. cc");
+        assert_eq!(fill_text("aa bb cc.  dd", 9, true), "aa bb cc.\ndd");
+        assert_eq!(fill_text("aa bb cc. dd", 9, false), "aa bb cc.\ndd");
         assert_eq!(fill_text("  x y", 4, true), "  x\n  y");
         // Later lines take the second line's prefix.
         assert_eq!(fill_text("  a b\nc d", 4, true), "  a\nb c\nd");

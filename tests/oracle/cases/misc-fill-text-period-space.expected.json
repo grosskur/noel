@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "These words are here so that the one to end the first line is\nabbr. and not it.\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "These words are here so that the one to end the first line is abbr. and not it.\n"
+  },
+  "minibuffer": null
+}
