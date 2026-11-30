@@ -684,16 +684,18 @@ fn fence_overrides(lang: crate::Lang, tree: &Tree, text: &Text, range: &Range<us
     let mut cursor = QueryCursor::new();
     cursor.set_byte_range(range.clone());
     let mut out: Vec<Span> = Vec::new();
-    let mut captures = cursor.captures(q, tree.root_node(), source);
-    while let Some((m, i)) = captures.next() {
-        let r = m.captures()[*i].node.byte_range();
-        let r = r.start.max(range.start)..r.end.min(range.end);
-        if !r.is_empty() {
-            out.push(Span {
-                range: r,
-                face,
-                under: Vec::new(),
-            });
+    for root in crate::highlight::query_roots(tree, range) {
+        let mut captures = cursor.captures(q, root, source);
+        while let Some((m, i)) = captures.next() {
+            let r = m.captures()[*i].node.byte_range();
+            let r = r.start.max(range.start)..r.end.min(range.end);
+            if !r.is_empty() {
+                out.push(Span {
+                    range: r,
+                    face,
+                    under: Vec::new(),
+                });
+            }
         }
     }
     // Sorted, with nested ones (an f-string in an interpolation) merged.

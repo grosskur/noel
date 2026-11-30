@@ -1514,6 +1514,15 @@ with `QueryCursor::set_byte_range`), reading text from the rope, and produce
 `(range, face)` spans. This takes about a millisecond for a screenful, so
 there is no cache in v1. Measure before adding one.
 
+The query runs from the root but in one case. At each node it visits,
+tree-sitter's cursor looks through the siblings after it for a named
+one, so a node with a long run of children that aren't named, a hundred
+thousand `{` that are an error to the parser, takes it time by the
+square of their number. Where a node on the way to the window's text
+has a thousand such children in a row, the query runs from each of its
+children there by itself, and a pattern that reaches from that node
+into its children finds nothing.
+
 Capture names map to faces through a theme table. A capture that isn't in
 the table falls back to its longest dotted prefix that is (`function.method.call` →
 `function.call` → `function`). A capture with no match at all gets no face.

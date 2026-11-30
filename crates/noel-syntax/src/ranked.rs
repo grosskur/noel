@@ -245,43 +245,45 @@ pub(crate) fn collect(
     };
     let mut cursor = QueryCursor::new();
     cursor.set_byte_range(range.clone());
-    let mut captures = cursor.captures(&q.query, tree.root_node(), source);
-    while let Some((m, i)) = captures.next() {
-        let c = m.captures()[*i];
-        let Some(rule) = rules[c.index as usize] else {
-            continue;
-        };
-        let mut push = |node: Range<usize>| {
-            out.push(Application {
-                rank: rule.rank,
-                order: (node.start, std::cmp::Reverse(node.end), m.pattern_index),
-                range: narrow(text, node, rule.narrow),
-                face: rule.face,
-                whole: rule.narrow == Narrow::Unfaced,
-            })
-        };
-        if rule.narrow == Narrow::Declarator {
-            if let Some((name, face)) = declared(c.node, rule.face) {
-                let node = name.byte_range();
+    for root in crate::highlight::query_roots(tree, range) {
+        let mut captures = cursor.captures(&q.query, root, source);
+        while let Some((m, i)) = captures.next() {
+            let c = m.captures()[*i];
+            let Some(rule) = rules[c.index as usize] else {
+                continue;
+            };
+            let mut push = |node: Range<usize>| {
                 out.push(Application {
                     rank: rule.rank,
                     order: (node.start, std::cmp::Reverse(node.end), m.pattern_index),
-                    range: node,
-                    face,
-                    whole: false,
-                });
-            }
-        } else if rule.narrow == Narrow::Identifiers {
-            let mut stack = vec![c.node];
-            while let Some(n) = stack.pop() {
-                if n.kind() == "identifier" {
-                    push(n.byte_range());
+                    range: narrow(text, node, rule.narrow),
+                    face: rule.face,
+                    whole: rule.narrow == Narrow::Unfaced,
+                })
+            };
+            if rule.narrow == Narrow::Declarator {
+                if let Some((name, face)) = declared(c.node, rule.face) {
+                    let node = name.byte_range();
+                    out.push(Application {
+                        rank: rule.rank,
+                        order: (node.start, std::cmp::Reverse(node.end), m.pattern_index),
+                        range: node,
+                        face,
+                        whole: false,
+                    });
                 }
-                let mut w = n.walk();
-                stack.extend(n.children(&mut w));
+            } else if rule.narrow == Narrow::Identifiers {
+                let mut stack = vec![c.node];
+                while let Some(n) = stack.pop() {
+                    if n.kind() == "identifier" {
+                        push(n.byte_range());
+                    }
+                    let mut w = n.walk();
+                    stack.extend(n.children(&mut w));
+                }
+            } else {
+                push(c.node.byte_range());
             }
-        } else {
-            push(c.node.byte_range());
         }
     }
 }

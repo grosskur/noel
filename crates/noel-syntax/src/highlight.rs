@@ -10,6 +10,73 @@ use tree_sitter::{Node, QueryCursor, Tree};
 use crate::parse::SyntaxState;
 use crate::queries::{HighlightQuery, highlight_query};
 
+/// A node with as many children as this is looked over for a run of
+/// [`RUN`] that aren't named.
+const WIDE: u32 = 4096;
+const RUN: usize = 1024;
+
+/// The nodes to run a highlight query from for the text in `range`: the
+/// root, in all but one case. At each node it visits, tree-sitter's query
+/// cursor looks through the siblings after it for a named one, so a node
+/// with a long run of children that aren't named, a hundred thousand `{`
+/// that the parser could make nothing of, takes it time by the square of
+/// their number, and drawing a screen minutes. For a node like that on
+/// the way to `range`, the query is run from each of its children there
+/// instead, which have no siblings to the cursor. A pattern that reaches
+/// from such a node into its children finds nothing then, where there was
+/// little to find.
+pub(crate) fn query_roots<'t>(tree: &'t Tree, range: &Range<usize>) -> Vec<Node<'t>> {
+    let mut roots = Vec::new();
+    // The nodes still to look at, the next one last.
+    let mut pending = vec![tree.root_node()];
+    while let Some(node) = pending.pop() {
+        if node.child_count() < WIDE || !long_unnamed_run(node) {
+            roots.push(node);
+            continue;
+        }
+        let at = pending.len();
+        let mut c = node.walk();
+        if c.goto_first_child_for_byte(range.start).is_some() {
+            loop {
+                let child = c.node();
+                if child.start_byte() >= range.end {
+                    break;
+                }
+                if child.end_byte() > range.start {
+                    pending.push(child);
+                }
+                if !c.goto_next_sibling() {
+                    break;
+                }
+            }
+        }
+        pending[at..].reverse();
+    }
+    roots
+}
+
+/// Whether [`RUN`] of `node`'s children in a row aren't named.
+fn long_unnamed_run(node: Node) -> bool {
+    let mut c = node.walk();
+    if !c.goto_first_child() {
+        return false;
+    }
+    let mut run = 0;
+    loop {
+        if c.node().is_named() {
+            run = 0;
+        } else {
+            run += 1;
+            if run >= RUN {
+                return true;
+            }
+        }
+        if !c.goto_next_sibling() {
+            return false;
+        }
+    }
+}
+
 /// Bytes of the text shown in a face.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Span {
@@ -145,27 +212,28 @@ pub fn highlight_with(
     };
     let mut cursor = QueryCursor::new();
     cursor.set_byte_range(range.clone());
-    let mut captures = cursor.captures(&q.query, tree.root_node(), source);
     let mut hits = Vec::new();
-    while let Some((m, i)) = captures.next() {
-        let c = m.captures()[*i];
-        if q.hidden[c.index as usize] {
-            continue;
+    for root in query_roots(tree, &range) {
+        let mut captures = cursor.captures(&q.query, root, source);
+        while let Some((m, i)) = captures.next() {
+            let c = m.captures()[*i];
+            if q.hidden[c.index as usize] {
+                continue;
+            }
+            let (start, end) = (c.node.start_byte(), c.node.end_byte());
+            if start >= end || end <= range.start || start >= range.end {
+                continue;
+            }
+            hits.push(Hit {
+                node: c.node,
+                start,
+                end,
+                pattern: m.pattern_index,
+                position: *i,
+                face: q.faces[c.index as usize],
+            });
         }
-        let (start, end) = (c.node.start_byte(), c.node.end_byte());
-        if start >= end || end <= range.start || start >= range.end {
-            continue;
-        }
-        hits.push(Hit {
-            node: c.node,
-            start,
-            end,
-            pattern: m.pattern_index,
-            position: *i,
-            face: q.faces[c.index as usize],
-        });
     }
-    drop(captures);
 
     // Outer nodes first, and each node's captures together, in pattern
     // order.

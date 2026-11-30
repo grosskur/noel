@@ -411,3 +411,34 @@ fn a_comment_starting_with_wide_text_is_highlighted() {
     let faces = noel_faces(Lang::JavaScript, "//é\nlet x = 1;\n");
     assert!(faces[..3].iter().all(Option::is_some), "{faces:?}");
 }
+
+/// A screen of a hundred thousand brackets in a row is highlighted in
+/// time. The parser makes an error of them with each for a child, where
+/// tree-sitter's query cursor takes time by the square of their number,
+/// so the query is run from each child on the screen by itself. The
+/// random keys of `just fuzz` type such text, with a number before `{`.
+#[test]
+fn a_very_deep_tree_is_highlighted_in_time() {
+    for (lang, head, bracket) in [
+        (Lang::Go, "package main\n\nfunc main() {\n\tx := 1\n", "{"),
+        (Lang::Cmake, "project(p)\nset(S a.c)\nf", "("),
+        (Lang::CSharp, "class A\n{\n    int x = 1;\n", "{"),
+    ] {
+        let src = format!("{head}{}\n", bracket.repeat(100_000));
+        let text = Text::from_str(&src);
+        let mut state = SyntaxState::new(lang);
+        state.update(&text, Duration::from_secs(60));
+        assert!(state.is_current(), "{lang:?}");
+        let started = std::time::Instant::now();
+        // What a window shows: the first lines, and the brackets' end.
+        let top = highlight(&state, &text, 0..head.len() + 2000);
+        highlight(&state, &text, text.len() - 2000..text.len());
+        assert!(
+            started.elapsed() < Duration::from_secs(5),
+            "{lang:?}: {:?}",
+            started.elapsed()
+        );
+        // The code before the brackets has its faces all the same.
+        assert!(top.iter().any(|s| s.range.end <= head.len()), "{lang:?}");
+    }
+}
