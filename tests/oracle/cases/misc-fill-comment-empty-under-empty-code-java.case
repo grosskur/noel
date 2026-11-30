@@ -1,0 +1,10 @@
+# M-q on a comment line without text, under code that a comment
+# without text ends, loses the line and leaves the code's as it is.
+--- file A.java
+class A {
+    int x;   //
+             //<point>
+}
+--- mode java-ts-mode
+--- keys
+M-q

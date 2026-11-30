@@ -1,0 +1,10 @@
+# M-q on the line of code joins the comment's line below to its
+# comment, whatever column that one starts in.
+--- file A.java
+class A {
+    int x;   // some<point> text
+    // more text
+}
+--- mode java-ts-mode
+--- keys
+M-q

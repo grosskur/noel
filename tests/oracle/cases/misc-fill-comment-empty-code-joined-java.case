@@ -1,0 +1,11 @@
+# M-q joins the text of a comment's line to the comment without text
+# that ends the line of code above it, a blank after the marker, and
+# point stays after the marker.
+--- file A.java
+class A {
+    int x;   //<point>
+             // more text
+}
+--- mode java-ts-mode
+--- keys
+M-q

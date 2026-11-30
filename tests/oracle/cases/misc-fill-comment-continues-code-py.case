@@ -1,0 +1,8 @@
+# M-q on a line that continues the comment a Python statement ends
+# fills the two together.
+--- file a.py
+x = 1   # some text
+        # more<point> text
+--- mode python-ts-mode
+--- keys
+M-q

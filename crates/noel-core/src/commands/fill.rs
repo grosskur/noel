@@ -232,7 +232,10 @@ fn refill(ed: &mut Editor, p: Paragraph) -> CmdResult {
     // whether point sits immediately after a word (before whitespace or
     // end of line), in which case it stays attached to that word's end
     // rather than jumping across the space to the next word.
-    let before = (pt >= p.texts[0].start && pt <= p.range.end).then(|| {
+    // Point at the start of a first line without text stays there, with
+    // whatever is joined to that line after it.
+    let at_empty_start = pt == p.texts[0].start && p.texts[0].is_empty();
+    let before = (pt >= p.texts[0].start && pt <= p.range.end && !at_empty_start).then(|| {
         let count = p
             .texts
             .iter()
@@ -740,10 +743,11 @@ fn marker_at(t: &Text, pos: usize) -> String {
         .collect()
 }
 
-/// The paragraph of the line comment `r` that point's line is in: the
-/// comment lines around it with the same marker in the same column, up to
-/// one with nothing after its marker. A comment after code continues only
-/// on the comment lines below it.
+/// The paragraph of the line comment `r` that point's line is in, as
+/// `fill-comment-paragraph` finds it: the lines around it that hold
+/// only a comment with the same marker, in whatever column, up to one
+/// with nothing after its marker, and the line of code above them that
+/// such a comment ends, which the paragraph starts on.
 fn line_comment(
     st: &noel_syntax::Structure,
     r: &Range<usize>,
@@ -755,13 +759,13 @@ fn line_comment(
     let col = column(r.start);
     let line = t.line_of(r.start);
     let code_before = skip_blanks(t, t.bol(r.start)) < r.start;
-    // A line of the comment: where its marker starts and where its text
-    // does, which is the line's end when it has none.
+    // A line with only the comment: where its marker starts and where
+    // its text does, which is the line's end when it has none.
     let comment_line = |l: usize| -> Option<(usize, usize)> {
         let bol = t.line_start(l);
         let eol = t.line_end(l);
         let m = skip_blanks(t, bol);
-        if marker_at(t, m) != marker || column(m) != col {
+        if marker_at(t, m) != marker {
             return None;
         }
         if st.comment_between(m, eol).is_none_or(|c| c.start != m) {
@@ -769,22 +773,57 @@ fn line_comment(
         }
         Some((m, skip_blanks(t, m + marker.len())))
     };
-    // One with text, and one without, which separates paragraphs.
-    let member = |l: usize| comment_line(l).filter(|&(_, ts)| ts < t.line_end(l));
-    let empty = |l: usize| comment_line(l).is_some_and(|(_, ts)| ts >= t.line_end(l));
+    // A line of code that the comment ends: the same of it, but that
+    // a comment with no text ends at its marker, the blanks after it
+    // being the paragraph's last, which filling drops.
+    let code_line = |l: usize| -> Option<(usize, usize)> {
+        let bol = t.line_start(l);
+        let eol = t.line_end(l);
+        let m = st.comment_between(bol, eol)?.start;
+        let after = m + marker.len();
+        let ts = skip_blanks(t, after);
+        (skip_blanks(t, bol) < m && marker_at(t, m) == marker)
+            .then_some((m, if ts < eol { ts } else { after }))
+    };
+    // The line of code the comment starts on, if it does: point's, or
+    // the one above the comment's own lines.
+    let code_top = if code_before {
+        Some(line)
+    } else {
+        let mut first = line;
+        while first > 0 && comment_line(first - 1).is_some() {
+            first -= 1;
+        }
+        (first > 0 && code_line(first - 1).is_some()).then(|| first - 1)
+    };
+    let top = code_top.unwrap_or(0);
+    // A line with text, and one without, which separates paragraphs.
+    // The line of code is never one without: its code is text to
+    // Emacs's paragraphs.
+    let member = |l: usize| {
+        if Some(l) == code_top {
+            code_line(l)
+        } else {
+            comment_line(l).filter(|&(_, ts)| ts < t.line_end(l))
+        }
+    };
+    let empty = |l: usize| {
+        Some(l) != code_top && comment_line(l).is_some_and(|(_, ts)| ts >= t.line_end(l))
+    };
     let eol = t.line_end(line);
-    let mut ts = skip_blanks(t, r.start + marker.len());
+    let mut ts = match code_top {
+        Some(l) if l == line => code_line(l)?.1,
+        _ => skip_blanks(t, r.start + marker.len()),
+    };
     let (mut line, mut start) = (line, r.start);
-    if ts >= eol {
+    if ts >= eol && !code_before {
         // On a line without text, the paragraph is the one after it,
         // as `forward-paragraph` finds it.
         let mut next = line + 1;
-        while !code_before && next < t.line_count() && empty(next) {
+        while next < t.line_count() && empty(next) {
             next += 1;
         }
-        let after = (!code_before && next < t.line_count())
-            .then(|| member(next))
-            .flatten();
+        let after = (next < t.line_count()).then(|| member(next)).flatten();
         match after {
             Some((m, text)) => (line, start, ts) = (next, m, text),
             // With none after it, the one before, which takes in the
@@ -792,27 +831,27 @@ fn line_comment(
             // alone, of which the first one's marker is left.
             None => {
                 let end = t.line_end(next - 1);
-                let mut top = line;
-                while !code_before && top > 0 && empty(top - 1) {
-                    top -= 1;
+                let mut blank = line;
+                while blank > top && empty(blank - 1) {
+                    blank -= 1;
                 }
-                let mut first = top;
-                while !code_before && first > 0 && member(first - 1).is_some() {
+                let mut first = blank;
+                while first > top && member(first - 1).is_some() {
                     first -= 1;
                 }
-                let after_marker = match comment_line(top) {
+                let after_marker = match comment_line(blank) {
                     Some((m, _)) => m + marker.len(),
                     None => r.start + marker.len(),
                 };
-                let texts: Vec<Range<usize>> = if first < top {
-                    (first..top)
+                let texts: Vec<Range<usize>> = if first < blank {
+                    (first..blank)
                         .map(|l| member(l).unwrap().1)
                         .map(|s| s..trim_end(t, s, t.line_end(t.line_of(s))))
                         .collect()
                 } else {
                     std::iter::once(after_marker..after_marker).collect()
                 };
-                let rest_prefix = if top - first > 1 {
+                let rest_prefix = if blank - first > 1 {
                     t.slice_string(t.line_start(first + 1)..texts[1].start)
                 } else {
                     format!("{}{marker} ", indent(col))
@@ -829,10 +868,8 @@ fn line_comment(
         }
     }
     let mut first = line;
-    if !code_before {
-        while first > 0 && member(first - 1).is_some() {
-            first -= 1;
-        }
+    while first > top && member(first - 1).is_some() {
+        first -= 1;
     }
     let mut last = line;
     while last + 1 < t.line_count() && member(last + 1).is_some() {
@@ -842,7 +879,12 @@ fn line_comment(
     let texts: Vec<Range<usize>> = (first..=last)
         .map(|l| text_start(l)..trim_end(t, text_start(l), t.line_end(l)))
         .collect();
-    let first_prefix = t.slice_string(t.line_start(first)..text_start(first));
+    let mut first_prefix = t.slice_string(t.line_start(first)..text_start(first));
+    // A comment with no text after code is joined to the text below it
+    // with a blank, as any two lines are.
+    if texts[0].is_empty() && texts.len() > 1 {
+        first_prefix.push(' ');
+    }
     let rest_prefix = if last > first {
         t.slice_string(t.line_start(first + 1)..text_start(first + 1))
     } else {

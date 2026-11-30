@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "x=1   # some text more text that goes on and on and on and on and on\n      # and on and on and on\ny=2\n",
+  "point": 23,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "x=1   # some text\n      # more text that goes on and on and on and on and on and on and on and on\ny=2\n"
+  },
+  "minibuffer": null
+}

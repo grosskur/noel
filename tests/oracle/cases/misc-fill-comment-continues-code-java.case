@@ -1,0 +1,12 @@
+# M-q on a line that continues the comment a line of code ends fills
+# the two together: fill-comment-paragraph takes in the line of code
+# above the comment's own lines, and breaks after the code's comment
+# with the prefix of the line below.
+--- file A.java
+class A {
+    int x;   // some text
+             // more text that goes on and on and on and on<point> and on and on
+}
+--- mode java-ts-mode
+--- keys
+M-q

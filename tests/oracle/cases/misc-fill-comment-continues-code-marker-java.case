@@ -1,0 +1,10 @@
+# A // line under code that a /// comment ends is a comment of its
+# own: M-q fills it alone.
+--- file A.java
+class A {
+    int x;   /// some text
+             // more<point> text
+}
+--- mode java-ts-mode
+--- keys
+M-q

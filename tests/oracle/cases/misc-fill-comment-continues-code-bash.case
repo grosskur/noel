@@ -1,0 +1,9 @@
+# M-q on a line that continues the comment a shell command ends fills
+# the two together.
+--- file a.sh
+x=1   # some text
+      # more<point> text that goes on and on and on and on and on and on and on and on
+y=2
+--- mode bash-ts-mode
+--- keys
+M-q

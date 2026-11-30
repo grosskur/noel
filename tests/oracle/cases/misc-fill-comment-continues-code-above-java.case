@@ -1,0 +1,13 @@
+# The paragraph of a comment that continues one after code starts at
+# that line of code: a comment on the line above it is another's, and
+# a comment on the line below the last is this one's.
+--- file A.java
+class A {
+    // zero
+    int x;   // some<point> text
+             // more text
+    // last
+}
+--- mode java-ts-mode
+--- keys
+M-q

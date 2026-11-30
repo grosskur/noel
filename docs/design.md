@@ -1848,14 +1848,17 @@ formatter-clean code, reindenting every line must change nothing.
   paragraph as text, code and all, apart from the lines that start
   with comments. In Protobuf it is CC Mode's `c-fill-paragraph`, which
   only fills comments and strings.
-  - A line comment's paragraph is the lines with the same marker (`//`,
-    `///`, `#`, `--`) in the same column, up to a line with only the
-    marker; its text is refilled behind the marker. The marker is the
+  - A line comment's paragraph is the lines that hold only a comment
+    with the same marker (`//`, `///`, `#`, `--`), in whatever column,
+    up to a line with only the marker, and the line of code above
+    them that such a comment ends; its text is refilled behind the
+    marker. The marker is the
     starter's character as often as it is repeated, so `---@param`
     continues a paragraph of `---` lines, and `//!` one of `//`. In a
     region, a line's prefix is taken off however its blanks are
     written, a marker alone on its line too. A comment after code
-    continues in its column. On a line with only the marker, the
+    continues with the prefix of the line below it, or with none in
+    its column. On a line with only the marker, the
     paragraph is the one after it, or with none after it the one
     before, which takes in the lines without text and so loses them;
     filling drops the blanks that end a paragraph, so `// ` alone

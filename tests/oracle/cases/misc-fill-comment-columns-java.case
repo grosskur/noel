@@ -1,0 +1,11 @@
+# M-q fills the lines of a comment together though they start in
+# different columns.
+--- file A.java
+class A {
+    // one
+      // two<point>
+    int x;
+}
+--- mode java-ts-mode
+--- keys
+M-q

@@ -1,0 +1,9 @@
+# M-; M-j M-q after code: the comment and the line M-j continued it on
+# have no text, and filling loses the second.
+--- file A.java
+class A<point>
+{
+}
+--- mode java-ts-mode
+--- keys
+M-; M-j M-q
