@@ -1,0 +1,8 @@
+# TAB on a comment outside every statement in Lua leaves it where it is
+# and moves point to it
+--- file a.lua
+<point>     -- c
+x = 1
+--- mode lua-ts-mode
+--- keys
+TAB x

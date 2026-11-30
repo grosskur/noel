@@ -1,0 +1,12 @@
+# C-M-n in Lua goes over a loop to its end, and C-M-p back to its while
+--- file a.lua
+x = 1
+<point>while a do
+  if b then
+    f(1, { 2 })
+  end
+end
+y = 2
+--- mode lua-ts-mode
+--- keys
+C-M-n C-SPC C-M-p

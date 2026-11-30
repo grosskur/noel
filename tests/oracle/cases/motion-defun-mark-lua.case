@@ -1,0 +1,15 @@
+# C-M-h in Lua marks the function around point with the comment above it
+# and the blank line before that
+--- file a.lua
+local function f()
+  return 1
+end
+
+-- about g
+function M.g(a)
+  return <point>a
+end
+x = 1
+--- mode lua-ts-mode
+--- keys
+C-M-h

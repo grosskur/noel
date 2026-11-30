@@ -82,11 +82,26 @@ pub fn sparse<'t>(node: Node<'t>, types: &[&str], depth: usize) -> Vec<Sparse<'t
 }
 
 fn entry(s: &Structure, set: &Setting, t: &Sparse) -> Vec<Entry> {
-    let inner: Vec<Entry> = t.children.iter().flat_map(|c| entry(s, set, c)).collect();
-    if !(set.keep)(t.node) {
+    entry_of(s, t, &|n| (set.keep)(n), set.name)
+}
+
+/// The entries for `t` and what is under it, keeping the nodes `keep`
+/// says and naming them with `name`.
+fn entry_of(
+    s: &Structure,
+    t: &Sparse,
+    keep: &dyn Fn(Node) -> bool,
+    name: fn(&Structure, Node) -> Option<String>,
+) -> Vec<Entry> {
+    let inner: Vec<Entry> = t
+        .children
+        .iter()
+        .flat_map(|c| entry_of(s, c, keep, name))
+        .collect();
+    if !keep(t.node) {
         return inner;
     }
-    let name = (set.name)(s, t.node).unwrap_or_else(|| "Anonymous".to_string());
+    let name = name(s, t.node).unwrap_or_else(|| "Anonymous".to_string());
     let pos = t.node.start_byte();
     if inner.is_empty() {
         return vec![Entry::Item(name, pos)];
@@ -345,6 +360,92 @@ fn cmake_name(s: &Structure, node: Node) -> Option<String> {
         .and_then(|args| args.named_child(0))
         .filter(|arg| arg.kind() == "argument");
     Some(name.map_or_else(String::new, |n| s.text.slice_string(n.byte_range())))
+}
+
+/// Lua, as lua-ts-mode indexes it: in `Requires`, each call of
+/// `require`; in `Variables`, each `local` declaration, by its first
+/// name; and at the top, the functions that have a name, a table's
+/// fields that are functions among them.
+pub fn lua(s: &Structure) -> Vec<Entry> {
+    let Some(tree) = s.tree else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    let requires: Vec<Entry> = sparse(tree.root_node(), &["function_call"], DEPTH)
+        .iter()
+        .flat_map(|t| entry_of(s, t, &|n| lua_require(s, n), lua_require_name))
+        .collect();
+    if !requires.is_empty() {
+        out.push(Entry::Menu("Requires".to_string(), requires));
+    }
+    out.extend(index(s, LUA));
+    out
+}
+
+const LUA: &[Setting] = &[
+    Setting {
+        title: Some("Variables"),
+        types: &["variable_declaration"],
+        keep: always,
+        name: lua_name,
+    },
+    Setting {
+        title: None,
+        types: &["field", "function_declaration"],
+        keep: |n| match n.kind() {
+            "function_declaration" => true,
+            _ => lua_function_field(n) && n.child_by_field_name("name").is_some(),
+        },
+        name: lua_name,
+    },
+];
+
+/// Whether a table's field holds a function.
+fn lua_function_field(n: Node) -> bool {
+    n.child_by_field_name("value")
+        .is_some_and(|v| v.kind() == "function_definition")
+}
+
+/// A call whose callee is `require` by name.
+fn lua_require(s: &Structure, n: Node) -> bool {
+    field(s, n, "name").is_some_and(|name| name == "require")
+}
+
+/// What a `require` is listed as: the first name it is assigned to, if
+/// it is among an assignment's values, else the text of the first
+/// string in it. One that is returned, or that names no string, has no
+/// name.
+fn lua_require_name(s: &Structure, n: Node) -> Option<String> {
+    let parent = n.parent()?;
+    if parent.kind() == "expression_list" {
+        return field(s, parent.parent()?, "name");
+    }
+    fn string_content(n: Node) -> Option<Node> {
+        if n.kind() == "string_content" {
+            return Some(n);
+        }
+        let mut c = n.walk();
+        n.named_children(&mut c).find_map(string_content)
+    }
+    let content = string_content(n)?;
+    Some(s.text.slice_string(content.byte_range()))
+}
+
+/// lua-ts-mode's name for a definition: a function's name as written
+/// (`M.f`, `M:method`), a declaration's first variable, and the name of
+/// a table's field that holds a function.
+fn lua_name(s: &Structure, n: Node) -> Option<String> {
+    match n.kind() {
+        "variable_declaration" => field(s, n, "name").or_else(|| {
+            let mut c = n.walk();
+            let assignment = n
+                .named_children(&mut c)
+                .find(|a| a.kind() == "assignment_statement")?;
+            field(s, assignment, "name")
+        }),
+        "field" if !lua_function_field(n) => None,
+        _ => field(s, n, "name"),
+    }
 }
 
 /// Zig, which no Emacs mode indexes, after rust-ts-mode's index: the

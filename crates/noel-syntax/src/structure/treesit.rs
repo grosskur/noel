@@ -578,6 +578,61 @@ const CMAKE: Things = Things {
     text: None,
 };
 
+/// lua-ts-mode's functions and loops, which are lists, sentences and
+/// (the functions) defuns.
+const LUA_FUNCTIONS: &[&str] = &["function_declaration", "function_definition"];
+const LUA_LOOPS: &[&str] = &[
+    "do_statement",
+    "for_statement",
+    "repeat_statement",
+    "while_statement",
+];
+
+/// lua-ts-mode's things. Its lists are what `function`, a loop's
+/// keyword or `if` opens and `end` closes, as well as what brackets
+/// enclose; a call's argument that is a string or a table by itself is
+/// one too. Its regexps aren't anchored, so an `elseif` is a sentence
+/// as an `if` is, and a string's text is text as the string is.
+const LUA: Things = Things {
+    list: |n| {
+        kind_in(n, LUA_FUNCTIONS)
+            || kind_in(n, LUA_LOOPS)
+            || kind_in(
+                n,
+                &[
+                    "arguments",
+                    "parameters",
+                    "table_constructor",
+                    "parenthesized_expression",
+                    "if_statement",
+                ],
+            )
+    },
+    sexp_default: never,
+    sexp_lists: true,
+    defun_semicolon: false,
+    defuns_only: false,
+    sexp: None,
+    defun: |n| kind_in(n, LUA_FUNCTIONS),
+    sentence: Some(|n| {
+        kind_in(n, LUA_FUNCTIONS)
+            || kind_in(n, LUA_LOOPS)
+            || n.kind() == "comment"
+            || kind_has(
+                n,
+                &[
+                    "assignment_statement",
+                    "field",
+                    "function_call",
+                    "if_statement",
+                    "return_statement",
+                    "variable_declaration",
+                ],
+            )
+    }),
+    text: Some(|n| n.kind() == "comment" || n.kind().contains("string")),
+};
+
 /// Zig's defuns: functions and tests, and the declarations of
 /// containers, `const T = struct { ... };`.
 fn zig_defun(n: Node) -> bool {
@@ -644,6 +699,7 @@ pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
         Lang::Python => Some(&PYTHON),
         Lang::Zig => Some(&ZIG),
         Lang::Cmake => Some(&CMAKE),
+        Lang::Lua => Some(&LUA),
         _ => None,
     }
 }
@@ -1170,11 +1226,10 @@ impl<'a> Structure<'a> {
             } else {
                 self.down_list_default(p, n.signum())
             };
-            let sibling = if forward {
-                self.thing_next(root, p, pred)
-            } else {
-                self.thing_prev(root, p, pred)
-            };
+            // The list next to point as treesit's own search finds it,
+            // which from inside a list's keyword (`wh|ile`) is one
+            // outside that list.
+            let sibling = sibling_thing(root, p, pred, !forward);
             let child = sibling.and_then(|s| {
                 if forward {
                     s.child(0)
@@ -1218,7 +1273,7 @@ impl<'a> Structure<'a> {
             let (first, last) = (list.child(0)?, list.child(list.child_count() - 1)?);
             // Its ends are tokens, as brackets are, not the key and value
             // of a YAML pair.
-            if first.is_named() || last.is_named() {
+            if self.lang == Some(Lang::Yaml) && (first.is_named() || last.is_named()) {
                 return None;
             }
             let (first, last) = (first.byte_range(), last.byte_range());
@@ -1414,8 +1469,8 @@ impl<'a> Structure<'a> {
 
     /// Lisp's `end-of-defun` with no argument, over the tree-sitter
     /// motions: the end of the defun that the line's end is in, or else
-    /// of the next one, and `pos` itself when there is no next one to
-    /// start from.
+    /// of the next one. With no next one to start from it stays at
+    /// `pos`, but for the blanks after it, which it skips all the same.
     pub(super) fn lisp_end_of_defun(&self, pos: usize) -> usize {
         let eol = self.text.eol(pos);
         let beg = self.ts_defun_raw(eol, 1, false).unwrap_or(eol);
@@ -1425,7 +1480,7 @@ impl<'a> Structure<'a> {
             return p;
         }
         let Some(next) = self.ts_defun_raw(pos, -1, false) else {
-            return pos;
+            return self.skip_after(pos);
         };
         let end = self.ts_defun_raw(next, 1, true).unwrap_or(next);
         self.skip_after(end)

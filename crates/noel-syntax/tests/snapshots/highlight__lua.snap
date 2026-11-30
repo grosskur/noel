@@ -1,0 +1,194 @@
+---
+source: crates/noel-syntax/tests/highlight.rs
+expression: "render(\"tally.lua\", Lang::Lua)"
+---
+legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face B=bracket-face x=comment-delimiter-face D=delimiter-face m=doc-markup-face F=function-call-face M=misc-punctuation-face N=negation-char-face o=operator-face y=property-name-face Y=property-use-face P=punctuation-face V=variable-use-face w=warning-face
+#!/usr/bin/env lua
+cccccccccccccccccc
+-- Counts words in files, to show Lua's syntax.
+xxccccccccccccccccccccccccccccccccccccccccccccc
+--- A doc comment, with three dashes.
+xxxcccccccccccccccccccccccccccccccccc
+--[[ A block comment
+xxcccccccccccccccccc
+     over two lines. ]]
+ccccccccccccccccccccccc
+--[==[ Another, with a level: ]] doesn't end it. ]==]
+xxccccccccccccccccccccccccccccccccccccccccccccccccccc
+
+local json = require("json")
+kkkkk vvvv   bbbbbbb ssssss
+local util = require "tally.util"
+kkkkk vvvv   bbbbbbb ssssssssssss
+
+local M = {}
+kkkkk v
+M.VERSION = "1.4.2"
+  vvvvvvv   sssssss
+
+local LIMIT <const> = 0x7fff
+kkkkk CCCCCCCCCCCCC   nnnnnn
+local scale, ratio = 1.5e3, .25
+kkkkk vvvvv  vvvvv   nnnnn  nnn
+local banner = [[
+kkkkk vvvvvv   ss
+Tally:
+ssssss
+  one line per file]]
+sssssssssssssssssssss
+local quoted = 'it\'s "quoted"\tand \u{48}\x49\z
+kkkkk vvvvvv   sssssssssssssssssssssssssssssssss
+                continued'
+ssssssssssssssssssssssssss
+
+-- A named function, a method and a field that is one.
+xxcccccccccccccccccccccccccccccccccccccccccccccccccccc
+function M.new(name, ...)
+kkkkkkkk   fff
+    local self = setmetatable({}, { __index = M })
+    kkkkk vvvv   bbbbbbbbbbbb
+    self.name, self.counts = name, {}
+         vvvv       vvvvvv
+    self.extra = select("#", ...) > 0 and { ... } or nil
+         vvvvv   bbbbbb sss         n kkk         kk CCC
+    return self
+    kkkkkk
+end
+kkk
+
+function M:add(word, n)
+kkkkkkkk   fff
+    n = n or 1
+    v     kk n
+    local seen = self.counts[word]
+    kkkkk vvvv
+    if seen == nil then
+    kk         CCC kkkk
+        self.counts[word] = n
+                    vvvv
+    elseif seen + n > LIMIT then
+    kkkkkk                  kkkk
+        error(string.format("too many of %q", word), 2)
+        bbbbb bbbbbb        ssssssssssssssss         n
+    else
+    kkkk
+        self.counts[word] = seen + n
+                    vvvv
+    end
+    kkk
+    return self
+    kkkkkk
+end
+kkk
+
+M.reset = function(self)
+  fffff   kkkkkkkk
+    for word in pairs(self.counts) do
+    kkk vvvv kk bbbbb              kk
+        self.counts[word] = nil
+                    vvvv    CCC
+    end
+    kkk
+end
+kkk
+
+local function read_words(path)
+kkkkk kkkkkkkk ffffffffff
+    local file <close> = assert(io.open(path, "r"))
+    kkkkk CCCCCCCCCCCC   bbbbbb bb            sss
+    local words = {}
+    kkkkk vvvvv
+    for line in file:lines() do
+    kkk vvvv kk      bbbbb   kk
+        for word in line:gmatch("%a+") do
+        kkk vvvv kk             sssss  kk
+            words[#words + 1] = word:lower()
+                           n
+        end
+        kkk
+    end
+    kkk
+    return words
+    kkkkkk
+end
+kkk
+
+local handlers = {
+kkkkk vvvvvvvv
+    count = function(tally, path)
+    fffff   kkkkkkkk
+        for _, word in ipairs(read_words(path)) do
+        kkk v  vvvv kk bbbbbb                   kk
+            tally:add(word)
+        end
+        kkk
+    end,
+    kkk
+    ["dump"] = function(tally)
+     ssssss    kkkkkkkk
+        print(json.encode(tally.counts))
+        bbbbb
+    end,
+    kkk
+    quiet = false,
+            CCCCC
+}
+
+function M.run(args)
+kkkkkkkk   fff
+    local tally = M.new("words", table.unpack(args))
+    kkkkk vvvvv         sssssss  bbbbb
+    local i, total = 1, 0
+    kkkkk v  vvvvv   n  n
+    while i <= #args do
+    kkkkk            kk
+        local path = args[i]
+        kkkkk vvvv
+        if path == "--" then
+        kk         ssss kkkk
+            goto done
+            kkkk CCCC
+        elseif not util.exists(path) then
+        kkkkkk kkk                   kkkk
+            io.stderr:write(path .. ": no such file\n")
+            bb        bbbbb         ssssssssssssssssss
+        else
+        kkkk
+            handlers.count(tally, path)
+            total = total + 1
+            vvvvv           n
+        end
+        kkk
+        i = i + 1
+        v       n
+    end
+    kkk
+    ::done::
+    CCCCCCCC
+    repeat
+    kkkkkk
+        total = total - 1
+        vvvvv           n
+    until total <= 0 or true
+    kkkkk          n kk CCCC
+    for k = 10, 1, -3 do
+    kkk v   nn  n   n kk
+        scale = scale // 2 ~ k
+        vvvvv            n
+    end
+    kkk
+    do
+    kk
+        local ok, err = pcall(handlers.dump, tally)
+        kkkkk vv  vvv   bbbbb
+        if not ok then warn(err) end
+        kk kkk    kkkk bbbb      kkk
+    end
+    kkk
+    return tally, banner .. quoted, ratio ~= 0
+    kkkkkk                                   n
+end
+kkk
+
+return M
+kkkkkk

@@ -537,7 +537,7 @@ impl Editor {
             self.this_command = self.last_command;
             self.prefix_keys = self.this_command_keys.clone();
         } else {
-            self.post_command(flags);
+            self.post_command(flags, result.is_ok());
             if !matches!(
                 name,
                 "repeat" | "universal-argument" | "digit-argument" | "negative-argument"
@@ -612,7 +612,7 @@ impl Editor {
         }
     }
 
-    fn post_command(&mut self, flags: CmdFlags) {
+    fn post_command(&mut self, flags: CmdFlags, completed: bool) {
         // Buffers changed by this command.
         let changed: Vec<BufferId> = self
             .tick_snapshot
@@ -630,7 +630,9 @@ impl Editor {
         let modified_any = changed
             .iter()
             .any(|&b| b != self.messages && (b != self.minibuffer || b == self.current));
-        if self.buffers.contains_key(self.current) {
+        // A command that ends in an error doesn't come to deactivating
+        // the mark, whatever it changed before.
+        if completed && self.buffers.contains_key(self.current) {
             let deactivate =
                 self.deactivate_mark || (modified_any && !flags.contains(CmdFlags::KEEP_REGION));
             if deactivate && self.cur().mark_active && self.get::<s::TransientMarkMode>() {

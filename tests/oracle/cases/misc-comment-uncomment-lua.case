@@ -1,0 +1,11 @@
+# M-; on a region of Lua comments uncomments them, a --- one too,
+# keeping the blanks after the first one that follows a marker
+--- file a.lua
+function f()
+<mark>    -- x = 1
+    --   y = 2
+    --- z
+<point>end
+--- mode lua-ts-mode
+--- keys
+C-x C-x M-;

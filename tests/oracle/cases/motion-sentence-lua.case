@@ -1,0 +1,13 @@
+# M-e in Lua goes to the end of the statement, and again to the end of
+# the function after it
+--- file a.lua
+<point>local x = 1
+function f(a)
+  if a then
+    g(a, { k = 2 })
+  end
+  return a
+end
+--- mode lua-ts-mode
+--- keys
+M-e C-SPC M-e

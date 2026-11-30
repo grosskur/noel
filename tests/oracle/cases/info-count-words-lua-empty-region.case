@@ -1,0 +1,8 @@
+# M-= on an empty region in Lua counts nothing and signals no error: the
+# sentences are the mode's, and looking for one moves nowhere
+--- file a.lua
+local M = {}
+<point>return M
+--- mode lua-ts-mode
+--- keys
+C-SPC C-SPC M-=

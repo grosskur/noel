@@ -1,0 +1,19 @@
+{
+  "buffer": "a.lua",
+  "text": "local M = {}\nreturn M\n",
+  "point": 14,
+  "mark": 14,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Region has 0 lines, 0 sentences, 0 words, and 0 characters",
+  "buffers": [
+    "a.lua",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.lua": "local M = {}\nreturn M\n"
+  },
+  "minibuffer": null
+}

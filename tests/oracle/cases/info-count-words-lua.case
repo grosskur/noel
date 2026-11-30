@@ -1,0 +1,15 @@
+# M-= in Lua counts as sentences what M-e goes over: the comment, the
+# declaration, the function and the return
+--- file a.lua
+-- lua comment
+local M = {}
+function M.add(a, b)
+    if a > 0 then
+        return a + b
+    end
+    return b
+end
+return M
+--- mode lua-ts-mode
+--- keys
+C-x h M-=

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.lua",
+  "text": "function f()\n    local s = [[\nLorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt\n  ut labore\n]]\nend\n",
+  "point": 59,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.lua",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.lua": "function f()\nlocal s = [[\nLorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt\n  ut labore\n]]\nend\n"
+  },
+  "minibuffer": null
+}

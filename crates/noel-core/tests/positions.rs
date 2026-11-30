@@ -48,6 +48,15 @@ fn recording(path: &Path) -> Recording {
     r
 }
 
+/// Keys not compared for a sample, and why.
+const SKIP: &[(&str, &[&str], &str)] = &[(
+    "long.lua",
+    &["C-M-u", "M-2 C-M-u", "C-u C-M-u", "M-- C-M-u"],
+    "lua-ts-mode's syntax table knows no long brackets: to the character \
+     scan `C-M-u` falls back on, a `--[[` comment ends with its line and a \
+     `[[` string is two lists; noel knows the comment and the string",
+)];
+
 /// One sample: its name, mode, text and recording.
 struct Sample {
     name: String,
@@ -67,6 +76,12 @@ fn check(sample: &Sample, k: usize) -> (usize, Vec<String>) {
     } = sample;
     let (key, results) = &rec.keys[k];
     assert_eq!(results.len(), src.len() + 1, "{name} [{key}]");
+    if SKIP
+        .iter()
+        .any(|(sample, keys, _)| sample == name && keys.contains(&key.as_str()))
+    {
+        return (0, Vec::new());
+    }
     let mut differences = Vec::new();
     let mut h = Harness::new().file(name, src);
     for (i, want) in results.iter().enumerate() {

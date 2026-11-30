@@ -1,0 +1,8 @@
+# M-e in a Lua comment goes to the comment's end, not a sentence's: the
+# comment is one sentence to lua-ts-mode
+--- file a.lua
+-- <point>One here.  Two here.
+x = 1
+--- mode lua-ts-mode
+--- keys
+M-e a

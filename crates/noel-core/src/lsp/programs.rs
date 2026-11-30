@@ -121,6 +121,11 @@ pub static ROWS: &[Row] = &[
         programs: &[&["tombi", "lsp"]],
     },
     Row {
+        langs: &[(Lua, None)],
+        modes: &["lua-mode", "lua-ts-mode"],
+        programs: &[&["lua-language-server"], &["lua-lsp"]],
+    },
+    Row {
         langs: &[(Zig, None)],
         modes: &["zig-mode", "zig-ts-mode"],
         programs: &[&["zls"]],
@@ -203,6 +208,8 @@ mod tests {
         assert_eq!(language_id(Terraform, "terraform-mode"), "terraform");
         assert_eq!(language_id(Zig, "zig-ts-mode"), "zig");
         assert_eq!(language_id(Cmake, "cmake-ts-mode"), "cmake");
+        assert_eq!(language_id(Lua, "lua-ts-mode"), "lua");
+        assert!(ROWS[row_for(Lua).unwrap()].alternatives());
         // eglot has no id of its own for C++, so it is the mode's name.
         assert_eq!(row_for(C), row_for(Cpp));
         assert_eq!(language_id(Cpp, "c++-ts-mode"), "c++");

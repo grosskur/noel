@@ -431,8 +431,13 @@ fn electric_indent_after_newline(ed: &mut Editor) -> CmdResult {
     {
         let line = ed.cur().text.line_of(pt);
         ed.set_point(pt - 1);
-        if let Some(ind) = lang_indentation(ed) {
-            indent_line_as(ed, Some(ind))?;
+        if let Some(ind) = lang_indentation(ed)
+            && let Err(e) = indent_line_as(ed, Some(ind))
+        {
+            // An error ends it there, the new line as it is.
+            let start = ed.cur().text.line_start(line);
+            ed.set_point(start);
+            return Err(e);
         }
         let start = ed.cur().text.line_start(line);
         ed.set_point(start);

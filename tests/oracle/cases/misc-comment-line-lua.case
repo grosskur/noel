@@ -1,0 +1,10 @@
+# C-x C-; in Lua comments the line with -- and moves to the next, and
+# uncomments a commented one
+--- file a.lua
+function f()
+    <point>x = 1
+    y = 2
+end
+--- mode lua-ts-mode
+--- keys
+C-x C-; C-x C-; C-p C-p C-x C-;

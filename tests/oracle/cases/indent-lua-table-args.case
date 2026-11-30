@@ -1,0 +1,17 @@
+# a table that is the last of several arguments in Lua is indented from
+# the call's line; one before the last from its own brace; and one that
+# is the only argument, without parentheses, from the call's line
+--- file a.lua
+configure("fast", {
+depth = 2,
+})
+merge({
+depth = 3,
+}, defaults)
+only{
+depth = 4,
+}
+--- mode lua-ts-mode
+--- set indent-tabs-mode nil
+--- keys
+C-x h C-M-\

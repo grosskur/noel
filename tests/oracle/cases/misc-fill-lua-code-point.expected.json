@@ -1,0 +1,19 @@
+{
+  "buffer": "a.lua",
+  "text": "function f(a)\n    if a then\nx\treturn a\n    end\nend\n",
+  "point": 30,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.lua",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.lua": "function f(a)\n    if a then\n return a\n    end\nend\n"
+  },
+  "minibuffer": null
+}

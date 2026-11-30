@@ -34,6 +34,7 @@ pub enum Lang {
     Query,
     Zig,
     Cmake,
+    Lua,
 }
 
 /// How lines are indented (design §15.5).
@@ -304,6 +305,28 @@ pub static LANGUAGES: &[Language] = &[
         electric: "\n{}():;,<>/",
         symbol_chars: "_$",
         defuns: JS_DEFUNS,
+    },
+    Language {
+        lang: Lang::Lua,
+        name: "lua",
+        mode_name: "Lua",
+        files: &["*.lua"],
+        interpreters: &["lua"],
+        cookies: &["lua", "lua-ts"],
+        grammar: grammar!(tree_sitter_lua),
+        // lua-ts-mode's, which `comment-padding` follows.
+        comment_start: Some("--"),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        // lua-ts-indent-offset.
+        indent_offset: 4,
+        tabs: None,
+        electric: "\n",
+        // The standard syntax table's, less what lua-ts-mode's makes
+        // punctuation: `+-*/%^~<>=`.
+        symbol_chars: "&_|",
+        // lua-ts-mode's treesit-defun-type-regexp.
+        defuns: &["function_declaration", "function_definition"],
     },
     Language {
         lang: Lang::Make,
@@ -1156,6 +1179,12 @@ mod tests {
         assert_eq!(d("a.c", ""), Some(Lang::C));
         assert_eq!(d("a.h", "// -*- C++ -*-"), Some(Lang::Cpp));
         assert_eq!(d("a.cc", "/* -*- mode: c -*- */"), Some(Lang::C));
+        // Lua: `*.lua`, and a script whose interpreter is `lua` itself,
+        // the one name Emacs's `interpreter-mode-alist` has for it.
+        assert_eq!(d("lua/plugins/init.lua", ""), Some(Lang::Lua));
+        assert_eq!(d("tool", "#!/usr/bin/env lua"), Some(Lang::Lua));
+        assert_eq!(d("tool", "#!/usr/bin/luajit"), None);
+        assert_eq!(d("a.txt", "-- -*- mode: lua -*-"), Some(Lang::Lua));
         // Zig, and its object notation, which is a Zig value.
         assert_eq!(d("src/vsr.zig", ""), Some(Lang::Zig));
         assert_eq!(d("build.zig.zon", ""), Some(Lang::Zig));

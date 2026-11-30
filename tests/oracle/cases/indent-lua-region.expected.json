@@ -1,0 +1,19 @@
+{
+  "buffer": "a.lua",
+  "text": "local M = {}\nfunction M.f(a,\n             b)\n    if a then\n        return {\n            x = 1,\n            y = 2,\n        }\n    elseif b then\n        for i = 1, 10 do\n            print(i)\n        end\n    else\n        repeat\n            a = a + 1\n        until a > 3\n    end\n    local s = a ..\n        b ..\n        \"c\"\n    while a and\n        b do\n    end\nend\nreturn M\n",
+  "point": 1,
+  "mark": 369,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.lua",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.lua": "local M = {}\nfunction M.f(a,\nb)\nif a then\nreturn {\nx = 1,\ny = 2,\n}\nelseif b then\nfor i = 1, 10 do\nprint(i)\nend\nelse\nrepeat\na = a + 1\nuntil a > 3\nend\nlocal s = a ..\nb ..\n\"c\"\nwhile a and\nb do\nend\nend\nreturn M\n"
+  },
+  "minibuffer": null
+}

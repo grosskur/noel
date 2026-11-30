@@ -1,0 +1,14 @@
+# with lua-ts-indent-continuation-lines nil, a line that continues a
+# condition lines up with its statement in Lua; one that continues a
+# declaration's value is still a level in
+--- file a.lua
+if a
+and b then
+print(1)
+end
+local x = a
++ b
+--- mode lua-ts-mode
+--- set lua-ts-indent-continuation-lines nil
+--- keys
+C-x h C-M-\

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.lua",
+  "text": "for i = 1, 2 do print(i) end\nwhile a do a = nil end\n",
+  "point": 26,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.lua",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.lua": "for i = 1, 2 do print(i) end\nwhile a do a = nil end\n"
+  },
+  "minibuffer": null
+}

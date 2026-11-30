@@ -1,0 +1,19 @@
+{
+  "buffer": "a.lua",
+  "text": "if x then\n    y()\n  end -- the end\nz()\n",
+  "point": 1,
+  "mark": 40,
+  "mark_active": true,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Wrong type argument: wholenump, -4",
+  "buffers": [
+    "a.lua",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.lua": "if x then\ny()\n  end -- the end\nz()\n"
+  },
+  "minibuffer": null
+}

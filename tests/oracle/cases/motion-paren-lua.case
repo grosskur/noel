@@ -1,0 +1,7 @@
+# typing the brackets that close a call, a table and a call in Lua says
+# nothing: each matches its opener
+--- file a.lua
+f(a, { b = g(1<point>
+--- mode lua-ts-mode
+--- keys
+) } )

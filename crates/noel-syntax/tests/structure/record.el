@@ -56,6 +56,7 @@
     ("cpp.cpp" c++-ts-mode)
     ("java.java" java-ts-mode)
     ("cmake.cmake" cmake-ts-mode)
+    ("lua.lua" lua-ts-mode)
     ("json.json" json-ts-mode)
     ("yaml.yaml" yaml-ts-mode)
     ("toml.toml" toml-ts-mode)

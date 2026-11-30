@@ -365,7 +365,11 @@ fn comment_indent(ed: &mut Editor) -> CmdResult {
     let bol = t.bol(pt);
     let eol = t.eol(pt);
     let found = comment_search_forward(ed.cur(), &syn, bol, eol);
+    // lua-ts-mode's syntax table knows no long brackets, so a line of
+    // a `--[[` comment after its first gets a comment as code does.
+    let lua = ed.cur().mode.lang() == Some(noel_syntax::Lang::Lua);
     if found.is_none()
+        && !lua
         && matches!(
             ed.structure().literal_at(bol),
             Some((noel_syntax::Context::Comment, _))

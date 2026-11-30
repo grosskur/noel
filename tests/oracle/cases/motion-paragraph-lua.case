@@ -1,0 +1,12 @@
+# M-} in Lua comments goes to the blank line after them, past a line
+# with only --, and M-{ twice to the start of the buffer
+--- file a.lua
+x = 1
+-- One <point>line.
+--
+-- Another.
+
+y = 2
+--- mode lua-ts-mode
+--- keys
+M-} a M-{ M-{ b

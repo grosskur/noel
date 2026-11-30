@@ -1,0 +1,10 @@
+# M-; on an empty line in Lua starts a comment at the code's
+# indentation, with a blank after its dashes
+--- file a.lua
+function f()
+    x = 1
+<point>
+end
+--- mode lua-ts-mode
+--- keys
+M-; n o t e

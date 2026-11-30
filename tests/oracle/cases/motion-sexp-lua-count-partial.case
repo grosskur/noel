@@ -1,0 +1,9 @@
+# C-M-k backward over more sexps than a Lua function holds before point
+# moves over the one there is, and kills nothing
+--- file a.lua
+function M<point>.add(a, b)
+    return a
+end
+--- mode lua-ts-mode
+--- keys
+C-u - 2 C-M-k x

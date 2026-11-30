@@ -1,0 +1,19 @@
+{
+  "buffer": "a.lua",
+  "text": "function f()\n    x = 1\t\t\t--text\nend\t\t\t\t--\n",
+  "point": 42,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.lua",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.lua": "function f()\n    x = 1\nend\n"
+  },
+  "minibuffer": null
+}

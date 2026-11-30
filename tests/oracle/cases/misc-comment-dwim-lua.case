@@ -1,0 +1,9 @@
+# M-; in Lua adds a comment at comment-column, two dashes with no blank
+# after them
+--- file a.lua
+function f()
+    <point>x = 1
+end
+--- mode lua-ts-mode
+--- keys
+M-; t e x t C-n M-;

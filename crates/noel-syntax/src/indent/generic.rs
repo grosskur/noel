@@ -531,20 +531,31 @@ fn continues(token: Node) -> bool {
 /// Whether `node` has an error, or a missing node, that starts before
 /// `pos`.
 fn error_before<'a>(cx: &Cx<'a>, node: Node<'a>, pos: usize) -> bool {
-    if !node.has_error() || node.start_byte() >= pos {
-        return false;
+    // With a list of its own, not the stack, which a tree as deep as
+    // random keys can make it would run out of.
+    let mut todo = vec![node];
+    while let Some(n) = todo.pop() {
+        if !n.has_error() || n.start_byte() >= pos {
+            continue;
+        }
+        if n.is_error() || n.is_missing() {
+            return true;
+        }
+        todo.extend(cx.kids_before(n, pos));
     }
-    if node.is_error() || node.is_missing() {
-        return true;
-    }
-    cx.kids_before(node, pos)
-        .iter()
-        .any(|&c| error_before(cx, c, pos))
+    false
 }
 
 /// The last token that ends at or before `pos`, other than comments.
 pub(crate) fn last_token_before<'a>(cx: &Cx<'a>, node: Node<'a>, pos: usize) -> Option<Node<'a>> {
-    for &c in cx.kids_before(node, pos).iter().rev() {
+    // Each level's children still to look at, the innermost level last:
+    // a list of its own, as a deep tree would run the stack out.
+    let mut levels = vec![cx.kids_before(node, pos)];
+    while let Some(kids) = levels.last_mut() {
+        let Some(c) = kids.pop() else {
+            levels.pop();
+            continue;
+        };
         // Comments are extras; so are the ERROR nodes around tokens the
         // parser skipped, which count.
         // Empty nodes (Python's block after a `:` at the end) aren't
@@ -553,11 +564,14 @@ pub(crate) fn last_token_before<'a>(cx: &Cx<'a>, node: Node<'a>, pos: usize) -> 
             continue;
         }
         if c.child_count() == 0 {
-            return (c.end_byte() <= pos).then_some(c);
+            if c.end_byte() <= pos {
+                return Some(c);
+            }
+            // A token that reaches past `pos`: none at this level.
+            levels.pop();
+            continue;
         }
-        if let Some(t) = last_token_before(cx, c, pos) {
-            return Some(t);
-        }
+        levels.push(cx.kids_before(c, pos));
     }
     None
 }

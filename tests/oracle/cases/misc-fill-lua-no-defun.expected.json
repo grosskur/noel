@@ -1,0 +1,19 @@
+{
+  "buffer": "a.lua",
+  "text": "x = 1\nfunction f()\n  a()\nend\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No defun detected at point",
+  "buffers": [
+    "a.lua",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.lua": "x = 1\nfunction f()\n  a()\nend\n"
+  },
+  "minibuffer": null
+}

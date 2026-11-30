@@ -1,0 +1,12 @@
+# M-a in Lua goes to the start of the statement, and again to the start
+# of the if before it
+--- file a.lua
+function f(a)
+  if a then
+    g(a, { k = 2 })
+  end
+  return <point>a
+end
+--- mode lua-ts-mode
+--- keys
+M-a C-SPC M-a

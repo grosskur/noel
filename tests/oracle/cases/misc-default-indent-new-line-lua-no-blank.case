@@ -1,0 +1,8 @@
+# M-j in a Lua comment with no blank after its dashes continues with
+# none, and one with two continues with two
+--- file a.lua
+--text<point>more
+--  text<mark> more
+--- mode lua-ts-mode
+--- keys
+M-j y C-x C-x M-j z

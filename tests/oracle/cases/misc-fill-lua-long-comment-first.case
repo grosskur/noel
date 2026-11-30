@@ -1,0 +1,10 @@
+# M-q on the first line of a long comment in Lua fills that line alone,
+# as a -- comment, and continues it with --
+--- file a.lua
+--[[ Lorem ipsum dolor sit amet, <point>consectetur adipiscing elit, sed do eiusmod tempor
+incididunt ut labore et dolore magna aliqua.
+]]
+x = 1
+--- mode lua-ts-mode
+--- keys
+M-q

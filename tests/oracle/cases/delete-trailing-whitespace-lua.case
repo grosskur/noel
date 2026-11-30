@@ -1,0 +1,14 @@
+# delete-trailing-whitespace in Lua deletes the blanks that end each
+# line, a long string's lines among them, and the empty line that ends
+# the file
+--- file a.lua
+x = 1   
+local s = [[   
+  a   
+]]   
+-- c   
+
+<eof>
+--- mode lua-ts-mode
+--- keys
+M-x delete-trailing-whitespace RET

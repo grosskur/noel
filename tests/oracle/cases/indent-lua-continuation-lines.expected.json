@@ -1,0 +1,19 @@
+{
+  "buffer": "a.lua",
+  "text": "if a\nand b then\n    print(1)\nend\nlocal x = a\n    + b\n",
+  "point": 1,
+  "mark": 54,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.lua",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.lua": "if a\nand b then\nprint(1)\nend\nlocal x = a\n+ b\n"
+  },
+  "minibuffer": null
+}

@@ -127,6 +127,14 @@ const FILES: &[(&str, &str)] = &[
         "go.work",
         "// c\ngo 1.24\n\ntoolchain go1.24.1\n\nuse (\n\t.\n\t\"./a b\"\n)\n\nreplace example.com/a => ../a\n",
     ),
+    (
+        "a.lua",
+        "#!/usr/bin/env lua\n-- c (\n--[[ b\n] ]]\nlocal M = { n = \"a (b\", [1] = 'c', s = [[l\n]] }\n\
+         function M.f(a, ...)\n    if a and not M.n then\n        return a .. \"\\n\", #a\n    \
+         elseif a then\n        for i = 1, 2 do print(i) end\n    else\n        \
+         repeat a = a - 1 until a < 0\n    end\n    g(function()\n          return 1\n      end)\nend\n\
+         return M\n",
+    ),
     ("empty.txt", ""),
 ];
 

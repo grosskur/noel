@@ -1,0 +1,9 @@
+# RET in Lua indents the new line, in a function and between a table's
+# braces, and reindents the line it ends
+--- file a.lua
+function f()<point>
+end
+--- mode lua-ts-mode
+--- set indent-tabs-mode nil
+--- keys
+RET y() RET local SPC t SPC = SPC {} C-b RET a, RET C-e RET SPC SPC z() RET

@@ -1,0 +1,9 @@
+# C-M-d with a count greater than the lists there are to go into in Lua
+# goes into those there are, here the parameters, and stays there
+--- file a.lua
+function M.add<point>(a, b)
+    return a
+end
+--- mode lua-ts-mode
+--- keys
+C-u 3 C-M-d x

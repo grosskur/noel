@@ -1,0 +1,19 @@
+{
+  "buffer": "a.lua",
+  "text": "f(1)\nx = 1\n",
+  "point": 2,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "At top level",
+  "buffers": [
+    "a.lua",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.lua": "f(1)\nx = 1\n"
+  },
+  "minibuffer": null
+}

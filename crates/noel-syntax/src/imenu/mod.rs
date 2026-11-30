@@ -90,6 +90,7 @@ pub fn index(lang: Option<Lang>, text: &Text, tree: Option<&Tree>) -> Index {
         Some(Lang::Diff) => diff::index(&s),
         Some(Lang::Zig) => treesit::index(&s, treesit::ZIG),
         Some(Lang::Cmake) => treesit::index(&s, treesit::CMAKE),
+        Some(Lang::Lua) => treesit::lua(&s),
         _ => return Index::Unavailable,
     };
     truncate(&mut entries);

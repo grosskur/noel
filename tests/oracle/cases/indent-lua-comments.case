@@ -1,0 +1,18 @@
+# C-M-\ in Lua leaves a comment outside every statement where it is, and
+# a long comment's lines, its first too, and a long string's; a comment
+# in a function goes with its statements
+--- file a.lua
+    -- top
+function f()
+-- in
+        --[[ long
+    text
+  ]]
+local s = [[
+  kept
+    ]]
+x = 1 -- trailing
+end
+--- mode lua-ts-mode
+--- keys
+C-x h C-M-\

@@ -1,0 +1,11 @@
+# an argument that starts with a.b lines up with the call in Lua, and so
+# does what follows it: lua-ts-mode's rule for do takes it
+--- file a.lua
+foo(
+        a.b,
+        c.d,
+        e
+)
+--- mode lua-ts-mode
+--- keys
+C-x h C-M-\

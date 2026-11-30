@@ -1,0 +1,11 @@
+# M-q on a region of Lua comments fills them as one paragraph: a line
+# with only -- separates none, and is filled away
+--- file a.lua
+<mark>-- Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor
+-- incididunt ut labore.
+--
+-- Second paragraph of the comment, which is also long enough to be filled again here.
+<point>x = 1
+--- mode lua-ts-mode
+--- keys
+C-x C-x M-q

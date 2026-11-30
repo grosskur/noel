@@ -1,0 +1,19 @@
+{
+  "buffer": "a.lua",
+  "text": "function f()\n    x = 1\n    if y then\n        z()\n    end\nend\nfunction g()\n  a()\nend\n",
+  "point": 57,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.lua",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.lua": "function f()\nx = 1\n      if y then\n  z()\nend\nend\nfunction g()\n  a()\nend\n"
+  },
+  "minibuffer": null
+}

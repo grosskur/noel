@@ -1,0 +1,14 @@
+# M-j on a later line of a long comment or of a long string in Lua only
+# breaks the line: its text is no comment to the mode's syntax table
+--- file a.lua
+function f()
+    --[[ one
+    two<point> three
+    ]]
+    local s = [[
+    four five
+    ]]
+end
+--- mode lua-ts-mode
+--- keys
+M-j x C-n C-n C-n M-j y

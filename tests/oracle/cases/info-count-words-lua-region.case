@@ -1,0 +1,12 @@
+# M-= on a region of Lua counts the sentences of its text alone: the
+# statements of a function's body, the if with what it holds being one
+--- file a.lua
+function M.add(a, b)
+<mark>    if a > 0 then
+        return a + b
+    end
+    return b
+<point>end
+--- mode lua-ts-mode
+--- keys
+C-x C-x M-=

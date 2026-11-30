@@ -166,6 +166,16 @@ if(NOT TARGET worker)
 endif()
 ```
 
+```lua
+-- Counts the jobs.
+local function count(jobs, limit <const>)
+  for i, job in ipairs(jobs) do
+    if job.name == "done\n" then return i, nil end
+  end
+  return #jobs
+end
+```
+
 A block with no language, and one Emacs has no mode for, stay plain:
 
 ```

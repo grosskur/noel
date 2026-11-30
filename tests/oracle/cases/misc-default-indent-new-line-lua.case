@@ -1,0 +1,11 @@
+# M-j in a Lua comment continues it with -- on the next line; after a
+# comment that follows code, the new comment is at the code's
+# indentation
+--- file a.lua
+function f()
+    -- some text<point> here
+    x = 1 -- trailing
+end
+--- mode lua-ts-mode
+--- keys
+M-j m o r e C-n C-e M-j x

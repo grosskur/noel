@@ -1,0 +1,13 @@
+# C-M-e in Lua goes to the line after the end of the function around
+# point, and again to the line after the function around that
+--- file a.lua
+function M.g(a)
+  local h = function()
+    return <point>a
+  end
+  return h
+end
+x = 1
+--- mode lua-ts-mode
+--- keys
+C-M-e C-SPC C-M-e

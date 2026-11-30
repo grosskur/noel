@@ -1,0 +1,19 @@
+{
+  "buffer": "a.lua",
+  "text": "local M = {\n    --- Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed\n    --- do eiusmod tempor incididunt ut labore.  @param x number\n    -- another kind\n    f = function(x) end,\n}\n",
+  "point": 49,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.lua",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.lua": "local M = {\n    --- Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor\n    --- incididunt ut labore.\n    ---@param x number\n    -- another kind\n    f = function(x) end,\n}\n"
+  },
+  "minibuffer": null
+}

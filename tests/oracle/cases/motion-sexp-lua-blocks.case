@@ -1,0 +1,11 @@
+# C-M-f in Lua goes over a function to its end and over a loop to its
+# end, C-M-b back to the loop's start, and C-M-SPC marks the loop
+--- file a.lua
+<point>function f(a)
+  return a
+end
+while x do x = nil end
+y = 1
+--- mode lua-ts-mode
+--- keys
+C-M-f C-M-f C-M-b C-M-SPC

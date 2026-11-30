@@ -17,7 +17,9 @@
 //! - `zig fmt`'s scopes for Zig (`zig`), counted as its renderer counts
 //!   them;
 //! - cmake-ts-mode's reach for CMake (`cmake`): a rule table, and the
-//!   lines no rule of its reaches left alone.
+//!   lines no rule of its reaches left alone;
+//! - lua-ts-mode's rules for Lua (`lua`), and the keyword or bracket
+//!   open around a line of a block still being typed.
 
 mod c_common;
 mod cmake;
@@ -29,6 +31,7 @@ mod java;
 mod js;
 mod json;
 mod just;
+mod lua;
 mod make;
 mod query;
 mod rules;
@@ -49,6 +52,9 @@ pub struct IndentOptions {
     pub tab_width: usize,
     /// `c-ts-mode-indent-style`, for C++.
     pub style: CStyle,
+    /// `lua-ts-indent-continuation-lines`, for Lua: whether a line that
+    /// continues an expression is a level in.
+    pub continuation_lines: bool,
 }
 
 /// c-ts-mode's indentation styles (`c-ts-mode-indent-style`). They
@@ -86,6 +92,7 @@ impl IndentOptions {
             offset: lang.info().indent_offset,
             tab_width,
             style: CStyle::default(),
+            continuation_lines: true,
         }
     }
 }
@@ -107,6 +114,9 @@ pub enum Indentation {
     Tab,
     /// No engine (text-like languages): the editor runs `indent-relative`.
     Relative,
+    /// The Emacs mode's indentation signals an error for the line, and
+    /// leaves it: the error's message.
+    Error(String),
 }
 
 /// The indentation for `line` (0-based) of `text`, whose syntax tree is
@@ -158,6 +168,7 @@ pub fn indent_line_in_region(
             Lang::Cpp => cpp::indent(&cx),
             Lang::Java => rules::indent(&cx, &java::TABLE),
             Lang::Cmake => cmake::indent(&cx),
+            Lang::Lua => lua::indent(&cx),
             Lang::Query => query::indent(&cx),
             Lang::Zig => zig::indent(&cx),
             _ => generic::indent(&cx, generic::nesting_for(lang)),

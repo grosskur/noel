@@ -25,3 +25,6 @@ tests/positions/samples/code.toml toml-ts-mode
 tests/positions/samples/comments.toml toml-ts-mode
 tests/positions/samples/code.yaml yaml-ts-mode
 tests/positions/samples/code.rs rust-ts-mode
+tests/positions/samples/code.lua lua-ts-mode
+tests/positions/samples/comments.lua lua-ts-mode
+tests/positions/samples/long.lua lua-ts-mode

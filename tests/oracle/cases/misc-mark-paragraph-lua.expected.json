@@ -1,0 +1,19 @@
+{
+  "buffer": "a.lua",
+  "text": "x = 1\n-- One line.\n--\n-- Another.\n\ny = 2\n",
+  "point": 1,
+  "mark": 35,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.lua",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.lua": "x = 1\n-- One line.\n--\n-- Another.\n\ny = 2\n"
+  },
+  "minibuffer": null
+}

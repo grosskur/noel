@@ -1,0 +1,19 @@
+{
+  "buffer": "a.lua",
+  "text": "function M.add(a, b)\n    if a > 0 then\n        return a + b\n    end\n    return b\nend\n",
+  "point": 22,
+  "mark": 82,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Region has 4 lines, 2 sentences, 10 words, and 60 characters",
+  "buffers": [
+    "a.lua",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.lua": "function M.add(a, b)\n    if a > 0 then\n        return a + b\n    end\n    return b\nend\n"
+  },
+  "minibuffer": null
+}

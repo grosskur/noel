@@ -448,7 +448,7 @@ fn fill_text_range(ed: &mut Editor, start: usize, end: usize) -> CmdResult {
             let skip = match i {
                 0 => first.len(),
                 _ if line.starts_with(rest.as_str()) => rest.len(),
-                _ => 0,
+                _ => loose_prefix_len(line, &rest),
             };
             bol + skip..bol + line.len()
         })
@@ -464,6 +464,28 @@ fn fill_text_range(ed: &mut Editor, start: usize, end: usize) -> CmdResult {
             docstring: None,
         },
     )
+}
+
+/// How much of `line` is the fill prefix `prefix` written another way,
+/// as `fill-delete-prefix` takes it off a line: with other blanks, or
+/// none, where the prefix has some, so a comment line with only its
+/// marker, `--`, has the prefix `-- `. None of it when it isn't there.
+fn loose_prefix_len(line: &str, prefix: &str) -> usize {
+    let blanks = |s: &str| s.len() - s.trim_start_matches([' ', '\t']).len();
+    let mut at = 0;
+    let mut pieces = 0;
+    for piece in prefix.split([' ', '\t']).filter(|p| !p.is_empty()) {
+        at += blanks(&line[at..]);
+        if !line[at..].starts_with(piece) {
+            return 0;
+        }
+        at += piece.len();
+        pieces += 1;
+    }
+    if pieces == 0 {
+        return 0;
+    }
+    at + blanks(&line[at..])
 }
 
 /// `fill-paragraph` in text: the paragraph at or after point, refilled
@@ -537,16 +559,29 @@ fn comment_starters(ed: &Editor) -> &'static [&'static str] {
 /// after code is, and one that a string holds.
 fn text_at(ed: &mut Editor, pos: usize) -> bool {
     let starters = comment_starters(ed);
+    let lua = ed.cur().mode.lang() == Some(Lang::Lua);
     let st = ed.structure();
-    if st.literal_at(pos).is_some() {
+    let t = st.text;
+    // lua-ts-mode's syntax table knows no long brackets: a `--[[`
+    // comment is one as far as its first line goes, and a `[[` string
+    // none. In those `M-q` reindents, as there, which leaves their
+    // lines alone.
+    let literal_at = |p: usize| {
+        st.literal_at(p).filter(|(kind, r)| {
+            !lua || match kind {
+                Context::Comment => t.line_of(r.start) == t.line_of(p),
+                _ => !t.starts_with_at(r.start, "["),
+            }
+        })
+    };
+    if literal_at(pos).is_some() {
         return true;
     }
-    let t = st.text;
     let eol = t.eol(pos);
     let mut p = t.bol(pos);
     while p < eol {
         if let Some(s) = starters.iter().find(|s| t.starts_with_at(p, s)) {
-            return st.literal_at(p + s.len()).is_some();
+            return literal_at(p + s.len()).is_some();
         }
         p = t.next_char_pos(p);
     }
@@ -667,7 +702,7 @@ fn c_ts_common(lang: Lang) -> bool {
 /// fill with `fill-comment-paragraph` or as text.
 fn plain_fill(lang: Lang) -> bool {
     use Lang::*;
-    matches!(lang, Bash | Cmake | Dockerfile | Toml)
+    matches!(lang, Bash | Cmake | Dockerfile | Toml | Lua)
 }
 
 fn skip_blanks(t: &Text, mut pos: usize) -> usize {
@@ -686,11 +721,21 @@ fn trim_end(t: &Text, start: usize, mut end: usize) -> usize {
     end
 }
 
-/// A line comment's marker at `pos`: `//`, `///`, `#`, `--`.
+/// A line comment's marker at `pos`: `//`, `///`, `#`, `--`. It is the
+/// starter's character as often as it is repeated, as
+/// `fill-comment-paragraph` takes it: a line continues a comment's
+/// paragraph if it starts with the same marker and anything else, so
+/// `---@param` continues one of `---` lines, and `//!` one of `//`.
 fn marker_at(t: &Text, pos: usize) -> String {
+    let first = t.char_at(pos);
     t.chars_from(pos)
         .map(|(_, c)| c)
-        .take_while(|c| !c.is_alphanumeric() && !c.is_whitespace() && !"\"'`([{".contains(*c))
+        .take_while(|c| {
+            Some(*c) == first
+                && !c.is_alphanumeric()
+                && !c.is_whitespace()
+                && !"\"'`([{".contains(*c)
+        })
         .take(4)
         .collect()
 }

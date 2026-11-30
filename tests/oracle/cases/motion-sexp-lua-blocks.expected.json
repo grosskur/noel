@@ -1,0 +1,19 @@
+{
+  "buffer": "a.lua",
+  "text": "function f(a)\n  return a\nend\nwhile x do x = nil end\ny = 1\n",
+  "point": 30,
+  "mark": 52,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "a.lua",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.lua": "function f(a)\n  return a\nend\nwhile x do x = nil end\ny = 1\n"
+  },
+  "minibuffer": null
+}

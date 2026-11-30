@@ -27,6 +27,7 @@ tree-sitter-javascript.workspace = true
 tree-sitter-jsdoc.workspace = true
 tree-sitter-json.workspace = true
 tree-sitter-just.workspace = true
+tree-sitter-lua.workspace = true
 tree-sitter-make.workspace = true
 tree-sitter-md.workspace = true
 tree-sitter-proto.workspace = true

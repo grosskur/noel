@@ -1,0 +1,10 @@
+# TAB on a later line of a long comment in Lua leaves it where it is and
+# moves point to its text
+--- file a.lua
+--[[ a
+<point>     b
+]]
+x = 1
+--- mode lua-ts-mode
+--- keys
+TAB x

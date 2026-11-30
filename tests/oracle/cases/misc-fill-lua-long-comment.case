@@ -1,0 +1,10 @@
+# M-q on a later line of a long comment in Lua fills nothing and finds
+# no defun: that line is no comment to the mode's syntax table
+--- file a.lua
+--[[ Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor
+incididunt <point>ut labore et dolore magna aliqua.
+]]
+x = 1
+--- mode lua-ts-mode
+--- keys
+M-q

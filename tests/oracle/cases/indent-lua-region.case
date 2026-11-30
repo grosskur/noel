@@ -1,0 +1,33 @@
+# C-M-\ indents Lua as lua-ts-mode does: what a function, an if and a
+# loop hold a level in, a table's fields too, a second parameter under
+# the first, and the lines that continue an expression a level in
+--- file a.lua
+local M = {}
+function M.f(a,
+b)
+if a then
+return {
+x = 1,
+y = 2,
+}
+elseif b then
+for i = 1, 10 do
+print(i)
+end
+else
+repeat
+a = a + 1
+until a > 3
+end
+local s = a ..
+b ..
+"c"
+while a and
+b do
+end
+end
+return M
+--- mode lua-ts-mode
+--- set indent-tabs-mode nil
+--- keys
+C-x h C-M-\

@@ -1,0 +1,11 @@
+# M-q in Lua code leaves point before the tab that takes the place of a
+# space before it: the space is deleted, and the tab inserted there
+--- file a.lua
+function f(a)
+    if a then
+ <point>return a
+    end
+end
+--- mode lua-ts-mode
+--- keys
+M-q x

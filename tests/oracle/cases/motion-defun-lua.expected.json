@@ -1,0 +1,19 @@
+{
+  "buffer": "a.lua",
+  "text": "local function f()\n  return 1\nend\n\n-- about g\nfunction M.g(a)\n  local h = function()\n    return a\n  end\n  return h\nend\n",
+  "point": 47,
+  "mark": 75,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.lua",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.lua": "local function f()\n  return 1\nend\n\n-- about g\nfunction M.g(a)\n  local h = function()\n    return a\n  end\n  return h\nend\n"
+  },
+  "minibuffer": null
+}

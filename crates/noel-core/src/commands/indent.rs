@@ -44,6 +44,7 @@ fn indent_options(ed: &Editor, lang: noel_syntax::Lang) -> noel_syntax::IndentOp
     opts.offset = ed.get::<s::IndentOffset>().max(1) as usize;
     opts.style =
         noel_syntax::CStyle::from_name(&ed.get::<s::CTsModeIndentStyle>()).unwrap_or_default();
+    opts.continuation_lines = ed.get::<s::LuaTsIndentContinuationLines>();
     opts
 }
 
@@ -57,6 +58,7 @@ pub(super) fn indent_line_as(ed: &mut Editor, ind: Option<Indentation>) -> CmdRe
             lang_indent_line_to(ed, cols.first().copied().unwrap_or(0))
         }
         Some(Indentation::Keep | Indentation::Tab) => Ok(()),
+        Some(Indentation::Error(message)) => Err(CmdError::user(message)),
         Some(Indentation::Relative) | None => indent_relative_line(ed),
     }
 }
@@ -161,7 +163,12 @@ pub fn indent_line_to(ed: &mut Editor, column: usize) -> CmdResult {
     } else {
         (ind_end, String::new())
     };
-    if from < ind_end || !ws.is_empty() {
+    if from < ind_end && !ws.is_empty() {
+        // Spaces giving way to tabs: deleted, then `indent-to` inserts,
+        // so a marker after the spaces ends up before the tabs.
+        ed.replace(from..ind_end, "")?;
+        ed.replace(from..from, &ws)?;
+    } else if from < ind_end || !ws.is_empty() {
         ed.replace(from..ind_end, &ws)?;
     }
     if pt <= ind_end {
@@ -321,6 +328,7 @@ pub fn indent_for_tab_command(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
             }
         }
         Some(Indentation::Cycle(_) | Indentation::Keep) => return Ok(()),
+        Some(Indentation::Error(message)) => return Err(CmdError::user(message)),
         Some(Indentation::Tab) => return insert_tab(ed, arg),
         Some(Indentation::Relative) | None => return indent_relative(ed, false),
     };
@@ -522,8 +530,9 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
     ed.cur_mut().text.remove_marker(pt);
     ed.cur_mut().text.remove_marker(end);
     ed.set_point(p);
-    ed.deactivate_mark = true;
+    // An error ends the command where it is, the mark still active.
     if result.is_ok() {
+        ed.deactivate_mark = true;
         indent_region_message(ed);
     }
     result

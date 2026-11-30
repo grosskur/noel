@@ -1,0 +1,14 @@
+# A Lua buffer's mode is Lua, with its faces.
+--- file a.lua
+-- A comment.
+local limit <const> = 0x10
+local M = { name = "tally" }
+function M.count(words, ...)
+  for i, word in ipairs(words) do
+    if word == nil then goto done end
+  end
+  ::done::
+  return #words, true
+end
+--- mode lua-ts-mode
+--- size 80x24

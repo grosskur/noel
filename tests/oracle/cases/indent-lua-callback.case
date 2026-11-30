@@ -1,0 +1,17 @@
+# what a function passed as an argument, or in parentheses, holds is a
+# level in from its function keyword in Lua, and its end lines up with
+# the keyword
+--- file a.lua
+vim.schedule(function()
+print(1)
+end)
+local x = (function()
+return 2
+end)()
+foo(a, function()
+b()
+end)
+--- mode lua-ts-mode
+--- set indent-tabs-mode nil
+--- keys
+C-x h C-M-\

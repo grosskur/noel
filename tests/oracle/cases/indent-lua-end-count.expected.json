@@ -1,0 +1,19 @@
+{
+  "buffer": "a.lua",
+  "text": "do\n    for i = 1, 2 do\n        for j = 1, 2 do\n            print(i)\n    end end\n    local function f()\n        local append = 1\nend -- append\nend\n",
+  "point": 1,
+  "mark": 147,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.lua",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.lua": "do\n    for i = 1, 2 do\n        for j = 1, 2 do\n            print(i)\n            end end\n    local function f()\n        local append = 1\n            end -- append\nend\n"
+  },
+  "minibuffer": null
+}

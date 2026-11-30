@@ -1,0 +1,7 @@
+# M-d in Lua takes foo and then _bar$baz: $ is part of a word, and _ and
+# % aren't; C-M-k takes qux without the % before it
+--- file a.lua
+<point>foo_bar$baz%qux = a-b
+--- mode lua-ts-mode
+--- keys
+M-d M-d M-f M-b C-M-k

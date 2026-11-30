@@ -94,7 +94,7 @@ pub fn reindent_with(lang: Lang, src: &str, opts: &IndentOptions, tabs: bool) ->
                     "a tab".to_string()
                 }
             }
-            Indentation::Relative => ws.to_string(),
+            Indentation::Relative | Indentation::Error(_) => ws.to_string(),
         };
         if expected == ws {
             r.unchanged += 1;
@@ -195,7 +195,10 @@ pub fn retype(lang: Lang, src: &str, opts: &IndentOptions, step: usize) -> Repor
                 }
                 cands.first().copied()
             }
-            Indentation::Keep | Indentation::Tab | Indentation::Relative => {
+            Indentation::Keep
+            | Indentation::Tab
+            | Indentation::Relative
+            | Indentation::Error(_) => {
                 r.kept += 1;
                 Some(col)
             }

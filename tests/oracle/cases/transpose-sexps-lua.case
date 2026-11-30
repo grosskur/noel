@@ -1,0 +1,7 @@
+# C-M-t in Lua swaps a call's arguments, a name with a table and then
+# with a string
+--- file a.lua
+f(alpha,<point> { beta }, "gamma")
+--- mode lua-ts-mode
+--- keys
+C-M-t C-M-t

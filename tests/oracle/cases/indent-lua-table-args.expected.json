@@ -1,0 +1,19 @@
+{
+  "buffer": "a.lua",
+  "text": "configure(\"fast\", {\n    depth = 2,\n})\nmerge({\n          depth = 3,\n      }, defaults)\nonly{\n    depth = 4,\n}\n",
+  "point": 1,
+  "mark": 110,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.lua",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.lua": "configure(\"fast\", {\ndepth = 2,\n})\nmerge({\ndepth = 3,\n}, defaults)\nonly{\ndepth = 4,\n}\n"
+  },
+  "minibuffer": null
+}

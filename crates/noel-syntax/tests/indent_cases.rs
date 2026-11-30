@@ -646,3 +646,135 @@ fn cmake_lines() {
     keep("set(X [[a\n@b]])\n");
     keep("#[[ a\n@      b ]]\n");
 }
+
+/// Lua, each column as the oracle Emacs's lua-ts-mode gives it, and
+/// what noel does where the mode does nothing or signals an error.
+#[test]
+fn lua_lines() {
+    let lua = |src: &str, want: usize| col(Lang::Lua, src, want);
+    // What a function, a loop or an `if` holds is a level in, a blank
+    // line too, and what closes it or starts its next part lines up
+    // with it.
+    lua("function f()\n@x = 1\nend\n", 4);
+    lua("function f()\n@\nend\n", 4);
+    lua("function f()\n    x = 1\n@    end\n", 0);
+    lua("for i = 1, 2 do\n@f(i)\nend\n", 4);
+    lua("while a do\n@\nend\n", 4);
+    lua("repeat\n@f()\nuntil a\n", 4);
+    lua("repeat\n    f()\n@    until a\n", 0);
+    lua("do\n@local x = 1\nend\n", 4);
+    lua(
+        "if a then\n    b()\n@    elseif c then\n    d()\nelse\n    e()\nend\n",
+        0,
+    );
+    lua(
+        "if a then\n    b()\nelseif c then\n    d()\n@    else\n    e()\nend\n",
+        0,
+    );
+    lua("if a then\n    b()\nelse\n@e()\nend\n", 4);
+    lua("local h = function()\n@return 1\nend\n", 4);
+    // A block's statements after its first line up with that one,
+    // wherever it is, and a blank line among them goes a level in.
+    lua("function f()\n  a()\n@b()\nend\n", 2);
+    lua("function f()\n    x = 1\n@\nend\n", 4);
+    // Nothing outside every statement is indented.
+    lua("x = 1\n@\ny = 2\n", 0);
+    // What a function that is an argument, or in parentheses, holds is
+    // a level in from its `function`, and its `end` lines up with it.
+    lua("f(function()\n@x()\nend)\n", 6);
+    lua("f(function()\n      x()\n@end)\n", 2);
+    lua("local v = (function()\n@return 1\nend)()\n", 15);
+    // A table's first field on a line of its own is a level in, the
+    // rest line up with the first, and the brace closes it.
+    lua("t = {\n@a = 1,\n}\n", 4);
+    lua("t = {\n    a = 1,\n@b = 2,\n}\n", 4);
+    lua("t = {\n    a = 1,\n@    }\n", 0);
+    lua("t = { a = 1,\n@b = 2 }\n", 6);
+    lua("local t = {\n    1,\n@\n}\n", 4);
+    // A table that is the last of several arguments is indented from
+    // the call's line, and one before the last from its own brace.
+    lua("g(1, {\n@a = 1,\n})\n", 4);
+    lua("g(1, {\n    a = 1,\n@    })\n", 0);
+    lua("g({\n@a = 1,\n}, 2)\n", 6);
+    lua("g({\n      a = 1,\n@}, 2)\n", 2);
+    // Arguments and parameters: the first on a line of its own a level
+    // in, the others lined up with the one before or with the first.
+    lua("f(\n@a,\nb)\n", 4);
+    lua("f(\n    a,\n@b)\n", 4);
+    lua("f(a,\n@b)\n", 2);
+    lua("f(\n    a\n@    )\n", 0);
+    lua("function f(\n@a,\nb)\nend\n", 4);
+    lua("function M.f(a,\n@b)\nend\n", 13);
+    // One that starts with `a.b` lines up with the call: the mode's
+    // rule for `do` takes every kind with those letters in its name.
+    lua("f(\n    a,\n@    b.c\n)\n", 0);
+    // A line that continues an expression is a level in from where
+    // its statement starts.
+    lua("local x = a +\n@b\n", 4);
+    lua("local x =\n@a\n", 4);
+    lua("x = a +\n@b\n", 4);
+    lua("if a and\n@b then\nend\n", 4);
+    lua("return a ..\n@b\n", 4);
+    lua("x = y\n@:z()\n", 4);
+    // A comment outside every statement stays where it is, and so do
+    // the first line of a long comment and the later lines of one and
+    // of a long string; one in a block goes with its statements.
+    lua("@   -- c\nx = 1\n", 3);
+    lua("@      --[[ a\nb ]]\nx = 1\n", 6);
+    lua("--[[ a\n@   b ]]\nx = 1\n", 3);
+    lua("s = [[\n@   a\n]]\n", 3);
+    lua("s = [[\n   a\n@     ]]\n", 5);
+    lua("function f()\n@-- c\n    x = 1\nend\n", 4);
+    // A line that starts with `end` goes a level out for each `end` on
+    // it after the first, one in a comment too. Left of column 0 is an
+    // error in Emacs.
+    lua(
+        "for i = 1, 2 do\n    for j = 1, 2 do\n        f()\n@        end end\n",
+        0,
+    );
+    lua(
+        "function f()\n    if x then\n        y()\n@        end -- the end\nend\n",
+        0,
+    );
+    assert_eq!(
+        indent(Lang::Lua, "if x then\n    y()\n@end -- the end\n"),
+        Indentation::Error("Wrong type argument: wholenump, -4".to_string())
+    );
+    // On a blank line after an argument that continues, c-ts-common's
+    // rule signals an error in Emacs; noel lines the line up with the
+    // argument before it that starts a line.
+    lua("r(\n    \"a\" ..\n        \"b\",\n@\n    {d=5}\n)\n", 4);
+
+    // A block being typed, with no `end` yet, is an error to the
+    // grammar, where lua-ts-mode indents nothing: the line goes by the
+    // keyword or bracket open around it.
+    lua("function f()\n@", 4);
+    lua("function f()\n@-- c\n", 4);
+    lua("function f()\n    if x then\n@", 8);
+    lua("function f()\n    if x then\n        y()\n@        else", 4);
+    lua("if a then\n    b()\nelse\n@", 4);
+    lua("for i = 1, 2 do\n@", 4);
+    lua("repeat\n@", 4);
+    lua("repeat\n    x()\n@    until", 0);
+    lua("local t = {\n@", 4);
+    lua("local t = {\n    f = function()\n@", 8);
+    lua(
+        "local t = {\n    f = function()\n        g()\n@        end",
+        4,
+    );
+    // The parser closes some of these itself, with an `end` the text
+    // doesn't have: the line after is in the block all the same.
+    lua(
+        "local t = {\n    a = 1,\n    f = function()\n        return 2\n@",
+        8,
+    );
+    lua("function f()\n    return 1\n@", 4);
+    lua("function f()\n    return 1\n@    -- c", 4);
+    // What follows a bracket on its line is what the rest lines up
+    // with, and a function straight after `(` indents from itself.
+    lua("foo(a,\n@", 4);
+    lua("foo(function()\n@", 8);
+    lua("foo(function()\n        g()\n@        end", 4);
+    // With everything closed again, the tree decides.
+    lua("function f()\n    if x then\n        y()\n    end\n@", 4);
+}

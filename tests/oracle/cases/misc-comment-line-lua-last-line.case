@@ -1,0 +1,8 @@
+# C-x C-; on the last line of a Lua buffer, one with no newline after
+# it, comments it and goes to its indentation, there being no next line
+--- file a.lua
+x = 1
+  y = <point>2<eof>
+--- mode lua-ts-mode
+--- keys
+C-x C-;

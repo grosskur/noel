@@ -1,0 +1,19 @@
+{
+  "buffer": "a.lua",
+  "text": "-- lua comment\nlocal M = {}\nfunction M.add(a, b)\n    if a > 0 then\n        return a + b\n    end\n    return b\nend\nreturn M\n",
+  "point": 1,
+  "mark": 123,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Region has 9 lines, 4 sentences, 22 words, and 122 characters",
+  "buffers": [
+    "a.lua",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.lua": "-- lua comment\nlocal M = {}\nfunction M.add(a, b)\n    if a > 0 then\n        return a + b\n    end\n    return b\nend\nreturn M\n"
+  },
+  "minibuffer": null
+}

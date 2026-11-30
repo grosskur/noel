@@ -14,6 +14,8 @@ crates/noel-syntax/tests/indent/samples/sample.java java-ts-mode
 tests/highlight/samples/Inventory.java java-ts-mode
 crates/noel-syntax/tests/indent/samples/sample.cmake cmake-ts-mode
 tests/highlight/samples/CMakeLists.txt cmake-ts-mode
+crates/noel-syntax/tests/indent/samples/sample.lua lua-ts-mode
+tests/highlight/samples/tally.lua lua-ts-mode
 crates/noel-syntax/tests/indent/samples/sample.sh bash-ts-mode
 crates/noel-syntax/tests/indent/samples/sample.js js-ts-mode
 crates/noel-syntax/tests/indent/samples/sample.ts typescript-ts-mode
@@ -70,3 +72,4 @@ tests/imenu/samples/longparams.c c-ts-mode
 tests/imenu/samples/nested.java java-ts-mode
 tests/imenu/samples/defs.cmake cmake-ts-mode
 tests/imenu/samples/defs.cpp c++-ts-mode
+tests/imenu/samples/defs.lua lua-ts-mode

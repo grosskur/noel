@@ -1,0 +1,6 @@
+# M-q in a quoted Lua string fills the line as text
+--- file a.lua
+local s = "Lorem ipsum dolor sit amet, consectetur <point>adipiscing elit, sed do eiusmod tempor incididunt"
+--- mode lua-ts-mode
+--- keys
+M-q

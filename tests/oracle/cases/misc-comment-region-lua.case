@@ -1,0 +1,10 @@
+# M-; on a region in Lua comments each line with -- at the code's
+# indentation
+--- file a.lua
+function f()
+<mark>    x = 1
+    y = 2
+<point>end
+--- mode lua-ts-mode
+--- keys
+C-x C-x M-;

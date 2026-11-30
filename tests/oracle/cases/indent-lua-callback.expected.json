@@ -1,0 +1,19 @@
+{
+  "buffer": "a.lua",
+  "text": "vim.schedule(function()\n                 print(1)\n             end)\nlocal x = (function()\n               return 2\n           end)()\nfoo(a, function()\n           b()\n       end)\n",
+  "point": 1,
+  "mark": 178,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.lua",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.lua": "vim.schedule(function()\nprint(1)\nend)\nlocal x = (function()\nreturn 2\nend)()\nfoo(a, function()\nb()\nend)\n"
+  },
+  "minibuffer": null
+}

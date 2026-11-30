@@ -1,0 +1,13 @@
+# M-; on a later line of a long comment in Lua adds a comment there, as
+# on a line of code: lua-ts-mode's syntax table ends the comment with
+# its first line
+--- file a.lua
+function f()
+    --[[ one
+    two<point> three
+    ]]
+    x = 1
+end
+--- mode lua-ts-mode
+--- keys
+M-; a

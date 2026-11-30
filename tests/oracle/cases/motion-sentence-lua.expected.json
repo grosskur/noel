@@ -1,0 +1,19 @@
+{
+  "buffer": "a.lua",
+  "text": "local x = 1\nfunction f(a)\n  if a then\n    g(a, { k = 2 })\n  end\n  return a\nend\n",
+  "point": 79,
+  "mark": 12,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.lua",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.lua": "local x = 1\nfunction f(a)\n  if a then\n    g(a, { k = 2 })\n  end\n  return a\nend\n"
+  },
+  "minibuffer": null
+}

@@ -1133,6 +1133,7 @@ against tree-sitter 0.27 (§A).
 | C++ | `*.cc`, `*.hh`, `*.cpp`, `*.hpp`, `*.cxx`, `*.hxx`, `*.c++`, `*.h++`, `*.C`, `*.CC`, `*.H`, `*.HH`, `*.ii`, and a `*.h` that reads as C++ | `tree-sitter-cpp` 0.23.4 | noel's own | rules, as c++-ts-mode, 2 | none |
 | Java | `*.java` | `tree-sitter-java` 0.23.5 | noel's own | rules, as java-ts-mode, 4 | none |
 | CMake | `CMakeLists.txt`, `*.cmake` | `tree-sitter-cmake` 0.7.6 | noel's own | rules, as cmake-ts-mode, 2 | none |
+| Lua | `*.lua`, shebang | `tree-sitter-lua` 0.4.1 | noel's own | rules, as lua-ts-mode, 4 | none |
 | JavaScript | `*.js`, `*.mjs`, `*.cjs` | `tree-sitter-javascript` 0.25.0 | noel's own | rules (shared with TypeScript), 4 | none |
 | Diff | `*.diff`, `*.patch` | `tree-sitter-diff` 0.1.0 | crate | none | none |
 | Dockerfile | `Dockerfile`, `Containerfile`, either followed by `.*`, `*.dockerfile`, `*.Dockerfile` | vendored `dockerfile` | grammar's `queries/` | generic, 4 | none |
@@ -1287,6 +1288,64 @@ Notes:
   each line three columns further in, gives `indent-region`'s output
   in cmake-ts-mode on each of the 18,450 lines, and a blank line
   opened after each of the files' 6,149 lines gets its column.
+- **Lua** is lua-ts-mode's, which treesit-auto picks, on
+  tree-sitter-lua 0.4.1: the grammar in the author's Emacs, and the
+  release nearest the one the mode names (0.3.0, which crates.io
+  doesn't have), with LuaJIT's binary numbers besides. Lua 5.5's
+  `global` is an error to it. A script whose `#!` line names `lua`
+  itself is Lua too, the one name Emacs's `interpreter-mode-alist` has.
+  - Highlighting follows the mode's rules at its default level, in its
+    order (§15.4): a comment's dashes, however many, in the delimiter
+    face; the standard library's names wherever they are names, a
+    field's too; a declaration with an attribute (`x <const>`) and a
+    label constants; the names functions are declared with or assigned
+    to; and what is assigned to or declared. Calls, properties,
+    operators and escapes are past that level. On 2,075 files of
+    Neovim, awesome, LuaRocks, Penlight, lazy.nvim and Lua's own tests
+    that parse without errors, every one of 13,092,047 characters has
+    lua-ts-mode's face.
+  - Its indentation is the mode's rules, then c-ts-common's baseline
+    rule, with their quirks (§15.5): what a function passed as an
+    argument holds is a level in from the `function` keyword, wherever
+    on the line that is; a comment outside every statement stays where
+    it is; an argument that starts with `a.b` lines up with its call;
+    and a line that starts with `end` goes a level out for each `end`
+    on it after the first, in a name or a comment too, which left of
+    column 0 is Emacs's error, `Wrong type argument: wholenump, -4`,
+    and noel's. `lua-ts-indent-continuation-lines` is a setting, as
+    there. Reindenting 700 of those files, as they are, with their
+    indentation taken out and with each line three columns further in,
+    gives `indent-region`'s output in lua-ts-mode on each of the
+    568,533 lines, and of the blank lines opened after every seventh
+    line, 31,549 of 31,727 get its column; on the rest c-ts-common
+    signals an error in Emacs, as for Java, and noel lines them up
+    with the argument before.
+  - While a block is being typed, with no `end` yet, the grammar has no
+    block but an error holding its tokens, where the mode indents
+    nothing, a new line and the line `RET` ends alike. There noel goes
+    by the keyword or bracket open around the line, as it goes by the
+    brackets in broken code elsewhere (§15.5).
+  - Its lists are what `function`, a loop's keyword or `if` opens and
+    `end` closes, as well as tables, parameters, arguments and
+    parentheses; its defuns functions, the ones that are values too;
+    its sentences statements, a table's fields and whole comments.
+    lua-ts-mode's syntax table knows no long brackets: to its
+    character scan a `[[ ]]` string is two lists and a `--[[ ]]`
+    comment ends with its first line. noel knows both for what they
+    are in moving over sexps (§15.6), and follows the mode where a
+    command asks whether point is in a comment: `M-q`, `M-;` and
+    `M-j` on a long comment's later lines, or in a long string, do
+    what they do in code.
+  - Its index is the mode's: `Requires`, each call of `require`, by
+    the name it is assigned to or the string it names; `Variables`,
+    each `local` declaration, by its first name; and the functions
+    that have a name, a table's fields that are functions among them.
+  - `lua-language-server` or `lua-lsp`, as eglot lists them. The
+    mode's commands for an inferior Lua (`C-c C-n`, `C-c C-c`,
+    `C-c C-l`, `C-c C-r`) aren't there, noel having no comint; nor its
+    luacheck backend for flymake, which noel has for language servers
+    alone; nor `lua-ts-auto-close-block-comments`, which is
+    electric-pair-mode's.
 - **Zig** has no mode in Emacs, nor a package in the author's, so the
   mode is noel's own, set up as rust-ts-mode is: its faces for the same
   things, treesit's motion over what brackets enclose, defuns that are
@@ -1307,7 +1366,7 @@ Notes:
 - **Mode names** in the mode line are those of the author's Emacs modes,
   the tree-sitter ones among them (`Go`, `Go Mod`, `Go Work`, `Rust`, `TypeScript`,
   `TypeScript[TSX]`, `JavaScript`, `JSON`, `YAML`, `TOML`, `Bash`, `C/*`,
-  `C++//`, `Java`, `CMake`, `Protocol-Buffers`, `Bazel`) and, for tier 2, of Emacs's
+  `C++//`, `Java`, `CMake`, `Lua`, `Protocol-Buffers`, `Bazel`) and, for tier 2, of Emacs's
   built-in ones (`GNUmakefile`, `Python`). Tier 3's are `Dockerfile`, as
   Emacs's `dockerfile-ts-mode` has it, `Just`, `Text-Proto`,
   `TS-Query` and `Zig`.
@@ -1398,7 +1457,7 @@ Initial table, aiming to look like the author's current Emacs:
 
 **Languages whose Emacs mode is a tree-sitter one** (JSON, Rust, Go,
 TypeScript, TSX, JavaScript, YAML, TOML, shell, go.mod, go.work, Protobuf, C, Java,
-CMake and Python, and Markdown below) have a query of noel's own, written against the
+CMake, Lua and Python, and Markdown below) have a query of noel's own, written against the
 grammar's node types to give the faces the oracle shows, and their
 captures name a rank and a face, `@r1.font-lock-keyword-face`, rather
 than the table's names. A character shows the face of the lowest rank over
@@ -1489,7 +1548,7 @@ description after their language.
 `RET` inserts a newline and indents the new line (`electric-indent-mode`).
 Where the Emacs mode's indentation function can reindent (go-mode and
 its go-dot-mod-mode, rust-mode, js-mode, typescript-mode, json-ts-mode,
-cmake-ts-mode, sh-mode, hcl-mode and terraform-mode), `RET` first reindents the line it
+cmake-ts-mode, lua-ts-mode, sh-mode, hcl-mode and terraform-mode), `RET` first reindents the line it
 ends; python-mode and CC Mode set `electric-indent-inhibit`, and the
 others use `indent-relative`, so they don't. `C-j` inserts a newline without
 indenting. Typing one of the language's electric characters reindents the
@@ -1534,7 +1593,8 @@ Indentation strategies, per language:
    has java-ts-mode's rules, checked against it line by line, as Java
    has no formatter here (§15.1), and so is CMake's against
    cmake-ts-mode, whose table leaves the lines no rule reaches alone,
-   and C++'s against c++-ts-mode. Java's and C++'s end with
+   and C++'s against c++-ts-mode, and Lua's against lua-ts-mode.
+   Java's, C++'s and Lua's end with
    c-ts-common's baseline rule, which lines a line up with a sibling
    on the line before, with what a list holds, or a level in from the
    first node around it that starts its line. treesit's
@@ -1596,7 +1656,21 @@ Lines inside multi-line strings and comments keep their indentation,
 except the `*` lines of a block comment. In code that doesn't parse, the
 brackets around the line decide, unless the tree's only errors come after
 the line (a block being typed, closed by the parser with a missing
-bracket).
+bracket). Lua's blocks have keywords for brackets, and an unfinished one
+is an error holding its tokens: a line in or straight after such an
+error is a level in from the line of the `function`, `then`, `else`,
+`do`, `repeat` or bracket still open before it, or from its `if`,
+`while` or `for`; a line that starts with what closes it lines up with
+that line. What follows an open bracket on its line is what the rest
+lines up with, and a function straight after `(` indents from its
+keyword, both as lua-ts-mode has them once the code is whole. Where the
+parser closes the block itself, with an `end` the text doesn't have, the
+line after is in the block all the same.
+
+Where the Emacs mode's indentation signals an error, the line is left as
+it is and the error is noel's too: the command ends there, `C-M-\`
+with the lines before it indented and the mark still active, and `RET`
+with its new line at column 0.
 
 Correctness is measured against the author's formatters (§24.6): for
 formatter-clean code, reindenting every line must change nothing.
@@ -1605,7 +1679,7 @@ formatter-clean code, reindenting every line must change nothing.
 
 - **Words and symbols**: word characters are letters, digits, and the
   punctuation the Emacs mode's syntax table makes word constituents: `$`
-  in Go, Rust, JSON, C, C++, Java and Protobuf; `$` and `%` in YAML, TOML, HCL,
+  in Go, Rust, JSON, C, C++, Java, Lua and Protobuf; `$` and `%` in YAML, TOML, HCL,
   Starlark, Diff, go.mod, Dockerfile, justfile and Protobuf's text
   format; `%` in Makefiles and CMake; `$`,
   `%` and `'` in text; none in JavaScript/TypeScript, Python, shell,
@@ -1628,7 +1702,7 @@ formatter-clean code, reindenting every line must change nothing.
   `impl_item`, and so on).
 - **In tree-sitter modes** (JSON, Rust, Go, TypeScript, TSX, JavaScript,
   YAML, whose `C-M-f` alone still scans characters, TOML, shell, C, C++,
-  Java and Python, CMake, whose defuns alone are treesit's, and Zig,
+  Java, Lua and Python, CMake, whose defuns alone are treesit's, and Zig,
   noel's own), sexps and defuns move as
   treesit's commands do (`crates/noel-syntax/src/structure/treesit.rs`):
   - Each language names the node kinds that are its lists and defuns,
@@ -1637,15 +1711,24 @@ formatter-clean code, reindenting every line must change nothing.
     above takes, if it stays inside the list around point and doesn't pass
     the next list. Otherwise they go past the next list, or fail with "No
     more list to move across", naming the list's last (or first) token.
-  - `show-paren-mode` matches the first and last tokens of a list, and
-    falls back to the character scan elsewhere.
+    A count is taken a step at a time, as treesit takes it: `C-M-f`,
+    `C-M-k` and `C-M-d` that can't go as far as asked leave point where
+    they got to, and `C-M-k` kills nothing. The character scan of the
+    other modes moves all the way or not at all.
+  - `C-M-d` looks for the list to go into as treesit's own search
+    does, which from inside a list's keyword, Lua's `while` or `end`,
+    finds one outside that list.
+  - `show-paren-mode` matches the first and last tokens of a list,
+    Lua's `function` and `end`, and `repeat` with the condition after
+    its `until`, and falls back to the character scan elsewhere.
   - `C-M-a` and `C-M-e` move between defun nodes, nested ones included:
     without entering one, then to the start of the line if only blanks
     are before it, or to the next line if only blanks are after it.
   - `C-M-h` is lisp.el's `mark-defun` over those motions: with a
     region it takes in the next defun, by lisp's `end-of-defun`, which
-    a mode's own `C-M-e` isn't; a negative argument marks backward,
-    and so does each `C-M-h` after it.
+    a mode's own `C-M-e` isn't, and with no next one moves the mark
+    past the blanks after it; a negative argument marks backward, and
+    so does each `C-M-h` after it.
   - `blink-matching-paren` searches the text before point alone, parsed
     on its own, as Emacs does when it narrows the buffer to it.
   - In Python, as python-ts-mode has it, `C-M-f` moves over sexp nodes,
@@ -1673,17 +1756,27 @@ formatter-clean code, reindenting every line must change nothing.
     symbol of its own; noel moves over `r"..."` as one string.
     cmake-ts-mode's has no bracket arguments or bracket comments, so
     Emacs takes `[[a b]]` for two lists; noel takes it for one string.
+    lua-ts-mode's has no long brackets either: a `[[ ]]` string is two
+    lists to Emacs, and a `--[[ ]]` comment ends with its first line,
+    its later lines code; noel moves over each as what it is. (At the
+    end of such a comment on one line, the oracle Emacs's forward
+    `up-list` never returns; noel's says "At top level".)
 - **Sentences and paragraphs** (`M-a`, `M-e`, `M-{`, `M-}`, `M-h`) are
   the mode's:
   - Where the Emacs mode names sentences (JSON's and TOML's pairs,
     YAML's mapping pairs, statements and declarations in Go, C, C++,
-    Java, JavaScript, TypeScript and shell scripts), `M-e` and `M-a` are
+    Java, JavaScript, TypeScript, Lua and shell scripts), `M-e` and `M-a` are
     `treesit-forward-sentence`: to the end of the next such node, or
     the start of the one before, nested as defuns are, and to the
     buffer's end or start when there aren't as many as asked for.
     Where the leaf at point is text to the mode (a comment, a heredoc,
     a JavaScript string's text; Go names none), and in the modes
-    without sentences, they go by prose sentences.
+    without sentences, they go by prose sentences. In Lua a string's
+    text is text, and a comment one sentence, whatever it says.
+  - `M-=` counts sentences as `forward-sentence` moves in the region's
+    text alone, so in those modes it counts the mode's, in the tree
+    that text has by itself, and an empty region has none; prose
+    sentences signal "End of buffer" there.
   - In Python they are python-mode's `python-nav-forward-block` and
     `python-nav-backward-block`: to the next or the previous line that
     starts with a block's keyword, at any depth, past those in strings
@@ -1701,7 +1794,9 @@ formatter-clean code, reindenting every line must change nothing.
     string that line is in to sh-mode.
   - These keys, typed from every position of the samples in
     `tests/positions`, leave point where the oracle Emacs's modes do
-    (`just position-dumps` records it, 22 samples and 13 keys).
+    (`just position-dumps` records it, 25 samples and 13 keys). The
+    keys that fall back on the character scan aren't compared where
+    the scan is blind, in the sample with Lua's long brackets.
 - **Comments**:
   - `M-;` (`comment-dwim`) comments or uncomments an active region;
     otherwise it jumps to the line's comment, or inserts one at
@@ -1710,7 +1805,13 @@ formatter-clean code, reindenting every line must change nothing.
   - `M-j` continues a comment on a new line. In C, C++ and Java it goes by
     the line's text, as c-ts-common's does: a line with `//` continues
     with `//` in its column, one with `/*` with ` * ` under its star,
-    and any other with its leading spaces.
+    and any other with its leading spaces. Elsewhere the new line
+    starts with the comment's starter as Emacs reads it once the
+    blanks before the break are gone: with the blanks that followed
+    it, or bare when the break came straight after it (`# |text`
+    leaves `#` and continues `#text`).
+  - `C-x C-;` moves to the next line's indentation, and on the
+    buffer's last line, which has none after it, to its own.
   - Each language has single-line and block comment syntax.
 - **Paren matching** (`show-paren-mode`): when point is just before an
   opening bracket or just after a closing one, highlight both brackets after
@@ -1735,13 +1836,17 @@ formatter-clean code, reindenting every line must change nothing.
   comment that the node at point is, and nothing in code or in a
   string; Python fills a comment or a string in triple quotes with
   point in it; a mode with no filling of its own (sh, CMake, TOML,
-  JSON) fills the comment on point's line, and otherwise the
+  JSON, Lua) fills the comment on point's line, and otherwise the
   paragraph as text, code and all, apart from the lines that start
   with comments. In Protobuf it is CC Mode's `c-fill-paragraph`, which
   only fills comments and strings.
   - A line comment's paragraph is the lines with the same marker (`//`,
     `///`, `#`, `--`) in the same column, up to a line with only the
-    marker; its text is refilled behind the marker. A comment after code
+    marker; its text is refilled behind the marker. The marker is the
+    starter's character as often as it is repeated, so `---@param`
+    continues a paragraph of `---` lines, and `//!` one of `//`. In a
+    region, a line's prefix is taken off however its blanks are
+    written, a marker alone on its line too. A comment after code
     continues in its column. On a line with only the marker, the
     paragraph is the one after it, or with none after it the one
     before, which takes in the lines without text and so loses them;
@@ -2371,7 +2476,8 @@ Random keys also find where noel differs from Emacs, which the
 hand-written oracle cases find only where someone thought to look.
 `just oracle-fuzz` makes batch oracle cases (§24.4) at random across
 selectable profiles (`NOEL_FUZZ_PROFILE=text|modes|minibuffer|windows|all`):
-a short buffer (in text mode or one of the tree-sitter language modes),
+a short buffer (in text mode or one of the tree-sitter language modes,
+or in the one mode `NOEL_FUZZ_MODE` names, `lua-ts-mode`),
 point somewhere in it, and a random sequence of editing, motion,
 minibuffer, or window keys. A persistent oracle Emacs worker (`--serve` in
 `tests/oracle/harness.el`) records each case and noel runs it. A case they
@@ -2512,6 +2618,7 @@ for one.
 | YAML | `yaml-language-server --stdio` |
 | TOML | `tombi lsp` |
 | Markdown | `marksman server`, `vscode-markdown-language-server --stdio` (`markdown-ts-mode` counts as `markdown-mode`) |
+| Lua | `lua-language-server`, `lua-lsp` |
 | Zig | `zls` |
 | Dockerfile | `docker-langserver --stdio` |
 | Terraform | `terraform-ls serve` |

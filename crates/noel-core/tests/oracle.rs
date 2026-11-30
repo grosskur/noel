@@ -366,6 +366,9 @@ fn oracle_cases() {
 ///
 /// `NOEL_FUZZ_SEED` is the first case's seed and `NOEL_FUZZ_CASES` how
 /// many there are; `NOEL_ORACLE_EMACS` is the Emacs to ask.
+/// `NOEL_FUZZ_PROFILE` names what the cases are about (`modes` for a
+/// language's buffer), and `NOEL_FUZZ_MODE` the one mode that profile's
+/// buffers are in (`lua-ts-mode`), in place of any of them.
 mod fuzz {
     use super::*;
     use std::io::{BufRead, BufReader, Write};
@@ -458,6 +461,13 @@ mod fuzz {
             "a.sh",
             "bash-ts-mode",
             "# shell comment\nfoo() {\n  if [ -n \"$1\" ]; then\n    echo \"$1\"\n  fi\n}\n",
+            false,
+            false,
+        ),
+        (
+            "a.lua",
+            "lua-ts-mode",
+            "-- lua comment\nlocal M = {}\nfunction M.add(a, b)\n    if a > 0 then\n        return a + b\n    end\n    return b\nend\nreturn M\n",
             false,
             false,
         ),
@@ -694,7 +704,13 @@ mod fuzz {
             let (filename, mode, text, second_file, skip_indent_region, skip_fill) = match effective
             {
                 Profile::Modes => {
-                    let (f, m, t, sir, sf) = MODE_FIXTURES[rng.below(MODE_FIXTURES.len())];
+                    let only = std::env::var("NOEL_FUZZ_MODE").ok();
+                    let fixtures: Vec<_> = MODE_FIXTURES
+                        .iter()
+                        .filter(|f| only.as_ref().is_none_or(|m| m == f.1))
+                        .collect();
+                    assert!(!fixtures.is_empty(), "NOEL_FUZZ_MODE: no such mode");
+                    let &(f, m, t, sir, sf) = fixtures[rng.below(fixtures.len())];
                     (f, Some(m), t, None, sir, sf)
                 }
                 Profile::Windows => (

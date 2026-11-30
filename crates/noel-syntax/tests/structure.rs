@@ -84,6 +84,16 @@ const CMAKE_BRACKET_ARGUMENT: &str = "cmake-ts-mode's syntax table knows \
     no bracket arguments: its character scan takes `[[c d]]` for two \
     lists, one in the other; noel knows the bracket argument is one string";
 
+/// lua.lua's line 3 holds a long string, `[[long string]]`.
+const LUA_LONG_STRING: &str = "lua-ts-mode's syntax table knows no long \
+    brackets: its character scan takes `[[long string]]` for two lists, one \
+    in the other; noel knows the long string is one string";
+
+/// lua.lua's lines 4 and 5 hold a comment in long brackets.
+const LUA_LONG_COMMENT: &str = "lua-ts-mode's syntax table ends a `--[[` \
+    comment with its line, and its character scan takes the comment's \
+    second line for code; noel knows the comment goes on to its `]]`";
+
 const DEVIATIONS: &[Deviation] = &[
     dev(
         "python.py",
@@ -166,6 +176,24 @@ const DEVIATIONS: &[Deviation] = &[
         90,
         121,
         CMAKE_BRACKET_ARGUMENT,
+    ),
+    dev(
+        "lua.lua",
+        &[
+            "fl1", "fl-1", "dl1", "dl-1", "ul1", "ul-1", "ul-2", "paren", "blink",
+        ],
+        94,
+        122,
+        LUA_LONG_STRING,
+    ),
+    dev(
+        "lua.lua",
+        &[
+            "fs1", "fs-1", "fs2", "fs-2", "fl1", "fl-1", "dl1", "dl-1", "ul-1", "ul-2", "paren",
+        ],
+        149,
+        186,
+        LUA_LONG_COMMENT,
     ),
     dev("java.java", &["paren"], 247, 247, BRACKET_IN_STRING),
     dev("java.java", &["paren"], 440, 440, BRACKET_IN_STRING),
@@ -447,6 +475,11 @@ fn cmake() {
 }
 
 #[test]
+fn lua() {
+    check("lua.lua", Some(Lang::Lua));
+}
+
+#[test]
 fn json() {
     check("json.json", Some(Lang::Json));
 }
@@ -509,6 +542,7 @@ fn literal_segments_agree_with_context_at() {
         ("c.c", Lang::C),
         ("cpp.cpp", Lang::Cpp),
         ("cmake.cmake", Lang::Cmake),
+        ("lua.lua", Lang::Lua),
         ("go.go", Lang::Go),
         ("go-unbalanced.go", Lang::Go),
         ("java.java", Lang::Java),

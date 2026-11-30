@@ -296,6 +296,8 @@ define_settings! {
         "Columns per indentation level in code.";
     CTsModeIndentStyle: "c-ts-mode-indent-style", Kind::Enum(&["gnu", "k&r", "linux", "bsd"]), PerBuffer, Value::Sym("gnu".into()),
         "The style C++ is indented in: where a label goes and, in `bsd', a block's braces.";
+    LuaTsIndentContinuationLines: "lua-ts-indent-continuation-lines", Kind::Bool, PerBuffer, Value::Bool(true),
+        "Whether a line that continues an expression in Lua is a level in; otherwise it lines up with the statement.";
     TruncateLines: "truncate-lines", Kind::Bool, PerBuffer, Value::Bool(false),
         "Whether long lines are cut off at the window edge instead of continued on the next screen line.";
     ConfirmNonexistentFileOrBuffer: "confirm-nonexistent-file-or-buffer", Kind::Enum(&["t", "nil", "after-completion"]), Global, Value::Sym("after-completion".into()),
@@ -550,6 +552,7 @@ typed! {
     IndentTabsMode => bool,
     IndentOffset => i64,
     CTsModeIndentStyle => String,
+    LuaTsIndentContinuationLines => bool,
     TruncateLines => bool,
     WordWrap => bool,
     HelpWindowSelect => bool,

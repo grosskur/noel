@@ -1,0 +1,10 @@
+# M-q on a comment after Lua code continues it on the next line in its
+# column
+--- file a.lua
+function f()
+    local x = 1 -- Lorem ipsum dolor sit amet, <point>consectetur adipiscing elit, sed do eiusmod
+end
+--- mode lua-ts-mode
+--- set indent-tabs-mode nil
+--- keys
+M-q

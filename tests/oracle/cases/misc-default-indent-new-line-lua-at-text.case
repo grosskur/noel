@@ -1,0 +1,8 @@
+# M-j at the start of a Lua comment's text leaves its dashes alone on
+# their line, without the blank, and continues with dashes and no blank
+--- file a.lua
+x = 1
+-- <point>text
+--- mode lua-ts-mode
+--- keys
+M-j z

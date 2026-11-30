@@ -1,0 +1,13 @@
+# C-M-u in Lua goes out of a table's braces, then out of the arguments'
+# parentheses, then to the if around the call
+--- file a.lua
+x = 1
+while a do
+  if b then
+    f(1, { <point>2 })
+  end
+end
+y = 2
+--- mode lua-ts-mode
+--- keys
+C-M-u C-M-u C-SPC C-M-u

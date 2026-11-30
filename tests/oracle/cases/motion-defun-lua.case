@@ -1,0 +1,17 @@
+# C-M-a in Lua goes to the function keyword of the function around
+# point, one that is a value too, and again to the function around that
+--- file a.lua
+local function f()
+  return 1
+end
+
+-- about g
+function M.g(a)
+  local h = function()
+    return <point>a
+  end
+  return h
+end
+--- mode lua-ts-mode
+--- keys
+C-M-a C-SPC C-M-a

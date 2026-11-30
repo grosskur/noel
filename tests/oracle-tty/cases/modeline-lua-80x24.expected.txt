@@ -1,0 +1,54 @@
+-- A comment.
+local limit <const> = 0x10
+local M = { name = "tally" }
+function M.count(words, ...)
+  for i, word in ipairs(words) do
+    if word == nil then goto done end
+  end
+  ::done::
+  return #words, true
+end
+
+
+
+
+
+
+
+
+
+
+
+
+-UU-:--- F1  a.lua          All L1     (Lua) -----------------------------------
+
+--- cursor 0 0
+--- attrs
+0 0-12 fg=208
+1 0-4 fg=14
+1 6-18 fg=122
+2 0-4 fg=14
+2 6-6 fg=222
+2 19-25 fg=216
+3 0-7 fg=14
+3 11-15 fg=117
+4 2-4 fg=14
+4 6-6 fg=222
+4 9-12 fg=222
+4 14-15 fg=14
+4 17-22 fg=152
+4 31-32 fg=14
+5 4-5 fg=14
+5 15-17 fg=122
+5 19-22 fg=14
+5 24-27 fg=14
+5 29-32 fg=122
+5 34-36 fg=14
+6 2-4 fg=14
+7 2-9 fg=122
+8 2-7 fg=14
+8 17-20 fg=122
+9 0-2 fg=14
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236

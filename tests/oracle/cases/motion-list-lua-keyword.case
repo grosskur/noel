@@ -1,0 +1,8 @@
+# C-M-d backward from inside a loop's while in Lua goes into the loop
+# before it, to before its end
+--- file a.lua
+for i = 1, 2 do print(i) end
+wh<point>ile a do a = nil end
+--- mode lua-ts-mode
+--- keys
+C-u - C-M-d

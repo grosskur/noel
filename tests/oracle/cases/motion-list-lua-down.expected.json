@@ -1,0 +1,19 @@
+{
+  "buffer": "a.lua",
+  "text": "x = 1\nwhile a do\n  if b then\n    f(1, { 2 })\n  end\nend\ny = 2\n",
+  "point": 22,
+  "mark": 12,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.lua",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.lua": "x = 1\nwhile a do\n  if b then\n    f(1, { 2 })\n  end\nend\ny = 2\n"
+  },
+  "minibuffer": null
+}

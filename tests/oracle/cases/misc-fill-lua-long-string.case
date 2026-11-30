@@ -1,0 +1,12 @@
+# M-q in a long string in Lua reindents the function around it, which
+# leaves the string's lines alone
+--- file a.lua
+function f()
+local s = [[
+Lorem ipsum dolor sit amet, <point>consectetur adipiscing elit, sed do eiusmod tempor incididunt
+  ut labore
+]]
+end
+--- mode lua-ts-mode
+--- keys
+M-q

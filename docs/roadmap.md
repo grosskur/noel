@@ -479,6 +479,16 @@ needed.
 - [x] CMake, as cmake-ts-mode has it: highlighting, its indentation
       (checked against it line by line on llama.cpp's and speedb's
       CMake), defun motion, imenu and `neocmakelsp`.
+- [x] Lua, as lua-ts-mode has it: highlighting (every character's face
+      checked on 2,075 files of Neovim's, awesome's, LuaRocks' and
+      three more), the mode's indentation rules and c-ts-common's
+      baseline (checked against it line by line on 700 of them), with
+      `lua-ts-indent-continuation-lines`, sexp, list, sentence and
+      defun motion, imenu, comments, filling and `lua-language-server`.
+      A block still being typed, where the mode indents nothing, is
+      indented by what is open around the line. Not its inferior Lua,
+      its luacheck backend, or its closing of `--[[` for
+      electric-pair-mode.
 - [x] Zig, noel's own mode, as Emacs has none: highlighting, `zig fmt`'s
       indentation (checked line by line on TigerBeetle's source and
       Zig's standard library), sexp and defun motion, imenu and `zls`.

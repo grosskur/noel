@@ -1,0 +1,10 @@
+# C-M-f in Lua goes over a table and then over a name, C-M-b back over
+# the name, and C-M-k kills it, leaving its call's arguments
+--- file a.lua
+function M.f(a, b)
+  return <point>{ x = "s (t" }, g(1)
+end
+y = 2
+--- mode lua-ts-mode
+--- keys
+C-M-f C-M-f C-M-b C-M-k

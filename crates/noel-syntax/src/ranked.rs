@@ -111,6 +111,8 @@ enum Narrow {
     /// The name a C or C++ declarator declares ([`declared`]), in the
     /// face that kind of name has.
     Declarator,
+    /// The `-`s it starts with, a Lua comment's.
+    Dashes,
 }
 
 /// What a capture name says: `rRANK.FACE[.RANGE]`.
@@ -141,6 +143,7 @@ pub(crate) fn parse_rule(name: &str) -> Option<Rule> {
         Some("identifiers") => Narrow::Identifiers,
         Some("quoted") => Narrow::Quoted,
         Some("declarator") => Narrow::Declarator,
+        Some("dashes") => Narrow::Dashes,
         Some(_) => return None,
     };
     parts
@@ -293,6 +296,13 @@ fn narrow(text: &Text, r: Range<usize>, how: Narrow) -> Range<usize> {
                 s += 1;
             }
             s..r.end
+        }
+        Narrow::Dashes => {
+            let mut e = r.start;
+            while e < r.end && text.char_at(e) == Some('-') {
+                e += 1;
+            }
+            r.start..e
         }
         Narrow::Closing => {
             let line = text.slice_string(r.clone());

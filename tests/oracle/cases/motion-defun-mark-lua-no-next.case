@@ -1,0 +1,10 @@
+# C-M-h with a region that ends after the last function in Lua, where
+# there is no next one to take in, moves the mark past the blanks after it
+--- file a.lua
+function f()
+    return 1
+end
+<point>return M
+--- mode lua-ts-mode
+--- keys
+M-@ C-M-h

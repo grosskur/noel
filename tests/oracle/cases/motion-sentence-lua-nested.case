@@ -1,0 +1,12 @@
+# M-e in Lua goes to the end of the table's field around point, and
+# again to the end of the call the table is an argument of
+--- file a.lua
+function f(a)
+  if a then
+    g(a, { k<point> = 2 })
+  end
+  return a
+end
+--- mode lua-ts-mode
+--- keys
+M-e C-SPC M-e

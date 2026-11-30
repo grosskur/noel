@@ -1,0 +1,19 @@
+{
+  "buffer": "a.lua",
+  "text": "-- Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do\n-- eiusmod tempor incididunt ut labore.  Second paragraph of the\n-- comment, which is also long enough to be filled again here.\nx = 1\n",
+  "point": 1,
+  "mark": 196,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.lua",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.lua": "-- Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor\n-- incididunt ut labore.\n--\n-- Second paragraph of the comment, which is also long enough to be filled again here.\nx = 1\n"
+  },
+  "minibuffer": null
+}

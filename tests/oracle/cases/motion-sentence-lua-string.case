@@ -1,0 +1,9 @@
+# M-e in a Lua string goes by its text's sentences, and M-a from there
+# to the start of the paragraph, which is the buffer's
+--- file a.lua
+x = 1
+s = "Fi<point>rst one.  Second one."
+y = 2
+--- mode lua-ts-mode
+--- keys
+M-e a M-a b

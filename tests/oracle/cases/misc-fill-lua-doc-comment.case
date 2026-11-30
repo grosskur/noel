@@ -1,0 +1,14 @@
+# M-q in a --- comment in Lua fills the lines that start with ---, one
+# with @param straight after the dashes too, and not the -- line after
+# them
+--- file a.lua
+local M = {
+    --- Lorem ipsum dolor sit amet, <point>consectetur adipiscing elit, sed do eiusmod tempor
+    --- incididunt ut labore.
+    ---@param x number
+    -- another kind
+    f = function(x) end,
+}
+--- mode lua-ts-mode
+--- keys
+M-q

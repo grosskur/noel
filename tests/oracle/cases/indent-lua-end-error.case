@@ -1,0 +1,11 @@
+# where an end line with end on it again would go left of column 0, TAB
+# in Lua signals an error, and C-M-\ stops there with the mark still
+# active, the line before it indented
+--- file a.lua
+if x then
+y()
+  <point>end -- the end
+z()
+--- mode lua-ts-mode
+--- keys
+TAB C-x h C-M-\

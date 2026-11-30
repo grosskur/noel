@@ -1,0 +1,9 @@
+# M-q in Lua code outside every function says there is no defun
+--- file a.lua
+<point>x = 1
+function f()
+  a()
+end
+--- mode lua-ts-mode
+--- keys
+M-q

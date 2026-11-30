@@ -1,0 +1,10 @@
+# RET after an end line that TAB signals an error for leaves that line
+# as it is and starts the new one at column 0
+--- file a.lua
+if x then
+    y()
+    end -- the end<point>
+z()
+--- mode lua-ts-mode
+--- keys
+RET w

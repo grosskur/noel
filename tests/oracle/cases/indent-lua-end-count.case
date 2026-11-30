@@ -1,0 +1,15 @@
+# a line that starts with end goes a level out in Lua for each end on it
+# after the first: a second end, and the one in append, in a comment
+--- file a.lua
+do
+    for i = 1, 2 do
+        for j = 1, 2 do
+            print(i)
+            end end
+    local function f()
+        local append = 1
+            end -- append
+end
+--- mode lua-ts-mode
+--- keys
+C-x h C-M-\

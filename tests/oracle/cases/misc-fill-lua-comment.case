@@ -1,0 +1,10 @@
+# M-q in a Lua comment fills its lines behind --
+--- file a.lua
+function f()
+    -- Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor
+    -- incididunt <point>ut labore.
+    x = 1
+end
+--- mode lua-ts-mode
+--- keys
+M-q

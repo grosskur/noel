@@ -1,0 +1,8 @@
+# C-M-u in Lua goes out of a call's parentheses, and outside every list
+# says so
+--- file a.lua
+f(<point>1)
+x = 1
+--- mode lua-ts-mode
+--- keys
+C-M-u C-M-u

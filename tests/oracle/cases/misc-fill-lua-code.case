@@ -1,0 +1,15 @@
+# M-q in Lua code reindents the function around point, and no other
+--- file a.lua
+function f()
+x = 1
+      if y then
+  z()
+end<point>
+end
+function g()
+  a()
+end
+--- mode lua-ts-mode
+--- set indent-tabs-mode nil
+--- keys
+M-q
