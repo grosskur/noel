@@ -1,0 +1,6 @@
+# Undoing M-l leaves a mark inside the word at the place M-l started
+# from, and a second undo, of the undo, leaves it there.
+--- file t.txt
+<point>ONE TWO
+--- keys
+C-f C-f C-SPC C-a M-l C-/ C-f C-/

@@ -63,6 +63,12 @@ pub fn casify(ed: &mut Editor, range: std::ops::Range<usize>, case: Case) -> Cmd
         // Delete then insert so undo deletes the replacement before
         // re-inserting the original (collapsing a mark at `range.end` to
         // `range.start`, matching Emacs's `casify_region` undo entries).
+        // Those have no note of the markers in the range, as a deletion's
+        // do, so the mark is out of it by then: undoing leaves a mark
+        // that was in the range at its start too.
+        if saved_mark.is_some() {
+            ed.cur_mut().set_mark_pos(range.start);
+        }
         ed.delete_region(range.clone())?;
         ed.insert_at(range.start, &out)?;
         if let Some(chars) = saved_mark {

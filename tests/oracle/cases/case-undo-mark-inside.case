@@ -1,0 +1,7 @@
+# Undoing M-u leaves a mark that was inside what it went over, the
+# blanks before the word here, at the start of it: Emacs changes the
+# case in place and keeps no note of the markers there.
+--- file t.txt
+one <point>  two three
+--- keys
+C-SPC C-a M-f M-u C-/
