@@ -258,13 +258,18 @@ fn at_table<'t>(
 }
 
 /// Whether point is at a table, where markdown-ts-in-table-mode's keys
-/// are on.
+/// are on. They are off on a line without a pipe, though the table
+/// takes it for a row, as GFM has it of text right after a table:
+/// markdown-ts-mode's `RET` there adds a row after the text, and noel's
+/// is the `RET` of the text it looks like.
 pub fn in_table(ed: &mut Editor) -> bool {
     let Some(tree) = tree(ed) else {
         return false;
     };
     let pt = ed.point();
-    at_table(ed, &tree, pt, true).is_some()
+    let t = &ed.cur().text;
+    let piped = t.slice_string(t.bol(pt)..t.eol(pt)).contains('|');
+    piped && at_table(ed, &tree, pt, true).is_some()
 }
 
 fn same(a: Node, b: Node) -> bool {
@@ -1175,4 +1180,40 @@ pub fn markdown_ts_table_insert_table(ed: &mut Editor, _arg: PrefixArg) -> CmdRe
         s.push('\n');
     }
     ed.insert(&s)
+}
+
+#[cfg(test)]
+mod tests {
+    /// A line of text right after a table is a row of it to the grammar,
+    /// as GFM has it, and to markdown-ts-in-table-mode, whose `RET` there
+    /// adds a row after the text: the oracle's recording of it
+    /// (`misc-markdown-table-ret-text-after`) is a known divergence. The
+    /// table's keys are off on a line without a pipe, so noel's `RET`
+    /// there is a newline, which is checked here.
+    #[test]
+    fn table_keys_are_off_on_a_line_without_a_pipe() {
+        let table = "| Requirement |\n|-------------|\n| Security    |\n";
+        let keys = |keys: &str, src: &str| {
+            let mut h = crate::testing::Harness::new().file("a.md", src);
+            h.type_keys(keys);
+            h.text()
+        };
+        let src = format!("{table}Foo: blah\n");
+        assert_eq!(
+            keys("M-> C-p C-a RET x", &src),
+            format!("{table}\nxFoo: blah\n")
+        );
+        assert_eq!(
+            keys("M-> C-p C-e RET x", &src),
+            format!("{table}Foo: blah\nx\n")
+        );
+        // Nor does `C-c C-c` there align the table around the text.
+        assert_eq!(keys("M-> C-p C-c C-c", &src), src);
+        // With a pipe, the line is a row to look at, and has the keys.
+        let src = format!("{table}Foo | blah\n");
+        assert_eq!(
+            keys("M-> C-p C-a RET x", &src),
+            format!("{table}Foo | blah\nx|.            |\n")
+        );
+    }
 }

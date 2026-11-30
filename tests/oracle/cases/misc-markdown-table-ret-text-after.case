@@ -1,0 +1,10 @@
+# RET on a line of text right after a table, which the table takes
+# for a row, adds a row after it
+--- file notes.md
+| Requirement |
+|-------------|
+| Security    |
+<point>Foo: blah
+--- mode markdown-ts-mode
+--- keys
+C-a RET

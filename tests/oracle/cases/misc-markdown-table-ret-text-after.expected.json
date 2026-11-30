@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "| Requirement |\n|-------------|\n| Security    |\nFoo: blah\n|.            |\n",
+  "point": 59,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "| Requirement |\n|-------------|\n| Security    |\nFoo: blah\n"
+  },
+  "minibuffer": null
+}
