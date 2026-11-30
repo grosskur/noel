@@ -1,0 +1,12 @@
+# C-M-\ on a region that starts inside a line, with text after it,
+# indents that line too.
+--- file A.java
+class A
+ {
+    int x;
+  <point>}
+  int y;
+--- mode java-ts-mode
+--- set indent-tabs-mode nil
+--- keys
+C-SPC C-n C-e C-M-\

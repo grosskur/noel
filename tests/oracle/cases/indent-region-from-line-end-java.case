@@ -1,0 +1,13 @@
+# C-M-\ on a region that starts at the end of a line leaves that line
+# alone in a tree-sitter mode: treesit's indent-region skips a line
+# that is blank from where it starts looking.
+--- file A.java
+class A
+ {
+    int x;
+  }<point>
+int y;
+--- mode java-ts-mode
+--- set indent-tabs-mode nil
+--- keys
+C-SPC C-n C-e C-M-\

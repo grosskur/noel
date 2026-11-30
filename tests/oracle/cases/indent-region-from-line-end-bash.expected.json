@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "f() {\n    x=1\n    y=2\n}\n",
+  "point": 22,
+  "mark": 14,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Indenting region...done",
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "f() {\n      x=1\n      y=2\n}\n"
+  },
+  "minibuffer": null
+}

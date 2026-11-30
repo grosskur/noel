@@ -500,9 +500,12 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
             .mode
             .lang()
             .is_some_and(|l| noel_syntax::region_skips(l, t, line));
-        // treesit's indent-region leaves a line of only blanks alone.
+        // treesit's indent-region leaves a line of only blanks alone,
+        // which it looks for from where it is: on the region's first
+        // line, from the region's start, so a region that starts at
+        // the end of a line leaves that line alone.
         let blank = treesit_region && {
-            let mut p = bol;
+            let mut p = if line == first { r.start } else { bol };
             while matches!(t.byte_at(p), Some(b' ' | b'\t')) {
                 p += 1;
             }

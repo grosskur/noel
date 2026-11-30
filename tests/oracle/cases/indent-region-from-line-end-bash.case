@@ -1,0 +1,11 @@
+# C-M-\ on a region that starts at the end of a line indents that
+# line in a shell script, whose mode indents a region line by line.
+--- file a.sh
+f() {
+      x=1<point>
+      y=2
+}
+--- mode bash-ts-mode
+--- set indent-tabs-mode nil
+--- keys
+C-SPC C-n C-M-\
