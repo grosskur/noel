@@ -1,0 +1,9 @@
+# C-M-b in C# goes back over an interpolated string whole, the $
+# before its quote too, as it is a list to csharp-ts-mode; over a
+# verbatim string it goes to the quote, and then over the @ before
+# it, a symbol to the mode's syntax table.
+--- file a.cs
+class A { string s = @"c:\d" + $"{x}: {y}"<point>; }
+--- mode csharp-ts-mode
+--- keys
+C-M-b C-SPC C-M-b C-M-b C-M-b

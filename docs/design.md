@@ -1145,6 +1145,7 @@ against tree-sitter 0.27 (§A).
 | Java | `*.java` | `tree-sitter-java` 0.23.5 | noel's own | rules, as java-ts-mode, 4 | none |
 | CMake | `CMakeLists.txt`, `*.cmake` | `tree-sitter-cmake` 0.7.6 | noel's own | rules, as cmake-ts-mode, 2 | none |
 | Lua | `*.lua`, shebang | `tree-sitter-lua` 0.5.0 | noel's own | rules, as lua-ts-mode, 4 | none |
+| C# | `*.cs` | `tree-sitter-c-sharp` 0.24.0 | noel's own | rules, as csharp-ts-mode, 4 | none |
 | JavaScript | `*.js`, `*.mjs`, `*.cjs` | `tree-sitter-javascript` 0.25.0 | noel's own | rules (shared with TypeScript), 4 | none |
 | Diff | `*.diff`, `*.patch` | `tree-sitter-diff` 0.1.0 | crate | none | none |
 | Dockerfile | `Dockerfile`, `Containerfile`, either followed by `.*`, `*.dockerfile`, `*.Dockerfile` | vendored `dockerfile` | grammar's `queries/` | generic, 4 | none |
@@ -1362,6 +1363,78 @@ Notes:
     luacheck backend for flymake, which noel has for language servers
     alone; nor `lua-ts-auto-close-block-comments`, which is
     electric-pair-mode's.
+- **C#** is csharp-ts-mode's, which treesit-auto picks, on the
+  grammar's current release rather than the 0.23.1 the mode names: of
+  the 4,389 files of the nine projects below, 318 have an error to
+  that release and 113 to this one. The mode asks the grammar which
+  kinds it has before it names them, so its rules reach either, and
+  noel's are written for this one's.
+  - Highlighting follows the mode's rules at its default level
+    (§15.4). Some of them override what is there, and rank first:
+    the preprocessor's lines, literals, escapes, attributes, keywords
+    and comments. The others take a node only when none of it has a
+    face yet, the whole of it or nothing (`.unfaced`), in the mode's
+    order: names in expressions, strings, types, and what
+    declarations name. So a name counts as a variable in most places
+    only if it starts with a small letter and has a second character;
+    a string with an escape in it has the string face on its quotes
+    alone; and a nullable type whose name has a face already has none
+    on its `?`. What a `#if` tests has a face only when it is one
+    name, and then `#if` has one too; an `#else` is in the
+    preprocessor's face with all it holds. An attribute's face is
+    `csharp-ts-mode-attribute-face`, which inherits
+    `font-lock-property-use-face`, the one noel shows. Calls outside
+    member accesses, brackets and delimiters are past that level. On
+    4,276 files of AutoMapper, Dapper, Humanizer, MediatR,
+    Newtonsoft.Json, Noda Time, Polly, Serilog and System.CommandLine
+    that parse without errors, every one of 17,538,533 characters has
+    csharp-ts-mode's face.
+  - Its indentation is the mode's rules in its order (§15.5), each a
+    level in from the line its parent starts on, or in its column:
+    what braces hold, arguments on lines of their own, what follows
+    `=`, a member access continued on a new line; an initializer's
+    braces line up with the `new`, and what follows an operator with
+    its expression. The preprocessor's lines are indented as the code
+    around them, and what a `#if` holds lines up with it. Many of the
+    mode's rules name kinds another grammar has, and a line none
+    reaches is left as it is, point too: a parameter after the first
+    on a line of its own, the braces of a `foreach`'s, a `catch`'s, a
+    `finally`'s and a `lock`'s block (what they hold is a level in
+    from wherever the brace is), a property's accessors, a base on a
+    line of its own, what an `#else` holds, and the lines of a
+    verbatim or a raw string. Reindenting 2,133 of those files, as
+    they are, with their indentation taken out and with each line
+    three columns further in, gives `indent-region`'s output in
+    csharp-ts-mode on each of the 751,608 lines, and each of the
+    42,214 blank lines opened after every seventh line gets its
+    column.
+  - While a class or a method is being typed, with its braces open,
+    the grammar gives an error the mode's rules reach little of, a
+    new line and the line `RET` ends alike. There noel goes by the
+    brackets open around the line, as in broken code elsewhere
+    (§15.5).
+  - Its lists are the mode's: braces, parentheses and brackets of
+    every kind, type arguments and parameters between `<` and `>`,
+    and an interpolated string with its interpolations. Its defuns
+    are every kind with `declaration` in its name, a field's and a
+    variable's too; its sentences statements, members and `using`
+    lines; a comment is text. The mode's syntax table is CC Mode's
+    with `@` a symbol's character: the `@` and `$` before a string's
+    quote are a symbol of their own, and the string starts at the
+    quote. That table knows no verbatim or raw strings: to its
+    character scan a backslash before a verbatim string's closing
+    quote escapes it, a doubled quote ends one string and starts
+    another, a raw string's first two quotes are an empty string, and
+    a string inside an interpolation ends the one around it. noel
+    reads each as the grammar does (§15.6).
+  - Its index is the mode's: `Class`, `Interface`, `Enum`, `Record`,
+    `Struct` and `Method`, each by its name, a class that holds
+    others a submenu of them.
+  - `omnisharp -lsp`, `OmniSharp -lsp` or `csharp-ls`, as eglot lists
+    them. csharp-mode.el's rules for `msbuild`'s, `xbuild`'s and
+    `dotnet`'s messages in compilation output aren't there: noel has
+    the rules for the author's tools (§18). Nor is csharp-mode
+    itself, CC Mode's, which the author's Emacs doesn't use.
 - **Zig** has no mode in Emacs, nor a package in the author's, so the
   mode is noel's own, set up as rust-ts-mode is: its faces for the same
   things, treesit's motion over what brackets enclose, defuns that are
@@ -1382,7 +1455,7 @@ Notes:
 - **Mode names** in the mode line are those of the author's Emacs modes,
   the tree-sitter ones among them (`Go`, `Go Mod`, `Go Work`, `Rust`, `TypeScript`,
   `TypeScript[TSX]`, `JavaScript`, `JSON`, `YAML`, `TOML`, `Bash`, `C/*`,
-  `C++//`, `Java`, `CMake`, `Lua`, `Protocol-Buffers`, `Bazel`) and, for tier 2, of Emacs's
+  `C++//`, `Java`, `CMake`, `Lua`, `C#`, `Protocol-Buffers`, `Bazel`) and, for tier 2, of Emacs's
   built-in ones (`GNUmakefile`, `Python`). Tier 3's are `Dockerfile`, as
   Emacs's `dockerfile-ts-mode` has it, `Just`, `Text-Proto`,
   `TS-Query` and `Zig`.
@@ -1473,7 +1546,7 @@ Initial table, aiming to look like the author's current Emacs:
 
 **Languages whose Emacs mode is a tree-sitter one** (JSON, Rust, Go,
 TypeScript, TSX, JavaScript, YAML, TOML, shell, go.mod, go.work, Protobuf, C, Java,
-CMake, Lua and Python, and Markdown below) have a query of noel's own, written against the
+CMake, Lua, C# and Python, and Markdown below) have a query of noel's own, written against the
 grammar's node types to give the faces the oracle shows, and their
 captures name a rank and a face, `@r1.font-lock-keyword-face`, rather
 than the table's names. A character shows the face of the lowest rank over
@@ -1564,12 +1637,12 @@ description after their language.
 `RET` inserts a newline and indents the new line (`electric-indent-mode`).
 Where the Emacs mode's indentation function can reindent (go-mode and
 its go-dot-mod-mode, rust-mode, js-mode, typescript-mode, json-ts-mode,
-cmake-ts-mode, lua-ts-mode, sh-mode, hcl-mode and terraform-mode), `RET` first reindents the line it
+cmake-ts-mode, lua-ts-mode, csharp-ts-mode, sh-mode, hcl-mode and terraform-mode), `RET` first reindents the line it
 ends; python-mode and CC Mode set `electric-indent-inhibit`, and the
 others use `indent-relative`, so they don't. `C-j` inserts a newline without
 indenting. Typing one of the language's electric characters reindents the
 line. They are those of the author's Emacs modes: `}`, `)` and `:` in Go;
-`}` in Rust; `{}():;,` in JavaScript, JSON and Java; `{}[]` in HCL and
+`}` in Rust; `{}():;,` in JavaScript, JSON, Java and C#; `{}[]` in HCL and
 Terraform; `{}();,` in Zig; CC Mode's electric keys `{}():;,` in C and
 C++ (and `#`) and Protobuf; none
 elsewhere. In Python, as python-mode's own hook has it, only a colon ending
@@ -1609,7 +1682,9 @@ Indentation strategies, per language:
    has java-ts-mode's rules, checked against it line by line, as Java
    has no formatter here (§15.1), and so is CMake's against
    cmake-ts-mode, whose table leaves the lines no rule reaches alone,
-   and C++'s against c++-ts-mode, and Lua's against lua-ts-mode.
+   and C++'s against c++-ts-mode, and Lua's against lua-ts-mode, and
+   C#'s against csharp-ts-mode, whose table leaves lines alone as
+   CMake's does.
    Java's, C++'s and Lua's end with
    c-ts-common's baseline rule, which lines a line up with a sibling
    on the line before, with what a list holds, or a level in from the
@@ -1695,7 +1770,7 @@ formatter-clean code, reindenting every line must change nothing.
 
 - **Words and symbols**: word characters are letters, digits, and the
   punctuation the Emacs mode's syntax table makes word constituents: `$`
-  in Go, Rust, JSON, C, C++, Java, Lua and Protobuf; `$` and `%` in YAML, TOML, HCL,
+  in Go, Rust, JSON, C, C++, Java, Lua, C# and Protobuf; `$` and `%` in YAML, TOML, HCL,
   Starlark, Diff, go.mod, Dockerfile, justfile and Protobuf's text
   format; `%` in Makefiles and CMake; `$`,
   `%` and `'` in text; none in JavaScript/TypeScript, Python, shell,
@@ -1718,7 +1793,7 @@ formatter-clean code, reindenting every line must change nothing.
   `impl_item`, and so on).
 - **In tree-sitter modes** (JSON, Rust, Go, TypeScript, TSX, JavaScript,
   YAML, whose `C-M-f` alone still scans characters, TOML, shell, C, C++,
-  Java, Lua and Python, CMake, whose defuns alone are treesit's, and Zig,
+  Java, Lua, C# and Python, CMake, whose defuns alone are treesit's, and Zig,
   noel's own), sexps and defuns move as
   treesit's commands do (`crates/noel-syntax/src/structure/treesit.rs`):
   - Each language names the node kinds that are its lists and defuns,
@@ -1781,7 +1856,7 @@ formatter-clean code, reindenting every line must change nothing.
   the mode's:
   - Where the Emacs mode names sentences (JSON's and TOML's pairs,
     YAML's mapping pairs, statements and declarations in Go, C, C++,
-    Java, JavaScript, TypeScript, Lua and shell scripts), `M-e` and `M-a` are
+    Java, JavaScript, TypeScript, Lua, C# and shell scripts), `M-e` and `M-a` are
     `treesit-forward-sentence`: to the end of the next such node, or
     the start of the one before, nested as defuns are, and to the
     buffer's end or start when there aren't as many as asked for.
@@ -1799,8 +1874,8 @@ formatter-clean code, reindenting every line must change nothing.
     and brackets.
   - Paragraphs are separated as the mode's `paragraph-separate` has
     it: by a line of only a comment marker, `//` or stars, in the
-    modes that set their comments up with c-ts-common (C, C++, Java,
-    Rust, JavaScript, TypeScript, Go), so a comment's paragraphs are
+    modes that set their comments up with c-ts-common (C, C++, C#,
+    Java, Rust, JavaScript, TypeScript, Go), so a comment's paragraphs are
     apart as text's are; by a `#!/` line in shell scripts; by blank
     lines everywhere. Prose sentences end with their paragraph, and
     filling a region goes by the same paragraphs.
@@ -1818,7 +1893,7 @@ formatter-clean code, reindenting every line must change nothing.
     otherwise it jumps to the line's comment, or inserts one at
     `comment-column` (32), or at the code's indentation on a blank line.
   - `C-x C-;` comments the current line.
-  - `M-j` continues a comment on a new line. In C, C++ and Java it goes by
+  - `M-j` continues a comment on a new line. In C, C++, C# and Java it goes by
     the line's text, as c-ts-common's does: a line with `//` continues
     with `//` in its column, one with `/*` with ` * ` under its star,
     and any other with its leading spaces. Elsewhere the new line
@@ -1848,7 +1923,7 @@ formatter-clean code, reindenting every line must change nothing.
   changes this only where point or the region's other end is in such
   text: then the region is filled, each of its paragraphs by itself.
   What filling does is the mode's: the modes that fill as C does (C,
-  C++, Java, Rust, JavaScript, TypeScript, Go) and YAML fill the
+  C++, C#, Java, Rust, JavaScript, TypeScript, Go) and YAML fill the
   comment that the node at point is, and nothing in code or in a
   string; Python fills a comment or a string in triple quotes with
   point in it; a mode with no filling of its own (sh, CMake, TOML,
@@ -2638,6 +2713,7 @@ for one.
 | TOML | `tombi lsp` |
 | Markdown | `marksman server`, `vscode-markdown-language-server --stdio` (`markdown-ts-mode` counts as `markdown-mode`) |
 | Lua | `lua-language-server`, `lua-lsp` |
+| C# | `omnisharp -lsp`, `OmniSharp -lsp`, `csharp-ls` |
 | Zig | `zls` |
 | Dockerfile | `docker-langserver --stdio` |
 | Terraform | `terraform-ls serve` |

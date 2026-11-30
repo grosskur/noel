@@ -1,0 +1,60 @@
+// A comment.
+using System;
+[Serializable]
+public class A<T> : B where T : class
+{
+    private readonly int limit = 0x10;
+    public string Name { get; set; } = "a\n";
+    public int? F(int x) => x > limit ? null : x + 1;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+-UU-:--- F1  a.cs           All L1     (C#) ------------------------------------
+
+--- cursor 0 0
+--- attrs
+0 0-12 fg=208
+1 0-4 fg=14
+1 6-11 fg=120
+2 0-13 fg=222
+3 0-5 fg=14
+3 7-11 fg=14
+3 13-13 fg=120
+3 15-15 fg=120
+3 20-20 fg=120
+3 22-26 fg=14
+3 28-28 fg=120
+3 32-36 fg=14
+5 4-10 fg=14
+5 12-19 fg=14
+5 21-23 fg=120
+5 25-29 fg=222
+6 4-9 fg=14
+6 11-16 fg=120
+6 18-21 fg=222
+6 25-27 fg=14
+6 30-32 fg=14
+6 39-39 fg=216
+6 41-42 bold
+6 43-43 fg=216
+7 4-9 fg=14
+7 11-14 fg=120
+7 16-16 fg=117
+7 18-20 fg=120
+7 22-22 fg=222
+7 32-36 fg=222
+7 40-43 fg=122
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236

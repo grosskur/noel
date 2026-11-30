@@ -1,0 +1,12 @@
+# C-M-f in C# goes over a call's name and then its arguments, a string
+# with a parenthesis in it and an interpolated one among them; then over
+# the @ before a verbatim string, a symbol to the mode's syntax table,
+# and then over the string
+--- file a.cs
+class A
+{
+    int F(List<int> xs) { return <point>G(xs[0], "s (t", $"{xs}") + @"v"; }
+}
+--- mode csharp-ts-mode
+--- keys
+C-M-f C-M-f C-SPC C-M-f C-M-f

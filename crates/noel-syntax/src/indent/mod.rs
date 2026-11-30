@@ -19,11 +19,14 @@
 //! - cmake-ts-mode's reach for CMake (`cmake`): a rule table, and the
 //!   lines no rule of its reaches left alone;
 //! - lua-ts-mode's rules for Lua (`lua`), and the keyword or bracket
-//!   open around a line of a block still being typed.
+//!   open around a line of a block still being typed;
+//! - csharp-ts-mode's rules for C# (`csharp`), and the lines none of
+//!   them reaches left alone.
 
 mod c_common;
 mod cmake;
 mod cpp;
+mod csharp;
 mod cycle;
 mod generic;
 mod go;
@@ -169,6 +172,7 @@ pub fn indent_line_in_region(
             Lang::Java => rules::indent(&cx, &java::TABLE),
             Lang::Cmake => cmake::indent(&cx),
             Lang::Lua => lua::indent(&cx),
+            Lang::CSharp => csharp::indent(&cx),
             Lang::Query => query::indent(&cx),
             Lang::Zig => zig::indent(&cx),
             _ => generic::indent(&cx, generic::nesting_for(lang)),

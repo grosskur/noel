@@ -472,6 +472,13 @@ mod fuzz {
             false,
         ),
         (
+            "a.cs",
+            "csharp-ts-mode",
+            "// cs comment\nclass A\n{\n    int x = 1;\n\n    int Add(int a, int b)\n    {\n        if (a > 0)\n        {\n            return a + b;\n        }\n        return b;\n    }\n}\n",
+            false,
+            false,
+        ),
+        (
             "a.py",
             "python-ts-mode",
             "# py comment\ndef add(a, b):\n    if a > 0:\n        return a + b\n    return b\n",

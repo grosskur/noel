@@ -1,0 +1,16 @@
+# M-a in C# goes to the start of the statement, and again to the start
+# of the one before, in an if's block
+--- file a.cs
+class A
+{
+    int x = 1;
+    int F(int a)
+    {
+        var b = a;
+        if (b > 0) { G(b); }
+        return <point>b;
+    }
+}
+--- mode csharp-ts-mode
+--- keys
+M-a C-SPC M-a

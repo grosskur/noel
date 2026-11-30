@@ -1,0 +1,14 @@
+# M-= in C# counts as sentences the statements and declarations M-e
+# stops after: the field and the return
+--- file a.cs
+class A
+{
+    int x = 1;
+    int F(int a)
+    {
+        return a;
+    }
+}
+--- mode csharp-ts-mode
+--- keys
+C-x h M-=

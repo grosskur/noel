@@ -1,0 +1,28 @@
+# C-M-\ indents C# as csharp-ts-mode does: what a namespace's, a class's
+# and a method's braces hold a level in, arguments on lines of their own
+# too, an if's braces under it, and what follows an operator lined up
+# with its expression
+--- file a.cs
+namespace N
+{
+public class A : B
+{
+private int x = 1;
+public int F(int a)
+{
+if (a > 0)
+{
+return G(
+a,
+x);
+}
+else
+return a +
+x;
+}
+}
+}
+--- mode csharp-ts-mode
+--- set indent-tabs-mode nil
+--- keys
+C-x h C-M-\

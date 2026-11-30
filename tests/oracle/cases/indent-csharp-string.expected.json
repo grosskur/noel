@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cs",
+  "text": "class A\n{\n    string s = @\"a\n  b\";\n    string r = \"\"\"\n    c\n  \"\"\";\n}\n",
+  "point": 1,
+  "mark": 70,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cs": "class A\n{\nstring s = @\"a\n  b\";\nstring r = \"\"\"\n    c\n  \"\"\";\n}\n"
+  },
+  "minibuffer": null
+}

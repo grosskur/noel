@@ -131,7 +131,18 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
     use noel_syntax::Lang::*;
     if matches!(
         lang,
-        C | Cpp | Go | Java | Rust | JavaScript | TypeScript | Tsx | Proto | Json | Hcl | Terraform
+        C | Cpp
+            | CSharp
+            | Go
+            | Java
+            | Rust
+            | JavaScript
+            | TypeScript
+            | Tsx
+            | Proto
+            | Json
+            | Hcl
+            | Terraform
     ) {
         for s in ["//", "/*"] {
             if !starters.iter().any(|x| x == s) {
@@ -850,6 +861,7 @@ pub fn default_indent_new_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
             Some(
                 Lang::C
                     | Lang::Cpp
+                    | Lang::CSharp
                     | Lang::Java
                     | Lang::Rust
                     | Lang::Go

@@ -489,6 +489,17 @@ needed.
       indented by what is open around the line. Not its inferior Lua,
       its luacheck backend, or its closing of `--[[` for
       electric-pair-mode.
+- [x] C#, as csharp-ts-mode has it: highlighting (every character's
+      face checked on 4,276 files of Newtonsoft.Json's, Noda Time's,
+      Humanizer's and six more), the mode's indentation rules
+      (checked against it line by line on 2,133 of them), sexp, list,
+      sentence and defun motion, imenu, comments, filling and
+      `omnisharp`. Code still being typed, where the mode's rules
+      reach little, is indented by the brackets open around the line,
+      and verbatim and raw strings are read as the grammar reads
+      them, where the mode's syntax table knows neither. Not
+      csharp-mode.el's rules for `dotnet`'s and `msbuild`'s messages
+      in compilation output.
 - [x] Zig, noel's own mode, as Emacs has none: highlighting, `zig fmt`'s
       indentation (checked line by line on TigerBeetle's source and
       Zig's standard library), sexp and defun motion, imenu and `zls`.

@@ -1,0 +1,28 @@
+# the braces of an object's, a collection's and an array's initializer
+# and of a switch expression line up with the statement in C#, and what
+# they hold is a level in
+--- file a.cs
+class A
+{
+void F()
+{
+var t = new T
+{
+X = 1,
+Y = { 2, 3 },
+};
+var u = new[]
+{
+4,
+};
+var s = t switch
+{
+null => 0,
+_ => 1,
+};
+}
+}
+--- mode csharp-ts-mode
+--- set indent-tabs-mode nil
+--- keys
+C-x h C-M-\

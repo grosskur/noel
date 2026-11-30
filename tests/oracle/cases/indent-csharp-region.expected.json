@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cs",
+  "text": "namespace N\n{\n    public class A : B\n    {\n        private int x = 1;\n        public int F(int a)\n        {\n            if (a > 0)\n            {\n                return G(\n                    a,\n                    x);\n            }\n            else\n                return a +\n                       x;\n        }\n    }\n}\n",
+  "point": 1,
+  "mark": 321,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cs": "namespace N\n{\npublic class A : B\n{\nprivate int x = 1;\npublic int F(int a)\n{\nif (a > 0)\n{\nreturn G(\na,\nx);\n}\nelse\nreturn a +\nx;\n}\n}\n}\n"
+  },
+  "minibuffer": null
+}

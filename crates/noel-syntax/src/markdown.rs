@@ -628,6 +628,7 @@ pub fn fence_lang(tag: &str) -> Option<crate::Lang> {
         "c" => C,
         "cmake" => Cmake,
         "cpp" | "c++" => Cpp,
+        "csharp" | "c#" => CSharp,
         "dockerfile" => Dockerfile,
         "go" | "golang" => Go,
         "gomod" | "go-mod" => GoMod,
@@ -839,6 +840,9 @@ mod tests {
         assert_eq!(fence_lang("zig"), Some(Lang::Zig));
         assert_eq!(fence_lang("CMake"), Some(Lang::Cmake));
         assert_eq!(fence_lang("lua"), Some(Lang::Lua));
+        assert_eq!(fence_lang("C#"), Some(Lang::CSharp));
+        assert_eq!(fence_lang("csharp"), Some(Lang::CSharp));
+        assert_eq!(fence_lang("cs"), None);
         assert_eq!(fence_lang("gowork"), Some(Lang::GoWork));
         // Emacs fontifies these with a mode's own rules, or not at all.
         for tag in ["sql", "diff", "makefile", "proto", "text", ""] {

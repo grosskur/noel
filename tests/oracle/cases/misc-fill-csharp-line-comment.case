@@ -1,0 +1,11 @@
+# M-q in a C# line comment fills its lines behind //
+--- file a.cs
+class A
+{
+    // Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor
+    // incididunt <point>ut labore.
+    int x;
+}
+--- mode csharp-ts-mode
+--- keys
+M-q

@@ -161,6 +161,7 @@ pub fn embedded_query(lang: Lang) -> &'static str {
         Lang::Zig => q!("zig"),
         Lang::Cmake => q!("cmake"),
         Lang::Lua => q!("lua"),
+        Lang::CSharp => q!("csharp"),
     }
 }
 

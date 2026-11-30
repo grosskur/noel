@@ -1,0 +1,16 @@
+# C-M-h in C# marks the method around point with the comment above it
+# and the blank line before that
+--- file a.cs
+class A
+{
+    int x = 1;
+
+    // about F
+    int F(int a)
+    {
+        return <point>a;
+    }
+}
+--- mode csharp-ts-mode
+--- keys
+C-M-h

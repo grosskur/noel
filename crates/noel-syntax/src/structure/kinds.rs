@@ -96,6 +96,15 @@ impl Kinds {
                         _ => {}
                     }
                 }
+                // C#'s strings that start with `@` or `$`.
+                if lang == Lang::CSharp
+                    && matches!(
+                        name,
+                        "verbatim_string_literal" | "interpolated_string_expression"
+                    )
+                {
+                    f |= STRING;
+                }
                 // What `#include <...>` names is no string to
                 // c++-ts-mode's syntax table: a name between two
                 // operators.

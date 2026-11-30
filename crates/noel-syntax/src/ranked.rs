@@ -113,6 +113,10 @@ enum Narrow {
     Declarator,
     /// The `-`s it starts with, a Lua comment's.
     Dashes,
+    /// The whole node, and only if none of it has a face yet, from a
+    /// lower rank or from a node before it in its own: as a font-lock
+    /// rule that doesn't override takes a node or leaves it.
+    Unfaced,
 }
 
 /// What a capture name says: `rRANK.FACE[.RANGE]`.
@@ -144,6 +148,7 @@ pub(crate) fn parse_rule(name: &str) -> Option<Rule> {
         Some("quoted") => Narrow::Quoted,
         Some("declarator") => Narrow::Declarator,
         Some("dashes") => Narrow::Dashes,
+        Some("unfaced") => Narrow::Unfaced,
         Some(_) => return None,
     };
     parts
@@ -164,6 +169,9 @@ pub(crate) struct Application {
     order: (usize, std::cmp::Reverse<usize>, usize),
     range: Range<usize>,
     face: &'static str,
+    /// Whether it applies only where no character of it has a face
+    /// yet ([`Narrow::Unfaced`]).
+    whole: bool,
 }
 
 /// The spans of `range` that `apps` give. With `lists`, each byte gets
@@ -181,6 +189,13 @@ pub(crate) fn spans(mut apps: Vec<Application>, range: &Range<usize>, lists: boo
         let within = |p: usize| p.clamp(range.start, range.end) - range.start;
         let r = within(a.range.start)..within(a.range.end);
         if lists && a.face == NIL {
+            continue;
+        }
+        if a.whole
+            && faces
+                .get(r.clone())
+                .is_some_and(|f| f.iter().any(|l| !l.is_empty()))
+        {
             continue;
         }
         for list in faces.get_mut(r).into_iter().flatten() {
@@ -242,6 +257,7 @@ pub(crate) fn collect(
                 order: (node.start, std::cmp::Reverse(node.end), m.pattern_index),
                 range: narrow(text, node, rule.narrow),
                 face: rule.face,
+                whole: rule.narrow == Narrow::Unfaced,
             })
         };
         if rule.narrow == Narrow::Declarator {
@@ -252,6 +268,7 @@ pub(crate) fn collect(
                     order: (node.start, std::cmp::Reverse(node.end), m.pattern_index),
                     range: node,
                     face,
+                    whole: false,
                 });
             }
         } else if rule.narrow == Narrow::Identifiers {
@@ -272,7 +289,7 @@ pub(crate) fn collect(
 fn narrow(text: &Text, r: Range<usize>, how: Narrow) -> Range<usize> {
     let first_len = |p: usize| text.char_at(p).map_or(0, char::len_utf8);
     match how {
-        Narrow::Whole | Narrow::Identifiers | Narrow::Declarator => r,
+        Narrow::Whole | Narrow::Identifiers | Narrow::Declarator | Narrow::Unfaced => r,
         Narrow::Chomp if r.end > r.start && text.char_before(r.end) == Some('\n') => {
             r.start..r.end - 1
         }
@@ -427,6 +444,7 @@ mod tests {
             order: (range.start, std::cmp::Reverse(range.end), 0),
             range,
             face: "font-lock-keyword-face",
+            whole: false,
         };
         let apps = vec![app(2..6), app(8..12), app(14..16), app(30..40)];
         let got: Vec<_> = spans(apps, &(10..20), true)

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cs",
+  "text": "bclass A\n{\n    // One line.\na    //\n    // Another.\n    int x;\n}\n",
+  "point": 2,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cs": "class A\n{\n    // One line.\n    //\n    // Another.\n    int x;\n}\n"
+  },
+  "minibuffer": null
+}

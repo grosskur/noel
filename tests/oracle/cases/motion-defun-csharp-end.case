@@ -1,0 +1,17 @@
+# C-M-e in C# goes to the line after the method around point, and again
+# to the line after the field declared there
+--- file a.cs
+namespace N
+{
+    class A
+    {
+        int F(int a)
+        {
+            return <point>a;
+        }
+        int y;
+    }
+}
+--- mode csharp-ts-mode
+--- keys
+C-M-e C-SPC C-M-e

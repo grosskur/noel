@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cs",
+  "text": "namespace N\n{\n    class A\n    {\n        int F(int a)\n        {\n            return a;\n        }\n        int y;\n    }\n}\n",
+  "point": 111,
+  "mark": 96,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cs": "namespace N\n{\n    class A\n    {\n        int F(int a)\n        {\n            return a;\n        }\n        int y;\n    }\n}\n"
+  },
+  "minibuffer": null
+}

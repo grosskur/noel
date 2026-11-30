@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cs",
+  "text": "class A<T>\n{\n    int F(Dictionary<string, List<T>> m, int[] xs) { return m[\"k\"].Count + xs[0]; }\n}\n",
+  "point": 65,
+  "mark": 91,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cs": "class A<T>\n{\n    int F(Dictionary<string, List<T>> m, int[] xs) { return m[\"k\"].Count + xs[0]; }\n}\n"
+  },
+  "minibuffer": null
+}

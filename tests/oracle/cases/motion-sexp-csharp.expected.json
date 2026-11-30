@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cs",
+  "text": "class A\n{\n    int F(List<int> xs) { return G(xs[0], \"s (t\", $\"{xs}\") + @\"v\"; }\n}\n",
+  "point": 76,
+  "mark": 69,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cs": "class A\n{\n    int F(List<int> xs) { return G(xs[0], \"s (t\", $\"{xs}\") + @\"v\"; }\n}\n"
+  },
+  "minibuffer": null
+}

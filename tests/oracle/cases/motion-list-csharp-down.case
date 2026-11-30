@@ -1,0 +1,10 @@
+# C-M-d in C# goes into a class's type parameters, after the <, and
+# again into the class's braces
+--- file a.cs
+<point>class A<T>
+{
+    int F(int a) { return a; }
+}
+--- mode csharp-ts-mode
+--- keys
+C-M-d C-SPC C-M-d

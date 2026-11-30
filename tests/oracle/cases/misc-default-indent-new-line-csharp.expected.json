@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cs",
+  "text": "class A\n{\n    // some text\n    // ahere\n    /* block\n     * text\n     * bmore\n     */\n    /// doc text\n    /// c\n    int x;\n}\n",
+  "point": 113,
+  "mark": 36,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cs": "class A\n{\n    // some text here\n    /* block\n     * text more\n     */\n    /// doc text\n    int x;\n}\n"
+  },
+  "minibuffer": null
+}

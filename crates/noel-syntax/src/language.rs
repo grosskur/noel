@@ -35,6 +35,7 @@ pub enum Lang {
     Zig,
     Cmake,
     Lua,
+    CSharp,
 }
 
 /// How lines are indented (design §15.5).
@@ -233,6 +234,44 @@ pub static LANGUAGES: &[Language] = &[
             "enum_specifier",
             "class_specifier",
             "namespace_definition",
+        ],
+    },
+    Language {
+        lang: Lang::CSharp,
+        name: "csharp",
+        mode_name: "C#",
+        files: &["*.cs"],
+        interpreters: &[],
+        cookies: &["csharp", "csharp-ts"],
+        grammar: grammar!(tree_sitter_c_sharp),
+        comment_start: Some("// "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        // csharp-ts-indent-offset.
+        indent_offset: 4,
+        tabs: None,
+        electric: "\n{}():;,",
+        // CC Mode's syntax table, with `@` for a verbatim name, and `$`,
+        // a word's character there, which starts an interpolated string.
+        symbol_chars: "_@$",
+        // What csharp-ts-mode's treesit-defun-type-regexp, `declaration`,
+        // matches among the kinds that hold code of their own.
+        defuns: &[
+            "class_declaration",
+            "struct_declaration",
+            "interface_declaration",
+            "record_declaration",
+            "enum_declaration",
+            "namespace_declaration",
+            "method_declaration",
+            "constructor_declaration",
+            "destructor_declaration",
+            "operator_declaration",
+            "conversion_operator_declaration",
+            "property_declaration",
+            "indexer_declaration",
+            "event_declaration",
+            "delegate_declaration",
         ],
     },
     Language {
@@ -1185,6 +1224,9 @@ mod tests {
         assert_eq!(d("tool", "#!/usr/bin/env lua"), Some(Lang::Lua));
         assert_eq!(d("tool", "#!/usr/bin/luajit"), None);
         assert_eq!(d("a.txt", "-- -*- mode: lua -*-"), Some(Lang::Lua));
+        // C#: `*.cs`.
+        assert_eq!(d("src/Program.cs", ""), Some(Lang::CSharp));
+        assert_eq!(d("a.csx", ""), None);
         // Zig, and its object notation, which is a Zig value.
         assert_eq!(d("src/vsr.zig", ""), Some(Lang::Zig));
         assert_eq!(d("build.zig.zon", ""), Some(Lang::Zig));

@@ -1,0 +1,11 @@
+# M-; on a region in C# comments each line with // at the code's
+# indentation
+--- file a.cs
+class A
+{
+<mark>    int x;
+    int y;
+<point>}
+--- mode csharp-ts-mode
+--- keys
+C-x C-x M-;

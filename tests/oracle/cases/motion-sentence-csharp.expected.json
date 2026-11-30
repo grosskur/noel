@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cs",
+  "text": "class A\n{\n    int x = 1;\n    int F(int a)\n    {\n        var b = a;\n        if (b > 0) { G(b); }\n        return b;\n    }\n}\n",
+  "point": 94,
+  "mark": 67,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cs": "class A\n{\n    int x = 1;\n    int F(int a)\n    {\n        var b = a;\n        if (b > 0) { G(b); }\n        return b;\n    }\n}\n"
+  },
+  "minibuffer": null
+}

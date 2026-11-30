@@ -1,0 +1,13 @@
+# TAB on a line csharp-ts-mode has no rule for, a second parameter's,
+# leaves the line as it is and point where it was
+--- file a.cs
+class A
+{
+    void F(int a,
+<point>      int b)
+    {
+    }
+}
+--- mode csharp-ts-mode
+--- keys
+TAB x

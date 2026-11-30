@@ -1,0 +1,15 @@
+# a brace typed in C# reindents its line: one that opens an if's block
+# goes under the if, and the one that closes it lines up with it
+--- file a.cs
+class A
+{
+    void F()
+    {
+        if (a)
+<point>
+    }
+}
+--- mode csharp-ts-mode
+--- set indent-tabs-mode nil
+--- keys
+{ RET G(1, 2); RET }

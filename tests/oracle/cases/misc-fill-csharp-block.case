@@ -1,0 +1,12 @@
+# M-q in a C# block comment fills it, keeping the star that starts its
+# later lines
+--- file a.cs
+class A
+{
+    /* Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor
+     * incididunt <point>ut labore et dolore magna aliqua. */
+    int x;
+}
+--- mode csharp-ts-mode
+--- keys
+M-q

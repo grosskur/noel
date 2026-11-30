@@ -1,0 +1,20 @@
+# C-M-a in C# goes to the method around point, and again to the field
+# declared before it: every kind with declaration in its name is a defun
+# to csharp-ts-mode
+--- file a.cs
+namespace N
+{
+    class A
+    {
+        int x = 1;
+
+        // about F
+        int F(int a)
+        {
+            return <point>a;
+        }
+    }
+}
+--- mode csharp-ts-mode
+--- keys
+C-M-a C-SPC C-M-a

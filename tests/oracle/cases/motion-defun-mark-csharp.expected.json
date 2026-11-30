@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cs",
+  "text": "class A\n{\n    int x = 1;\n\n    // about F\n    int F(int a)\n    {\n        return a;\n    }\n}\n",
+  "point": 26,
+  "mark": 89,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "a.cs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cs": "class A\n{\n    int x = 1;\n\n    // about F\n    int F(int a)\n    {\n        return a;\n    }\n}\n"
+  },
+  "minibuffer": null
+}

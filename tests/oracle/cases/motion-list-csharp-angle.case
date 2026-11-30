@@ -1,0 +1,10 @@
+# C-M-n in C# goes over a type's arguments, from < to the > that closes
+# them, another type's inside them too, and C-M-p back
+--- file a.cs
+class A
+{
+    Dictionary<point><string, List<int>> m;
+}
+--- mode csharp-ts-mode
+--- keys
+C-M-n C-SPC C-M-p

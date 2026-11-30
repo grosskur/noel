@@ -1,0 +1,16 @@
+# M-j in a C# comment continues it as c-ts-common does: a // line with
+# //, a /// line with ///, and a line of a block comment with a star
+# under its star
+--- file a.cs
+class A
+{
+    // some text<point> here
+    /* block
+     * text<mark> more
+     */
+    /// doc text
+    int x;
+}
+--- mode csharp-ts-mode
+--- keys
+M-j a C-x C-x M-j b C-n C-n C-e M-j c

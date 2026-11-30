@@ -1,0 +1,13 @@
+# M-} in a C# comment stops at a line with only //, which separates its
+# paragraphs, and M-{ twice goes to the start of the buffer
+--- file a.cs
+class A
+{
+    // One <point>line.
+    //
+    // Another.
+    int x;
+}
+--- mode csharp-ts-mode
+--- keys
+M-} a M-{ M-{ b

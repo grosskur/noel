@@ -24,6 +24,7 @@ const SAMPLES: &[(&str, Lang)] = &[
     ("Inventory.java", Lang::Java),
     ("CMakeLists.txt", Lang::Cmake),
     ("tally.lua", Lang::Lua),
+    ("Roster.cs", Lang::CSharp),
     ("go.work", Lang::GoWork),
     ("points.py", Lang::Python),
     ("ring.rs", Lang::Rust),
@@ -51,6 +52,7 @@ const FLOORS: &[(&str, f64)] = &[
     ("Inventory.java", 100.0),
     ("CMakeLists.txt", 100.0),
     ("tally.lua", 100.0),
+    ("Roster.cs", 100.0),
     ("go.work", 100.0),
     ("points.py", 100.0),
     ("ring.rs", 100.0),
@@ -383,6 +385,7 @@ snapshot!(cpp, "scheduler.cpp", Lang::Cpp);
 snapshot!(java, "Inventory.java", Lang::Java);
 snapshot!(cmake, "CMakeLists.txt", Lang::Cmake);
 snapshot!(lua, "tally.lua", Lang::Lua);
+snapshot!(csharp, "Roster.cs", Lang::CSharp);
 snapshot!(python, "points.py", Lang::Python);
 snapshot!(rust, "ring.rs", Lang::Rust);
 snapshot!(yaml, "deploy.yaml", Lang::Yaml);

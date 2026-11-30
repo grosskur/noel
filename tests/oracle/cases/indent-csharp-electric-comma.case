@@ -1,0 +1,17 @@
+# A comma and a closing parenthesis typed in C# reindent their line:
+# an argument on a line of its own, and the line that closes the call.
+--- file a.cs
+class A
+{
+    void F()
+    {
+        G(
+  a<point>
+            b
+  );
+    }
+}
+--- mode csharp-ts-mode
+--- set indent-tabs-mode nil
+--- keys
+, C-n C-n C-a C-f C-f C-d )

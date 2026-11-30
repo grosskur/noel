@@ -1,0 +1,21 @@
+# C-M-\ indents the preprocessor's lines in C# as the code around them,
+# and leaves alone the line that an #else holds
+--- file a.cs
+class A
+{
+void F()
+{
+#if DEBUG
+G();
+#else
+H();
+#endif
+#region r
+I();
+#endregion
+}
+}
+--- mode csharp-ts-mode
+--- set indent-tabs-mode nil
+--- keys
+C-x h C-M-\

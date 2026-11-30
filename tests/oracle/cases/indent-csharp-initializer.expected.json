@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cs",
+  "text": "class A\n{\n    void F()\n    {\n        var t = new T\n        {\n            X = 1,\n            Y = { 2, 3 },\n        };\n        var u = new[]\n        {\n            4,\n        };\n        var s = t switch\n        {\n            null => 0,\n            _ => 1,\n        };\n    }\n}\n",
+  "point": 1,
+  "mark": 273,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cs": "class A\n{\nvoid F()\n{\nvar t = new T\n{\nX = 1,\nY = { 2, 3 },\n};\nvar u = new[]\n{\n4,\n};\nvar s = t switch\n{\nnull => 0,\n_ => 1,\n};\n}\n}\n"
+  },
+  "minibuffer": null
+}

@@ -364,12 +364,14 @@ impl<'a> Structure<'a> {
     /// symbol of their own, its string starting at the quote. A `#` is a
     /// prefix there, so the string noel takes from it on is Emacs's too.
     /// So are the letters, and the `8` of `u8`, before a C++ string's or
-    /// character's (`R"`, `L'`, `u8R"`) in c++-ts-mode.
+    /// character's (`R"`, `L'`, `u8R"`) in c++-ts-mode, and the `@` and
+    /// `$` before a C# string's (`@"`, `$"`, `$@"`) in csharp-ts-mode.
     pub(super) fn string_prefix_end(&self, n: Node) -> Option<usize> {
         let (_, kinds) = self.syntax()?;
-        let digits = match self.lang {
-            Some(Lang::Rust) => false,
-            Some(Lang::Cpp) => true,
+        let prefix: fn(char) -> bool = match self.lang {
+            Some(Lang::Rust) => |c| c.is_ascii_alphabetic(),
+            Some(Lang::Cpp) => |c| c.is_ascii_alphanumeric(),
+            Some(Lang::CSharp) => |c| c == '@' || c == '$',
             _ => return None,
         };
         if !kinds.string(n) {
@@ -379,9 +381,7 @@ impl<'a> Structure<'a> {
         let letters = self
             .text
             .chars_from(start)
-            .take_while(|&(p, c)| {
-                p < n.end_byte() && (c.is_ascii_alphabetic() || (digits && c.is_ascii_digit()))
-            })
+            .take_while(|&(p, c)| p < n.end_byte() && prefix(c))
             .count();
         (letters > 0).then_some(start + letters)
     }
@@ -431,6 +431,16 @@ impl<'a> Structure<'a> {
         }
         let quote = |c: char| matches!(c, '"' | '\'' | '`');
         let lo = match first {
+            // C#'s `$` and `$@` are a token before the quote, which the
+            // text starts after.
+            Some(c) if c.kind() == "interpolation_start" => {
+                let q = c.end_byte();
+                if text.char_at(q).is_some_and(quote) {
+                    q + 1
+                } else {
+                    q
+                }
+            }
             Some(c) => c.end_byte(),
             // Through the opening quote, after a prefix like `r#` or `b`.
             None => text

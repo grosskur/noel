@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cs",
+  "text": "class A\n{\n    Dictionary<string, List<int>> m;\n}\n",
+  "point": 25,
+  "mark": 44,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cs": "class A\n{\n    Dictionary<string, List<int>> m;\n}\n"
+  },
+  "minibuffer": null
+}

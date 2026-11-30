@@ -1,0 +1,13 @@
+# RET in C# indents the new line, in a method's braces and after an if
+# with no braces, a level further in, and reindents the line it ends
+--- file a.cs
+class A
+{
+    void F()
+    {<point>
+    }
+}
+--- mode csharp-ts-mode
+--- set indent-tabs-mode nil
+--- keys
+RET G(); RET if SPC (a) RET H(); RET

@@ -1,0 +1,12 @@
+# M-; on a region of C# comments uncomments them: a // one, a /* */ one
+# and a /// one
+--- file a.cs
+class A
+{
+<mark>    // int x;
+    /* int y; */
+    /// z
+<point>}
+--- mode csharp-ts-mode
+--- keys
+C-x C-x M-;

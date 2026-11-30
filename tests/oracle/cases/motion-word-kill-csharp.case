@@ -1,0 +1,7 @@
+# M-d in C# takes foo and then _bar$baz: $ is part of a word, and _, @
+# and % aren't; C-M-k takes qux, leaving the @ before it
+--- file a.cs
+<point>foo_bar$baz@qux%quux = a-b;
+--- mode csharp-ts-mode
+--- keys
+M-d M-d M-f M-b C-M-k

@@ -78,6 +78,7 @@ show, so that warning is inhibited while loading."
     ("\\.java\\'" . java-ts-mode)
     ("\\(?:/CMakeLists\\.txt\\|\\.cmake\\)\\'" . cmake-ts-mode)
     ("\\.lua\\'" . lua-ts-mode)
+    ("\\.cs\\'" . csharp-ts-mode)
     ("\\.proto\\'" . protobuf-ts-mode)
     ("/go\\.mod\\'" . go-mod-ts-mode)
     ("/go\\.work\\'" . go-work-ts-mode)

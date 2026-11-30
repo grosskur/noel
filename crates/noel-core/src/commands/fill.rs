@@ -697,7 +697,7 @@ fn c_ts_common(lang: Lang) -> bool {
     use Lang::*;
     matches!(
         lang,
-        C | Cpp | Java | Rust | JavaScript | TypeScript | Tsx | Go
+        C | Cpp | CSharp | Java | Rust | JavaScript | TypeScript | Tsx | Go
     )
 }
 

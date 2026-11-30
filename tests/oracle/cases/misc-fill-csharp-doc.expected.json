@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cs",
+  "text": "class A\n{\n    /// <summary>Lorem ipsum dolor sit amet, consectetur adipiscing\n    /// elit, sed do eiusmod</summary> <param name=\"x\">incididunt ut\n    /// labore.</param>\n    int F(int x) { return x; }\n}\n",
+  "point": 56,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cs": "class A\n{\n    /// <summary>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod</summary>\n    /// <param name=\"x\">incididunt ut labore.</param>\n    int F(int x) { return x; }\n}\n"
+  },
+  "minibuffer": null
+}

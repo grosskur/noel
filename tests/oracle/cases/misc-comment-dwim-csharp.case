@@ -1,0 +1,9 @@
+# M-; in C# adds a // comment at comment-column
+--- file a.cs
+class A
+{
+    <point>int x;
+}
+--- mode csharp-ts-mode
+--- keys
+M-; t e x t

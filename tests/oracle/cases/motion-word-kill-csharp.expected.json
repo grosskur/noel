@@ -1,0 +1,22 @@
+{
+  "buffer": "a.cs",
+  "text": "@%quux = a-b;\n",
+  "point": 2,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "qux",
+    "foo_bar$baz"
+  ],
+  "message": null,
+  "buffers": [
+    "a.cs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cs": "foo_bar$baz@qux%quux = a-b;\n"
+  },
+  "minibuffer": null
+}

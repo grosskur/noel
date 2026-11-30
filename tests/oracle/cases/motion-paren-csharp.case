@@ -1,0 +1,7 @@
+# typing the brackets that close an array's braces, a call and two
+# blocks in C# says nothing: each matches its opener
+--- file a.cs
+class A { int F() { return G(a, new[] { 1<point>
+--- mode csharp-ts-mode
+--- keys
+} ) ; SPC } SPC }

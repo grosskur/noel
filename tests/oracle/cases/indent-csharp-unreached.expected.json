@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cs",
+  "text": "class A\n{\n    void F(int a,\nint b)\n    {\n        foreach (var x in xs)\n{\n    G(x);\n}\n        try\n        {\n            G(1);\n        }\n        catch (E e)\n{\n    G(2);\n}\n    }\n}\n",
+  "point": 1,
+  "mark": 178,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cs": "class A\n{\nvoid F(int a,\nint b)\n{\nforeach (var x in xs)\n{\nG(x);\n}\ntry\n{\nG(1);\n}\ncatch (E e)\n{\nG(2);\n}\n}\n}\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cs",
+  "text": "class A\n{\n    void F()\n    {\n        G(1,\n        x2);\n    }\n}\n",
+  "point": 52,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cs": "class A\n{\n    void F()\n    {\n        G(1, 2);\n    }\n}\n"
+  },
+  "minibuffer": null
+}

@@ -176,6 +176,15 @@ local function count(jobs, limit <const>)
 end
 ```
 
+```csharp
+// Counts the jobs.
+public int Count(IEnumerable<Job> jobs, int? limit = null)
+{
+    var done = jobs.Where(j => j.Name == "done\n").ToList();
+    return limit is int n && n < done.Count ? n : done.Count;
+}
+```
+
 A block with no language, and one Emacs has no mode for, stay plain:
 
 ```

@@ -778,3 +778,153 @@ fn lua_lines() {
     // With everything closed again, the tree decides.
     lua("function f()\n    if x then\n        y()\n    end\n@", 4);
 }
+
+/// C#, each column as the oracle Emacs's csharp-ts-mode gives it, and
+/// `Keep` where its rules don't reach the line.
+#[test]
+fn csharp_lines() {
+    let cs = |src: &str, want: usize| col(Lang::CSharp, src, want);
+    let keep = |src: &str| assert_eq!(indent(Lang::CSharp, src), Indentation::Keep, "{src}");
+    // What a namespace's, a class's and a method's braces hold is a
+    // level in, a blank line too, and the braces line up with it.
+    cs("class A\n{\n@int x;\n}\n", 4);
+    cs("class A\n{\n@\n}\n", 4);
+    cs("class A\n{\n    int x;\n@    }\n", 0);
+    cs("namespace N\n{\n@class A { }\n}\n", 4);
+    cs("class A\n{\n    void F()\n@{\n    }\n}\n", 4);
+    cs("class A\n{\n    void F()\n    {\n@G();\n    }\n}\n", 8);
+    cs("class A\n{\n    void F()\n    {\n@\n    }\n}\n", 8);
+    cs("enum E\n{\n@A,\n    B,\n}\n", 4);
+    // An `if`'s statement is a level in; its braces and its `else`
+    // line up with it, and so do a `while`'s, a `using`'s and a
+    // `lock`'s braces.
+    cs(
+        "class A\n{\n    void F()\n    {\n        if (a)\n@G();\n    }\n}\n",
+        12,
+    );
+    cs(
+        "class A\n{\n    void F()\n    {\n        if (a)\n@{\n        }\n    }\n}\n",
+        8,
+    );
+    cs(
+        "class A\n{\n    void F()\n    {\n        if (a) { }\n@else { }\n    }\n}\n",
+        8,
+    );
+    cs(
+        "class A\n{\n    void F()\n    {\n        while (a)\n@{\n        }\n    }\n}\n",
+        8,
+    );
+    cs(
+        "class A\n{\n    void F()\n    {\n        using (var r = G())\n@{\n        }\n    }\n}\n",
+        8,
+    );
+    // Arguments on lines of their own are a level in from the call's
+    // line, and the parenthesis that closes them lines up with it.
+    cs(
+        "class A\n{\n    void F()\n    {\n        G(\n@a,\n            b);\n    }\n}\n",
+        12,
+    );
+    cs(
+        "class A\n{\n    void F()\n    {\n        G(\n            a\n@);\n    }\n}\n",
+        8,
+    );
+    // What follows `=`, a member access and a conditional's parts are a
+    // level in; what follows an operator lines up with its expression.
+    cs(
+        "class A\n{\n    void F()\n    {\n        var x =\n@1;\n    }\n}\n",
+        12,
+    );
+    cs(
+        "class A\n{\n    void F()\n    {\n        var y = a +\n@b;\n    }\n}\n",
+        16,
+    );
+    cs(
+        "class A\n{\n    void F()\n    {\n        var z = a\n@.B()\n            .C();\n    }\n}\n",
+        12,
+    );
+    cs(
+        "class A\n{\n    void F()\n    {\n        var q = x\n@? 1\n            : 2;\n    }\n}\n",
+        12,
+    );
+    // An initializer's braces line up with the `new`, and what it
+    // holds is a level in; so with a lambda's block and a switch
+    // expression's arms.
+    cs(
+        "class A\n{\n    void F()\n    {\n        var t = new T\n@{\n            X = 1,\n        };\n    }\n}\n",
+        8,
+    );
+    cs(
+        "class A\n{\n    void F()\n    {\n        var t = new T\n        {\n@X = 1,\n        };\n    }\n}\n",
+        12,
+    );
+    cs(
+        "class A\n{\n    void F()\n    {\n        Action a = () =>\n@{\n        };\n    }\n}\n",
+        8,
+    );
+    cs(
+        "class A\n{\n    void F()\n    {\n        var s = x switch\n        {\n@1 => 2,\n        };\n    }\n}\n",
+        12,
+    );
+    // A switch's sections are a level in, and their statements another.
+    cs(
+        "class A\n{\n    void F()\n    {\n        switch (x)\n        {\n@case 1:\n                break;\n        }\n    }\n}\n",
+        12,
+    );
+    cs(
+        "class A\n{\n    void F()\n    {\n        switch (x)\n        {\n            case 1:\n@break;\n        }\n    }\n}\n",
+        16,
+    );
+    // A `try`'s braces and its `catch` line up with it.
+    cs(
+        "class A\n{\n    void F()\n    {\n        try\n@{\n        }\n        catch (E e)\n        {\n        }\n    }\n}\n",
+        8,
+    );
+    cs(
+        "class A\n{\n    void F()\n    {\n        try\n        {\n        }\n@catch (E e)\n        {\n        }\n    }\n}\n",
+        8,
+    );
+    // A constructor's initializer lines up with it.
+    cs("class A\n{\n    A()\n@: base()\n    {\n    }\n}\n", 4);
+    // A block comment's `*` lines go under its first star, and its
+    // other lines after the prefix of the line before.
+    cs("class A\n{\n    /* a\n@* b\n     */\n    int x;\n}\n", 5);
+    cs("class A\n{\n    /* a\n@b */\n    int x;\n}\n", 4);
+    // The preprocessor's lines are indented as the code around them,
+    // and what a `#if` holds lines up with it.
+    cs(
+        "class A\n{\n    void F()\n    {\n@#if X\n        G();\n#endif\n    }\n}\n",
+        8,
+    );
+    cs(
+        "class A\n{\n    void F()\n    {\n#if X\n@G();\n#endif\n    }\n}\n",
+        0,
+    );
+    // Nothing outside every declaration is indented, a comment
+    // neither: the line keeps the first line's indentation.
+    cs("@   // c\nclass A { }\n", 3);
+    cs("[Attr]\n@class A\n{\n}\n", 0);
+    // The mode's rules don't reach a parameter after the first on a
+    // line of its own, the braces of a `foreach`'s, a `catch`'s and a
+    // `lock`'s block, a property's accessors, or a base on a line of
+    // its own,
+    keep("class A\n{\n    void F(int a,\n@int b)\n    {\n    }\n}\n");
+    keep(
+        "class A\n{\n    void F()\n    {\n        foreach (var x in xs)\n@{\n        }\n    }\n}\n",
+    );
+    keep(
+        "class A\n{\n    void F()\n    {\n        try\n        {\n        }\n        catch (E e)\n@{\n        }\n    }\n}\n",
+    );
+    keep("class A\n{\n    void F()\n    {\n        lock (m)\n@{\n        }\n    }\n}\n");
+    keep("class A\n{\n    int P\n    {\n@get { return 1; }\n    }\n}\n");
+    keep("class A :\n@B\n{\n}\n");
+    // though what such a block holds is a level in from its brace,
+    cs(
+        "class A\n{\n    void F()\n    {\n        foreach (var x in xs)\n        {\n@G(x);\n        }\n    }\n}\n",
+        12,
+    );
+    // nor the lines of a raw string.
+    keep("class A\n{\n    string s = \"\"\"\n@   b\n        \"\"\";\n}\n");
+    // In code that doesn't parse, the brackets around the line decide.
+    cs("class A\n{\n    void F()\n    {\n        G(a,\n@", 12);
+    cs("class A\n{\n    void F()\n    {\n@", 8);
+}

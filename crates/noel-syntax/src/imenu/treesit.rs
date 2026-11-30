@@ -362,6 +362,52 @@ fn cmake_name(s: &Structure, node: Node) -> Option<String> {
     Some(name.map_or_else(String::new, |n| s.text.slice_string(n.byte_range())))
 }
 
+/// C#, as csharp-ts-mode indexes it: classes, interfaces, enums,
+/// records, structs and methods, each kind in a menu of its own, nested
+/// as they are.
+pub const CSHARP: &[Setting] = &[
+    Setting {
+        title: Some("Class"),
+        types: &["class_declaration"],
+        keep: always,
+        name: csharp_name,
+    },
+    Setting {
+        title: Some("Interface"),
+        types: &["interface_declaration"],
+        keep: always,
+        name: csharp_name,
+    },
+    Setting {
+        title: Some("Enum"),
+        types: &["enum_declaration"],
+        keep: always,
+        name: csharp_name,
+    },
+    Setting {
+        title: Some("Record"),
+        types: &["record_declaration"],
+        keep: always,
+        name: csharp_name,
+    },
+    Setting {
+        title: Some("Struct"),
+        types: &["struct_declaration"],
+        keep: always,
+        name: csharp_name,
+    },
+    Setting {
+        title: Some("Method"),
+        types: &["method_declaration"],
+        keep: always,
+        name: csharp_name,
+    },
+];
+
+fn csharp_name(s: &Structure, node: Node) -> Option<String> {
+    field(s, node, "name")
+}
+
 /// Lua, as lua-ts-mode indexes it: in `Requires`, each call of
 /// `require`; in `Variables`, each `local` declaration, by its first
 /// name; and at the top, the functions that have a name, a table's

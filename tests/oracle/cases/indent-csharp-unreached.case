@@ -1,0 +1,28 @@
+# csharp-ts-mode's rules don't reach a second parameter on a line of its
+# own, or the braces of a foreach's and of a catch's block: C-M-\ leaves
+# those lines where they are, and indents what the blocks hold from
+# their braces
+--- file a.cs
+class A
+{
+void F(int a,
+int b)
+{
+foreach (var x in xs)
+{
+G(x);
+}
+try
+{
+G(1);
+}
+catch (E e)
+{
+G(2);
+}
+}
+}
+--- mode csharp-ts-mode
+--- set indent-tabs-mode nil
+--- keys
+C-x h C-M-\

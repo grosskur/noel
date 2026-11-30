@@ -866,7 +866,7 @@ fn is_trailing_whitespace(mode: crate::buffer::Mode, c: char) -> bool {
     use noel_syntax::Lang::*;
     let lang = mode.lang();
     match c {
-        '\u{a0}' => !matches!(lang, Some(C | Cpp | Java)),
+        '\u{a0}' => !matches!(lang, Some(C | Cpp | CSharp | Java)),
         ' ' | '\t' | '\u{2000}'..='\u{200b}' | '\u{202f}' | '\u{205f}' | '\u{3000}' => true,
         '\r' => !matches!(
             lang,

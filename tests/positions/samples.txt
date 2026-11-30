@@ -28,3 +28,5 @@ tests/positions/samples/code.rs rust-ts-mode
 tests/positions/samples/code.lua lua-ts-mode
 tests/positions/samples/comments.lua lua-ts-mode
 tests/positions/samples/long.lua lua-ts-mode
+tests/positions/samples/Code.cs csharp-ts-mode
+tests/positions/samples/Comments.cs csharp-ts-mode

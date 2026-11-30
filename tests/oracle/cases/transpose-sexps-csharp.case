@@ -1,0 +1,7 @@
+# C-M-t in C# swaps a call's arguments, a name with an array and then
+# with a string
+--- file a.cs
+class A { int F() { return G(alpha,<point> new[] { 1 }, "gamma"); } }
+--- mode csharp-ts-mode
+--- keys
+C-M-t C-M-t

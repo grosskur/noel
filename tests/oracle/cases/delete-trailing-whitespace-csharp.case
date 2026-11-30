@@ -1,0 +1,15 @@
+# delete-trailing-whitespace in C# deletes the blanks that end each
+# line, a verbatim string's first line among them, and the empty line
+# that ends the file
+--- file a.cs
+class A   
+{   
+    string s = @"a   
+  b";   
+    // c   
+}
+
+<eof>
+--- mode csharp-ts-mode
+--- keys
+M-x delete-trailing-whitespace RET

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cs",
+  "text": "class A\n{\n    void F()\n    {\n        #if DEBUG\n        G();\n        #else\nH();\n        #endif\n        #region r\n        I();\n        #endregion\n    }\n}\n",
+  "point": 1,
+  "mark": 153,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cs": "class A\n{\nvoid F()\n{\n#if DEBUG\nG();\n#else\nH();\n#endif\n#region r\nI();\n#endregion\n}\n}\n"
+  },
+  "minibuffer": null
+}

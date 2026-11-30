@@ -1,0 +1,18 @@
+# M-q in C# code reindents the method around point, and no other
+--- file a.cs
+class A
+{
+    void F()
+    {
+G(1);
+          <point>H(2);
+    }
+    void K()
+    {
+L();
+    }
+}
+--- mode csharp-ts-mode
+--- set indent-tabs-mode nil
+--- keys
+M-q

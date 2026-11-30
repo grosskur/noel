@@ -578,6 +578,84 @@ const CMAKE: Things = Things {
     text: None,
 };
 
+/// csharp-ts-mode's lists: what brackets, braces and angle brackets
+/// enclose, and an interpolated string.
+const CSHARP_LISTS: &[&str] = &[
+    "global_attribute",
+    "attribute_argument_list",
+    "attribute_list",
+    "enum_member_declaration_list",
+    "type_parameter_list",
+    "declaration_list",
+    "accessor_list",
+    "bracketed_parameter_list",
+    "parameter_list",
+    "argument_list",
+    "tuple_pattern",
+    "block",
+    "bracketed_argument_list",
+    "type_argument_list",
+    "array_rank_specifier",
+    "function_pointer_type",
+    "tuple_type",
+    "switch_body",
+    "catch_declaration",
+    "catch_filter_clause",
+    "parenthesized_pattern",
+    "list_pattern",
+    "positional_pattern_clause",
+    "property_pattern_clause",
+    "parenthesized_variable_designation",
+    "interpolated_string_expression",
+    "interpolation",
+    "parenthesized_expression",
+    "anonymous_object_creation_expression",
+    "initializer_expression",
+    "tuple_expression",
+    "preproc_parenthesized_expression",
+];
+
+/// csharp-ts-mode's sentences: the directives and declarations that
+/// end with `;`, a property, and the statements that hold no others.
+const CSHARP_SENTENCES: &[&str] = &[
+    "extern_alias_directive",
+    "using_directive",
+    "file_scoped_namespace_declaration",
+    "enum_declaration",
+    "delegate_declaration",
+    "field_declaration",
+    "event_declaration",
+    "event_field_declaration",
+    "indexer_declaration",
+    "property_declaration",
+    "break_statement",
+    "continue_statement",
+    "do_statement",
+    "empty_statement",
+    "expression_statement",
+    "return_statement",
+    "yield_statement",
+    "throw_statement",
+    "goto_statement",
+    "local_declaration_statement",
+];
+
+/// csharp-ts-mode's things. Its regexp for a defun is `declaration`,
+/// unanchored, so every kind with that in its name is one: a class and
+/// a method, and a local variable's declaration and a list of
+/// declarations too.
+const CSHARP: Things = Things {
+    list: |n| kind_in(n, CSHARP_LISTS),
+    sexp_default: never,
+    sexp_lists: true,
+    defun_semicolon: false,
+    defuns_only: false,
+    sexp: None,
+    defun: |n| n.kind().contains("declaration"),
+    sentence: Some(|n| kind_in(n, CSHARP_SENTENCES)),
+    text: Some(|n| n.kind().contains("comment")),
+};
+
 /// lua-ts-mode's functions and loops, which are lists, sentences and
 /// (the functions) defuns.
 const LUA_FUNCTIONS: &[&str] = &["function_declaration", "function_definition"];
@@ -700,6 +778,7 @@ pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
         Lang::Zig => Some(&ZIG),
         Lang::Cmake => Some(&CMAKE),
         Lang::Lua => Some(&LUA),
+        Lang::CSharp => Some(&CSHARP),
         _ => None,
     }
 }

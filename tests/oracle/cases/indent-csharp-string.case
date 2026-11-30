@@ -1,0 +1,15 @@
+# C-M-\ in C# leaves the later lines of a verbatim and of a raw string
+# where they are
+--- file a.cs
+class A
+{
+string s = @"a
+  b";
+string r = """
+    c
+  """;
+}
+--- mode csharp-ts-mode
+--- set indent-tabs-mode nil
+--- keys
+C-x h C-M-\

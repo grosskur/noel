@@ -1,0 +1,9 @@
+# C-u M-; in C# kills the comment on the line, a // one.
+--- file a.cs
+class A
+{
+    <point>int x; // about x
+}
+--- mode csharp-ts-mode
+--- keys
+C-u M-;

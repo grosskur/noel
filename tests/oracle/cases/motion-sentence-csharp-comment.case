@@ -1,0 +1,10 @@
+# M-e in a C# comment goes by the sentences of its text
+--- file a.cs
+class A
+{
+    // <point>One here.  Two here.
+    int x;
+}
+--- mode csharp-ts-mode
+--- keys
+M-e a

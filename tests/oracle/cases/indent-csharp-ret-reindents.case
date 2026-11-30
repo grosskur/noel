@@ -1,0 +1,14 @@
+# RET in C# reindents the line it ends, as well as indenting the new
+# one: csharp-ts-mode does not inhibit it as CC Mode does.
+--- file a.cs
+class A
+{
+    void F()
+    {
+  G();<point>
+    }
+}
+--- mode csharp-ts-mode
+--- set indent-tabs-mode nil
+--- keys
+RET

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cs",
+  "text": "class A { int F() { return G(a, new[] { 1}); } }\n",
+  "point": 49,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cs": "class A { int F() { return G(a, new[] { 1\n"
+  },
+  "minibuffer": null
+}

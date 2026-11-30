@@ -1,0 +1,17 @@
+# in a C# block comment a line that starts with a star goes under the
+# first star, and another after the prefix of the line before; a doc
+# comment is indented as code
+--- file a.cs
+class A
+{
+/* one
+* two
+three
+*/
+/// doc
+int x;
+}
+--- mode csharp-ts-mode
+--- set indent-tabs-mode nil
+--- keys
+C-x h C-M-\

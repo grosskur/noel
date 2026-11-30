@@ -1,0 +1,18 @@
+# A colon typed in C# reindents its line, a case label here, and so
+# does the semicolon that ends the statement after it.
+--- file a.cs
+class A
+{
+    void F()
+    {
+        switch (x)
+        {
+  case 1<point>
+  break
+        }
+    }
+}
+--- mode csharp-ts-mode
+--- set indent-tabs-mode nil
+--- keys
+: C-n C-e ;

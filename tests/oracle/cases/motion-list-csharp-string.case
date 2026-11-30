@@ -1,0 +1,8 @@
+# C-M-u inside a C# string goes to its opening quote, in a verbatim
+# string where a backslash is before the closing one too; with point
+# in an interpolation it goes to the brace.
+--- file a.cs
+class A { string s = @"c:\d<point>\" + $"{x}: {y + 1}"; }
+--- mode csharp-ts-mode
+--- keys
+C-M-u C-SPC C-s y C-M-u

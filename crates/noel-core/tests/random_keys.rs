@@ -135,6 +135,14 @@ const FILES: &[(&str, &str)] = &[
          repeat a = a - 1 until a < 0\n    end\n    g(function()\n          return 1\n      end)\nend\n\
          return M\n",
     ),
+    (
+        "A.cs",
+        "// c (\n/* b\n * d */\nusing System;\nnamespace N\n{\n    [Serializable]\n    class A<T> : B\n    {\n        \
+         string s = \"a (b\", v = @\"c:\\d\", r = \"\"\"raw\"\"\";\n        char c = '(';\n        \
+         int F(List<int> xs, int? n = null)\n        {\n            if (n is int m && m > 0) { return m; }\n            \
+         foreach (var x in xs) G(x);\n#if DEBUG\n            return $\"{s}: {xs[0]}\".Length;\n#endif\n            \
+         return xs.Count switch { 0 => 1, _ => 2 };\n        }\n    }\n    enum E { P, Q }\n}\n",
+    ),
     ("empty.txt", ""),
 ];
 

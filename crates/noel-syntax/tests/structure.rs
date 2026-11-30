@@ -480,6 +480,11 @@ fn lua() {
 }
 
 #[test]
+fn csharp() {
+    check("csharp.cs", Some(Lang::CSharp));
+}
+
+#[test]
 fn json() {
     check("json.json", Some(Lang::Json));
 }
@@ -543,6 +548,7 @@ fn literal_segments_agree_with_context_at() {
         ("cpp.cpp", Lang::Cpp),
         ("cmake.cmake", Lang::Cmake),
         ("lua.lua", Lang::Lua),
+        ("csharp.cs", Lang::CSharp),
         ("go.go", Lang::Go),
         ("go-unbalanced.go", Lang::Go),
         ("java.java", Lang::Java),

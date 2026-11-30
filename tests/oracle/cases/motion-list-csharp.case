@@ -1,0 +1,10 @@
+# C-M-u in C# goes out of an element access's brackets to its [, and
+# again to the brace of the method's block
+--- file a.cs
+class A<T>
+{
+    int F(Dictionary<string, List<T>> m, int[] xs) { return m["k"].Count + xs[<point>0]; }
+}
+--- mode csharp-ts-mode
+--- keys
+C-M-u C-SPC C-M-u

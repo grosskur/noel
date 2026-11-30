@@ -1,0 +1,11 @@
+# M-q in a C# doc comment fills its lines behind ///, tags and all
+--- file a.cs
+class A
+{
+    /// <summary>Lorem ipsum dolor sit amet, <point>consectetur adipiscing elit, sed do eiusmod</summary>
+    /// <param name="x">incididunt ut labore.</param>
+    int F(int x) { return x; }
+}
+--- mode csharp-ts-mode
+--- keys
+M-q

@@ -1,0 +1,13 @@
+# M-j in C# code breaks the line and gives the new one the indentation
+# of the old
+--- file a.cs
+class A
+{
+    void F()
+    {
+        G(1,<point> 2);
+    }
+}
+--- mode csharp-ts-mode
+--- keys
+M-j x

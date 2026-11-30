@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cs",
+  "text": "class A\n{\n    int x = 1;\n    int F(int a)\n    {\n        return a;\n    }\n}\n",
+  "point": 1,
+  "mark": 75,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Region has 8 lines, 2 sentences, 11 words, and 74 characters",
+  "buffers": [
+    "a.cs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cs": "class A\n{\n    int x = 1;\n    int F(int a)\n    {\n        return a;\n    }\n}\n"
+  },
+  "minibuffer": null
+}

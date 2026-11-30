@@ -1,0 +1,226 @@
+---
+source: crates/noel-syntax/tests/highlight.rs
+expression: "render(\"Roster.cs\", Lang::CSharp)"
+---
+legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face B=bracket-face x=comment-delimiter-face D=delimiter-face m=doc-markup-face F=function-call-face M=misc-punctuation-face N=negation-char-face o=operator-face y=property-name-face Y=property-use-face P=punctuation-face V=variable-use-face w=warning-face
+#define TRACE_ROSTER
+ppppppp VVVVVVVVVVVV
+#nullable enable
+pppppppppppppppp
+// Keeps a roster of members, to show C#'s syntax.
+cccccccccccccccccccccccccccccccccccccccccccccccccc
+using System;
+kkkkk tttttt
+using System.Collections.Generic;
+kkkkk tttttt ttttttttttt ttttttt
+using System.Linq;
+kkkkk tttttt tttt
+using System.Threading.Tasks;
+kkkkk tttttt ttttttttt ttttt
+
+namespace Demo.Rosters
+kkkkkkkkk tttt ttttttt
+{
+    /// <summary>What a member does.</summary>
+    cccccccccccccccccccccccccccccccccccccccccc
+    public enum Role { Guest, Member = 2, Admin }
+    kkkkkk kkkk tttt   vvvvv  vvvvvv   n  vvvvv
+
+    public interface IRoster<T> where T : class
+    kkkkkk kkkkkkkkk ttttttt t  kkkkk t   kkkkk
+    {
+        int Count { get; }
+        ttt vvvvv   kkk
+        bool TryFind(string name, out T? found);
+        tttt fffffff tttttt vvvv  kkk tt vvvvv
+    }
+
+    public record Member(string Name, Role Role, int? Age = null);
+    kkkkkk kkkkkk tttttt tttttt vvvv  tttt vvvv  tttt vvv   CCCC
+
+    public readonly struct Span2
+    kkkkkk kkkkkkkk kkkkkk ttttt
+    {
+        public readonly int Start, Length;
+        kkkkkk kkkkkkkk ttt vvvvv  vvvvvv
+        public Span2(int start, int length) { Start = start; Length = length; }
+        kkkkkk ttttt ttt vvvvv  ttt vvvvvv    VVVVV   VVVVV  VVVVVV   VVVVVV
+        public static Span2 operator +(Span2 a, int n) => new Span2(a.Start, a.Length + n);
+        kkkkkk kkkkkk       tttttttt   ttttt v  ttt v     kkk ttttt V YYYYY  V YYYYYY
+    }
+
+    /* A block comment
+    cccccccccccccccccc
+     * over two lines. */
+ccccccccccccccccccccccccc
+    [Serializable]
+    YYYYYYYYYYYYYY
+    [Obsolete("use " + nameof(Roster2), error: false)]
+    YYYYYYYYY ssssss                           CCCCC Y
+    public sealed class Roster : IRoster<Member>, IDisposable
+    kkkkkk kkkkkk kkkkk tttttt   ttttttt tttttt   ttttttttttt
+    {
+        private const int Limit = 0x7f;
+        kkkkkkk kkkkk ttt vvvvv   nnnn
+        private static readonly char[] Separators = { ',', ';', '\t' };
+        kkkkkkk kkkkkk kkkkkkkk tttt   vvvvvvvvvv                ee
+        private readonly Dictionary<string, Member> members = new();
+        kkkkkkk kkkkkkkk tttttttttt tttttt  tttttt  vvvvvvv   kkk
+        private double ratio = 1.5e3, share = .25;
+        kkkkkkk tttttt vvvvv   nnnnn  vvvvv   nnn
+
+        public event EventHandler<Member>? Added;
+        kkkkkk       ttttttttttttttttttttt
+        public int Count => members.Count;
+        kkkkkk ttt vvvvv    VVVVVVV YYYYY
+        public string Title { get; set; } = "Roster \"one\"\n";
+        kkkkkk tttttt vvvvv   kkk  kkk      s       ee   eeees
+        public Member? Newest { get; private set; }
+        kkkkkk ttttttt vvvvvv   kkk  kkkkkkk kkk
+
+        public Roster(IEnumerable<Member> initial, params string[] tags)
+        kkkkkk tttttt ttttttttttt tttttt  vvvvvvv         tttttt
+        {
+            foreach (var member in initial)
+            kkkkkkk  kkk        kk
+            {
+                Add(member);
+            }
+            Title = tags.Length > 0 ? tags[0] : Title;
+            VVVVV   VVVV YYYYYY   n   VVVV n    VVVVV
+        }
+
+        public bool TryFind(string name, out Member? found)
+        kkkkkk tttt fffffff tttttt vvvv  kkk ttttttt vvvvv
+        {
+            if (name is null || name.Length == 0)
+            kk  VVVV kk CCCC    VVVV YYYYYY    n
+            {
+                found = null;
+                VVVVV   CCCC
+                return false;
+                kkkkkk CCCCC
+            }
+            return members.TryGetValue(name.Trim(), out found);
+            kkkkkk VVVVVVV FFFFFFFFFFF VVVV FFFF    kkk
+        }
+
+        public void Add(Member member)
+        kkkkkk tttt fff tttttt vvvvvv
+        {
+            if (members.Count >= Limit) throw new InvalidOperationException($"full at {Limit}");
+            kk  VVVVVVV YYYYY           kkkkk kkk ttttttttttttttttttttttttt ssssssssss VVVVV s
+            members[member.Name] = member;
+            VVVVVVV VVVVVV YYYY    VVVVVV
+            Newest = member;
+            VVVVVV   VVVVVV
+            Added?.Invoke(this, member);
+                          kkkk
+#if TRACE_ROSTER
+ppp VVVVVVVVVVVV
+            Console.WriteLine(@"added ""{0}"" to c:\rosters", member.Name);
+            VVVVVVV FFFFFFFFF ssssssssssssssssssssssssssssss  VVVVVV YYYY
+#else
+ppppp
+            Console.WriteLine("added");
+ppppppppppppppppppppppppppppppppppppppp
+#endif
+pppppp
+        }
+
+        public string Describe(object thing) => thing switch
+        kkkkkk tttttt ffffffff tttttt vvvvv           kkkkkk
+        {
+            Member { Role: Role.Admin } m => $"admin {m.Name,-10}",
+                           VVVV YYYYY        ssssssss V YYYY  nn s
+            Member m when m.Age is > 17 and < 65 => m.Name.ToUpper(),
+                     kkkk V YYY kk   nn       nn    V YYYY FFFFFFF
+            int n => (n * 2).ToString(),
+            ttt           n  FFFFFFFF
+            null => "nothing",
+            CCCC    sssssssss
+            _ => thing.ToString() ?? """raw "text" here""",
+                 VVVVV FFFFFFFF
+        };
+
+        public IEnumerable<string> Names(Func<Member, bool> keep)
+        kkkkkk ttttttttttt tttttt  fffff tttt tttttt  tttt  vvvv
+        {
+            var chosen = from m in members.Values
+            kkk          kkkk   kk VVVVVVV YYYYYY
+                         where keep(m) && m.Role != Role.Guest
+                         kkkkk            V YYYY    VVVV YYYYY
+                         orderby m.Name descending
+                                 V YYYY
+                         select m.Name;
+                         kkkkkk V YYYY
+            var lengths = chosen.Select(n => n.Length).ToList();
+            kkk vvvvvvv   VVVVVV FFFFFF v    V YYYYYY  FFFFFF
+            ratio = lengths.Count == 0 ? share : lengths.Average();
+            VVVVV   VVVVVVV YYYYY    n   VVVVV   VVVVVVV FFFFFFF
+            return chosen;
+            kkkkkk VVVVVV
+        }
+
+        public async Task<int> SaveAsync(string path)
+        kkkkkk kkkkk tttt ttt  fffffffff tttttt vvvv
+        {
+            #region writing
+            ppppppppVVVVVVV
+            try
+            kkk
+            {
+                using var writer = new System.IO.StreamWriter(path);
+                kkkkk kkk vvvvvv   kkk tttttt tt tttttttttttt
+                foreach (var (name, member) in members)
+                kkkkkkk  kkk                kk
+                {
+                    await writer.WriteLineAsync(name + Separators[0] + (int)member.Role);
+                    kkkkk VVVVVV FFFFFFFFFFFFFF VVVV              n     ttt VVVVVV YYYY
+                }
+            }
+            catch (System.IO.IOException e) when (e.Message != null)
+            kkkkk  tttttt tt ttttttttttt v  kkkk  V YYYYYYY    CCCC
+            {
+                return -1;
+                kkkkkk  n
+            }
+            finally
+            kkkkkkk
+            {
+                Newest = default;
+                VVVVVV   kkkkkkk
+            }
+            #endregion
+            pppppppppp
+            return members.Count;
+            kkkkkk VVVVVVV YYYYY
+        }
+
+        public void Dispose()
+        kkkkkk tttt fffffff
+        {
+#pragma warning disable CS0618
+pppppppppppppppppppppppppppppp
+            var old = new Roster2 { Name = "old", Size = 3 };
+            kkk vvv   kkk ttttttt   YYYY   sssss  YYYY   n
+#pragma warning restore CS0618
+pppppppppppppppppppppppppppppp
+            var pair = new { old.Name, Twice = old.Size * 2 };
+            kkk        kkk   VVV YYYY  YYYYY   VVV YYYY   n
+            if (pair.Twice is int twice and > 0) do { twice--; } while (twice > 0);
+            kk  VVVV YYYYY kk ttt             n  kk   VVVVV      kkkkk  VVVVV   n
+            lock (members) { members.Clear(); }
+            kkkk             VVVVVVV FFFFF
+        }
+    }
+
+    public class Roster2
+    kkkkkk kkkkk ttttttt
+    {
+        public string Name = "";
+        kkkkkk tttttt vvvv   ss
+        public int Size;
+        kkkkkk ttt vvvv
+    }
+}

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cs",
+  "text": "class A\n{\n    // Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do\n    // eiusmod tempor incididunt ut labore.\n    int x;\n}\n",
+  "point": 115,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cs": "class A\n{\n    // Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor\n    // incididunt ut labore.\n    int x;\n}\n"
+  },
+  "minibuffer": null
+}

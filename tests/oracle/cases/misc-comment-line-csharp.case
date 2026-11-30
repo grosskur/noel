@@ -1,0 +1,11 @@
+# C-x C-; in C# comments the line with // and moves to the next, and
+# uncomments a commented one
+--- file a.cs
+class A
+{
+    <point>int x;
+    int y;
+}
+--- mode csharp-ts-mode
+--- keys
+C-x C-; C-x C-; C-p C-p C-x C-;

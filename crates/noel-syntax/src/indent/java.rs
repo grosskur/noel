@@ -207,12 +207,12 @@ fn is(node: Node, kinds: &[&str]) -> bool {
 }
 
 /// The line, from its first non-blank character, starts with `*`.
-fn looking_at_star(_: &Site, cx: &Cx) -> bool {
+pub(super) fn looking_at_star(_: &Site, cx: &Cx) -> bool {
     !cx.blank && cx.starts_with("*")
 }
 
 /// Just after the `/*` that starts the comment around the line.
-fn after_first_star(s: &Site, cx: &Cx) -> Option<usize> {
+pub(super) fn after_first_star(s: &Site, cx: &Cx) -> Option<usize> {
     let start = s.parent.start_byte();
     let col = cx.column(start);
     Some(if cx.has_at(start, "/*") { col + 2 } else { col })
@@ -223,7 +223,7 @@ fn after_first_star(s: &Site, cx: &Cx) -> Option<usize> {
 /// one), or where its text starts if this line has a prefix too, as
 /// treesit's `prev-adaptive-prefix` has it. The line keeps its column if
 /// the previous line is blank or before the parent.
-fn prev_adaptive_prefix(s: &Site, cx: &Cx) -> Option<usize> {
+pub(super) fn prev_adaptive_prefix(s: &Site, cx: &Cx) -> Option<usize> {
     const PREFIX: &[char] = &[
         '-', '–', '!', '|', '#', '%', ';', '>', '*', '·', '•', '‣', '⁃', '◦', ' ', '\t',
     ];
