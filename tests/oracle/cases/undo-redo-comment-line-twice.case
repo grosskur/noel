@@ -1,0 +1,10 @@
+# Undoing, redoing and undoing a commented line again: point goes
+# back and forth between where it was before each.
+--- file A.java
+class A {
+    int <point>x;
+    int y;
+}
+--- mode java-ts-mode
+--- keys
+C-x C-; C-/ C-? C-/

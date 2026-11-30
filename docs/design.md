@@ -300,6 +300,14 @@ enum UndoEntry {
   line with Emacs's `newline` goes through `self-insert-command`, and
   so amalgamates with itself too: `RET`, `C-j`, `C-o`, `C-M-o`, and
   `M-j` where it is `comment-indent-new-line`.
+- **Combined changes**: what `comment-region` and `uncomment-region`
+  change is one entry to Emacs (`combine-change-calls`), and a
+  `Combined` entry after them here. `undo` strips the point records
+  from the top of what it records itself, so that undoing an undo goes
+  to the change; the ones in a combined change aren't at the top, and
+  stay. So redoing a line commented with `C-x C-;` puts point back on
+  the line after it. Undoing in a region takes a combined change's
+  entries one by one, where Emacs takes it whole or not at all.
 - **`undo`**: if the previous command was not `undo`, start a new undo
   sequence at the end of the list. Each `undo` applies entries back to the
   next boundary. Applying an entry is a normal `replace`, so it is recorded

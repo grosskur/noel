@@ -513,6 +513,21 @@ fn trim_region(t: &Text, beg: usize, end: usize) -> (usize, usize) {
 /// comment start at the region's least indentation, and the comment end
 /// at its end.
 fn comment_region(ed: &mut Editor, beg: usize, end: usize, arg: PrefixArg) -> CmdResult {
+    combined(ed, |ed| comment_region_1(ed, beg, end, arg))
+}
+
+/// Runs `f` with its changes one combined change to undo, as Emacs's
+/// `comment-region-default` and `uncomment-region-default` make theirs
+/// with `combine-change-calls`: undoing it and then redoing puts point
+/// back where it was before the undo, and not at the change.
+fn combined(ed: &mut Editor, f: impl FnOnce(&mut Editor) -> CmdResult) -> CmdResult {
+    let mark = ed.cur().text.undo_mark();
+    let r = f(ed);
+    ed.cur_mut().text.undo_combine_since(mark);
+    r
+}
+
+fn comment_region_1(ed: &mut Editor, beg: usize, end: usize, arg: PrefixArg) -> CmdResult {
     let syn = syntax(ed)?;
     let (beg, end) = (beg.min(end), beg.max(end));
     let (beg, end) = trim_region(&ed.cur().text, beg, end);
@@ -627,6 +642,10 @@ fn comment_region(ed: &mut Editor, beg: usize, end: usize, arg: PrefixArg) -> Cm
 /// `uncomment-region`: removes the comment starters (with one space of
 /// padding) and enders of the comments in `beg..end`.
 fn uncomment_region(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
+    combined(ed, |ed| uncomment_region_1(ed, beg, end))
+}
+
+fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
     let syn = syntax(ed)?;
     let endm = ed
         .cur_mut()

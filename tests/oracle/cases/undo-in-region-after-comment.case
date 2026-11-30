@@ -1,0 +1,9 @@
+# C-/ with a region undoes the commenting in it.
+--- file A.java
+class A {
+<point>    int x;
+    int y;
+}
+--- mode java-ts-mode
+--- keys
+C-x C-; C-x C-; C-SPC C-p C-/

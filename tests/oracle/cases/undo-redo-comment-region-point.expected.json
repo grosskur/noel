@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "one\n# two\n# three\nfour\n",
+  "point": 24,
+  "mark": 5,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Redo",
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "one\ntwo\nthree\nfour\n"
+  },
+  "minibuffer": null
+}

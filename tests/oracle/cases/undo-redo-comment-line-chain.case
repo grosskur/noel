@@ -1,0 +1,9 @@
+# The same when a motion ends the undos and another undo redoes.
+--- file A.java
+class A {
+<point>    int x;
+    int y;
+}
+--- mode java-ts-mode
+--- keys
+C-x C-; C-/ C-f C-/

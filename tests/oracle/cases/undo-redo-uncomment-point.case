@@ -1,0 +1,9 @@
+# Redoing an undone uncommenting puts point back too.
+--- file A.java
+class A {
+    // int <point>x;
+    int y;
+}
+--- mode java-ts-mode
+--- keys
+C-x C-; M-< C-/ C-?

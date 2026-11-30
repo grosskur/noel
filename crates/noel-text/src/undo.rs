@@ -36,6 +36,11 @@ pub enum UndoEntry {
     /// A marker inside deleted text was moved by `adjustment`; recorded
     /// just before the matching `Delete` so undo can put it back.
     MarkerAdjust { marker: MarkerId, adjustment: isize },
+    /// The group's entries before this one were made as one combined
+    /// change (Emacs's `combine-change-calls`, which wraps them in one
+    /// entry): `undo` keeps the point records among them, and undoing
+    /// them is a combined change too.
+    Combined,
 }
 
 impl UndoEntry {
@@ -376,6 +381,23 @@ impl Text {
         }
     }
 
+    /// Where the undo list ends now, for [`Text::undo_combine_since`].
+    pub fn undo_mark(&self) -> u64 {
+        self.undo.len()
+    }
+
+    /// Makes the changes recorded since `mark` one combined change
+    /// (`combine-change-calls`), if there are any.
+    pub fn undo_combine_since(&mut self, mark: u64) {
+        let changed = !matches!(
+            self.undo.head(),
+            None | Some(UndoEntry::Boundary | UndoEntry::Combined)
+        );
+        if self.undo.enabled && self.undo.len() > mark && changed {
+            self.undo.push(UndoEntry::Combined);
+        }
+    }
+
     /// Records point before a command runs in this text, or forgets it when
     /// another buffer is current (`point_before_last_command_or_undo` and
     /// `buffer_before_last_command_or_undo`).
@@ -534,7 +556,8 @@ impl Text {
                         });
                     }
                 }
-                UndoEntry::MarkerAdjust { .. } => {}
+                // A combined change's entries are taken one by one.
+                UndoEntry::MarkerAdjust { .. } | UndoEntry::Combined => {}
             }
         }
         if out.last() == Some(&UndoEntry::Boundary) {
@@ -606,6 +629,7 @@ impl Text {
                     }
                 }
             }
+            UndoEntry::Combined => {}
         }
         Ok(())
     }
@@ -614,6 +638,9 @@ impl Text {
     /// `len`, returning the length of what remains.
     fn primitive_undo(&mut self, n: usize, mut len: u64) -> Result<u64, UndoError> {
         for _ in 0..n {
+            // Where what undoing a combined change records starts: it is
+            // one combined change itself.
+            let mut combined = None;
             while len > self.undo.base {
                 let entry = self
                     .undo
@@ -623,6 +650,10 @@ impl Text {
                 len -= 1;
                 if entry == UndoEntry::Boundary {
                     break;
+                }
+                if entry == UndoEntry::Combined {
+                    combined.get_or_insert(self.undo_mark());
+                    continue;
                 }
                 let mut adjusts = Vec::new();
                 if matches!(entry, UndoEntry::Delete { .. }) {
@@ -635,6 +666,9 @@ impl Text {
                     }
                 }
                 self.apply_undo_entry(entry, &adjusts)?;
+            }
+            if let Some(mark) = combined {
+                self.undo_combine_since(mark);
             }
         }
         Ok(len)
@@ -791,7 +825,9 @@ impl Text {
         let entries = &mut self.undo.entries;
         let mut i = entries.len();
         let mut target = None;
-        while i > 0 && entries[i - 1] != UndoEntry::Boundary {
+        // A combined change is one entry to Emacs, and the point records
+        // in it aren't the list's own.
+        while i > 0 && !matches!(entries[i - 1], UndoEntry::Boundary | UndoEntry::Combined) {
             if let UndoEntry::PointBefore(p) = entries[i - 1] {
                 match target {
                     None => {

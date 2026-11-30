@@ -1,0 +1,10 @@
+# Redoing an undone M-; on a region puts point back where it was
+# when the undo ran.
+--- file a.sh
+one
+<mark>two
+three
+<point>four
+--- mode bash-ts-mode
+--- keys
+C-x C-x M-; M-> C-/ C-?

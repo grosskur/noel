@@ -1,0 +1,10 @@
+# Undoing C-x C-; from the place it changed leaves point there, and
+# redoing puts it back on the next line.
+--- file A.java
+class A {
+    <point>int x;
+    int y;
+}
+--- mode java-ts-mode
+--- keys
+C-x C-; C-/ C-?

@@ -1,0 +1,12 @@
+# Redoing an undone C-x C-; puts point back where the command left
+# it, on the next line, and not at the change: the changes that
+# commenting makes are one combined change (combine-change-calls),
+# whose record of point `undo' keeps.
+--- file A.java
+class A {
+<point>    int x;
+    int y;
+}
+--- mode java-ts-mode
+--- keys
+C-x C-; C-/ C-?
