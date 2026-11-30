@@ -1,0 +1,10 @@
+# M-j twice in a C line comment is two changes to undo: c-ts-common
+# breaks the line there by inserting the newline and the comment's
+# starter itself.
+--- file a.c
+int f() {
+    // one<point> two
+}
+--- mode c-ts-mode
+--- keys
+M-j M-j C-/

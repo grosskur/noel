@@ -296,7 +296,10 @@ enum UndoEntry {
 - **Amalgamation**: consecutive `self-insert-command`s, and consecutive
   `delete-char`/`delete-backward-char`s, share one group of up to 20 commands
   (`amalgamating-undo-limit`). This works by removing the boundary that was
-  just added, as `undo-auto-amalgamate` does.
+  just added, as `undo-auto-amalgamate` does. A command that breaks the
+  line with Emacs's `newline` goes through `self-insert-command`, and
+  so amalgamates with itself too: `RET`, `C-j`, `C-o`, `C-M-o`, and
+  `M-j` where it is `comment-indent-new-line`.
 - **`undo`**: if the previous command was not `undo`, start a new undo
   sequence at the end of the list. Each `undo` applies entries back to the
   next boundary. Applying an entry is a normal `replace`, so it is recorded

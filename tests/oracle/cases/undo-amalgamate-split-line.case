@@ -1,0 +1,6 @@
+# C-M-o twice is one change to undo, its indentation with its
+# newlines.
+--- file a.txt
+one <point>two
+--- keys
+C-M-o C-M-o C-/

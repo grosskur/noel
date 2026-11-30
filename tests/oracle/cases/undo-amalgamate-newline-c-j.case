@@ -1,0 +1,8 @@
+# C-j breaks the line with `newline', which calls self-insert-command:
+# two in a row are one change to undo, as two RETs are, and the second
+# C-/ has nothing left to undo.
+--- file a.txt
+one<point>
+two
+--- keys
+C-j C-j C-/ C-/

@@ -1,0 +1,7 @@
+# M-j twice in a shell comment is one change to undo, the starters
+# it added with the newlines.
+--- file a.sh
+# one<point> two
+--- mode bash-ts-mode
+--- keys
+M-j M-j C-/

@@ -1,0 +1,6 @@
+# M-j twice in text is one change to undo: comment-indent-new-line
+# breaks the line with `newline', which amalgamates as typing does.
+--- file a.txt
+  one<point> two
+--- keys
+M-j M-j C-/

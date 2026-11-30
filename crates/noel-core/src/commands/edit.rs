@@ -509,6 +509,12 @@ pub fn duplicate_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 /// `indent-to`: inserts whitespace at point to reach `column`.
 pub fn newline(ed: &mut Editor, n: usize, interactive: bool) -> CmdResult {
     ed.barf_if_read_only()?;
+    // Emacs's `newline` calls `self-insert-command`, which amalgamates:
+    // so does every command that breaks a line with it (`C-j`, `C-o`,
+    // `C-M-o`, `M-j`), repeated.
+    if n < 2 {
+        ed.undo_auto_amalgamate();
+    }
     self_insert(ed, '\n', n)?;
     if interactive && ed.get::<s::ElectricIndentMode>() {
         electric_indent_after_newline(ed)?;
@@ -519,9 +525,6 @@ pub fn newline(ed: &mut Editor, n: usize, interactive: bool) -> CmdResult {
 pub fn newline_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     if !arg.is_none() && arg.count() < 0 {
         return Err(CmdError::user("Repetition argument has to be non-negative"));
-    }
-    if arg.count() < 2 {
-        ed.undo_auto_amalgamate();
     }
     newline(ed, arg.count() as usize, true)
 }

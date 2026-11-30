@@ -1,0 +1,7 @@
+# C-j and then RET are two changes to undo: commands amalgamate with
+# themselves alone.
+--- file a.txt
+one<point>
+two
+--- keys
+C-j RET C-/

@@ -1,0 +1,7 @@
+# C-o twice is one change to undo: open-line breaks the line with
+# `newline', which amalgamates as typing does.
+--- file a.txt
+one<point>
+two
+--- keys
+a C-o C-o C-/
