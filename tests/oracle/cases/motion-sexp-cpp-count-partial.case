@@ -1,0 +1,7 @@
+# C-M-f over more sexps than the parameters in C++ still hold moves over
+# the one there is, and stays there
+--- file a.cc
+int f (int a, int <point>b) { return a; }
+--- mode c++-ts-mode
+--- keys
+C-u 3 C-M-f x

@@ -142,28 +142,43 @@ pub fn backward_sexp(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     move_sexp(ed, -arg.count())
 }
 
-fn move_sexp(ed: &mut Editor, n: i64) -> CmdResult {
-    let pt = ed.point();
-    let p = ed.structure().forward_sexp(pt, n).map_err(|_| {
+/// `forward-sexp` from point, `n` times: where it comes to. Where the
+/// mode's is treesit's over lists it goes a sexp at a time, and one it
+/// can't get over stops it there, point left where it had got to.
+fn sexps_from_point(ed: &mut Editor, n: i64) -> Result<usize, CmdError> {
+    let error = || {
         user(if n > 0 {
             "No next sexp"
         } else {
             "No previous sexp"
         })
-    })?;
+    };
+    let pt = ed.point();
+    if !ed.structure().sexp_steps() {
+        return ed.structure().forward_sexp(pt, n).map_err(|_| error());
+    }
+    let mut p = pt;
+    for _ in 0..n.unsigned_abs() {
+        match ed.structure().forward_sexp(p, n.signum()) {
+            Ok(q) => p = q,
+            Err(_) => {
+                ed.set_point(p);
+                return Err(error());
+            }
+        }
+    }
+    Ok(p)
+}
+
+fn move_sexp(ed: &mut Editor, n: i64) -> CmdResult {
+    let p = sexps_from_point(ed, n)?;
     ed.set_point(p);
     Ok(())
 }
 
 fn kill_sexp_n(ed: &mut Editor, n: i64) -> CmdResult {
     let pt = ed.point();
-    let p = ed.structure().forward_sexp(pt, n).map_err(|_| {
-        user(if n > 0 {
-            "No next sexp"
-        } else {
-            "No previous sexp"
-        })
-    })?;
+    let p = sexps_from_point(ed, n)?;
     ed.set_point(p);
     crate::commands::kill::kill_region_between(ed, pt.min(p), pt.max(p))
 }
@@ -429,15 +444,27 @@ fn up_lists(ed: &mut Editor, n: i64) -> CmdResult {
 }
 
 pub fn down_list(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    let pt = ed.point();
-    let p = ed.structure().down_list(pt, arg.count()).map_err(|e| {
+    let error = |e: ScanError| {
         if e.reason.is_some() {
             user("At bottom level")
         } else {
             scan_err(e)
         }
-    })?;
-    ed.set_point(p);
+    };
+    let n = arg.count();
+    let pt = ed.point();
+    if !ed.structure().down_list_steps() {
+        let p = ed.structure().down_list(pt, n).map_err(error)?;
+        ed.set_point(p);
+        return Ok(());
+    }
+    // treesit's goes a level at a time, and stays in the last one it
+    // got into.
+    for _ in 0..n.unsigned_abs() {
+        let pt = ed.point();
+        let p = ed.structure().down_list(pt, n.signum()).map_err(error)?;
+        ed.set_point(p);
+    }
     Ok(())
 }
 

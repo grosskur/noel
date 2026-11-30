@@ -840,6 +840,20 @@ impl<'a> Structure<'a> {
         self.things().filter(|(t, _)| !t.defuns_only)
     }
 
+    /// Whether `forward-sexp` here is treesit's own over lists, which
+    /// takes a count a list at a time: one it can't finish leaves point
+    /// where it got to, where the character scan moves all the way or
+    /// not at all.
+    pub fn sexp_steps(&self) -> bool {
+        self.list_things()
+            .is_some_and(|(t, _)| t.sexp.is_none() && t.sexp_lists)
+    }
+
+    /// The same for `down-list`, treesit's wherever a mode names lists.
+    pub fn down_list_steps(&self) -> bool {
+        self.list_things().is_some()
+    }
+
     /// The smallest node matching `pred` around `pos`: starting at or
     /// before it (strictly before, with `strict`), ending after it.
     fn thing_at(

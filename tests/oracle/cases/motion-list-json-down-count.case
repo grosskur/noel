@@ -1,0 +1,7 @@
+# C-M-d with a count greater than the nesting in JSON goes into the
+# lists there are, the object and the array, and stays there
+--- file a.json
+<point>{"a": [1, 2], "b": 3}
+--- mode json-ts-mode
+--- keys
+C-u 3 C-M-d x
