@@ -1,0 +1,9 @@
+# M-q in a list item fills that item alone, its second line behind
+# blanks to the item's text
+--- file notes.md
+* One item, with enough text in it that it would have to go on to line two.
+<point>* The second, which also has enough text that it has to go on to line two.
+* Three.
+--- mode markdown-ts-mode
+--- keys
+M-q

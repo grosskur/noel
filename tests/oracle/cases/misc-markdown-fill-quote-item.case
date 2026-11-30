@@ -1,0 +1,7 @@
+# M-q in a list item in a block quote puts its second line behind the
+# quote's marker and blanks to the item's text
+--- file notes.md
+<point>> * An item in a quotation, with enough text that it has to go on to two.
+--- mode markdown-ts-mode
+--- keys
+M-q

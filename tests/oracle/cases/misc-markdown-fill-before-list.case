@@ -1,0 +1,10 @@
+# M-q on the blank line before a list fills the list's first item,
+# and moves point to it
+--- file notes.md
+Text.
+<point>
+* One item, with enough text in it that it has to go on to a second line.
+* Two.
+--- mode markdown-ts-mode
+--- keys
+M-q

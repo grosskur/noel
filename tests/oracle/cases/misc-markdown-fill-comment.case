@@ -1,0 +1,7 @@
+# M-q in an HTML comment puts its second line under the text after
+# the comment's start
+--- file notes.md
+<point><!-- A comment, with enough text in it that it has to go on to line two. -->
+--- mode markdown-ts-mode
+--- keys
+M-q

@@ -1,0 +1,10 @@
+# M-q with a region fills it though point is in a code block
+--- file notes.md
+<point>A paragraph, with enough text in it that it has to go on to a second line.
+
+```
+co<mark>de
+```
+--- mode markdown-ts-mode
+--- keys
+C-x C-x M-q

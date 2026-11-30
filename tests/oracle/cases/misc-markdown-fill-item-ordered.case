@@ -1,0 +1,7 @@
+# M-q in an ordered list item puts its second line under the text
+# after the number
+--- file notes.md
+<point>10. An ordered item, with enough text that it has to go on to a second line.
+--- mode markdown-ts-mode
+--- keys
+M-q

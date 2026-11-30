@@ -1,0 +1,9 @@
+# M-q on a blank line after the buffer's last paragraph fills that
+# paragraph, and deletes the blank lines after it
+--- file notes.md
+The last paragraph, with enough text in it that it has to go on to line two.
+
+<point>
+--- mode markdown-ts-mode
+--- keys
+M-q

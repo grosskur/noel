@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "Text.\n\n    code, with enough of it on one line that it is wider than fill-column\n",
+  "point": 12,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "Text.\n\n    code, with enough of it on one line that it is wider than fill-column\n"
+  },
+  "minibuffer": null
+}

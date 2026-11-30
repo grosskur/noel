@@ -1,0 +1,9 @@
+# M-q in a paragraph that a list follows without a blank line leaves
+# the paragraph and fills the list's last item
+--- file notes.md
+<point>A paragraph, with enough text in it that it would have to go on to line two:
+- One.
+- Two, the last item, with enough text that it has to go on to a second line.
+--- mode markdown-ts-mode
+--- keys
+M-q

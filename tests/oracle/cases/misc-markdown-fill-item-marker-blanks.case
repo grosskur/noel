@@ -1,0 +1,7 @@
+# M-q in a list item leaves one blank after its marker, and puts the
+# second line where the text was
+--- file notes.md
+<point>-   An item with blanks after its marker, and enough text to go on to two.
+--- mode markdown-ts-mode
+--- keys
+M-q

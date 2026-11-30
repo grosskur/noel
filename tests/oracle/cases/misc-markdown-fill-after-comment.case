@@ -1,0 +1,7 @@
+# M-q in a paragraph leaves out the comment line right above it
+--- file notes.md
+<!-- A comment. -->
+A paragraph <point>right after it, with enough text in it that it has to go on to two.
+--- mode markdown-ts-mode
+--- keys
+M-q

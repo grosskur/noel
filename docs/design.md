@@ -1623,7 +1623,7 @@ markdown-ts-mode's other keys that noel has:
 | At a pipe table: `M-RET`, `M-S-<up>`, `M-S-<down>`, `M-<up>`, `M-<down>` | insert a row below or above (a `.` in its first cell, as the grammar needs), delete one, move one past its neighbor |
 | At a pipe table: `M-S-<right>`, `M-S-<left>`, `M-<left>`, `M-<right>` | insert a column to the left, delete one, move one past its neighbor |
 | At a pipe table: `C-c C-c`, `C-c C-t a`, `C-c C-t t`; `C-c C-, t` anywhere | align the table, set a column's alignment, transpose the table; insert a 3×3 table |
-| `RET`, `C-j`, `M-RET`, `M-q` in a code block's code | markdown-ts-code-block-in-context-mode's: a plain newline, and `M-q` leaves the code alone, as the oracle Emacs's run in the block's language does |
+| `RET`, `C-j`, `M-RET`, `M-q` in a code block's code | markdown-ts-code-block-in-context-mode's: a plain newline, and `M-q` leaves the code alone, as the oracle Emacs's run in the block's language does; with a region `M-q` fills the region (§15.6) |
 
 They find the node at a position as Emacs's `treesit-node-at` does, so the
 empty line after a heading counts as the heading, as there. Comments are HTML
@@ -1927,14 +1927,8 @@ formatter-clean code, reindenting every line must change nothing.
   finds them), and sentences that ended with two spaces or a line keep two
   spaces. No line ends after a period that one space follows, which
   would look like a sentence's end: the word with the period goes to the
-  next line too (`fill-nobreak-p`). In Markdown a mark is a
-  fill prefix only before a blank, or alone on its line, and a `>`
-  wherever it is: a mark that text follows directly is that text's
-  (`*emphasis*`, `**strong**`, `#tag`, `![image]`). markdown-ts-mode,
-  which leaves a paragraph outside a list to text mode's adaptive fill,
-  takes it for a prefix: it indents the lines after the first by the
-  mark's width, and takes the mark off a line joined to one that starts
-  with it too (`tests/oracle/known-divergences.txt`).
+  next line too (`fill-nobreak-p`). Markdown's filling is its own
+  (below).
   In programming modes `M-q` is `prog-fill-reindent-defun`: in a
   comment or string, or on a line whose first comment starter is in one
   (a comment after code, or a starter that a string holds), it fills;
@@ -1950,6 +1944,51 @@ formatter-clean code, reindenting every line must change nothing.
   paragraph as text, code and all, apart from the lines that start
   with comments. In Protobuf it is CC Mode's `c-fill-paragraph`, which
   only fills comments and strings.
+  - In Markdown `M-q` fills as markdown-ts-mode does
+    (`markdown-ts--fill-paragraph`), what point is in by itself:
+    - In a list item, the item's own first paragraph, its lines after
+      the first behind blanks to the column of the item's text (after a
+      task's box). The marker is the paragraph's first word, so one
+      blank is left after it.
+    - In a block quote, the paragraph of point's line, behind that
+      line's `>`s and the blanks after them, and in a list item there,
+      blanks to its text too.
+    - In an HTML comment, its paragraph behind blanks to the text after
+      `<!-- `.
+    - On a blank line before a list, the list's first item.
+    - In a fenced or indented code block, or a table, nothing.
+
+    The item, the quote's paragraph or the comment is all that such a
+    fill sees of the buffer, as markdown-ts-mode narrows to it. Point
+    moves into it first: from an item's second paragraph to the end of
+    its first, where nothing is filled. Columns on its first line count
+    from its start, so a nested item's first line may pass `fill-column`
+    by its indentation. And its paragraphs are the lines that start with
+    the prefix and the line before them, so a line that continues an
+    item or a quote without its indentation or `>` is a paragraph of
+    its own.
+
+    Elsewhere `M-q` fills as text does, between paragraphs' ends as
+    markdown-ts-mode moves over them (`markdown-ts--fill-forward-paragraph`):
+    a list item is a paragraph, and so is a code block or table, which
+    has no text to fill. So a paragraph that a list follows without a
+    blank line isn't filled, and the list's last item is; and one that
+    a fenced code block follows so isn't either. A comment line right
+    above point's line that starts the paragraph is left out. On the
+    blank lines after the buffer's last paragraph `M-q` fills that
+    paragraph and deletes them. With a region, each paragraph in it is
+    filled this way, wherever point is: a list item behind blanks to
+    its text, but a block quote without its `>`s and a comment without
+    its blanks, as text.
+
+    In one thing noel's differs. A mark is a fill prefix only before a
+    blank, or alone on its line, and a `>` wherever it is: a mark that
+    text follows directly is that text's (`*emphasis*`, `**strong**`,
+    `#tag`, `![image]`). markdown-ts-mode, which leaves a paragraph
+    outside a list to text mode's adaptive fill, takes it for a prefix:
+    it indents the lines after the first by the mark's width, and takes
+    the mark off a line joined to one that starts with it too
+    (`tests/oracle/known-divergences.txt`).
   - A line comment's paragraph is the lines that hold only a comment
     with the same marker (`//`, `///`, `#`, `--`), in whatever column,
     up to a line with only the marker, and the line of code above

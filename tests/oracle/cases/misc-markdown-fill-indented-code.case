@@ -1,0 +1,8 @@
+# M-q in an indented code block fills nothing
+--- file notes.md
+Text.
+
+    <point>code, with enough of it on one line that it is wider than fill-column
+--- mode markdown-ts-mode
+--- keys
+M-q

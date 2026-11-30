@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "> A quotation, with enough text in it that it has to go on to a second\n> line.\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "> A quotation, with enough text in it that it has to go on to a second line.\n"
+  },
+  "minibuffer": null
+}

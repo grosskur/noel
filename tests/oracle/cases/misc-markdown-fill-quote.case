@@ -1,0 +1,6 @@
+# M-q in a block quote fills its paragraph behind the quote's marker
+--- file notes.md
+<point>> A quotation, with enough text in it that it has to go on to a second line.
+--- mode markdown-ts-mode
+--- keys
+M-q

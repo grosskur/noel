@@ -1,0 +1,14 @@
+# M-q with a region fills each paragraph in it by itself: a list's
+# items, a block quote as text does, without its marker, and no code
+--- file notes.md
+<point>* One item, with enough text in it that it has to go on to a second line.
+* The second, which also has enough text that it has to go on to line two.
+
+> A quotation, with enough text in it that it has to go on to a second line.
+
+```
+code, with enough of it on one line that the line is wider than fill-column
+```
+--- mode markdown-ts-mode
+--- keys
+C-x h M-q

@@ -20,6 +20,7 @@ pub mod indent;
 pub mod kill;
 pub mod mark;
 pub mod markdown;
+pub mod mdfill;
 pub mod mdtable;
 pub mod minibuf;
 pub mod motion;

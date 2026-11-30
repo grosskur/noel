@@ -1,0 +1,6 @@
+# M-q in a block quote in another keeps both markers
+--- file notes.md
+<point>> > A nested quotation, with enough text that it has to go on to line two.
+--- mode markdown-ts-mode
+--- keys
+M-q

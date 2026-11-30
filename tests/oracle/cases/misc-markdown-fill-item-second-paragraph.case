@@ -1,0 +1,9 @@
+# M-q in a list item's second paragraph fills nothing, and leaves
+# point after the item's first
+--- file notes.md
+* An item, whose first paragraph has enough text that it would go on to two.
+
+  The second <point>paragraph, which has enough text for two lines too, is left.
+--- mode markdown-ts-mode
+--- keys
+M-q

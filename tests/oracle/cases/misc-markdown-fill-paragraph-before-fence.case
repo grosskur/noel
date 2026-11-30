@@ -1,0 +1,10 @@
+# M-q in a paragraph that a fenced code block follows without a blank
+# line fills nothing
+--- file notes.md
+<point>A paragraph, with enough text in it that it would have to go on to line two:
+```
+code
+```
+--- mode markdown-ts-mode
+--- keys
+M-q

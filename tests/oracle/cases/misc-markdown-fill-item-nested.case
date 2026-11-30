@@ -1,0 +1,9 @@
+# M-q in a nested list item fills it alone: its first line as wide as
+# fill-column from its marker on, the next at the column of its text
+--- file notes.md
+* Top.
+  * Second.
+    <point>* A nested item with enough text in it that it has to go on to line two.
+--- mode markdown-ts-mode
+--- keys
+M-q

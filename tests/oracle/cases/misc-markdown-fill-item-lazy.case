@@ -1,0 +1,8 @@
+# M-q on a line that continues a list item without its indentation
+# fills that line alone
+--- file notes.md
+* An item.
+<point>and a line that continues it at the left margin, with enough text for two.
+--- mode markdown-ts-mode
+--- keys
+M-q

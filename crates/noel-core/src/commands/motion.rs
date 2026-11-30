@@ -461,6 +461,10 @@ pub enum Paragraphs {
     CComments,
     /// sh-mode's: a `#!/` line separates too.
     Shell,
+    /// Markdown's while `M-q` fills a paragraph as text: a line that
+    /// starts with `<!--` starts one, as a line that starts a comment
+    /// does in any mode with comments whose `M-q` fills as text.
+    HtmlComments,
 }
 
 impl Paragraphs {
@@ -480,7 +484,7 @@ impl Paragraphs {
     /// own separator.
     fn separates(self, t: &Text, pos: usize) -> bool {
         match self {
-            Paragraphs::Text => false,
+            Paragraphs::Text | Paragraphs::HtmlComments => false,
             // `\s-*\(//+\|\**\)\s-*$`, less the blank line.
             Paragraphs::CComments => {
                 let eol = t.eol(pos);
@@ -500,6 +504,12 @@ impl Paragraphs {
             Paragraphs::Shell => t.starts_with_at(pos, "#!/"),
         }
     }
+
+    /// Whether the text at `pos`, after its line's blanks, starts a
+    /// paragraph without separating two.
+    fn starts(self, t: &Text, pos: usize) -> bool {
+        self == Paragraphs::HtmlComments && t.starts_with_at(pos, "<!--")
+    }
 }
 
 fn blank_to_eol(t: &Text, pos: usize) -> bool {
@@ -517,7 +527,7 @@ fn line_is_separator(t: &Text, bol: usize, style: Paragraphs) -> bool {
 /// separator.
 fn line_starts_paragraph(t: &Text, bol: usize, style: Paragraphs) -> bool {
     let p = skip_whitespace(t, bol, t.eol(bol));
-    t.char_at(p) == Some('\x0c') || line_is_separator(t, bol, style)
+    t.char_at(p) == Some('\x0c') || style.starts(t, p) || line_is_separator(t, bol, style)
 }
 
 /// Whether the text from `pos` to the end of its line is only spaces,

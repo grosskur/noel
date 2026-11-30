@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "* One item, with enough text in it that it would have to go on to line two.\n* The second, which also has enough text that it has to go on to line\n  two.\n* Three.\n",
+  "point": 77,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "* One item, with enough text in it that it would have to go on to line two.\n* The second, which also has enough text that it has to go on to line two.\n* Three.\n"
+  },
+  "minibuffer": null
+}

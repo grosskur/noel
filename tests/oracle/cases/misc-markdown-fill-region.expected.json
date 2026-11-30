@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "* One item, with enough text in it that it has to go on to a second\n  line.\n* The second, which also has enough text that it has to go on to line\n  two.\n\n> A quotation, with enough text in it that it has to go on to a second\n  line.\n\n```\ncode, with enough of it on one line that the line is wider than fill-column\n```\n",
+  "point": 1,
+  "mark": 319,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "* One item, with enough text in it that it has to go on to a second line.\n* The second, which also has enough text that it has to go on to line two.\n\n> A quotation, with enough text in it that it has to go on to a second line.\n\n```\ncode, with enough of it on one line that the line is wider than fill-column\n```\n"
+  },
+  "minibuffer": null
+}

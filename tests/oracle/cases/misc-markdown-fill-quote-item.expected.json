@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "> * An item in a quotation, with enough text that it has to go on to\n>   two.\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "> * An item in a quotation, with enough text that it has to go on to two.\n"
+  },
+  "minibuffer": null
+}

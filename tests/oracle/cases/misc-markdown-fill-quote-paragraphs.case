@@ -1,0 +1,9 @@
+# M-q in a block quote fills the paragraph point is in, and not the
+# one after the quote's blank line
+--- file notes.md
+> A quotation's first paragraph: <point>enough text that it has to go on to two.
+>
+> Its second paragraph, which also has enough text for two lines, is left.
+--- mode markdown-ts-mode
+--- keys
+M-q

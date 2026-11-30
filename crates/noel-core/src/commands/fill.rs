@@ -171,7 +171,7 @@ fn adaptive_prefix(line: &str) -> &str {
 /// takes them for a prefix, as text mode does, which indents the lines
 /// after the first by their width, and takes them off a line joined to
 /// one that starts with them too.
-fn markdown_prefix(line: &str) -> &str {
+pub(super) fn markdown_prefix(line: &str) -> &str {
     let p = adaptive_prefix(line);
     if p.len() == line.len() {
         return p;
@@ -183,7 +183,7 @@ fn markdown_prefix(line: &str) -> &str {
 /// of its first two lines (`fill-context-prefix`): the second line's, if
 /// its marks are on the first line too, else what both start with; for
 /// one line, blanks as wide as the first line's prefix.
-fn context_prefix(p1: &str, p2: Option<&str>, tw: usize) -> String {
+pub(super) fn context_prefix(p1: &str, p2: Option<&str>, tw: usize) -> String {
     let Some(p2) = p2 else {
         return if p1.chars().all(|c| c == ' ' || c == '\t') {
             p1.to_string()
@@ -226,24 +226,24 @@ pub fn fill_text(text: &str, width: usize, double_space: bool) -> String {
 
 /// One paragraph to refill: lines `first..=last`, each with the text
 /// after its prefix.
-struct Paragraph {
+pub(super) struct Paragraph {
     /// From the start of the first line to the end of the last.
-    range: Range<usize>,
+    pub(super) range: Range<usize>,
     /// Where each line's text starts and ends.
-    texts: Vec<Range<usize>>,
-    first_prefix: String,
-    rest_prefix: String,
+    pub(super) texts: Vec<Range<usize>>,
+    pub(super) first_prefix: String,
+    pub(super) rest_prefix: String,
     /// What stays after the last word: a block comment's or string's
     /// closing delimiter on the same line.
-    suffix: String,
+    pub(super) suffix: String,
     /// For a Python docstring on more than one line: its extent, quotes
     /// and indentation, for the closing quotes PEP 257 puts on a line of
     /// their own after a blank one (python-mode's `pep-257` style).
-    docstring: Option<(Range<usize>, usize, String)>,
+    pub(super) docstring: Option<(Range<usize>, usize, String)>,
 }
 
 /// Refills `p`, keeping point on the same character of its words.
-fn refill(ed: &mut Editor, p: Paragraph) -> CmdResult {
+pub(super) fn refill(ed: &mut Editor, p: Paragraph) -> CmdResult {
     let fill = ed.get::<s::FillColumn>().max(1) as usize;
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
     let double = ed.get::<s::SentenceEndDoubleSpace>();
@@ -262,7 +262,8 @@ fn refill(ed: &mut Editor, p: Paragraph) -> CmdResult {
     // How many non-blank characters of the words come before point, and
     // whether point sits immediately after a word (before whitespace or
     // end of line), in which case it stays attached to that word's end
-    // rather than jumping across the space to the next word.
+    // rather than jumping across the space to the next word. In a later
+    // line's prefix it is before that line's first word.
     // Point at the start of a first line without text stays there, with
     // whatever is joined to that line after it.
     let at_empty_start = pt == p.texts[0].start && p.texts[0].is_empty();
@@ -278,6 +279,7 @@ fn refill(ed: &mut Editor, p: Paragraph) -> CmdResult {
             })
             .sum::<usize>();
         let at_word_end = count > 0
+            && p.texts.iter().any(|r| r.start < pt && pt <= r.end)
             && t.char_before(pt).is_some_and(|c| !c.is_whitespace())
             && t.char_at(pt).is_none_or(char::is_whitespace);
         (count, at_word_end)
@@ -417,6 +419,10 @@ pub fn fill_paragraph(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     {
         return fill_region(ed, r.start, r.end);
     }
+    // Markdown's filling is its own (`fill-paragraph-function`).
+    if let Some(r) = super::mdfill::fill_paragraph(ed) {
+        return r;
+    }
     if let Some(p) = code_paragraph(ed) {
         return match p {
             Some(p) => refill(ed, p),
@@ -429,6 +435,9 @@ pub fn fill_paragraph(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 /// `fill-region`: each paragraph between `start` and `end` is filled by
 /// itself, the first from `start` on and the last as far as `end`.
 fn fill_region(ed: &mut Editor, start: usize, end: usize) -> CmdResult {
+    if let Some(r) = super::mdfill::fill_region(ed, start, end) {
+        return r;
+    }
     let style = Paragraphs::of(ed.cur().mode);
     let t = &ed.cur().text;
     let mut paragraphs = Vec::new();
@@ -508,7 +517,7 @@ fn fill_text_range(ed: &mut Editor, start: usize, end: usize) -> CmdResult {
 /// as `fill-delete-prefix` takes it off a line: with other blanks, or
 /// none, where the prefix has some, so a comment line with only its
 /// marker, `--`, has the prefix `-- `. None of it when it isn't there.
-fn loose_prefix_len(line: &str, prefix: &str) -> usize {
+pub(super) fn loose_prefix_len(line: &str, prefix: &str) -> usize {
     let blanks = |s: &str| s.len() - s.trim_start_matches([' ', '\t']).len();
     let mut at = 0;
     let mut pieces = 0;

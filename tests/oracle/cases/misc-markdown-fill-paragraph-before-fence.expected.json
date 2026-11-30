@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "A paragraph, with enough text in it that it would have to go on to line two:\n```\ncode\n```\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "A paragraph, with enough text in it that it would have to go on to line two:\n```\ncode\n```\n"
+  },
+  "minibuffer": null
+}

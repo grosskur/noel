@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "* An item.\nand a line that continues it at the left margin, with enough text for\n  two.\n",
+  "point": 12,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "* An item.\nand a line that continues it at the left margin, with enough text for two.\n"
+  },
+  "minibuffer": null
+}

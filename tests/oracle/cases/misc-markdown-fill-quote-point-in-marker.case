@@ -1,0 +1,8 @@
+# M-q with point in the marker of a block quote's second line leaves
+# point before that line's first word
+--- file notes.md
+> A quotation that is
+><point> on two lines.
+--- mode markdown-ts-mode
+--- keys
+M-q x

@@ -156,7 +156,7 @@ pub(crate) fn tree(ed: &mut Editor) -> Option<Tree> {
 }
 
 /// The leaf at `pos`, as `treesit-node-at` finds it.
-fn node_at(tree: &Tree, pos: usize) -> Option<Node<'_>> {
+pub(super) fn node_at(tree: &Tree, pos: usize) -> Option<Node<'_>> {
     Some(noel_syntax::markdown::node_at(tree.root_node(), pos))
 }
 
@@ -173,7 +173,7 @@ pub(crate) fn up_to<'t>(n: Node<'t>, kind: &str) -> Option<Node<'t>> {
 }
 
 /// The first non-blank position of `pos`'s line (`back-to-indentation`).
-fn indentation_pos(ed: &Editor, pos: usize) -> usize {
+pub(super) fn indentation_pos(ed: &Editor, pos: usize) -> usize {
     let t = &ed.cur().text;
     let bol = t.bol(pos);
     crate::commands::motion::skip_whitespace(t, bol, t.eol(bol))
@@ -189,13 +189,18 @@ pub(crate) fn column(ed: &Editor, pos: usize) -> usize {
     crate::display::layout::current_column(&ed.cur().text, pos, tw)
 }
 
+/// The innermost list item above the node at `pos`, if it holds `pos`
+/// (`markdown-ts--node-containing`). On the blank line after an item
+/// that node is the item, which nothing above it holds.
+pub(super) fn item_containing(tree: &Tree, pos: usize) -> Option<Node<'_>> {
+    let n = up_to(node_at(tree, pos)?.parent()?, "list_item")?;
+    (n.start_byte() <= pos && pos < n.end_byte()).then_some(n)
+}
+
 /// The innermost list item that holds the start of point's line text, or
 /// in a block quote, the text after its `>`s (`markdown-ts--list-item-at-point`).
-fn list_item_at<'t>(ed: &Editor, tree: &'t Tree) -> Option<Node<'t>> {
-    let containing = |pos: usize| {
-        let n = up_to(node_at(tree, pos)?, "list_item")?;
-        (n.start_byte() <= pos && pos < n.end_byte()).then_some(n)
-    };
+pub(super) fn list_item_at<'t>(ed: &Editor, tree: &'t Tree) -> Option<Node<'t>> {
+    let containing = |pos: usize| item_containing(tree, pos);
     let pos = indentation_pos(ed, ed.point());
     let t = &ed.cur().text;
     let mut content = t.bol(ed.point());
@@ -243,7 +248,7 @@ fn blank_quote_line(ed: &Editor, pos: usize) -> bool {
 
 /// The `>`s that start `pos`'s line and the blanks after them
 /// (`markdown-ts--block-quote-prefix`).
-fn quote_prefix(ed: &Editor, pos: usize) -> String {
+pub(super) fn quote_prefix(ed: &Editor, pos: usize) -> String {
     let t = &ed.cur().text;
     let bol = t.bol(pos);
     let line = t.slice_string(bol..t.eol(bol));
@@ -285,7 +290,7 @@ fn in_quote(ed: &Editor, tree: &Tree) -> bool {
 
 /// The column of a list item's text: of its first paragraph, or the width
 /// of its marker.
-fn item_text_column(ed: &Editor, item: Node) -> usize {
+pub(super) fn item_text_column(ed: &Editor, item: Node) -> usize {
     match first_descendant(item, "paragraph") {
         Some(p) => column(ed, p.start_byte()),
         None => item.child(0).map_or(0, |m| m.end_byte() - m.start_byte()),
@@ -1121,9 +1126,11 @@ pub fn markdown_ts_code_block_newline(ed: &mut Editor, arg: PrefixArg) -> CmdRes
 
 /// `M-q` in a fenced code block's code
 /// (`markdown-ts--code-block-fill-paragraph`), which leaves it as it is,
-/// as in the oracle Emacs; elsewhere `fill-paragraph`.
+/// as in the oracle Emacs; elsewhere, and with a region wherever point
+/// is, `fill-paragraph`.
 pub fn markdown_ts_code_block_fill_paragraph(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    if in_code_block(ed) {
+    let region = ed.cur().region().is_some_and(|r| !r.is_empty());
+    if !region && in_code_block(ed) {
         return Ok(());
     }
     crate::commands::fill::fill_paragraph(ed, arg)
