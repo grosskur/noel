@@ -802,11 +802,12 @@ pub fn comment_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let (b, e) = (bol.min(other), bol.max(other));
     ed.set_point(other);
     comment_or_uncomment_region(ed, b, e, PrefixArg::None)?;
-    // `forward-line 1`, then `back-to-indentation`.
+    // `forward-line 1`, then `back-to-indentation`: on the buffer's
+    // last line, which has no next, that is its own indentation.
     let t = &ed.cur().text;
     let pt = ed.point();
     let e = t.eol(pt);
-    let next = if e < t.len() { e + 1 } else { e };
+    let next = if e < t.len() { e + 1 } else { t.bol(e) };
     let ind = crate::commands::motion::skip_whitespace(t, next, t.eol(next));
     ed.set_point(ind);
     if n < 0 {

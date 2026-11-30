@@ -1,0 +1,8 @@
+# C-x C-; on the last line of a buffer with no newline after it
+# comments it and goes to its indentation, there being no next line
+--- file a.sh
+x=1
+  y=<point>2<eof>
+--- mode bash-ts-mode
+--- keys
+C-x C-;
