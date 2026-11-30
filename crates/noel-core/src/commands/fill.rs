@@ -164,20 +164,33 @@ fn adaptive_prefix(line: &str) -> &str {
     &line[..end]
 }
 
-/// The prefix for a paragraph's lines after the first, from its first two
-/// lines (`fill-context-prefix`): the second line's, if its marks are on
-/// the first line too, else what both start with; for one line, blanks as
-/// wide as the first line's prefix.
-fn context_prefix(first: &str, second: Option<&str>, tw: usize) -> String {
-    let p1 = adaptive_prefix(first);
-    let Some(second) = second else {
+/// A Markdown line's fill prefix: as `adaptive_prefix`, without the marks
+/// that the line's text follows directly, which are that text's
+/// (`*emphasis*`, `**strong**`, `#tag`, `![image]`, `-1`) and no list
+/// item's marker; a `>` quotes whatever follows it. markdown-ts-mode
+/// takes them for a prefix, as text mode does, which indents the lines
+/// after the first by their width, and takes them off a line joined to
+/// one that starts with them too.
+fn markdown_prefix(line: &str) -> &str {
+    let p = adaptive_prefix(line);
+    if p.len() == line.len() {
+        return p;
+    }
+    p.trim_end_matches(|c| !matches!(c, ' ' | '\t' | '>'))
+}
+
+/// The prefix for a paragraph's lines after the first, from the prefixes
+/// of its first two lines (`fill-context-prefix`): the second line's, if
+/// its marks are on the first line too, else what both start with; for
+/// one line, blanks as wide as the first line's prefix.
+fn context_prefix(p1: &str, p2: Option<&str>, tw: usize) -> String {
+    let Some(p2) = p2 else {
         return if p1.chars().all(|c| c == ' ' || c == '\t') {
             p1.to_string()
         } else {
             " ".repeat(width(p1, 0, tw))
         };
     };
-    let p2 = adaptive_prefix(second);
     let mut rest = p1;
     let compatible = p2
         .split([' ', '\t'])
@@ -198,16 +211,16 @@ fn context_prefix(first: &str, second: Option<&str>, tw: usize) -> String {
 /// columns, as `fill-paragraph` does in text.
 pub fn fill_text(text: &str, width: usize, double_space: bool) -> String {
     let lines: Vec<&str> = text.lines().collect();
-    let rest = context_prefix(lines[0], lines.get(1).copied(), 8);
+    let first = adaptive_prefix(lines[0]);
+    let rest = context_prefix(first, lines.get(1).map(|l| adaptive_prefix(l)), 8);
     let parts: Vec<&str> = lines
         .iter()
         .enumerate()
         .map(|(i, l)| match i {
-            0 => &l[adaptive_prefix(l).len()..],
+            0 => &l[first.len()..],
             _ => l.strip_prefix(rest.as_str()).unwrap_or(l),
         })
         .collect();
-    let first = adaptive_prefix(lines[0]);
     fill_words(&words(&parts), first, &rest, width, double_space, 8)
 }
 
@@ -460,8 +473,12 @@ fn fill_text_range(ed: &mut Editor, start: usize, end: usize) -> CmdResult {
         lines.push((bol, t.slice_string(bol..eol)));
         bol = eol + 1;
     }
-    let first = adaptive_prefix(&lines[0].1).to_string();
-    let rest = context_prefix(&lines[0].1, lines.get(1).map(|l| l.1.as_str()), tw);
+    let prefix: fn(&str) -> &str = match ed.cur().mode.lang() {
+        Some(Lang::Markdown) => markdown_prefix,
+        _ => adaptive_prefix,
+    };
+    let first = prefix(&lines[0].1).to_string();
+    let rest = context_prefix(&first, lines.get(1).map(|l| prefix(&l.1)), tw);
     let texts = lines
         .iter()
         .enumerate()
@@ -1093,6 +1110,70 @@ mod tests {
         // The string, as the parser has it, goes on to the end, and its
         // lines are one paragraph. A panic would leave them as they were.
         assert_eq!(h.text(), "z=;yresource \"x\" \"y\" { a = 1 b = [1, 2] }\n");
+    }
+
+    /// In Markdown a mark that text follows directly is that text's, as
+    /// the `*` of `*emphasis*` is, and no fill prefix. The oracle's
+    /// markdown-ts-mode takes it for one, as text mode does, so its
+    /// recordings of these two (`misc-markdown-fill-emphasis` and
+    /// `misc-markdown-fill-emphasis-lines`) are known divergences, and
+    /// what noel does instead is checked here.
+    #[test]
+    fn markdown_emphasis_is_no_fill_prefix() {
+        let fill = |name: &str, src: &str| {
+            let mut h = crate::testing::Harness::new().file(name, src);
+            h.type_keys("M-q");
+            h.text()
+        };
+        let one = "*Note*: the quick brown fox jumps over the lazy dog and runs off again.\n";
+        assert_eq!(
+            fill("a.md", one),
+            "*Note*: the quick brown fox jumps over the lazy dog and runs off\nagain.\n"
+        );
+        // Text mode's is Emacs's (`misc-fill-text-emphasis`).
+        assert_eq!(
+            fill("a.txt", one),
+            "*Note*: the quick brown fox jumps over the lazy dog and runs off\n again.\n"
+        );
+        // Neither line loses its `*`, and the line added gets none.
+        assert_eq!(
+            fill(
+                "a.md",
+                "*One* is the first of them all.\n*Two* comes after it, and then the quick brown fox jumps over the dog.\n"
+            ),
+            "*One* is the first of them all.  *Two* comes after it, and then the\nquick brown fox jumps over the dog.\n"
+        );
+    }
+
+    #[test]
+    fn markdown_prefixes() {
+        for (line, prefix) in [
+            ("*foo* bar", ""),
+            ("**foo** bar", ""),
+            ("  *foo* bar", "  "),
+            ("#tag bar", ""),
+            ("![alt](x.png) bar", ""),
+            ("-1 bar", ""),
+            // A list item's marker, and what its text starts with.
+            ("* foo", "* "),
+            ("- foo", "- "),
+            ("  - *foo* bar", "  - "),
+            ("- **foo** bar", "- "),
+            // A quotation's needs no blank.
+            ("> foo", "> "),
+            (">foo", ">"),
+            ("> *foo* bar", "> "),
+            (">*foo* bar", ">"),
+            ("> - *foo* bar", "> - "),
+            // Marks alone: a thematic break, an empty item.
+            ("***", "***"),
+            ("- ", "- "),
+            ("-", "-"),
+            ("# foo", "# "),
+            ("foo", ""),
+        ] {
+            assert_eq!(markdown_prefix(line), prefix, "{line:?}");
+        }
     }
 
     #[test]

@@ -1,0 +1,8 @@
+# M-q on a Markdown list item keeps the emphasis that its second line
+# starts with
+--- file notes.md
+<point>* *One* is the first of them all.
+  *Two* comes after it, and then the quick brown fox jumps over the dog.
+--- mode markdown-ts-mode
+--- keys
+M-q

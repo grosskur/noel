@@ -1,0 +1,8 @@
+# M-q on a Markdown paragraph that starts with emphasis indents its
+# second line by the width of the `*`, which adaptive fill takes for a
+# list mark
+--- file notes.md
+<point>*Note*: the quick brown fox jumps over the lazy dog and runs off again.
+--- mode markdown-ts-mode
+--- keys
+M-q

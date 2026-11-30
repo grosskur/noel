@@ -1927,7 +1927,14 @@ formatter-clean code, reindenting every line must change nothing.
   finds them), and sentences that ended with two spaces or a line keep two
   spaces. No line ends after a period that one space follows, which
   would look like a sentence's end: the word with the period goes to the
-  next line too (`fill-nobreak-p`).
+  next line too (`fill-nobreak-p`). In Markdown a mark is a
+  fill prefix only before a blank, or alone on its line, and a `>`
+  wherever it is: a mark that text follows directly is that text's
+  (`*emphasis*`, `**strong**`, `#tag`, `![image]`). markdown-ts-mode,
+  which leaves a paragraph outside a list to text mode's adaptive fill,
+  takes it for a prefix: it indents the lines after the first by the
+  mark's width, and takes the mark off a line joined to one that starts
+  with it too (`tests/oracle/known-divergences.txt`).
   In programming modes `M-q` is `prog-fill-reindent-defun`: in a
   comment or string, or on a line whose first comment starter is in one
   (a comment after code, or a starter that a string holds), it fills;

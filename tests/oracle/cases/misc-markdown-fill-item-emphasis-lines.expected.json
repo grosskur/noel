@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "* *One* is the first of them all.  *Two* comes after it, and then the\n  quick brown fox jumps over the dog.\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "* *One* is the first of them all.\n  *Two* comes after it, and then the quick brown fox jumps over the dog.\n"
+  },
+  "minibuffer": null
+}

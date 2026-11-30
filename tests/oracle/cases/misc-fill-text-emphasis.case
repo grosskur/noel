@@ -1,0 +1,6 @@
+# M-q in text mode on a paragraph that starts with `*emphasis*` indents
+# its second line by the width of the `*`, a list mark to adaptive fill
+--- file t.txt
+<point>*Note*: the quick brown fox jumps over the lazy dog and runs off again.
+--- keys
+M-q

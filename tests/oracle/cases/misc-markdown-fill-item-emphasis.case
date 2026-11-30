@@ -1,0 +1,7 @@
+# M-q on a Markdown list item that starts with emphasis indents its
+# second line to the item's text
+--- file notes.md
+<point>* *Note*: the quick brown fox jumps over the lazy dog and runs off again.
+--- mode markdown-ts-mode
+--- keys
+M-q

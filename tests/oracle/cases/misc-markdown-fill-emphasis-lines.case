@@ -1,0 +1,8 @@
+# M-q on two Markdown lines that start with emphasis takes their `*`
+# for the fill prefix: off the second line, and onto the line added
+--- file notes.md
+<point>*One* is the first of them all.
+*Two* comes after it, and then the quick brown fox jumps over the dog.
+--- mode markdown-ts-mode
+--- keys
+M-q
