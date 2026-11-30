@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "x=1\n#\n#ztext\n",
+  "point": 9,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "x=1\n# text\n"
+  },
+  "minibuffer": null
+}

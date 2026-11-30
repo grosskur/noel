@@ -908,14 +908,17 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let comment = syn.as_ref().and_then(|syn| {
         let t = &ed.cur().text;
         let bol = t.bol(pt);
-        let (start, after) = comment_search_forward(ed.cur(), syn, bol, pt)?;
+        // The starter as it is once the blanks before the break are
+        // gone, which is when Emacs reads it: with the blanks after it
+        // if text follows them, and bare if the break is all that does.
+        let mut end = pt;
+        while end > bol && matches!(t.char_before(end), Some(' ' | '\t')) {
+            end -= 1;
+        }
+        let (start, _) = comment_search_forward(ed.cur(), syn, bol, pt)?;
+        let after = comment_search_forward(ed.cur(), syn, bol, end).map_or(end, |(_, a)| a);
         let alone = t.slice_string(bol..start).trim().is_empty();
-        let starter = t.slice_string(start..after);
-        let starter = if starter.ends_with(' ') {
-            starter
-        } else {
-            padright(&starter)
-        };
+        let starter = t.slice_string(start..after.max(start));
         let alone_indent = alone.then(|| {
             let col = column(ed, start);
             let comment_column = ed.get::<s::CommentColumn>().max(0) as usize;

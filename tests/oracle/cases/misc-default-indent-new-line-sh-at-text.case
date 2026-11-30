@@ -1,0 +1,8 @@
+# M-j at the start of a shell comment's text leaves its # alone on its
+# line and continues with # and no blank
+--- file a.sh
+x=1
+# <point>text
+--- mode bash-ts-mode
+--- keys
+M-j z
