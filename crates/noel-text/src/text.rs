@@ -319,6 +319,17 @@ impl Text {
     /// recording undo, adjusting markers and logging the change. Everything
     /// is checked before anything changes. Returns the new tick.
     pub fn replace(&mut self, range: Range<usize>, new: &str) -> Result<u64, TextError> {
+        self.replace_noting(range, new, true)
+    }
+
+    /// [`Text::replace`], with or without undo's note of where the
+    /// markers in deleted text were.
+    fn replace_noting(
+        &mut self,
+        range: Range<usize>,
+        new: &str,
+        markers: bool,
+    ) -> Result<u64, TextError> {
         let Range { start, end } = range;
         if start > end {
             return Err(TextError::InvalidRange { start, end });
@@ -361,7 +372,7 @@ impl Text {
         };
         match &old_text {
             None => self.record_insert(start, new.len()),
-            Some(old) if new.is_empty() => self.record_delete(start, old.clone(), true),
+            Some(old) if new.is_empty() => self.record_delete(start, old.clone(), markers),
             Some(old) => {
                 self.record_insert(end, new.len());
                 self.record_delete(start, old.clone(), false);
@@ -400,6 +411,34 @@ impl Text {
 
     pub fn delete(&mut self, range: Range<usize>) -> Result<u64, TextError> {
         self.replace(range, "")
+    }
+
+    /// Replaces the text of `range` with `new`, the same characters in
+    /// another case, in place as Emacs's `casify_region` changes them: a
+    /// marker in the range keeps its place among the characters, and
+    /// undo has the old text and then the new with no note of the
+    /// markers, so undoing leaves the ones in the range at its start.
+    pub fn replace_in_place(&mut self, range: Range<usize>, new: &str) -> Result<u64, TextError> {
+        let Range { start, end } = range;
+        if start >= end {
+            return self.replace(start..end, new);
+        }
+        self.check(start)?;
+        self.check(end)?;
+        let old = self.slice_string(start..end);
+        let inside: Vec<(MarkerId, usize)> = self
+            .markers
+            .iter()
+            .filter(|(_, m)| start <= m.pos && m.pos <= end)
+            .map(|(id, m)| (id, old[..m.pos - start].chars().count()))
+            .collect();
+        self.replace_noting(start..end, "", false)?;
+        let tick = self.replace(start..start, new)?;
+        for (id, chars) in inside {
+            let offset = new.char_indices().nth(chars).map_or(new.len(), |(i, _)| i);
+            self.markers[id].pos = start + offset;
+        }
+        Ok(tick)
     }
 
     /// Inserts at `pos`, moving every marker at `pos` after the inserted

@@ -1027,6 +1027,17 @@ impl Editor {
         }
     }
 
+    /// Replaces `range` in the current buffer with the same characters
+    /// in another case ([`noel_text::Text::replace_in_place`]).
+    pub fn replace_in_place(&mut self, range: std::ops::Range<usize>, s: &str) -> CmdResult {
+        self.check_supersession(self.current)?;
+        let b = self.current;
+        match self.buffers[b].text.replace_in_place(range, s) {
+            Ok(_) => Ok(()),
+            Err(e) => Err(self.text_error(b, e)),
+        }
+    }
+
     /// Inserts at point, leaving point after the text (`insert`).
     pub fn insert(&mut self, s: &str) -> CmdResult {
         self.check_supersession(self.current)?;

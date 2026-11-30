@@ -1,0 +1,7 @@
+# M-c leaves the marks of the mark ring that are in what it goes over
+# where they are: Emacs changes the case in place. C-u C-SPC then
+# pops to the mark and takes the next one from the ring.
+--- file t.txt
+one two<point> three four
+--- keys
+C-SPC C-SPC M-< C-SPC C-SPC M-f M-c C-u C-SPC

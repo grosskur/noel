@@ -49,32 +49,13 @@ pub fn casify(ed: &mut Editor, range: std::ops::Range<usize>, case: Case) -> Cmd
     }
     // Emacs's `casify_region` changes the text it is given in place, whether
     // or not the case differs: the buffer is modified, undo has it, and
-    // markers inside the range keep their relative character position.
+    // markers inside the range keep their relative character position,
+    // the mark and the ones of the mark ring. Undo has the old text and
+    // then the new, with no note of the markers, so undoing leaves a
+    // mark that was in the range or at its end at its start.
     if !range.is_empty() {
         let pt = ed.point();
-        let saved_mark = ed.cur().mark_pos().and_then(|m| {
-            if m > range.start && m <= range.end {
-                let chars = s[..m - range.start].chars().count();
-                Some(chars)
-            } else {
-                None
-            }
-        });
-        // Delete then insert so undo deletes the replacement before
-        // re-inserting the original (collapsing a mark at `range.end` to
-        // `range.start`, matching Emacs's `casify_region` undo entries).
-        // Those have no note of the markers in the range, as a deletion's
-        // do, so the mark is out of it by then: undoing leaves a mark
-        // that was in the range at its start too.
-        if saved_mark.is_some() {
-            ed.cur_mut().set_mark_pos(range.start);
-        }
-        ed.delete_region(range.clone())?;
-        ed.insert_at(range.start, &out)?;
-        if let Some(chars) = saved_mark {
-            let offset = out.char_indices().nth(chars).map_or(out.len(), |(i, _)| i);
-            ed.cur_mut().set_mark_pos(range.start + offset);
-        }
+        ed.replace_in_place(range.clone(), &out)?;
         let delta = out.len() as isize - s.len() as isize;
         let new_pt = if pt >= range.end {
             (pt as isize + delta) as usize
