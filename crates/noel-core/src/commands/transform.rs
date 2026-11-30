@@ -362,12 +362,31 @@ fn count_words_in(t: &Text, start: usize, end: usize, punct: &str) -> usize {
     }
 }
 
-fn count_sentences(t: &Text, start: usize, end: usize, double: bool) -> usize {
+/// `count-sentences`: how many times `forward-sentence` moves in the
+/// region's text alone. In a mode that names sentences those are the
+/// mode's, statements and the like, in the tree the region's text has by
+/// itself, as Emacs parses what it narrows to.
+fn count_sentences(
+    t: &Text,
+    start: usize,
+    end: usize,
+    double: bool,
+    lang: Option<noel_syntax::Lang>,
+) -> usize {
     let sub = Text::from_str(&t.slice_string(start..end));
+    let mut state = lang.map(noel_syntax::SyntaxState::new);
+    if let Some(state) = &mut state {
+        state.update(&sub, std::time::Duration::from_secs(1));
+    }
+    let tree = state.as_ref().and_then(|s| s.tree_for(&sub));
+    let structure = tree.map(|tree| noel_syntax::Structure::new(&sub, Some(tree), lang));
     let mut n = 0;
     let mut prev = 0;
     loop {
-        let next = motion::forward_sentence(&sub, prev, 1, double);
+        let next = structure
+            .as_ref()
+            .and_then(|s| s.forward_sentence(prev, 1))
+            .unwrap_or_else(|| motion::forward_sentence(&sub, prev, 1, double));
         if next == prev {
             break;
         }
@@ -394,7 +413,8 @@ fn plural(n: usize, word: &str) -> String {
 fn count_words_format(ed: &Editor, what: &str, start: usize, end: usize) -> String {
     let t = &ed.cur().text;
     let lines = count_lines(t, start, end);
-    let sentences = count_sentences(t, start, end, ed.get::<s::SentenceEndDoubleSpace>());
+    let double = ed.get::<s::SentenceEndDoubleSpace>();
+    let sentences = count_sentences(t, start, end, double, sentence_lang(ed));
     let words = count_words_in(t, start, end, ed.word_punct());
     let chars = t.char_index(end) - t.char_index(start);
     format!(
@@ -406,10 +426,22 @@ fn count_words_format(ed: &Editor, what: &str, start: usize, end: usize) -> Stri
     )
 }
 
+/// The buffer's language, if its mode stands for a tree-sitter mode
+/// that names sentences, whose `forward-sentence` is treesit's.
+fn sentence_lang(ed: &Editor) -> Option<noel_syntax::Lang> {
+    let mode = ed.cur().mode;
+    mode.lang().filter(|l| {
+        mode.treesit() && noel_syntax::things(Some(*l)).is_some_and(|t| t.sentence.is_some())
+    })
+}
+
 pub fn count_words_region(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    // Prose sentences signal the end of an empty buffer or region;
+    // treesit's stay where they are, and there are none to count.
+    let prose = sentence_lang(ed).is_none();
     if !arg.is_none() {
         let len = ed.text_len();
-        if len == 0 {
+        if len == 0 && prose {
             return Err(CmdError::user("End of buffer"));
         }
         let msg = count_words_format(ed, "Buffer", 0, len);
@@ -417,7 +449,7 @@ pub fn count_words_region(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         return Ok(());
     }
     let r = ed.region_or_error()?;
-    if r.is_empty() {
+    if r.is_empty() && prose {
         // `count-sentences` moves forward in the empty narrowed region.
         return Err(CmdError::user("End of buffer"));
     }

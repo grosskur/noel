@@ -1,0 +1,19 @@
+{
+  "buffer": "a.c",
+  "text": "/* One here.  Two here. */\nint x;\nint y;\n",
+  "point": 1,
+  "mark": 42,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Region has 3 lines, 2 sentences, 8 words, and 41 characters",
+  "buffers": [
+    "a.c",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.c": "/* One here.  Two here. */\nint x;\nint y;\n"
+  },
+  "minibuffer": null
+}

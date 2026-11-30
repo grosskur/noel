@@ -1,0 +1,19 @@
+{
+  "buffer": "a.c",
+  "text": "int add(int a, int b) {\n    if (a > 0) {\n        return a + b;\n    }\n    return b;\n}\nint x;\nint y;\n",
+  "point": 1,
+  "mark": 100,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Region has 8 lines, 6 sentences, 18 words, and 99 characters",
+  "buffers": [
+    "a.c",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.c": "int add(int a, int b) {\n    if (a > 0) {\n        return a + b;\n    }\n    return b;\n}\nint x;\nint y;\n"
+  },
+  "minibuffer": null
+}

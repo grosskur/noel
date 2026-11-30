@@ -1,0 +1,8 @@
+# M-= in Python counts prose sentences, as python-ts-mode names none
+--- file a.py
+# One here.  Two here.
+def add(a, b):
+    return a + b
+--- mode python-ts-mode
+--- keys
+C-x h M-=

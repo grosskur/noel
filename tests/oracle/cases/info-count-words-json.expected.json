@@ -1,0 +1,19 @@
+{
+  "buffer": "a.json",
+  "text": "{\n  \"name\": \"noel\",\n  \"items\": [1, 2, 3],\n  \"nested\": {\n    \"ok\": true\n  }\n}\n",
+  "point": 1,
+  "mark": 78,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Region has 7 lines, 3 sentences, 9 words, and 77 characters",
+  "buffers": [
+    "a.json",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.json": "{\n  \"name\": \"noel\",\n  \"items\": [1, 2, 3],\n  \"nested\": {\n    \"ok\": true\n  }\n}\n"
+  },
+  "minibuffer": null
+}

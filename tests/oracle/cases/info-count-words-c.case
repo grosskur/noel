@@ -1,0 +1,14 @@
+# M-= in C counts as sentences what M-e stops after: each parameter, the
+# if, the return and the two declarations
+--- file a.c
+int add(int a, int b) {
+    if (a > 0) {
+        return a + b;
+    }
+    return b;
+}
+int x;
+int y;
+--- mode c-ts-mode
+--- keys
+C-x h M-=

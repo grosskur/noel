@@ -1,0 +1,13 @@
+# M-= in JSON counts as sentences the pairs of the object, three, and
+# not the pair inside the last of them
+--- file a.json
+{
+  "name": "noel",
+  "items": [1, 2, 3],
+  "nested": {
+    "ok": true
+  }
+}
+--- mode json-ts-mode
+--- keys
+C-x h M-=

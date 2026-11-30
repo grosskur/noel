@@ -1,0 +1,6 @@
+# C-u M-= in an empty C buffer counts nothing and signals no error
+--- file a.c
+<point><eof>
+--- mode c-ts-mode
+--- keys
+C-u M-=

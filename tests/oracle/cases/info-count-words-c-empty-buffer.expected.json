@@ -1,0 +1,19 @@
+{
+  "buffer": "a.c",
+  "text": "",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Buffer has 0 lines, 0 sentences, 0 words, and 0 characters",
+  "buffers": [
+    "a.c",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.c": ""
+  },
+  "minibuffer": null
+}

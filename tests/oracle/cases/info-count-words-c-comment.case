@@ -1,0 +1,9 @@
+# M-= in C, from a comment at the buffer's start, counts prose
+# sentences: the comment's first, and then the rest of the buffer as one
+--- file a.c
+/* One here.  Two here. */
+int x;
+int y;
+--- mode c-ts-mode
+--- keys
+C-x h M-=

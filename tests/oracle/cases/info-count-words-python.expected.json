@@ -1,0 +1,19 @@
+{
+  "buffer": "a.py",
+  "text": "# One here.  Two here.\ndef add(a, b):\n    return a + b\n",
+  "point": 1,
+  "mark": 56,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Region has 3 lines, 3 sentences, 11 words, and 55 characters",
+  "buffers": [
+    "a.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.py": "# One here.  Two here.\ndef add(a, b):\n    return a + b\n"
+  },
+  "minibuffer": null
+}
