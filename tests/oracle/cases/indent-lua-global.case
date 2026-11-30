@@ -1,0 +1,17 @@
+# C-M-\ indents Lua 5.5's global declarations as it does local ones:
+# what a global function holds a level in, and the lines that continue
+# a declaration a level in
+--- file a.lua
+global function f(a)
+if a then
+return a
+end
+end
+global total,
+count = 0,
+1
+global *
+--- mode lua-ts-mode
+--- set indent-tabs-mode nil
+--- keys
+C-x h C-M-\

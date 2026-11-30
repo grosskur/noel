@@ -1,0 +1,19 @@
+{
+  "buffer": "a.lua",
+  "text": "global function f(a)\n    if a then\n        return a\n    end\nend\nglobal total,\n    count = 0,\n    1\nglobal *\n",
+  "point": 1,
+  "mark": 109,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.lua",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.lua": "global function f(a)\nif a then\nreturn a\nend\nend\nglobal total,\ncount = 0,\n1\nglobal *\n"
+  },
+  "minibuffer": null
+}

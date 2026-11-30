@@ -1133,7 +1133,7 @@ against tree-sitter 0.27 (§A).
 | C++ | `*.cc`, `*.hh`, `*.cpp`, `*.hpp`, `*.cxx`, `*.hxx`, `*.c++`, `*.h++`, `*.C`, `*.CC`, `*.H`, `*.HH`, `*.ii`, and a `*.h` that reads as C++ | `tree-sitter-cpp` 0.23.4 | noel's own | rules, as c++-ts-mode, 2 | none |
 | Java | `*.java` | `tree-sitter-java` 0.23.5 | noel's own | rules, as java-ts-mode, 4 | none |
 | CMake | `CMakeLists.txt`, `*.cmake` | `tree-sitter-cmake` 0.7.6 | noel's own | rules, as cmake-ts-mode, 2 | none |
-| Lua | `*.lua`, shebang | `tree-sitter-lua` 0.4.1 | noel's own | rules, as lua-ts-mode, 4 | none |
+| Lua | `*.lua`, shebang | `tree-sitter-lua` 0.5.0 | noel's own | rules, as lua-ts-mode, 4 | none |
 | JavaScript | `*.js`, `*.mjs`, `*.cjs` | `tree-sitter-javascript` 0.25.0 | noel's own | rules (shared with TypeScript), 4 | none |
 | Diff | `*.diff`, `*.patch` | `tree-sitter-diff` 0.1.0 | crate | none | none |
 | Dockerfile | `Dockerfile`, `Containerfile`, either followed by `.*`, `*.dockerfile`, `*.Dockerfile` | vendored `dockerfile` | grammar's `queries/` | generic, 4 | none |
@@ -1288,22 +1288,27 @@ Notes:
   each line three columns further in, gives `indent-region`'s output
   in cmake-ts-mode on each of the 18,450 lines, and a blank line
   opened after each of the files' 6,149 lines gets its column.
-- **Lua** is lua-ts-mode's, which treesit-auto picks, on
-  tree-sitter-lua 0.4.1: the grammar in the author's Emacs, and the
-  release nearest the one the mode names (0.3.0, which crates.io
-  doesn't have), with LuaJIT's binary numbers besides. Lua 5.5's
-  `global` is an error to it. A script whose `#!` line names `lua`
-  itself is Lua too, the one name Emacs's `interpreter-mode-alist` has.
+- **Lua** is lua-ts-mode's, which treesit-auto picks, on the
+  grammar's current release rather than the 0.3.0 the mode names,
+  which crates.io doesn't have. It parses Lua 5.5, whose `global`
+  declarations were errors to the releases before, and the mode's
+  rules, which name the grammar's kinds, reach them as they reach
+  `local` ones. They don't know the word itself: `global` has no
+  face, as a keyword or as the name of a variable or of a field
+  between a table's braces, where it is the keyword's token to the
+  grammar; after a dot it is a name like any other. A script whose
+  `#!` line names `lua` itself is Lua too, the one name Emacs's
+  `interpreter-mode-alist` has.
   - Highlighting follows the mode's rules at its default level, in its
     order (§15.4): a comment's dashes, however many, in the delimiter
     face; the standard library's names wherever they are names, a
     field's too; a declaration with an attribute (`x <const>`) and a
     label constants; the names functions are declared with or assigned
     to; and what is assigned to or declared. Calls, properties,
-    operators and escapes are past that level. On 2,075 files of
+    operators and escapes are past that level. On 2,094 files of
     Neovim, awesome, LuaRocks, Penlight, lazy.nvim and Lua's own tests
-    that parse without errors, every one of 13,092,047 characters has
-    lua-ts-mode's face.
+    that parse without errors, all but one written to have one, every
+    one of 13,314,497 characters has lua-ts-mode's face.
   - Its indentation is the mode's rules, then c-ts-common's baseline
     rule, with their quirks (§15.5): what a function passed as an
     argument holds is a level in from the `function` keyword, wherever
@@ -1313,11 +1318,11 @@ Notes:
     on it after the first, in a name or a comment too, which left of
     column 0 is Emacs's error, `Wrong type argument: wholenump, -4`,
     and noel's. `lua-ts-indent-continuation-lines` is a setting, as
-    there. Reindenting 700 of those files, as they are, with their
+    there. Reindenting 719 of those files, as they are, with their
     indentation taken out and with each line three columns further in,
     gives `indent-region`'s output in lua-ts-mode on each of the
-    568,533 lines, and of the blank lines opened after every seventh
-    line, 31,549 of 31,727 get its column; on the rest c-ts-common
+    595,314 lines, and of the blank lines opened after every seventh
+    line, 33,097 of 33,293 get its column; on the rest c-ts-common
     signals an error in Emacs, as for Java, and noel lines them up
     with the argument before.
   - While a block is being typed, with no `end` yet, the grammar has no

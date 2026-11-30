@@ -31,6 +31,11 @@ local t = {
     sub = { deep = function() local v = 1 end },
 }
 
+global counter = 0
+global <const> limit
+global function reset() end
+global *
+
 foo(require("arg"), other.require("no"))
 print(require)
 return { go = function() end }

@@ -480,9 +480,9 @@ needed.
       (checked against it line by line on llama.cpp's and speedb's
       CMake), defun motion, imenu and `neocmakelsp`.
 - [x] Lua, as lua-ts-mode has it: highlighting (every character's face
-      checked on 2,075 files of Neovim's, awesome's, LuaRocks' and
+      checked on 2,094 files of Neovim's, awesome's, LuaRocks' and
       three more), the mode's indentation rules and c-ts-common's
-      baseline (checked against it line by line on 700 of them), with
+      baseline (checked against it line by line on 719 of them), with
       `lua-ts-indent-continuation-lines`, sexp, list, sentence and
       defun motion, imenu, comments, filling and `lua-language-server`.
       A block still being typed, where the mode indents nothing, is

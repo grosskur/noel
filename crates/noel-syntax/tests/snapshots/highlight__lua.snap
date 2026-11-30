@@ -190,5 +190,23 @@ kkkkkkkk   fff
 end
 kkk
 
+-- Lua 5.5 declares its globals; `global` is still a name elsewhere.
+xxcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+global <const> print, pairs
+       CCCCCCCCCCCCCCCCCCCC
+global tally_total = 0
+       vvvvvvvvvvv   n
+global function tally_reset()
+       kkkkkkkk fffffffffff
+    tally_total = 0
+    vvvvvvvvvvv   n
+end
+kkk
+global *
+local scopes = { global = tally_total, ["local"] = 1 }
+kkkkk vvvvvv                            sssssss    n
+scopes.global = M.run
+       vvvvvv
+
 return M
 kkkkkk

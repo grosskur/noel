@@ -98,4 +98,14 @@ function M.run(args)
     return tally, banner .. quoted, ratio ~= 0
 end
 
+-- Lua 5.5 declares its globals; `global` is still a name elsewhere.
+global <const> print, pairs
+global tally_total = 0
+global function tally_reset()
+    tally_total = 0
+end
+global *
+local scopes = { global = tally_total, ["local"] = 1 }
+scopes.global = M.run
+
 return M
