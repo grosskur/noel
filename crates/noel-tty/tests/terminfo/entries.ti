@@ -1,0 +1,9 @@
+# Small independent fixtures for extended terminfo capability names.
+noel-plain|no extended capabilities,
+	am, cols#80, lines#24, colors#256, clear=\E[H\E[2J,
+noel-smulx|styled underline string capability,
+	am, cols#80, lines#24, colors#256, clear=\E[H\E[2J,
+	AX, U8#1, Smulx=\E[4:%p1%dm,
+noel-su|styled underline boolean capability,
+	am, cols#80, lines#24, colors#256, clear=\E[H\E[2J,
+	Su, U8#1, Ss=\E[%p1%d q,

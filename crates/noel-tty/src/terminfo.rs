@@ -110,9 +110,11 @@ fn extended_names(b: &[u8]) -> Option<Vec<String>> {
 
 /// Whether the terminfo entry for `term` has `Smulx` or `Su`.
 pub fn styled_underlines(term: &str) -> bool {
-    read_entry(term)
-        .and_then(|b| extended_names(&b))
-        .is_some_and(|names| names.iter().any(|n| n == "Smulx" || n == "Su"))
+    read_entry(term).is_some_and(|b| entry_styled_underlines(&b))
+}
+
+fn entry_styled_underlines(entry: &[u8]) -> bool {
+    extended_names(entry).is_some_and(|names| names.iter().any(|n| n == "Smulx" || n == "Su"))
 }
 
 #[cfg(test)]
@@ -120,15 +122,34 @@ mod tests {
     use super::*;
 
     #[test]
-    fn reads_the_installed_entries() {
-        // As `infocmp -x` shows them where noel is developed; skipped
-        // where the entries aren't installed.
-        if read_entry("tmux-256color").is_some() {
-            assert!(styled_underlines("tmux-256color"));
-        }
-        if read_entry("xterm-256color").is_some() {
-            assert!(!styled_underlines("xterm-256color"));
-        }
+    fn reads_extended_capabilities() {
+        // Compiled by tic from tests/terminfo/entries.ti. Installed
+        // entries with the same terminal name vary by ncurses version.
+        assert_eq!(
+            extended_names(include_bytes!("../tests/terminfo/plain.bin")),
+            Some(vec![])
+        );
+        assert_eq!(
+            extended_names(include_bytes!("../tests/terminfo/smulx.bin")),
+            Some(vec!["AX".into(), "U8".into(), "Smulx".into()])
+        );
+        assert_eq!(
+            extended_names(include_bytes!("../tests/terminfo/su.bin")),
+            Some(vec!["Su".into(), "U8".into(), "Ss".into()])
+        );
+        assert!(!entry_styled_underlines(include_bytes!(
+            "../tests/terminfo/plain.bin"
+        )));
+        assert!(entry_styled_underlines(include_bytes!(
+            "../tests/terminfo/smulx.bin"
+        )));
+        assert!(entry_styled_underlines(include_bytes!(
+            "../tests/terminfo/su.bin"
+        )));
+    }
+
+    #[test]
+    fn rejects_missing_or_invalid_names() {
         assert!(!styled_underlines("noel-no-such-terminal"));
         assert!(!styled_underlines("../x"));
     }

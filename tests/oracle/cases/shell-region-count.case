@@ -1,7 +1,8 @@
 # M-| wc -l counts the region's lines
+# Strip wc's platform-dependent leading spaces from the count.
 --- file t.txt
 <mark>abc
 def
 <point>ghi
 --- keys
-M-| wc SPC -l RET
+M-| wc SPC -l SPC | SPC tr SPC -d SPC ' SPC ' RET

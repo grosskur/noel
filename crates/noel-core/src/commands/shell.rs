@@ -803,15 +803,24 @@ mod tests {
 
     #[test]
     fn statuses() {
+        use crate::testing::signal_description;
+
         let code = |c: i32| ExitStatus::from_raw(c << 8);
         assert_eq!(describe_status(code(0)), "finished");
         assert_eq!(describe_status(code(2)), "exited abnormally with code 2");
-        assert_eq!(describe_status(ExitStatus::from_raw(9)), "killed");
-        assert_eq!(describe_status(ExitStatus::from_raw(2)), "interrupt");
+        for sig in [libc::SIGKILL, libc::SIGINT] {
+            assert_eq!(
+                describe_status(ExitStatus::from_raw(sig)),
+                signal_description(sig).to_lowercase()
+            );
+        }
         assert_eq!(
-            describe_status(ExitStatus::from_raw(11 | 0x80)),
-            "segmentation fault (core dumped)"
+            describe_status(ExitStatus::from_raw(libc::SIGSEGV | 0x80)),
+            format!(
+                "{} (core dumped)",
+                signal_description(libc::SIGSEGV).to_lowercase()
+            )
         );
-        assert_eq!(strsignal(15), "Terminated");
+        assert_eq!(strsignal(libc::SIGTERM), signal_description(libc::SIGTERM));
     }
 }

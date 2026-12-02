@@ -176,6 +176,13 @@ The case directory is a fresh directory under `/tmp`, and is the default
 directory of every buffer. The frame is laid out like an 80x24 terminal: a
 22-line window, its mode line, and the echo area.
 
+Both harnesses use `/tmp` rather than the host's `TMPDIR`, since filename
+components supply dabbrev expansions, and clear startup messages before
+typing the keys. The `shell-command-signal` comparison substitutes the
+host's signal description for the Linux name in the recording: Emacs and
+noel both use the system's `strsignal`.
+The line-count case strips `wc`'s platform-dependent leading padding.
+
 ## How the harness works
 
 harness.el sets up the case while it loads, queues the keys in

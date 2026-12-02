@@ -6,10 +6,11 @@
 //! same keys at 80x24, recorded with the terminal oracle.
 
 use std::cell::RefCell;
+use std::path::PathBuf;
 use std::rc::Rc;
 
 use noel_core::editor::Editor;
-use noel_core::testing::Harness;
+use noel_core::testing::{Harness, TempDir};
 use noel_oracle::mask_screen;
 
 /// Types `keys` and returns the screen's rows when they run out, before
@@ -71,13 +72,23 @@ fn harness() -> Harness {
 /// second line, as the recordings' long temporary directory did.
 const DIR: &str = "a-directory-whose-name-makes-the-question-wrap";
 
+/// Keep the displayed path's length fixed, so the question takes the
+/// same rows as in the recording, regardless of TMPDIR or the PID.
+fn screen_directory(extra: usize) -> (TempDir, PathBuf) {
+    let temp = TempDir::new_in("/tmp", "save-question");
+    let padding = 69 + extra - temp.path().as_os_str().len() - 1;
+    let path = temp.path().join("d".repeat(padding));
+    (temp, path)
+}
+
 fn blank(n: usize) -> Vec<&'static str> {
     vec![""; n]
 }
 
 #[test]
 fn help_shows_the_answers_and_asks_again() {
-    let h = harness().file(&format!("{DIR}/t.txt"), "one\n");
+    let (_temp, dir) = screen_directory(0);
+    let h = harness().file(dir.join("t.txt").to_str().unwrap(), "one\n");
     let rows = screen(h, "x C-x s C-h");
     // The question, wrapped after a space with word-wrap, takes three rows.
     let mut want = vec!["xone"];
@@ -104,7 +115,8 @@ fn another_key_asks_again_after_its_hint() {
     // The hint follows the question in the minibuffer, which grows to a
     // third line for it: a longer directory makes it wrap there, as the
     // recording's longer temporary directory did.
-    let h = harness().file(&format!("{DIR}-and-wrap-again/t.txt"), "one\n");
+    let (_temp, dir) = screen_directory(15);
+    let h = harness().file(dir.join("t.txt").to_str().unwrap(), "one\n");
     let rows = screen(h, "x C-x s z");
     let mut want = vec!["xone"];
     want.extend(blank(19));
@@ -114,9 +126,10 @@ fn another_key_asks_again_after_its_hint() {
 
 #[test]
 fn c_r_shows_the_buffer_and_asks_again() {
+    let (_temp, dir) = screen_directory(0);
     let h = harness()
-        .file(&format!("{DIR}/a.txt"), "a\n")
-        .file(&format!("{DIR}/b.txt"), "b\n");
+        .file(dir.join("a.txt").to_str().unwrap(), "a\n")
+        .file(dir.join("b.txt").to_str().unwrap(), "b\n");
     let rows = screen(h, "x C-x C-f b.txt RET C-x s C-r");
     let mut want = vec!["b"];
     want.extend(blank(8));

@@ -23,6 +23,18 @@ use crate::keymap::Binding;
 
 pub mod fake_lsp;
 
+/// The host's signal description, for expectations of process messages.
+/// Emacs uses the C library's wording too, which differs across systems.
+pub fn signal_description(signal: i32) -> String {
+    // SAFETY: strsignal's result is copied immediately, without modifying it.
+    let name = unsafe { libc::strsignal(signal) };
+    assert!(!name.is_null(), "no description for signal {signal}");
+    unsafe { std::ffi::CStr::from_ptr(name) }
+        .to_str()
+        .expect("a signal description")
+        .to_string()
+}
+
 /// The key the word `<wait>` stands for in [`parse_keys_with_wait`]: one
 /// no terminal sends.
 pub const WAIT: Key = Key {
@@ -175,9 +187,16 @@ pub struct TempDir(pub PathBuf);
 
 impl TempDir {
     pub fn new(tag: &str) -> TempDir {
+        Self::new_in(std::env::temp_dir(), tag)
+    }
+
+    /// Uses a chosen root for tests whose display depends on path length.
+    pub fn new_in(root: impl AsRef<Path>, tag: &str) -> TempDir {
         static N: AtomicU64 = AtomicU64::new(0);
         let n = N.fetch_add(1, Ordering::Relaxed);
-        let p = std::env::temp_dir().join(format!("noel-{tag}-{}-{n}", std::process::id()));
+        let p = root
+            .as_ref()
+            .join(format!("noel-{tag}-{}-{n}", std::process::id()));
         let _ = std::fs::remove_dir_all(&p);
         std::fs::create_dir_all(&p).expect("create temp dir");
         TempDir(std::fs::canonicalize(&p).unwrap_or(p))

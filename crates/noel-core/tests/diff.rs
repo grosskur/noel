@@ -1,7 +1,7 @@
 //! `*Diff*` from `diff-buffer-with-file`. The batch oracle covers the
 //! prompts, the messages and the buffers (`file-diff-buffer-with-file-*`),
 //! but `*Diff*`'s text holds a temporary file's name and the time, so it
-//! is checked here, against the layout the oracle Emacs gives it, with GNU diff.
+//! is checked here, allowing the installed diff's labels or timestamped headers.
 
 use noel_core::testing::Harness;
 
@@ -18,25 +18,29 @@ fn shows_the_command_the_diff_and_when_it_finished() {
     let text = diff_text(&h);
     let path = h.dir.path().join("t.txt").display().to_string();
     let lines: Vec<&str> = text.lines().collect();
-    let command = format!("diff -u --label {path} --label \\#\\<buffer\\ t.txt\\> {path} ");
-    assert!(lines[0].starts_with(&command), "{text}");
-    assert!(lines[0].contains("/buffer-content-"), "{text}");
-    assert_eq!(
-        &lines[1..7],
-        [
-            format!("--- {path}").as_str(),
-            "+++ #<buffer t.txt>",
-            "@@ -1,2 +1,2 @@",
-            "-one",
-            "+xone",
-            " two",
-        ]
-    );
+    let copy = lines[0].rsplit(' ').next().unwrap();
+    assert!(copy.contains("/buffer-content-"), "{text}");
+    if lines[0].starts_with("diff -u --label ") {
+        assert_eq!(
+            lines[0],
+            format!("diff -u --label {path} --label \\#\\<buffer\\ t.txt\\> {path} {copy}")
+        );
+        assert_eq!(lines[1], format!("--- {path}"));
+        assert_eq!(lines[2], "+++ #<buffer t.txt>");
+    } else {
+        assert_eq!(lines[0], format!("diff -u {path} {copy}"));
+        // Without --label, diff appends timestamps after a tab.
+        let (old, old_time) = lines[1].split_once('\t').expect("old file's timestamp");
+        let (new, new_time) = lines[2].split_once('\t').expect("copy's timestamp");
+        assert_eq!(old, format!("--- {path}"));
+        assert_eq!(new, format!("+++ {copy}"));
+        assert!(!old_time.is_empty() && !new_time.is_empty());
+    }
+    assert_eq!(&lines[3..7], ["@@ -1,2 +1,2 @@", "-one", "+xone", " two"]);
     assert_eq!(lines[7], "");
     assert!(lines[8].starts_with("Diff finished.  "), "{text}");
     assert_eq!(lines.len(), 9);
     // The copy of the buffer is gone.
-    let copy = lines[0].rsplit(' ').next().unwrap();
     assert!(!std::path::Path::new(copy).exists());
     let d = h.ed.find_buffer("*Diff*").unwrap();
     assert!(h.ed.buf(d).text.is_read_only());

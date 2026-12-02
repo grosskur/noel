@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use noel_core::editor::{Editor, Options, Paths};
 use noel_core::frontend::Event;
-use noel_core::testing::{HeadlessFrontend, TempDir, parse_keys_with_wait};
+use noel_core::testing::{HeadlessFrontend, TempDir, parse_keys_with_wait, signal_description};
 use noel_oracle::{Case, Expected, MinibufferState, case_paths};
 
 fn cases_dir() -> PathBuf {
@@ -132,7 +132,9 @@ fn server_text(
 }
 
 fn run_case(case: &Case) -> Expected {
-    let dir = TempDir::new("oracle");
+    // harness.el uses /tmp too: filename components are dabbrev sources,
+    // so a host's TMPDIR (such as macOS's /var/folders/...) changes cases.
+    let dir = TempDir::new_in("/tmp", "oracle");
     // The fake server's script lives outside the case directory, whose
     // files are recorded.
     let scripts = TempDir::new("oracle-server");
@@ -208,6 +210,8 @@ fn run_case(case: &Case) -> Expected {
             started = ed.lsp.servers.keys().next().copied();
         }
     }
+    // harness.el clears startup messages before queuing the keys.
+    ed.buf_mut(ed.messages).set_contents("");
     // `<wait>` is a key bound to `harness-wait`, as in the harness.
     if case.server.is_some() {
         noel_core::testing::bind_wait(&mut ed);
@@ -301,8 +305,18 @@ fn oracle_cases() {
         let Ok(json) = std::fs::read_to_string(&exp_path) else {
             continue;
         };
-        let want: Expected =
+        let mut want: Expected =
             serde_json::from_str(&json).unwrap_or_else(|e| panic!("{}: {e}", exp_path.display()));
+        if case.name == "shell-command-signal"
+            && let Some(message) = &mut want.message
+        {
+            // This recording's signal name is Linux's. Emacs and noel
+            // both use strsignal, whose wording is platform-dependent.
+            *message = message.replace(
+                "signal Killed)",
+                &format!("signal {})", signal_description(libc::SIGKILL)),
+            );
+        }
         ran += 1;
         let got = std::panic::catch_unwind(|| run_case(&case));
         match got {

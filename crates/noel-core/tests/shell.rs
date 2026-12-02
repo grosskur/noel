@@ -10,7 +10,7 @@ use std::rc::Rc;
 
 use noel_core::editor::Editor;
 use noel_core::settings::{SettingId, Value};
-use noel_core::testing::Harness;
+use noel_core::testing::{Harness, signal_description};
 
 /// Types `keys` and returns what `f` finds when they run out, before an
 /// open prompt unwinds.
@@ -99,7 +99,13 @@ fn killing_the_buffer_hangs_up_on_the_process() {
         .wait_for_processes();
     assert!(h.ed.find_buffer(ASYNC).is_none());
     assert!(h.ed.procs.procs.is_empty(), "a process outlived its buffer");
-    assert_eq!(h.message().as_deref(), Some("sleep 10: hangup."));
+    assert_eq!(
+        h.message(),
+        Some(format!(
+            "sleep 10: {}.",
+            signal_description(libc::SIGHUP).to_lowercase()
+        ))
+    );
 }
 
 #[test]
@@ -114,7 +120,13 @@ fn async_failures() {
         Some("echo out; exit 3: exited abnormally with code 3.")
     );
     let h = h.keys("M-& kill SPC -TERM SPC $$ RET").wait_for_processes();
-    assert_eq!(h.message().as_deref(), Some("kill -TERM $$: terminated."));
+    assert_eq!(
+        h.message(),
+        Some(format!(
+            "kill -TERM $$: {}.",
+            signal_description(libc::SIGTERM).to_lowercase()
+        ))
+    );
     // The old output went first.
     assert_eq!(buffer_text(&h, ASYNC), "");
 }
@@ -224,7 +236,10 @@ fn async_kill_process_setting() {
     let h = h.keys("M-& echo SPC two RET y").wait_for_processes();
     assert_eq!(buffer_text(&h, ASYNC), "two\n");
     assert_eq!(mode_line_process(&h, ASYNC), ":no process");
-    assert!(messages(&h).contains("sleep 10: killed.\n"));
+    assert!(messages(&h).contains(&format!(
+        "sleep 10: {}.\n",
+        signal_description(libc::SIGKILL).to_lowercase()
+    )));
     assert!(messages(&h).contains("echo two: finished.\n"));
     assert!(h.ed.find_buffer("*Async Shell Command*<2>").is_none());
 }
@@ -295,7 +310,7 @@ fn output_buffer_mode_line() {
     let h = h.keys("M-! seq SPC 20; SPC kill SPC -9 SPC $$ RET");
     assert_eq!(
         mode_line_process(&h, "*Shell Command Output*"),
-        " - Signal [Killed]"
+        format!(" - Signal [{}]", signal_description(libc::SIGKILL))
     );
     let h = h.keys("M-! seq SPC 20 RET");
     assert_eq!(mode_line_process(&h, "*Shell Command Output*"), "");
