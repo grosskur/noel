@@ -8,10 +8,14 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+#[cfg(target_os = "linux")]
 use std::sync::mpsc::{Receiver, Sender, channel};
 
-use noel_lsp::{Value, json};
+use noel_lsp::Value;
+#[cfg(target_os = "linux")]
+use noel_lsp::json;
 
+#[cfg(target_os = "linux")]
 use crate::buffer::BufferId;
 use crate::editor::Editor;
 
@@ -160,10 +164,12 @@ type Group = (Option<PathBuf>, Vec<(Vec<Tok>, u8)>);
 struct Registration {
     server: ServerId,
     id: String,
+    #[cfg(target_os = "linux")]
     groups: Vec<Group>,
 }
 
 /// What the inotify thread reads.
+#[cfg(target_os = "linux")]
 struct Raw {
     wd: i32,
     mask: u32,
@@ -171,16 +177,20 @@ struct Raw {
 }
 
 /// The editor's watches.
+#[cfg_attr(not(target_os = "linux"), derive(Default))]
 pub struct Watches {
     fd: Option<i32>,
     registrations: Vec<Registration>,
     /// Each watch descriptor's directory, and the registrations (by
     /// server and id) watching it.
     dirs: HashMap<i32, (PathBuf, Vec<(ServerId, String)>)>,
+    #[cfg(target_os = "linux")]
     tx: Sender<Raw>,
+    #[cfg(target_os = "linux")]
     rx: Receiver<Raw>,
 }
 
+#[cfg(target_os = "linux")]
 impl Default for Watches {
     fn default() -> Watches {
         let (tx, rx) = channel();
@@ -353,6 +363,7 @@ pub fn register(ed: &mut Editor, sid: ServerId, id: &str, watchers: &[Value]) {
     ed.lsp.watches.registrations.push(Registration {
         server: sid,
         id: id.to_string(),
+        #[cfg(target_os = "linux")]
         groups,
     });
     for base in bases {
@@ -443,6 +454,7 @@ pub fn watched_dirs(ed: &Editor) -> usize {
 }
 
 /// Whether a buffer server `sid` manages visits `path`.
+#[cfg(target_os = "linux")]
 fn visited_by(ed: &Editor, sid: ServerId, path: &Path) -> bool {
     let Some(s) = ed.lsp.servers.get(&sid) else {
         return false;
@@ -456,6 +468,7 @@ fn visited_by(ed: &Editor, sid: ServerId, path: &Path) -> bool {
 }
 
 /// Reports what the watches saw.
+#[cfg(target_os = "linux")]
 pub fn poll(ed: &mut Editor) {
     let mut events = Vec::new();
     while let Ok(e) = ed.lsp.watches.rx.try_recv() {
@@ -465,7 +478,6 @@ pub fn poll(ed: &mut Editor) {
     let mut new_dirs = Vec::new();
     for e in events {
         // The directory is gone (or unwatched): so is its descriptor.
-        #[cfg(target_os = "linux")]
         if e.mask & libc::IN_IGNORED != 0 {
             ed.lsp.watches.dirs.remove(&e.wd);
             continue;
@@ -473,7 +485,6 @@ pub fn poll(ed: &mut Editor) {
         let Some((dir, regs)) = ed.lsp.watches.dirs.get(&e.wd).cloned() else {
             continue;
         };
-        #[cfg(target_os = "linux")]
         let (typ, is_dir) = {
             let t = if e.mask & (libc::IN_CREATE | libc::IN_MOVED_TO) != 0 {
                 1
@@ -485,11 +496,6 @@ pub fn poll(ed: &mut Editor) {
                 continue;
             };
             (t, e.mask & libc::IN_ISDIR != 0)
-        };
-        #[cfg(not(target_os = "linux"))]
-        let (typ, is_dir): (u8, bool) = {
-            let _ = e.mask;
-            continue;
         };
         let path = dir.join(&e.name);
         let bit = 1u8 << (typ - 1);
@@ -545,6 +551,9 @@ pub fn poll(ed: &mut Editor) {
         }
     }
 }
+
+#[cfg(not(target_os = "linux"))]
+pub fn poll(_ed: &mut Editor) {}
 
 #[cfg(test)]
 mod tests {

@@ -81,8 +81,12 @@ Install or build a release binary:
 ```sh
 cargo install --path crates/noel   # build and install into ~/.cargo/bin
 cargo build --release              # release binary in target/release/noel
-just dist                          # stripped binary in target/dist/noel (uses objcopy)
+just dist                          # stripped binary in target/dist/noel
 ```
+
+`just dist` also keeps debug info in `target/dist/noel.dSYM` on macOS
+(using Xcode Command Line Tools), or `target/dist/noel.debug` on Linux
+(using `objcopy` from GNU binutils).
 
 Development commands:
 

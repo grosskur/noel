@@ -13,11 +13,21 @@ build:
 
 # Build a stripped release binary and its debug info into target/dist.
 dist:
-    cargo build --release --locked --bin noel
+    #!/usr/bin/env bash
+    set -euo pipefail
+    CARGO_PROFILE_RELEASE_DEBUG=true cargo build --release --locked --bin noel
     mkdir -p target/dist
-    objcopy --only-keep-debug target/release/noel target/dist/noel.debug
-    objcopy --strip-all target/release/noel target/dist/noel
-    objcopy --add-gnu-debuglink=target/dist/noel.debug target/dist/noel
+    case "$(uname -s)" in
+        Darwin)
+            xcrun dsymutil target/release/noel -o target/dist/noel.dSYM
+            xcrun strip -o target/dist/noel target/release/noel
+            ;;
+        *)
+            objcopy --only-keep-debug target/release/noel target/dist/noel.debug
+            objcopy --strip-all target/release/noel target/dist/noel
+            objcopy --add-gnu-debuglink=target/dist/noel.debug target/dist/noel
+            ;;
+    esac
 
 # Run noel, passing arguments through: `just run +12 src/main.rs`.
 run *args:

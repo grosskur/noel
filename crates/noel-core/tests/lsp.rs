@@ -822,6 +822,7 @@ fn applies_the_servers_edits() {
 
 /// Every capability under `v`, by its dotted path: each value that isn't
 /// an object with keys.
+#[cfg(target_os = "linux")]
 fn capability_leaves(v: &Value, path: &str, out: &mut std::collections::BTreeMap<String, Value>) {
     match v {
         Value::Object(o) if !o.is_empty() => {

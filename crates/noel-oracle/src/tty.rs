@@ -322,7 +322,15 @@ struct Term {
 
 impl Term {
     fn spawn(mut cmd: Command, cols: u16, rows: u16) -> Result<Term, RunError> {
+        #[cfg(not(target_os = "macos"))]
         let master = openpt(OpenptFlags::RDWR | OpenptFlags::NOCTTY | OpenptFlags::CLOEXEC)?;
+        #[cfg(target_os = "macos")]
+        let master = {
+            // macOS's posix_openpt only accepts RDWR and NOCTTY.
+            let fd = openpt(OpenptFlags::RDWR | OpenptFlags::NOCTTY)?;
+            rustix::io::fcntl_setfd(&fd, rustix::io::FdFlags::CLOEXEC)?;
+            fd
+        };
         grantpt(&master)?;
         unlockpt(&master)?;
         let name = ptsname(&master, Vec::new())?;
