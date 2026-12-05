@@ -1704,7 +1704,10 @@ Indentation strategies, per language:
    Where
    the formatters and the Emacs modes disagree on the shape of the code,
    the formatters win; offsets are the modes' (JavaScript's
-   `js-indent-level` of 4), which a config can change.
+   `js-indent-level` of 4), which a config can change. Where no
+   formatter has a shape the mode's stands: in JavaScript a function's
+   or a statement's block whose `{` starts a line stays at the
+   statement's column, as in `js-ts-mode`.
 2. **Generic nesting**: indent is the indentation of the line where the
    innermost enclosing bracket node starts, plus `indent-offset`. A line
    that starts with a closing bracket lines up with the opening line. Used

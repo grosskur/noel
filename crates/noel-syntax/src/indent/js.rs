@@ -14,6 +14,7 @@ use super::rules::{
     self, Anchor::*, Comments, Matcher::*, Offset::*, Site, Table, and, node_is, parent_is, rule,
 };
 use super::{Cx, Indentation};
+use crate::Lang;
 
 pub(crate) static TABLE: Table = Table {
     transparent: &[],
@@ -64,6 +65,15 @@ pub(crate) static TABLE: Table = Table {
             and(&[NoNode, parent_is(&["switch_body"]), Pred(after_case)]),
             Fn(parent_inner),
             Lvl(1),
+        ),
+        // A statement's block whose `{` starts a line. No formatter
+        // leaves it there, so it goes where the modes put it: js-ts-mode
+        // at the statement's column, and typescript-ts-mode has no rule
+        // for it, which leaves it to the one below.
+        rule(
+            and(&[node_is(&["statement_block"]), Pred(of_a_statement)]),
+            Fn(parent_line),
+            Lvl(0),
         ),
         // Everything else continues its parent.
         rule(Always, Fn(parent_inner), Lvl(0)),
@@ -139,6 +149,17 @@ fn ternary_branch(s: &Site, cx: &Cx) -> Option<usize> {
     } else {
         base + cx.opts.offset
     })
+}
+
+/// Whether a block in JavaScript is a function's or a statement's own,
+/// an `if`'s or a loop's, and not a statement among others. An arrow
+/// function's is part of an expression, and continues it.
+fn of_a_statement(s: &Site, cx: &Cx) -> bool {
+    cx.lang == Lang::JavaScript
+        && !matches!(
+            s.parent.kind(),
+            "program" | "statement_block" | "switch_case" | "switch_default" | "arrow_function"
+        )
 }
 
 fn after_case(s: &Site, _: &Cx) -> bool {

@@ -1,0 +1,31 @@
+# In js-ts-mode a function's or a statement's block whose brace is on a line of its own stays at the statement's column
+--- mode js-ts-mode
+--- set indent-tabs-mode nil
+--- file a.js
+<point>function f(a)
+    {
+if (a)
+{
+g();
+}
+else
+        {
+h();
+}
+for (;;)
+{
+while (a)
+{
+g();
+}
+}
+{
+nested();
+}
+}
+const k = function ()
+    {
+g();
+};
+--- keys
+C-x h TAB

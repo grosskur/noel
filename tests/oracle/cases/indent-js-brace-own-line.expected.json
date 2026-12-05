@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "function f(a)\n{\n    if (a)\n    {\n        g();\n    }\n    else\n    {\n        h();\n    }\n    for (;;)\n    {\n        while (a)\n        {\n            g();\n        }\n    }\n    {\n        nested();\n    }\n}\nconst k = function ()\n{\n    g();\n};\n",
+  "point": 1,
+  "mark": 235,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "function f(a)\n    {\nif (a)\n{\ng();\n}\nelse\n        {\nh();\n}\nfor (;;)\n{\nwhile (a)\n{\ng();\n}\n}\n{\nnested();\n}\n}\nconst k = function ()\n    {\ng();\n};\n"
+  },
+  "minibuffer": null
+}
