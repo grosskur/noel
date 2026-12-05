@@ -1,0 +1,19 @@
+{
+  "buffer": "style.css",
+  "text": ".a { color: #f00; }\n.b { color: rgb(0, 255, 0); }\n",
+  "point": 33,
+  "mark": 21,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "style.css",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "style.css": ".a { color: red; }\n.b { color: #00ff00; }\n"
+  },
+  "minibuffer": null
+}

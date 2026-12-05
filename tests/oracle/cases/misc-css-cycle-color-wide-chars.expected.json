@@ -1,0 +1,19 @@
+{
+  "buffer": "style.css",
+  "text": "/* 日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語 */\n.a { color: red; }\n",
+  "point": 97,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "It doesn’t look like a color at point",
+  "buffers": [
+    "style.css",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "style.css": "/* 日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語 */\n.a { color: red; }\n"
+  },
+  "minibuffer": null
+}

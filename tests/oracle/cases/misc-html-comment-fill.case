@@ -1,0 +1,8 @@
+# In html-ts-mode, M-;, C-x C-;, and M-q use HTML comments and fill paragraphs across tags
+--- mode html-ts-mode
+--- set fill-column 40
+--- file page.html
+<p><point>This is a fairly long paragraph of HTML prose that should be wrapped neatly at forty columns.</p>
+<div>hello</div>
+--- keys
+M-q C-n C-a C-x C-; M-; note

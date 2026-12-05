@@ -1,0 +1,19 @@
+{
+  "buffer": "style.css",
+  "text": "/* .a { b: c; } /\\\\* d *\\\\/ /\\* e *\\/ */\n.f { g: h; } /\\* i *\\/ /* j */\n",
+  "point": 73,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "style.css",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "style.css": ".a { b: c; } /\\* d *\\/ /* e */\n/* .f { g: h; } /\\\\* i *\\\\/ /\\* j *\\/ */\n"
+  },
+  "minibuffer": null
+}

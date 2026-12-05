@@ -1,0 +1,17 @@
+# In mhtml-ts-mode, M-q fills HTML paragraphs and reindents CSS/JS defuns, and C-c C-f cycles colors in style
+--- mode mhtml-ts-mode
+--- set fill-column 40
+--- file app.html
+<p><point>This is a fairly long paragraph of HTML prose that should be wrapped neatly at forty columns.</p>
+<style>
+.a {
+color: red;
+}
+</style>
+<script>
+function f() {
+return 1;
+}
+</script>
+--- keys
+M-q C-s red RET C-b C-b C-b C-c C-f M-q C-s return RET M-q

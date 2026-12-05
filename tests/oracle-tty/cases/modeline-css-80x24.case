@@ -1,0 +1,11 @@
+# A CSS buffer's mode is CSS, with its faces.
+--- file style.css
+/* A comment. */
+@media (min-width: 600px) {
+    .card {
+        margin: 10px;
+        content: "hi";
+    }
+}
+--- mode css-ts-mode
+--- size 80x24

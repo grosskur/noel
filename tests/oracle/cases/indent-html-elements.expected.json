@@ -1,0 +1,19 @@
+{
+  "buffer": "page.html",
+  "text": "<!DOCTYPE html>\n<html>\n  <body>\n    <div\n      class=\"main\"\n      id=\"app\"\n    >\n      <!-- first line\n      second line -->\n      <p>Hello</p>\n      <img\n\tsrc=\"a.png\"\n      />\n    </div>\n  </body>\n</html>\n",
+  "point": 1,
+  "mark": 207,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "page.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "page.html": "<!DOCTYPE html>\n<html>\n<body>\n<div\nclass=\"main\"\nid=\"app\"\n>\n<!-- first line\nsecond line -->\n<p>Hello</p>\n<img\nsrc=\"a.png\"\n/>\n</div>\n</body>\n</html>\n"
+  },
+  "minibuffer": null
+}

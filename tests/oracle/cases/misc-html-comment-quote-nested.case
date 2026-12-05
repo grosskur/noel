@@ -1,0 +1,7 @@
+# In html-ts-mode, commenting a line quotes its comment markers once more, and uncommenting takes one quoting away
+--- mode html-ts-mode
+--- file page.html
+<point><p>a <\!-- b --> c <!-- d --></p>
+<!-- <p>e <\\!-- f -\\-> <\!-- g -\-></p> -->
+--- keys
+C-x C-; C-x C-;

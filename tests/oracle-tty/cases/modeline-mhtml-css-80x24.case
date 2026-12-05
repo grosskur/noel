@@ -1,0 +1,15 @@
+# An mhtml-ts-mode buffer shows HTML+CSS in the mode line when point is inside <style>.
+--- file app.html
+<!DOCTYPE html>
+<html>
+  <style>
+    .a { margin: 4px; }
+  </style>
+  <script>
+    const x = 1;
+  </script>
+</html>
+--- mode mhtml-ts-mode
+--- keys
+C-n C-n C-n C-f C-f C-f C-f
+--- size 80x24

@@ -1,0 +1,13 @@
+# In html-ts-mode, a tag ends past a > in a quoted attribute, and one with a slash in it starts no paragraph
+--- mode html-ts-mode
+--- file page.html
+<point>first words here
+<a title="x > y"
+  href="z">
+more text here
+<br/>
+and here
+<img src="a/b">
+last
+--- keys
+M-} M-} x M-} y

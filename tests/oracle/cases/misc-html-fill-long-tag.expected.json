@@ -1,0 +1,19 @@
+{
+  "buffer": "page.html",
+  "text": "first words here\n<div\n  class=\"a\" id=\"b\"> more text here and here\n</div>\n",
+  "point": 48,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "page.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "page.html": "first words here\n<div\n  class=\"a\"\n  id=\"b\">\nmore text here\nand here\n</div>\n"
+  },
+  "minibuffer": null
+}

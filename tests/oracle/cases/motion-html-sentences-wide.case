@@ -1,0 +1,6 @@
+# In html-ts-mode, a full-width period ends a sentence with no space after it
+--- mode html-ts-mode
+--- file page.html
+<p><point>你好。世界。 Done here.</p>
+--- keys
+M-e x M-e y

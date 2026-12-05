@@ -1,0 +1,14 @@
+/* Leading comment. */
+@import "reset.css";
+
+.card {
+    color: red;
+    margin: 0 auto;
+    padding: calc(4px + 8px);
+}
+
+@media (min-width: 600px) {
+    .card {
+        padding: 16px;
+    }
+}

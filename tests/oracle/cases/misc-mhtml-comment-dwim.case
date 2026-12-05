@@ -1,0 +1,12 @@
+# In mhtml-ts-mode, M-; and M-j use the embedded language's comment delimiters
+--- mode mhtml-ts-mode
+--- file app.html
+<p>hi</p><point>
+<style>
+  .a { color: red; }
+</style>
+<script>
+  const x = 1;
+</script>
+--- keys
+M-; html C-n C-n C-e M-; css M-j more C-n C-n C-n C-e M-; js M-j next

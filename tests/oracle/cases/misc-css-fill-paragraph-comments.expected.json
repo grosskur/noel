@@ -1,0 +1,19 @@
+{
+  "buffer": "style.css",
+  "text": ".box {\n    color: red; /* one */\n    padding: 0; \n    /* two\n  lines */ \n    margin: 0; \n}\n",
+  "point": 7,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "style.css",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "style.css": ".box {\n  color: red; /* one */ padding: 0; /* two\n  lines */ margin: 0; }\n"
+  },
+  "minibuffer": null
+}

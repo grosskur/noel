@@ -1,0 +1,9 @@
+# An html-ts-mode buffer's mode is HTML, with its faces.
+--- file page.html
+<!DOCTYPE html>
+<!-- note -->
+<div class="box">
+  <p>Hello</p>
+</div>
+--- mode html-ts-mode
+--- size 80x24

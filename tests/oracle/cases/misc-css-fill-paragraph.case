@@ -1,0 +1,6 @@
+# In css-ts-mode, fill-paragraph expands a compact rule block onto separate lines
+--- mode css-ts-mode
+--- file style.css
+.box { <point>color: red; padding: 4px; margin: 0; }
+--- keys
+M-x fill-paragraph RET

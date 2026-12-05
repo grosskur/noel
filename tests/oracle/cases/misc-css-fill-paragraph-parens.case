@@ -1,0 +1,7 @@
+# In css-ts-mode, fill-paragraph in a calc()'s parentheses changes nothing, nor before a rule whose first bracket is a selector's
+--- mode css-ts-mode
+--- file style.css
+.box { width: calc(<point>1px + 2px); color: red; }
+a[href] { color: red; margin: 0; }
+--- keys
+M-x fill-paragraph RET C-n C-a M-x fill-paragraph RET

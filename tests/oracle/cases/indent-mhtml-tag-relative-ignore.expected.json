@@ -1,0 +1,19 @@
+{
+  "buffer": "app.html",
+  "text": "<html>\n  <style>\n.a {\n    color: red;\n}\n  </style>\n  <script>\nfunction f() {\n    return 1;\n}\n  </script>\n</html>\n",
+  "point": 1,
+  "mark": 114,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "app.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "app.html": "<html>\n  <style>\n    .a {\n      color: red;\n    }\n  </style>\n  <script>\n    function f() {\n      return 1;\n    }\n  </script>\n</html>\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,10 @@
+# In css-ts-mode, C-c C-f converts the hex color that is the sexp before point, here on the line above, and then the name on it
+--- mode css-ts-mode
+--- file style.css
+.a {
+  color: #00ff00;
+<point>}
+.b { color: blue;
+}
+--- keys
+C-c C-f M-> C-p C-c C-f

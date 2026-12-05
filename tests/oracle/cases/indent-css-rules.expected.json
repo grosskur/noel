@@ -1,0 +1,19 @@
+{
+  "buffer": "style.css",
+  "text": "@media (min-width: 600px) {\n    .card {\n\tcolor: red;\n\tmargin: 10px\n\t    auto;\n\tpadding: 1px 2px\n\t\t auto;\n\tbackground: linear-gradient(\n\t    to right,\n\t    #fff,\n\t    #000\n\t);\n    }\n}\n\n@keyframes fade {\n    from {\n\topacity: 0;\n    }\n    to {\n\topacity: 1;\n    }\n}\n",
+  "point": 1,
+  "mark": 263,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "style.css",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "style.css": "@media (min-width: 600px) {\n.card {\ncolor: red;\nmargin: 10px\nauto;\npadding: 1px 2px\nauto;\nbackground: linear-gradient(\nto right,\n#fff,\n#000\n);\n}\n}\n\n@keyframes fade {\nfrom {\nopacity: 0;\n}\nto {\nopacity: 1;\n}\n}\n"
+  },
+  "minibuffer": null
+}

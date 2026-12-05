@@ -1,0 +1,19 @@
+{
+  "buffer": "page.html",
+  "text": "<p>He said ‘stop.’  Then left.</b\n>x  The end…  Three »quoted.»  Really.</p>y\nz",
+  "point": 80,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "page.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "page.html": "<p>He said ‘stop.’  Then left.</b\n>  The end…  Three »quoted.»  Really.</p>\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,8 @@
+# In html-ts-mode, C-x C-; uncomments <!-- ... --> and escapes nested <!-- --> when commenting
+--- mode html-ts-mode
+--- file page.html
+<!DOCTYPE html>
+<point><!-- note -->
+<div><!-- inner --></div>
+--- keys
+C-x C-; C-x C-; C-p C-x C-;

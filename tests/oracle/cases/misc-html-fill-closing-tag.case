@@ -1,0 +1,9 @@
+# In html-ts-mode, M-q on a closing tag line at end of buffer leaves the buffer unchanged
+--- mode html-ts-mode
+--- file page.html
+<div class="a">
+  <p>Hello world.</p>
+  <img src="x.png" />
+<point></div>
+--- keys
+M-q

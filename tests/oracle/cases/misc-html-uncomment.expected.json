@@ -1,0 +1,19 @@
+{
+  "buffer": "page.html",
+  "text": "<!DOCTYPE html>\nnote\n<div><!-- inner --></div>\n",
+  "point": 48,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "page.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "page.html": "<!DOCTYPE html>\n<!-- note -->\n<div><!-- inner --></div>\n"
+  },
+  "minibuffer": null
+}

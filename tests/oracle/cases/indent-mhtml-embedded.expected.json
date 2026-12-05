@@ -1,0 +1,19 @@
+{
+  "buffer": "app.html",
+  "text": "<!DOCTYPE html>\n<html>\n  <head>\n    <style>\n      .a {\n\t  color: red;\n      }\n    </style>\n  </head>\n  <body>\n    <script>\n      /**\n       * Doc line.\n       * @param x\n       */\n      function f(x) {\n\t  if (x > 0) {\n\t      return x;\n\t  }\n      }\n    </script>\n  </body>\n</html>\n",
+  "point": 1,
+  "mark": 281,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "app.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "app.html": "<!DOCTYPE html>\n<html>\n<head>\n<style>\n.a {\ncolor: red;\n}\n</style>\n</head>\n<body>\n<script>\n/**\n* Doc line.\n* @param x\n*/\nfunction f(x) {\nif (x > 0) {\nreturn x;\n}\n}\n</script>\n</body>\n</html>\n"
+  },
+  "minibuffer": null
+}

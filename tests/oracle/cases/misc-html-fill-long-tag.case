@@ -1,0 +1,12 @@
+# In html-ts-mode, M-q after a tag of several lines fills the tag's later lines with the text
+--- mode html-ts-mode
+--- file page.html
+first words here
+<div
+  class="a"
+  id="b">
+more <point>text here
+and here
+</div>
+--- keys
+M-q

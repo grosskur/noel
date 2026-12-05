@@ -1,0 +1,19 @@
+{
+  "buffer": "page.html",
+  "text": "<div class=\"a\" id=\"b\">\n  <p>First sentence.  Second sentence.</p>\n</div>\n",
+  "point": 26,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "page.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "page.html": "<div class=\"a\" id=\"b\">\n  <p>First sentence.  Second sentence.</p>\n</div>\n"
+  },
+  "minibuffer": null
+}

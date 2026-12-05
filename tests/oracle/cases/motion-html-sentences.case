@@ -1,0 +1,8 @@
+# In html-ts-mode, M-e and M-a move by sentences in prose and by tags/attributes in markup
+--- mode html-ts-mode
+--- file page.html
+<point><div class="a" id="b">
+  <p>First sentence.  Second sentence.</p>
+</div>
+--- keys
+M-e M-e M-e C-n C-a C-f C-f C-f C-f C-f M-e M-a

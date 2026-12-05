@@ -1,0 +1,18 @@
+# In mhtml-ts-mode, mhtml-ts-js-css-indent-offset controls embedded code indent relative to the tag
+--- mode mhtml-ts-mode
+--- set mhtml-ts-js-css-indent-offset 4
+--- file app.html
+<point><html>
+  <style>
+.a {
+color: red;
+}
+  </style>
+  <script>
+function f() {
+return 1;
+}
+  </script>
+</html>
+--- keys
+C-x h TAB

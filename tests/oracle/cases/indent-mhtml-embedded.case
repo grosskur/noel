@@ -1,0 +1,28 @@
+# In mhtml-ts-mode, indenting indents HTML, embedded CSS, embedded JavaScript, and JSDoc comments
+--- mode mhtml-ts-mode
+--- file app.html
+<point><!DOCTYPE html>
+<html>
+<head>
+<style>
+.a {
+color: red;
+}
+</style>
+</head>
+<body>
+<script>
+/**
+* Doc line.
+* @param x
+*/
+function f(x) {
+if (x > 0) {
+return x;
+}
+}
+</script>
+</body>
+</html>
+--- keys
+C-x h TAB

@@ -1,0 +1,7 @@
+# In css-ts-mode, C-c C-f cycles named color to hex and hex color to rgb()
+--- mode css-ts-mode
+--- file style.css
+.a { color: <point>red; }
+.b { color: #00ff00; }
+--- keys
+C-c C-f C-n C-a C-s # RET C-c C-f

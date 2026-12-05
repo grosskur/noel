@@ -1,0 +1,8 @@
+# In css-ts-mode, fill-paragraph leaves a comment on its declaration's line, and gives one of several lines its own
+--- mode css-ts-mode
+--- file style.css
+.box {<point>
+  color: red; /* one */ padding: 0; /* two
+  lines */ margin: 0; }
+--- keys
+M-x fill-paragraph RET

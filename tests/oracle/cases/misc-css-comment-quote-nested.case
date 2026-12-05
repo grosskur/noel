@@ -1,0 +1,7 @@
+# In css-ts-mode, commenting a line quotes its comment markers once more, and uncommenting takes one quoting away
+--- mode css-ts-mode
+--- file style.css
+<point>.a { b: c; } /\* d *\/ /* e */
+/* .f { g: h; } /\\* i *\\/ /\* j *\/ */
+--- keys
+C-x C-; C-x C-;

@@ -1,0 +1,19 @@
+{
+  "buffer": "page.html",
+  "text": "first words here\n<a title=\"x > y\"\n  href=\"z\">\nmore text here\n<br/>\nand here\nx<img src=\"a/b\">\nlast\ny",
+  "point": 100,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "page.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "page.html": "first words here\n<a title=\"x > y\"\n  href=\"z\">\nmore text here\n<br/>\nand here\n<img src=\"a/b\">\nlast\n"
+  },
+  "minibuffer": null
+}

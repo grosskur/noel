@@ -1,0 +1,19 @@
+{
+  "buffer": "page.html",
+  "text": "<!-- <p>a <\\\\!-- b -\\-> c <\\!-- d -\\-></p> -->\n<p>e <\\!-- f -\\-> <!-- g --></p>\n",
+  "point": 81,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "page.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "page.html": "<p>a <\\!-- b --> c <!-- d --></p>\n<!-- <p>e <\\\\!-- f -\\\\-> <\\!-- g -\\-></p> -->\n"
+  },
+  "minibuffer": null
+}

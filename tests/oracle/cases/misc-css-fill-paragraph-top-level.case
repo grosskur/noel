@@ -1,0 +1,9 @@
+# In css-ts-mode, fill-paragraph outside any block fills the lines as text
+--- mode css-ts-mode
+--- file style.css
+<point>@import "a.css";
+@import "b.css";
+
+.a { color: red; }
+--- keys
+M-x fill-paragraph RET

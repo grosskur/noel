@@ -1,0 +1,19 @@
+{
+  "buffer": "style.css",
+  "text": "@media print { .a { \n    color: red; \n    margin: 0; \n} .b { top: 0; } }\n",
+  "point": 38,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "style.css",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "style.css": "@media print { .a { color: red; margin: 0; } .b { top: 0; } }\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,36 @@
+/* A comment. */
+@media (min-width: 600px) {
+    .card {
+        margin: 10px;
+        content: "hi";
+    }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+-UU-:--- F1  style.css      All L1     (CSS) -----------------------------------
+
+--- cursor 0 0
+--- attrs
+0 0-15 fg=208
+1 0-5 fg=152
+1 8-16 fg=222
+2 4-8 fg=117
+3 8-13 fg=14
+4 8-14 fg=14
+4 17-20 fg=216
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236

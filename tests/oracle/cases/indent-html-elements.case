@@ -1,0 +1,21 @@
+# In html-ts-mode, indenting a buffer indents nested elements, multi-line tags, and comments
+--- mode html-ts-mode
+--- file page.html
+<point><!DOCTYPE html>
+<html>
+<body>
+<div
+class="main"
+id="app"
+>
+<!-- first line
+second line -->
+<p>Hello</p>
+<img
+src="a.png"
+/>
+</div>
+</body>
+</html>
+--- keys
+C-x h TAB

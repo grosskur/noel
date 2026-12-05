@@ -1,0 +1,8 @@
+# In html-ts-mode, M-j closes and reopens HTML comments and M-; uses tab to reach a tab stop
+--- mode html-ts-mode
+--- file page.html
+<!DOCTYPE html>
+<!-- not<point>e -->
+</html>
+--- keys
+M-j C-n C-n M-;

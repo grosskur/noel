@@ -30,3 +30,7 @@ tests/positions/samples/comments.lua lua-ts-mode
 tests/positions/samples/long.lua lua-ts-mode
 tests/positions/samples/Code.cs csharp-ts-mode
 tests/positions/samples/Comments.cs csharp-ts-mode
+tests/positions/samples/code.css css-ts-mode
+tests/positions/samples/comments.css css-ts-mode
+tests/positions/samples/code.html html-ts-mode
+tests/positions/samples/mhtml.html mhtml-ts-mode

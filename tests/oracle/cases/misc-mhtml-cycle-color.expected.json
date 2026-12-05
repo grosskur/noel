@@ -1,0 +1,19 @@
+{
+  "buffer": "app.html",
+  "text": "<p style=\"color: #f00\">x</p>\n<style>\n  .a { color: rgb(0, 0, 255); }\n</style>\n",
+  "point": 67,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "app.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "app.html": "<p style=\"color: red\">x</p>\n<style>\n  .a { color: #0000ff; }\n</style>\n"
+  },
+  "minibuffer": null
+}

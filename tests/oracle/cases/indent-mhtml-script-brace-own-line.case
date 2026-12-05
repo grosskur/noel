@@ -1,0 +1,15 @@
+# In mhtml-ts-mode a block's brace on a line of its own in a script stays at its statement's column
+--- mode mhtml-ts-mode
+--- file app.html
+<html>
+  <script>
+    function add(a, b)<point> {
+        if (a)
+{
+            return a + b;
+        }
+    }
+  </script>
+</html>
+--- keys
+RET C-n C-n TAB

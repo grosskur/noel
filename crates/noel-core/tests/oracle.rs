@@ -493,6 +493,27 @@ mod fuzz {
             false,
         ),
         (
+            "a.css",
+            "css-ts-mode",
+            "/* css comment */\n@media (min-width: 600px) {\n    .card {\n        color: red;\n        margin: 10px auto;\n    }\n}\n",
+            false,
+            false,
+        ),
+        (
+            "a.html",
+            "html-ts-mode",
+            "<!DOCTYPE html>\n<!-- note -->\n<div class=\"a\" id=\"b\">\n  <p>Hello world.</p>\n  <img src=\"x.png\" />\n</div>\n",
+            false,
+            false,
+        ),
+        (
+            "app.html",
+            "mhtml-ts-mode",
+            "<!DOCTYPE html>\n<html>\n  <style>\n    /* c */\n    .a { color: red; }\n  </style>\n  <body>\n    <p>Hello world.</p>\n    <script>\n      // js\n      function add(a, b) {\n          return a + b;\n      }\n    </script>\n  </body>\n</html>\n",
+            false,
+            false,
+        ),
+        (
             "a.py",
             "python-ts-mode",
             "# py comment\ndef add(a, b):\n    if a > 0:\n        return a + b\n    return b\n",

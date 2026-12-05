@@ -1,0 +1,6 @@
+# In css-ts-mode, commenting a line with comment markers in it and uncommenting it gives the line back
+--- mode css-ts-mode
+--- file style.css
+<point>a /*/ b **/ c //* d /\* e *\/
+--- keys
+C-x C-; C-p C-x C-;

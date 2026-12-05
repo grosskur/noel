@@ -143,6 +143,18 @@ const FILES: &[(&str, &str)] = &[
          foreach (var x in xs) G(x);\n#if DEBUG\n            return $\"{s}: {xs[0]}\".Length;\n#endif\n            \
          return xs.Count switch { 0 => 1, _ => 2 };\n        }\n    }\n    enum E { P, Q }\n}\n",
     ),
+    (
+        "a.css",
+        "/* c */\n@media (min-width: 600px) {\n    .card {\n        color: #ff0000;\n        background: rgb(0, 255, 0);\n        margin: 10px auto;\n    }\n}\n",
+    ),
+    (
+        "a.html",
+        "<!DOCTYPE html>\n<html lang=\"en\">\n  <!-- note -->\n  <style>\n    /* css */\n    .a { color: red; }\n  </style>\n  <body>\n    <p>Hello world.</p>\n    <script>\n      /** @param x */\n      function f(x) { return x + 1; }\n    </script>\n  </body>\n</html>\n",
+    ),
+    (
+        "pure.html",
+        "<!-- -*- mode: html -*- -->\n<!DOCTYPE html>\n<div class=\"a\">\n  <p>Hello world.</p>\n  <img src=\"x.png\" />\n</div>\n",
+    ),
     ("empty.txt", ""),
 ];
 

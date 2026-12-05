@@ -1,0 +1,18 @@
+# In mhtml-ts-mode with mhtml-ts-mode-tag-relative-indent nil, embedded code starts under its tag
+--- mode mhtml-ts-mode
+--- set mhtml-ts-mode-tag-relative-indent nil
+--- file app.html
+<point><html>
+  <style>
+    .a {
+      color: red;
+    }
+  </style>
+  <script>
+    function f() {
+      return 1;
+    }
+  </script>
+</html>
+--- keys
+C-x h TAB

@@ -1,0 +1,9 @@
+# In html-ts-mode, M-q treats a period before a closing tag as a sentence end with double space
+--- mode html-ts-mode
+--- file page.html
+<div class="a">
+  <p><point>Hello world.</p>
+  <img src="x.png" />
+</div>
+--- keys
+M-q

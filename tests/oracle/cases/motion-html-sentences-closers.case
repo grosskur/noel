@@ -1,0 +1,7 @@
+# In html-ts-mode, a sentence's period may have tags after it but not a single right quote or a guillemet, and an ellipsis ends none
+--- mode html-ts-mode
+--- file page.html
+<p><point>He said ‘stop.’  Then left.</b
+>  The end…  Three »quoted.»  Really.</p>
+--- keys
+M-e x M-e y M-e z

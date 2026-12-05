@@ -1,0 +1,19 @@
+{
+  "buffer": "style.css",
+  "text": "/* This is a long CSS block comment that\n   should be wrapped across multiple\n   lines. */\n.card {\n    color: red;\n    margin: 0;\n}\n",
+  "point": 4,
+  "mark": 100,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "style.css",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "style.css": "/* This is a long CSS block comment that should be wrapped across multiple lines. */\n.card {\ncolor: red;\nmargin: 0;\n}\n"
+  },
+  "minibuffer": null
+}

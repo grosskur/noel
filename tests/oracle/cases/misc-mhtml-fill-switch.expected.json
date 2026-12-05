@@ -1,0 +1,19 @@
+{
+  "buffer": "app.html",
+  "text": "<p>This is a fairly long paragraph of\nHTML prose that should be wrapped neatly\nat forty columns.</p>\n<style>\n  .a {\n      color: #f00;\n  }\n</style>\n<script>\n  function f() {\n      return 1;\n  }\n</script>\n",
+  "point": 187,
+  "mark": 130,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "app.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "app.html": "<p>This is a fairly long paragraph of HTML prose that should be wrapped neatly at forty columns.</p>\n<style>\n.a {\ncolor: red;\n}\n</style>\n<script>\nfunction f() {\nreturn 1;\n}\n</script>\n"
+  },
+  "minibuffer": null
+}

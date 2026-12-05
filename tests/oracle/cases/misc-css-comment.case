@@ -1,0 +1,9 @@
+# In css-ts-mode, M-;, C-x C-;, and M-j use /* ... */ comments
+--- mode css-ts-mode
+--- file style.css
+.box {
+    <point>color: red;
+    margin: 0;
+}
+--- keys
+C-x C-; M-; c o m m e n t M-j n e x t

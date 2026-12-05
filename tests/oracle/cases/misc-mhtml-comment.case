@@ -1,0 +1,14 @@
+# In mhtml-ts-mode, comments dynamically switch between HTML, CSS, and JavaScript
+--- mode mhtml-ts-mode
+--- file app.html
+<div><point>hello</div>
+<style>
+  .a {
+    color: red;
+  }
+</style>
+<script>
+  const x = 1;
+</script>
+--- keys
+C-x C-; C-n C-n C-n C-x C-; C-n C-n C-n C-n C-x C-;

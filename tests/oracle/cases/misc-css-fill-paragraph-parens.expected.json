@@ -1,0 +1,19 @@
+{
+  "buffer": "style.css",
+  "text": ".box { width: calc(1px + 2px); color: red; }\na[href] { color: red; margin: 0; }\n",
+  "point": 46,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "style.css",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "style.css": ".box { width: calc(1px + 2px); color: red; }\na[href] { color: red; margin: 0; }\n"
+  },
+  "minibuffer": null
+}

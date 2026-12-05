@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+  <style>
+    .a { margin: 4px; }
+  </style>
+  <script>
+    const x = 1;
+  </script>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+-UU-:--- F1  app.html       All L7     (HTML+JS) -------------------------------
+
+--- cursor 4 6
+--- attrs
+0 2-8 fg=14
+1 1-4 fg=117
+2 3-7 fg=117
+3 4-5 fg=117
+3 9-14 fg=14
+4 4-8 fg=117
+5 3-8 fg=117
+6 4-8 fg=14
+6 10-10 fg=222
+7 4-9 fg=117
+8 2-5 fg=117
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236

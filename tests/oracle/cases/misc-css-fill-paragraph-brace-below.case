@@ -1,0 +1,9 @@
+# In css-ts-mode, fill-paragraph before a block that opens on a later line fills as text, and before one on its line lays the block out
+--- mode css-ts-mode
+--- file style.css
+.a<point>
+{ color: red; margin: 0; }
+
+.b { top: 0; left: 0; }
+--- keys
+M-x fill-paragraph RET M-> C-p C-a M-x fill-paragraph RET

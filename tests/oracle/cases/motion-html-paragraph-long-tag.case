@@ -1,0 +1,13 @@
+# In html-ts-mode, a tag of several lines separates paragraphs at its first line, and its other lines are text
+--- mode html-ts-mode
+--- file page.html
+<point>first words here
+<div
+  class="a"
+  id="b">
+more text here
+and here
+</div>
+last words
+--- keys
+M-} M-} x M-{ M-{ y

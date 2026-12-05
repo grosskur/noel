@@ -1,0 +1,19 @@
+{
+  "buffer": "page.html",
+  "text": "<p>你好。x世界。y Done here.</p>\n",
+  "point": 12,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "page.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "page.html": "<p>你好。世界。 Done here.</p>\n"
+  },
+  "minibuffer": null
+}

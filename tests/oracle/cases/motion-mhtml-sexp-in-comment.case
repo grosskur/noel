@@ -1,0 +1,11 @@
+# In mhtml-ts-mode, C-M-f inside a JS // comment opener steps over the comment word
+--- mode mhtml-ts-mode
+--- file app.html
+<html>
+  <script>
+    /<point>/ js
+    const x = 1;
+  </script>
+</html>
+--- keys
+C-M-f

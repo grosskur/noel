@@ -1,0 +1,7 @@
+# In css-ts-mode, C-c C-f after a long line of wide characters finds no color
+--- mode css-ts-mode
+--- file style.css
+/* 日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語 */<point>
+.a { color: red; }
+--- keys
+C-c C-f

@@ -1,0 +1,6 @@
+# In css-ts-mode, C-c C-f converts the color that the word before point names, here past its semicolon
+--- mode css-ts-mode
+--- file style.css
+.a { color: red; <point>}
+--- keys
+C-c C-f

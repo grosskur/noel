@@ -1,0 +1,7 @@
+/* First sentence.  Second sentence.
+
+   New paragraph here. */
+.box {
+    content: "Hello world.  Next sentence.";
+    color: blue;
+}

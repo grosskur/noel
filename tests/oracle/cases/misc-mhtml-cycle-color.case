@@ -1,0 +1,9 @@
+# In mhtml-ts-mode, C-c C-f converts a color in a style element, and one in an attribute
+--- mode mhtml-ts-mode
+--- file app.html
+<p style="color: red<point>">x</p>
+<style>
+  .a { color: #0000ff; }
+</style>
+--- keys
+C-c C-f C-n C-n C-e C-b C-b C-c C-f

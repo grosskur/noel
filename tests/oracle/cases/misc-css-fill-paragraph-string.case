@@ -1,0 +1,10 @@
+# In css-ts-mode, fill-paragraph in a string fills the lines around as text
+--- mode css-ts-mode
+--- file style.css
+.a {
+  content: "x<point>";
+  color: red; margin: 0; }
+
+.b { top: 0; }
+--- keys
+M-x fill-paragraph RET

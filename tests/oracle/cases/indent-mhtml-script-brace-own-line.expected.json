@@ -1,0 +1,19 @@
+{
+  "buffer": "app.html",
+  "text": "<html>\n  <script>\n    function add(a, b)\n    {\n        if (a)\n\t{\n            return a + b;\n        }\n    }\n  </script>\n</html>\n",
+  "point": 65,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "app.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "app.html": "<html>\n  <script>\n    function add(a, b) {\n        if (a)\n{\n            return a + b;\n        }\n    }\n  </script>\n</html>\n"
+  },
+  "minibuffer": null
+}

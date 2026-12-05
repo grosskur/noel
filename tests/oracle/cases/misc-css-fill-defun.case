@@ -1,0 +1,11 @@
+# In css-ts-mode, M-q reindents a rule_set and fills a multi-line comment
+--- mode css-ts-mode
+--- set fill-column 40
+--- file style.css
+/* This is a long CSS block comment that should be wrapped across multiple lines. */
+.card {
+<point>color: red;
+margin: 0;
+}
+--- keys
+M-q M-< C-f C-f C-f M-q
