@@ -295,6 +295,11 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
         let query_gen = noel_syntax::query_generation();
         let lang = st.lang();
         let hide_markup = ed.buf(b).hide_markup;
+        let fontify_colors = match lang {
+            noel_syntax::Lang::Css => ed.get_in::<s::CssFontifyColors>(b),
+            noel_syntax::Lang::Mhtml => ed.get_in::<s::MhtmlTsModeCssFontifyColors>(b),
+            _ => false,
+        };
         let treesit = ed.buf(b).mode.treesit();
         let dark = ed.faces.dark;
         let face_overrides = ed.faces.overrides.len();
@@ -305,6 +310,7 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
                 && c.query_gen == query_gen
                 && c.lang == lang
                 && c.hide_markup == hide_markup
+                && c.fontify_colors == fontify_colors
                 && c.treesit == treesit
                 && c.dark == dark
                 && c.face_overrides == face_overrides
@@ -317,7 +323,7 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
             } else {
                 noel_syntax::highlight(st, text, visible.clone())
             };
-            let spans: Vec<(std::ops::Range<usize>, Face)> = raw
+            let mut spans: Vec<(std::ops::Range<usize>, Face)> = raw
                 .into_iter()
                 .map(|sp| {
                     // A line comment's face covers its newline, as the
@@ -331,8 +337,6 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
                     {
                         r.end += 1;
                     }
-                    // The faces under the first show where it has no
-                    // attributes.
                     let face = sp
                         .under
                         .iter()
@@ -342,6 +346,22 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
                     (r, face)
                 })
                 .collect();
+            // A CSS color is shown on itself, in place of its face, as
+            // css-mode puts a face of the two colors over font-lock's.
+            if fontify_colors {
+                let swatches = noel_syntax::color_swatches(st, text, visible.clone())
+                    .into_iter()
+                    .map(|sw| {
+                        let face = Face {
+                            bg: Some(sw.bg),
+                            fg: Some(sw.fg),
+                            ..Face::default()
+                        };
+                        (sw.range, face)
+                    })
+                    .collect();
+                spans = noel_syntax::overlay(spans, swatches);
+            }
             ed.win_mut(w).highlight_cache = Some(crate::window::HighlightCache {
                 buffer: b,
                 text_tick,
@@ -349,6 +369,7 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
                 query_gen,
                 lang,
                 hide_markup,
+                fontify_colors,
                 treesit,
                 dark,
                 face_overrides,

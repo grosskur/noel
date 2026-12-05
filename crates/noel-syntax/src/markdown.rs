@@ -24,7 +24,7 @@ use std::sync::OnceLock;
 use streaming_iterator::StreamingIterator;
 use tree_sitter::{Node, Parser, Query, QueryCursor, Tree};
 
-use crate::highlight::Span;
+use crate::highlight::{Span, overlay};
 use crate::parse::SyntaxState;
 use crate::queries::{highlight_query, markdown_inline_query};
 use crate::ranked;
@@ -207,12 +207,37 @@ fn highlight_shown(state: &SyntaxState, text: &Text, range: Range<usize>) -> Vec
     ranked::collect(&block, tree, text, &range, &mut apps);
     let inline = markdown_inline_query();
     let mut parser = Parser::new();
+    let mut html_parser = Parser::new();
+    let html_ready = html_parser
+        .set_language(&crate::Lang::Html.grammar())
+        .is_ok();
+    let mut html_spans = Vec::new();
     if parser.set_language(&inline_language()).is_ok() {
         for node in inline_nodes(tree, &range) {
             if let Some(t) = ranked::parse_node(&mut parser, text, node) {
                 ranked::collect(&inline, &t, text, &range, &mut apps);
+                if html_ready {
+                    collect_html_nodes(
+                        &t,
+                        "html_tag",
+                        &range,
+                        &mut html_parser,
+                        text,
+                        &mut html_spans,
+                    );
+                }
             }
         }
+    }
+    if html_ready {
+        collect_html_nodes(
+            tree,
+            "html_block",
+            &range,
+            &mut html_parser,
+            text,
+            &mut html_spans,
+        );
     }
     let spans = ranked::spans(apps, &range, true);
     let mut code = Vec::new();
@@ -227,7 +252,44 @@ fn highlight_shown(state: &SyntaxState, text: &Text, range: Range<usize>) -> Vec
             code.extend(overlay(spans, fence_overrides(lang, &t, text, &r)));
         }
     }
-    overlay(spans, code)
+    let spans = overlay(spans, code);
+    html_spans.sort_by_key(|s| s.range.start);
+    overlay(spans, html_spans)
+}
+
+/// Parses each `kind` node (`html_block` or `html_tag`) overlapping `range`
+/// with the HTML grammar and appends its spans, matching markdown-ts-mode's
+/// embedded HTML fontification.
+fn collect_html_nodes(
+    tree: &Tree,
+    kind: &str,
+    range: &Range<usize>,
+    parser: &mut Parser,
+    text: &Text,
+    out: &mut Vec<Span>,
+) {
+    let mut stack = vec![tree.root_node()];
+    while let Some(n) = stack.pop() {
+        let r = n.byte_range();
+        if r.end <= range.start || r.start >= range.end {
+            continue;
+        }
+        if n.kind() == kind {
+            if let Some(t) = ranked::parse_node(parser, text, n) {
+                let sub = r.start.max(range.start)..r.end.min(range.end);
+                out.extend(crate::highlight::highlight_tree(
+                    crate::Lang::Html,
+                    &t,
+                    text,
+                    sub,
+                ));
+            }
+            continue;
+        }
+        let mut c = n.walk();
+        let children: Vec<Node> = n.children(&mut c).collect();
+        stack.extend(children.into_iter().rev());
+    }
 }
 
 /// The leaf at `pos`, as Emacs's `treesit-node-at` finds it: down through
@@ -629,10 +691,12 @@ pub fn fence_lang(tag: &str) -> Option<crate::Lang> {
         "cmake" => Cmake,
         "cpp" | "c++" => Cpp,
         "csharp" | "c#" => CSharp,
+        "css" => Css,
         "dockerfile" => Dockerfile,
         "go" | "golang" => Go,
         "gomod" | "go-mod" => GoMod,
         "gowork" | "go-work" => GoWork,
+        "html" => Html,
         "java" => Java,
         "javascript" | "js" => JavaScript,
         "json" => Json,
@@ -752,41 +816,6 @@ fn code_blocks<'t>(
     out
 }
 
-/// `base`'s spans with `top`'s over them: where a span of `top` is, its
-/// face replaces `base`'s. Both are sorted and don't overlap.
-fn overlay(base: Vec<Span>, top: Vec<Span>) -> Vec<Span> {
-    if top.is_empty() {
-        return base;
-    }
-    let mut out = Vec::with_capacity(base.len() + top.len());
-    let mut ti = 0;
-    for b in base {
-        let mut start = b.range.start;
-        while start < b.range.end {
-            while ti < top.len() && top[ti].range.end <= start {
-                ti += 1;
-            }
-            let Some(t) = top.get(ti).filter(|t| t.range.start < b.range.end) else {
-                out.push(Span {
-                    range: start..b.range.end,
-                    ..b.clone()
-                });
-                break;
-            };
-            if t.range.start > start {
-                out.push(Span {
-                    range: start..t.range.start,
-                    ..b.clone()
-                });
-            }
-            start = t.range.end.max(start);
-        }
-    }
-    out.extend(top);
-    out.sort_by_key(|s| s.range.start);
-    out
-}
-
 /// The `inline` nodes of the block tree that `range` overlaps.
 fn inline_nodes<'t>(tree: &'t Tree, range: &Range<usize>) -> Vec<Node<'t>> {
     let mut out = Vec::new();
@@ -844,6 +873,8 @@ mod tests {
         assert_eq!(fence_lang("lua"), Some(Lang::Lua));
         assert_eq!(fence_lang("C#"), Some(Lang::CSharp));
         assert_eq!(fence_lang("csharp"), Some(Lang::CSharp));
+        assert_eq!(fence_lang("css"), Some(Lang::Css));
+        assert_eq!(fence_lang("HTML"), Some(Lang::Html));
         assert_eq!(fence_lang("cs"), None);
         assert_eq!(fence_lang("gowork"), Some(Lang::GoWork));
         // Emacs fontifies these with a mode's own rules, or not at all.

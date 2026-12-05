@@ -43,6 +43,13 @@ pub struct Things {
     pub text: Option<Pred>,
 }
 
+/// Result of [`Structure::ts_paren_match`].
+pub(super) enum TsParen {
+    Match(ParenMatch),
+    Suppress,
+    Fallback,
+}
+
 /// Whether a node is of a kind.
 pub type Pred = fn(Node) -> bool;
 
@@ -734,6 +741,68 @@ fn zig_defun(n: Node) -> bool {
     }
 }
 
+/// CSS, as `css-ts-mode` moves over it: blocks, arguments and queries
+/// are lists (`treesit-forward-sexp-list` takes over because `list` is
+/// defined); rulesets and keyframe blocks are defuns; statements and
+/// declarations are sentences; comments and strings are text.
+const CSS: Things = Things {
+    list: |n| {
+        kind_in(
+            n,
+            &[
+                "keyframe_block_list",
+                "block",
+                "pseudo_class_arguments",
+                "pseudo_class_with_selector_arguments",
+                "pseudo_class_nth_child_arguments",
+                "pseudo_element_arguments",
+                "feature_query",
+                "parenthesized_query",
+                "selector_query",
+                "parenthesized_value",
+                "grid_value",
+                "arguments",
+            ],
+        )
+    },
+    sexp_default: never,
+    sexp_lists: true,
+    defun_semicolon: false,
+    defuns_only: false,
+    sexp: None,
+    defun: |n| kind_in(n, &["rule_set", "keyframe_block"]),
+    sentence: Some(|n| {
+        kind_in(
+            n,
+            &[
+                "import_statement",
+                "charset_statement",
+                "namespace_statement",
+                "postcss_statement",
+                "at_rule",
+                "declaration",
+            ],
+        )
+    }),
+    text: Some(|n| kind_in(n, &["comment", "string_value"])),
+};
+
+/// HTML, as `html-ts-mode` (and the HTML regions of `mhtml-ts-mode`) move
+/// over it: doctypes, elements (`element`, `script_element`,
+/// `style_element`) and comments are lists; elements are defuns; tag
+/// names and attributes are sentences; comments and text are text.
+const HTML: Things = Things {
+    list: |n| kind_has(n, &["doctype", "element", "comment"]),
+    sexp_default: never,
+    sexp_lists: true,
+    defun_semicolon: false,
+    defuns_only: false,
+    sexp: None,
+    defun: |n| n.kind().contains("element"),
+    sentence: Some(|n| kind_in(n, &["tag_name", "attribute"])),
+    text: Some(|n| kind_in(n, &["comment", "text"])),
+};
+
 /// Zig has no mode in Emacs to follow: its lists are what brackets
 /// enclose, as in rust-ts-mode and go-ts-mode.
 const ZIG: Things = Things {
@@ -779,6 +848,8 @@ pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
         Lang::Cmake => Some(&CMAKE),
         Lang::Lua => Some(&LUA),
         Lang::CSharp => Some(&CSHARP),
+        Lang::Css => Some(&CSS),
+        Lang::Html | Lang::Mhtml => Some(&HTML),
         _ => None,
     }
 }
@@ -969,6 +1040,47 @@ impl<'a> Structure<'a> {
         Some((things(self.lang)?, self.tree?.root_node()))
     }
 
+    /// All `(Things, root, Lang)` covering `pos + offset`, from most
+    /// specific (embedded CSS/JS in `mhtml-ts-mode`) to least specific
+    /// (host HTML). Passing `offset = -1` probes the byte just before
+    /// `pos`, matching Emacs's `treesit--parser-overlay-offset = -1`.
+    fn parsers_at(&self, pos: usize, offset: isize) -> Vec<(&'static Things, Node<'a>, Lang)> {
+        if !self.treesit {
+            return Vec::new();
+        }
+        let (Some(lang), Some(tree)) = (self.lang, self.tree) else {
+            return Vec::new();
+        };
+        let mut out = Vec::with_capacity(2);
+        if lang == Lang::Mhtml
+            && let Some(m) = self.mhtml
+            && let Some(probe) = if offset < 0 {
+                pos.checked_sub(offset.unsigned_abs())
+            } else {
+                Some(pos.saturating_add(offset as usize))
+            }
+        {
+            let contains = |r: &Range<usize>| r.start <= probe && probe < r.end;
+            if m.css_ranges.iter().any(contains)
+                && let Some(css) = &m.css
+            {
+                out.push((&CSS, css.root_node(), Lang::Css));
+            } else if m.js_ranges.iter().any(contains)
+                && let Some(js) = &m.js
+            {
+                out.push((&JAVASCRIPT, js.root_node(), Lang::JavaScript));
+            }
+        }
+        if let Some(t) = things(Some(lang)) {
+            out.push((t, tree.root_node(), lang));
+        }
+        out
+    }
+
+    fn lang_at(&self, pos: usize, offset: isize) -> Option<Lang> {
+        self.parsers_at(pos, offset).first().map(|&(_, _, l)| l)
+    }
+
     /// The kinds, for sexp, list and paren motion: none in a mode that
     /// names only defuns.
     fn list_things(&self) -> Option<(&'static Things, Node<'a>)> {
@@ -1101,20 +1213,34 @@ impl<'a> Structure<'a> {
         default: Option<usize>,
         sexp: bool,
     ) -> Result<usize, ScanError> {
-        let (pred, what) = t.motion();
-        let parent = self.thing_at(root, pos, pred, true);
-        let sibling = if forward {
-            self.thing_next(root, pos, pred)
-        } else {
-            self.thing_prev(root, pos, pred)
-        };
-        if let Some(d) = default {
-            let leaf = if forward {
-                node_at(root, pos)
+        let parsers = self.parsers_at(pos, if forward { 0 } else { -1 });
+        let (_, what) = t.motion();
+        let parent = parsers
+            .iter()
+            .find_map(|&(pt, proot, _)| self.thing_at(proot, pos, pt.motion().0, true));
+        let mut sibling = parsers.iter().find_map(|&(pt, proot, _)| {
+            let pred = pt.motion().0;
+            if forward {
+                self.thing_next(proot, pos, pred)
             } else {
-                node_at(root, pos.saturating_sub(1))
+                self.thing_prev(proot, pos, pred)
+            }
+        });
+        if let (Some(p), Some(s)) = (parent, sibling)
+            && !(p.start_byte() <= s.start_byte() && s.end_byte() <= p.end_byte())
+        {
+            sibling = None;
+        }
+        if let Some(d) = default {
+            let (lt, lroot) = parsers
+                .first()
+                .map_or((t, root), |&(pt, proot, _)| (pt, proot));
+            let leaf = if forward {
+                node_at(lroot, pos)
+            } else {
+                node_at(lroot, pos.saturating_sub(1))
             };
-            if sexp && (t.sexp_default)(leaf) {
+            if sexp && (lt.sexp_default)(leaf) {
                 return Ok(d);
             }
             let before_sibling = sibling.is_none_or(|s| {
@@ -1227,8 +1353,7 @@ impl<'a> Structure<'a> {
     /// `up-list` in a tree-sitter mode: where the character scan goes, if
     /// that stays in the list around, else to that list's edge.
     pub(super) fn ts_up_list(&self, pos: usize, n: i64) -> Option<Result<usize, ScanError>> {
-        let (t, root) = self.list_things()?;
-        let (pred, _) = t.motion();
+        let (t, _) = self.list_things()?;
         let inc = n.signum();
         let mut p = pos;
         for _ in 0..n.unsigned_abs() {
@@ -1236,16 +1361,23 @@ impl<'a> Structure<'a> {
             let default = if t.sexp.is_some() {
                 None
             } else {
-                self.up_list_default(p, inc).ok()
+                self.up_list_default(p, inc).ok().filter(|&d| {
+                    self.lang != Some(Lang::Mhtml) || self.lang_at(d, -1) == self.lang_at(p, -1)
+                })
             };
-            let mut parent = self.thing_at(root, p, pred, false);
-            if inc < 0 {
-                // The first list around that doesn't start here too.
-                if let Some(q) = parent.filter(|q| q.start_byte() == p) {
-                    parent =
-                        crate::up::ancestors(root, q).find(|x| pred(*x) && x.start_byte() != p);
+            let parsers = self.parsers_at(p, -1);
+            let parent = parsers.iter().find_map(|&(pt, proot, _)| {
+                let pred = pt.motion().0;
+                let mut cand = self.thing_at(proot, p, pred, false)?;
+                if inc < 0 && cand.start_byte() == p {
+                    cand = crate::up::ancestors(proot, cand)
+                        .find(|x| pred(*x) && x.start_byte() != p)?;
+                } else if inc > 0 && cand.end_byte() == p {
+                    cand = crate::up::ancestors(proot, cand)
+                        .find(|x| pred(*x) && x.end_byte() != p)?;
                 }
-            }
+                Some(cand)
+            });
             let within = |d: usize| {
                 parent.is_none_or(|q| {
                     if inc > 0 {
@@ -1272,31 +1404,42 @@ impl<'a> Structure<'a> {
     /// prose, or the leaf at `pos`, as `treesit-node-at` finds it, is
     /// text (a comment, a heredoc), whose sentences are prose too.
     pub fn forward_sentence(&self, pos: usize, n: i64) -> Option<usize> {
-        let (t, root) = self.things()?;
-        let pred = t.sentence?;
-        if let Some(text) = t.text
-            && text(cursor_at(root, pos))
+        let parsers = self.parsers_at(pos, 0);
+        let &(t0, root0, _) = parsers.first()?;
+        t0.sentence?;
+        if let Some(text) = t0.text
+            && text(cursor_at(root0, pos))
         {
             return None;
         }
-        let mut p = pos;
         let forward = n > 0;
-        for _ in 0..n.unsigned_abs() {
-            match self.thing_step(pred, root, p, forward, forward, false) {
-                Some(q) => p = q,
-                None if forward => return Some(self.text.len()),
-                None => return Some(0),
+        let mut p = pos;
+        for (pt, proot, _) in parsers {
+            let Some(pred) = pt.sentence else {
+                continue;
+            };
+            let mut ok = true;
+            for _ in 0..n.unsigned_abs() {
+                match self.thing_step(pred, proot, p, forward, forward, false) {
+                    Some(q) => p = q,
+                    None => {
+                        ok = false;
+                        break;
+                    }
+                }
+            }
+            if ok {
+                return Some(p);
             }
         }
-        Some(p)
+        Some(if forward { self.text.len() } else { 0 })
     }
 
     /// `down-list` in a tree-sitter mode: where the character scan goes,
     /// unless that passes the first bracket of the next list.
     pub(super) fn ts_down_list(&self, pos: usize, n: i64) -> Option<Result<usize, ScanError>> {
-        let (t, root) = self.list_things()?;
-        // Into lists, even where the other motions go by sexps.
-        let (pred, what) = (t.list, "No more list to move across");
+        let (t, _) = self.list_things()?;
+        let what = "No more list to move across";
         let forward = n > 0;
         let mut p = pos;
         for _ in 0..n.unsigned_abs() {
@@ -1305,10 +1448,13 @@ impl<'a> Structure<'a> {
             } else {
                 self.down_list_default(p, n.signum())
             };
+            let parsers = self.parsers_at(p, if forward { 0 } else { -1 });
             // The list next to point as treesit's own search finds it,
             // which from inside a list's keyword (`wh|ile`) is one
             // outside that list.
-            let sibling = sibling_thing(root, p, pred, !forward);
+            let sibling = parsers
+                .iter()
+                .find_map(|&(pt, proot, _)| sibling_thing(proot, p, pt.list, !forward));
             let child = sibling.and_then(|s| {
                 if forward {
                     s.child(0)
@@ -1329,7 +1475,10 @@ impl<'a> Structure<'a> {
                 (Some(d), _) if before_child(d) => d,
                 (_, Some(c)) if forward => c.end_byte(),
                 (_, Some(c)) => c.start_byte(),
-                _ => match self.thing_at(root, p, pred, true) {
+                _ => match parsers
+                    .iter()
+                    .find_map(|&(pt, proot, _)| self.thing_at(proot, p, pt.list, true))
+                {
                     Some(q) => match self.no_more(what, q, forward) {
                         Some(e) => return Some(Err(e)),
                         None => p,
@@ -1343,38 +1492,64 @@ impl<'a> Structure<'a> {
 
     /// `show-paren-mode` in a tree-sitter mode: point at the start of a
     /// list or at its end, from the leaf at point or else the one before.
-    /// `None` when neither, and the character scan is to say.
-    pub(super) fn ts_paren_match(&self, pos: usize) -> Option<Option<ParenMatch>> {
-        let (t, root) = self.list_things()?;
-        let categorize = |leaf: Node| -> Option<ParenMatch> {
-            let list =
-                crate::up::ancestors(root, leaf).find(|x| (t.list)(*x) && x.child_count() > 1)?;
-            let (first, last) = (list.child(0)?, list.child(list.child_count() - 1)?);
-            // Its ends are tokens, as brackets are, not the key and value
-            // of a YAML pair.
-            if self.lang == Some(Lang::Yaml) && (first.is_named() || last.is_named()) {
-                return None;
-            }
-            let (first, last) = (first.byte_range(), last.byte_range());
-            let (here, there) = if pos == first.start {
-                (first, last)
-            } else if pos == last.end {
-                (last, first)
-            } else {
-                return None;
-            };
-            Some(ParenMatch {
-                here,
-                there: Some(there),
-                mismatch: false,
-            })
+    /// `TsParen::Fallback` when neither, and the character scan is to say;
+    /// `TsParen::Suppress` when `html-ts-mode--show-paren-data` drops an
+    /// unbalanced HTML tag match.
+    pub(super) fn ts_paren_match(&self, pos: usize) -> TsParen {
+        let Some((_, _)) = self.list_things() else {
+            return TsParen::Fallback;
         };
-        let m = categorize(node_at(root, pos)).or_else(|| {
-            (pos > 0)
-                .then(|| categorize(node_at(root, pos - 1)))
-                .flatten()
-        });
-        Some(m)
+        let check = |offset: isize, probe: usize| -> Option<TsParen> {
+            for (t, root, plang) in self.parsers_at(pos, offset) {
+                let leaf = node_at(root, probe);
+                let Some(list) =
+                    crate::up::ancestors(root, leaf).find(|x| (t.list)(*x) && x.child_count() > 1)
+                else {
+                    continue;
+                };
+                let (Some(first), Some(last)) = (list.child(0), list.child(list.child_count() - 1))
+                else {
+                    continue;
+                };
+                // Its ends are tokens, as brackets are, not the key and value
+                // of a YAML pair.
+                if plang == Lang::Yaml && (first.is_named() || last.is_named()) {
+                    continue;
+                }
+                let (first, last) = (first.byte_range(), last.byte_range());
+                let (here, there) = if pos == first.start {
+                    (first, last)
+                } else if pos == last.end {
+                    (last, first)
+                } else {
+                    continue;
+                };
+                // `html-ts-mode--show-paren-data`: drop unbalanced tags whose
+                // opening `<` does not pair with a closing `</`.
+                if self.lang == Some(Lang::Html) {
+                    let pos1 = here.start.min(there.start);
+                    let pos2 = here.start.max(there.start);
+                    if node_at(root, pos1).kind() == "<" && node_at(root, pos2).kind() != "</" {
+                        return Some(TsParen::Suppress);
+                    }
+                }
+                return Some(TsParen::Match(ParenMatch {
+                    here,
+                    there: Some(there),
+                    mismatch: false,
+                }));
+            }
+            None
+        };
+        if let Some(res) = check(0, pos) {
+            return res;
+        }
+        if pos > 0
+            && let Some(res) = check(-1, pos - 1)
+        {
+            return res;
+        }
+        TsParen::Fallback
     }
 
     /// For `blink-matching-paren` in a tree-sitter mode: the text up to
@@ -1396,8 +1571,10 @@ impl<'a> Structure<'a> {
     /// `M-q` reindents (`treesit-defun-at-point`); `None` outside one.
     /// `None` too in other modes.
     pub fn defun_at(&self, pos: usize) -> Option<Range<usize>> {
-        let (t, root) = self.things()?;
-        Some(self.thing_at(root, pos, t.defun, false)?.byte_range())
+        self.parsers_at(pos, 0)
+            .into_iter()
+            .find_map(|(t, root, _)| self.thing_at(root, pos, t.defun, false))
+            .map(|n| n.byte_range())
     }
 
     /// What `C-M-t` transposes in a tree-sitter mode, as
@@ -1409,12 +1586,14 @@ impl<'a> Structure<'a> {
     /// position comes to ([`sibling_thing`]), which from inside a name or
     /// a comment are the ones around it, however far up the tree.
     pub fn transpose_sexp_ends(&self, pos: usize, n: i64) -> Option<(usize, usize)> {
-        let (_, root) = self.things()?;
         let named: fn(Node) -> bool = |n| n.is_named();
         let mut p = pos;
         let mut first = None;
         for _ in 0..n.unsigned_abs().max(1) {
-            let sibling = sibling_thing(root, p, named, n < 0)?;
+            let sibling = self
+                .parsers_at(p, if n < 0 { -1 } else { 0 })
+                .into_iter()
+                .find_map(|(_, root, _)| sibling_thing(root, p, named, n < 0))?;
             let (near, far) = if n > 0 {
                 (sibling.start_byte(), sibling.end_byte())
             } else {
@@ -1432,6 +1611,9 @@ impl<'a> Structure<'a> {
     /// typed before the brackets after it are can match the opening one
     /// of a list that doesn't end yet.
     pub fn blink_open(&self, pos: usize) -> Option<ParenMatch> {
+        if self.lang == Some(Lang::Mhtml) {
+            return self.matching_open(pos);
+        }
         match self.ts_prefix(pos) {
             Some((text, tree)) => Structure::new(&text, Some(&tree), self.lang).matching_open(pos),
             None => self.matching_open(pos),
@@ -1475,12 +1657,24 @@ impl<'a> Structure<'a> {
     }
 
     fn navigate_defuns(&self, pos: usize, n: i64, end_side: bool) -> Option<usize> {
-        let (t, root) = self.things()?;
+        self.things()?;
         let mut p = pos;
-        for _ in 0..n.unsigned_abs() {
-            p = self.thing_step(t.defun, root, p, n > 0, end_side, false)?;
+        for (t, root, _) in self.parsers_at(pos, 0) {
+            let mut ok = true;
+            for _ in 0..n.unsigned_abs() {
+                match self.thing_step(t.defun, root, p, n > 0, end_side, false) {
+                    Some(q) => p = q,
+                    None => {
+                        ok = false;
+                        break;
+                    }
+                }
+            }
+            if ok {
+                return Some(p);
+            }
         }
-        Some(p)
+        None
     }
 
     /// After a defun motion, Emacs's `treesit-default-defun-skipper`: to

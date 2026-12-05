@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Queue Monitor</title>
+    <!-- Primary stylesheet for status cards -->
+    <style>
+      :root {
+          --ok: #22c55e;
+      }
+
+      /* Card appearance */
+      body {
+          color: darkslategray;
+          background: #f8fafc;
+          margin: 0;
+          padding: 16px;
+      }
+
+      .badge[data-status="ok"] {
+          background-color: rgb(34, 197, 94);
+          color: white;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="app" data-role="dashboard">
+      <h1>Queue Monitor</h1>
+      <p class="lead">Live worker metrics and retry counts.</p>
+      <img src="status.svg" alt="Status" />
+    </main>
+    <script>
+      /**
+       * Formats a retry count for display.
+       * @param {number} count Number of retries so far.
+       * @param {string} [label] Optional unit label.
+       * @returns {string} Human-readable summary.
+       */
+      function formatRetries(count, label = "retries") {
+          // Zero means the job succeeded on its first try.
+          if (count === 0) {
+              return "clean";
+          }
+          return `${count} ${label}`;
+      }
+
+      /** @type {number[]} */
+      const limits = [1, 2, 4, 8];
+
+      class Monitor {
+          constructor(el) {
+              this.el = el;
+              this.pattern = /^job-\d+$/i;
+          }
+
+          render(n) {
+              this.el.textContent = formatRetries(n);
+          }
+      }
+
+      const app = document.getElementById("app");
+      if (app) {
+          new Monitor(app).render(limits.length);
+      }
+    </script>
+  </body>
+</html>

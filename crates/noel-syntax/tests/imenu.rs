@@ -38,7 +38,8 @@ fn noel_lines(path: &Path) -> Vec<String> {
         st.update(&text, Duration::from_secs(10));
     }
     let tree = state.as_ref().and_then(|st| st.tree_for(&text));
-    match imenu::index(lang, &text, tree) {
+    let mhtml = state.as_ref().and_then(|st| st.mhtml_trees_for(&text));
+    match imenu::index(lang, &text, tree, mhtml) {
         Index::Unavailable => vec!["unavailable".to_string()],
         Index::Entries(e) if e.is_empty() => vec!["no items".to_string()],
         Index::Entries(e) => {

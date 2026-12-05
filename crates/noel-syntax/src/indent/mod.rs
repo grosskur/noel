@@ -27,15 +27,18 @@ mod c_common;
 mod cmake;
 mod cpp;
 mod csharp;
+mod css;
 mod cycle;
 mod generic;
 mod go;
+mod html;
 mod java;
 mod js;
 mod json;
 mod just;
 mod lua;
 mod make;
+mod mhtml;
 mod query;
 mod rules;
 mod rust;
@@ -44,7 +47,7 @@ mod zig;
 use noel_text::Text;
 use tree_sitter::{Node, Tree};
 
-use crate::{IndentStrategy, Lang};
+use crate::{IndentStrategy, Lang, MhtmlTrees};
 
 /// What `indent_line` needs besides the text and tree.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -58,6 +61,46 @@ pub struct IndentOptions {
     /// `lua-ts-indent-continuation-lines`, for Lua: whether a line that
     /// continues an expression is a level in.
     pub continuation_lines: bool,
+    /// `mhtml-ts-mode-tag-relative-indent`, for MHTML: how `<script>` and
+    /// `<style>` bodies indent relative to their opening tag.
+    pub tag_relative_indent: TagRelativeIndent,
+    /// `mhtml-ts-js-css-indent-offset`, for MHTML: extra indentation of
+    /// `<script>` and `<style>` bodies relative to the opening tag when
+    /// `tag_relative_indent` is [`TagRelativeIndent::True`].
+    pub mhtml_js_css_offset: usize,
+    /// For MHTML: JavaScript's `indent-offset`, for a `<script>`'s lines
+    /// (Emacs's `js-indent-level`).
+    pub js_offset: usize,
+    /// For MHTML: CSS's `indent-offset`, for a `<style>`'s lines (Emacs's
+    /// `css-indent-offset`).
+    pub css_offset: usize,
+}
+
+/// How `<script>` and `<style>` bodies indent relative to their tag in
+/// `mhtml-ts-mode` (`mhtml-ts-mode-tag-relative-indent`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum TagRelativeIndent {
+    /// Indented by `mhtml-ts-js-css-indent-offset` past the tag.
+    #[default]
+    True,
+    /// Aligned directly under the tag (0 extra columns).
+    Nil,
+    /// Started at column 0 regardless of the tag's column.
+    Ignore,
+}
+
+impl TagRelativeIndent {
+    /// The setting's values.
+    pub const NAMES: &'static [&'static str] = &["t", "nil", "ignore"];
+
+    pub fn from_name(name: &str) -> Option<TagRelativeIndent> {
+        Some(match name {
+            "t" => TagRelativeIndent::True,
+            "nil" => TagRelativeIndent::Nil,
+            "ignore" => TagRelativeIndent::Ignore,
+            _ => return None,
+        })
+    }
 }
 
 /// c-ts-mode's indentation styles (`c-ts-mode-indent-style`). They
@@ -96,6 +139,10 @@ impl IndentOptions {
             tab_width,
             style: CStyle::default(),
             continuation_lines: true,
+            tag_relative_indent: TagRelativeIndent::default(),
+            mhtml_js_css_offset: 2,
+            js_offset: Lang::JavaScript.info().indent_offset,
+            css_offset: Lang::Css.info().indent_offset,
         }
     }
 }
@@ -135,31 +182,51 @@ pub fn indent_line(
     line: usize,
     opts: &IndentOptions,
 ) -> Indentation {
-    indent_line_in_region(lang, tree, text, line, opts, &[])
+    indent_line_in_region(lang, tree, None, text, line, opts, Batch::Moved(&[]))
 }
 
 /// How many lines treesit's `indent-region` works out before it changes
 /// any of them.
 pub const REGION_BATCH: usize = 400;
 
+/// How far `indent-region` has got with the batch of [`REGION_BATCH`]
+/// lines that a line is in, in one of the two ways there are to go
+/// through a batch.
+#[derive(Clone, Copy, Debug)]
+pub enum Batch<'a> {
+    /// The lines reindented so far, each with the column it had: the
+    /// text and the tree have them where they are now.
+    Moved(&'a [(usize, usize)]),
+    /// The lines worked out so far, in order, each with the column it is
+    /// going to have: the text and the tree are as they were, and no
+    /// line is changed until the batch is worked out.
+    Planned(&'a [(usize, usize)]),
+}
+
 /// [`indent_line`] for a line `indent-region` has come to. Emacs's
 /// tree-sitter modes work out [`REGION_BATCH`] lines at a time and then
 /// indent them, so a rule that goes by another line's column sees the
-/// one it had before the batch. `moved` has the lines of the batch
-/// reindented so far, each with the column it had.
+/// one it had before the batch, where a rule that is a place and an
+/// offset from it has the place where the lines before have put it.
+/// `batch` has the lines of the batch done so far.
+///
+/// `mhtml` has the embedded trees of an `mhtml-ts-mode` buffer
+/// (`SyntaxState::mhtml_trees`). Without them a line in a `<script>` or a
+/// `<style>` has all of the buffer's embedded code parsed for it.
 pub fn indent_line_in_region(
     lang: Lang,
     tree: &Tree,
+    mhtml: Option<&MhtmlTrees>,
     text: &Text,
     line: usize,
     opts: &IndentOptions,
-    moved: &[(usize, usize)],
+    batch: Batch,
 ) -> Indentation {
     if line >= text.line_count() {
         return Indentation::Column(0);
     }
     let mut cx = Cx::new(lang, tree, text, line, *opts);
-    cx.moved = moved;
+    cx.batch = batch;
     match lang.info().indent {
         IndentStrategy::None => Indentation::Relative,
         IndentStrategy::Rules => match lang {
@@ -173,6 +240,9 @@ pub fn indent_line_in_region(
             Lang::Cmake => cmake::indent(&cx),
             Lang::Lua => lua::indent(&cx),
             Lang::CSharp => csharp::indent(&cx),
+            Lang::Css => css::indent(&cx),
+            Lang::Html => html::indent(&cx),
+            Lang::Mhtml => mhtml::indent(tree, &cx, mhtml),
             Lang::Query => query::indent(&cx),
             Lang::Zig => zig::indent(&cx),
             _ => generic::indent(&cx, generic::nesting_for(lang)),
@@ -265,13 +335,19 @@ pub(crate) struct Cx<'a> {
     /// blank.
     pub bol: usize,
     pub blank: bool,
-    /// The lines `indent-region` has reindented in its batch, each with
-    /// the column it had ([`indent_line_in_region`]).
-    pub moved: &'a [(usize, usize)],
+    /// What `indent-region` has done of the line's batch
+    /// ([`indent_line_in_region`]).
+    pub batch: Batch<'a>,
 }
 
 impl<'a> Cx<'a> {
-    fn new(lang: Lang, tree: &'a Tree, text: &'a Text, line: usize, opts: IndentOptions) -> Cx<'a> {
+    pub(crate) fn new(
+        lang: Lang,
+        tree: &'a Tree,
+        text: &'a Text,
+        line: usize,
+        opts: IndentOptions,
+    ) -> Cx<'a> {
         let start = text.line_start(line);
         let bol = skip_blanks(text, start);
         let blank = bol == text.line_end(line);
@@ -284,17 +360,50 @@ impl<'a> Cx<'a> {
             start,
             bol,
             blank,
-            moved: &[],
+            batch: Batch::Moved(&[]),
         }
     }
 
     /// The indentation `line` had when `indent-region` started its
     /// batch: its own, unless the batch has reindented it.
     pub fn indent_before(&self, line: usize) -> usize {
-        self.moved
-            .iter()
-            .find(|(l, _)| *l == line)
-            .map_or_else(|| self.line_indent(line), |&(_, col)| col)
+        match self.batch {
+            Batch::Moved(moved) => moved
+                .iter()
+                .find(|(l, _)| *l == line)
+                .map_or_else(|| self.line_indent(line), |&(_, col)| col),
+            Batch::Planned(_) => {
+                let start = self.text.line_start(line);
+                self.column_from(start, 0, skip_blanks(self.text, start))
+            }
+        }
+    }
+
+    /// The column a line of the batch is going to be indented to, if it
+    /// has been worked out and the text doesn't have it there yet.
+    fn planned(&self, line: usize) -> Option<usize> {
+        let Batch::Planned(planned) = self.batch else {
+            return None;
+        };
+        let i = planned.binary_search_by_key(&line, |&(l, _)| l).ok()?;
+        Some(planned[i].1)
+    }
+
+    /// The column of `pos`, counted from `from` on its line, which is at
+    /// column `col`.
+    fn column_from(&self, from: usize, mut col: usize, pos: usize) -> usize {
+        let tw = self.opts.tab_width.max(1);
+        for (p, c) in self.text.chars_from(from) {
+            if p >= pos {
+                break;
+            }
+            col = if c == '\t' {
+                (col / tw + 1) * tw
+            } else {
+                col + 1
+            };
+        }
+        col
     }
 
     /// The children of `node` that start before `pos`, in order. Of the
@@ -322,21 +431,22 @@ impl<'a> Cx<'a> {
         kids
     }
 
-    /// The display column of `pos`, with tabs expanded.
+    /// The display column of `pos`, with tabs expanded: where it is, or
+    /// on a line of the batch that has been worked out, where it will
+    /// be.
     pub fn column(&self, pos: usize) -> usize {
-        let tw = self.opts.tab_width.max(1);
-        let mut col = 0;
-        for (p, c) in self.text.chars_from(self.text.bol(pos)) {
-            if p >= pos {
-                break;
+        let bol = self.text.bol(pos);
+        if let Batch::Planned(planned) = self.batch
+            && !planned.is_empty()
+            && let Some(indent) = self.planned(self.text.line_of(bol))
+        {
+            let text = skip_blanks(self.text, bol);
+            if pos >= text {
+                return self.column_from(text, indent, pos);
             }
-            col = if c == '\t' {
-                (col / tw + 1) * tw
-            } else {
-                col + 1
-            };
+            return self.column_from(bol, 0, pos).min(indent);
         }
-        col
+        self.column_from(bol, 0, pos)
     }
 
     /// The indentation of the line containing `pos`.

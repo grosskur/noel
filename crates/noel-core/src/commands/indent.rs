@@ -45,6 +45,15 @@ fn indent_options(ed: &Editor, lang: noel_syntax::Lang) -> noel_syntax::IndentOp
     opts.style =
         noel_syntax::CStyle::from_name(&ed.get::<s::CTsModeIndentStyle>()).unwrap_or_default();
     opts.continuation_lines = ed.get::<s::LuaTsIndentContinuationLines>();
+    opts.tag_relative_indent =
+        noel_syntax::TagRelativeIndent::from_name(&ed.get::<s::MhtmlTsModeTagRelativeIndent>())
+            .unwrap_or_default();
+    opts.mhtml_js_css_offset = ed.get::<s::MhtmlTsJsCssIndentOffset>().max(0) as usize;
+    // A `<script>`'s and a `<style>`'s lines go by their languages'
+    // offsets, as Emacs's by `js-indent-level` and `css-indent-offset`.
+    let of = |l| ed.language_setting::<s::IndentOffset>(l).max(1) as usize;
+    opts.js_offset = of(noel_syntax::Lang::JavaScript);
+    opts.css_offset = of(noel_syntax::Lang::Css);
     opts
 }
 
@@ -96,10 +105,16 @@ fn lang_indentation_in_region(ed: &mut Editor, moved: &[(usize, usize)]) -> Opti
     let opts = indent_options(ed, lang);
     let pt = ed.point();
     let b = ed.cur();
-    let tree = b.syntax.as_ref()?.tree()?;
+    let st = b.syntax.as_ref()?;
     let line = b.text.line_of(pt);
     Some(noel_syntax::indent_line_in_region(
-        lang, tree, &b.text, line, &opts, moved,
+        lang,
+        st.tree()?,
+        st.mhtml_trees(),
+        &b.text,
+        line,
+        &opts,
+        noel_syntax::Batch::Moved(moved),
     ))
 }
 
@@ -483,18 +498,17 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
     // The lines treesit's indent-region has reindented in its batch,
     // each with the column it had.
     let mut moved: Vec<(usize, usize)> = Vec::new();
-    loop {
+    // In mhtml-ts-mode a batch's lines are all worked out before any of
+    // them is changed, which is how treesit's indent-region goes about
+    // it. A change in a `<script>` has the HTML grammar read the whole
+    // element again, and that for each line of a long one takes too long.
+    let planned = ed.cur().mode.lang() == Some(noel_syntax::Lang::Mhtml);
+    let mut plan: Vec<Option<Indentation>> = Vec::new();
+    // Whether indent-region passes over a line: an empty one, and one
+    // the mode's own leaves alone.
+    let passes_over = |ed: &Editor, line: usize| {
         let t = &ed.cur().text;
-        if line >= t.line_count() {
-            break;
-        }
         let bol = t.line_start(line);
-        if bol >= t.marker_pos(end) {
-            break;
-        }
-        if (line - first).is_multiple_of(noel_syntax::indent::REGION_BATCH) {
-            moved.clear();
-        }
         let skip = ed
             .cur()
             .mode
@@ -511,10 +525,36 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
             }
             p == t.eol(bol)
         };
-        if t.eol(bol) > bol && !skip && !blank {
+        t.eol(bol) == bol || skip || blank
+    };
+    loop {
+        let t = &ed.cur().text;
+        if line >= t.line_count() {
+            break;
+        }
+        let bol = t.line_start(line);
+        if bol >= t.marker_pos(end) {
+            break;
+        }
+        let in_batch = (line - first) % noel_syntax::indent::REGION_BATCH;
+        if in_batch == 0 {
+            moved.clear();
+            if planned {
+                let stop = t.marker_pos(end);
+                let batch = (line..t.line_count())
+                    .take(noel_syntax::indent::REGION_BATCH)
+                    .take_while(|&l| t.line_start(l) < stop)
+                    .count();
+                plan = plan_batch(ed, line..line + batch, &passes_over);
+            }
+        }
+        if !passes_over(ed, line) {
             ed.set_point(bol);
             let before = current_indentation(&ed.cur().text, bol, tw);
-            let ind = lang_indentation_in_region(ed, &moved);
+            let ind = match plan.get_mut(in_batch).and_then(Option::take) {
+                Some(ind) => Some(ind),
+                None => lang_indentation_in_region(ed, &moved),
+            };
             let r = match ind {
                 Some(Indentation::Cycle(cols)) if cols.contains(&before) => Ok(()),
                 ind => indent_line_as(ed, ind),
@@ -539,6 +579,51 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
         indent_region_message(ed);
     }
     result
+}
+
+/// The indentation of each of `lines`, a batch of `indent-region`'s,
+/// worked out from the text as it is, each line with those before it
+/// where they are going to be. `None` for a line that `passes_over` says
+/// is left alone, and nothing at all for a buffer without a syntax tree.
+fn plan_batch(
+    ed: &mut Editor,
+    lines: std::ops::Range<usize>,
+    passes_over: &dyn Fn(&Editor, usize) -> bool,
+) -> Vec<Option<Indentation>> {
+    let Some(lang) = ed.cur().mode.lang() else {
+        return Vec::new();
+    };
+    ed.update_syntax();
+    let opts = indent_options(ed, lang);
+    let tw = ed.get::<s::TabWidth>().max(1) as usize;
+    let b = ed.cur();
+    let Some((st, tree)) = b.syntax.as_ref().and_then(|st| Some((st, st.tree()?))) else {
+        return Vec::new();
+    };
+    let mut done: Vec<(usize, usize)> = Vec::new();
+    let mut plan = Vec::new();
+    for line in lines {
+        if passes_over(ed, line) {
+            plan.push(None);
+            continue;
+        }
+        let ind = noel_syntax::indent_line_in_region(
+            lang,
+            tree,
+            st.mhtml_trees(),
+            &b.text,
+            line,
+            &opts,
+            noel_syntax::Batch::Planned(&done),
+        );
+        if let Indentation::Column(c) = ind
+            && c != current_indentation(&b.text, b.text.line_start(line), tw)
+        {
+            done.push((line, c));
+        }
+        plan.push(Some(ind));
+    }
+    plan
 }
 
 fn region_lines(ed: &Editor) -> Result<(usize, usize), CmdError> {

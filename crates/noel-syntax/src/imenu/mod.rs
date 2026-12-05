@@ -15,7 +15,7 @@ mod treesit;
 use noel_text::Text;
 use tree_sitter::Tree;
 
-use crate::{Lang, Structure};
+use crate::{Lang, MhtmlTrees, Structure};
 
 /// An index entry: an item at a position, or a submenu.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -64,9 +64,14 @@ pub fn uses_tree(lang: Option<Lang>) -> bool {
 }
 
 /// The index of `text`, a buffer in `lang` (`None` for text), whose tree
-/// is `tree`.
-pub fn index(lang: Option<Lang>, text: &Text, tree: Option<&Tree>) -> Index {
-    let s = Structure::new(text, tree, lang);
+/// is `tree`, and whose embedded trees, in `mhtml-ts-mode`, are `mhtml`.
+pub fn index(
+    lang: Option<Lang>,
+    text: &Text,
+    tree: Option<&Tree>,
+    mhtml: Option<&MhtmlTrees>,
+) -> Index {
+    let s = Structure::new(text, tree, lang).with_mhtml(mhtml);
     let mut entries = match lang {
         Some(Lang::Go) => treesit::index(&s, treesit::GO),
         Some(Lang::Rust) => treesit::index(&s, treesit::RUST),
@@ -92,6 +97,9 @@ pub fn index(lang: Option<Lang>, text: &Text, tree: Option<&Tree>) -> Index {
         Some(Lang::Cmake) => treesit::index(&s, treesit::CMAKE),
         Some(Lang::Lua) => treesit::lua(&s),
         Some(Lang::CSharp) => treesit::index(&s, treesit::CSHARP),
+        Some(Lang::Css) => treesit::index(&s, treesit::CSS),
+        Some(Lang::Html) => treesit::index(&s, treesit::HTML),
+        Some(Lang::Mhtml) => treesit::mhtml(&s),
         _ => return Index::Unavailable,
     };
     truncate(&mut entries);

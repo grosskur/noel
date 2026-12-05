@@ -139,23 +139,24 @@ fn index(ed: &mut Editor) -> Result<Vec<Item>, CmdError> {
         }
     }
     let buf = ed.buf(b);
-    let tree = buf
+    let state = buf
         .syntax
         .as_ref()
-        .filter(|st| st.is_current())
-        .and_then(|st| st.tree_for(&buf.text));
+        .filter(|st| st.is_current() && st.tree_for(&buf.text).is_some());
     // A buffer without a tree for its size or long lines is parsed now.
     let fresh;
-    let tree = match (lang, tree) {
+    let state = match (lang, state) {
         (Some(l), None) if uses_tree && buf.syntax.is_none() && buf.text.len() <= PARSE_LIMIT => {
             let mut st = noel_syntax::SyntaxState::new(l);
             st.update(&buf.text, PARSE_TIME);
             fresh = st;
-            fresh.tree_for(&buf.text)
+            Some(&fresh)
         }
-        _ => tree,
+        _ => state,
     };
-    let found = noel_syntax::imenu::index(lang, &buf.text, tree);
+    let tree = state.and_then(|st| st.tree_for(&buf.text));
+    let mhtml = state.and_then(|st| st.mhtml_trees_for(&buf.text));
+    let found = noel_syntax::imenu::index(lang, &buf.text, tree, mhtml);
     let entries = match found {
         Index::Unavailable => {
             return Err(CmdError::user(

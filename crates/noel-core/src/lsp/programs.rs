@@ -140,6 +140,24 @@ pub static ROWS: &[Row] = &[
         programs: &[&["zls"]],
     },
     Row {
+        langs: &[(Css, None)],
+        modes: &["css-mode", "css-ts-mode"],
+        programs: &[
+            &["vscode-css-language-server", "--stdio"],
+            &["css-languageserver", "--stdio"],
+        ],
+    },
+    Row {
+        // Both html-ts-mode and mhtml-ts-mode visit HTML documents and use the
+        // HTML language server with languageId `"html"`.
+        langs: &[(Html, Some("html")), (Mhtml, Some("html"))],
+        modes: &["html-mode"],
+        programs: &[
+            &["vscode-html-language-server", "--stdio"],
+            &["html-languageserver", "--stdio"],
+        ],
+    },
+    Row {
         langs: &[(Dockerfile, None)],
         modes: &["dockerfile-mode", "dockerfile-ts-mode"],
         programs: &[&["docker-langserver", "--stdio"]],
@@ -219,6 +237,12 @@ mod tests {
         assert_eq!(language_id(Cmake, "cmake-ts-mode"), "cmake");
         assert_eq!(language_id(Lua, "lua-ts-mode"), "lua");
         assert_eq!(language_id(CSharp, "csharp-ts-mode"), "csharp");
+        assert_eq!(language_id(Css, "css-ts-mode"), "css");
+        assert!(ROWS[row_for(Css).unwrap()].alternatives());
+        assert_eq!(row_for(Html), row_for(Mhtml));
+        assert_eq!(language_id(Html, "html-ts-mode"), "html");
+        assert_eq!(language_id(Mhtml, "mhtml-ts-mode"), "html");
+        assert!(ROWS[row_for(Html).unwrap()].alternatives());
         assert!(ROWS[row_for(Lua).unwrap()].alternatives());
         // eglot has no id of its own for C++, so it is the mode's name.
         assert_eq!(row_for(C), row_for(Cpp));

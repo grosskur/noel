@@ -7,6 +7,7 @@ pub mod buffers;
 pub mod c_ts;
 pub mod comment;
 pub mod control;
+pub mod css;
 pub mod dabbrev;
 pub mod diff;
 pub mod edit;
@@ -70,6 +71,7 @@ pub fn register_all(c: &mut Commands) {
         scroll::commands(),
         search::commands(),
         c_ts::commands(),
+        css::commands(),
         comment::commands(),
         sexp::commands(),
         crate::compile::mode::commands(),

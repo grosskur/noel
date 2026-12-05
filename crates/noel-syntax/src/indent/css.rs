@@ -1,0 +1,66 @@
+//! CSS indentation, as Emacs's `css-ts-mode` indents it.
+//!
+//! Closing brackets (`}`, `)`, `]`) align with their parent's line; items
+//! inside blocks (`block`, `keyframe_block_list`, `keyframe_block`) and
+//! `arguments` indent one level (`css-indent-offset`, 4) past their parent's
+//! line; wrapped `declaration` values indent one level for children 0..=3
+//! and align with child 2 (the first value) for later children. Lines not
+//! matched by any rule keep their existing indentation (except top-level
+//! `stylesheet` lines inside `mhtml-ts-mode`'s `<style>` blocks, which
+//! indent relative to the `<style>` tag).
+
+use super::rules::Site;
+use super::{Cx, Indentation, generic};
+
+pub(crate) fn indent(cx: &Cx) -> Indentation {
+    indent_with_top(cx, None)
+}
+
+pub(crate) fn indent_in_mhtml(cx: &Cx, top_col: usize) -> Indentation {
+    indent_with_top(cx, Some(top_col))
+}
+
+fn indent_with_top(cx: &Cx, top_col: Option<usize>) -> Indentation {
+    if let Some(col) = generic::recover(cx, false) {
+        return Indentation::Column(col);
+    }
+    let site = Site::new(cx, &[]);
+    match column(&site, cx, top_col) {
+        Some(col) => Indentation::Column(col),
+        None => Indentation::Keep,
+    }
+}
+
+fn column(s: &Site, cx: &Cx, top_col: Option<usize>) -> Option<usize> {
+    let parent = s.parent;
+    let pkind = parent.kind();
+
+    if let Some(top) = top_col
+        && pkind.contains("stylesheet")
+    {
+        return Some(top);
+    }
+
+    if let Some(node) = s.node {
+        let nkind = node.kind();
+        if nkind.contains('}') || nkind.contains(')') || nkind.contains(']') {
+            return Some(cx.bol_column(parent.start_byte()));
+        }
+    }
+
+    if pkind.contains("block") || pkind.contains("arguments") {
+        return Some(cx.bol_column(parent.start_byte()) + cx.opts.offset);
+    }
+
+    if pkind.contains("declaration") {
+        // Emacs's `(treesit-node-index nil)` evaluates to 0 on blank lines.
+        let idx = s.index().unwrap_or(0);
+        if idx <= 3 {
+            return Some(cx.bol_column(parent.start_byte()) + cx.opts.offset);
+        }
+        let first_val = parent.child(2)?;
+        return Some(cx.column(first_val.start_byte()));
+    }
+
+    None
+}

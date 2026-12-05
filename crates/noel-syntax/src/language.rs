@@ -36,6 +36,9 @@ pub enum Lang {
     Cmake,
     Lua,
     CSharp,
+    Css,
+    Html,
+    Mhtml,
 }
 
 /// How lines are indented (design §15.5).
@@ -292,6 +295,63 @@ pub static LANGUAGES: &[Language] = &[
         symbol_chars: "&*+-/<=>_|",
         // cmake-ts-mode's treesit-defun-type-regexp.
         defuns: &["function_def", "macro_def"],
+    },
+    Language {
+        lang: Lang::Css,
+        name: "css",
+        mode_name: "CSS",
+        files: &["*.css"],
+        interpreters: &[],
+        cookies: &["css", "css-ts"],
+        grammar: grammar!(tree_sitter_css),
+        comment_start: Some("/*"),
+        comment_end: "*/",
+        indent: IndentStrategy::Rules,
+        // css-indent-offset.
+        indent_offset: 4,
+        tabs: None,
+        electric: "\n};",
+        symbol_chars: "#-.@_|",
+        // css--treesit-defun-type-regexp.
+        defuns: &["rule_set", "keyframe_block"],
+    },
+    Language {
+        lang: Lang::Html,
+        name: "html",
+        mode_name: "HTML",
+        // Emacs's html-ts-mode registers no auto-mode-alist entries,
+        // leaving HTML files to mhtml-ts-mode.
+        files: &[],
+        interpreters: &[],
+        cookies: &["html", "html-ts"],
+        grammar: grammar!(tree_sitter_html),
+        comment_start: Some("<!-- "),
+        comment_end: " -->",
+        indent: IndentStrategy::Rules,
+        // html-ts-indent-offset.
+        indent_offset: 2,
+        tabs: None,
+        electric: "\n",
+        symbol_chars: "&*+-./:=_|",
+        defuns: &["element", "script_element", "style_element"],
+    },
+    Language {
+        lang: Lang::Mhtml,
+        name: "mhtml",
+        mode_name: "HTML+",
+        files: &["*.html", "*.htm", "*.shtml", "*.shtm", "*.xhtml", "*.xhtm"],
+        interpreters: &[],
+        cookies: &["mhtml", "mhtml-ts"],
+        grammar: grammar!(tree_sitter_html),
+        comment_start: Some("<!-- "),
+        comment_end: " -->",
+        indent: IndentStrategy::Rules,
+        // html-ts-indent-offset.
+        indent_offset: 2,
+        tabs: None,
+        electric: "\n",
+        symbol_chars: "&*+-./:=_|",
+        defuns: &["element", "script_element", "style_element"],
     },
     Language {
         lang: Lang::Diff,
@@ -837,10 +897,11 @@ impl Detected {
 /// The language of a file, from its text and its name, in the order the
 /// oracle Emacs's `set-auto-mode` uses: a `-*- mode: NAME -*-` cookie on
 /// the first line, then a `#!` interpreter there, then the file name
-/// (the last matching pattern). `text` is the file's, or as much of its
+/// (the last matching pattern), and for a name no pattern has, how the
+/// text begins ([`html_magic`]). `text` is the file's, or as much of its
 /// start as is at hand: the first line is enough for all but a `*.h`
 /// file, which is C++ rather than C when its text says so
-/// ([`cpp_header`]).
+/// ([`cpp_header`]), and a file that may be HTML by its beginning.
 pub fn detect(path: &Path, text: &str) -> Detected {
     let first_line = text.lines().next().unwrap_or("");
     if let Some(mode) = mode_cookie(first_line) {
@@ -872,8 +933,292 @@ pub fn detect(path: &Path, text: &str) -> Detected {
     match lang {
         Some(Lang::C) if name.ends_with(".h") && cpp_header(text) => Detected::Lang(Lang::Cpp),
         Some(l) => Detected::Lang(l),
+        None if html_file_suffix(name) => Detected::Lang(Lang::Mhtml),
+        // Emacs has more names than noel has languages, and looks at
+        // the text only for a name it has no mode for.
+        None if !OTHER_MODES.iter().any(|p| name_matches(p, name)) && html_magic(text) => {
+            Detected::Lang(Lang::Mhtml)
+        }
         None => Detected::Text,
     }
+}
+
+/// File names the oracle Emacs's `auto-mode-alist` has a mode for and
+/// noel has no language for: text-mode's, nxml-mode's, org-mode's,
+/// php-ts-mode's and so on. They are text here whatever they begin with,
+/// as `mail.txt` and `page.xml` aren't HTML to Emacs for starting with a
+/// doctype. These are the names by their suffixes; Emacs's patterns for
+/// whole names and directories (`/etc/hosts`, `.gitconfig`) are left
+/// out, as files that don't start as a page does.
+const OTHER_MODES: &[&str] = &[
+    // Text and documents.
+    "*.txt",
+    "*.text",
+    "*.article",
+    "*.letter",
+    "*.org",
+    "*.rst",
+    "*.rest",
+    "*.tex",
+    "*.TeX",
+    "*.ins",
+    "*.ltx",
+    "*.dtx",
+    "*.sty",
+    "*.cls",
+    "*.clo",
+    "*.bbl",
+    "*.bib",
+    "*.bst",
+    "*.texinfo",
+    "*.texi",
+    "*.txi",
+    "*.man",
+    "*.mm",
+    "*.me",
+    "*.ms",
+    "*.mss",
+    "*.1",
+    "*.2",
+    "*.3",
+    "*.4",
+    "*.5",
+    "*.6",
+    "*.7",
+    "*.8",
+    "*.9",
+    "*.ps",
+    "*.eps",
+    // XML and SGML.
+    "*.xml",
+    "*.xsl",
+    "*.dbk",
+    "*.docbook",
+    "*.slnx",
+    "*.svg",
+    "*.svgz",
+    "*.sgml",
+    "*.sgm",
+    "*.dtd",
+    "*.dsl",
+    "*.dsssl",
+    // Languages.
+    "*.el",
+    "*.eld",
+    "*.scm",
+    "*.sls",
+    "*.sld",
+    "*.stk",
+    "*.ss",
+    "*.sch",
+    "*.oak",
+    "*.l",
+    "*.lsp",
+    "*.lisp",
+    "*.asd",
+    "*.ml",
+    "*.f",
+    "*.F",
+    "*.for",
+    "*.f90",
+    "*.f95",
+    "*.f03",
+    "*.f08",
+    "*.p",
+    "*.pas",
+    "*.dpr",
+    "*.pl",
+    "*.pm",
+    "*.perl",
+    "*.pod",
+    "*.al",
+    "*.rb",
+    "*.rbw",
+    "*.ru",
+    "*.rake",
+    "*.thor",
+    "*.gemspec",
+    "*.podspec",
+    "*.jbuilder",
+    "*.rabl",
+    "*.axlsx",
+    "*.awk",
+    "*.m",
+    "*.ex",
+    "*.exs",
+    "*.eex",
+    "*.heex",
+    "*.leex",
+    "*.elixir",
+    "*.php",
+    "*.phps",
+    "*.php3",
+    "*.php4",
+    "*.php5",
+    "*.phtml",
+    "*.inc",
+    "*.stub",
+    "*.tcl",
+    "*.itcl",
+    "*.exp",
+    "*.itk",
+    "*.icn",
+    "*.sim",
+    "*.prolog",
+    "*.vhd",
+    "*.vhdl",
+    "*.v",
+    "*.vh",
+    "*.sv",
+    "*.svh",
+    "*.idl",
+    "*.pike",
+    "*.pmod",
+    "*.lpc",
+    "*.ulpc",
+    "*.vr",
+    "*.vrh",
+    "*.vri",
+    "*.bat",
+    "*.cmd",
+    "*.asm",
+    "*.s",
+    "*.S",
+    "*.ld",
+    "*.lds",
+    "*.ldi",
+    "*.xs",
+    "*.g",
+    "*.g4",
+    "*.mod",
+    "*.ses",
+    "*.by",
+    "*.wy",
+    "*.erts",
+    "*.srt",
+    "*.mixal",
+    "*.gcov",
+    "*.com",
+    "*.less",
+    "*.scss",
+    "*.har",
+    "*.jsm",
+    "*.m4",
+    "*.mc",
+    "*.mf",
+    "*.mp",
+    "*.spec",
+    "*.mspec",
+    "*.siv",
+    "*.sieve",
+    "*.zone",
+    "*.soa",
+    "*.asn",
+    "*.mib",
+    "*.smi",
+    // Configuration.
+    "*.ini",
+    "*.lst",
+    "*.reg",
+    "*.sys",
+    "*.la",
+    "*.ppd",
+    "*.properties",
+    "*.desktop",
+    "*.conf",
+    "*.cfg",
+    "*.cf",
+    "*.config",
+    "*.ad",
+];
+
+/// Language-suffixed HTML files such as `index.html.en`, matching Emacs's
+/// `auto-mode-alist` pattern `\\.[sx]?html?\\(\\.[a-zA-Z_]+\\)?\\'`.
+fn html_file_suffix(name: &str) -> bool {
+    let Some((stem, suffix)) = name.rsplit_once('.') else {
+        return false;
+    };
+    if suffix.is_empty() || !suffix.bytes().all(|b| b.is_ascii_alphabetic() || b == b'_') {
+        return false;
+    }
+    [".html", ".htm", ".shtml", ".shtm", ".xhtml", ".xhtm"]
+        .iter()
+        .any(|ext| stem.len() > ext.len() && stem.ends_with(ext))
+}
+
+/// Whether `text` begins as an HTML page does, for a file whose name no
+/// pattern has: what the two entries of Emacs's
+/// `magic-fallback-mode-alist` for `mhtml-mode` match. They are matched
+/// at the very start of the text, with case mattering except where
+/// noted, and within its first 4000 characters
+/// (`magic-mode-regexp-match-limit`):
+///
+/// - `<!doctype html`, in either case and with blanks between the words;
+/// - or `<html`, in either case, after blanks, and before that
+///   an `<?xml ...>` declaration, comments, and a `<!DOCTYPE ...>` in
+///   capitals, each of them optional.
+///
+/// So neither blanks before a lowercase doctype nor other elements
+/// before `<html` make a page of it.
+fn html_magic(text: &str) -> bool {
+    let limit = text.char_indices().nth(4000).map_or(text.len(), |(i, _)| i);
+    let text = &text[..limit];
+    fn blanks(s: &str) -> &str {
+        s.trim_start_matches([' ', '\t', '\r', '\n'])
+    }
+    // The word `word` in either case, and what follows it.
+    fn word<'a>(s: &'a str, word: &str) -> Option<&'a str> {
+        let (head, rest) = s.split_at_checked(word.len())?;
+        head.eq_ignore_ascii_case(word).then_some(rest)
+    }
+    // What follows the comments at the start of `s`, each `!--`, then
+    // text with no two dashes together, then `-->`, blanks and `<`.
+    fn comments(mut s: &str) -> &str {
+        while let Some(body) = s.strip_prefix("!--") {
+            let Some(end) = body.find("--") else {
+                break;
+            };
+            let Some(rest) = body[end..].strip_prefix("-->") else {
+                break;
+            };
+            let Some(rest) = blanks(rest).strip_prefix('<') else {
+                break;
+            };
+            s = rest;
+        }
+        s
+    }
+
+    if let Some(rest) = text.strip_prefix("<!").and_then(|s| word(s, "doctype"))
+        && blanks(rest).len() < rest.len()
+        && word(blanks(rest), "html").is_some()
+    {
+        return true;
+    }
+    let mut s = text;
+    if let Some(rest) = s.strip_prefix("<?xml")
+        && blanks(rest).len() < rest.len()
+        && let Some(end) = rest.find('>')
+    {
+        s = &rest[end + 1..];
+    }
+    let Some(s) = blanks(s).strip_prefix('<') else {
+        return false;
+    };
+    let mut s = comments(s);
+    if let Some(rest) = s.strip_prefix("!DOCTYPE") {
+        if blanks(rest).len() == rest.len() {
+            return false;
+        }
+        let Some(end) = rest.find('>') else {
+            return false;
+        };
+        let Some(rest) = blanks(&rest[end + 1..]).strip_prefix('<') else {
+            return false;
+        };
+        s = comments(blanks(rest));
+    }
+    word(s, "html").is_some()
 }
 
 /// Whether a header's text reads as C++, as the oracle Emacs's
@@ -1231,5 +1576,85 @@ mod tests {
         assert_eq!(d("src/vsr.zig", ""), Some(Lang::Zig));
         assert_eq!(d("build.zig.zon", ""), Some(Lang::Zig));
         assert_eq!(d("notes", "// -*- mode: zig -*-"), Some(Lang::Zig));
+        // Web modes: CSS, HTML (via cookie), and MHTML (HTML files,
+        // language-suffixed HTML files, and HTML magic headers).
+        assert_eq!(d("theme.css", ""), Some(Lang::Css));
+        assert_eq!(d("notes", "/* -*- mode: css -*- */"), Some(Lang::Css));
+        for name in [
+            "index.html",
+            "page.htm",
+            "doc.xhtml",
+            "doc.xhtm",
+            "inc.shtml",
+            "inc.shtm",
+            "page.html.en",
+            "page.htm.pt_BR",
+        ] {
+            assert_eq!(d(name, ""), Some(Lang::Mhtml), "{name}");
+        }
+        assert_eq!(d("page.html.123", ""), None);
+        // What a file with no pattern for its name begins with, as the
+        // oracle Emacs takes each of these.
+        for (text, html) in [
+            ("<!DOCTYPE html>\n<html>", true),
+            ("<!DOCTYPE html>", true),
+            ("<!doctype html>\n", true),
+            ("<!doctype\thtml>", true),
+            ("<!doctypehtml>", false),
+            (" <!doctype html>\n<html>", false),
+            ("  <html>\n<body>", true),
+            ("<HTML>", true),
+            ("<htmlx>", true),
+            ("<p>hi</p>\n<html>", false),
+            ("<?xml version=\"1.0\"?>\n<html>", true),
+            ("<?xml?>\n<html>", false),
+            (
+                "<!-- a -->\n<!-- b -->\n<!DOCTYPE html>\n<!-- c -->\n<html>",
+                true,
+            ),
+            ("<!DOCTYPE html>\n<!-- c --> <html>", true),
+            (
+                "<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0//EN\">\n< html>",
+                true,
+            ),
+            ("<!DOCTYPE svg>\n<svg>", false),
+            ("<!-- a -- b -->\n<html>", false),
+            ("<!--a--->\n<html>", false),
+            ("<!---->\n<html>", true),
+            ("<!-- - -->\n<html>", true),
+        ] {
+            assert_eq!(d("page", text) == Some(Lang::Mhtml), html, "{text:?}");
+        }
+        // Only the first 4000 characters are looked at.
+        let far = |blanks: usize| format!("{}<html>", " ".repeat(blanks));
+        assert_eq!(d("page", &far(3995)), Some(Lang::Mhtml));
+        assert_eq!(d("page", &far(3996)), None);
+        // A name Emacs has no mode for either goes by its beginning, and
+        // one it has another mode for doesn't.
+        let page = "<!DOCTYPE html>\n<html>\n";
+        for name in [
+            "README", "a.tmpl", "a.erb", "a.jsp", "a.vue", "page.bak", "a.xsd",
+        ] {
+            assert_eq!(d(name, page), Some(Lang::Mhtml), "{name}");
+        }
+        for name in [
+            "mail.txt",
+            "doc.xml",
+            "notes.org",
+            "t.php",
+            "a.svg",
+            "a.conf",
+        ] {
+            assert_eq!(d(name, page), None, "{name}");
+        }
+        assert_eq!(d("notes", "<!-- -*- mode: html -*- -->"), Some(Lang::Html));
+        assert_eq!(
+            d("notes", "<!-- -*- mode: html-ts -*- -->"),
+            Some(Lang::Html)
+        );
+        assert_eq!(
+            d("notes", "<!-- -*- mode: mhtml -*- -->"),
+            Some(Lang::Mhtml)
+        );
     }
 }

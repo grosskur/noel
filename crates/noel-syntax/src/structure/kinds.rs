@@ -38,6 +38,9 @@ const STRINGS: &[&str] = &[
     "single_quoted_string",
     "json_string",
     "heredoc_block",
+    // CSS and HTML.
+    "string_value",
+    "quoted_attribute_value",
 ];
 
 /// Named node kinds that are comments.

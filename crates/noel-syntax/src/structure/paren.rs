@@ -5,6 +5,7 @@ use std::ops::Range;
 use super::Structure;
 use super::scan::Scanner;
 use super::syntax::{Class, Item, Items, Region, opener_of};
+use super::treesit::TsParen;
 
 /// A bracket next to point and its partner.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -46,17 +47,23 @@ impl Structure<'_> {
     /// `None` when point is next to no bracket, or the match found doesn't
     /// lead back to this bracket.
     pub fn paren_match(&self, pos: usize) -> Option<ParenMatch> {
-        if let Some(Some(m)) = self.ts_paren_match(pos) {
-            return Some(m);
+        match self.ts_paren_match(pos) {
+            TsParen::Match(m) => return Some(m),
+            TsParen::Suppress => return None,
+            TsParen::Fallback => {}
         }
+        self.paren_match_default(pos)
+    }
+
+    fn paren_match_default(&self, pos: usize) -> Option<ParenMatch> {
+        self.paren_match_dir(pos, false)
+            .or_else(|| self.paren_match_dir(pos, true))
+    }
+
+    fn paren_match_dir(&self, pos: usize, forward: bool) -> Option<ParenMatch> {
         let region = self.region_at(pos);
-        let (here, dir) = match self.bracket(&region, pos, false) {
-            Some(it) => (it.start..it.end, -1),
-            None => {
-                let it = self.bracket(&region, pos, true)?;
-                (it.start..it.end, 1)
-            }
-        };
+        let it = self.bracket(&region, pos, forward)?;
+        let (here, dir) = (it.start..it.end, if forward { 1 } else { -1 });
         let scanner = Scanner::new(self, region);
         let there = match scanner.scan(pos, dir, 0, true) {
             Err(_) => {
@@ -108,12 +115,18 @@ impl Structure<'_> {
     /// parentheses"). `None` when the character before `pos` isn't a
     /// closing bracket.
     pub fn matching_open(&self, pos: usize) -> Option<ParenMatch> {
-        let region = self.region_at(pos);
-        let it = self.bracket(&region, pos, false)?;
+        // Check whether the character just before `pos` is a closing bracket
+        // in its own language's syntax table (e.g. `>` of `<style>` is HTML
+        // even though `pos` is the start of embedded CSS).
+        let before = pos.saturating_sub(1);
+        let sub = self.sub_at(before);
+        let check = sub.as_ref().unwrap_or(self);
+        let region = check.region_at(pos);
+        let it = check.bracket(&region, pos, false)?;
         let here = it.start..it.end;
         let open = self.forward_sexp(pos, -1).ok().map(|mut p| {
             // backward-sexp went back over prefixes: forward to the bracket.
-            for item in Items::new(self, &region, p, true) {
+            for item in Items::new(check, &region, p, true) {
                 if item.class != Class::Prefix || item.start >= it.start {
                     break;
                 }

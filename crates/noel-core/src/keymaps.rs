@@ -674,6 +674,13 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     }
     km.create("c-ts-mode-map", Some(c_base));
     km.create("c++-ts-mode-map", Some(c_base));
+    // css-ts-mode, html-ts-mode, and mhtml-ts-mode.
+    let css_mode = km.create("css-ts-mode-map", Some(prog));
+    bind(km, css_mode, "C-c C-f", "css-cycle-color-format");
+    let html_mode = km.create("html-ts-mode-map", None);
+    let mhtml_mode = km.create("mhtml-ts-mode-map", Some(html_mode));
+    bind(km, mhtml_mode, "C-c C-f", "css-cycle-color-format");
+    bind(km, mhtml_mode, "M-q", "mhtml-ts-mode--switch-fill-defun");
     // markdown-ts-mode's keys: its TAB cycles a heading's subtree there
     // and does nothing elsewhere; S-TAB is outline-minor-mode's.
     let markdown = km.create("markdown-ts-mode-map", None);
@@ -795,6 +802,9 @@ pub fn mode_map(ed: &Editor, mode: Mode) -> Option<KeymapId> {
                 Markdown => "markdown-ts-mode-map",
                 C => "c-ts-mode-map",
                 Cpp => "c++-ts-mode-map",
+                Css => "css-ts-mode-map",
+                Html => "html-ts-mode-map",
+                Mhtml => "mhtml-ts-mode-map",
                 _ => "prog-mode-map",
             }
         }

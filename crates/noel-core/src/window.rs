@@ -101,6 +101,7 @@ pub struct HighlightCache {
     pub query_gen: u64,
     pub lang: noel_syntax::Lang,
     pub hide_markup: bool,
+    pub fontify_colors: bool,
     pub treesit: bool,
     pub dark: bool,
     pub face_overrides: usize,

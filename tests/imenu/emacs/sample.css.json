@@ -1,0 +1,1 @@
+{"file":"sample.css","mode":"css-ts-mode","index":[{"name":":root","pos":94},{"name":".card,\n.panel","pos":121},{"name":"@media (min-width: 640px)","items":[{"name":" ","pos":314},{"name":".card","pos":346}]},{"name":"@keyframes pulse","items":[{"name":" ","pos":386},{"name":"0%","pos":409},{"name":"100%","pos":446}]}]}

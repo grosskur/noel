@@ -820,6 +820,15 @@ impl Editor {
         S::T::from_value(self.setting_value(S::ID, Some(b)))
     }
 
+    /// A setting's value for `lang`, whatever buffer it is in: the
+    /// user's `[language.NAME]`, the language's own default, or else
+    /// the setting's. For a language inside another's buffer
+    /// (JavaScript in `mhtml-ts-mode`), whose local values, a project's
+    /// among them, are its own language's.
+    pub fn language_setting<S: Setting>(&self, lang: noel_syntax::Lang) -> S::T {
+        S::T::from_value(self.settings.lookup(S::ID, None, Some(lang.info().name)).0)
+    }
+
     pub fn setting_value(&self, id: SettingId, b: Option<BufferId>) -> &Value {
         let buf = b.and_then(|b| self.buffers.get(b));
         let local = buf.map(|b| &b.local);

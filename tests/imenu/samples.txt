@@ -18,6 +18,11 @@ crates/noel-syntax/tests/indent/samples/sample.lua lua-ts-mode
 tests/highlight/samples/tally.lua lua-ts-mode
 crates/noel-syntax/tests/indent/samples/sample.cs csharp-ts-mode
 tests/highlight/samples/Roster.cs csharp-ts-mode
+crates/noel-syntax/tests/indent/samples/sample.css css-ts-mode
+tests/highlight/samples/theme.css css-ts-mode
+crates/noel-syntax/tests/indent/samples/sample-pure.html html-ts-mode
+crates/noel-syntax/tests/indent/samples/sample.html mhtml-ts-mode
+tests/highlight/samples/app.html mhtml-ts-mode
 crates/noel-syntax/tests/indent/samples/sample.sh bash-ts-mode
 crates/noel-syntax/tests/indent/samples/sample.js js-ts-mode
 crates/noel-syntax/tests/indent/samples/sample.ts typescript-ts-mode

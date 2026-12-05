@@ -44,12 +44,14 @@ tree-sitter-c = "0.24.2"
 tree-sitter-c-sharp = "0.24.0"
 tree-sitter-cmake = "0.7.6"
 tree-sitter-cpp = "0.23.4"
+tree-sitter-css = "0.25.0"
 tree-sitter-diff = "0.1.0"
 tree-sitter-dockerfile = { path = "third_party/grammars/dockerfile" }
 tree-sitter-go = "0.25.0"
 tree-sitter-gomod = { path = "third_party/grammars/gomod" }
 tree-sitter-gowork = { path = "third_party/grammars/gowork" }
 tree-sitter-hcl = "1.1.0"
+tree-sitter-html = "0.23.2"
 tree-sitter-java = "0.23.5"
 tree-sitter-javascript = "0.25.0"
 # JSDoc comments, which js-ts-mode parses inside JavaScript comments.

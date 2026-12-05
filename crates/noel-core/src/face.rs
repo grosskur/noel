@@ -466,6 +466,12 @@ static SPECS: &[(&str, &[Attr], &[Clause])] = &[
         &[],
     ),
     (
+        "css-selector",
+        &[Inherit("font-lock-function-name-face")],
+        &[],
+    ),
+    ("css-property", &[Inherit("font-lock-keyword-face")], &[]),
+    (
         "isearch-fail",
         &[],
         &[

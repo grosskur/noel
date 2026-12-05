@@ -185,6 +185,21 @@ public int Count(IEnumerable<Job> jobs, int? limit = null)
 }
 ```
 
+```css
+/* Card layout. */
+.card > h2 {
+    color: #3b82f6;
+    padding: 12px 16px;
+}
+```
+
+```html
+<!-- Status banner -->
+<section class="banner" data-ready="true">
+  <h2>Queue</h2>
+</section>
+```
+
 A block with no language, and one Emacs has no mode for, stay plain:
 
 ```

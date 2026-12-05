@@ -87,6 +87,69 @@ pub struct Span {
     pub under: Vec<&'static str>,
 }
 
+/// Something shown over a range of bytes, a part of which is shown the
+/// same way: a [`Span`], or a range and what the editor draws it with.
+pub trait Ranged: Clone {
+    fn range(&self) -> &Range<usize>;
+    fn range_mut(&mut self) -> &mut Range<usize>;
+}
+
+impl Ranged for Span {
+    fn range(&self) -> &Range<usize> {
+        &self.range
+    }
+
+    fn range_mut(&mut self) -> &mut Range<usize> {
+        &mut self.range
+    }
+}
+
+impl<T: Clone> Ranged for (Range<usize>, T) {
+    fn range(&self) -> &Range<usize> {
+        &self.0
+    }
+
+    fn range_mut(&mut self) -> &mut Range<usize> {
+        &mut self.0
+    }
+}
+
+/// `base` with `top` over it: where `top` has something, it replaces
+/// what `base` has. Both are sorted and don't overlap, and so is the
+/// result.
+pub fn overlay<T: Ranged>(base: Vec<T>, top: Vec<T>) -> Vec<T> {
+    if top.is_empty() {
+        return base;
+    }
+    let part = |b: &T, r: Range<usize>| {
+        let mut b = b.clone();
+        *b.range_mut() = r;
+        b
+    };
+    let mut out = Vec::with_capacity(base.len() + top.len());
+    let mut ti = 0;
+    for b in base {
+        let end = b.range().end;
+        let mut start = b.range().start;
+        while start < end {
+            while ti < top.len() && top[ti].range().end <= start {
+                ti += 1;
+            }
+            let Some(t) = top.get(ti).map(Ranged::range).filter(|t| t.start < end) else {
+                out.push(part(&b, start..end));
+                break;
+            };
+            if t.start > start {
+                out.push(part(&b, start..t.start));
+            }
+            start = t.end.max(start);
+        }
+    }
+    out.extend(top);
+    out.sort_by_key(|s| s.range().start);
+    out
+}
+
 /// Capture names and their faces, aiming to look like the author's
 /// Emacs. `None` means no face, and stops the fallback to a shorter name.
 const FACES: &[(&str, Option<&str>)] = &[
@@ -163,6 +226,9 @@ struct Hit<'tree> {
 pub fn highlight(state: &SyntaxState, text: &Text, range: Range<usize>) -> Vec<Span> {
     if state.lang() == crate::Lang::Markdown {
         return crate::markdown::highlight(state, text, range);
+    }
+    if state.lang() == crate::Lang::Mhtml {
+        return crate::mhtml::highlight(state, text, range);
     }
     let Some(tree) = state.tree() else {
         return Vec::new();

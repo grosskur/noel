@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::PathBuf;
 use std::time::Duration;
 
-use noel_syntax::{Lang, SyntaxState, highlight};
+use noel_syntax::{Lang, SyntaxState, color_swatches, highlight};
 use noel_text::Text;
 
 const SAMPLES: &[(&str, Lang)] = &[
@@ -25,6 +25,8 @@ const SAMPLES: &[(&str, Lang)] = &[
     ("CMakeLists.txt", Lang::Cmake),
     ("tally.lua", Lang::Lua),
     ("Roster.cs", Lang::CSharp),
+    ("theme.css", Lang::Css),
+    ("app.html", Lang::Mhtml),
     ("go.work", Lang::GoWork),
     ("points.py", Lang::Python),
     ("ring.rs", Lang::Rust),
@@ -53,6 +55,8 @@ const FLOORS: &[(&str, f64)] = &[
     ("CMakeLists.txt", 100.0),
     ("tally.lua", 100.0),
     ("Roster.cs", 100.0),
+    ("theme.css", 100.0),
+    ("app.html", 100.0),
     ("go.work", 100.0),
     ("points.py", 100.0),
     ("ring.rs", 100.0),
@@ -74,12 +78,17 @@ fn sample(name: &str) -> String {
     std::fs::read_to_string(dir().join("samples").join(name)).unwrap()
 }
 
-/// noel's face for every character of `src`.
-fn noel_faces(lang: Lang, src: &str) -> Vec<Option<&'static str>> {
+fn parsed(lang: Lang, src: &str) -> (Text, SyntaxState) {
     let text = Text::from_str(src);
     let mut state = SyntaxState::new(lang);
     state.update(&text, Duration::from_secs(10));
     assert!(state.is_current());
+    (text, state)
+}
+
+/// noel's face for every character of `src`.
+fn noel_faces(lang: Lang, src: &str) -> Vec<Option<&'static str>> {
+    let (text, state) = parsed(lang, src);
     let spans = highlight(&state, &text, 0..text.len());
     // Sorted, not overlapping, not empty, and on character boundaries.
     let mut end = 0;
@@ -108,6 +117,42 @@ fn noel_faces(lang: Lang, src: &str) -> Vec<Option<&'static str>> {
         }
     }
     src.char_indices().map(|(i, _)| by_byte[i]).collect()
+}
+
+/// What noel shows every character of `src` in: its face, or for a CSS
+/// color the color, named as `emacs-faces.el` names Emacs's
+/// (`swatch #3b82f6`). The foreground on it isn't Emacs's to compare
+/// with, which batch Emacs picks for the nearest of eight colors.
+fn noel_looks(lang: Lang, src: &str) -> Vec<Option<String>> {
+    let (text, state) = parsed(lang, src);
+    let swatches = color_swatches(&state, &text, 0..text.len());
+    // As the faces are: in order, apart, and the same for a part.
+    let mut end = 0;
+    for s in &swatches {
+        assert!(end <= s.range.start && s.range.start < s.range.end, "{s:?}");
+        end = s.range.end;
+    }
+    let mid = text.line_start(text.line_count() / 2);
+    let tail: Vec<_> = swatches
+        .iter()
+        .filter(|s| s.range.end > mid)
+        .map(|s| noel_syntax::Swatch {
+            range: s.range.start.max(mid)..s.range.end,
+            ..s.clone()
+        })
+        .collect();
+    assert_eq!(color_swatches(&state, &text, mid..text.len()), tail);
+    let mut by_byte = vec![None; src.len()];
+    for s in swatches {
+        let (r, g, b) = s.bg;
+        assert_eq!(s.fg, noel_syntax::css_colors::readable_foreground(s.bg));
+        by_byte[s.range].fill(Some(format!("swatch #{r:02x}{g:02x}{b:02x}")));
+    }
+    noel_faces(lang, src)
+        .into_iter()
+        .zip(src.char_indices())
+        .map(|(face, (i, _))| by_byte[i].take().or(face.map(str::to_string)))
+        .collect()
 }
 
 struct Dump {
@@ -164,6 +209,40 @@ impl Dump {
     }
 }
 
+/// For Markdown, the face of each character of `src` that is in a tag
+/// if all of `src` is read as HTML: `"-"` for none.
+///
+/// markdown-ts-mode gives its `html_block`s and inline tags to an HTML
+/// parser, and once Emacs has the HTML grammar there is another that
+/// reads the whole buffer, so a `<` anywhere starts a tag: the
+/// `<Duration, Error>` of a Rust fence has a tag's name and an
+/// attribute's faces, C's `<stdio.h>` loses its string's, and an
+/// autolink's `https` is a tag's name. noel has HTML only where Markdown
+/// does (design §15.1), and where Emacs's face is the stray parser's and
+/// noel's is not, the character isn't counted.
+fn stray_html(lang: Lang, src: &str) -> Option<Vec<Option<&'static str>>> {
+    if lang != Lang::Markdown {
+        return None;
+    }
+    let (_, state) = parsed(Lang::Html, src);
+    let mut in_tag = vec![false; src.len()];
+    let mut stack = vec![state.tree().unwrap().root_node()];
+    while let Some(n) = stack.pop() {
+        if n.kind().ends_with("_tag") {
+            in_tag[n.byte_range()].fill(true);
+        } else {
+            stack.extend(n.children(&mut n.walk()));
+        }
+    }
+    let faces = noel_faces(Lang::Html, src);
+    Some(
+        src.char_indices()
+            .zip(faces)
+            .map(|((i, _), face)| in_tag[i].then_some(face.unwrap_or("-")))
+            .collect(),
+    )
+}
+
 struct Agreement {
     chars: usize,
     same: usize,
@@ -174,20 +253,24 @@ struct Agreement {
 fn agreement(name: &str, lang: Lang) -> Agreement {
     let src = sample(name);
     let chars: Vec<char> = src.chars().collect();
-    let ours = noel_faces(lang, &src);
+    let ours = noel_looks(lang, &src);
     let dump = Dump::load(name, chars.len());
     let mut a = Agreement {
         chars: 0,
         same: 0,
         diffs: BTreeMap::new(),
     };
+    let stray = stray_html(lang, &src);
     for (i, c) in chars.iter().enumerate() {
         if c.is_whitespace() {
             continue;
         }
-        a.chars += 1;
         let emacs = dump.look(dump.faces[i].as_deref());
-        let noel = dump.look(ours[i]);
+        let noel = dump.look(ours[i].as_deref());
+        if emacs != noel && stray.as_ref().is_some_and(|html| html[i] == Some(emacs)) {
+            continue;
+        }
+        a.chars += 1;
         if emacs == noel {
             a.same += 1;
             continue;
@@ -258,7 +341,7 @@ fn emacs_agreement_report() {
 
 fn side_by_side(name: &str, lang: Lang) -> String {
     let src = sample(name);
-    let ours = noel_faces(lang, &src);
+    let ours = noel_looks(lang, &src);
     let dump = Dump::load(name, ours.len());
     let letter = |face: &str| match face {
         "-" => ' ',
@@ -271,7 +354,7 @@ fn side_by_side(name: &str, lang: Lang) -> String {
         for c in line.chars() {
             let tab = |m| if c == '\t' { '\t' } else { m };
             e.push(tab(letter(dump.look(dump.faces[i].as_deref()))));
-            g.push(tab(letter(dump.look(ours[i]))));
+            g.push(tab(letter(dump.look(ours[i].as_deref()))));
             i += 1;
         }
         i += 1;

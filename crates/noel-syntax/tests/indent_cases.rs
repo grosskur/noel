@@ -928,3 +928,77 @@ fn csharp_lines() {
     cs("class A\n{\n    void F()\n    {\n        G(a,\n@", 12);
     cs("class A\n{\n    void F()\n    {\n@", 8);
 }
+
+#[test]
+fn web_lines() {
+    // `%` marks the line here, as CSS at-rules start with `@`.
+    #[track_caller]
+    fn col(lang: Lang, src: &str, want: usize) {
+        let line = src.lines().position(|l| l.contains('%')).unwrap();
+        let src = src.replacen('%', "", 1);
+        let tree = common::parse(lang, &src);
+        let text = Text::from_str(&src);
+        let opts = IndentOptions::new(lang, 8);
+        assert_eq!(
+            indent_line(lang, &tree, &text, line, &opts),
+            Indentation::Column(want),
+            "{lang:?}: {src}"
+        );
+    }
+    #[track_caller]
+    fn mhtml_col(
+        src: &str,
+        rel: noel_syntax::TagRelativeIndent,
+        js_css_offset: usize,
+        want: usize,
+    ) {
+        let line = src.lines().position(|l| l.contains('%')).unwrap();
+        let src = src.replacen('%', "", 1);
+        let tree = common::parse(Lang::Mhtml, &src);
+        let text = Text::from_str(&src);
+        let mut opts = IndentOptions::new(Lang::Mhtml, 8);
+        opts.tag_relative_indent = rel;
+        opts.mhtml_js_css_offset = js_css_offset;
+        assert_eq!(
+            indent_line(Lang::Mhtml, &tree, &text, line, &opts),
+            Indentation::Column(want),
+            "{rel:?}/{js_css_offset}: {src}"
+        );
+    }
+
+    // CSS blocks, arguments, wrapped declarations, and closing delimiters.
+    col(Lang::Css, ".a {\n%color: red;\n}\n", 4);
+    col(Lang::Css, ".a {\n    color: red;\n%}\n", 0);
+    col(
+        Lang::Css,
+        "@media (min-width: 600px) {\n%.a {\n    }\n}\n",
+        4,
+    );
+    col(
+        Lang::Css,
+        ".a {\n    background: linear-gradient(\n%red,\n        blue\n    );\n}\n",
+        8,
+    );
+    col(Lang::Css, ".a {\n    margin: 10px\n%auto;\n}\n", 8);
+    col(Lang::Css, ".a {\n    padding: 1px 2px\n%auto;\n}\n", 13);
+
+    // HTML elements, multi-line tags, and comments.
+    col(Lang::Html, "<html>\n%<body>\n</body>\n</html>\n", 2);
+    col(Lang::Html, "<html>\n  <body>\n%</body>\n</html>\n", 2);
+    col(Lang::Html, "<div\n%class=\"a\"\n>\n</div>\n", 2);
+    col(Lang::Html, "<div\n  class=\"a\"\n%>\n</div>\n", 0);
+    col(Lang::Html, "<img\n  src=\"x\"\n%/>\n", 0);
+
+    // MHTML tag-relative indentation modes (True / Nil / Ignore) and offset.
+    let style = "<html>\n  <style>\n%.a {\n      color: red;\n    }\n  </style>\n</html>\n";
+    mhtml_col(style, noel_syntax::TagRelativeIndent::True, 2, 4);
+    mhtml_col(style, noel_syntax::TagRelativeIndent::True, 4, 6);
+    mhtml_col(style, noel_syntax::TagRelativeIndent::Nil, 2, 2);
+    mhtml_col(style, noel_syntax::TagRelativeIndent::Ignore, 2, 0);
+
+    let script =
+        "<html>\n  <script>\n%function f() {\n      return 1;\n    }\n  </script>\n</html>\n";
+    mhtml_col(script, noel_syntax::TagRelativeIndent::True, 2, 4);
+    mhtml_col(script, noel_syntax::TagRelativeIndent::Nil, 2, 2);
+    mhtml_col(script, noel_syntax::TagRelativeIndent::Ignore, 2, 0);
+}

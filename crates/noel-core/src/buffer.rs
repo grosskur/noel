@@ -133,11 +133,11 @@ impl Mode {
                 // go-dot-mod-mode, and Emacs's dockerfile-ts-mode and the
                 // just modes, which the author's Emacs doesn't have, as it
                 // has none for Protocol Buffers' text format.
-                GoMod | GoWork | Dockerfile | Just | TextProto => "$%",
+                GoMod | GoWork | Dockerfile | Just | TextProto | Html | Mhtml => "$%",
                 Make | Cmake => "%",
                 // markdown-ts-mode's syntax table is text mode's.
                 Markdown => "$%'",
-                TypeScript | Tsx | JavaScript | Python | Bash | Sql | Query | Zig => "",
+                TypeScript | Tsx | JavaScript | Python | Bash | Sql | Query | Zig | Css => "",
             },
             _ => crate::commands::motion::TEXT_WORD_PUNCT,
         }
@@ -216,6 +216,9 @@ fn lang_mode_command(l: noel_syntax::Lang) -> &'static str {
         Cmake => "cmake-ts-mode",
         Lua => "lua-ts-mode",
         CSharp => "csharp-ts-mode",
+        Css => "css-ts-mode",
+        Html => "html-ts-mode",
+        Mhtml => "mhtml-ts-mode",
     }
 }
 
@@ -347,6 +350,47 @@ impl Buffer {
         }
     }
 
+    /// The mode's name in the mode line at `pos`: in `mhtml-ts-mode`,
+    /// `"HTML+"`, `"HTML+JS"`, or `"HTML+CSS"` depending on the embedded
+    /// language at `pos`.
+    pub fn mode_name_at(&self, pos: usize) -> &'static str {
+        if self.mode.lang() == Some(noel_syntax::Lang::Mhtml) {
+            if let Some(m) = self.mhtml_trees() {
+                return match m.language_at(&self.text, pos) {
+                    noel_syntax::MhtmlLang::JavaScript => "HTML+JS",
+                    noel_syntax::MhtmlLang::Css => "HTML+CSS",
+                    noel_syntax::MhtmlLang::Html | noel_syntax::MhtmlLang::JsDoc => "HTML+",
+                };
+            }
+            return "HTML+";
+        }
+        self.mode_name()
+    }
+
+    /// An `mhtml-ts-mode` buffer's embedded trees, when they are up to
+    /// date with its text.
+    fn mhtml_trees(&self) -> Option<&noel_syntax::MhtmlTrees> {
+        self.syntax.as_ref()?.mhtml_trees_for(&self.text)
+    }
+
+    /// The language whose commands work at `pos`: the buffer's, or in
+    /// `mhtml-ts-mode` that of the `<script>` or `<style>` around `pos`
+    /// (a JSDoc comment being JavaScript), and HTML outside them. It
+    /// reads the syntax as it stands: [`Editor::lang_at`] brings it up
+    /// to date first.
+    ///
+    /// [`Editor::lang_at`]: crate::editor::Editor::lang_at
+    pub fn lang_at(&self, pos: usize) -> Option<noel_syntax::Lang> {
+        let lang = self.mode.lang()?;
+        if lang != noel_syntax::Lang::Mhtml {
+            return Some(lang);
+        }
+        Some(
+            self.mhtml_trees()
+                .map_or(noel_syntax::Lang::Html, |m| m.edit_lang_at(pos).lang()),
+        )
+    }
+
     pub fn new(
         name: impl Into<String>,
         kind: BufferKind,
@@ -437,8 +481,10 @@ impl Buffer {
     /// tree if the text has changed since (`Editor::structure` brings the
     /// tree up to date).
     pub fn structure(&self) -> noel_syntax::Structure<'_> {
-        let tree = self.syntax.as_ref().and_then(|s| s.tree_for(&self.text));
-        noel_syntax::Structure::new(&self.text, tree, self.mode.lang())
+        let st = self.syntax.as_ref();
+        let tree = st.and_then(|s| s.tree_for(&self.text));
+        let mhtml = st.and_then(|s| s.mhtml_trees_for(&self.text));
+        noel_syntax::Structure::new(&self.text, tree, self.mode.lang()).with_mhtml(mhtml)
     }
 
     /// The active region as an ordered range.

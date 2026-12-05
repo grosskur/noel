@@ -117,7 +117,8 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
             quotes: "\"'",
         });
     }
-    let lang = ed.cur().mode.lang()?;
+    // In mhtml-ts-mode, that of the language point is in.
+    let lang = ed.cur().lang_at(ed.point())?;
     let info = lang.info();
     let start = info.comment_start?;
     // c-ts-mode's style and c++-ts-mode's, once C-c C-k has set it.
@@ -157,7 +158,7 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
     }
     let quotes = match lang {
         Go | JavaScript | TypeScript | Tsx => "\"'`",
-        Rust | C | Proto | Json | Hcl | Terraform | Toml | Make | Query | Cmake => "\"",
+        Rust | C | Proto | Json | Hcl | Terraform | Toml | Make | Query | Cmake | Html => "\"",
         _ => "\"'",
     };
     Some(Syntax {
@@ -279,6 +280,16 @@ fn comment_end_pos(t: &Text, start: usize) -> usize {
         }
         return t.len();
     }
+    if t.starts_with_at(start, "<!--") {
+        let mut p = start + 4;
+        while p < t.len() {
+            if t.starts_with_at(p, "-->") {
+                return p + 3;
+            }
+            p = t.next_char_pos(p);
+        }
+        return t.len();
+    }
     let e = t.eol(start);
     if e < t.len() { e + 1 } else { e }
 }
@@ -391,17 +402,24 @@ fn comment_indent(ed: &mut Editor) -> CmdResult {
         ed.set_point(e);
         return Ok(());
     }
-    let comment_column = ed.get::<s::CommentColumn>().max(0) as usize;
+    let comment_column = if matches!(
+        ed.cur().mode.lang(),
+        Some(noel_syntax::Lang::Html | noel_syntax::Lang::Mhtml)
+    ) {
+        // `sgml-comment-indent` returns 0 (a single space after code).
+        0
+    } else {
+        ed.get::<s::CommentColumn>().max(0) as usize
+    };
     let (begpos, cpos) = match found {
         Some(f) => f,
         None => {
             ed.set_point(eol);
-            indent_to(ed, comment_column, 0)?;
-            let t = &ed.cur().text;
-            let p = ed.point();
-            if !matches!(t.char_before(p), None | Some('\n' | '\t' | ' ')) {
-                ed.insert(" ")?;
-            }
+            let need_space = !matches!(
+                ed.cur().text.char_before(eol),
+                None | Some('\n' | '\t' | ' ')
+            );
+            indent_to(ed, comment_column, usize::from(need_space))?;
             let begpos = ed.point();
             let starter = syn.start.clone();
             ed.insert(&starter)?;
@@ -683,10 +701,10 @@ fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
                 .find(|s| t.starts_with_at(spt, s))
                 .cloned()
                 .unwrap_or_default();
-            // The starter, repeated, and one space of padding.
+            // The starter, repeated (for single-char starters), and one space of padding.
             let rep = st.chars().last().unwrap_or(' ');
             let mut se = spt + st.len();
-            if !st.starts_with("/*") {
+            if !st.starts_with("/*") && st != "<!--" {
                 for (p, c) in t.chars_from(se) {
                     if c != rep {
                         break;
@@ -699,8 +717,14 @@ fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
             }
             // The ender, if the comment has one, with its padding.
             let mut cut_end = None;
+            let mut ender = "";
             if st.starts_with("/*") && ept >= 2 && t.starts_with_at(ept - 2, "*/") {
-                let mut ee = ept - 2;
+                ender = "*/";
+            } else if st == "<!--" && ept >= 3 && t.starts_with_at(ept - 3, "-->") {
+                ender = "-->";
+            }
+            if !ender.is_empty() {
+                let mut ee = ept - ender.len();
                 if ee > se && t.char_before(ee) == Some(' ') {
                     ee -= 1;
                 }
@@ -902,9 +926,10 @@ pub fn comment_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 pub fn default_indent_new_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     use noel_syntax::Lang;
     let mode = ed.cur().mode;
+    let eff = ed.lang_at(ed.point());
     if mode.treesit()
         && matches!(
-            mode.lang(),
+            eff,
             Some(
                 Lang::C
                     | Lang::Cpp
@@ -983,9 +1008,10 @@ fn c_ts_common_comment_indent_new_line(ed: &mut Editor) -> CmdResult {
 fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     // `(comment-normalize-vars t)`: a mode with no comment syntax isn't
     // asked for one, and its lines are just broken.
-    ed.update_syntax();
-    let syn = known_syntax(ed);
     let pt = ed.point();
+    // The language the break is in, before the line is broken.
+    let eff = ed.lang_at(pt);
+    let syn = known_syntax(ed);
     // The comment point is in, if any: its starter text and indentation
     // (if alone on its line).
     let comment = syn.as_ref().and_then(|syn| {
@@ -1030,7 +1056,21 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     }
     match comment {
         None => indent_according_to_mode(ed),
+        // CSS `/* ... */` comments continue across lines without repeating
+        // `/*` (`comment-style = 'indent` / `mhtml-ts-mode`'s
+        // `comment-multi-line = t`).
+        Some(_) if eff == Some(noel_syntax::Lang::Css) => indent_according_to_mode(ed),
         Some((starter, alone_indent)) => {
+            // HTML `<!-- ... -->` comments close on the previous line before
+            // starting a new comment on this line (`sgml-comment-indent-new-line`).
+            if eff == Some(noel_syntax::Lang::Html)
+                && let Some(ref s) = syn
+                && !s.end.is_empty()
+            {
+                let nl = ed.point().saturating_sub(1);
+                ed.replace(nl..nl, &s.end)?;
+                ed.set_point(nl + s.end.len() + 1);
+            }
             let p = ed.point();
             ed.insert(&starter)?;
             let after = ed.point();

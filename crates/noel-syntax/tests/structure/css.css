@@ -1,0 +1,12 @@
+/* CSS structure sample */
+@import "base.css";
+
+.box > a[href="x"] {
+    color: red;
+    width: calc(10px + 20px);
+}
+
+@keyframes spin {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}

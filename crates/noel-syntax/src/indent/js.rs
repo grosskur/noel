@@ -92,6 +92,18 @@ pub(crate) fn indent(cx: &Cx) -> Indentation {
     rules::indent(cx, &TABLE)
 }
 
+/// [`indent`] for a line of a `<script>` in `mhtml-ts-mode`, whose top
+/// level is at `top_col`, in from the tag. Everything else goes by the
+/// lines around it, wherever they are.
+pub(crate) fn indent_in_mhtml(cx: &Cx, top_col: usize) -> Indentation {
+    if rules::keep(cx, &TABLE).is_none()
+        && Site::new(cx, TABLE.transparent).parent.kind() == "program"
+    {
+        return Indentation::Column(top_col);
+    }
+    indent(cx)
+}
+
 /// The column `delta` in from the line containing `pos`. If that line
 /// starts with a conditional's `? ` or `: `, Prettier counts them as part
 /// of the indentation and dprint doesn't.

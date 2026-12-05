@@ -19,6 +19,7 @@ use noel_text::{Edit, Rope, Text};
 use tree_sitter::{InputEdit, ParseOptions, ParseState, Parser, Point, Tree};
 
 use crate::language::Lang;
+use crate::mhtml::{self, MhtmlTrees};
 
 /// Called from a worker thread when its parse is done.
 pub type Notifier = Arc<dyn Fn() + Send + Sync>;
@@ -28,6 +29,10 @@ pub struct SyntaxState {
     lang: Lang,
     parser: Parser,
     tree: Option<Tree>,
+    /// The embedded JavaScript and CSS trees of [`Lang::Mhtml`]: those of
+    /// `tree`, and edited along with it, so they are current when it is
+    /// and their positions are right when its are.
+    mhtml: Option<MhtmlTrees>,
     /// The text tick that `tree`'s positions match.
     tick: u64,
     /// Incremented whenever `tree` is replaced or edited.
@@ -49,7 +54,7 @@ pub struct SyntaxState {
 struct Worker {
     /// The tick of the snapshot being parsed.
     tick: u64,
-    result: Receiver<Tree>,
+    result: Receiver<(Tree, Option<MhtmlTrees>)>,
     cancel: Arc<AtomicBool>,
 }
 
@@ -76,6 +81,7 @@ impl SyntaxState {
             lang,
             parser: new_parser(lang),
             tree: None,
+            mhtml: None,
             tick: 0,
             generation: 0,
             current: false,
@@ -145,6 +151,18 @@ impl SyntaxState {
         self.tree.as_ref().filter(|_| self.tick == text.tick())
     }
 
+    /// The embedded JavaScript and CSS trees of [`Lang::Mhtml`], which
+    /// are there whenever the tree is, and as current as it is.
+    pub fn mhtml_trees(&self) -> Option<&MhtmlTrees> {
+        self.mhtml.as_ref()
+    }
+
+    /// The embedded JavaScript and CSS trees of [`Lang::Mhtml`], if
+    /// their positions match `text`.
+    pub fn mhtml_trees_for(&self, text: &Text) -> Option<&MhtmlTrees> {
+        self.mhtml.as_ref().filter(|_| self.tick == text.tick())
+    }
+
     /// Whether the tree is a full parse of the text as of the last update
     /// or poll, rather than an older tree edited to match it.
     pub fn is_current(&self) -> bool {
@@ -162,8 +180,19 @@ impl SyntaxState {
         }
         if let Some(tree) = &mut self.tree {
             match text.changes_since(self.tick) {
-                Some(edits) => edits.for_each(|e| tree.edit(&input_edit(e))),
-                None => self.tree = None,
+                Some(edits) => {
+                    for e in edits {
+                        let e = input_edit(e);
+                        tree.edit(&e);
+                        if let Some(m) = &mut self.mhtml {
+                            m.edit(&e);
+                        }
+                    }
+                }
+                None => {
+                    self.tree = None;
+                    self.mhtml = None;
+                }
             }
         }
         self.tick = text.tick();
@@ -188,9 +217,19 @@ impl SyntaxState {
             self.tree.as_ref(),
             Some(ParseOptions::new().progress_callback(&mut progress)),
         );
-        match tree {
-            Some(tree) => {
+        // The embedded trees are part of the parse, within the same
+        // budget.
+        let parsed = match tree {
+            Some(tree) if self.lang == Lang::Mhtml => {
+                let old = self.tree.as_ref().zip(self.mhtml.as_ref());
+                mhtml::parse_embedded(&tree, rope, old, &mut progress).map(|m| (tree, Some(m)))
+            }
+            tree => tree.map(|tree| (tree, None)),
+        };
+        match parsed {
+            Some((tree, mhtml)) => {
                 self.tree = Some(tree);
+                self.mhtml = mhtml;
                 self.generation = self.generation.wrapping_add(1);
                 self.current = true;
                 self.worker = None;
@@ -206,6 +245,7 @@ impl SyntaxState {
     fn start_worker(&mut self, text: &Text) {
         let rope = text.rope().clone();
         let old = self.tree.clone();
+        let old_mhtml = self.mhtml.clone();
         let lang = self.lang;
         let notifier = self.notifier.clone();
         let cancel = Arc::new(AtomicBool::new(false));
@@ -233,8 +273,16 @@ impl SyntaxState {
                     old.as_ref(),
                     Some(ParseOptions::new().progress_callback(&mut progress)),
                 );
-                if let Some(tree) = tree
-                    && tx.send(tree).is_ok()
+                let parsed = match tree {
+                    Some(tree) if lang == Lang::Mhtml => {
+                        let old = old.as_ref().zip(old_mhtml.as_ref());
+                        mhtml::parse_embedded(&tree, &rope, old, &mut progress)
+                            .map(|m| (tree, Some(m)))
+                    }
+                    tree => tree.map(|tree| (tree, None)),
+                };
+                if let Some(parsed) = parsed
+                    && tx.send(parsed).is_ok()
                     && let Some(notify) = notifier
                 {
                     notify();
@@ -257,8 +305,8 @@ impl SyntaxState {
         let Some(worker) = &self.worker else {
             return false;
         };
-        let mut tree = match worker.result.try_recv() {
-            Ok(tree) => tree,
+        let (mut tree, mut mhtml) = match worker.result.try_recv() {
+            Ok(parsed) => parsed,
             Err(TryRecvError::Empty) => return false,
             Err(TryRecvError::Disconnected) => {
                 self.worker = None;
@@ -276,9 +324,14 @@ impl SyntaxState {
         };
         let mut edited = false;
         for e in edits {
-            tree.edit(&input_edit(e));
+            let e = input_edit(e);
+            tree.edit(&e);
+            if let Some(m) = &mut mhtml {
+                m.edit(&e);
+            }
             edited = true;
         }
+        self.mhtml = mhtml;
         self.tree = Some(tree);
         self.tick = text.tick();
         self.generation = self.generation.wrapping_add(1);
@@ -296,7 +349,7 @@ fn new_parser(lang: Lang) -> Parser {
 }
 
 /// The text from `byte` to the end of its rope chunk.
-fn read(rope: &Rope, byte: usize) -> &[u8] {
+pub(crate) fn read(rope: &Rope, byte: usize) -> &[u8] {
     if byte >= rope.len() {
         return &[];
     }

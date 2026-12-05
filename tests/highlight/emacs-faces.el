@@ -11,7 +11,9 @@
 ;;    "aliases": {FACE: FONT-LOCK-FACE, ...}, "invisible": [FACE, ...]}
 ;;
 ;; START and END are 0-based character offsets; characters without a face
-;; are left out. FACE is the first face if there are several. For the
+;; are left out. FACE is the first face if there are several, and for a
+;; color shown on itself, as css-mode shows a CSS color, it is "swatch"
+;; with the color ("swatch #3b82f6"). For the
 ;; faces seen and all font-lock faces, "aliases" maps a face that looks
 ;; the same as a font-lock face to it: a mode's face to the font-lock face
 ;; it inherits from, and a font-lock face that only inherits another (as
@@ -31,11 +33,28 @@
 ;; The author's modes, and the grammars for Emacs's tree-sitter ones.
 (load (expand-file-name "../author.el" (file-name-directory load-file-name)) nil t)
 
+(defun noel-faces--hex (color)
+  "COLOR, a hex color, with two digits for each of red, green and blue."
+  (downcase (if (string-match-p "\\`#[[:xdigit:]]\\{3\\}\\'" color)
+                (replace-regexp-in-string "[[:xdigit:]]" "\\&\\&" color)
+              color)))
+
+(defun noel-faces--anonymous (attrs)
+  "The name for a face that is only its attributes, ATTRS.
+A background with a foreground to read on it is a swatch, named for
+the background.  The foreground isn't in the name: it is black or
+white, whichever `readable-foreground-color' finds reads better on
+the display's nearest color, and batch Emacs has eight to choose from."
+  (let ((bg (plist-get attrs :background)))
+    (if (and (stringp bg) (plist-get attrs :foreground))
+        (intern (format "swatch %s" (noel-faces--hex bg)))
+      'anonymous-face)))
+
 (defun noel-faces--first (prop)
   "The first face named by the face property value PROP."
   (cond ((null prop) nil)
         ((symbolp prop) prop)
-        ((and (consp prop) (keywordp (car prop))) 'anonymous-face)
+        ((and (consp prop) (keywordp (car prop))) (noel-faces--anonymous prop))
         ((consp prop) (noel-faces--first (car prop)))))
 
 (defun noel-faces--spec-attrs (clause)

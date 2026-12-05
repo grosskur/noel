@@ -24,6 +24,7 @@ use tree_sitter::{Node, Tree};
 use self::scan::Scanner;
 use self::syntax::{Class, Enclosing, Items, Region, RegionKind};
 use crate::Lang;
+use crate::mhtml::{MhtmlLang, MhtmlTrees};
 
 pub use self::paren::ParenMatch;
 pub use self::treesit::{Things, things};
@@ -36,6 +37,8 @@ pub struct Structure<'a> {
     pub text: &'a Text,
     pub tree: Option<&'a Tree>,
     pub lang: Option<Lang>,
+    /// Embedded JS and CSS trees for [`Lang::Mhtml`].
+    pub mhtml: Option<&'a MhtmlTrees>,
     /// Whether the tree-sitter modes' motion is used for languages that
     /// have it ([`things`]).
     treesit: bool,
@@ -87,7 +90,41 @@ impl<'a> Structure<'a> {
             text,
             tree,
             lang,
+            mhtml: None,
             treesit: true,
+        }
+    }
+
+    /// Attaches embedded JS and CSS trees for a [`Lang::Mhtml`] buffer so
+    /// structure queries inside `<script>` and `<style>` blocks operate on
+    /// the embedded syntax tree.
+    pub fn with_mhtml(self, mhtml: Option<&'a MhtmlTrees>) -> Self {
+        Structure { mhtml, ..self }
+    }
+
+    /// For a [`Lang::Mhtml`] buffer, returns a view over the embedded JS or
+    /// CSS tree when `pos` falls inside a `<script>` or `<style>` block.
+    pub(super) fn sub_at(&self, pos: usize) -> Option<Structure<'a>> {
+        if self.lang != Some(Lang::Mhtml) {
+            return None;
+        }
+        let m = self.mhtml?;
+        match m.edit_lang_at(pos) {
+            MhtmlLang::Css => Some(Structure {
+                text: self.text,
+                tree: m.css.as_ref(),
+                lang: Some(Lang::Css),
+                mhtml: None,
+                treesit: self.treesit,
+            }),
+            MhtmlLang::JavaScript => Some(Structure {
+                text: self.text,
+                tree: m.js.as_ref(),
+                lang: Some(Lang::JavaScript),
+                mhtml: None,
+                treesit: self.treesit,
+            }),
+            MhtmlLang::Html | MhtmlLang::JsDoc => None,
         }
     }
 
@@ -103,6 +140,9 @@ impl<'a> Structure<'a> {
     /// Whether `pos` is strictly inside a string or comment node. Code
     /// interpolated into a string (`${x}`, `{x}` in an f-string) is code.
     pub fn context_at(&self, pos: usize) -> Context {
+        if let Some(sub) = self.sub_at(pos) {
+            return sub.context_at(pos);
+        }
         match self.enclosing(pos) {
             Some((_, Enclosing::String)) => Context::String,
             Some((_, Enclosing::Comment)) => Context::Comment,
@@ -113,6 +153,9 @@ impl<'a> Structure<'a> {
     /// The string or comment that `pos` is in, as `context_at` finds it,
     /// and its extent.
     pub fn literal_at(&self, pos: usize) -> Option<(Context, Range<usize>)> {
+        if let Some(sub) = self.sub_at(pos) {
+            return sub.literal_at(pos);
+        }
         match self.enclosing(pos)? {
             (n, Enclosing::String) => {
                 let start = self.string_prefix_end(n).unwrap_or(n.start_byte());
@@ -128,6 +171,9 @@ impl<'a> Structure<'a> {
     /// one when only blanks lie between. So a comment after code counts
     /// from the blanks before it, and not from the code.
     pub fn comment_leaf_at(&self, pos: usize) -> Option<Range<usize>> {
+        if let Some(sub) = self.sub_at(pos) {
+            return sub.comment_leaf_at(pos);
+        }
         let (tree, kinds) = self.syntax()?;
         let root = tree.root_node();
         let leaf = treesit::node_at(root, pos);
@@ -138,6 +184,14 @@ impl<'a> Structure<'a> {
     /// The comment that starts at `pos`, or with `before` the one that
     /// ends there: what `forward-comment` passes from `pos`.
     pub fn comment_beside(&self, pos: usize, before: bool) -> Option<Range<usize>> {
+        let probe = if before {
+            self.text.prev_char_pos(pos)
+        } else {
+            pos
+        };
+        if let Some(sub) = self.sub_at(probe) {
+            return sub.comment_beside(pos, before);
+        }
         let n = if before {
             let prev = self.text.prev_char_pos(pos);
             self.comment_at(prev)
@@ -150,6 +204,9 @@ impl<'a> Structure<'a> {
 
     /// The extent of the first comment that starts in `from..to`.
     pub fn comment_between(&self, from: usize, to: usize) -> Option<Range<usize>> {
+        if let Some(sub) = self.sub_at(from) {
+            return sub.comment_between(from, to);
+        }
         let mut p = from;
         while p < to {
             if let Some(n) = self.comment_at(p)
@@ -307,7 +364,7 @@ impl<'a> Structure<'a> {
             // scan forward inside the comment rather than skipping it.
             if step > 0
                 && matches!(region.kind, RegionKind::Code { .. })
-                && let Some(node) = self.comment_at(p)
+                && let Some(node) = self.own_comment_at(p)
                 && node.start_byte() < p
             {
                 let inner = self.inside(node, true);
@@ -618,6 +675,9 @@ impl<'a> Structure<'a> {
     /// 1-based character positions:
     /// `source_file > function_declaration > body: block > "{" [90, 91)`.
     pub fn node_path(&self, pos: usize) -> String {
+        if let Some(sub) = self.sub_at(pos) {
+            return sub.node_path(pos);
+        }
         let Some(tree) = self.tree else {
             return "No syntax tree".to_string();
         };

@@ -9,8 +9,9 @@
 
 use std::collections::HashMap;
 use std::fmt::Write as _;
+use std::time::Duration;
 
-use noel_syntax::{Context, Lang, Structure};
+use noel_syntax::{Context, Lang, Structure, SyntaxState};
 use noel_text::Text;
 
 const DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/structure/");
@@ -230,6 +231,24 @@ const DEVIATIONS: &[Deviation] = &[
         34,
         YAML_COMMENTS,
     ),
+    dev(
+        "html.html",
+        &["blink"],
+        16,
+        16,
+        "sgml-syntax-propertize-function gives <!DOCTYPE html> comment-fence \
+         syntax in html-ts-mode (unlike mhtml-ts-mode); noel pairs its angle \
+         brackets consistently in both HTML modes",
+    ),
+    dev(
+        "html.html",
+        &["dl-1"],
+        30,
+        31,
+        "sgml-syntax-propertize-function gives <!DOCTYPE html> comment-fence \
+         syntax in html-ts-mode (unlike mhtml-ts-mode); noel steps back into \
+         its closing `>` as a bracket",
+    ),
 ];
 
 /// A place where noel differs from the recording on purpose: the sample,
@@ -332,21 +351,35 @@ const TREESIT_CODE_ONLY: &[&str] = &["dl1", "dl-1"];
 /// Whether `pos` is in the delimiter of a string or comment: inside the
 /// node but not inside its text (`r|"x"`, `/|/`). Emacs's modes and the
 /// tree disagree about where those start, so nothing is compared there.
-fn in_delimiter(s: &Structure, tree: Option<&tree_sitter::Tree>, pos: usize) -> bool {
-    let Some(tree) = tree else {
+fn in_delimiter(s: &Structure, state: Option<&SyntaxState>, pos: usize) -> bool {
+    let Some(state) = state else {
         return false;
     };
     if s.context_at(pos) != Context::Code {
         return false;
     }
-    let mut n = tree.root_node().descendant_for_byte_range(pos, pos);
-    while let Some(node) = n {
-        let k = node.kind();
-        let atom = k.contains("comment") || k.contains("string") || k.ends_with("char_literal");
-        if atom && node.start_byte() < pos && pos < node.end_byte() {
-            return true;
+    let check_tree = |tree: &tree_sitter::Tree| {
+        let mut n = tree.root_node().descendant_for_byte_range(pos, pos);
+        while let Some(node) = n {
+            let k = node.kind();
+            let atom = k.contains("comment")
+                || k.contains("string")
+                || k.ends_with("char_literal")
+                || k == "quoted_attribute_value";
+            if atom && node.start_byte() < pos && pos < node.end_byte() {
+                return true;
+            }
+            n = node.parent();
         }
-        n = node.parent();
+        false
+    };
+    if state.tree().is_some_and(check_tree) {
+        return true;
+    }
+    if let Some(m) = state.mhtml_trees()
+        && (m.js.as_ref().is_some_and(check_tree) || m.css.as_ref().is_some_and(check_tree))
+    {
+        return true;
     }
     false
 }
@@ -354,12 +387,13 @@ fn in_delimiter(s: &Structure, tree: Option<&tree_sitter::Tree>, pos: usize) -> 
 fn check(file: &str, lang: Option<Lang>) {
     let source = std::fs::read_to_string(format!("{DIR}{file}")).unwrap();
     let text = Text::from_str(&source);
-    let tree = lang.map(|l| {
-        let mut p = tree_sitter::Parser::new();
-        p.set_language(&l.grammar()).unwrap();
-        p.parse(&source, None).unwrap()
+    let state = lang.map(|l| {
+        let mut st = SyntaxState::new(l);
+        st.update(&text, Duration::from_secs(10));
+        st
     });
-    let s = Structure::new(&text, tree.as_ref(), lang);
+    let s = Structure::new(&text, state.as_ref().and_then(|st| st.tree()), lang)
+        .with_mhtml(state.as_ref().and_then(|st| st.mhtml_trees()));
     let treesit = noel_syntax::things(lang).is_some();
     let rec = read_recording(file);
     let positions: Vec<usize> = source
@@ -387,7 +421,7 @@ fn check(file: &str, lang: Option<Lang>) {
             if code_only && s.context_at(pos) != Context::Code {
                 continue;
             }
-            if in_delimiter(&s, tree.as_ref(), pos) {
+            if in_delimiter(&s, state.as_ref(), pos) {
                 continue;
             }
             if DEVIATIONS.iter().any(|d| {
@@ -485,6 +519,21 @@ fn csharp() {
 }
 
 #[test]
+fn css() {
+    check("css.css", Some(Lang::Css));
+}
+
+#[test]
+fn html() {
+    check("html.html", Some(Lang::Html));
+}
+
+#[test]
+fn mhtml() {
+    check("mhtml.html", Some(Lang::Mhtml));
+}
+
+#[test]
 fn json() {
     check("json.json", Some(Lang::Json));
 }
@@ -549,6 +598,9 @@ fn literal_segments_agree_with_context_at() {
         ("cmake.cmake", Lang::Cmake),
         ("lua.lua", Lang::Lua),
         ("csharp.cs", Lang::CSharp),
+        ("css.css", Lang::Css),
+        ("html.html", Lang::Html),
+        ("mhtml.html", Lang::Mhtml),
         ("go.go", Lang::Go),
         ("go-unbalanced.go", Lang::Go),
         ("java.java", Lang::Java),
@@ -582,10 +634,9 @@ fn literal_segments_agree_with_context_at() {
     }
     for (source, lang) in sources {
         let text = Text::from_str(&source);
-        let mut p = tree_sitter::Parser::new();
-        p.set_language(&lang.grammar()).unwrap();
-        let tree = p.parse(&source, None).unwrap();
-        let s = Structure::new(&text, Some(&tree), Some(lang));
+        let mut st = SyntaxState::new(lang);
+        st.update(&text, Duration::from_secs(10));
+        let s = Structure::new(&text, st.tree(), Some(lang)).with_mhtml(st.mhtml_trees());
         let segments = s.literal_segments();
         for w in segments.windows(2) {
             assert!(w[0].0.end <= w[1].0.start, "{lang:?}: {w:?}");

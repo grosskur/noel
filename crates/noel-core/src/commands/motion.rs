@@ -465,6 +465,9 @@ pub enum Paragraphs {
     /// starts with `<!--` starts one, as a line that starts a comment
     /// does in any mode with comments whose `M-q` fills as text.
     HtmlComments,
+    /// SGML/HTML's (`html-ts-mode`, `mhtml-ts-mode`): a start or end tag
+    /// begins a paragraph, and one by itself on a line separates paragraphs.
+    Html,
 }
 
 impl Paragraphs {
@@ -476,8 +479,16 @@ impl Paragraphs {
                 Paragraphs::CComments
             }
             Some(Bash) => Paragraphs::Shell,
+            Some(Html | Mhtml) => Paragraphs::Html,
             _ => Paragraphs::Text,
         }
+    }
+
+    /// Whether the line starting at `bol` separates paragraphs (blank or
+    /// matching the mode's `paragraph-separate`).
+    pub fn is_separator(self, t: &Text, bol: usize) -> bool {
+        let eol = t.eol(bol);
+        skip_whitespace(t, bol, eol) == eol || self.separates(t, bol)
     }
 
     /// Whether the text from `pos` to the end of its line is the mode's
@@ -485,6 +496,12 @@ impl Paragraphs {
     fn separates(self, t: &Text, pos: usize) -> bool {
         match self {
             Paragraphs::Text | Paragraphs::HtmlComments => false,
+            // A tag that a line ends after: the line it starts on, when
+            // it runs over several.
+            Paragraphs::Html => {
+                let m = skip_whitespace(t, pos, t.eol(pos));
+                sgml_tag_end(t, m).is_some_and(|end| t.eol(end) == end)
+            }
             // `\s-*\(//+\|\**\)\s-*$`, less the blank line.
             Paragraphs::CComments => {
                 let eol = t.eol(pos);
@@ -508,7 +525,59 @@ impl Paragraphs {
     /// Whether the text at `pos`, after its line's blanks, starts a
     /// paragraph without separating two.
     fn starts(self, t: &Text, pos: usize) -> bool {
-        self == Paragraphs::HtmlComments && t.starts_with_at(pos, "<!--")
+        match self {
+            Paragraphs::HtmlComments => t.starts_with_at(pos, "<!--"),
+            Paragraphs::Html => sgml_tag_end(t, pos).is_some(),
+            _ => false,
+        }
+    }
+}
+
+/// The end of the SGML tag at `pos`, as sgml-mode's `paragraph-start` has
+/// one: `<` or `</`, then nothing or a name and attributes, then `>`. The
+/// attributes are any text without `/`, `<` or `>`, and quoted strings
+/// with anything in them, so the tag may run over several lines.
+fn sgml_tag_end(t: &Text, pos: usize) -> Option<usize> {
+    if t.byte_at(pos) != Some(b'<') {
+        return None;
+    }
+    let mut p = pos + 1;
+    if t.byte_at(p) == Some(b'/') {
+        p += 1;
+    }
+    if t.byte_at(p) == Some(b'>') {
+        return Some(p + 1);
+    }
+    // `sgml-name-re`: `[_:[:alpha:]][-_.:[:alnum:]]*`
+    let name = |c: char| matches!(c, '_' | ':' | '-' | '.') || c.is_alphanumeric();
+    let first = t.char_at(p)?;
+    if !(first == '_' || first == ':' || first.is_alphabetic()) {
+        return None;
+    }
+    p += first.len_utf8();
+    while let Some(c) = t.char_at(p).filter(|&c| name(c)) {
+        p += c.len_utf8();
+    }
+    // `sgml-attrs-re`: what follows the name is neither a quote nor a
+    // character a name could go on with.
+    if matches!(t.char_at(p)?, '"' | '\'') {
+        return None;
+    }
+    loop {
+        let c = t.char_at(p)?;
+        p += c.len_utf8();
+        match c {
+            '>' => return Some(p),
+            '/' | '<' => return None,
+            '"' | '\'' => loop {
+                let ch = t.char_at(p)?;
+                p += ch.len_utf8();
+                if ch == c {
+                    break;
+                }
+            },
+            _ => {}
+        }
     }
 }
 
@@ -689,9 +758,10 @@ fn start_of_paragraph_text(t: &Text, pos: usize, style: Paragraphs) -> usize {
 /// of the match (including trailing whitespace). With `double`
 /// (`sentence-end-double-space`), a sentence ends at a line's end, or with
 /// two spaces or a tab after it; without, with one space or tab.
-fn sentence_end_at(t: &Text, pos: usize, double: bool) -> Option<usize> {
+fn sentence_end_at(t: &Text, pos: usize, double: bool, html: bool) -> Option<usize> {
     let c = t.char_at(pos)?;
     let mut p;
+    // `sentence-end-without-space`, whatever the mode's base is.
     if matches!(c, '。' | '．' | '？' | '！') {
         p = pos;
         while let Some(c) = t.char_at(p) {
@@ -700,13 +770,32 @@ fn sentence_end_at(t: &Text, pos: usize, double: bool) -> Option<usize> {
             }
             p += c.len_utf8();
         }
-    } else if matches!(c, '.' | '?' | '!' | '…' | '‽') {
+    } else if matches!(c, '.' | '?' | '!') || (!html && matches!(c, '…' | '‽')) {
         p = pos + c.len_utf8();
         while let Some(c) = t.char_at(p) {
-            if !matches!(c, ']' | '"' | '\'' | '”' | '’' | ')' | '}' | '»' | '›') {
+            // html-mode's base has fewer closers than the default's.
+            let closer = matches!(c, ']' | '"' | '\'' | '”' | ')' | '}')
+                || (!html && matches!(c, '’' | '»' | '›'));
+            if !closer {
                 break;
             }
             p += c.len_utf8();
+        }
+        // `html-mode` sets `sentence-end-base` to `[.?!][]"'”)}]*\(<[^>]*>\)*`.
+        if html {
+            while t.byte_at(p) == Some(b'<') {
+                let mut q = p + 1;
+                while let Some(ch) = t.char_at(q) {
+                    q += ch.len_utf8();
+                    if ch == '>' {
+                        p = q;
+                        break;
+                    }
+                }
+                if p != q {
+                    break;
+                }
+            }
         }
         let nb = |c: Option<char>| matches!(c, Some(' ' | '\u{a0}'));
         let eol = |q: usize| matches!(t.char_at(q), None | Some('\n'));
@@ -747,6 +836,7 @@ fn forward_sentence_checked(
     double: bool,
     style: Paragraphs,
 ) -> (usize, Option<&'static str>) {
+    let html = style == Paragraphs::Html;
     while arg < 0 {
         let par_text_beg = start_of_paragraph_text(t, pos, style);
         let par_beg = t.bol(par_text_beg);
@@ -758,7 +848,7 @@ fn forward_sentence_checked(
         let mut matches_seen = 0;
         while q > par_beg {
             q = t.prev_char_pos(q);
-            if let Some(e) = sentence_end_at(t, q, double)
+            if let Some(e) = sentence_end_at(t, q, double, html)
                 && e <= pos
             {
                 matches_seen += 1;
@@ -779,7 +869,7 @@ fn forward_sentence_checked(
         let mut q = pos;
         let mut found = None;
         while q < par_end {
-            if let Some(e) = sentence_end_at(t, q, double)
+            if let Some(e) = sentence_end_at(t, q, double, html)
                 && e <= par_end.max(q)
             {
                 found = Some(e.min(par_end.max(e)));

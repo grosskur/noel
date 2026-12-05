@@ -298,6 +298,14 @@ define_settings! {
         "The style C++ is indented in: where a label goes and, in `bsd', a block's braces.";
     LuaTsIndentContinuationLines: "lua-ts-indent-continuation-lines", Kind::Bool, PerBuffer, Value::Bool(true),
         "Whether a line that continues an expression in Lua is a level in; otherwise it lines up with the statement.";
+    CssFontifyColors: "css-fontify-colors", Kind::Bool, PerBuffer, Value::Bool(true),
+        "Whether CSS colors are highlighted with the color itself as their background.";
+    MhtmlTsModeCssFontifyColors: "mhtml-ts-mode-css-fontify-colors", Kind::Bool, PerBuffer, Value::Bool(true),
+        "Whether CSS colors inside <style> blocks in mhtml-ts-mode are highlighted with their color.";
+    MhtmlTsModeTagRelativeIndent: "mhtml-ts-mode-tag-relative-indent", Kind::Enum(noel_syntax::TagRelativeIndent::NAMES), PerBuffer, Value::Sym("t".into()),
+        "How <script> and <style> bodies indent relative to their opening tag: `t', `nil', or `ignore'.";
+    MhtmlTsJsCssIndentOffset: "mhtml-ts-js-css-indent-offset", NAT, PerBuffer, Value::Int(2),
+        "Extra indentation columns for <script> and <style> bodies in mhtml-ts-mode when `mhtml-ts-mode-tag-relative-indent' is `t'.";
     TruncateLines: "truncate-lines", Kind::Bool, PerBuffer, Value::Bool(false),
         "Whether long lines are cut off at the window edge instead of continued on the next screen line.";
     ConfirmNonexistentFileOrBuffer: "confirm-nonexistent-file-or-buffer", Kind::Enum(&["t", "nil", "after-completion"]), Global, Value::Sym("after-completion".into()),
@@ -553,6 +561,10 @@ typed! {
     IndentOffset => i64,
     CTsModeIndentStyle => String,
     LuaTsIndentContinuationLines => bool,
+    CssFontifyColors => bool,
+    MhtmlTsModeCssFontifyColors => bool,
+    MhtmlTsModeTagRelativeIndent => String,
+    MhtmlTsJsCssIndentOffset => i64,
     TruncateLines => bool,
     WordWrap => bool,
     HelpWindowSelect => bool,

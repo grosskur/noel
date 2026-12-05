@@ -162,12 +162,15 @@ pub fn embedded_query(lang: Lang) -> &'static str {
         Lang::Cmake => q!("cmake"),
         Lang::Lua => q!("lua"),
         Lang::CSharp => q!("csharp"),
+        Lang::Css => q!("css"),
+        Lang::Html | Lang::Mhtml => q!("html"),
     }
 }
 
 fn embedded_path(lang: Lang) -> PathBuf {
     let name = match lang {
         Lang::Terraform => "hcl",
+        Lang::Mhtml => "html",
         _ => lang.info().name,
     };
     Path::new("runtime/queries")
@@ -178,10 +181,8 @@ fn embedded_path(lang: Lang) -> PathBuf {
 struct Registry {
     dir: Option<PathBuf>,
     compiled: BTreeMap<Lang, Arc<HighlightQuery>>,
-    /// Markdown's inline query, once compiled.
-    inline: Option<Arc<HighlightQuery>>,
-    /// The query for JavaScript's doc comments, once compiled.
-    jsdoc: Option<Arc<HighlightQuery>>,
+    /// The queries that aren't a language's own, once compiled.
+    extra: BTreeMap<Extra, Arc<HighlightQuery>>,
     /// Problems found while compiling on first use, not yet taken.
     errors: Vec<String>,
 }
@@ -189,8 +190,7 @@ struct Registry {
 static REGISTRY: Mutex<Registry> = Mutex::new(Registry {
     dir: None,
     compiled: BTreeMap::new(),
-    inline: None,
-    jsdoc: None,
+    extra: BTreeMap::new(),
     errors: Vec::new(),
 });
 
@@ -204,8 +204,7 @@ pub fn set_query_dir(dir: Option<PathBuf>) {
     let mut r = registry();
     r.dir = dir;
     r.compiled.clear();
-    r.inline = None;
-    r.jsdoc = None;
+    r.extra.clear();
 }
 
 /// The highlight query for `lang`, compiled on first use. An override
@@ -223,19 +222,120 @@ pub fn highlight_query(lang: Lang) -> Arc<HighlightQuery> {
     q
 }
 
-/// The highlight query for the inline content of Markdown, in
-/// `markdown_inline/highlights.scm`, compiled on first use as
-/// [`highlight_query`]'s are.
-pub fn markdown_inline_query() -> Arc<HighlightQuery> {
-    let mut r = registry();
-    if let Some(q) = &r.inline {
-        return q.clone();
+/// A query that isn't a language's own: for the text one language has
+/// inside another's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Extra {
+    /// Markdown's inline content.
+    MarkdownInline,
+    /// JavaScript's doc comments, which js-ts-mode parses with the jsdoc
+    /// grammar.
+    Jsdoc,
+    /// `mhtml-ts-mode`'s `<style>`: CSS's own query, and `color_value`
+    /// in `font-lock-variable-name-face`, as
+    /// `mhtml-ts-mode--colorize-css-value` shows it.
+    MhtmlCss,
+    /// `mhtml-ts-mode`'s `<script>`.
+    MhtmlJs,
+    /// The doc comments of `mhtml-ts-mode`'s `<script>`.
+    MhtmlJsdoc,
+}
+
+impl Extra {
+    const ALL: [Extra; 5] = [
+        Extra::MarkdownInline,
+        Extra::Jsdoc,
+        Extra::MhtmlCss,
+        Extra::MhtmlJs,
+        Extra::MhtmlJsdoc,
+    ];
+
+    /// The query's grammar, its directory under `runtime/queries` (an
+    /// override's too) and its embedded text.
+    fn source(self) -> (tree_sitter::Language, &'static str, &'static str) {
+        match self {
+            Extra::MarkdownInline => (
+                crate::markdown::inline_language(),
+                "markdown_inline",
+                include_str!("../../../runtime/queries/markdown_inline/highlights.scm"),
+            ),
+            Extra::Jsdoc => (
+                tree_sitter_jsdoc::LANGUAGE.into(),
+                "jsdoc",
+                include_str!("../../../runtime/queries/jsdoc/highlights.scm"),
+            ),
+            Extra::MhtmlCss => (
+                tree_sitter_css::LANGUAGE.into(),
+                "mhtml_css",
+                concat!(
+                    include_str!("../../../runtime/queries/css/highlights.scm"),
+                    "\n(color_value) @r4.font-lock-variable-name-face\n"
+                ),
+            ),
+            Extra::MhtmlJs => (
+                tree_sitter_javascript::LANGUAGE.into(),
+                "mhtml_js",
+                include_str!("../../../runtime/queries/mhtml_js/highlights.scm"),
+            ),
+            Extra::MhtmlJsdoc => (
+                tree_sitter_jsdoc::LANGUAGE.into(),
+                "mhtml_jsdoc",
+                include_str!("../../../runtime/queries/mhtml_jsdoc/highlights.scm"),
+            ),
+        }
     }
-    let (q, mut errors) = compile_inline(r.dir.as_deref());
-    let q = Arc::new(q);
-    r.inline = Some(q.clone());
-    r.errors.append(&mut errors);
-    q
+
+    fn compile(self, dir: Option<&Path>) -> (HighlightQuery, Vec<String>) {
+        let (language, name, source) = self.source();
+        // The embedded CSS query is CSS's file with a line more.
+        let file = if self == Extra::MhtmlCss { "css" } else { name };
+        let path = Path::new("runtime/queries")
+            .join(file)
+            .join("highlights.scm");
+        compile_from(&language, name, source, &path, dir)
+    }
+
+    /// The query, compiled on first use as [`highlight_query`]'s are.
+    fn query(self) -> Arc<HighlightQuery> {
+        let mut r = registry();
+        if let Some(q) = r.extra.get(&self) {
+            return q.clone();
+        }
+        let (q, mut errors) = self.compile(r.dir.as_deref());
+        let q = Arc::new(q);
+        r.extra.insert(self, q.clone());
+        r.errors.append(&mut errors);
+        q
+    }
+}
+
+/// The highlight query for the inline content of Markdown, in
+/// `markdown_inline/highlights.scm`.
+pub fn markdown_inline_query() -> Arc<HighlightQuery> {
+    Extra::MarkdownInline.query()
+}
+
+/// The highlight query for the doc comments of JavaScript, in
+/// `jsdoc/highlights.scm`.
+pub fn jsdoc_query() -> Arc<HighlightQuery> {
+    Extra::Jsdoc.query()
+}
+
+/// The highlight query for a `<style>` in `mhtml-ts-mode`.
+pub fn mhtml_css_query() -> Arc<HighlightQuery> {
+    Extra::MhtmlCss.query()
+}
+
+/// The highlight query for a `<script>` in `mhtml-ts-mode`, in
+/// `mhtml_js/highlights.scm`.
+pub fn mhtml_js_query() -> Arc<HighlightQuery> {
+    Extra::MhtmlJs.query()
+}
+
+/// The highlight query for the doc comments of a `<script>` in
+/// `mhtml-ts-mode`, in `mhtml_jsdoc/highlights.scm`.
+pub fn mhtml_jsdoc_query() -> Arc<HighlightQuery> {
+    Extra::MhtmlJsdoc.query()
 }
 
 /// Problems found while compiling queries on first use since the last
@@ -264,14 +364,15 @@ pub fn reload_queries() -> Vec<String> {
         compiled.insert(l.lang, Arc::new(q));
         errors.append(&mut e);
     }
-    let (inline, mut e) = compile_inline(dir.as_deref());
-    errors.append(&mut e);
-    let (jsdoc, mut e) = compile_jsdoc(dir.as_deref());
-    errors.append(&mut e);
+    let mut extra = BTreeMap::new();
+    for x in Extra::ALL {
+        let (q, mut e) = x.compile(dir.as_deref());
+        extra.insert(x, Arc::new(q));
+        errors.append(&mut e);
+    }
     let mut r = registry();
     r.compiled = compiled;
-    r.inline = Some(Arc::new(inline));
-    r.jsdoc = Some(Arc::new(jsdoc));
+    r.extra = extra;
     r.errors.clear();
     QUERY_GEN.fetch_add(1, Ordering::Relaxed);
     errors
@@ -283,45 +384,6 @@ fn compile(lang: Lang, dir: Option<&Path>) -> (HighlightQuery, Vec<String>) {
         lang.info().name,
         embedded_query(lang),
         &embedded_path(lang),
-        dir,
-    )
-}
-
-/// The embedded query for Markdown's inline content.
-const MARKDOWN_INLINE: &str =
-    include_str!("../../../runtime/queries/markdown_inline/highlights.scm");
-
-fn compile_inline(dir: Option<&Path>) -> (HighlightQuery, Vec<String>) {
-    compile_from(
-        &crate::markdown::inline_language(),
-        "markdown_inline",
-        MARKDOWN_INLINE,
-        Path::new("runtime/queries/markdown_inline/highlights.scm"),
-        dir,
-    )
-}
-
-/// The highlight query for the doc comments of JavaScript, which
-/// js-ts-mode parses with the jsdoc grammar, in `jsdoc/highlights.scm`,
-/// compiled on first use as [`markdown_inline_query`] is.
-pub fn jsdoc_query() -> Arc<HighlightQuery> {
-    let mut r = registry();
-    if let Some(q) = &r.jsdoc {
-        return q.clone();
-    }
-    let (q, mut errors) = compile_jsdoc(r.dir.as_deref());
-    let q = Arc::new(q);
-    r.jsdoc = Some(q.clone());
-    r.errors.append(&mut errors);
-    q
-}
-
-fn compile_jsdoc(dir: Option<&Path>) -> (HighlightQuery, Vec<String>) {
-    compile_from(
-        &tree_sitter_jsdoc::LANGUAGE.into(),
-        "jsdoc",
-        include_str!("../../../runtime/queries/jsdoc/highlights.scm"),
-        Path::new("runtime/queries/jsdoc/highlights.scm"),
         dir,
     )
 }
@@ -379,10 +441,10 @@ mod tests {
                 Err(e) => panic!("{e}"),
             }
         }
-        let (_, warnings) = compile_inline(None);
-        assert!(warnings.is_empty(), "{warnings:#?}");
-        let (_, warnings) = compile_jsdoc(None);
-        assert!(warnings.is_empty(), "{warnings:#?}");
+        for x in Extra::ALL {
+            let (_, warnings) = x.compile(None);
+            assert!(warnings.is_empty(), "{x:?}: {warnings:#?}");
+        }
     }
 
     #[test]

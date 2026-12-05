@@ -962,3 +962,92 @@ fn code_block_name(s: &Structure, node: Node) -> Option<String> {
     let desc = s.text.slice_string(lang.end_byte()..node.end_byte());
     Some(format!("{name}: {}", desc.trim()))
 }
+
+/// CSS, as `css-ts-mode` indexes it: rulesets, `@media`, `@keyframes`,
+/// keyframe blocks and `@supports` statements nested at the top level.
+pub const CSS: &[Setting] = &[Setting {
+    title: None,
+    types: &[
+        "rule_set",
+        "media_statement",
+        "keyframes_statement",
+        "keyframe_block",
+        "supports_statement",
+    ],
+    keep: always,
+    name: css_name,
+}];
+
+fn css_name(s: &Structure, node: Node) -> Option<String> {
+    match node.kind() {
+        "rule_set" | "keyframe_block" => {
+            let first = node.child(0)?;
+            Some(s.text.slice_string(first.byte_range()))
+        }
+        "media_statement" | "keyframes_statement" | "supports_statement" => {
+            let block = node.child(node.child_count().checked_sub(1)?)?;
+            let text = s.text.slice_string(node.start_byte()..block.start_byte());
+            Some(text.trim().to_string())
+        }
+        _ => None,
+    }
+}
+
+/// HTML, as `html-ts-mode` indexes it: elements (`element`,
+/// `script_element`, `style_element`), nested as they are, each named by
+/// its opening `tag_name`.
+pub const HTML: &[Setting] = &[Setting {
+    title: None,
+    types: &["element", "script_element", "style_element"],
+    keep: always,
+    name: html_name,
+}];
+
+fn html_name(s: &Structure, node: Node) -> Option<String> {
+    fn find_tag(node: Node, depth: usize) -> Option<Node> {
+        if node.kind() == "tag_name" {
+            return Some(node);
+        }
+        if depth == 0 {
+            return None;
+        }
+        let mut c = node.walk();
+        for ch in node.children(&mut c) {
+            if let Some(found) = find_tag(ch, depth - 1) {
+                return Some(found);
+            }
+        }
+        None
+    }
+    let tag = find_tag(node, 2)?;
+    Some(s.text.slice_string(tag.byte_range()))
+}
+
+/// Multi-language HTML (`mhtml-ts-mode`), as Emacs's
+/// `treesit-aggregated-simple-imenu-settings` builds it: `"Html"`,
+/// `"Javascript"`, and `"Css"` submenus, omitting any that are empty.
+pub fn mhtml(s: &Structure) -> Vec<Entry> {
+    let (Some(_), Some(embedded)) = (s.tree, s.mhtml) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    let html_entries = index(s, HTML);
+    if !html_entries.is_empty() {
+        out.push(Entry::Menu("Html".to_string(), html_entries));
+    }
+    if let Some(js_tree) = &embedded.js {
+        let js_s = Structure::new(s.text, Some(js_tree), Some(crate::Lang::JavaScript));
+        let js_entries = index(&js_s, TYPESCRIPT);
+        if !js_entries.is_empty() {
+            out.push(Entry::Menu("Javascript".to_string(), js_entries));
+        }
+    }
+    if let Some(css_tree) = &embedded.css {
+        let css_s = Structure::new(s.text, Some(css_tree), Some(crate::Lang::Css));
+        let css_entries = index(&css_s, CSS);
+        if !css_entries.is_empty() {
+            out.push(Entry::Menu("Css".to_string(), css_entries));
+        }
+    }
+    out
+}

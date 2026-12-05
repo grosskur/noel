@@ -273,11 +273,12 @@ fn punct_or_space(ed: &Editor, c: char) -> bool {
 /// whitespace, and the skip stops at the line's start.
 fn blank_or_punct(ed: &Editor, c: char) -> bool {
     use noel_syntax::Lang;
-    let ends_comment = ed
-        .cur()
-        .mode
-        .lang()
-        .is_some_and(|l| !matches!(l, Lang::Markdown | Lang::Diff | Lang::GoWork));
+    let ends_comment = ed.cur().mode.lang().is_some_and(|l| {
+        !matches!(
+            l,
+            Lang::Markdown | Lang::Diff | Lang::GoWork | Lang::Css | Lang::Html | Lang::Mhtml
+        )
+    });
     !(c == '\n' && ends_comment) && punct_or_space(ed, c)
 }
 

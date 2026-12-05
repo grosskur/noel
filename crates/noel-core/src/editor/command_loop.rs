@@ -738,11 +738,18 @@ impl Editor {
     pub fn structure(&mut self) -> noel_syntax::Structure<'_> {
         self.update_syntax();
         let b = &self.buffers[self.current];
-        noel_syntax::Structure::new(
-            &b.text,
-            b.syntax.as_ref().and_then(|s| s.tree()),
-            b.mode.lang(),
-        )
+        let st = b.syntax.as_ref();
+        noel_syntax::Structure::new(&b.text, st.and_then(|s| s.tree()), b.mode.lang())
+            .with_mhtml(st.and_then(|s| s.mhtml_trees()))
+    }
+
+    /// The language whose commands work at `pos` in the current buffer
+    /// ([`Buffer::lang_at`]), its syntax brought up to date first.
+    ///
+    /// [`Buffer::lang_at`]: crate::buffer::Buffer::lang_at
+    pub fn lang_at(&mut self, pos: usize) -> Option<noel_syntax::Lang> {
+        self.update_syntax();
+        self.cur().lang_at(pos)
     }
 
     /// Brings each language buffer's syntax tree up to date before

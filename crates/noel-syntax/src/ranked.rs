@@ -51,6 +51,9 @@ pub const MODE_FACES: &[&str] = &[
     "sh-quoted-exec",
     "typescript-ts-jsx-tag-face",
     "typescript-ts-jsx-attribute-face",
+    "css-selector",
+    "css-property",
+    "error",
 ];
 
 /// markdown-ts-mode's faces.

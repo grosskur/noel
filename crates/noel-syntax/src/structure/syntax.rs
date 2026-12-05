@@ -42,11 +42,12 @@ pub(super) enum Table {
     /// Emacs's `text-mode-syntax-table`.
     Text,
     /// A language's code: letters, digits and its symbol characters make
-    /// up symbols, `\` escapes.
+    /// up symbols, `\` escapes when `escapes` is set.
     Code {
         symbols: &'static str,
         prefixes: &'static str,
         parens: bool,
+        escapes: bool,
     },
 }
 
@@ -64,6 +65,8 @@ impl Table {
             },
             // yaml-mode has parentheses as punctuation.
             parens: lang != Some(Lang::Yaml),
+            // sgml-mode treats `\` as punctuation, not an escape.
+            escapes: !matches!(lang, Some(Lang::Html | Lang::Mhtml)),
         }
     }
 
@@ -85,11 +88,14 @@ impl Table {
                 _ => Class::Space,
             },
             Table::Code {
-                symbols, prefixes, ..
+                symbols,
+                prefixes,
+                escapes,
+                ..
             } => {
                 if c.is_alphanumeric() || symbols.contains(c) {
                     Class::Word
-                } else if c == '\\' {
+                } else if escapes && c == '\\' {
                     Class::Escape
                 } else if prefixes.contains(c) {
                     Class::Prefix
@@ -101,7 +107,7 @@ impl Table {
     }
 
     fn escapes(self) -> bool {
-        matches!(self, Table::Code { .. })
+        matches!(self, Table::Code { escapes: true, .. })
     }
 }
 
@@ -168,8 +174,17 @@ impl<'a> Structure<'a> {
         crate::up::chain(root, n).find(|n| n.start_byte() < pos && pos < n.end_byte())
     }
 
-    /// The comment containing the character at `p`.
+    /// The comment containing the character at `p` (delegating to embedded
+    /// CSS/JS trees in `mhtml-ts-mode`).
     pub(super) fn comment_at(&self, p: usize) -> Option<Node<'a>> {
+        if let Some(sub) = self.sub_at(p) {
+            return sub.comment_at(p);
+        }
+        self.own_comment_at(p)
+    }
+
+    /// The comment in `self.tree` alone containing the character at `p`.
+    pub(super) fn own_comment_at(&self, p: usize) -> Option<Node<'a>> {
         let (tree, kinds) = self.syntax()?;
         if p >= self.text.len() {
             return None;
@@ -231,6 +246,24 @@ impl<'a> Structure<'a> {
     /// many positions, where `context_at` searches it from the root for
     /// each, which in a deeply nested tree takes long.
     pub fn literal_segments(&self) -> Vec<(Range<usize>, Context)> {
+        let mut out = self.literal_segments_own();
+        if self.lang == Some(Lang::Mhtml)
+            && let Some(m) = self.mhtml
+        {
+            if let Some(css) = &m.css {
+                let sub = Structure::new(self.text, Some(css), Some(Lang::Css));
+                extend_clipped(&mut out, sub.literal_segments_own(), &m.css_ranges);
+            }
+            if let Some(js) = &m.js {
+                let sub = Structure::new(self.text, Some(js), Some(Lang::JavaScript));
+                extend_clipped(&mut out, sub.literal_segments_own(), &m.js_ranges);
+            }
+            out.sort_by_key(|(r, _)| r.start);
+        }
+        out
+    }
+
+    fn literal_segments_own(&self) -> Vec<(Range<usize>, Context)> {
         let Some((tree, kinds)) = self.syntax() else {
             return Vec::new();
         };
@@ -470,11 +503,38 @@ pub(super) fn heredoc_body(n: Node) -> bool {
     matches!(n.kind(), "heredoc_body" | "heredoc_block")
 }
 
+/// Appends each segment in `segs` intersected with `allowed` (sorted,
+/// disjoint byte ranges) to `out`.
+fn extend_clipped(
+    out: &mut Vec<(Range<usize>, Context)>,
+    segs: Vec<(Range<usize>, Context)>,
+    allowed: &[Range<usize>],
+) {
+    for (r, ctx) in segs {
+        for a in allowed {
+            if a.end <= r.start {
+                continue;
+            }
+            if a.start >= r.end {
+                break;
+            }
+            let lo = r.start.max(a.start);
+            let hi = r.end.min(a.end);
+            if lo < hi {
+                out.push((lo..hi, ctx));
+            }
+        }
+    }
+}
+
 /// A run of text that the scanner treats one way.
 #[derive(Clone, Copy, Debug)]
 enum Unit {
     /// Characters classified one by one by the table.
     Chars(usize, usize),
+    /// Characters classified one by one by a region-specific table
+    /// (e.g. `text-mode-syntax-table`, CSS, or JS inside `mhtml-ts-mode`).
+    TableChars(usize, usize, Table),
     /// A token of the tree. Its bracket characters are brackets if
     /// `brackets`, and `angle` makes `<` and `>` brackets too. Characters
     /// before `prefix_end` are prefixes (the `$` of `${`).
@@ -663,20 +723,43 @@ impl<'s, 't> Units<'s, 't> {
             _ => {}
         }
         if n.is_named() {
+            if self.st.lang == Some(Lang::Mhtml) {
+                let table = match n.kind() {
+                    "text" => Some(Table::Text),
+                    "raw_text" => match self.stack.last().map(|l| l.node.kind()) {
+                        Some("style_element") => Some(Table::code(Some(Lang::Css))),
+                        Some("script_element") => Some(Table::code(Some(Lang::JavaScript))),
+                        _ => None,
+                    },
+                    _ => None,
+                };
+                if let Some(table) = table {
+                    return Unit::TableChars(start, end, table);
+                }
+            }
             return Unit::Chars(start, end);
         }
         let text = token_text(self.st, n);
         let top = self.stack.last().expect("a token has a parent");
-        // rust-mode matches the angle brackets of generics, and
-        // c++-ts-mode those of a template's arguments, not of its
-        // parameters.
-        let angle = (text == "<" || text == ">")
+        // rust-mode matches the angle brackets of generics, c++-ts-mode
+        // those of a template's arguments, and sgml-mode/html-ts-mode
+        // pairs `<` and `>` on tags (`<`, `>`, `</`, `/>`, `<!`).
+        let angle = text.contains(['<', '>'])
             && match self.st.lang {
-                Some(Lang::Rust) => matches!(
-                    top.node.kind(),
-                    "type_arguments" | "type_parameters" | "bracketed_type" | "for_lifetimes"
-                ),
-                Some(Lang::Cpp) => top.node.kind() == "template_argument_list",
+                Some(Lang::Rust) => {
+                    (text == "<" || text == ">")
+                        && matches!(
+                            top.node.kind(),
+                            "type_arguments"
+                                | "type_parameters"
+                                | "bracketed_type"
+                                | "for_lifetimes"
+                        )
+                }
+                Some(Lang::Cpp) => {
+                    (text == "<" || text == ">") && top.node.kind() == "template_argument_list"
+                }
+                Some(Lang::Html | Lang::Mhtml) => true,
                 _ => false,
             };
         let has = |s: &str, c: char| match c {
@@ -739,6 +822,8 @@ impl Units<'_, '_> {
                         && n.start_byte() == self.pos
                         && n.end_byte() <= self.hi
                         && !n.has_error()
+                        && !(self.st.lang == Some(Lang::Mhtml)
+                            && matches!(n.kind(), "script_element" | "style_element"))
                     {
                         self.pos = n.end_byte();
                         self.advance();
@@ -777,7 +862,13 @@ impl Units<'_, '_> {
                     return Some(u);
                 }
                 if !self.is_unit(n) {
-                    if skip && end == self.pos && n.start_byte() >= self.lo && !n.has_error() {
+                    if skip
+                        && end == self.pos
+                        && n.start_byte() >= self.lo
+                        && !n.has_error()
+                        && !(self.st.lang == Some(Lang::Mhtml)
+                            && matches!(n.kind(), "script_element" | "style_element"))
+                    {
                         self.pos = n.start_byte();
                         self.advance();
                         return Some(Unit::Skipped(n.start_byte(), end));
@@ -882,14 +973,15 @@ impl<'s, 't> Items<'s, 't> {
                     k => k,
                 }
             }
+            Unit::TableChars(_, _, table) => table.class(c),
             _ => self.table.class(c),
         }
     }
 
     /// Whether the character at `p`, which the iterator has just gone back
     /// over, follows an odd number of escapes.
-    fn quoted(&mut self, p: usize) -> bool {
-        if !self.table.escapes() || p <= self.lo {
+    fn quoted(&mut self, p: usize, escapes: bool) -> bool {
+        if !escapes || p <= self.lo {
             return false;
         }
         let before = self.chars.prev();
@@ -936,6 +1028,7 @@ impl Items<'_, '_> {
             if let Some(u) = self.unit {
                 let (start, end) = match u {
                     Unit::Chars(s, e)
+                    | Unit::TableChars(s, e, _)
                     | Unit::Token {
                         start: s, end: e, ..
                     } => (s, e),
@@ -956,7 +1049,11 @@ impl Items<'_, '_> {
                     let c = self.chars.prev().expect("inside the text");
                     let end = self.at;
                     self.at -= c.len_utf8();
-                    let quoted = matches!(u, Unit::Chars(..)) && self.quoted(self.at);
+                    let quoted = match u {
+                        Unit::Chars(..) => self.quoted(self.at, self.table.escapes()),
+                        Unit::TableChars(_, _, table) => self.quoted(self.at, table.escapes()),
+                        _ => false,
+                    };
                     return Some(Item {
                         class: self.class_in(u, self.at, c),
                         start: self.at,
@@ -981,6 +1078,7 @@ impl Items<'_, '_> {
                     });
                 }
                 Unit::Chars(s, e)
+                | Unit::TableChars(s, e, _)
                 | Unit::Token {
                     start: s, end: e, ..
                 } => {

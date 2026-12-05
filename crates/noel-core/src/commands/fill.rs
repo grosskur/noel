@@ -51,9 +51,21 @@ struct Word<'s> {
     sentence_end: bool,
 }
 
+/// Strip trailing HTML tags (`<[^>]*>`) from a word when checking whether it
+/// ends a sentence (`html-mode`'s `sentence-end-base`).
+fn strip_trailing_html_tags(mut s: &str) -> &str {
+    while let Some(prefix) = s.strip_suffix('>') {
+        let Some(open) = prefix.rfind('<') else {
+            break;
+        };
+        s = &prefix[..open];
+    }
+    s
+}
+
 /// The words of `lines`, the text of a paragraph's lines without their
 /// prefixes.
-fn words<'s>(lines: &[&'s str]) -> Vec<Word<'s>> {
+fn words<'s>(lines: &[&'s str], html_tags: bool) -> Vec<Word<'s>> {
     let mut out = Vec::new();
     for line in lines {
         let mut rest = line.trim_start_matches([' ', '\t']);
@@ -61,7 +73,12 @@ fn words<'s>(lines: &[&'s str]) -> Vec<Word<'s>> {
             let end = rest.find([' ', '\t']).unwrap_or(rest.len());
             let (text, after) = rest.split_at(end);
             let spaced = after.is_empty() || after.starts_with('\t') || after.starts_with("  ");
-            let ended = text
+            let base = if html_tags {
+                strip_trailing_html_tags(text)
+            } else {
+                text
+            };
+            let ended = base
                 .trim_end_matches(['"', '\'', ')', ']', '}', '»', '”', '’'])
                 .ends_with(['.', '?', '!']);
             out.push(Word {
@@ -221,7 +238,7 @@ pub fn fill_text(text: &str, width: usize, double_space: bool) -> String {
             _ => l.strip_prefix(rest.as_str()).unwrap_or(l),
         })
         .collect();
-    fill_words(&words(&parts), first, &rest, width, double_space, 8)
+    fill_words(&words(&parts, false), first, &rest, width, double_space, 8)
 }
 
 /// One paragraph to refill: lines `first..=last`, each with the text
@@ -251,7 +268,8 @@ pub(super) fn refill(ed: &mut Editor, p: Paragraph) -> CmdResult {
     let t = &ed.cur().text;
     let lines: Vec<String> = p.texts.iter().map(|r| t.slice_string(r.clone())).collect();
     let line_refs: Vec<&str> = lines.iter().map(String::as_str).collect();
-    let ws = words(&line_refs);
+    let html_tags = matches!(ed.cur().mode.lang(), Some(Lang::Html | Lang::Mhtml));
+    let ws = words(&line_refs, html_tags);
     let (mut new, new_spans) =
         fill_words_spans(&ws, &p.first_prefix, &p.rest_prefix, fill, double, tw);
     new.push_str(&p.suffix);
@@ -423,6 +441,12 @@ pub fn fill_paragraph(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     if let Some(r) = super::mdfill::fill_paragraph(ed) {
         return r;
     }
+    // CSS's filling (`css-fill-paragraph`): fills `/* */` comments and
+    // reformats `{ ... }` declaration blocks, and leaves the rest to
+    // what follows.
+    if ed.lang_at(ed.point()) == Some(Lang::Css) && super::css::fill_paragraph(ed)? {
+        return Ok(());
+    }
     if let Some(p) = code_paragraph(ed) {
         return match p {
             Some(p) => refill(ed, p),
@@ -430,6 +454,14 @@ pub fn fill_paragraph(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         };
     }
     fill_text_paragraph(ed)
+}
+
+/// Fill a CSS `/* ... */` comment at point (used by `css::fill_paragraph`).
+pub(super) fn fill_css_comment(ed: &mut Editor) -> CmdResult {
+    match code_paragraph(ed) {
+        Some(Some(p)) => refill(ed, p),
+        _ => Ok(()),
+    }
 }
 
 /// `fill-region`: each paragraph between `start` and `end` is filled by
@@ -484,6 +516,7 @@ fn fill_text_range(ed: &mut Editor, start: usize, end: usize) -> CmdResult {
     }
     let prefix: fn(&str) -> &str = match ed.cur().mode.lang() {
         Some(Lang::Markdown) => markdown_prefix,
+        Some(Lang::Html | Lang::Mhtml) => leading_blanks,
         _ => adaptive_prefix,
     };
     let first = prefix(&lines[0].1).to_string();
@@ -549,13 +582,47 @@ fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
     }
     let mut end = forward_paragraph_in(t, pt, 1, style);
     let mut start = forward_paragraph_in(t, end, -1, style);
+    // Strip leading and trailing paragraph-separator lines (e.g. `</div>`,
+    // `</html>`, blank lines) so `M-q` on a separator at EOF does nothing
+    // and never merges a closing tag into the preceding paragraph.
+    let next_line = |pos: usize| t.next_char_pos(t.eol(pos));
+    if style.is_separator(t, t.bol(pt)) {
+        let mut l = t.bol(pt);
+        while l < end && style.is_separator(t, l) {
+            let n = next_line(l);
+            if n <= l {
+                break;
+            }
+            l = n;
+        }
+        if l >= end {
+            return Ok(());
+        }
+    }
+    while start < end && style.is_separator(t, t.bol(start)) {
+        let n = next_line(start);
+        if n <= start {
+            break;
+        }
+        start = n;
+    }
+    while end > start {
+        let last_bol = t.bol(t.prev_char_pos(end));
+        if style.is_separator(t, last_bol) {
+            end = last_bol;
+        } else {
+            break;
+        }
+    }
+    if start >= end {
+        return Ok(());
+    }
     // In a mode with comments, a line that starts with one starts a
     // paragraph, so that code and comments aren't filled together.
     let comment_line = |bol: usize| {
         let m = skip_blanks(t, bol);
         starters.iter().any(|s| t.starts_with_at(m, s))
     };
-    let next_line = |pos: usize| t.next_char_pos(t.eol(pos));
     if !starters.is_empty() {
         let mut l = next_line(pt);
         while l < end {
@@ -588,13 +655,26 @@ fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
     fill_text_range(ed, start, end)
 }
 
-/// What starts a comment in the buffer's mode, as its
+/// Leading spaces and tabs (`sgml-mode`'s `adaptive-fill-regexp`).
+fn leading_blanks(line: &str) -> &str {
+    let n = line.len() - line.trim_start_matches([' ', '\t']).len();
+    &line[..n]
+}
+
+/// What starts a comment in the buffer's mode at `pos`, as its
 /// `comment-start-skip` has it: none in a mode without comments.
-fn comment_starters(ed: &Editor) -> &'static [&'static str] {
-    match ed.cur().mode.lang().and_then(|l| l.info().comment_start) {
+fn comment_starters(ed: &mut Editor) -> &'static [&'static str] {
+    comment_starters_at(ed, ed.point())
+}
+
+fn comment_starters_at(ed: &mut Editor, pos: usize) -> &'static [&'static str] {
+    let lang = ed.lang_at(pos);
+    match lang.and_then(|l| l.info().comment_start) {
         Some(s) if s.starts_with('#') => &["#"],
         Some(s) if s.starts_with("--") => &["--"],
         Some(s) if s.starts_with(';') => &[";"],
+        Some(s) if s.starts_with("<!--") => &["<!--"],
+        Some(s) if s.starts_with("/*") => &["/*"],
         Some(s) if s.starts_with('/') => &["//", "/*"],
         _ => &[],
     }
@@ -605,7 +685,7 @@ fn comment_starters(ed: &Editor) -> &'static [&'static str] {
 /// whose first comment starter is in one, as the starter of a comment
 /// after code is, and one that a string holds.
 fn text_at(ed: &mut Editor, pos: usize) -> bool {
-    let starters = comment_starters(ed);
+    let starters = comment_starters_at(ed, pos);
     let lua = ed.cur().mode.lang() == Some(Lang::Lua);
     let st = ed.structure();
     let t = st.text;
@@ -677,13 +757,18 @@ pub fn c_fill_paragraph(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 /// or string at point, or of the comment on point's line: `Some(None)` if
 /// there is one but no paragraph in it to fill. `None` outside of them.
 fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
-    let lang = ed.cur().mode.lang()?;
+    let pt = ed.point();
+    let lang = ed.lang_at(pt)?;
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
     let tabs = ed.get::<s::IndentTabsMode>();
-    let pt = ed.point();
     let st = ed.structure();
     st.tree?;
     let t = st.text;
+    // HTML has no special code-comment paragraph filler beyond standard text
+    // filling with `Paragraphs::Html` (except `<!--` comments fill as text).
+    if lang == Lang::Html {
+        return None;
+    }
     let (kind, r) = match st.literal_at(pt) {
         // JSON is filled as text, but for a `//` comment on point's
         // line: json-ts-mode has no filling of its own.
@@ -746,10 +831,11 @@ fn c_ts_common(lang: Lang) -> bool {
 }
 
 /// The languages whose modes have no filling function of their own, and
-/// fill with `fill-comment-paragraph` or as text.
+/// fill with `fill-comment-paragraph` or as text. CSS's is here for what
+/// its own leaves alone (`css::fill_paragraph`).
 fn plain_fill(lang: Lang) -> bool {
     use Lang::*;
-    matches!(lang, Bash | Cmake | Dockerfile | Toml | Lua)
+    matches!(lang, Bash | Cmake | Dockerfile | Toml | Lua | Css)
 }
 
 fn skip_blanks(t: &Text, mut pos: usize) -> usize {
