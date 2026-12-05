@@ -503,6 +503,16 @@ needed.
 - [x] Zig, noel's own mode, as Emacs has none: highlighting, `zig fmt`'s
       indentation (checked line by line on TigerBeetle's source and
       Zig's standard library), sexp and defun motion, imenu and `zls`.
+- [x] Web modes (`css-ts-mode`, `html-ts-mode`, `mhtml-ts-mode`):
+      highlighting (including CSS color swatches with `css-fontify-colors`
+      and `mhtml-ts-mode-css-fontify-colors`, embedded JS/JSDoc/CSS in
+      `<script>`/`<style>`, and Markdown HTML blocks and `css`/`html`
+      fences), indentation (with `mhtml-ts-mode-tag-relative-indent` and
+      `mhtml-ts-js-css-indent-offset`), multi-parser structure motion,
+      imenu (including MHTML aggregated imenu), dynamic comments and
+      filling (`css-fill-paragraph`, `mhtml-ts-mode--switch-fill-defun`),
+      `css-cycle-color-format` (`C-c C-f`), dynamic `HTML+`/`HTML+CSS`/
+      `HTML+JS` mode line, and CSS/HTML language servers.
 
 ### Commands
 
@@ -513,6 +523,7 @@ needed.
 | Formatting | `M-x format-buffer`; automatic on `C-x C-s` |
 | Display | `M-x display-time-mode` |
 | C and C++ | `C-c C-q` `c-ts-mode-indent-defun`, `C-c .` `c-ts-mode-set-style`, `C-c C-c` `comment-region`, `C-c C-k` `c-ts-mode-toggle-comment-style` |
+| CSS and MHTML | `C-c C-f` `css-cycle-color-format`, `M-q` `mhtml-ts-mode--switch-fill-defun` (in `mhtml-ts-mode`) |
 
 ### Tests
 

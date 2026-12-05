@@ -35,6 +35,8 @@ plain TOML config, all while keeping the Emacs editing model intact.
   (`M-g i`), and structural motion (sexps, lists, defuns).
   - *Systems and application*: Go (including `go.mod` and `go.work`), Rust,
     C, C++, C#, Zig, Java, Python, Lua, TypeScript/TSX, JavaScript.
+  - *Web*: CSS (with inline color swatches and format cycling), HTML, and
+    MHTML (HTML with embedded JavaScript/JSDoc and CSS).
   - *Data, config, and docs*: JSON, YAML, TOML, SQL, Protobuf (and its text
     format), Markdown, diffs.
   - *Build, infra, and tooling*: shell, Makefiles, CMake, Bazel/Starlark,

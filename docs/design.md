@@ -1146,6 +1146,9 @@ against tree-sitter 0.27 (§A).
 | CMake | `CMakeLists.txt`, `*.cmake` | `tree-sitter-cmake` 0.7.6 | noel's own | rules, as cmake-ts-mode, 2 | none |
 | Lua | `*.lua`, shebang | `tree-sitter-lua` 0.5.0 | noel's own | rules, as lua-ts-mode, 4 | none |
 | C# | `*.cs` | `tree-sitter-c-sharp` 0.24.0 | noel's own | rules, as csharp-ts-mode, 4 | none |
+| CSS | `*.css` | `tree-sitter-css` 0.25.0 | noel's own | rules, as css-ts-mode, 4 | none |
+| HTML | cookie (`html`, `html-ts`) | `tree-sitter-html` 0.23.2 | noel's own | rules, as html-ts-mode, 2 | none |
+| MHTML | `*.html`, `*.htm`, `*.shtml`, `*.shtm`, `*.xhtml`, `*.xhtm` (and language suffixes like `*.html.en`); a file of another name that begins as HTML does | `tree-sitter-html` + embedded `javascript`, `jsdoc`, `css` | noel's own | rules, as mhtml-ts-mode, 2 | none |
 | JavaScript | `*.js`, `*.mjs`, `*.cjs` | `tree-sitter-javascript` 0.25.0 | noel's own | rules (shared with TypeScript), 4 | none |
 | Diff | `*.diff`, `*.patch` | `tree-sitter-diff` 0.1.0 | crate | none | none |
 | Dockerfile | `Dockerfile`, `Containerfile`, either followed by `.*`, `*.dockerfile`, `*.Dockerfile` | vendored `dockerfile` | grammar's `queries/` | generic, 4 | none |
@@ -1447,15 +1450,114 @@ Notes:
   as of 0.16; 0.17's inline assembly with its clobbers in `.{ ... }`,
   and `async` as a name, are errors to it. Lines are indented as
   `zig fmt` indents them (§15.5).
+- **Web modes (`css-ts-mode`, `html-ts-mode`, `mhtml-ts-mode`)** follow
+  the oracle Emacs's three built-in tree-sitter web modes on
+  `tree-sitter-css` 0.25.0 and `tree-sitter-html` 0.23.2:
+  - **CSS** (`css-ts-mode`, mode name `CSS`) uses `css-selector` and
+    `css-property` faces plus inline color swatches (RGB background with
+    contrasting foreground, toggled by `css-fontify-colors`) for CSS
+    named colors, `#rgb`/`#rgba`/`#rrggbb`/`#rrggbbaa`, `rgb()`/`rgba()`
+    and `hsl()`/`hsla()`. A swatch's color is the one Emacs computes,
+    which rounds `rgb()`'s percentages to the nearest even and cuts
+    `hsl()`'s down, so `hsl(120, 100%, 25%)` is `#007f00`. `C-c C-f` runs
+    `css-cycle-color-format`, cycling named color -> hex ->
+    `rgb()`/`rgba()` -> named or hex:
+    - The color is found as Emacs finds it: a name that point is at the
+      start of, or else the word before point, wherever that is; a hex
+      color at point, or else the sexp before it; an `rgb()` that point
+      is in or beside. So `C-c C-f` after `red;` or on the line below it
+      converts `red`.
+    - An `rgb()`/`rgba()` is replaced whole, as in `css-mode`, where
+      Emacs's `css-ts-mode` kills two sexps and leaves `, g, b)` behind.
+    - A hex color becomes the `rgb()` of its own digits. Emacs asks the
+      display for the color, and a terminal answers with the nearest one
+      it has.
+
+    `M-q` reindents rule sets or fills `/* ... */` comments. `M-x
+    fill-paragraph` (`css-fill-paragraph`) fills the comment on point's
+    line, or lays out the innermost bracket around point, or else the
+    next one opened on point's line: each declaration of a `{ ... }`
+    block on a line of its own, a comment after it staying beside it.
+    In a `calc(...)` or a selector's brackets that changes nothing, and
+    in a string or with no bracket about the paragraph is filled as
+    text. `}` and `;` are electric. `vscode-css-language-server --stdio`
+    or `css-languageserver --stdio` is the LSP server.
+  - **HTML** (`html-ts-mode`, mode name `HTML`) highlights tags,
+    attributes, quoted values, doctypes and comments, indents elements
+    and multi-line tags by 2 (`html-ts-indent-offset`), and uses HTML
+    `<!-- ... -->` comments with `sgml-comment-indent`. It has the
+    paragraphs and sentences html-mode sets up, and none of
+    `html-mode-map`'s tag commands (`C-c C-t` and the rest), which
+    html-ts-mode's map doesn't inherit:
+    - A line that begins with a tag starts a paragraph, and separates
+      two if the tag ends its line; the tag may run over several lines,
+      and then its later lines are text like any other.
+    - A sentence ends at `.`, `?` or `!`, then any of `]"'”)}`, then any
+      tags (`sentence-end-base`), and at a full-width `。．？！` with or
+      without a space after it.
+
+    It drops unbalanced `<`..`</` paren matches
+    (`html-ts-mode--show-paren-data`). Like Emacs's `html-ts-mode`, it
+    registers no `auto-mode-alist` entries; HTML files open in
+    `mhtml-ts-mode`, and `html-ts-mode` is selected explicitly or via a
+    `-*- mode: html -*-` cookie.
+  - **MHTML** (`mhtml-ts-mode`, dynamic mode name `HTML+`, `HTML+CSS`,
+    `HTML+JS`) embeds the CSS parser on `<style>` `raw_text` and the
+    JavaScript (plus JSDoc) parser on `<script>` `raw_text`: one tree for
+    all of a page's scripts and one for its styles, as Emacs has one
+    parser with a range for each element (§15.3). Highlighting, CSS
+    color swatches (`mhtml-ts-mode-css-fontify-colors`), structure motion
+    across multi-parser overlays, aggregated imenu (`Html`,
+    `Javascript`, `Css`), dynamic comments (`M-;`, `C-x C-;`, `M-j`),
+    `C-c C-f` color cycling, and `M-q`
+    (`mhtml-ts-mode--switch-fill-defun`) all dispatch by the embedded
+    language at point.
+    - Indentation: a block's top-level lines go by
+      `mhtml-ts-mode-tag-relative-indent` (`t`/`nil`/`ignore`) and
+      `mhtml-ts-js-css-indent-offset`, and the lines below them are
+      indented as a CSS or a JavaScript buffer's are (§15.5), by those
+      languages' `indent-offset`s (`[language.css]` and
+      `[language.javascript]`; Emacs's `css-indent-offset` and
+      `js-indent-level`).
+    - Filling in a block is its language's: a comment is filled as
+      css-ts-mode or js-ts-mode fills it, and code is left alone. Emacs
+      fills there as it fills HTML, the paragraph as text, which joins a
+      comment's lines with the code below them.
+
+    Both `html-ts-mode` and `mhtml-ts-mode` use
+    `vscode-html-language-server --stdio` or `html-languageserver
+    --stdio` with language id `html`.
+  - Markdown's `html_block` / `html_tag` nodes and `css` / `html` fenced
+    code blocks also use the HTML and CSS grammars and queries. Emacs's
+    markdown-ts-mode has, besides, an HTML parser that reads the whole
+    buffer once the grammar is installed, so a `<` anywhere starts a tag
+    to it: the `<Duration, Error>` of a Rust fence, C's `<stdio.h>`, an
+    autolink's `https`. noel has HTML only where Markdown does.
+  - Commenting a line in a mode whose comments have an end (`/* */`,
+    `<!-- -->`) quotes the markers within it as `comment-quote-nested`
+    does, with a backslash after each one's first character (`/\*`,
+    `<\!--`), whatever backslashes are there already; uncommenting takes
+    one away. So the two undo each other.
 - **Language detection order**, as the oracle Emacs's `set-auto-mode` has it:
   1. a `-*- mode: NAME -*-` cookie on the first line;
   2. a `#!` interpreter line (so `x.py` starting with `#!/bin/bash` is a
      shell script);
-  3. file-name patterns, last match wins, as in `auto-mode-alist`.
+  3. file-name patterns, last match wins, as in `auto-mode-alist`,
+     among them HTML's with a language suffix (`*.html.en`);
+  4. for a name that no pattern claims, the text's first 4000
+     characters, as `magic-fallback-mode-alist` has it: `mhtml-ts-mode`
+     for a file that begins with `<html`, or with `<!DOCTYPE html`, each
+     after an XML declaration, comments and blank space (`README`,
+     `page.bak`, `a.tmpl`).
+     - Emacs's patterns claim many names that noel has no language for
+       (`*.txt`, `*.xml`, `*.org`, `*.php`, `*.svg`, `*.conf` and more),
+       and those files are in their own modes there whatever they begin
+       with. noel has a list of them (`OTHER_MODES`), each checked with
+       the oracle, and they are text.
 - **Mode names** in the mode line are those of the author's Emacs modes,
   the tree-sitter ones among them (`Go`, `Go Mod`, `Go Work`, `Rust`, `TypeScript`,
   `TypeScript[TSX]`, `JavaScript`, `JSON`, `YAML`, `TOML`, `Bash`, `C/*`,
-  `C++//`, `Java`, `CMake`, `Lua`, `C#`, `Protocol-Buffers`, `Bazel`) and, for tier 2, of Emacs's
+  `C++//`, `Java`, `CMake`, `Lua`, `C#`, `CSS`, `HTML`, `HTML+`/`HTML+CSS`/`HTML+JS`, `Protocol-Buffers`, `Bazel`) and, for tier 2, of Emacs's
   built-in ones (`GNUmakefile`, `Python`). Tier 3's are `Dockerfile`, as
   Emacs's `dockerfile-ts-mode` has it, `Just`, `Text-Proto`,
   `TS-Query` and `Zig`.
@@ -1506,6 +1608,17 @@ Notes:
     that tree as the old tree for the next incremental parse.
 - Files larger than `syntax-max-file-size` (default 5 MB), or with lines
   over `long-line-threshold`, are not parsed.
+- An `mhtml-ts-mode` buffer has two more trees, one of the JavaScript in
+  all its `<script>` elements and one of the CSS in its `<style>`s, each
+  parsed with those elements' text for its included ranges.
+  - They are parsed with the HTML tree, within the same budget, and a
+    parse that runs out goes to the worker with it.
+  - After an edit only the elements in the HTML tree's changed ranges
+    are looked for again, and each tree is parsed incrementally from
+    its old one, so typing in a page with a long script costs what it
+    costs in a JavaScript file.
+  - Highlighting, indentation, structure and the index read those
+    trees and never parse.
 
 ### 15.4 Highlighting
 
@@ -1700,14 +1813,24 @@ Indentation strategies, per language:
    first node around it that starts its line. treesit's
    `indent-region` works out 400 lines before it changes any, so a
    rule that goes by another line's column sees the one it had before
-   the batch: C++'s for a block comment's lines does.
+   the batch: C++'s for a block comment's lines does. noel indents a
+   line at a time and remembers those columns, except in
+   `mhtml-ts-mode`, where it works a batch out first as Emacs does: a
+   change in a `<script>` has the HTML grammar read the whole element
+   again, which for each line of a long one would take minutes. Past
+   its first batch Emacs indents a long `<script>`'s lines from where
+   they were and not from their tag, and there noel goes on as it
+   began.
    Where
    the formatters and the Emacs modes disagree on the shape of the code,
    the formatters win; offsets are the modes' (JavaScript's
    `js-indent-level` of 4), which a config can change. Where no
    formatter has a shape the mode's stands: in JavaScript a function's
    or a statement's block whose `{` starts a line stays at the
-   statement's column, as in `js-ts-mode`.
+   statement's column, as in `js-ts-mode`. A `<script>` in
+   an `mhtml-ts-mode` buffer has the same table as a JavaScript file,
+   and so the formatters' shape too, from the column its top-level
+   lines are given (§15.1).
 2. **Generic nesting**: indent is the indentation of the line where the
    innermost enclosing bracket node starts, plus `indent-offset`. A line
    that starts with a closing bracket lines up with the opening line. Used
@@ -2775,6 +2898,8 @@ for one.
 | Markdown | `marksman server`, `vscode-markdown-language-server --stdio` (`markdown-ts-mode` counts as `markdown-mode`) |
 | Lua | `lua-language-server`, `lua-lsp` |
 | C# | `omnisharp -lsp`, `OmniSharp -lsp`, `csharp-ls` |
+| CSS | `vscode-css-language-server --stdio`, `css-languageserver --stdio` |
+| HTML, MHTML | `vscode-html-language-server --stdio`, `html-languageserver --stdio` (language id `html`) |
 | Zig | `zls` |
 | Dockerfile | `docker-langserver --stdio` |
 | Terraform | `terraform-ls serve` |
