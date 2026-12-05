@@ -702,6 +702,25 @@ Objects are (:object (KEY . VALUE)...), arrays are vectors, and :null,
         (princ "\nNOEL_HARNESS_OK\n" #'external-debugging-output))
       (kill-emacs 0))))
 
+(defvar-local harness--ranges-set nil
+  "Non-nil once the buffer's embedded parsers have their first ranges.")
+
+(defun harness--pre-redisplay ()
+  "Bring the embedded parsers' ranges up to date, as redisplay does.
+A multi-language mode (mhtml-ts-mode) gives its JavaScript and CSS
+parsers their ranges when the window is first fontified, and updates
+them before each redisplay after a change (`treesit--pre-redisplay').
+A batch Emacs never redisplays, so this runs where it would have: when
+a case's file has been visited, and after each command."
+  (with-demoted-errors "redisplay--pre-redisplay-functions: %S"
+    (dolist (window (window-list nil t))
+      (with-current-buffer (window-buffer window)
+        (when (bound-and-true-p treesit-range-settings)
+          (if harness--ranges-set
+              (treesit--pre-redisplay)
+            (treesit-update-ranges)
+            (setq harness--ranges-set t)))))))
+
 (defun harness--post-command ()
   (condition-case err
       (when (and harness--started
@@ -803,6 +822,7 @@ loop (an unfinished key sequence or an unanswered prompt), in: %s"
   (setq line-move-visual nil)
   (add-hook 'minibuffer-setup-hook #'harness--minibuffer-setup -100)
   (add-hook 'pre-command-hook #'harness--pre-command -100)
+  (add-hook 'post-command-hook #'harness--pre-redisplay 90)
   (add-hook 'post-command-hook #'harness--post-command 100)
   (add-hook 'kill-emacs-hook #'harness--kill-emacs-hook)
   (setq-default command-error-function #'harness--command-error)
@@ -903,6 +923,7 @@ loop (an unfinished key sequence or an unanswered prompt), in: %s"
       (find-file harness--first-file)
       (when-let* ((mode (plist-get case :mode)))
         (author-enable-mode (intern mode)))
+      (harness--pre-redisplay)
       (let ((point (plist-get case :point))
             (mark (plist-get case :mark)))
         (goto-char (if point (1+ point) (point-min)))
