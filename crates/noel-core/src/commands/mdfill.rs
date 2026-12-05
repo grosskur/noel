@@ -144,7 +144,7 @@ impl Narrowed<'_> {
         let end = p;
         // Back from there: over separators to the paragraph's last line,
         // and over the lines that start with the prefix.
-        let mut q = self.bol(end - 1);
+        let mut q = self.bol(self.t.prev_char_pos(end));
         while q > self.start && self.separates(q) {
             q = self.prev_line(q);
         }
