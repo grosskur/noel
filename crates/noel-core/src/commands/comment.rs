@@ -613,14 +613,12 @@ fn comment_region_1(ed: &mut Editor, beg: usize, end: usize, arg: PrefixArg) -> 
             if !ce.is_empty() {
                 let after_cs = ed.point();
                 let e = ed.cur().text.eol(after_cs);
-                // `comment-quote-nested`: escape nested block comment
-                // delimiters inside the newly commented line.
-                if syn.start.trim() == "/*" && syn.end.trim() == "*/" && after_cs < e {
-                    let body = ed.cur().text.slice_string(after_cs..e);
-                    if body.contains("/*") || body.contains("*/") {
-                        let quoted = body.replace("/*", "/\\*").replace("*/", "*\\/");
-                        ed.replace(after_cs..e, &quoted)?;
-                    }
+                // `comment-quote-nested`: the comment markers within
+                // the newly commented line are quoted.
+                let body = ed.cur().text.slice_string(after_cs..e);
+                let quoted = quote_nested(&body, syn.start.trim(), syn.end.trim(), false);
+                if quoted != body {
+                    ed.replace(after_cs..e, &quoted)?;
                 }
                 let e = ed.cur().text.eol(ed.point());
                 ed.set_point(e);
@@ -710,8 +708,20 @@ fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
             }
             let mut removed = se - spt;
             if let Some(r) = cut_end {
+                let body_end = r.start;
                 removed += r.len();
                 ed.replace(r, "")?;
+                // The markers quoted within it lose a level of quoting:
+                // the mode's own, so none where its comments end with
+                // the line.
+                if se < body_end {
+                    let body = ed.cur().text.slice_string(se..body_end);
+                    let unquoted = quote_nested(&body, syn.start.trim(), syn.end.trim(), true);
+                    if unquoted != body {
+                        removed += body.len() - unquoted.len();
+                        ed.replace(se..body_end, &unquoted)?;
+                    }
+                }
             }
             ed.replace(spt..se, "")?;
             let t = &ed.cur().text;
@@ -724,6 +734,43 @@ fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
     ed.cur_mut().text.remove_marker(endm);
     ed.set_point(p);
     result
+}
+
+/// `comment-quote-nested-default`: `body` with the comment markers in it
+/// quoted, a backslash put after the first character of each `start` and
+/// `end`, whatever backslashes it has there already; or, to `unquote`,
+/// with one taken away where there are any. So quoting stacks, `/\*`
+/// becoming `/\\*`, and uncommenting gives back what was commented.
+fn quote_nested(body: &str, start: &str, end: &str, unquote: bool) -> String {
+    if end.is_empty() {
+        return body.to_string();
+    }
+    let mut out = String::with_capacity(body.len() + 2);
+    // The marker at `rest`, with the backslashes after its first
+    // character: how many there are.
+    let quoted = |rest: &str, marker: &str| -> Option<usize> {
+        let (first, tail) = marker.split_at(marker.chars().next()?.len_utf8());
+        let after = rest.strip_prefix(first)?;
+        let slashes = after.len() - after.trim_start_matches('\\').len();
+        (after[slashes..].starts_with(tail) && (slashes > 0 || !unquote)).then_some(slashes)
+    };
+    let mut rest = body;
+    while let Some(c) = rest.chars().next() {
+        out.push(c);
+        rest = &rest[c.len_utf8()..];
+        let whole = &body[body.len() - rest.len() - c.len_utf8()..];
+        if quoted(whole, end)
+            .or_else(|| quoted(whole, start))
+            .is_some()
+        {
+            if unquote {
+                rest = &rest[1..];
+            } else {
+                out.push('\\');
+            }
+        }
+    }
+    out
 }
 
 /// `comment-only-p`: the text is nothing but comments and whitespace.

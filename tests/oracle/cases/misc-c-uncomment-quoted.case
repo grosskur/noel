@@ -1,0 +1,7 @@
+# In c-ts-mode, uncommenting a block comment takes one quoting from the markers within it
+--- mode c-ts-mode
+--- file a.c
+<point>/* int a; /\* b *\/ /\\* c *\\/ */
+int z;
+--- keys
+C-x C-;

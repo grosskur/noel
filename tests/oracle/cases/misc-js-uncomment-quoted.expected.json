@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "let a; /\\* b *\\/\nlet z;\n",
+  "point": 18,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "/* let a; /\\* b *\\/ */\nlet z;\n"
+  },
+  "minibuffer": null
+}

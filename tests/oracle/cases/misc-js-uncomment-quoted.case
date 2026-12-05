@@ -1,0 +1,7 @@
+# In js-ts-mode, whose comments end with the line, uncommenting a block comment leaves the quoted markers within it
+--- mode js-ts-mode
+--- file a.js
+<point>/* let a; /\* b *\/ */
+let z;
+--- keys
+C-x C-;

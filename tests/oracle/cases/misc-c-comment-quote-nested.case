@@ -1,0 +1,7 @@
+# In c-ts-mode, commenting a line quotes the comment markers within it, one that is quoted already once more
+--- mode c-ts-mode
+--- file a.c
+<point>int a; /* b */ /\* c *\/
+int z;
+--- keys
+C-x C-;
