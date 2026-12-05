@@ -130,6 +130,10 @@ pub enum Lossage {
     Command(&'static str),
 }
 
+/// `show-paren-delay`: how long the editor is idle before
+/// `show-paren-mode` shows the brackets at point.
+pub(crate) const SHOW_PAREN_DELAY: Duration = Duration::from_millis(125);
+
 /// How many keys and commands `recent-keys` keeps (`lossage-size`).
 const LOSSAGE_SIZE: usize = 300;
 
@@ -243,8 +247,10 @@ pub struct Editor {
     pub rmc: Option<crate::minibuffer::MultipleChoice>,
     /// The last search's case folding (`isearch-last-case-fold-search`).
     pub last_isearch_case_fold: Option<crate::isearch::Fold>,
-    /// When `show-paren-mode` next highlights brackets: after
-    /// `show-paren-delay` (0.125 s) of idleness following a command.
+    /// When `show-paren-mode` next highlights brackets: once the editor
+    /// has been idle for [`SHOW_PAREN_DELAY`], after a command or after
+    /// starting. It is set whether or not the mode is on, which redisplay
+    /// asks.
     pub paren_due: Option<Instant>,
     /// The brackets have been shown since `paren_due` passed.
     pub paren_shown: bool,
@@ -432,7 +438,7 @@ impl Editor {
             help_form: None,
             last_isearch_case_fold: None,
             replace_highlight: None,
-            paren_due: None,
+            paren_due: Some(Instant::now() + SHOW_PAREN_DELAY),
             paren_shown: false,
             query_replace_defaults: Vec::new(),
             search_props: HashMap::new(),

@@ -1,0 +1,31 @@
+(nested [text] here) and more.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+-UU-:--- F1  notes.txt      All L1     (Text) ----------------------------------
+
+--- cursor 0 0
+--- attrs
+0 0-0 bg=68
+0 19-19 bg=68
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236

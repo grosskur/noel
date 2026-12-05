@@ -653,7 +653,7 @@ impl Editor {
         crate::compile::nav::follow(self);
         crate::lsp::post_command(self);
         if self.get::<s::ShowParenMode>() {
-            self.paren_due = Some(Instant::now() + Duration::from_millis(125));
+            self.paren_due = Some(Instant::now() + super::SHOW_PAREN_DELAY);
             self.paren_shown = false;
         }
         // Keep point out of a minibuffer prompt and inside the buffer.

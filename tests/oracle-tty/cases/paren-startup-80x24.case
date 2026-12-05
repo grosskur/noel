@@ -1,0 +1,4 @@
+# show-paren-mode shows the brackets at point in a file just visited, before any key
+--- file notes.txt
+(nested [text] here) and more.
+--- size 80x24
