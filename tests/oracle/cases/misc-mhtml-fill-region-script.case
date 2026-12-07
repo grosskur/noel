@@ -1,0 +1,16 @@
+# In mhtml-ts-mode M-q in a script with the region active from a comment fills the region as text, as in js-ts-mode
+--- mode mhtml-ts-mode
+--- file app.html
+<html>
+  <body>
+    <script>
+      // <point>js
+      // more
+      function add(a, b) {
+      return a + b;
+      }
+    </script>
+  </body>
+</html>
+--- keys
+C-SPC C-n C-n C-n M-q

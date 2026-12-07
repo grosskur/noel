@@ -1,0 +1,15 @@
+# In mhtml-ts-mode a closing bracket typed in a script with none to match it is a mismatch, as in js-ts-mode
+--- mode mhtml-ts-mode
+--- file app.html
+<html>
+  <body>
+    <script>
+      const o = [1, 2];
+      function add(a, b) {
+<point>          return a + b;
+      }
+    </script>
+  </body>
+</html>
+--- keys
+)

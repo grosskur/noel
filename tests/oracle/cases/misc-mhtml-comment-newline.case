@@ -1,0 +1,14 @@
+# In mhtml-ts-mode M-j in a CSS or an HTML comment goes on with the comment, indented as the mode does
+--- mode mhtml-ts-mode
+--- file app.html
+<html>
+  <style>
+    .a { color: red; } /* c<point>ss */
+  </style>
+  <body>
+    <p>Hello world.</p> <!-- ht ml -->
+    <!-- ow n -->
+  </body>
+</html>
+--- keys
+M-j x C-s h t RET M-j y C-s o w RET M-j z

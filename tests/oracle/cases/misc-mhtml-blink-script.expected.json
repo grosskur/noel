@@ -1,0 +1,19 @@
+{
+  "buffer": "app.html",
+  "text": "<html>\n  <body>\n    <script>\n      const o = [1, 2];\n      function add(a, b) {\n)          return a + b;\n      }\n    </script>\n  </body>\n</html>\n",
+  "point": 82,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Mismatched parentheses",
+  "buffers": [
+    "app.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "app.html": "<html>\n  <body>\n    <script>\n      const o = [1, 2];\n      function add(a, b) {\n          return a + b;\n      }\n    </script>\n  </body>\n</html>\n"
+  },
+  "minibuffer": null
+}

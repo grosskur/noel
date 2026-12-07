@@ -11,7 +11,7 @@ use noel_text::Text;
 use tree_sitter::{Node, Parser};
 
 use super::{ParenMatch, ScanError, Structure};
-use crate::Lang;
+use crate::{Lang, mhtml};
 
 /// The kinds of nodes a language's motion goes by.
 pub struct Things {
@@ -1611,13 +1611,17 @@ impl<'a> Structure<'a> {
     /// typed before the brackets after it are can match the opening one
     /// of a list that doesn't end yet.
     pub fn blink_open(&self, pos: usize) -> Option<ParenMatch> {
-        if self.lang == Some(Lang::Mhtml) {
+        let Some((text, tree)) = self.ts_prefix(pos) else {
             return self.matching_open(pos);
-        }
-        match self.ts_prefix(pos) {
-            Some((text, tree)) => Structure::new(&text, Some(&tree), self.lang).matching_open(pos),
-            None => self.matching_open(pos),
-        }
+        };
+        // A `<script>` or a `<style>` that the text stops in goes on to
+        // its end, and so does its tree.
+        let embedded = (self.lang == Some(Lang::Mhtml))
+            .then(|| mhtml::parse_embedded(&tree, text.rope(), None, &mut mhtml::to_the_end))
+            .flatten();
+        Structure::new(&text, Some(&tree), self.lang)
+            .with_mhtml(embedded.as_ref())
+            .matching_open(pos)
     }
 
     /// One step of navigation over `pred` things, Emacs's nested tactic:

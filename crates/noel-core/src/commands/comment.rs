@@ -92,6 +92,7 @@ struct Syntax {
 fn syntax(ed: &mut Editor) -> Result<Syntax, CmdError> {
     // Strings come from the syntax tree while it matches the text.
     ed.update_syntax();
+    note_script_comments(ed);
     if let Some(s) = known_syntax(ed) {
         return Ok(s);
     }
@@ -105,6 +106,18 @@ fn syntax(ed: &mut Editor) -> Result<Syntax, CmdError> {
     }
     ed.cur_mut().comment_start = Some(cs);
     known_syntax(ed).ok_or_else(|| CmdError::user("No comment syntax defined"))
+}
+
+/// What else `comment-normalize-vars` does in mhtml-ts-mode with point in
+/// a `<script>` ([`Buffer::script_comment_breaks`]).
+///
+/// [`Buffer::script_comment_breaks`]: crate::buffer::Buffer::script_comment_breaks
+fn note_script_comments(ed: &mut Editor) {
+    use noel_syntax::Lang;
+    if ed.cur().mode.lang() == Some(Lang::Mhtml) && ed.lang_at(ed.point()) == Some(Lang::JavaScript)
+    {
+        ed.cur_mut().script_comment_breaks = true;
+    }
 }
 
 /// The comment syntax, if the buffer has one.
@@ -925,24 +938,26 @@ pub fn comment_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 /// new line continues it at the same column with the same starter.
 pub fn default_indent_new_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     use noel_syntax::Lang;
+    // The buffer's `comment-line-break-function`: c-ts-common's in its
+    // modes, and in mhtml-ts-mode once a comment command has run in a
+    // `<script>`, wherever point is now.
     let mode = ed.cur().mode;
-    let eff = ed.lang_at(ed.point());
-    if mode.treesit()
-        && matches!(
-            eff,
-            Some(
-                Lang::C
-                    | Lang::Cpp
-                    | Lang::CSharp
-                    | Lang::Java
-                    | Lang::Rust
-                    | Lang::Go
-                    | Lang::TypeScript
-                    | Lang::Tsx
-                    | Lang::JavaScript
-            )
-        )
-    {
+    let by_text = match mode.lang() {
+        Some(
+            Lang::C
+            | Lang::Cpp
+            | Lang::CSharp
+            | Lang::Java
+            | Lang::Rust
+            | Lang::Go
+            | Lang::TypeScript
+            | Lang::Tsx
+            | Lang::JavaScript,
+        ) => true,
+        Some(Lang::Mhtml) => ed.cur().script_comment_breaks,
+        _ => false,
+    };
+    if mode.treesit() && by_text {
         return c_ts_common_comment_indent_new_line(ed);
     }
     comment_indent_new_line(ed, arg)
@@ -1011,6 +1026,7 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let pt = ed.point();
     // The language the break is in, before the line is broken.
     let eff = ed.lang_at(pt);
+    note_script_comments(ed);
     let syn = known_syntax(ed);
     // The comment point is in, if any: its starter text and indentation
     // (if alone on its line).
@@ -1054,12 +1070,32 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     if ws_end > p {
         ed.replace(p..ws_end, "")?;
     }
+    use noel_syntax::Lang;
+    let mode_lang = ed.cur().mode.lang();
+    // Whether the comment has an end: `<!-- -->`, and `/* */` where the
+    // language's own comments are `//`.
+    let ended = |starter: &str| match eff {
+        Some(Lang::Html | Lang::Css) => true,
+        _ => starter.starts_with("/*"),
+    };
     match comment {
         None => indent_according_to_mode(ed),
         // CSS `/* ... */` comments continue across lines without repeating
-        // `/*` (`comment-style = 'indent` / `mhtml-ts-mode`'s
-        // `comment-multi-line = t`).
-        Some(_) if eff == Some(noel_syntax::Lang::Css) => indent_according_to_mode(ed),
+        // `/*` (`comment-style = 'indent`), and so does any comment with
+        // an end in mhtml-ts-mode (`comment-multi-line = t`).
+        Some((starter, _))
+            if eff == Some(Lang::Css) || (mode_lang == Some(Lang::Mhtml) && ended(&starter)) =>
+        {
+            if eff != Some(Lang::JavaScript) {
+                return indent_according_to_mode(ed);
+            }
+            // In a `<script>` js-ts-mode's rule for a block comment's
+            // lines has the new one under the start of the one it was
+            // broken from.
+            let prev = ed.cur().text.bol(ed.point()).saturating_sub(1);
+            let col = indentation(ed, prev);
+            indent_line_to(ed, col)
+        }
         Some((starter, alone_indent)) => {
             // HTML `<!-- ... -->` comments close on the previous line before
             // starting a new comment on this line (`sgml-comment-indent-new-line`).
@@ -1080,9 +1116,15 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
                 .add_marker(after, noel_text::Insertion::StayBefore);
             ed.set_point(p);
             // A comment alone on its line continues at its column; one
-            // after code continues on a line indented like code.
+            // after code continues on a line indented like code, or in
+            // the HTML modes at column 0, where sgml-mode's
+            // `comment-indent-function` puts a comment that isn't
+            // SGML's own `--`.
             let r = match alone_indent {
                 Some(indent) => indent_line_to(ed, indent),
+                None if matches!(mode_lang, Some(Lang::Html | Lang::Mhtml)) => {
+                    indent_line_to(ed, 0)
+                }
                 None => indent_according_to_mode(ed),
             };
             let c = ed.cur().text.marker_pos(cmark);

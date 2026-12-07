@@ -1,0 +1,10 @@
+# TAB on a declaration's wrapped value that starts with a number and its unit
+--- mode css-ts-mode
+--- file a.css
+.card {
+    color: red;
+    margin:
+ <point>10px auto;
+}
+--- keys
+TAB

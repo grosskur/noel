@@ -1,0 +1,19 @@
+{
+  "buffer": "app.html",
+  "text": "<html>\n  <body>\n    <p>Hello) world.</p>\n    <script>\n      const o = [1, 2];\n    </script>\n  </body>\n</html>\n",
+  "point": 30,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Mismatched parentheses",
+  "buffers": [
+    "app.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "app.html": "<html>\n  <body>\n    <p>Hello world.</p>\n    <script>\n      const o = [1, 2];\n    </script>\n  </body>\n</html>\n"
+  },
+  "minibuffer": null
+}

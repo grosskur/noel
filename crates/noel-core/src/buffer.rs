@@ -285,6 +285,13 @@ pub struct Buffer {
     /// c++-ts-mode's comment style, once `c-ts-mode-toggle-comment-style`
     /// has set it: block comments, `/* */`, or line comments, `//`.
     pub block_comments: Option<bool>,
+    /// In `mhtml-ts-mode`, whether a comment command has asked for the
+    /// comment syntax with point in a `<script>`. Emacs's mode turns to
+    /// JavaScript's comments then, which makes c-ts-common's the
+    /// buffer's `comment-line-break-function`, and nothing sets that
+    /// back: from then on `M-j` breaks a line as it does in a
+    /// JavaScript file, anywhere in the buffer.
+    pub script_comment_breaks: bool,
     /// Faces over byte ranges, for special buffers that noel fills: runs
     /// sorted by position that don't overlap.
     pub props: Vec<(std::ops::Range<usize>, FaceList)>,
@@ -420,6 +427,7 @@ impl Buffer {
             header_line: None,
             comment_start: None,
             block_comments: None,
+            script_comment_breaks: false,
             syntax: None,
             syntax_lang: None,
             props: Vec::new(),

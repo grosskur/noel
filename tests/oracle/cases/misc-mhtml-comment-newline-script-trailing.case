@@ -1,0 +1,14 @@
+# In mhtml-ts-mode the first M-j in a script's comment after code starts the next comment at column 0
+--- mode mhtml-ts-mode
+--- file app.html
+<html>
+  <body>
+    <script>
+      function add(a, b) {
+          return a + b; // j<point>s
+      }
+    </script>
+  </body>
+</html>
+--- keys
+M-j x

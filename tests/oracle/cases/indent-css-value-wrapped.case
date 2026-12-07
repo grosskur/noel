@@ -1,0 +1,11 @@
+# TAB on a declaration's wrapped value that starts with a word, and on one that starts with a bare number
+--- mode css-ts-mode
+--- file a.css
+.card {
+    margin:
+ <point>auto 10px;
+    padding:
+ 0 auto;
+}
+--- keys
+TAB C-n C-n TAB

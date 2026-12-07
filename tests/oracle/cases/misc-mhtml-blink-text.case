@@ -1,0 +1,13 @@
+# In mhtml-ts-mode a closing bracket typed in an element's text with none to match it is a mismatch, as in html-ts-mode
+--- mode mhtml-ts-mode
+--- file app.html
+<html>
+  <body>
+    <p>Hello<point> world.</p>
+    <script>
+      const o = [1, 2];
+    </script>
+  </body>
+</html>
+--- keys
+)

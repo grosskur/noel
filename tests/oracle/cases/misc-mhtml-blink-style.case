@@ -1,0 +1,13 @@
+# In mhtml-ts-mode a closing bracket typed in a style with none to match it is a mismatch, as in css-ts-mode
+--- mode mhtml-ts-mode
+--- file app.html
+<html>
+  <style>
+    .a { color: red<point>; }
+  </style>
+  <body>
+    <p>Hello world.</p>
+  </body>
+</html>
+--- keys
+)

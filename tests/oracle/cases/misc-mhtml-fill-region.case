@@ -1,0 +1,15 @@
+# In mhtml-ts-mode M-q in the HTML fills the paragraph at point though the region is active
+--- mode mhtml-ts-mode
+--- file app.html
+<div>
+  <p>
+    one<point>
+    two
+  </p>
+  <p>
+    three
+    four
+  </p>
+</div>
+--- keys
+C-SPC C-n C-n C-n C-n C-n C-x C-x M-q

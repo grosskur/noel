@@ -437,6 +437,12 @@ pub fn fill_paragraph(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     {
         return fill_region(ed, r.start, r.end);
     }
+    fill_paragraph_at_point(ed)
+}
+
+/// [`fill_paragraph`] called with no region to fill: the paragraph at
+/// point, though the mark is active.
+pub(super) fn fill_paragraph_at_point(ed: &mut Editor) -> CmdResult {
     // Markdown's filling is its own (`fill-paragraph-function`).
     if let Some(r) = super::mdfill::fill_paragraph(ed) {
         return r;

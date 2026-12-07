@@ -1480,8 +1480,13 @@ Notes:
     block on a line of its own, a comment after it staying beside it.
     In a `calc(...)` or a selector's brackets that changes nothing, and
     in a string or with no bracket about the paragraph is filled as
-    text. `}` and `;` are electric. `vscode-css-language-server --stdio`
-    or `css-languageserver --stdio` is the LSP server.
+    text. `}` and `;` are electric. A declaration's value on a line of
+    its own is a level in from the declaration, whatever it starts
+    with; css-ts-mode leaves one that starts with a number and its
+    unit (`10px`) where it is, finding no node at the start of the line
+    (`tests/oracle/known-divergences.txt`).
+    `vscode-css-language-server --stdio` or `css-languageserver
+    --stdio` is the LSP server.
   - **HTML** (`html-ts-mode`, mode name `HTML`) highlights tags,
     attributes, quoted values, doctypes and comments, indents elements
     and multi-line tags by 2 (`html-ts-indent-offset`), and uses HTML
@@ -1523,6 +1528,29 @@ Notes:
       css-ts-mode or js-ts-mode fills it, and code is left alone. Emacs
       fills there as it fills HTML, the paragraph as text, which joins a
       comment's lines with the code below them.
+    - `M-q` in the HTML fills the paragraph at point though the region
+      is active: the mode's command calls `fill-paragraph` with no
+      region. In a script or a style the region is filled, as in a
+      JavaScript or a CSS file.
+    - `M-j` breaks a line as `comment-indent-new-line` does, wherever
+      point is: a comment with an end (`<!-- -->`, `/* */`) goes on to
+      the next line, indented as the mode indents it, or under the
+      start of its line in a script; a `//` comment is ended and begun
+      again, under itself if it is alone on its line and at column 0 if
+      it follows code (`sgml-comment-indent`, in html-ts-mode too). Once
+      a comment command (`M-;`, `C-x C-;`, `M-j` in a comment) has run
+      with point in a script, `M-j` anywhere in the buffer breaks the
+      line as it does in a JavaScript file: Emacs's comment setup in a
+      script is c-ts-common's, which sets the buffer's
+      `comment-line-break-function`, and nothing sets it back. That
+      setup sets `paragraph-start` and `fill-paragraph-function` the
+      same way, so that in Emacs `M-{` and `M-q` no longer know the
+      HTML's paragraphs; noel's stay as they were
+      (`tests/oracle/known-divergences.txt`).
+    - A closing bracket typed with none to match it is "Mismatched
+      parentheses" in any of the three languages, the search being over
+      the text before point and its trees alone, as in the other
+      tree-sitter modes.
 
     Both `html-ts-mode` and `mhtml-ts-mode` use
     `vscode-html-language-server --stdio` or `html-languageserver

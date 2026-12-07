@@ -1,0 +1,9 @@
+# In html-ts-mode M-j in a comment after text starts the next comment at column 0, and in one on a line of its own, under it
+--- mode html-ts-mode
+--- file page.html
+<div>
+  <p>x</p> <!-- tr<point>ail -->
+      <!-- ow n -->
+</div>
+--- keys
+M-j x C-s o w RET M-j y

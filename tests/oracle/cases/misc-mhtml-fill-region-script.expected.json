@@ -1,0 +1,19 @@
+{
+  "buffer": "app.html",
+  "text": "<html>\n  <body>\n    <script>\n      // js // more function add(a, b) { return a + b;\n      }\n    </script>\n  </body>\n</html>\n",
+  "point": 74,
+  "mark": 39,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "app.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "app.html": "<html>\n  <body>\n    <script>\n      // js\n      // more\n      function add(a, b) {\n      return a + b;\n      }\n    </script>\n  </body>\n</html>\n"
+  },
+  "minibuffer": null
+}

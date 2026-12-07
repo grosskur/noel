@@ -1,0 +1,18 @@
+# In mhtml-ts-mode, once M-; has run in a script, M-j breaks lines as in js-ts-mode in the style and the HTML too
+--- mode mhtml-ts-mode
+--- file app.html
+<html>
+  <style>
+    .a { color: red; }
+  </style>
+  <body>
+    <p>Hello world.</p>
+    <script>
+      function add(a, b) {
+          return a + b;<point>
+      }
+    </script>
+  </body>
+</html>
+--- keys
+M-; z M-< C-s c o l o r RET M-j x C-s H e l l o RET M-j y

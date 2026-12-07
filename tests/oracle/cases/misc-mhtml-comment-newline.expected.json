@@ -1,0 +1,19 @@
+{
+  "buffer": "app.html",
+  "text": "<html>\n  <style>\n    .a { color: red; } /* c\nxss */\n  </style>\n  <body>\n    <p>Hello world.</p> <!-- ht\n    yml -->\n    <!-- ow\n    zn -->\n  </body>\n</html>\n",
+  "point": 134,
+  "mark": 110,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "app.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "app.html": "<html>\n  <style>\n    .a { color: red; } /* css */\n  </style>\n  <body>\n    <p>Hello world.</p> <!-- ht ml -->\n    <!-- ow n -->\n  </body>\n</html>\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,15 @@
+# In mhtml-ts-mode the first M-j in a script's block comment goes on with it, under the start of its line
+--- mode mhtml-ts-mode
+--- file app.html
+<html>
+  <body>
+    <script>
+      function add(a, b) {
+          let x = 1; /* trail j<point>s */
+          return a + b;
+      }
+    </script>
+  </body>
+</html>
+--- keys
+M-j x

@@ -1,0 +1,14 @@
+# In mhtml-ts-mode the first M-j in a script indents the new line as the mode does, and the next copies its line's blanks as in js-ts-mode
+--- mode mhtml-ts-mode
+--- file app.html
+<html>
+  <body>
+    <script>
+      function add(a, b) {<point>
+          return a + b;
+      }
+    </script>
+  </body>
+</html>
+--- keys
+M-j x M-j y

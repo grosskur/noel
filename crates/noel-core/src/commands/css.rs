@@ -34,11 +34,14 @@ pub fn commands() -> Vec<CommandSpec> {
     ]
 }
 
-/// `mhtml-ts-mode--switch-fill-defun` (`M-q` in `mhtml-ts-mode`).
+/// `mhtml-ts-mode--switch-fill-defun` (`M-q` in `mhtml-ts-mode`). In
+/// HTML it calls `fill-paragraph` with no arguments, and so without the
+/// region: the paragraph at point is filled though the mark is active.
+/// In a script or a style the region is filled, as in their own modes.
 pub fn mhtml_switch_fill_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let pt = ed.point();
     if ed.lang_at(pt).is_none_or(|l| l == Lang::Html) {
-        fill::fill_paragraph(ed, arg)
+        fill::fill_paragraph_at_point(ed)
     } else {
         fill::prog_fill_reindent_defun(ed, arg)
     }
