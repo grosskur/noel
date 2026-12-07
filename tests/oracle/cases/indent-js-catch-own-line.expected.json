@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "function f() {\n    try\n    {\n        g();\n    }\n   catch (e)\n   {\n       h();\n   }\n      finally\n      {\n          k();\n      }\n    try {\n        g();\n    }\n    catch (e) {\n        h();\n    }\n    finally {\n        k();\n    }\n}\n",
+  "point": 1,
+  "mark": 228,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "function f() {\ntry\n{\ng();\n}\n   catch (e)\n{\nh();\n}\n      finally\n{\nk();\n}\ntry {\ng();\n}\n    catch (e) {\nh();\n}\n    finally {\nk();\n}\n}\n"
+  },
+  "minibuffer": null
+}

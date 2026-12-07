@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "function f() {\n  try {\n    g();\n  }\n   catch (e) {\n     h();\n   }\n  finally {\n    k();\n  }\n}\n",
+  "point": 1,
+  "mark": 94,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "function f() {\ntry {\ng();\n}\n   catch (e) {\nh();\n}\n  finally {\nk();\n}\n}\n"
+  },
+  "minibuffer": null
+}

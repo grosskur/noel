@@ -1,0 +1,27 @@
+# In js-ts-mode a block whose brace ends a later line of its function's parameters is a level in from the function's line
+--- mode js-ts-mode
+--- set indent-tabs-mode nil
+--- file a.js
+<point>function add(a,
+b) {
+if (a > 0) {
+return a + b;
+}
+return b;
+}
+const f = (a,
+b) => {
+return a;
+};
+class A {
+m(a,
+b) {
+g();
+}
+}
+x.forEach(function (a,
+b) {
+g();
+});
+--- keys
+C-x h TAB

@@ -22,6 +22,23 @@ pub(crate) static TABLE: Table = Table {
     comments: Comments::Stars,
     align_in_parens: false,
     rules: &[
+        // A block whose `{` ends a later line of its statement's head,
+        // of a parameter list's or a condition's, goes by the line the
+        // statement starts on.
+        rule(
+            and(&[
+                node_is(&["}"]),
+                parent_is(&["statement_block"]),
+                Pred(after_a_head),
+            ]),
+            Fn(statement_line),
+            Lvl(0),
+        ),
+        rule(
+            and(&[parent_is(&["statement_block"]), Pred(after_a_head)]),
+            Fn(statement_line),
+            Lvl(1),
+        ),
         rule(node_is(&[")", "]", "}"]), Fn(parent_line), Lvl(0)),
         rule(
             and(&[
@@ -34,6 +51,24 @@ pub(crate) static TABLE: Table = Table {
         rule(
             node_is(&["/>", "jsx_closing_element", "else_clause"]),
             Fn(parent_line),
+            Lvl(0),
+        ),
+        // The `while` that ends a `do`.
+        rule(
+            and(&[node_is(&["while"]), parent_is(&["do_statement"])]),
+            Fn(parent_line),
+            Lvl(0),
+        ),
+        // A class's `{` on a line of its own, where Prettier puts it
+        // after an `extends` or `implements` on a line of its own, and
+        // an `implements` there, which lines up with the `extends`.
+        rule(node_is(&["class_body"]), Fn(parent_line), Lvl(0)),
+        rule(
+            and(&[
+                node_is(&["implements_clause"]),
+                parent_is(&["class_heritage"]),
+            ]),
+            Fn(grandparent_inner),
             Lvl(0),
         ),
         rule(parent_is(&["program"]), Column0, Lvl(0)),
@@ -66,12 +101,18 @@ pub(crate) static TABLE: Table = Table {
             Fn(parent_inner),
             Lvl(1),
         ),
-        // A statement's block whose `{` starts a line. No formatter
-        // leaves it there, so it goes where the modes put it: js-ts-mode
-        // at the statement's column, and typescript-ts-mode has no rule
-        // for it, which leaves it to the one below.
+        // A statement's block, or a `switch`'s, whose `{` starts a line.
+        // No formatter leaves it there, so it goes where the modes put
+        // it: js-ts-mode at the statement's column, and
+        // typescript-ts-mode has no rule for it, which leaves it to the
+        // one below.
         rule(
             and(&[node_is(&["statement_block"]), Pred(of_a_statement)]),
+            Fn(parent_line),
+            Lvl(0),
+        ),
+        rule(
+            and(&[node_is(&["switch_body"]), Pred(javascript)]),
             Fn(parent_line),
             Lvl(0),
         ),
@@ -86,6 +127,15 @@ pub(crate) fn indent(cx: &Cx) -> Indentation {
     }
     let site = Site::new(cx, TABLE.transparent);
     if site.parent.kind() == "ERROR" && site.parent.parent().is_some_and(|g| g.kind() == "program")
+    {
+        return Indentation::Keep;
+    }
+    // A `catch` or a `finally` that starts a line. No formatter leaves
+    // one there, and neither mode has a rule for it: it stays where it
+    // is, which is at its `try`'s column when it is typed there.
+    if site
+        .node
+        .is_some_and(|n| matches!(n.kind(), "catch_clause" | "finally_clause"))
     {
         return Indentation::Keep;
     }
@@ -172,6 +222,32 @@ fn of_a_statement(s: &Site, cx: &Cx) -> bool {
             s.parent.kind(),
             "program" | "statement_block" | "switch_case" | "switch_default" | "arrow_function"
         )
+}
+
+fn javascript(_: &Site, cx: &Cx) -> bool {
+    cx.lang == Lang::JavaScript
+}
+
+/// What the block around the line is a function's or a statement's
+/// block of, if its `{` comes after something else on its line and the
+/// function or statement starts on a line before that one.
+fn head<'a>(s: &Site<'a>, cx: &Cx) -> Option<Node<'a>> {
+    let block = s.parent;
+    let of = block.parent()?;
+    let own = !matches!(
+        of.kind(),
+        "program" | "statement_block" | "switch_case" | "switch_default"
+    );
+    let later = cx.text.line_of(of.start_byte()) < cx.text.line_of(block.start_byte());
+    (own && later && !cx.standalone(block)).then_some(of)
+}
+
+fn after_a_head(s: &Site, cx: &Cx) -> bool {
+    head(s, cx).is_some()
+}
+
+fn statement_line(s: &Site, cx: &Cx) -> Option<usize> {
+    Some(from_line(cx, head(s, cx)?.start_byte(), 0))
 }
 
 fn after_case(s: &Site, _: &Cx) -> bool {

@@ -1834,7 +1834,14 @@ Indentation strategies, per language:
    `js-indent-level` of 4), which a config can change. Where no
    formatter has a shape the mode's stands: in JavaScript a function's
    or a statement's block whose `{` starts a line stays at the
-   statement's column, as in `js-ts-mode`. A `<script>` in
+   statement's column, and so does a `switch`'s, as in `js-ts-mode`.
+   In JavaScript and TypeScript, as in both their modes, a `catch` or
+   a `finally` that starts a line stays where it is, and a block whose
+   `{` ends a later line of its function's parameters or its
+   statement's condition is a level in from the line the function or
+   the statement starts on. A class's `{` on a line of its own is at
+   the class's column, where Prettier puts it after an `extends` on a
+   line of its own; the modes leave it wherever it is. A `<script>` in
    an `mhtml-ts-mode` buffer has the same table as a JavaScript file,
    and so the formatters' shape too, from the column its top-level
    lines are given (§15.1).

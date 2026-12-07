@@ -1,0 +1,8 @@
+# In js-ts-mode a catch, a finally, a do's while and a switch's brace typed on lines of their own are at their statement's column
+--- mode js-ts-mode
+--- set indent-tabs-mode nil
+--- file a.js
+function f() {<point>
+}
+--- keys
+RET t r y RET { RET g ( ) ; RET } RET c a t c h SPC ( e ) RET { RET h ( ) ; RET } RET f i n a l l y RET { RET k ( ) ; RET } RET d o RET g ( ) ; RET w h i l e SPC ( a ) ; RET s w i t c h SPC ( a ) RET { RET c a s e SPC 1 : RET g ( ) ; RET }

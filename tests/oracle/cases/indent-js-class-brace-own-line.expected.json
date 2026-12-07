@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "class A\n{\n    m()\n    {\n        g();\n    }\n    static s = 1;\n}\nclass B extends A\n{\n    m() {\n        g();\n    }\n}\n",
+  "point": 1,
+  "mark": 115,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "class A\n{\nm()\n{\ng();\n}\nstatic s = 1;\n}\nclass B extends A\n{\nm() {\ng();\n}\n}\n"
+  },
+  "minibuffer": null
+}

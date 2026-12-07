@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "function f(a) {\n    switch (a)\n    {\n        case 1:\n            g();\n            break;\n        case 2: {\n            h();\n        }\n        default:\n            h();\n    }\n}\n",
+  "point": 1,
+  "mark": 177,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "function f(a) {\nswitch (a)\n        {\ncase 1:\ng();\nbreak;\ncase 2: {\nh();\n}\ndefault:\nh();\n}\n}\n"
+  },
+  "minibuffer": null
+}

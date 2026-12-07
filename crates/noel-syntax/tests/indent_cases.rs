@@ -204,6 +204,22 @@ fn js_lines() {
         "function f() {\n  if (a)\n    foo();\n  @else\n    bar();\n}\n",
         2,
     );
+    // A class's `extends` and `implements` on lines of their own are a
+    // level in, and the `{` after them is at the class's column, as
+    // Prettier has them.
+    let src = "class A\n  extends B\n  implements C\n{\n  x = 1;\n}\n";
+    col(
+        Lang::TypeScript,
+        &src.replacen("  extends", "@extends", 1),
+        2,
+    );
+    col(
+        Lang::TypeScript,
+        &src.replacen("  implements", "@implements", 1),
+        2,
+    );
+    col(Lang::TypeScript, &src.replacen("{", "@  {", 1), 0);
+    col(Lang::TypeScript, &src.replacen("  x", "@x", 1), 2);
 }
 
 #[test]

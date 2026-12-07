@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "function add(a,\n    b) {\n    if (a > 0) {\n        return a + b;\n    }\n    return b;\n}\nconst f = (a,\n    b) => {\n    return a;\n};\nclass A {\n    m(a,\n        b) {\n        g();\n    }\n}\nx.forEach(function (a,\n    b) {\n    g();\n});\n",
+  "point": 1,
+  "mark": 228,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "function add(a,\nb) {\nif (a > 0) {\nreturn a + b;\n}\nreturn b;\n}\nconst f = (a,\nb) => {\nreturn a;\n};\nclass A {\nm(a,\nb) {\ng();\n}\n}\nx.forEach(function (a,\nb) {\ng();\n});\n"
+  },
+  "minibuffer": null
+}

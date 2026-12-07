@@ -1,0 +1,19 @@
+# In js-ts-mode a switch's brace on a line of its own goes to the switch's column, and the cases a level in from it
+--- mode js-ts-mode
+--- set indent-tabs-mode nil
+--- file a.js
+<point>function f(a) {
+switch (a)
+        {
+case 1:
+g();
+break;
+case 2: {
+h();
+}
+default:
+h();
+}
+}
+--- keys
+C-x h TAB

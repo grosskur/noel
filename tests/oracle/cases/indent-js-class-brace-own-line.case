@@ -1,0 +1,20 @@
+# In js-ts-mode a class's brace on a line of its own at the class's column stays there, and the members are a level in
+--- mode js-ts-mode
+--- set indent-tabs-mode nil
+--- file a.js
+<point>class A
+{
+m()
+{
+g();
+}
+static s = 1;
+}
+class B extends A
+{
+m() {
+g();
+}
+}
+--- keys
+C-x h TAB

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "class A\n{\n  m() {\n    g();\n  }\n  s = 1;\n}\nclass B extends A implements C\n{\n  m() {\n    g();\n  }\n}\n",
+  "point": 1,
+  "mark": 99,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "class A\n{\nm() {\ng();\n}\ns = 1;\n}\nclass B extends A implements C\n{\nm() {\ng();\n}\n}\n"
+  },
+  "minibuffer": null
+}

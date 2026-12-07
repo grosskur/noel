@@ -1,0 +1,20 @@
+# In js-ts-mode the while that ends a do lines up with it, after a block or a statement
+--- mode js-ts-mode
+--- set indent-tabs-mode nil
+--- file a.js
+<point>function f(a) {
+do {
+g();
+}
+while (a);
+do
+{
+g();
+}
+while (a);
+do
+g();
+while (a);
+}
+--- keys
+C-x h TAB

@@ -1,0 +1,17 @@
+# In typescript-ts-mode a catch or a finally that starts a line stays where it is, and its block goes by it
+--- mode typescript-ts-mode
+--- set indent-tabs-mode nil
+--- file a.ts
+<point>function f() {
+try {
+g();
+}
+   catch (e) {
+h();
+}
+  finally {
+k();
+}
+}
+--- keys
+C-x h TAB

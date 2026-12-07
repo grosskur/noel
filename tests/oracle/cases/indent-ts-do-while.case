@@ -1,0 +1,15 @@
+# In typescript-ts-mode the while that ends a do lines up with it, after a block or a statement
+--- mode typescript-ts-mode
+--- set indent-tabs-mode nil
+--- file a.ts
+<point>function f(a) {
+do {
+g();
+}
+while (a);
+do
+g();
+while (a);
+}
+--- keys
+C-x h TAB

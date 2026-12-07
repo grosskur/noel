@@ -1,0 +1,19 @@
+{
+  "buffer": "app.html",
+  "text": "<html>\n  <body>\n    <script>\n      function add(a,\n          b) {\n          do\n              g();\n          while (a);\n          try {\n              g();\n          }\ncatch (e) {\n    h();\n}\n          switch (a)\n          {\n              case 1:\n                  g();\n          }\n          return b;\n      }\n    </script>\n  </body>\n</html>\n",
+  "point": 1,
+  "mark": 340,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "app.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "app.html": "<html>\n<body>\n<script>\nfunction add(a,\nb) {\ndo\ng();\nwhile (a);\ntry {\ng();\n}\ncatch (e) {\nh();\n}\nswitch (a)\n{\ncase 1:\ng();\n}\nreturn b;\n}\n</script>\n</body>\n</html>\n"
+  },
+  "minibuffer": null
+}

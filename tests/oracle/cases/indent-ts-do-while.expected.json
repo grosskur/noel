@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "function f(a) {\n  do {\n    g();\n  }\n  while (a);\n  do\n    g();\n  while (a);\n}\n",
+  "point": 1,
+  "mark": 79,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "function f(a) {\ndo {\ng();\n}\nwhile (a);\ndo\ng();\nwhile (a);\n}\n"
+  },
+  "minibuffer": null
+}

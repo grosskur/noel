@@ -1,0 +1,19 @@
+# In typescript-ts-mode a class's brace on a line of its own at the class's column stays there, and the members are a level in
+--- mode typescript-ts-mode
+--- set indent-tabs-mode nil
+--- file a.ts
+<point>class A
+{
+m() {
+g();
+}
+s = 1;
+}
+class B extends A implements C
+{
+m() {
+g();
+}
+}
+--- keys
+C-x h TAB

@@ -1,0 +1,30 @@
+# In mhtml-ts-mode a script's while after a do, catch, switch brace and block after a continued head are indented as in js-ts-mode
+--- mode mhtml-ts-mode
+--- set indent-tabs-mode nil
+--- file app.html
+<point><html>
+<body>
+<script>
+function add(a,
+b) {
+do
+g();
+while (a);
+try {
+g();
+}
+catch (e) {
+h();
+}
+switch (a)
+{
+case 1:
+g();
+}
+return b;
+}
+</script>
+</body>
+</html>
+--- keys
+C-x h TAB

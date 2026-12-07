@@ -1,0 +1,29 @@
+# In js-ts-mode a catch or a finally that starts a line stays where it is, and its block goes by it
+--- mode js-ts-mode
+--- set indent-tabs-mode nil
+--- file a.js
+<point>function f() {
+try
+{
+g();
+}
+   catch (e)
+{
+h();
+}
+      finally
+{
+k();
+}
+try {
+g();
+}
+    catch (e) {
+h();
+}
+    finally {
+k();
+}
+}
+--- keys
+C-x h TAB
