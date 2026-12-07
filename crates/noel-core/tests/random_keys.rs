@@ -77,6 +77,11 @@ const FILES: &[(&str, &str)] = &[
          const o = { k: [1, 2], f: () => 3 };\n",
     ),
     (
+        "a.js",
+        "/**\n * Doc.\n * @param {number} a\n */\nfunction f(a, b) {\n    if (a > 0) {\n        return `v=${a}`;\n    }\n    return b;\n}\n\n\
+         const o = { k: [1, 2], f: () => 3 };\n",
+    ),
+    (
         "a.c",
         "#include <stdio.h>\n\nint main(void) {\n  /* c */\n  if (1) {\n    printf(\"hi\\n\");\n  }\n  \
          return 0;\n}\n",

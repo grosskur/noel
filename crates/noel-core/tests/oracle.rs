@@ -465,6 +465,13 @@ mod fuzz {
             false,
         ),
         (
+            "a.js",
+            "js-ts-mode",
+            "// js comment\nfunction add(a, b) {\n    if (a > 0) {\n        return a + b;\n    }\n    return b;\n}\n\nconst o = { k: [1, 2], f: () => 3 };\n",
+            false,
+            false,
+        ),
+        (
             "a.json",
             "json-ts-mode",
             "{\n  \"name\": \"noel\",\n  \"items\": [1, 2, 3],\n  \"nested\": {\n    \"ok\": true\n  }\n}\n",
