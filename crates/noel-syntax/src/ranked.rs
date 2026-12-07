@@ -6,11 +6,14 @@
 //! node. A character shows the first face, or, for Markdown, all of them
 //! as a face list, the first face's attributes over the next's.
 
-use std::ops::Range;
+use std::cell::RefCell;
+use std::collections::VecDeque;
+use std::ops::{ControlFlow, Range};
+use std::time::{Duration, Instant};
 
 use noel_text::Text;
 use streaming_iterator::StreamingIterator;
-use tree_sitter::{Node, Parser, QueryCursor, Tree};
+use tree_sitter::{Language, Node, ParseOptions, ParseState, Parser, QueryCursor, Tree};
 
 use crate::highlight::Span;
 use crate::queries::HighlightQuery;
@@ -382,24 +385,80 @@ fn declared<'t>(node: Node<'t>, face: &'static str) -> Option<(Node<'t>, &'stati
     Some((name, face))
 }
 
+/// How long [`parse_node`] may take: what a parse after an edit may
+/// (design §15.3).
+const NODE_BUDGET: Duration = Duration::from_millis(50);
+
+/// How many texts [`SLOW`] remembers: more than a window shows.
+const SLOW_KEPT: usize = 1024;
+
+thread_local! {
+    /// The texts whose parse ran out of time, newest last, each as its
+    /// grammar, length and hash. They are parsed when text is drawn, so
+    /// one tried again each time would be [`NODE_BUDGET`] to wait at
+    /// every key.
+    static SLOW: RefCell<VecDeque<(Language, usize, u64)>> = const { RefCell::new(VecDeque::new()) };
+}
+
 /// The tree that `parser`'s grammar gives the text of `node` alone, as
-/// Emacs parses text embedded in another language's.
+/// Emacs parses text embedded in another language's. None too for text
+/// that takes longer than [`NODE_BUDGET`], until it changes: there are
+/// texts a grammar takes time quadratic in their length over, Markdown's
+/// inline one over a run of emphasis marks, and seconds over one of a
+/// few thousand.
 pub(crate) fn parse_node(parser: &mut Parser, text: &Text, node: Node) -> Option<Tree> {
     parser.set_included_ranges(&[node.range()]).ok()?;
+    let grammar = (*parser.language()?).clone();
     let rope = text.rope();
+    let len = rope.len();
+    let r = node.start_byte().min(len)..node.end_byte().min(len);
+    let key = || {
+        // FNV-1a, which is the same however the rope cuts the text.
+        let mut hash = 0xcbf2_9ce4_8422_2325u64;
+        for b in rope.slice(r.clone()).chunks().flat_map(str::bytes) {
+            hash = (hash ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3);
+        }
+        (grammar.clone(), r.len(), hash)
+    };
+    if SLOW.with_borrow(|slow| !slow.is_empty() && slow.contains(&key())) {
+        return None;
+    }
+    let deadline = Instant::now() + NODE_BUDGET;
+    let mut ran_out = false;
+    let mut progress = |_: &ParseState| {
+        if Instant::now() >= deadline {
+            ran_out = true;
+            return ControlFlow::Break(());
+        }
+        ControlFlow::Continue(())
+    };
     let tree = parser.parse_with_options(
         &mut |byte, _| {
-            if byte >= rope.len() {
+            if byte >= len {
                 return &[][..];
             }
             let (chunk, start) = rope.chunk(byte);
             &chunk.as_bytes()[byte - start..]
         },
         None,
-        None,
+        Some(ParseOptions::new().progress_callback(&mut progress)),
     );
+    if ran_out {
+        SLOW.with_borrow_mut(|slow| {
+            if slow.len() == SLOW_KEPT {
+                slow.pop_front();
+            }
+            slow.push_back(key());
+        });
+    }
     parser.reset();
     tree
+}
+
+/// How many texts are remembered as too slow to parse.
+#[cfg(test)]
+pub(crate) fn slow_texts() -> usize {
+    SLOW.with_borrow(VecDeque::len)
 }
 
 /// JavaScript's doc comments in `range`, `/**` ones, highlighted by the

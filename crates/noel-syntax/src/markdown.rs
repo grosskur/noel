@@ -858,6 +858,33 @@ mod tests {
         spans.iter().find(|s| s.range.contains(&at)).map(|s| s.face)
     }
 
+    /// The inline grammar takes time quadratic in the length of a run of
+    /// emphasis marks, in Emacs too, and would take a minute over this
+    /// one. Its parse is given up, and not tried again while the text is
+    /// as it was; the paragraph after it has its faces. No oracle can
+    /// cover this: what counts is the time.
+    #[test]
+    fn inline_text_too_slow_to_parse_goes_without_faces() {
+        let src = format!("{}yes *more*\n\nSome *text*.\n", "_".repeat(30_000));
+        let mut text = Text::from_str(&src);
+        let mut state = SyntaxState::new(Lang::Markdown);
+        state.update(&text, Duration::from_secs(10));
+        let started = std::time::Instant::now();
+        let spans = highlight(&state, &text, 0..text.len());
+        assert_eq!(ranked::slow_texts(), 1);
+        assert_eq!(highlight(&state, &text, 0..text.len()), spans);
+        assert_eq!(ranked::slow_texts(), 1);
+        assert!(started.elapsed() < Duration::from_secs(10));
+        assert_eq!(face_of(&text, &spans, "more"), None);
+        assert_eq!(face_of(&text, &spans, "text"), Some("markdown-ts-emphasis"));
+
+        // Changed, it is tried again.
+        text.replace(0..29_990, "").unwrap();
+        state.update(&text, Duration::from_secs(10));
+        let spans = highlight(&state, &text, 0..text.len());
+        assert_eq!(face_of(&text, &spans, "more"), Some("markdown-ts-emphasis"));
+    }
+
     #[test]
     fn fence_tags_name_languages_ignoring_case() {
         assert_eq!(fence_lang("rust"), Some(Lang::Rust));

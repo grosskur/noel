@@ -1619,6 +1619,13 @@ Notes:
     costs in a JavaScript file.
   - Highlighting, indentation, structure and the index read those
     trees and never parse.
+- The text of one node parsed on its own as it is drawn (Markdown's
+  inline text, HTML and fenced code, a JavaScript doc comment) has 50 ms.
+  - A parse that runs out leaves the text without that grammar's faces,
+    and is not tried again until the text changes.
+  - `tree-sitter-md`'s inline grammar takes time quadratic in the length
+    of a run of emphasis marks: 0.7 s for a line of 7,000 `_`s, and in
+    Emacs as long at every change.
 
 ### 15.4 Highlighting
 
