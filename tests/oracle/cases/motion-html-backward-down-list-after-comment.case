@@ -1,0 +1,11 @@
+# C-u - C-M-d after a comment goes back into the last tag in it: the `>` that ends a comment is no bracket
+--- file a.html
+<!DOCTYPE html>
+<!-- note -->
+<div class="a" id="b">
+  <!-- <p>Hello (x) world.</p> -->
+<point>  <img src="x.png" />
+</div>
+--- mode html-ts-mode
+--- keys
+M-- C-M-d

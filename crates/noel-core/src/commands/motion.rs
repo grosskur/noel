@@ -825,8 +825,10 @@ fn sentence_end_at(t: &Text, pos: usize, double: bool, html: bool) -> Option<usi
     Some(p)
 }
 
-pub fn forward_sentence(t: &Text, pos: usize, arg: i64, double: bool) -> usize {
-    forward_sentence_checked(t, pos, arg, double, Paragraphs::Text).0
+/// `forward-sentence` over prose with a mode's paragraphs, where the
+/// end of the text is no error.
+pub fn forward_sentence(t: &Text, pos: usize, arg: i64, double: bool, style: Paragraphs) -> usize {
+    forward_sentence_checked(t, pos, arg, double, style).0
 }
 
 fn forward_sentence_checked(
@@ -1141,10 +1143,10 @@ mod tests {
     #[test]
     fn sentences() {
         let t = Text::from_str("One.  Two three.  Four\nfive.\n\nSix.");
-        assert_eq!(forward_sentence(&t, 0, 1, true), 4);
-        assert_eq!(forward_sentence(&t, 4, 1, true), 16);
-        assert_eq!(forward_sentence(&t, 16, 1, true), 28);
-        assert_eq!(forward_sentence(&t, 28, -1, true), 18);
-        assert_eq!(forward_sentence(&t, 18, -1, true), 6);
+        assert_eq!(forward_sentence(&t, 0, 1, true, Paragraphs::Text), 4);
+        assert_eq!(forward_sentence(&t, 4, 1, true, Paragraphs::Text), 16);
+        assert_eq!(forward_sentence(&t, 16, 1, true, Paragraphs::Text), 28);
+        assert_eq!(forward_sentence(&t, 28, -1, true, Paragraphs::Text), 18);
+        assert_eq!(forward_sentence(&t, 18, -1, true, Paragraphs::Text), 6);
     }
 }

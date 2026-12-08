@@ -1,0 +1,19 @@
+{
+  "buffer": "a.html",
+  "text": "<!DOCTYPE html>\n<!-- note -->\n<div class=\"a\" id=\"b\">\n  <p>Hello <!-- a (b c) d-e --> world.</p>\n  <img src=\"x.png\" />\n</div>\n",
+  "point": 126,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.html": "<!DOCTYPE html>\n<!-- note -->\n<div class=\"a\" id=\"b\">\n  <p>Hello <!-- a (b c) d-e --> world.</p>\n  <img src=\"x.png\" />\n</div>\n"
+  },
+  "minibuffer": null
+}

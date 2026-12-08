@@ -1,0 +1,9 @@
+# C-M-h in a comment that follows an element on its line marks the whole line: the end of the defun goes on past the comment, whose `<` is a comment starter
+--- file a.html
+<div>
+  <p>Hello world.</p> <!-- <point>note -->
+  <p>Bye.</p>
+</div>
+--- mode html-ts-mode
+--- keys
+C-M-h

@@ -1,0 +1,9 @@
+# C-M-e stops at the end of the element, before a comment that follows it on its line
+--- file a.html
+<div>
+  <p>Hello<point> world.</p> <!-- note -->
+  <p>Bye.</p>
+</div>
+--- mode html-ts-mode
+--- keys
+C-M-e

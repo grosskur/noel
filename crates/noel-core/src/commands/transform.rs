@@ -352,13 +352,15 @@ fn count_words_in(t: &Text, start: usize, end: usize, punct: &str) -> usize {
 /// `count-sentences`: how many times `forward-sentence` moves in the
 /// region's text alone. In a mode that names sentences those are the
 /// mode's, statements and the like, in the tree the region's text has by
-/// itself, as Emacs parses what it narrows to.
+/// itself, as Emacs parses what it narrows to. Where those are prose,
+/// in a comment or in an element's text, its paragraphs are the mode's.
 fn count_sentences(
     t: &Text,
     start: usize,
     end: usize,
     double: bool,
     lang: Option<noel_syntax::Lang>,
+    style: motion::Paragraphs,
 ) -> usize {
     let sub = Text::from_str(&t.slice_string(start..end));
     let mut state = lang.map(noel_syntax::SyntaxState::new);
@@ -373,7 +375,7 @@ fn count_sentences(
         let next = structure
             .as_ref()
             .and_then(|s| s.forward_sentence(prev, 1))
-            .unwrap_or_else(|| motion::forward_sentence(&sub, prev, 1, double));
+            .unwrap_or_else(|| motion::forward_sentence(&sub, prev, 1, double, style));
         if next == prev {
             break;
         }
@@ -401,7 +403,8 @@ fn count_words_format(ed: &Editor, what: &str, start: usize, end: usize) -> Stri
     let t = &ed.cur().text;
     let lines = count_lines(t, start, end);
     let double = ed.get::<s::SentenceEndDoubleSpace>();
-    let sentences = count_sentences(t, start, end, double, sentence_lang(ed));
+    let style = motion::Paragraphs::of(ed.cur().mode);
+    let sentences = count_sentences(t, start, end, double, sentence_lang(ed), style);
     let words = count_words_in(t, start, end, ed.word_punct());
     let chars = t.char_index(end) - t.char_index(start);
     format!(

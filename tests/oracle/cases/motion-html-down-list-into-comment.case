@@ -1,0 +1,11 @@
+# C-M-d before a comment goes into the first tag in it: scans do not skip comments in html-ts-mode, and the `<` of a comment is no bracket
+--- file a.html
+<!DOCTYPE html>
+<!-- note -->
+<div class="a" id="b">
+<point>  <!-- <p>Hello (x) world.</p> -->
+  <img src="x.png" />
+</div>
+--- mode html-ts-mode
+--- keys
+C-M-d

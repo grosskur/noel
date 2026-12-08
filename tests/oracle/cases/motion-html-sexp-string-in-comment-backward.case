@@ -1,0 +1,10 @@
+# C-M-b inside a quoted string in a comment moves back over its text and stops after the opening quote
+--- file a.html
+<div>
+  <!-- <img src="x.png<point>" alt='a b' /> -->
+  <!-- don't "quote <b> me" (ok) -->
+  <p>He said "hello world" to (them).</p>
+</div>
+--- mode html-ts-mode
+--- keys
+C-M-b

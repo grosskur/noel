@@ -1511,6 +1511,23 @@ Notes:
       tags (`sentence-end-base`), and at a full-width `。．？！` with or
       without a space after it.
 
+    A comment is text to a scan (`C-M-f`, `C-M-n`, `C-M-u`, `C-M-d`,
+    `C-M-t`), as in sgml-mode, which has `parse-sexp-ignore-comments`
+    off: the scan goes through the comment, into the tags and brackets
+    in it, and only the comment's `<` and its last `>` are no brackets,
+    being its delimiters. Quotes there, and in an element's text in
+    html-ts-mode, are as each mode's `syntax-propertize` leaves them:
+    - In html-ts-mode a quote and the next one like it are a string
+      when no other quote or angle bracket is between the two, and
+      punctuation otherwise.
+    - In mhtml-ts-mode a quote in a comment and the next one like it
+      are a string whatever is between them, a quote with none after
+      it starts a string with no end, and an element's text has
+      text-mode's syntax, with no strings.
+
+    A comment after an element on its line is past the end of that
+    defun to `C-M-e`, and inside what `C-M-h` marks.
+
     It drops unbalanced `<`..`</` paren matches
     (`html-ts-mode--show-paren-data`). Like Emacs's `html-ts-mode`, it
     registers no `auto-mode-alist` entries; HTML files open in

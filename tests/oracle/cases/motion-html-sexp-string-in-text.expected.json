@@ -1,0 +1,19 @@
+{
+  "buffer": "a.html",
+  "text": "<div>\n  <!-- <img src=\"x.png\" alt='a b' /> -->\n  <!-- don't \"quote <b> me\" (ok) -->\n  <p>He said \"hello world\" to (them).</p>\n</div>\n",
+  "point": 111,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.html": "<div>\n  <!-- <img src=\"x.png\" alt='a b' /> -->\n  <!-- don't \"quote <b> me\" (ok) -->\n  <p>He said \"hello world\" to (them).</p>\n</div>\n"
+  },
+  "minibuffer": null
+}

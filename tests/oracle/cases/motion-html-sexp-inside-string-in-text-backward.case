@@ -1,0 +1,10 @@
+# C-M-b after the opening quote of a string in an element's text fails: "No previous sexp"
+--- file a.html
+<div>
+  <!-- <img src="x.png" alt='a b' /> -->
+  <!-- don't "quote <b> me" (ok) -->
+  <p>He said "<point>hello world" to (them).</p>
+</div>
+--- mode html-ts-mode
+--- keys
+C-M-b

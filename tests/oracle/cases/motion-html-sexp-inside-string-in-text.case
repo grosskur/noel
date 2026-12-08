@@ -1,0 +1,10 @@
+# C-M-f before the closing quote of a string in an element's text fails: "No next sexp"
+--- file a.html
+<div>
+  <!-- <img src="x.png" alt='a b' /> -->
+  <!-- don't "quote <b> me" (ok) -->
+  <p>He said "hello world<point>" to (them).</p>
+</div>
+--- mode html-ts-mode
+--- keys
+C-M-f

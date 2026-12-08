@@ -357,7 +357,9 @@ impl<'a> Structure<'a> {
                     walled: true,
                 },
             },
-            Some((n, e)) => {
+            // An HTML comment is text like the text around it to a scan
+            // in the HTML modes, which don't have scans skip comments.
+            Some((n, e)) if !(e == Enclosing::Comment && self.sgml_comment(n)) => {
                 let comment = e == Enclosing::Comment;
                 let inner = self.inside(n, comment);
                 Region {
@@ -366,7 +368,7 @@ impl<'a> Structure<'a> {
                     kind: RegionKind::Inside { node: n, comment },
                 }
             }
-            None => Region {
+            _ => Region {
                 lo: 0,
                 hi: self.text.len(),
                 kind: RegionKind::Code {
@@ -375,6 +377,97 @@ impl<'a> Structure<'a> {
                 },
             },
         }
+    }
+
+    /// Whether `n` is a comment of the HTML modes' own, `<!-- -->`. Emacs
+    /// has `parse-sexp-ignore-comments` off in them, so a scan goes
+    /// through one as through text.
+    pub(super) fn sgml_comment(&self, n: Node) -> bool {
+        matches!(self.lang, Some(Lang::Html | Lang::Mhtml))
+            && self.syntax().is_some_and(|(_, kinds)| kinds.comment(n))
+            && self.ends_with(n.start_byte() + 4, "<!--")
+    }
+
+    /// Whether a scan goes through `n` a character at a time with
+    /// sgml-mode's syntax: an HTML comment, and in html-ts-mode an
+    /// element's text. mhtml-ts-mode gives that text-mode's syntax.
+    fn sgml_text(&self, n: Node) -> bool {
+        self.sgml_comment(n) || (self.lang == Some(Lang::Html) && n.kind() == "text")
+    }
+
+    /// An HTML comment, or an element's text, in the parts a scan sees, in
+    /// order. A comment's `<` and the `>` that ends it have the syntax of
+    /// comment delimiters, which a scan passes over.
+    ///
+    /// html-ts-mode has `sgml-syntax-propertize` say what the quotes are,
+    /// by the text and not by the tree: a quote and the next one like it
+    /// are a string when no other quote or angle bracket comes between,
+    /// and punctuation otherwise; and the `<` of a `<!--` inside a
+    /// comment is a comment's too. mhtml-ts-mode leaves a comment's
+    /// quotes with the syntax table: one and the next like it are a
+    /// string, whatever is between, and one with none after it starts a
+    /// string that doesn't end.
+    fn sgml_parts(&self, n: Node) -> SgmlParts {
+        let (start, end) = (n.start_byte(), n.end_byte());
+        let comment = self.sgml_comment(n);
+        let propertized = self.lang == Some(Lang::Html);
+        let (lo, hi) = match comment {
+            true if end >= start + 7 && self.ends_with(end, "-->") => (start + 1, end - 1),
+            true => (start + 1, end),
+            false => (start, end),
+        };
+        let text = self.text.slice_string(start..end);
+        let bytes = text.as_bytes();
+        let mut parts = Vec::new();
+        if comment {
+            parts.push((start..lo, SgmlPart::Delimiter));
+        }
+        let stop = hi - start;
+        let mut i = lo - start;
+        let mut run = i;
+        let flush = |parts: &mut Vec<_>, run: usize, i: usize| {
+            if run < i {
+                parts.push((start + run..start + i, SgmlPart::Text));
+            }
+        };
+        while i < stop {
+            let part = match bytes[i] {
+                b'<' if comment && propertized && bytes[i..].starts_with(b"<!--") => {
+                    Some((i + 1, SgmlPart::Delimiter))
+                }
+                q @ (b'"' | b'\'') => {
+                    let special = |b: &u8| match propertized {
+                        true => matches!(b, b'"' | b'\'' | b'<' | b'>'),
+                        false => *b == q,
+                    };
+                    let close = bytes[i + 1..stop]
+                        .iter()
+                        .position(special)
+                        .map(|k| i + 1 + k)
+                        .filter(|&j| bytes[j] == q);
+                    match close {
+                        Some(j) => Some((j + 1, SgmlPart::String)),
+                        None if propertized => None,
+                        None => Some((i + 1, SgmlPart::Wall)),
+                    }
+                }
+                _ => None,
+            };
+            match part {
+                Some((to, kind)) => {
+                    flush(&mut parts, run, i);
+                    parts.push((start + i..start + to, kind));
+                    i = to;
+                    run = i;
+                }
+                None => i += 1,
+            }
+        }
+        flush(&mut parts, run, stop);
+        if hi < end {
+            parts.push((hi..end, SgmlPart::Delimiter));
+        }
+        parts
     }
 
     /// Whether the text before `end` is `s`.
@@ -527,6 +620,22 @@ fn extend_clipped(
     }
 }
 
+/// The parts of an HTML comment, or of an element's text, in order.
+type SgmlParts = Vec<(Range<usize>, SgmlPart)>;
+
+/// What a part of an HTML comment is to a scan.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SgmlPart {
+    /// The `<` or the `>` of the comment itself.
+    Delimiter,
+    /// A quoted string.
+    String,
+    /// A quote that starts a string with no end.
+    Wall,
+    /// Anything else: text, in which `<` and `>` are brackets.
+    Text,
+}
+
 /// A run of text that the scanner treats one way.
 #[derive(Clone, Copy, Debug)]
 enum Unit {
@@ -535,6 +644,12 @@ enum Unit {
     /// Characters classified one by one by a region-specific table
     /// (e.g. `text-mode-syntax-table`, CSS, or JS inside `mhtml-ts-mode`).
     TableChars(usize, usize, Table),
+    /// Characters classified one by one by the table, but for `<` and
+    /// `>`, which are brackets: the text of an HTML comment.
+    AngleChars(usize, usize),
+    /// A quote that a scan can't get past: one that starts a string with
+    /// no end, or the one at the end of a string the scan started in.
+    Wall(usize, usize),
     /// A token of the tree. Its bracket characters are brackets if
     /// `brackets`, and `angle` makes `<` and `>` brackets too. Characters
     /// before `prefix_end` are prefixes (the `$` of `${`).
@@ -588,6 +703,8 @@ struct Units<'s, 't> {
     pos: usize,
     lo: usize,
     hi: usize,
+    /// The parts of the HTML comment being produced, by where it starts.
+    sgml: Option<(usize, SgmlParts)>,
 }
 
 impl<'s, 't> Units<'s, 't> {
@@ -600,6 +717,7 @@ impl<'s, 't> Units<'s, 't> {
             pos,
             lo: region.lo,
             hi: region.hi,
+            sgml: None,
         };
         if let RegionKind::Code { node, .. } = region.kind {
             u.seek(node, pos);
@@ -798,7 +916,75 @@ impl<'s, 't> Units<'s, 't> {
     }
 }
 
+/// The unit for what a scan going forward from `pos` sees next of a part
+/// of an HTML comment or text, or going back from `pos`. A string that
+/// the scan starts inside is characters up to its quote, which the scan
+/// doesn't get past: Emacs takes that quote for one that starts a
+/// string.
+fn sgml_unit(part: &Range<usize>, kind: SgmlPart, pos: usize, forward: bool) -> Unit {
+    let (start, end) = if forward {
+        (pos, part.end)
+    } else {
+        (part.start, pos)
+    };
+    match kind {
+        SgmlPart::Delimiter => Unit::Comment(start, end),
+        SgmlPart::Wall => Unit::Wall(start, end),
+        SgmlPart::Text => Unit::AngleChars(start, end),
+        SgmlPart::String if forward && pos == part.start => Unit::Atom(start, end),
+        SgmlPart::String if !forward && pos == part.end => Unit::Atom(start, end),
+        SgmlPart::String if forward && pos + 1 < part.end => Unit::AngleChars(pos, part.end - 1),
+        SgmlPart::String if !forward && pos > part.start + 1 => {
+            Unit::AngleChars(part.start + 1, pos)
+        }
+        SgmlPart::String => Unit::Wall(start, end),
+    }
+}
+
+/// Where a unit starts and ends.
+fn unit_range(u: Unit) -> (usize, usize) {
+    match u {
+        Unit::Chars(s, e)
+        | Unit::TableChars(s, e, _)
+        | Unit::AngleChars(s, e)
+        | Unit::Wall(s, e)
+        | Unit::Atom(s, e)
+        | Unit::Comment(s, e)
+        | Unit::Skipped(s, e) => (s, e),
+        Unit::Token { start, end, .. } => (start, end),
+    }
+}
+
 impl Units<'_, '_> {
+    /// The part of the HTML comment `n` that the character after `pos`
+    /// is in, or with `forward` unset the one before it.
+    fn sgml_part(&mut self, n: Node, pos: usize, forward: bool) -> (Range<usize>, SgmlPart) {
+        if self
+            .sgml
+            .as_ref()
+            .is_none_or(|(at, _)| *at != n.start_byte())
+        {
+            self.sgml = Some((n.start_byte(), self.st.sgml_parts(n)));
+        }
+        let parts = &self.sgml.as_ref().expect("just set").1;
+        let found = parts.iter().find(|(r, _)| {
+            if forward {
+                r.start <= pos && pos < r.end
+            } else {
+                r.start < pos && pos <= r.end
+            }
+        });
+        match found {
+            Some((r, kind)) => (r.clone(), *kind),
+            // Not in the comment after all: the rest of it, as text.
+            None if forward => (pos..n.end_byte().max(pos + 1), SgmlPart::Text),
+            None => (
+                n.start_byte().min(pos.saturating_sub(1))..pos,
+                SgmlPart::Text,
+            ),
+        }
+    }
+
     /// The next unit. With `skip`, a whole node whose brackets balance is
     /// one unit.
     fn next_unit(&mut self, skip: bool) -> Option<Unit> {
@@ -841,6 +1027,16 @@ impl Units<'_, '_> {
                     self.pos = e;
                     return Some(u);
                 }
+                if self.st.sgml_text(n) {
+                    let (part, kind) = self.sgml_part(n, self.pos, true);
+                    let part = part.start..part.end.min(self.hi);
+                    let u = sgml_unit(&part, kind, self.pos, true);
+                    self.pos = unit_range(u).1;
+                    if self.pos >= n.end_byte().min(self.hi) {
+                        self.advance();
+                    }
+                    return Some(u);
+                }
                 let end = self.unit_end(n).min(self.hi);
                 let u = self.unit(n, self.pos, end);
                 self.pos = end;
@@ -875,6 +1071,16 @@ impl Units<'_, '_> {
                     }
                     self.descend();
                     continue;
+                }
+                if self.st.sgml_text(n) {
+                    let (part, kind) = self.sgml_part(n, self.pos, false);
+                    let part = part.start.max(self.lo)..part.end;
+                    let u = sgml_unit(&part, kind, self.pos, false);
+                    self.pos = unit_range(u).0;
+                    if self.pos <= n.start_byte().max(self.lo) {
+                        self.advance();
+                    }
+                    return Some(u);
                 }
                 let start = n.start_byte().max(self.lo);
                 if let Some(q) = self.string_prefix_end(n) {
@@ -974,6 +1180,11 @@ impl<'s, 't> Items<'s, 't> {
                 }
             }
             Unit::TableChars(_, _, table) => table.class(c),
+            Unit::AngleChars(..) => match c {
+                '<' => Class::Open,
+                '>' => Class::Close,
+                _ => self.table.class(c),
+            },
             _ => self.table.class(c),
         }
     }
@@ -1029,6 +1240,7 @@ impl Items<'_, '_> {
                 let (start, end) = match u {
                     Unit::Chars(s, e)
                     | Unit::TableChars(s, e, _)
+                    | Unit::AngleChars(s, e)
                     | Unit::Token {
                         start: s, end: e, ..
                     } => (s, e),
@@ -1065,9 +1277,13 @@ impl Items<'_, '_> {
             }
             let u = self.units.next_unit(skip && self.unit.is_none())?;
             match u {
-                Unit::Atom(s, e) | Unit::Comment(s, e) | Unit::Skipped(s, e) => {
+                Unit::Atom(s, e) | Unit::Comment(s, e) | Unit::Skipped(s, e) | Unit::Wall(s, e) => {
+                    // A wall is the bracket that ends the list a scan is
+                    // in, whichever way it goes.
                     let class = match u {
                         Unit::Atom(..) => Class::Atom,
+                        Unit::Wall(..) if self.forward => Class::Close,
+                        Unit::Wall(..) => Class::Open,
                         _ => Class::Space,
                     };
                     return Some(Item {
@@ -1079,6 +1295,7 @@ impl Items<'_, '_> {
                 }
                 Unit::Chars(s, e)
                 | Unit::TableChars(s, e, _)
+                | Unit::AngleChars(s, e)
                 | Unit::Token {
                     start: s, end: e, ..
                 } => {

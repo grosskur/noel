@@ -1,0 +1,11 @@
+# C-M-b in an HTML comment from before its >: over the --, then the word, then the -- after <!, where it stays
+--- mode html-ts-mode
+--- file a.html
+<!DOCTYPE html>
+<!-- note --<point>>
+<div class="a" id="b">
+  <p>Hello <!-- a (b c) d-e --> world.</p>
+  <img src="x.png" />
+</div>
+--- keys
+C-M-b C-M-b C-M-b C-M-b

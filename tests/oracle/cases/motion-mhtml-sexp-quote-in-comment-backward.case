@@ -1,0 +1,10 @@
+# C-M-b after a quote in a comment moves to the quote before it in mhtml-ts-mode, whatever is between the two
+--- file a.html
+<div>
+  <!-- <img src="x.png" alt='a b' /> -->
+  <!-- don't "quote <b> me"<point> (ok) -->
+  <p>He said "hello world" to (them).</p>
+</div>
+--- mode mhtml-ts-mode
+--- keys
+C-M-b

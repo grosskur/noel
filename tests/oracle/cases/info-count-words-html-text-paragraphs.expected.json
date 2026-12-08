@@ -1,0 +1,19 @@
+{
+  "buffer": "a.html",
+  "text": "html <!DOCTYPE>\n<!-- note -->\n<div class=\"a\" id=\"b\">\n  <p>Hello world.</p>\n  <img src=\"x.png\" />\n</div>\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Buffer has 6 lines, 5 sentences, 17 words, and 104 characters",
+  "buffers": [
+    "a.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.html": "html <!DOCTYPE>\n<!-- note -->\n<div class=\"a\" id=\"b\">\n  <p>Hello world.</p>\n  <img src=\"x.png\" />\n</div>\n"
+  },
+  "minibuffer": null
+}

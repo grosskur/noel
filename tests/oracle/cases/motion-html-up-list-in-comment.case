@@ -1,0 +1,11 @@
+# C-M-u inside a tag in a comment goes to the start of the tag
+--- file a.html
+<!DOCTYPE html>
+<!-- note -->
+<div class="a" id="b">
+  <!-- <<point>p>Hello (x) world.</p> -->
+  <img src="x.png" />
+</div>
+--- mode html-ts-mode
+--- keys
+C-M-u

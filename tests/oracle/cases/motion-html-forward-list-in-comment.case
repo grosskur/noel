@@ -1,0 +1,11 @@
+# C-M-n in a comment moves over the next tag in it
+--- file a.html
+<!DOCTYPE html>
+<!-- note -->
+<div class="a" id="b">
+  <<point>!-- <p>Hello (x) world.</p> -->
+  <img src="x.png" />
+</div>
+--- mode html-ts-mode
+--- keys
+C-M-n

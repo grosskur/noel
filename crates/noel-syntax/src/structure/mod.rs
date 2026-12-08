@@ -366,6 +366,7 @@ impl<'a> Structure<'a> {
                 && matches!(region.kind, RegionKind::Code { .. })
                 && let Some(node) = self.own_comment_at(p)
                 && node.start_byte() < p
+                && !self.sgml_comment(node)
             {
                 let inner = self.inside(node, true);
                 if p < inner.end {

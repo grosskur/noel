@@ -1,0 +1,11 @@
+# M-= with an argument in html-ts-mode: sentences in text before a tag are prose, whose paragraphs are html-mode's, so that the text ends at the line a tag starts
+--- mode html-ts-mode
+--- file a.html
+<point>html <!DOCTYPE>
+<!-- note -->
+<div class="a" id="b">
+  <p>Hello world.</p>
+  <img src="x.png" />
+</div>
+--- keys
+M-- M-=

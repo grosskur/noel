@@ -1,0 +1,11 @@
+# C-M-d inside a tag in a comment goes by the tree, to the end of the next tag after the comment
+--- file a.html
+<!DOCTYPE html>
+<!-- note -->
+<div class="a" id="b">
+  <!-- <<point>p>Hello (x) world.</p> -->
+  <img src="x.png" />
+</div>
+--- mode html-ts-mode
+--- keys
+C-M-d

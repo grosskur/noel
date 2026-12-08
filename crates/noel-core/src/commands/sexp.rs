@@ -255,16 +255,23 @@ pub fn symbol_chars(mode: Mode) -> &'static str {
 
 /// Punctuation for `skip-syntax-* " ."`: not a word, symbol, bracket or
 /// quote character, nor the `#` that starts a comment in the languages
-/// where it does, whose syntax is a comment starter's.
+/// where it does, whose syntax is a comment starter's. sgml-mode's
+/// table, which the HTML modes have, makes brackets of `<` and `>`, and
+/// in it and in css-mode's a backquote is punctuation.
 fn punct_or_space(ed: &Editor, c: char) -> bool {
+    use noel_syntax::Lang;
+    let lang = ed.cur().mode.lang();
     let starts_comment = c == '#'
-        && ed
-            .cur()
-            .mode
-            .lang()
+        && lang
             .and_then(|l| l.info().comment_start)
             .is_some_and(|s| s.starts_with('#'));
-    c.is_whitespace() || !(starts_comment || symbol_constituent(ed, c) || "()[]{}\"'`".contains(c))
+    let sgml = matches!(lang, Some(Lang::Html | Lang::Mhtml));
+    let delimiter = match c {
+        '<' | '>' => sgml,
+        '`' => !(sgml || lang == Some(Lang::Css)),
+        _ => "()[]{}\"'".contains(c),
+    };
+    c.is_whitespace() || !(starts_comment || symbol_constituent(ed, c) || delimiter)
 }
 
 /// What `skip-syntax-backward " ."` passes: blanks and punctuation, but

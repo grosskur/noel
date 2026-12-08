@@ -1,0 +1,10 @@
+# C-M-f after an apostrophe in a comment stays where it is, without a message: to mhtml-ts-mode the apostrophe starts a string with no end
+--- file a.html
+<div>
+  <!-- <img src="x.png" alt='a b' /> -->
+  <!-- don<point>'t "quote <b> me" (ok) -->
+  <p>He said "hello world" to (them).</p>
+</div>
+--- mode mhtml-ts-mode
+--- keys
+C-M-f

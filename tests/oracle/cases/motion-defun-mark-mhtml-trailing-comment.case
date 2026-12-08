@@ -1,0 +1,9 @@
+# C-M-h in a comment that follows an element on its line marks the whole line in mhtml-ts-mode too
+--- file a.html
+<div>
+  <p>Hello world.</p> <!-- <point>note -->
+  <p>Bye.</p>
+</div>
+--- mode mhtml-ts-mode
+--- keys
+C-M-h

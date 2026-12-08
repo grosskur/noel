@@ -1,0 +1,11 @@
+# C-M-t at the end of an HTML buffer moves the last element past the line break after it
+--- mode html-ts-mode
+--- file a.html
+<!DOCTYPE html>
+<!-- note -->
+<div class="a" id="b">
+  <p>Hello <!-- a (b c) d-e --> world.</p>
+  <img src="x.png" />
+</div><point>
+--- keys
+C-M-t
