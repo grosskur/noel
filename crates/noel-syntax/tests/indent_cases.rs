@@ -246,6 +246,21 @@ fn js_lines_in_the_middle_of_a_statement() {
         keep(lang, "import\n@a from \"b\";\n");
         keep(lang, "import { a }\n@from \"b\";\n");
         keep(lang, "import { a } from\n@\"b\";\n");
+        keep(lang, "import a,\n@{ b } from \"c\";\n");
+        keep(lang, "import *\n@as ns from \"b\";\n");
+        keep(lang, "import * as\n@ns from \"b\";\n");
+        keep(lang, "import a from\n@// from b\n\"b\";\n");
+        // An `export` is like an `import`.
+        keep(lang, "export\n@* from \"b\";\n");
+        keep(lang, "export *\n@from \"b\";\n");
+        keep(lang, "export * from\n@\"b\";\n");
+        keep(lang, "export *\n@as ns from \"b\";\n");
+        keep(lang, "export * as\n@ns from \"b\";\n");
+        keep(lang, "export default\n@f;\n");
+        keep(lang, "export default\n@function f() {}\n");
+        // A tagged template's string is where a call's arguments are.
+        keep(lang, "const s = tag\n@`a`;\n");
+        keep(lang, "if (x) {\n  g(a.tag\n@`a`);\n}\n");
     }
     keep(TypeScript, "function f(a: number)\n@: number {}\n");
     keep(TypeScript, "function f(a: number):\n@number {}\n");
@@ -267,6 +282,7 @@ fn js_lines_in_the_middle_of_a_statement() {
         col(lang, "if (x) {\n  g(a)\n@;\n}\n", 2);
         col(lang, "function f() {\n  return a\n@;\n}\n", 2);
         col(lang, "import { a } from \"b\"\n   @;\n", 0);
+        col(lang, "export * from \"b\"\n   @;\n", 0);
     }
     // What the formatters do start a line with is theirs: a
     // declaration's later names, a union's types after a `:`, and in
@@ -291,6 +307,11 @@ fn js_lines_in_the_middle_of_a_statement() {
     let src = "@a\n@b\n    class A {}\n";
     assert_eq!(indent_of_line(JavaScript, src, 2), Column(0));
     assert_eq!(indent_of_line(TypeScript, src, 2), Column(0));
+    // And so does the `export` of a class after its decorators, which
+    // is no line to leave where it is.
+    let src = "@a\n    export class A {}\n";
+    assert_eq!(indent_of_line(JavaScript, src, 1), Column(0));
+    assert_eq!(indent_of_line(TypeScript, src, 1), Column(0));
 }
 
 #[test]

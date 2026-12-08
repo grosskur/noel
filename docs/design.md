@@ -1909,12 +1909,14 @@ Indentation strategies, per language:
      rule for them, and they stay where they are, which after `RET`
      is where the line was broken: a function's or a method's name,
      its type parameters, its parameters and its return type; a type
-     after its `:`; the arguments of a call or a `new`; a subscript's
-     `[`; what follows `import`, its names, its `from` and its
-     source; an interface's or an enum's `{`; in TypeScript, whose
-     mode has no rule for it, a function's or a method's `{`; and in
-     JavaScript the first name after `const` or `var`, which
-     typescript-ts-mode has a level in.
+     after its `:`; the arguments of a call or a `new`, and a tagged
+     template's string; a subscript's `[`; what follows `import` or
+     `export`, their names, `* as name`, `from` and source, what an
+     `export default` exports, and a comment between any of them; an
+     interface's or an enum's `{`; in TypeScript, whose mode has no
+     rule for it, a function's or a method's `{`; and in JavaScript
+     the first name after `const` or `var`, which typescript-ts-mode
+     has a level in.
    - A `;` that starts a line is at its statement's column, where the
      formatters that leave semicolons out put the one a line can't
      start without (`;[1, 2].forEach(f)`). js-ts-mode leaves it where
@@ -1927,7 +1929,13 @@ Indentation strategies, per language:
      these up with the text before them, and typescript-ts-mode leaves
      a value after `=` and a union's types where they are. A class or
      a method lines up with the decorators on the lines before it,
-     which js-ts-mode leaves where it is.
+     an `export` before the class too. The modes leave the line where
+     it is, but for a method in typescript-ts-mode, whose grammar has
+     the decorators beside it in the class's body.
+   - A top-level line is at column 0, as the formatters and
+     typescript-ts-mode have it. js-ts-mode puts it at the indentation
+     of the line the file's first token is on, so that line stays
+     wherever it is and the others line up with it.
 
    A `<script>` in
    an `mhtml-ts-mode` buffer has the same table as a JavaScript file,

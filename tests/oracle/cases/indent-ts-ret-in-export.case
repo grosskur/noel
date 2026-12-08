@@ -1,0 +1,8 @@
+# RET before the `as' of an export's `* as name' and before the name leaves each on its new line with the space that was before it, in typescript-ts-mode too
+--- file a.ts
+export *<point> as ns from "b";
+
+g();
+--- mode typescript-ts-mode
+--- keys
+RET M-f RET

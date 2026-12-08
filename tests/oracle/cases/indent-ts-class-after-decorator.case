@@ -1,0 +1,8 @@
+# TAB on a class after its decorator: typescript-ts-mode leaves the line where it is
+--- file a.ts
+@dec
+   <point>class A {
+}
+--- mode typescript-ts-mode
+--- keys
+TAB

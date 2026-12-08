@@ -1,0 +1,7 @@
+# TAB on a file's first line, which is indented: js-ts-mode leaves it where it is
+--- file a.js
+  <point>foo();
+bar();
+--- mode js-ts-mode
+--- keys
+TAB

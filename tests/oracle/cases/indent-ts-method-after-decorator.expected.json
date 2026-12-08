@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "class A {\n  @dec\n  m() {\n    return 1;\n  }\n}\n",
+  "point": 20,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "class A {\n  @dec\n      m() {\n    return 1;\n  }\n}\n"
+  },
+  "minibuffer": null
+}

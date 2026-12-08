@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "export default\n       function f() {\n\t   return 1;\n       }\n",
+  "point": 60,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "export default\n       function f() {\nreturn 1;\n}\n"
+  },
+  "minibuffer": null
+}

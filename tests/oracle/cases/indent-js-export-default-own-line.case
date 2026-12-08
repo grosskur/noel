@@ -1,0 +1,9 @@
+# TAB on a line that starts with what an `export default' exports leaves it where it is, and the lines of its body go by that line
+--- file a.js
+export default
+       <point>function f() {
+return 1;
+}
+--- mode js-ts-mode
+--- keys
+TAB C-n TAB C-n TAB

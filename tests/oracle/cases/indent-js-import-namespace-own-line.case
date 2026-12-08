@@ -1,0 +1,7 @@
+# TAB on a line that starts with the `as' of an import's `* as name' leaves it where it is
+--- file a.js
+import *
+       <point>as ns from "b";
+--- mode js-ts-mode
+--- keys
+TAB

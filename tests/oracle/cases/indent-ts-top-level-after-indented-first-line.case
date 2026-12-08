@@ -1,0 +1,7 @@
+# TAB on a file's indented first line and on the statement after it puts both at column 0 in typescript-ts-mode
+--- file a.ts
+  <point>foo();
+  bar();
+--- mode typescript-ts-mode
+--- keys
+TAB C-n TAB

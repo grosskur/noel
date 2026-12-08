@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "export *\n from\n \"b\";\n\ng();\n",
+  "point": 16,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "export * from \"b\";\n\ng();\n"
+  },
+  "minibuffer": null
+}

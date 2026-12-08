@@ -1,0 +1,8 @@
+# RET after the `*' of an export leaves its `from' on the new line with the space that was before it, and RET after that leaves the source the same way: no formatter starts a line with either, and js-ts-mode has no rule for one
+--- file a.js
+export *<point> from "b";
+
+g();
+--- mode js-ts-mode
+--- keys
+RET M-f RET

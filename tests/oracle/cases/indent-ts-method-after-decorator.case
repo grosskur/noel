@@ -1,0 +1,11 @@
+# TAB on a method after its decorator lines it up with the decorator in typescript-ts-mode, whose grammar has both in the class's body
+--- file a.ts
+class A {
+  @dec
+      <point>m() {
+    return 1;
+  }
+}
+--- mode typescript-ts-mode
+--- keys
+TAB

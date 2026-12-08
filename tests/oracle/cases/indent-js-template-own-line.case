@@ -1,0 +1,8 @@
+# TAB on a line that starts with a tagged template's string leaves it where it is
+--- file a.js
+const s = String.raw
+       <point>`a b`;
+g(s);
+--- mode js-ts-mode
+--- keys
+TAB

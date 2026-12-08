@@ -1,0 +1,8 @@
+# RET between a tag and its template leaves the template at the left margin, where the line was broken: no formatter starts a line with it, and js-ts-mode has no rule for one
+--- file a.js
+function f(a) {
+    return tag<point>`hello ${a}`;
+}
+--- mode js-ts-mode
+--- keys
+RET

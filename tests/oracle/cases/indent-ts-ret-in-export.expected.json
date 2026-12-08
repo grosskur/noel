@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "export *\n as\n ns from \"b\";\n\ng();\n",
+  "point": 14,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "export * as ns from \"b\";\n\ng();\n"
+  },
+  "minibuffer": null
+}

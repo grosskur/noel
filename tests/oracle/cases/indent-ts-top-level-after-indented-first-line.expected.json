@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "foo();\nbar();\n",
+  "point": 8,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "  foo();\n  bar();\n"
+  },
+  "minibuffer": null
+}

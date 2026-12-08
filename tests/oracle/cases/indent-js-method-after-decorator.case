@@ -1,0 +1,11 @@
+# TAB on a method after its decorator: js-ts-mode leaves the line where it is
+--- file a.js
+class A {
+    @dec
+  <point>m() {
+        return 1;
+    }
+}
+--- mode js-ts-mode
+--- keys
+TAB

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "const s = String.raw\n       `a b`;\ng(s);\n",
+  "point": 29,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "const s = String.raw\n       `a b`;\ng(s);\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,7 @@
+# TAB on a top-level statement after a first line that is indented: js-ts-mode lines it up with that line
+--- file a.js
+  foo();
+<point>bar();
+--- mode js-ts-mode
+--- keys
+TAB

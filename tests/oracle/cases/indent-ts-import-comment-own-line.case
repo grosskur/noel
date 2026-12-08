@@ -1,0 +1,8 @@
+# TAB on a comment between an import's `from' and its source leaves it where it is, and the source too
+--- file a.ts
+import { a } from
+       <point>// the source
+    "b";
+--- mode typescript-ts-mode
+--- keys
+TAB C-n TAB

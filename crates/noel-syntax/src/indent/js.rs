@@ -167,6 +167,10 @@ fn stays(site: &Site, cx: &Cx) -> bool {
         return false;
     };
     let javascript = cx.lang == Lang::JavaScript;
+    // A decorator and what follows one each have a line in the
+    // formatters' output, and line up.
+    let decorated =
+        node.kind() == "decorator" || node.prev_sibling().is_some_and(|p| p.kind() == "decorator");
     match (node.kind(), site.parent.kind()) {
         // A `catch` or a `finally`, which is at its `try`'s column when
         // it is typed there.
@@ -174,20 +178,25 @@ fn stays(site: &Site, cx: &Cx) -> bool {
         // A function's name, its parameters or its return type; and its
         // block in TypeScript, whose mode has no rule for it, where
         // js-ts-mode has the one in the table. Not a decorator, which
-        // JavaScript's grammar has in the method, nor what follows one:
-        // the formatters give each a line.
+        // JavaScript's grammar has in the method, nor what follows one.
         (kind, parent) if FUNCTIONS.contains(&parent) => {
-            let decorated =
-                kind == "decorator" || node.prev_sibling().is_some_and(|p| p.kind() == "decorator");
             !decorated && !(javascript && kind == "statement_block")
         }
         // An interface's or an enum's `{`.
         ("interface_body" | "enum_body", _) => true,
-        // A call's arguments, and a subscript's `[`.
+        // A call's arguments, a tagged template's string, which is in
+        // their place, and a subscript's `[`.
         ("arguments", "call_expression" | "new_expression") => true,
+        ("template_string", "call_expression") => true,
         ("[", "subscript_expression") => true,
-        // What an `import` imports, its `from` and what it is from.
-        (kind, "import_statement") => !matches!(kind, ";" | "comment"),
+        // What an `import` imports, its `from` and what it is from, and
+        // the same of an `export`, with what follows its `default` and
+        // a comment between any of them. Not the `export` after a
+        // class's decorators.
+        (kind, "import_statement" | "export_statement") => kind != ";" && !decorated,
+        // The names after an import's first, and the `as` and the name
+        // of a `* as name`.
+        (_, "import_clause" | "namespace_import" | "namespace_export") => true,
         // A type after its `:`, but for a union, which Prettier puts
         // there when it gives each of its types a line.
         (kind, "type_annotation") => !matches!(kind, ":" | "union_type"),

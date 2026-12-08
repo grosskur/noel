@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "function f(a: string) {\n  return tag\n`hello ${a}`;\n}\n",
+  "point": 38,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "function f(a: string) {\n  return tag`hello ${a}`;\n}\n"
+  },
+  "minibuffer": null
+}

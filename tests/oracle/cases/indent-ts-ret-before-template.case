@@ -1,0 +1,8 @@
+# RET between a tag and its template leaves the template where the line was broken in typescript-ts-mode too
+--- file a.ts
+function f(a: string) {
+  return tag<point>`hello ${a}`;
+}
+--- mode typescript-ts-mode
+--- keys
+RET
