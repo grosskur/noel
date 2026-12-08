@@ -1,0 +1,6 @@
+# In html-ts-mode a character from 128 to 255 is inserted once with an argument of zero
+--- mode html-ts-mode
+--- file a.html
+<p>ab<point>cd</p>
+--- keys
+C-u 0 ÿ

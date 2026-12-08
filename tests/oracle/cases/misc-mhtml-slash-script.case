@@ -1,0 +1,10 @@
+# In mhtml-ts-mode / is sgml-slash in a script too: nothing for a negative argument
+--- mode mhtml-ts-mode
+--- file app.html
+<html>
+  <script>
+    let a = 4 <point> 2;
+  </script>
+</html>
+--- keys
+M-- /

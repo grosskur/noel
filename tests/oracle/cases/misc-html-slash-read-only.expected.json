@@ -1,0 +1,19 @@
+{
+  "buffer": "a.html",
+  "text": "<p>abcd</p>\n",
+  "point": 6,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Buffer is read-only: #<buffer a.html>",
+  "buffers": [
+    "a.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.html": "<p>abcd</p>\n"
+  },
+  "minibuffer": null
+}

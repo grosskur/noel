@@ -1,0 +1,8 @@
+# In html-ts-mode a character from 128 to 255 is inserted once with a negative argument too, where self-insert-command would refuse
+--- mode html-ts-mode
+--- file a.html
+<div class="a">
+  <p>Hel<point>lo</p>
+</div>
+--- keys
+M-- é

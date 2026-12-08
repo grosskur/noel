@@ -5,7 +5,8 @@
 use crate::buffer::{BufferId, Mode};
 use crate::command::Commands;
 use crate::editor::Editor;
-use crate::keymap::{KeymapId, Keymaps};
+use crate::key::{Key, KeyCode};
+use crate::keymap::{Binding, KeymapId, Keymaps};
 
 /// Builds every built-in keymap and returns the global map.
 pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
@@ -678,6 +679,14 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     let css_mode = km.create("css-ts-mode-map", Some(prog));
     bind(km, css_mode, "C-c C-f", "css-cycle-color-format");
     let html_mode = km.create("html-ts-mode-map", None);
+    // sgml-mode's keys: `/`, and the characters a named entity could
+    // stand for.
+    bind(km, html_mode, "/", "sgml-slash");
+    let name_self = cmds.id("sgml-maybe-name-self");
+    for c in '\u{80}'..='\u{ff}' {
+        let key = Key::plain(KeyCode::Char(c));
+        km.bind_seq(html_mode, &[key], Binding::Command(name_self));
+    }
     let mhtml_mode = km.create("mhtml-ts-mode-map", Some(html_mode));
     bind(km, mhtml_mode, "C-c C-f", "css-cycle-color-format");
     bind(km, mhtml_mode, "M-q", "mhtml-ts-mode--switch-fill-defun");

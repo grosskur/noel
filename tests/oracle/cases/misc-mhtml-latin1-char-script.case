@@ -1,0 +1,10 @@
+# In mhtml-ts-mode a character from 128 to 255 is inserted once whatever the prefix argument, in a script too
+--- mode mhtml-ts-mode
+--- file app.html
+<html>
+  <script>
+    let a<point> = 1;
+  </script>
+</html>
+--- keys
+C-u 3 é

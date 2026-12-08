@@ -1,0 +1,19 @@
+{
+  "buffer": "a.css",
+  "text": "a { margin: 4px; }\n",
+  "point": 14,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Negative repetition argument -1",
+  "buffers": [
+    "a.css",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.css": "a { margin: 4px; }\n"
+  },
+  "minibuffer": null
+}

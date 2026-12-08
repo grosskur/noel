@@ -1,0 +1,6 @@
+# In html-ts-mode characters from 128 to 255 are undone together, apart from the ASCII ones around them, which another command inserts
+--- mode html-ts-mode
+--- file a.html
+<p>ab<point>cd</p>
+--- keys
+a é é b C-/ C-/

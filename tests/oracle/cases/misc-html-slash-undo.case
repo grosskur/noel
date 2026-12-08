@@ -1,0 +1,6 @@
+# In html-ts-mode each / is undone on its own, and the characters typed before it apart from it
+--- mode html-ts-mode
+--- file a.html
+<p>ab<point>cd</p>
+--- keys
+a / / b C-/

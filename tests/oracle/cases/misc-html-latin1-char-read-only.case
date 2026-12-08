@@ -1,0 +1,6 @@
+# In html-ts-mode a character from 128 to 255 in a read-only buffer is refused
+--- mode html-ts-mode
+--- file a.html
+<p>ab<point>cd</p>
+--- keys
+C-x C-q é

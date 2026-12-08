@@ -1,0 +1,6 @@
+# In css-ts-mode / is self-insert-command, which refuses a negative argument
+--- mode css-ts-mode
+--- file a.css
+a { margin: 4<point>px; }
+--- keys
+M-- /

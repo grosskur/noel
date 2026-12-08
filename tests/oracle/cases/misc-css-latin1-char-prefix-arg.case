@@ -1,0 +1,6 @@
+# In css-ts-mode, which is not an sgml mode, a character from 128 to 255 is inserted as many times as the prefix argument says
+--- mode css-ts-mode
+--- file a.css
+a { color: r<point>ed; }
+--- keys
+C-u 3 é

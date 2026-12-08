@@ -1490,10 +1490,20 @@ Notes:
   - **HTML** (`html-ts-mode`, mode name `HTML`) highlights tags,
     attributes, quoted values, doctypes and comments, indents elements
     and multi-line tags by 2 (`html-ts-indent-offset`), and uses HTML
-    `<!-- ... -->` comments with `sgml-comment-indent`. It has the
-    paragraphs and sentences html-mode sets up, and none of
-    `html-mode-map`'s tag commands (`C-c C-t` and the rest), which
-    html-ts-mode's map doesn't inherit:
+    `<!-- ... -->` comments with `sgml-comment-indent`. Of the keys
+    its map inherits from `sgml-mode-map` it has two, and none of the
+    tag commands (`C-c C-t` and the rest):
+    - `/` is `sgml-slash`, which inserts as `insert-char` does: each
+      one is undone on its own, Overwrite mode doesn't replace with it,
+      and a count below one inserts nothing and isn't an error. noel
+      doesn't blink the `/` of an SGML short tag (`<a/text/`) that it
+      would close.
+    - A character from 128 to 255 is `sgml-maybe-name-self`, which
+      inserts it once whatever the prefix argument
+      (`sgml-name-8bit-mode`, which would insert its entity, isn't in
+      noel).
+
+    It has the paragraphs and sentences html-mode sets up:
     - A line that begins with a tag starts a paragraph, and separates
       two if the tag ends its line; the tag may run over several lines,
       and then its later lines are text like any other.

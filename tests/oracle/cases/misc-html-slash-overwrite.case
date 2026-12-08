@@ -1,0 +1,6 @@
+# In html-ts-mode / in Overwrite mode is inserted before the text, where another character replaces it
+--- mode html-ts-mode
+--- file a.html
+<p>ab<point>cd</p>
+--- keys
+M-x overwrite-mode RET / x

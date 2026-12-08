@@ -26,6 +26,20 @@ pub fn commands() -> Vec<CommandSpec> {
             "Insert the character typed to run this command.\nA prefix argument inserts that many copies."
         ),
         cmd!(
+            "sgml-maybe-name-self",
+            sgml_maybe_name_self,
+            CH,
+            "",
+            "Insert the character typed to run this command, once whatever the\nprefix argument."
+        ),
+        cmd!(
+            "sgml-slash",
+            sgml_slash,
+            CmdFlags::NONE,
+            "ARG",
+            "Insert a slash, or as many as the prefix argument says."
+        ),
+        cmd!(
             "newline",
             newline_cmd,
             CH,
@@ -343,6 +357,26 @@ pub fn self_insert_command(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         blink_matching_open(ed);
     }
     Ok(())
+}
+
+/// `sgml-maybe-name-self`, which sgml-mode has on the characters from
+/// 128 to 255. Without `sgml-name-8bit-mode`, which noel doesn't have, it
+/// is `(self-insert-command 1)`: the prefix argument counts for nothing.
+pub fn sgml_maybe_name_self(ed: &mut Editor, _: PrefixArg) -> CmdResult {
+    self_insert_command(ed, PrefixArg::None)
+}
+
+/// `sgml-slash`, which sgml-mode has on `/`. It inserts as `insert-char`
+/// does and not as a typed character: on its own to undo, before the
+/// text in Overwrite mode and not over it, and nothing for a count
+/// below one. Emacs also blinks the `/` that ends a start tag before
+/// this one (`<a/text/`, SGML's short form of an element), which noel
+/// doesn't.
+pub fn sgml_slash(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    match arg.count() {
+        n if n > 0 => ed.insert(&"/".repeat(n as usize)),
+        _ => Ok(()),
+    }
 }
 
 /// `blink-matching-open` after typing a closing bracket: with

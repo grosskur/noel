@@ -1,0 +1,6 @@
+# In html-ts-mode a character above 255 is self-insert-command's, which refuses a negative argument
+--- mode html-ts-mode
+--- file a.html
+<p>ab<point>cd</p>
+--- keys
+M-- Ā

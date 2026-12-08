@@ -1,0 +1,6 @@
+# In html-ts-mode / is sgml-slash, which inserts nothing for a negative argument and says nothing, in a read-only buffer too
+--- mode html-ts-mode
+--- file a.html
+<p>ab<point>cd</p>
+--- keys
+M-- / C-x C-q M-- /

@@ -1,0 +1,6 @@
+# In html-ts-mode / with a prefix argument inserts that many
+--- mode html-ts-mode
+--- file a.html
+<p>ab<point>cd</p>
+--- keys
+C-u 3 /

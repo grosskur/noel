@@ -524,6 +524,7 @@ needed.
 | Display | `M-x display-time-mode` |
 | C and C++ | `C-c C-q` `c-ts-mode-indent-defun`, `C-c .` `c-ts-mode-set-style`, `C-c C-c` `comment-region`, `C-c C-k` `c-ts-mode-toggle-comment-style` |
 | CSS and MHTML | `C-c C-f` `css-cycle-color-format`, `M-q` `mhtml-ts-mode--switch-fill-defun` (in `mhtml-ts-mode`) |
+| HTML and MHTML | `/` `sgml-slash`, the characters from 128 to 255 `sgml-maybe-name-self` |
 
 ### Tests
 

@@ -1,0 +1,6 @@
+# In html-ts-mode a character from 128 to 255 is sgml-maybe-name-self, which inserts it once whatever the prefix argument
+--- mode html-ts-mode
+--- file a.html
+<p>ab<point>cd</p>
+--- keys
+C-u 3 é
