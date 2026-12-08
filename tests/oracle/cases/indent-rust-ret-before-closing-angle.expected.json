@@ -1,0 +1,19 @@
+{
+  "buffer": "main.rs",
+  "text": "type Pairs = Vec<(String, i32)\n    >;\n",
+  "point": 36,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "main.rs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "main.rs": "type Pairs = Vec<(String, i32)>;\n"
+  },
+  "minibuffer": null
+}

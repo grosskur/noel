@@ -1,0 +1,6 @@
+# RET before the `>' that closes a type's arguments: Emacs has it a level in, by its rule for arguments
+--- file main.rs
+type Pairs = Vec<(String, i32)<point>>;
+--- mode rust-ts-mode
+--- keys
+RET

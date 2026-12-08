@@ -1941,10 +1941,10 @@ Indentation strategies, per language:
      of the line the file's first token is on, so that line stays
      wherever it is and the others line up with it.
 
-   Go's table comes at the same rule from the other side. It has a
-   rule for every line gofmt starts and for every line go-ts-mode has
-   a rule for, and a line with neither stays where it is, as in the
-   mode:
+   Go's and Rust's tables come at the same rule from the other side.
+   Each has a rule for every line its formatter starts and for every
+   line its mode has a rule for, and a line with neither stays where
+   it is, as in the mode:
    - gofmt keeps a line break only in some places, and joins the
      lines around any other. It keeps one after an operator, after
      the `=` or `:=` of an assignment, after a comma between
@@ -1963,15 +1963,36 @@ Indentation strategies, per language:
      a `;` that starts a line; the second name of a `range` and the
      `range` itself; the value of a `const` or a `var` after its `=`;
      a single type argument, an index, and a map's key type.
+   - rustfmt starts a line with the items of any list, with a `where`
+     clause's predicates, with the value after a `=`, a field's `:`,
+     a `for`'s `in` or a match arm's `=>` where that is too long for
+     its line, and with what continues the line before: a binary
+     operator, a chain's `.`, a let chain's `&&`, a match guard's
+     `if`, an `impl`'s `for`, `as`, a bound's `+`, a range's `..`, an
+     index's `[`. Each is a level in from the line its statement or
+     its list starts on. A signature's `->` and `where`, a body's `{`
+     and the `>` that closes type arguments or parameters line up
+     with the line their item starts on. rust-ts-mode has a rule for
+     the bracketed lists, blocks, `let`, binary operators and chains,
+     a level in, which is for that `>` too; it leaves the rest where
+     it is (`known-divergences.txt`).
+   - These rustfmt never starts a line with, and rust-ts-mode has no
+     rule for them, so they stay where they are: a function's name
+     and its parameters' `(`; a parameter's `:` and its type; a
+     return type after its `->`; a call's arguments; a macro's `!` and
+     its arguments; a statement's `;`; a match arm's `=>` and the `,`
+     after it; a path's `::` and what follows one; a closure's body.
 
-   go-ts-mode's rules name a parent by a regexp, so its
-   `var_declaration` is for `:=` too, and its `parameter_list` for
-   type parameters; the table names each kind. What gofmt starts a
-   line with was counted, not recalled. The table's last rule used to
-   be for anything at all, a level in; reindenting 470,094 lines of
-   Go 1.26's standard library changes no line now that it didn't
-   change then, and leaves right 16 lines of later names that rule
-   had a level too far in.
+   The modes' rules name a parent by a regexp, so rust-ts-mode's
+   `arguments` is for a type's arguments too, its `block` for a
+   `match`'s, and go-ts-mode's `var_declaration` for `:=`; the tables
+   name each kind. What a formatter starts a line with was counted,
+   not recalled. The tables' last rule used to be for anything at
+   all, a level in; reindenting 470,094 lines of Go 1.26's standard
+   library and 1.79 million lines of rustfmt's output, the author's
+   and 39 crates', changes no line now that it didn't change then,
+   and leaves right 16 lines of later names that rule had a level too
+   far in.
 
    A `<script>` in
    an `mhtml-ts-mode` buffer has the same table as a JavaScript file,

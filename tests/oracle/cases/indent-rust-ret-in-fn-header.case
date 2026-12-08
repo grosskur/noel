@@ -1,0 +1,8 @@
+# RET after `fn' leaves the name on the new line with the space that was before it, and RET after the name leaves the parameters at the left margin: rustfmt starts a line with neither, and rust-ts-mode has no rule for one
+--- file main.rs
+fn<point> add(a: i32, b: i32) -> i32 {
+    a + b
+}
+--- mode rust-ts-mode
+--- keys
+RET M-f RET

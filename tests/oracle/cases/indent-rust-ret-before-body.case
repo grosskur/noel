@@ -1,0 +1,8 @@
+# RET before a function's `{': Emacs leaves it on the new line where it is, having no rule for it
+--- file main.rs
+fn main()<point> {
+    run();
+}
+--- mode rust-ts-mode
+--- keys
+RET

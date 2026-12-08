@@ -1,0 +1,19 @@
+{
+  "buffer": "main.rs",
+  "text": "fn f(x: u8) -> u8 {\n    match x {\n        0\n => 1,\n        _ => 2,\n    }\n}\n",
+  "point": 45,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "main.rs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "main.rs": "fn f(x: u8) -> u8 {\n    match x {\n        0 => 1,\n        _ => 2,\n    }\n}\n"
+  },
+  "minibuffer": null
+}

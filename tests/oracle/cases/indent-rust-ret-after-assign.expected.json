@@ -1,0 +1,19 @@
+{
+  "buffer": "main.rs",
+  "text": "const LIMIT: usize =\n 10;\n",
+  "point": 22,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "main.rs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "main.rs": "const LIMIT: usize = 10;\n"
+  },
+  "minibuffer": null
+}

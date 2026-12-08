@@ -241,6 +241,62 @@ fn rust_lines() {
 }
 
 #[test]
+fn rust_lines_in_the_middle_of_a_statement() {
+    use Indentation::Keep;
+    // What rustfmt never starts a line with has no shape of its own,
+    // and where rust-ts-mode has no rule for it either it stays where
+    // it is (design §15.5).
+    let keep = |src: &str| assert_eq!(indent(Lang::Rust, src), Keep, "{src}");
+    let stmt = |s: &str| format!("fn f() {{\n    {s}\n}}\n");
+    keep("fn\n@main() {}\n");
+    keep("fn main\n@() {}\n");
+    keep("pub\n@fn main() {}\n");
+    keep("fn f(a\n@: i32) {}\n");
+    keep("fn f(a:\n@i32) {}\n");
+    keep("fn f(a: &\n@mut T) {}\n");
+    keep("fn f() ->\n@i32 {}\n");
+    keep("type P = Vec\n@<T>;\n");
+    keep("use std\n@::fmt;\n");
+    keep("use std::\n@fmt;\n");
+    keep("use std::fmt\n@;\n");
+    keep(&stmt("let v = vec\n@![1, 2, 3];"));
+    keep(&stmt("let v = vec!\n@[1, 2, 3];"));
+    keep(&stmt("g()\n@;"));
+    keep(&stmt("g\n@();"));
+    keep(&stmt("x = *\n@y;"));
+    keep(&stmt("let c = |a|\n@a + 1;"));
+    keep(&stmt("let t = (a\n@, b);"));
+    keep(&stmt("match x {\n        A\n@=> 1,\n    }"));
+    keep(&stmt("match x {\n        A => 1\n@,\n    }"));
+    // What rustfmt does start a line with is a level in from the line
+    // its statement or its list starts on.
+    let rust = |src: &str, want: usize| col(Lang::Rust, src, want);
+    rust("const X: u32 =\n@1;\n", 4);
+    rust("static X: u32 =\n@1;\n", 4);
+    rust("type P =\n@Vec<T>;\n", 4);
+    rust("struct S {\n    a:\n@Vec<u8>,\n}\n", 8);
+    rust("fn f()\nwhere\n@T: Copy,\n{\n}\n", 4);
+    rust("impl<T> A\n@for B<T>\n{\n}\n", 4);
+    rust("fn f<T: A\n@+ B>() {}\n", 4);
+    rust(&stmt("x =\n@1;"), 8);
+    rust(&stmt("x +=\n@1;"), 8);
+    rust(&stmt("let t = (\n@a,\n        b,\n    );"), 8);
+    rust(&stmt("let (\n        a,\n@_,\n    ) = t;"), 8);
+    rust(&stmt("let t: (\n@A,\n        B,\n    ) = t;"), 8);
+    rust(&stmt("let x = y\n@as u64;"), 8);
+    rust(&stmt("let x = &buf\n@[1..2];"), 8);
+    rust(&stmt("if let Some(x) = y\n@&& z\n    {\n    }"), 8);
+    rust(&stmt("if let Some(x) =\n@y\n    {\n    }"), 8);
+    rust(&stmt("for x in\n@y\n    {\n    }"), 8);
+    rust(&stmt("match x {\n        A(y)\n@if y > 0 => 1,\n    }"), 12);
+    rust(&stmt("match x {\n        A =>\n@g!(a),\n    }"), 12);
+    rust(&stmt("let s = S {\n        a:\n@g(),\n    };"), 12);
+    // A comment has a line anywhere, and so has what follows one.
+    rust(&stmt("let c = |a|\n@// why\n        a;"), 8);
+    rust(&stmt("let c = |a|\n        // why\n@a;"), 8);
+}
+
+#[test]
 fn js_lines() {
     col(Lang::TypeScript, "const x = {\n@\n};\n", 2);
     col(

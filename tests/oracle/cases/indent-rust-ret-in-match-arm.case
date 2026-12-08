@@ -1,0 +1,11 @@
+# RET before the `=>' of a match arm leaves it on the new line with the space that was before it: rustfmt never starts a line with one, and rust-ts-mode has no rule for it
+--- file main.rs
+fn f(x: u8) -> u8 {
+    match x {
+        0<point> => 1,
+        _ => 2,
+    }
+}
+--- mode rust-ts-mode
+--- keys
+RET

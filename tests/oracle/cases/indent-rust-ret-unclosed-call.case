@@ -1,0 +1,9 @@
+# RET in a macro call whose closing parenthesis isn't typed yet: Emacs goes by the tree of the broken code, and has the new line at the statement's column
+--- file main.rs
+fn main() {
+    let v = vec![1, 2, 3];
+    println!("{:?}", v<point>
+}
+--- mode rust-ts-mode
+--- keys
+RET

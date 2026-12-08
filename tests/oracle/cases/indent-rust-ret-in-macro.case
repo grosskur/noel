@@ -1,0 +1,9 @@
+# RET after a macro's `!' leaves its arguments at the left margin, and RET before a statement's `;' leaves that there: rustfmt starts a line with neither, and rust-ts-mode has no rule for one
+--- file main.rs
+fn main() {
+    let v = vec!<point>[1, 2, 3];
+    println!("{:?}", v);
+}
+--- mode rust-ts-mode
+--- keys
+RET C-n C-e C-b RET

@@ -1,6 +1,11 @@
 //! Rust, as rustfmt indents it (block indentation, 4 columns): anything
 //! that spans lines is one level in from the line where it starts, and a
 //! closing bracket lines up with that line.
+//!
+//! rustfmt breaks a line only in some places. A line it never starts has
+//! no shape of rustfmt's, so rust-ts-mode's stands (design §15.5): a
+//! level in where the mode has a rule for the line's parent, and where it
+//! has none, wherever the line is.
 
 use tree_sitter::Node;
 
@@ -18,6 +23,56 @@ const BODIES: &[&str] = &[
     "enum_variant_list",
     "match_block",
 ];
+
+/// The parents rust-ts-mode has a rule for: whatever starts a line in one
+/// is a level in. The mode's patterns are regexps, so its `block` is for
+/// a `match`'s too, its `arguments` and `parameters` for a type's and a
+/// closure's, and its `struct_pattern` for a tuple struct's.
+const MODE: &[&str] = &[
+    "arguments",
+    "array_expression",
+    "async_block",
+    "await_expression",
+    "binary_expression",
+    "block",
+    "closure_parameters",
+    "const_block",
+    "declaration_list",
+    "enum_variant_list",
+    "field_declaration_list",
+    "field_expression",
+    "field_initializer_list",
+    "gen_block",
+    "let_declaration",
+    "macro_definition",
+    "match_block",
+    "ordered_field_declaration_list",
+    "parameters",
+    "scoped_use_list",
+    "struct_pattern",
+    "token_tree",
+    "token_tree_pattern",
+    "try_block",
+    "tuple_struct_pattern",
+    "type_arguments",
+    "type_parameters",
+    "unsafe_block",
+    "use_list",
+];
+
+/// Lists the mode has no rule for, whose items rustfmt gives lines.
+const LISTS: &[&str] = &[
+    "tuple_expression",
+    "tuple_type",
+    "tuple_pattern",
+    "slice_pattern",
+    "where_clause",
+    "or_pattern",
+    "trait_bounds",
+];
+
+/// A macro's repetitions, which hold anything.
+const REPETITIONS: &[&str] = &["token_repetition", "token_repetition_pattern"];
 
 /// What starts a line that continues the line before in a token tree:
 /// method calls, binary operators, and match guards.
@@ -117,10 +172,103 @@ pub(crate) static TABLE: Table = Table {
             ParentBol,
             Lvl(0),
         ),
-        // Everything else continues its parent.
-        rule(Always, ParentBol, Lvl(1)),
+        rule(parent_is(MODE), ParentBol, Lvl(1)),
+        // The lines rustfmt starts where the mode has no rule: an item
+        // of a list,
+        rule(and(&[parent_is(LISTS), Pred(item)]), ParentBol, Lvl(1)),
+        rule(parent_is(REPETITIONS), ParentBol, Lvl(1)),
+        // what follows a `=`, a `:`, an `in` or a `=>` where it is too
+        // long for that line, an array type's length and the trait of
+        // an `impl` after its type parameters,
+        rule(
+            Match {
+                node: None,
+                parent: Some(&[
+                    "assignment_expression",
+                    "compound_assignment_expr",
+                    "macro_rule",
+                ]),
+                field: Some(&["right"]),
+                index: None,
+            },
+            ParentBol,
+            Lvl(1),
+        ),
+        rule(
+            Match {
+                node: None,
+                parent: Some(&[
+                    "const_item",
+                    "static_item",
+                    "let_condition",
+                    "field_initializer",
+                    "for_expression",
+                    "match_arm",
+                ]),
+                field: Some(&["value"]),
+                index: None,
+            },
+            ParentBol,
+            Lvl(1),
+        ),
+        rule(
+            Match {
+                node: None,
+                parent: Some(&["type_item", "field_declaration"]),
+                field: Some(&["type"]),
+                index: None,
+            },
+            ParentBol,
+            Lvl(1),
+        ),
+        rule(
+            Match {
+                node: None,
+                parent: Some(&["field_pattern", "array_type", "impl_item"]),
+                field: Some(&["pattern", "length", "trait"]),
+                index: None,
+            },
+            ParentBol,
+            Lvl(1),
+        ),
+        // and an operator or a keyword that continues the line before.
+        rule(
+            Or(&[
+                NPGp(Some(&["&&"]), Some(&["let_chain"]), None),
+                NPGp(Some(&["if"]), Some(&["match_pattern"]), None),
+                NPGp(Some(&["for"]), Some(&["impl_item"]), None),
+                NPGp(Some(&["as"]), Some(&["type_cast_expression"]), None),
+                NPGp(Some(&["+"]), Some(&["trait_bounds", "bounded_type"]), None),
+                NPGp(Some(&["..", "..="]), Some(&["range_expression"]), None),
+                NPGp(Some(&["@"]), Some(&["captured_pattern"]), None),
+                NPGp(Some(&["->"]), Some(&["closure_expression"]), None),
+                NPGp(Some(&["["]), Some(&["index_expression"]), None),
+            ]),
+            ParentBol,
+            Lvl(1),
+        ),
+        // A comment has a line wherever it is, and so has what follows
+        // one. A blank line continues what it is in.
+        rule(
+            Or(&[node_is(COMMENTS), Pred(after_comment)]),
+            ParentBol,
+            Lvl(1),
+        ),
+        rule(NoNode, ParentBol, Lvl(1)),
     ],
 };
+
+const COMMENTS: &[&str] = &["line_comment", "block_comment"];
+
+/// Whether the line starts with an item of its list, not the punctuation
+/// between two.
+fn item(s: &Site, _: &Cx) -> bool {
+    s.node.is_some_and(|n| n.is_named() || n.kind() == "_")
+}
+
+fn after_comment(s: &Site, _: &Cx) -> bool {
+    s.prev_child().is_some_and(|p| COMMENTS.contains(&p.kind()))
+}
 
 /// The receiver of a method call or field in a chain.
 fn receiver(n: Node) -> Option<Node> {
