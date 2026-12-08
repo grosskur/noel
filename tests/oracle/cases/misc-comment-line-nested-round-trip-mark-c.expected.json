@@ -1,0 +1,19 @@
+{
+  "buffer": "a.c",
+  "text": "/* int a; /\\* xy *\\/ int d; */\n\n",
+  "point": 16,
+  "mark": 33,
+  "mark_active": true,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.c",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.c": "int a; /* xy */ int d;\n\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,9 @@
+# M-; on a region that starts inside a line indented with a tab
+--- file a.html
+<div>
+	<p>one <point>two</p>
+	<p>three</p><mark>
+</div>
+--- mode html-ts-mode
+--- keys
+C-x C-x C-x C-x M-;

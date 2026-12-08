@@ -1,0 +1,19 @@
+{
+  "buffer": "a.c",
+  "text": "    /* int f(void) { */\n    /* \t  return 1; */\n    /* } */\n\n",
+  "point": 1,
+  "mark": 60,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.c",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.c": "    int f(void) {\n\t  return 1;\n    }\n\n"
+  },
+  "minibuffer": null
+}

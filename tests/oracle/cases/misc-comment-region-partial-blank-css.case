@@ -1,0 +1,10 @@
+# M-; on a region that starts inside a line, with a blank line in it, which stays as it is
+--- file a.css
+a {
+    color: <point>red;
+
+    margin: 1px<mark>;
+}
+--- mode css-ts-mode
+--- keys
+C-x C-x C-x C-x M-;

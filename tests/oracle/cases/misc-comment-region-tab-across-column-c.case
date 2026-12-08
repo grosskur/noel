@@ -1,0 +1,9 @@
+# M-; on a region with a line whose tab spans the column of the comment starters puts spaces before the starter and a tab after it, as `move-to-column' fills a tab it lands in
+--- file a.c
+<point>    int f(void) {
+	  return 1;
+    }
+<mark>
+--- mode c-ts-mode
+--- keys
+C-x C-x C-x C-x M-;

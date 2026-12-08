@@ -1,0 +1,8 @@
+# M-; on a region inside one line comments it there
+--- file a.html
+<div>
+  <p>one <point>two <mark>three</p>
+</div>
+--- mode html-ts-mode
+--- keys
+C-x C-x C-x C-x M-;

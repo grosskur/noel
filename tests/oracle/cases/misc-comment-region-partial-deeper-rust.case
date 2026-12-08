@@ -1,0 +1,11 @@
+# M-; on a region that starts inside a line, whose other lines are indented more than that line is, puts their starters at the first line's indentation
+--- file a.rs
+fn f(a: i32) -> i32 {
+    let b = <point>a + 1;
+        let c = b + 2;
+        let d = c;<mark>
+    d
+}
+--- mode rust-ts-mode
+--- keys
+C-x C-x C-x C-x M-;

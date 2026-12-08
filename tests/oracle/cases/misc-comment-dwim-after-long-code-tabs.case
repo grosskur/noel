@@ -1,0 +1,7 @@
+# M-; after code that ends one column before a tab stop past `comment-column' puts a space before the comment where tabs indent, not the tab that `indent-to' would make of it
+--- file a.js
+const aaaaaaaaaaaaaaaaaaaaaaaaaaaa = 1;<point>
+const bbbbbbbbbbbbbbbbbbbb = 1;
+--- mode js-ts-mode
+--- keys
+M-; x C-n M-; y

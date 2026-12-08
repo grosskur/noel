@@ -1,0 +1,11 @@
+# M-; on a line that is a comment in a script moves the comment to the left margin in mhtml-ts-mode
+--- file a.html
+<script>
+  function f() {
+    // note<point>
+    return 1;
+  }
+</script>
+--- mode mhtml-ts-mode
+--- keys
+M-;

@@ -1,0 +1,9 @@
+# M-; on a line with a comment after code moves the comment to one space after the code
+--- file a.html
+<div>
+  <p>Hello<point> world.</p>                                  <!-- note -->
+  <p>x</p>
+</div>
+--- mode html-ts-mode
+--- keys
+M-;

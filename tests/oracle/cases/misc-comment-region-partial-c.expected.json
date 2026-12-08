@@ -1,0 +1,19 @@
+{
+  "buffer": "a.c",
+  "text": "int f(int a) {\n    int b = /* a + 1; */\n    /* return b */ + 2;\n}\n",
+  "point": 28,
+  "mark": 56,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.c",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.c": "int f(int a) {\n    int b = a + 1;\n    return b + 2;\n}\n"
+  },
+  "minibuffer": null
+}

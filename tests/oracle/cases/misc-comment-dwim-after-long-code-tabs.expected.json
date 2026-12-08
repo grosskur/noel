@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "const aaaaaaaaaaaaaaaaaaaaaaaaaaaa = 1; // x\nconst bbbbbbbbbbbbbbbbbbbb = 1;\t\t// y\n",
+  "point": 83,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "const aaaaaaaaaaaaaaaaaaaaaaaaaaaa = 1;\nconst bbbbbbbbbbbbbbbbbbbb = 1;\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rs",
+  "text": "fn f(a: i32) -> i32 {\n    let b = // a +\n        1;\n    b\n}\n",
+  "point": 35,
+  "mark": 41,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.rs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rs": "fn f(a: i32) -> i32 {\n    let b = a + 1;\n    b\n}\n"
+  },
+  "minibuffer": null
+}

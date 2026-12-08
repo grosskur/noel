@@ -1,0 +1,19 @@
+{
+  "buffer": "a.html",
+  "text": "<html>\n  <style>\n    a { color: /* red; margin */: 0; }\n  </style>\n</html>\n",
+  "point": 33,
+  "mark": 47,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.html": "<html>\n  <style>\n    a { color: red; margin: 0; }\n  </style>\n</html>\n"
+  },
+  "minibuffer": null
+}

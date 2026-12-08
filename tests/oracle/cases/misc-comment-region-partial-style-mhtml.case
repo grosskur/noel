@@ -1,0 +1,10 @@
+# M-; on a region inside a line of a style in mhtml-ts-mode
+--- file a.html
+<html>
+  <style>
+    a { color: <point>red; margin<mark>: 0; }
+  </style>
+</html>
+--- mode mhtml-ts-mode
+--- keys
+C-x C-x C-x C-x M-;

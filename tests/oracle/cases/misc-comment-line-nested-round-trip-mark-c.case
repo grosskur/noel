@@ -1,0 +1,7 @@
+# C-x C-; twice on a line with a comment in it quotes and unquotes the comment's markers and leaves the mark at the character it was at
+--- file a.c
+int a; /* x<mark>y */ int d;
+<point>
+--- mode c-ts-mode
+--- keys
+C-p C-x C-; C-x C-; C-x C-x

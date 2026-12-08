@@ -1,0 +1,8 @@
+# M-; on a region that starts and ends inside lines of CSS
+--- file a.css
+a { color: red; }
+b { margin: <point>1px; }
+c { padding<mark>: 2px; }
+--- mode css-ts-mode
+--- keys
+C-x C-x C-x C-x M-;

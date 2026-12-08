@@ -1,0 +1,11 @@
+# M-; on a region that starts and ends inside lines of a script in mhtml-ts-mode
+--- file a.html
+<html>
+  <script>
+    let a = <point>1 + 2;
+    let b = a<mark> + 3;
+  </script>
+</html>
+--- mode mhtml-ts-mode
+--- keys
+C-x C-x C-x C-x M-;

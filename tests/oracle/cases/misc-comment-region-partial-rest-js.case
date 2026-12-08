@@ -1,0 +1,8 @@
+# M-; on a region that ends inside a line, in a language whose comments end with the line, puts the rest on a line of its own, indented as the mode has it
+--- file a.js
+let a = 1;
+let b = <point>2 + a;
+let c<mark> = 3;
+--- mode js-ts-mode
+--- keys
+C-x C-x C-x C-x M-;

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.html",
+  "text": "<div>\n<!--- note --->\n  <p>x</p>\n</div>\n",
+  "point": 11,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.html": "<div>\n  <!--- note --->\n  <p>x</p>\n</div>\n"
+  },
+  "minibuffer": null
+}

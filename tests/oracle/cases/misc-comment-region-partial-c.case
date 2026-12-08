@@ -1,0 +1,9 @@
+# M-; on a region that starts and ends inside lines of C
+--- file a.c
+int f(int a) {
+    int b = <point>a + 1;
+    return b<mark> + 2;
+}
+--- mode c-ts-mode
+--- keys
+C-x C-x C-x C-x M-;

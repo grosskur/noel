@@ -1,0 +1,9 @@
+# M-; on a line that starts with a comment moves the comment, and the code after it, to the left margin
+--- file a.html
+<div>
+    <!-- note --><point> <p>Hello world.</p>
+  <p>x</p>
+</div>
+--- mode html-ts-mode
+--- keys
+M-;

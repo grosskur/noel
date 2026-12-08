@@ -1,0 +1,19 @@
+{
+  "buffer": "a.css",
+  "text": "/* a { b: c; } /\\* xy *\\/ d */\n\n",
+  "point": 17,
+  "mark": 32,
+  "mark_active": true,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.css",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.css": "a { b: c; } /* xy */ d\n\n"
+  },
+  "minibuffer": null
+}

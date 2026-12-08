@@ -1,0 +1,9 @@
+# M-; on a region inside one line of Rust comments it there and puts the rest on a line of its own
+--- file a.rs
+fn f(a: i32) -> i32 {
+    let b = <point>a +<mark> 1;
+    b
+}
+--- mode rust-ts-mode
+--- keys
+C-x C-x C-x C-x M-;

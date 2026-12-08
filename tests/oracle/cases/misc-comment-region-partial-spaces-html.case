@@ -1,0 +1,8 @@
+# M-; on a region that starts in a run of spaces keeps the spaces after the starter
+--- file a.html
+<div>
+  <p>one   <point>   two   three</p><mark>
+</div>
+--- mode html-ts-mode
+--- keys
+C-x C-x C-x C-x M-;

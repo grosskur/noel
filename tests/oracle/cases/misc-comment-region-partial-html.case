@@ -1,0 +1,8 @@
+# M-; on a region that starts and ends inside lines comments just the region: the first line from where it starts, the last up to where it ends
+--- file a.html
+<p>one two <point>three four</p>
+<p>five six</p>
+<p>seven<mark> eight</p>
+--- mode html-ts-mode
+--- keys
+C-x C-x C-x C-x M-;

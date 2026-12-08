@@ -248,10 +248,12 @@ fn comment_search_forward(
             && !in_string(&structure, pos, syn.quotes)
         {
             // The starter may repeat (`##`, `///`), then whitespace.
+            // `<!--` doesn't: sgml-mode's `comment-start-skip` has it
+            // once.
             let rep = st.chars().last().unwrap();
             let mut end = pos + st.len();
             for (p, c) in t.chars_from(end) {
-                if p >= limit || c != rep || st.starts_with("/*") {
+                if p >= limit || c != rep || st.starts_with("/*") || st.starts_with("<!--") {
                     break;
                 }
                 end = p + c.len_utf8();
@@ -415,24 +417,28 @@ fn comment_indent(ed: &mut Editor) -> CmdResult {
         ed.set_point(e);
         return Ok(());
     }
-    let comment_column = if matches!(
+    // `sgml-comment-indent`, the HTML modes' `comment-indent-function`,
+    // answers 0: a single space after code, and the left margin for a
+    // comment alone on its line, however its line would be indented.
+    let sgml = matches!(
         ed.cur().mode.lang(),
         Some(noel_syntax::Lang::Html | noel_syntax::Lang::Mhtml)
-    ) {
-        // `sgml-comment-indent` returns 0 (a single space after code).
-        0
-    } else {
-        ed.get::<s::CommentColumn>().max(0) as usize
-    };
+    );
+    let comment_column = ed.get::<s::CommentColumn>().max(0) as usize;
+    let wanted = if sgml { 0 } else { comment_column };
     let (begpos, cpos) = match found {
         Some(f) => f,
         None => {
             ed.set_point(eol);
-            let need_space = !matches!(
-                ed.cur().text.char_before(eol),
-                None | Some('\n' | '\t' | ' ')
-            );
-            indent_to(ed, comment_column, usize::from(need_space))?;
+            // To `comment-column`, and then a space if the code reaches
+            // that far and nothing blank is before the comment: a
+            // space, where `indent-to` would make a tab of one that
+            // ends at a tab stop.
+            indent_to(ed, comment_column, 0)?;
+            let p = ed.point();
+            if !matches!(ed.cur().text.char_before(p), None | Some('\n' | '\t' | ' ')) {
+                ed.insert(" ")?;
+            }
             let begpos = ed.point();
             let starter = syn.start.clone();
             ed.insert(&starter)?;
@@ -453,10 +459,13 @@ fn comment_indent(ed: &mut Editor) -> CmdResult {
         let t = &ed.cur().text;
         t.slice_string(t.bol(begpos)..begpos).trim().is_empty()
     };
-    let result = if alone {
+    let result = if alone && !sgml {
         indent_according_to_mode(ed)
     } else {
-        let indent = comment_choose_indent(ed, &syn, comment_column);
+        let indent = match alone {
+            true => wanted,
+            false => comment_choose_indent(ed, &syn, wanted),
+        };
         let col = column(ed, ed.point());
         if col != indent {
             let t = &ed.cur().text;
@@ -582,101 +591,212 @@ fn comment_region_1(ed: &mut Editor, beg: usize, end: usize, arg: PrefixArg) -> 
     if arg.is_num() && arg.count() < 0 {
         return uncomment_region(ed, beg, end);
     }
-    let cs = padright(&syn.start);
-    let ce = padleft(&syn.end);
     let saved = ed.point();
     let pmark = ed
         .cur_mut()
         .text
         .add_marker(saved, noel_text::Insertion::StayBefore);
-    let t = &ed.cur().text;
-    let first = t.line_of(beg);
-    let last = t.line_of(end);
-    let first_bol = t.line_start(first);
-    let first_ind_end = crate::commands::motion::skip_whitespace(t, first_bol, t.eol(first_bol));
-    let has_before = ce.is_empty() && beg > first_ind_end;
-    let last_eol = t.eol(end);
-    let has_after = ce.is_empty() && !t.slice_string(end..last_eol).trim().is_empty();
-    let end_mark = ed
-        .cur_mut()
-        .text
-        .add_marker(end, noel_text::Insertion::StayBefore);
-    let t = &ed.cur().text;
+    let result = comment_region_internal(ed, beg, end, &syn);
+    let p = ed.cur().text.marker_pos(pmark);
+    ed.cur_mut().text.remove_marker(pmark);
+    ed.set_point(p);
+    result
+}
+
+/// `comment-region-internal` for the `indent` style. The region is
+/// commented as if it were all the text there is, as Emacs narrows to
+/// it: a first line that starts after other text gets its starter there
+/// and a last line that ends before other text its ender there, and
+/// what follows a comment that ends with its line goes on a line of its
+/// own.
+fn comment_region_internal(ed: &mut Editor, beg: usize, end: usize, syn: &Syntax) -> CmdResult {
+    let cs = padright(&syn.start);
+    let ce = padleft(&syn.end);
+    if ce.is_empty() && end < ed.cur().text.eol(end) {
+        ed.set_point(end);
+        ed.insert("\n")?;
+        indent_according_to_mode(ed)?;
+    }
+    // The region's first line is indented by the column it starts at:
+    // `comment-with-narrowing` puts that many spaces before it, and takes
+    // them out again afterwards.
+    let bindent = column(ed, beg);
+    let t = &mut ed.cur_mut().text;
+    let lo = t.add_marker(beg, noel_text::Insertion::StayBefore);
+    let hi = t.add_marker(end, noel_text::Insertion::Advance);
+    let result = (|| -> CmdResult {
+        ed.set_point(beg);
+        ed.insert(&" ".repeat(bindent))?;
+        comment_narrowed_lines(ed, lo, hi, syn, &cs, &ce)?;
+        remove_narrowing_indent(ed, lo, hi, bindent)
+    })();
+    let t = &mut ed.cur_mut().text;
+    t.remove_marker(lo);
+    t.remove_marker(hi);
+    result
+}
+
+/// The lines of the text between two markers, as they are when Emacs has
+/// narrowed to it: the start of the line at or after `from` and its end.
+/// The first line starts at `lo` and the last ends at `hi`, wherever on
+/// their lines those are.
+fn narrowed_line(t: &Text, from: usize, hi: usize) -> (usize, usize) {
+    (from, t.eol(from).min(hi))
+}
+
+/// The column of `pos` counted from `from`, with only blanks between.
+fn blank_columns(t: &Text, from: usize, pos: usize, tw: usize) -> usize {
+    let mut col = 0;
+    for (p, c) in t.chars_from(from) {
+        if p >= pos {
+            break;
+        }
+        col += if c == '\t' { tw - col % tw } else { 1 };
+    }
+    col
+}
+
+/// The body of `comment-region-internal`: quotes the comment markers
+/// in the narrowed text, then puts the starter at the least indentation
+/// of its lines and the ender at each one's end.
+fn comment_narrowed_lines(
+    ed: &mut Editor,
+    lo: noel_text::MarkerId,
+    hi: noel_text::MarkerId,
+    syn: &Syntax,
+    cs: &str,
+    ce: &str,
+) -> CmdResult {
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
-    let min_indent = (first..=last)
-        .filter(|&l| !(l == first && has_before))
-        .map(|l| t.line_start(l))
-        .filter(|&b| !line_blank(t, b))
-        .map(|b| current_indentation(t, b, tw))
-        .min()
-        .unwrap_or(0);
+    let blank = |t: &Text, ls: usize, le: usize| {
+        t.chars_from(ls)
+            .take_while(|&(p, _)| p < le)
+            .all(|(_, c)| matches!(c, ' ' | '\t'))
+    };
+    // The start of the line after the one that ends at `le`, if the
+    // narrowed text has one.
+    let next_line = |le: usize, hi: usize| (le < hi).then(|| le + 1);
+    // `comment-quote-nested`: the comment markers in the text are quoted.
+    if !ce.is_empty() {
+        let mut from = Some(ed.cur().text.marker_pos(lo));
+        while let Some(ls) = from {
+            let t = &ed.cur().text;
+            let (_, le) = narrowed_line(t, ls, t.marker_pos(hi));
+            let body = t.slice_string(ls..le);
+            let quoted = quote_nested(&body, syn.start.trim(), syn.end.trim(), false);
+            requote(ed, ls, &body, &quoted)?;
+            let t = &ed.cur().text;
+            let (_, le) = narrowed_line(t, ls, t.marker_pos(hi));
+            from = next_line(le, t.marker_pos(hi));
+        }
+    }
     // Blank lines don't count for the indentation, but with
     // comment-empty-lines are commented too.
+    let mut min_indent = usize::MAX;
+    let t = &ed.cur().text;
+    let top = t.marker_pos(hi);
+    let mut from = Some(t.marker_pos(lo));
+    while let Some(ls) = from {
+        let (_, le) = narrowed_line(t, ls, top);
+        if !blank(t, ls, le) {
+            let ind_end = crate::commands::motion::skip_whitespace(t, ls, le);
+            min_indent = min_indent.min(blank_columns(t, ls, ind_end, tw));
+        }
+        from = next_line(le, top);
+    }
+    let min_indent = if min_indent == usize::MAX {
+        0
+    } else {
+        min_indent
+    };
     let empty_lines = ed.get::<s::CommentEmptyLines>();
-    let result = (|| -> CmdResult {
-        for l in first..=last {
-            if l == first && has_before {
-                ed.set_point(beg);
-                ed.insert(&cs)?;
-                continue;
-            }
-            let b = ed.cur().text.line_start(l);
-            if !empty_lines && line_blank(&ed.cur().text, b) {
-                continue;
-            }
+    let mut from = Some(ed.cur().text.marker_pos(lo));
+    while let Some(ls) = from {
+        let t = &ed.cur().text;
+        let (_, le) = narrowed_line(t, ls, t.marker_pos(hi));
+        if empty_lines || !blank(t, ls, le) {
             // `move-to-column` with FORCE, then the starter.
-            let (p, col) =
-                crate::display::layout::move_to_column(&ed.cur().text, b, min_indent, tw);
+            let (p, col) = crate::display::layout::move_to_column(t, ls, min_indent, tw);
+            let (p, col) = if p > le {
+                (le, blank_columns(t, ls, le, tw))
+            } else {
+                (p, col)
+            };
             ed.set_point(p);
             if col < min_indent {
                 // The line ends short of the column: pad it out.
                 let pad = crate::commands::edit::indent_string(ed, col, min_indent);
                 ed.insert(&pad)?;
             } else if col > min_indent {
-                // A tab spans the column: replace it with spaces.
-                let before = ed.cur().text.prev_char_pos(p);
-                let start_col = column(ed, before);
-                let ws = " ".repeat(col - start_col);
-                ed.replace(before..p, &ws)?;
-                ed.set_point(before + (min_indent - start_col));
+                // A tab spans the column: spaces before it up to the
+                // column, and in the tab's place blank space to where
+                // it reached, as `indent-to` makes it.
+                let tab = ed.cur().text.prev_char_pos(p);
+                let start_col = blank_columns(&ed.cur().text, ls, tab, tw);
+                let ws = " ".repeat(min_indent - start_col);
+                let rest = crate::commands::edit::indent_string(ed, min_indent, col);
+                ed.replace(tab..p, &format!("{ws}{rest}"))?;
+                ed.set_point(tab + ws.len());
             }
-            ed.insert(&cs)?;
+            ed.insert(cs)?;
             if !ce.is_empty() {
-                let after_cs = ed.point();
-                let e = ed.cur().text.eol(after_cs);
-                // `comment-quote-nested`: the comment markers within
-                // the newly commented line are quoted.
-                let body = ed.cur().text.slice_string(after_cs..e);
-                let quoted = quote_nested(&body, syn.start.trim(), syn.end.trim(), false);
-                if quoted != body {
-                    ed.replace(after_cs..e, &quoted)?;
-                }
-                let e = ed.cur().text.eol(ed.point());
-                ed.set_point(e);
-                ed.insert(&ce)?;
-            }
-        }
-        if has_after {
-            let break_at = ed.cur().text.marker_pos(end_mark);
-            ed.set_point(break_at);
-            ed.insert("\n")?;
-            if first == last && !has_before {
-                let p = ed.point();
                 let t = &ed.cur().text;
-                let ws = crate::commands::motion::skip_whitespace(t, p, t.eol(p));
-                if ws > p {
-                    ed.replace(p..ws, "")?;
-                }
-                indent_according_to_mode(ed)?;
+                let (_, le) = narrowed_line(t, ed.point(), t.marker_pos(hi));
+                ed.set_point(le);
+                ed.insert(ce)?;
             }
         }
-        Ok(())
-    })();
-    let p = ed.cur().text.marker_pos(pmark);
-    ed.cur_mut().text.remove_marker(pmark);
-    ed.cur_mut().text.remove_marker(end_mark);
-    ed.set_point(p);
-    result
+        let t = &ed.cur().text;
+        let (_, le) = narrowed_line(t, ed.point().max(ls), t.marker_pos(hi));
+        from = next_line(le, t.marker_pos(hi));
+    }
+    Ok(())
+}
+
+/// Takes out the `bindent` spaces that stood for the column the
+/// region's first line starts at, as `comment-with-narrowing` does when
+/// its body is done: from the spaces the text now starts with, and the
+/// rest from the runs of spaces on its first line, of which each keeps
+/// one.
+fn remove_narrowing_indent(
+    ed: &mut Editor,
+    lo: noel_text::MarkerId,
+    hi: noel_text::MarkerId,
+    mut bindent: usize,
+) -> CmdResult {
+    let t = &ed.cur().text;
+    let start = t.marker_pos(lo);
+    let top = t.marker_pos(hi);
+    let spaces = |t: &Text, from: usize, bound: usize| {
+        t.chars_from(from)
+            .take_while(|&(p, c)| p < bound && c == ' ')
+            .count()
+    };
+    let n = spaces(t, start, top).min(bindent);
+    ed.delete_region(start..start + n)?;
+    bindent -= n;
+    // Emacs searches up to where the line ended before any of them was
+    // taken out.
+    let t = &ed.cur().text;
+    let bound = t.eol(start).min(t.marker_pos(hi));
+    let mut p = start;
+    while bindent > 0 {
+        let t = &ed.cur().text;
+        let bound = bound.min(t.marker_pos(hi));
+        let run = t
+            .chars_from(p)
+            .take_while(|&(q, _)| q < bound)
+            .map(|(q, _)| (q, spaces(t, q, bound)))
+            .find(|&(_, len)| len >= 2);
+        let Some((q, len)) = run else {
+            break;
+        };
+        let n = bindent.min(len - 1);
+        ed.delete_region(q..q + n)?;
+        bindent -= n;
+        p = q;
+    }
+    Ok(())
 }
 
 /// `uncomment-region`: removes the comment starters (with one space of
@@ -754,10 +874,8 @@ fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
                 if se < body_end {
                     let body = ed.cur().text.slice_string(se..body_end);
                     let unquoted = quote_nested(&body, syn.start.trim(), syn.end.trim(), true);
-                    if unquoted != body {
-                        removed += body.len() - unquoted.len();
-                        ed.replace(se..body_end, &unquoted)?;
-                    }
+                    removed += body.len() - unquoted.len();
+                    requote(ed, se, &body, &unquoted)?;
                 }
             }
             ed.replace(spt..se, "")?;
@@ -808,6 +926,26 @@ fn quote_nested(body: &str, start: &str, end: &str, unquote: bool) -> String {
         }
     }
     out
+}
+
+/// Makes the text `old` at `start` into `new`, which [`quote_nested`]
+/// made of it: each backslash is put in or taken out by itself, so that
+/// the markers in the text stay with the characters they are at.
+fn requote(ed: &mut Editor, start: usize, old: &str, new: &str) -> CmdResult {
+    let (old, new) = (old.as_bytes(), new.as_bytes());
+    let (mut i, mut j, mut pos) = (0, 0, start);
+    while i < old.len() || j < new.len() {
+        if i < old.len() && j < new.len() && old[i] == new[j] {
+            (i, j, pos) = (i + 1, j + 1, pos + 1);
+        } else if new.len() > old.len() {
+            ed.replace(pos..pos, "\\")?;
+            (j, pos) = (j + 1, pos + 1);
+        } else {
+            ed.replace(pos..pos + 1, "")?;
+            i += 1;
+        }
+    }
+    Ok(())
 }
 
 /// `comment-only-p`: the text is nothing but comments and whitespace.

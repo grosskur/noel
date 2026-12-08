@@ -1,0 +1,19 @@
+{
+  "buffer": "a.html",
+  "text": "<html>\n  <script>\n    let a = // 1 + 2;\n    // let b = a\n\t+ 3;\n  </script>\n</html>\n",
+  "point": 31,
+  "mark": 57,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.html": "<html>\n  <script>\n    let a = 1 + 2;\n    let b = a + 3;\n  </script>\n</html>\n"
+  },
+  "minibuffer": null
+}

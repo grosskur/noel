@@ -1,0 +1,11 @@
+# M-; on a line that is a comment in a style sheet moves the comment to the left margin in mhtml-ts-mode
+--- file a.html
+<style>
+  a {
+    /* note */<point>
+    color: red;
+  }
+</style>
+--- mode mhtml-ts-mode
+--- keys
+M-;

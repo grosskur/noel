@@ -1,0 +1,7 @@
+# C-x C-; on a line with a comment in it quotes the comment's markers and leaves the mark at the character it was at
+--- file a.css
+a { b: c; } /* x<mark>y */ d
+<point>
+--- mode css-ts-mode
+--- keys
+C-p C-x C-;

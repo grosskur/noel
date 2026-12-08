@@ -1,0 +1,9 @@
+# M-; on a line that is a comment moves the comment to the left margin, as sgml-mode's `comment-indent-function' says, and point to its text
+--- file a.html
+<div>
+  <!-- note --><point>
+  <p>x</p>
+</div>
+--- mode html-ts-mode
+--- keys
+M-;

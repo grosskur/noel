@@ -1,0 +1,7 @@
+# C-x C-; on a line with a comment in it puts the backslash that quotes the comment's starter after a mark inside the starter
+--- file a.css
+a { b: c; } /<mark>* xy */ d
+<point>
+--- mode css-ts-mode
+--- keys
+C-p C-x C-; C-x C-x

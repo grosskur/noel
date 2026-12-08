@@ -1,0 +1,9 @@
+# M-; on a comment that starts with `<!---' leaves point after `<!--': the starter is not repeated
+--- file a.html
+<div>
+  <!--- note ---><point>
+  <p>x</p>
+</div>
+--- mode html-ts-mode
+--- keys
+M-;

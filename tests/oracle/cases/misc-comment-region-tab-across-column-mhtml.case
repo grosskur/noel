@@ -1,0 +1,10 @@
+# M-; on a region in a script with a line whose tab spans the column of the comment starters keeps a tab after the starter
+--- file a.html
+<script>
+<point>    function add(a, b) {
+	  return a + b;
+    }
+<mark></script>
+--- mode mhtml-ts-mode
+--- keys
+C-x C-x C-x C-x M-;

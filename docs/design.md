@@ -1525,8 +1525,12 @@ Notes:
       it starts a string with no end, and an element's text has
       text-mode's syntax, with no strings.
 
-    A comment after an element on its line is past the end of that
-    defun to `C-M-e`, and inside what `C-M-h` marks.
+    `M-;` on a line that has a comment moves a comment alone on its
+    line to column 0, which is all `sgml-comment-indent` says, in a
+    script or a style of mhtml-ts-mode too, and leaves point after
+    `<!--` and its blanks: the starter isn't one that repeats
+    (`<!---`). A comment after an element on its line is past the end
+    of that defun to `C-M-e`, and inside what `C-M-h` marks.
 
     It drops unbalanced `<`..`</` paren matches
     (`html-ts-mode--show-paren-data`). Like Emacs's `html-ts-mode`, it
@@ -1592,7 +1596,9 @@ Notes:
     `<!-- -->`) quotes the markers within it as `comment-quote-nested`
     does, with a backslash after each one's first character (`/\*`,
     `<\!--`), whatever backslashes are there already; uncommenting takes
-    one away. So the two undo each other.
+    one away. So the two undo each other. Only the backslashes are
+    inserted and deleted, so the mark and the other markers in the
+    line stay at their characters.
 - **Language detection order**, as the oracle Emacs's `set-auto-mode` has it:
   1. a `-*- mode: NAME -*-` cookie on the first line;
   2. a `#!` interpreter line (so `x.py` starting with `#!/bin/bash` is a
@@ -2096,6 +2102,18 @@ formatter-clean code, reindenting every line must change nothing.
   - `M-;` (`comment-dwim`) comments or uncomments an active region;
     otherwise it jumps to the line's comment, or inserts one at
     `comment-column` (32), or at the code's indentation on a blank line.
+    After code that reaches `comment-column` the new comment has one
+    space before it, which is a space where tabs indent too.
+  - A region that starts or ends inside a line is commented as
+    `comment-region` has it, narrowed to the region: the first line
+    from where the region starts and the last up to where it ends,
+    with the starters of the lines between at the least indentation
+    among them, the first line's counted from the region's start. In
+    a language whose comments end with the line, what follows the
+    region on its last line goes to a line of its own, indented as
+    the mode has it. A tab that spans the starters' column becomes
+    spaces up to the column, and what is left of it after the starter
+    is a tab again where tabs indent (`move-to-column`).
   - `C-x C-;` comments the current line.
   - `M-j` continues a comment on a new line. In C, C++, C# and Java it goes by
     the line's text, as c-ts-common's does: a line with `//` continues
