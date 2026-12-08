@@ -4,7 +4,7 @@
 # Heading one
 
 Some *emphasis*, **strong**, ~~struck~~ and `code` text.
-A [link](https://example.com "Title") and <https://auto.link>.
+A [link](https://example.com "Title") and more.
 An escaped \* star, &amp; an entity, &#169; a number.
 
 - item

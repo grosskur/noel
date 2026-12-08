@@ -1,0 +1,33 @@
+A link to https://auto.link and to me@example.com.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+-UU-:--- F1  notes.md       All L1     (Markdown Outl) -------------------------
+
+--- cursor 0 0
+--- attrs
+0 10-15 fg=117
+0 16-26 fg=14 underline
+0 35-36 fg=117
+0 37-48 fg=222
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236

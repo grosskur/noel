@@ -1,0 +1,7 @@
+# C-c C-x C-m hides the angle brackets of autolinks
+--- file notes.md
+A link to <https://auto.link> and to <me@example.com>.
+--- mode markdown-ts-mode
+--- keys
+C-c C-x C-m
+--- size 80x24

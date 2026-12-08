@@ -5,7 +5,7 @@ Setext title
 
 Two spaces break  
 here, and a [ref link][ref] and ![an image](pic.png).
-A [shortcut] and <me@example.com>, $x$ math.
+A [shortcut] and $x$ math.
 
 > quoted
 continued lazily

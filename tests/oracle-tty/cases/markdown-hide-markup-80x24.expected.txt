@@ -1,7 +1,7 @@
 Heading one
 
 Some emphasis, strong, struck and code text.
-A link "Title" and https://auto.link.
+A link "Title" and more.
 An escaped * star, & an entity, © a number.
 
 ● item
@@ -30,7 +30,6 @@ Line with break¶
 2 34-37 fg=122
 3 2-5 fg=14 underline
 3 7-13 fg=216
-3 19-35 fg=14 underline
 4 19-19 fg=222
 4 32-32 fg=222
 6 0-1 fg=249

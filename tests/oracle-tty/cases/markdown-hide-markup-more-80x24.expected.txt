@@ -2,7 +2,7 @@ Setext title
 
 Two spaces break¶¶
 here, and a ref link[ref] and an image.
-A shortcut and me@example.com, x math.
+A shortcut and x math.
 
 quoted
 continued lazily
@@ -29,8 +29,7 @@ shortcut
 3 12-19 fg=14 underline
 3 30-37 fg=14 underline
 4 2-9 fg=14 underline
-4 15-28 fg=14 underline
-4 31-31 fg=216
+4 15-15 fg=216
 6 0-6 fg=216
 7 0-16 fg=216
 9 0-6 fg=117 bold

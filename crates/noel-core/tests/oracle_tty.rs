@@ -326,6 +326,18 @@ fn diff_follow_matches_but_for_diff_faces() {
     }
 }
 
+#[test]
+fn markdown_autolinks_match_but_for_html_faces() {
+    let name = "markdown-hide-markup-autolinks-80x24";
+    let path = cases_dir().join(format!("{name}.case"));
+    let case = Case::load(&path).unwrap();
+    let src = std::fs::read_to_string(path.with_extension("expected.txt")).unwrap();
+    let want = TtyExpected::parse(&src).unwrap();
+    let (screen, cursor, _) = run_case(&case);
+    assert_eq!(screen, want.screen);
+    assert_eq!(cursor, Some(want.cursor));
+}
+
 /// Prints a case's screen and attributes as noel renders them, for
 /// debugging: `CASE=name cargo test -p noel-core --test oracle_tty
 /// dump_case -- --ignored --nocapture`.

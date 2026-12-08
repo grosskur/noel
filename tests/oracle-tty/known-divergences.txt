@@ -11,3 +11,4 @@ help-describe-key-100x30     *Help* text is noel's own documentation, not Emacs'
 help-describe-key-200x50     *Help* text is noel's own documentation, not Emacs's (design D12).
 diff-follow-80x24          noel colors diffs with its tree-sitter faces, not diff-mode's (no diff case compared them before). diff_follow_matches_but_for_diff_faces checks the text and cursor.
 diff-follow-toggle-80x24   As diff-follow-80x24.
+markdown-hide-markup-autolinks-80x24  Once the HTML grammar is installed markdown-ts-mode has an HTML parser read the whole buffer, to which an autolink's `<` starts a tag, so the link's text has a tag's faces; noel has HTML only where Markdown does (design §15.1). markdown_autolinks_match_but_for_html_faces checks the text and cursor.
