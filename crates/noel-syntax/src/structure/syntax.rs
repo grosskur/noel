@@ -341,6 +341,12 @@ impl<'a> Structure<'a> {
 
     /// The region a scan from `pos` happens in.
     pub(super) fn region_at(&self, pos: usize) -> Region<'a> {
+        let mut region = self.whole_region_at(pos);
+        region.lo = region.lo.max(self.floor).min(region.hi);
+        region
+    }
+
+    fn whole_region_at(&self, pos: usize) -> Region<'a> {
         let Some((tree, _)) = self.syntax() else {
             return Region {
                 lo: 0,

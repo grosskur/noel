@@ -2030,8 +2030,12 @@ formatter-clean code, reindenting every line must change nothing.
     a mode's own `C-M-e` isn't, and with no next one moves the mark
     past the blanks after it; a negative argument marks backward, and
     so does each `C-M-h` after it.
-  - `blink-matching-paren` searches the text before point alone, parsed
-    on its own, as Emacs does when it narrows the buffer to it.
+  - `blink-matching-paren` searches the 102,400 characters before
+    point (`blink-matching-paren-distance`) alone, parsed on their own,
+    as Emacs does when it narrows the buffer to them. So what a
+    closing bracket costs to type doesn't grow with the file: 9 to
+    11 ms at a bracket in a 2 MB file (`just bench`), where parsing
+    all the text before point took 90 to 170 ms.
   - In Python, as python-ts-mode has it, `C-M-f` moves over sexp nodes,
     nearly every node, keywords and operators too, but scans characters
     in strings and comments; `C-M-n` goes by those sexps, by the tree
@@ -2132,7 +2136,10 @@ formatter-clean code, reindenting every line must change nothing.
   `show-paren-mismatch` if they don't match. Typing a closing bracket whose
   partner is off-screen shows "Matches `<line text>`" in the echo area
   until the next key (`blink-matching-paren`); a mismatch says "Mismatched parentheses", and
-  a closer with no opener "No matching parenthesis found".
+  a closer with no opener "No matching parenthesis found". The search
+  goes back 102,400 characters (`blink-matching-paren-distance`), and
+  an opener further back than that is none; `show-paren-mode` looks as
+  far as the text goes.
 - **Filling**: `M-q` is `fill-paragraph` in text, YAML, TOML and Diff,
   which fills the paragraph at or after point to `fill-column`. Paragraphs
   are separated by blank lines; lines after the first take the second

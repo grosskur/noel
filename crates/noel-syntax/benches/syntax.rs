@@ -1,5 +1,6 @@
 //! Syntax benchmarks (design §23): the incremental reparse after typing
-//! one character, and highlighting one 100-row screen, in 100 KB and 2 MB
+//! one character, highlighting one 100-row screen, and the search for
+//! the bracket that a closing one typed matches, in 100 KB and 2 MB
 //! files made of a sample repeated. Run with `just bench`. The budgets
 //! are under 5 ms per reparse and under 1 ms per screen.
 //!
@@ -10,7 +11,7 @@
 use std::hint::black_box;
 use std::time::{Duration, Instant};
 
-use noel_syntax::{Lang, SyntaxState, highlight};
+use noel_syntax::{Lang, Structure, SyntaxState, highlight};
 use noel_text::Text;
 
 /// A tiny deterministic PRNG, so runs are comparable.
@@ -125,6 +126,23 @@ fn main() {
                 times.push(start.elapsed());
             }
             report(&format!("{name} {label}: highlight 100 rows"), times, "");
+
+            // Typing a closing bracket: the search for the one it
+            // matches (`blink-matching-open`), after a random `)`.
+            let structure = Structure::new(&text, state.tree(), Some(lang));
+            let mut times = Vec::new();
+            for _ in 0..50 {
+                let p = loop {
+                    let p = rng.below(text.len());
+                    if text.byte_at(p) == Some(b')') {
+                        break p + 1;
+                    }
+                };
+                let start = Instant::now();
+                black_box(structure.blink_open(p));
+                times.push(start.elapsed());
+            }
+            report(&format!("{name} {label}: closing bracket"), times, "");
         }
     }
 }

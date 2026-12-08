@@ -42,6 +42,9 @@ pub struct Structure<'a> {
     /// Whether the tree-sitter modes' motion is used for languages that
     /// have it ([`things`]).
     treesit: bool,
+    /// The position a character scan doesn't go back past, as if the text
+    /// started there: `blink-matching-paren` looks only so far.
+    floor: usize,
 }
 
 /// What a position is in.
@@ -92,6 +95,7 @@ impl<'a> Structure<'a> {
             lang,
             mhtml: None,
             treesit: true,
+            floor: 0,
         }
     }
 
@@ -116,6 +120,7 @@ impl<'a> Structure<'a> {
                 lang: Some(Lang::Css),
                 mhtml: None,
                 treesit: self.treesit,
+                floor: self.floor,
             }),
             MhtmlLang::JavaScript => Some(Structure {
                 text: self.text,
@@ -123,6 +128,7 @@ impl<'a> Structure<'a> {
                 lang: Some(Lang::JavaScript),
                 mhtml: None,
                 treesit: self.treesit,
+                floor: self.floor,
             }),
             MhtmlLang::Html | MhtmlLang::JsDoc => None,
         }

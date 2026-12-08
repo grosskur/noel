@@ -13,6 +13,10 @@ use tree_sitter::{Node, Parser};
 use super::{ParenMatch, ScanError, Structure};
 use crate::{Lang, mhtml};
 
+/// How many characters back from a closing bracket `blink-matching-paren`
+/// looks for the opening one: Emacs's `blink-matching-paren-distance`.
+const BLINK_MATCHING_PAREN_DISTANCE: usize = 102_400;
+
 /// The kinds of nodes a language's motion goes by.
 pub struct Things {
     /// Lists: what `C-M-f`, `C-M-n`, `C-M-u` and `C-M-d` move over, out
@@ -1552,15 +1556,25 @@ impl<'a> Structure<'a> {
         TsParen::Fallback
     }
 
-    /// For `blink-matching-paren` in a tree-sitter mode: the text up to
-    /// `pos` and its tree alone, which is what Emacs parses, having
-    /// narrowed the buffer to it.
-    fn ts_prefix(&self, pos: usize) -> Option<(Text, tree_sitter::Tree)> {
+    /// Where `blink-matching-paren`'s search from `pos` stops: Emacs
+    /// narrows the buffer to the `blink-matching-paren-distance`
+    /// characters before point.
+    fn blink_limit(&self, pos: usize) -> usize {
+        let chars = self.text.char_index(pos);
+        self.text
+            .pos_of_char_index(chars.saturating_sub(BLINK_MATCHING_PAREN_DISTANCE))
+    }
+
+    /// For `blink-matching-paren` in a tree-sitter mode: the text from
+    /// `lo` up to `pos` and its tree alone, which is what Emacs parses,
+    /// having narrowed the buffer to it. `None` when that is the whole
+    /// text, whose tree is there already.
+    fn ts_prefix(&self, lo: usize, pos: usize) -> Option<(Text, tree_sitter::Tree)> {
         self.list_things()?;
-        if pos >= self.text.len() {
+        if lo == 0 && pos >= self.text.len() {
             return None;
         }
-        let text = Text::from_str(&self.text.slice_string(0..pos));
+        let text = Text::from_str(&self.text.slice_string(lo..pos));
         let mut parser = Parser::new();
         parser.set_language(&self.lang?.grammar()).ok()?;
         let tree = parser.parse(text.slice_string(0..text.len()), None)?;
@@ -1606,22 +1620,32 @@ impl<'a> Structure<'a> {
     }
 
     /// `blink-matching-paren`'s search: [`Structure::matching_open`], but
-    /// in a tree-sitter mode over the text before `pos` alone, which
-    /// Emacs narrows the buffer to, and its tree. So a closing bracket
-    /// typed before the brackets after it are can match the opening one
-    /// of a list that doesn't end yet.
+    /// no further back than `blink-matching-paren-distance` characters,
+    /// and in a tree-sitter mode over the text from there to `pos`
+    /// alone, which Emacs narrows the buffer to, and its tree. So a
+    /// closing bracket typed before the brackets after it are can match
+    /// the opening one of a list that doesn't end yet, and what the
+    /// search costs doesn't grow with the text before point: only that
+    /// much of it is parsed or scanned for each bracket typed.
     pub fn blink_open(&self, pos: usize) -> Option<ParenMatch> {
-        let Some((text, tree)) = self.ts_prefix(pos) else {
-            return self.matching_open(pos);
+        let lo = self.blink_limit(pos);
+        let Some((text, tree)) = self.ts_prefix(lo, pos) else {
+            return Structure { floor: lo, ..*self }.matching_open(pos);
         };
         // A `<script>` or a `<style>` that the text stops in goes on to
         // its end, and so does its tree.
         let embedded = (self.lang == Some(Lang::Mhtml))
             .then(|| mhtml::parse_embedded(&tree, text.rope(), None, &mut mhtml::to_the_end))
             .flatten();
-        Structure::new(&text, Some(&tree), self.lang)
+        let m = Structure::new(&text, Some(&tree), self.lang)
             .with_mhtml(embedded.as_ref())
-            .matching_open(pos)
+            .matching_open(pos - lo)?;
+        let shift = |r: Range<usize>| r.start + lo..r.end + lo;
+        Some(ParenMatch {
+            here: shift(m.here),
+            there: m.there.map(shift),
+            mismatch: m.mismatch,
+        })
     }
 
     /// One step of navigation over `pred` things, Emacs's nested tactic:

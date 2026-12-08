@@ -242,6 +242,64 @@ fn blink_matching_open() {
 }
 
 #[test]
+fn blink_open_looks_back_a_set_distance() {
+    // blink-matching-open narrows the buffer to the 102,400 characters
+    // before point (`blink-matching-paren-distance`). No oracle case
+    // has this: one would hold 100 KB of text, twice. The oracle Emacs
+    // says, with `)` typed at the end of a text that starts with `f(`
+    // and is N characters long: nothing for N up to 102,400, and from
+    // there on "No matching parenthesis found" in text-mode and
+    // "Mismatched parentheses" in js-ts-mode, c-ts-mode and
+    // rust-ts-mode, where the search goes by the tree of the narrowed
+    // text.
+    let filled = |n: usize, fill: &str| {
+        let line = format!("{}\n", fill.repeat(50));
+        let mut src = String::from("f(\n");
+        src.push_str(&line.repeat((n - 3) / 51));
+        src.push_str(&fill.repeat((n - 3) % 51));
+        assert_eq!(src.chars().count(), n);
+        src.push(')');
+        src
+    };
+    // The distance counts characters, not bytes.
+    for fill in ["a", "é"] {
+        let near = filled(102_400, fill);
+        let (text, _) = parse(None, &near);
+        let s = Structure::new(&text, None, None);
+        let m = s.blink_open(near.len()).unwrap();
+        assert_eq!((m.there, m.mismatch), (Some(1..2), false), "{fill}");
+        let far = filled(102_401, fill);
+        let (text, _) = parse(None, &far);
+        let s = Structure::new(&text, None, None);
+        let m = s.blink_open(far.len()).unwrap();
+        assert_eq!((m.there, m.mismatch), (None, true), "{fill}");
+        // The other searches look as far as the text goes.
+        let m = s.matching_open(far.len()).unwrap();
+        assert_eq!((m.there, m.mismatch), (Some(1..2), false), "{fill}");
+    }
+    for lang in [Lang::JavaScript, Lang::C, Lang::Rust] {
+        let far = filled(110_000, "a");
+        let (text, tree) = parse(Some(lang), &far);
+        let s = Structure::new(&text, tree.as_ref(), Some(lang));
+        let m = s.blink_open(far.len()).unwrap();
+        assert!(m.mismatch, "{lang:?}");
+        assert_ne!(m.there, Some(1..2), "{lang:?}");
+        // An opening bracket within the distance is found whatever
+        // comes before it, at its place in the whole text.
+        let src = format!("{}f(a,\nb)", "g(1);\n".repeat(30_000));
+        let (text, tree) = parse(Some(lang), &src);
+        let s = Structure::new(&text, tree.as_ref(), Some(lang));
+        let open = src.len() - "(a,\nb)".len();
+        let m = s.blink_open(src.len()).unwrap();
+        assert_eq!(
+            (m.here, m.there, m.mismatch),
+            (src.len() - 1..src.len(), Some(open..open + 1), false),
+            "{lang:?}"
+        );
+    }
+}
+
+#[test]
 fn blink_context() {
     // blink-paren-open-paren-line-string in text-mode.
     let src = "(\nfoo (bar\n  (x\n  prev line  \n\n   (\nbaz)))";
