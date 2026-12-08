@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "import { a }\n from\n \"b\";\n\ng(a);\n",
+  "point": 20,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "import { a } from \"b\";\n\ng(a);\n"
+  },
+  "minibuffer": null
+}

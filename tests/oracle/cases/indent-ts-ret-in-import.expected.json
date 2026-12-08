@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "import\n { a } from\n \"b\";\n\ng(a);\n",
+  "point": 20,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "import { a } from \"b\";\n\ng(a);\n"
+  },
+  "minibuffer": null
+}

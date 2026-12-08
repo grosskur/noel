@@ -1,0 +1,11 @@
+# TAB on a line that starts with a method's parameters leaves it where it is
+--- file a.js
+class A {
+    add
+       <point>(a, b) {
+        return a + b;
+    }
+}
+--- mode js-ts-mode
+--- keys
+TAB

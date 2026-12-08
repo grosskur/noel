@@ -1,0 +1,16 @@
+# RET before a function's return type leaves its `:' at the left margin
+--- file a.ts
+class A {
+  add(a: number, b: number): number {
+    return a + b;
+  }
+}
+
+function f(a: number)<point>: number {
+  const o = { k: [1, 2] };
+  g(a);
+  return o.k[0];
+}
+--- mode typescript-ts-mode
+--- keys
+RET

@@ -1,0 +1,11 @@
+# TAB on an interface's `{' on a line of its own leaves it where it is
+--- file a.ts
+namespace N {
+  interface A
+       <point>{
+    a: string;
+  }
+}
+--- mode typescript-ts-mode
+--- keys
+TAB

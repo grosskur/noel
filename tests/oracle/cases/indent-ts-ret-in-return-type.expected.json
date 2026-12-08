@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "class A {\n  add(a: number, b: number): number {\n    return a + b;\n  }\n}\n\nfunction f(a: number):\n number {\n  const o = { k: [1, 2] };\n  g(a);\n  return o.k[0];\n}\n",
+  "point": 97,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "class A {\n  add(a: number, b: number): number {\n    return a + b;\n  }\n}\n\nfunction f(a: number): number {\n  const o = { k: [1, 2] };\n  g(a);\n  return o.k[0];\n}\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "function f(a) {\n    const o = { k: [1, 2] }\n       ;[1, 2].forEach(g)\n}\n",
+  "point": 52,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "function f(a) {\n    const o = { k: [1, 2] }\n       ;[1, 2].forEach(g)\n}\n"
+  },
+  "minibuffer": null
+}

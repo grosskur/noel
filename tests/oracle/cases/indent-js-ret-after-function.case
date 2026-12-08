@@ -1,0 +1,16 @@
+# RET after `function' leaves the name on the new line with the space that was before it
+--- file a.js
+class A {
+    add(a, b) {
+        return a + b;
+    }
+}
+
+function<point> f(a) {
+    const o = { k: [1, 2] };
+    g(a);
+    return o.k[0];
+}
+--- mode js-ts-mode
+--- keys
+RET

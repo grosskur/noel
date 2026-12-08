@@ -1,0 +1,16 @@
+# RET before a method's parameters leaves them at the left margin in typescript-ts-mode too
+--- file a.ts
+class A {
+  add<point>(a: number, b: number): number {
+    return a + b;
+  }
+}
+
+function f(a: number): number {
+  const o = { k: [1, 2] };
+  g(a);
+  return o.k[0];
+}
+--- mode typescript-ts-mode
+--- keys
+RET

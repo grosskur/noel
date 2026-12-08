@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "class A {\n  add(a: number)\n     {\n       return a;\n     }\n}\n",
+  "point": 58,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "class A {\n  add(a: number)\n     {\nreturn a;\n}\n}\n"
+  },
+  "minibuffer": null
+}

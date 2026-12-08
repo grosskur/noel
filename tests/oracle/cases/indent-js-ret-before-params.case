@@ -1,0 +1,16 @@
+# RET before a method's parameters leaves them at the left margin: no formatter starts a line with them, and js-ts-mode has no rule for one
+--- file a.js
+class A {
+    add<point>(a, b) {
+        return a + b;
+    }
+}
+
+function f(a) {
+    const o = { k: [1, 2] };
+    g(a);
+    return o.k[0];
+}
+--- mode js-ts-mode
+--- keys
+RET

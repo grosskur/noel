@@ -1,0 +1,8 @@
+# RET before the `from' of an import leaves it at the left margin, and RET after it leaves the source there too: no formatter starts a line with either, and js-ts-mode has no rule for one
+--- file a.js
+import { a }<point> from "b";
+
+g(a);
+--- mode js-ts-mode
+--- keys
+RET M-f RET

@@ -1,0 +1,11 @@
+# TAB on a method's `{' on a line of its own leaves it where it is in typescript-ts-mode, and its body goes a level in from it
+--- file a.ts
+class A {
+  add(a: number)
+     <point>{
+return a;
+}
+}
+--- mode typescript-ts-mode
+--- keys
+TAB C-n TAB C-n TAB

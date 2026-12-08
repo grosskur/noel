@@ -1,0 +1,16 @@
+# RET before a subscript leaves its `[' at the left margin
+--- file a.js
+class A {
+    add(a, b) {
+        return a + b;
+    }
+}
+
+function f(a) {
+    const o = { k: [1, 2] };
+    g(a);
+    return o.k<point>[0];
+}
+--- mode js-ts-mode
+--- keys
+RET

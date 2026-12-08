@@ -222,6 +222,77 @@ fn js_lines() {
     col(Lang::TypeScript, &src.replacen("  x", "@x", 1), 2);
 }
 
+/// The indentation of line `line` of `src`, which may have an `@` in it.
+fn indent_of_line(lang: Lang, src: &str, line: usize) -> Indentation {
+    let tree = common::parse(lang, src);
+    let text = Text::from_str(src);
+    indent_line(lang, &tree, &text, line, &IndentOptions::new(lang, 8))
+}
+
+#[test]
+fn js_lines_in_the_middle_of_a_statement() {
+    use Indentation::{Column, Keep};
+    use Lang::{JavaScript, TypeScript};
+    // What no formatter starts a line with, and the modes have no rule
+    // for, stays where it is (design §15.5).
+    let keep = |lang: Lang, src: &str| assert_eq!(indent(lang, src), Keep, "{src}");
+    for lang in [JavaScript, TypeScript] {
+        keep(lang, "class A {\n  add\n@(a, b) {}\n}\n");
+        keep(lang, "function\n@f(a) {}\n");
+        keep(lang, "function f\n@(a) {}\n");
+        keep(lang, "if (x) {\n  g\n@(a);\n}\n");
+        keep(lang, "if (x) {\n  new G\n@(a);\n}\n");
+        keep(lang, "if (x) {\n  o.k\n@[0];\n}\n");
+        keep(lang, "import\n@a from \"b\";\n");
+        keep(lang, "import { a }\n@from \"b\";\n");
+        keep(lang, "import { a } from\n@\"b\";\n");
+    }
+    keep(TypeScript, "function f(a: number)\n@: number {}\n");
+    keep(TypeScript, "function f(a: number):\n@number {}\n");
+    keep(TypeScript, "function f<T>(a: T)\n@{\n}\n");
+    keep(TypeScript, "class A {\n  add(a: number)\n@{\n  }\n}\n");
+    keep(TypeScript, "interface A\n@{\n  a: string;\n}\n");
+    keep(TypeScript, "enum E\n@{\n  A,\n}\n");
+    keep(TypeScript, "let x:\n@string;\n");
+    // The first name a declaration declares: js-ts-mode has no rule
+    // for it, and typescript-ts-mode has it a level in.
+    keep(JavaScript, "if (x) {\n  const\n@o = 1;\n}\n");
+    col(TypeScript, "if (x) {\n  const\n@o = 1;\n}\n", 4);
+    // A function's `{` is at its statement's column in JavaScript.
+    col(JavaScript, "if (x) {\n  function f(a)\n@{\n  }\n}\n", 2);
+    // A `;` is at its statement's column, as the formatters that leave
+    // semicolons out have it.
+    for lang in [JavaScript, TypeScript] {
+        col(lang, "if (x) {\n  const o = a\n@;[1, 2].forEach(g)\n}\n", 2);
+        col(lang, "if (x) {\n  g(a)\n@;\n}\n", 2);
+        col(lang, "function f() {\n  return a\n@;\n}\n", 2);
+        col(lang, "import { a } from \"b\"\n   @;\n", 0);
+    }
+    // What the formatters do start a line with is theirs: a
+    // declaration's later names, a union's types after a `:`, and in
+    // JavaScript, whose grammar has a method's decorators in the method,
+    // a decorator and what follows one.
+    col(JavaScript, "if (x) {\n  const a = 1,\n@b = 2;\n}\n", 6);
+    col(TypeScript, "if (x) {\n  const a = 1,\n@b = 2;\n}\n", 4);
+    col(
+        TypeScript,
+        "if (x) {\n  let y:\n@| \"a\"\n    | \"b\";\n}\n",
+        4,
+    );
+    let src = "class A {\n    @a\n        @b\n    static m() {}\n}\n";
+    assert_eq!(indent_of_line(JavaScript, src, 2), Column(4));
+    let src = "class A {\n    @a\n        m() {}\n}\n";
+    assert_eq!(indent_of_line(JavaScript, src, 2), Column(4));
+    // After two decorators too, in either grammar.
+    let src = "class A {\n    @a\n    @b\n        m() {}\n}\n";
+    assert_eq!(indent_of_line(JavaScript, src, 3), Column(4));
+    let src = "class A {\n  @a\n  @b\n        m() {}\n}\n";
+    assert_eq!(indent_of_line(TypeScript, src, 3), Column(2));
+    let src = "@a\n@b\n    class A {}\n";
+    assert_eq!(indent_of_line(JavaScript, src, 2), Column(0));
+    assert_eq!(indent_of_line(TypeScript, src, 2), Column(0));
+}
+
 #[test]
 fn c_lines() {
     col(Lang::C, "int\nf (void)\n{\n@\n}\n", 2);

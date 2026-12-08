@@ -1,0 +1,10 @@
+# RET before the `;' that ends a statement at the top level leaves the `;' at the left margin
+--- file a.js
+function f(a) {
+    return a;
+}
+
+const o = { k: [1, 2] }<point>;
+--- mode js-ts-mode
+--- keys
+RET

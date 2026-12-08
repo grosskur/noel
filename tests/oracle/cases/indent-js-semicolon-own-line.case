@@ -1,0 +1,9 @@
+# TAB on a line that starts with the `;' of the statement before it: js-ts-mode leaves the line where it is
+--- file a.js
+function f(a) {
+    const o = { k: [1, 2] }
+       <point>;[1, 2].forEach(g)
+}
+--- mode js-ts-mode
+--- keys
+TAB

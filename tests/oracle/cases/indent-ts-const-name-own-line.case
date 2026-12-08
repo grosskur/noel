@@ -1,0 +1,9 @@
+# TAB on a line that starts with the first name a `const' declares puts it a level in from the `const' in typescript-ts-mode
+--- file a.ts
+if (x) {
+  const
+       <point>o = 1;
+}
+--- mode typescript-ts-mode
+--- keys
+TAB

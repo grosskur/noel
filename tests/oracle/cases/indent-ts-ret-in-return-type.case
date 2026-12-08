@@ -1,0 +1,16 @@
+# RET after the `:' of a return type leaves the type on the new line with the space that was before it
+--- file a.ts
+class A {
+  add(a: number, b: number): number {
+    return a + b;
+  }
+}
+
+function f(a: number):<point> number {
+  const o = { k: [1, 2] };
+  g(a);
+  return o.k[0];
+}
+--- mode typescript-ts-mode
+--- keys
+RET

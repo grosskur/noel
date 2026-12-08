@@ -1,0 +1,16 @@
+# RET after `const' leaves the name on the new line with the space that was before it, as js-ts-mode does
+--- file a.js
+class A {
+    add(a, b) {
+        return a + b;
+    }
+}
+
+function f(a) {
+    const<point> o = { k: [1, 2] };
+    g(a);
+    return o.k[0];
+}
+--- mode js-ts-mode
+--- keys
+RET

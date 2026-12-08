@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "function f(a) {\n    return a;\n}\n\nconst o = { k: [1, 2] }\n;\n",
+  "point": 58,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "function f(a) {\n    return a;\n}\n\nconst o = { k: [1, 2] };\n"
+  },
+  "minibuffer": null
+}

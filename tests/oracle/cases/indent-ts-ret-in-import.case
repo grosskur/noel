@@ -1,0 +1,8 @@
+# RET after `import' leaves what it imports on the new line with the space that was before it, in typescript-ts-mode too
+--- file a.ts
+import<point> { a } from "b";
+
+g(a);
+--- mode typescript-ts-mode
+--- keys
+RET M-f M-f RET

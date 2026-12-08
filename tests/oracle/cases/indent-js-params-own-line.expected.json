@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "class A {\n    add\n       (a, b) {\n        return a + b;\n    }\n}\n",
+  "point": 26,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "class A {\n    add\n       (a, b) {\n        return a + b;\n    }\n}\n"
+  },
+  "minibuffer": null
+}

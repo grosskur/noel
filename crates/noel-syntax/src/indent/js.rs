@@ -116,10 +116,89 @@ pub(crate) static TABLE: Table = Table {
             Fn(parent_line),
             Lvl(0),
         ),
+        // A `;` that starts a line ends the statement before it, and
+        // is at that statement's column, where the formatters that
+        // leave semicolons out put the one a line can't start without
+        // (`;[1, 2].forEach(f)`). The modes leave it where it is.
+        rule(
+            and(&[node_is(&[";"]), parent_is(STATEMENTS)]),
+            Fn(parent_line),
+            Lvl(0),
+        ),
         // Everything else continues its parent.
         rule(Always, Fn(parent_inner), Lvl(0)),
     ],
 };
+
+/// The statements a `;` ends.
+const STATEMENTS: &[&str] = &[
+    "expression_statement",
+    "lexical_declaration",
+    "variable_declaration",
+    "return_statement",
+    "throw_statement",
+    "break_statement",
+    "continue_statement",
+    "debugger_statement",
+    "import_statement",
+    "export_statement",
+    "type_alias_declaration",
+];
+
+/// What has a head a formatter keeps on one line up to its parameters:
+/// a function or a method, or the signature of one.
+const FUNCTIONS: &[&str] = &[
+    "function_declaration",
+    "generator_function_declaration",
+    "function_expression",
+    "generator_function",
+    "method_definition",
+    "function_signature",
+    "method_signature",
+    "abstract_method_signature",
+];
+
+/// Whether the line starts with something no formatter starts a line
+/// with and neither mode has a rule for, so that it stays where it is,
+/// as in the modes (design §15.5): where the line was broken, when RET
+/// in the middle of a statement made it.
+fn stays(site: &Site, cx: &Cx) -> bool {
+    let Some(node) = site.node else {
+        return false;
+    };
+    let javascript = cx.lang == Lang::JavaScript;
+    match (node.kind(), site.parent.kind()) {
+        // A `catch` or a `finally`, which is at its `try`'s column when
+        // it is typed there.
+        ("catch_clause" | "finally_clause", _) => true,
+        // A function's name, its parameters or its return type; and its
+        // block in TypeScript, whose mode has no rule for it, where
+        // js-ts-mode has the one in the table. Not a decorator, which
+        // JavaScript's grammar has in the method, nor what follows one:
+        // the formatters give each a line.
+        (kind, parent) if FUNCTIONS.contains(&parent) => {
+            let decorated =
+                kind == "decorator" || node.prev_sibling().is_some_and(|p| p.kind() == "decorator");
+            !decorated && !(javascript && kind == "statement_block")
+        }
+        // An interface's or an enum's `{`.
+        ("interface_body" | "enum_body", _) => true,
+        // A call's arguments, and a subscript's `[`.
+        ("arguments", "call_expression" | "new_expression") => true,
+        ("[", "subscript_expression") => true,
+        // What an `import` imports, its `from` and what it is from.
+        (kind, "import_statement") => !matches!(kind, ";" | "comment"),
+        // A type after its `:`, but for a union, which Prettier puts
+        // there when it gives each of its types a line.
+        (kind, "type_annotation") => !matches!(kind, ":" | "union_type"),
+        // The first name a declaration declares, which
+        // typescript-ts-mode has a level in.
+        ("variable_declarator", "lexical_declaration" | "variable_declaration") => {
+            javascript && node.prev_sibling().is_some_and(|p| p.kind() != ",")
+        }
+        _ => false,
+    }
+}
 
 pub(crate) fn indent(cx: &Cx) -> Indentation {
     if let Some(i) = rules::keep(cx, &TABLE) {
@@ -130,13 +209,7 @@ pub(crate) fn indent(cx: &Cx) -> Indentation {
     {
         return Indentation::Keep;
     }
-    // A `catch` or a `finally` that starts a line. No formatter leaves
-    // one there, and neither mode has a rule for it: it stays where it
-    // is, which is at its `try`'s column when it is typed there.
-    if site
-        .node
-        .is_some_and(|n| matches!(n.kind(), "catch_clause" | "finally_clause"))
-    {
+    if stays(&site, cx) {
         return Indentation::Keep;
     }
     rules::indent(cx, &TABLE)
@@ -260,10 +333,13 @@ fn after_case(s: &Site, _: &Cx) -> bool {
     prev.is_some_and(|c| matches!(c.kind(), "switch_case" | "switch_default"))
 }
 
+/// Whether the line follows a decorator of what it is in, which starts
+/// with its decorators: a class, and in JavaScript's grammar a method.
+/// TypeScript's has a method's decorators beside it in the class's body.
 fn after_decorator(s: &Site, _: &Cx) -> bool {
-    s.node
-        .and_then(|n| n.prev_sibling())
-        .is_some_and(|p| p.kind() == "decorator" && p.start_byte() == s.parent.start_byte())
+    let decorator = |n: Node| n.kind() == "decorator";
+    s.node.and_then(|n| n.prev_sibling()).is_some_and(decorator)
+        && s.parent.child(0).is_some_and(decorator)
 }
 
 fn union_line(s: &Site, cx: &Cx) -> Option<usize> {

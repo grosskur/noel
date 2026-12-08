@@ -1902,7 +1902,34 @@ Indentation strategies, per language:
    statement's condition is a level in from the line the function or
    the statement starts on. A class's `{` on a line of its own is at
    the class's column, where Prettier puts it after an `extends` on a
-   line of its own; the modes leave it wherever it is. A `<script>` in
+   line of its own; the modes leave it wherever it is.
+   `RET` in the middle of a statement makes lines that no formatter
+   leaves, and the same rule decides each of them:
+   - These start a line in no formatter's output, the modes have no
+     rule for them, and they stay where they are, which after `RET`
+     is where the line was broken: a function's or a method's name,
+     its type parameters, its parameters and its return type; a type
+     after its `:`; the arguments of a call or a `new`; a subscript's
+     `[`; what follows `import`, its names, its `from` and its
+     source; an interface's or an enum's `{`; in TypeScript, whose
+     mode has no rule for it, a function's or a method's `{`; and in
+     JavaScript the first name after `const` or `var`, which
+     typescript-ts-mode has a level in.
+   - A `;` that starts a line is at its statement's column, where the
+     formatters that leave semicolons out put the one a line can't
+     start without (`;[1, 2].forEach(f)`). js-ts-mode leaves it where
+     it is, and typescript-ts-mode has it a level in after a
+     declaration (`tests/oracle/known-divergences.txt`).
+   - What the formatters do break a line before is theirs, a level in
+     from its statement: a declaration's later names, a value after
+     its `=`, a member chain's `.`, an arrow function's body, a
+     union's types after a `:` or an `=`. js-ts-mode lines some of
+     these up with the text before them, and typescript-ts-mode leaves
+     a value after `=` and a union's types where they are. A class or
+     a method lines up with the decorators on the lines before it,
+     which js-ts-mode leaves where it is.
+
+   A `<script>` in
    an `mhtml-ts-mode` buffer has the same table as a JavaScript file,
    and so the formatters' shape too, from the column its top-level
    lines are given (§15.1).

@@ -1,0 +1,16 @@
+# RET before a call's arguments leaves them at the left margin
+--- file a.js
+class A {
+    add(a, b) {
+        return a + b;
+    }
+}
+
+function f(a) {
+    const o = { k: [1, 2] };
+    g<point>(a);
+    return o.k[0];
+}
+--- mode js-ts-mode
+--- keys
+RET
