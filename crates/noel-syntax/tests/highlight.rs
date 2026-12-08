@@ -54,7 +54,13 @@ const FLOORS: &[(&str, f64)] = &[
     ("Inventory.java", 100.0),
     ("CMakeLists.txt", 100.0),
     ("tally.lua", 100.0),
-    ("Roster.cs", 100.0),
+    // csharp-ts-mode learns which field has a method's return type by
+    // asking whether a query that names its `type` field is valid, and
+    // the tree-sitter library the oracle links says it is, for a field
+    // a method never has. So the mode names the wrong field, and a
+    // return type that is a name or a generic name has no face in the
+    // dump; noel gives it the type's.
+    ("Roster.cs", 99.0),
     ("theme.css", 100.0),
     ("app.html", 100.0),
     ("go.work", 100.0),

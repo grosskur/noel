@@ -104,7 +104,7 @@ the config says how (§19).
 | Source | Use |
 |---|---|
 | `third_party/emacs/` | Emacs source snapshot, version 32.0.50 (development), commit `2f9a4fde` on master (`third_party/emacs-version.txt`). Read-only. Read it to understand behavior: `lisp/simple.el` (editing commands, kill ring, undo), `lisp/isearch.el`, `lisp/replace.el`, `lisp/window.el`, `lisp/minibuffer.el`, `lisp/files.el`, `lisp/progmodes/compile.el`, `lisp/bindings.el` (default keys), `lisp/faces.el` and `lisp/font-lock.el` (colors), `lisp/progmodes/*-ts-mode.el` (how Emacs's tree-sitter modes behave; never translated, see Licensing), `src/cmds.c`, `src/keyboard.c`, `src/xdisp.c`, `src/window.c`. |
-| `/opt/bin/emacs` | The oracle Emacs (§24.4): the snapshot's commit, built with tree-sitter by `just install-emacs` into `/opt/emacs-REV`. Every recording comes from it, and the recipes fail if it isn't the pinned commit. To move to a newer commit, change `third_party/emacs-version.txt`, run `just install-emacs` and re-record. |
+| `/opt/bin/emacs` | The oracle Emacs (§24.4): the snapshot's commit, built by `just install-emacs` into `/opt/emacs-REV-tsVERSION` and linked with the tree-sitter library noel links: the version in `Cargo.lock`, compiled from the crate's own copy of its source. It loads the grammars as noel compiles them, so the two parse with the same code and the same tables. Every recording comes from it, and the recipes fail if it isn't the pinned commit with that library. To move to a newer commit or a newer tree-sitter, change `third_party/emacs-version.txt` or the crate's version, run `just install-emacs` and re-record. |
 | Helix (`helix-editor/helix`) | Prior art for a Rust terminal editor built on ropey, tree-sitter and termina. Its `runtime/queries` are a source of highlight queries (MPL-2.0). |
 
 **Licensing.** noel is MIT-licensed (`LICENSE`), and no Emacs code is copied into it (D12).
@@ -1254,11 +1254,9 @@ Notes:
     sources with their tabs expanded) the same three ways gives
     c-ts-mode's output on each of 37,839 lines, in each of the four
     styles.
-  - In code that doesn't parse the two differ: the oracle's tree-sitter
-    is 0.22, which recovers from an error into another tree than
-    noel's, and noel goes by the brackets around a broken line (§15.5).
-    Macros that are no C++ leave such errors in a quarter of those
-    files.
+  - In code that doesn't parse the two differ: noel goes by the
+    brackets around a broken line (§15.5). Macros that are no C++
+    leave such errors in a quarter of those files.
   - Its lists are c-ts-mode's, a template's arguments, a string and a
     `#if` to its `#endif` among them; its defuns functions, methods
     too, namespaces, typedefs, the preprocessor's definitions, and a
@@ -1391,7 +1389,13 @@ Notes:
     4,276 files of AutoMapper, Dapper, Humanizer, MediatR,
     Newtonsoft.Json, Noda Time, Polly, Serilog and System.CommandLine
     that parse without errors, every one of 17,538,533 characters has
-    csharp-ts-mode's face.
+    csharp-ts-mode's face. That is the mode with tree-sitter 0.22. It
+    learns which field has a method's return type by asking whether a
+    query that names the `type` field is valid, and the library the
+    oracle links now (§4) says it is, for a field a method never has.
+    The mode then names the wrong field, and a return type that is a
+    name or a generic name (`Member Find()`, `Task<int> SaveAsync()`)
+    has no face; noel gives it the type's, as before.
   - Its indentation is the mode's rules in its order (§15.5), each a
     level in from the line its parent starts on, or in its column:
     what braces hold, arguments on lines of their own, what follows
@@ -2944,7 +2948,7 @@ differentially checks random Emacs patterns and texts against `/opt/bin/emacs`.
   | `just bench` | Benchmarks (§23) | phase 1 |
   | `just fuzz [SESSIONS] [SEED]` | Type random keys at the headless editor, from a new seed or the one given (§24.9) | phase 7 |
   | `just fetch-emacs` | Download the Emacs snapshot pinned in `third_party/emacs-version.txt` | now |
-  | `just install-emacs` | Build the pinned Emacs commit into `/opt/emacs-REV` and link `/opt/bin/emacs`, the oracle Emacs (§4) | now |
+  | `just install-emacs` | Build the pinned Emacs commit with noel's tree-sitter library into `/opt/emacs-REV-tsVERSION` and link `/opt/bin/emacs`, the oracle Emacs (§4) | now |
   | `just oracle` | Regenerate batch oracle expectations with the oracle Emacs (§24.4) | phase 0 |
   | `just oracle-tty` | Record terminal oracle screens with the oracle Emacs (§24.5) | phase 3 |
   | `just oracle-fuzz [CASES] [SEED]` | Type random keys at noel and at the oracle Emacs, and report where they differ (`NOEL_FUZZ_PROFILE=text\|modes\|minibuffer\|windows\|all`, §24.9) | phase 7 |

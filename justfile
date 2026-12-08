@@ -224,16 +224,32 @@ fetch-emacs dest="third_party/emacs":
     echo "Fetched Emacs $rev into $dest"
 
 # The Emacs the oracles record with: master at the commit pinned in
-# third_party/emacs-version.txt, installed by `just install-emacs`.
+# third_party/emacs-version.txt, linked with the tree-sitter library
+# noel links, installed by `just install-emacs`.
 oracle_emacs := "/opt/bin/emacs"
 
-# Build the pinned Emacs into /opt/emacs-REV, linked from /opt/bin/emacs (uses sudo).
+# Build the pinned Emacs into /opt/emacs-REV-tsVERSION with noel's tree-sitter, linked from /opt/bin/emacs (uses sudo).
 install-emacs:
     #!/usr/bin/env bash
     set -euo pipefail
     rev=$(tr -d '[:space:]' < third_party/emacs-version.txt)
-    prefix=/opt/emacs-${rev:0:12}
+    # The tree-sitter library is the one Cargo.lock names, built from
+    # the crate's own copy of its source and linked into Emacs, so that
+    # noel and the oracle parse with the same code.
+    meta=$(cargo metadata --locked --format-version 1)
+    ts=$(jq -r '.packages[] | select(.name == "tree-sitter") | .version' <<<"$meta")
+    ts_src=$(dirname "$(jq -r \
+        '.packages[] | select(.name == "tree-sitter") | .manifest_path' <<<"$meta")")
+    prefix=/opt/emacs-${rev:0:12}-ts$ts
     if [ ! -x "$prefix/bin/emacs" ]; then
+        lib=$PWD/target/tools/tree-sitter-$ts
+        rm -rf "$lib"
+        mkdir -p "$lib"
+        "${CC:-/opt/llvm-21/bin/clang}" -std=c11 -O2 -fPIC -w \
+            -D_POSIX_C_SOURCE=200112L -D_DEFAULT_SOURCE \
+            -I "$ts_src/src" -I "$ts_src/include" \
+            -c "$ts_src/src/lib.c" -o "$lib/lib.o"
+        ar rcs "$lib/libtree-sitter.a" "$lib/lib.o"
         src=$PWD/target/tools/emacs-src
         rm -rf "$src"
         mkdir -p "$src"
@@ -242,11 +258,15 @@ install-emacs:
         git -C "$src" checkout -q FETCH_HEAD
         cd "$src"
         ./autogen.sh
+        # Emacs keeps these arguments (`system-configuration-options`),
+        # and `_oracle-emacs` reads the library's version from them.
         ./configure --quiet --prefix="$prefix" --with-x=no --with-tree-sitter \
             --with-gnutls --with-xml2 --with-modules --without-native-compilation \
             --without-sound --without-dbus --without-gsettings --without-gconf \
             --without-selinux --without-libsystemd --without-gpm --without-lcms2 \
-            --without-sqlite3 --without-mailutils --without-pop
+            --without-sqlite3 --without-mailutils --without-pop \
+            TREE_SITTER_CFLAGS="-I$ts_src/include" \
+            TREE_SITTER_LIBS="$lib/libtree-sitter.a"
         make -j"$(nproc)"
         sudo make install
         cd - >/dev/null
@@ -256,20 +276,25 @@ install-emacs:
     sudo ln -sfn "$prefix/bin/emacs" {{ oracle_emacs }}
     just _oracle-emacs
 
-# Fail unless oracle_emacs is the pinned commit, built with tree-sitter.
+# Fail unless oracle_emacs is the pinned commit, built with the tree-sitter library noel links.
 _oracle-emacs:
     #!/usr/bin/env bash
     set -euo pipefail
-    want=$(tr -d '[:space:]' < third_party/emacs-version.txt)
+    rev=$(tr -d '[:space:]' < third_party/emacs-version.txt)
+    ts=$(awk '$0 == "name = \"tree-sitter\"" { getline; gsub(/"/, "", $3); print $3 }' Cargo.lock)
+    want="$rev t $ts"
     emacs={{ oracle_emacs }}
     if [ ! -x "$emacs" ]; then
-        echo "error: the oracles need Emacs $want at $emacs; run \`just install-emacs\`" >&2
+        echo "error: the oracles need Emacs $rev with tree-sitter $ts at $emacs; run \`just install-emacs\`" >&2
         exit 1
     fi
     got=$("$emacs" -Q --batch --eval \
-        '(princ (format "%s %s" emacs-repository-version (and (treesit-available-p) t)))')
-    if [ "$got" != "$want t" ]; then
-        echo "error: the oracles need Emacs $want with tree-sitter at $emacs, found: $got" >&2
+        '(princ (format "%s %s %s" emacs-repository-version (and (treesit-available-p) t)
+                        (and (string-match "/tree-sitter-\\([0-9.]+\\)/libtree-sitter\\.a"
+                                           system-configuration-options)
+                             (match-string 1 system-configuration-options))))')
+    if [ "$got" != "$want" ]; then
+        echo "error: the oracles need Emacs $rev with tree-sitter $ts at $emacs, found: $got" >&2
         echo "run \`just install-emacs\`" >&2
         exit 1
     fi
@@ -353,13 +378,13 @@ grammars mode="generate": _tree-sitter-cli
         exit 1
     fi
 
-# Build the grammars the oracle Emacs's tree-sitter modes need for the
-# imenu and highlight dumps, at the ABI it loads, into
-# target/tools/emacs-grammars.
-_emacs-grammars: _tree-sitter-cli
+# Build the grammars the oracle Emacs's tree-sitter modes need, from
+# the parsers noel compiles, into target/tools/emacs-grammars. The
+# oracle Emacs links noel's tree-sitter library, so it loads each one
+# at the ABI the grammar has.
+_emacs-grammars:
     #!/usr/bin/env bash
     set -euo pipefail
-    ts=$PWD/target/tools/bin/tree-sitter
     cc=${CC:-/opt/llvm-21/bin/clang}
     grammars=$PWD/target/tools/emacs-grammars
     mkdir -p "$grammars"
@@ -368,21 +393,13 @@ _emacs-grammars: _tree-sitter-cli
         dirname "$(jq -r --arg n "$1" \
             '.packages[] | select(.name == $n) | .manifest_path' <<<"$meta")"
     }
-    # A grammar's src directory as a library Emacs can load: regenerated
-    # from its grammar.json if it's newer than ABI 14.
+    # A grammar's src directory as a library Emacs can load.
     build() {
-        local name=$1 src=$2 tmp=""
-        if ! grep -q '#define LANGUAGE_VERSION 1[34]$' "$src/parser.c"; then
-            tmp=$(mktemp -d)
-            cp -r "$src" "$tmp/src"
-            (cd "$tmp" && "$ts" generate --abi 14 src/grammar.json >/dev/null)
-            src=$tmp/src
-        fi
+        local name=$1 src=$2
         local files=("$src/parser.c")
         if [ -f "$src/scanner.c" ]; then files+=("$src/scanner.c"); fi
         "$cc" -shared -fPIC -O1 -w -I "$src" "${files[@]}" \
             -o "$grammars/libtree-sitter-$name.so"
-        if [ -n "$tmp" ]; then rm -rf "$tmp"; fi
     }
     build typescript "$(crate_dir tree-sitter-typescript)/typescript/src"
     build tsx "$(crate_dir tree-sitter-typescript)/tsx/src"

@@ -2,8 +2,9 @@
 
 noel's behavior spec is "do what Emacs does" (design §3). The batch
 oracle (design §24.4) makes that testable: each case here is run once in
-the oracle Emacs, `/opt/bin/emacs`, built from the master commit pinned in
-`third_party/emacs-version.txt` by `just install-emacs`. It records what
+the oracle Emacs, `/opt/bin/emacs`, built by `just install-emacs` from the
+master commit pinned in `third_party/emacs-version.txt`, with the
+tree-sitter library noel links. It records what
 happened in `NAME.expected.json`, and noel's tests run the same case
 headless and compare. `cargo test` never
 needs Emacs; only recording does. Per AGENTS.md, every new command needs a

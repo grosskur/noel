@@ -18,8 +18,9 @@ noel is a terminal-only Emacs-like editor in Rust. Read these first:
   `just grammars` (see its `README.md`).
 * The oracle Emacs (`/opt/bin/emacs`) is the behavioral oracle: GNU
   Emacs master at the commit pinned in `third_party/emacs-version.txt`,
-  the same commit as the snapshot, built by `just install-emacs`. Where
-  the design is silent, noel does what the oracle Emacs does.
+  the same commit as the snapshot, built by `just install-emacs` with
+  the tree-sitter library noel links. Where the design is silent, noel
+  does what the oracle Emacs does.
 
 ## Oracle cases
 
