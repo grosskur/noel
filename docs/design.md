@@ -2151,12 +2151,20 @@ formatter-clean code, reindenting every line must change nothing.
   What filling does is the mode's: the modes that fill as C does (C,
   C++, C#, Java, Rust, JavaScript, TypeScript, Go) and YAML fill the
   comment that the node at point is, and nothing in code or in a
-  string; Python fills a comment or a string in triple quotes with
+  string, YAML only a comment on point's line
+  (`fill-comment-paragraph`), so none from a blank line before one;
+  Python fills a comment or a string in triple quotes with
   point in it; a mode with no filling of its own (sh, CMake, TOML,
   JSON, Lua) fills the comment on point's line, and otherwise the
   paragraph as text, code and all, apart from the lines that start
-  with comments. In Protobuf it is CC Mode's `c-fill-paragraph`, which
-  only fills comments and strings.
+  with comments. A line that starts with a comment starts a paragraph
+  to `fill-paragraph`, which adds `comment-start-skip` to
+  `paragraph-start`, in HTML too. So from a blank line before comment
+  lines the paragraph is the first of them, with the code after it if
+  code follows, and it is filled as text: its starter is a word like
+  the others and no fill prefix, since `fill-context-prefix` takes no
+  prefix that would start a paragraph. In Protobuf it is CC Mode's
+  `c-fill-paragraph`, which only fills comments and strings.
   - In Markdown `M-q` fills as markdown-ts-mode does
     (`markdown-ts--fill-paragraph`), what point is in by itself:
     - In a list item, the item's own first paragraph, its lines after

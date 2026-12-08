@@ -1,0 +1,9 @@
+# M-q on a blank line before a comment line and a line of code fills the two together as text
+--- file a.toml
+<point>
+#   Hello     world   and
+x   y
+
+--- mode toml-ts-mode
+--- keys
+M-q

@@ -1,0 +1,10 @@
+# M-q on a blank line before lines that are comments fills the first of them as text in mhtml-ts-mode too
+--- file a.html
+<div>
+<point>
+<!--   <p>Hello   world.</p> -->
+<!--   <img src="x.png" /> -->
+</div>
+--- mode mhtml-ts-mode
+--- keys
+M-q

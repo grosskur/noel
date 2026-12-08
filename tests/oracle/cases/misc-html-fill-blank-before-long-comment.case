@@ -1,0 +1,10 @@
+# M-q on a blank line before a comment of two lines fills the two as text, with the first one's indentation
+--- file a.html
+<div>
+<point>
+  <!--   Hello     world   and
+         more    text -->
+</div>
+--- mode html-ts-mode
+--- keys
+M-q

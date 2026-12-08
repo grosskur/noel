@@ -494,12 +494,14 @@ fn fill_region(ed: &mut Editor, start: usize, end: usize) -> CmdResult {
     }
     // From the last one, so that the others stay where they were found.
     for r in paragraphs.into_iter().rev() {
-        fill_text_range(ed, r.start, r.end)?;
+        fill_text_range(ed, r.start, r.end, &[])?;
     }
     Ok(())
 }
 
-fn fill_text_range(ed: &mut Editor, start: usize, end: usize) -> CmdResult {
+/// Fills `start..end` as one paragraph of text. `starters` are the
+/// comment starters that start a paragraph, as they do for `M-q`.
+fn fill_text_range(ed: &mut Editor, start: usize, end: usize, starters: &[&str]) -> CmdResult {
     let t = &ed.cur().text;
     let mut s = start;
     while s < end && matches!(t.char_at(s), Some('\n')) {
@@ -525,7 +527,16 @@ fn fill_text_range(ed: &mut Editor, start: usize, end: usize) -> CmdResult {
         Some(Lang::Html | Lang::Mhtml) => leading_blanks,
         _ => adaptive_prefix,
     };
-    let first = prefix(&lines[0].1).to_string();
+    let mut first = prefix(&lines[0].1).to_string();
+    // A prefix with a comment starter isn't one to fill with, where the
+    // starter starts a paragraph: of a paragraph of one line it is
+    // turned down as one that would start a paragraph with text after
+    // it (`fill-context-prefix`), and a line after the first has none.
+    // The starter is then a word of the text.
+    let blanks = leading_blanks(&first).len();
+    if starters.iter().any(|s| first[blanks..].starts_with(s)) {
+        first.truncate(blanks);
+    }
     let rest = context_prefix(&first, lines.get(1).map(|l| prefix(&l.1)), tw);
     let texts = lines
         .iter()
@@ -630,7 +641,9 @@ fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
         starters.iter().any(|s| t.starts_with_at(m, s))
     };
     if !starters.is_empty() {
-        let mut l = next_line(pt);
+        // From the paragraph's first line, which is after point's when
+        // point is on a line that separates paragraphs.
+        let mut l = next_line(pt.max(start));
         while l < end {
             if comment_line(l) {
                 end = l;
@@ -658,7 +671,7 @@ fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
             start = next_line(first);
         }
     }
-    fill_text_range(ed, start, end)
+    fill_text_range(ed, start, end, starters)
 }
 
 /// Leading spaces and tabs (`sgml-mode`'s `adaptive-fill-regexp`).
@@ -797,10 +810,20 @@ fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
         // In code, the modes with a filling function of their own fill
         // nothing: python-fill-paragraph, and the two above.
         None if lang == Lang::Python => return Some(None),
-        None if c_ts_common(lang) || lang == Lang::Yaml => match st.comment_leaf_at(pt) {
+        None if c_ts_common(lang) => match st.comment_leaf_at(pt) {
             Some(r) => (Context::Comment, r),
             None => return Some(None),
         },
+        // YAML's hands a comment to `fill-comment-paragraph`, which
+        // fills the one on point's line: none, from a blank line before
+        // a comment.
+        None if lang == Lang::Yaml => {
+            let on_line = st.comment_between(t.bol(pt), t.eol(pt));
+            match st.comment_leaf_at(pt).and(on_line) {
+                Some(r) => (Context::Comment, r),
+                None => return Some(None),
+            }
+        }
         // The others fill the comment on point's line, wherever point
         // is on it (`fill-comment-paragraph`).
         None => (Context::Comment, st.comment_between(t.bol(pt), t.eol(pt))?),
