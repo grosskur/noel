@@ -1,0 +1,11 @@
+# TAB on a field's second name, on a line of its own: Emacs leaves the line where it is, having no rule for it
+--- file main.go
+package main
+
+type Point struct {
+	X,
+<point>Y int
+}
+--- mode go-ts-mode
+--- keys
+TAB

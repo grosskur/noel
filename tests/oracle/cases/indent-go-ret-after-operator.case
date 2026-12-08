@@ -1,0 +1,10 @@
+# RET after an operator: Emacs leaves the operand on the new line where it is, having no rule for it
+--- file main.go
+package main
+
+func add(a, b int) int {
+	return a +<point> b
+}
+--- mode go-ts-mode
+--- keys
+RET

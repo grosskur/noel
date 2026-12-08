@@ -1,0 +1,12 @@
+# RET between the two names of a `range' leaves the second where it is: gofmt joins it to the line before, though it keeps a line break after any other comma, and go-ts-mode has no rule for it
+--- file main.go
+package main
+
+func f(m map[string]int) {
+	for k,<point> v := range m {
+		g(k, v)
+	}
+}
+--- mode go-ts-mode
+--- keys
+RET

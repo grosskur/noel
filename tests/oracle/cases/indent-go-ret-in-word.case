@@ -1,0 +1,10 @@
+# RET in the middle of `return' leaves code that doesn't parse: Emacs goes by the tree of the broken code, where no rule matches the new line, and leaves it at the left margin
+--- file main.go
+package main
+
+func add(a, b int) int {
+	re<point>turn a + b
+}
+--- mode go-ts-mode
+--- keys
+RET

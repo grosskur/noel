@@ -88,6 +88,68 @@ fn go_misindented_lines() {
 }
 
 #[test]
+fn go_lines_in_the_middle_of_a_statement() {
+    use Indentation::Keep;
+    // What gofmt joins to the line before, or can't read, has no shape
+    // of its own, and go-ts-mode has no rule for it: it stays where it
+    // is (design §15.5).
+    let keep = |src: &str| assert_eq!(indent(Lang::Go, src), Keep, "{src}");
+    let stmt = |s: &str| format!("func f() {{\n\t{s}\n}}\n");
+    keep("func\n@add(a, b int) int {\n}\n");
+    keep("func add\n@(a, b int) int {\n}\n");
+    keep("func (p *T)\n@Scale() {\n}\n");
+    keep("func Map\n@[T any](x T) {\n}\n");
+    keep("func add(a\n@int) {\n}\n");
+    keep("const limit =\n@10\n");
+    keep("var count int =\n@3\n");
+    keep("var s\n@Shape\n");
+    keep("var l List[\n@T]\n");
+    keep("var m map\n@[string]int\n");
+    keep("var m map[\n@string]int\n");
+    keep(&stmt("if\n@a > 0 {\n\t}"));
+    keep(&stmt("if a\n@> 0 {\n\t}"));
+    keep(&stmt("for\n@i := 0; i < n; i++ {\n\t}"));
+    keep(&stmt("for i := 0;\n@i < n; i++ {\n\t}"));
+    keep(&stmt("for i := 0\n@; i < n; i++ {\n\t}"));
+    keep(&stmt("for k, v :=\n@range m {\n\t}"));
+    keep(&stmt("for k,\n@v := range m {\n\t}"));
+    keep(&stmt("for k, v := range\n@m {\n\t}"));
+    keep(&stmt("p := &Point{X:\n@1}"));
+    keep(&stmt("q[\n@0]++"));
+    keep(&stmt("z := q[1:\n@2]"));
+    keep(&stmt("defer\n@g()"));
+    keep(&stmt("go\n@g()"));
+    keep(&stmt("ok := !\n@done"));
+    keep(&stmt("p := &\n@Point{}"));
+    keep(&stmt("x, y\n@= 1, 2"));
+    // What gofmt keeps on a line of its own is a level in from the line
+    // its statement or its list starts on.
+    let go = |src: &str, want: usize| col(Lang::Go, src, want);
+    go(&stmt("x := a +\n@b"), 16);
+    go(&stmt("x := a + // why\n@b"), 16);
+    go(&stmt("x := a +\n@// why\n\t\tb"), 16);
+    go(&stmt("x =\n@1"), 16);
+    go(&stmt("x :=\n@1"), 16);
+    go(&stmt("x, y = 1,\n@2"), 16);
+    go(&stmt("return a,\n@b"), 16);
+    go(&stmt("x := T(\n@y)"), 16);
+    go(&stmt("select {\n\tcase v :=\n@<-ch:\n\t}"), 16);
+    go("func add(a,\n@b int) {\n}\n", 8);
+    go("var g Pair[\n@int,\n\tstring,\n]\n", 8);
+    go("var g Pair[\n\tint,\n@string,\n]\n", 8);
+    go("type N interface {\n\tint |\n@string\n}\n", 16);
+    go("var t pkg.\n@Type\n", 8);
+    // The names after the first of a field or a spec line up with it
+    // in a group, and are a level in after `var` or `const`.
+    go("type T struct {\n\tX,\n@Y int\n}\n", 8);
+    go("var (\n\tx,\n@y = 1, 2\n)\n", 8);
+    go("const (\n\tx,\n@y = 1, 2\n)\n", 8);
+    go("var p,\n@q = 1, 2\n", 8);
+    go("const p,\n@q = 1, 2\n", 8);
+    go(&stmt("var s,\n@t int"), 16);
+}
+
+#[test]
 fn go_comments_in_switch() {
     let src = "func f() {\n\tswitch x {\n\tcase 1:\n\t\ta()\n@%s// c\n\tcase 2:\n\t}\n}\n";
     // Either column is gofmt-clean before a case; anything else goes with

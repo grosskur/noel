@@ -2,11 +2,18 @@
 //! level in from the line its statement starts on; anything else that
 //! spans lines (arguments, composite literals, parameters, operands) is
 //! one level in from the line where it starts.
+//!
+//! gofmt keeps a line break only in some places, and joins the lines
+//! around any other. A line it would not start has no shape of gofmt's,
+//! so go-ts-mode's stands (design §15.5): a level in where the mode has
+//! a rule for the line's parent, and where it has none, wherever the line
+//! is.
 
-use super::Cx;
 use super::rules::{
-    Anchor::*, Comments, Matcher::*, Offset::*, Site, Table, and, node_is, parent_is, rule,
+    Anchor::*, Comments, Matcher::*, Offset::*, Site, Table, and, field_is, node_is, parent_is,
+    rule,
 };
+use super::{Cx, children};
 
 const CLOSE: &[&str] = &[")", "]", "}"];
 const CASES: &[&str] = &[
@@ -19,6 +26,27 @@ const SWITCHES: &[&str] = &[
     "expression_switch_statement",
     "type_switch_statement",
     "select_statement",
+];
+
+/// The parents go-ts-mode has a rule for, but for the blocks, cases,
+/// switches and labels above: whatever starts a line in one is a level
+/// in. The mode's patterns are regexps, so its `parameter_list` is for
+/// type parameters too, and its `var_declaration` for `:=`.
+const MODE: &[&str] = &[
+    "argument_list",
+    "const_declaration",
+    "field_declaration_list",
+    "import_spec_list",
+    "interface_type",
+    "literal_value",
+    "parameter_list",
+    "selector_expression",
+    "short_var_declaration",
+    "type_declaration",
+    "type_parameter_list",
+    "type_spec",
+    "var_declaration",
+    "var_spec_list",
 ];
 
 pub(crate) static TABLE: Table = Table {
@@ -71,10 +99,117 @@ pub(crate) static TABLE: Table = Table {
         ),
         rule(parent_is(SWITCHES), ParentBol, Lvl(0)),
         rule(parent_is(&["labeled_statement"]), ParentBol, Lvl(1)),
-        // Everything else continues its parent.
-        rule(Always, ParentBol, Lvl(1)),
+        rule(parent_is(MODE), ParentBol, Lvl(1)),
+        // The line breaks gofmt keeps where the mode has no rule: after
+        // an operator or a `=`,
+        rule(
+            and(&[
+                parent_is(&[
+                    "binary_expression",
+                    "assignment_statement",
+                    "receive_statement",
+                ]),
+                field_is(&["right"]),
+            ]),
+            ParentBol,
+            Lvl(1),
+        ),
+        // after the `|` of a constraint and the `.` of a package's type,
+        rule(
+            and(&[
+                parent_is(&["type_elem", "type_constraint", "qualified_type"]),
+                Pred(after_separator),
+            ]),
+            ParentBol,
+            Lvl(1),
+        ),
+        // after the `(` of a conversion, and after the `[` of a type's
+        // arguments or a comma between them, where there are two or
+        // more,
+        rule(
+            and(&[
+                parent_is(&["type_conversion_expression"]),
+                Pred(after_separator),
+            ]),
+            ParentBol,
+            Lvl(1),
+        ),
+        rule(
+            and(&[
+                parent_is(&["type_arguments"]),
+                Pred(after_separator),
+                Pred(several),
+            ]),
+            ParentBol,
+            Lvl(1),
+        ),
+        // and after a comma between expressions or between the names
+        // of a parameter, but not between the two names of a `range`,
+        // whose lines gofmt joins.
+        rule(
+            and(&[
+                parent_is(&["expression_list", "parameter_declaration"]),
+                Pred(after_separator),
+                Pred(outside_range),
+            ]),
+            ParentBol,
+            Lvl(1),
+        ),
+        // The names after the first of a field, a `var` or a `const`.
+        rule(
+            and(&[
+                parent_is(&["field_declaration", "var_spec", "const_spec"]),
+                Pred(after_separator),
+            ]),
+            Fn(later_name),
+            Lvl(0),
+        ),
+        // A comment has a line wherever it is, and a blank line
+        // continues what it is in.
+        rule(node_is(&["comment"]), ParentBol, Lvl(1)),
+        rule(NoNode, ParentBol, Lvl(1)),
     ],
 };
+
+/// Whether the line's node, which is no punctuation itself, comes after
+/// a comma or the token that opens or divides its parent, with nothing
+/// but comments between.
+fn after_separator(s: &Site, _: &Cx) -> bool {
+    let Some(node) = s.node else {
+        return false;
+    };
+    if !node.is_named() {
+        return false;
+    }
+    let mut prev = node.prev_sibling();
+    while let Some(p) = prev
+        && p.is_extra()
+    {
+        prev = p.prev_sibling();
+    }
+    prev.is_some_and(|p| matches!(p.kind(), "," | "|" | "." | "(" | "["))
+}
+
+/// Whether the parent's list has a comma: two things in it, or more.
+fn several(s: &Site, _: &Cx) -> bool {
+    children(s.parent).any(|c| c.kind() == ",")
+}
+
+fn outside_range(s: &Site, _: &Cx) -> bool {
+    s.grandparent().is_none_or(|g| g.kind() != "range_clause")
+}
+
+/// A name after the first that a field or a spec declares: lined up with
+/// the first where that starts its line, as in a struct or a `var (`
+/// group, and a level in from a `var` or a `const` on the first's line.
+fn later_name(s: &Site, cx: &Cx) -> Option<usize> {
+    let spec = s.parent;
+    Some(if cx.standalone(spec) {
+        cx.column(spec.start_byte())
+    } else {
+        cx.bol_column(spec.start_byte()) + cx.opts.offset
+    })
+}
 
 /// The indentation of the line where a block's statement starts: the
 /// block's own line for a block statement, or the line of the `if`, `for`

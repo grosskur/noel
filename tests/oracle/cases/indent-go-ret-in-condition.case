@@ -1,0 +1,13 @@
+# RET after `if' leaves the condition on the new line where it is, and RET before the condition's operator leaves that: gofmt joins the first to the `if' and can't read a line that starts with an operator, and go-ts-mode has no rule for either
+--- file main.go
+package main
+
+func add(a, b int) int {
+	if<point> a > 0 {
+		return a
+	}
+	return b
+}
+--- mode go-ts-mode
+--- keys
+RET M-f RET

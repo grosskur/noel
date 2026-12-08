@@ -1,0 +1,19 @@
+{
+  "buffer": "main.go",
+  "text": "package main\n\ntype Point struct {\n\tX,\nY int\n}\n",
+  "point": 39,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "main.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "main.go": "package main\n\ntype Point struct {\n\tX,\nY int\n}\n"
+  },
+  "minibuffer": null
+}

@@ -230,7 +230,7 @@ pub fn indent_line_in_region(
     match lang.info().indent {
         IndentStrategy::None => Indentation::Relative,
         IndentStrategy::Rules => match lang {
-            Lang::Go => rules::indent(&cx, &go::TABLE),
+            Lang::Go => rules::indent_or_keep(&cx, &go::TABLE),
             Lang::Rust => rules::indent(&cx, &rust::TABLE),
             Lang::JavaScript | Lang::TypeScript | Lang::Tsx => js::indent(&cx),
             Lang::Json => json::indent(&cx),

@@ -1,0 +1,19 @@
+{
+  "buffer": "main.go",
+  "text": "package main\n\nfunc set(p *int, a int) {\n\t*p =\n a\n}\n",
+  "point": 47,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "main.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "main.go": "package main\n\nfunc set(p *int, a int) {\n\t*p = a\n}\n"
+  },
+  "minibuffer": null
+}

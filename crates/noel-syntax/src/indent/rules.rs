@@ -387,6 +387,23 @@ pub(crate) fn indent(cx: &Cx, table: &Table) -> Indentation {
     }
 }
 
+/// [`indent`] for a table that has every line its language's formatter
+/// starts: with no rule the line stays as it is, and so does point, as
+/// in the Emacs modes.
+pub(crate) fn indent_or_keep(cx: &Cx, table: &Table) -> Indentation {
+    if let Some(i) = keep(cx, table) {
+        return i;
+    }
+    if let Some(col) = generic::recover(cx, table.align_in_parens) {
+        return Indentation::Column(col);
+    }
+    let site = Site::new(cx, table.transparent);
+    match column(cx, table, &site) {
+        Some(col) => Indentation::Column(col),
+        None => Indentation::Keep,
+    }
+}
+
 /// The column the first matching rule gives.
 pub(crate) fn column(cx: &Cx, table: &Table, site: &Site) -> Option<usize> {
     table.rules.iter().find_map(|r| {

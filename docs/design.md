@@ -1941,6 +1941,38 @@ Indentation strategies, per language:
      of the line the file's first token is on, so that line stays
      wherever it is and the others line up with it.
 
+   Go's table comes at the same rule from the other side. It has a
+   rule for every line gofmt starts and for every line go-ts-mode has
+   a rule for, and a line with neither stays where it is, as in the
+   mode:
+   - gofmt keeps a line break only in some places, and joins the
+     lines around any other. It keeps one after an operator, after
+     the `=` or `:=` of an assignment, after a comma between
+     expressions, parameters or the names of a declaration, after the
+     `.` of a package's type, and after the bracket that opens a list.
+     The line after is a level in from the line its statement or its
+     list starts on, but for the later names of a field, or of a spec
+     in a `var (` or `const (` group, which line up with the first.
+     go-ts-mode has rules for the lists and for `:=`, and leaves the
+     other lines where they are (`known-divergences.txt`).
+   - These gofmt joins to the line before, or can't read, and
+     go-ts-mode has no rule for them, so they stay where they are: a
+     function's name, its type parameters' `[` and its parameters'
+     `(`; a parameter's or a variable's type; what follows `if`,
+     `for`, `go`, `defer` or a unary operator; an operator, a `=` or
+     a `;` that starts a line; the second name of a `range` and the
+     `range` itself; the value of a `const` or a `var` after its `=`;
+     a single type argument, an index, and a map's key type.
+
+   go-ts-mode's rules name a parent by a regexp, so its
+   `var_declaration` is for `:=` too, and its `parameter_list` for
+   type parameters; the table names each kind. What gofmt starts a
+   line with was counted, not recalled. The table's last rule used to
+   be for anything at all, a level in; reindenting 470,094 lines of
+   Go 1.26's standard library changes no line now that it didn't
+   change then, and leaves right 16 lines of later names that rule
+   had a level too far in.
+
    A `<script>` in
    an `mhtml-ts-mode` buffer has the same table as a JavaScript file,
    and so the formatters' shape too, from the column its top-level

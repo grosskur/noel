@@ -1,0 +1,10 @@
+# RET after a comma between two expressions: Emacs leaves the second on the new line where it is, having no rule for it
+--- file main.go
+package main
+
+func two(a, b int) (int, int) {
+	return a,<point> b
+}
+--- mode go-ts-mode
+--- keys
+RET

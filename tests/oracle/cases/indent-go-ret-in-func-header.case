@@ -1,0 +1,10 @@
+# RET after `func' leaves the name on the new line with the space that was before it, and RET after the name leaves the parameters at the left margin: gofmt joins either line to the one before, and go-ts-mode has no rule for one
+--- file main.go
+package main
+
+func<point> add(a, b int) int {
+	return a + b
+}
+--- mode go-ts-mode
+--- keys
+RET M-f RET

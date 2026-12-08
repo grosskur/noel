@@ -1,0 +1,19 @@
+{
+  "buffer": "main.go",
+  "text": "package main\n\nfunc f(m map[string]int) {\n\tfor k,\n v := range m {\n\t\tg(k, v)\n\t}\n}\n",
+  "point": 50,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "main.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "main.go": "package main\n\nfunc f(m map[string]int) {\n\tfor k, v := range m {\n\t\tg(k, v)\n\t}\n}\n"
+  },
+  "minibuffer": null
+}

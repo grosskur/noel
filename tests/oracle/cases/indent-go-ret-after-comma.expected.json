@@ -1,0 +1,19 @@
+{
+  "buffer": "main.go",
+  "text": "package main\n\nfunc two(a, b int) (int, int) {\n\treturn a,\n b\n}\n",
+  "point": 58,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "main.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "main.go": "package main\n\nfunc two(a, b int) (int, int) {\n\treturn a, b\n}\n"
+  },
+  "minibuffer": null
+}

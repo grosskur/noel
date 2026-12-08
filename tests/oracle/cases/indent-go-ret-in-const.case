@@ -1,0 +1,8 @@
+# RET after the `=' of a constant leaves its value on the new line where it is: gofmt joins it to the line before, and go-ts-mode has no rule for it
+--- file main.go
+package main
+
+const limit =<point> 10
+--- mode go-ts-mode
+--- keys
+RET

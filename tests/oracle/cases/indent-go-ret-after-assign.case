@@ -1,0 +1,10 @@
+# RET after the `=' of an assignment: Emacs leaves the value on the new line where it is, having no rule for it
+--- file main.go
+package main
+
+func set(p *int, a int) {
+	*p =<point> a
+}
+--- mode go-ts-mode
+--- keys
+RET
