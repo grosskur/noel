@@ -702,24 +702,30 @@ Objects are (:object (KEY . VALUE)...), arrays are vectors, and :null,
         (princ "\nNOEL_HARNESS_OK\n" #'external-debugging-output))
       (kill-emacs 0))))
 
-(defvar-local harness--ranges-set nil
-  "Non-nil once the buffer's embedded parsers have their first ranges.")
+(defvar-local harness--ranges-tick nil
+  "The buffer's `buffer-chars-modified-tick' when its embedded parsers
+last had their ranges brought up to date, or nil before the first time.")
 
 (defun harness--pre-redisplay ()
   "Bring the embedded parsers' ranges up to date, as redisplay does.
 A multi-language mode (mhtml-ts-mode) gives its JavaScript and CSS
-parsers their ranges when the window is first fontified, and updates
-them before each redisplay after a change (`treesit--pre-redisplay').
+parsers their ranges when the window is first fontified.  After a
+change, `treesit--pre-redisplay' updates them where the primary
+parser's tree changed, which a change inside a script's text needn't
+be, and then the changed text is fontified again, which updates them
+there (`treesit-font-lock-fontify-region'), as it does for the text
+after the change once Emacs has been idle for `jit-lock-context-time'.
 A batch Emacs never redisplays, so this runs where it would have: when
 a case's file has been visited, and after each command."
   (with-demoted-errors "redisplay--pre-redisplay-functions: %S"
     (dolist (window (window-list nil t))
       (with-current-buffer (window-buffer window)
         (when (bound-and-true-p treesit-range-settings)
-          (if harness--ranges-set
-              (treesit--pre-redisplay)
+          (when harness--ranges-tick
+            (treesit--pre-redisplay))
+          (unless (eq harness--ranges-tick (buffer-chars-modified-tick))
             (treesit-update-ranges)
-            (setq harness--ranges-set t)))))))
+            (setq harness--ranges-tick (buffer-chars-modified-tick))))))))
 
 (defun harness--post-command ()
   (condition-case err

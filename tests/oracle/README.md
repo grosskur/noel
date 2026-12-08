@@ -226,6 +226,11 @@ real `emacs -nw` in a pseudo-terminal and comparing.
   lands before a tab or wide character that covers the goal column, and
   `C-p` on the first line stays put. `pos-visible-in-window-p` is
   computed from line counts, since there is no redisplay.
+- Embedded parsers: in a multi-language mode (`mhtml-ts-mode`) the
+  JavaScript and CSS parsers get their ranges from redisplay, when it
+  fontifies the text a command changed. The harness brings them up to
+  date after each command that changed the text, so that the next one
+  sees the trees an interactive Emacs would have.
 
 If the keys run out while Emacs is waiting for input outside the command
 loop (an unfinished key sequence, or a prompt read with `read-event` such
