@@ -903,6 +903,95 @@ const KOTLIN: Things = Things {
     }),
 };
 
+/// Whether `n` is a Swift generic angle-bracket list (`<...>`).
+fn swift_angle_list(n: Node) -> bool {
+    if !kind_in(n, &["type_parameters", "type_arguments"]) || n.child_count() < 2 {
+        return false;
+    }
+    matches!(
+        (
+            n.child(0).map(|c| c.kind()),
+            n.child(n.child_count() - 1).map(|c| c.kind())
+        ),
+        (Some("<"), Some(">"))
+    )
+}
+
+/// Swift has no mode in Emacs to follow: its lists are what brackets
+/// and generic angle brackets enclose, defuns are functions,
+/// initializers, subscripts, types, extensions, protocols and macros,
+/// sentences are declarations and statements, and comments and strings
+/// are text.
+const SWIFT: Things = Things {
+    list: |n| bracketed(n) || swift_angle_list(n),
+    sexp_default: never,
+    sexp_lists: true,
+    defun_semicolon: false,
+    defuns_only: false,
+    sexp: None,
+    defun: |n| {
+        kind_in(
+            n,
+            &[
+                "function_declaration",
+                "protocol_function_declaration",
+                "init_declaration",
+                "deinit_declaration",
+                "subscript_declaration",
+                "class_declaration",
+                "protocol_declaration",
+                "macro_declaration",
+            ],
+        )
+    },
+    sentence: Some(|n| {
+        kind_in(
+            n,
+            &[
+                "import_declaration",
+                "class_declaration",
+                "protocol_declaration",
+                "function_declaration",
+                "protocol_function_declaration",
+                "init_declaration",
+                "deinit_declaration",
+                "subscript_declaration",
+                "property_declaration",
+                "protocol_property_declaration",
+                "typealias_declaration",
+                "associatedtype_declaration",
+                "macro_declaration",
+                "operator_declaration",
+                "precedence_group_declaration",
+                "enum_entry",
+                "if_statement",
+                "guard_statement",
+                "switch_statement",
+                "for_statement",
+                "while_statement",
+                "repeat_while_statement",
+                "do_statement",
+                "control_transfer_statement",
+                "discard_statement",
+                "assignment",
+                "directive",
+            ],
+        )
+    }),
+    text: Some(|n| {
+        kind_in(
+            n,
+            &[
+                "comment",
+                "multiline_comment",
+                "line_string_literal",
+                "multi_line_string_literal",
+                "raw_string_literal",
+            ],
+        )
+    }),
+};
+
 impl Things {
     /// What `C-M-n`, `C-M-u` and `C-M-d` move by: sexps, in a mode that
     /// moves `C-M-f` over them, else lists; and its name in errors.
@@ -937,6 +1026,7 @@ pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
         Lang::Css => Some(&CSS),
         Lang::Html | Lang::Mhtml => Some(&HTML),
         Lang::Kotlin => Some(&KOTLIN),
+        Lang::Swift => Some(&SWIFT),
         _ => None,
     }
 }

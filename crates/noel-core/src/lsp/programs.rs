@@ -145,6 +145,11 @@ pub static ROWS: &[Row] = &[
         programs: &[&["zls"]],
     },
     Row {
+        langs: &[(Swift, None)],
+        modes: &["swift-mode", "swift-ts-mode"],
+        programs: &[&["sourcekit-lsp"]],
+    },
+    Row {
         langs: &[(Css, None)],
         modes: &["css-mode", "css-ts-mode"],
         programs: &[
@@ -241,6 +246,8 @@ mod tests {
         assert_eq!(language_id(Zig, "zig-ts-mode"), "zig");
         assert_eq!(language_id(Kotlin, "kotlin-ts-mode"), "kotlin");
         assert!(!ROWS[row_for(Kotlin).unwrap()].alternatives());
+        assert_eq!(language_id(Swift, "swift-ts-mode"), "swift");
+        assert!(!ROWS[row_for(Swift).unwrap()].alternatives());
         assert_eq!(language_id(Cmake, "cmake-ts-mode"), "cmake");
         assert_eq!(language_id(Lua, "lua-ts-mode"), "lua");
         assert_eq!(language_id(CSharp, "csharp-ts-mode"), "csharp");

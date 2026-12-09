@@ -158,6 +158,7 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
             | Json
             | Hcl
             | Terraform
+            | Swift
     ) {
         for s in ["//", "/*"] {
             if !starters.iter().any(|x| x == s) {
@@ -172,7 +173,9 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
     }
     let quotes = match lang {
         Go | JavaScript | TypeScript | Tsx => "\"'`",
-        Rust | C | Proto | Json | Hcl | Terraform | Toml | Make | Query | Cmake | Html => "\"",
+        Rust | C | Proto | Json | Hcl | Terraform | Toml | Make | Query | Cmake | Html | Swift => {
+            "\""
+        }
         _ => "\"'",
     };
     Some(Syntax {
@@ -1113,7 +1116,8 @@ pub fn default_indent_new_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
             | Lang::Go
             | Lang::TypeScript
             | Lang::Tsx
-            | Lang::JavaScript,
+            | Lang::JavaScript
+            | Lang::Swift,
         ) => true,
         Some(Lang::Mhtml) => ed.cur().script_comment_breaks,
         _ => false,

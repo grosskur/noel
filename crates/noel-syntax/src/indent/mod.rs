@@ -22,7 +22,9 @@
 //!   open around a line of a block still being typed;
 //! - csharp-ts-mode's rules for C# (`csharp`), and the lines none of
 //!   them reaches left alone;
-//! - official Kotlin coding conventions for Kotlin (`kotlin`).
+//! - official Kotlin coding conventions for Kotlin (`kotlin`);
+//! - 4-space Swift rules (`swift`), with switch-aligned `case`/`default`
+//!   and unindented `#if` bodies.
 
 mod c_common;
 mod cmake;
@@ -44,6 +46,7 @@ mod mhtml;
 mod query;
 mod rules;
 mod rust;
+mod swift;
 mod zig;
 
 use noel_text::Text;
@@ -246,6 +249,7 @@ pub fn indent_line_in_region(
             Lang::Html => html::indent(&cx),
             Lang::Mhtml => mhtml::indent(tree, &cx, mhtml),
             Lang::Query => query::indent(&cx),
+            Lang::Swift => swift::indent(&cx),
             Lang::Zig => zig::indent(&cx),
             Lang::Kotlin => rules::indent(&cx, &kotlin::TABLE),
             _ => generic::indent(&cx, generic::nesting_for(lang)),

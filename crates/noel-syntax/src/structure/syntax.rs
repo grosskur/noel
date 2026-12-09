@@ -549,6 +549,45 @@ impl<'a> Structure<'a> {
             };
             return lo..hi.max(lo);
         }
+        // Swift raw strings (`#"..."#`, `#"""..."""#`) and regex literals
+        // (`/.../`, `#/.../#`) may carry any number of `#` delimiters.
+        if self.lang == Some(Lang::Swift)
+            && matches!(n.kind(), "raw_string_literal" | "regex_literal")
+        {
+            let delim = if n.kind() == "regex_literal" {
+                '/'
+            } else {
+                '"'
+            };
+            let hashes = text
+                .chars_from(start)
+                .take_while(|&(p, c)| p < end && c == '#')
+                .count();
+            let mut lo = (start + hashes).min(end);
+            let trailing = text
+                .chars_before(end)
+                .take_while(|&(p, c)| p >= lo && c == '#')
+                .take(hashes)
+                .count();
+            let mut hi = end - trailing;
+            let open_q = if delim == '"' && hi - lo >= 3 && text.starts_with_at(lo, "\"\"\"") {
+                3
+            } else if lo < hi && text.char_at(lo) == Some(delim) {
+                1
+            } else {
+                0
+            };
+            lo += open_q;
+            let close_q = if open_q == 3 && hi - lo >= 3 && self.ends_with(hi, "\"\"\"") {
+                3
+            } else if open_q == 1 && hi > lo && text.char_before(hi) == Some(delim) {
+                1
+            } else {
+                0
+            };
+            hi -= close_q;
+            return lo..hi;
+        }
         let delimiter =
             |c: Node| !c.is_named() || c.kind().ends_with("_start") || c.kind().ends_with("_end");
         let first = n
@@ -899,6 +938,10 @@ impl<'s, 't> Units<'s, 't> {
                             top.node.kind(),
                             "type_arguments" | "type_parameters" | "super_expression"
                         )
+                }
+                Some(Lang::Swift) => {
+                    (text == "<" || text == ">")
+                        && matches!(top.node.kind(), "type_arguments" | "type_parameters")
                 }
                 Some(Lang::Html | Lang::Mhtml) => true,
                 _ => false,

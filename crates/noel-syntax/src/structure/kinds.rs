@@ -42,10 +42,20 @@ const STRINGS: &[&str] = &[
     // CSS and HTML.
     "string_value",
     "quoted_attribute_value",
+    // Swift.
+    "line_string_literal",
+    "multi_line_string_literal",
+    "regex_literal",
 ];
 
 /// Named node kinds that are comments.
-const COMMENTS: &[&str] = &["comment", "line_comment", "block_comment", "html_comment"];
+const COMMENTS: &[&str] = &[
+    "comment",
+    "line_comment",
+    "block_comment",
+    "multiline_comment",
+    "html_comment",
+];
 
 /// Named node kinds that are code when inside a string: `${x}` in a
 /// JavaScript template, `{x}` in a Python f-string, `$(cmd)` in a shell
@@ -54,6 +64,7 @@ const INTERPOLATIONS: &[&str] = &[
     "template_substitution",
     "template_type",
     "interpolation",
+    "interpolated_expression",
     "template_interpolation",
     "command_substitution",
     "process_substitution",

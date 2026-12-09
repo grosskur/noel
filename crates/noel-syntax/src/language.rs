@@ -40,6 +40,7 @@ pub enum Lang {
     Html,
     Mhtml,
     Kotlin,
+    Swift,
 }
 
 /// How lines are indented (design §15.5).
@@ -888,6 +889,36 @@ pub static LANGUAGES: &[Language] = &[
             "type_alias",
         ],
     },
+    // Swift. Emacs has no mode for it, so the mode is noel's own,
+    // with 4-space indentation (Xcode / Swift.org style).
+    Language {
+        lang: Lang::Swift,
+        name: "swift",
+        mode_name: "Swift",
+        files: &["*.swift", "*.swiftinterface"],
+        interpreters: &["swift"],
+        cookies: &["swift", "swift-ts"],
+        grammar: grammar!(tree_sitter_swift),
+        comment_start: Some("// "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        indent_offset: 4,
+        tabs: Some(false),
+        electric: "\n{}():;,#",
+        // Attributes (`@MainActor`), directives/macros (`#Preview`, `#if`),
+        // shorthand closure args & projected values (`$0`, `$state`), and `_`.
+        symbol_chars: "@#$_",
+        defuns: &[
+            "function_declaration",
+            "protocol_function_declaration",
+            "init_declaration",
+            "deinit_declaration",
+            "subscript_declaration",
+            "class_declaration",
+            "protocol_declaration",
+            "macro_declaration",
+        ],
+    },
 ];
 
 impl Lang {
@@ -1613,6 +1644,13 @@ mod tests {
         assert_eq!(d("run", "#!/usr/bin/env kscript"), Some(Lang::Kotlin));
         assert_eq!(d("notes", "// -*- mode: kotlin -*-"), Some(Lang::Kotlin));
         assert_eq!(d("notes", "// -*- kotlin-ts -*-"), Some(Lang::Kotlin));
+        // Swift: `*.swift`, `*.swiftinterface`, shebang, and cookies.
+        assert_eq!(d("Package.swift", ""), Some(Lang::Swift));
+        assert_eq!(d("Sources/App/Main.swift", ""), Some(Lang::Swift));
+        assert_eq!(d("Core.swiftinterface", ""), Some(Lang::Swift));
+        assert_eq!(d("script", "#!/usr/bin/env swift\n"), Some(Lang::Swift));
+        assert_eq!(d("notes", "// -*- mode: swift -*-"), Some(Lang::Swift));
+        assert_eq!(d("notes", "// -*- mode: swift-ts -*-"), Some(Lang::Swift));
         // Web modes: CSS, HTML (via cookie), and MHTML (HTML files,
         // language-suffixed HTML files, and HTML magic headers).
         assert_eq!(d("theme.css", ""), Some(Lang::Css));

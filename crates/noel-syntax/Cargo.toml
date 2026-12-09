@@ -39,6 +39,7 @@ tree-sitter-python.workspace = true
 tree-sitter-rust.workspace = true
 tree-sitter-sql.workspace = true
 tree-sitter-starlark.workspace = true
+tree-sitter-swift.workspace = true
 tree-sitter-textproto.workspace = true
 tree-sitter-toml-ng.workspace = true
 tree-sitter-tsquery.workspace = true

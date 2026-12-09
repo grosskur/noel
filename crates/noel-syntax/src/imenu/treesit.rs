@@ -651,6 +651,101 @@ fn kotlin_function_name(s: &Structure, node: Node) -> Option<String> {
     }
 }
 
+/// Swift, which no Emacs mode indexes: classes, structs, enums, actors,
+/// extensions, protocols, functions (including initializers,
+/// deinitializers, subscripts and macros) and typealiases, nested as
+/// the declarations are.
+pub const SWIFT: &[Setting] = &[
+    Setting {
+        title: Some("Class"),
+        types: &["class_declaration"],
+        keep: |n| swift_decl_kind(n, "class"),
+        name: name_field,
+    },
+    Setting {
+        title: Some("Struct"),
+        types: &["class_declaration"],
+        keep: |n| swift_decl_kind(n, "struct"),
+        name: name_field,
+    },
+    Setting {
+        title: Some("Enum"),
+        types: &["class_declaration"],
+        keep: |n| swift_decl_kind(n, "enum"),
+        name: name_field,
+    },
+    Setting {
+        title: Some("Actor"),
+        types: &["class_declaration"],
+        keep: |n| swift_decl_kind(n, "actor"),
+        name: name_field,
+    },
+    Setting {
+        title: Some("Extension"),
+        types: &["class_declaration"],
+        keep: |n| swift_decl_kind(n, "extension"),
+        name: name_field,
+    },
+    Setting {
+        title: Some("Protocol"),
+        types: &["protocol_declaration"],
+        keep: always,
+        name: name_field,
+    },
+    Setting {
+        title: Some("Func"),
+        types: &[
+            "function_declaration",
+            "protocol_function_declaration",
+            "init_declaration",
+            "deinit_declaration",
+            "subscript_declaration",
+            "macro_declaration",
+        ],
+        keep: always,
+        name: swift_func_name,
+    },
+    Setting {
+        title: Some("Typealias"),
+        types: &["typealias_declaration"],
+        keep: always,
+        name: name_field,
+    },
+];
+
+/// Whether a Swift `class_declaration` has `declaration_kind` equal to `kind`.
+fn swift_decl_kind(node: Node, kind: &str) -> bool {
+    node.child_by_field_name("declaration_kind")
+        .is_some_and(|k| k.kind() == kind)
+}
+
+/// The display name of a Swift callable declaration: `func`/`macro` by
+/// identifier, `init`/`init?`/`init!` with failable suffix, `deinit`,
+/// or `subscript`.
+fn swift_func_name(s: &Structure, node: Node) -> Option<String> {
+    match node.kind() {
+        "init_declaration" => {
+            let mut c = node.walk();
+            let suffix = node
+                .children(&mut c)
+                .find(|k| k.kind() == "?" || k.kind() == "bang")
+                .map(|k| if k.kind() == "bang" { "!" } else { "?" })
+                .unwrap_or("");
+            Some(format!("init{suffix}"))
+        }
+        "deinit_declaration" => Some("deinit".to_string()),
+        "subscript_declaration" => Some("subscript".to_string()),
+        "macro_declaration" => {
+            let mut c = node.walk();
+            let id = node
+                .named_children(&mut c)
+                .find(|k| k.kind() == "simple_identifier")?;
+            Some(s.text.slice_string(id.byte_range()))
+        }
+        _ => name_field(s, node),
+    }
+}
+
 /// JSON, as json-ts-mode indexes it: every key, at the top, nested as the
 /// objects are.
 pub const JSON: &[Setting] = &[Setting {

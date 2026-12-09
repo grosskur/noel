@@ -683,7 +683,8 @@ pub fn outline_headings(tree: &Tree) -> Vec<(usize, usize)> {
 /// tree-sitter modes noel follows have none; Emacs fontifies those with
 /// the mode's own rules (`diff`, `sql`, `makefile`), or not at all. `zig`
 /// is noel's own Zig mode, which stands where a zig-ts-mode would, and
-/// `kotlin` / `kt` / `kts` are noel's own Kotlin mode.
+/// `kotlin` / `kt` / `kts` are noel's own Kotlin mode, and `swift` is
+/// noel's own Swift mode.
 pub fn fence_lang(tag: &str) -> Option<crate::Lang> {
     use crate::Lang::*;
     Some(match tag.to_ascii_lowercase().as_str() {
@@ -705,6 +706,7 @@ pub fn fence_lang(tag: &str) -> Option<crate::Lang> {
         "lua" => Lua,
         "python" | "py" => Python,
         "rust" | "rs" => Rust,
+        "swift" => Swift,
         "toml" => Toml,
         "tsx" => Tsx,
         "typescript" | "ts" => TypeScript,
@@ -902,6 +904,7 @@ mod tests {
         assert_eq!(fence_lang("kt"), Some(Lang::Kotlin));
         assert_eq!(fence_lang("kts"), Some(Lang::Kotlin));
         assert_eq!(fence_lang("Kotlin"), Some(Lang::Kotlin));
+        assert_eq!(fence_lang("Swift"), Some(Lang::Swift));
         assert_eq!(fence_lang("CMake"), Some(Lang::Cmake));
         assert_eq!(fence_lang("lua"), Some(Lang::Lua));
         assert_eq!(fence_lang("C#"), Some(Lang::CSharp));

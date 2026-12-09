@@ -165,6 +165,7 @@ pub fn embedded_query(lang: Lang) -> &'static str {
         Lang::Css => q!("css"),
         Lang::Html | Lang::Mhtml => q!("html"),
         Lang::Kotlin => q!("kotlin"),
+        Lang::Swift => q!("swift"),
     }
 }
 

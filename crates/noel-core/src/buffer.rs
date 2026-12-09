@@ -138,7 +138,7 @@ impl Mode {
                 // markdown-ts-mode's syntax table is text mode's.
                 Markdown => "$%'",
                 TypeScript | Tsx | JavaScript | Python | Bash | Sql | Query | Zig | Css
-                | Kotlin => "",
+                | Kotlin | Swift => "",
             },
             _ => crate::commands::motion::TEXT_WORD_PUNCT,
         }
@@ -222,6 +222,8 @@ fn lang_mode_command(l: noel_syntax::Lang) -> &'static str {
         Mhtml => "mhtml-ts-mode",
         // No built-in Emacs mode; eglot names it beside kotlin-mode.
         Kotlin => "kotlin-ts-mode",
+        // No Emacs has it; named after its tree-sitter mode convention.
+        Swift => "swift-ts-mode",
     }
 }
 

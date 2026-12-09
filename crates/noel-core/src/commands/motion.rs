@@ -475,9 +475,10 @@ impl Paragraphs {
     pub fn of(mode: crate::buffer::Mode) -> Paragraphs {
         use noel_syntax::Lang::*;
         match mode.lang() {
-            Some(C | Cpp | CSharp | Java | Kotlin | Rust | JavaScript | TypeScript | Tsx | Go) => {
-                Paragraphs::CComments
-            }
+            Some(
+                C | Cpp | CSharp | Java | Kotlin | Rust | JavaScript | TypeScript | Tsx | Go
+                | Swift,
+            ) => Paragraphs::CComments,
             Some(Bash) => Paragraphs::Shell,
             Some(Html | Mhtml) => Paragraphs::Html,
             _ => Paragraphs::Text,
