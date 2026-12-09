@@ -1,0 +1,16 @@
+;; Not captured: kotlinc/gradle are not installed here. Written from
+;; Kotlin's GradleStyleMessagerRenderer (Kotlin 1.8+/2.0+, `gradle-kotlin`),
+;; the pre-1.8 Gradle format (`gradle-kotlin-legacy`), and `kotlinc` CLI
+;; output (`gnu`).
+> Task :compileKotlin FAILED
+e: file:///src/app/Main.kt:12:5 Unresolved reference 'foo'.
+w: file:///src/app/Main.kt:4:12 Variable 'unused' is never used.
+i: file:///src/app/Build.kt:1:1 Compiling module app.
+v: file:///src/app/Build.kt:2:1 Using K2 compiler.
+e: file://C:/work/app/Main.kt:7:3 Type mismatch: inferred type is String but Int was expected.
+e: /src/app/Legacy.kt: (18, 9): Unresolved reference: bar
+w: /src/app/Legacy.kt: (3, 1): Parameter 'x' is never used
+i: /src/app/Legacy.kt: (1, 1): Info message
+e: C:/work/app/Legacy.kt: (22, 4): Expecting an element
+src/Main.kt:10:5: error: unresolved reference 'baz'
+src/Main.kt:14:9: warning: unnecessary safe call on a non-null receiver

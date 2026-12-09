@@ -387,6 +387,8 @@ enum Rule {
 /// Emacs, where `gnu` takes its lines and loses the column.
 static RULES: &[(&str, Rule)] = &[
     ("ada", Rule::Plain(ada)),
+    ("gradle-kotlin", Rule::Plain(gradle_kotlin)),
+    ("gradle-kotlin-legacy", Rule::Plain(gradle_kotlin_legacy)),
     ("ansible-fatal", Rule::Plain(ansible_fatal)),
     ("ansible-error", Rule::Plain(ansible_error)),
     ("ansible-warning", Rule::Plain(ansible_warning)),
@@ -506,6 +508,97 @@ fn ada(t: &str, from: usize) -> Option<Hit> {
         severity,
         ..Hit::default()
     })
+}
+
+/// `gradle-kotlin` (Kotlin 1.8+): `e: file:///path/Foo.kt:12:5 message`
+/// (with `w:` warning, `i:`/`v:` info, `e:` error).
+fn gradle_kotlin(t: &str, from: usize) -> Option<Hit> {
+    if from > 0 {
+        return None;
+    }
+    let b = t.as_bytes();
+    let severity = match b.first()? {
+        b'w' => Severity::Warning,
+        b'i' | b'v' => Severity::Info,
+        b'e' => Severity::Error,
+        _ => return None,
+    };
+    if !t[1..].starts_with(": file://") {
+        return None;
+    }
+    let file_start = 10;
+    let file_end = gradle_kotlin_file_end(t, file_start)?;
+    let (line, col) = colon_line_col(b, file_end)?;
+    if b.get(col.end) != Some(&b' ') {
+        return None;
+    }
+    let end = col.end + 1;
+    Some(Hit {
+        whole: 0..end,
+        link: 0..end,
+        file: Some(file_start..file_end),
+        line: Some(line),
+        col: Some(col),
+        severity,
+        ..Hit::default()
+    })
+}
+
+/// `gradle-kotlin-legacy` (before Kotlin 1.8):
+/// `e: /path/Foo.kt: (12, 5): message`.
+fn gradle_kotlin_legacy(t: &str, from: usize) -> Option<Hit> {
+    if from > 0 {
+        return None;
+    }
+    let b = t.as_bytes();
+    let severity = match b.first()? {
+        b'w' => Severity::Warning,
+        b'i' | b'v' => Severity::Info,
+        b'e' => Severity::Error,
+        _ => return None,
+    };
+    if !t[1..].starts_with(": ") {
+        return None;
+    }
+    let file_start = 3;
+    let file_end = gradle_kotlin_file_end(t, file_start)?;
+    if !t[file_end..].starts_with(": (") {
+        return None;
+    }
+    let line = number_at(b, file_end + 3)?;
+    if !t[line.end..].starts_with(", ") {
+        return None;
+    }
+    let col = number_at(b, line.end + 2)?;
+    if !t[col.end..].starts_with("): ") {
+        return None;
+    }
+    let end = col.end + 3;
+    Some(Hit {
+        whole: 0..end,
+        link: 0..end,
+        file: Some(file_start..file_end),
+        line: Some(line),
+        col: Some(col),
+        severity,
+        ..Hit::default()
+    })
+}
+
+/// End of the file group in `gradle-kotlin` and `gradle-kotlin-legacy`:
+/// an optional Windows drive prefix (`C:`) followed by one or more
+/// characters other than `:` or `\n`.
+fn gradle_kotlin_file_end(t: &str, start: usize) -> Option<usize> {
+    let b = t.as_bytes();
+    let mut i = start;
+    if b.get(i).is_some_and(u8::is_ascii_alphabetic) && b.get(i + 1) == Some(&b':') {
+        i += 2;
+    }
+    let body = i;
+    while i < b.len() && b[i] != b':' && b[i] != b'\n' {
+        i += 1;
+    }
+    (i > body).then_some(i)
 }
 
 /// `ansible-fatal`: `fatal: [host]: FAILED! => {...}`, up to the last
