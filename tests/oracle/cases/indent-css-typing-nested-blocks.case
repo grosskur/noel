@@ -1,0 +1,8 @@
+# Typing a media query with two rules in it, a line at a time
+--- file a.css
+<point>
+--- mode css-ts-mode
+--- keys
+@ m e d i a SPC ( m i n - w i d t h : SPC 6 0 0 p x ) SPC { RET
+. c a r d SPC { RET c o l o r : SPC r e d ; RET } RET
+. b SPC { RET } RET }

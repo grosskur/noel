@@ -1,0 +1,19 @@
+{
+  "buffer": "a.css",
+  "text": "/* This is a long CSS block comment that\n     should be wrapped across multiple\n     lines. */\n",
+  "point": 16,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.css",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.css": "/*   This is a long CSS block comment that should be wrapped across multiple lines. */\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,7 @@
+# M-q in a comment turns the tabs around its text into blanks
+--- file a.css
+/*	one<point> two	*/
+--- mode css-ts-mode
+--- set fill-column 40
+--- keys
+M-q

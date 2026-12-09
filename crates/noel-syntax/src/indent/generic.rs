@@ -468,6 +468,17 @@ pub(crate) fn recover(cx: &Cx, align_in_parens: bool) -> Option<usize> {
             return Some(cx.line_indent(line));
         }
     }
+    by_brackets(cx, align_in_parens)
+}
+
+/// [`recover`] for a language none of whose lines an operator continues,
+/// as in CSS, where a `.` or a `+` that ends a line is a selector's: the
+/// brackets alone.
+pub(crate) fn recover_by_brackets(cx: &Cx) -> Option<usize> {
+    by_brackets(cx, false)
+}
+
+fn by_brackets(cx: &Cx, align_in_parens: bool) -> Option<usize> {
     let open = unclosed(cx)?;
     if align_in_parens && open.kind() == "(" {
         return Some(cx.column(open.start_byte()) + 1);

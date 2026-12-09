@@ -1488,11 +1488,29 @@ Notes:
     block on a line of its own, a comment after it staying beside it.
     In a `calc(...)` or a selector's brackets that changes nothing, and
     in a string or with no bracket about the paragraph is filled as
-    text. `}` and `;` are electric. A declaration's value on a line of
+    text. A comment is filled as the text between its ends, which is
+    what css-fill-paragraph narrows to, so its `/*` and `*/` are words
+    of its first and last paragraphs: the gap beside each becomes one
+    blank, or two before a `*/` that follows a sentence's end, and a
+    `*/` its line has no room for goes to the next. A line of only
+    `/*`, `*/` or `*` separates paragraphs, and from one the paragraph
+    below is filled. The lines a one-line comment breaks into are
+    indented as far as its text was. Where the comment is indented or
+    follows code, that narrowing starts inside a line, and Emacs
+    measures the comment's first line from there and gives the lines
+    after it three blanks; noel measures from the margin and lines them
+    up with the text (`tests/oracle/known-divergences.txt`).
+
+    `}` and `;` are electric. A declaration's value on a line of
     its own is a level in from the declaration, whatever it starts
     with; css-ts-mode leaves one that starts with a number and its
     unit (`10px`) where it is, finding no node at the start of the line
-    (`tests/oracle/known-divergences.txt`).
+    (`tests/oracle/known-divergences.txt`). In CSS that doesn't parse
+    the brackets around the line decide (§15.5), where css-ts-mode
+    goes by the tree of the broken code and leaves at the margin every
+    line of a block whose closing brace isn't typed yet. The brackets
+    alone: nothing that ends a line continues it on the next, a `+`
+    or a `.` there being a selector's.
     `vscode-css-language-server --stdio` or `css-languageserver
     --stdio` is the LSP server.
   - **HTML** (`html-ts-mode`, mode name `HTML`) highlights tags,

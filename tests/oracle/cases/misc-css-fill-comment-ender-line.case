@@ -1,0 +1,9 @@
+# M-q in a comment whose */ has a line of its own leaves it there
+--- file a.css
+/* one  two
+   th<point>ree
+   */
+--- mode css-ts-mode
+--- set fill-column 40
+--- keys
+M-q

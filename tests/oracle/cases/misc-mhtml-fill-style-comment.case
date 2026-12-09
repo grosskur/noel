@@ -1,0 +1,9 @@
+# M-q in a comment in a <style> element fills it as css-ts-mode does
+--- file a.html
+<style>
+  /*  one  t<point>wo  */
+</style>
+--- mode mhtml-ts-mode
+--- set fill-column 40
+--- keys
+M-q

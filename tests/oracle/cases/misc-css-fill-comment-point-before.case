@@ -1,0 +1,6 @@
+# M-q on a line with a comment after point fills the comment
+--- file a.css
+a { color: red; } <point>/* 600px)  */
+--- mode css-ts-mode
+--- keys
+M-q

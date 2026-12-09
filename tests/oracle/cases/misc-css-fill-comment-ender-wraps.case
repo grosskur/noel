@@ -1,0 +1,8 @@
+# M-q in a comment whose text fills the line moves the */ to a line of its
+# own, under the text
+--- file a.css
+/* aaaa bbbb cc<point>cc dddd eeee ffff gggg hh */
+--- mode css-ts-mode
+--- set fill-column 40
+--- keys
+M-q

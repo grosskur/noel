@@ -1,0 +1,8 @@
+# M-q in a comment keeps two blanks before a */ that follows a sentence's
+# end
+--- file a.css
+/* One.  Tw<point>o.   */
+--- mode css-ts-mode
+--- set fill-column 40
+--- keys
+M-q

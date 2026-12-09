@@ -1,0 +1,7 @@
+# RET after a lone dot at the top level starts the next line at the margin
+--- file a.css
+a { color: red; }
+.<point>
+--- mode css-ts-mode
+--- keys
+RET b

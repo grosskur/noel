@@ -1,0 +1,9 @@
+# M-q in a comment whose lines start with a star keeps the star at the
+# start of the lines it makes
+--- file a.css
+/* aaaa bbbb cc<point>cc dddd eeee ffff
+ * gggg hhhh iiii jjjj kkkk llll mmm nn */
+--- mode css-ts-mode
+--- set fill-column 40
+--- keys
+M-q

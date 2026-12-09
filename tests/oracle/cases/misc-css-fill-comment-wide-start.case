@@ -1,0 +1,8 @@
+# M-q in a comment with several blanks after its /* leaves one there, and
+# indents the lines it makes as far as the text was
+--- file a.css
+/*   This is a lo<point>ng CSS block comment that should be wrapped across multiple lines. */
+--- mode css-ts-mode
+--- set fill-column 40
+--- keys
+M-q

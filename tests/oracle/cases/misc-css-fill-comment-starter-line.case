@@ -1,0 +1,10 @@
+# M-q on the line of a /* with nothing after it fills the paragraph below,
+# and leaves the /* and the */ on their lines
+--- file a.css
+/*<point>
+   one  two
+ */
+--- mode css-ts-mode
+--- set fill-column 40
+--- keys
+M-q

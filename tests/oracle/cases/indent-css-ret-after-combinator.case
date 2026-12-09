@@ -1,0 +1,9 @@
+# RET after a selector's combinator, at the top level of a stylesheet that
+# doesn't parse yet, starts the next line at the margin: nothing continues
+# a line in CSS
+--- file a.css
+a { color: red; }
+.card +<point>
+--- mode css-ts-mode
+--- keys
+RET . b

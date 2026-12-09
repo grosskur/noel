@@ -1,0 +1,10 @@
+# RET in the middle of a name in a media query's parentheses
+--- file a.css
+@media (min-<point>width: 600px) {
+    .card {
+        color: red;
+    }
+}
+--- mode css-ts-mode
+--- keys
+RET

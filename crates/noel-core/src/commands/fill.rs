@@ -843,7 +843,7 @@ fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
     let column = |pos: usize| width(&t.slice_string(t.bol(pos)..pos), 0, tw);
     Some(match kind {
         Context::Comment if r.len() >= 2 && t.starts_with_at(r.start, "/*") => {
-            block_comment(t, &r, pt)
+            block_comment(t, &r, pt, lang == Lang::Css)
         }
         Context::Comment => line_comment(&st, &r, &indent, &column),
         _ => string(&st, &r, pt, lang),
@@ -1063,8 +1063,12 @@ fn line_comment(
 
 /// The paragraph of block comment `r` (`/* ... */`) around point's line:
 /// its lines with text, after `/*` on the first line and an optional `*`
-/// on the others, up to the closing `*/`.
-fn block_comment(t: &Text, r: &Range<usize>, pt: usize) -> Option<Paragraph> {
+/// on the others, up to the closing `*/`. With `delimiters`, as
+/// `css-fill-paragraph` fills, which narrows to the comment and fills it
+/// as text: the `/*` and the `*/` are words of the paragraph they are in,
+/// a blank apart from the others and moved to a new line with them, and
+/// from a line without text the paragraph is the next one.
+fn block_comment(t: &Text, r: &Range<usize>, pt: usize, delimiters: bool) -> Option<Paragraph> {
     let (first_line, last_line) = (t.line_of(r.start), t.line_of(r.end - 1));
     let close = r.end - 2;
     // Where each line's text starts and ends.
@@ -1088,7 +1092,10 @@ fn block_comment(t: &Text, r: &Range<usize>, pt: usize) -> Option<Paragraph> {
         ts = ts.min(end);
         ts..trim_end(t, ts, end)
     };
-    let line = t.line_of(pt).clamp(first_line, last_line);
+    let mut line = t.line_of(pt).clamp(first_line, last_line);
+    while delimiters && line < last_line && text(line).is_empty() {
+        line += 1;
+    }
     if text(line).is_empty() {
         return None;
     }
@@ -1100,7 +1107,7 @@ fn block_comment(t: &Text, r: &Range<usize>, pt: usize) -> Option<Paragraph> {
     while last < last_line && !text(last + 1).is_empty() {
         last += 1;
     }
-    let texts: Vec<Range<usize>> = (first..=last).map(text).collect();
+    let mut texts: Vec<Range<usize>> = (first..=last).map(text).collect();
     let prefix = |l: usize| t.slice_string(t.line_start(l)..text(l).start);
     let rest_prefix = if last > first {
         prefix(first + 1)
@@ -1118,11 +1125,19 @@ fn block_comment(t: &Text, r: &Range<usize>, pt: usize) -> Option<Paragraph> {
     } else {
         " ".repeat(texts[0].start - t.line_start(first))
     };
+    let mut first_prefix = prefix(first);
+    if delimiters && first == first_line {
+        texts[0].start = r.start;
+        first_prefix = t.slice_string(t.line_start(first)..r.start);
+    }
+    if delimiters && last == last_line {
+        texts.last_mut().unwrap().end = r.end;
+    }
     let end = texts.last().unwrap().end;
     let line_end = t.line_end(last);
     Some(Paragraph {
         range: t.line_start(first)..line_end,
-        first_prefix: prefix(first),
+        first_prefix,
         rest_prefix,
         // Blanks that end the paragraph go, unless the comment's end
         // follows them on the line.

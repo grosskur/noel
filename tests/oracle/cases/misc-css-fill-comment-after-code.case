@@ -1,0 +1,7 @@
+# M-q in a comment after code on its line, which ends past the fill column
+--- file a.css
+a { b: c; } /* aaaa bbbb cc<point>cc dddd eeee ffff gg */
+--- mode css-ts-mode
+--- set fill-column 40
+--- keys
+M-q

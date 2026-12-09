@@ -1,0 +1,9 @@
+# M-q in an indented comment of one line too long for the fill column
+--- file a.css
+a {
+    /* This is a lo<point>ng CSS block comment that should be wrapped. */
+}
+--- mode css-ts-mode
+--- set fill-column 40
+--- keys
+M-q

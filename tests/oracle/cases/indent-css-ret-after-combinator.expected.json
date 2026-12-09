@@ -1,0 +1,19 @@
+{
+  "buffer": "a.css",
+  "text": "a { color: red; }\n.card +\n.b\n",
+  "point": 29,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.css",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.css": "a { color: red; }\n.card +\n"
+  },
+  "minibuffer": null
+}

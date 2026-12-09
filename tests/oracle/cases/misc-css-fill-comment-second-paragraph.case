@@ -1,0 +1,10 @@
+# M-q in a comment's second paragraph fills that one, */ and all, and
+# leaves the first
+--- file a.css
+/*  one  two
+
+   th<point>ree  four  */
+--- mode css-ts-mode
+--- set fill-column 40
+--- keys
+M-q

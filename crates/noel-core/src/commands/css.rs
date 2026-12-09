@@ -265,20 +265,30 @@ fn try_rgb_to_named_or_hex(ed: &mut Editor, pt: usize) -> Result<bool, CmdError>
 pub(crate) fn fill_paragraph(ed: &mut Editor) -> Result<bool, CmdError> {
     let pt = ed.point();
     // The comment that starts on point's line comes first, wherever
-    // point is on the line.
-    let comment = {
+    // point is on the line, and is filled from its first paragraph; of
+    // a comment that starts above, the paragraph point is in.
+    let (starts_here, comment) = {
         let st = ed.structure();
         let t = st.text;
-        st.comment_between(t.bol(pt), t.eol(pt))
-            .or_else(|| match st.literal_at(pt) {
-                Some((Context::Comment, r)) => Some(r),
-                _ => None,
-            })
+        let here = st.comment_between(t.bol(pt), t.eol(pt));
+        let around = match st.literal_at(pt) {
+            Some((Context::Comment, r)) => Some(r),
+            _ => None,
+        };
+        (here.is_some(), here.or(around))
     };
     if let Some(r) = comment {
-        ed.set_point((r.start + 2).min(ed.cur().len()));
+        let saved = ed
+            .cur_mut()
+            .text
+            .add_marker(pt, noel_text::Insertion::StayBefore);
+        if starts_here {
+            ed.set_point((r.start + 2).min(ed.cur().len()));
+        }
         let res = fill::fill_css_comment(ed);
-        ed.set_point(pt.min(ed.cur().len()));
+        let p = ed.cur().text.marker_pos(saved);
+        ed.cur_mut().text.remove_marker(saved);
+        ed.set_point(p);
         return res.map(|()| true);
     }
 

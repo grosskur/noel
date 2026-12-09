@@ -8,6 +8,10 @@
 //! matched by any rule keep their existing indentation (except top-level
 //! `stylesheet` lines inside `mhtml-ts-mode`'s `<style>` blocks, which
 //! indent relative to the `<style>` tag).
+//!
+//! In code that doesn't parse the brackets around the line decide (design
+//! §15.5), and nothing else: no operator that ends a line continues it
+//! on the next, as a `.`, a `+` or a `*` there is a selector's.
 
 use super::rules::Site;
 use super::{Cx, Indentation, generic};
@@ -21,7 +25,7 @@ pub(crate) fn indent_in_mhtml(cx: &Cx, top_col: usize) -> Indentation {
 }
 
 fn indent_with_top(cx: &Cx, top_col: Option<usize>) -> Indentation {
-    if let Some(col) = generic::recover(cx, false) {
+    if let Some(col) = generic::recover_by_brackets(cx) {
         return Indentation::Column(col);
     }
     let site = Site::new(cx, &[]);

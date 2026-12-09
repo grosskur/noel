@@ -1,0 +1,8 @@
+# M-q in a comment fills it as plain text, with /* and */ as words: the
+# gaps after the one and before the other become one blank
+--- file a.css
+a { color: red; }
+/*   one  two<point>   three  */
+--- mode css-ts-mode
+--- keys
+M-q
