@@ -8,6 +8,8 @@ use super::rules::{
 };
 use super::{Cx, children};
 
+const COMMENTS: &[&str] = &["line_comment", "block_comment"];
+
 /// Braced bodies whose members are one level in from the construct that
 /// owns the body (rather than the line the `{` itself sits on, which may
 /// be a continued parameter list or supertype clause).
@@ -139,6 +141,17 @@ pub(crate) static TABLE: Table = Table {
             ParentBol,
             Lvl(0),
         ),
+        // A comment between a clause and the next one (`}\n// c\nelse`, a
+        // `when` arm's body and the next arm) belongs to the next one,
+        // though the parser puts it at the end of the first.
+        rule(
+            and(&[node_is(COMMENTS), Pred(before_next_clause)]),
+            ParentBol,
+            Lvl(0),
+        ),
+        // The body of `for (...)` or `while (...)` on the next line, which
+        // the parser leaves outside the loop.
+        rule(Pred(after_bodiless_loop), Fn(prev_sibling_bol), Lvl(1)),
         // A declaration header or annotated expression lines up with the
         // modifiers / annotations on the lines above it.
         rule(Pred(after_modifiers), ParentBol, Lvl(0)),
@@ -195,6 +208,60 @@ pub(crate) static TABLE: Table = Table {
         rule(Always, ParentBol, Lvl(1)),
     ],
 };
+
+/// Whether a comment ends its parent's clause: it follows a `when` arm's
+/// body, or comes before the `else` of an `if` or the `catch` or
+/// `finally` of a `try`.
+fn before_next_clause(s: &Site, _: &Cx) -> bool {
+    let Some(node) = s.node else {
+        return false;
+    };
+    match s.parent.kind() {
+        "when_entry" => {
+            let Some(arrow) = children(s.parent).find(|c| !c.is_named() && c.kind() == "->") else {
+                return false;
+            };
+            children(s.parent).any(|c| {
+                c.is_named()
+                    && !c.is_extra()
+                    && c.start_byte() >= arrow.end_byte()
+                    && c.end_byte() <= node.start_byte()
+            })
+        }
+        "if_expression" | "try_expression" => {
+            let mut next = node.next_sibling();
+            while let Some(n) = next
+                && n.is_extra()
+            {
+                next = n.next_sibling();
+            }
+            next.is_some_and(|n| matches!(n.kind(), "else" | "catch_block" | "finally_block"))
+        }
+        _ => false,
+    }
+}
+
+/// Whether the line follows a `for (...)` or `while (...)` that ends its
+/// line with no body (not `while (busy());`).
+fn after_bodiless_loop(s: &Site, cx: &Cx) -> bool {
+    s.prev_sibling().is_some_and(|p| {
+        if !matches!(p.kind(), "for_statement" | "while_statement")
+            || children(p)
+                .next_back()
+                .is_none_or(|last| last.kind() != ")")
+        {
+            return false;
+        }
+        let end = cx.text.line_end(cx.text.line_of(p.end_byte()));
+        let rest = cx.text.slice_string(p.end_byte()..end);
+        let rest = rest.trim();
+        rest.is_empty() || rest.starts_with("//")
+    })
+}
+
+fn prev_sibling_bol(s: &Site, cx: &Cx) -> Option<usize> {
+    Some(cx.bol_column(s.prev_sibling()?.start_byte()))
+}
 
 /// Whether the node at the start of the line begins with `{`.
 fn starts_with_brace(s: &Site, cx: &Cx) -> bool {
@@ -309,9 +376,16 @@ fn where_anchor(s: &Site, cx: &Cx) -> Option<usize> {
 /// The column for a line continuing a binary / elvis / range / infix /
 /// type-check chain. Walks to the outermost contiguous chain node so
 /// mixed-precedence continuations (`a ||\n    b &&\n    c`) indent once.
-/// When the chain itself started on a new line inside a parenthesized
-/// condition, assignment, or expression body (`if (\n    a ||\n    b\n)`),
-/// it is already indented, so later lines align with its first line.
+/// A chain that starts its own line inside a condition's or an
+/// expression's parentheses (`if (\n    a ||\n    b\n)`) keeps its
+/// operands aligned, as `ktlint` does; anywhere else, after `=` or in an
+/// argument, the operands after the first indent one level.
+///
+/// The parser can read the annotations over a declaration as an
+/// annotated expression, and the `annotation class` under them and the
+/// declarations after it as one infix chain (kotlinx.coroutines'
+/// `Annotations.kt`), so a chain on the line after an annotation is
+/// aligned too.
 fn outer_expr_anchor(s: &Site, cx: &Cx) -> Option<usize> {
     let mut top = s.parent;
     while let Some(p) = top.parent() {
@@ -321,19 +395,19 @@ fn outer_expr_anchor(s: &Site, cx: &Cx) -> Option<usize> {
             break;
         }
     }
-    let already_indented = top.parent().is_some_and(|p| {
-        !matches!(
+    let in_parens = top.parent().is_some_and(|p| {
+        matches!(
             p.kind(),
-            "source_file"
-                | "block"
-                | "lambda_literal"
-                | "class_body"
-                | "enum_class_body"
-                | "value_argument"
+            "if_expression"
+                | "while_statement"
+                | "do_while_statement"
+                | "when_subject"
+                | "parenthesized_expression"
+                | "annotated_expression"
         ) && cx.text.line_of(top.start_byte()) > cx.text.line_of(p.start_byte())
     });
     let base = cx.bol_column(top.start_byte());
-    Some(if already_indented {
+    Some(if in_parens {
         base
     } else {
         base + cx.opts.offset

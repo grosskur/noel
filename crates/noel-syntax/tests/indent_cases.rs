@@ -1307,6 +1307,51 @@ fn kotlin_lines() {
     col("val ok = a ||\n    b &&\n%c\n", 4);
     col("val name = user?.name\n    ?: fallback\n%?: \"none\"\n", 4);
     col("if (\n    a ||\n%b\n) {\n}\n", 4);
+    // A chain on a line of its own indents its later operands, except
+    // inside a condition's parentheses.
+    col("val ok =\n    a ||\n%b\n", 8);
+    col("fun f() =\n    \"a\" +\n%\"b\"\n", 8);
+    col("val x = f(\n    \"a\" +\n%\"b\"\n)\n", 8);
+    col(
+        "fun f() {\n    while (\n        a &&\n%b\n    ) {\n    }\n}\n",
+        8,
+    );
+    // The parser can read an `annotation class` under annotations as a
+    // chain running on to the next declaration.
+    col(
+        "/**\n * A.\n */\n@Target(AnnotationTarget.CLASS)\n@RequiresOptIn(\n    level = RequiresOptIn.Level.WARNING, message =\n    \"a \" +\n        \"b\"\n)\npublic annotation class A\n\n/**\n * B.\n */\n%@Target(AnnotationTarget.CLASS)\npublic annotation class B\n",
+        0,
+    );
+    // A comment between clauses goes with the next clause.
+    col(
+        "fun f(x: Int) = when (x) {\n    1 -> a()\n\n%// Two.\n    2 -> b()\n}\n",
+        4,
+    );
+    col(
+        "fun f(x: Int) = when (x) {\n    1 -> {\n        a()\n    }\n%// Others.\n    else -> b()\n}\n",
+        4,
+    );
+    col(
+        "fun f(x: Int) = when (x) {\n    1 ->\n%// One.\n        a()\n    else -> b()\n}\n",
+        8,
+    );
+    col(
+        "fun f() {\n    if (a) {\n        b()\n    }\n%// C.\n    else if (c) {\n        d()\n    }\n}\n",
+        4,
+    );
+    col(
+        "fun f() {\n    try {\n        a()\n    }\n%// B.\n    catch (e: E) {\n    }\n}\n",
+        4,
+    );
+    // A loop's body on the next line without braces.
+    col("fun f() {\n    for (i in xs)\n%send(i)\n}\n", 8);
+    col("fun f() {\n    while (a) // Spin.\n%g()\n}\n", 8);
+    col("fun f() {\n    for (i in xs)\n%\n}\n", 8);
+    col("fun f() {\n    while (busy());\n%g()\n}\n", 4);
+    col(
+        "fun f() {\n    for (i in xs)\n        send(i)\n%close()\n}\n",
+        4,
+    );
     // Gradle Kotlin DSL (`.kts`) top-level blocks and trailing lambdas.
     col("plugins {\n%kotlin(\"jvm\")\n}\n", 4);
     col(
