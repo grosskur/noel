@@ -352,7 +352,6 @@ fn guess_offset(lang: Lang) -> bool {
             | Lang::Tsx
             | Lang::JavaScript
             | Lang::Make
-            | Lang::Swift
             | Lang::Zig
             | Lang::Cmake
     )
@@ -365,12 +364,19 @@ fn tabs_in(src: &str) -> bool {
         .is_some_and(|l| l.starts_with('\t'))
 }
 
-/// The most common indentation step in `src`.
+/// The most common indentation step in `src`. The `*` lines of a block
+/// comment sit one column in from its `/*`, so they would count as steps
+/// of 1, outnumbering the real ones in a file with a doc comment on every
+/// declaration.
 fn offset_of(src: &str) -> Option<usize> {
     let mut counts: BTreeMap<usize, usize> = BTreeMap::new();
     let mut prev = 0;
     for line in src.lines() {
-        if line.trim().is_empty() || line.starts_with('\t') {
+        let star = line
+            .trim_start()
+            .strip_prefix('*')
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with([' ', '/']));
+        if line.trim().is_empty() || line.starts_with('\t') || star {
             continue;
         }
         let ind = line.len() - line.trim_start_matches(' ').len();
