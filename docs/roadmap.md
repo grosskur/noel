@@ -512,6 +512,12 @@ needed.
       and KDoc filling, imenu, `kotlin-language-server` (eglot's row),
       and Emacs's `gradle-kotlin`/`gradle-kotlin-legacy` compilation
       error patterns.
+- [x] Swift, noel's own mode (`swift-ts-mode`), as Emacs has none:
+      highlighting (including doc comments, nested block comments, raw
+      strings, regex literals, string interpolation and Markdown `swift`
+      fences), 4-space Xcode/Swift.org indentation (switch-aligned
+      `case`/`default`, unindented `#if` bodies), structural motion with
+      generic `< >` pairing, imenu, comments/filling and `sourcekit-lsp`.
 - [x] Web modes (`css-ts-mode`, `html-ts-mode`, `mhtml-ts-mode`):
       highlighting (including CSS color swatches with `css-fontify-colors`
       and `mhtml-ts-mode-css-fontify-colors`, embedded JS/JSDoc/CSS in

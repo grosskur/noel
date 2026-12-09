@@ -1161,6 +1161,7 @@ against tree-sitter 0.27 (§A).
 | Tree-sitter query | `*.scm` under a `queries` directory | `tree-sitter-tsquery` 0.8.0 | noel's own | rules, 2, spaces | none |
 | Zig | `*.zig`, `*.zon` | `tree-sitter-zig` 1.1.2 | noel's own | as `zig fmt` (§15.5), 4, spaces | none (`zig fmt --stdin` in a config) |
 | Kotlin | `*.kt`, `*.kts`, shebang (`kotlin`, `kscript`) | `tree-sitter-kotlin-ng` 1.1.0 | noel's own | rules, Kotlin coding conventions, 4, spaces | none (`ktlint`/`ktfmt` in a config) |
+| Swift | `*.swift`, `*.swiftinterface`, shebang | `tree-sitter-swift` 0.7.4 | noel's own | rules (§15.5), 4, spaces | none |
 | Text | everything else, `COMMIT_EDITMSG` | none | none | indent-relative | none |
 
 Notes:
@@ -1492,6 +1493,22 @@ Notes:
     `M-j`, `M-q` filling and defun reindent, `M-{`/`M-}` comment
     paragraphs). Compilation output parses Emacs's built-in
     `gradle-kotlin` and `gradle-kotlin-legacy` patterns (§18).
+- **Swift** has no mode in Emacs, so the mode (`swift-ts-mode`, mode
+  name `Swift`) is noel's own on `tree-sitter-swift` 0.7.4. It opens
+  `*.swift`, `*.swiftinterface` and `#!/usr/bin/env swift` scripts,
+  highlights with a ranked query of noel's own (including `///` and
+  `/** ... */` doc comments, nested `/* ... */` block comments, raw
+  strings, regex literals, code inside `\(...)` and `\#(...)`
+  interpolations, `@` attributes and `#` directives/macros), indents
+  with 4 spaces in Xcode / Swift.org style (`switch`-aligned `case` and
+  `default` labels, unindented `#if` bodies, aligned `@` attribute
+  stacks, chained calls and trailing closures), pairs generic `< >`
+  brackets alongside `()[]{}` in structural motion, indexes `Class`,
+  `Struct`, `Enum`, `Actor`, `Extension`, `Protocol`, `Func`
+  (including `init`/`init?`/`init!`, `deinit`, `subscript` and macros)
+  and `Typealias` for imenu, uses `c-ts-common` comment/paragraph/fill
+  rules (`M-;`, `C-x C-;`, `M-j`, `M-q`), and configures
+  `sourcekit-lsp` for `eglot`.
 - **Web modes (`css-ts-mode`, `html-ts-mode`, `mhtml-ts-mode`)** follow
   the oracle Emacs's three built-in tree-sitter web modes on
   `tree-sitter-css` 0.25.0 and `tree-sitter-html` 0.23.2:
@@ -1681,7 +1698,7 @@ Notes:
   `C++//`, `Java`, `CMake`, `Lua`, `C#`, `CSS`, `HTML`, `HTML+`/`HTML+CSS`/`HTML+JS`, `Protocol-Buffers`, `Bazel`) and, for tier 2, of Emacs's
   built-in ones (`GNUmakefile`, `Python`). Tier 3's are `Dockerfile`, as
   Emacs's `dockerfile-ts-mode` has it, `Just`, `Text-Proto`,
-  `TS-Query`, `Zig` and `Kotlin`.
+  `TS-Query`, `Zig`, `Kotlin` and `Swift`.
 
 ### 15.2 Queries
 
@@ -1824,8 +1841,9 @@ tree-sitter mode: each block parsed on its own with the language's
 grammar, and shown with its query's faces and none of Markdown's. Tags
 are markdown-ts-mode's, ignoring case: a tree-sitter mode's name
 (`rust`, `python`, `typescript`) or its short names (`rs`, `py`, `ts`,
-`sh`, `yml`), `zig` for noel's own Zig mode, and `kotlin`/`kt`/`kts` for
-Kotlin. Where markdown-ts-mode's features differ from the
+`sh`, `yml`), `zig` for noel's own Zig mode, `kotlin`/`kt`/`kts` for
+Kotlin, and `swift` for Swift. Where markdown-ts-mode's features differ
+from the
 language's own mode's, noel follows them: YAML's and TOML's delimiters
 are in `font-lock-delimiter-face`, and a Python f-string is string
 throughout. A block in a block quote keeps the quote's face, as in
@@ -1894,7 +1912,8 @@ others use `indent-relative`, so they don't. `C-j` inserts a newline without
 indenting. Typing one of the language's electric characters reindents the
 line. They are those of the author's Emacs modes: `}`, `)` and `:` in Go;
 `}` in Rust; `{}():;,` in JavaScript, JSON, Java and C#; `{}[]` in HCL and
-Terraform; `{}();,` in Zig; `{}()[]:;,` in Kotlin; CC Mode's electric keys `{}():;,` in C and
+Terraform; `{}();,` in Zig; `{}()[]:;,` in Kotlin; `{}():;,#` in Swift;
+CC Mode's electric keys `{}():;,` in C and
 C++ (and `#`) and Protobuf; none
 elsewhere. In Python, as python-mode's own hook has it, only a colon ending
 a line that starts with `else`, `elif`, `except` or `finally` reindents
@@ -2161,8 +2180,8 @@ formatter-clean code, reindenting every line must change nothing.
   `impl_item`, and so on).
 - **In tree-sitter modes** (JSON, Rust, Go, TypeScript, TSX, JavaScript,
   YAML, whose `C-M-f` alone still scans characters, TOML, shell, C, C++,
-  Java, Lua, C# and Python, CMake, whose defuns alone are treesit's, and Zig
-  and Kotlin, noel's own), sexps and defuns move as
+  Java, Lua, C# and Python, CMake, whose defuns alone are treesit's, and
+  Zig, Kotlin and Swift, noel's own), sexps and defuns move as
   treesit's commands do (`crates/noel-syntax/src/structure/treesit.rs`):
   - Each language names the node kinds that are its lists and defuns,
     noel's own kinds, checked against the oracle's recordings.
@@ -3168,6 +3187,7 @@ for one.
 | CSS | `vscode-css-language-server --stdio`, `css-languageserver --stdio` |
 | HTML, MHTML | `vscode-html-language-server --stdio`, `html-languageserver --stdio` (language id `html`) |
 | Zig | `zls` |
+| Swift | `sourcekit-lsp` |
 | Dockerfile | `docker-langserver --stdio` |
 | Terraform | `terraform-ls serve` |
 | Protobuf, Bazel, Makefile, SQL, Diff, justfile, Text | none |

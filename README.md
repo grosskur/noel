@@ -34,7 +34,7 @@ plain TOML config, all while keeping the Emacs editing model intact.
   queries), indentation, comments, paren matching, filling (`M-q`), `imenu`
   (`M-g i`), and structural motion (sexps, lists, defuns).
   - *Systems and application*: Go (including `go.mod` and `go.work`), Rust,
-    C, C++, C#, Zig, Java, Kotlin (including `.kts`), Python, Lua,
+    C, C++, C#, Zig, Swift, Java, Kotlin (including `.kts`), Python, Lua,
     TypeScript/TSX, JavaScript.
   - *Web*: CSS (with inline color swatches and format cycling), HTML, and
     MHTML (HTML with embedded JavaScript/JSDoc and CSS).
