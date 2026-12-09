@@ -1,6 +1,6 @@
 # noel roadmap
 
-Status: draft. Last updated 2026-11-20. Companion document: [design.md](design.md).
+Status: draft. Last updated 2026-12-08. Companion document: [design.md](design.md).
 
 ## How to read this
 
@@ -507,7 +507,9 @@ needed.
       built-in mode: `tree-sitter-kotlin-ng`, highlighting (KDoc, nested
       block comments, annotations, template interpolations, soft
       keywords, Markdown `kotlin`/`kt`/`kts` fences), official Kotlin
-      coding-conventions indentation (4 spaces, `.kt` and `.kts` DSL),
+      coding-conventions indentation (4 spaces, `.kt` and `.kts` DSL;
+      checked line by line on ktor's and kotlinx.coroutines' 3,735
+      files, 99.6% of the lines of those the grammar parses unchanged),
       treesit sexp/generic/defun/sentence motion, `c-ts-common` comments
       and KDoc filling, imenu, `kotlin-language-server` (eglot's row),
       and Emacs's `gradle-kotlin`/`gradle-kotlin-legacy` compilation
@@ -516,7 +518,9 @@ needed.
       highlighting (including doc comments, nested block comments, raw
       strings, regex literals, string interpolation and Markdown `swift`
       fences), 4-space Xcode/Swift.org indentation (switch-aligned
-      `case`/`default`, unindented `#if` bodies), structural motion with
+      `case`/`default`, unindented `#if` bodies; checked line by line on
+      swift-nio's and swift-argument-parser's 729 files, 99.7% of the
+      lines unchanged), structural motion with
       generic `< >` pairing, imenu, comments/filling and `sourcekit-lsp`.
 - [x] Web modes (`css-ts-mode`, `html-ts-mode`, `mhtml-ts-mode`):
       highlighting (including CSS color swatches with `css-fontify-colors`

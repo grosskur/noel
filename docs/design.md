@@ -1120,8 +1120,8 @@ it.
 
 Tier 1 is what the author's Emacs config sets up. Tier 2 covers Emacs built-in modes the author
 gets without configuration and is likely to use. Tier 3, Dockerfile,
-justfile, Protocol Buffers' text format, tree-sitter's queries, Zig and
-Kotlin, has no mode in the author's Emacs: noel adds them, following Emacs's
+justfile, Protocol Buffers' text format, tree-sitter's queries, Zig,
+Kotlin and Swift, has no mode in the author's Emacs: noel adds them, following Emacs's
 conventions. Every grammar listed was compiled and test-parsed
 against tree-sitter 0.27 (§A).
 
@@ -1480,8 +1480,12 @@ Notes:
     continued header or supertype list, `where` clauses, property
     accessors (`get`/`set`), `when` arms, trailing lambdas and `.kts`
     DSL blocks, fluent call chains, non-compounding binary/elvis
-    continuations, `Comments::Stars` for KDoc/block comments, and kept
-    multiline raw strings (`"""..."""`).
+    continuations (aligned only inside a condition's parentheses),
+    comments between clauses with the clause after them,
+    `Comments::Stars` for KDoc/block comments, and kept multiline raw
+    strings (`"""..."""`). Where `tree-sitter-kotlin-ng` 1.1.0 leaves
+    a `for` or `while` body on the next line outside the loop, the body
+    still indents a level.
   - Motion and index: treesit motion over brackets, generic `<...>` type
     parameters/arguments, strings, `${...}` interpolations, backtick
     identifiers as single atoms, `@` as expression prefix for
@@ -1501,8 +1505,10 @@ Notes:
   strings, regex literals, code inside `\(...)` and `\#(...)`
   interpolations, `@` attributes and `#` directives/macros), indents
   with 4 spaces in Xcode / Swift.org style (`switch`-aligned `case` and
-  `default` labels, unindented `#if` bodies, aligned `@` attribute
-  stacks, chained calls and trailing closures), pairs generic `< >`
+  `default` labels and the comments before them, unindented `#if`
+  bodies, aligned `@` attribute stacks, chained calls and trailing
+  closures, and a `->` starting a line a level in, as swift-format has
+  it), pairs generic `< >`
   brackets alongside `()[]{}` in structural motion, indexes `Class`,
   `Struct`, `Enum`, `Actor`, `Extension`, `Protocol`, `Func`
   (including `init`/`init?`/`init!`, `deinit`, `subscript` and macros)
@@ -1957,7 +1963,10 @@ Indentation strategies, per language:
    cmake-ts-mode, whose table leaves the lines no rule reaches alone,
    and C++'s against c++-ts-mode, and Lua's against lua-ts-mode, and
    C#'s against csharp-ts-mode, whose table leaves lines alone as
-   CMake's does.
+   CMake's does. Kotlin's and Swift's, noel's own, are checked line by
+   line against projects formatted in the styles they follow: ktor and
+   kotlinx.coroutines (the official Kotlin conventions), and swift-nio
+   and swift-argument-parser (swift-format).
    Java's, C++'s and Lua's end with
    c-ts-common's baseline rule, which lines a line up with a sibling
    on the line before, with what a list holds, or a level in from the
