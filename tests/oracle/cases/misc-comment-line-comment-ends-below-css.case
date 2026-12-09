@@ -1,0 +1,11 @@
+# C-x C-; on the first line of a comment that ends two lines below takes
+# the comment's markers away all the same, and then ends with an error: the
+# change went past the line it was to keep to
+--- file a.css
+/* o<point>ne
+   two
+   three */
+comment
+--- mode css-ts-mode
+--- keys
+C-x C-;

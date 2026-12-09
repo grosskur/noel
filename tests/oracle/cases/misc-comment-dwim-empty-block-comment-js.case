@@ -1,0 +1,7 @@
+# M-; on a line with an empty /* */ comment, in a mode whose own comments
+# are //, puts point between its two blanks
+--- file a.js
+let x<point>;	/*  */
+--- mode js-ts-mode
+--- keys
+M-; x

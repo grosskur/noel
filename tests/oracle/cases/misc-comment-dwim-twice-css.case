@@ -1,0 +1,8 @@
+# M-; twice on an empty line: the second finds the comment the first made
+# and leaves point between its two blanks
+--- file a.css
+a { b: c; }
+<point>
+--- mode css-ts-mode
+--- keys
+M-; M-; x

@@ -247,13 +247,14 @@ fn comment_search_forward(
             .find(|s| pos + s.len() <= limit && t.starts_with_at(pos, s))
             && !in_string(&structure, pos, syn.quotes)
         {
-            // The starter may repeat (`##`, `///`), then whitespace.
-            // `<!--` doesn't: sgml-mode's `comment-start-skip` has it
-            // once.
+            // The starter's last character may repeat (`##`, `///`,
+            // `/**`), then whitespace: a `/**/` is all starter but for
+            // its `/`. `<!--` doesn't: sgml-mode's `comment-start-skip`
+            // has it once.
             let rep = st.chars().last().unwrap();
             let mut end = pos + st.len();
             for (p, c) in t.chars_from(end) {
-                if p >= limit || c != rep || st.starts_with("/*") || st.starts_with("<!--") {
+                if p >= limit || c != rep || st.starts_with("<!--") {
                     break;
                 }
                 end = p + c.len_utf8();
@@ -264,16 +265,20 @@ fn comment_search_forward(
                 }
                 end = p + c.len_utf8();
             }
-            // Don't swallow the space padding before a block comment ender
-            // (e.g. `/*  */` leaves point between the two spaces).
-            let end_tok = syn.end.trim();
-            if !end_tok.is_empty()
-                && syn.end.starts_with(' ')
-                && end > pos + st.len() + 1
-                && t.starts_with_at(end, end_tok)
-                && t.char_before(end) == Some(' ')
-            {
-                end -= 1;
+            // In a comment with nothing in it, back to the middle of the
+            // blanks before its ender, as `comment-indent` goes: between
+            // the two of `/*  */`, and before the one of `/* */`.
+            let end_tok = match st {
+                s if s.starts_with("/*") => "*/",
+                s if s.starts_with("<!--") => "-->",
+                _ => syn.end.trim(),
+            };
+            if !end_tok.is_empty() && t.starts_with_at(end, end_tok) {
+                let blanks = t
+                    .chars_before(end)
+                    .take_while(|&(_, c)| c == ' ' || c == '\t')
+                    .count();
+                end -= blanks - blanks / 2;
             }
             return Some((pos, end));
         }
@@ -800,9 +805,25 @@ fn remove_narrowing_indent(
 }
 
 /// `uncomment-region`: removes the comment starters (with one space of
-/// padding) and enders of the comments in `beg..end`.
+/// padding) and enders of the comments in `beg..end`. Where a comment
+/// that starts in the region ends after it, its ender goes all the same,
+/// and then the command ends with the error `combine-change-calls` has
+/// for a change outside the region it was told of.
 fn uncomment_region(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
-    combined(ed, |ed| uncomment_region_1(ed, beg, end))
+    let (beg, end) = (beg.min(end), beg.max(end));
+    let after = ed.cur().len() - end;
+    let endm = ed
+        .cur_mut()
+        .text
+        .add_marker(end, noel_text::Insertion::Advance);
+    let r = combined(ed, |ed| uncomment_region_1(ed, beg, end));
+    let e = ed.cur().text.marker_pos(endm);
+    ed.cur_mut().text.remove_marker(endm);
+    r?;
+    if ed.cur().len() - e != after {
+        return Err(CmdError::user("Modifications outside the announced region"));
+    }
+    Ok(())
 }
 
 fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {

@@ -1,0 +1,6 @@
+# M-; on a line with an empty <!-- --> comment puts point before its blank
+--- file a.html
+<p>x<point></p>	<!-- -->
+--- mode html-ts-mode
+--- keys
+M-; x

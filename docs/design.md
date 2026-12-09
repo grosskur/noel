@@ -308,6 +308,10 @@ enum UndoEntry {
   stay. So redoing a line commented with `C-x C-;` puts point back on
   the line after it. Undoing in a region takes a combined change's
   entries one by one, where Emacs takes it whole or not at all.
+  `combine-change-calls` is told the region, and a change outside it
+  is an error: uncommenting a region that a `/* ... */` comment starts
+  in and ends after takes the comment's `*/` away with its `/*`, and
+  then ends with `Modifications outside the announced region`.
 - **`undo`**: if the previous command was not `undo`, start a new undo
   sequence at the end of the list. Each `undo` applies entries back to the
   next boundary. Applying an entry is a normal `replace`, so it is recorded
@@ -2199,7 +2203,12 @@ formatter-clean code, reindenting every line must change nothing.
     otherwise it jumps to the line's comment, or inserts one at
     `comment-column` (32), or at the code's indentation on a blank line.
     After code that reaches `comment-column` the new comment has one
-    space before it, which is a space where tabs indent too.
+    space before it, which is a space where tabs indent too. In the
+    line's comment point goes after its starter and the blanks that
+    follow, and a starter's last character may repeat
+    (`comment-start-skip`): after both stars of `/** doc */`, and
+    before the slash of `/**/`. In a comment with nothing but blanks
+    in it, half of them, rounded down, stay before point.
   - A region that starts or ends inside a line is commented as
     `comment-region` has it, narrowed to the region: the first line
     from where the region starts and the last up to where it ends,

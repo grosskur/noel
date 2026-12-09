@@ -1,0 +1,19 @@
+{
+  "buffer": "a.html",
+  "text": "one\n   two\n<p>x</p>\n",
+  "point": 4,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Modifications outside the announced region",
+  "buffers": [
+    "a.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.html": "<!-- one\n   two -->\n<p>x</p>\n"
+  },
+  "minibuffer": null
+}

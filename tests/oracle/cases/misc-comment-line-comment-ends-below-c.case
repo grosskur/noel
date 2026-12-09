@@ -1,0 +1,9 @@
+# C-x C-; on the first line of a C comment that ends two lines below
+--- file a.c
+/* o<point>ne
+   two
+   three */
+int x;
+--- mode c-ts-mode
+--- keys
+C-x C-;

@@ -1,0 +1,8 @@
+# C-x C-; on the first line of an HTML comment that ends on the next
+--- file a.html
+<!-- o<point>ne
+   two -->
+<p>x</p>
+--- mode html-ts-mode
+--- keys
+C-x C-;

@@ -1,0 +1,9 @@
+# M-; on a line with a /**/ comment moves to before its closing slash: the
+# stars are all the starter's
+--- file a.css
+a {
+    co<point>lor: red;	/**/
+}
+--- mode css-ts-mode
+--- keys
+M-;

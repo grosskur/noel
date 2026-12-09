@@ -1,0 +1,6 @@
+# M-; on a line with a /** comment in C moves to its text, past both stars
+--- file a.c
+int x<point>;	/** doc */
+--- mode c-ts-mode
+--- keys
+M-;

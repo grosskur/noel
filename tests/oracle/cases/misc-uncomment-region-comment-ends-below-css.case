@@ -1,0 +1,10 @@
+# M-x uncomment-region on a region that ends inside a comment takes the
+# comment's markers away and ends with an error
+--- file a.css
+<mark>/* one<point>
+   two
+   three */
+comment
+--- mode css-ts-mode
+--- keys
+M-x uncomment-region RET

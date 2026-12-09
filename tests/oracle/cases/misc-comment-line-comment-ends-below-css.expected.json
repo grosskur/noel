@@ -1,0 +1,19 @@
+{
+  "buffer": "a.css",
+  "text": "one\n   two\n   three\ncomment\n",
+  "point": 4,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Modifications outside the announced region",
+  "buffers": [
+    "a.css",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.css": "/* one\n   two\n   three */\ncomment\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,10 @@
+# C-/ after a C-x C-; that ended with an error past its region puts the
+# comment's markers back
+--- file a.css
+/* o<point>ne
+   two
+   three */
+comment
+--- mode css-ts-mode
+--- keys
+C-x C-; C-/

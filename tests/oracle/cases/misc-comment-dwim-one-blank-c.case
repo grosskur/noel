@@ -1,0 +1,7 @@
+# M-; on a line with an empty comment of one blank puts point before the
+# blank: half the blanks, rounded down, stay before point
+--- file a.c
+int x<point>;	/* */
+--- mode c-ts-mode
+--- keys
+M-; x

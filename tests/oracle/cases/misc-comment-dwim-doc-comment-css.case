@@ -1,0 +1,8 @@
+# M-; on a line with a /** comment moves to its text, past both stars
+--- file a.css
+a {
+    co<point>lor: red;	/** doc */
+}
+--- mode css-ts-mode
+--- keys
+M-;
