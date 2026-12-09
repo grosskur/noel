@@ -1,0 +1,13 @@
+# C-M-p in a comment, after a brace in it that nothing there closes, with
+# a rule before the comment: the tree has the rule's block as the list
+# before point
+--- file a.css
+a { b: c; }
+/* css (one) {
+    two
+    th<point>ree
+} */
+comment
+--- mode css-ts-mode
+--- keys
+C-M-p

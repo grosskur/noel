@@ -1114,7 +1114,7 @@ impl<'a> Structure<'a> {
         pred: fn(Node) -> bool,
         strict: bool,
     ) -> Option<Node<'a>> {
-        crate::up::chain(root, node_at(root, pos)).find(|node| {
+        crate::up::chain(root, cursor_at(root, pos)).find(|node| {
             let r = node.byte_range();
             let starts = if strict {
                 r.start < pos

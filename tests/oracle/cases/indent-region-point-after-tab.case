@@ -1,0 +1,9 @@
+# C-M-\ on a line with too much indentation, point after a tab in it: the
+# tab gives way to blanks put before it, so point ends after them
+--- file a.css
+a {
+	<point>    color: red;
+}<mark>
+--- mode css-ts-mode
+--- keys
+C-M-\

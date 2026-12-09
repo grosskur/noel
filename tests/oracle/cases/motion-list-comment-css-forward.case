@@ -1,0 +1,12 @@
+# C-M-n in a comment moves over the parentheses in it, and again over the
+# braces
+--- file a.css
+a { b: c; }
+/* c<point>ss (one) {
+    two
+    three
+} */
+comment
+--- mode css-ts-mode
+--- keys
+C-M-n C-M-n

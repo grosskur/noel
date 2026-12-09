@@ -1,0 +1,9 @@
+# TAB on a function's closing brace, after a call whose parenthesis is never
+# closed, goes by the function's brace
+--- file a.js
+function f() {
+    foo(a,
+<point>}
+--- mode js-ts-mode
+--- keys
+TAB

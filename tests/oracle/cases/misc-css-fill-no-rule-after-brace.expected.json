@@ -1,0 +1,19 @@
+{
+  "buffer": "a.css",
+  "text": "@media (min-width: 600px) { {\n        color: red;\n    }\n}\n",
+  "point": 28,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No defun detected at point",
+  "buffers": [
+    "a.css",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.css": "@media (min-width: 600px) { {\n        color: red;\n    }\n}\n"
+  },
+  "minibuffer": null
+}

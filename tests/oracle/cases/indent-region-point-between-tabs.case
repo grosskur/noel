@@ -1,0 +1,9 @@
+# C-M-\ on a line indented with two tabs where one level is due, point
+# between the tabs
+--- file a.css
+a {
+	<point>	color: red;
+}<mark>
+--- mode css-ts-mode
+--- keys
+C-M-\

@@ -488,8 +488,19 @@ pub(crate) fn unclosed<'a>(cx: &Cx<'a>) -> Option<Node<'a>> {
     if !error_before(cx, cx.root, cx.text.line_end(cx.line)) {
         return None;
     }
-    let mut depth = 0;
-    let open = unmatched_open(cx, cx.root, cx.start, &mut depth)?;
+    // A line that starts with a closing bracket goes by the bracket of
+    // its kind, whatever else is open inside that one.
+    let closer = (!cx.blank)
+        .then(|| cx.smallest_at(cx.bol))
+        .filter(|n| n.start_byte() == cx.bol && bracket(*n) == Some(Bracket::Close));
+    let own = closer.and_then(|n| {
+        let mut closers = vec![closer_kind(n.kind())];
+        unmatched_open(cx, cx.root, cx.start, &mut closers, true)
+    });
+    let open = match own {
+        Some(open) => open,
+        None => unmatched_open(cx, cx.root, cx.start, &mut Vec::new(), false)?,
+    };
     if closed_after(cx, open) && !cx.smallest_at(cx.start).is_error() {
         return None;
     }
@@ -578,28 +589,63 @@ pub(crate) fn last_token_before<'a>(cx: &Cx<'a>, node: Node<'a>, pos: usize) -> 
 
 /// The innermost opening bracket token before `limit` that isn't closed
 /// before it. Subtrees without errors that end before `limit` are
-/// balanced, so they are skipped.
+/// balanced, so they are skipped. `closers` are the closing brackets
+/// met so far, going back, that nothing has opened yet: a bracket opens
+/// the last of them if it is of its kind, and otherwise something else
+/// was closed around it and it counts for nothing. With `own`, the
+/// bracket that opens the first of `closers`, a line's own.
 fn unmatched_open<'a>(
     cx: &Cx<'a>,
     node: Node<'a>,
     limit: usize,
-    depth: &mut usize,
+    closers: &mut Vec<&'static str>,
+    own: bool,
 ) -> Option<Node<'a>> {
     for &c in cx.kids_before(node, limit).iter().rev() {
         if c.child_count() == 0 {
             match bracket(c) {
-                Some(Bracket::Close) => *depth += 1,
-                Some(Bracket::Open) if *depth == 0 => return Some(c),
-                Some(Bracket::Open) => *depth -= 1,
+                Some(Bracket::Close) => closers.push(closer_kind(c.kind())),
+                Some(Bracket::Open) => match closers.last() {
+                    None => return Some(c),
+                    Some(&k) if k == closer_of(c.kind()) => {
+                        closers.pop();
+                        if own && closers.is_empty() {
+                            return Some(c);
+                        }
+                    }
+                    Some(_) => {}
+                },
                 None => {}
             }
         } else if (c.has_error() || c.end_byte() > limit)
-            && let Some(o) = unmatched_open(cx, c, limit, depth)
+            && let Some(o) = unmatched_open(cx, c, limit, closers, own)
         {
             return Some(o);
         }
     }
     None
+}
+
+/// The closing bracket for an opening one.
+fn closer_of(open: &str) -> &'static str {
+    match open {
+        "(" | "$(" => ")",
+        "((" | "$((" => "))",
+        "[" | "#[" | "#![" => "]",
+        "${{" => "}}",
+        _ => "}",
+    }
+}
+
+/// A closing bracket's kind, as [`closer_of`] names it.
+fn closer_kind(close: &str) -> &'static str {
+    match close {
+        ")" => ")",
+        "))" => "))",
+        "]" => "]",
+        "}}" => "}}",
+        _ => "}",
+    }
 }
 
 /// Whether the bracket `open` is closed by a real token at or after the

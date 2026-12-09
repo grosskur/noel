@@ -178,7 +178,13 @@ pub fn indent_line_to(ed: &mut Editor, column: usize) -> CmdResult {
     } else {
         (ind_end, String::new())
     };
-    if from < ind_end && !ws.is_empty() {
+    if from < ind_end && !ws.is_empty() && cur > column {
+        // A tab giving way to spaces: `move-to-column` inserts them
+        // before the tab and then deletes it, so a marker after the tab
+        // ends up after the spaces.
+        ed.replace(from..from, &ws)?;
+        ed.replace(from + ws.len()..ind_end + ws.len(), "")?;
+    } else if from < ind_end && !ws.is_empty() {
         // Spaces giving way to tabs: deleted, then `indent-to` inserts,
         // so a marker after the spaces ends up before the tabs.
         ed.replace(from..ind_end, "")?;

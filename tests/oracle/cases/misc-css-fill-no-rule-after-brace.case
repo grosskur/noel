@@ -1,0 +1,10 @@
+# M-q just after a block's brace, before a rule with no selector, finds no
+# rule to reindent
+--- file a.css
+@media (min-width: 600px) {<point> {
+        color: red;
+    }
+}
+--- mode css-ts-mode
+--- keys
+M-q

@@ -1,0 +1,11 @@
+# TAB on a block's closing brace lines it up with the block's line, though a
+# parenthesis inside the block is never closed
+--- file a.css
+a {
+    b {
+        margin: 10px( auto;
+<point>}
+}
+--- mode css-ts-mode
+--- keys
+TAB

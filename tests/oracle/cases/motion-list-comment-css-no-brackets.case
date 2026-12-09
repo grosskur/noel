@@ -1,0 +1,9 @@
+# C-M-p in a comment with no brackets before point leaves the comment and
+# moves over the block before it
+--- file a.css
+a { b: c; }
+/* one two th<point>ree */
+d { e: f; }
+--- mode css-ts-mode
+--- keys
+C-M-p

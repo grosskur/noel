@@ -1,0 +1,10 @@
+# C-M-u in a comment, inside a brace opened in it, moves to the brace
+--- file a.css
+/* css (one) {
+    two
+    th<point>ree
+} */
+comment
+--- mode css-ts-mode
+--- keys
+C-M-u

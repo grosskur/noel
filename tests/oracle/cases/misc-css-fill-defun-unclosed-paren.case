@@ -1,0 +1,11 @@
+# M-q in a rule with a parenthesis never closed reindents its closing brace
+# as the block's
+--- file a.css
+a {
+    b {
+        margin: 10px(<point> auto;
+    }
+}
+--- mode css-ts-mode
+--- keys
+M-q

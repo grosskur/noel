@@ -1862,6 +1862,9 @@ a line of only spaces and tabs is left as it is, as there.
 The edit is the one the Emacs mode makes: go-mode and CC Mode replace the
 whole indentation when its column is wrong; the others use
 `indent-line-to`, which keeps the whitespace that doesn't have to change.
+Where a tab reaches past the new column, blanks up to the column go in
+before it and it is deleted (`move-to-column`), so point after the tab,
+which `indent-region` keeps by a marker, ends after the blanks.
 
 Indentation strategies, per language:
 
@@ -2053,7 +2056,10 @@ Lines inside multi-line strings and comments keep their indentation,
 except the `*` lines of a block comment. In code that doesn't parse, the
 brackets around the line decide, unless the tree's only errors come after
 the line (a block being typed, closed by the parser with a missing
-bracket). Lua's blocks have keywords for brackets, and an unfinished one
+bracket). A line that starts with a closing bracket goes by the open
+bracket of its kind, whatever is still open inside that one: a `}`
+after a call whose `)` isn't typed yet lines up with the line of its
+`{`. Lua's blocks have keywords for brackets, and an unfinished one
 is an error holding its tokens: a line in or straight after such an
 error is a level in from the line of the `function`, `then`, `else`,
 `do`, `repeat` or bracket still open before it, or from its `if`,
@@ -2093,7 +2099,10 @@ formatter-clean code, reindenting every line must change nothing.
   motion starts from (below). One thing the scan takes from Emacs's,
   which doesn't know where it starts: from a string's end, the closing
   quote opens a string that ends at the next such quote in the buffer,
-  and going back from a string's start likewise.
+  and going back from a string's start likewise. Another: a scan that
+  starts in a comment moves over the brackets there as over code's,
+  goes on in the code where the comment ends, and stops at a bracket
+  in the comment that nothing there matches.
 - **Defuns** (`C-M-a`, `C-M-e`, `C-M-h`): per-language node types (Go
   `function_declaration` and `method_declaration`, Rust `function_item` and
   `impl_item`, and so on).

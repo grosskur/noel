@@ -237,6 +237,13 @@ impl<'s, 't> Scanner<'s, 't> {
         Ok(None)
     }
 
+    /// Whether `e` is the scan running into the region's edge, and not
+    /// into a bracket inside it that nothing in the region matches.
+    pub(super) fn at_wall(&self, e: &ScanError, forward: bool) -> bool {
+        let (start, end) = self.wall(forward);
+        e.obstacle == (start.min(end)..start.max(end))
+    }
+
     /// The delimiter a scan in a walled region runs into: the closing one
     /// forward, the opening one backward (reported at its start, as Emacs
     /// reports an opening bracket).

@@ -361,6 +361,8 @@ impl<'a> Structure<'a> {
     /// `forward_list_default`. Comments are not walled: if a scan starting
     /// inside a comment reaches the comment's edge without completing the
     /// step, it steps out of the comment and finishes the step in code.
+    /// A bracket in the comment that nothing there matches stops it, as
+    /// one in code does: the scan doesn't know it started in a comment.
     fn scan_default(&self, pos: usize, n: i64, sexp: bool) -> Result<usize, ScanError> {
         let step = n.signum();
         let mut p = pos;
@@ -410,7 +412,8 @@ impl<'a> Structure<'a> {
                 }
                 Err(e)
                     if matches!(region.kind, RegionKind::Inside { comment: true, .. })
-                        && e.reason == Some("Containing expression ends prematurely") =>
+                        && e.reason == Some("Containing expression ends prematurely")
+                        && Scanner::new(self, region).at_wall(&e, step > 0) =>
                 {
                     let RegionKind::Inside { node, .. } = region.kind else {
                         unreachable!()
