@@ -1,0 +1,219 @@
+---
+source: crates/noel-syntax/tests/highlight.rs
+expression: "render(\"Router.swift\", Lang::Swift)"
+---
+legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face B=bracket-face x=comment-delimiter-face D=delimiter-face m=doc-markup-face F=function-call-face M=misc-punctuation-face N=negation-char-face o=operator-face y=property-name-face Y=property-use-face P=punctuation-face V=variable-use-face w=warning-face
+#!/usr/bin/env swift
+cccccccccccccccccccc
+// A small HTTP router, to show Swift's syntax.
+ccccccccccccccccccccccccccccccccccccccccccccccc
+import Foundation
+kkkkkk
+
+/// Supported HTTP methods.
+ddddddddddddddddddddddddddd
+public enum HTTPMethod: String, Sendable {
+kkkkkk kkkk tttttttttt  tttttt  tttttttt
+    case get = "GET"
+    kkkk yyy   sssss
+    case post = "POST"
+    kkkk yyyy   ssssss
+    case custom(String)
+    kkkk yyyyyy tttttt
+}
+
+/// Errors thrown while dispatching a request.
+dddddddddddddddddddddddddddddddddddddddddddddd
+public enum RouterError: Error {
+kkkkkk kkkk ttttttttttt  ttttt
+    case notFound(path: String)
+    kkkk yyyyyyyy       tttttt
+    case unauthorized
+    kkkk yyyyyyyyyyyy
+}
+
+/**
+ddd
+ A protocol for route handlers.
+ddddddddddddddddddddddddddddddd
+ /* Nested block comments are valid in Swift. */
+dddddddddddddddddddddddddddddddddddddddddddddddd
+ */
+ddd
+public protocol RouteHandler: Sendable {
+kkkkkk kkkkkkkk tttttttttttt  tttttttt
+    associatedtype Output: Sendable
+    kkkkkkkkkkkkkk tttttt  tttttttt
+    func handle(_ request: Request) async throws -> Output
+    kkkk ffffff   vvvvvvv  ttttttt  kkkkk kkkkkk    tttttt
+}
+
+public struct Request: Sendable {
+kkkkkk kkkkkk ttttttt  tttttttt
+    public let method: HTTPMethod
+    kkkkkk kkk yyyyyy  tttttttttt
+    public let path: String
+    kkkkkk kkk yyyy  tttttt
+    public var headers: [String: String] = [:]
+    kkkkkk kkk yyyyyyy   tttttt  tttttt
+
+    public var isSecure: Bool {
+    kkkkkk kkk yyyyyyyy  tttt
+        get { headers["X-Proto"] == "https" }
+        kkk           sssssssss     sssssss
+        set { headers["X-Proto"] = newValue ? "https" : "http" }
+        kkk           sssssssss               sssssss   ssssss
+    }
+
+    public subscript(header name: String) -> String? {
+    kkkkkk fffffffff vvvvvv vvvv  tttttt     tttttt
+        headers[name]
+    }
+}
+
+public typealias HandlerBox = @Sendable (Request) async throws -> String
+kkkkkk kkkkkkkkk tttttttttt   ppppppppp           kkkkk kkkkkk    tttttt
+
+@MainActor
+pppppppppp
+public final class Metrics {
+kkkkkk kkkkk kkkkk ttttttt
+    private var hits: Int = 0 {
+    kkkkkkk kkk yyyy  ttt   n
+        willSet { print("updating \(newValue)") }
+        kkkkkkk         ssssssssssMM        Ms
+        didSet { if hits > 1_000 { hits = 0 } }
+        kkkkkk   kk        nnnnn          n
+    }
+
+    public init?(initial: Int = 0) {
+    kkkkkk ffff  vvvvvvv  ttt   n
+        guard initial >= 0 else { return nil }
+        kkkkk            n kkkk   kkkkkk CCC
+        self.hits = initial
+        bbbb
+    }
+
+    deinit {
+    ffffff
+        hits = 0
+               n
+    }
+
+    public func record() {
+    kkkkkk kkkk ffffff
+        hits += 1
+                n
+    }
+}
+
+/// Concurrent route table.
+ddddddddddddddddddddddddddd
+public actor Router<State: Sendable> where State: Equatable {
+kkkkkk kkkkk tttttt ttttt  tttttttt  kkkkk ttttt  ttttttttt
+    private var routes: [String: HandlerBox] = [:]
+    kkkkkkk kkk yyyyyy   tttttt  tttttttttt
+    private let state: State
+    kkkkkkk kkk yyyyy  ttttt
+
+    public init(state: State) {
+    kkkkkk ffff vvvvv  ttttt
+        self.state = state
+        bbbb
+    }
+
+    public func register(
+    kkkkkk kkkk ffffffff
+        _ path: String,
+          vvvv  tttttt
+        handler: @escaping HandlerBox
+        vvvvvvv  ppppppppp tttttttttt
+    ) {
+        routes[path] = handler
+    }
+
+    @available(macOS 14, *)
+    pppppppppp       nn
+    public func dispatch(_ request: Request) async throws -> String {
+    kkkkkk kkkk ffffffff   vvvvvvv  ttttttt  kkkkk kkkkkk    tttttt
+        defer { _ = self.state }
+        kkkkk       bbbb
+        guard let handler = routes[request.path] else {
+        kkkkk kkk vvvvvvv                        kkkk
+            throw RouterError.notFound(path: request.path)
+            kkkkk ttttttttttt
+        }
+        return try await handler(request)
+        kkkkkk kkk kkkkk
+    }
+}
+
+extension Router {
+kkkkkkkkk tttttt
+    func describe(_ method: HTTPMethod) -> String {
+    kkkk ffffffff   vvvvvv  tttttttttt     tttttt
+        switch method {
+        kkkkkk
+        case .get:
+        kkkk  CCC
+            return "read\t\"\(method.rawValue)\""
+            kkkkkk ssssseeeeMM               Mees
+        case .post:
+        kkkk  CCCC
+            let pattern = #/[a-z0-9\-]+/#
+            kkk vvvvvvv   rrrrrrrrrrrrrrr
+            _ = pattern
+            return #"raw string with \#(method.rawValue) and \n"#
+            kkkkkk ssssssssssssssssssMMM               Msssssssss
+        case .custom(let verb) where !verb.isEmpty:
+        kkkk  CCCCCC kkk vvvv  kkkkk
+            return """
+            kkkkkk sss
+                Custom method: \(verb)
+sssssssssssssssssssssssssssssssMM    M
+                // not a comment inside a multiline string
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssss
+                """
+sssssssssssssssssss
+        default:
+        kkkkkkk
+            return "unknown"
+            kkkkkk sssssssss
+        }
+    }
+
+    func scan(items: [Int]) -> Int {
+    kkkk ffff vvvvv   ttt      ttt
+        var total = 0x10 + 0b1010 + 0o17
+        kkk vvvvv   nnnn   nnnnnn   nnnn
+        let ratio = 1.5e2
+        kkk vvvvv   nnnnn
+        _ = ratio
+        outer: for item in items where item > 0 {
+        CCCCCC kkk vvvv kk       kkkkk        n
+            if item == 42 {
+            kk         nn
+                break outer
+                kkkkk CCCCC
+            }
+            total += item
+        }
+        #if DEBUG
+        ppppppppp
+        let flag: Bool? = true
+        kkk vvvv  tttt    CCCC
+        if let active = flag, active != false {
+        kk kkk vvvvvv                   CCCCC
+            return total
+            kkkkkk
+        }
+        #else
+        ppppp
+        return total
+        kkkkkk
+        #endif
+        pppppp
+        return total
+        kkkkkk
+    }
+}

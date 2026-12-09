@@ -1321,3 +1321,231 @@ fn kotlin_lines() {
     );
     keep("val s = \"\"\"\n%    keep me\n\"\"\"\n");
 }
+
+#[test]
+fn swift_lines() {
+    let swift_indent = |src: &str| {
+        let line = src
+            .lines()
+            .position(|l| l.contains('%'))
+            .expect("a line marked with %");
+        let src = src.replacen('%', "", 1);
+        let tree = common::parse(Lang::Swift, &src);
+        let text = Text::from_str(&src);
+        let opts = IndentOptions::new(Lang::Swift, 8);
+        indent_line(Lang::Swift, &tree, &text, line, &opts)
+    };
+    let sw =
+        |src: &str, want: usize| assert_eq!(swift_indent(src), Indentation::Column(want), "{src}");
+    let keep = |src: &str| assert_eq!(swift_indent(src), Indentation::Keep, "{src}");
+
+    // Basic blocks and top-level declarations.
+    sw("import Foundation\n%struct S {\n}\n", 0);
+    sw("struct S {\n%let x: Int\n}\n", 4);
+    sw("struct S {\n    let x: Int\n%}\n", 0);
+    sw("func f() {\n    let a = 1\n%let b = 2\n}\n", 4);
+
+    // Attributes and stacked modifiers align with the first attribute.
+    sw(
+        "@MainActor\n%@available(macOS 14, *)\npublic class C {}\n",
+        0,
+    );
+    sw(
+        "@MainActor\n@available(macOS 14, *)\n%public final class C {}\n",
+        0,
+    );
+    sw("class C {\n    @MainActor\n%func run() {}\n}\n", 4);
+    sw("class C {\n    @Published\n%var x = 0\n}\n", 4);
+
+    // Switch: case/default align with switch; body indents 1 level.
+    sw(
+        "func f(_ x: Int) {\n    switch x {\n%case 0:\n        break\n    }\n}\n",
+        4,
+    );
+    sw(
+        "func f(_ x: Int) {\n    switch x {\n    case 0:\n%break\n    }\n}\n",
+        8,
+    );
+    sw(
+        "func f(_ x: Int) {\n    switch x {\n    case 0:\n        let a = 1\n%let b = a\n    }\n}\n",
+        8,
+    );
+    sw(
+        "func f(_ x: Int) {\n    switch x {\n    case 0,\n%1:\n        break\n    }\n}\n",
+        8,
+    );
+    sw(
+        "func f(_ x: Int) {\n    switch x {\n    case 0:\n        break\n%default:\n        break\n    }\n}\n",
+        4,
+    );
+    sw(
+        "func f(_ x: Int) {\n    switch x {\n    case 0:\n        break\n%}\n}\n",
+        4,
+    );
+
+    // Conditional compilation: #if/#elseif/#else/#endif and body unindented.
+    sw("#if DEBUG\n%import Foundation\n#endif\n", 0);
+    sw(
+        "func f() {\n    #if DEBUG\n%let x = 1\n    #elseif RELEASE\n    let x = 2\n    #else\n    let x = 3\n    #endif\n}\n",
+        4,
+    );
+    sw(
+        "func f() {\n    #if DEBUG\n    let x = 1\n%#else\n    let x = 2\n    #endif\n}\n",
+        4,
+    );
+    sw(
+        "func f() {\n    #if DEBUG\n    let x = 1\n    #else\n    let x = 2\n%#endif\n}\n",
+        4,
+    );
+    sw(
+        "struct S {\n    #if os(macOS)\n%var x = 1\n    #endif\n}\n",
+        4,
+    );
+
+    // Control flow: guard/else, if/else if/else, do/catch, repeat/while.
+    sw(
+        "func f(_ x: Int?) {\n    guard\n%let x = x\n    else {\n        return\n    }\n}\n",
+        8,
+    );
+    sw(
+        "func f(_ x: Int?) {\n    guard\n        let x = x\n%else {\n        return\n    }\n}\n",
+        4,
+    );
+    sw(
+        "func f() {\n    do {\n        try work()\n%} catch {\n        handle()\n    }\n}\n",
+        4,
+    );
+    sw(
+        "func f() {\n    do {\n        try work()\n    }\n%catch {\n        handle()\n    }\n}\n",
+        4,
+    );
+    sw(
+        "func f() {\n    repeat {\n        step()\n%} while cond\n}\n",
+        4,
+    );
+    sw(
+        "func f() {\n    repeat {\n        step()\n    }\n%while cond\n}\n",
+        4,
+    );
+
+    // Multi-line signatures, generics, where clauses, return arrows.
+    sw("func f(\n%a: Int,\n    b: Int\n) {}\n", 4);
+    sw("func f(\n    a: Int,\n%b: Int\n) {}\n", 4);
+    sw("func f(\n    a: Int\n%) {}\n", 0);
+    sw("func f(\n    a: Int\n)\n%-> Int {\n    a\n}\n", 0);
+    sw("struct Box<\n%T: Sendable,\n    U\n> {}\n", 4);
+    sw("struct Box<\n    T: Sendable\n%> {}\n", 0);
+    sw(
+        "struct Box<T, U>\n%where T: Hashable,\n      U: Equatable\n{}\n",
+        4,
+    );
+    sw(
+        "struct Box<T, U>\n    where T: Hashable,\n%U: Equatable\n{}\n",
+        10,
+    );
+    sw(
+        "struct Box<T, U>\n    where\n%T: Hashable,\n        U: Equatable\n{}\n",
+        8,
+    );
+    sw("struct Box<T, U>\n    where T: Hashable\n%{\n}\n", 0);
+
+    // Closures, multiple trailing closures, method chains, expressions.
+    sw(
+        "func f() {\n    let xs = items\n%.filter { $0 > 0 }\n        .map { $0 * 2 }\n}\n",
+        8,
+    );
+    sw(
+        "func f() {\n    let xs = items\n        .filter { x in\n%x > 0\n        }\n        .map { $0 }\n}\n",
+        12,
+    );
+    sw(
+        "func f() {\n    let xs = items\n        .filter { x in\n            x > 0\n%}\n        .map { $0 }\n}\n",
+        8,
+    );
+    sw(
+        "func f() {\n    let xs = items\n        .filter { x in\n            x > 0\n        }\n%.map { $0 }\n}\n",
+        8,
+    );
+    sw(
+        "func f() {\n    Button {\n%action()\n    } label: {\n        Text(\"OK\")\n    }\n}\n",
+        8,
+    );
+    sw(
+        "func f() {\n    Button {\n        action()\n%} label: {\n        Text(\"OK\")\n    }\n}\n",
+        4,
+    );
+    sw(
+        "func f() {\n    Button {\n        action()\n    } label: {\n%Text(\"OK\")\n    }\n}\n",
+        8,
+    );
+    sw(
+        "func f() {\n    Button {\n        action()\n    } label: {\n        Text(\"OK\")\n%}\n}\n",
+        4,
+    );
+    sw("func f() {\n    let x = a +\n%b\n}\n", 8);
+    sw("func f() {\n    let x =\n%a\n        + b\n}\n", 8);
+    sw("func f() {\n    let x =\n        a\n%+ b\n}\n", 8);
+    sw(
+        "func f() {\n    let s = ok\n%? \"yes\"\n        : \"no\"\n}\n",
+        8,
+    );
+    sw(
+        "func f() {\n    let s = ok\n        ? \"yes\"\n%: \"no\"\n}\n",
+        8,
+    );
+
+    // Multi-line strings keep their inner indentation; star block comments align `*`.
+    keep("func f() {\n    let s = \"\"\"\n%  hello\n        \"\"\"\n}\n");
+    keep("func f() {\n    let s = \"\"\"\n        hello\n%\"\"\"\n}\n");
+    keep("func f() {\n    let s = #\"\"\"\n%  raw\n        \"\"\"#\n}\n");
+    sw("/**\n%* doc line\n */\n", 1);
+    sw("/**\n * doc line\n%*/\n", 1);
+    keep("/*\n  plain line\n%  second\n */\n");
+
+    // Incomplete code while typing with RET.
+    sw("func f() {\n%\n", 4);
+    sw("func f() {\n    if x {\n%\n", 8);
+    sw("func f(_ x: Int) {\n    switch x {\n%\n", 4);
+    sw("func f(_ x: Int) {\n    switch x {\n%case 0:\n", 4);
+    sw("func f(_ x: Int) {\n    switch x {\n    case 0:\n%\n", 8);
+    sw(
+        "func f(_ x: Int) {\n    switch x {\n    case 0:\n        break\n%default:\n",
+        4,
+    );
+    sw("func f() {\n    call(\n%\n", 8);
+    sw("func f() {\n    let xs = [\n%\n", 8);
+    sw("func f() {\n    let x =\n%\n", 8);
+
+    // Blank lines inside switch: after `{` stays at switch column, after a
+    // `case`/`default` entry indents one level in.
+    sw("func f(_ x: Int) {\n    switch x {\n%\n    }\n}\n", 4);
+    sw(
+        "func f(_ x: Int) {\n    switch x {\n    case 0:\n%\n    }\n}\n",
+        8,
+    );
+    sw(
+        "func f(_ x: Int) {\n    switch x {\n    case 0:\n        break\n%\n    default:\n        break\n    }\n}\n",
+        8,
+    );
+    sw(
+        "func f(_ x: Int) {\n    switch x {\n    default:\n%\n    }\n}\n",
+        8,
+    );
+
+    // Both committed samples reindent unchanged, and Router.swift retypes cleanly.
+    for path in [
+        "tests/indent/samples/sample.swift",
+        "../../tests/highlight/samples/Router.swift",
+    ] {
+        let src =
+            std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path))
+                .unwrap();
+        let opts = IndentOptions::new(Lang::Swift, 8);
+        let r = common::reindent(Lang::Swift, &src, &opts);
+        assert!(r.failures.is_empty(), "{path} reindent: {:?}", r.failures);
+        if path.ends_with("Router.swift") {
+            let rt = common::retype(Lang::Swift, &src, &opts, 1);
+            assert!(rt.failures.is_empty(), "{path} retype: {:?}", rt.failures);
+        }
+    }
+}

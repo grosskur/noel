@@ -170,6 +170,13 @@ const FILES: &[(&str, &str)] = &[
         "build.gradle.kts",
         "plugins {\n    kotlin(\"jvm\") version \"2.0.0\"\n}\n\ndependencies {\n    implementation(\"org.example:lib:1.0\")\n}\n",
     ),
+    (
+        "a.swift",
+        "/// Doc.\n/* a /* b ( */ */\n@MainActor\nactor A<T: Sendable> {\n    var x = 1\n    func f(_ y: Int) -> String {\n        \
+         switch y {\n        case 0:\n            return \"a \\(y) (\"\n        default:\n            #if DEBUG\n            \
+         return #\"raw \\#(y)\"#\n            #endif\n            return \"\"\"\n                multi\n                \"\"\"\n        \
+         }\n    }\n}\n",
+    ),
     ("empty.txt", ""),
 ];
 

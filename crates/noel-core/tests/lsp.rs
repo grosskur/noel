@@ -1471,6 +1471,46 @@ fn smoke_zls() {
     h.type_keys("M-x eglot-shutdown RET");
 }
 
+/// Against a real `sourcekit-lsp`, if installed: `just lsp-smoke`.
+#[test]
+#[ignore]
+fn smoke_sourcekit_lsp() {
+    let runs = std::process::Command::new("sourcekit-lsp")
+        .arg("--version")
+        .output()
+        .is_ok_and(|o| o.status.success());
+    if !runs {
+        eprintln!("sourcekit-lsp can't run here; skipped");
+        return;
+    }
+    let mut h = Harness::new().file(
+        "main.swift",
+        "func helper() -> Int {\n    return 1\n}\n\nlet value = helper()\n",
+    );
+    std::fs::create_dir(h.dir.path().join(".git")).unwrap();
+    h.type_keys("C-x C-f main.swift RET");
+    h.type_keys("M-x eglot RET");
+    sync(&mut h);
+    assert!(h.ed.cur().lsp.is_some(), "{:?}", h.message());
+    let mut found = false;
+    for _ in 0..40 {
+        h.type_keys("M-< C-n C-n C-n C-n C-e C-b C-b C-b M-.");
+        if line_col(&h).0 == 1 {
+            found = true;
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(250));
+        sync(&mut h);
+    }
+    assert!(
+        found,
+        "sourcekit-lsp: M-. never went to helper: {:?} at {:?}",
+        h.message(),
+        line_col(&h)
+    );
+    h.type_keys("M-x eglot-shutdown RET");
+}
+
 /// Against a real `typescript-language-server`, if installed: `just lsp-smoke`.
 #[test]
 #[ignore]

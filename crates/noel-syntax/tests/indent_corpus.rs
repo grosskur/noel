@@ -352,6 +352,7 @@ fn guess_offset(lang: Lang) -> bool {
             | Lang::Tsx
             | Lang::JavaScript
             | Lang::Make
+            | Lang::Swift
             | Lang::Zig
             | Lang::Cmake
     )

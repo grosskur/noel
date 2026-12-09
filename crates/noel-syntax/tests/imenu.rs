@@ -272,3 +272,34 @@ fn kotlin_lists_types_objects_and_functions() {
         ]
     );
 }
+
+/// Swift has no mode in Emacs, so no index to compare with: noel's groups
+/// declarations by kind and nests members under their enclosing types.
+#[test]
+fn swift_lists_types_extensions_protocols_and_functions() {
+    let lines = noel_lines(&root().join("tests/highlight/samples/Router.swift"));
+    let names: Vec<&str> = lines.iter().map(|l| l.split('@').next().unwrap()).collect();
+    assert_eq!(
+        names,
+        [
+            "Class/Metrics",
+            "Struct/Request",
+            "Enum/HTTPMethod",
+            "Enum/RouterError",
+            "Actor/Router",
+            "Extension/Router",
+            "Protocol/RouteHandler",
+            "Func/handle",
+            "Func/subscript",
+            "Func/init?",
+            "Func/deinit",
+            "Func/record",
+            "Func/init",
+            "Func/register",
+            "Func/dispatch",
+            "Func/describe",
+            "Func/scan",
+            "Typealias/HandlerBox",
+        ]
+    );
+}

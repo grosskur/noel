@@ -462,3 +462,100 @@ fn kotlin_moves_over_brackets_generics_strings_and_defuns() {
     assert_eq!(s.beginning_of_defun(f, 1), Some(cls));
     assert_eq!(s.beginning_of_defun(src.len(), 1), Some(obj));
 }
+
+#[test]
+fn swift_moves_over_brackets_generics_strings_comments_and_defuns() {
+    let src = "\
+/* outer /* inner ( */ ) */
+@MainActor
+actor Store<K: Hashable, V> {
+    var items: [K: V] = [:]
+
+    init?(seed: V) {
+        let a = \"hi \\(foo(seed))\"
+        let b = #\"raw ( \\#(seed) )\"#
+        let c = \"\"\"
+            line ( one
+            \"\"\"
+        let d = #/[a-z]+/#
+        _ = (a, b, c, d)
+    }
+
+    func get(_ key: K) -> V? {
+        items[key]
+    }
+}
+";
+    let (text, tree) = parse(Some(Lang::Swift), src);
+    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Swift));
+
+    // Nested block comments are a single comment atom, ignoring inner `(`.
+    assert_eq!(s.context_at(at(src, "inner", 0)), Context::Comment);
+    assert_eq!(s.context_at(at(src, ") */", 0)), Context::Comment);
+
+    // `@MainActor` is one symbol.
+    let attr = at(src, "@MainActor", 0);
+    assert_eq!(s.forward_sexp(attr, 1), Ok(attr + "@MainActor".len()));
+
+    // Generic `<K: Hashable, V>` pairs as a list and matches parens.
+    let generics = at(src, "<K: Hashable, V>", 0);
+    let generics_end = generics + "<K: Hashable, V>".len();
+    assert_eq!(s.forward_sexp(generics, 1), Ok(generics_end));
+    assert_eq!(s.forward_sexp(generics_end, -1), Ok(generics));
+    let m = s.paren_match(generics).unwrap();
+    assert_eq!(
+        (m.here, m.there, m.mismatch),
+        (
+            generics..generics + 1,
+            Some(generics_end - 1..generics_end),
+            false
+        )
+    );
+
+    // Regular, interpolated, raw, multiline and regex literals.
+    let interp_call = at(src, "foo(seed)", 0);
+    assert_eq!(s.context_at(interp_call + 1), Context::Code);
+    assert_eq!(s.context_at(at(src, "hi ", 0)), Context::String);
+    let raw = at(src, "#\"raw", 0);
+    let raw_end = at(src, ")\"#", 0) + 3;
+    assert_eq!(s.forward_sexp(raw, 1), Ok(raw_end));
+    assert_eq!(s.context_at(at(src, "( \\#", 0)), Context::String);
+    assert_eq!(s.context_at(at(src, "seed) )\"#", 0) + 1), Context::Code);
+    assert_eq!(s.context_at(at(src, "line ( one", 0)), Context::String);
+    let rx = at(src, "#/[a-z]+/#", 0);
+    assert_eq!(s.forward_sexp(rx, 1), Ok(rx + "#/[a-z]+/#".len()));
+    assert_eq!(s.context_at(rx + 3), Context::String);
+
+    // `literal_segments` agrees with `context_at` at every character boundary.
+    let segs = s.literal_segments();
+    for (p, _) in text.chars_from(0) {
+        let seg = segs
+            .iter()
+            .find(|(r, _)| r.contains(&p))
+            .map_or(Context::Code, |(_, c)| *c);
+        assert_eq!(seg, s.context_at(p), "mismatch at byte {p}");
+    }
+
+    // Defuns: nested `init?`, `func get`, and enclosing `actor Store`.
+    let actor = at(src, "@MainActor", 0);
+    let init = at(src, "    init?", 0);
+    let get = at(src, "    func get", 0);
+    assert_eq!(s.beginning_of_defun(at(src, "items[key]", 0), 1), Some(get));
+    assert_eq!(s.beginning_of_defun(get, 1), Some(init));
+    assert_eq!(s.beginning_of_defun(init, 1), Some(actor));
+    assert_eq!(
+        s.end_of_defun(at(src, "items[key]", 0), 1),
+        Some(at(src, "    }\n}\n", 0) + 6)
+    );
+
+    // Unclosed raw strings and regex literals ending in multibyte UTF-8 must
+    // keep valid character boundaries across every structure query.
+    for broken in ["let s = ##\"日本語", "let r = #/é"] {
+        let (text, tree) = parse(Some(Lang::Swift), broken);
+        let s = Structure::new(&text, tree.as_ref(), Some(Lang::Swift));
+        let _ = s.literal_segments();
+        for (p, _) in text.chars_from(0) {
+            let _ = s.context_at(p);
+        }
+    }
+}

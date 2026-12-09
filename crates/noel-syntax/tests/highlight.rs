@@ -493,6 +493,7 @@ snapshot!(textproto, "fleet.textproto", Lang::TextProto);
 snapshot!(query, "captures.scm", Lang::Query);
 snapshot!(zig, "ledger.zig", Lang::Zig);
 snapshot!(kotlin, "Ledger.kt", Lang::Kotlin);
+snapshot!(swift, "Router.swift", Lang::Swift);
 
 /// Looking for a JSDoc comment's `/**` doesn't cut a character wider than
 /// a byte in half.
@@ -513,6 +514,7 @@ fn a_very_deep_tree_is_highlighted_in_time() {
         (Lang::Go, "package main\n\nfunc main() {\n\tx := 1\n", "{"),
         (Lang::Cmake, "project(p)\nset(S a.c)\nf", "("),
         (Lang::CSharp, "class A\n{\n    int x = 1;\n", "{"),
+        (Lang::Swift, "class A {\n    let x = 1\n", "{"),
     ] {
         let src = format!("{head}{}\n", bracket.repeat(100_000));
         let text = Text::from_str(&src);
