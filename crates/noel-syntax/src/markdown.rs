@@ -682,7 +682,8 @@ pub fn outline_headings(tree: &Tree) -> Vec<(usize, usize)> {
 /// tag (`rust` for rust-ts-mode). Tags whose mode isn't one of the
 /// tree-sitter modes noel follows have none; Emacs fontifies those with
 /// the mode's own rules (`diff`, `sql`, `makefile`), or not at all. `zig`
-/// is noel's own Zig mode, which stands where a zig-ts-mode would.
+/// is noel's own Zig mode, which stands where a zig-ts-mode would, and
+/// `kotlin` / `kt` / `kts` are noel's own Kotlin mode.
 pub fn fence_lang(tag: &str) -> Option<crate::Lang> {
     use crate::Lang::*;
     Some(match tag.to_ascii_lowercase().as_str() {
@@ -700,6 +701,7 @@ pub fn fence_lang(tag: &str) -> Option<crate::Lang> {
         "java" => Java,
         "javascript" | "js" => JavaScript,
         "json" => Json,
+        "kotlin" | "kt" | "kts" => Kotlin,
         "lua" => Lua,
         "python" | "py" => Python,
         "rust" | "rs" => Rust,
@@ -896,6 +898,10 @@ mod tests {
         assert_eq!(fence_lang("cpp"), Some(Lang::Cpp));
         assert_eq!(fence_lang("C++"), Some(Lang::Cpp));
         assert_eq!(fence_lang("zig"), Some(Lang::Zig));
+        assert_eq!(fence_lang("kotlin"), Some(Lang::Kotlin));
+        assert_eq!(fence_lang("kt"), Some(Lang::Kotlin));
+        assert_eq!(fence_lang("kts"), Some(Lang::Kotlin));
+        assert_eq!(fence_lang("Kotlin"), Some(Lang::Kotlin));
         assert_eq!(fence_lang("CMake"), Some(Lang::Cmake));
         assert_eq!(fence_lang("lua"), Some(Lang::Lua));
         assert_eq!(fence_lang("C#"), Some(Lang::CSharp));

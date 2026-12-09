@@ -14,6 +14,7 @@ use crate::{LANGUAGES, Lang};
 const STRINGS: &[&str] = &[
     "string",
     "string_literal",
+    "multiline_string_literal",
     "raw_string_literal",
     "interpreted_string_literal",
     "rune_literal",

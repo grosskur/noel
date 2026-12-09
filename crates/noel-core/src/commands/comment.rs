@@ -149,6 +149,7 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
             | CSharp
             | Go
             | Java
+            | Kotlin
             | Rust
             | JavaScript
             | TypeScript
@@ -1107,6 +1108,7 @@ pub fn default_indent_new_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
             | Lang::Cpp
             | Lang::CSharp
             | Lang::Java
+            | Lang::Kotlin
             | Lang::Rust
             | Lang::Go
             | Lang::TypeScript

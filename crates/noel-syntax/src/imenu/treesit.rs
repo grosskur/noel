@@ -556,6 +556,101 @@ fn zig_test_name(s: &Structure, node: Node) -> Option<String> {
     Some(text.strip_suffix('"').unwrap_or(text).to_string())
 }
 
+/// Kotlin, which no built-in Emacs mode indexes: classes, interfaces,
+/// enums, objects (including companion objects), type aliases, and
+/// functions (including extension functions with their receiver type),
+/// nested as they are declared.
+pub const KOTLIN: &[Setting] = &[
+    Setting {
+        title: Some("Class"),
+        types: &["class_declaration"],
+        keep: kotlin_is_class,
+        name: name_field,
+    },
+    Setting {
+        title: Some("Interface"),
+        types: &["class_declaration"],
+        keep: kotlin_is_interface,
+        name: name_field,
+    },
+    Setting {
+        title: Some("Enum"),
+        types: &["class_declaration"],
+        keep: kotlin_is_enum,
+        name: name_field,
+    },
+    Setting {
+        title: Some("Object"),
+        types: &["object_declaration", "companion_object"],
+        keep: always,
+        name: kotlin_object_name,
+    },
+    Setting {
+        title: Some("Type"),
+        types: &["type_alias"],
+        keep: always,
+        name: kotlin_type_alias_name,
+    },
+    Setting {
+        title: Some("Function"),
+        types: &["function_declaration"],
+        keep: always,
+        name: kotlin_function_name,
+    },
+];
+
+fn kotlin_is_interface(n: Node) -> bool {
+    let mut c = n.walk();
+    n.children(&mut c)
+        .any(|ch| !ch.is_named() && ch.kind() == "interface")
+}
+
+fn kotlin_is_enum(n: Node) -> bool {
+    let mut c = n.walk();
+    let Some(mods) = n.named_children(&mut c).find(|ch| ch.kind() == "modifiers") else {
+        return false;
+    };
+    let mut mc = mods.walk();
+    mods.named_children(&mut mc)
+        .any(|m| m.kind() == "class_modifier" && m.child(0).is_some_and(|t| t.kind() == "enum"))
+}
+
+fn kotlin_is_class(n: Node) -> bool {
+    !kotlin_is_interface(n) && !kotlin_is_enum(n)
+}
+
+fn kotlin_object_name(s: &Structure, node: Node) -> Option<String> {
+    if let Some(name) = field(s, node, "name") {
+        return Some(name);
+    }
+    (node.kind() == "companion_object").then(|| "companion".to_string())
+}
+
+fn kotlin_type_alias_name(s: &Structure, node: Node) -> Option<String> {
+    field(s, node, "type")
+}
+
+/// A Kotlin function's name, prefixed with its receiver type when it is
+/// an extension function (`String.truncate`).
+fn kotlin_function_name(s: &Structure, node: Node) -> Option<String> {
+    let name_node = node.child_by_field_name("name")?;
+    let name = s.text.slice_string(name_node.byte_range());
+    let mut c = node.walk();
+    let receiver = node
+        .named_children(&mut c)
+        .take_while(|ch| ch.start_byte() < name_node.start_byte())
+        .find(|ch| {
+            matches!(
+                ch.kind(),
+                "user_type" | "nullable_type" | "parenthesized_type"
+            )
+        });
+    match receiver {
+        Some(r) => Some(format!("{}.{name}", s.text.slice_string(r.byte_range()))),
+        None => Some(name),
+    }
+}
+
 /// JSON, as json-ts-mode indexes it: every key, at the top, nested as the
 /// objects are.
 pub const JSON: &[Setting] = &[Setting {

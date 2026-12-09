@@ -100,6 +100,7 @@ pub fn index(
         Some(Lang::Css) => treesit::index(&s, treesit::CSS),
         Some(Lang::Html) => treesit::index(&s, treesit::HTML),
         Some(Lang::Mhtml) => treesit::mhtml(&s),
+        Some(Lang::Kotlin) => treesit::index(&s, treesit::KOTLIN),
         _ => return Index::Unavailable,
     };
     truncate(&mut entries);

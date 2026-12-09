@@ -61,7 +61,8 @@
     ("just" "justfile" nil)
     ("textproto" "a.textproto" nil)
     ("query" "queries/a.scm" nil)
-    ("zig" "a.zig" nil))
+    ("zig" "a.zig" nil)
+    ("kotlin" "Main.kt" nil))
   "Each noel language's sample file name and its mode's offset variable.")
 
 (defconst config-diff--skip

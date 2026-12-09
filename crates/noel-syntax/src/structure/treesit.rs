@@ -821,6 +821,88 @@ const ZIG: Things = Things {
     text: None,
 };
 
+/// Kotlin has no built-in mode in Emacs to follow: its lists are
+/// bracketed constructs, generic type lists, strings, and `${...}`
+/// interpolations; its defuns are declarations; its sentences are
+/// statements and declarations, with prose sentences in comments and
+/// strings.
+const KOTLIN: Things = Things {
+    list: |n| {
+        bracketed(n)
+            || kind_in(
+                n,
+                &[
+                    "type_parameters",
+                    "type_arguments",
+                    "string_literal",
+                    "multiline_string_literal",
+                ],
+            )
+            || (n.kind() == "interpolation" && n.child(0).is_some_and(|c| c.kind() == "${"))
+    },
+    sexp_default: never,
+    sexp_lists: true,
+    defun_semicolon: false,
+    defuns_only: false,
+    sexp: None,
+    defun: |n| {
+        kind_in(
+            n,
+            &[
+                "function_declaration",
+                "class_declaration",
+                "object_declaration",
+                "companion_object",
+                "secondary_constructor",
+                "anonymous_initializer",
+                "type_alias",
+            ],
+        )
+    },
+    sentence: Some(|n| {
+        kind_in(
+            n,
+            &[
+                "package_header",
+                "import",
+                "file_annotation",
+                "class_declaration",
+                "object_declaration",
+                "companion_object",
+                "function_declaration",
+                "property_declaration",
+                "type_alias",
+                "secondary_constructor",
+                "anonymous_initializer",
+                "enum_entry",
+                "assignment",
+                "for_statement",
+                "while_statement",
+                "do_while_statement",
+                "if_expression",
+                "when_expression",
+                "when_entry",
+                "try_expression",
+                "return_expression",
+                "throw_expression",
+                "call_expression",
+            ],
+        )
+    }),
+    text: Some(|n| {
+        kind_in(
+            n,
+            &[
+                "line_comment",
+                "block_comment",
+                "string_literal",
+                "multiline_string_literal",
+                "string_content",
+            ],
+        )
+    }),
+};
+
 impl Things {
     /// What `C-M-n`, `C-M-u` and `C-M-d` move by: sexps, in a mode that
     /// moves `C-M-f` over them, else lists; and its name in errors.
@@ -854,6 +936,7 @@ pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
         Lang::CSharp => Some(&CSHARP),
         Lang::Css => Some(&CSS),
         Lang::Html | Lang::Mhtml => Some(&HTML),
+        Lang::Kotlin => Some(&KOTLIN),
         _ => None,
     }
 }

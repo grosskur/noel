@@ -57,10 +57,12 @@ impl Table {
             symbols: lang.map_or("_", |l| l.info().symbol_chars),
             // sh-mode gives `$` expression-prefix syntax, so `$x` and
             // `$(cmd)` are one sexp, and java-ts-mode `@`, so an
-            // annotation is; cmake-ts-mode `$` too, for `${var}`.
+            // annotation is; Kotlin uses `@` for annotations and labels
+            // (`@Deprecated`, `return@loop`, `loop@`); cmake-ts-mode `$`
+            // too, for `${var}`.
             prefixes: match lang {
                 Some(Lang::Bash | Lang::Cmake) => "$",
-                Some(Lang::Java) => "@",
+                Some(Lang::Java | Lang::Kotlin) => "@",
                 _ => "",
             },
             // yaml-mode has parentheses as punctuation.
@@ -847,6 +849,14 @@ impl<'s, 't> Units<'s, 't> {
             _ => {}
         }
         if n.is_named() {
+            // Kotlin backtick-escaped identifiers (`` `should work` ``)
+            // may hold spaces or punctuation, so treat each as one atom.
+            if self.st.lang == Some(Lang::Kotlin)
+                && n.kind() == "identifier"
+                && self.st.text.byte_at(start) == Some(b'`')
+            {
+                return Unit::Atom(start, end);
+            }
             if self.st.lang == Some(Lang::Mhtml) {
                 let table = match n.kind() {
                     "text" => Some(Table::Text),
@@ -882,6 +892,13 @@ impl<'s, 't> Units<'s, 't> {
                 }
                 Some(Lang::Cpp) => {
                     (text == "<" || text == ">") && top.node.kind() == "template_argument_list"
+                }
+                Some(Lang::Kotlin) => {
+                    (text == "<" || text == ">")
+                        && matches!(
+                            top.node.kind(),
+                            "type_arguments" | "type_parameters" | "super_expression"
+                        )
                 }
                 Some(Lang::Html | Lang::Mhtml) => true,
                 _ => false,

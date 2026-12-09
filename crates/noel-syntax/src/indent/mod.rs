@@ -21,7 +21,8 @@
 //! - lua-ts-mode's rules for Lua (`lua`), and the keyword or bracket
 //!   open around a line of a block still being typed;
 //! - csharp-ts-mode's rules for C# (`csharp`), and the lines none of
-//!   them reaches left alone.
+//!   them reaches left alone;
+//! - official Kotlin coding conventions for Kotlin (`kotlin`).
 
 mod c_common;
 mod cmake;
@@ -36,6 +37,7 @@ mod java;
 mod js;
 mod json;
 mod just;
+mod kotlin;
 mod lua;
 mod make;
 mod mhtml;
@@ -245,6 +247,7 @@ pub fn indent_line_in_region(
             Lang::Mhtml => mhtml::indent(tree, &cx, mhtml),
             Lang::Query => query::indent(&cx),
             Lang::Zig => zig::indent(&cx),
+            Lang::Kotlin => rules::indent(&cx, &kotlin::TABLE),
             _ => generic::indent(&cx, generic::nesting_for(lang)),
         },
         IndentStrategy::Generic => generic::indent(&cx, generic::nesting_for(lang)),

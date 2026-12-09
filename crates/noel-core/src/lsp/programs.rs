@@ -111,6 +111,11 @@ pub static ROWS: &[Row] = &[
         programs: &[&["jdtls"], &["java-language-server"]],
     },
     Row {
+        langs: &[(Kotlin, None)],
+        modes: &["kotlin-mode", "kotlin-ts-mode"],
+        programs: &[&["kotlin-language-server"]],
+    },
+    Row {
         langs: &[(Yaml, None)],
         modes: &["yaml-ts-mode", "yaml-mode"],
         programs: &[&["yaml-language-server", "--stdio"]],
@@ -234,6 +239,8 @@ mod tests {
         assert_eq!(language_id(Tsx, "tsx-ts-mode"), "typescriptreact");
         assert_eq!(language_id(Terraform, "terraform-mode"), "terraform");
         assert_eq!(language_id(Zig, "zig-ts-mode"), "zig");
+        assert_eq!(language_id(Kotlin, "kotlin-ts-mode"), "kotlin");
+        assert!(!ROWS[row_for(Kotlin).unwrap()].alternatives());
         assert_eq!(language_id(Cmake, "cmake-ts-mode"), "cmake");
         assert_eq!(language_id(Lua, "lua-ts-mode"), "lua");
         assert_eq!(language_id(CSharp, "csharp-ts-mode"), "csharp");

@@ -39,6 +39,7 @@ pub enum Lang {
     Css,
     Html,
     Mhtml,
+    Kotlin,
 }
 
 /// How lines are indented (design §15.5).
@@ -859,6 +860,34 @@ pub static LANGUAGES: &[Language] = &[
         symbol_chars: "@_",
         defuns: &["function_declaration", "test_declaration"],
     },
+    // Kotlin. Emacs has no built-in mode for it: the mode is noel's own,
+    // named `kotlin-ts-mode` as eglot's table has it, and indents by the
+    // official Kotlin coding conventions (4 spaces).
+    Language {
+        lang: Lang::Kotlin,
+        name: "kotlin",
+        mode_name: "Kotlin",
+        files: &["*.kt", "*.kts"],
+        interpreters: &["kotlin", "kscript"],
+        cookies: &["kotlin", "kotlin-ts"],
+        grammar: grammar!(tree_sitter_kotlin_ng),
+        comment_start: Some("// "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        indent_offset: 4,
+        tabs: Some(false),
+        electric: "\n{}()[]:;,",
+        symbol_chars: "_",
+        defuns: &[
+            "function_declaration",
+            "class_declaration",
+            "object_declaration",
+            "companion_object",
+            "secondary_constructor",
+            "anonymous_initializer",
+            "type_alias",
+        ],
+    },
 ];
 
 impl Lang {
@@ -1576,6 +1605,14 @@ mod tests {
         assert_eq!(d("src/vsr.zig", ""), Some(Lang::Zig));
         assert_eq!(d("build.zig.zon", ""), Some(Lang::Zig));
         assert_eq!(d("notes", "// -*- mode: zig -*-"), Some(Lang::Zig));
+        // Kotlin sources, scripts, Gradle Kotlin DSL, shebangs, and cookies.
+        assert_eq!(d("src/Main.kt", ""), Some(Lang::Kotlin));
+        assert_eq!(d("build.gradle.kts", ""), Some(Lang::Kotlin));
+        assert_eq!(d("script.main.kts", ""), Some(Lang::Kotlin));
+        assert_eq!(d("run", "#!/usr/bin/env kotlin"), Some(Lang::Kotlin));
+        assert_eq!(d("run", "#!/usr/bin/env kscript"), Some(Lang::Kotlin));
+        assert_eq!(d("notes", "// -*- mode: kotlin -*-"), Some(Lang::Kotlin));
+        assert_eq!(d("notes", "// -*- kotlin-ts -*-"), Some(Lang::Kotlin));
         // Web modes: CSS, HTML (via cookie), and MHTML (HTML files,
         // language-suffixed HTML files, and HTML magic headers).
         assert_eq!(d("theme.css", ""), Some(Lang::Css));

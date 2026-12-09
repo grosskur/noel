@@ -137,7 +137,8 @@ impl Mode {
                 Make | Cmake => "%",
                 // markdown-ts-mode's syntax table is text mode's.
                 Markdown => "$%'",
-                TypeScript | Tsx | JavaScript | Python | Bash | Sql | Query | Zig | Css => "",
+                TypeScript | Tsx | JavaScript | Python | Bash | Sql | Query | Zig | Css
+                | Kotlin => "",
             },
             _ => crate::commands::motion::TEXT_WORD_PUNCT,
         }
@@ -219,6 +220,8 @@ fn lang_mode_command(l: noel_syntax::Lang) -> &'static str {
         Css => "css-ts-mode",
         Html => "html-ts-mode",
         Mhtml => "mhtml-ts-mode",
+        // No built-in Emacs mode; eglot names it beside kotlin-mode.
+        Kotlin => "kotlin-ts-mode",
     }
 }
 
