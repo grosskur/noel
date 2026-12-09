@@ -412,3 +412,53 @@ fn zig_moves_over_brackets_strings_and_defuns() {
         Some(test - 1..src.len())
     );
 }
+
+/// Kotlin has no built-in mode in Emacs to record: its motion follows the
+/// tree-sitter modes over brackets, generic `<...>`, strings with
+/// interpolations, nested comments, backtick identifiers, and defuns.
+#[test]
+fn kotlin_moves_over_brackets_generics_strings_and_defuns() {
+    let src = "@Deprecated(\"old\")\nclass Box<T>(val x: List<Int>) {\n    /* outer /* ( */ still */\n    fun `keep total`(a: String = \"hi ${x.size} (\"): Int {\n        val raw = \"\"\"\n            (not a bracket)\n        \"\"\"\n        loop@ for (n in x) {\n            return@`keep total` n\n        }\n        return raw.length\n    }\n}\n\nobject Helper {\n    fun id(v: Int) = v\n}\n";
+    let (text, tree) = parse(Some(Lang::Kotlin), src);
+    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Kotlin));
+    // Annotation prefix `@` moves as one sexp with its name.
+    let ann = at(src, "@Deprecated", 0);
+    assert_eq!(s.forward_sexp(ann, 1), Ok(ann + "@Deprecated".len()));
+    // Generic angle brackets match and move as one list.
+    let type_arg = at(src, "<Int>", 0);
+    assert_eq!(s.forward_sexp(type_arg, 1), Ok(type_arg + "<Int>".len()));
+    let gm = s.paren_match(type_arg).unwrap();
+    assert_eq!(
+        (gm.here, gm.there, gm.mismatch),
+        (
+            type_arg..type_arg + 1,
+            Some(type_arg + 4..type_arg + 5),
+            false
+        )
+    );
+    // Nested block comment stays a single comment context.
+    assert_eq!(s.context_at(at(src, "still", 0)), Context::Comment);
+    // Backtick-escaped identifier moves as one sexp despite spaces.
+    let bt = at(src, "`keep total`", 0);
+    assert_eq!(s.forward_sexp(bt, 1), Ok(bt + "`keep total`".len()));
+    assert_eq!(s.forward_sexp(bt + "`keep total`".len(), -1), Ok(bt));
+    // String with interpolation moves as one sexp from outside, while
+    // code inside `${...}` is Code.
+    let str_pos = at(src, "\"hi ${x.size} (\"", 0);
+    assert_eq!(
+        s.forward_sexp(str_pos, 1),
+        Ok(str_pos + "\"hi ${x.size} (\"".len())
+    );
+    assert_eq!(s.context_at(at(src, "x.size", 0)), Context::Code);
+    assert_eq!(s.context_at(at(src, "(not a bracket)", 0)), Context::String);
+    // Label `loop@` moves as one sexp.
+    let lbl = at(src, "loop@", 0);
+    assert_eq!(s.forward_sexp(lbl, 1), Ok(lbl + "loop@".len()));
+    // Defuns: nested function, enclosing class, and top-level object.
+    let f = at(src, "    fun `keep total`", 0);
+    let cls = at(src, "@Deprecated", 0);
+    let obj = at(src, "object Helper", 0);
+    assert_eq!(s.beginning_of_defun(at(src, "return raw", 0), 1), Some(f));
+    assert_eq!(s.beginning_of_defun(f, 1), Some(cls));
+    assert_eq!(s.beginning_of_defun(src.len(), 1), Some(obj));
+}

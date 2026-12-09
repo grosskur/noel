@@ -231,3 +231,44 @@ fn zig_lists_containers_functions_and_tests() {
         ]
     );
 }
+
+/// Kotlin has no built-in mode in Emacs, so no index to compare with:
+/// noel groups classes, interfaces, enums, objects, type aliases, and
+/// functions (including extension functions with receiver types).
+#[test]
+fn kotlin_lists_types_objects_and_functions() {
+    let path = root().join("tests/highlight/samples/Ledger.kt");
+    let src = std::fs::read_to_string(&path).unwrap();
+    let lines = noel_lines(&path);
+    let at = |needle: &str| src.find(needle).unwrap();
+    assert_eq!(
+        lines,
+        [
+            format!("Class/Open@{}", at("data class Open")),
+            format!("Class/Transfer@{}", at("data class Transfer")),
+            format!("Class/Ledger@{}", at("class Ledger(")),
+            format!("Interface/Entry@{}", at("sealed interface Entry")),
+            format!("Interface/Auditable@{}", at("interface Auditable")),
+            format!("Enum/Kind@{}", at("enum class Kind")),
+            format!("Object/Close@{}", at("object Close")),
+            format!("Object/Factory@{}", at("companion object Factory")),
+            format!("Object/Checksum@{}", at("object Checksum")),
+            format!("Type/AccountId@{}", at("typealias AccountId")),
+            format!("Function/label@{}", at("fun label()")),
+            format!("Function/audit@{}", at("fun audit(): Items")),
+            format!("Function/empty@{}", at("fun empty()")),
+            format!("Function/open@{}", at("@Deprecated")),
+            format!("Function/openAccount@{}", at("fun openAccount")),
+            format!("Function/audit@{}", at("override fun audit()")),
+            format!("Function/summary@{}", at("fun summary()")),
+            format!("Function/findNonZero@{}", at("fun findNonZero()")),
+            format!("Function/forEachPositive@{}", at("fun forEachPositive(")),
+            format!(
+                "Function/`keeps total balance`@{}",
+                at("fun `keeps total balance`")
+            ),
+            format!("Function/String.truncate@{}", at("fun String.truncate")),
+            format!("Function/compute@{}", at("fun compute(")),
+        ]
+    );
+}

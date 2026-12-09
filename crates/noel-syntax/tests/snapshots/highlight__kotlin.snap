@@ -1,0 +1,193 @@
+---
+source: crates/noel-syntax/tests/highlight.rs
+expression: "render(\"Ledger.kt\", Lang::Kotlin)"
+---
+legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face B=bracket-face x=comment-delimiter-face D=delimiter-face m=doc-markup-face F=function-call-face M=misc-punctuation-face N=negation-char-face o=operator-face y=property-name-face Y=property-use-face P=punctuation-face V=variable-use-face w=warning-face
+@file:JvmName("Ledger")
+ppppppppppppp ssssssss
+
+package example.ledger
+kkkkkkk
+
+import kotlin.collections.List as Items
+kkkkkk                    tttt kk ttttt
+import kotlin.math.abs
+kkkkkk
+
+/**
+ddd
+ * A small ledger of transfers between accounts, showing Kotlin's syntax.
+ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ *
+dd
+ * /* Nested block comments stay comments. */
+ddddddddddddddddddddddddddddddddddddddddddddd
+ */
+ddd
+const val MAX_ACCOUNTS = 1_024
+kkkkk kkk CCCCCCCCCCCC   nnnnn
+
+typealias AccountId = UInt
+kkkkkkkkk ttttttttt   tttt
+
+/**/
+cccc
+enum class Kind(val sign: Int) {
+kkkk kkkkk tttt kkk vvvv  ttt
+    DEBIT(-1),
+    CCCCC  n
+    CREDIT(1),
+    CCCCCC n
+    BOTH(0);
+    CCCC n
+
+    fun label(): String = name.lowercase()
+    kkk fffff    tttttt
+}
+
+sealed interface Entry {
+kkkkkk kkkkkkkkk ttttt
+    data class Open(val account: AccountId, val initial: Long) : Entry
+    kkkk kkkkk tttt kkk vvvvvvv  ttttttttt  kkk vvvvvvv  tttt    ttttt
+    data class Transfer(val from: AccountId, val to: AccountId, val amount: Long) : Entry
+    kkkk kkkkk tttttttt kkk vvvv  ttttttttt  kkk vv  ttttttttt  kkk vvvvvv  tttt    ttttt
+    object Close : Entry
+    kkkkkk ttttt   ttttt
+}
+
+interface Auditable {
+kkkkkkkkk ttttttttt
+    fun audit(): Items<Entry>
+    kkk fffff    ttttt ttttt
+}
+
+class Ledger(
+kkkkk tttttt
+    private val capacity: Int = MAX_ACCOUNTS,
+    kkkkkkk kkk vvvvvvvv  ttt   CCCCCCCCCCCC
+) : Auditable {
+    ttttttttt
+    private val balances = LongArray(capacity)
+    kkkkkkk kkk vvvvvvvv   ttttttttt
+    private val log = mutableListOf<Entry>()
+    kkkkkkk kkk vvv                 ttttt
+    var count: Int = 0
+    kkk vvvvv  ttt   n
+        private set
+        kkkkkkk kkk
+
+    init {
+    kkkk
+        require(capacity > 0) { "capacity must be positive: $capacity" }
+                           n    ssssssssssssssssssssssssssssssssssssss
+    }
+
+    constructor() : this(16)
+    kkkkkkkkkkk     kkkk nn
+
+    companion object Factory {
+    kkkkkkkkk kkkkkk ttttttt
+        fun empty(): Ledger = Ledger()
+        kkk fffff    tttttt   tttttt
+    }
+
+    @Deprecated("Use openAccount instead", level = DeprecationLevel.WARNING)
+    ppppppppppp sssssssssssssssssssssssss          tttttttttttttttt ttttttt
+    fun open(initial: Long): AccountId = openAccount(initial)
+    kkk ffff vvvvvvv  tttt   ttttttttt
+
+    /** Opens a new account with [initial] balance. */
+    dddddddddddddddddddddddddddddddddddddddddddddddddd
+    fun openAccount(initial: Long): AccountId {
+    kkk fffffffffff vvvvvvv  tttt   ttttttttt
+        check(count < capacity) { "ledger full (${count}/${capacity})" }
+                                  ssssssssssssssMM     MsMM        Mss
+        val id = count.toUInt()
+        kkk vv
+        balances[count++] = initial
+        log += Entry.Open(id, initial)
+               ttttt tttt
+        return id
+        kkkkkk
+    }
+
+    override fun audit(): Items<Entry> = log.toList()
+    kkkkkkkk kkk fffff    ttttt ttttt
+
+    fun summary(): String {
+    kkk fffffff    tttttt
+        val data = "accounts"
+        kkk vvvv   ssssssssss
+        val value = count
+        kkk vvvvv
+        return """
+        kkkkkk sss
+            Ledger ($data = $value):
+ssssssssssssssssssssM    sssM     ss
+            total = ${balances.take(count).sum()}
+ssssssssssssssssssssMM                          M
+        """.trimIndent()
+sssssssssss
+    }
+
+    fun findNonZero(): Int {
+    kkk fffffffffff    ttt
+        var found = -1
+        kkk vvvvv    n
+        loop@ for (i in 0 until count) {
+        CCCCC kkk  v kk n
+            if (balances[i] == 0L) continue
+            kk                 nn  kkkkkkkk
+            if (abs(balances[i]) > 0xFF_00L) {
+            kk                     nnnnnnnn
+                found = i
+                break
+                kkkkk
+            }
+        }
+        return found
+        kkkkkk
+    }
+
+    fun forEachPositive(action: (Long) -> Unit) {
+    kkk fffffffffffffff vvvvvv   tttt     tttt
+        balances.take(count).forEach { amount ->
+                                       vvvvvv
+            if (amount <= 0L) return@forEach
+            kk            nn  kkkkkkkCCCCCCC
+            action(amount)
+        }
+    }
+
+    fun `keeps total balance`(): Boolean =
+    kkk fffffffffffffffffffff    ttttttt
+        this@Ledger.count >= 0 && true && !false && null == null
+        kkkkkCCCCCC          n    CCCC     CCCCC    CCCC    CCCC
+}
+
+fun String.truncate(max: Int): String =
+kkk tttttt ffffffff vvv  ttt   tttttt
+    if (length <= max) this else substring(0, max) + "\u2026\n"
+    kk                 kkkk kkkk           n         sssssssees
+
+object Checksum {
+kkkkkk tttttttt
+    fun compute(bytes: ByteArray): UInt {
+    kkk fffffff vvvvv  ttttttttt   tttt
+        var hash = 0x811c_9dc5U
+        kkk vvvv   nnnnnnnnnnnn
+        val mask = 0b1111_1111
+        kkk vvvv   nnnnnnnnnnn
+        val scale = 1.5e3f
+        kkk vvvvv   nnnnnn
+        val sep = '\t'
+        kkk vvv   sees
+        for (b in bytes) {
+        kkk  v kk
+            hash = (hash xor (b.toInt() and mask).toUInt()) * 16_777_619U
+                                                              nnnnnnnnnnn
+        }
+        return if (scale > 0.25f && sep != '\n') hash else 0U
+        kkkkkk kk          nnnnn           sees       kkkk nn
+    }
+}

@@ -1228,3 +1228,96 @@ fn web_lines() {
     mhtml_col(script, noel_syntax::TagRelativeIndent::Nil, 2, 2);
     mhtml_col(script, noel_syntax::TagRelativeIndent::Ignore, 2, 0);
 }
+
+#[test]
+fn kotlin_lines() {
+    #[track_caller]
+    fn col(src: &str, want: usize) {
+        let line = src.lines().position(|l| l.contains('%')).unwrap();
+        let src = src.replacen('%', "", 1);
+        let tree = common::parse(Lang::Kotlin, &src);
+        let text = Text::from_str(&src);
+        let opts = IndentOptions::new(Lang::Kotlin, 8);
+        assert_eq!(
+            indent_line(Lang::Kotlin, &tree, &text, line, &opts),
+            Indentation::Column(want),
+            "{src}"
+        );
+    }
+    #[track_caller]
+    fn keep(src: &str) {
+        let line = src.lines().position(|l| l.contains('%')).unwrap();
+        let src = src.replacen('%', "", 1);
+        let tree = common::parse(Lang::Kotlin, &src);
+        let text = Text::from_str(&src);
+        let opts = IndentOptions::new(Lang::Kotlin, 8);
+        assert_eq!(
+            indent_line(Lang::Kotlin, &tree, &text, line, &opts),
+            Indentation::Keep,
+            "{src}"
+        );
+    }
+
+    // Blank lines: inside functions, classes, lambdas, arguments, and top level.
+    col("fun f() {\n%\n}\n", 4);
+    col("class A {\n%\n}\n", 4);
+    col("val x = items.map {\n%\n}\n", 4);
+    col("fun f() {\n    g(\n%\n    )\n}\n", 8);
+    col("val a = 1\n%\nval b = 2\n", 0);
+    // Incomplete code while typing falls back to open brackets.
+    col("fun f() {\n    if (a) {\n        g()\n%", 8);
+    col("fun f() {\n    when (x) {\n%", 8);
+    // Owned body whose `{` sits on a continued supertype or parameter line.
+    col(
+        "class Foo(\n    val a: Int,\n) : Bar,\n    Baz {\n%fun f() {}\n}\n",
+        4,
+    );
+    col(
+        "class Foo(\n    val a: Int,\n) : Bar,\n    Baz {\n    fun f() {}\n%}\n",
+        0,
+    );
+    // Annotations on lines above declarations align with them.
+    col("@Deprecated(\"old\")\n%class Foo\n", 0);
+    col("class A {\n    @Suppress(\"unused\")\n%fun f() {}\n}\n", 4);
+    // Property accessors indent one level from the property.
+    col("class A {\n    val x: Int\n%get() = 1\n}\n", 8);
+    col(
+        "class A {\n    var x: Int = 0\n        set(value) {\n%field = value\n        }\n}\n",
+        12,
+    );
+    // `when` entries: multiple conditions align; body after `->` indents.
+    col(
+        "fun f(x: Int) = when (x) {\n    1,\n%2 -> \"small\"\n    else -> \"other\"\n}\n",
+        4,
+    );
+    col(
+        "fun f(x: Int) = when (x) {\n    1 ->\n%\"one\"\n    else -> \"other\"\n}\n",
+        8,
+    );
+    // Fluent call chains with multiline lambdas.
+    let chain = "fun f(xs: List<Int>) =\n    xs\n        .filter {\n            it > 0\n        }\n        .map {\n            it * 2\n        }\n";
+    col(&chain.replacen("        .filter", "%.filter", 1), 8);
+    col(&chain.replacen("            it > 0", "%it > 0", 1), 12);
+    col(
+        &chain.replacen("        }\n        .map", "%}\n        .map", 1),
+        8,
+    );
+    col(&chain.replacen("        .map", "%.map", 1), 8);
+    // Mixed-precedence binary and elvis chains indent once.
+    col("val ok = a ||\n    b &&\n%c\n", 4);
+    col("val name = user?.name\n    ?: fallback\n%?: \"none\"\n", 4);
+    col("if (\n    a ||\n%b\n) {\n}\n", 4);
+    // Gradle Kotlin DSL (`.kts`) top-level blocks and trailing lambdas.
+    col("plugins {\n%kotlin(\"jvm\")\n}\n", 4);
+    col(
+        "dependencies {\n    implementation(\n%\"org.example:lib:1.0\"\n    )\n}\n",
+        8,
+    );
+    // KDoc `*` lines align one column after `/`; multiline strings keep indent.
+    col("/**\n%* Doc.\n */\nclass A\n", 1);
+    col(
+        "class A {\n    /**\n%* Doc.\n     */\n    fun f() {}\n}\n",
+        5,
+    );
+    keep("val s = \"\"\"\n%    keep me\n\"\"\"\n");
+}

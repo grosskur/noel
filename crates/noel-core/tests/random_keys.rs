@@ -160,6 +160,16 @@ const FILES: &[(&str, &str)] = &[
         "pure.html",
         "<!-- -*- mode: html -*- -->\n<!DOCTYPE html>\n<div class=\"a\">\n  <p>Hello world.</p>\n  <img src=\"x.png\" />\n</div>\n",
     ),
+    (
+        "Main.kt",
+        "/** Doc. */\n@Suppress(\"unused\")\nclass Box<T>(val xs: List<T>) {\n    /* outer /* ( */ */\n    \
+         fun `run all`(n: Int): String {\n        val s = \"n=$n (${xs.size})\"\n        val r = \"\"\"\n            a )\n        \"\"\".trimIndent()\n        \
+         return when (n) {\n            0 -> s\n            else -> r\n        }\n    }\n}\n",
+    ),
+    (
+        "build.gradle.kts",
+        "plugins {\n    kotlin(\"jvm\") version \"2.0.0\"\n}\n\ndependencies {\n    implementation(\"org.example:lib:1.0\")\n}\n",
+    ),
     ("empty.txt", ""),
 ];
 
