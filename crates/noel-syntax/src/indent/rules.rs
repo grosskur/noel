@@ -210,11 +210,31 @@ impl<'a> Site<'a> {
             };
         }
         let pos = cx.bol;
-        let smallest = cx.smallest_at(pos);
+        let mut smallest = cx.smallest_at(pos);
+        // A hidden external token ending at `pos` (such as Swift's
+        // `_implicit_semi`) makes a zero-width lookup stop at its parent;
+        // probing the character at `pos` descends into the token starting
+        // there.
+        if smallest.start_byte() != pos && pos < cx.text.len() {
+            let next = cx
+                .root
+                .descendant_for_byte_range(pos, cx.text.next_char_pos(pos));
+            if let Some(n) = next
+                && n.start_byte() == pos
+            {
+                smallest = n;
+            }
+        }
         if smallest.start_byte() != pos || smallest.id() == cx.root.id() {
+            let mut parent = smallest;
+            while transparent.contains(&parent.kind())
+                && let Some(p) = parent.parent()
+            {
+                parent = p;
+            }
             return Site {
                 node: None,
-                parent: smallest,
+                parent,
                 raw_parent: smallest,
                 pos,
                 transparent,
