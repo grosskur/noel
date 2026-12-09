@@ -1120,8 +1120,8 @@ it.
 
 Tier 1 is what the author's Emacs config sets up. Tier 2 covers Emacs built-in modes the author
 gets without configuration and is likely to use. Tier 3, Dockerfile,
-justfile, Protocol Buffers' text format, tree-sitter's queries and Zig,
-has no mode in the author's Emacs: noel adds them, following Emacs's
+justfile, Protocol Buffers' text format, tree-sitter's queries, Zig and
+Kotlin, has no mode in the author's Emacs: noel adds them, following Emacs's
 conventions. Every grammar listed was compiled and test-parsed
 against tree-sitter 0.27 (§A).
 
@@ -1160,6 +1160,7 @@ against tree-sitter 0.27 (§A).
 | Protobuf text format | `*.textproto`, `*.txtpb`, `*.textpb`, `*.pbtxt` | vendored `textproto` | noel's own | generic, 2, spaces | none |
 | Tree-sitter query | `*.scm` under a `queries` directory | `tree-sitter-tsquery` 0.8.0 | noel's own | rules, 2, spaces | none |
 | Zig | `*.zig`, `*.zon` | `tree-sitter-zig` 1.1.2 | noel's own | as `zig fmt` (§15.5), 4, spaces | none (`zig fmt --stdin` in a config) |
+| Kotlin | `*.kt`, `*.kts`, shebang (`kotlin`, `kscript`) | `tree-sitter-kotlin-ng` 1.1.0 | noel's own | rules, Kotlin coding conventions, 4, spaces | none (`ktlint`/`ktfmt` in a config) |
 | Text | everything else, `COMMIT_EDITMSG` | none | none | indent-relative | none |
 
 Notes:
@@ -1458,6 +1459,39 @@ Notes:
   as of 0.16; 0.17's inline assembly with its clobbers in `.{ ... }`,
   and `async` as a name, are errors to it. Lines are indented as
   `zig fmt` indents them (§15.5).
+- **Kotlin** has no built-in mode in Emacs, so the mode is noel's own,
+  named `kotlin-ts-mode` (the name eglot's table has beside
+  `kotlin-mode`) with `kotlin-language-server` as its server, on
+  `tree-sitter-kotlin-ng` 1.1.0 (`*.kt`, `*.kts` including Gradle Kotlin
+  DSL, and `kotlin`/`kscript` shebangs).
+  - Highlighting: a ranked query of noel's own with KDoc (`/** ... */`),
+    nested block comments, annotations (`@file:...`, `@Deprecated`),
+    declarations, labels, numbers, and modifier keywords strictly within
+    modifier nodes so soft keywords used as names (`data`, `value`) stay
+    variable names. String template expressions (`${...}` and multiline
+    `$name`) are highlighted as code; in `tree-sitter-kotlin-ng` 1.1.0,
+    unbraced `$name` and `\uXXXX` escapes inside single-line `"..."`
+    strings parse as `string_content`, and `break`/`continue` parse as
+    identifiers (highlighted by name).
+  - Indentation: rule table following the official Kotlin coding
+    conventions (4 spaces, no tabs; matching `ktlint` and `ktfmt
+    --kotlinlang-style`), covering owned bodies whose `{` ends a
+    continued header or supertype list, `where` clauses, property
+    accessors (`get`/`set`), `when` arms, trailing lambdas and `.kts`
+    DSL blocks, fluent call chains, non-compounding binary/elvis
+    continuations, `Comments::Stars` for KDoc/block comments, and kept
+    multiline raw strings (`"""..."""`).
+  - Motion and index: treesit motion over brackets, generic `<...>` type
+    parameters/arguments, strings, `${...}` interpolations, backtick
+    identifiers as single atoms, `@` as expression prefix for
+    annotations and labels, defuns for classes/objects/functions/type
+    aliases/constructors/`init`, statements/declarations as sentences,
+    and an index under `Class`, `Interface`, `Enum`, `Object`, `Type`
+    and `Function` (with receiver types for extension functions).
+  - Comments and filling follow `c-ts-common` (`//` and `/* */` / KDoc
+    `M-j`, `M-q` filling and defun reindent, `M-{`/`M-}` comment
+    paragraphs). Compilation output parses Emacs's built-in
+    `gradle-kotlin` and `gradle-kotlin-legacy` patterns (§18).
 - **Web modes (`css-ts-mode`, `html-ts-mode`, `mhtml-ts-mode`)** follow
   the oracle Emacs's three built-in tree-sitter web modes on
   `tree-sitter-css` 0.25.0 and `tree-sitter-html` 0.23.2:
@@ -1647,7 +1681,7 @@ Notes:
   `C++//`, `Java`, `CMake`, `Lua`, `C#`, `CSS`, `HTML`, `HTML+`/`HTML+CSS`/`HTML+JS`, `Protocol-Buffers`, `Bazel`) and, for tier 2, of Emacs's
   built-in ones (`GNUmakefile`, `Python`). Tier 3's are `Dockerfile`, as
   Emacs's `dockerfile-ts-mode` has it, `Just`, `Text-Proto`,
-  `TS-Query` and `Zig`.
+  `TS-Query`, `Zig` and `Kotlin`.
 
 ### 15.2 Queries
 
@@ -1790,7 +1824,8 @@ tree-sitter mode: each block parsed on its own with the language's
 grammar, and shown with its query's faces and none of Markdown's. Tags
 are markdown-ts-mode's, ignoring case: a tree-sitter mode's name
 (`rust`, `python`, `typescript`) or its short names (`rs`, `py`, `ts`,
-`sh`, `yml`), and `zig` for noel's own Zig mode. Where markdown-ts-mode's features differ from the
+`sh`, `yml`), `zig` for noel's own Zig mode, and `kotlin`/`kt`/`kts` for
+Kotlin. Where markdown-ts-mode's features differ from the
 language's own mode's, noel follows them: YAML's and TOML's delimiters
 are in `font-lock-delimiter-face`, and a Python f-string is string
 throughout. A block in a block quote keeps the quote's face, as in
@@ -1859,7 +1894,7 @@ others use `indent-relative`, so they don't. `C-j` inserts a newline without
 indenting. Typing one of the language's electric characters reindents the
 line. They are those of the author's Emacs modes: `}`, `)` and `:` in Go;
 `}` in Rust; `{}():;,` in JavaScript, JSON, Java and C#; `{}[]` in HCL and
-Terraform; `{}();,` in Zig; CC Mode's electric keys `{}():;,` in C and
+Terraform; `{}();,` in Zig; `{}()[]:;,` in Kotlin; CC Mode's electric keys `{}():;,` in C and
 C++ (and `#`) and Protobuf; none
 elsewhere. In Python, as python-mode's own hook has it, only a colon ending
 a line that starts with `else`, `elif`, `except` or `finally` reindents
@@ -2104,7 +2139,7 @@ formatter-clean code, reindenting every line must change nothing.
   Starlark, Diff, go.mod, Dockerfile, justfile and Protobuf's text
   format; `%` in Makefiles and CMake; `$`,
   `%` and `'` in text; none in JavaScript/TypeScript, Python, shell,
-  SQL, tree-sitter's queries and Zig. `M-f`/`M-b`/`M-d` move by words, so `M-f` stops inside `foo_bar`.
+  SQL, tree-sitter's queries, Zig and Kotlin. `M-f`/`M-b`/`M-d` move by words, so `M-f` stops inside `foo_bar`.
   Symbol characters are the word characters plus the symbol constituents
   of the mode's syntax table: `_` everywhere, `$` in JS/TS, and more in
   YAML, shell, SQL and Makefiles (the language table in `noel-syntax`
@@ -2126,8 +2161,8 @@ formatter-clean code, reindenting every line must change nothing.
   `impl_item`, and so on).
 - **In tree-sitter modes** (JSON, Rust, Go, TypeScript, TSX, JavaScript,
   YAML, whose `C-M-f` alone still scans characters, TOML, shell, C, C++,
-  Java, Lua, C# and Python, CMake, whose defuns alone are treesit's, and Zig,
-  noel's own), sexps and defuns move as
+  Java, Lua, C# and Python, CMake, whose defuns alone are treesit's, and Zig
+  and Kotlin, noel's own), sexps and defuns move as
   treesit's commands do (`crates/noel-syntax/src/structure/treesit.rs`):
   - Each language names the node kinds that are its lists and defuns,
     noel's own kinds, checked against the oracle's recordings.
@@ -2193,7 +2228,7 @@ formatter-clean code, reindenting every line must change nothing.
   the mode's:
   - Where the Emacs mode names sentences (JSON's and TOML's pairs,
     YAML's mapping pairs, statements and declarations in Go, C, C++,
-    Java, JavaScript, TypeScript, Lua, C# and shell scripts), `M-e` and `M-a` are
+    Java, JavaScript, TypeScript, Lua, C#, Kotlin and shell scripts), `M-e` and `M-a` are
     `treesit-forward-sentence`: to the end of the next such node, or
     the start of the one before, nested as defuns are, and to the
     buffer's end or start when there aren't as many as asked for.
@@ -2212,7 +2247,7 @@ formatter-clean code, reindenting every line must change nothing.
   - Paragraphs are separated as the mode's `paragraph-separate` has
     it: by a line of only a comment marker, `//` or stars, in the
     modes that set their comments up with c-ts-common (C, C++, C#,
-    Java, Rust, JavaScript, TypeScript, Go), so a comment's paragraphs are
+    Java, Kotlin, Rust, JavaScript, TypeScript, Go), so a comment's paragraphs are
     apart as text's are; by a `#!/` line in shell scripts; by blank
     lines everywhere. Prose sentences end with their paragraph, and
     filling a region goes by the same paragraphs.
@@ -2247,7 +2282,7 @@ formatter-clean code, reindenting every line must change nothing.
     spaces up to the column, and what is left of it after the starter
     is a tab again where tabs indent (`move-to-column`).
   - `C-x C-;` comments the current line.
-  - `M-j` continues a comment on a new line. In C, C++, C# and Java it goes by
+  - `M-j` continues a comment on a new line. In C, C++, C#, Java and Kotlin it goes by
     the line's text, as c-ts-common's does: a line with `//` continues
     with `//` in its column, one with `/*` with ` * ` under its star,
     and any other with its leading spaces. Elsewhere the new line
@@ -2284,7 +2319,7 @@ formatter-clean code, reindenting every line must change nothing.
   changes this only where point or the region's other end is in such
   text: then the region is filled, each of its paragraphs by itself.
   What filling does is the mode's: the modes that fill as C does (C,
-  C++, C#, Java, Rust, JavaScript, TypeScript, Go) and YAML fill the
+  C++, C#, Java, Kotlin, Rust, JavaScript, TypeScript, Go) and YAML fill the
   comment that the node at point is, and nothing in code or in a
   string, YAML only a comment on point's line
   (`fill-comment-paragraph`), so none from a blank line before one;
@@ -2618,6 +2653,7 @@ In `*compilation*`:
 | GCC's nested notes | `  • note` with `    demo.cc:13:6:` under it |
 | Ansible | `fatal: [host]: FAILED!`, `[WARNING]:`, `[ERROR]:` (no file), `included: FILE`, `Origin: FILE:LINE:COL` |
 | TypeScript | `src/a.ts(12,5): error TS2322` and `src/a.ts:12:5 - error TS2322` |
+| Gradle Kotlin (`gradle-kotlin`, `gradle-kotlin-legacy`) | `e: file:///src/Main.kt:12:5 message` and `e: /src/Main.kt: (12, 5): message` (`e:` error, `w:` warning, `i:`/`v:` info); `kotlinc` CLI output matches `gnu` |
 | Go test | `    foo_test.go:12: message`, relative to the package directory |
 
 Lines containing `warning:` or `note:` get warning or info severity.
@@ -3123,6 +3159,7 @@ for one.
 | C, C++ | `clangd`, `ccls`, one server for the two; C++'s language id is `c++`, eglot having none for it but its mode's name |
 | CMake | `neocmakelsp stdio`, `cmake-language-server` |
 | Java | `jdtls`, `java-language-server` |
+| Kotlin | `kotlin-language-server` |
 | YAML | `yaml-language-server --stdio` |
 | TOML | `tombi lsp` |
 | Markdown | `marksman server`, `vscode-markdown-language-server --stdio` (`markdown-ts-mode` counts as `markdown-mode`) |

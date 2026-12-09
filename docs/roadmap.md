@@ -503,6 +503,15 @@ needed.
 - [x] Zig, noel's own mode, as Emacs has none: highlighting, `zig fmt`'s
       indentation (checked line by line on TigerBeetle's source and
       Zig's standard library), sexp and defun motion, imenu and `zls`.
+- [x] Kotlin, noel's own mode (`kotlin-ts-mode`), as Emacs has no
+      built-in mode: `tree-sitter-kotlin-ng`, highlighting (KDoc, nested
+      block comments, annotations, template interpolations, soft
+      keywords, Markdown `kotlin`/`kt`/`kts` fences), official Kotlin
+      coding-conventions indentation (4 spaces, `.kt` and `.kts` DSL),
+      treesit sexp/generic/defun/sentence motion, `c-ts-common` comments
+      and KDoc filling, imenu, `kotlin-language-server` (eglot's row),
+      and Emacs's `gradle-kotlin`/`gradle-kotlin-legacy` compilation
+      error patterns.
 - [x] Web modes (`css-ts-mode`, `html-ts-mode`, `mhtml-ts-mode`):
       highlighting (including CSS color swatches with `css-fontify-colors`
       and `mhtml-ts-mode-css-fontify-colors`, embedded JS/JSDoc/CSS in
