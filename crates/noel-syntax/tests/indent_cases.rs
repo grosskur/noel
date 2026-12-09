@@ -1427,6 +1427,24 @@ fn swift_lines() {
         "func f(_ x: Int) {\n    switch x {\n    case 0:\n        break\n%}\n}\n",
         4,
     );
+    // Comments after a case's statements go with the next case; after
+    // the last case's, they stay in its body.
+    sw(
+        "func f(_ x: Int) {\n    switch x {\n    case 0:\n        a()\n\n%// One.\n    case 1:\n        b()\n    }\n}\n",
+        4,
+    );
+    sw(
+        "func f(_ x: Int) {\n    switch x {\n    case 0:\n        a()\n    // Others.\n%// More.\n    default:\n        b()\n    }\n}\n",
+        4,
+    );
+    sw(
+        "func f(_ x: Int) {\n    switch x {\n    case 0:\n        a()\n%// Then.\n        b()\n    case 1:\n        c()\n    }\n}\n",
+        8,
+    );
+    sw(
+        "func f(_ x: Int) {\n    switch x {\n    case 0:\n        a()\n%// Done.\n    }\n}\n",
+        8,
+    );
 
     // Conditional compilation: #if/#elseif/#else/#endif and body unindented.
     sw("#if DEBUG\n%import Foundation\n#endif\n", 0);
@@ -1477,7 +1495,9 @@ fn swift_lines() {
     sw("func f(\n%a: Int,\n    b: Int\n) {}\n", 4);
     sw("func f(\n    a: Int,\n%b: Int\n) {}\n", 4);
     sw("func f(\n    a: Int\n%) {}\n", 0);
-    sw("func f(\n    a: Int\n)\n%-> Int {\n    a\n}\n", 0);
+    sw("func f(\n    a: Int\n)\n%-> Int {\n    a\n}\n", 4);
+    sw("func f(a: Int)\n%-> Int\n{\n    a\n}\n", 4);
+    sw("func f(a: Int)\n    -> Int\n%{\n    a\n}\n", 0);
     sw("struct Box<\n%T: Sendable,\n    U\n> {}\n", 4);
     sw("struct Box<\n    T: Sendable\n%> {}\n", 0);
     sw(
@@ -1530,6 +1550,14 @@ fn swift_lines() {
     sw("func f() {\n    let x = a +\n%b\n}\n", 8);
     sw("func f() {\n    let x =\n%a\n        + b\n}\n", 8);
     sw("func f() {\n    let x =\n        a\n%+ b\n}\n", 8);
+    sw(
+        "func f() {\n    g(\n        \"a\"\n%+ \"b\"\n    )\n}\n",
+        12,
+    );
+    sw(
+        "func f() {\n    g(\n        x: \"a\"\n%+ \"b\"\n    )\n}\n",
+        12,
+    );
     sw(
         "func f() {\n    let s = ok\n%? \"yes\"\n        : \"no\"\n}\n",
         8,

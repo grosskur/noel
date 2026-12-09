@@ -233,7 +233,15 @@ pub(crate) static TABLE: Table = Table {
             Lvl(1),
         ),
         rule(parent_is(&["switch_statement"]), ParentBol, Lvl(0)),
-        // Return type arrow on its own line aligns with the declaration.
+        // Comments after a case's last statement introduce the next case,
+        // though the parser ends the first with them.
+        rule(
+            and(&[node_is(COMMENTS), Pred(before_next_case)]),
+            GrandParentBol,
+            Lvl(0),
+        ),
+        // A return type arrow on its own line is a continuation of the
+        // signature, as swift-format indents it.
         rule(
             and(&[
                 node_is(&["->"]),
@@ -246,7 +254,7 @@ pub(crate) static TABLE: Table = Table {
                 ]),
             ]),
             ParentBol,
-            Lvl(0),
+            Lvl(1),
         ),
         // `where` clauses and aligned subsequent `type_constraint`s.
         rule(node_is(&["type_constraints"]), ParentBol, Lvl(1)),
@@ -366,15 +374,54 @@ fn where_constraint_anchor(s: &Site, cx: &Cx) -> Option<usize> {
 }
 
 /// For a continuation inside a binary expression: if the binary expression
-/// starts its own line (e.g. after `=`), align with it; otherwise indent one
-/// level from the line where it begins.
+/// starts its own line (as after `=`), align with it; if it starts after
+/// something else on its line, or in an argument
+/// (`f(\n    "a"\n        + "b"\n)`), indent one level from the line
+/// where it begins, as swift-format does.
 fn binary_anchor(s: &Site, cx: &Cx) -> Option<usize> {
     let base = cx.bol_column(s.parent.start_byte());
-    if cx.standalone(s.parent) {
+    let in_argument = s
+        .parent
+        .parent()
+        .is_some_and(|p| p.kind() == "value_argument");
+    if cx.standalone(s.parent) && !in_argument {
         Some(base)
     } else {
         Some(base + cx.opts.offset)
     }
+}
+
+/// Whether a comment comes after the last statement of a `switch` case
+/// that another case follows.
+fn before_next_case(s: &Site, _: &Cx) -> bool {
+    let Some(node) = s.node else {
+        return false;
+    };
+    if s.parent.kind() != "switch_entry" {
+        return false;
+    }
+    let only_extras_after = |n: tree_sitter::Node| {
+        let mut next = n.next_sibling();
+        while let Some(x) = next {
+            if !x.is_extra() {
+                return false;
+            }
+            next = x.next_sibling();
+        }
+        true
+    };
+    if !only_extras_after(node)
+        || (s.raw_parent.id() != s.parent.id() && !only_extras_after(s.raw_parent))
+    {
+        return false;
+    }
+    let mut next = s.parent.next_named_sibling();
+    while let Some(n) = next
+        && n.is_extra()
+    {
+        next = n.next_named_sibling();
+    }
+    next.is_some_and(|n| n.kind() == "switch_entry")
 }
 
 /// Whether a blank line in a declaration with parameters falls between `(`
