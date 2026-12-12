@@ -85,11 +85,22 @@ Install or build a release binary:
 cargo install --path crates/noel   # build and install into ~/.cargo/bin
 cargo build --release              # release binary in target/release/noel
 just dist                          # stripped binary in target/dist/noel
+just deb                           # Debian package in target/dist
+just rpm                           # RPM package in target/dist
 ```
 
 `just dist` also keeps debug info in `target/dist/noel.dSYM` on macOS
 (using Xcode Command Line Tools), or `target/dist/noel.debug` on Linux
 (using `objcopy` from GNU binutils).
+
+`just deb` and `just rpm` package that same stripped binary into
+`target/dist`, with
+[cargo-deb](https://github.com/kornelski/cargo-deb) and
+[cargo-generate-rpm](https://github.com/cat-in-136/cargo-generate-rpm),
+which they install into `target/tools`. `just deb` also needs
+`dpkg-shlibdeps` from `dpkg-dev`. `just deb 2` and `just rpm 2` set the
+package's revision, which is 1 by default. The packages need at least the
+glibc version the binary was linked with.
 
 Development commands:
 

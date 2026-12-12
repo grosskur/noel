@@ -3103,6 +3103,8 @@ differentially checks random Emacs patterns and texts against `/opt/bin/emacs`.
   | `just layering` | Fail if `noel-core` depends on `termina` (§7) | phase 0 |
   | `just check` | `fmt-check`, `lint`, `layering` and `test`: what must pass before a commit | phase 0 |
   | `just bench` | Benchmarks (§23) | phase 1 |
+  | `just dist` | Build a stripped release binary and its debug info into `target/dist` | now |
+  | `just deb [REVISION]`, `just rpm [RELEASE]` | Package the `just dist` binary for Debian or as an RPM into `target/dist`, with pinned cargo-deb and cargo-generate-rpm | now |
   | `just fuzz [SESSIONS] [SEED]` | Type random keys at the headless editor, from a new seed or the one given (§24.9) | phase 7 |
   | `just fetch-emacs` | Download the Emacs snapshot pinned in `third_party/emacs-version.txt` | now |
   | `just install-emacs` | Build the pinned Emacs commit with noel's tree-sitter library into `/opt/emacs-REV-tsVERSION` and link `/opt/bin/emacs`, the oracle Emacs (§4) | now |

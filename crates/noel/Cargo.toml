@@ -12,3 +12,23 @@ noel-core.workspace = true
 noel-syntax.workspace = true
 noel-tty.workspace = true
 signal-hook.workspace = true
+
+# The packages `just deb` and `just rpm` build, both from the binary
+# `just dist` leaves in target/dist.
+[package.metadata.deb]
+copyright = "2026 Alan Grosskurth"
+license-file = ["../../LICENSE", "4"]
+section = "editors"
+depends = "$auto"
+assets = [
+    ["../../target/dist/noel", "usr/bin/", "755"],
+    ["../../README.md", "usr/share/doc/noel/", "644"],
+]
+
+[package.metadata.generate-rpm]
+require-sh = false
+assets = [
+    { source = "target/dist/noel", dest = "/usr/bin/noel", mode = "755" },
+    { source = "LICENSE", dest = "/usr/share/licenses/noel/LICENSE", mode = "644" },
+    { source = "README.md", dest = "/usr/share/doc/noel/README.md", mode = "644", doc = true },
+]

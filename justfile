@@ -29,6 +29,52 @@ dist:
             ;;
     esac
 
+# The tools that build the Debian and RPM packages.
+cargo_deb := "3.8.0"
+cargo_generate_rpm := "0.21.1"
+
+# Install a pinned cargo tool into target/tools if it isn't there.
+_cargo-tool name version:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tools=$PWD/target/tools
+    name={{ quote(name) }}
+    want={{ quote(version) }}
+    if ! [ -x "$tools/bin/$name" ] || \
+        [ "$("$tools/bin/$name" --version | awk '{print $2}')" != "$want" ]; then
+        echo "Installing $name $want into target/tools"
+        cargo install --locked --quiet --root "$tools" "$name" --version "$want"
+    fi
+
+# Both packages hold the binary `just dist` leaves in target/dist, as it
+# is. What else goes in them is in crates/noel/Cargo.toml.
+
+# The package's maintainer is DEBFULLNAME and DEBEMAIL, or else git's
+# user.name and user.email.
+#
+# Build a Debian package into target/dist: `just deb`, or `just deb 2` for revision 2.
+deb revision="1": (_cargo-tool "cargo-deb" cargo_deb) dist
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if ! command -v dpkg-shlibdeps >/dev/null; then
+        echo "error: just deb needs dpkg-shlibdeps (apt install dpkg-dev)" >&2
+        exit 1
+    fi
+    name=${DEBFULLNAME:-$(git config user.name || true)}
+    email=${DEBEMAIL:-$(git config user.email || true)}
+    if [ -z "$name" ] || [ -z "$email" ]; then
+        echo "error: set DEBFULLNAME and DEBEMAIL, or git's user.name and user.email" >&2
+        exit 1
+    fi
+    target/tools/bin/cargo-deb --locked -p noel --no-build --no-strip \
+        --maintainer "$name <$email>" --deb-revision {{ quote(revision) }} \
+        --output target/dist/
+
+# Build an RPM package into target/dist: `just rpm`, or `just rpm 2` for release 2.
+rpm release="1": (_cargo-tool "cargo-generate-rpm" cargo_generate_rpm) dist
+    target/tools/bin/cargo-generate-rpm -p crates/noel --auto-req builtin \
+        --set-metadata 'release = "{{ release }}"' --output target/dist/
+
 # Run noel, passing arguments through: `just run +12 src/main.rs`.
 run *args:
     cargo run -p noel -- "$@"
