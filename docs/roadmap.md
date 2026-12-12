@@ -1,6 +1,6 @@
 # noel roadmap
 
-Status: draft. Last updated 2026-12-08. Companion document: [design.md](design.md).
+Status: draft. Last updated 2026-12-11. Companion document: [design.md](design.md).
 
 ## How to read this
 
@@ -504,12 +504,13 @@ needed.
       indentation (checked line by line on TigerBeetle's source and
       Zig's standard library), sexp and defun motion, imenu and `zls`.
 - [x] Kotlin, noel's own mode (`kotlin-ts-mode`), as Emacs has no
-      built-in mode: `tree-sitter-kotlin-ng`, highlighting (KDoc, nested
+      built-in mode: a vendored grammar with Kotlin 2's context parameters,
+      `when` guards and multi-dollar strings, highlighting (KDoc, nested
       block comments, annotations, template interpolations, soft
       keywords, Markdown `kotlin`/`kt`/`kts` fences), official Kotlin
       coding-conventions indentation (4 spaces, `.kt` and `.kts` DSL;
       checked line by line on ktor's and kotlinx.coroutines' 3,735
-      files, 99.6% of the lines of those the grammar parses unchanged),
+      files, which all parse, 99.6% of the lines unchanged),
       treesit sexp/generic/defun/sentence motion, `c-ts-common` comments
       and KDoc filling, imenu, `kotlin-language-server` (eglot's row),
       and Emacs's `gradle-kotlin`/`gradle-kotlin-legacy` compilation

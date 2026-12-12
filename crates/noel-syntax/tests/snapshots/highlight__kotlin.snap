@@ -79,7 +79,7 @@ kkkkk tttttt
     init {
     kkkk
         require(capacity > 0) { "capacity must be positive: $capacity" }
-                           n    ssssssssssssssssssssssssssssssssssssss
+                           n    ssssssssssssssssssssssssssssM        s
     }
 
     constructor() : this(16)
@@ -168,7 +168,7 @@ sssssssssss
 fun String.truncate(max: Int): String =
 kkk tttttt ffffffff vvv  ttt   tttttt
     if (length <= max) this else substring(0, max) + "\u2026\n"
-    kk                 kkkk kkkk           n         sssssssees
+    kk                 kkkk kkkk           n         seeeeeeees
 
 object Checksum {
 kkkkkk tttttttt

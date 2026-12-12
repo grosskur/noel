@@ -22,6 +22,7 @@ const CONTAINERS: &[&str] = &[
     "when_expression",
     "when_subject",
     "class_parameters",
+    "context_parameters",
     "function_value_parameters",
     "function_type_parameters",
     "value_arguments",
@@ -48,7 +49,6 @@ const EXPR_CHAINS: &[&str] = &[
 /// Declarations and clauses whose body or right-hand side continues one
 /// level in on a new line.
 const CONTINUATIONS: &[&str] = &[
-    "function_body",
     "function_declaration",
     "property_declaration",
     "property_delegate",
@@ -149,8 +149,8 @@ pub(crate) static TABLE: Table = Table {
             ParentBol,
             Lvl(0),
         ),
-        // The body of `for (...)` or `while (...)` on the next line, which
-        // the parser leaves outside the loop.
+        // The line after a `for (...)` or `while (...)` still to be given
+        // its body.
         rule(Pred(after_bodiless_loop), Fn(prev_sibling_bol), Lvl(1)),
         // A declaration header or annotated expression lines up with the
         // modifiers / annotations on the lines above it.
@@ -166,6 +166,9 @@ pub(crate) static TABLE: Table = Table {
             ParentBol,
             Lvl(0),
         ),
+        // A primary constructor on a line of its own, usually for its
+        // annotations or `actual`, lines up with the class.
+        rule(node_is(&["primary_constructor"]), ParentBol, Lvl(0)),
         // Class / object supertypes (`: Base,\n    Iface`), whether the
         // first supertype is on the `:` line or the next line.
         rule(node_is(&["delegation_specifiers"]), ParentBol, Lvl(1)),
@@ -203,6 +206,8 @@ pub(crate) static TABLE: Table = Table {
             ParentBol,
             Lvl(1),
         ),
+        // An expression body after `=`, which can follow a `where` clause.
+        rule(parent_is(&["function_body"]), GrandParentBol, Lvl(1)),
         // Declarations, property accessors, assignments, control flow.
         rule(parent_is(CONTINUATIONS), ParentBol, Lvl(1)),
         rule(Always, ParentBol, Lvl(1)),
@@ -242,13 +247,14 @@ fn before_next_clause(s: &Site, _: &Cx) -> bool {
 }
 
 /// Whether the line follows a `for (...)` or `while (...)` that ends its
-/// line with no body (not `while (busy());`).
+/// line with no body (not `while (busy());`), where the parser puts a
+/// missing node.
 fn after_bodiless_loop(s: &Site, cx: &Cx) -> bool {
     s.prev_sibling().is_some_and(|p| {
         if !matches!(p.kind(), "for_statement" | "while_statement")
             || children(p)
                 .next_back()
-                .is_none_or(|last| last.kind() != ")")
+                .is_none_or(|last| !last.is_missing())
         {
             return false;
         }
@@ -274,8 +280,14 @@ fn starts_with_brace(s: &Site, cx: &Cx) -> bool {
 fn after_modifiers(s: &Site, _: &Cx) -> bool {
     if matches!(
         s.parent.kind(),
-        "function_value_parameters" | "class_parameters" | "for_statement" | "when_subject"
+        "function_value_parameters" | "class_parameters" | "when_subject"
     ) {
+        return false;
+    }
+    // Not the variable of `for (@A x in xs)`.
+    if s.parent.kind() == "for_statement"
+        && s.node.is_none_or(|n| !matches!(n.kind(), "for" | "label"))
+    {
         return false;
     }
     s.prev_sibling().is_some_and(|p| {
@@ -380,12 +392,6 @@ fn where_anchor(s: &Site, cx: &Cx) -> Option<usize> {
 /// expression's parentheses (`if (\n    a ||\n    b\n)`) keeps its
 /// operands aligned, as `ktlint` does; anywhere else, after `=` or in an
 /// argument, the operands after the first indent one level.
-///
-/// The parser can read the annotations over a declaration as an
-/// annotated expression, and the `annotation class` under them and the
-/// declarations after it as one infix chain (kotlinx.coroutines'
-/// `Annotations.kt`), so a chain on the line after an annotation is
-/// aligned too.
 fn outer_expr_anchor(s: &Site, cx: &Cx) -> Option<usize> {
     let mut top = s.parent;
     while let Some(p) = top.parent() {
@@ -403,7 +409,6 @@ fn outer_expr_anchor(s: &Site, cx: &Cx) -> Option<usize> {
                 | "do_while_statement"
                 | "when_subject"
                 | "parenthesized_expression"
-                | "annotated_expression"
         ) && cx.text.line_of(top.start_byte()) > cx.text.line_of(p.start_byte())
     });
     let base = cx.bol_column(top.start_byte());

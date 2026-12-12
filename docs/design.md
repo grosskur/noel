@@ -1160,7 +1160,7 @@ against tree-sitter 0.27 (§A).
 | Protobuf text format | `*.textproto`, `*.txtpb`, `*.textpb`, `*.pbtxt` | vendored `textproto` | noel's own | generic, 2, spaces | none |
 | Tree-sitter query | `*.scm` under a `queries` directory | `tree-sitter-tsquery` 0.8.0 | noel's own | rules, 2, spaces | none |
 | Zig | `*.zig`, `*.zon` | `tree-sitter-zig` 1.1.2 | noel's own | as `zig fmt` (§15.5), 4, spaces | none (`zig fmt --stdin` in a config) |
-| Kotlin | `*.kt`, `*.kts`, shebang (`kotlin`, `kscript`) | `tree-sitter-kotlin-ng` 1.1.0 | noel's own | rules, Kotlin coding conventions, 4, spaces | none (`ktlint`/`ktfmt` in a config) |
+| Kotlin | `*.kt`, `*.kts`, shebang (`kotlin`, `kscript`) | vendored `kotlin` | noel's own | rules, Kotlin coding conventions, 4, spaces | none (`ktlint`/`ktfmt` in a config) |
 | Swift | `*.swift`, `*.swiftinterface`, shebang | `tree-sitter-swift` 0.7.4 | noel's own | rules (§15.5), 4, spaces | none |
 | Text | everything else, `COMMIT_EDITMSG` | none | none | indent-relative | none |
 
@@ -1188,6 +1188,13 @@ Notes:
     legacy `ENV name value`. `# escape=` with a backtick isn't supported.
   - `just`: `tree-sitter-just` 0.2.0 is older than upstream's grammar
     (`[arg(...)]` attributes). Unchanged.
+  - `kotlin`: `tree-sitter-kotlin-ng` 1.1.0 is upstream's last release,
+    from before Kotlin 2. noel adds context parameters, `when` guards and
+    multi-dollar strings (`$$"..."`), and fixes where statements end
+    (`get("/") { ... }` after a `val`), loop bodies on the next line,
+    annotations' arguments, `$name` in strings and soft keywords as names.
+    All of ktor's and kotlinx.coroutines' 3,735 files parse, 98 of which
+    upstream's grammar can't.
   - `sql`: at the `tree-sitter-sequel` 0.3.11 release, as upstream's
     newer grammar is two and a half times the size for T-SQL. noel adds
     the Postgres and SQLite forms the author's files use (`CHECK` with any
@@ -1463,17 +1470,15 @@ Notes:
 - **Kotlin** has no built-in mode in Emacs, so the mode is noel's own,
   named `kotlin-ts-mode` (the name eglot's table has beside
   `kotlin-mode`) with `kotlin-language-server` as its server, on
-  `tree-sitter-kotlin-ng` 1.1.0 (`*.kt`, `*.kts` including Gradle Kotlin
+  the vendored grammar (§15.1; `*.kt`, `*.kts` including Gradle Kotlin
   DSL, and `kotlin`/`kscript` shebangs).
   - Highlighting: a ranked query of noel's own with KDoc (`/** ... */`),
     nested block comments, annotations (`@file:...`, `@Deprecated`),
     declarations, labels, numbers, and modifier keywords strictly within
     modifier nodes so soft keywords used as names (`data`, `value`) stay
-    variable names. String template expressions (`${...}` and multiline
-    `$name`) are highlighted as code; in `tree-sitter-kotlin-ng` 1.1.0,
-    unbraced `$name` and `\uXXXX` escapes inside single-line `"..."`
-    strings parse as `string_content`, and `break`/`continue` parse as
-    identifiers (highlighted by name).
+    variable names. String template expressions (`${...}` and `$name`,
+    and `$$name` in a `$$"..."` string) are highlighted as code.
+    `break`/`continue` parse as identifiers (highlighted by name).
   - Indentation: rule table following the official Kotlin coding
     conventions (4 spaces, no tabs; matching `ktlint` and `ktfmt
     --kotlinlang-style`), covering owned bodies whose `{` ends a
@@ -1483,9 +1488,8 @@ Notes:
     continuations (aligned only inside a condition's parentheses),
     comments between clauses with the clause after them,
     `Comments::Stars` for KDoc/block comments, and kept multiline raw
-    strings (`"""..."""`). Where `tree-sitter-kotlin-ng` 1.1.0 leaves
-    a `for` or `while` body on the next line outside the loop, the body
-    still indents a level.
+    strings (`"""..."""`). A primary constructor on a line of its own
+    lines up with the class.
   - Motion and index: treesit motion over brackets, generic `<...>` type
     parameters/arguments, strings, `${...}` interpolations, backtick
     identifiers as single atoms, `@` as expression prefix for

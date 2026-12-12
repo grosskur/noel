@@ -1316,8 +1316,8 @@ fn kotlin_lines() {
         "fun f() {\n    while (\n        a &&\n%b\n    ) {\n    }\n}\n",
         8,
     );
-    // The parser can read an `annotation class` under annotations as a
-    // chain running on to the next declaration.
+    // An `annotation class` under annotations, which upstream's grammar
+    // reads as a chain running on to the next declaration.
     col(
         "/**\n * A.\n */\n@Target(AnnotationTarget.CLASS)\n@RequiresOptIn(\n    level = RequiresOptIn.Level.WARNING, message =\n    \"a \" +\n        \"b\"\n)\npublic annotation class A\n\n/**\n * B.\n */\n%@Target(AnnotationTarget.CLASS)\npublic annotation class B\n",
         0,
@@ -1343,6 +1343,54 @@ fn kotlin_lines() {
         "fun f() {\n    try {\n        a()\n    }\n%// B.\n    catch (e: E) {\n    }\n}\n",
         4,
     );
+    // Annotations over a loop, which upstream's grammar doesn't parse.
+    col(
+        "fun f() {\n    @Suppress(\"a\")\n%for (i in xs) {\n    }\n}\n",
+        4,
+    );
+    col(
+        "fun f() {\n    @Suppress(\"a\")\n    for (i in xs) {\n%g(i)\n    }\n}\n",
+        8,
+    );
+    // A primary constructor on a line of its own.
+    col(
+        "class A<T>\n%@Inject\ninternal constructor(\n    val a: T\n) : B()\n",
+        0,
+    );
+    col(
+        "class A<T>\n@Inject\n%internal constructor(\n    val a: T\n) : B()\n",
+        0,
+    );
+    col(
+        "class A<T>\n@Inject\ninternal constructor(\n%val a: T\n) : B()\n",
+        4,
+    );
+    // An expression body after a `where` clause.
+    col(
+        "fun <A, B> f(): Int where A : C,\n                        B : D =\n%g()\n",
+        4,
+    );
+    // Context parameters, `when` guards, multi-dollar strings, and calls of
+    // `get` and `set` after a property, none of which upstream's grammar
+    // parses.
+    col("class A {\n    context(a: A)\n%fun f() = 1\n}\n", 4);
+    col("context(\n%a: A,\n)\nfun f() = 1\n", 4);
+    col("fun f() {\n    context(a, b) {\n%g()\n    }\n}\n", 8);
+    col(
+        "fun f(x: X) = when (x) {\n    is A if x.b ->\n%g()\n    else if x.c -> h()\n}\n",
+        8,
+    );
+    col(
+        "fun f(x: X) = when (x) {\n    is A if x.b -> g()\n%else if x.c -> h()\n}\n",
+        4,
+    );
+    col("val a = $$\"\"\"\n    $b $${c}\n\"\"\"\n%val d = 1\n", 0);
+    col("fun f() {\n    val a = 1\n%get(\"/\") {\n    }\n}\n", 4);
+    col(
+        "fun f() {\n    val a = 1\n    get(\"/\") {\n%g()\n    }\n}\n",
+        8,
+    );
+    col("fun f() {\n    val a = b\n%-c\n}\n", 4);
     // A loop's body on the next line without braces.
     col("fun f() {\n    for (i in xs)\n%send(i)\n}\n", 8);
     col("fun f() {\n    while (a) // Spin.\n%g()\n}\n", 8);

@@ -1,0 +1,46 @@
+---
+source: crates/noel-syntax/tests/highlight.rs
+expression: "render(\"Routes.kt\", Lang::Kotlin)"
+---
+legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face B=bracket-face x=comment-delimiter-face D=delimiter-face m=doc-markup-face F=function-call-face M=misc-punctuation-face N=negation-char-face o=operator-face y=property-name-face Y=property-use-face P=punctuation-face V=variable-use-face w=warning-face
+// Kotlin syntax that only the vendored grammar parses.
+ccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+
+@Routes
+ppppppp
+context(app: App, _: Log)
+kkkkkkk vvv  ttt  v  ttt
+fun install(dynamic: Boolean): Int {
+kkk fffffff vvvvvvv  ttttttt   ttt
+    val client = app.client()
+    kkk vvvvvv
+    get("/") {
+        sss
+        respond($$"cost $5 $$client $${client.name}\n")
+                sssssssssssMM      sMMM           Mees
+    }
+    val block = suspend { client.close() }
+    kkk vvvvv
+    @Suppress("UNUSED")
+    ppppppppp ssssssss
+    for (retry in 1..3)
+    kkk  vvvvv kk n  n
+        client.ping("$retry of $this")
+                    sM     ssssMkkkks
+    return when (client) {
+    kkkkkk kkkk
+        is Http if client.secure -> 1
+        kk tttt kk                  n
+        else if dynamic -> 2
+        kkkk kk            n
+        else -> -1
+        kkkk     n
+    }
+}
+
+val handler: context(App) Route.(Int) -> Unit = {}
+kkk vvvvvvv  kkkkkkk ttt  ttttt  ttt     tttt
+val schema = $$"""{ "$ref": "$${client}" }"""
+kkk vvvvvv   ssssssssssssssssMMM      Mssssss
+val quoted = """"quoted""""
+kkk vvvvvv   ssssssssssssss

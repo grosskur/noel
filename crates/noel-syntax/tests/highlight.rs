@@ -493,6 +493,7 @@ snapshot!(textproto, "fleet.textproto", Lang::TextProto);
 snapshot!(query, "captures.scm", Lang::Query);
 snapshot!(zig, "ledger.zig", Lang::Zig);
 snapshot!(kotlin, "Ledger.kt", Lang::Kotlin);
+snapshot!(kotlin_vendored, "Routes.kt", Lang::Kotlin);
 snapshot!(swift, "Router.swift", Lang::Swift);
 
 /// Looking for a JSDoc comment's `/**` doesn't cut a character wider than

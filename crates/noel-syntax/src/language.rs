@@ -871,7 +871,7 @@ pub static LANGUAGES: &[Language] = &[
         files: &["*.kt", "*.kts"],
         interpreters: &["kotlin", "kscript"],
         cookies: &["kotlin", "kotlin-ts"],
-        grammar: grammar!(tree_sitter_kotlin_ng),
+        grammar: grammar!(tree_sitter_kotlin),
         comment_start: Some("// "),
         comment_end: "",
         indent: IndentStrategy::Rules,

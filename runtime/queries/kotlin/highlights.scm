@@ -1,5 +1,5 @@
-;; Highlight query for Kotlin, noel's own, written against
-;; tree-sitter-kotlin-ng's node types. No built-in Emacs mode highlights
+;; Highlight query for Kotlin, noel's own, written against the node types
+;; of the grammar vendored in third_party/grammars/kotlin. No built-in Emacs mode highlights
 ;; Kotlin to compare with: the faces follow rust-ts-mode, java-ts-mode
 ;; and ecma's conventions. Captures are ranked
 ;; (crates/noel-syntax/src/ranked.rs): a character shows the face of the
@@ -22,9 +22,10 @@
 
 ;; Strings and characters; capture quotes and content rather than the
 ;; whole string so code inside interpolations is highlighted normally.
-(string_literal ["\"" (string_content)] @r3.font-lock-string-face)
+(string_literal
+  ["\"" (string_prefix) (string_content)] @r3.font-lock-string-face)
 (multiline_string_literal
-  ["\"\"\"" "\"\"\"\"" (string_content)] @r3.font-lock-string-face)
+  ["\"\"\"" (string_prefix) (string_content)] @r3.font-lock-string-face)
 (character_literal) @r3.font-lock-string-face
 
 ;; Annotations, including `@file:...` and use-site targets; arguments
@@ -120,5 +121,6 @@
   (variance_modifier)
 ] @r5.font-lock-keyword-face
 (type_modifiers "suspend" @r5.font-lock-keyword-face)
+(context_parameters "context" @r5.font-lock-keyword-face)
 ((identifier) @r5.font-lock-keyword-face
  (#any-of? @r5.font-lock-keyword-face "break" "continue"))
