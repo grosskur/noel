@@ -570,7 +570,7 @@ const PYTHON: Things = Things {
             )
         },
     )),
-    sentence: None,
+    sentence: Some(|n| n.kind().contains("statement") || n.kind().contains("clause")),
     text: Some(|n| kind_in(n, &["comment", "string", "string_content"])),
 };
 

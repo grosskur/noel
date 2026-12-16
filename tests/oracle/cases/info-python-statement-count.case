@@ -1,0 +1,10 @@
+# M-= counts Python statements within the region selected by C-M-e
+--- file a.py
+# py comment
+def add(a, b):
+    <point>if a > 0:
+        return a + b
+    return b
+--- mode python-ts-mode
+--- keys
+C-M-e M-=

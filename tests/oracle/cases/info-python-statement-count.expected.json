@@ -1,0 +1,19 @@
+{
+  "buffer": "a.py",
+  "text": "# py comment\ndef add(a, b):\n    if a > 0:\n        return a + b\n    return b\n",
+  "point": 77,
+  "mark": 33,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Region has 3 lines, 2 sentences, 8 words, and 44 characters",
+  "buffers": [
+    "a.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.py": "# py comment\ndef add(a, b):\n    if a > 0:\n        return a + b\n    return b\n"
+  },
+  "minibuffer": null
+}

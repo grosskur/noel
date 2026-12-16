@@ -392,6 +392,12 @@ impl<'a> Structure<'a> {
         match self.py_context(root, pos) {
             Context::Literal => return Ok(pos),
             Context::Brackets => return self.up_list(pos, if forward { 1 } else { -1 }),
+            // A missing closing bracket can leave the opener in
+            // an error node. The character scan still sees it, so
+            // use tree motion within the expression as usual.
+            Context::Code if root.has_error() && self.up_list_default(pos, -1).is_ok() => {
+                return self.up_list(pos, if forward { 1 } else { -1 });
+            }
             Context::Code => {}
         }
         if forward && self.py_at_end_of_block(root, pos, c) {
