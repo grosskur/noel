@@ -1747,8 +1747,12 @@ Notes:
   `Tree::edit` and parse incrementally. The parser reads text with
   `parse_with_options` and a callback that returns rope chunks (verified:
   about 1 ms for an insertion into a 90 KB file in a release build).
-- Each parse has a time budget through the progress callback: 50 ms after an
-  edit, 500 ms on open.
+  - For a single ASCII letter inserted or deleted between letters in a
+    Rust or Go identifier, comment or string token, the edited tree is
+    already current if the token keeps its kind. A possible keyword or
+    primitive type still gets a parse.
+- Each parse has a time budget through the progress callback: 500 ms on open,
+  then 50 ms after an edit or 3 ms in a file over 1 MB.
   - If it runs out, keep the edited old tree, which stays positionally
     valid, and highlight with it.
   - Then retry on a worker thread with an O(1) rope clone. When the worker
@@ -1779,10 +1783,16 @@ Notes:
 
 For each window, run the highlight query over the window's byte range (set
 with `QueryCursor::set_byte_range`), reading text from the rope, and produce
-`(range, face)` spans. This takes about a millisecond for a screenful, so
-there is no cache in v1. Measure before adding one.
+`(range, face)` spans. The window reuses its spans while the visible
+range, buffer, syntax and query generations, theme and highlighting
+setting stay the same.
 
-The query runs from the root but in one case. At each node it visits,
+The built-in Rust, Go, JavaScript, TypeScript and TSX patterns fit
+within one top-level item. On source files with at least 256 children,
+the query starts at each visible item. Overrides still run from the
+root so they can match the file itself or several items together.
+
+One other case needs a smaller query root. At each node it visits,
 tree-sitter's cursor looks through the siblings after it for a named
 one, so a node with a long run of children that aren't named, a hundred
 thousand `{` that are an error to the parser, takes it time by the

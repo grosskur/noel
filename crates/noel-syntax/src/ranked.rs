@@ -188,13 +188,43 @@ pub(crate) fn spans(mut apps: Vec<Application>, range: &Range<usize>, lists: boo
         return Vec::new();
     }
     apps.sort_by_key(|a| (a.rank, a.order));
+    if !lists {
+        // Most modes use just one face. Don't allocate a list per byte.
+        let mut faces = vec![None; range.len()];
+        for a in apps {
+            let within = |p: usize| p.clamp(range.start, range.end) - range.start;
+            let Some(cells) = faces.get_mut(within(a.range.start)..within(a.range.end)) else {
+                continue;
+            };
+            if a.whole && cells.iter().any(Option::is_some) {
+                continue;
+            }
+            for cell in cells {
+                cell.get_or_insert(a.face);
+            }
+        }
+        let mut spans = Vec::new();
+        let mut start = range.start;
+        for run in faces.chunk_by(|a, b| a == b) {
+            let end = start + run.len();
+            if let Some(face) = run[0].filter(|f| *f != NIL) {
+                spans.push(Span {
+                    range: start..end,
+                    face,
+                    under: Vec::new(),
+                });
+            }
+            start = end;
+        }
+        return spans;
+    }
     let mut faces: Vec<Vec<&'static str>> = vec![Vec::new(); range.len()];
     for a in apps {
         // The part inside `range`: none, for a capture that a match
         // reaching into `range` makes outside it.
         let within = |p: usize| p.clamp(range.start, range.end) - range.start;
         let r = within(a.range.start)..within(a.range.end);
-        if lists && a.face == NIL {
+        if a.face == NIL {
             continue;
         }
         if a.whole
@@ -205,7 +235,7 @@ pub(crate) fn spans(mut apps: Vec<Application>, range: &Range<usize>, lists: boo
             continue;
         }
         for list in faces.get_mut(r).into_iter().flatten() {
-            if !list.contains(&a.face) && (lists || list.is_empty()) {
+            if !list.contains(&a.face) {
                 list.push(a.face);
             }
         }
@@ -251,7 +281,7 @@ pub(crate) fn collect(
     };
     let mut cursor = QueryCursor::new();
     cursor.set_byte_range(range.clone());
-    for root in crate::highlight::query_roots(tree, range) {
+    for root in crate::highlight::query_roots_for(tree, range, q.per_item) {
         let mut captures = cursor.captures(&q.query, root, source);
         while let Some((m, i)) = captures.next() {
             let c = m.captures()[*i];
@@ -477,7 +507,7 @@ pub(crate) fn collect_jsdoc(
         return;
     }
     let q = crate::queries::jsdoc_query();
-    let mut stack = vec![tree.root_node()];
+    let mut stack = crate::highlight::query_roots_for(tree, range, true);
     while let Some(n) = stack.pop() {
         let r = n.byte_range();
         if r.end <= range.start || r.start >= range.end {

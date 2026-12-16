@@ -26,11 +26,25 @@ const RUN: usize = 1024;
 /// from such a node into its children finds nothing then, where there was
 /// little to find.
 pub(crate) fn query_roots<'t>(tree: &'t Tree, range: &Range<usize>) -> Vec<Node<'t>> {
+    query_roots_for(tree, range, false)
+}
+
+pub(crate) fn query_roots_for<'t>(
+    tree: &'t Tree,
+    range: &Range<usize>,
+    per_item: bool,
+) -> Vec<Node<'t>> {
     let mut roots = Vec::new();
     // The nodes still to look at, the next one last.
     let mut pending = vec![tree.root_node()];
     while let Some(node) = pending.pop() {
-        if node.child_count() < WIDE || !long_unnamed_run(node) {
+        // A query cursor still visits the root's other children on
+        // its way to the requested bytes. For item-local patterns, seek
+        // straight to the first visible item in a large source file.
+        let split = per_item
+            && matches!(node.kind(), "source_file" | "program")
+            && node.child_count() >= 256;
+        if !split && (node.child_count() < WIDE || !long_unnamed_run(node)) {
             roots.push(node);
             continue;
         }
@@ -402,6 +416,57 @@ mod tests {
 
     use super::*;
     use crate::language::Lang;
+
+    #[test]
+    fn visible_items_have_the_same_faces_as_a_whole_file_query() {
+        for (lang, item) in [
+            (
+                Lang::Rust,
+                "/// A method.\nfn run(x: u32) -> u32 { x + 1 }\n",
+            ),
+            (
+                Lang::Go,
+                "// A method.\nfunc run(x int) int { return x + 1 }\n",
+            ),
+            (
+                Lang::JavaScript,
+                "/** A method. */\nfunction run(x) { return x + 1; }\n",
+            ),
+            (
+                Lang::TypeScript,
+                "export const run = (x: number) => x + 1;\n",
+            ),
+            (
+                Lang::Tsx,
+                "export function Run() { return <span id=\"run\">Hi</span>; }\n",
+            ),
+        ] {
+            let text = Text::from_str(&item.repeat(300));
+            let mut s = SyntaxState::new(lang);
+            s.update(&text, Duration::from_secs(5));
+            let tree = s.tree().unwrap();
+            assert!(tree.root_node().child_count() >= 256);
+            let (mut q, _) = HighlightQuery::new(
+                lang,
+                crate::queries::embedded_query(lang),
+                Path::new("test.scm"),
+            )
+            .unwrap();
+            for start in [0, item.len() * 174 + 18, text.len() - 57] {
+                let range = start..(start + 193).min(text.len());
+                let faces = |q: &HighlightQuery| {
+                    let mut apps = Vec::new();
+                    crate::ranked::collect(q, tree, &text, &range, &mut apps);
+                    crate::ranked::spans(apps, &range, false)
+                };
+                q.per_item = false;
+                let expected = faces(&q);
+                assert!(!expected.is_empty());
+                q.per_item = true;
+                assert_eq!(faces(&q), expected);
+            }
+        }
+    }
 
     #[test]
     fn faces_fall_back_to_the_longest_prefix() {

@@ -178,10 +178,18 @@ impl SyntaxState {
         if self.tick == text.tick() {
             return;
         }
+        let mut unchanged = false;
         if let Some(tree) = &mut self.tree {
             match text.changes_since(self.tick) {
-                Some(edits) => {
-                    for e in edits {
+                Some(mut edits) => {
+                    let first = edits.next();
+                    if self.current
+                        && let Some(e) = first
+                        && e.tick == text.tick()
+                    {
+                        unchanged = same_token(self.lang, tree, text, e);
+                    }
+                    for e in first.into_iter().chain(edits) {
                         let e = input_edit(e);
                         tree.edit(&e);
                         if let Some(m) = &mut self.mhtml {
@@ -197,7 +205,7 @@ impl SyntaxState {
         }
         self.tick = text.tick();
         self.generation = self.generation.wrapping_add(1);
-        self.current = false;
+        self.current = unchanged;
     }
 
     /// Parses `text`, whose tick must be `self.tick`, within `budget`, or
@@ -337,6 +345,56 @@ impl SyntaxState {
         self.generation = self.generation.wrapping_add(1);
         self.current = !edited;
         true
+    }
+}
+
+/// Tree::edit alone gives the complete new tree when a letter
+/// changes strictly inside one token and its kind cannot change.
+/// In large Rust and Go files reparsing thousands of top-level items
+/// for every letter of a name otherwise takes longer than a frame.
+fn same_token(lang: Lang, tree: &Tree, text: &Text, e: &Edit) -> bool {
+    if !matches!(lang, Lang::Rust | Lang::Go)
+        || e.start == 0
+        || e.old_end.abs_diff(e.new_end) != 1
+        || e.old_end.min(e.new_end) != e.start
+        || e.start_point.row != e.old_end_point.row
+        || !(e.start - 1..=e.new_end)
+            .all(|p| text.byte_at(p).is_some_and(|b| b.is_ascii_alphabetic()))
+    {
+        return false;
+    }
+    let root = tree.root_node();
+    let Some(node) = root.descendant_for_byte_range(e.start - 1, e.old_end + 1) else {
+        return false;
+    };
+    if node.child_count() != 0 || node.is_error() {
+        return false;
+    }
+    match node.kind() {
+        "identifier" | "type_identifier" | "field_identifier" | "package_identifier" => {
+            // A keyword or primitive type can alter the surrounding
+            // parse. Only inspect short names, independently of file size.
+            let len = node.byte_range().len() - (e.old_end - e.start) + (e.new_end - e.start);
+            if len > 32 {
+                return true;
+            }
+            let word = text.slice_string(node.start_byte()..node.start_byte() + len);
+            let grammar = tree.language();
+            grammar.id_for_node_kind(&word, false) == 0
+                && grammar.id_for_node_kind(&word, true) == 0
+                && !matches!(
+                    word.as_str(),
+                    "true" | "false" | "bool" | "char" | "str" | "usize" | "isize"
+                )
+        }
+        "comment"
+        | "line_comment"
+        | "block_comment"
+        | "doc_comment"
+        | "string_content"
+        | "interpreted_string_literal_content"
+        | "raw_string_literal_content" => true,
+        _ => false,
     }
 }
 
@@ -541,6 +599,45 @@ mod tests {
                 }
             }
             assert!(compared > 50, "{lang:?}: only {compared} comparisons");
+        }
+    }
+
+    #[test]
+    fn edits_inside_tokens_and_changes_to_keywords_agree_with_a_fresh_parse() {
+        for (lang, src, name, keyword) in [
+            (
+                Lang::Go,
+                "package p\nfunc f() { var value string; print(value) } // some text",
+                "value",
+                "var",
+            ),
+            (
+                Lang::Rust,
+                "fn f() { let value = \"some text\"; }",
+                "value",
+                "let",
+            ),
+        ] {
+            let mut text = Text::from_str(src);
+            let mut state = SyntaxState::new(lang);
+            state.update(&text, LONG);
+            for word in [name, "some", keyword] {
+                let at = src.find(word).unwrap() + 1;
+                text.insert(at, "x").unwrap();
+                state.update(&text, LONG);
+                assert!(state.is_current());
+                let want = fresh(lang, &text);
+                if !want.root_node().has_error() {
+                    assert_eq!(sexp(&state), want.root_node().to_sexp());
+                }
+                assert_eq!(
+                    state.tree().unwrap().root_node().has_changes(),
+                    word != keyword
+                );
+                text.delete(at..at + 1).unwrap();
+                state.update(&text, LONG);
+                assert_eq!(sexp(&state), fresh(lang, &text).root_node().to_sexp());
+            }
         }
     }
 

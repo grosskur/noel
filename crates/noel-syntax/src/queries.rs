@@ -19,6 +19,8 @@ use crate::language::{LANGUAGES, Lang};
 /// A compiled highlight query, with the face of each capture.
 pub struct HighlightQuery {
     pub query: Query,
+    /// Whether every pattern fits within a single top-level item.
+    pub(crate) per_item: bool,
     /// The face of each capture, by capture index.
     pub(crate) faces: Box<[Option<&'static str>]>,
     /// Captures named `@_name`, which only feed predicates: highlighting
@@ -83,6 +85,7 @@ impl HighlightQuery {
         Ok((
             HighlightQuery {
                 query,
+                per_item: false,
                 faces,
                 hidden,
                 ranks: ranked.then_some(rules),
@@ -415,7 +418,8 @@ fn compile_from(
         }
     }
     match HighlightQuery::for_language(language, embedded, path) {
-        Ok((q, mut warnings)) => {
+        Ok((mut q, mut warnings)) => {
+            q.per_item = matches!(name, "go" | "rust" | "javascript" | "typescript" | "tsx");
             errors.append(&mut warnings);
             (q, errors)
         }
