@@ -1,0 +1,9 @@
+# Move down one line after visiting a file in a narrow window.
+--- file t.txt
+<point><eof>
+--- file b.txt
+alpha beta gamma
+delta epsilon
+zeta eta
+--- keys
+C-x 3 C-x C-f b.txt RET C-n

@@ -1,0 +1,13 @@
+# Move up to the tab that spans the goal column.
+--- file t.txt
+foo(bar, baz[1], {a: b})
+  (nested (parens (go here)) and more<point>)
+x = "a string (with parens)" + 'c'
+
+
+
+word-with-dashes and under_scores
+CamelCase and ALLCAPS
+end.
+--- keys
+C-M-o b C-/ M-f C-p

@@ -1,0 +1,21 @@
+{
+  "buffer": "t.txt",
+  "text": "The quick brown fox jumps over the lazy dog.  It was (very) quick; the\ndog was not.  Is that so?  Yes.\n\nSecond paragraph here, with a list: one, two, three.a\t\t\t\t\t\t    \nAnd some \"quoted\ntext\" too.\n\n    indented line\n\tTabbed line\n\nlast paragraph, no newline",
+  "point": 185,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "\n"
+  ],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "The quick brown fox jumps over the lazy dog.  It was (very) quick; the\ndog was not.  Is that so?  Yes.\n\nSecond paragraph here, with a list: one, two, three.\nAnd some \"quoted\ntext\" too.\n\n    indented line\n\tTabbed line\n\nlast paragraph, no newline"
+  },
+  "minibuffer": null
+}

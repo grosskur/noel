@@ -1,0 +1,21 @@
+{
+  "buffer": "b.txt",
+  "text": "alpha beta gamma\ndelta epsilon\nzeta eta\n",
+  "point": 18,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "b.txt",
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "b.txt": "alpha beta gamma\ndelta epsilon\nzeta eta\n",
+    "t.txt": ""
+  },
+  "minibuffer": null
+}

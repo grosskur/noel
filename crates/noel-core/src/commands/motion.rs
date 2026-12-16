@@ -207,7 +207,13 @@ pub fn line_move(ed: &mut Editor, n: i64) -> CmdResult {
     }
     let w = ed.selected;
     let (width, _) = crate::display::text_area(ed, w);
-    let p = crate::display::params(ed, w, width);
+    let mut p = crate::display::params(ed, w, width);
+    // Batch Emacs has no screen edge to wrap at. Still use the display
+    // rows so folds, tabs and wide characters take their usual widths.
+    if ed.options.batch_display {
+        p.width = isize::MAX as usize;
+        p.long_line = 0;
+    }
     let pt = ed.point();
     let text = &ed.cur().text;
     // `line-move` moves by display lines even when they're truncated,

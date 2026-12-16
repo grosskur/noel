@@ -3136,9 +3136,9 @@ every key left is needed; cases that shorten to the same keys are one
 finding. The findings are written to `target/oracle-fuzz` as cases with
 their recordings, to move into `tests/oracle/cases` with the fix, or into
 `known-divergences.txt`. It needs the oracle Emacs, so `cargo test`
-doesn't run it. One thing keeps it from reporting what isn't a
-difference: no text has a line as wide as the window, where batch Emacs
-moves by lines of text for want of a window.
+doesn't run it. For these cases and the batch recordings, line motion
+uses the display layout without wrapping, as batch Emacs has no screen
+edge. Tabs, wide characters and outline folds still affect motion.
 
 The Emacs regex translator is also fuzzed (`crates/noel-text/tests/regex_corpus.rs`):
 `cargo test` runs a panic fuzzer over random patterns, and `just regex-fuzz`

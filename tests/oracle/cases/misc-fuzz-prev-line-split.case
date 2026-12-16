@@ -1,0 +1,13 @@
+# Move up on the first line in a narrow window.
+--- file t.txt
+a b<point> c d e f g h i j k l m n o p q r s t u v w x y z a b c d e f
+short
+
+
+last
+--- file b.txt
+alpha beta gamma
+delta epsilon
+zeta eta
+--- keys
+C-x 3 C-p

@@ -418,9 +418,8 @@ mod fuzz {
     }
 
     /// Texts with words, sentences, paragraphs, parentheses, indentation
-    /// and characters wider than a byte. No line reaches the window's
-    /// width, where batch Emacs, with no window, moves by lines of text
-    /// and noel by lines of the screen.
+    /// and characters wider than a byte. Edits can make a line wider
+    /// than the window. In batch mode C-n and C-p use logical lines.
     const TEXTS: &[&str] = &[
         "The quick brown fox jumps over the lazy dog.  It was (very) quick; the\n\
          dog was not.  Is that so?  Yes.\n\nSecond paragraph here, with a list: one, two, three.\n\

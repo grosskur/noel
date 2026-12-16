@@ -47,8 +47,8 @@ pub struct Options {
     /// harnesses' 4.
     pub processors: Option<usize>,
     /// Answer `pos-visible-in-window-p` as `emacs --batch` does, whose
-    /// windows are never displayed: nothing is visible. The batch oracle
-    /// test sets it.
+    /// windows are never displayed. Line motion also goes by logical
+    /// lines. The batch oracle test sets it.
     pub batch_display: bool,
 }
 

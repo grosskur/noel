@@ -1,0 +1,20 @@
+{
+  "buffer": "t.txt",
+  "text": "a b c d e f g h i j k l m n o p q r s t u v w x y z a b c d e f\nshort\n\n\nlast\n",
+  "point": 4,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Beginning of buffer",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "b.txt": "alpha beta gamma\ndelta epsilon\nzeta eta\n",
+    "t.txt": "a b c d e f g h i j k l m n o p q r s t u v w x y z a b c d e f\nshort\n\n\nlast\n"
+  },
+  "minibuffer": null
+}

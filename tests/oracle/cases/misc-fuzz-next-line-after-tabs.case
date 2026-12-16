@@ -1,0 +1,15 @@
+# Move down from a long line ending with tabs after undo and a kill.
+--- file t.txt
+The quick brown fox jumps over the lazy dog.  It was (very) quick; the
+dog was not.  Is that so?  Yes.
+
+Second paragraph here, with a list: one, two, three.<point>
+And some "quoted
+text" too.
+
+    indented line
+	Tabbed line
+
+last paragraph, no newline<eof>
+--- keys
+C-M-o M-u C-/ C-q a C-k C-n
