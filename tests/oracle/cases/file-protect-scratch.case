@@ -1,0 +1,7 @@
+# Saving *scratch* asks before overwriting an existing file.
+--- file t.txt
+one
+--- file notes
+keep
+--- keys
+C-x b *scratch* RET draft C-x C-s notes RET n

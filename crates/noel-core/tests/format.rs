@@ -254,6 +254,17 @@ fn a_failure_without_errors_gives_the_exit_code() {
 }
 
 #[test]
+fn a_change_on_disk_during_formatting_needs_confirmation() {
+    let mut h = Harness::new().file("main.go", MAIN);
+    let f = fake(&h, "gofake", "echo outside >main.go; cat\n");
+    use_formatter(&mut h, f);
+    h.type_keys("x C-x C-s no RET");
+    assert_eq!(file_text(&h, "main.go"), "outside\n");
+    assert_eq!(h.text(), format!("x{MAIN}"));
+    assert!(h.ed.cur().is_modified());
+}
+
+#[test]
 fn the_timeout_cancels_the_formatter_and_the_save() {
     let mut h = Harness::new().file("main.go", MAIN);
     let f = fake(&h, "gofake", "sleep 30\n");

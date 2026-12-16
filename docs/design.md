@@ -2641,9 +2641,12 @@ to the source of each hunk line point moves to, as Emacs does.
 
 1. An unmodified buffer reports `(No changes need to be saved)` and runs no
    formatter.
-2. If the file changed on disk since it was read or saved (mtime or size),
-   ask `x has changed since visited or saved.  Save anyway? (y or n)`.
-3. Run the formatter (§19).
+2. Choosing an existing file name with `C-x C-w` or saving a buffer
+   without a visited file asks before overwriting. For a visited file
+   whose mtime or size changed, ask
+   `x has changed since visited or saved.  Save anyway?`.
+3. Run the formatter (§19) and any language server save hooks. Check
+   again for outside changes made while waiting.
 4. Write.
    - By default, write in place, as Emacs does with
      `make-backup-files nil`. That keeps the inode, hard links, ownership

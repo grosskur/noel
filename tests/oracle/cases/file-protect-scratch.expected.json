@@ -1,0 +1,20 @@
+{
+  "buffer": "*scratch*",
+  "text": "draft\n",
+  "point": 6,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Canceled",
+  "buffers": [
+    "*scratch*",
+    "t.txt",
+    "*Messages*"
+  ],
+  "files": {
+    "notes": "keep\n",
+    "t.txt": "one\n"
+  },
+  "minibuffer": null
+}

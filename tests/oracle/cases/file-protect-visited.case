@@ -1,0 +1,5 @@
+# C-x C-w confirms even when given the visited file's own name.
+--- file a.txt
+one
+--- keys
+x C-x C-w a.txt RET n

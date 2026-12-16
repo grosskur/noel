@@ -185,33 +185,31 @@ pub fn save_buffer_impl(ed: &mut Editor, b: BufferId) -> CmdResult {
         ed.message("(No changes need to be saved)");
         return Ok(());
     }
-    if files::changed_on_disk(ed, b) {
-        let name = ed
-            .buf(b)
-            .file
-            .as_ref()
-            .map(|f| {
-                f.path
-                    .file_name()
-                    .unwrap_or_default()
-                    .to_string_lossy()
-                    .into_owned()
-            })
-            .unwrap_or_default();
-        let q = format!("{name} has changed since visited or saved.  Save anyway?");
-        if !ed.yes_or_no_p(&q)? {
-            return Err(CmdError::user("Save not confirmed"));
-        }
-    }
-    // As basic-save-buffer does, the newline goes on before a file name is
-    // asked for.
-    add_final_newline(ed, b);
-    if ed.buf(b).file.is_none() {
+    if let Some(f) = &ed.buf(b).file {
+        let path = f.path.clone();
+        let visited = f.mtime.map(|time| (time, f.size));
+        format_and_write(ed, b, &path, visited)
+    } else {
+        // basic-save-buffer adds the newline before asking for a file name.
+        add_final_newline(ed, b);
         let path = ed.read_file_name("File to save in: ", None, None, false, None)?;
         ed.not_an_argument();
-        set_visited(ed, b, &path)?;
+        save_as(ed, b, &path)
     }
-    format_and_write(ed, b)
+}
+
+/// Both ways of choosing a name confirm before changing the visited file.
+fn save_as(ed: &mut Editor, b: BufferId, path: &Path) -> CmdResult {
+    if path.is_dir() {
+        return Err(CmdError::user(format!("{} is a directory", path.display())));
+    }
+    let stamp = files::file_stamp(path);
+    if stamp.is_some() && !ed.y_or_n_p(&format!("File ‘{}’ exists; overwrite?", path.display()))?
+    {
+        return Err(CmdError::user("Canceled"));
+    }
+    set_visited(ed, b, path)?;
+    format_and_write(ed, b, path, stamp)
 }
 
 /// `require-final-newline`: before the formatter runs, a buffer that
@@ -230,10 +228,33 @@ fn add_final_newline(ed: &mut Editor, b: BufferId) {
 /// Steps 3 and 4 of saving (design §17.3): runs the buffer's formatter,
 /// whose quit or failure to finish cancels the save, then writes the
 /// file. A formatter that couldn't be started is reported after `Wrote`.
-fn format_and_write(ed: &mut Editor, b: BufferId) -> CmdResult {
+fn format_and_write(
+    ed: &mut Editor,
+    b: BufferId,
+    path: &Path,
+    mut expected: Option<(std::time::SystemTime, u64)>,
+) -> CmdResult {
+    // A formatter or a language server can take seconds. Check again
+    // after waiting, without asking twice about an already approved change.
+    let mut check = |ed: &mut Editor| -> CmdResult {
+        while let Some(stamp) = files::file_stamp(path) {
+            if Some(stamp) == expected {
+                break;
+            }
+            let name = path.file_name().unwrap_or_default().to_string_lossy();
+            let q = format!("{name} has changed since visited or saved.  Save anyway?");
+            if !ed.yes_or_no_p(&q)? {
+                return Err(CmdError::user("Save not confirmed"));
+            }
+            expected = Some(stamp);
+        }
+        Ok(())
+    };
+    check(ed)?;
     add_final_newline(ed, b);
     let not_started = crate::format::before_save(ed, b)?;
     crate::lsp::will_save(ed, b);
+    check(ed)?;
     files::write_buffer(ed, b)?;
     crate::lsp::did_save(ed, b);
     if let Some(why) = not_started {
@@ -317,15 +338,7 @@ pub fn write_file(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             .unwrap_or_else(|| ed.buf(b).name.clone().into());
         path = path.join(name);
     }
-    let same = ed.buf(b).file.as_ref().is_some_and(|f| f.path == path);
-    if !same && path.exists() {
-        let q = format!("File ‘{}’ exists; overwrite?", path.display());
-        if !ed.y_or_n_p(&q)? {
-            return Err(CmdError::user("Canceled"));
-        }
-    }
-    set_visited(ed, b, &path)?;
-    format_and_write(ed, b)
+    save_as(ed, b, &path)
 }
 
 /// The modified file buffers `save-some-buffers` considers.

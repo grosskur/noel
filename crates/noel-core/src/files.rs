@@ -33,7 +33,7 @@ pub fn abbreviate_file_name(ed: &Editor, path: &Path) -> String {
     s
 }
 
-fn file_stamp(path: &Path) -> Option<(SystemTime, u64)> {
+pub(crate) fn file_stamp(path: &Path) -> Option<(SystemTime, u64)> {
     let m = fs::metadata(path).ok()?;
     Some((m.modified().ok()?, m.len()))
 }
@@ -881,6 +881,31 @@ mod tests {
     // Auto-saving, recovery and files changing on disk involve noel's own
     // state directory, waiting, and other programs writing files, which
     // the batch oracle can't do.
+
+    #[test]
+    fn saving_scratch_asks_before_replacing_a_file() {
+        let mut h = Harness::new();
+        let path = h.dir.path().join("notes");
+        fs::write(&path, "keep\n").unwrap();
+        h.type_keys("draft C-x C-s notes RET n");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "keep\n");
+        assert!(h.ed.cur().file.is_none());
+        assert!(h.ed.cur().is_modified());
+        h.type_keys("C-x C-s notes RET y");
+        assert_eq!(fs::read_to_string(&path).unwrap(), h.text());
+        assert!(!h.ed.cur().is_modified());
+    }
+
+    #[test]
+    fn write_file_to_the_visited_name_checks_for_outside_changes() {
+        let mut h = Harness::new().file("a.txt", "one\n").keys("x");
+        let path = h.dir.path().join("a.txt");
+        fs::write(&path, "outside\n").unwrap();
+        h.type_keys("C-x C-w a.txt RET n");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "outside\n");
+        assert_eq!(h.text(), "xone\n");
+        assert!(h.ed.cur().is_modified());
+    }
 
     #[test]
     fn auto_saves_after_an_interval_or_a_timeout() {
