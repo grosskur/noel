@@ -1,0 +1,11 @@
+# TAB indents the body of a command group from its condition
+--- file a.sh
+# sh<point>ell comment
+foo() {
+  if [ -n "$1" ]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+C-M-p C-M-f M-t TAB

@@ -1,0 +1,9 @@
+# A double-quoted operand in a bracket argument aligns the following command
+--- file a.sh
+f() {
+    run [ -n "$1" ]
+<point>echo hi
+}
+--- mode bash-ts-mode
+--- keys
+TAB

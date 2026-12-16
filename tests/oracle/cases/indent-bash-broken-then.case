@@ -1,0 +1,11 @@
+# Splitting then lines up the rest of the word with the condition
+--- file a.sh
+# shell comment
+foo() {
+  if [ -n "$1" ]; the<point>n
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+RET

@@ -1,0 +1,11 @@
+# An if missing its condition still indents the body under then
+--- file a.sh
+# shell comment
+foo() {
+  if<point> [ -n "$1" ]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+C-M-k M-> C-M-\

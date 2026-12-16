@@ -1,0 +1,11 @@
+# RET after an unmatched double quote leaves a blank line at the margin
+--- file a.sh
+# shell comment
+foo() {
+  if [ -n "$1" ]; then
+    echo "$<point>1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+M-DEL C-e RET

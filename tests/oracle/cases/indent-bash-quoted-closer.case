@@ -1,0 +1,11 @@
+# An unterminated quote leaves the apparent closing brace aligned under the test
+--- file a.sh
+# shell comment
+foo() {
+  if [ -n "$1" ]; then
+    echo "$<point>1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+M-DEL C-u 3 C-e RET

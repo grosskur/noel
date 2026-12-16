@@ -1,0 +1,11 @@
+# An unmatched fi returns to the margin when its if is commented out
+--- file a.sh
+# shell comment
+foo() {
+  if [ -n <point>"$1" ]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+C-x C-; M-q

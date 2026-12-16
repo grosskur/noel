@@ -1,0 +1,11 @@
+# A damaged shell string leaves the following line in the conditional body
+--- file a.sh
+# shell comment
+foo() {
+  if [ -n "$1" ]; then
+    echo "$<point>1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+M-DEL RET

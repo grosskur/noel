@@ -1,0 +1,11 @@
+# With the opening if outside the region its fi still aligns with it
+--- file a.sh
+# shell comment
+foo() {
+  if<point> [ -n "$1" ]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+C-M-k C-M-n M-> C-M-\

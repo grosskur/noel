@@ -1,0 +1,11 @@
+# M-j before an incomplete then continues under the condition
+--- file a.sh
+# shell comment
+foo() {
+  if [ -n "$1" ]; <point>then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+C-d M-j

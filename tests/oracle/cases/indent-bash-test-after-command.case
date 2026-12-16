@@ -1,0 +1,11 @@
+# A shell test after a plain command starts at the same column
+--- file a.sh
+# shell comment
+foo() {
+  if<point> [ -n "$1" ]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+é M-j

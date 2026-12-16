@@ -1,0 +1,11 @@
+# The line after fi follows the indentation of its conditional
+--- file a.sh
+# shell comment
+foo() {
+  if [ -n "$1" ]; then
+    echo "$1"
+  f<point>i
+}
+--- mode bash-ts-mode
+--- keys
+C-/ C-f C-/ RET M-q M-DEL

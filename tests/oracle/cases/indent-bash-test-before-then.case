@@ -1,0 +1,9 @@
+# A trailing then ends alignment under a quoted test argument
+--- file a.sh
+f() {
+    run [ -n "$1" ]; then
+<point>echo hi
+}
+--- mode bash-ts-mode
+--- keys
+TAB

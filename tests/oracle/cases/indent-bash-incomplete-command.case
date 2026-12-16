@@ -1,0 +1,11 @@
+# RET after a broken command keeps the indentation of the line above
+--- file a.sh
+# shell comment
+foo() {
+  if [ -n "$1" ]; the<point>n
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+M-SPC C-M-t C-M-t RET

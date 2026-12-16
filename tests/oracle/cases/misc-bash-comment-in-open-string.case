@@ -1,0 +1,11 @@
+# A hash sign inside an unfinished shell string keeps its whitespace and is not a comment
+--- file a.sh
+# shell comment
+foo() {
+  if [ -n "$1" ]; then
+    echo "$<point>1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+M-DEL C-u 3 C-e C-k M-; C-/ C-f C-/ RET C-y M-y M-y C-f C-SPC C-SPC M-;

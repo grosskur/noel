@@ -1,0 +1,11 @@
+# A top-level shell function aligns with the first command
+--- file a.sh
+# <point>shell comment
+foo() {
+  if [ -n "$1" ]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+C-M-k C-x C-; RET M-{

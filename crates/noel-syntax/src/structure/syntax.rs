@@ -224,6 +224,14 @@ impl<'a> Structure<'a> {
                 if kinds.interpolation(n) {
                     return Some((n, Enclosing::Interpolation));
                 }
+                // Bash can retain string contents directly under an
+                // error when the closing quote hasn't been typed.
+                if self.lang == Some(Lang::Bash)
+                    && n.kind() == "string_content"
+                    && n.parent().is_some_and(|p| p.is_error())
+                {
+                    return Some((n, Enclosing::String));
+                }
                 if kinds.string(n) {
                     let r = self.inside(n, false);
                     if r.start <= pos && pos <= r.end {

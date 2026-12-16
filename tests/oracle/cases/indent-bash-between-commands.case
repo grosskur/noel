@@ -1,0 +1,11 @@
+# M-j aligns a new command with the preceding command in the same conditional
+--- file a.sh
+# shell comment
+foo() {
+  if [ -n "$1" ]; then
+    echo "$1<point>"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+M-e M-j

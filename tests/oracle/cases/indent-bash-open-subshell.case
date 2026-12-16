@@ -1,0 +1,11 @@
+# A command after a brace group in an open subshell aligns with the group
+--- file a.sh
+#<point> shell comment
+foo() {
+  if [ -n "$1" ]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+C-M-d C-M-u M-j C-M-n M-;

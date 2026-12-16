@@ -26,6 +26,7 @@
 //! - 4-space Swift rules (`swift`), with switch-aligned `case`/`default`
 //!   and unindented `#if` bodies.
 
+mod bash;
 mod c_common;
 mod cmake;
 mod cpp;
