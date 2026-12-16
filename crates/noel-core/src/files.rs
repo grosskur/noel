@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use noel_text::{Decoded, FileFormat, Rope, Text, decode, encode};
+use sha2::{Digest, Sha256};
 
 use crate::buffer::{BufferId, BufferKind, FileInfo, Mode};
 use crate::command::{CmdError, CmdResult};
@@ -590,7 +591,7 @@ pub fn write_buffer(ed: &mut Editor, b: BufferId) -> CmdResult {
     encode(ed.buf(b).text.rope(), f.format, &mut bytes)?;
     let precious = ed.get_in::<s::FilePreciousFlag>(b);
     let result = if precious {
-        write_precious(&f.path, &bytes)
+        write_atomic(&f.path, &bytes, false)
     } else {
         write_in_place(&f.path, &bytes)
     };
@@ -629,31 +630,53 @@ fn write_in_place(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     f.sync_all()
 }
 
-fn write_precious(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+/// Create a fresh file beside the destination. Until the rename succeeds
+/// the previous copy stays intact, even on a short write or a full disk.
+fn write_atomic(path: &Path, bytes: &[u8], private: bool) -> std::io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+
     let dir = path.parent().unwrap_or(Path::new("."));
-    let name = path
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    let tmp = dir.join(format!(".#{name}.noel-tmp-{}", std::process::id()));
-    {
-        let mut f = fs::File::create(&tmp)?;
-        f.write_all(bytes)?;
-        f.sync_all()?;
+    let mut builder = tempfile::Builder::new();
+    let permissions = if private {
+        None
+    } else {
+        match fs::metadata(path) {
+            Ok(m) => Some(m.permissions()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                // New files use the normal creation mode, subject to umask.
+                builder.permissions(fs::Permissions::from_mode(0o666));
+                None
+            }
+            Err(e) => return Err(e),
+        }
+    };
+    let mut tmp = builder.tempfile_in(dir)?;
+    tmp.write_all(bytes)?;
+    if let Some(mode) = permissions {
+        tmp.as_file().set_permissions(mode)?;
     }
-    if let Ok(m) = fs::metadata(path) {
-        let _ = fs::set_permissions(&tmp, m.permissions());
-    }
-    fs::rename(&tmp, path)
+    tmp.as_file().sync_all()?;
+    tmp.persist(path)?;
+    Ok(())
 }
 
 // ----------------------------------------------------------------
 // Auto-save (design §17.5).
 
-/// `path` as one file name, `!path!to!file`, with `!` in the path
-/// doubled, as Emacs mangles names for `auto-save-file-name-transforms`.
+/// Keep the usual `!path!to!file` name unless it would exceed NAME_MAX
+/// or lose information. In particular, both `!/` and `/!` give `!!!`.
 pub fn mangle_path(path: &Path) -> String {
-    path.to_string_lossy().replace('!', "!!").replace('/', "!")
+    if let Some(s) = path.to_str() {
+        let name = s.replace('!', "!!").replace('/', "!");
+        if name.len() <= 255 && !name.contains("!!!") {
+            return name;
+        }
+    }
+    // Ordinary names for absolute paths always start with '!'.
+    format!(
+        "sha256-{:x}",
+        Sha256::digest(path.as_os_str().as_encoded_bytes())
+    )
 }
 
 /// Creates `dir` and its parents, readable by the user only, for files
@@ -718,10 +741,16 @@ pub fn do_auto_save(ed: &mut Editor, quiet: bool) {
     if !quiet {
         ed.message_nolog("Auto-saving...");
     }
+    let mut failed = false;
     for b in bufs {
-        let _ = auto_save_buffer(ed, b);
+        if let Err(e) = auto_save_buffer(ed, b) {
+            failed = true;
+            if !quiet {
+                ed.message(format!("Auto-saving {} failed: {e}", ed.buf(b).name));
+            }
+        }
     }
-    if !quiet {
+    if !quiet && !failed {
         ed.message_nolog("Auto-saving...done");
     }
 }
@@ -741,7 +770,7 @@ pub fn auto_save_buffer(ed: &mut Editor, b: BufferId) -> std::io::Result<()> {
         .unwrap_or_default();
     let mut bytes = Vec::new();
     encode(ed.buf(b).text.rope(), format, &mut bytes)?;
-    fs::write(&path, &bytes)?;
+    write_atomic(&path, &bytes, true)?;
     let tick = ed.buf(b).text.tick();
     let buf = ed.buf_mut(b);
     buf.auto_save.saved_tick = tick;
@@ -1015,6 +1044,60 @@ mod tests {
             fs::read_to_string(h.dir.path().join("new.txt")).unwrap(),
             "draft\n"
         );
+    }
+
+    #[test]
+    fn precious_saves_leave_existing_temporary_names_alone() {
+        use std::os::unix::fs::PermissionsExt;
+        let mut h = Harness::new()
+            .set("file-precious-flag", "t")
+            .file("a", "old\n");
+        let path = h.dir.path().join("a");
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+        let tmp = h
+            .dir
+            .path()
+            .join(format!(".#a.noel-tmp-{}", std::process::id()));
+        fs::write(&tmp, "unrelated").unwrap();
+        h.type_keys("x C-x C-s");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "xold\n");
+        assert_eq!(
+            fs::metadata(path).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+        assert_eq!(fs::read_to_string(tmp).unwrap(), "unrelated");
+    }
+
+    #[test]
+    fn auto_save_names_fit_and_distinguish_bangs_next_to_separators() {
+        let long = format!("{}/{}/notes", "a".repeat(140), "b".repeat(140));
+        let mut h = Harness::new().file(&long, "one\n").keys("x");
+        emergency_auto_save(&mut h.ed);
+        let auto = auto_save_file_name(&h.ed, h.ed.current).unwrap();
+        assert_eq!(fs::read_to_string(auto).unwrap(), h.text());
+        let mut h = h.restart();
+        h.ed.visit_startup_file(Path::new(&long), None).unwrap();
+        h.type_keys("M-x recover-this-file RET yes RET");
+        assert_eq!(h.text(), "xone\n");
+        assert_ne!(
+            mangle_path(Path::new("/a!/b")),
+            mangle_path(Path::new("/a/!b"))
+        );
+    }
+
+    #[test]
+    fn failed_auto_saves_are_reported_and_retried() {
+        let mut h = Harness::new().file("a.txt", "one\n").keys("x");
+        let path = auto_save_file_name(&h.ed, h.ed.current).unwrap();
+        // A directory at the destination makes the final rename fail.
+        fs::create_dir_all(&path).unwrap();
+        do_auto_save(&mut h.ed, false);
+        assert!(h.message().unwrap().starts_with("Auto-saving a.txt failed"));
+        assert!(needs_auto_save(&h.ed, h.ed.current));
+        assert_eq!(fs::read_dir(path.parent().unwrap()).unwrap().count(), 1);
+        fs::remove_dir(&path).unwrap();
+        do_auto_save(&mut h.ed, false);
+        assert_eq!(fs::read_to_string(path).unwrap(), "xone\n");
     }
 
     #[test]

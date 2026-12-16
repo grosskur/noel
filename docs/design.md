@@ -158,6 +158,8 @@ reference material.
 | `termina` | 0.4 | Terminal I/O (`noel-tty` only). |
 | `unicode-width`, `unicode-segmentation` | current | Display width, grapheme clusters. |
 | `similar` | current | Line diffs for formatter output. |
+| `tempfile` | 3 | Exclusive temporary files for precious saves and auto-saves. |
+| `sha2` | 0.10 | Stable file names for long or ambiguous paths in the state directory. |
 | `slotmap` | current | Generational IDs for buffers, windows, markers. |
 | `compact_str` | current | Grapheme storage in screen cells. |
 | `anyhow` | current | Internal errors (`CmdError::Internal`). |
@@ -2691,7 +2693,11 @@ With `auto-save-default`, on as in Emacs, a modified buffer is auto-saved after 
 or `auto-save-timeout` (30 s) idle. Unlike Emacs's default of `#file#` next
 to the file, the copy is written to
 `$XDG_STATE_HOME/noel/auto-save/!path!to!file` (Emacs's `!`-mangled naming),
-to keep repositories clean.
+to keep repositories clean. A name over 255 bytes, an ambiguous run of
+exclamation marks or a non-UTF-8 path uses `sha256-` and the hex digest of
+the path's bytes. The project trust store uses the same naming rule.
+Each auto-save replaces the previous copy by renaming a private temporary
+file after the write succeeds.
 
 The copy this session wrote or recovered is deleted after a successful
 save, or when the buffer is killed without saving. Opening and closing
