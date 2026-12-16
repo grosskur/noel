@@ -1,6 +1,6 @@
 # noel roadmap
 
-Status: draft. Last updated 2026-12-11. Companion document: [design.md](design.md).
+Status: draft. Last updated 2026-12-15. Companion document: [design.md](design.md).
 
 ## How to read this
 
@@ -417,7 +417,8 @@ written for noel and checked against behavior.
 - Sexp, defun, comment, indentation and filling cases per language, in
   the batch oracle with the author's modes loaded (`--- mode`), and
   headless tests for what the recordings miss.
-- Latency with syntax on, for 100 KB and 2 MB files (design §23).
+- Latency with syntax on for 100 KB and 2 MB files, including a
+  separate benchmark for typing a closing parenthesis (design §23).
 
 ### Exit criteria (M2)
 

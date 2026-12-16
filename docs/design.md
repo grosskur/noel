@@ -1,6 +1,6 @@
 # noel design
 
-Status: draft. Last updated 2026-11-12. Companion document: [roadmap.md](roadmap.md).
+Status: draft. Last updated 2026-12-15. Companion document: [roadmap.md](roadmap.md).
 
 ## 1. Summary
 
@@ -2222,10 +2222,10 @@ formatter-clean code, reindenting every line must change nothing.
     so does each `C-M-h` after it.
   - `blink-matching-paren` searches the 102,400 characters before
     point (`blink-matching-paren-distance`) alone, parsed on their own,
-    as Emacs does when it narrows the buffer to them. So what a
-    closing bracket costs to type doesn't grow with the file: 9 to
-    11 ms at a bracket in a 2 MB file (`just bench`), where parsing
-    all the text before point took 90 to 170 ms.
+    as Emacs does when it narrows the buffer to them. A tree-sitter
+    included range keeps the original buffer offsets. The parser reads
+    rope chunks and reuses subtrees of the current tree. At the end of
+    the range the backward scan can follow the tree's right edge.
   - In Python, as python-ts-mode has it, `C-M-f` moves over sexp nodes,
     nearly every node, keywords and operators too, but scans characters
     in strings and comments; `C-M-n` goes by those sexps, by the tree
@@ -2919,7 +2919,9 @@ everything keeps working while a prompt is open.
 | Memory | < 3 × file size, plus a fixed overhead |
 
 `just bench` replays recorded key sequences through the headless
-editor and reports per-key latency. Benchmarks run before and after any
+editor and reports per-key latency. Separate runs time a closing `)`
+through the flushed frame at 120 places in each of the Rust, Go and
+TSX samples. Benchmarks run before and after any
 change to the text, syntax or display code.
 
 ## 24. Testing

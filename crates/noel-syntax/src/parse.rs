@@ -357,7 +357,7 @@ pub(crate) fn read(rope: &Rope, byte: usize) -> &[u8] {
     &chunk.as_bytes()[byte - start..]
 }
 
-fn point(p: noel_text::Point) -> Point {
+pub(crate) fn point(p: noel_text::Point) -> Point {
     Point {
         row: p.row,
         column: p.column,

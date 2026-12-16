@@ -300,6 +300,66 @@ fn blink_open_looks_back_a_set_distance() {
 }
 
 #[test]
+fn scanning_can_leave_a_directly_located_item_in_a_wide_file() {
+    let item = "fn run() { test(42); }\n";
+    let lang = Some(Lang::Rust);
+    let (small, small_tree) = parse(lang, &item.repeat(3));
+    let (big, big_tree) = parse(lang, &item.repeat(500));
+    let reference = Structure::new(&small, small_tree.as_ref(), lang).character_scan();
+    let wide = Structure::new(&big, big_tree.as_ref(), lang).character_scan();
+    let offset = item.len() * 385;
+    for (pos, n) in [(item.len() + 2, -2), (2 * item.len() - 1, 2)] {
+        let want = reference.forward_sexp(pos, n).unwrap();
+        assert!(want < item.len() || want > 2 * item.len());
+        assert_eq!(wide.forward_sexp(pos + offset, n), Ok(want + offset));
+    }
+}
+
+#[test]
+fn blink_agrees_with_parsing_just_the_prefix() {
+    // The oracle narrows the buffer before moving backward. Compare
+    // against a fresh parse, including unfinished lists and comments.
+    for (lang, src) in [
+        (
+            Lang::Rust,
+            include_str!("../../../tests/highlight/samples/ring.rs"),
+        ),
+        (
+            Lang::Go,
+            include_str!("../../../tests/highlight/samples/cache.go"),
+        ),
+        (
+            Lang::Tsx,
+            include_str!("../../../tests/highlight/samples/TaskList.tsx"),
+        ),
+        (
+            Lang::JavaScript,
+            "f([a), b] /* ) */
+g(')'); h(x))",
+        ),
+        (
+            Lang::Python,
+            "if foo(bar[0]):
+    x = [foo(é)] # )
+",
+        ),
+        (
+            Lang::Rust,
+            "fn f() { let é = (abc[0], nested(x)); /* ) */ }",
+        ),
+    ] {
+        let (text, tree) = parse(Some(lang), src);
+        let s = Structure::new(&text, tree.as_ref(), Some(lang));
+        for (i, _) in src.match_indices([')', ']', '}']) {
+            let pos = i + 1;
+            let (prefix, tree) = parse(Some(lang), &src[..pos]);
+            let want = Structure::new(&prefix, tree.as_ref(), Some(lang)).matching_open(pos);
+            assert_eq!(s.blink_open(pos), want, "{lang:?} at {pos}");
+        }
+    }
+}
+
+#[test]
 fn blink_context() {
     // blink-paren-open-paren-line-string in text-mode.
     let src = "(\nfoo (bar\n  (x\n  prev line  \n\n   (\nbaz)))";

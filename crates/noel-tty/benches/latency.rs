@@ -5,7 +5,7 @@
 use std::time::{Duration, Instant};
 
 use noel_core::frontend::Event;
-use noel_core::key::parse_keys;
+use noel_core::key::{Key, parse_keys};
 use noel_core::settings::{SettingId, Value};
 use noel_core::testing::Harness;
 use noel_tty::Renderer;
@@ -41,17 +41,25 @@ fn run_named(name: &str, file: &str, contents: &str, keys: &str, budget: Duratio
     let keys = parse_keys(keys).unwrap();
     let mut times = Vec::with_capacity(keys.len());
     for k in keys {
-        let t = Instant::now();
-        h.frontend.state.borrow_mut().queue.push_back(Event::Key(k));
-        h.ed.input_closed = false;
-        let _ = h.ed.command_loop_iteration();
-        h.ed.redisplay();
-        out.clear();
-        if let Some(g) = &h.ed.last_grid {
-            renderer.render(g, false, &mut out);
-        }
-        times.push(t.elapsed());
+        times.push(frame(&mut h, &mut renderer, &mut out, k));
     }
+    report(name, open_time, times, budget);
+}
+
+fn frame(h: &mut Harness, renderer: &mut Renderer, out: &mut Vec<u8>, k: Key) -> Duration {
+    let t = Instant::now();
+    h.frontend.state.borrow_mut().queue.push_back(Event::Key(k));
+    h.ed.input_closed = false;
+    let _ = h.ed.command_loop_iteration();
+    h.ed.redisplay();
+    out.clear();
+    if let Some(g) = &h.ed.last_grid {
+        renderer.render(g, false, out);
+    }
+    t.elapsed()
+}
+
+fn report(name: &str, open_time: Duration, mut times: Vec<Duration>, budget: Duration) {
     let p50 = percentile(&mut times, 0.5);
     let p99 = percentile(&mut times, 0.99);
     let ok = if p99 <= budget { "ok" } else { "OVER BUDGET" };
@@ -75,6 +83,32 @@ fn typing() -> String {
     }
     k.push_str("C-v C-v M-v M-> M-< ");
     k
+}
+
+/// Retype a closing parenthesis at 120 places throughout a file. Time
+/// just the insertion through redisplay, excluding the jump and deletion.
+fn brackets(name: &str, file: &str, sample: &str) {
+    let src = sample.repeat(100_000 / sample.len() + 1);
+    let positions: Vec<_> = src.match_indices(')').map(|(i, _)| i + 1).collect();
+    let start = Instant::now();
+    let mut h = Harness::with_size(100, 30).file(file, &src);
+    let mut renderer = Renderer::new(true);
+    let mut out = Vec::new();
+    h.ed.redisplay();
+    renderer.render(h.ed.last_grid.as_ref().unwrap(), true, &mut out);
+    let open = start.elapsed();
+    let mut times = Vec::new();
+    let keys = parse_keys("DEL )").unwrap();
+    for i in 0..120 {
+        let pos = positions[i * positions.len() / 120];
+        h.ed.set_point(pos);
+        h.ed.redisplay();
+        frame(&mut h, &mut renderer, &mut out, keys[0]);
+        times.push(frame(&mut h, &mut renderer, &mut out, keys[1]));
+        assert_eq!(h.point(), pos);
+        assert_eq!(h.ed.text_len(), src.len());
+    }
+    report(name, open, times, Duration::from_millis(2));
 }
 
 fn main() {
@@ -110,6 +144,17 @@ fn main() {
         let src = sample.repeat(size / sample.len() + 1);
         run_named(name, "bench.rs", &src, &keys, Duration::from_millis(budget));
     }
+    brackets("100 KB Rust, typing )", "bench.rs", sample);
+    brackets(
+        "100 KB Go, typing )",
+        "bench.go",
+        include_str!("../../../tests/highlight/samples/cache.go"),
+    );
+    brackets(
+        "100 KB TSX, typing )",
+        "bench.tsx",
+        include_str!("../../../tests/highlight/samples/TaskList.tsx"),
+    );
     let src_100k = sample.repeat(100_000 / sample.len() + 1);
     run_named(
         "100 KB Rust file, cursor motion",

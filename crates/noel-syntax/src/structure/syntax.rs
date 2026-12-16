@@ -722,6 +722,20 @@ struct Level<'t> {
     node: Node<'t>,
     children: Vec<Node<'t>>,
     idx: isize,
+    /// On a wide node, the index of the one child fetched so far.
+    only: Option<usize>,
+}
+
+impl Level<'_> {
+    fn step(&mut self, step: isize) {
+        if let Some(i) = self.only.take() {
+            // Most scans end inside this item. Fetch its siblings
+            // only if the scan crosses the boundary.
+            self.children = children(self.node);
+            self.idx = i as isize;
+        }
+        self.idx += step;
+    }
 }
 
 fn children<'t>(n: Node<'t>) -> Vec<Node<'t>> {
@@ -788,6 +802,32 @@ impl<'s, 't> Units<'s, 't> {
     fn seek(&mut self, root: Node<'t>, pos: usize) {
         let mut node = root;
         loop {
+            // Seeking inside a large source file for one bracket
+            // needn't collect thousands of unrelated declarations.
+            if node.child_count() >= 128 {
+                let mut cursor = node.walk();
+                let at = if self.forward {
+                    pos
+                } else {
+                    pos.saturating_sub(1)
+                };
+                if let Some(i) = cursor.goto_first_child_for_byte(at) {
+                    let c = cursor.node();
+                    if c.start_byte() <= at && at < c.end_byte() && !self.is_unit(c) {
+                        self.stack.push(Level {
+                            node,
+                            children: vec![c],
+                            idx: 0,
+                            only: Some(i),
+                        });
+                        if c.start_byte() == pos || c.end_byte() == pos {
+                            break;
+                        }
+                        node = c;
+                        continue;
+                    }
+                }
+            }
             let ch = children(node);
             let idx = if self.forward {
                 ch.partition_point(|c| c.end_byte() <= pos) as isize
@@ -803,6 +843,7 @@ impl<'s, 't> Units<'s, 't> {
                 node,
                 children: ch,
                 idx,
+                only: None,
             });
             match inside {
                 Some(c) => node = c,
@@ -823,7 +864,7 @@ impl<'s, 't> Units<'s, 't> {
                 None => {
                     self.stack.pop();
                     if let Some(top) = self.stack.last_mut() {
-                        top.idx += step;
+                        top.step(step);
                     }
                 }
                 Some(c) if c.start_byte() == c.end_byte() => top.idx += step,
@@ -846,6 +887,7 @@ impl<'s, 't> Units<'s, 't> {
                 node: c,
                 children: ch,
                 idx,
+                only: None,
             });
             self.settle();
         }
@@ -861,7 +903,7 @@ impl<'s, 't> Units<'s, 't> {
 
     fn advance(&mut self) {
         if let Some(top) = self.stack.last_mut() {
-            top.idx += if self.forward { 1 } else { -1 };
+            top.step(if self.forward { 1 } else { -1 });
         }
         self.settle();
     }

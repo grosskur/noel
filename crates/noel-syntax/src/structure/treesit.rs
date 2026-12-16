@@ -7,7 +7,6 @@
 
 use std::ops::Range;
 
-use noel_text::Text;
 use tree_sitter::{Node, Parser};
 
 use super::{ParenMatch, ScanError, Structure};
@@ -1466,6 +1465,24 @@ impl<'a> Structure<'a> {
         if sexp && !t.sexp_lists {
             return None;
         }
+        // At the end of a narrowed tree the outermost list ending
+        // here wins over the character scan (list_step). Follow only
+        // the right edge, including lists with a missing closing token.
+        if sexp && n == -1 && pos > 0 && pos == root.end_byte() && self.lang != Some(Lang::Mhtml) {
+            let mut cursor = root.walk();
+            let mut start = None;
+            while cursor.goto_first_child_for_byte(pos - 1).is_some() {
+                let child = cursor.node();
+                if start.is_none() && (t.list)(child) {
+                    start = Some(child.start_byte());
+                }
+            }
+            if let Some(start) = start
+                && !(t.sexp_default)(cursor.node())
+            {
+                return Some(Ok(start));
+            }
+        }
         let forward = n > 0;
         let mut p = pos;
         for _ in 0..n.unsigned_abs() {
@@ -1742,16 +1759,29 @@ impl<'a> Structure<'a> {
     /// `lo` up to `pos` and its tree alone, which is what Emacs parses,
     /// having narrowed the buffer to it. `None` when that is the whole
     /// text, whose tree is there already.
-    fn ts_prefix(&self, lo: usize, pos: usize) -> Option<(Text, tree_sitter::Tree)> {
+    fn ts_prefix(&self, lo: usize, pos: usize) -> Option<tree_sitter::Tree> {
         self.list_things()?;
-        if lo == 0 && pos >= self.text.len() {
+        if lo >= pos || (lo == 0 && pos >= self.text.len()) {
             return None;
         }
-        let text = Text::from_str(&self.text.slice_string(lo..pos));
+        // Keep buffer coordinates. Tree-sitter knows which subtrees
+        // intersect a change of included ranges, so it can reuse the
+        // rest while parsing as if the text ended at the typed bracket.
         let mut parser = Parser::new();
         parser.set_language(&self.lang?.grammar()).ok()?;
-        let tree = parser.parse(text.slice_string(0..text.len()), None)?;
-        Some((text, tree))
+        parser
+            .set_included_ranges(&[tree_sitter::Range {
+                start_byte: lo,
+                end_byte: pos,
+                start_point: crate::parse::point(self.text.point_at(lo)),
+                end_point: crate::parse::point(self.text.point_at(pos)),
+            }])
+            .ok()?;
+        parser.parse_with_options(
+            &mut |byte, _| crate::parse::read(self.text.rope(), byte),
+            self.tree,
+            None,
+        )
     }
 
     /// In a tree-sitter mode, the innermost defun around `pos`, which
@@ -1802,23 +1832,20 @@ impl<'a> Structure<'a> {
     /// much of it is parsed or scanned for each bracket typed.
     pub fn blink_open(&self, pos: usize) -> Option<ParenMatch> {
         let lo = self.blink_limit(pos);
-        let Some((text, tree)) = self.ts_prefix(lo, pos) else {
-            return Structure { floor: lo, ..*self }.matching_open(pos);
+        let narrowed = Structure { floor: lo, ..*self };
+        let Some(tree) = self.ts_prefix(lo, pos) else {
+            return narrowed.matching_open(pos);
         };
-        // A `<script>` or a `<style>` that the text stops in goes on to
-        // its end, and so does its tree.
+        // A script or style element cut off at point extends up to it.
         let embedded = (self.lang == Some(Lang::Mhtml))
-            .then(|| mhtml::parse_embedded(&tree, text.rope(), None, &mut mhtml::to_the_end))
+            .then(|| mhtml::parse_embedded(&tree, self.text.rope(), None, &mut mhtml::to_the_end))
             .flatten();
-        let m = Structure::new(&text, Some(&tree), self.lang)
-            .with_mhtml(embedded.as_ref())
-            .matching_open(pos - lo)?;
-        let shift = |r: Range<usize>| r.start + lo..r.end + lo;
-        Some(ParenMatch {
-            here: shift(m.here),
-            there: m.there.map(shift),
-            mismatch: m.mismatch,
-        })
+        Structure {
+            tree: Some(&tree),
+            mhtml: embedded.as_ref(),
+            ..narrowed
+        }
+        .matching_open(pos)
     }
 
     /// One step of navigation over `pred` things, Emacs's nested tactic:

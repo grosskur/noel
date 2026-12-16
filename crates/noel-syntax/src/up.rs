@@ -13,6 +13,18 @@ use tree_sitter::Node;
 fn path<'t>(root: Node<'t>, node: Node<'t>) -> Vec<Node<'t>> {
     let (start, end) = (node.start_byte(), node.end_byte());
     let mut path = vec![root];
+    // A nonempty node has a unique path. Seek to its first byte
+    // instead of visiting all the siblings of every ancestor.
+    if start < end {
+        let mut cursor = root.walk();
+        while cursor.node().id() != node.id() {
+            if cursor.goto_first_child_for_byte(start).is_none() {
+                return vec![node];
+            }
+            path.push(cursor.node());
+        }
+        return path;
+    }
     // At each level, the children around `node` not looked under yet:
     // more than one only where empty nodes meet at its position.
     let mut untried: Vec<Vec<Node<'t>>> = Vec::new();
