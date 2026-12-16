@@ -47,6 +47,9 @@ pub(crate) fn python(cx: &Cx) -> Indentation {
         let mut cands = match (closing, after) {
             (true, None) => vec![base],
             (true, Some(_)) => vec![cx.column(open.start_byte()), base],
+            // A hanging indent in a compound statement header leaves
+            // one level free for the body.
+            (false, None) if compound_header(cx, line) => levels(base + 2 * level, level),
             (false, None) => vec![base + level],
             (false, Some(col)) => vec![col, base + level, base + 2 * level],
         };
@@ -69,6 +72,20 @@ pub(crate) fn python(cx: &Cx) -> Indentation {
         return Indentation::Cycle(cands);
     }
     Indentation::Cycle(levels(python_best(cx), level))
+}
+
+fn compound_header(cx: &Cx, line: usize) -> bool {
+    let first = cx.first_nonblank(line);
+    let word: String = cx
+        .text
+        .chars_from(first)
+        .take_while(|&(_, c)| c.is_ascii_alphanumeric() || c == '_')
+        .map(|(_, c)| c)
+        .collect();
+    matches!(
+        word.as_str(),
+        "def" | "class" | "if" | "elif" | "while" | "for" | "with" | "except" | "async"
+    )
 }
 
 /// The best column for a statement line, from the line before.

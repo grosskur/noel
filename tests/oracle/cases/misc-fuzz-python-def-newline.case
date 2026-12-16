@@ -1,0 +1,10 @@
+# Break a Python parameter list with RET.
+--- file a.py
+# py comment
+def ad<point>d(a, b):
+    if a > 0:
+        return a + b
+    return b
+--- mode python-ts-mode
+--- keys
+C-M-d RET
