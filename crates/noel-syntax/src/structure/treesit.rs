@@ -7,7 +7,7 @@
 
 use std::ops::Range;
 
-use tree_sitter::{Node, Parser};
+use tree_sitter::Node;
 
 use super::{ParenMatch, ScanError, Structure};
 use crate::{Lang, mhtml};
@@ -1758,30 +1758,24 @@ impl<'a> Structure<'a> {
     /// For `blink-matching-paren` in a tree-sitter mode: the text from
     /// `lo` up to `pos` and its tree alone, which is what Emacs parses,
     /// having narrowed the buffer to it. `None` when that is the whole
-    /// text, whose tree is there already.
+    /// text, whose tree is there already, or the parse runs out of time.
     fn ts_prefix(&self, lo: usize, pos: usize) -> Option<tree_sitter::Tree> {
         self.list_things()?;
         if lo >= pos || (lo == 0 && pos >= self.text.len()) {
             return None;
         }
-        // Keep buffer coordinates. Tree-sitter knows which subtrees
-        // intersect a change of included ranges, so it can reuse the
-        // rest while parsing as if the text ended at the typed bracket.
-        let mut parser = Parser::new();
-        parser.set_language(&self.lang?.grammar()).ok()?;
-        parser
-            .set_included_ranges(&[tree_sitter::Range {
-                start_byte: lo,
-                end_byte: pos,
-                start_point: crate::parse::point(self.text.point_at(lo)),
-                end_point: crate::parse::point(self.text.point_at(pos)),
-            }])
-            .ok()?;
-        parser.parse_with_options(
-            &mut |byte, _| crate::parse::read(self.text.rope(), byte),
-            self.tree,
-            None,
-        )
+        // Cutting through a token at the left edge can force error
+        // recovery across the entire range. In a large file, retry
+        // from the surrounding declaration if the full range runs long.
+        let budget = (self.text.len() > 1 << 20).then(|| std::time::Duration::from_millis(1));
+        crate::parse::parse_range(self.lang?, self.text, lo..pos, self.tree, budget).or_else(|| {
+            budget?;
+            let start = crate::parse::enclosing_item(self.tree?, pos).start;
+            if start <= lo || start >= pos {
+                return None;
+            }
+            crate::parse::parse_range(self.lang?, self.text, start..pos, None, budget)
+        })
     }
 
     /// In a tree-sitter mode, the innermost defun around `pos`, which

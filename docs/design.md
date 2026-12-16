@@ -1770,6 +1770,10 @@ Notes:
   - Then retry on a worker thread with an O(1) rope clone. When the worker
     finishes, apply any edits made since the snapshot to its tree, and use
     that tree as the old tree for the next incremental parse.
+  - In Go, Rust, JavaScript, TypeScript and TSX a new closing delimiter
+    at the start of a line may be missing from the edited tree. While a
+    worker runs, indentation gives the surrounding top-level item a fresh
+    parse with a 1 ms budget. On timeout the line keeps its indentation.
 - Files larger than `syntax-max-file-size` (default 5 MB), or with lines
   over `long-line-threshold`, are not parsed.
 - An `mhtml-ts-mode` buffer has two more trees, one of the JavaScript in
@@ -2280,6 +2284,9 @@ formatter-clean code, reindenting every line must change nothing.
     included range keeps the original buffer offsets. The parser reads
     rope chunks and reuses subtrees of the current tree. At the end of
     the range the backward scan can follow the tree's right edge.
+    In files over 1 MB a parse that takes longer than 1 ms is retried
+    from the enclosing top-level item within the same distance limit.
+    If that also takes over 1 ms, the scan uses the buffer tree.
   - In Python, as python-ts-mode has it, `C-M-f` moves over sexp nodes,
     nearly every node, keywords and operators too, but scans characters
     in strings and comments; `C-M-n` goes by those sexps, by the tree
@@ -2971,6 +2978,7 @@ everything keeps working while a prompt is open.
 | Operation | Budget |
 |---|---|
 | Key press to flushed frame, 100 KB file | p99 < 2 ms |
+| Key press to flushed frame, 2 MB file with syntax | p99 < 8 ms |
 | Key press to flushed frame, 10 MB file (no syntax) | p99 < 8 ms |
 | Incremental reparse after typing | < 5 ms (measured ≈ 1 ms, 90 KB Rust file) |
 | Highlighting a visible screen | < 1 ms |
@@ -2981,7 +2989,8 @@ everything keeps working while a prompt is open.
 `just bench` replays recorded key sequences through the headless
 editor and reports per-key latency. Separate runs time a closing `)`
 through the flushed frame at 120 places in each of the Rust, Go and
-TSX samples. Benchmarks run before and after any
+TSX samples at both 100 KB and 2 MB. Each run checks that retyping the
+parentheses preserves the text. Benchmarks run before and after any
 change to the text, syntax or display code.
 
 ## 24. Testing

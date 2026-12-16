@@ -1,0 +1,34 @@
+//! The batch oracle cannot exercise noel's background parser.
+
+use noel_core::testing::Harness;
+
+#[test]
+fn closing_an_import_block_in_a_large_go_file_keeps_column_zero() {
+    let header = "package p\n\nimport (\n\t\"time\"\n)\n\n";
+    let mut src = String::from(header);
+    for i in 0..45_001 {
+        src.push_str(&format!("func f{i}() time.Time {{ return time.Now() }}\n"));
+    }
+    let mut h = Harness::new().file("bench.go", &src);
+    h.ed.redisplay();
+    let after = header.find(')').unwrap() + 1;
+    h.ed.set_point(after);
+    h.type_keys("DEL");
+    h.type_keys(")");
+    assert_eq!(h.point(), after);
+    assert!(h.text() == src);
+}
+
+#[test]
+fn closing_a_multiline_call_in_a_large_tsx_file_keeps_its_indent() {
+    let sample = include_str!("../../../tests/highlight/samples/TaskList.tsx");
+    let src = sample.repeat(2_000_000 / sample.len() + 1);
+    let after = 12 * sample.len() + sample.find("\n  );").unwrap() + 4;
+    let mut h = Harness::new().file("bench.tsx", &src);
+    h.ed.redisplay();
+    h.ed.set_point(after);
+    h.type_keys("DEL");
+    h.type_keys(")");
+    assert_eq!(h.point(), after);
+    assert!(h.text() == src);
+}

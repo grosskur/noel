@@ -6,7 +6,7 @@ use crate::commands::motion::skip_whitespace;
 use crate::display::layout::{self, current_column};
 use crate::editor::Editor;
 use crate::settings::s;
-use noel_syntax::Indentation;
+use noel_syntax::{Indentation, Lang};
 use noel_text::Text;
 
 pub fn indent_according_to_mode(ed: &mut Editor) -> CmdResult {
@@ -76,7 +76,6 @@ pub(super) fn indent_line_as(ed: &mut Editor, ind: Option<Indentation>) -> CmdRe
 /// function does: CC Mode replaces all of the indentation when its column
 /// is wrong, the others, treesit's among them, use `indent-line-to`.
 fn lang_indent_line_to(ed: &mut Editor, column: usize) -> CmdResult {
-    use noel_syntax::Lang;
     let mode = ed.cur().mode;
     if !mode.treesit() && matches!(mode.lang(), Some(Lang::C | Lang::Proto)) {
         let tw = ed.get::<s::TabWidth>().max(1) as usize;
@@ -107,9 +106,30 @@ fn lang_indentation_in_region(ed: &mut Editor, moved: &[(usize, usize)]) -> Opti
     let b = ed.cur();
     let st = b.syntax.as_ref()?;
     let line = b.text.line_of(pt);
+    // A worker may still be parsing the deletion before this insertion.
+    // Don't indent a closing line as though the list were still open.
+    let local;
+    let tree = if !st.is_current()
+        && matches!(
+            lang,
+            Lang::Go | Lang::Rust | Lang::Tsx | Lang::TypeScript | Lang::JavaScript
+        )
+        && matches!(
+            b.text
+                .byte_at(skip_whitespace(&b.text, b.text.bol(pt), b.text.eol(pt))),
+            Some(b')' | b']' | b'}')
+        ) {
+        let Some(tree) = st.closing_line_tree(&b.text, b.text.bol(pt)) else {
+            return Some(Indentation::Keep);
+        };
+        local = tree;
+        &local
+    } else {
+        st.tree()?
+    };
     Some(noel_syntax::indent_line_in_region(
         lang,
-        st.tree()?,
+        tree,
         st.mhtml_trees(),
         &b.text,
         line,
@@ -423,7 +443,6 @@ fn treesit_indent_region(mode: crate::buffer::Mode) -> bool {
 /// `indent-region-function` and treesit's, which bash-ts-mode doesn't
 /// use (it indents as sh-mode does).
 fn indent_region_message(ed: &mut Editor) {
-    use noel_syntax::Lang;
     let mode = ed.cur().mode;
     if mode.treesit() && mode.lang() != Some(Lang::Bash) {
         return;

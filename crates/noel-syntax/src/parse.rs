@@ -8,7 +8,7 @@
 //! a snapshot of the text. [`SyntaxState::poll`] adopts the worker's tree
 //! when it is done.
 
-use std::ops::ControlFlow;
+use std::ops::{ControlFlow, Range};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, TryRecvError};
@@ -172,6 +172,17 @@ impl SyntaxState {
     /// Whether a worker thread is parsing.
     pub fn is_parsing(&self) -> bool {
         self.worker.is_some()
+    }
+
+    /// A fresh tree for the declaration on the preceding line. A newly
+    /// inserted closing delimiter can fall outside the old node's range.
+    pub fn closing_line_tree(&self, text: &Text, bol: usize) -> Option<Tree> {
+        let end = text.eol(bol);
+        let range = self.tree_for(text).map_or(0..end, |tree| {
+            let item = enclosing_item(tree, bol);
+            item.start.min(bol)..item.end.max(end)
+        });
+        parse_range(self.lang, text, range, None, Some(Duration::from_millis(1)))
     }
 
     fn apply_edits(&mut self, text: &Text) {
@@ -404,6 +415,51 @@ fn new_parser(lang: Lang) -> Parser {
         .set_language(&lang.grammar())
         .expect("every grammar works with this tree-sitter");
     parser
+}
+
+/// The top-level node spanning the byte before a position, or the
+/// preceding node if the position is between declarations.
+pub(crate) fn enclosing_item(tree: &Tree, pos: usize) -> Range<usize> {
+    let mut cursor = tree.walk();
+    if cursor.goto_first_child_for_byte(pos).is_none() {
+        cursor.goto_last_child();
+    } else if cursor.node().start_byte() >= pos {
+        cursor.goto_previous_sibling();
+    }
+    cursor.node().byte_range()
+}
+
+/// Parse just this range, keeping buffer coordinates. Tree-sitter can
+/// reuse subtrees from the full parse outside the changed edges.
+pub(crate) fn parse_range(
+    lang: Lang,
+    text: &Text,
+    range: Range<usize>,
+    old: Option<&Tree>,
+    budget: Option<Duration>,
+) -> Option<Tree> {
+    let mut parser = new_parser(lang);
+    parser
+        .set_included_ranges(&[tree_sitter::Range {
+            start_byte: range.start,
+            end_byte: range.end,
+            start_point: point(text.point_at(range.start)),
+            end_point: point(text.point_at(range.end)),
+        }])
+        .ok()?;
+    let started = Instant::now();
+    let mut progress = |_: &ParseState| {
+        if budget.is_some_and(|limit| started.elapsed() >= limit) {
+            ControlFlow::Break(())
+        } else {
+            ControlFlow::Continue(())
+        }
+    };
+    parser.parse_with_options(
+        &mut |byte, _| read(text.rope(), byte),
+        old,
+        budget.map(|_| ParseOptions::new().progress_callback(&mut progress)),
+    )
 }
 
 /// The text from `byte` to the end of its rope chunk.
@@ -639,6 +695,25 @@ mod tests {
                 assert_eq!(sexp(&state), fresh(lang, &text).root_node().to_sexp());
             }
         }
+    }
+
+    #[test]
+    fn a_local_parse_sees_the_inserted_delimiter_in_buffer_coordinates() {
+        let mut text = Text::from_str("package p\n\nimport (\n\t\"time\"\n");
+        let mut state = SyntaxState::new(Lang::Go);
+        state.update(&text, LONG);
+        let bol = text.len();
+        text.insert(bol, ")\n").unwrap();
+        // Stop between editing the old tree and adopting a fresh one.
+        state.apply_edits(&text);
+        assert!(!state.is_current());
+        let tree = state.closing_line_tree(&text, bol).unwrap();
+        let root = tree.root_node();
+        assert!(!root.has_error(), "{}", root.to_sexp());
+        assert_eq!(root.start_byte(), "package p\n\n".len());
+        let close = root.descendant_for_byte_range(bol, bol + 1).unwrap();
+        assert_eq!(close.kind(), ")");
+        assert_eq!(close.start_position(), point(text.point_at(bol)));
     }
 
     /// A Rust file of about `kb` kilobytes.

@@ -87,8 +87,8 @@ fn typing() -> String {
 
 /// Retype a closing parenthesis at 120 places throughout a file. Time
 /// just the insertion through redisplay, excluding the jump and deletion.
-fn brackets(name: &str, file: &str, sample: &str) {
-    let src = sample.repeat(100_000 / sample.len() + 1);
+fn brackets(name: &str, file: &str, sample: &str, size: usize, budget: Duration) {
+    let src = sample.repeat(size / sample.len() + 1);
     let positions: Vec<_> = src.match_indices(')').map(|(i, _)| i + 1).collect();
     let start = Instant::now();
     let mut h = Harness::with_size(100, 30).file(file, &src);
@@ -108,7 +108,8 @@ fn brackets(name: &str, file: &str, sample: &str) {
         assert_eq!(h.point(), pos);
         assert_eq!(h.ed.text_len(), src.len());
     }
-    report(name, open, times, Duration::from_millis(2));
+    assert!(h.text() == src, "{name} changed the file");
+    report(name, open, times, budget);
 }
 
 fn main() {
@@ -137,24 +138,32 @@ fn main() {
     // Highlighted Rust (design §23: the budgets hold with syntax on).
     let sample = include_str!("../../../tests/highlight/samples/ring.rs");
     let motion = "C-n C-f C-f C-f C-b C-b C-p C-e C-a ".repeat(20);
-    for (name, size, budget) in [
-        ("100 KB Rust file, highlighted", 100_000, 2),
-        ("2 MB Rust file, highlighted", 2_000_000, 8),
-    ] {
+    let go = include_str!("../../../tests/highlight/samples/cache.go");
+    let tsx = include_str!("../../../tests/highlight/samples/TaskList.tsx");
+    for (label, size, ms) in [("100 KB", 100_000, 2), ("2 MB", 2_000_000, 8)] {
+        let budget = Duration::from_millis(ms);
         let src = sample.repeat(size / sample.len() + 1);
-        run_named(name, "bench.rs", &src, &keys, Duration::from_millis(budget));
+        run_named(
+            &format!("{label} Rust file, highlighted"),
+            "bench.rs",
+            &src,
+            &keys,
+            budget,
+        );
+        for (lang, file, contents) in [
+            ("Rust", "bench.rs", sample),
+            ("Go", "bench.go", go),
+            ("TSX", "bench.tsx", tsx),
+        ] {
+            brackets(
+                &format!("{label} {lang}, typing )"),
+                file,
+                contents,
+                size,
+                budget,
+            );
+        }
     }
-    brackets("100 KB Rust, typing )", "bench.rs", sample);
-    brackets(
-        "100 KB Go, typing )",
-        "bench.go",
-        include_str!("../../../tests/highlight/samples/cache.go"),
-    );
-    brackets(
-        "100 KB TSX, typing )",
-        "bench.tsx",
-        include_str!("../../../tests/highlight/samples/TaskList.tsx"),
-    );
     let src_100k = sample.repeat(100_000 / sample.len() + 1);
     run_named(
         "100 KB Rust file, cursor motion",
