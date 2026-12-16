@@ -538,7 +538,6 @@ pub fn keep_lines(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         }
         None => (ed.point(), ed.cur().len()),
     };
-    let saved = ed.point();
     let t = &ed.cur().text;
     // Lines start after point: a partial first line is skipped.
     let mut start = if t.bol(rstart) == rstart {
@@ -554,7 +553,7 @@ pub fn keep_lines(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let point = ed
         .cur_mut()
         .text
-        .add_marker(saved, noel_text::Insertion::StayBefore);
+        .add_marker(rstart, noel_text::Insertion::StayBefore);
     let mut pos = start;
     let result = (|| -> CmdResult {
         loop {

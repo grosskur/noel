@@ -1,0 +1,5 @@
+# keep-lines returns to the beginning of a region that spans part of a line
+--- file t.txt
+one <point>two three
+--- keys
+C-SPC M-f M-x keep-lines RET . RET
