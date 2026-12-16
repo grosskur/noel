@@ -1,0 +1,5 @@
+# M-a before the first newline reports an invalid search bound
+--- file t.txt
+<point><eof>
+--- keys
+C-o M-a

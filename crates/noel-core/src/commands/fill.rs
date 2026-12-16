@@ -738,6 +738,11 @@ fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
             start = next_line(first);
         }
     }
+    // Once a comment command has set up script paragraphs,
+    // filling at the opening tag stops before the script.
+    if ed.cur().script_comment_breaks && ed.cur().lang_at(start) != ed.cur().lang_at(pt) {
+        return Ok(());
+    }
     fill_text_range(ed, start, end, starters)
 }
 

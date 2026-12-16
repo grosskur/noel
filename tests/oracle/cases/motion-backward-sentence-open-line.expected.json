@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Invalid search bound (wrong side of point)",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": ""
+  },
+  "minibuffer": null
+}

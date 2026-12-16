@@ -1,0 +1,21 @@
+# Filling at a script tag leaves JavaScript on the following lines alone
+--- file app.html
+<!DOCTYPE html>
+<html>
+  <style>
+    /* c */
+    .a { color: red; }
+  </style>
+  <body>
+    <p>Hello world.</p>
+    <script>
+     <point> // js
+      function add(a, b) {
+          return a + b;
+      }
+    </script>
+  </body>
+</html>
+--- mode mhtml-ts-mode
+--- keys
+M-j C-M-a M-q

@@ -1,0 +1,5 @@
+# M-a at a leading blank line keeps point there for quoted insertion
+--- file t.txt
+<point>First sentence.  Second sentence.
+--- keys
+C-x h C-j C-p M-a C-q a

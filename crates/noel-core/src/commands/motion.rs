@@ -840,7 +840,7 @@ fn sentence_end_at(t: &Text, pos: usize, double: bool, html: bool) -> Option<usi
 /// `forward-sentence` over prose with a mode's paragraphs, where the
 /// end of the text is no error.
 pub fn forward_sentence(t: &Text, pos: usize, arg: i64, double: bool, style: Paragraphs) -> usize {
-    forward_sentence_checked(t, pos, arg, double, style).0
+    forward_sentence_checked(t, pos, arg, double, style, style == Paragraphs::Html).0
 }
 
 fn forward_sentence_checked(
@@ -849,11 +849,14 @@ fn forward_sentence_checked(
     mut arg: i64,
     double: bool,
     style: Paragraphs,
+    html: bool,
 ) -> (usize, Option<&'static str>) {
-    let html = style == Paragraphs::Html;
     while arg < 0 {
         let par_text_beg = start_of_paragraph_text(t, pos, style);
         let par_beg = t.bol(par_text_beg);
+        if par_beg > pos {
+            return (pos, Some("Invalid search bound (wrong side of point)"));
+        }
         // The last two sentence ends before point, as `re-search-backward`
         // finds them: the nearest match starting before point that ends
         // at or before point.
@@ -906,31 +909,14 @@ fn forward_sentence_checked(
 }
 
 pub fn forward_sentence_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    let n = count(arg);
-    let pt = ed.point();
-    if ed.cur().mode.treesit()
-        && ed.cur().mode.lang() == Some(noel_syntax::Lang::Python)
-        && let Some(p) = ed.structure().python_forward_block(pt, n)
-    {
-        ed.set_point(p);
-        return Ok(());
-    }
-    if let Some(p) = ed.structure().forward_sentence(pt, n) {
-        ed.set_point(p);
-        return Ok(());
-    }
-    let double = ed.get::<s::SentenceEndDoubleSpace>();
-    let style = Paragraphs::of(ed.cur().mode);
-    let (p, err) = forward_sentence_checked(&ed.cur().text, pt, n, double, style);
-    ed.set_point(p);
-    if let Some(msg) = err {
-        return Err(CmdError::user(msg));
-    }
-    Ok(())
+    move_sentence(ed, count(arg))
 }
 
 pub fn backward_sentence_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    let n = -count(arg);
+    move_sentence(ed, -count(arg))
+}
+
+fn move_sentence(ed: &mut Editor, n: i64) -> CmdResult {
     let pt = ed.point();
     if ed.cur().mode.treesit()
         && ed.cur().mode.lang() == Some(noel_syntax::Lang::Python)
@@ -944,8 +930,14 @@ pub fn backward_sentence_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         return Ok(());
     }
     let double = ed.get::<s::SentenceEndDoubleSpace>();
-    let style = Paragraphs::of(ed.cur().mode);
-    let (p, err) = forward_sentence_checked(&ed.cur().text, pt, n, double, style);
+    let mut style = Paragraphs::of(ed.cur().mode);
+    let html = style == Paragraphs::Html;
+    // In a script comment the comment commands set up C-style
+    // paragraphs. The sentence ending still includes HTML tags.
+    if ed.cur().script_comment_breaks && ed.lang_at(pt) == Some(noel_syntax::Lang::JavaScript) {
+        style = Paragraphs::CComments;
+    }
+    let (p, err) = forward_sentence_checked(&ed.cur().text, pt, n, double, style, html);
     ed.set_point(p);
     if let Some(msg) = err {
         return Err(CmdError::user(msg));
