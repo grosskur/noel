@@ -1,0 +1,1 @@
+{"file":"tally.rb","mode":"ruby-ts-mode","index":[{"name":"Stats","pos":28},{"name":"Stats::Tally","pos":43},{"name":"Stats::Tally#initialize","pos":104},{"name":"Stats::Tally#add","pos":192},{"name":"Stats::Tally.empty?","pos":434}]}

@@ -96,6 +96,14 @@ impl Kinds {
                     return 0;
                 };
                 let mut f = 0;
+                // Keep Ruby's subshells distinct from shell commands.
+                match (lang, name) {
+                    (Lang::Ruby, "subshell" | "bare_string" | "delimited_symbol")
+                    | (Lang::Elixir, "charlist" | "sigil")
+                    | (Lang::Php, "encapsed_string" | "nowdoc" | "heredoc") => f |= STRING,
+                    (Lang::Php, "variable_name") => f |= INTERPOLATION,
+                    _ => {}
+                }
                 // Zig's own names for a character and for a string of
                 // `\\` lines; C's grammar has a `character` in each of
                 // its character literals.

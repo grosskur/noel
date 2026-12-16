@@ -1,0 +1,19 @@
+{
+  "buffer": "sample.php",
+  "text": "<?php\nclass C {\n    public function add($x) {\n        return $x + 1;\n    }\n}\n",
+  "point": 17,
+  "mark": 55,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "sample.php",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "sample.php": "<?php\nclass C {\n    public function add($x) {\n        return $x + 1;\n    }\n}\n"
+  },
+  "minibuffer": null
+}

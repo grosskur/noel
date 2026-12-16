@@ -150,6 +150,7 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
             | Go
             | Java
             | Kotlin
+            | Php
             | Rust
             | JavaScript
             | TypeScript
@@ -165,6 +166,9 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
                 starters.push(s.to_string());
             }
         }
+    }
+    if lang == Php {
+        starters.push("#".to_string());
     }
     // A query's comment is `;;` on a line of its own, as in Lisp, and
     // may be `;`.
@@ -249,6 +253,8 @@ fn comment_search_forward(
             .starters
             .iter()
             .find(|s| pos + s.len() <= limit && t.starts_with_at(pos, s))
+            // PHP attributes open with #[, not a line comment.
+            && !(st == "#" && b.mode.lang() == Some(noel_syntax::Lang::Php) && t.starts_with_at(pos, "#["))
             && !in_string(&structure, pos, syn.quotes)
         {
             // The starter's last character may repeat (`##`, `///`,
@@ -452,7 +458,7 @@ fn comment_indent(ed: &mut Editor) -> CmdResult {
     // comment alone on its line, however its line would be indented.
     let sgml = matches!(
         ed.cur().mode.lang(),
-        Some(noel_syntax::Lang::Html | noel_syntax::Lang::Mhtml)
+        Some(noel_syntax::Lang::Html | noel_syntax::Lang::Mhtml | noel_syntax::Lang::Heex)
     );
     let comment_column = ed.get::<s::CommentColumn>().max(0) as usize;
     let wanted = if sgml { 0 } else { comment_column };
@@ -1141,6 +1147,7 @@ pub fn default_indent_new_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
             | Lang::CSharp
             | Lang::Java
             | Lang::Kotlin
+            | Lang::Php
             | Lang::Rust
             | Lang::Go
             | Lang::TypeScript
@@ -1278,7 +1285,7 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     // Whether the comment has an end: `<!-- -->`, and `/* */` where the
     // language's own comments are `//`.
     let ended = |starter: &str| match eff {
-        Some(Lang::Html | Lang::Css) => true,
+        Some(Lang::Html | Lang::Heex | Lang::Css) => true,
         _ => starter.starts_with("/*"),
     };
     match comment {
@@ -1302,7 +1309,7 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         Some((starter, alone_indent)) => {
             // HTML `<!-- ... -->` comments close on the previous line before
             // starting a new comment on this line (`sgml-comment-indent-new-line`).
-            if eff == Some(noel_syntax::Lang::Html)
+            if matches!(eff, Some(noel_syntax::Lang::Html | noel_syntax::Lang::Heex))
                 && let Some(ref s) = syn
                 && !s.end.is_empty()
             {
@@ -1325,7 +1332,7 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             // SGML's own `--`.
             let r = match alone_indent {
                 Some(indent) => indent_line_to(ed, indent),
-                None if matches!(mode_lang, Some(Lang::Html | Lang::Mhtml)) => {
+                None if matches!(mode_lang, Some(Lang::Html | Lang::Mhtml | Lang::Heex)) => {
                     indent_line_to(ed, 0)
                 }
                 None => indent_according_to_mode(ed),

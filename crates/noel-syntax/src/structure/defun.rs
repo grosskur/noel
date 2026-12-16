@@ -27,6 +27,7 @@ impl Structure<'_> {
     fn counts(&self, n: Node) -> bool {
         let parent = n.parent().map(|p| p.kind());
         match (self.lang, n.kind()) {
+            (Some(Lang::Elixir), "call") => crate::language::elixir_definition(self.text, n),
             // As in CC Mode, a top-level declaration with braces.
             (Some(Lang::C), "struct_specifier" | "union_specifier" | "enum_specifier") => {
                 parent == Some("translation_unit") && n.child_by_field_name("body").is_some()

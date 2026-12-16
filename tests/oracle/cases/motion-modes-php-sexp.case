@@ -1,0 +1,7 @@
+# Step over a group in php-ts-mode
+--- file sample.php
+<?php
+<point>($one, $two);
+--- mode php-ts-mode
+--- keys
+C-M-f

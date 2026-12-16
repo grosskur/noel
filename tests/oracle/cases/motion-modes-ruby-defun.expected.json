@@ -1,0 +1,19 @@
+{
+  "buffer": "sample.rb",
+  "text": "class C\n  def add(x)\n    x + 1\n  end\nend\n",
+  "point": 9,
+  "mark": 26,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "sample.rb",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "sample.rb": "class C\n  def add(x)\n    x + 1\n  end\nend\n"
+  },
+  "minibuffer": null
+}

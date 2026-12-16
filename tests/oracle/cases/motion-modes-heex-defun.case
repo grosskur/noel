@@ -1,0 +1,10 @@
+# Go to the beginning of the enclosing definition in heex-ts-mode
+--- file sample.heex
+<section>
+  <div>
+    <point>Hello
+  </div>
+</section>
+--- mode heex-ts-mode
+--- keys
+C-M-a

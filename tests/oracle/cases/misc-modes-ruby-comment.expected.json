@@ -1,0 +1,19 @@
+{
+  "buffer": "sample.rb",
+  "text": "# puts :hello\n",
+  "point": 15,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "sample.rb",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "sample.rb": "puts :hello\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,12 @@
+# Indent a pipeline in a function
+--- file sample.ex
+defmodule X do
+def inc(items) do
+items
+|> Enum.map(&(&1 + 1))
+|> Enum.sum()
+end
+end
+--- mode elixir-ts-mode
+--- keys
+C-x h C-M-\

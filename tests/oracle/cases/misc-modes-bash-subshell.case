@@ -1,0 +1,11 @@
+# A shell subshell is code, so M-; finds its existing comment
+--- file a.sh
+# shell comment
+foo() {
+  if [ -n "$1" ]; then
+    echo <point>"$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+C-x h ( M-;

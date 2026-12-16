@@ -1,0 +1,19 @@
+{
+  "buffer": "sample.ex",
+  "text": "defmodule C do\n  def add(x) do\n    x + 1\n  end\nend\n",
+  "point": 16,
+  "mark": 36,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "sample.ex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "sample.ex": "defmodule C do\n  def add(x) do\n    x + 1\n  end\nend\n"
+  },
+  "minibuffer": null
+}

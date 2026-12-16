@@ -1,0 +1,11 @@
+# Killing the outer module call takes its whole body
+--- file sample.ex
+<point>defmodule Hello do
+  # message
+  def greet(name) do
+    IO.puts("Hi #{name}")
+  end
+end
+--- mode elixir-ts-mode
+--- keys
+C-M-k

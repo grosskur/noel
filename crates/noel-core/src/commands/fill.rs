@@ -322,7 +322,10 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize) -> CmdResult {
     let t = &ed.cur().text;
     let lines: Vec<String> = p.texts.iter().map(|r| t.slice_string(r.clone())).collect();
     let line_refs: Vec<&str> = lines.iter().map(String::as_str).collect();
-    let html_tags = matches!(ed.cur().mode.lang(), Some(Lang::Html | Lang::Mhtml));
+    let html_tags = matches!(
+        ed.cur().mode.lang(),
+        Some(Lang::Html | Lang::Mhtml | Lang::Heex)
+    );
     let ws = words(&line_refs, html_tags);
     let (mut new, new_spans) = fill_words_spans(
         &ws,
@@ -627,7 +630,7 @@ fn fill_text_range(ed: &mut Editor, start: usize, end: usize, starters: &[&str])
     }
     let prefix: fn(&str) -> &str = match ed.cur().mode.lang() {
         Some(Lang::Markdown) => markdown_prefix,
-        Some(Lang::Html | Lang::Mhtml) => leading_blanks,
+        Some(Lang::Html | Lang::Mhtml | Lang::Heex) => leading_blanks,
         _ => adaptive_prefix,
     };
     let mut first = prefix(&lines[0].1).to_string();
@@ -969,7 +972,7 @@ fn c_ts_common(lang: Lang) -> bool {
     use Lang::*;
     matches!(
         lang,
-        C | Cpp | CSharp | Java | Kotlin | Rust | JavaScript | TypeScript | Tsx | Go | Swift
+        C | Cpp | CSharp | Java | Kotlin | Php | Rust | JavaScript | TypeScript | Tsx | Go | Swift
     )
 }
 
@@ -978,7 +981,10 @@ fn c_ts_common(lang: Lang) -> bool {
 /// its own leaves alone (`css::fill_paragraph`).
 fn plain_fill(lang: Lang) -> bool {
     use Lang::*;
-    matches!(lang, Bash | Cmake | Dockerfile | Toml | Lua | Css)
+    matches!(
+        lang,
+        Bash | Cmake | Dockerfile | Toml | Lua | Css | Ruby | Elixir
+    )
 }
 
 fn skip_blanks(t: &Text, mut pos: usize) -> usize {

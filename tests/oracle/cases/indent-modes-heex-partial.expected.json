@@ -1,0 +1,19 @@
+{
+  "buffer": "sample.heex",
+  "text": "<section>\n  <h1>{@title}</h1>\n  <p class=\"name\">Hello</p>\n</Section>\n",
+  "point": 1,
+  "mark": 70,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "sample.heex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "sample.heex": "<section>\n  <h1>{@title}</h1>\n  <p class=\"name\">Hello</p>\n</Section>\n"
+  },
+  "minibuffer": null
+}

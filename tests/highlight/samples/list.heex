@@ -1,0 +1,11 @@
+<section id="items">
+  <%!-- A list of people --%>
+  <h1>{@title}</h1>
+  <%= if @ready do %>
+    <ul>
+      <li :for={user <- @users} class="name">{user.name}</li>
+    </ul>
+  <% else %>
+    <.spinner size={12} />
+  <% end %>
+</section>

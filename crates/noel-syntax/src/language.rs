@@ -41,6 +41,10 @@ pub enum Lang {
     Mhtml,
     Kotlin,
     Swift,
+    Ruby,
+    Php,
+    Elixir,
+    Heex,
 }
 
 /// How lines are indented (design §15.5).
@@ -144,6 +148,18 @@ const TS_DEFUNS: &[&str] = &[
     "method_definition",
     "lexical_declaration",
 ];
+
+pub(crate) const PHP_DEFUNS: &[&str] = &[
+    "class_declaration",
+    "interface_declaration",
+    "trait_declaration",
+    "enum_declaration",
+    "function_definition",
+    "method_declaration",
+    "namespace_definition",
+];
+
+pub(crate) const HEEX_DEFUNS: &[&str] = &["tag", "component", "slot"];
 
 /// java-ts-mode's defuns: the kinds its `treesit-defun-type-regexp`,
 /// which isn't anchored, matches.
@@ -926,6 +942,113 @@ pub static LANGUAGES: &[Language] = &[
             "macro_declaration",
         ],
     },
+    Language {
+        lang: Lang::Ruby,
+        name: "ruby",
+        mode_name: "Ruby",
+        files: &[
+            "*.rb",
+            "*.rbw",
+            "*.ru",
+            "*.rake",
+            "*.thor",
+            "*.axlsx",
+            "*.jbuilder",
+            "*.rabl",
+            "*.gemspec",
+            "*.podspec",
+            "Gemfile",
+            "Rakefile",
+            "Capfile",
+            "Thorfile",
+            "Puppetfile",
+            "Berksfile",
+            "Brewfile",
+            "Fastfile",
+            "Vagrantfile",
+            "Guardfile",
+            "Podfile",
+        ],
+        interpreters: &["ruby", "jruby", "rbx"],
+        cookies: &["ruby", "ruby-ts"],
+        grammar: grammar!(tree_sitter_ruby),
+        comment_start: Some("# "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        indent_offset: 2,
+        tabs: Some(false),
+        electric: "\n",
+        symbol_chars: "_",
+        defuns: &[
+            "method",
+            "singleton_method",
+            "class",
+            "module",
+            "singleton_class",
+        ],
+    },
+    Language {
+        lang: Lang::Php,
+        name: "php",
+        mode_name: "PHP",
+        files: &[
+            "*.php",
+            "*.phps",
+            "*.php3",
+            "*.php4",
+            "*.php5",
+            "*.phtml",
+            "*.inc",
+            "*.stub",
+            ".php_cs",
+            ".php_cs.dist",
+        ],
+        interpreters: &["php"],
+        cookies: &["php", "php-ts", "phps"],
+        grammar: || tree_sitter_php::LANGUAGE_PHP.into(),
+        comment_start: Some("// "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        indent_offset: 4,
+        tabs: None,
+        electric: "\n{}():;,",
+        symbol_chars: "$_",
+        defuns: PHP_DEFUNS,
+    },
+    Language {
+        lang: Lang::Elixir,
+        name: "elixir",
+        mode_name: "Elixir",
+        files: &["*.ex", "*.exs", "*.elixir", "mix.lock"],
+        interpreters: &["elixir"],
+        cookies: &["elixir", "elixir-ts"],
+        grammar: grammar!(tree_sitter_elixir),
+        comment_start: Some("# "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        indent_offset: 2,
+        tabs: None,
+        electric: "\n",
+        symbol_chars: "!$%&=?_~",
+        defuns: &["call"],
+    },
+    Language {
+        lang: Lang::Heex,
+        name: "heex",
+        mode_name: "HEEx",
+        files: &["*.heex", "*.eex", "*.leex"],
+        interpreters: &[],
+        cookies: &["heex", "heex-ts"],
+        grammar: grammar!(tree_sitter_heex),
+        comment_start: Some("<!-- "),
+        comment_end: " -->",
+        indent: IndentStrategy::Rules,
+        indent_offset: 2,
+        tabs: None,
+        electric: "\n",
+        symbol_chars: "$%&*+-./:=_|",
+        defuns: HEEX_DEFUNS,
+    },
 ];
 
 impl Lang {
@@ -943,6 +1066,31 @@ impl Lang {
     pub fn grammar(self) -> tree_sitter::Language {
         (self.info().grammar)()
     }
+}
+
+/// Elixir definitions are ordinary calls in the grammar. Inspect the
+/// target, so an invocation in a function body never counts as a defun.
+pub(crate) fn elixir_definition(text: &noel_text::Text, n: tree_sitter::Node) -> bool {
+    n.kind() == "call"
+        && n.child_by_field_name("target").is_some_and(|target| {
+            target.kind() == "identifier"
+                && target.byte_range().len() <= 16
+                && matches!(
+                    text.slice_string(target.byte_range()).as_str(),
+                    "def"
+                        | "defp"
+                        | "defmacro"
+                        | "defmacrop"
+                        | "defmodule"
+                        | "defprotocol"
+                        | "defimpl"
+                        | "defdelegate"
+                        | "defstruct"
+                        | "defexception"
+                        | "defguard"
+                        | "defguardp"
+                )
+        })
 }
 
 /// What a file's mode is: a language, or text mode.
@@ -1012,7 +1160,7 @@ pub fn detect(path: &Path, text: &str) -> Detected {
 
 /// File names the oracle Emacs's `auto-mode-alist` has a mode for and
 /// noel has no language for: text-mode's, nxml-mode's, org-mode's,
-/// php-ts-mode's and so on. They are text here whatever they begin with,
+/// and so on. They are text here whatever they begin with,
 /// as `mail.txt` and `page.xml` aren't HTML to Emacs for starting with a
 /// doctype. These are the names by their suffixes; Emacs's patterns for
 /// whole names and directories (`/etc/hosts`, `.gitconfig`) are left
@@ -1099,32 +1247,8 @@ const OTHER_MODES: &[&str] = &[
     "*.perl",
     "*.pod",
     "*.al",
-    "*.rb",
-    "*.rbw",
-    "*.ru",
-    "*.rake",
-    "*.thor",
-    "*.gemspec",
-    "*.podspec",
-    "*.jbuilder",
-    "*.rabl",
-    "*.axlsx",
     "*.awk",
     "*.m",
-    "*.ex",
-    "*.exs",
-    "*.eex",
-    "*.heex",
-    "*.leex",
-    "*.elixir",
-    "*.php",
-    "*.phps",
-    "*.php3",
-    "*.php4",
-    "*.php5",
-    "*.phtml",
-    "*.inc",
-    "*.stub",
     "*.tcl",
     "*.itcl",
     "*.exp",
@@ -1456,6 +1580,21 @@ fn interpreter(line: &str) -> Option<String> {
     if prog == "env" {
         prog = words.find(|w| !w.starts_with('-'))?;
     }
+    // Ruby and PHP executables may have a version in their name.
+    for name in ["ruby", "jruby", "php"] {
+        if let Some(version) = prog.strip_prefix(name) {
+            let version = if name == "php" {
+                version.strip_prefix('-').unwrap_or(version)
+            } else {
+                version
+            };
+            if version.starts_with(|c: char| c.is_ascii_digit())
+                && version.bytes().all(|c| c.is_ascii_digit() || c == b'.')
+            {
+                return Some(name.to_string());
+            }
+        }
+    }
     Some(prog.to_string())
 }
 
@@ -1515,6 +1654,36 @@ mod tests {
             .unwrap();
         assert!(!tree.root_node().has_error());
         assert_eq!(tree.root_node().named_child_count(), 3);
+    }
+
+    #[test]
+    fn scripts_and_templates() {
+        for (lang, files, interpreter) in [
+            (
+                Lang::Ruby,
+                &["t.rb", "Gemfile", "Rakefile", "app.gemspec"][..],
+                "ruby3.2",
+            ),
+            (
+                Lang::Php,
+                &["t.php", "index.phtml", "a.inc", ".php_cs.dist"],
+                "php-8.2",
+            ),
+            (Lang::Elixir, &["t.ex", "test.exs", "mix.lock"], "elixir"),
+        ] {
+            for file in files {
+                assert_eq!(d(file, ""), Some(lang), "{file}");
+            }
+            assert_eq!(
+                d("run.sh", &format!("#!/usr/bin/env {interpreter}")),
+                Some(lang)
+            );
+        }
+        for name in ["page.html.heex", "app.eex", "layout.leex"] {
+            assert_eq!(d(name, "<html>"), Some(Lang::Heex));
+        }
+        assert_eq!(d("x.php", "# -*- ruby-ts-mode -*-"), Some(Lang::Ruby));
+        assert_eq!(d("view", "<!-- -*- mode: heex -*- -->"), Some(Lang::Heex));
     }
 
     #[test]
@@ -1734,19 +1903,13 @@ mod tests {
         // A name Emacs has no mode for either goes by its beginning, and
         // one it has another mode for doesn't.
         let page = "<!DOCTYPE html>\n<html>\n";
+        assert_eq!(d("t.php", page), Some(Lang::Php));
         for name in [
             "README", "a.tmpl", "a.erb", "a.jsp", "a.vue", "page.bak", "a.xsd",
         ] {
             assert_eq!(d(name, page), Some(Lang::Mhtml), "{name}");
         }
-        for name in [
-            "mail.txt",
-            "doc.xml",
-            "notes.org",
-            "t.php",
-            "a.svg",
-            "a.conf",
-        ] {
+        for name in ["mail.txt", "doc.xml", "notes.org", "a.svg", "a.conf"] {
             assert_eq!(d(name, page), None, "{name}");
         }
         assert_eq!(d("notes", "<!-- -*- mode: html -*- -->"), Some(Lang::Html));

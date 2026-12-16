@@ -10,7 +10,7 @@ use tree_sitter::{InputEdit, ParseOptions, ParseState, Parser, Tree};
 use crate::highlight::{Span, overlay};
 use crate::parse::{SyntaxState, read};
 use crate::queries::{highlight_query, mhtml_css_query, mhtml_js_query, mhtml_jsdoc_query};
-use crate::ranked;
+use crate::{Lang, ranked};
 
 /// The embedded language at a position in an `mhtml-ts-mode` buffer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -39,6 +39,9 @@ impl MhtmlLang {
 /// Emacs has one parser with a range for each.
 #[derive(Clone, Debug, Default)]
 pub struct MhtmlTrees {
+    /// PHP's HTML regions. In MHTML the primary tree is already HTML.
+    pub html: Option<Tree>,
+    pub html_ranges: Vec<Range<usize>>,
     pub js: Option<Tree>,
     pub css: Option<Tree>,
     /// The `raw_text` of each `<script>`, in order.
@@ -56,6 +59,7 @@ impl MhtmlTrees {
     /// right until the next parse.
     pub(crate) fn edit(&mut self, e: &InputEdit) {
         for (tree, ranges) in [
+            (&mut self.html, &mut self.html_ranges),
             (&mut self.js, &mut self.js_ranges),
             (&mut self.css, &mut self.css_ranges),
         ] {
@@ -75,6 +79,21 @@ impl MhtmlTrees {
             Some(d) => moved(d.start).min(e.start_byte)..moved(d.end).max(e.new_end_byte),
             None => e.start_byte..e.new_end_byte,
         });
+    }
+
+    /// The most specific embedded tree covering this byte. PHP tags
+    /// interrupt HTML, even inside a script, style or quoted attribute.
+    pub fn embedded_at(&self, pos: usize) -> Option<(Lang, &Tree)> {
+        if let Some(r) = self.block_range_at(pos) {
+            return Some(match r.0 {
+                MhtmlLang::Css => (Lang::Css, self.css.as_ref()?),
+                _ => (Lang::JavaScript, self.js.as_ref()?),
+            });
+        }
+        if in_ranges(&self.html_ranges, pos) {
+            return Some((Lang::Html, self.html.as_ref()?));
+        }
+        None
     }
 
     /// The language at `pos`, as Emacs's `treesit-language-at` reports it.
@@ -176,6 +195,79 @@ enum Failed {
     Ranges,
 }
 
+/// Parse a page, keeping the positions of the primary tree throughout.
+/// PHP's `text` nodes are consecutive pieces of one HTML document.
+pub(crate) fn parse_page(
+    lang: Lang,
+    tree: &Tree,
+    rope: &Rope,
+    old: Option<(&Tree, &MhtmlTrees)>,
+    progress: Progress,
+) -> Option<MhtmlTrees> {
+    if lang == Lang::Mhtml {
+        return parse_embedded(tree, rope, old, progress);
+    }
+    let mut ranges = Vec::new();
+    let mut cursor = tree.walk();
+    loop {
+        let n = cursor.node();
+        if n.kind() == "text" && n.start_byte() < n.end_byte() {
+            ranges.push(n.range());
+        } else if cursor.goto_first_child() {
+            continue;
+        }
+        while !cursor.goto_next_sibling() {
+            if !cursor.goto_parent() {
+                return parse_php_html(&ranges, rope, old.map(|(_, m)| m), progress);
+            }
+        }
+    }
+}
+
+fn parse_php_html(
+    ranges: &[tree_sitter::Range],
+    rope: &Rope,
+    old: Option<&MhtmlTrees>,
+    progress: Progress,
+) -> Option<MhtmlTrees> {
+    if ranges.is_empty() {
+        return Some(MhtmlTrees::default());
+    }
+    let html = parse_ranges(
+        Lang::Html,
+        ranges,
+        rope,
+        old.and_then(|m| m.html.as_ref()),
+        progress,
+    )
+    .ok()??;
+    let found = find_elements(&html, None);
+    // A single raw_text node can span several PHP tags. Intersect its
+    // range with the HTML parser's ranges before parsing CSS or JS.
+    let inside = |blocks: Vec<tree_sitter::Range>| {
+        let mut out = Vec::new();
+        for block in blocks {
+            let start = ranges.partition_point(|r| r.end_byte <= block.start_byte);
+            for r in &ranges[start..] {
+                if r.start_byte >= block.end_byte {
+                    break;
+                }
+                out.push(tree_sitter::Range {
+                    start_byte: r.start_byte.max(block.start_byte),
+                    end_byte: r.end_byte.min(block.end_byte),
+                    start_point: r.start_point.max(block.start_point),
+                    end_point: r.end_point.min(block.end_point),
+                });
+            }
+        }
+        out
+    };
+    let mut page = parse_both(&inside(found.js), &inside(found.css), rope, old, progress).ok()?;
+    page.html = Some(html);
+    page.html_ranges = byte_ranges(ranges);
+    Some(page)
+}
+
 /// The embedded trees for `html`, a parse of `rope`, or `None` if
 /// `progress` stops a parse.
 ///
@@ -234,7 +326,7 @@ fn parse_both(
         css: parse_ranges(crate::Lang::Css, css, rope, old_css, progress)?,
         js_ranges: byte_ranges(js),
         css_ranges: byte_ranges(css),
-        dirty: None,
+        ..MhtmlTrees::default()
     })
 }
 
@@ -358,6 +450,15 @@ pub(crate) fn highlight(state: &SyntaxState, text: &Text, range: Range<usize>) -
     let Some(tree) = state.tree() else {
         return Vec::new();
     };
+    page_spans(tree, state.mhtml_trees(), text, range)
+}
+
+pub(crate) fn page_spans(
+    tree: &Tree,
+    embedded: Option<&MhtmlTrees>,
+    text: &Text,
+    range: Range<usize>,
+) -> Vec<Span> {
     let range = range.start.min(text.len())..range.end.min(text.len());
     if range.is_empty() {
         return Vec::new();
@@ -367,7 +468,7 @@ pub(crate) fn highlight(state: &SyntaxState, text: &Text, range: Range<usize>) -
     ranked::collect(&html_q, tree, text, &range, &mut html_apps);
     let base = ranked::spans(html_apps, &range, false);
     // The state has them whenever it has a tree.
-    let Some(embedded) = state.mhtml_trees() else {
+    let Some(embedded) = embedded else {
         return base;
     };
 
@@ -406,13 +507,11 @@ fn overlaps_any(ranges: &[Range<usize>], range: &Range<usize>) -> bool {
 
 /// Intersect `spans` with sorted, disjoint `allowed` byte ranges so parse
 /// errors in a multi-range embedded tree cannot spill into host HTML.
-fn clip_to_ranges(spans: Vec<Span>, allowed: &[Range<usize>]) -> Vec<Span> {
+pub(crate) fn clip_to_ranges(spans: Vec<Span>, allowed: &[Range<usize>]) -> Vec<Span> {
     let mut out = Vec::with_capacity(spans.len());
     for sp in spans {
-        for r in allowed {
-            if r.end <= sp.range.start {
-                continue;
-            }
+        let first = allowed.partition_point(|r| r.end <= sp.range.start);
+        for r in &allowed[first..] {
             if r.start >= sp.range.end {
                 break;
             }
@@ -487,6 +586,43 @@ mod tests {
         state.update(text, LONG);
         assert!(state.is_current());
         state
+    }
+
+    #[test]
+    fn php_islands_interrupt_the_embedded_language_after_edits() {
+        let mut text =
+            Text::from_str("<p>é</p><script>let x = 1;</script><style>p { color: red; }</style>");
+        let mut st = SyntaxState::new(Lang::Php);
+        st.update(&text, LONG);
+        let php = "<?= $value ?>";
+        let start = "<p>é</p><script>let x = ".len();
+        text.replace(start..start + 1, php).unwrap();
+        st.update(&text, LONG);
+        let page = st.mhtml_trees_for(&text).unwrap();
+        assert_eq!(page.embedded_at(1).unwrap().0, Lang::Html);
+        assert_eq!(page.embedded_at(start - 2).unwrap().0, Lang::JavaScript);
+        assert!(page.embedded_at(start + 5).is_none());
+        assert_eq!(
+            page.embedded_at(start + php.len()).unwrap().0,
+            Lang::JavaScript
+        );
+        assert_eq!(page.embedded_at(text.len() - 13).unwrap().0, Lang::Css);
+        let faces = |state: &SyntaxState, t: &Text| crate::highlight(state, t, 0..t.len());
+        let spans = faces(&st, &text);
+        assert!(spans.iter().any(|s| s.range.contains(&(start + 6)) && s.face == "font-lock-variable-name-face"));
+        let mut fresh = SyntaxState::new(Lang::Php);
+        fresh.update(&text, LONG);
+        assert_eq!(spans, faces(&fresh, &text));
+        text.replace(start..start + php.len(), "true").unwrap();
+        st.update(&text, LONG);
+        assert_eq!(
+            st.mhtml_trees_for(&text)
+                .unwrap()
+                .embedded_at(start)
+                .unwrap()
+                .0,
+            Lang::JavaScript
+        );
     }
 
     /// A tiny deterministic PRNG.

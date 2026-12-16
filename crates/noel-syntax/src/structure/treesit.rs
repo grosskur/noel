@@ -991,6 +991,149 @@ const SWIFT: Things = Things {
     }),
 };
 
+const RUBY: Things = Things {
+    // Anonymous keywords such as `class` have the same type name as
+    // the construct they introduce. Only the latter is a list.
+    list: |n| {
+        n.is_named()
+            && (bracketed(n)
+                || kind_in(
+                    n,
+                    &[
+                        "method",
+                        "singleton_method",
+                        "class",
+                        "module",
+                        "singleton_class",
+                        "begin",
+                        "if",
+                        "unless",
+                        "do",
+                        "case",
+                        "case_match",
+                        "do_block",
+                        "block_parameters",
+                        "string",
+                        "interpolation",
+                        "regex",
+                        "string_array",
+                        "symbol_array",
+                    ],
+                ))
+    },
+    // Ruby moves between method bodies, including singleton methods.
+    defun: |n| kind_in(n, &["method", "singleton_method"]),
+    sentence: Some(|n| {
+        kind_in(
+            n,
+            &[
+                "assignment",
+                "operator_assignment",
+                "call",
+                "body_statement",
+            ],
+        )
+    }),
+    text: Some(|n| kind_in(n, &["comment", "string_content", "heredoc_content"])),
+    sexp_default: never,
+    sexp_lists: true,
+    defun_semicolon: false,
+    defuns_only: false,
+    sexp: None,
+};
+
+const PHP: Things = Things {
+    list: bracketed,
+    defun: |n| kind_in(n, crate::language::PHP_DEFUNS),
+    sentence: Some(|n| {
+        n.kind().ends_with("_statement")
+            || n.kind().ends_with("_declaration")
+            || kind_in(
+                n,
+                &[
+                    "declaration_list",
+                    "enum_declaration_list",
+                    "function_definition",
+                ],
+            )
+    }),
+    text: Some(|n| kind_in(n, &["comment", "text", "text_interpolation"])),
+    sexp_default: never,
+    sexp_lists: true,
+    defun_semicolon: false,
+    defuns_only: false,
+    sexp: None,
+};
+
+const ELIXIR: Things = Things {
+    list: |n| {
+        bracketed(n)
+            || kind_in(
+                n,
+                &[
+                    "do_block",
+                    "anonymous_function",
+                    "map",
+                    "bitstring",
+                    "string",
+                    "charlist",
+                    "sigil",
+                    "interpolation",
+                ],
+            )
+    },
+    // The call's target is checked against the buffer in defun_predicate.
+    defun: |n| n.kind() == "call",
+    sentence: Some(|n| n.kind() == "call"),
+    text: Some(|n| kind_in(n, &["comment", "string", "charlist", "sigil"])),
+    sexp_default: never,
+    sexp_lists: true,
+    defun_semicolon: false,
+    defuns_only: false,
+    sexp: Some((
+        |n| {
+            !kind_in(
+                n,
+                &[
+                    "source", "comment", "(", ")", "[", "]", "{", "}", ",", "do", "end",
+                ],
+            )
+        },
+        |n| kind_in(n, &["comment", "quoted_content"]),
+    )),
+};
+
+const HEEX: Things = Things {
+    list: |n| {
+        kind_in(
+            n,
+            &[
+                "tag",
+                "component",
+                "slot",
+                "expression",
+                "directive",
+                "comment",
+            ],
+        )
+    },
+    defun: |n| kind_in(n, crate::language::HEEX_DEFUNS),
+    sentence: Some(|n| kind_in(n, &["tag_name", "component_name", "attribute"])),
+    sexp: Some((
+        |n| {
+            !kind_in(
+                n,
+                &[
+                    "fragment", "comment", "<!--", "-->", "<%!--", "--%>", "<", ">", "</", "/>",
+                    "{", "}", "<%", "<%=", "%>",
+                ],
+            )
+        },
+        |n| kind_in(n, &["text", "comment"]),
+    )),
+    ..HTML
+};
+
 impl Things {
     /// What `C-M-n`, `C-M-u` and `C-M-d` move by: sexps, in a mode that
     /// moves `C-M-f` over them, else lists; and its name in errors.
@@ -1025,6 +1168,10 @@ pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
         Lang::Css => Some(&CSS),
         Lang::Html | Lang::Mhtml => Some(&HTML),
         Lang::Kotlin => Some(&KOTLIN),
+        Lang::Ruby => Some(&RUBY),
+        Lang::Php => Some(&PHP),
+        Lang::Elixir => Some(&ELIXIR),
+        Lang::Heex => Some(&HEEX),
         Lang::Swift => Some(&SWIFT),
         _ => None,
     }
@@ -1228,24 +1375,12 @@ impl<'a> Structure<'a> {
             return Vec::new();
         };
         let mut out = Vec::with_capacity(2);
-        if lang == Lang::Mhtml
-            && let Some(m) = self.mhtml
-            && let Some(probe) = if offset < 0 {
-                pos.checked_sub(offset.unsigned_abs())
-            } else {
-                Some(pos.saturating_add(offset as usize))
-            }
+        if let Some(m) = self.mhtml
+            && let Some(probe) = pos.checked_add_signed(offset)
+            && let Some((l, tree)) = m.embedded_at(probe)
+            && let Some(t) = things(Some(l))
         {
-            let contains = |r: &Range<usize>| r.start <= probe && probe < r.end;
-            if m.css_ranges.iter().any(contains)
-                && let Some(css) = &m.css
-            {
-                out.push((&CSS, css.root_node(), Lang::Css));
-            } else if m.js_ranges.iter().any(contains)
-                && let Some(js) = &m.js
-            {
-                out.push((&JAVASCRIPT, js.root_node(), Lang::JavaScript));
-            }
+            out.push((t, tree.root_node(), l));
         }
         if let Some(t) = things(Some(lang)) {
             out.push((t, tree.root_node(), lang));
@@ -1278,7 +1413,7 @@ impl<'a> Structure<'a> {
         &self,
         root: Node<'a>,
         pos: usize,
-        pred: fn(Node) -> bool,
+        pred: impl Fn(Node) -> bool + Copy,
         strict: bool,
     ) -> Option<Node<'a>> {
         crate::up::chain(root, cursor_at(root, pos)).find(|node| {
@@ -1294,14 +1429,28 @@ impl<'a> Structure<'a> {
 
     /// The node whose things the next and previous ones are looked for
     /// among: the innermost thing that `pos` is strictly inside.
-    fn container(&self, root: Node<'a>, pos: usize, pred: fn(Node) -> bool) -> Node<'a> {
+    fn container(
+        &self,
+        root: Node<'a>,
+        pos: usize,
+        pred: impl Fn(Node) -> bool + Copy,
+    ) -> Node<'a> {
         self.thing_at(root, pos, pred, true).unwrap_or(root)
     }
 
     /// The first thing that starts at or after `pos`, the outermost of
     /// those starting there, within the innermost thing `pos` is in.
-    fn thing_next(&self, root: Node<'a>, pos: usize, pred: fn(Node) -> bool) -> Option<Node<'a>> {
-        fn first<'t>(n: Node<'t>, pos: usize, pred: fn(Node) -> bool) -> Option<Node<'t>> {
+    fn thing_next(
+        &self,
+        root: Node<'a>,
+        pos: usize,
+        pred: impl Fn(Node) -> bool + Copy,
+    ) -> Option<Node<'a>> {
+        fn first<'t>(
+            n: Node<'t>,
+            pos: usize,
+            pred: impl Fn(Node) -> bool + Copy,
+        ) -> Option<Node<'t>> {
             let mut c = n.walk();
             for child in n.children(&mut c) {
                 if child.end_byte() <= pos && child.start_byte() < pos {
@@ -1328,8 +1477,17 @@ impl<'a> Structure<'a> {
     /// children then: the node itself or what is around it if that ends
     /// at `pos`, else what is before the node, and nothing when the node
     /// is the thing `pos` is in.
-    fn thing_prev(&self, root: Node<'a>, pos: usize, pred: fn(Node) -> bool) -> Option<Node<'a>> {
-        fn last<'t>(n: Node<'t>, pos: usize, pred: fn(Node) -> bool) -> Option<Node<'t>> {
+    fn thing_prev(
+        &self,
+        root: Node<'a>,
+        pos: usize,
+        pred: impl Fn(Node) -> bool + Copy,
+    ) -> Option<Node<'a>> {
+        fn last<'t>(
+            n: Node<'t>,
+            pos: usize,
+            pred: impl Fn(Node) -> bool + Copy,
+        ) -> Option<Node<'t>> {
             let mut c = n.walk();
             let children: Vec<Node> = n.children(&mut c).collect();
             for child in children.into_iter().rev() {
@@ -1546,8 +1704,9 @@ impl<'a> Structure<'a> {
         let inc = n.signum();
         let mut p = pos;
         for _ in 0..n.unsigned_abs() {
-            // A mode with sexps of its own goes by the tree alone.
-            let default = if t.sexp.is_some() {
+            // Elixir uses sexps for forward-list, but moves up and down
+            // through bracket pairs and blocks.
+            let default = if t.sexp.is_some() && self.lang != Some(Lang::Elixir) {
                 None
             } else {
                 self.up_list_default(p, inc).ok().filter(|&d| {
@@ -1556,7 +1715,11 @@ impl<'a> Structure<'a> {
             };
             let parsers = self.parsers_at(p, -1);
             let parent = parsers.iter().find_map(|&(pt, proot, _)| {
-                let pred = pt.motion().0;
+                let pred = if self.lang == Some(Lang::Elixir) {
+                    pt.list
+                } else {
+                    pt.motion().0
+                };
                 let mut cand = self.thing_at(proot, p, pred, false)?;
                 if inc < 0 && cand.start_byte() == p {
                     cand = crate::up::ancestors(proot, cand)
@@ -1568,6 +1731,17 @@ impl<'a> Structure<'a> {
                 Some(cand)
             });
             let within = |d: usize| {
+                // Treat #{ as one token even when an unfinished
+                // interpolation leaves a bare brace in an error node.
+                // In Ruby the brace is a stop on the opener's line.
+                if inc < 0
+                    && d > 0
+                    && (self.lang == Some(Lang::Elixir)
+                        || (self.lang == Some(Lang::Ruby) && self.text.bol(p) > d))
+                    && self.text.starts_with_at(d - 1, "#{")
+                {
+                    return false;
+                }
                 parent.is_none_or(|q| {
                     if inc > 0 {
                         d <= q.end_byte()
@@ -1632,7 +1806,7 @@ impl<'a> Structure<'a> {
         let forward = n > 0;
         let mut p = pos;
         for _ in 0..n.unsigned_abs() {
-            let default = if t.sexp.is_some() {
+            let default = if t.sexp.is_some() && self.lang != Some(Lang::Elixir) {
                 None
             } else {
                 self.down_list_default(p, n.signum())
@@ -1641,9 +1815,19 @@ impl<'a> Structure<'a> {
             // The list next to point as treesit's own search finds it,
             // which from inside a list's keyword (`wh|ile`) is one
             // outside that list.
-            let sibling = parsers
-                .iter()
-                .find_map(|&(pt, proot, _)| sibling_thing(proot, p, pt.list, !forward));
+            let sibling = parsers.iter().find_map(|&(pt, proot, lang)| {
+                if lang == Lang::Heex {
+                    // Stay within the current expression, including
+                    // when the next tag is outside this attribute.
+                    if forward {
+                        self.thing_next(proot, p, pt.motion().0)
+                    } else {
+                        self.thing_prev(proot, p, pt.motion().0)
+                    }
+                } else {
+                    sibling_thing(proot, p, pt.list, !forward)
+                }
+            });
             let child = sibling.and_then(|s| {
                 if forward {
                     s.child(0)
@@ -1664,10 +1848,14 @@ impl<'a> Structure<'a> {
                 (Some(d), _) if before_child(d) => d,
                 (_, Some(c)) if forward => c.end_byte(),
                 (_, Some(c)) => c.start_byte(),
-                _ => match parsers
-                    .iter()
-                    .find_map(|&(pt, proot, _)| self.thing_at(proot, p, pt.list, true))
-                {
+                _ => match parsers.iter().find_map(|&(pt, proot, lang)| {
+                    let pred = if lang == Lang::Heex {
+                        pt.motion().0
+                    } else {
+                        pt.list
+                    };
+                    self.thing_at(proot, p, pred, true)
+                }) {
                     Some(q) => match self.no_more(what, q, forward) {
                         Some(e) => return Some(Err(e)),
                         None => p,
@@ -1773,13 +1961,20 @@ impl<'a> Structure<'a> {
         })
     }
 
+    fn defun_predicate(&self, lang: Lang, t: &Things) -> impl Fn(Node) -> bool + Copy {
+        move |n| {
+            (t.defun)(n)
+                && (lang != Lang::Elixir || crate::language::elixir_definition(self.text, n))
+        }
+    }
+
     /// In a tree-sitter mode, the innermost defun around `pos`, which
     /// `M-q` reindents (`treesit-defun-at-point`); `None` outside one.
     /// `None` too in other modes.
     pub fn defun_at(&self, pos: usize) -> Option<Range<usize>> {
         self.parsers_at(pos, 0)
             .into_iter()
-            .find_map(|(t, root, _)| self.thing_at(root, pos, t.defun, false))
+            .find_map(|(t, root, l)| self.thing_at(root, pos, self.defun_predicate(l, t), false))
             .map(|n| n.byte_range())
     }
 
@@ -1796,8 +1991,15 @@ impl<'a> Structure<'a> {
         let mut p = pos;
         let mut first = None;
         for _ in 0..n.unsigned_abs().max(1) {
+            // In PHP, transposition uses the parser at point in
+            // both directions, even at the end of an HTML range.
+            let offset = if n < 0 && self.lang != Some(Lang::Php) {
+                -1
+            } else {
+                0
+            };
             let sibling = self
-                .parsers_at(p, if n < 0 { -1 } else { 0 })
+                .parsers_at(p, offset)
                 .into_iter()
                 .find_map(|(_, root, _)| sibling_thing(root, p, named, n < 0))?;
             let (near, far) = if n > 0 {
@@ -1826,9 +2028,12 @@ impl<'a> Structure<'a> {
             return narrowed.matching_open(pos);
         };
         // A script or style element cut off at point extends up to it.
-        let embedded = (self.lang == Some(Lang::Mhtml))
-            .then(|| mhtml::parse_embedded(&tree, self.text.rope(), None, &mut mhtml::to_the_end))
-            .flatten();
+        let embedded = self
+            .lang
+            .filter(|l| matches!(l, Lang::Mhtml | Lang::Php))
+            .and_then(|l| {
+                mhtml::parse_page(l, &tree, self.text.rope(), None, &mut mhtml::to_the_end)
+            });
         Structure {
             tree: Some(&tree),
             mhtml: embedded.as_ref(),
@@ -1841,7 +2046,7 @@ impl<'a> Structure<'a> {
     /// `end_side` is the end (`true`) or the start that the step goes to.
     fn thing_step(
         &self,
-        pred: fn(Node) -> bool,
+        pred: impl Fn(Node) -> bool + Copy,
         root: Node<'a>,
         pos: usize,
         forward: bool,
@@ -1876,10 +2081,17 @@ impl<'a> Structure<'a> {
     fn navigate_defuns(&self, pos: usize, n: i64, end_side: bool) -> Option<usize> {
         self.things()?;
         let mut p = pos;
-        for (t, root, _) in self.parsers_at(pos, 0) {
+        for (t, root, lang) in self.parsers_at(pos, 0) {
             let mut ok = true;
             for _ in 0..n.unsigned_abs() {
-                match self.thing_step(t.defun, root, p, n > 0, end_side, false) {
+                match self.thing_step(
+                    self.defun_predicate(lang, t),
+                    root,
+                    p,
+                    n > 0,
+                    end_side,
+                    false,
+                ) {
                     Some(q) => p = q,
                     None => {
                         ok = false;

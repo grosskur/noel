@@ -1,0 +1,11 @@
+# Align a multiline argument list with the function head
+--- file sample.ex
+defmodule Hello do
+  # message
+  def greet(<point>name) do
+    IO.puts("Hi #{name}")
+  end
+end
+--- mode elixir-ts-mode
+--- keys
+RET

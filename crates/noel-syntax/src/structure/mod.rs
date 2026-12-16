@@ -24,7 +24,7 @@ use tree_sitter::{Node, Tree};
 use self::scan::Scanner;
 use self::syntax::{Class, Enclosing, Items, Region, RegionKind};
 use crate::Lang;
-use crate::mhtml::{MhtmlLang, MhtmlTrees};
+use crate::mhtml::MhtmlTrees;
 
 pub use self::paren::ParenMatch;
 pub use self::treesit::{Things, things};
@@ -106,32 +106,15 @@ impl<'a> Structure<'a> {
         Structure { mhtml, ..self }
     }
 
-    /// For a [`Lang::Mhtml`] buffer, returns a view over the embedded JS or
-    /// CSS tree when `pos` falls inside a `<script>` or `<style>` block.
+    /// The embedded HTML, JS or CSS tree at this position in a page.
     pub(super) fn sub_at(&self, pos: usize) -> Option<Structure<'a>> {
-        if self.lang != Some(Lang::Mhtml) {
-            return None;
-        }
-        let m = self.mhtml?;
-        match m.edit_lang_at(pos) {
-            MhtmlLang::Css => Some(Structure {
-                text: self.text,
-                tree: m.css.as_ref(),
-                lang: Some(Lang::Css),
-                mhtml: None,
-                treesit: self.treesit,
-                floor: self.floor,
-            }),
-            MhtmlLang::JavaScript => Some(Structure {
-                text: self.text,
-                tree: m.js.as_ref(),
-                lang: Some(Lang::JavaScript),
-                mhtml: None,
-                treesit: self.treesit,
-                floor: self.floor,
-            }),
-            MhtmlLang::Html | MhtmlLang::JsDoc => None,
-        }
+        let (lang, tree) = self.mhtml?.embedded_at(pos)?;
+        Some(Structure {
+            tree: Some(tree),
+            lang: Some(lang),
+            mhtml: None,
+            ..*self
+        })
     }
 
     /// The primitives as the syntax-table modes have them, scanning

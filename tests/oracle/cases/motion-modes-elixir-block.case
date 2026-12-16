@@ -1,0 +1,11 @@
+# Move across a nested call from the opening keyword
+--- file sample.ex
+defmodule Hello d<point>o
+  # message
+  def greet(name) do
+    IO.puts("Hi #{name}")
+  end
+end
+--- mode elixir-ts-mode
+--- keys
+C-M-f

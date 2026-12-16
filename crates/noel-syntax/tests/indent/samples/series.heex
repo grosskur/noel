@@ -1,0 +1,11 @@
+<%!-- Two-space indentation from heex-ts-mode. --%>
+<.card>
+  <:title>Totals</:title>
+  <%= if @show do %>
+  <ul>
+    <li :for={value <- @values}>{value}</li>
+  </ul>
+  <% else %>
+  <.spinner />
+  <% end %>
+</.card>

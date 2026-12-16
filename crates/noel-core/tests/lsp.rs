@@ -108,6 +108,37 @@ fn connects_and_opens_the_buffer() {
 }
 
 #[test]
+fn script_and_template_documents() {
+    let page = "<?php echo 1; ?>\n<section><style>p { color: red }</style>\n<script>let n = <?= $count ?>;</script></section>\n";
+    for (name, text, id) in [
+        ("Gemfile", "gem 'rake'\n", "ruby"),
+        ("page.php", page, "php"),
+        ("mix.exs", "defmodule App do\nend\n", "elixir"),
+        ("page.html.heex", "<p>{@message}</p>\n", "heex"),
+    ] {
+        let mut h = harness(json!({}), name, text);
+        connect(&mut h);
+        let docs = documents(&mut h);
+        let d = &docs[uri(&h, name)];
+        assert_eq!(d["languageId"], id, "{name}");
+        assert_eq!(d["text"], text, "{name}");
+        if id == "php" {
+            // The mode line switches with point, but the server gets
+            // a single document, including the PHP inside the script.
+            for (token, mode) in [
+                ("echo", "PHP"),
+                ("section", "PHP+HTML"),
+                ("color", "PHP+HTML+CSS"),
+                ("let", "PHP+HTML+JS"),
+                ("$count", "PHP"),
+            ] {
+                assert_eq!(h.ed.cur().mode_name_at(text.find(token).unwrap()), mode);
+            }
+        }
+    }
+}
+
+#[test]
 fn edits_reach_the_server_in_each_encoding() {
     for enc in [None, Some("utf-8"), Some("utf-32")] {
         let script = match enc {

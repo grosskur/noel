@@ -1,0 +1,9 @@
+# Move to the end of an attribute value
+--- file sample.heex
+<section>
+  <h1>{@title}</h1>
+  <p class="na<point>me">Hello</p>
+</section>
+--- mode heex-ts-mode
+--- keys
+C-M-f

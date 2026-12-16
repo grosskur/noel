@@ -1,0 +1,19 @@
+{
+  "buffer": "sample.rb",
+  "text": "def add\n  # one two three four\n  # five six seven eight\n  # nine ten\nend\n",
+  "point": 13,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "sample.rb",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "sample.rb": "def add\n  # one two three four five six seven eight nine ten\nend\n"
+  },
+  "minibuffer": null
+}

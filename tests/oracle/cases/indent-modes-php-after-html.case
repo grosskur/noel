@@ -1,0 +1,9 @@
+# A blank line beyond the HTML range follows the PHP closing tag
+--- file sample.php
+<?php
+?>
+<p><?= greet('Sam') ?></p>
+<point><eof>
+--- mode php-ts-mode
+--- keys
+TAB

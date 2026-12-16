@@ -133,18 +133,20 @@ impl Mode {
         use noel_syntax::Lang::*;
         match self {
             Mode::Lang(l) => match l {
+                Php => "_",
+                Elixir => "$%?~",
                 Rust | C | Cpp | CSharp | Java | Json | Go | Lua => "$",
                 Yaml | Toml | Proto | Terraform | Hcl | Starlark | Diff => "$%",
                 // Modes built on the standard syntax table: go-mode's
                 // go-dot-mod-mode, and Emacs's dockerfile-ts-mode and the
                 // just modes, which the author's Emacs doesn't have, as it
                 // has none for Protocol Buffers' text format.
-                GoMod | GoWork | Dockerfile | Just | TextProto | Html | Mhtml => "$%",
+                GoMod | GoWork | Dockerfile | Just | TextProto | Html | Mhtml | Heex => "$%",
                 Make | Cmake => "%",
                 // markdown-ts-mode's syntax table is text mode's.
                 Markdown => "$%'",
                 TypeScript | Tsx | JavaScript | Python | Bash | Sql | Query | Zig | Css
-                | Kotlin | Swift => "",
+                | Kotlin | Swift | Ruby => "",
             },
             _ => crate::commands::motion::TEXT_WORD_PUNCT,
         }
@@ -233,6 +235,10 @@ fn lang_mode_command(l: noel_syntax::Lang) -> &'static str {
         Kotlin => "kotlin-ts-mode",
         // No Emacs has it; named after its tree-sitter mode convention.
         Swift => "swift-ts-mode",
+        Ruby => "ruby-ts-mode",
+        Php => "php-ts-mode",
+        Elixir => "elixir-ts-mode",
+        Heex => "heex-ts-mode",
     }
 }
 
@@ -385,6 +391,14 @@ impl Buffer {
             }
             return "HTML+";
         }
+        if self.mode.lang() == Some(noel_syntax::Lang::Php) {
+            return match self.lang_at(pos) {
+                Some(noel_syntax::Lang::JavaScript) => "PHP+HTML+JS",
+                Some(noel_syntax::Lang::Css) => "PHP+HTML+CSS",
+                Some(noel_syntax::Lang::Html) => "PHP+HTML",
+                _ => "PHP",
+            };
+        }
         self.mode_name()
     }
 
@@ -403,6 +417,13 @@ impl Buffer {
     /// [`Editor::lang_at`]: crate::editor::Editor::lang_at
     pub fn lang_at(&self, pos: usize) -> Option<noel_syntax::Lang> {
         let lang = self.mode.lang()?;
+        if lang == noel_syntax::Lang::Php {
+            return Some(
+                self.mhtml_trees()
+                    .and_then(|m| m.embedded_at(pos))
+                    .map_or(lang, |(l, _)| l),
+            );
+        }
         if lang != noel_syntax::Lang::Mhtml {
             return Some(lang);
         }

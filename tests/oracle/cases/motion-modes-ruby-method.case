@@ -1,0 +1,11 @@
+# Definition motion in a class finds the end of the method
+--- file sample.rb
+# greeting
+class <point>Hello
+  def greet(name)
+    puts "Hello #{name}"
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+C-M-e

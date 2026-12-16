@@ -71,6 +71,11 @@ show, so that warning is inhibited while loading."
     ("\\.bzl\\'" . bazel-mode)
     ("\\.tf\\(vars\\)?\\'" . terraform-mode)
     ;; The tree-sitter modes treesit-auto picks.
+    ("\\.\\(rbw?\\|ru\\|rake\\|thor\\|axlsx\\|jbuilder\\|rabl\\|gemspec\\|podspec\\)\\'" . ruby-ts-mode)
+    ("/\\(Gem\\|Rake\\|Cap\\|Thor\\|Puppet\\|Berks\\|Brew\\|Fast\\|Vagrant\\|Guard\\|Pod\\)file\\'" . ruby-ts-mode)
+    ("\\.\\(php[s345]?\\|phtml\\|inc\\|stub\\|php_cs\\(\\.dist\\)?\\)\\'" . php-ts-mode)
+    ("\\.\\(exs?\\|elixir\\)\\'\\|/mix\\.lock\\'" . elixir-ts-mode)
+    ("\\.[hl]?eex\\'" . heex-ts-mode)
     ("\\.py\\'" . python-ts-mode)
     ("\\.c\\'" . c-ts-mode)
     ("\\.h\\'" . author-c-or-c++-mode)

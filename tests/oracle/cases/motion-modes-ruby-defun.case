@@ -1,0 +1,10 @@
+# Go to the beginning of the enclosing definition in ruby-ts-mode
+--- file sample.rb
+class C
+  def add(x)
+    <point>x + 1
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+C-M-a

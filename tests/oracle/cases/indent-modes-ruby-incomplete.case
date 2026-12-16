@@ -1,0 +1,11 @@
+# Reindent after commenting out both closing keywords
+--- file a.rb
+# greeting
+class Hello
+  def greet(name)
+    puts "Hello #{<point>name}"
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+C-x C-; C-x C-; C-x C-; C-M-e C-M-t M-j C-M-\

@@ -27,6 +27,10 @@ const SAMPLES: &[(&str, Lang)] = &[
     ("Roster.cs", Lang::CSharp),
     ("theme.css", Lang::Css),
     ("app.html", Lang::Mhtml),
+    ("list.heex", Lang::Heex),
+    ("view.php", Lang::Php),
+    ("counter.ex", Lang::Elixir),
+    ("tally.rb", Lang::Ruby),
     ("go.work", Lang::GoWork),
     ("points.py", Lang::Python),
     ("ring.rs", Lang::Rust),
@@ -63,6 +67,10 @@ const FLOORS: &[(&str, f64)] = &[
     ("Roster.cs", 99.0),
     ("theme.css", 100.0),
     ("app.html", 100.0),
+    ("list.heex", 100.0),
+    ("view.php", 100.0),
+    ("counter.ex", 100.0),
+    ("tally.rb", 100.0),
     ("go.work", 100.0),
     ("points.py", 100.0),
     ("ring.rs", 100.0),
@@ -474,6 +482,10 @@ snapshot!(cpp, "scheduler.cpp", Lang::Cpp);
 snapshot!(java, "Inventory.java", Lang::Java);
 snapshot!(cmake, "CMakeLists.txt", Lang::Cmake);
 snapshot!(lua, "tally.lua", Lang::Lua);
+snapshot!(heex, "list.heex", Lang::Heex);
+snapshot!(php, "view.php", Lang::Php);
+snapshot!(elixir, "counter.ex", Lang::Elixir);
+snapshot!(ruby, "tally.rb", Lang::Ruby);
 snapshot!(csharp, "Roster.cs", Lang::CSharp);
 snapshot!(python, "points.py", Lang::Python);
 snapshot!(rust, "ring.rs", Lang::Rust);

@@ -63,6 +63,8 @@ impl Table {
             // (`@Deprecated`, `return@loop`, `loop@`); cmake-ts-mode `$`
             // too, for `${var}`.
             prefixes: match lang {
+                Some(Lang::Ruby) => "$:@",
+                Some(Lang::Elixir) => ":@",
                 Some(Lang::Bash | Lang::Cmake) => "$",
                 Some(Lang::Java | Lang::Kotlin) => "@",
                 _ => "",
@@ -70,7 +72,7 @@ impl Table {
             // yaml-mode has parentheses as punctuation.
             parens: lang != Some(Lang::Yaml),
             // sgml-mode treats `\` as punctuation, not an escape.
-            escapes: !matches!(lang, Some(Lang::Html | Lang::Mhtml)),
+            escapes: !matches!(lang, Some(Lang::Html | Lang::Mhtml | Lang::Heex)),
         }
     }
 
@@ -257,9 +259,11 @@ impl<'a> Structure<'a> {
     /// each, which in a deeply nested tree takes long.
     pub fn literal_segments(&self) -> Vec<(Range<usize>, Context)> {
         let mut out = self.literal_segments_own();
-        if self.lang == Some(Lang::Mhtml)
-            && let Some(m) = self.mhtml
-        {
+        if let Some(m) = self.mhtml {
+            if let Some(html) = &m.html {
+                let sub = Structure::new(self.text, Some(html), Some(Lang::Html));
+                extend_clipped(&mut out, sub.literal_segments_own(), &m.html_ranges);
+            }
             if let Some(css) = &m.css {
                 let sub = Structure::new(self.text, Some(css), Some(Lang::Css));
                 extend_clipped(&mut out, sub.literal_segments_own(), &m.css_ranges);
@@ -399,7 +403,7 @@ impl<'a> Structure<'a> {
     /// has `parse-sexp-ignore-comments` off in them, so a scan goes
     /// through one as through text.
     pub(super) fn sgml_comment(&self, n: Node) -> bool {
-        matches!(self.lang, Some(Lang::Html | Lang::Mhtml))
+        matches!(self.lang, Some(Lang::Html | Lang::Mhtml | Lang::Heex))
             && self.syntax().is_some_and(|(_, kinds)| kinds.comment(n))
             && self.ends_with(n.start_byte() + 4, "<!--")
     }

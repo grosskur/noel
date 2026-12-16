@@ -1,0 +1,9 @@
+# Skip the delimiters of an HTML comment during list motion
+--- file sample.heex
+<section>
+  <h1>{@title}<point></h1>
+  <p class="name">Hello</p>
+</section>
+--- mode heex-ts-mode
+--- keys
+M-; C-M-n

@@ -548,7 +548,10 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
     // them is changed, which is how treesit's indent-region goes about
     // it. A change in a `<script>` has the HTML grammar read the whole
     // element again, and that for each line of a long one takes too long.
-    let planned = ed.cur().mode.lang() == Some(noel_syntax::Lang::Mhtml);
+    let planned = matches!(
+        ed.cur().mode.lang(),
+        Some(noel_syntax::Lang::Mhtml | noel_syntax::Lang::Php)
+    );
     let mut plan: Vec<Option<Indentation>> = Vec::new();
     // Whether indent-region passes over a line: an empty one, and one
     // the mode's own leaves alone.

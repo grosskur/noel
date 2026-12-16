@@ -1,0 +1,14 @@
+# Indent nested blocks in heex-ts-mode
+--- file sample.heex
+<article>
+<h1>{@title}</h1>
+<%= if @ready do %>
+<div>
+<.button label="Show" />
+</div>
+<% end %>
+</article>
+--- mode heex-ts-mode
+--- set indent-tabs-mode nil
+--- keys
+C-x h C-M-\

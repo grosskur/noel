@@ -1,0 +1,15 @@
+# Indent nested blocks in elixir-ts-mode
+--- file sample.ex
+defmodule Counter do
+def count(xs) do
+case xs do
+[] -> 0
+[_ | rest] ->
+1 + count(rest)
+end
+end
+end
+--- mode elixir-ts-mode
+--- set indent-tabs-mode nil
+--- keys
+C-x h C-M-\

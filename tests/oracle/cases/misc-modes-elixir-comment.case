@@ -1,0 +1,6 @@
+# Comment a line in elixir-ts-mode
+--- file sample.ex
+IO.puts("hello")
+--- mode elixir-ts-mode
+--- keys
+C-x C-;

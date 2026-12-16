@@ -47,6 +47,7 @@ mod mhtml;
 mod query;
 mod rules;
 mod rust;
+mod scripts;
 mod swift;
 mod zig;
 
@@ -250,6 +251,8 @@ pub fn indent_line_in_region(
             Lang::Html => html::indent(&cx),
             Lang::Mhtml => mhtml::indent(tree, &cx, mhtml),
             Lang::Query => query::indent(&cx),
+            Lang::Ruby | Lang::Elixir | Lang::Heex => scripts::indent(&cx),
+            Lang::Php => scripts::php(tree, &cx, mhtml),
             Lang::Swift => swift::indent(&cx),
             Lang::Zig => zig::indent(&cx),
             Lang::Kotlin => rules::indent(&cx, &kotlin::TABLE),

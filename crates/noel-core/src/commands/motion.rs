@@ -487,11 +487,11 @@ impl Paragraphs {
         use noel_syntax::Lang::*;
         match mode.lang() {
             Some(
-                C | Cpp | CSharp | Java | Kotlin | Rust | JavaScript | TypeScript | Tsx | Go
+                C | Cpp | CSharp | Java | Kotlin | Php | Rust | JavaScript | TypeScript | Tsx | Go
                 | Swift,
             ) => Paragraphs::CComments,
             Some(Bash) => Paragraphs::Shell,
-            Some(Html | Mhtml) => Paragraphs::Html,
+            Some(Html | Mhtml | Heex) => Paragraphs::Html,
             _ => Paragraphs::Text,
         }
     }

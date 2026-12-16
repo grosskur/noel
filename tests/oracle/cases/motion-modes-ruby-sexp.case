@@ -1,0 +1,6 @@
+# Step over a group in ruby-ts-mode
+--- file sample.rb
+<point>(one, two)
+--- mode ruby-ts-mode
+--- keys
+C-M-f

@@ -1,0 +1,11 @@
+# Indent the next line of a Ruby string interpolation
+--- file sample.rb
+# greeting
+class Hello
+  def greet(name)
+    puts "Hello #{name<point>}"
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+RET a

@@ -1,0 +1,11 @@
+# A class keyword alone is not a previous list
+--- file sample.rb
+# greeting
+class <point>Hello
+  def greet(name)
+    puts "Hello #{name}"
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+C-M-p

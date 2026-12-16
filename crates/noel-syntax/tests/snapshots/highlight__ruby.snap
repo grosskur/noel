@@ -1,0 +1,54 @@
+---
+source: crates/noel-syntax/tests/highlight.rs
+expression: "render(\"tally.rb\", Lang::Ruby)"
+---
+legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face B=bracket-face x=comment-delimiter-face D=delimiter-face m=doc-markup-face F=function-call-face M=misc-punctuation-face N=negation-char-face o=operator-face y=property-name-face Y=property-use-face P=punctuation-face V=variable-use-face w=warning-face
+# Aggregate scores by user.
+xcccccccccccccccccccccccccc
+module Stats
+kkkkkk ttttt
+  class Tally < Hash
+  kkkkk ttttt   tttt
+    LIMIT = 10
+    ttttt   nn
+    attr_reader :name
+    bbbbbbbbbbb CCCCC
+
+    def initialize(name, limit: LIMIT)
+    kkk ffffffffff vvvv         ttttt
+      @name = name
+      VVVVV
+      @limit = limit
+      VVVVVV
+    end
+    kkk
+
+    def add(items)
+    kkk fff vvvvv
+      items.each do |key, score|
+                 kk  vvv  vvvvv
+        next if score.nil?
+        kkkk kk
+        self[key] = (self[key] || 0) + score
+        kkkk         kkkk         n
+      end
+      kkk
+      puts "#{@name}: #{size}" if size > @limit
+      bbbb sMMVVVVVMssMM    Ms kk        VVVVVV
+    rescue ArgumentError => e
+    kkkkkk ttttttttttttt    v
+      warn e.message
+      bbbb
+    end
+    kkk
+
+    def self.empty?
+    kkk kkkk ffffff
+      false
+      CCCCC
+    end
+    kkk
+  end
+  kkk
+end
+kkk

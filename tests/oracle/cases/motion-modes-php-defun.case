@@ -1,0 +1,11 @@
+# Go to the beginning of the enclosing definition in php-ts-mode
+--- file sample.php
+<?php
+class C {
+    public function add($x) {
+        <point>return $x + 1;
+    }
+}
+--- mode php-ts-mode
+--- keys
+C-M-a

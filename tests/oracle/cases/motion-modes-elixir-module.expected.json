@@ -1,0 +1,21 @@
+{
+  "buffer": "sample.ex",
+  "text": "\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "defmodule Hello do\n  # message\n  def greet(name) do\n    IO.puts(\"Hi #{name}\")\n  end\nend"
+  ],
+  "message": null,
+  "buffers": [
+    "sample.ex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "sample.ex": "defmodule Hello do\n  # message\n  def greet(name) do\n    IO.puts(\"Hi #{name}\")\n  end\nend\n"
+  },
+  "minibuffer": null
+}

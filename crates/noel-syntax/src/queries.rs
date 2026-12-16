@@ -169,6 +169,10 @@ pub fn embedded_query(lang: Lang) -> &'static str {
         Lang::Html | Lang::Mhtml => q!("html"),
         Lang::Kotlin => q!("kotlin"),
         Lang::Swift => q!("swift"),
+        Lang::Ruby => q!("ruby"),
+        Lang::Php => q!("php"),
+        Lang::Elixir => q!("elixir"),
+        Lang::Heex => q!("heex"),
     }
 }
 
@@ -244,15 +248,28 @@ enum Extra {
     MhtmlJs,
     /// The doc comments of `mhtml-ts-mode`'s `<script>`.
     MhtmlJsdoc,
+    Phpdoc,
+    /// PHP fences that omit the opening tag use a different grammar.
+    PhpOnly,
+}
+
+pub(crate) fn php_only_query() -> Arc<HighlightQuery> {
+    Extra::PhpOnly.query()
+}
+
+pub(crate) fn phpdoc_query() -> Arc<HighlightQuery> {
+    Extra::Phpdoc.query()
 }
 
 impl Extra {
-    const ALL: [Extra; 5] = [
+    const ALL: [Extra; 7] = [
         Extra::MarkdownInline,
         Extra::Jsdoc,
         Extra::MhtmlCss,
         Extra::MhtmlJs,
         Extra::MhtmlJsdoc,
+        Extra::Phpdoc,
+        Extra::PhpOnly,
     ];
 
     /// The query's grammar, its directory under `runtime/queries` (an
@@ -281,6 +298,16 @@ impl Extra {
                 tree_sitter_javascript::LANGUAGE.into(),
                 "mhtml_js",
                 include_str!("../../../runtime/queries/mhtml_js/highlights.scm"),
+            ),
+            Extra::PhpOnly => (
+                tree_sitter_php::LANGUAGE_PHP_ONLY.into(),
+                "php",
+                embedded_query(Lang::Php),
+            ),
+            Extra::Phpdoc => (
+                tree_sitter_phpdoc::LANGUAGE.into(),
+                "phpdoc",
+                include_str!("../../../runtime/queries/phpdoc/highlights.scm"),
             ),
             Extra::MhtmlJsdoc => (
                 tree_sitter_jsdoc::LANGUAGE.into(),

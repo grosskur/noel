@@ -619,3 +619,38 @@ actor Store<K: Hashable, V> {
         }
     }
 }
+
+#[test]
+fn definitions_and_interpolation_in_scripts() {
+    for (lang, src, function, inner) in [
+        (
+            Lang::Ruby,
+            "class M\n  def show(x)\n    puts \"hé #{work(x)}\"\n  end\nend\n",
+            "def show",
+            "work",
+        ),
+        (
+            Lang::Elixir,
+            "defmodule M do\n  def show(x) do\n    IO.puts(\"hé #{work(x)}\")\n  end\nend\n",
+            "def show",
+            "work",
+        ),
+        (
+            Lang::Php,
+            "<?php\nfunction show($name) {\n    echo \"hé $name\";\n}\n",
+            "function show",
+            "$name\"",
+        ),
+    ] {
+        let (text, tree) = parse(Some(lang), src);
+        let s = Structure::new(&text, tree.as_ref(), Some(lang));
+        let body = at(src, inner, 0) + 1;
+        assert_eq!(s.context_at(at(src, "hé", 0)), Context::String, "{lang:?}");
+        assert_eq!(s.context_at(body), Context::Code, "{lang:?}");
+        assert_eq!(
+            s.defun_at(body).unwrap().start,
+            at(src, function, 0),
+            "{lang:?}"
+        );
+    }
+}

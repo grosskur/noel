@@ -34,7 +34,7 @@ pub fn color_swatches(state: &SyntaxState, text: &Text, range: Range<usize>) -> 
             .tree()
             .map(|tree| css_swatches(tree, text, &range))
             .unwrap_or_default(),
-        Lang::Mhtml => {
+        Lang::Mhtml | Lang::Php => {
             let Some(m) = state.mhtml_trees() else {
                 return Vec::new();
             };

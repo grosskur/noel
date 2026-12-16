@@ -1,0 +1,6 @@
+# Step over a group in elixir-ts-mode
+--- file sample.ex
+<point>[one, two]
+--- mode elixir-ts-mode
+--- keys
+C-M-f

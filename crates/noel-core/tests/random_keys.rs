@@ -133,6 +133,22 @@ const FILES: &[(&str, &str)] = &[
         "// c\ngo 1.24\n\ntoolchain go1.24.1\n\nuse (\n\t.\n\t\"./a b\"\n)\n\nreplace example.com/a => ../a\n",
     ),
     (
+        "tally.rb",
+        include_str!("../../../tests/highlight/samples/tally.rb"),
+    ),
+    (
+        "view.php",
+        include_str!("../../../tests/highlight/samples/view.php"),
+    ),
+    (
+        "counter.ex",
+        include_str!("../../../tests/highlight/samples/counter.ex"),
+    ),
+    (
+        "list.heex",
+        include_str!("../../../tests/highlight/samples/list.heex"),
+    ),
+    (
         "a.lua",
         "#!/usr/bin/env lua\n-- c (\n--[[ b\n] ]]\nlocal M = { n = \"a (b\", [1] = 'c', s = [[l\n]] }\n\
          function M.f(a, ...)\n    if a and not M.n then\n        return a .. \"\\n\", #a\n    \

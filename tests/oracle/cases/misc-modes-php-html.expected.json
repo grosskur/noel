@@ -1,0 +1,19 @@
+{
+  "buffer": "sample.php",
+  "text": "<?php echo 1; ?>\n<!-- <p>hello</p> -->\n",
+  "point": 40,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "sample.php",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "sample.php": "<?php echo 1; ?>\n<p>hello</p>\n"
+  },
+  "minibuffer": null
+}

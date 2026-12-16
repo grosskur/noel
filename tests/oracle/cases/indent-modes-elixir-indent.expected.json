@@ -1,0 +1,19 @@
+{
+  "buffer": "sample.ex",
+  "text": "defmodule Counter do\n  def count(xs) do\n    case xs do\n      [] -> 0\n      [_ | rest] ->\n        1 + count(rest)\n    end\n  end\nend\n",
+  "point": 1,
+  "mark": 132,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "sample.ex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "sample.ex": "defmodule Counter do\ndef count(xs) do\ncase xs do\n[] -> 0\n[_ | rest] ->\n1 + count(rest)\nend\nend\nend\n"
+  },
+  "minibuffer": null
+}

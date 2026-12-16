@@ -1,0 +1,19 @@
+{
+  "buffer": "sample.rb",
+  "text": "module Counters\n  class Tally\n    def sum(xs)\n      xs.each do |x|\n        if x.nil?\n          next\n        else\n          puts x\n        end\n      end\n    rescue ArgumentError\n      nil\n    end\n  end\nend\n",
+  "point": 1,
+  "mark": 206,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "sample.rb",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "sample.rb": "module Counters\nclass Tally\ndef sum(xs)\nxs.each do |x|\nif x.nil?\nnext\nelse\nputs x\nend\nend\nrescue ArgumentError\nnil\nend\nend\nend\n"
+  },
+  "minibuffer": null
+}

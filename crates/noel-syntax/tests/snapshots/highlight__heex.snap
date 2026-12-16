@@ -1,0 +1,26 @@
+---
+source: crates/noel-syntax/tests/highlight.rs
+expression: "render(\"list.heex\", Lang::Heex)"
+---
+legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face B=bracket-face x=comment-delimiter-face D=delimiter-face m=doc-markup-face F=function-call-face M=misc-punctuation-face N=negation-char-face o=operator-face y=property-name-face Y=property-use-face P=punctuation-face V=variable-use-face w=warning-face
+<section id="items">
+ fffffff vv sssssss
+  <%!-- A list of people --%>
+  ccccccccccccccccccccccccccc
+  <h1>{@title}</h1>
+   ff  bbbbbb   ff
+  <%= if @ready do %>
+      kk bbbbbb kk
+    <ul>
+     ff
+      <li :for={user <- @users} class="name">{user.name}</li>
+       ff kkkk       oo bbbbbb  vvvvv ssssss              ff
+    </ul>
+      ff
+  <% else %>
+    <.spinner size={12} />
+     ffffffff vvvv
+  <% end %>
+     kkk
+</section>
+  fffffff

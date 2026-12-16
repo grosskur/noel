@@ -1,0 +1,12 @@
+# Transpose at the end of an HTML range in PHP
+--- file a.php
+<?php
+// greeting
+function greet($name) {
+    return "Hi $name";
+}
+?>
+<p><point><?= greet('Sam') ?></p>
+--- mode php-ts-mode
+--- keys
+C-x C-; C-M-e C-M-t

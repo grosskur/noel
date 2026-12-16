@@ -1,0 +1,21 @@
+# Indent nested blocks in ruby-ts-mode
+--- file sample.rb
+module Counters
+class Tally
+def sum(xs)
+xs.each do |x|
+if x.nil?
+next
+else
+puts x
+end
+end
+rescue ArgumentError
+nil
+end
+end
+end
+--- mode ruby-ts-mode
+--- set indent-tabs-mode nil
+--- keys
+C-x h C-M-\

@@ -1,0 +1,9 @@
+# Move to the end of a tag across an HTML comment
+--- file sample.heex
+<point><!-- <section> -->
+  <h1>{@title}</h1>
+  <p class="name">Hello</p>
+</section>
+--- mode heex-ts-mode
+--- keys
+C-M-f

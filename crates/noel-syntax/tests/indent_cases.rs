@@ -1671,3 +1671,36 @@ fn swift_lines() {
         }
     }
 }
+
+#[test]
+fn script_and_template_blocks() {
+    col(Lang::Ruby, "class A\n  def run\n@work\n  end\nend\n", 4);
+    col(
+        Lang::Ruby,
+        "def run\n  if ok\n    f()\n@else\n    g()\n  end\nend",
+        2,
+    );
+    col(Lang::Ruby, "items.each do |item|\n@\nend", 2);
+    col(Lang::Ruby, "def add(x)\n@", 2);
+    col(
+        Lang::Elixir,
+        "defmodule M do\n  def run(x) do\n@\n  end\nend",
+        4,
+    );
+    col(Lang::Elixir, "case flag do\n  :ok ->\n@done()\nend", 4);
+    col(Lang::Elixir, "def run(x) do\n@", 2);
+    col(Lang::Php, "<?php\nfunction f() {\n@\n}", 4);
+    col(Lang::Php, "<?php\nfunction f() {\n@", 4);
+    col(
+        Lang::Php,
+        "<?php echo 1; ?>\n<div>\n@<p>test</p>\n</div>",
+        2,
+    );
+    col(
+        Lang::Heex,
+        "<.card>\n  <:name>\n@Title\n  </:name>\n</.card>",
+        4,
+    );
+    col(Lang::Heex, "<div>\n@\n</div>", 2);
+    col(Lang::Heex, "<div>\n@", 2);
+}

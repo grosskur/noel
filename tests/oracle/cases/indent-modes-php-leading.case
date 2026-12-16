@@ -1,0 +1,9 @@
+# Leading whitespace outside PHP takes its column from the last closing tag
+--- file page.php
+<point>
+<?php
+?>
+<p><?= $name ?></p>
+--- mode php-ts-mode
+--- keys
+TAB

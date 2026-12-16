@@ -1,0 +1,19 @@
+{
+  "buffer": "sample.heex",
+  "text": "<article>\n  <h1>{@title}</h1>\n  <%= if @ready do %>\n  <div>\n    <.button label=\"Show\" />\n  </div>\n  <% end %>\n</article>\n",
+  "point": 1,
+  "mark": 122,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "sample.heex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "sample.heex": "<article>\n<h1>{@title}</h1>\n<%= if @ready do %>\n<div>\n<.button label=\"Show\" />\n</div>\n<% end %>\n</article>\n"
+  },
+  "minibuffer": null
+}

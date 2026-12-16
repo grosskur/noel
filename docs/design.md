@@ -1185,6 +1185,10 @@ against tree-sitter 0.27 (§A).
 | Zig | `*.zig`, `*.zon` | `tree-sitter-zig` 1.1.2 | noel's own | as `zig fmt` (§15.5), 4, spaces | none (`zig fmt --stdin` in a config) |
 | Kotlin | `*.kt`, `*.kts`, shebang (`kotlin`, `kscript`) | vendored `kotlin` | noel's own | rules, Kotlin coding conventions, 4, spaces | none (`ktlint`/`ktfmt` in a config) |
 | Swift | `*.swift`, `*.swiftinterface`, shebang | `tree-sitter-swift` 0.7.4 | noel's own | rules (§15.5), 4, spaces | none |
+| Ruby | `*.rb`, `*.rake`, `*.gemspec`, `Gemfile`, `Rakefile` and related names, shebang | `tree-sitter-ruby` 0.23.1 | noel's own | rules, 2, spaces | none |
+| PHP | `*.php`, `*.phtml`, `*.inc` and related names, shebang | `tree-sitter-php` 0.25.2 + vendored `phpdoc` and embedded HTML | noel's own | rules, 4 | none |
+| Elixir | `*.ex`, `*.exs`, `*.elixir`, `mix.lock`, shebang | `tree-sitter-elixir` 0.3.5 | noel's own | rules, 2 | none |
+| HEEx | `*.heex`, `*.leex`, `*.eex` | `tree-sitter-heex` 0.8.1 | noel's own | rules, 2 | none |
 | Text | everything else, `COMMIT_EDITMSG` | none | none | indent-relative | none |
 
 Notes:
@@ -1218,6 +1222,9 @@ Notes:
     annotations' arguments, `$name` in strings and soft keywords as names.
     All of ktor's and kotlinx.coroutines' 3,735 files parse, 98 of which
     upstream's grammar can't.
+  - `phpdoc` has Rust bindings for tree-sitter 0.20. noel builds it
+    against the same PHP rules as the main parser and keeps PHPDoc's
+    treatment of primitive type names.
   - `sql`: at the `tree-sitter-sequel` 0.3.11 release, as upstream's
     newer grammar is two and a half times the size for T-SQL. noel adds
     the Postgres and SQLite forms the author's files use (`CHECK` with any
@@ -1542,6 +1549,23 @@ Notes:
   and `Typealias` for imenu, uses `c-ts-common` comment/paragraph/fill
   rules (`M-;`, `C-x C-;`, `M-j`, `M-q`), and configures
   `sourcekit-lsp` for `eglot`.
+- **Ruby, PHP, Elixir and HEEx** have tree-sitter modes, also available
+  in Markdown fences. Ruby's imenu qualifies instance methods with
+  `#` and singleton methods with `.`. Definition motion goes by methods.
+  In Elixir the grammar parses definitions as calls, so imenu and motion
+  inspect the call target. A guard is part of the function head.
+  HEEx indexes tags, components and slots.
+  - PHP parses the text between PHP sections as HTML. The HTML, script
+    and style trees use the original buffer coordinates and exclude PHP
+    islands, even inside scripts. The mode line follows point through
+    `PHP`, `PHP+HTML`, `PHP+HTML+JS` and `PHP+HTML+CSS`.
+  - Highlighting parses visible PHPDoc comments, HEEx expressions and
+    Elixir's `~H` sigils separately. An expression in a `~H` template
+    gets Elixir faces. Editing commands in these fragments use the
+    surrounding buffer's mode.
+  - Indentation follows the enclosing block, clause, bracket pair or
+    tag, with fallbacks for unfinished constructs. Error recovery and
+    motion in partially edited templates can differ from Emacs.
 - **Web modes (`css-ts-mode`, `html-ts-mode`, `mhtml-ts-mode`)** follow
   the oracle Emacs's three built-in tree-sitter web modes on
   `tree-sitter-css` 0.25.0 and `tree-sitter-html` 0.23.2:
@@ -1721,14 +1745,14 @@ Notes:
      after an XML declaration, comments and blank space (`README`,
      `page.bak`, `a.tmpl`).
      - Emacs's patterns claim many names that noel has no language for
-       (`*.txt`, `*.xml`, `*.org`, `*.php`, `*.svg`, `*.conf` and more),
+       (`*.txt`, `*.xml`, `*.org`, `*.svg`, `*.conf` and more),
        and those files are in their own modes there whatever they begin
        with. noel has a list of them (`OTHER_MODES`), each checked with
        the oracle, and they are text.
 - **Mode names** in the mode line are those of the author's Emacs modes,
   the tree-sitter ones among them (`Go`, `Go Mod`, `Go Work`, `Rust`, `TypeScript`,
   `TypeScript[TSX]`, `JavaScript`, `JSON`, `YAML`, `TOML`, `Bash`, `C/*`,
-  `C++//`, `Java`, `CMake`, `Lua`, `C#`, `CSS`, `HTML`, `HTML+`/`HTML+CSS`/`HTML+JS`, `Protocol-Buffers`, `Bazel`) and, for tier 2, of Emacs's
+  `C++//`, `Java`, `CMake`, `Lua`, `Ruby`, `PHP`, `Elixir`, `HEEx`, `C#`, `CSS`, `HTML`, `HTML+`/`HTML+CSS`/`HTML+JS`, `Protocol-Buffers`, `Bazel`) and, for tier 2, of Emacs's
   built-in ones (`GNUmakefile`, `Python`). Tier 3's are `Dockerfile`, as
   Emacs's `dockerfile-ts-mode` has it, `Just`, `Text-Proto`,
   `TS-Query`, `Zig`, `Kotlin` and `Swift`.
@@ -3301,6 +3325,9 @@ for one.
 | TOML | `tombi lsp` |
 | Markdown | `marksman server`, `vscode-markdown-language-server --stdio` (`markdown-ts-mode` counts as `markdown-mode`) |
 | Lua | `lua-language-server`, `lua-lsp` |
+| Ruby | `solargraph stdio`, `ruby-lsp` (noel uses Solargraph's stdio transport because its LSP client uses pipes) |
+| PHP | `phpactor language-server`, `php vendor/felixfbecker/language-server/bin/php-language-server.php` |
+| Elixir, HEEx | `language_server.sh`, `start_lexical.sh`, one server for the two |
 | C# | `omnisharp -lsp`, `OmniSharp -lsp`, `csharp-ls` |
 | CSS | `vscode-css-language-server --stdio`, `css-languageserver --stdio` |
 | HTML, MHTML | `vscode-html-language-server --stdio`, `html-languageserver --stdio` (language id `html`) |

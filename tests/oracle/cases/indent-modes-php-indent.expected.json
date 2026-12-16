@@ -1,0 +1,19 @@
+{
+  "buffer": "sample.php",
+  "text": "<?php\nclass Tally {\n    public function sum(array $xs): int {\n        $total = 0;\n        foreach ($xs as $x) {\n            $total += $x;\n        }\n        return $total;\n    }\n}\n",
+  "point": 1,
+  "mark": 180,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "sample.php",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "sample.php": "<?php\nclass Tally {\npublic function sum(array $xs): int {\n$total = 0;\nforeach ($xs as $x) {\n$total += $x;\n}\nreturn $total;\n}\n}\n"
+  },
+  "minibuffer": null
+}

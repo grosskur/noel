@@ -1,0 +1,19 @@
+{
+  "buffer": "sample.ex",
+  "text": "defmodule X do\n  def inc(items) do\n    items\n    |> Enum.map(&(&1 + 1))\n    |> Enum.sum()\n  end\nend\n",
+  "point": 1,
+  "mark": 101,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "sample.ex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "sample.ex": "defmodule X do\ndef inc(items) do\nitems\n|> Enum.map(&(&1 + 1))\n|> Enum.sum()\nend\nend\n"
+  },
+  "minibuffer": null
+}

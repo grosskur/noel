@@ -1,0 +1,10 @@
+# Go to the beginning of the enclosing definition in elixir-ts-mode
+--- file sample.ex
+defmodule C do
+  def add(x) do
+    <point>x + 1
+  end
+end
+--- mode elixir-ts-mode
+--- keys
+C-M-a

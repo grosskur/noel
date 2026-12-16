@@ -9,6 +9,7 @@ use tree_sitter::{Node, QueryCursor, Tree};
 
 use crate::parse::SyntaxState;
 use crate::queries::{HighlightQuery, highlight_query};
+use crate::{Lang, mhtml, ranked};
 
 /// A node with as many children as this is looked over for a run of
 /// [`RUN`] that aren't named.
@@ -247,7 +248,15 @@ pub fn highlight(state: &SyntaxState, text: &Text, range: Range<usize>) -> Vec<S
     let Some(tree) = state.tree() else {
         return Vec::new();
     };
-    highlight_tree(state.lang(), tree, text, range)
+    let base = highlight_tree(state.lang(), tree, text, range.clone());
+    if state.lang() == Lang::Php
+        && let Some(page) = state.mhtml_trees()
+        && let Some(html) = &page.html
+    {
+        let html = mhtml::page_spans(html, Some(page), text, range);
+        return overlay(base, mhtml::clip_to_ranges(html, &page.html_ranges));
+    }
+    base
 }
 
 /// [`highlight`] for `tree`, a parse of `text` (or of a part of it, as
@@ -258,7 +267,13 @@ pub(crate) fn highlight_tree(
     text: &Text,
     range: Range<usize>,
 ) -> Vec<Span> {
-    let q = highlight_query(lang);
+    // The PHP-only grammar has different symbol IDs for the same
+    // syntax, so it needs a separately compiled copy of the query.
+    let q = if lang == Lang::Php && *tree.language() == tree_sitter_php::LANGUAGE_PHP_ONLY.into() {
+        crate::queries::php_only_query()
+    } else {
+        highlight_query(lang)
+    };
     if q.ranks.is_some() {
         let range = range.start.min(text.len())..range.end.min(text.len());
         let mut apps = Vec::new();
@@ -267,9 +282,70 @@ pub(crate) fn highlight_tree(
             crate::ranked::collect_jsdoc(tree, text, &range, &mut apps);
         }
         let spans = crate::ranked::spans(apps, &range, false);
+        if matches!(lang, Lang::Elixir | Lang::Heex | Lang::Php) {
+            return overlay(spans, template_spans(lang, tree, text, &range));
+        }
         return crate::sql_strings::highlight(lang, tree, text, spans);
     }
     highlight_with(&q, tree, text, range)
+}
+
+/// Each PHPDoc comment, ~H sigil and HEEx expression has its own
+/// delimiters and scope. Parse only visible ones. An Elixir expression
+/// inside HEEx is the innermost layer, even in a malformed template.
+fn template_spans(lang: Lang, tree: &Tree, text: &Text, range: &Range<usize>) -> Vec<Span> {
+    let (grammar, q) = match lang {
+        Lang::Php => (
+            tree_sitter_phpdoc::LANGUAGE.into(),
+            crate::queries::phpdoc_query(),
+        ),
+        Lang::Elixir => (Lang::Heex.grammar(), highlight_query(Lang::Heex)),
+        Lang::Heex => (Lang::Elixir.grammar(), highlight_query(Lang::Elixir)),
+        _ => return Vec::new(),
+    };
+    let mut parser = tree_sitter::Parser::new();
+    if parser.set_language(&grammar).is_err() {
+        return Vec::new();
+    }
+    let mut stack = query_roots_for(tree, range, true);
+    let mut spans = Vec::new();
+    while let Some(n) = stack.pop() {
+        let r = n.byte_range();
+        if r.end <= range.start || r.start >= range.end || r.is_empty() {
+            continue;
+        }
+        let embed = match (lang, n.kind()) {
+            (Lang::Php, "comment") => r.len() >= 3 && text.starts_with_at(r.start, "/**"),
+            (Lang::Elixir, "quoted_content") => n
+                .parent()
+                .is_some_and(|p| p.kind() == "sigil" && text.starts_with_at(p.start_byte(), "~H")),
+            (
+                Lang::Heex,
+                "expression_value" | "partial_expression_value" | "ending_expression_value",
+            ) => true,
+            _ => false,
+        };
+        if !embed {
+            stack.extend(n.named_children(&mut n.walk()));
+            continue;
+        }
+        if let Some(t) = ranked::parse_node(&mut parser, text, n) {
+            let part = r.start.max(range.start)..r.end.min(range.end);
+            let mut embedded = if q.ranks.is_some() {
+                let mut apps = Vec::new();
+                ranked::collect(&q, &t, text, &part, &mut apps);
+                ranked::spans(apps, &part, false)
+            } else {
+                highlight_with(&q, &t, text, part.clone())
+            };
+            if lang == Lang::Elixir {
+                embedded = overlay(embedded, template_spans(Lang::Heex, &t, text, &part));
+            }
+            spans.extend(embedded);
+        }
+    }
+    spans.sort_by_key(|s| s.range.start);
+    spans
 }
 
 /// [`highlight`] with a given query and tree.

@@ -83,6 +83,17 @@ pub static ROWS: &[Row] = &[
         programs: &[&["bash-language-server", "start"]],
     },
     Row {
+        langs: &[(Php, None)],
+        modes: &["php-mode", "phps-mode", "php-ts-mode"],
+        programs: &[
+            &["phpactor", "language-server"],
+            &[
+                "php",
+                "vendor/felixfbecker/language-server/bin/php-language-server.php",
+            ],
+        ],
+    },
+    Row {
         langs: &[(C, None), (Cpp, None)],
         modes: &[
             "c-mode",
@@ -92,6 +103,13 @@ pub static ROWS: &[Row] = &[
             "objc-mode",
         ],
         programs: &[&["clangd"], &["ccls"]],
+    },
+    Row {
+        langs: &[(Ruby, None)],
+        modes: &["ruby-mode", "ruby-ts-mode"],
+        // noel speaks LSP over stdio. Use Solargraph's stdio transport
+        // in place of eglot's dynamically allocated socket.
+        programs: &[&["solargraph", "stdio"], &["ruby-lsp"]],
     },
     Row {
         langs: &[(Go, None), (GoMod, None), (GoWork, None)],
@@ -114,6 +132,11 @@ pub static ROWS: &[Row] = &[
         langs: &[(Kotlin, None)],
         modes: &["kotlin-mode", "kotlin-ts-mode"],
         programs: &[&["kotlin-language-server"]],
+    },
+    Row {
+        langs: &[(Elixir, None), (Heex, None)],
+        modes: &["elixir-mode", "elixir-ts-mode", "heex-ts-mode"],
+        programs: &[&["language_server.sh"], &["start_lexical.sh"]],
     },
     Row {
         langs: &[(Yaml, None)],
@@ -238,6 +261,16 @@ mod tests {
         assert_eq!(row_for(Go), row_for(GoWork));
         assert_eq!(row_for(TypeScript), row_for(Tsx));
         assert_eq!(row_for(Sql), None);
+        assert_eq!(row_for(Elixir), row_for(Heex));
+        for (lang, name) in [
+            (Ruby, "ruby"),
+            (Php, "php"),
+            (Elixir, "elixir"),
+            (Heex, "heex"),
+        ] {
+            assert!(ROWS[row_for(lang).unwrap()].alternatives());
+            assert_eq!(language_id(lang, &format!("{name}-ts-mode")), name);
+        }
         assert_eq!(language_id(Go, "go-ts-mode"), "go");
         assert_eq!(language_id(GoMod, "go-mod-ts-mode"), "go-mod");
         assert_eq!(language_id(GoWork, "go-work-ts-mode"), "go-work");

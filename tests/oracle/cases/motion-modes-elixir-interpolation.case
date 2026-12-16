@@ -1,0 +1,11 @@
+# Move out to the full interpolation opener
+--- file sample.ex
+defmodule Hello do
+  # message
+  def greet(name) do
+    IO.puts("Hi #{na<point>me}")
+  end
+end
+--- mode elixir-ts-mode
+--- keys
+C-M-u

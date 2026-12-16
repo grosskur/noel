@@ -1,0 +1,9 @@
+# Fill a Ruby comment inside a method
+--- file sample.rb
+def add
+  # <point>one two three four five six seven eight nine ten
+end
+--- mode ruby-ts-mode
+--- set fill-column 24
+--- keys
+M-q

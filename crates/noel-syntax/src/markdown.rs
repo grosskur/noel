@@ -243,7 +243,18 @@ fn highlight_shown(state: &SyntaxState, text: &Text, range: Range<usize>) -> Vec
     let mut code = Vec::new();
     for (lang, node) in code_blocks(tree, text, &range) {
         let mut parser = Parser::new();
-        if parser.set_language(&lang.grammar()).is_err() {
+        let grammar = if lang == crate::Lang::Php
+            && text
+                .chars_from(node.start_byte())
+                .take_while(|(p, _)| *p < node.end_byte())
+                .find(|(_, c)| !c.is_whitespace())
+                .is_some_and(|(_, c)| c != '<')
+        {
+            tree_sitter_php::LANGUAGE_PHP_ONLY.into()
+        } else {
+            lang.grammar()
+        };
+        if parser.set_language(&grammar).is_err() {
             continue;
         }
         if let Some(t) = ranked::parse_node(&mut parser, text, node) {
@@ -700,6 +711,10 @@ pub fn fence_lang(tag: &str) -> Option<crate::Lang> {
         "csharp" | "c#" => CSharp,
         "css" => Css,
         "dockerfile" => Dockerfile,
+        "elixir" | "ex" | "exs" => Elixir,
+        "heex" | "eex" | "leex" => Heex,
+        "php" => Php,
+        "ruby" | "rb" => Ruby,
         "go" | "golang" => Go,
         "gomod" | "go-mod" => GoMod,
         "gowork" | "go-work" => GoWork,
@@ -910,6 +925,10 @@ mod tests {
         assert_eq!(fence_lang("kts"), Some(Lang::Kotlin));
         assert_eq!(fence_lang("Kotlin"), Some(Lang::Kotlin));
         assert_eq!(fence_lang("Swift"), Some(Lang::Swift));
+        assert_eq!(fence_lang("rb"), Some(Lang::Ruby));
+        assert_eq!(fence_lang("PHP"), Some(Lang::Php));
+        assert_eq!(fence_lang("exs"), Some(Lang::Elixir));
+        assert_eq!(fence_lang("HEEx"), Some(Lang::Heex));
         assert_eq!(fence_lang("CMake"), Some(Lang::Cmake));
         assert_eq!(fence_lang("lua"), Some(Lang::Lua));
         assert_eq!(fence_lang("C#"), Some(Lang::CSharp));
@@ -921,6 +940,17 @@ mod tests {
         // Emacs fontifies these with a mode's own rules, or not at all.
         for tag in ["sql", "diff", "makefile", "proto", "text", ""] {
             assert_eq!(fence_lang(tag), None, "{tag}");
+        }
+    }
+
+    #[test]
+    fn php_fences_with_and_without_opening_tags() {
+        for prefix in ["<?php ", "  "] {
+            let (text, spans) = spans(&format!("```php\n{prefix}function speak() {{}}\n```\n"));
+            assert_eq!(
+                face_of(&text, &spans, "speak"),
+                Some("font-lock-function-name-face")
+            );
         }
     }
 

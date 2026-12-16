@@ -87,7 +87,7 @@ fn entry(s: &Structure, set: &Setting, t: &Sparse) -> Vec<Entry> {
 
 /// The entries for `t` and what is under it, keeping the nodes `keep`
 /// says and naming them with `name`.
-fn entry_of(
+pub(super) fn entry_of(
     s: &Structure,
     t: &Sparse,
     keep: &dyn Fn(Node) -> bool,

@@ -1,0 +1,53 @@
+---
+source: crates/noel-syntax/tests/highlight.rs
+expression: "render(\"counter.ex\", Lang::Elixir)"
+---
+legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face B=bracket-face x=comment-delimiter-face D=delimiter-face m=doc-markup-face F=function-call-face M=misc-punctuation-face N=negation-char-face o=operator-face y=property-name-face Y=property-use-face P=punctuation-face V=variable-use-face w=warning-face
+defmodule Demo.Counter do
+kkkkkkkkk tttttttttttt kk
+  @moduledoc "Track the number of events."
+  dddddddddddddddddddddddddddddddddddddddd
+  alias Demo.User
+  kkkkk ttttttttt
+  @limit 10
+  bbbbbb
+
+  # Count only active users.
+  cccccccccccccccccccccccccc
+  def count(users) when is_list(users) do
+  kkk fffff vvvvv  kkkk                kk
+    users
+    |> Enum.filter(& &1.active)
+    oo tttt
+    |> length()
+    oo
+  end
+  kkk
+
+  defp label(n) do
+  kkkk fffff v  kk
+    case n do
+    kkkk   kk
+      0 -> :empty
+           CCCCCC
+      x when x > @limit -> {:many, x}
+        kkkk   o bbbbbb     CCCCC
+      _ -> "count: #{n}"
+      c    ssssssssee es
+    end
+    kkk
+  end
+  kkk
+
+  def render(assigns) do
+  kkk ffffff vvvvvvv  kk
+    ~H"""
+    sssss
+    <p class="total">{@count}</p>
+     f vvvvv sssssss  bbbbbb   f
+    """
+    sss
+  end
+  kkk
+end
+kkk

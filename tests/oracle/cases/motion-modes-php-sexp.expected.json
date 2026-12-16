@@ -1,0 +1,19 @@
+{
+  "buffer": "sample.php",
+  "text": "<?php\n($one, $two);\n",
+  "point": 19,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "sample.php",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "sample.php": "<?php\n($one, $two);\n"
+  },
+  "minibuffer": null
+}

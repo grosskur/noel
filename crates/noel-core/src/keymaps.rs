@@ -844,7 +844,7 @@ pub fn mode_map(ed: &Editor, mode: Mode) -> Option<KeymapId> {
                 Cpp => "c++-ts-mode-map",
                 Python => "python-ts-mode-map",
                 Css => "css-ts-mode-map",
-                Html => "html-ts-mode-map",
+                Html | Heex => "html-ts-mode-map",
                 Mhtml => "mhtml-ts-mode-map",
                 _ => "prog-mode-map",
             }

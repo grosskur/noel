@@ -29,7 +29,7 @@ pub struct SyntaxState {
     lang: Lang,
     parser: Parser,
     tree: Option<Tree>,
-    /// The embedded JavaScript and CSS trees of [`Lang::Mhtml`]: those of
+    /// The embedded JavaScript and CSS trees of [`Lang::Mhtml`] and [`Lang::Php`]: those of
     /// `tree`, and edited along with it, so they are current when it is
     /// and their positions are right when its are.
     mhtml: Option<MhtmlTrees>,
@@ -163,13 +163,13 @@ impl SyntaxState {
         self.tree.as_ref().filter(|_| self.tick == text.tick())
     }
 
-    /// The embedded JavaScript and CSS trees of [`Lang::Mhtml`], which
+    /// The embedded JavaScript and CSS trees of [`Lang::Mhtml`] and [`Lang::Php`], which
     /// are there whenever the tree is, and as current as it is.
     pub fn mhtml_trees(&self) -> Option<&MhtmlTrees> {
         self.mhtml.as_ref()
     }
 
-    /// The embedded JavaScript and CSS trees of [`Lang::Mhtml`], if
+    /// The embedded JavaScript and CSS trees of [`Lang::Mhtml`] and [`Lang::Php`], if
     /// their positions match `text`.
     pub fn mhtml_trees_for(&self, text: &Text) -> Option<&MhtmlTrees> {
         self.mhtml.as_ref().filter(|_| self.tick == text.tick())
@@ -251,9 +251,10 @@ impl SyntaxState {
         // The embedded trees are part of the parse, within the same
         // budget.
         let parsed = match tree {
-            Some(tree) if self.lang == Lang::Mhtml => {
+            Some(tree) if matches!(self.lang, Lang::Mhtml | Lang::Php) => {
                 let old = self.tree.as_ref().zip(self.mhtml.as_ref());
-                mhtml::parse_embedded(&tree, rope, old, &mut progress).map(|m| (tree, Some(m)))
+                mhtml::parse_page(self.lang, &tree, rope, old, &mut progress)
+                    .map(|m| (tree, Some(m)))
             }
             tree => tree.map(|tree| (tree, None)),
         };
@@ -305,9 +306,9 @@ impl SyntaxState {
                     Some(ParseOptions::new().progress_callback(&mut progress)),
                 );
                 let parsed = match tree {
-                    Some(tree) if lang == Lang::Mhtml => {
+                    Some(tree) if matches!(lang, Lang::Mhtml | Lang::Php) => {
                         let old = old.as_ref().zip(old_mhtml.as_ref());
-                        mhtml::parse_embedded(&tree, &rope, old, &mut progress)
+                        mhtml::parse_page(lang, &tree, &rope, old, &mut progress)
                             .map(|m| (tree, Some(m)))
                     }
                     tree => tree.map(|tree| (tree, None)),

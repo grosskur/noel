@@ -1,0 +1,6 @@
+# Comment a line in ruby-ts-mode
+--- file sample.rb
+puts :hello
+--- mode ruby-ts-mode
+--- keys
+C-x C-;

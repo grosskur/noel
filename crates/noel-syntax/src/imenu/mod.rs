@@ -8,6 +8,7 @@ mod diff;
 mod generic;
 mod make;
 mod python;
+mod scripts;
 mod sql;
 mod terraform;
 mod treesit;
@@ -101,6 +102,10 @@ pub fn index(
         Some(Lang::Html) => treesit::index(&s, treesit::HTML),
         Some(Lang::Mhtml) => treesit::mhtml(&s),
         Some(Lang::Kotlin) => treesit::index(&s, treesit::KOTLIN),
+        Some(Lang::Ruby) => scripts::ruby(&s),
+        Some(Lang::Php) => scripts::php(&s),
+        Some(Lang::Elixir) => scripts::elixir(&s),
+        Some(Lang::Heex) => treesit::index(&s, scripts::HEEX),
         Some(Lang::Swift) => treesit::index(&s, treesit::SWIFT),
         _ => return Index::Unavailable,
     };

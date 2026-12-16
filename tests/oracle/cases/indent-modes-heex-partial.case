@@ -1,0 +1,9 @@
+# Reindent a template while its closing tag is being edited
+--- file sample.heex
+<section>
+  <h1>{@title}</h1>
+  <p class="name">Hello</p>
+</Section>
+--- mode heex-ts-mode
+--- keys
+C-x h C-M-\

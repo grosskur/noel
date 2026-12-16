@@ -1,0 +1,6 @@
+# Step over a group in heex-ts-mode
+--- file sample.heex
+<point><p>hello</p>
+--- mode heex-ts-mode
+--- keys
+C-M-f

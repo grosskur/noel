@@ -1,0 +1,19 @@
+{
+  "buffer": "sample.ex",
+  "text": "# IO.puts(\"hello\")\n",
+  "point": 20,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "sample.ex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "sample.ex": "IO.puts(\"hello\")\n"
+  },
+  "minibuffer": null
+}

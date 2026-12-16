@@ -1,0 +1,19 @@
+{
+  "buffer": "page.php",
+  "text": "\t     \n<?php\n?>\n<p><?= $name ?></p>\n",
+  "point": 7,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "page.php",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "page.php": "\n<?php\n?>\n<p><?= $name ?></p>\n"
+  },
+  "minibuffer": null
+}

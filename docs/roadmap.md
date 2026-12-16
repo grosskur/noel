@@ -524,6 +524,12 @@ needed.
       swift-nio's and swift-argument-parser's 729 files, 99.7% of the
       lines unchanged), structural motion with
       generic `< >` pairing, imenu, comments/filling and `sourcekit-lsp`.
+- [x] Ruby, PHP, Elixir and HEEx tree-sitter modes with file detection,
+      highlighting, Markdown fences, indentation, comments, filling,
+      structural motion, imenu and language server selection. PHP
+      includes PHPDoc highlighting and embedded HTML, JavaScript and
+      CSS. HEEx expressions and Elixir's `~H` sigils highlight their
+      embedded languages.
 - [x] Web modes (`css-ts-mode`, `html-ts-mode`, `mhtml-ts-mode`):
       highlighting (including CSS color swatches with `css-fontify-colors`
       and `mhtml-ts-mode-css-fontify-colors`, embedded JS/JSDoc/CSS in

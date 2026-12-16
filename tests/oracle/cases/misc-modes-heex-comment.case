@@ -1,0 +1,6 @@
+# Comment a line in heex-ts-mode
+--- file sample.heex
+<p>hello</p>
+--- mode heex-ts-mode
+--- keys
+C-x C-;

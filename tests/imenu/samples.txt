@@ -81,3 +81,7 @@ tests/imenu/samples/defs.cmake cmake-ts-mode
 tests/imenu/samples/defs.cpp c++-ts-mode
 tests/imenu/samples/defs.lua lua-ts-mode
 tests/imenu/samples/defs.cs csharp-ts-mode
+tests/highlight/samples/tally.rb ruby-ts-mode
+tests/highlight/samples/view.php php-ts-mode
+tests/highlight/samples/counter.ex elixir-ts-mode
+tests/highlight/samples/list.heex heex-ts-mode

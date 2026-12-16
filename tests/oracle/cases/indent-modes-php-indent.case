@@ -1,0 +1,16 @@
+# Indent nested blocks in php-ts-mode
+--- file sample.php
+<?php
+class Tally {
+public function sum(array $xs): int {
+$total = 0;
+foreach ($xs as $x) {
+$total += $x;
+}
+return $total;
+}
+}
+--- mode php-ts-mode
+--- set indent-tabs-mode nil
+--- keys
+C-x h C-M-\

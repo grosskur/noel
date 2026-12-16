@@ -1,0 +1,7 @@
+# Use HTML comment delimiters after PHP closes
+--- file sample.php
+<?php echo 1; ?>
+<point><p>hello</p>
+--- mode php-ts-mode
+--- keys
+C-x C-;

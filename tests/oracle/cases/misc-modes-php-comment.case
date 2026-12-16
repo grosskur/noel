@@ -1,0 +1,7 @@
+# Comment a line in php-ts-mode
+--- file sample.php
+<?php
+<point>echo "hello";
+--- mode php-ts-mode
+--- keys
+C-x C-;

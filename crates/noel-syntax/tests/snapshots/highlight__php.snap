@@ -1,0 +1,62 @@
+---
+source: crates/noel-syntax/tests/highlight.rs
+expression: "render(\"view.php\", Lang::Php)"
+---
+legend: b=builtin-face c=comment-face C=constant-face d=doc-face e=escape-face f=function-name-face k=keyword-face n=number-face p=preprocessor-face r=regexp-face s=string-face t=type-face v=variable-name-face B=bracket-face x=comment-delimiter-face D=delimiter-face m=doc-markup-face F=function-call-face M=misc-punctuation-face N=negation-char-face o=operator-face y=property-name-face Y=property-use-face P=punctuation-face V=variable-use-face w=warning-face
+<?php
+ppppp
+namespace Demo;
+kkkkkkkkk tttt
+
+use DateTime;
+kkk tttttttt
+const LIMIT = 12;
+kkkkk CCCCC   nn
+
+/** Format a greeting.
+dddddddddddddddddddddd
+ * @param string $name Display name
+dddmmmmmmdttttttddvvvvddddddddddddd
+ * @return string
+dddmmmmmmmdtttttt
+ */
+ddd
+function greet(string $name): string {
+kkkkkkkk fffff tttttt  vvvv   tttttt
+    return "Hi $name";
+    kkkkkk ssss vvvvs
+}
+
+final class View {
+kkkkk kkkkk tttt
+    private int $count = 0;
+    kkkkkkk ttt  vvvvv   n
+
+    public function render(array $items): void {
+    kkkkkk kkkkkkkk ffffff ttttt  vvvvv   tttt
+        // Show active entries.
+        ccccccccccccccccccccccc
+        foreach ($items as $item) {
+        kkkkkkk   vvvvv kk  vvvv
+            if ($item->active) {
+            kk   vvvv  vvvvvv
+                echo greet($item->name);
+                kkkk        vvvv  vvvv
+                $this->count++;
+                 kkkk  vvvvv
+            }
+        }
+    }
+}
+?>
+pp
+<section id="card">
+ fffffff vv ssssss
+  <h1><?= greet('Sam') ?></h1>
+   ff ppp       sssss  pp  ff
+  <script>const ready = true;</script>
+   ffffff kkkkk vvvvv o CCCC   ffffff
+  <style>h1 { color: red; }</style>
+   fffff ?? B ?????  vvv  B  fffff
+</section>
+  fffffff
