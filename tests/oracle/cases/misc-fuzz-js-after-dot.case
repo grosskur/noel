@@ -1,0 +1,14 @@
+# Breaking after the dot before a property name
+--- file a.js
+// js comment
+function add(a, b) {
+    if (a > 0) {
+        re<point>turn a + b;
+    }
+    return b;
+}
+
+const o = { k: [1, 2], f: () => 3 };
+--- mode js-ts-mode
+--- keys
+. RET

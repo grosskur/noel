@@ -1,0 +1,18 @@
+# Reindenting a name after a call without a semicolon
+--- file a.cc
+// cpp comment
+namespace n {
+  class A
+    {
+    public:
+      int add (int a, int b)
+      {
+        i<point>f (a > 0)
+          return a + b;
+        return b;
+      }
+    };
+}  // namespace n
+--- mode c++-ts-mode
+--- keys
+RET C-M-t M-q

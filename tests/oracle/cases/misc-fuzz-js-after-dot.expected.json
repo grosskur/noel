@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "// js comment\nfunction add(a, b) {\n    if (a > 0) {\n        re.\nturn a + b;\n    }\n    return b;\n}\n\nconst o = { k: [1, 2], f: () => 3 };\n",
+  "point": 65,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "// js comment\nfunction add(a, b) {\n    if (a > 0) {\n        return a + b;\n    }\n    return b;\n}\n\nconst o = { k: [1, 2], f: () => 3 };\n"
+  },
+  "minibuffer": null
+}

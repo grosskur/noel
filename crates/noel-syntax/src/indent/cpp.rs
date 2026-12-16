@@ -152,10 +152,18 @@ static TABLE: Table = Table {
 };
 
 pub(crate) fn indent(cx: &Cx) -> Indentation {
-    if let Some(col) = generic::recover(cx, TABLE.align_in_parens) {
+    let mut site = Site::new(cx, TABLE.transparent);
+    // A name after a call without its semicolon can still be grouped
+    // with the call. The baseline rule indents it as a continuation.
+    let continuation = site.parent.is_error()
+        && site.node.is_some_and(|n| {
+            n.kind() == "identifier"
+                && n.prev_named_sibling()
+                    .is_some_and(|p| p.kind() == "call_expression")
+        });
+    if !continuation && let Some(col) = generic::recover(cx, TABLE.align_in_parens) {
         return Indentation::Column(col);
     }
-    let mut site = Site::new(cx, TABLE.transparent);
     // A blank line at the end of a block the parser closed with a brace
     // of its own is in that block.
     if site.node.is_none()

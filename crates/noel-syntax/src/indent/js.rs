@@ -184,6 +184,8 @@ fn stays(site: &Site, cx: &Cx) -> bool {
         }
         // An interface's or an enum's `{`.
         ("interface_body" | "enum_body", _) => true,
+        // js-ts-mode has no rule for a break after the dot.
+        ("property_identifier" | "private_property_identifier", "member_expression") => javascript,
         // A call's arguments, a tagged template's string, which is in
         // their place, and a subscript's `[`.
         ("arguments", "call_expression" | "new_expression") => true,
@@ -217,6 +219,23 @@ pub(crate) fn indent(cx: &Cx) -> Indentation {
     if site.parent.kind() == "ERROR" && site.parent.parent().is_some_and(|g| g.kind() == "program")
     {
         return Indentation::Keep;
+    }
+    // A stray dot after a statement block cannot start a method
+    // chain. Indent the blank line by the surrounding block.
+    if cx.lang == Lang::JavaScript
+        && cx.blank
+        && let Some(dot) = super::generic::last_token_before(cx, cx.root, cx.start)
+        && dot.kind() == "."
+        && let Some(close) = dot
+            .parent()
+            .filter(|p| p.is_error())
+            .and_then(|p| p.prev_sibling())
+        && close.kind() == "}"
+        && close
+            .parent()
+            .is_some_and(|p| p.kind() == "statement_block")
+    {
+        return Indentation::Column(cx.bol_column(close.start_byte()));
     }
     if stays(&site, cx) {
         return Indentation::Keep;
