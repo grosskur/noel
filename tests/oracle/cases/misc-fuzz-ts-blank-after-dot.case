@@ -1,0 +1,10 @@
+# A blank line after a lone dot uses the containing block for indentation.
+--- file a.ts
+// ts comment
+function greet(name: string): string {
+  const msg = "hello " + name;
+  <point>return msg;
+}
+--- mode typescript-ts-mode
+--- keys
+M-i C-k . C-j RET

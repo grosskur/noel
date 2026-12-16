@@ -1,0 +1,10 @@
+# A top-level comment stays at the margin after an isolated dot.
+--- file a.ts
+// ts comment
+function greet(name: string): string {
+  const <point>msg = "hello " + name;
+  return msg;
+}
+--- mode typescript-ts-mode
+--- keys
+C-x h M-a . RET

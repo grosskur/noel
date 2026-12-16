@@ -243,6 +243,31 @@ pub(crate) fn indent(cx: &Cx) -> Indentation {
     {
         return Indentation::Column(cx.bol_column(close.start_byte()));
     }
+    // A stray dot on a line by itself cannot continue a chain.
+    // Use the surrounding block for a blank line or new statement.
+    if site.parent.has_error()
+        && (cx.blank
+            || site.node.is_some_and(|n| {
+                matches!(
+                    n.kind(),
+                    "lexical_declaration" | "variable_declaration" | "comment"
+                )
+            }))
+        && let Some(dot) = super::generic::last_token_before(cx, cx.root, cx.start)
+        && dot.kind() == "."
+        && cx.standalone(dot)
+        && dot.parent().is_some_and(|p| p.is_error())
+    {
+        match site.parent.kind() {
+            "statement_block" => {
+                return Indentation::Column(
+                    cx.bol_column(site.parent.start_byte()) + cx.opts.offset,
+                );
+            }
+            "program" => return Indentation::Column(0),
+            _ => {}
+        }
+    }
     if stays(&site, cx) {
         return Indentation::Keep;
     }

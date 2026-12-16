@@ -1,0 +1,10 @@
+# An isolated dot inside a function does not indent the declaration after it.
+--- file a.ts
+// ts comment
+function greet(name: string): string {
+  const <point>msg = "hello " + name;
+  return msg;
+}
+--- mode typescript-ts-mode
+--- keys
+M-a . RET
