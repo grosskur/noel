@@ -163,6 +163,8 @@ pub struct Editor {
     /// Buffers in `buffer-list` order, most recently selected first.
     pub buffer_list: Vec<BufferId>,
     pub windows: SlotMap<WindowId, Window>,
+    /// Emacs numbers internal windows as well as visible ones.
+    pub(crate) last_window_number: usize,
     pub tree: WindowTree,
     pub selected: WindowId,
     /// The minibuffer window at the bottom of the frame.
@@ -380,14 +382,15 @@ impl Editor {
         let messages = buffers.insert(msgs);
 
         let mut windows: SlotMap<WindowId, Window> = SlotMap::with_key();
-        let main = windows.insert(new_window(&mut buffers[scratch], scratch));
-        let mini_window = windows.insert(new_window(&mut buffers[minibuffer], minibuffer));
+        let main = windows.insert(new_window(&mut buffers[scratch], scratch, 1));
+        let mini_window = windows.insert(new_window(&mut buffers[minibuffer], minibuffer, 2));
         let tree = WindowTree::new(main, cols, rows.saturating_sub(1).max(1));
 
         let mut ed = Editor {
             buffers,
             buffer_list: vec![scratch, messages],
             windows,
+            last_window_number: 2,
             tree,
             selected: main,
             mini_window,
@@ -765,7 +768,8 @@ impl Editor {
 
     /// Creates a window object showing `b` (not yet in the tree).
     pub fn make_window(&mut self, b: BufferId) -> WindowId {
-        let w = new_window(&mut self.buffers[b], b);
+        self.last_window_number += 1;
+        let w = new_window(&mut self.buffers[b], b, self.last_window_number);
         self.windows.insert(w)
     }
 
@@ -1241,11 +1245,12 @@ fn num_processors() -> usize {
     std::thread::available_parallelism().map_or(1, |n| n.get())
 }
 
-fn new_window(buf: &mut Buffer, b: BufferId) -> Window {
+fn new_window(buf: &mut Buffer, b: BufferId, number: usize) -> Window {
     let pt = buf.point();
     let start = buf.text.add_marker(0, Insertion::StayBefore);
     let point = buf.text.add_marker(pt, Insertion::StayBefore);
     Window {
+        number,
         buffer: b,
         point,
         start,

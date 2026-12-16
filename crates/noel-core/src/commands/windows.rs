@@ -110,7 +110,10 @@ fn window_error(e: WindowError, ed: &Editor, w: WindowId) -> CmdError {
     let name = ed.buf(ed.win(w).buffer).name.clone();
     CmdError::user(match e {
         WindowError::TooSmallToSplit => {
-            format!("Window #<window on {name}> too small for splitting")
+            format!(
+                "Window #<window {} on {name}> too small for splitting",
+                ed.win(w).number
+            )
         }
         WindowError::OnlyWindow => {
             "Attempt to delete minibuffer or sole ordinary window".to_string()
@@ -132,9 +135,18 @@ pub fn split(
     let start = ed.window_start(w);
     let new = ed.make_window(b);
     let min = ed.min_size();
-    if let Err(e) = ed.tree.split(w, dir, new, new_size, min) {
-        ed.free_window(new);
-        return Err(window_error(e, ed, w));
+    match ed.tree.split(w, dir, new, new_size, min) {
+        Err(e) => {
+            ed.free_window(new);
+            ed.last_window_number -= 1;
+            return Err(window_error(e, ed, w));
+        }
+        Ok(true) => {
+            // The new parent gets its number before its second child.
+            ed.last_window_number += 1;
+            ed.win_mut(new).number = ed.last_window_number;
+        }
+        Ok(false) => {}
     }
     ed.set_window_start(new, start);
     ed.set_window_point(new, pt);
@@ -630,6 +642,15 @@ pub fn display_buffer(ed: &mut Editor, b: BufferId) -> (WindowId, bool) {
 pub fn display_buffer_at_bottom(ed: &mut Editor, b: BufferId, lines: usize) -> (WindowId, bool) {
     if let Some(w) = ed.windows_showing(b).into_iter().next() {
         return (w, false);
+    }
+    if !matches!(
+        ed.tree.root,
+        Node::Split {
+            dir: Dir::Vertical,
+            ..
+        }
+    ) {
+        ed.last_window_number += 1;
     }
     let new = ed.make_window(b);
     let min = ed.min_size();

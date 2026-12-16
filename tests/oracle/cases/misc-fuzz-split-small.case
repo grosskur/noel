@@ -1,0 +1,13 @@
+# Splitting the first window once it has reached its minimum size.
+--- file t.txt
+a b c d e f g h i j k l m n o <point>p q r s t u v w x y z a b c d e f
+short
+
+
+last
+--- file b.txt
+alpha beta gamma
+delta epsilon
+zeta eta
+--- keys
+C-x 2 C-x 2 C-x 2

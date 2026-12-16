@@ -66,6 +66,7 @@ pub enum QuitRestore {
 }
 
 pub struct Window {
+    pub number: usize,
     pub buffer: BufferId,
     /// Window point, a marker in the buffer's text. For the selected
     /// window, the buffer's own point is authoritative instead.
@@ -467,6 +468,7 @@ impl WindowTree {
 
     /// Splits `w`, putting `new` below or to the right of it. `new_size` is
     /// the new window's size, or `None` for half (rounded down).
+    /// Returns whether the split created a new internal window.
     pub fn split(
         &mut self,
         w: WindowId,
@@ -474,7 +476,7 @@ impl WindowTree {
         new: WindowId,
         new_size: Option<u16>,
         min: MinSize,
-    ) -> Result<(), WindowError> {
+    ) -> Result<bool, WindowError> {
         self.mini_saved = None;
         let path = self.path_to(w).ok_or(WindowError::TooSmallToSplit)?;
         let old = self.size_at(&path, dir);
@@ -494,14 +496,14 @@ impl WindowTree {
         {
             children[last].1 = old - new_size;
             children.insert(last + 1, (Node::Leaf(new), new_size));
-            return Ok(());
+            return Ok(false);
         }
         let node = self.node_at_mut(&path);
         *node = Node::Split {
             dir,
             children: vec![(Node::Leaf(w), old - new_size), (Node::Leaf(new), new_size)],
         };
-        Ok(())
+        Ok(true)
     }
 
     /// Deletes `w`, giving its space to the sibling before it, or else the
