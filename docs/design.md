@@ -3714,7 +3714,8 @@ having no obsolete commands, doesn't have them.)
   group per buffer. Files that aren't visited are visited first. Every
   buffer changed is left modified, not saved, as in Emacs.
 - **File operations** (create, rename, delete) are done as refactor.el
-  does them, renaming or killing the buffers that visit the files.
+  does them, renaming or killing the buffers that visit the files. A
+  delete that would discard a modified buffer fails before deletion.
 
 **Code actions.**
 

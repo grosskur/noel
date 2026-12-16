@@ -318,6 +318,28 @@ fn ops_of(edit: &WorkspaceEdit) -> Result<Vec<Op>, CmdError> {
         .collect()
 }
 
+/// A deletion can cover a whole directory. A symlink, on the other
+/// hand, is removed by name and leaves its target alone.
+fn delete_targets(ed: &Editor, path: &Path, recursive: bool) -> Result<Vec<BufferId>, CmdError> {
+    let real = (!path.is_symlink()).then(|| crate::files::truename(path));
+    let mut visiting = Vec::new();
+    for &b in &ed.buffer_list {
+        let Some(f) = &ed.buf(b).file else { continue };
+        let matches =
+            |file: &Path, target: &Path| file == target || (recursive && file.starts_with(target));
+        if matches(&f.path, path) || real.as_ref().is_some_and(|p| matches(&f.truename, p)) {
+            if ed.buf(b).is_modified() {
+                return Err(CmdError::user(format!(
+                    "Buffer {} has unsaved changes",
+                    ed.buf(b).name
+                )));
+            }
+            visiting.push(b);
+        }
+    }
+    Ok(visiting)
+}
+
 /// Carries an operation out (`refactor--apply-operation`).
 fn apply_op(ed: &mut Editor, op: &Op, sid: Option<super::ServerId>) -> CmdResult {
     match op {
@@ -402,7 +424,7 @@ fn apply_op(ed: &mut Editor, op: &Op, sid: Option<super::ServerId>) -> CmdResult
             recursive,
             skip_missing,
         } => {
-            if !path.exists() {
+            if !path.exists() && !path.is_symlink() {
                 return if *skip_missing {
                     Ok(())
                 } else {
@@ -412,10 +434,8 @@ fn apply_op(ed: &mut Editor, op: &Op, sid: Option<super::ServerId>) -> CmdResult
                     )))
                 };
             }
-            if let Some(b) = crate::files::find_file_buffer(ed, path) {
-                crate::commands::buffers::kill_buffer_internal(ed, b);
-            }
-            let r = if path.is_dir() {
+            let visiting = delete_targets(ed, path, *recursive)?;
+            let r = if path.is_dir() && !path.is_symlink() {
                 if *recursive {
                     std::fs::remove_dir_all(path)
                 } else {
@@ -424,7 +444,11 @@ fn apply_op(ed: &mut Editor, op: &Op, sid: Option<super::ServerId>) -> CmdResult
             } else {
                 std::fs::remove_file(path)
             };
-            r.map_err(|e| CmdError::user(e.to_string()))
+            r.map_err(|e| CmdError::user(e.to_string()))?;
+            for b in visiting {
+                crate::commands::buffers::kill_buffer_internal(ed, b);
+            }
+            Ok(())
         }
     }
 }
@@ -467,6 +491,17 @@ pub(super) fn apply_server_edit(
             .join("\n");
         if !ed.y_or_n_p(&format!("These changes will be made:\n{list}\nProceed?"))? {
             return Ok(Some("decision to decline"));
+        }
+    }
+    // Refuse a destructive changeset before applying earlier operations.
+    // Check again at deletion time in case an edit or rename intervened.
+    for op in &ops {
+        if let Op::Delete {
+            path, recursive, ..
+        } = op
+            && path.exists()
+        {
+            delete_targets(ed, path, *recursive)?;
         }
     }
     for op in &ops {
@@ -895,6 +930,3 @@ pub fn format_before_save(ed: &mut Editor, b: BufferId) -> CmdResult {
         Ok(()) => Ok(()),
     }
 }
-
-#[allow(dead_code)]
-fn unused(_: &Path) {}

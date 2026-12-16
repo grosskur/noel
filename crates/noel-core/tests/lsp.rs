@@ -524,6 +524,38 @@ fn declining_a_code_action_also_declines_its_command() {
 }
 
 #[test]
+fn deleting_a_file_through_a_refactoring_protects_unsaved_edits() {
+    // The oracle can't inspect another buffer's unsaved edits or recovery copy.
+    let script = json!({
+        "capabilities": {"codeActionProvider": true},
+        "responses": {"textDocument/codeAction": [{
+            "title": "Delete file",
+            "edit": {"documentChanges": [
+                {"textDocument": {"uri": "${uri}", "version": null},
+                 "edits": [{"range": range(0, 0, 0, 0), "newText": "// changed\n"}]},
+                {"kind": "delete", "uri": "${file:other.go}"}
+            ]}
+        }]},
+    });
+    let mut h = harness(script, "main.go", GO).file("other.go", "package main\n");
+    connect(&mut h);
+    h.type_keys("C-x C-f other.go RET x C-x b main.go RET M-x refactor RET y");
+    assert_eq!(h.text(), GO);
+    assert_eq!(
+        h.message().as_deref(),
+        Some("Buffer other.go has unsaved changes")
+    );
+    assert!(h.dir.path().join("other.go").exists());
+    let other = h.ed.buf(h.ed.find_buffer("other.go").unwrap());
+    assert_eq!(other.contents(), "xpackage main\n");
+    assert!(other.is_modified());
+    h.type_keys("C-x b other.go RET C-x C-s C-x b main.go RET M-x refactor RET y");
+    assert!(!h.dir.path().join("other.go").exists());
+    assert!(h.ed.find_buffer("other.go").is_none());
+    assert_eq!(h.text(), format!("// changed\n{GO}"));
+}
+
+#[test]
 fn runs_code_actions() {
     let fix = json!({"title": "Add import", "kind": "quickfix", "isPreferred": true,
                      "edit": {"changes": {"${uri}": [{"range": range(1, 0, 1, 0), "newText": "import \"x\"\n"}]}}});
