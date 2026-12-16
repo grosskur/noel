@@ -207,6 +207,7 @@ fn stays(site: &Site, cx: &Cx) -> bool {
         ("variable_declarator", "lexical_declaration" | "variable_declaration") => {
             javascript && node.prev_sibling().is_some_and(|p| p.kind() != ",")
         }
+        ("function_expression", "sequence_expression") if site.parent.has_error() => true,
         _ => false,
     }
 }
@@ -216,6 +217,11 @@ pub(crate) fn indent(cx: &Cx) -> Indentation {
         return i;
     }
     let site = Site::new(cx, TABLE.transparent);
+    // A malformed statement at top level keeps its indentation, with
+    // point advanced over the leading whitespace on RET.
+    if site.parent.kind() == "program" && site.node.is_some_and(|n| n.is_error()) {
+        return Indentation::Column(cx.current());
+    }
     if site.parent.kind() == "ERROR" && site.parent.parent().is_some_and(|g| g.kind() == "program")
     {
         return Indentation::Keep;

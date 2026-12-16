@@ -388,6 +388,29 @@ impl<'a> Structure<'a> {
                     };
                 }
             }
+            // A forward scan inside a line comment still recognizes
+            // another comment opener, as after continuing a comment
+            // before the slashes already on the line.
+            if step > 0
+                && matches!(
+                    self.lang,
+                    Some(Lang::JavaScript | Lang::TypeScript | Lang::Tsx)
+                )
+                && let RegionKind::Inside {
+                    node,
+                    comment: true,
+                } = region.kind
+                && self.line_comment(node)
+                && let Some((q, '/')) = self
+                    .text
+                    .chars_from(p)
+                    .find(|&(_, c)| !matches!(c, ' ' | '\t'))
+                && q + 1 < node.end_byte()
+                && self.text.byte_at(q + 1) == Some(b'/')
+            {
+                p = self.text.next_char_pos(node.end_byte());
+                region = self.region_at(p);
+            }
             if sexp
                 && let RegionKind::Inside {
                     node,

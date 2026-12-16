@@ -1,0 +1,10 @@
+# Indent a TypeScript function after transposing its return type.
+--- file a.ts
+// ts comment
+function greet(name: string): string {
+  const<point> msg = "hello " + name;
+  return msg;
+}
+--- mode typescript-ts-mode
+--- keys
+M-{ , C-M-n C-M-t C-M-p TAB

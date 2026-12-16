@@ -1,0 +1,14 @@
+# Newline after killing a function keyword and the comment before it.
+--- file a.js
+// js comment
+f<point>unction add(a, b) {
+    if (a > 0) {
+        return a + b;
+    }
+    return b;
+}
+
+const o = { k: [1, 2], f: () => 3 };
+--- mode js-ts-mode
+--- keys
+M-< C-M-k RET

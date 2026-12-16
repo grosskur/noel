@@ -1,0 +1,14 @@
+# Move by a sexp from inside a continued JavaScript comment.
+--- file a.js
+// js comment
+function add(a, b) {
+    if (a > 0) {
+        re<point>turn a + b;
+    }
+    return b;
+}
+
+const o = { k: [1, 2], f: () => 3 };
+--- mode js-ts-mode
+--- keys
+C-x h M-j C-M-f
