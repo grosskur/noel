@@ -1,0 +1,19 @@
+{
+  "buffer": "a.css",
+  "text": "/* css c\n\nomment */\n@media (min-width: 600px) {\n    .card {\n        color: red;\n        margin: 10px auto;\n    }\n}\n",
+  "point": 49,
+  "mark": 114,
+  "mark_active": true,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "a.css",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.css": "/* css comment */\n@media (min-width: 600px) {\n    .card {\n        color: red;\n        margin: 10px auto;\n    }\n}\n"
+  },
+  "minibuffer": null
+}

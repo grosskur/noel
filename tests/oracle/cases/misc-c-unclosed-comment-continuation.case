@@ -1,0 +1,12 @@
+# M-; reindents the second continuation star of an unterminated block comment
+--- file a.c
+/* block comment */
+int add(int a, int b) {
+    if (a ><point> 0) {
+        return a + b;
+    }
+    return b;
+}
+--- mode c-ts-mode
+--- keys
+M-j M-; C-k M-j M-j M-;

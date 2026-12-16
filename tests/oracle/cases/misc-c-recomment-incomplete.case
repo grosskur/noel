@@ -1,0 +1,12 @@
+# C-x C-; wraps an unterminated block comment and quotes the old delimiters
+--- file a.c
+<point>/* block comment */
+int add(int a, int b) {
+    if (a > 0) {
+        return a + b;
+    }
+    return b;
+}
+--- mode c-ts-mode
+--- keys
+x C-M-t C-x C-; M-DEL C-x C-;

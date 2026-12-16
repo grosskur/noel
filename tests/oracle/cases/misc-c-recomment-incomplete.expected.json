@@ -1,0 +1,21 @@
+{
+  "buffer": "a.c",
+  "text": "/* /\\* /\\\\* block comment *\\\\/int add(int a, int b) { */\n    if (a > 0) {\n        return a + b;\n    }\n    return b;\n}\n",
+  "point": 62,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "x */\n"
+  ],
+  "message": null,
+  "buffers": [
+    "a.c",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.c": "/* block comment */\nint add(int a, int b) {\n    if (a > 0) {\n        return a + b;\n    }\n    return b;\n}\n"
+  },
+  "minibuffer": null
+}

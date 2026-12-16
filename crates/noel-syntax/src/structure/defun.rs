@@ -283,13 +283,23 @@ impl Structure<'_> {
     /// The start of the comment lines right above the line `line`, or
     /// `line` (Emacs's `beginning-of-defun-comments`).
     pub(super) fn comment_head(&self, line: usize) -> usize {
-        let mut head = line;
+        // A blank line inside a leading block comment doesn't
+        // split it. Never pull in a line of code that ends with
+        // a comment, or treat a Lua long bracket as a block starter.
+        let start = |bol| {
+            self.comment_at(bol)
+                .filter(|n| n.start_byte() < bol && !self.line_comment(*n))
+                .map(|n| self.text.bol(n.start_byte()))
+                .filter(|&line| self.comment_line(line))
+                .unwrap_or(bol)
+        };
+        let mut head = start(line);
         while head > 0 {
             let prev = self.text.bol(head - 1);
             if self.blank_line(prev) || !self.comment_line(prev) {
                 break;
             }
-            head = prev;
+            head = start(prev);
         }
         head
     }

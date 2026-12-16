@@ -1,0 +1,12 @@
+# A blank line within a leading comment does not split it when marking the next CSS rule
+--- file a.css
+/* css c<point>omment */
+@media (min-width: 600px) {
+    .card {
+        color: red;
+        margin: 10px auto;
+    }
+}
+--- mode css-ts-mode
+--- keys
+C-j C-j C-M-h

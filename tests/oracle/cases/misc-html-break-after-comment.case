@@ -1,0 +1,7 @@
+# M-j just after a closed comment breaks the line outside it
+--- file a.html
+<!-- note -->
+<p><point>Hello</p>
+--- mode html-ts-mode
+--- keys
+M-^ M-j

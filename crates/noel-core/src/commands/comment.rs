@@ -402,6 +402,26 @@ fn comment_choose_indent(ed: &Editor, syn: &Syntax, indent: usize) -> usize {
     min.max(max.min(indent))
 }
 
+/// An unfinished C comment can be an error node. Follow its
+/// continuation stars back to the line that opened the comment.
+fn unfinished_c_comment(ed: &Editor, syn: &Syntax, mut bol: usize) -> bool {
+    if !matches!(
+        ed.cur().mode.lang(),
+        Some(noel_syntax::Lang::C | noel_syntax::Lang::Cpp)
+    ) {
+        return false;
+    }
+    let t = &ed.cur().text;
+    while bol > 0 && t.byte_at(super::motion::skip_whitespace(t, bol, t.eol(bol))) == Some(b'*') {
+        let prev = t.bol(bol - 1);
+        if let Some((start, _)) = comment_search_forward(ed.cur(), syn, prev, bol - 1) {
+            return t.starts_with_at(start, "/*") && comment_end_pos(t, start) > bol;
+        }
+        bol = prev;
+    }
+    false
+}
+
 /// `comment-indent`: aligns this line's comment, or starts one at
 /// `comment-column`, leaving point at the comment's text.
 fn comment_indent(ed: &mut Editor) -> CmdResult {
@@ -416,10 +436,11 @@ fn comment_indent(ed: &mut Editor) -> CmdResult {
     let lua = ed.cur().mode.lang() == Some(noel_syntax::Lang::Lua);
     if found.is_none()
         && !lua
-        && matches!(
-            ed.structure().literal_at(bol),
-            Some((noel_syntax::Context::Comment, _))
-        )
+        && (unfinished_c_comment(ed, &syn, bol)
+            || matches!(
+                ed.structure().literal_at(bol),
+                Some((noel_syntax::Context::Comment, _))
+            ))
     {
         indent_according_to_mode(ed)?;
         let e = ed.cur().text.eol(ed.point());
@@ -987,7 +1008,15 @@ fn comment_only(ed: &mut Editor, beg: usize, end: usize) -> Result<bool, CmdErro
             return Ok(true);
         }
         match comment_search_forward(ed.cur(), &syn, pos, t.len().min(pos + 8)) {
-            Some((cs, _)) if cs == pos => pos = comment_end_pos(t, cs),
+            Some((cs, _)) if cs == pos => {
+                pos = comment_end_pos(t, cs);
+                // An unterminated block is not a complete comment
+                // that can be unwrapped by comment-line.
+                if t.starts_with_at(cs, "/*") && (pos < cs + 4 || !t.starts_with_at(pos - 2, "*/"))
+                {
+                    return Ok(false);
+                }
+            }
             _ => return Ok(false),
         }
     }
@@ -1206,6 +1235,15 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             end -= 1;
         }
         let (start, _) = comment_search_forward(ed.cur(), syn, bol, pt)?;
+        // After a closed block comment the break is back in code.
+        if t.starts_with_at(start, "<!--")
+            && let close = comment_end_pos(t, start)
+            && close <= pt
+            && close >= start + 7
+            && t.starts_with_at(close - 3, "-->")
+        {
+            return None;
+        }
         let after = comment_search_forward(ed.cur(), syn, bol, end).map_or(end, |(_, a)| a);
         let alone = t.slice_string(bol..start).trim().is_empty();
         let starter = t.slice_string(start..after.max(start));
