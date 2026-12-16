@@ -1,0 +1,15 @@
+# Undo stops at an already filled paragraph and moves to its first break.
+--- file t.txt
+The quick brown fox jumps over the lazy dog.  It was (very) quick; the
+dog was not.  Is that so?  Yes.<point>
+
+Second paragraph here, with a list: one, two, three.
+And some "quoted
+text" too.
+
+    indented line
+	Tabbed line
+
+last paragraph, no newline<eof>
+--- keys
+M-q C-/

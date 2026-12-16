@@ -301,6 +301,20 @@ pub(super) fn refill(ed: &mut Editor, p: Paragraph) -> CmdResult {
     new.push_str(&p.suffix);
     let old = t.slice_string(p.range.clone());
     if old == new {
+        // Even when filling puts every break back where it was, undo
+        // stops at this fill instead of undoing the preceding command.
+        // Without a prefix, undo leaves point at the first break.
+        if ed.cur().mode == crate::buffer::Mode::Text
+            && let Some(first) = old.find('\n')
+        {
+            let undo = if p.rest_prefix.is_empty() {
+                p.range.start + first
+            } else {
+                pt
+            };
+            let redo = p.range.start + old.rfind('\n').unwrap() + 1;
+            ed.cur_mut().text.record_unchanged(undo, redo);
+        }
         return Ok(());
     }
     // How many non-blank characters of the words come before point, and
@@ -380,7 +394,15 @@ pub(super) fn refill(ed: &mut Editor, p: Paragraph) -> CmdResult {
                         ed.delete_region(end..e)?;
                     }
                 }
-                ed.replace(s..end, &new_gap[gp..])?;
+                // Break before removing the separating blanks. Redo
+                // then leaves point just after the newline, before the
+                // new line's prefix.
+                if let Some(prefix) = new_gap[gp..].strip_prefix('\n') {
+                    ed.insert_at(s, "\n")?;
+                    ed.replace(s + 1..end + 1, prefix)?;
+                } else {
+                    ed.replace(s..end, &new_gap[gp..])?;
+                }
                 shift += new_gap.len() as isize - old_gap.len() as isize;
             }
             prev_old = ow.end;
@@ -1273,6 +1295,21 @@ fn string(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // The oracle records point but can't see noel's change log.
+    #[test]
+    fn refilling_unchanged_text_has_an_undo_step_without_edits() {
+        let mut h = crate::testing::Harness::new()
+            .set("fill-column", "7")
+            .file("a.txt", "abc def\nghi jkl\nxyz\n");
+        let tick = h.ed.cur().text.tick();
+        h.type_keys("M-q C-/");
+        assert_eq!(h.point(), 7);
+        h.type_keys("C-?");
+        assert_eq!(h.point(), 16);
+        assert_eq!(h.ed.cur().text.tick(), tick);
+        assert!(!h.ed.cur().is_modified());
+    }
 
     /// A string that the parser makes of broken code may have no closing
     /// quote and end with its last line's newline. Filling one looked

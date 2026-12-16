@@ -289,6 +289,7 @@ enum UndoEntry {
     Insert { start: usize, end: usize },   // undone by deleting start..end
     Delete { at: usize, text: String },    // undone by inserting text at `at`
     PointBefore(usize),                    // point before the change group
+    Unchanged { point: usize, inverse: usize }, // undo and redo positions for an unchanged fill
     FirstChange { saved_tick: u64 },       // undoing this clears the modified flag
 }
 ```

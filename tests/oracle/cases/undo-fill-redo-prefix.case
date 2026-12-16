@@ -1,0 +1,13 @@
+# Redoing a fill leaves point before the last continuation prefix.
+--- file t.txt
+foo(bar, baz[1], {a: b})
+  (nested (parens (go here)) and more)
+x = "a string (wit<point>h parens)" + 'c'
+
+
+
+word-with-dashes and under_scores
+CamelCase and ALLCAPS
+end.
+--- keys
+M-q C-/ C-?

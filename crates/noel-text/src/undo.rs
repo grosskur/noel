@@ -30,6 +30,9 @@ pub enum UndoEntry {
     },
     /// Point before the group's first change.
     PointBefore(usize),
+    /// A change that put the same text back. Only where undo and redo
+    /// leave point is observable.
+    Unchanged { point: usize, inverse: usize },
     /// The text was unmodified before this change. Undoing it clears the
     /// modified flag if no save happened since.
     FirstChange { save_generation: u64 },
@@ -405,6 +408,15 @@ impl Text {
         self.undo.point_before_command = point;
     }
 
+    /// Give an edit with no net change an undo step without modifying
+    /// the rope, moving markers, or reporting spurious changes to LSP.
+    pub fn record_unchanged(&mut self, point: usize, inverse: usize) {
+        assert!(self.is_valid_pos(point) && self.is_valid_pos(inverse));
+        if self.undo.enabled {
+            self.undo.push(UndoEntry::Unchanged { point, inverse });
+        }
+    }
+
     /// Trims the oldest groups past `undo-limit` and `undo-strong-limit`,
     /// always keeping the newest group (Emacs's `truncate_undo_list`).
     pub fn truncate_undo(&mut self, limit: usize, strong_limit: usize) {
@@ -549,6 +561,13 @@ impl Text {
                         out.push(UndoEntry::PointBefore(mp));
                     }
                 }
+                UndoEntry::Unchanged { point, inverse } => {
+                    let point = map_point(*point, &skipped);
+                    let inverse = map_point(*inverse, &skipped);
+                    if (lo..=hi).contains(&point) && (lo..=hi).contains(&inverse) {
+                        out.push(UndoEntry::Unchanged { point, inverse });
+                    }
+                }
                 UndoEntry::FirstChange { save_generation } => {
                     if !skipped_any_change {
                         out.push(UndoEntry::FirstChange {
@@ -578,6 +597,12 @@ impl Text {
                 let p = p.min(self.len());
                 if self.is_valid_pos(p) {
                     self.set_point(p);
+                }
+            }
+            UndoEntry::Unchanged { point, inverse } => {
+                if self.is_valid_pos(point) && self.is_valid_pos(inverse) {
+                    self.record_unchanged(inverse, point);
+                    self.set_point(point);
                 }
             }
             UndoEntry::FirstChange { save_generation } => {
