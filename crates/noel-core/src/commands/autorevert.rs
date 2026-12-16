@@ -60,17 +60,8 @@ pub fn auto_revert_buffer(ed: &mut Editor, b: BufferId) -> bool {
     let Some(buf) = ed.buffers.get(b) else {
         return false;
     };
-    let Some(path) = buf.file.as_ref().map(|f| f.path.clone()) else {
+    if buf.is_modified() || !crate::files::changed_on_disk(ed, b) {
         return false;
-    };
-    if buf.is_modified()
-        || !crate::files::changed_on_disk(ed, b)
-        || std::fs::File::open(&path).is_err()
-    {
-        return false;
-    }
-    if ed.get::<s::AutoRevertVerbose>() {
-        ed.message(format!("Reverting buffer ‘{}’", ed.buf(b).name));
     }
     let len = ed.buf(b).len();
     let eob = ed.buf(b).point() == len;
@@ -79,11 +70,9 @@ pub fn auto_revert_buffer(ed: &mut Editor, b: BufferId) -> bool {
         .into_iter()
         .filter(|&w| ed.window_point(w) == len)
         .collect();
-    // Errors are ignored, as `ignore-errors` has it, and the buffer stays
-    // as read-only as it was, as `C-x C-q` may have made it.
-    let read_only = ed.buf(b).text.is_read_only();
-    let _ = crate::files::revert_buffer_from_file(ed, b);
-    ed.buf_mut(b).text.set_read_only(read_only);
+    if crate::files::reread_file(ed, b, crate::files::Revert::Auto).is_err() {
+        return false;
+    }
     let len = ed.buf(b).len();
     if eob {
         ed.buf_mut(b).text.set_point(len);

@@ -574,13 +574,7 @@ pub fn insert_file(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             ed.abbreviate(&path)
         )));
     }
-    let loaded = files::load_file(&path)?;
-    if !loaded.exists {
-        return Err(CmdError::user(format!(
-            "Opening input file: No such file or directory, {}",
-            path.display()
-        )));
-    }
+    let loaded = files::load_existing(&path)?;
     let pt = ed.point();
     ed.insert_at(pt, &loaded.decoded.text)?;
     ed.set_point(pt);
@@ -680,6 +674,7 @@ fn revert(ed: &mut Editor, ignore_auto: bool, noconfirm: bool) -> CmdResult {
     }
     match auto {
         Some(p) => files::revert_buffer_from_auto_save(ed, b, &p),
+        None if noconfirm => files::reread_file(ed, b, files::Revert::Quick),
         None => files::revert_buffer_from_file(ed, b),
     }
 }
@@ -687,9 +682,7 @@ fn revert(ed: &mut Editor, ignore_auto: bool, noconfirm: bool) -> CmdResult {
 pub fn revert_buffer_quick(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let b = ed.current;
     if ed.buf(b).file.is_some() && !ed.buf(b).is_modified() {
-        revert(ed, arg.is_none(), true)?;
-        ed.message("Reverted buffer");
-        return Ok(());
+        return revert(ed, arg.is_none(), true);
     }
     revert(ed, arg.is_none(), false)
 }
@@ -706,17 +699,9 @@ pub fn recover_this_file(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     if !ed.yes_or_no_p(&q)? {
         return Err(CmdError::user("Recover-file canceled"));
     }
-    let loaded = files::load_file(&auto)?;
+    files::revert_buffer_from_auto_save(ed, b, &auto)?;
     let buf = ed.buf_mut(b);
-    let ro = buf.text.is_read_only();
-    buf.text.set_read_only(false);
-    let len = buf.text.len();
-    buf.text
-        .replace(0..len, &loaded.decoded.text)
-        .map_err(|e| CmdError::Internal(e.into()))?;
+    buf.auto_save.file = Some(auto);
     buf.text.set_point(0);
-    buf.text.set_read_only(ro);
-    buf.text.set_modified(true);
-    crate::commands::imenu::forget(ed, b);
     Ok(())
 }

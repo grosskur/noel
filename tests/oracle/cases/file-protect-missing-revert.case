@@ -1,0 +1,5 @@
+# Reverting a file that disappeared keeps the buffer.
+--- file a.txt
+one
+--- keys
+x M-! rm SPC a.txt RET M-x revert-buffer RET yes RET

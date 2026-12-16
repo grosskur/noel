@@ -121,6 +121,18 @@ pub fn load_file(path: &Path) -> Result<Loaded, CmdError> {
     }
 }
 
+/// Only visiting a new name may turn a missing file into empty text.
+pub(crate) fn load_existing(path: &Path) -> Result<Loaded, CmdError> {
+    let loaded = load_file(path)?;
+    if !loaded.exists {
+        return Err(CmdError::user(format!(
+            "Opening input file: No such file or directory, {}",
+            path.display()
+        )));
+    }
+    Ok(loaded)
+}
+
 /// Visits `path` in a new buffer, or returns the buffer already visiting
 /// it (`find-file-noselect`). Shows Emacs's messages about the file.
 pub fn find_file_noselect(ed: &mut Editor, path: &Path) -> Result<BufferId, CmdError> {
@@ -211,6 +223,11 @@ pub fn find_file_noselect(ed: &mut Editor, path: &Path) -> Result<BufferId, CmdE
             "{} is not valid UTF-8; opened read-only",
             base_name(&path)
         ));
+    } else if auto_save_newer(ed, b) {
+        ed.message(format!(
+            "{} has auto save data; consider M-x recover-this-file",
+            base_name(&path)
+        ));
     } else if !loaded.exists {
         if path.parent().is_some_and(|d| !d.is_dir()) {
             ed.message("Use M-x make-directory RET RET to create the directory and its parents");
@@ -219,11 +236,6 @@ pub fn find_file_noselect(ed: &mut Editor, path: &Path) -> Result<BufferId, CmdE
         }
     } else if !loaded.writable {
         ed.message("Note: file is write protected");
-    } else if auto_save_newer(ed, b) {
-        ed.message(format!(
-            "{} has auto save data; consider M-x recover-this-file",
-            base_name(&path)
-        ));
     }
     Ok(b)
 }
@@ -408,17 +420,22 @@ impl Editor {
     /// on disk, ask as `ask-user-about-supersession-threat` does.
     pub fn check_supersession(&mut self, b: BufferId) -> CmdResult {
         let buf = self.buf(b);
-        if buf.is_modified() || buf.supersession_ok || buf.file.is_none() || buf.is_read_only() {
+        let Some(file) = &buf.file else {
+            return Ok(());
+        };
+        if buf.is_modified() || buf.supersession_ok || buf.is_read_only() {
             return Ok(());
         }
         if !changed_on_disk(self, b) {
             return Ok(());
         }
-        let path = self.buf(b).file.as_ref().unwrap().path.clone();
+        let path = file.path.clone();
         // A file touched but not changed only gets its new stamp, as
         // `userlock--check-content-unchanged` does.
-        if let Ok(loaded) = load_file(&path)
-            && loaded.decoded.text == self.buf(b).text.to_string_lossless()
+        if let Ok(loaded) = load_existing(&path)
+            && loaded.decoded.valid_utf8
+            && loaded.decoded.format == file.format
+            && loaded.decoded.text == buf.text.to_string_lossless()
         {
             if let Some(f) = &mut self.buf_mut(b).file {
                 f.mtime = loaded.stamp.map(|s| s.0);
@@ -449,20 +466,40 @@ impl Editor {
 
 /// Rereads a buffer's file, keeping point where it can.
 pub fn revert_buffer_from_file(ed: &mut Editor, b: BufferId) -> CmdResult {
+    reread_file(ed, b, Revert::Normal)
+}
+
+pub(crate) enum Revert {
+    Normal,
+    Quick,
+    Auto,
+}
+
+pub(crate) fn reread_file(ed: &mut Editor, b: BufferId, how: Revert) -> CmdResult {
     let Some(path) = ed.buf(b).file.as_ref().map(|f| f.path.clone()) else {
         return Err(CmdError::user(
             "Buffer does not seem to be associated with any file",
         ));
     };
     let loaded = load_file(&path)?;
-    let ascii_only = loaded.exists && is_plain_ascii(&loaded.decoded.text);
+    if !loaded.exists {
+        return Err(CmdError::user(format!(
+            "File {} no longer exists!",
+            path.display()
+        )));
+    }
+    let ascii_only = is_plain_ascii(&loaded.decoded.text) && !loaded.decoded.format.bom;
     let buf = ed.buf_mut(b);
     let ro = buf.text.is_read_only();
     // Undo's record of the first change is of the buffer as last saved,
     // and the reread is saved anew after it, as Emacs's visited file has a
     // new modification time: undone, the buffer is modified.
     replace_differing(&mut buf.text, &loaded.decoded.text);
-    buf.text.set_read_only(ro || !loaded.writable);
+    // Auto-revert preserves the buffer's own read-only setting, but a
+    // lossy decode must never silently become writable.
+    buf.text.set_read_only(
+        ro || !loaded.decoded.valid_utf8 || (!matches!(how, Revert::Auto) && !loaded.writable),
+    );
     buf.text.mark_saved();
     buf.supersession_ok = false;
     if let Some(f) = &mut buf.file {
@@ -480,13 +517,26 @@ pub fn revert_buffer_from_file(ed: &mut Editor, b: BufferId) -> CmdResult {
     // highlights the patterns again.
     crate::commands::imenu::forget(ed, b);
     crate::commands::hilock::rehighlight(ed, b);
+    if !loaded.decoded.valid_utf8 {
+        ed.message(format!(
+            "{} is not valid UTF-8; opened read-only",
+            base_name(&path)
+        ));
+    } else if matches!(how, Revert::Quick) {
+        ed.message("Reverted buffer");
+    } else if matches!(how, Revert::Auto) && ed.get::<s::AutoRevertVerbose>() {
+        ed.message(format!("Reverting buffer ‘{}’", ed.buf(b).name));
+    }
     Ok(())
 }
 
 /// Rereads a buffer from its auto-save file `auto`, keeping point where
 /// it can. The buffer is then modified, as its file is still the other.
 pub fn revert_buffer_from_auto_save(ed: &mut Editor, b: BufferId, auto: &Path) -> CmdResult {
-    let loaded = load_file(auto)?;
+    let loaded = load_existing(auto)?;
+    if !loaded.decoded.valid_utf8 {
+        return Err(CmdError::user("Auto-save file is not valid UTF-8"));
+    }
     let text = &mut ed.buf_mut(b).text;
     let ro = text.is_read_only();
     replace_differing(text, &loaded.decoded.text);
@@ -705,13 +755,9 @@ pub fn delete_auto_save(ed: &mut Editor, b: BufferId) {
     if !ed.get::<s::DeleteAutoSaveFiles>() {
         return;
     }
-    let path = ed
-        .buf_mut(b)
-        .auto_save
-        .file
-        .take()
-        .or_else(|| auto_save_file_name(ed, b));
-    if let Some(p) = path {
+    // A copy from an earlier session belongs to that session until the
+    // user recovers it. Merely opening and closing the file must keep it.
+    if let Some(p) = ed.buf_mut(b).auto_save.file.take() {
         let _ = fs::remove_file(p);
     }
     ed.buf_mut(b).auto_save.saved_tick = 0;
@@ -905,6 +951,70 @@ mod tests {
         assert_eq!(fs::read_to_string(&path).unwrap(), "outside\n");
         assert_eq!(h.text(), "xone\n");
         assert!(h.ed.cur().is_modified());
+    }
+
+    #[test]
+    fn reverting_a_missing_file_keeps_the_buffer_and_recovery_copy() {
+        let mut h = Harness::new().file("a.txt", "one\n").keys("x");
+        emergency_auto_save(&mut h.ed);
+        let auto = auto_save_file_name(&h.ed, h.ed.current).unwrap();
+        fs::remove_file(h.dir.path().join("a.txt")).unwrap();
+        h.type_keys("M-x revert-buffer RET yes RET");
+        assert_eq!(h.text(), "xone\n");
+        assert!(h.ed.cur().is_modified());
+        assert_eq!(fs::read_to_string(auto).unwrap(), h.text());
+    }
+
+    #[test]
+    fn rereading_invalid_utf8_protects_the_original_bytes() {
+        for keys in ["C-x x g", "M-x global-auto-revert-mode RET"] {
+            let mut h = Harness::new().file("a.txt", "one\n");
+            let path = h.dir.path().join("a.txt");
+            fs::write(&path, b"bad\xff\n").unwrap();
+            h.type_keys(keys);
+            assert!(h.ed.cur().is_read_only(), "{keys}");
+            assert!(h.message().unwrap().contains("not valid UTF-8"));
+            h.type_keys("x C-x C-s");
+            assert_eq!(fs::read(path).unwrap(), b"bad\xff\n");
+        }
+    }
+
+    #[test]
+    fn a_change_of_encoding_is_more_than_a_timestamp_change() {
+        let mut h = Harness::new().file("a.txt", "one\n");
+        let path = h.dir.path().join("a.txt");
+        fs::write(&path, b"\xef\xbb\xbfone\r\n").unwrap();
+        h.type_keys("x r");
+        assert_eq!(h.text(), "one\n");
+        h.type_keys("x C-x C-s");
+        assert_eq!(fs::read(path).unwrap(), b"\xef\xbb\xbfxone\r\n");
+    }
+
+    #[test]
+    fn leaving_a_reopened_file_alone_keeps_the_crash_copy() {
+        let mut h = Harness::new().file("a.txt", "one\n").keys("x");
+        emergency_auto_save(&mut h.ed);
+        let auto = auto_save_file_name(&h.ed, h.ed.current).unwrap();
+        for keys in ["C-x k RET", "C-x C-c"] {
+            h = h.restart();
+            h.ed.visit_startup_file(Path::new("a.txt"), None).unwrap();
+            h.type_keys(keys);
+            assert_eq!(fs::read_to_string(&auto).unwrap(), "xone\n");
+        }
+    }
+
+    #[test]
+    fn a_never_saved_file_offers_recovery_too() {
+        let mut h = Harness::new().keys("C-x C-f new.txt RET draft");
+        emergency_auto_save(&mut h.ed);
+        let mut h = h.restart();
+        h.ed.visit_startup_file(Path::new("new.txt"), None).unwrap();
+        assert!(h.message().unwrap().contains("recover-this-file"));
+        h.type_keys("M-x recover-this-file RET yes RET C-x C-s");
+        assert_eq!(
+            fs::read_to_string(h.dir.path().join("new.txt")).unwrap(),
+            "draft\n"
+        );
     }
 
     #[test]

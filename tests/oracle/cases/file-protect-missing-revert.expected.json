@@ -1,0 +1,18 @@
+{
+  "buffer": "a.txt",
+  "text": "xone\n",
+  "point": 2,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "File <dir>/a.txt no longer exists!",
+  "buffers": [
+    "a.txt",
+    "*scratch*",
+    "*Messages*",
+    "*Shell Command Output*"
+  ],
+  "files": {},
+  "minibuffer": null
+}

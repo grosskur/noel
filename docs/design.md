@@ -2674,7 +2674,9 @@ file's mtime and size with what was recorded:
   is recorded, as `userlock--check-content-unchanged` does.
 
 `M-x revert-buffer` asks for confirmation and reloads, keeping point where
-possible. Undoing the reread brings back the text before it, modified, as
+possible. A missing file leaves the buffer and its recovery copy intact.
+Invalid UTF-8 makes the buffer read-only on manual and automatic reloads.
+Undoing the reread brings back the text before it, modified, as
 the file's modification time has changed since.
 
 With `global-auto-revert-mode` on, an unmodified buffer whose file changed
@@ -2691,8 +2693,10 @@ to the file, the copy is written to
 `$XDG_STATE_HOME/noel/auto-save/!path!to!file` (Emacs's `!`-mangled naming),
 to keep repositories clean.
 
-The copy is deleted after a successful save, or when the buffer is killed
-without saving. Opening a file with a newer auto-save shows
+The copy this session wrote or recovered is deleted after a successful
+save, or when the buffer is killed without saving. Opening and closing
+a file leaves an earlier session's unrecovered copy alone. Opening a file
+with a newer auto-save, including a file never saved to disk, shows
 `x has auto save data; consider M-x recover-this-file`. All modified buffers
 are auto-saved on a crash or a fatal signal (§22), whatever
 `auto-save-default` says.
