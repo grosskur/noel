@@ -2558,6 +2558,10 @@ of states (search string, point, success, wrapped) that `DEL` pops.
   - `,`: replace and stay; `^`: go back to the previous match;
   - `q`/`RET`: exit; `E`: edit the replacement; `u`/`U`: undo the last or
     all replacements; `?`: help.
+- An unrecognized key ends the query and starts the next command.
+  For a prefix such as `C-x`, keep the entire key sequence. Batch
+  Emacs can consume the key after the prefix in queued input, turning
+  `C-x f 4 0 RET` into `C-x 4 0` and an answer to a save prompt.
 - Limited to the region when one is active. Case is preserved in
   replacements (§8.6).
 - How undo groups replacements must match Emacs; check it with the oracle.
