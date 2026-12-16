@@ -266,7 +266,8 @@ pub(crate) fn highlight_tree(
         if lang == crate::Lang::JavaScript {
             crate::ranked::collect_jsdoc(tree, text, &range, &mut apps);
         }
-        return crate::ranked::spans(apps, &range, false);
+        let spans = crate::ranked::spans(apps, &range, false);
+        return crate::sql_strings::highlight(lang, tree, text, spans);
     }
     highlight_with(&q, tree, text, range)
 }

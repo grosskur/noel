@@ -12,6 +12,7 @@ pub mod mhtml;
 pub mod parse;
 pub mod queries;
 pub mod ranked;
+mod sql_strings;
 pub mod structure;
 mod up;
 

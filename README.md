@@ -42,6 +42,8 @@ plain TOML config, all while keeping the Emacs editing model intact.
     format), Markdown, diffs.
   - *Build, infra, and tooling*: shell, Makefiles, CMake, Bazel/Starlark,
     Terraform/HCL, Dockerfiles, justfiles, tree-sitter queries.
+  - SQL highlighting inside strings in Go, Rust, JavaScript, TypeScript,
+    TSX and Python.
 - **Language servers (`eglot`)**: start manually (`eglot`) or automatically
   per language; cross-references (`xref`, `M-.`/`M-?`), push and pull
   diagnostics (`flymake`), echo-area documentation (`eldoc`), completion at

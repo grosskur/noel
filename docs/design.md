@@ -1772,7 +1772,8 @@ Notes:
   - Highlighting, indentation, structure and the index read those
     trees and never parse.
 - The text of one node parsed on its own as it is drawn (Markdown's
-  inline text, HTML and fenced code, a JavaScript doc comment) has 50 ms.
+  inline text, HTML and fenced code, a JavaScript doc comment, or SQL
+  in a string) has 50 ms.
   - A parse that runs out leaves the text without that grammar's faces,
     and is not tried again until the text changes.
   - `tree-sitter-md`'s inline grammar takes time quadratic in the length
@@ -1841,6 +1842,15 @@ it, and of the outermost node within a rank, so a JSON key's face hides
 the escapes in it (`crates/noel-syntax/src/ranked.rs`). They use the
 faces of Emacs's tree-sitter modes too: `font-lock-property-use-face`,
 `font-lock-bracket-face`, `font-lock-delimiter-face` and the rest.
+
+**SQL in strings** uses the SQL grammar and highlight query on the
+literal's contents in Go, Rust, JavaScript, TypeScript, TSX and Python.
+A `sql` tag, a preceding `/* sql */` or `/* language=SQL */` comment,
+or a leading `-- sql` in the string selects it explicitly. noel also
+recognizes common statements such as `SELECT … FROM`, `INSERT INTO` and
+`CREATE TABLE` in the first 512 bytes. Only text with the host string
+face gets the SQL faces. Quotes, escapes and interpolation expressions
+keep their host highlighting. The injection affects display only.
 
 **Markdown** is highlighted as Emacs's `markdown-ts-mode` fontifies it,
 with its `markdown-ts-*` faces (headings bold in the function-name

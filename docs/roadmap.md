@@ -622,8 +622,9 @@ They are listed roughly in expected order of value.
   keyed on buffer, syntax generation, query generation, visible range,
   theme, and highlight toggle avoids re-running tree-sitter highlight
   queries on unchanged cursor motion.
-- **Language injections**: SQL in strings. (Markdown's fenced code is
-  highlighted in its language, design §15.4.)
+- **Language injections** are built for SQL strings in Go, Rust,
+  JavaScript, TypeScript, TSX and Python, and for Markdown fences
+  (design §15.4).
 - **markdown-ts-mode's last commands**: `M-.` in a code block (xref),
   converting regions to tables and exporting them, and
   `markdown-ts-view-mode`. (Its keys are in, design §15.4.)

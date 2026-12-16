@@ -437,11 +437,21 @@ thread_local! {
 /// inline one over a run of emphasis marks, and seconds over one of a
 /// few thousand.
 pub(crate) fn parse_node(parser: &mut Parser, text: &Text, node: Node) -> Option<Tree> {
-    parser.set_included_ranges(&[node.range()]).ok()?;
+    parse_range(parser, text, node.range())
+}
+
+/// Parse an embedded language at its buffer offsets, with the same
+/// timeout and retry policy for node contents and whole nodes.
+pub(crate) fn parse_range(
+    parser: &mut Parser,
+    text: &Text,
+    range: tree_sitter::Range,
+) -> Option<Tree> {
+    parser.set_included_ranges(&[range]).ok()?;
     let grammar = (*parser.language()?).clone();
     let rope = text.rope();
     let len = rope.len();
-    let r = node.start_byte().min(len)..node.end_byte().min(len);
+    let r = range.start_byte.min(len)..range.end_byte.min(len);
     let key = || {
         // FNV-1a, which is the same however the rope cuts the text.
         let mut hash = 0xcbf2_9ce4_8422_2325u64;
