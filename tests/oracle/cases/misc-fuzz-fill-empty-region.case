@@ -1,0 +1,13 @@
+# An empty region in the indentation of a joined line
+--- file t.txt
+fo<point>o(bar, baz[1], {a: b})
+  (nested (parens (go here)) and more)
+x = "a string (with parens)" + 'c'
+
+
+
+word-with-dashes and under_scores
+CamelCase and ALLCAPS
+end.
+--- keys
+C-M-b C-n C-SPC M-q

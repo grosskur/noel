@@ -1,0 +1,13 @@
+# The mark in a joined line after a kill
+--- file t.txt
+fo<point>o(bar, baz[1], {a: b})
+  (nested (parens (go here)) and more)
+x = "a string (with parens)" + 'c'
+
+
+
+word-with-dashes and under_scores
+CamelCase and ALLCAPS
+end.
+--- keys
+C-n C-SPC M-d M-q

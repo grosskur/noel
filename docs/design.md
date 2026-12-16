@@ -2384,8 +2384,9 @@ formatter-clean code, reindenting every line must change nothing.
   finds them), and sentences that ended with two spaces or a line keep two
   spaces. No line ends after a period that one space follows, which
   would look like a sentence's end: the word with the period goes to the
-  next line too (`fill-nobreak-p`). Markdown's filling is its own
-  (below).
+  next line too (`fill-nobreak-p`). A prefix argument justifies all
+  but the last line by spreading extra spaces over the gaps between
+  words. Markdown's filling is its own (below).
   In programming modes `M-q` is `prog-fill-reindent-defun`: in a
   comment or string, or on a line whose first comment starter is in one
   (a comment after code, or a starter that a string holds), it fills;

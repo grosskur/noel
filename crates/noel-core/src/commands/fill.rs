@@ -117,6 +117,7 @@ fn fill_words_spans(
     fill: usize,
     double_space: bool,
     tw: usize,
+    justify: bool,
 ) -> (String, Vec<Range<usize>>) {
     let sep = |before: &Word| match before.sentence_end && double_space {
         true => "  ",
@@ -142,6 +143,24 @@ fn fill_words_spans(
                 // The words from `j` on go to the next line.
                 out.truncate(spans[j - 1].end);
                 spans.truncate(j);
+                if justify && j > line + 1 {
+                    // Spread the shortfall over the gaps, rounding the
+                    // cumulative share at each one. Leave the last
+                    // line of the paragraph ragged.
+                    let begin = out.rfind('\n').map_or(0, |p| p + 1);
+                    let extra = fill.saturating_sub(width(&out[begin..], 0, tw));
+                    let gaps = j - line - 1;
+                    let mut prev = 0;
+                    for (k, span) in spans[line + 1..j].iter_mut().enumerate() {
+                        let share = ((k + 1) * extra + gaps / 2) / gaps;
+                        if share > prev {
+                            out.insert_str(span.start + prev, &" ".repeat(share - prev));
+                        }
+                        span.start += share;
+                        span.end += share;
+                        prev = share;
+                    }
+                }
                 out.push('\n');
                 out.push_str(rest);
                 col = width(rest, 0, tw);
@@ -169,7 +188,7 @@ fn fill_words(
     double_space: bool,
     tw: usize,
 ) -> String {
-    fill_words_spans(words, first, rest, fill, double_space, tw).0
+    fill_words_spans(words, first, rest, fill, double_space, tw, false).0
 }
 
 /// The fill prefix a line starts with, as `adaptive-fill-regexp` matches
@@ -270,8 +289,15 @@ pub(super) fn refill(ed: &mut Editor, p: Paragraph) -> CmdResult {
     let line_refs: Vec<&str> = lines.iter().map(String::as_str).collect();
     let html_tags = matches!(ed.cur().mode.lang(), Some(Lang::Html | Lang::Mhtml));
     let ws = words(&line_refs, html_tags);
-    let (mut new, new_spans) =
-        fill_words_spans(&ws, &p.first_prefix, &p.rest_prefix, fill, double, tw);
+    let (mut new, new_spans) = fill_words_spans(
+        &ws,
+        &p.first_prefix,
+        &p.rest_prefix,
+        fill,
+        double,
+        tw,
+        !ed.current_prefix_arg.is_none(),
+    );
     new.push_str(&p.suffix);
     let old = t.slice_string(p.range.clone());
     if old == new {
@@ -342,7 +368,19 @@ pub(super) fn refill(ed: &mut Editor, p: Paragraph) -> CmdResult {
                     .map_or(0, |((i, a), _)| i + a.len_utf8());
                 let s = (start as isize + (prev_old + gp) as isize + shift) as usize;
                 let e = (start as isize + ow.start as isize + shift) as usize;
-                ed.replace(s..e, &new_gap[gp..])?;
+                // On joining lines, drop the next line's prefix
+                // first. Markers there then follow the newline as it
+                // turns into a space.
+                let mut end = e;
+                if !new_gap.contains('\n')
+                    && let Some(nl) = old_gap.find('\n')
+                {
+                    end = s + nl + 1 - gp;
+                    if end < e {
+                        ed.delete_region(end..e)?;
+                    }
+                }
+                ed.replace(s..end, &new_gap[gp..])?;
                 shift += new_gap.len() as isize - old_gap.len() as isize;
             }
             prev_old = ow.end;

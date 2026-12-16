@@ -1,0 +1,8 @@
+# Justifying a paragraph containing wide characters
+--- file t.txt
+café naïve 漢字 テスト — em dash… and émoji 👍 ok
+line two
+
+  third   with   spac<point>es
+--- keys
+C-x C-t M-b C-u - 2 M-q C-y
