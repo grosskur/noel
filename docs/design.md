@@ -154,6 +154,7 @@ reference material.
 | `tree-sitter-language` | 0.1 | The handle to a vendored grammar (§15.1). |
 | `cc` | 1 (build) | Compiling the vendored grammars' parsers. |
 | `regex-cursor` | 0.1.5, `default-features = false, features = ["perf-inline"]` | Regex search over rope chunks. |
+| `fancy-regex` | 0.21 | Search patterns containing backreferences (§8.6). |
 | `termina` | 0.4 | Terminal I/O (`noel-tty` only). |
 | `unicode-width`, `unicode-segmentation` | current | Display width, grapheme clusters. |
 | `similar` | current | Line diffs for formatter output. |
@@ -170,8 +171,7 @@ reference material.
 Considered and rejected: ropey 1.x (char indexing, line-break feature flags
 that other crates can change), `tree-house` (needs ropey 1.6),
 `tree-sitter-highlight` (needs a contiguous source slice), `ratatui` (D6),
-`crossterm` (kept as fallback), `tokio` (§D7), `fancy-regex` (only needed for
-backreferences; see §8.6).
+`crossterm` (kept as fallback), `tokio` (§D7).
 
 ## 7. Workspace layout
 
@@ -341,8 +341,8 @@ append rules belong to `noel-core` (§9.4) because they depend on
 
 ### 8.6 Search and Emacs regex syntax
 
-Search runs directly on the rope using `regex-cursor`. A small adapter (about
-20 lines, verified) implements `regex_cursor::Cursor` over ropey 2's
+Search normally runs directly on the rope using `regex-cursor`. A small adapter
+implements `regex_cursor::Cursor` over ropey 2's
 `ChunkCursor`. Literal searches (isearch, `query-replace`) compile an escaped
 pattern through the same path.
 
@@ -367,12 +367,20 @@ translated to `regex-syntax` 0.8 syntax:
 | `^` `$` | `(?m)^` `(?m)$` | Special only where Emacs treats them as special (start of pattern or after `\(`, `\|`, newline); literal elsewhere. |
 | `[[:alpha:]]` etc. | same | Rust's POSIX classes are ASCII-only; Emacs's are Unicode-aware. Translate to `\p{..}` classes. |
 | `*?` `+?` `??` | same | |
-| `\1`–`\9` | — | Backreferences. Error in v1. A later fallback could run `fancy-regex` on a materialized region. |
+| `\1`–`\9` | `\1`–`\9` | One digit naming an earlier, closed capturing group. |
 | `\=` (point), `\cC` (category) | — | Error. |
 
 Two rules don't fit in the table. Emacs alternation, backslash-pipe, becomes
 a bare pipe. Characters that are special in Rust but literal in Emacs
 (parentheses, the pipe, braces) are escaped with a backslash.
+
+**Backreferences** select `fancy-regex`. The search copies the requested
+range and one character of context on each side for anchors and word
+boundaries. Mode-specific boundary assertions use lookaround, so they
+leave the group numbers alone. Each candidate start is tried in search
+order, including overlapping matches on a backward search. `C-g` can
+stop a search between attempts. If a match exceeds the engine's
+backtracking limit, the search returns no match.
 
 **Case folding** follows Emacs: `case-fold-search` is on, and with
 `search-upper-case 'not-yanks`, a typed uppercase letter makes the search

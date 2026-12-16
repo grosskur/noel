@@ -1,6 +1,5 @@
 # Corpus patterns where noel deliberately differs from the oracle Emacs.
 # Format: PATTERN<TAB>REASON. The test fails if a listed pattern matches.
-\(a\)\1	Backreferences are not supported in v1 (design §8.6).
 \=	\= (point) is not supported (design §8.6).
 \ca	Character categories are not supported (design §8.6).
 \s<	Only the -, w, _, ., ( and ) syntax classes are supported (design §8.6).

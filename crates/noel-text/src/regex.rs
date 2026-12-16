@@ -296,6 +296,8 @@ fn lit(c: char) -> String {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Translated {
     pub pattern: String,
+    /// This pattern needs the backtracking engine.
+    pub backrefs: bool,
     /// Capturing groups, not counting the whole match.
     pub groups: usize,
     /// Mapping from user group index (0 = whole match, 1..=groups) to the
@@ -312,7 +314,16 @@ pub fn translate(pat: &str) -> Result<Translated, RegexError> {
 
 /// Translates an Emacs regexp using `syntax`.
 pub fn translate_with_syntax(pat: &str, syntax: &SyntaxTable) -> Result<Translated, RegexError> {
+    translate_pattern(pat, syntax, false)
+}
+
+fn translate_pattern(
+    pat: &str,
+    syntax: &SyntaxTable,
+    backrefs: bool,
+) -> Result<Translated, RegexError> {
     let mut t = Translator {
+        backrefs,
         chars: pat.chars().collect(),
         i: 0,
         out: String::new(),
@@ -327,7 +338,13 @@ pub fn translate_with_syntax(pat: &str, syntax: &SyntaxTable) -> Result<Translat
         syntax: syntax.clone(),
     };
     t.run()?;
+    if t.backrefs && !t.boundaries.is_empty() {
+        // A probe before the first backreference would shift the group
+        // numbers. Give the backtracking engine real assertions throughout.
+        return translate_pattern(pat, syntax, true);
+    }
     Ok(Translated {
+        backrefs: t.backrefs,
         pattern: t.out,
         groups: t.groups,
         user_groups: t.user_groups,
@@ -355,6 +372,7 @@ pub fn literal(s: &str, lax_whitespace: bool) -> String {
 }
 
 struct Translator {
+    backrefs: bool,
     chars: Vec<char>,
     i: usize,
     out: String,
@@ -362,8 +380,8 @@ struct Translator {
     raw_groups: usize,
     user_groups: Vec<usize>,
     boundaries: Vec<(usize, BoundaryKind)>,
-    /// For each open group: where its `(` is in `out`.
-    open: Vec<usize>,
+    /// Output position and capture number of each open group.
+    open: Vec<(usize, Option<usize>)>,
     /// Where the last atom (what a quantifier applies to) starts in `out`.
     atom: Option<usize>,
     /// The last atom already has a quantifier.
@@ -399,11 +417,32 @@ impl Translator {
         self.context_start = false;
     }
 
-    /// Appends a zero-width capture probe for a syntax-aware boundary.
+    /// The rope engine tests a zero-width capture after the match.
+    /// With backreferences the engine can backtrack at the assertion.
     fn push_boundary(&mut self, kind: BoundaryKind) {
-        self.raw_groups += 1;
-        self.boundaries.push((self.raw_groups, kind));
-        self.push_anchor("()");
+        if !self.backrefs {
+            self.raw_groups += 1;
+            self.boundaries.push((self.raw_groups, kind));
+            self.push_anchor("()");
+            return;
+        }
+        let mut items = word_items_for(&self.syntax.word_ascii);
+        if matches!(kind, BoundaryKind::SymStart | BoundaryKind::SymEnd) {
+            items.push_str(&symbol_items_for(
+                &self.syntax.word_ascii,
+                &self.syntax.symbol_ascii,
+            ));
+        }
+        let word = class(&items, false);
+        let start = format!("(?<!{word})(?={word})");
+        let end = format!("(?<={word})(?!{word})");
+        match kind {
+            BoundaryKind::WordStart | BoundaryKind::SymStart => self.push_anchor(&start),
+            BoundaryKind::WordEnd | BoundaryKind::SymEnd => self.push_anchor(&end),
+            // Emacs also counts either buffer edge as a boundary.
+            BoundaryKind::WordBound => self.push_anchor(&format!(r"(?:\A|\z|{start}|{end})")),
+            BoundaryKind::NotWordBound => self.push_anchor(&format!(r"(?!\A|\z|{start}|{end})")),
+        }
     }
 
     fn push_quantifier(&mut self, q: &str) {
@@ -462,6 +501,7 @@ impl Translator {
         match d {
             '(' => {
                 let start = self.out.len();
+                let before = self.groups;
                 if self.peek(0) == Some('?') {
                     self.i += 1;
                     let mut num = String::new();
@@ -489,12 +529,13 @@ impl Translator {
                     self.user_groups.push(self.raw_groups);
                     self.out.push('(');
                 }
-                self.open.push(start);
+                self.open
+                    .push((start, (self.groups > before).then_some(self.groups)));
                 self.atom = None;
                 self.context_start = true;
             }
             ')' => {
-                let Some(start) = self.open.pop() else {
+                let Some((start, _)) = self.open.pop() else {
                     return Err(RegexError::invalid("Unmatched ) or \\)"));
                 };
                 self.out.push(')');
@@ -513,7 +554,15 @@ impl Translator {
             }
             // With nothing to repeat, Emacs takes `\{` and `\}` literally.
             '{' | '}' => self.push_atom(&lit(d)),
-            '1'..='9' => return Err(RegexError::unsupported("backreferences (\\1-\\9)")),
+            '1'..='9' => {
+                let group = (d as u8 - b'0') as usize;
+                if group > self.groups || self.open.iter().any(|&(_, g)| g == Some(group)) {
+                    return Err(RegexError::invalid("Invalid back reference"));
+                }
+                self.backrefs = true;
+                // Emacs reads a single digit, even before another digit.
+                self.push_atom(&format!(r"(?:\{d})"));
+            }
             '<' => self.push_boundary(BoundaryKind::WordStart),
             '>' => self.push_boundary(BoundaryKind::WordEnd),
             '_' => {
@@ -712,7 +761,9 @@ mod tests {
         assert_eq!(tr(r"a^b$c"), r"a\x{5E}b\x{24}c");
         assert_eq!(tr(r"a**"), "(?:a*)*");
         assert_eq!(translate(r"\(a\)\(b\)").unwrap().groups, 2);
-        assert!(translate(r"\(a\)\1").unwrap_err().unsupported);
+        assert!(translate(r"\(a\)\1").unwrap().backrefs);
+        assert!(!translate(r"\\1").unwrap().backrefs);
+        assert!(!translate(r"[\1]").unwrap().backrefs);
         assert_eq!(translate(r"[a").unwrap_err().message, "Unmatched [ or [^");
     }
 

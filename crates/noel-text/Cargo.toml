@@ -9,6 +9,7 @@ publish.workspace = true
 
 [dependencies]
 ropey.workspace = true
+fancy-regex.workspace = true
 regex-cursor.workspace = true
 slotmap.workspace = true
 unicode-segmentation.workspace = true

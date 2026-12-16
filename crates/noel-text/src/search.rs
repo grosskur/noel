@@ -15,7 +15,7 @@ use ropey::{ChunkCursor, RopeSlice};
 
 use crate::Text;
 use crate::regex::{
-    BoundaryKind, RegexError, SyntaxTable, literal, separator, translate, translate_with_syntax,
+    BoundaryKind, RegexError, SyntaxTable, Translated, literal, separator, translate_with_syntax,
 };
 
 thread_local! {
@@ -41,10 +41,22 @@ fn quit_requested() -> bool {
 /// A pattern longer than this, in bytes, is long ([`Regex::long`]).
 const LONG_PATTERN: usize = 1024;
 
+#[derive(Clone, Debug)]
+enum Engine {
+    Rope(meta::Regex),
+    Backref(Box<fancy_regex::Regex>),
+}
+
+enum Direction {
+    Forward,
+    Backward,
+    Here,
+}
+
 /// A compiled search pattern.
 #[derive(Clone, Debug)]
 pub struct Regex {
-    re: meta::Regex,
+    engine: Engine,
     user_groups: Vec<usize>,
     boundaries: Vec<(usize, BoundaryKind)>,
     syntax: SyntaxTable,
@@ -64,16 +76,7 @@ impl Regex {
     /// Compiles an Emacs regexp using text mode's syntax table. With
     /// `case_fold`, letters match either case (`case-fold-search`).
     pub fn new(pattern: &str, case_fold: bool) -> Result<Regex, RegexError> {
-        let syntax = SyntaxTable::text_mode();
-        let t = translate(pattern)?;
-        Regex::build(
-            &t.pattern,
-            case_fold,
-            true,
-            t.user_groups,
-            t.boundaries,
-            syntax,
-        )
+        Self::compile_emacs(pattern, case_fold, SyntaxTable::text_mode())
     }
 
     /// Compiles an Emacs regexp using a mode's ASCII word and symbol
@@ -84,8 +87,22 @@ impl Regex {
         word_ascii: &str,
         symbol_ascii: &str,
     ) -> Result<Regex, RegexError> {
-        let syntax = SyntaxTable::new(word_ascii, symbol_ascii);
+        Self::compile_emacs(
+            pattern,
+            case_fold,
+            SyntaxTable::new(word_ascii, symbol_ascii),
+        )
+    }
+
+    fn compile_emacs(
+        pattern: &str,
+        case_fold: bool,
+        syntax: SyntaxTable,
+    ) -> Result<Regex, RegexError> {
         let t = translate_with_syntax(pattern, &syntax)?;
+        if t.backrefs {
+            return Self::backref(t, case_fold, syntax);
+        }
         Regex::build(
             &t.pattern,
             case_fold,
@@ -94,6 +111,25 @@ impl Regex {
             t.boundaries,
             syntax,
         )
+    }
+
+    fn backref(t: Translated, case_fold: bool, syntax: SyntaxTable) -> Result<Regex, RegexError> {
+        let re = fancy_regex::RegexBuilder::new(&t.pattern)
+            .case_insensitive(case_fold)
+            .build()
+            .map_err(|e| RegexError {
+                message: format!("Invalid regexp: {e}"),
+                unsupported: false,
+            })?;
+        Ok(Regex {
+            engine: Engine::Backref(Box::new(re)),
+            user_groups: t.user_groups,
+            boundaries: t.boundaries,
+            syntax,
+            long: false,
+            lead: None,
+            first: None,
+        })
     }
 
     /// A literal string. With `lax_whitespace`, a run of spaces matches
@@ -195,7 +231,7 @@ impl Regex {
         builder
             .build(&pattern)
             .map(|re| Regex {
-                re,
+                engine: Engine::Rope(re),
                 user_groups,
                 boundaries,
                 syntax,
@@ -211,8 +247,10 @@ impl Regex {
 
     /// Capturing groups, not counting the whole match.
     pub fn groups(&self) -> usize {
-        if self.boundaries.is_empty() {
-            self.re.captures_len().saturating_sub(1)
+        if let Engine::Rope(re) = &self.engine
+            && self.boundaries.is_empty()
+        {
+            re.captures_len().saturating_sub(1)
         } else {
             self.user_groups.len().saturating_sub(1)
         }
@@ -340,13 +378,64 @@ impl Text {
         None
     }
 
-    fn captures(&self, re: &Regex, input: Input<RopeCursor<'_>>) -> Option<Match> {
-        let mut caps: Captures = re.re.create_captures();
-        re.re.search_captures(input, &mut caps);
+    fn captures(
+        &self,
+        re: &Regex,
+        engine: &meta::Regex,
+        input: Input<RopeCursor<'_>>,
+    ) -> Option<Match> {
+        let mut caps: Captures = engine.create_captures();
+        engine.search_captures(input, &mut caps);
         if !caps.is_match() {
             return None;
         }
         Some(self.build_match(re, &caps))
+    }
+
+    /// Backreferences need contiguous text. One character on either
+    /// side lets assertions see past the search limits. Try each start
+    /// separately so backward matches can overlap and C-g can interrupt
+    /// the search between attempts. The VM limits backtracking within
+    /// one attempt.
+    fn search_backref(
+        &self,
+        re: &fancy_regex::Regex,
+        range: Range<usize>,
+        direction: Direction,
+    ) -> Option<Match> {
+        if quit_requested() {
+            return None;
+        }
+        let base = self.prev_char_pos(range.start);
+        let text = self.slice_string(base..self.next_char_pos(range.end));
+        let lo = range.start - base;
+        let hi = range.end - base;
+        let input = fancy_regex::RegexInput::new(text.as_str())
+            .range(lo..hi)
+            .anchored(true);
+        let mut pos = match direction {
+            Direction::Backward => hi,
+            _ => lo,
+        };
+        loop {
+            if quit_requested() {
+                return None;
+            }
+            if let Some(caps) = re.captures_input(input.clone().from_pos(pos)).ok()? {
+                let groups = caps
+                    .iter()
+                    .map(|g| g.map(|m| base + m.start()..base + m.end()))
+                    .collect();
+                return Some(Match { groups });
+            }
+            match direction {
+                Direction::Forward if pos < hi => pos += text[pos..].chars().next()?.len_utf8(),
+                Direction::Backward if pos > lo => {
+                    pos -= text[..pos].chars().next_back()?.len_utf8()
+                }
+                _ => return None,
+            }
+        }
     }
 
     /// The first match starting at or after `from` and ending by `bound`
@@ -356,6 +445,12 @@ impl Text {
         if from > bound || bound > self.len() {
             return None;
         }
+        let engine = match &re.engine {
+            Engine::Rope(engine) => engine,
+            Engine::Backref(engine) => {
+                return self.search_backref(engine, from..bound, Direction::Forward);
+            }
+        };
         if re.long {
             let mut pos = from;
             loop {
@@ -374,12 +469,12 @@ impl Text {
             }
         }
         if re.boundaries.is_empty() {
-            return self.captures(re, self.input(from..bound));
+            return self.captures(re, engine, self.input(from..bound));
         }
-        let mut caps: Captures = re.re.create_captures();
+        let mut caps: Captures = engine.create_captures();
         let mut cur = from;
         loop {
-            re.re.search_captures(self.input(cur..bound), &mut caps);
+            engine.search_captures(self.input(cur..bound), &mut caps);
             if !caps.is_match() {
                 return None;
             }
@@ -410,6 +505,12 @@ impl Text {
         if bound > from || from > self.len() {
             return None;
         }
+        let engine = match &re.engine {
+            Engine::Rope(engine) => engine,
+            Engine::Backref(engine) => {
+                return self.search_backref(engine, bound..from, Direction::Backward);
+            }
+        };
         if re.long {
             let mut pos = from;
             loop {
@@ -434,18 +535,18 @@ impl Text {
             if re.boundaries.is_empty() {
                 // The last of the non-overlapping matches, then any later one
                 // that overlaps it, searching on from each next start.
-                let last = re.re.find_iter(self.input(lo..from)).last();
+                let last = engine.find_iter(self.input(lo..from)).last();
                 if let Some(m) = last {
                     let mut start = m.start();
                     while start < from {
-                        match re.re.find(self.input(self.next_char_pos(start)..from)) {
+                        match engine.find(self.input(self.next_char_pos(start)..from)) {
                             Some(m) => start = m.start(),
                             None => break,
                         }
                     }
                     let mut input = self.input(start..from);
                     input.set_anchored(Anchored::Yes);
-                    return self.captures(re, input);
+                    return self.captures(re, engine, input);
                 }
             } else {
                 let mut best: Option<Match> = None;
@@ -495,17 +596,23 @@ impl Text {
         if pos > bound || bound > self.len() {
             return None;
         }
+        let engine = match &re.engine {
+            Engine::Rope(engine) => engine,
+            Engine::Backref(engine) => {
+                return self.search_backref(engine, pos..bound, Direction::Here);
+            }
+        };
         if re.boundaries.is_empty() {
             let mut input = self.input(pos..bound);
             input.set_anchored(Anchored::Yes);
-            return self.captures(re, input);
+            return self.captures(re, engine, input);
         }
-        let mut caps: Captures = re.re.create_captures();
+        let mut caps: Captures = engine.create_captures();
         let mut limit = bound;
         loop {
             let mut input = self.input(pos..limit);
             input.set_anchored(Anchored::Yes);
-            re.re.search_captures(input, &mut caps);
+            engine.search_captures(input, &mut caps);
             if !caps.is_match() {
                 return None;
             }
@@ -773,5 +880,46 @@ mod long_pattern_tests {
         assert_eq!(text.search_backward(&re, text.len(), 0), None);
         watch_quit(None);
         assert!(text.search_backward(&re, text.len(), 0).is_some());
+    }
+}
+
+#[cfg(test)]
+mod backref_tests {
+    use super::*;
+
+    #[test]
+    fn backrefs_observe_the_search_limits_and_buffer_context() {
+        let text = Text::from_str("éaaaaa!\naa\n");
+        let re = Regex::new(r"\(a+\)\1", false).unwrap();
+        assert_eq!(re.groups(), 1);
+        let m = text.match_at(&re, 2, 5).unwrap();
+        assert_eq!(m.range(), 2..4);
+        assert_eq!(m.group(1), Some(2..3));
+        assert_eq!(text.match_at(&re, 0, 6), None);
+        assert_eq!(text.search_backward(&re, 7, 2).unwrap().range(), 5..7);
+        assert_eq!(text.search_forward(&re, 2, 3), None);
+        for pat in [r"^\(a\)\1", r"\(a\)\1$", r"\<\(a\)\1", r"\(a\)\1\>"] {
+            let re = Regex::new(pat, false).unwrap();
+            assert_eq!(text.search_forward(&re, 3, 5), None, "{pat}");
+            assert_eq!(text.match_at(&re, 9, 11).unwrap().range(), 9..11, "{pat}");
+        }
+        let text = Text::from_str("_aa_ aa");
+        let re = Regex::new_with_syntax(r"\<\(a\)\1\>", false, "_", "").unwrap();
+        assert_eq!(
+            text.search_forward(&re, 0, text.len()).unwrap().range(),
+            5..7
+        );
+    }
+
+    #[test]
+    fn quit_stops_a_backreference_search() {
+        let re = Regex::new(r"\(a\)\1", false).unwrap();
+        let text = Text::from_str("aa");
+        watch_quit(Some(Arc::new(AtomicBool::new(true))));
+        assert_eq!(text.search_forward(&re, 0, 2), None);
+        assert_eq!(text.search_backward(&re, 2, 0), None);
+        assert_eq!(text.match_at(&re, 0, 2), None);
+        watch_quit(None);
+        assert_eq!(text.match_at(&re, 0, 2).unwrap().range(), 0..2);
     }
 }

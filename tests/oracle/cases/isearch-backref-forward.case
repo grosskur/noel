@@ -1,0 +1,5 @@
+# Regexp isearch accepts a reference as soon as its group is closed.
+--- file t.txt
+<point>ab aA bb
+--- keys
+C-M-s \ ( a \ ) \ 1 RET

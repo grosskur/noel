@@ -154,3 +154,25 @@
 {"re": "\\ca", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
 {"re": "\\s<", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
 {"re": "\\(?1:a\\)", "text": "aaa ab abab a.b a*b a+b a?b a|b (a) {a} [a] ^a$ a\\b\n", "fold": false}
+{"re": "\\(.\\)\\1", "text": "aaaaa cc bb 🎉🎉 éé漢漢", "fold": false}
+{"re": "\\(.\\)\\1", "text": "Aa ıI bB Éé øØ", "fold": true}
+{"re": "\\(a+\\)\\1", "text": "aa aaaaa aaaaaaa", "fold": false}
+{"re": "\\(a\\|ab\\)\\1", "text": "a abab aa bb", "fold": false}
+{"re": "\\(x\\(a\\)\\2\\)\\1", "text": "xaaxaa xaaXaa", "fold": false}
+{"re": "\\(?:z\\)\\(a\\)\\12", "text": "zaa2 zaa zaaa2", "fold": false}
+{"re": "\\(a\\)\\(b\\)\\(c\\)\\(d\\)\\(e\\)\\(f\\)\\(g\\)\\(h\\)\\(i\\)\\9\\8\\7\\6\\5\\4\\3\\2\\1", "text": "abcdefghiihgfedcba", "fold": false}
+{"re": "\\(a\\)?b\\1", "text": "aba abba b ba", "fold": false}
+{"re": "\\(\\)\\1", "text": "ab é", "fold": false}
+{"re": "\\(a\\)\\1+", "text": "aaa aa a", "fold": false}
+{"re": "\\<\\(\\w+\\) \\1\\>", "text": "éé éé cat cats cat cat dog DOG 汉 汉", "fold": true}
+{"re": "\\_<\\(a\\)\\1\\_>", "text": "aa _aa aa- aa AAx", "fold": true}
+{"re": "\\b\\(a\\)\\1\\b", "text": "aa aa- aaé", "fold": false}
+{"re": "\\B\\(a\\)\\1\\B", "text": "aaa xaaé aa", "fold": false}
+{"re": "^\\(.*\\) \\1$", "text": "a a\nab ab\nab ac\nx x\n", "fold": false}
+{"re": "\\(foo\\) \\1\\'", "text": "foo foo foo", "fold": false}
+{"re": "\\(a\\)\\1\\|b", "text": "aa b ba a", "fold": false}
+{"re": "\\1", "text": "a", "fold": false}
+{"re": "\\(a\\)\\2", "text": "aa", "fold": false}
+{"re": "\\(\\1\\)", "text": "", "fold": false}
+{"re": "\\(\\(a\\)\\1\\)", "text": "aa", "fold": false}
+{"re": "\\(?:a\\)\\1", "text": "aa", "fold": false}

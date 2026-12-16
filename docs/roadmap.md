@@ -630,8 +630,8 @@ They are listed roughly in expected order of value.
   (design §15.4).
 - **PTYs for subprocesses** are built. Asynchronous shell commands and
   compilations use a PTY for output by default (design §18).
-- **Regex backreferences** through a `fancy-regex` fallback on a
-  materialized region.
+- **Regex backreferences** are built. Patterns with `\1`–`\9` use
+  `fancy-regex` on the search region (design §8.6).
 - **Undo within the region**: built. `undo` with an active region or
   non-numeric prefix argument (`C-u`, `M--`) filters and coordinate-maps
   the undo list to the region (design §8.4), including `undo-redo`

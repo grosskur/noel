@@ -27,9 +27,10 @@ plain TOML config, all while keeping the Emacs editing model intact.
   Emacs-style linear undo (including `undo-redo` and `undo-in-region`),
   transient mark and shift selection, prefix arguments, keyboard macros,
   minibuffer completion, `M-x`, and `C-h` help.
-- **Search and replace**: `isearch` (`C-s`/`C-r`) with Emacs regex syntax,
-  `query-replace` (`M-%`) and `query-replace-regexp` (`C-M-%`), and line
-  commands (`flush-lines`, `keep-lines`, `how-many`).
+- **Search and replace**: `isearch` (`C-s`/`C-r`) with Emacs regex syntax
+  including `\1`–`\9` backreferences, `query-replace` (`M-%`),
+  `query-replace-regexp` (`C-M-%`), and line commands
+  (`flush-lines`, `keep-lines`, `how-many`).
 - **Tree-sitter modes**: syntax highlighting (with overridable highlight
   queries), indentation, comments, paren matching, filling (`M-q`), `imenu`
   (`M-g i`), and structural motion (sexps, lists, defuns).

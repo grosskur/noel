@@ -1,0 +1,5 @@
+# Keep the first of two repeated words, using group 1 on both sides.
+--- file t.txt
+<point>one one two three three
+--- keys
+C-M-% \ ( \ w + \ ) SPC \ 1 RET \ 1 RET !

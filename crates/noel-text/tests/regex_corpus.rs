@@ -164,6 +164,8 @@ mod fuzz {
         "$",
         "\\(",
         "\\)",
+        "\\1",
+        "\\9",
         "\\(?:",
         "\\|",
         "*",
@@ -221,6 +223,12 @@ mod fuzz {
     }
 
     fn random_well_formed(rng: &mut Rng) -> String {
+        if rng.below(6) == 0 {
+            let atom = rng.pick(&["a", ".", "[a-c]", "[[:alpha:]]", r"\w", r"\W", "é"]);
+            let count = rng.pick(&["", "+", "+?", r"\{1,2\}"]);
+            let sep = rng.pick(&["", " ", ".", r"\s-*"]);
+            return format!(r"\({atom}{count}\){sep}\1");
+        }
         let branches = 1 + rng.below(2);
         let mut parts = Vec::new();
         for _ in 0..branches {

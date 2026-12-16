@@ -1,0 +1,5 @@
+# Backward regexp isearch finds the last overlapping pair.
+--- file t.txt
+é aa aaa<point>
+--- keys
+C-M-r \ ( a \ ) \ 1 RET
