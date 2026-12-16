@@ -43,6 +43,7 @@ pub enum Mode {
     Lang(noel_syntax::Lang),
     Fundamental,
     Special,
+    MarkdownView,
     Messages,
     Help,
     BufferMenu,
@@ -70,6 +71,7 @@ impl Mode {
             Mode::Text => "Text",
             Mode::Lang(l) => l.info().mode_name,
             Mode::Fundamental => "Fundamental",
+            Mode::MarkdownView => "Markdown View",
             Mode::Special => "Special",
             Mode::Messages => "Messages",
             Mode::Help => "Help",
@@ -91,6 +93,7 @@ impl Mode {
             Mode::Text => "text-mode",
             Mode::Lang(l) => lang_mode_command(l),
             Mode::Fundamental => "fundamental-mode",
+            Mode::MarkdownView => "markdown-ts-view-mode",
             Mode::Special => "special-mode",
             Mode::Messages => "messages-buffer-mode",
             Mode::Help => "help-mode",
@@ -151,6 +154,7 @@ impl Mode {
     pub fn lang(self) -> Option<noel_syntax::Lang> {
         match self {
             Mode::Lang(l) => Some(l),
+            Mode::MarkdownView => Some(noel_syntax::Lang::Markdown),
             _ => None,
         }
     }
@@ -172,6 +176,7 @@ impl Mode {
             self,
             Mode::Messages
                 | Mode::Special
+                | Mode::MarkdownView
                 | Mode::Help
                 | Mode::BufferMenu
                 | Mode::Completions
@@ -581,10 +586,11 @@ impl Buffer {
             return Some(d.clone());
         }
         let tree = self.syntax.as_ref().and_then(|s| s.tree_for(&self.text))?;
-        let d: MarkupDisplays = noel_syntax::markdown::hidden_markup(tree, &self.text)
-            .into_iter()
-            .map(|(r, s)| (r, compact_str::CompactString::from(s)))
-            .collect();
+        let d: MarkupDisplays =
+            noel_syntax::markdown::hidden_markup(tree, &self.text, self.mode == Mode::MarkdownView)
+                .into_iter()
+                .map(|(r, s)| (r, compact_str::CompactString::from(s)))
+                .collect();
         *self.markup_cache.borrow_mut() = Some((tick, d.clone()));
         Some(d)
     }

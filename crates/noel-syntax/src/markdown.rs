@@ -383,8 +383,9 @@ pub fn emphasis_at(tree: &Tree, text: &Text, pos: usize) -> Option<(Range<usize>
 /// angle brackets, escapes' backslashes, LaTeX delimiters and a thematic
 /// break's dashes. List markers show as `● `, `○ `, `◼ `, `• ` by depth,
 /// task boxes as `☐` and `☑`, a hard line break as `¶` (one for each
-/// trailing space), and an entity as its character.
-pub fn hidden_markup(tree: &Tree, text: &Text) -> Vec<(Range<usize>, String)> {
+/// trailing space) in editing mode, and an entity as its character.
+/// In view mode the breaks themselves stay hidden.
+pub fn hidden_markup(tree: &Tree, text: &Text, view: bool) -> Vec<(Range<usize>, String)> {
     let mut out: Vec<(Range<usize>, String)> = Vec::new();
     let mut hide = |r: Range<usize>, s: &str| {
         if r.start < r.end {
@@ -504,7 +505,7 @@ pub fn hidden_markup(tree: &Tree, text: &Text) -> Vec<(Range<usize>, String)> {
     if parser.set_language(&inline_language()).is_ok() {
         for node in inlines {
             if let Some(t) = ranked::parse_node(&mut parser, text, node) {
-                inline_markup(t.root_node(), text, &mut out);
+                inline_markup(t.root_node(), text, view, &mut out);
             }
         }
     }
@@ -520,7 +521,7 @@ pub fn hidden_markup(tree: &Tree, text: &Text) -> Vec<(Range<usize>, String)> {
 }
 
 /// [`hidden_markup`] for the inline grammar's tree under `root`.
-fn inline_markup(root: Node, text: &Text, out: &mut Vec<(Range<usize>, String)>) {
+fn inline_markup(root: Node, text: &Text, view: bool, out: &mut Vec<(Range<usize>, String)>) {
     let mut hide = |r: Range<usize>, s: &str| {
         if r.start < r.end {
             out.push((r, s.to_string()));
@@ -575,7 +576,7 @@ fn inline_markup(root: Node, text: &Text, out: &mut Vec<(Range<usize>, String)>)
                     } else {
                         r.end
                     };
-                    hide(r.start..end, "¶");
+                    hide(r.start..end, if view { "" } else { "¶" });
                 } else {
                     let e = text.eol(r.start);
                     let mut b = e;
@@ -583,8 +584,12 @@ fn inline_markup(root: Node, text: &Text, out: &mut Vec<(Range<usize>, String)>)
                         b -= 1;
                     }
                     if b < e {
-                        hide(b..b + 1, &"¶".repeat(e - b));
-                        hide(b + 1..e, "");
+                        if view {
+                            hide(b..e, "");
+                        } else {
+                            hide(b..b + 1, &"¶".repeat(e - b));
+                            hide(b + 1..e, "");
+                        }
                     }
                 }
             }

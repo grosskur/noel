@@ -731,6 +731,32 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     ] {
         bind(km, markdown, k, c);
     }
+    // Suppress self-insertion, including non-ASCII keys. Copy the
+    // special bindings since a map's default precedes its parent.
+    let view = km.create("markdown-ts-view-mode-map", None);
+    km.get_mut(view).map = km.get(special).map.clone();
+    km.get_mut(view).default = Some(cmds.id("undefined"));
+    for (k, c) in [
+        ("TAB", "markdown-ts-outline-cycle"),
+        ("S-TAB", "outline-cycle-buffer"),
+        ("C-c C-n", "outline-next-heading"),
+        ("C-c C-p", "outline-previous-heading"),
+        ("C-c C-u", "outline-up-heading"),
+        ("C-c C-f", "outline-forward-same-level"),
+        ("C-c C-b", "outline-backward-same-level"),
+        ("C-c C-x C-v", "markdown-ts-toggle-inline-images"),
+        ("C-c C-x C-m", "markdown-ts-toggle-hide-markup"),
+        ("C-c C-v n", "markdown-ts-move-to-next-code-block"),
+        ("C-c C-v p", "markdown-ts-move-to-previous-code-block"),
+        ("n", "outline-next-heading"),
+        ("p", "outline-previous-heading"),
+        ("u", "outline-up-heading"),
+        ("f", "outline-forward-same-level"),
+        ("b", "outline-backward-same-level"),
+        ("g", "ignore"),
+    ] {
+        bind(km, view, k, c);
+    }
     let apropos = km.create("apropos-mode-map", Some(special));
     for (k, c) in [
         ("RET", "apropos-follow"),
@@ -793,6 +819,7 @@ fn minor_mode_map(ed: &Editor, b: BufferId) -> Option<KeymapId> {
 /// The local keymap of a buffer's major mode.
 pub fn mode_map(ed: &Editor, mode: Mode) -> Option<KeymapId> {
     let name = match mode {
+        Mode::MarkdownView => "markdown-ts-view-mode-map",
         Mode::Special => "special-mode-map",
         Mode::Help => "help-mode-map",
         Mode::Messages => "messages-buffer-mode-map",
@@ -807,7 +834,7 @@ pub fn mode_map(ed: &Editor, mode: Mode) -> Option<KeymapId> {
             match l {
                 Diff => "diff-mode-map",
                 // yaml-ts-mode and toml-ts-mode aren't programming modes,
-                // nor is markdown-ts-mode, whose keys noel has only TAB of.
+                // nor is markdown-ts-mode.
                 Yaml | Toml => return None,
                 Markdown => "markdown-ts-mode-map",
                 C => "c-ts-mode-map",

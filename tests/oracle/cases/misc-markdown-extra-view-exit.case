@@ -1,0 +1,8 @@
+# Return to Markdown editing mode from view mode
+--- file notes.md
+# Title
+
+<point>abc
+--- mode markdown-ts-mode
+--- keys
+M-x markdown-ts-view-mode RET M-x markdown-ts-mode RET x

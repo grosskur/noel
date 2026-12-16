@@ -1,0 +1,8 @@
+# Enter Markdown view at the end of an unterminated line
+--- file notes.md
+# First
+
+text<point><eof>
+--- mode markdown-ts-mode
+--- keys
+M-x markdown-ts-view-mode RET

@@ -14,6 +14,7 @@ use std::ops::Range;
 use noel_syntax::{Node, Tree};
 use noel_text::Insertion;
 
+use crate::buffer::Mode;
 use crate::cmd;
 use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
 use crate::editor::Editor;
@@ -22,6 +23,20 @@ use crate::settings::s;
 pub fn commands() -> Vec<CommandSpec> {
     let c = CmdFlags::CHANGES;
     vec![
+        cmd!(
+            "markdown-ts-mode",
+            editing_mode,
+            CmdFlags::NONE,
+            "",
+            "Set the major mode for editing Markdown."
+        ),
+        cmd!(
+            "markdown-ts-view-mode",
+            view_mode,
+            CmdFlags::NONE,
+            "",
+            "View Markdown read-only with markup hidden.  Use n and p to move between headings."
+        ),
         cmd!(
             "markdown-ts-newline",
             markdown_ts_newline,
@@ -142,6 +157,45 @@ pub fn commands() -> Vec<CommandSpec> {
             "Renumber the ordered list at point.\nNumbers are assigned sequentially starting from the first item's\nnumber.  With a prefix argument START, start numbering from that\nvalue instead.  Does nothing for unordered lists."
         ),
     ]
+}
+
+fn markdown_mode(ed: &mut Editor, view: bool) -> CmdResult {
+    let old = ed.cur().mode.lang();
+    if view && ed.cur().text.char_before(ed.text_len()) != Some('\n') {
+        ed.check_supersession(ed.current)?;
+        ed.cur_mut().with_writable(|t| {
+            let pt = t.point();
+            t.insert(t.len(), "\n").expect("writable");
+            t.set_point(pt);
+        });
+    }
+    super::imenu::forget(ed, ed.current);
+    let buf = ed.cur_mut();
+    super::outline::clear(buf);
+    buf.mode = if view {
+        Mode::MarkdownView
+    } else {
+        Mode::Lang(noel_syntax::Lang::Markdown)
+    };
+    buf.hide_markup = view;
+    buf.inline_images = view;
+    *buf.markup_cache.borrow_mut() = None;
+    if view {
+        buf.text.set_read_only(true);
+    }
+    if old != buf.mode.lang() {
+        crate::lsp::file_or_mode_changed(ed, ed.current);
+    }
+    ed.needs_redisplay = true;
+    Ok(())
+}
+
+fn editing_mode(ed: &mut Editor, _: PrefixArg) -> CmdResult {
+    markdown_mode(ed, false)
+}
+
+fn view_mode(ed: &mut Editor, _: PrefixArg) -> CmdResult {
+    markdown_mode(ed, true)
 }
 
 /// The current buffer's block tree, brought up to date; `None` outside

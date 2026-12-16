@@ -1,0 +1,8 @@
+# Markdown view mode suppresses non-ASCII self-insertion
+--- file notes.md
+# <point>One
+
+text
+--- mode markdown-ts-mode
+--- keys
+M-x markdown-ts-view-mode RET é

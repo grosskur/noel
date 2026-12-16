@@ -1,0 +1,6 @@
+# Enter Markdown view on an empty buffer
+--- file notes.md
+<point><eof>
+--- mode markdown-ts-mode
+--- keys
+M-x markdown-ts-view-mode RET

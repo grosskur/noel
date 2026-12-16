@@ -1,0 +1,8 @@
+# Markdown view mode makes the buffer read-only
+--- file notes.md
+# <point>One
+
+text
+--- mode markdown-ts-mode
+--- keys
+M-x markdown-ts-view-mode RET a

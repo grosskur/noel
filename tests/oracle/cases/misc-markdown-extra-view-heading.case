@@ -1,0 +1,8 @@
+# Enter Markdown view at a heading
+--- file notes.md
+# One
+
+## Two
+--- mode markdown-ts-mode
+--- keys
+M-x markdown-ts-view-mode RET

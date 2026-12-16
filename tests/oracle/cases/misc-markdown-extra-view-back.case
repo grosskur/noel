@@ -1,0 +1,9 @@
+# p in Markdown view mode moves to the previous heading
+--- file notes.md
+# One
+
+## Two
+<point>here
+--- mode markdown-ts-mode
+--- keys
+M-x markdown-ts-view-mode RET p

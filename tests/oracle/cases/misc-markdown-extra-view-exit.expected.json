@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "# Title\n\nabc\n",
+  "point": 10,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Buffer is read-only: #<buffer notes.md>",
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "# Title\n\nabc\n"
+  },
+  "minibuffer": null
+}

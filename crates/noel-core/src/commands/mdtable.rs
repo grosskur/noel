@@ -306,6 +306,9 @@ fn at_table<'t>(
 /// markdown-ts-mode's `RET` there adds a row after the text, and noel's
 /// is the `RET` of the text it looks like.
 pub fn in_table(ed: &mut Editor) -> bool {
+    if ed.cur().mode == Mode::MarkdownView {
+        return false;
+    }
     let Some(tree) = tree(ed) else {
         return false;
     };

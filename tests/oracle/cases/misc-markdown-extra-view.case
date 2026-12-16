@@ -1,0 +1,10 @@
+# View mode adds a final newline and n visits the next heading
+--- file notes.md
+# One
+
+text
+
+## Two<eof>
+--- mode markdown-ts-mode
+--- keys
+M-x markdown-ts-view-mode RET n

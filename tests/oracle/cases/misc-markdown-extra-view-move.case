@@ -1,0 +1,11 @@
+# Move up from a nested heading in Markdown view
+--- file notes.md
+# One
+
+## Two
+
+### Three
+
+--- mode markdown-ts-mode
+--- keys
+M-x markdown-ts-view-mode RET n n u
