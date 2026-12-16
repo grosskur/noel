@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "|A,B  |C    |\n|-----|-----|\n|a    |b    |\n|abc  |hello\"|\n",
+  "point": 58,
+  "mark": 1,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "\"A,B\",C\na,,b\n\"abc\",\"hello\"\"\"\n"
+  },
+  "minibuffer": null
+}

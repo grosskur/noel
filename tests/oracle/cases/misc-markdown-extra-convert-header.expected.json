@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "Fruit,Cost\n\"pear, ripe\",2\napple,12,too many\n\n|Fruit|Cost |\n|-----|-----|\n|pear, ripe|2    |\n|apple|12   |\n",
+  "point": 107,
+  "mark": 45,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "Fruit,Cost\n\"pear, ripe\",2\napple,12,too many\n"
+  },
+  "minibuffer": null
+}

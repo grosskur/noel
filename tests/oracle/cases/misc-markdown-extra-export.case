@@ -1,0 +1,9 @@
+# Export the table and visit its output
+--- file notes.md
+| Fruit | Cost |
+|---|---|
+| <point>pear, "ripe" | 2 |
+| kiwi | |
+--- mode markdown-ts-mode
+--- keys
+M-x markdown-ts-table-export-table RET C-x b *markdown-ts-table-export* RET

@@ -1,0 +1,23 @@
+{
+  "buffer": "notes.md",
+  "text": "x,y\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "[No match]",
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "x,y\n"
+  },
+  "minibuffer": {
+    "prompt": "M-x ",
+    "contents": "markdown-ts-table-export-table",
+    "point": 31
+  }
+}

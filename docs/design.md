@@ -1915,10 +1915,20 @@ markdown-ts-mode's other keys that noel has:
 | At a pipe table: `C-c C-c`, `C-c C-t a`, `C-c C-t t`; `C-c C-, t` anywhere | align the table, set a column's alignment, transpose the table; insert a 3×3 table |
 | `RET`, `C-j`, `M-RET`, `M-q` in a code block's code | markdown-ts-code-block-in-context-mode's: a plain newline, and `M-q` leaves the code alone, as the oracle Emacs's run in the block's language does; with a region `M-q` fills the region (§15.6) |
 
-They find the node at a position as Emacs's `treesit-node-at` does, so the
-empty line after a heading counts as the heading, as there. Comments are HTML
-comments, and `M-g i` lists the ATX headings and the code blocks with a
-description after their language.
+`markdown-ts-table-convert-csv-region` and
+`markdown-ts-table-convert-tsv-region` append a table from the active
+region with generated column names. One `C-u` takes headings from the
+first line, two replace the region, and three do both.
+`markdown-ts-table-export-table-csv` and
+`markdown-ts-table-export-table-tsv` write the table to the read-only
+`*markdown-ts-table-export*` buffer and display it with a prefix
+argument. The names without `csv` or `tsv` use CSV.
+
+Markdown commands find the node at a position as Emacs's
+`treesit-node-at` does, so the empty line after a heading counts as
+part of the heading. Comments are HTML comments, and `M-g i` lists
+the ATX headings and the code blocks with a description after their
+language.
 
 ### 15.5 Indentation
 

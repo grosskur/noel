@@ -1,0 +1,7 @@
+# Convert the selected data to a Markdown table
+--- file notes.md
+x,y
+second,1<eof>
+--- mode markdown-ts-mode
+--- keys
+C-x h C-u C-u M-x markdown-ts-table-convert-csv-region RET

@@ -18,6 +18,7 @@ use std::ops::Range;
 
 use noel_syntax::{Node, Tree};
 
+use crate::buffer::{BufferKind, Mode};
 use crate::cmd;
 use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
 use crate::commands::markdown::{column, keeping_point, tree, up_to};
@@ -149,6 +150,48 @@ pub fn commands() -> Vec<CommandSpec> {
             c,
             "",
             "Transpose the rows and columns of the Markdown table at point.\nUse unspecified column alignment in the transposed table.\nIf not in a table, do nothing."
+        ),
+        cmd!(
+            "markdown-ts-table-convert-region",
+            convert_csv,
+            c,
+            "BEG END &optional HEADER-LINE REPLACE FORMAT",
+            "Make a Markdown table from the CSV region.  Use C-u for a header, C-u C-u to replace, or C-u C-u C-u for both."
+        ),
+        cmd!(
+            "markdown-ts-table-convert-csv-region",
+            convert_csv,
+            c,
+            "BEG END &optional HEADER-LINE REPLACE",
+            "Make a Markdown table from the CSV region.  Use C-u for a header, C-u C-u to replace, or C-u C-u C-u for both."
+        ),
+        cmd!(
+            "markdown-ts-table-convert-tsv-region",
+            convert_tsv,
+            c,
+            "BEG END &optional HEADER-LINE REPLACE",
+            "Make a Markdown table from the TSV region.  Use C-u for a header, C-u C-u to replace, or C-u C-u C-u for both."
+        ),
+        cmd!(
+            "markdown-ts-table-export-table",
+            export_csv,
+            n,
+            "&optional DISPLAY FORMAT",
+            "Export the table at point to a CSV buffer.  With a prefix argument, display it."
+        ),
+        cmd!(
+            "markdown-ts-table-export-table-csv",
+            export_csv,
+            n,
+            "&optional DISPLAY",
+            "Export the table at point to a CSV buffer.  With a prefix argument, display it."
+        ),
+        cmd!(
+            "markdown-ts-table-export-table-tsv",
+            export_tsv,
+            n,
+            "&optional DISPLAY",
+            "Export the table at point to a TSV buffer.  With a prefix argument, display it."
         ),
         cmd!(
             "markdown-ts-table-insert-table",
@@ -1132,12 +1175,142 @@ fn transpose_table_cmd(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     align_table(ed)
 }
 
+/// The CSV command works a line at a time. An unquoted empty field
+/// is skipped, but a quoted empty field occupies a column.
+fn csv_row(mut line: &str) -> Vec<String> {
+    let mut cells = Vec::new();
+    while !line.is_empty() {
+        if let Some(rest) = line.strip_prefix(',') {
+            line = rest;
+            continue;
+        }
+        if let Some(rest) = line.strip_prefix('"') {
+            let mut quotes = rest.match_indices('"').peekable();
+            let mut end = None;
+            while let Some((i, _)) = quotes.next() {
+                if quotes.next_if(|(j, _)| *j == i + 1).is_none() {
+                    end = Some(i);
+                    break;
+                }
+            }
+            if let Some(end) = end {
+                cells.push(rest[..end].replace("\"\"", "\""));
+                line = &rest[end + 1..];
+                continue;
+            }
+        }
+        let end = line.find(',').unwrap_or(line.len());
+        cells.push(line[..end].replace("\"\"", "\""));
+        line = &line[end..];
+    }
+    cells
+}
+
+fn convert_csv(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    convert(ed, arg, false)
+}
+
+fn convert_tsv(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    convert(ed, arg, true)
+}
+
+fn convert(ed: &mut Editor, arg: PrefixArg, tsv: bool) -> CmdResult {
+    let region = ed
+        .cur()
+        .region()
+        .ok_or_else(|| CmdError::user("Wrong type argument: integer-or-marker-p, nil"))?;
+    let src = ed.cur().text.slice_string(region.clone());
+    let mut rows = src
+        .split_terminator('\n')
+        .map(|line| {
+            if tsv {
+                line.split('\t').map(String::from).collect()
+            } else {
+                csv_row(line)
+            }
+        })
+        .peekable();
+    let headings = if matches!(arg, PrefixArg::Raw(4 | 64)) {
+        rows.next().unwrap_or_default()
+    } else {
+        column_names(rows.peek().map_or(0, Vec::len))
+    };
+    if matches!(arg, PrefixArg::Raw(16 | 64)) {
+        ed.set_point(region.start);
+        ed.delete_region(region)?;
+    } else {
+        ed.set_point(region.end);
+    }
+    insert_table(ed, &headings, rows)
+}
+
+fn export_csv(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    export(ed, arg, false)
+}
+
+fn export_tsv(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    export(ed, arg, true)
+}
+
+fn export(ed: &mut Editor, arg: PrefixArg, tsv: bool) -> CmdResult {
+    let Some(tree) = tree(ed) else { return Ok(()) };
+    let Some((_, table)) = at_table(ed, &tree, ed.point(), true) else {
+        return Ok(());
+    };
+    let mut out = String::new();
+    for row in named_children(table) {
+        if row.kind() == "pipe_table_delimiter_row" {
+            continue;
+        }
+        for (i, cell) in named_children(row).into_iter().enumerate() {
+            if i > 0 {
+                out.push(if tsv { '\t' } else { ',' });
+            }
+            let raw = text_of(ed, cell);
+            let value = raw.trim();
+            if tsv {
+                out.push_str(&value.replace('\t', " "));
+            } else if value.contains([',', '"']) {
+                out.push('"');
+                out.push_str(&value.replace('"', "\"\""));
+                out.push('"');
+            } else {
+                out.push_str(value);
+            }
+        }
+        out.push('\n');
+    }
+    let b = ed.get_buffer_create(
+        "*markdown-ts-table-export*",
+        BufferKind::Special,
+        Mode::Special,
+    );
+    let buf = ed.buf_mut(b);
+    buf.mode = Mode::Special;
+    buf.text.set_read_only(true);
+    buf.set_contents(&out);
+    if !arg.is_none() {
+        super::windows::display_buffer(ed, b);
+    }
+    Ok(())
+}
+
 /// `markdown-ts-table-insert-table`: 3 rows of 3 columns, named `Column
 /// 1` to `Column 3`, after a blank line, each body row with a `.` in its
 /// first cell, as the grammar takes a row of empty cells for no row.
 pub fn markdown_ts_table_insert_table(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
-    let (nrows, ncols) = (3, 3);
-    let headings: Vec<String> = (1..=ncols).map(|i| format!("Column {i}")).collect();
+    insert_table(ed, &column_names(3), std::iter::repeat_n(Vec::new(), 3))
+}
+
+fn column_names(n: usize) -> Vec<String> {
+    (1..=n).map(|i| format!("Column {i}")).collect()
+}
+
+fn insert_table(
+    ed: &mut Editor,
+    headings: &[String],
+    rows: impl Iterator<Item = Vec<String>>,
+) -> CmdResult {
     let widths: Vec<usize> = headings
         .iter()
         .map(|h| h.chars().count().max(DEFAULT_WIDTH))
@@ -1169,12 +1342,16 @@ pub fn markdown_ts_table_insert_table(ed: &mut Editor, _arg: PrefixArg) -> CmdRe
         s.push('|');
     }
     s.push('\n');
-    for _ in 0..nrows {
+    for row in rows {
         s.push('|');
         for (x, w) in widths.iter().enumerate() {
-            let cell = if x == 0 { "." } else { "" };
+            let cell = match row.get(x) {
+                Some(s) => s.as_str(),
+                None if x == 0 => ".",
+                None => "",
+            };
             s.push_str(cell);
-            s.push_str(&" ".repeat(w.saturating_sub(cell.len())));
+            s.push_str(&" ".repeat(w.saturating_sub(cell.chars().count())));
             s.push('|');
         }
         s.push('\n');

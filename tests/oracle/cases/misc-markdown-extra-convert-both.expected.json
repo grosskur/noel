@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "|x    |y    |\n|-----|-----|\n|wow \"hi\"|a    |\n|b    |     |\n",
+  "point": 60,
+  "mark": 1,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "x,y\n\"wow \"\"hi\"\"\",a\nb\n"
+  },
+  "minibuffer": null
+}

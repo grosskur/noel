@@ -1,0 +1,6 @@
+# Export requires Markdown mode
+--- file notes.md
+x,y
+--- mode text-mode
+--- keys
+M-x markdown-ts-table-export-table RET

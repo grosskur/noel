@@ -1,0 +1,6 @@
+# Conversion requires Markdown mode
+--- file notes.md
+x,y
+--- mode text-mode
+--- keys
+C-x h M-x markdown-ts-table-convert-region RET

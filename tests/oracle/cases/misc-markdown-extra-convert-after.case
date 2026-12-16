@@ -1,0 +1,9 @@
+# Convert just the active rows between other lines
+--- file notes.md
+intro
+foo,1
+bar,2
+after
+--- mode markdown-ts-mode
+--- keys
+C-n C-SPC C-n C-e M-x markdown-ts-table-convert-csv-region RET

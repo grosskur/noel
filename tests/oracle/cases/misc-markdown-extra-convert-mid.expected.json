@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "intro\nfoo,1\nbar,2\nafter\n",
+  "point": 7,
+  "mark": 18,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrong type argument: integer-or-marker-p, nil",
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "intro\nfoo,1\nbar,2\nafter\n"
+  },
+  "minibuffer": null
+}

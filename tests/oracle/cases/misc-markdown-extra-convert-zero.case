@@ -1,0 +1,7 @@
+# Infer columns from an empty CSV row
+--- file notes.md
+,,
+x,y
+--- mode markdown-ts-mode
+--- keys
+C-x h C-u C-u M-x markdown-ts-table-convert-region RET

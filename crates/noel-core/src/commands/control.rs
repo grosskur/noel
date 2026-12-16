@@ -355,7 +355,12 @@ pub fn first_binding(ed: &Editor, name: &str) -> Option<String> {
 }
 
 pub fn execute_extended_command(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    let names = ed.commands.names();
+    let mut names = ed.commands.names();
+    // The Markdown table commands are not autoloaded in Emacs and
+    // require a Markdown buffer, even for converting a region.
+    if ed.cur().mode.lang() != Some(noel_syntax::Lang::Markdown) {
+        names.retain(|name| !name.starts_with("markdown-ts-table-"));
+    }
     let mut annotations = std::collections::HashMap::new();
     for n in &names {
         if let Some(target) = ed.commands.aliases.get(n) {

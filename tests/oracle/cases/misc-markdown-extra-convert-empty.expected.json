@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "|Column 1|Column 2|\n|--------|--------|\n|A       |B       |\n|        |        |\n|.       |        |\n|single  |        |\n|1       |2       |\n",
+  "point": 141,
+  "mark": 1,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": ",A,,B,\n\"\",\"\",,\n\nsingle\n,1,2,\n"
+  },
+  "minibuffer": null
+}

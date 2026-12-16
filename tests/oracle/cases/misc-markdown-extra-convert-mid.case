@@ -1,0 +1,9 @@
+# Convert the region between point and an inactive mark
+--- file notes.md
+intro
+<point>foo,1
+bar,2<mark>
+after
+--- mode markdown-ts-mode
+--- keys
+M-x markdown-ts-table-convert-csv-region RET

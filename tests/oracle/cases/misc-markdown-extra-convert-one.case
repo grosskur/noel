@@ -1,0 +1,6 @@
+# Use the only row as the header
+--- file notes.md
+x,y
+--- mode markdown-ts-mode
+--- keys
+C-x h C-u M-x markdown-ts-table-convert-csv-region RET

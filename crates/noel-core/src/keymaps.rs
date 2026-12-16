@@ -793,6 +793,7 @@ fn minor_mode_map(ed: &Editor, b: BufferId) -> Option<KeymapId> {
 /// The local keymap of a buffer's major mode.
 pub fn mode_map(ed: &Editor, mode: Mode) -> Option<KeymapId> {
     let name = match mode {
+        Mode::Special => "special-mode-map",
         Mode::Help => "help-mode-map",
         Mode::Messages => "messages-buffer-mode-map",
         Mode::BufferMenu => "Buffer-menu-mode-map",

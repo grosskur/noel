@@ -1,0 +1,8 @@
+# Use the first TSV row as headings and replace the region
+--- file notes.md
+a	long string
+	<point>
+	🍏
+--- mode markdown-ts-mode
+--- keys
+C-x h C-u C-u C-u M-x markdown-ts-table-convert-tsv-region RET

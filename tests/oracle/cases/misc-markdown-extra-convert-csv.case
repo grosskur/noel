@@ -1,0 +1,8 @@
+# Convert the selected data to a Markdown table
+--- file notes.md
+Fruit,Cost
+"pear, ripe",2
+apple,12,too many
+--- mode markdown-ts-mode
+--- keys
+C-x h M-x markdown-ts-table-convert-csv-region RET

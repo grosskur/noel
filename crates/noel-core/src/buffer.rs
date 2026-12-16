@@ -42,6 +42,7 @@ pub enum Mode {
     Text,
     Lang(noel_syntax::Lang),
     Fundamental,
+    Special,
     Messages,
     Help,
     BufferMenu,
@@ -69,6 +70,7 @@ impl Mode {
             Mode::Text => "Text",
             Mode::Lang(l) => l.info().mode_name,
             Mode::Fundamental => "Fundamental",
+            Mode::Special => "Special",
             Mode::Messages => "Messages",
             Mode::Help => "Help",
             Mode::BufferMenu => "Buffer Menu",
@@ -89,6 +91,7 @@ impl Mode {
             Mode::Text => "text-mode",
             Mode::Lang(l) => lang_mode_command(l),
             Mode::Fundamental => "fundamental-mode",
+            Mode::Special => "special-mode",
             Mode::Messages => "messages-buffer-mode",
             Mode::Help => "help-mode",
             Mode::BufferMenu => "Buffer-menu-mode",
@@ -168,6 +171,7 @@ impl Mode {
         matches!(
             self,
             Mode::Messages
+                | Mode::Special
                 | Mode::Help
                 | Mode::BufferMenu
                 | Mode::Completions
