@@ -1,0 +1,20 @@
+{
+  "buffer": "*scratch*",
+  "text": "",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "*scratch*",
+    "t.txt",
+    "*Messages*"
+  ],
+  "files": {
+    "b.txt": "alpha beta gamma\ndelta epsilon\nzeta eta\n",
+    "t.txt": "first buffer\n"
+  },
+  "minibuffer": null
+}

@@ -212,17 +212,16 @@ pub fn other_window(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 /// Removes window `w` from the tree and frees it.
 pub fn delete_window_internal(ed: &mut Editor, w: WindowId) -> CmdResult {
     let min = ed.min_size();
-    let cycle = ed.tree.leaves();
-    let i = cycle.iter().position(|&x| x == w).unwrap_or(0);
     ed.tree.delete(w, min).map_err(|e| window_error(e, ed, w))?;
     if ed.selected == w || ed.mini.as_ref().is_some_and(|m| m.selected_window == w) {
-        // Select the window that took the space: the previous one in
-        // cyclic order, as Emacs selects the most recently used.
-        let leaves = ed.tree.leaves();
-        let next = leaves[i
-            .min(leaves.len() - 1)
-            .saturating_sub(if i > 0 { 1 } else { 0 })];
-        let next = best_after_delete(ed, &leaves).unwrap_or(next);
+        // The first in cyclic order wins a tie between windows
+        // that have never been selected.
+        let next = ed
+            .tree
+            .leaves()
+            .into_iter()
+            .min_by_key(|&w| std::cmp::Reverse(ed.win(w).use_time))
+            .expect("deleting the only window would have failed");
         if ed.selected == w {
             ed.select_window(next);
         }
@@ -235,11 +234,6 @@ pub fn delete_window_internal(ed: &mut Editor, w: WindowId) -> CmdResult {
     ed.free_window(w);
     ed.needs_redisplay = true;
     Ok(())
-}
-
-/// The most recently used remaining window.
-fn best_after_delete(ed: &Editor, leaves: &[WindowId]) -> Option<WindowId> {
-    leaves.iter().copied().max_by_key(|&w| ed.win(w).use_time)
 }
 
 pub fn delete_window(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {

@@ -1,0 +1,9 @@
+# C-x 0 picks the first remaining window when neither has been selected
+--- file t.txt
+first buffer<point>
+--- file b.txt
+alpha beta gamma
+delta epsilon
+zeta eta
+--- keys
+C-x 2 C-x b *scratch* RET C-x 3 C-x 0
