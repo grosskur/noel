@@ -448,6 +448,8 @@ impl<'a> Structure<'a> {
         };
         while i < stop {
             let part = match bytes[i] {
+                // Outside a tag a stray > in HTML text is punctuation.
+                b'>' if propertized && !comment => Some((i + 1, SgmlPart::Delimiter)),
                 b'<' if comment && propertized && bytes[i..].starts_with(b"<!--") => {
                     Some((i + 1, SgmlPart::Delimiter))
                 }
@@ -963,6 +965,9 @@ impl<'s, 't> Units<'s, 't> {
                     "raw_text" => match self.stack.last().map(|l| l.node.kind()) {
                         Some("style_element") => Some(Table::code(Some(Lang::Css))),
                         Some("script_element") => Some(Table::code(Some(Lang::JavaScript))),
+                        // With no enclosing element there is no embedded
+                        // parser. The tag delimiters still pair as HTML.
+                        Some("ERROR") => return Unit::AngleChars(start, end),
                         _ => None,
                     },
                     _ => None,
@@ -1004,7 +1009,10 @@ impl<'s, 't> Units<'s, 't> {
                     (text == "<" || text == ">")
                         && matches!(top.node.kind(), "type_arguments" | "type_parameters")
                 }
-                Some(Lang::Html | Lang::Mhtml) => true,
+                // html-ts-mode gives a stray > outside a tag
+                // punctuation syntax. mhtml-ts-mode pairs it.
+                Some(Lang::Html) => !(text == ">" && top.node.is_error()),
+                Some(Lang::Mhtml) => true,
                 _ => false,
             };
         let has = |s: &str, c: char| match c {

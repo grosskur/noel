@@ -1,0 +1,7 @@
+# C-M-n passes a stray closing angle bracket in HTML text
+--- file a.html
+<div>
+<point></div>
+--- mode html-ts-mode
+--- keys
+C-d C-M-n

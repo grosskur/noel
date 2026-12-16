@@ -1,0 +1,21 @@
+# Marking a sexp at a broken script end tag leaves mark at the angle bracket
+--- file app.html
+<!DOCTYPE html>
+<html>
+  <style>
+    /* c */
+    .a { color: red; }
+  </style>
+  <body>
+    <p>Hello world.</p>
+    <script>
+      // js
+      function add(a, b) {
+          return a + b;
+      }
+    </scr<point>ipt>
+  </body>
+</html>
+--- mode mhtml-ts-mode
+--- keys
+Z C-M-f C-M-SPC C-a

@@ -1,0 +1,21 @@
+# C-M-f stops at the closing angle bracket of a damaged style tag
+--- file app.html
+<!DOCTYPE html>
+<html>
+  <style>
+    /* c */
+    .a { color: red; }
+  </style>
+  <point><body>
+    <p>Hello world.</p>
+    <script>
+      // js
+      function add(a, b) {
+          return a + b;
+      }
+    </script>
+  </body>
+</html>
+--- mode mhtml-ts-mode
+--- keys
+C-x C-; M-DEL M-b C-M-k C-M-f
