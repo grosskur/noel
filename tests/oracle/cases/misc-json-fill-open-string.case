@@ -1,0 +1,12 @@
+# M-q fills the selected lines when the end of the region is in a broken string
+--- file a.json
+{
+  "name"<point>: "noel",
+  "items": [1, 2, 3],
+  "nested": {
+    "ok": true
+  }
+}
+--- mode json-ts-mode
+--- keys
+C-n C-M-k C-M-h M-q

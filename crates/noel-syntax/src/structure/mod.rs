@@ -208,6 +208,37 @@ impl<'a> Structure<'a> {
         Some(n.byte_range())
     }
 
+    /// A damaged JSON string can span several error nodes. When
+    /// the tree cannot pair the quotes, a character scan still treats
+    /// everything through the next unescaped quote as string text.
+    pub fn open_json_string(&self, range: Range<usize>) -> Option<usize> {
+        if self.lang != Some(Lang::Json) || !self.tree?.root_node().has_error() {
+            return None;
+        }
+        let mut open = None;
+        let mut skip = range.start;
+        for (p, c) in self
+            .text
+            .chars_from(skip)
+            .take_while(|&(p, _)| p < range.end)
+        {
+            if p < skip {
+                continue;
+            }
+            match c {
+                '\\' if open.is_some() => skip = self.text.next_char_pos(p + 1),
+                '"' => open = if open.is_some() { None } else { Some(p) },
+                '/' if open.is_none() => {
+                    if let Some(comment) = self.comment_at(p) {
+                        skip = comment.end_byte();
+                    }
+                }
+                _ => {}
+            }
+        }
+        open
+    }
+
     /// The extent of the first comment that starts in `from..to`.
     pub fn comment_between(&self, from: usize, to: usize) -> Option<Range<usize>> {
         if let Some(sub) = self.sub_at(from) {
@@ -423,6 +454,13 @@ impl<'a> Structure<'a> {
             }
             match Scanner::new(self, region).scan(p, step, 0, sexp) {
                 Ok(Some(q)) => {
+                    if step > 0
+                        && self.lang == Some(Lang::Json)
+                        && matches!(self.text.char_at(p), Some('[' | '{'))
+                        && let Some(start) = self.open_json_string(p..q)
+                    {
+                        return Err(self.scan_error("Unbalanced parentheses", start, region.hi));
+                    }
                     p = if sexp && step < 0 {
                         self.backward_prefix(&region, q)
                     } else {

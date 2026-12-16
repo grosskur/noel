@@ -792,7 +792,7 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
             }
         })
     };
-    if literal_at(pos).is_some() {
+    if literal_at(pos).is_some() || st.open_json_string(0..pos).is_some() {
         return true;
     }
     let eol = t.eol(pos);

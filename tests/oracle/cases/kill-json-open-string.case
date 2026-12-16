@@ -1,0 +1,12 @@
+# An unpaired JSON quote prevents C-M-k from taking the surrounding brace
+--- file a.json
+{
+  "name": "noel"<point>,
+  "items": [1, 2, 3],
+  "nested": {
+    "ok": true
+  }
+}
+--- mode json-ts-mode
+--- keys
+C-M-d C-k M-d C-b C-M-k
