@@ -42,6 +42,11 @@ pub(crate) fn python(cx: &Cx) -> Indentation {
         let base = cx.line_indent(line);
         let after = after_bracket(cx, open);
         let closing = !cx.blank && bracket(cx.smallest_at(cx.bol)) == Some(Bracket::Close);
+        // With arguments on the opening line python-mode starts a
+        // closer just after the opener, then cycles through outer levels.
+        if closing && after.is_some() && cx.lang == crate::Lang::Python {
+            return Indentation::Cycle(levels(cx.column(open.end_byte()), level));
+        }
         // PEP 8 allows a hanging indent after a bracket that something
         // follows, too, one or two levels in.
         let mut cands = match (closing, after) {

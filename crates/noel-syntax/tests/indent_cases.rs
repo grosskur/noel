@@ -542,6 +542,7 @@ fn python_cycles() {
     );
     cycle(Lang::Python, "x = foo(\n@\n", &[4]);
     cycle(Lang::Python, "x = foo(a,\n@\n", &[8, 4]);
+    cycle(Lang::Python, "def add(a, b\n@):\n    pass\n", &[8, 4, 0]);
     cycle(Lang::Python, "x = [\n    1,\n@]\n", &[0]);
     cycle(
         Lang::Python,

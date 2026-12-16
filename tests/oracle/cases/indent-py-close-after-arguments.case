@@ -1,0 +1,10 @@
+# M-j before a closing parenthesis aligns it after the opener.
+--- file a.py
+# py comment
+def add(a, b<point>):
+    if a > 0:
+        return a + b
+    return b
+--- mode python-ts-mode
+--- keys
+M-j
