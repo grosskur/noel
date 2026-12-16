@@ -1,0 +1,14 @@
+# Splitting after package keeps the whitespace before the package name.
+--- file a.go
+pack<point>age main
+
+// go comment
+func add(a, b int) int {
+	if a > 0 {
+		return a + b
+	}
+	return b
+}
+--- mode go-ts-mode
+--- keys
+M-f RET
