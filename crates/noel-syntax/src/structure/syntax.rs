@@ -10,7 +10,9 @@
 //! is classified by a table that matches Emacs's `text-mode`.
 
 use std::ops::Range;
+use std::sync::LazyLock;
 
+use noel_text::regex::SyntaxTable;
 use tree_sitter::Node;
 
 use super::kinds::Kinds;
@@ -73,6 +75,7 @@ impl Table {
     }
 
     pub(super) fn class(self, c: char) -> Class {
+        static TEXT: LazyLock<SyntaxTable> = LazyLock::new(SyntaxTable::text_mode);
         let parens = !matches!(self, Table::Code { parens: false, .. });
         match c {
             '(' | ')' if !parens => return Class::Space,
@@ -83,10 +86,7 @@ impl Table {
         match self {
             Table::Text => match c {
                 '\'' => Class::Prefix,
-                '$' | '%' | '&' | '*' | '+' | '-' | '/' | '<' | '=' | '>' | '_' | '|' => {
-                    Class::Word
-                }
-                _ if c.is_alphanumeric() => Class::Word,
+                _ if TEXT.is_symbol_or_word_char(c) => Class::Word,
                 _ => Class::Space,
             },
             Table::Code {

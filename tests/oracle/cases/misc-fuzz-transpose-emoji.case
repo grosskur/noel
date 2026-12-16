@@ -1,0 +1,8 @@
+# An emoji is a sexp after a zap
+--- file t.txt
+café naïve 漢字 テスト — em<point> dash… and émoji 👍 ok
+line two
+
+  third   with   spaces
+--- keys
+M-z o C-M-t

@@ -1,0 +1,8 @@
+# An emoji is a sexp when transposing backward across a line
+--- file t.txt
+café naïve 漢字 テスト — em dash… and émoji <point>👍 ok
+line two
+
+  third   with   spaces
+--- keys
+M-% o RET O RET ! M-DEL C-r o RET C-M-t
