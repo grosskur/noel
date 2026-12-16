@@ -1,0 +1,6 @@
+# A double quote following a word stays put when the words transpose.
+--- file t.txt
+And some "quoted
+text<point>" too.
+--- keys
+C-M-t

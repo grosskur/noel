@@ -268,6 +268,9 @@ fn punct_or_space(ed: &Editor, c: char) -> bool {
     let sgml = matches!(lang, Some(Lang::Html | Lang::Mhtml));
     let delimiter = match c {
         '<' | '>' => sgml,
+        // Text mode treats both double quotes and backquotes as
+        // punctuation. The words inside transpose independently.
+        '"' | '`' if lang.is_none() => false,
         '`' => !(sgml || lang == Some(Lang::Css)),
         _ => "()[]{}\"'".contains(c),
     };

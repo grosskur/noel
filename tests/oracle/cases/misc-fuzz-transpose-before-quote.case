@@ -1,0 +1,6 @@
+# In text mode a double quote is punctuation before the next sexp.
+--- file t.txt
+And some <point>"quoted
+text" too.
+--- keys
+C-M-t
