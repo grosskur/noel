@@ -209,20 +209,28 @@ impl Iterator for Visible<'_> {
 /// Rows per layout segment of a long line.
 const SEGMENT_ROWS: usize = 32;
 
+/// A narrow window can turn a line under the byte threshold into
+/// thousands of rows. Limit the work of finding a row there too.
+const MAX_UNSEGMENTED_ROWS: usize = 1024;
+
 /// The layout segment of a line containing `pos`: the whole line, or for
 /// a long line, the fixed-size piece of it containing `pos`.
 fn segment(text: &Text, pos: usize, p: &Params) -> std::ops::Range<usize> {
     let bol = vis_bol(text, pos, p);
     let eol = vis_eol(text, pos, p);
+    let columns = p.width.saturating_sub(1).max(1);
+    let threshold = p
+        .long_line
+        .min(columns.saturating_mul(MAX_UNSEGMENTED_ROWS));
     if p.truncate
-        || p.long_line == 0
-        || eol - bol <= p.long_line
+        || threshold == 0
+        || eol - bol <= threshold
         || p.folds.iter().any(|f| f.start < eol && f.end > bol)
         || p.displays.iter().any(|(r, _)| r.start < eol && r.end > bol)
     {
         return bol..eol;
     }
-    let n = p.width.saturating_sub(1).max(1) * SEGMENT_ROWS;
+    let n = columns * SEGMENT_ROWS;
     // The line end belongs to the segment of the last character.
     let q = if pos == eol {
         text.prev_char_pos(pos)
@@ -1260,6 +1268,22 @@ mod tests {
         assert_eq!(moved, 1);
         assert!(start < second);
         assert_eq!(rows_from(&t, start, 2, &q)[1].start, second);
+    }
+
+    // Fuzz seed 3962741501 resized to 1x1 and then 3x3 with a 42 KB
+    // line. The batch oracle has no screen rows to lay out.
+    #[test]
+    fn a_narrow_window_bounds_layout_below_the_byte_threshold() {
+        let text = Text::from_str(&"x".repeat(42_000));
+        for width in [1, 3] {
+            let mut q = p(width);
+            q.long_line = 50_000;
+            let columns = width.saturating_sub(1).max(1);
+            let start = segment_start(&text, text.len(), &q);
+            assert!(text.len() - start <= columns * SEGMENT_ROWS);
+            assert_eq!(rows_back(&text, start, 1, &q), (start - columns, 1));
+            assert_eq!(rows_from(&text, start - columns, 2, &q)[1].start, start);
+        }
     }
 
     #[test]

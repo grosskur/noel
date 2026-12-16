@@ -1012,6 +1012,9 @@ in the middle of a logical line. Layout only goes forward, from a row start
 whose column is known: the start of a logical line or, in a line longer than
 `long-line-threshold` (50 000 bytes), the start of a layout segment.
 
+- In a narrow window the layout threshold is capped at 1,024 rows'
+  worth of bytes. Resizing to a few columns can otherwise make redisplay
+  build tens of thousands of rows. This cap leaves syntax enabled.
 - Such a line is laid out in segments of 32 rows' worth of bytes (the
   window's text width less one, times 32), each starting a new row at column
   0, so finding the row that shows a position never lays out the whole line.
