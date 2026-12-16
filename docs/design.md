@@ -1040,7 +1040,7 @@ noel reproduces this layout field by field, from Emacs's default
 | Position | `Top` / `Bot` / `All` / `NN%`; percentages round up. Emacs 31's mode line has no minimum widths, so nothing pads it |
 | Line and column | ` (LINE,COL)` in at least 10 columns, column 0-based |
 | Mode | `(Text)`, `(Rust)`, with minor-mode lighters such as ` Ovwrt` and ` Def`; `(Compilation:run)` / `(Compilation:exit [2])` for compile buffers |
-| Time | 12-hour clock and the load average from `/proc/loadavg`, updated every 60 s |
+| Time | 12-hour clock and the one-minute load average (`getloadavg` on macOS, `/proc/loadavg` on Linux), updated every 60 s |
 
 noel shows no VC indicator (Emacs shows one, e.g. `Git-main`, when VC is
 on). The inactive window's mode line uses `mode-line-inactive`.

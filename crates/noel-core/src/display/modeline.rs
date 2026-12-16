@@ -206,9 +206,24 @@ pub fn time_string(h24: bool) -> (String, u64) {
     (s, 60 - (sec as u64 % 60))
 }
 
+#[cfg(target_os = "macos")]
+fn load_average() -> Option<f64> {
+    let mut load = 0.0;
+    // SAFETY: getloadavg writes at most one double into our local.
+    (unsafe { libc::getloadavg(&mut load, 1) } == 1).then_some(load)
+}
+
+#[cfg(not(target_os = "macos"))]
 fn load_average() -> Option<f64> {
     let s = std::fs::read_to_string("/proc/loadavg").ok()?;
     s.split_whitespace().next()?.parse().ok()
+}
+
+// The batch oracle can't record a machine's changing load.
+#[cfg(all(test, target_os = "macos"))]
+#[test]
+fn macos_has_a_one_minute_load_average() {
+    assert!(load_average().is_some_and(|v| v.is_finite() && v >= 0.0));
 }
 
 /// The local time as `current-time-string` writes it:
