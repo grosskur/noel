@@ -1,0 +1,5 @@
+# Supply a new prefix argument to a repeated cycle-spacing.
+--- file t.txt
+<point><eof>
+--- keys
+M-SPC C-u M-SPC

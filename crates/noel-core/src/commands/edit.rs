@@ -825,7 +825,12 @@ pub fn just_one_space(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 /// all space, then restore.
 pub fn cycle_spacing(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     const KEY: &str = "cycle-spacing";
-    let repeat = ed.last_command == Some(KEY) && ed.cycle_spacing.is_some();
+    // Supplying a different prefix starts a new cycle.
+    let repeat = ed.last_command == Some(KEY)
+        && ed
+            .cycle_spacing
+            .as_ref()
+            .is_some_and(|ctx| arg.is_none() || arg == ctx.n);
     if !repeat {
         let pt = ed.point();
         let t = &ed.cur().text;
