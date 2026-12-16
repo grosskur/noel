@@ -360,13 +360,13 @@ pub fn indent_for_tab_command(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let bol = ed.cur().text.bol(ed.point());
     let old = current_indentation(&ed.cur().text, bol, tw);
     let column = match lang_indentation(ed) {
-        Some(Indentation::Column(c)) => c,
+        Some(Indentation::Column(c)) => Some(c),
         Some(Indentation::Cycle(cols)) if !cols.is_empty() => {
-            if ed.last_command == ed.this_command {
+            Some(if ed.last_command == ed.this_command {
                 next_candidate(&cols, old)
             } else {
                 cols[0]
-            }
+            })
         }
         // In a shell string RET keeps the contents verbatim, while
         // explicitly asking for indentation invokes indent-relative.
@@ -377,25 +377,35 @@ pub fn indent_for_tab_command(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
                     .literal_at(bol)
                     .is_some_and(|(_, r)| matches!(ed.char_at(r.start), Some('"' | '\''))) =>
         {
-            return indent_relative(ed, false);
+            indent_relative(ed, false)?;
+            None
         }
-        Some(Indentation::Cycle(_) | Indentation::Keep) => return Ok(()),
+        Some(Indentation::Cycle(_) | Indentation::Keep) => None,
         Some(Indentation::Error(message)) => return Err(CmdError::user(message)),
         Some(Indentation::Tab) => return insert_tab(ed, arg),
-        Some(Indentation::Relative) | None => return indent_relative(ed, false),
+        Some(Indentation::Relative) | None => {
+            indent_relative(ed, false)?;
+            None
+        }
     };
-    lang_indent_line_to(ed, column)?;
-    python_closes_message(ed);
-    // With a prefix argument, shift the rest of the sexp that starts on
-    // this line by as much.
-    let delta = column as i64 - old as i64;
-    if !arg.is_none() && delta != 0 {
-        let bol = ed.cur().text.bol(ed.point());
-        if let Ok(end) = ed.structure().forward_sexp(bol, 1) {
-            let next = (ed.cur().text.eol(bol) + 1).min(ed.text_len());
-            if next < end {
-                indent_rigidly_by(ed, next, end, delta)?;
-            }
+    if let Some(column) = column {
+        lang_indent_line_to(ed, column)?;
+        python_closes_message(ed);
+    }
+    // A prefix shifts the rest of the expression by the same
+    // amount. Scan it even when the indentation hasn't changed,
+    // since the command still reports an unbalanced expression.
+    if !arg.is_none() {
+        let t = &ed.cur().text;
+        let start = skip_whitespace(t, bol, t.eol(bol));
+        let delta = current_column(t, start, tw) as i64 - old as i64;
+        let next = (t.eol(bol) + 1).min(t.len());
+        let end = ed
+            .structure()
+            .forward_sexp(start, 1)
+            .map_err(|e| CmdError::user(e.message))?;
+        if delta != 0 && next < end {
+            indent_rigidly_by(ed, next, end, delta)?;
         }
     }
     Ok(())

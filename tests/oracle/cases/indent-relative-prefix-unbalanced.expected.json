@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "\t(x\n",
+  "point": 2,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Scan error: \"Unbalanced parentheses\", 2, 5",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "(x\n"
+  },
+  "minibuffer": null
+}

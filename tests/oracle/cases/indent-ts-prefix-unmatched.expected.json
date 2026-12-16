@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "// ts comment\nfunction greet(name\n): string): string {\n  const msg = \"hello \" + name;\n  return msg;\n}\n",
+  "point": 36,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Scan error: \"No more list to move across\", 35, 36",
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "// ts comment\nfunction greet(name: string): string {\n  const msg = \"hello \" + name;\n  return msg;\n}\n"
+  },
+  "minibuffer": null
+}

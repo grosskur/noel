@@ -1,0 +1,6 @@
+# With a prefix TAB moves the expression following a blank text line too
+--- file t.txt
+<point>
+  (nested (parens))
+--- keys
+C-u 3 TAB

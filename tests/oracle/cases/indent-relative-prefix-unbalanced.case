@@ -1,0 +1,5 @@
+# A prefix on TAB in text reports unbalanced parentheses after indenting
+--- file t.txt
+<point>(x
+--- keys
+C-u TAB
