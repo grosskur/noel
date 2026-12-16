@@ -377,13 +377,16 @@ Two rules don't fit in the table. Emacs alternation, backslash-pipe, becomes
 a bare pipe. Characters that are special in Rust but literal in Emacs
 (parentheses, the pipe, braces) are escaped with a backslash.
 
-**Backreferences** select `fancy-regex`. The search copies the requested
-range and one character of context on each side for anchors and word
-boundaries. Mode-specific boundary assertions use lookaround, so they
-leave the group numbers alone. Each candidate start is tried in search
-order, including overlapping matches on a backward search. `C-g` can
-stop a search between attempts. If a match exceeds the engine's
-backtracking limit, the search returns no match.
+**Backreferences** select `fancy-regex`. The search skips impossible
+starting bytes and tries the remaining positions in search order,
+including overlapping matches on a backward search. For a pattern with
+a known maximum width it copies blocks of at least 16 KB, extending
+each by that width so a match can cross a block boundary. Otherwise it
+copies the search range. One extra character on each side supplies the
+context for anchors and word boundaries. Mode-specific boundary assertions
+use lookaround, leaving group numbers alone. `C-g` can stop the search
+between rope chunks and between attempts. If a match exceeds the
+engine's backtracking limit, the search returns no match.
 
 **Case folding** follows Emacs: `case-fold-search` is on, and with
 `search-upper-case 'not-yanks`, a typed uppercase letter makes the search
@@ -3011,8 +3014,9 @@ parentheses preserves the text. The syntax benchmark uses the same
 parse budgets as redisplay (§15.3). It reports foreground work per
 edit, how often a tree was still pending and how long a pending tree
 took to become current after a single edit or the last key of a burst.
-Benchmarks run before and after any
-change to the text, syntax or display code.
+The text benchmark includes forward and backward backreference searches
+and the time to stop a search after `C-g`. Benchmarks run before and
+after any change to the text, syntax or display code.
 
 ## 24. Testing
 

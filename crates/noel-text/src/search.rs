@@ -44,7 +44,49 @@ const LONG_PATTERN: usize = 1024;
 #[derive(Clone, Debug)]
 enum Engine {
     Rope(meta::Regex),
-    Backref(Box<fancy_regex::Regex>),
+    Backref(Box<Backref>),
+}
+
+#[derive(Clone, Debug)]
+struct Backref {
+    re: fancy_regex::Regex,
+    first: Option<fancy_regex::ByteSet>,
+    max_bytes: Option<usize>,
+}
+
+/// An upper bound on the bytes a match can consume, for searching one
+/// block at a time. Count characters first, since folding case can change
+/// their byte width. Only the translator's one-character boundary probes
+/// use lookaround. Unknown or unbounded widths need the full search range.
+fn max_match_bytes(pattern: &str) -> Option<usize> {
+    use fancy_regex::Expr;
+
+    fn width(expr: &Expr, groups: &mut Vec<usize>) -> Option<usize> {
+        match expr {
+            Expr::Empty | Expr::Assertion(_) | Expr::LookAround(..) => Some(0),
+            Expr::Literal { val, .. } => Some(val.chars().count()),
+            Expr::Any { .. } | Expr::Delegate { .. } => Some(1),
+            Expr::Group(child) => {
+                let n = groups.len();
+                groups.push(0);
+                let size = width(child, groups)?;
+                groups[n] = size;
+                Some(size)
+            }
+            Expr::Backref { group, .. } => groups.get(*group).copied(),
+            Expr::Repeat { child, hi, .. } => width(child, groups)?.checked_mul(*hi),
+            Expr::Concat(parts) => parts
+                .iter()
+                .try_fold(0usize, |n, p| n.checked_add(width(p, groups)?)),
+            Expr::Alt(parts) => parts
+                .iter()
+                .try_fold(0usize, |n, p| Some(n.max(width(p, groups)?))),
+            _ => None,
+        }
+    }
+
+    let tree = Expr::parse_tree(pattern).ok()?;
+    width(&tree.expr, &mut vec![0])?.checked_mul(4)
 }
 
 enum Direction {
@@ -114,15 +156,22 @@ impl Regex {
     }
 
     fn backref(t: Translated, case_fold: bool, syntax: SyntaxTable) -> Result<Regex, RegexError> {
-        let re = fancy_regex::RegexBuilder::new(&t.pattern)
+        let mut options = fancy_regex::RegexOptionsBuilder::new();
+        options
             .case_insensitive(case_fold)
-            .build()
-            .map_err(|e| RegexError {
-                message: format!("Invalid regexp: {e}"),
-                unsupported: false,
-            })?;
+            .build_delegate_prefilter(false);
+        let first = options.start_bytes(&t.pattern).ok().flatten();
+        let max_bytes = max_match_bytes(&t.pattern);
+        let re = options.build(t.pattern).map_err(|e| RegexError {
+            message: format!("Invalid regexp: {e}"),
+            unsupported: false,
+        })?;
         Ok(Regex {
-            engine: Engine::Backref(Box::new(re)),
+            engine: Engine::Backref(Box::new(Backref {
+                re,
+                first,
+                max_bytes,
+            })),
             user_groups: t.user_groups,
             boundaries: t.boundaries,
             syntax,
@@ -392,48 +441,79 @@ impl Text {
         Some(self.build_match(re, &caps))
     }
 
-    /// Backreferences need contiguous text. One character on either
-    /// side lets assertions see past the search limits. Try each start
-    /// separately so backward matches can overlap and C-g can interrupt
-    /// the search between attempts. The VM limits backtracking within
-    /// one attempt.
+    /// Backreferences need contiguous text. Divide candidate starts into
+    /// blocks in search order, including overlapping backward matches. Each
+    /// block also needs the longest possible match after its last start,
+    /// and one character on either side for anchors and word boundaries.
     fn search_backref(
         &self,
-        re: &fancy_regex::Regex,
+        pattern: &Backref,
         range: Range<usize>,
         direction: Direction,
     ) -> Option<Match> {
-        if quit_requested() {
-            return None;
-        }
-        let base = self.prev_char_pos(range.start);
-        let text = self.slice_string(base..self.next_char_pos(range.end));
-        let lo = range.start - base;
-        let hi = range.end - base;
-        let input = fancy_regex::RegexInput::new(text.as_str())
-            .range(lo..hi)
-            .anchored(true);
+        let block = pattern.max_bytes.map_or(usize::MAX, |n| n.max(16 * 1024));
         let mut pos = match direction {
-            Direction::Backward => hi,
-            _ => lo,
+            Direction::Backward => range.end,
+            _ => range.start,
         };
+        let mut text = String::new();
         loop {
-            if quit_requested() {
-                return None;
-            }
-            if let Some(caps) = re.captures_input(input.clone().from_pos(pos)).ok()? {
-                let groups = caps
-                    .iter()
-                    .map(|g| g.map(|m| base + m.start()..base + m.end()))
-                    .collect();
-                return Some(Match { groups });
-            }
-            match direction {
-                Direction::Forward if pos < hi => pos += text[pos..].chars().next()?.len_utf8(),
-                Direction::Backward if pos > lo => {
-                    pos -= text[..pos].chars().next_back()?.len_utf8()
+            let (first, last) = match direction {
+                Direction::Here => (pos, pos),
+                Direction::Forward => (
+                    pos,
+                    self.rope()
+                        .floor_char_boundary(pos.saturating_add(block).min(range.end)),
+                ),
+                Direction::Backward => (
+                    self.rope()
+                        .ceil_char_boundary(pos.saturating_sub(block).max(range.start)),
+                    pos,
+                ),
+            };
+            let end = pattern.max_bytes.map_or(range.end, |n| {
+                self.rope()
+                    .floor_char_boundary(last.saturating_add(n).min(range.end))
+            });
+            let base = self.prev_char_pos(first);
+            text.clear();
+            for chunk in self.slice(base..self.next_char_pos(end)).chunks() {
+                if quit_requested() {
+                    return None;
                 }
-                _ => return None,
+                text.push_str(chunk);
+            }
+            let input = fancy_regex::RegexInput::new(text.as_str())
+                .range(first - base..end - base)
+                .anchored(true);
+            loop {
+                let i = pos - base;
+                if quit_requested() {
+                    return None;
+                }
+                if pattern
+                    .first
+                    .is_none_or(|bytes| text.as_bytes().get(i).is_some_and(|&b| bytes.contains(b)))
+                    && let Some(caps) = pattern.re.captures_input(input.clone().from_pos(i)).ok()?
+                {
+                    let groups = caps
+                        .iter()
+                        .map(|g| g.map(|m| base + m.start()..base + m.end()))
+                        .collect();
+                    return Some(Match { groups });
+                }
+                match direction {
+                    Direction::Forward if pos < range.end => {
+                        pos += text[i..].chars().next()?.len_utf8()
+                    }
+                    Direction::Backward if pos > range.start => {
+                        pos -= text[..i].chars().next_back()?.len_utf8()
+                    }
+                    _ => return None,
+                }
+                if pos < first || pos > last {
+                    break;
+                }
             }
         }
     }
@@ -909,6 +989,49 @@ mod backref_tests {
             text.search_forward(&re, 0, text.len()).unwrap().range(),
             5..7
         );
+    }
+
+    #[test]
+    fn backreferences_span_blocks_in_both_directions() {
+        // Put a multibyte character on either side of the cut between
+        // blocks. Only the first occurrence starts at a word boundary.
+        let pad = "!".repeat(16 * 1024 - 1);
+        let src = format!("{pad}éaéaéa{pad}");
+        let t = Text::from_str(&src);
+        let a = pad.len();
+        let re = Regex::new(r"\(É[ab]\)\1", true).unwrap();
+        assert_eq!(t.search_forward(&re, 0, t.len()).unwrap().range(), a..a + 6);
+        assert_eq!(
+            t.search_backward(&re, t.len(), 0).unwrap().range(),
+            a + 3..a + 9
+        );
+        assert_eq!(t.match_at(&re, a, a + 5), None);
+        let re = Regex::new(r"\<\(éa\)\1", false).unwrap();
+        assert_eq!(
+            t.search_backward(&re, t.len(), 0).unwrap().range(),
+            a..a + 6
+        );
+        assert_eq!(t.search_forward(&re, a + 2, t.len()), None);
+        assert_eq!(
+            t.search_forward(&re, 0, t.len()).unwrap().group(1),
+            Some(a..a + 3)
+        );
+    }
+
+    #[test]
+    fn backreferences_handle_long_and_empty_captures() {
+        let s = "é".repeat(10_000);
+        let src = format!("!{s}:{s}!");
+        let t = Text::from_str(&src);
+        let re = Regex::new(r"\(é+\):\1", false).unwrap();
+        let m = t.search_forward(&re, 0, t.len()).unwrap();
+        assert_eq!(m.range(), 1..t.len() - 1);
+        assert_eq!(m.group(1), Some(1..s.len() + 1));
+
+        let re = Regex::new(r"\(a?\)\1", false).unwrap();
+        let end = t.len();
+        assert_eq!(t.search_backward(&re, end, 0).unwrap().range(), end..end);
+        assert_eq!(t.match_at(&re, end, end).unwrap().range(), end..end);
     }
 
     #[test]

@@ -4,6 +4,8 @@
 //! budgets are under 10 µs per edit and 50 ms per search of 10 MB.
 
 use std::hint::black_box;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use noel_text::{Insertion, Regex, Text};
@@ -113,4 +115,47 @@ fn main() {
         1,
         start.elapsed(),
     );
+
+    // A missing prefix forces a full scan. Also time nearby matches.
+    let t = Text::from_str(&src);
+    let re = Regex::new(r"\(zebra\)\1", false).unwrap();
+    let start = Instant::now();
+    assert!(t.search_forward(&re, 0, t.len()).is_none());
+    report("backreference, no match (10 MB)", 1, start.elapsed());
+    let start = Instant::now();
+    assert!(t.search_backward(&re, t.len(), 0).is_none());
+    report(
+        "backward backreference, no match (10 MB)",
+        1,
+        start.elapsed(),
+    );
+    let t = Text::from_str(&format!("zebrazebra{src}zebrazebra"));
+    let start = Instant::now();
+    assert_eq!(t.search_forward(&re, 0, t.len()).unwrap().range(), 0..10);
+    report("backreference at start (10 MB)", 1, start.elapsed());
+    let start = Instant::now();
+    assert_eq!(
+        t.search_backward(&re, t.len(), 0).unwrap().range(),
+        t.len() - 10..t.len()
+    );
+    report("backward backreference at end (10 MB)", 1, start.elapsed());
+
+    // Every position needs the VM. Time the response to C-g once the
+    // search is under way, excluding the delay before setting the flag.
+    let t = Text::from_str(&"ab".repeat(5 << 20));
+    let re = Regex::new(r"\(.\)\1", false).unwrap();
+    let quit = Arc::new(AtomicBool::new(false));
+    noel_text::watch_quit(Some(quit.clone()));
+    let signal = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(10));
+        let start = Instant::now();
+        quit.store(true, Ordering::Relaxed);
+        start
+    });
+    assert!(t.search_forward(&re, 0, t.len()).is_none());
+    let done = Instant::now();
+    noel_text::watch_quit(None);
+    let sent = signal.join().unwrap();
+    assert!(done >= sent, "search finished before C-g");
+    report("C-g during backreference search (10 MB)", 1, done - sent);
 }
