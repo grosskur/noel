@@ -1914,6 +1914,12 @@ markdown-ts-mode's other keys that noel has:
 | At a pipe table: `M-S-<right>`, `M-S-<left>`, `M-<left>`, `M-<right>` | insert a column to the left, delete one, move one past its neighbor |
 | At a pipe table: `C-c C-c`, `C-c C-t a`, `C-c C-t t`; `C-c C-, t` anywhere | align the table, set a column's alignment, transpose the table; insert a 3×3 table |
 | `RET`, `C-j`, `M-RET`, `M-q` in a code block's code | markdown-ts-code-block-in-context-mode's: a plain newline, and `M-q` leaves the code alone, as the oracle Emacs's run in the block's language does; with a region `M-q` fills the region (§15.6) |
+| `M-.` in a fenced code block | look up a definition in the block's language |
+
+For `M-.`, a running language server for the block's language in this
+project gets the block as a temporary document. noel closes it after
+the request and maps locations in it back to the Markdown buffer,
+including the server's choice of column units. `M-,` goes back as usual.
 
 `markdown-ts-table-convert-csv-region` and
 `markdown-ts-table-convert-tsv-region` append a table from the active

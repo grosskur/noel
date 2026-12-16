@@ -38,6 +38,13 @@ pub fn commands() -> Vec<CommandSpec> {
             "View Markdown read-only with markup hidden.  Use n and p to move between headings."
         ),
         cmd!(
+            "markdown-ts--code-block-xref-find-definitions",
+            block_definition,
+            CmdFlags::NONE,
+            "",
+            "Find the definition of the symbol in the language of this code block."
+        ),
+        cmd!(
             "markdown-ts-newline",
             markdown_ts_newline,
             c,
@@ -1109,6 +1116,19 @@ fn code_block_at(blocks: &[CodeBlock], pos: usize) -> Option<&CodeBlock> {
             .as_ref()
             .is_some_and(|r| r.start <= pos && pos < r.end)
     })
+}
+
+fn block_definition(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let blocks = tree(ed).map(|t| code_blocks(&t)).unwrap_or_default();
+    if let Some(block) = code_block_at(&blocks, ed.point())
+        && let Some(tag) = &block.tag
+        && let Some(lang) =
+            noel_syntax::markdown::fence_lang(&ed.cur().text.slice_string(tag.clone()))
+        && let Some(content) = &block.content
+    {
+        return crate::lsp::xref::block_definition(ed, lang, content.clone());
+    }
+    crate::lsp::xref::find_definitions(ed, arg)
 }
 
 /// Whether point is in a fenced code block's code.

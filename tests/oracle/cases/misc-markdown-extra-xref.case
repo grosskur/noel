@@ -1,0 +1,8 @@
+# Look up a Rust identifier in a fenced code block
+--- file notes.md
+```rust
+fn example() { <point>missing(); }
+```
+--- mode markdown-ts-mode
+--- keys
+M-.

@@ -726,6 +726,7 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("C-c C-v p", "markdown-ts-move-to-previous-code-block"),
         // markdown-ts-code-block-in-context-mode's, which do what they do
         // elsewhere outside a code block.
+        ("M-.", "markdown-ts--code-block-xref-find-definitions"),
         ("C-j", "markdown-ts--code-block-newline"),
         ("M-q", "markdown-ts--code-block-fill-paragraph"),
     ] {

@@ -273,6 +273,20 @@ fn items(ed: &Editor, locs: Vec<Location>, unit: ColumnUnit) -> Vec<Item> {
         .collect()
 }
 
+fn symbol_locations(
+    ed: &mut Editor,
+    sid: super::ServerId,
+    id: &str,
+) -> Result<Vec<Location>, CmdError> {
+    let v = super::request(ed, sid, "workspace/symbol", json!({"query": id}))?;
+    let syms: Vec<types::SymbolInformation> = serde_json::from_value(v).unwrap_or_default();
+    Ok(syms
+        .into_iter()
+        .filter(|s| s.name == id)
+        .filter_map(|s| serde_json::from_value(s.location).ok())
+        .collect())
+}
+
 /// Asks the server for the locations of `method` at point, or for a
 /// typed identifier, its workspace symbols' locations.
 fn locations(
@@ -285,13 +299,7 @@ fn locations(
 ) -> Result<Vec<Location>, CmdError> {
     let sid = backend(ed)?;
     if !at_point {
-        let v = super::request(ed, sid, "workspace/symbol", json!({"query": id}))?;
-        let syms: Vec<types::SymbolInformation> = serde_json::from_value(v).unwrap_or_default();
-        return Ok(syms
-            .into_iter()
-            .filter(|s| s.name == id)
-            .filter_map(|s| serde_json::from_value(s.location).ok())
-            .collect());
+        return symbol_locations(ed, sid, id);
     }
     if super::server_capable(ed, sid, &[capability]).is_none() {
         return Err(CmdError::user(format!(
@@ -525,6 +533,16 @@ fn definitions(ed: &mut Editor, how: Display) -> CmdResult {
         json!({}),
     )?;
     let unit = super::unit_of(ed, ed.current);
+    show_definitions(ed, &id, locs, how, unit)
+}
+
+fn show_definitions(
+    ed: &mut Editor,
+    id: &str,
+    locs: Vec<Location>,
+    how: Display,
+    unit: ColumnUnit,
+) -> CmdResult {
     let found = items(ed, locs, unit);
     if found.is_empty() {
         return Err(CmdError::user(format!("No definitions found for: {id}")));
@@ -535,6 +553,107 @@ fn definitions(ed: &mut Editor, how: Display) -> CmdResult {
     } else {
         show_buffer(ed, found, unit)
     }
+}
+
+/// Ask the block language's project server about just the fenced
+/// source. Its temporary document exists only on the server. Map
+/// locations in it back to the Markdown buffer before recording xref
+/// history, so neither a jump nor a return ever visits a scratch file.
+pub(crate) fn block_definition(
+    ed: &mut Editor,
+    lang: noel_syntax::Lang,
+    code: std::ops::Range<usize>,
+) -> CmdResult {
+    let b = ed.current;
+    let root = super::project_root(ed, b);
+    let Some(server) = ed
+        .lsp
+        .servers
+        .values()
+        .find(|s| {
+            s.root == root && s.contact.langs.contains(&lang) && s.state == super::State::Running
+        })
+        .filter(|_| !super::stays_out_of(ed, "xref"))
+    else {
+        return Err(CmdError::user(
+            "No Xref backend.  Try ‘M-x eglot’, ‘M-x visit-tags-table’, or ‘M-x etags-regen-mode’.",
+        ));
+    };
+    let (sid, unit) = (server.id, server.unit);
+    let (id, at_point) = read_identifier(ed, "Find definitions of: ")?;
+    if !at_point {
+        let locs = symbol_locations(ed, sid, &id)?;
+        return show_definitions(ed, &id, locs, Display::Selected, unit);
+    }
+    if super::server_capable(ed, sid, &["definitionProvider"]).is_none() {
+        return Err(CmdError::user(
+            "[eglot] Unsupported or ignored LSP capability ‘:definitionProvider’",
+        ));
+    }
+    let suffix = lang
+        .info()
+        .files
+        .iter()
+        .find_map(|p| p.strip_prefix("*."))
+        .unwrap_or(lang.info().name);
+    let path = ed.buf(b).default_directory.join(format!(
+        "noel-block-{}-{}.{}",
+        std::process::id(),
+        code.start,
+        suffix
+    ));
+    let uri = noel_lsp::path_to_uri(&path);
+    let language = super::programs::language_id(lang, Mode::Lang(lang).command());
+    let source = ed.buf(b).text.slice_string(code.clone());
+    let block = noel_text::Text::from_str(&source);
+    let (line, character) = block.lsp_position(ed.point() - code.start, unit);
+    super::notify(
+        ed,
+        sid,
+        "textDocument/didOpen",
+        json!({"textDocument": {
+            "uri": uri, "languageId": language, "version": 0, "text": source
+        }}),
+    );
+    let reply = super::request(
+        ed,
+        sid,
+        "textDocument/definition",
+        json!({
+            "textDocument": {"uri": uri}, "position": {"line": line, "character": character}
+        }),
+    );
+    super::notify(
+        ed,
+        sid,
+        "textDocument/didClose",
+        json!({"textDocument": {"uri": uri}}),
+    );
+    let mut locs = types::locations(&reply?);
+    let host = ed.buf(b);
+    let absolute = |p: types::Position| {
+        code.start + block.from_lsp_position(p.line as usize, p.character as usize, unit)
+    };
+    if locs.len() == 1 && locs[0].uri == uri && host.file.is_none() {
+        let destination = absolute(locs[0].range.start);
+        push_marker(ed);
+        ed.set_point(destination);
+        return Ok(());
+    }
+    for loc in locs.iter_mut().filter(|l| l.uri == uri) {
+        let Some(file) = &host.file else {
+            return Err(CmdError::user("Buffer is not visiting a file"));
+        };
+        loc.uri = noel_lsp::path_to_uri(&file.path);
+        for p in [&mut loc.range.start, &mut loc.range.end] {
+            let (line, character) = host.text.lsp_position(absolute(*p), unit);
+            *p = types::Position {
+                line: line as u32,
+                character: character as u32,
+            };
+        }
+    }
+    show_definitions(ed, &id, locs, Display::Selected, unit)
 }
 
 pub fn find_definitions(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {

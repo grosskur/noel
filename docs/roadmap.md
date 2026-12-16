@@ -625,9 +625,9 @@ They are listed roughly in expected order of value.
 - **Language injections** are built for SQL strings in Go, Rust,
   JavaScript, TypeScript, TSX and Python, and for Markdown fences
   (design §15.4).
-- **markdown-ts-mode's last commands**: `M-.` in a code block (xref),
-  converting regions to tables and exporting them, and
-  `markdown-ts-view-mode`. (Its keys are in, design §15.4.)
+- **Markdown commands** are built, including code block xref (`M-.`),
+  CSV and TSV table conversion and export, and `markdown-ts-view-mode`
+  (design §15.4).
 - **PTYs for subprocesses**, for tools that buffer output on pipes.
 - **Regex backreferences** through a `fancy-regex` fallback on a
   materialized region.

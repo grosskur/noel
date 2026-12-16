@@ -179,6 +179,44 @@ fn finds_a_definition_and_goes_back() {
     assert_eq!(h.message().as_deref(), Some("At start of xref history"));
 }
 
+// The oracle manages only the first file. Exercise a Markdown buffer
+// sharing its project with a managed Go file and inspect the temporary
+// document, which neither oracle records.
+#[test]
+fn fenced_definition_uses_the_language_server_and_returns_to_markdown() {
+    let script = json!({
+        "capabilities": {"definitionProvider": true},
+        "responses": {"textDocument/definition": {"uri": "${uri}", "range": range(1, 5, 1, 8)}},
+    });
+    let block = "package main\nfunc foo() {}\nfunc bar() { /*🦀*/ foo() }\n";
+    let md = format!("# Example\n\n```go\n{block}```\n");
+    let mut h = harness(script, "main.go", GO).file("example.md", &md);
+    connect(&mut h);
+    h.type_keys("C-x C-f example.md RET");
+    let from = md.rfind("foo").unwrap();
+    h.ed.set_point(from);
+    h.type_keys("M-.");
+    assert_eq!(h.ed.cur().name, "example.md");
+    assert_eq!(h.point(), md.find("foo").unwrap(), "{:?}", h.message());
+    h.type_keys("M-,");
+    assert_eq!(h.point(), from);
+    let log = received(&mut h);
+    let i = log
+        .iter()
+        .position(|m| m["method"] == "textDocument/definition")
+        .unwrap();
+    let doc = &log[i - 1]["params"]["textDocument"];
+    assert_eq!(doc["languageId"], "go");
+    assert_eq!(doc["text"], block);
+    assert_eq!(
+        log[i]["params"]["position"],
+        json!({"line":2,"character":20})
+    );
+    assert_eq!(log[i + 1]["method"], "textDocument/didClose");
+    assert_eq!(log[i + 1]["params"]["textDocument"]["uri"], doc["uri"]);
+    assert_eq!(documents(&mut h).as_object().unwrap().len(), 1);
+}
+
 #[test]
 fn says_when_nothing_is_found() {
     let script = json!({"capabilities": {"definitionProvider": true, "referencesProvider": true}});

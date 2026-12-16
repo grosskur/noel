@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "```rust\nfn example() { missing(); }\n```\n",
+  "point": 24,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No Xref backend.  Try ‘M-x eglot’, ‘M-x visit-tags-table’, or ‘M-x etags-regen-mode’.",
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "```rust\nfn example() { missing(); }\n```\n"
+  },
+  "minibuffer": null
+}
