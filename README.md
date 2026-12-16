@@ -39,10 +39,12 @@ plain TOML config, all while keeping the Emacs editing model intact.
     TypeScript/TSX, JavaScript.
   - *Web*: CSS (with inline color swatches and format cycling), HTML, and
     MHTML (HTML with embedded JavaScript/JSDoc and CSS).
-  - *Data, config, and docs*: JSON, YAML, TOML, SQL, Protobuf (and its text
-    format), Markdown, diffs.
-  - *Build, infra, and tooling*: shell, Makefiles, CMake, Bazel/Starlark,
-    Terraform/HCL, Dockerfiles, justfiles, tree-sitter queries.
+  - *Data, config, and docs*: JSON (including JSONC and JSON Lines), YAML,
+    TOML (including `Cargo.lock`), SQL, Protobuf (and its text format),
+    Markdown, diffs.
+  - *Build, infra, and tooling*: shell (including `.zshrc` with the Bash
+    grammar), Makefiles, CMake, Bazel/Starlark, Terraform/HCL, Dockerfiles,
+    justfiles, tree-sitter queries.
   - SQL highlighting inside strings in Go, Rust, JavaScript, TypeScript,
     TSX and Python.
 - **Markdown** supports read-only viewing, outline navigation, CSV and TSV

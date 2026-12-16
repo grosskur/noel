@@ -706,7 +706,7 @@ pub fn fence_lang(tag: &str) -> Option<crate::Lang> {
         "html" => Html,
         "java" => Java,
         "javascript" | "js" => JavaScript,
-        "json" => Json,
+        "json" | "jsonc" | "jsonl" | "ndjson" => Json,
         "kotlin" | "kt" | "kts" => Kotlin,
         "lua" => Lua,
         "python" | "py" => Python,

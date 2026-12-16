@@ -168,7 +168,14 @@ pub static LANGUAGES: &[Language] = &[
         lang: Lang::Bash,
         name: "bash",
         mode_name: "Bash",
-        files: &["*.sh", "*.bash", ".bashrc", ".bash_profile", ".profile"],
+        files: &[
+            "*.sh",
+            "*.bash",
+            ".bashrc",
+            ".bash_profile",
+            ".profile",
+            ".zshrc",
+        ],
         interpreters: &["bash", "sh", "dash", "ksh", "zsh"],
         cookies: &["sh", "shell-script", "bash"],
         grammar: grammar!(tree_sitter_bash),
@@ -503,7 +510,7 @@ pub static LANGUAGES: &[Language] = &[
         lang: Lang::Toml,
         name: "toml",
         mode_name: "TOML",
-        files: &["*.toml"],
+        files: &["*.toml", "Cargo.lock"],
         interpreters: &[],
         cookies: &["conf-toml", "toml"],
         grammar: grammar!(tree_sitter_toml_ng),
@@ -678,9 +685,9 @@ pub static LANGUAGES: &[Language] = &[
         lang: Lang::Json,
         name: "json",
         mode_name: "JSON",
-        files: &["*.json"],
+        files: &["*.json", "*.jsonc", "*.jsonl", "*.ndjson"],
         interpreters: &[],
-        cookies: &["json", "js-json"],
+        cookies: &["json", "js-json", "jsonc"],
         grammar: grammar!(tree_sitter_json),
         comment_start: Some("// "),
         comment_end: "",
@@ -1488,6 +1495,26 @@ mod tests {
             let tree = p.parse(src, None).unwrap();
             assert!(!tree.root_node().has_error(), "{src}");
         }
+    }
+
+    // Emacs has no file associations for these JSON and TOML names.
+    // Use the same Bash grammar for .zshrc as for a zsh shebang.
+    #[test]
+    fn additional_file_associations() {
+        for name in ["log.jsonl", "data.ndjson", "settings.jsonc"] {
+            assert_eq!(d(name, ""), Some(Lang::Json));
+        }
+        assert_eq!(d("project/Cargo.lock", ""), Some(Lang::Toml));
+        assert_eq!(d("yarn.lock", ""), None);
+        assert_eq!(d("home/.zshrc", ""), Some(Lang::Bash));
+        assert_eq!(d("home/.zshrc", "# -*- text -*-"), None);
+        let mut parser = tree_sitter::Parser::new();
+        parser.set_language(&Lang::Json.grammar()).unwrap();
+        let tree = parser
+            .parse("// items\n{\"id\":1}\n{\"id\":2}\n", None)
+            .unwrap();
+        assert!(!tree.root_node().has_error());
+        assert_eq!(tree.root_node().named_child_count(), 3);
     }
 
     #[test]
