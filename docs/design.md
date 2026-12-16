@@ -3709,7 +3709,8 @@ having no obsolete commands, doesn't have them.)
 - **Versions**: edits for another version of a document than the
   buffer's fail as jsonrpc's errors do when nothing catches them,
   showing the error's data too.
-- **Text edits** go through `Text::replace`, last to first, as one undo
+- **Text edits** use the sending server's position encoding for every
+  target file. They go through `Text::replace`, last to first, as one undo
   group per buffer. Files that aren't visited are visited first. Every
   buffer changed is left modified, not saved, as in Emacs.
 - **File operations** (create, rename, delete) are done as refactor.el

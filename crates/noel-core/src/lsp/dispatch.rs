@@ -213,7 +213,7 @@ fn server_request(
         }
         "workspace/applyEdit" => {
             let edit = types::WorkspaceEdit::from_json(&params["edit"]);
-            match refactor::apply_workspace_edit(ed, &edit, "eglot") {
+            match refactor::apply_server_edit(ed, &edit, Some(sid)) {
                 Ok(None) => Ok(json!({"applied": true})),
                 Ok(Some(why)) => Ok(json!({"applied": false, "failureReason": why})),
                 Err(e) => Ok(json!({"applied": false, "failureReason": e.to_string()})),

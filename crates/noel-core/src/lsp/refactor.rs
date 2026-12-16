@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use noel_lsp::types::{self, DocumentChange, TextEdit, WorkspaceEdit};
 use noel_lsp::{Value, json};
-use noel_text::{Insertion, MarkerId};
+use noel_text::{ColumnUnit, Insertion, MarkerId};
 
 use crate::buffer::BufferId;
 use crate::cmd;
@@ -77,10 +77,15 @@ pub fn commands() -> Vec<CommandSpec> {
 /// text, in the server's order. Made up front, as
 /// `refactor-apply-text-edits` does, so applying one edit (last first)
 /// moves the positions of those still to come with the text.
-fn convert(ed: &mut Editor, b: BufferId, edits: &[TextEdit]) -> Vec<(MarkerId, MarkerId, String)> {
+fn convert(
+    ed: &mut Editor,
+    b: BufferId,
+    edits: &[TextEdit],
+    unit: ColumnUnit,
+) -> Vec<(MarkerId, MarkerId, String)> {
     let ranges: Vec<_> = edits
         .iter()
-        .map(|e| super::range_of(ed, b, e.range))
+        .map(|e| super::range_in_unit(ed, b, e.range, unit))
         .collect();
     let text = &mut ed.buf_mut(b).text;
     ranges
@@ -163,6 +168,17 @@ pub fn apply_text_edits_quietly(
     version: Option<i64>,
     silent: bool,
 ) -> CmdResult {
+    apply_edits_in_unit(ed, b, edits, version, silent, super::unit_of(ed, b))
+}
+
+fn apply_edits_in_unit(
+    ed: &mut Editor,
+    b: BufferId,
+    edits: &[TextEdit],
+    version: Option<i64>,
+    silent: bool,
+    unit: ColumnUnit,
+) -> CmdResult {
     if edits.is_empty() {
         return Ok(());
     }
@@ -186,7 +202,7 @@ pub fn apply_text_edits_quietly(
     if !silent {
         ed.message(format!("Applying {n} edits to `{name}'..."));
     }
-    let marks = convert(ed, b, edits);
+    let marks = convert(ed, b, edits, unit);
     let mut result = Ok(());
     for (beg, end, t) in marks.iter().rev() {
         let text = &ed.buf(b).text;
@@ -303,7 +319,7 @@ fn ops_of(edit: &WorkspaceEdit) -> Result<Vec<Op>, CmdError> {
 }
 
 /// Carries an operation out (`refactor--apply-operation`).
-fn apply_op(ed: &mut Editor, op: &Op) -> CmdResult {
+fn apply_op(ed: &mut Editor, op: &Op, sid: Option<super::ServerId>) -> CmdResult {
     match op {
         Op::Edit {
             path,
@@ -311,9 +327,18 @@ fn apply_op(ed: &mut Editor, op: &Op) -> CmdResult {
             edits,
         } => {
             let b = crate::files::find_file_noselect(ed, path)?;
-            // The version only counts in a buffer the server manages.
-            let version = version.filter(|_| ed.buf(b).lsp.is_some());
-            apply_text_edits(ed, b, edits, version)
+            // Positions use the sender's negotiated encoding even in a
+            // file managed by a different server or by no server at all.
+            let unit = sid
+                .and_then(|id| ed.lsp.servers.get(&id))
+                .map_or_else(|| super::unit_of(ed, b), |s| s.unit);
+            let version = version.filter(|_| {
+                ed.buf(b)
+                    .lsp
+                    .as_ref()
+                    .is_some_and(|m| sid.is_none_or(|id| id == m.server))
+            });
+            apply_edits_in_unit(ed, b, edits, version, false, unit)
         }
         Op::Create {
             path,
@@ -411,9 +436,16 @@ fn apply_op(ed: &mut Editor, op: &Op) -> CmdResult {
 pub fn apply_workspace_edit(
     ed: &mut Editor,
     edit: &WorkspaceEdit,
-    origin: &str,
+    _origin: &str,
 ) -> Result<Option<&'static str>, CmdError> {
-    let _ = origin;
+    apply_server_edit(ed, edit, super::managing(ed, ed.current))
+}
+
+pub(super) fn apply_server_edit(
+    ed: &mut Editor,
+    edit: &WorkspaceEdit,
+    sid: Option<super::ServerId>,
+) -> Result<Option<&'static str>, CmdError> {
     let ops = ops_of(edit)?;
     let decision = ed.get::<s::RefactorConfirmation>();
     let all_edits = ops.iter().all(|o| matches!(o, Op::Edit { .. }));
@@ -438,7 +470,7 @@ pub fn apply_workspace_edit(
         }
     }
     for op in &ops {
-        apply_op(ed, op)?;
+        apply_op(ed, op, sid)?;
         match op {
             Op::Edit { .. } => {}
             op => {

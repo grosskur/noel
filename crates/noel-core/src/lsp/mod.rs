@@ -963,8 +963,22 @@ pub fn pos_of(ed: &Editor, b: BufferId, p: types::Position) -> usize {
 
 /// The byte range of an LSP range.
 pub fn range_of(ed: &Editor, b: BufferId, r: types::Range) -> std::ops::Range<usize> {
-    let a = pos_of(ed, b, r.start);
-    let e = pos_of(ed, b, r.end);
+    range_in_unit(ed, b, r, unit_of(ed, b))
+}
+
+fn range_in_unit(
+    ed: &Editor,
+    b: BufferId,
+    r: types::Range,
+    unit: ColumnUnit,
+) -> std::ops::Range<usize> {
+    let pos = |p: types::Position| {
+        ed.buf(b)
+            .text
+            .from_lsp_position(p.line as usize, p.character as usize, unit)
+    };
+    let a = pos(r.start);
+    let e = pos(r.end);
     a.min(e)..e.max(a)
 }
 

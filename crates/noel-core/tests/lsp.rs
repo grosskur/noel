@@ -474,6 +474,26 @@ fn renaming_unvisited_files_asks_first() {
 }
 
 #[test]
+fn workspace_edits_use_the_sending_servers_encoding_in_unmanaged_files() {
+    // The batch oracle doesn't record the contents of other modified buffers.
+    for (encoding, start) in [("utf-8", 6), ("utf-32", 2), ("utf-16", 3)] {
+        let script = json!({
+            "encoding": encoding,
+            "capabilities": {"renameProvider": true},
+            "responses": {"textDocument/rename": {"changes": {
+                "${file:notes.txt}": [{"range": range(0, start, 0, start + 3), "newText": "bar"}]
+            }}},
+        });
+        let mut h = harness(script, "main.go", GO).file("notes.txt", "é🦀foo!\n");
+        connect(&mut h);
+        h.type_keys("C-n C-n C-n C-f M-x refactor-rename RET bar RET y");
+        let other = h.ed.buf(h.ed.find_buffer("notes.txt").unwrap());
+        assert!(other.lsp.is_none());
+        assert_eq!(other.contents(), "é🦀bar!\n", "{encoding}");
+    }
+}
+
+#[test]
 fn declining_a_code_action_also_declines_its_command() {
     // Only the fake server's request log shows whether the command ran.
     let script = json!({
