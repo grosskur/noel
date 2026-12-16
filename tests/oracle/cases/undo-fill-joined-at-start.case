@@ -1,0 +1,7 @@
+# A fill started at the next line's beginning undoes to the break before it.
+--- file t.txt
+abc def
+<point>ghi jkl
+xyz
+--- keys
+M-q C-/

@@ -300,18 +300,18 @@ pub(super) fn refill(ed: &mut Editor, p: Paragraph) -> CmdResult {
     );
     new.push_str(&p.suffix);
     let old = t.slice_string(p.range.clone());
+    let first_break = (ed.cur().mode == crate::buffer::Mode::Text)
+        .then(|| old.find('\n'))
+        .flatten()
+        .map(|i| p.range.start + i);
+    let undo_at_break = !t.is_modified() && p.rest_prefix.is_empty();
     if old == new {
         // Even when filling puts every break back where it was, undo
         // stops at this fill instead of undoing the preceding command.
-        // Without a prefix, undo leaves point at the first break.
-        if ed.cur().mode == crate::buffer::Mode::Text
-            && let Some(first) = old.find('\n')
-        {
-            let undo = if p.rest_prefix.is_empty() {
-                p.range.start + first
-            } else {
-                pt
-            };
+        // As when joining lines below, the first change to plain
+        // text leaves point at the first break.
+        if let Some(first) = first_break {
+            let undo = if undo_at_break { first } else { pt };
             let redo = p.range.start + old.rfind('\n').unwrap() + 1;
             ed.cur_mut().text.record_unchanged(undo, redo);
         }
@@ -343,6 +343,13 @@ pub(super) fn refill(ed: &mut Editor, p: Paragraph) -> CmdResult {
         (count, at_word_end)
     });
     let start = p.range.start;
+    // Emacs joins the lines from the first break before wrapping
+    // them again. Undo of the first change to a saved buffer returns
+    // there. Later changes and fills with a prefix restore point.
+    if undo_at_break && let Some(at) = first_break {
+        ed.cur_mut().text.set_point_before_command(Some(at));
+        ed.set_point(at);
+    }
     let old_end = p.range.end;
     let delta = new.len() as isize - p.range.len() as isize;
     // Collect each word's byte span in `old` so we edit only the changed

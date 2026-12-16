@@ -1,0 +1,7 @@
+# Undo after joining lines returns to the first old break.
+--- file t.txt
+abc def
+ghi j<point>kl
+xyz
+--- keys
+M-q C-/
