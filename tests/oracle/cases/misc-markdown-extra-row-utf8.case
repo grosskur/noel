@@ -1,0 +1,9 @@
+# Moving a row from its end keeps point at the last character.
+--- file notes.md
+| a | b |
+|---|---|
+| 1 | 2 |
+| 3 | ±<point>
+--- mode markdown-ts-mode
+--- keys
+M-x markdown-ts-table-move-row-up RET

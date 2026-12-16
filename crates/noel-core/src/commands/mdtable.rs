@@ -746,7 +746,7 @@ pub fn move_row(ed: &mut Editor, down: bool) -> CmdResult {
         return Ok(());
     };
     let pt = if pt >= row.end_byte() {
-        row.end_byte().saturating_sub(1)
+        ed.cur().text.prev_char_pos(row.end_byte())
     } else {
         pt
     };
