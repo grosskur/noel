@@ -549,6 +549,17 @@ impl<'a> Structure<'a> {
             };
             return lo..hi.max(lo);
         }
+        // The generic string delimiters are the angle brackets
+        // themselves, even though the grammar groups `<!` together.
+        if self.lang == Some(Lang::Html) && n.kind() == "doctype" {
+            let lo = text.next_char_pos(start).min(end);
+            let hi = if text.char_before(end) == Some('>') {
+                end - 1
+            } else {
+                end
+            };
+            return lo..hi.max(lo);
+        }
         // Swift raw strings (`#"..."#`, `#"""..."""#`) and regex literals
         // (`/.../`, `#/.../#`) may carry any number of `#` delimiters.
         if self.lang == Some(Lang::Swift)
@@ -958,7 +969,7 @@ impl<'s, 't> Units<'s, 't> {
         let top = self.stack.last().expect("a token has a parent");
         // rust-mode matches the angle brackets of generics, c++-ts-mode
         // those of a template's arguments, and sgml-mode/html-ts-mode
-        // pairs `<` and `>` on tags (`<`, `>`, `</`, `/>`, `<!`).
+        // pairs `<` and `>` on tags (`<`, `>`, `</`, `/>`).
         let angle = text.contains(['<', '>'])
             && match self.st.lang {
                 Some(Lang::Rust) => {

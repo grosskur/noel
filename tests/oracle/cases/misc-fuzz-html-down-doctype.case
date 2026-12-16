@@ -1,0 +1,11 @@
+# Entering the next list across a comment and declaration
+--- file a.html
+<!DOCTYPE html>
+<!-- <point>note -->
+<div class="a" id="b">
+  <p>Hello world.</p>
+  <img src="x.png" />
+</div>
+--- mode html-ts-mode
+--- keys
+C-x C-t M-b C-a C-M-b C-M-d

@@ -102,6 +102,11 @@ impl Kinds {
                 if lang == Lang::Zig && matches!(name, "character" | "multiline_string") {
                     f |= STRING;
                 }
+                // sgml-mode gives the delimiters of a declaration
+                // generic string syntax, so scan-lists skips it.
+                if lang == Lang::Html && name == "doctype" {
+                    f |= STRING;
+                }
                 // CMake's quoted and bracket arguments, and its bracket
                 // comments.
                 if lang == Lang::Cmake {
