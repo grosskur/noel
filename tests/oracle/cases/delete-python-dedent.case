@@ -1,0 +1,10 @@
+# DEL at the end of the indentation removes one Python level
+--- file a.py
+# py comment
+def add(a, b):
+  <point>  if a > 0:
+        return a + b
+    return b
+--- mode python-ts-mode
+--- keys
+C-M-u DEL C-M-u

@@ -1,0 +1,10 @@
+# RET dedents after a capitalized return
+--- file a.py
+# py comment
+def add(a, b):
+    if a > 0:
+       <point> return a + b
+    return b
+--- mode python-ts-mode
+--- keys
+M-c RET

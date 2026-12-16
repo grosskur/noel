@@ -1,0 +1,8 @@
+# Python DEL uses the enclosing block even from an over-indented line
+--- file a.py
+def f():
+    x = 1
+          <point>foo()
+--- mode python-ts-mode
+--- keys
+DEL

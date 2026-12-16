@@ -2168,7 +2168,9 @@ Indentation strategies, per language:
    a line ending in `:`, then the previous line's indentation, then each
    enclosing block's level. Lines starting with `return`, `pass`, `break`,
    `continue` or `raise` dedent the line after them. Repeated `TAB` cycles
-   through the list, as `python-mode` does.
+   through the list, as `python-mode` does. At the end of Python
+   indentation, `DEL` dedents to the nearest smaller candidate, or to
+   the left margin if there is none.
 4. **Justfile**: a recipe's lines are shell, or another language after a
    shebang, so `TAB` leaves them where they are. A new line after a
    recipe's header goes one level in, and one after a line of the recipe

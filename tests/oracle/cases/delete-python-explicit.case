@@ -1,0 +1,7 @@
+# Calling delete-backward-char by name deletes a single space in Python
+--- file a.py
+def f():
+    <point>foo()
+--- mode python-ts-mode
+--- keys
+M-x delete-backward-char RET

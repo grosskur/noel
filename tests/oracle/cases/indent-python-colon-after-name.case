@@ -1,0 +1,6 @@
+# M-j after an incomplete annotation does not open a suite
+--- file a.py
+a0:<point>
+--- mode python-ts-mode
+--- keys
+M-j

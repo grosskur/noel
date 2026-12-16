@@ -675,6 +675,8 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     }
     km.create("c-ts-mode-map", Some(c_base));
     km.create("c++-ts-mode-map", Some(c_base));
+    let python = km.create("python-ts-mode-map", Some(prog));
+    bind(km, python, "DEL", "python-indent-dedent-line-backspace");
     // css-ts-mode, html-ts-mode, and mhtml-ts-mode.
     let css_mode = km.create("css-ts-mode-map", Some(prog));
     bind(km, css_mode, "C-c C-f", "css-cycle-color-format");
@@ -840,6 +842,7 @@ pub fn mode_map(ed: &Editor, mode: Mode) -> Option<KeymapId> {
                 Markdown => "markdown-ts-mode-map",
                 C => "c-ts-mode-map",
                 Cpp => "c++-ts-mode-map",
+                Python => "python-ts-mode-map",
                 Css => "css-ts-mode-map",
                 Html => "html-ts-mode-map",
                 Mhtml => "mhtml-ts-mode-map",

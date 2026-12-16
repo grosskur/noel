@@ -96,6 +96,13 @@ pub fn commands() -> Vec<CommandSpec> {
             "Delete the character before point, or the active region.\nWith a prefix argument, delete that many characters and save them in\nthe kill ring."
         ),
         cmd!(
+            "python-indent-dedent-line-backspace",
+            python_indent_dedent_line_backspace,
+            CH,
+            "N",
+            "At the end of Python indentation, dedent to the next outer level.\nElse delete backward as usual."
+        ),
+        cmd!(
             "quoted-insert",
             quoted_insert,
             CH,
@@ -674,6 +681,26 @@ pub fn delete_forward_char(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         return r;
     }
     delete_char(ed, arg.count(), !arg.is_none())
+}
+
+fn python_indent_dedent_line_backspace(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let pt = ed.point();
+    let t = &ed.cur().text;
+    if !ed.region_active()
+        && ed.cur().mode.lang() == Some(noel_syntax::Lang::Python)
+        && pt > t.bol(pt)
+        && pt == skip_whitespace(t, t.bol(pt), t.eol(pt))
+    {
+        // Use the same possible enclosing levels as TAB. An
+        // over-indented line can be several levels too far in.
+        let tw = ed.get::<s::TabWidth>().max(1) as usize;
+        let current = current_column(t, pt, tw);
+        if let Some(noel_syntax::Indentation::Cycle(cols)) = lang_indentation(ed) {
+            let col = cols.into_iter().filter(|&c| c < current).max().unwrap_or(0);
+            return indent_line_to(ed, col);
+        }
+    }
+    delete_backward_char(ed, arg)
 }
 
 pub fn delete_backward_char(ed: &mut Editor, arg: PrefixArg) -> CmdResult {

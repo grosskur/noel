@@ -401,7 +401,7 @@ written for noel and checked against behavior.
 
 | Group | Bindings |
 |---|---|
-| Indentation | `TAB` `indent-for-tab-command`, `RET` `newline` (electric indent), `C-j` `electric-newline-and-maybe-indent`, `C-M-\` `indent-region` |
+| Indentation | `TAB` `indent-for-tab-command`, `RET` `newline` (electric indent), `C-j` `electric-newline-and-maybe-indent`, `C-M-\` `indent-region`, `DEL` `python-indent-dedent-line-backspace` in Python |
 | Comments | `M-;` `comment-dwim`, `C-x C-;` `comment-line`, `M-j` `default-indent-new-line`, `M-x comment-region`, `M-x uncomment-region` |
 | Sexps and lists | `C-M-f` `forward-sexp`, `C-M-b` `backward-sexp`, `C-M-k` `kill-sexp`, `C-M-SPC`/`C-M-@` `mark-sexp`, `C-M-t` `transpose-sexps`, `C-M-u` `backward-up-list`, `C-M-d` `down-list`, `C-M-n` `forward-list`, `C-M-p` `backward-list` |
 | Defuns | `C-M-a` `beginning-of-defun`, `C-M-e` `end-of-defun`, `C-M-h` `mark-defun` |

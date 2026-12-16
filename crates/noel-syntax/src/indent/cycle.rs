@@ -79,17 +79,31 @@ pub(crate) fn python(cx: &Cx) -> Indentation {
     Indentation::Cycle(levels(python_best(cx), level))
 }
 
+fn keyword(cx: &Cx, line: usize) -> String {
+    cx.text
+        .chars_from(cx.first_nonblank(line))
+        .take_while(|&(_, c)| c.is_alphanumeric() || c == '_')
+        .map(|(_, c)| c.to_ascii_lowercase())
+        .collect()
+}
+
 fn compound_header(cx: &Cx, line: usize) -> bool {
-    let first = cx.first_nonblank(line);
-    let word: String = cx
-        .text
-        .chars_from(first)
-        .take_while(|&(_, c)| c.is_ascii_alphanumeric() || c == '_')
-        .map(|(_, c)| c)
-        .collect();
     matches!(
-        word.as_str(),
-        "def" | "class" | "if" | "elif" | "while" | "for" | "with" | "except" | "async"
+        keyword(cx, line).as_str(),
+        "def"
+            | "class"
+            | "if"
+            | "elif"
+            | "else"
+            | "while"
+            | "for"
+            | "with"
+            | "except"
+            | "async"
+            | "try"
+            | "finally"
+            | "match"
+            | "case"
     )
 }
 
@@ -108,9 +122,23 @@ fn python_best(cx: &Cx) -> usize {
     };
     let stmt = statement(t);
     let start = cx.line_indent(cx.text.line_of(stmt.start_byte()));
-    if t.kind() == ":" {
+    // Python's indentation recognizes the opening or closing
+    // keyword without regard to case, even as an identifier in the
+    // tree. A colon on an annotation does not introduce a block.
+    if t.kind() == ":"
+        && (compound_header(cx, prev)
+            || compound_header(cx, cx.text.line_of(stmt.start_byte()))
+            || stmt.kind() == "decorated_definition")
+    {
         start + level
-    } else if DEDENTERS.contains(&stmt.kind()) {
+    } else if DEDENTERS.contains(&stmt.kind())
+        || (cx.lang == crate::Lang::Python
+            && stmt.kind() == "expression_statement"
+            && matches!(
+                keyword(cx, prev).as_str(),
+                "return" | "pass" | "break" | "continue" | "raise"
+            ))
+    {
         start.saturating_sub(level)
     } else if ends_with_backslash(cx, prev) {
         start + level
