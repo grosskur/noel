@@ -475,7 +475,14 @@ impl Term {
                     screen: screen_text(&self.capture().rows),
                 });
             }
-            let idle = !wait_for_idle || self.idles > idles;
+            // A slow exec (notably on a cold macOS build) can outlast
+            // the quiet interval. Don't type into a still-cooked terminal
+            // before the program has written anything.
+            let idle = if wait_for_idle {
+                self.idles > idles
+            } else {
+                !self.raw.is_empty()
+            };
             if idle && self.last_output.elapsed() >= quiet && start.elapsed() >= quiet {
                 return Ok(());
             }

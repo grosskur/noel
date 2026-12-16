@@ -1513,8 +1513,10 @@ fn smoke_zls() {
 #[test]
 #[ignore]
 fn smoke_sourcekit_lsp() {
+    // The sourcekit-lsp shipped with Apple's Command Line Tools has
+    // --help but rejects --version.
     let runs = std::process::Command::new("sourcekit-lsp")
-        .arg("--version")
+        .arg("--help")
         .output()
         .is_ok_and(|o| o.status.success());
     if !runs {

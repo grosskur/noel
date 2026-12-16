@@ -164,13 +164,23 @@ fn carriage_returns_start_the_line_over() {
 /// is lost.
 fn wait_until_running(h: &Harness, name: &str) {
     let pid = h.ed.procs.procs.values().next().expect("a process").pgid;
-    let comm = format!("/proc/{pid}/comm");
+    #[cfg(target_os = "macos")]
+    let comm = || {
+        let out = std::process::Command::new("/bin/ps")
+            .args(["-p", &pid.to_string(), "-o", "ucomm="])
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "could not inspect process {pid}");
+        String::from_utf8(out.stdout).unwrap()
+    };
+    #[cfg(not(target_os = "macos"))]
+    let comm = || std::fs::read_to_string(format!("/proc/{pid}/comm")).unwrap_or_default();
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
-    while std::fs::read_to_string(&comm)
-        .map(|c| c.trim() != name)
-        .unwrap_or(false)
-        && std::time::Instant::now() < deadline
-    {
+    loop {
+        let current = comm();
+        if current.is_empty() || current.trim() == name || std::time::Instant::now() >= deadline {
+            return;
+        }
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
 }
