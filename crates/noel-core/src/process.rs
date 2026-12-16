@@ -6,7 +6,7 @@
 //! `NOEL=1`.
 //!
 //! - Asynchronous processes (`M-x compile`, `M-&`) live in the
-//!   [`ProcessTable`]. Their stdout and stderr are merged into one pipe; a
+//!   [`ProcessTable`]. Their stdout and stderr are merged on a PTY or pipe; a
 //!   reader thread sends what it reads and a waiter thread sends the exit
 //!   status, both through the table's channel, and wake the event loop.
 //!   The editor drains the channel ([`Editor::poll_processes`]), appends
@@ -17,7 +17,9 @@
 //!   cut short.
 
 use std::collections::HashMap;
-use std::io::{Read, Write};
+use std::fs::File;
+use std::io::{self, Read, Write};
+use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
@@ -211,11 +213,72 @@ pub struct Start {
     pub buffer: BufferId,
 }
 
+/// Give asynchronous programs a terminal for line buffering, without
+/// changing the bytes that reach their filters. Stdin stays closed, as
+/// neither command provides an interactive shell.
+fn pty_output((cols, rows): (u16, u16)) -> io::Result<(File, File)> {
+    let mut size = libc::winsize {
+        ws_row: rows,
+        ws_col: cols,
+        ws_xpixel: 0,
+        ws_ypixel: 0,
+    };
+    let (mut master, mut slave) = (-1, -1);
+    // SAFETY: openpty writes both descriptors on success. No name or
+    // initial termios is requested, and size lives through the call.
+    let (reader, writer) = unsafe {
+        if libc::openpty(
+            &mut master,
+            &mut slave,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            &raw mut size,
+        ) != 0
+        {
+            return Err(io::Error::last_os_error());
+        }
+        (File::from_raw_fd(master), File::from_raw_fd(slave))
+    };
+    for fd in [&reader, &writer] {
+        // SAFETY: both descriptors belong to the files above.
+        if unsafe { libc::fcntl(fd.as_raw_fd(), libc::F_SETFD, libc::FD_CLOEXEC) } < 0 {
+            return Err(io::Error::last_os_error());
+        }
+    }
+    // SAFETY: tcgetattr initializes the structure on success. Clear
+    // output processing so LF doesn't turn into CR LF on the way out.
+    unsafe {
+        let mut attrs = std::mem::MaybeUninit::uninit();
+        if libc::tcgetattr(slave, attrs.as_mut_ptr()) != 0 {
+            return Err(io::Error::last_os_error());
+        }
+        let mut attrs = attrs.assume_init();
+        attrs.c_oflag &= !libc::OPOST;
+        if libc::tcsetattr(slave, libc::TCSANOW, &attrs) != 0 {
+            return Err(io::Error::last_os_error());
+        }
+    }
+    Ok((reader, writer))
+}
+
+fn process_output(pty: bool, size: (u16, u16)) -> io::Result<(File, File)> {
+    if pty && let Ok(pair) = pty_output(size) {
+        return Ok(pair);
+    }
+    // Also works in containers without a PTY device.
+    let (reader, writer) = io::pipe()?;
+    Ok((OwnedFd::from(reader).into(), OwnedFd::from(writer).into()))
+}
+
 impl Editor {
     /// Starts an asynchronous process whose output goes to the end of
     /// `start.buffer`.
     pub fn start_process(&mut self, start: Start) -> Result<ProcId, CmdError> {
-        let (reader, writer) = std::io::pipe().map_err(|e| CmdError::Internal(e.into()))?;
+        let (reader, writer) = process_output(
+            self.get::<crate::settings::s::ProcessConnectionType>(),
+            self.frontend.size(),
+        )
+        .map_err(|e| CmdError::Internal(e.into()))?;
         let mut cmd = start.program.command();
         cmd.current_dir(&start.dir)
             .stdin(Stdio::null())
@@ -232,7 +295,7 @@ impl Editor {
                 program_name(&start.program)
             ))
         })?;
-        // The pipe's write end now lives only in the child, so the reader
+        // The write end now lives only in the child, so the reader
         // sees the end of the output when the child and its children are
         // done with it.
         drop(cmd);
@@ -386,7 +449,7 @@ impl Editor {
 
 fn spawn_reader(
     id: ProcId,
-    mut reader: std::io::PipeReader,
+    mut reader: File,
     tx: Sender<ProcEvent>,
     waker: Option<Arc<dyn Fn() + Send + Sync>>,
 ) {

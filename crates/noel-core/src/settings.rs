@@ -386,6 +386,8 @@ define_settings! {
         "Whether saving writes a temporary file and renames it over the original, instead of writing in place.";
     LargeFileWarningThreshold: "large-file-warning-threshold", NAT, Global, Value::Int(10_000_000),
         "Bytes above which visiting a file asks for confirmation.";
+    ProcessConnectionType: "process-connection-type", Kind::Bool, Global, Value::Bool(true),
+        "Use a pseudo-terminal for asynchronous process output when available.  Nil uses a pipe.";
     // Settings::new replaces this with `make -k -jN `, N from the number of
     // processors.
     CompileCommand: "compile-command", Kind::Str, PerBuffer, Value::Str("make -k ".into()),
@@ -606,6 +608,7 @@ typed! {
     AutoSaveDefault => bool,
     FilePreciousFlag => bool,
     LargeFileWarningThreshold => i64,
+    ProcessConnectionType => bool,
     CompileCommand => String,
     CompilationReadCommand => bool,
     CompilationAskAboutSave => bool,

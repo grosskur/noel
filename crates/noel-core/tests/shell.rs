@@ -326,3 +326,11 @@ fn region_input_is_bytes_of_the_region() {
         .keys("C-x h C-u M-| tr SPC hlowrd SPC HLOWRD RET");
     assert_eq!(h.text(), "HéLLO WöRLD");
 }
+
+#[test]
+fn async_shell_uses_a_terminal_without_adding_carriage_returns() {
+    let h = Harness::new()
+        .keys("M-& test SPC -t SPC 1 SPC && SPC echo SPC yes RET")
+        .wait_for_processes();
+    assert_eq!(buffer_text(&h, ASYNC), "yes\n");
+}

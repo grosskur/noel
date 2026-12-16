@@ -55,7 +55,9 @@ plain TOML config, all while keeping the Emacs editing model intact.
 - **Development workflow**: format-on-save (external formatter or LSP,
   applied as a minimal diff), `compile` with error navigation (`next-error`),
   project commands (`C-x p`), `diff-buffer-with-file`, and shell commands
-  (`M-!`, `M-|`, `M-&`).
+  (`M-!`, `M-|`, `M-&`). Asynchronous commands use a PTY for output when
+  available. Set `process-connection-type = false` under `[settings]`
+  to use pipes.
 - **Terminal**: truecolor/256-color support, automatic light/dark background
   detection (OSC 11), kitty keyboard protocol, bracketed paste, clipboard
   sync (OSC 52), and scroll-region rendering for minimal redraws.

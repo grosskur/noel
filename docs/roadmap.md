@@ -435,7 +435,7 @@ needed.
 
 ### Work
 
-- [x] Process table: `sh -c`, merged pipes, process groups, one reader
+- [x] Process table: `sh -c`, merged output, process groups, one reader
       thread per process, kill, and the running-process question on exit
       (design §18).
 - [x] Format-on-save (design §19): worker thread, `C-g` and timeout (which
@@ -628,7 +628,8 @@ They are listed roughly in expected order of value.
 - **Markdown commands** are built, including code block xref (`M-.`),
   CSV and TSV table conversion and export, and `markdown-ts-view-mode`
   (design §15.4).
-- **PTYs for subprocesses**, for tools that buffer output on pipes.
+- **PTYs for subprocesses** are built. Asynchronous shell commands and
+  compilations use a PTY for output by default (design §18).
 - **Regex backreferences** through a `fancy-regex` fallback on a
   materialized region.
 - **Undo within the region**: built. `undo` with an active region or

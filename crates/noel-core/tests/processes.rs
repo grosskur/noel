@@ -800,3 +800,19 @@ fn a_two_line_rust_message_is_one_stop() {
     let h = h.keys("M-g n");
     assert_eq!(h.message().as_deref(), Some("Past last error"));
 }
+
+#[test]
+fn compilation_can_use_a_pty_or_a_pipe() {
+    let cmd = "if test -t 1 && test -t 2; then echo terminal; else echo pipe; fi; printf 'out\\n'; printf 'err\\n' >&2";
+    for (setting, expected) in [("t", "terminal"), ("nil", "pipe")] {
+        let h = with_command(cmd)
+            .set("process-connection-type", setting)
+            .keys("M-x compile RET")
+            .wait_for_processes();
+        let text = compilation_text(&h);
+        assert!(
+            text.contains(&format!("\n{expected}\nout\nerr\n")),
+            "{text}"
+        );
+    }
+}

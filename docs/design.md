@@ -139,7 +139,7 @@ reference material.
 | D8 | Commands are named Rust functions with doc strings, registered in a table. Keymaps refer to command names. | Gives `M-x`, `C-h k`, aliases, and config-file bindings for free. | — |
 | D9 | Prompts run a nested command loop, as Emacs's `read-from-minibuffer` does. | Lets commands be written top to bottom (`let f = ed.read_file_name(..)?`). | — |
 | D10 | Formatter output is applied as a minimal diff. | Keeps point, mark, window positions and undo history intact, as `gofmt-before-save` does. | — |
-| D11 | Subprocesses use pipes, not PTYs, in v1. | Simpler; tools produce plain output. | Tools that buffer when not on a tty cause problems. |
+| D11 | Use a PTY for asynchronous output when available, with a pipe fallback (§18). | Tools that line-buffer terminal output show progress promptly. | A process needs interactive input. |
 | D12 | MIT license. No Emacs code is copied or translated, including indentation rules. | The author's choice. Emacs is GPL-3.0-or-later, so behavior is matched through tests, not code. | — |
 | D13 | The LSP client behaves as eglot does, with xref, flymake, eldoc, refactor.el and `completion-at-point`; its protocol types are noel's own serde structs, in the `noel-lsp` crate (§27). | eglot is the oracle Emacs's client, so it has an observable spec and oracle cases. noel uses a small subset of LSP and passes the rest through as JSON. | A server noel needs requires much more of the protocol; then take the `lsp-types` crate. |
 
@@ -2676,9 +2676,14 @@ are auto-saved on a crash or a fatal signal (§22), whatever
 All subprocesses run through one `ProcessTable`:
 
 - Spawned with `sh -c COMMAND` in the buffer's `default_directory`, with
-  stdout and stderr merged into one pipe and stdin either closed or fed
-  from a string. Formatters run a program and its arguments instead, with
-  stderr kept apart.
+  stdout and stderr merged and stdin either closed or fed from a string.
+  Formatters run a program and its arguments with stderr kept apart.
+- Asynchronous commands use a pseudo-terminal for output by default,
+  so tools that line-buffer terminal output can show progress as they
+  run. Its size is the frame size at launch, with output processing off
+  to preserve newlines and carriage returns. Stdin stays closed. If a
+  PTY is unavailable or `process-connection-type` is false, output goes
+  through a pipe. Synchronous commands and language servers use pipes.
 - Environment: `TERM=dumb` and `NOEL=1` are added.
 - Asynchronous processes (`M-x compile`, `M-&`) have a reader thread,
   which sends what it reads, and a waiter thread, which sends the exit
@@ -2686,7 +2691,7 @@ All subprocesses run through one `ProcessTable`:
   (`Event::Wake`). The main loop decodes UTF-8 (lossy for broken bytes,
   keeping a sequence a read cut in two), appends to the process's buffer,
   and runs the sentinel once the process has exited and its output has
-  ended, or 200 ms after it exited if something it started holds the pipe
+  ended, or 200 ms after it exited if something it started holds the output
   open.
 - Synchronous ones (`M-!`, `M-|`, formatters) are waited for by the
   command, which `C-g` and a timeout can cut short.
