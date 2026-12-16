@@ -405,6 +405,9 @@ grammars mode="generate": _tree-sitter-cli
     tmp=$(mktemp -d)
     trap 'rm -rf "$tmp"' EXIT
     stale=0
+    # PHPDoc imports PHP's type grammar.
+    php=$(cargo metadata --locked --format-version 1 | jq -r '.packages[] | select(.name == "tree-sitter-php") | .manifest_path')
+    export NOEL_PHP_GRAMMAR="$(dirname "$php")/php/grammar.js"
     for dir in third_party/grammars/*/; do
         name=$(basename "$dir")
         if [ "$mode" = check ]; then
@@ -449,9 +452,11 @@ _emacs-grammars:
     }
     build typescript "$(crate_dir tree-sitter-typescript)/typescript/src"
     build tsx "$(crate_dir tree-sitter-typescript)/tsx/src"
-    for c in go rust yaml json proto bash python c c-sharp cmake cpp css html java javascript jsdoc lua; do
+    for c in go rust yaml json proto bash python c c-sharp cmake cpp css html java javascript jsdoc lua ruby elixir heex; do
         build "$c" "$(crate_dir "tree-sitter-$c")/src"
     done
+    build php "$(crate_dir tree-sitter-php)/php/src"
+    build phpdoc third_party/grammars/phpdoc/src
     build toml "$(crate_dir tree-sitter-toml-ng)/src"
     build gomod third_party/grammars/gomod/src
     build gowork third_party/grammars/gowork/src
