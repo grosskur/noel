@@ -44,7 +44,7 @@ use crate::cmd;
 use crate::command::{CmdFlags, CmdResult, CommandSpec, Commands, PrefixArg};
 use crate::editor::Editor;
 
-/// Registers every built-in command, and the `qrr` alias.
+/// Registers the built-in commands and aliases.
 pub fn register_all(c: &mut Commands) {
     for group in [
         motion::commands(),
@@ -98,6 +98,7 @@ pub fn register_all(c: &mut Commands) {
             c.register(spec);
         }
     }
+    c.aliases.insert("help".into(), c.id("help-for-help"));
 }
 
 /// Commands Emacs binds to arrow keys, which move by characters or words

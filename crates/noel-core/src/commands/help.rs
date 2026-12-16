@@ -939,6 +939,17 @@ pub fn emacs_version(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 mod tests {
     use crate::testing::Harness;
 
+    // Emacs reads another key in its help screen, so the batch oracle
+    // can check completion of `help` but not noel's summary after RET.
+    #[test]
+    fn m_x_help_shows_the_help_commands() {
+        let h = Harness::new()
+            .set("help-window-select", "t")
+            .keys("M-x help RET");
+        assert_eq!(h.ed.cur().name, "*Help*");
+        assert_eq!(h.text(), super::HELP_COMMANDS);
+    }
+
     // The batch oracle doesn't see noel's own help text, which isn't
     // Emacs's: these check it.
     #[test]

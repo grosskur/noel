@@ -649,7 +649,7 @@ are applied on top.
 ```rust
 pub struct CommandSpec {
     pub name: &'static str,                 // "kill-line"
-    pub doc: &'static str,                  // first line shown by C-h k and M-x help
+    pub doc: &'static str,                  // first line shown by C-h a
     pub args: &'static str,                 // argument list shown by C-h f: "&optional N"
     pub run: fn(&mut Editor, PrefixArg) -> CmdResult,
     pub flags: CmdFlags,                    // KILL, YANK, SHIFT_SELECT, CHANGES, PREFIX,
@@ -660,9 +660,10 @@ pub struct CommandSpec {
 Each module under `commands/` returns its specs, built with the `cmd!` macro,
 from a `commands()` function, and `commands::register_all` registers them.
 `M-x` completes over command names and aliases. `C-h k`, `C-h f`, `C-h b`,
-`C-h w` and `C-h a` are built from the registry. Commands take `&mut
-Editor`, which has the helpers for the current buffer and window, prompts
-(§11.5), messages and quit checks.
+`C-h w` and `C-h a` are built from the registry. `M-x help` is an alias for
+`help-for-help` (`C-h C-h`, `C-h ?`), which lists help commands in
+`*Help*`. Commands take `&mut Editor`, which has the helpers for the current
+buffer and window, prompts (§11.5), messages and quit checks.
 
 The flags: `KILL` makes the next kill append; `YANK` lets `M-y` follow;
 `SHIFT_SELECT` marks motion that shifted keys run with shift selection;

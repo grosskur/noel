@@ -1,0 +1,3 @@
+# M-x help TAB accepts help as a complete command name with longer matches
+--- keys
+M-x help TAB
