@@ -1,0 +1,21 @@
+{
+  "buffer": "a.css",
+  "text": "/* css comment */\n@media (min-width: \n   .card {\n        color: red;\n        margin: 10px auto;\n    }\n}\n",
+  "point": 38,
+  "mark": 47,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "600px) { "
+  ],
+  "message": null,
+  "buffers": [
+    "a.css",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.css": "/* css comment */\n@media (min-width: 600px) {\n    .card {\n        color: red;\n        margin: 10px auto;\n    }\n}\n"
+  },
+  "minibuffer": null
+}

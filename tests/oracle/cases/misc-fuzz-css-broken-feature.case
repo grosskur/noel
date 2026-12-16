@@ -1,0 +1,12 @@
+# Indent a region after breaking a CSS media feature.
+--- file a.css
+/* css comment */
+@media (min-width: 600px) {
+  <point>  .card {
+        color: red;
+        margin: 10px auto;
+    }
+}
+--- mode css-ts-mode
+--- keys
+C-u - 2 C-t C-M-SPC M-DEL C-M-\

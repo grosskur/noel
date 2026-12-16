@@ -1,0 +1,18 @@
+# Break a C++ argument list after its opening parenthesis.
+--- file a.cc
+// cpp comment
+namespace n {
+  class A
+    {
+    public:
+      int add (int a, int b)
+      {
+        if (a > 0)
+          return a + b;
+        retu<point>rn b;
+      }
+    };
+}  // namespace n
+--- mode c++-ts-mode
+--- keys
+( M-= RET

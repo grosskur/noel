@@ -161,7 +161,18 @@ pub(crate) fn indent(cx: &Cx) -> Indentation {
                 && n.prev_named_sibling()
                     .is_some_and(|p| p.kind() == "call_expression")
         });
-    if !continuation && let Some(col) = generic::recover(cx, TABLE.align_in_parens) {
+    // An incomplete opening parenthesis at top level has no
+    // arguments to align with.
+    if cx.blank
+        && site.parent.kind() == "translation_unit"
+        && generic::last_token_before(cx, cx.root, cx.start).is_some_and(|t| t.kind() == "(")
+    {
+        return Indentation::Column(0);
+    }
+    // In a broken declaration the parser can still recognize a
+    // parameter. Give it one level under the declaration.
+    let parameter = site.parent.is_error() && is(site.node, &["parameter_declaration"]);
+    if !continuation && let Some(col) = generic::recover(cx, TABLE.align_in_parens && !parameter) {
         return Indentation::Column(col);
     }
     // A blank line at the end of a block the parser closed with a brace

@@ -1,0 +1,18 @@
+# Break after a lone opening parenthesis at top level.
+--- file a.cc
+// cpp comment
+namespace n {
+  class A
+    {
+    public:
+      int add (int a, int b)
+      {
+        if (a > 0)
+          return a + b;
+        retu<point>rn b;
+      }
+    };
+}  // namespace n
+--- mode c++-ts-mode
+--- keys
+M-> ( M-= RET

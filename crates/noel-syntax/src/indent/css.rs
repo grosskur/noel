@@ -25,10 +25,15 @@ pub(crate) fn indent_in_mhtml(cx: &Cx, top_col: usize) -> Indentation {
 }
 
 fn indent_with_top(cx: &Cx, top_col: Option<usize>) -> Indentation {
+    let site = Site::new(cx, &[]);
+    // An unmatched parenthesis in a preceding at-rule does not
+    // enclose a separate top-level rule.
+    if site.parent.kind() == "stylesheet" && site.node.is_some_and(|n| n.kind() == "rule_set") {
+        return top_col.map_or(Indentation::Keep, Indentation::Column);
+    }
     if let Some(col) = generic::recover_by_brackets(cx) {
         return Indentation::Column(col);
     }
-    let site = Site::new(cx, &[]);
     match column(&site, cx, top_col) {
         Some(col) => Indentation::Column(col),
         None => Indentation::Keep,

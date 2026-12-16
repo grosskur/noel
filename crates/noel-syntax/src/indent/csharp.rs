@@ -97,6 +97,17 @@ const AFTER_BINARY: &[(When, usize)] = &[
 ];
 
 pub(crate) fn indent(cx: &Cx) -> Indentation {
+    // If the parser has left a malformed declaration for a top-level
+    // comment, its unclosed braces don't indent the line after it.
+    if cx.blank
+        && cx.root.has_error()
+        && cx
+            .root
+            .named_child(cx.root.named_child_count().saturating_sub(1) as u32)
+            .is_some_and(|last| last.kind() == "comment" && last.end_byte() <= cx.start)
+    {
+        return Indentation::Keep;
+    }
     if let Some(col) = generic::recover(cx, false) {
         return Indentation::Column(col);
     }

@@ -1,0 +1,19 @@
+# Indent after commenting out the closing braces of a C# method.
+--- file a.cs
+// cs comment
+class A
+{
+    int x = 1;
+
+    int Add(int a, int b)
+  <point>  {
+        if (a > 0)
+        {
+            return a + b;
+        }
+        return b;
+    }
+}
+--- mode csharp-ts-mode
+--- keys
+C-M-e M-DEL C-M-t C-x C-; TAB
