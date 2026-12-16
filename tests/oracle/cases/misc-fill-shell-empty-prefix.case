@@ -1,0 +1,8 @@
+# Filling a bare comment marker and its continuation keeps a space after the marker
+--- file a.sh
+#
+#shell comment
+foo
+--- mode bash-ts-mode
+--- keys
+C-x h M-q

@@ -1,0 +1,7 @@
+# M-q joins lines next to Chinese characters without inserting a space
+--- file t.txt
+naïve café
+<point>漢字 テスト
+line two
+--- keys
+M-q

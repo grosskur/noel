@@ -1,0 +1,8 @@
+# M-q recognizes a sentence end followed by a tag split across two lines
+--- file a.html
+Hi.<
+<point>/p>
+next
+--- mode html-ts-mode
+--- keys
+M-q

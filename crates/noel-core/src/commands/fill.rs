@@ -49,6 +49,7 @@ pub fn commands() -> Vec<CommandSpec> {
 struct Word<'s> {
     text: &'s str,
     sentence_end: bool,
+    join_next: bool,
 }
 
 /// Strip trailing HTML tags (`<[^>]*>`) from a word when checking whether it
@@ -67,7 +68,11 @@ fn strip_trailing_html_tags(mut s: &str) -> &str {
 /// prefixes.
 fn words<'s>(lines: &[&'s str], html_tags: bool) -> Vec<Word<'s>> {
     let mut out = Vec::new();
-    for line in lines {
+    // A newline adjacent to Chinese or Japanese text joins
+    // without a space. Preserve explicit spaces between words.
+    use super::motion::joins_without_space;
+    let mut sentence_tag = false;
+    for (i, line) in lines.iter().enumerate() {
         let mut rest = line.trim_start_matches([' ', '\t']);
         while !rest.is_empty() {
             let end = rest.find([' ', '\t']).unwrap_or(rest.len());
@@ -78,12 +83,32 @@ fn words<'s>(lines: &[&'s str], html_tags: bool) -> Vec<Word<'s>> {
             } else {
                 text
             };
-            let ended = base
-                .trim_end_matches(['"', '\'', ')', ']', '}', '»', '”', '’'])
-                .ends_with(['.', '?', '!']);
+            let ends_sentence = |s: &str| {
+                s.trim_end_matches(['"', '\'', ')', ']', '}', '»', '”', '’'])
+                    .ends_with(['.', '?', '!'])
+            };
+            // The tag after a sentence can itself contain blanks or
+            // a line break. Its last word carries the sentence end.
+            let mut ended = ends_sentence(base);
+            if html_tags {
+                if sentence_tag && text.contains('>') {
+                    ended |= text.ends_with('>');
+                    sentence_tag = false;
+                }
+                if let Some((before, tag)) = base.rsplit_once('<')
+                    && !tag.contains('>')
+                {
+                    sentence_tag = ends_sentence(before);
+                }
+            }
             out.push(Word {
                 text,
                 sentence_end: ended && spaced,
+                join_next: after.is_empty()
+                    && (text.ends_with(joins_without_space)
+                        || lines
+                            .get(i + 1)
+                            .is_some_and(|s| s.trim_start().starts_with(joins_without_space))),
             });
             rest = after.trim_start_matches([' ', '\t']);
         }
@@ -112,21 +137,26 @@ fn width(s: &str, col: usize, tw: usize) -> usize {
 /// may start one, or goes on past `fill` if it has none.
 fn fill_words_spans(
     words: &[Word],
-    first: &str,
+    (first, initial): (&str, usize),
     rest: &str,
     fill: usize,
     double_space: bool,
     tw: usize,
     justify: bool,
 ) -> (String, Vec<Range<usize>>) {
-    let sep = |before: &Word| match before.sentence_end && double_space {
-        true => "  ",
-        false => " ",
+    let sep = |before: &Word| {
+        if before.join_next {
+            ""
+        } else if before.sentence_end && double_space {
+            "  "
+        } else {
+            " "
+        }
     };
     let may_end_line = |w: &Word| !(double_space && w.text.ends_with('.') && !w.sentence_end);
     let mut out = first.to_string();
     let mut spans: Vec<Range<usize>> = Vec::with_capacity(words.len());
-    let mut col = width(first, 0, tw);
+    let mut col = initial + width(first, initial, tw);
     // The first word of the line being filled.
     let mut line = 0;
     let mut i = 0;
@@ -148,7 +178,8 @@ fn fill_words_spans(
                     // cumulative share at each one. Leave the last
                     // line of the paragraph ragged.
                     let begin = out.rfind('\n').map_or(0, |p| p + 1);
-                    let extra = fill.saturating_sub(width(&out[begin..], 0, tw));
+                    let offset = if begin == 0 { initial } else { 0 };
+                    let extra = fill.saturating_sub(offset + width(&out[begin..], offset, tw));
                     let gaps = j - line - 1;
                     let mut prev = 0;
                     for (k, span) in spans[line + 1..j].iter_mut().enumerate() {
@@ -188,7 +219,7 @@ fn fill_words(
     double_space: bool,
     tw: usize,
 ) -> String {
-    fill_words_spans(words, first, rest, fill, double_space, tw, false).0
+    fill_words_spans(words, (first, 0), rest, fill, double_space, tw, false).0
 }
 
 /// The fill prefix a line starts with, as `adaptive-fill-regexp` matches
@@ -280,6 +311,10 @@ pub(super) struct Paragraph {
 
 /// Refills `p`, keeping point on the same character of its words.
 pub(super) fn refill(ed: &mut Editor, p: Paragraph) -> CmdResult {
+    refill_from(ed, p, 0)
+}
+
+fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize) -> CmdResult {
     let fill = ed.get::<s::FillColumn>().max(1) as usize;
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
     let double = ed.get::<s::SentenceEndDoubleSpace>();
@@ -291,7 +326,7 @@ pub(super) fn refill(ed: &mut Editor, p: Paragraph) -> CmdResult {
     let ws = words(&line_refs, html_tags);
     let (mut new, new_spans) = fill_words_spans(
         &ws,
-        &p.first_prefix,
+        (&p.first_prefix, initial),
         &p.rest_prefix,
         fill,
         double,
@@ -314,6 +349,7 @@ pub(super) fn refill(ed: &mut Editor, p: Paragraph) -> CmdResult {
             let undo = if undo_at_break { first } else { pt };
             let redo = p.range.start + old.rfind('\n').unwrap() + 1;
             ed.cur_mut().text.record_unchanged(undo, redo);
+            ed.deactivate_mark = true;
         }
         return Ok(());
     }
@@ -617,7 +653,12 @@ fn fill_text_range(ed: &mut Editor, start: usize, end: usize, starters: &[&str])
             bol + skip..bol + line.len()
         })
         .collect();
-    refill(
+    if lines.len() > 1 && first.len() == lines[0].1.len() && !first.ends_with([' ', '\t']) {
+        first.push(' ');
+    }
+    // A region may start partway across the first line.
+    let initial = crate::display::layout::current_column(t, s, tw);
+    refill_from(
         ed,
         Paragraph {
             range: s..e,
@@ -627,6 +668,7 @@ fn fill_text_range(ed: &mut Editor, start: usize, end: usize, starters: &[&str])
             suffix: String::new(),
             docstring: None,
         },
+        initial,
     )
 }
 

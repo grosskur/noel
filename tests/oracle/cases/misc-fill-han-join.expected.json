@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "naïve café漢字 テストline two\n",
+  "point": 11,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "naïve café\n漢字 テスト\nline two\n"
+  },
+  "minibuffer": null
+}

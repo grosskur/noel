@@ -1,0 +1,6 @@
+# M-q counts the columns before the start of the region on its first line
+--- file t.txt
+The quick brown fox jumps over the lazy dog.  It was (very) quick; the
+dog was not.  Is that so?  Yes.
+--- keys
+C-x h M-e M-q

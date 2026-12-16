@@ -374,6 +374,11 @@ fn script(c: char) -> u8 {
     }
 }
 
+/// Han, Hiragana and Katakana join across a newline without a blank.
+pub(super) fn joins_without_space(c: char) -> bool {
+    matches!(script(c), 1..=3)
+}
+
 /// `forward-word`: moves over `n` words; returns false if it hit a buffer
 /// edge first (point stays there).
 pub fn forward_word(t: &Text, pos: usize, n: i64) -> (usize, bool) {
