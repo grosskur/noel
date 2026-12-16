@@ -206,6 +206,16 @@ impl TtyFrontend {
         // From here on, a panic or an error restores the terminal.
         KITTY.store(false, Ordering::SeqCst);
         ACTIVE.store(true, Ordering::SeqCst);
+        // On a cold macOS launch the first keys can already be queued.
+        // termina's TCSAFLUSH discards them along with any pending input.
+        #[cfg(target_os = "macos")]
+        {
+            let saved = SAVED.get().unwrap();
+            let mut raw = saved.termios.clone();
+            raw.make_raw();
+            termios::tcsetattr(&saved.fd, OptionalActions::Now, &raw)?;
+        }
+        #[cfg(not(target_os = "macos"))]
         terminal.enter_raw_mode()?;
         terminal.write_all(ENTER)?;
         terminal.write_all(QUERIES)?;

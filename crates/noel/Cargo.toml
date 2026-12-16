@@ -13,6 +13,9 @@ noel-syntax.workspace = true
 noel-tty.workspace = true
 signal-hook.workspace = true
 
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+rustix = { workspace = true, features = ["fs", "pty", "termios"] }
+
 # The packages `just deb` and `just rpm` build, both from the binary
 # `just dist` leaves in target/dist.
 [package.metadata.deb]

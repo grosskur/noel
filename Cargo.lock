@@ -297,6 +297,7 @@ dependencies = [
  "noel-core",
  "noel-syntax",
  "noel-tty",
+ "rustix",
  "signal-hook 0.4.5",
 ]
 
