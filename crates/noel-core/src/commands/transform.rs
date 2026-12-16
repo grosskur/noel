@@ -289,7 +289,7 @@ pub fn zap_to_char(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
             x == c
         }
     };
-    let mut found = None;
+    let mut found = (n == 0).then_some(pt);
     let mut remaining = n.unsigned_abs();
     if n > 0 {
         for (p, ch) in t.chars_from(pt) {

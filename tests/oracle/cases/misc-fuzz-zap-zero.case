@@ -1,0 +1,5 @@
+# A zero count zaps the empty string
+--- file t.txt
+<point><eof>
+--- keys
+C-u 0 M-z o
