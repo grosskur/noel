@@ -1,0 +1,12 @@
+# A dot following a semicolon does not continue a C statement.
+--- file a.c
+/* block comment */
+int add(int a, int b) {
+    if (a > 0) {
+        return a + b;
+    }
+    return b;<point>
+}
+--- mode c-ts-mode
+--- keys
+. C-j M-;

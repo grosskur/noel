@@ -462,6 +462,15 @@ pub(crate) fn recover(cx: &Cx, align_in_parens: bool) -> Option<usize> {
         && continues(t)
         && t.parent().is_some_and(|p| p.has_error())
     {
+        // A dot after a semicolon or before the next block cannot
+        // continue a method chain.
+        if t.kind() == "."
+            && (cx.starts_with("{")
+                || last_token_before(cx, cx.root, t.start_byte())
+                    .is_some_and(|prev| prev.kind() == ";"))
+        {
+            return by_brackets(cx, align_in_parens);
+        }
         let line = cx.text.line_of(t.start_byte());
         let base = cx.line_indent(line);
         let first = line == 0

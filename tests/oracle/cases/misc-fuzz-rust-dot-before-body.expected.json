@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rs",
+  "text": "// comment line\nfn add(a: i32, b: i32) -> i32 .\n{\n    let x = a + b;\n    x\n}\n\nfn main() {\n    let v = vec![1, 2, 3];\n    println!(\"{:?}\", v);\n}\n",
+  "point": 49,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.rs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rs": "// comment line\nfn add(a: i32, b: i32) -> i32 {\n    let x = a + b;\n    x\n}\n\nfn main() {\n    let v = vec![1, 2, 3];\n    println!(\"{:?}\", v);\n}\n"
+  },
+  "minibuffer": null
+}

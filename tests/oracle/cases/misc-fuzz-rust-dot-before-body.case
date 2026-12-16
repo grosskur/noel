@@ -1,0 +1,15 @@
+# A stray dot before a function body does not indent the opening brace.
+--- file a.rs
+// comment line
+fn add(a: i32, b: i32) -> i32 {
+    let x = a + b;<point>
+    x
+}
+
+fn main() {
+    let v = vec![1, 2, 3];
+    println!("{:?}", v);
+}
+--- mode rust-ts-mode
+--- keys
+C-M-u . RET
