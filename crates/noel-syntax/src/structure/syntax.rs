@@ -1107,6 +1107,11 @@ impl Units<'_, '_> {
     /// The next unit. With `skip`, a whole node whose brackets balance is
     /// one unit.
     fn next_unit(&mut self, skip: bool) -> Option<Unit> {
+        // A command in a broken shell script can contain a closing
+        // brace parsed as a word. Its brackets need not balance.
+        let skip = skip
+            && !(self.st.lang == Some(Lang::Bash)
+                && self.stack.first().is_some_and(|l| l.node.has_error()));
         loop {
             if self.forward {
                 if self.pos >= self.hi {

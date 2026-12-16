@@ -1,0 +1,11 @@
+# Leave the defun after filling a Bash function onto one line.
+--- file a.sh
+# shell comment
+foo() {
+  if [ -n "<point>$1" ]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+M-q C-M-h C-M-u

@@ -1,0 +1,11 @@
+# Move over a shell paragraph containing a line of spaces.
+--- file a.sh
+# shell comment
+foo() {
+  if [ -n "$1<point>" ]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+RET TAB C-j C-M-h M-}

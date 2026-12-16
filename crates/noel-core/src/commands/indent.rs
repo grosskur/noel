@@ -368,6 +368,17 @@ pub fn indent_for_tab_command(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
                 cols[0]
             }
         }
+        // In a shell string RET keeps the contents verbatim, while
+        // explicitly asking for indentation invokes indent-relative.
+        Some(Indentation::Keep)
+            if ed.cur().mode.lang() == Some(Lang::Bash)
+                && ed
+                    .structure()
+                    .literal_at(bol)
+                    .is_some_and(|(_, r)| matches!(ed.char_at(r.start), Some('"' | '\''))) =>
+        {
+            return indent_relative(ed, false);
+        }
         Some(Indentation::Cycle(_) | Indentation::Keep) => return Ok(()),
         Some(Indentation::Error(message)) => return Err(CmdError::user(message)),
         Some(Indentation::Tab) => return insert_tab(ed, arg),

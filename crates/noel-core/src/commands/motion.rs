@@ -596,7 +596,7 @@ fn blank_to_eol(t: &Text, pos: usize) -> bool {
 }
 
 fn line_is_separator(t: &Text, bol: usize, style: Paragraphs) -> bool {
-    blank_to_eol(t, bol) || style.separates(t, bol)
+    looking_at_separator(t, bol, style)
 }
 
 /// `^[ \t]*\(\f\|[ \t]*$\|[ \t\f]*$\)`: the line is a paragraph start or
@@ -610,6 +610,11 @@ fn line_starts_paragraph(t: &Text, bol: usize, style: Paragraphs) -> bool {
 /// tabs and form feeds (`looking-at paragraph-separate`), or the mode's
 /// own separator.
 fn looking_at_separator(t: &Text, pos: usize, style: Paragraphs) -> bool {
+    // In sh-mode only a completely empty line separates, not a
+    // line containing spaces.
+    if matches!(style, Paragraphs::Shell) {
+        return t.eol(pos) == pos || style.separates(t, pos);
+    }
     blank_to_eol(t, pos) || style.separates(t, pos)
 }
 
