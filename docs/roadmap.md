@@ -605,7 +605,7 @@ They are listed roughly in expected order of value.
      `eglot-format-buffer`, `eglot-format`, on-type formatting,
      `format-on-save = { eglot = true }`, imenu from document symbols.
   6. [x] Semantic tokens, inlay hints, progress in the mode line,
-     watched files (inotify, on Linux).
+     watched files (inotify on Linux, FSEvents on macOS).
 - **Fuzzing** (design §24.9): built. `just fuzz` types random keys,
   commands, pastes and resizes at the headless editor, and `cargo test`
   runs 64 such sessions. `just oracle-fuzz` uses a persistent Emacs

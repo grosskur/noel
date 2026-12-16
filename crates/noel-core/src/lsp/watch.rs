@@ -1,21 +1,22 @@
 //! Watched files (`workspace/didChangeWatchedFiles`), as eglot watches
 //! them for a server that registers the capability (design §27): every
-//! directory of the project's files is watched (with inotify, on Linux),
+//! directory of the project's files is watched (inotify or FSEvents),
 //! and a file created, changed or deleted there that one of the
 //! registration's globs matches, and that no buffer the server manages
 //! visits, is reported. A directory created is watched too. At most
 //! `eglot-max-file-watches` (10000) directories are watched.
 
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 #[cfg(target_os = "linux")]
 use std::sync::mpsc::{Receiver, Sender, channel};
 
 use noel_lsp::Value;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 use noel_lsp::json;
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 use crate::buffer::BufferId;
 use crate::editor::Editor;
 
@@ -25,7 +26,17 @@ use super::ServerId;
 const MAX_WATCHES: usize = 10_000;
 
 /// Whether noel can watch files here.
-pub const SUPPORTED: bool = cfg!(target_os = "linux");
+pub const SUPPORTED: bool = cfg!(any(target_os = "linux", target_os = "macos"));
+
+#[cfg(target_os = "macos")]
+mod macos;
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+fn limit_message() -> String {
+    format!(
+        "Reached ‘eglot-max-file-watches’ limit of {MAX_WATCHES}, not watching some directories"
+    )
+}
 
 /// A glob, as eglot's glob compiler reads LSP's: `**` (with the `/` after
 /// it) for any directories, `*` and `?` within a name, `{a,b}`, `[a-z]`
@@ -164,8 +175,10 @@ type Group = (Option<PathBuf>, Vec<(Vec<Tok>, u8)>);
 struct Registration {
     server: ServerId,
     id: String,
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     groups: Vec<Group>,
+    #[cfg(target_os = "macos")]
+    stream: macos::Stream,
 }
 
 /// What the inotify thread reads.
@@ -179,10 +192,12 @@ struct Raw {
 /// The editor's watches.
 #[cfg_attr(not(target_os = "linux"), derive(Default))]
 pub struct Watches {
+    #[cfg(target_os = "linux")]
     fd: Option<i32>,
     registrations: Vec<Registration>,
     /// Each watch descriptor's directory, and the registrations (by
     /// server and id) watching it.
+    #[cfg(target_os = "linux")]
     dirs: HashMap<i32, (PathBuf, Vec<(ServerId, String)>)>,
     #[cfg(target_os = "linux")]
     tx: Sender<Raw>,
@@ -204,6 +219,7 @@ impl Default for Watches {
     }
 }
 
+#[cfg(target_os = "linux")]
 impl Drop for Watches {
     fn drop(&mut self) {
         if let Some(fd) = self.fd {
@@ -294,9 +310,7 @@ fn add_watch(ed: &mut Editor, sid: ServerId, id: &str, dir: &Path) -> Result<(),
         };
         let w = &mut ed.lsp.watches;
         if w.dirs.len() >= MAX_WATCHES {
-            return Err(format!(
-                "Reached ‘eglot-max-file-watches’ limit of {MAX_WATCHES}, not watching some directories"
-            ));
+            return Err(limit_message());
         }
         use std::os::unix::ffi::OsStrExt;
         let Ok(c) = std::ffi::CString::new(dir.as_os_str().as_bytes()) else {
@@ -317,7 +331,17 @@ fn add_watch(ed: &mut Editor, sid: ServerId, id: &str, dir: &Path) -> Result<(),
             }
         }
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(target_os = "macos")]
+    if let Some(reg) = ed
+        .lsp
+        .watches
+        .registrations
+        .iter_mut()
+        .find(|r| r.server == sid && r.id == id)
+    {
+        reg.stream.add(dir)?;
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
     let _ = (ed, sid, id, dir);
     Ok(())
 }
@@ -360,10 +384,31 @@ pub fn register(ed: &mut Editor, sid: ServerId, id: &str, watchers: &[Value]) {
         }
     }
     let bases: Vec<Option<PathBuf>> = groups.iter().map(|(b, _)| b.clone()).collect();
+    #[cfg(target_os = "macos")]
+    let stream = {
+        if bases.is_empty() {
+            return;
+        }
+        let mut roots: Vec<_> = bases
+            .iter()
+            .map(|b| crate::files::truename(b.as_ref().unwrap_or(&root)))
+            .collect();
+        roots.sort();
+        roots.dedup();
+        match macos::Stream::start(roots, ed.frontend.waker()) {
+            Ok(stream) => stream,
+            Err(e) => {
+                super::warn(ed, e);
+                return;
+            }
+        }
+    };
     ed.lsp.watches.registrations.push(Registration {
+        #[cfg(target_os = "macos")]
+        stream,
         server: sid,
         id: id.to_string(),
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         groups,
     });
     for base in bases {
@@ -416,18 +461,17 @@ fn walk_dirs(dir: &Path) -> Vec<PathBuf> {
 pub fn unregister(ed: &mut Editor, sid: ServerId, id: &str) {
     let w = &mut ed.lsp.watches;
     w.registrations.retain(|r| !(r.server == sid && r.id == id));
+    #[cfg(target_os = "linux")]
     let fd = w.fd;
+    #[cfg(target_os = "linux")]
     w.dirs.retain(|&wd, (_, regs)| {
         regs.retain(|(s, i)| !(*s == sid && i == id));
         let keep = !regs.is_empty();
         if !keep && let Some(fd) = fd {
             // SAFETY: plain system call on our descriptor.
-            #[cfg(target_os = "linux")]
             unsafe {
                 libc::inotify_rm_watch(fd, wd);
             }
-            #[cfg(not(target_os = "linux"))]
-            let _ = (fd, wd);
         }
         keep
     });
@@ -450,33 +494,61 @@ pub fn server_gone(ed: &mut Editor, sid: ServerId) {
 
 /// How many directories are watched, for tests.
 pub fn watched_dirs(ed: &Editor) -> usize {
-    ed.lsp.watches.dirs.len()
+    #[cfg(target_os = "linux")]
+    {
+        ed.lsp.watches.dirs.len()
+    }
+    #[cfg(target_os = "macos")]
+    {
+        ed.lsp
+            .watches
+            .registrations
+            .iter()
+            .flat_map(|r| r.stream.dirs.keys())
+            .collect::<std::collections::HashSet<_>>()
+            .len()
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    {
+        let _ = ed;
+        0
+    }
 }
 
 /// Whether a buffer server `sid` manages visits `path`.
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 fn visited_by(ed: &Editor, sid: ServerId, path: &Path) -> bool {
     let Some(s) = ed.lsp.servers.get(&sid) else {
         return false;
     };
+    #[cfg(target_os = "macos")]
+    let resolved = macos::key(&crate::files::truename(path));
     s.managed.iter().any(|&b: &BufferId| {
         ed.buffers
             .get(b)
             .and_then(|x| x.file.as_ref())
-            .is_some_and(|f| f.path == path)
+            .is_some_and(|f| {
+                #[cfg(target_os = "macos")]
+                if macos::key(&f.truename) == resolved {
+                    return true;
+                }
+                f.path == path
+            })
     })
 }
 
-/// Reports what the watches saw.
+/// One native event in LSP terms (1 created, 2 changed, 3 deleted).
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+struct Change {
+    path: PathBuf,
+    typ: u8,
+    regs: Vec<(ServerId, String)>,
+}
+
 #[cfg(target_os = "linux")]
-pub fn poll(ed: &mut Editor) {
-    let mut events = Vec::new();
+fn drain(ed: &mut Editor) -> Vec<Change> {
+    let mut changes = Vec::new();
     while let Ok(e) = ed.lsp.watches.rx.try_recv() {
-        events.push(e);
-    }
-    let mut out: HashMap<ServerId, Vec<Value>> = HashMap::new();
-    let mut new_dirs = Vec::new();
-    for e in events {
         // The directory is gone (or unwatched): so is its descriptor.
         if e.mask & libc::IN_IGNORED != 0 {
             ed.lsp.watches.dirs.remove(&e.wd);
@@ -498,6 +570,40 @@ pub fn poll(ed: &mut Editor) {
             (t, e.mask & libc::IN_ISDIR != 0)
         };
         let path = dir.join(&e.name);
+        if typ == 1 && is_dir {
+            for (sid, id) in &regs {
+                if let Err(e) = add_watch(ed, *sid, id, &path) {
+                    super::warn(ed, e);
+                    unregister(ed, *sid, id);
+                }
+            }
+        }
+        changes.push(Change { path, typ, regs });
+    }
+    changes
+}
+
+#[cfg(target_os = "macos")]
+fn drain(ed: &mut Editor) -> Vec<Change> {
+    let mut changes = Vec::new();
+    let mut errors = Vec::new();
+    for reg in &mut ed.lsp.watches.registrations {
+        if let Err(e) = reg.stream.drain(reg.server, &reg.id, &mut changes) {
+            errors.push((reg.server, reg.id.clone(), e));
+        }
+    }
+    for (sid, id, e) in errors {
+        super::warn(ed, e);
+        unregister(ed, sid, &id);
+    }
+    changes
+}
+
+/// Reports what the watches saw.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub fn poll(ed: &mut Editor) {
+    let mut out: HashMap<ServerId, Vec<Value>> = HashMap::new();
+    for Change { path, typ, regs } in drain(ed) {
         let bit = 1u8 << (typ - 1);
         for (sid, id) in regs {
             if visited_by(ed, sid, &path) {
@@ -531,13 +637,7 @@ pub fn poll(ed: &mut Editor) {
                     v.push(change);
                 }
             }
-            if typ == 1 && is_dir {
-                new_dirs.push((sid, id.clone(), path.clone()));
-            }
         }
-    }
-    for (sid, id, d) in new_dirs {
-        let _ = add_watch(ed, sid, &id, &d);
     }
     for (sid, changes) in out {
         for c in changes {
@@ -552,7 +652,7 @@ pub fn poll(ed: &mut Editor) {
     }
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
 pub fn poll(_ed: &mut Editor) {}
 
 #[cfg(test)]

@@ -942,7 +942,7 @@ fn applies_the_servers_edits() {
 
 /// Every capability under `v`, by its dotted path: each value that isn't
 /// an object with keys.
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 fn capability_leaves(v: &Value, path: &str, out: &mut std::collections::BTreeMap<String, Value>) {
     match v {
         Value::Object(o) if !o.is_empty() => {
@@ -963,9 +963,9 @@ fn capability_leaves(v: &Value, path: &str, out: &mut std::collections::BTreeMap
 
 /// noel announces the client capabilities eglot does, as the oracle
 /// Emacs recorded them (`just lsp-oracle`), but for those
-/// `tests/lsp/known-divergences.txt` lists. Watched files are on Linux
-/// only (design §27.11).
-#[cfg(target_os = "linux")]
+/// `tests/lsp/known-divergences.txt` lists. Watched files require Linux
+/// or macOS (design §27.11).
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 #[test]
 fn client_capabilities_are_eglots() {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/lsp");
@@ -1145,7 +1145,34 @@ fn writing_to_another_file_reopens_the_document() {
     assert_eq!(docs[uri(&h, "new.go")]["text"], GO);
 }
 
-#[cfg(target_os = "linux")]
+/// Both native watchers deliver asynchronously. A sentinel event lets
+/// negative assertions wait for the preceding changes too.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+fn wait_for_change(h: &mut Harness, name: &str, typ: u8) -> Vec<Value> {
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    let wanted = uri(h, name);
+    loop {
+        noel_core::lsp::poll(&mut h.ed);
+        let changes: Vec<Value> = received(h)
+            .into_iter()
+            .filter(|m| m["method"] == "workspace/didChangeWatchedFiles")
+            .map(|m| m["params"]["changes"][0].clone())
+            .collect();
+        if changes
+            .iter()
+            .any(|c| c["uri"] == wanted && c["type"] == typ)
+        {
+            return changes;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "missing {wanted} ({typ}) in {changes:?}"
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 #[test]
 fn reports_watched_files() {
     let mut h = harness(json!({}), "main.go", GO);
@@ -1164,41 +1191,61 @@ fn reports_watched_files() {
     std::fs::write(h.dir.path().join("sub/x.go"), "package sub // changed\n").unwrap();
     std::fs::write(h.dir.path().join("go.mod"), "module x\n").unwrap();
     std::fs::write(h.dir.path().join("notes.txt"), "x\n").unwrap();
-    std::thread::sleep(Duration::from_millis(300));
-    noel_core::lsp::poll(&mut h.ed);
-    sync(&mut h);
-    let changes: Vec<Value> = received(&mut h)
-        .into_iter()
-        .filter(|m| m["method"] == "workspace/didChangeWatchedFiles")
-        .flat_map(|m| {
-            m["params"]["changes"]
-                .as_array()
-                .cloned()
-                .unwrap_or_default()
-        })
-        .collect();
-    let has = |name: &str, typ: u64| {
-        changes
-            .iter()
-            .any(|c| c["uri"] == uri(&h, name) && c["type"] == typ)
-    };
-    assert!(has("sub/x.go", 2), "{changes:?}");
-    assert!(has("go.mod", 1), "{changes:?}");
+    wait_for_change(&mut h, "sub/x.go", 2);
+    let changes = wait_for_change(&mut h, "go.mod", 1);
     assert!(
         !changes.iter().any(|c| c["uri"] == uri(&h, "notes.txt")),
         "{changes:?}"
     );
     // The visited file is the buffer's business, not the watcher's.
     std::fs::write(h.dir.path().join("main.go"), GO).unwrap();
-    std::thread::sleep(Duration::from_millis(300));
-    noel_core::lsp::poll(&mut h.ed);
-    sync(&mut h);
-    let main_changes = received(&mut h)
-        .into_iter()
-        .filter(|m| m["method"] == "workspace/didChangeWatchedFiles")
-        .filter(|m| m["params"]["changes"][0]["uri"] == uri(&h, "main.go"))
-        .count();
-    assert_eq!(main_changes, 0);
+    std::fs::remove_file(h.dir.path().join("sub/x.go")).unwrap();
+    let changes = wait_for_change(&mut h, "sub/x.go", 3);
+    assert!(
+        !changes.iter().any(|c| c["uri"] == uri(&h, "main.go")),
+        "{changes:?}"
+    );
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[test]
+fn watched_files_follow_new_directories_and_unregister() {
+    let mut h = harness(json!({}), "main.go", GO);
+    connect(&mut h);
+    let root = noel_lsp::path_to_uri(h.dir.path());
+    let method = "workspace/didChangeWatchedFiles";
+    server_sends(
+        &mut h,
+        json!({
+            "jsonrpc": "2.0", "id": "register", "method": "client/registerCapability",
+            "params": {"registrations": [{"id": "relative", "method": method,
+                "registerOptions": {"watchers": [{"globPattern": {
+                    "baseUri": root, "pattern": "sub/*.go"
+                }, "kind": 5}]}}]}
+        }),
+    );
+    let dir = h.dir.path().join("sub");
+    std::fs::create_dir(&dir).unwrap();
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    while noel_core::lsp::watch::watched_dirs(&h.ed) < 2 {
+        assert!(std::time::Instant::now() < deadline, "sub not watched");
+        std::thread::sleep(Duration::from_millis(20));
+        noel_core::lsp::poll(&mut h.ed);
+    }
+    std::fs::write(dir.join("a.go"), GO).unwrap();
+    wait_for_change(&mut h, "sub/a.go", 1);
+    std::fs::rename(dir.join("a.go"), dir.join("b.go")).unwrap();
+    wait_for_change(&mut h, "sub/a.go", 3);
+    let changes = wait_for_change(&mut h, "sub/b.go", 1);
+    assert!(!changes.iter().any(|c| c["type"] == 2), "{changes:?}");
+    server_sends(
+        &mut h,
+        json!({
+            "jsonrpc": "2.0", "id": "unregister", "method": "client/unregisterCapability",
+            "params": {"unregisterations": [{"id": "relative", "method": method}]}
+        }),
+    );
+    assert_eq!(noel_core::lsp::watch::watched_dirs(&h.ed), 0);
 }
 
 /// The commands the other tests leave out. Headless: the batch oracle

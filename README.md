@@ -67,9 +67,9 @@ plain TOML config, all while keeping the Emacs editing model intact.
 
 ## Status and non-goals
 
-noel is usable as a daily terminal editor on Unix-like systems (LSP file
-watching is currently Linux-only, via `inotify`). Phases 0 through 6 and the
-LSP client (`eglot`) from phase 7 are implemented; see
+noel is usable as a daily terminal editor on Unix-like systems. LSP file
+watching uses inotify on Linux and FSEvents on macOS. Phases 0 through 6
+and the LSP client (`eglot`) from phase 7 are implemented; see
 [docs/roadmap.md](docs/roadmap.md) for the remaining backlog.
 
 Deliberate non-goals ([design §2.2](docs/design.md#22-non-goals)):

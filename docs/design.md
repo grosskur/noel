@@ -155,6 +155,7 @@ reference material.
 | `cc` | 1 (build) | Compiling the vendored grammars' parsers. |
 | `regex-cursor` | 0.1.5, `default-features = false, features = ["perf-inline"]` | Regex search over rope chunks. |
 | `fancy-regex` | 0.21 | Search patterns containing backreferences (§8.6). |
+| `fsevent-sys` | 4.1 | LSP watched files on macOS only (§27.11). |
 | `termina` | 0.4 | Terminal I/O (`noel-tty` only). |
 | `unicode-width`, `unicode-segmentation` | current | Display width, grapheme clusters. |
 | `similar` | current | Line diffs for formatter output. |
@@ -3224,8 +3225,7 @@ None at the moment.
 
 Resolved on 2026-11-09, with the language server client (§27):
 
-- **Watched files**: watched as eglot does, with inotify, on Linux, where
-  the capability is advertised (§27.11).
+- **Watched files** use inotify on Linux and FSEvents on macOS (§27.11).
 - **Semantic tokens and inlay hints**: on by default wherever the server
   provides them, as in `emacs -Q` with Emacs 32's eglot (§27.9); a
   config turns them off with `eglot-ignored-server-capabilities`.
@@ -3867,8 +3867,11 @@ eglot-ignored-server-capabilities = ["inlayHintProvider"]
 `workspace/didChangeWatchedFiles` is told of files created, changed or
 deleted outside noel, as eglot tells it: every directory of the project's
 files (`project-files`, so Git's ignores count), or under a pattern's base
-directory, is watched with inotify, on Linux only, where the capability is
-advertised; a directory created is watched too. A change one of the
+directory, is watched. Linux uses inotify. On macOS each registration
+has an FSEvents stream covering its roots. The editor filters events
+by the selected directories and maps resolved paths back to project
+names. Both platforms advertise the capability and watch newly created
+directories too. A change one of the
 registration's globs matches (eglot's glob syntax: `**/`, `*`, `?`,
 `{a,b}`, `[a-z]`), with the kind of change it asks for, and to a file no
 buffer the server manages visits, goes out as it comes. At most
