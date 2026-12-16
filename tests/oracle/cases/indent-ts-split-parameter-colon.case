@@ -1,0 +1,10 @@
+# TAB leaves a parameter type annotation split before its colon at the margin
+--- file a.ts
+// ts comment
+function greet(name<point>: string): string {
+  const msg = "hello " + name;
+  return msg;
+}
+--- mode typescript-ts-mode
+--- keys
+C-j C-u - 2 TAB

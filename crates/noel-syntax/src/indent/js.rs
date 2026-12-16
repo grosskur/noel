@@ -201,6 +201,7 @@ fn stays(site: &Site, cx: &Cx) -> bool {
         (_, "import_clause" | "namespace_import" | "namespace_export") => true,
         // A type after its `:`, but for a union, which Prettier puts
         // there when it gives each of its types a line.
+        ("type_annotation", "required_parameter" | "optional_parameter") => true,
         (kind, "type_annotation") => !matches!(kind, ":" | "union_type"),
         // The first name a declaration declares, which
         // typescript-ts-mode has a level in.
@@ -224,6 +225,11 @@ pub(crate) fn indent(cx: &Cx) -> Indentation {
     }
     if site.parent.kind() == "ERROR" && site.parent.parent().is_some_and(|g| g.kind() == "program")
     {
+        return Indentation::Keep;
+    }
+    // Inside a broken expression a line parsed entirely as an
+    // error has no indentation rule. Keep point in its indentation.
+    if site.node.is_some_and(|n| n.is_error()) && site.parent.kind() == "assignment_expression" {
         return Indentation::Keep;
     }
     // A stray dot after a statement block cannot start a method

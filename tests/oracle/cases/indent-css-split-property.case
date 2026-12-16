@@ -1,0 +1,8 @@
+# TAB leaves a broken property name before the colon at the margin
+--- file a.css
+.a {
+    <point>color: red;
+}
+--- mode css-ts-mode
+--- keys
+C-M-f C-j é TAB

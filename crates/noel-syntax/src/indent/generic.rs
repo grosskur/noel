@@ -462,6 +462,11 @@ pub(crate) fn recover(cx: &Cx, align_in_parens: bool) -> Option<usize> {
         && continues(t)
         && t.parent().is_some_and(|p| p.has_error())
     {
+        // Splitting a line comment between its slashes leaves no
+        // left operand for a division on the first line.
+        if t.kind() == "/" && cx.standalone(t) && cx.starts_with("/") {
+            return by_brackets(cx, align_in_parens);
+        }
         // A dot after a semicolon or before the next block cannot
         // continue a method chain.
         if t.kind() == "."

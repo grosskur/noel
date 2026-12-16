@@ -62,6 +62,12 @@ fn column(s: &Site, cx: &Cx, top_col: Option<usize>) -> Option<usize> {
     }
 
     if pkind.contains("declaration") {
+        // A broken property name before the colon is not a wrapped value.
+        if s.node.is_some_and(|n| n.is_error())
+            && super::children(parent).any(|n| n.kind() == ":" && n.start_byte() >= cx.bol)
+        {
+            return None;
+        }
         // Emacs's `(treesit-node-index nil)` evaluates to 0 on blank lines.
         let idx = s.index().unwrap_or(0);
         if idx <= 3 {

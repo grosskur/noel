@@ -1,0 +1,10 @@
+# TAB at an error in an assignment after an unclosed parameter list leaves point in place
+--- file a.ts
+// ts comment
+function greet(name<point>: string): string {
+  const msg = "hello " + name;
+  return msg;
+}
+--- mode typescript-ts-mode
+--- keys
+C-k C-k C-j C-u - 2 TAB

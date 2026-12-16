@@ -1,0 +1,7 @@
+# Splitting the slashes of a C# line comment does not start a division
+--- file a.cs
+/<point>/ a comment
+class A {}
+--- mode csharp-ts-mode
+--- keys
+RET

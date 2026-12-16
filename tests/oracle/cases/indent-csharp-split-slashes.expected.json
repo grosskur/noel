@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cs",
+  "text": "/\n/ a comment\nclass A {}\n",
+  "point": 3,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cs": "// a comment\nclass A {}\n"
+  },
+  "minibuffer": null
+}
