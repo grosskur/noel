@@ -3725,7 +3725,8 @@ having no obsolete commands, doesn't have them.)
 - `refactor-quickfix`, `refactor-organize-imports`, `refactor-extract`,
   `refactor-inline`, `refactor-rewrite` and `refactor-fix-all` ask only
   for their kind of action.
-- An action's edit is applied as a rename's is. An action's command is
+- An action's edit is applied as a rename's is. Declining the edit also
+  cancels the action's command. An accepted action's command is
   run with `workspace/executeCommand`, and what it changes arrives as
   `workspace/applyEdit` requests, applied the same way.
 

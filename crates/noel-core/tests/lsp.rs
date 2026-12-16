@@ -474,6 +474,36 @@ fn renaming_unvisited_files_asks_first() {
 }
 
 #[test]
+fn declining_a_code_action_also_declines_its_command() {
+    // Only the fake server's request log shows whether the command ran.
+    let script = json!({
+        "capabilities": {"codeActionProvider": true, "executeCommandProvider": {"commands": ["finish"]}},
+        "responses": {"textDocument/codeAction": [{
+            "title": "Edit and finish",
+            "edit": {"changes": {"${file:other.go}": [
+                {"range": range(0, 0, 0, 0), "newText": "// edited\n"}
+            ]}},
+            "command": {"title": "Finish", "command": "finish"}
+        }]},
+    });
+    let mut h = harness(script, "main.go", GO).file("other.go", "package main\n");
+    connect(&mut h);
+    h.type_keys("M-x refactor RET n");
+    assert!(h.ed.find_buffer("other.go").is_none());
+    assert!(
+        !methods(&mut h)
+            .iter()
+            .any(|m| m == "workspace/executeCommand")
+    );
+    h.type_keys("M-x refactor RET y");
+    assert!(
+        methods(&mut h)
+            .iter()
+            .any(|m| m == "workspace/executeCommand")
+    );
+}
+
+#[test]
 fn runs_code_actions() {
     let fix = json!({"title": "Add import", "kind": "quickfix", "isPreferred": true,
                      "edit": {"changes": {"${uri}": [{"range": range(1, 0, 1, 0), "newText": "import \"x\"\n"}]}}});

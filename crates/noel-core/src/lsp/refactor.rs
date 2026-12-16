@@ -632,8 +632,10 @@ fn execute(ed: &mut Editor, action: &types::CodeAction, origin: &str) -> CmdResu
             action = a;
         }
     }
-    if let Some(e) = &action.edit {
-        apply_workspace_edit(ed, e, origin)?;
+    if let Some(e) = &action.edit
+        && apply_workspace_edit(ed, e, origin)?.is_some()
+    {
+        return Ok(());
     }
     if let Some(c) = &action.command {
         let mut params = json!({"command": c.command});
