@@ -43,6 +43,46 @@ pub enum Table {
 /// `completion-pcm-word-delimiters`.
 const PCM_DELIMS: &[char] = &['-', '_', '.', '/', ':', '|', ' '];
 
+/// Match the keyboard's Unicode spelling to the spelling on disk. Only
+/// use a single unambiguous alternative when there is no literal match.
+#[cfg(target_os = "macos")]
+pub(crate) fn macos_spelling<'a>(
+    names: &'a [String],
+    input: &str,
+    prefix: bool,
+    eligible: impl Fn(&str) -> bool,
+) -> Option<&'a str> {
+    use unicode_normalization::UnicodeNormalization;
+    use unicode_segmentation::UnicodeSegmentation;
+
+    if input.is_ascii() {
+        return None;
+    }
+    let len = input.graphemes(true).count();
+    let mut spelling = None;
+    for name in names {
+        let part = if prefix {
+            let end = name
+                .grapheme_indices(true)
+                .nth(len)
+                .map_or(name.len(), |(i, _)| i);
+            &name[..end]
+        } else {
+            name.as_str()
+        };
+        if part == input {
+            return None;
+        }
+        if part.nfc().eq(input.nfc()) && eligible(name) {
+            if spelling.is_some_and(|s| s != part) {
+                return None;
+            }
+            spelling = Some(part);
+        }
+    }
+    spelling
+}
+
 impl Table {
     /// Candidates for `input` with their completion boundary: the part of
     /// the input before the boundary is kept as is (a file name's
@@ -109,6 +149,16 @@ impl Table {
         }
     }
 
+    fn prefix<'a>(&self, input: &'a str, _candidates: &'a [String]) -> &'a str {
+        #[cfg(target_os = "macos")]
+        if let Table::Files { .. } = self
+            && let Some(prefix) = macos_spelling(_candidates, input, true, |_| true)
+        {
+            return prefix;
+        }
+        input
+    }
+
     /// Completions of `input` (`all-completions` with the active styles),
     /// as whole candidates relative to the boundary.
     pub fn all(&self, input: &str) -> Vec<String> {
@@ -118,7 +168,7 @@ impl Table {
         {
             cands.retain(|c| !internal.contains(c));
         }
-        let prefix = &input[boundary..];
+        let prefix = self.prefix(&input[boundary..], &cands);
         // The first style's matches: `substring`'s for project files, which
         // include `basic`'s, else `basic`'s.
         let substring = matches!(self, Table::ProjectFiles(_));
@@ -161,7 +211,7 @@ impl Table {
     pub fn try_complete(&self, input: &str) -> Try {
         let (boundary, cands) = self.candidates(input);
         let head = &input[..boundary];
-        let prefix = &input[boundary..];
+        let prefix = self.prefix(&input[boundary..], &cands);
         // substring, which also covers basic.
         if let Table::ProjectFiles(_) = self {
             let subs: Vec<String> = cands

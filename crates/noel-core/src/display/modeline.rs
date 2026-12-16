@@ -9,6 +9,7 @@ use crate::buffer::BufferKind;
 use crate::editor::Editor;
 use crate::settings::s;
 use crate::window::WindowId;
+use unicode_width::UnicodeWidthStr;
 
 /// Column ranges of a mode line and the faces drawn over the mode line's
 /// own there.
@@ -49,10 +50,11 @@ pub fn mode_line(ed: &Editor, w: WindowId, percent: &str) -> (String, Faces) {
         s.push('d');
     }
     s.push_str(" F1  ");
-    let name_start = s.chars().count();
-    let name = format!("{:<12}", b.name);
-    s.push_str(&name);
-    let name_end = s.chars().count();
+    let name_start = s.width();
+    let width = b.name.width();
+    s.push_str(&b.name);
+    s.extend(std::iter::repeat_n(' ', 12usize.saturating_sub(width)));
+    let name_end = name_start + width.max(12);
     s.push_str("   ");
     s.push_str(&format!("{percent:>3}"));
     let line_mode = ed.get::<s::LineNumberMode>();
@@ -80,19 +82,19 @@ pub fn mode_line(ed: &Editor, w: WindowId, percent: &str) -> (String, Faces) {
     s.push('(');
     s.push_str(b.mode_name_at(pt));
     for (part, face) in &b.mode_line_process {
-        let start = s.chars().count();
+        let start = s.width();
         s.push_str(part);
         if let Some(f) = face {
-            faces.push((start..s.chars().count(), f));
+            faces.push((start..s.width(), f));
         }
     }
     // flymake and eldoc in a buffer a language server manages (design
     // §27.5, §27.6), loaded after the modes below.
     for (part, face) in crate::lsp::flymake::lighter(ed, win.buffer) {
-        let start = s.chars().count();
+        let start = s.width();
         s.push_str(&part);
         if let Some(f) = face {
-            faces.push((start..s.chars().count(), f));
+            faces.push((start..s.width(), f));
         }
     }
     if crate::lsp::eldoc::on(ed, win.buffer) {
@@ -105,7 +107,7 @@ pub fn mode_line(ed: &Editor, w: WindowId, percent: &str) -> (String, Faces) {
     s.push(' ');
     // eglot's entry in `mode-line-misc-info`, before the clock.
     if let Some((part, fs)) = crate::lsp::mode_line(ed, win.buffer) {
-        let base = s.chars().count();
+        let base = s.width();
         s.push_str(&part);
         for (r, f) in fs {
             faces.push((base + r.start..base + r.end, f));

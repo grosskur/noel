@@ -293,6 +293,11 @@ impl Editor {
 
         self.hide_completions();
         let contents = self.buf(mb).contents();
+        #[cfg(target_os = "macos")]
+        let contents = self
+            .buffer_name_spelling(&contents, false)
+            .map(str::to_owned)
+            .unwrap_or(contents);
         let history = self.mini.as_ref().and_then(|m| m.history);
         // Where the input's first character came from, which Emacs keeps
         // the text properties of.
@@ -796,10 +801,32 @@ impl Editor {
         self.needs_redisplay = true;
     }
 
+    /// The terminal and a Mac directory can spell the same file name with
+    /// composed and decomposed accents. Use the file buffer's spelling for
+    /// completion and RET. Literal matches and non-file buffers keep their
+    /// usual meaning, and the buffer itself is never renamed.
+    #[cfg(target_os = "macos")]
+    fn buffer_name_spelling(&self, input: &str, prefix: bool) -> Option<&str> {
+        let Table::Buffers { names, .. } = &self.mini.as_ref()?.completion.as_ref()?.table else {
+            return None;
+        };
+        if input.is_ascii() || self.find_buffer(input).is_some() {
+            return None;
+        }
+        completion::macos_spelling(names, input, prefix, |name| {
+            self.find_buffer(name)
+                .is_some_and(|b| self.buf(b).file.is_some())
+        })
+    }
+
     /// Completion text: the minibuffer contents with any file-name shadow
     /// removed.
     fn completion_input(&self) -> (usize, String) {
         let contents = self.minibuffer_contents();
+        #[cfg(target_os = "macos")]
+        if let Some(spelling) = self.buffer_name_spelling(&contents, true) {
+            return (0, spelling.to_string());
+        }
         let start = self.mini.as_ref().and_then(|m| m.shadow_end).unwrap_or(0);
         (start, contents[start..].to_string())
     }
@@ -856,9 +883,12 @@ impl Editor {
                 0b001
             }
             Try::Completed(c, pos) => {
-                let completed = c != input;
+                // Completion may have matched a different Unicode spelling.
+                // Install its bytes before applying its byte offset.
+                let contents = self.minibuffer_contents();
+                let completed = c != contents[start..];
                 if completed {
-                    let full = format!("{}{}", &self.minibuffer_contents()[..start], c);
+                    let full = format!("{}{}", &contents[..start], c);
                     self.set_minibuffer_contents(&full);
                 }
                 // Point goes where completion puts it, in the text or not.
@@ -1290,6 +1320,83 @@ impl Editor {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testing::Harness;
+
+    // The batch oracle doesn't see the prompt's cells. A decomposed
+    // accent in a Mac file name shares the preceding letter's column.
+    #[test]
+    fn switch_buffer_prompt_keeps_combining_marks_with_their_letter() {
+        let mut h = Harness::new().file("Cafe\u{301}.txt", "one\n");
+        h.ed.redisplay();
+        assert!(h.screen().contains("Cafe\u{301}.txt       All L1"));
+        let seen = std::rc::Rc::new(std::cell::RefCell::new(None));
+        let s = seen.clone();
+        h.ed.on_input_closed = Some(Box::new(move |ed| {
+            *s.borrow_mut() = Some(crate::display::render(ed));
+        }));
+        h.type_keys("C-x b RET C-x b");
+        let grid = seen.borrow_mut().take().unwrap();
+        let row = grid.height - 1;
+        let prompt = "Switch to buffer (default Cafe\u{301}.txt): ";
+        assert!(grid.row_text(row).starts_with(prompt));
+        assert_eq!(
+            grid.cursor,
+            Some((unicode_width::UnicodeWidthStr::width(prompt) as u16, row))
+        );
+    }
+
+    // macOS file names can come from the directory and the keyboard in
+    // different Unicode forms. The oracle recordings use Linux file names.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn switch_buffer_finds_the_visited_macos_spelling() {
+        for (name, typed) in [("Cafe\u{301}", "Café"), ("Café", "Cafe\u{301}")] {
+            let mut h = Harness::new().file(&format!("{name}.txt"), "visited\n");
+            let file = h.ed.current;
+            h.type_keys(&format!("C-x b RET C-x b {typed}.txt RET"));
+            assert_eq!(h.ed.current, file);
+            h.type_keys(&format!("C-x b RET C-x b {typed} TAB RET"));
+            assert_eq!(h.ed.current, file);
+            assert_eq!(h.ed.cur().name, format!("{name}.txt"));
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn switch_buffer_shared_prefix_uses_the_completed_byte_offset() {
+        let mut h = Harness::new()
+            .file("Cafe\u{301}-a", "one\n")
+            .file("Cafe\u{301}+b", "two\n");
+        h.type_keys("C-x C-f Cafe\u{301}+b RET C-x b *scratch* RET");
+        let seen = std::rc::Rc::new(std::cell::RefCell::new(None));
+        let s = seen.clone();
+        h.ed.on_input_closed = Some(Box::new(move |ed| {
+            *s.borrow_mut() = Some((ed.minibuffer_contents(), ed.buf(ed.minibuffer).point()));
+        }));
+        h.type_keys("C-x b Café TAB");
+        let prefix = "Cafe\u{301}";
+        assert_eq!(*seen.borrow(), Some((prefix.into(), prefix.len())));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn find_file_completes_the_directory_spelling() {
+        let mut h = Harness::new()
+            .file("other", "")
+            .file("Cafe\u{301}.txt", "visited\n");
+        h.type_keys("C-x C-f Café TAB RET");
+        assert_eq!(h.text(), "visited\n");
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn switch_buffer_preserves_distinct_non_file_names() {
+        let mut h = Harness::new();
+        h.type_keys("C-x b Café RET x C-x b Cafe\u{301} RET y");
+        assert_eq!(h.text(), "y");
+        h.type_keys("C-x b Café RET");
+        assert_eq!(h.text(), "x");
+    }
 
     #[test]
     fn a_read_inside_another_gives_it_back() {

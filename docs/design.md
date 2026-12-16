@@ -768,6 +768,10 @@ command, which keeps a counter of its own.
   `M-x del-bl TAB` completes to `delete-blank-lines`; `emacs22` is optional.
   As Emacs's `completion-category-defaults` has it, buffer names use
   `basic` and then `substring` instead, and project files `substring`.
+  On macOS, file and file-buffer completion also accepts a canonically
+  equivalent Unicode spelling when the prefix has no literal match and
+  the alternative is unambiguous. `C-x b RET` with a typed name follows
+  the same rule for the whole name. Non-file buffer names stay distinct.
   - `TAB` completes as much as possible. Completing a unique match shows no
     message.
   - `TAB` on input that already is the only match says `[Sole completion]`.

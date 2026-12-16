@@ -24,6 +24,9 @@ toml_edit.workspace = true
 unicode-segmentation.workspace = true
 unicode-width.workspace = true
 
+[target.'cfg(target_os = "macos")'.dependencies]
+unicode-normalization.workspace = true
+
 [dev-dependencies]
 noel-oracle.workspace = true
 insta.workspace = true

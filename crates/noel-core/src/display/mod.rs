@@ -713,6 +713,8 @@ type EchoLine = Vec<(String, Style)>;
 /// The rows the echo area shows, `width` columns wide, and the cursor's
 /// column and row among them when the minibuffer is selected.
 fn echo_area_lines(ed: &Editor, width: usize) -> (Vec<EchoLine>, Option<(usize, usize)>) {
+    use unicode_segmentation::UnicodeSegmentation;
+
     let mut cursor = None;
     // What to show: the minibuffer contents when it's active and no
     // echo-area message covers it.
@@ -725,19 +727,17 @@ fn echo_area_lines(ed: &Editor, width: usize) -> (Vec<EchoLine>, Option<(usize, 
         let contents = b.contents();
         let pt = b.point();
         let mut spans: Vec<(String, Style, Option<usize>)> = Vec::new();
-        for (i, ch) in mini.prompt.char_indices() {
+        for (i, g) in mini.prompt.grapheme_indices(true) {
             let style = mini
                 .prompt_faces
                 .iter()
                 .find(|(r, _)| r.contains(&i))
                 .map_or(prompt_style, |(_, f)| ed.faces.style(f));
-            spans.push((ch.to_string(), style, None));
+            spans.push((g.to_string(), style, None));
         }
         let shadow_end = mini.shadow_end.unwrap_or(0);
         let shadow = ed.faces.style("file-name-shadow");
-        for (i, g) in
-            unicode_segmentation::UnicodeSegmentation::grapheme_indices(contents.as_str(), true)
-        {
+        for (i, g) in contents.grapheme_indices(true) {
             let style = if i < shadow_end {
                 shadow
             } else {
@@ -759,8 +759,8 @@ fn echo_area_lines(ed: &Editor, width: usize) -> (Vec<EchoLine>, Option<(usize, 
             .unwrap_or(spans.len());
         let base = lines.len();
         if let Some((m, _)) = &ed.echo.minibuffer_message {
-            for ch in m.chars() {
-                spans.push((ch.to_string(), Style::default(), None));
+            for g in m.graphemes(true) {
+                spans.push((g.to_string(), Style::default(), None));
             }
         }
         // Wrap into rows of `width - 1` columns plus `\`, or after a space
@@ -818,7 +818,7 @@ fn echo_area_lines(ed: &Editor, width: usize) -> (Vec<EchoLine>, Option<(usize, 
         let word_wrap = ed.get::<s::WordWrap>();
         for line in m.split('\n') {
             let mut row = Vec::new();
-            for (i, g) in unicode_segmentation::UnicodeSegmentation::grapheme_indices(line, true) {
+            for (i, g) in line.grapheme_indices(true) {
                 let at = offset + i;
                 let mut style = faces
                     .iter()
