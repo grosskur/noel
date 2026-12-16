@@ -1,0 +1,7 @@
+# RET on a blank parameter line leaves the next parameter at the margin
+--- file a.c
+int f(int a,
+<point>int b);
+--- mode c-ts-mode
+--- keys
+RET

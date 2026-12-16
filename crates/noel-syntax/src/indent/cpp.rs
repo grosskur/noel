@@ -153,6 +153,11 @@ static TABLE: Table = Table {
 
 pub(crate) fn indent(cx: &Cx) -> Indentation {
     let mut site = Site::new(cx, TABLE.transparent);
+    // In a parameter or argument list c-ts-common cannot look up
+    // the preceding sibling of a blank line.
+    if cx.blank && matches!(site.parent.kind(), "parameter_list" | "argument_list") {
+        return Indentation::Error("Wrong type argument: integer-or-marker-p, nil".into());
+    }
     // A name after a call without its semicolon can still be grouped
     // with the call. The baseline rule indents it as a continuation.
     let continuation = site.parent.is_error()

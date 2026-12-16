@@ -1,0 +1,6 @@
+# A second RET in a parameter list preserves the tab on the blank line
+--- file a.c
+int f(int a, <point>int b);
+--- mode c-ts-mode
+--- keys
+RET RET

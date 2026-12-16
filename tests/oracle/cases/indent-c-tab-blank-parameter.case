@@ -1,0 +1,8 @@
+# TAB on a blank parameter line reports the error from c-ts-mode
+--- file a.c
+int f(int a,
+<point>
+int b);
+--- mode c-ts-mode
+--- keys
+TAB

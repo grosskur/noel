@@ -472,7 +472,19 @@ fn electric_indent_after_newline(ed: &mut Editor) -> CmdResult {
     {
         let line = ed.cur().text.line_of(pt);
         ed.set_point(pt - 1);
-        if let Some(ind) = lang_indentation(ed)
+        let ind = lang_indentation(ed);
+        // Electric indentation stops silently if the C indentation
+        // function fails on the line just ended. Its blanks stay put.
+        if matches!(ind, Some(noel_syntax::Indentation::Error(_)))
+            && matches!(
+                ed.cur().mode.lang(),
+                Some(noel_syntax::Lang::C | noel_syntax::Lang::Cpp)
+            )
+        {
+            ed.set_point(pt);
+            return Ok(());
+        }
+        if let Some(ind) = ind
             && let Err(e) = indent_line_as(ed, Some(ind))
         {
             // An error ends it there, the new line as it is.

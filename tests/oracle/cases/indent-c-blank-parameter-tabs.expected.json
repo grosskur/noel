@@ -1,0 +1,19 @@
+{
+  "buffer": "a.c",
+  "text": "int f(int a,\n      \nint b);\n",
+  "point": 21,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.c",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.c": "int f(int a, int b);\n"
+  },
+  "minibuffer": null
+}

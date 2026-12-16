@@ -1,0 +1,19 @@
+{
+  "buffer": "a.c",
+  "text": "int f(int a,\n\nint b);\n",
+  "point": 14,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrong type argument: integer-or-marker-p, nil",
+  "buffers": [
+    "a.c",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.c": "int f(int a,\n\nint b);\n"
+  },
+  "minibuffer": null
+}
