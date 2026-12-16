@@ -1,0 +1,11 @@
+# A split test operator in a shell condition lines up under its first character.
+--- file a.sh
+# shell comment
+foo() {
+  if [ -<point>n "$1" ]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+M-j

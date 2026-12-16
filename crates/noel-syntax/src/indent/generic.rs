@@ -238,6 +238,19 @@ pub(crate) fn indent(cx: &Cx, nest: &Nesting) -> Indentation {
     if inside(cx, nest.keep).is_some() {
         return Indentation::Keep;
     }
+    // A shell test lines up its closing bracket with the opening
+    // one, and a unary operator's operand with the operator itself,
+    // even if a line break split the operator.
+    if cx.lang == Lang::Bash
+        && let Some(test) = inside(cx, &["test_command"])
+    {
+        if cx.starts_with("]") {
+            return Indentation::Column(cx.column(test.start_byte()));
+        }
+        if let Some(expr) = inside(cx, &["unary_expression"]) {
+            return Indentation::Column(cx.column(expr.start_byte()));
+        }
+    }
     if let Some(col) = recover(cx, false) {
         return Indentation::Column(col);
     }

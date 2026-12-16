@@ -1,0 +1,11 @@
+# The operand on the next line lines up with its unary test operator.
+--- file a.sh
+# shell comment
+foo() {
+  if [ -n<point> "$1" ]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+M-j

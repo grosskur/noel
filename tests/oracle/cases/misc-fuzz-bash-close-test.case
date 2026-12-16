@@ -1,0 +1,11 @@
+# A shell test closes in the column of its opening bracket.
+--- file a.sh
+# shell comment
+foo() {
+  if [ -n "$1"<point> ]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+M-j
