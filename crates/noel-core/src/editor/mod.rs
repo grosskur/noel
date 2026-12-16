@@ -188,6 +188,8 @@ pub struct Editor {
     pub kmacro: MacroState,
     pub frontend: Box<dyn Frontend>,
     pub options: Options,
+    /// getcwd may resolve a symlink in $HOME (e.g. /var on macOS).
+    pub(crate) home_truename: Option<PathBuf>,
     pub clock: Clock,
 
     // Command loop state.
@@ -404,6 +406,11 @@ impl Editor {
             histories: Histories::default(),
             kmacro: MacroState::default(),
             frontend,
+            home_truename: options
+                .paths
+                .home
+                .as_ref()
+                .and_then(|h| h.canonicalize().ok()),
             options,
             clock: Clock {
                 time_string: String::new(),

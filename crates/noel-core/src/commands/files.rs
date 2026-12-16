@@ -250,7 +250,7 @@ pub fn save_buffer(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 /// Makes `b` visit `path` and renames it after the file.
 fn set_visited(ed: &mut Editor, b: BufferId, path: &Path) -> CmdResult {
     let path = crate::completion::normalize(path);
-    let truename = std::fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
+    let truename = files::truename(&path);
     let old_base = ed
         .buf(b)
         .file

@@ -16,7 +16,7 @@ use crate::settings::s;
 /// `abbreviate-file-name`: the home directory becomes `~`.
 pub fn abbreviate_file_name(ed: &Editor, path: &Path) -> String {
     let s = path.to_string_lossy().into_owned();
-    if let Some(home) = &ed.options.paths.home {
+    for home in ed.options.paths.home.iter().chain(&ed.home_truename) {
         let h = home.to_string_lossy();
         let h = h.trim_end_matches('/');
         if !h.is_empty() && h != "/" {
@@ -75,7 +75,7 @@ pub fn truename(path: &Path) -> PathBuf {
 
 /// The file buffer visiting `path`, comparing resolved names.
 pub fn find_file_buffer(ed: &Editor, path: &Path) -> Option<BufferId> {
-    let truename = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let truename = truename(path);
     ed.buffer_list.iter().copied().find(|&b| {
         ed.buf(b)
             .file
@@ -140,12 +140,12 @@ pub fn find_file_noselect(ed: &mut Editor, path: &Path) -> Result<BufferId, CmdE
         if let Some(f) = &ed.buf(b).file
             && f.path != path
         {
-            let msg = format!(
-                "{} and {} are the same file",
-                ed.abbreviate(&path),
-                ed.abbreviate(&f.path)
-            );
-            ed.message(msg);
+            let requested = ed.abbreviate(&path);
+            let visited = ed.abbreviate(&f.path);
+            // Both names of a symlinked home abbreviate to the same ~.
+            if requested != visited {
+                ed.message(format!("{requested} and {visited} are the same file"));
+            }
         }
         verify_visited_on_reuse(ed, b)?;
         return Ok(b);
@@ -179,7 +179,7 @@ pub fn find_file_noselect(ed: &mut Editor, path: &Path) -> Result<BufferId, CmdE
         _ => Mode::Text,
     };
     let b = ed.create_buffer(&name, BufferKind::File, mode);
-    let truename = fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
+    let truename = truename(&path);
     let ascii_only =
         loaded.exists && is_plain_ascii(&loaded.decoded.text) && !loaded.decoded.format.bom;
     {
@@ -557,6 +557,9 @@ pub fn write_buffer(ed: &mut Editor, b: BufferId) -> CmdResult {
     buf.text.mark_saved();
     buf.supersession_ok = false;
     if let Some(fi) = &mut buf.file {
+        // The file may only now exist, or a precious save may have
+        // replaced a symlink. Remember the name the next visit will see.
+        fi.truename = truename(&fi.path);
         fi.mtime = stamp.map(|s| s.0);
         fi.size = stamp.map_or(0, |s| s.1);
         fi.ascii_only = ascii_only;
@@ -812,6 +815,61 @@ mod tests {
                 h.ed.abbreviate(&dir.join("link.txt"))
             ))
         );
+    }
+
+    #[test]
+    fn abbreviates_both_names_of_a_symlinked_home() {
+        let h = Harness::new();
+        let home = h.dir.path().join("home");
+        let link = h.dir.path().join("link");
+        fs::create_dir(&home).unwrap();
+        std::os::unix::fs::symlink(&home, &link).unwrap();
+        let mut options = h.ed.options.clone();
+        options.paths.home = Some(link.clone());
+        let mut ed = Editor::new(Box::new(h.frontend.clone()), options);
+        assert_eq!(ed.abbreviate(&home), "~");
+        assert_eq!(ed.abbreviate(&link.join("src/")), "~/src/");
+        assert_eq!(ed.abbreviate(&home.join("src/")), "~/src/");
+        assert!(
+            !ed.abbreviate(&home.with_file_name("home2"))
+                .starts_with('~')
+        );
+        fs::write(home.join("a.txt"), "hi\n").unwrap();
+        let b = find_file_noselect(&mut ed, &home.join("a.txt")).unwrap();
+        assert_eq!(find_file_noselect(&mut ed, &link.join("a.txt")).unwrap(), b);
+        assert!(ed.echo.message.is_none());
+    }
+
+    #[test]
+    fn new_file_in_a_symlinked_directory_has_one_buffer() {
+        // Like /tmp and /private/tmp on macOS, before and after saving.
+        let mut h = Harness::new().file("t.txt", "x\n");
+        let dir = h.dir.path();
+        fs::create_dir(dir.join("real")).unwrap();
+        std::os::unix::fs::symlink("real", dir.join("link")).unwrap();
+        h.type_keys("C-x C-f link/new.txt RET x");
+        let new = h.ed.current;
+        h.type_keys("C-x C-f ../real/new.txt RET");
+        assert_eq!(h.ed.current, new);
+        assert_eq!(h.text(), "x");
+        h.type_keys("C-x C-s C-x b t.txt RET C-x C-f real/new.txt RET");
+        assert_eq!(h.ed.current, new);
+        assert_eq!(h.ed.cur().name, "new.txt");
+        assert_eq!(
+            h.ed.cur().file.as_ref().unwrap().path,
+            h.dir.path().join("link/new.txt")
+        );
+    }
+
+    #[test]
+    fn write_file_remembers_the_resolved_name() {
+        let mut h = Harness::new().file("t.txt", "x\n");
+        let dir = h.dir.path();
+        fs::create_dir(dir.join("real")).unwrap();
+        std::os::unix::fs::symlink("real", dir.join("link")).unwrap();
+        let original = h.ed.current;
+        h.type_keys("C-x C-w link/new.txt RET C-x C-f ../real/new.txt RET");
+        assert_eq!(h.ed.current, original);
     }
 
     #[test]
