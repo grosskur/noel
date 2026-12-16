@@ -52,12 +52,11 @@ pub fn undo(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         Ok(outcome) => {
             ed.this_command = Some("undo");
             if !ed.in_minibuffer() {
-                let msg = if outcome.in_region {
-                    "Undo in region"
-                } else if outcome.redo {
-                    "Redo"
-                } else {
-                    "Undo"
+                let msg = match (outcome.redo, outcome.in_region) {
+                    (true, true) => "Redo in region",
+                    (true, false) => "Redo",
+                    (false, true) => "Undo in region",
+                    (false, false) => "Undo",
                 };
                 ed.message(msg);
             }

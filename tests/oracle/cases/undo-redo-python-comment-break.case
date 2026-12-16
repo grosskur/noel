@@ -1,0 +1,6 @@
+# Redo of M-j puts point after the comment prefix
+--- file a.py
+# py com<point>ment
+--- mode python-ts-mode
+--- keys
+M-j C-/ C-/ C-?

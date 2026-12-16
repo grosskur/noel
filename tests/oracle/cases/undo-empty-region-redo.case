@@ -1,0 +1,5 @@
+# An empty active region retains the redo history of a whole-buffer undo
+--- file t.txt
+a<point>bc
+--- keys
+x C-/ C-f C-SPC C-/

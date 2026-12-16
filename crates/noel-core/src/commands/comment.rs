@@ -1296,6 +1296,9 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             ed.cur_mut().text.remove_marker(cmark);
             r?;
             ed.set_point(c);
+            // Continuing a comment leaves point after its starter
+            // on redo, even when the two insertions coalesced.
+            ed.cur_mut().text.record_unchanged(c, c);
             Ok(())
         }
     }

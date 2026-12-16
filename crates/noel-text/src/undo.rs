@@ -813,11 +813,11 @@ impl Text {
                 }
             }
         }
-        let redo = !self.undo.in_region
-            && match self.undo.pending {
-                Pending::At(p) => self.undo.equiv.contains_key(&p),
-                Pending::Exhausted | Pending::Selective(_) | Pending::SelectiveExhausted => false,
-            };
+        // An empty region uses the full list, including its redo history.
+        let redo = match self.undo.pending {
+            Pending::At(p) => self.undo.equiv.contains_key(&p),
+            Pending::Exhausted | Pending::Selective(_) | Pending::SelectiveExhausted => false,
+        };
         self.undo_more(n).map_err(|e| fail(e, true))?;
 
         // Don't give the undo's own changes a point record: undoing them
