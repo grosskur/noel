@@ -775,17 +775,7 @@ impl Editor {
                     });
             }
             if let Some(st) = &mut b.syntax {
-                // In a file over a megabyte, an incremental parse can take
-                // longer than a key may, so it finishes in the background
-                // and the edited old tree highlights until then.
-                let budget = if st.tree().is_none() {
-                    Duration::from_millis(500)
-                } else if b.text.len() > 1 << 20 {
-                    Duration::from_millis(3)
-                } else {
-                    Duration::from_millis(50)
-                };
-                st.update(&b.text, budget);
+                st.update_for_display(&b.text);
             }
         }
     }

@@ -9,6 +9,7 @@
 //! case.
 
 use std::hint::black_box;
+use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};
 
 use noel_syntax::{Lang, Structure, SyntaxState, highlight};
@@ -44,9 +45,6 @@ const SAMPLES: &[(Lang, &str, &str)] = &[
     ),
 ];
 
-/// The editor's budget for the parse after an edit.
-const BUDGET: Duration = Duration::from_millis(50);
-
 /// The mean, median and 99th percentile of `times`.
 fn report(name: &str, mut times: Vec<Duration>, extra: &str) {
     times.sort();
@@ -71,20 +69,62 @@ fn in_a_name(rng: &mut Rng, text: &Text) -> usize {
     }
 }
 
-/// Times one update after an edit; if it overran the budget, waits for
-/// the worker so the next edit starts from a current tree.
-fn timed_update(state: &mut SyntaxState, text: &Text, overruns: &mut usize) -> Duration {
-    let start = Instant::now();
-    state.update(text, BUDGET);
-    let elapsed = start.elapsed();
-    if !state.is_current() {
-        *overruns += 1;
-        while !state.is_current() {
-            std::thread::sleep(Duration::from_millis(1));
-            state.poll(text);
+/// Wait on the same notification that wakes the command loop. More
+/// than one worker may be needed if typing outpaced a snapshot.
+fn settle(state: &mut SyntaxState, text: &Text, ready: &mpsc::Receiver<()>) {
+    while !state.is_current() {
+        assert!(state.is_parsing());
+        ready.recv_timeout(Duration::from_secs(30)).unwrap();
+        state.poll(text);
+    }
+}
+
+/// Time the editor's synchronous work separately from the time until a
+/// current tree is available. Start the next trial with a current tree.
+fn edits(
+    name: &str,
+    state: &mut SyntaxState,
+    text: &mut Text,
+    ready: &mpsc::Receiver<()>,
+    burst: bool,
+) {
+    let mut rng = Rng(0x9E37_79B9_7F4A_7C15);
+    let mut times = Vec::new();
+    let mut background = Vec::new();
+    let mut pending = 0;
+    for _ in 0..if burst { 50 } else { 250 } {
+        let p = in_a_name(&mut rng, text);
+        // Type a name and erase it without waiting between keys. The
+        // first space breaks a token, forcing a parse even in Rust/Go.
+        let keys = if burst { " tmp" } else { "x" };
+        for i in 0..2 * keys.len() {
+            if i < keys.len() {
+                text.insert(p + i, &keys[i..i + 1]).unwrap();
+            } else {
+                let end = p + 2 * keys.len() - i;
+                text.delete(end - 1..end).unwrap();
+            }
+            let start = Instant::now();
+            state.update_for_display(text);
+            times.push(start.elapsed());
+            if !state.is_current() {
+                pending += 1;
+                if !burst || i + 1 == 2 * keys.len() {
+                    settle(state, text, ready);
+                    background.push(start.elapsed());
+                }
+            }
         }
     }
-    elapsed
+    let kind = if burst { "burst" } else { "reparse" };
+    report(
+        &format!("{name}: {kind}"),
+        times,
+        &format!("  ({pending} pending)"),
+    );
+    if !background.is_empty() {
+        report(&format!("{name}: {kind} to current"), background, "");
+    }
 }
 
 fn main() {
@@ -92,29 +132,24 @@ fn main() {
         for (size, label) in [(100 << 10, "100 KB"), (2 << 20, "2 MB")] {
             let mut text = Text::from_str(&sample.repeat(size / sample.len() + 1));
             let mut state = SyntaxState::new(lang);
+            let (tx, ready) = mpsc::channel();
+            state.set_notifier(Arc::new(move || {
+                let _ = tx.send(());
+            }));
             let start = Instant::now();
-            state.update(&text, Duration::from_secs(60));
+            state.update_for_display(&text);
+            settle(&mut state, &text, &ready);
             println!(
                 "{:<34} {:>9.2?}",
                 format!("{name} {label}: first parse"),
                 start.elapsed()
             );
 
-            // Typing: insert a character and reparse, then delete it and
-            // reparse.
-            let mut rng = Rng(0x9E37_79B9_7F4A_7C15);
-            let mut times = Vec::new();
-            let mut overruns = 0;
-            for _ in 0..250 {
-                let p = in_a_name(&mut rng, &text);
-                text.insert(p, "x").unwrap();
-                times.push(timed_update(&mut state, &text, &mut overruns));
-                text.delete(p..p + 1).unwrap();
-                times.push(timed_update(&mut state, &text, &mut overruns));
-            }
-            let extra = format!("  ({overruns} over {BUDGET:?})");
-            report(&format!("{name} {label}: reparse"), times, &extra);
+            let file = format!("{name} {label}");
+            edits(&file, &mut state, &mut text, &ready, false);
+            edits(&file, &mut state, &mut text, &ready, true);
 
+            let mut rng = Rng(0x9E37_79B9_7F4A_7C15);
             // A screen: 100 rows from a random line.
             let lines = text.line_count();
             let mut times = Vec::new();

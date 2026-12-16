@@ -3007,7 +3007,11 @@ everything keeps working while a prompt is open.
 editor and reports per-key latency. Separate runs time a closing `)`
 through the flushed frame at 120 places in each of the Rust, Go and
 TSX samples at both 100 KB and 2 MB. Each run checks that retyping the
-parentheses preserves the text. Benchmarks run before and after any
+parentheses preserves the text. The syntax benchmark uses the same
+parse budgets as redisplay (§15.3). It reports foreground work per
+edit, how often a tree was still pending and how long a pending tree
+took to become current after a single edit or the last key of a burst.
+Benchmarks run before and after any
 change to the text, syntax or display code.
 
 ## 24. Testing

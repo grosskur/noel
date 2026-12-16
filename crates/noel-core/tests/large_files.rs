@@ -32,3 +32,23 @@ fn closing_a_multiline_call_in_a_large_tsx_file_keeps_its_indent() {
     assert_eq!(h.point(), after);
     assert!(h.text() == src);
 }
+
+#[test]
+fn rapid_edits_before_a_closing_line_in_large_rust_preserve_indentation() {
+    let item = "fn f() {\n    call(\n        value,\n    );\n}\n";
+    let src = item.repeat((1 << 20) / item.len() + 1);
+    let mut h = Harness::new().file("bench.rs", &src);
+    h.ed.redisplay();
+    let start = src.len() / item.len() / 2 * item.len();
+    let arg = start + item.find("value").unwrap();
+    let close = start + item.find(");").unwrap();
+    for _ in 0..3 {
+        h.ed.set_point(arg);
+        h.type_keys("t m p DEL DEL DEL");
+        h.ed.set_point(close + 1);
+        h.type_keys("DEL");
+        h.type_keys(")");
+        assert_eq!(h.point(), close + 1);
+    }
+    assert!(h.text() == src);
+}

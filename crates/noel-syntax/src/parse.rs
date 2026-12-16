@@ -109,13 +109,25 @@ impl SyntaxState {
         self.notifier = Some(f);
     }
 
-    /// Brings the tree up to date with `text`, after a command and before
-    /// redisplay: applies the edits since the last update (or starts over
-    /// if the change log no longer reaches back), then parses
-    /// incrementally for at most `budget` (the editor passes 50 ms after
-    /// an edit and 500 ms on open). If the budget runs out, the edited old
-    /// tree stays in use and a worker thread parses a snapshot. While a
-    /// worker runs, edits are only applied, not parsed.
+    /// Uses the editor's parse budgets (design §15.3). In a file over
+    /// a megabyte an incremental parse can take longer than a frame.
+    pub fn update_for_display(&mut self, text: &Text) {
+        let budget = if self.tree.is_none() {
+            Duration::from_millis(500)
+        } else if text.len() > 1 << 20 {
+            Duration::from_millis(3)
+        } else {
+            Duration::from_millis(50)
+        };
+        self.update(text, budget);
+    }
+
+    /// Brings the tree up to date with `text`: applies the edits since
+    /// the last update (or starts over if the change log no longer
+    /// reaches back), then parses incrementally for at most `budget`.
+    /// If the budget runs out, the edited old tree stays in use and a
+    /// worker thread parses a snapshot. While a worker runs, edits are
+    /// only applied, not parsed.
     pub fn update(&mut self, text: &Text, budget: Duration) {
         self.budget = budget;
         self.adopt(text);
