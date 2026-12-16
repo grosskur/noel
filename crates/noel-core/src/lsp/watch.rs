@@ -395,7 +395,9 @@ pub fn register(ed: &mut Editor, sid: ServerId, id: &str, watchers: &[Value]) {
             .collect();
         roots.sort();
         roots.dedup();
-        match macos::Stream::start(roots, ed.frontend.waker()) {
+        let git = (crate::commands::project::git_root(&root).as_ref() == Some(&root))
+            .then(|| crate::files::truename(&root));
+        match macos::Stream::start(roots, git, ed.frontend.waker()) {
             Ok(stream) => stream,
             Err(e) => {
                 super::warn(ed, e);

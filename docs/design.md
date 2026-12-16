@@ -3871,7 +3871,13 @@ files (`project-files`, so Git's ignores count), or under a pattern's base
 directory, is watched. Linux uses inotify. On macOS each registration
 has an FSEvents stream covering its roots. The editor filters events
 by the selected directories and maps resolved paths back to project
-names. Both platforms advertise the capability and watch newly created
+names. It remembers directory entries so that repeated creation flags
+on writes don't report a file as new again. On a rename it checks the
+spelling on disk to catch case-only changes and follows a moved tree's
+subdirectories. The stream thread checks new and moved project
+directories against Git's ignores in batches.
+
+Both platforms advertise the capability and watch newly created
 directories too. A change one of the
 registration's globs matches (eglot's glob syntax: `**/`, `*`, `?`,
 `{a,b}`, `[a-z]`), with the kind of change it asks for, and to a file no

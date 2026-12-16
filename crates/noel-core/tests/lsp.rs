@@ -1248,6 +1248,108 @@ fn watched_files_follow_new_directories_and_unregister() {
     assert_eq!(noel_core::lsp::watch::watched_dirs(&h.ed), 0);
 }
 
+// The batch oracle can't exercise FSEvents or observe the notifications
+// the server gets as files change outside the editor.
+#[cfg(target_os = "macos")]
+mod macos_watches {
+    use super::*;
+    use std::fs;
+
+    fn watch(h: &mut Harness, watchers: Value) {
+        connect(h);
+        server_sends(
+            h,
+            json!({
+                "jsonrpc": "2.0", "id": "register", "method": "client/registerCapability",
+                "params": {"registrations": [{"id": "watch", "method": "workspace/didChangeWatchedFiles",
+                    "registerOptions": {"watchers": watchers}}]}
+            }),
+        );
+    }
+
+    #[test]
+    fn follows_descendants_of_a_renamed_directory() {
+        let mut h = harness(json!({}), "main.go", GO)
+            .file("old/top.go", GO)
+            .file("old/deep/leaf.go", GO);
+        let root = h.dir.path().to_owned();
+        watch(&mut h, json!([{"globPattern": "**/*"}]));
+        fs::rename(root.join("old"), root.join("new")).unwrap();
+        // The creation can be in the same batch as the move.
+        fs::write(root.join("new/deep/added.go"), GO).unwrap();
+        wait_for_change(&mut h, "old", 3);
+        wait_for_change(&mut h, "new", 1);
+        wait_for_change(&mut h, "new/deep/added.go", 1);
+        fs::write(root.join("new/deep/leaf.go"), "package changed\n").unwrap();
+        wait_for_change(&mut h, "new/deep/leaf.go", 2);
+        assert_eq!(noel_core::lsp::watch::watched_dirs(&h.ed), 3);
+    }
+
+    #[test]
+    fn replacing_an_existing_file_counts_as_a_change() {
+        let mut h = harness(json!({}), "main.go", GO).file("other.go", GO);
+        let root = h.dir.path().to_owned();
+        watch(&mut h, json!([{"globPattern": "**/*.go"}]));
+        fs::write(root.join("temp"), "package changed\n").unwrap();
+        fs::rename(root.join("temp"), root.join("other.go")).unwrap();
+        let changes = wait_for_change(&mut h, "other.go", 2);
+        assert!(!changes.iter().any(|c| c["type"] == 1), "{changes:?}");
+    }
+
+    #[test]
+    fn reports_both_ends_of_a_case_only_rename() {
+        let mut h = harness(json!({}), "main.go", GO).file("util.go", GO);
+        let root = h.dir.path().to_owned();
+        watch(&mut h, json!([{"globPattern": "**/*.go"}]));
+        fs::rename(root.join("util.go"), root.join("Util.go")).unwrap();
+        wait_for_change(&mut h, "util.go", 3);
+        let changes = wait_for_change(&mut h, "Util.go", 1);
+        assert!(
+            !changes
+                .iter()
+                .any(|c| c["uri"] == uri(&h, "util.go") && c["type"] == 1)
+        );
+    }
+
+    #[test]
+    fn reports_creation_only_once_across_writes() {
+        let mut h = harness(json!({}), "main.go", GO).file("existing.go", GO);
+        let root = h.dir.path().to_owned();
+        watch(&mut h, json!([{"globPattern": "**/*.go", "kind": 1}]));
+        fs::write(root.join("new.go"), GO).unwrap();
+        wait_for_change(&mut h, "new.go", 1);
+        for name in ["new.go", "existing.go"] {
+            fs::write(root.join(name), "package changed\n").unwrap();
+        }
+        fs::write(root.join("sentinel.go"), GO).unwrap();
+        let changes = wait_for_change(&mut h, "sentinel.go", 1);
+        assert_eq!(changes.len(), 2, "{changes:?}");
+    }
+
+    #[test]
+    fn skips_new_ignored_directories() {
+        let mut h = harness(json!({}), "main.go", GO).file(".gitignore", "build/\n");
+        let root = h.dir.path().to_owned();
+        assert!(
+            std::process::Command::new("git")
+                .args(["init", "-q"])
+                .env_remove("GIT_DIR")
+                .current_dir(&root)
+                .status()
+                .unwrap()
+                .success()
+        );
+        watch(&mut h, json!([{"globPattern": "**/*.go"}]));
+        for dir in ["build", "src"] {
+            fs::create_dir(root.join(dir)).unwrap();
+            fs::write(root.join(dir).join("x.go"), GO).unwrap();
+        }
+        let changes = wait_for_change(&mut h, "src/x.go", 1);
+        assert!(!changes.iter().any(|c| c["uri"] == uri(&h, "build/x.go")));
+        assert_eq!(noel_core::lsp::watch::watched_dirs(&h.ed), 2);
+    }
+}
+
 /// The commands the other tests leave out. Headless: the batch oracle
 /// can't show windows, and the terminal oracle has no fake server.
 #[test]
