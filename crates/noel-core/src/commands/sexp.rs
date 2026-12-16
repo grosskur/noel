@@ -180,7 +180,7 @@ fn kill_sexp_n(ed: &mut Editor, n: i64) -> CmdResult {
     let pt = ed.point();
     let p = sexps_from_point(ed, n)?;
     ed.set_point(p);
-    crate::commands::kill::kill_region_between(ed, pt.min(p), pt.max(p))
+    crate::commands::kill::kill_region_between(ed, pt, p)
 }
 
 pub fn kill_sexp(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
@@ -463,17 +463,13 @@ pub fn down_list(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         }
     };
     let n = arg.count();
-    let pt = ed.point();
-    if !ed.structure().down_list_steps() {
-        let p = ed.structure().down_list(pt, n).map_err(error)?;
-        ed.set_point(p);
-        return Ok(());
-    }
-    // treesit's goes a level at a time, and stays in the last one it
-    // got into.
+    // Each level reached sticks, even if the next scan fails.
     for _ in 0..n.unsigned_abs() {
         let pt = ed.point();
         let p = ed.structure().down_list(pt, n.signum()).map_err(error)?;
+        if pt == p {
+            break;
+        }
         ed.set_point(p);
     }
     Ok(())

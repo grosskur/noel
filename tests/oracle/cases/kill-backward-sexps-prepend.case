@@ -1,0 +1,5 @@
+# A negative C-M-k prepends its text to the preceding backward kill
+--- file t.txt
+CamelCase and ALLCA<point>PS
+--- keys
+M-DEL C-u - 2 C-M-k b

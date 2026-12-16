@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "x = \"a string (with parens)\" + x\nnext line\n",
+  "point": 27,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "At bottom level",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "x = \"a string (with parens)\" + x\nnext line\n"
+  },
+  "minibuffer": null
+}

@@ -1272,11 +1272,6 @@ impl<'a> Structure<'a> {
             .is_some_and(|(t, _)| t.sexp.is_none() && t.sexp_lists)
     }
 
-    /// The same for `down-list`, treesit's wherever a mode names lists.
-    pub fn down_list_steps(&self) -> bool {
-        self.list_things().is_some()
-    }
-
     /// The smallest node matching `pred` around `pos`: starting at or
     /// before it (strictly before, with `strict`), ending after it.
     fn thing_at(

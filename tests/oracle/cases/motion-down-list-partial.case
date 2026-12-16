@@ -1,0 +1,6 @@
+# Negative down-list keeps the first move if the next level is unavailable
+--- file t.txt
+x = "a string (with parens)" + x
+next <point>line
+--- keys
+C-u - 2 C-M-d
