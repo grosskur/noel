@@ -556,16 +556,19 @@ fn a_very_deep_tree_is_highlighted_in_time() {
     }
 }
 
-/// For an external corpus with the same samples/ and emacs/ layout as
-/// tests/highlight. Record the faces with tests/highlight/emacs-faces.el.
-/// Indentation is compared with the project's own, using spaces.
 #[path = "indent/common.rs"]
 mod indent;
 
+/// For an external corpus with the same samples/ and emacs/ layout as
+/// tests/highlight. Use an absolute path in NOEL_MODE_CORPUS. Record each
+/// samples/FILE as emacs/FILE.json with tests/highlight/emacs-faces.el.
+/// Compare indentation with the project's own, using spaces.
 #[test]
 #[ignore = "set NOEL_MODE_CORPUS to a directory of files and face recordings"]
 fn mode_corpus() {
-    let root = PathBuf::from(std::env::var_os("NOEL_MODE_CORPUS").expect("NOEL_MODE_CORPUS"));
+    let Some(root) = std::env::var_os("NOEL_MODE_CORPUS").map(PathBuf::from) else {
+        return;
+    };
     let mut counts = BTreeMap::new();
     let mut differences = BTreeMap::new();
     for entry in std::fs::read_dir(root.join("samples")).unwrap() {

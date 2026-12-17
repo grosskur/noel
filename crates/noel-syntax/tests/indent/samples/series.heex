@@ -9,3 +9,10 @@
   <.spinner />
   <% end %>
 </.card>
+<script :type={Phoenix.LiveView.ColocatedHook} name=".Totals">
+  export default {
+    mounted() {
+      this.el.focus()
+    }
+  }
+</script>

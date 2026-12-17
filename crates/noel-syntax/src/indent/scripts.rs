@@ -133,6 +133,23 @@ pub fn indent(cx: &Cx) -> Indentation {
             // An orphaned end lines up with the preceding statement.
             return Indentation::Column(cx.prev_nonblank_line().map_or(0, |l| cx.line_indent(l)));
         }
+        // HEEx tokenizes the braces of JavaScript and CSS as Elixir
+        // expressions. Reindenting their contents as one expression
+        // flattens nested blocks in colocated hooks.
+        if cx.lang == Lang::Heex
+            && !cx.blank
+            && n.kind() == "expression"
+            && let Some(tag) = n.parent().filter(|parent| parent.kind() == "tag")
+            && let Some(name) = tag.named_child(0).and_then(|open| open.named_child(0))
+            && name.kind() == "tag_name"
+            && matches!(name.byte_range().len(), 5 | 6)
+            && matches!(
+                cx.text.slice_string(name.byte_range()).as_str(),
+                "script" | "style"
+            )
+        {
+            return Indentation::Keep;
+        }
         if cx.lang == Lang::Heex && n.is_error() && !cx.blank {
             // A missing end tag can turn the whole template into one
             // error node. Don't shift all the siblings on each pass.

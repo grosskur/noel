@@ -1567,8 +1567,11 @@ Notes:
     gets Elixir faces. Editing commands in these fragments use the
     surrounding buffer's mode.
   - Indentation follows the enclosing block, clause, bracket pair or
-    tag, with fallbacks for unfinished constructs. Error recovery and
-    motion in partially edited templates can differ from Emacs.
+    tag, with fallbacks for unfinished constructs. In HEEx script and
+    style tags the grammar can mistake a JavaScript or CSS block for
+    an Elixir expression. Indentation preserves existing lines inside
+    those braces. Error recovery and motion in partially edited
+    templates can differ from Emacs.
 - **ERB, Vue and Svelte** use the same page parser infrastructure as
   PHP and MHTML. Their mode names are `ERB`, `Vue` and `Svelte`.
   All three are available in Markdown fences. The pinned Emacs has
