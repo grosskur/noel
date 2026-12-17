@@ -297,9 +297,7 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
         let hide_markup = ed.buf(b).hide_markup;
         let fontify_colors = match lang {
             noel_syntax::Lang::Css => ed.get_in::<s::CssFontifyColors>(b),
-            noel_syntax::Lang::Mhtml | noel_syntax::Lang::Php => {
-                ed.get_in::<s::MhtmlTsModeCssFontifyColors>(b)
-            }
+            lang if lang.is_page() => ed.get_in::<s::MhtmlTsModeCssFontifyColors>(b),
             _ => false,
         };
         let treesit = ed.buf(b).mode.treesit();

@@ -37,7 +37,7 @@ pub struct Structure<'a> {
     pub text: &'a Text,
     pub tree: Option<&'a Tree>,
     pub lang: Option<Lang>,
-    /// Embedded JS and CSS trees for [`Lang::Mhtml`].
+    /// Embedded trees for a page.
     pub mhtml: Option<&'a MhtmlTrees>,
     /// Whether the tree-sitter modes' motion is used for languages that
     /// have it ([`things`]).
@@ -99,14 +99,13 @@ impl<'a> Structure<'a> {
         }
     }
 
-    /// Attaches embedded JS and CSS trees for a [`Lang::Mhtml`] buffer so
-    /// structure queries inside `<script>` and `<style>` blocks operate on
-    /// the embedded syntax tree.
+    /// Attach a page's embedded trees for structure queries inside code
+    /// blocks, styles and markup.
     pub fn with_mhtml(self, mhtml: Option<&'a MhtmlTrees>) -> Self {
         Structure { mhtml, ..self }
     }
 
-    /// The embedded HTML, JS or CSS tree at this position in a page.
+    /// The embedded tree at this position in a page.
     pub(super) fn sub_at(&self, pos: usize) -> Option<Structure<'a>> {
         let (lang, tree) = self.mhtml?.embedded_at(pos)?;
         Some(Structure {

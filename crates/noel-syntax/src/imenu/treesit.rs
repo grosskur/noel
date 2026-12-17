@@ -1188,7 +1188,12 @@ fn css_name(s: &Structure, node: Node) -> Option<String> {
 /// its opening `tag_name`.
 pub const HTML: &[Setting] = &[Setting {
     title: None,
-    types: &["element", "script_element", "style_element"],
+    types: &[
+        "element",
+        "template_element",
+        "script_element",
+        "style_element",
+    ],
     keep: always,
     name: html_name,
 }];
@@ -1221,22 +1226,45 @@ pub fn mhtml(s: &Structure) -> Vec<Entry> {
         return Vec::new();
     };
     let mut out = Vec::new();
-    let html_entries = index(s, HTML);
+    let html_entries = if let Some(html) = &embedded.html {
+        index(
+            &Structure::new(s.text, Some(html), Some(crate::Lang::Html)),
+            HTML,
+        )
+    } else {
+        index(s, HTML)
+    };
     if !html_entries.is_empty() {
         out.push(Entry::Menu("Html".to_string(), html_entries));
     }
-    if let Some(js_tree) = &embedded.js {
-        let js_s = Structure::new(s.text, Some(js_tree), Some(crate::Lang::JavaScript));
-        let js_entries = index(&js_s, TYPESCRIPT);
-        if !js_entries.is_empty() {
-            out.push(Entry::Menu("Javascript".to_string(), js_entries));
+    if let Some(tree) = &embedded.ruby {
+        let ruby = Structure::new(s.text, Some(tree), Some(crate::Lang::Ruby));
+        let entries = super::scripts::ruby(&ruby);
+        if !entries.is_empty() {
+            out.push(Entry::Menu("Ruby".to_string(), entries));
         }
     }
-    if let Some(css_tree) = &embedded.css {
-        let css_s = Structure::new(s.text, Some(css_tree), Some(crate::Lang::Css));
-        let css_entries = index(&css_s, CSS);
-        if !css_entries.is_empty() {
-            out.push(Entry::Menu("Css".to_string(), css_entries));
+    for (title, lang, tree, settings) in [
+        (
+            "TypeScript",
+            crate::Lang::TypeScript,
+            &embedded.ts,
+            TYPESCRIPT,
+        ),
+        (
+            "Javascript",
+            crate::Lang::JavaScript,
+            &embedded.js,
+            TYPESCRIPT,
+        ),
+        ("Css", crate::Lang::Css, &embedded.css, CSS),
+    ] {
+        if let Some(tree) = tree {
+            let sub = Structure::new(s.text, Some(tree), Some(lang));
+            let entries = index(&sub, settings);
+            if !entries.is_empty() {
+                out.push(Entry::Menu(title.to_string(), entries));
+            }
         }
     }
     out

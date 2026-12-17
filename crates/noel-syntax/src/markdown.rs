@@ -259,7 +259,13 @@ fn highlight_shown(state: &SyntaxState, text: &Text, range: Range<usize>) -> Vec
         }
         if let Some(t) = ranked::parse_node(&mut parser, text, node) {
             let r = node.start_byte().max(range.start)..node.end_byte().min(range.end);
-            let spans = crate::highlight::highlight_tree(lang, &t, text, r.clone());
+            let page = if lang.is_page() {
+                crate::mhtml::parse_page(lang, &t, text.rope(), None, &mut crate::mhtml::to_the_end)
+            } else {
+                None
+            };
+            let spans =
+                crate::highlight::highlight_layers(lang, &t, page.as_ref(), text, r.clone());
             code.extend(overlay(spans, fence_overrides(lang, &t, text, &r)));
         }
     }
@@ -713,6 +719,9 @@ pub fn fence_lang(tag: &str) -> Option<crate::Lang> {
         "dockerfile" => Dockerfile,
         "elixir" | "ex" | "exs" => Elixir,
         "heex" | "eex" | "leex" => Heex,
+        "erb" => Erb,
+        "vue" => Vue,
+        "svelte" => Svelte,
         "php" => Php,
         "ruby" | "rb" => Ruby,
         "go" | "golang" => Go,

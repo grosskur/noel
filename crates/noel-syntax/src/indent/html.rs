@@ -23,6 +23,30 @@ fn column(s: &Site, cx: &Cx) -> Option<usize> {
     let parent = s.parent;
     let pkind = parent.kind();
 
+    // Before the matching end tag is typed there is no enclosing
+    // element or Svelte statement yet. The start tag is already there.
+    if cx.blank
+        && matches!(cx.lang, crate::Lang::Vue | crate::Lang::Svelte)
+        && let Some(last) = super::generic::last_token_before(cx, cx.root, cx.start)
+        && let Some(open) = last.parent()
+        && (open.kind() == "start_tag" || open.kind().ends_with("_start"))
+    {
+        return Some(cx.bol_column(open.start_byte()) + cx.opts.offset);
+    }
+    if matches!(cx.lang, crate::Lang::Vue | crate::Lang::Svelte) && pkind == "document" && !cx.blank
+    {
+        return Some(0);
+    }
+    if cx.lang == crate::Lang::Svelte
+        && (pkind.ends_with("_statement") || pkind.ends_with("_block"))
+    {
+        let col = cx.bol_column(parent.start_byte());
+        return Some(if cx.starts_with("{/") || cx.starts_with("{:") {
+            col
+        } else {
+            col + cx.opts.offset
+        });
+    }
     if pkind.contains("fragment") {
         return Some(0);
     }

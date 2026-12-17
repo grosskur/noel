@@ -15,7 +15,7 @@ use tree_sitter::{Node, Tree};
 
 use super::{Cx, Indentation, TagRelativeIndent, css, html, js};
 use crate::Lang;
-use crate::mhtml::{MhtmlTrees, parse_embedded, to_the_end};
+use crate::mhtml::{MhtmlTrees, parse_page, to_the_end};
 
 /// The indentation of `cx`'s line. `embedded` has the buffer's embedded
 /// trees; without them the embedded code is parsed for this one line,
@@ -34,7 +34,7 @@ pub(crate) fn indent(tree: &Tree, cx: &Cx, embedded: Option<&MhtmlTrees>) -> Ind
     let parsed;
     let embedded = match embedded {
         Some(m) => m,
-        None => match parse_embedded(tree, cx.text.rope(), None, &mut to_the_end) {
+        None => match parse_page(cx.lang, tree, cx.text.rope(), None, &mut to_the_end) {
             Some(m) => {
                 parsed = m;
                 &parsed
@@ -44,6 +44,13 @@ pub(crate) fn indent(tree: &Tree, cx: &Cx, embedded: Option<&MhtmlTrees>) -> Ind
     };
     let (lang, sub_tree, offset) = match kind {
         EmbeddedKind::Css => (Lang::Css, &embedded.css, cx.opts.css_offset),
+        EmbeddedKind::Js if matches!(embedded.embedded_at(cx.bol), Some((Lang::TypeScript, _))) => {
+            (
+                Lang::TypeScript,
+                &embedded.ts,
+                Lang::TypeScript.info().indent_offset,
+            )
+        }
         EmbeddedKind::Js => (Lang::JavaScript, &embedded.js, cx.opts.js_offset),
     };
     let Some(sub_tree) = sub_tree else {
@@ -93,4 +100,57 @@ fn embedded_element_at<'a>(root: Node<'a>, pos: usize) -> Option<(EmbeddedKind, 
         }
         node = node.parent()?;
     }
+}
+
+/// HTML and Ruby may be nested in either order. Both parsers can see
+/// across the gaps between their ranges. The deeper indentation wins.
+pub(crate) fn erb(tree: &Tree, cx: &Cx, page: Option<&MhtmlTrees>) -> Indentation {
+    let parsed;
+    let page = match page {
+        Some(p) => p,
+        None => {
+            parsed = parse_page(Lang::Erb, tree, cx.text.rope(), None, &mut to_the_end);
+            let Some(p) = &parsed else {
+                return Indentation::Keep;
+            };
+            p
+        }
+    };
+    let mut col = 0;
+    if let Some(html) = &page.html {
+        let mut sub = Cx::new(Lang::Mhtml, html, cx.text, cx.line, cx.opts);
+        sub.batch = cx.batch;
+        if let Indentation::Column(c) = indent(html, &sub, Some(page)) {
+            col = c;
+        }
+    }
+    if let Some(ruby) = &page.ruby {
+        let mut sub = Cx::new(Lang::Ruby, ruby, cx.text, cx.line, cx.opts);
+        sub.batch = cx.batch;
+        // On a directive line, look at the keyword past the opening
+        // delimiter. On a markup line the enclosing Ruby block spans
+        // the gap between directives.
+        let first_token = |pos| {
+            let tag = cx.smallest_at(pos).parent()?;
+            if !matches!(tag.kind(), "directive" | "output_directive") || tag.start_byte() != pos {
+                return None;
+            }
+            let code = tag.named_child(0).filter(|n| n.kind() == "code")?;
+            Some(super::skip_blanks(cx.text, code.start_byte()).min(code.end_byte()))
+        };
+        if let Some(start) = first_token(cx.bol) {
+            sub.bol = start;
+        }
+        if cx.blank
+            && let Some(prev) = cx.prev_nonblank_line()
+            && let Some(start) = first_token(cx.first_nonblank(prev))
+            && let Some(c) = super::scripts::after_opener(&sub, prev, start)
+        {
+            return Indentation::Column(col.max(c));
+        }
+        if let Indentation::Column(c) = super::scripts::indent(&sub) {
+            col = col.max(c);
+        }
+    }
+    Indentation::Column(col)
 }

@@ -39,8 +39,9 @@ plain TOML config, all while keeping the Emacs editing model intact.
     Ruby, Elixir, TypeScript/TSX, JavaScript.
   - *Web*: CSS (with inline color swatches and format cycling), HTML,
     MHTML (HTML with embedded JavaScript/JSDoc and CSS), PHP (including
-    PHPDoc and embedded HTML), and HEEx (including Elixir expressions
-    and `~H` templates in Elixir).
+    PHPDoc and embedded HTML), HEEx (including Elixir expressions
+    and `~H` templates in Elixir), ERB with embedded Ruby, and Vue and
+    Svelte components with JavaScript, TypeScript and CSS.
   - *Data, config, and docs*: JSON (including JSONC and JSON Lines), YAML,
     TOML (including `Cargo.lock`), SQL, Protobuf (and its text format),
     Markdown, diffs.

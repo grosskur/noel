@@ -303,3 +303,48 @@ fn swift_lists_types_extensions_protocols_and_functions() {
         ]
     );
 }
+
+#[test]
+fn templates_index_tags_and_embedded_code() {
+    use noel_syntax::Lang;
+    for (lang, src, menu) in [
+        (
+            Lang::Erb,
+            "<article><% def greet(name) %><%= name %><% end %></article>",
+            "Ruby",
+        ),
+        (
+            Lang::Vue,
+            "<template><article/></template>\n<script lang='ts'>function greet() {}</script>",
+            "TypeScript",
+        ),
+        (
+            Lang::Svelte,
+            "<script>function greet() {}</script>\n<article/>",
+            "Javascript",
+        ),
+    ] {
+        let text = Text::from_str(src);
+        let mut state = SyntaxState::new(lang);
+        state.update(&text, Duration::from_secs(10));
+        let Index::Entries(entries) =
+            imenu::index(Some(lang), &text, state.tree(), state.mhtml_trees())
+        else {
+            panic!("{lang:?} has no index");
+        };
+        let mut lines = Vec::new();
+        flatten_noel(&text, &entries, "", &mut lines);
+        assert!(
+            lines
+                .iter()
+                .any(|l| l.contains("Html/") && l.contains("article")),
+            "{lang:?} {lines:?}"
+        );
+        assert!(
+            lines
+                .iter()
+                .any(|l| l.contains(menu) && l.contains("greet")),
+            "{lang:?} {lines:?}"
+        );
+    }
+}

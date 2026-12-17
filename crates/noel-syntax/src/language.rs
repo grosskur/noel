@@ -44,6 +44,9 @@ pub enum Lang {
     Ruby,
     Php,
     Elixir,
+    Erb,
+    Vue,
+    Svelte,
     Heex,
 }
 
@@ -1033,6 +1036,67 @@ pub static LANGUAGES: &[Language] = &[
         defuns: &["call"],
     },
     Language {
+        lang: Lang::Erb,
+        name: "erb",
+        mode_name: "ERB",
+        files: &["*.erb"],
+        interpreters: &[],
+        cookies: &["erb", "erb-ts"],
+        grammar: grammar!(tree_sitter_embedded_template),
+        comment_start: Some("<!-- "),
+        comment_end: " -->",
+        indent: IndentStrategy::Rules,
+        indent_offset: 2,
+        tabs: None,
+        electric: "\n",
+        symbol_chars: "$%&*+-./:=_|",
+        defuns: &["directive", "output_directive"],
+    },
+    Language {
+        lang: Lang::Vue,
+        name: "vue",
+        mode_name: "Vue",
+        files: &["*.vue"],
+        interpreters: &[],
+        cookies: &["vue", "vue-ts"],
+        grammar: grammar!(tree_sitter_vue_next),
+        comment_start: Some("<!-- "),
+        comment_end: " -->",
+        indent: IndentStrategy::Rules,
+        indent_offset: 2,
+        tabs: None,
+        electric: "\n",
+        symbol_chars: "$%&*+-./:=_|",
+        defuns: &[
+            "element",
+            "template_element",
+            "script_element",
+            "style_element",
+        ],
+    },
+    Language {
+        lang: Lang::Svelte,
+        name: "svelte",
+        mode_name: "Svelte",
+        files: &["*.svelte"],
+        interpreters: &[],
+        cookies: &["svelte", "svelte-ts"],
+        grammar: grammar!(tree_sitter_svelte_ng),
+        comment_start: Some("<!-- "),
+        comment_end: " -->",
+        indent: IndentStrategy::Rules,
+        indent_offset: 2,
+        tabs: None,
+        electric: "\n",
+        symbol_chars: "$%&*+-./:=_|",
+        defuns: &[
+            "element",
+            "template_element",
+            "script_element",
+            "style_element",
+        ],
+    },
+    Language {
         lang: Lang::Heex,
         name: "heex",
         mode_name: "HEEx",
@@ -1052,6 +1116,21 @@ pub static LANGUAGES: &[Language] = &[
 ];
 
 impl Lang {
+    /// Modes using SGML syntax for tag motion, comments and filling.
+    pub fn is_markup(self) -> bool {
+        matches!(
+            self,
+            Self::Html | Self::Mhtml | Self::Heex | Self::Erb | Self::Vue | Self::Svelte
+        )
+    }
+
+    /// Pages can have embedded trees with ranges in the same buffer.
+    pub fn is_page(self) -> bool {
+        matches!(
+            self,
+            Self::Mhtml | Self::Php | Self::Erb | Self::Vue | Self::Svelte
+        )
+    }
     pub fn info(self) -> &'static Language {
         LANGUAGES
             .iter()
@@ -1684,6 +1763,21 @@ mod tests {
         }
         assert_eq!(d("x.php", "# -*- ruby-ts-mode -*-"), Some(Lang::Ruby));
         assert_eq!(d("view", "<!-- -*- mode: heex -*- -->"), Some(Lang::Heex));
+        for (file, lang) in [
+            ("a.erb", Lang::Erb),
+            ("index.html.erb", Lang::Erb),
+            ("App.vue", Lang::Vue),
+            ("+page.svelte", Lang::Svelte),
+        ] {
+            assert_eq!(d(file, "<html>"), Some(lang));
+            assert_eq!(
+                d(
+                    "view",
+                    &format!("<!-- -*- mode: {}-ts -*- -->", lang.info().name)
+                ),
+                Some(lang)
+            );
+        }
     }
 
     #[test]
@@ -1904,9 +1998,7 @@ mod tests {
         // one it has another mode for doesn't.
         let page = "<!DOCTYPE html>\n<html>\n";
         assert_eq!(d("t.php", page), Some(Lang::Php));
-        for name in [
-            "README", "a.tmpl", "a.erb", "a.jsp", "a.vue", "page.bak", "a.xsd",
-        ] {
+        for name in ["README", "a.tmpl", "a.jsp", "page.bak", "a.xsd"] {
             assert_eq!(d(name, page), Some(Lang::Mhtml), "{name}");
         }
         for name in ["mail.txt", "doc.xml", "notes.org", "a.svg", "a.conf"] {

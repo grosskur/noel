@@ -134,6 +134,21 @@ pub static ROWS: &[Row] = &[
         programs: &[&["kotlin-language-server"]],
     },
     Row {
+        langs: &[(Vue, None)],
+        modes: &["vue-mode", "vue-ts-mode"],
+        programs: &[&["vue-language-server", "--stdio"]],
+    },
+    Row {
+        langs: &[(Svelte, None)],
+        modes: &["svelte-mode", "svelte-ts-mode"],
+        programs: &[&["svelteserver", "--stdio"]],
+    },
+    Row {
+        langs: &[(Erb, None)],
+        modes: &["erb-mode", "erb-ts-mode"],
+        programs: &[&["herb-language-server", "--stdio"]],
+    },
+    Row {
         langs: &[(Elixir, None), (Heex, None)],
         modes: &["elixir-mode", "elixir-ts-mode", "heex-ts-mode"],
         programs: &[&["language_server.sh"], &["start_lexical.sh"]],

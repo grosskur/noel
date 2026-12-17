@@ -1189,6 +1189,9 @@ against tree-sitter 0.27 (§A).
 | PHP | `*.php`, `*.phtml`, `*.inc` and related names, shebang | `tree-sitter-php` 0.25.2 + vendored `phpdoc` and embedded HTML | noel's own | rules, 4 | none |
 | Elixir | `*.ex`, `*.exs`, `*.elixir`, `mix.lock`, shebang | `tree-sitter-elixir` 0.3.5 | noel's own | rules, 2 | none |
 | HEEx | `*.heex`, `*.leex`, `*.eex` | `tree-sitter-heex` 0.8.1 | noel's own | rules, 2 | none |
+| ERB | `*.erb`, including `*.html.erb` | `tree-sitter-embedded-template` 0.25.0 | noel's own | rules, 2 | none |
+| Vue | `*.vue` | `tree-sitter-vue-next` 0.1.0 | noel's own | rules, 2 | none |
+| Svelte | `*.svelte` | `tree-sitter-svelte-ng` 1.0.2 | noel's own | rules, 2 | none |
 | Text | everything else, `COMMIT_EDITMSG` | none | none | indent-relative | none |
 
 Notes:
@@ -1566,6 +1569,21 @@ Notes:
   - Indentation follows the enclosing block, clause, bracket pair or
     tag, with fallbacks for unfinished constructs. Error recovery and
     motion in partially edited templates can differ from Emacs.
+- **ERB, Vue and Svelte** use the same page parser infrastructure as
+  PHP and MHTML. Their mode names are `ERB`, `Vue` and `Svelte`.
+  All three are available in Markdown fences. The pinned Emacs has
+  no built-in modes for them, so headless tests cover their editing
+  behavior.
+  - ERB treats content between directives as HTML. Ruby directives
+    share a Ruby parser so a block can span several tags. Indentation
+    follows the deeper of the enclosing HTML and Ruby blocks.
+  - Vue and Svelte parse scripts as JavaScript or, with `lang="ts"`
+    or `lang="typescript"`, TypeScript. Styles use CSS. The editor
+    parses visible template expressions separately for highlighting
+    and the expression at point for structural motion. Other commands
+    in inline expressions use the surrounding mode.
+  - Imenu groups markup, scripts and styles by language. Ruby, HTML,
+    script and style parsers use the original buffer's byte offsets.
 - **Web modes (`css-ts-mode`, `html-ts-mode`, `mhtml-ts-mode`)** follow
   the oracle Emacs's three built-in tree-sitter web modes on
   `tree-sitter-css` 0.25.0 and `tree-sitter-html` 0.23.2:
@@ -1895,7 +1913,8 @@ faces of Emacs's tree-sitter modes too: `font-lock-property-use-face`,
 `font-lock-bracket-face`, `font-lock-delimiter-face` and the rest.
 
 **SQL in strings** uses the SQL grammar and highlight query on the
-literal's contents in Go, Rust, JavaScript, TypeScript, TSX, Python, Ruby, PHP and Elixir.
+literal's contents in Go, Rust, JavaScript, TypeScript, TSX, Python,
+Ruby, PHP and Elixir.
 A `sql` tag, a preceding `/* sql */` or `/* language=SQL */` comment,
 or a leading `-- sql` in the string selects it explicitly. noel also
 recognizes common statements such as `SELECT … FROM`, `INSERT INTO` and
@@ -3326,6 +3345,9 @@ for one.
 | Markdown | `marksman server`, `vscode-markdown-language-server --stdio` (`markdown-ts-mode` counts as `markdown-mode`) |
 | Lua | `lua-language-server`, `lua-lsp` |
 | Ruby | `solargraph stdio`, `ruby-lsp` (noel uses Solargraph's stdio transport because its LSP client uses pipes) |
+| ERB | `herb-language-server --stdio` |
+| Vue | `vue-language-server --stdio` |
+| Svelte | `svelteserver --stdio` |
 | PHP | `phpactor language-server`, `php vendor/felixfbecker/language-server/bin/php-language-server.php` |
 | Elixir, HEEx | `language_server.sh`, `start_lexical.sh`, one server for the two |
 | C# | `omnisharp -lsp`, `OmniSharp -lsp`, `csharp-ls` |

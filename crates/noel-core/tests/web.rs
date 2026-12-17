@@ -344,3 +344,101 @@ fn a_long_script_is_indented_alike_all_the_way() {
     h.type_keys("C-x h TAB");
     assert_eq!(h.text(), want);
 }
+
+// The pinned Emacs has no built-in ERB, Vue or Svelte tree-sitter
+// modes. Exercise detection, parser selection and commands headlessly.
+#[test]
+fn template_modes() {
+    use noel_syntax::Lang;
+    for (file, name, mode, code, lang) in [
+        (
+            "index.html.erb",
+            "ERB",
+            "erb-ts-mode",
+            "<p><%= @user %></p>",
+            Lang::Ruby,
+        ),
+        (
+            "App.vue",
+            "Vue",
+            "vue-ts-mode",
+            "<script lang='ts'>let user: string</script>",
+            Lang::TypeScript,
+        ),
+        (
+            "+page.svelte",
+            "Svelte",
+            "svelte-ts-mode",
+            "<script>let user;</script>",
+            Lang::JavaScript,
+        ),
+    ] {
+        let src = format!("{code}\n<style>p {{color: red;}}</style>\n");
+        let mut h = Harness::new().file(file, &src);
+        h.run();
+        assert!(h.screen().contains(&format!("({name})")), "{}", h.screen());
+        assert_eq!(h.ed.lang_at(src.find("user").unwrap()), Some(lang));
+        assert_eq!(h.ed.lang_at(src.find("color").unwrap()), Some(Lang::Css));
+        assert_eq!(h.ed.cur().mode.command(), mode);
+    }
+}
+
+#[test]
+fn template_indent_region() {
+    for (file, src) in [
+        (
+            "index.html.erb",
+            "<ul>\n  <% @users.each do |user| %>\n    <li><%= user %></li>\n  <% end %>\n</ul>\n",
+        ),
+        (
+            "app.vue",
+            "<template>\n  <div>\n    {{ value }}\n  </div>\n</template>\n<script setup lang=\"ts\">\n  const value: number = 42\n</script>\n",
+        ),
+        (
+            "app.svelte",
+            "<main>\n  {#if visible}\n    <p>{label}</p>\n  {:else}\n    <p>None</p>\n  {/if}\n</main>\n",
+        ),
+    ] {
+        let flat = src
+            .lines()
+            .map(|l| format!("{}\n", l.trim_start()))
+            .collect::<String>();
+        let mut h = Harness::new().file(file, &flat);
+        h.type_keys("C-x h C-M-\\");
+        assert_eq!(h.text(), src, "{file}");
+    }
+}
+
+#[test]
+fn template_expression_motion() {
+    for (file, src) in [
+        ("view.erb", "<p><%= sum(1, 2) %></p>"),
+        ("view.vue", "<template>{{ sum(1, 2) }}</template>"),
+        ("view.svelte", "<p>{sum(1, 2)}</p>"),
+    ] {
+        let mut h = Harness::new().file(file, src);
+        let at = src.find('(').unwrap();
+        h.ed.set_point(at);
+        h.type_keys("C-M-n");
+        assert_eq!(h.ed.point(), at + 6, "{file}");
+        h.type_keys("C-M-p");
+        assert_eq!(h.ed.point(), at, "{file}");
+        h.type_keys("C-M-d");
+        assert_eq!(h.ed.point(), at + 1, "{file}");
+        h.type_keys("C-M-u");
+        assert_eq!(h.ed.point(), at, "{file}");
+    }
+}
+
+#[test]
+fn template_open_blocks_indent_on_return() {
+    for (file, src) in [
+        ("view.erb", "<% if visible %>"),
+        ("view.vue", "<template>"),
+        ("view.svelte", "{#if visible}"),
+    ] {
+        let mut h = Harness::new().file(file, src);
+        h.type_keys("M-> RET");
+        assert_eq!(h.text(), format!("{src}\n  "), "{file}");
+    }
+}

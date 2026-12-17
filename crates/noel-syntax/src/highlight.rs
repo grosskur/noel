@@ -248,15 +248,33 @@ pub fn highlight(state: &SyntaxState, text: &Text, range: Range<usize>) -> Vec<S
     let Some(tree) = state.tree() else {
         return Vec::new();
     };
-    let base = highlight_tree(state.lang(), tree, text, range.clone());
-    if state.lang() == Lang::Php
-        && let Some(page) = state.mhtml_trees()
-        && let Some(html) = &page.html
-    {
-        let html = mhtml::page_spans(html, Some(page), text, range);
-        return overlay(base, mhtml::clip_to_ranges(html, &page.html_ranges));
+    highlight_layers(state.lang(), tree, state.mhtml_trees(), text, range)
+}
+
+/// Paint the host, then any included HTML, then the embedded languages.
+/// Clipping each layer keeps a string crossing a template tag from
+/// covering the tag or the code inside it.
+pub(crate) fn highlight_layers(
+    lang: Lang,
+    tree: &Tree,
+    page: Option<&mhtml::MhtmlTrees>,
+    text: &Text,
+    range: Range<usize>,
+) -> Vec<Span> {
+    let mut base = highlight_tree(lang, tree, text, range.clone());
+    let Some(page) = page else {
+        return base;
+    };
+    if let Some(html) = &page.html {
+        let html = mhtml::page_spans(html, None, text, range.clone());
+        base = overlay(base, mhtml::clip_to_ranges(html, &page.html_ranges));
     }
-    base
+    if matches!(lang, Lang::Vue | Lang::Svelte) {
+        let script = page.script_lang();
+        let expressions = template_spans(lang, tree, text, &range, script);
+        base = overlay(base, expressions);
+    }
+    overlay(base, mhtml::embedded_spans(page, text, range))
 }
 
 /// [`highlight`] for `tree`, a parse of `text` (or of a part of it, as
@@ -284,7 +302,10 @@ pub(crate) fn highlight_tree(
         let spans = crate::ranked::spans(apps, &range, false);
         let spans = crate::sql_strings::highlight(lang, tree, text, spans);
         if matches!(lang, Lang::Elixir | Lang::Heex | Lang::Php) {
-            return overlay(spans, template_spans(lang, tree, text, &range));
+            return overlay(
+                spans,
+                template_spans(lang, tree, text, &range, Lang::Elixir),
+            );
         }
         return spans;
     }
@@ -294,14 +315,20 @@ pub(crate) fn highlight_tree(
 /// Each PHPDoc comment, ~H sigil and HEEx expression has its own
 /// delimiters and scope. Parse only visible ones. An Elixir expression
 /// inside HEEx is the innermost layer, even in a malformed template.
-fn template_spans(lang: Lang, tree: &Tree, text: &Text, range: &Range<usize>) -> Vec<Span> {
+fn template_spans(
+    lang: Lang,
+    tree: &Tree,
+    text: &Text,
+    range: &Range<usize>,
+    script: Lang,
+) -> Vec<Span> {
     let (grammar, q) = match lang {
         Lang::Php => (
             tree_sitter_phpdoc::LANGUAGE.into(),
             crate::queries::phpdoc_query(),
         ),
         Lang::Elixir => (Lang::Heex.grammar(), highlight_query(Lang::Heex)),
-        Lang::Heex => (Lang::Elixir.grammar(), highlight_query(Lang::Elixir)),
+        Lang::Heex | Lang::Vue | Lang::Svelte => (script.grammar(), highlight_query(script)),
         _ => return Vec::new(),
     };
     let mut parser = tree_sitter::Parser::new();
@@ -316,6 +343,7 @@ fn template_spans(lang: Lang, tree: &Tree, text: &Text, range: &Range<usize>) ->
             continue;
         }
         let embed = match (lang, n.kind()) {
+            (Lang::Vue | Lang::Svelte, _) => mhtml::is_expression(lang, n),
             (Lang::Php, "comment") => r.len() >= 3 && text.starts_with_at(r.start, "/**"),
             (Lang::Elixir, "quoted_content") => n
                 .parent()
@@ -340,7 +368,10 @@ fn template_spans(lang: Lang, tree: &Tree, text: &Text, range: &Range<usize>) ->
                 highlight_with(&q, &t, text, part.clone())
             };
             if lang == Lang::Elixir {
-                embedded = overlay(embedded, template_spans(Lang::Heex, &t, text, &part));
+                embedded = overlay(
+                    embedded,
+                    template_spans(Lang::Heex, &t, text, &part, Lang::Elixir),
+                );
             }
             spans.extend(embedded);
         }

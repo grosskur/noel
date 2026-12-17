@@ -172,6 +172,9 @@ pub fn embedded_query(lang: Lang) -> &'static str {
         Lang::Ruby => q!("ruby"),
         Lang::Php => q!("php"),
         Lang::Elixir => q!("elixir"),
+        Lang::Erb => q!("erb"),
+        Lang::Vue => q!("vue"),
+        Lang::Svelte => q!("svelte"),
         Lang::Heex => q!("heex"),
     }
 }

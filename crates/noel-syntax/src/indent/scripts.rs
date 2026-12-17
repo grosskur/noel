@@ -11,7 +11,11 @@ use crate::{Lang, MhtmlTrees, up};
 /// The previous line can also be all there is of a new block.
 fn incomplete(cx: &Cx) -> Option<usize> {
     let prev = cx.prev_nonblank_line()?;
-    let start = cx.first_nonblank(prev);
+    after_opener(cx, prev, cx.first_nonblank(prev))
+}
+
+/// In ERB the first token of the line can follow a template delimiter.
+pub(super) fn after_opener(cx: &Cx, prev: usize, start: usize) -> Option<usize> {
     let end = cx.text.line_end(prev);
     let last = generic::last_token_before(cx, cx.root, end)?;
     let first = cx.smallest_at(start);

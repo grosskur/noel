@@ -141,7 +141,8 @@ impl Mode {
                 // go-dot-mod-mode, and Emacs's dockerfile-ts-mode and the
                 // just modes, which the author's Emacs doesn't have, as it
                 // has none for Protocol Buffers' text format.
-                GoMod | GoWork | Dockerfile | Just | TextProto | Html | Mhtml | Heex => "$%",
+                GoMod | GoWork | Dockerfile | Just | TextProto | Html | Mhtml | Erb | Vue
+                | Svelte | Heex => "$%",
                 Make | Cmake => "%",
                 // markdown-ts-mode's syntax table is text mode's.
                 Markdown => "$%'",
@@ -238,6 +239,9 @@ fn lang_mode_command(l: noel_syntax::Lang) -> &'static str {
         Ruby => "ruby-ts-mode",
         Php => "php-ts-mode",
         Elixir => "elixir-ts-mode",
+        Erb => "erb-ts-mode",
+        Vue => "vue-ts-mode",
+        Svelte => "svelte-ts-mode",
         Heex => "heex-ts-mode",
     }
 }
@@ -417,7 +421,7 @@ impl Buffer {
     /// [`Editor::lang_at`]: crate::editor::Editor::lang_at
     pub fn lang_at(&self, pos: usize) -> Option<noel_syntax::Lang> {
         let lang = self.mode.lang()?;
-        if lang == noel_syntax::Lang::Php {
+        if lang.is_page() && lang != noel_syntax::Lang::Mhtml {
             return Some(
                 self.mhtml_trees()
                     .and_then(|m| m.embedded_at(pos))

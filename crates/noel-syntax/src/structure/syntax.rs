@@ -72,7 +72,7 @@ impl Table {
             // yaml-mode has parentheses as punctuation.
             parens: lang != Some(Lang::Yaml),
             // sgml-mode treats `\` as punctuation, not an escape.
-            escapes: !matches!(lang, Some(Lang::Html | Lang::Mhtml | Lang::Heex)),
+            escapes: !lang.is_some_and(Lang::is_markup),
         }
     }
 
@@ -264,6 +264,15 @@ impl<'a> Structure<'a> {
                 let sub = Structure::new(self.text, Some(html), Some(Lang::Html));
                 extend_clipped(&mut out, sub.literal_segments_own(), &m.html_ranges);
             }
+            for (lang, tree, ranges) in [
+                (Lang::Ruby, &m.ruby, &m.ruby_ranges),
+                (Lang::TypeScript, &m.ts, &m.ts_ranges),
+            ] {
+                if let Some(tree) = tree {
+                    let sub = Structure::new(self.text, Some(tree), Some(lang));
+                    extend_clipped(&mut out, sub.literal_segments_own(), ranges);
+                }
+            }
             if let Some(css) = &m.css {
                 let sub = Structure::new(self.text, Some(css), Some(Lang::Css));
                 extend_clipped(&mut out, sub.literal_segments_own(), &m.css_ranges);
@@ -403,7 +412,7 @@ impl<'a> Structure<'a> {
     /// has `parse-sexp-ignore-comments` off in them, so a scan goes
     /// through one as through text.
     pub(super) fn sgml_comment(&self, n: Node) -> bool {
-        matches!(self.lang, Some(Lang::Html | Lang::Mhtml | Lang::Heex))
+        self.lang.is_some_and(Lang::is_markup)
             && self.syntax().is_some_and(|(_, kinds)| kinds.comment(n))
             && self.ends_with(n.start_byte() + 4, "<!--")
     }
@@ -1016,7 +1025,7 @@ impl<'s, 't> Units<'s, 't> {
                 // html-ts-mode gives a stray > outside a tag
                 // punctuation syntax. mhtml-ts-mode pairs it.
                 Some(Lang::Html) => !(text == ">" && top.node.is_error()),
-                Some(Lang::Mhtml | Lang::Heex) => true,
+                Some(Lang::Mhtml | Lang::Erb | Lang::Vue | Lang::Svelte | Lang::Heex) => true,
                 _ => false,
             };
         let has = |s: &str, c: char| match c {

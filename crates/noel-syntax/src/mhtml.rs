@@ -1,6 +1,5 @@
-//! Multi-language HTML (`mhtml-ts-mode`): HTML with embedded JavaScript
-//! (plus JSDoc) in `<script>` elements and embedded CSS in `<style>`
-//! elements, as Emacs's `mhtml-ts-mode` parses and highlights them.
+//! Embedded trees in HTML, PHP, ERB, Vue and Svelte. Script and style
+//! parsers share the page's byte offsets, as in Emacs's mhtml-ts-mode.
 
 use std::ops::{ControlFlow, Range};
 
@@ -33,15 +32,17 @@ impl MhtmlLang {
     }
 }
 
-/// The embedded JavaScript and CSS syntax trees for an `mhtml-ts-mode`
-/// buffer, parsed from the `<script>` and `<style>` `raw_text` nodes of
-/// the primary HTML tree: one tree for all of a language's elements, as
-/// Emacs has one parser with a range for each.
+/// One embedded syntax tree for each language in a page. Every parser
+/// uses byte offsets in the original document, even across template tags.
 #[derive(Clone, Debug, Default)]
 pub struct MhtmlTrees {
-    /// PHP's HTML regions. In MHTML the primary tree is already HTML.
+    /// PHP's and ERB's HTML regions. In MHTML the primary tree is already HTML.
     pub html: Option<Tree>,
     pub html_ranges: Vec<Range<usize>>,
+    pub ruby: Option<Tree>,
+    pub ruby_ranges: Vec<Range<usize>>,
+    pub ts: Option<Tree>,
+    pub ts_ranges: Vec<Range<usize>>,
     pub js: Option<Tree>,
     pub css: Option<Tree>,
     /// The `raw_text` of each `<script>`, in order.
@@ -53,13 +54,43 @@ pub struct MhtmlTrees {
     dirty: Option<Range<usize>>,
 }
 
+/// Component grammars leave expressions as raw text. Vue also evaluates
+/// directive values, but a plain quoted attribute is just text.
+pub(crate) fn is_expression(lang: Lang, n: tree_sitter::Node) -> bool {
+    match (lang, n.kind()) {
+        (Lang::Svelte, "svelte_raw_text") | (Lang::Vue, "dynamic_directive_inner_value") => true,
+        (Lang::Vue, "raw_text") => n.parent().is_some_and(|p| p.kind() == "interpolation"),
+        (Lang::Vue, "attribute_value") => n
+            .parent()
+            .and_then(|p| {
+                if p.kind() == "quoted_attribute_value" {
+                    p.parent()
+                } else {
+                    Some(p)
+                }
+            })
+            .is_some_and(|p| p.kind() == "directive_attribute"),
+        _ => false,
+    }
+}
+
 impl MhtmlTrees {
+    pub(crate) fn script_lang(&self) -> Lang {
+        if self.ts.is_some() {
+            Lang::TypeScript
+        } else {
+            Lang::JavaScript
+        }
+    }
+
     /// Moves the trees and the ranges along with an edit of the text, as
     /// `Tree::edit` does the HTML tree, so that their positions stay
     /// right until the next parse.
     pub(crate) fn edit(&mut self, e: &InputEdit) {
         for (tree, ranges) in [
             (&mut self.html, &mut self.html_ranges),
+            (&mut self.ruby, &mut self.ruby_ranges),
+            (&mut self.ts, &mut self.ts_ranges),
             (&mut self.js, &mut self.js_ranges),
             (&mut self.css, &mut self.css_ranges),
         ] {
@@ -81,9 +112,15 @@ impl MhtmlTrees {
         });
     }
 
-    /// The most specific embedded tree covering this byte. PHP tags
+    /// The most specific embedded tree covering this byte. PHP and ERB tags
     /// interrupt HTML, even inside a script, style or quoted attribute.
     pub fn embedded_at(&self, pos: usize) -> Option<(Lang, &Tree)> {
+        if in_ranges(&self.ruby_ranges, pos) {
+            return Some((Lang::Ruby, self.ruby.as_ref()?));
+        }
+        if in_ranges(&self.ts_ranges, pos) {
+            return Some((Lang::TypeScript, self.ts.as_ref()?));
+        }
         if let Some(r) = self.block_range_at(pos) {
             return Some(match r.0 {
                 MhtmlLang::Css => (Lang::Css, self.css.as_ref()?),
@@ -196,7 +233,7 @@ enum Failed {
 }
 
 /// Parse a page, keeping the positions of the primary tree throughout.
-/// PHP's `text` nodes are consecutive pieces of one HTML document.
+/// PHP's `text` and ERB's `content` nodes are pieces of one HTML document.
 pub(crate) fn parse_page(
     lang: Lang,
     tree: &Tree,
@@ -207,24 +244,56 @@ pub(crate) fn parse_page(
     if lang == Lang::Mhtml {
         return parse_embedded(tree, rope, old, progress);
     }
+    let old = old.map(|(_, m)| m);
+    if matches!(lang, Lang::Vue | Lang::Svelte) {
+        let found = find_elements(tree, None, Some(rope));
+        let mut page = parse_both(&found.js, &found.css, rope, old, progress).ok()?;
+        page.ts = parse_ranges(
+            Lang::TypeScript,
+            &found.ts,
+            rope,
+            old.and_then(|m| m.ts.as_ref()),
+            progress,
+        )
+        .ok()?;
+        page.ts_ranges = byte_ranges(&found.ts);
+        return Some(page);
+    }
+    let mut ruby = Vec::new();
     let mut ranges = Vec::new();
     let mut cursor = tree.walk();
     loop {
         let n = cursor.node();
-        if n.kind() == "text" && n.start_byte() < n.end_byte() {
+        if matches!(
+            (lang, n.kind()),
+            (Lang::Php, "text") | (Lang::Erb, "content")
+        ) && n.start_byte() < n.end_byte()
+        {
             ranges.push(n.range());
+        } else if lang == Lang::Erb && n.kind() == "code" && n.start_byte() < n.end_byte() {
+            ruby.push(n.range());
         } else if cursor.goto_first_child() {
             continue;
         }
         while !cursor.goto_next_sibling() {
             if !cursor.goto_parent() {
-                return parse_php_html(&ranges, rope, old.map(|(_, m)| m), progress);
+                let mut page = parse_markup(&ranges, rope, old, progress)?;
+                page.ruby = parse_ranges(
+                    Lang::Ruby,
+                    &ruby,
+                    rope,
+                    old.and_then(|m| m.ruby.as_ref()),
+                    progress,
+                )
+                .ok()?;
+                page.ruby_ranges = byte_ranges(&ruby);
+                return Some(page);
             }
         }
     }
 }
 
-fn parse_php_html(
+fn parse_markup(
     ranges: &[tree_sitter::Range],
     rope: &Rope,
     old: Option<&MhtmlTrees>,
@@ -241,7 +310,7 @@ fn parse_php_html(
         progress,
     )
     .ok()??;
-    let found = find_elements(&html, None);
+    let found = find_elements(&html, None, None);
     // A single raw_text node can span several PHP tags. Intersect its
     // range with the HTML parser's ranges before parsing CSS or JS.
     let inside = |blocks: Vec<tree_sitter::Range>| {
@@ -286,7 +355,7 @@ pub(crate) fn parse_embedded(
     if let Some((old_html, old)) = old {
         let mut zone = byte_ranges(&old_html.changed_ranges(html).collect::<Vec<_>>());
         zone.extend(old.dirty.clone());
-        let found = find_elements(html, Some(&zone));
+        let found = find_elements(html, Some(&zone), None);
         // The ranges away from the changes are as they were.
         let with_kept = |mut new: Vec<tree_sitter::Range>, tree: &Option<Tree>| {
             let was = tree.as_ref().map(Tree::included_ranges).unwrap_or_default();
@@ -306,7 +375,7 @@ pub(crate) fn parse_embedded(
             Err(Failed::Ranges) => {}
         }
     }
-    let found = find_elements(html, None);
+    let found = find_elements(html, None, None);
     parse_both(&found.js, &found.css, rope, None, progress).ok()
 }
 
@@ -330,11 +399,34 @@ fn parse_both(
     })
 }
 
+/// Inspect only the lang attribute. A string like data-name='lang="ts"'
+/// elsewhere in a start tag does not select the TypeScript parser.
+fn typescript_tag(tag: tree_sitter::Node, rope: &Rope) -> bool {
+    let mut cursor = tag.walk();
+    tag.named_children(&mut cursor).any(|a| {
+        if a.kind() != "attribute" {
+            return false;
+        }
+        let (Some(name), Some(value)) = (a.named_child(0), a.named_child(1)) else {
+            return false;
+        };
+        let value = value.named_child(0).unwrap_or(value);
+        name.byte_range().len() == 4
+            && rope.slice(name.byte_range()) == "lang"
+            && value.byte_range().len() <= 10
+            && matches!(
+                rope.slice(value.byte_range()).to_string().as_str(),
+                "ts" | "typescript"
+            )
+    })
+}
+
 /// The `<script>` and `<style>` elements of a tree, or of a part of it.
 #[derive(Default)]
 struct Found {
     /// The `raw_text` of each `<script>`, in order.
     js: Vec<tree_sitter::Range>,
+    ts: Vec<tree_sitter::Range>,
     /// The `raw_text` of each `<style>`, in order.
     css: Vec<tree_sitter::Range>,
     /// The elements themselves, with or without text.
@@ -344,7 +436,7 @@ struct Found {
 /// The `<script>` and `<style>` elements of `html`: all of them, or those
 /// that overlap or meet a range of `zone`. An element counts if its start
 /// tag has a name and it has text (`mhtml-ts-mode`'s range rules).
-fn find_elements(html: &Tree, zone: Option<&[Range<usize>]>) -> Found {
+fn find_elements(html: &Tree, zone: Option<&[Range<usize>]>, component: Option<&Rope>) -> Found {
     let mut found = Found::default();
     // Nothing before `lo` or after `hi` is looked at.
     let (lo, hi) = match zone {
@@ -365,21 +457,25 @@ fn find_elements(html: &Tree, zone: Option<&[Range<usize>]>) -> Found {
                 "script_element" | "style_element" => {
                     found.elements.push(n.byte_range());
                     let mut named = false;
+                    let mut typed = false;
                     let mut raw = None;
                     let mut cc = n.walk();
                     for child in n.children(&mut cc) {
                         if child.kind() == "start_tag" {
                             let mut sc = child.walk();
                             named |= child.children(&mut sc).any(|k| k.kind() == "tag_name");
+                            typed = component.is_some_and(|rope| typescript_tag(child, rope));
                         } else if child.kind() == "raw_text" {
                             raw = Some(child.range()).filter(|r| r.start_byte < r.end_byte);
                         }
                     }
                     if named && let Some(r) = raw {
-                        if n.kind() == "script_element" {
-                            found.js.push(r);
-                        } else {
+                        if n.kind() == "style_element" {
                             found.css.push(r);
+                        } else if typed {
+                            found.ts.push(r);
+                        } else {
+                            found.js.push(r);
                         }
                     }
                 }
@@ -472,8 +568,22 @@ pub(crate) fn page_spans(
         return base;
     };
 
-    let mut top = Vec::new();
+    overlay(base, embedded_spans(embedded, text, range))
+}
 
+pub(crate) fn embedded_spans(embedded: &MhtmlTrees, text: &Text, range: Range<usize>) -> Vec<Span> {
+    let mut top = Vec::new();
+    for (lang, tree, ranges) in [
+        (Lang::TypeScript, &embedded.ts, &embedded.ts_ranges),
+        (Lang::Ruby, &embedded.ruby, &embedded.ruby_ranges),
+    ] {
+        if let Some(tree) = tree
+            && overlaps_any(ranges, &range)
+        {
+            let spans = crate::highlight::highlight_tree(lang, tree, text, range.clone());
+            top.extend(clip_to_ranges(spans, ranges));
+        }
+    }
     if let Some(css_tree) = &embedded.css
         && overlaps_any(&embedded.css_ranges, &range)
     {
@@ -496,7 +606,7 @@ pub(crate) fn page_spans(
     }
 
     top.sort_by_key(|s| s.range.start);
-    overlay(base, top)
+    top
 }
 
 fn overlaps_any(ranges: &[Range<usize>], range: &Range<usize>) -> bool {
@@ -625,6 +735,62 @@ mod tests {
         );
     }
 
+    #[test]
+    fn editing_script_attributes_switches_grammars() {
+        for lang in [Lang::Vue, Lang::Svelte] {
+            let src = "<!-- é -->\n<script data-test='lang=ts' lang=\"js\">const n = 42;</script>\n<style>p {color:red}</style>";
+            let mut text = Text::from_str(src);
+            let mut st = SyntaxState::new(lang);
+            let at = src.find("js").unwrap();
+            for (value, expected) in [
+                ("js", Lang::JavaScript),
+                ("ts", Lang::TypeScript),
+                ("js", Lang::JavaScript),
+            ] {
+                text.replace(at..at + 2, value).unwrap();
+                st.update(&text, LONG);
+                let page = st.mhtml_trees_for(&text).unwrap();
+                assert_eq!(
+                    page.embedded_at(src.find("const").unwrap()).unwrap().0,
+                    expected
+                );
+                assert_eq!(
+                    page.embedded_at(src.find("color").unwrap()).unwrap().0,
+                    Lang::Css
+                );
+                let mut fresh = SyntaxState::new(lang);
+                fresh.update(&text, LONG);
+                let faces = |s| crate::highlight(s, &text, 0..text.len());
+                assert_eq!(faces(&st), faces(&fresh));
+            }
+        }
+    }
+
+    #[test]
+    fn erb_directives_interrupt_html_and_scripts() {
+        let src = "<main>é</main>\n<script>let n = 1;</script>";
+        let mut text = Text::from_str(src);
+        let mut st = SyntaxState::new(Lang::Erb);
+        st.update(&text, LONG);
+        let at = src.find('1').unwrap();
+        let code = "<%= @n %>";
+        text.replace(at..at + 1, code).unwrap();
+        st.update(&text, LONG);
+        let page = st.mhtml_trees_for(&text).unwrap();
+        assert_eq!(page.embedded_at(1).unwrap().0, Lang::Html);
+        assert!(page.embedded_at(at).is_none());
+        assert_eq!(page.embedded_at(at + 4).unwrap().0, Lang::Ruby);
+        assert_eq!(
+            page.embedded_at(at + code.len()).unwrap().0,
+            Lang::JavaScript
+        );
+        text.replace(at..at + code.len(), "1").unwrap();
+        st.update(&text, LONG);
+        let page = st.mhtml_trees_for(&text).unwrap();
+        assert!(page.ruby.is_none());
+        assert_eq!(page.embedded_at(at).unwrap().0, Lang::JavaScript);
+    }
+
     /// A tiny deterministic PRNG.
     struct Rng(u64);
 
@@ -692,7 +858,7 @@ mod tests {
             st.update(&text, LONG);
             assert!(st.is_current());
             let m = st.mhtml_trees().unwrap();
-            let all = find_elements(st.tree().unwrap(), None);
+            let all = find_elements(st.tree().unwrap(), None, None);
             assert_eq!(m.js_ranges, byte_ranges(&all.js), "round {round}");
             assert_eq!(m.css_ranges, byte_ranges(&all.css), "round {round}");
             assert!(m.dirty.is_none());

@@ -491,7 +491,7 @@ impl Paragraphs {
                 | Swift,
             ) => Paragraphs::CComments,
             Some(Bash) => Paragraphs::Shell,
-            Some(Html | Mhtml | Heex) => Paragraphs::Html,
+            Some(Html | Mhtml | Erb | Vue | Svelte | Heex) => Paragraphs::Html,
             _ => Paragraphs::Text,
         }
     }

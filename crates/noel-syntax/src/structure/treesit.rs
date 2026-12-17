@@ -806,6 +806,16 @@ const HTML: Things = Things {
     text: Some(|n| kind_in(n, &["comment", "text"])),
 };
 
+const TEMPLATE: Things = Things {
+    list: |n| {
+        (HTML.list)(n)
+            || kind_has(n, &["directive", "_statement"])
+            || kind_in(n, &["expression", "interpolation"])
+    },
+    defun: |n| (HTML.defun)(n) || n.kind().ends_with("_statement"),
+    ..HTML
+};
+
 /// Zig has no mode in Emacs to follow: its lists are what brackets
 /// enclose, as in rust-ts-mode and go-ts-mode.
 const ZIG: Things = Things {
@@ -1160,6 +1170,7 @@ pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
         Lang::CSharp => Some(&CSHARP),
         Lang::Css => Some(&CSS),
         Lang::Html | Lang::Mhtml => Some(&HTML),
+        Lang::Erb | Lang::Vue | Lang::Svelte => Some(&TEMPLATE),
         Lang::Kotlin => Some(&KOTLIN),
         Lang::Ruby => Some(&RUBY),
         Lang::Php => Some(&PHP),
@@ -1596,19 +1607,29 @@ impl<'a> Structure<'a> {
         }
     }
 
-    /// HEEx leaves expression values opaque. Parse just the expression
-    /// containing point, at its original offsets, for motion inside it.
-    fn heex_value(&self, pos: usize) -> Option<tree_sitter::Tree> {
-        if self.lang != Some(Lang::Heex) {
+    /// Parse the expression containing point at its original offsets.
+    fn template_value(&self, pos: usize) -> Option<(Lang, tree_sitter::Tree)> {
+        let host = self.lang?;
+        if !matches!(host, Lang::Heex | Lang::Vue | Lang::Svelte) {
             return None;
         }
         let node = node_at(self.tree?.root_node(), pos);
-        if node.kind() != "expression_value" || pos < node.start_byte() || pos >= node.end_byte() {
+        if !node.byte_range().contains(&pos) {
             return None;
         }
+        let lang = if host == Lang::Heex && node.kind() == "expression_value" {
+            Lang::Elixir
+        } else if mhtml::is_expression(host, node) {
+            self.mhtml?.script_lang()
+        } else {
+            return None;
+        };
         let mut parser = tree_sitter::Parser::new();
-        parser.set_language(&Lang::Elixir.grammar()).ok()?;
-        crate::ranked::parse_node(&mut parser, self.text, node)
+        parser.set_language(&lang.grammar()).ok()?;
+        Some((
+            lang,
+            crate::ranked::parse_node(&mut parser, self.text, node)?,
+        ))
     }
 
     /// `forward-sexp` (with `sexp`) or `forward-list` in a tree-sitter
@@ -1620,11 +1641,10 @@ impl<'a> Structure<'a> {
         sexp: bool,
     ) -> Option<Result<usize, ScanError>> {
         let (t, root) = self.list_things()?;
-        if let Some(tree) = self.heex_value(pos)
-            && pos > tree.root_node().start_byte()
+        if let Some((lang, tree)) = self.template_value(pos)
+            && (lang != Lang::Elixir || pos > tree.root_node().start_byte())
         {
-            return Structure::new(self.text, Some(&tree), Some(Lang::Elixir))
-                .ts_forward(pos, n, sexp);
+            return Structure::new(self.text, Some(&tree), Some(lang)).ts_forward(pos, n, sexp);
         }
         if let (true, Some((pred, text))) = (sexp, t.sexp) {
             return Some(self.sexp_forward(root, pos, n, pred, text));
@@ -1718,11 +1738,12 @@ impl<'a> Structure<'a> {
         let inc = n.signum();
         let mut p = pos;
         for _ in 0..n.unsigned_abs() {
-            if let Some(tree) = self.heex_value(p)
+            if let Some((lang, tree)) = self.template_value(p)
                 && p > tree.root_node().start_byte()
             {
-                let inner = Structure::new(self.text, Some(&tree), Some(Lang::Elixir));
-                if let Some(parent) = inner.thing_at(tree.root_node(), p, ELIXIR.motion().0, true) {
+                let inner = Structure::new(self.text, Some(&tree), Some(lang));
+                let (things, root) = inner.list_things()?;
+                if let Some(parent) = inner.thing_at(root, p, things.motion().0, true) {
                     p = if inc < 0 {
                         parent.start_byte()
                     } else {
@@ -1849,17 +1870,23 @@ impl<'a> Structure<'a> {
             } else {
                 self.down_list_default(p, n.signum())
             };
-            if let Some(tree) = self.heex_value(p) {
-                let inner = Structure::new(self.text, Some(&tree), Some(Lang::Elixir));
+            if let Some((lang, tree)) = self.template_value(p) {
+                let inner = Structure::new(self.text, Some(&tree), Some(lang));
                 let root = tree.root_node();
-                if p == root.start_byte()
+                if lang != Lang::Elixir {
+                    if let Some(Ok(next)) = inner.ts_down_list(p, n.signum())
+                        && (root.start_byte()..=root.end_byte()).contains(&next)
+                    {
+                        p = next;
+                        continue;
+                    }
+                } else if p == root.start_byte()
                     && forward
                     && let Some(first) = root.named_child(0).and_then(|v| v.child(0))
                 {
                     p = first.end_byte();
                     continue;
-                }
-                if let Some(parent) = inner.thing_at(root, p, ELIXIR.motion().0, true) {
+                } else if let Some(parent) = inner.thing_at(root, p, ELIXIR.motion().0, true) {
                     if let Some(e) = inner.no_more(what, parent, forward) {
                         return Some(Err(e));
                     }
@@ -2111,12 +2138,9 @@ impl<'a> Structure<'a> {
             return narrowed.matching_open(pos);
         };
         // A script or style element cut off at point extends up to it.
-        let embedded = self
-            .lang
-            .filter(|l| matches!(l, Lang::Mhtml | Lang::Php))
-            .and_then(|l| {
-                mhtml::parse_page(l, &tree, self.text.rope(), None, &mut mhtml::to_the_end)
-            });
+        let embedded = self.lang.filter(|l| l.is_page()).and_then(|l| {
+            mhtml::parse_page(l, &tree, self.text.rope(), None, &mut mhtml::to_the_end)
+        });
         Structure {
             tree: Some(&tree),
             mhtml: embedded.as_ref(),

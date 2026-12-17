@@ -456,10 +456,11 @@ fn comment_indent(ed: &mut Editor) -> CmdResult {
     // `sgml-comment-indent`, the HTML modes' `comment-indent-function`,
     // answers 0: a single space after code, and the left margin for a
     // comment alone on its line, however its line would be indented.
-    let sgml = matches!(
-        ed.cur().mode.lang(),
-        Some(noel_syntax::Lang::Html | noel_syntax::Lang::Mhtml | noel_syntax::Lang::Heex)
-    );
+    let sgml = ed
+        .cur()
+        .mode
+        .lang()
+        .is_some_and(noel_syntax::Lang::is_markup);
     let comment_column = ed.get::<s::CommentColumn>().max(0) as usize;
     let wanted = if sgml { 0 } else { comment_column };
     let (begpos, cpos) = match found {
@@ -1285,7 +1286,7 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     // Whether the comment has an end: `<!-- -->`, and `/* */` where the
     // language's own comments are `//`.
     let ended = |starter: &str| match eff {
-        Some(Lang::Html | Lang::Heex | Lang::Css) => true,
+        Some(l) if l.is_markup() || l == Lang::Css => true,
         _ => starter.starts_with("/*"),
     };
     match comment {
@@ -1309,7 +1310,7 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         Some((starter, alone_indent)) => {
             // HTML `<!-- ... -->` comments close on the previous line before
             // starting a new comment on this line (`sgml-comment-indent-new-line`).
-            if matches!(eff, Some(noel_syntax::Lang::Html | noel_syntax::Lang::Heex))
+            if eff.is_some_and(Lang::is_markup)
                 && let Some(ref s) = syn
                 && !s.end.is_empty()
             {
@@ -1332,9 +1333,7 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             // SGML's own `--`.
             let r = match alone_indent {
                 Some(indent) => indent_line_to(ed, indent),
-                None if matches!(mode_lang, Some(Lang::Html | Lang::Mhtml | Lang::Heex)) => {
-                    indent_line_to(ed, 0)
-                }
+                None if mode_lang.is_some_and(Lang::is_markup) => indent_line_to(ed, 0),
                 None => indent_according_to_mode(ed),
             };
             let c = ed.cur().text.marker_pos(cmark);

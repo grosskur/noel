@@ -265,7 +265,7 @@ fn punct_or_space(ed: &Editor, c: char) -> bool {
         && lang
             .and_then(|l| l.info().comment_start)
             .is_some_and(|s| s.starts_with('#'));
-    let sgml = matches!(lang, Some(Lang::Html | Lang::Mhtml | Lang::Heex));
+    let sgml = lang.is_some_and(Lang::is_markup);
     let delimiter = match c {
         '<' | '>' => sgml,
         // Text mode treats both double quotes and backquotes as
@@ -292,6 +292,9 @@ fn blank_or_punct(ed: &Editor, c: char) -> bool {
                 | Lang::Css
                 | Lang::Html
                 | Lang::Mhtml
+                | Lang::Erb
+                | Lang::Vue
+                | Lang::Svelte
                 | Lang::Heex
         )
     });

@@ -322,10 +322,7 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize) -> CmdResult {
     let t = &ed.cur().text;
     let lines: Vec<String> = p.texts.iter().map(|r| t.slice_string(r.clone())).collect();
     let line_refs: Vec<&str> = lines.iter().map(String::as_str).collect();
-    let html_tags = matches!(
-        ed.cur().mode.lang(),
-        Some(Lang::Html | Lang::Mhtml | Lang::Heex)
-    );
+    let html_tags = ed.cur().mode.lang().is_some_and(Lang::is_markup);
     let ws = words(&line_refs, html_tags);
     let (mut new, new_spans) = fill_words_spans(
         &ws,
@@ -630,7 +627,7 @@ fn fill_text_range(ed: &mut Editor, start: usize, end: usize, starters: &[&str])
     }
     let prefix: fn(&str) -> &str = match ed.cur().mode.lang() {
         Some(Lang::Markdown) => markdown_prefix,
-        Some(Lang::Html | Lang::Mhtml | Lang::Heex) => leading_blanks,
+        Some(l) if l.is_markup() => leading_blanks,
         _ => adaptive_prefix,
     };
     let mut first = prefix(&lines[0].1).to_string();

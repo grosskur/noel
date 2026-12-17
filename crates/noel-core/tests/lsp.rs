@@ -1913,3 +1913,40 @@ fn smoke_elixir_ls() {
         .file("lib/demo.ex", "defmodule Demo do\n  def greet(name), do: String.upcase(name)\nend\n");
     smoke_symbols(h, &["language_server.sh"], "lib/demo.ex");
 }
+
+// Component servers have different symbol providers. Verify the default
+// program selection and a real open/close cycle for each (no override).
+#[test]
+#[ignore]
+fn smoke_templates() {
+    for (server, file, src) in [
+        (
+            "herb-language-server",
+            "index.html.erb",
+            "<p><%= @name %></p>\n",
+        ),
+        (
+            "vue-language-server",
+            "App.vue",
+            "<template><p>{{ name }}</p></template>\n",
+        ),
+        (
+            "svelteserver",
+            "App.svelte",
+            "<script>let name='world';</script><p>{name}</p>\n",
+        ),
+    ] {
+        if !std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())
+            .any(|dir| dir.join(server).is_file())
+        {
+            eprintln!("{server} unavailable, skipping");
+            continue;
+        }
+        let mut h = Harness::new().file(file, src);
+        std::fs::create_dir(h.dir.path().join(".git")).unwrap();
+        h.type_keys(&format!("C-x C-f {file} RET"));
+        connect(&mut h);
+        assert!(h.ed.cur().lsp.is_some(), "{server}: {:?}", h.message());
+        h.type_keys("M-x eglot-shutdown-all RET");
+    }
+}

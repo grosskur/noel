@@ -600,3 +600,57 @@ fn mode_corpus() {
         );
     }
 }
+
+// These grammars have no built-in Emacs modes. Check the same regions
+// both in files and through Markdown's parser with a nonzero byte offset.
+#[test]
+fn template_languages_and_fences() {
+    for (lang, src, checks) in [
+        (
+            Lang::Erb,
+            "<div title=\"é <%= @title %>!\"><%# private %></div>\n<script>let x = <%= @number %>;</script>\n",
+            [
+                ("div", "font-lock-function-name-face"),
+                ("@title", "font-lock-variable-use-face"),
+                ("!", "font-lock-string-face"),
+                ("private", "font-lock-comment-face"),
+                ("@number", "font-lock-variable-use-face"),
+            ],
+        ),
+        (
+            Lang::Vue,
+            "<template><p v-if=\"count > 123\">{{ item.name }}</p></template>\n<script setup lang=\"ts\">const value: number = 5</script>\n<style>p { color: red; }</style>\n",
+            [
+                ("v-if", "font-lock-keyword-face"),
+                ("123", "font-lock-number-face"),
+                ("item", "font-lock-variable-use-face"),
+                ("number", "font-lock-type-face"),
+                ("color", "css-property"),
+            ],
+        ),
+        (
+            Lang::Svelte,
+            "<script lang='ts'>let count: number = 4;</script>\n{#if count > 123}<p>{item.name}</p>{:else}<p>empty</p>{/if}\n",
+            [
+                ("let", "font-lock-keyword-face"),
+                ("number", "font-lock-type-face"),
+                ("#if", "font-lock-keyword-face"),
+                ("123", "font-lock-number-face"),
+                ("item", "font-lock-variable-use-face"),
+            ],
+        ),
+    ] {
+        let fenced = format!("Préface\n\n```{}\n{src}```\n", lang.info().name);
+        for (mode, code) in [(lang, src), (Lang::Markdown, fenced.as_str())] {
+            let faces = noel_faces(mode, code);
+            for (word, want) in checks {
+                let byte = code.find(word).unwrap();
+                assert_eq!(
+                    faces[code[..byte].chars().count()],
+                    Some(want),
+                    "{mode:?} {word} in {code}"
+                );
+            }
+        }
+    }
+}
