@@ -1,0 +1,11 @@
+# Line up a split test operand with the unary operator
+--- file a.sh
+# shell comment
+foo() {
+  if [ -n "$1<point>" ]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+C-y M-y M-y C-t C-M-b RET

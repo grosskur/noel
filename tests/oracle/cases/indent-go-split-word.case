@@ -1,0 +1,14 @@
+# A line break splitting a Go keyword leaves an invalid statement
+--- file a.go
+package main
+
+// go comment
+func add(a, b int) int {
+	if a > 0 {
+		return a + b
+	}
+	retu<point>rn b
+}
+--- mode go-ts-mode
+--- keys
+RET

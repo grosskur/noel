@@ -1,0 +1,19 @@
+# A stray dot after a completed block does not continue the statement
+--- file a.cs
+// cs comment
+class A
+{
+    int x = 1;
+
+    int Add(int a, int b)
+    {
+        if (a > 0<point>)
+        {
+            return a + b;
+        }
+        return b;
+    }
+}
+--- mode csharp-ts-mode
+--- keys
+C-M-n . M-q C-o

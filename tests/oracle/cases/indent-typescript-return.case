@@ -1,0 +1,10 @@
+# An unmatched parameter list does not indent a top-level return
+--- file a.ts
+// ts comment
+function greet(name: string<point>): string {
+  const msg = "hello " + name;
+  return msg;
+}
+--- mode typescript-ts-mode
+--- keys
+C-k C-d C-x C-t TAB

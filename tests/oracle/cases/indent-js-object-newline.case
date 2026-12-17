@@ -1,0 +1,14 @@
+# Align a separated object initializer with the variable name
+--- file a.js
+// js comment
+f<point>unction add(a, b) {
+    if (a > 0) {
+        return a + b;
+    }
+    return b;
+}
+
+const o = { k: [1, 2], f: () => 3 };
+--- mode js-ts-mode
+--- keys
+C-M-f C-d C-M-e C-M-p RET

@@ -31,7 +31,12 @@ fn column(cx: &Cx, leaf: tree_sitter::Node) -> Option<usize> {
         if cx.starts_with("]") {
             return Some(cx.column(test.start_byte()));
         }
-        if let Some(expr) = generic::inside(cx, &["unary_expression"]) {
+        if let Some(expr) = generic::inside(cx, &["unary_expression"]).or_else(|| {
+            children(test)
+                .find(|n| n.is_error() && n.start_byte() == cx.bol)
+                .and_then(|n| n.prev_named_sibling())
+                .filter(|n| n.kind() == "unary_expression")
+        }) {
             return Some(cx.column(expr.start_byte()));
         }
     }

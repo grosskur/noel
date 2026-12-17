@@ -1,0 +1,19 @@
+{
+  "buffer": "a.php",
+  "text": "<?php\n// greeting\nfunction greet($name) {\n    return \"Hi $p\";\n}\n?>\n<name><?= Greet\n    ('Sam') ?></p>\n",
+  "point": 88,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Char: ( (40, #o50, #x28) point=88 of 102 (85%) column=4",
+  "buffers": [
+    "a.php",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.php": "<?php\n// greeting\nfunction greet($name) {\n    return \"Hi $name\";\n}\n?>\n<p><?= greet('Sam') ?></p>\n"
+  },
+  "minibuffer": null
+}

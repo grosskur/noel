@@ -218,6 +218,22 @@ pub(crate) fn indent(cx: &Cx) -> Indentation {
         return i;
     }
     let site = Site::new(cx, TABLE.transparent);
+    // A broken parameter has no anchor for a TAB in its leading blanks.
+    if site.node.is_some_and(|n| n.is_error()) && site.parent.kind() == "required_parameter" {
+        return Indentation::Keep;
+    }
+    // js-ts-mode aligns a line break before an object initializer
+    // with the declared name. Formatters put the brace after the '='.
+    if cx.lang == Lang::JavaScript
+        && site.parent.kind() == "variable_declarator"
+        && site.node.is_some_and(|n| n.kind() == "object")
+    {
+        return Indentation::Column(cx.column(site.parent.start_byte()));
+    }
+    if site.parent.kind() == "program" && site.node.is_some_and(|n| n.kind() == "return_statement")
+    {
+        return Indentation::Column(0);
+    }
     // A malformed statement at top level keeps its indentation, with
     // point advanced over the leading whitespace on RET.
     if site.parent.kind() == "program" && site.node.is_some_and(|n| n.is_error()) {

@@ -459,12 +459,15 @@ pub(crate) fn recover(cx: &Cx, align_in_parens: bool) -> Option<usize> {
         if t.kind() == "/" && cx.standalone(t) && cx.starts_with("/") {
             return by_brackets(cx, align_in_parens);
         }
-        // A dot after a semicolon or before the next block cannot
+        // A dot after a semicolon or a block, or before the next block, cannot
         // continue a method chain.
         if t.kind() == "."
             && (cx.starts_with("{")
-                || last_token_before(cx, cx.root, t.start_byte())
-                    .is_some_and(|prev| prev.kind() == ";"))
+                || last_token_before(cx, cx.root, t.start_byte()).is_some_and(|prev| {
+                    prev.kind() == ";"
+                        || (prev.kind() == "}"
+                            && prev.parent().is_some_and(|p| p.kind() == "block"))
+                }))
         {
             return by_brackets(cx, align_in_parens);
         }

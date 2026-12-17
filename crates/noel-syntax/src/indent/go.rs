@@ -49,7 +49,24 @@ const MODE: &[&str] = &[
     "var_spec_list",
 ];
 
-pub(crate) static TABLE: Table = Table {
+pub(crate) fn indent(cx: &Cx) -> super::Indentation {
+    // Splitting a keyword can leave two bare identifiers as adjacent
+    // statements. Leave the fragment's whitespace alone.
+    let leaf = cx.smallest_at(cx.bol);
+    if leaf.kind() == "identifier"
+        && let Some(stmt) = leaf.parent()
+        && stmt.kind() == "expression_statement"
+        && stmt.prev_named_sibling().is_some_and(|n| {
+            n.kind() == "expression_statement"
+                && n.named_child(0).is_some_and(|c| c.kind() == "identifier")
+        })
+    {
+        return super::Indentation::Keep;
+    }
+    super::rules::indent_or_keep(cx, &TABLE)
+}
+
+static TABLE: Table = Table {
     transparent: &["statement_list"],
     keep: &[
         "raw_string_literal",

@@ -1,0 +1,12 @@
+# Continue a PHP function call on a new line before the arguments
+--- file a.php
+<?php
+// greeting
+function greet($name) {
+    return "Hi $name";
+<point>}
+?>
+<p><?= greet('Sam') ?></p>
+--- mode php-ts-mode
+--- keys
+M-t M-c RET C-x =

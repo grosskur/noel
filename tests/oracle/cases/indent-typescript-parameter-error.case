@@ -1,0 +1,10 @@
+# TAB in an invalid parameter keeps point before the indentation
+--- file a.ts
+// ts comment
+function greet(name: string<point>): string {
+  const msg = "hello " + name;
+  return msg;
+}
+--- mode typescript-ts-mode
+--- keys
+C-k C-x C-t TAB

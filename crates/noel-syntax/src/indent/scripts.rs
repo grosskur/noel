@@ -289,6 +289,7 @@ pub fn php(tree: &Tree, cx: &Cx, page: Option<&MhtmlTrees>) -> Indentation {
                 | "default_statement"
                 | "colon_block"
                 | "member_call_expression"
+                | "function_call_expression"
                 | "binary_expression"
                 | "assignment_expression"
         ) {
