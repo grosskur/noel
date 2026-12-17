@@ -199,6 +199,10 @@ Batch Emacs is not quite interactive Emacs, and the harness makes up the
 difference. Each workaround below was checked by running the cases in a
 real `emacs -nw` in a pseudo-terminal and comparing.
 
+- During query-replace, a queued prefix can make `read-key` consume
+  the rest of the binding too. The harness keeps those later events
+  queued. In terminal Emacs, typing `n C-x f 4 0 RET` at a match sets
+  the fill column to 40 and leaves the buffer open.
 - The minibuffer: batch `read-from-minibuffer` reads a line from stdin. The
   harness makes the C code use the real minibuffer, for `yes-or-no-p`'s
   first question too. A wrong answer asks again from C, past the harness,

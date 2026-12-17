@@ -1,13 +1,14 @@
 {
-  "buffer": "*scratch*",
-  "text": "\n",
-  "point": 2,
-  "mark": null,
+  "buffer": "t.txt",
+  "text": "foo(bar, baz[1], {a: b})\n  (nested (parens (go here)) and more)\nx = \"a string (with parens)\" + 'c'\n\n\n\nword-with-dashes and under_scores\nCamelCase and ALLCAPS\nend.\n",
+  "point": 61,
+  "mark": 14,
   "mark_active": false,
-  "modified": true,
+  "modified": false,
   "kill_ring": [],
-  "message": null,
+  "message": "Fill column set to 40 (was 70)",
   "buffers": [
+    "t.txt",
     "*scratch*",
     "*Messages*"
   ],

@@ -444,6 +444,19 @@ its (design §2.3). Nothing here is a preference."
     (prog1 (apply orig args)
       (setq unread-command-events keys))))
 
+(defun harness--read-key-advice (orig &rest args)
+  ;; With a queue, read-key can consume a whole prefix binding for
+  ;; a single query-replace answer.  Keep the rest of the binding
+  ;; queued as if it had arrived after that single event.
+  (let* ((keys unread-command-events)
+         (key (apply orig args)))
+    (when (and (memq this-command '(query-replace query-replace-regexp))
+               (consp (car keys)) (eq (caar keys) t)
+               (equal (cdar keys) key)
+               (not (eq (cdr keys) unread-command-events)))
+      (setq unread-command-events (cdr keys)))
+    key))
+
 (defun harness--sit-for-advice (orig seconds &optional nodisp)
   (if (and harness--started (null unread-command-events)
            (not executing-kbd-macro))
@@ -815,6 +828,7 @@ loop (an unfinished key sequence or an unanswered prompt), in: %s"
   (advice-add 'end-kbd-macro :before #'harness--end-kbd-macro-advice)
   (advice-add 'ding :override #'harness--ding-advice)
   (advice-add 'discard-input :around #'harness--discard-input-advice)
+  (advice-add 'read-key :around #'harness--read-key-advice)
   (advice-add 'sit-for :around #'harness--sit-for-advice)
   (advice-add 'read-from-minibuffer :around #'harness--minibuffer-advice)
   (advice-add 'read-string :around #'harness--minibuffer-advice)
