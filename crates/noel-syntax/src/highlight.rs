@@ -282,10 +282,11 @@ pub(crate) fn highlight_tree(
             crate::ranked::collect_jsdoc(tree, text, &range, &mut apps);
         }
         let spans = crate::ranked::spans(apps, &range, false);
+        let spans = crate::sql_strings::highlight(lang, tree, text, spans);
         if matches!(lang, Lang::Elixir | Lang::Heex | Lang::Php) {
             return overlay(spans, template_spans(lang, tree, text, &range));
         }
-        return crate::sql_strings::highlight(lang, tree, text, spans);
+        return spans;
     }
     highlight_with(&q, tree, text, range)
 }

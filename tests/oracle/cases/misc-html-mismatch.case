@@ -1,0 +1,11 @@
+# Signal a mismatched close next to an HTML tag
+--- file a.html
+<!DOCTYPE html>
+<!-- note -->
+<div class<point>="a" id="b">
+  <p>Hello world.</p>
+  <img src="x.png" />
+</div>
+--- mode html-ts-mode
+--- keys
+C-M-h M-b C-M-f )

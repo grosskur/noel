@@ -1,0 +1,11 @@
+# Shell statements align with the first command after an opening brace
+--- file a.sh
+# shell comment
+foo() {
+<point>  if [ -n "$1" ]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+M-- C-f b M-q

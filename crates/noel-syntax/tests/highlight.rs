@@ -177,7 +177,11 @@ struct Dump {
 
 impl Dump {
     fn load(name: &str, chars: usize) -> Dump {
-        let path = dir().join("emacs").join(format!("{name}.json"));
+        Self::load_in(&dir(), name, chars)
+    }
+
+    fn load_in(root: &std::path::Path, name: &str, chars: usize) -> Dump {
+        let path = root.join("emacs").join(format!("{name}.json"));
         let json: serde_json::Value =
             serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         let mut faces = vec![None; chars];
@@ -265,10 +269,14 @@ struct Agreement {
 }
 
 fn agreement(name: &str, lang: Lang) -> Agreement {
-    let src = sample(name);
+    agreement_in(&dir(), name, lang)
+}
+
+fn agreement_in(root: &std::path::Path, name: &str, lang: Lang) -> Agreement {
+    let src = std::fs::read_to_string(root.join("samples").join(name)).unwrap();
     let chars: Vec<char> = src.chars().collect();
     let ours = noel_looks(lang, &src);
-    let dump = Dump::load(name, chars.len());
+    let dump = Dump::load_in(root, name, chars.len());
     let mut a = Agreement {
         chars: 0,
         same: 0,
@@ -545,5 +553,50 @@ fn a_very_deep_tree_is_highlighted_in_time() {
         );
         // The code before the brackets has its faces all the same.
         assert!(top.iter().any(|s| s.range.end <= head.len()), "{lang:?}");
+    }
+}
+
+/// For an external corpus with the same samples/ and emacs/ layout as
+/// tests/highlight. Record the faces with tests/highlight/emacs-faces.el.
+/// Indentation is compared with the project's own, using spaces.
+#[path = "indent/common.rs"]
+mod indent;
+
+#[test]
+#[ignore = "set NOEL_MODE_CORPUS to a directory of files and face recordings"]
+fn mode_corpus() {
+    let root = PathBuf::from(std::env::var_os("NOEL_MODE_CORPUS").expect("NOEL_MODE_CORPUS"));
+    let mut counts = BTreeMap::new();
+    let mut differences = BTreeMap::new();
+    for entry in std::fs::read_dir(root.join("samples")).unwrap() {
+        let path = entry.unwrap().path();
+        let src = std::fs::read_to_string(&path).unwrap();
+        let noel_syntax::Detected::Lang(lang) = noel_syntax::detect(&path, &src) else {
+            continue;
+        };
+        let name = path.file_name().unwrap().to_str().unwrap();
+        let faces = agreement_in(&root, name, lang);
+        for (faces, (n, _)) in faces.diffs {
+            *differences.entry((lang, faces)).or_insert(0) += n;
+        }
+        let lines =
+            indent::reindent_with(lang, &src, &noel_syntax::IndentOptions::new(lang, 8), false);
+        let entry = counts.entry(lang.info().name).or_insert([0usize; 5]);
+        entry[0] += 1;
+        entry[1] += faces.same;
+        entry[2] += faces.chars;
+        entry[3] += lines.unchanged;
+        entry[4] += lines.lines;
+    }
+    assert!(!counts.is_empty());
+    let mut ranked: Vec<_> = differences.into_iter().collect();
+    ranked.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
+    for ((lang, (emacs, noel)), n) in ranked.iter().take(16) {
+        println!("{lang:?} {n} {emacs} -> {noel}");
+    }
+    for (name, [files, same, chars, unchanged, lines]) in counts {
+        println!(
+            "{name} {files} files, {same}/{chars} characters with the same face, {unchanged}/{lines} lines unchanged"
+        );
     }
 }

@@ -540,6 +540,8 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
     let mut line = ed.cur().text.line_of(r.start);
     let first = line;
     let mut result = Ok(());
+    // sh-mode skips an empty region even when point is past BOL.
+    let empty_shell = r.is_empty() && ed.cur().mode.lang() == Some(noel_syntax::Lang::Bash);
     let treesit_region = treesit_indent_region(ed.cur().mode);
     // The lines treesit's indent-region has reindented in its batch,
     // each with the column it had.
@@ -578,7 +580,7 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
     };
     loop {
         let t = &ed.cur().text;
-        if line >= t.line_count() {
+        if empty_shell || line >= t.line_count() {
             break;
         }
         let bol = t.line_start(line);

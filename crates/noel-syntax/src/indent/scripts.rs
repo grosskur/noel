@@ -125,6 +125,10 @@ pub fn indent(cx: &Cx) -> Indentation {
                 Indentation::Keep
             };
         }
+        if n.is_error() && cx.lang == Lang::Ruby && aligns {
+            // An orphaned end lines up with the preceding statement.
+            return Indentation::Column(cx.prev_nonblank_line().map_or(0, |l| cx.line_indent(l)));
+        }
         if cx.lang == Lang::Heex && n.is_error() && !cx.blank {
             // A missing end tag can turn the whole template into one
             // error node. Don't shift all the siblings on each pass.
@@ -251,7 +255,8 @@ pub fn php(tree: &Tree, cx: &Cx, page: Option<&MhtmlTrees>) -> Indentation {
     };
     if let Some(page) = page
         && let Some(html) = &page.html
-        && page.embedded_at(cx.bol).is_some()
+        && (page.embedded_at(cx.bol).is_some()
+            || (cx.starts_with("<?") && cx.bol > 0 && page.embedded_at(cx.bol - 1).is_some()))
     {
         let mut opts = cx.opts;
         opts.offset = Lang::Html.info().indent_offset;

@@ -1,0 +1,12 @@
+# A blank line after a transposed CSS selector
+--- file a.css
+/* css comment */
+@media (min-width: 600px) {
+    .card {
+    <point>    color: red;
+        margin: 10px auto;
+    }
+}
+--- mode css-ts-mode
+--- keys
+C-M-u C-M-t M-j C-b

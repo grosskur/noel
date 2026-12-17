@@ -1,0 +1,11 @@
+# A word inserted before a shell function opening brace
+--- file a.sh
+# shell comment
+<point>foo() {
+  if [ -n "$1" ]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+C-M-d C-M-u C-M-f C-M-o C-f é TAB

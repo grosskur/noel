@@ -1895,7 +1895,7 @@ faces of Emacs's tree-sitter modes too: `font-lock-property-use-face`,
 `font-lock-bracket-face`, `font-lock-delimiter-face` and the rest.
 
 **SQL in strings** uses the SQL grammar and highlight query on the
-literal's contents in Go, Rust, JavaScript, TypeScript, TSX and Python.
+literal's contents in Go, Rust, JavaScript, TypeScript, TSX, Python, Ruby, PHP and Elixir.
 A `sql` tag, a preceding `/* sql */` or `/* language=SQL */` comment,
 or a leading `-- sql` in the string selects it explicitly. noel also
 recognizes common statements such as `SELECT … FROM`, `INSERT INTO` and

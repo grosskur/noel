@@ -554,6 +554,26 @@ fn bash() {
 }
 
 #[test]
+fn ruby() {
+    check("ruby.rb", Some(Lang::Ruby));
+}
+
+#[test]
+fn php() {
+    check("php.php", Some(Lang::Php));
+}
+
+#[test]
+fn elixir() {
+    check("elixir.ex", Some(Lang::Elixir));
+}
+
+#[test]
+fn heex() {
+    check("heex.heex", Some(Lang::Heex));
+}
+
+#[test]
 fn text() {
     check("text.txt", None);
 }

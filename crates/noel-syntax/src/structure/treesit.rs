@@ -1048,14 +1048,7 @@ const PHP: Things = Things {
     sentence: Some(|n| {
         n.kind().ends_with("_statement")
             || n.kind().ends_with("_declaration")
-            || kind_in(
-                n,
-                &[
-                    "declaration_list",
-                    "enum_declaration_list",
-                    "function_definition",
-                ],
-            )
+            || kind_in(n, &["declaration_list", "enum_declaration_list"])
     }),
     text: Some(|n| kind_in(n, &["comment", "text", "text_interpolation"])),
     sexp_default: never,
@@ -1603,6 +1596,21 @@ impl<'a> Structure<'a> {
         }
     }
 
+    /// HEEx leaves expression values opaque. Parse just the expression
+    /// containing point, at its original offsets, for motion inside it.
+    fn heex_value(&self, pos: usize) -> Option<tree_sitter::Tree> {
+        if self.lang != Some(Lang::Heex) {
+            return None;
+        }
+        let node = node_at(self.tree?.root_node(), pos);
+        if node.kind() != "expression_value" || pos < node.start_byte() || pos >= node.end_byte() {
+            return None;
+        }
+        let mut parser = tree_sitter::Parser::new();
+        parser.set_language(&Lang::Elixir.grammar()).ok()?;
+        crate::ranked::parse_node(&mut parser, self.text, node)
+    }
+
     /// `forward-sexp` (with `sexp`) or `forward-list` in a tree-sitter
     /// mode.
     pub(super) fn ts_forward(
@@ -1612,6 +1620,12 @@ impl<'a> Structure<'a> {
         sexp: bool,
     ) -> Option<Result<usize, ScanError>> {
         let (t, root) = self.list_things()?;
+        if let Some(tree) = self.heex_value(pos)
+            && pos > tree.root_node().start_byte()
+        {
+            return Structure::new(self.text, Some(&tree), Some(Lang::Elixir))
+                .ts_forward(pos, n, sexp);
+        }
         if let (true, Some((pred, text))) = (sexp, t.sexp) {
             return Some(self.sexp_forward(root, pos, n, pred, text));
         }
@@ -1704,6 +1718,19 @@ impl<'a> Structure<'a> {
         let inc = n.signum();
         let mut p = pos;
         for _ in 0..n.unsigned_abs() {
+            if let Some(tree) = self.heex_value(p)
+                && p > tree.root_node().start_byte()
+            {
+                let inner = Structure::new(self.text, Some(&tree), Some(Lang::Elixir));
+                if let Some(parent) = inner.thing_at(tree.root_node(), p, ELIXIR.motion().0, true) {
+                    p = if inc < 0 {
+                        parent.start_byte()
+                    } else {
+                        parent.end_byte()
+                    };
+                    continue;
+                }
+            }
             // Elixir uses sexps for forward-list, but moves up and down
             // through bracket pairs and blocks.
             let default = if t.sexp.is_some() && self.lang != Some(Lang::Elixir) {
@@ -1802,15 +1829,43 @@ impl<'a> Structure<'a> {
     /// unless that passes the first bracket of the next list.
     pub(super) fn ts_down_list(&self, pos: usize, n: i64) -> Option<Result<usize, ScanError>> {
         let (t, _) = self.list_things()?;
-        let what = "No more list to move across";
+        let what = if self.lang == Some(Lang::Heex) {
+            t.motion().1
+        } else {
+            "No more list to move across"
+        };
         let forward = n > 0;
         let mut p = pos;
         for _ in 0..n.unsigned_abs() {
-            let default = if t.sexp.is_some() && self.lang != Some(Lang::Elixir) {
+            // A backward step inside a keyword can still reach the
+            // preceding list. Past it, the enclosing do block is a wall.
+            let elixir_block = self.lang == Some(Lang::Elixir)
+                && self.tree.is_some_and(|tree| {
+                    let at = node_at(tree.root_node(), p);
+                    !(matches!(at.kind(), "do" | "end") && at.start_byte() < p && p < at.end_byte())
+                });
+            let default = if t.sexp.is_some() && (self.lang != Some(Lang::Elixir) || elixir_block) {
                 None
             } else {
                 self.down_list_default(p, n.signum())
             };
+            if let Some(tree) = self.heex_value(p) {
+                let inner = Structure::new(self.text, Some(&tree), Some(Lang::Elixir));
+                let root = tree.root_node();
+                if p == root.start_byte()
+                    && forward
+                    && let Some(first) = root.named_child(0).and_then(|v| v.child(0))
+                {
+                    p = first.end_byte();
+                    continue;
+                }
+                if let Some(parent) = inner.thing_at(root, p, ELIXIR.motion().0, true) {
+                    if let Some(e) = inner.no_more(what, parent, forward) {
+                        return Some(Err(e));
+                    }
+                    continue;
+                }
+            }
             let parsers = self.parsers_at(p, if forward { 0 } else { -1 });
             // The list next to point as treesit's own search finds it,
             // which from inside a list's keyword (`wh|ile`) is one
@@ -1822,7 +1877,18 @@ impl<'a> Structure<'a> {
                     if forward {
                         self.thing_next(proot, p, pt.motion().0)
                     } else {
-                        self.thing_prev(proot, p, pt.motion().0)
+                        let at = if p > 0 && self.text.starts_with_at(p - 1, "</") {
+                            p - 1
+                        } else {
+                            p
+                        };
+                        self.thing_prev(proot, at, pt.motion().0)
+                    }
+                } else if elixir_block {
+                    if forward {
+                        self.thing_next(proot, p, pt.list)
+                    } else {
+                        self.thing_prev(proot, p, pt.list)
                     }
                 } else {
                     sibling_thing(proot, p, pt.list, !forward)
@@ -2023,6 +2089,23 @@ impl<'a> Structure<'a> {
     /// much of it is parsed or scanned for each bracket typed.
     pub fn blink_open(&self, pos: usize) -> Option<ParenMatch> {
         let lo = self.blink_limit(pos);
+        // A declaration is a string in the complete HTML tree. While
+        // typing before its closing >, the prefix has a bare < instead.
+        if self.lang == Some(Lang::Html)
+            && matches!(self.text.char_before(pos), Some(')' | ']' | '}'))
+            && let Some(tree) = self.tree
+            && let Some(decl) =
+                crate::up::chain(tree.root_node(), node_at(tree.root_node(), pos - 1))
+                    .find(|n| n.kind() == "doctype")
+            && decl.start_byte() >= lo
+        {
+            let start = decl.start_byte();
+            return Some(ParenMatch {
+                here: pos - 1..pos,
+                there: Some(start..start + 1),
+                mismatch: true,
+            });
+        }
         let narrowed = Structure { floor: lo, ..*self };
         let Some(tree) = self.ts_prefix(lo, pos) else {
             return narrowed.matching_open(pos);

@@ -1,0 +1,13 @@
+# A prefix key exits query-replace and is read as a command
+--- file t.txt
+foo(bar, baz[<point>1], {a: b})
+  (nested (parens (go here)) and more)
+x = "a string (with parens)" + 'c'
+
+
+
+word-with-dashes and under_scores
+CamelCase and ALLCAPS
+end.
+--- keys
+M-% o RET O RET n C-x f 4 0 RET

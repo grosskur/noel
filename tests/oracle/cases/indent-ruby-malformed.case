@@ -1,0 +1,11 @@
+# Preserve the margin on an orphaned end after transposing the class name
+--- file a.rb
+# greet<point>ing
+class Hello
+  def greet(name)
+    puts "Hello #{name}"
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+C-M-d C-M-f C-M-t C-M-f TAB

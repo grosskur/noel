@@ -1016,7 +1016,7 @@ impl<'s, 't> Units<'s, 't> {
                 // html-ts-mode gives a stray > outside a tag
                 // punctuation syntax. mhtml-ts-mode pairs it.
                 Some(Lang::Html) => !(text == ">" && top.node.is_error()),
-                Some(Lang::Mhtml) => true,
+                Some(Lang::Mhtml | Lang::Heex) => true,
                 _ => false,
             };
         let has = |s: &str, c: char| match c {

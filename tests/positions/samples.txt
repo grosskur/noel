@@ -34,3 +34,7 @@ tests/positions/samples/code.css css-ts-mode
 tests/positions/samples/comments.css css-ts-mode
 tests/positions/samples/code.html html-ts-mode
 tests/positions/samples/mhtml.html mhtml-ts-mode
+crates/noel-syntax/tests/structure/ruby.rb ruby-ts-mode
+crates/noel-syntax/tests/structure/php.php php-ts-mode
+crates/noel-syntax/tests/structure/elixir.ex elixir-ts-mode
+crates/noel-syntax/tests/structure/heex.heex heex-ts-mode

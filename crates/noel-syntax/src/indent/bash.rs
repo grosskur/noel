@@ -41,6 +41,28 @@ fn column(cx: &Cx, leaf: tree_sitter::Node) -> Option<usize> {
     {
         parent = up;
     }
+    // The opening brace can have stray tokens before it while
+    // editing a function whose signature is on the preceding line.
+    if parent.kind() == "function_definition"
+        && parent
+            .child_by_field_name("body")
+            .is_some_and(|body| body.start_position().row == cx.line)
+    {
+        return Some(cx.bol_column(parent.start_byte()));
+    }
+    // In a function with the first command alongside the opener, the
+    // following commands align with that one and the braces line up.
+    if parent.kind() == "compound_statement"
+        && let Some(first) = parent.named_child(0)
+        && first.start_position().row == parent.start_position().row
+        && first.start_byte() < cx.start
+    {
+        return Some(cx.column(if leaf.kind() == "}" {
+            parent.start_byte()
+        } else {
+            first.start_byte()
+        }));
+    }
     // An unmatched closer can parse as a plain command when the
     // opener was just commented out.
     if leaf.kind() == "word" && leaf.start_byte() == cx.bol {

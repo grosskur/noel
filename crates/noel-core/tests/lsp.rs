@@ -1847,3 +1847,69 @@ fn smoke_typescript_language_server() {
     assert!(found, "tsserver: M-. never went to helper");
     h.type_keys("M-x eglot-shutdown RET");
 }
+
+/// Check the server's interpretation of the opened source with a real
+/// document symbol request. The response may be flat or hierarchical.
+fn smoke_symbols(mut h: Harness, program: &[&str], file: &str) {
+    if !std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())
+        .any(|dir| dir.join(program[0]).is_file())
+    {
+        eprintln!("{} unavailable, skipping", program[0]);
+        return;
+    }
+    std::fs::create_dir(h.dir.path().join(".git")).unwrap();
+    let cmd = program
+        .iter()
+        .map(|arg| format!("{arg:?}"))
+        .collect::<Vec<_>>()
+        .join(" ");
+    h = h.set("eglot-server-program", &format!("({cmd})"));
+    h.type_keys(&format!("C-x C-f {file} RET"));
+    connect(&mut h);
+    assert!(h.ed.cur().lsp.is_some(), "{:?}", h.message());
+    let sid = server(&h);
+    let params = json!({"textDocument":{"uri":uri(&h,file)}});
+    let mut last = String::new();
+    for _ in 0..12 {
+        let reply = noel_core::lsp::request(
+            &mut h.ed,
+            sid,
+            "textDocument/documentSymbol",
+            params.clone(),
+        );
+        last = format!("{reply:?}");
+        if reply.is_ok_and(|v| v.to_string().contains("greet")) {
+            h.type_keys("M-x eglot-shutdown-all RET");
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(400));
+        sync(&mut h);
+    }
+    panic!("{file} missing greet in document symbols: {last}");
+}
+
+#[test]
+#[ignore]
+fn smoke_ruby_lsp() {
+    let h = Harness::new().file(
+        "greeting.rb",
+        "class Greeting\n  def greet(name)\n    name.upcase\n  end\nend\n",
+    );
+    smoke_symbols(h, &["ruby-lsp"], "greeting.rb");
+}
+
+#[test]
+#[ignore]
+fn smoke_phpactor() {
+    let h = Harness::new().file("composer.json", "{\"name\":\"noel/smoke\"}\n")
+        .file("Greeting.php", "<?php\nclass Greeting {\n    public function greet(string $name): string { return $name; }\n}\n");
+    smoke_symbols(h, &["phpactor", "language-server"], "Greeting.php");
+}
+
+#[test]
+#[ignore]
+fn smoke_elixir_ls() {
+    let h = Harness::new().file("mix.exs", "defmodule Demo.MixProject do\n  use Mix.Project\n  def project, do: [app: :demo, version: \"0.1.0\"]\nend\n")
+        .file("lib/demo.ex", "defmodule Demo do\n  def greet(name), do: String.upcase(name)\nend\n");
+    smoke_symbols(h, &["language_server.sh"], "lib/demo.ex");
+}

@@ -14,6 +14,12 @@
   "return" "self" "static" "switch" "throw" "trait" "try" "unset" "use"
   "while" "xor" "yield" "yield from"
 ] @r2.font-lock-keyword-face
+(relative_scope) @r1.font-lock-builtin-face
+((name) @r1.font-lock-builtin-face
+ (#match? @r1.font-lock-builtin-face "^__(construct|destruct|get|set|call|callStatic|isset|unset|invoke|toString|sleep|wakeup|clone|serialize|unserialize|debugInfo|[A-Z]+__)$"))
+(scoped_call_expression scope: (name) @r1.font-lock-constant-face)
+(scoped_property_access_expression scope: (name) @r1.font-lock-constant-face)
+(class_constant_access_expression (name) @r1.font-lock-constant-face)
 [(boolean) (null)] @r2.font-lock-constant-face
 [(integer) (float)] @r2.font-lock-number-face
 [(primitive_type) (named_type) (namespace_name) (bottom_type)] @r2.font-lock-type-face

@@ -1,0 +1,12 @@
+# Indent inline PHP at the opening of an HTML element
+--- file a.php
+<?php
+// greeting
+function greet($name) {
+    return "Hi $name";
+<point>}
+?>
+<p><?= greet('Sam') ?></p>
+--- mode php-ts-mode
+--- keys
+M-t C-f RET C-x =

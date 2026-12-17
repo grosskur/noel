@@ -558,7 +558,19 @@ impl Editor {
                 self.needs_redisplay = true;
                 let key = self.read_key(None)?;
                 let Some(a) = answer(key, args.multi) else {
-                    // Any other key ends the replacing and is read again.
+                    // read-key consumes a complete binding but returns
+                    // only the first event for the command loop to replay.
+                    // A Meta event is already a complete escape sequence.
+                    let maps = self.active_keymaps();
+                    let mut keys = vec![key];
+                    while key.strip_meta().is_none()
+                        && matches!(
+                            self.keymaps.lookup(&maps, &keys),
+                            crate::keymap::Lookup::Prefix
+                        )
+                    {
+                        keys.push(self.read_key(None)?);
+                    }
                     keep_going = false;
                     self.unread.push_front(Input::Key(key));
                     if self.kmacro.recording.is_some() {

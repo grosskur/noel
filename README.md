@@ -48,7 +48,7 @@ plain TOML config, all while keeping the Emacs editing model intact.
     grammar), Makefiles, CMake, Bazel/Starlark, Terraform/HCL, Dockerfiles,
     justfiles, tree-sitter queries.
   - SQL highlighting inside strings in Go, Rust, JavaScript, TypeScript,
-    TSX and Python.
+    TSX, Python, Ruby, PHP and Elixir.
 - **Markdown** supports read-only viewing, outline navigation, CSV and TSV
   table conversion and export, and `M-.` in fenced code with a running
   language server for the block.

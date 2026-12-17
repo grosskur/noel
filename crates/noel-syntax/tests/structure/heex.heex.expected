@@ -1,0 +1,36 @@
+;; Recorded by record.el with GNU Emacs 32.0.50 (2f9a4fdea39a) in heex-ts-mode.
+fs1	33 6 6 6 6 e0 25 25 25 25 12 e1 21 20 20 20 20 20 20 e2 25 24 24 e3 33 33 32 32 32 32 32 e4 33 34
+fs-1	1 e5 2 2 2 2 1 1 1 1 e6 11 10 e7 14 15 15 15 15 14 13 e8 e8 23 10 10 e9 e9 28 28 28 28 1 1
+fs2	1 e0 3 4 5 e0 33 33 33 33 e1 e1 25 e2 e10 16 17 18 19 e2 33 e3 e3 e3 e11 e11 e4 e4 29 30 31 e4 33 34
+fs-2	1 e5 3 4 5 e5 e12 e12 e12 e12 e6 e6 1 e7 e13 14 14 14 14 e7 10 e8 e8 e8 1 1 e9 e9 29 30 31 e9 33 34
+fl1	33 6 3 4 5 e0 25 25 25 25 12 e1 21 20 20 16 17 18 19 e2 25 24 24 e3 33 33 32 32 29 30 31 e4 34 34
+fl-1	1 e5 3 4 5 2 1 1 1 1 e6 11 10 e7 14 16 17 18 19 14 13 e8 e8 23 10 10 e9 e9 29 30 31 28 1 1
+ul-1	e14 1 2 2 2 1 1 1 1 1 10 10 10 13 14 15 15 15 15 13 10 21 21 21 1 1 26 26 28 28 28 26 e14 e14
+ul-2	e14 e14 1 1 1 e14 e14 e14 e14 e14 1 1 1 10 13 14 14 14 14 10 1 10 10 10 e14 e14 1 1 26 26 26 1 e14 e14
+ul1	7 6 6 6 6 7 33 33 33 13 12 13 21 20 20 20 20 20 20 21 25 25 24 25 33 33 33 32 32 32 32 33 e14 e14
+dl1	7 e0 3 4 5 e0 13 13 13 13 e1 e1 14 15 e10 16 17 18 19 e2 23 e3 e3 e3 28 28 e4 e4 29 30 31 e4 33 34
+dl-1	1 e5 3 4 5 e5 6 6 6 6 e6 e6 12 e7 e13 16 17 18 19 e7 20 20 e8 e8 21 21 21 e9 29 30 31 e9 26 26
+bod1	1 1 1 1 1 1 1 1 1 1 8 8 8 8 8 8 8 8 8 8 8 8 8 8 8 8 8 8 8 8 8 8 1 1
+bod2	1 2 3 4 5 6 7 8 9 10 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 33 34
+bod-1	1 8 8 8 8 8 8 8 8 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34
+eod1	34 26 26 26 26 26 26 26 26 26 26 26 26 26 26 26 26 26 26 26 26 26 26 26 34 34 34 34 34 34 34 34 33 34
+eod2	1 34 34 34 34 34 34 34 34 34 34 34 34 34 34 34 34 34 34 34 34 34 34 34 25 26 27 28 29 30 31 32 33 34
+eod-1	1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 26 26 26 26 26 26 33 34
+md	1,34 1,34 1,34 1,34 1,34 1,34 1,34 8,26 8,26 8,26 8,26 8,26 8,26 8,26 8,26 8,26 8,26 8,26 8,26 8,26 8,26 8,26 8,26 8,26 8,26 1,34 1,34 1,34 1,34 1,34 1,34 1,34 1,34 1,34
+paren	1,7,26,33 - - - - - 6,7,1,2,_ - - 10,13,21,25 - - 13,14,20,21 - - - - - - - 20,21,13,14 - - - 21,25,10,13 26,27,32,33,_ - - - - - - 26,33,1,7 -
+blink	- - - - - - 1 - - - - - 10 - - - - - - - 13 - - - 10 - - - - - - - 1 -
+e0	Scan error: "No more sexp to move across", 6, 7
+e1	Scan error: "No more sexp to move across", 12, 13
+e2	Scan error: "No more sexp to move across", 20, 21
+e3	Scan error: "No more sexp to move across", 24, 25
+e4	Scan error: "No more sexp to move across", 32, 33
+e5	Scan error: "No more sexp to move across", 1, 2
+e6	Scan error: "No more sexp to move across", 10, 11
+e7	Scan error: "No more sexp to move across", 13, 14
+e8	Scan error: "No more sexp to move across", 21, 23
+e9	Scan error: "No more sexp to move across", 26, 28
+e10	Scan error: "No more sexp to move across", 15, 20
+e11	Scan error: "No more sexp to move across", 26, 33
+e12	Scan error: "No more sexp to move across", 1, 7
+e13	Scan error: "No more sexp to move across", 14, 15
+e14	At top level

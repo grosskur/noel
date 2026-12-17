@@ -529,7 +529,9 @@ needed.
       structural motion, imenu and language server selection. PHP
       includes PHPDoc highlighting and embedded HTML, JavaScript and
       CSS. HEEx expressions and Elixir's `~H` sigils highlight their
-      embedded languages.
+      embedded languages. Every-position tests compare all four with
+      Emacs. The ignored LSP tests exercise Ruby LSP, Phpactor and
+      ElixirLS on small projects.
 - [x] Web modes (`css-ts-mode`, `html-ts-mode`, `mhtml-ts-mode`):
       highlighting (including CSS color swatches with `css-fontify-colors`
       and `mhtml-ts-mode-css-fontify-colors`, embedded JS/JSDoc/CSS in
@@ -629,7 +631,7 @@ They are listed roughly in expected order of value.
   theme, and highlight toggle avoids re-running tree-sitter highlight
   queries on unchanged cursor motion.
 - **Language injections** are built for SQL strings in Go, Rust,
-  JavaScript, TypeScript, TSX and Python, and for Markdown fences
+  JavaScript, TypeScript, TSX, Python, Ruby, PHP and Elixir, and for Markdown fences
   (design §15.4).
 - **Markdown commands** are built, including code block xref (`M-.`),
   CSV and TSV table conversion and export, and `markdown-ts-view-mode`

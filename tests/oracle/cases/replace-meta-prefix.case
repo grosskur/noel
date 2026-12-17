@@ -1,0 +1,13 @@
+# A Meta prefix is replayed with its following keys after query-replace
+--- file t.txt
+foo(bar, baz[1], {a: b})
+  (nested (parens (go here)) and more)
+x = "a st<point>ring (with parens)" + 'c'
+
+
+
+word-with-dashes and under_scores
+CamelCase and ALLCAPS
+end.
+--- keys
+M-% o RET O RET y M-g c 5 RET

@@ -31,6 +31,18 @@ fn indent_with_top(cx: &Cx, top_col: Option<usize>) -> Indentation {
     if site.parent.kind() == "stylesheet" && site.node.is_some_and(|n| n.kind() == "rule_set") {
         return top_col.map_or(Indentation::Keep, Indentation::Column);
     }
+    // A blank line after an error has no declaration or rule to
+    // anchor it. Braces in the discarded syntax can be misleading.
+    if cx.blank
+        && cx.root.has_error()
+        && (site.parent.is_error() || site.parent == cx.root)
+        && let Some(line) = cx.prev_nonblank_line()
+        && (cx.has_at(cx.first_nonblank(line), "/*")
+            || generic::last_token_before(cx, cx.root, cx.start)
+                .is_some_and(|token| !matches!(token.kind(), "{" | "}" | ";" | "(")))
+    {
+        return Indentation::Keep;
+    }
     if let Some(col) = generic::recover_by_brackets(cx) {
         return Indentation::Column(col);
     }

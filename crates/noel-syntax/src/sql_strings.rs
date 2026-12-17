@@ -14,6 +14,13 @@ const STRING: &str = "font-lock-string-face";
 /// Leave out prefixes, raw string markers and quotes, including
 /// Python's triple quotes. Work in buffer offsets even in a fence.
 fn contents(text: &Text, node: Node) -> Option<Range<usize>> {
+    if node.kind() == "heredoc_body" {
+        let end = node.named_child(node.named_child_count().checked_sub(1)? as u32)?;
+        return (end.kind() == "heredoc_end").then(|| node.start_byte()..end.start_byte());
+    }
+    if matches!(node.kind(), "heredoc" | "nowdoc") {
+        return node.child_by_field_name("value").map(|v| v.byte_range());
+    }
     let mut r = node.byte_range();
     let quote = loop {
         match text.byte_at(r.start)? {
@@ -89,7 +96,15 @@ fn is_sql(text: &Text, start: usize, body: &Range<usize>) -> bool {
 pub(super) fn highlight(lang: Lang, tree: &Tree, text: &Text, spans: Vec<Span>) -> Vec<Span> {
     if !matches!(
         lang,
-        Lang::Rust | Lang::Go | Lang::JavaScript | Lang::TypeScript | Lang::Tsx | Lang::Python
+        Lang::Rust
+            | Lang::Go
+            | Lang::JavaScript
+            | Lang::TypeScript
+            | Lang::Tsx
+            | Lang::Python
+            | Lang::Ruby
+            | Lang::Php
+            | Lang::Elixir
     ) {
         return spans;
     }
@@ -105,15 +120,27 @@ pub(super) fn highlight(lang: Lang, tree: &Tree, text: &Text, spans: Vec<Span>) 
         let Some(leaf) = root.descendant_for_byte_range(pos, pos + 1) else {
             continue;
         };
+        // Ruby's heredoc opener can share a continuous string face
+        // with its body, even though they are separate syntax nodes.
+        let leaf = if lang == Lang::Ruby && leaf.kind() == "heredoc_beginning" {
+            root.descendant_for_byte_range(span.range.end - 1, span.range.end)
+                .unwrap_or(leaf)
+        } else {
+            leaf
+        };
         let Some(node) = crate::up::chain(root, leaf).find(|n| {
-            matches!(
-                n.kind(),
-                "string"
-                    | "template_string"
-                    | "string_literal"
-                    | "raw_string_literal"
-                    | "interpreted_string_literal"
-            )
+            (lang == Lang::Ruby && n.kind() == "heredoc_body")
+                || matches!(
+                    n.kind(),
+                    "string"
+                        | "encapsed_string"
+                        | "heredoc"
+                        | "nowdoc"
+                        | "template_string"
+                        | "string_literal"
+                        | "raw_string_literal"
+                        | "interpreted_string_literal"
+                )
         }) else {
             continue;
         };
@@ -180,6 +207,13 @@ mod tests {
     fn sql_has_host_offsets_and_only_covers_string_text() {
         for (lang, src) in [
             (Lang::Go, "package p\nvar q = `SELECT id\nFROM people`"),
+            (Lang::Ruby, "q = \"SELECT #{id} FROM people\""),
+            (Lang::Ruby, "q = <<~SQL\n SELECT id FROM people\nSQL\n"),
+            (Lang::Php, "<?php $q = 'SELECT id FROM people';"),
+            (Lang::Php, "<?php $q = \"SELECT $id FROM people\";"),
+            (Lang::Php, "<?php $q = <<<SQL\nSELECT id FROM people\nSQL;"),
+            (Lang::Elixir, "q = \"SELECT #{id} FROM people\""),
+            (Lang::Elixir, "q = \"\"\"\nSELECT id FROM people\n\"\"\""),
             (Lang::Rust, "let q = r##\"SELECT 'é' FROM people\"##;"),
             (Lang::TypeScript, "const q = sql`SELECT ${id} FROM people`;"),
             (
