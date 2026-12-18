@@ -675,3 +675,18 @@ fn literal_segments_agree_with_context_at() {
         }
     }
 }
+
+// Random keys, seed 4095870999. The oracle records motion in short
+// examples. This regression checks noel's native stack usage when a
+// prefix argument produces tens of thousands of nested expressions.
+#[test]
+fn list_search_crosses_deep_javascript_in_both_directions() {
+    let src = format!("[];\n{}x;\n[];", "!".repeat(37_000));
+    let text = Text::from_str(&src);
+    let mut state = SyntaxState::new(Lang::JavaScript);
+    state.update(&text, Duration::from_secs(10));
+    assert!(state.is_current());
+    let s = Structure::new(&text, state.tree(), Some(Lang::JavaScript));
+    assert_eq!(s.forward_list(2, 1).unwrap(), src.len() - 1);
+    assert_eq!(s.forward_list(src.len() - 3, -1).unwrap(), 0);
+}

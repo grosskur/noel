@@ -1253,6 +1253,56 @@ fn cursor_to<'t>(root: Node<'t>, node: Node<'t>) -> tree_sitter::TreeCursor<'t> 
     c
 }
 
+/// Search descendants outside the point, visiting parents before
+/// children so ties go to the outermost match. Long chains of unary
+/// operators can have one level per byte. Keep that depth on the tree
+/// cursor instead of the editor's call stack.
+fn adjacent_thing<'t>(
+    root: Node<'t>,
+    pos: usize,
+    forward: bool,
+    pred: impl Fn(Node) -> bool,
+) -> Option<Node<'t>> {
+    let descend = |c: &mut tree_sitter::TreeCursor| {
+        if forward {
+            c.goto_first_child()
+        } else {
+            c.goto_last_child()
+        }
+    };
+    let mut cursor = root.walk();
+    if !descend(&mut cursor) {
+        return None;
+    }
+    loop {
+        let n = cursor.node();
+        let (near, far) = if forward {
+            (n.start_byte() >= pos, n.end_byte() > pos)
+        } else {
+            (n.end_byte() <= pos, n.start_byte() < pos)
+        };
+        if near && pred(n) {
+            return Some(n);
+        }
+        if (near || far) && descend(&mut cursor) {
+            continue;
+        }
+        loop {
+            let moved = if forward {
+                cursor.goto_next_sibling()
+            } else {
+                cursor.goto_previous_sibling()
+            };
+            if moved {
+                break;
+            }
+            if !cursor.goto_parent() || cursor.node().id() == root.id() {
+                return None;
+            }
+        }
+    }
+}
+
 /// The next node from the cursor's that `pred` holds for, in the order
 /// `treesit-search-forward` goes: a node after everything under it,
 /// so on from a node to the first leaf of the sibling after it (the
@@ -1450,26 +1500,7 @@ impl<'a> Structure<'a> {
         pos: usize,
         pred: impl Fn(Node) -> bool + Copy,
     ) -> Option<Node<'a>> {
-        fn first<'t>(
-            n: Node<'t>,
-            pos: usize,
-            pred: impl Fn(Node) -> bool + Copy,
-        ) -> Option<Node<'t>> {
-            let mut c = n.walk();
-            for child in n.children(&mut c) {
-                if child.end_byte() <= pos && child.start_byte() < pos {
-                    continue;
-                }
-                if child.start_byte() >= pos && pred(child) {
-                    return Some(child);
-                }
-                if let Some(t) = first(child, pos, pred) {
-                    return Some(t);
-                }
-            }
-            None
-        }
-        first(self.container(root, pos, pred), pos, pred)
+        adjacent_thing(self.container(root, pos, pred), pos, true, pred)
     }
 
     /// The last thing that ends at or before `pos`, the outermost of those
@@ -1487,30 +1518,10 @@ impl<'a> Structure<'a> {
         pos: usize,
         pred: impl Fn(Node) -> bool + Copy,
     ) -> Option<Node<'a>> {
-        fn last<'t>(
-            n: Node<'t>,
-            pos: usize,
-            pred: impl Fn(Node) -> bool + Copy,
-        ) -> Option<Node<'t>> {
-            let mut c = n.walk();
-            let children: Vec<Node> = n.children(&mut c).collect();
-            for child in children.into_iter().rev() {
-                if child.start_byte() >= pos && child.end_byte() > pos {
-                    continue;
-                }
-                if child.end_byte() <= pos && pred(child) {
-                    return Some(child);
-                }
-                if let Some(t) = last(child, pos, pred) {
-                    return Some(t);
-                }
-            }
-            None
-        }
         let container = self.container(root, pos, pred);
         let at = cursor_at(root, pos);
         if at.id() == root.id() || at.child_count() == 0 {
-            return last(container, pos, pred);
+            return adjacent_thing(container, pos, false, pred);
         }
         let top = crate::up::chain(root, at)
             .take_while(|n| n.end_byte() <= pos)
@@ -1519,7 +1530,7 @@ impl<'a> Structure<'a> {
         if top.is_some() || container.id() == at.id() {
             return top;
         }
-        last(container, at.start_byte(), pred)
+        adjacent_thing(container, at.start_byte(), false, pred)
     }
 
     /// The error a motion gives when it can't leave `parent`, naming its
