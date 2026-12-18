@@ -1585,6 +1585,12 @@ Notes:
     parses visible template expressions separately for highlighting
     and the expression at point for structural motion. Other commands
     in inline expressions use the surrounding mode.
+  - With Vue language tools 3, noel starts `tsserver` on `PATH` with
+    `@vue/typescript-plugin` alongside the Vue language server. Both
+    receive unsaved edits. The plugin answers Vue's `tsserver/request`
+    notifications, adds diagnostics and supplies hover, completion
+    and definition results when Vue has none. Without TypeScript,
+    Vue gets empty replies so markup requests can still complete.
   - Imenu groups markup, scripts and styles by language. Ruby, HTML,
     script and style parsers use the original buffer's byte offsets.
 - **Web modes (`css-ts-mode`, `html-ts-mode`, `mhtml-ts-mode`)** follow

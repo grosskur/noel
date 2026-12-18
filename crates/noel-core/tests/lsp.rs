@@ -115,6 +115,9 @@ fn script_and_template_documents() {
         ("page.php", page, "php"),
         ("mix.exs", "defmodule App do\nend\n", "elixir"),
         ("page.html.heex", "<p>{@message}</p>\n", "heex"),
+        ("index.html.erb", "<p><%= name %></p>", "erb"),
+        ("App.vue", "<template>{{ name }}</template>", "vue"),
+        ("App.svelte", "<p>{name}</p>", "svelte"),
     ] {
         let mut h = harness(json!({}), name, text);
         connect(&mut h);
@@ -1914,39 +1917,114 @@ fn smoke_elixir_ls() {
     smoke_symbols(h, &["language_server.sh"], "lib/demo.ex");
 }
 
-// Component servers have different symbol providers. Verify the default
-// program selection and a real open/close cycle for each (no override).
+// Real servers see entire component files, including unsaved changes.
+// Neither the fake server nor the oracle can verify plugin responses.
+fn template_request(h: &mut Harness, method: &str, pos: usize) -> Value {
+    let sid = server(h);
+    let params = noel_core::lsp::position_params(&h.ed, h.ed.current, pos);
+    noel_core::lsp::request(&mut h.ed, sid, &format!("textDocument/{method}"), params).unwrap()
+}
+
+fn template_project(server: &str, file: &str, src: &str) -> Option<Harness> {
+    if noel_core::lsp::programs::executable_find(server).is_none() {
+        eprintln!("{server} unavailable, skipping");
+        return None;
+    }
+    let mut h=Harness::new().file(file,src)
+        .file("tsconfig.json",r#"{"compilerOptions":{"strict":true,"target":"es2020","moduleResolution":"bundler","module":"esnext"},"include":["**/*"]}"#)
+        .file(".herb.yml","framework: actionview\n")
+        .file("app/views/posts/_card.html.erb","<p>Details</p>\n");
+    std::fs::create_dir(h.dir.path().join(".git")).unwrap();
+    connect(&mut h);
+    assert!(h.ed.cur().lsp.is_some(), "{server}: {:?}", h.message());
+    Some(h)
+}
+
+fn expect_diagnostic(h: &mut Harness, text: &str, expected: bool) {
+    let cur = h.ed.current;
+    for _ in 0..50 {
+        noel_core::lsp::poll(&mut h.ed);
+        let list = noel_core::lsp::flymake::diagnostics(&mut h.ed, cur);
+        if list.iter().any(|d| d.message.contains(text)) == expected {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    panic!(
+        "missing diagnostic change for {text:?}: {:?}",
+        noel_core::lsp::flymake::diagnostics(&mut h.ed, cur)
+    );
+}
+
+fn smoke_component(program: &str, file: &str, tag: &str, template: &str) {
+    let src = format!(
+        "{tag}\nconst user = {{ name: \"Noel\" }};\nconst count: number = \"bad\";\nconsole.log(user.name);\n</script>\n{template}\n"
+    );
+    let Some(mut h) = template_project(program, file, &src) else {
+        return;
+    };
+    let pos = src.find("user.name").unwrap();
+    let hover = template_request(&mut h, "hover", pos + 1);
+    assert!(hover.to_string().contains("user"), "{file}: {hover}");
+    let definition = template_request(&mut h, "definition", pos + 1);
+    assert!(
+        definition.to_string().contains(file),
+        "{file}: {definition}"
+    );
+    let completion = template_request(&mut h, "completion", pos + 5);
+    assert!(
+        completion.to_string().contains("\"name\""),
+        "{file}: {completion}"
+    );
+    expect_diagnostic(&mut h, "not assignable", true);
+    let bad = src.find("\"bad\"").unwrap();
+    h.ed.replace(bad..bad + 5, "42").unwrap();
+    let cur = h.ed.current;
+    noel_core::lsp::flush_changes(&mut h.ed, cur);
+    expect_diagnostic(&mut h, "not assignable", false);
+    h.type_keys("M-x eglot-shutdown-all RET");
+}
+
 #[test]
 #[ignore]
-fn smoke_templates() {
-    for (server, file, src) in [
-        (
-            "herb-language-server",
-            "index.html.erb",
-            "<p><%= @name %></p>\n",
-        ),
-        (
-            "vue-language-server",
-            "App.vue",
-            "<template><p>{{ name }}</p></template>\n",
-        ),
-        (
-            "svelteserver",
-            "App.svelte",
-            "<script>let name='world';</script><p>{name}</p>\n",
-        ),
-    ] {
-        if !std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())
-            .any(|dir| dir.join(server).is_file())
-        {
-            eprintln!("{server} unavailable, skipping");
-            continue;
-        }
-        let mut h = Harness::new().file(file, src);
-        std::fs::create_dir(h.dir.path().join(".git")).unwrap();
-        h.type_keys(&format!("C-x C-f {file} RET"));
-        connect(&mut h);
-        assert!(h.ed.cur().lsp.is_some(), "{server}: {:?}", h.message());
-        h.type_keys("M-x eglot-shutdown-all RET");
-    }
+fn smoke_template_vue() {
+    smoke_component(
+        "vue-language-server",
+        "App.vue",
+        "<script setup lang=\"ts\">",
+        "<template><p>{{ user.name }}</p></template>",
+    );
+}
+
+#[test]
+#[ignore]
+fn smoke_template_svelte() {
+    smoke_component(
+        "svelteserver",
+        "App.svelte",
+        "<script lang=\"ts\">",
+        "<p>{user.name}</p>",
+    );
+}
+
+#[test]
+#[ignore]
+fn smoke_template_erb() {
+    let src = "<div><%= render \"posts/card\" %></div>\n<foo>\n";
+    let Some(mut h) = template_project(
+        "herb-language-server",
+        "app/views/posts/index.html.erb",
+        src,
+    ) else {
+        return;
+    };
+    let at = src.find("card").unwrap();
+    let completion = template_request(&mut h, "completion", 1);
+    assert!(completion.to_string().contains("\"div\""), "{completion}");
+    expect_diagnostic(&mut h, "foo", true);
+    let hover = template_request(&mut h, "hover", at);
+    assert!(hover.to_string().contains("_card.html.erb"), "{hover}");
+    let def = template_request(&mut h, "definition", at);
+    assert!(def.to_string().contains("_card.html.erb"), "{def}");
+    h.type_keys("M-x eglot-shutdown-all RET");
 }

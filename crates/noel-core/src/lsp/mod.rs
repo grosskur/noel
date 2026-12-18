@@ -23,6 +23,7 @@ pub mod flymake;
 mod lifecycle;
 pub mod programs;
 pub mod refactor;
+mod vue;
 pub mod watch;
 pub mod xref;
 
@@ -104,6 +105,7 @@ pub struct Server {
     /// `serverInfo`'s name once known, else the program's.
     pub name: String,
     transport: Option<Transport>,
+    vue: Option<vue::Bridge>,
     pub state: State,
     pub capabilities: Value,
     pub unit: ColumnUnit,
@@ -557,6 +559,9 @@ fn log_internal(ed: &mut Editor, sid: ServerId, text: &str) {
 
 /// Sends a notification.
 pub fn notify(ed: &mut Editor, sid: ServerId, method: &str, params: Value) {
+    if let Some(bridge) = ed.lsp.servers.get_mut(&sid).and_then(|s| s.vue.as_mut()) {
+        bridge.document(method, &params);
+    }
     let msg = Message::notification(method, params);
     let Some(s) = ed.lsp.servers.get(&sid) else {
         return;
@@ -583,6 +588,9 @@ pub fn send_request(
         return None;
     }
     ed.lsp.next_request += 1;
+    if let Some(bridge) = &mut s.vue {
+        bridge.track(id, method, &params);
+    }
     let msg = Message::request(id, method, params);
     s.pending.insert(id, (pending, method.to_string()));
     let json = s.send(&msg);
@@ -705,6 +713,9 @@ pub fn request_within(
 fn forget_request(ed: &mut Editor, sid: ServerId, id: i64) {
     if let Some(s) = ed.lsp.servers.get_mut(&sid) {
         s.pending.remove(&id);
+        if let Some(bridge) = &mut s.vue {
+            bridge.cancel(id);
+        }
     }
     if ed.get::<s::EglotAdvertiseCancellation>() {
         notify(ed, sid, "$/cancelRequest", json!({"id": id}));

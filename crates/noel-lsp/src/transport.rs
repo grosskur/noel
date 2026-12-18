@@ -19,6 +19,8 @@ use crate::jsonrpc::{Message, frame, read_message};
 pub enum Incoming {
     /// A message, and its JSON as it came, for the events buffer.
     Message(Message, String),
+    /// A response from the companion TypeScript server, or its exit.
+    TypeScript(Option<serde_json::Value>),
     /// A message that couldn't be read, and why. The reader goes on with
     /// the next.
     Bad(String),
@@ -52,6 +54,28 @@ impl Transport {
         dir: &Path,
         events: Sender<(K, Incoming)>,
         waker: Option<Waker>,
+    ) -> std::io::Result<Transport> {
+        Self::start(key, argv, dir, events, waker, false)
+    }
+
+    /// tsserver reads newline-delimited requests but writes framed JSON.
+    pub fn spawn_typescript<K: Clone + Send + 'static>(
+        key: K,
+        argv: &[String],
+        dir: &Path,
+        events: Sender<(K, Incoming)>,
+        waker: Option<Waker>,
+    ) -> std::io::Result<Transport> {
+        Self::start(key, argv, dir, events, waker, true)
+    }
+
+    fn start<K: Clone + Send + 'static>(
+        key: K,
+        argv: &[String],
+        dir: &Path,
+        events: Sender<(K, Incoming)>,
+        waker: Option<Waker>,
+        typescript: bool,
     ) -> std::io::Result<Transport> {
         let Some((prog, args)) = argv.split_first() else {
             return Err(std::io::Error::new(
@@ -102,6 +126,13 @@ impl Transport {
                 let mut r = BufReader::with_capacity(1 << 16, stdout);
                 loop {
                     let msg = match read_message(&mut r) {
+                        Ok(Some(body)) if typescript => {
+                            match serde_json::from_slice::<serde_json::Value>(&body) {
+                                Ok(v) if v["type"] == "response" => Incoming::TypeScript(Some(v)),
+                                Ok(_) => continue,
+                                Err(e) => Incoming::Bad(e.to_string()),
+                            }
+                        }
                         Ok(Some(body)) => {
                             let text = String::from_utf8_lossy(&body).into_owned();
                             match serde_json::from_slice(&body)
@@ -176,7 +207,12 @@ impl Transport {
                         break;
                     }
                 }
-                let _ = events.send((key, Incoming::Exit { code, signal }));
+                let event = if typescript {
+                    Incoming::TypeScript(None)
+                } else {
+                    Incoming::Exit { code, signal }
+                };
+                let _ = events.send((key, event));
                 wake(&waker);
             })?;
 
@@ -190,6 +226,15 @@ impl Transport {
             let _ = out.send(frame(json.as_bytes()));
         }
         json
+    }
+
+    /// Queue a TypeScript server request on its writer thread.
+    pub fn send_typescript(&self, request: &serde_json::Value) {
+        if let Some(out) = &self.out {
+            let mut bytes = request.to_string().into_bytes();
+            bytes.push(b'\n');
+            let _ = out.send(bytes);
+        }
     }
 
     /// Closes the server's stdin once what was sent is written.

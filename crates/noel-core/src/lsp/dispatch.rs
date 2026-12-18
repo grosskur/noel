@@ -33,6 +33,7 @@ pub(super) fn handle_incoming(ed: &mut Editor, sid: ServerId, ev: Incoming) {
                 }
             }
         }
+        Incoming::TypeScript(v) => vue::incoming(ed, sid, v),
         Incoming::Bad(e) => log_internal(ed, sid, &format!("Invalid message from server: {e}")),
         Incoming::Stderr(text) => {
             let s = &ed.lsp.servers[&sid];
@@ -48,11 +49,21 @@ pub(super) fn handle_incoming(ed: &mut Editor, sid: ServerId, ev: Incoming) {
     }
 }
 
-fn response(ed: &mut Editor, sid: ServerId, id: Id, result: Result<Value, ResponseError>) {
+pub(super) fn response(
+    ed: &mut Editor,
+    sid: ServerId,
+    id: Id,
+    result: Result<Value, ResponseError>,
+) {
     let Id::Num(n) = id else { return };
     let Some(s) = ed.lsp.servers.get_mut(&sid) else {
         return;
     };
+    if let Some(bridge) = &mut s.vue
+        && bridge.fallback(n, &result)
+    {
+        return;
+    }
     let Some((pending, _)) = s.pending.remove(&n) else {
         return;
     };
@@ -104,8 +115,12 @@ fn response(ed: &mut Editor, sid: ServerId, id: Id, result: Result<Value, Respon
 
 fn notification(ed: &mut Editor, sid: ServerId, method: &str, params: Value) {
     match method {
+        "tsserver/request" => vue::request(ed, sid, params),
         "textDocument/publishDiagnostics" => {
-            if let Ok(p) = serde_json::from_value(params) {
+            if let Ok(mut p) = serde_json::from_value(params) {
+                if let Some(bridge) = &mut ed.lsp.servers.get_mut(&sid).unwrap().vue {
+                    bridge.merge(&mut p);
+                }
                 flymake::published(ed, sid, p);
             }
         }
@@ -344,6 +359,7 @@ pub(super) fn exited(ed: &mut Editor, sid: ServerId, code: Option<i32>, signal: 
     };
     s.state = State::Exited;
     s.transport = None;
+    s.vue = None;
     let managed = s.managed.clone();
     let requested = s.shutdown_requested;
     let running_since = s.running_since;

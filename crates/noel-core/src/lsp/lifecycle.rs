@@ -295,6 +295,7 @@ pub(super) fn connect(
         argv: argv.clone(),
         name: prog,
         transport: Some(transport),
+        vue: None,
         state: State::Connecting,
         capabilities: json!({}),
         unit: ColumnUnit::Utf16,
@@ -541,6 +542,15 @@ pub(super) fn initialized(ed: &mut Editor, sid: ServerId, result: Value) {
     let st_name = format!(" *EGLOT ({nick}/{name}) stderr*");
     if ed.buffers.contains_key(stderr) && ed.find_buffer(&st_name).is_none_or(|b| b == stderr) {
         ed.buf_mut(stderr).name = st_name;
+    }
+    if name == "@vue/language-server"
+        && unit == ColumnUnit::Utf16
+        && ed.lsp.servers[&sid].contact.langs.contains(&Lang::Vue)
+    {
+        match vue::Bridge::start(ed, sid) {
+            Ok(bridge) => ed.lsp.servers.get_mut(&sid).unwrap().vue = Some(bridge),
+            Err(e) => log_internal(ed, sid, &format!("Vue TypeScript service unavailable: {e}")),
+        }
     }
     notify(ed, sid, "initialized", json!({}));
     // eglot-connect-hook: eglot-signal-didChangeConfiguration.
