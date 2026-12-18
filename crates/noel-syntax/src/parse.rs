@@ -175,6 +175,31 @@ impl SyntaxState {
         self.mhtml.as_ref().filter(|_| self.tick == text.tick())
     }
 
+    /// Embedded language at point, including inline template expressions.
+    pub fn embedded_lang_at(&self, text: &Text, pos: usize) -> Option<Lang> {
+        let page = self.mhtml_trees_for(text)?;
+        if let Some((lang, _)) = page.embedded_at(pos) {
+            return Some(lang);
+        }
+        self.inline_expression(text, pos).map(|(lang, _)| lang)
+    }
+
+    /// Bounds of the inline code, excluding the enclosing template delimiters.
+    pub fn inline_expression(
+        &self,
+        text: &Text,
+        pos: usize,
+    ) -> Option<(Lang, std::ops::Range<usize>)> {
+        let page = self.mhtml_trees_for(text)?;
+        if self.lang == Lang::Erb {
+            let ruby = &page.ruby_ranges;
+            let range = ruby.get(ruby.partition_point(|r| r.end <= pos))?;
+            return range.contains(&pos).then(|| (Lang::Ruby, range.clone()));
+        }
+        mhtml::expression_at(self.lang, self.tree_for(text)?, Some(page), pos)
+            .map(|(lang, node)| (lang, node.byte_range()))
+    }
+
     /// Whether the tree is a full parse of the text as of the last update
     /// or poll, rather than an older tree edited to match it.
     pub fn is_current(&self) -> bool {

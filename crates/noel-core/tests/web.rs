@@ -442,3 +442,69 @@ fn template_open_blocks_indent_on_return() {
         assert_eq!(h.text(), format!("{src}\n  "), "{file}");
     }
 }
+
+// The oracle has no Vue or Svelte modes and doesn't parse script and
+// style elements in HEEx as JS and CSS.
+#[test]
+fn template_comments_stay_inside_the_expression() {
+    use noel_syntax::Lang;
+    for (file, src, lang, result) in [
+        (
+            "a.erb",
+            "<p><%= @item %></p>",
+            Lang::Ruby,
+            "<p><%= @item # ok\n %></p>",
+        ),
+        (
+            "a.vue",
+            "<template>{{ item }}</template>",
+            Lang::JavaScript,
+            "<template>{{ item /* ok */ }}</template>",
+        ),
+        (
+            "a.svelte",
+            "<script lang=\"ts\">let item = 42;</script><p>{item}</p>",
+            Lang::TypeScript,
+            "<script lang=\"ts\">let item = 42;</script><p>{item /* ok */}</p>",
+        ),
+        (
+            "a.heex",
+            "<p>{@item}</p>",
+            Lang::Elixir,
+            "<p>{@item # ok\n}</p>",
+        ),
+    ] {
+        let mut h = Harness::new().file(file, src);
+        h.run();
+        let p = src.rfind("item").unwrap();
+        assert_eq!(h.ed.lang_at(p), Some(lang));
+        h.ed.set_point(p);
+        h.type_keys("M-; o k");
+        assert_eq!(h.text(), result);
+        assert_ne!(h.ed.lang_at(1), Some(lang));
+    }
+}
+
+#[test]
+fn heex_script_and_style_blocks_use_their_own_indentation() {
+    use noel_syntax::Lang;
+    let src = "<script>\nfunction greet() {\nreturn 42;\n}\n</script>\n<style>\np {\ncolor: red;\n}\n</style>\n";
+    let mut h = Harness::new().file("a.heex", src);
+    h.run();
+    for (needle, lang) in [
+        ("return", Lang::JavaScript),
+        ("color", Lang::Css),
+        ("</style>", Lang::Heex),
+    ] {
+        assert_eq!(
+            h.ed.lang_at(src.find(needle).unwrap()),
+            Some(lang),
+            "{needle}"
+        );
+    }
+    h.type_keys("C-x h C-M-\\");
+    assert_eq!(
+        h.text(),
+        "<script>\n  function greet() {\n    return 42;\n  }\n</script>\n<style>\n  p {\n    color: red;\n  }\n</style>\n"
+    );
+}

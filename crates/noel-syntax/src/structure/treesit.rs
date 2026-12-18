@@ -1608,22 +1608,8 @@ impl<'a> Structure<'a> {
     }
 
     /// Parse the expression containing point at its original offsets.
-    fn template_value(&self, pos: usize) -> Option<(Lang, tree_sitter::Tree)> {
-        let host = self.lang?;
-        if !matches!(host, Lang::Heex | Lang::Vue | Lang::Svelte) {
-            return None;
-        }
-        let node = node_at(self.tree?.root_node(), pos);
-        if !node.byte_range().contains(&pos) {
-            return None;
-        }
-        let lang = if host == Lang::Heex && node.kind() == "expression_value" {
-            Lang::Elixir
-        } else if mhtml::is_expression(host, node) {
-            self.mhtml?.script_lang()
-        } else {
-            return None;
-        };
+    pub(super) fn template_value(&self, pos: usize) -> Option<(Lang, tree_sitter::Tree)> {
+        let (lang, node) = mhtml::expression_at(self.lang?, self.tree?, self.mhtml, pos)?;
         let mut parser = tree_sitter::Parser::new();
         parser.set_language(&lang.grammar()).ok()?;
         Some((

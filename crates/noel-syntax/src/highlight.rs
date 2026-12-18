@@ -269,9 +269,8 @@ pub(crate) fn highlight_layers(
         let html = mhtml::page_spans(html, None, text, range.clone());
         base = overlay(base, mhtml::clip_to_ranges(html, &page.html_ranges));
     }
-    if matches!(lang, Lang::Vue | Lang::Svelte) {
-        let script = page.script_lang();
-        let expressions = template_spans(lang, tree, text, &range, script);
+    if matches!(lang, Lang::Vue | Lang::Svelte | Lang::Heex) {
+        let expressions = template_spans(lang, tree, text, &range, Some(page));
         base = overlay(base, expressions);
     }
     overlay(base, mhtml::embedded_spans(page, text, range))
@@ -301,11 +300,8 @@ pub(crate) fn highlight_tree(
         }
         let spans = crate::ranked::spans(apps, &range, false);
         let spans = crate::sql_strings::highlight(lang, tree, text, spans);
-        if matches!(lang, Lang::Elixir | Lang::Heex | Lang::Php) {
-            return overlay(
-                spans,
-                template_spans(lang, tree, text, &range, Lang::Elixir),
-            );
+        if matches!(lang, Lang::Elixir | Lang::Php) {
+            return overlay(spans, template_spans(lang, tree, text, &range, None));
         }
         return spans;
     }
@@ -320,7 +316,7 @@ fn template_spans(
     tree: &Tree,
     text: &Text,
     range: &Range<usize>,
-    script: Lang,
+    page: Option<&mhtml::MhtmlTrees>,
 ) -> Vec<Span> {
     let (grammar, q) = match lang {
         Lang::Php => (
@@ -328,7 +324,11 @@ fn template_spans(
             crate::queries::phpdoc_query(),
         ),
         Lang::Elixir => (Lang::Heex.grammar(), highlight_query(Lang::Heex)),
-        Lang::Heex | Lang::Vue | Lang::Svelte => (script.grammar(), highlight_query(script)),
+        Lang::Heex => (Lang::Elixir.grammar(), highlight_query(Lang::Elixir)),
+        Lang::Vue | Lang::Svelte => {
+            let script = page.map_or(Lang::JavaScript, mhtml::MhtmlTrees::script_lang);
+            (script.grammar(), highlight_query(script))
+        }
         _ => return Vec::new(),
     };
     let mut parser = tree_sitter::Parser::new();
@@ -351,7 +351,7 @@ fn template_spans(
             (
                 Lang::Heex,
                 "expression_value" | "partial_expression_value" | "ending_expression_value",
-            ) => true,
+            ) => page.is_none_or(|p| p.embedded_at(r.start).is_none()),
             _ => false,
         };
         if !embed {
@@ -368,10 +368,15 @@ fn template_spans(
                 highlight_with(&q, &t, text, part.clone())
             };
             if lang == Lang::Elixir {
+                let page =
+                    mhtml::parse_page(Lang::Heex, &t, text.rope(), None, &mut mhtml::to_the_end);
                 embedded = overlay(
                     embedded,
-                    template_spans(Lang::Heex, &t, text, &part, Lang::Elixir),
+                    template_spans(Lang::Heex, &t, text, &part, page.as_ref()),
                 );
+                if let Some(page) = page {
+                    embedded = overlay(embedded, mhtml::embedded_spans(&page, text, part));
+                }
             }
             spans.extend(embedded);
         }

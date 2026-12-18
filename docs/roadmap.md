@@ -536,8 +536,11 @@ needed.
       and HTML. Vue and Svelte support inline expressions, JavaScript
       and TypeScript scripts and CSS. All three have indentation,
       structural motion, imenu and language server selection. The
-      optional LSP tests open a file with Herb, Vue Language Server
-      and Svelte Language Server.
+      optional LSP tests exercise editing with Herb, Vue Language Server
+      and Svelte Language Server. Vue connects to a companion tsserver.
+- [x] HEEx script and style trees, comments and indentation in
+      template expressions, real-source tests and optional formatter
+      tests for ERB, Vue and Svelte.
 - [x] Web modes (`css-ts-mode`, `html-ts-mode`, `mhtml-ts-mode`):
       highlighting (including CSS color swatches with `css-fontify-colors`
       and `mhtml-ts-mode-css-fontify-colors`, embedded JS/JSDoc/CSS in

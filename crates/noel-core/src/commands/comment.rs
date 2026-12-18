@@ -120,6 +120,18 @@ fn note_script_comments(ed: &mut Editor) {
     }
 }
 
+fn inline_expression(ed: &Editor) -> Option<std::ops::Range<usize>> {
+    let buf = ed.cur();
+    let syntax = buf.syntax.as_ref()?;
+    if let Some(region) = use_region(ed) {
+        let (_, r) = syntax.inline_expression(&buf.text, region.start)?;
+        return (region.end <= r.end).then_some(r);
+    }
+    syntax
+        .inline_expression(&buf.text, ed.point())
+        .map(|(_, r)| r)
+}
+
 /// The comment syntax, if the buffer has one.
 fn known_syntax(ed: &Editor) -> Option<Syntax> {
     if let Some(cs) = &ed.cur().comment_start {
@@ -131,13 +143,20 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
         });
     }
     // In mhtml-ts-mode, that of the language point is in.
-    let lang = ed.cur().lang_at(ed.point())?;
+    let expression = inline_expression(ed);
+    let lang = ed
+        .cur()
+        .lang_at(expression.as_ref().map_or(ed.point(), |r| r.start))?;
     let info = lang.info();
     let start = info.comment_start?;
-    // c-ts-mode's style and c++-ts-mode's, once C-c C-k has set it.
+    // A line comment would swallow the closing template delimiter.
+    let inline = expression.is_some();
     let (start, end) = match (lang, ed.cur().block_comments) {
         (noel_syntax::Lang::C | noel_syntax::Lang::Cpp, Some(true)) => ("/* ", " */"),
         (noel_syntax::Lang::C | noel_syntax::Lang::Cpp, Some(false)) => ("// ", ""),
+        (noel_syntax::Lang::JavaScript | noel_syntax::Lang::TypeScript, _) if inline => {
+            ("/* ", " */")
+        }
         _ => (start, info.comment_end),
     };
     let first = start.trim_end().to_string();
@@ -436,6 +455,29 @@ fn comment_indent(ed: &mut Editor) -> CmdResult {
     let t = &ed.cur().text;
     let bol = t.bol(pt);
     let eol = t.eol(pt);
+    if let Some(range) = inline_expression(ed) {
+        let end = eol.min(range.end);
+        if let Some((_, pos)) = comment_search_forward(ed.cur(), &syn, bol.max(range.start), end) {
+            ed.set_point(pos);
+        } else {
+            let code = t.slice_string(bol.max(range.start)..end);
+            ed.set_point(end - (code.len() - code.trim_end().len()));
+            if !code.trim().is_empty() {
+                ed.insert(" ")?;
+            }
+            ed.insert(&syn.start)?;
+            let content = ed.point();
+            // For a line comment, keep the closing delimiter
+            // on a line of its own when it immediately follows the code.
+            if syn.end.is_empty() && range.end <= eol {
+                ed.insert("\n")?;
+            } else {
+                ed.insert(&syn.end)?;
+            }
+            ed.set_point(content);
+        }
+        return Ok(());
+    }
     let found = comment_search_forward(ed.cur(), &syn, bol, eol);
     // lua-ts-mode's syntax table knows no long brackets, so a line of
     // a `--[[` comment after its first gets a comment as code does.

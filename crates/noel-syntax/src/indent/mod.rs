@@ -234,6 +234,11 @@ pub fn indent_line_in_region(
     }
     let mut cx = Cx::new(lang, tree, text, line, *opts);
     cx.batch = batch;
+    if matches!(lang, Lang::Heex | Lang::Vue | Lang::Svelte)
+        && let Some(ind) = mhtml::template_indent(tree, &cx, mhtml)
+    {
+        return ind;
+    }
     match lang.info().indent {
         IndentStrategy::None => Indentation::Relative,
         IndentStrategy::Rules => match lang {

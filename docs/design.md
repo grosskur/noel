@@ -1564,13 +1564,13 @@ Notes:
     `PHP`, `PHP+HTML`, `PHP+HTML+JS` and `PHP+HTML+CSS`.
   - Highlighting parses visible PHPDoc comments, HEEx expressions and
     Elixir's `~H` sigils separately. An expression in a `~H` template
-    gets Elixir faces. Editing commands in these fragments use the
-    surrounding buffer's mode.
+    gets Elixir faces. In HEEx files the editor parses script and style
+    bodies as JavaScript and CSS, even when their braces look like
+    Elixir expressions. Their trees drive highlighting, indentation,
+    structural motion and imenu.
   - Indentation follows the enclosing block, clause, bracket pair or
-    tag, with fallbacks for unfinished constructs. In HEEx script and
-    style tags the grammar can mistake a JavaScript or CSS block for
-    an Elixir expression. Indentation preserves existing lines inside
-    those braces. Error recovery and motion in partially edited
+    tag, with fallbacks for unfinished constructs. Error recovery and
+    motion in partially edited
     templates can differ from Emacs.
 - **ERB, Vue and Svelte** use the same page parser infrastructure as
   PHP and MHTML. Their mode names are `ERB`, `Vue` and `Svelte`.
@@ -1583,8 +1583,10 @@ Notes:
   - Vue and Svelte parse scripts as JavaScript or, with `lang="ts"`
     or `lang="typescript"`, TypeScript. Styles use CSS. The editor
     parses visible template expressions separately for highlighting
-    and the expression at point for structural motion. Other commands
-    in inline expressions use the surrounding mode.
+    and the expression at point for indentation and structural motion.
+    In an inline expression `M-;` uses a JavaScript block comment.
+    In ERB directives and HEEx expressions it inserts a line comment
+    and moves the closing delimiter to the next line if necessary.
   - With Vue language tools 3, noel starts `tsserver` on `PATH` with
     `@vue/typescript-plugin` alongside the Vue language server. Both
     receive unsaved edits. The plugin answers Vue's `tsserver/request`

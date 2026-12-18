@@ -154,3 +154,56 @@ pub(crate) fn erb(tree: &Tree, cx: &Cx, page: Option<&MhtmlTrees>) -> Indentatio
     }
     Indentation::Column(col)
 }
+
+/// Template fragments have their own syntax. Keep the tag or expression
+/// opener as the anchor when the embedded parser reaches its top level.
+pub(super) fn template_indent(
+    tree: &Tree,
+    cx: &Cx,
+    page: Option<&MhtmlTrees>,
+) -> Option<Indentation> {
+    let parsed;
+    let page = match page {
+        Some(p) => p,
+        None => {
+            parsed = parse_page(cx.lang, tree, cx.text.rope(), None, &mut to_the_end)?;
+            &parsed
+        }
+    };
+    if cx.lang == Lang::Heex
+        && let Some((lang, body)) = page.embedded_at(cx.bol)
+    {
+        let ranges = match lang {
+            Lang::Css => &page.css_ranges,
+            Lang::TypeScript => &page.ts_ranges,
+            _ => &page.js_ranges,
+        };
+        let range = ranges.get(ranges.partition_point(|r| r.end <= cx.bol))?;
+        let top = cx.bol_column(range.start) + cx.opts.offset;
+        let mut sub = Cx::new(lang, body, cx.text, cx.line, cx.opts);
+        sub.batch = cx.batch;
+        return Some(if lang == Lang::Css {
+            css::indent_in_mhtml(&sub, top)
+        } else {
+            js::indent_in_mhtml(&sub, top)
+        });
+    }
+    let (lang, node) = crate::mhtml::expression_at(cx.lang, tree, Some(page), cx.bol)?;
+    if node.start_byte() >= cx.start {
+        return None;
+    }
+    let mut parser = tree_sitter::Parser::new();
+    parser.set_language(&lang.grammar()).ok()?;
+    let body = crate::ranked::parse_node(&mut parser, cx.text, node)?;
+    let mut sub = Cx::new(lang, &body, cx.text, cx.line, cx.opts);
+    sub.batch = cx.batch;
+    let top = cx.bol_column(node.start_byte()) + cx.opts.offset;
+    Some(if lang == Lang::Elixir {
+        match super::scripts::indent(&sub) {
+            Indentation::Column(c) => Indentation::Column(c.max(top)),
+            i => i,
+        }
+    } else {
+        js::indent_in_mhtml(&sub, top)
+    })
+}

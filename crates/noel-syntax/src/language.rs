@@ -1128,7 +1128,7 @@ impl Lang {
     pub fn is_page(self) -> bool {
         matches!(
             self,
-            Self::Mhtml | Self::Php | Self::Erb | Self::Vue | Self::Svelte
+            Self::Mhtml | Self::Php | Self::Erb | Self::Vue | Self::Svelte | Self::Heex
         )
     }
     pub fn info(self) -> &'static Language {

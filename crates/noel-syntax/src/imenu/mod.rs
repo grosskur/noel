@@ -105,7 +105,11 @@ pub fn index(
         Some(Lang::Ruby) => scripts::ruby(&s),
         Some(Lang::Php) => scripts::php(&s),
         Some(Lang::Elixir) => scripts::elixir(&s),
-        Some(Lang::Heex) => treesit::index(&s, scripts::HEEX),
+        Some(Lang::Heex) => {
+            let mut entries = treesit::index(&s, scripts::HEEX);
+            entries.extend(treesit::mhtml(&s));
+            entries
+        }
         Some(Lang::Swift) => treesit::index(&s, treesit::SWIFT),
         _ => return Index::Unavailable,
     };

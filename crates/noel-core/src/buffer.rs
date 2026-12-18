@@ -423,9 +423,10 @@ impl Buffer {
         let lang = self.mode.lang()?;
         if lang.is_page() && lang != noel_syntax::Lang::Mhtml {
             return Some(
-                self.mhtml_trees()
-                    .and_then(|m| m.embedded_at(pos))
-                    .map_or(lang, |(l, _)| l),
+                self.syntax
+                    .as_ref()
+                    .and_then(|s| s.embedded_lang_at(&self.text, pos))
+                    .unwrap_or(lang),
             );
         }
         if lang != noel_syntax::Lang::Mhtml {

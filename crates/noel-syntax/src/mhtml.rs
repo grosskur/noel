@@ -74,6 +74,40 @@ pub(crate) fn is_expression(lang: Lang, n: tree_sitter::Node) -> bool {
     }
 }
 
+/// The expression at point. HEEx parses JavaScript braces as expressions
+/// too, so check the page's script and style ranges first.
+pub(crate) fn expression_at<'t>(
+    host: Lang,
+    tree: &'t Tree,
+    page: Option<&MhtmlTrees>,
+    pos: usize,
+) -> Option<(Lang, tree_sitter::Node<'t>)> {
+    if !matches!(host, Lang::Heex | Lang::Vue | Lang::Svelte)
+        || page.is_some_and(|m| m.embedded_at(pos).is_some())
+    {
+        return None;
+    }
+    let root = tree.root_node();
+    let leaf = root.descendant_for_byte_range(pos, pos)?;
+    for node in crate::up::chain(root, leaf) {
+        if !node.byte_range().contains(&pos) {
+            continue;
+        }
+        if host == Lang::Heex
+            && matches!(
+                node.kind(),
+                "expression_value" | "partial_expression_value" | "ending_expression_value"
+            )
+        {
+            return Some((Lang::Elixir, node));
+        }
+        if is_expression(host, node) {
+            return Some((page.map_or(Lang::JavaScript, MhtmlTrees::script_lang), node));
+        }
+    }
+    None
+}
+
 impl MhtmlTrees {
     pub(crate) fn script_lang(&self) -> Lang {
         if self.ts.is_some() {
@@ -245,8 +279,12 @@ pub(crate) fn parse_page(
         return parse_embedded(tree, rope, old, progress);
     }
     let old = old.map(|(_, m)| m);
-    if matches!(lang, Lang::Vue | Lang::Svelte) {
-        let found = find_elements(tree, None, Some(rope));
+    if matches!(lang, Lang::Vue | Lang::Svelte | Lang::Heex) {
+        let found = if lang == Lang::Heex {
+            heex_elements(tree, rope)
+        } else {
+            find_elements(tree, None, Some(rope))
+        };
         let mut page = parse_both(&found.js, &found.css, rope, old, progress).ok()?;
         page.ts = parse_ranges(
             Lang::TypeScript,
@@ -431,6 +469,53 @@ struct Found {
     css: Vec<tree_sitter::Range>,
     /// The elements themselves, with or without text.
     elements: Vec<Range<usize>>,
+}
+
+/// HEEx exposes tags and expressions instead of raw_text. Use the whole
+/// body between a matching pair of tags, including any nested braces.
+fn heex_elements(tree: &Tree, rope: &Rope) -> Found {
+    let mut found = Found::default();
+    let mut cursor = tree.walk();
+    loop {
+        let node = cursor.node();
+        let mut descend = true;
+        if node.kind() == "tag"
+            && let Some(open) = node.named_child(0)
+            && open.kind() == "start_tag"
+            && let Some(name) = open.named_child(0)
+            && name.kind() == "tag_name"
+            && let Some(close) = node.named_child(node.named_child_count().saturating_sub(1) as u32)
+            && close.kind() == "end_tag"
+            && open.end_byte() < close.start_byte()
+        {
+            let tag = rope.slice(name.byte_range());
+            let body = tree_sitter::Range {
+                start_byte: open.end_byte(),
+                start_point: open.end_position(),
+                end_byte: close.start_byte(),
+                end_point: close.start_position(),
+            };
+            if tag == "script" {
+                if typescript_tag(open, rope) {
+                    found.ts.push(body);
+                } else {
+                    found.js.push(body);
+                }
+                descend = false;
+            } else if tag == "style" {
+                found.css.push(body);
+                descend = false;
+            }
+        }
+        if descend && cursor.goto_first_child() {
+            continue;
+        }
+        while !cursor.goto_next_sibling() {
+            if !cursor.goto_parent() {
+                return found;
+            }
+        }
+    }
 }
 
 /// The `<script>` and `<style>` elements of `html`: all of them, or those

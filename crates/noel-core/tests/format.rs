@@ -407,3 +407,68 @@ fn the_built_in_goimports_is_skipped_quietly_when_missing() {
         Some(format!("Wrote {}", h.dir.path().join("main.go").display()))
     );
 }
+
+#[test]
+fn template_formatters_receive_the_whole_file() {
+    for lang in ["erb", "vue", "svelte", "heex"] {
+        let name = format!("test.{lang}");
+        let mut h = Harness::new().file(&name, "<p>old</p>\n");
+        let argv = fake(&h, "pretty", "sed s/old/new/\n");
+        h.ed.settings
+            .user_format_on_save
+            .insert(lang.into(), FormatOnSave::Command { argv, quiet: false });
+        h.type_keys("M-> SPC C-x C-s");
+        assert!(file_text(&h, &name).contains("<p>new</p>"), "{lang}");
+    }
+}
+
+#[test]
+#[ignore = "needs herb-format, prettier and NOEL_PRETTIER_SVELTE_PLUGIN"]
+fn smoke_template_formatters() {
+    let plugin = std::env::var("NOEL_PRETTIER_SVELTE_PLUGIN").unwrap();
+    for (lang, src, command, expected) in [
+        (
+            "erb",
+            "<div>\n<p><%= user %></p>\n</div>\n",
+            vec!["herb-format", "--force", "--quiet", "-"],
+            "  <p><%= user %></p>",
+        ),
+        (
+            "vue",
+            "<template><div>{{user}}</div></template>\n",
+            vec!["prettier", "--stdin-filepath", "{file}"],
+            "{{ user }}",
+        ),
+        (
+            "svelte",
+            "<script>let user=1</script><p>{user}</p>\n",
+            vec![
+                "prettier",
+                "--plugin",
+                &plugin,
+                "--stdin-filepath",
+                "{file}",
+            ],
+            "let user = 1;",
+        ),
+    ] {
+        let name = format!("test.{lang}");
+        let mut h = Harness::new().file(&name, src);
+        let argv = command.into_iter().map(String::from).collect();
+        h.ed.settings
+            .user_format_on_save
+            .insert(lang.into(), FormatOnSave::Command { argv, quiet: false });
+        h.type_keys("M-x format-buffer RET");
+        let formatted = h.text();
+        assert!(
+            formatted.contains(expected),
+            "{lang}: {formatted:?} {:?}",
+            h.message()
+        );
+        assert_eq!(file_text(&h, &name), src);
+        h.type_keys("C-/");
+        assert_eq!(h.text(), src);
+        h.type_keys("M-< SPC C-x C-s");
+        assert_eq!(file_text(&h, &name), formatted);
+    }
+}

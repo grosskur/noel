@@ -621,6 +621,17 @@ fn template_languages_and_fences() {
             ],
         ),
         (
+            Lang::Heex,
+            "<script>function greet() { return 123; }</script>\n<style>p { color: red; }</style>\n",
+            [
+                ("function", "font-lock-keyword-face"),
+                ("greet", "font-lock-function-name-face"),
+                ("return", "font-lock-keyword-face"),
+                ("123", "font-lock-number-face"),
+                ("color", "css-property"),
+            ],
+        ),
+        (
             Lang::Vue,
             "<template><p v-if=\"count > 123\">{{ item.name }}</p></template>\n<script setup lang=\"ts\">const value: number = 5</script>\n<style>p { color: red; }</style>\n",
             [
@@ -655,5 +666,77 @@ fn template_languages_and_fences() {
                 );
             }
         }
+    }
+}
+
+/// For languages without a counterpart in the pinned Emacs. Run on
+/// external sources to check ranges and incremental edits, then report
+/// indentation against the files' own whitespace.
+#[test]
+#[ignore = "set NOEL_SOURCE_CORPUS to a directory of source files"]
+fn source_corpus() {
+    let Some(root) = std::env::var_os("NOEL_SOURCE_CORPUS") else {
+        return;
+    };
+    let mut totals = BTreeMap::new();
+    for file in std::fs::read_dir(root).unwrap() {
+        let path = file.unwrap().path();
+        let src = std::fs::read_to_string(&path).unwrap();
+        let noel_syntax::Detected::Lang(lang) = noel_syntax::detect(&path, &src) else {
+            continue;
+        };
+        if !matches!(lang, Lang::Vue | Lang::Svelte | Lang::Erb) {
+            continue;
+        }
+        noel_faces(lang, &src);
+        let (mut text, mut state) = parsed(lang, &src);
+        let original = highlight(&state, &text, 0..text.len());
+        let pos = text.line_start(text.line_count() / 2);
+        text.replace(pos..pos, "é\n").unwrap();
+        state.update(&text, Duration::from_secs(10));
+        text.replace(pos..pos + 3, "").unwrap();
+        state.update(&text, Duration::from_secs(10));
+        assert_eq!(
+            original,
+            highlight(&state, &text, 0..text.len()),
+            "{}",
+            path.display()
+        );
+        let mut opts = noel_syntax::IndentOptions::new(lang, 2);
+        opts.js_offset = 2;
+        opts.css_offset = 2;
+        let summary = totals.entry(lang.info().name).or_insert([0; 3]);
+        summary[0] += 1;
+        for (line, s) in src
+            .lines()
+            .enumerate()
+            .filter(|(_, s)| !s.trim().is_empty())
+        {
+            let indent = noel_syntax::indent_line_in_region(
+                lang,
+                state.tree().unwrap(),
+                state.mhtml_trees(),
+                &text,
+                line,
+                &opts,
+                noel_syntax::Batch::Moved(&[]),
+            );
+            let mut column = 0;
+            for c in s.chars().take_while(|c| c.is_whitespace()) {
+                column = if c == '\t' {
+                    column + 2 - column % 2
+                } else {
+                    column + 1
+                };
+            }
+            if !matches!(indent, noel_syntax::Indentation::Column(n) if n!=column) {
+                summary[1] += 1;
+            }
+            summary[2] += 1;
+        }
+    }
+    assert!(!totals.is_empty());
+    for (lang, [files, kept, lines]) in totals {
+        println!("{lang}: {files} files, {kept}/{lines} lines unchanged");
     }
 }

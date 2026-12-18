@@ -131,6 +131,9 @@ impl<'a> Structure<'a> {
         if let Some(sub) = self.sub_at(pos) {
             return sub.context_at(pos);
         }
+        if let Some((lang, tree)) = self.template_value(pos) {
+            return Structure::new(self.text, Some(&tree), Some(lang)).context_at(pos);
+        }
         match self.enclosing(pos) {
             Some((_, Enclosing::String)) => Context::String,
             Some((_, Enclosing::Comment)) => Context::Comment,
@@ -143,6 +146,9 @@ impl<'a> Structure<'a> {
     pub fn literal_at(&self, pos: usize) -> Option<(Context, Range<usize>)> {
         if let Some(sub) = self.sub_at(pos) {
             return sub.literal_at(pos);
+        }
+        if let Some((lang, tree)) = self.template_value(pos) {
+            return Structure::new(self.text, Some(&tree), Some(lang)).literal_at(pos);
         }
         match self.enclosing(pos)? {
             (n, Enclosing::String) => {
@@ -161,6 +167,9 @@ impl<'a> Structure<'a> {
     pub fn comment_leaf_at(&self, pos: usize) -> Option<Range<usize>> {
         if let Some(sub) = self.sub_at(pos) {
             return sub.comment_leaf_at(pos);
+        }
+        if let Some((lang, tree)) = self.template_value(pos) {
+            return Structure::new(self.text, Some(&tree), Some(lang)).comment_leaf_at(pos);
         }
         let (tree, kinds) = self.syntax()?;
         let root = tree.root_node();
