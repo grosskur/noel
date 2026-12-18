@@ -161,6 +161,18 @@ const FILES: &[(&str, &str)] = &[
         include_str!("../../noel-syntax/tests/indent/samples/Item.svelte"),
     ),
     (
+        "default.nix",
+        include_str!("../../noel-syntax/tests/indent/samples/default.nix"),
+    ),
+    (
+        "main.dart",
+        include_str!("../../noel-syntax/tests/indent/samples/main.dart"),
+    ),
+    (
+        "Main.scala",
+        include_str!("../../noel-syntax/tests/indent/samples/Main.scala"),
+    ),
+    (
         "a.lua",
         "#!/usr/bin/env lua\n-- c (\n--[[ b\n] ]]\nlocal M = { n = \"a (b\", [1] = 'c', s = [[l\n]] }\n\
          function M.f(a, ...)\n    if a and not M.n then\n        return a .. \"\\n\", #a\n    \

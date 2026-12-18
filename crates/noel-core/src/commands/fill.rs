@@ -969,7 +969,19 @@ fn c_ts_common(lang: Lang) -> bool {
     use Lang::*;
     matches!(
         lang,
-        C | Cpp | CSharp | Java | Kotlin | Php | Rust | JavaScript | TypeScript | Tsx | Go | Swift
+        C | Cpp
+            | CSharp
+            | Dart
+            | Scala
+            | Java
+            | Kotlin
+            | Php
+            | Rust
+            | JavaScript
+            | TypeScript
+            | Tsx
+            | Go
+            | Swift
     )
 }
 
@@ -980,7 +992,7 @@ fn plain_fill(lang: Lang) -> bool {
     use Lang::*;
     matches!(
         lang,
-        Bash | Cmake | Dockerfile | Toml | Lua | Css | Ruby | Elixir
+        Bash | Cmake | Dockerfile | Toml | Lua | Css | Ruby | Elixir | Nix
     )
 }
 

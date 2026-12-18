@@ -1192,6 +1192,9 @@ against tree-sitter 0.27 (§A).
 | ERB | `*.erb`, including `*.html.erb` | `tree-sitter-embedded-template` 0.25.0 | noel's own | rules, 2 | none |
 | Vue | `*.vue` | `tree-sitter-vue-next` 0.1.0 | noel's own | rules, 2 | none |
 | Svelte | `*.svelte` | `tree-sitter-svelte-ng` 1.0.2 | noel's own | rules, 2 | none |
+| Nix | `*.nix` | `tree-sitter-nix` 0.3.0 | noel's own | generic, 2, spaces | none |
+| Dart | `*.dart`, shebang | `tree-sitter-dart` 0.3.0 | noel's own | generic, 2, spaces | none |
+| Scala | `*.scala`, `*.sc`, `*.sbt`, shebang | `tree-sitter-scala` 0.26.15 | noel's own | generic, 2, spaces | none |
 | Text | everything else, `COMMIT_EDITMSG` | none | none | indent-relative | none |
 
 Notes:
@@ -1595,6 +1598,16 @@ Notes:
     Vue gets empty replies so markup requests can still complete.
   - Imenu groups markup, scripts and styles by language. Ruby, HTML,
     script and style parsers use the original buffer's byte offsets.
+- **Nix, Dart and Scala** (`nix-ts-mode`, `dart-ts-mode`, `scala-ts-mode`;
+  mode names `Nix`, `Dart` and `Scala`) have no built-in modes in the
+  pinned Emacs, so headless tests cover them. All three use 2-space
+  generic indentation (including Nix `let`/`in` and `if`/`then`/`else`
+  blocks and Scala 3 indentation syntax), ranked highlight queries with
+  string interpolation highlighting (also in Markdown fences: `nix`,
+  `nixos`, `dart`, `scala`, `scala3`, `sbt`), structural motion, and
+  imenu. Dart and Scala reuse `c-ts-common` comment, paragraph and
+  filling behavior; Nix uses `# ` (recognizing `/*` block comments) with
+  plain filling.
 - **Web modes (`css-ts-mode`, `html-ts-mode`, `mhtml-ts-mode`)** follow
   the oracle Emacs's three built-in tree-sitter web modes on
   `tree-sitter-css` 0.25.0 and `tree-sitter-html` 0.23.2:
@@ -3351,8 +3364,10 @@ for one.
 | CMake | `neocmakelsp stdio`, `cmake-language-server` |
 | Java | `jdtls`, `java-language-server` |
 | Kotlin | `kotlin-language-server` |
+| Dart | `dart language-server --client-id emacs.eglot-dart` |
 | YAML | `yaml-language-server --stdio` |
 | TOML | `tombi lsp` |
+| Nix | `nil`, `rnix-lsp`, `nixd` |
 | Markdown | `marksman server`, `vscode-markdown-language-server --stdio` (`markdown-ts-mode` counts as `markdown-mode`) |
 | Lua | `lua-language-server`, `lua-lsp` |
 | Ruby | `solargraph stdio`, `ruby-lsp` (noel uses Solargraph's stdio transport because its LSP client uses pipes) |
@@ -3361,6 +3376,7 @@ for one.
 | Svelte | `svelteserver --stdio` |
 | PHP | `phpactor language-server`, `php vendor/felixfbecker/language-server/bin/php-language-server.php` |
 | Elixir, HEEx | `language_server.sh`, `start_lexical.sh`, one server for the two |
+| Scala | `metals`, `metals-emacs` |
 | C# | `omnisharp -lsp`, `OmniSharp -lsp`, `csharp-ls` |
 | CSS | `vscode-css-language-server --stdio`, `css-languageserver --stdio` |
 | HTML, MHTML | `vscode-html-language-server --stdio`, `html-languageserver --stdio` (language id `html`) |

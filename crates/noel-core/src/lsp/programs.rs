@@ -134,6 +134,11 @@ pub static ROWS: &[Row] = &[
         programs: &[&["kotlin-language-server"]],
     },
     Row {
+        langs: &[(Dart, None)],
+        modes: &["dart-mode", "dart-ts-mode"],
+        programs: &[&["dart", "language-server", "--client-id", "emacs.eglot-dart"]],
+    },
+    Row {
         langs: &[(Vue, None)],
         modes: &["vue-mode", "vue-ts-mode"],
         programs: &[&["vue-language-server", "--stdio"]],
@@ -154,6 +159,11 @@ pub static ROWS: &[Row] = &[
         programs: &[&["language_server.sh"], &["start_lexical.sh"]],
     },
     Row {
+        langs: &[(Scala, None)],
+        modes: &["scala-mode"],
+        programs: &[&["metals"], &["metals-emacs"]],
+    },
+    Row {
         langs: &[(Yaml, None)],
         modes: &["yaml-ts-mode", "yaml-mode"],
         programs: &[&["yaml-language-server", "--stdio"]],
@@ -162,6 +172,11 @@ pub static ROWS: &[Row] = &[
         langs: &[(Toml, None)],
         modes: &["toml-ts-mode", "conf-toml-mode"],
         programs: &[&["tombi", "lsp"]],
+    },
+    Row {
+        langs: &[(Nix, None)],
+        modes: &["nix-mode"],
+        programs: &[&["nil"], &["rnix-lsp"], &["nixd"]],
     },
     Row {
         langs: &[(CSharp, None)],
@@ -278,6 +293,8 @@ mod tests {
         assert_eq!(row_for(Sql), None);
         assert_eq!(row_for(Elixir), row_for(Heex));
         for (lang, name) in [
+            (Nix, "nix"),
+            (Scala, "scala"),
             (Ruby, "ruby"),
             (Php, "php"),
             (Elixir, "elixir"),
@@ -294,6 +311,8 @@ mod tests {
         assert_eq!(language_id(Zig, "zig-ts-mode"), "zig");
         assert_eq!(language_id(Kotlin, "kotlin-ts-mode"), "kotlin");
         assert!(!ROWS[row_for(Kotlin).unwrap()].alternatives());
+        assert_eq!(language_id(Dart, "dart-ts-mode"), "dart");
+        assert!(!ROWS[row_for(Dart).unwrap()].alternatives());
         assert_eq!(language_id(Swift, "swift-ts-mode"), "swift");
         assert!(!ROWS[row_for(Swift).unwrap()].alternatives());
         assert_eq!(language_id(Cmake, "cmake-ts-mode"), "cmake");

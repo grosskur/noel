@@ -685,7 +685,10 @@ fn source_corpus() {
         let noel_syntax::Detected::Lang(lang) = noel_syntax::detect(&path, &src) else {
             continue;
         };
-        if !matches!(lang, Lang::Vue | Lang::Svelte | Lang::Erb) {
+        if !matches!(
+            lang,
+            Lang::Vue | Lang::Svelte | Lang::Erb | Lang::Nix | Lang::Dart | Lang::Scala
+        ) {
             continue;
         }
         noel_faces(lang, &src);
@@ -738,5 +741,56 @@ fn source_corpus() {
     assert!(!totals.is_empty());
     for (lang, [files, kept, lines]) in totals {
         println!("{lang}: {files} files, {kept}/{lines} lines unchanged");
+    }
+}
+
+// No built-in oracle modes for these languages. In particular, the
+// interpolation should show code faces even inside a Markdown fence.
+#[test]
+fn nix_dart_and_scala_interpolation() {
+    for (lang, src, checks) in [
+        (
+            Lang::Nix,
+            "let greet = user: \"Hi ${user}!\"; in greet \"you\"\n",
+            [
+                ("let", "font-lock-keyword-face"),
+                ("greet", "font-lock-function-name-face"),
+                ("Hi", "font-lock-string-face"),
+                ("user}", "font-lock-variable-use-face"),
+            ],
+        ),
+        (
+            Lang::Dart,
+            "class App { String greet(String user) => 'Hi ${user}!'; }\n",
+            [
+                ("App", "font-lock-type-face"),
+                ("greet", "font-lock-function-name-face"),
+                ("Hi", "font-lock-string-face"),
+                ("user}", "font-lock-variable-use-face"),
+            ],
+        ),
+        (
+            Lang::Scala,
+            "object App { def greet(user: String) = s\"Hi ${user}!\" }\n",
+            [
+                ("App", "font-lock-type-face"),
+                ("greet", "font-lock-function-name-face"),
+                ("Hi", "font-lock-string-face"),
+                ("user}", "font-lock-variable-use-face"),
+            ],
+        ),
+    ] {
+        let fenced = format!("Préface\n\n```{}\n{src}```\n", lang.info().name);
+        for (mode, code) in [(lang, src), (Lang::Markdown, fenced.as_str())] {
+            let faces = noel_faces(mode, code);
+            for (word, want) in checks {
+                let byte = code.find(word).unwrap();
+                assert_eq!(
+                    faces[code[..byte].chars().count()],
+                    Some(want),
+                    "{mode:?} {word} in {code}"
+                );
+            }
+        }
     }
 }

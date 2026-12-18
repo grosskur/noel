@@ -176,6 +176,9 @@ pub fn embedded_query(lang: Lang) -> &'static str {
         Lang::Vue => q!("vue"),
         Lang::Svelte => q!("svelte"),
         Lang::Heex => q!("heex"),
+        Lang::Nix => q!("nix"),
+        Lang::Dart => q!("dart"),
+        Lang::Scala => q!("scala"),
     }
 }
 

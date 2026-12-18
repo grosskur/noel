@@ -166,6 +166,8 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
         lang,
         C | Cpp
             | CSharp
+            | Dart
+            | Scala
             | Go
             | Java
             | Kotlin
@@ -186,6 +188,9 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
             }
         }
     }
+    if lang == Nix {
+        starters.push("/*".to_string());
+    }
     if lang == Php {
         starters.push("#".to_string());
     }
@@ -196,9 +201,8 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
     }
     let quotes = match lang {
         Go | JavaScript | TypeScript | Tsx => "\"'`",
-        Rust | C | Proto | Json | Hcl | Terraform | Toml | Make | Query | Cmake | Html | Swift => {
-            "\""
-        }
+        Rust | C | Proto | Json | Nix | Hcl | Terraform | Toml | Make | Query | Cmake | Html
+        | Swift => "\"",
         _ => "\"'",
     };
     Some(Syntax {
@@ -1190,6 +1194,8 @@ pub fn default_indent_new_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
             | Lang::CSharp
             | Lang::Java
             | Lang::Kotlin
+            | Lang::Dart
+            | Lang::Scala
             | Lang::Php
             | Lang::Rust
             | Lang::Go

@@ -48,6 +48,9 @@ pub enum Lang {
     Vue,
     Svelte,
     Heex,
+    Nix,
+    Dart,
+    Scala,
 }
 
 /// How lines are indented (design §15.5).
@@ -1113,6 +1116,78 @@ pub static LANGUAGES: &[Language] = &[
         symbol_chars: "$%&*+-./:=_|",
         defuns: HEEX_DEFUNS,
     },
+    Language {
+        lang: Lang::Nix,
+        name: "nix",
+        mode_name: "Nix",
+        files: &["*.nix"],
+        interpreters: &[],
+        cookies: &["nix", "nix-ts"],
+        grammar: grammar!(tree_sitter_nix),
+        comment_start: Some("# "),
+        comment_end: "",
+        indent: IndentStrategy::Generic,
+        indent_offset: 2,
+        tabs: Some(false),
+        electric: "\n}])",
+        symbol_chars: "_'-",
+        defuns: &["binding"],
+    },
+    Language {
+        lang: Lang::Dart,
+        name: "dart",
+        mode_name: "Dart",
+        files: &["*.dart"],
+        interpreters: &["dart"],
+        cookies: &["dart", "dart-ts"],
+        grammar: grammar!(tree_sitter_dart),
+        comment_start: Some("// "),
+        comment_end: "",
+        indent: IndentStrategy::Generic,
+        indent_offset: 2,
+        tabs: Some(false),
+        electric: "\n}])",
+        symbol_chars: "_$",
+        defuns: &[
+            "class_declaration",
+            "enum_declaration",
+            "mixin_declaration",
+            "extension_declaration",
+            "extension_type_declaration",
+            "function_declaration",
+            "method_declaration",
+            "getter_declaration",
+            "setter_declaration",
+            "type_alias",
+        ],
+    },
+    Language {
+        lang: Lang::Scala,
+        name: "scala",
+        mode_name: "Scala",
+        files: &["*.scala", "*.sc", "*.sbt"],
+        interpreters: &["scala", "scala-cli", "amm"],
+        cookies: &["scala", "scala-ts"],
+        grammar: grammar!(tree_sitter_scala),
+        comment_start: Some("// "),
+        comment_end: "",
+        indent: IndentStrategy::Generic,
+        indent_offset: 2,
+        tabs: Some(false),
+        electric: "\n}])",
+        symbol_chars: "_$",
+        defuns: &[
+            "object_definition",
+            "class_definition",
+            "trait_definition",
+            "enum_definition",
+            "function_definition",
+            "function_declaration",
+            "type_definition",
+            "given_definition",
+            "extension_definition",
+        ],
+    },
 ];
 
 impl Lang {
@@ -1934,6 +2009,21 @@ mod tests {
         assert_eq!(d("run", "#!/usr/bin/env kscript"), Some(Lang::Kotlin));
         assert_eq!(d("notes", "// -*- mode: kotlin -*-"), Some(Lang::Kotlin));
         assert_eq!(d("notes", "// -*- kotlin-ts -*-"), Some(Lang::Kotlin));
+        for (name, lang) in [
+            ("flake.nix", Lang::Nix),
+            ("lib/main.dart", Lang::Dart),
+            ("Main.scala", Lang::Scala),
+            ("build.sbt", Lang::Scala),
+            ("example.sc", Lang::Scala),
+        ] {
+            assert_eq!(d(name, ""), Some(lang));
+            assert_eq!(
+                d("notes", &format!("-*- mode: {}-ts -*-", lang.info().name)),
+                Some(lang)
+            );
+        }
+        assert_eq!(d("run", "#!/usr/bin/env dart"), Some(Lang::Dart));
+        assert_eq!(d("run", "#!/usr/bin/env scala-cli"), Some(Lang::Scala));
         // Swift: `*.swift`, `*.swiftinterface`, shebang, and cookies.
         assert_eq!(d("Package.swift", ""), Some(Lang::Swift));
         assert_eq!(d("Sources/App/Main.swift", ""), Some(Lang::Swift));

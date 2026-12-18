@@ -66,7 +66,7 @@ impl Table {
                 Some(Lang::Ruby) => "$:@",
                 Some(Lang::Elixir) => ":@",
                 Some(Lang::Bash | Lang::Cmake) => "$",
-                Some(Lang::Java | Lang::Kotlin) => "@",
+                Some(Lang::Java | Lang::Kotlin | Lang::Scala | Lang::Dart) => "@",
                 _ => "",
             },
             // yaml-mode has parentheses as punctuation.

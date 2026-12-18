@@ -487,8 +487,8 @@ impl Paragraphs {
         use noel_syntax::Lang::*;
         match mode.lang() {
             Some(
-                C | Cpp | CSharp | Java | Kotlin | Php | Rust | JavaScript | TypeScript | Tsx | Go
-                | Swift,
+                C | Cpp | CSharp | Dart | Scala | Java | Kotlin | Php | Rust | JavaScript
+                | TypeScript | Tsx | Go | Swift,
             ) => Paragraphs::CComments,
             Some(Bash) => Paragraphs::Shell,
             Some(Html | Mhtml | Erb | Vue | Svelte | Heex) => Paragraphs::Html,

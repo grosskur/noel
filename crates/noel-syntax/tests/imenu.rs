@@ -348,3 +348,42 @@ fn templates_index_tags_and_embedded_code() {
         );
     }
 }
+
+// These languages have no mode in the pinned Emacs.
+#[test]
+fn attribute_sets_members_and_scala_declarations() {
+    let dir = root().join("crates/noel-syntax/tests/indent/samples");
+    for (file, names) in [
+        (
+            "default.nix",
+            &["greet", "settings/enable", "settings/paths.home"][..],
+        ),
+        (
+            "main.dart",
+            &[
+                "Type/Point",
+                "Function/Point",
+                "Function/distance",
+                "Function/main",
+            ][..],
+        ),
+        (
+            "Main.scala",
+            &[
+                "Type/Item",
+                "Object/Main",
+                "Def/show",
+                "Def/lookup",
+                "Def/description",
+            ][..],
+        ),
+    ] {
+        let lines = noel_lines(&dir.join(file));
+        for name in names {
+            assert!(
+                lines.iter().any(|s| s.starts_with(&format!("{name}@"))),
+                "{file} {name}: {lines:?}"
+            );
+        }
+    }
+}

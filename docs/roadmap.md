@@ -541,6 +541,12 @@ needed.
 - [x] HEEx script and style trees, comments and indentation in
       template expressions, real-source tests and optional formatter
       tests for ERB, Vue and Svelte.
+- [x] Nix, Dart and Scala (`nix-ts-mode`, `dart-ts-mode`, `scala-ts-mode`),
+      noel's own modes as the pinned Emacs has none: file and shebang
+      detection, Markdown fences, highlighting (with string
+      interpolations), 2-space generic indentation (including Nix blocks
+      and Scala 3 offside blocks), comments/filling, structural motion,
+      imenu and eglot server selection.
 - [x] Web modes (`css-ts-mode`, `html-ts-mode`, `mhtml-ts-mode`):
       highlighting (including CSS color swatches with `css-fontify-colors`
       and `mhtml-ts-mode-css-fontify-colors`, embedded JS/JSDoc/CSS in

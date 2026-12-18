@@ -111,6 +111,9 @@ fn connects_and_opens_the_buffer() {
 fn script_and_template_documents() {
     let page = "<?php echo 1; ?>\n<section><style>p { color: red }</style>\n<script>let n = <?= $count ?>;</script></section>\n";
     for (name, text, id) in [
+        ("default.nix", "{ x = 1; }", "nix"),
+        ("main.dart", "void main() {}", "dart"),
+        ("Main.scala", "object Main {}", "scala"),
         ("Gemfile", "gem 'rake'\n", "ruby"),
         ("page.php", page, "php"),
         ("mix.exs", "defmodule App do\nend\n", "elixir"),

@@ -114,6 +114,74 @@ pub(super) fn entry_of(
 // ----------------------------------------------------------------
 // The languages.
 
+/// Keep nested attribute sets as submenus, including dotted keys.
+pub const NIX: &[Setting] = &[Setting {
+    title: None,
+    types: &["binding"],
+    keep: always,
+    name: |s, n| field(s, n, "attrpath"),
+}];
+
+pub const DART: &[Setting] = &[
+    Setting {
+        title: Some("Type"),
+        types: &[
+            "class_declaration",
+            "enum_declaration",
+            "mixin_declaration",
+            "extension_declaration",
+            "extension_type_declaration",
+        ],
+        keep: always,
+        name: name_field,
+    },
+    // Top-level functions and members have different declaration
+    // wrappers. The signatures carry the names in both cases.
+    Setting {
+        title: Some("Function"),
+        types: &[
+            "function_signature",
+            "getter_signature",
+            "setter_signature",
+            "constructor_signature",
+            "constant_constructor_signature",
+            "factory_constructor_signature",
+        ],
+        keep: always,
+        name: name_field,
+    },
+];
+
+pub const SCALA: &[Setting] = &[
+    Setting {
+        title: Some("Type"),
+        types: &[
+            "class_definition",
+            "trait_definition",
+            "enum_definition",
+            "type_definition",
+        ],
+        keep: always,
+        name: name_field,
+    },
+    Setting {
+        title: Some("Object"),
+        types: &["object_definition", "package_object"],
+        keep: always,
+        name: name_field,
+    },
+    Setting {
+        title: Some("Def"),
+        types: &[
+            "function_definition",
+            "function_declaration",
+            "given_definition",
+        ],
+        keep: always,
+        name: name_field,
+    },
+];
+
 /// TypeScript and TSX, as typescript-ts-mode and tsx-ts-mode index them:
 /// namespaces, interfaces, classes, methods, functions, and the variables
 /// of `const`, `let` and `var` declarations outside functions and

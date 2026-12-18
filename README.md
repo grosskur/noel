@@ -35,8 +35,9 @@ plain TOML config, all while keeping the Emacs editing model intact.
   queries), indentation, comments, paren matching, filling (`M-q`), `imenu`
   (`M-g i`), and structural motion (sexps, lists, defuns).
   - *Systems and application*: Go (including `go.mod` and `go.work`), Rust,
-    C, C++, C#, Zig, Swift, Java, Kotlin (including `.kts`), Python, Lua,
-    Ruby, Elixir, TypeScript/TSX, JavaScript.
+    C, C++, C#, Zig, Swift, Dart, Java, Kotlin (including `.kts`), Scala
+    (including `.sc` and `.sbt`), Python, Lua, Ruby, Elixir,
+    TypeScript/TSX, JavaScript.
   - *Web*: CSS (with inline color swatches and format cycling), HTML,
     MHTML (HTML with embedded JavaScript/JSDoc and CSS), PHP (including
     PHPDoc and embedded HTML), HEEx (including Elixir expressions
@@ -46,8 +47,8 @@ plain TOML config, all while keeping the Emacs editing model intact.
     TOML (including `Cargo.lock`), SQL, Protobuf (and its text format),
     Markdown, diffs.
   - *Build, infra, and tooling*: shell (including `.zshrc` with the Bash
-    grammar), Makefiles, CMake, Bazel/Starlark, Terraform/HCL, Dockerfiles,
-    justfiles, tree-sitter queries.
+    grammar), Makefiles, CMake, Bazel/Starlark, Nix, Terraform/HCL,
+    Dockerfiles, justfiles, tree-sitter queries.
   - SQL highlighting inside strings in Go, Rust, JavaScript, TypeScript,
     TSX, Python, Ruby, PHP and Elixir.
 - **Markdown** supports read-only viewing, outline navigation, CSV and TSV

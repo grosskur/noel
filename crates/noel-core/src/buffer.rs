@@ -147,7 +147,7 @@ impl Mode {
                 // markdown-ts-mode's syntax table is text mode's.
                 Markdown => "$%'",
                 TypeScript | Tsx | JavaScript | Python | Bash | Sql | Query | Zig | Css
-                | Kotlin | Swift | Ruby => "",
+                | Kotlin | Swift | Ruby | Nix | Dart | Scala => "",
             },
             _ => crate::commands::motion::TEXT_WORD_PUNCT,
         }
@@ -243,6 +243,9 @@ fn lang_mode_command(l: noel_syntax::Lang) -> &'static str {
         Vue => "vue-ts-mode",
         Svelte => "svelte-ts-mode",
         Heex => "heex-ts-mode",
+        Nix => "nix-ts-mode",
+        Dart => "dart-ts-mode",
+        Scala => "scala-ts-mode",
     }
 }
 

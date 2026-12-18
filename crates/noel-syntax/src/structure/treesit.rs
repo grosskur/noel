@@ -1106,6 +1106,29 @@ const ELIXIR: Things = Things {
     )),
 };
 
+const NIX: Things = Things {
+    sentence: None,
+    text: None,
+    list: |n| bracketed(n) || n.kind() == "interpolation",
+    sexp_default: never,
+    sexp_lists: true,
+    defun_semicolon: false,
+    defuns_only: false,
+    sexp: None,
+    defun: |n| kind_in(n, Lang::Nix.info().defuns),
+};
+
+const DART: Things = Things {
+    list: |n| bracketed(n) || kind_in(n, &["type_parameters", "type_arguments"]),
+    defun: |n| kind_in(n, Lang::Dart.info().defuns),
+    ..NIX
+};
+
+const SCALA: Things = Things {
+    defun: |n| kind_in(n, Lang::Scala.info().defuns),
+    ..NIX
+};
+
 const HEEX: Things = Things {
     list: |n| {
         kind_in(
@@ -1176,6 +1199,9 @@ pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
         Lang::Php => Some(&PHP),
         Lang::Elixir => Some(&ELIXIR),
         Lang::Heex => Some(&HEEX),
+        Lang::Nix => Some(&NIX),
+        Lang::Dart => Some(&DART),
+        Lang::Scala => Some(&SCALA),
         Lang::Swift => Some(&SWIFT),
         _ => None,
     }

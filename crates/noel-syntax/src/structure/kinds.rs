@@ -102,6 +102,17 @@ impl Kinds {
                     | (Lang::Elixir, "charlist" | "sigil")
                     | (Lang::Php, "encapsed_string" | "nowdoc" | "heredoc") => f |= STRING,
                     (Lang::Php, "variable_name") => f |= INTERPOLATION,
+                    (
+                        Lang::Nix,
+                        "string_expression"
+                        | "indented_string_expression"
+                        | "path_expression"
+                        | "hpath_expression"
+                        | "spath_expression"
+                        | "uri_expression",
+                    )
+                    | (Lang::Scala, "interpolated_string") => f |= STRING,
+                    (Lang::Dart, "documentation_comment") => f |= COMMENT,
                     _ => {}
                 }
                 // Zig's own names for a character and for a string of
