@@ -472,3 +472,87 @@ fn smoke_template_formatters() {
         assert_eq!(file_text(&h, &name), formatted);
     }
 }
+
+#[test]
+fn nix_dart_and_scala_format_on_save_and_undo() {
+    for (lang, file, src, formatted) in [
+        ("nix", "flake.nix", "{\nfoo = 1;\n}\n", "{\n  foo = 1;\n}\n"),
+        (
+            "dart",
+            "main.dart",
+            "void main() {\nprint('hi');\n}\n",
+            "void main() {\n  print('hi');\n}\n",
+        ),
+        (
+            "scala",
+            "Main.scala",
+            "object Main {\nval x = 1\n}\n",
+            "object Main {\n  val x = 1\n}\n",
+        ),
+    ] {
+        let mut h = Harness::new().file(file, src);
+        let body = format!("printf '%s' '{}'\n", formatted.replace('\'', "'\\''"));
+        let argv = fake(&h, &format!("fmt-{lang}"), &body);
+        h.ed.settings
+            .user_format_on_save
+            .insert(lang.into(), FormatOnSave::Command { argv, quiet: false });
+        h.type_keys("M-x format-buffer RET");
+        assert_eq!(h.text(), formatted, "{lang} format-buffer");
+        // Single undo reverts formatting cleanly.
+        h.type_keys("C-/");
+        assert_eq!(h.text(), src, "{lang} undo");
+        // Saving runs format-on-save and writes formatted contents to disk.
+        h.type_keys("M-> SPC C-x C-s");
+        assert_eq!(file_text(&h, file), formatted, "{lang} save");
+    }
+}
+
+#[test]
+#[ignore = "needs nixfmt, dart, and/or scalafmt on PATH"]
+fn smoke_nix_dart_scala_formatters() {
+    for (lang, file, src, command, expected) in [
+        (
+            "nix",
+            "flake.nix",
+            "{a=1;b=2;}\n",
+            vec!["nixfmt"],
+            "  a = 1;",
+        ),
+        (
+            "dart",
+            "main.dart",
+            "void main(){print('hi');}\n",
+            vec!["dart", "format"],
+            "  print('hi');",
+        ),
+        (
+            "scala",
+            "Main.scala",
+            "object Main{val x=1}\n",
+            vec!["scalafmt", "--stdin", "--stdout"],
+            "object Main {",
+        ),
+    ] {
+        if noel_core::lsp::programs::executable_find(command[0]).is_none() {
+            eprintln!("{} unavailable, skipping {lang}", command[0]);
+            continue;
+        }
+        let mut h = Harness::new().file(file, src);
+        let argv = command.into_iter().map(String::from).collect();
+        h.ed.settings
+            .user_format_on_save
+            .insert(lang.into(), FormatOnSave::Command { argv, quiet: false });
+        h.type_keys("M-x format-buffer RET");
+        let formatted = h.text();
+        assert!(
+            formatted.contains(expected),
+            "{lang}: {formatted:?} {:?}",
+            h.message()
+        );
+        assert_eq!(file_text(&h, file), src);
+        h.type_keys("C-/");
+        assert_eq!(h.text(), src);
+        h.type_keys("M-< SPC C-x C-s");
+        assert_eq!(file_text(&h, file), formatted);
+    }
+}

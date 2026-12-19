@@ -2031,3 +2031,105 @@ fn smoke_template_erb() {
     assert!(def.to_string().contains("_card.html.erb"), "{def}");
     h.type_keys("M-x eglot-shutdown-all RET");
 }
+
+#[test]
+fn nix_dart_and_scala_open_sync_and_navigate() {
+    for (file, lang_id, src, needle) in [
+        (
+            "flake.nix",
+            "nix",
+            "let\n  greet = who: \"Hi ${who}\";\nin\ngreet \"world\"\n",
+            "greet \"world\"",
+        ),
+        (
+            "main.dart",
+            "dart",
+            "String greet(String who) => 'Hi $who';\nvoid main() {\n  greet('world');\n}\n",
+            "greet('world')",
+        ),
+        (
+            "Main.scala",
+            "scala",
+            "object Main:\n  def greet(who: String) = s\"Hi $who\"\n  val msg = greet(\"world\")\n",
+            "greet(\"world\")",
+        ),
+    ] {
+        let def_pos = src.find("greet").unwrap();
+        let def_line = src[..def_pos].matches('\n').count();
+        let def_col = def_pos - src[..def_pos].rfind('\n').map_or(0, |i| i + 1);
+        let mut h = harness(
+            json!({
+                "capabilities": { "definitionProvider": true },
+                "responses": {
+                    "textDocument/definition": {
+                        "uri": "${uri}",
+                        "range": range(def_line as u32, def_col as u32, def_line as u32, (def_col + 5) as u32)
+                    }
+                }
+            }),
+            file,
+            src,
+        );
+        connect(&mut h);
+        let docs = documents(&mut h);
+        let d = &docs[uri(&h, file)];
+        assert_eq!(d["languageId"], lang_id, "{file}");
+        assert_eq!(d["text"], src, "{file}");
+
+        // Navigate `M-.` from call site to definition.
+        let call_pos = src.find(needle).unwrap();
+        h.ed.set_point(call_pos);
+        h.type_keys("M-.");
+        assert_eq!(h.point(), def_pos, "{file} M-. target");
+
+        // Synchronize an edit with the server.
+        h.type_keys("M-> RET");
+        let cur = h.ed.current;
+        noel_core::lsp::flush_changes(&mut h.ed, cur);
+        sync(&mut h);
+        let docs = documents(&mut h);
+        assert_eq!(docs[uri(&h, file)]["text"], h.text(), "{file} sync");
+        h.type_keys("M-x eglot-shutdown-all RET");
+    }
+}
+
+#[test]
+#[ignore]
+fn smoke_nil_nix() {
+    let h = Harness::new().file(
+        "default.nix",
+        "let\n  greet = name: \"Hi ${name}\";\nin\n{\n  inherit greet;\n}\n",
+    );
+    smoke_symbols(h, &["nil"], "default.nix");
+}
+
+#[test]
+#[ignore]
+fn smoke_dart_language_server() {
+    let h = Harness::new()
+        .file(
+            "pubspec.yaml",
+            "name: smoke\nenvironment:\n  sdk: '>=3.0.0 <4.0.0'\n",
+        )
+        .file(
+            "lib/greeting.dart",
+            "class Greeting {\n  String greet(String name) => name.toUpperCase();\n}\n",
+        );
+    smoke_symbols(
+        h,
+        &["dart", "language-server", "--client-id", "emacs.eglot-dart"],
+        "lib/greeting.dart",
+    );
+}
+
+#[test]
+#[ignore]
+fn smoke_metals_scala() {
+    let h = Harness::new()
+        .file("build.sbt", "scalaVersion := \"3.3.1\"\n")
+        .file(
+            "src/main/scala/Greeting.scala",
+            "object Greeting:\n  def greet(name: String): String = name.toUpperCase\n",
+        );
+    smoke_symbols(h, &["metals"], "src/main/scala/Greeting.scala");
+}

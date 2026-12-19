@@ -1192,9 +1192,9 @@ against tree-sitter 0.27 (§A).
 | ERB | `*.erb`, including `*.html.erb` | `tree-sitter-embedded-template` 0.25.0 | noel's own | rules, 2 | none |
 | Vue | `*.vue` | `tree-sitter-vue-next` 0.1.0 | noel's own | rules, 2 | none |
 | Svelte | `*.svelte` | `tree-sitter-svelte-ng` 1.0.2 | noel's own | rules, 2 | none |
-| Nix | `*.nix` | `tree-sitter-nix` 0.3.0 | noel's own | generic, 2, spaces | none |
-| Dart | `*.dart`, shebang | `tree-sitter-dart` 0.3.0 | noel's own | generic, 2, spaces | none |
-| Scala | `*.scala`, `*.sc`, `*.sbt`, shebang | `tree-sitter-scala` 0.26.15 | noel's own | generic, 2, spaces | none |
+| Nix | `*.nix` | `tree-sitter-nix` 0.3.0 | noel's own | rules, `nixfmt` (RFC 166), 2, spaces | none |
+| Dart | `*.dart`, shebang | `tree-sitter-dart` 0.3.0 | noel's own | rules, `dart format`, 2, spaces | none |
+| Scala | `*.scala`, `*.sc`, `*.sbt`, shebang | `tree-sitter-scala` 0.26.15 | noel's own | rules, Scala 2 & 3, 2, spaces | none |
 | Text | everything else, `COMMIT_EDITMSG` | none | none | indent-relative | none |
 
 Notes:
@@ -1600,14 +1600,24 @@ Notes:
     script and style parsers use the original buffer's byte offsets.
 - **Nix, Dart and Scala** (`nix-ts-mode`, `dart-ts-mode`, `scala-ts-mode`;
   mode names `Nix`, `Dart` and `Scala`) have no built-in modes in the
-  pinned Emacs, so headless tests cover them. All three use 2-space
-  generic indentation (including Nix `let`/`in` and `if`/`then`/`else`
-  blocks and Scala 3 indentation syntax), ranked highlight queries with
-  string interpolation highlighting (also in Markdown fences: `nix`,
-  `nixos`, `dart`, `scala`, `scala3`, `sbt`), structural motion, and
-  imenu. Dart and Scala reuse `c-ts-common` comment, paragraph and
-  filling behavior; Nix uses `# ` (recognizing `/*` block comments) with
-  plain filling.
+  pinned Emacs, so headless tests and real-source corpora cover them. Each
+  has its own 2-space rule table (`indent/nix.rs` in `nixfmt` RFC 166 style,
+  checked on `home-manager` and `nixfmt` — 99.99% of 115,302 lines
+  unchanged across 1,424 modules and 99.0% on `nixfmt`'s fixtures;
+  `indent/dart.rs` in `dart format` tall style with 4-space continuations,
+  checked on `dart_style` — 99.88% of 21,969 lines unchanged across 77
+  files — and `dart_http`, 96.63% across 253 files; `indent/scala.rs` for
+  Scala 2 braced blocks, Scala 3 indentation syntax and ScalaDoc `/**`
+  alignment, checked on `scala-cli` — 98.70% of 48,326 lines unchanged
+  across 614 files, 99.6% outside `// format: off` files — and `scalafmt`,
+  91.98% across 100 files where 4-space `defnSite` parameter lists account
+  for nearly all differences), ranked highlight queries with string
+  interpolation highlighting (also in Markdown fences: `nix`, `nixos`,
+  `dart`, `scala`, `scala3`, `sbt`), structural motion, imenu, compilation
+  error patterns (`nix`, `dart-analyze`, `scala3`, `sbt`), and optional
+  real-formatter and LSP smoke tests. Dart and Scala reuse `c-ts-common`
+  comment, paragraph and filling behavior; Nix uses `# ` (recognizing `/*`
+  block comments) with plain filling.
 - **Web modes (`css-ts-mode`, `html-ts-mode`, `mhtml-ts-mode`)** follow
   the oracle Emacs's three built-in tree-sitter web modes on
   `tree-sitter-css` 0.25.0 and `tree-sitter-html` 0.23.2:

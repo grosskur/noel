@@ -544,9 +544,14 @@ needed.
 - [x] Nix, Dart and Scala (`nix-ts-mode`, `dart-ts-mode`, `scala-ts-mode`),
       noel's own modes as the pinned Emacs has none: file and shebang
       detection, Markdown fences, highlighting (with string
-      interpolations), 2-space generic indentation (including Nix blocks
-      and Scala 3 offside blocks), comments/filling, structural motion,
-      imenu and eglot server selection.
+      interpolations, contextual keywords, doc comments and Scala 3
+      modifiers/markers), 2-space rule-based indentation (checked line by
+      line on `home-manager` and `nixfmt` for Nix, 99.99%/99.0% unchanged;
+      `dart_style` and `dart_http` for Dart, 99.88%/96.63%; `scala-cli`
+      and `scalafmt` for Scala, 98.70%/91.98%), comments/filling,
+      structural motion, imenu, compilation error patterns (`nix`,
+      `dart-analyze`, `scala3`, `sbt`), eglot server selection, and
+      formatter and optional real-LSP smoke tests.
 - [x] Web modes (`css-ts-mode`, `html-ts-mode`, `mhtml-ts-mode`):
       highlighting (including CSS color swatches with `css-fontify-colors`
       and `mhtml-ts-mode-css-fontify-colors`, embedded JS/JSDoc/CSS in
