@@ -112,7 +112,9 @@ impl Kinds {
                         | "uri_expression",
                     )
                     | (Lang::Scala, "interpolated_string") => f |= STRING,
-                    (Lang::Dart, "documentation_comment") => f |= COMMENT,
+                    (Lang::Dart, "documentation_comment" | "documentation_block_comment") => {
+                        f |= COMMENT
+                    }
                     _ => {}
                 }
                 // Zig's own names for a character and for a string of

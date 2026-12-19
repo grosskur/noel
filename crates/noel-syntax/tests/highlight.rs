@@ -794,3 +794,83 @@ fn nix_dart_and_scala_interpolation() {
         }
     }
 }
+
+#[test]
+fn nix_dart_and_scala_highlight_details() {
+    fn face_at<'a>(src: &str, faces: &[Option<&'a str>], needle: &str) -> Option<&'a str> {
+        let byte = src.find(needle).unwrap();
+        faces[src[..byte].chars().count()]
+    }
+
+    // Nix: dotted function call, dollar escape in indented string, builtins,
+    // and inherit attribute names.
+    let nix = "{ lib }: let inherit (lib) mkIf; in lib.optionalString true ''$$foo''\n";
+    let faces = noel_faces(Lang::Nix, nix);
+    assert_eq!(
+        face_at(nix, &faces, "mkIf"),
+        Some("font-lock-variable-name-face")
+    );
+    assert_eq!(
+        face_at(nix, &faces, "optionalString"),
+        Some("font-lock-function-call-face")
+    );
+    assert_eq!(
+        face_at(nix, &faces, "true"),
+        Some("font-lock-constant-face")
+    );
+
+    // Dart: block doc comments, soft `await` identifier vs `await` keyword,
+    // typedef, and enum entries.
+    let dart = "/** Doc */\ntypedef Cb = void Function();\nenum Color { red }\nint syncFn() { final await = 1; return await; }\nFuture<int> asyncFn(Future<int> x) async => await x;\n";
+    let faces = noel_faces(Lang::Dart, dart);
+    assert_eq!(
+        face_at(dart, &faces, "/** Doc */"),
+        Some("font-lock-doc-face")
+    );
+    assert_eq!(face_at(dart, &faces, "Cb"), Some("font-lock-type-face"));
+    assert_eq!(
+        face_at(dart, &faces, "red"),
+        Some("font-lock-constant-face")
+    );
+    assert_eq!(
+        face_at(dart, &faces, "await ="),
+        Some("font-lock-variable-name-face")
+    );
+    assert_eq!(
+        face_at(dart, &faces, "await x"),
+        Some("font-lock-keyword-face")
+    );
+
+    // Scala: ScalaDoc vs empty `/**/`, `null`, soft `extension` keyword vs
+    // identifier, `end` marker, soft modifiers, and Scala CLI `//> using`.
+    let scala = "//> using scala 3.3\n/** Doc */\nval x = /**/ null\nval extension = \".scala\"\nopaque type Id = Int\nextension (s: String)\n  def bang = s + \"!\"\nend extension\n";
+    let faces = noel_faces(Lang::Scala, scala);
+    assert_eq!(
+        face_at(scala, &faces, "/** Doc */"),
+        Some("font-lock-doc-face")
+    );
+    assert_eq!(
+        face_at(scala, &faces, "/**/"),
+        Some("font-lock-comment-face")
+    );
+    assert_eq!(
+        face_at(scala, &faces, "null"),
+        Some("font-lock-constant-face")
+    );
+    assert_eq!(
+        face_at(scala, &faces, "extension ="),
+        Some("font-lock-variable-name-face")
+    );
+    assert_eq!(
+        face_at(scala, &faces, "extension (s"),
+        Some("font-lock-keyword-face")
+    );
+    assert_eq!(
+        face_at(scala, &faces, "opaque"),
+        Some("font-lock-keyword-face")
+    );
+    assert_eq!(
+        face_at(scala, &faces, "end extension"),
+        Some("font-lock-keyword-face")
+    );
+}

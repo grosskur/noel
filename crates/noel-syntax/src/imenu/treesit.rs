@@ -131,9 +131,10 @@ pub const DART: &[Setting] = &[
             "mixin_declaration",
             "extension_declaration",
             "extension_type_declaration",
+            "type_alias",
         ],
         keep: always,
-        name: name_field,
+        name: dart_type_name,
     },
     // Top-level functions and members have different declaration
     // wrappers. The signatures carry the names in both cases.
@@ -146,11 +147,23 @@ pub const DART: &[Setting] = &[
             "constructor_signature",
             "constant_constructor_signature",
             "factory_constructor_signature",
+            "redirecting_factory_constructor_signature",
+            "primary_constructor",
         ],
         keep: always,
         name: name_field,
     },
 ];
+
+fn dart_type_name(s: &Structure, node: Node) -> Option<String> {
+    if let Some(n) = field(s, node, "name") {
+        return Some(n);
+    }
+    let mut c = node.walk();
+    node.named_children(&mut c)
+        .find(|ch| ch.kind() == "type_identifier")
+        .map(|ch| s.text.slice_string(ch.byte_range()))
+}
 
 pub const SCALA: &[Setting] = &[
     Setting {

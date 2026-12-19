@@ -654,3 +654,69 @@ fn definitions_and_interpolation_in_scripts() {
         );
     }
 }
+
+#[test]
+fn nix_dart_and_scala_structure() {
+    // Nix: block comments, indented strings, `${...}` interpolation as code,
+    // and attrset defuns.
+    let nix = "/* block ( */\n{\n  msg = ''hello ${toString (1 + 2)}'';\n  other = 3;\n}\n";
+    let (text, tree) = parse(Some(Lang::Nix), nix);
+    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Nix));
+    assert_eq!(s.context_at(at(nix, "block", 0)), Context::Comment);
+    assert_eq!(s.context_at(at(nix, "hello", 0)), Context::String);
+    assert_eq!(s.context_at(at(nix, "toString", 0)), Context::Code);
+    let interp_paren = at(nix, "(1 + 2)", 0);
+    assert_eq!(
+        s.forward_sexp(interp_paren, 1),
+        Ok(interp_paren + "(1 + 2)".len())
+    );
+    assert_eq!(
+        s.beginning_of_defun(at(nix, "toString", 0), 1),
+        Some(at(nix, "  msg =", 0))
+    );
+
+    // Dart: `/** ... */` documentation_block_comment, `<K, V>` generic list,
+    // template interpolation, and defun motion.
+    let dart =
+        "/** Doc ( */\nclass Box<K, V> {\n  String show(K k) => 'val: ${k.toString()}';\n}\n";
+    let (text, tree) = parse(Some(Lang::Dart), dart);
+    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Dart));
+    assert_eq!(s.context_at(at(dart, "Doc", 0)), Context::Comment);
+    assert_eq!(s.context_at(at(dart, "val:", 0)), Context::String);
+    assert_eq!(s.context_at(at(dart, "k.toString", 0)), Context::Code);
+    let generics = at(dart, "<K, V>", 0);
+    assert_eq!(s.forward_sexp(generics, 1), Ok(generics + "<K, V>".len()));
+    let m = s.paren_match(generics).unwrap();
+    assert_eq!(
+        (m.here, m.there, m.mismatch),
+        (
+            generics..generics + 1,
+            Some(generics + 5..generics + 6),
+            false
+        )
+    );
+    assert_eq!(
+        s.beginning_of_defun(at(dart, "k.toString", 0), 1),
+        Some(at(dart, "  String show", 0))
+    );
+
+    // Scala: ScalaDoc block comments, `[T]` type lists, interpolated strings,
+    // and Scala 3 colon-indented defuns.
+    let scala =
+        "/** Doc ( */\nobject App:\n  def wrap[T](x: T): String = s\"v=${x.toString}\"\nend App\n";
+    let (text, tree) = parse(Some(Lang::Scala), scala);
+    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Scala));
+    assert_eq!(s.context_at(at(scala, "Doc", 0)), Context::Comment);
+    assert_eq!(s.context_at(at(scala, "v=", 0)), Context::String);
+    assert_eq!(s.context_at(at(scala, "x.toString", 0)), Context::Code);
+    let tp = at(scala, "[T]", 0);
+    assert_eq!(s.forward_sexp(tp, 1), Ok(tp + "[T]".len()));
+    assert_eq!(
+        s.beginning_of_defun(at(scala, "x.toString", 0), 1),
+        Some(at(scala, "  def wrap", 0))
+    );
+    assert_eq!(
+        s.beginning_of_defun(at(scala, "  def wrap", 0), 1),
+        Some(at(scala, "object App", 0))
+    );
+}
