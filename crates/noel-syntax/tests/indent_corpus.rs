@@ -402,6 +402,167 @@ fn dump() {
     }
 }
 
+/// Measure indentation on a flat or nested directory of source files
+/// (`NOEL_INDENT_DIR`), reporting parse errors, unchanged line rate,
+/// top failure clusters (`NOEL_INDENT_CLUSTERS=N`), and optional blank-line
+/// retype rate (`NOEL_INDENT_RETYPE=N`).
+#[test]
+#[ignore]
+fn dir() {
+    let Ok(root) = std::env::var("NOEL_INDENT_DIR") else {
+        return;
+    };
+    let clusters_limit: usize = std::env::var("NOEL_INDENT_CLUSTERS")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(25);
+    let show: usize = std::env::var("NOEL_INDENT_SHOW")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(0);
+    let retype: usize = std::env::var("NOEL_INDENT_RETYPE")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(0);
+    let mut files = Vec::new();
+    let mut stack = vec![PathBuf::from(&root)];
+    while let Some(d) = stack.pop() {
+        let Ok(entries) = std::fs::read_dir(&d) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let p = entry.path();
+            if p.is_dir() {
+                stack.push(p);
+            } else {
+                files.push(p);
+            }
+        }
+    }
+    files.sort();
+    let mut total = common::Report::default();
+    let mut retyped = common::Report::default();
+    let mut file_count = 0usize;
+    let mut error_files = 0usize;
+    let mut error_lines_bad = 0usize;
+    type ClusterKey = (String, String, String, isize);
+    let mut clusters: BTreeMap<ClusterKey, (usize, String)> = BTreeMap::new();
+    let mut shown = 0usize;
+    for path in &files {
+        let Ok(src) = std::fs::read_to_string(path) else {
+            continue;
+        };
+        let Detected::Lang(lang) = detect(path, &src) else {
+            continue;
+        };
+        let info = lang.info();
+        if info.indent == IndentStrategy::None {
+            continue;
+        }
+        file_count += 1;
+        let opts = IndentOptions::new(lang, 8);
+        let tabs = info.tabs.unwrap_or(false);
+        let tree = common::parse(lang, &src);
+        let has_err = tree.root_node().has_error();
+        if has_err {
+            error_files += 1;
+        }
+        let r = common::reindent_with(lang, &src, &opts, tabs);
+        if has_err {
+            error_lines_bad += r.failures.len();
+        }
+        let text = noel_text::Text::from_str(&src);
+        let lines: Vec<&str> = src.split('\n').collect();
+        for (line_1, want, have) in &r.failures {
+            let line = line_1 - 1;
+            let start = text.line_start(line);
+            let mut bol = start;
+            while matches!(text.byte_at(bol), Some(b' ' | b'\t')) {
+                bol += 1;
+            }
+            let mut node = tree
+                .root_node()
+                .descendant_for_byte_range(bol, bol)
+                .unwrap();
+            while let Some(p) = node.parent() {
+                if p.start_byte() == bol && p.id() != tree.root_node().id() {
+                    node = p;
+                } else {
+                    break;
+                }
+            }
+            let parent = node.parent().map_or("NONE", |p| p.kind()).to_string();
+            let gp = node
+                .parent()
+                .and_then(|p| p.parent())
+                .map_or("NONE", |p| p.kind())
+                .to_string();
+            let diff = want.len() as isize - have.len() as isize;
+            let key = (node.kind().to_string(), parent, gp, diff);
+            let entry = clusters.entry(key).or_insert_with(|| {
+                let ctx: Vec<String> = lines
+                    .iter()
+                    .enumerate()
+                    .take(*line_1 + 1)
+                    .skip(line_1.saturating_sub(4))
+                    .map(|(i, l)| format!("  {} {l}", if i + 1 == *line_1 { '>' } else { ' ' }))
+                    .collect();
+                (
+                    0,
+                    format!(
+                        "{}:{line_1}: got {} want {}\n{}",
+                        path.file_name().unwrap().to_string_lossy(),
+                        want.len(),
+                        have.len(),
+                        ctx.join("\n")
+                    ),
+                )
+            });
+            entry.0 += 1;
+            if shown < show {
+                shown += 1;
+                println!(
+                    "{}:{line_1}: got {} want {}",
+                    path.display(),
+                    want.len(),
+                    have.len()
+                );
+                for (i, l) in lines
+                    .iter()
+                    .enumerate()
+                    .take(*line_1 + 1)
+                    .skip(line_1.saturating_sub(4))
+                {
+                    let mark = if i + 1 == *line_1 { '>' } else { ' ' };
+                    println!("  {mark} {l}");
+                }
+            }
+        }
+        total.add(r);
+        if retype > 0 {
+            retyped.add(common::retype(lang, &src, &opts, retype));
+        }
+    }
+    let pct = 100.0 * total.unchanged as f64 / total.lines.max(1) as f64;
+    println!(
+        "{root}: {file_count} files ({error_files} with parse errors, {error_lines_bad} err-file mismatches), {}/{} lines unchanged ({pct:.2}%), {} kept",
+        total.unchanged, total.lines, total.kept
+    );
+    if retype > 0 {
+        let rpct = 100.0 * retyped.unchanged as f64 / retyped.lines.max(1) as f64;
+        println!(
+            "  retype (1/{retype}): {}/{} ({rpct:.2}%)",
+            retyped.unchanged, retyped.lines
+        );
+    }
+    let mut ranked: Vec<_> = clusters.into_iter().collect();
+    ranked.sort_by_key(|a| std::cmp::Reverse(a.1.0));
+    for ((node, parent, gp, diff), (count, sample)) in ranked.into_iter().take(clusters_limit) {
+        println!("\n[{count:5}] node={node:?} parent={parent:?} gp={gp:?} delta={diff:+}");
+        println!("{sample}");
+    }
+}
+
 fn dump_file(path: &str) {
     println!("== {path}");
     let src = std::fs::read_to_string(path).unwrap();

@@ -79,48 +79,6 @@ pub(crate) static BRACKETS: Nesting = Nesting {
     openers: &[],
 };
 
-// The body after `in` returns to the indentation of `let`. A function
-// or a `with` can wrap the whole file without adding another level.
-static NIX: Nesting = Nesting {
-    open: &[
-        ("let_expression", "let"),
-        ("if_expression", "then"),
-        ("if_expression", "else"),
-    ],
-    close: &[("let_expression", "in")],
-    align: &["else", "then"],
-    lists: &[
-        "binding_set",
-        "let_expression",
-        "function_expression",
-        "with_expression",
-        "assert_expression",
-    ],
-    keep: &["indented_string_expression", "string_expression", "comment"],
-    openers: &["let", "then", "else", "="],
-    continuation: Continuation::Innermost(1),
-    ..BRACKETS
-};
-
-static DART: Nesting = Nesting {
-    keep: &["string_literal", "block_comment"],
-    openers: &["=>", "=", "case"],
-    ..BRACKETS
-};
-
-static SCALA: Nesting = Nesting {
-    open: &[
-        ("template_body", ":"),
-        ("enum_body", ":"),
-        ("case_clause", "=>"),
-    ],
-    keep: &["string", "interpolated_string", "block_comment"],
-    openers: &[
-        ":", "=>", "=", "then", "else", "match", "do", "yield", "try", "catch", "finally", "for",
-    ],
-    ..BRACKETS
-};
-
 static BASH: Nesting = Nesting {
     open: &[
         ("if_statement", "then"),
@@ -265,9 +223,6 @@ static TEXTPROTO: Nesting = Nesting {
 
 pub(crate) fn nesting_for(lang: Lang) -> &'static Nesting {
     match lang {
-        Lang::Nix => &NIX,
-        Lang::Dart => &DART,
-        Lang::Scala => &SCALA,
         Lang::TextProto => &TEXTPROTO,
         Lang::Dockerfile => &DOCKERFILE,
         Lang::Bash => &BASH,
@@ -287,15 +242,6 @@ pub(crate) fn indent(cx: &Cx, nest: &Nesting) -> Indentation {
         && let Some(indent) = super::bash::indent(cx)
     {
         return indent;
-    }
-    // The parser can close an unfinished body with a missing token
-    // before the new line. Give its opener precedence over recovery.
-    if cx.blank
-        && matches!(cx.lang, Lang::Nix | Lang::Scala | Lang::Dart)
-        && let Some(t) = last_token_before(cx, cx.root, cx.start)
-        && (nest.openers.contains(&t.kind()) || bracket(t) == Some(Bracket::Open))
-    {
-        return Indentation::Column(cx.bol_column(t.start_byte()) + cx.opts.offset);
     }
     if let Some(col) = recover(cx, false) {
         return Indentation::Column(col);

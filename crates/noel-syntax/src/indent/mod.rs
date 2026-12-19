@@ -24,7 +24,10 @@
 //!   them reaches left alone;
 //! - official Kotlin coding conventions for Kotlin (`kotlin`);
 //! - 4-space Swift rules (`swift`), with switch-aligned `case`/`default`
-//!   and unindented `#if` bodies.
+//!   and unindented `#if` bodies;
+//! - 2-space `nixfmt` (RFC 166) rules for Nix (`nix`);
+//! - 2-space `dart format` rules for Dart (`dart`), with 4-space continuations;
+//! - 2-space Scala 2 and Scala 3 rules for Scala (`scala`).
 
 mod bash;
 mod c_common;
@@ -33,6 +36,7 @@ mod cpp;
 mod csharp;
 mod css;
 mod cycle;
+mod dart;
 mod generic;
 mod go;
 mod html;
@@ -44,9 +48,11 @@ mod kotlin;
 mod lua;
 mod make;
 mod mhtml;
+mod nix;
 mod query;
 mod rules;
 mod rust;
+mod scala;
 mod scripts;
 mod swift;
 mod zig;
@@ -262,6 +268,9 @@ pub fn indent_line_in_region(
             Lang::Swift => swift::indent(&cx),
             Lang::Zig => zig::indent(&cx),
             Lang::Kotlin => rules::indent(&cx, &kotlin::TABLE),
+            Lang::Nix => nix::indent(&cx),
+            Lang::Dart => dart::indent(&cx),
+            Lang::Scala => scala::indent(&cx),
             _ => generic::indent(&cx, generic::nesting_for(lang)),
         },
         IndentStrategy::Generic => generic::indent(&cx, generic::nesting_for(lang)),

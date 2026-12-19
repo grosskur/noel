@@ -1704,3 +1704,178 @@ fn script_and_template_blocks() {
     col(Lang::Heex, "<div>\n@\n</div>", 2);
     col(Lang::Heex, "<div>\n@", 2);
 }
+
+#[test]
+fn nix_rules() {
+    let nix = |src: &str, want: usize| col(Lang::Nix, src, want);
+    let keep = |src: &str| assert_eq!(indent(Lang::Nix, src), Indentation::Keep, "{src}");
+
+    // `let ... in` and bindings.
+    nix("let\n@x = 1;\nin\nx\n", 2);
+    nix("let\n  x = 1;\n@in\nx\n", 0);
+    nix("let\n  x = 1;\nin\n@x\n", 0);
+    nix("{\n  a =\n@1;\n}\n", 4);
+
+    // `inherit` and `inherit (expr)` across multiple lines.
+    nix("{\n  inherit (lib)\n    any\n@attrValues\n    ;\n}\n", 4);
+    nix("{\n  inherit\n    foo\n@bar\n    ;\n}\n", 4);
+    nix(
+        "{\n  inherit\n    (\n      (import ./a.nix {})\n@)\n    foo\n    ;\n}\n",
+        4,
+    );
+
+    // Binary operator chains and wrapped RHS after an operator.
+    nix("{\n  a = {\n    x = 1;\n  }\n@// b;\n}\n", 2);
+    nix("let\n  a = 1;\nin\nx\n@++ y\n++ z\n", 0);
+    nix("{\n  xs = [\n    1\n  ]\n  ++\n@[\n      2\n    ];\n}\n", 4);
+    nix("x:\n{\n  a = 1;\n}\n@.a\n", 0);
+
+    // `if ... then ... else` and comments before `else`.
+    nix("if a then\n@b\nelse\n  c\n", 2);
+    nix("if a then\n  b\n@# comment for else\nelse\n  c\n", 0);
+    nix("if a then\n  b\n@else if c then\n  d\nelse\n  e\n", 0);
+    nix(
+        "if a then\n  b\nelse\n@# comment for chained if\nif c then\n  d\nelse\n  e\n",
+        0,
+    );
+
+    // Standalone vs mid-line functions and `with`.
+    nix("{ pkgs }:\n@let\n  x = 1;\nin\nx\n", 0);
+    nix("{\n  f = x:\n@x + 1;\n}\n", 4);
+    nix("with pkgs;\n@[ git ]\n", 0);
+
+    // Strings keep inner indentation; star comments align `*`.
+    keep("{\n  s = ''\n@    indented\n  '';\n}\n");
+    nix("/*\n@* doc\n */\n", 1);
+
+    // Incomplete code while typing with RET.
+    nix("let\n@\n", 2);
+    nix("{\n  a =\n@\n", 4);
+    nix("if a then\n@\n", 2);
+}
+
+#[test]
+fn dart_rules() {
+    let dart = |src: &str, want: usize| col(Lang::Dart, src, want);
+    let keep = |src: &str| assert_eq!(indent(Lang::Dart, src), Indentation::Keep, "{src}");
+
+    // Optional named/positional parameters share the parameter list's column.
+    dart(
+        "void f(\n  int a, {\n@int? b,\n  required int c,\n}) {\n}\n",
+        2,
+    );
+    dart("void f(\n  int a, {\n  int? b,\n@}) {\n}\n", 0);
+
+    // Switch statements, switch expressions, `when` guards, and case comments.
+    dart(
+        "void f(int x) {\n  switch (x) {\n    case 1:\n@return;\n  }\n}\n",
+        6,
+    );
+    dart(
+        "void f(int x) {\n  switch (x) {\n    case 1:\n      work();\n@// next case\n    case 2:\n      break;\n  }\n}\n",
+        4,
+    );
+    dart(
+        "int f(Object x) => switch (x) {\n  int n\n@when n > 0 =>\n    n,\n  _ => 0,\n};\n",
+        6,
+    );
+    dart(
+        "int f(Object x) => switch (x) {\n  1 ||\n@2 =>\n    10,\n  _ => 0,\n};\n",
+        2,
+    );
+
+    // Owned bodies after wrapped headers, `=>` bodies, chains, cascades, and initializers.
+    dart(
+        "class Foo extends Bar\n    implements Baz {\n@int x = 1;\n}\n",
+        2,
+    );
+    dart("class Foo extends Bar\n@implements Baz {\n}\n", 4);
+    dart("void f() {\n  if (a &&\n      b) {\n@work();\n  }\n}\n", 4);
+    dart("void f() {\n  if (a &&\n@b) {\n    work();\n  }\n}\n", 6);
+    dart(
+        "void f() {\n  for (\n@var i = 0;\n    i < 10;\n    i++\n  ) {}\n}\n",
+        4,
+    );
+    dart("class C {\n  int get value =>\n@1 + 2;\n}\n", 6);
+    dart(
+        "void f() {\n  var xs = items\n@.where((x) => x > 0)\n      .toList();\n}\n",
+        6,
+    );
+    dart("void f() {\n  req\n@..status = 200\n    ..send();\n}\n", 4);
+    dart(
+        "class C {\n  C(\n    int a,\n  ) : x = a,\n@y = a + 1;\n}\n",
+        6,
+    );
+    dart("void f() {\n  g(\n    help:\n@'text',\n  );\n}\n", 8);
+
+    // Multi-line strings keep inner indentation; doc block comments align `*`.
+    keep("final s = '''\n@  raw\n''';\n");
+    dart("/**\n@* doc\n */\n", 1);
+
+    // Incomplete code while typing with RET.
+    dart("void main() {\n@\n", 2);
+    dart("int f() =>\n@\n", 4);
+}
+
+#[test]
+fn scala_rules() {
+    let sc = |src: &str, want: usize| col(Lang::Scala, src, want);
+    let keep = |src: &str| assert_eq!(indent(Lang::Scala, src), Indentation::Keep, "{src}");
+
+    // Owned bodies after wrapped `extends` clauses (braced and Scala 3 colon).
+    sc("case class Impl(x: Int)\n@extends Base:\n  def y = x\n", 4);
+    sc(
+        "case class Impl(x: Int)\n    extends Base:\n@def y = x\n",
+        2,
+    );
+    sc(
+        "case class Impl(x: Int)\n    extends Base {\n  def y = x\n@}\n",
+        0,
+    );
+    sc("class A extends B\n@with C {\n}\n", 4);
+
+    // Chained `.` calls and trailing blocks/case blocks.
+    sc(
+        "object M {\n  val xs = items\n@.map(_ + 1)\n    .toList\n}\n",
+        4,
+    );
+    sc(
+        "object M {\n  val xs = items\n    .flatMap {\n@case Some(x) => List(x)\n    }\n}\n",
+        6,
+    );
+    sc(
+        "object M {\n  val xs = items\n    .flatMap {\n      case Some(x) => List(x)\n@}\n}\n",
+        4,
+    );
+
+    // Match guards, case comments, `for` enumerators, and Scala 3 `end` markers.
+    sc(
+        "object M {\n  x match {\n    case n\n@if n > 0 => n\n  }\n}\n",
+        8,
+    );
+    sc(
+        "object M {\n  x match {\n    case 1 => 1\n@// fallback\n    case _ => 0\n  }\n}\n",
+        4,
+    );
+    sc(
+        "object M {\n  for\n    a <- xs\n@b <- ys\n  yield a + b\n}\n",
+        4,
+    );
+    sc("object M:\n  def f(x: Int) =\n    x + 1\n@end M\n", 0);
+
+    // Trailing comment after an indented block introduces the next member.
+    sc("object M:\n  def a =\n    1\n@// next\n  def b = 2\n", 2);
+
+    // Standalone `&&`/`||` align; other infix chains indent +2.
+    sc("object M {\n  val ok = {\n    a &&\n@b\n  }\n}\n", 4);
+    sc("object M {\n  val xs =\n    a ++\n@b\n}\n", 6);
+
+    // ScalaDoc (`/** text\n  * ...`) vs JavaDoc (`/**\n * ...`).
+    sc("/** Summary.\n@* Details.\n  */\n", 2);
+    sc("/**\n@* Details.\n */\n", 1);
+    keep("val s = \"\"\"\n@  |hello\n  \"\"\"\n");
+
+    // Incomplete code while typing with RET.
+    sc("object App:\n@\n", 2);
+    sc("def greet =\n@\n", 2);
+}

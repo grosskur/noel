@@ -361,9 +361,11 @@ fn attribute_sets_members_and_scala_declarations() {
         (
             "main.dart",
             &[
+                "Type/Shape",
                 "Type/Point",
                 "Function/Point",
-                "Function/distance",
+                "Function/area",
+                "Function/describe",
                 "Function/main",
             ][..],
         ),
@@ -371,10 +373,12 @@ fn attribute_sets_members_and_scala_declarations() {
             "Main.scala",
             &[
                 "Type/Item",
+                "Type/Catalog",
                 "Object/Main",
                 "Def/show",
                 "Def/lookup",
                 "Def/description",
+                "Def/names",
             ][..],
         ),
     ] {
@@ -386,4 +390,46 @@ fn attribute_sets_members_and_scala_declarations() {
             );
         }
     }
+
+    // Extra Dart declarations (typedef, mixin, enum, extension) and Scala
+    // package objects / enums / givens.
+    let tmp = std::env::temp_dir().join(format!("noel-imenu-nds-{}", std::process::id()));
+    std::fs::create_dir_all(&tmp).unwrap();
+    let dart_path = tmp.join("extra.dart");
+    std::fs::write(
+        &dart_path,
+        "typedef Callback = void Function();\n\
+         mixin Named { String get name; }\n\
+         enum Kind { a, b }\n\
+         extension StrExt on String { int get len => length; }\n",
+    )
+    .unwrap();
+    let dart_lines = noel_lines(&dart_path);
+    for want in [
+        "Type/Callback@",
+        "Type/Named@",
+        "Type/Kind@",
+        "Type/StrExt@",
+        "Function/name@",
+        "Function/len@",
+    ] {
+        assert!(
+            dart_lines.iter().any(|s| s.starts_with(want)),
+            "dart missing {want}: {dart_lines:?}"
+        );
+    }
+    let scala_path = tmp.join("extra.scala");
+    std::fs::write(
+        &scala_path,
+        "package object util {\n  enum Color { case Red, Blue }\n  given defaultColor: Color = Color.Red\n}\n",
+    )
+    .unwrap();
+    let scala_lines = noel_lines(&scala_path);
+    for want in ["Object/util@", "Type/Color@", "Def/defaultColor@"] {
+        assert!(
+            scala_lines.iter().any(|s| s.starts_with(want)),
+            "scala missing {want}: {scala_lines:?}"
+        );
+    }
+    std::fs::remove_dir_all(&tmp).unwrap();
 }
