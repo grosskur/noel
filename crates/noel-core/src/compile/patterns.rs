@@ -7,9 +7,9 @@
 //! the output of the author's tools (`gnu`, `gmake`, `gcc-include`,
 //! `gcc-nested-notes`, `clang-include`, `bash`, `gcov-called-line`,
 //! `rust`, `rust-panic`, `ruff`, the `ansible-*` rules,
-//! `typescript-tsc-plain` and `typescript-tsc-pretty`), and `go-test`,
-//! noel's own rule for `go test`'s indented messages. They are written from
-//! Emacs's behavior and checked against it by the fixtures in
+//! `typescript-tsc-plain` and `typescript-tsc-pretty`), plus noel's own rules
+//! for `go-test`, `scala3`, `sbt`, `dart-analyze`, and `nix`. They are written
+//! from Emacs's behavior and checked against it by the fixtures in
 //! `tests/compile/`, recorded by `just compile-oracle`. Emacs's other rules,
 //! for other tools, are left out.
 //!
@@ -389,6 +389,10 @@ static RULES: &[(&str, Rule)] = &[
     ("ada", Rule::Plain(ada)),
     ("gradle-kotlin", Rule::Plain(gradle_kotlin)),
     ("gradle-kotlin-legacy", Rule::Plain(gradle_kotlin_legacy)),
+    ("scala3", Rule::Plain(scala3)),
+    ("sbt", Rule::Plain(sbt)),
+    ("dart-analyze", Rule::Plain(dart_analyze)),
+    ("nix", Rule::Plain(nix)),
     ("ansible-fatal", Rule::Plain(ansible_fatal)),
     ("ansible-error", Rule::Plain(ansible_error)),
     ("ansible-warning", Rule::Plain(ansible_warning)),
@@ -599,6 +603,198 @@ fn gradle_kotlin_file_end(t: &str, start: usize) -> Option<usize> {
         i += 1;
     }
     (i > body).then_some(i)
+}
+
+/// Optional sbt level prefix (`[error] `, `[warn] `, `[info] `).
+fn sbt_prefix(t: &str) -> Option<(usize, Severity)> {
+    if t.starts_with("[error] ") {
+        Some((8, Severity::Error))
+    } else if t.starts_with("[warn] ") {
+        Some((7, Severity::Warning))
+    } else if t.starts_with("[info] ") {
+        Some((7, Severity::Info))
+    } else {
+        None
+    }
+}
+
+/// noel's `scala3`: Scala 3 `scalac` / `scala-cli` (and sbt-prefixed) header:
+/// `-- [E006] Not Found Error: src/Main.scala:12:5 -----` or
+/// `[warn] -- Warning: src/Main.scala:4:12 -----`.
+fn scala3(t: &str, from: usize) -> Option<Hit> {
+    if from > 0 {
+        return None;
+    }
+    let mut i = sbt_prefix(t).map_or(0, |(len, _)| len);
+    if !t[i..].starts_with("-- ") {
+        return None;
+    }
+    i += 3;
+    let sep = t[i..].find(": ")?;
+    let header = &t[i..i + sep];
+    let severity = if header.ends_with("Warning") {
+        Severity::Warning
+    } else if header.ends_with("Error") {
+        Severity::Error
+    } else {
+        return None;
+    };
+    let file_start = i + sep + 2;
+    let file_end = gradle_kotlin_file_end(t, file_start)?;
+    if t[file_start..file_end].contains([' ', '\t']) {
+        return None;
+    }
+    let b = t.as_bytes();
+    let line = number_at(b, file_end + 1)?;
+    let (col, end) = if b.get(line.end) == Some(&b':')
+        && let Some(c) = number_at(b, line.end + 1)
+    {
+        let e = c.end;
+        (Some(c), e)
+    } else {
+        (None, line.end)
+    };
+    let tail = &t[end..];
+    if !tail.is_empty() && !tail.starts_with(" -") {
+        return None;
+    }
+    Some(Hit {
+        whole: 0..end,
+        link: file_start..end,
+        file: Some(file_start..file_end),
+        line: Some(line),
+        col,
+        severity,
+        ..Hit::default()
+    })
+}
+
+/// noel's `sbt`: `[error] /src/Main.scala:12:5: message` or
+/// `[warn] /src/Main.scala:4: message`.
+fn sbt(t: &str, from: usize) -> Option<Hit> {
+    if from > 0 {
+        return None;
+    }
+    let (file_start, severity) = sbt_prefix(t)?;
+    let file_end = gradle_kotlin_file_end(t, file_start)?;
+    let file = &t[file_start..file_end];
+    if file.contains([' ', '\t']) || !file.contains('.') {
+        return None;
+    }
+    let b = t.as_bytes();
+    let line = number_at(b, file_end + 1)?;
+    let (col, after) = if b.get(line.end) == Some(&b':')
+        && let Some(c) = number_at(b, line.end + 1)
+    {
+        let e = c.end;
+        (Some(c), e)
+    } else {
+        (None, line.end)
+    };
+    if b.get(after) != Some(&b':') || !matches!(b.get(after + 1), None | Some(b' ')) {
+        return None;
+    }
+    let end = after + 1;
+    Some(Hit {
+        whole: 0..end,
+        link: 0..end,
+        file: Some(file_start..file_end),
+        line: Some(line),
+        col,
+        severity,
+        ..Hit::default()
+    })
+}
+
+/// noel's `dart-analyze`: Dart 3 bullet format
+/// (`  error • message • lib/main.dart:12:5 • code`) and dash format
+/// (`  error - lib/main.dart:12:5 - message - code`).
+fn dart_analyze(t: &str, from: usize) -> Option<Hit> {
+    if from > 0 {
+        return None;
+    }
+    let s = t.len() - t.trim_start_matches(' ').len();
+    let rest = &t[s..];
+    let (level_len, severity) = if rest.starts_with("error") {
+        (5, Severity::Error)
+    } else if rest.starts_with("warning") {
+        (7, Severity::Warning)
+    } else if rest.starts_with("info") {
+        (4, Severity::Info)
+    } else {
+        return None;
+    };
+    let after_level = s + level_len;
+    let (file_start, sep) = if let Some(after_bullet) = t[after_level..].strip_prefix(" • ") {
+        let msg_end = after_bullet.find(" • ")?;
+        (after_level + " • ".len() + msg_end + " • ".len(), " • ")
+    } else if t[after_level..].starts_with(" - ") {
+        (after_level + 3, " - ")
+    } else {
+        return None;
+    };
+    let file_end = gradle_kotlin_file_end(t, file_start)?;
+    let file = &t[file_start..file_end];
+    if file.contains([' ', '\t']) || !file.ends_with(".dart") {
+        return None;
+    }
+    let (line, col) = colon_line_col(t.as_bytes(), file_end)?;
+    let tail = &t[col.end..];
+    if !tail.is_empty() && !tail.starts_with(sep) {
+        return None;
+    }
+    Some(Hit {
+        whole: s..col.end,
+        link: file_start..col.end,
+        file: Some(file_start..file_end),
+        line: Some(line),
+        col: Some(col),
+        severity,
+        ..Hit::default()
+    })
+}
+
+/// noel's `nix`: Nix 2.x diagnostic location lines such as
+/// `       at /src/flake.nix:12:5:`.
+fn nix(t: &str, from: usize) -> Option<Hit> {
+    if from > 0 {
+        return None;
+    }
+    let s = t.len() - t.trim_start_matches(' ').len();
+    if s == 0 || !t[s..].starts_with("at ") {
+        return None;
+    }
+    let file_start = s + 3;
+    let file_end = gradle_kotlin_file_end(t, file_start)?;
+    let file = &t[file_start..file_end];
+    if file.contains([' ', '\t']) || !file.ends_with(".nix") {
+        return None;
+    }
+    let b = t.as_bytes();
+    let line = number_at(b, file_end + 1)?;
+    let (col, mut end) = if b.get(line.end) == Some(&b':')
+        && let Some(c) = number_at(b, line.end + 1)
+    {
+        let e = c.end;
+        (Some(c), e)
+    } else {
+        (None, line.end)
+    };
+    if b.get(end) == Some(&b':') {
+        end += 1;
+    }
+    if end != t.len() {
+        return None;
+    }
+    Some(Hit {
+        whole: s..end,
+        link: file_start..end,
+        file: Some(file_start..file_end),
+        line: Some(line),
+        col,
+        severity: Severity::Error,
+        ..Hit::default()
+    })
 }
 
 /// `ansible-fatal`: `fatal: [host]: FAILED! => {...}`, up to the last
@@ -1788,5 +1984,108 @@ mod tests {
                 (40..41, FaceList::from_slice(&["compilation-error"])),
             ]
         );
+    }
+
+    #[test]
+    fn nix_dart_and_scala_diagnostics() {
+        // Nix 2.x `at /path/file.nix:line:col:`.
+        let m = &parse("       at /src/flake.nix:12:5:").messages[0];
+        assert_eq!(
+            (m.rule, m.severity, m.file.as_deref(), m.line, m.column),
+            (
+                "nix",
+                Severity::Error,
+                Some("/src/flake.nix"),
+                Some(12),
+                Some(5)
+            )
+        );
+
+        // Dart 3 `dart analyze` bullet format and classic dash format.
+        let m =
+            &parse("  error • Undefined name 'foo' • lib/main.dart:12:5 • undefined_identifier")
+                .messages[0];
+        assert_eq!(
+            (m.rule, m.severity, m.file.as_deref(), m.line, m.column),
+            (
+                "dart-analyze",
+                Severity::Error,
+                Some("lib/main.dart"),
+                Some(12),
+                Some(5),
+            )
+        );
+        let m = &parse("warning - lib/main.dart:4:12 - Unused import. - unused_import").messages[0];
+        assert_eq!(
+            (m.rule, m.severity, m.file.as_deref(), m.line, m.column),
+            (
+                "dart-analyze",
+                Severity::Warning,
+                Some("lib/main.dart"),
+                Some(4),
+                Some(12),
+            )
+        );
+        let m = &parse("   info • Prefer const • lib/main.dart:8:3 • prefer_const").messages[0];
+        assert_eq!(
+            (m.rule, m.severity, m.file.as_deref(), m.line, m.column),
+            (
+                "dart-analyze",
+                Severity::Info,
+                Some("lib/main.dart"),
+                Some(8),
+                Some(3),
+            )
+        );
+
+        // Scala 3 `scalac` / `scala-cli`, sbt-prefixed Scala 3, and sbt Scala 2.
+        let m = &parse("-- [E006] Not Found Error: src/Main.scala:12:5 --------------------")
+            .messages[0];
+        assert_eq!(
+            (m.rule, m.severity, m.file.as_deref(), m.line, m.column),
+            (
+                "scala3",
+                Severity::Error,
+                Some("src/Main.scala"),
+                Some(12),
+                Some(5)
+            )
+        );
+        let m = &parse("[warn] -- Deprecation Warning: src/Main.scala:4:12 ----------------")
+            .messages[0];
+        assert_eq!(
+            (m.rule, m.severity, m.file.as_deref(), m.line, m.column),
+            (
+                "scala3",
+                Severity::Warning,
+                Some("src/Main.scala"),
+                Some(4),
+                Some(12),
+            )
+        );
+        let m = &parse("[error] /src/app/Main.scala:12:5: not found: value foo").messages[0];
+        assert_eq!(
+            (m.rule, m.severity, m.file.as_deref(), m.line, m.column),
+            (
+                "sbt",
+                Severity::Error,
+                Some("/src/app/Main.scala"),
+                Some(12),
+                Some(5),
+            )
+        );
+        let m = &parse("[warn] src/Main.scala:4: unused import").messages[0];
+        assert_eq!(
+            (m.rule, m.severity, m.file.as_deref(), m.line, m.column),
+            (
+                "sbt",
+                Severity::Warning,
+                Some("src/Main.scala"),
+                Some(4),
+                None
+            )
+        );
+        // Plain sbt info timestamps are not file locations.
+        assert!(parse("[info] 12:30:45 done").messages.is_empty());
     }
 }
