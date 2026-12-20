@@ -9,12 +9,16 @@ exports `LANGUAGE`, matching the crates.io grammar crates.
 
 | Grammar | Upstream | Commit | noel's changes |
 |---|---|---|---|
+| `cue` | [eonpatapon/tree-sitter-cue](https://github.com/eonpatapon/tree-sitter-cue) | `eefee1c` (2026-10-29) | none |
 | `dockerfile` | [camdencheek/tree-sitter-dockerfile](https://github.com/camdencheek/tree-sitter-dockerfile) | `971acdd` (2025-01-12) | trailing spaces, indented instructions, the end of the file, `ARG` lists, bare flags, legacy `ENV` |
+| `fish` | [ram02z/tree-sitter-fish](https://github.com/ram02z/tree-sitter-fish) | `b7f1d68` (2026-08-24) | none |
 | `gomod` | [camdencheek/tree-sitter-go-mod](https://github.com/camdencheek/tree-sitter-go-mod) | `2e88687` (2025-10-22) | `godebug`, the end of the file, empty blocks, highlight keywords |
 | `gowork` | [omertuc/tree-sitter-go-work](https://github.com/omertuc/tree-sitter-go-work) | `949a8a4` (2022-10-04) | `toolchain`, `godebug`, the end of the file, empty blocks, quoted paths, highlight keywords |
 | `just` | [casey/tree-sitter-just](https://github.com/casey/tree-sitter-just) | `5685543` (2026-03-25) | none |
 | `kotlin` | [tree-sitter-grammars/tree-sitter-kotlin](https://github.com/tree-sitter-grammars/tree-sitter-kotlin) | `3dea6df` (2025-01-16, `v1.1.0`) | context parameters, `when` guards, multi-dollar strings, where statements end, loop bodies, annotations, `$name` in strings, soft keywords |
+| `nu` | [nushell/tree-sitter-nu](https://github.com/nushell/tree-sitter-nu) | `9981702` (2026-12-13) | none |
 | `phpdoc` | [claytonrcarter/tree-sitter-phpdoc](https://github.com/claytonrcarter/tree-sitter-phpdoc) | `12d5030` (2025-12-17) | load type rules from the PHP crate, keep PHPDoc case sensitivity |
+| `rego` | [FallenAngel97/tree-sitter-rego](https://github.com/FallenAngel97/tree-sitter-rego) | `da2a1f6` (2026-08-18) | none |
 | `sql` | [derekstride/tree-sitter-sql](https://github.com/derekstride/tree-sitter-sql) | `7b51ecd` (2025-10-01, `v0.3.11`) | `CHECK` expressions, `COLLATE` and `AUTOINCREMENT` columns, SQLite triggers and conflict clauses, `ON CONFLICT` targets |
 | `textproto` | [PorterAtGoogle/tree-sitter-textproto](https://github.com/PorterAtGoogle/tree-sitter-textproto) | `568471b` (2024-10-16) | empty files, plain bracket tokens, escapes, strings after an escape, floats with an exponent or a suffix |
 
