@@ -556,3 +556,64 @@ fn smoke_nix_dart_scala_formatters() {
         assert_eq!(file_text(&h, file), formatted);
     }
 }
+
+#[test]
+fn web_data_docs_format_on_save_and_undo() {
+    for (lang, file, src, formatted) in [
+        (
+            "xml",
+            "pom.xml",
+            "<root>\n<child/>\n</root>\n",
+            "<root>\n  <child/>\n</root>\n",
+        ),
+        (
+            "graphql",
+            "schema.graphql",
+            "type User {\nid: ID!\n}\n",
+            "type User {\n  id: ID!\n}\n",
+        ),
+        (
+            "scss",
+            "theme.scss",
+            ".a {\ncolor: red;\n}\n",
+            ".a {\n  color: red;\n}\n",
+        ),
+        (
+            "astro",
+            "Card.astro",
+            "---\nconst x = 1;\n---\n<section>\n<h1>{x}</h1>\n</section>\n",
+            "---\nconst x = 1;\n---\n<section>\n  <h1>{x}</h1>\n</section>\n",
+        ),
+        (
+            "prisma",
+            "schema.prisma",
+            "model User {\nid Int @id\n}\n",
+            "model User {\n  id Int @id\n}\n",
+        ),
+        (
+            "latex",
+            "paper.tex",
+            "\\begin{itemize}\n\\item One\n\\end{itemize}\n",
+            "\\begin{itemize}\n  \\item One\n\\end{itemize}\n",
+        ),
+        (
+            "typst",
+            "report.typ",
+            "#let f(x) = {\nx + 1\n}\n",
+            "#let f(x) = {\n  x + 1\n}\n",
+        ),
+    ] {
+        let mut h = Harness::new().file(file, src);
+        let body = format!("printf '%s' '{}'\n", formatted.replace('\'', "'\\''"));
+        let argv = fake(&h, &format!("fmt-{lang}"), &body);
+        h.ed.settings
+            .user_format_on_save
+            .insert(lang.into(), FormatOnSave::Command { argv, quiet: false });
+        h.type_keys("M-x format-buffer RET");
+        assert_eq!(h.text(), formatted, "{lang} format-buffer");
+        h.type_keys("C-/");
+        assert_eq!(h.text(), src, "{lang} undo");
+        h.type_keys("M-> SPC C-x C-s");
+        assert_eq!(file_text(&h, file), formatted, "{lang} save");
+    }
+}

@@ -562,6 +562,19 @@ needed.
       filling (`css-fill-paragraph`, `mhtml-ts-mode--switch-fill-defun`),
       `css-cycle-color-format` (`C-c C-f`), dynamic `HTML+`/`HTML+CSS`/
       `HTML+JS` mode line, and CSS/HTML language servers.
+- [x] XML/SVG, GraphQL, SCSS, Astro, Prisma, LaTeX and Typst
+      (`xml-ts-mode`, `graphql-ts-mode`, `scss-ts-mode`, `astro-ts-mode`,
+      `prisma-ts-mode`, `latex-ts-mode`, `typst-ts-mode`): file detection
+      and Markdown fences, ranked highlight queries, 2-space rule-based
+      indentation (corpus-tested on `feathericons/feather`, `graphql-js`/
+      `apollo-rs`, `twbs/bootstrap`, `withastro/starlight`,
+      `prisma/prisma-examples`, `kks32/phd-thesis-template`, and
+      `typstyle`), SCSS inline color swatches, `C-c C-f` color cycling and
+      `<style lang="scss">` embedding in Astro/Vue/Svelte/HEEx, Astro
+      embedded TypeScript frontmatter/scripts/expressions and styles,
+      comments and filling, structural motion, imenu, compilation error
+      patterns (`typst-header`, `typst`, `prisma`, `sass`, `astro-check`),
+      eglot server selection, and headless formatter/LSP/fuzz tests.
 
 ### Commands
 
@@ -572,8 +585,8 @@ needed.
 | Formatting | `M-x format-buffer`; automatic on `C-x C-s` |
 | Display | `M-x display-time-mode` |
 | C and C++ | `C-c C-q` `c-ts-mode-indent-defun`, `C-c .` `c-ts-mode-set-style`, `C-c C-c` `comment-region`, `C-c C-k` `c-ts-mode-toggle-comment-style` |
-| CSS and MHTML | `C-c C-f` `css-cycle-color-format`, `M-q` `mhtml-ts-mode--switch-fill-defun` (in `mhtml-ts-mode`) |
-| HTML and MHTML | `/` `sgml-slash`, the characters from 128 to 255 `sgml-maybe-name-self` |
+| CSS, SCSS, MHTML and Astro | `C-c C-f` `css-cycle-color-format`, `M-q` `mhtml-ts-mode--switch-fill-defun` (in `mhtml-ts-mode` and `astro-ts-mode`) |
+| HTML, XML, MHTML and Astro | `/` `sgml-slash`, the characters from 128 to 255 `sgml-maybe-name-self` |
 
 ### Tests
 

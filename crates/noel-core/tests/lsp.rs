@@ -2133,3 +2133,113 @@ fn smoke_metals_scala() {
         );
     smoke_symbols(h, &["metals"], "src/main/scala/Greeting.scala");
 }
+
+#[test]
+fn web_data_docs_open_sync_and_navigate() {
+    for (file, lang_id, src, def_needle, call_needle) in [
+        (
+            "pom.xml",
+            "xml",
+            "<project>\n  <name>demo</name>\n  <ref>demo</ref>\n</project>\n",
+            "demo",
+            "demo</ref>",
+        ),
+        (
+            "schema.graphql",
+            "graphql",
+            "type User {\n  id: ID!\n}\ntype Query {\n  user: User\n}\n",
+            "User",
+            "User\n}",
+        ),
+        (
+            "theme.scss",
+            "scss",
+            "@mixin pill {\n  color: red;\n}\n.btn {\n  @include pill;\n}\n",
+            "pill",
+            "pill;",
+        ),
+        (
+            "Card.astro",
+            "astro",
+            "---\nconst greet = \"Hi\";\n---\n<h1>{greet}</h1>\n",
+            "greet",
+            "greet}",
+        ),
+        (
+            "schema.prisma",
+            "prisma",
+            "model User {\n  id Int @id\n}\nmodel Post {\n  author User\n}\n",
+            "User",
+            "User\n}",
+        ),
+        (
+            "paper.tex",
+            "latex",
+            "\\section{Intro}\\label{sec:intro}\nSee \\ref{sec:intro}.\n",
+            "sec:intro",
+            "sec:intro}.",
+        ),
+        (
+            "report.typ",
+            "typst",
+            "#let greet(x) = [Hi #x]\n#greet(\"world\")\n",
+            "greet",
+            "greet(\"",
+        ),
+    ] {
+        let def_pos = src.find(def_needle).unwrap();
+        let def_line = src[..def_pos].matches('\n').count();
+        let def_col = def_pos - src[..def_pos].rfind('\n').map_or(0, |i| i + 1);
+        let mut h = harness(
+            json!({
+                "capabilities": { "definitionProvider": true },
+                "responses": {
+                    "textDocument/definition": {
+                        "uri": "${uri}",
+                        "range": range(def_line as u32, def_col as u32, def_line as u32, (def_col + def_needle.len()) as u32)
+                    }
+                }
+            }),
+            file,
+            src,
+        );
+        connect(&mut h);
+        let docs = documents(&mut h);
+        let d = &docs[uri(&h, file)];
+        assert_eq!(d["languageId"], lang_id, "{file}");
+        assert_eq!(d["text"], src, "{file}");
+
+        let call_pos = src.find(call_needle).unwrap();
+        h.ed.set_point(call_pos);
+        h.type_keys("M-.");
+        assert_eq!(h.point(), def_pos, "{file} M-. target");
+
+        h.type_keys("M-> RET");
+        let cur = h.ed.current;
+        noel_core::lsp::flush_changes(&mut h.ed, cur);
+        sync(&mut h);
+        let docs = documents(&mut h);
+        assert_eq!(docs[uri(&h, file)]["text"], h.text(), "{file} sync");
+        h.type_keys("M-x eglot-shutdown-all RET");
+    }
+}
+
+#[test]
+#[ignore]
+fn smoke_tinymist_typst() {
+    let h = Harness::new().file(
+        "main.typ",
+        "= Overview\n#let greet(name) = [Hello, #name!]\n#greet(\"world\")\n",
+    );
+    smoke_symbols(h, &["tinymist"], "main.typ");
+}
+
+#[test]
+#[ignore]
+fn smoke_texlab_latex() {
+    let h = Harness::new().file(
+        "main.tex",
+        "\\documentclass{article}\n\\begin{document}\n\\section{Intro}\\label{sec:intro}\n\\end{document}\n",
+    );
+    smoke_symbols(h, &["texlab"], "main.tex");
+}

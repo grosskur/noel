@@ -1195,6 +1195,13 @@ against tree-sitter 0.27 (§A).
 | Nix | `*.nix` | `tree-sitter-nix` 0.3.0 | noel's own | rules, `nixfmt` (RFC 166), 2, spaces | none |
 | Dart | `*.dart`, shebang | `tree-sitter-dart` 0.3.0 | noel's own | rules, `dart format`, 2, spaces | none |
 | Scala | `*.scala`, `*.sc`, `*.sbt`, shebang | `tree-sitter-scala` 0.26.15 | noel's own | rules, Scala 2 & 3, 2, spaces | none |
+| XML | `*.xml`, `*.svg`, `*.xsl`, `*.xslt`, `*.xsd`, `*.plist`, `*.csproj`, `*.fsproj`, `*.vbproj`, `*.props`, `*.targets`, `*.dbk`, `*.docbook`, `*.slnx`, `*.rss`, `*.atom`, `*.wsdl`, `*.rng`, `*.xaml`, `*.pom` | `tree-sitter-xml` 0.7.0 | noel's own | rules, 2, spaces | none |
+| GraphQL | `*.graphql`, `*.gql`, `*.graphqls` | `tree-sitter-graphql` 0.3.0 | noel's own | rules, 2, spaces | none |
+| SCSS | `*.scss` | `tree-sitter-scss-modern` 0.4.1 | noel's own | rules, 2, spaces | none |
+| Astro | `*.astro` | `tree-sitter-astro-next` 0.1.1 + embedded `typescript`, `javascript`, `css`, `scss` | noel's own | rules, 2, spaces | none |
+| Prisma | `*.prisma` | `tree-sitter-prisma-io` 1.6.0 | noel's own | rules, 2, spaces | none |
+| LaTeX | `*.tex`, `*.TeX`, `*.ltx`, `*.sty`, `*.cls`, `*.clo`, `*.dtx`, `*.ins` | `codebook-tree-sitter-latex` 0.6.1 | noel's own | rules, 2, spaces | none |
+| Typst | `*.typ` | `codebook-tree-sitter-typst` 0.12.2 | noel's own | rules, `typstyle`, 2, spaces | none |
 | Text | everything else, `COMMIT_EDITMSG` | none | none | indent-relative | none |
 
 Notes:
@@ -1584,7 +1591,8 @@ Notes:
     share a Ruby parser so a block can span several tags. Indentation
     follows the deeper of the enclosing HTML and Ruby blocks.
   - Vue and Svelte parse scripts as JavaScript or, with `lang="ts"`
-    or `lang="typescript"`, TypeScript. Styles use CSS. The editor
+    or `lang="typescript"`, TypeScript. Styles use CSS, or SCSS when
+    `lang="scss"`. The editor
     parses visible template expressions separately for highlighting
     and the expression at point for indentation and structural motion.
     In an inline expression `M-;` uses a JavaScript block comment.
@@ -1618,6 +1626,34 @@ Notes:
   real-formatter and LSP smoke tests. Dart and Scala reuse `c-ts-common`
   comment, paragraph and filling behavior; Nix uses `# ` (recognizing `/*`
   block comments) with plain filling.
+- **XML/SVG, GraphQL, SCSS, Astro, Prisma, LaTeX and Typst**
+  (`xml-ts-mode`, `graphql-ts-mode`, `scss-ts-mode`, `astro-ts-mode`,
+  `prisma-ts-mode`, `latex-ts-mode`, `typst-ts-mode`; mode names `XML`,
+  `GraphQL`, `SCSS`, `Astro`, `Prisma`, `LaTeX`, `Typst`) have no
+  built-in tree-sitter modes in the pinned Emacs, so headless tests and
+  real-source corpora cover them. Each has ranked highlight queries (also
+  in Markdown fences), 2-space rule-based indentation (checked line by
+  line on `feathericons/feather` for XML/SVG, 100.00% of 287 lines;
+  `graphql-js` and `apollo-rs` for GraphQL, 99.55% of 19,587 lines;
+  `twbs/bootstrap` for SCSS, 99.86% of 13,588 lines; `withastro/starlight`
+  for Astro, 98.04% of 3,161 lines; `prisma/prisma-examples` for Prisma,
+  100.00% of 1,913 lines; `kks32/phd-thesis-template` for LaTeX, 94.21%
+  of 6,754 lines; and `typstyle` snapshots for Typst, 99.18% of 24,734
+  lines), structural motion, imenu, compilation error patterns
+  (`typst-header`, `typst`, `prisma`, `sass`, `astro-check`), and
+  language server selection.
+  - **SCSS** reuses `css-ts-mode-map` (`C-c C-f` `css-cycle-color-format`),
+    inline CSS color swatches (`css-fontify-colors`), CSS/SCSS block
+    filling with `//` line-comment filling fallback, and `<style lang="scss">`
+    embedding in Astro, Vue, Svelte and HEEx.
+  - **Astro** uses the page parser infrastructure to embed TypeScript in
+    `---` frontmatter, TypeScript or JavaScript in `<script>` blocks and
+    inline `{...}` expressions, and CSS or SCSS in `<style>` blocks, with
+    `mhtml-ts-mode-map` (`M-q` switching between HTML filling and embedded
+    code/style filling, `C-c C-f` color cycling, and aggregated imenu).
+  - **LaTeX** and **Typst** keep `M-q` bound to `fill-paragraph` like
+    other document modes; Typst `C-M-a`/`C-M-h` includes the leading `#`
+    of `#let`/`#show`/`#set` definitions.
 - **Web modes (`css-ts-mode`, `html-ts-mode`, `mhtml-ts-mode`)** follow
   the oracle Emacs's three built-in tree-sitter web modes on
   `tree-sitter-css` 0.25.0 and `tree-sitter-html` 0.23.2:
@@ -3388,8 +3424,14 @@ for one.
 | Elixir, HEEx | `language_server.sh`, `start_lexical.sh`, one server for the two |
 | Scala | `metals`, `metals-emacs` |
 | C# | `omnisharp -lsp`, `OmniSharp -lsp`, `csharp-ls` |
-| CSS | `vscode-css-language-server --stdio`, `css-languageserver --stdio` |
+| CSS, SCSS | `vscode-css-language-server --stdio`, `css-languageserver --stdio` |
 | HTML, MHTML | `vscode-html-language-server --stdio`, `html-languageserver --stdio` (language id `html`) |
+| XML | `lemminx` |
+| GraphQL | `graphql-lsp server -m stream` |
+| Astro | `astro-ls --stdio` |
+| Prisma | `prisma-language-server --stdio` |
+| LaTeX | `digestif`, `texlab` |
+| Typst | `tinymist`, `typst-lsp` |
 | Zig | `zls` |
 | Swift | `sourcekit-lsp` |
 | Dockerfile | `docker-langserver --stdio` |

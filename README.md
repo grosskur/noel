@@ -38,14 +38,15 @@ plain TOML config, all while keeping the Emacs editing model intact.
     C, C++, C#, Zig, Swift, Dart, Java, Kotlin (including `.kts`), Scala
     (including `.sc` and `.sbt`), Python, Lua, Ruby, Elixir,
     TypeScript/TSX, JavaScript.
-  - *Web*: CSS (with inline color swatches and format cycling), HTML,
-    MHTML (HTML with embedded JavaScript/JSDoc and CSS), PHP (including
-    PHPDoc and embedded HTML), HEEx (including Elixir expressions
-    and `~H` templates in Elixir), ERB with embedded Ruby, and Vue and
-    Svelte components with JavaScript, TypeScript and CSS.
+  - *Web*: CSS and SCSS (with inline color swatches and format cycling),
+    HTML, MHTML (HTML with embedded JavaScript/JSDoc and CSS), PHP
+    (including PHPDoc and embedded HTML), HEEx (including Elixir
+    expressions and `~H` templates in Elixir), ERB with embedded Ruby, and
+    Astro, Vue and Svelte components with JavaScript, TypeScript, CSS and
+    SCSS.
   - *Data, config, and docs*: JSON (including JSONC and JSON Lines), YAML,
-    TOML (including `Cargo.lock`), SQL, Protobuf (and its text format),
-    Markdown, diffs.
+    TOML (including `Cargo.lock`), XML/SVG, GraphQL, Prisma, SQL, Protobuf
+    (and its text format), Markdown, LaTeX, Typst, diffs.
   - *Build, infra, and tooling*: shell (including `.zshrc` with the Bash
     grammar), Makefiles, CMake, Bazel/Starlark, Nix, Terraform/HCL,
     Dockerfiles, justfiles, tree-sitter queries.
