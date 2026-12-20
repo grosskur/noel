@@ -198,15 +198,20 @@ impl Renderer {
         if height < 4 {
             return;
         }
+        // An ordinary edit only changes a row or two. No scroll can
+        // win until at least four consecutive rows have changed.
+        let changed: Vec<bool> = (0..grid.height)
+            .map(|r| shown.row(r) != grid.row(r))
+            .collect();
+        if !changed.windows(4).any(|rows| rows.iter().all(|&c| c)) {
+            return;
+        }
         let width = grid.width as usize;
         let blank_cell = Cell::default();
         let old_hashes: Vec<u64> = (0..grid.height).map(|r| row_hash(shown.row(r))).collect();
         let new_hashes: Vec<u64> = (0..grid.height).map(|r| row_hash(grid.row(r))).collect();
         let new_blank: Vec<bool> = (0..grid.height)
             .map(|r| grid.row(r).iter().all(|c| *c == blank_cell))
-            .collect();
-        let changed: Vec<bool> = (0..height)
-            .map(|r| old_hashes[r] != new_hashes[r] || shown.row(r as u16) != grid.row(r as u16))
             .collect();
 
         // Partition into maximal contiguous spans of changed rows so

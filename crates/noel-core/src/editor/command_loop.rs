@@ -756,9 +756,8 @@ impl Editor {
     }
 
     /// Brings each language buffer's syntax tree up to date before
-    /// redisplay (design §15.3): 500 ms for a first parse, 50 ms after an
-    /// edit (3 ms in a file over a megabyte); past that, the parse goes on
-    /// in the background.
+    /// redisplay. SyntaxState::update_for_display sets the foreground
+    /// budgets (design §15.3) and resumes longer parses on a worker.
     pub fn update_syntax(&mut self) {
         let max = self.get::<s::SyntaxMaxFileSize>().max(0) as usize;
         let long = self.get::<s::LongLineThreshold>().max(0) as usize;

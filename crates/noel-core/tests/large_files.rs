@@ -20,6 +20,23 @@ fn closing_an_import_block_in_a_large_go_file_keeps_column_zero() {
 }
 
 #[test]
+fn closing_a_go_initializer_call_while_parsing_keeps_the_tab() {
+    let sample = include_str!("../../../tests/highlight/samples/cache.go");
+    let source = sample.repeat(100_000 / sample.len() + 1);
+    let mut h = Harness::new().file("cache.go", &source);
+    h.ed.redisplay();
+    let call = "expires: time.Now()";
+    for (pos, _) in source.match_indices(call) {
+        h.ed.set_point(pos + call.len());
+        h.type_keys("DEL");
+        h.type_keys(")");
+        assert_eq!(h.point(), pos + call.len());
+        assert_eq!(h.ed.text_len(), source.len());
+    }
+    assert_eq!(h.text(), source);
+}
+
+#[test]
 fn closing_a_multiline_call_in_a_large_tsx_file_keeps_its_indent() {
     let sample = include_str!("../../../tests/highlight/samples/TaskList.tsx");
     let src = sample.repeat(2_000_000 / sample.len() + 1);

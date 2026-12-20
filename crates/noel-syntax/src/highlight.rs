@@ -43,7 +43,7 @@ pub(crate) fn query_roots_for<'t>(
         // its way to the requested bytes. For item-local patterns, seek
         // straight to the first visible item in a large source file.
         let split = per_item
-            && matches!(node.kind(), "source_file" | "program")
+            && matches!(node.kind(), "source_file" | "program" | "translation_unit")
             && node.child_count() >= 256;
         if !split && (node.child_count() < WIDE || !long_unnamed_run(node)) {
             roots.push(node);
@@ -557,6 +557,14 @@ mod tests {
             (
                 Lang::Tsx,
                 "export function Run() { return <span id=\"run\">Hi</span>; }\n",
+            ),
+            (
+                Lang::C,
+                "/* A method. */\nint run(int x) { return x + 1; }\n",
+            ),
+            (
+                Lang::Cpp,
+                "/// A method.\nclass C { public: int run(int x); };\n",
             ),
         ] {
             let text = Text::from_str(&item.repeat(300));

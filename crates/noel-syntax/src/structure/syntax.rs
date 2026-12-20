@@ -813,8 +813,22 @@ struct Level<'t> {
 impl Level<'_> {
     fn step(&mut self, step: isize) {
         if let Some(i) = self.only.take() {
-            // Most scans end inside this item. Fetch its siblings
-            // only if the scan crosses the boundary.
+            // A scan stepping out of a declaration often only needs
+            // the next one. Anonymous bracket tokens do need their
+            // siblings below to decide whether the partner is present.
+            let next = i as isize + step;
+            if next < 0 || next >= self.node.child_count() as isize {
+                self.idx = -1;
+                return;
+            }
+            if let Some(c) = self.node.child(next as u32)
+                && c.is_named()
+                && c.start_byte() < c.end_byte()
+            {
+                self.children[0] = c;
+                self.only = Some(next as usize);
+                return;
+            }
             self.children = children(self.node);
             self.idx = i as isize;
         }
@@ -895,16 +909,26 @@ impl<'s, 't> Units<'s, 't> {
                 } else {
                     pos.saturating_sub(1)
                 };
-                if let Some(i) = cursor.goto_first_child_for_byte(at) {
+                let index = match cursor.goto_first_child_for_byte(at) {
+                    Some(i) if !self.forward && i > 0 && cursor.node().start_byte() >= pos => {
+                        cursor.goto_previous_sibling().then(|| i - 1)
+                    }
+                    Some(_) if !self.forward && cursor.node().start_byte() >= pos => None,
+                    None if !self.forward && at >= node.end_byte() && cursor.goto_last_child() => {
+                        Some(node.child_count() as usize - 1)
+                    }
+                    i => i,
+                };
+                if let Some(i) = index {
                     let c = cursor.node();
-                    if c.start_byte() <= at && at < c.end_byte() && !self.is_unit(c) {
+                    if c.is_named() && c.start_byte() < c.end_byte() {
                         self.stack.push(Level {
                             node,
                             children: vec![c],
                             idx: 0,
                             only: Some(i),
                         });
-                        if c.start_byte() == pos || c.end_byte() == pos {
+                        if c.start_byte() >= pos || c.end_byte() <= pos || self.is_unit(c) {
                             break;
                         }
                         node = c;

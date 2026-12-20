@@ -19,6 +19,7 @@
 
 use compact_str::CompactString;
 use noel_text::Text;
+use smallvec::{SmallVec, smallvec};
 use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;
 
@@ -288,7 +289,7 @@ pub struct Glyph {
     pub width: usize,
     /// What to draw, one string per cell: a grapheme for text, `^`, `A`
     /// for escapes, spaces for tabs.
-    pub cells: Vec<CompactString>,
+    pub cells: SmallVec<[CompactString; 1]>,
     pub kind: GlyphKind,
 }
 
@@ -327,15 +328,16 @@ pub struct Row {
 }
 
 /// How a character displays: kind, cells and logical width.
-fn glyph_for(g: &str, col: usize, tab_width: usize) -> (GlyphKind, Vec<CompactString>) {
+fn glyph_for(g: &str, col: usize, tab_width: usize) -> (GlyphKind, SmallVec<[CompactString; 1]>) {
     let mut chars = g.chars();
     let c = chars.next().unwrap_or(' ');
     let single = chars.as_str().is_empty();
     if single {
         match c {
+            ' '..='~' => return (GlyphKind::Text, smallvec![g.into()]),
             '\t' => {
                 let w = tab_width - col % tab_width;
-                return (GlyphKind::Tab, vec![CompactString::const_new(" "); w]);
+                return (GlyphKind::Tab, smallvec![CompactString::const_new(" "); w]);
             }
             '\u{0}'..='\u{1f}' | '\u{7f}' => {
                 let ch = if c == '\u{7f}' {
@@ -343,7 +345,10 @@ fn glyph_for(g: &str, col: usize, tab_width: usize) -> (GlyphKind, Vec<CompactSt
                 } else {
                     (c as u8 + b'@') as char
                 };
-                return (GlyphKind::Escape, vec!["^".into(), ch.to_string().into()]);
+                return (
+                    GlyphKind::Escape,
+                    smallvec!["^".into(), ch.to_string().into()],
+                );
             }
             '\u{80}'..='\u{9f}' => {
                 let s = format!("\\{:03o}", c as u32);
@@ -352,23 +357,23 @@ fn glyph_for(g: &str, col: usize, tab_width: usize) -> (GlyphKind, Vec<CompactSt
                     s.chars().map(|c| c.to_string().into()).collect(),
                 );
             }
-            '\u{a0}' => return (GlyphKind::Nobreak, vec!["\u{a0}".into()]),
+            '\u{a0}' => return (GlyphKind::Nobreak, smallvec!["\u{a0}".into()]),
             '\u{ad}' | '\u{2010}' | '\u{2011}' => {
-                return (GlyphKind::NobreakHyphen, vec!["-".into()]);
+                return (GlyphKind::NobreakHyphen, smallvec!["-".into()]);
             }
             _ => {}
         }
     }
     if is_format_control(c) && single {
-        return (GlyphKind::Glyphless, vec![" ".into()]);
+        return (GlyphKind::Glyphless, smallvec![" ".into()]);
     }
     let w = g.width();
     if w == 0 {
         // A lone combining mark or other zero-width character: give it a
         // cell so the cursor can be on it.
-        return (GlyphKind::Text, vec![g.into()]);
+        return (GlyphKind::Text, smallvec![g.into()]);
     }
-    let mut cells: Vec<CompactString> = vec![g.into()];
+    let mut cells: SmallVec<[CompactString; 1]> = smallvec![g.into()];
     for _ in 1..w.min(2) {
         cells.push(CompactString::default());
     }
@@ -505,6 +510,14 @@ impl Iterator for Graphemes<'_> {
         // it, and what follows shows part of it as glyphs of their own,
         // so each of those would look through the rest of it again.
         let rest = &self.chunk[offset..];
+        // Two consecutive ASCII bytes establish a cluster boundary
+        // after a printable character. At chunk edges or before a
+        // possible combining mark use the full grapheme iterator.
+        if matches!(rest.as_bytes(), [b' '..=b'~', 0..=127, ..]) {
+            let at = self.pos;
+            self.pos += 1;
+            return Some((at, CompactString::from(&rest[..1])));
+        }
         let near = &rest[..rest.floor_char_boundary(CLUSTER_MAX)];
         let g = near.graphemes(true).next()?;
         // A grapheme reaching the end of a chunk that isn't the end of the
@@ -567,7 +580,7 @@ pub fn layout_row_skip(text: &Text, start: usize, line_col: usize, skip: usize, 
     let mut row = Row {
         start,
         end: start,
-        glyphs: Vec::new(),
+        glyphs: Vec::with_capacity(p.width.min(eol_pos.saturating_sub(start))),
         continued: false,
         word_wrapped: false,
         continuation: line_col > 0 && !p.truncate,
@@ -611,7 +624,7 @@ pub fn layout_row_skip(text: &Text, start: usize, line_col: usize, skip: usize, 
             }
         }
         let (kind, mut cells) = match hidden {
-            Some((_, Shown::Fold)) => (GlyphKind::Ellipsis, vec![CompactString::from("."); 3]),
+            Some((_, Shown::Fold)) => (GlyphKind::Ellipsis, smallvec![CompactString::from("."); 3]),
             Some((_, Shown::Display)) => (GlyphKind::Display, glyph_for(&g, lcol, p.tab_width).1),
             Some((_, Shown::Hint(f))) => (GlyphKind::Hint(f), glyph_for(&g, lcol, p.tab_width).1),
             None => glyph_for(&g, lcol, p.tab_width),
@@ -633,7 +646,7 @@ pub fn layout_row_skip(text: &Text, start: usize, line_col: usize, skip: usize, 
                     end: gend,
                     col: 0,
                     width: w.min(avail),
-                    cells: cells[..w.min(avail)].to_vec(),
+                    cells: cells[..w.min(avail)].iter().cloned().collect(),
                     kind,
                 });
                 col = w.min(avail);
@@ -659,7 +672,7 @@ pub fn layout_row_skip(text: &Text, start: usize, line_col: usize, skip: usize, 
                     end: gend,
                     col,
                     width: fit,
-                    cells: cells[..fit].to_vec(),
+                    cells: cells[..fit].iter().cloned().collect(),
                     kind,
                 });
                 col += fit;
@@ -696,7 +709,7 @@ pub fn layout_row_skip(text: &Text, start: usize, line_col: usize, skip: usize, 
                     end: gend,
                     col,
                     width: fit,
-                    cells: cells[..fit].to_vec(),
+                    cells: cells[..fit].iter().cloned().collect(),
                     kind,
                 });
                 col += fit;
@@ -712,7 +725,7 @@ pub fn layout_row_skip(text: &Text, start: usize, line_col: usize, skip: usize, 
                     end,
                     col: 0,
                     width: w.min(avail),
-                    cells: cells[..w.min(avail)].to_vec(),
+                    cells: cells[..w.min(avail)].iter().cloned().collect(),
                     kind,
                 });
                 row.end = end;
@@ -764,7 +777,7 @@ fn layout_truncated(text: &Text, start: usize, eol_pos: usize, p: &Params, mut r
     for (pos, g, hidden) in Visible::new(text, start, eol_pos, p) {
         let gend = hidden.map_or(pos + g.len(), |h| h.0);
         let (kind, cells) = match hidden {
-            Some((_, Shown::Fold)) => (GlyphKind::Ellipsis, vec![CompactString::from("."); 3]),
+            Some((_, Shown::Fold)) => (GlyphKind::Ellipsis, smallvec![CompactString::from("."); 3]),
             Some((_, Shown::Display)) => (GlyphKind::Display, glyph_for(&g, lcol, p.tab_width).1),
             Some((_, Shown::Hint(f))) => (GlyphKind::Hint(f), glyph_for(&g, lcol, p.tab_width).1),
             None => glyph_for(&g, lcol, p.tab_width),
@@ -788,7 +801,7 @@ fn layout_truncated(text: &Text, start: usize, eol_pos: usize, p: &Params, mut r
                     end: gend,
                     col: scol as usize,
                     width: fit,
-                    cells: cells[..fit.min(cells.len())].to_vec(),
+                    cells: cells[..fit.min(cells.len())].iter().cloned().collect(),
                     kind,
                 });
             }

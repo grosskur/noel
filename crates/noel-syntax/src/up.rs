@@ -34,10 +34,24 @@ fn path<'t>(root: Node<'t>, node: Node<'t>) -> Vec<Node<'t>> {
             return path;
         }
         let mut cursor = top.walk();
-        let mut around: Vec<Node<'t>> = top
-            .children(&mut cursor)
-            .filter(|c| c.start_byte() <= start && end <= c.end_byte())
-            .collect();
+        let mut around = Vec::new();
+        let found = if start == 0 {
+            cursor.goto_first_child()
+        } else {
+            cursor.goto_first_child_for_byte(start - 1).is_some()
+        };
+        if found {
+            loop {
+                let child = cursor.node();
+                if child.start_byte() > start {
+                    break;
+                }
+                around.push(child);
+                if !cursor.goto_next_sibling() {
+                    break;
+                }
+            }
+        }
         around.reverse();
         untried.push(around);
         loop {

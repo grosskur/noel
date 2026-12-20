@@ -14,7 +14,42 @@ use noel_tty::Renderer;
 #[path = "latency/workloads.rs"]
 mod workloads;
 
+static INVALID: AtomicUsize = AtomicUsize::new(0);
 static OVERRUNS: AtomicUsize = AtomicUsize::new(0);
+
+// Keep the end-to-end wall clock, including scheduler delays. Also
+// measure the command thread separately so contention is visible.
+struct Sample {
+    wall: Duration,
+    cpu: Duration,
+}
+
+struct Start {
+    wall: Instant,
+    cpu: Duration,
+}
+
+fn thread_time() -> Duration {
+    use rustix::time::{ClockId, clock_gettime};
+    let ts = clock_gettime(ClockId::ThreadCPUTime);
+    Duration::new(ts.tv_sec as u64, ts.tv_nsec as u32)
+}
+
+impl Start {
+    fn now() -> Self {
+        Self {
+            wall: Instant::now(),
+            cpu: thread_time(),
+        }
+    }
+
+    fn elapsed(&self) -> Sample {
+        Sample {
+            wall: self.wall.elapsed(),
+            cpu: thread_time() - self.cpu,
+        }
+    }
+}
 
 fn status(time: Duration, budget: Duration) -> &'static str {
     if time <= budget {
@@ -53,6 +88,7 @@ fn run_named(name: &str, file: &str, contents: &str, keys: &str, budget: Duratio
         renderer.render(g, true, &mut out);
     }
     let open_time = open.elapsed();
+    await_first_tree(&mut h, &mut renderer, &mut out);
     if name == "10 MB file" {
         let budget = Duration::from_millis(300);
         println!(
@@ -64,13 +100,36 @@ fn run_named(name: &str, file: &str, contents: &str, keys: &str, budget: Duratio
     let keys = parse_keys(keys).unwrap();
     let mut times = Vec::with_capacity(keys.len());
     for k in keys {
-        times.push(frame(&mut h, &mut renderer, &mut out, k));
+        let started = Start::now();
+        frame(&mut h, &mut renderer, &mut out, k);
+        times.push(started.elapsed());
     }
     report(name, open_time, times, budget);
 }
 
-fn frame(h: &mut Harness, renderer: &mut Renderer, out: &mut Vec<u8>, k: Key) -> Duration {
-    let t = Instant::now();
+// If the initial parse timed out, don't measure a whole workload before
+// the first highlighted frame. Keep time to first frame separate.
+fn await_first_tree(h: &mut Harness, renderer: &mut Renderer, out: &mut Vec<u8>) {
+    let b = h.ed.cur_mut();
+    let Some(syntax) = &mut b.syntax else { return };
+    if !syntax.is_current() {
+        let start = Instant::now();
+        while !syntax.is_current() {
+            assert!(syntax.is_parsing() && start.elapsed() < Duration::from_secs(30));
+            std::thread::sleep(Duration::from_millis(1));
+            syntax.poll(&b.text);
+        }
+        h.ed.redisplay();
+        out.clear();
+        renderer.render(h.ed.last_grid.as_ref().unwrap(), false, out);
+        println!(
+            "First highlighted frame took an additional {:?}",
+            start.elapsed()
+        );
+    }
+}
+
+fn frame(h: &mut Harness, renderer: &mut Renderer, out: &mut Vec<u8>, k: Key) {
     h.frontend.state.borrow_mut().queue.push_back(Event::Key(k));
     h.ed.input_closed = false;
     let _ = h.ed.command_loop_iteration();
@@ -79,15 +138,27 @@ fn frame(h: &mut Harness, renderer: &mut Renderer, out: &mut Vec<u8>, k: Key) ->
     if let Some(g) = &h.ed.last_grid {
         renderer.render(g, false, out);
     }
-    t.elapsed()
 }
 
-fn report(name: &str, open_time: Duration, mut times: Vec<Duration>, budget: Duration) {
-    let p50 = percentile(&mut times, 0.5);
-    let p99 = percentile(&mut times, 0.99);
+fn report(name: &str, open_time: Duration, times: Vec<Sample>, budget: Duration) {
+    let mut wall: Vec<_> = times.iter().map(|s| s.wall).collect();
+    let mut cpu: Vec<_> = times.iter().map(|s| s.cpu).collect();
+    let p50 = percentile(&mut wall, 0.5);
+    let p99 = percentile(&mut wall, 0.99);
+    let thread99 = percentile(&mut cpu, 0.99);
+    if std::env::var_os("NOEL_BENCH_COMPARE").is_some() {
+        println!(
+            "timing\t{name}\t{}\t{}\t{}\t{}\t{}",
+            p50.as_nanos(),
+            p99.as_nanos(),
+            thread99.as_nanos(),
+            budget.as_nanos(),
+            times.len()
+        );
+    }
     let ok = status(p99, budget);
     println!(
-        "{name:<34} open {open_time:>9.2?}  p50 {p50:>9.2?}  p99 {p99:>9.2?}  budget {budget:?} {ok}"
+        "{name:<34} open {open_time:>9.2?}  p50 {p50:>9.2?}  p99 {p99:>9.2?}  CPU p99 {thread99:>9.2?}  budget {budget:?} {ok}"
     );
 }
 
@@ -120,6 +191,7 @@ fn brackets(name: &str, file: &str, sample: &str, size: usize, budget: Duration)
     h.ed.redisplay();
     renderer.render(h.ed.last_grid.as_ref().unwrap(), true, &mut out);
     let open = start.elapsed();
+    await_first_tree(&mut h, &mut renderer, &mut out);
     let mut times = Vec::new();
     let keys = parse_keys("DEL )").unwrap();
     for i in 0..120 {
@@ -127,9 +199,20 @@ fn brackets(name: &str, file: &str, sample: &str, size: usize, budget: Duration)
         h.ed.set_point(pos);
         h.ed.redisplay();
         frame(&mut h, &mut renderer, &mut out, keys[0]);
-        times.push(frame(&mut h, &mut renderer, &mut out, keys[1]));
-        assert_eq!(h.point(), pos);
-        assert_eq!(h.ed.text_len(), src.len());
+        let started = Start::now();
+        frame(&mut h, &mut renderer, &mut out, keys[1]);
+        times.push(started.elapsed());
+        if h.point() != pos || h.ed.text_len() != src.len() {
+            // A regression in one language must not hide all later rows.
+            eprintln!(
+                "{name}: point {} (wanted {pos}), bytes {} (wanted {})",
+                h.point(),
+                h.ed.text_len(),
+                src.len()
+            );
+            INVALID.fetch_add(1, Ordering::Relaxed);
+            return;
+        }
     }
     assert!(h.text() == src, "{name} changed the file");
     report(name, open, times, budget);
@@ -146,6 +229,11 @@ fn main() {
         baseline(&keys, sample, &src_100k);
     }
     workloads::run(&keys, &src_100k);
+    assert_eq!(
+        INVALID.load(Ordering::Relaxed),
+        0,
+        "incorrect bracket edits"
+    );
     let over = OVERRUNS.load(Ordering::Relaxed);
     if std::env::var("NOEL_BENCH_STRICT").as_deref() == Ok("1") && over > 0 {
         eprintln!("{over} latency budgets exceeded");

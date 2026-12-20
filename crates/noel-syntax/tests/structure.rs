@@ -690,3 +690,24 @@ fn list_search_crosses_deep_javascript_in_both_directions() {
     assert_eq!(s.forward_list(2, 1).unwrap(), src.len() - 1);
     assert_eq!(s.forward_list(src.len() - 3, -1).unwrap(), 0);
 }
+
+// Seek past unrelated declarations, including over whitespace and
+// comments. The ordinary oracle samples have too few siblings for this
+// path, so use the same entry points on a wider syntax tree.
+#[test]
+fn bracket_feedback_on_a_wide_tree() {
+    let item = "// a comment with )\nfunc sum() { f(a + b) }\n\n";
+    let text = Text::from_str(&item.repeat(512));
+    let mut state = SyntaxState::new(Lang::Go);
+    state.update(&text, Duration::from_secs(10));
+    assert!(state.is_current());
+    let s = Structure::new(&text, state.tree(), Some(Lang::Go));
+    for i in [0, 255, 511] {
+        let base = i * item.len();
+        let start = base + item.rfind('(').unwrap();
+        let end = base + item.rfind(')').unwrap() + 1;
+        assert_eq!(s.matching_open(end).unwrap().there, Some(start..start + 1));
+        assert_eq!(s.forward_sexp(start, 1).unwrap(), end);
+        assert_eq!(s.forward_sexp(end, -1).unwrap(), start);
+    }
+}

@@ -139,6 +139,38 @@ bench:
 bench-tty:
     cargo test --release -p noel --test startup terminal_budget -- --ignored --nocapture
 
+# Compare release keystroke latency against a Git revision (docs/performance.md).
+bench-compare revision="d2aa9d0" runs="3":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    base=$(git rev-parse --verify --end-of-options {{ quote(revision) }}^{commit})
+    perf="$PWD/target/current-perf"
+    mkdir -p "$perf"
+    snapshot=$(mktemp -d "$perf/base.XXXXXXXX")
+    trap 'rm -rf "$snapshot"' EXIT
+    git archive "$base" Cargo.toml Cargo.lock crates runtime third_party/grammars | tar -xm -C "$snapshot"
+    # Both releases use the working tree's driver and sample files.
+    cp -R crates/noel-tty/benches/. "$snapshot/crates/noel-tty/benches/"
+    mkdir -p "$snapshot/tests/highlight"
+    cp -R tests/highlight/samples "$snapshot/tests/highlight/"
+    manifest="$snapshot/crates/noel-tty/Cargo.toml"
+    if ! grep -q 'rustix.*"time"' "$manifest"; then
+        printf '\n[dev-dependencies.rustix]\nworkspace = true\nfeatures = ["time"]\n' >> "$manifest"
+    fi
+    # Separate targets prevent reusing artifacts for a different checkout
+    # that has the same workspace package names and versions.
+    build_latency() {
+        cargo build --locked --release --manifest-path "$1/Cargo.toml" --target-dir "$2" \
+            -p noel-tty --bench latency --message-format=json-render-diagnostics |
+            jq -er 'select(.target.name == "latency" and .executable != null) | .executable'
+    }
+    echo "Comparing $base with the working tree"
+    NOEL_BENCH_BASE=$(build_latency "$snapshot" "$perf/reference")
+    NOEL_BENCH_NEW=$(build_latency "$PWD" "$PWD/target")
+    export NOEL_BENCH_BASE NOEL_BENCH_NEW NOEL_BENCH_RUNS={{ quote(runs) }}
+    rustc --edition 2024 --test crates/noel-tty/tests/bench_compare.rs -o "$snapshot/compare"
+    "$snapshot/compare" --ignored --nocapture
+
 # Record batch oracle expectations with the oracle Emacs: `just oracle 'kill-*'`.
 oracle pattern="*": _oracle-emacs _emacs-grammars
     #!/usr/bin/env bash

@@ -1990,11 +1990,13 @@ Notes:
     Rust or Go identifier, comment or string token, the edited tree is
     already current if the token keeps its kind. A possible keyword or
     primitive type still gets a parse.
-- Each parse has a time budget through the progress callback: 500 ms on open,
-  then 50 ms after an edit or 3 ms in a file over 1 MB.
+- Each parse has a time budget through the progress callback. The first
+  parse gets 500 ms. After an edit, files over 1 MiB get 1 ms. Rust, Go,
+  JavaScript, TypeScript, TSX, C and C++ files from 64 KiB through 1 MiB
+  get 200 µs. Other edits get 50 ms.
   - If it runs out, keep the edited old tree, which stays positionally
     valid, and highlight with it.
-  - Then retry on a worker thread with an O(1) rope clone. When the worker
+  - Resume the parser on a worker thread with an O(1) rope clone. When the worker
     finishes, apply any edits made since the snapshot to its tree, and use
     that tree as the old tree for the next incremental parse.
   - In Go, Rust, JavaScript, TypeScript and TSX a new closing delimiter
@@ -3328,6 +3330,12 @@ after rendering and the latency until those trees became current.
 `NOEL_BENCH_STRICT=1` gives a failing exit status for any reported
 budget overrun. Use it on an otherwise idle benchmark host.
 
+`just bench-compare REVISION RUNS` alternates two release builds of
+the same keystroke benchmark. It checks median wall p99 against these
+budgets and against the baseline revision. See
+[Performance measurements](performance.md) for the thresholds,
+diagnostic CPU clock and measured results.
+
 `just bench-tty` starts a fresh release process for each file in a
 local pseudo-terminal. It times launch through the first visible file
 frame, then 200 individual insertions and deletions through the changed
@@ -3535,6 +3543,7 @@ differentially checks random Emacs patterns and texts against `/opt/bin/emacs`.
   | `just layering` | Fail if `noel-core` depends on `termina` (§7) | phase 0 |
   | `just check` | `fmt-check`, `lint`, `layering` and `test`: what must pass before a commit | phase 0 |
   | `just bench` | Benchmarks (§23) | phase 1 |
+  | `just bench-compare [REVISION] [RUNS]` | Check keystroke budgets and regressions (§23) | phase 1 |
   | `just dist` | Build a stripped release binary and its debug info into `target/dist` | now |
   | `just deb [REVISION]`, `just rpm [RELEASE]` | Package the `just dist` binary for Debian or as an RPM into `target/dist`, with pinned cargo-deb and cargo-generate-rpm | now |
   | `just fuzz [SESSIONS] [SEED]` | Type random keys at the headless editor, from a new seed or the one given (§24.9) | phase 7 |

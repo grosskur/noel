@@ -74,6 +74,12 @@ pub fn margin_width(ed: &Editor, w: WindowId) -> usize {
 /// way `scroll-conservatively` above 100 does: by the fewest rows
 /// possible, recentering only if point is very far away (design §13.6).
 pub fn keep_point_visible(ed: &mut Editor, w: WindowId) {
+    adjust_window(ed, w);
+}
+
+/// When point is already visible, the rows used to decide scrolling
+/// are exactly those redisplay needs. Only reuse them within this frame.
+fn adjust_window(ed: &mut Editor, w: WindowId) -> Option<(Params, Vec<Row>)> {
     let (width, height) = text_area(ed, w);
     let p = params(ed, w, width);
     let b = ed.win(w).buffer;
@@ -95,12 +101,12 @@ pub fn keep_point_visible(ed: &mut Editor, w: WindowId) {
             };
             ed.set_window_point(w, target);
         }
-        return;
+        return Some((p, rows));
     }
     auto_hscroll(ed, w, &p, pt);
     if visible {
         ed.set_window_start(w, start);
-        return;
+        return (p.hscroll == ed.win(w).hscroll).then_some((p, rows));
     }
     let text = &ed.buf(b).text;
     let conservative = ed.get::<s::ScrollConservatively>() as usize;
@@ -128,6 +134,7 @@ pub fn keep_point_visible(ed: &mut Editor, w: WindowId) {
         };
     }
     ed.set_window_start(w, start);
+    None
 }
 
 /// Scrolls a truncating window horizontally to keep point visible
@@ -231,12 +238,10 @@ pub fn render(ed: &mut Editor) -> Grid {
     } else {
         Grid::new(all_cols, all_rows)
     };
-    for &(w, _) in &leaves {
-        keep_point_visible(ed, w);
-    }
+    let layouts: Vec<_> = leaves.iter().map(|&(w, _)| adjust_window(ed, w)).collect();
     let mut cursor = None;
-    for &(w, rect) in &leaves {
-        if let Some(c) = draw_window(ed, &mut grid, w, rect) {
+    for (&(w, rect), layout) in leaves.iter().zip(layouts) {
+        if let Some(c) = draw_window(ed, &mut grid, w, rect, layout) {
             cursor = Some(c);
         }
     }
@@ -253,17 +258,26 @@ pub fn render(ed: &mut Editor) -> Grid {
 }
 
 /// Draws one window; returns the cursor position if it's selected.
-fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Option<(u16, u16)> {
+fn draw_window(
+    ed: &mut Editor,
+    grid: &mut Grid,
+    w: WindowId,
+    rect: Rect,
+    layout: Option<(Params, Vec<Row>)>,
+) -> Option<(u16, u16)> {
     let (width, height) = text_area(ed, w);
     let margin = margin_width(ed, w);
     // The text starts after the margin.
     let tx = rect.x + margin as u16;
-    let p = params(ed, w, width);
     let selected = w == ed.selected;
     let b = ed.win(w).buffer;
     let start = ed.window_start(w);
     let pt = ed.window_point(w);
-    let rows = layout::rows_from(&ed.buf(b).text, start, height, &p);
+    let (p, rows) = layout.unwrap_or_else(|| {
+        let p = params(ed, w, width);
+        let rows = layout::rows_from(&ed.buf(b).text, start, height, &p);
+        (p, rows)
+    });
     // Faces over ranges of text, lowest priority first.
     let visible = start..rows.last().map_or(start, |r| r.end);
     // A language server's layers (design §27): semantic tokens over the

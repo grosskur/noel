@@ -109,17 +109,37 @@ impl SyntaxState {
         self.notifier = Some(f);
     }
 
-    /// Uses the editor's parse budgets (design §15.3). In a file over
-    /// a megabyte an incremental parse can take longer than a frame.
+    /// Uses the editor's parse budgets (design §15.3). Reserve most of
+    /// a keystroke for command execution and redisplay. Even incremental
+    /// parses can visit thousands of declarations in these modes.
     pub fn update_for_display(&mut self, text: &Text) {
-        let budget = if self.tree.is_none() {
-            Duration::from_millis(500)
-        } else if text.len() > 1 << 20 {
-            Duration::from_millis(3)
+        let edit = if text.len() > 1 << 20 {
+            Duration::from_millis(1)
+        } else if text.len() >= 64 << 10
+            && matches!(
+                self.lang,
+                Lang::Rust
+                    | Lang::Go
+                    | Lang::JavaScript
+                    | Lang::TypeScript
+                    | Lang::Tsx
+                    | Lang::C
+                    | Lang::Cpp
+            )
+        {
+            Duration::from_micros(200)
         } else {
             Duration::from_millis(50)
         };
+        // A late initial parse may need edits replayed when it arrives.
+        // Its catch-up parse runs on a keystroke, not on file open.
+        let budget = if self.tree.is_none() && self.worker.is_none() {
+            Duration::from_millis(500)
+        } else {
+            edit
+        };
         self.update(text, budget);
+        self.budget = edit;
     }
 
     /// Brings the tree up to date with `text`: applies the edits since
@@ -219,8 +239,18 @@ impl SyntaxState {
             let item = enclosing_item(tree, bol);
             item.start.min(bol)..item.end.max(end)
         });
+        // A malformed snapshot can split a function into statements.
+        // An isolated statement is not enough context to drop existing
+        // indentation. Leave the line alone if recovery is ambiguous.
+        if range.start == bol && matches!(text.byte_at(bol), Some(b' ' | b'\t')) {
+            return None;
+        }
         let deadline = Instant::now() + Duration::from_millis(1);
-        parse_range(self.lang, text, range, None, || Instant::now() >= deadline)
+        // Reparse Go declarations in isolation. With subtree reuse,
+        // retyping a nested call in a composite literal could lose its tab.
+        let old = self.tree_for(text).filter(|_| self.lang != Lang::Go);
+        parse_range(self.lang, text, range, old, || Instant::now() >= deadline)
+            .filter(|t| !t.root_node().has_error())
     }
 
     fn apply_edits(&mut self, text: &Text) {
@@ -293,14 +323,15 @@ impl SyntaxState {
                 self.worker = None;
             }
             None => {
-                // Don't resume this parse next time.
-                self.parser.reset();
+                // The worker has the same snapshot and can resume a
+                // suspended parser. The foreground gets a fresh parser.
                 self.start_worker(text);
             }
         }
     }
 
     fn start_worker(&mut self, text: &Text) {
+        let mut parser = std::mem::replace(&mut self.parser, new_parser(self.lang));
         let rope = text.rope().clone();
         let old = self.tree.clone();
         let old_mhtml = self.mhtml.clone();
@@ -318,7 +349,6 @@ impl SyntaxState {
                 if let Some(gate) = gate {
                     let _ = gate.recv();
                 }
-                let mut parser = new_parser(lang);
                 let mut progress = |_: &ParseState| {
                     if stop.load(Ordering::Relaxed) {
                         ControlFlow::Break(())
@@ -829,6 +859,8 @@ mod tests {
         state.update(&text, Duration::ZERO);
         assert!(state.tree().is_none() && state.is_parsing());
         text.insert(0, "// first\n").unwrap();
+        state.update_for_display(&text);
+        assert_eq!(state.budget, Duration::from_micros(200));
         state.update(&text, LONG);
         assert!(state.tree().is_none() && state.is_parsing());
         release.send(()).unwrap();

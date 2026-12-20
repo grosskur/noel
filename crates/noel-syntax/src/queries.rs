@@ -511,7 +511,10 @@ fn compile_from(
     }
     match HighlightQuery::for_language(language, embedded, path) {
         Ok((mut q, mut warnings)) => {
-            q.per_item = matches!(name, "go" | "rust" | "javascript" | "typescript" | "tsx");
+            q.per_item = matches!(
+                name,
+                "go" | "rust" | "javascript" | "typescript" | "tsx" | "c" | "cpp"
+            );
             errors.append(&mut warnings);
             (q, errors)
         }

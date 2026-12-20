@@ -1921,18 +1921,34 @@ pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
     }
 }
 
+/// The first visible child ending after `pos`. Binary search wide
+/// nodes by visible index. A byte seek in a hidden grammar node may
+/// stop at a gap before the next visible sibling.
+fn child_after(n: Node, pos: usize) -> Option<Node> {
+    if pos >= n.end_byte() {
+        return None;
+    }
+    if n.child_count() < 128 {
+        return n.children(&mut n.walk()).find(|c| c.end_byte() > pos);
+    }
+    let (mut lo, mut hi) = (0, n.child_count());
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2;
+        if n.child(mid)?.end_byte() <= pos {
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+    n.child(lo)
+}
+
 /// The leaf at `pos`, named or not, as `treesit-node-at` finds it: the one
 /// around or at `pos`, else the one ending at `pos`, else the next one.
 pub fn node_at(root: Node, pos: usize) -> Node {
     let mut n = root;
     while n.child_count() > 0 {
-        let mut c = n.walk();
-        let children: Vec<Node> = n.children(&mut c).collect();
-        n = children
-            .iter()
-            .copied()
-            .find(|c| c.end_byte() > pos)
-            .unwrap_or(*children.last().unwrap());
+        n = child_after(n, pos).unwrap_or_else(|| n.child(n.child_count() - 1).unwrap());
     }
     if n.start_byte() <= pos {
         return n;
@@ -1952,13 +1968,10 @@ pub fn node_at(root: Node, pos: usize) -> Node {
 fn cursor_at(root: Node, pos: usize) -> Node {
     let down = |pos: usize| {
         let mut n = root;
-        loop {
-            let mut c = n.walk();
-            let Some(child) = n.children(&mut c).find(|c| c.end_byte() > pos) else {
-                return n;
-            };
+        while let Some(child) = child_after(n, pos) {
             n = child;
         }
+        n
     };
     let n = down(pos);
     if n.id() == root.id() {
@@ -2004,6 +2017,22 @@ fn adjacent_thing<'t>(
     pred: impl Fn(Node) -> bool,
 ) -> Option<Node<'t>> {
     let descend = |c: &mut tree_sitter::TreeCursor| {
+        // Skip earlier siblings only when a seek actually lands in
+        // the wide node. Include empty children at the boundary.
+        if c.node().child_count() >= 128 {
+            let seek = if forward {
+                pos.checked_sub(1)
+            } else {
+                Some(pos)
+            };
+            if let Some(at) = seek
+                && c.node().start_byte() < at
+                && at < c.node().end_byte()
+                && c.goto_first_child_for_byte(at).is_some()
+            {
+                return true;
+            }
+        }
         if forward {
             c.goto_first_child()
         } else {
@@ -2817,6 +2846,29 @@ impl<'a> Structure<'a> {
         self.list_things()?;
         if lo >= pos || (lo == 0 && pos >= self.text.len()) {
             return None;
+        }
+        // For time-limited feedback in large files, try our usual
+        // fallback first if the declaration already contains the
+        // delimiter. Avoid walking all preceding declarations.
+        if retry.is_some()
+            && self.text.len() >= 64 << 10
+            && pos - lo > 4 << 10
+            && matches!(
+                self.lang,
+                Some(Lang::Go | Lang::Rust | Lang::Tsx | Lang::TypeScript | Lang::JavaScript)
+            )
+            && let Some(tree) = self.tree
+        {
+            let item = crate::parse::enclosing_item(tree, pos);
+            if item.start > lo && item.start < pos && item.end >= pos {
+                return crate::parse::parse_range(
+                    self.lang?,
+                    self.text,
+                    item.start..pos,
+                    self.tree,
+                    expired,
+                );
+            }
         }
         // Cutting through a token at the left edge can force error
         // recovery even in a small file. Reserve time to retry from

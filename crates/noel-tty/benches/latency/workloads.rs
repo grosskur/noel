@@ -36,7 +36,11 @@ pub(super) fn run(keys: &str, rust: &str) {
     } else {
         println!("Live C server skipped (set NOEL_BENCH_LSP to a clangd executable)");
     }
-    filesystem();
+    // Historical checkouts can block on the FIFO. Storage measurements
+    // are separate from the comparable keystroke workloads.
+    if std::env::var_os("NOEL_BENCH_COMPARE").is_none() {
+        filesystem();
+    }
 }
 
 fn measure(name: &str, h: &mut Harness, start: Instant, keys: &str, pace: bool) {
@@ -45,6 +49,7 @@ fn measure(name: &str, h: &mut Harness, start: Instant, keys: &str, pace: bool) 
     h.ed.redisplay();
     renderer.render(h.ed.last_grid.as_ref().unwrap(), true, &mut out);
     let open = start.elapsed();
+    super::await_first_tree(h, &mut renderer, &mut out);
     let mut frames = Vec::new();
     let mut pending = Vec::new();
     for key in parse_keys(keys).unwrap() {
@@ -54,7 +59,7 @@ fn measure(name: &str, h: &mut Harness, start: Instant, keys: &str, pace: bool) 
             // output. The headless frontend has no wake channel.
             h.frontend.state.borrow_mut().queue.push_back(Event::Wake);
         }
-        let started = Instant::now();
+        let started = super::Start::now();
         frame(h, &mut renderer, &mut out, key);
         if h.ed.cur().lsp.is_some() {
             let b = h.ed.current;
@@ -66,11 +71,11 @@ fn measure(name: &str, h: &mut Harness, start: Instant, keys: &str, pace: bool) 
             && !syntax.is_current()
         {
             while !syntax.is_current() {
-                assert!(syntax.is_parsing() && started.elapsed() < Duration::from_secs(30));
+                assert!(syntax.is_parsing() && started.wall.elapsed() < Duration::from_secs(30));
                 thread::sleep(Duration::from_micros(100));
                 syntax.poll(&b.text);
             }
-            pending.push(started.elapsed());
+            pending.push(started.wall.elapsed());
         }
     }
     if h.ed.cur().syntax.is_some() {

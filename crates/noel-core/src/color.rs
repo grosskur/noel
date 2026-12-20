@@ -227,11 +227,28 @@ pub fn approximate(rgb: Rgb, depth: ColorDepth) -> Color {
         ColorDepth::Sixteen => 16,
         ColorDepth::Eight => 8,
     };
-    let palette = xterm_palette();
-    let best = (0..n)
-        .min_by_key(|&i| color_distance(rgb, palette[i]))
-        .unwrap_or(0);
-    Color::Indexed(best as u8)
+    // Adjacent glyphs usually use the same small set of faces. Keep
+    // palette searches bounded even for a file full of CSS swatches.
+    static PALETTE: std::sync::LazyLock<[Rgb; 256]> = std::sync::LazyLock::new(xterm_palette);
+    type Entry = std::cell::Cell<Option<(Rgb, ColorDepth, u8)>>;
+    thread_local! {
+        static CACHE: [Entry; 256] = const { [const { Entry::new(None) }; 256] };
+    }
+    CACHE.with(|cache| {
+        let slot = &cache[(rgb.0 ^ rgb.1.rotate_left(2) ^ rgb.2.rotate_left(5)) as usize];
+        if let Some((color, terminal, index)) = slot.get()
+            && color == rgb
+            && terminal == depth
+        {
+            return Color::Indexed(index);
+        }
+        let palette = &*PALETTE;
+        let best = (0..n)
+            .min_by_key(|&i| color_distance(rgb, palette[i]))
+            .unwrap() as u8;
+        slot.set(Some((rgb, depth, best)));
+        Color::Indexed(best)
+    })
 }
 
 /// Whether a background color is dark, as Emacs decides
@@ -256,6 +273,24 @@ mod tests {
         assert_eq!(parse_color("#ff8000"), Some((255, 128, 0)));
         assert_eq!(parse_color("#f80"), Some((255, 136, 0)));
         assert_eq!(parse_color("nosuchcolor"), None);
+    }
+
+    #[test]
+    fn cached_indices_match_the_palette_at_each_depth() {
+        let palette = xterm_palette();
+        for rgb in palette {
+            for (depth, n) in [
+                (ColorDepth::TwoFiftySix, 256),
+                (ColorDepth::Eight, 8),
+                (ColorDepth::Sixteen, 16),
+            ] {
+                let index = (0..n)
+                    .min_by_key(|&i| color_distance(rgb, palette[i]))
+                    .unwrap();
+                assert_eq!(approximate(rgb, depth), Color::Indexed(index as u8));
+                assert_eq!(approximate(rgb, depth), Color::Indexed(index as u8));
+            }
+        }
     }
 
     #[test]
