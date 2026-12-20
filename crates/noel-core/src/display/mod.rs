@@ -80,9 +80,9 @@ pub fn keep_point_visible(ed: &mut Editor, w: WindowId) {
     let pt = ed.window_point(w);
     let text = &ed.buf(b).text;
     // The start must be a row start (edits can leave it mid-row).
-    let mut start = layout::row_start_of(text, ed.window_start(w).min(text.len()), &p);
+    let mut start = layout::row_start_of(text, ed.window_start(w).min(text.point_max()), &p);
     let rows = layout::rows_from(text, start, height, &p);
-    let visible = point_row(&rows, pt, text.len()).is_some();
+    let visible = point_row(&rows, pt, text.point_max()).is_some();
     if ed.win(w).force_start {
         ed.win_mut(w).force_start = false;
         ed.set_window_start(w, start);
@@ -154,7 +154,7 @@ fn auto_hscroll(ed: &mut Editor, w: WindowId, p: &Params, pt: usize) {
         } else if step == 0 {
             // Center point horizontally, as hscroll-step 0 does, except
             // that at the end of a line Emacs leaves 4 columns after it.
-            let at_eol = ed.buf(b).text.eol(pt) == pt;
+            let at_eol = ed.buf(b).text.line_limit(pt) == pt;
             if at_eol {
                 col.saturating_sub(p.width.saturating_sub(4))
             } else {
@@ -302,7 +302,9 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
         };
         let treesit = ed.buf(b).mode.treesit();
         let dark = ed.faces.dark;
-        let face_overrides = ed.faces.overrides.len();
+        // The same number of overrides can resolve to different faces
+        // after a configuration change. Track the actual snapshot.
+        let face_overrides = std::sync::Arc::clone(&ed.faces.overrides);
         let cached = ed.win(w).highlight_cache.as_ref().is_some_and(|c| {
             c.buffer == b
                 && c.text_tick == text_tick
@@ -313,7 +315,7 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
                 && c.fontify_colors == fontify_colors
                 && c.treesit == treesit
                 && c.dark == dark
-                && c.face_overrides == face_overrides
+                && std::sync::Arc::ptr_eq(&c.face_overrides, &face_overrides)
                 && c.range == visible
         });
         if !cached {
@@ -446,16 +448,22 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
         0
     };
     let text = &ed.buf(b).text;
-    let region = if selected && ed.get::<s::TransientMarkMode>() {
+    let active = selected
+        || (ed.in_minibuffer() && ed.mini.as_ref().is_some_and(|m| m.selected_window == w));
+    let region = if active && ed.get::<s::TransientMarkMode>() {
         ed.buf(b).region()
     } else {
         None
     };
+    let rectangle = region
+        .as_ref()
+        .filter(|_| ed.buf(b).rectangle_mark)
+        .map(|r| crate::commands::rectangle::Rectangle::new(ed.buf(b), r.clone(), p.tab_width));
     let region_face = faces.face("region");
     let escape = faces.face("escape-glyph");
     let nobreak = faces.face("nobreak-space");
     let glyphless = faces.face("glyphless-char");
-    let len = text.len();
+    let len = text.point_max();
     let mut cursor = None;
 
     if let Some(h) = &ed.buf(b).header_line {
@@ -466,6 +474,9 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
     let arrow = ed.buf(b).compilation.as_ref().and_then(|c| c.arrow);
     let colors = ed.buf(b).compilation.as_ref();
     for (i, row) in rows.iter().enumerate() {
+        let columns = rectangle
+            .as_ref()
+            .map(|r| r.columns(text, row.start, row.line_col + p.hscroll));
         let y = rect.y + header_rows + i as u16;
         if margin > 0 {
             let mut style = faces.style("default");
@@ -527,7 +538,8 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
             for f in hi_at(at, false) {
                 face = face.merge(f);
             }
-            if let Some(r) = &region
+            if columns.is_none()
+                && let Some(r) = &region
                 && g.pos >= r.start
                 && g.pos < r.end
             {
@@ -553,6 +565,11 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
             for (k, c) in g.cells.iter().enumerate() {
                 let x = tx + (g.col + k) as u16;
                 if (g.col + k) < width {
+                    let style = if columns.as_ref().is_some_and(|r| r.contains(&(g.col + k))) {
+                        faces.to_style(&face.merge(&region_face))
+                    } else {
+                        style
+                    };
                     *grid.cell_mut(x, y) = Cell {
                         text: c.clone(),
                         style,
@@ -561,7 +578,8 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
             }
         }
         // Region highlighting past the end of a fully selected line.
-        if let (Some(r), Some(eol)) = (&region, row.eol)
+        if columns.is_none()
+            && let (Some(r), Some(eol)) = (&region, row.eol)
             && eol >= r.start
             && eol < r.end
             && eol < len
@@ -599,6 +617,18 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
                     style: faces.to_style(&face),
                 };
             }
+        }
+        if let Some(r) = columns
+            && row.eol.is_some()
+            && r.end > row.end_col
+        {
+            let left = r.start.max(row.end_col).min(width);
+            grid.fill(
+                tx + left as u16..tx + r.end.min(width) as u16,
+                y,
+                " ",
+                faces.to_style(&region_face),
+            );
         }
         if row.continued && !row.word_wrapped {
             let x0 = tx + row.end_col as u16;
@@ -644,6 +674,13 @@ fn draw_window(ed: &mut Editor, grid: &mut Grid, w: WindowId, rect: Rect) -> Opt
                 }
             } else {
                 layout::col_in_row(row, pt)
+            };
+            let col = if row.eol == Some(pt) {
+                ed.buf(b).rectangle_column.map_or(col, |v| {
+                    col + v.saturating_sub(layout::current_column(text, pt, p.tab_width))
+                })
+            } else {
+                col
             };
             cursor = Some((tx + col.min(width - 1) as u16, y));
         }
@@ -753,14 +790,23 @@ fn echo_area_lines(ed: &Editor, width: usize) -> (Vec<EchoLine>, Option<(usize, 
             };
             spans.push((shown, style, Some(i)));
         }
-        let cursor_index = spans
-            .iter()
-            .position(|(_, _, p)| *p == Some(pt))
-            .unwrap_or(spans.len());
+        let cursor_index = if let Some(pos) = mini.prompt_point {
+            mini.prompt[..pos].graphemes(true).count()
+        } else {
+            spans
+                .iter()
+                .position(|(_, _, p)| *p == Some(pt))
+                .unwrap_or(spans.len())
+        };
         let base = lines.len();
         if let Some((m, _)) = &ed.echo.minibuffer_message {
+            let style = if ed.echo.minibuffer_error {
+                prompt_style
+            } else {
+                Style::default()
+            };
             for g in m.graphemes(true) {
-                spans.push((g.to_string(), Style::default(), None));
+                spans.push((g.to_string(), style, None));
             }
         }
         // Wrap into rows of `width - 1` columns plus `\`, or after a space

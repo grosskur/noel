@@ -1,0 +1,19 @@
+# Split and transpose part of a method declaration. (oracle-fuzz 2026124198)
+--- file a.cs
+// cs comment
+class A
+{
+    int x = 1;
+
+    int Add(int a, int b)
+    {
+        if (a > 0)
+        {
+            return a + b;
+        }
+       <point> return b;
+    }
+}
+--- mode csharp-ts-mode
+--- keys
+, RET C-M-u C-M-t RET

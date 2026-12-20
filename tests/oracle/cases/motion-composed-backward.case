@@ -1,0 +1,5 @@
+# C-b moves to the start of the composition.
+--- file a.txt
+aé<point>bc
+--- keys
+C-b x

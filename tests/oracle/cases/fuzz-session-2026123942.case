@@ -1,0 +1,19 @@
+# Full editing sequence for misc-csharp-fill-transpose (oracle-fuzz 2026123942)
+--- file a.cs
+// cs comment
+class A
+{
+    int x = 1;
+
+    int Add(int a, int b)
+    {
+        if <point>(a > 0)
+        {
+            return a + b;
+        }
+        return b;
+    }
+}
+--- mode csharp-ts-mode
+--- keys
+C-M-p C-x C-x C-u 0 C-g C-? RET C-M-t M-DEL M-q ( M-j C-d x C-u 3 M-b C-M-t

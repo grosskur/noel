@@ -1,0 +1,9 @@
+# Visit a matching line with RET.
+--- file a.txt
+abc
+<point>def foo x foo
+bar
+qux Foo
+end
+--- keys
+M-s o foo RET C-x o C-n RET

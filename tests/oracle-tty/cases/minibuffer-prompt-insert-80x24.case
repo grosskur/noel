@@ -1,0 +1,6 @@
+# Typing in the read-only prompt leaves the input unchanged.
+--- file a.txt
+<point>foo
+--- keys
+M-x f o o M-< a
+--- size 80x24

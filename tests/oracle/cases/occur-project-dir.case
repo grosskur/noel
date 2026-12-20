@@ -1,0 +1,9 @@
+# Ask for a project when the buffer is outside a repository.
+--- file a.txt
+abc
+<point>def foo x foo
+bar
+qux Foo
+end
+--- keys
+C-x p g foo RET

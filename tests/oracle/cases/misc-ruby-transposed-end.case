@@ -1,0 +1,11 @@
+# ruby transposed end (reduced from seed 2026125456)
+--- file a.rb
+# greeting
+class Hello
+  de<point>f greet(name)
+    puts "Hello #{name}"
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+C-/ C-/ C-M-t C-M-e RET

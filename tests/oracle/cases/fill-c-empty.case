@@ -1,0 +1,12 @@
+# Seed 2026125875. Point in a newly created C block comment.
+--- file a.c
+/* block comment */
+int add(int a,<point> int b) {
+    if (a > 0) {
+        return a + b;
+    }
+    return b;
+}
+--- mode c-ts-mode
+--- keys
+M-; M-q

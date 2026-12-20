@@ -1,0 +1,5 @@
+# Undo the replacements separately from the recursive edit.
+--- file a.txt
+<point>foo foo
+--- keys
+M-% foo RET bar RET C-r X C-M-c ! C-/

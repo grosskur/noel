@@ -1,0 +1,9 @@
+# Mark the page including the following delimiter.
+--- file a.txt
+one
+
+t<point>wo
+sep
+three
+--- keys
+C-x C-p

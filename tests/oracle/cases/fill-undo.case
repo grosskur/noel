@@ -1,0 +1,7 @@
+# Redo a fill after trimming trailing blanks, then insert.
+--- set fill-column 8
+--- file a.txt
+one two three <point>
+
+--- keys
+M-q C-/ C-f C-/ x

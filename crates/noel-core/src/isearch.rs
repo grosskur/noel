@@ -246,12 +246,12 @@ pub fn search_until(
             return Some(m);
         }
         from = if forward {
-            if m.start() >= text.len() {
+            if m.start() >= text.point_max() {
                 return None;
             }
             text.next_char_pos(m.start())
         } else {
-            if m.end() == 0 {
+            if m.end() == text.point_min() {
                 return None;
             }
             text.prev_char_pos(m.end())
@@ -596,7 +596,7 @@ impl Editor {
                     let target = if is.forward {
                         oe
                     } else {
-                        let len = self.buf(is.buffer).text.len();
+                        let len = self.buf(is.buffer).text.point_max();
                         is.opoint
                             .min(is.barrier)
                             .min(self.buf(is.buffer).text.next_char_pos(oe.min(len)))
@@ -713,7 +713,11 @@ impl Editor {
             } else if !is.success {
                 // A failed search wraps around.
                 self.is().wrapped = true;
-                let target = if forward { 0 } else { self.cur().len() };
+                let target = if forward {
+                    self.point_min()
+                } else {
+                    self.text_len()
+                };
                 self.set_point(target);
             }
         } else {
@@ -736,7 +740,11 @@ impl Editor {
                 if is.success && is.other_end == Some(pt) && !is.just_started {
                     // The last match was empty: move on before searching.
                     let fwd = is.forward;
-                    let at_edge = if fwd { pt >= self.cur().len() } else { pt == 0 };
+                    let at_edge = if fwd {
+                        pt >= self.text_len()
+                    } else {
+                        pt <= self.point_min()
+                    };
                     if at_edge {
                         self.is().success = false;
                         self.ding();

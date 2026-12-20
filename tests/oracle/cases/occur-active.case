@@ -1,0 +1,9 @@
+# Restrict the search to the active region.
+--- file a.txt
+abc
+<point>def foo x foo
+bar
+qux Foo
+end
+--- keys
+C-SPC C-e M-s o foo RET C-x o

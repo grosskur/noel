@@ -41,6 +41,20 @@ pub fn commands() -> Vec<CommandSpec> {
             "Visit a file in another window, splitting the frame if needed."
         ),
         cmd!(
+            "find-file-read-only-other-window",
+            find_file_read_only_other_window,
+            n,
+            "FILENAME &optional WILDCARDS",
+            "Visit an existing file in another window and make its buffer read-only."
+        ),
+        cmd!(
+            "make-directory",
+            make_directory,
+            n,
+            "DIR &optional PARENTS",
+            "Create DIR and any missing parent directories.\nThe default is the current buffer's default directory."
+        ),
+        cmd!(
             "save-buffer",
             save_buffer,
             n,
@@ -123,13 +137,46 @@ pub fn find_file(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 }
 
 pub fn find_file_read_only(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
-    let path = read_find_file(ed, "Find file read-only: ")?;
+    visit_read_only(ed, false)
+}
+
+pub fn find_file_read_only_other_window(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    visit_read_only(ed, true)
+}
+
+fn visit_read_only(ed: &mut Editor, other_window: bool) -> CmdResult {
+    let prompt = if other_window {
+        "Find file read-only other window: "
+    } else {
+        "Find file read-only: "
+    };
+    let path = read_find_file(ed, prompt)?;
     if !path.exists() {
         return Err(CmdError::user(format!("{} does not exist", path.display())));
     }
     let b = files::find_file_noselect(ed, &path)?;
     ed.buf_mut(b).text.set_read_only(true);
-    show_in_selected(ed, b);
+    if other_window {
+        let w = crate::commands::windows::pop_to_buffer_other_window(ed, b);
+        ed.select_window(w);
+    } else {
+        show_in_selected(ed, b);
+    }
+    Ok(())
+}
+
+pub fn make_directory(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    let path = read_find_file(ed, "Make directory: ")?;
+    if let Err(err) = std::fs::create_dir_all(&path) {
+        if let Some(file) = path.ancestors().find(|dir| dir.exists() && !dir.is_dir()) {
+            return Err(CmdError::user(format!("File exists: {}", file.display())));
+        }
+        return Err(CmdError::user(format!(
+            "Creating directory: {}, {}",
+            files::io_error_text(&err),
+            path.display()
+        )));
+    }
     Ok(())
 }
 
@@ -191,7 +238,7 @@ pub fn save_buffer_impl(ed: &mut Editor, b: BufferId) -> CmdResult {
         format_and_write(ed, b, &path, visited)
     } else {
         // basic-save-buffer adds the newline before asking for a file name.
-        add_final_newline(ed, b);
+        with_widened(ed, b, |ed| add_final_newline(ed, b));
         let path = ed.read_file_name("File to save in: ", None, None, false, None)?;
         ed.not_an_argument();
         save_as(ed, b, &path)
@@ -225,6 +272,29 @@ fn add_final_newline(ed: &mut Editor, b: BufferId) {
     }
 }
 
+/// Save hooks see the full text. Preserve the restriction through their
+/// edits, including a cancelled or failed formatter. Ordinary save and
+/// auto-save already serialize the entire rope.
+fn with_widened<T>(ed: &mut Editor, b: BufferId, run: impl FnOnce(&mut Editor) -> T) -> T {
+    let t = &mut ed.buf_mut(b).text;
+    if !t.narrowed() {
+        return run(ed);
+    }
+    let start = t.add_overlay_marker(t.point_min(), noel_text::Insertion::StayBefore);
+    let end = t.add_overlay_marker(t.point_max(), noel_text::Insertion::Advance);
+    t.widen();
+    let result = run(ed);
+    if let Some(buf) = ed.buffers.get_mut(b) {
+        let t = &mut buf.text;
+        if let (Some(a), Some(z)) = (t.marker(start), t.marker(end)) {
+            t.narrow(a..z);
+        }
+        t.remove_marker(start);
+        t.remove_marker(end);
+    }
+    result
+}
+
 /// Steps 3 and 4 of saving (design §17.3): runs the buffer's formatter,
 /// whose quit or failure to finish cancels the save, then writes the
 /// file. A formatter that couldn't be started is reported after `Wrote`.
@@ -251,11 +321,13 @@ fn format_and_write(
         Ok(())
     };
     check(ed)?;
-    add_final_newline(ed, b);
-    let not_started = crate::format::before_save(ed, b)?;
+    let not_started = with_widened(ed, b, |ed| {
+        add_final_newline(ed, b);
+        crate::format::before_save(ed, b)
+    })?;
     crate::lsp::will_save(ed, b);
     check(ed)?;
-    files::write_buffer(ed, b)?;
+    files::write_buffer(ed, b, expected)?;
     crate::lsp::did_save(ed, b);
     if let Some(why) = not_started {
         ed.message(why);
@@ -574,7 +646,7 @@ pub fn insert_file(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             ed.abbreviate(&path)
         )));
     }
-    let loaded = files::load_existing(&path)?;
+    let loaded = files::load_existing(ed, &path)?;
     let pt = ed.point();
     ed.insert_at(pt, &loaded.decoded.text)?;
     ed.set_point(pt);
@@ -688,20 +760,5 @@ pub fn revert_buffer_quick(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 }
 
 pub fn recover_this_file(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
-    let b = ed.current;
-    if ed.buf(b).file.is_none() {
-        return Err(CmdError::user("This buffer is not visiting a file"));
-    }
-    let Some(auto) = files::auto_save_file_name(ed, b).filter(|p| p.exists()) else {
-        return Err(CmdError::user("Auto-save file not current"));
-    };
-    let q = format!("Recover auto save file {}?", auto.display());
-    if !ed.yes_or_no_p(&q)? {
-        return Err(CmdError::user("Recover-file canceled"));
-    }
-    files::revert_buffer_from_auto_save(ed, b, &auto)?;
-    let buf = ed.buf_mut(b);
-    buf.auto_save.file = Some(auto);
-    buf.text.set_point(0);
-    Ok(())
+    files::recover(ed, ed.current)
 }

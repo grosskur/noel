@@ -391,6 +391,31 @@ fn lists_diagnostics_and_reaches_them_with_next_error() {
 }
 
 #[test]
+fn eldoc_retries_an_invalidated_hover_once_and_finishes_on_signature_error() {
+    let script = json!({
+        "capabilities": {"hoverProvider": true, "signatureHelpProvider": {}},
+        "responses": {
+            "textDocument/hover": {"$seq": [
+                {"$error": {"code": -32801, "message": "Content modified"}},
+                {"contents": "func foo(s string)"}
+            ]},
+            "textDocument/signatureHelp": {"$error": {"code": -32801, "message": "Content modified"}}
+        },
+    });
+    let mut h = harness(script, "main.go", GO);
+    connect(&mut h);
+    h.type_keys("C-n C-n C-n C-f M-x eldoc RET");
+    sync(&mut h);
+    sync(&mut h);
+    let sent = methods(&mut h);
+    for method in ["textDocument/hover", "textDocument/signatureHelp"] {
+        assert_eq!(sent.iter().filter(|s| *s == method).count(), 2);
+    }
+    let b = h.ed.find_buffer("*eldoc*").expect("hover documentation");
+    assert_eq!(h.ed.buf(b).contents(), "func foo(s string)");
+}
+
+#[test]
 fn eldoc_shows_hover_and_signature() {
     let script = json!({
         "capabilities": {"hoverProvider": true, "signatureHelpProvider": {"triggerCharacters": ["("]},
@@ -1569,7 +1594,9 @@ fn smoke_rust_analyzer() {
     }
     assert!(
         doc.contains("fn helper() -> u32") && !doc.contains("```"),
-        "{doc}"
+        "hover at {:?} returned {doc:?}, last Eldoc round {:#?}",
+        line_col(&h),
+        h.ed.lsp.eldoc.round
     );
     // Completion offers `helper`. rust-analyzer offers more that `hel`
     // matches as eglot's style matches (`eglot--dumb-flex`), keywords and
@@ -2486,4 +2513,117 @@ fn smoke_cue_lsp() {
 fn smoke_regal_rego() {
     let h = Harness::new().file("policy.rego", "package authz\nallow if { input.admin }\n");
     smoke_symbols(h, &["regal"], "policy.rego");
+}
+
+// A single oracle snapshot cannot inspect all modified buffers or their
+// individual undo histories after workspace/applyEdit.
+#[test]
+fn a_bad_second_document_leaves_the_first_untouched() {
+    use noel_core::lsp::refactor::apply_workspace_edit;
+    use noel_lsp::{path_to_uri, types::WorkspaceEdit};
+    let mut h = Harness::new()
+        .file("a.txt", "one\n")
+        .file("b.txt", "é🦀two\n");
+    let a = h.ed.current;
+    h.type_keys("C-x C-r b.txt RET");
+    let b = h.ed.current;
+    let change = |file: &str, edits: Value| {
+        json!({
+            "textDocument": {"uri": path_to_uri(&h.dir.path().join(file)), "version": null},
+            "edits": edits,
+        })
+    };
+    let swap = |start, end| json!({"range":range(0,start,0,end),"newText":"X"});
+    let plan = |edits| {
+        WorkspaceEdit::from_json(&json!({"documentChanges": [
+            change("a.txt",json!([swap(0,3)])), change("b.txt",edits)
+        ]}))
+    };
+    for bad in [
+        json!([swap(3, 4)]),
+        json!([swap(3, 5), swap(4, 6)]),
+        json!([swap(2, 3)]),
+        json!([swap(4, 3)]),
+    ] {
+        assert!(apply_workspace_edit(&mut h.ed, &plan(bad), "test").is_err());
+        assert_eq!(h.ed.buf(a).contents(), "one\n");
+        assert!(!h.ed.buf(a).is_modified());
+        assert_eq!(h.ed.buf(b).contents(), "é🦀two\n");
+        h.ed.buf_mut(b).text.set_read_only(false);
+    }
+    let edits = json!([swap(5,6), swap(3,4), {"range":range(0,3,0,3),"newText":"A"}, {"range":range(0,3,0,3),"newText":"B"}]);
+    apply_workspace_edit(&mut h.ed, &plan(edits), "test").unwrap();
+    assert_eq!(h.text(), "é🦀ABXwX\n");
+    h.type_keys("C-/");
+    assert_eq!(h.text(), "é🦀two\n");
+    assert_eq!(h.ed.buf(a).contents(), "X\n");
+    h.type_keys("C-x b a.txt RET C-/");
+    assert_eq!(h.text(), "one\n");
+}
+
+// A batch snapshot cannot observe which earlier filesystem operation
+// succeeded when a later operation in the same workspace edit fails.
+#[test]
+fn partial_resource_failure_names_the_failed_step_and_completed_count() {
+    use noel_core::lsp::refactor::apply_workspace_edit;
+    use noel_lsp::types::WorkspaceEdit;
+    let mut h = Harness::new()
+        .set("refactor-confirmation", "nil")
+        .file("keep.txt", "keep\n");
+    let edit = WorkspaceEdit::from_json(&json!({"documentChanges":[
+        {"kind":"create", "uri":uri(&h,"first.txt")},
+        {"kind":"create", "uri":uri(&h,"keep.txt")},
+        {"kind":"delete", "uri":uri(&h,"first.txt")}
+    ]}));
+    let err = apply_workspace_edit(&mut h.ed, &edit, "test")
+        .unwrap_err()
+        .to_string();
+    assert!(
+        err.contains("after 1 of 3") && err.contains("keep.txt"),
+        "{err}"
+    );
+    assert!(h.dir.path().join("first.txt").exists());
+    assert_eq!(
+        std::fs::read_to_string(h.dir.path().join("keep.txt")).unwrap(),
+        "keep\n"
+    );
+}
+
+// rust-analyzer pushes cargo check failures independently of its pull
+// diagnostics. The batch oracle cannot control interleaved notifications.
+#[test]
+fn pushed_and_pulled_diagnostics_have_separate_lifetimes() {
+    use noel_core::lsp::flymake::{diagnostics, published, pulled};
+    let mut h = harness(json!({}), "main.go", GO);
+    connect(&mut h);
+    let b = h.ed.current;
+    let sid = server(&h);
+    let path = uri(&h, "main.go");
+    let push = |h: &mut Harness, list: Value| {
+        published(
+            &mut h.ed,
+            sid,
+            serde_json::from_value(json!({
+                "uri":path,"version":0,"diagnostics":list
+            }))
+            .unwrap(),
+        );
+    };
+    let pull = |h: &mut Harness, list: Value| {
+        pulled(&mut h.ed, sid, b, 0, json!({"kind":"full","items":list}));
+    };
+    let d = json!({"message":"undefined","range":range(0,0,0,3)});
+    push(&mut h, json!([d]));
+    pull(&mut h, json!([]));
+    assert_eq!(diagnostics(&mut h.ed, b).len(), 1);
+    pull(&mut h, json!([d]));
+    assert_eq!(diagnostics(&mut h.ed, b).len(), 1);
+    push(&mut h, json!([]));
+    assert_eq!(diagnostics(&mut h.ed, b).len(), 1);
+    push(&mut h, json!([{"message":"other","range":range(0,0,0,3)}]));
+    assert_eq!(diagnostics(&mut h.ed, b).len(), 2);
+    pull(&mut h, json!([]));
+    assert_eq!(diagnostics(&mut h.ed, b)[0].message, "other");
+    push(&mut h, json!([]));
+    assert!(diagnostics(&mut h.ed, b).is_empty());
 }

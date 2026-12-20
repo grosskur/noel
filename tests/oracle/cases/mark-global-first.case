@@ -1,0 +1,7 @@
+# Only the first mark pushed in a buffer goes on the global ring.
+--- file a.txt
+ab<point>cde
+12345
+6789
+--- keys
+C-SPC C-e C-SPC C-x C-SPC

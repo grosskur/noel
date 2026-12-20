@@ -39,6 +39,14 @@ pub(crate) fn python(cx: &Cx) -> Indentation {
     let level = cx.opts.offset;
     if let Some(open) = open_bracket(cx) {
         let line = cx.text.line_of(open.start_byte());
+        // A blank line breaks the hanging indentation in Python,
+        // even when the surrounding brackets are still open.
+        if cx.lang == crate::Lang::Python
+            && line + 1 < cx.line
+            && cx.first_nonblank(cx.line - 1) == cx.text.line_end(cx.line - 1)
+        {
+            return Indentation::Cycle(vec![cx.line_indent(cx.line - 1)]);
+        }
         let base = cx.line_indent(line);
         let after = after_bracket(cx, open);
         let closing = !cx.blank && bracket(cx.smallest_at(cx.bol)) == Some(Bracket::Close);
@@ -133,7 +141,9 @@ fn python_best(cx: &Cx) -> usize {
         start + level
     } else if DEDENTERS.contains(&stmt.kind())
         || (cx.lang == crate::Lang::Python
-            && stmt.kind() == "expression_statement"
+            && (stmt.kind() == "expression_statement"
+                || stmt.has_error()
+                || t.parent().is_some_and(|p| p.is_error()))
             && matches!(
                 keyword(cx, prev).as_str(),
                 "return" | "pass" | "break" | "continue" | "raise"

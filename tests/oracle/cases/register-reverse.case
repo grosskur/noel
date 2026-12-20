@@ -1,0 +1,7 @@
+# Kill from bottom to top and yank back at the origin.
+--- file a.txt
+abcde
+12345
+678<point>9
+--- keys
+C-SPC C-p C-p C-b C-b C-x r k C-x r y

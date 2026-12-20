@@ -1,0 +1,19 @@
+{
+  "buffer": "app.html",
+  "text": "<!DOCTYPE html>\n<html>\n  <style>\n    /* c */\n    .a { color: red; }\n  </style>\n  <body>\n    <p>Hello world.</p>\n    <script>\n      // js\n      function add(a, b) {\n          return a + b;\t// \n      }\n    </script>\n  </body>\n</html>\n",
+  "point": 1,
+  "mark": 233,
+  "mark_active": true,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "app.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "app.html": "<!DOCTYPE html>\n<html>\n  <style>\n    /* c */\n    .a { color: red; }\n  </style>\n  <body>\n    <p>Hello world.</p>\n    <script>\n      // js\n      function add(a, b) {\n          return a + b;\n      }\n    </script>\n  </body>\n</html>\n"
+  },
+  "minibuffer": null
+}

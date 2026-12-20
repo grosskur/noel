@@ -1,0 +1,8 @@
+# reposition-help
+--- file a.txt
+aa
+b<point>b
+cc
+dd
+--- keys
+C-h c C-M-l

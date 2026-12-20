@@ -1,0 +1,6 @@
+# Declining leaves the current buffer alone.
+--- file a.txt
+ab<point>123
+xyz
+--- keys
+C-x r SPC a C-x k RET C-x r j a n

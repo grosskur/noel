@@ -1,0 +1,20 @@
+{
+  "buffer": "*Occur*",
+  "text": "fo\nfo\nFo\n",
+  "point": 10,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "*Occur*",
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.txt": "abc\ndef foo x foo\nbar\nqux Foo\nend\n"
+  },
+  "minibuffer": null
+}

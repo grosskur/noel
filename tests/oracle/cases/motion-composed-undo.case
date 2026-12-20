@@ -1,0 +1,5 @@
+# Undo a transposition across a composition.
+--- file a.txt
+a<point>ébc
+--- keys
+C-f C-t C-/

@@ -1,0 +1,5 @@
+# A capital in a read-only buffer still dispatches to self-insert.
+--- file a.txt
+abc<point>def
+--- keys
+C-x C-q P

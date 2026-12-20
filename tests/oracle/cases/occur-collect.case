@@ -1,0 +1,9 @@
+# Collect the matched text with a raw prefix.
+--- file a.txt
+abc
+<point>def foo x foo
+bar
+qux Foo
+end
+--- keys
+C-u M-s o foo RET C-x o

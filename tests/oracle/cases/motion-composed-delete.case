@@ -1,0 +1,5 @@
+# C-d removes only the base of a composition.
+--- file a.txt
+a<point>ébc
+--- keys
+C-d

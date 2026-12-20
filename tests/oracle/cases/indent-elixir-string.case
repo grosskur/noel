@@ -1,0 +1,11 @@
+# Split a string in a nested call. (oracle-fuzz 2026122053)
+--- file a.ex
+defmodule Hello do
+  # message
+  def greet(name) do
+    IO.puts("<point>Hi #{name}")
+  end
+end
+--- mode elixir-ts-mode
+--- keys
+RET M-e

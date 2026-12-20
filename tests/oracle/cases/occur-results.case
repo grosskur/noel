@@ -1,0 +1,9 @@
+# Group project matches by file and line in the xref buffer.
+--- file a.txt
+abc
+<point>def foo x foo
+bar
+qux Foo
+end
+--- keys
+C-x p g foo RET . RET RET

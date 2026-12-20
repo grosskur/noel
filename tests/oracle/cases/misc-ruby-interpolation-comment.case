@@ -1,0 +1,11 @@
+# ruby interpolation comment (reduced from seed 2026123313)
+--- file a.rb
+# greeting
+class Hello
+  def greet(name)
+    puts "Hello #{name<point>}"
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+C-k C-k M-j

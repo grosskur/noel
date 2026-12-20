@@ -1,0 +1,38 @@
+abc
+def foo x foo
+bar
+qux Foo
+end
+
+
+
+
+
+
+-UU-:--- F1  a.txt          All L2     (Text) ----------------------------------
+3 matches in 2 lines for "foo" in buffer: a.txt
+      2:def foo x foo
+      4:qux Foo
+
+
+
+
+
+
+
+-UUU:%%- F1  *Occur*        All L1     (Occur) ---------------------------------
+
+--- cursor 0 12
+--- attrs
+11 0-12 fg=252 bg=239
+11 13-24 fg=252 bg=239 bold
+11 25-79 fg=252 bg=239
+12 0-47 underline
+13 0-7 fg=249
+13 12-14 bg=62
+13 18-20 bg=62
+14 0-7 fg=249
+14 12-14 bg=62
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236

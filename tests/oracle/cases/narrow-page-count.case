@@ -1,0 +1,9 @@
+# Report page lines before and after point.
+--- file a.txt
+one
+
+t<point>wo
+sep
+three
+--- keys
+C-x l

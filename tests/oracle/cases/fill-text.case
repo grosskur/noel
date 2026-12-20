@@ -1,0 +1,7 @@
+# Fill a text paragraph containing interior spaces.
+--- file a.txt
+hello <point>   nice day
+--- mode text-mode
+--- set fill-column 15
+--- keys
+M-q

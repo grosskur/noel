@@ -1,0 +1,18 @@
+{
+  "buffer": "*scratch*",
+  "text": "",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Register access aborted",
+  "buffers": [
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.txt": "ab123\nxyz\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,8 @@
+# Sentence motion inside an unfinished script element.
+--- file a.html
+<script>
+   function f() { return 1; }
+</sc<point>pt>
+--- mode mhtml-ts-mode
+--- keys
+M-a

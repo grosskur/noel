@@ -1,0 +1,5 @@
+# A region moved over the accent spans the composition.
+--- file a.txt
+a<point>ébc
+--- keys
+C-SPC C-f C-w

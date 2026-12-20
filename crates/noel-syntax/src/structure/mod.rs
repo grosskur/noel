@@ -199,6 +199,46 @@ impl<'a> Structure<'a> {
         Some(n.byte_range())
     }
 
+    /// Unfinished strings may be split across error nodes, with the
+    /// opening quote left outside the tree's string node. Recover the
+    /// quote using the mode's delimiters on the current line.
+    pub fn open_quote_on_line(&self, pos: usize, quotes: &str) -> Option<usize> {
+        let mut open = None;
+        let mut escaped = false;
+        for (p, c) in self
+            .text
+            .chars_from(self.text.bol(pos))
+            .take_while(|&(p, _)| p < pos)
+        {
+            if escaped {
+                escaped = false;
+            } else if c == '\\' {
+                escaped = true;
+            } else {
+                match open {
+                    Some((q, _)) if c == q => open = None,
+                    None if quotes.contains(c) => open = Some((c, p)),
+                    _ => {}
+                }
+            }
+        }
+        open.map(|(_, p)| p)
+    }
+
+    /// Shell expansions in an unterminated string can leave the
+    /// next line outside any string node. Check the preceding line
+    /// for a quote the parser couldn't close.
+    pub fn shell_string_continuation(&self, pos: usize) -> bool {
+        if self.lang != Some(Lang::Bash) || self.tree.is_none_or(|t| !t.root_node().has_error()) {
+            return false;
+        }
+        let start = self.text.line_beginning(pos);
+        start > self.text.point_min()
+            && self
+                .open_quote_on_line(start - 1, "\"'")
+                .is_some_and(|q| self.comment_at(q).is_none())
+    }
+
     /// A damaged JSON string can span several error nodes. When
     /// the tree cannot pair the quotes, a character scan still treats
     /// everything through the next unescaped quote as string text.
@@ -228,6 +268,56 @@ impl<'a> Structure<'a> {
             }
         }
         open
+    }
+
+    /// In broken JSON a quote that closes a multiline string can
+    /// be inside a node the tree calls a comment. Backward motion
+    /// then crosses the quoted value. Without a closing quote, a
+    /// scan arriving from the next line skips the comment instead.
+    fn json_before_comment(&self, pos: usize) -> Option<usize> {
+        let t = self.text;
+        let (end, _) = t
+            .chars_before(pos)
+            .take_while(|&(i, _)| i >= self.floor)
+            .find(|&(_, c)| !c.is_ascii_whitespace())?;
+        let comment = self.comment_at(end)?;
+        let start = comment.start_byte();
+        let open = self.open_json_string(self.floor..start)?;
+        let unescaped = |&(i, c): &(usize, char)| {
+            c == '"'
+                && t.chars_before(i)
+                    .take_while(|&(p, c)| p >= self.floor && c == '\\')
+                    .count()
+                    % 2
+                    == 0
+        };
+        let last_word = |from, to| {
+            t.chars_before(to)
+                .take_while(|&(i, _)| i >= from)
+                .skip_while(|&(_, c)| !c.is_alphanumeric())
+                .take_while(|&(_, c)| c.is_alphanumeric())
+                .last()
+                .map(|(i, _)| i)
+        };
+        if let Some((quote, _)) = t
+            .chars_before(pos)
+            .take_while(|&(p, _)| p >= start)
+            .find(unescaped)
+        {
+            // A word after the quote takes precedence.
+            return last_word(quote + 1, pos).or_else(|| self.open_json_string(open..quote));
+        }
+        if pos <= comment.end_byte() {
+            return None;
+        }
+        // Scanning backwards, the unmatched quote pairs with
+        // the preceding one if there is no intervening word.
+        last_word(open + 1, start).or_else(|| {
+            t.chars_before(open)
+                .take_while(|&(i, _)| i >= self.floor)
+                .find(unescaped)
+                .map(|(i, _)| i)
+        })
     }
 
     /// The extent of the first comment that starts in `from..to`.

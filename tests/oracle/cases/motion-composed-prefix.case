@@ -1,0 +1,5 @@
+# The numeric argument counts characters before adjustment.
+--- file a.txt
+a<point>ébc
+--- keys
+M-2 C-f x

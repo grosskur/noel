@@ -1,0 +1,7 @@
+# Set a rectangular mark.
+--- file a.txt
+a<point>bcde
+12345
+6789
+--- keys
+C-x SPC

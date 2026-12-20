@@ -1,0 +1,11 @@
+# Full editing sequence for indent-elixir-string (oracle-fuzz 2026122053)
+--- file a.ex
+defmodule Hello do
+  # message
+  def greet(name) do
+    IO.puts("<point>Hi #{name}")
+  end
+end
+--- mode elixir-ts-mode
+--- keys
+RET C-M-d RET C-M-w C-M-n M-2 C-j M-j C-/ M-f M-2 M-e

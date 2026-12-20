@@ -1,0 +1,11 @@
+# A bracketed command argument does not indent fi (seed 2026128464).
+--- file a.sh
+# shell comment
+foo() {
+  if [ -n "$1" ]; then
+    ec<point>ho "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+C-M-t M-q

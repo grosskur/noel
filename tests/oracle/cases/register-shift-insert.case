@@ -1,0 +1,5 @@
+# Plain capital letters still insert themselves.
+--- file a.txt
+abc<point>def
+--- keys
+C-x r SPC a X Y Z

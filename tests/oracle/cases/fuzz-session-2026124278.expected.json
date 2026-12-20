@@ -1,0 +1,21 @@
+{
+  "buffer": "a.cc",
+  "text": "// cpp comment\nnamespace n {\n  class A\n    {\n    public:\n      int add (int a, int b)\n      {\n        if (a > 0)\n          return( a + b;\n        return b;\n\n      }\n    };\n}  // namespace n\n",
+  "point": 132,
+  "mark": 130,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "( a + "
+  ],
+  "message": "No previous group",
+  "buffers": [
+    "a.cc",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cc": "// cpp comment\nnamespace n {\n  class A\n    {\n    public:\n      int add (int a, int b)\n      {\n        if (a > 0)\n          return a + b;\n        return b;\n      }\n    };\n}  // namespace n\n"
+  },
+  "minibuffer": null
+}

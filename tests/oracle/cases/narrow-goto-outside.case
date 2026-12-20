@@ -1,0 +1,8 @@
+# An absolute line outside the accessible range widens the buffer.
+--- file a.txt
+one
+t<point>wo words
+three
+four
+--- keys
+C-SPC C-n C-f C-x n n SPC M-g g 1 RET C-x =

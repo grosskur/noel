@@ -26,6 +26,20 @@ pub fn commands() -> Vec<CommandSpec> {
             "Kill the whole current line, including its line break.\nWith a prefix argument, kill that many lines."
         ),
         cmd!(
+            "kill-sentence",
+            kill_sentence,
+            KILL,
+            "&optional ARG",
+            "Kill to the end of the sentence, or ARG sentences forward."
+        ),
+        cmd!(
+            "backward-kill-sentence",
+            backward_kill_sentence,
+            KILL,
+            "&optional ARG",
+            "Kill to the start of the sentence, or ARG sentences backward."
+        ),
+        cmd!(
             "kill-word",
             kill_word,
             KILL,
@@ -116,6 +130,8 @@ fn save_kill(ed: &mut Editor, text: String, backward: bool) {
 /// `kill-region` between `from` (where point was) and `to`: the direction
 /// decides whether an appended kill goes before or after.
 pub fn kill_region_between(ed: &mut Editor, from: usize, to: usize) -> CmdResult {
+    let from = ed.cur().text.clip(from);
+    let to = ed.cur().text.clip(to);
     let (beg, end) = (from.min(to), from.max(to));
     let text = ed.slice(beg..end);
     if ed.cur().is_read_only() {
@@ -144,7 +160,7 @@ pub fn kill_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         line_end_for(ed, n)
     } else {
         let t = &ed.cur().text;
-        if pt >= t.len() {
+        if pt >= t.point_max() {
             return Err(CmdError::user("End of buffer"));
         }
         // To the end of the visible line (`end-of-visible-line`), with the
@@ -152,8 +168,8 @@ pub fn kill_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         let folds = crate::commands::outline::line_joins(ed.cur());
         let eol = crate::display::layout::vis_eol_in(t, pt, &folds);
         let rest_blank = motion::skip_whitespace(t, pt, eol) == eol;
-        if rest_blank || (ed.get::<s::KillWholeLine>() && t.bol(pt) == pt) {
-            if eol < t.len() { eol + 1 } else { eol }
+        if rest_blank || (ed.get::<s::KillWholeLine>() && t.line_beginning(pt) == pt) {
+            if eol < t.point_max() { eol + 1 } else { eol }
         } else {
             eol
         }
@@ -169,13 +185,13 @@ fn line_end_for(ed: &mut Editor, n: i64) -> usize {
     if n > 0 {
         let target = line + n;
         if target >= t.line_count() as i64 {
-            t.len()
+            t.point_max()
         } else {
-            t.line_start(target as usize)
+            t.clip(t.line_start(target as usize))
         }
     } else {
         let target = (line + n).max(0);
-        t.line_start(target as usize)
+        t.clip(t.line_start(target as usize))
     }
 }
 
@@ -183,10 +199,10 @@ pub fn kill_whole_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let n = arg.count();
     let pt = ed.point();
     let t = &ed.cur().text;
-    if n > 0 && pt == t.len() && t.bol(pt) == t.len() {
+    if n > 0 && pt == t.point_max() && t.line_beginning(pt) == t.point_max() {
         return Err(CmdError::user("End of buffer"));
     }
-    if n < 0 && pt == 0 && t.eol(pt) == 0 {
+    if n < 0 && pt == t.point_min() && t.line_limit(pt) == t.point_min() {
         return Err(CmdError::user("Beginning of buffer"));
     }
     if ed.last_command != Some("kill-region") {
@@ -195,13 +211,13 @@ pub fn kill_whole_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     }
     // Two kills, so text before point is prepended and text after it
     // appended to the current entry.
-    let bol = ed.cur().text.bol(pt);
-    let eol = ed.cur().text.eol(pt);
+    let bol = ed.cur().text.line_beginning(pt);
+    let eol = ed.cur().text.line_limit(pt);
     if n == 0 {
         kill_region_between(ed, pt, bol)?;
         ed.last_command = Some("kill-region");
         let pt = ed.point();
-        let eol = ed.cur().text.eol(pt);
+        let eol = ed.cur().text.line_limit(pt);
         kill_region_between(ed, pt, eol)
     } else if n < 0 {
         kill_region_between(ed, pt, eol)?;
@@ -210,7 +226,7 @@ pub fn kill_whole_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         ed.set_point(pt);
         let end = {
             let mut e = line_end_for(ed, n + 1);
-            if e > 0 {
+            if e > ed.point_min() {
                 e = ed.cur().text.prev_char_pos(e);
             }
             e
@@ -225,6 +241,18 @@ pub fn kill_whole_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     }
 }
 
+pub fn kill_sentence(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let pt = ed.point();
+    motion::forward_sentence_cmd(ed, arg)?;
+    kill_region_between(ed, pt, ed.point())
+}
+
+pub fn backward_kill_sentence(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let pt = ed.point();
+    motion::backward_sentence_cmd(ed, arg)?;
+    kill_region_between(ed, pt, ed.point())
+}
+
 pub fn kill_word(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let pt = ed.point();
     let (end, _) = forward_word_in(&ed.cur().text, pt, arg.count(), ed.word_punct());
@@ -237,7 +265,17 @@ pub fn backward_kill_word(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     kill_region_between(ed, pt, end)
 }
 
+fn save_rectangle(ed: &mut Editor, delete: bool) -> CmdResult {
+    let rows = super::rectangle::extract(ed, delete)?;
+    kill_new(ed, rows.join("\n"), false);
+    ed.kill_ring.mark_rectangle();
+    Ok(())
+}
+
 pub fn kill_region_cmd(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    if ed.cur().rectangle_mark && ed.region_active() {
+        return save_rectangle(ed, true);
+    }
     let Some(m) = ed.mark() else {
         return Err(CmdError::user(
             "The mark is not set now, so there is no region",
@@ -250,12 +288,16 @@ pub fn kill_region_cmd(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 
 /// `copy-region-as-kill`.
 fn copy_region_as_kill(ed: &mut Editor) -> CmdResult {
+    if ed.cur().rectangle_mark && ed.region_active() {
+        return save_rectangle(ed, false);
+    }
     let Some(m) = ed.mark() else {
         return Err(CmdError::user(
             "The mark is not set now, so there is no region",
         ));
     };
     let pt = ed.point();
+    let m = ed.cur().text.clip(m);
     let text = ed.slice(m.min(pt)..m.max(pt));
     save_kill(ed, text, pt < m);
     ed.deactivate_mark = true;
@@ -275,6 +317,7 @@ pub fn kill_ring_save(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 /// When the mark isn't visible, says what was copied (`indicate-copied-region`).
 fn indicate_copied_region(ed: &mut Editor) {
     let Some(mark) = ed.mark() else { return };
+    let mark = ed.cur().text.clip(mark);
     let pt = ed.point();
     let w = ed.selected;
     if motion::window_shows(ed, w, mark) {
@@ -322,7 +365,16 @@ pub fn append_next_kill(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 /// remembering the range for `yank-pop`.
 fn insert_for_yank(ed: &mut Editor, text: &str) -> CmdResult {
     let start = ed.point();
-    ed.insert(text)?;
+    ed.rectangle_yank = if ed.kill_ring.is_rectangle(text) {
+        if ed.this_command == Some("yank") {
+            ed.push_mark(start, false, false);
+        }
+        let rows = text.split('\n').map(str::to_owned).collect::<Vec<_>>();
+        Some(super::rectangle::insert(ed, &rows)?)
+    } else {
+        ed.insert(text)?;
+        None
+    };
     let end = ed.point();
     ed.yank_range = Some((ed.current, start, end));
     Ok(())
@@ -366,9 +418,18 @@ pub fn yank_pop(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     // it: the text before it may change length in bytes.
     let shown = ed.win(ed.selected).buffer;
     let start_window = ed.buf(shown).text.char_index(ed.window_start(ed.selected));
-    ed.buf_mut(b)
-        .with_writable(|t| t.delete(s..e))
-        .map_err(|err| ed.text_error(b, err))?;
+    if let Some(yank) = ed.rectangle_yank.take() {
+        if let Err(e) = yank.remove(ed) {
+            if ed.rectangle_yank.is_none() {
+                ed.this_command = None;
+            }
+            return Err(e);
+        }
+    } else {
+        ed.buf_mut(b)
+            .with_writable(|t| t.delete(s..e))
+            .map_err(|err| ed.text_error(b, err))?;
+    }
     ed.set_point(s);
     ed.cur_mut().set_mark_pos(s);
     let Some(text) = ed.kill_ring.current(n, false).map(str::to_string) else {

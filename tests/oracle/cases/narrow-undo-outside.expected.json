@@ -1,0 +1,19 @@
+{
+  "buffer": "a.txt",
+  "text": "zfirst\ntwo\nlast\n",
+  "point": 11,
+  "mark": 8,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Changes to be undone are outside visible portion of buffer",
+  "buffers": [
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.txt": "first\ntwo\nlast\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,7 @@
+# A top-level syntax error leaves the leading comment at column zero.
+--- file a.sh
+# hello<point>
+foo() { if [ x ]; then echo hi fi }
+--- mode bash-ts-mode
+--- keys
+RET

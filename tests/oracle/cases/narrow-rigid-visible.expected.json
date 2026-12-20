@@ -1,0 +1,19 @@
+{
+  "buffer": "a.txt",
+  "text": "left   two words\n   more text RIGHT\n",
+  "point": 5,
+  "mark": 30,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.txt": "lefttwo words\nmore text RIGHT\n"
+  },
+  "minibuffer": null
+}

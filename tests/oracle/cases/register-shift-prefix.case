@@ -1,0 +1,5 @@
+# A bare uppercase key after a prefix falls back to its lowercase binding.
+--- file a.txt
+abc<point>def
+--- keys
+C-SPC C-e C-x r S f C-x r i f

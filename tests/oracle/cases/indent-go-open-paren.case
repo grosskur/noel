@@ -1,0 +1,14 @@
+# Open a parenthesis in a broken package declaration. (oracle-fuzz 2026122695)
+--- file a.go
+package mai<point>n
+
+// go comment
+func add(a, b int) int {
+	if a > 0 {
+		return a + b
+	}
+	return b
+}
+--- mode go-ts-mode
+--- keys
+C-k ( RET

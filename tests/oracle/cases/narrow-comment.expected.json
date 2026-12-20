@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rs",
+  "text": "fn main() {\n    println!(\"{}\",\"str\"); // comment                         // \n}\n",
+  "point": 77,
+  "mark": 42,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.rs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rs": "fn main() {\n    println!(\"{}\",\"str\"); // comment\n}\n"
+  },
+  "minibuffer": null
+}

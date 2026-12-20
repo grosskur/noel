@@ -1,0 +1,9 @@
+# Offer a file wildcard based on the source file extension.
+--- file a.txt
+abc
+<point>def foo x foo
+bar
+qux Foo
+end
+--- keys
+C-u C-x p g bar RET . RET RET RET

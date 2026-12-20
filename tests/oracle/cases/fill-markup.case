@@ -1,0 +1,7 @@
+# Fill a markup paragraph containing interior spaces.
+--- file a.html
+    <p>hello <point>   nice day</p>
+--- mode mhtml-ts-mode
+--- set fill-column 15
+--- keys
+M-q

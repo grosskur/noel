@@ -1,0 +1,7 @@
+# An apparent braced case pattern ends with punctuation.
+--- file a.sh
+foo() {
+ echo <point>
+--- mode bash-ts-mode
+--- keys
+)

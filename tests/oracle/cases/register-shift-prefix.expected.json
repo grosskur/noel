@@ -1,0 +1,19 @@
+{
+  "buffer": "a.txt",
+  "text": "abcdefdef\n",
+  "point": 10,
+  "mark": 7,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.txt": "abcdef\n"
+  },
+  "minibuffer": null
+}

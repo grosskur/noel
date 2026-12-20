@@ -1,0 +1,20 @@
+{
+  "buffer": "*Output*",
+  "text": "Register a contains a buffer position:\n    buffer a.txt, position 3\nRegister b contains the file \"<dir>/a.txt\".\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "*Output*",
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.txt": "abcde\n12345\n6789\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,22 @@
+{
+  "buffer": "a.txt",
+  "text": "abcde\n12345\n6789\n",
+  "point": 9,
+  "mark": 9,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [
+    "b\n2",
+    "bcde"
+  ],
+  "message": "No further undo information",
+  "buffers": [
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.txt": "abcde\n12345\n6789\n"
+  },
+  "minibuffer": null
+}

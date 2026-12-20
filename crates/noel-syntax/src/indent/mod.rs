@@ -323,6 +323,16 @@ pub fn indent_line_in_region(
 /// only a line that starts with `else`, `elif`, `except` or `finally`,
 /// when a colon ends it.
 pub fn electric(lang: Lang, text: &Text, pos: usize, c: char) -> bool {
+    // Turning a line's "end" into an identifier puts the line
+    // back into the surrounding Ruby block.
+    if lang == Lang::Ruby
+        && (c.is_alphanumeric() || matches!(c, '_' | '!' | '?'))
+        && let Some(before) = pos.checked_sub(c.len_utf8() + 3)
+        && text.starts_with_at(before, "end")
+        && skip_blanks(text, text.bol(pos)) == before
+    {
+        return true;
+    }
     if c == '\n' || !lang.info().electric.contains(c) {
         return false;
     }

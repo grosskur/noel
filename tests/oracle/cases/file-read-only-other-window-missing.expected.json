@@ -1,0 +1,20 @@
+{
+  "buffer": "a.txt",
+  "text": "abc\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "<dir>/unknown.txt does not exist",
+  "buffers": [
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.txt": "abc\n",
+    "docs/b.txt": "BBB\n"
+  },
+  "minibuffer": null
+}

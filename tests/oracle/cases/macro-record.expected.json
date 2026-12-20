@@ -1,0 +1,19 @@
+{
+  "buffer": "a.txt",
+  "text": "ababcde\n12345\n6789\n",
+  "point": 5,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Keyboard macro defined",
+  "buffers": [
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.txt": "abcde\n12345\n6789\n"
+  },
+  "minibuffer": null
+}

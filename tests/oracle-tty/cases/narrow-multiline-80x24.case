@@ -1,0 +1,10 @@
+# The mode line and all windows reflect a restriction.
+--- file a.txt
+first
+A<point>two
+three
+four
+last
+--- keys
+C-x 2 C-SPC C-n C-e C-x n n SPC
+--- size 80x24

@@ -1,0 +1,9 @@
+# Indent a semicolon on its own line after a declaration.
+--- file a.js
+if (x) {
+  const o = a
+<point>;
+}
+--- mode js-ts-mode
+--- keys
+TAB

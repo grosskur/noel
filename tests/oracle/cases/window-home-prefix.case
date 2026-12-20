@@ -1,0 +1,8 @@
+# home-prefix
+--- file a.txt
+aa
+b<point>b
+cc
+dd
+--- keys
+C-x 2 M-5 M-<home> C-x o

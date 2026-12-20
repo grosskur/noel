@@ -49,7 +49,35 @@ writes it, with its recording, to `target/oracle-fuzz/fuzz-SEED.case`.
 For each one: find out which of the two is right (the recording is what
 Emacs did), fix noel, give the case a name and a description and move it
 here with its recording; or, where noel means to differ, list it in
-`known-divergences.txt`.
+`known-divergences.txt` with the exact field changes described below.
+
+Every random session has an outcome in
+`target/oracle-fuzz/results-SEED-PROFILE.tsv`. A missing recording or
+a line too wide for the batch comparison counts separately. The fuzzer
+confirms disagreements in a fresh Emacs before shortening the sequence,
+then confirms the reduction. A reviewed difference requires the same
+case input, the same GNU recording and exactly the accepted changes.
+The original sequence needs its own case if it differs from its reduction.
+
+## Reviewing deliberate differences
+
+Both oracle suites compare each named exception against a pair of exact
+values for every differing field. The terminal suite separates screen
+rows, attributes by row, and cursor. Keep the GNU recording intact.
+Explain the choice in `known-divergences.txt` alongside the suite's
+`cases/` directory. Generate a candidate ledger in a temporary directory
+from the workspace root.
+
+```sh
+mkdir -p target/review
+NOEL_REVIEW_DELTAS="$PWD/target/review" cargo test --no-fail-fast -p noel-core --test oracle --test oracle_tty
+```
+
+The review run deliberately fails after writing `oracle-differences.json`
+and `oracle_tty-differences.json`. Compare each candidate with its suite's
+`known-divergences.json` and update only the reviewed entries. Rerun
+`just check` with the environment variable unset. Matching cases must
+leave both lists. Missing recordings and orphaned entries fail the test.
 
 ## Case files
 
@@ -115,7 +143,8 @@ C-k C-k C-y C-y
 Name a case `GROUP-WHAT.case`, where the group is one of `motion`,
 `insert`, `delete`, `kill`, `yank`, `mark`, `undo`, `case`, `transpose`,
 `indent`, `arg`, `macro`, `info`, `minibuf`, `complete`, `file`, `buffer`,
-`goto`, `help`, `isearch`, `replace`, `shell`, `lsp` or `misc`. Keep each case
+`goto`, `help`, `isearch`, `replace`, `shell`, `lsp`, `fill`, `narrow`,
+`register`, `window`, `occur`, `fuzz` or `misc`. Keep each case
 small and about one thing.
 
 The Rust parser is `Case::parse` in `crates/noel-oracle`; harness.el has

@@ -1,0 +1,5 @@
+# Backward kill with a negative argument goes forward.
+--- file a.txt
+One.  <point>Two.  Three.
+--- keys
+M-- C-x DEL

@@ -270,6 +270,7 @@ impl Editor {
     pub fn buffer_keymaps(&self, b: BufferId) -> Vec<KeymapId> {
         let mut maps = Vec::new();
         maps.extend(crate::keymaps::minor_mode_maps(self, b));
+        maps.extend(self.keymaps.by_name(self.buf(b).mode.command()));
         maps.extend(crate::keymaps::mode_map(self, self.buf(b).mode));
         maps.push(self.global_map);
         maps
@@ -333,7 +334,9 @@ impl Editor {
                 Lookup::Undefined => {
                     // Shift translation: try the key without Shift
                     // (`S-<right>` is `<right>` with shift selection).
-                    if let Some(unshifted) = unshift(key) {
+                    if let Some(unshifted) = unshift(key, keys.len() > 1)
+                        && self.keymaps.source(&maps, &keys).is_none()
+                    {
                         let mut alt = keys.clone();
                         *alt.last_mut().unwrap() = unshifted;
                         match self.keymaps.lookup(&maps, &alt) {
@@ -829,6 +832,12 @@ impl Editor {
         let mut owned = std::collections::HashSet::new();
         owned.insert(buf.text.point_marker());
         owned.extend(buf.mark);
+        owned.extend(
+            self.global_mark_ring
+                .iter()
+                .filter(|(id, _)| *id == b)
+                .map(|&(_, m)| m),
+        );
         owned.extend(buf.mark_ring.iter().copied());
         if let Some(index) = &buf.imenu {
             owned.extend(index.markers());
@@ -836,6 +845,10 @@ impl Editor {
         owned.extend(buf.hi_lock.markers());
         owned.extend(buf.folds.iter().flat_map(|f| [f.start, f.end]));
         owned.extend(crate::lsp::xref::markers(self, b));
+        owned.extend(crate::commands::register::markers(self, b));
+        for results in self.buffers.values().filter_map(|buf| buf.occur.as_ref()) {
+            owned.extend(results.markers(b));
+        }
         owned.extend(
             self.held_markers
                 .iter()

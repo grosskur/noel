@@ -1,0 +1,7 @@
+# Visiting in another window read-only rejects edits.
+--- file a.txt
+abc
+--- file docs/b.txt
+BBB
+--- keys
+C-x 4 r docs/b.txt RET x

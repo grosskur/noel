@@ -1,0 +1,9 @@
+# A negative prefix includes only preceding context.
+--- file a.txt
+abc
+<point>def foo x foo
+bar
+qux Foo
+end
+--- keys
+M-- M-1 M-s o foo RET C-x o

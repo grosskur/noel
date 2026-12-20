@@ -1,0 +1,10 @@
+# select
+--- file a.txt
+abc
+<point>def foo x foo
+bar
+qux Foo
+end
+--- keys
+M-s o foo RET C-x o
+--- size 80x24

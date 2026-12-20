@@ -1,0 +1,11 @@
+# bash unmatched close (reduced from seed 2026125286)
+--- file a.sh
+# shell comment
+foo(<point>) {
+  if [ -n "$1" ]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+M-f C-x C-t C-x C-x )

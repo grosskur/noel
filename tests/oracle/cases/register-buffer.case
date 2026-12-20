@@ -1,0 +1,7 @@
+# Jump back to a saved buffer.
+--- file a.txt
+ab<point>cde
+12345
+6789
+--- keys
+C-x r B a C-x b tmp RET C-x r j a

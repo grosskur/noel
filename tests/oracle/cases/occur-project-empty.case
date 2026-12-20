@@ -1,0 +1,9 @@
+# Report an unsuccessful project search.
+--- file a.txt
+abc
+<point>def foo x foo
+bar
+qux Foo
+end
+--- keys
+C-x p g xx RET . RET RET

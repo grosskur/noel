@@ -13,6 +13,9 @@ noel-syntax.workspace = true
 noel-tty.workspace = true
 signal-hook.workspace = true
 
+[dev-dependencies]
+noel-oracle.workspace = true
+
 [target.'cfg(target_os = "macos")'.dev-dependencies]
 rustix = { workspace = true, features = ["fs", "pty", "termios"] }
 

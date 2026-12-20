@@ -1,0 +1,21 @@
+{
+  "buffer": "a.ts",
+  "text": "\ngreet(name: string): string {\n  const msg = \"hello \" + name;\n  return msg;\n}\n",
+  "point": 2,
+  "mark": 27,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "// ts comment\nfunction"
+  ],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "// ts comment\nfunction greet(name: string): string {\n  const msg = \"hello \" + name;\n  return msg;\n}\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,10 @@
+# match
+--- file a.txt
+abc
+<point>def foo x foo
+bar
+qux Foo
+end
+--- keys
+M-s o foo RET
+--- size 80x24

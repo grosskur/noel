@@ -1,0 +1,10 @@
+# Insert a newline in an unterminated parameter list. (oracle-fuzz 2026122572)
+--- file a.ts
+// ts comment
+function greet(name: string): <point>string {
+  const msg = "hello " + name;
+  return msg;
+}
+--- mode typescript-ts-mode
+--- keys
+C-x h C-M-d DEL RET

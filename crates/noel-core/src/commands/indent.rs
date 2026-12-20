@@ -32,7 +32,10 @@ fn python_closes_message(ed: &mut Editor) {
     };
     let line = b.text.line_of(pt);
     if let Some(pos) = noel_syntax::closed_block(tree, &b.text, line, &opts) {
-        let msg = format!("Closes {}", b.text.slice_string(pos..b.text.eol(pos)));
+        let msg = format!(
+            "Closes {}",
+            b.text.slice_string(pos..b.text.line_limit(pos))
+        );
         ed.message(msg);
     }
 }
@@ -80,9 +83,9 @@ fn lang_indent_line_to(ed: &mut Editor, column: usize) -> CmdResult {
     if !mode.treesit() && matches!(mode.lang(), Some(Lang::C | Lang::Proto)) {
         let tw = ed.get::<s::TabWidth>().max(1) as usize;
         let t = &ed.cur().text;
-        let bol = t.bol(ed.point());
+        let bol = t.line_beginning(ed.point());
         if current_indentation(t, bol, tw) != column {
-            let ind_end = skip_whitespace(t, bol, t.eol(bol));
+            let ind_end = skip_whitespace(t, bol, t.line_limit(bol));
             ed.delete_region(bol..ind_end)?;
         }
     }
@@ -107,19 +110,24 @@ fn lang_indentation_in_region(ed: &mut Editor, moved: &[(usize, usize)]) -> Opti
     let st = b.syntax.as_ref()?;
     let line = b.text.line_of(pt);
     // A worker may still be parsing the deletion before this insertion.
-    // Don't indent a closing line as though the list were still open.
+    // Retyping a closing delimiter can change the nesting of a whole
+    // expression, even when other tokens precede it on the same line.
     let local;
     let tree = if !st.is_current()
         && matches!(
             lang,
             Lang::Go | Lang::Rust | Lang::Tsx | Lang::TypeScript | Lang::JavaScript
         )
-        && matches!(
-            b.text
-                .byte_at(skip_whitespace(&b.text, b.text.bol(pt), b.text.eol(pt))),
-            Some(b')' | b']' | b'}')
-        ) {
-        let Some(tree) = st.closing_line_tree(&b.text, b.text.bol(pt)) else {
+        && (matches!(b.text.char_before(pt), Some(')' | ']' | '}'))
+            || matches!(
+                b.text.byte_at(skip_whitespace(
+                    &b.text,
+                    b.text.line_beginning(pt),
+                    b.text.line_limit(pt)
+                )),
+                Some(b')' | b']' | b'}')
+            )) {
+        let Some(tree) = st.closing_line_tree(&b.text, b.text.line_beginning(pt)) else {
             return Some(Indentation::Keep);
         };
         local = tree;
@@ -144,12 +152,12 @@ fn indent_relative_line(ed: &mut Editor) -> CmdResult {
     let pt = ed.point();
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
     let t = &ed.cur().text;
-    let bol = t.bol(pt);
-    let column = if bol == 0 {
+    let bol = t.line_beginning(pt);
+    let column = if bol == t.point_min() {
         0
     } else {
-        let prev = t.bol(bol - 1);
-        let prev_eol = t.eol(prev);
+        let prev = t.line_beginning(bol - 1);
+        let prev_eol = t.line_limit(prev);
         if skip_whitespace(t, prev, prev_eol) == prev_eol {
             0
         } else {
@@ -161,7 +169,7 @@ fn indent_relative_line(ed: &mut Editor) -> CmdResult {
 
 /// Display width of a line's indentation (`current-indentation`).
 pub fn current_indentation(t: &Text, bol: usize, tw: usize) -> usize {
-    let end = skip_whitespace(t, bol, t.eol(bol));
+    let end = skip_whitespace(t, bol, t.line_limit(bol));
     current_column(t, end, tw)
 }
 
@@ -173,8 +181,8 @@ pub fn indent_line_to(ed: &mut Editor, column: usize) -> CmdResult {
     let pt = ed.point();
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
     let t = &ed.cur().text;
-    let bol = t.bol(pt);
-    let ind_end = skip_whitespace(t, bol, t.eol(bol));
+    let bol = t.line_beginning(pt);
+    let ind_end = skip_whitespace(t, bol, t.line_limit(bol));
     let cur = current_column(t, ind_end, tw);
     let (from, ws) = if cur < column {
         // Spaces before a tab stop the new indentation reaches give way
@@ -288,7 +296,7 @@ pub fn tab_to_tab_stop(ed: &mut Editor) -> CmdResult {
     // `(delete-horizontal-space t)`, then indent to the stop.
     let t = &ed.cur().text;
     let mut s = pt;
-    while s > 0 && matches!(t.char_before(s), Some(' ' | '\t')) {
+    while s > t.point_min() && matches!(t.char_before(s), Some(' ' | '\t')) {
         s -= 1;
     }
     if s < pt {
@@ -310,11 +318,11 @@ pub fn indent_relative(ed: &mut Editor, first_only: bool) -> CmdResult {
     let start_col = current_column(t, pt, tw);
     // The previous nonblank line (`^[^\n]` searching backward).
     let mut indent = None;
-    let mut b = t.bol(pt);
-    while b > 0 {
-        b = t.bol(b - 1);
-        if t.eol(b) > b {
-            let end = t.eol(b);
+    let mut b = t.line_beginning(pt);
+    while b > t.point_min() {
+        b = t.line_beginning(b - 1);
+        if t.line_limit(b) > b {
+            let end = t.line_limit(b);
             let (mut p, col) = layout::move_to_column(t, b, start_col, tw);
             if col > start_col {
                 p = t.prev_char_pos(p);
@@ -357,8 +365,11 @@ pub fn indent_for_tab_command(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         return indent_region_lines(ed, r);
     }
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
-    let bol = ed.cur().text.bol(ed.point());
+    let bol = ed.cur().text.line_beginning(ed.point());
     let old = current_indentation(&ed.cur().text, bol, tw);
+    if ed.cur().mode.lang() == Some(Lang::Bash) && ed.structure().shell_string_continuation(bol) {
+        return indent_relative(ed, false);
+    }
     let column = match lang_indentation(ed) {
         Some(Indentation::Column(c)) => Some(c),
         Some(Indentation::Cycle(cols)) if !cols.is_empty() => {
@@ -397,9 +408,9 @@ pub fn indent_for_tab_command(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     // since the command still reports an unbalanced expression.
     if !arg.is_none() {
         let t = &ed.cur().text;
-        let start = skip_whitespace(t, bol, t.eol(bol));
+        let start = skip_whitespace(t, bol, t.line_limit(bol));
         let delta = current_column(t, start, tw) as i64 - old as i64;
-        let next = (t.eol(bol) + 1).min(t.len());
+        let next = (t.line_limit(bol) + 1).min(t.point_max());
         let end = ed
             .structure()
             .forward_sexp(start, 1)
@@ -488,14 +499,14 @@ fn indent_region_to(ed: &mut Editor, r: std::ops::Range<usize>, column: usize) -
         .text
         .add_marker(r.end, noel_text::Insertion::StayBefore);
     let t = &ed.cur().text;
-    let mut bol = if t.bol(r.start) == r.start {
+    let mut bol = if t.line_beginning(r.start) == r.start {
         r.start
     } else {
-        (t.eol(r.start) + 1).min(t.len())
+        (t.line_limit(r.start) + 1).min(t.point_max())
     };
     while bol < ed.cur().text.marker_pos(end) {
         let t = &ed.cur().text;
-        let eol = t.eol(bol);
+        let eol = t.line_limit(bol);
         let ind_end = skip_whitespace(t, bol, eol);
         let ws = if ind_end == eol {
             String::new()
@@ -504,8 +515,8 @@ fn indent_region_to(ed: &mut Editor, r: std::ops::Range<usize>, column: usize) -
         };
         ed.replace(bol..ind_end, &ws)?;
         let t = &ed.cur().text;
-        let eol = t.eol(bol);
-        if eol >= t.len() {
+        let eol = t.line_limit(bol);
+        if eol >= t.point_max() {
             break;
         }
         bol = eol + 1;
@@ -556,7 +567,7 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
     // the mode's own leaves alone.
     let passes_over = |ed: &Editor, line: usize| {
         let t = &ed.cur().text;
-        let bol = t.line_start(line);
+        let bol = t.clip(t.line_start(line));
         let skip = ed
             .cur()
             .mode
@@ -571,16 +582,16 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
             while matches!(t.byte_at(p), Some(b' ' | b'\t')) {
                 p += 1;
             }
-            p == t.eol(bol)
+            p == t.line_limit(bol)
         };
-        t.eol(bol) == bol || skip || blank
+        t.line_limit(bol) == bol || skip || blank
     };
     loop {
         let t = &ed.cur().text;
         if empty_shell || line >= t.line_count() {
             break;
         }
-        let bol = t.line_start(line);
+        let bol = t.clip(t.line_start(line));
         if bol >= t.marker_pos(end) {
             break;
         }
@@ -604,7 +615,11 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
                 None => lang_indentation_in_region(ed, &moved),
             };
             let r = match ind {
-                Some(Indentation::Cycle(cols)) if cols.contains(&before) => Ok(()),
+                Some(Indentation::Cycle(cols))
+                    if cols.contains(&before) && !python_parameter(ed, bol) =>
+                {
+                    Ok(())
+                }
                 ind => indent_line_as(ed, ind),
             };
             if let Err(e) = r {
@@ -627,6 +642,26 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
         indent_region_message(ed);
     }
     result
+}
+
+/// Keep Python statements at an existing candidate column to avoid
+/// changing the program. Inside a function signature indentation can't
+/// start a block, so use the normal hanging indent there.
+fn python_parameter(ed: &Editor, bol: usize) -> bool {
+    if ed.cur().mode.lang() != Some(Lang::Python) {
+        return false;
+    }
+    let Some(tree) = ed.cur().syntax.as_ref().and_then(|s| s.tree()) else {
+        return false;
+    };
+    let mut node = tree.root_node().descendant_for_byte_range(bol, bol);
+    while let Some(n) = node {
+        if n.kind() == "parameters" && n.start_byte() < bol {
+            return true;
+        }
+        node = n.parent();
+    }
+    false
 }
 
 /// The indentation of each of `lines`, a batch of `indent-region`'s,
@@ -665,7 +700,7 @@ fn plan_batch(
             noel_syntax::Batch::Planned(&done),
         );
         if let Indentation::Column(c) = ind
-            && c != current_indentation(&b.text, b.text.line_start(line), tw)
+            && c != current_indentation(&b.text, b.text.clip(b.text.line_start(line)), tw)
         {
             done.push((line, c));
         }
@@ -684,24 +719,14 @@ fn region_lines(ed: &Editor) -> Result<(usize, usize), CmdError> {
 pub fn indent_rigidly_by(ed: &mut Editor, start: usize, end: usize, delta: i64) -> CmdResult {
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
     let t = &ed.cur().text;
-    let mut line = t.line_of(start);
-    if t.bol(start) != start {
-        line += 1;
-    }
-    let end_marker = ed
-        .cur_mut()
-        .text
-        .add_marker(end, noel_text::Insertion::StayBefore);
-    let pt_marker = ed.cur_mut().text.point();
-    let _ = pt_marker;
-    loop {
+    let first = t.line_of(start) + usize::from(t.line_beginning(start) < start);
+    // Indentation never changes line breaks. Work in line numbers
+    // so an early error needs no marker cleanup.
+    let last = t.line_of(end) + usize::from(t.line_beginning(end) < end);
+    for line in first..last {
         let t = &ed.cur().text;
-        let end = t.marker_pos(end_marker);
-        let bol = t.line_start(line);
-        if bol >= end || line >= t.line_count() {
-            break;
-        }
-        let eol = t.eol(bol);
+        let bol = t.clip(t.line_start(line));
+        let eol = t.line_limit(bol);
         let ind_end = skip_whitespace(t, bol, eol);
         let indent = current_column(t, ind_end, tw) as i64;
         let new = if ind_end == eol {
@@ -710,9 +735,7 @@ pub fn indent_rigidly_by(ed: &mut Editor, start: usize, end: usize, delta: i64) 
             indent_string(ed, 0, (indent + delta).max(0) as usize)
         };
         ed.replace(bol..ind_end, &new)?;
-        line += 1;
     }
-    ed.cur_mut().text.remove_marker(end_marker);
     Ok(())
 }
 
@@ -737,16 +760,14 @@ fn rigid_step(ed: &mut Editor, f: impl Fn(&Editor, i64) -> i64) -> CmdResult {
     let first = t.line_of(start);
     let last = t.line_of(end);
     for l in first..=last {
-        let bol = t.line_start(l);
+        let bol = t.clip(t.line_start(l));
         if bol >= end && l > first {
             break;
         }
-        let eol = t.eol(bol);
         if !line_blank(t, bol) {
             let ind = current_indentation(t, bol, tw);
             cur = Some(cur.map_or(ind, |c| c.min(ind)));
         }
-        let _ = eol;
     }
     let cur = cur.unwrap_or(0) as i64;
     let target = f(ed, cur);
@@ -763,13 +784,25 @@ pub fn indent_rigidly_right(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     rigid_step(ed, |_, c| c + 1)
 }
 
+// At an empty region starting at a line boundary there is no
+// indentation to use as the basis for a tab stop.
+fn rigid_tab_step(ed: &mut Editor, f: impl Fn(&Editor, i64) -> i64) -> CmdResult {
+    let (start, end) = region_lines(ed)?;
+    if start == end && start == ed.cur().text.line_beginning(start) {
+        return Err(CmdError::user(
+            "Wrong type argument: number-or-marker-p, nil",
+        ));
+    }
+    rigid_step(ed, f)
+}
+
 pub fn indent_rigidly_left_to_tab_stop(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
-    rigid_step(ed, |ed, c| {
+    rigid_tab_step(ed, |ed, c| {
         let tw = ed.get::<s::TabWidth>().max(1);
         if c <= 0 { 0 } else { ((c - 1) / tw) * tw }
     })
 }
 
 pub fn indent_rigidly_right_to_tab_stop(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
-    rigid_step(ed, |ed, c| next_tab_stop(ed, c.max(0) as usize) as i64)
+    rigid_tab_step(ed, |ed, c| next_tab_stop(ed, c.max(0) as usize) as i64)
 }

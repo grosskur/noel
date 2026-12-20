@@ -1,0 +1,12 @@
+# Indent after commenting out the function header. (oracle-fuzz 2026125912)
+--- file a.php
+<?php
+// greeting
+function greet($n<point>ame) {
+    return "Hi $name";
+}
+?>
+<p><?= greet('Sam') ?></p>
+--- mode php-ts-mode
+--- keys
+C-x C-; TAB C-j

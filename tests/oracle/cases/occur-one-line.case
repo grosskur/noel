@@ -1,0 +1,9 @@
+# Uppercase characters make the search case sensitive.
+--- file a.txt
+abc
+<point>def foo x foo
+bar
+qux Foo
+end
+--- keys
+M-s o Foo RET C-x o

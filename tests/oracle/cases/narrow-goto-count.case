@@ -1,0 +1,8 @@
+# With a numerical prefix goto-line still uses absolute lines.
+--- file a.txt
+one
+t<point>wo words
+three
+four
+--- keys
+C-SPC C-n C-f C-x n n SPC M-3 M-g g C-x =

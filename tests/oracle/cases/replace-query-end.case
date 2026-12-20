@@ -1,0 +1,5 @@
+# C-r leaves an insertion at the end outside the replacement.
+--- file a.txt
+<point>foo foo
+--- keys
+M-% foo RET bar RET C-r C-f C-f C-f X C-M-c !

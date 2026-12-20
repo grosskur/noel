@@ -1,0 +1,14 @@
+# Split a package declaration after changing its case. (oracle-fuzz 2026122304)
+--- file a.go
+package main
+
+// go comment
+f<point>unc add(a, b int) int {
+	if a > 0 {
+		return a + b
+	}
+	return b
+}
+--- mode go-ts-mode
+--- keys
+C-M-h M-{ M-c RET

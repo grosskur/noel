@@ -1,0 +1,13 @@
+# Seed 2026124833. Redo a fill before yanking.
+--- file t.txt
+f<point>oo(bar, baz[1], {a: b})
+  (nested (parens (go here)) and more)
+x = "a string (with parens)" + 'c'
+
+
+
+word-with-dashes and under_scores
+CamelCase and ALLCAPS
+end.
+--- keys
+M-> C-M-p C-k M-q C-/ C-f C-/ C-y M-y M-y

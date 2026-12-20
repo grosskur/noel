@@ -125,6 +125,13 @@ pub fn commands() -> Vec<CommandSpec> {
             "Exit noel right away, without saving anything."
         ),
         cmd!(
+            "kbd-macro-query",
+            kbd_macro_query,
+            CmdFlags::NONE,
+            "FLAG",
+            "Pause a keyboard macro to ask whether to continue.\nWith a prefix argument, enter a recursive edit."
+        ),
+        cmd!(
             "kmacro-start-macro",
             kmacro_start_macro,
             CmdFlags::NONE,
@@ -348,7 +355,9 @@ fn mx_prompt(arg: PrefixArg) -> String {
 /// `firstonly` finds it.
 pub fn first_binding(ed: &Editor, name: &str) -> Option<String> {
     let id = ed.commands.lookup(name)?;
-    let keys = ed.keymaps.where_is(ed.global_map, id);
+    let keys = ed
+        .keymaps
+        .effective_keys(&ed.buffer_keymaps(ed.current), id);
     // Emacs prefers keys without a menu or remap; for us, shortest first,
     // then those without Meta via ESC.
     keys.into_iter().next().map(|k| describe_keys(&k))
@@ -793,6 +802,50 @@ pub fn kmacro_end_macro(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         execute_kbd_macro(ed, n - 1)?;
     }
     Ok(())
+}
+
+/// While the macro is paused, read from the keyboard. In particular,
+/// neither the answer nor a recursive edit belongs to the recording.
+pub fn kbd_macro_query(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    if ed.kmacro.depth == 0 {
+        if ed.kmacro.recording.is_none() {
+            return Err(CmdError::user("Not defining or executing kbd macro"));
+        }
+        if arg.is_none() {
+            return Ok(());
+        }
+    }
+    let recording = ed.kmacro.recording.take();
+    let depth = std::mem::take(&mut ed.kmacro.depth);
+    let mut pending = std::mem::take(&mut ed.kmacro.executing);
+    let result = (|| {
+        if !arg.is_none() {
+            return ed.recursive_edit();
+        }
+        loop {
+            let k = ed.read_key(Some("Proceed with macro? (Y, N, RET, C-l, C-r) "))?;
+            match k.to_string().as_str() {
+                "y" | "Y" | "SPC" => break,
+                "n" | "N" | "DEL" => {
+                    pending.clear();
+                    break;
+                }
+                "q" | "Q" | "RET" => {
+                    ed.kmacro.failed = true;
+                    break;
+                }
+                "C-g" => return Err(CmdError::Quit),
+                "C-l" => ed.full_redraw = true,
+                "C-r" => ed.recursive_edit()?,
+                _ => ed.frontend.bell(),
+            }
+        }
+        Ok(())
+    })();
+    ed.kmacro.recording = recording;
+    ed.kmacro.depth = depth;
+    ed.kmacro.executing = pending;
+    result
 }
 
 /// Runs the last macro `count` times (0: until an error).

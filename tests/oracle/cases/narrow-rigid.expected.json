@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "#!/binå/sh\nfor f in *; do\n  echo \"$f\"\ndone\n",
+  "point": 9,
+  "mark": 1,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Wrong type argument: number-or-marker-p, nil",
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "#!/bin/sh\nfor f in *; do\n  echo \"$f\"\ndone\n"
+  },
+  "minibuffer": null
+}

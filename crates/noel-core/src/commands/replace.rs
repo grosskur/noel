@@ -419,7 +419,7 @@ pub fn isearch_query_replace_regexp(ed: &mut Editor, arg: PrefixArg) -> CmdResul
 }
 
 /// `read-regexp` with no default: `PROMPT: `, with the regexp history.
-fn read_regexp(ed: &mut Editor, prompt: &str) -> Result<String, CmdError> {
+pub(super) fn read_regexp(ed: &mut Editor, prompt: &str) -> Result<String, CmdError> {
     let opts = ReadOpts {
         history: Some(HistKind::Regexp),
         ..Default::default()
@@ -429,9 +429,17 @@ fn read_regexp(ed: &mut Editor, prompt: &str) -> Result<String, CmdError> {
 
 /// Compiles a regexp for the line commands, folding case unless it has
 /// uppercase letters.
-fn line_regex(ed: &Editor, re: &str) -> Result<Regex, CmdError> {
-    let fold = ed.get::<s::CaseFoldSearch>() && noel_text::regex::no_upper_case(re, true);
-    let mode = ed.cur().mode;
+pub(super) fn line_regex(ed: &Editor, re: &str) -> Result<Regex, CmdError> {
+    line_regex_in(ed, ed.current, re)
+}
+
+pub(super) fn line_regex_in(
+    ed: &Editor,
+    b: crate::buffer::BufferId,
+    re: &str,
+) -> Result<Regex, CmdError> {
+    let fold = ed.get_in::<s::CaseFoldSearch>(b) && noel_text::regex::no_upper_case(re, true);
+    let mode = ed.buf(b).mode;
     Regex::new_with_syntax(
         re,
         fold,
@@ -453,7 +461,7 @@ pub(crate) fn invalid_regexp(e: &noel_text::regex::RegexError) -> CmdError {
 fn line_range(ed: &mut Editor) -> std::ops::Range<usize> {
     match use_region(ed) {
         Some(r) => r,
-        None => ed.point()..ed.cur().len(),
+        None => ed.point()..ed.text_len(),
     }
 }
 
@@ -469,7 +477,7 @@ pub fn how_many(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             break;
         };
         pos = m.end();
-        if m.start() == m.end() && pos < t.len() {
+        if m.start() == m.end() && pos < t.point_max() {
             pos = t.next_char_pos(pos);
         }
         count += 1;
@@ -501,9 +509,9 @@ pub fn flush_lines(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             let Some(m) = t.search_forward(&re, pos, lim) else {
                 break;
             };
-            let bol = t.bol(m.start());
-            let next = t.line_end(t.line_of(m.end())).min(t.len());
-            let next = if next < t.len() { next + 1 } else { next };
+            let bol = t.line_beginning(m.start());
+            let next = t.line_limit(m.end());
+            let next = if next < t.point_max() { next + 1 } else { next };
             ed.cur_mut()
                 .text
                 .delete(bol..next)
@@ -529,22 +537,22 @@ pub fn keep_lines(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         Some(r) => {
             // A partial last line is left alone.
             let t = &ed.cur().text;
-            let e = if r.end == t.bol(r.end) || r.end == t.len() {
+            let e = if r.end == t.line_beginning(r.end) || r.end == t.point_max() {
                 r.end
             } else {
-                t.bol(r.end)
+                t.line_beginning(r.end)
             };
             (r.start, e)
         }
-        None => (ed.point(), ed.cur().len()),
+        None => (ed.point(), ed.text_len()),
     };
     let t = &ed.cur().text;
     // Lines start after point: a partial first line is skipped.
-    let mut start = if t.bol(rstart) == rstart {
+    let mut start = if t.line_beginning(rstart) == rstart {
         rstart
     } else {
-        let e = t.eol(rstart);
-        if e < t.len() { e + 1 } else { e }
+        let e = t.line_limit(rstart);
+        if e < t.point_max() { e + 1 } else { e }
     };
     let rend = ed
         .cur_mut()
@@ -573,7 +581,7 @@ pub fn keep_lines(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
                     break;
                 }
                 Some(m) => {
-                    let line_start = t.bol(m.start());
+                    let line_start = t.line_beginning(m.start());
                     let (mstart, mend) = (m.start(), m.end());
                     let mut shift = 0;
                     if start < line_start {
@@ -585,8 +593,8 @@ pub fn keep_lines(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
                     }
                     let t = &ed.cur().text;
                     let me = mend - shift;
-                    let e = t.eol(me);
-                    start = if e < t.len() { e + 1 } else { e };
+                    let e = t.line_limit(me);
+                    start = if e < t.point_max() { e + 1 } else { e };
                     pos = me;
                     if mstart == mend && pos < t.marker_pos(rend) {
                         pos = t.next_char_pos(pos);

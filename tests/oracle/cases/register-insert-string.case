@@ -1,0 +1,7 @@
+# Insert a string without replacing existing text.
+--- file a.txt
+a<point>bcde
+12345
+6789
+--- keys
+C-SPC C-n C-n C-f C-f M-x string-insert-rectangle RET XY RET

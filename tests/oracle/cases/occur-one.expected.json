@@ -1,0 +1,20 @@
+{
+  "buffer": "*Occur*",
+  "text": "1 match for \"bar\" in buffer: a.txt\n      3:bar\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "*Occur*",
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.txt": "abc\ndef foo x foo\nbar\nqux Foo\nend\n"
+  },
+  "minibuffer": null
+}

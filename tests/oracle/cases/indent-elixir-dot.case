@@ -1,0 +1,9 @@
+# A dotted call leaves its continuation in place. (oracle-fuzz 2026122298)
+--- file hello.ex
+defmodule Hello do
+  hello.
+ foo<point>
+end
+--- mode elixir-ts-mode
+--- keys
+RET

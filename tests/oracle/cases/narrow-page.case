@@ -1,0 +1,9 @@
+# Narrow to a page between two form feeds.
+--- file a.txt
+one
+
+t<point>wo
+sep
+three
+--- keys
+C-x n p SPC C-x h M-w

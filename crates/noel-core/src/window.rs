@@ -105,7 +105,7 @@ pub struct HighlightCache {
     pub fontify_colors: bool,
     pub treesit: bool,
     pub dark: bool,
-    pub face_overrides: usize,
+    pub face_overrides: std::sync::Arc<std::collections::HashMap<String, crate::face::Face>>,
     pub range: std::ops::Range<usize>,
     pub spans: std::sync::Arc<[(std::ops::Range<usize>, crate::face::Face)]>,
 }

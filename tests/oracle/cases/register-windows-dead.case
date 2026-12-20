@@ -1,0 +1,7 @@
+# A saved configuration lost its selected buffer.
+--- file a.txt
+a<point>bcde
+12345
+6789
+--- keys
+C-x r w a C-x k RET C-x r j a

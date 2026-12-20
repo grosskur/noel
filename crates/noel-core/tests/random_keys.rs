@@ -12,7 +12,9 @@
 //! from a seed it prints: `NOEL_FUZZ_SEED` is the first session's seed,
 //! `NOEL_FUZZ_SESSIONS` how many there are and `NOEL_FUZZ_STEPS` how long
 //! each is. A session is made from its seed alone, so a failure names
-//! the seed to run again.
+//! the seed to run again. `NOEL_FUZZ_NARROW=1 just fuzz` exercises
+//! editing and redisplay inside random buffer restrictions, checking
+//! after every step that point and changes stayed inside them.
 //!
 //! Sessions run commands that start programs. The test's `PATH` holds
 //! only a `sh` that does nothing, so no command line made of random
@@ -434,6 +436,7 @@ impl fmt::Display for Step {
 #[derive(Clone)]
 struct Session {
     file: usize,
+    restriction: Option<std::ops::Range<usize>>,
     size: (u16, u16),
     steps: Vec<Step>,
 }
@@ -441,6 +444,9 @@ struct Session {
 impl fmt::Display for Session {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let steps: Vec<String> = self.steps.iter().map(Step::to_string).collect();
+        if let Some(r) = &self.restriction {
+            write!(f, "narrowed to {r:?}, ")?;
+        }
         write!(
             f,
             "{} at {}x{}: {}",
@@ -519,7 +525,121 @@ fn generate(v: &Vocabulary, seed: u64, steps: usize) -> Session {
             _ => Step::Paste(rng.pick(PASTES).to_string()),
         })
         .collect();
-    Session { file, size, steps }
+    Session {
+        file,
+        restriction: None,
+        size,
+        steps,
+    }
+}
+
+/// Commands that can edit or move around any accessible text but
+/// shouldn't change the restriction or replace the buffer itself.
+fn generate_narrowed(seed: u64, count: usize) -> Session {
+    const EDIT: &[&str] = &[
+        "M-<",
+        "M->",
+        "C-a",
+        "C-e",
+        "C-n",
+        "C-p",
+        "C-f",
+        "C-b",
+        "C-v",
+        "M-v",
+        "C-l",
+        "M-f",
+        "M-b",
+        "M-}",
+        "M-{",
+        "M-a",
+        "M-e",
+        "C-M-f",
+        "C-M-b",
+        "C-M-u",
+        "C-M-d",
+        "C-M-n",
+        "C-M-p",
+        "C-M-h",
+        "C-M-t",
+        "C-M-k",
+        r"C-M-\",
+        "C-x C-t",
+        "C-t",
+        "M-t",
+        "M-u",
+        "M-l",
+        "M-c",
+        "M-q",
+        "M-j",
+        "M-;",
+        "M-^",
+        "M-SPC",
+        "C-x 2",
+        "C-x 3",
+        "C-x 0",
+        "C-x 1",
+        "C-x o",
+        "C-x =",
+        "C-x h",
+        "C-SPC",
+        "C-x C-x",
+        "C-g",
+        "M-@",
+        "C-u C-SPC",
+        "M-w",
+        "C-y",
+        "M-y",
+        "C-w",
+        "M-d",
+        "M-DEL",
+        "C-k",
+        "C-d",
+        "DEL",
+        "C-o",
+        "RET",
+        "TAB",
+        "C-j",
+        "C-/",
+        "C-?",
+        "C-/",
+        "C-x r k",
+        "C-x r y",
+        "C-x SPC",
+        "C-M-s . RET",
+        "C-M-r . RET",
+        "C-s a RET",
+        "C-r x RET",
+        "M-% e RET z RET !",
+        "C-x [",
+        "C-x ]",
+    ];
+    let mut rng = Rng::new(seed);
+    let file = rng.below(FILES.len());
+    let text = FILES[file].1;
+    let mut positions: Vec<_> = text.char_indices().map(|(pos, _)| pos).collect();
+    positions.push(text.len());
+    let a = *rng.pick(&positions);
+    let b = *rng.pick(&positions);
+    let restriction = Some(a.min(b)..a.max(b));
+    let size = *rng.pick(SIZES);
+    let steps = (0..count)
+        .map(|_| match rng.below(100) {
+            0..=5 => {
+                let (cols, rows) = *rng.pick(SIZES);
+                Step::Resize(cols, rows)
+            }
+            6..=12 => Step::Paste(rng.pick(PASTES).to_string()),
+            13..=25 => Step::Keys(rng.pick(CHARS).to_string()),
+            _ => Step::Keys(rng.pick(EDIT).to_string()),
+        })
+        .collect();
+    Session {
+        file,
+        restriction,
+        size,
+        steps,
+    }
 }
 
 thread_local! {
@@ -578,6 +698,10 @@ fn run(s: &Session) -> Outcome {
             let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 let (name, contents) = FILES[s.file];
                 let mut h = Harness::with_size(s.size.0, s.size.1).file(name, contents);
+                let buffer = h.ed.current;
+                if let Some(r) = s.restriction.clone() {
+                    h.ed.cur_mut().text.narrow(r);
+                }
                 let _ = interrupt_tx.send(h.frontend.state.borrow().interrupt.clone());
                 h.run();
                 for step in &s.steps {
@@ -603,6 +727,24 @@ fn run(s: &Session) -> Outcome {
                         }
                     }
                     h.run();
+                    if let Some(r) = &s.restriction {
+                        let t = &h.ed.buf(buffer).text;
+                        assert_eq!(t.point(), t.clip(t.point()));
+                        assert_eq!(t.point_min(), r.start);
+                        assert_eq!(t.len() - t.point_max(), contents.len() - r.end);
+                        assert_eq!(t.slice_string(0..t.point_min()), &contents[..r.start]);
+                        assert_eq!(t.slice_string(t.point_max()..t.len()), &contents[r.end..]);
+                        for w in h.ed.windows_showing(buffer) {
+                            let pt = h.ed.window_point(w);
+                            assert_eq!(pt, t.clip(pt));
+                            let start = h.ed.window_start(w);
+                            assert_eq!(start, t.clip(start));
+                            for row in &h.ed.win(w).rows {
+                                assert_eq!(row.start, t.clip(row.start));
+                                assert_eq!(row.end, t.clip(row.end));
+                            }
+                        }
+                    }
                 }
             }));
             let _ = tx.send((PANIC.take(), typed.get()));
@@ -669,6 +811,7 @@ fn random_keys_never_panic() {
     let first = env_number("NOEL_FUZZ_SEED", 1);
     let sessions = env_number("NOEL_FUZZ_SESSIONS", 64);
     let steps = env_number("NOEL_FUZZ_STEPS", 100) as usize;
+    let narrow = env_number("NOEL_FUZZ_NARROW", 0) != 0;
     let path = empty_path();
     // SAFETY: this is the binary's only test, and no other thread runs
     // yet.
@@ -693,7 +836,11 @@ fn random_keys_never_panic() {
                         break;
                     }
                     let seed = first.wrapping_add(i);
-                    let s = generate(&vocabulary, seed, steps);
+                    let s = if narrow {
+                        generate_narrowed(seed, steps)
+                    } else {
+                        generate(&vocabulary, seed, steps)
+                    };
                     match run(&s) {
                         Outcome::Finished(false) => {}
                         Outcome::Finished(true) => {

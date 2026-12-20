@@ -1,0 +1,5 @@
+# A capture group tracks an insertion at its beginning.
+--- file a.txt
+<point>foo foo
+--- keys
+C-M-% \(f\)oo RET \1! RET C-r X C-M-c !

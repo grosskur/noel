@@ -171,10 +171,9 @@ enum From {
 /// current one if it is a compilation buffer, one in a window, or any.
 fn find_buffer(ed: &Editor) -> Result<BufferId, CmdError> {
     let has = |b: BufferId| {
-        ed.buffers
-            .get(b)
-            .is_some_and(|x| x.compilation.is_some() || x.lsp_listing.is_some())
-            || crate::lsp::flymake::next_error_here(ed, b)
+        ed.buffers.get(b).is_some_and(|x| {
+            x.compilation.is_some() || x.lsp_listing.is_some() || x.occur.is_some()
+        }) || crate::lsp::flymake::next_error_here(ed, b)
     };
     if let Some(b) = ed.next_error_last_buffer.filter(|&b| has(b)) {
         return Ok(b);
@@ -289,12 +288,20 @@ fn step_by(
     }
 }
 
+fn visit_listing(ed: &mut Editor, b: BufferId, n: i64, reset: bool) -> CmdResult {
+    if ed.buf(b).occur.is_some() {
+        crate::commands::occur::next_error(ed, b, n, reset)
+    } else {
+        crate::lsp::next_error(ed, b, n, reset, true)
+    }
+}
+
 /// Visits message `n` steps away in the next-error buffer and says where
 /// the locus came from, as `next-error` does with `next-error-verbose`.
 fn next_error_n(ed: &mut Editor, n: i64, from: From, word: &str) -> CmdResult {
     let b = find_buffer(ed)?;
     if ed.buf(b).compilation.is_none() {
-        crate::lsp::next_error(ed, b, n, from == From::Start, true)?;
+        visit_listing(ed, b, n, from == From::Start)?;
         ed.next_error_last_buffer = Some(b);
         let name = ed.buf(b).name.clone();
         ed.message(format!("{word} locus from {name}"));
@@ -359,7 +366,7 @@ fn no_select(ed: &mut Editor, n: i64) -> CmdResult {
         // flymake's and xref's `next-error-function`s pop to the source,
         // selecting it, and `save-selected-window` comes back without
         // recording: the source's buffer ends up first in the list.
-        crate::lsp::next_error(ed, b, n, false, true)?;
+        visit_listing(ed, b, n, false)?;
         ed.next_error_last_buffer = Some(b);
         let name = ed.buf(b).name.clone();
         ed.select_window_norecord(sel);

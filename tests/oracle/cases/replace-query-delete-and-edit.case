@@ -1,0 +1,5 @@
+# C-w removes the match and leaves the user's edit intact.
+--- file a.txt
+<point>foo foo
+--- keys
+M-% foo RET bar RET C-w X C-M-c !

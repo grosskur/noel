@@ -2,6 +2,7 @@
 //! through the headless editor and the terminal renderer. Run with
 //! `just bench`.
 
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use noel_core::frontend::Event;
@@ -9,6 +10,20 @@ use noel_core::key::{Key, parse_keys};
 use noel_core::settings::{SettingId, Value};
 use noel_core::testing::Harness;
 use noel_tty::Renderer;
+
+#[path = "latency/workloads.rs"]
+mod workloads;
+
+static OVERRUNS: AtomicUsize = AtomicUsize::new(0);
+
+fn status(time: Duration, budget: Duration) -> &'static str {
+    if time <= budget {
+        "ok"
+    } else {
+        OVERRUNS.fetch_add(1, Ordering::Relaxed);
+        "OVER BUDGET"
+    }
+}
 
 fn percentile(v: &mut [Duration], p: f64) -> Duration {
     v.sort();
@@ -38,6 +53,14 @@ fn run_named(name: &str, file: &str, contents: &str, keys: &str, budget: Duratio
         renderer.render(g, true, &mut out);
     }
     let open_time = open.elapsed();
+    if name == "10 MB file" {
+        let budget = Duration::from_millis(300);
+        println!(
+            "{:<34} {open_time:?} (budget {budget:?}) {}",
+            "open 10 MB to first frame",
+            status(open_time, budget)
+        );
+    }
     let keys = parse_keys(keys).unwrap();
     let mut times = Vec::with_capacity(keys.len());
     for k in keys {
@@ -62,7 +85,7 @@ fn frame(h: &mut Harness, renderer: &mut Renderer, out: &mut Vec<u8>, k: Key) ->
 fn report(name: &str, open_time: Duration, mut times: Vec<Duration>, budget: Duration) {
     let p50 = percentile(&mut times, 0.5);
     let p99 = percentile(&mut times, 0.99);
-    let ok = if p99 <= budget { "ok" } else { "OVER BUDGET" };
+    let ok = status(p99, budget);
     println!(
         "{name:<34} open {open_time:>9.2?}  p50 {p50:>9.2?}  p99 {p99:>9.2?}  budget {budget:?} {ok}"
     );
@@ -113,17 +136,34 @@ fn brackets(name: &str, file: &str, sample: &str, size: usize, budget: Duration)
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--process-output") {
+        return workloads::produce_output();
+    }
     let keys = typing();
+    let sample = include_str!("../../../tests/highlight/samples/ring.rs");
+    let src_100k = sample.repeat(100_000 / sample.len() + 1);
+    if std::env::var("NOEL_BENCH_WORKLOADS_ONLY").as_deref() != Ok("1") {
+        baseline(&keys, sample, &src_100k);
+    }
+    workloads::run(&keys, &src_100k);
+    let over = OVERRUNS.load(Ordering::Relaxed);
+    if std::env::var("NOEL_BENCH_STRICT").as_deref() == Ok("1") && over > 0 {
+        eprintln!("{over} latency budgets exceeded");
+        std::process::exit(1);
+    }
+}
+
+fn baseline(keys: &str, sample: &str, src_100k: &str) {
     run(
         "100 KB file",
         &text_file(100_000),
-        &keys,
+        keys,
         Duration::from_millis(2),
     );
     run(
         "10 MB file",
         &text_file(10_000_000),
-        &keys,
+        keys,
         Duration::from_millis(8),
     );
     // A minified file: one line of 10 MB.
@@ -136,7 +176,6 @@ fn main() {
         Duration::from_millis(8),
     );
     // Highlighted Rust (design §23: the budgets hold with syntax on).
-    let sample = include_str!("../../../tests/highlight/samples/ring.rs");
     let motion = "C-n C-f C-f C-f C-b C-b C-p C-e C-a ".repeat(20);
     let go = include_str!("../../../tests/highlight/samples/cache.go");
     let tsx = include_str!("../../../tests/highlight/samples/TaskList.tsx");
@@ -147,7 +186,7 @@ fn main() {
             &format!("{label} Rust file, highlighted"),
             "bench.rs",
             &src,
-            &keys,
+            keys,
             budget,
         );
         for (lang, file, contents) in [
@@ -164,20 +203,20 @@ fn main() {
             );
         }
     }
-    let src_100k = sample.repeat(100_000 / sample.len() + 1);
     run_named(
         "100 KB Rust file, cursor motion",
         "bench.rs",
-        &src_100k,
+        src_100k,
         &motion,
         Duration::from_millis(2),
     );
     let start = Instant::now();
     let mut h = Harness::with_size(100, 30).file("t.rs", "fn main() {}\n");
     h.ed.redisplay();
+    let startup = start.elapsed();
     println!(
-        "{:<34} {:?} (budget 50ms)",
-        "startup to first frame",
-        start.elapsed()
+        "{:<34} {startup:?} (budget 50ms) {}",
+        "headless startup to first frame",
+        status(startup, Duration::from_millis(50))
     );
 }

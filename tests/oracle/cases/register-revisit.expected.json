@@ -1,0 +1,19 @@
+{
+  "buffer": "a.txt",
+  "text": "ab123\nxyz\n",
+  "point": 3,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Visit file <dir>/a.txt again? (y or n) y",
+  "buffers": [
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.txt": "ab123\nxyz\n"
+  },
+  "minibuffer": null
+}

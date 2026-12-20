@@ -1,0 +1,5 @@
+# Read a decimal number after whitespace and advance over it.
+--- file a.txt
+ab<point> 123 x
+--- keys
+C-x r n a C-x r i a

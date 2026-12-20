@@ -247,28 +247,31 @@ fn padleft(s: &str) -> String {
 /// Whether `pos` is inside a string: from the syntax tree, or without
 /// one, judged from the quote characters before it on the line.
 fn in_string(st: &noel_syntax::Structure, pos: usize, quotes: &str) -> bool {
-    if st.tree.is_some() {
-        return st.context_at(pos) == noel_syntax::Context::String;
+    use noel_syntax::{Context, Lang};
+    if let Some(tree) = st.tree {
+        if st.context_at(pos) == Context::String {
+            return true;
+        }
+        if !tree.root_node().has_error()
+            || !matches!(
+                st.lang,
+                Some(
+                    Lang::Ruby
+                        | Lang::Elixir
+                        | Lang::Json
+                        | Lang::TypeScript
+                        | Lang::JavaScript
+                        | Lang::Tsx
+                )
+            )
+        {
+            return false;
+        }
     }
-    let t = st.text;
-    let mut open: Option<char> = None;
-    let mut escaped = false;
-    for (_, c) in t.chars_from(t.bol(pos)).take_while(|&(p, _)| p < pos) {
-        if escaped {
-            escaped = false;
-            continue;
-        }
-        if c == '\\' {
-            escaped = true;
-            continue;
-        }
-        match open {
-            Some(q) if c == q => open = None,
-            None if quotes.contains(c) => open = Some(c),
-            _ => {}
-        }
+    if st.lang == Some(Lang::Json) {
+        return st.open_json_string(st.text.point_min()..pos).is_some();
     }
-    open.is_some()
+    st.open_quote_on_line(pos, quotes).is_some()
 }
 
 /// `comment-search-forward`: the first comment between `from` and
@@ -282,7 +285,8 @@ fn comment_search_forward(
 ) -> Option<(usize, usize)> {
     let structure = b.structure();
     let t = &b.text;
-    let mut pos = from;
+    let mut pos = from.max(t.point_min());
+    let limit = limit.min(t.point_max());
     while pos < limit {
         if let Some(st) = syn
             .starters
@@ -321,6 +325,7 @@ fn comment_search_forward(
             if !end_tok.is_empty() && t.starts_with_at(end, end_tok) {
                 let blanks = t
                     .chars_before(end)
+                    .take_while(|&(p, _)| p >= t.point_min())
                     .take_while(|&(_, c)| c == ' ' || c == '\t')
                     .count();
                 end -= blanks - blanks / 2;
@@ -337,38 +342,38 @@ fn comment_search_forward(
 fn comment_end_pos(t: &Text, start: usize) -> usize {
     if t.starts_with_at(start, "/*") {
         let mut p = start + 2;
-        while p < t.len() {
+        while p < t.point_max() {
             if t.starts_with_at(p, "*/") {
-                return p + 2;
+                return (p + 2).min(t.point_max());
             }
             p = t.next_char_pos(p);
         }
-        return t.len();
+        return t.point_max();
     }
     if t.starts_with_at(start, "<!--") {
         let mut p = start + 4;
-        while p < t.len() {
+        while p < t.point_max() {
             if t.starts_with_at(p, "-->") {
-                return p + 3;
+                return (p + 3).min(t.point_max());
             }
             p = t.next_char_pos(p);
         }
-        return t.len();
+        return t.point_max();
     }
-    let e = t.eol(start);
-    if e < t.len() { e + 1 } else { e }
+    let e = t.line_limit(start);
+    if e < t.point_max() { e + 1 } else { e }
 }
 
 fn line_blank(t: &Text, pos: usize) -> bool {
-    let bol = t.bol(pos);
-    t.slice_string(bol..t.eol(bol)).trim().is_empty()
+    let bol = t.line_beginning(pos);
+    t.slice_string(bol..t.line_limit(bol)).trim().is_empty()
 }
 
 /// The line's indentation (`current-indentation`).
 fn indentation(ed: &Editor, pos: usize) -> usize {
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
     let t = &ed.cur().text;
-    current_indentation(t, t.bol(pos), tw)
+    current_indentation(t, t.line_beginning(pos), tw)
 }
 
 fn column(ed: &Editor, pos: usize) -> usize {
@@ -389,14 +394,15 @@ fn comment_choose_indent(ed: &Editor, syn: &Syntax, indent: usize) -> usize {
     let t = &ed.cur().text;
     let fill = ed.get::<s::FillColumn>().max(0) as usize;
     let col = column(ed, pt);
-    let eol_col = column(ed, t.eol(pt));
+    let eol_col = column(ed, t.line_limit(pt));
     let mut max = (col + fill).saturating_sub(eol_col);
     let before = t
         .chars_before(pt)
+        .take_while(|&(p, _)| p >= t.point_min())
         .take_while(|&(_, c)| c == ' ' || c == '\t')
         .last()
         .map_or(pt, |(p, _)| p);
-    let min = if before == t.bol(pt) {
+    let min = if before == t.line_beginning(pt) {
         0
     } else {
         // `comment-inline-offset` is 1.
@@ -408,9 +414,9 @@ fn comment_choose_indent(ed: &Editor, syn: &Syntax, indent: usize) -> usize {
     let indent = indent.min(max);
     // A comment on the line before, if it fits, sets the column.
     let line = t.line_of(pt);
-    if line > 0 {
-        let prev = t.line_start(line - 1);
-        if let Some((cs, _)) = comment_search_forward(ed.cur(), syn, prev, t.eol(prev)) {
+    if line > t.line_of(t.point_min()) {
+        let prev = t.clip(t.line_start(line - 1));
+        if let Some((cs, _)) = comment_search_forward(ed.cur(), syn, prev, t.line_limit(prev)) {
             let other = column(ed, cs);
             if other <= max && other >= min {
                 return other;
@@ -419,15 +425,17 @@ fn comment_choose_indent(ed: &Editor, syn: &Syntax, indent: usize) -> usize {
     }
     let (mut min, mut max) = (min, max);
     let mut l = line + 1;
-    while l < t.line_count() {
+    while l <= t.line_of(t.point_max()) {
         let start = t.line_start(l);
-        let Some((cs, _)) = comment_search_forward(ed.cur(), syn, start, t.eol(start)) else {
+        let Some((cs, _)) = comment_search_forward(ed.cur(), syn, start, t.line_limit(start))
+        else {
             break;
         };
         let ocol = column(ed, cs);
-        let omax = (ocol + fill).saturating_sub(column(ed, t.eol(start)));
+        let omax = (ocol + fill).saturating_sub(column(ed, t.line_limit(start)));
         let obefore = t
             .chars_before(cs)
+            .take_while(|&(p, _)| p >= t.point_min())
             .take_while(|&(_, c)| c == ' ' || c == '\t')
             .last()
             .map_or(cs, |(p, _)| p);
@@ -453,8 +461,10 @@ fn unfinished_c_comment(ed: &Editor, syn: &Syntax, mut bol: usize) -> bool {
         return false;
     }
     let t = &ed.cur().text;
-    while bol > 0 && t.byte_at(super::motion::skip_whitespace(t, bol, t.eol(bol))) == Some(b'*') {
-        let prev = t.bol(bol - 1);
+    while bol > t.point_min()
+        && t.byte_at(super::motion::skip_whitespace(t, bol, t.line_limit(bol))) == Some(b'*')
+    {
+        let prev = t.line_beginning(bol - 1);
         if let Some((start, _)) = comment_search_forward(ed.cur(), syn, prev, bol - 1) {
             return t.starts_with_at(start, "/*") && comment_end_pos(t, start) > bol;
         }
@@ -469,8 +479,8 @@ fn comment_indent(ed: &mut Editor) -> CmdResult {
     let syn = syntax(ed)?;
     let pt = ed.point();
     let t = &ed.cur().text;
-    let bol = t.bol(pt);
-    let eol = t.eol(pt);
+    let bol = t.line_beginning(pt);
+    let eol = t.line_limit(pt);
     if let Some(range) = inline_expression(ed) {
         let end = eol.min(range.end);
         if let Some((_, pos)) = comment_search_forward(ed.cur(), &syn, bol.max(range.start), end) {
@@ -503,11 +513,11 @@ fn comment_indent(ed: &mut Editor) -> CmdResult {
         && (unfinished_c_comment(ed, &syn, bol)
             || matches!(
                 ed.structure().literal_at(bol),
-                Some((noel_syntax::Context::Comment, _))
+                Some((noel_syntax::Context::Comment, r)) if r.start >= ed.point_min()
             ))
     {
         indent_according_to_mode(ed)?;
-        let e = ed.cur().text.eol(ed.point());
+        let e = ed.cur().text.line_limit(ed.point());
         ed.set_point(e);
         return Ok(());
     }
@@ -552,7 +562,9 @@ fn comment_indent(ed: &mut Editor) -> CmdResult {
     // `comment-column`; one alone on its line is indented like code.
     let alone = {
         let t = &ed.cur().text;
-        t.slice_string(t.bol(begpos)..begpos).trim().is_empty()
+        t.slice_string(t.line_beginning(begpos)..begpos)
+            .trim()
+            .is_empty()
     };
     let result = if alone && !sgml {
         indent_according_to_mode(ed)
@@ -567,11 +579,12 @@ fn comment_indent(ed: &mut Editor) -> CmdResult {
             let p = ed.point();
             let ws_start = t
                 .chars_before(p)
+                .take_while(|&(p, _)| p >= t.point_min())
                 .take_while(|&(_, c)| c == ' ' || c == '\t')
                 .last()
                 .map_or(p, |(q, _)| q);
-            ed.replace(ws_start..p, "")?;
-            indent_to(ed, indent, 0)
+            ed.replace(ws_start..p, "")
+                .and_then(|_| indent_to(ed, indent, 0))
         } else {
             Ok(())
         }
@@ -593,15 +606,16 @@ fn comment_kill(ed: &mut Editor, n: i64, has_arg: bool) -> CmdResult {
     for _ in 0..n.max(1) {
         let pt = ed.point();
         let t = &ed.cur().text;
-        let bol = t.bol(pt);
-        if let Some((cs, _)) = comment_search_forward(ed.cur(), &syn, bol, t.eol(bol)) {
+        let bol = t.line_beginning(pt);
+        if let Some((cs, _)) = comment_search_forward(ed.cur(), &syn, bol, t.line_limit(bol)) {
             let start = t
                 .chars_before(cs)
+                .take_while(|&(p, _)| p >= t.point_min())
                 .take_while(|&(_, c)| c == ' ' || c == '\t')
                 .last()
                 .map_or(cs, |(p, _)| p);
             let end = comment_end_pos(t, cs);
-            let end = if end > 0 && t.bol(end) == end && end > start {
+            let end = if end > 0 && t.line_beginning(end) == end && end > start {
                 end - 1
             } else {
                 end
@@ -610,9 +624,10 @@ fn comment_kill(ed: &mut Editor, n: i64, has_arg: bool) -> CmdResult {
                 .cur_mut()
                 .text
                 .add_marker(pt, noel_text::Insertion::StayBefore);
-            crate::commands::kill::kill_region_between(ed, start, end)?;
-            ed.set_point(start);
-            let r = indent_according_to_mode(ed);
+            let r = crate::commands::kill::kill_region_between(ed, start, end).and_then(|_| {
+                ed.set_point(start);
+                indent_according_to_mode(ed)
+            });
             let p = ed.cur().text.marker_pos(mark);
             ed.cur_mut().text.remove_marker(mark);
             r?;
@@ -621,8 +636,8 @@ fn comment_kill(ed: &mut Editor, n: i64, has_arg: bool) -> CmdResult {
         if has_arg {
             let t = &ed.cur().text;
             let pt = ed.point();
-            let e = t.eol(pt);
-            ed.set_point(if e < t.len() { e + 1 } else { e });
+            let e = t.line_limit(pt);
+            ed.set_point(if e < t.point_max() { e + 1 } else { e });
         }
     }
     Ok(())
@@ -642,7 +657,7 @@ fn trim_region(t: &Text, beg: usize, end: usize) -> (usize, usize) {
         }
         b = p + c.len_utf8();
     }
-    let b = beg.max(t.bol(b.min(t.len())));
+    let b = beg.max(t.line_beginning(b.min(t.point_max())));
     let mut e = end;
     for (p, c) in t.chars_before(end) {
         if !matches!(c, ' ' | '\t' | '\n' | '\r') {
@@ -651,7 +666,7 @@ fn trim_region(t: &Text, beg: usize, end: usize) -> (usize, usize) {
         }
         e = p;
     }
-    let e = end.min(t.eol(e));
+    let e = end.min(t.line_limit(e));
     (b, e)
 }
 
@@ -707,7 +722,7 @@ fn comment_region_1(ed: &mut Editor, beg: usize, end: usize, arg: PrefixArg) -> 
 fn comment_region_internal(ed: &mut Editor, beg: usize, end: usize, syn: &Syntax) -> CmdResult {
     let cs = padright(&syn.start);
     let ce = padleft(&syn.end);
-    if ce.is_empty() && end < ed.cur().text.eol(end) {
+    if ce.is_empty() && end < ed.cur().text.line_limit(end) {
         ed.set_point(end);
         ed.insert("\n")?;
         indent_according_to_mode(ed)?;
@@ -736,7 +751,7 @@ fn comment_region_internal(ed: &mut Editor, beg: usize, end: usize, syn: &Syntax
 /// The first line starts at `lo` and the last ends at `hi`, wherever on
 /// their lines those are.
 fn narrowed_line(t: &Text, from: usize, hi: usize) -> (usize, usize) {
-    (from, t.eol(from).min(hi))
+    (from, t.line_limit(from).min(hi))
 }
 
 /// The column of `pos` counted from `from`, with only blanks between.
@@ -873,7 +888,7 @@ fn remove_narrowing_indent(
     // Emacs searches up to where the line ended before any of them was
     // taken out.
     let t = &ed.cur().text;
-    let bound = t.eol(start).min(t.marker_pos(hi));
+    let bound = t.line_limit(start).min(t.marker_pos(hi));
     let mut p = start;
     while bindent > 0 {
         let t = &ed.cur().text;
@@ -991,7 +1006,7 @@ fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
             }
             ed.replace(spt..se, "")?;
             let t = &ed.cur().text;
-            pos = ept.saturating_sub(removed).max(spt).min(t.len());
+            pos = ept.saturating_sub(removed).max(spt).min(t.point_max());
         }
         Ok(())
     })();
@@ -1066,13 +1081,15 @@ fn comment_only(ed: &mut Editor, beg: usize, end: usize) -> Result<bool, CmdErro
     let mut pos = beg;
     loop {
         // Skip whitespace.
-        while pos < t.len() && matches!(t.char_at(pos), Some(' ' | '\t' | '\n' | '\r' | '\x0c')) {
+        while pos < t.point_max()
+            && matches!(t.char_at(pos), Some(' ' | '\t' | '\n' | '\r' | '\x0c'))
+        {
             pos = t.next_char_pos(pos);
         }
         if pos >= end {
             return Ok(true);
         }
-        match comment_search_forward(ed.cur(), &syn, pos, t.len().min(pos + 8)) {
+        match comment_search_forward(ed.cur(), &syn, pos, t.point_max().min(pos + 8)) {
             Some((cs, _)) if cs == pos => {
                 pos = comment_end_pos(t, cs);
                 // An unterminated block is not a complete comment
@@ -1160,7 +1177,7 @@ pub fn comment_dwim(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 pub fn comment_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     if let Some(r) = use_region(ed) {
         let t = &ed.cur().text;
-        let (b, e) = (t.bol(r.start), t.eol(r.end));
+        let (b, e) = (t.line_beginning(r.start), t.line_limit(r.end));
         return comment_or_uncomment_region(ed, b, e, PrefixArg::None);
     }
     let mut n = arg.count();
@@ -1169,11 +1186,11 @@ pub fn comment_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     }
     let pt = ed.point();
     let t = &ed.cur().text;
-    let bol = t.bol(pt);
+    let bol = t.line_beginning(pt);
     // `line-end-position N`.
     let line = t.line_of(pt) as i64 + n - 1;
     let line = line.clamp(0, t.line_count() as i64 - 1) as usize;
-    let other = t.line_end(line);
+    let other = t.clip(t.line_end(line));
     let (b, e) = (bol.min(other), bol.max(other));
     ed.set_point(other);
     comment_or_uncomment_region(ed, b, e, PrefixArg::None)?;
@@ -1181,9 +1198,13 @@ pub fn comment_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     // last line, which has no next, that is its own indentation.
     let t = &ed.cur().text;
     let pt = ed.point();
-    let e = t.eol(pt);
-    let next = if e < t.len() { e + 1 } else { t.bol(e) };
-    let ind = crate::commands::motion::skip_whitespace(t, next, t.eol(next));
+    let e = t.line_limit(pt);
+    let next = if e < t.point_max() {
+        e + 1
+    } else {
+        t.line_beginning(e)
+    };
+    let ind = crate::commands::motion::skip_whitespace(t, next, t.line_limit(next));
     ed.set_point(ind);
     if n < 0 {
         ed.this_command = Some("comment-line-backward");
@@ -1243,7 +1264,7 @@ pub fn default_indent_new_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 fn c_ts_common_comment_indent_new_line(ed: &mut Editor) -> CmdResult {
     let t = &ed.cur().text;
     let pt = ed.point();
-    let line = t.slice_string(t.bol(pt)..t.eol(pt));
+    let line = t.slice_string(t.line_beginning(pt)..t.line_limit(pt));
     let chars = |s: &str| s.chars().count();
     let run =
         |s: &str, set: &[char]| -> String { s.chars().take_while(|c| set.contains(c)).collect() };
@@ -1274,16 +1295,16 @@ fn c_ts_common_comment_indent_new_line(ed: &mut Editor) -> CmdResult {
     // `delete-horizontal-space`, then `(newline 1)`.
     let t = &ed.cur().text;
     let mut start = pt;
-    while start > 0 && matches!(t.char_before(start), Some(' ' | '\t')) {
+    while start > t.point_min() && matches!(t.char_before(start), Some(' ' | '\t')) {
         start -= 1;
     }
-    let end = crate::commands::motion::skip_whitespace(t, pt, t.eol(pt));
+    let end = crate::commands::motion::skip_whitespace(t, pt, t.line_limit(pt));
     if start < end {
         ed.replace(start..end, "")?;
     }
     crate::commands::edit::newline(ed, 1, false)?;
     let p = ed.point();
-    let bol = ed.cur().text.bol(p);
+    let bol = ed.cur().text.line_beginning(p);
     ed.replace(bol..p, "")?;
     ed.insert(&prefix)
 }
@@ -1302,7 +1323,7 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     // (if alone on its line).
     let comment = syn.as_ref().and_then(|syn| {
         let t = &ed.cur().text;
-        let bol = t.bol(pt);
+        let bol = t.line_beginning(pt);
         // The starter as it is once the blanks before the break are
         // gone, which is when Emacs reads it: with the blanks after it
         // if text follows them, and bare if the break is all that does.
@@ -1323,11 +1344,24 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         let after = comment_search_forward(ed.cur(), syn, bol, end).map_or(end, |(_, a)| a);
         let alone = t.slice_string(bol..start).trim().is_empty();
         let starter = t.slice_string(start..after.max(start));
-        let alone_indent = alone.then(|| {
-            let col = column(ed, start);
-            let comment_column = ed.get::<s::CommentColumn>().max(0) as usize;
-            col.min(comment_column.max(indentation(ed, start) + 2))
-        });
+        // JSON continues a trailing comment at the document level
+        // under its starter. Nested comments follow the containing
+        // object or array's indentation instead.
+        let alone_indent = if !alone
+            && matches!(eff, Some(noel_syntax::Lang::Json))
+            && ed.cur().structure().tree.is_some_and(|tree| {
+                let root = tree.root_node();
+                root.descendant_for_byte_range(start, start + 1)
+                    .is_some_and(|n| n.parent() == Some(root))
+            }) {
+            Some(column(ed, start))
+        } else {
+            alone.then(|| {
+                let col = column(ed, start);
+                let comment_column = ed.get::<s::CommentColumn>().max(0) as usize;
+                col.min(comment_column.max(indentation(ed, start) + 2))
+            })
+        };
         Some((starter, alone_indent))
     });
     crate::commands::edit::newline(ed, 1, false)?;
@@ -1337,6 +1371,7 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let before_nl = p - 1;
     let ws_start = t
         .chars_before(before_nl)
+        .take_while(|&(p, _)| p >= t.point_min())
         .take_while(|&(_, c)| c == ' ' || c == '\t')
         .last()
         .map_or(before_nl, |(q, _)| q);
@@ -1345,7 +1380,7 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     }
     let p = ed.point();
     let t = &ed.cur().text;
-    let ws_end = crate::commands::motion::skip_whitespace(t, p, t.eol(p));
+    let ws_end = crate::commands::motion::skip_whitespace(t, p, t.line_limit(p));
     if ws_end > p {
         ed.replace(p..ws_end, "")?;
     }
@@ -1371,7 +1406,7 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             // In a `<script>` js-ts-mode's rule for a block comment's
             // lines has the new one under the start of the one it was
             // broken from.
-            let prev = ed.cur().text.bol(ed.point()).saturating_sub(1);
+            let prev = ed.cur().text.line_beginning(ed.point()).saturating_sub(1);
             let col = indentation(ed, prev);
             indent_line_to(ed, col)
         }

@@ -32,6 +32,12 @@ const GROUPS: &[&str] = &[
     "replace",
     "shell",
     "lsp",
+    "fill",
+    "narrow",
+    "register",
+    "window",
+    "occur",
+    "fuzz",
     "misc",
 ];
 

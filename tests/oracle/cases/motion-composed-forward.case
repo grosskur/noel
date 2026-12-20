@@ -1,0 +1,5 @@
+# An insertion after C-f follows the accent.
+--- file a.txt
+a<point>ébc
+--- keys
+C-f x

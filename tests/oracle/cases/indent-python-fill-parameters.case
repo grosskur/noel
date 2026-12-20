@@ -1,0 +1,10 @@
+# Fill a parameter list with its first argument on another line. (oracle-fuzz 2026123624)
+--- file a.py
+# py comment
+def add(a<point>, b):
+    if a > 0:
+        return a + b
+    return b
+--- mode python-ts-mode
+--- keys
+C-M-b C-j M-q M-z o

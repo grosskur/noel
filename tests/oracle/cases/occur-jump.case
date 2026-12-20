@@ -1,0 +1,9 @@
+# Visit the first xref result for a project search.
+--- file a.txt
+abc
+<point>def foo x foo
+bar
+qux Foo
+end
+--- keys
+C-x p g bar RET . RET RET n RET

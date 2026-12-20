@@ -1,0 +1,19 @@
+# Full editing sequence for indent-csharp-transpose (oracle-fuzz 2026124198)
+--- file a.cs
+// cs comment
+class A
+{
+    int x = 1;
+
+    int Add(int a, int b)
+    {
+        if (a > 0)
+        {
+            return a + b;
+        }
+       <point> return b;
+    }
+}
+--- mode csharp-ts-mode
+--- keys
+C-g C-M-w , RET C-M-u C-M-t a RET M-q C-x C-; RET C-M-h

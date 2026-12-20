@@ -1,0 +1,50 @@
+ab
+cdef
+
+
+
+
+-UU-:--- F1  a.txt          All L1     (Text) ----------------------------------
+You have typed C-x C-n, invoking disabled command set-goal-column.
+It is disabled because new users often find it confusing.
+Here’s the first part of its description:
+
+   Set the current horizontal position as a goal column.
+   This goal column will affect the C-n and C-p commands,
+   as well as the C-v and M-v commands.
+
+Do you want to use this command anyway?
+
+You can now type:
+ n    (also C-g) to cancel--don’t try the command; it remains disabled.
+ y    to enable the command (no questions if you use it again).
+ SPC  to try the command just this once, but leave it disabled.
+ !    to enable it and all the disabled commands for this session.
+-UUU:%%- F1  *Disabled Command*   All L1     (Help) ----------------------------
+Use this command? (no, yes, SPC (space bar) only once, ! use and enable all):
+--- cursor 78 23
+--- attrs
+6 0-12 fg=7 bg=236
+6 13-24 fg=7 bg=236 bold
+6 25-79 fg=7 bg=236
+7 15-21 fg=152 bg=236
+12 36-38 fg=152 bg=236
+12 44-46 fg=152 bg=236
+13 18-20 fg=152 bg=236
+13 26-28 fg=152 bg=236
+18 1-1 fg=152 bg=236
+19 1-1 fg=152 bg=236
+20 1-3 fg=152 bg=236
+21 1-1 fg=152 bg=236
+22 0-12 fg=252 bg=239
+22 13-30 fg=252 bg=239 bold
+22 31-79 fg=252 bg=239
+23 0-18 fg=6
+23 19-19 fg=152 bg=236 bold underline
+23 20-22 fg=6
+23 23-23 fg=152 bg=236 bold underline
+23 24-27 fg=6
+23 28-30 fg=152 bg=236 bold underline
+23 31-54 fg=6
+23 55-55 fg=152 bg=236 bold underline
+23 56-77 fg=6

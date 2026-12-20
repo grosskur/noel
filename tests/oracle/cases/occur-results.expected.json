@@ -1,0 +1,20 @@
+{
+  "buffer": "*xref*",
+  "text": "<dir>/a.txt\n2:def foo x foo\n4:qux Foo\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "*xref*",
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.txt": "abc\ndef foo x foo\nbar\nqux Foo\nend\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,7 @@
+# Widen restores access to text outside both moving endpoints.
+--- file a.txt
+first
+A<point>two wordsB
+last
+--- keys
+C-SPC M-9 C-f C-x n n SPC M-< x M-> y C-x n w M-< z

@@ -1,0 +1,7 @@
+# Delete whitespace after a column within a tab.
+--- file a.txt
+a<point>bcde
+	foo
+6789
+--- keys
+C-SPC C-n C-n C-f C-f M-x delete-whitespace-rectangle RET

@@ -1,0 +1,11 @@
+# html empty tag (reduced from seed 2026123209)
+--- file a.html
+<!DOCTYPE html>
+<!-- note -->
+<div class="a" id="b">
+  <p>Hello world.<<point>/p>
+  <img src="x.png" />
+</div>
+--- mode html-ts-mode
+--- keys
+M-d C-M-n C-M-u Z C-M-u

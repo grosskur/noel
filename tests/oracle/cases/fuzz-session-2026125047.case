@@ -1,0 +1,12 @@
+# Full editing sequence for indent-css-media (oracle-fuzz 2026125047)
+--- file a.css
+/* css comment */
+@media (min-width: 600px) {
+    .card {
+        color: red;
+        margin: 10px auto;
+    }
+<point>}
+--- mode css-ts-mode
+--- keys
+M-f M-} M-i C-M-p C-M-t M-t M-j

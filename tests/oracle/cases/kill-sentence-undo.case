@@ -1,0 +1,5 @@
+# Undo restores text killed by sentence.
+--- file a.txt
+One.  <point>Two.  Three.
+--- keys
+M-k C-/

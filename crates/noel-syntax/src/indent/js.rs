@@ -218,6 +218,39 @@ pub(crate) fn indent(cx: &Cx) -> Indentation {
         return i;
     }
     let site = Site::new(cx, TABLE.transparent);
+    // A semicolon on its own has no following expression to line
+    // up with. Only TypeScript indents one after a declaration.
+    if site.node.is_some_and(|n| n.kind() == ";")
+        && STATEMENTS.contains(&site.parent.kind())
+        && super::skip_blanks(cx.text, cx.bol + 1) == cx.text.line_end(cx.line)
+    {
+        return if matches!(cx.lang, Lang::TypeScript | Lang::Tsx)
+            && matches!(
+                site.parent.kind(),
+                "lexical_declaration" | "variable_declaration"
+            ) {
+            Indentation::Column(cx.bol_column(site.parent.start_byte()) + cx.opts.offset)
+        } else {
+            Indentation::Keep
+        };
+    }
+    // A complete declaration at program level is independent of
+    // earlier errors, including an isolated member access operator.
+    if site.parent.kind() == "program"
+        && site.parent.has_error()
+        && site.node.is_some_and(|n| {
+            !n.has_error()
+                && matches!(
+                    n.kind(),
+                    "function_declaration"
+                        | "class_declaration"
+                        | "lexical_declaration"
+                        | "variable_declaration"
+                )
+        })
+    {
+        return Indentation::Column(0);
+    }
     // A broken parameter has no anchor for a TAB in its leading blanks.
     if site.node.is_some_and(|n| n.is_error()) && site.parent.kind() == "required_parameter" {
         return Indentation::Keep;
@@ -234,10 +267,23 @@ pub(crate) fn indent(cx: &Cx) -> Indentation {
     {
         return Indentation::Column(0);
     }
-    // A malformed statement at top level keeps its indentation, with
-    // point advanced over the leading whitespace on RET.
+    // TypeScript aligns a malformed top-level node with the program.
+    // JavaScript leaves a broken statement's whitespace in place,
+    // except when the error is itself an opening parenthesis.
     if site.parent.kind() == "program" && site.node.is_some_and(|n| n.is_error()) {
-        return Indentation::Column(cx.current());
+        return Indentation::Column(if cx.lang == Lang::JavaScript && !cx.starts_with("(") {
+            cx.current()
+        } else {
+            0
+        });
+    }
+    // A comma leading a malformed sequence has no operand to
+    // align with. Leave the line as the user typed it.
+    if site.parent.kind() == "sequence_expression"
+        && site.parent.parent().is_some_and(|p| p.is_error())
+        && cx.starts_with(",")
+    {
+        return Indentation::Keep;
     }
     if site.parent.kind() == "ERROR" && site.parent.parent().is_some_and(|g| g.kind() == "program")
     {
@@ -289,6 +335,19 @@ pub(crate) fn indent(cx: &Cx) -> Indentation {
             "program" => return Indentation::Column(0),
             _ => {}
         }
+    }
+    // A standalone block after a top-level error has no statement
+    // to anchor to. In a region the batch uses its original column.
+    if site.parent.kind() == "statement_block"
+        && site.parent.parent().is_some_and(|p| p.kind() == "program")
+        && site.parent.prev_sibling().is_some_and(|p| p.is_error())
+    {
+        let base = cx.indent_before(site.parent.start_position().row);
+        return Indentation::Column(if cx.starts_with("}") {
+            base
+        } else {
+            base + cx.opts.offset
+        });
     }
     if stays(&site, cx) {
         return Indentation::Keep;

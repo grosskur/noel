@@ -1,0 +1,8 @@
+# C-n while reading a choice reaches the end of the minibuffer.
+--- file a.txt
+abc<point>def
+a
+abcdef
+--- keys
+C-x C-n C-n C-n
+--- size 80x24

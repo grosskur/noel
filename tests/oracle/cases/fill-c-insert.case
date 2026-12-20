@@ -1,0 +1,6 @@
+# Insert after filling an empty block comment.
+--- file a.txt
+int x;<point>
+--- mode c-ts-mode
+--- keys
+M-; M-q x

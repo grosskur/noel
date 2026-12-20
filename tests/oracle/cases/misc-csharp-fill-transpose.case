@@ -1,0 +1,19 @@
+# csharp fill transpose (reduced from seed 2026123942)
+--- file a.cs
+// cs comment
+class A
+{
+    int x = 1;
+
+    int Add(int a, int b)
+    {
+        if <point>(a > 0)
+        {
+            return a + b;
+        }
+        return b;
+    }
+}
+--- mode csharp-ts-mode
+--- keys
+C-g C-M-t M-q M-b

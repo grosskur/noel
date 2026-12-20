@@ -1,0 +1,11 @@
+# html split tag (reduced from seed 2026122442)
+--- file a.html
+<!DOCTYPE html>
+<!-- note -->
+<div class="a" id="b">
+  <p>Hello world.<<point>/p>
+  <img src="x.png" />
+</div>
+--- mode html-ts-mode
+--- keys
+M-j C-M-d C-M-u

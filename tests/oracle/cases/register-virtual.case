@@ -1,0 +1,7 @@
+# A moving corner can extend past the end of a line.
+--- file a.txt
+ab<point>cde
+1
+6789
+--- keys
+C-x SPC C-n C-f C-t x RET

@@ -1,0 +1,5 @@
+# Track the match when replacing backwards.
+--- file a.txt
+foo foo<point>
+--- keys
+M-- M-% foo RET bar RET C-r X C-M-c !

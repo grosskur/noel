@@ -1,0 +1,6 @@
+# Query during keyboard macro playback. Skip using the terminal.
+--- file a.txt
+<point>
+--- keys
+C-x ( a C-x q b C-x ) M-2 C-x e N Y
+--- size 80x24

@@ -336,13 +336,13 @@ fn rows_needed(ed: &Editor, w: WindowId) -> usize {
     let (width, _) = crate::display::text_area(ed, w);
     let p = crate::display::params(ed, w, width);
     let text = &ed.buf(ed.win(w).buffer).text;
-    let rows = crate::display::layout::rows_from(text, 0, 100_000, &p);
+    let rows = crate::display::layout::rows_from(text, text.point_min(), 100_000, &p);
     let mut n = rows.len();
     // A final empty line after a trailing newline isn't counted.
     if n > 1
         && rows
             .last()
-            .is_some_and(|r| r.start == text.len() && r.glyphs.is_empty())
+            .is_some_and(|r| r.start == text.point_max() && r.glyphs.is_empty())
     {
         n -= 1;
     }
@@ -355,7 +355,7 @@ pub fn shrink_window_if_larger_than_buffer(ed: &mut Editor, _arg: PrefixArg) -> 
         return Ok(());
     };
     let need = rows_needed(ed, w).max(ed.min_size().height as usize) as i64;
-    if need < rect.h as i64 && ed.window_start(w) == 0 {
+    if need < rect.h as i64 && ed.window_start(w) == ed.buf(ed.win(w).buffer).text.point_min() {
         let min = ed.min_size();
         let _ = ed
             .tree

@@ -40,6 +40,8 @@ use crate::Case;
 use crate::kbd::{TermKey, parse_keys};
 use crate::screen::{AttrRun, TtyExpected, mask_screen, screen_text};
 
+pub mod startup;
+
 /// What [`run_case`] drives.
 #[derive(Clone, Debug)]
 pub enum Program {
@@ -182,17 +184,7 @@ fn run_in(
     keys: &[TermKey],
 ) -> Result<Capture, RunError> {
     let home = dir.home();
-    let new_command = |program: &Path| {
-        let mut cmd = Command::new(program);
-        cmd.current_dir(&home)
-            .env_clear()
-            .env("PATH", "/usr/local/bin:/usr/bin:/bin")
-            .env("HOME", &home)
-            .env("TERM", "xterm-256color")
-            .env("LANG", "C.UTF-8")
-            .env("LC_ALL", "C.UTF-8");
-        cmd
-    };
+    let new_command = |program: &Path| terminal_command(program, &home);
     let cmd = match &opts.program {
         Program::Emacs { emacs, harness } => {
             let mut cmd = new_command(emacs);
@@ -279,11 +271,39 @@ fn run_in(
     result
 }
 
+fn terminal_command(program: &Path, home: &Path) -> Command {
+    let mut cmd = Command::new(program);
+    cmd.current_dir(home)
+        .env_clear()
+        .env("PATH", "/usr/local/bin:/usr/bin:/bin")
+        .env("HOME", home)
+        .env("TERM", "xterm-256color")
+        .env("LANG", "C.UTF-8")
+        .env("LC_ALL", "C.UTF-8");
+    cmd
+}
+
 /// 1-based line and column of byte offset `at`, for `+LINE:COL`.
 fn line_col(text: &str, at: usize) -> (usize, usize) {
     let before = &text[..at];
     let line = before.matches('\n').count() + 1;
-    let col = before.rsplit('\n').next().unwrap_or("").chars().count() + 1;
+    // +LINE:COL moves to a display column. The Emacs harness uses
+    // goto-char instead, so count the cells before the same character.
+    use unicode_segmentation::UnicodeSegmentation;
+    use unicode_width::UnicodeWidthStr;
+    let col = before
+        .rsplit('\n')
+        .next()
+        .unwrap_or("")
+        .graphemes(true)
+        .fold(0, |col, g| {
+            col + match g {
+                "\t" => 8 - col % 8,
+                _ if g.len() == 1 && g.as_bytes()[0].is_ascii_control() => 2,
+                _ => g.width(),
+            }
+        })
+        + 1;
     (line, col)
 }
 
@@ -318,6 +338,8 @@ struct Term {
     idles: usize,
     last_output: Instant,
     exited: bool,
+    /// Answer the Kitty keyboard capability probe in direct PTY tests.
+    kitty: bool,
 }
 
 impl Term {
@@ -373,6 +395,7 @@ impl Term {
             idles: 0,
             last_output: Instant::now(),
             exited: false,
+            kitty: false,
         })
     }
 
@@ -426,9 +449,19 @@ impl Term {
                 continue;
             }
             let rest = &self.raw[i..];
+            // Emacs pushes flags before querying them. Noel probes first.
+            let kitty = self.kitty.then(|| {
+                let flags: &[u8] = if self.raw[..i].ends_with(b"\x1b[>29u") {
+                    b"\x1b[?29u"
+                } else {
+                    b"\x1b[?0u"
+                };
+                (&b"\x1b[?u"[..], Some(flags))
+            });
             let patterns = ANSWERS
                 .iter()
                 .map(|(q, a)| (*q, Some(*a)))
+                .chain(kitty)
                 .chain([(IDLE_MARK, None)]);
             for (pattern, answer) in patterns {
                 if rest.starts_with(pattern) {
@@ -635,7 +668,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn line_col_counts_chars() {
+    fn line_col_counts_display_cells() {
+        for (s, col) in [
+            ("café ö", 7),
+            ("ctl \x01 \x0c", 10),
+            ("a\t界", 11),
+            ("👨‍👩‍👦", 3),
+        ] {
+            assert_eq!(line_col(s, s.len()), (1, col));
+        }
         assert_eq!(line_col("ab\ncé\nd", 0), (1, 1));
         assert_eq!(line_col("ab\ncé\nd", 2), (1, 3));
         assert_eq!(line_col("ab\ncé\nd", 6), (2, 3));

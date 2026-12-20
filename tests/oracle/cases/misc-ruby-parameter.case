@@ -1,0 +1,11 @@
+# Indent a parameter comment moved to its own line (seed 2026128212).
+--- file a.rb
+# greeting
+class Hello
+  def greet(<point>name)
+    puts "Hello #{name}"
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+C-M-\ C-j C-M-t C-/ C-M-SPC M-; M-j

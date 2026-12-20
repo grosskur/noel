@@ -1,0 +1,5 @@
+# Repeated sentence kills append to the same kill.
+--- file a.txt
+One.  <point>Two.  Three.
+--- keys
+M-k M-k

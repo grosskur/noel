@@ -1,0 +1,9 @@
+# Repeat page narrowing to step past the current restriction.
+--- file a.txt
+one
+
+t<point>wo
+sep
+three
+--- keys
+C-x n p y M-1 C-x n p C-x h M-w

@@ -1,0 +1,5 @@
+# Alternating directions prepends a kill.
+--- file a.txt
+One.  <point>Two.  Three.
+--- keys
+M-k C-x DEL

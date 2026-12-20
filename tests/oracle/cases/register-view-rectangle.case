@@ -1,0 +1,7 @@
+# Display the rows of a rectangle register.
+--- file a.txt
+ab<point>cde
+12345
+6789
+--- keys
+C-SPC C-n C-f C-f C-x r r a M-x view-register RET a C-x o

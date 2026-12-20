@@ -1,0 +1,6 @@
+# The first accessible line may start inside a physical line.
+--- file a.txt
+left<point>two words
+more text RIGHT
+--- keys
+C-SPC C-n C-e M-6 C-b C-x n n SPC C-x h C-u 3 C-x TAB

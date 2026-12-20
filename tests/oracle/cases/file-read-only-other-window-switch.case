@@ -1,0 +1,7 @@
+# C-x o after visiting read-only selects the previous window.
+--- file a.txt
+abc
+--- file docs/b.txt
+BBB
+--- keys
+C-x 4 r docs/b.txt RET C-x o x

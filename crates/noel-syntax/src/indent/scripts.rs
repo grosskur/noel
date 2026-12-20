@@ -80,6 +80,33 @@ fn group(cx: &Cx, n: Node) -> Option<usize> {
     if bracket(open) != Some(Bracket::Open) && !matches!(n.kind(), "map" | "bitstring") {
         return None;
     }
+    // A Ruby parameter list with a first parameter or comment on
+    // the opening line aligns the closing paren with the opening one.
+    // A list starting on the next line uses the method name as base.
+    if cx.lang == Lang::Ruby
+        && matches!(n.kind(), "method_parameters" | "argument_list")
+        && open.kind() == "("
+    {
+        let same_line = n
+            .named_child(0)
+            .is_some_and(|first| first.start_position().row == open.start_position().row);
+        if same_line && cx.starts_with(")") {
+            return Some(cx.column(open.start_byte()));
+        }
+        if !same_line
+            && n.kind() == "method_parameters"
+            && let Some(name) = n.parent().and_then(|m| m.child_by_field_name("name"))
+        {
+            return Some(
+                cx.column(name.start_byte())
+                    + if cx.starts_with(")") {
+                        0
+                    } else {
+                        cx.opts.offset
+                    },
+            );
+        }
+    }
     let base = if cx.lang == Lang::Elixir
         && n.kind() == "arguments"
         && let Some(call) = n.parent().filter(|p| p.kind() == "call")
@@ -96,6 +123,19 @@ fn group(cx: &Cx, n: Node) -> Option<usize> {
         && let Some(first) = n.named_child(0)
         && first.start_position().row == open.start_position().row
     {
+        // A split Ruby identifier without a separating comma
+        // becomes an error node. Method parameters then align to
+        // the parenthesis, call arguments to the continuation level.
+        if cx.lang == Lang::Ruby
+            && n.named_child(1)
+                .is_some_and(|c| c.is_error() && c.start_byte() >= cx.start)
+        {
+            return Some(if n.kind() == "method_parameters" {
+                cx.column(open.start_byte())
+            } else {
+                base + cx.opts.offset
+            });
+        }
         return Some(cx.column(first.start_byte()));
     }
     Some(base + cx.opts.offset)
@@ -104,6 +144,40 @@ fn group(cx: &Cx, n: Node) -> Option<usize> {
 pub fn indent(cx: &Cx) -> Indentation {
     let level = cx.opts.offset;
     let leaf = cx.smallest_at(cx.bol);
+    // A do on its own line belongs to the preceding call. Elixir's
+    // mode leaves its existing whitespace and point alone.
+    if cx.lang == Lang::Elixir
+        && leaf.kind() == "do"
+        && leaf
+            .parent()
+            .and_then(|n| n.parent())
+            .is_some_and(|p| p.start_byte() < cx.start)
+    {
+        return Indentation::Keep;
+    }
+    // The right side of a dotted call can start its own line.
+    // Elixir leaves it wherever it is, like a separate do keyword.
+    if cx.lang == Lang::Elixir
+        && leaf
+            .parent()
+            .is_some_and(|p| p.kind() == "dot" && p.start_byte() < cx.start)
+    {
+        return Indentation::Keep;
+    }
+    // In an unfinished interpolated string the opening quote can
+    // disappear into a recovery node. Preserve the literal's blanks
+    // even if a parenthesis was open when the quote was typed.
+    if cx.lang == Lang::Elixir
+        && cx.blank
+        && cx.root.has_error()
+        && let Some(err) = super::children(cx.root)
+            .next_back()
+            .filter(|c| c.is_error())
+        && err.end_byte() <= cx.start
+        && super::children(err).any(|c| c.kind() == "quoted_content")
+    {
+        return Indentation::Keep;
+    }
     let aligns = match cx.lang {
         Lang::Ruby => matches!(
             leaf.kind(),
@@ -117,6 +191,23 @@ pub fn indent(cx: &Cx) -> Indentation {
     // line. In particular, a do block's end belongs to the do, not to
     // the last statement in its body.
     for n in up::chain(cx.root, leaf) {
+        // An unclosed comment leaves the rest of the element
+        // outside the last parsed child, even its closing tag.
+        // Nested elements can turn the root itself into an error.
+        if cx.lang == Lang::Heex
+            && !cx.blank
+            && n.is_error()
+            && let Some(open) = n.named_child(0).filter(|c| c.kind() == "start_tag")
+            && let Some(last) = n.named_child((n.named_child_count() - 1) as u32)
+            && cx
+                .text
+                .chars_from(last.end_byte())
+                .take_while(|&(p, _)| p < cx.start)
+                .find(|&(_, c)| !c.is_whitespace())
+                .is_some_and(|(p, _)| cx.has_at(p, "<!--"))
+        {
+            return Indentation::Column(cx.bol_column(open.start_byte()) + level);
+        }
         if n.start_byte() >= cx.start || n.id() == cx.root.id() {
             continue;
         }
@@ -149,6 +240,9 @@ pub fn indent(cx: &Cx) -> Indentation {
             )
         {
             return Indentation::Keep;
+        }
+        if cx.lang == Lang::Heex && n.kind() == "comment" && cx.has_at(n.start_byte(), "<!--") {
+            return Indentation::Column(cx.bol_column(n.start_byte()));
         }
         if cx.lang == Lang::Heex && n.is_error() && !cx.blank {
             // A missing end tag can turn the whole template into one
@@ -206,6 +300,25 @@ pub fn indent(cx: &Cx) -> Indentation {
         };
         if body {
             return Indentation::Column(if aligns { base } else { base + level });
+        }
+    }
+    if cx.lang == Lang::Ruby && cx.root.has_error() {
+        if cx.blank
+            && leaf == cx.root
+            && let Some(prev) = cx.prev_nonblank_line()
+            && cx.text.byte_at(cx.text.line_end(prev).saturating_sub(1)) == Some(b'(')
+        {
+            return Indentation::Column(cx.line_indent(prev));
+        }
+        // After an invalid class name the final end can be
+        // tokenized as an identifier in the outer ERROR.
+        if leaf.kind() == "identifier"
+            && cx.starts_with("end")
+            && let Some(err) = leaf.parent().filter(|p| p.is_error())
+            && err.start_byte() < cx.start
+            && cx.text.starts_with_at(err.start_byte(), "class ")
+        {
+            return Indentation::Column(cx.bol_column(err.start_byte()));
         }
     }
     if cx.lang == Lang::Ruby && cx.root.is_error() {
@@ -301,6 +414,14 @@ pub fn php(tree: &Tree, cx: &Cx, page: Option<&MhtmlTrees>) -> Indentation {
         if literal(n) {
             return Indentation::Keep;
         }
+        // A stray closer doesn't close a different kind of group.
+        // The containing block still supplies its indentation.
+        if n.kind() == "compound_statement"
+            && matches!(leaf.kind(), ")" | "]")
+            && leaf.parent().is_some_and(|p| p.is_error())
+        {
+            return Indentation::Column(base + cx.opts.offset);
+        }
         if let Some(col) = group(cx, n) {
             return Indentation::Column(col);
         }
@@ -316,6 +437,28 @@ pub fn php(tree: &Tree, cx: &Cx, page: Option<&MhtmlTrees>) -> Indentation {
         ) {
             return Indentation::Column(base + cx.opts.offset);
         }
+    }
+    // A PHP expression continuing an inline echo keeps the
+    // embedding element's HTML indentation.
+    if let Some(prev) = cx.prev_nonblank_line()
+        && cx.has_at(cx.first_nonblank(prev), "<")
+        && cx
+            .text
+            .slice_string(cx.first_nonblank(prev)..cx.text.line_end(prev))
+            .contains("<?=")
+        && !cx.starts_with("?>")
+    {
+        return Indentation::Column(cx.line_indent(prev) + Lang::Html.info().indent_offset);
+    }
+    // Incomplete top-level statements can be fragments of a split
+    // comment or the body of a function whose header was commented out.
+    if !cx.blank
+        && up::chain(cx.root, leaf).any(|n| {
+            n.parent() == Some(cx.root)
+                && (n.is_error() || (n.kind() == "return_statement" && cx.root.has_error()))
+        })
+    {
+        return Indentation::Keep;
     }
     // A top-level expression with its terminator missing can be
     // part of a declaration the user is editing. Leave its margin alone.

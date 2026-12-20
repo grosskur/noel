@@ -1,0 +1,15 @@
+# Indent a blank line following an incomplete statement. (oracle-fuzz 2026122515)
+--- file a.rs
+// comment line
+fn add(a: i32, b: i32) -> i32 {
+    let x = a + b;
+    x
+}
+
+fn main() {
+    l<point>et v = vec![1, 2, 3];
+    println!("{:?}", v);
+}
+--- mode rust-ts-mode
+--- keys
+C-/ C-/ C-j C-o TAB

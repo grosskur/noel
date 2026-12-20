@@ -1,0 +1,5 @@
+# DEL after the composition removes the combining mark.
+--- file a.txt
+a<point>ébc
+--- keys
+C-f DEL

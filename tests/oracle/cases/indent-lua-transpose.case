@@ -1,0 +1,14 @@
+# Insert a blank line after transposing expressions. (oracle-fuzz 2026122316)
+--- file a.lua
+-- lua comment
+local M = {}
+function M.add(a, b)
+<point>    if a > 0 then
+        return a + b
+    end
+    return b
+end
+return M
+--- mode lua-ts-mode
+--- keys
+C-M-t RET M-}

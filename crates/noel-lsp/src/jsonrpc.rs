@@ -56,6 +56,8 @@ impl ResponseError {
     pub const INTERNAL_ERROR: i64 = -32603;
     /// LSP's `RequestCancelled`.
     pub const REQUEST_CANCELLED: i64 = -32800;
+    /// LSP’s `ContentModified`.
+    pub const CONTENT_MODIFIED: i64 = -32801;
 
     pub fn new(code: i64, message: impl Into<String>) -> ResponseError {
         ResponseError {

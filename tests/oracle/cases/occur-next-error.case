@@ -1,0 +1,9 @@
+# Reach an Occur result with M-g n from the source buffer.
+--- file a.txt
+abc
+<point>def foo x foo
+bar
+qux Foo
+end
+--- keys
+M-s o foo RET M-g n

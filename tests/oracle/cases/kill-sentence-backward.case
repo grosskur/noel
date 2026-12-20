@@ -1,0 +1,5 @@
+# Repeated backward kills reach the beginning of the buffer.
+--- file a.txt
+One.  <point>Two.  Three.
+--- keys
+C-x DEL C-x DEL

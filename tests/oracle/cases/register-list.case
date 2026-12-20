@@ -1,0 +1,7 @@
+# List a position and a file in the output buffer.
+--- file a.txt
+ab<point>cde
+12345
+6789
+--- keys
+C-x r SPC a C-x r F b M-x list-registers RET C-x o

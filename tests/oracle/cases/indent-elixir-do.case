@@ -1,0 +1,11 @@
+# Move a function body opening keyword onto a new line. (oracle-fuzz 2026122298)
+--- file a.ex
+defmodule Hello do
+  # message
+  def greet(name)<point> do
+    IO.puts("Hi #{name}")
+  end
+end
+--- mode elixir-ts-mode
+--- keys
+RET

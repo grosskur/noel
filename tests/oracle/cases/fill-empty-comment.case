@@ -1,0 +1,7 @@
+# Filling an empty markup comment keeps its padding.
+--- file a.heex
+<!-- <point> -->
+--- mode heex-ts-mode
+--- set fill-column 15
+--- keys
+M-q

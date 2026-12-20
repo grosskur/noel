@@ -1,0 +1,9 @@
+# Rigid indentation with a mark before the newly narrowed defun. (fuzz 2026123285)
+--- file a.sh
+#!/bin/sh
+for f in *; do
+  echo "$f"
+done
+--- mode bash-ts-mode
+--- keys
+M-S-<right> å C-x n d M-x indent-rigidly-right-to-tab-stop RET

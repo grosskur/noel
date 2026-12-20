@@ -1,0 +1,12 @@
+# Type a stray closing parenthesis at a block boundary. (oracle-fuzz 2026123317)
+--- file a.php
+<?php
+// greeting
+function greet($name) {
+    return "Hi $name";
+<point>}
+?>
+<p><?= greet('Sam') ?></p>
+--- mode php-ts-mode
+--- keys
+)

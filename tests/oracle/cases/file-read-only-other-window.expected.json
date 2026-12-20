@@ -1,0 +1,21 @@
+{
+  "buffer": "b.txt",
+  "text": "BBB\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Buffer is read-only: #<buffer b.txt>",
+  "buffers": [
+    "b.txt",
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.txt": "abc\n",
+    "docs/b.txt": "BBB\n"
+  },
+  "minibuffer": null
+}

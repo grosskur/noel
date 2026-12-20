@@ -25,9 +25,13 @@ pub mod mdfill;
 pub mod mdtable;
 pub mod minibuf;
 pub mod motion;
+pub mod narrow;
 pub mod novice;
+pub mod occur;
 pub mod outline;
 pub mod project;
+pub mod rectangle;
+pub mod register;
 pub mod replace;
 pub mod scroll;
 pub mod search;
@@ -48,9 +52,12 @@ use crate::editor::Editor;
 pub fn register_all(c: &mut Commands) {
     for group in [
         motion::commands(),
+        narrow::commands(),
         edit::commands(),
         kill::commands(),
         mark::commands(),
+        register::commands(),
+        rectangle::commands(),
         undo::commands(),
         control::commands(),
         fileloop::commands(),
@@ -58,6 +65,7 @@ pub fn register_all(c: &mut Commands) {
         autorevert::commands(),
         tabify::commands(),
         hilock::commands(),
+        occur::commands(),
         outline::commands(),
         markdown::commands(),
         mdtable::commands(),

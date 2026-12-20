@@ -35,7 +35,13 @@ pub fn commands() -> Vec<CommandSpec> {
 }
 
 /// The commands noel has that `emacs -Q` disables.
-pub const DISABLED: &[&str] = &["upcase-region", "downcase-region"];
+pub const DISABLED: &[&str] = &[
+    "narrow-to-region",
+    "narrow-to-page",
+    "set-goal-column",
+    "upcase-region",
+    "downcase-region",
+];
 
 /// Asks about running disabled command `name`, then runs it as told:
 /// `n` (or `C-g`) doesn't; `y` enables it for the session (an `emacs -Q`
@@ -56,7 +62,26 @@ pub fn disabled_command(
         (' ', "(space bar) only once", ""),
         ('!', "use and enable all", ""),
     ];
-    let answer = ed.read_multiple_choice_with_help("Use this command?", &choices, Some(help))?;
+    // The fitted help window can borrow rows from several windows. On
+    // closing, restore their normal sizes, sharing the rows of an even
+    // split with any spare row going to the lower window.
+    let saved = ed.tree.clone();
+    let answer = ed.read_multiple_choice_with_help("Use this command?", &choices, Some(help));
+    if saved.leaves() == ed.tree.leaves() {
+        let (width, height) = (ed.tree.width, ed.tree.height);
+        ed.tree = saved;
+        let min = ed.min_size();
+        let windows = ed.tree.rects();
+        if let [(top, a), (_, b)] = windows.as_slice()
+            && a.h == b.h + 1
+        {
+            let _ = ed.tree.resize(*top, crate::window::Dir::Vertical, -1, min);
+        }
+        if (width, height) != (ed.tree.width, ed.tree.height) {
+            ed.tree.set_size(width, height, min);
+        }
+    }
+    let answer = answer?;
     match answer {
         Some('n') | None => return Ok(()),
         // `(setq disabled-command-function nil)`.
@@ -98,7 +123,7 @@ fn help(ed: &Editor, name: &str, by_name: bool) -> RmcHelp {
     }
     text.push_str(
         "It is disabled because new users often find it confusing.\n\
-         Here's the first part of its description:\n\n",
+         Here’s the first part of its description:\n\n",
     );
     let doc = ed
         .commands
@@ -106,23 +131,25 @@ fn help(ed: &Editor, name: &str, by_name: bool) -> RmcHelp {
         .map(|id| ed.commands.get(id).doc)
         .unwrap_or("<< not documented >>");
     let first = doc.split("\n\n").next().unwrap_or("");
-    let indented: Vec<String> = first
-        .lines()
-        .map(|l| {
-            if l.is_empty() {
-                String::new()
+    for (i, line) in first.lines().enumerate() {
+        if i != 0 {
+            text.push('\n');
+        }
+        text.push_str("   ");
+        super::help::expand_command_keys(ed, line, |s, binding| {
+            if binding {
+                key(&mut text, s);
             } else {
-                format!("   {l}")
+                text.push_str(s);
             }
-        })
-        .collect();
-    text.push_str(&indented.join("\n"));
+        });
+    }
     text.push_str("\n\nDo you want to use this command anyway?\n\nYou can now type:\n ");
     for (k, pad, what) in [
         (
             "n",
             "    ",
-            "(also C-g) to cancel--don't try the command; it remains disabled.\n ",
+            "(also C-g) to cancel--don’t try the command; it remains disabled.\n ",
         ),
         (
             "y",

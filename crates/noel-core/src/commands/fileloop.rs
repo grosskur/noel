@@ -101,8 +101,13 @@ fn run(ed: &mut Editor, l: &mut FileLoop) -> CmdResult {
                 None => {
                     // Looked at unvisited, as Emacs reads it into a
                     // scratch buffer.
-                    let Ok(loaded) = files::load_file(&path) else {
-                        continue;
+                    let loaded = match files::read_file(ed, &path) {
+                        Ok(loaded) => loaded,
+                        Err(CmdError::Quit) => {
+                            l.files.push_front(path);
+                            return Err(CmdError::Quit);
+                        }
+                        Err(_) => continue,
                     };
                     let text = Text::from_str(&loaded.decoded.text);
                     if text.search_forward(&re, 0, text.len()).is_some() {

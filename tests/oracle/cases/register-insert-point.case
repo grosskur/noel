@@ -1,0 +1,7 @@
+# A point register inserts its one-based character position.
+--- file a.txt
+ab<point>cde
+12345
+6789
+--- keys
+C-x r SPC a C-e C-x r i a

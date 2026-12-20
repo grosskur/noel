@@ -1,0 +1,8 @@
+# Display the moving corner past the end of a short line.
+--- file a.txt
+ab<point>cde
+1
+6789
+--- keys
+C-x SPC C-n C-f
+--- size 80x24

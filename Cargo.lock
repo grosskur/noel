@@ -398,6 +398,7 @@ name = "noel"
 version = "0.2.0"
 dependencies = [
  "noel-core",
+ "noel-oracle",
  "noel-syntax",
  "noel-tty",
  "rustix",
@@ -448,6 +449,8 @@ dependencies = [
  "rustix",
  "serde",
  "serde_json",
+ "unicode-segmentation",
+ "unicode-width",
  "vt100",
 ]
 

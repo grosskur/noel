@@ -1,0 +1,19 @@
+{
+  "buffer": "a.heex",
+  "text": "<section>\n  <!--\n  foo\n  -->\n</section>\n",
+  "point": 1,
+  "mark": 41,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.heex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.heex": "<section>\n  <!--\nfoo\n-->\n</section>\n"
+  },
+  "minibuffer": null
+}

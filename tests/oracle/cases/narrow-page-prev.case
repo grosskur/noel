@@ -1,0 +1,9 @@
+# Backward motion skips the delimiter at point.
+--- file a.txt
+one
+
+t<point>wo
+sep
+three
+--- keys
+C-x [ C-x [

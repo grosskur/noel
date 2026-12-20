@@ -1,0 +1,9 @@
+# Ask for the project search directory with a prefix.
+--- file a.txt
+abc
+<point>def foo x foo
+bar
+qux Foo
+end
+--- keys
+C-u C-x p g foo RET . RET RET

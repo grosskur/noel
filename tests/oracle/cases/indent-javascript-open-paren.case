@@ -1,0 +1,14 @@
+# Open a list after a complete declaration. (oracle-fuzz 2026123696)
+--- file a.js
+// js comment
+function add(a, b) {
+    if (a > 0) {
+        return a + b;
+    }
+    return b;
+}
+
+const o = { k: [1, 2], f: () <point>=> 3 };
+--- mode js-ts-mode
+--- keys
+C-M-e SPC ( C-o

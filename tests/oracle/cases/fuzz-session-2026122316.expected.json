@@ -1,0 +1,19 @@
+{
+  "buffer": "a.lua",
+  "text": "-- lua comment\nlocal M = {}\nfunction M.addif a > 0 then\n        return a + b\n    end\n    return b\n\t(a, b)\n\nendx\nreturn M\n",
+  "point": 122,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.lua",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.lua": "-- lua comment\nlocal M = {}\nfunction M.add(a, b)\n    if a > 0 then\n        return a + b\n    end\n    return b\nend\nreturn M\n"
+  },
+  "minibuffer": null
+}

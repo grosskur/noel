@@ -446,6 +446,54 @@ fn compile(lang: Lang, dir: Option<&Path>) -> (HighlightQuery, Vec<String>) {
     )
 }
 
+/// Validate the overrides for a language without changing the shared
+/// registry. Include queries for embedded syntax such as Markdown inline
+/// text. A broken override is reported and left out of the active paths.
+pub fn check_overrides(lang: Lang, dir: &Path) -> (Vec<PathBuf>, Vec<String>) {
+    let mut paths = Vec::new();
+    let mut warnings = Vec::new();
+    let mut check = |grammar: tree_sitter::Language, name: &str| {
+        if let Some((path, _)) = load_override(&grammar, dir, name, &mut warnings) {
+            paths.push(path);
+        }
+    };
+    check(lang.grammar(), lang.info().name);
+    for extra in Extra::ALL {
+        let parent = match extra {
+            Extra::MarkdownInline | Extra::PhpOnly => Lang::Markdown,
+            Extra::Jsdoc => Lang::JavaScript,
+            Extra::MhtmlCss | Extra::MhtmlJs | Extra::MhtmlJsdoc => Lang::Mhtml,
+            Extra::Phpdoc => Lang::Php,
+        };
+        if parent == lang {
+            let (grammar, name, _) = extra.source();
+            check(grammar, name);
+        }
+    }
+    (paths, warnings)
+}
+
+fn load_override(
+    language: &tree_sitter::Language,
+    dir: &Path,
+    name: &str,
+    errors: &mut Vec<String>,
+) -> Option<(PathBuf, HighlightQuery)> {
+    let path = dir.join(name).join("highlights.scm");
+    match std::fs::read_to_string(&path) {
+        Ok(source) => match HighlightQuery::for_language(language, &source, &path) {
+            Ok((q, mut warnings)) => {
+                errors.append(&mut warnings);
+                return Some((path, q));
+            }
+            Err(e) => errors.push(e),
+        },
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => errors.push(format!("{}: {e}", path.display())),
+    }
+    None
+}
+
 /// The query in `dir/NAME/highlights.scm`, or else `embedded`, whose
 /// path is `path`, for `language`.
 fn compile_from(
@@ -456,19 +504,10 @@ fn compile_from(
     dir: Option<&Path>,
 ) -> (HighlightQuery, Vec<String>) {
     let mut errors = Vec::new();
-    if let Some(dir) = dir {
-        let path = dir.join(name).join("highlights.scm");
-        match std::fs::read_to_string(&path) {
-            Ok(source) => match HighlightQuery::for_language(language, &source, &path) {
-                Ok((q, mut warnings)) => {
-                    errors.append(&mut warnings);
-                    return (q, errors);
-                }
-                Err(e) => errors.push(e),
-            },
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => errors.push(format!("{}: {e}", path.display())),
-        }
+    if let Some(dir) = dir
+        && let Some((_, q)) = load_override(language, dir, name, &mut errors)
+    {
+        return (q, errors);
     }
     match HighlightQuery::for_language(language, embedded, path) {
         Ok((mut q, mut warnings)) => {

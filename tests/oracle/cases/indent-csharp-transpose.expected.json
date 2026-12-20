@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cs",
+  "text": "// cs comment\nclass A\n{\n    int x = 1;\n\n    int Add{\n        if (a > 0)\n        {\n            return a + b;\n        }\n\t,\n\treturn b;\n    }\n    (int a, int b)\n\t    \n}\n",
+  "point": 163,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cs": "// cs comment\nclass A\n{\n    int x = 1;\n\n    int Add(int a, int b)\n    {\n        if (a > 0)\n        {\n            return a + b;\n        }\n        return b;\n    }\n}\n"
+  },
+  "minibuffer": null
+}

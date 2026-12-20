@@ -71,11 +71,11 @@ fn joins(p: &Params) -> Vec<std::ops::Range<usize>> {
 
 /// [`vis_bol`] with hidden stretches `folds`.
 pub fn vis_bol_in(text: &Text, pos: usize, folds: &[std::ops::Range<usize>]) -> usize {
-    let mut b = text.bol(pos);
-    while b > 0
+    let mut b = text.line_beginning(pos);
+    while b > text.point_min()
         && let Some(f) = folds.iter().find(|f| f.start < b && b <= f.end)
     {
-        b = text.bol(f.start);
+        b = text.line_beginning(f.start);
     }
     b
 }
@@ -88,9 +88,11 @@ pub fn vis_eol(text: &Text, pos: usize, p: &Params) -> usize {
 
 /// [`vis_eol`] with hidden stretches `folds`.
 pub fn vis_eol_in(text: &Text, pos: usize, folds: &[std::ops::Range<usize>]) -> usize {
-    let mut e = text.eol(pos);
-    while let Some(f) = folds.iter().find(|f| f.start <= e && e < f.end) {
-        e = text.eol(f.end);
+    let mut e = text.line_limit(pos);
+    while e < text.point_max()
+        && let Some(f) = folds.iter().find(|f| f.start <= e && e < f.end)
+    {
+        e = text.line_limit(f.end);
     }
     e
 }
@@ -739,7 +741,7 @@ pub fn layout_row_skip(text: &Text, start: usize, line_col: usize, skip: usize, 
     }
     // The line fits. Its newline (or the buffer end) is the last position.
     row.eol = Some(eol_pos);
-    row.end = if eol_pos < text.len() {
+    row.end = if eol_pos < text.point_max() {
         eol_pos + 1
     } else {
         eol_pos
@@ -808,7 +810,7 @@ fn layout_truncated(text: &Text, start: usize, eol_pos: usize, p: &Params, mut r
     }
     row.truncated_left = p.hscroll > 0;
     row.eol = Some(eol_pos);
-    row.end = if eol_pos < text.len() {
+    row.end = if eol_pos < text.point_max() {
         eol_pos + 1
     } else {
         eol_pos
@@ -904,12 +906,12 @@ pub fn row_index_of(rows: &[Row], pos: usize) -> Option<usize> {
 /// Lays out `n` rows forward from row start `start`.
 pub fn rows_from(text: &Text, start: usize, n: usize, p: &Params) -> Vec<Row> {
     let mut out = Vec::with_capacity(n);
-    let mut pos = start;
-    let (mut lcol, mut skip) = row_state_at(text, start, p);
+    let mut pos = text.clip(start);
+    let (mut lcol, mut skip) = row_state_at(text, pos, p);
     while out.len() < n {
         let row = layout_row_skip(text, pos, lcol, skip, p);
         skip = row.next_skip;
-        let at_end = row.eol == Some(text.len());
+        let at_end = row.eol == Some(text.point_max());
         if row.eol.is_some() || row.segment_end {
             lcol = 0;
         } else {
@@ -960,7 +962,7 @@ pub fn rows_back(text: &Text, start: usize, n: usize, p: &Params) -> (usize, usi
         }
         // Go to the previous logical line or segment.
         let seg = segment_start(text, cur, p);
-        if seg == 0 {
+        if seg <= text.point_min() {
             return (cur, moved);
         }
         let prev = segment_start(text, text.prev_char_pos(seg), p);
@@ -1028,7 +1030,7 @@ pub fn vertical_motion(text: &Text, pos: usize, n: i64, goal: usize, p: &Params)
             } else {
                 let last = &rows[rows.len() - 1];
                 let next = match last.eol {
-                    Some(e) if e < text.len() => e + 1,
+                    Some(e) if e < text.point_max() => e + 1,
                     None if last.segment_end => last.end,
                     _ => break,
                 };
@@ -1047,7 +1049,7 @@ pub fn vertical_motion(text: &Text, pos: usize, n: i64, goal: usize, p: &Params)
                 idx -= 1;
             } else {
                 let first = rows[0].start;
-                if first == 0 {
+                if first <= text.point_min() {
                     break;
                 }
                 let prev = segment_start(text, first - 1, p);
@@ -1068,7 +1070,8 @@ pub fn vertical_motion(text: &Text, pos: usize, n: i64, goal: usize, p: &Params)
 /// (`current-column`).
 pub fn current_column(text: &Text, pos: usize, tab_width: usize) -> usize {
     let mut col = 0;
-    let mut it = Graphemes::new(text, text.bol(pos), pos);
+    let pos = text.clip(pos);
+    let mut it = Graphemes::new(text, text.line_beginning(pos), pos);
     loop {
         col += it.skip_plain(usize::MAX);
         let Some((_, g)) = it.next() else {
@@ -1082,7 +1085,8 @@ pub fn current_column(text: &Text, pos: usize, tab_width: usize) -> usize {
 /// the line end if it's shorter. Returns the position and the column
 /// reached (`move-to-column`).
 pub fn move_to_column(text: &Text, bol: usize, col: usize, tab_width: usize) -> (usize, usize) {
-    let eol = text.eol(bol);
+    let bol = text.clip(bol);
+    let eol = text.line_limit(bol);
     let mut c = 0;
     let mut it = Graphemes::new(text, bol, eol);
     loop {

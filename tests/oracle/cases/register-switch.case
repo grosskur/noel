@@ -1,0 +1,6 @@
+# Jump to a saved marker in a different buffer.
+--- file a.txt
+ab<point>123
+xyz
+--- keys
+C-x r SPC a C-e C-x b temp RET C-x r j a

@@ -1,0 +1,10 @@
+# Type an electric comma before an incomplete declaration. (oracle-fuzz 2026123507)
+--- file a.ts
+// ts comment
+fu<point>nction greet(name: string): string {
+  const msg = "hello " + name;
+  return msg;
+}
+--- mode typescript-ts-mode
+--- keys
+C-j ,

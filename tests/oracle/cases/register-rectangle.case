@@ -1,0 +1,7 @@
+# Store a rectangle in a register and insert it at point.
+--- file a.txt
+a<point>bcde
+12345
+6789
+--- keys
+C-SPC C-n C-n C-f C-f C-x r r a C-x r i a

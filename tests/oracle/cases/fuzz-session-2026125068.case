@@ -1,0 +1,14 @@
+# Full editing sequence for indent-javascript-after-block (oracle-fuzz 2026125068)
+--- file a.js
+// js comment
+function add(a, b) {
+    if (a > 0) {
+        return a + b;
+    }
+    return b;
+<point>}
+
+const o = { k: [1, 2], f: () => 3 };
+--- mode js-ts-mode
+--- keys
+C-M-b M-^ C-M-n ( RET C-M-u

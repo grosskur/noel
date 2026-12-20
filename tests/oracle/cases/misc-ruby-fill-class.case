@@ -1,0 +1,11 @@
+# ruby fill class (reduced from seed 2026122907)
+--- file a.rb
+# greeting
+class Hello
+  def greet(name)
+    put<point>s "Hello #{name}"
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+M-q

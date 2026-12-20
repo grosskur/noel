@@ -1,0 +1,5 @@
+# Kill two sentences at once.
+--- file a.txt
+One.  <point>Two.  Three.
+--- keys
+M-2 M-k

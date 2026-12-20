@@ -1,0 +1,6 @@
+# C-b from the start of the input enters the prompt.
+--- file a.txt
+<point>foo
+--- keys
+M-x C-b
+--- size 80x24

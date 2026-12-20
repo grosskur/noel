@@ -1,0 +1,612 @@
+{
+  "fuzz-session-2026122053": {
+    "point": {
+      "emacs": 96,
+      "noel": 92
+    },
+    "text": {
+      "emacs": "defmodule Hello do\n  # message\n  def greet(name) do\n    IO.puts(\"\n    Hi #{\nname\n}\")\n  end\nend\n",
+      "noel": "defmodule Hello do\n  # message\n  def greet(name) do\n    IO.puts(\"\nHi #{\nname\n}\")\n  end\nend\n"
+    }
+  },
+  "fuzz-session-2026122316": {
+    "point": {
+      "emacs": 122,
+      "noel": 126
+    },
+    "text": {
+      "emacs": "-- lua comment\nlocal M = {}\nfunction M.addif a > 0 then\n        return a + b\n    end\n    return b\n\t(a, b)\n\nendx\nreturn M\n",
+      "noel": "-- lua comment\nlocal M = {}\nfunction M.addif a > 0 then\n        return a + b\n    end\n    return b\n\t(a, b)\n    \nendx\nreturn M\n"
+    }
+  },
+  "fuzz-session-2026122572": {
+    "point": {
+      "emacs": 32,
+      "noel": 34
+    },
+    "text": {
+      "emacs": "// ts comment\nfunction greet(\n(",
+      "noel": "// ts comment\nfunction greet(\n  ("
+    }
+  },
+  "fuzz-session-2026122695": {
+    "kill_ring": {
+      "emacs": [
+        "(\nn\n\n// go comment\nfunc add(a, b int)",
+        " int {",
+        "n"
+      ],
+      "noel": [
+        "(\n\tn\n\n// go comment\nfunc add(a, b int)",
+        " int {",
+        "n"
+      ]
+    }
+  },
+  "fuzz-session-2026122907": {
+    "kill_ring": {
+      "emacs": [
+        "end.                   # "
+      ],
+      "noel": [
+        "end.                          # "
+      ]
+    },
+    "point": {
+      "emacs": 74,
+      "noel": 81
+    },
+    "text": {
+      "emacs": "# greeting\nclass Hello\n  def greet(name)\n    puts \"Hello #{name}\" # (\n  x\nend\n",
+      "noel": "# greeting\nclass Hello\n  def greet(name)\n    puts \"Hello #{name}\"        # (\n  x\nend\n"
+    }
+  },
+  "fuzz-session-2026122967": {
+    "text": {
+      "emacs": "// cs comment\nclass A\n{\n    int x = 1;\n\n    int(\n Add(int a, int b)\n    {\n        if (a > 0)\n        {\n            return a + b;\n        }\n        return b;\n    }\n}\n",
+      "noel": "// cs comment\nclass A\n{\n    int x = 1;\n\n    int(\n\tAdd(int a, int b)\n    {\n        if (a > 0)\n        {\n            return a + b;\n        }\n        return b;\n    }\n}\n"
+    }
+  },
+  "fuzz-session-2026123158": {
+    "mark": {
+      "emacs": 70,
+      "noel": 78
+    },
+    "point": {
+      "emacs": 2,
+      "noel": 10
+    },
+    "text": {
+      "emacs": "\n# # greeting\n# class Hello def greet(name) puts \"Hello #{name}\" end \nend\n",
+      "noel": "greeting\n\nclass Hello\n  # def greet(name)\n  #   puts \"Hello #{name}\"\n  # end\nend\n"
+    }
+  },
+  "fuzz-session-2026123250": {
+    "text": {
+      "emacs": "// js comment function add(a, b) {\n    if (a > 0) {\n        return a + b;b\n \n\t\n    }\n    return b;\n}\n\nconst o = { k: [1, 2], f: () => 3 };\n",
+      "noel": "// js comment function add(a, b) {\n    if (a > 0) {\n        return a + b;b\n \n\t    \n    }\n    return b;\n}\n\nconst o = { k: [1, 2], f: () => 3 };\n"
+    }
+  },
+  "fuzz-session-2026123384": {
+    "mark": {
+      "emacs": 51,
+      "noel": 57
+    },
+    "text": {
+      "emacs": "# greeting\nclass Hello def greet(name) Hello \"puts #{name}\" end end\n",
+      "noel": "# greeting\nclass Hello\n  def greet(name)\n    Hello \"puts #{name}\"\n  end\nend\n"
+    }
+  },
+  "fuzz-session-2026123489": {
+    "point": {
+      "emacs": 65,
+      "noel": 73
+    },
+    "text": {
+      "emacs": "# greeting\nclass Hello def greet(name) puts \"Hello #{end}\" namex end\n",
+      "noel": "# greeting\nclass Hello\n  def greet(name)\n    puts \"Hello #{end}\"\n  namex\nend\n"
+    }
+  },
+  "fuzz-session-2026123942": {
+    "text": {
+      "emacs": "// cs comment\nclass A\n{\n    int x = 1;\n\n    int Add(int a, int b)\n    {\n        a > 0\n\t    ((\nx\n        {\n        return a + b;\n    }\n        return b;\n    }\n}\n",
+      "noel": "// cs comment\nclass A\n{\n    int x = 1;\n\n    int Add(int a, int b)\n    {\n        a > 0\n\t((\nx\n        {\n            return a + b;\n        }\n        return b;\n    }\n}\n"
+    }
+  },
+  "fuzz-session-2026124198": {
+    "text": {
+      "emacs": "// cs comment\nclass A\n{\n    int x = 1;\n\n    int Add{\n        if (a > 0)\n        {\n            return a + b;\n        }\n\t,\n\treturn b;\n    }\n    (int a, int b)a\n\n\n}\n",
+      "noel": "// cs comment\nclass A\n{\n    int x = 1;\n\n    int Add{\n        if (a > 0)\n        {\n            return a + b;\n        }\n\t,\n\treturn b;\n    }\n    (int a, int b)a\n    \n\n}\n"
+    }
+  },
+  "fuzz-session-2026124278": {
+    "text": {
+      "emacs": "// cpp comment\nnamespace n {\n  class A\n    {\n    public:\n      int add (int a, int b)\n      {\n        if (a > 0)\n          return( a + b;\n        return b;\n\n      }\n    };\n}  // namespace n\n",
+      "noel": "// cpp comment\nnamespace n {\n  class A\n    {\n    public:\n      int add (int a, int b)\n      {\n        if (a > 0)\n          return( a + b;\n\t\t return b;\n\n      }\n    };\n}  // namespace n\n"
+    }
+  },
+  "fuzz-session-2026124331": {
+    "kill_ring": {
+      "emacs": [
+        "def greet(name) a \nputs \"Hello #{name}\" end"
+      ],
+      "noel": [
+        "def greet(name)\n    a \nputs \"Hello #{name}\"\n  end"
+      ]
+    },
+    "point": {
+      "emacs": 24,
+      "noel": 26
+    },
+    "text": {
+      "emacs": "# greeting\nclass Hello  end\n",
+      "noel": "# greeting\nclass Hello\n  \nend\n"
+    }
+  },
+  "fuzz-session-2026125047": {
+    "point": {
+      "emacs": 107,
+      "noel": 111
+    },
+    "text": {
+      "emacs": "/* css comment */\n@media {\n    .card {\n        color: red;\n        margin: 10px auto;\n    }\n} (min-width:\n600px)\n\t",
+      "noel": "/* css comment */\n@media {\n    .card {\n        color: red;\n        margin: 10px auto;\n    }\n} (min-width:\n    600px)\n\t"
+    }
+  },
+  "fuzz-session-2026125068": {
+    "text": {
+      "emacs": "// js comment\nfunction add(a, b) {\n    if (a > 0) {\n        return a + b;\n    }(\n    return b;\n}\n\nconst o = { k: [1, 2], f: () => 3 };\n",
+      "noel": "// js comment\nfunction add(a, b) {\n    if (a > 0) {\n        return a + b;\n    }(\n\treturn b;\n}\n\nconst o = { k: [1, 2], f: () => 3 };\n"
+    }
+  },
+  "fuzz-session-2026125918": {
+    "point": {
+      "emacs": 173,
+      "noel": 174
+    },
+    "text": {
+      "emacs": "// cs comment\nclass A\n{\n    int x = (1;\n\n    int Add(int a, int b)\t// \n    {\n        if (a > 0)\n        {\n            return a + b;\n        }\n        return b;\n\t// }\n    }\n",
+      "noel": "// cs comment\nclass A\n{\n    int x = (1;\n\n\tint Add(int a, int b)\t// \n\t{\n            if (a > 0)\n            {\n\t\treturn a + b;\n            }\n            return b;\n\t    // }\n\t}\n"
+    }
+  },
+  "indent-cpp-args-unclosed": {
+    "point": {
+      "emacs": 46,
+      "noel": 48
+    },
+    "text": {
+      "emacs": "int\nf (int x)\n{\n  return g (x,\n    1,\n    2);\n}\n",
+      "noel": "int\nf (int x)\n{\n  return g (x,\n\t    1,\n\t    2);\n}\n"
+    }
+  },
+  "indent-csharp-incomplete-member": {
+    "mark": {
+      "emacs": 164,
+      "noel": 168
+    },
+    "point": {
+      "emacs": 42,
+      "noel": 46
+    },
+    "text": {
+      "emacs": "// cs comment\nclass A\n{\n    int x = 1;\n(\n\n    int Add(int a, int b)\n    {\n        if (a > 0)\n        {\n            return a + b;\n        }\n        return b;\n    }\n}\n",
+      "noel": "// cs comment\nclass A\n{\n    int x = 1;\n(\n    \n    int Add(int a, int b)\n    {\n        if (a > 0)\n        {\n            return a + b;\n        }\n        return b;\n    }\n}\n"
+    }
+  },
+  "indent-csharp-transpose": {
+    "point": {
+      "emacs": 163,
+      "noel": 162
+    },
+    "text": {
+      "emacs": "// cs comment\nclass A\n{\n    int x = 1;\n\n    int Add{\n        if (a > 0)\n        {\n            return a + b;\n        }\n\t,\n\treturn b;\n    }\n    (int a, int b)\n\t    \n}\n",
+      "noel": "// cs comment\nclass A\n{\n    int x = 1;\n\n    int Add{\n        if (a > 0)\n        {\n            return a + b;\n        }\n\t,\n\treturn b;\n    }\n    (int a, int b)\n    \n}\n"
+    }
+  },
+  "indent-css-media": {
+    "point": {
+      "emacs": 57,
+      "noel": 61
+    },
+    "text": {
+      "emacs": "/* css comment */\n@media (min-width: card) {\n    .600px\n{\n        color: red;\n        margin: 10px auto;\n    }\n}\n",
+      "noel": "/* css comment */\n@media (min-width: card) {\n    .600px\n    {\n        color: red;\n        margin: 10px auto;\n    }\n}\n"
+    }
+  },
+  "indent-css-ret-in-query": {
+    "point": {
+      "emacs": 14,
+      "noel": 18
+    },
+    "text": {
+      "emacs": "@media (min-\nwidth: 600px) {\n    .card {\n        color: red;\n    }\n}\n",
+      "noel": "@media (min-\n    width: 600px) {\n    .card {\n        color: red;\n    }\n}\n"
+    }
+  },
+  "indent-css-ret-unclosed-block": {
+    "point": {
+      "emacs": 67,
+      "noel": 71
+    },
+    "text": {
+      "emacs": "@media (min-width: 600px) {\n    .card {\n        color: red;\n    }\n\n",
+      "noel": "@media (min-width: 600px) {\n    .card {\n        color: red;\n    }\n    \n"
+    }
+  },
+  "indent-css-typing-nested-blocks": {
+    "point": {
+      "emacs": 59,
+      "noel": 76
+    },
+    "text": {
+      "emacs": "@media (min-width: 600px) {\n.card {\ncolor: red;\n}\n.b {\n}\n}\n",
+      "noel": "@media (min-width: 600px) {\n    .card {\n\tcolor: red;\n    }\n    .b {\n    }\n}\n"
+    }
+  },
+  "indent-css-value-unit": {
+    "modified": {
+      "emacs": false,
+      "noel": true
+    },
+    "text": {
+      "emacs": ".card {\n    color: red;\n    margin:\n 10px auto;\n}\n",
+      "noel": ".card {\n    color: red;\n    margin:\n\t10px auto;\n}\n"
+    }
+  },
+  "indent-elixir-string": {
+    "point": {
+      "emacs": 83,
+      "noel": 79
+    },
+    "text": {
+      "emacs": "defmodule Hello do\n  # message\n  def greet(name) do\n    IO.puts(\"\n    Hi #{name}\")\n  end\nend\n",
+      "noel": "defmodule Hello do\n  # message\n  def greet(name) do\n    IO.puts(\"\nHi #{name}\")\n  end\nend\n"
+    }
+  },
+  "indent-go-later-name": {
+    "modified": {
+      "emacs": false,
+      "noel": true
+    },
+    "point": {
+      "emacs": 39,
+      "noel": 40
+    },
+    "text": {
+      "emacs": "package main\n\ntype Point struct {\n\tX,\nY int\n}\n",
+      "noel": "package main\n\ntype Point struct {\n\tX,\n\tY int\n}\n"
+    }
+  },
+  "indent-go-open-paren": {
+    "point": {
+      "emacs": 14,
+      "noel": 15
+    },
+    "text": {
+      "emacs": "package mai(\n\n\n// go comment\nfunc add(a, b int) int {\n\tif a > 0 {\n\t\treturn a + b\n\t}\n\treturn b\n}\n",
+      "noel": "package mai(\n\t\n\n// go comment\nfunc add(a, b int) int {\n\tif a > 0 {\n\t\treturn a + b\n\t}\n\treturn b\n}\n"
+    }
+  },
+  "indent-go-region": {
+    "mark": {
+      "emacs": 127,
+      "noel": 124
+    },
+    "text": {
+      "emacs": "package main\n\nfunc f(a int) int {\n\tif a > 0 {\n\t\tswitch a {\n\t\tcase 1:\n\t\t\treturn 2\n\t\tdefault:\n\t\t\treturn 3\n\t\t}\n\t}\n    return 0\n}\n",
+      "noel": "package main\n\nfunc f(a int) int {\n\tif a > 0 {\n\t\tswitch a {\n\t\tcase 1:\n\t\t\treturn 2\n\t\tdefault:\n\t\t\treturn 3\n\t\t}\n\t}\n\treturn 0\n}\n"
+    }
+  },
+  "indent-go-ret-after-assign": {
+    "point": {
+      "emacs": 47,
+      "noel": 49
+    },
+    "text": {
+      "emacs": "package main\n\nfunc set(p *int, a int) {\n\t*p =\n a\n}\n",
+      "noel": "package main\n\nfunc set(p *int, a int) {\n\t*p =\n\t\ta\n}\n"
+    }
+  },
+  "indent-go-ret-after-comma": {
+    "point": {
+      "emacs": 58,
+      "noel": 60
+    },
+    "text": {
+      "emacs": "package main\n\nfunc two(a, b int) (int, int) {\n\treturn a,\n b\n}\n",
+      "noel": "package main\n\nfunc two(a, b int) (int, int) {\n\treturn a,\n\t\tb\n}\n"
+    }
+  },
+  "indent-go-ret-after-operator": {
+    "point": {
+      "emacs": 52,
+      "noel": 54
+    },
+    "text": {
+      "emacs": "package main\n\nfunc add(a, b int) int {\n\treturn a +\n b\n}\n",
+      "noel": "package main\n\nfunc add(a, b int) int {\n\treturn a +\n\t\tb\n}\n"
+    }
+  },
+  "indent-go-ret-in-word": {
+    "point": {
+      "emacs": 44,
+      "noel": 45
+    },
+    "text": {
+      "emacs": "package main\n\nfunc add(a, b int) int {\n\tre\nturn a + b\n}\n",
+      "noel": "package main\n\nfunc add(a, b int) int {\n\tre\n\tturn a + b\n}\n"
+    }
+  },
+  "indent-javascript-after-block": {
+    "point": {
+      "emacs": 86,
+      "noel": 83
+    },
+    "text": {
+      "emacs": "// js comment\nfunction add(a, b) {\n    if (a > 0) {\n        return a + b;\n    }(\n    return b;\n}\n\nconst o = { k: [1, 2], f: () => 3 };\n",
+      "noel": "// js comment\nfunction add(a, b) {\n    if (a > 0) {\n        return a + b;\n    }(\n\treturn b;\n}\n\nconst o = { k: [1, 2], f: () => 3 };\n"
+    }
+  },
+  "indent-javascript-open-call": {
+    "point": {
+      "emacs": 65,
+      "noel": 70
+    },
+    "text": {
+      "emacs": "// js comment\nfunction add(a, b) {\n    if (a > 0) {\n        re(\nturn a + b;\n    }\n    return b;\n}\n\nconst o = { k: [1, 2], f: () => 3 };\n",
+      "noel": "// js comment\nfunction add(a, b) {\n    if (a > 0) {\n        re(\n\t    turn a + b;\n    }\n    return b;\n}\n\nconst o = { k: [1, 2], f: () => 3 };\n"
+    }
+  },
+  "indent-js-class-after-decorator": {
+    "modified": {
+      "emacs": false,
+      "noel": true
+    },
+    "point": {
+      "emacs": 9,
+      "noel": 6
+    },
+    "text": {
+      "emacs": "@dec\n   class A {\n}\n",
+      "noel": "@dec\nclass A {\n}\n"
+    }
+  },
+  "indent-js-first-line-indented": {
+    "modified": {
+      "emacs": false,
+      "noel": true
+    },
+    "point": {
+      "emacs": 3,
+      "noel": 1
+    },
+    "text": {
+      "emacs": "  foo();\nbar();\n",
+      "noel": "foo();\nbar();\n"
+    }
+  },
+  "indent-js-method-after-decorator": {
+    "modified": {
+      "emacs": false,
+      "noel": true
+    },
+    "point": {
+      "emacs": 22,
+      "noel": 24
+    },
+    "text": {
+      "emacs": "class A {\n    @dec\n  m() {\n        return 1;\n    }\n}\n",
+      "noel": "class A {\n    @dec\n    m() {\n        return 1;\n    }\n}\n"
+    }
+  },
+  "indent-js-semicolon-own-line": {
+    "modified": {
+      "emacs": false,
+      "noel": true
+    },
+    "point": {
+      "emacs": 52,
+      "noel": 49
+    },
+    "text": {
+      "emacs": "function f(a) {\n    const o = { k: [1, 2] }\n       ;[1, 2].forEach(g)\n}\n",
+      "noel": "function f(a) {\n    const o = { k: [1, 2] }\n    ;[1, 2].forEach(g)\n}\n"
+    }
+  },
+  "indent-js-top-level-after-indented-first-line": {
+    "modified": {
+      "emacs": true,
+      "noel": false
+    },
+    "point": {
+      "emacs": 12,
+      "noel": 10
+    },
+    "text": {
+      "emacs": "  foo();\n  bar();\n",
+      "noel": "  foo();\nbar();\n"
+    }
+  },
+  "indent-lua-transpose": {
+    "point": {
+      "emacs": 121,
+      "noel": 125
+    },
+    "text": {
+      "emacs": "-- lua comment\nlocal M = {}\nfunction M.addif a > 0 then\n        return a + b\n    end\n    return b\n\t(a, b)\n\nend\nreturn M\n",
+      "noel": "-- lua comment\nlocal M = {}\nfunction M.addif a > 0 then\n        return a + b\n    end\n    return b\n\t(a, b)\n    \nend\nreturn M\n"
+    }
+  },
+  "indent-py-region-dedent": {
+    "mark": {
+      "emacs": 76,
+      "noel": 68
+    },
+    "text": {
+      "emacs": "def f(x):\n    if x:\n        y = 1\n        z = 2\n        w = 3\n    return z\n",
+      "noel": "def f(x):\n    if x:\n        y = 1\n    z = 2\n    w = 3\n    return z\n"
+    }
+  },
+  "indent-rust-ret-after-assign": {
+    "point": {
+      "emacs": 22,
+      "noel": 26
+    },
+    "text": {
+      "emacs": "const LIMIT: usize =\n 10;\n",
+      "noel": "const LIMIT: usize =\n    10;\n"
+    }
+  },
+  "indent-rust-ret-before-body": {
+    "text": {
+      "emacs": "fn main()\n {\n    run();\n}\n",
+      "noel": "fn main()\n{\n    run();\n}\n"
+    }
+  },
+  "indent-rust-ret-before-closing-angle": {
+    "point": {
+      "emacs": 36,
+      "noel": 32
+    },
+    "text": {
+      "emacs": "type Pairs = Vec<(String, i32)\n    >;\n",
+      "noel": "type Pairs = Vec<(String, i32)\n>;\n"
+    }
+  },
+  "indent-rust-ret-before-return-type": {
+    "text": {
+      "emacs": "fn add(a: i32, b: i32)\n -> i32 {\n    a + b\n}\n",
+      "noel": "fn add(a: i32, b: i32)\n-> i32 {\n    a + b\n}\n"
+    }
+  },
+  "indent-rust-ret-unclosed-call": {
+    "point": {
+      "emacs": 67,
+      "noel": 71
+    },
+    "text": {
+      "emacs": "fn main() {\n    let v = vec![1, 2, 3];\n    println!(\"{:?}\", v\n    \n}\n",
+      "noel": "fn main() {\n    let v = vec![1, 2, 3];\n    println!(\"{:?}\", v\n        \n}\n"
+    }
+  },
+  "indent-ts-class-after-decorator": {
+    "modified": {
+      "emacs": false,
+      "noel": true
+    },
+    "point": {
+      "emacs": 9,
+      "noel": 6
+    },
+    "text": {
+      "emacs": "@dec\n   class A {\n}\n",
+      "noel": "@dec\nclass A {\n}\n"
+    }
+  },
+  "indent-typescript-open-parameters": {
+    "point": {
+      "emacs": 31,
+      "noel": 33
+    },
+    "text": {
+      "emacs": "// ts comment\nfunction greet(\n",
+      "noel": "// ts comment\nfunction greet(\n  "
+    }
+  },
+  "indent-yaml-region": {
+    "message": {
+      "emacs": "Indenting region...done",
+      "noel": null
+    }
+  },
+  "isearch-word-toggle-off": {
+    "message": {
+      "emacs": "Word I-search: ",
+      "noel": "I-search: "
+    }
+  },
+  "misc-cpp-fill-open-call": {
+    "text": {
+      "emacs": "// cpp comment\nnamespace n {\n  class A\n    {\n    public:\n      int add (int a, int b)\n      {\n        if (a > 0)\n          return( a + b;\n        return b;\n      }\n    };\n}  // namespace n\n",
+      "noel": "// cpp comment\nnamespace n {\n  class A\n    {\n    public:\n      int add (int a, int b)\n      {\n        if (a > 0)\n          return( a + b;\n\t\t return b;\n      }\n    };\n}  // namespace n\n"
+    }
+  },
+  "misc-csharp-fill-open-paren": {
+    "point": {
+      "emacs": 49,
+      "noel": 46
+    },
+    "text": {
+      "emacs": "// cs comment\nclass A\n{\n    int x = (1;\n\n    int Add(int a, int b)\n    {\n        if (a > 0)\n        {\n            return a + b;\n        }\n        return b;\n    }\n}\n",
+      "noel": "// cs comment\nclass A\n{\n    int x = (1;\n\n\tint Add(int a, int b)\n\t{\n            if (a > 0)\n            {\n\t\treturn a + b;\n            }\n            return b;\n\t}\n}\n"
+    }
+  },
+  "misc-csharp-fill-transpose": {
+    "text": {
+      "emacs": "// cs comment\nclass A\n{\n    int x = 1;\n\n    int Add(int a, int b)\n    {\n        a > 0 (if)\n        {\n        return a + b;\n    }\n        return b;\n    }\n}\n",
+      "noel": "// cs comment\nclass A\n{\n    int x = 1;\n\n    int Add(int a, int b)\n    {\n        a > 0 (if)\n        {\n            return a + b;\n        }\n        return b;\n    }\n}\n"
+    }
+  },
+  "misc-css-fill-comment-after-code": {
+    "modified": {
+      "emacs": false,
+      "noel": true
+    },
+    "text": {
+      "emacs": "a { b: c; } /* aaaa bbbb cccc dddd eeee ffff gg */\n",
+      "noel": "a { b: c; } /* aaaa bbbb cccc dddd eeee\n               ffff gg */\n"
+    }
+  },
+  "misc-css-fill-comment-indented-long": {
+    "text": {
+      "emacs": "a {\n    /* This is a long CSS block comment that\n   should be wrapped. */\n}\n",
+      "noel": "a {\n    /* This is a long CSS block comment\n       that should be wrapped. */\n}\n"
+    }
+  },
+  "misc-fill-go-code": {
+    "point": {
+      "emacs": 41,
+      "noel": 37
+    },
+    "text": {
+      "emacs": "package main\n\nfunc main() {\n\tx := 1\n    if x > 0 {\n\t    x++\n    }\n}\n\nfunc g() {\n  y()\n}\n",
+      "noel": "package main\n\nfunc main() {\n\tx := 1\n\tif x > 0 {\n\t\tx++\n\t}\n}\n\nfunc g() {\n  y()\n}\n"
+    }
+  },
+  "misc-markdown-fill-emphasis": {
+    "text": {
+      "emacs": "*Note*: the quick brown fox jumps over the lazy dog and runs off\n again.\n",
+      "noel": "*Note*: the quick brown fox jumps over the lazy dog and runs off\nagain.\n"
+    }
+  },
+  "misc-markdown-fill-emphasis-lines": {
+    "text": {
+      "emacs": "*One* is the first of them all.  Two* comes after it, and then the\n*quick brown fox jumps over the dog.\n",
+      "noel": "*One* is the first of them all.  *Two* comes after it, and then the\nquick brown fox jumps over the dog.\n"
+    }
+  },
+  "misc-markdown-table-ret-text-after": {
+    "point": {
+      "emacs": 59,
+      "noel": 50
+    },
+    "text": {
+      "emacs": "| Requirement |\n|-------------|\n| Security    |\nFoo: blah\n|.            |\n",
+      "noel": "| Requirement |\n|-------------|\n| Security    |\n\nFoo: blah\n"
+    }
+  },
+  "misc-ruby-fill-class": {
+    "modified": {
+      "emacs": true,
+      "noel": false
+    },
+    "point": {
+      "emacs": 43,
+      "noel": 49
+    },
+    "text": {
+      "emacs": "# greeting\nclass Hello def greet(name) puts \"Hello #{name}\" end end\n",
+      "noel": "# greeting\nclass Hello\n  def greet(name)\n    puts \"Hello #{name}\"\n  end\nend\n"
+    }
+  }
+}

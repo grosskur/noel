@@ -137,20 +137,12 @@ fn words_to_regexp(words: &[String]) -> String {
 /// The keys that run `id` in the buffer's mode or globally, last first:
 /// `apropos-print` reverses the list `where-is-internal` gives.
 fn keys_for(ed: &Editor, id: CommandId) -> Vec<String> {
-    let mut maps = Vec::new();
-    if let Some(m) = crate::keymaps::mode_map(ed, ed.cur().mode) {
-        maps.push(m);
-    }
-    maps.push(ed.global_map);
-    let mut out: Vec<String> = Vec::new();
-    for m in maps {
-        for k in ed.keymaps.where_is(m, id) {
-            let d = describe_keys(&k);
-            if !out.contains(&d) {
-                out.push(d);
-            }
-        }
-    }
+    let mut out: Vec<String> = ed
+        .keymaps
+        .effective_keys(&ed.buffer_keymaps(ed.current), id)
+        .iter()
+        .map(|k| describe_keys(k))
+        .collect();
     out.reverse();
     out
 }

@@ -1,0 +1,7 @@
+# A tab crossing both edges is split when killed.
+--- file a.txt
+a<point>bcde
+	foo
+6789
+--- keys
+C-SPC C-n C-n C-f C-f C-x r k C-x r y

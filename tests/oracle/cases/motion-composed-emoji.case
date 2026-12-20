@@ -1,0 +1,5 @@
+# Forward motion and insertion after an emoji modifier.
+--- file a.txt
+a<point>👍🏼bc
+--- keys
+C-f x

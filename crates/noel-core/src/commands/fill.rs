@@ -50,6 +50,8 @@ struct Word<'s> {
     text: &'s str,
     sentence_end: bool,
     join_next: bool,
+    /// SGML filling keeps a tag with the preceding word.
+    tag: bool,
 }
 
 /// Strip trailing HTML tags (`<[^>]*>`) from a word when checking whether it
@@ -84,8 +86,8 @@ fn words<'s>(lines: &[&'s str], html_tags: bool) -> Vec<Word<'s>> {
                 text
             };
             let ends_sentence = |s: &str| {
-                s.trim_end_matches(['"', '\'', ')', ']', '}', '»', '”', '’'])
-                    .ends_with(['.', '?', '!'])
+                s.trim_end_matches(|c| super::motion::sentence_closer(c, html_tags))
+                    .ends_with(|c| super::motion::sentence_punctuation(c, html_tags))
             };
             // The tag after a sentence can itself contain blanks or
             // a line break. Its last word carries the sentence end.
@@ -104,6 +106,7 @@ fn words<'s>(lines: &[&'s str], html_tags: bool) -> Vec<Word<'s>> {
             out.push(Word {
                 text,
                 sentence_end: ended && spaced,
+                tag: html_tags && text.starts_with('<') && text.contains('>'),
                 join_next: after.is_empty()
                     && (text.ends_with(joins_without_space)
                         || lines
@@ -167,7 +170,7 @@ fn fill_words_spans(
             let sep = sep(&words[i - 1]);
             let start = (line + 1..=i)
                 .rev()
-                .find(|&j| may_end_line(&words[j - 1]))
+                .find(|&j| !words[j].tag && may_end_line(&words[j - 1]))
                 .filter(|_| col + sep.len() + ww > fill);
             if let Some(j) = start {
                 // The words from `j` on go to the next line.
@@ -410,6 +413,24 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize) -> CmdResult {
         }
     }
     if old_spans.len() == new_spans.len() && !old_spans.is_empty() {
+        // Trim trailing blanks before breaking lines. Redo leaves point
+        // at the last break, even if filling also trimmed the tail.
+        let last_old = old_spans.last().unwrap().end;
+        let last_new = new_spans.last().unwrap().end;
+        let old_tail = &old[last_old..];
+        let new_tail = &new[last_new..];
+        if old_tail != new_tail {
+            let tail_suf = old_tail
+                .chars()
+                .rev()
+                .zip(new_tail.chars().rev())
+                .take_while(|(a, b)| a == b)
+                .map(|(a, _)| a.len_utf8())
+                .sum::<usize>();
+            let s = start + last_old;
+            let e = start + old.len() - tail_suf;
+            ed.replace(s..e, &new_tail[..new_tail.len() - tail_suf])?;
+        }
         let mut shift: isize = 0;
         let mut prev_old = 0usize;
         let mut prev_new = 0usize;
@@ -450,20 +471,6 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize) -> CmdResult {
             }
             prev_old = ow.end;
             prev_new = nw.end;
-        }
-        let old_tail = &old[prev_old..];
-        let new_tail = &new[prev_new..];
-        if old_tail != new_tail {
-            let tail_suf = old_tail
-                .chars()
-                .rev()
-                .zip(new_tail.chars().rev())
-                .take_while(|(a, b)| a == b)
-                .map(|(a, _)| a.len_utf8())
-                .sum::<usize>();
-            let s = (start as isize + prev_old as isize + shift) as usize;
-            let e = (start as isize + (old.len() - tail_suf) as isize + shift) as usize;
-            ed.replace(s..e, &new_tail[..new_tail.len() - tail_suf])?;
         }
     } else {
         // Trim common prefix and suffix so markers in unchanged text stay put.
@@ -584,7 +591,7 @@ fn fill_region(ed: &mut Editor, start: usize, end: usize) -> CmdResult {
     let style = Paragraphs::of(ed.cur().mode);
     let t = &ed.cur().text;
     let mut paragraphs = Vec::new();
-    let mut p = t.bol(start);
+    let mut p = t.line_beginning(start);
     while p < end {
         let next = forward_paragraph_in(t, p, 1, style);
         let to = next.min(end);
@@ -623,7 +630,7 @@ fn fill_text_range(ed: &mut Editor, start: usize, end: usize, starters: &[&str])
     let mut lines = Vec::new();
     let mut bol = s;
     while bol < e {
-        let eol = t.eol(bol).min(e);
+        let eol = t.line_limit(bol).min(e);
         lines.push((bol, t.slice_string(bol..eol)));
         bol = eol + 1;
     }
@@ -705,7 +712,7 @@ fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
     let t = &ed.cur().text;
     // `fill-paragraph` goes to the left margin and forward a paragraph,
     // and gives up if there is none to cross: at the end of the buffer.
-    if t.bol(pt) == t.len() {
+    if t.line_beginning(pt) == t.point_max() {
         return Ok(());
     }
     let mut end = forward_paragraph_in(t, pt, 1, style);
@@ -713,9 +720,9 @@ fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
     // Strip leading and trailing paragraph-separator lines (e.g. `</div>`,
     // `</html>`, blank lines) so `M-q` on a separator at EOF does nothing
     // and never merges a closing tag into the preceding paragraph.
-    let next_line = |pos: usize| t.next_char_pos(t.eol(pos));
-    if style.is_separator(t, t.bol(pt)) {
-        let mut l = t.bol(pt);
+    let next_line = |pos: usize| t.clip(t.next_char_pos(t.line_limit(pos)));
+    if style.is_separator(t, t.line_beginning(pt)) {
+        let mut l = t.line_beginning(pt);
         while l < end && style.is_separator(t, l) {
             let n = next_line(l);
             if n <= l {
@@ -727,7 +734,7 @@ fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
             return Ok(());
         }
     }
-    while start < end && style.is_separator(t, t.bol(start)) {
+    while start < end && style.is_separator(t, t.line_beginning(start)) {
         let n = next_line(start);
         if n <= start {
             break;
@@ -735,7 +742,7 @@ fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
         start = n;
     }
     while end > start {
-        let last_bol = t.bol(t.prev_char_pos(end));
+        let last_bol = t.line_beginning(t.prev_char_pos(end));
         if style.is_separator(t, last_bol) {
             end = last_bol;
         } else {
@@ -762,13 +769,13 @@ fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
             }
             l = next_line(l);
         }
-        let mut l = t.bol(t.prev_char_pos(end));
+        let mut l = t.line_beginning(t.prev_char_pos(end));
         while l > start {
             if comment_line(l) {
                 start = l;
                 break;
             }
-            l = t.bol(l - 1);
+            l = t.line_beginning(l - 1);
         }
         // And a comment line that starts the paragraph before point's
         // line is left out, when it starts at the left margin: the
@@ -784,7 +791,7 @@ fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
     }
     // Once a comment command has set up script paragraphs,
     // filling at the opening tag stops before the script.
-    if ed.cur().script_comment_breaks && ed.cur().lang_at(start) != ed.cur().lang_at(pt) {
+    if ed.cur().script_comment_breaks {
         return Ok(());
     }
     fill_text_range(ed, start, end, starters)
@@ -836,11 +843,31 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
             }
         })
     };
-    if literal_at(pos).is_some() || st.open_json_string(0..pos).is_some() {
+    if literal_at(pos).is_some()
+        || st.open_json_string(t.point_min()..pos).is_some()
+        || st.shell_string_continuation(pos)
+    {
         return true;
     }
-    let eol = t.eol(pos);
-    let mut p = t.bol(pos);
+    let eol = t.line_limit(pos);
+    let mut p = t.line_beginning(pos);
+    // The grammar may lose an unclosed block comment altogether.
+    // A break or transposition can leave point on a subsequent line.
+    if matches!(st.lang, Some(Lang::C | Lang::Cpp))
+        && st.tree.is_some_and(|tree| tree.root_node().has_error())
+    {
+        for (at, ch) in t
+            .chars_before(eol)
+            .take_while(|(at, _)| *at >= t.point_min())
+        {
+            if ch == '*' && t.starts_with_at(at, "*/") {
+                break;
+            }
+            if ch == '/' && t.starts_with_at(at, "/*") && literal_at(at).is_none() {
+                return true;
+            }
+        }
+    }
     while p < eol {
         if let Some(s) = starters.iter().find(|s| t.starts_with_at(p, s)) {
             return literal_at(p + s.len()).is_some();
@@ -899,6 +926,20 @@ fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
     let st = ed.structure();
     st.tree?;
     let t = st.text;
+    if lang.is_markup()
+        && (t.starts_with_at(t.bol(pt), "<!--") || st.context_at(pt) == Context::Comment)
+    {
+        let line = t.slice_string(t.line_beginning(pt)..t.line_limit(pt));
+        // Preserve both delimiters' padding in empty markup comments.
+        if let Some(body) = line
+            .trim()
+            .strip_prefix("<!--")
+            .and_then(|s| s.strip_suffix("-->"))
+            && body.trim().is_empty()
+        {
+            return Some(None);
+        }
+    }
     // HTML has no special code-comment paragraph filler beyond standard text
     // filling with `Paragraphs::Html` (except `<!--` comments fill as text).
     if lang == Lang::Html {
@@ -959,7 +1000,31 @@ fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
     let column = |pos: usize| width(&t.slice_string(t.bol(pos)..pos), 0, tw);
     Some(match kind {
         Context::Comment if r.len() >= 2 && t.starts_with_at(r.start, "/*") => {
-            block_comment(t, &r, pt, lang == Lang::Css)
+            // Filling an empty C block comment leaves the padding
+            // untouched but moves point to the start of that padding.
+            let mut p = block_comment(t, &r, pt, lang == Lang::Css);
+            if c_ts_common(lang)
+                && r.len() >= 4
+                && t.starts_with_at(r.end - 2, "*/")
+                && t.line_of(r.start) == t.line_of(r.end)
+            {
+                let mut open = r.start + 2;
+                while open < r.end - 2 && matches!(t.char_at(open), Some('*' | '!')) {
+                    open += 1;
+                }
+                if let Some(p) = &mut p {
+                    if p.texts[0].start > open + 1 {
+                        p.first_prefix.truncate(open - p.range.start);
+                        p.first_prefix.push(' ');
+                        if pt > open && pt < p.texts[0].start {
+                            ed.set_point(p.texts[0].start);
+                        }
+                    }
+                } else if (open..=r.end - 2).contains(&pt) {
+                    ed.set_point(open);
+                }
+            }
+            p
         }
         Context::Comment => line_comment(&st, &r, &indent, &column),
         _ => string(&st, &r, pt, lang),

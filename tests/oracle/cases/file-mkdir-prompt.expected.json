@@ -1,0 +1,23 @@
+{
+  "buffer": "a.txt",
+  "text": "abc\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.txt": "abc\n"
+  },
+  "minibuffer": {
+    "prompt": "Make directory: ",
+    "contents": "<dir>/",
+    "point": 7
+  }
+}

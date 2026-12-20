@@ -1,0 +1,11 @@
+# After commenting a parameter the closer aligns with its opener (seed 2026128212).
+--- file a.rb
+# greeting
+class Hello
+  def greet(<point>name)
+    puts "Hello #{name}"
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+C-M-SPC M-;

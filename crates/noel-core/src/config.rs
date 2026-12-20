@@ -10,8 +10,10 @@ use crate::editor::Editor;
 use crate::face::Face;
 use crate::format::FormatOnSave;
 use crate::key::parse_keys;
-use crate::keymap::Binding;
+use crate::keymap::{Binding, KeymapId};
 use crate::settings::{Scope, SettingId, Value};
+
+pub mod health;
 
 /// Converts a TOML value to a setting value.
 fn to_value(v: &toml::Value) -> Option<Value> {
@@ -122,6 +124,103 @@ pub(crate) fn language_table(
     (map, format)
 }
 
+/// Existing Emacs maps can be shared by several modes. A mode-specific
+/// table gets a separate map immediately above its built-in map, so
+/// changing Rust bindings never changes other users of prog-mode-map.
+fn config_map(ed: &mut Editor, name: &str) -> Option<KeymapId> {
+    if name == "global" {
+        return Some(ed.global_map);
+    }
+    if name.ends_with("-map")
+        && let Some(m) = ed.keymaps.by_name(name)
+    {
+        return Some(m);
+    }
+    let mode = match name {
+        "text" => Mode::Text,
+        _ => {
+            let command = name.strip_suffix("-map").unwrap_or(name);
+            Mode::from_command(command)
+                .or_else(|| noel_syntax::Lang::from_name(name).map(Mode::Lang))
+                .or_else(|| {
+                    [
+                        Mode::Fundamental,
+                        Mode::MarkdownView,
+                        Mode::Special,
+                        Mode::Messages,
+                        Mode::Help,
+                        Mode::BufferMenu,
+                        Mode::Completions,
+                        Mode::Compilation,
+                        Mode::ShellCommand,
+                        Mode::ProcessMenu,
+                        Mode::Apropos,
+                        Mode::Xref,
+                        Mode::FlymakeDiagnostics,
+                        Mode::Occur,
+                    ]
+                    .into_iter()
+                    .find(|mode| mode.command() == command)
+                })?
+        }
+    };
+    let command = mode.command();
+    Some(
+        ed.keymaps
+            .by_name(command)
+            .unwrap_or_else(|| ed.keymaps.create(command, None)),
+    )
+}
+
+fn configure_keys(ed: &mut Editor, value: &toml::Value, file: &str, warnings: &mut Vec<String>) {
+    let Some(maps) = value.as_table() else {
+        warnings.push(format!("{file}: [keys] must be a table"));
+        return;
+    };
+    for (name, contents) in maps {
+        let section = format!("[keys.{name}]");
+        let Some(map) = config_map(ed, name) else {
+            warnings.push(format!("{section}: unknown keymap or mode"));
+            continue;
+        };
+        let Some(bindings) = contents.as_table() else {
+            warnings.push(format!("{section} must be a table"));
+            continue;
+        };
+        for (keys, value) in bindings {
+            let seq = match parse_keys(keys) {
+                Ok(s) if !s.is_empty() => s,
+                _ => {
+                    warnings.push(format!("{section}: invalid key description ‘{keys}’"));
+                    continue;
+                }
+            };
+            let binding = match value {
+                toml::Value::Boolean(false) => Binding::Undefined,
+                toml::Value::String(command) => match ed.commands.lookup(command) {
+                    Some(id) => Binding::Command(id),
+                    None => {
+                        warnings.push(format!("{section}: ‘{keys}’: unknown command ‘{command}’"));
+                        continue;
+                    }
+                },
+                _ => {
+                    warnings.push(format!(
+                        "{section}: ‘{keys}’ must name a command or be false"
+                    ));
+                    continue;
+                }
+            };
+            if let Err(reason) =
+                ed.keymaps
+                    .configure(map, &seq, binding, format!("{section} in {file}"))
+            {
+                warnings.push(format!("{section}: ‘{keys}’: {reason}"));
+            }
+        }
+    }
+}
+
 /// Applies a config file's contents, returning warnings.
 pub fn apply_config(ed: &mut Editor, text: &str, path: &Path) -> Vec<String> {
     let mut warnings = Vec::new();
@@ -133,7 +232,12 @@ pub fn apply_config(ed: &mut Editor, text: &str, path: &Path) -> Vec<String> {
             return warnings;
         }
     };
-    for (section, v) in &doc {
+    // A binding can name an alias regardless of the order of tables.
+    let sections = doc
+        .iter()
+        .filter(|(name, _)| *name == "aliases")
+        .chain(doc.iter().filter(|(name, _)| *name != "aliases"));
+    for (section, v) in sections {
         match section.as_str() {
             "settings" => {
                 let Some(t) = v.as_table() else {
@@ -163,41 +267,7 @@ pub fn apply_config(ed: &mut Editor, text: &str, path: &Path) -> Vec<String> {
                     }
                 }
             }
-            "keys" => {
-                let Some(t) = v.as_table() else { continue };
-                for (map, bindings) in t {
-                    if map != "global" {
-                        warnings.push(format!("[keys.{map}]: only [keys.global] is supported"));
-                        continue;
-                    }
-                    let Some(b) = bindings.as_table() else {
-                        continue;
-                    };
-                    for (keys, cmd) in b {
-                        let Some(name) = cmd.as_str() else {
-                            warnings.push(format!("[keys.global]: ‘{keys}’ must name a command"));
-                            continue;
-                        };
-                        let seq = match parse_keys(keys) {
-                            Ok(s) if !s.is_empty() => s,
-                            _ => {
-                                warnings.push(format!(
-                                    "[keys.global]: invalid key description ‘{keys}’"
-                                ));
-                                continue;
-                            }
-                        };
-                        match ed.commands.lookup(name) {
-                            Some(id) => {
-                                let g = ed.global_map;
-                                ed.keymaps.bind_seq(g, &seq, Binding::Command(id));
-                            }
-                            None => warnings
-                                .push(format!("[keys.global]: ‘{keys}’: unknown command ‘{name}’")),
-                        }
-                    }
-                }
-            }
+            "keys" => configure_keys(ed, v, &file, &mut warnings),
             "language" => {
                 let Some(t) = v.as_table() else { continue };
                 for (lang, settings) in t {
@@ -260,7 +330,7 @@ pub fn apply_config(ed: &mut Editor, text: &str, path: &Path) -> Vec<String> {
                 let Some(t) = v.as_table() else { continue };
                 for (name, spec) in t {
                     if let Some(f) = face_from(name, spec, &mut warnings) {
-                        ed.faces.overrides.insert(name.clone(), f);
+                        std::sync::Arc::make_mut(&mut ed.faces.overrides).insert(name.clone(), f);
                     }
                 }
             }

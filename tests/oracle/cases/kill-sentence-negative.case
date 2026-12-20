@@ -1,0 +1,5 @@
+# A negative argument kills to the start of the previous sentence.
+--- file a.txt
+One.  <point>Two.  Three.
+--- keys
+M-- M-k

@@ -1,0 +1,6 @@
+# Restore a one-window layout after splitting it.
+--- file a.txt
+ab<point>123
+xyz
+--- keys
+C-x r w a C-x 2 C-x o C-e C-x r j a C-x o

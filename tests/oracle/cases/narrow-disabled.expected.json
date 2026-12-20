@@ -1,0 +1,24 @@
+{
+  "buffer": "a.txt",
+  "text": "first\nAtwo wordsB\nlast\n",
+  "point": 17,
+  "mark": 8,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.txt",
+    "*scratch*",
+    "*Messages*",
+    "*Disabled Command*"
+  ],
+  "files": {
+    "a.txt": "first\nAtwo wordsB\nlast\n"
+  },
+  "minibuffer": {
+    "prompt": "Use this command? ([N]o, [Y]es, SPC (space bar) only once, ! use and enable all): ",
+    "contents": "",
+    "point": 1
+  }
+}

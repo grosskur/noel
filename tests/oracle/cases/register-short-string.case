@@ -1,0 +1,7 @@
+# String replacement reaches a short middle row.
+--- file a.txt
+a<point>bcde
+1
+6789
+--- keys
+C-SPC C-n C-n C-f C-f C-x r t XY RET

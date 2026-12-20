@@ -56,6 +56,7 @@ pub(crate) fn indent(cx: &Cx) -> super::Indentation {
     if leaf.kind() == "identifier"
         && let Some(stmt) = leaf.parent()
         && stmt.kind() == "expression_statement"
+        && stmt.parent().is_some_and(|p| p.kind() != "source_file")
         && stmt.prev_named_sibling().is_some_and(|n| {
             n.kind() == "expression_statement"
                 && n.named_child(0).is_some_and(|c| c.kind() == "identifier")

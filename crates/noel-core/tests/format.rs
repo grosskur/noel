@@ -733,3 +733,30 @@ fn shell_systems_config_format_on_save_and_undo() {
         assert_eq!(file_text(&h, file), formatted, "{lang} save");
     }
 }
+
+// The batch oracle has no user formatter. Save hooks operate on the
+// whole file, and restore narrowed bounds even when a hook fails.
+#[test]
+fn narrowed_save_tracks_the_restriction_through_formatter_edits() {
+    let mut h = Harness::new().file("main.go", MAIN.trim_end());
+    let f = fake(&h, "gofake", REINDENT);
+    use_formatter(&mut h, f);
+    h.type_keys("C-n C-n M-m C-SPC C-e C-x n n SPC ! C-x C-s");
+    let full = "package main\n\nfunc main() {\n\tx := 1!\n\ty := 2\n}\n";
+    assert_eq!(file_text(&h, "main.go"), full);
+    let t = &h.ed.cur().text;
+    assert_eq!(t.slice_string(t.point_min()..t.point_max()), "x := 1!");
+}
+
+#[test]
+fn narrowed_save_restores_the_restriction_on_formatter_failure() {
+    let mut h = Harness::new().file("main.go", MAIN.trim_end());
+    let f = fake(&h, "gofake", "cat >/dev/null; exit 3\n");
+    use_formatter(&mut h, f);
+    let b = h.ed.current;
+    h.type_keys("C-n C-n M-m C-SPC C-e C-x n n SPC ! C-x C-s");
+    assert_eq!(file_text(&h, "main.go"), MAIN.replace("1", "1!"));
+    let t = &h.ed.buf(b).text;
+    assert_eq!(t.slice_string(t.point_min()..t.point_max()), "x := 1!");
+    assert!(h.ed.find_buffer("*gofake Errors*").is_some());
+}

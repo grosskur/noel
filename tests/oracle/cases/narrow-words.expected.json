@@ -1,0 +1,21 @@
+{
+  "buffer": "a.txt",
+  "text": "first\nAwordsB\nlast\n",
+  "point": 8,
+  "mark": 8,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "two "
+  ],
+  "message": null,
+  "buffers": [
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.txt": "first\nAtwo wordsB\nlast\n"
+  },
+  "minibuffer": null
+}

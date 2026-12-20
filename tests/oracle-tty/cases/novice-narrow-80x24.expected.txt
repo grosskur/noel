@@ -1,0 +1,49 @@
+one
+two
+three
+
+-UU-:--- F1  a.txt          All L2     (Text) ----------------------------------
+You have typed C-x n n, invoking disabled command narrow-to-region.
+It is disabled because new users often find it confusing.
+Here’s the first part of its description:
+
+   Restrict editing in this buffer to the current region.
+   The rest of the text becomes temporarily invisible and untouchable
+   but is not deleted; if you save the buffer in a file, the invisible
+   text is included in the file.  C-x n w makes all visible again.
+   See also ‘save-restriction’.
+
+Do you want to use this command anyway?
+
+You can now type:
+ n    (also C-g) to cancel--don’t try the command; it remains disabled.
+ y    to enable the command (no questions if you use it again).
+ SPC  to try the command just this once, but leave it disabled.
+ !    to enable it and all the disabled commands for this session.
+-UUU:%%- F1  *Disabled Command*   All L1     (Help) ----------------------------
+Use this command? (no, yes, SPC (space bar) only once, ! use and enable all):
+--- cursor 0 23
+--- attrs
+1 0-2 bg=20
+4 0-12 fg=7 bg=236
+4 13-24 fg=7 bg=236 bold
+4 25-79 fg=7 bg=236
+5 15-21 fg=152 bg=236
+12 34-40 fg=152 bg=236
+13 13-28 fg=14 underline
+18 1-1 fg=152 bg=236
+19 1-1 fg=152 bg=236
+20 1-3 fg=152 bg=236
+21 1-1 fg=152 bg=236
+22 0-12 fg=252 bg=239
+22 13-30 fg=252 bg=239 bold
+22 31-79 fg=252 bg=239
+23 0-18 fg=6
+23 19-19 fg=152 bg=236 bold underline
+23 20-22 fg=6
+23 23-23 fg=152 bg=236 bold underline
+23 24-27 fg=6
+23 28-30 fg=152 bg=236 bold underline
+23 31-54 fg=6
+23 55-55 fg=152 bg=236 bold underline
+23 56-77 fg=6

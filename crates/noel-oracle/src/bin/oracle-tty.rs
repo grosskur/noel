@@ -19,13 +19,14 @@
 //! - `--print`: print each screen instead of writing it.
 //! - `--keep`: keep each case's temporary directory.
 //! - `--raw DIR`: save everything the program wrote to `DIR/NAME.raw`.
+//! - `--final-quiet-ms N`: wait for N ms of quiet after the last key.
 //! - `-j N`: run N cases at a time (default: the number of CPUs, at most 8).
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use noel_oracle::Case;
 use noel_oracle::TtyExpected;
@@ -42,6 +43,7 @@ struct Args {
     print: bool,
     keep: bool,
     raw: Option<PathBuf>,
+    final_quiet: Option<Duration>,
     jobs: usize,
     cases: Vec<PathBuf>,
 }
@@ -57,6 +59,7 @@ fn parse_args() -> Result<Args, String> {
         print: false,
         keep: false,
         raw: None,
+        final_quiet: None,
         jobs: std::thread::available_parallelism()
             .map(|n| n.get())
             .unwrap_or(1)
@@ -71,6 +74,14 @@ fn parse_args() -> Result<Args, String> {
             Some("--harness") => args.harness = value("--harness")?.into(),
             Some("--program") => args.program = Some(value("--program")?.into()),
             Some("--raw") => args.raw = Some(value("--raw")?.into()),
+            Some("--final-quiet-ms") => {
+                let n = value("--final-quiet-ms")?
+                    .to_str()
+                    .and_then(|s| s.parse().ok())
+                    .filter(|&n| n > 0)
+                    .ok_or("--final-quiet-ms needs a positive number")?;
+                args.final_quiet = Some(Duration::from_millis(n));
+            }
             Some("-j") => {
                 args.jobs = value("-j")?
                     .to_str()
@@ -84,7 +95,7 @@ fn parse_args() -> Result<Args, String> {
             Some("-h" | "--help") => {
                 return Err(
                     "usage: oracle-tty [--emacs PATH] [--harness PATH] [--program PATH] \
-                            [--check] [--print] [--keep] [--raw DIR] [-j N] CASE.case..."
+                            [--check] [--print] [--keep] [--raw DIR] [--final-quiet-ms N] [-j N] CASE.case..."
                         .into(),
                 );
             }
@@ -251,6 +262,13 @@ fn main() -> ExitCode {
         }
     };
     opts.keep_dir = args.keep;
+    if let Some(d) = args.final_quiet {
+        if d >= opts.key_timeout {
+            eprintln!("oracle-tty: final quiet time must be shorter than the key timeout");
+            return ExitCode::FAILURE;
+        }
+        opts.final_quiet = d;
+    }
     if let Some(dir) = &args.raw
         && let Err(e) = std::fs::create_dir_all(dir)
     {

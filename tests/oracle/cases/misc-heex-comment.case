@@ -1,0 +1,10 @@
+# Lines of a multiline HEEx comment align with its opening line.
+--- file a.heex
+<section>
+  <!--
+<point>foo
+-->
+</section>
+--- mode heex-ts-mode
+--- keys
+C-x h C-M-\

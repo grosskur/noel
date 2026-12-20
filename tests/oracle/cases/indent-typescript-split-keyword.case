@@ -1,0 +1,10 @@
+# Split after killing the first keyword. (oracle-fuzz 2026122227)
+--- file a.ts
+// ts comment
+function greet(name: string): stri<point>ng {
+  const msg = "hello " + name;
+  return msg;
+}
+--- mode typescript-ts-mode
+--- keys
+M-< C-M-k RET

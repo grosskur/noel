@@ -68,9 +68,20 @@ impl Kind {
     }
 }
 
+/// A server may publish one set of diagnostics and offer another
+/// through textDocument/diagnostic. Each full report only replaces
+/// the channel that sent it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Report {
+    Push,
+    Pull,
+    Both,
+}
+
 /// One diagnostic in a buffer.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Diag {
+    report: Report,
     pub range: Range<usize>,
     pub kind: Kind,
     pub origin: Option<String>,
@@ -349,6 +360,12 @@ fn apply_buffer_diagnostics(
     raw: &[types::Diagnostic],
     result_id: Option<Option<String>>,
 ) {
+    changed(ed.buf_mut(b));
+    let (report, other) = if result_id.is_some() {
+        (Report::Pull, Report::Push)
+    } else {
+        (Report::Push, Report::Pull)
+    };
     let mut list: Vec<Diag> = raw
         .iter()
         .map(|d| {
@@ -357,6 +374,7 @@ fn apply_buffer_diagnostics(
                 range = diag_region(ed, b, range.start);
             }
             Diag {
+                report,
                 range,
                 kind: Kind::of(d.severity()),
                 origin: d.source.clone(),
@@ -369,6 +387,26 @@ fn apply_buffer_diagnostics(
     list.sort_by_key(|d| (d.range.start, std::cmp::Reverse(d.kind)));
     let tick = ed.buf(b).text.tick();
     let m = ed.buf_mut(b).lsp.as_mut().unwrap();
+    // Keep a single copy of identical reports, including when one
+    // channel clears an entry which the other still reports.
+    for mut old in std::mem::take(&mut m.diagnostics.list) {
+        if old.report == report {
+            continue;
+        }
+        old.report = report;
+        let start = list.partition_point(|d| d.range.start < old.range.start);
+        let end = list.partition_point(|d| d.range.start <= old.range.start);
+        if let Some(same) = list[start..end].iter_mut().find(|d| **d == old) {
+            same.report = Report::Both;
+        } else {
+            old.report = other;
+            m.diagnostics.list.push(old);
+        }
+    }
+    if !m.diagnostics.list.is_empty() {
+        list.append(&mut m.diagnostics.list);
+        list.sort_by_key(|d| (d.range.start, std::cmp::Reverse(d.kind)));
+    }
     let rid = match result_id {
         Some(new_id) => new_id,
         None => m.diagnostics.result_id.clone(),

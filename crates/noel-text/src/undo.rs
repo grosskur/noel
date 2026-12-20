@@ -611,7 +611,8 @@ impl Text {
                 }
             }
             UndoEntry::Insert { start, end } => {
-                if end > self.len()
+                if start < self.point_min()
+                    || end > self.point_max()
                     || start > end
                     || !self.is_valid_pos(start)
                     || !self.is_valid_pos(end)
@@ -626,7 +627,7 @@ impl Text {
                 at,
                 point_at_end,
             } => {
-                if !self.is_valid_pos(at) {
+                if at != self.clip(at) || !self.is_valid_pos(at) {
                     return Err(UndoError::OutsideVisible);
                 }
                 let valid: Vec<(MarkerId, isize)> = marker_adjusts

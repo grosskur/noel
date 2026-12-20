@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "function hi() {\n  return x\n;\n}\n",
+  "point": 28,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "function hi() {\n  return x\n;\n}\n"
+  },
+  "minibuffer": null
+}

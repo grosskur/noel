@@ -1,0 +1,7 @@
+# A prefix clears the fixed goal column.
+--- file a.txt
+ab<point>cde
+12345
+6789
+--- keys
+C-x C-n y C-u C-x C-n

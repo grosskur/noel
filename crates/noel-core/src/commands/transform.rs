@@ -252,7 +252,7 @@ pub fn transpose_subr_with(ed: &mut Editor, aux: Aux, arg: i64) -> CmdResult {
 pub fn transpose_chars(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let pt = ed.point();
     let t = &ed.cur().text;
-    if t.eol(pt) == pt && pt > 0 {
+    if t.line_limit(pt) == pt && pt > t.point_min() {
         ed.set_point(t.prev_char_pos(pt));
     }
     transpose_subr(ed, mover_chars, arg.count())
@@ -292,7 +292,7 @@ pub fn zap_to_char(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let mut found = (n == 0).then_some(pt);
     let mut remaining = n.unsigned_abs();
     if n > 0 {
-        for (p, ch) in t.chars_from(pt) {
+        for (p, ch) in t.chars_from(pt).take_while(|&(p, _)| p < t.point_max()) {
             if eq(ch) {
                 remaining -= 1;
                 if remaining == 0 {
@@ -302,7 +302,7 @@ pub fn zap_to_char(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
             }
         }
     } else if n < 0 {
-        for (p, ch) in t.chars_before(pt) {
+        for (p, ch) in t.chars_before(pt).take_while(|&(p, _)| p >= t.point_min()) {
             if eq(ch) {
                 remaining -= 1;
                 if remaining == 0 {
@@ -431,10 +431,10 @@ pub fn count_words_region(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let prose = sentence_lang(ed).is_none();
     if !arg.is_none() {
         let len = ed.text_len();
-        if len == 0 && prose {
+        if len == ed.point_min() && prose {
             return Err(CmdError::user("End of buffer"));
         }
-        let msg = count_words_format(ed, "Buffer", 0, len);
+        let msg = count_words_format(ed, "Buffer", ed.point_min(), len);
         ed.message(msg);
         return Ok(());
     }
@@ -454,7 +454,7 @@ pub fn count_words(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         count_words_format(ed, "Region", r.start, r.end)
     } else {
         let len = ed.text_len();
-        count_words_format(ed, "Buffer", 0, len)
+        count_words_format(ed, "Buffer", ed.point_min(), len)
     };
     ed.message(msg);
     Ok(())
@@ -497,7 +497,17 @@ pub fn what_cursor_position(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     } else {
         format!(" Hscroll={hscroll}")
     };
-    let msg = match t.char_at(pt) {
+    let bounds = if t.narrowed() {
+        let start = t.char_index(t.point_min()) + 1;
+        let end = t.char_index(t.point_max()) + 1;
+        format!(" <{start}-{end}>")
+    } else {
+        String::new()
+    };
+    let msg = match ed.char_at(pt) {
+        None if t.narrowed() => {
+            format!("point={pos} of {total} ({percent}%){bounds} column={col}{hs}")
+        }
         None => format!("point={pos} of {total} (EOB) column={col}{hs}"),
         Some(c) => {
             let code = c as u32;
@@ -518,14 +528,14 @@ pub fn what_cursor_position(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
                 c.to_string()
             };
             format!(
-                "Char: {shown} ({code}, #o{code:o}, #x{code:x}{enc}) point={pos} of {total} ({percent}%) column={col}{hs}"
+                "Char: {shown} ({code}, #o{code:o}, #x{code:x}{enc}) point={pos} of {total} ({percent}%){bounds} column={col}{hs}"
             )
         }
     };
     // With a prefix argument, the details in *Help* too (`describe-char`),
     // but for the end of the buffer; the message is about this buffer's
     // character even where the help window is then selected.
-    if !arg.is_none() && ed.cur().text.char_at(ed.point()).is_some() {
+    if !arg.is_none() && ed.char_at(ed.point()).is_some() {
         crate::commands::help::describe_char(ed, PrefixArg::None)?;
     }
     ed.message(msg);

@@ -1,0 +1,7 @@
+# A prefix lets the user edit recursively during recording.
+--- file a.txt
+ab<point>cde
+12345
+6789
+--- keys
+C-x ( a C-u C-x q b C-M-c c C-x )

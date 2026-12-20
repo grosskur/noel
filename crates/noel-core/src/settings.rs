@@ -286,6 +286,10 @@ fn strs(l: &[&str]) -> Value {
 }
 
 define_settings! {
+    PageDelimiter: "page-delimiter", Kind::Str, PerBuffer, Value::Str("^\x0c".into()),
+        "Regexp that matches a page boundary at the start of a line.";
+    NarrowToDefunIncludeComments: "narrow-to-defun-include-comments", Kind::Bool, PerBuffer, Value::Bool(false),
+        "Whether narrowing to a defun includes the comments immediately before it.";
     FillColumn: "fill-column", NAT, PerBuffer, Value::Int(70),
         "Column that filling (`M-q') wraps lines before.";
     TabWidth: "tab-width", Kind::Int { min: 1, max: 1000 }, PerBuffer, Value::Int(8),
@@ -354,6 +358,8 @@ define_settings! {
         "Whether `kill-line' at the start of a line kills its line break too.";
     KillDoNotSaveDuplicates: "kill-do-not-save-duplicates", Kind::Bool, Global, Value::Bool(false),
         "Whether a kill equal to the newest kill ring entry is left out.";
+    GlobalMarkRingMax: "global-mark-ring-max", Kind::Int { min: 1, max: 1000 }, Global, Value::Int(16),
+        "Most positions the global mark ring holds.";
     MarkRingMax: "mark-ring-max", Kind::Int { min: 1, max: 1000 }, Global, Value::Int(16),
         "Most positions the mark ring holds.";
     SetMarkCommandRepeatPop: "set-mark-command-repeat-pop", Kind::Bool, Global, Value::Bool(false),
@@ -439,6 +445,8 @@ define_settings! {
         "Undo history never kept beyond this many bytes, except the newest change.";
     AmalgamatingUndoLimit: "amalgamating-undo-limit", NAT, Global, Value::Int(20),
         "Consecutive typed characters or deletions undone as one change.";
+    GoalColumn: "goal-column", Kind::Int { min: -1, max: i64::MAX }, PerBuffer, Value::Int(-1),
+        "Column to move to on other lines.  With nil, keep the current column.";
     TrackEol: "track-eol", Kind::Bool, Global, Value::Bool(false),
         "Whether vertical motion from the end of a line stays at line ends.";
     LineMoveVisual: "line-move-visual", Kind::Bool, Global, Value::Bool(true),
@@ -558,6 +566,8 @@ typed! {
 
 typed! {
     FillColumn => i64,
+    PageDelimiter => String,
+    NarrowToDefunIncludeComments => bool,
     TabWidth => i64,
     IndentTabsMode => bool,
     IndentOffset => i64,
@@ -592,6 +602,7 @@ typed! {
     KillRingMax => i64,
     KillWholeLine => bool,
     KillDoNotSaveDuplicates => bool,
+    GlobalMarkRingMax => i64,
     MarkRingMax => i64,
     SetMarkCommandRepeatPop => bool,
     DeleteActiveRegion => bool,
@@ -633,6 +644,7 @@ typed! {
     UndoLimit => i64,
     UndoStrongLimit => i64,
     AmalgamatingUndoLimit => i64,
+    GoalColumn => i64,
     TrackEol => bool,
     LineMoveVisual => bool,
     NextLineAddNewlines => bool,
@@ -667,6 +679,9 @@ impl SettingId {
 
     /// A value of this setting as Emacs prints it: seconds as seconds.
     pub fn show(self, v: &Value) -> String {
+        if self == SettingId::GoalColumn && *v == Value::Int(-1) {
+            return "nil".to_string();
+        }
         match (self.spec().kind, v) {
             (Kind::Seconds, Value::Int(-1)) => "nil".to_string(),
             (Kind::Seconds, Value::Int(ms)) if ms % 1000 == 0 => format!("{}", ms / 1000),
@@ -684,6 +699,7 @@ impl SettingId {
     pub fn nil_number(self) -> Option<i64> {
         match self {
             SettingId::TruncatePartialWidthWindows | SettingId::CompilationWindowHeight => Some(0),
+            SettingId::GoalColumn => Some(-1),
             SettingId::SplitHeightThreshold => Some(65_535),
             _ => None,
         }

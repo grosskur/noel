@@ -321,16 +321,21 @@ impl Match {
         }
     }
 
-    /// The match moved by `delta` bytes, after text before it changed.
-    pub fn shifted(&self, delta: isize) -> Match {
-        let mv = |p: usize| (p as isize + delta).max(0) as usize;
+    /// Map the endpoints of the match and all its participating groups,
+    /// including a group whose original text was edited or deleted.
+    pub fn map_positions(&self, mut map: impl FnMut(usize) -> usize) -> Match {
         Match {
             groups: self
                 .groups
                 .iter()
-                .map(|g| g.as_ref().map(|r| mv(r.start)..mv(r.end)))
+                .map(|g| g.as_ref().map(|r| map(r.start)..map(r.end)))
                 .collect(),
         }
+    }
+
+    /// The match moved by `delta` bytes, after text before it changed.
+    pub fn shifted(&self, delta: isize) -> Match {
+        self.map_positions(|p| p.saturating_add_signed(delta))
     }
 
     pub fn start(&self) -> usize {
@@ -362,26 +367,31 @@ impl Match {
 
 impl Text {
     fn input(&self, range: Range<usize>) -> Input<RopeCursor<'_>> {
-        Input::new(RopeCursor::new(self.rope().slice(..))).range(range)
+        // The engine must see the restriction as the entire haystack,
+        // including for anchors. Its offsets are relative to this slice.
+        let base = self.point_min();
+        let slice = self.rope().slice(base..self.point_max());
+        Input::new(RopeCursor::new(slice)).range(range.start - base..range.end - base)
     }
 
     fn build_match(&self, re: &Regex, caps: &Captures) -> Match {
+        let base = self.point_min();
         let groups = if re.boundaries.is_empty() {
             (0..caps.group_len())
-                .map(|i| caps.get_group(i).map(|s| s.start..s.end))
+                .map(|i| caps.get_group(i).map(|s| base + s.start..base + s.end))
                 .collect()
         } else {
             re.user_groups
                 .iter()
-                .map(|&i| caps.get_group(i).map(|s| s.start..s.end))
+                .map(|&i| caps.get_group(i).map(|s| base + s.start..base + s.end))
                 .collect()
         };
         Match { groups }
     }
 
     fn check_boundary(&self, pos: usize, kind: BoundaryKind, syntax: &SyntaxTable) -> bool {
-        let before = self.char_before(pos);
-        let after = self.char_at(pos);
+        let before = self.char_before(pos).filter(|_| pos > self.point_min());
+        let after = self.char_at(pos).filter(|_| pos < self.point_max());
         match kind {
             BoundaryKind::WordStart => {
                 !before.is_some_and(|c| syntax.is_word_char(c))
@@ -392,14 +402,14 @@ impl Text {
                     && !after.is_some_and(|c| syntax.is_word_char(c))
             }
             BoundaryKind::WordBound => {
-                pos == 0
-                    || pos == self.len()
+                pos == self.point_min()
+                    || pos == self.point_max()
                     || (before.is_some_and(|c| syntax.is_word_char(c))
                         != after.is_some_and(|c| syntax.is_word_char(c)))
             }
             BoundaryKind::NotWordBound => {
-                pos > 0
-                    && pos < self.len()
+                pos > self.point_min()
+                    && pos < self.point_max()
                     && (before.is_some_and(|c| syntax.is_word_char(c))
                         == after.is_some_and(|c| syntax.is_word_char(c)))
             }
@@ -419,9 +429,9 @@ impl Text {
     fn failed_boundary(&self, re: &Regex, caps: &Captures) -> Option<usize> {
         for &(group, kind) in &re.boundaries {
             if let Some(span) = caps.get_group(group)
-                && !self.check_boundary(span.start, kind, &re.syntax)
+                && !self.check_boundary(self.point_min() + span.start, kind, &re.syntax)
             {
-                return Some(span.start);
+                return Some(self.point_min() + span.start);
             }
         }
         None
@@ -475,9 +485,12 @@ impl Text {
                 self.rope()
                     .floor_char_boundary(last.saturating_add(n).min(range.end))
             });
-            let base = self.prev_char_pos(first);
+            let base = self.prev_char_pos(first).max(self.point_min());
             text.clear();
-            for chunk in self.slice(base..self.next_char_pos(end)).chunks() {
+            for chunk in self
+                .slice(base..self.next_char_pos(end).min(self.point_max()))
+                .chunks()
+            {
                 if quit_requested() {
                     return None;
                 }
@@ -522,7 +535,12 @@ impl Text {
     /// (`re-search-forward`). Assertions like `^` and `\b` see the text
     /// outside the range.
     pub fn search_forward(&self, re: &Regex, from: usize, bound: usize) -> Option<Match> {
-        if from > bound || bound > self.len() {
+        if bound > self.len() {
+            return None;
+        }
+        let from = from.max(self.point_min());
+        let bound = bound.min(self.point_max());
+        if from > bound {
             return None;
         }
         let engine = match &re.engine {
@@ -558,7 +576,8 @@ impl Text {
             if !caps.is_match() {
                 return None;
             }
-            let whole = caps.get_group(0).unwrap();
+            let span = caps.get_group(0).unwrap();
+            let whole = self.point_min() + span.start..self.point_min() + span.end;
             match self.failed_boundary(re, &caps) {
                 None => return Some(self.build_match(re, &caps)),
                 Some(bpos) => {
@@ -582,7 +601,12 @@ impl Text {
     /// ending by `from` (`re-search-backward`). It searches forward in a
     /// window before `from`, doubling the window until a match turns up.
     pub fn search_backward(&self, re: &Regex, from: usize, bound: usize) -> Option<Match> {
-        if bound > from || from > self.len() {
+        if from > self.len() {
+            return None;
+        }
+        let from = from.min(self.point_max());
+        let bound = bound.max(self.point_min());
+        if bound > from {
             return None;
         }
         let engine = match &re.engine {
@@ -617,10 +641,10 @@ impl Text {
                 // that overlaps it, searching on from each next start.
                 let last = engine.find_iter(self.input(lo..from)).last();
                 if let Some(m) = last {
-                    let mut start = m.start();
+                    let mut start = self.point_min() + m.start();
                     while start < from {
                         match engine.find(self.input(self.next_char_pos(start)..from)) {
-                            Some(m) => start = m.start(),
+                            Some(m) => start = self.point_min() + m.start(),
                             None => break,
                         }
                     }
@@ -673,7 +697,11 @@ impl Text {
     /// The match starting exactly at `pos` and ending by `bound`
     /// (`looking-at`).
     pub fn match_at(&self, re: &Regex, pos: usize, bound: usize) -> Option<Match> {
-        if pos > bound || bound > self.len() {
+        if bound > self.len() {
+            return None;
+        }
+        let bound = bound.min(self.point_max());
+        if pos > bound || pos < self.point_min() {
             return None;
         }
         let engine = match &re.engine {
@@ -696,7 +724,8 @@ impl Text {
             if !caps.is_match() {
                 return None;
             }
-            let whole = caps.get_group(0).unwrap();
+            let span = caps.get_group(0).unwrap();
+            let whole = self.point_min() + span.start..self.point_min() + span.end;
             match self.failed_boundary(re, &caps) {
                 None => return Some(self.build_match(re, &caps)),
                 Some(bpos) if bpos > pos && whole.end > pos => {

@@ -1,0 +1,7 @@
+# Forward motion signals at the accessible end.
+--- file a.txt
+first
+A<point>two wordsB
+last
+--- keys
+C-SPC M-9 C-f C-x n n SPC C-f

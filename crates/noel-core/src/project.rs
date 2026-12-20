@@ -177,32 +177,35 @@ pub fn visit(ed: &mut Editor, b: BufferId) {
     else {
         return;
     };
-    let Some(path) = find(&dir) else {
-        return;
+    let warnings = load_directory(ed, b, &dir);
+    crate::config::show_warnings(ed, &warnings);
+}
+
+/// Read the nearest project file and its stored trust decision, without
+/// prompting. Both file visits and --health use these same settings.
+pub(crate) fn load_directory(ed: &mut Editor, b: BufferId, dir: &Path) -> Vec<String> {
+    let Some(path) = find(dir) else {
+        return Vec::new();
     };
     let text = match fs::read_to_string(&path) {
         Ok(t) => t,
-        Err(e) => {
-            let w = format!("{}: {}", path.display(), e);
-            crate::config::show_warnings(ed, &[w]);
-            return;
-        }
+        Err(e) => return vec![format!("{}: {e}", path.display())],
     };
     ed.buf_mut(b).local.project_path = Some(path.clone());
     if ed.projects.get(&path).is_some_and(|p| p.text == text) {
         apply(ed, b);
-        return;
+        return Vec::new();
     }
     let (mut project, warnings) = parse(&path, &text);
     project.trusted = stored_answer(ed, &path, &text);
     ed.projects.insert(path.clone(), project);
     apply_all(ed, &path);
-    crate::config::show_warnings(ed, &warnings);
+    warnings
 }
 
 /// Gives `b` its project's settings, those that run programs only if
 /// the project is trusted.
-fn apply(ed: &mut Editor, b: BufferId) {
+pub(crate) fn apply(ed: &mut Editor, b: BufferId) {
     let Some(p) = ed
         .buf(b)
         .local

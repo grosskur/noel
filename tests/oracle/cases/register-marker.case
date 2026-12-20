@@ -1,0 +1,7 @@
+# A saved position tracks edits before it.
+--- file a.txt
+ab<point>cde
+12345
+6789
+--- keys
+C-x r SPC a C-a X C-e C-x r j a

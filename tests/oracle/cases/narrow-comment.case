@@ -1,0 +1,8 @@
+# A comment starter outside the restriction is inaccessible (fuzz 740345).
+--- file a.rs
+fn main() {
+    println!("{}","str"); // <point>comment
+}
+--- mode rust-ts-mode
+--- keys
+C-SPC C-e C-x n n SPC M-< M-;

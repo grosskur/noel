@@ -5,7 +5,7 @@
 use std::ops::Range;
 use std::time::{Duration, Instant};
 
-use noel_text::{Insertion, Match, Regex, Text};
+use noel_text::{Insertion, MarkerId, Match, Regex, Text};
 
 use crate::buffer::{BufferId, Mode};
 use crate::command::{CmdError, PrefixArg};
@@ -319,20 +319,20 @@ impl Editor {
         let mut pt = self.point();
         loop {
             let m = if backward {
-                t.search_backward(re, pt, limit.unwrap_or(0))
+                t.search_backward(re, pt, limit.unwrap_or(t.point_min()))
             } else {
-                t.search_forward(re, pt, limit.unwrap_or(t.len()).max(pt))
+                t.search_forward(re, pt, limit.unwrap_or(t.point_max()).max(pt))
             }?;
             if at_bounds(delimited, t, &m, self.cur().mode) {
                 return Some(m);
             }
             pt = if backward {
-                if m.end() == 0 {
+                if m.end() <= t.point_min() {
                     return None;
                 }
                 t.prev_char_pos(m.end())
             } else {
-                if m.start() >= t.len() {
+                if m.start() >= t.point_max() {
                     return None;
                 }
                 t.next_char_pos(m.start())
@@ -371,23 +371,27 @@ impl Editor {
             }
         };
         let backward = args.backward;
-        // The far end of the region, as a marker that moves with edits.
-        let limit = match &args.region {
-            Some(r) => {
-                let (from, to) = if backward {
-                    (r.end, r.start)
-                } else {
-                    (r.start, r.end)
-                };
-                self.set_point(from);
-                self.deactivate_mark_now();
-                Some(self.cur_mut().text.add_marker(to, Insertion::StayBefore))
+        // Track both ends for redisplay and the search limit, including
+        // during recursive edits where the original buffer may be killed.
+        let origin = self.current;
+        let held = self.held_markers.len();
+        let region = args.region.as_ref().map(|r| {
+            self.set_point(if backward { r.end } else { r.start });
+            self.deactivate_mark_now();
+            [r.start, r.end].map(|p| {
+                let m = self.cur_mut().text.add_marker(p, Insertion::StayBefore);
+                self.held_markers.push((origin, m));
+                m
+            })
+        });
+        let result = self.perform_replace_loop(&args, &re, region, nocasify, literal);
+        self.held_markers.truncate(held);
+        if let Some(markers) = region
+            && let Some(b) = self.buffers.get_mut(origin)
+        {
+            for m in markers {
+                b.text.remove_marker(m);
             }
-            None => None,
-        };
-        let result = self.perform_replace_loop(&args, &re, limit, nocasify, literal);
-        if let Some(m) = limit {
-            self.cur_mut().text.remove_marker(m);
         }
         self.replace_highlight = None;
         let (count, outcome) = result?;
@@ -398,11 +402,90 @@ impl Editor {
         Ok(outcome)
     }
 
+    /// Suspend the query while a command loop can change any part of
+    /// the buffer. Both ends stay before insertions. Thus an insertion
+    /// at the start belongs to the match, one at the end does not.
+    fn edit_match(
+        &mut self,
+        current: &mut Match,
+        stack: &mut Vec<StackEntry>,
+    ) -> Result<(), CmdError> {
+        let origin = self.current;
+        let window = self.selected;
+        let held = self.held_markers.len();
+        let mut markers = std::collections::BTreeMap::new();
+        let point = self.point();
+        let mut positions = vec![point];
+        for m in std::iter::once(&*current).chain(stack.iter().map(|e| &e.m)) {
+            for group in (0..m.len()).filter_map(|i| m.group(i)) {
+                positions.extend([group.start, group.end]);
+            }
+        }
+        positions.extend(stack.iter().map(|e| e.point));
+        if positions.iter().any(|&p| !self.cur().text.is_valid_pos(p)) {
+            return Err(CmdError::user("Match data out of range"));
+        }
+        for p in positions {
+            markers.entry(p).or_insert_with(|| {
+                let m = self.cur_mut().text.add_marker(p, Insertion::StayBefore);
+                self.held_markers.push((origin, m));
+                m
+            });
+        }
+        self.replace_highlight = None;
+        self.set_point(current.start());
+        let result = self.recursive_edit();
+        self.held_markers.truncate(held);
+        let Some(buf) = self.buffers.get_mut(origin) else {
+            return Err(CmdError::user("Marker does not point anywhere"));
+        };
+        let held_count = markers.len();
+        let mut updated = std::collections::BTreeMap::new();
+        for (p, m) in markers {
+            if let Some(new) = buf.text.marker(m) {
+                updated.insert(p, new);
+                buf.text.remove_marker(m);
+            }
+        }
+        if self.windows.contains_key(window) && window != self.selected {
+            self.select_window(window);
+        }
+        if self.current != origin {
+            crate::commands::buffers::switch_to_buffer_in_selected(self, origin);
+        }
+        if let Err(e) = result {
+            if let Some(&p) = updated.get(&current.start()) {
+                self.set_point(p);
+            }
+            return Err(e);
+        }
+        let t = &self.cur().text;
+        if updated.len() != held_count || updated.values().any(|&p| p != t.clip(p)) {
+            return Err(CmdError::user("Match data out of range"));
+        }
+        let map = |p: usize| updated[&p];
+        *current = current.map_positions(map);
+        // A recursive edit may have overwritten an earlier replacement.
+        // Never undo into text that no longer belongs to the query.
+        stack.retain_mut(|entry| {
+            entry.point = map(entry.point);
+            entry.m = entry.m.map_positions(map);
+            let expected = if entry.replaced {
+                &entry.next_repl
+            } else {
+                &entry.search_str
+            };
+            t.slice_string(entry.m.range()) == *expected
+        });
+        self.set_point(map(point));
+        Ok(())
+    }
+
     fn perform_replace_loop(
         &mut self,
         args: &Replace,
         re: &Regex,
-        limit: Option<noel_text::MarkerId>,
+        region: Option<[MarkerId; 2]>,
         nocasify: bool,
         literal: bool,
     ) -> Result<(usize, ReplaceOutcome), CmdError> {
@@ -431,13 +514,18 @@ impl Editor {
         let pt = self.point();
         self.push_mark(pt, false, false);
         self.cur_mut().text.undo_boundary();
-        let lim = |ed: &Editor| limit.map(|m| ed.cur().text.marker_pos(m));
+        let range = |ed: &Editor| {
+            region.map(|[lo, hi]| {
+                let t = &ed.cur().text;
+                t.clip(t.marker_pos(lo))..t.clip(t.marker_pos(hi))
+            })
+        };
         while keep_going {
             let pt = self.point();
-            let len = self.cur().len();
-            let l = lim(self);
+            let len = self.text_len();
+            let l = range(self).map(|r| if backward { r.start } else { r.end });
             if backward {
-                if pt == 0 || l.is_some_and(|l| pt <= l) {
+                if pt == self.point_min() || l.is_some_and(|l| pt <= l) {
                     break;
                 }
             } else if pt >= len || l.is_some_and(|l| pt >= l) {
@@ -452,7 +540,7 @@ impl Editor {
                 Again::No => {
                     let t = &self.cur().text;
                     let can = if backward {
-                        pt > 1 && l.is_none_or(|l| pt - 1 > l)
+                        pt > t.point_min() + 1 && l.is_none_or(|l| pt - 1 > l)
                     } else {
                         pt + 1 < len && l.is_none_or(|l| pt + 1 < l)
                     };
@@ -488,7 +576,7 @@ impl Editor {
                 Again::Accept
             } else {
                 let t = &self.cur().text;
-                match t.match_at(re, self.point(), t.len()) {
+                match t.match_at(re, self.point(), t.point_max()) {
                     Some(m) if m.start() != m.end() => Again::Next(m),
                     _ => Again::No,
                 }
@@ -511,6 +599,7 @@ impl Editor {
             self.cur_mut().text.undo_boundary();
             let mut done = false;
             let mut replaced = false;
+            let mut deleted = false;
             let mut update_stack = true;
             let mut search_string_replaced = String::new();
             let mut next_replacement_replaced = String::new();
@@ -518,7 +607,7 @@ impl Editor {
                 if last_was_undo && args.regexp {
                     last_was_undo = false;
                     let t = &self.cur().text;
-                    if let Some(m) = t.match_at(re, real.start(), t.len()) {
+                    if let Some(m) = t.match_at(re, real.start(), t.point_max()) {
                         real = m;
                     }
                 }
@@ -532,7 +621,7 @@ impl Editor {
                     },
                     regex: re.clone(),
                     delimited: args.delimited.map(|f| (f, args.from.clone())),
-                    range: args.region.clone(),
+                    range: range(self),
                 });
                 search_string_replaced = self.cur().text.slice_string(real.range());
                 let presentation = replacement(
@@ -720,16 +809,23 @@ impl Editor {
                         crate::commands::scroll::recenter_top_bottom(self, PrefixArg::None)?;
                         (self.this_command, self.last_command) = saved;
                     }
-                    Answer::Edit => {
-                        let opos = self.point();
-                        self.set_point(real.start());
-                        let _ = self.recursive_edit();
-                        self.set_point(opos.min(self.cur().len()));
-                        if args.regexp && nonempty {
+                    Answer::Edit | Answer::DeleteAndEdit => {
+                        if a == Answer::DeleteAndEdit {
+                            let start = real.start();
+                            self.replace_range(real.range(), "", false)?;
+                            real = real.map_positions(|_| start);
+                            replaced = true;
+                            deleted = true;
+                        }
+                        self.edit_match(&mut real, &mut stack)?;
+                        // Discard the old lookahead. A previously adjacent
+                        // match may have moved or disappeared.
+                        again = if !nonempty { Again::No } else { Again::Accept };
+                        if args.regexp && nonempty && !backward {
                             let t = &self.cur().text;
-                            again = match t.match_at(re, self.point(), t.len()) {
-                                Some(m) => Again::Next(m),
-                                None => Again::No,
+                            again = match t.match_at(re, self.point(), t.point_max()) {
+                                Some(m) if m.start() != m.end() => Again::Next(m),
+                                _ => Again::No,
                             };
                         }
                     }
@@ -763,16 +859,6 @@ impl Editor {
                         next_replacement_replaced = next_replacement.clone();
                         done = true;
                     }
-                    Answer::DeleteAndEdit => {
-                        let old = real.range();
-                        let r = self.replace_range(old.clone(), "", false)?;
-                        shift_again(&mut again, old, r.end);
-                        self.replace_highlight = None;
-                        let pt = self.point();
-                        let _ = self.recursive_edit();
-                        self.set_point(pt.min(self.cur().len()));
-                        replaced = true;
-                    }
                     Answer::ScrollUp => {
                         let _ = crate::commands::scroll::scroll_up_command(self, PrefixArg::None);
                     }
@@ -791,7 +877,7 @@ impl Editor {
                 }
                 last_recenter = a == Answer::Recenter;
             }
-            if update_stack {
+            if update_stack && !deleted {
                 stack.push(StackEntry {
                     point: self.point(),
                     replaced,

@@ -1,0 +1,21 @@
+{
+  "buffer": "a.txt",
+  "text": "",
+  "point": 1,
+  "mark": 1,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "abc\ndef foo x foo\nbar\nqux Foo\nend\n"
+  ],
+  "message": "Searched 1 buffer; no matches for \"foo\"",
+  "buffers": [
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.txt": "abc\ndef foo x foo\nbar\nqux Foo\nend\n"
+  },
+  "minibuffer": null
+}

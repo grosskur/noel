@@ -1,0 +1,5 @@
+# Save after pressing C-x ~
+--- file test.txt
+<point>foo foo
+--- keys
+X C-x ~ C-x C-s

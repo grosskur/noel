@@ -1,0 +1,7 @@
+# Rectangle mark mode binds C-o to open-rectangle.
+--- file a.txt
+a<point>bcde
+12345
+6789
+--- keys
+C-x SPC C-n C-f C-o

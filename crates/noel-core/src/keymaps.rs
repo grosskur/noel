@@ -51,7 +51,7 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("C-M-w", "append-next-kill"),
         ("C-M-v", "scroll-other-window"),
         ("C-M-S-v", "scroll-other-window-down"),
-        ("C-M-l", "redraw-display"),
+        ("C-M-l", "reposition-window"),
     ] {
         bind(km, global, k, c);
     }
@@ -65,6 +65,8 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("M-x", "execute-extended-command"),
         ("M-f", "forward-word"),
         ("M-b", "backward-word"),
+        ("C-M-c", "exit-recursive-edit"),
+        ("M-k", "kill-sentence"),
         ("M-d", "kill-word"),
         ("M-DEL", "backward-kill-word"),
         ("M-a", "backward-sentence"),
@@ -118,8 +120,8 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("<end>", "move-end-of-line"),
         ("C-<home>", "beginning-of-buffer"),
         ("C-<end>", "end-of-buffer"),
-        ("M-<home>", "beginning-of-buffer"),
-        ("M-<end>", "end-of-buffer"),
+        ("M-<home>", "beginning-of-buffer-other-window"),
+        ("M-<end>", "end-of-buffer-other-window"),
         ("<prior>", "scroll-down-command"),
         ("<next>", "scroll-up-command"),
         ("C-M-<next>", "scroll-other-window"),
@@ -164,6 +166,7 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("C-x -", "shrink-window-if-larger-than-buffer"),
         ("C-x +", "balance-windows"),
         ("C-x 4 f", "find-file-other-window"),
+        ("C-x 4 r", "find-file-read-only-other-window"),
         ("C-x 4 C-f", "find-file-other-window"),
         ("C-x 4 b", "switch-to-buffer-other-window"),
         ("C-x 4 0", "kill-buffer-and-window"),
@@ -173,6 +176,7 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("C-x x i", "insert-buffer"),
         ("C-x x t", "toggle-truncate-lines"),
         ("C-x p f", "project-find-file"),
+        ("C-x p g", "project-find-regexp"),
         ("C-x p c", "project-compile"),
         ("C-x p x", "project-execute-extended-command"),
         ("C-x p p", "project-switch-project"),
@@ -193,8 +197,45 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("C-x C-k C-c", "kmacro-set-counter"),
         ("C-x C-k C-i", "kmacro-insert-counter"),
         ("C-x C-k n", "kmacro-name-last-macro"),
+        ("C-x DEL", "backward-kill-sentence"),
+        ("C-x C-SPC", "pop-global-mark"),
+        ("C-x C-@", "pop-global-mark"),
+        ("C-x C-n", "set-goal-column"),
+        ("C-x q", "kbd-macro-query"),
         ("C-x C-x", "exchange-point-and-mark"),
+        ("C-x SPC", "rectangle-mark-mode"),
+        ("C-x r SPC", "point-to-register"),
+        ("C-x r C-SPC", "point-to-register"),
+        ("C-x r C-@", "point-to-register"),
+        ("C-x r j", "jump-to-register"),
+        ("C-x r B", "buffer-to-register"),
+        ("C-x r F", "file-to-register"),
+        ("C-x r f", "frameset-to-register"),
+        ("C-x r w", "window-configuration-to-register"),
+        ("C-x r s", "copy-to-register"),
+        ("C-x r x", "copy-to-register"),
+        ("C-x r r", "copy-rectangle-to-register"),
+        ("C-x r i", "insert-register"),
+        ("C-x r g", "insert-register"),
+        ("C-x r +", "increment-register"),
+        ("C-x r n", "number-to-register"),
+        ("C-x r k", "kill-rectangle"),
+        ("C-x r M-w", "copy-rectangle-as-kill"),
+        ("C-x r d", "delete-rectangle"),
+        ("C-x r y", "yank-rectangle"),
+        ("C-x r c", "clear-rectangle"),
+        ("C-x r o", "open-rectangle"),
+        ("C-x r t", "string-rectangle"),
+        ("C-x r N", "rectangle-number-lines"),
         ("C-x h", "mark-whole-buffer"),
+        ("C-x n n", "narrow-to-region"),
+        ("C-x n w", "widen"),
+        ("C-x n d", "narrow-to-defun"),
+        ("C-x n p", "narrow-to-page"),
+        ("C-x [", "backward-page"),
+        ("C-x ]", "forward-page"),
+        ("C-x C-p", "mark-page"),
+        ("C-x l", "count-lines-page"),
         ("C-x C-u", "upcase-region"),
         ("C-x C-l", "downcase-region"),
         ("C-x C-t", "transpose-lines"),
@@ -219,7 +260,6 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("M-g M-p", "previous-error"),
         ("C-x =", "what-cursor-position"),
         ("C-x f", "set-fill-column"),
-        ("C-x ~", "not-modified"),
         ("M-~", "not-modified"),
     ] {
         bind(km, global, k, c);
@@ -258,8 +298,6 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     // that typing them reads a whole sequence ("C-c C-c is undefined").
     for p in [
         "C-c",
-        "C-x r",
-        "C-x n",
         "C-x a",
         "C-x 5",
         "C-x 6",
@@ -292,6 +330,7 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         }
     }
 
+    bind(km, global, "M-s o", "occur");
     bind(km, global, "M-s .", "isearch-forward-symbol-at-point");
     bind(km, global, "M-s w", "isearch-forward-word");
     bind(km, global, "M-s _", "isearch-forward-symbol");
@@ -595,6 +634,20 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         bind(km, compilation, k, c);
     }
     // lisp/progmodes/xref.el's `xref--xref-buffer-mode-map`.
+    let occur = km.create("occur-mode-map", Some(special));
+    for (k, c) in [
+        ("n", "next-error-no-select"),
+        ("p", "previous-error-no-select"),
+        ("M-n", "occur-next"),
+        ("M-p", "occur-prev"),
+        ("RET", "occur-mode-goto-occurrence"),
+        ("o", "occur-mode-goto-occurrence-other-window"),
+        ("C-o", "occur-mode-display-occurrence"),
+        ("g", "occur-revert-function"),
+    ] {
+        bind(km, occur, k, c);
+    }
+
     let xref = km.create("xref--xref-buffer-mode-map", Some(special));
     for (k, c) in [
         ("n", "xref-next-line"),
@@ -768,6 +821,9 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     ] {
         bind(km, apropos, k, c);
     }
+    let rectangle = km.create("rectangle-mark-mode-map", None);
+    bind(km, rectangle, "C-t", "string-rectangle");
+    bind(km, rectangle, "C-o", "open-rectangle");
     // hi-lock-mode's keys, once a highlighting command has turned it on.
     let hi_lock = km.create("hi-lock-map", None);
     for (k, c) in [
@@ -804,6 +860,9 @@ pub fn minor_mode_maps(ed: &Editor, b: BufferId) -> Vec<KeymapId> {
     {
         maps.extend(ed.keymaps.by_name("completion-in-region-mode-map"));
     }
+    if ed.buf(b).rectangle_mark {
+        maps.extend(ed.keymaps.by_name("rectangle-mark-mode-map"));
+    }
     if ed.buf(b).hi_lock.mode {
         maps.extend(ed.keymaps.by_name("hi-lock-map"));
     }
@@ -831,6 +890,7 @@ pub fn mode_map(ed: &Editor, mode: Mode) -> Option<KeymapId> {
         Mode::Apropos => "apropos-mode-map",
         Mode::Compilation => "compilation-mode-map",
         Mode::Xref => "xref--xref-buffer-mode-map",
+        Mode::Occur => "occur-mode-map",
         Mode::FlymakeDiagnostics => "flymake-diagnostics-buffer-mode-map",
         Mode::Lang(l) => {
             use noel_syntax::Lang::*;

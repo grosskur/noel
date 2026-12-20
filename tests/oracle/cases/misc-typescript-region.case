@@ -1,0 +1,11 @@
+# Indent a region with a stray dot preceding a complete declaration.
+--- file a.ts
+// ts comment
+function greet(name: string): string {
+  const msg = "hello " + name;
+  return msg;
+}
+<point><eof>
+--- mode typescript-ts-mode
+--- keys
+C-M-h . C-j C-M-\

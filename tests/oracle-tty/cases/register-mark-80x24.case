@@ -1,0 +1,8 @@
+# Display the selected columns between mark and point.
+--- file a.txt
+a<point>bcde
+12345
+6789
+--- keys
+C-x SPC C-n C-f C-f
+--- size 80x24

@@ -1,0 +1,9 @@
+# Display the occurrence with C-o and leave point in the listing.
+--- file a.txt
+abc
+<point>def foo x foo
+bar
+qux Foo
+end
+--- keys
+M-s o foo RET C-x o C-n C-o

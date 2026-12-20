@@ -714,3 +714,25 @@ fn compile_next_error_for_shell_systems_config() {
         assert_eq!((line, col), (want_line, want_col), "{want_buf}");
     }
 }
+
+// A batch case cannot send a bracketed paste with this viewport.
+// A backwards probe for a shell comment must respect the UTF-8
+// character immediately before the newline (fuzz seed 2026123442).
+#[test]
+fn shell_paren_after_pasted_multibyte_text() {
+    let mut h =
+        Harness::with_size(3, 3).file("a.sh", "#!/bin/sh\nfor f in *; do\n  echo \"$f\"\ndone\n");
+    h.run();
+    for step in ["q", "C-c C-t a", ")"] {
+        h.type_keys(step);
+    }
+    let mut h = h.paste("é漢👍");
+    h.type_keys("RET");
+    h.type_keys(")");
+    // Interactive feedback may time out. Check the same search
+    // without a deadline, then exercise the next key.
+    let pt = h.point();
+    assert!(h.ed.structure().blink_open(pt).unwrap().mismatch);
+    h.type_keys("x");
+    assert!(h.text().contains("é漢👍\n)x"));
+}

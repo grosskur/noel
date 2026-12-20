@@ -1,0 +1,9 @@
+# M-p goes to the last match from the end of the listing.
+--- file a.txt
+abc
+<point>def foo x foo
+bar
+qux Foo
+end
+--- keys
+M-s o foo RET C-x o M-> M-p

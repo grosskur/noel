@@ -219,7 +219,8 @@ impl SyntaxState {
             let item = enclosing_item(tree, bol);
             item.start.min(bol)..item.end.max(end)
         });
-        parse_range(self.lang, text, range, None, Some(Duration::from_millis(1)))
+        let deadline = Instant::now() + Duration::from_millis(1);
+        parse_range(self.lang, text, range, None, || Instant::now() >= deadline)
     }
 
     fn apply_edits(&mut self, text: &Text) {
@@ -474,7 +475,7 @@ pub(crate) fn parse_range(
     text: &Text,
     range: Range<usize>,
     old: Option<&Tree>,
-    budget: Option<Duration>,
+    expired: impl Fn() -> bool,
 ) -> Option<Tree> {
     let mut parser = new_parser(lang);
     parser
@@ -485,9 +486,8 @@ pub(crate) fn parse_range(
             end_point: point(text.point_at(range.end)),
         }])
         .ok()?;
-    let started = Instant::now();
     let mut progress = |_: &ParseState| {
-        if budget.is_some_and(|limit| started.elapsed() >= limit) {
+        if expired() {
             ControlFlow::Break(())
         } else {
             ControlFlow::Continue(())
@@ -496,7 +496,7 @@ pub(crate) fn parse_range(
     parser.parse_with_options(
         &mut |byte, _| read(text.rope(), byte),
         old,
-        budget.map(|_| ParseOptions::new().progress_callback(&mut progress)),
+        Some(ParseOptions::new().progress_callback(&mut progress)),
     )
 }
 

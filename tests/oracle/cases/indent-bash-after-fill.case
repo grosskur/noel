@@ -1,0 +1,11 @@
+# Split a long command line after filling a paragraph. (oracle-fuzz 2026122513)
+--- file a.sh
+# shell comment
+foo() {
+  if [ -n "$1<point>" ]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+M-q RET

@@ -1,0 +1,21 @@
+{
+  "buffer": "f.txt",
+  "text": "x\n",
+  "point": 2,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrote <dir>/missing/child/f.txt",
+  "buffers": [
+    "f.txt",
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.txt": "abc\n",
+    "missing/child/f.txt": "x\n"
+  },
+  "minibuffer": null
+}

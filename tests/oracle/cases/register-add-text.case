@@ -1,0 +1,6 @@
+# Incrementing a text register appends the region.
+--- file a.txt
+ab<point>123
+xyz
+--- keys
+C-SPC C-e C-x r s a C-a C-SPC C-f C-x r + a C-x r i a

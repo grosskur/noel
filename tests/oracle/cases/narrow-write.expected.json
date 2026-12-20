@@ -1,0 +1,19 @@
+{
+  "buffer": "a.txt",
+  "text": "first\nAxtwo wordsyB\nlast\n",
+  "point": 19,
+  "mark": 9,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrote <dir>/a.txt",
+  "buffers": [
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.txt": "first\nAxtwo wordsyB\nlast\n"
+  },
+  "minibuffer": null
+}

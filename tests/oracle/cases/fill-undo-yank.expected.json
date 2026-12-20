@@ -1,0 +1,21 @@
+{
+  "buffer": "t.txt",
+  "text": "foo(bar, baz[1], {a: b}) (nested (parens (go here)) and more) x = \"a\n(with parens)\" + 'c'  string\n\n\n\nword-with-dashes and under_scores\nCamelCase and ALLCAPS\nend.\n",
+  "point": 90,
+  "mark": 70,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "(with parens)\" + 'c'"
+  ],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "foo(bar, baz[1], {a: b})\n  (nested (parens (go here)) and more)\nx = \"a string (with parens)\" + 'c'\n\n\n\nword-with-dashes and under_scores\nCamelCase and ALLCAPS\nend.\n"
+  },
+  "minibuffer": null
+}

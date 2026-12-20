@@ -1,0 +1,7 @@
+# An empty restriction expands with insertions at either end.
+--- file a.txt
+first
+A<point>two wordsB
+last
+--- keys
+C-SPC C-x n n SPC z M-< y M-> x C-x h M-w

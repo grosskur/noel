@@ -1,0 +1,9 @@
+# Limit project search results to the supplied wildcard.
+--- file a.txt
+abc
+<point>def foo x foo
+bar
+qux Foo
+end
+--- keys
+C-u C-x p g bar RET . RET RET RET *.txt RET

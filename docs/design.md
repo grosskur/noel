@@ -43,8 +43,7 @@ noel does what the oracle Emacs does: GNU Emacs master at a pinned commit
 - Bidirectional text, input methods (LEIM), coding systems other than UTF-8.
 - TRAMP, package management, Customize, Info, Org, Gnus.
 - Emacs features the author doesn't use: Dired, `M-x shell`, VC, `M-x man`,
-  `M-x grep`, `occur`, registers, rectangles, bookmarks, persistent
-  minibuffer history.
+  `M-x grep`, bookmarks, persistent minibuffer history.
 - File locking (`.#file` symlinks) and backup files (`file~`).
 - Byte-for-byte reproduction of Emacs's display engine. The goal is that
   screens look the same to a person, not that escape sequences match.
@@ -89,9 +88,11 @@ the config says how (§19).
    stored.
 4. **One mutation path.** All buffer changes go through `Text::replace`, which
    updates the rope, markers, undo list, syntax tree and change log together.
-5. **The main thread never waits on I/O.** Subprocesses, formatters and slow
-   work run on other threads. When a command must wait (formatting before a
-   save), `C-g` still interrupts it.
+5. **Keep waits interruptible.** Workers handle visiting files and walking
+   projects. Quitting drops the receiver and cancels further work. A blocked
+   system call can finish later. Formatting and subprocess waits check
+   for quit as well. Local writes and synchronization during save are
+   synchronous. The editor serializes writes and verifies file stamps.
 6. **Own the parts that define the feel.** Display, keymaps, commands and the
    minibuffer are written from scratch. Libraries are used for the rope,
    parsing, regex, and terminal I/O.
@@ -224,6 +225,16 @@ the core don't recompile them.
 - Character indices are only computed for the few places Emacs shows them:
   `C-x =` (`point=1234 of 5678`), `M-g c` (`goto-char`), and the oracle
   harness, which converts Emacs's 1-based character positions.
+- A buffer restriction keeps two byte counts, the hidden prefix and
+  suffix. Point and edits stay between `point-min` and `point-max`.
+  Insertion at either end belongs to the visible text. All windows on
+  the buffer share its restriction. Search, motion and redisplay treat
+  the accessible ends as buffer ends. Markers, file offsets, syntax
+  trees and language servers retain full-buffer coordinates.
+- Saving writes the entire file. The formatter and final-newline hook
+  run with the restriction lifted, using markers to restore both bounds
+  even when formatting fails. Undo refuses changes outside the accessible
+  text.
 
 ### 8.2 The edit primitive
 
@@ -574,7 +585,29 @@ The roadmap lists the initial settings. They include `fill-column`,
 - Shift selection (`shift-select-mode`): a shifted motion key, e.g.
   `S-<right>`, activates a temporary region that the next unshifted motion
   deactivates.
-- `C-x C-SPC` (global mark ring) is planned for later.
+- `C-x C-SPC` (also `C-x C-@` on a terminal) rotates the global mark
+  ring, skipping dead buffers. Pushing a mark adds it to the global
+  ring if its newest entry is in another buffer. Both rings use markers.
+- `C-x n n` narrows to the region, `C-x n p` to a page, `C-x n d` to a
+  defun, and `C-x n w` widens. Region and page narrowing ask for
+  confirmation by default. Page and defun selection start from the
+  full buffer. `C-x [` and `C-x ]` move by pages, `C-x C-p` marks one
+  and `C-x l` counts its lines. `page-delimiter` defaults to a form
+  feed at the start of a line.
+
+### 9.6 Registers and rectangles
+
+- `C-x r` registers are shared between buffers for this editor session.
+  A position is a marker until the file buffer is killed. Jumping to
+  that register then offers to revisit the file at the saved character
+  offset. Window and frame registers save the terminal's one window
+  tree with markers for each window's point and start.
+- `C-x SPC` selects a rectangle between point and mark, measured in
+  display columns on logical lines. Each row is edited separately.
+  `C-x r k` and `C-x r M-w` save rows for `C-x r y` independently of
+  the kill ring. In rectangle mark mode, `C-w` and `M-w` instead put
+  the text on the kill ring with the information `C-y` needs to
+  insert it as a rectangle.
 
 ## 10. Keys and keymaps
 
@@ -777,8 +810,10 @@ command, which keeps a counter of its own.
 
 - **The minibuffer is a buffer** (`BufferKind::Minibuffer`) shown in the
   one-line minibuffer window at the bottom, so every editing command works
-  in it. The prompt is read-only text that point can't enter, in the
-  `minibuffer-prompt` face. The window grows for long input, as with
+  in it. The prompt has the `minibuffer-prompt` face. Character motion
+  and `M-<` can enter the read-only prompt. Its position is separate
+  from the editable input used for completion and history.
+  The window grows for long input, as with
   `resize-mini-windows grow-only`.
 - **Completion** uses the `basic` and then `partial-completion` styles, so
   `M-x del-bl TAB` completes to `delete-blank-lines`; `emacs22` is optional.
@@ -1005,6 +1040,10 @@ After each command, if point is outside the window:
 - `C-v`/`M-v` scroll by a window height minus `next-screen-context-lines`
   (2). With `scroll-preserve-screen-position`, point keeps its screen row.
   At the end of the buffer they signal "End of buffer", as Emacs does.
+- `C-M-l` (`reposition-window`) shows the current definition and its
+  leading comments. Repeating it can move the code to the top. In text
+  without definitions, it puts the current line at the top.
+  `M-<home>` and `M-<end>` visit the ends of the other window's buffer.
 - `C-l` (`recenter-top-bottom`) cycles through middle, top and bottom. As
   with `recenter-redisplay 'tty`, it also forces a full repaint of the
   terminal.
@@ -2182,7 +2221,9 @@ says `Indenting region...done` (CC Mode: `Indenting region... done`). With
 a numeric argument, it indents each line to that column. A cycling line
 already at one of its candidates keeps it: python-mode would
 move it to their deepest level, into the block above, which changes the
-program. In Python, the lines python-mode's `indent-region` skips are left
+program. Inside a Python signature's parameter list a hanging indent
+cannot change block structure, so the normal indentation applies there.
+In Python, the lines python-mode's `indent-region` skips are left
 alone too: those after a blank or comment line, and those that start,
 close or end a block. In the tree-sitter modes whose `indent-region` is
 treesit's (all but bash-ts-mode, python-ts-mode and those with no rules),
@@ -2260,11 +2301,13 @@ Indentation strategies, per language:
      rule for it, a function's or a method's `{`; and in JavaScript
      the first name after `const` or `var`, which typescript-ts-mode
      has a level in.
-   - A `;` that starts a line is at its statement's column, where the
+   - A `;` before an expression is at its statement's column, where the
      formatters that leave semicolons out put the one a line can't
      start without (`;[1, 2].forEach(f)`). js-ts-mode leaves it where
      it is, and typescript-ts-mode has it a level in after a
-     declaration (`tests/oracle/known-divergences.txt`).
+     declaration (`tests/oracle/known-divergences.txt`). A `;` on a
+     line by itself follows the modes, including that extra level after
+     a declaration in TypeScript.
    - What the formatters do break a line before is theirs, a level in
      from its statement: a declaration's later names, a value after
      its `=`, a member chain's `.`, an arrow function's body, a
@@ -2735,7 +2778,7 @@ of states (search string, point, success, wrapped) that `DEL` pops.
   matches get `lazy-highlight` after a short idle delay (0.25 s).
 - A failed search followed by `C-s` wraps around the buffer.
 
-**query-replace** (`M-%`) and **query-replace-regexp** (`C-M-%`, `qrr`):
+**query-replace** (`M-%`) and **query-replace-regexp** (`C-M-%`):
 
 - Prompts `Query replace (default foo → bar): ` for the search string, then
   the replacement, both with history.
@@ -2757,6 +2800,19 @@ of states (search string, point, success, wrapped) that `DEL` pops.
 Also in the search set: `replace-string`, `replace-regexp`, `how-many`,
 `flush-lines` and `keep-lines`.
 
+### Search result buffers
+
+- `M-s o` (`occur`) searches the accessible text or active region.
+  Numeric arguments add context. A negative argument adds preceding
+  context only. A plain `C-u` collects matches or replacements. Source
+  markers follow edits. In `*Occur*`, `n` and `p` move between matches,
+  `RET` visits one, and `g` reruns the search.
+- `C-x p g` (`project-find-regexp`) searches UTF-8 files on disk under
+  the project root and displays matching lines in `*xref*`. With a prefix
+  it asks for a starting directory and filename patterns. The worker
+  checks cancellation between files and matches. Both result buffers
+  support `next-error`.
+
 ## 17. Files
 
 ### 17.1 Opening
@@ -2766,6 +2822,12 @@ Also in the search set: `replace-string`, `replace-regexp`, `how-many`,
 so shell aliases keep working, and `-q`/`-Q` skip the user config.
 
 - A missing file opens an empty buffer with the message `(New file)`.
+  When the containing directory is missing, `M-x make-directory RET RET`
+  creates it and its parents.
+- `C-x C-r` and `C-x 4 r` open an existing file read-only, in the
+  selected window or another one respectively. Opening and rereading
+  perform file I/O and decoding on a worker. A quit abandons the result
+  and stops the worker between reads.
 - A directory gives the error `/path/ is a directory` (there is no Dired).
 - A file larger than `large-file-warning-threshold` (10 MB) asks
   `File x is large (12.3 MiB), really open? (y or n)`.
@@ -2847,15 +2909,26 @@ to the source of each hunk line point moves to, as Emacs does.
 3. Run the formatter (§19) and any language server save hooks. Check
    again for outside changes made while waiting.
 4. Write.
+   - Existing files take a short-lived advisory inode lock covering the
+     write, any rollback and recording the result. `C-g` can cancel a
+     wait for another writer. The name and stamp are checked again
+     before modifying the destination. Other programs can choose to
+     ignore advisory locks.
    - By default, write in place, as Emacs does with
      `make-backup-files nil`. That keeps the inode, hard links, ownership
-     and permissions, and follows symlinks. Then `fsync`.
+     and permissions, and follows symlinks. Keep a private temporary
+     copy of the original until the write and `fsync` succeed. Restore
+     the original in place on failure. If restoration also fails, retain
+     the temporary copy and report its name. For a new file, publish
+     the completed temporary file only if the name is still free.
    - `file-precious-flag` instead writes a temporary file in the same
      directory, copies the mode bits, and renames it over the original.
 5. Update `saved_tick`, mtime and size, delete the auto-save file, and show
    `Wrote /path/to/file`.
 
-The final newline is never added (`require-final-newline nil`).
+When `require-final-newline` is enabled, the final newline is added
+before formatting. Text and programming modes use
+`mode-require-final-newline` to choose their default.
 
 ### 17.4 Files changed outside noel
 
@@ -2889,20 +2962,31 @@ points at the end of the buffer stay at its end.
 With `auto-save-default`, on as in Emacs, a modified buffer is auto-saved after `auto-save-interval` (300) input events
 or `auto-save-timeout` (30 s) idle. Unlike Emacs's default of `#file#` next
 to the file, the copy is written to
-`$XDG_STATE_HOME/noel/auto-save/!path!to!file` (Emacs's `!`-mangled naming),
-to keep repositories clean. A name over 255 bytes, an ambiguous run of
+`$XDG_STATE_HOME/noel/auto-save/session-ID/!path!to!file`, using a private
+directory per editor session and Emacs's `!`-mangling of the resolved
+name. Metadata in the session's `info/` directory records the original
+name, modification time and size, save time and session ID. A name over 255 bytes, an ambiguous run of
 exclamation marks or a non-UTF-8 path uses `sha256-` and the hex digest of
 the path's bytes. The project trust store uses the same naming rule.
 Each auto-save replaces the previous copy by renaming a private temporary
 file after the write succeeds.
 
-The copy this session wrote or recovered is deleted after a successful
-save, or when the buffer is killed without saving. Opening and closing
-a file leaves an earlier session's unrecovered copy alone. Opening a file
-with a newer auto-save, including a file never saved to disk, shows
-`x has auto save data; consider M-x recover-this-file`. All modified buffers
-are auto-saved on a crash or a fatal signal (§22), whatever
-`auto-save-default` says.
+Only this session's copy is deleted on save, revert or killing a buffer.
+Opening and closing a file leaves other sessions' copies alone.
+Opening a file with a newer auto-save, including a file never saved to
+disk, shows `x has auto save data; consider M-x recover-this-file`.
+That command also discovers older versions and the previous flat
+layout. When several copies exist, choose by number, newest first. TAB
+shows their sessions, sizes and ages. Recovering writes a private copy
+for this editor before reclaiming the selected abandoned version. An
+advisory lock on the private session directory protects a live editor's
+copies even during explicit recovery.
+
+A crash or fatal signal (§22) saves modified files regardless of
+`auto-save-default`, plus `*scratch*` and user-created, non-special
+text buffers without file names. Return to the same buffer name and
+run `M-x recover-this-file` to read such a draft. Minibuffers, messages
+and process output are excluded.
 
 ## 18. Processes
 
@@ -3066,6 +3150,22 @@ or directory, goimports`, is shown after `Wrote`.
 - **Errors**: problems in the config (unknown key, wrong type, unknown
   command) are listed in `*Warnings*` at startup. They never prevent
   startup. `noel --check-config` validates and exits.
+- **Keymaps**. `[keys.global]` and named maps such as
+  `[keys.prog-mode-map]` change bindings in those maps. A language or
+  mode table (`[keys.rust]` or `[keys.rust-ts-mode]`) adds sparse
+  bindings between minor modes and that mode's built-in map. A value
+  of `false` explicitly masks a key, including a printable character,
+  prefix or inherited binding. Configuration checks reject unknown
+  commands, ambiguous spellings of the same key and prefix conflicts.
+  `C-h k` and `C-h c` identify custom bindings by table and file.
+  `C-h b` and `C-h w` use the effective bindings of the current buffer.
+- **Diagnostics**. `noel --health [FILE]` uses the normal file detection,
+  project trust store and setting precedence without visiting the file,
+  asking questions or starting programs. It reports grammar, query
+  overrides, server alternatives and formatter paths. Without a file it
+  checks every language in the current directory. `-Q` skips user
+  settings and query overrides. Config and query problems cause failure.
+  Unavailable optional programs appear in the report.
 - **Project config**: the nearest `.noel.toml` going up from the file,
   read when the file is visited. It may set per-buffer settings and
   `compile-command` in `[settings]` and `[language.NAME]`, and formatters
@@ -3153,7 +3253,8 @@ a parse worker's result) and send `Wake`.
 - **Input thread**: termina reader to `Event`s, sets the quit flag (§11.6).
 - **Process threads**: a reader and a waiter per asynchronous subprocess,
   and readers for a synchronous one while its command waits (§18).
-- **Workers**: formatters, background parsing. They are short-lived, take
+- **Workers** handle formatters, background parsing, file reads and
+  directory walks. They are short-lived, take
   copies of what they need (an O(1) rope clone), and report through the
   channel.
 - **Signals** (`SIGHUP`, `SIGTERM`, `SIGTSTP`, `SIGCONT`) arrive as
@@ -3210,6 +3311,32 @@ took to become current after a single edit or the last key of a burst.
 The text benchmark includes forward and backward backreference searches
 and the time to stop a search after `C-g`. Benchmarks run before and
 after any change to the text, syntax or display code.
+
+`cargo bench -p noel-tty --bench latency` times headless input through
+rendering bytes in memory. Its startup number includes creation of a
+headless editor and the first grid. It excludes process launch and
+terminal flush. Additional workloads cover malformed Rust, 256 visited
+files, asynchronous process output, a non-Git directory walk, a 1 MB save
+including rollback preparation and sync, and quitting a read stalled for
+50 ms by a FIFO. Set `TMPDIR` to measure real filesystem latency on a
+particular volume. Use `NOEL_BENCH_WORKLOADS_ONLY=1` to run only these
+additional workloads. Set `NOEL_BENCH_LSP=/path/to/clangd` to include
+a live C server, with initialization in the open time and change
+notifications sent while typing. The server is skipped by default.
+The benchmark also prints how many syntax trees were still pending
+after rendering and the latency until those trees became current.
+`NOEL_BENCH_STRICT=1` gives a failing exit status for any reported
+budget overrun. Use it on an otherwise idle benchmark host.
+
+`just bench-tty` starts a fresh release process for each file in a
+local pseudo-terminal. It times launch through the first visible file
+frame, then 200 individual insertions and deletions through the changed
+cell and cursor reaching the terminal emulator. It reports p50 and p99
+without adding a settling interval. On Linux it also samples resident
+memory at the first frame and uses the 1 KB text session as the estimate
+of fixed overhead. `NOEL_BENCH_STRICT=1` applies here too. These figures
+include local PTY transport and terminal parsing. OS caches remain warm.
+Network round trips and display hardware are outside the measurement.
 
 ## 24. Testing
 
@@ -3290,6 +3417,12 @@ For display behavior:
   `C-v` at the end of the buffer.
 - Feasibility was checked by capturing a real `-nw` mode line through
   `script`.
+- `just oracle-startup` runs the actual noel and oracle Emacs binaries
+  with `-nw -Q` and no harness. It checks empty startup, mode selection by
+  extension, bracketed paste, resize, suspend and resume under a shell
+  and quitting with unsaved changes. Both xterm and Kitty keyboard input
+  are tested. The comparison accounts for the menu row (§2) and checks
+  the cursor, buffer text, save question and saved file.
 
 ### 24.6 Indentation round trips
 
@@ -3337,6 +3470,11 @@ from a new seed it prints, or from the one given (`just fuzz 1 SEED`
 repeats one session). A failure is fixed with an oracle case, where an
 oracle can see it, or a headless test.
 
+`NOEL_FUZZ_NARROW=1 just fuzz` starts each session with a random buffer
+restriction. After each edit, navigation command, paste or resize, it
+checks the hidden text byte for byte and checks point, window starts
+and screen rows against the accessible range.
+
 Random keys also find where noel differs from Emacs, which the
 hand-written oracle cases find only where someone thought to look.
 `just oracle-fuzz` makes batch oracle cases (§24.4) at random across
@@ -3350,7 +3488,12 @@ differ on is shortened a key at a time, recorded again each time, until
 every key left is needed; cases that shorten to the same keys are one
 finding. The findings are written to `target/oracle-fuzz` as cases with
 their recordings, to move into `tests/oracle/cases` with the fix, or into
-`known-divergences.txt`. It needs the oracle Emacs, so `cargo test`
+`known-divergences.txt` and its exact JSON ledger. Both the original
+and the reduction are verified with a fresh Emacs on a discrepancy.
+A TSV under `target/oracle-fuzz` records every seed, its mode and whether
+it matched, reproduced an exact reviewed difference, differed unexpectedly,
+exceeded the width limit or had no recording.
+The comparison needs the oracle Emacs, so `cargo test`
 doesn't run it. For these cases and the batch recordings, line motion
 uses the display layout without wrapping, as batch Emacs has no screen
 edge. Tabs, wide characters and outline folds still affect motion.
@@ -3439,9 +3582,7 @@ Resolved on 2026-10-25:
 - **Clipboard reading**: `C-y` never reads the system clipboard, as in
   Emacs. The terminal's paste covers it (§9.4).
 - **Auto-save location**: a separate state directory (§17.5).
-- **Features beyond the author's config**: none are used, so Dired, `M-x shell`, VC,
-  `M-x man`, `M-x grep`, `occur`, registers and rectangles are non-goals
-  (§2.2).
+- **Scope.** Dired, `M-x shell`, VC, `M-x man` and `M-x grep` remain outside the supported command set (§2.2).
 - **Terminal sizes**: standard sizes (§24.5).
 
 ## 27. Language servers
@@ -3785,12 +3926,14 @@ A managed buffer has flymake on, with eglot's backend.
 
 **Reports.**
 
-- A `publishDiagnostics` for the buffer's current version replaces its
-  diagnostics. One for another version is dropped, and one with no
+- A `publishDiagnostics` for the buffer's current version replaces the
+  previous push report. One for another version is dropped, and one with no
   version counts as current, as in `eglot--flymake-handle-push`.
 - When a server advertises `diagnosticProvider`, noel also issues pull
   diagnostics (`textDocument/diagnostic`) on open and after edits,
-  caching `resultId` so `unchanged` reports avoid redundant work.
+  caching `resultId` so `unchanged` reports avoid redundant work. Push
+  and pull reports have separate lifetimes. Identical diagnostics appear
+  once and remain until both sources clear them.
 - Diagnostics for files nobody visits are kept for the project listing.
 - A diagnostic whose range is empty covers the symbol at its start, or
   else its whole line, as `flymake-diag-region` widens it.
@@ -3869,6 +4012,10 @@ A managed buffer has eldoc on (` ElDoc` in the mode line).
   a call's arguments, hover text, and the symbol's other occurrences
   (`textDocument/documentHighlight`). It adds flymake's diagnostic at
   point.
+- A new round cancels earlier requests. The server, buffer, modification
+  tick and position must still match when a reply arrives. A server
+  returning `ContentModified` while indexing gets one retry under the
+  same conditions. A failed request leaves the other answers available.
 - The echo area shows them together, as `eldoc-documentation-compose`
   does, in eglot's order. It uses as many lines as
   `eldoc-echo-area-use-multiline-p` and `max-mini-window-height` allow,
@@ -3939,11 +4086,16 @@ having no obsolete commands, doesn't have them.)
   showing the error's data too.
 - **Text edits** use the sending server's position encoding for every
   target file. They go through `Text::replace`, last to first, as one undo
-  group per buffer. Files that aren't visited are visited first. Every
-  buffer changed is left modified, not saved, as in Emacs.
+  group per buffer. All targets in a text-only request are resolved
+  before the first mutation. Validate writability, restrictions, versions,
+  unsent changes, character boundaries and overlapping ranges. Check the
+  buffer identity, modification tick and server after waits. Edited buffers
+  stay modified until the user saves them.
 - **File operations** (create, rename, delete) are done as refactor.el
   does them, renaming or killing the buffers that visit the files. A
   delete that would discard a modified buffer fails before deletion.
+  Mixed requests preserve operation order. After a partial failure the
+  error identifies the failed operation and the completed count.
 
 **Code actions.**
 

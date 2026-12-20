@@ -60,7 +60,7 @@ pub fn mode_line(ed: &Editor, w: WindowId, percent: &str) -> (String, Faces) {
     let line_mode = ed.get::<s::LineNumberMode>();
     let col_mode = ed.get::<s::ColumnNumberMode>();
     let pt = ed.window_point(w);
-    let line = || b.text.line_of(pt) + 1;
+    let line = || b.text.line_of(pt) - b.text.line_of(b.text.point_min()) + 1;
     let col = || {
         crate::display::layout::current_column(
             &b.text,
@@ -102,6 +102,9 @@ pub fn mode_line(ed: &Editor, w: WindowId, percent: &str) -> (String, Faces) {
     }
     for m in minor_mode_lighters(ed, win.buffer) {
         s.push_str(m);
+    }
+    if b.text.narrowed() {
+        s.push_str(" Narrow");
     }
     s.push(')');
     s.push(' ');
@@ -161,15 +164,16 @@ fn minor_mode_lighters(ed: &Editor, b: crate::buffer::BufferId) -> Vec<&'static 
 /// the window start, counted in characters as Emacs counts.
 pub fn percent(ed: &Editor, w: WindowId, start: usize, end_visible: bool) -> String {
     let b = ed.buf(ed.win(w).buffer);
-    let total = b.text.char_count();
-    let at_start = start == 0;
+    let min = b.text.point_min();
+    let total = b.text.char_index(b.text.point_max()) - b.text.char_index(min);
+    let at_start = start == min;
     if end_visible {
         return if at_start { "All".into() } else { "Bot".into() };
     }
     if at_start {
         return "Top".into();
     }
-    let pos = b.text.char_index(start);
+    let pos = b.text.char_index(start) - b.text.char_index(min);
     // Rounded up, as Emacs's `decode_mode_spec` does.
     let pct = if total > 1_000_000 {
         pos.div_ceil(total / 100)

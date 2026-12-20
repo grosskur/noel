@@ -1,0 +1,9 @@
+# home
+--- file a.txt
+aa
+b<point>b
+cc
+dd
+--- keys
+C-x 2 M-<home>
+--- size 80x24

@@ -1,0 +1,9 @@
+# A semicolon after a return stays at its original indentation.
+--- file a.ts
+function hi() {
+  return x
+<point>;
+}
+--- mode typescript-ts-mode
+--- keys
+TAB

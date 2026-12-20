@@ -1,0 +1,6 @@
+# A file name register survives killing its buffer.
+--- file a.txt
+ab<point>123
+xyz
+--- keys
+C-x r F a C-x k RET C-x r j a

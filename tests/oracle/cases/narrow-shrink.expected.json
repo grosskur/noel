@@ -1,0 +1,19 @@
+{
+  "buffer": "a.html",
+  "text": "<ª!DOCTYPE html>\n<html lang=\"en\">\n  <!-- note -->\n  <style>\n    /* css */\n    .a { color: red; }\n  </style>\n  <body>\n    <p>Hello world.</p>\n    <script>\n      /** @param x */\n      function f(x) { return x + 1; }\n    </script>\n  </body>\n</html>\n",
+  "point": 3,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.html": "<!DOCTYPE html>\n<html lang=\"en\">\n  <!-- note -->\n  <style>\n    /* css */\n    .a { color: red; }\n  </style>\n  <body>\n    <p>Hello world.</p>\n    <script>\n      /** @param x */\n      function f(x) { return x + 1; }\n    </script>\n  </body>\n</html>\n"
+  },
+  "minibuffer": null
+}

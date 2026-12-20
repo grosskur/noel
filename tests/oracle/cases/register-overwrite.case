@@ -1,0 +1,7 @@
+# Replace a marker with another position.
+--- file a.txt
+a<point>bc
+1234
+5678
+--- keys
+C-x r SPC a C-e C-x r SPC a C-a C-x r j a

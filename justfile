@@ -98,7 +98,14 @@ fuzz sessions="2000" seed="":
 
 # Check the LSP client against the real servers installed (design §27.12).
 lsp-smoke:
-    cargo test -p noel-core --test lsp -- --ignored smoke --nocapture
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cargo test -p noel-core --test lsp -- --ignored smoke --nocapture 2>&1 | awk '
+        {print; fflush()}
+        /unavailable, skipping|can.t run here; skipped/ {skipped++}
+        /test result:/ {total = $4 + $6}
+        END {if (total) printf "Language servers: %d exercised, %d unavailable\n", total - skipped, skipped}
+    '
 
 # Format all code. `just fmt --check` checks without changing files.
 fmt *args:
@@ -127,6 +134,10 @@ check: fmt-check lint layering test
 # Run benchmarks.
 bench:
     cargo bench --workspace
+
+# Measure release process startup, key-to-PTY latency and Linux resident memory.
+bench-tty:
+    cargo test --release -p noel --test startup terminal_budget -- --ignored --nocapture
 
 # Record batch oracle expectations with the oracle Emacs: `just oracle 'kill-*'`.
 oracle pattern="*": _oracle-emacs _emacs-grammars
@@ -234,6 +245,10 @@ compile-oracle: _oracle-emacs
     set -euo pipefail
     LANG=C.UTF-8 LC_ALL=C.UTF-8 {{ oracle_emacs }} -Q --batch -l tests/compile/record.el \
         tests/compile/fixtures/*.txt tests/compile/sgr.jsonl
+
+# Exercise unmodified -nw -Q sessions on xterm and Kitty (design §24.5).
+oracle-startup: _oracle-emacs
+    NOEL_STARTUP_EMACS={{ oracle_emacs }} cargo test -p noel --test startup -- --nocapture
 
 # Record terminal oracle screens with the oracle Emacs (design §24.5): `just oracle-tty 'window-*'`.
 oracle-tty pattern="*": _oracle-emacs _emacs-grammars
@@ -633,3 +648,7 @@ sync-queries mode="write":
     if [ "$mode" = write ]; then
         echo "Vendored ${#langs[@]} highlight queries into runtime/queries"
     fi
+
+# Compare global keys with the pinned Emacs and list all release commands.
+command-inventory: _oracle-emacs
+    NOEL_ORACLE_EMACS={{ oracle_emacs }} cargo test -p noel-core --test command_inventory -- --ignored --exact record_command_inventory

@@ -150,6 +150,34 @@ fn pre_check(cx: &Cx) -> Option<Indentation> {
     // including the enclosing brace. An apparent closer there
     // continues under the test. Other string contents stay put.
     let leaf = cx.smallest_at(cx.bol);
+    // A leading comment can be part of a top-level ERROR that
+    // consumes the entire file. Neither it nor the blank line
+    // before the first command is inside the broken command.
+    if cx.root.is_error() && (leaf.kind() == "comment" || cx.blank) {
+        let mut cursor = cx.root.walk();
+        if cx
+            .root
+            .children(&mut cursor)
+            .take_while(|n| n.start_byte() < cx.bol)
+            .all(|n| n.kind() == "comment")
+        {
+            return Some(Indentation::Column(0));
+        }
+    }
+    // After a broken quoted expansion the parser can carry a
+    // variable name across a newline. TAB there uses indent-relative.
+    if cx.blank
+        && leaf.kind() == "simple_expansion"
+        && leaf.start_byte() < cx.start
+        && leaf.parent().is_some_and(|n| n.is_error())
+    {
+        return Some(Indentation::Relative);
+    }
+    // A multiline command at the root of a recovery tree still
+    // starts at column zero, even when it contains an open brace.
+    if cx.root.is_error() && leaf.parent() == Some(cx.root) && leaf.kind() == "word" && !cx.blank {
+        return Some(Indentation::Column(0));
+    }
     if leaf.kind() == "string_content"
         && let Some(error) = leaf.parent().filter(|p| p.is_error())
     {
@@ -282,10 +310,16 @@ fn column(cx: &Cx, leaf: Node) -> Option<usize> {
             return Some(cx.column(cmd.start_byte()));
         }
     }
+    let in_body = cx.blank
+        || !matches!(
+            leaf.kind(),
+            "}" | "fi" | "then" | "elif" | "else" | "done" | "esac"
+        );
     // A bracket among the arguments of an ordinary command can
     // look like a test to sh-mode. A double-quoted operand keeps
     // the next line aligned under the first argument inside it.
-    if let Some(cmd) = super::c_common::largest_at(cx, first)
+    if in_body
+        && let Some(cmd) = super::c_common::largest_at(cx, first)
         && cmd.kind() == "command"
         && let Some(open) = children(cmd).find(|n| {
             n.kind() == "word"
@@ -306,7 +340,7 @@ fn column(cx: &Cx, leaf: Node) -> Option<usize> {
     if matches!(
         parent.kind(),
         "compound_statement" | "if_statement" | "do_group"
-    ) && (cx.blank || !matches!(leaf.kind(), "}" | "fi" | "then" | "elif" | "else" | "done"))
+    ) && in_body
         && let Some(prev) = children(parent)
             .rev()
             .find(|n| n.end_byte() <= cx.start && n.is_named() && !n.is_extra())
@@ -432,6 +466,14 @@ fn recover_keyword_block(cx: &Cx) -> Option<usize> {
     let prev_start = cx.first_nonblank(prev);
     let prev_line = cx.text.slice_string(prev_start..prev_end);
     let trimmed = prev_line.trim_end();
+    // An unclosed one-line conditional continues under the
+    // first command after then, even for a continued comment.
+    if let Some((_, rest)) = trimmed.rsplit_once("; then ")
+        && !rest.trim_start().is_empty()
+        && !rest.contains(';')
+    {
+        return Some(cx.column(prev_start + trimmed.len() - rest.trim_start().len()));
+    }
     if trimmed.ends_with("; do") || trimmed == "do" {
         let in_do_group = {
             let mut cur = Some(leaf);

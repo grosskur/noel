@@ -1136,6 +1136,7 @@ static SPECS: &[(&str, &[Attr], &[Clause])] = &[
         &[],
     ),
     // lisp/progmodes/xref.el.
+    ("list-matching-lines-buffer-name-face", &[Underline], &[]),
     ("xref-file-header", &[Inherit("compilation-info")], &[]),
     (
         "xref-line-number",
@@ -1152,7 +1153,7 @@ static SPECS: &[(&str, &[Attr], &[Clause])] = &[
 pub struct Faces {
     faces: HashMap<&'static str, Face>,
     /// User overrides from the config's `[faces]`.
-    pub overrides: HashMap<String, Face>,
+    pub overrides: std::sync::Arc<HashMap<String, Face>>,
     pub depth: Option<ColorDepth>,
     pub dark: bool,
 }
@@ -1191,7 +1192,7 @@ impl Faces {
         }
         Faces {
             faces,
-            overrides: HashMap::new(),
+            overrides: Default::default(),
             depth: Some(caps.color_depth),
             dark,
         }

@@ -1,0 +1,7 @@
+# Rotate to a text kill and back without removing unrelated text.
+--- file a.txt
+a<point>bcde
+12345
+6789
+--- keys
+C-SPC C-e M-w C-a C-f C-x SPC C-n C-f C-w C-y M-y M-y

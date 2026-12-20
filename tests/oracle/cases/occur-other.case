@@ -1,0 +1,9 @@
+# Visit the occurrence in another window with o.
+--- file a.txt
+abc
+<point>def foo x foo
+bar
+qux Foo
+end
+--- keys
+M-s o foo RET C-x o C-n o

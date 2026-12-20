@@ -1,0 +1,7 @@
+# Rotate through the global marks of two buffers.
+--- file a.txt
+ab<point>cde
+12345
+6789
+--- keys
+C-SPC C-e C-SPC C-x b temp RET C-SPC C-x C-SPC C-x C-SPC

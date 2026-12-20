@@ -1,0 +1,12 @@
+# Full editing sequence for misc-c-fill-after-comment (oracle-fuzz 2026123595)
+--- file a.c
+/* block comment */
+int add(int a, int b) {
+    if (a > 0) {
+        return a + b;
+    }
+<point>    return b;
+}
+--- mode c-ts-mode
+--- keys
+C-/ C-x C-; TAB C-w C-M-k M-DEL C-M-d C-x C-t M-q

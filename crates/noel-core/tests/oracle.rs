@@ -268,31 +268,19 @@ fn diff(want: &Expected, got: &Expected) -> Vec<String> {
     d
 }
 
-/// Cases listed in `known-divergences.txt` next to the cases directory.
-fn known_divergences(cases: &Path) -> std::collections::BTreeMap<String, String> {
-    let file = cases.parent().unwrap().join("known-divergences.txt");
-    let text = std::fs::read_to_string(file).unwrap_or_default();
-    text.lines()
-        .filter(|l| !l.trim().is_empty() && !l.starts_with('#'))
-        .filter_map(|l| {
-            l.split_once(char::is_whitespace)
-                .map(|(n, r)| (n.to_string(), r.trim().to_string()))
-        })
-        .collect()
-}
+#[path = "support/divergences.rs"]
+mod divergences;
 
 #[test]
 fn oracle_cases() {
     let dir = cases_dir();
-    let Ok(paths) = case_paths(&dir) else {
-        eprintln!("no oracle cases in {}", dir.display());
-        return;
-    };
+    let paths = case_paths(&dir).unwrap();
+    assert!(!paths.is_empty(), "no cases in {}", dir.display());
     let filter = std::env::var("ORACLE_FILTER").ok();
     let mut failures = Vec::new();
     let mut ran = 0;
     let mut diverged = 0;
-    let known = known_divergences(&dir);
+    let mut known = divergences::load(&dir);
     for path in paths {
         let case = Case::load(&path).unwrap();
         if filter
@@ -302,9 +290,8 @@ fn oracle_cases() {
             continue;
         }
         let exp_path = path.with_extension("expected.json");
-        let Ok(json) = std::fs::read_to_string(&exp_path) else {
-            continue;
-        };
+        let json = std::fs::read_to_string(&exp_path)
+            .unwrap_or_else(|e| panic!("{}: {e}", exp_path.display()));
         let mut want: Expected =
             serde_json::from_str(&json).unwrap_or_else(|e| panic!("{}: {e}", exp_path.display()));
         if case.name == "shell-command-signal"
@@ -322,11 +309,15 @@ fn oracle_cases() {
         match got {
             Ok(got) => {
                 let d = diff(&want, &got);
-                if let Some(reason) = known.get(&case.name) {
+                if let Some(allowed) = known.get_mut(&case.name) {
                     diverged += 1;
-                    if d.is_empty() {
-                        failures.push(format!("{}: listed in known-divergences.txt ({reason}) but now matches Emacs; remove it", case.name));
-                    }
+                    divergences::check(
+                        &case.name,
+                        allowed,
+                        serde_json::json!(want),
+                        serde_json::json!(got),
+                        &mut failures,
+                    );
                     continue;
                 }
                 if !d.is_empty() {
@@ -360,6 +351,7 @@ fn oracle_cases() {
             report
         );
     }
+    divergences::report("oracle", &known);
     eprintln!(
         "{} oracle cases match Emacs; {diverged} are known divergences",
         ran - diverged
@@ -1035,22 +1027,83 @@ mod fuzz {
         serde_json::from_str(&std::fs::read_to_string(&out).ok()?).ok()
     }
 
-    fn compare(dir: &Path, name: &str, random: &Random, want: Option<Expected>) -> Vec<String> {
+    /// A random sequence can reproduce a reviewed case. Require
+    /// identical inputs, the full recorded GNU result and exactly the
+    /// accepted field changes. A seed, mode or shortened sequence alone
+    /// never exempts an original finding.
+    fn reviewed(case: &Case, want: &Expected, got: &Expected) -> bool {
+        use std::sync::OnceLock;
+        type Entry = (Case, Expected, serde_json::Value);
+        static CASES: OnceLock<Vec<Entry>> = OnceLock::new();
+        let entries = CASES.get_or_init(|| {
+            let root = cases_dir();
+            divergences::load(&root)
+                .into_iter()
+                .map(|(name, delta)| {
+                    let input = Case::load(&root.join(format!("{name}.case"))).unwrap();
+                    let data = std::fs::read(root.join(format!("{name}.expected.json"))).unwrap();
+                    (input, serde_json::from_slice(&data).unwrap(), delta)
+                })
+                .collect()
+        });
+        entries.iter().any(|(input, recorded, accepted)| {
+            if input.keys != case.keys || recorded != want {
+                return false;
+            }
+            let mut normalized = case.clone();
+            normalized.name.clone_from(&input.name);
+            normalized.description.clone_from(&input.description);
+            *input == normalized
+                && *accepted
+                    == divergences::changes(&serde_json::json!(want), &serde_json::json!(got))
+        })
+    }
+
+    #[test]
+    fn reviewed_results_require_the_original_input_and_output() {
+        if std::env::var_os("ORACLE_CASES").is_some()
+            || std::env::var_os("NOEL_REVIEW_DELTAS").is_some()
+        {
+            return;
+        }
+        let path = cases_dir().join("misc-ruby-fill-class.case");
+        let mut case = Case::load(&path).unwrap();
+        let mut want: Expected =
+            serde_json::from_slice(&std::fs::read(path.with_extension("expected.json")).unwrap())
+                .unwrap();
+        let mut got = run_case(&case);
+        case.name = "generated".into();
+        assert!(reviewed(&case, &want, &got));
+        got.point += 1;
+        assert!(!reviewed(&case, &want, &got));
+        got.point -= 1;
+        want.modified = !want.modified;
+        assert!(!reviewed(&case, &want, &got));
+        want.modified = !want.modified;
+        case.point = Some(0);
+        assert!(!reviewed(&case, &want, &got));
+    }
+
+    // An absent recording and a line wide enough to wrap say nothing
+    // about whether the editors agreed.
+    type Comparison = Result<Vec<String>, &'static str>;
+
+    fn compare(name: &str, random: &Random, want: Option<Expected>) -> Comparison {
         let Some(want) = want else {
-            return Vec::new();
+            return Err("missing");
         };
         // A line as wide as the window may have been made, and moved
         // over by lines of the screen.
         if want.text.lines().any(|l| l.chars().count() >= 72) {
-            return Vec::new();
+            return Err("width");
         }
         let source = random.source();
-        let _ = dir;
         let case = Case::parse(name, &source).unwrap_or_else(|e| panic!("{source}: {e}"));
-        match std::panic::catch_unwind(|| run_case(&case)) {
+        Ok(match std::panic::catch_unwind(|| run_case(&case)) {
+            Ok(got) if want != got && reviewed(&case, &want, &got) => return Err("reviewed"),
             Ok(got) => diff(&want, &got),
             Err(_) => vec!["  noel panicked".to_string()],
-        }
+        })
     }
 
     fn divergence_worker(
@@ -1058,20 +1111,20 @@ mod fuzz {
         dir: &Path,
         name: &str,
         random: &Random,
-    ) -> Vec<String> {
+    ) -> Comparison {
         let source = random.source();
         let path = dir.join(format!("{name}.case"));
         std::fs::write(&path, &source).unwrap();
         let want = worker.record(&path);
-        compare(dir, name, random, want)
+        compare(name, random, want)
     }
 
-    fn divergence_oneshot(emacs: &Path, dir: &Path, name: &str, random: &Random) -> Vec<String> {
+    fn divergence_oneshot(emacs: &Path, dir: &Path, name: &str, random: &Random) -> Comparison {
         let source = random.source();
         let path = dir.join(format!("{name}.case"));
         std::fs::write(&path, &source).unwrap();
         let want = record_oneshot(emacs, &path);
-        compare(dir, name, random, want)
+        compare(name, random, want)
     }
 
     #[test]
@@ -1098,12 +1151,12 @@ mod fuzz {
         // to them, and the first, with its differences.
         type Found = BTreeMap<String, (usize, u64, Random, Vec<String>)>;
         let found: Mutex<Found> = Mutex::new(BTreeMap::new());
-        let diverged = AtomicU64::new(0);
+        let outcomes = Mutex::new(BTreeMap::new());
         let next = AtomicU64::new(0);
         let workers = std::thread::available_parallelism().map_or(4, |n| n.get());
         std::thread::scope(|scope| {
             for worker_id in 0..workers {
-                let (found, diverged, next, emacs) = (&found, &diverged, &next, &emacs);
+                let (found, outcomes, next, emacs) = (&found, &outcomes, &next, &emacs);
                 scope.spawn(move || {
                     let dir = TempDir::new("oracle-fuzz");
                     let name = format!("w{worker_id}");
@@ -1115,10 +1168,39 @@ mod fuzz {
                         }
                         let seed = first.wrapping_add(i);
                         let mut random = Random::new(seed, profile);
-                        let mut d = divergence_worker(&mut ew, dir.path(), &name, &random);
-                        if d.is_empty() {
-                            continue;
+                        let mode = random.mode.unwrap_or("text-mode");
+                        let record = |outcome: &'static str| {
+                            outcomes.lock().unwrap().insert(seed, (mode, outcome));
+                        };
+                        match divergence_worker(&mut ew, dir.path(), &name, &random) {
+                            Ok(d) if d.is_empty() => {
+                                record("matched");
+                                continue;
+                            }
+                            Err("reviewed") => {} // Confirm with a fresh process too.
+                            Err(reason) => {
+                                record(reason);
+                                continue;
+                            }
+                            _ => {}
                         }
+                        // Confirm the original too. Reduction in a persistent
+                        // worker can turn a real finding into a false one.
+                        let original = random.clone();
+                        let mut d = match divergence_oneshot(emacs, dir.path(), &name, &original) {
+                            Ok(d) if d.is_empty() => {
+                                record("matched");
+                                ew.reset();
+                                continue;
+                            }
+                            Err(reason) => {
+                                record(reason);
+                                ew.reset();
+                                continue;
+                            }
+                            Ok(d) => d,
+                        };
+                        record("different");
                         // Shorten it, from the last key back, using the fast worker.
                         let mut k = random.keys.len();
                         while k > 0 {
@@ -1126,19 +1208,20 @@ mod fuzz {
                             let mut shorter = random.clone();
                             shorter.keys.remove(k);
                             let ds = divergence_worker(&mut ew, dir.path(), &name, &shorter);
-                            if !ds.is_empty() {
-                                (random, d) = (shorter, ds);
+                            if ds.is_ok_and(|d| !d.is_empty()) {
+                                random = shorter;
                             }
                         }
                         // Confirm with a fresh one-shot Emacs so worker state
                         // can never produce a false positive.
                         let confirmed = divergence_oneshot(emacs, dir.path(), &name, &random);
-                        if confirmed.is_empty() {
-                            ew.reset();
-                            continue;
+                        match confirmed {
+                            Ok(diff) if !diff.is_empty() => d = diff,
+                            _ => {
+                                ew.reset();
+                                random = original;
+                            }
                         }
-                        d = confirmed;
-                        diverged.fetch_add(1, Ordering::Relaxed);
                         let key = format!(
                             "{}:{}",
                             random.mode.unwrap_or("text-mode"),
@@ -1153,17 +1236,41 @@ mod fuzz {
         });
         let _ = std::panic::take_hook();
 
+        let outcomes = outcomes.into_inner().unwrap();
+        assert_eq!(outcomes.len() as u64, cases);
+        let mut table = String::from("seed\tmode\toutcome\n");
+        let mut counts = BTreeMap::new();
+        for (seed, (mode, status)) in outcomes {
+            table.push_str(&format!("{seed}\t{mode}\t{status}\n"));
+            *counts.entry(status).or_insert(0_u64) += 1;
+        }
+        let count = |status| counts.get(status).copied().unwrap_or(0);
+        let diverged = count("different");
+        let results = out.join(format!("results-{first}-{profile:?}.tsv"));
+        std::fs::write(&results, table).unwrap();
+        eprintln!(
+            "{cases} cases, {} matched, {} reviewed differences, {diverged} unexpected differences, {} withheld for width, {} missing recordings ({})",
+            count("matched"),
+            count("reviewed"),
+            count("width"),
+            count("missing"),
+            results.display()
+        );
+        assert!(
+            cases == 0 || count("matched") + count("reviewed") + diverged > 0,
+            "no comparable cases"
+        );
         let mut found: Vec<_> = found.into_inner().unwrap().into_values().collect();
         if found.is_empty() {
-            eprintln!("{cases} random cases ({profile:?}), from seed {first}, match Emacs");
             return;
         }
         found.sort_by_key(|(count, seed, _, _)| (std::cmp::Reverse(*count), *seed));
         let mut report = Vec::new();
-        for (count, seed, random, _) in &found {
+        for (count, seed, random, original_diff) in &found {
             // Recorded once more, under the name it keeps.
             let name = format!("fuzz-{seed}");
-            let d = divergence_oneshot(&emacs, &out, &name, random);
+            let d = divergence_oneshot(&emacs, &out, &name, random)
+                .unwrap_or_else(|_| original_diff.clone());
             report.push(format!(
                 "{name} ({}, {}), from {count} cases, at {:?} in {:?}\n{}",
                 random.mode.unwrap_or("text-mode"),
@@ -1176,7 +1283,7 @@ mod fuzz {
         panic!(
             "{} of {cases} random cases ({profile:?}, seeds {first} to {}) differ from Emacs, {} \
              once shortened; their cases are in {}:\n\n{}",
-            diverged.into_inner(),
+            diverged,
             first.wrapping_add(cases).wrapping_sub(1),
             found.len(),
             out.display(),

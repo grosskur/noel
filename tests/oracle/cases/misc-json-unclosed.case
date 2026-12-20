@@ -1,0 +1,12 @@
+# Do not continue two slashes within a malformed multiline JSON string.
+--- file a.json
+{
+ me "items": [1,2,3],
+ "na
+  "nested": {			// <point>
+    "ok": true
+  }
+}
+--- mode json-ts-mode
+--- keys
+M-j

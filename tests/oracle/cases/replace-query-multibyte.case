@@ -1,0 +1,5 @@
+# After inserting two multibyte characters the old byte offset is invalid.
+--- file a.txt
+<point>foo foo
+--- keys
+M-% foo RET bar RET C-r éé M-x exit-recursive-edit RET !

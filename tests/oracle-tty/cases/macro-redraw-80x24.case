@@ -1,0 +1,6 @@
+# Query during keyboard macro playback. Redraw using the terminal.
+--- file a.txt
+<point>
+--- keys
+C-x ( a C-x q b C-x ) C-x e C-l y
+--- size 80x24

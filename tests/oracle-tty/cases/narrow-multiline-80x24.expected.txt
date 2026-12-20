@@ -1,0 +1,34 @@
+two
+three
+
+
+
+
+
+
+
+
+-UU-:--- F1  a.txt          All L2     (Text Narrow) ---------------------------
+two
+three
+
+
+
+
+
+
+
+
+
+-UU-:--- F1  a.txt          All L1     (Text Narrow) ---------------------------
+
+--- cursor 5 1
+--- attrs
+0 0-79 bg=20
+1 0-4 bg=20
+10 0-12 fg=7 bg=236
+10 13-24 fg=7 bg=236 bold
+10 25-79 fg=7 bg=236
+22 0-12 fg=252 bg=239
+22 13-24 fg=252 bg=239 bold
+22 25-79 fg=252 bg=239

@@ -1,0 +1,9 @@
+# A word after the quoted value takes precedence.
+--- file a.json
+{
+  "foo": "abc de
+// x y": "other", z
+<point>}
+--- mode json-ts-mode
+--- keys
+C-M-b

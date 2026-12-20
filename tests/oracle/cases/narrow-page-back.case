@@ -1,0 +1,9 @@
+# Backward page moves just past the preceding delimiter.
+--- file a.txt
+one
+
+t<point>wo
+sep
+three
+--- keys
+C-x [

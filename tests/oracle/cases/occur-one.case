@@ -1,0 +1,9 @@
+# Display a single matching line.
+--- file a.txt
+abc
+<point>def foo x foo
+bar
+qux Foo
+end
+--- keys
+M-s o bar RET C-x o

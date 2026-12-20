@@ -1,0 +1,8 @@
+# An error spanning a function signature and extra closing parens is not a list.
+--- file a.sh
+foo() {
+if [ -n "$1" ]; then
+ echo <point>
+--- mode bash-ts-mode
+--- keys
+C-u )

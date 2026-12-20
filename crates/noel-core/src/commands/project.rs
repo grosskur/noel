@@ -30,6 +30,13 @@ pub fn commands() -> Vec<CommandSpec> {
     let n = CmdFlags::NONE;
     vec![
         cmd!(
+            "project-find-regexp",
+            project_find_regexp,
+            n,
+            "REGEXP",
+            "Find matches for REGEXP in the current project and list them in *xref*.\nWith a prefix argument, choose a base directory and file name patterns."
+        ),
+        cmd!(
             "project-find-file",
             project_find_file,
             n,
@@ -297,7 +304,20 @@ fn glob_match(pat: &[char], name: &[char]) -> bool {
 /// directory of that name, one starting with `*` whatever path ends so,
 /// and any other whatever has a name starting with it. Nothing in a
 /// directory left out is listed.
-fn files_in_directory(dir: &Path, ignores: &[String]) -> Vec<String> {
+fn files_in_directory(
+    ed: &mut Editor,
+    dir: &Path,
+    ignores: Vec<String>,
+) -> Result<Vec<String>, CmdError> {
+    let dir = dir.to_owned();
+    crate::worker::run(ed, move |cancel| walk_directory(&dir, &ignores, &cancel))
+}
+
+fn walk_directory(
+    dir: &Path,
+    ignores: &[String],
+    cancel: &crate::worker::Cancel,
+) -> Result<Vec<String>, CmdError> {
     let patterns: Vec<Vec<char>> = ignores
         .iter()
         .map(|i| {
@@ -317,10 +337,12 @@ fn files_in_directory(dir: &Path, ignores: &[String]) -> Vec<String> {
     let mut out = Vec::new();
     let mut stack = vec![String::new()];
     while let Some(rel) = stack.pop() {
+        cancel.check()?;
         let Ok(entries) = fs::read_dir(dir.join(&rel)) else {
             continue;
         };
         for e in entries.flatten() {
+            cancel.check()?;
             let path = format!("{rel}{}", e.file_name().to_string_lossy());
             let dotted: Vec<char> = format!("./{path}").chars().collect();
             if patterns.iter().any(|p| glob_match(p, &dotted)) {
@@ -334,7 +356,7 @@ fn files_in_directory(dir: &Path, ignores: &[String]) -> Vec<String> {
         }
     }
     out.sort();
-    out
+    Ok(out)
 }
 
 /// What `files_in_directory` leaves out of a transient project:
@@ -400,6 +422,108 @@ pub fn project_async_shell_command(ed: &mut Editor, arg: PrefixArg) -> CmdResult
 
 pub fn project_execute_extended_command(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     in_project_root(ed, arg, crate::commands::control::execute_extended_command)
+}
+
+fn project_find_regexp(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let default = super::search::symbol_at_point(ed).map(|s| crate::isearch::regexp_quote(&s));
+    let pattern = ed.read_string(
+        &crate::minibuffer::format_prompt("Find regexp", default.as_deref()),
+        default.as_deref(),
+        HistKind::Regexp,
+    )?;
+    if pattern.is_empty() {
+        return Err(CmdError::user("Empty search pattern"));
+    }
+    let re = super::replace::line_regex(ed, &pattern)?;
+    let project = current_project(ed)?;
+    let mut files = project_files(ed, &project)?;
+    if !arg.is_none() {
+        let root = project.root;
+        let dir = ed.read_file_name(
+            "Base directory: ",
+            Some(root.clone()),
+            Some(root),
+            true,
+            None,
+        )?;
+        let default = ed
+            .cur()
+            .file
+            .as_ref()
+            .and_then(|f| f.path.extension())
+            .map_or_else(|| "*".into(), |ext| format!("*.{}", ext.to_string_lossy()));
+        let quoted = crate::compile::mode::prin1_string(&pattern);
+        let patterns = ed.read_string(
+            &crate::minibuffer::format_prompt(
+                &format!("Search for {quoted} in files matching wildcard"),
+                Some(&default),
+            ),
+            Some(&default),
+            HistKind::Minibuffer,
+        )?;
+        let patterns: Vec<Vec<char>> = patterns
+            .split_whitespace()
+            .flat_map(|pat| match pat {
+                "ch" => vec!["*.c", "*.h"],
+                "cc" => vec!["*.cc", "*.cpp", "*.cxx", "*.h", "*.hpp"],
+                "all" => vec!["*"],
+                s => vec![s],
+            })
+            .map(|p| p.chars().collect())
+            .collect();
+        files.retain(|path| {
+            path.starts_with(&dir)
+                && path.file_name().is_some_and(|f| {
+                    let f: Vec<_> = f.to_string_lossy().chars().collect();
+                    patterns.iter().any(|pat| glob_match(pat, &f))
+                })
+        });
+    }
+    let items = crate::worker::run(ed, move |cancel| {
+        let mut items = Vec::new();
+        for path in files {
+            cancel.check()?;
+            let Ok(file) = crate::files::load_file(&path) else {
+                continue;
+            };
+            if !file.decoded.valid_utf8 || file.decoded.text.contains('\0') {
+                continue;
+            }
+            let text = noel_text::Text::from_str(&file.decoded.text);
+            let position = |p| {
+                let (line, character) = text.lsp_position(p, noel_text::ColumnUnit::Utf8);
+                noel_lsp::types::Position {
+                    line: line as u32,
+                    character: character as u32,
+                }
+            };
+            // Multiple matches on a single long line share the same text.
+            let mut line_text: Option<(usize, std::sync::Arc<str>)> = None;
+            for m in super::occur::matches(&text, &re, 0..text.len(), || cancel.check())? {
+                let line = text.line_of(m.start());
+                let bol = text.line_start(line);
+                let eol = text.line_end(line);
+                if line_text.as_ref().is_none_or(|(l, _)| *l != line) {
+                    line_text = Some((line, text.slice_string(bol..eol).into()));
+                }
+                items.push(crate::lsp::xref::Item {
+                    path: path.clone(),
+                    line: line + 1,
+                    range: noel_lsp::types::Range {
+                        start: position(m.start()),
+                        end: position(m.end()),
+                    },
+                    summary: line_text.as_ref().unwrap().1.clone(),
+                    matched: m.start() - bol..m.end().min(eol) - bol,
+                });
+            }
+        }
+        Ok(items)
+    })?;
+    if items.is_empty() {
+        return Err(CmdError::user(format!("No matches for: {pattern}")));
+    }
+    crate::lsp::xref::show_project_matches(ed, items)
 }
 
 /// `project-query-replace-regexp`: `C-M-%` in each of the project's files
@@ -526,7 +650,7 @@ fn project_files(ed: &mut Editor, pr: &Project) -> Result<Vec<PathBuf>, CmdError
     let files = if pr.git {
         git_files(ed, &pr.root)?
     } else {
-        files_in_directory(&pr.root, &transient_ignores(ed))
+        files_in_directory(ed, &pr.root, transient_ignores(ed))?
     };
     Ok(files.iter().map(|f| pr.root.join(f)).collect())
 }
@@ -729,11 +853,11 @@ pub fn project_find_file(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     suggested.extend(filename_at_point(ed));
     let files = if !arg.is_none() {
         let ignores: Vec<String> = VC_DIRS.iter().map(|d| format!("{d}/")).collect();
-        files_in_directory(&pr.root, &ignores)
+        files_in_directory(ed, &pr.root, ignores)?
     } else if pr.git {
         git_files(ed, &pr.root)?
     } else {
-        files_in_directory(&pr.root, &transient_ignores(ed))
+        files_in_directory(ed, &pr.root, transient_ignores(ed))?
     };
     let path = read_project_file(ed, &pr.root, &files, &suggested)?;
     let b = files::find_file_noselect(ed, &path)?;

@@ -1,0 +1,6 @@
+# Fill a C block comment with extra padding.
+--- file a.txt
+/*  a<point>b */
+--- mode c-ts-mode
+--- keys
+M-q

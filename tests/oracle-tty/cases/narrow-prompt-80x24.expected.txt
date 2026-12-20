@@ -1,0 +1,30 @@
+first
+Atwo wordsB
+last
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+-UU-:--- F1  a.txt          All L2     (Text) ----------------------------------
+
+--- cursor 10 1
+--- attrs
+1 1-9 bg=20
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236

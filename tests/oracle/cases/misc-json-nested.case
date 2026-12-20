@@ -1,0 +1,8 @@
+# A continued line comment inside an object follows its indentation.
+--- file a.json
+{
+  "a": { // <point>
+}
+--- mode json-ts-mode
+--- keys
+M-j

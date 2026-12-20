@@ -1,0 +1,20 @@
+# Shrinking a window with multibyte text inserted into a narrowed defun. (fuzz 2026123832)
+--- file a.html
+<!DOCTYPE html>
+<html lang="en">
+  <!-- note -->
+  <style>
+    /* css */
+    .a { color: red; }
+  </style>
+  <body>
+    <p>Hello world.</p>
+    <script>
+      /** @param x */
+      function f(x) { return x + 1; }
+    </script>
+  </body>
+</html>
+--- mode mhtml-ts-mode
+--- keys
+C-x n d M-x backward-sentence RET ª M-x shrink-window-if-larger-than-buffer RET

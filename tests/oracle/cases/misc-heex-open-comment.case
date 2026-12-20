@@ -1,0 +1,9 @@
+# An unclosed comment absorbs the end tag (seed 2026128211).
+--- file a.heex
+<section>
+  <h1>{@title}</h1>
+  <p cla<point>ss="name">Hello</p>
+</section>
+--- mode heex-ts-mode
+--- keys
+C-M-h C-M-h M-b RET M-; C-M-k C-M-\

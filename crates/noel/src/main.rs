@@ -1,6 +1,6 @@
 //! The noel binary: command line, terminal setup, signals.
 //!
-//! `noel [-nw] [-q|-Q] [--check-config] [--print-settings] [+LINE[:COL]] FILE...`
+//! `noel [-nw] [-q|-Q] [--check-config|--print-settings|--health [FILE]] [+LINE[:COL]] FILE...`
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -13,13 +13,14 @@ struct Args {
     no_config: bool,
     check_config: bool,
     print_settings: bool,
+    health: bool,
     /// Files to visit, each with an optional `+LINE[:COL]`.
     files: Vec<(PathBuf, Option<(usize, usize)>)>,
 }
 
 fn usage() -> ! {
     eprintln!(
-        "usage: noel [-nw] [-q|-Q] [--check-config] [--print-settings] [+LINE[:COL]] FILE..."
+        "usage: noel [-nw] [-q|-Q] [--check-config|--print-settings|--health [FILE]] [+LINE[:COL]] FILE..."
     );
     std::process::exit(2);
 }
@@ -29,6 +30,7 @@ fn parse_args() -> Args {
         no_config: false,
         check_config: false,
         print_settings: false,
+        health: false,
         files: Vec::new(),
     };
     let mut pos = None;
@@ -48,6 +50,10 @@ fn parse_args() -> Args {
                 }
                 "--print-settings" => {
                     a.print_settings = true;
+                    continue;
+                }
+                "--health" => {
+                    a.health = true;
                     continue;
                 }
                 "--" => {
@@ -78,6 +84,15 @@ fn parse_args() -> Args {
         }
         a.files.push((PathBuf::from(arg), pos.take()));
     }
+    if a.health
+        && (a.files.len() > 1
+            || pos.is_some()
+            || a.files.first().is_some_and(|(_, pos)| pos.is_some())
+            || a.print_settings
+            || a.check_config)
+    {
+        usage();
+    }
     a
 }
 
@@ -97,24 +112,43 @@ fn paths() -> Paths {
     }
 }
 
+fn diagnostic_editor(paths: Paths, no_config: bool) -> Editor {
+    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("/"));
+    Editor::new(
+        Box::new(HeadlessFrontend::new(80, 24)),
+        Options {
+            paths,
+            cwd,
+            no_config,
+            text_mode_only: false,
+            processors: None,
+            batch_display: false,
+        },
+    )
+}
+
+fn health(paths: Paths, args: &Args) -> ExitCode {
+    let ed = diagnostic_editor(paths, args.no_config);
+    let file = args.files.first().map(|(path, _)| path.as_path());
+    let (report, warnings) = noel_core::config::health::report(ed, file);
+    print!("{report}");
+    if warnings.is_empty() {
+        ExitCode::SUCCESS
+    } else {
+        for warning in warnings {
+            eprintln!("{warning}");
+        }
+        ExitCode::FAILURE
+    }
+}
+
 /// `noel --check-config`: validate the user config and exit.
 fn check_config(paths: Paths) -> ExitCode {
     let Some(file) = paths.config_file.clone() else {
         eprintln!("noel: no config file location (HOME is not set)");
         return ExitCode::FAILURE;
     };
-    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("/"));
-    let mut ed = Editor::new(
-        Box::new(HeadlessFrontend::new(80, 24)),
-        Options {
-            paths,
-            cwd,
-            no_config: false,
-            text_mode_only: false,
-            processors: None,
-            batch_display: false,
-        },
-    );
+    let mut ed = diagnostic_editor(paths, false);
     let warnings = noel_core::config::load_user_config(&mut ed);
     if warnings.is_empty() {
         println!("{}: OK", file.display());
@@ -130,18 +164,7 @@ fn check_config(paths: Paths) -> ExitCode {
 /// `noel --print-settings`: the settings with the user config applied
 /// (none with `-Q`), as `config::settings_report` prints them.
 fn print_settings(paths: Paths, no_config: bool) -> ExitCode {
-    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("/"));
-    let mut ed = Editor::new(
-        Box::new(HeadlessFrontend::new(80, 24)),
-        Options {
-            paths,
-            cwd,
-            no_config,
-            text_mode_only: false,
-            processors: None,
-            batch_display: false,
-        },
-    );
+    let mut ed = diagnostic_editor(paths, no_config);
     if !no_config {
         for w in noel_core::config::load_user_config(&mut ed) {
             eprintln!("{w}");
@@ -184,6 +207,9 @@ fn visit_files(ed: &mut Editor, files: &[(PathBuf, Option<(usize, usize)>)]) {
 fn main() -> ExitCode {
     let args = parse_args();
     let paths = paths();
+    if args.health {
+        return health(paths, &args);
+    }
     if args.check_config {
         return check_config(paths);
     }

@@ -1,0 +1,9 @@
+# Offer the first capture as the default replacement.
+--- file a.txt
+abc
+<point>def foo x foo
+bar
+qux Foo
+end
+--- keys
+C-u M-s o \(foo\) RET

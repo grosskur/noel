@@ -1,0 +1,19 @@
+# Full editing sequence for indent-csharp-incomplete-member (oracle-fuzz 2026122967)
+--- file a.cs
+// cs comment
+class A
+{
+    int x = 1;
+
+    int Add(int a, int b)
+    {
+        if (a > 0)
+        {
+       <point>     return a + b;
+        }
+        return b;
+    }
+}
+--- mode csharp-ts-mode
+--- keys
+C-M-p C-n C-M-h TAB M-l ( C-y RET M-m

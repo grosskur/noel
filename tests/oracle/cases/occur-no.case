@@ -1,0 +1,9 @@
+# Report a failed search without creating a result buffer.
+--- file a.txt
+abc
+<point>def foo x foo
+bar
+qux Foo
+end
+--- keys
+M-s o quux RET

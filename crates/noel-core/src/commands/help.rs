@@ -154,7 +154,11 @@ pub(crate) fn fill(text: &str, width: usize) -> String {
 pub enum HelpItem {
     /// A command, as `describe-function` describes it, or `describe-key`
     /// with its own first line.
-    Command { id: CommandId, header: String },
+    Command {
+        id: CommandId,
+        header: String,
+        buffer: BufferId,
+    },
     /// What keys run in a buffer (`describe-key`).
     Key {
         keys: Vec<crate::key::Key>,
@@ -187,15 +191,15 @@ fn help_text(ed: &Editor, item: &HelpItem) -> String {
         }
     };
     match item {
-        HelpItem::Command { id, header } => command_help(ed, *id, header),
+        HelpItem::Command { id, header, buffer } => command_help(ed, *id, header, live(*buffer)),
         HelpItem::Key { keys, buffer } => {
             let maps = ed.buffer_keymaps(live(*buffer));
             let cmd = match ed.keymaps.lookup(&maps, keys) {
                 crate::keymap::Lookup::Command(c) => Some(c),
                 _ => None,
             };
-            match describe_command_at_keys(ed, keys, cmd) {
-                Ok((header, id)) => command_help(ed, id, &header),
+            match describe_command_at_keys(ed, &maps, keys, cmd) {
+                Ok((header, id)) => command_help(ed, id, &header, live(*buffer)),
                 Err(m) => format!("{m}\n"),
             }
         }
@@ -297,20 +301,20 @@ fn help_window_message(ed: &mut Editor, w: WindowId, shown: bool) -> Option<Stri
     Some(format!("{quit}{}", scroll.unwrap_or("")))
 }
 
-/// The keys bound to a command in the global map, for "It is bound to".
-fn bindings_of(ed: &Editor, id: CommandId) -> Vec<String> {
+/// The effective keys of a command, for "It is bound to".
+fn bindings_of(ed: &Editor, id: CommandId, b: BufferId) -> Vec<String> {
     ed.keymaps
-        .where_is(ed.global_map, id)
+        .effective_keys(&ed.buffer_keymaps(b), id)
         .iter()
         .map(|k| describe_keys(k))
         .collect()
 }
 
-fn command_help(ed: &Editor, id: CommandId, header: &str) -> String {
+fn command_help(ed: &Editor, id: CommandId, header: &str, b: BufferId) -> String {
     let spec = ed.commands.get(id);
     let mut s = fill(header, 70);
     s.push_str("\n\n");
-    let keys = bindings_of(ed, id);
+    let keys = bindings_of(ed, id, b);
     if !keys.is_empty() {
         s.push_str(&fill(&format!("It is bound to {}.", keys.join(", ")), 70));
         s.push_str("\n\n");
@@ -329,43 +333,58 @@ fn command_help(ed: &Editor, id: CommandId, header: &str) -> String {
 /// `substitute-command-keys` does.
 pub(crate) fn strip_command_keys(ed: &Editor, doc: &str) -> String {
     let mut out = String::new();
+    expand_command_keys(ed, doc, |s, _| out.push_str(s));
+    out.replace('`', "‘").replace("'", "’").replace("‘‘", "``")
+}
+
+/// Keep the key spans separate for help buffers that style them.
+pub(super) fn expand_command_keys(ed: &Editor, doc: &str, mut emit: impl FnMut(&str, bool)) {
     let mut rest = doc;
     while let Some(i) = rest.find("\\[") {
-        out.push_str(&rest[..i]);
+        emit(&rest[..i], false);
         let after = &rest[i + 2..];
         let Some(j) = after.find(']') else {
-            out.push_str(&rest[i..]);
-            return out;
+            emit(&rest[i..], false);
+            return;
         };
         let name = &after[..j];
         let keys = ed
             .commands
             .lookup(name)
-            .map(|id| bindings_of(ed, id))
+            .map(|id| bindings_of(ed, id, ed.current))
             .unwrap_or_default();
-        match keys.first() {
-            Some(k) => out.push_str(k),
-            None => out.push_str(&format!("M-x {name}")),
+        // Prefer a conventional keyboard chord to its terminal
+        // function-key equivalent, e.g. C-n over <down>.
+        match keys
+            .iter()
+            .min_by_key(|k| (k.matches(' ').count(), k.contains('<')))
+        {
+            Some(k) => emit(k, true),
+            None => emit(&format!("M-x {name}"), true),
         }
         rest = &after[j + 1..];
     }
-    out.push_str(rest);
-    out.replace('`', "‘").replace("'", "’").replace("‘‘", "``")
+    emit(rest, false);
 }
 
 fn describe_command_at_keys(
     ed: &Editor,
+    maps: &[crate::keymap::KeymapId],
     keys: &[crate::key::Key],
     cmd: Option<CommandId>,
 ) -> Result<(String, CommandId), String> {
     let desc = describe_keys(keys);
     match cmd {
-        None => Err(format!("{desc} is undefined")),
+        None => Err(match ed.keymaps.source(maps, keys) {
+            Some(origin) => format!("{desc} is undefined (unbound by {origin})"),
+            None => format!("{desc} is undefined"),
+        }),
         Some(id) => {
             let name = ed.commands.get(id).name;
+            let origin = ed.keymaps.origin(maps, keys).unwrap_or("global-map");
             Ok((
                 format!(
-                    "{desc} runs the command {name} (found in global-map), which is an interactive command in ‘noel’."
+                    "{desc} runs the command {name} (found in {origin}), which is an interactive command in ‘noel’."
                 ),
                 id,
             ))
@@ -377,7 +396,7 @@ pub fn describe_key(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let (keys, cmd) = ed
         .read_key_sequence_with_prompt("Describe the following key, mouse click, or menu item: ")?;
     ed.record_command_history();
-    match describe_command_at_keys(ed, &keys, cmd) {
+    match describe_command_at_keys(ed, &ed.active_keymaps(), &keys, cmd) {
         Err(m) => {
             ed.message(m);
             Ok(())
@@ -397,13 +416,14 @@ pub fn describe_key_briefly(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     )?;
     ed.record_command_history();
     let desc = describe_keys(&keys);
-    match cmd {
-        None => ed.message(format!("{desc} is undefined")),
-        Some(id) => {
-            let name = ed.commands.get(id).name;
-            ed.message(format!("{desc} runs the command {name}"));
-        }
+    let mut message = match cmd {
+        None => format!("{desc} is undefined"),
+        Some(id) => format!("{desc} runs the command {}", ed.commands.get(id).name),
+    };
+    if let Some(origin) = ed.keymaps.source(&ed.active_keymaps(), &keys) {
+        message.push_str(&format!(" ({origin})"));
     }
+    ed.message(message);
     Ok(())
 }
 
@@ -445,7 +465,14 @@ pub fn describe_function(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 pub(crate) fn describe_command(ed: &mut Editor, id: CommandId) {
     let name = ed.commands.get(id).name;
     let header = format!("{name} is an interactive command in ‘noel’.");
-    show_help_item(ed, HelpItem::Command { id, header });
+    show_help_item(
+        ed,
+        HelpItem::Command {
+            id,
+            header,
+            buffer: ed.current,
+        },
+    );
 }
 
 pub fn describe_variable(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
@@ -515,6 +542,14 @@ fn bindings_help(ed: &Editor, b: BufferId) -> String {
     let mode = ed.buf(b).mode;
     let mut s = String::from("Key             Binding\n\n");
     let mut sections = Vec::new();
+    let active = ed.buffer_keymaps(b);
+    let mut seen = std::collections::HashSet::new();
+    for m in crate::keymaps::minor_mode_maps(ed, b) {
+        sections.push((ed.keymaps.get(m).name.clone(), m));
+    }
+    if let Some(m) = ed.keymaps.by_name(mode.command()) {
+        sections.push((format!("{} Mode Overrides", mode.name()), m));
+    }
     if let Some(m) = crate::keymaps::mode_map(ed, mode) {
         sections.push((format!("{} Mode Bindings", mode.name()), m));
     }
@@ -522,12 +557,21 @@ fn bindings_help(ed: &Editor, b: BufferId) -> String {
     for (title, map) in sections {
         s.push_str(&format!("{title}:\n\n"));
         for (keys, id) in ed.keymaps.bindings(map) {
+            if ed.keymaps.lookup(&active, &keys) != crate::keymap::Lookup::Command(id)
+                || !seen.insert(keys.clone())
+            {
+                continue;
+            }
             let k = describe_keys(&keys);
             let name = ed.commands.get(id).name;
             if name == "self-insert-command" {
                 continue;
             }
-            s.push_str(&format!("{k:<16}{name}\n"));
+            s.push_str(&format!("{k:<16}{name}"));
+            if let Some(source) = ed.keymaps.source(&active, &keys) {
+                s.push_str(&format!(" ({source})"));
+            }
+            s.push('\n');
         }
         s.push('\n');
     }
@@ -537,7 +581,7 @@ fn bindings_help(ed: &Editor, b: BufferId) -> String {
 pub fn where_is(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let id = read_command_name(ed, "Where is command", None, "No command")?;
     let name = ed.commands.get(id).name;
-    let keys = bindings_of(ed, id);
+    let keys = bindings_of(ed, id, ed.current);
     if keys.is_empty() {
         ed.message(format!("{name} is not on any key"));
     } else {
@@ -761,7 +805,7 @@ pub fn describe_symbol(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 fn symbol_help(ed: &Editor, name: &str, b: BufferId) -> String {
     let command = ed.commands.lookup(name).map(|id| {
         let header = format!("{name} is an interactive command in ‘noel’.");
-        command_help(ed, id, &header)
+        command_help(ed, id, &header, b)
     });
     let setting = SettingId::from_name(name).map(|id| variable_help(ed, id, b));
     match (command, setting) {

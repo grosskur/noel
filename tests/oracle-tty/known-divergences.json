@@ -1,0 +1,2345 @@
+{
+  "completions-mx-f-200x50": {
+    "attributes 07": {
+      "emacs": [
+        "0-12 fg=7 bg=236",
+        "13-24 fg=7 bg=236 bold",
+        "25-199 fg=7 bg=236"
+      ],
+      "noel": null
+    },
+    "attributes 08": {
+      "emacs": [
+        "5-9 fg=152 bg=236"
+      ],
+      "noel": null
+    },
+    "attributes 09": {
+      "emacs": [
+        "5-12 fg=152 bg=236",
+        "17-22 fg=152 bg=236"
+      ],
+      "noel": null
+    },
+    "attributes 11": {
+      "emacs": [
+        "0-25 fg=249"
+      ],
+      "noel": null
+    },
+    "attributes 12": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "147-147 fg=152",
+        "148-148 bold"
+      ],
+      "noel": null
+    },
+    "attributes 13": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "147-147 fg=152",
+        "148-148 bold"
+      ],
+      "noel": null
+    },
+    "attributes 14": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "147-147 fg=152",
+        "148-148 bold",
+        "167-187 fg=249 italic"
+      ],
+      "noel": null
+    },
+    "attributes 15": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "53-73 fg=249 italic",
+        "98-98 fg=152",
+        "99-99 bold",
+        "147-147 fg=152",
+        "148-148 bold"
+      ],
+      "noel": null
+    },
+    "attributes 16": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "147-147 fg=152",
+        "148-148 bold"
+      ],
+      "noel": null
+    },
+    "attributes 17": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "147-147 fg=152",
+        "148-148 bold"
+      ],
+      "noel": null
+    },
+    "attributes 18": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "147-147 fg=152",
+        "148-148 bold"
+      ],
+      "noel": null
+    },
+    "attributes 19": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "65-74 fg=249 italic",
+        "98-98 fg=152",
+        "99-99 bold",
+        "147-147 fg=152",
+        "148-148 bold"
+      ],
+      "noel": null
+    },
+    "attributes 20": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "14-19 fg=249 italic",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "147-147 fg=152",
+        "148-148 bold"
+      ],
+      "noel": null
+    },
+    "attributes 21": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "117-126 fg=249 italic",
+        "147-147 fg=152",
+        "148-148 bold"
+      ],
+      "noel": null
+    },
+    "attributes 22": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "147-147 fg=152",
+        "148-148 bold",
+        "156-165 fg=249 italic"
+      ],
+      "noel": null
+    },
+    "attributes 23": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "147-147 fg=152",
+        "148-148 bold",
+        "168-179 fg=249 italic"
+      ],
+      "noel": null
+    },
+    "attributes 24": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "19-30 fg=249 italic",
+        "49-49 fg=152",
+        "50-50 bold",
+        "71-82 fg=249 italic",
+        "98-98 fg=152",
+        "99-99 bold",
+        "117-126 fg=249 italic",
+        "147-147 fg=152",
+        "148-148 bold",
+        "178-187 fg=249 italic"
+      ],
+      "noel": null
+    },
+    "attributes 25": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "29-40 fg=249 italic",
+        "49-49 fg=152",
+        "50-50 bold",
+        "81-90 fg=249 italic",
+        "98-98 fg=152",
+        "99-99 bold",
+        "147-147 fg=152",
+        "148-148 bold"
+      ],
+      "noel": null
+    },
+    "attributes 26": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "147-147 fg=152",
+        "148-148 bold"
+      ],
+      "noel": null
+    },
+    "attributes 27": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "107-118 fg=249 italic",
+        "147-147 fg=152",
+        "148-148 bold"
+      ],
+      "noel": null
+    },
+    "attributes 28": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "147-147 fg=152",
+        "148-148 bold"
+      ],
+      "noel": null
+    },
+    "attributes 29": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "147-147 fg=152",
+        "148-148 bold"
+      ],
+      "noel": null
+    },
+    "attributes 30": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "147-147 fg=152",
+        "148-148 bold"
+      ],
+      "noel": null
+    },
+    "attributes 31": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "115-122 fg=249 italic",
+        "147-147 fg=152",
+        "148-148 bold"
+      ],
+      "noel": null
+    },
+    "attributes 32": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "147-147 fg=152",
+        "148-148 bold"
+      ],
+      "noel": null
+    },
+    "attributes 33": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "69-78 fg=249 italic",
+        "98-98 fg=152",
+        "99-99 bold",
+        "147-147 fg=152",
+        "148-148 bold"
+      ],
+      "noel": null
+    },
+    "attributes 34": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "147-147 fg=152",
+        "148-148 bold"
+      ],
+      "noel": null
+    },
+    "attributes 35": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "147-147 fg=152",
+        "148-148 bold"
+      ],
+      "noel": null
+    },
+    "attributes 36": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "147-147 fg=152",
+        "148-148 bold"
+      ],
+      "noel": [
+        "0-12 fg=7 bg=236",
+        "13-24 fg=7 bg=236 bold",
+        "25-199 fg=7 bg=236"
+      ]
+    },
+    "attributes 37": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "147-147 fg=152",
+        "148-148 bold",
+        "163-172 fg=249 italic"
+      ],
+      "noel": [
+        "5-9 fg=152 bg=236"
+      ]
+    },
+    "attributes 38": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "147-147 fg=152",
+        "148-148 bold"
+      ],
+      "noel": [
+        "5-12 fg=152 bg=236",
+        "17-22 fg=152 bg=236"
+      ]
+    },
+    "attributes 39": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "147-147 fg=152",
+        "148-148 bold"
+      ],
+      "noel": null
+    },
+    "attributes 40": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "147-147 fg=152",
+        "148-148 bold"
+      ],
+      "noel": [
+        "0-24 fg=249"
+      ]
+    },
+    "attributes 41": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "147-147 fg=152",
+        "148-148 bold"
+      ],
+      "noel": null
+    },
+    "attributes 42": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "147-147 fg=152",
+        "148-148 bold"
+      ],
+      "noel": null
+    },
+    "attributes 43": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "12-17 fg=249 italic",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "110-117 fg=249 italic",
+        "147-147 fg=152",
+        "148-148 bold",
+        "159-166 fg=249 italic"
+      ],
+      "noel": null
+    },
+    "attributes 44": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "17-22 fg=249 italic",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "114-119 fg=249 italic",
+        "147-147 fg=152",
+        "148-148 bold",
+        "159-166 fg=249 italic"
+      ],
+      "noel": null
+    },
+    "attributes 45": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "147-147 fg=152",
+        "148-148 bold"
+      ],
+      "noel": null
+    },
+    "attributes 46": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "12-17 fg=249 italic",
+        "49-49 fg=152",
+        "50-50 bold",
+        "69-78 fg=249 italic",
+        "98-98 fg=152",
+        "99-99 bold",
+        "147-147 fg=152",
+        "148-148 bold"
+      ],
+      "noel": null
+    },
+    "attributes 47": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "147-147 fg=152",
+        "148-148 bold"
+      ],
+      "noel": null
+    },
+    "row 07": {
+      "emacs": "-UUU:--- F1  *scratch*      All L1     (Text) ----------------------------------------------------------------------------------------------------------------------------------------------------------",
+      "noel": ""
+    },
+    "row 08": {
+      "emacs": "Type M-RET on a completion to select it.",
+      "noel": ""
+    },
+    "row 09": {
+      "emacs": "Type M-<down> or M-<up> to move point between completions.",
+      "noel": ""
+    },
+    "row 11": {
+      "emacs": "144 possible completions:",
+      "noel": ""
+    },
+    "row 12": {
+      "emacs": "f90-mode                                         faceup-clean-buffer                              faceup-render-view-buffer                        faceup-view-buffer",
+      "noel": ""
+    },
+    "row 13": {
+      "emacs": "faceup-write-file                                feedmail-queue-reminder                          feedmail-run-the-queue                           feedmail-run-the-queue-global-prompt",
+      "noel": ""
+    },
+    "row 14": {
+      "emacs": "feedmail-run-the-queue-no-prompts                ff-find-other-file                               ff-find-other-file-other-window                  ff-find-related-file (ff-find-other-file)",
+      "noel": ""
+    },
+    "row 15": {
+      "emacs": "ff-get-other-file                                ffap (find-file-at-point)                        ffap-at-mouse                                    ffap-bindings",
+      "noel": ""
+    },
+    "row 16": {
+      "emacs": "ffap-menu                                        ffap-next                                        fido-mode                                        fido-vertical-mode",
+      "noel": ""
+    },
+    "row 17": {
+      "emacs": "file-cache-add-directory                         file-cache-add-directory-list                    file-cache-add-directory-recursively             file-cache-add-directory-using-find",
+      "noel": ""
+    },
+    "row 18": {
+      "emacs": "file-cache-add-directory-using-locate            file-cache-add-file                              file-cache-minibuffer-complete                   file-name-shadow-mode",
+      "noel": ""
+    },
+    "row 19": {
+      "emacs": "file-notify-handle-event                         file-to-register (C-x r F)                       fill-individual-paragraphs                       fill-nonuniform-paragraphs",
+      "noel": ""
+    },
+    "row 20": {
+      "emacs": "fill-paragraph (M-q)                             fill-paragraph-semlf                             fill-region                                      fill-region-as-paragraph",
+      "noel": ""
+    },
+    "row 21": {
+      "emacs": "fill-region-as-paragraph-default                 fill-region-as-paragraph-semlf                   find-alternate-file (C-x C-v)                    find-alternate-file-other-window",
+      "noel": ""
+    },
+    "row 22": {
+      "emacs": "find-dired                                       find-dired-with-command                          find-face-definition                             find-file (C-x C-f)",
+      "noel": ""
+    },
+    "row 23": {
+      "emacs": "find-file-at-point                               find-file-existing                               find-file-literally                              find-file-other-frame (C-x 5 C-f)",
+      "noel": ""
+    },
+    "row 24": {
+      "emacs": "find-file-other-tab (C-x t C-f)                  find-file-other-window (C-x 4 C-f)               find-file-read-only (C-x C-r)                    find-file-read-only-other-frame (C-x 5 r)",
+      "noel": ""
+    },
+    "row 25": {
+      "emacs": "find-file-read-only-other-tab (C-x t C-r)        find-file-read-only-other-window (C-x 4 r)       find-function                                    find-function-at-point",
+      "noel": ""
+    },
+    "row 26": {
+      "emacs": "find-function-mode                               find-function-on-key                             find-function-on-key-other-frame                 find-function-on-key-other-window",
+      "noel": ""
+    },
+    "row 27": {
+      "emacs": "find-function-other-frame                        find-function-other-window                       find-grep (grep-find)                            find-grep-dired",
+      "noel": ""
+    },
+    "row 28": {
+      "emacs": "find-library                                     find-library-other-frame                         find-library-other-window                        find-lisp-find-dired",
+      "noel": ""
+    },
+    "row 29": {
+      "emacs": "find-lisp-find-dired-filter                      find-lisp-find-dired-subdirectories              find-lisp-find-dired-subdirs-other-window        find-name-dired",
+      "noel": ""
+    },
+    "row 30": {
+      "emacs": "find-sibling-file                                find-tag-noselect                                find-variable                                    find-variable-at-point",
+      "noel": ""
+    },
+    "row 31": {
+      "emacs": "find-variable-other-frame                        find-variable-other-window                       finder-by-keyword (C-h p)                        finder-commentary",
+      "noel": ""
+    },
+    "row 32": {
+      "emacs": "finder-list-keywords                             finger                                           first-completion                                 first-error",
+      "noel": ""
+    },
+    "row 33": {
+      "emacs": "fit-frame-to-buffer                              fit-window-to-buffer (C-x w -)                   fixup-whitespace                                 flush-lines",
+      "noel": ""
+    },
+    "row 34": {
+      "emacs": "flymake-mode                                     flyspell-buffer                                  flyspell-mode                                    flyspell-prog-mode",
+      "noel": ""
+    },
+    "row 35": {
+      "emacs": "flyspell-region                                  follow-delete-other-windows-and-split            follow-mode                                      follow-scroll-down",
+      "noel": ""
+    },
+    "row 36": {
+      "emacs": "follow-scroll-down-window                        follow-scroll-up                                 follow-scroll-up-window                          font-lock-debug-fontify",
+      "noel": "-UUU:--- F1  *scratch*      All L1     (Text) ----------------------------------------------------------------------------------------------------------------------------------------------------------"
+    },
+    "row 37": {
+      "emacs": "font-lock-fontify-block                          font-lock-fontify-buffer                         font-lock-mode                                   font-lock-update (C-x x f)",
+      "noel": "Type M-RET on a completion to select it."
+    },
+    "row 38": {
+      "emacs": "font-show-log                                    footnote-mode                                    format-decode-buffer                             format-decode-region",
+      "noel": "Type M-<down> or M-<up> to move point between completions."
+    },
+    "row 39": {
+      "emacs": "format-encode-buffer                             format-encode-region                             format-find-file                                 format-insert-file",
+      "noel": ""
+    },
+    "row 40": {
+      "emacs": "format-write-file                                forms-find-file                                  forms-find-file-other-window                     forms-mode",
+      "noel": "25 possible completions:"
+    },
+    "row 41": {
+      "emacs": "fortran-mode                                     fortune                                          fortune-add-fortune                              fortune-compile",
+      "noel": "file-to-register (C-x r F)                       fileloop-continue                                fill-paragraph (M-q)                             find-alternate-file (C-x C-v)"
+    },
+    "row 42": {
+      "emacs": "fortune-from-region                              fortune-message                                  fortune-to-signature                             forward-button",
+      "noel": "find-file (C-x C-f)                              find-file-other-window (C-x 4 f)                 find-file-read-only (C-x C-r)                    find-file-read-only-other-window (C-x 4 r)"
+    },
+    "row 43": {
+      "emacs": "forward-char (C-f)                               forward-line                                     forward-list (C-M-n)                             forward-page (C-x ])",
+      "noel": "first-error                                      flush-lines                                      flymake-goto-diagnostic                          flymake-goto-next-error"
+    },
+    "row 44": {
+      "emacs": "forward-paragraph (M-})                          forward-same-syntax                              forward-sentence (M-e)                           forward-sexp (C-M-f)",
+      "noel": "flymake-goto-prev-error                          flymake-show-buffer-diagnostics                  flymake-show-diagnostic                          flymake-show-project-diagnostics"
+    },
+    "row 45": {
+      "emacs": "forward-symbol                                   forward-to-indentation                           forward-to-word                                  forward-whitespace",
+      "noel": "format-buffer                                    forward-char (C-f)                               forward-list (C-M-n)                             forward-page (C-x ])"
+    },
+    "row 46": {
+      "emacs": "forward-word (M-f)                               frameset-to-register (C-x r f)                   ftp                                              full-calc",
+      "noel": "forward-paragraph (C-<down>)                     forward-sentence (M-e)                           forward-sexp (C-M-<right>)                       forward-word (M-f)"
+    },
+    "row 47": {
+      "emacs": "full-calc-keypad                                 fullwidth-region                                 fullwidth-word                                   fundamental-mode",
+      "noel": "frameset-to-register (C-x r f)"
+    }
+  },
+  "completions-mx-f-80x24": {
+    "attributes 04": {
+      "emacs": [
+        "0-0 fg=152 bg=58",
+        "1-1 bg=58 bold",
+        "2-16 bg=58"
+      ],
+      "noel": null
+    },
+    "attributes 05": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "4-24 fg=249 italic"
+      ],
+      "noel": null
+    },
+    "attributes 06": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold"
+      ],
+      "noel": null
+    },
+    "attributes 07": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold"
+      ],
+      "noel": null
+    },
+    "attributes 08": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold"
+      ],
+      "noel": null
+    },
+    "attributes 09": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold"
+      ],
+      "noel": null
+    },
+    "attributes 10": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold"
+      ],
+      "noel": null
+    },
+    "attributes 11": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold"
+      ],
+      "noel": null
+    },
+    "attributes 12": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold"
+      ],
+      "noel": null
+    },
+    "attributes 13": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold"
+      ],
+      "noel": null
+    },
+    "attributes 14": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold"
+      ],
+      "noel": null
+    },
+    "attributes 15": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold"
+      ],
+      "noel": null
+    },
+    "attributes 16": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold"
+      ],
+      "noel": null
+    },
+    "attributes 17": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold"
+      ],
+      "noel": null
+    },
+    "attributes 18": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold"
+      ],
+      "noel": null
+    },
+    "attributes 19": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold"
+      ],
+      "noel": null
+    },
+    "attributes 20": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold"
+      ],
+      "noel": null
+    },
+    "attributes 21": {
+      "emacs": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "16-25 fg=249 italic"
+      ],
+      "noel": null
+    },
+    "row 04": {
+      "emacs": "ff-get-other-file",
+      "noel": "flymake-goto-prev-error"
+    },
+    "row 05": {
+      "emacs": "ffap (find-file-at-point)",
+      "noel": "flymake-show-buffer-diagnostics"
+    },
+    "row 06": {
+      "emacs": "ffap-at-mouse",
+      "noel": "flymake-show-diagnostic"
+    },
+    "row 07": {
+      "emacs": "ffap-bindings",
+      "noel": "flymake-show-project-diagnostics"
+    },
+    "row 08": {
+      "emacs": "ffap-menu",
+      "noel": "format-buffer"
+    },
+    "row 09": {
+      "emacs": "ffap-next",
+      "noel": "forward-char (C-f)"
+    },
+    "row 10": {
+      "emacs": "fido-mode",
+      "noel": "forward-list (C-M-n)"
+    },
+    "row 11": {
+      "emacs": "fido-vertical-mode",
+      "noel": "forward-page (C-x ])"
+    },
+    "row 12": {
+      "emacs": "file-cache-add-directory",
+      "noel": "forward-paragraph (C-<down>)"
+    },
+    "row 13": {
+      "emacs": "file-cache-add-directory-list",
+      "noel": "forward-sentence (M-e)"
+    },
+    "row 14": {
+      "emacs": "file-cache-add-directory-recursively",
+      "noel": "forward-sexp (C-M-<right>)"
+    },
+    "row 15": {
+      "emacs": "file-cache-add-directory-using-find",
+      "noel": "forward-word (M-f)"
+    },
+    "row 16": {
+      "emacs": "file-cache-add-directory-using-locate",
+      "noel": "frameset-to-register (C-x r f)"
+    },
+    "row 17": {
+      "emacs": "file-cache-add-file",
+      "noel": ""
+    },
+    "row 18": {
+      "emacs": "file-cache-minibuffer-complete",
+      "noel": ""
+    },
+    "row 19": {
+      "emacs": "file-name-shadow-mode",
+      "noel": ""
+    },
+    "row 20": {
+      "emacs": "file-notify-handle-event",
+      "noel": ""
+    },
+    "row 21": {
+      "emacs": "file-to-register (C-x r F)",
+      "noel": ""
+    },
+    "row 22": {
+      "emacs": "-UUU:%*-d F1  *Completions*   14% L17    (Completion List) ---------------------",
+      "noel": "-UUU:%*-d F1  *Completions*   Bot L17    (Completion List) ---------------------"
+    }
+  },
+  "completions-mx-fi-100x30": {
+    "attributes 03": {
+      "emacs": [
+        "0-12 fg=7 bg=236",
+        "13-24 fg=7 bg=236 bold",
+        "25-99 fg=7 bg=236"
+      ],
+      "noel": null
+    },
+    "attributes 04": {
+      "emacs": [
+        "5-9 fg=152 bg=236"
+      ],
+      "noel": null
+    },
+    "attributes 05": {
+      "emacs": [
+        "5-12 fg=152 bg=236",
+        "17-22 fg=152 bg=236"
+      ],
+      "noel": null
+    },
+    "attributes 07": {
+      "emacs": [
+        "0-24 fg=249"
+      ],
+      "noel": null
+    },
+    "attributes 08": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "49-50 fg=152",
+        "51-51 bold"
+      ],
+      "noel": null
+    },
+    "attributes 09": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "49-50 fg=152",
+        "51-51 bold"
+      ],
+      "noel": null
+    },
+    "attributes 10": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "49-50 fg=152",
+        "51-51 bold"
+      ],
+      "noel": null
+    },
+    "attributes 11": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "49-50 fg=152",
+        "51-51 bold"
+      ],
+      "noel": null
+    },
+    "attributes 12": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "49-50 fg=152",
+        "51-51 bold"
+      ],
+      "noel": null
+    },
+    "attributes 13": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "49-50 fg=152",
+        "51-51 bold",
+        "65-74 fg=249 italic"
+      ],
+      "noel": null
+    },
+    "attributes 14": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "49-50 fg=152",
+        "51-51 bold"
+      ],
+      "noel": null
+    },
+    "attributes 15": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "14-19 fg=249 italic",
+        "49-50 fg=152",
+        "51-51 bold"
+      ],
+      "noel": null
+    },
+    "attributes 16": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "49-50 fg=152",
+        "51-51 bold"
+      ],
+      "noel": null
+    },
+    "attributes 17": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "49-50 fg=152",
+        "51-51 bold"
+      ],
+      "noel": null
+    },
+    "attributes 18": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "19-28 fg=249 italic",
+        "49-50 fg=152",
+        "51-51 bold"
+      ],
+      "noel": [
+        "0-12 fg=7 bg=236",
+        "13-24 fg=7 bg=236 bold",
+        "25-99 fg=7 bg=236"
+      ]
+    },
+    "attributes 19": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "49-50 fg=152",
+        "51-51 bold"
+      ],
+      "noel": [
+        "5-9 fg=152 bg=236"
+      ]
+    },
+    "attributes 20": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "49-50 fg=152",
+        "51-51 bold",
+        "58-67 fg=249 italic"
+      ],
+      "noel": [
+        "5-12 fg=152 bg=236",
+        "17-22 fg=152 bg=236"
+      ]
+    },
+    "attributes 21": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "49-50 fg=152",
+        "51-51 bold"
+      ],
+      "noel": null
+    },
+    "attributes 22": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "49-50 fg=152",
+        "51-51 bold",
+        "70-81 fg=249 italic"
+      ],
+      "noel": [
+        "0-23 fg=249"
+      ]
+    },
+    "attributes 23": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "19-30 fg=249 italic",
+        "49-50 fg=152",
+        "51-51 bold",
+        "71-82 fg=249 italic"
+      ],
+      "noel": null
+    },
+    "attributes 24": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "19-28 fg=249 italic",
+        "49-50 fg=152",
+        "51-51 bold",
+        "80-89 fg=249 italic"
+      ],
+      "noel": null
+    },
+    "attributes 25": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "29-40 fg=249 italic",
+        "49-50 fg=152",
+        "51-51 bold",
+        "81-90 fg=249 italic"
+      ],
+      "noel": null
+    },
+    "attributes 26": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "49-50 fg=152",
+        "51-51 bold"
+      ],
+      "noel": null
+    },
+    "attributes 27": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "49-50 fg=152",
+        "51-51 bold"
+      ],
+      "noel": null
+    },
+    "row 03": {
+      "emacs": "-UUU:--- F1  *scratch*      All L1     (Text) ------------------------------------------------------",
+      "noel": ""
+    },
+    "row 04": {
+      "emacs": "Type M-RET on a completion to select it.",
+      "noel": ""
+    },
+    "row 05": {
+      "emacs": "Type M-<down> or M-<up> to move point between completions.",
+      "noel": ""
+    },
+    "row 07": {
+      "emacs": "69 possible completions:",
+      "noel": ""
+    },
+    "row 08": {
+      "emacs": "fido-mode                                        fido-vertical-mode",
+      "noel": ""
+    },
+    "row 09": {
+      "emacs": "file-cache-add-directory                         file-cache-add-directory-list",
+      "noel": ""
+    },
+    "row 10": {
+      "emacs": "file-cache-add-directory-recursively             file-cache-add-directory-using-find",
+      "noel": ""
+    },
+    "row 11": {
+      "emacs": "file-cache-add-directory-using-locate            file-cache-add-file",
+      "noel": ""
+    },
+    "row 12": {
+      "emacs": "file-cache-minibuffer-complete                   file-name-shadow-mode",
+      "noel": ""
+    },
+    "row 13": {
+      "emacs": "file-notify-handle-event                         file-to-register (C-x r F)",
+      "noel": ""
+    },
+    "row 14": {
+      "emacs": "fill-individual-paragraphs                       fill-nonuniform-paragraphs",
+      "noel": ""
+    },
+    "row 15": {
+      "emacs": "fill-paragraph (M-q)                             fill-paragraph-semlf",
+      "noel": ""
+    },
+    "row 16": {
+      "emacs": "fill-region                                      fill-region-as-paragraph",
+      "noel": ""
+    },
+    "row 17": {
+      "emacs": "fill-region-as-paragraph-default                 fill-region-as-paragraph-semlf",
+      "noel": ""
+    },
+    "row 18": {
+      "emacs": "find-alternate-file (C-x C-v)                    find-alternate-file-other-window",
+      "noel": "-UUU:--- F1  *scratch*      All L1     (Text) ------------------------------------------------------"
+    },
+    "row 19": {
+      "emacs": "find-dired                                       find-dired-with-command",
+      "noel": "Type M-RET on a completion to select it."
+    },
+    "row 20": {
+      "emacs": "find-face-definition                             find-file (C-x C-f)",
+      "noel": "Type M-<down> or M-<up> to move point between completions."
+    },
+    "row 21": {
+      "emacs": "find-file-at-point                               find-file-existing",
+      "noel": ""
+    },
+    "row 22": {
+      "emacs": "find-file-literally                              find-file-other-frame (C-x 5 C-f)",
+      "noel": "9 possible completions:"
+    },
+    "row 23": {
+      "emacs": "find-file-other-tab (C-x t C-f)                  find-file-other-window (C-x 4 C-f)",
+      "noel": "file-to-register (C-x r F)                       fileloop-continue"
+    },
+    "row 24": {
+      "emacs": "find-file-read-only (C-x C-r)                    find-file-read-only-other-frame (C-x 5 r)",
+      "noel": "fill-paragraph (M-q)                             find-alternate-file (C-x C-v)"
+    },
+    "row 25": {
+      "emacs": "find-file-read-only-other-tab (C-x t C-r)        find-file-read-only-other-window (C-x 4 r)",
+      "noel": "find-file (C-x C-f)                              find-file-other-window (C-x 4 f)"
+    },
+    "row 26": {
+      "emacs": "find-function                                    find-function-at-point",
+      "noel": "find-file-read-only (C-x C-r)                    find-file-read-only-other-window (C-x 4 r)"
+    },
+    "row 27": {
+      "emacs": "find-function-mode                               find-function-on-key",
+      "noel": "first-error"
+    },
+    "row 28": {
+      "emacs": "-UUU:%*-d F1  *Completions*   Top L1     (Completion List) -----------------------------------------",
+      "noel": "-UUU:%*-d F1  *Completions*   All L1     (Completion List) -----------------------------------------"
+    }
+  },
+  "completions-mx-fi-200x50": {
+    "attributes 25": {
+      "emacs": [
+        "0-12 fg=7 bg=236",
+        "13-24 fg=7 bg=236 bold",
+        "25-199 fg=7 bg=236"
+      ],
+      "noel": null
+    },
+    "attributes 26": {
+      "emacs": [
+        "5-9 fg=152 bg=236"
+      ],
+      "noel": null
+    },
+    "attributes 27": {
+      "emacs": [
+        "5-12 fg=152 bg=236",
+        "17-22 fg=152 bg=236"
+      ],
+      "noel": null
+    },
+    "attributes 29": {
+      "emacs": [
+        "0-24 fg=249"
+      ],
+      "noel": null
+    },
+    "attributes 30": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "49-50 fg=152",
+        "51-51 bold",
+        "98-99 fg=152",
+        "100-100 bold",
+        "147-148 fg=152",
+        "149-149 bold"
+      ],
+      "noel": null
+    },
+    "attributes 31": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "49-50 fg=152",
+        "51-51 bold",
+        "98-99 fg=152",
+        "100-100 bold",
+        "147-148 fg=152",
+        "149-149 bold"
+      ],
+      "noel": null
+    },
+    "attributes 32": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "49-50 fg=152",
+        "51-51 bold",
+        "98-99 fg=152",
+        "100-100 bold",
+        "147-148 fg=152",
+        "149-149 bold",
+        "163-172 fg=249 italic"
+      ],
+      "noel": null
+    },
+    "attributes 33": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "49-50 fg=152",
+        "51-51 bold",
+        "98-99 fg=152",
+        "100-100 bold",
+        "112-117 fg=249 italic",
+        "147-148 fg=152",
+        "149-149 bold"
+      ],
+      "noel": null
+    },
+    "attributes 34": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "49-50 fg=152",
+        "51-51 bold",
+        "98-99 fg=152",
+        "100-100 bold",
+        "147-148 fg=152",
+        "149-149 bold"
+      ],
+      "noel": null
+    },
+    "attributes 35": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "19-28 fg=249 italic",
+        "49-50 fg=152",
+        "51-51 bold",
+        "98-99 fg=152",
+        "100-100 bold",
+        "147-148 fg=152",
+        "149-149 bold"
+      ],
+      "noel": null
+    },
+    "attributes 36": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "49-50 fg=152",
+        "51-51 bold",
+        "58-67 fg=249 italic",
+        "98-99 fg=152",
+        "100-100 bold",
+        "147-148 fg=152",
+        "149-149 bold"
+      ],
+      "noel": null
+    },
+    "attributes 37": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "49-50 fg=152",
+        "51-51 bold",
+        "70-81 fg=249 italic",
+        "98-99 fg=152",
+        "100-100 bold",
+        "117-128 fg=249 italic",
+        "147-148 fg=152",
+        "149-149 bold",
+        "169-180 fg=249 italic"
+      ],
+      "noel": null
+    },
+    "attributes 38": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "19-28 fg=249 italic",
+        "49-50 fg=152",
+        "51-51 bold",
+        "80-89 fg=249 italic",
+        "98-99 fg=152",
+        "100-100 bold",
+        "127-138 fg=249 italic",
+        "147-148 fg=152",
+        "149-149 bold",
+        "179-188 fg=249 italic"
+      ],
+      "noel": null
+    },
+    "attributes 39": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "49-50 fg=152",
+        "51-51 bold",
+        "98-99 fg=152",
+        "100-100 bold",
+        "147-148 fg=152",
+        "149-149 bold"
+      ],
+      "noel": null
+    },
+    "attributes 40": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "49-50 fg=152",
+        "51-51 bold",
+        "98-99 fg=152",
+        "100-100 bold",
+        "147-148 fg=152",
+        "149-149 bold"
+      ],
+      "noel": [
+        "0-12 fg=7 bg=236",
+        "13-24 fg=7 bg=236 bold",
+        "25-199 fg=7 bg=236"
+      ]
+    },
+    "attributes 41": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "9-20 fg=249 italic",
+        "49-50 fg=152",
+        "51-51 bold",
+        "98-99 fg=152",
+        "100-100 bold",
+        "147-148 fg=152",
+        "149-149 bold"
+      ],
+      "noel": [
+        "5-9 fg=152 bg=236"
+      ]
+    },
+    "attributes 42": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "49-50 fg=152",
+        "51-51 bold",
+        "98-99 fg=152",
+        "100-100 bold",
+        "147-148 fg=152",
+        "149-149 bold"
+      ],
+      "noel": [
+        "5-12 fg=152 bg=236",
+        "17-22 fg=152 bg=236"
+      ]
+    },
+    "attributes 43": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "49-50 fg=152",
+        "51-51 bold",
+        "98-99 fg=152",
+        "100-100 bold",
+        "147-148 fg=152",
+        "149-149 bold"
+      ],
+      "noel": null
+    },
+    "attributes 44": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "49-50 fg=152",
+        "51-51 bold",
+        "98-99 fg=152",
+        "100-100 bold",
+        "147-148 fg=152",
+        "149-149 bold"
+      ],
+      "noel": [
+        "0-23 fg=249"
+      ]
+    },
+    "attributes 45": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "17-24 fg=249 italic",
+        "49-50 fg=152",
+        "51-51 bold",
+        "98-99 fg=152",
+        "100-100 bold",
+        "147-148 fg=152",
+        "149-149 bold"
+      ],
+      "noel": null
+    },
+    "attributes 46": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "49-50 fg=152",
+        "51-51 bold",
+        "98-99 fg=152",
+        "100-100 bold",
+        "147-148 fg=152",
+        "149-149 bold",
+        "167-176 fg=249 italic"
+      ],
+      "noel": null
+    },
+    "attributes 47": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold"
+      ],
+      "noel": null
+    },
+    "row 25": {
+      "emacs": "-UUU:--- F1  *scratch*      All L1     (Text) ----------------------------------------------------------------------------------------------------------------------------------------------------------",
+      "noel": ""
+    },
+    "row 26": {
+      "emacs": "Type M-RET on a completion to select it.",
+      "noel": ""
+    },
+    "row 27": {
+      "emacs": "Type M-<down> or M-<up> to move point between completions.",
+      "noel": ""
+    },
+    "row 29": {
+      "emacs": "69 possible completions:",
+      "noel": ""
+    },
+    "row 30": {
+      "emacs": "fido-mode                                        fido-vertical-mode                               file-cache-add-directory                         file-cache-add-directory-list",
+      "noel": ""
+    },
+    "row 31": {
+      "emacs": "file-cache-add-directory-recursively             file-cache-add-directory-using-find              file-cache-add-directory-using-locate            file-cache-add-file",
+      "noel": ""
+    },
+    "row 32": {
+      "emacs": "file-cache-minibuffer-complete                   file-name-shadow-mode                            file-notify-handle-event                         file-to-register (C-x r F)",
+      "noel": ""
+    },
+    "row 33": {
+      "emacs": "fill-individual-paragraphs                       fill-nonuniform-paragraphs                       fill-paragraph (M-q)                             fill-paragraph-semlf",
+      "noel": ""
+    },
+    "row 34": {
+      "emacs": "fill-region                                      fill-region-as-paragraph                         fill-region-as-paragraph-default                 fill-region-as-paragraph-semlf",
+      "noel": ""
+    },
+    "row 35": {
+      "emacs": "find-alternate-file (C-x C-v)                    find-alternate-file-other-window                 find-dired                                       find-dired-with-command",
+      "noel": ""
+    },
+    "row 36": {
+      "emacs": "find-face-definition                             find-file (C-x C-f)                              find-file-at-point                               find-file-existing",
+      "noel": ""
+    },
+    "row 37": {
+      "emacs": "find-file-literally                              find-file-other-frame (C-x 5 C-f)                find-file-other-tab (C-x t C-f)                  find-file-other-window (C-x 4 C-f)",
+      "noel": ""
+    },
+    "row 38": {
+      "emacs": "find-file-read-only (C-x C-r)                    find-file-read-only-other-frame (C-x 5 r)        find-file-read-only-other-tab (C-x t C-r)        find-file-read-only-other-window (C-x 4 r)",
+      "noel": ""
+    },
+    "row 39": {
+      "emacs": "find-function                                    find-function-at-point                           find-function-mode                               find-function-on-key",
+      "noel": ""
+    },
+    "row 40": {
+      "emacs": "find-function-on-key-other-frame                 find-function-on-key-other-window                find-function-other-frame                        find-function-other-window",
+      "noel": "-UUU:--- F1  *scratch*      All L1     (Text) ----------------------------------------------------------------------------------------------------------------------------------------------------------"
+    },
+    "row 41": {
+      "emacs": "find-grep (grep-find)                            find-grep-dired                                  find-library                                     find-library-other-frame",
+      "noel": "Type M-RET on a completion to select it."
+    },
+    "row 42": {
+      "emacs": "find-library-other-window                        find-lisp-find-dired                             find-lisp-find-dired-filter                      find-lisp-find-dired-subdirectories",
+      "noel": "Type M-<down> or M-<up> to move point between completions."
+    },
+    "row 43": {
+      "emacs": "find-lisp-find-dired-subdirs-other-window        find-name-dired                                  find-sibling-file                                find-tag-noselect",
+      "noel": ""
+    },
+    "row 44": {
+      "emacs": "find-variable                                    find-variable-at-point                           find-variable-other-frame                        find-variable-other-window",
+      "noel": "9 possible completions:"
+    },
+    "row 45": {
+      "emacs": "finder-by-keyword (C-h p)                        finder-commentary                                finder-list-keywords                             finger",
+      "noel": "file-to-register (C-x r F)                       fileloop-continue                                fill-paragraph (M-q)                             find-alternate-file (C-x C-v)"
+    },
+    "row 46": {
+      "emacs": "first-completion                                 first-error                                      fit-frame-to-buffer                              fit-window-to-buffer (C-x w -)",
+      "noel": "find-file (C-x C-f)                              find-file-other-window (C-x 4 f)                 find-file-read-only (C-x C-r)                    find-file-read-only-other-window (C-x 4 r)"
+    },
+    "row 47": {
+      "emacs": "fixup-whitespace",
+      "noel": "first-error"
+    }
+  },
+  "completions-mx-fi-80x24": {
+    "attributes 03": {
+      "emacs": [
+        "0-12 fg=7 bg=236",
+        "13-24 fg=7 bg=236 bold",
+        "25-79 fg=7 bg=236"
+      ],
+      "noel": null
+    },
+    "attributes 04": {
+      "emacs": [
+        "5-9 fg=152 bg=236"
+      ],
+      "noel": null
+    },
+    "attributes 05": {
+      "emacs": [
+        "5-12 fg=152 bg=236",
+        "17-22 fg=152 bg=236"
+      ],
+      "noel": null
+    },
+    "attributes 07": {
+      "emacs": [
+        "0-24 fg=249"
+      ],
+      "noel": null
+    },
+    "attributes 08": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold"
+      ],
+      "noel": [
+        "0-12 fg=7 bg=236",
+        "13-24 fg=7 bg=236 bold",
+        "25-79 fg=7 bg=236"
+      ]
+    },
+    "attributes 09": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold"
+      ],
+      "noel": [
+        "5-9 fg=152 bg=236"
+      ]
+    },
+    "attributes 10": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold"
+      ],
+      "noel": [
+        "5-12 fg=152 bg=236",
+        "17-22 fg=152 bg=236"
+      ]
+    },
+    "attributes 11": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold"
+      ],
+      "noel": null
+    },
+    "attributes 12": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold"
+      ],
+      "noel": [
+        "0-23 fg=249"
+      ]
+    },
+    "attributes 13": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold"
+      ],
+      "noel": null
+    },
+    "attributes 14": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold"
+      ],
+      "noel": null
+    },
+    "attributes 15": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold"
+      ],
+      "noel": null
+    },
+    "attributes 16": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold"
+      ],
+      "noel": null
+    },
+    "attributes 17": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold"
+      ],
+      "noel": null
+    },
+    "attributes 18": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold"
+      ],
+      "noel": null
+    },
+    "attributes 19": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "16-25 fg=249 italic"
+      ],
+      "noel": null
+    },
+    "attributes 20": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold"
+      ],
+      "noel": null
+    },
+    "attributes 21": {
+      "emacs": [
+        "0-1 fg=152",
+        "2-2 bold"
+      ],
+      "noel": null
+    },
+    "row 03": {
+      "emacs": "-UUU:--- F1  *scratch*      All L1     (Text) ----------------------------------",
+      "noel": ""
+    },
+    "row 04": {
+      "emacs": "Type M-RET on a completion to select it.",
+      "noel": ""
+    },
+    "row 05": {
+      "emacs": "Type M-<down> or M-<up> to move point between completions.",
+      "noel": ""
+    },
+    "row 07": {
+      "emacs": "69 possible completions:",
+      "noel": ""
+    },
+    "row 08": {
+      "emacs": "fido-mode",
+      "noel": "-UUU:--- F1  *scratch*      All L1     (Text) ----------------------------------"
+    },
+    "row 09": {
+      "emacs": "fido-vertical-mode",
+      "noel": "Type M-RET on a completion to select it."
+    },
+    "row 10": {
+      "emacs": "file-cache-add-directory",
+      "noel": "Type M-<down> or M-<up> to move point between completions."
+    },
+    "row 11": {
+      "emacs": "file-cache-add-directory-list",
+      "noel": ""
+    },
+    "row 12": {
+      "emacs": "file-cache-add-directory-recursively",
+      "noel": "9 possible completions:"
+    },
+    "row 13": {
+      "emacs": "file-cache-add-directory-using-find",
+      "noel": "file-to-register (C-x r F)"
+    },
+    "row 14": {
+      "emacs": "file-cache-add-directory-using-locate",
+      "noel": "fileloop-continue"
+    },
+    "row 15": {
+      "emacs": "file-cache-add-file",
+      "noel": "fill-paragraph (M-q)"
+    },
+    "row 16": {
+      "emacs": "file-cache-minibuffer-complete",
+      "noel": "find-alternate-file (C-x C-v)"
+    },
+    "row 17": {
+      "emacs": "file-name-shadow-mode",
+      "noel": "find-file (C-x C-f)"
+    },
+    "row 18": {
+      "emacs": "file-notify-handle-event",
+      "noel": "find-file-other-window (C-x 4 f)"
+    },
+    "row 19": {
+      "emacs": "file-to-register (C-x r F)",
+      "noel": "find-file-read-only (C-x C-r)"
+    },
+    "row 20": {
+      "emacs": "fill-individual-paragraphs",
+      "noel": "find-file-read-only-other-window (C-x 4 r)"
+    },
+    "row 21": {
+      "emacs": "fill-nonuniform-paragraphs",
+      "noel": "first-error"
+    },
+    "row 22": {
+      "emacs": "-UUU:%*-d F1  *Completions*   Top L1     (Completion List) ---------------------",
+      "noel": "-UUU:%*-d F1  *Completions*   All L1     (Completion List) ---------------------"
+    }
+  },
+  "diff-follow-80x24": {
+    "attributes 12": {
+      "emacs": [
+        "0-79 bg=243"
+      ],
+      "noel": null
+    },
+    "attributes 13": {
+      "emacs": [
+        "0-14 bg=243"
+      ],
+      "noel": [
+        "0-14 fg=152"
+      ]
+    },
+    "attributes 15": {
+      "emacs": [
+        "0-0 fg=124 bg=53",
+        "1-3 bg=88",
+        "4-79 bg=53"
+      ],
+      "noel": [
+        "0-3 fg=14"
+      ]
+    },
+    "attributes 16": {
+      "emacs": [
+        "0-0 fg=34 bg=23",
+        "1-3 bg=28",
+        "4-79 bg=23"
+      ],
+      "noel": [
+        "0-3 fg=216"
+      ]
+    }
+  },
+  "diff-follow-toggle-80x24": {
+    "attributes 12": {
+      "emacs": [
+        "0-79 bg=243"
+      ],
+      "noel": null
+    },
+    "attributes 13": {
+      "emacs": [
+        "0-14 bg=243"
+      ],
+      "noel": [
+        "0-14 fg=152"
+      ]
+    },
+    "attributes 15": {
+      "emacs": [
+        "0-0 fg=124 bg=53",
+        "1-3 bg=88",
+        "4-79 bg=53"
+      ],
+      "noel": [
+        "0-3 fg=14"
+      ]
+    },
+    "attributes 16": {
+      "emacs": [
+        "0-0 fg=34 bg=23",
+        "1-3 bg=28",
+        "4-79 bg=23"
+      ],
+      "noel": [
+        "0-3 fg=216"
+      ]
+    }
+  },
+  "echo-long-message-80x24": {
+    "attributes 20": {
+      "emacs": [
+        "0-12 fg=7 bg=236",
+        "13-24 fg=7 bg=236 bold",
+        "25-79 fg=7 bg=236"
+      ],
+      "noel": null
+    },
+    "attributes 22": {
+      "emacs": null,
+      "noel": [
+        "0-12 fg=7 bg=236",
+        "13-24 fg=7 bg=236 bold",
+        "25-79 fg=7 bg=236"
+      ]
+    },
+    "cursor": {
+      "emacs": [
+        0,
+        0
+      ],
+      "noel": [
+        0,
+        1
+      ]
+    },
+    "row 00": {
+      "emacs": "First line of the notes.",
+      "noel": "(message \"%s\" (make-string 200 ?m))"
+    },
+    "row 01": {
+      "emacs": "Second line.",
+      "noel": "First line of the notes."
+    },
+    "row 02": {
+      "emacs": "",
+      "noel": "Second line."
+    },
+    "row 03": {
+      "emacs": "Fourth line, after a blank one.",
+      "noel": ""
+    },
+    "row 04": {
+      "emacs": "",
+      "noel": "Fourth line, after a blank one."
+    },
+    "row 20": {
+      "emacs": "-UU-:--- F1  notes.txt      All L1     (Text) ----------------------------------",
+      "noel": ""
+    },
+    "row 21": {
+      "emacs": "\"mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm\\",
+      "noel": ""
+    },
+    "row 22": {
+      "emacs": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm\\",
+      "noel": "-UU-:**- F1  notes.txt      All L2     (Text) ----------------------------------"
+    },
+    "row 23": {
+      "emacs": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm\"",
+      "noel": ""
+    }
+  },
+  "help-describe-key-100x30": {
+    "attributes 15": {
+      "emacs": [
+        "0-2 fg=152 bg=236"
+      ],
+      "noel": null
+    },
+    "attributes 16": {
+      "emacs": [
+        "12-29 fg=14 underline",
+        "35-47 fg=14 underline"
+      ],
+      "noel": null
+    },
+    "attributes 18": {
+      "emacs": [
+        "15-17 fg=152 bg=236"
+      ],
+      "noel": null
+    },
+    "attributes 20": {
+      "emacs": [
+        "24-24 italic"
+      ],
+      "noel": null
+    },
+    "attributes 22": {
+      "emacs": [
+        "11-11 italic",
+        "45-45 italic"
+      ],
+      "noel": null
+    },
+    "attributes 24": {
+      "emacs": [
+        "15-15 italic"
+      ],
+      "noel": null
+    },
+    "attributes 25": {
+      "emacs": [
+        "3-3 italic"
+      ],
+      "noel": null
+    },
+    "attributes 29": {
+      "emacs": [
+        "5-9 fg=152 bg=236",
+        "38-42 fg=152 bg=236"
+      ],
+      "noel": null
+    },
+    "row 16": {
+      "emacs": "interactive primitive-function in ‘C source code’.",
+      "noel": "interactive command in ‘noel’."
+    },
+    "row 22": {
+      "emacs": "Move point N characters forward (backward if N is negative).",
+      "noel": "Move point forward by a prefix argument’s characters (backward if negative)."
+    },
+    "row 23": {
+      "emacs": "On reaching end or beginning of buffer, stop and signal error.",
+      "noel": "Signals an error at the end of the buffer."
+    },
+    "row 24": {
+      "emacs": "Interactively, N is the numeric prefix argument.",
+      "noel": ""
+    },
+    "row 25": {
+      "emacs": "If N is omitted or nil, move point 1 character forward.",
+      "noel": ""
+    },
+    "row 27": {
+      "emacs": "Depending on the bidirectional context, the movement may be to the",
+      "noel": ""
+    },
+    "row 28": {
+      "emacs": "-UUU:%%- F1  *Help*         Top L1     (Help) ------------------------------------------------------",
+      "noel": "-UUU:%%- F1  *Help*         All L1     (Help) ------------------------------------------------------"
+    },
+    "row 29": {
+      "emacs": "Type C-x 1 to delete the help window, C-M-v to scroll help.",
+      "noel": "Type C-x 1 to delete the help window."
+    }
+  },
+  "help-describe-key-200x50": {
+    "attributes 00": {
+      "emacs": [
+        "99-99 fg=252 bg=239",
+        "100-102 fg=152 bg=236"
+      ],
+      "noel": [
+        "99-99 fg=252 bg=239"
+      ]
+    },
+    "attributes 01": {
+      "emacs": [
+        "99-99 fg=252 bg=239",
+        "112-129 fg=14 underline",
+        "135-147 fg=14 underline"
+      ],
+      "noel": [
+        "99-99 fg=252 bg=239"
+      ]
+    },
+    "attributes 03": {
+      "emacs": [
+        "99-99 fg=252 bg=239",
+        "115-117 fg=152 bg=236"
+      ],
+      "noel": [
+        "99-99 fg=252 bg=239"
+      ]
+    },
+    "attributes 05": {
+      "emacs": [
+        "99-99 fg=252 bg=239",
+        "124-124 italic"
+      ],
+      "noel": [
+        "99-99 fg=252 bg=239"
+      ]
+    },
+    "attributes 07": {
+      "emacs": [
+        "99-99 fg=252 bg=239",
+        "111-111 italic",
+        "145-145 italic"
+      ],
+      "noel": [
+        "99-99 fg=252 bg=239"
+      ]
+    },
+    "attributes 09": {
+      "emacs": [
+        "99-99 fg=252 bg=239",
+        "115-115 italic"
+      ],
+      "noel": [
+        "99-99 fg=252 bg=239"
+      ]
+    },
+    "attributes 10": {
+      "emacs": [
+        "99-99 fg=252 bg=239",
+        "103-103 italic"
+      ],
+      "noel": [
+        "99-99 fg=252 bg=239"
+      ]
+    },
+    "attributes 14": {
+      "emacs": [
+        "99-99 fg=252 bg=239",
+        "100-106 fg=152 bg=236"
+      ],
+      "noel": [
+        "99-99 fg=252 bg=239"
+      ]
+    },
+    "attributes 16": {
+      "emacs": [
+        "99-99 fg=252 bg=239",
+        "149-152 fg=14 underline"
+      ],
+      "noel": [
+        "99-99 fg=252 bg=239"
+      ]
+    },
+    "attributes 49": {
+      "emacs": [
+        "5-9 fg=152 bg=236"
+      ],
+      "noel": null
+    },
+    "row 01": {
+      "emacs": "Second line.                                                                                       |interactive primitive-function in ‘C source code’.",
+      "noel": "Second line.                                                                                       |interactive command in ‘noel’."
+    },
+    "row 07": {
+      "emacs": "                                                                                                   |Move point N characters forward (backward if N is negative).",
+      "noel": "                                                                                                   |Move point forward by a prefix argument’s characters (backward if negative)."
+    },
+    "row 08": {
+      "emacs": "                                                                                                   |On reaching end or beginning of buffer, stop and signal error.",
+      "noel": "                                                                                                   |Signals an error at the end of the buffer."
+    },
+    "row 09": {
+      "emacs": "                                                                                                   |Interactively, N is the numeric prefix argument.",
+      "noel": "                                                                                                   |"
+    },
+    "row 10": {
+      "emacs": "                                                                                                   |If N is omitted or nil, move point 1 character forward.",
+      "noel": "                                                                                                   |"
+    },
+    "row 12": {
+      "emacs": "                                                                                                   |Depending on the bidirectional context, the movement may be to the",
+      "noel": "                                                                                                   |"
+    },
+    "row 13": {
+      "emacs": "                                                                                                   |right or to the left on the screen.  This is in contrast with",
+      "noel": "                                                                                                   |"
+    },
+    "row 14": {
+      "emacs": "                                                                                                   |<right>, which see.",
+      "noel": "                                                                                                   |"
+    },
+    "row 16": {
+      "emacs": "                                                                                                   |  Probably introduced at or before Emacs version 20.1.",
+      "noel": "                                                                                                   |"
+    }
+  },
+  "help-describe-key-80x24": {
+    "attributes 12": {
+      "emacs": [
+        "0-2 fg=152 bg=236"
+      ],
+      "noel": null
+    },
+    "attributes 13": {
+      "emacs": [
+        "12-29 fg=14 underline",
+        "35-47 fg=14 underline"
+      ],
+      "noel": null
+    },
+    "attributes 15": {
+      "emacs": [
+        "15-17 fg=152 bg=236"
+      ],
+      "noel": null
+    },
+    "attributes 17": {
+      "emacs": [
+        "24-24 italic"
+      ],
+      "noel": null
+    },
+    "attributes 19": {
+      "emacs": [
+        "11-11 italic",
+        "45-45 italic"
+      ],
+      "noel": null
+    },
+    "attributes 21": {
+      "emacs": [
+        "15-15 italic"
+      ],
+      "noel": null
+    },
+    "attributes 23": {
+      "emacs": [
+        "5-9 fg=152 bg=236",
+        "38-42 fg=152 bg=236"
+      ],
+      "noel": null
+    },
+    "row 13": {
+      "emacs": "interactive primitive-function in ‘C source code’.",
+      "noel": "interactive command in ‘noel’."
+    },
+    "row 19": {
+      "emacs": "Move point N characters forward (backward if N is negative).",
+      "noel": "Move point forward by a prefix argument’s characters (backward if negative)."
+    },
+    "row 20": {
+      "emacs": "On reaching end or beginning of buffer, stop and signal error.",
+      "noel": "Signals an error at the end of the buffer."
+    },
+    "row 21": {
+      "emacs": "Interactively, N is the numeric prefix argument.",
+      "noel": ""
+    },
+    "row 22": {
+      "emacs": "-UUU:%%- F1  *Help*         Top L1     (Help) ----------------------------------",
+      "noel": "-UUU:%%- F1  *Help*         All L1     (Help) ----------------------------------"
+    },
+    "row 23": {
+      "emacs": "Type C-x 1 to delete the help window, C-M-v to scroll help.",
+      "noel": "Type C-x 1 to delete the help window."
+    }
+  },
+  "markdown-hide-markup-autolinks-80x24": {
+    "attributes 00": {
+      "emacs": [
+        "10-15 fg=117",
+        "16-26 fg=14 underline",
+        "35-36 fg=117",
+        "37-48 fg=222"
+      ],
+      "noel": [
+        "10-26 fg=14 underline",
+        "35-48 fg=14 underline"
+      ]
+    }
+  },
+  "novice-goal-80x24": {
+    "attributes 12": {
+      "emacs": [
+        "36-38 fg=152 bg=236",
+        "44-46 fg=152 bg=236"
+      ],
+      "noel": [
+        "3-5 fg=152 bg=236",
+        "8-10 fg=152 bg=236",
+        "13-15 fg=152 bg=236",
+        "21-23 fg=152 bg=236"
+      ]
+    },
+    "attributes 13": {
+      "emacs": [
+        "18-20 fg=152 bg=236",
+        "26-28 fg=152 bg=236"
+      ],
+      "noel": null
+    },
+    "row 12": {
+      "emacs": "   This goal column will affect the C-n and C-p commands,",
+      "noel": "   C-n, C-p, C-v and M-v try to stay in this column."
+    },
+    "row 13": {
+      "emacs": "   as well as the C-v and M-v commands.",
+      "noel": "   With a prefix argument, clear the goal column for this buffer."
+    }
+  },
+  "novice-goal-next-80x24": {
+    "attributes 12": {
+      "emacs": [
+        "36-38 fg=152 bg=236",
+        "44-46 fg=152 bg=236"
+      ],
+      "noel": [
+        "3-5 fg=152 bg=236",
+        "8-10 fg=152 bg=236",
+        "13-15 fg=152 bg=236",
+        "21-23 fg=152 bg=236"
+      ]
+    },
+    "attributes 13": {
+      "emacs": [
+        "18-20 fg=152 bg=236",
+        "26-28 fg=152 bg=236"
+      ],
+      "noel": null
+    },
+    "row 12": {
+      "emacs": "   This goal column will affect the C-n and C-p commands,",
+      "noel": "   C-n, C-p, C-v and M-v try to stay in this column."
+    },
+    "row 13": {
+      "emacs": "   as well as the C-v and M-v commands.",
+      "noel": "   With a prefix argument, clear the goal column for this buffer."
+    }
+  },
+  "novice-narrow-80x24": {
+    "attributes 12": {
+      "emacs": [
+        "34-40 fg=152 bg=236"
+      ],
+      "noel": null
+    },
+    "attributes 13": {
+      "emacs": [
+        "13-28 fg=14 underline"
+      ],
+      "noel": [
+        "7-13 fg=152 bg=236"
+      ]
+    },
+    "row 09": {
+      "emacs": "   Restrict editing in this buffer to the current region.",
+      "noel": "   Limit editing and display to the text between point and mark."
+    },
+    "row 10": {
+      "emacs": "   The rest of the text becomes temporarily invisible and untouchable",
+      "noel": "   Text outside the region stays in the buffer."
+    },
+    "row 11": {
+      "emacs": "   but is not deleted; if you save the buffer in a file, the invisible",
+      "noel": "   Movement and searches stop at the edges of the visible text."
+    },
+    "row 12": {
+      "emacs": "   text is included in the file.  C-x n w makes all visible again.",
+      "noel": "   Saving still writes the entire buffer, including hidden text."
+    },
+    "row 13": {
+      "emacs": "   See also ‘save-restriction’.",
+      "noel": "   Use C-x n w to make the entire buffer visible again."
+    }
+  }
+}

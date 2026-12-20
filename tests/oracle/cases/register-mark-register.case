@@ -1,0 +1,7 @@
+# Saving a marked rectangle stores rows.
+--- file a.txt
+a<point>bcde
+12345
+6789
+--- keys
+C-x SPC C-n C-f C-f C-x r s a C-x r i a

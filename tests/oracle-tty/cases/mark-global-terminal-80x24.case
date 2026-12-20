@@ -1,0 +1,6 @@
+# Pop the global mark using the terminal encoding of C-SPC.
+--- file a.txt
+a<point>bc
+--- keys
+C-SPC C-e C-x C-@
+--- size 80x24

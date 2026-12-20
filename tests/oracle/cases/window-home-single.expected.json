@@ -1,0 +1,19 @@
+{
+  "buffer": "a.txt",
+  "text": "aa\nbb\ncc\ndd\n",
+  "point": 5,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "There is no other window",
+  "buffers": [
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.txt": "aa\nbb\ncc\ndd\n"
+  },
+  "minibuffer": null
+}

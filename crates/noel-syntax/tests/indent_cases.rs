@@ -393,15 +393,18 @@ fn js_lines_in_the_middle_of_a_statement() {
     col(TypeScript, "if (x) {\n  const\n@o = 1;\n}\n", 4);
     // A function's `{` is at its statement's column in JavaScript.
     col(JavaScript, "if (x) {\n  function f(a)\n@{\n  }\n}\n", 2);
-    // A `;` is at its statement's column, as the formatters that leave
-    // semicolons out have it.
+    // Formatters put a leading semicolon at its statement's column
+    // when it protects the expression that follows it. For a line
+    // with just a semicolon follow the modes (design §15.5).
     for lang in [JavaScript, TypeScript] {
         col(lang, "if (x) {\n  const o = a\n@;[1, 2].forEach(g)\n}\n", 2);
-        col(lang, "if (x) {\n  g(a)\n@;\n}\n", 2);
-        col(lang, "function f() {\n  return a\n@;\n}\n", 2);
-        col(lang, "import { a } from \"b\"\n   @;\n", 0);
-        col(lang, "export * from \"b\"\n   @;\n", 0);
+        keep(lang, "if (x) {\n  g(a)\n@;\n}\n");
+        keep(lang, "function f() {\n  return a\n@;\n}\n");
+        keep(lang, "import { a } from \"b\"\n   @;\n");
+        keep(lang, "export * from \"b\"\n   @;\n");
     }
+    keep(JavaScript, "if (x) {\n  const o = a\n@;\n}\n");
+    col(TypeScript, "if (x) {\n  const o = a\n@;\n}\n", 4);
     // What the formatters do start a line with is theirs: a
     // declaration's later names, a union's types after a `:`, and in
     // JavaScript, whose grammar has a method's decorators in the method,

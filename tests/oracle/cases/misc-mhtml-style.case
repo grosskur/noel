@@ -1,0 +1,21 @@
+# Sentence motion inside an unfinished style element (seed 2026128382).
+--- file app.html
+<!DOCTYPE html>
+<html>
+  <style>
+    /* c */
+    .a { color: red; }
+  </sty<point>le>
+  <body>
+    <p>Hello world.</p>
+    <script>
+      // js
+      function add(a, b) {
+          return a + b;
+      }
+    </script>
+  </body>
+</html>
+--- mode mhtml-ts-mode
+--- keys
+DEL M-a

@@ -1,0 +1,11 @@
+# Full editing sequence for misc-ruby-fill-class (oracle-fuzz 2026122907)
+--- file a.rb
+# greeting
+class Hello
+  def greet(name)
+    put<point>s "Hello #{name}"
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+M-; C-M-\ TAB ( C-M-u C-M-d M-q C-n . M-; M-DEL x

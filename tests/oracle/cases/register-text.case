@@ -1,0 +1,7 @@
+# Store the active region and insert it on the next line.
+--- file a.txt
+ab<point>cde
+12345
+6789
+--- keys
+C-SPC C-e C-x r s a C-n C-x r i a

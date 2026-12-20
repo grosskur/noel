@@ -1,0 +1,18 @@
+# Full editing sequence for misc-cpp-fill-open-call (oracle-fuzz 2026124278)
+--- file a.cc
+// cpp comment
+namespace n {
+  class A
+    {
+    public:
+      int add (int a, int b)
+      {
+        if (a > 0)
+          return<point> a + b;
+        return b;
+      }
+    };
+}  // namespace n
+--- mode c++-ts-mode
+--- keys
+( C-M-d C-n C-f RET C-M-p M-q C-M-e M-b C-u - 2 M-f M-w C-M-b C-M-p

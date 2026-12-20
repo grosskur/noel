@@ -1,8 +1,12 @@
 //! Files: visiting, saving, detecting outside changes, auto-save and crash
 //! recovery (design §17, §22).
 
+mod recovery;
+
+pub(crate) use recovery::{Session, recover};
+
 use std::fs;
-use std::io::Write;
+use std::io::{Read, Seek, Write};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
@@ -39,7 +43,7 @@ pub(crate) fn file_stamp(path: &Path) -> Option<(SystemTime, u64)> {
     Some((m.modified().ok()?, m.len()))
 }
 
-fn io_error_text(e: &std::io::Error) -> String {
+pub(crate) fn io_error_text(e: &std::io::Error) -> String {
     match e.kind() {
         std::io::ErrorKind::PermissionDenied => "Permission denied".into(),
         std::io::ErrorKind::NotFound => "No such file or directory".into(),
@@ -76,7 +80,10 @@ pub fn truename(path: &Path) -> PathBuf {
 
 /// The file buffer visiting `path`, comparing resolved names.
 pub fn find_file_buffer(ed: &Editor, path: &Path) -> Option<BufferId> {
-    let truename = truename(path);
+    visiting(ed, path, &truename(path))
+}
+
+fn visiting(ed: &Editor, path: &Path, truename: &Path) -> Option<BufferId> {
     ed.buffer_list.iter().copied().find(|&b| {
         ed.buf(b)
             .file
@@ -93,38 +100,71 @@ pub struct Loaded {
     pub stamp: Option<(SystemTime, u64)>,
 }
 
+/// Synchronous variant for callers already running on a worker.
 pub fn load_file(path: &Path) -> Result<Loaded, CmdError> {
-    match fs::read(path) {
-        Ok(bytes) => {
-            let writable = fs::OpenOptions::new().append(true).open(path).is_ok();
-            Ok(Loaded {
-                decoded: decode(&bytes),
-                exists: true,
-                writable,
-                stamp: file_stamp(path),
-            })
-        }
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Loaded {
-            decoded: Decoded {
-                text: String::new(),
-                format: FileFormat::default(),
-                valid_utf8: true,
-            },
-            exists: false,
-            writable: true,
-            stamp: None,
-        }),
-        Err(e) => Err(CmdError::user(format!(
+    read_contents(path, || Ok(()))
+}
+
+/// Do not let a slow open, read or decode hold up C-g. A canceled
+/// command drops the receiver before it can install a partial result.
+pub(crate) fn read_file(ed: &mut Editor, path: &Path) -> Result<Loaded, CmdError> {
+    let path = path.to_owned();
+    crate::worker::run(ed, move |cancel| read_contents(&path, || cancel.check()))
+}
+
+fn read_contents(path: &Path, check: impl Fn() -> CmdResult) -> Result<Loaded, CmdError> {
+    let error = |e: std::io::Error| {
+        CmdError::user(format!(
             "Opening input file: {}, {}",
             io_error_text(&e),
             path.display()
-        ))),
+        ))
+    };
+    let mut input = match fs::File::open(path) {
+        Ok(file) => file,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            return Ok(Loaded {
+                decoded: Decoded {
+                    text: String::new(),
+                    format: FileFormat::default(),
+                    valid_utf8: true,
+                },
+                exists: false,
+                writable: true,
+                stamp: None,
+            });
+        }
+        Err(e) => return Err(error(e)),
+    };
+    check()?;
+    let meta = input.metadata().map_err(error)?;
+    // Use the file descriptor's original stamp. A concurrent replacement
+    // of the name must be detected as an external edit on the next save.
+    let stamp = meta.modified().ok().map(|m| (m, meta.len()));
+    let mut bytes = Vec::with_capacity(meta.len().min(16 << 20) as usize);
+    let mut block = [0; 64 << 10];
+    loop {
+        check()?;
+        match input.read(&mut block) {
+            Ok(0) => break,
+            Ok(n) => bytes.extend_from_slice(&block[..n]),
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(error(e)),
+        }
     }
+    check()?;
+    let writable = meta.is_file() && fs::OpenOptions::new().append(true).open(path).is_ok();
+    Ok(Loaded {
+        decoded: decode(&bytes),
+        exists: true,
+        writable,
+        stamp,
+    })
 }
 
 /// Only visiting a new name may turn a missing file into empty text.
-pub(crate) fn load_existing(path: &Path) -> Result<Loaded, CmdError> {
-    let loaded = load_file(path)?;
+pub(crate) fn load_existing(ed: &mut Editor, path: &Path) -> Result<Loaded, CmdError> {
+    let loaded = read_file(ed, path)?;
     if !loaded.exists {
         return Err(CmdError::user(format!(
             "Opening input file: No such file or directory, {}",
@@ -138,7 +178,13 @@ pub(crate) fn load_existing(path: &Path) -> Result<Loaded, CmdError> {
 /// it (`find-file-noselect`). Shows Emacs's messages about the file.
 pub fn find_file_noselect(ed: &mut Editor, path: &Path) -> Result<BufferId, CmdError> {
     let path = crate::completion::normalize(path);
-    if path.is_dir() {
+    let requested = path.clone();
+    let (meta, truename) = crate::worker::run(ed, move |cancel| {
+        let meta = fs::metadata(&requested).ok();
+        cancel.check()?;
+        Ok((meta, truename(&requested)))
+    })?;
+    if meta.as_ref().is_some_and(|m| m.is_dir()) {
         let mut p = path.to_string_lossy().into_owned();
         if !p.ends_with('/') {
             p.push('/');
@@ -148,7 +194,7 @@ pub fn find_file_noselect(ed: &mut Editor, path: &Path) -> Result<BufferId, CmdE
             ed.abbreviate(Path::new(&p))
         )));
     }
-    if let Some(b) = find_file_buffer(ed, &path) {
+    if let Some(b) = visiting(ed, &path, &truename) {
         // Another name for a file a buffer visits.
         if let Some(f) = &ed.buf(b).file
             && f.path != path
@@ -164,7 +210,7 @@ pub fn find_file_noselect(ed: &mut Editor, path: &Path) -> Result<BufferId, CmdE
         return Ok(b);
     }
     // Large files ask first.
-    if let Ok(m) = fs::metadata(&path) {
+    if let Some(m) = meta {
         let limit = ed.get::<s::LargeFileWarningThreshold>() as u64;
         if limit > 0 && m.len() > limit {
             let q = format!(
@@ -181,18 +227,17 @@ pub fn find_file_noselect(ed: &mut Editor, path: &Path) -> Result<BufferId, CmdE
     // true name, symbolic links resolved, but is named as it was asked for.
     let given = path.clone();
     let path = if ed.get::<s::FindFileVisitTruename>() {
-        truename(&path)
+        truename.clone()
     } else {
         path
     };
-    let loaded = load_file(&path)?;
+    let loaded = read_file(ed, &path)?;
     let name = uniquified_name(ed, &given);
     let mode = match noel_syntax::detect(&path, &loaded.decoded.text) {
         noel_syntax::Detected::Lang(l) if !ed.options.text_mode_only => Mode::Lang(l),
         _ => Mode::Text,
     };
     let b = ed.create_buffer(&name, BufferKind::File, mode);
-    let truename = truename(&path);
     let ascii_only =
         loaded.exists && is_plain_ascii(&loaded.decoded.text) && !loaded.decoded.format.bom;
     {
@@ -224,7 +269,7 @@ pub fn find_file_noselect(ed: &mut Editor, path: &Path) -> Result<BufferId, CmdE
             "{} is not valid UTF-8; opened read-only",
             base_name(&path)
         ));
-    } else if auto_save_newer(ed, b) {
+    } else if recovery::newer(ed, b) {
         ed.message(format!(
             "{} has auto save data; consider M-x recover-this-file",
             base_name(&path)
@@ -433,10 +478,15 @@ impl Editor {
         let path = file.path.clone();
         // A file touched but not changed only gets its new stamp, as
         // `userlock--check-content-unchanged` does.
-        if let Ok(loaded) = load_existing(&path)
+        let format = file.format;
+        let loaded = load_existing(self, &path);
+        if matches!(loaded, Err(CmdError::Quit)) {
+            return Err(CmdError::Quit);
+        }
+        if let Ok(loaded) = loaded
             && loaded.decoded.valid_utf8
-            && loaded.decoded.format == file.format
-            && loaded.decoded.text == buf.text.to_string_lossless()
+            && loaded.decoded.format == format
+            && loaded.decoded.text == self.buf(b).text.to_string_lossless()
         {
             if let Some(f) = &mut self.buf_mut(b).file {
                 f.mtime = loaded.stamp.map(|s| s.0);
@@ -482,7 +532,7 @@ pub(crate) fn reread_file(ed: &mut Editor, b: BufferId, how: Revert) -> CmdResul
             "Buffer does not seem to be associated with any file",
         ));
     };
-    let loaded = load_file(&path)?;
+    let loaded = read_file(ed, &path)?;
     if !loaded.exists {
         return Err(CmdError::user(format!(
             "File {} no longer exists!",
@@ -534,7 +584,7 @@ pub(crate) fn reread_file(ed: &mut Editor, b: BufferId, how: Revert) -> CmdResul
 /// Rereads a buffer from its auto-save file `auto`, keeping point where
 /// it can. The buffer is then modified, as its file is still the other.
 pub fn revert_buffer_from_auto_save(ed: &mut Editor, b: BufferId, auto: &Path) -> CmdResult {
-    let loaded = load_existing(auto)?;
+    let loaded = load_existing(ed, auto)?;
     if !loaded.decoded.valid_utf8 {
         return Err(CmdError::user("Auto-save file is not valid UTF-8"));
     }
@@ -553,6 +603,7 @@ pub fn revert_buffer_from_auto_save(ed: &mut Editor, b: BufferId, auto: &Path) -
 /// Undo records it, so that the text from before can be had back, and
 /// the text is writable after.
 fn replace_differing(text: &mut Text, new: &str) {
+    text.widen();
     text.set_read_only(false);
     let old = text.to_string_lossless();
     let prefix = old
@@ -583,25 +634,53 @@ fn replace_differing(text: &mut Text, new: &str) {
 
 /// Writes a buffer to its file (design §17.3 step 4). Writes in place,
 /// keeping the inode, unless `file-precious-flag` is set.
-pub fn write_buffer(ed: &mut Editor, b: BufferId) -> CmdResult {
+pub(crate) fn write_buffer(
+    ed: &mut Editor,
+    b: BufferId,
+    expected: Option<(SystemTime, u64)>,
+) -> CmdResult {
     let Some(f) = ed.buf(b).file.clone() else {
         return Err(CmdError::user("Buffer has no file"));
     };
     let mut bytes = Vec::with_capacity(ed.buf(b).len() + 16);
     encode(ed.buf(b).text.rope(), f.format, &mut bytes)?;
     let precious = ed.get_in::<s::FilePreciousFlag>(b);
-    let result = if precious {
-        write_atomic(&f.path, &bytes, false)
-    } else {
-        write_in_place(&f.path, &bytes)
-    };
-    if let Err(e) = result {
-        return Err(CmdError::user(format!(
+    let output_error = |e: std::io::Error| {
+        CmdError::user(format!(
             "Opening output file: {}, {}",
             io_error_text(&e),
             f.path.display()
-        )));
+        ))
+    };
+    // Hold the lock until the new stamp is recorded. A failed save must
+    // finish restoring the original before the next writer takes a copy.
+    let mut lock = open_destination(&f.path, precious).map_err(output_error)?;
+    if let Some(file) = &mut lock {
+        loop {
+            match file.try_lock() {
+                Ok(()) => break,
+                Err(fs::TryLockError::WouldBlock) => {
+                    ed.check_quit()?;
+                    std::thread::sleep(std::time::Duration::from_millis(10));
+                }
+                Err(fs::TryLockError::Error(e)) => return Err(output_error(e)),
+            }
+        }
+        let original = file.metadata().map_err(output_error)?;
+        if original.modified().ok().map(|t| (t, original.len())) != expected {
+            return Err(output_error(std::io::Error::other(
+                "File changed during save",
+            )));
+        }
+        if precious {
+            write_atomic(&f.path, &bytes, Atomic::Replace(&original))
+        } else {
+            write_in_place(&f.path, file, &bytes)
+        }
+    } else {
+        write_new(&f.path, &bytes)
     }
+    .map_err(output_error)?;
     let stamp = file_stamp(&f.path);
     let ascii_only = f.ascii_only && ed.buf(b).text.rope().chunks().all(is_plain_ascii);
     let buf = ed.buf_mut(b);
@@ -620,43 +699,137 @@ pub fn write_buffer(ed: &mut Editor, b: BufferId) -> CmdResult {
     Ok(())
 }
 
-fn write_in_place(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    let mut f = fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .open(path)?;
-    f.write_all(bytes)?;
-    f.sync_all()
+/// POSIX advisory locks serialize cooperating writers even through a
+/// hard link or symlink. Opening must never create or truncate a file.
+fn open_destination(path: &Path, precious: bool) -> std::io::Result<Option<fs::File>> {
+    use std::os::unix::fs::OpenOptionsExt;
+    let mut options = fs::OpenOptions::new();
+    options
+        .read(true)
+        .write(!precious)
+        .custom_flags(libc::O_NONBLOCK);
+    match options.open(path) {
+        Ok(file) if file.metadata()?.is_file() => Ok(Some(file)),
+        Ok(_) => Err(std::io::Error::other("Not a regular file")),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
+/// A new file has no inode to lock. Publish only the finished contents,
+/// without replacing a file created in the meantime, following dangling
+/// links just as open(O_CREAT) would.
+fn write_new(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let mut target = path.to_owned();
+    for _ in 0..40 {
+        match fs::read_link(&target) {
+            Ok(link) => target = target.parent().unwrap_or(Path::new(".")).join(link),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                return write_atomic(&target, bytes, Atomic::Create);
+            }
+            Err(e) => return Err(e),
+        }
+    }
+    Err(std::io::Error::from_raw_os_error(libc::ELOOP))
+}
+
+/// Check the name as well as the stamp in case a rename changed which
+/// inode is at this path while waiting or preparing the temporary file.
+fn verify_destination(path: &Path, before: &fs::Metadata) -> std::io::Result<()> {
+    use std::os::unix::fs::MetadataExt;
+    let after = path.metadata()?;
+    if before.dev() != after.dev()
+        || before.ino() != after.ino()
+        || before.len() != after.len()
+        || before.modified()? != after.modified()?
+    {
+        return Err(std::io::Error::other("File changed during save"));
+    }
+    Ok(())
+}
+
+fn write_in_place(path: &Path, file: &mut fs::File, bytes: &[u8]) -> std::io::Result<()> {
+    with_rollback(path, file, |file| {
+        file.write_all(bytes)?;
+        file.set_len(bytes.len() as u64)?;
+        file.sync_all()
+    })
+}
+
+/// Keep an existing inode (including hard links and symlink targets) and
+/// a private temporary copy until the write and fsync have both succeeded.
+/// The editor serializes saves on the command thread. Unlike read jobs,
+/// a write cannot be detached by C-g while it can still touch the file.
+fn with_rollback(
+    path: &Path,
+    file: &mut fs::File,
+    write: impl FnOnce(&mut fs::File) -> std::io::Result<()>,
+) -> std::io::Result<()> {
+    let before = file.metadata()?;
+    let mut original = tempfile::Builder::new().prefix(".noel-save-").tempfile()?;
+    std::io::copy(file, &mut original)?;
+    original.as_file().sync_all()?;
+    verify_destination(path, &before)?;
+    file.rewind()?;
+    if let Err(write_error) = write(file) {
+        let mut restore = || -> std::io::Result<()> {
+            file.rewind()?;
+            original.rewind()?;
+            std::io::copy(&mut original, file)?;
+            file.set_len(before.len())?;
+            file.set_modified(before.modified()?)?;
+            file.sync_all()
+        };
+        if let Err(restore_error) = restore() {
+            let (_, copy) = original.keep()?;
+            return Err(std::io::Error::other(format!(
+                "Original retained at {} after save and rollback failed ({} / {})",
+                copy.display(),
+                io_error_text(&write_error),
+                io_error_text(&restore_error)
+            )));
+        }
+        return Err(write_error);
+    }
+    Ok(())
+}
+
+enum Atomic<'a> {
+    Create,
+    Replace(&'a fs::Metadata),
+    Private,
 }
 
 /// Create a fresh file beside the destination. Until the rename succeeds
 /// the previous copy stays intact, even on a short write or a full disk.
-fn write_atomic(path: &Path, bytes: &[u8], private: bool) -> std::io::Result<()> {
+fn write_atomic(path: &Path, bytes: &[u8], how: Atomic<'_>) -> std::io::Result<()> {
     use std::os::unix::fs::PermissionsExt;
 
     let dir = path.parent().unwrap_or(Path::new("."));
     let mut builder = tempfile::Builder::new();
-    let permissions = if private {
-        None
-    } else {
-        match fs::metadata(path) {
-            Ok(m) => Some(m.permissions()),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                // New files use the normal creation mode, subject to umask.
-                builder.permissions(fs::Permissions::from_mode(0o666));
-                None
-            }
-            Err(e) => return Err(e),
-        }
+    let (permissions, create) = match how {
+        Atomic::Private => (None, false),
+        Atomic::Create => (None, true),
+        Atomic::Replace(m) => (Some(m.permissions()), false),
     };
+    if create {
+        // New files use the normal creation mode, subject to umask.
+        builder.permissions(fs::Permissions::from_mode(0o666));
+    }
     let mut tmp = builder.tempfile_in(dir)?;
     tmp.write_all(bytes)?;
     if let Some(mode) = permissions {
         tmp.as_file().set_permissions(mode)?;
     }
     tmp.as_file().sync_all()?;
-    tmp.persist(path)?;
+    if let Atomic::Replace(before) = how {
+        verify_destination(path, before)?;
+    }
+    if create {
+        tmp.persist_noclobber(path)?;
+    } else {
+        tmp.persist(path)?;
+    }
     Ok(())
 }
 
@@ -686,30 +859,20 @@ pub fn create_private_dir(dir: &Path) -> std::io::Result<()> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        let _ = fs::set_permissions(dir, fs::Permissions::from_mode(0o700));
+        if fs::symlink_metadata(dir)?.file_type().is_symlink() {
+            return Err(std::io::Error::other(
+                "Private directory is a symbolic link",
+            ));
+        }
+        fs::set_permissions(dir, fs::Permissions::from_mode(0o700))?;
     }
     Ok(())
 }
 
-/// `$XDG_STATE_HOME/noel/auto-save/!path!to!file`.
+/// This editor's private auto-save path. Only recovery looks at other
+/// sessions or the older flat layout.
 pub fn auto_save_file_name(ed: &Editor, b: BufferId) -> Option<PathBuf> {
-    let dir = ed.options.paths.state_dir.as_ref()?.join("auto-save");
-    let f = ed.buf(b).file.as_ref()?;
-    Some(dir.join(mangle_path(&f.path)))
-}
-
-fn auto_save_newer(ed: &Editor, b: BufferId) -> bool {
-    let Some(a) = auto_save_file_name(ed, b) else {
-        return false;
-    };
-    let Some(f) = &ed.buf(b).file else {
-        return false;
-    };
-    match (file_stamp(&a), f.mtime) {
-        (Some((am, _)), Some(fm)) => am > fm,
-        (Some(_), None) => true,
-        _ => false,
-    }
+    recovery::destination(ed, b).ok().flatten()
 }
 
 pub fn needs_auto_save(ed: &Editor, b: BufferId) -> bool {
@@ -756,12 +919,10 @@ pub fn do_auto_save(ed: &mut Editor, quiet: bool) {
 }
 
 pub fn auto_save_buffer(ed: &mut Editor, b: BufferId) -> std::io::Result<()> {
-    let Some(path) = auto_save_file_name(ed, b) else {
+    let Some(path) = recovery::destination(ed, b)? else {
         return Ok(());
     };
-    if let Some(dir) = path.parent() {
-        create_private_dir(dir)?;
-    }
+
     let format = ed
         .buf(b)
         .file
@@ -770,7 +931,8 @@ pub fn auto_save_buffer(ed: &mut Editor, b: BufferId) -> std::io::Result<()> {
         .unwrap_or_default();
     let mut bytes = Vec::new();
     encode(ed.buf(b).text.rope(), format, &mut bytes)?;
-    write_atomic(&path, &bytes, true)?;
+    write_atomic(&path, &bytes, Atomic::Private)?;
+    recovery::write_info(ed.buf(b), &path)?;
     let tick = ed.buf(b).text.tick();
     let buf = ed.buf_mut(b);
     buf.auto_save.saved_tick = tick;
@@ -787,7 +949,7 @@ pub fn delete_auto_save(ed: &mut Editor, b: BufferId) {
     // A copy from an earlier session belongs to that session until the
     // user recovers it. Merely opening and closing the file must keep it.
     if let Some(p) = ed.buf_mut(b).auto_save.file.take() {
-        let _ = fs::remove_file(p);
+        recovery::remove(&p);
     }
     ed.buf_mut(b).auto_save.saved_tick = 0;
 }
@@ -807,7 +969,7 @@ pub fn emergency_auto_save(ed: &mut Editor) {
         .buffer_list
         .iter()
         .copied()
-        .filter(|&b| ed.buf(b).file.is_some() && ed.buf(b).is_modified())
+        .filter(|&b| recovery::eligible(ed.buf(b)) && ed.buf(b).is_modified())
         .collect();
     for b in bufs {
         let _ = auto_save_buffer(ed, b);
@@ -956,6 +1118,105 @@ mod tests {
     // Auto-saving, recovery and files changing on disk involve noel's own
     // state directory, waiting, and other programs writing files, which
     // the batch oracle can't do.
+
+    // Only a headless test can inject an I/O failure after a short
+    // write, compare inode numbers or set the foreground quit flag.
+    #[test]
+    fn interrupted_write_restores_the_file_and_its_links() {
+        use std::os::unix::fs::{MetadataExt, PermissionsExt, symlink};
+        let h = Harness::new().file("a", "original\n");
+        let path = h.dir.path().join("a");
+        let other = h.dir.path().join("other");
+        let link = h.dir.path().join("link");
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o640)).unwrap();
+        fs::hard_link(&path, &other).unwrap();
+        symlink("a", &link).unwrap();
+        let inode = path.metadata().unwrap().ino();
+        for partial in ["bad", "longer failed write"] {
+            let mut file = open_destination(&link, false).unwrap().unwrap();
+            let error = with_rollback(&link, &mut file, |file| {
+                file.write_all(partial.as_bytes())?;
+                Err(std::io::Error::from_raw_os_error(libc::ENOSPC))
+            })
+            .unwrap_err();
+            assert_eq!(error.raw_os_error(), Some(libc::ENOSPC));
+            assert!(link.is_symlink());
+            assert_eq!(fs::read_to_string(&path).unwrap(), "original\n");
+            assert_eq!(fs::read_to_string(&other).unwrap(), "original\n");
+            assert_eq!(path.metadata().unwrap().ino(), inode);
+            assert_eq!(path.metadata().unwrap().mode() & 0o777, 0o640);
+        }
+        let mut file = open_destination(&link, false).unwrap().unwrap();
+        write_in_place(&link, &mut file, b"ok").unwrap();
+        assert!(link.is_symlink());
+        assert_eq!(fs::read(&other).unwrap(), b"ok");
+        assert_eq!(path.metadata().unwrap().ino(), inode);
+    }
+
+    #[test]
+    fn waiting_for_another_writer_is_cancellable_through_a_hard_link() {
+        let mut h = Harness::new().file("a", "original\n").keys("edited");
+        let path = h.dir.path().join("a");
+        let link = h.dir.path().join("b");
+        fs::hard_link(&path, &link).unwrap();
+        let owner = fs::File::open(&link).unwrap();
+        owner.lock().unwrap();
+        h.frontend.state.borrow_mut().quit = true;
+        let b = h.ed.current;
+        let result = write_buffer(&mut h.ed, b, file_stamp(&path));
+        assert!(matches!(result, Err(CmdError::Quit)));
+        assert_eq!(fs::read_to_string(&path).unwrap(), "original\n");
+        assert!(h.ed.buf(b).is_modified());
+        drop(owner);
+        write_buffer(&mut h.ed, b, file_stamp(&path)).unwrap();
+        assert_eq!(fs::read_to_string(&link).unwrap(), h.text());
+    }
+
+    #[test]
+    fn a_writer_cannot_overwrite_a_change_since_confirmation() {
+        for precious in ["nil", "t"] {
+            let mut h = Harness::new()
+                .set("file-precious-flag", precious)
+                .file("a", "original\n")
+                .keys("edited");
+            let path = h.dir.path().join("a");
+            let approved = file_stamp(&path);
+            fs::write(&path, "new contents\n").unwrap();
+            let b = h.ed.current;
+            assert!(write_buffer(&mut h.ed, b, approved).is_err());
+            assert!(h.ed.buf(b).is_modified());
+            assert_eq!(fs::read_to_string(&path).unwrap(), "new contents\n");
+        }
+    }
+
+    #[test]
+    fn a_dangling_symlink_keeps_its_name_when_creating_the_target() {
+        let h = Harness::new();
+        let link = h.dir.path().join("link");
+        let target = h.dir.path().join("real");
+        std::os::unix::fs::symlink("real", &link).unwrap();
+        write_new(&link, b"new").unwrap();
+        assert!(link.is_symlink());
+        assert_eq!(fs::read(&target).unwrap(), b"new");
+        assert!(write_new(&link, b"stale").is_err());
+        assert_eq!(fs::read(&target).unwrap(), b"new");
+    }
+
+    #[test]
+    fn quit_during_a_reread_keeps_text_and_recovery() {
+        let mut h = Harness::new().file("a", "original\n").keys("edit");
+        emergency_auto_save(&mut h.ed);
+        let saved = h.ed.cur().auto_save.file.clone().unwrap();
+        h.frontend.state.borrow_mut().quit = true;
+        let b = h.ed.current;
+        assert!(matches!(
+            revert_buffer_from_file(&mut h.ed, b),
+            Err(CmdError::Quit)
+        ));
+        assert_eq!(h.text(), "editoriginal\n");
+        assert!(h.ed.cur().is_modified());
+        assert_eq!(fs::read_to_string(saved).unwrap(), h.text());
+    }
 
     #[test]
     fn saving_scratch_asks_before_replacing_a_file() {

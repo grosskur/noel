@@ -29,6 +29,7 @@ pub struct Asked {
     pub what: What,
     /// The request round this belongs to.
     pub round: u64,
+    retried: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -79,7 +80,7 @@ pub struct Eldoc {
     /// When to ask next, for which buffer and point.
     pub due: Option<Instant>,
     /// `eldoc--last-request-state`: buffer, tick and point asked about.
-    pub last_request: Option<(BufferId, u64, usize)>,
+    pub last_request: Option<(super::ServerId, BufferId, u64, usize)>,
     pub round: Round,
     /// `eldoc-last-message`, reprinted before an eldoc command.
     pub last_message: Option<String>,
@@ -242,9 +243,23 @@ fn request_with(ed: &mut Editor, force: bool, interactive: bool) {
     }
     let pt = ed.point();
     let tick = ed.buf(b).text.tick();
-    let state = (b, tick, pt);
+    let state = (sid, b, tick, pt);
     if !force && ed.lsp.eldoc.last_request == Some(state) {
         return;
+    }
+    // Only the newest round can contribute to the echo area. Remove
+    // superseded callbacks even if the peer ignores cancellation.
+    if let Some((previous, ..)) = ed.lsp.eldoc.last_request
+        && let Some(s) = ed.lsp.servers.get(&previous)
+    {
+        let stale: Vec<_> = s
+            .pending
+            .iter()
+            .filter_map(|(&id, (p, _))| matches!(p, Pending::Eldoc(_)).then_some(id))
+            .collect();
+        for id in stale {
+            super::forget_request(ed, previous, id);
+        }
     }
     ed.lsp.eldoc.last_request = Some(state);
     super::flush_server_changes(ed, sid);
@@ -301,6 +316,7 @@ fn request_with(ed: &mut Editor, force: bool, interactive: bool) {
             pos: pt,
             what,
             round: id,
+            retried: false,
         };
         if super::send_request(ed, sid, method, params.clone(), Pending::Eldoc(asked)).is_some()
             && what != What::Highlight
@@ -323,11 +339,38 @@ fn echo_face(k: super::flymake::Kind) -> &'static str {
 }
 
 /// An eldoc request's answer.
-pub fn answered(ed: &mut Editor, asked: Asked, v: Value) {
+pub(super) fn answered(
+    ed: &mut Editor,
+    sid: super::ServerId,
+    mut asked: Asked,
+    method: &str,
+    result: Result<Value, noel_lsp::ResponseError>,
+) {
     let b = asked.buffer;
-    if !ed.buffers.contains_key(b) || ed.buf(b).text.tick() != asked.tick {
+    if super::managing(ed, b) != Some(sid)
+        || asked.round != ed.lsp.eldoc.round.id
+        || ed.current != b
+        || ed.point() != asked.pos
+        || ed.buf(b).text.tick() != asked.tick
+    {
         return;
     }
+    // While indexing, a server can invalidate its own snapshot even
+    // when the editor has not moved. Retry only that request, once.
+    if !asked.retried
+        && result
+            .as_ref()
+            .is_err_and(|e| e.code == noel_lsp::ResponseError::CONTENT_MODIFIED)
+    {
+        asked.retried = true;
+        let params = super::position_params(ed, b, asked.pos);
+        if super::send_request(ed, sid, method, params, Pending::Eldoc(asked.clone())).is_some() {
+            return;
+        }
+    }
+    // An error finishes this part of the round too, so a failed
+    // signature request does not hide a successful hover.
+    let v = result.unwrap_or(Value::Null);
     match asked.what {
         What::Highlight => {
             let hs: Vec<types::DocumentHighlight> = serde_json::from_value(v).unwrap_or_default();
@@ -342,9 +385,6 @@ pub fn answered(ed: &mut Editor, asked: Asked, v: Value) {
             ed.needs_redisplay = true;
         }
         What::Signature | What::Hover => {
-            if asked.round != ed.lsp.eldoc.round.id {
-                return;
-            }
             let doc = match asked.what {
                 What::Signature => signature_doc(&v),
                 _ => hover_doc(&v),

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.html",
+  "text": "<script>\n   function f() { return 1; }\n</scpt>\n",
+  "point": 13,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.html": "<script>\n   function f() { return 1; }\n</scpt>\n"
+  },
+  "minibuffer": null
+}

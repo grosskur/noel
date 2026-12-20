@@ -1,0 +1,12 @@
+# json comment column (reduced from seed 2026124067)
+--- file a.json
+{
+  "name": "noel",
+  "items": [1, 2, 3],
+  "nested": {
+<point>    "ok": true
+  }
+}
+--- mode json-ts-mode
+--- keys
+RET C-n C-f M-; M-j

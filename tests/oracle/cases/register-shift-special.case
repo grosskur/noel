@@ -1,0 +1,5 @@
+# A local read-only keymap still sees the typed capital.
+--- file a.txt
+abc<point>def
+--- keys
+C-x C-b C-x o N RET

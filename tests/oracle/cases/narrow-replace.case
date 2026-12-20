@@ -1,0 +1,5 @@
+# Replacements at both boundaries leave the rest of the file intact.
+--- file a.txt
+foo <point>foo foo foo
+--- keys
+C-SPC M-7 C-f C-x n n SPC M-< M-% foo RET z RET ! C-x n w

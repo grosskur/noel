@@ -26,7 +26,7 @@ pub struct Item {
     pub line: usize,
     pub range: types::Range,
     /// The line's text, and the match's byte range in it.
-    pub summary: String,
+    pub summary: std::sync::Arc<str>,
     pub matched: std::ops::Range<usize>,
 }
 
@@ -266,7 +266,7 @@ fn items(ed: &Editor, locs: Vec<Location>, unit: ColumnUnit) -> Vec<Item> {
                 path,
                 line: line + 1,
                 range: l.range,
-                summary,
+                summary: summary.into(),
                 matched: a.min(e)..e.max(a),
             })
         })
@@ -387,9 +387,8 @@ fn goto_item(ed: &mut Editor, it: &Item, how: Display, unit: ColumnUnit) -> CmdR
         }
         Display::Show => crate::commands::windows::pop_to_buffer_other_window(ed, b),
     };
-    let unit = super::managing(ed, b)
-        .map(|_| super::unit_of(ed, b))
-        .unwrap_or(unit);
+    // Columns belong to the producer of the results. The target may
+    // have started a server with a different encoding in the meantime.
     let t = &ed.buf(b).text;
     let start = t.from_lsp_position(
         it.range.start.line as usize,
@@ -434,6 +433,15 @@ fn goto_item(ed: &mut Editor, it: &Item, how: Display, unit: ColumnUnit) -> CmdR
     Ok(())
 }
 
+/// Project searches use byte columns and always present a listing,
+/// including for a single occurrence.
+pub(crate) fn show_project_matches(ed: &mut Editor, items: Vec<Item>) -> CmdResult {
+    push_marker(ed);
+    show_buffer(ed, items, ColumnUnit::Utf8)?;
+    ed.next_error_last_buffer = Some(ed.current);
+    Ok(())
+}
+
 /// Shows several items in `*xref*`, grouped by file, as
 /// `xref--show-xref-buffer` does, and selects its window.
 fn show_buffer(ed: &mut Editor, items: Vec<Item>, unit: ColumnUnit) -> CmdResult {
@@ -467,10 +475,17 @@ fn show_buffer(ed: &mut Editor, items: Vec<Item>, unit: ColumnUnit) -> CmdResult
         let max = idx.iter().map(|&i| items[i].line).max().unwrap_or(1);
         let w = max.to_string().len();
         let mut prev = None;
+        let mut base = 0;
         for &i in idx {
             let it = &items[i];
             // Several matches on one line go together on it.
             if prev == Some(it.line) {
+                if !it.matched.is_empty() && it.matched.end <= it.summary.len() {
+                    props.push((
+                        base + it.matched.start..base + it.matched.end,
+                        face("xref-match"),
+                    ));
+                }
                 continue;
             }
             let s = text.len();
@@ -479,7 +494,7 @@ fn show_buffer(ed: &mut Editor, items: Vec<Item>, unit: ColumnUnit) -> CmdResult
             let s = text.len();
             text.push(':');
             props.push((s..text.len(), face("shadow")));
-            let base = text.len();
+            base = text.len();
             text.push_str(&it.summary);
             if !it.matched.is_empty() && it.matched.end <= it.summary.len() {
                 props.push((

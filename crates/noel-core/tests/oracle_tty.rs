@@ -197,28 +197,16 @@ fn run_case_with(
     (mask_screen(&grid.to_text()), grid.cursor, grid_attrs(&grid))
 }
 
-/// Cases listed in `known-divergences.txt` next to the cases directory.
-fn known_divergences(cases: &Path) -> std::collections::BTreeMap<String, String> {
-    let file = cases.parent().unwrap().join("known-divergences.txt");
-    let text = std::fs::read_to_string(file).unwrap_or_default();
-    text.lines()
-        .filter(|l| !l.trim().is_empty() && !l.starts_with('#'))
-        .filter_map(|l| {
-            l.split_once(char::is_whitespace)
-                .map(|(n, r)| (n.to_string(), r.trim().to_string()))
-        })
-        .collect()
-}
+#[path = "support/divergences.rs"]
+mod divergences;
 
 #[test]
 fn oracle_tty_cases() {
     let dir = cases_dir();
-    let Ok(paths) = case_paths(&dir) else {
-        eprintln!("no terminal oracle cases");
-        return;
-    };
+    let paths = case_paths(&dir).unwrap();
+    assert!(!paths.is_empty(), "no cases in {}", dir.display());
     let filter = std::env::var("ORACLE_TTY_FILTER").ok();
-    let known = known_divergences(&dir);
+    let mut known = divergences::load(&dir);
     let mut failures = Vec::new();
     let mut ran = 0;
     let mut diverged = 0;
@@ -230,9 +218,9 @@ fn oracle_tty_cases() {
         {
             continue;
         }
-        let Ok(src) = std::fs::read_to_string(path.with_extension("expected.txt")) else {
-            continue;
-        };
+        let exp_path = path.with_extension("expected.txt");
+        let src = std::fs::read_to_string(&exp_path)
+            .unwrap_or_else(|e| panic!("{}: {e}", exp_path.display()));
         let want = TtyExpected::parse(&src).unwrap_or_else(|e| panic!("{}: {e}", case.name));
         ran += 1;
         let got = std::panic::catch_unwind(|| run_case(&case));
@@ -242,11 +230,32 @@ fn oracle_tty_cases() {
         };
         let want_cursor = Some(want.cursor);
         let differs = screen != want.screen || cursor != want_cursor || attrs != want.attrs;
-        if let Some(reason) = known.get(&case.name) {
+        if let Some(allowed) = known.get_mut(&case.name) {
             diverged += 1;
-            if !differs {
-                failures.push(format!("{}: listed in known-divergences.txt ({reason}) but now matches Emacs; remove it", case.name));
-            }
+            let fields = |screen: &str, attrs: &[AttrRun], cursor: Option<(u16, u16)>| {
+                let mut fields = serde_json::json!({"cursor":cursor});
+                for (i, row) in screen.lines().enumerate() {
+                    fields[format!("row {i:02}")] = row.into();
+                }
+                for a in attrs {
+                    let k = format!("attributes {:02}", a.row);
+                    if fields[&k].is_null() {
+                        fields[&k] = serde_json::json!([]);
+                    }
+                    fields[&k]
+                        .as_array_mut()
+                        .unwrap()
+                        .push(format!("{}-{} {}", a.start, a.end, a.attrs).into());
+                }
+                fields
+            };
+            divergences::check(
+                &case.name,
+                allowed,
+                fields(&want.screen, &want.attrs, want_cursor),
+                fields(&screen, &attrs, cursor),
+                &mut failures,
+            );
             continue;
         }
         if differs {
@@ -289,6 +298,7 @@ fn oracle_tty_cases() {
             report
         );
     }
+    divergences::report("oracle_tty", &known);
     eprintln!(
         "{} terminal oracle cases match Emacs; {diverged} are known divergences",
         ran - diverged

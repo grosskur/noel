@@ -509,3 +509,19 @@ fn heex_script_and_style_blocks_use_their_own_indentation() {
         "<script>\n  function greet() {\n    return 42;\n  }\n</script>\n<style>\n  p {\n    color: red;\n  }\n</style>\n"
     );
 }
+
+// No ERB mode in the oracle. In an ERB comment the fourth byte can
+// be in the middle of a character (narrowed fuzz seed 741736).
+#[test]
+fn transpose_in_an_erb_comment_with_a_multibyte_prefix() {
+    let content = include_str!("../../noel-syntax/tests/indent/samples/users.html.erb");
+    let mut h = Harness::new().file("users.html.erb", content);
+    let begin = content.find("mment").unwrap();
+    let end = content.rfind("end").unwrap() + 2;
+    h.ed.cur_mut().text.narrow(begin..end);
+    h.type_keys("M-b M-{ M-b é");
+    let _ =
+        noel_core::commands::sexp::transpose_sexps(&mut h.ed, noel_core::command::PrefixArg::None);
+    assert!(h.text().starts_with(&content[..begin]));
+    assert!(h.text().ends_with(&content[end..]));
+}

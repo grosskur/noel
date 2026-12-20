@@ -1,0 +1,9 @@
+# Move two pages forward beyond the last delimiter.
+--- file a.txt
+one
+
+t<point>wo
+sep
+three
+--- keys
+M-2 C-x ]

@@ -22,6 +22,9 @@ which also takes:
 - `--print`: print the screens instead of writing them.
 - `--keep`: keep each case's temporary directory and print where it is.
 - `--raw DIR`: save everything Emacs wrote to the terminal in `DIR/NAME.raw`.
+- `--final-quiet-ms N` waits for N milliseconds of quiet after the final
+  key. Use `--final-quiet-ms 2650` with `--program` when temporary
+  minibuffer messages need time to expire.
 - `-j N`: run N cases at a time (default: the number of CPUs, at most 8).
 - `--program PATH`: drive `PATH [+LINE:COL FILE]` instead of Emacs, the same
   way, and compare its screens with the recordings (text and cursor only).
@@ -30,6 +33,19 @@ which also takes:
 ```sh
 cargo run -p noel-oracle --bin oracle-tty -- --check tests/oracle-tty/cases/*.case
 ```
+
+## Stock startup tests
+
+`just oracle-startup` runs the unmodified oracle Emacs and noel with
+`-nw -Q` in fresh pseudo-terminals. It leaves the menu, startup
+messages and major mode choice to each editor. It tests both xterm
+keys and negotiated Kitty keyboard input. Each editor starts empty,
+opens a Python file by extension, receives a multiline bracketed paste,
+resizes, prompts on quit and saves the result. A separate interactive
+shell checks `C-z`, `fg` and input after resume. The tests keep the
+one-row Emacs menu offset visible and compare the save prompts and
+file contents. `cargo test -p noel --test startup` runs the noel half
+without requiring Emacs.
 
 ## Case files
 
@@ -136,3 +152,11 @@ Things the oracle can't record reliably:
   them as it measures them, `vt100` measures them differently, and the
   recorded screen reflects the emulator, not Emacs. The cases use only
   characters both agree on.
+
+## Reviewing differences
+
+The [review procedure](../oracle/README.md#reviewing-deliberate-differences)
+covers both batch and terminal recordings. Terminal exceptions fix exact
+row, attribute and cursor differences. Run `just oracle-startup` to
+exercise both executables directly in pseudo-terminals, including the
+usual startup screens and input negotiation outside the harness.

@@ -1,0 +1,5 @@
+# Aborting returns to the start of the match.
+--- file a.txt
+<point>foo foo
+--- keys
+M-% foo RET bar RET C-r C-f X M-x abort-recursive-edit RET

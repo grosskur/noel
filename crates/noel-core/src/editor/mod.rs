@@ -181,6 +181,9 @@ pub struct Editor {
     pub current: BufferId,
     pub echo: Echo,
     pub kill_ring: KillRing,
+    pub(crate) registers: crate::commands::register::Registers,
+    pub(crate) killed_rectangle: Vec<String>,
+    pub(crate) rectangle_yank: Option<crate::commands::rectangle::Yank>,
     pub commands: Commands,
     pub keymaps: Keymaps,
     pub global_map: KeymapId,
@@ -192,6 +195,8 @@ pub struct Editor {
     pub options: Options,
     /// getcwd may resolve a symlink in $HOME (e.g. /var on macOS).
     pub(crate) home_truename: Option<PathBuf>,
+    /// Allocated only on the first auto-save in this editor.
+    pub(crate) recovery: std::cell::OnceCell<crate::files::Session>,
     pub clock: Clock,
 
     // Command loop state.
@@ -290,6 +295,8 @@ pub struct Editor {
     /// The running command, to be recorded when it ends, as its arguments
     /// took input.
     command_to_record: Option<&'static str>,
+    /// First mark pushed in each successive buffer, newest first.
+    pub global_mark_ring: VecDeque<(BufferId, noel_text::MarkerId)>,
     /// Markers a running command holds in a buffer, which killing the
     /// buffer meanwhile doesn't count as leaked.
     pub held_markers: Vec<(BufferId, noel_text::MarkerId)>,
@@ -401,6 +408,9 @@ impl Editor {
             current: scratch,
             echo: Echo::default(),
             kill_ring: KillRing::default(),
+            registers: Default::default(),
+            killed_rectangle: Vec::new(),
+            rectangle_yank: None,
             commands: Commands::default(),
             keymaps: Keymaps::default(),
             global_map: KeymapId(0),
@@ -414,6 +424,7 @@ impl Editor {
                 .home
                 .as_ref()
                 .and_then(|h| h.canonicalize().ok()),
+            recovery: Default::default(),
             options,
             clock: Clock {
                 time_string: String::new(),
@@ -460,6 +471,7 @@ impl Editor {
             lossage: VecDeque::new(),
             hi_lock_faces: crate::commands::hilock::FACE_DEFAULTS.to_vec(),
             command_history: Vec::new(),
+            global_mark_ring: VecDeque::new(),
             held_markers: Vec::new(),
             command_recorded: false,
             command_to_record: None,
@@ -634,7 +646,7 @@ impl Editor {
         if w == self.selected {
             b.point()
         } else {
-            b.text.marker(win.point).unwrap_or(0)
+            b.text.clip(b.text.marker(win.point).unwrap_or(0))
         }
     }
 
@@ -649,7 +661,8 @@ impl Editor {
 
     pub fn window_start(&self, w: WindowId) -> usize {
         let win = &self.windows[w];
-        self.buffers[win.buffer].text.marker(win.start).unwrap_or(0)
+        let t = &self.buffers[win.buffer].text;
+        t.clip(t.marker(win.start).unwrap_or(0))
     }
 
     pub fn set_window_start(&mut self, w: WindowId, pos: usize) {
@@ -883,6 +896,7 @@ impl Editor {
         // the message after its text (`set-minibuffer-message`).
         if self.mini.is_some() {
             let timeout = self.get::<s::MinibufferMessageTimeout>() as u64;
+            self.echo.minibuffer_error = false;
             self.echo.minibuffer_message = Some((
                 format!(" [{msg}]"),
                 Some(Instant::now() + Duration::from_secs(timeout)),
@@ -991,6 +1005,7 @@ impl Editor {
             // `minibuffer-error-function`: log, and show after the input.
             self.log_message(&text);
             let timeout = self.get::<s::MinibufferMessageTimeout>() as u64;
+            self.echo.minibuffer_error = true;
             self.echo.minibuffer_message = Some((
                 format!(" [{text}]"),
                 Some(Instant::now() + Duration::from_secs(timeout)),
@@ -1029,6 +1044,7 @@ impl Editor {
     pub fn text_error(&self, b: BufferId, e: TextError) -> CmdError {
         match e {
             TextError::ReadOnly => self.read_only_error(b),
+            TextError::OutsideVisible => CmdError::user(e.to_string()),
             e => CmdError::Internal(anyhow::anyhow!("{e}")),
         }
     }
@@ -1036,6 +1052,11 @@ impl Editor {
     /// Signals the read-only error if the current buffer is read-only
     /// (`barf-if-buffer-read-only`).
     pub fn barf_if_read_only(&self) -> CmdResult {
+        if self.current == self.minibuffer
+            && self.mini.as_ref().is_some_and(|m| m.prompt_point.is_some())
+        {
+            return Err(CmdError::user("Text is read-only"));
+        }
         if self.cur().is_read_only() {
             Err(self.read_only_error(self.current))
         } else {
@@ -1089,19 +1110,39 @@ impl Editor {
     }
 
     pub fn set_point(&mut self, pos: usize) {
-        self.cur_mut().text.set_point(pos);
+        if self.current == self.minibuffer
+            && let Some(m) = &mut self.mini
+        {
+            m.prompt_point = None;
+        }
+        let b = self.cur_mut();
+        b.text.set_point(pos);
+        b.rectangle_column = None;
     }
 
+    pub fn point_min(&self) -> usize {
+        self.cur().text.point_min()
+    }
+
+    /// The accessible end of the current buffer (point-max).
     pub fn text_len(&self) -> usize {
-        self.cur().len()
+        self.cur().text.point_max()
     }
 
     pub fn char_at(&self, pos: usize) -> Option<char> {
-        self.cur().text.char_at(pos)
+        if pos >= self.text_len() {
+            None
+        } else {
+            self.cur().text.char_at(pos)
+        }
     }
 
     pub fn char_before(&self, pos: usize) -> Option<char> {
-        self.cur().text.char_before(pos)
+        if pos <= self.point_min() {
+            None
+        } else {
+            self.cur().text.char_before(pos)
+        }
     }
 
     pub fn slice(&self, range: std::ops::Range<usize>) -> String {
@@ -1125,6 +1166,23 @@ impl Editor {
     /// Pushes the old mark onto the mark ring and sets the mark to `pos`
     /// (`push-mark`). Shows "Mark set" unless `nomsg`.
     pub fn push_mark(&mut self, pos: usize, nomsg: bool, activate: bool) {
+        if self.current != self.minibuffer
+            && self
+                .global_mark_ring
+                .front()
+                .is_none_or(|&(b, _)| b != self.current)
+        {
+            let m = self.cur_mut().text.add_marker(pos, Insertion::StayBefore);
+            self.global_mark_ring.push_front((self.current, m));
+            let max = self.get::<s::GlobalMarkRingMax>() as usize;
+            while self.global_mark_ring.len() > max {
+                if let Some((b, old)) = self.global_mark_ring.pop_back()
+                    && let Some(buf) = self.buffers.get_mut(b)
+                {
+                    buf.text.remove_marker(old);
+                }
+            }
+        }
         let max = self.get::<s::MarkRingMax>() as usize;
         let b = self.cur_mut();
         if let Some(old) = b.mark_pos() {
@@ -1149,6 +1207,8 @@ impl Editor {
     pub fn deactivate_mark_now(&mut self) {
         let b = self.cur_mut();
         b.mark_active = false;
+        b.rectangle_mark = false;
+        b.rectangle_column = None;
         b.shift_selection = false;
         self.needs_redisplay = true;
     }
@@ -1280,14 +1340,15 @@ fn split_repeat(line: &str) -> (&str, u64) {
 }
 
 /// The key with Shift removed, for shift translation: `S-<right>` →
-/// `<right>`, `M-F` → `M-f`, `C-S-a` → `C-a`.
-fn unshift(k: Key) -> Option<Key> {
+/// `<right>`, `M-F` → `M-f`, `C-S-a` → `C-a`. A bare capital can
+/// also be the final key of a prefix sequence, as in `C-x r S`.
+fn unshift(k: Key, after_prefix: bool) -> Option<Key> {
     if k.mods.contains(Mods::SHIFT) {
         return Some(Key::new(k.code, k.mods.without(Mods::SHIFT)));
     }
     if let KeyCode::Char(c) = k.code
         && c.is_uppercase()
-        && !k.mods.is_empty()
+        && (after_prefix || !k.mods.is_empty())
     {
         let lower = c.to_lowercase().next()?;
         return Some(Key::new(KeyCode::Char(lower), k.mods));

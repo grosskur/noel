@@ -1,0 +1,9 @@
+# Select the listing and inspect its header and line numbers.
+--- file a.txt
+abc
+<point>def foo x foo
+bar
+qux Foo
+end
+--- keys
+M-s o foo RET C-x o

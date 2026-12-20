@@ -1,0 +1,9 @@
+# A quoted operand in an argument aligns the next command.
+--- file a.sh
+if true; then
+  echo [ x "foo" ]
+<point>echo x
+fi
+--- mode bash-ts-mode
+--- keys
+TAB

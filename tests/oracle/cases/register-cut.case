@@ -1,0 +1,7 @@
+# A prefix removes the stored text.
+--- file a.txt
+ab<point>cde
+12345
+6789
+--- keys
+C-SPC C-e C-u C-x r s a

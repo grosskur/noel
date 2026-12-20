@@ -1,0 +1,5 @@
+# Resume replacing in the original buffer after switching away.
+--- file a.txt
+<point>foo foo
+--- keys
+M-% foo RET bar RET C-r C-x b *scratch* RET C-M-c !

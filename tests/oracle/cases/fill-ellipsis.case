@@ -1,0 +1,6 @@
+# Treat an ellipsis at line end as a sentence boundary.
+--- file a.txt
+Wait…
+<point>Next.
+--- keys
+M-q

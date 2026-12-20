@@ -1,0 +1,9 @@
+# Indent a semicolon on its own line after a declaration.
+--- file a.ts
+if (x) {
+  const o = a
+<point>;
+}
+--- mode typescript-ts-mode
+--- keys
+TAB

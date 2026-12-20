@@ -1,0 +1,7 @@
+# Restore a killed file buffer at its last point.
+--- file a.txt
+a<point>bcde
+12345
+6789
+--- keys
+C-x r B a C-e C-x k RET C-x r j a y

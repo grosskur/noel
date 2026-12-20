@@ -1,0 +1,19 @@
+{
+  "buffer": "a.txt",
+  "text": "first\nAtwo wordsB\nlast\n",
+  "point": 17,
+  "mark": 8,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "End of buffer",
+  "buffers": [
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.txt": "first\nAtwo wordsB\nlast\n"
+  },
+  "minibuffer": null
+}

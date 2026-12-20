@@ -1,0 +1,23 @@
+{
+  "buffer": "a.txt",
+  "text": "abc\ndef foo x foo\nbar\nqux Foo\nend\n",
+  "point": 5,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.txt": "abc\ndef foo x foo\nbar\nqux Foo\nend\n"
+  },
+  "minibuffer": {
+    "prompt": "Search for \"bar\" in files matching wildcard (default *.txt): ",
+    "contents": "",
+    "point": 1
+  }
+}

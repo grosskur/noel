@@ -1,0 +1,7 @@
+# Skip marks belonging to killed buffers.
+--- file a.txt
+ab<point>cde
+12345
+6789
+--- keys
+C-SPC C-f C-x b temp RET C-SPC C-x k RET C-x C-SPC

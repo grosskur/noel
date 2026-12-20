@@ -1,0 +1,6 @@
+# C-f moves across the prompt after M-<.
+--- file a.txt
+<point>foo
+--- keys
+M-x f o o M-< C-f
+--- size 80x24

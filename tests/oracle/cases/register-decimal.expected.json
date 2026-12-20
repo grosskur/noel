@@ -1,0 +1,19 @@
+{
+  "buffer": "a.txt",
+  "text": "ab 123123 x\n",
+  "point": 10,
+  "mark": 7,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.txt": "ab 123 x\n"
+  },
+  "minibuffer": null
+}

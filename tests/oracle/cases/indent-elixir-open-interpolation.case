@@ -1,0 +1,9 @@
+# An unfinished interpolation preserves literal whitespace. (oracle-fuzz 2026122228)
+--- file hello.ex
+defmodule Hello do
+  def greet(name) do
+    IO.puts("Hi #{end
+<point>
+--- mode elixir-ts-mode
+--- keys
+M-j

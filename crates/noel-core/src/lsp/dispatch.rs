@@ -64,11 +64,12 @@ pub(super) fn response(
     {
         return;
     }
-    let Some((pending, _)) = s.pending.remove(&n) else {
+    let Some((pending, method)) = s.pending.remove(&n) else {
         return;
     };
     if let Err(e) = &result
         && e.code != ResponseError::REQUEST_CANCELLED
+        && !(e.code == ResponseError::CONTENT_MODIFIED && matches!(pending, Pending::Eldoc(_)))
     {
         s.last_error = Some(e.message.clone());
     }
@@ -94,13 +95,11 @@ pub(super) fn response(
                 t.close();
             }
         }
-        Pending::Eldoc(asked) => {
-            if let Ok(v) = result {
-                eldoc::answered(ed, asked, v);
-            }
-        }
+        Pending::Eldoc(asked) => eldoc::answered(ed, sid, asked, &method, result),
         Pending::Decorations(asked) => {
-            if let Ok(v) = result {
+            if super::managing(ed, asked.buffer) == Some(sid)
+                && let Ok(v) = result
+            {
                 decorations::answered(ed, asked, v);
             }
         }

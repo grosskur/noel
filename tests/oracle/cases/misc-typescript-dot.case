@@ -1,0 +1,8 @@
+# A complete function after an isolated dot stays at top level.
+--- file a.ts
+.
+// comment
+<point>function hi() {}
+--- mode typescript-ts-mode
+--- keys
+TAB

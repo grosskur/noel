@@ -1,0 +1,144 @@
+# Terminal Emacs compatibility after the review
+
+The [review](compatibility-review.md) describes Noel at `98114e6`. This
+follow-up uses the same [pinned GNU Emacs](../third_party/emacs-version.txt)
+and Linux terminal environment. The [command inventory](commands.md)
+now lists 495 commands and 315 explicit global key sequences. It also
+shows the remaining differences in the global key survey.
+
+## Protecting work
+
+- `C-x ~` is undefined. `M-~` still clears the modified flag deliberately.
+  [Save and exit tests](../crates/noel-core/tests/save_questions.rs)
+  inspect the result on disk.
+- [Recovery](design.md#175-auto-save) keeps private copies per session.
+  `M-x recover-this-file` offers surviving versions, including older and
+  legacy copies. After a crash, users can also recover a named draft or
+  `*scratch*` by returning to that buffer name.
+- Reads, non-Git project walks and project searches can be interrupted.
+  An in-place save keeps a rollback copy until the write and sync succeed.
+  This preserves links and permissions. Writes and syncs still run
+  synchronously. Advisory locks coordinate cooperating writers. They
+  cannot prevent another program from bypassing the lock.
+- During query replacement, `C-r` and `C-w` track the source and match
+  across edits. `C-M-c` returns from recursive editing. Aborting it
+  cancels the replacement. Tests include multibyte edits and undo.
+- Optional matching-paren feedback has a foreground time budget at every
+  buffer size. A [subprocess regression](../crates/noel-core/tests/large_files.rs)
+  inserts 94,099 closing braces in Scala and checks the next keystroke.
+  Cancellation depends on the parser yielding.
+- [Language-server text edits](../crates/noel-core/src/lsp/refactor.rs)
+  are checked across all documents before mutation and grouped for undo
+  per buffer. Filesystem operations retain their requested order and
+  report partial progress on failure. They have no cross-file rollback.
+  Stale documentation requests are discarded. Push and pull diagnostics
+  have independent lifetimes.
+
+## Editing and configuration
+
+| Workflow | Keys and behavior |
+|---|---|
+| Movement and deletion | Character motion respects compositions. Forward deletion counts individual characters. Sentence kills use `M-k` and `C-x DEL`. Filling handles additional sentence endings and preserves the undo position around trailing spaces. |
+| Returning to a location | `C-x C-SPC` or `C-x C-@` pops the global mark. `C-x C-n` sets a goal column. `C-x q` queries during keyboard macro playback. |
+| Windows and files | `C-M-l` repositions the selected window. Meta with Home or End acts on the other window. `C-x 4 r` visits read-only in another window. `M-x make-directory` creates missing directories. |
+| Narrowing | `C-x n n`, `C-x n d` and `C-x n p` restrict the buffer to a region, defun or page. `C-x n w` widens. Saves always include hidden text. |
+| Search results | `M-s o` lists matches in the accessible buffer or region. `C-x p g` searches UTF-8 files on disk in the project. Both support `next-error`. |
+| Registers and rectangles | `C-x SPC` toggles rectangle selection. The `C-x r` commands store text, rectangles, positions, numbers and window configurations. Frame registers use Noel's one terminal frame. |
+| Configuration | Use [named keymaps](../README.md#configuration) to override or unbind keys. `C-h k` describes the effective binding and its source. `--check-config` checks for conflicts. `--health [FILE]` reports mode, grammar, query, trust and tool selection without running project commands. |
+
+## Evidence and limits
+
+`RUST_TEST_THREADS=3 just check` passed formatting, Clippy, the
+dependency check and 765 Rust tests. The default suite leaves 37 tests
+ignored. Counts exclude the child process in the Scala timeout test.
+The 328 new recordings cover command sequences and screens, including
+the reduced language-mode failures and follow-up edits. A reviewed
+exception fixes both expected values for each differing field. Changing
+an unrelated field, losing a recording or leaving a stale exception fails
+the suite. The numbers below count cases, including multiple sequences
+for the same behavior.
+
+| Check | Exact matches | Reviewed differences | Other outcomes |
+|---|---:|---:|---|
+| [Batch cases](../tests/oracle/README.md) | 2,654 | [61](../tests/oracle/known-divergences.txt) | 0 |
+| [Terminal cases](../tests/oracle-tty/README.md) | 227 | [15](../tests/oracle-tty/known-divergences.txt) | 0 |
+| `just oracle-fuzz 4000 2026122000` | 3,939 | 17 | 28 withheld for width, 16 missing recordings |
+| `just oracle-fuzz 500 2026128000` | 495 | 0 | 5 withheld for width |
+| `just regex-fuzz 2000 2026122000` | 2,000 | 0 | 0 |
+
+All 35 targeted batch probes from the review matched the archived GNU
+results. So did the 20 trailing-whitespace fill cases, 20 controls and
+all ten intermediate states of the undo and yank sequence.
+
+Of the original 57 generated differences, 40 now agree. The other 17
+are exact reproductions of reviewed language-mode differences, including
+preserving Ruby class structure on fill, retaining whitespace inside an
+Elixir string and indentation on incomplete code. Generated sessions
+without an expectation are counted separately from the checked-in
+corpus, which requires every expectation.
+
+The release executable matched screen text and cursor in the review's
+144-case subset. The runner used 500 ms of final quiet for 140 cases
+and `--final-quiet-ms 2650` for `shell-async-wrong-answer` and the three
+`window-scroll-other-down` cases. Waiting longer everywhere causes three
+completion hints to disappear before capture. In the 26 targeted probes,
+23 matched after temporary hints cleared. The other three display Noel's
+own disabled-command help. The committed terminal suite checks attributes
+as well. `just oracle-startup` separately exercises both programs directly
+with conventional xterm and Kitty input, paste, resize, suspend, resume
+and unsaved work.
+
+The panic fuzzer completed 2,000 sessions from seed `2026122000` and a
+further 500 with `NOEL_FUZZ_NARROW=1` from seed `2026129500`. The watchdog
+sent quit in 90 and 34 sessions respectively. These checks exercise
+recovery from stuck commands or macros. They do not establish a worst-case
+latency bound. The [redisplay test](../crates/noel-core/tests/redisplay.rs)
+compares cached and fresh layouts during editing, including folds and
+inlay hints.
+
+With Rust 1.99.0, `just lsp-smoke` exercised rust-analyzer, gopls and
+zls. The other 21 servers were unavailable. A server can invalidate a
+hover while indexing. Noel retries once if the request is still current.
+A failed signature request leaves a successful hover visible.
+
+### Latency
+
+These are measurements on a shared Linux host with concurrent builds.
+The runs are too variable to establish a speedup or a regression relative
+to the review. Several exceeded the [design budgets](design.md#23-performance-budgets).
+
+| Measurement | Observed range |
+|---|---:|
+| Small Rust file launch in a PTY, three runs | 14.78–77.50 ms |
+| 100 KB text, PTY keystroke p99, three runs | 0.66–13.97 ms |
+| 10 MB text, PTY keystroke p99, three runs | 5.77–8.51 ms |
+| 100 KB C with clangd and an explicit change flush per key, in-memory frame p99, two runs | 6.74–25.65 ms |
+| 1 MB save including rollback copy and sync, p99 across 20 saves per run | 1.88–5.81 ms |
+| Quit during a simulated 50 ms blocked read, p99 across 10 trials per run | 7.97–14.85 ms |
+
+Eight frame workloads exceeded their budgets in `just bench`, including
+closing parentheses in large Rust, Go and TSX files. The benchmarks
+report overruns by default.
+
+In the workspace benchmark, 118 of 500 edits in a 2 MB Rust file
+left parsing pending. For those edits the tree caught up in 21.68 ms
+at p50 and 181.11 ms at p99. This measures time until syntax is current,
+which can be much longer than the time to draw a frame. In a concurrent
+test run the deep CMake highlighting test took 5.05 seconds against a
+five-second limit. The isolated test and the repeat workspace check
+passed with the same limit.
+
+Use `just bench-tty` to measure process launch, terminal round trips and
+resident memory. For the frame and storage workloads, set `NOEL_BENCH_LSP`
+to a clangd executable and run `cargo bench -p noel-tty --bench latency`.
+Include `NOEL_BENCH_STRICT=1` to fail on over-budget measurements.
+
+### Scope
+
+Noel runs without Emacs or an Elisp runtime. The comparison harnesses
+use the pinned Emacs. The executable retains native Tree-sitter parsers
+and scanners. Noel uses one terminal frame, UTF-8 files, TOML configuration
+and its own help. Stock startup menus, the full Emacs command set, Dired,
+bookmarks, package loading, bidirectional editing and a GUI remain outside
+this release. This validation used Linux pseudo-terminals. It does not
+cover macOS or every terminal emulator and multiplexer.

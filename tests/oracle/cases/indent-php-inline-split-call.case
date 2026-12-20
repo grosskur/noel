@@ -1,0 +1,12 @@
+# Split a PHP expression in an HTML paragraph. (oracle-fuzz 2026124304)
+--- file a.php
+<?php
+// greeting
+function greet($name) {
+    return "Hi $name";
+}
+?>
+<p><?= gr<point>eet('Sam') ?></p>
+--- mode php-ts-mode
+--- keys
+RET M-<

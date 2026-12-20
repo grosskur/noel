@@ -1,0 +1,11 @@
+# ruby end identifier (reduced from seed 2026122279)
+--- file a.rb
+# greeting
+class Hello
+  def greet(name)
+    puts "Hell<point>o #{name}"
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+M-e x

@@ -116,6 +116,9 @@ pub struct Completer {
 #[derive(Clone, Debug)]
 pub struct MiniState {
     pub prompt: String,
+    /// A byte position in the read-only prompt. The editable input
+    /// starts at byte zero in the minibuffer text.
+    pub prompt_point: Option<usize>,
     /// Faces for parts of the prompt, over `minibuffer-prompt`.
     pub prompt_faces: Vec<(std::ops::Range<usize>, &'static str)>,
     pub keymap: KeymapId,
@@ -256,6 +259,7 @@ impl Editor {
         self.buf_mut(mb).text.set_modified(false);
         self.mini = Some(MiniState {
             prompt: prompt.to_string(),
+            prompt_point: None,
             prompt_faces: opts.prompt_faces,
             keymap,
             completion: opts.completion,
@@ -770,6 +774,9 @@ impl Editor {
     }
 
     pub fn set_minibuffer_contents(&mut self, s: &str) {
+        if let Some(m) = &mut self.mini {
+            m.prompt_point = None;
+        }
         let mb = self.minibuffer;
         let len = self.buf(mb).len();
         let _ = self.buf_mut(mb).text.replace(0..len, s);
@@ -793,6 +800,7 @@ impl Editor {
     /// (`minibuffer-message`).
     pub fn minibuffer_message(&mut self, msg: &str) {
         let timeout = self.get::<s::MinibufferMessageTimeout>() as u64;
+        self.echo.minibuffer_error = false;
         self.echo.minibuffer_message = Some((
             format!(" [{msg}]"),
             Some(std::time::Instant::now() + std::time::Duration::from_secs(timeout)),

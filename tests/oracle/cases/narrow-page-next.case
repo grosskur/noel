@@ -1,0 +1,9 @@
+# A numeric prefix selects a different page.
+--- file a.txt
+one
+
+t<point>wo
+sep
+three
+--- keys
+M-1 C-x n p SPC C-x h M-w

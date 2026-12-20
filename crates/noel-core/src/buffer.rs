@@ -59,6 +59,7 @@ pub enum Mode {
     Apropos,
     /// `xref--xref-buffer-mode`, in `*xref*` (design §27.4).
     Xref,
+    Occur,
     /// `flymake-diagnostics-buffer-mode` and
     /// `flymake-project-diagnostics-mode` (design §27.5).
     FlymakeDiagnostics,
@@ -83,6 +84,7 @@ impl Mode {
             Mode::ProcessMenu => "Process Menu",
             Mode::Apropos => "Apropos",
             Mode::Xref => "Xref",
+            Mode::Occur => "Occur",
             Mode::FlymakeDiagnostics => "Flymake diagnostics",
         }
     }
@@ -105,6 +107,7 @@ impl Mode {
             Mode::ProcessMenu => "process-menu-mode",
             Mode::Apropos => "apropos-mode",
             Mode::Xref => "xref--xref-buffer-mode",
+            Mode::Occur => "occur-mode",
             Mode::FlymakeDiagnostics => "flymake-diagnostics-buffer-mode",
         }
     }
@@ -189,6 +192,7 @@ impl Mode {
                 | Mode::ProcessMenu
                 | Mode::Apropos
                 | Mode::Xref
+                | Mode::Occur
                 | Mode::FlymakeDiagnostics
         )
     }
@@ -307,6 +311,10 @@ pub struct Buffer {
     pub default_directory: PathBuf,
     pub mark: Option<MarkerId>,
     pub mark_active: bool,
+    /// Use a rectangle for the active region until the mark is deactivated.
+    pub rectangle_mark: bool,
+    /// Column of the moving corner when it extends past a short line.
+    pub rectangle_column: Option<usize>,
     /// The region was activated by shift selection and is deactivated by
     /// the next unshifted motion (Emacs's `(only . OLDVAL)`).
     pub shift_selection: bool,
@@ -382,6 +390,7 @@ pub struct Buffer {
     /// What a buffer of eglot's shows: `*xref*`'s locations, or a
     /// flymake listing's diagnostics (design §27.4, §27.5).
     pub lsp_listing: Option<crate::lsp::Listing>,
+    pub occur: Option<crate::commands::occur::Results>,
 }
 
 /// The buffers listed in `*Buffer List*`, one per line, and their marks.
@@ -482,6 +491,8 @@ impl Buffer {
             default_directory,
             mark: None,
             mark_active: false,
+            rectangle_mark: false,
+            rectangle_column: None,
             shift_selection: false,
             mark_ring: VecDeque::new(),
             local: LocalSettings::default(),
@@ -514,6 +525,7 @@ impl Buffer {
             next_error_follow_line: None,
             lsp: None,
             lsp_listing: None,
+            occur: None,
         }
     }
 
@@ -565,14 +577,12 @@ impl Buffer {
         if !self.mark_active {
             return None;
         }
-        let m = self.mark_pos()?;
-        let p = self.point();
-        Some(m.min(p)..m.max(p))
+        self.region_any()
     }
 
     /// The region between point and mark, active or not.
     pub fn region_any(&self) -> Option<std::ops::Range<usize>> {
-        let m = self.mark_pos()?;
+        let m = self.text.clip(self.mark_pos()?);
         let p = self.point();
         Some(m.min(p)..m.max(p))
     }
@@ -612,6 +622,7 @@ impl Buffer {
         self.props.clear();
         crate::commands::outline::clear(self);
         self.with_writable(|t| {
+            t.widen();
             let len = t.len();
             let undo = t.undo_enabled();
             t.set_undo_enabled(false);

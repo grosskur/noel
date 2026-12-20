@@ -1,0 +1,8 @@
+# Declining the disabled command leaves the region visible.
+--- file a.txt
+first
+A<point>two wordsB
+last
+--- keys
+C-SPC M-9 C-f C-x n n n
+--- size 80x24

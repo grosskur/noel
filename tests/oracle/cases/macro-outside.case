@@ -1,0 +1,7 @@
+# Querying outside a keyboard macro reports an error.
+--- file a.txt
+ab<point>cde
+12345
+6789
+--- keys
+C-x q

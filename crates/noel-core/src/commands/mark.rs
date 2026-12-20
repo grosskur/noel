@@ -43,6 +43,13 @@ pub fn commands() -> Vec<CommandSpec> {
             "Put point at the start of the paragraph and the mark at its end.\nRepeating extends the region by another paragraph."
         ),
         cmd!(
+            "pop-global-mark",
+            pop_global_mark,
+            CmdFlags::NONE,
+            "",
+            "Jump to the most recent global mark and rotate the global mark ring."
+        ),
+        cmd!(
             "pop-to-mark-command",
             pop_to_mark_command,
             CmdFlags::NONE,
@@ -91,6 +98,27 @@ fn pop_mark(ed: &mut Editor) {
         b.set_mark_pos(p);
     }
     ed.deactivate_mark_now();
+}
+
+pub fn pop_global_mark(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    while let Some((b, marker)) = ed.global_mark_ring.pop_front() {
+        let Some(buf) = ed.buffers.get_mut(b) else {
+            continue;
+        };
+        let Some(p) = buf.text.marker(marker) else {
+            continue;
+        };
+        if buf.text.clip(p) != p {
+            buf.text.widen();
+        }
+        // A window returning to a previously displayed buffer restores
+        // its own point, as in switch-to-buffer.
+        buf.text.set_point(p);
+        ed.global_mark_ring.push_back((b, marker));
+        super::buffers::switch_to_buffer_in_selected(ed, b);
+        return Ok(());
+    }
+    Err(CmdError::user("No global mark set"))
 }
 
 pub fn pop_to_mark_command(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
@@ -182,7 +210,7 @@ pub fn mark_paragraph(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         return Err(CmdError::user("Cannot mark zero paragraphs"));
     }
     let extend = (ed.last_command == ed.this_command && ed.mark().is_some()) || ed.region_active();
-    let style = Paragraphs::of(ed.cur().mode);
+    let style = Paragraphs::for_motion(ed);
     if extend {
         let m = ed.mark().unwrap();
         let p = forward_paragraph_in(&ed.cur().text, m, n, style);

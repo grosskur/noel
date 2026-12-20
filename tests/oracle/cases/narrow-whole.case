@@ -1,0 +1,7 @@
+# Marking the whole buffer selects the restriction.
+--- file a.txt
+first
+A<point>two wordsB
+last
+--- keys
+C-SPC M-9 C-f C-x n n SPC C-x h M-w

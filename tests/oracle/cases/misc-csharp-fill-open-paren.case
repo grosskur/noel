@@ -1,0 +1,19 @@
+# csharp fill open paren (reduced from seed 2026125918)
+--- file a.cs
+// cs comment
+class A
+{
+    int x = <point>1;
+
+    int Add(int a, int b)
+    {
+        if (a > 0)
+        {
+            return a + b;
+        }
+        return b;
+    }
+}
+--- mode csharp-ts-mode
+--- keys
+( C-M-e C-M-f M-q

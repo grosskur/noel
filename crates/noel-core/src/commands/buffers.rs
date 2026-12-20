@@ -364,7 +364,9 @@ pub fn kill_buffer_internal(ed: &mut Editor, b: BufferId) {
     }
     crate::lsp::killed(ed, b);
     crate::lsp::xref::killed(ed, b);
+    crate::commands::occur::clear(ed, b);
     ed.check_markers(b);
+    super::register::killed(ed, b);
     crate::files::delete_auto_save(ed, b);
     let replacement = other_buffer(ed, b, true);
     for w in ed.windows_showing(b) {

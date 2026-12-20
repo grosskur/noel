@@ -1,0 +1,20 @@
+{
+  "buffer": "a.txt",
+  "text": "abc\ndef foo x foo\nbar\nqux Foo\nend\n",
+  "point": 5,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Searched 1 buffer; 1 match for \"bar\"",
+  "buffers": [
+    "a.txt",
+    "*scratch*",
+    "*Messages*",
+    "*Occur*"
+  ],
+  "files": {
+    "a.txt": "abc\ndef foo x foo\nbar\nqux Foo\nend\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,7 @@
+# An edit outside a restriction cannot be undone.
+--- file a.txt
+<point>first
+two
+last
+--- keys
+z C-n C-a C-SPC C-e C-x n n SPC C-g C-/

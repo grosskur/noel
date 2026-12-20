@@ -1,0 +1,5 @@
+# When visiting a new file, make-directory defaults to the missing directory.
+--- file a.txt
+abc
+--- keys
+C-x C-f missing/child/f.txt RET M-x make-directory RET RET x C-x C-s

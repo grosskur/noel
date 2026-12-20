@@ -1,0 +1,7 @@
+# Replace the same columns on each line.
+--- file a.txt
+a<point>bcde
+12345
+6789
+--- keys
+C-SPC C-n C-n C-f C-f C-x r t XY RET

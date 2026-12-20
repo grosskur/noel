@@ -1,0 +1,11 @@
+# bash comment column (reduced from seed 2026122254)
+--- file a.sh
+# shell comment
+foo() {
+  if [ -n "$1" ]; then
+    echo "$1<point>"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+M-q M-; M-j

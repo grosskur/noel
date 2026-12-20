@@ -1,0 +1,9 @@
+# Collect the first captured group.
+--- file a.txt
+abc
+<point>def foo x foo
+bar
+qux Foo
+end
+--- keys
+C-u M-s o \(fo\)o RET RET C-x o

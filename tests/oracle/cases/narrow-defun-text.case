@@ -1,0 +1,7 @@
+# Defun narrowing outside code.
+--- file a.txt
+first
+<point>second
+last
+--- keys
+C-x n d M-< x

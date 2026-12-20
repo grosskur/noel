@@ -1,0 +1,5 @@
+# Aborting the recursive edit aborts the query.
+--- file a.txt
+<point>foo foo
+--- keys
+M-% foo RET bar RET C-r M-x abort-recursive-edit RET !

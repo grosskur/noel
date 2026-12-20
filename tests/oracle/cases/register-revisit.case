@@ -1,0 +1,6 @@
+# Accept the offer to reopen the file of a saved position.
+--- file a.txt
+ab<point>123
+xyz
+--- keys
+C-x r SPC a C-x k RET C-x r j a y

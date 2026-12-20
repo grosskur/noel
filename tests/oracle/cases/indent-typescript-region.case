@@ -1,0 +1,11 @@
+# Indent a function after inserting a leading dot. (oracle-fuzz 2026124536)
+--- file a.ts
+// ts comment
+function greet(name: string): string {
+  const msg = "hello " + name;
+  return msg;
+}
+<point><eof>
+--- mode typescript-ts-mode
+--- keys
+C-M-h . C-M-\

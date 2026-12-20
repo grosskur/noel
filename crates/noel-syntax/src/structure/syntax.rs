@@ -203,9 +203,11 @@ impl<'a> Structure<'a> {
         if p >= self.text.len() {
             return None;
         }
-        let end = self.text.next_char_pos(p);
+        // A backwards syntax probe may refer to the last byte
+        // of a multibyte character. Tree-sitter accepts byte ranges.
+        // Look up that byte without converting it to a text position.
         let root = tree.root_node();
-        let n = root.descendant_for_byte_range(p, end)?;
+        let n = root.descendant_for_byte_range(p, p + 1)?;
         crate::up::chain(root, n).find(|n| kinds.comment(*n))
     }
 
@@ -425,7 +427,7 @@ impl<'a> Structure<'a> {
     pub(super) fn sgml_comment(&self, n: Node) -> bool {
         self.lang.is_some_and(Lang::is_markup)
             && self.syntax().is_some_and(|(_, kinds)| kinds.comment(n))
-            && self.ends_with(n.start_byte() + 4, "<!--")
+            && self.text.starts_with_at(n.start_byte(), "<!--")
     }
 
     /// Whether a scan goes through `n` a character at a time with
@@ -1363,7 +1365,49 @@ impl<'s, 't> Items<'s, 't> {
         }
     }
 
+    /// Bash mode gives the closing parenthesis of a case pattern
+    /// punctuation syntax. It also recognizes the braced form of a
+    /// case even while the parser has only an error node. The first
+    /// word can be a pattern until a second argument rules it out.
+    fn shell_case_close(&self, at: usize) -> bool {
+        let t = self.st.text;
+        let mut pos = at;
+        let mut pattern = false;
+        let mut separated = false;
+        while pos > self.lo {
+            let p = t.prev_char_pos(pos);
+            let Some(c) = t.char_at(p) else { break };
+            pos = p;
+            if c.is_ascii_whitespace() {
+                separated |= pattern;
+                if c == '\n'
+                    && pos > self.lo
+                    && let Some(comment) = self.st.comment_at(t.prev_char_pos(pos))
+                {
+                    pos = comment.start_byte();
+                }
+            } else if c == '{' {
+                return pos > self.lo && matches!(t.char_before(pos), Some(' ' | '\t'));
+            } else if c == '|' {
+                pattern = false;
+                separated = false;
+            } else if separated || matches!(c, '(' | ')' | ';' | '}') {
+                return false;
+            } else {
+                pattern = true;
+            }
+        }
+        false
+    }
+
     fn class_in(&self, u: Unit, at: usize, c: char) -> Class {
+        if c == ')'
+            && self.st.lang == Some(Lang::Bash)
+            && self.st.tree.is_some_and(|t| t.root_node().has_error())
+            && self.shell_case_close(at)
+        {
+            return Class::Space;
+        }
         match u {
             Unit::Token {
                 brackets,

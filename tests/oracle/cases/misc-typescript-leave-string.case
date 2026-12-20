@@ -1,0 +1,10 @@
+# typescript leave string (reduced from seed 2026125885)
+--- file a.ts
+// ts comment
+function greet(name: string): string {
+  const msg<point> = "hello " + name;
+  return msg;
+}
+--- mode typescript-ts-mode
+--- keys
+M-z o C-e C-M-u

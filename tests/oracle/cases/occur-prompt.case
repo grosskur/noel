@@ -1,0 +1,9 @@
+# Read the regexp for listing matching lines.
+--- file a.txt
+abc
+<point>def foo x foo
+bar
+qux Foo
+end
+--- keys
+M-s o

@@ -1,0 +1,7 @@
+# A negative argument subtracts from the register.
+--- file a.txt
+ab<point>cde
+12345
+6789
+--- keys
+M-5 C-x r n a M-- C-x r + a C-x r i a

@@ -1,0 +1,7 @@
+# Removing a first rectangular yank exhausts undo.
+--- file a.txt
+a<point>bcde
+12345
+6789
+--- keys
+C-SPC C-e M-w C-a C-f C-x SPC C-n C-f M-w C-y M-y

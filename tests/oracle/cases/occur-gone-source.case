@@ -1,0 +1,9 @@
+# Report that an occurrence's source buffer has been killed.
+--- file a.txt
+abc
+<point>def foo x foo
+bar
+qux Foo
+end
+--- keys
+M-s o foo RET C-x k RET C-x o n RET

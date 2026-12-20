@@ -1,0 +1,7 @@
+# A keyboard macro query waits for playback before asking.
+--- file a.txt
+ab<point>cde
+12345
+6789
+--- keys
+C-x ( a C-x q b C-x )

@@ -1,0 +1,11 @@
+# ruby split parameters (reduced from seed 2026123878)
+--- file a.rb
+# greeting
+class Hello
+  def greet(na<point>me)
+    puts "Hello #{name}"
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+M-j

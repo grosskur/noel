@@ -1,0 +1,7 @@
+# Add one to a numeric register.
+--- file a.txt
+ab<point>cde
+12345
+6789
+--- keys
+M-5 C-x r n a C-x r + a C-x r i a

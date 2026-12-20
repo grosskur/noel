@@ -14,6 +14,13 @@ const SS: CmdFlags = CmdFlags::SHIFT_SELECT;
 pub fn commands() -> Vec<CommandSpec> {
     vec![
         cmd!(
+            "set-goal-column",
+            set_goal_column,
+            CmdFlags::NONE,
+            "ARG",
+            "Set the current horizontal position as a goal column.\n\\[next-line], \\[previous-line], \\[scroll-up-command] and \\[scroll-down-command] try to stay in this column.\nWith a prefix argument, clear the goal column for this buffer."
+        ),
+        cmd!(
             "forward-char",
             forward_char,
             SS,
@@ -147,27 +154,97 @@ fn count(arg: PrefixArg) -> i64 {
 }
 
 pub fn forward_char(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    move_chars(ed, count(arg))
+    move_over_compositions(ed, count(arg))
 }
 
 pub fn backward_char(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    move_chars(ed, -count(arg))
+    move_over_compositions(ed, -count(arg))
 }
 
-/// Moves point `n` characters (grapheme clusters, as Emacs moves over
-/// compositions), signaling at the buffer ends.
+/// Commands count characters, then adjust point if it entered a
+/// composition from either side. Transposition uses the raw motion.
+fn move_over_compositions(ed: &mut Editor, mut n: i64) -> CmdResult {
+    // The prompt is visible to character motion but separate from
+    // the user's input, which is what history and completion see.
+    if ed.current == ed.minibuffer
+        && let Some(m) = &ed.mini
+    {
+        let pos = m.prompt_point.unwrap_or(m.prompt.len());
+        let index = m.prompt[..pos].chars().count() as i64;
+        let size = m.prompt.chars().count() as i64;
+        let target = (index + ed.cur().text.char_index(ed.point()) as i64).saturating_add(n);
+        if target < size {
+            let at = m
+                .prompt
+                .char_indices()
+                .nth(target.max(0) as usize)
+                .map(|(i, _)| i);
+            ed.set_point(0);
+            ed.mini.as_mut().unwrap().prompt_point = at;
+            return if target < 0 {
+                Err(CmdError::user("Beginning of buffer"))
+            } else {
+                Ok(())
+            };
+        }
+        if m.prompt_point.is_some() {
+            n = target - size;
+        }
+    }
+    let start = ed.point();
+    if ed.cur().rectangle_mark {
+        let t = &ed.cur().text;
+        let end = t.line_limit(start);
+        if n > 0 || (start == end && ed.cur().rectangle_column.is_some()) {
+            let remaining = t.char_index(end) - t.char_index(start);
+            if n > remaining as i64 || n < 0 {
+                let tw = ed.get::<s::TabWidth>().max(1) as usize;
+                let col = layout::current_column(t, end, tw);
+                let extra = ed.cur().rectangle_column.unwrap_or(col).saturating_sub(col);
+                n = n
+                    .saturating_sub(remaining as i64)
+                    .saturating_add(extra as i64);
+                if n >= 0 {
+                    if n > 1_000_000 {
+                        return Err(CmdError::user("Column too large"));
+                    }
+                    ed.set_point(end);
+                    ed.cur_mut().rectangle_column = Some(col + n as usize);
+                    return Ok(());
+                }
+            }
+        }
+    }
+    move_chars(ed, n)?;
+    let t = &ed.cur().text;
+    let p = t.point();
+    if p == start || p == t.point_min() || p == t.point_max() {
+        return Ok(());
+    }
+    let left = t.prev_grapheme(p);
+    let right = t.next_grapheme(left);
+    if p < right && t.char_at(p) != Some('\n') {
+        if start <= left {
+            ed.set_point(right);
+        } else if start >= right {
+            ed.set_point(left);
+        }
+    }
+    Ok(())
+}
+
 pub fn move_chars(ed: &mut Editor, n: i64) -> CmdResult {
     let t = &ed.cur().text;
     let mut p = t.point();
     for _ in 0..n.unsigned_abs() {
         if n > 0 {
-            if p >= t.len() {
+            if p >= t.point_max() {
                 ed.set_point(p);
                 return Err(CmdError::user("End of buffer"));
             }
             p = t.next_char_pos(p);
         } else {
-            if p == 0 {
+            if p == t.point_min() {
                 ed.set_point(p);
                 // In the minibuffer the prompt is before the input, and point
                 // just stays at the input's start.
@@ -180,6 +257,25 @@ pub fn move_chars(ed: &mut Editor, n: i64) -> CmdResult {
         }
     }
     ed.set_point(p);
+    Ok(())
+}
+
+pub fn set_goal_column(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let goal = if arg.is_none() {
+        let tab_width = ed.get::<s::TabWidth>().max(1) as usize;
+        let col = layout::current_column(&ed.cur().text, ed.point(), tab_width);
+        ed.message(format!(
+            "Goal column {col} (use C-x C-n with an arg to unset it)"
+        ));
+        col as i64
+    } else {
+        ed.message("No goal column");
+        -1
+    };
+    ed.set_setting(
+        crate::settings::SettingId::GoalColumn,
+        crate::settings::Value::Int(goal),
+    );
     Ok(())
 }
 
@@ -199,7 +295,7 @@ pub fn line_move(ed: &mut Editor, n: i64) -> CmdResult {
     }
     if n > 0 && ed.get::<s::NextLineAddNewlines>() && n == 1 {
         let pt = ed.point();
-        let eol = ed.cur().text.eol(pt);
+        let eol = ed.cur().text.line_limit(pt);
         if eol == ed.text_len() {
             ed.set_point(eol);
             return ed.insert("\n");
@@ -218,10 +314,14 @@ pub fn line_move(ed: &mut Editor, n: i64) -> CmdResult {
     let text = &ed.cur().text;
     // `line-move` moves by display lines even when they're truncated,
     // unless the window is scrolled sideways (`line-move-1`).
-    let logical = p.truncate && p.hscroll > 0;
+    let fixed = ed
+        .cur()
+        .rectangle_column
+        .or_else(|| usize::try_from(ed.get::<s::GoalColumn>()).ok());
+    let logical = fixed.is_some() || (p.truncate && p.hscroll > 0);
     let continuing = matches!(ed.last_command, Some("next-line" | "previous-line"));
-    let goal = match ed.goal_column {
-        Some(g) if continuing => g,
+    let goal = match fixed.or(ed.goal_column.filter(|_| continuing)) {
+        Some(g) => g,
         _ => {
             let (row, _, _) = layout::row_of(text, pt, &p);
             let g = if logical {
@@ -229,7 +329,7 @@ pub fn line_move(ed: &mut Editor, n: i64) -> CmdResult {
             } else {
                 layout::col_in_row(&row, pt)
             };
-            if ed.get::<s::TrackEol>() && text.eol(pt) == pt {
+            if ed.get::<s::TrackEol>() && text.line_limit(pt) == pt {
                 usize::MAX
             } else {
                 g
@@ -247,7 +347,7 @@ pub fn line_move(ed: &mut Editor, n: i64) -> CmdResult {
         // Couldn't move all the way. Going down, `vertical-motion` stops at
         // the end of the buffer; going up, at the goal column of the first
         // line it reached. Then `next-line` signals.
-        let len = text.len();
+        let len = text.point_max();
         ed.set_point(if n > 0 { len } else { new });
         return Err(CmdError::user(if n > 0 {
             "End of buffer"
@@ -255,14 +355,25 @@ pub fn line_move(ed: &mut Editor, n: i64) -> CmdResult {
             "Beginning of buffer"
         }));
     }
+    let virtual_column = ed.cur().rectangle_mark
+        && goal != usize::MAX
+        && goal <= 1_000_000
+        && new == text.line_limit(new)
+        && layout::current_column(text, new, p.tab_width) < goal;
     ed.set_point(new);
+    if virtual_column {
+        ed.cur_mut().rectangle_column = Some(goal);
+    }
     Ok(())
 }
 
 /// Moves `n` logical lines to display column `goal` (`line-move-1`).
 fn logical_line_move(t: &Text, pt: usize, n: i64, goal: usize, tab_width: usize) -> (usize, i64) {
     let line = t.line_of(pt) as i64;
-    let target = (line + n).clamp(0, t.line_count() as i64 - 1);
+    let target = (line + n).clamp(
+        t.line_of(t.point_min()) as i64,
+        t.line_of(t.point_max()) as i64,
+    );
     let bol = t.line_start(target as usize);
     let (pos, _) = layout::move_to_column(t, bol, goal, tab_width);
     (pos, target - line)
@@ -300,7 +411,7 @@ pub fn forward_line(ed: &mut Editor, n: i64) -> i64 {
     let t = &ed.cur().text;
     let pt = t.point();
     let line = t.line_of(pt) as i64;
-    let last = t.line_count() as i64 - 1;
+    let last = t.line_of(t.point_max()) as i64;
     if n > 0 {
         let target = line + n;
         if target <= last {
@@ -309,16 +420,21 @@ pub fn forward_line(ed: &mut Editor, n: i64) -> i64 {
             return 0;
         }
         // Going past the end: a non-empty last line counts as a line moved.
-        let len = t.len();
+        let len = t.point_max();
         let crossed = last - line;
-        let extra = if pt < len && t.bol(len) != len { 1 } else { 0 };
+        let extra = if pt < len && t.line_beginning(len) != len {
+            1
+        } else {
+            0
+        };
         ed.set_point(len);
         n - crossed - extra
     } else {
         let target = line + n;
-        if target < 0 {
-            ed.set_point(0);
-            return target;
+        let first = t.line_of(t.point_min()) as i64;
+        if target < first {
+            ed.set_point(t.point_min());
+            return target - first;
         }
         let p = t.line_start(target as usize);
         ed.set_point(p);
@@ -392,9 +508,10 @@ pub fn forward_word_in(t: &Text, mut pos: usize, n: i64, punct: &str) -> (usize,
         // Skip non-word characters, then the word.
         let mut chars = t
             .chars_from(pos)
+            .take_while(|&(at, _)| at < t.point_max())
             .skip_while(|&(_, c)| !is_word_char_in(c, punct));
         let Some((at, first)) = chars.next() else {
-            return (t.len(), false);
+            return (t.point_max(), false);
         };
         let sc = script(first);
         pos = at + first.len_utf8();
@@ -409,9 +526,10 @@ pub fn forward_word_in(t: &Text, mut pos: usize, n: i64, punct: &str) -> (usize,
     while count < 0 {
         let mut chars = t
             .chars_before(pos)
+            .take_while(|&(at, _)| at >= t.point_min())
             .skip_while(|&(_, c)| !is_word_char_in(c, punct));
         let Some((at, first)) = chars.next() else {
-            return (0, false);
+            return (t.point_min(), false);
         };
         let sc = script(first);
         pos = at;
@@ -441,7 +559,7 @@ pub fn backward_word_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 pub fn back_to_indentation(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let pt = ed.point();
     let t = &ed.cur().text;
-    let p = skip_whitespace(t, t.bol(pt), t.eol(pt));
+    let p = skip_whitespace(t, t.line_beginning(pt), t.line_limit(pt));
     ed.set_point(p);
     Ok(())
 }
@@ -482,6 +600,16 @@ pub enum Paragraphs {
 }
 
 impl Paragraphs {
+    /// A comment command inside an mhtml script switches the buffer
+    /// to the C comment paragraph rules, even after leaving the script.
+    pub(super) fn for_motion(ed: &Editor) -> Paragraphs {
+        if ed.cur().script_comment_breaks {
+            Paragraphs::CComments
+        } else {
+            Paragraphs::of(ed.cur().mode)
+        }
+    }
+
     /// The paragraphs of a buffer in `mode`.
     pub fn of(mode: crate::buffer::Mode) -> Paragraphs {
         use noel_syntax::Lang::*;
@@ -499,7 +627,10 @@ impl Paragraphs {
     /// Whether the line starting at `bol` separates paragraphs (blank or
     /// matching the mode's `paragraph-separate`).
     pub fn is_separator(self, t: &Text, bol: usize) -> bool {
-        let eol = t.eol(bol);
+        if matches!(self, Paragraphs::Shell) {
+            return looking_at_separator(t, bol, self);
+        }
+        let eol = t.line_limit(bol);
         skip_whitespace(t, bol, eol) == eol || self.separates(t, bol)
     }
 
@@ -511,12 +642,12 @@ impl Paragraphs {
             // A tag that a line ends after: the line it starts on, when
             // it runs over several.
             Paragraphs::Html => {
-                let m = skip_whitespace(t, pos, t.eol(pos));
-                sgml_tag_end(t, m).is_some_and(|end| t.eol(end) == end)
+                let m = skip_whitespace(t, pos, t.line_limit(pos));
+                sgml_tag_end(t, m).is_some_and(|end| t.line_limit(end) == end)
             }
             // `\s-*\(//+\|\**\)\s-*$`, less the blank line.
             Paragraphs::CComments => {
-                let eol = t.eol(pos);
+                let eol = t.line_limit(pos);
                 let m = skip_whitespace(t, pos, eol);
                 let mut p = m;
                 if t.starts_with_at(p, "//") {
@@ -594,7 +725,7 @@ fn sgml_tag_end(t: &Text, pos: usize) -> Option<usize> {
 }
 
 fn blank_to_eol(t: &Text, pos: usize) -> bool {
-    let eol = t.eol(pos);
+    let eol = t.line_limit(pos);
     t.chars_from(pos)
         .take_while(|(p, _)| *p < eol)
         .all(|(_, c)| matches!(c, ' ' | '\t' | '\x0c'))
@@ -607,7 +738,7 @@ fn line_is_separator(t: &Text, bol: usize, style: Paragraphs) -> bool {
 /// `^[ \t]*\(\f\|[ \t]*$\|[ \t\f]*$\)`: the line is a paragraph start or
 /// separator.
 fn line_starts_paragraph(t: &Text, bol: usize, style: Paragraphs) -> bool {
-    let p = skip_whitespace(t, bol, t.eol(bol));
+    let p = skip_whitespace(t, bol, t.line_limit(bol));
     t.char_at(p) == Some('\x0c') || style.starts(t, p) || line_is_separator(t, bol, style)
 }
 
@@ -618,7 +749,7 @@ fn looking_at_separator(t: &Text, pos: usize, style: Paragraphs) -> bool {
     // In sh-mode only a completely empty line separates, not a
     // line containing spaces.
     if matches!(style, Paragraphs::Shell) {
-        return t.eol(pos) == pos || style.separates(t, pos);
+        return t.line_limit(pos) == pos || style.separates(t, pos);
     }
     blank_to_eol(t, pos) || style.separates(t, pos)
 }
@@ -630,23 +761,23 @@ pub fn forward_paragraph(t: &Text, pos: usize, arg: i64) -> usize {
 
 /// `forward-paragraph`, by a mode's paragraphs.
 pub fn forward_paragraph_in(t: &Text, mut pos: usize, mut arg: i64, style: Paragraphs) -> usize {
-    while arg < 0 && pos > 0 {
+    while arg < 0 && pos > t.point_min() {
         // Right after an empty line: that line is the boundary.
         if !looking_at_separator(t, pos, style)
             && t.char_before(pos) == Some('\n')
-            && t.bol(pos - 1) == pos - 1
+            && t.line_beginning(pos - 1) == pos - 1
         {
             pos -= 1;
             arg += 1;
             continue;
         }
         // Back to the last non-separator line before point.
-        let mut b = t.bol(t.prev_char_pos(pos));
-        while b > 0 && line_is_separator(t, b, style) {
-            b = t.bol(b - 1);
+        let mut b = t.line_beginning(t.prev_char_pos(pos));
+        while b > t.point_min() && line_is_separator(t, b, style) {
+            b = t.line_beginning(b - 1);
         }
-        if b == 0 {
-            pos = 0;
+        if b == t.point_min() {
+            pos = t.point_min();
             break;
         }
         arg += 1;
@@ -656,67 +787,67 @@ pub fn forward_paragraph_in(t: &Text, mut pos: usize, mut arg: i64, style: Parag
             if line_starts_paragraph(t, l, style) {
                 break Some(l);
             }
-            if l == 0 {
+            if l == t.point_min() {
                 break None;
             }
-            l = t.bol(l - 1);
+            l = t.line_beginning(l - 1);
         };
         let Some(l) = found else {
-            pos = 0;
+            pos = t.point_min();
             continue;
         };
         // Forward over separators to the paragraph, then to the end of the
         // line before it; if that line has whitespace, the paragraph's
         // start instead.
         let mut q = l;
-        while q < t.len() && line_is_separator(t, q, style) {
-            let e = t.eol(q);
-            if e >= t.len() {
-                q = t.len();
+        while q < t.point_max() && line_is_separator(t, q, style) {
+            let e = t.line_limit(q);
+            if e >= t.point_max() {
+                q = t.point_max();
                 break;
             }
             q = e + 1;
         }
-        if q == 0 {
-            pos = 0;
+        if q == t.point_min() {
+            pos = t.point_min();
             continue;
         }
-        let prev_eol = t.eol(t.bol(q - 1));
-        pos = if prev_eol > t.bol(prev_eol) {
-            q.min(t.len())
+        let prev_eol = t.line_limit(t.line_beginning(q - 1));
+        pos = if prev_eol > t.line_beginning(prev_eol) {
+            q.min(t.point_max())
         } else {
             prev_eol
         };
     }
-    while arg > 0 && pos < t.len() {
+    while arg > 0 && pos < t.point_max() {
         // Skip separator lines.
-        let mut bol = t.bol(pos);
-        while bol < t.len() && line_is_separator(t, bol, style) {
-            let e = t.eol(bol);
-            if e >= t.len() {
-                return t.len();
+        let mut bol = t.line_beginning(pos);
+        while bol < t.point_max() && line_is_separator(t, bol, style) {
+            let e = t.line_limit(bol);
+            if e >= t.point_max() {
+                return t.point_max();
             }
             bol = e + 1;
         }
         arg -= 1;
         // Find the next paragraph start or separator line.
-        let e = t.eol(bol);
-        if e >= t.len() {
-            return t.len();
+        let e = t.line_limit(bol);
+        if e >= t.point_max() {
+            return t.point_max();
         }
         let mut b = e + 1;
         loop {
-            if b >= t.len() {
-                pos = t.len();
+            if b >= t.point_max() {
+                pos = t.point_max();
                 break;
             }
             if line_starts_paragraph(t, b, style) {
                 pos = b;
                 break;
             }
-            let e = t.eol(b);
-            if e >= t.len() {
-                pos = t.len();
+            let e = t.line_limit(b);
+            if e >= t.point_max() {
+                pos = t.point_max();
                 break;
             }
             b = e + 1;
@@ -726,14 +857,14 @@ pub fn forward_paragraph_in(t: &Text, mut pos: usize, mut arg: i64, style: Parag
 }
 
 pub fn forward_paragraph_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    let style = Paragraphs::of(ed.cur().mode);
+    let style = Paragraphs::for_motion(ed);
     let p = forward_paragraph_in(&ed.cur().text, ed.point(), count(arg), style);
     ed.set_point(p);
     Ok(())
 }
 
 pub fn backward_paragraph_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    let style = Paragraphs::of(ed.cur().mode);
+    let style = Paragraphs::for_motion(ed);
     let p = forward_paragraph_in(&ed.cur().text, ed.point(), -count(arg), style);
     ed.set_point(p);
     Ok(())
@@ -742,12 +873,12 @@ pub fn backward_paragraph_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 /// `end-of-paragraph-text`.
 fn end_of_paragraph_text(t: &Text, pos: usize, style: Paragraphs) -> usize {
     let mut p = forward_paragraph_in(t, pos, 1, style);
-    if p > 0 && t.char_before(p) == Some('\n') {
+    if p > t.point_min() && t.char_before(p) == Some('\n') {
         p -= 1;
     }
     if p <= pos {
-        let q = t.next_char_pos(pos);
-        if q < t.len() {
+        let q = t.clip(t.next_char_pos(pos));
+        if q < t.point_max() {
             return end_of_paragraph_text(t, q, style);
         }
         return q;
@@ -759,16 +890,24 @@ fn end_of_paragraph_text(t: &Text, pos: usize, style: Paragraphs) -> usize {
 fn start_of_paragraph_text(t: &Text, pos: usize, style: Paragraphs) -> usize {
     let np = forward_paragraph_in(t, pos, -1, style);
     let mut p = np;
-    while matches!(t.char_at(p), Some(' ' | '\t' | '\n')) {
+    while p < t.point_max() && matches!(t.char_at(p), Some(' ' | '\t' | '\n')) {
         p += 1;
     }
     if p >= pos && np < pos {
-        if np > 0 {
+        if np > t.point_min() {
             return start_of_paragraph_text(t, np, style);
         }
         return np;
     }
     p
+}
+
+pub(super) fn sentence_punctuation(c: char, html: bool) -> bool {
+    matches!(c, '.' | '?' | '!') || (!html && matches!(c, '…' | '‽'))
+}
+
+pub(super) fn sentence_closer(c: char, html: bool) -> bool {
+    matches!(c, ']' | '"' | '\'' | '”' | ')' | '}') || (!html && matches!(c, '’' | '»' | '›'))
 }
 
 /// Matches the default `sentence-end` regexp at `pos`, returning the end
@@ -787,13 +926,11 @@ fn sentence_end_at(t: &Text, pos: usize, double: bool, html: bool) -> Option<usi
             }
             p += c.len_utf8();
         }
-    } else if matches!(c, '.' | '?' | '!') || (!html && matches!(c, '…' | '‽')) {
+    } else if sentence_punctuation(c, html) {
         p = pos + c.len_utf8();
         while let Some(c) = t.char_at(p) {
             // html-mode's base has fewer closers than the default's.
-            let closer = matches!(c, ']' | '"' | '\'' | '”' | ')' | '}')
-                || (!html && matches!(c, '’' | '»' | '›'));
-            if !closer {
+            if !sentence_closer(c, html) {
                 break;
             }
             p += c.len_utf8();
@@ -858,7 +995,7 @@ fn forward_sentence_checked(
 ) -> (usize, Option<&'static str>) {
     while arg < 0 {
         let par_text_beg = start_of_paragraph_text(t, pos, style);
-        let par_beg = t.bol(par_text_beg);
+        let par_beg = t.line_beginning(par_text_beg);
         if par_beg > pos {
             return (pos, Some("Invalid search bound (wrong side of point)"));
         }
@@ -884,7 +1021,7 @@ fn forward_sentence_checked(
         arg += 1;
     }
     while arg > 0 {
-        if pos == t.len() && t.char_before(pos) != Some('\n') {
+        if pos == t.point_max() && t.char_before(pos) != Some('\n') {
             return (pos, Some("End of buffer"));
         }
         let par_end = end_of_paragraph_text(t, pos, style);
@@ -959,14 +1096,21 @@ pub fn beginning_of_buffer(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         ed.push_mark(pt, false, false);
     }
     let t = &ed.cur().text;
-    let size = t.char_count() as i64;
+    let base = t.char_index(t.point_min()) as i64;
+    let size = t.char_index(t.point_max()) as i64 - base;
     if arg.is_num() || arg == PrefixArg::Minus {
-        let ci = 1 + size * arg.count() / 10;
+        let ci = base + 1 + size * arg.count() / 10;
         let p = t.pos_of_char_index(ci.max(0) as usize);
         ed.set_point(p);
         forward_line(ed, 1);
     } else {
         ed.set_point(0);
+        if ed.current == ed.minibuffer
+            && let Some(m) = &mut ed.mini
+            && !m.prompt.is_empty()
+        {
+            m.prompt_point = Some(0);
+        }
     }
     Ok(())
 }
@@ -977,14 +1121,15 @@ pub fn end_of_buffer(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         ed.push_mark(pt, false, false);
     }
     let t = &ed.cur().text;
-    let size = t.char_count() as i64;
+    let base = t.char_index(t.point_min()) as i64;
+    let size = t.char_index(t.point_max()) as i64 - base;
     if arg.is_num() || arg == PrefixArg::Minus {
-        let ci = size - size * arg.count() / 10;
+        let ci = base + size - size * arg.count() / 10;
         let p = t.pos_of_char_index(ci.max(0) as usize);
         ed.set_point(p);
         forward_line(ed, 1);
     } else {
-        let len = t.len();
+        let len = t.point_max();
         ed.set_point(len);
         // If the end isn't on screen, recenter it 3 lines from the bottom.
         let w = ed.selected;
@@ -1010,7 +1155,7 @@ pub fn window_shows(ed: &mut Editor, w: crate::window::WindowId, pos: usize) -> 
     let start = ed.window_start(w);
     let text = &ed.buf(b).text;
     let rows = layout::rows_from(text, start, height, &p);
-    crate::display::point_row(&rows, pos, text.len()).is_some()
+    crate::display::point_row(&rows, pos, text.point_max()).is_some()
 }
 
 pub fn goto_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
@@ -1056,19 +1201,30 @@ pub fn goto_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         let pt = ed.point();
         ed.push_mark(pt, false, false);
     }
-    ed.set_point(0);
-    forward_line(ed, line - 1);
+    if numeric {
+        ed.set_point(ed.point_min());
+        forward_line(ed, line.saturating_sub(1));
+    } else {
+        // A line typed at the prompt is absolute. Reveal a hidden
+        // destination, keeping the restriction for accessible lines.
+        let t = &ed.cur().text;
+        let target = t.line_start(line.saturating_sub(1).max(0) as usize);
+        if t.clip(target) != target {
+            ed.cur_mut().text.widen();
+        }
+        ed.set_point(target);
+    }
     Ok(())
 }
 
 /// The decimal number at point, for `goto-line`'s default.
 fn number_at_point(t: &Text, pt: usize) -> Option<i64> {
     let mut s = pt;
-    while s > 0 && t.char_before(s).is_some_and(|c| c.is_ascii_digit()) {
+    while s > t.point_min() && t.char_before(s).is_some_and(|c| c.is_ascii_digit()) {
         s -= 1;
     }
     let mut e = s;
-    while t.char_at(e).is_some_and(|c| c.is_ascii_digit()) {
+    while e < t.point_max() && t.char_at(e).is_some_and(|c| c.is_ascii_digit()) {
         e += 1;
     }
     if e > s && pt <= e {
@@ -1116,7 +1272,7 @@ pub fn move_to_column_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let pt = ed.point();
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
     let t = &ed.cur().text;
-    let (p, _) = layout::move_to_column(t, t.bol(pt), col.max(0) as usize, tw);
+    let (p, _) = layout::move_to_column(t, t.line_beginning(pt), col.max(0) as usize, tw);
     ed.set_point(p);
     Ok(())
 }

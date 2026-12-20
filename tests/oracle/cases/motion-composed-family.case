@@ -1,0 +1,5 @@
+# Forward motion and insertion after an emoji ZWJ sequence.
+--- file a.txt
+<point>👨‍👩‍👦ok
+--- keys
+C-f x

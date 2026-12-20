@@ -1,0 +1,11 @@
+# Indent an unfinished string after removing the rest of the line. (oracle-fuzz 2026122423)
+--- file a.sh
+# shell comment
+foo() {
+  if [ -n "$1" ]; then
+    echo "$<point>1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+C-/ C-/ C-/ M-j C-k TAB TAB

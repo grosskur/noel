@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "if (x) {\n  const o = a\n;\n}\n",
+  "point": 24,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "if (x) {\n  const o = a\n;\n}\n"
+  },
+  "minibuffer": null
+}

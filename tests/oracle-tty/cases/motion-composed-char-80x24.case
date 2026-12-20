@@ -1,0 +1,6 @@
+# Cursor display after moving across a composition.
+--- file a.txt
+a<point>ébc
+--- keys
+C-f
+--- size 80x24

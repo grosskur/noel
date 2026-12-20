@@ -1,0 +1,9 @@
+# end
+--- file a.txt
+aa
+b<point>b
+cc
+dd
+--- keys
+C-x 2 M-<end> C-x o
+--- size 80x24

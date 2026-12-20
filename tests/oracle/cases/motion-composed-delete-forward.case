@@ -1,0 +1,5 @@
+# Delete removes the composition.
+--- file a.txt
+a<point>ébc
+--- keys
+<deletechar>

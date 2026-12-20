@@ -1,0 +1,8 @@
+# A destination inside the accessible range preserves narrowing.
+--- file a.txt
+one
+t<point>wo words
+three
+four
+--- keys
+C-SPC C-n C-f C-x n n SPC M-g g 3 RET C-x =

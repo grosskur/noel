@@ -6,6 +6,7 @@
 //! grammar to give the motion the oracle records.
 
 use std::ops::Range;
+use std::time::{Duration, Instant};
 
 use tree_sitter::Node;
 
@@ -306,9 +307,10 @@ const TOML: Things = Things {
 };
 
 const BASH: Things = Things {
-    // Strings, expansions, compound statements and tests, as bash-ts-mode has it.
+    // An ERROR can start at the open paren of a function signature
+    // and end at an unrelated closing paren anywhere in its body.
     list: |n| {
-        bracketed(n)
+        (!n.is_error() && bracketed(n))
             || kind_in(
                 n,
                 &[
@@ -807,7 +809,9 @@ const HTML: Things = Things {
     sexp: None,
     defun: |n| n.kind().contains("element"),
     sentence: Some(|n| kind_in(n, &["tag_name", "attribute"])),
-    text: Some(|n| kind_in(n, &["comment", "text"])),
+    // A damaged closing tag can leave a script or style as raw
+    // text with no embedded parser. Sentence motion then uses prose.
+    text: Some(|n| kind_in(n, &["comment", "text", "raw_text"])),
 };
 
 const TEMPLATE: Things = Things {
@@ -2412,6 +2416,15 @@ impl<'a> Structure<'a> {
             } else {
                 self.forward_list_default(p, step)
             };
+            if self.lang == Some(Lang::Json)
+                && !forward
+                && sexp
+                && root.has_error()
+                && let Some(q) = self.json_before_comment(p)
+            {
+                p = q;
+                continue;
+            }
             p = match self.list_step(t, root, p, forward, default.ok(), sexp) {
                 Ok(q) => q,
                 Err(e) => return Some(Err(e)),
@@ -2511,7 +2524,33 @@ impl<'a> Structure<'a> {
                 }
                 Some(cand)
             });
+            if inc < 0
+                && matches!(
+                    self.lang,
+                    Some(Lang::Ruby | Lang::TypeScript | Lang::JavaScript | Lang::Tsx)
+                )
+                && self.tree?.root_node().has_error()
+                && let Some(quote) = self.open_quote_on_line(p, "\"'\u{60}")
+                && parent.is_none_or(|q| q.start_byte() < quote)
+                && default.is_none_or(|d| d < quote)
+            {
+                p = quote;
+                continue;
+            }
             let within = |d: usize| {
+                // An incomplete closing tag can look like a second
+                // unpaired < to the character scanner. It does not
+                // enclose subsequent siblings of the broken tag.
+                if inc < 0
+                    && matches!(self.lang, Some(Lang::Html | Lang::Mhtml))
+                    && self.text.byte_at(d) == Some(b'<')
+                    && parent.is_some_and(|q| q.start_byte() < d && q.has_error())
+                    && let Some(tree) = self.tree
+                    && crate::up::chain(tree.root_node(), node_at(tree.root_node(), d))
+                        .any(|node| node.is_error())
+                {
+                    return false;
+                }
                 // Treat #{ as one token even when an unfinished
                 // interpolation leaves a bare brace in an error node.
                 // In Ruby the brace is a stop on the opener's line.
@@ -2768,22 +2807,32 @@ impl<'a> Structure<'a> {
     /// `lo` up to `pos` and its tree alone, which is what Emacs parses,
     /// having narrowed the buffer to it. `None` when that is the whole
     /// text, whose tree is there already, or the parse runs out of time.
-    fn ts_prefix(&self, lo: usize, pos: usize) -> Option<tree_sitter::Tree> {
+    fn ts_prefix(
+        &self,
+        lo: usize,
+        pos: usize,
+        expired: &impl Fn() -> bool,
+        retry: Option<Instant>,
+    ) -> Option<tree_sitter::Tree> {
         self.list_things()?;
         if lo >= pos || (lo == 0 && pos >= self.text.len()) {
             return None;
         }
         // Cutting through a token at the left edge can force error
-        // recovery across the entire range. In a large file, retry
-        // from the surrounding declaration if the full range runs long.
-        let budget = (self.text.len() > 1 << 20).then(|| std::time::Duration::from_millis(1));
-        crate::parse::parse_range(self.lang?, self.text, lo..pos, self.tree, budget).or_else(|| {
-            budget?;
+        // recovery even in a small file. Reserve time to retry from
+        // the enclosing declaration within the same foreground budget.
+        crate::parse::parse_range(self.lang?, self.text, lo..pos, self.tree, || {
+            expired() || retry.is_some_and(|t| Instant::now() >= t)
+        })
+        .or_else(|| {
+            if expired() {
+                return None;
+            }
             let start = crate::parse::enclosing_item(self.tree?, pos).start;
             if start <= lo || start >= pos {
                 return None;
             }
-            crate::parse::parse_range(self.lang?, self.text, start..pos, None, budget)
+            crate::parse::parse_range(self.lang?, self.text, start..pos, None, expired)
         })
     }
 
@@ -2848,6 +2897,29 @@ impl<'a> Structure<'a> {
     /// search costs doesn't grow with the text before point: only that
     /// much of it is parsed or scanned for each bracket typed.
     pub fn blink_open(&self, pos: usize) -> Option<ParenMatch> {
+        self.blink(pos, || false, None)
+    }
+
+    /// Stop optional feedback on quit or if prefix parsing exhausts its budget.
+    pub fn blink_open_until(&self, pos: usize, quit: impl Fn() -> bool) -> Option<ParenMatch> {
+        let start = Instant::now();
+        let deadline = start + Duration::from_millis(2);
+        self.blink(
+            pos,
+            || quit() || Instant::now() >= deadline,
+            Some(start + Duration::from_millis(1)),
+        )
+    }
+
+    fn blink(
+        &self,
+        pos: usize,
+        expired: impl Fn() -> bool,
+        retry: Option<Instant>,
+    ) -> Option<ParenMatch> {
+        if expired() {
+            return None;
+        }
         let lo = self.blink_limit(pos);
         // A declaration is a string in the complete HTML tree. While
         // typing before its closing >, the prefix has a bare < instead.
@@ -2867,13 +2939,26 @@ impl<'a> Structure<'a> {
             });
         }
         let narrowed = Structure { floor: lo, ..*self };
-        let Some(tree) = self.ts_prefix(lo, pos) else {
-            return narrowed.matching_open(pos);
+        let Some(tree) = self.ts_prefix(lo, pos, &expired, retry) else {
+            return if expired() {
+                None
+            } else {
+                narrowed.matching_open(pos)
+            };
         };
         // A script or style element cut off at point extends up to it.
         let embedded = self.lang.filter(|l| l.is_page()).and_then(|l| {
-            mhtml::parse_page(l, &tree, self.text.rope(), None, &mut mhtml::to_the_end)
+            mhtml::parse_page(l, &tree, self.text.rope(), None, &mut |_| {
+                if expired() {
+                    std::ops::ControlFlow::Break(())
+                } else {
+                    std::ops::ControlFlow::Continue(())
+                }
+            })
         });
+        if expired() {
+            return None;
+        }
         Structure {
             tree: Some(&tree),
             mhtml: embedded.as_ref(),

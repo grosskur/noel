@@ -1,0 +1,8 @@
+# The disabled narrow-to-region prompt stays open after M-<.
+--- file a.txt
+one
+<point>two
+three
+--- keys
+C-SPC C-e C-x n n M-<
+--- size 80x24

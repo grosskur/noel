@@ -1,12 +1,16 @@
 # noel
 
-noel is a terminal-only text editor in Rust that behaves like GNU Emacs run
-as `emacs -nw`: the same editing model, key bindings, and results.
+noel is a terminal editor in Rust with Emacs-compatible editing. Commands,
+key dispatch and redisplay run in Rust. Configuration is TOML. The name
+stands for "NO Emacs Lisp". You can run noel without Emacs or a Lisp runtime.
 
-The name stands for "NO Emacs Lisp": commands are Rust functions and
-configuration is TOML. Out of the box, noel matches `emacs -Q`, except that
-tree-sitter modes are enabled by default; all grammars and highlight queries
-are compiled into a single binary.
+The [command inventory](docs/commands.md) lists the available commands,
+global bindings and differences from the pinned GNU Emacs. The reference
+profile is [terminal Emacs with a clean configuration](docs/design.md#23-compatibility-target-emacs--q-with-tree-sitter-modes)
+and selected tree-sitter modes. The [batch](tests/oracle/known-divergences.txt)
+and [terminal](tests/oracle-tty/known-divergences.txt) lists explain intentional
+differences. Emacs Lisp is used for development comparisons only. The
+executable includes Tree-sitter and native grammar code.
 
 ## Why bother?
 
@@ -25,12 +29,14 @@ plain TOML config, all while keeping the Emacs editing model intact.
 
 - **Emacs editing model**: buffers, split windows, the kill ring,
   Emacs-style linear undo (including `undo-redo` and `undo-in-region`),
-  transient mark and shift selection, prefix arguments, keyboard macros,
-  minibuffer completion, `M-x`, and `C-h` help.
+  transient mark and shift selection, narrowing, registers, rectangles,
+  prefix arguments, keyboard macros, minibuffer completion, `M-x`, and
+  `C-h` help.
 - **Search and replace**: `isearch` (`C-s`/`C-r`) with Emacs regex syntax
   including `\1`–`\9` backreferences, `query-replace` (`M-%`),
   `query-replace-regexp` (`C-M-%`), and line commands
-  (`flush-lines`, `keep-lines`, `how-many`).
+  (`flush-lines`, `keep-lines`, `how-many`). Use `M-s o` for matching
+  lines in a buffer and `C-x p g` for project-wide regexp search.
 - **Tree-sitter modes**: syntax highlighting (with overridable highlight
   queries), indentation, comments, paren matching, filling (`M-q`), `imenu`
   (`M-g i`), and structural motion (sexps, lists, defuns).
@@ -87,8 +93,7 @@ Deliberate non-goals ([design §2.2](docs/design.md#22-non-goals)):
 - GUI frames, menus, and mouse support.
 - Encodings other than UTF-8, bidirectional text, and input methods.
 - Backup (`file~`) and lock (`.#file`) files.
-- Org, Dired, TRAMP, VC, `M-x shell`, `M-x grep`, `occur`, registers,
-  rectangles, and bookmarks.
+- Org, Dired, TRAMP, VC, `M-x shell`, `M-x grep`, and bookmarks.
 
 ## Building
 
@@ -134,6 +139,7 @@ just                               # list all recipes
 noel [-nw] [-q|-Q] [+LINE[:COL]] [FILE...]
 noel --check-config
 noel [-q|-Q] --print-settings
+noel [-q|-Q] --health [FILE]
 noel --version
 ```
 
@@ -147,12 +153,17 @@ With no files, noel opens `*scratch*`.
 - `--check-config` validates the user config and exits.
 - `--print-settings` prints effective settings (combine with `-Q` for
   built-in defaults).
+- `--health FILE` reports the file's mode, grammar, highlight query
+  overrides, configuration and trust, and server and formatter paths.
+  Omit `FILE` to check all languages in the current directory. This runs
+  no project commands. Missing optional tools are informational. Config
+  or query problems give a nonzero exit status.
 - `--version` prints the version and exits.
 
 ## Configuration
 
-Built-in defaults match `emacs -Q`
-([design §2.3](docs/design.md#23-compatibility-target-emacs--q-with-tree-sitter-modes)),
+Built-in defaults follow the
+[reference profile](docs/design.md#23-compatibility-target-emacs--q-with-tree-sitter-modes) for `emacs -Q`,
 so your config only needs the settings an `init.el` would change. User
 configuration lives at `$XDG_CONFIG_HOME/noel/config.toml` (defaulting to
 `~/.config/noel/config.toml`) and uses Emacs's setting and command names
@@ -172,6 +183,13 @@ qrr = "query-replace-regexp"
 [keys.global]
 "C-c c" = "compile"
 
+[keys.prog-mode-map]
+"C-c i" = "indent-region"
+
+[keys.rust]
+"C-c c" = "format-buffer"
+"C-c i" = false          # unbind in Rust, including inherited bindings
+
 [disabled-commands]
 upcase-region = false   # enable a command Emacs disables by default
 
@@ -186,6 +204,11 @@ format-on-save = { eglot = true }
 [faces]
 font-lock-comment-face = { fg = "chocolate1" }
 ```
+
+Use `[keys.NAME]` for a named map, a mode such as `rust-ts-mode`, or
+a language such as `rust`. Mode overrides take priority over the mode's
+shared map. `C-h k` shows the binding and its source. `--check-config`
+reports duplicate keys and prefix conflicts.
 
 - **Project config**: a `.noel.toml` in a project directory sets per-project
   buffer settings, `compile-command`, formatters, and language servers.
@@ -219,16 +242,21 @@ matches ([design §24](docs/design.md#24-testing)):
 - **Differential fuzzing** (`just oracle-fuzz`): random key sequences run
   live against both noel and Emacs.
 
-`cargo test` and `just check` run against the committed expectations and do
-not require Emacs. Only re-recording expectations (`just oracle`,
-`just oracle-tty`) or running differential fuzzers (`just oracle-fuzz`)
-requires the pinned Emacs build (`just install-emacs`).
+`cargo test` and `just check` use the committed expectations and run
+without Emacs. Install the pinned build with `just install-emacs` for
+live comparisons. Use `just oracle` and `just oracle-tty` to update
+recordings, `just oracle-startup` to compare both programs directly in a
+terminal, and `just command-inventory` to refresh the global key survey
+and command list. The differential fuzzers also use the pinned build.
 
 ## Documentation
 
 - [docs/design.md](docs/design.md): architecture and behavior specification.
-- [docs/roadmap.md](docs/roadmap.md): phases, milestones, and the command
-  inventory.
+- [docs/roadmap.md](docs/roadmap.md) tracks phases and milestones.
+- [docs/commands.md](docs/commands.md) lists supported commands and keys.
+- The [compatibility review](docs/compatibility-review.md) describes the
+  baseline. The [follow-up](docs/compatibility-status.md) records what
+  changed, the checks and remaining differences.
 - [AGENTS.md](AGENTS.md): conventions for working on the code.
 
 ## License

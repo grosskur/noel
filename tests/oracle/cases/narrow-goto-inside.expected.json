@@ -1,0 +1,19 @@
+{
+  "buffer": "a.txt",
+  "text": "one\ntwo words\nthree\nfour\n",
+  "point": 15,
+  "mark": 6,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Char: t (116, #o164, #x74) point=15 of 25 (56%) <6-17> column=0",
+  "buffers": [
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.txt": "one\ntwo words\nthree\nfour\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,5 @@
+# The end of the match follows deletions during a recursive edit.
+--- file a.txt
+<point>foo foo
+--- keys
+M-% foo RET bar RET C-r C-d C-M-c !

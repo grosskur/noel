@@ -1,0 +1,7 @@
+# First use of set-goal-column displays the disabled command help.
+--- file a.txt
+<point>ab
+cdef
+--- keys
+C-f C-x C-n
+--- size 80x24

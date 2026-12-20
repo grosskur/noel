@@ -1,0 +1,21 @@
+{
+  "buffer": "a.py",
+  "text": "def one():\n    pass\n\n# test\ndef two():\n    pass\n\ndef three():\n    pass\n",
+  "point": 29,
+  "mark": 49,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [
+    "def two():\n    pass\n"
+  ],
+  "message": null,
+  "buffers": [
+    "a.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.py": "def one():\n    pass\n\n# test\ndef two():\n    pass\n\ndef three():\n    pass\n"
+  },
+  "minibuffer": null
+}

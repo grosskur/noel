@@ -1,0 +1,5 @@
+# A numeric C-d kills a character.
+--- file a.txt
+a<point>ébc
+--- keys
+M-1 C-d

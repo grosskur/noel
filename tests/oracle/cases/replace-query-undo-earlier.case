@@ -1,0 +1,5 @@
+# Undo an earlier replacement after resuming a query.
+--- file a.txt
+<point>foo foo
+--- keys
+M-% foo RET bar RET y C-r X C-M-c u !

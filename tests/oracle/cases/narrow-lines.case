@@ -1,0 +1,7 @@
+# Line motion and killing respect mid-line restrictions.
+--- file a.txt
+first
+A<point>two wordsB
+last
+--- keys
+C-SPC M-9 C-f C-x n n SPC C-a C-k x

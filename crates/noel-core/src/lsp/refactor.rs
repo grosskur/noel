@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use noel_lsp::types::{self, DocumentChange, TextEdit, WorkspaceEdit};
 use noel_lsp::{Value, json};
-use noel_text::{ColumnUnit, Insertion, MarkerId};
+use noel_text::ColumnUnit;
 
 use crate::buffer::BufferId;
 use crate::cmd;
@@ -73,32 +73,141 @@ pub fn commands() -> Vec<CommandSpec> {
 // ----------------------------------------------------------------
 // Applying edits.
 
-/// Text edits as markers around the text each replaces, with its new
-/// text, in the server's order. Made up front, as
-/// `refactor-apply-text-edits` does, so applying one edit (last first)
-/// moves the positions of those still to come with the text.
-fn convert(
-    ed: &mut Editor,
-    b: BufferId,
-    edits: &[TextEdit],
-    unit: ColumnUnit,
-) -> Vec<(MarkerId, MarkerId, String)> {
-    let ranges: Vec<_> = edits
-        .iter()
-        .map(|e| super::range_in_unit(ed, b, e.range, unit))
-        .collect();
-    let text = &mut ed.buf_mut(b).text;
-    ranges
-        .into_iter()
-        .zip(edits)
-        .map(|(r, e)| {
-            (
-                text.add_marker(r.start, Insertion::StayBefore),
-                text.add_marker(r.end, Insertion::StayBefore),
-                e.new_text.clone(),
-            )
-        })
-        .collect()
+/// Identity and revision of a document that may change during a prompt or
+/// RPC. Both buffer slots and server connections have unique generations.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Revision {
+    buffer: BufferId,
+    tick: u64,
+    server: Option<super::ServerId>,
+}
+
+impl Revision {
+    fn capture(ed: &Editor, buffer: BufferId) -> Self {
+        Self {
+            buffer,
+            tick: ed.buf(buffer).text.tick(),
+            server: super::managing(ed, buffer),
+        }
+    }
+
+    fn check(self, ed: &Editor) -> CmdResult {
+        if !ed.buffers.contains_key(self.buffer) || self != Self::capture(ed, self.buffer) {
+            return Err(CmdError::user(
+                "[eglot] Document changed while awaiting edits",
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// All coordinates refer to one snapshot. A stable sort puts insertions
+/// before a replacement at the same offset. Applying in reverse preserves
+/// the original order of multiple insertions at one position.
+struct Batch<'a> {
+    base: Revision,
+    replacements: Vec<(std::ops::Range<usize>, &'a str)>,
+}
+
+impl<'a> Batch<'a> {
+    fn new(ed: &Editor, b: BufferId) -> Self {
+        Self {
+            base: Revision::capture(ed, b),
+            replacements: Vec::new(),
+        }
+    }
+
+    fn add(
+        &mut self,
+        ed: &Editor,
+        edits: &'a [TextEdit],
+        version: Option<i64>,
+        unit: ColumnUnit,
+    ) -> CmdResult {
+        let b = self.base.buffer;
+        let buf = ed.buf(b);
+        let text = &buf.text;
+        let pending = text.lsp_changes_pending();
+        if let (Some(v), Some(m)) = (version, &buf.lsp)
+            && (v != m.docver || pending)
+        {
+            return Err(super::jsonrpc_error(&format!(
+                "Edits on ‘{}’ require version {v}, have {}",
+                buf.name,
+                m.docver + i64::from(pending)
+            )));
+        }
+        for edit in edits {
+            let pos = |p: types::Position| {
+                let line = p.line as usize;
+                let col = p.character as usize;
+                let at = text.from_lsp_position(line, col, unit);
+                // Eglot clamps columns beyond EOL. A position inside a
+                // UTF-8 character or surrogate pair cannot be rounded.
+                if at < text.len()
+                    && text.char_at(at) != Some('\n')
+                    && text.column_in(at, unit) != col
+                {
+                    return Err(CmdError::user("[eglot] Edit splits a character"));
+                }
+                Ok(at)
+            };
+            let r = pos(edit.range.start)?..pos(edit.range.end)?;
+            if r.start > r.end
+                || (edit.range.start.line, edit.range.start.character)
+                    > (edit.range.end.line, edit.range.end.character)
+            {
+                return Err(CmdError::user("[eglot] Reversed edit range"));
+            }
+            self.replacements.push((r, &edit.new_text));
+        }
+        Ok(())
+    }
+
+    fn validate(&mut self, ed: &Editor) -> CmdResult {
+        self.base.check(ed)?;
+        let b = self.base.buffer;
+        if !self.replacements.is_empty() && ed.buf(b).is_read_only() {
+            return Err(ed.read_only_error(b));
+        }
+        let t = &ed.buf(b).text;
+        if self
+            .replacements
+            .iter()
+            .any(|(r, _)| r.start < t.point_min() || r.end > t.point_max())
+        {
+            return Err(CmdError::user("[eglot] Edit outside accessible buffer"));
+        }
+        self.replacements.sort_by_key(|(r, _)| (r.start, r.end));
+        if self
+            .replacements
+            .windows(2)
+            .any(|pair| pair[0].0.end > pair[1].0.start)
+        {
+            return Err(CmdError::user("[eglot] Overlapping edits"));
+        }
+        Ok(())
+    }
+
+    /// No prompts or event pumping between validation and application.
+    fn apply(self, ed: &mut Editor, silent: bool) -> CmdResult {
+        let n = self.replacements.len();
+        if n == 0 {
+            return Ok(());
+        }
+        let b = self.base.buffer;
+        let name = ed.buf(b).name.clone();
+        if !silent {
+            ed.message(format!("Applying {n} edits to `{name}'..."));
+        }
+        for (range, text) in self.replacements.into_iter().rev() {
+            replace_min(ed, b, range, text)?;
+        }
+        if !silent {
+            ed.message(format!("Applying {n} edits to `{name}'...done"));
+        }
+        Ok(())
+    }
 }
 
 /// Replaces `range` with `new`, changing only what differs, as
@@ -179,48 +288,10 @@ fn apply_edits_in_unit(
     silent: bool,
     unit: ColumnUnit,
 ) -> CmdResult {
-    if edits.is_empty() {
-        return Ok(());
-    }
-    // eglot's version goes up with every change, so changes not sent yet
-    // make the buffer's newer than any the server knows of.
-    let pending = ed.buf(b).text.lsp_changes_pending();
-    if let (Some(v), Some(m)) = (version, &ed.buf(b).lsp)
-        && (v != m.docver || pending)
-    {
-        return Err(super::jsonrpc_error(&format!(
-            "Edits on ‘{}’ require version {v}, have {}",
-            ed.buf(b).name,
-            m.docver + i64::from(pending)
-        )));
-    }
-    if ed.buf(b).is_read_only() {
-        return Err(ed.read_only_error(b));
-    }
-    let name = ed.buf(b).name.clone();
-    let n = edits.len();
-    if !silent {
-        ed.message(format!("Applying {n} edits to `{name}'..."));
-    }
-    let marks = convert(ed, b, edits, unit);
-    let mut result = Ok(());
-    for (beg, end, t) in marks.iter().rev() {
-        let text = &ed.buf(b).text;
-        let r = text.marker_pos(*beg)..text.marker_pos(*end);
-        result = replace_min(ed, b, r, t);
-        if result.is_err() {
-            break;
-        }
-    }
-    for (beg, end, _) in marks {
-        ed.buf_mut(b).text.remove_marker(beg);
-        ed.buf_mut(b).text.remove_marker(end);
-    }
-    result?;
-    if !silent {
-        ed.message(format!("Applying {n} edits to `{name}'...done"));
-    }
-    Ok(())
+    let mut batch = Batch::new(ed, b);
+    batch.add(ed, edits, version, unit)?;
+    batch.validate(ed)?;
+    batch.apply(ed, silent)
 }
 
 /// An operation of a changeset, with the file it is about.
@@ -340,28 +411,65 @@ fn delete_targets(ed: &Editor, path: &Path, recursive: bool) -> Result<Vec<Buffe
     Ok(visiting)
 }
 
-/// Carries an operation out (`refactor--apply-operation`).
-fn apply_op(ed: &mut Editor, op: &Op, sid: Option<super::ServerId>) -> CmdResult {
-    match op {
-        Op::Edit {
+/// Resolve every text target before modifying the first. Resolving a
+/// subsequent path can show a prompt or reload an existing buffer.
+fn apply_documents(ed: &mut Editor, ops: &[Op], sid: Option<super::ServerId>) -> CmdResult {
+    let mut batches = Vec::<Batch>::new();
+    let mut indices = std::collections::HashMap::new();
+    for op in ops {
+        let Op::Edit {
             path,
             version,
             edits,
-        } => {
-            let b = crate::files::find_file_noselect(ed, path)?;
-            // Positions use the sender's negotiated encoding even in a
-            // file managed by a different server or by no server at all.
-            let unit = sid
-                .and_then(|id| ed.lsp.servers.get(&id))
-                .map_or_else(|| super::unit_of(ed, b), |s| s.unit);
-            let version = version.filter(|_| {
-                ed.buf(b)
-                    .lsp
-                    .as_ref()
-                    .is_some_and(|m| sid.is_none_or(|id| id == m.server))
-            });
-            apply_edits_in_unit(ed, b, edits, version, false, unit)
+        } = op
+        else {
+            unreachable!()
+        };
+        let b = crate::files::find_file_noselect(ed, path)?;
+        let index = *indices.entry(b).or_insert_with(|| {
+            batches.push(Batch::new(ed, b));
+            batches.len() - 1
+        });
+        let unit = sid
+            .and_then(|id| ed.lsp.servers.get(&id))
+            .map_or_else(|| super::unit_of(ed, b), |s| s.unit);
+        let managed = ed
+            .buf(b)
+            .lsp
+            .as_ref()
+            .is_some_and(|m| sid.is_none_or(|id| m.server == id));
+        if !managed && version.is_some() {
+            return Err(CmdError::user(format!(
+                "[eglot] Cannot verify version of {}",
+                ed.buf(b).name
+            )));
         }
+        if (managed && version.is_none() && ed.buf(b).text.lsp_changes_pending())
+            || (!managed && sid.is_some() && ed.buf(b).is_modified())
+        {
+            return Err(CmdError::user(format!(
+                "[eglot] Unsent changes in {}",
+                ed.buf(b).name
+            )));
+        }
+        batches[index].add(ed, edits, *version, unit)?;
+    }
+    for batch in &mut batches {
+        batch.validate(ed)?;
+    }
+    for batch in batches {
+        let b = batch.base.buffer;
+        ed.buf_mut(b).text.undo_boundary();
+        batch.apply(ed, false)?;
+        ed.buf_mut(b).text.undo_boundary();
+    }
+    Ok(())
+}
+
+/// Carries an operation out (`refactor--apply-operation`).
+fn apply_op(ed: &mut Editor, op: &Op, sid: Option<super::ServerId>) -> CmdResult {
+    match op {
+        Op::Edit { .. } => apply_documents(ed, std::slice::from_ref(op), sid),
         Op::Create {
             path,
             overwrite,
@@ -484,6 +592,15 @@ pub(super) fn apply_server_edit(
         _ => true,
     };
     if ask {
+        let targets: Vec<_> = ops
+            .iter()
+            .filter_map(|op| {
+                let Op::Edit { path, .. } = op else {
+                    return None;
+                };
+                crate::files::find_file_buffer(ed, path).map(|b| (path, Revision::capture(ed, b)))
+            })
+            .collect();
         let list = ops
             .iter()
             .map(|o| format!("  {}", o.describe()))
@@ -492,6 +609,25 @@ pub(super) fn apply_server_edit(
         if !ed.y_or_n_p(&format!("These changes will be made:\n{list}\nProceed?"))? {
             return Ok(Some("decision to decline"));
         }
+        for (path, base) in targets {
+            base.check(ed)?;
+            if crate::files::find_file_buffer(ed, path) != Some(base.buffer) {
+                return Err(CmdError::user("[eglot] Edit target changed"));
+            }
+        }
+    }
+    if sid.is_some_and(|id| {
+        !ed.lsp
+            .servers
+            .get(&id)
+            .is_some_and(|s| s.state == super::State::Running)
+    }) {
+        return Err(CmdError::user("[eglot] Server disconnected"));
+    }
+    if all_edits {
+        apply_documents(ed, &ops, sid)?;
+        ed.message("Refactoring applied");
+        return Ok(None);
     }
     // Refuse a destructive changeset before applying earlier operations.
     // Check again at deletion time in case an edit or rename intervened.
@@ -504,8 +640,17 @@ pub(super) fn apply_server_edit(
             delete_targets(ed, path, *recursive)?;
         }
     }
-    for op in &ops {
-        apply_op(ed, op, sid)?;
+    for (index, op) in ops.iter().enumerate() {
+        if let Err(e) = apply_op(ed, op, sid) {
+            if index == 0 {
+                return Err(e);
+            }
+            return Err(CmdError::user(format!(
+                "{} failed after {index} of {} operations: {e}",
+                op.describe(),
+                ops.len()
+            )));
+        }
         match op {
             Op::Edit { .. } => {}
             op => {
@@ -543,7 +688,9 @@ fn rename_bounds(
     let symbol = || super::xref::symbol_at(ed, b, pt).map(|(_, r)| r);
     if cap.get("prepareProvider").and_then(Value::as_bool) == Some(true) {
         let params = super::position_params(ed, b, pt);
+        let base = Revision::capture(ed, b);
         let v = super::request(ed, sid, "textDocument/prepareRename", params)?;
+        base.check(ed)?;
         if v.is_null() {
             return Ok(None);
         }
@@ -567,6 +714,7 @@ fn rename_bounds(
 
 pub fn rename(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let sid = server(ed)?;
+    let base = Revision::capture(ed, ed.current);
     let Some(bounds) = rename_bounds(ed, sid)? else {
         return Err(CmdError::user("No backend can rename the symbol at point"));
     };
@@ -578,10 +726,12 @@ pub fn rename(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         ..ReadOpts::default()
     };
     let new = ed.read_from_minibuffer(&format!("Rename `{sym}' to: "), opts)?;
+    base.check(ed)?;
     let new = new.trim().to_string();
     let mut params = super::position_params(ed, b, pt);
     params["newName"] = json!(new);
     let v = super::request(ed, sid, "textDocument/rename", params)?;
+    base.check(ed)?;
     apply_workspace_edit(ed, &WorkspaceEdit::from_json(&v), "refactor-rename").map(|_| ())
 }
 
@@ -694,7 +844,9 @@ fn execute(ed: &mut Editor, action: &types::CodeAction, origin: &str) -> CmdResu
         && action.command.is_none()
         && super::server_capable(ed, sid, &["codeActionProvider", "resolveProvider"]).is_some()
     {
+        let base = Revision::capture(ed, ed.current);
         let v = super::request(ed, sid, "codeAction/resolve", action.raw.clone())?;
+        base.check(ed)?;
         if let Some(a) = types::code_actions(&json!([v])).into_iter().next() {
             action = a;
         }
@@ -718,6 +870,7 @@ fn execute(ed: &mut Editor, action: &types::CodeAction, origin: &str) -> CmdResu
 fn refactor_kind(ed: &mut Editor, kind: Option<&str>, origin: &str) -> CmdResult {
     server(ed)?;
     let range = bounds(ed);
+    let base = Revision::capture(ed, ed.current);
     let acts = actions(ed, range, kind)?;
     if acts.is_empty() {
         return Err(CmdError::user(match kind {
@@ -748,6 +901,7 @@ fn refactor_kind(ed: &mut Editor, kind: Option<&str>, origin: &str) -> CmdResult
             .cloned()
             .unwrap_or_else(|| acts[0].clone())
     };
+    base.check(ed)?;
     execute(ed, &chosen, origin)
 }
 
@@ -847,6 +1001,7 @@ fn format_with(ed: &mut Editor, what: What, timeout: Option<Duration>) -> CmdRes
             p.insert(k.clone(), v.clone());
         }
     }
+    let base = Revision::capture(ed, b);
     let v = match timeout {
         Some(t) => match super::request_within(ed, sid, method, params, t)? {
             Ok(v) => v,
@@ -855,6 +1010,7 @@ fn format_with(ed: &mut Editor, what: What, timeout: Option<Duration>) -> CmdRes
         None => super::request(ed, sid, method, params)?,
     };
     let edits: Vec<TextEdit> = serde_json::from_value(v).unwrap_or_default();
+    base.check(ed)?;
     let silent = matches!(what, What::OnType(..));
     apply_text_edits_quietly(ed, b, &edits, None, silent)
 }
@@ -928,5 +1084,32 @@ pub fn format_before_save(ed: &mut Editor, b: BufferId) -> CmdResult {
             Ok(())
         }
         Ok(()) => Ok(()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::Harness;
+
+    // Only a headless test can retain the in-flight edit across killing
+    // and revisiting its document under the same name and version.
+    #[test]
+    fn pending_batch_rejects_changes_and_reopened_file() {
+        let mut h = Harness::new().file("main.txt", "hello\n");
+        let old = h.ed.current;
+        let mut batch = Batch::new(&h.ed, old);
+        batch.replacements.push((0..5, "different"));
+        batch.validate(&h.ed).unwrap();
+        h.type_keys("C-x k RET C-x C-f main.txt RET");
+        assert_ne!(old, h.ed.current);
+        assert!(batch.validate(&h.ed).is_err());
+        assert_eq!(h.text(), "hello\n");
+
+        let mut batch = Batch::new(&h.ed, h.ed.current);
+        batch.replacements.push((0..5, "different"));
+        h.type_keys("x C-/");
+        assert_eq!(h.text(), "hello\n");
+        assert!(batch.validate(&h.ed).is_err());
     }
 }

@@ -1,0 +1,12 @@
+# json comment in string (reduced from seed 2026123344)
+--- file a.json
+{
+  "name<point>": "noel",
+  "items": [1, 2, 3],
+  "nested": {
+    "ok": true
+  }
+}
+--- mode json-ts-mode
+--- keys
+C-k C-k M-; M-j

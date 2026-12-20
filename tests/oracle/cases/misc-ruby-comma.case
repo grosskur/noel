@@ -1,0 +1,7 @@
+# Indent a comment after a comma in a parameter list.
+--- file a.rb
+def foo(x, <point>y)
+end
+--- mode ruby-ts-mode
+--- keys
+C-j C-M-SPC M-; M-j

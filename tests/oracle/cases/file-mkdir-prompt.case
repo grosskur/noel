@@ -1,0 +1,5 @@
+# make-directory starts with the current directory.
+--- file a.txt
+abc
+--- keys
+M-x make-directory RET

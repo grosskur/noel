@@ -1,0 +1,19 @@
+{
+  "buffer": "a.txt",
+  "text": "X bar\n",
+  "point": 6,
+  "mark": 1,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Replaced 1 occurrence",
+  "buffers": [
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.txt": "foo foo\n"
+  },
+  "minibuffer": null
+}

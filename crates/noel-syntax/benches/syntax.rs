@@ -174,7 +174,7 @@ fn main() {
                     }
                 };
                 let start = Instant::now();
-                black_box(structure.blink_open(p));
+                black_box(structure.blink_open_until(p, || false));
                 times.push(start.elapsed());
             }
             report(&format!("{name} {label}: closing bracket"), times, "");

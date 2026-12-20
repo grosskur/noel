@@ -1,0 +1,14 @@
+# Full editing sequence for indent-go-open-paren (oracle-fuzz 2026122695)
+--- file a.go
+package mai<point>n
+
+// go comment
+func add(a, b int) int {
+	if a > 0 {
+		return a + b
+	}
+	return b
+}
+--- mode go-ts-mode
+--- keys
+C-M-k C-M-n C-k C-/ C-/ C-M-u ( RET C-n C-M-u C-M-k

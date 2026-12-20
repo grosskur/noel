@@ -108,6 +108,8 @@ const LSP_CHANGE_BYTES: usize = 4 << 20;
 pub enum TextError {
     /// The text is read-only ("Buffer is read-only").
     ReadOnly,
+    /// The requested edit would affect hidden text.
+    OutsideVisible,
     /// A position past the end of the text.
     OutOfBounds { pos: usize, len: usize },
     /// A position inside a UTF-8 character.
@@ -120,6 +122,9 @@ impl fmt::Display for TextError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             TextError::ReadOnly => write!(f, "text is read-only"),
+            TextError::OutsideVisible => {
+                write!(f, "Changes to be made outside visible portion of buffer")
+            }
             TextError::OutOfBounds { pos, len } => {
                 write!(f, "position {pos} is out of bounds (length {len})")
             }
@@ -143,6 +148,11 @@ pub struct Text {
     markers: SlotMap<MarkerId, Marker>,
     /// Point is a marker that [`Text::insert_at_point`] moves explicitly.
     point: MarkerId,
+    /// The number of inaccessible bytes at either end. Since edits are
+    /// confined to the accessible part, this gives point-min left gravity
+    /// and point-max right gravity, including for an empty restriction.
+    hidden_before: usize,
+    hidden_after: usize,
     pub(crate) undo: Undo,
     changes: VecDeque<Edit>,
     tick: u64,
@@ -189,6 +199,8 @@ impl Text {
             rope,
             markers,
             point,
+            hidden_before: 0,
+            hidden_after: 0,
             undo: Undo::default(),
             changes: VecDeque::new(),
             tick: 1,
@@ -214,6 +226,47 @@ impl Text {
 
     pub fn is_empty(&self) -> bool {
         self.rope.len() == 0
+    }
+
+    /// Bounds on point and editing. File, marker, syntax and protocol
+    /// coordinates always refer to the full rope, even while narrowed.
+    pub fn point_min(&self) -> usize {
+        self.hidden_before
+    }
+
+    pub fn point_max(&self) -> usize {
+        self.len() - self.hidden_after
+    }
+
+    pub fn narrowed(&self) -> bool {
+        self.hidden_before != 0 || self.hidden_after != 0
+    }
+
+    pub fn clip(&self, pos: usize) -> usize {
+        pos.clamp(self.point_min(), self.point_max())
+    }
+
+    pub fn narrow(&mut self, range: Range<usize>) {
+        self.assert_pos(range.start);
+        self.assert_pos(range.end);
+        assert!(range.start <= range.end);
+        self.hidden_before = range.start;
+        self.hidden_after = self.len() - range.end;
+        self.set_point(self.point());
+    }
+
+    pub fn widen(&mut self) {
+        self.hidden_before = 0;
+        self.hidden_after = 0;
+    }
+
+    /// The accessible beginning and end of the line containing `pos`.
+    pub fn line_beginning(&self, pos: usize) -> usize {
+        self.clip(self.bol(pos))
+    }
+
+    pub fn line_limit(&self, pos: usize) -> usize {
+        self.clip(self.eol(pos))
     }
 
     /// The modification tick. It increases with every change.
@@ -259,6 +312,7 @@ impl Text {
     /// reverting a file. Markers move to the start, the change log records
     /// one edit, and undo history is cleared.
     pub fn reset(&mut self, rope: Rope) {
+        self.widen();
         let old_len = self.len();
         let old_end_point = self.point_at(old_len);
         self.rope = rope;
@@ -336,6 +390,9 @@ impl Text {
         }
         self.check(start)?;
         self.check(end)?;
+        if start < self.point_min() || end > self.point_max() {
+            return Err(TextError::OutsideVisible);
+        }
         if self.read_only {
             return Err(TextError::ReadOnly);
         }
@@ -501,7 +558,7 @@ impl Text {
     /// Moves point, clamped to the text.
     #[track_caller]
     pub fn set_point(&mut self, pos: usize) {
-        let pos = pos.min(self.len());
+        let pos = self.clip(pos);
         self.assert_pos(pos);
         self.markers[self.point].pos = pos;
     }
@@ -543,6 +600,10 @@ impl Text {
 
     #[track_caller]
     pub fn set_marker(&mut self, id: MarkerId, pos: usize) {
+        if id == self.point {
+            self.set_point(pos);
+            return;
+        }
         let pos = pos.min(self.len());
         self.assert_pos(pos);
         match self.markers.get_mut(id) {
@@ -917,6 +978,54 @@ fn adjust_marker(m: Marker, start: usize, end: usize, new_end: usize) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn narrowed_edits_preserve_the_hidden_ends_and_use_full_coordinates() {
+        let mut t = Text::from_str("é\nxαz\nβ");
+        let tick = t.tick();
+        t.narrow(4..6);
+        t.track_lsp_changes(Some(ColumnUnit::Utf16));
+        assert_eq!(t.point(), 4);
+        assert_eq!(t.delete(3..5), Err(TextError::NotCharBoundary(5)));
+        assert_eq!(t.delete(3..6), Err(TextError::OutsideVisible));
+        assert_eq!(t.insert(7, ""), Err(TextError::OutsideVisible));
+        assert_eq!(t.tick(), tick);
+        t.insert(6, "🙂").unwrap();
+        t.insert(4, "λ").unwrap();
+        assert_eq!(t.point_min()..t.point_max(), 4..12);
+        assert_eq!(t.lsp_position(t.point_max(), ColumnUnit::Utf16), (1, 5));
+        assert_eq!(t.point_at(t.point_max()).column, 9);
+        t.delete(4..12).unwrap();
+        assert_eq!(t.point_min()..t.point_max(), 4..4);
+        t.insert_at_point("yes").unwrap();
+        assert_eq!(t.point_max(), 7);
+        t.widen();
+        assert_eq!(t.to_string_lossless(), "é\nxyesz\nβ");
+        t.narrow(3..5);
+        t.reset(Rope::from_str("x"));
+        assert!(!t.narrowed());
+    }
+
+    #[test]
+    fn narrowed_search_keeps_capture_offsets_absolute() {
+        let mut t = Text::from_str("αßfoofooé");
+        t.narrow(4..10);
+        for pattern in [r"^\(foo\)foo$", r"\<\(foo\)foo\>", r"^\(foo\)\1$"] {
+            let re = crate::Regex::new(pattern, false).unwrap();
+            for m in [
+                t.search_forward(&re, 0, t.len()),
+                t.search_backward(&re, t.len(), 0),
+                t.match_at(&re, t.point_min(), t.len()),
+            ] {
+                let m = m.expect(pattern);
+                assert_eq!(m.range(), 4..10);
+                assert_eq!(m.group(1), Some(4..7));
+            }
+        }
+        let re = crate::Regex::new(r"^$", false).unwrap();
+        t.narrow(4..4);
+        assert_eq!(t.search_forward(&re, 0, t.len()).unwrap().range(), 4..4);
+    }
 
     #[test]
     fn replace_and_markers() {

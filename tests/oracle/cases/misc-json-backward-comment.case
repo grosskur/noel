@@ -1,0 +1,12 @@
+# json backward comment (reduced from seed 2026125817)
+--- file a.json
+{
+  "na<point>me": "noel",
+  "items": [1, 2, 3],
+  "nested": {
+    "ok": true
+  }
+}
+--- mode json-ts-mode
+--- keys
+M-j C-x C-; C-M-b

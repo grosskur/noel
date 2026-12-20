@@ -1,0 +1,18 @@
+# cpp fill open call (reduced from seed 2026124278)
+--- file a.cc
+// cpp comment
+namespace n {
+  class A
+    {
+    public:
+      int add (int a, int b)
+      {
+        if (a > 0)
+          return<point> a + b;
+        return b;
+      }
+    };
+}  // namespace n
+--- mode c++-ts-mode
+--- keys
+( M-q M-f

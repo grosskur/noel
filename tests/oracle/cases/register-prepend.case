@@ -1,0 +1,6 @@
+# Initialize a register by prepending a region.
+--- file a.txt
+ab<point>123
+xyz
+--- keys
+C-SPC C-n M-x prepend-to-register RET a

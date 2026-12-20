@@ -12,6 +12,8 @@ pub struct KeymapId(pub u32);
 pub enum Binding {
     Command(CommandId),
     Prefix(KeymapId),
+    /// An explicit unbinding shadows parent, lower-priority and default bindings.
+    Undefined,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -40,6 +42,8 @@ pub enum Lookup {
 pub struct Keymaps {
     maps: Vec<Keymap>,
     by_name: HashMap<String, KeymapId>,
+    /// Where a user-supplied binding was defined, by its last key.
+    configured: HashMap<(KeymapId, Key), String>,
 }
 
 impl Keymaps {
@@ -73,16 +77,20 @@ impl Keymaps {
 
     /// The binding of one key in one map, following parents.
     pub fn lookup_key(&self, map: KeymapId, key: Key) -> Option<Binding> {
+        self.lookup_in(map, key).map(|(_, b)| b)
+    }
+
+    fn lookup_in(&self, map: KeymapId, key: Key) -> Option<(KeymapId, Binding)> {
         let mut m = Some(map);
         while let Some(id) = m {
             let km = self.get(id);
             if let Some(b) = km.map.get(&key) {
-                return Some(*b);
+                return Some((id, *b));
             }
             if let Some(d) = km.default
                 && key.insertable_char().is_some()
             {
-                return Some(Binding::Command(d));
+                return Some((id, Binding::Command(d)));
             }
             m = km.parent;
         }
@@ -100,6 +108,7 @@ impl Keymaps {
         let mut m = map;
         for (i, &k) in seq.iter().enumerate() {
             if i + 1 == seq.len() {
+                self.configured.remove(&(m, k));
                 self.get_mut(m).map.insert(k, binding);
                 return;
             }
@@ -107,7 +116,11 @@ impl Keymaps {
                 Some(Binding::Prefix(p)) => *p,
                 _ => {
                     let name = format!("{} {}", self.get(m).name, k);
-                    let p = self.create(&name, None);
+                    let inherited = match self.lookup_key(m, k) {
+                        Some(Binding::Prefix(p)) => Some(p),
+                        _ => None,
+                    };
+                    let p = self.create(&name, inherited);
                     self.get_mut(m).map.insert(k, Binding::Prefix(p));
                     p
                 }
@@ -120,6 +133,7 @@ impl Keymaps {
         let mut m = map;
         for (i, k) in seq.iter().enumerate() {
             if i + 1 == seq.len() {
+                self.configured.remove(&(m, *k));
                 self.get_mut(m).map.remove(k);
                 return;
             }
@@ -130,53 +144,104 @@ impl Keymaps {
         }
     }
 
+    /// Reject ambiguous config entries before replacing a command or a
+    /// whole prefix. A mode may shadow an inherited key, including with
+    /// an explicit unbinding.
+    pub(crate) fn configure(
+        &mut self,
+        map: KeymapId,
+        keys: &[Key],
+        binding: Binding,
+        source: String,
+    ) -> Result<(), String> {
+        let seq = meta_fold(keys);
+        let mut m = map;
+        for (i, &key) in seq.iter().enumerate() {
+            let last = i + 1 == seq.len();
+            let Some(existing) = self.get(m).map.get(&key) else {
+                break;
+            };
+            if last {
+                if let Some(old) = self.configured.get(&(m, key)) {
+                    return Err(format!("also configured in {old}"));
+                }
+                if matches!(existing, Binding::Prefix(_)) && binding != Binding::Undefined {
+                    return Err("already a prefix key".into());
+                }
+            } else if let Binding::Prefix(p) = existing {
+                m = *p;
+            } else {
+                return Err(format!(
+                    "‘{}’ is not a prefix key",
+                    describe_keys(&seq[..=i])
+                ));
+            }
+        }
+        self.bind_seq(map, &seq, binding);
+        if let Some((id, key)) = self.resolve(&[map], &seq).1 {
+            self.configured.insert((id, key), source);
+        }
+        Ok(())
+    }
+
     /// Looks up a key sequence in the active maps, highest priority first.
     /// `ESC` followed by a key is looked up as Meta plus that key when no
     /// map binds `ESC` itself (Emacs's `meta-prefix-char`).
     pub fn lookup(&self, maps: &[KeymapId], seq: &[Key]) -> Lookup {
+        self.resolve(maps, seq).0
+    }
+
+    /// Return the leaf map too, so help can distinguish an inherited
+    /// binding, a user override, and an explicitly unbound key.
+    fn resolve(&self, maps: &[KeymapId], seq: &[Key]) -> (Lookup, Option<(KeymapId, Key)>) {
         let seq = meta_fold(seq);
         let mut current: Vec<KeymapId> = maps.to_vec();
         for (i, &k) in seq.iter().enumerate() {
             let last = i + 1 == seq.len();
             let mut next = Vec::new();
-            let mut found = None;
             for &m in &current {
-                match self.lookup_key(m, k) {
-                    Some(Binding::Command(c)) => {
-                        if next.is_empty() {
-                            found = Some(c);
-                        }
-                        break;
+                match self.lookup_in(m, k) {
+                    Some((_, Binding::Prefix(p))) => next.push(p),
+                    Some((id, b)) if next.is_empty() => {
+                        let result = match (last, b) {
+                            (true, Binding::Command(c)) => Lookup::Command(c),
+                            _ => Lookup::Undefined,
+                        };
+                        return (result, Some((id, k)));
                     }
-                    Some(Binding::Prefix(p)) => next.push(p),
+                    Some(_) => break,
                     None => {}
                 }
             }
-            if let Some(c) = found {
-                return if last {
-                    Lookup::Command(c)
-                } else {
-                    Lookup::Undefined
-                };
-            }
             if next.is_empty() {
-                // A lone ESC (or ESC ESC) with nothing bound waits for the
-                // key it modifies.
                 if last
                     && k.code == KeyCode::Esc
                     && !k.mods.contains(Mods::META)
                     && self.esc_is_prefix(&current)
                 {
-                    return Lookup::Prefix;
+                    return (Lookup::Prefix, None);
                 }
-                return Lookup::Undefined;
+                return (Lookup::Undefined, None);
             }
             if last {
-                return Lookup::Prefix;
+                return (Lookup::Prefix, None);
             }
             current = next;
         }
-        Lookup::Undefined
+        (Lookup::Undefined, None)
+    }
+
+    pub(crate) fn source(&self, maps: &[KeymapId], keys: &[Key]) -> Option<&str> {
+        let leaf = self.resolve(maps, keys).1?;
+        self.configured.get(&leaf).map(String::as_str)
+    }
+
+    pub(crate) fn origin(&self, maps: &[KeymapId], keys: &[Key]) -> Option<&str> {
+        let leaf = self.resolve(maps, keys).1?;
+        self.configured
+            .get(&leaf)
+            .map(String::as_str)
+            .or_else(|| self.get(leaf.0).name.split_whitespace().next())
     }
 
     /// Whether some map has a Meta binding, so `ESC` acts as a prefix.
@@ -192,6 +257,20 @@ impl Keymaps {
             }
             false
         })
+    }
+
+    /// Only report shortcuts that will actually dispatch this command
+    /// here. Higher-priority maps may mask global or inherited bindings.
+    pub(crate) fn effective_keys(&self, maps: &[KeymapId], cmd: CommandId) -> Vec<Vec<Key>> {
+        let mut out = Vec::new();
+        for &map in maps {
+            for keys in self.where_is(map, cmd) {
+                if !out.contains(&keys) && self.lookup(maps, &keys) == Lookup::Command(cmd) {
+                    out.push(keys);
+                }
+            }
+        }
+        out
     }
 
     /// All key sequences bound to `cmd` in `map` (for `C-h w`), shortest
@@ -249,8 +328,12 @@ impl Keymaps {
                 match b {
                     Binding::Command(c) => out.push((prefix.clone(), *c)),
                     Binding::Prefix(p) => walk(km, *p, prefix, out),
+                    Binding::Undefined => {}
                 }
                 prefix.pop();
+            }
+            if let Some(parent) = km.get(m).parent {
+                walk(km, parent, prefix, out);
             }
         }
         walk(self, map, &mut Vec::new(), &mut out);

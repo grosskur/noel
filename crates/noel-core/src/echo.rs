@@ -16,6 +16,8 @@ pub struct Echo {
     /// A message shown in brackets after the minibuffer's contents
     /// (`minibuffer-message`), until the deadline or the next key.
     pub minibuffer_message: Option<(String, Option<Instant>)>,
+    /// Errors after the input use the prompt face.
+    pub minibuffer_error: bool,
     /// Whether `minibuffer_message` was shown with `sit-for` (gone before
     /// idle), rather than an idle timer.
     pub minibuffer_sit_for: bool,

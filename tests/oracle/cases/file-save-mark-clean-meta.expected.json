@@ -1,0 +1,19 @@
+{
+  "buffer": "a.txt",
+  "text": "Xone\n",
+  "point": 2,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Modification-flag cleared",
+  "buffers": [
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.txt": "one\n"
+  },
+  "minibuffer": null
+}

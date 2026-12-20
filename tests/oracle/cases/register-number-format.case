@@ -1,0 +1,7 @@
+# Read the initial number and a zero-padded format.
+--- file a.txt
+a<point>bcde
+12345
+6789
+--- keys
+C-SPC C-n C-f C-u C-x r N 7 RET C-a C-k % 0 2 d . RET

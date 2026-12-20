@@ -29,6 +29,7 @@ pub mod replace;
 pub mod settings;
 pub mod testing;
 pub mod window;
+pub(crate) mod worker;
 
 pub use buffer::{Buffer, BufferId, BufferKind, Mode};
 pub use command::{CmdError, CmdResult, PrefixArg};

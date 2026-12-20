@@ -254,9 +254,18 @@ pub(crate) static TABLE: Table = Table {
             ParentBol,
             Lvl(1),
         ),
-        rule(NoNode, ParentBol, Lvl(1)),
+        // A malformed assignment can span a blank line before
+        // its equals sign. The value's continuation has not begun.
+        rule(and(&[NoNode, Pred(continues_parent)]), ParentBol, Lvl(1)),
     ],
 };
+
+fn continues_parent(s: &Site, cx: &Cx) -> bool {
+    let p = s.parent;
+    p.kind() != "assignment_expression"
+        || !p.has_error()
+        || children(p).any(|c| c.kind() == "=" && c.start_byte() < cx.start)
+}
 
 const COMMENTS: &[&str] = &["line_comment", "block_comment"];
 

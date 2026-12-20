@@ -1,0 +1,12 @@
+# Indent a region starting inside a comment split in two. (oracle-fuzz 2026122457)
+--- file a.php
+<?php
+// gr<point>eeting
+function greet($name) {
+    return "Hi $name";
+}
+?>
+<p><?= greet('Sam') ?></p>
+--- mode php-ts-mode
+--- keys
+C-M-o C-SPC C-SPC M-} C-M-u C-M-\

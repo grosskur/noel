@@ -1,0 +1,11 @@
+# Fill at the end of an indented line inside an unfinished string.
+--- file a.sh
+foo() {
+  if [ -n "$1" ]; then
+    echo "$1
+<point>
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+TAB TAB M-q

@@ -221,3 +221,19 @@ fn a_key_ends_the_hint() {
     let h = harness().file("t.txt", "one\n").keys("x C-x s z y");
     assert!(h.ed.echo.temp_message.is_none());
 }
+
+#[test]
+fn an_undefined_key_cannot_silence_the_exit_question() {
+    // The oracle stops recording before the Emacs process exits.
+    let mut h = Harness::new()
+        .file("note.txt", "old\n")
+        .keys("X C-x ~ C-x C-c C-g");
+    assert!(h.ed.exiting.is_none());
+    assert!(h.ed.cur().is_modified());
+    h.type_keys("C-x C-c y");
+    assert_eq!(h.ed.exiting, Some(0));
+    assert_eq!(
+        std::fs::read_to_string(h.dir.path().join("note.txt")).unwrap(),
+        "Xold\n"
+    );
+}

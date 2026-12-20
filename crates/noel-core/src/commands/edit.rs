@@ -395,7 +395,11 @@ fn blink_matching_open(ed: &mut Editor) {
         return;
     }
     let pt = ed.point();
-    let Some(m) = ed.structure().blink_open(pt) else {
+    let quit = ed.frontend.quit_flag();
+    let Some(m) = ed.structure().blink_open_until(pt, || {
+        quit.as_ref()
+            .is_some_and(|q| q.load(std::sync::atomic::Ordering::Relaxed))
+    }) else {
         return;
     };
     let open = match m.there {
@@ -456,10 +460,10 @@ pub fn self_insert(ed: &mut Editor, c: char, n: usize) -> CmdResult {
 /// line.
 fn electric_indent_after_newline(ed: &mut Editor) -> CmdResult {
     let pt = ed.point();
-    if pt == 0 || ed.cur().text.char_before(pt) != Some('\n') {
-        let bol = ed.cur().text.bol(pt);
+    if pt == ed.point_min() || ed.cur().text.char_before(pt) != Some('\n') {
+        let bol = ed.cur().text.line_beginning(pt);
         ed.set_point(bol);
-        if bol > 0 {
+        if bol > ed.point_min() {
             indent_according_to_mode(ed)?;
         }
         return Ok(());
@@ -499,7 +503,7 @@ fn electric_indent_after_newline(ed: &mut Editor) -> CmdResult {
     let nl = ed.point() - 1;
     let t = &ed.cur().text;
     let mut s = nl;
-    while s > 0 && matches!(t.char_before(s), Some(' ' | '\t')) {
+    while s > t.point_min() && matches!(t.char_before(s), Some(' ' | '\t')) {
         s -= 1;
     }
     if s < nl {
@@ -528,10 +532,13 @@ pub fn duplicate_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let t = &ed.cur().text;
     let pos = t.point();
     let col = current_column(t, pos, tw);
-    let line = format!("{}\n", t.slice_string(t.bol(pos)..t.eol(pos)));
+    let line = format!(
+        "{}\n",
+        t.slice_string(t.line_beginning(pos)..t.line_limit(pos))
+    );
     // `forward-line`, which an error inserting leaves point after.
-    let next = (t.eol(pos) + 1).min(t.len());
-    let at_bol = t.bol(next) == next;
+    let next = (t.line_limit(pos) + 1).min(t.point_max());
+    let at_bol = t.line_beginning(next) == next;
     ed.set_point(next);
     if !at_bol {
         ed.insert("\n")?;
@@ -553,7 +560,7 @@ pub fn duplicate_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     if final_position != 0 {
         crate::commands::motion::forward_line(ed, final_position);
         let t = &ed.cur().text;
-        let (p, _) = layout::move_to_column(t, t.bol(t.point()), col, tw);
+        let (p, _) = layout::move_to_column(t, t.line_beginning(t.point()), col, tw);
         ed.set_point(p);
     }
     Ok(())
@@ -595,7 +602,7 @@ pub fn newline_and_indent(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let pt = ed.point();
     let t = &ed.cur().text;
     let mut s = pt;
-    while s > 0 && matches!(t.char_before(s), Some(' ' | '\t')) {
+    while s > t.point_min() && matches!(t.char_before(s), Some(' ' | '\t')) {
         s -= 1;
     }
     if s < pt {
@@ -616,7 +623,7 @@ pub fn open_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let pt = ed.point();
     newline(ed, n as usize, false)?;
     ed.set_point(pt);
-    let eol = ed.cur().text.eol(pt);
+    let eol = ed.cur().text.line_limit(pt);
     ed.set_point(eol);
     Ok(())
 }
@@ -624,7 +631,7 @@ pub fn open_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 pub fn split_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let pt = ed.point();
     let t = &ed.cur().text;
-    let p = skip_whitespace(t, pt, t.len());
+    let p = skip_whitespace(t, pt, t.point_max());
     ed.set_point(p);
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
     let col = current_column(&ed.cur().text, p, tw);
@@ -636,6 +643,10 @@ pub fn split_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 
 /// Emacs's `delete-char`: with `killflag`, kills instead.
 pub fn delete_char(ed: &mut Editor, n: i64, killflag: bool) -> CmdResult {
+    delete_chars(ed, n, killflag, false)
+}
+
+fn delete_chars(ed: &mut Editor, n: i64, killflag: bool, compositions: bool) -> CmdResult {
     if n.abs() < 2 {
         ed.undo_auto_amalgamate();
     }
@@ -645,7 +656,9 @@ pub fn delete_char(ed: &mut Editor, n: i64, killflag: bool) -> CmdResult {
         // `kill-forward-chars` passes the raw range to `kill-region`.
         let ci = t.char_index(pt) as i64 + 1;
         let target = ci + n;
-        if target < 1 || target > t.char_count() as i64 + 1 {
+        if target <= t.char_index(t.point_min()) as i64
+            || target > t.char_index(t.point_max()) as i64 + 1
+        {
             let name = ed.cur().name.clone();
             return Err(CmdError::user(format!(
                 "Args out of range: #<buffer {name}>, {ci}, {target}"
@@ -655,12 +668,16 @@ pub fn delete_char(ed: &mut Editor, n: i64, killflag: bool) -> CmdResult {
     let mut p = pt;
     for _ in 0..n.unsigned_abs() {
         if n > 0 {
-            if p >= t.len() {
+            if p >= t.point_max() {
                 return Err(CmdError::user("End of buffer"));
             }
-            p = t.next_grapheme(p);
+            p = if compositions {
+                t.next_grapheme(p).min(t.point_max())
+            } else {
+                t.next_char_pos(p)
+            };
         } else {
-            if p == 0 {
+            if p == t.point_min() {
                 return Err(CmdError::user("Beginning of buffer"));
             }
             p = t.prev_char_pos(p);
@@ -682,6 +699,9 @@ fn delete_active_region(ed: &mut Editor, arg: PrefixArg) -> Option<CmdResult> {
         let r = ed.cur().region().unwrap();
         if !r.is_empty() {
             ed.deactivate_mark = true;
+            if ed.cur().rectangle_mark {
+                return Some(super::rectangle::delete_rectangle(ed, PrefixArg::None));
+            }
             return Some(ed.delete_region(r));
         }
     }
@@ -692,7 +712,7 @@ pub fn delete_forward_char(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     if let Some(r) = delete_active_region(ed, arg) {
         return r;
     }
-    delete_char(ed, arg.count(), !arg.is_none())
+    delete_chars(ed, arg.count(), !arg.is_none(), true)
 }
 
 fn python_indent_dedent_line_backspace(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
@@ -700,8 +720,8 @@ fn python_indent_dedent_line_backspace(ed: &mut Editor, arg: PrefixArg) -> CmdRe
     let t = &ed.cur().text;
     if !ed.region_active()
         && ed.cur().mode.lang() == Some(noel_syntax::Lang::Python)
-        && pt > t.bol(pt)
-        && pt == skip_whitespace(t, t.bol(pt), t.eol(pt))
+        && pt > t.line_beginning(pt)
+        && pt == skip_whitespace(t, t.line_beginning(pt), t.line_limit(pt))
     {
         // Use the same possible enclosing levels as TAB. An
         // over-indented line can be several levels too far in.
@@ -809,12 +829,12 @@ fn delete_space(ed: &mut Editor, chars: &[char], backward_only: bool) -> CmdResu
     let pt = ed.point();
     let t = &ed.cur().text;
     let mut start = pt;
-    while start > 0 && t.char_before(start).is_some_and(|c| chars.contains(&c)) {
+    while start > t.point_min() && t.char_before(start).is_some_and(|c| chars.contains(&c)) {
         start -= t.char_before(start).unwrap().len_utf8();
     }
     let mut end = pt;
     if !backward_only {
-        while t.char_at(end).is_some_and(|c| chars.contains(&c)) {
+        while end < t.point_max() && t.char_at(end).is_some_and(|c| chars.contains(&c)) {
             end += 1;
         }
     }
@@ -838,17 +858,17 @@ pub fn just_one_space_n(ed: &mut Editor, n: i64) -> CmdResult {
     let pt = ed.point();
     let t = &ed.cur().text;
     let mut p = pt;
-    while p > 0 && t.char_before(p).is_some_and(|c| chars.contains(&c)) {
+    while p > t.point_min() && t.char_before(p).is_some_and(|c| chars.contains(&c)) {
         p -= 1;
     }
     // Keep up to `num` existing spaces.
     let mut mid = p;
-    while num > 0 && t.char_at(mid) == Some(' ') {
+    while num > 0 && mid < t.point_max() && t.char_at(mid) == Some(' ') {
         mid += 1;
         num -= 1;
     }
     let mut end = mid;
-    while t.char_at(end).is_some_and(|c| chars.contains(&c)) {
+    while end < t.point_max() && t.char_at(end).is_some_and(|c| chars.contains(&c)) {
         end += 1;
     }
     ed.set_point(mid);
@@ -875,11 +895,11 @@ pub fn cycle_spacing(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         let t = &ed.cur().text;
         let ws = [' ', '\t', '\n', '\r'];
         let mut start = pt;
-        while start > 0 && t.char_before(start).is_some_and(|c| ws.contains(&c)) {
+        while start > t.point_min() && t.char_before(start).is_some_and(|c| ws.contains(&c)) {
             start -= 1;
         }
         let mut end = pt;
-        while t.char_at(end).is_some_and(|c| ws.contains(&c)) {
+        while end < t.point_max() && t.char_at(end).is_some_and(|c| ws.contains(&c)) {
             end += 1;
         }
         ed.cycle_spacing = Some(crate::editor::CycleSpacing {
@@ -896,11 +916,11 @@ pub fn cycle_spacing(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let t = &ed.cur().text;
     let ws = [' ', '\t', '\n', '\r'];
     let mut start = pt;
-    while start > 0 && t.char_before(start).is_some_and(|c| ws.contains(&c)) {
+    while start > t.point_min() && t.char_before(start).is_some_and(|c| ws.contains(&c)) {
         start -= 1;
     }
     let mut end = pt;
-    while t.char_at(end).is_some_and(|c| ws.contains(&c)) {
+    while end < t.point_max() && t.char_at(end).is_some_and(|c| ws.contains(&c)) {
         end += 1;
     }
     if start < end {
@@ -929,7 +949,7 @@ pub fn cycle_spacing(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 }
 
 pub(super) fn line_blank(t: &Text, bol: usize) -> bool {
-    let eol = t.eol(bol);
+    let eol = t.line_limit(bol);
     skip_whitespace(t, bol, eol) == eol
 }
 
@@ -962,7 +982,7 @@ pub fn delete_trailing_whitespace(ed: &mut Editor, _arg: PrefixArg) -> CmdResult
     };
     let (start, end) = match &region {
         Some(r) => (r.start, r.end),
-        None => (0, ed.cur().len()),
+        None => (ed.point_min(), ed.text_len()),
     };
     let mode = ed.cur().mode;
     let end = ed
@@ -976,13 +996,13 @@ pub fn delete_trailing_whitespace(ed: &mut Editor, _arg: PrefixArg) -> CmdResult
         let mut pos = start;
         loop {
             let t = &ed.cur().text;
-            let eol = t.eol(pos);
+            let eol = t.line_limit(pos);
             if eol > t.marker_pos(end) {
                 break;
             }
             let mut b = eol;
             if eol > start {
-                let bol = t.bol(pos);
+                let bol = t.line_beginning(pos);
                 while b > bol {
                     let p = t.prev_char_pos(b);
                     match t.char_at(p) {
@@ -995,7 +1015,7 @@ pub fn delete_trailing_whitespace(ed: &mut Editor, _arg: PrefixArg) -> CmdResult
                 ed.delete_region(b..eol)?;
             }
             let t = &ed.cur().text;
-            if b >= t.len() {
+            if b >= t.point_max() {
                 break;
             }
             pos = b + 1;
@@ -1007,9 +1027,9 @@ pub fn delete_trailing_whitespace(ed: &mut Editor, _arg: PrefixArg) -> CmdResult
     if region.is_none() {
         // The empty lines at the end, all but one newline.
         let t = &ed.cur().text;
-        let len = t.len();
+        let len = t.point_max();
         let mut q = len;
-        while q > 0 && t.byte_at(q - 1) == Some(b'\n') {
+        while q > t.point_min() && t.byte_at(q - 1) == Some(b'\n') {
             q -= 1;
         }
         if len - q >= 2 {
@@ -1022,29 +1042,39 @@ pub fn delete_trailing_whitespace(ed: &mut Editor, _arg: PrefixArg) -> CmdResult
 pub fn delete_blank_lines(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let pt = ed.point();
     let t = &ed.cur().text;
-    let bol = t.bol(pt);
+    let bol = t.line_beginning(pt);
     let thisblank = line_blank(t, bol);
     let next_blank = {
-        let e = t.eol(bol);
-        e < t.len() && line_blank(t, e + 1)
+        let e = t.line_limit(bol);
+        e < t.point_max() && line_blank(t, e + 1)
     };
-    let singleblank = thisblank && !next_blank && (bol == 0 || !line_blank(t, t.bol(bol - 1)));
+    let singleblank = thisblank
+        && !next_blank
+        && (bol == t.point_min() || !line_blank(t, t.line_beginning(bol - 1)));
     if thisblank {
         let mut from = bol;
         if singleblank {
-            let e = t.eol(bol);
-            from = if e < t.len() { e + 1 } else { t.len() };
+            let e = t.line_limit(bol);
+            from = if e < t.point_max() {
+                e + 1
+            } else {
+                t.point_max()
+            };
         }
         // Back to after the last non-blank character before.
         let mut q = from;
         let to = loop {
-            if q == 0 {
-                break 0;
+            if q == t.point_min() {
+                break t.point_min();
             }
             q = t.prev_char_pos(q);
             if !matches!(t.char_at(q), Some(' ' | '\t' | '\n')) {
-                let e = t.eol(q);
-                break if e < t.len() { e + 1 } else { t.len() };
+                let e = t.line_limit(q);
+                break if e < t.point_max() {
+                    e + 1
+                } else {
+                    t.point_max()
+                };
             }
         };
         ed.set_point(from);
@@ -1053,14 +1083,18 @@ pub fn delete_blank_lines(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     if !(thisblank && singleblank) {
         let t = &ed.cur().text;
         let pt = ed.point();
-        let e = t.eol(pt);
-        let start = if e < t.len() { e + 1 } else { t.len() };
+        let e = t.line_limit(pt);
+        let start = if e < t.point_max() {
+            e + 1
+        } else {
+            t.point_max()
+        };
         let mut q = start;
         let end = loop {
-            match t.char_at(q) {
-                None => break t.len(),
+            match ed.char_at(q) {
+                None => break t.point_max(),
                 Some(' ' | '\t' | '\n') => q += 1,
-                Some(_) => break t.bol(q),
+                Some(_) => break t.line_beginning(q),
             }
         };
         if end > start {
@@ -1072,10 +1106,10 @@ pub fn delete_blank_lines(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     // A blank line left at the very end goes too.
     let t = &ed.cur().text;
     let pt = ed.point();
-    if t.bol(pt) == pt {
-        let e = t.eol(pt);
-        if line_blank(t, pt) && e < t.len() && e + 1 == t.len() {
-            let len = t.len();
+    if t.line_beginning(pt) == pt {
+        let e = t.line_limit(pt);
+        if line_blank(t, pt) && e < t.point_max() && e + 1 == t.point_max() {
+            let len = t.point_max();
             ed.delete_region(pt..len)?;
         }
     }
@@ -1089,7 +1123,7 @@ fn fixup_whitespace(ed: &mut Editor) -> CmdResult {
     delete_space(ed, &[' ', '\t'], false)?;
     let p = ed.point();
     let t = &ed.cur().text;
-    let at_bol = t.bol(p) == p;
+    let at_bol = t.line_beginning(p) == p;
     let at_eol = matches!(t.char_at(p), None | Some('\n'));
     let close = matches!(t.char_at(p), Some(')' | ']' | '}'));
     let before = t.char_before(p);
@@ -1109,7 +1143,7 @@ pub fn delete_indentation(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let beg: isize;
     if let (Some(r), true) = (region.clone(), arg.is_none()) {
         ed.set_point(r.start);
-        let eol = ed.cur().text.eol(r.start);
+        let eol = ed.cur().text.line_limit(r.start);
         if r.end > eol {
             ed.set_point(r.end);
         }
@@ -1117,12 +1151,16 @@ pub fn delete_indentation(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     } else {
         let pt = ed.point();
         let t = &ed.cur().text;
-        let bol = t.bol(pt);
+        let bol = t.line_beginning(pt);
         let line_bol = if arg.is_none() {
             bol
         } else {
-            let e = t.eol(pt);
-            if e < t.len() { e + 1 } else { t.len() }
+            let e = t.line_limit(pt);
+            if e < t.point_max() {
+                e + 1
+            } else {
+                t.point_max()
+            }
         };
         beg = line_bol as isize - 1;
         if !arg.is_none() {
@@ -1131,7 +1169,7 @@ pub fn delete_indentation(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     }
     loop {
         let pt = ed.point();
-        let bol = ed.cur().text.bol(pt) as isize;
+        let bol = ed.cur().text.line_beginning(pt) as isize;
         if bol <= beg {
             break;
         }

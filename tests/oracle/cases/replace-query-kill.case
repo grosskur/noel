@@ -1,0 +1,5 @@
+# Killing the buffer ends the query. The next key is a command.
+--- file a.txt
+<point>foo foo
+--- keys
+M-% foo RET bar RET C-r C-x k RET C-M-c !

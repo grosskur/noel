@@ -11,6 +11,27 @@ pub fn commands() -> Vec<CommandSpec> {
     let n = CmdFlags::NONE;
     vec![
         cmd!(
+            "beginning-of-buffer-other-window",
+            beginning_other,
+            n,
+            "ARG",
+            "Go to the beginning of the other window's buffer, leaving the mark."
+        ),
+        cmd!(
+            "end-of-buffer-other-window",
+            end_other,
+            n,
+            "ARG",
+            "Go to the end of the other window's buffer, leaving the mark."
+        ),
+        cmd!(
+            "reposition-window",
+            reposition_window,
+            n,
+            "&optional ARG INTERACTIVE",
+            "Bring the current definition into view. Repeat to hide or show leading comments.\nWith a prefix argument, allow point to move to show the start."
+        ),
+        cmd!(
             "scroll-up-command",
             scroll_up_command,
             n,
@@ -95,7 +116,7 @@ fn window_params(ed: &Editor, w: WindowId) -> (usize, layout::Params) {
 pub fn scroll_lines(ed: &mut Editor, w: WindowId, n: i64, preserve: bool) -> CmdResult {
     let (height, p) = window_params(ed, w);
     let b = ed.win(w).buffer;
-    let len = ed.buf(b).len();
+    let len = ed.buf(b).text.point_max();
     let start = layout::row_start_of(&ed.buf(b).text, ed.window_start(w).min(len), &p);
     let pt = ed.window_point(w);
     let rows = layout::rows_from(&ed.buf(b).text, start, height, &p);
@@ -103,12 +124,15 @@ pub fn scroll_lines(ed: &mut Editor, w: WindowId, n: i64, preserve: bool) -> Cmd
     if n > 0 && end_visible {
         return Err(CmdError::user("End of buffer"));
     }
-    if n < 0 && start == 0 {
+    if n < 0 && start == ed.buf(b).text.point_min() {
         return Err(CmdError::user("Beginning of buffer"));
     }
     // Screen row and column of point now.
     let prow = display::point_row(&rows, pt, len);
-    let pcol = prow.map(|i| layout::col_in_row(&rows[i], pt)).unwrap_or(0);
+    let goal = usize::try_from(ed.get_in::<s::GoalColumn>(b)).ok();
+    let pcol = goal
+        .or_else(|| prow.map(|i| layout::col_in_row(&rows[i], pt)))
+        .unwrap_or(0);
     let text = &ed.buf(b).text;
     let new_start = if n > 0 {
         let more = layout::rows_from(text, start, n as usize + 1, &p);
@@ -134,6 +158,11 @@ pub fn scroll_lines(ed: &mut Editor, w: WindowId, n: i64, preserve: bool) -> Cmd
             new_rows.first().map_or(len, |r| r.start)
         } else {
             new_rows.last().map_or(0, |r| r.start)
+        };
+        let target = if let Some(col) = goal {
+            layout::move_to_column(&ed.buf(b).text, target, col, p.tab_width).0
+        } else {
+            target
         };
         ed.set_window_point(w, target);
     }
@@ -173,8 +202,8 @@ pub fn scroll_down_command(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 fn scroll_with_error_top_bottom(ed: &mut Editor, w: WindowId, n: i64, preserve: bool) -> CmdResult {
     match scroll_lines(ed, w, n, preserve) {
         Err(e) if ed.get::<s::ScrollErrorTopBottom>() => {
-            let len = ed.buf(ed.win(w).buffer).len();
-            let target = if n > 0 { len } else { 0 };
+            let t = &ed.buf(ed.win(w).buffer).text;
+            let target = if n > 0 { t.point_max() } else { t.point_min() };
             if ed.window_point(w) == target {
                 return Err(e);
             }
@@ -244,7 +273,7 @@ fn move_to_window_line(ed: &mut Editor, row: Option<i64>) {
     let w = ed.selected;
     let (height, p) = window_params(ed, w);
     let b = ed.win(w).buffer;
-    let len = ed.buf(b).len();
+    let len = ed.buf(b).text.point_max();
     let start = ed.window_start(w).min(len);
     let rows = layout::rows_from(&ed.buf(b).text, start, height, &p);
     let r = match row {
@@ -358,5 +387,70 @@ pub fn toggle_truncate_lines(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 
 pub fn redraw_display(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     ed.full_redraw = true;
+    Ok(())
+}
+
+fn other_buffer_edge(ed: &mut Editor, arg: PrefixArg, end: bool) -> CmdResult {
+    let w = other_window_for_scrolling(ed)?;
+    let selected = ed.selected;
+    ed.select_window_norecord(w);
+    let result = if end {
+        super::motion::end_of_buffer(ed, arg)
+    } else {
+        super::motion::beginning_of_buffer(ed, arg)
+    };
+    ed.select_window_norecord(selected);
+    result
+}
+
+fn beginning_other(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    other_buffer_edge(ed, arg, false)
+}
+
+fn end_other(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    other_buffer_edge(ed, arg, true)
+}
+
+fn reposition_window(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let w = ed.selected;
+    let pt = ed.point();
+    let (height, params) = window_params(ed, w);
+    let bounds = ed.point_min()..ed.text_len();
+    let st = ed.structure();
+    if st.defun_range_back(pt).is_none() {
+        recenter(ed, Some(0));
+        return Ok(());
+    };
+    let head = st
+        .beginning_of_defun_comments(pt, 1)
+        .clamp(bounds.start, pt);
+    let code = st.defun_line(pt, 1).clamp(head, pt);
+    let t = &ed.cur().text;
+    let mut start =
+        if ed.last_command == Some("reposition-window") && ed.window_start(w) == head && pt >= code
+        {
+            code
+        } else {
+            head
+        };
+    // Use display rows so that a long wrapped line cannot push point
+    // outside the viewport. With a prefix the definition takes priority.
+    let earliest = layout::rows_back(
+        t,
+        layout::row_start_of(t, pt, &params),
+        height.saturating_sub(1),
+        &params,
+    )
+    .0;
+    if start < earliest {
+        if arg.is_none() {
+            start = earliest;
+        } else {
+            let rows = layout::rows_from(t, start, height, &params);
+            ed.set_point(rows.last().map_or(start, |r| r.start));
+        }
+    }
+    ed.set_window_start(w, start);
+    ed.win_mut(w).force_start = true;
     Ok(())
 }

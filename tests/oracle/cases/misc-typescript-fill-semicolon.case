@@ -1,0 +1,10 @@
+# typescript fill semicolon (reduced from seed 2026125851)
+--- file a.ts
+// ts comment
+function greet(name: string): string {
+  const msg = "hello " + <point>name;
+  return msg;
+}
+--- mode typescript-ts-mode
+--- keys
+C-M-f C-o M-q

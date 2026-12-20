@@ -1,0 +1,5 @@
+# C-r keeps text inserted at the start inside the replacement.
+--- file a.txt
+<point>foo foo
+--- keys
+M-% foo RET bar RET C-r X C-M-c !

@@ -1,0 +1,12 @@
+# c fill after comment (reduced from seed 2026123595)
+--- file a.c
+/* block comment */
+int add(int a, int b) {
+    if (a > 0) {
+        return a + b;
+    }
+<point>    return b;
+}
+--- mode c-ts-mode
+--- keys
+C-x C-; M-DEL M-q

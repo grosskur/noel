@@ -1,6 +1,6 @@
 # noel roadmap
 
-Status: draft. Last updated 2026-12-15. Companion document: [design.md](design.md).
+Status: draft. Last updated 2026-12-20. Companion document: [design.md](design.md).
 
 ## How to read this
 
@@ -17,7 +17,10 @@ milestones:
 
 Each phase lists its goal, work items, the commands it adds (with their Emacs
 key bindings), tests, and exit criteria. Together, the command lists are the
-**command inventory** that design §2.1 refers to.
+**command inventory** that design §2.1 refers to. For the current
+registry, global bindings and Emacs comparison see [commands.md](commands.md).
+Regenerate it with `just command-inventory` after changing the registry
+or keymaps.
 
 Size estimates are rough counts of non-test Rust lines, to compare phases
 with each other. They are not schedule promises.
@@ -186,16 +189,19 @@ noel can rely on.
 
 | Group | Bindings |
 |---|---|
-| Motion | `M-f` `forward-word`, `M-b` `backward-word`, `M-m` `back-to-indentation`, `M-{` `backward-paragraph`, `M-}` `forward-paragraph`, `M-a` `backward-sentence`, `M-e` `forward-sentence`, `M-<` `beginning-of-buffer`, `M->` `end-of-buffer`, `<home>`, `<end>` |
+| Motion | `M-f` `forward-word`, `M-b` `backward-word`, `M-m` `back-to-indentation`, `C-x C-n` `set-goal-column`, `M-{` `backward-paragraph`, `M-}` `forward-paragraph`, `M-a` `backward-sentence`, `M-e` `forward-sentence`, `M-<` `beginning-of-buffer`, `M->` `end-of-buffer`, `<home>`, `<end>` |
 | Inserting | `C-j` `electric-newline-and-maybe-indent` (plain newline until phase 5), `C-o` `open-line`, `C-M-o` `split-line`, `C-q` `quoted-insert`, `<insert>` `overwrite-mode`, `M-i` `tab-to-tab-stop`, `M-/` `dabbrev-expand` |
 | Deleting | `<deletechar>` `delete-forward-char`, `M-\` `delete-horizontal-space`, `M-SPC` `cycle-spacing`, `C-x C-o` `delete-blank-lines`, `M-^` `delete-indentation`, `C-x TAB` `indent-rigidly`, `M-x delete-trailing-whitespace`, `M-x untabify`, `M-x tabify`, `M-x align-regexp` |
-| Killing and yanking | `C-k` `kill-line`, `M-d` `kill-word`, `M-DEL` `backward-kill-word`, `C-w` `kill-region`, `M-w` `kill-ring-save`, `C-M-w` `append-next-kill`, `M-z` `zap-to-char`, `C-y` `yank`, `M-y` `yank-pop` (after a yank) |
-| Mark | `C-SPC`/`C-@` `set-mark-command` (`C-u C-SPC` pops), `C-x C-x` `exchange-point-and-mark`, `C-x h` `mark-whole-buffer`, `M-@` `mark-word`, `M-h` `mark-paragraph`, shifted motion keys |
+| Killing and yanking | `C-k` `kill-line`, `M-d` `kill-word`, `M-DEL` `backward-kill-word`, `M-k` `kill-sentence`, `C-x DEL` `backward-kill-sentence`, `C-w` `kill-region`, `M-w` `kill-ring-save`, `C-M-w` `append-next-kill`, `M-z` `zap-to-char`, `C-y` `yank`, `M-y` `yank-pop` (after a yank) |
+| Mark | `C-SPC`/`C-@` `set-mark-command` (`C-u C-SPC` pops), `C-x C-SPC` / `C-x C-@` `pop-global-mark`, `C-x C-x` `exchange-point-and-mark`, `C-x h` `mark-whole-buffer`, `M-@` `mark-word`, `M-h` `mark-paragraph`, shifted motion keys |
+| Narrowing | `C-x n n` `narrow-to-region`, `C-x n p` `narrow-to-page`, `C-x n d` `narrow-to-defun`, `C-x n w` `widen` |
+| Registers | `C-x r SPC` / `C-x r C-SPC` `point-to-register`, `C-x r j` `jump-to-register`, `C-x r s` / `C-x r x` `copy-to-register`, `C-x r i` / `C-x r g` `insert-register`, `C-x r n` `number-to-register`, `C-x r +` `increment-register`, `C-x r B` `buffer-to-register`, `C-x r F` `file-to-register`, `C-x r w` `window-configuration-to-register`, `C-x r f` `frameset-to-register`, `M-x append-to-register`, `M-x prepend-to-register`, `M-x list-registers`, `M-x view-register` |
+| Rectangles | `C-x SPC` `rectangle-mark-mode`, `C-x r r` `copy-rectangle-to-register`, `C-x r k` `kill-rectangle`, `C-x r M-w` `copy-rectangle-as-kill`, `C-x r d` `delete-rectangle`, `C-x r y` `yank-rectangle`, `C-x r c` `clear-rectangle`, `C-x r o` `open-rectangle`, `C-x r t` `string-rectangle`, `C-x r N` `rectangle-number-lines`, `M-x string-insert-rectangle`, `M-x delete-whitespace-rectangle`. In rectangle mark mode `C-t` replaces and `C-o` opens. |
 | Undo | `C-/`, `C-_`, `C-x u` `undo`; `C-?`, `C-M-_` `undo-redo` |
 | Case and transposing | `M-u` `upcase-word`, `M-l` `downcase-word`, `M-c` `capitalize-word`, `C-x C-u` `upcase-region`, `C-x C-l` `downcase-region`, `C-t` `transpose-chars`, `M-t` `transpose-words`, `C-x C-t` `transpose-lines` |
-| Arguments and control | `C-u` `universal-argument`, `M-0`…`M-9` and `C-0`…`C-9` `digit-argument`, `M--` and `C--` `negative-argument`, `C-g` `keyboard-quit`, `ESC ESC ESC` `keyboard-escape-quit`, `C-x z` `repeat`, `C-z` and `C-x C-z` `suspend-frame` |
+| Arguments and control | `C-u` `universal-argument`, `M-0`…`M-9` and `C-0`…`C-9` `digit-argument`, `M--` and `C--` `negative-argument`, `C-g` `keyboard-quit`, `ESC ESC ESC` `keyboard-escape-quit`, `C-x z` `repeat`, `C-M-c` `exit-recursive-edit`, `C-z` and `C-x C-z` `suspend-frame` |
 | Information | `C-x =` `what-cursor-position`, `M-=` `count-words-region` |
-| Keyboard macros | `C-x (` `kmacro-start-macro`, `<f3>` `kmacro-start-macro-or-insert-counter`, `C-x )` `kmacro-end-macro`, `<f4>` `kmacro-end-or-call-macro`, `C-x e` `kmacro-end-and-call-macro`, `C-x C-k r` `apply-macro-to-region-lines`, `C-x C-k C-c` `kmacro-set-counter`, `C-x C-k C-i` `kmacro-insert-counter`, `C-x C-k n` `kmacro-name-last-macro` |
+| Keyboard macros | `C-x (` `kmacro-start-macro`, `<f3>` `kmacro-start-macro-or-insert-counter`, `C-x )` `kmacro-end-macro`, `<f4>` `kmacro-end-or-call-macro`, `C-x e` `kmacro-end-and-call-macro`, `C-x C-k r` `apply-macro-to-region-lines`, `C-x C-k C-c` `kmacro-set-counter`, `C-x C-k C-i` `kmacro-insert-counter`, `C-x C-k n` `kmacro-name-last-macro`, `C-x q` `kbd-macro-query` |
 
 ### Tests
 
@@ -233,7 +239,8 @@ At least one oracle case per command, plus cases for interactions:
   - [x] Defaults and future history; per-kind history.
   - [x] `y-or-n-p`; messages shown while the minibuffer is active.
 - **Commands and help**
-  - [x] `M-x` with aliases (`qrr`), from the config and built in.
+  - [x] `M-x` with built-in aliases (`help`) and configured ones
+        (for example, `qrr` in the sample config).
   - [x] Help commands generated from the registry.
 - **Buffers**
   - [x] Several buffers, MRU order, uniquify naming.
@@ -277,11 +284,12 @@ At least one oracle case per command, plus cases for interactions:
 
 | Group | Bindings |
 |---|---|
-| Files | `C-x C-f` `find-file`, `C-x C-r` `find-file-read-only`, `C-x C-v` `find-alternate-file`, `C-x 4 f` `find-file-other-window`, `C-x C-s` `save-buffer`, `C-x C-w` `write-file`, `C-x s` `save-some-buffers`, `C-x i` `insert-file`, `C-x C-q` `read-only-mode`, `M-x revert-buffer`, `C-x x g` `revert-buffer-quick`, `M-x recover-this-file`, `M-x diff-buffer-with-file` (in a diff: `RET`/`o`/`C-c C-c` `diff-goto-source`, `C-c C-f` `next-error-follow-minor-mode`), `M-x global-auto-revert-mode` |
+| Files | `C-x C-f` `find-file`, `C-x C-r` `find-file-read-only`, `C-x C-v` `find-alternate-file`, `C-x 4 f` `find-file-other-window`, `C-x 4 r` `find-file-read-only-other-window`, `M-x make-directory`, `C-x C-s` `save-buffer`, `C-x C-w` `write-file`, `C-x s` `save-some-buffers`, `C-x i` `insert-file`, `C-x C-q` `read-only-mode`, `M-x revert-buffer`, `C-x x g` `revert-buffer-quick`, `M-x recover-this-file`, `M-x diff-buffer-with-file` (in a diff: `RET`/`o`/`C-c C-c` `diff-goto-source`, `C-c C-f` `next-error-follow-minor-mode`), `M-x global-auto-revert-mode` |
+| Search results | `M-s o` `occur`, `C-x p g` `project-find-regexp`. Both support `next-error`. |
 | Projects | `C-x p f` `project-find-file`, `C-x p c` `project-compile`, `C-x p !` `project-shell-command`, `C-x p &` `project-async-shell-command`, `C-x p b` `project-switch-to-buffer`, `C-x p k` `project-kill-buffers`, `C-x p x` `project-execute-extended-command`, `C-x p r` `project-query-replace-regexp` (and `M-x fileloop-continue`), `C-x p p` `project-switch-project`, `C-x p o` `project-any-command` |
 | Buffers | `C-x b` `switch-to-buffer`, `C-x 4 b` `switch-to-buffer-other-window`, `C-x k` `kill-buffer`, `C-x C-b` `list-buffers`, `C-x <left>` `previous-buffer`, `C-x <right>` `next-buffer`, `M-x rename-buffer` (`C-x x r`), `C-x x u` `rename-uniquely`, `C-x x i` `insert-buffer`, `C-x x t` `toggle-truncate-lines` |
-| Windows | `C-x 2` `split-window-below`, `C-x 3` `split-window-right`, `C-x o` `other-window`, `C-x 0` `delete-window`, `C-x 1` `delete-other-windows`, `C-x ^` `enlarge-window`, `C-x }` `enlarge-window-horizontally`, `C-x {` `shrink-window-horizontally`, `C-x -` `shrink-window-if-larger-than-buffer`, `C-x +` `balance-windows`, `C-x 4 0` `kill-buffer-and-window`, `C-M-v` `scroll-other-window`, `C-M-S-v` `scroll-other-window-down` |
-| Scrolling | `C-v`/`<next>` `scroll-up-command`, `M-v`/`<prior>` `scroll-down-command`, `C-l` `recenter-top-bottom`, `M-r` `move-to-window-line-top-bottom`, `M-x toggle-truncate-lines` |
+| Windows | `C-x 2` `split-window-below`, `C-x 3` `split-window-right`, `C-x o` `other-window`, `C-x 0` `delete-window`, `C-x 1` `delete-other-windows`, `C-x ^` `enlarge-window`, `C-x }` `enlarge-window-horizontally`, `C-x {` `shrink-window-horizontally`, `C-x -` `shrink-window-if-larger-than-buffer`, `C-x +` `balance-windows`, `C-x 4 0` `kill-buffer-and-window`, `C-M-v` `scroll-other-window`, `C-M-S-v` `scroll-other-window-down`, `M-<home>` `beginning-of-buffer-other-window`, `M-<end>` `end-of-buffer-other-window` |
+| Scrolling | `C-v`/`<next>` `scroll-up-command`, `M-v`/`<prior>` `scroll-down-command`, `C-l` `recenter-top-bottom`, `C-M-l` `reposition-window`, `M-r` `move-to-window-line-top-bottom`, `M-x toggle-truncate-lines` |
 | Minibuffer | `TAB` `minibuffer-complete`, `?` `minibuffer-completion-help`, `RET` `minibuffer-complete-and-exit`/`exit-minibuffer`, `M-p`/`M-n` history, `M-<up>`/`M-<down>` move through completions, `C-g` `abort-minibuffers` |
 | Going places | `M-x` `execute-extended-command`, `M-g g`/`M-g M-g` `goto-line`, `M-g c` `goto-char`, `M-g TAB` `move-to-column`, `M-g i` `imenu` |
 | Help | `C-h C-h`/`C-h ?` `help-for-help` (alias `M-x help`), `C-h k` `describe-key`, `C-h c` `describe-key-briefly`, `C-h f` `describe-function`, `C-h v` `describe-variable`, `C-h b` `describe-bindings`, `C-h w` `where-is`, `C-h a` `apropos-command`, `C-h m` `describe-mode`, `C-h e` `view-echo-area-messages`, `C-h l` `view-lossage`, `C-h x` `describe-command`, `C-h o` `describe-symbol`, `C-u C-x =` `describe-char`, `M-x version` (`emacs-version`); `g` in `*Help*` and `*Apropos*` makes them again |
@@ -331,7 +339,7 @@ At least one oracle case per command, plus cases for interactions:
 | Group | Bindings |
 |---|---|
 | isearch | `C-s` `isearch-forward`, `C-r` `isearch-backward`, `C-M-s` `isearch-forward-regexp`, `C-M-r` `isearch-backward-regexp`, `M-s .` `isearch-forward-symbol-at-point`, `M-s w` `isearch-forward-word`, `M-s _` `isearch-forward-symbol`, `M-s h r` `highlight-regexp`, `M-s h .` `highlight-symbol-at-point`, `M-s h u` `unhighlight-regexp` (and `C-x w h`, `C-x w .`, `C-x w r` in `hi-lock-mode`). Inside isearch: `M-s w`, `M-s _`, `C-s`, `C-r`, `DEL`, `C-w`, `M-y`, `M-e`, `M-c`, `M-r`, `RET`, `C-g`, `M-%`, `C-M-%` |
-| Replace | `M-%` `query-replace`, `C-M-%` `query-replace-regexp` (alias `qrr`), `M-x replace-string`, `M-x replace-regexp` |
+| Replace | `M-%` `query-replace`, `C-M-%` `query-replace-regexp`, `M-x replace-string`, `M-x replace-regexp` |
 | Lines | `M-x how-many` (`count-matches`), `M-x flush-lines`, `M-x keep-lines`, `M-x sort-lines`, `M-x reverse-region`, `M-x delete-duplicate-lines`, `M-x sort-fields`, `M-x sort-numeric-fields`, `M-x duplicate-line` |
 
 ### Tests
@@ -726,5 +734,4 @@ These are the non-goals in design §2.2:
 - File locking, backup files.
 - Mouse support.
 - Emacs features the author doesn't use: Dired, `M-x shell`, VC, `M-x man`,
-  `M-x grep`, `occur`, registers, rectangles, bookmarks, persistent
-  minibuffer history.
+  `M-x grep`, bookmarks, persistent minibuffer history.

@@ -1,0 +1,7 @@
+# Vertical motion uses the fixed column after horizontal motion.
+--- file a.txt
+ab<point>cde
+12345
+6789
+--- keys
+C-x C-n SPC C-a C-n

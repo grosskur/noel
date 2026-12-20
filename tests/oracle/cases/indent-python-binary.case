@@ -1,0 +1,10 @@
+# Split an unparenthesized expression at an operator. (oracle-fuzz 2026124091)
+--- file a.py
+# py comment
+def add(a, b):
+    if a > 0:
+        return a +<point> b
+    return b
+--- mode python-ts-mode
+--- keys
+RET

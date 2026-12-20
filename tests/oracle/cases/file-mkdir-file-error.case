@@ -1,0 +1,5 @@
+# An existing file in the way of creating parents is named in the error.
+--- file a.txt
+abc
+--- keys
+M-x make-directory RET a.txt/foo RET

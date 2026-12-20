@@ -1,0 +1,14 @@
+# Defun narrowing excludes the preceding comment by default.
+--- file a.py
+def one():
+    pass
+
+# test
+def two():
+    <point>pass
+
+def three():
+    pass
+--- mode python-ts-mode
+--- keys
+C-x n d C-x h M-w

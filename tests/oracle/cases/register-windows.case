@@ -1,0 +1,6 @@
+# Window registers track edits at the saved window point.
+--- file a.txt
+ab<point>123
+xyz
+--- keys
+C-x r w a C-a X C-e C-x r j a

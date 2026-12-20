@@ -1,0 +1,8 @@
+# A quoted value can contain escaped quotes inside a comment node.
+--- file a.json
+{"x": "a
+// \"x\""
+<point>}
+--- mode json-ts-mode
+--- keys
+C-M-b

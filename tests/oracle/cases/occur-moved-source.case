@@ -1,0 +1,9 @@
+# The source marker follows edits before the occurrence.
+--- file a.txt
+abc
+<point>def foo x foo
+bar
+qux Foo
+end
+--- keys
+M-s o foo RET M-< z RET C-x o n RET
