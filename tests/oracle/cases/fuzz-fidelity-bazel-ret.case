@@ -1,0 +1,8 @@
+# Breaking a call after its opener aligns with the previous line.
+--- file BUILD
+cc_library(<point>
+    name = "hello",
+)
+--- mode bazel-mode
+--- keys
+RET

@@ -1,0 +1,8 @@
+# A split string still counts as a string for down-list.
+--- file service.proto
+syntax = "proto
+<point>3";
+message Foo {}
+--- mode protobuf-ts-mode
+--- keys
+C-M-d

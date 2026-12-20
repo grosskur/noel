@@ -1,0 +1,19 @@
+{
+  "buffer": "go.work",
+  "text": "\n// go 1.24\n\nuse (\n\t./client\n\t./server\n)\n",
+  "point": 42,
+  "mark": 13,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "go.work",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "go.work": "\n// go 1.24\n\nuse (\n\t./client\n\t./server\n)\n"
+  },
+  "minibuffer": null
+}

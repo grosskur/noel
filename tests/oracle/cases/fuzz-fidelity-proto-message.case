@@ -1,0 +1,10 @@
+# Indent members of nested bodies and align their closing braces.
+--- file service.proto
+message A {
+message B {
+int32 <point>id = 1;
+}
+}
+--- mode protobuf-ts-mode
+--- keys
+C-x h C-M-\

@@ -464,6 +464,7 @@ dependencies = [
  "noel-text",
  "proptest",
  "ropey",
+ "rustix",
  "serde_json",
  "streaming-iterator",
  "tree-sitter",

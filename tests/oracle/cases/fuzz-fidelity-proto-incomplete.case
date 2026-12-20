@@ -1,0 +1,6 @@
+# Leave a broken declaration at top level where it was typed.
+--- file service.proto
+    message Test<point>
+--- mode protobuf-ts-mode
+--- keys
+TAB

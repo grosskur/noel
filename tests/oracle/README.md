@@ -72,7 +72,8 @@ and Rego. Use the headless fuzzer for safety checks on these modes.
 
 ### Campaigns and replay
 
-The [recorded campaign](campaign.md) summarizes the first expanded run.
+The [recorded campaign](campaign.md) summarizes the first expanded run
+and the [language-mode follow-up](campaign.md#language-mode-follow-up).
 
 Choose an output directory per campaign. The default is
 `target/oracle-fuzz`. Worker count defaults to available parallelism.

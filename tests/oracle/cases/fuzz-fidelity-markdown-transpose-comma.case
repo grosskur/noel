@@ -1,0 +1,8 @@
+# The heading comma stays in place during transposition. Seed 2027042438.
+--- file a.md
+# Note,<point>
+
+A **small** example.
+--- mode markdown-ts-mode
+--- keys
+C-M-t

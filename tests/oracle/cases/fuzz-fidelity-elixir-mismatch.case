@@ -1,0 +1,12 @@
+# A mismatched closer still gives feedback. Seed 2027088510.
+--- file a.ex
+defmodule Hello do
+
+  x<point>#   # message
+#   def greet(name) do
+#  b   IO.puts("Hi #{name}")
+#   end
+# end
+--- mode elixir-ts-mode
+--- keys
+)

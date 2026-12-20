@@ -1,4 +1,5 @@
-//! Protocol Buffers indentation (2-space `buf format` / `clang-format` conventions).
+//! Protocol Buffers indentation for protobuf-ts-mode and the 2-space
+//! `buf format` / `clang-format` conventions.
 
 use tree_sitter::Node;
 
@@ -8,6 +9,25 @@ use super::rules::{
 use super::{Cx, Indentation, children};
 
 pub(crate) fn indent(cx: &Cx) -> Indentation {
+    if cx.opts.major_mode {
+        // protobuf-ts-mode indents only direct children of a body and
+        // the closing tokens. A split field or a partially typed keyword
+        // has no continuation rule. Keep both whitespace and point.
+        let site = Site::new(cx, &[]);
+        let parent = site.parent;
+        if site
+            .node
+            .is_some_and(|node| matches!(node.kind(), ")" | "}"))
+        {
+            return Indentation::Column(cx.bol_column(parent.start_byte()));
+        }
+        return match parent.kind() {
+            "message_body" | "enum_body" | "service" | "rpc" | "oneof" => {
+                Indentation::Column(cx.bol_column(parent.start_byte()) + cx.opts.offset)
+            }
+            _ => Indentation::Keep,
+        };
+    }
     rules::indent_or_keep(cx, &TABLE)
 }
 

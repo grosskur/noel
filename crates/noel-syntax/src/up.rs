@@ -51,8 +51,17 @@ fn path<'t>(root: Node<'t>, node: Node<'t>) -> Vec<Node<'t>> {
                     break;
                 }
             }
+            around.reverse();
+        } else if cursor.goto_last_child() {
+            // A seek by byte can miss trailing zero-width children
+            // after whitespace, e.g. Bash's missing closing brace.
+            while cursor.node().start_byte() == start {
+                around.push(cursor.node());
+                if !cursor.goto_previous_sibling() {
+                    break;
+                }
+            }
         }
-        around.reverse();
         untried.push(around);
         loop {
             match untried.last_mut().and_then(Vec::pop) {
@@ -107,6 +116,7 @@ mod tests {
             ),
             (Lang::Python, "def f(x):\n    if x:\n        return [1,\n"),
             (Lang::Json, "{\"a\": [1, {\"b\": null}]}\n"),
+            (Lang::Bash, "foo() {\n  if true; then echo hello; fi\n\n  "),
         ] {
             let tree = parse(lang, src);
             let root = tree.root_node();

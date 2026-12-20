@@ -1,0 +1,9 @@
+# Reindent each line relative to the newly indented preceding line.
+--- file BUILD
+rule(
+   na<point>me = "test",
+      tags = ["test"],
+)
+--- mode bazel-mode
+--- keys
+C-x h C-M-\

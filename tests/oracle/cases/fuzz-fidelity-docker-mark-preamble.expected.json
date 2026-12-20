@@ -1,0 +1,19 @@
+{
+  "buffer": "Dockerfile",
+  "text": "FROM alpine\n# build\n(\nRUN echo hi\n",
+  "point": 21,
+  "mark": 23,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Unbalanced parentheses",
+  "buffers": [
+    "Dockerfile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Dockerfile": "FROM alpine\n# build\n(\nRUN echo hi\n"
+  },
+  "minibuffer": null
+}

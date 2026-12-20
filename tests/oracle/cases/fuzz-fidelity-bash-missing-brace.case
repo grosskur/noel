@@ -1,0 +1,12 @@
+# Reindent a shell function before a missing closing brace. Seed 2027035711.
+--- file a.sh
+# shell comment
+foo() {
+  if [ -n "$1	" ]; then
+    ECHO "$1"
+  fi
+<point>
+  <eof>
+--- mode bash-ts-mode
+--- keys
+M-q

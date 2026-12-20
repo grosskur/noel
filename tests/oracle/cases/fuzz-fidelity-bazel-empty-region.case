@@ -1,0 +1,8 @@
+# An empty region leaves indentation and mark alone. Seed 2027004406.
+--- file BUILD
+cc_library(
+    name = "hel<point>lo",
+)
+--- mode bazel-mode
+--- keys
+C-SPC C-M-\

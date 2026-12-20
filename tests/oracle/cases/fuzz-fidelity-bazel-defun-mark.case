@@ -1,0 +1,8 @@
+# Do not activate a region for an unbalanced form.
+--- file BUILD
+rule()
+(
+    foo<point>
+--- mode bazel-mode
+--- keys
+C-M-h

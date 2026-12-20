@@ -1,0 +1,9 @@
+# Align arguments with the previous nonblank line on repeated TAB.
+--- file BUILD
+    args = [
+
+        "foo<point>",
+    ]
+--- mode bazel-mode
+--- keys
+TAB TAB

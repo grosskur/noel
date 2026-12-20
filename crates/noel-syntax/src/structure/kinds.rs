@@ -98,6 +98,7 @@ impl Kinds {
                 let mut f = 0;
                 // Keep Ruby's subshells distinct from shell commands.
                 match (lang, name) {
+                    (Lang::Hcl | Lang::Terraform, "string_lit") => f |= STRING,
                     (Lang::Ruby, "subshell" | "bare_string" | "delimited_symbol")
                     | (Lang::Elixir, "charlist" | "sigil")
                     | (Lang::Php, "encapsed_string" | "nowdoc" | "heredoc") => f |= STRING,
@@ -189,6 +190,11 @@ impl Kinds {
                     if list.contains(&name) {
                         f |= flag;
                     }
+                }
+                // These modes inherit prog-mode's syntax table. The tree
+                // highlights // comments, but character scans see symbols.
+                if matches!(lang, Lang::GoWork | Lang::Proto) {
+                    f &= !COMMENT;
                 }
                 f
             })

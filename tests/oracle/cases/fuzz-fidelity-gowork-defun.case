@@ -1,0 +1,12 @@
+# Moving over // with the syntax table affects end-of-defun. Seed 2027056884.
+--- file go.work
+
+// go 1.24
+<point>
+use (
+	./client
+	./server
+)
+--- mode go-work-ts-mode
+--- keys
+C-M-e

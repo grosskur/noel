@@ -1,0 +1,9 @@
+# Backward expression and sentence scans in the prompt stay before the editable field.
+--- file a.diff
+diff -u a/a b/a
+@@ -1 +1 @@
+-hello
++wo<point>rld
+--- mode diff-mode
+--- keys
+C-x C-; SPC M-< C-M-b C-SPC C-M-t M-a C-x =

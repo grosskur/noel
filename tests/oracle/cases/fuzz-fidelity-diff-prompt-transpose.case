@@ -1,0 +1,9 @@
+# With no preceding expression in the input, transpose-sexps hits the read-only prompt.
+--- file a.diff
+diff -u a/a b/a
+@@ -1 +1 @@
+-hello
++wo<point>rld
+--- mode diff-mode
+--- keys
+C-x C-; C-M-t

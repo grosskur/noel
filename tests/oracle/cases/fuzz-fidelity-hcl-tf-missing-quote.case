@@ -1,0 +1,9 @@
+# A missing quote before a brace does not hide its matching close.
+--- file a.tf
+variable "Region<point> {
+  type = string
+  default = "us-east-1"
+}
+--- mode terraform-mode
+--- keys
+C-M-t

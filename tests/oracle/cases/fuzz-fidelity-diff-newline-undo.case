@@ -1,0 +1,9 @@
+# A failed comment leaves undo to the next change on the header line.
+--- file a.diff
+diff -u a/a b/a
+@@ <point>-1 +1 @@
+-hello
++world
+--- mode diff-mode
+--- keys
+C-x C-; M-j C-M-h C-M-t C-f C-j M-i C-M-k C-/

@@ -1,0 +1,8 @@
+# Filling a Makefile comment stops before the target.
+--- file Makefile
+# bui<point>ld
+# now
+all: app
+--- mode makefile-gmake-mode
+--- keys
+M-q

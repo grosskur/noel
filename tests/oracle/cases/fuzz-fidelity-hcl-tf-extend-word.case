@@ -1,0 +1,8 @@
+# Extend the marked word to the end of its enclosing declaration.
+--- file a.tf
+variable "region" {<point>
+  type = string
+}
+--- mode terraform-mode
+--- keys
+M-@ C-M-h

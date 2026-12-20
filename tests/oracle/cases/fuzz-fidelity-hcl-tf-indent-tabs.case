@@ -1,0 +1,8 @@
+# Reapplying indentation rebuilds even matching spaces and modifies the buffer.
+--- file a.tf
+variable "region" {
+  <point>type = string
+}
+--- mode terraform-mode
+--- keys
+TAB

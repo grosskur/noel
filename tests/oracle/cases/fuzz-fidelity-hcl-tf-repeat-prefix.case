@@ -1,0 +1,8 @@
+# A numeric mark prefix can wrap more than once.
+--- file a.tf
+variable "region" {
+  <point>type = string
+}
+--- mode terraform-mode
+--- keys
+C-u C-M-h

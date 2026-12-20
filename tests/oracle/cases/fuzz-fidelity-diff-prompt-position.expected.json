@@ -1,0 +1,23 @@
+{
+  "buffer": "a.diff",
+  "text": "diff -u a/a b/a\n@@ -1 +1 @@\n-hello\n+world\n",
+  "point": 42,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "[Char: N (78, #o116, #x4e) point=1 of 39 (0%) column=0]",
+  "buffers": [
+    "a.diff",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.diff": "diff -u a/a b/a\n@@ -1 +1 @@\n-hello\n+world\n"
+  },
+  "minibuffer": {
+    "prompt": "No comment syntax is defined.  Use: ",
+    "contents": "abc",
+    "point": 1
+  }
+}

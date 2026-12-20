@@ -11,7 +11,7 @@ use unicode_width::UnicodeWidthStr;
 use crate::cmd;
 use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
 use crate::commands::edit::indent_region_lines;
-use crate::commands::motion::{Paragraphs, forward_paragraph_in};
+use crate::commands::motion::{Paragraphs, forward_paragraph_in, skip_whitespace};
 use crate::editor::Editor;
 use crate::settings::s;
 
@@ -644,6 +644,15 @@ pub fn fill_paragraph(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 /// [`fill_paragraph`] called with no region to fill: the paragraph at
 /// point, though the mark is active.
 pub(super) fn fill_paragraph_at_point(ed: &mut Editor) -> CmdResult {
+    // makefile-fill-paragraph fills comments and variable assignments,
+    // leaving targets and recipes alone.
+    if ed.cur().mode.lang() == Some(Lang::Make) {
+        let t = &ed.cur().text;
+        let start = t.line_beginning(ed.point());
+        if t.char_at(skip_whitespace(t, start, t.line_limit(start))) != Some('#') {
+            return fill_make_assignment(ed);
+        }
+    }
     // Markdown's filling is its own (`fill-paragraph-function`).
     if let Some(r) = super::mdfill::fill_paragraph(ed) {
         return r;
@@ -663,6 +672,61 @@ pub(super) fn fill_paragraph_at_point(ed: &mut Editor) -> CmdResult {
         };
     }
     fill_text_paragraph(ed)
+}
+
+/// Treat the continued lines of a Make variable as one paragraph. Keep
+/// the tab and backslash out of the words so refilling can move breaks.
+fn fill_make_assignment(ed: &mut Editor) -> CmdResult {
+    let pt = ed.point();
+    let st = ed.structure();
+    let t = st.text;
+    let mut start = t.line_beginning(pt);
+    while start > t.point_min() && t.char_before(start - 1) == Some('\\') {
+        start = t.line_beginning(start - 1);
+    }
+    let first = skip_whitespace(t, start, t.line_limit(start));
+    let Some(mut n) = st
+        .tree
+        .and_then(|tree| tree.root_node().descendant_for_byte_range(first, first))
+    else {
+        return Ok(());
+    };
+    while !matches!(n.kind(), "variable_assignment" | "shell_assignment") {
+        let Some(parent) = n.parent().filter(|p| p.start_byte() == first) else {
+            return Ok(());
+        };
+        n = parent;
+    }
+    let prefix = t.slice_string(start..first);
+    let mut texts = Vec::new();
+    let mut line = first;
+    let end = loop {
+        let eol = t.line_limit(line);
+        if eol == t.point_max() || t.char_before(eol) != Some('\\') {
+            texts.push(line..eol);
+            break eol;
+        }
+        texts.push(line..eol - 1);
+        line = eol + 1;
+    };
+    let tail = t.len() - end;
+    refill(
+        ed,
+        Paragraph {
+            range: start..end,
+            texts,
+            first_prefix: prefix.clone(),
+            rest_prefix: prefix,
+            suffix: String::new(),
+            docstring: None,
+        },
+    )?;
+    let mut line = ed.cur().text.line_beginning(ed.cur().text.len() - tail);
+    while line > start {
+        ed.replace(line - 1..line - 1, "\t\\")?;
+        line = ed.cur().text.line_beginning(line - 1);
+    }
+    Ok(())
 }
 
 /// Fill a CSS `/* ... */` comment at point (used by `css::fill_paragraph`).
@@ -943,7 +1007,9 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
         })
     };
     if literal_at(pos).is_some()
-        || st.open_json_string(t.point_min()..pos).is_some()
+        || (matches!(st.lang, Some(Lang::Proto | Lang::GoWork))
+            && st.open_quote_on_line(pos, "\"").is_some())
+        || st.open_damaged_string(t.point_min()..pos).is_some()
         || st.shell_string_continuation(pos)
     {
         return true;
@@ -1000,9 +1066,13 @@ pub fn prog_fill_reindent_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
             None => Err(CmdError::user("No defun detected at point")),
         };
     }
-    let start = st.beginning_of_defun(pt, 1).unwrap_or(0);
-    let end = st.end_of_defun(start, 1).unwrap_or(st.text.len());
-    indent_region_lines(ed, start..end)
+    if matches!(st.lang, Some(Lang::Hcl | Lang::Terraform)) && st.hcl_block_end(pt, 1).is_none() {
+        return Err(CmdError::user("End of buffer"));
+    }
+    let range = st
+        .defun_to_reindent(pt)
+        .map_err(|e| CmdError::user(e.message))?;
+    indent_region_lines(ed, range)
 }
 
 /// `c-fill-paragraph`, `M-q` in C: fills a comment or string
@@ -1166,7 +1236,11 @@ fn plain_fill(lang: Lang) -> bool {
     use Lang::*;
     matches!(
         lang,
-        Bash | Cmake
+        Bash | Hcl
+            | Terraform
+            | Cmake
+            | Starlark
+            | Proto
             | Dockerfile
             | Toml
             | Lua

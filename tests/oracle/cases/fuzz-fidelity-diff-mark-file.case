@@ -1,0 +1,9 @@
+# Mark-defun selects a file and repeated commands extend the selection.
+--- file a.diff
+diff -u a/a b/a
+@@ -1 +1 @@
+-hello
++wo<point>rld
+--- mode diff-mode
+--- keys
+C-M-h C-M-h

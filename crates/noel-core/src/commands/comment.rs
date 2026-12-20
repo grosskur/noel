@@ -184,7 +184,6 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
             | JavaScript
             | TypeScript
             | Tsx
-            | Proto
             | Json
             | Hcl
             | Terraform
@@ -256,6 +255,10 @@ fn padleft(s: &str) -> String {
 /// one, judged from the quote characters before it on the line.
 fn in_string(st: &noel_syntax::Structure, pos: usize, quotes: &str) -> bool {
     use noel_syntax::{Context, Lang};
+    // protobuf-ts-mode uses a textual // search, including in strings.
+    if st.lang == Some(Lang::Proto) {
+        return false;
+    }
     if let Some(tree) = st.tree {
         if st.context_at(pos) == Context::String {
             return true;
@@ -267,6 +270,7 @@ fn in_string(st: &noel_syntax::Structure, pos: usize, quotes: &str) -> bool {
                     Lang::Ruby
                         | Lang::Elixir
                         | Lang::Json
+                        | Lang::Starlark
                         | Lang::TypeScript
                         | Lang::JavaScript
                         | Lang::Tsx
@@ -276,8 +280,8 @@ fn in_string(st: &noel_syntax::Structure, pos: usize, quotes: &str) -> bool {
             return false;
         }
     }
-    if st.lang == Some(Lang::Json) {
-        return st.open_json_string(st.text.point_min()..pos).is_some();
+    if matches!(st.lang, Some(Lang::Json | Lang::Starlark)) {
+        return st.open_damaged_string(st.text.point_min()..pos).is_some();
     }
     st.open_quote_on_line(pos, quotes).is_some()
 }
@@ -306,15 +310,20 @@ fn comment_search_forward(
         {
             // The starter's last character may repeat (`##`, `///`,
             // `/**`), then whitespace: a `/**/` is all starter but for
-            // its `/`. `<!--` doesn't: sgml-mode's `comment-start-skip`
-            // has it once.
+            // its `/`. The SGML and Protobuf starters occur just once.
             let rep = st.chars().last().unwrap();
             let mut end = pos + st.len();
-            for (p, c) in t.chars_from(end) {
-                if p >= limit || c != rep || st.starts_with("<!--") {
-                    break;
+            if !st.starts_with("<!--") && structure.lang != Some(noel_syntax::Lang::Proto) {
+                for (p, c) in t.chars_from(end) {
+                    if p >= limit || c != rep {
+                        break;
+                    }
+                    end = p + c.len_utf8();
                 }
-                end = p + c.len_utf8();
+            }
+            // bazel-mode's `comment-start-skip` matches #+ alone.
+            if structure.lang == Some(noel_syntax::Lang::Starlark) {
+                return Some((pos, end));
             }
             for (p, c) in t.chars_from(end) {
                 if p >= limit || !(c == ' ' || c == '\t') {
@@ -416,6 +425,11 @@ fn comment_choose_indent(ed: &Editor, syn: &Syntax, indent: usize) -> usize {
         // `comment-inline-offset` is 1.
         column(ed, before) + 1
     };
+    // A doubled Bazel starter is indented like code. On an existing
+    // line of code this leaves only the inline offset.
+    if ed.cur().mode.lang() == Some(noel_syntax::Lang::Starlark) && t.starts_with_at(pt, "##") {
+        return min;
+    }
     if max < min {
         max = min;
     }
@@ -513,11 +527,14 @@ fn comment_indent(ed: &mut Editor) -> CmdResult {
         return Ok(());
     }
     let found = comment_search_forward(ed.cur(), &syn, bol, eol);
-    // lua-ts-mode's syntax table knows no long brackets, so a line of
-    // a `--[[` comment after its first gets a comment as code does.
-    let lua = ed.cur().mode.lang() == Some(noel_syntax::Lang::Lua);
+    // Neither Lua's long brackets nor Protobuf's /* ... */ comments
+    // affect their modes' syntax tables.
+    let line_only = matches!(
+        ed.cur().mode.lang(),
+        Some(noel_syntax::Lang::Lua | noel_syntax::Lang::Proto)
+    );
     if found.is_none()
-        && !lua
+        && !line_only
         && (unfinished_c_comment(ed, &syn, bol)
             || matches!(
                 ed.structure().literal_at(bol),
@@ -708,6 +725,11 @@ fn comment_region_1(ed: &mut Editor, beg: usize, end: usize, arg: PrefixArg) -> 
     }
     if arg.is_num() && arg.count() < 0 {
         return uncomment_region(ed, beg, end);
+    }
+    // Unlike comment-indent, commenting a region needs a nonblank
+    // delimiter to pad and repeat. Keep the answer for later M-; calls.
+    if syn.start.trim().is_empty() {
+        return Err(CmdError::user("Wrong type argument: stringp, nil"));
     }
     let saved = ed.point();
     let pmark = ed
@@ -1370,7 +1392,9 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
                 col.min(comment_column.max(indentation(ed, start) + 2))
             })
         };
-        Some((starter, alone_indent))
+        let trailing_proto =
+            (!alone && eff == Some(noel_syntax::Lang::Proto)).then(|| column(ed, start));
+        Some((starter, alone_indent, trailing_proto))
     });
     crate::commands::edit::newline(ed, 1, false)?;
     // Delete the whitespace around the break.
@@ -1405,7 +1429,7 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         // CSS `/* ... */` comments continue across lines without repeating
         // `/*` (`comment-style = 'indent`), and so does any comment with
         // an end in mhtml-ts-mode (`comment-multi-line = t`).
-        Some((starter, _))
+        Some((starter, ..))
             if eff == Some(Lang::Css) || (mode_lang == Some(Lang::Mhtml) && ended(&starter)) =>
         {
             if eff != Some(Lang::JavaScript) {
@@ -1418,7 +1442,7 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             let col = indentation(ed, prev);
             indent_line_to(ed, col)
         }
-        Some((starter, alone_indent)) => {
+        Some((starter, alone_indent, trailing_proto)) => {
             // HTML `<!-- ... -->` comments close on the previous line before
             // starting a new comment on this line (`sgml-comment-indent-new-line`).
             if eff.is_some_and(Lang::is_markup)
@@ -1442,10 +1466,16 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             // the HTML modes at column 0, where sgml-mode's
             // `comment-indent-function` puts a comment that isn't
             // SGML's own `--`.
-            let r = match alone_indent {
-                Some(indent) => indent_line_to(ed, indent),
-                None if mode_lang.is_some_and(Lang::is_markup) => indent_line_to(ed, 0),
-                None => indent_according_to_mode(ed),
+            // With no matching indentation rule, protobuf-ts-mode
+            // keeps a continuation under the original // starter.
+            let r = match (alone_indent, trailing_proto) {
+                (Some(indent), _) => indent_line_to(ed, indent),
+                (_, Some(base)) => match super::indent::lang_indentation(ed) {
+                    Some(noel_syntax::Indentation::Column(col)) => indent_line_to(ed, col),
+                    _ => indent_line_to(ed, base),
+                },
+                _ if mode_lang.is_some_and(Lang::is_markup) => indent_line_to(ed, 0),
+                _ => indent_according_to_mode(ed),
             };
             let c = ed.cur().text.marker_pos(cmark);
             ed.cur_mut().text.remove_marker(cmark);

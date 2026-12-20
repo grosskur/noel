@@ -1,0 +1,7 @@
+# Leave a string broken across lines before leaving the list.
+--- file BUILD
+srcs = ["hel
+    <point>lo.cc"]
+--- mode bazel-mode
+--- keys
+C-M-u

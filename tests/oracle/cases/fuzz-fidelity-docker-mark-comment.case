@@ -1,0 +1,9 @@
+# The first end search starts before the leading comment. Seed 2027032494.
+--- file Dockerfile
+# build
+(((
+<point>alpine
+WORKDIR /src
+--- mode dockerfile-ts-mode
+--- keys
+C-M-h

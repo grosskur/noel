@@ -1,0 +1,9 @@
+# With an empty region, indentation leaves the file clean. Seed 2027200907.
+--- file a.tf
+variable "region" {
+  type = string
+  d<point>efault = "us-east-1"
+}
+--- mode terraform-mode
+--- keys
+C-SPC C-M-\

@@ -167,7 +167,7 @@ reference material.
 | `anyhow` | current | Internal errors (`CmdError::Internal`). |
 | `serde`, `toml` | current | Configuration. |
 | `serde_json` | 1 | The LSP protocol (`noel-lsp`, §27.2); oracle recordings. |
-| `rustix` | current | `kill(SIGSTOP)` for suspend, process groups. |
+| `rustix` | current | `kill(SIGSTOP)` for suspend, process groups, thread CPU time for matching delimiters. |
 | `signal-hook` | current | `SIGHUP`, `SIGTERM`, `SIGCONT` delivery as events. |
 | `insta`, `proptest` (dev) | current | Snapshot and property tests. |
 | `vt100` (dev) | current | Parsing real Emacs output in the terminal oracle (§24.5). |
@@ -1198,11 +1198,11 @@ against tree-sitter 0.27 (§A).
 | YAML | `*.yml`, `*.yaml` | `tree-sitter-yaml` 0.7.2 | noel's own | `indent-relative`, as yaml-ts-mode | none |
 | JSON | `*.json`, `*.jsonc`, `*.jsonl`, `*.ndjson` | `tree-sitter-json` 0.24.8 | noel's own | rules, 2 | none |
 | SQL | `*.sql` | vendored `sql` | grammar's `queries/` | `indent-relative`, as sql-mode | none |
-| Protobuf | `*.proto` | `tree-sitter-proto` 0.6.0 | noel's own | rules, `buf format`, 2 | none |
+| Protobuf | `*.proto` | `tree-sitter-proto` 0.6.0 | noel's own | `protobuf-ts-mode` rules, 2 | none |
 | Terraform/HCL | `*.tf`, `*.tfvars`, `*.hcl`, `*.nomad` | `tree-sitter-hcl` 1.1.0 | **none shipped**; vendor from Helix or write | rules, `terraform fmt`, 2 | none built in |
-| Bazel/Starlark | `BUILD`, `BUILD.bazel`, `WORKSPACE`, `MODULE.bazel`, `*.bzl`, `*.bazel`, `*.BUILD`, `*.star`, `BUCK` | `tree-sitter-starlark` 1.3.0 | crate | Python-style cycling, 4 | none built in |
+| Bazel/Starlark | `BUILD`, `BUILD.bazel`, `WORKSPACE`, `MODULE.bazel`, `*.bzl`, `*.bazel`, `*.BUILD`, `*.star`, `BUCK` | `tree-sitter-starlark` 1.3.0 | crate | `indent-relative` | none built in |
 | Shell | `*.sh`, `*.bash`, `.bashrc`, `.zshrc` (Bash grammar), shebang | `tree-sitter-bash` 0.25.1 | noel's own | rules, `shfmt`/`sh-mode`, 4 | none |
-| Makefile | `Makefile`, `*.mk`, `GNUmakefile` | `tree-sitter-make` 1.1.1 | crate | `TAB` inserts a tab in recipes | none |
+| Makefile | `Makefile`, `*.mk`, `GNUmakefile` | `tree-sitter-make` 1.1.1 | crate | `TAB` inserts a tab | none |
 | Python | `*.py`, shebang | `tree-sitter-python` 0.25.0 | noel's own | Python-style cycling, 4 | none |
 | Markdown | `*.md`, `*.markdown`, `*.mdx` | `tree-sitter-md` 0.5.4, block and inline grammars | noel's own, after markdown-ts-mode (§15.4) | none | none |
 | TOML | `*.toml`, `Cargo.lock` | `tree-sitter-toml-ng` 0.7.0 | noel's own | rules, `taplo`, 2 | none |
@@ -2197,29 +2197,30 @@ language.
   move it to the first non-blank character;
 - for a cycling language (below), repeated `TAB` moves the line to the next
   candidate column, wrapping around;
-- in a Makefile recipe, `TAB` inserts a tab (`insert-tab`);
+- in a Makefile without an active region, `TAB` inserts a tab (`insert-tab`);
 - with a prefix argument, the rest of the expression that starts on the
   line moves by as much as the line did.
 
 `RET` inserts a newline and indents the new line (`electric-indent-mode`).
 Where the Emacs mode's indentation function can reindent (go-mode and
 its go-dot-mod-mode, rust-mode, js-mode, typescript-mode, json-ts-mode,
-cmake-ts-mode, lua-ts-mode, csharp-ts-mode, sh-mode, hcl-mode and terraform-mode), `RET` first reindents the line it
+cmake-ts-mode, lua-ts-mode, csharp-ts-mode, sh-mode, protobuf-ts-mode,
+hcl-mode and terraform-mode), `RET` first reindents the line it
 ends; python-mode and CC Mode set `electric-indent-inhibit`, and the
 others use `indent-relative`, so they don't. `C-j` inserts a newline without
 indenting. Typing one of the language's electric characters reindents the
 line. They are those of the author's Emacs modes: `}`, `)` and `:` in Go;
 `}` in Rust; `{}():;,` in JavaScript, JSON, Java and C#; `{}[]` in HCL and
 Terraform; `{}();,` in Zig; `{}()[]:;,` in Kotlin; `{}():;,#` in Swift;
-CC Mode's electric keys `{}():;,` in C and
-C++ (and `#`) and Protobuf; none
-elsewhere. In Python, as python-mode's own hook has it, only a colon ending
+CC Mode's electric keys `{}():;,` in C and C++ (and `#`). Protobuf
+only has electric newline. In Python, as python-mode's own hook has it, only a colon ending
 a line that starts with `else`, `elif`, `except` or `finally` reindents
 it, and indenting such a line says which block it closes
 (`Closes if x:`).
 
 `C-M-\` (`indent-region`) indents each non-empty line in the region and
-says `Indenting region...done` (CC Mode: `Indenting region... done`). With
+says `Indenting region...done` (CC Mode uses `Indenting region... done`,
+Protobuf's tree-sitter indenter is silent). With
 a numeric argument, it indents each line to that column. A cycling line
 already at one of its candidates keeps it: python-mode would
 move it to their deepest level, into the block above, which changes the
@@ -2393,14 +2394,21 @@ Indentation strategies, per language:
    `taplo` manifests 100.00% on 2-space files, `docker-library/golang`
    100.00% and `docker-library/python` 99.92%, `golang/tools` `go.mod`
    100.00%, and `protocolbuffers/txtpbfmt` golden outputs 100.00%).
-3. **Cycling** (Python, Starlark): compute a list of plausible
+   The editor uses `IndentOptions::for_mode`. In Protobuf it indents
+   direct body members one level and aligns closing tokens with their
+   parents. Split fields and unmatched lines keep their indentation.
+   `IndentOptions::new` retains the `buf format` conventions used for
+   the corpus checks.
+3. **Cycling** (Python): compute a list of plausible
    columns, best first. For Python-style languages: one level deeper after
    a line ending in `:`, then the previous line's indentation, then each
    enclosing block's level. Lines starting with `return`, `pass`, `break`,
    `continue` or `raise` dedent the line after them. Repeated `TAB` cycles
    through the list, as `python-mode` does. At the end of Python
    indentation, `DEL` dedents to the nearest smaller candidate, or to
-   the left margin if there is none.
+   the left margin if there is none. The syntax library also provides
+   these candidates for Starlark. In the editor `bazel-mode` uses
+   `indent-relative` for `TAB`, `RET` and region indentation.
 4. **Justfile**: a recipe's lines are shell, or another language after a
    shebang, so `TAB` leaves them where they are. A new line after a
    recipe's header goes one level in, and one after a line of the recipe
@@ -2488,14 +2496,19 @@ formatter-clean code, reindenting every line must change nothing.
   and going back from a string's start likewise. Another: a scan that
   starts in a comment moves over the brackets there as over code's,
   goes on in the code where the comment ends, and stops at a bracket
-  in the comment that nothing there matches.
+  in the comment that nothing there matches. In go.work and Protobuf
+  the syntax table treats the slashes of `//` as symbol characters.
+  Quoted text after the slashes can still contain literal brackets.
 - **Defuns** (`C-M-a`, `C-M-e`, `C-M-h`): per-language node types (Go
   `function_declaration` and `method_declaration`, Rust `function_item` and
-  `impl_item`, and so on).
+  `impl_item`, and so on). In HCL and Terraform these commands navigate
+  and mark blocks by their headers. The direct movement commands
+  leave the mark alone. An unfinished block ends at the accessible
+  buffer limit. In Diff mode a defun is a file's patch.
 - **In tree-sitter modes** (JSON, Rust, Go, TypeScript, TSX, JavaScript,
   YAML, whose `C-M-f` alone still scans characters, TOML, shell, C, C++,
-  Java, Lua, C# and Python, CMake, whose defuns alone are treesit's, and
-  Zig, Kotlin and Swift, noel's own), sexps and defuns move as
+  Java, Lua, C# and Python, CMake and Protobuf, whose defuns alone are
+  treesit's, and Zig, Kotlin and Swift, noel's own), sexps and defuns move as
   treesit's commands do (`crates/noel-syntax/src/structure/treesit.rs`):
   - Each language names the node kinds that are its lists and defuns,
     noel's own kinds, checked against the oracle's recordings.
@@ -2527,9 +2540,11 @@ formatter-clean code, reindenting every line must change nothing.
     included range keeps the original buffer offsets. The parser reads
     rope chunks and reuses subtrees of the current tree. At the end of
     the range the backward scan can follow the tree's right edge.
-    In files over 1 MB a parse that takes longer than 1 ms is retried
-    from the enclosing top-level item within the same distance limit.
-    If that also takes over 1 ms, the scan uses the buffer tree.
+    Optional feedback has a 2 ms parse budget. On Linux and macOS a
+    prefix of at most 4 KiB uses the thread's CPU time so a scheduling
+    pause cannot suppress the warning. Other searches use elapsed
+    time and can retry from the enclosing declaration after 1 ms.
+    A quit request cancels either search.
   - In Python, as python-ts-mode has it, `C-M-f` moves over sexp nodes,
     nearly every node, keywords and operators too, but scans characters
     in strings and comments; `C-M-n` goes by those sexps, by the tree
@@ -2639,7 +2654,7 @@ formatter-clean code, reindenting every line must change nothing.
   goes back 102,400 characters (`blink-matching-paren-distance`), and
   an opener further back than that is none; `show-paren-mode` looks as
   far as the text goes.
-- **Filling**: `M-q` is `fill-paragraph` in text, YAML, TOML and Diff,
+- **Filling**: `M-q` is `fill-paragraph` in text, YAML, TOML, Make and Diff,
   which fills the paragraph at or after point to `fill-column`. Paragraphs
   are separated by blank lines; lines after the first take the second
   line's prefix (blanks and list or quotation marks, as adaptive fill
@@ -2662,7 +2677,7 @@ formatter-clean code, reindenting every line must change nothing.
   (`fill-comment-paragraph`), so none from a blank line before one;
   Python fills a comment or a string in triple quotes with
   point in it; a mode with no filling of its own (sh, CMake, TOML,
-  JSON, Lua) fills the comment on point's line, and otherwise the
+  JSON, Lua, Bazel, Protobuf) fills the comment on point's line, and otherwise the
   paragraph as text, code and all, apart from the lines that start
   with comments. A line that starts with a comment starts a paragraph
   to `fill-paragraph`, which adds `comment-start-skip` to
@@ -2670,8 +2685,12 @@ formatter-clean code, reindenting every line must change nothing.
   lines the paragraph is the first of them, with the code after it if
   code follows, and it is filled as text: its starter is a word like
   the others and no fill prefix, since `fill-context-prefix` takes no
-  prefix that would start a paragraph. In Protobuf it is CC Mode's
-  `c-fill-paragraph`, which only fills comments and strings.
+  prefix that would start a paragraph. In Protobuf the syntax table
+  treats `//` as symbol characters, so `M-q` in a line comment still
+  looks for the surrounding definition.
+  - In Makefiles `M-q` fills comments and wraps variable assignments
+    with a tab and backslash at each continuation. It preserves rule
+    and recipe boundaries.
   - In Markdown `M-q` fills as markdown-ts-mode does
     (`markdown-ts--fill-paragraph`), what point is in by itself:
     - In a list item, the item's own first paragraph, its lines after
@@ -2891,7 +2910,8 @@ an answer, as noel can't tell it from the `ESC` of a Meta key.
 `M-x diff-buffer-with-file` runs `diff -u` on a buffer's file and a copy
 of the buffer, showing the command, the diff and `Diff finished` in
 `*Diff*`. A read-only diff takes diff-mode's keys there: `n` and `p`
-between hunks, special-mode's (`g` runs the diff again), and in any diff
+between hunks, `N` and `P` or `}` and `{` between files, special-mode's
+(`g` runs the diff again), and in any diff
 `RET`, `o` and `C-c C-c` (`diff-goto-source`) go to the text the hunk at
 point changes, in the file its header names, found near the hunk's line as
 either side has it, case mattering (on a removed line, the new side if the

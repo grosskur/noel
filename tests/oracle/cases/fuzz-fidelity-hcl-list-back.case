@@ -1,0 +1,10 @@
+# Moving backward over a group inside a block stops at its opening brace (seed 2027006569).
+--- file a.hcl
+job "web" {
+  group "api" {
+    c<point>ount = 2
+  }
+}
+--- mode hcl-mode
+--- keys
+C-M-p

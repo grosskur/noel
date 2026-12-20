@@ -1,0 +1,19 @@
+{
+  "buffer": "a.proto",
+  "text": "syntax = \"proto3\";\n\nmessage Greeting {\n  string name = 1;\n}\n",
+  "point": 21,
+  "mark": 56,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "a.proto",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.proto": "syntax = \"proto3\";\n\nmessage Greeting {\n  string name = 1;\n}\n"
+  },
+  "minibuffer": null
+}

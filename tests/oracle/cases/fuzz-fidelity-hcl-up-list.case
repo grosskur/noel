@@ -1,0 +1,10 @@
+# Move out of an inner object to its opening brace.
+--- file a.hcl
+locals {
+  x = {
+    <point>name = "a"
+  }
+}
+--- mode hcl-mode
+--- keys
+C-M-u

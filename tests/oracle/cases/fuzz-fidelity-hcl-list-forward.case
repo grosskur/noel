@@ -1,0 +1,8 @@
+# Forward-list stops just after the matched block, before its newline.
+--- file a.hcl
+<point>locals {
+  x = { labels = [1, 2] }
+}
+--- mode hcl-mode
+--- keys
+C-M-n

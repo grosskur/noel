@@ -1,0 +1,8 @@
+# A message body sets the continuation column of a trailing comment.
+--- file service.proto
+message A {
+  int32 id = 1; // hello <point>there
+}
+--- mode protobuf-ts-mode
+--- keys
+M-j

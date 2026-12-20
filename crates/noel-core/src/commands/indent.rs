@@ -43,7 +43,7 @@ fn python_closes_message(ed: &mut Editor) {
 /// The engine's options for `lang` in the current buffer.
 fn indent_options(ed: &Editor, lang: noel_syntax::Lang) -> noel_syntax::IndentOptions {
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
-    let mut opts = noel_syntax::IndentOptions::new(lang, tw);
+    let mut opts = noel_syntax::IndentOptions::for_mode(lang, tw);
     opts.offset = ed.get::<s::IndentOffset>().max(1) as usize;
     opts.style =
         noel_syntax::CStyle::from_name(&ed.get::<s::CTsModeIndentStyle>()).unwrap_or_default();
@@ -80,6 +80,16 @@ pub(super) fn indent_line_as(ed: &mut Editor, ind: Option<Indentation>) -> CmdRe
 /// is wrong, the others, treesit's among them, use `indent-line-to`.
 fn lang_indent_line_to(ed: &mut Editor, column: usize) -> CmdResult {
     let mode = ed.cur().mode;
+    // hcl-mode removes and rebuilds indentation on every request.
+    // Even an unchanged column can modify the buffer and move markers.
+    if matches!(mode.lang(), Some(Lang::Hcl | Lang::Terraform)) {
+        let t = &ed.cur().text;
+        let bol = t.line_beginning(ed.point());
+        let end = skip_whitespace(t, bol, t.line_limit(bol));
+        if bol < end {
+            ed.delete_region(bol..end)?;
+        }
+    }
     if !mode.treesit() && matches!(mode.lang(), Some(Lang::C | Lang::Proto)) {
         let tw = ed.get::<s::TabWidth>().max(1) as usize;
         let t = &ed.cur().text;
@@ -332,8 +342,11 @@ pub fn indent_relative(ed: &mut Editor, first_only: bool) -> CmdResult {
                     p = t.next_char_pos(p);
                 }
             }
+            // Trailing whitespace supplies an alignment column too,
+            // even on a line consisting entirely of spaces or tabs.
+            let before_space = p;
             p = skip_whitespace(t, p, end);
-            if p != end {
+            if p != end || p > before_space {
                 indent = Some(current_column(t, p, tw));
             }
             break;
@@ -363,6 +376,10 @@ pub fn indent_for_tab_command(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         && !r.is_empty()
     {
         return indent_region_lines(ed, r);
+    }
+    // makefile-mode inserts a literal tab even outside a recipe.
+    if ed.cur().mode.lang() == Some(Lang::Make) {
+        return insert_tab(ed, arg);
     }
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
     let bol = ed.cur().text.line_beginning(ed.point());
@@ -400,6 +417,16 @@ pub fn indent_for_tab_command(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         }
     };
     if let Some(column) = column {
+        // A single-line HCL TAB moves past the indentation before
+        // replacing it. A region TAB keeps the original undo position.
+        if matches!(ed.cur().mode.lang(), Some(Lang::Hcl | Lang::Terraform)) {
+            let t = &ed.cur().text;
+            let end = skip_whitespace(t, bol, t.line_limit(bol));
+            if ed.point() < end {
+                ed.cur_mut().text.set_point_before_command(Some(end));
+                ed.set_point(end);
+            }
+        }
         lang_indent_line_to(ed, column)?;
         python_closes_message(ed);
     }
@@ -551,8 +578,12 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
     let mut line = ed.cur().text.line_of(r.start);
     let first = line;
     let mut result = Ok(());
-    // sh-mode skips an empty region even when point is past BOL.
-    let empty_shell = r.is_empty() && ed.cur().mode.lang() == Some(noel_syntax::Lang::Bash);
+    // These modes skip an empty region even when point is past BOL.
+    let empty = r.is_empty()
+        && matches!(
+            ed.cur().mode.lang(),
+            Some(Lang::Bash | Lang::Starlark | Lang::Hcl | Lang::Terraform)
+        );
     let treesit_region = treesit_indent_region(ed.cur().mode);
     // The lines treesit's indent-region has reindented in its batch,
     // each with the column it had.
@@ -588,7 +619,7 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
     };
     loop {
         let t = &ed.cur().text;
-        if empty_shell || line >= t.line_count() {
+        if empty || line >= t.line_count() {
             break;
         }
         let bol = t.clip(t.line_start(line));

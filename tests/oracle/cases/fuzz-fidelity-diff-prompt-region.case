@@ -1,0 +1,9 @@
+# Mark-defun includes the read-only comment prompt when filling and zapping.
+--- file a.diff
+diff -u a/a b/a
+@@ -1 +1 @@
+-hello
++wo<point>rld
+--- mode diff-mode
+--- keys
+C-x C-; C-b C-M-t C-M-h M-q M-z o

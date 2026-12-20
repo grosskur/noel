@@ -1,0 +1,8 @@
+# Mark the keyword of a declaration missing its body.
+--- file service.proto
+syntax = "proto3";
+
+message Greet<point>ing
+--- mode protobuf-ts-mode
+--- keys
+C-M-h

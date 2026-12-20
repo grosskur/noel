@@ -1,0 +1,19 @@
+{
+  "buffer": "BUILD",
+  "text": "srcs = [\"hel\n    lo.cc\"]\n",
+  "point": 9,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "BUILD",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "BUILD": "srcs = [\"hel\n    lo.cc\"]\n"
+  },
+  "minibuffer": null
+}

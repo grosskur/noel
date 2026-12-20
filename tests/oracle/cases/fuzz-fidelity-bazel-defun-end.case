@@ -1,0 +1,8 @@
+# Stop at the opening line of an unfinished form.
+--- file BUILD
+rule()
+(
+    foo<point>
+--- mode bazel-mode
+--- keys
+C-M-e

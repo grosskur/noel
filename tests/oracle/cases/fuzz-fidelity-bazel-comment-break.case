@@ -1,0 +1,6 @@
+# Continue the hashes without carrying over spaces.
+--- file BUILD
+  ## hello <point>there
+--- mode bazel-mode
+--- keys
+M-j

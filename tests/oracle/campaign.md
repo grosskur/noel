@@ -7,6 +7,10 @@ retained per seed. A missing result is a failed check. A reviewed
 difference is counted separately and requires the exact input, recorded
 state and previously accepted field changes.
 
+The [language-mode follow-up](#language-mode-follow-up) replays the
+same inputs after the fixes to HCL, Terraform, Bazel, Protobuf and
+Diff. The initial campaign results below are preserved for comparison.
+
 ## Original 4,000
 
 The `all` profile reproduced seeds 2026122000–2026125999 with the
@@ -146,7 +150,8 @@ session in the main run panicked.
 
 The first run produced 6,749 groups by mode, changed fields and reduced
 keys, including missing results. One bug can produce many groups. The
-following reductions still differ when replayed individually.
+following reductions still differed when replayed individually at
+`0fcda27`.
 
 | Seed | Mode and keys | Observed difference |
 |---|---|---|
@@ -158,6 +163,110 @@ following reductions still differ when replayed individually.
 | 2027002469 | Make `TAB` | Emacs inserts a tab inside a comment. Noel leaves the line unchanged. |
 | 2027002519 | Markdown `C-M-h` | Emacs marks a heading. Noel leaves the region inactive. |
 | 2027014729 | TSX `M-;` | Emacs uses a JSX comment in markup. Noel uses a line comment. |
+
+## Language-mode follow-up
+
+Compared with `0fcda27`, **2,424 previously different sessions now
+match**, including the 12 regressions from the first campaign. Every
+previous match still agrees. No review exceptions were added. The
+original 4,000 still have 3,983 matches and the same 17 reviewed
+differences.
+
+| Expanded set | Matches | Differences before | Differences now | Missing |
+|---|---:|---:|---:|---:|
+| Campaign | 97,179 | 5,181 | 2,765 | 56 |
+| Reserve | 493 | 14 | 6 | 1 |
+| Combined | 97,672 | 5,195 | 2,771 | 57 |
+
+All 104,500 inputs ran again against the recorded Emacs states. The
+last change affected only HCL and Terraform region indentation.
+All 2,053 sessions in those modes then ran again. Their results
+replace the corresponding rows above, after matching the seed,
+complete input and Emacs recording. Four more sessions matched.
+The merged reports are in `target/fidelity/merged`.
+
+The following counts include the reserve. The first four modes
+accounted for 2,072 differences and now account for 66. The same
+57 incomplete HCL and Terraform recordings remain missing. Noel stops
+at the accessible buffer limit when a block has no closing brace.
+A [Rust test](../../crates/noel-syntax/src/structure/hcl.rs) checks
+that behavior because the pinned Emacs can loop on this input.
+
+| Mode | Inputs | Differences before | Differences now | Missing |
+|---|---:|---:|---:|---:|
+| HCL | 1,032 | 696 | 29 | 28 |
+| Terraform | 1,021 | 612 | 17 | 29 |
+| Bazel | 1,054 | 390 | 11 | 0 |
+| Protobuf | 1,036 | 374 | 9 | 0 |
+| Diff | 1,054 | 307 | 64 | 0 |
+| Make | 1,010 | 252 | 123 | 0 |
+| go.work | 1,070 | 129 | 99 | 0 |
+| Markdown | 1,024 | 259 | 256 | 0 |
+| SQL | 1,030 | 313 | 312 | 0 |
+| TOML | 1,074 | 327 | 327 | 0 |
+
+TOML, SQL and Markdown now account for the three largest groups.
+Remaining issues include SQL statement motion, marking Markdown
+headings, navigating damaged declarations and editing inside Diff
+prompts. A single session can expose several of these behaviors.
+
+### Behavior covered
+
+The 93 new `fuzz-fidelity-*` cases include the fixes below. The HCL,
+Terraform, Bazel, Protobuf and Make [examples](#fixes-and-remaining-examples)
+now match both as reductions and as complete sessions.
+
+- In HCL and Terraform, block navigation, marking and filling account
+  for the position of the opening brace. Indentation accounts for
+  strings split by a newline and the effect of replacing whitespace on
+  point and mark.
+- Bazel uses relative indentation, including on a line split inside
+  a string. Protobuf indents body members and closing tokens and
+  recognizes messages, enums, services and RPCs as defuns. These are
+  interactive rules. Standalone formatting conventions remain available.
+- Diff commands move between file headers, mark a file's patch and
+  handle movement into a read-only minibuffer prompt. `M-{` and `M-}`
+  move by file. In a read-only diff the same keys work without Meta.
+- Makefile filling preserves targets and recipe boundaries and wraps
+  variable assignments. `TAB` works inside comments. Further cases
+  cover expression transposition in Markdown, go.work and Protobuf,
+  and reindenting a shell function with a missing closing brace.
+- Replaying all modes exposed a Dockerfile regression in 2027032494.
+  When marking an unfinished expression, the error can leave point
+  before the leading comment. The next deletion now removes the
+  intended character.
+
+### Fresh inputs
+
+Another 1,000 sessions used the `languages` profile with one mode per
+run. Each recording was replayed with both the previous build and the
+updated editor. Two Terraform regressions found here concerned undo
+after a region `TAB` and a spurious modification on an empty region.
+After fixing them, no previous match regressed.
+
+| Mode | First seed | Inputs | Matches before | Matches now | Differences now | Missing |
+|---|---:|---:|---:|---:|---:|---:|
+| `bazel-mode` | 2027200000 | 250 | 174 | 246 | 4 | 0 |
+| `protobuf-ts-mode` | 2027200250 | 250 | 159 | 247 | 3 | 0 |
+| `hcl-mode` | 2027200500 | 250 | 87 | 237 | 9 | 4 |
+| `terraform-mode` | 2027200750 | 250 | 91 | 239 | 5 | 6 |
+| Combined | | 1,000 | 511 | 969 | 21 | 10 |
+
+The `all` profile also matched 699 of 700 new inputs beginning at
+2026128000. Both builds differed on Ruby seed 2026128672. After
+`C-M-h .` the oracle indents the leading dot eight columns further.
+The headless fuzzer ran 2,350 sessions of 150 steps each beginning
+at 2026129000 without a panic or hang.
+
+### Intermittent delimiter messages
+
+The four timing-sensitive seeds above ran 250 times each with ten
+workers sharing one logical CPU. Before the change, 25 of 1,000 runs
+lost the mismatch warning. All 1,000 matched afterward. On Linux and
+macOS, parsing a prefix of at most 4 KiB now charges the editor
+thread's CPU time. Longer prefixes keep the elapsed-time budget.
+The [structure tests](../../crates/noel-syntax/tests/structure_cases.rs)
+simulate a scheduling pause and also check that quit stops the search.
 
 ## Reproduction
 
@@ -175,6 +284,8 @@ NOEL_FUZZ_PROFILE=all just oracle-fuzz 4000 2026122000
 NOEL_FUZZ_PROFILE=expanded just oracle-fuzz 100000 2027000000
 NOEL_FUZZ_PROFILE=expanded just oracle-fuzz 500 2027100000
 NOEL_FUZZ_PROFILE=expanded just oracle-fuzz 1 2027000252
+NOEL_FUZZ_PROFILE=languages NOEL_FUZZ_MODE=bazel-mode NOEL_FUZZ_REDUCE=0 \
+    just oracle-fuzz 250 2027200000
 ```
 
 Runs with remaining differences or missing recordings exit unsuccessfully.

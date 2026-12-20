@@ -1,0 +1,7 @@
+# Backward motion starts inside the unfinished quoted value.
+--- file a.tf
+variable "region" {
+  default = "us-east-<point><eof>
+--- mode terraform-mode
+--- keys
+C-M-b

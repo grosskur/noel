@@ -1,0 +1,8 @@
+# Return inside a Terraform string leaves the continuation unindented (seed 2027000808).
+--- file a.tf
+variable "region" {
+  default = "us-eas<point>t-1"
+}
+--- mode terraform-mode
+--- keys
+RET

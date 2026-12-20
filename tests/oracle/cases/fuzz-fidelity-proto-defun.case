@@ -1,0 +1,10 @@
+# The message is a defun, separate from the syntax declaration.
+--- file a.proto
+syntax = "proto3";
+
+message Greeting {
+  string name = <point>1;
+}
+--- mode protobuf-ts-mode
+--- keys
+C-M-a

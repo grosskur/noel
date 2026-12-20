@@ -1,0 +1,8 @@
+# Report an unfinished form before changing indentation. Seed 2027094291.
+--- file BUILD
+cc_library
+(
+    name = "hello",<point>
+--- mode bazel-mode
+--- keys
+M-q

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.tf",
+  "text": "locals {\n  items = [\n    1,\n    2\n  ]\n}\n",
+  "point": 1,
+  "mark": 41,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Indenting region...done",
+  "buffers": [
+    "a.tf",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.tf": "locals {\nitems = [\n1,\n2\n ]\n}\n"
+  },
+  "minibuffer": null
+}

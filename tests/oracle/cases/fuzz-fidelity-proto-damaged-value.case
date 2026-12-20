@@ -1,0 +1,7 @@
+# A quoted value is still one expression after a damaged keyword. Seed 2027030108.
+--- file service.proto
+syntaxé<point> "proto3";
+message Foo {}
+--- mode protobuf-ts-mode
+--- keys
+C-M-f

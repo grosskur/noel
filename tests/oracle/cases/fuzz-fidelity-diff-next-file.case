@@ -1,0 +1,13 @@
+# Diff file navigation skips to the next header.
+--- file a.diff
+diff -u a/a b/a
+@@ -1 +1 @@
+-hello
++wo<point>rld
+diff -u a/b b/b
+@@ -1 +1 @@
+-old
++new
+--- mode diff-mode
+--- keys
+M-}

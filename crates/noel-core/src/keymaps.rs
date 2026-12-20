@@ -698,6 +698,8 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     // Programming modes (lisp/progmodes/prog-mode.el).
     let prog = km.create("prog-mode-map", None);
     bind(km, prog, "M-q", "prog-fill-reindent-defun");
+    let make = km.create("makefile-gmake-mode-map", Some(prog));
+    bind(km, make, "M-q", "fill-paragraph");
     // lisp/progmodes/compile.el.
     let compilation = km.create("compilation-mode-map", Some(special));
     for (k, c) in [
@@ -777,6 +779,10 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     let diff_keys = [
         ("n", "diff-hunk-next"),
         ("p", "diff-hunk-prev"),
+        ("N", "diff-file-next"),
+        ("P", "diff-file-prev"),
+        ("}", "diff-file-next"),
+        ("{", "diff-file-prev"),
         ("TAB", "diff-hunk-next"),
         ("S-TAB", "diff-hunk-prev"),
         ("RET", "diff-goto-source"),
@@ -985,6 +991,7 @@ pub fn mode_map(ed: &Editor, mode: Mode) -> Option<KeymapId> {
             use noel_syntax::Lang::*;
             match l {
                 Diff => "diff-mode-map",
+                Make => "makefile-gmake-mode-map",
                 // yaml-ts-mode, toml-ts-mode, latex-ts-mode, and typst-ts-mode
                 // aren't programming modes, nor is markdown-ts-mode.
                 Yaml | Toml | Latex | Typst => return None,

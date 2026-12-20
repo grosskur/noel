@@ -1,0 +1,7 @@
+# Transpose from just before the newline inside a comment.
+--- file BUILD
+x = "bar",   # <point>
+y = 2
+--- mode bazel-mode
+--- keys
+C-M-t

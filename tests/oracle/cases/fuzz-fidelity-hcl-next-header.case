@@ -1,0 +1,11 @@
+# At top level, move to the end of the next complete block.
+--- file a.hcl
+first {
+  x = 1
+<point>}
+second {
+  x = 2
+}
+--- mode hcl-mode
+--- keys
+C-M-e

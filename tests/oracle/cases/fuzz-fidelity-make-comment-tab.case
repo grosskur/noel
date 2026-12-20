@@ -1,0 +1,7 @@
+# TAB inserts a tab inside a Makefile comment. Seed 2027002469.
+--- file Makefile
+# bui<point>ld
+all: app
+--- mode makefile-gmake-mode
+--- keys
+TAB

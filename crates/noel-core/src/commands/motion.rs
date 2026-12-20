@@ -1073,6 +1073,11 @@ fn move_sentence(ed: &mut Editor, n: i64) -> CmdResult {
     }
     let double = ed.get::<s::SentenceEndDoubleSpace>();
     let mut style = Paragraphs::of(ed.cur().mode);
+    if n < 0
+        && let Some(r) = backward_in_prompt(ed, |t, p| Ok(forward_sentence(t, p, n, double, style)))
+    {
+        return r;
+    }
     let html = style == Paragraphs::Html;
     // In a script comment the comment commands set up C-style
     // paragraphs. The sentence ending still includes HTML tags.
@@ -1085,6 +1090,18 @@ fn move_sentence(ed: &mut Editor, n: i64) -> CmdResult {
         return Err(CmdError::user(msg));
     }
     Ok(())
+}
+
+/// A backward scan starting in the prompt cannot reach the editable
+/// field. Run the same text motion there without changing the input.
+pub(super) fn backward_in_prompt(
+    ed: &mut Editor,
+    motion: impl FnOnce(&Text, usize) -> Result<usize, CmdError>,
+) -> Option<CmdResult> {
+    let mini = ed.mini.as_mut().filter(|_| ed.current == ed.minibuffer)?;
+    let p = mini.prompt_point?;
+    let t = Text::from_str(&mini.prompt);
+    Some(motion(&t, p).map(|p| mini.prompt_point = Some(p)))
 }
 
 // ----------------------------------------------------------------
@@ -1104,15 +1121,22 @@ pub fn beginning_of_buffer(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         ed.set_point(p);
         forward_line(ed, 1);
     } else {
-        ed.set_point(0);
-        if ed.current == ed.minibuffer
-            && let Some(m) = &mut ed.mini
-            && !m.prompt.is_empty()
-        {
-            m.prompt_point = Some(0);
-        }
+        goto_bob(ed);
     }
     Ok(())
+}
+
+/// Move to the beginning of the accessible buffer, including the prompt
+/// when a command moves over the minibuffer's input field boundary.
+pub(super) fn goto_bob(ed: &mut Editor) {
+    ed.set_point(0);
+    if ed.current == ed.minibuffer
+        && ed.cur().text.point_min() == 0
+        && let Some(m) = &mut ed.mini
+        && !m.prompt.is_empty()
+    {
+        m.prompt_point = Some(0);
+    }
 }
 
 pub fn end_of_buffer(ed: &mut Editor, arg: PrefixArg) -> CmdResult {

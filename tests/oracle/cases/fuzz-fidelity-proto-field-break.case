@@ -1,0 +1,8 @@
+# A split field declaration has no continuation offset.
+--- file service.proto
+message Count {
+  int64 <point>n = 1;
+}
+--- mode protobuf-ts-mode
+--- keys
+M-j

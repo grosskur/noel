@@ -1,0 +1,8 @@
+# Enter the first block even when its label contains punctuation.
+--- file a.hcl
+<point>job "web-api" {
+  count = 2
+}
+--- mode hcl-mode
+--- keys
+C-M-d

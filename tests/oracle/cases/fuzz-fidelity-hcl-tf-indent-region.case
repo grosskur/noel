@@ -1,0 +1,11 @@
+# Indent a block and align a closing bracket with the line that opened it.
+--- file a.tf
+<point>locals {
+items = [
+1,
+2
+ ]
+}
+--- mode terraform-mode
+--- keys
+C-x h C-M-\

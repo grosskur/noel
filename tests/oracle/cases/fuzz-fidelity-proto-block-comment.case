@@ -1,0 +1,6 @@
+# A block comment does not repeat its opener on a new line.
+--- file service.proto
+/* hello <point>world */
+--- mode protobuf-ts-mode
+--- keys
+M-j

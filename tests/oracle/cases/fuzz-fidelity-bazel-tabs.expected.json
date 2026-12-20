@@ -1,0 +1,19 @@
+{
+  "buffer": "BUILD",
+  "text": "    args = [\n\n        \"foo\t\t\",\n    ]\n",
+  "point": 29,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "BUILD",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "BUILD": "    args = [\n\n        \"foo\",\n    ]\n"
+  },
+  "minibuffer": null
+}

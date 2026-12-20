@@ -1,0 +1,9 @@
+# Previous file reports a missing header without moving point.
+--- file a.diff
+diff -u a/a b/a
+@ -1 +1 @@
+-hello
++wo<point>rld
+--- mode diff-mode
+--- keys
+M-P

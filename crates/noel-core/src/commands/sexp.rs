@@ -171,6 +171,15 @@ fn sexps_from_point(ed: &mut Editor, n: i64) -> Result<usize, CmdError> {
 }
 
 fn move_sexp(ed: &mut Editor, n: i64) -> CmdResult {
+    if n < 0
+        && let Some(r) = super::motion::backward_in_prompt(ed, |t, p| {
+            noel_syntax::Structure::new(t, None, None)
+                .forward_sexp(p, n)
+                .map_err(|_| user("No previous sexp"))
+        })
+    {
+        return r;
+    }
     let p = sexps_from_point(ed, n)?;
     ed.set_point(p);
     Ok(())
@@ -278,9 +287,8 @@ fn punct_or_space(ed: &Editor, c: char) -> bool {
 }
 
 /// What `skip-syntax-backward " ."` passes: blanks and punctuation, but
-/// no newline where one ends a comment, as it does in every language's
-/// syntax table but Markdown's, a diff's and go.work's. There it is no
-/// whitespace, and the skip stops at the line's start.
+/// no newline where one ends a comment. In those modes the skip stops
+/// at the line's start.
 fn blank_or_punct(ed: &Editor, c: char) -> bool {
     use noel_syntax::Lang;
     let ends_comment = ed.cur().mode.lang().is_some_and(|l| {
@@ -289,6 +297,7 @@ fn blank_or_punct(ed: &Editor, c: char) -> bool {
             Lang::Markdown
                 | Lang::Diff
                 | Lang::GoWork
+                | Lang::Proto
                 | Lang::Css
                 | Lang::Html
                 | Lang::Mhtml
@@ -379,7 +388,12 @@ fn sexp_ends(ed: &mut Editor, arg: i64) -> Result<(usize, usize), CmdError> {
     // way, as `forward-comment` and `skip-syntax-forward "."` go.
     let mut q = p;
     loop {
-        if let Some(c) = ed.structure().comment_beside(q, arg < 0) {
+        // Just before a line-ending newline, a backward scan still
+        // starts inside the Bazel comment. Only skip the whole comment
+        // once the scan crosses that newline from the following line.
+        if !(arg < 0 && q == p && ed.cur().mode.lang() == Some(noel_syntax::Lang::Starlark))
+            && let Some(c) = ed.structure().comment_beside(q, arg < 0)
+        {
             q = if arg > 0 { c.end } else { c.start };
             continue;
         }
@@ -400,6 +414,24 @@ fn sexp_ends(ed: &mut Editor, arg: i64) -> Result<(usize, usize), CmdError> {
 }
 
 pub fn transpose_sexps(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    // A backward scan before the first input sexp crosses the prompt.
+    // Leave point at the end of its last symbol when the edit fails.
+    if ed.current == ed.minibuffer
+        && arg.count() != 0
+        && let Some(m) = &ed.mini
+        && ed
+            .cur()
+            .text
+            .chars_before(ed.point())
+            .all(|(_, c)| blank_or_punct(ed, c))
+    {
+        let end = m.prompt.trim_end_matches(|c| blank_or_punct(ed, c)).len();
+        if end < m.prompt.len() {
+            ed.set_point(0);
+            ed.mini.as_mut().unwrap().prompt_point = Some(end);
+            return Err(user("Text is read-only"));
+        }
+    }
     transpose_subr_with(ed, &sexp_ends, arg.count())
 }
 
@@ -495,14 +527,6 @@ pub fn down_list(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 /// The first `C-M-a` or `C-M-e` in a row sets the mark where point was,
 /// unless the region is active.
 fn push_mark_once(ed: &mut Editor, name: &str) {
-    // The HCL and Terraform bindings move directly to block
-    // boundaries without pushing the mark.
-    if matches!(
-        ed.cur().mode.lang(),
-        Some(noel_syntax::Lang::Hcl | noel_syntax::Lang::Terraform)
-    ) {
-        return;
-    }
     let first = ed.last_command != Some(name);
     let active = ed.get::<s::TransientMarkMode>() && ed.cur().mark_active;
     if first && !active {
@@ -511,10 +535,32 @@ fn push_mark_once(ed: &mut Editor, name: &str) {
     }
 }
 
+fn hcl_mode(ed: &Editor) -> bool {
+    matches!(
+        ed.cur().mode.lang(),
+        Some(noel_syntax::Lang::Hcl | noel_syntax::Lang::Terraform)
+    )
+}
+
 pub fn beginning_of_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    push_mark_once(ed, "beginning-of-defun");
     let n = arg.count();
     let pt = ed.point();
+    if hcl_mode(ed) {
+        let start = ed.structure().hcl_block_start(pt, n);
+        ed.set_point(start);
+        return Ok(());
+    }
+    push_mark_once(ed, "beginning-of-defun");
+    if ed.cur().mode.lang() == Some(noel_syntax::Lang::Diff) {
+        let t = &ed.cur().text;
+        let p = if n > 0 {
+            super::diff::file_start(t, pt)?
+        } else {
+            super::diff::file_ends(t, pt, n.unsigned_abs())
+        };
+        ed.set_point(p);
+        return Ok(());
+    }
     let len = ed.cur().len();
     let p = ed
         .structure()
@@ -525,16 +571,72 @@ pub fn beginning_of_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 }
 
 pub fn end_of_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    push_mark_once(ed, "end-of-defun");
     let n = arg.count();
     let pt = ed.point();
+    if hcl_mode(ed) {
+        let Some(end) = ed.structure().hcl_block_end(pt, n) else {
+            ed.set_point(ed.text_len());
+            return Err(user("End of buffer"));
+        };
+        ed.set_point(end);
+        return Ok(());
+    }
+    push_mark_once(ed, "end-of-defun");
+    if ed.cur().mode.lang() == Some(noel_syntax::Lang::Diff) {
+        ed.set_point(ed.cur().text.line_limit(pt));
+        ed.set_point(super::diff::defun_end(&ed.cur().text, pt, n)?);
+        return Ok(());
+    }
     let len = ed.cur().len();
     let p = ed
         .structure()
         .end_of_defun(pt, n)
         .unwrap_or(if n >= 0 { len } else { 0 });
+    if n > 0 && p == len {
+        check_defun_end(ed, pt, false)?;
+    }
     ed.set_point(p);
     Ok(())
+}
+
+fn check_defun_end(ed: &mut Editor, pt: usize, marking: bool) -> CmdResult {
+    if let Some((start, error)) = ed.structure().default_defun_error(pt, marking) {
+        ed.set_point(start);
+        return Err(user(error.reason.unwrap_or(&error.message)));
+    }
+    Ok(())
+}
+
+fn extend_defun_mark(
+    ed: &mut Editor,
+    mut p: usize,
+    mut count: i64,
+    diff: bool,
+) -> Result<usize, CmdError> {
+    let mut wrapped = None;
+    while count > 0 {
+        let next = if diff {
+            super::diff::defun_end(&ed.cur().text, p, 1)?
+        } else {
+            ed.structure().end_of_next_defun(p)
+        };
+        if p == next {
+            break;
+        }
+        count -= 1;
+        // HCL wraps around after the last declaration. Skip complete
+        // cycles for a large numeric prefix.
+        if next < p {
+            if let Some((start, left)) = wrapped
+                && start == next
+            {
+                count %= left - count;
+            }
+            wrapped = Some((next, count));
+        }
+        p = next;
+    }
+    Ok(p)
 }
 
 pub fn mark_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
@@ -550,29 +652,43 @@ pub fn mark_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let region =
         ed.get::<s::TransientMarkMode>() && ed.cur().region().is_some_and(|r| !r.is_empty());
     let pt = ed.point();
+    let diff = ed.cur().mode.lang() == Some(noel_syntax::Lang::Diff);
+    if diff && !region {
+        return super::diff::mark_file(ed, n);
+    }
     let to = if region && n >= 0 {
         // Extend the region to the end of the next defun.
         let m = ed.cur().mark_pos().unwrap_or(pt);
-        let mut p = m;
-        for _ in 0..n {
-            p = ed.structure().end_of_next_defun(p);
-        }
+        let p = extend_defun_mark(ed, m, n, diff)?;
         ed.cur_mut().set_mark_pos(p);
         pt
     } else if region {
         // Or back to the start of the defun before.
-        ed.structure().beginning_of_defun_comments(pt, -n)
+        if diff {
+            super::diff::file_start(&ed.cur().text, pt)?
+        } else {
+            ed.structure().beginning_of_defun_comments(pt, -n)
+        }
     } else if n > 0 {
         let Some(r) = ed.structure().defun_range(pt) else {
+            if hcl_mode(ed) {
+                ed.push_mark(pt, false, false);
+                ed.set_point(ed.text_len());
+                return Err(user("End of buffer"));
+            }
             return Ok(());
         };
         ed.push_mark(pt, false, false);
-        let mut end = r.end;
-        for _ in 1..n {
-            end = ed.structure().end_of_next_defun(end);
+        if r.end == ed.text_len() {
+            check_defun_end(ed, pt, true)?;
         }
+        let end = extend_defun_mark(ed, r.end, n - 1, false)?;
         ed.push_mark(end, false, true);
-        ed.set_point(r.start);
+        if r.start == 0 {
+            super::motion::goto_bob(ed);
+        } else {
+            ed.set_point(r.start);
+        }
         return Ok(());
     } else {
         let Some(r) = ed.structure().defun_range_back(pt) else {

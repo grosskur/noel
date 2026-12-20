@@ -1,0 +1,6 @@
+# A literal // is found by the mode’s textual comment search.
+--- file service.proto
+option name = "// <point>abc";
+--- mode protobuf-ts-mode
+--- keys
+M-j

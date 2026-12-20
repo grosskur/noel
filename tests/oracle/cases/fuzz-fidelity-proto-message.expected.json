@@ -1,0 +1,19 @@
+{
+  "buffer": "service.proto",
+  "text": "message A {\n  message B {\n    int32 id = 1;\n  }\n}\n",
+  "point": 1,
+  "mark": 51,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "service.proto",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "service.proto": "message A {\nmessage B {\nint32 id = 1;\n}\n}\n"
+  },
+  "minibuffer": null
+}

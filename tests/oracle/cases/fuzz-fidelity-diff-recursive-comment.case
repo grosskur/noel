@@ -1,0 +1,9 @@
+# A recursive comment request leaves the original prompt open for input.
+--- file a.diff
+diff -u a/a b/a
+@@ -1 +1 @@
+-hello
++wo<point>rld
+--- mode diff-mode
+--- keys
+C-x C-; C-x C-; M-j RET M-u C-o

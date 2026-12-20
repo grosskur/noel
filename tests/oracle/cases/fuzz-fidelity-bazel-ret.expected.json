@@ -1,0 +1,19 @@
+{
+  "buffer": "BUILD",
+  "text": "cc_library(\n\n    name = \"hello\",\n)\n",
+  "point": 13,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "BUILD",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "BUILD": "cc_library(\n    name = \"hello\",\n)\n"
+  },
+  "minibuffer": null
+}

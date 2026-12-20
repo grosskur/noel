@@ -1,0 +1,19 @@
+{
+  "buffer": "BUILD",
+  "text": "# client\ncc_library( name = \"hello\", srcs = [\"hello.cc\"], )\n",
+  "point": 32,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "BUILD",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "BUILD": "# client\ncc_library(\n    name = \"hello\",\n    srcs = [\"hello.cc\"],\n)\n"
+  },
+  "minibuffer": null
+}

@@ -242,6 +242,25 @@ fn blink_matching_open() {
 }
 
 #[test]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+fn short_blink_search_survives_a_scheduling_delay() {
+    // A recorded session cannot control when the OS preempts the
+    // editor. Simulate a pause longer than the parse budget.
+    let src = "(a] more";
+    let (text, _) = parse(None, src);
+    let s = Structure::new(&text, None, None);
+    let paused = std::cell::Cell::new(false);
+    let m = s.blink_open_until(3, || {
+        if !paused.replace(true) {
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        false
+    });
+    assert!(m.unwrap().mismatch);
+    assert!(s.blink_open_until(3, || true).is_none());
+}
+
+#[test]
 fn blink_open_looks_back_a_set_distance() {
     // blink-matching-open narrows the buffer to the 102,400 characters
     // before point (`blink-matching-paren-distance`). No oracle case

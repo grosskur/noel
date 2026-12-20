@@ -1,0 +1,8 @@
+# TAB aligns to the end of trailing whitespace. Seed 2027040888.
+--- file BUILD
+rule(
+ <point>   name = "test",
+)
+--- mode bazel-mode
+--- keys
+C-j TAB

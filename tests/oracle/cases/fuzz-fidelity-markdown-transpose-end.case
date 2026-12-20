@@ -1,0 +1,7 @@
+# At end of buffer the document includes trailing spaces. Seed 2027031215.
+--- file a.md
+- apples
+- pears  <point><eof>
+--- mode markdown-ts-mode
+--- keys
+C-M-t

@@ -1,0 +1,8 @@
+# The message keyword is a nested defun. Seed 2027017618.
+--- file service.proto
+mess<point>age Greeting {
+  string text = 1;
+}
+--- mode protobuf-ts-mode
+--- keys
+C-M-e

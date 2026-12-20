@@ -1,0 +1,8 @@
+# Undo restores point at the end of the previous indentation.
+--- file a.tf
+variable "region" {
+<point>  type = string
+}
+--- mode terraform-mode
+--- keys
+TAB C-/

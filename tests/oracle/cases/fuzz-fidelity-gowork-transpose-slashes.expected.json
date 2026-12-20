@@ -1,0 +1,19 @@
+{
+  "buffer": "go.work",
+  "text": "go 1.24\n\nuse (\t./client\n\t./server\t\t// \n)\n",
+  "point": 38,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Not between two complete sexps",
+  "buffers": [
+    "go.work",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "go.work": "go 1.24\n\nuse (\t./client\n\t./server\t\t// \n)\n"
+  },
+  "minibuffer": null
+}

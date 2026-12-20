@@ -1,0 +1,8 @@
+# An unfinished string can cross a newline without inserting leading indentation.
+--- file a.tf
+variable "region" {
+  default = "us-<point>east
+}
+--- mode terraform-mode
+--- keys
+M-j

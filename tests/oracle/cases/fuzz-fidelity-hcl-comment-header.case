@@ -1,0 +1,9 @@
+# Header search checks the start of a line, even after commenting it.
+--- file a.hcl
+job "web" {
+  # group "api" {
+    <point>count = 2
+}
+--- mode hcl-mode
+--- keys
+C-M-a

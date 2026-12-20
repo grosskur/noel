@@ -1,0 +1,9 @@
+# A rejected delimiter leaves point at line end for transpose-sexps.
+--- file a.diff
+diff -u a/<point>a b/a
+@@ -1 +1 @@
+-hello
++world
+--- mode diff-mode
+--- keys
+C-x C-; C-M-k M-= C-M-\ M-j RET C-M-t

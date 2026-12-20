@@ -1,0 +1,6 @@
+# There is no block to move across in an assignment file.
+--- file a.hcl
+count = <point>1
+--- mode hcl-mode
+--- keys
+C-M-e

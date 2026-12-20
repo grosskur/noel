@@ -1,0 +1,9 @@
+# Rejoin a short variable assignment without disturbing the next line.
+--- file Makefile
+v = <point>foo \
+   bar baz \
+   q
+z = hi
+--- mode makefile-gmake-mode
+--- keys
+M-q

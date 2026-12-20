@@ -405,6 +405,50 @@ impl Structure<'_> {
         Some(p)
     }
 
+    /// `prog-fill-reindent-defun` in a mode without treesit defun motion.
+    /// The default end is a single balanced expression. A scan error
+    /// must abort before reindenting any part of an unfinished form.
+    pub fn defun_to_reindent(&self, pos: usize) -> Result<Range<usize>, super::ScanError> {
+        let start = self
+            .beginning_of_defun(pos, 1)
+            .unwrap_or(self.text.point_min());
+        let end = if self.default_defuns() {
+            self.skip_after(self.forward_sexp(start, 1)?)
+        } else {
+            self.end_of_defun(start, 1).unwrap_or(self.text.point_max())
+        };
+        Ok(start..end)
+    }
+
+    /// At the buffer edge, distinguish a default defun that runs to EOF
+    /// from a failed scan. Interactive commands stop at the start of
+    /// the form and report the scan's reason in the latter case.
+    pub fn default_defun_error(
+        &self,
+        pos: usize,
+        marking: bool,
+    ) -> Option<(usize, super::ScanError)> {
+        if !self.default_defuns() {
+            return None;
+        }
+        let start = self
+            .beginning_of_defun(self.text.line_limit(pos), 1)
+            .unwrap_or(self.text.point_min());
+        // mark-defun includes a preceding comment. The first end
+        // search then starts at the previous definition or the buffer
+        // start. If it scans straight through the comments into the
+        // broken form, point stays where that search began.
+        if marking && self.comment_head(start) < start {
+            let before = self
+                .beginning_of_defun(start, 1)
+                .unwrap_or(self.text.point_min());
+            if let Err(error) = self.forward_sexp(before, 1) {
+                return Some((before, error));
+            }
+        }
+        self.forward_sexp(start, 1).err().map(|err| (start, err))
+    }
+
     /// `beginning-of-defun-comments`: the start of the comment lines right
     /// above the `n`th defun before `pos`, or above `pos`'s own line when
     /// there aren't that many.
@@ -452,6 +496,9 @@ impl Structure<'_> {
     /// `pos`: lisp's `end-of-defun` from there, which a tree-sitter mode's
     /// own `C-M-e` isn't. It stays at `pos` when no defun starts after it.
     pub fn end_of_next_defun(&self, pos: usize) -> usize {
+        if matches!(self.lang, Some(Lang::Hcl | Lang::Terraform)) {
+            return self.hcl_extend(pos);
+        }
         if self.things().is_some() {
             return self.lisp_end_of_defun(pos);
         }
@@ -465,6 +512,9 @@ impl Structure<'_> {
     /// method; on a line of a class's own code, the class. `None` if there
     /// are no defuns.
     pub fn defun_range(&self, pos: usize) -> Option<Range<usize>> {
+        if matches!(self.lang, Some(Lang::Hcl | Lang::Terraform)) {
+            return self.hcl_mark(pos);
+        }
         if self.things().is_some() {
             return Some(self.ts_mark_defun(pos));
         }

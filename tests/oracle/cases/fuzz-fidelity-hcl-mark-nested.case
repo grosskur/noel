@@ -1,0 +1,10 @@
+# Mark the nested declaration from the beginning of a job.
+--- file a.hcl
+<point>job "web" {
+  group "api" {
+    count = 2
+  }
+}
+--- mode hcl-mode
+--- keys
+C-M-h

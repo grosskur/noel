@@ -1,0 +1,8 @@
+# A repeated mark-defun after the last declaration moves the mark to the first header.
+--- file a.tf
+variable "region" {
+  type = <point>string
+}
+--- mode terraform-mode
+--- keys
+C-M-h C-M-h

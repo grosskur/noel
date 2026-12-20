@@ -1,0 +1,19 @@
+{
+  "buffer": "a.hcl",
+  "text": "locals {\n  a = [1, { x = 2 }]\n}\n",
+  "point": 30,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.hcl",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.hcl": "locals {\n  a = [1, { x = 2 }]\n}\n"
+  },
+  "minibuffer": null
+}

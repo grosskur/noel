@@ -1,0 +1,9 @@
+# A complete expression before the comment lets the first search succeed.
+--- file Dockerfile
+FROM alpine
+# build
+(
+<point>RUN echo hi
+--- mode dockerfile-ts-mode
+--- keys
+C-M-h

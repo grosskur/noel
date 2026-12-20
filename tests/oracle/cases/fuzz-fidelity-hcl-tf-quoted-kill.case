@@ -1,0 +1,8 @@
+# Killing a quoted label also kills its surrounding quotes.
+--- file a.tf
+variable <point>"region" {
+  type = string
+}
+--- mode terraform-mode
+--- keys
+C-M-k

@@ -1,0 +1,8 @@
+# A list move crosses nested tuple and object values as a unit.
+--- file a.hcl
+locals {
+  a = <point>[1, { x = 2 }]
+}
+--- mode hcl-mode
+--- keys
+C-M-n

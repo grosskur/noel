@@ -1,0 +1,8 @@
+# Transpose a block keyword with its complete quoted label (seed 2027001055).
+--- file a.tf
+v<point>ariable "region" {
+  type = string
+}
+--- mode terraform-mode
+--- keys
+C-M-t

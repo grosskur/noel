@@ -1,0 +1,13 @@
+# Marking from the first file resolves the defun again from its end.
+--- file a.diff
+diff -u a/a b/a
+@@ -1 +1 @@
+-hello
++wo<point>rld
+diff -u a/b b/b
+@@ -1 +1 @@
+-old
++new
+--- mode diff-mode
+--- keys
+C-M-h

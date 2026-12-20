@@ -486,17 +486,15 @@ pub(crate) fn char_description(c: char) -> String {
 
 pub fn what_cursor_position(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     // In the minibuffer, Emacs counts the prompt, which is buffer text.
-    let (pchars, pcols) = match (&ed.mini, ed.current == ed.minibuffer) {
-        (Some(m), true) => (
-            m.prompt.chars().count(),
-            unicode_width::UnicodeWidthStr::width(m.prompt.as_str()),
-        ),
-        _ => (0, 0),
-    };
+    let mini = ed.mini.as_ref().filter(|_| ed.current == ed.minibuffer);
+    let prompt = mini.map_or("", |m| m.prompt.as_str());
+    let (before, after) =
+        prompt.split_at(mini.and_then(|m| m.prompt_point).unwrap_or(prompt.len()));
+    let pcols = unicode_width::UnicodeWidthStr::width(before);
     let t = &ed.cur().text;
     let pt = t.point();
-    let pos = t.char_index(pt) + 1 + pchars;
-    let total = t.char_count() + pchars;
+    let pos = t.char_index(pt) + 1 + before.chars().count();
+    let total = t.char_count() + prompt.chars().count();
     let percent = ((100.0 * (pos as f64 - 1.0)) / total.max(1) as f64).round_ties_even() as i64;
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
     let col = current_column(t, pt, tw) + pcols;
@@ -514,7 +512,7 @@ pub fn what_cursor_position(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     } else {
         String::new()
     };
-    let msg = match ed.char_at(pt) {
+    let msg = match after.chars().next().or_else(|| ed.char_at(pt)) {
         None if t.narrowed() => {
             format!("point={pos} of {total} ({percent}%){bounds} column={col}{hs}")
         }

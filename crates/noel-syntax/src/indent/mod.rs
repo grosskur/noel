@@ -76,6 +76,9 @@ use crate::{IndentStrategy, Lang, MhtmlTrees};
 /// What `indent_line` needs besides the text and tree.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct IndentOptions {
+    /// Use the selected major mode's indentation commands, which can
+    /// differ from the language formatter's conventions.
+    pub major_mode: bool,
     /// Columns per level (`indent-offset`).
     pub offset: usize,
     /// The buffer's `tab-width`, for the columns of tabs.
@@ -154,11 +157,20 @@ impl CStyle {
 }
 
 impl IndentOptions {
+    /// Interactive indentation, including the author's package modes.
+    pub fn for_mode(lang: Lang, tab_width: usize) -> IndentOptions {
+        IndentOptions {
+            major_mode: true,
+            ..Self::new(lang, tab_width)
+        }
+    }
+
     /// The options for `lang` in a buffer whose `tab-width` is
     /// `tab_width`: the language's `indent-offset`, or one tab per level
     /// for a language indented with tabs (Go, Makefile).
     pub fn new(lang: Lang, tab_width: usize) -> IndentOptions {
         IndentOptions {
+            major_mode: false,
             offset: lang.info().indent_offset,
             tab_width,
             style: CStyle::default(),
@@ -264,7 +276,7 @@ pub fn indent_line_in_region(
             Lang::Rust => rules::indent_or_keep(&cx, &rust::TABLE),
             Lang::JavaScript | Lang::TypeScript | Lang::Tsx => js::indent(&cx),
             Lang::Json => json::indent(&cx),
-            Lang::Hcl | Lang::Terraform => hcl::indent(&cx),
+            Lang::Hcl | Lang::Terraform => hcl::indent(&cx, tree),
             Lang::Proto => proto::indent(&cx),
             Lang::Toml => toml::indent(&cx),
             Lang::Dockerfile => dockerfile::indent(&cx),
@@ -311,6 +323,11 @@ pub fn indent_line_in_region(
             _ => generic::indent(&cx, generic::nesting_for(lang)),
         },
         IndentStrategy::Generic => generic::indent(&cx, generic::nesting_for(lang)),
+        // bazel-mode inherits indent-relative. The language formatter
+        // can still suggest Python-style levels for standalone Starlark.
+        IndentStrategy::Cycling if lang == Lang::Starlark && opts.major_mode => {
+            Indentation::Relative
+        }
         IndentStrategy::Cycling => cycle::python(&cx),
         IndentStrategy::Makefile => make::indent(&cx),
         IndentStrategy::Justfile => just::indent(&cx),

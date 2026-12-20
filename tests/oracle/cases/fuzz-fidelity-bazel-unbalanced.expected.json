@@ -1,0 +1,19 @@
+{
+  "buffer": "BUILD",
+  "text": "cc_library\n(\n    name = \"hello\",\n",
+  "point": 33,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Scan error: \"Unbalanced parentheses\", 12, 34",
+  "buffers": [
+    "BUILD",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "BUILD": "cc_library\n(\n    name = \"hello\",\n"
+  },
+  "minibuffer": null
+}

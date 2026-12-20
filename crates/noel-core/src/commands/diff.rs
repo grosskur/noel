@@ -5,6 +5,8 @@
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
+use noel_text::Text;
+
 use crate::buffer::{BufferId, BufferKind, Mode};
 use crate::cmd;
 use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
@@ -34,6 +36,20 @@ pub fn commands() -> Vec<CommandSpec> {
             n,
             "&optional COUNT",
             "Go to the previous COUNT'th hunk."
+        ),
+        cmd!(
+            "diff-file-next",
+            diff_file_next,
+            n,
+            "&optional COUNT",
+            "Go to the next COUNT'th file."
+        ),
+        cmd!(
+            "diff-file-prev",
+            diff_file_prev,
+            n,
+            "&optional COUNT",
+            "Go to the previous COUNT'th file."
         ),
         cmd!(
             "diff-goto-source",
@@ -372,18 +388,207 @@ fn scanned_end(t: &noel_text::Text, body: usize) -> usize {
 /// another line of two characters or more that can't be in a hunk, then
 /// a hunk header.
 fn file_header_at(t: &noel_text::Text, pos: usize) -> bool {
-    let line = |p: usize| t.slice_string(p..t.eol(p));
-    let header = |p: usize| p < t.len() && unified_header_end(&line(p)).is_some();
-    let (a, b) = (next_line(t, pos), next_line(t, next_line(t, pos)));
-    let (l0, l1) = (line(pos), if a < t.len() { line(a) } else { String::new() });
-    let pair = l0.len() > 4
-        && l1.len() > 4
-        && ((l0.starts_with("--- ") && l1.starts_with("+++ "))
-            || (l0.starts_with("*** ") && l1.starts_with("--- ")));
-    let other = l0.chars().count() >= 2
-        && !l0.starts_with(['-', '+', '!', '<', '>', '@', '*', ' '])
-        && !l0.starts_with(|c: char| c.is_ascii_digit());
-    (pair && header(b)) || (other && header(a))
+    file_header(t, pos, t.len())
+}
+
+fn file_header(t: &Text, pos: usize, limit: usize) -> bool {
+    let line = |p: usize| t.slice_string(p..t.eol(p).min(limit));
+    if pos >= limit
+        || matches!(
+            t.char_at(pos),
+            Some('+' | '!' | '<' | '>' | '@' | ' ' | '0'..='9' | '\n')
+        )
+    {
+        return false;
+    }
+    if matches!(t.char_at(pos), Some('-' | '*'))
+        && !(t.starts_with_at(pos, "--- ") || t.starts_with_at(pos, "*** "))
+    {
+        return false;
+    }
+    let mut hunk = next_line(t, pos);
+    if hunk >= limit {
+        return false;
+    }
+    match t.char_at(pos) {
+        Some('-' | '*') => {
+            let (a, b) = (line(pos), line(hunk));
+            if !header_pair(&a, &b) {
+                return false;
+            }
+            hunk = next_line(t, hunk);
+        }
+        _ if !header_single(&line(pos)) => return false,
+        _ => {}
+    }
+    hunk < limit && unified_header_end(&line(hunk)).is_some()
+}
+
+fn header_pair(a: &str, b: &str) -> bool {
+    a.len() > 4
+        && b.len() > 4
+        && ((a.starts_with("--- ") && b.starts_with("+++ "))
+            || (a.starts_with("*** ") && b.starts_with("--- ")))
+}
+
+fn header_single(a: &str) -> bool {
+    a.chars().nth(1).is_some()
+        && !a.starts_with(['-', '+', '!', '<', '>', '@', '*', ' '])
+        && !a.starts_with(|c: char| c.is_ascii_digit())
+}
+
+// Files in a patch. Navigation stops on headers, while diff-mode's
+// defuns also take in the preceding git or Subversion metadata.
+fn file_headers(t: &Text, from: usize, to: usize) -> impl DoubleEndedIterator<Item = usize> {
+    (t.line_of(from)..=t.line_of(to))
+        .map(|l| t.clip(t.line_start(l)))
+        .filter(|&p| file_header(t, p, t.point_max()))
+}
+
+fn diff_file_next(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    move_file(ed, arg.count())
+}
+
+fn diff_file_prev(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    move_file(ed, arg.count().saturating_neg())
+}
+
+fn move_file(ed: &mut Editor, n: i64) -> CmdResult {
+    if n == 0 {
+        return Ok(());
+    }
+    let t = &ed.cur().text;
+    let pt = ed.point();
+    let skip = (n.unsigned_abs() - 1) as usize;
+    let target = if n > 0 {
+        let next = file_headers(t, pt, t.point_max())
+            .filter(|&p| p > pt)
+            .nth(skip);
+        match next {
+            Some(p) => p,
+            None if pt == t.line_beginning(pt) && file_header(t, pt, t.point_max()) => {
+                ed.set_point(t.point_max());
+                return Ok(());
+            }
+            None => return Err(CmdError::user("No next file")),
+        }
+    } else {
+        file_headers(t, t.point_min(), pt)
+            .rev()
+            .filter(|&p| p < pt)
+            .nth(skip)
+            .ok_or_else(|| CmdError::user("No previous file"))?
+    };
+    ed.set_point(target);
+    if n > 0 {
+        let end = file_end(&ed.cur().text, target);
+        show_end(ed, end);
+    }
+    Ok(())
+}
+
+/// `diff-beginning-of-file-and-junk` accepts point anywhere in the
+/// header, including its metadata. A damaged patch may have no header.
+pub(super) fn file_start(t: &Text, pt: usize) -> Result<usize, CmdError> {
+    let metadata = |p| file_metadata(&t.slice_string(p..t.line_limit(p)));
+    let mut search = t.line_beginning(pt);
+    while search < t.point_max() && metadata(search) {
+        search = next_line(t, search).min(t.point_max());
+    }
+    let mut start = file_headers(t, t.point_min(), search)
+        .next_back()
+        .ok_or_else(|| CmdError::user("Can’t find the beginning of the file"))?;
+    while start > t.point_min() {
+        let before = t.line_beginning(start - 1);
+        if !metadata(before) {
+            break;
+        }
+        start = before;
+    }
+    Ok(start)
+}
+
+/// After the first hunk or file marker, a line that cannot be part of
+/// the diff, or a fresh file header, starts the next section.
+fn file_end(t: &Text, from: usize) -> usize {
+    let mut p = if from == t.line_beginning(from) {
+        from
+    } else {
+        next_line(t, from)
+    };
+    let first = p;
+    let mut body = false;
+    while p < t.point_max() {
+        let c = t.char_at(p);
+        let marker = matches!(
+            c,
+            Some('-' | '+' | '#' | '!' | '<' | '>' | '0'..='9' | '@' | '*' | ' ' | '\\')
+        );
+        if body && (!marker || (matches!(c, Some('-' | '*')) && file_header(t, p, t.point_max()))) {
+            // On a blank line the non-marker is the newline itself.
+            return if c == Some('\n') { p + 1 } else { p };
+        }
+        body |= marker;
+        p = next_line(t, p);
+    }
+    if !body && first < t.point_max() {
+        first + usize::from(t.char_at(first) == Some('\n'))
+    } else {
+        t.line_beginning(t.point_max())
+    }
+}
+
+pub(super) fn file_ends(t: &Text, mut p: usize, count: u64) -> usize {
+    for _ in 0..count {
+        let end = file_end(t, p);
+        if end == p {
+            break;
+        }
+        p = end;
+    }
+    p
+}
+
+/// `end-of-defun` looks up the current file before moving to its end.
+/// If already between files, move from point instead.
+pub(super) fn defun_end(t: &Text, pt: usize, n: i64) -> Result<usize, CmdError> {
+    let start = file_start(t, pt)?;
+    let end = file_end(t, start);
+    Ok(if n < 0 {
+        if end < pt && n == -1 { end } else { start }
+    } else if end > pt {
+        file_ends(t, end, n.max(1) as u64 - 1)
+    } else {
+        file_ends(t, pt, n.max(1) as u64)
+    })
+}
+
+pub(super) fn mark_file(ed: &mut Editor, n: i64) -> CmdResult {
+    let pt = ed.point();
+    ed.push_mark(pt, false, false);
+    let t = &ed.cur().text;
+    let mut start = file_start(t, pt)?;
+    let mut end = file_end(t, start);
+    // At the first defun, mark-defun looks up the beginning again
+    // from the end it found, which may already be the next header.
+    if start == t.point_min() || (n > 0 && end <= pt) {
+        end = defun_end(t, pt, 1)?;
+        start = file_start(t, end)?;
+    }
+    if n > 0 {
+        end = file_ends(t, start, n as u64);
+    }
+    // As with other defuns, include empty lines just above the header.
+    while start > t.point_min() {
+        let prev = t.line_beginning(start - 1);
+        if !t.slice_string(prev..start).trim().is_empty() {
+            break;
+        }
+        start = prev;
+    }
+    ed.push_mark(end, false, true);
+    ed.set_point(start);
+    Ok(())
 }
 
 /// `diff-sanity-check-hunk` for the unified hunk whose header starts at
@@ -526,12 +731,9 @@ fn hunk_at(t: &noel_text::Text, pt: usize) -> Option<usize> {
     }
 }
 
-/// Whether the line at `bol` is in a file's header (`diff--at-diff-header-p`):
-/// a file header ends within two lines of it, starting no earlier than the
-/// line before; or it is a line like `diff`, `index` or `Index:` that comes
-/// before one.
-fn in_file_header(t: &noel_text::Text, bol: usize) -> bool {
-    const JUNK: [&str; 9] = [
+/// Metadata which travels with a file's header (`diff-file-junk-re`).
+fn file_metadata(text: &str) -> bool {
+    const JUNK: [&str; 10] = [
         "Index: ",
         "Prereq: ",
         "====================",
@@ -541,7 +743,16 @@ fn in_file_header(t: &noel_text::Text, bol: usize) -> bool {
         "new file mode",
         "new mode",
         "old mode",
+        "=== modified file",
     ];
+    JUNK.iter().any(|j| text.starts_with(j))
+}
+
+/// Whether the line at `bol` is in a file's header (`diff--at-diff-header-p`):
+/// a file header ends within two lines of it, starting no earlier than the
+/// line before; or it is a line like `diff`, `index` or `Index:` that comes
+/// before one.
+fn in_file_header(t: &noel_text::Text, bol: usize) -> bool {
     let line_of = |l: usize| {
         let s = t.line_start(l);
         if s >= t.len() && l > 0 {
@@ -551,7 +762,7 @@ fn in_file_header(t: &noel_text::Text, bol: usize) -> bool {
     };
     let cur = t.line_of(bol);
     let text = line_of(cur).unwrap_or_default();
-    if JUNK.iter().any(|j| text.starts_with(j)) || text.starts_with("=== modified file") {
+    if file_metadata(&text) {
         return true;
     }
     // A file header (`diff-file-header-re`): `--- ` and `+++ ` lines, or
@@ -564,12 +775,8 @@ fn in_file_header(t: &noel_text::Text, bol: usize) -> bool {
         let (Some(a), b) = (line_of(s), line_of(s + 1).unwrap_or_default()) else {
             return false;
         };
-        let pair = (a.len() > 4 && a.starts_with("--- ") && b.len() > 4 && b.starts_with("+++ "))
-            || (a.len() > 4 && a.starts_with("*** ") && b.len() > 4 && b.starts_with("--- "));
-        let other = a.chars().count() >= 2
-            && !a.starts_with(['-', '+', '!', '<', '>', '@', '*', ' '])
-            && !a.starts_with(|c: char| c.is_ascii_digit());
-        (pair && s + 2 <= base + 3 && header_at(s + 2)) || (other && header_at(s + 1))
+        (header_pair(&a, &b) && s + 2 <= base + 3 && header_at(s + 2))
+            || (header_single(&a) && header_at(s + 1))
     })
 }
 
@@ -937,6 +1144,11 @@ pub fn diff_hunk_next(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     // (`(recenter '(0))`, which is `C-u C-l`), unless that would scroll
     // back.
     let end = hunk_end(&ed.cur().text, target);
+    show_end(ed, end);
+    Ok(())
+}
+
+fn show_end(ed: &mut Editor, end: usize) {
     let w = ed.selected;
     let visible = ed.win(w).rows.iter().any(|r| r.start <= end && end < r.end)
         || ed
@@ -951,7 +1163,6 @@ pub fn diff_hunk_next(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
             ed.set_window_start(w, start);
         }
     }
-    Ok(())
 }
 
 pub fn diff_hunk_prev(ed: &mut Editor, arg: PrefixArg) -> CmdResult {

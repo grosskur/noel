@@ -185,6 +185,28 @@ fn p_in_a_header_with_context_doesnt_find_it() {
 }
 
 #[test]
+fn file_navigation_distinguishes_git_metadata_from_the_header() {
+    // The batch case format reserves lines starting with "--- ".
+    let a =
+        "diff --git a/a b/a\nindex 123..456 100644\n--- a/a\n+++ b/a\n@@ -1 +1 @@\n-old\n+new\n";
+    let b = "diff --git a/b b/b\nindex 456..789 100644\n--- a/b\n+++ b/b\n@@ -1 +1 @@\n-b\n+c\n";
+    let mut h = Harness::new()
+        .file("a.diff", &format!("{a}{b}"))
+        .keys("C-x C-q N N");
+    assert_eq!(line_at_point(&h), "--- a/b");
+    h.type_keys("P");
+    assert_eq!(line_at_point(&h), "--- a/a");
+    h.type_keys("} C-M-a");
+    assert_eq!(h.point(), a.len());
+    h.ed.cur_mut().text.narrow(a.len()..a.len() + b.len());
+    h.type_keys("{");
+    assert_eq!(h.message().as_deref(), Some("No previous file"));
+    assert_eq!(h.point(), a.len());
+    h.type_keys("C-M-e");
+    assert_eq!(h.point(), a.len() + b.len());
+}
+
+#[test]
 fn a_file_gone_from_disk_is_a_diff_error() {
     let h = Harness::new().file("t.txt", "one\n");
     std::fs::remove_file(h.dir.path().join("t.txt")).unwrap();

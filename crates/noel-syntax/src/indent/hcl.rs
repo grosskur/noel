@@ -1,14 +1,43 @@
 //! HCL and Terraform indentation (2-space `terraform fmt` / `hclfmt` conventions).
 
-use tree_sitter::Node;
+use tree_sitter::{Node, Tree};
 
 use super::rules::{
     self, Anchor, Comments, Matcher, Offset, Rule, Site, Table, and, node_is, parent_is, rule,
 };
 use super::{Bracket, Cx, Indentation, bracket, children};
 
-pub(crate) fn indent(cx: &Cx) -> Indentation {
-    rules::indent_or_keep(cx, &TABLE)
+pub(crate) fn indent(cx: &Cx, tree: &Tree) -> Indentation {
+    if !cx.opts.major_mode {
+        return rules::indent_or_keep(cx, &TABLE);
+    }
+    // The editor follows hcl-mode, including on incomplete input.
+    // The native formatter below follows terraform fmt, whose
+    // continuation and closing delimiter rules are different.
+    let st = crate::Structure::new(cx.text, Some(tree), Some(cx.lang));
+    let pos = cx.bol;
+    if st.context_at(pos) != crate::Context::Code
+        || (cx.root.has_error()
+            && cx.start > cx.text.point_min()
+            && st
+                .open_quote_on_line(cx.start - 1, "\"")
+                .is_some_and(|q| st.context_at(q) != crate::Context::Comment))
+    {
+        return Indentation::Keep;
+    }
+    if let Ok(open) = st.up_list(pos, -1)
+        && open >= cx.text.point_min()
+        && open < cx.start
+    {
+        let base = cx.line_indent(cx.text.line_of(open));
+        let closing = matches!(cx.text.char_at(pos), Some('}' | ']'));
+        return Indentation::Column(if closing { base } else { base + cx.opts.offset });
+    }
+    let first = cx.text.line_of(cx.text.point_min());
+    let previous = (first..cx.line).rev().find(|&line| {
+        !cx.is_blank_line(line) && st.context_at(cx.text.line_start(line)) == crate::Context::Code
+    });
+    Indentation::Column(previous.map_or(0, |line| cx.line_indent(line)))
 }
 
 static TABLE: Table = Table {

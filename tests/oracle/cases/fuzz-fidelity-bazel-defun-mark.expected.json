@@ -1,0 +1,19 @@
+{
+  "buffer": "BUILD",
+  "text": "rule()\n(\n    foo\n",
+  "point": 8,
+  "mark": 17,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Unbalanced parentheses",
+  "buffers": [
+    "BUILD",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "BUILD": "rule()\n(\n    foo\n"
+  },
+  "minibuffer": null
+}

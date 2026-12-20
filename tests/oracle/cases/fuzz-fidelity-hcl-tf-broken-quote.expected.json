@@ -1,0 +1,19 @@
+{
+  "buffer": "a.tf",
+  "text": "variable \"region\" {\n  default = \"us-\neast\n}\n",
+  "point": 38,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.tf",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.tf": "variable \"region\" {\n  default = \"us-east\n}\n"
+  },
+  "minibuffer": null
+}

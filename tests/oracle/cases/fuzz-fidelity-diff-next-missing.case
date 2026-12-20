@@ -1,0 +1,9 @@
+# Away from the header, next file reports that no further file follows.
+--- file a.diff
+diff -u a/a b/a
+@@ -1 +1 @@
+-hello
++wo<point>rld
+--- mode diff-mode
+--- keys
+M-}

@@ -1,0 +1,8 @@
+# A bracket in quotes after // stays inside the string. Seed 2027096448.
+--- file a.proto
+// syntax = "pr.)oto3";
+<point>
+message Greeting {}
+--- mode protobuf-ts-mode
+--- keys
+C-M-p

@@ -1,0 +1,7 @@
+# An unterminated string hides later braces from list motion.
+--- file service.proto
+syntax = <point>proto3";
+message Foo {}
+--- mode protobuf-ts-mode
+--- keys
+C-M-n

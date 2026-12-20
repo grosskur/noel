@@ -9,6 +9,7 @@
 //! Emacs's 1-based character positions, as the echo area shows them.
 
 mod defun;
+mod hcl;
 mod kinds;
 mod paren;
 mod python;
@@ -239,13 +240,18 @@ impl<'a> Structure<'a> {
                 .is_some_and(|q| self.comment_at(q).is_none())
     }
 
-    /// A damaged JSON string can span several error nodes. When
+    /// A damaged string can span several error nodes. When
     /// the tree cannot pair the quotes, a character scan still treats
     /// everything through the next unescaped quote as string text.
-    pub fn open_json_string(&self, range: Range<usize>) -> Option<usize> {
-        if self.lang != Some(Lang::Json) || !self.tree?.root_node().has_error() {
+    pub fn open_damaged_string(&self, range: Range<usize>) -> Option<usize> {
+        if !matches!(
+            self.lang,
+            Some(Lang::Json | Lang::Starlark | Lang::Proto | Lang::Hcl | Lang::Terraform)
+        ) || !self.tree?.root_node().has_error()
+        {
             return None;
         }
+        let single_quotes = self.lang == Some(Lang::Starlark);
         let mut open = None;
         let mut skip = range.start;
         for (p, c) in self
@@ -258,8 +264,12 @@ impl<'a> Structure<'a> {
             }
             match c {
                 '\\' if open.is_some() => skip = self.text.next_char_pos(p + 1),
-                '"' => open = if open.is_some() { None } else { Some(p) },
-                '/' if open.is_none() => {
+                '"' | '\'' if c == '"' || single_quotes => match open {
+                    Some((q, _)) if q == c => open = None,
+                    None => open = Some((c, p)),
+                    _ => {}
+                },
+                '/' | '#' if open.is_none() => {
                     if let Some(comment) = self.comment_at(p) {
                         skip = comment.end_byte();
                     }
@@ -267,7 +277,7 @@ impl<'a> Structure<'a> {
                 _ => {}
             }
         }
-        open
+        open.map(|(_, pos)| pos)
     }
 
     /// In broken JSON a quote that closes a multiline string can
@@ -282,7 +292,7 @@ impl<'a> Structure<'a> {
             .find(|&(_, c)| !c.is_ascii_whitespace())?;
         let comment = self.comment_at(end)?;
         let start = comment.start_byte();
-        let open = self.open_json_string(self.floor..start)?;
+        let open = self.open_damaged_string(self.floor..start)?;
         let unescaped = |&(i, c): &(usize, char)| {
             c == '"'
                 && t.chars_before(i)
@@ -305,7 +315,7 @@ impl<'a> Structure<'a> {
             .find(unescaped)
         {
             // A word after the quote takes precedence.
-            return last_word(quote + 1, pos).or_else(|| self.open_json_string(open..quote));
+            return last_word(quote + 1, pos).or_else(|| self.open_damaged_string(open..quote));
         }
         if pos <= comment.end_byte() {
             return None;
@@ -480,6 +490,21 @@ impl<'a> Structure<'a> {
         let mut p = pos;
         for _ in 0..n.unsigned_abs() {
             let mut region = self.region_at(p);
+            // HCL can recover a missing quote by pairing it with a
+            // quote on a later line. A scan starting inside that text
+            // still pairs brackets across the artificial string end.
+            if step > 0
+                && matches!(self.lang, Some(Lang::Hcl | Lang::Terraform))
+                && let RegionKind::Inside {
+                    node,
+                    comment: false,
+                } = region.kind
+                && node.kind() == "string_lit"
+                && self.text.line_limit(p) < node.end_byte()
+                && self.tree.is_some_and(|tree| tree.root_node().has_error())
+            {
+                region.hi = self.text.point_max();
+            }
             // Strictly inside a multi-char comment opener (e.g. `/|/ foo`),
             // scan forward inside the comment rather than skipping it.
             if step > 0
@@ -535,10 +560,41 @@ impl<'a> Structure<'a> {
             }
             match Scanner::new(self, region).scan(p, step, 0, sexp) {
                 Ok(Some(q)) => {
+                    // A malformed Protobuf declaration can split a
+                    // quoted value across several parser tokens. The
+                    // syntax table still consumes the whole expression.
                     if step > 0
-                        && self.lang == Some(Lang::Json)
-                        && matches!(self.text.char_at(p), Some('[' | '{'))
-                        && let Some(start) = self.open_json_string(p..q)
+                        && sexp
+                        && self.lang == Some(Lang::Proto)
+                        && matches!(region.kind, RegionKind::Code { .. })
+                        && let Some(open) = self.open_damaged_string(p..q)
+                        && let Some((close, _)) = self
+                            .text
+                            .chars_from(open + 1)
+                            .take_while(|&(at, _)| at < region.hi)
+                            .find(|&(at, c)| {
+                                c == '"'
+                                    && self
+                                        .text
+                                        .chars_before(at)
+                                        .take_while(|&(_, c)| c == '\\')
+                                        .count()
+                                        % 2
+                                        == 0
+                            })
+                    {
+                        p = close + 1;
+                        continue;
+                    }
+                    // A list scan cannot end inside a damaged string.
+                    let check_quotes = match self.lang {
+                        Some(Lang::Json) => matches!(self.text.char_at(p), Some('[' | '{')),
+                        Some(Lang::Proto | Lang::Starlark | Lang::Hcl | Lang::Terraform) => !sexp,
+                        _ => false,
+                    };
+                    if step > 0
+                        && check_quotes
+                        && let Some(start) = self.open_damaged_string(p..q)
                     {
                         return Err(self.scan_error("Unbalanced parentheses", start, region.hi));
                     }
@@ -617,6 +673,13 @@ impl<'a> Structure<'a> {
         let inc = n.signum();
         let mut left = n;
         let mut p = pos;
+        if inc < 0
+            && matches!(self.lang, Some(Lang::Proto | Lang::Starlark))
+            && let Some(quote) = self.open_damaged_string(self.floor..p)
+        {
+            p = quote;
+            left -= inc;
+        }
         while left != 0 {
             let region = self.region_at(p);
             if let Ok(Some(q)) = Scanner::new(self, region).scan(p, inc, 1, false) {
@@ -749,7 +812,10 @@ impl<'a> Structure<'a> {
         if let Some(r) = self.ts_down_list(pos, n) {
             return r;
         }
-        if self.context_at(pos) != Context::Code {
+        if self.context_at(pos) != Context::Code
+            || (matches!(self.lang, Some(Lang::Starlark | Lang::Proto))
+                && self.open_damaged_string(self.floor..pos).is_some())
+        {
             return Err(ScanError::user(
                 "This command doesn\u{2019}t work in strings or comments",
                 pos,

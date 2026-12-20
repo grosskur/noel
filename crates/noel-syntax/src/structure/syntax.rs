@@ -257,6 +257,21 @@ impl<'a> Structure<'a> {
                 }
             }
         }
+        // At EOF the HCL grammar can supply a zero-width closing
+        // quote. A backwards scan still starts inside the string.
+        if matches!(self.lang, Some(Lang::Hcl | Lang::Terraform))
+            && pos == self.text.len()
+            && root.has_error()
+            && let Some(last) = root.descendant_for_byte_range(self.text.prev_char_pos(pos), pos)
+            && let Some(n) = crate::up::chain(root, last).find(|n| {
+                n.kind() == "string_lit"
+                    && n.end_byte() == pos
+                    && n.has_error()
+                    && self.text.char_before(pos) != Some('"')
+            })
+        {
+            return Some((n, Enclosing::String));
+        }
         // At the end of a line comment.
         let n = self.comment_at(self.text.prev_char_pos(pos))?;
         (pos > 0 && n.end_byte() == pos && self.line_comment(n)).then_some((n, Enclosing::Comment))
@@ -891,7 +906,16 @@ impl<'s, 't> Units<'s, 't> {
 
     /// Leaves of the walk: tokens, strings and comments.
     fn is_unit(&self, n: Node) -> bool {
-        n.child_count() == 0 || self.kinds.is_some_and(|k| k.atom(n))
+        n.child_count() == 0
+            || self.kinds.is_some_and(|k| k.atom(n))
+            // HCL wraps each delimiter in its own named node. The
+            // brace inside would have no sibling to pair it with.
+            || (matches!(self.st.lang, Some(Lang::Hcl | Lang::Terraform))
+                && matches!(
+                    n.kind(),
+                    "block_start" | "block_end" | "object_start" | "object_end"
+                        | "tuple_start" | "tuple_end"
+                ))
     }
 
     /// Position the walk at the unit containing `pos` (forward: the
@@ -1495,6 +1519,35 @@ impl<'s, 't> Items<'s, 't> {
             self.at = p;
         }
     }
+
+    /// In go.work and Protobuf even the text of a // token follows
+    /// the ordinary syntax table. A quoted string can contain brackets.
+    fn quoted_atom(&mut self, start: usize, end: usize) -> Option<Item> {
+        let t = self.st.text;
+        let quote = |&(p, c): &(usize, char)| {
+            c == '"' && t.chars_before(p).take_while(|&(_, c)| c == '\\').count() % 2 == 0
+        };
+        let (start, end) = if self.forward {
+            let (p, _) = t
+                .chars_from(self.at)
+                .take_while(|&(p, _)| p < end)
+                .find(quote)?;
+            (self.at - 1, p + 1)
+        } else {
+            let (p, _) = t
+                .chars_before(self.at)
+                .take_while(|&(p, _)| p >= start)
+                .find(quote)?;
+            (p, self.at + 1)
+        };
+        self.seek(if self.forward { end } else { start });
+        Some(Item {
+            class: Class::Atom,
+            start,
+            end,
+            quoted: false,
+        })
+    }
 }
 
 impl Items<'_, '_> {
@@ -1527,6 +1580,13 @@ impl Items<'_, '_> {
                     let c = self.chars.next().expect("inside the text");
                     let at = self.at;
                     self.at += c.len_utf8();
+                    if c == '"'
+                        && matches!(u, Unit::Chars(..))
+                        && matches!(self.st.lang, Some(Lang::Proto | Lang::GoWork))
+                        && let Some(atom) = self.quoted_atom(start, end)
+                    {
+                        return Some(atom);
+                    }
                     return Some(Item {
                         class: self.class_in(u, at, c),
                         start: at,
@@ -1543,6 +1603,14 @@ impl Items<'_, '_> {
                         Unit::TableChars(_, _, table) => self.quoted(self.at, table.escapes()),
                         _ => false,
                     };
+                    if c == '"'
+                        && !quoted
+                        && matches!(u, Unit::Chars(..))
+                        && matches!(self.st.lang, Some(Lang::Proto | Lang::GoWork))
+                        && let Some(atom) = self.quoted_atom(start, end)
+                    {
+                        return Some(atom);
+                    }
                     return Some(Item {
                         class: self.class_in(u, self.at, c),
                         start: self.at,

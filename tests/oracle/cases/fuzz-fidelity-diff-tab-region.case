@@ -1,0 +1,9 @@
+# A whitespace-only delimiter cannot comment the active region.
+--- file a.diff
+diff -u a/a b/a
+@@ -1 +1 @@
+-hello
++wo<point>rld
+--- mode diff-mode
+--- keys
+C-x h C-x C-; TAB C-p RET

@@ -1,0 +1,21 @@
+{
+  "buffer": "a.diff",
+  "text": "diff -u a/a b/a\n@@ -1 +1 @@\t\n-hello\n+world\n",
+  "point": 29,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "\n-hello"
+  ],
+  "message": "Undo",
+  "buffers": [
+    "a.diff",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.diff": "diff -u a/a b/a\n@@ -1 +1 @@\n-hello\n+world\n"
+  },
+  "minibuffer": null
+}

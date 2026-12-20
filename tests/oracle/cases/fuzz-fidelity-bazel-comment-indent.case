@@ -1,0 +1,6 @@
+# Position point just after the repeated hash characters.
+--- file BUILD
+x = 2   ## <point>important
+--- mode bazel-mode
+--- keys
+M-;

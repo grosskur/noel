@@ -1,0 +1,19 @@
+{
+  "buffer": "Dockerfile",
+  "text": "# build\n(((\nalpine\nWORKDIR /src\n",
+  "point": 1,
+  "mark": 13,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Unbalanced parentheses",
+  "buffers": [
+    "Dockerfile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Dockerfile": "# build\n(((\nalpine\nWORKDIR /src\n"
+  },
+  "minibuffer": null
+}

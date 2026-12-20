@@ -1,0 +1,6 @@
+# Continue a trailing top-level comment immediately below its starter.
+--- file service.proto
+syntax = "proto3"; // hello<point> world
+--- mode protobuf-ts-mode
+--- keys
+M-j

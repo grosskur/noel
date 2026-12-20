@@ -1,0 +1,19 @@
+{
+  "buffer": "service.proto",
+  "text": "option name = \"//\n\t       //abc\";\n",
+  "point": 29,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "service.proto",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "service.proto": "option name = \"// abc\";\n"
+  },
+  "minibuffer": null
+}

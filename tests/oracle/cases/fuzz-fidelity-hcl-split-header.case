@@ -1,0 +1,8 @@
+# A newline before an opening brace does not create an extra level of indentation.
+--- file a.hcl
+job "web" <point>{
+  count = 2
+}
+--- mode hcl-mode
+--- keys
+M-j

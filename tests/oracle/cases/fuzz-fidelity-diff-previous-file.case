@@ -1,0 +1,13 @@
+# Previous file finds the current header from inside its first line.
+--- file a.diff
+diff -u a/a b/a
+@@ -1 +1 @@
+-hello
++world
+di<point>ff -u a/b b/b
+@@ -1 +1 @@
+-old
++new
+--- mode diff-mode
+--- keys
+M-{

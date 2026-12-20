@@ -1,0 +1,19 @@
+{
+  "buffer": "a.hcl",
+  "text": "count = 1\n",
+  "point": 11,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "End of buffer",
+  "buffers": [
+    "a.hcl",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.hcl": "count = 1\n"
+  },
+  "minibuffer": null
+}

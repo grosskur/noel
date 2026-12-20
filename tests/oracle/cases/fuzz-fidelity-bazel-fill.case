@@ -1,0 +1,10 @@
+# Fill text in a string with the surrounding lines of the paragraph.
+--- file BUILD
+# client
+cc_library(
+    name = "he<point>llo",
+    srcs = ["hello.cc"],
+)
+--- mode bazel-mode
+--- keys
+M-q

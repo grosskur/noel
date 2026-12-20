@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ex",
+  "text": "defmodule Hello do\n\n  x)#   # message\n#   def greet(name) do\n#  b   IO.puts(\"Hi #{name}\")\n#   end\n# end\n",
+  "point": 25,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Mismatched parentheses",
+  "buffers": [
+    "a.ex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ex": "defmodule Hello do\n\n  x#   # message\n#   def greet(name) do\n#  b   IO.puts(\"Hi #{name}\")\n#   end\n# end\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,19 @@
+{
+  "buffer": "Makefile",
+  "text": "\t# build\nall: app\n\napp: )main.c\n\t$(CC) -o $@ $<\n",
+  "point": 24,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "Makefile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Makefile": "\t# build\nall: app\n\napp: )main.c\n\t$(CC) -o $@ $<\n"
+  },
+  "minibuffer": null
+}

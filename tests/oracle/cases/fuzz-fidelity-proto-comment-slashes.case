@@ -1,0 +1,6 @@
+# The starter consumes exactly two slashes.
+--- file service.proto
+/// he<point>llo world
+--- mode protobuf-ts-mode
+--- keys
+M-;

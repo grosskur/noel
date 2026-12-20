@@ -1,0 +1,10 @@
+# A list with an unclosed quote has no matching end.
+--- file a.hcl
+<point>job "web" {
+  group "
+    count = 2
+  }
+}
+--- mode hcl-mode
+--- keys
+C-M-n

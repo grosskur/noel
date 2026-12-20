@@ -1,0 +1,19 @@
+{
+  "buffer": "a.hcl",
+  "text": "first {\n  x = 1\n}\nsecond {\n  x = 2\n}\n",
+  "point": 38,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.hcl",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.hcl": "first {\n  x = 1\n}\nsecond {\n  x = 2\n}\n"
+  },
+  "minibuffer": null
+}

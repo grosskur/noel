@@ -1,0 +1,11 @@
+# Beginning-of-defun includes the metadata before a file header.
+--- file a.diff
+Index: a
+===========================
+diff -u a/a b/a
+@@ -1 +1 @@
+-hello
++wo<point>rld
+--- mode diff-mode
+--- keys
+C-M-a

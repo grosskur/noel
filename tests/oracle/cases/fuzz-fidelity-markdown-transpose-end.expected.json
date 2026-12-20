@@ -1,0 +1,19 @@
+{
+  "buffer": "a.md",
+  "text": "- apples\n- pears  ",
+  "point": 19,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.md": "- apples\n- pears  "
+  },
+  "minibuffer": null
+}

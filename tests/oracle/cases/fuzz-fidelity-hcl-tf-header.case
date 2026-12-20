@@ -1,0 +1,8 @@
+# The first header is not behind point until its opening brace has been passed.
+--- file a.tf
+variable "reg<point>ion" {
+  type = string
+}
+--- mode terraform-mode
+--- keys
+C-M-a

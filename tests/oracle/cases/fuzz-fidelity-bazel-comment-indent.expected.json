@@ -1,0 +1,19 @@
+{
+  "buffer": "BUILD",
+  "text": "x = 2 ## important\n",
+  "point": 9,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "BUILD",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "BUILD": "x = 2   ## important\n"
+  },
+  "minibuffer": null
+}

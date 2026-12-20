@@ -1,0 +1,10 @@
+# A failed transpose stops before the field terminator. Seed 2027001723.
+--- file a.proto
+syntax = "proto3";
+
+message Greeting {
+  string name = 1;
+<point>}
+--- mode protobuf-ts-mode
+--- keys
+C-M-t

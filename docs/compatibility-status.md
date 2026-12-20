@@ -1,8 +1,21 @@
 # Terminal Emacs compatibility after the review
 
+## Language-mode follow-up
+
+The [latest comparison](../tests/oracle/campaign.md#language-mode-follow-up)
+checks the same 104,500 inputs as the previous pass. All 12 regressions
+now match GNU Emacs. Expanded-session differences fell from 5,195 to
+2,771, with 57 missing Emacs recordings. HCL, Terraform, Bazel and
+Protobuf account for 66 of the remaining differences. TOML, SQL and
+Markdown have the largest remaining groups.
+
+The [command inventory](commands.md) now has 552 commands.
+In Diff mode, `M-{` and `M-}` move between files. The corresponding
+commands are `diff-file-prev` and `diff-file-next`.
+
 ## After adding local Dired
 
-The [command inventory](commands.md) grew from 495 to 550 commands
+At `0fcda27`, the command inventory grew from 495 to 550 commands
 and from 315 to 320 explicit global bindings. The [traced suites](command-coverage.md)
 reached all 55 new commands and all 236 commands with global bindings.
 [Release terminal checks](testing-coverage.md) matched 168 portable
@@ -12,9 +25,8 @@ time from the wait for current syntax after a key.
 The [extended campaign](../tests/oracle/campaign.md) resolved the 44
 missing comparisons in the original review. New sessions found gaps
 concentrated in language-specific editing. In the main 100,000 sessions,
-5,155 of 5,181 discrepancies came from language modes. Start with HCL
-and Terraform, then Bazel and Protobuf. The report includes seeds and
-short examples for reproducing those differences.
+5,155 of 5,181 discrepancies came from language modes. HCL, Terraform,
+Bazel and Protobuf accounted for the largest groups at that point.
 
 ## Earlier checks at `d2aa9d0`
 

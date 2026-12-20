@@ -1,0 +1,7 @@
+# Wrapping a Makefile assignment adds a continuation before each break.
+--- file Makefile
+SR<point>C := foo.o bar.o baz.o foo.o bar.o baz.o foo.o bar.o baz.o foo.o bar.o baz.o end.o
+next: foo
+--- mode makefile-gmake-mode
+--- keys
+M-q

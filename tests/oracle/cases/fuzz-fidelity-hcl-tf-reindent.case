@@ -1,0 +1,8 @@
+# Filling in code reindents the declaration.
+--- file a.tf
+variable "region" {
+  <point>type = string
+}
+--- mode terraform-mode
+--- keys
+M-q

@@ -1,0 +1,9 @@
+# An unfinished quote after // selects filling. Seed 2027043454.
+--- file a.proto
+// syntax = "<point>
+proto3";
+
+message Greeting {}
+--- mode protobuf-ts-mode
+--- keys
+M-q

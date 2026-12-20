@@ -1,0 +1,19 @@
+{
+  "buffer": "service.proto",
+  "text": "/* hello\nworld */\n",
+  "point": 10,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "service.proto",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "service.proto": "/* hello world */\n"
+  },
+  "minibuffer": null
+}

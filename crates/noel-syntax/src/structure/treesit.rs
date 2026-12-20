@@ -594,6 +594,14 @@ const CMAKE: Things = Things {
     text: None,
 };
 
+/// protobuf-ts-mode also uses the syntax table for lists and sexps.
+const PROTO: Things = Things {
+    // The anonymous keyword has the same type as its declaration.
+    // From inside that keyword, C-M-e stops just after the word.
+    defun: |n| kind_in(n, &["message", "enum", "service", "rpc"]),
+    ..CMAKE
+};
+
 /// csharp-ts-mode's lists: what brackets, braces and angle brackets
 /// enclose, and an interpolated string.
 const CSHARP_LISTS: &[&str] = &[
@@ -1884,6 +1892,7 @@ pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
         Lang::Python => Some(&PYTHON),
         Lang::Zig => Some(&ZIG),
         Lang::Cmake => Some(&CMAKE),
+        Lang::Proto => Some(&PROTO),
         Lang::Lua => Some(&LUA),
         Lang::CSharp => Some(&CSHARP),
         Lang::Css => Some(&CSS),
@@ -2936,26 +2945,27 @@ impl<'a> Structure<'a> {
             let sibling = if self.treesit
                 && matches!(
                     self.lang,
-                    Some(
-                        Lang::Dockerfile
-                            | Lang::GoMod
-                            | Lang::GoWork
-                            | Lang::Markdown
-                            | Lang::Proto
-                    )
+                    Some(Lang::Dockerfile | Lang::GoMod | Lang::GoWork | Lang::Markdown)
                 ) {
                 let block = self.tree?;
-                inline = if self.lang == Some(Lang::Markdown) {
+                // At end of buffer the block document is itself a
+                // candidate. Elsewhere the locally parsed inline range
+                // is just a container, never a sibling to transpose.
+                inline = if self.lang == Some(Lang::Markdown) && p < self.text.point_max() {
                     crate::markdown::inline_tree(block, self.text, p)
                 } else {
                     None
                 };
-                sibling_thing(
-                    inline.as_ref().unwrap_or(block).root_node(),
-                    p,
-                    named,
-                    n < 0,
-                )
+                if let Some(tree) = inline.as_ref() {
+                    sibling_thing(
+                        tree.root_node(),
+                        p,
+                        |n| n.is_named() && n.kind() != "inline",
+                        n < 0,
+                    )
+                } else {
+                    sibling_thing(block.root_node(), p, named, n < 0)
+                }
             } else {
                 self.parsers_at(p, offset)
                     .into_iter()
@@ -2986,6 +2996,17 @@ impl<'a> Structure<'a> {
 
     /// Stop optional feedback on quit or if prefix parsing exhausts its budget.
     pub fn blink_open_until(&self, pos: usize, quit: impl Fn() -> bool) -> Option<ParenMatch> {
+        // On a short prefix a single scheduling delay can otherwise
+        // suppress the warning even after parsing has finished. Charge
+        // the thread's own work and give the full slice to that parse.
+        // Keep the wall-clock deadline and retry for large prefixes.
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        if pos <= 4096 {
+            use rustix::time::{ClockId, clock_gettime};
+            let now = || Duration::try_from(clock_gettime(ClockId::ThreadCPUTime)).unwrap();
+            let deadline = now() + Duration::from_millis(2);
+            return self.blink(pos, || quit() || now() >= deadline, None);
+        }
         let start = Instant::now();
         let deadline = start + Duration::from_millis(2);
         self.blink(

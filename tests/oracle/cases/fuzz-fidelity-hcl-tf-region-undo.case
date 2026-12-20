@@ -1,0 +1,9 @@
+# Undo after a region TAB restores the paragraph start. Seed 2027200843.
+--- file a.tf
+variable<point> "region" {
+  type = string
+  default = "us-east-1"
+}
+--- mode terraform-mode
+--- keys
+M-h TAB C-/
