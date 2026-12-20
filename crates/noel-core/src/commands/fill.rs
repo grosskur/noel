@@ -988,6 +988,10 @@ fn c_ts_common(lang: Lang) -> bool {
             | Tsx
             | Go
             | Swift
+            | Odin
+            | Glsl
+            | Wgsl
+            | Cue
     )
 }
 
@@ -1013,6 +1017,9 @@ fn plain_fill(lang: Lang) -> bool {
             | OcamlInterface
             | Clojure
             | Erlang
+            | Fish
+            | Nu
+            | Rego
     )
 }
 

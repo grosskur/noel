@@ -36,11 +36,14 @@ mod cmake;
 mod cpp;
 mod csharp;
 mod css;
+mod cue;
 mod cycle;
 mod dart;
 mod erlang;
+mod fish;
 mod generic;
 mod gleam;
+mod glsl;
 mod go;
 mod graphql;
 mod haskell;
@@ -55,9 +58,12 @@ mod lua;
 mod make;
 mod mhtml;
 mod nix;
+mod nu;
 mod ocaml;
+mod odin;
 mod prisma;
 mod query;
+mod rego;
 mod rules;
 mod rust;
 mod scala;
@@ -65,6 +71,7 @@ mod scripts;
 mod scss;
 mod swift;
 mod typst;
+mod wgsl;
 mod xml;
 mod zig;
 
@@ -293,6 +300,13 @@ pub fn indent_line_in_region(
             Lang::Clojure => clojure::indent(&cx),
             Lang::Erlang => erlang::indent(&cx),
             Lang::Gleam => gleam::indent(&cx),
+            Lang::Fish => fish::indent(&cx),
+            Lang::Nu => nu::indent(&cx),
+            Lang::Odin => odin::indent(&cx),
+            Lang::Glsl => glsl::indent(&cx),
+            Lang::Wgsl => wgsl::indent(&cx),
+            Lang::Cue => cue::indent(&cx),
+            Lang::Rego => rego::indent(&cx),
             _ => generic::indent(&cx, generic::nesting_for(lang)),
         },
         IndentStrategy::Generic => generic::indent(&cx, generic::nesting_for(lang)),

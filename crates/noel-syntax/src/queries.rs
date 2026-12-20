@@ -191,6 +191,13 @@ pub fn embedded_query(lang: Lang) -> &'static str {
         Lang::Clojure => q!("clojure"),
         Lang::Erlang => q!("erlang"),
         Lang::Gleam => q!("gleam"),
+        Lang::Fish => q!("fish"),
+        Lang::Nu => q!("nu"),
+        Lang::Odin => q!("odin"),
+        Lang::Glsl => q!("glsl"),
+        Lang::Wgsl => q!("wgsl"),
+        Lang::Cue => q!("cue"),
+        Lang::Rego => q!("rego"),
     }
 }
 

@@ -317,6 +317,43 @@ pub static ROWS: &[Row] = &[
         modes: &["gleam-mode", "gleam-ts-mode"],
         programs: &[&["gleam", "lsp"]],
     },
+    Row {
+        langs: &[(Fish, None)],
+        modes: &["fish-mode", "fish-ts-mode"],
+        programs: &[&["fish-lsp", "start"]],
+    },
+    Row {
+        // eglot's `((nushell-mode nushell-ts-mode nu-ts-mode) . ("nu" "--lsp"))`.
+        langs: &[(Nu, None)],
+        modes: &["nushell-mode", "nushell-ts-mode", "nu-ts-mode"],
+        programs: &[&["nu", "--lsp"]],
+    },
+    Row {
+        // eglot's `((odin-mode odin-ts-mode) . ("ols"))`.
+        langs: &[(Odin, None)],
+        modes: &["odin-mode", "odin-ts-mode"],
+        programs: &[&["ols"]],
+    },
+    Row {
+        langs: &[(Glsl, None)],
+        modes: &["glsl-mode", "glsl-ts-mode"],
+        programs: &[&["glsl_analyzer"]],
+    },
+    Row {
+        langs: &[(Wgsl, None)],
+        modes: &["wgsl-mode", "wgsl-ts-mode"],
+        programs: &[&["wgsl-analyzer"]],
+    },
+    Row {
+        langs: &[(Cue, None)],
+        modes: &["cue-mode", "cue-ts-mode"],
+        programs: &[&["cue", "lsp"], &["cuelsp"]],
+    },
+    Row {
+        langs: &[(Rego, None)],
+        modes: &["rego-mode", "rego-ts-mode"],
+        programs: &[&["regal", "language-server"], &["regols"]],
+    },
 ];
 
 /// The row that manages `lang`, if one does.
@@ -426,6 +463,20 @@ mod tests {
         assert!(ROWS[row_for(Erlang).unwrap()].alternatives());
         assert_eq!(language_id(Gleam, "gleam-ts-mode"), "gleam");
         assert!(!ROWS[row_for(Gleam).unwrap()].alternatives());
+        assert_eq!(language_id(Fish, "fish-ts-mode"), "fish");
+        assert!(!ROWS[row_for(Fish).unwrap()].alternatives());
+        assert_eq!(language_id(Nu, "nu-ts-mode"), "nu");
+        assert!(!ROWS[row_for(Nu).unwrap()].alternatives());
+        assert_eq!(language_id(Odin, "odin-ts-mode"), "odin");
+        assert!(!ROWS[row_for(Odin).unwrap()].alternatives());
+        assert_eq!(language_id(Glsl, "glsl-ts-mode"), "glsl");
+        assert!(!ROWS[row_for(Glsl).unwrap()].alternatives());
+        assert_eq!(language_id(Wgsl, "wgsl-ts-mode"), "wgsl");
+        assert!(!ROWS[row_for(Wgsl).unwrap()].alternatives());
+        assert_eq!(language_id(Cue, "cue-ts-mode"), "cue");
+        assert!(ROWS[row_for(Cue).unwrap()].alternatives());
+        assert_eq!(language_id(Rego, "rego-ts-mode"), "rego");
+        assert!(ROWS[row_for(Rego).unwrap()].alternatives());
         assert_eq!(row_for(Html), row_for(Mhtml));
         assert_eq!(language_id(Html, "html-ts-mode"), "html");
         assert_eq!(language_id(Mhtml, "mhtml-ts-mode"), "html");

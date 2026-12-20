@@ -64,6 +64,13 @@ pub enum Lang {
     Clojure,
     Erlang,
     Gleam,
+    Fish,
+    Nu,
+    Odin,
+    Glsl,
+    Wgsl,
+    Cue,
+    Rego,
 }
 
 /// How lines are indented (design §15.5).
@@ -149,6 +156,10 @@ fn ocaml() -> tree_sitter::Language {
 
 fn ocaml_interface() -> tree_sitter::Language {
     tree_sitter_ocaml::LANGUAGE_OCAML_INTERFACE.into()
+}
+
+fn glsl() -> tree_sitter::Language {
+    tree_sitter_glsl::LANGUAGE_GLSL.into()
 }
 
 const OCAML_DEFUNS: &[&str] = &[
@@ -1543,6 +1554,155 @@ pub static LANGUAGES: &[Language] = &[
             "constant",
         ],
     },
+    Language {
+        lang: Lang::Fish,
+        name: "fish",
+        mode_name: "Fish",
+        files: &["*.fish"],
+        interpreters: &["fish"],
+        cookies: &["fish", "fish-ts"],
+        grammar: grammar!(tree_sitter_fish),
+        comment_start: Some("# "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        indent_offset: 4,
+        tabs: Some(false),
+        electric: "\n}])",
+        symbol_chars: "_-",
+        defuns: &["function_definition"],
+    },
+    Language {
+        lang: Lang::Nu,
+        name: "nu",
+        mode_name: "Nushell",
+        files: &["*.nu"],
+        interpreters: &["nu"],
+        cookies: &["nu", "nu-ts", "nushell", "nushell-ts"],
+        grammar: grammar!(tree_sitter_nu),
+        comment_start: Some("# "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        indent_offset: 4,
+        tabs: Some(false),
+        electric: "\n}])",
+        symbol_chars: "_-",
+        defuns: &[
+            "decl_def",
+            "decl_extern",
+            "decl_alias",
+            "decl_module",
+            "decl_type",
+            "decl_export",
+        ],
+    },
+    Language {
+        lang: Lang::Odin,
+        name: "odin",
+        mode_name: "Odin",
+        files: &["*.odin"],
+        interpreters: &[],
+        cookies: &["odin", "odin-ts"],
+        grammar: grammar!(tree_sitter_odin),
+        comment_start: Some("// "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        indent_offset: 8,
+        tabs: Some(true),
+        electric: "\n}])",
+        symbol_chars: "_",
+        defuns: &[
+            "procedure_declaration",
+            "overloaded_procedure_declaration",
+            "struct_declaration",
+            "enum_declaration",
+            "union_declaration",
+            "bit_field_declaration",
+            "foreign_block",
+        ],
+    },
+    Language {
+        lang: Lang::Glsl,
+        name: "glsl",
+        mode_name: "GLSL",
+        files: &[
+            "*.glsl", "*.vert", "*.frag", "*.geom", "*.tesc", "*.tese", "*.comp", "*.rgen",
+            "*.rmiss", "*.rchit", "*.rahit", "*.rint", "*.rcall", "*.mesh", "*.task",
+        ],
+        interpreters: &[],
+        cookies: &["glsl", "glsl-ts"],
+        grammar: glsl,
+        comment_start: Some("// "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        indent_offset: 4,
+        tabs: Some(false),
+        electric: "\n{}():;,#",
+        symbol_chars: "_",
+        defuns: &[
+            "function_definition",
+            "struct_specifier",
+            "union_specifier",
+            "enum_specifier",
+            "type_definition",
+        ],
+    },
+    Language {
+        lang: Lang::Wgsl,
+        name: "wgsl",
+        mode_name: "WGSL",
+        files: &["*.wgsl", "*.wesl"],
+        interpreters: &[],
+        cookies: &["wgsl", "wgsl-ts", "wesl"],
+        grammar: grammar!(tree_sitter_wesl),
+        comment_start: Some("// "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        indent_offset: 4,
+        tabs: Some(false),
+        electric: "\n}])",
+        symbol_chars: "_",
+        defuns: &[
+            "function_decl",
+            "struct_decl",
+            "type_alias_decl",
+            "global_variable_decl",
+            "global_value_decl",
+        ],
+    },
+    Language {
+        lang: Lang::Cue,
+        name: "cue",
+        mode_name: "CUE",
+        files: &["*.cue"],
+        interpreters: &[],
+        cookies: &["cue", "cue-ts"],
+        grammar: grammar!(tree_sitter_cue),
+        comment_start: Some("// "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        indent_offset: 8,
+        tabs: Some(true),
+        electric: "\n}])",
+        symbol_chars: "_#$",
+        defuns: &["field", "let_clause", "function"],
+    },
+    Language {
+        lang: Lang::Rego,
+        name: "rego",
+        mode_name: "Rego",
+        files: &["*.rego"],
+        interpreters: &[],
+        cookies: &["rego", "rego-ts"],
+        grammar: grammar!(tree_sitter_rego),
+        comment_start: Some("# "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        indent_offset: 8,
+        tabs: Some(true),
+        electric: "\n}])",
+        symbol_chars: "_",
+        defuns: &["rule"],
+    },
 ];
 
 impl Lang {
@@ -2544,6 +2704,54 @@ mod tests {
             ("erlang-ts", Lang::Erlang),
             ("gleam", Lang::Gleam),
             ("gleam-ts", Lang::Gleam),
+        ] {
+            assert_eq!(
+                d("notes", &format!("-*- mode: {cookie} -*-")),
+                Some(lang),
+                "{cookie}"
+            );
+        }
+        // Shell / systems / config modes: Fish, Nushell, Odin, GLSL, WGSL, CUE, Rego.
+        for (name, lang) in [
+            ("config.fish", Lang::Fish),
+            ("env.nu", Lang::Nu),
+            ("main.odin", Lang::Odin),
+            ("shader.glsl", Lang::Glsl),
+            ("pass.vert", Lang::Glsl),
+            ("pass.frag", Lang::Glsl),
+            ("compute.comp", Lang::Glsl),
+            ("shader.wgsl", Lang::Wgsl),
+            ("shader.wesl", Lang::Wgsl),
+            ("schema.cue", Lang::Cue),
+            ("policy.rego", Lang::Rego),
+        ] {
+            assert_eq!(d(name, ""), Some(lang), "{name}");
+            assert_eq!(d(name, page), Some(lang), "{name} with html header");
+        }
+        for (shebang, lang) in [
+            ("#!/usr/bin/env fish", Lang::Fish),
+            ("#!/usr/bin/env nu", Lang::Nu),
+        ] {
+            assert_eq!(d("script", shebang), Some(lang), "{shebang}");
+        }
+        for (cookie, lang) in [
+            ("fish", Lang::Fish),
+            ("fish-ts", Lang::Fish),
+            ("nu", Lang::Nu),
+            ("nu-ts", Lang::Nu),
+            ("nushell", Lang::Nu),
+            ("nushell-ts", Lang::Nu),
+            ("odin", Lang::Odin),
+            ("odin-ts", Lang::Odin),
+            ("glsl", Lang::Glsl),
+            ("glsl-ts", Lang::Glsl),
+            ("wgsl", Lang::Wgsl),
+            ("wgsl-ts", Lang::Wgsl),
+            ("wesl", Lang::Wgsl),
+            ("cue", Lang::Cue),
+            ("cue-ts", Lang::Cue),
+            ("rego", Lang::Rego),
+            ("rego-ts", Lang::Rego),
         ] {
             assert_eq!(
                 d("notes", &format!("-*- mode: {cookie} -*-")),

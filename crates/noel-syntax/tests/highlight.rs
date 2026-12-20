@@ -706,6 +706,13 @@ fn source_corpus() {
                 | Lang::Clojure
                 | Lang::Erlang
                 | Lang::Gleam
+                | Lang::Fish
+                | Lang::Nu
+                | Lang::Odin
+                | Lang::Glsl
+                | Lang::Wgsl
+                | Lang::Cue
+                | Lang::Rego
         ) {
             continue;
         }
@@ -1077,6 +1084,98 @@ fn web_data_docs_highlighting_and_fences() {
                 ("Red", "font-lock-constant-face"),
                 ("greet", "font-lock-function-name-face"),
                 ("\"hi\"", "font-lock-string-face"),
+            ],
+        ),
+        (
+            Lang::Fish,
+            "fish",
+            "# note\nfunction greet\n    echo \"hi $argv\"\nend\n",
+            &[
+                ("# note", "font-lock-comment-face"),
+                ("function", "font-lock-keyword-face"),
+                ("greet", "font-lock-function-name-face"),
+                ("echo", "font-lock-function-call-face"),
+                ("$argv", "font-lock-variable-name-face"),
+                ("end", "font-lock-keyword-face"),
+            ],
+        ),
+        (
+            Lang::Nu,
+            "nu",
+            "# note\ndef greet [name: string] {\n    $\"hi ($name)\"\n}\n",
+            &[
+                ("# note", "font-lock-comment-face"),
+                ("def", "font-lock-keyword-face"),
+                ("greet", "font-lock-function-name-face"),
+                ("string", "font-lock-type-face"),
+                ("$name", "font-lock-variable-name-face"),
+            ],
+        ),
+        (
+            Lang::Odin,
+            "odin",
+            "package main\n// note\nPoint :: struct { x: int }\nmain :: proc() -> int { return 1 }\n",
+            &[
+                ("package", "font-lock-keyword-face"),
+                ("// note", "font-lock-comment-face"),
+                ("Point", "font-lock-type-face"),
+                ("struct", "font-lock-keyword-face"),
+                ("main ::", "font-lock-function-name-face"),
+                ("proc", "font-lock-keyword-face"),
+                ("return", "font-lock-keyword-face"),
+            ],
+        ),
+        (
+            Lang::Glsl,
+            "glsl",
+            "#version 450\n// shader\nuniform mat4 mvp;\nvoid main() { gl_Position = vec4(1.0); }\n",
+            &[
+                ("#version", "font-lock-preprocessor-face"),
+                ("// shader", "font-lock-comment-face"),
+                ("uniform", "font-lock-keyword-face"),
+                ("mat4", "font-lock-type-face"),
+                ("main", "font-lock-function-name-face"),
+                ("gl_Position", "font-lock-builtin-face"),
+            ],
+        ),
+        (
+            Lang::Wgsl,
+            "wgsl",
+            "// shader\nstruct Vertex { @location(0) pos: vec3<f32> }\n@vertex fn vs_main(v: Vertex) -> @builtin(position) vec4<f32> { return vec4(v.pos, 1.0); }\n",
+            &[
+                ("// shader", "font-lock-comment-face"),
+                ("struct", "font-lock-keyword-face"),
+                ("Vertex", "font-lock-type-face"),
+                ("@vertex", "font-lock-preprocessor-face"),
+                ("vs_main", "font-lock-function-name-face"),
+                ("return", "font-lock-keyword-face"),
+            ],
+        ),
+        (
+            Lang::Cue,
+            "cue",
+            "// schema\npackage cfg\n#Server: {\n\thost: string | *\"localhost\"\n\tport: int & >0\n}\n",
+            &[
+                ("// schema", "font-lock-comment-face"),
+                ("package", "font-lock-keyword-face"),
+                ("#Server", "font-lock-type-face"),
+                ("host", "font-lock-property-name-face"),
+                ("string", "font-lock-type-face"),
+                ("\"localhost\"", "font-lock-string-face"),
+            ],
+        ),
+        (
+            Lang::Rego,
+            "rego",
+            "# policy\npackage authz\ndefault allow := false\nallow if {\n\tinput.user == \"admin\"\n}\n",
+            &[
+                ("# policy", "font-lock-comment-face"),
+                ("package", "font-lock-keyword-face"),
+                ("default", "font-lock-keyword-face"),
+                ("allow :=", "font-lock-function-name-face"),
+                ("false", "font-lock-constant-face"),
+                ("if", "font-lock-keyword-face"),
+                ("\"admin\"", "font-lock-string-face"),
             ],
         ),
     ];

@@ -73,7 +73,10 @@ impl Table {
                 Some(Lang::Ocaml | Lang::OcamlInterface) => "~?'",
                 Some(Lang::Clojure) => "'`~@#^",
                 Some(Lang::Erlang) => "?#",
-                Some(Lang::Gleam) => "@",
+                Some(Lang::Gleam | Lang::Wgsl) => "@",
+                Some(Lang::Fish) => "$",
+                Some(Lang::Nu) => "$@",
+                Some(Lang::Odin | Lang::Cue) => "@#",
                 _ => "",
             },
             // yaml-mode has parentheses as punctuation.

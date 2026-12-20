@@ -46,6 +46,12 @@ impl Structure<'_> {
                 .is_some_and(|c| matches!(c.kind(), "let" | "show" | "set")),
             (Some(Lang::Typst), "let" | "show" | "set") => parent != Some("code"),
             (Some(Lang::Clojure), "list_lit") => parent == Some("source"),
+            (Some(Lang::Cue), "field") => {
+                parent == Some("source_file") || {
+                    let mut c = n.walk();
+                    n.named_children(&mut c).any(|ch| ch.kind() == "struct_lit")
+                }
+            }
             _ => true,
         }
     }

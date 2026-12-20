@@ -874,3 +874,86 @@ fn functional_beam_structure() {
         Some(at(glm, "pub fn f", 0))
     );
 }
+
+// No built-in tree-sitter structure oracle modes in the pinned Emacs for
+// Fish, Nushell, Odin, GLSL, WGSL, CUE, or Rego.
+#[test]
+fn shell_systems_config_structure() {
+    // Fish: `#` comments, strings, command substitution as code, `function` defun.
+    let fish = "# note (\nfunction f\n    echo \"hi $(pwd)\"\nend\n";
+    let (text, tree) = parse(Some(Lang::Fish), fish);
+    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Fish));
+    assert_eq!(s.context_at(at(fish, "note", 0)), Context::Comment);
+    assert_eq!(s.context_at(at(fish, "hi ", 0)), Context::String);
+    assert_eq!(s.context_at(at(fish, "pwd", 0)), Context::Code);
+    assert_eq!(
+        s.beginning_of_defun(at(fish, "echo", 0), 1),
+        Some(at(fish, "function f", 0))
+    );
+
+    // Nushell: `#` comments, interpolated strings, `def` defun.
+    let nu = "# note (\ndef f [x] {\n    $\"hi ($x)\"\n}\n";
+    let (text, tree) = parse(Some(Lang::Nu), nu);
+    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Nu));
+    assert_eq!(s.context_at(at(nu, "note", 0)), Context::Comment);
+    assert_eq!(s.context_at(at(nu, "hi ", 0)), Context::String);
+    assert_eq!(s.context_at(at(nu, "$x", 0)), Context::Code);
+    assert_eq!(
+        s.beginning_of_defun(at(nu, "$x", 0), 1),
+        Some(at(nu, "def f", 0))
+    );
+
+    // Odin: `/* */` comments, `proc` defun, brace list.
+    let odin = "/* note ( */\npackage main\nf :: proc() {\n\tx := 1\n}\n";
+    let (text, tree) = parse(Some(Lang::Odin), odin);
+    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Odin));
+    assert_eq!(s.context_at(at(odin, "note", 0)), Context::Comment);
+    assert_eq!(
+        s.beginning_of_defun(at(odin, "x := 1", 0), 1),
+        Some(at(odin, "f :: proc", 0))
+    );
+
+    // GLSL: `//` comments, `function_definition` defun, parens list.
+    let glsl = "// note (\nvoid main() {\n    vec4 p = vec4(1.0);\n}\n";
+    let (text, tree) = parse(Some(Lang::Glsl), glsl);
+    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Glsl));
+    assert_eq!(s.context_at(at(glsl, "note", 0)), Context::Comment);
+    assert_eq!(
+        s.beginning_of_defun(at(glsl, "vec4 p", 0), 1),
+        Some(at(glsl, "void main", 0))
+    );
+
+    // WGSL: `/* */` comments, `fn` defun, `vec4<f32>` template list.
+    let wgsl = "/* note ( */\nfn main() {\n    let x = vec4<f32>(1.0);\n}\n";
+    let (text, tree) = parse(Some(Lang::Wgsl), wgsl);
+    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Wgsl));
+    assert_eq!(s.context_at(at(wgsl, "note", 0)), Context::Comment);
+    assert_eq!(
+        s.beginning_of_defun(at(wgsl, "let x", 0), 1),
+        Some(at(wgsl, "fn main", 0))
+    );
+
+    // CUE: `//` comments, `\(x)` interpolation as code, `#Def` defun.
+    let cue = "// note (\n#App: {\n\tmsg: \"hi \\(name)\"\n}\n";
+    let (text, tree) = parse(Some(Lang::Cue), cue);
+    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Cue));
+    assert_eq!(s.context_at(at(cue, "note", 0)), Context::Comment);
+    assert_eq!(s.context_at(at(cue, "hi ", 0)), Context::String);
+    assert_eq!(s.context_at(at(cue, "name", 0)), Context::Code);
+    assert_eq!(
+        s.beginning_of_defun(at(cue, "msg:", 0), 1),
+        Some(at(cue, "#App:", 0))
+    );
+
+    // Rego: `#` comments, interpolated strings, `rule` defun.
+    let rego = "# note (\npackage authz\nallow if {\n\tmsg := $\"hi {user}\"\n}\n";
+    let (text, tree) = parse(Some(Lang::Rego), rego);
+    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Rego));
+    assert_eq!(s.context_at(at(rego, "note", 0)), Context::Comment);
+    assert_eq!(s.context_at(at(rego, "hi ", 0)), Context::String);
+    assert_eq!(s.context_at(at(rego, "user", 0)), Context::Code);
+    assert_eq!(
+        s.beginning_of_defun(at(rego, "msg :=", 0), 1),
+        Some(at(rego, "allow if", 0))
+    );
+}

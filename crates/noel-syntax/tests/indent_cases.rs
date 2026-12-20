@@ -2108,3 +2108,79 @@ fn functional_beam_indent_rules() {
     at(Lang::Gleam, "pub fn f() {\n│\n", 2);
     keep(Lang::Gleam, "const s = \"a\n│b\"\n");
 }
+
+#[test]
+fn shell_systems_config_indent_rules() {
+    let at = |lang: Lang, marked: &str, want: usize| {
+        let pos = marked.find('│').expect("marker │");
+        let src = marked.replacen('│', "", 1);
+        let line = src[..pos].matches('\n').count();
+        let tree = common::parse(lang, &src);
+        let text = Text::from_str(&src);
+        let opts = IndentOptions::new(lang, 8);
+        assert_eq!(
+            indent_line(lang, &tree, &text, line, &opts),
+            Indentation::Column(want),
+            "{lang:?}\n{marked}"
+        );
+    };
+
+    // Fish: 4-space blocks, `else`/`end` dedent, `switch`/`case`, unclosed block RET.
+    at(Lang::Fish, "function f\n│echo hi\nend\n", 4);
+    at(
+        Lang::Fish,
+        "if true\n    echo a\n│else\n    echo b\nend\n",
+        0,
+    );
+    at(Lang::Fish, "switch $x\n│case a\n    echo 1\nend\n", 4);
+    at(Lang::Fish, "function f\n    echo hi\n│\n", 4);
+    at(Lang::Fish, "function f\n    echo hi\n│end\n", 0);
+
+    // Nushell: 4-space blocks, `@example` attributes aligned with `export def`, RET.
+    at(
+        Lang::Nu,
+        "@example \"a\" { 1 }\n│export def f [] {\n    1\n}\n",
+        0,
+    );
+    at(Lang::Nu, "def f [] {\n│let x = 1\n}\n", 4);
+    at(Lang::Nu, "def f [] {\n│\n", 4);
+
+    // Odin: tab blocks (8 cols), `case` aligned with `switch`, RET.
+    at(Lang::Odin, "package main\nf :: proc() {\n│x := 1\n}\n", 8);
+    at(
+        Lang::Odin,
+        "package main\nf :: proc(x: int) {\n\tswitch x {\n│case 0:\n\t\treturn\n\t}\n}\n",
+        8,
+    );
+    at(Lang::Odin, "package main\nf :: proc() {\n│\n", 8);
+
+    // GLSL: 4-space C blocks, preprocessor at col 0, Allman `{`, RET.
+    at(Lang::Glsl, "void main() {\n│#define X 1\n}\n", 0);
+    at(Lang::Glsl, "void main()\n│{\n    return;\n}\n", 0);
+    at(Lang::Glsl, "void main() {\n│return;\n}\n", 4);
+    at(Lang::Glsl, "void main() {\n│\n", 4);
+
+    // WGSL: 4-space Rust-style blocks, transparent `param_list`/`argument_list`, RET.
+    at(Lang::Wgsl, "fn f(\n│x: f32,\n) {}\n", 4);
+    at(
+        Lang::Wgsl,
+        "fn f() {\n    let v = vec2(\n│1.0,\n    );\n}\n",
+        8,
+    );
+    at(Lang::Wgsl, "fn f() {\n│\n", 4);
+
+    // CUE: tab blocks (8 cols), lists, imports, RET.
+    at(Lang::Cue, "#App: {\n│host: string\n}\n", 8);
+    at(Lang::Cue, "#App: {\n\thost: string\n│}\n", 0);
+    at(Lang::Cue, "#App: {\n│\n", 8);
+
+    // Rego: tab rule bodies (8 cols), `with` continuation +2 levels, named closing braces, RET.
+    at(Lang::Rego, "package p\na if {\n│x := 1\n}\n", 8);
+    at(Lang::Rego, "package p\na if {\n\tx := 1\n│}\n", 0);
+    at(
+        Lang::Rego,
+        "package p\nt if {\n\ta\n│with input as {}\n}\n",
+        16,
+    );
+    at(Lang::Rego, "package p\na if {\n│\n", 8);
+}

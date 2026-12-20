@@ -125,7 +125,17 @@ impl Kinds {
                     | (Lang::Haskell, "char" | "quasiquote_body")
                     | (Lang::Ocaml | Lang::OcamlInterface, "quoted_string" | "character")
                     | (Lang::Clojure, "str_lit" | "char_lit" | "regex_lit")
-                    | (Lang::Erlang, "char") => f |= STRING,
+                    | (Lang::Erlang, "char")
+                    | (Lang::Fish, "double_quote_string" | "single_quote_string")
+                    | (Lang::Nu, "val_string" | "val_interpolated")
+                    | (Lang::Odin, "character")
+                    | (
+                        Lang::Rego,
+                        "quoted_string" | "interpolated_string_double" | "interpolated_string_raw",
+                    ) => f |= STRING,
+                    (Lang::Nu, "expr_interpolated") | (Lang::Cue, "raw_interpolation") => {
+                        f |= INTERPOLATION
+                    }
                     (Lang::Xml, "Comment")
                     | (Lang::Scss, "js_comment")
                     | (Lang::Prisma, "developer_comment")

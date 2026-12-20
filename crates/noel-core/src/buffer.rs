@@ -148,7 +148,8 @@ impl Mode {
                 Markdown => "$%'",
                 TypeScript | Tsx | JavaScript | Python | Bash | Sql | Query | Zig | Css
                 | Kotlin | Swift | Ruby | Nix | Dart | Scala | Graphql | Scss | Prisma | Latex
-                | Typst | Haskell | Ocaml | OcamlInterface | Clojure | Erlang | Gleam => "",
+                | Typst | Haskell | Ocaml | OcamlInterface | Clojure | Erlang | Gleam | Fish
+                | Nu | Odin | Glsl | Wgsl | Cue | Rego => "",
             },
             _ => crate::commands::motion::TEXT_WORD_PUNCT,
         }
@@ -260,6 +261,13 @@ fn lang_mode_command(l: noel_syntax::Lang) -> &'static str {
         Clojure => "clojure-ts-mode",
         Erlang => "erlang-ts-mode",
         Gleam => "gleam-ts-mode",
+        Fish => "fish-ts-mode",
+        Nu => "nu-ts-mode",
+        Odin => "odin-ts-mode",
+        Glsl => "glsl-ts-mode",
+        Wgsl => "wgsl-ts-mode",
+        Cue => "cue-ts-mode",
+        Rego => "rego-ts-mode",
     }
 }
 

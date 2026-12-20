@@ -584,6 +584,66 @@ fn web_data_docs_imenu_indexes() {
              pub fn greet(x) { x }\n",
             &["Type/Color@", "Constant/limit@", "Function/greet@"],
         ),
+        (
+            Lang::Fish,
+            "function greet\n    echo hi\nend\n",
+            &["Function/greet@"],
+        ),
+        (
+            Lang::Nu,
+            "module utils {\n    export def greet [x] { $x }\n}\n\
+             const limit = 10\n\
+             alias ll = ls -l\n",
+            &[
+                "Module/utils@",
+                "Function/greet@",
+                "Constant/limit@",
+                "Alias/ll@",
+            ],
+        ),
+        (
+            Lang::Odin,
+            "package main\n\
+             Point :: struct { x: int }\n\
+             LIMIT :: 10\n\
+             greet :: proc() {}\n",
+            &["Type/Point@", "Constant/LIMIT@", "Procedure/greet@"],
+        ),
+        (
+            Lang::Glsl,
+            "#define PI 3.14\n\
+             struct Light { vec3 pos; };\n\
+             void main() {}\n",
+            &["Macro/PI@", "Struct/Light@", "Function/main@"],
+        ),
+        (
+            Lang::Wgsl,
+            "alias Color = vec4<f32>;\n\
+             struct Vertex { pos: vec3<f32> }\n\
+             const scale: f32 = 1.0;\n\
+             fn main() {}\n",
+            &[
+                "Alias/Color@",
+                "Struct/Vertex@",
+                "Global/scale@",
+                "Function/main@",
+            ],
+        ),
+        (
+            Lang::Cue,
+            "package cfg\n\
+             #Server: { host: string }\n\
+             let base = 8080\n\
+             prod: #Server\n",
+            &["Field/#Server@", "Let/base@", "Field/prod@"],
+        ),
+        (
+            Lang::Rego,
+            "package authz\n\
+             default allow := false\n\
+             is_admin(user) if { user == \"root\" }\n",
+            &["Package/authz@", "Rule/allow@", "Rule/is_admin@"],
+        ),
     ];
 
     for &(lang, src, wants) in cases {

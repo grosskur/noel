@@ -757,6 +757,13 @@ pub fn fence_lang(tag: &str) -> Option<crate::Lang> {
         "clojure" | "clj" | "cljs" | "cljc" | "edn" => Clojure,
         "erlang" | "erl" => Erlang,
         "gleam" => Gleam,
+        "fish" => Fish,
+        "nu" | "nushell" => Nu,
+        "odin" => Odin,
+        "glsl" | "vert" | "frag" | "comp" => Glsl,
+        "wgsl" | "wesl" => Wgsl,
+        "cue" => Cue,
+        "rego" => Rego,
         _ => return None,
     })
 }

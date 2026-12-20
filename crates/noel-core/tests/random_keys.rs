@@ -225,6 +225,34 @@ const FILES: &[(&str, &str)] = &[
         include_str!("../../noel-syntax/tests/indent/samples/main.gleam"),
     ),
     (
+        "config.fish",
+        include_str!("../../noel-syntax/tests/indent/samples/config.fish"),
+    ),
+    (
+        "env.nu",
+        include_str!("../../noel-syntax/tests/indent/samples/env.nu"),
+    ),
+    (
+        "main.odin",
+        include_str!("../../noel-syntax/tests/indent/samples/main.odin"),
+    ),
+    (
+        "shader.frag",
+        include_str!("../../noel-syntax/tests/indent/samples/shader.frag"),
+    ),
+    (
+        "shader.wgsl",
+        include_str!("../../noel-syntax/tests/indent/samples/shader.wgsl"),
+    ),
+    (
+        "schema.cue",
+        include_str!("../../noel-syntax/tests/indent/samples/schema.cue"),
+    ),
+    (
+        "policy.rego",
+        include_str!("../../noel-syntax/tests/indent/samples/policy.rego"),
+    ),
+    (
         "a.lua",
         "#!/usr/bin/env lua\n-- c (\n--[[ b\n] ]]\nlocal M = { n = \"a (b\", [1] = 'c', s = [[l\n]] }\n\
          function M.f(a, ...)\n    if a and not M.n then\n        return a .. \"\\n\", #a\n    \

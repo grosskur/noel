@@ -184,6 +184,9 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
             | Scss
             | Prisma
             | Typst
+            | Odin
+            | Glsl
+            | Wgsl
     ) {
         for s in ["//", "/*"] {
             if !starters.iter().any(|x| x == s) {
@@ -206,12 +209,12 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
         starters.push(";".to_string());
     }
     let quotes = match lang {
-        Go | JavaScript | TypeScript | Tsx | Astro => "\"'`",
+        Go | JavaScript | TypeScript | Tsx | Astro | Nu | Odin => "\"'`",
+        Rego => "\"`",
         Rust | C | Proto | Json | Nix | Hcl | Terraform | Toml | Make | Query | Cmake | Html
-        | Swift | Graphql | Prisma | Typst | Haskell | Ocaml | OcamlInterface | Clojure | Gleam => {
-            "\""
-        }
-        Latex => "",
+        | Swift | Graphql | Prisma | Typst | Haskell | Ocaml | OcamlInterface | Clojure | Gleam
+        | Glsl => "\"",
+        Latex | Wgsl => "",
         _ => "\"'",
     };
     Some(Syntax {
@@ -1215,7 +1218,11 @@ pub fn default_indent_new_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
             | Lang::TypeScript
             | Lang::Tsx
             | Lang::JavaScript
-            | Lang::Swift,
+            | Lang::Swift
+            | Lang::Odin
+            | Lang::Glsl
+            | Lang::Wgsl
+            | Lang::Cue,
         ) => true,
         Some(Lang::Mhtml) => ed.cur().script_comment_breaks,
         _ => false,

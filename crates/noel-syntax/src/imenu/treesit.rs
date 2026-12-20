@@ -1935,6 +1935,215 @@ pub const GLEAM: &[Setting] = &[
     },
 ];
 
+/// Fish scripts: function definitions.
+pub const FISH: &[Setting] = &[Setting {
+    title: Some("Function"),
+    types: &["function_definition"],
+    keep: always,
+    name: |s, n| field(s, n, "name"),
+}];
+
+/// Nushell scripts: commands (`def`/`extern`), aliases, modules, types, constants.
+pub const NU: &[Setting] = &[
+    Setting {
+        title: Some("Module"),
+        types: &["decl_module"],
+        keep: always,
+        name: nu_decl_name,
+    },
+    Setting {
+        title: Some("Type"),
+        types: &["decl_type"],
+        keep: always,
+        name: |s, n| field(s, n, "name"),
+    },
+    Setting {
+        title: Some("Function"),
+        types: &["decl_def", "decl_extern"],
+        keep: always,
+        name: nu_decl_name,
+    },
+    Setting {
+        title: Some("Alias"),
+        types: &["decl_alias"],
+        keep: always,
+        name: nu_decl_name,
+    },
+    Setting {
+        title: Some("Constant"),
+        types: &["stmt_const"],
+        keep: always,
+        name: |s, n| {
+            field(s, n, "name")
+                .or_else(|| field(s, n, "var_name"))
+                .or_else(|| field(s, n, "dollar_name"))
+        },
+    },
+];
+
+fn nu_decl_name(s: &Structure, node: Node) -> Option<String> {
+    let raw = field(s, node, "unquoted_name").or_else(|| field(s, node, "quoted_name"))?;
+    let trimmed = raw.trim_matches(|c| c == '"' || c == '\'');
+    (!trimmed.is_empty()).then(|| trimmed.to_string())
+}
+
+/// Odin packages: procedures, structs, enums, unions, bit_fields, constants.
+pub const ODIN: &[Setting] = &[
+    Setting {
+        title: Some("Type"),
+        types: &[
+            "struct_declaration",
+            "enum_declaration",
+            "union_declaration",
+            "bit_field_declaration",
+        ],
+        keep: always,
+        name: first_identifier,
+    },
+    Setting {
+        title: Some("Procedure"),
+        types: &["procedure_declaration", "overloaded_procedure_declaration"],
+        keep: always,
+        name: first_identifier,
+    },
+    Setting {
+        title: Some("Constant"),
+        types: &["const_declaration"],
+        keep: |n| n.parent().is_some_and(|p| p.kind() == "source_file"),
+        name: first_identifier,
+    },
+];
+
+/// GLSL shaders: structs, functions, and preprocessor macros.
+pub const GLSL: &[Setting] = &[
+    Setting {
+        title: Some("Struct"),
+        types: &["struct_specifier"],
+        keep: |n| n.child_by_field_name("body").is_some(),
+        name: |s, n| field(s, n, "name"),
+    },
+    Setting {
+        title: Some("Function"),
+        types: &["function_definition"],
+        keep: always,
+        name: |s, n| {
+            let decl = n.child_by_field_name("declarator")?;
+            let inner = decl.child_by_field_name("declarator").unwrap_or(decl);
+            Some(s.text.slice_string(inner.byte_range()))
+        },
+    },
+    Setting {
+        title: Some("Macro"),
+        types: &["preproc_def", "preproc_function_def"],
+        keep: always,
+        name: |s, n| field(s, n, "name"),
+    },
+];
+
+/// WGSL / WESL shaders: structs, type aliases, functions, and global bindings.
+pub const WGSL: &[Setting] = &[
+    Setting {
+        title: Some("Struct"),
+        types: &["struct_decl"],
+        keep: always,
+        name: |s, n| field(s, n, "name"),
+    },
+    Setting {
+        title: Some("Alias"),
+        types: &["type_alias_decl"],
+        keep: always,
+        name: first_identifier,
+    },
+    Setting {
+        title: Some("Function"),
+        types: &["function_decl"],
+        keep: always,
+        name: |s, n| {
+            let mut c = n.walk();
+            let header = n
+                .named_children(&mut c)
+                .find(|ch| ch.kind() == "function_header")?;
+            first_identifier(s, header)
+        },
+    },
+    Setting {
+        title: Some("Global"),
+        types: &["global_variable_decl", "global_value_decl"],
+        keep: always,
+        name: |s, n| {
+            let mut c = n.walk();
+            if let Some(vd) = n
+                .named_children(&mut c)
+                .find(|ch| ch.kind() == "variable_decl")
+            {
+                return first_identifier(s, vd);
+            }
+            first_identifier(s, n)
+        },
+    },
+];
+
+/// CUE top-level fields/definitions and `let` bindings.
+pub const CUE: &[Setting] = &[
+    Setting {
+        title: Some("Field"),
+        types: &["field"],
+        keep: |n| n.parent().is_some_and(|p| p.kind() == "source_file"),
+        name: cue_label_text,
+    },
+    Setting {
+        title: Some("Let"),
+        types: &["let_clause"],
+        keep: |n| n.parent().is_some_and(|p| p.kind() == "source_file"),
+        name: |s, n| field(s, n, "left"),
+    },
+];
+
+fn cue_label_text(s: &Structure, node: Node) -> Option<String> {
+    let mut c = node.walk();
+    let label = node
+        .named_children(&mut c)
+        .find(|ch| ch.kind() == "label")?;
+    let t = s.text.slice_string(label.byte_range());
+    let t = t.trim();
+    (!t.is_empty()).then(|| t.to_string())
+}
+
+/// Rego policies: package and rules/functions.
+pub const REGO: &[Setting] = &[
+    Setting {
+        title: Some("Package"),
+        types: &["package"],
+        keep: always,
+        name: |s, n| {
+            let mut c = n.walk();
+            let r = n
+                .parent()?
+                .named_children(&mut c)
+                .find(|ch| ch.kind() == "ref")?;
+            Some(s.text.slice_string(r.byte_range()))
+        },
+    },
+    Setting {
+        title: Some("Rule"),
+        types: &["rule"],
+        keep: always,
+        name: rego_rule_name,
+    },
+];
+
+fn rego_rule_name(s: &Structure, node: Node) -> Option<String> {
+    let mut c = node.walk();
+    let head = node
+        .named_children(&mut c)
+        .find(|ch| ch.kind() == "rule_head")?;
+    let mut hc = head.walk();
+    let name = head
+        .named_children(&mut hc)
+        .find(|ch| matches!(ch.kind(), "var" | "ref"))?;
+    Some(s.text.slice_string(name.byte_range()))
+}
+
 /// Multi-language HTML (`mhtml-ts-mode`), as Emacs's
 /// `treesit-aggregated-simple-imenu-settings` builds it: `"Html"`,
 /// `"Javascript"`, `"TypeScript"`, `"Css"`, and `"Scss"` submenus,

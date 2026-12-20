@@ -1532,6 +1532,294 @@ const GLEAM: Things = Things {
     }),
 };
 
+const FISH: Things = Things {
+    list: |n| {
+        bracketed(n)
+            || named_in(
+                n,
+                &[
+                    "function_definition",
+                    "if_statement",
+                    "for_statement",
+                    "while_statement",
+                    "switch_statement",
+                    "begin_statement",
+                    "command_substitution",
+                    "brace_expansion",
+                    "list_element_access",
+                ],
+            )
+    },
+    sexp_default: never,
+    sexp_lists: true,
+    defun_semicolon: false,
+    defuns_only: false,
+    sexp: None,
+    defun: |n| named_in(n, Lang::Fish.info().defuns),
+    sentence: Some(|n| {
+        named_in(
+            n,
+            &[
+                "command",
+                "pipeline",
+                "conditional_execution",
+                "return",
+                "break",
+                "continue",
+            ],
+        )
+    }),
+    text: Some(|n| {
+        named_in(
+            n,
+            &["comment", "double_quote_string", "single_quote_string"],
+        )
+    }),
+};
+
+const NU: Things = Things {
+    list: |n| {
+        bracketed(n)
+            || named_in(
+                n,
+                &[
+                    "block",
+                    "val_record",
+                    "val_list",
+                    "val_table",
+                    "val_closure",
+                    "val_binary",
+                    "expr_parenthesized",
+                    "expr_interpolated",
+                ],
+            )
+    },
+    sexp_default: never,
+    sexp_lists: true,
+    defun_semicolon: false,
+    defuns_only: false,
+    sexp: None,
+    defun: |n| named_in(n, Lang::Nu.info().defuns),
+    sentence: Some(|n| {
+        named_in(
+            n,
+            &[
+                "pipeline",
+                "command",
+                "stmt_let",
+                "stmt_mut",
+                "stmt_const",
+                "decl_use",
+                "assignment",
+                "match_arm",
+            ],
+        )
+    }),
+    text: Some(|n| named_in(n, &["comment", "val_string", "val_interpolated"])),
+};
+
+const ODIN: Things = Things {
+    list: |n| bracketed(n) || named_in(n, &["block", "attributes"]),
+    sexp_default: never,
+    sexp_lists: true,
+    defun_semicolon: false,
+    defuns_only: false,
+    sexp: None,
+    defun: |n| named_in(n, Lang::Odin.info().defuns),
+    sentence: Some(|n| {
+        named_in(
+            n,
+            &[
+                "variable_declaration",
+                "const_declaration",
+                "assignment_statement",
+                "return_statement",
+                "defer_statement",
+                "if_statement",
+                "for_statement",
+                "switch_statement",
+                "when_statement",
+                "import_declaration",
+                "using_statement",
+            ],
+        )
+    }),
+    text: Some(|n| named_in(n, &["comment", "block_comment", "string"])),
+};
+
+const GLSL: Things = Things {
+    list: |n| {
+        bracketed(n)
+            || named_in(
+                n,
+                &[
+                    "compound_statement",
+                    "field_declaration_list",
+                    "enumerator_list",
+                    "parameter_list",
+                    "argument_list",
+                    "initializer_list",
+                    "parenthesized_expression",
+                    "layout_qualifiers",
+                ],
+            )
+    },
+    sexp_default: never,
+    sexp_lists: true,
+    defun_semicolon: true,
+    defuns_only: false,
+    sexp: None,
+    defun: |n| named_in(n, Lang::Glsl.info().defuns),
+    sentence: Some(|n| {
+        named_in(
+            n,
+            &[
+                "declaration",
+                "expression_statement",
+                "return_statement",
+                "if_statement",
+                "for_statement",
+                "while_statement",
+                "do_statement",
+                "switch_statement",
+                "break_statement",
+                "continue_statement",
+            ],
+        )
+    }),
+    text: Some(|n| named_in(n, &["comment", "string_literal"])),
+};
+
+const WGSL: Things = Things {
+    list: |n| {
+        bracketed(n)
+            || named_in(
+                n,
+                &[
+                    "compound_statement",
+                    "struct_body",
+                    "switch_body",
+                    "param_list",
+                    "argument_list",
+                    "paren_expression",
+                    "template_list",
+                ],
+            )
+    },
+    sexp_default: never,
+    sexp_lists: true,
+    defun_semicolon: false,
+    defuns_only: false,
+    sexp: None,
+    defun: |n| named_in(n, Lang::Wgsl.info().defuns),
+    sentence: Some(|n| {
+        named_in(
+            n,
+            &[
+                "variable_or_value_statement",
+                "assignment_statement",
+                "return_statement",
+                "func_call_statement",
+                "if_statement",
+                "for_statement",
+                "while_statement",
+                "loop_statement",
+                "switch_statement",
+                "discard_statement",
+                "const_assert_statement",
+            ],
+        )
+    }),
+    text: Some(|n| named_in(n, &["line_comment", "block_comment"])),
+};
+
+const CUE: Things = Things {
+    list: |n| {
+        bracketed(n)
+            || named_in(
+                n,
+                &[
+                    "struct_lit",
+                    "list_lit",
+                    "parenthesized_expression",
+                    "arguments",
+                    "parameters",
+                    "import_spec_list",
+                    "interpolation",
+                    "raw_interpolation",
+                ],
+            )
+    },
+    sexp_default: never,
+    sexp_lists: true,
+    defun_semicolon: false,
+    defuns_only: false,
+    sexp: None,
+    defun: |n| {
+        n.is_named()
+            && match n.kind() {
+                "let_clause" | "function" => true,
+                "field" => {
+                    n.parent().is_some_and(|p| p.kind() == "source_file") || {
+                        let mut c = n.walk();
+                        n.named_children(&mut c).any(|ch| ch.kind() == "struct_lit")
+                    }
+                }
+                _ => false,
+            }
+    },
+    sentence: Some(|n| named_in(n, &["field", "let_clause", "comprehension", "import_spec"])),
+    text: Some(|n| named_in(n, &["comment", "string"])),
+};
+
+const REGO: Things = Things {
+    list: |n| {
+        bracketed(n)
+            || named_in(
+                n,
+                &[
+                    "rule_body",
+                    "array",
+                    "array_compr",
+                    "object",
+                    "object_compr",
+                    "set",
+                    "set_compr",
+                    "non_empty_set",
+                    "expr_parens",
+                    "fn_args",
+                    "rule_args",
+                    "interpolation",
+                ],
+            )
+    },
+    sexp_default: never,
+    sexp_lists: true,
+    defun_semicolon: false,
+    defuns_only: false,
+    sexp: None,
+    defun: |n| named_in(n, Lang::Rego.info().defuns),
+    sentence: Some(|n| {
+        named_in(
+            n,
+            &["expr", "some_decl", "import", "package", "object_item"],
+        )
+    }),
+    text: Some(|n| {
+        named_in(
+            n,
+            &[
+                "comment",
+                "string",
+                "quoted_string",
+                "raw_string",
+                "interpolated_string_double",
+                "interpolated_string_raw",
+            ],
+        )
+    }),
+};
+
 const HEEX: Things = Things {
     list: |n| {
         kind_in(
@@ -1617,6 +1905,13 @@ pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
         Lang::Clojure => Some(&CLOJURE),
         Lang::Erlang => Some(&ERLANG),
         Lang::Gleam => Some(&GLEAM),
+        Lang::Fish => Some(&FISH),
+        Lang::Nu => Some(&NU),
+        Lang::Odin => Some(&ODIN),
+        Lang::Glsl => Some(&GLSL),
+        Lang::Wgsl => Some(&WGSL),
+        Lang::Cue => Some(&CUE),
+        Lang::Rego => Some(&REGO),
         Lang::Swift => Some(&SWIFT),
         _ => None,
     }
