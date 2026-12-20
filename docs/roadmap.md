@@ -575,6 +575,19 @@ needed.
       comments and filling, structural motion, imenu, compilation error
       patterns (`typst-header`, `typst`, `prisma`, `sass`, `astro-check`),
       eglot server selection, and headless formatter/LSP/fuzz tests.
+- [x] Haskell, OCaml (`.ml` and `.mli`), Clojure, Erlang and Gleam
+      (`haskell-ts-mode`, `ocaml-ts-mode`, `ocaml-interface-ts-mode`,
+      `clojure-ts-mode`, `erlang-ts-mode`, `gleam-ts-mode`): file/shebang
+      detection and Markdown fences, ranked highlight queries, dedicated
+      rule-based indentation (corpus-tested on `tweag/ormolu`,
+      `ocaml-ppx/ocamlformat`, `weavejester/cljfmt`, `WhatsApp/erlfmt`,
+      and `gleam-lang/stdlib`), comments and filling, structural motion
+      (including `{- -}` / `(* *)` block comments and Clojure `\(` /
+      Erlang `$(` char atoms), imenu (including Erlang `name/arity`),
+      compilation error patterns (`gleam-header`, `gleam`, `ocaml`,
+      `clojure`, plus `gnu` for GHC/`erlc`), eglot server selection
+      (`hls`/`static-ls`, `ocamllsp`, `clojure-lsp`, `elp`/`erlang_ls`,
+      `gleam lsp`), and headless formatter/LSP/fuzz tests.
 
 ### Commands
 

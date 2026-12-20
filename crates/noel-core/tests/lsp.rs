@@ -2243,3 +2243,123 @@ fn smoke_texlab_latex() {
     );
     smoke_symbols(h, &["texlab"], "main.tex");
 }
+
+#[test]
+fn functional_beam_open_sync_and_navigate() {
+    for (file, lang_id, src, def_needle, call_needle) in [
+        (
+            "Main.hs",
+            "haskell",
+            "greet x = x\nmain = greet \"hi\"\n",
+            "greet",
+            "greet \"hi\"",
+        ),
+        (
+            "parser.ml",
+            "ocaml",
+            "let greet x = x\nlet main = greet \"hi\"\n",
+            "greet",
+            "greet \"hi\"",
+        ),
+        (
+            "parser.mli",
+            "ocaml.interface",
+            "type item\nval show : item -> string\n",
+            "item",
+            "item ->",
+        ),
+        (
+            "core.clj",
+            "clojure",
+            "(defn greet [x] x)\n(greet \"hi\")\n",
+            "greet",
+            "greet \"hi\"",
+        ),
+        (
+            "server.erl",
+            "erlang",
+            "greet(X) -> X.\nmain() -> greet(1).\n",
+            "greet",
+            "greet(1)",
+        ),
+        (
+            "main.gleam",
+            "gleam",
+            "pub fn greet(x) { x }\npub fn main() { greet(1) }\n",
+            "greet",
+            "greet(1)",
+        ),
+    ] {
+        let def_pos = src.find(def_needle).unwrap();
+        let def_line = src[..def_pos].matches('\n').count();
+        let def_col = def_pos - src[..def_pos].rfind('\n').map_or(0, |i| i + 1);
+        let mut h = harness(
+            json!({
+                "capabilities": { "definitionProvider": true },
+                "responses": {
+                    "textDocument/definition": {
+                        "uri": "${uri}",
+                        "range": range(def_line as u32, def_col as u32, def_line as u32, (def_col + def_needle.len()) as u32)
+                    }
+                }
+            }),
+            file,
+            src,
+        );
+        connect(&mut h);
+        let docs = documents(&mut h);
+        let d = &docs[uri(&h, file)];
+        assert_eq!(d["languageId"], lang_id, "{file}");
+        assert_eq!(d["text"], src, "{file}");
+
+        let call_pos = src.find(call_needle).unwrap();
+        h.ed.set_point(call_pos);
+        h.type_keys("M-.");
+        assert_eq!(h.point(), def_pos, "{file} M-. target");
+
+        h.type_keys("M-> RET");
+        let cur = h.ed.current;
+        noel_core::lsp::flush_changes(&mut h.ed, cur);
+        sync(&mut h);
+        let docs = documents(&mut h);
+        assert_eq!(docs[uri(&h, file)]["text"], h.text(), "{file} sync");
+        h.type_keys("M-x eglot-shutdown-all RET");
+    }
+}
+
+#[test]
+#[ignore]
+fn smoke_hls_haskell() {
+    let h = Harness::new().file("Main.hs", "greet x = x\nmain = putStrLn (greet \"hi\")\n");
+    smoke_symbols(h, &["haskell-language-server-wrapper"], "Main.hs");
+}
+
+#[test]
+#[ignore]
+fn smoke_ocamllsp() {
+    let h = Harness::new().file(
+        "parser.ml",
+        "let greet x = x\nlet () = print_endline (greet \"hi\")\n",
+    );
+    smoke_symbols(h, &["ocamllsp"], "parser.ml");
+}
+
+#[test]
+#[ignore]
+fn smoke_clojure_lsp() {
+    let h = Harness::new().file(
+        "core.clj",
+        "(ns core)\n(defn greet [x] x)\n(greet \"hi\")\n",
+    );
+    smoke_symbols(h, &["clojure-lsp"], "core.clj");
+}
+
+#[test]
+#[ignore]
+fn smoke_gleam_lsp() {
+    let h = Harness::new().file(
+        "main.gleam",
+        "pub fn greet(x) { x }\npub fn main() { greet(1) }\n",
+    );
+    smoke_symbols(h, &["gleam"], "main.gleam");
+}

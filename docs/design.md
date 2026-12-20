@@ -1202,6 +1202,12 @@ against tree-sitter 0.27 (§A).
 | Prisma | `*.prisma` | `tree-sitter-prisma-io` 1.6.0 | noel's own | rules, 2, spaces | none |
 | LaTeX | `*.tex`, `*.TeX`, `*.ltx`, `*.sty`, `*.cls`, `*.clo`, `*.dtx`, `*.ins` | `codebook-tree-sitter-latex` 0.6.1 | noel's own | rules, 2, spaces | none |
 | Typst | `*.typ` | `codebook-tree-sitter-typst` 0.12.2 | noel's own | rules, `typstyle`, 2, spaces | none |
+| Haskell | `*.hs`, `*.hs-boot`, `*.hsig`, `*.hsc`, shebang | `tree-sitter-haskell` 0.24.1 | noel's own | rules, `ormolu`, 2, spaces | none |
+| OCaml | `*.ml`, shebang | `tree-sitter-ocaml` 0.26.0 | noel's own | rules, `ocamlformat`, 2, spaces | none |
+| OCaml interface | `*.mli` | `tree-sitter-ocaml` 0.26.0 | shared with OCaml | rules, `ocamlformat`, 2, spaces | none |
+| Clojure | `*.clj`, `*.cljs`, `*.cljc`, `*.edn`, `*.bb`, shebang | `tree-sitter-clojure-orchard` 0.2.9 | noel's own | rules, `cljfmt`, 2, spaces | none |
+| Erlang | `*.erl`, `*.hrl`, `*.escript`, shebang | `tree-sitter-erlang` 0.23.0 | noel's own | rules, `erlfmt`, 4, spaces | none |
+| Gleam | `*.gleam` | `tree-sitter-gleam` 1.0.0 | noel's own | rules, `gleam format`, 2, spaces | none |
 | Text | everything else, `COMMIT_EDITMSG` | none | none | indent-relative | none |
 
 Notes:
@@ -1654,6 +1660,26 @@ Notes:
   - **LaTeX** and **Typst** keep `M-q` bound to `fill-paragraph` like
     other document modes; Typst `C-M-a`/`C-M-h` includes the leading `#`
     of `#let`/`#show`/`#set` definitions.
+- **Haskell, OCaml (`.ml` and `.mli`), Clojure, Erlang and Gleam**
+  (`haskell-ts-mode`, `ocaml-ts-mode`, `ocaml-interface-ts-mode`,
+  `clojure-ts-mode`, `erlang-ts-mode`, `gleam-ts-mode`; mode names
+  `Haskell`, `OCaml`, `OCaml[MLI]`, `Clojure`, `Erlang`, `Gleam`) have no
+  built-in tree-sitter modes in the pinned Emacs, so headless tests and
+  real-source corpora cover them. Each has ranked highlight queries (also
+  in Markdown fences), dedicated rule-based indentation (checked line by
+  line on `gleam-lang/stdlib` for Gleam, 100.00% of 9,210 lines;
+  `WhatsApp/erlfmt` for Erlang, 99.85% of 3,405 lines;
+  `weavejester/cljfmt` for Clojure, 99.67% of 5,174 lines;
+  `ocaml-ppx/ocamlformat` for OCaml, 95.59% of 16,094 `.ml` lines and
+  98.58% of 1,832 `.mli` lines; and `tweag/ormolu` for Haskell, 96.23% of
+  10,564 lines), structural motion (with `{- -}` and `(* *)` block
+  comments, Clojure `\(` and Erlang `$(` character literals as string
+  atoms, and `n.is_named()` guards against keyword-named nodes), imenu
+  (including Erlang `name/arity`), compilation error patterns
+  (`gleam-header`, `gleam`, `ocaml`, `clojure`, with GHC and `erlc`
+  handled by `gnu`), and language server selection (`hls`/`static-ls`,
+  `ocamllsp` shared across `.ml` and `.mli`, `clojure-lsp`,
+  `elp`/`erlang_ls`, `gleam lsp`).
 - **Web modes (`css-ts-mode`, `html-ts-mode`, `mhtml-ts-mode`)** follow
   the oracle Emacs's three built-in tree-sitter web modes on
   `tree-sitter-css` 0.25.0 and `tree-sitter-html` 0.23.2:
@@ -3432,6 +3458,11 @@ for one.
 | Prisma | `prisma-language-server --stdio` |
 | LaTeX | `digestif`, `texlab` |
 | Typst | `tinymist`, `typst-lsp` |
+| Haskell | `haskell-language-server-wrapper --lsp`, `static-ls` |
+| OCaml, OCaml interface | `ocamllsp`, one server for `.ml` (`ocaml`) and `.mli` (`ocaml.interface`) |
+| Clojure | `clojure-lsp` |
+| Erlang | `elp server`, `erlang_ls` |
+| Gleam | `gleam lsp` |
 | Zig | `zls` |
 | Swift | `sourcekit-lsp` |
 | Dockerfile | `docker-langserver --stdio` |

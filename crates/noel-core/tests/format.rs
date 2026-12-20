@@ -617,3 +617,58 @@ fn web_data_docs_format_on_save_and_undo() {
         assert_eq!(file_text(&h, file), formatted, "{lang} save");
     }
 }
+
+#[test]
+fn functional_beam_format_on_save_and_undo() {
+    for (lang, file, src, formatted) in [
+        (
+            "haskell",
+            "Main.hs",
+            "main = do\nputStrLn \"hi\"\n",
+            "main = do\n  putStrLn \"hi\"\n",
+        ),
+        (
+            "ocaml",
+            "parser.ml",
+            "let f x =\nx + 1\n",
+            "let f x =\n  x + 1\n",
+        ),
+        (
+            "ocaml-interface",
+            "parser.mli",
+            "val f :\nint -> int\n",
+            "val f :\n  int -> int\n",
+        ),
+        (
+            "clojure",
+            "core.clj",
+            "(defn f [x]\n(inc x))\n",
+            "(defn f [x]\n  (inc x))\n",
+        ),
+        (
+            "erlang",
+            "server.erl",
+            "f(X) ->\nX + 1.\n",
+            "f(X) ->\n    X + 1.\n",
+        ),
+        (
+            "gleam",
+            "main.gleam",
+            "pub fn f(x) {\nx + 1\n}\n",
+            "pub fn f(x) {\n  x + 1\n}\n",
+        ),
+    ] {
+        let mut h = Harness::new().file(file, src);
+        let body = format!("printf '%s' '{}'\n", formatted.replace('\'', "'\\''"));
+        let argv = fake(&h, &format!("fmt-{lang}"), &body);
+        h.ed.settings
+            .user_format_on_save
+            .insert(lang.into(), FormatOnSave::Command { argv, quiet: false });
+        h.type_keys("M-x format-buffer RET");
+        assert_eq!(h.text(), formatted, "{lang} format-buffer");
+        h.type_keys("C-/");
+        assert_eq!(h.text(), src, "{lang} undo");
+        h.type_keys("M-> SPC C-x C-s");
+        assert_eq!(file_text(&h, file), formatted, "{lang} save");
+    }
+}

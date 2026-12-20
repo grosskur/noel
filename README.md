@@ -36,8 +36,9 @@ plain TOML config, all while keeping the Emacs editing model intact.
   (`M-g i`), and structural motion (sexps, lists, defuns).
   - *Systems and application*: Go (including `go.mod` and `go.work`), Rust,
     C, C++, C#, Zig, Swift, Dart, Java, Kotlin (including `.kts`), Scala
-    (including `.sc` and `.sbt`), Python, Lua, Ruby, Elixir,
-    TypeScript/TSX, JavaScript.
+    (including `.sc` and `.sbt`), Clojure (including `.cljs`, `.cljc`,
+    `.edn`, `.bb`), Haskell, OCaml (`.ml` and `.mli`), Erlang, Elixir,
+    Gleam, Python, Lua, Ruby, TypeScript/TSX, JavaScript.
   - *Web*: CSS and SCSS (with inline color swatches and format cycling),
     HTML, MHTML (HTML with embedded JavaScript/JSDoc and CSS), PHP
     (including PHPDoc and embedded HTML), HEEx (including Elixir

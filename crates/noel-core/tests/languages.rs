@@ -374,3 +374,156 @@ fn compile_next_error_for_web_data_docs() {
         assert_eq!((line, col), (want_line, want_col), "{want_buf}");
     }
 }
+
+// No built-in tree-sitter modes in the pinned Emacs for Haskell, OCaml,
+// Clojure, Erlang, or Gleam; headless tests cover their editing behavior.
+#[test]
+fn functional_beam_modes_comments_and_definitions() {
+    for (file, mode, cmd, src, needle, def_needle, comment_check) in [
+        (
+            "Main.hs",
+            "Haskell",
+            "haskell-ts-mode",
+            "greet :: String -> String\ngreet name =\n  \"hi \" <> name\n",
+            "\"hi \"",
+            "greet name",
+            "-- x",
+        ),
+        (
+            "parser.ml",
+            "OCaml",
+            "ocaml-ts-mode",
+            "let greet name =\n  \"hi \" ^ name\n",
+            "\"hi \"",
+            "let greet",
+            "(* x *)",
+        ),
+        (
+            "parser.mli",
+            "OCaml[MLI]",
+            "ocaml-interface-ts-mode",
+            "val greet : string -> string\n",
+            "string",
+            "val greet",
+            "(* x *)",
+        ),
+        (
+            "core.clj",
+            "Clojure",
+            "clojure-ts-mode",
+            "(defn greet [name]\n  (str \"hi \" name))\n",
+            "\"hi \"",
+            "(defn greet",
+            ";; x",
+        ),
+        (
+            "server.erl",
+            "Erlang",
+            "erlang-ts-mode",
+            "greet(Name) ->\n    {ok, Name}.\n",
+            "{ok",
+            "greet(Name)",
+            "% x",
+        ),
+        (
+            "main.gleam",
+            "Gleam",
+            "gleam-ts-mode",
+            "pub fn greet(name) {\n  \"hi \" <> name\n}\n",
+            "\"hi \"",
+            "pub fn greet",
+            "// x",
+        ),
+    ] {
+        let mut h = Harness::new().file(file, src);
+        h.run();
+        assert!(
+            h.screen().contains(&format!("({mode})")),
+            "{file}: {}",
+            h.screen()
+        );
+        assert_eq!(h.ed.cur().mode.command(), cmd, "{file}");
+
+        h.ed.set_point(src.find(needle).unwrap());
+        h.type_keys("C-M-a");
+        assert_eq!(
+            h.point(),
+            h.ed.cur().text.bol(src.find(def_needle).unwrap()),
+            "{file} C-M-a"
+        );
+
+        h.type_keys("M-; x");
+        assert!(h.text().contains(comment_check), "{file} M-;: {}", h.text());
+    }
+}
+
+#[test]
+fn functional_beam_indent_regions_and_comment_break() {
+    for (file, src) in [
+        (
+            "parser.ml",
+            "module M = struct\n  let f x =\n    match x with\n    | 0 ->\n        1\n    | _ ->\n        2\nend\n",
+        ),
+        (
+            "core.clj",
+            "(defn greet [x]\n  (let [y (inc x)]\n    (str y\n         \"!\")))\n",
+        ),
+        (
+            "server.erl",
+            "handle(X) ->\n    case X of\n        0 ->\n            ok;\n        _ ->\n            error\n    end.\n",
+        ),
+        (
+            "main.gleam",
+            "pub fn total(xs) {\n  xs\n  |> a\n  |> b\n}\n",
+        ),
+    ] {
+        let flat = src
+            .lines()
+            .map(|l| format!("{}\n", l.trim_start()))
+            .collect::<String>();
+        let mut h = Harness::new().file(file, &flat);
+        h.type_keys("C-x h C-M-\\");
+        assert_eq!(h.text(), src, "{file}");
+    }
+
+    // `M-j` continues `//` comments in Gleam.
+    let src = "// first second\n";
+    let mut h = Harness::new().file("main.gleam", src);
+    h.ed.set_point(src.find(" second").unwrap());
+    h.type_keys("M-j");
+    assert_eq!(h.text(), "// first\n// second\n");
+}
+
+#[test]
+fn compile_next_error_for_functional_beam() {
+    let mut h = Harness::new()
+        .set("compilation-read-command", "nil")
+        .set("compilation-ask-about-save", "nil")
+        .file("Main.hs", "main = do\n  putStrLn bad\n")
+        .file("parser.ml", "let f x =\n  x + bad\n")
+        .file("core.clj", "(defn f []\n  (inc bad))\n")
+        .file("server.erl", "f(X) ->\n    X + Bad.\n")
+        .file("main.gleam", "pub fn f() {\n  bad\n}\n");
+    let cmd = "printf 'Main.hs:2:12: error: [GHC-88464]\\nFile \"parser.ml\", line 2, characters 6-9:\\nSyntax error compiling at (core.clj:2:8).\\nserver.erl:2:9: Warning: variable Bad is unbound\\nerror: Unknown variable\\n  ┌─ main.gleam:2:3\\n'".to_string();
+    h.ed.settings.user.insert(
+        noel_core::settings::SettingId::CompileCommand,
+        noel_core::settings::Value::Str(cmd),
+    );
+    h.type_keys("M-x compile RET");
+    h = h.wait_for_processes();
+
+    for (want_buf, want_line, want_col) in [
+        ("Main.hs", 1, 11),
+        ("parser.ml", 1, 5),
+        ("core.clj", 1, 7),
+        ("server.erl", 1, 8),
+        ("main.gleam", 1, 2),
+    ] {
+        h.type_keys("M-g n");
+        assert_eq!(h.ed.cur().name, want_buf);
+        let pt = h.point();
+        let line = h.ed.cur().text.line_of(pt);
+        let col = pt - h.ed.cur().text.line_start(line);
+        assert_eq!((line, col), (want_line, want_col), "{want_buf}");
+    }
+}
