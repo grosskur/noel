@@ -397,6 +397,13 @@ static RULES: &[(&str, Rule)] = &[
     ("typst", Rule::Plain(typst)),
     ("gleam-header", Rule::Next(gleam_header)),
     ("gleam", Rule::Plain(gleam)),
+    ("wgsl-header", Rule::Next(wgsl_header)),
+    ("wgsl", Rule::Plain(wgsl)),
+    ("odin", Rule::Plain(odin)),
+    ("fish", Rule::Plain(fish)),
+    ("nu", Rule::Plain(nu)),
+    ("glslang", Rule::Plain(glslang)),
+    ("cue", Rule::Plain(cue)),
     ("ocaml", Rule::Plain(ocaml)),
     ("clojure", Rule::Plain(clojure)),
     ("prisma", Rule::Plain(prisma)),
@@ -916,6 +923,212 @@ fn gleam(t: &str, from: usize) -> Option<Hit> {
         file: Some(loc.file),
         line: Some(loc.line),
         col: loc.col,
+        severity: Severity::Error,
+        ..Hit::default()
+    })
+}
+
+/// noel's `wgsl-header`: `error: ...` or `warning: ...` followed by
+/// `  ┌─ shader.wgsl:12:5` (naga / wgpu).
+fn wgsl_header(prev: &str, blanks: usize, t: &str) -> Option<(Hit, Head)> {
+    box_header(prev, blanks, t, ".wgsl")
+}
+
+/// noel's `wgsl`: standalone `  ┌─ shader.wgsl:12:5` spans.
+fn wgsl(t: &str, from: usize) -> Option<Hit> {
+    if from > 0 {
+        return None;
+    }
+    let loc = box_location(t, ".wgsl")?;
+    Some(Hit {
+        whole: loc.start..loc.end,
+        link: loc.file.start..loc.end,
+        file: Some(loc.file),
+        line: Some(loc.line),
+        col: loc.col,
+        severity: Severity::Error,
+        ..Hit::default()
+    })
+}
+
+/// noel's `odin`: `src/main.odin(12:5) Error: ...` or `Warning: ...`.
+fn odin(t: &str, from: usize) -> Option<Hit> {
+    if from > 0 {
+        return None;
+    }
+    let open = t.find('(')?;
+    let file = &t[..open];
+    if file.is_empty() || file.contains([' ', '\t']) || !file.ends_with(".odin") {
+        return None;
+    }
+    let b = t.as_bytes();
+    let line = number_at(b, open + 1)?;
+    if b.get(line.end) != Some(&b':') {
+        return None;
+    }
+    let col = number_at(b, line.end + 1)?;
+    if b.get(col.end) != Some(&b')') {
+        return None;
+    }
+    let after = &t[col.end + 1..];
+    let rest = after.strip_prefix(' ')?;
+    let severity = if rest.starts_with("Error:") || rest.starts_with("Syntax Error:") {
+        Severity::Error
+    } else if rest.starts_with("Warning:") {
+        Severity::Warning
+    } else {
+        return None;
+    };
+    let end = col.end + 1;
+    Some(Hit {
+        whole: 0..end,
+        link: 0..end,
+        file: Some(0..open),
+        line: Some(line),
+        col: Some(col),
+        severity,
+        ..Hit::default()
+    })
+}
+
+/// noel's `fish`: `config.fish (line 12): Expected end`.
+fn fish(t: &str, from: usize) -> Option<Hit> {
+    if from > 0 {
+        return None;
+    }
+    let marker = " (line ";
+    let idx = t.find(marker)?;
+    let file = &t[..idx];
+    if file.is_empty() || file.contains([' ', '\t']) || !file.ends_with(".fish") {
+        return None;
+    }
+    let line = number_at(t.as_bytes(), idx + marker.len())?;
+    if !t[line.end..].starts_with("):") {
+        return None;
+    }
+    let end = line.end + 2;
+    Some(Hit {
+        whole: 0..end,
+        link: 0..end,
+        file: Some(0..idx),
+        line: Some(line),
+        severity: Severity::Error,
+        ..Hit::default()
+    })
+}
+
+/// noel's `nu`: Nushell miette location lines ` ╭─[env.nu:12:5]`.
+fn nu(t: &str, from: usize) -> Option<Hit> {
+    if from > 0 {
+        return None;
+    }
+    let marker = "╭─[";
+    let start = t.find(marker)?;
+    if !t[..start].bytes().all(|b| b == b' ') {
+        return None;
+    }
+    let file_start = start + marker.len();
+    let file_end = gradle_kotlin_file_end(t, file_start)?;
+    let file = &t[file_start..file_end];
+    if file.contains([' ', '\t']) || !file.ends_with(".nu") {
+        return None;
+    }
+    let b = t.as_bytes();
+    let line = number_at(b, file_end + 1)?;
+    let (col, end_pos) = if b.get(line.end) == Some(&b':')
+        && let Some(c) = number_at(b, line.end + 1)
+    {
+        let e = c.end;
+        (Some(c), e)
+    } else {
+        (None, line.end)
+    };
+    if t[end_pos..].strip_prefix(']') != Some("") {
+        return None;
+    }
+    Some(Hit {
+        whole: start..end_pos + 1,
+        link: file_start..end_pos,
+        file: Some(file_start..file_end),
+        line: Some(line),
+        col,
+        severity: Severity::Error,
+        ..Hit::default()
+    })
+}
+
+/// noel's `glslang`: `ERROR: shader.frag:12: ...` or `WARNING: shader.frag:4: ...`.
+fn glslang(t: &str, from: usize) -> Option<Hit> {
+    if from > 0 {
+        return None;
+    }
+    let (severity, rest) = if let Some(r) = t.strip_prefix("ERROR: ") {
+        (Severity::Error, r)
+    } else {
+        (Severity::Warning, t.strip_prefix("WARNING: ")?)
+    };
+    let file_start = t.len() - rest.len();
+    let file_end = gradle_kotlin_file_end(t, file_start)?;
+    let file = &t[file_start..file_end];
+    if file.contains([' ', '\t'])
+        || !(file.ends_with(".glsl")
+            || file.ends_with(".vert")
+            || file.ends_with(".frag")
+            || file.ends_with(".geom")
+            || file.ends_with(".tesc")
+            || file.ends_with(".tese")
+            || file.ends_with(".comp"))
+    {
+        return None;
+    }
+    let line = number_at(t.as_bytes(), file_end + 1)?;
+    if !t[line.end..].starts_with(':') {
+        return None;
+    }
+    let end = line.end + 1;
+    Some(Hit {
+        whole: 0..end,
+        link: file_start..end,
+        file: Some(file_start..file_end),
+        line: Some(line),
+        severity,
+        ..Hit::default()
+    })
+}
+
+/// noel's `cue`: `    ./schema.cue:12:5` indented location lines from `cue vet`/`eval`.
+fn cue(t: &str, from: usize) -> Option<Hit> {
+    if from > 0 {
+        return None;
+    }
+    let s = t.len() - t.trim_start_matches(' ').len();
+    if s == 0 {
+        return None;
+    }
+    let file_end = gradle_kotlin_file_end(t, s)?;
+    let file = &t[s..file_end];
+    if file.contains([' ', '\t']) || !file.ends_with(".cue") {
+        return None;
+    }
+    let b = t.as_bytes();
+    let line = number_at(b, file_end + 1)?;
+    let (col, end) = if b.get(line.end) == Some(&b':')
+        && let Some(c) = number_at(b, line.end + 1)
+    {
+        let e = c.end;
+        (Some(c), e)
+    } else {
+        (None, line.end)
+    };
+    if end != t.len() {
+        return None;
+    }
+    Some(Hit {
+        whole: s..end,
+        link: s..end,
+        file: Some(s..file_end),
+        line: Some(line),
+        col,
         severity: Severity::Error,
         ..Hit::default()
     })
@@ -2644,6 +2857,95 @@ mod tests {
                 Some(18),
                 Some(5),
             )
+        );
+    }
+
+    #[test]
+    fn shell_systems_config_diagnostics() {
+        // Odin error & warning.
+        let m = &parse("src/main.odin(12:5) Error: Undeclared name: foo").messages[0];
+        assert_eq!(
+            (m.rule, m.severity, m.file.as_deref(), m.line, m.column),
+            (
+                "odin",
+                Severity::Error,
+                Some("src/main.odin"),
+                Some(12),
+                Some(5),
+            )
+        );
+        let m = &parse("src/main.odin(4:2) Warning: Unused variable").messages[0];
+        assert_eq!(
+            (m.rule, m.severity, m.file.as_deref(), m.line, m.column),
+            (
+                "odin",
+                Severity::Warning,
+                Some("src/main.odin"),
+                Some(4),
+                Some(2),
+            )
+        );
+
+        // Fish `fish -n`.
+        let m = &parse("config.fish (line 12): Expected end").messages[0];
+        assert_eq!(
+            (m.rule, m.severity, m.file.as_deref(), m.line, m.column),
+            ("fish", Severity::Error, Some("config.fish"), Some(12), None)
+        );
+
+        // Nushell miette `╭─[env.nu:12:5]`.
+        let m = &parse(" ╭─[env.nu:12:5]").messages[0];
+        assert_eq!(
+            (m.rule, m.severity, m.file.as_deref(), m.line, m.column),
+            ("nu", Severity::Error, Some("env.nu"), Some(12), Some(5))
+        );
+
+        // glslangValidator `ERROR:` / `WARNING:`.
+        let m = &parse("ERROR: src/shader.frag:12: 'foo' : undeclared identifier").messages[0];
+        assert_eq!(
+            (m.rule, m.severity, m.file.as_deref(), m.line),
+            (
+                "glslang",
+                Severity::Error,
+                Some("src/shader.frag"),
+                Some(12)
+            )
+        );
+
+        // WGSL naga `error:` + `  ┌─ shader.wgsl:12:5`.
+        let mut p = Parser::new();
+        assert!(p.line("error: no definition in scope").messages.is_empty());
+        let line = p.line("  ┌─ shader.wgsl:12:5");
+        let m = &line.messages[0];
+        assert_eq!(
+            (m.rule, m.severity, m.file.as_deref(), m.line, m.column),
+            (
+                "wgsl-header",
+                Severity::Error,
+                Some("shader.wgsl"),
+                Some(12),
+                Some(5),
+            )
+        );
+
+        // CUE indented location `    ./schema.cue:12:5`.
+        let m = &parse("    ./schema.cue:12:5").messages[0];
+        assert_eq!(
+            (m.rule, m.severity, m.file.as_deref(), m.line, m.column),
+            (
+                "cue",
+                Severity::Error,
+                Some("./schema.cue"),
+                Some(12),
+                Some(5),
+            )
+        );
+
+        // Rego `opa check` matches via `gnu`.
+        let m = &parse("policy.rego:8: rego_parse_error: unexpected eof").messages[0];
+        assert_eq!(
+            (m.rule, m.file.as_deref(), m.line),
+            ("gnu", Some("policy.rego"), Some(8))
         );
     }
 }
