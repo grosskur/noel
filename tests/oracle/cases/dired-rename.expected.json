@@ -1,0 +1,23 @@
+{
+  "buffer": "changed.txt",
+  "text": "alpha!\n",
+  "point": 7,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrote <dir>/docs/changed.txt",
+  "buffers": [
+    "changed.txt",
+    "*scratch*",
+    "*Messages*",
+    "docs"
+  ],
+  "files": {
+    "docs/b b.txt": "beta\n",
+    "docs/c.txt": "third\n",
+    "docs/changed.txt": "alpha!\n",
+    "docs/sub/inner": "child\n"
+  },
+  "minibuffer": null
+}

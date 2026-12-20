@@ -228,6 +228,9 @@ pub fn find_alternate_file(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 
 /// `save-buffer`'s work for buffer `b`.
 pub fn save_buffer_impl(ed: &mut Editor, b: BufferId) -> CmdResult {
+    if ed.buf(b).mode == Mode::Dired {
+        return Err(CmdError::user("Use x to delete flagged files"));
+    }
     if !ed.buf(b).is_modified() {
         ed.message("(No changes need to be saved)");
         return Ok(());
@@ -342,6 +345,9 @@ pub fn save_buffer(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 
 /// Makes `b` visit `path` and renames it after the file.
 fn set_visited(ed: &mut Editor, b: BufferId, path: &Path) -> CmdResult {
+    if ed.buf(b).mode == Mode::Dired {
+        return Err(CmdError::user("Cannot make a Dired buffer visit a file"));
+    }
     let path = crate::completion::normalize(path);
     let truename = files::truename(&path);
     let old_base = ed
@@ -389,6 +395,22 @@ fn set_visited(ed: &mut Editor, b: BufferId, path: &Path) -> CmdResult {
         files::rename_uniquified(ed, &old);
     }
     crate::lsp::file_or_mode_changed(ed, b);
+    Ok(())
+}
+
+/// Rename a visited file without losing edits, its disk stamp, or the
+/// previous recovery copy if a fresh auto-save cannot be written.
+pub(super) fn renamed(ed: &mut Editor, b: BufferId, path: &Path) -> CmdResult {
+    let modified = ed.buf(b).is_modified();
+    let old = ed.buf(b).file.clone().unwrap();
+    set_visited(ed, b, path)?;
+    let buf = ed.buf_mut(b);
+    buf.text.set_modified(modified);
+    let file = buf.file.as_mut().unwrap();
+    file.mtime = old.mtime;
+    file.size = old.size;
+    file.ascii_only = old.ascii_only;
+    files::relocate_auto_save(ed, b);
     Ok(())
 }
 
@@ -655,11 +677,17 @@ pub fn insert_file(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 }
 
 pub fn read_only_mode(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    if ed.cur().mode == Mode::Dired {
+        return Err(CmdError::user("Dired buffers are read-only"));
+    }
     let ro = if arg.is_none() {
         !ed.cur().is_read_only()
     } else {
         arg.count() > 0
     };
+    if !ro {
+        ed.cur_mut().view = None;
+    }
     ed.cur_mut().text.set_read_only(ro);
     ed.message(format!(
         "Read-Only mode {} in current buffer",
@@ -677,6 +705,9 @@ pub fn revert_buffer(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 /// `revert-buffer` with IGNORE-AUTO and NOCONFIRM.
 fn revert(ed: &mut Editor, ignore_auto: bool, noconfirm: bool) -> CmdResult {
     let b = ed.current;
+    if ed.buf(b).mode == Mode::Dired {
+        return super::dired::revert(ed);
+    }
     // `*Diff*`'s `revert-buffer-function` runs the diff again, unasked,
     // and `*Help*`'s makes the help again.
     if let Some(r) = crate::commands::diff::revert_diff(ed, b) {

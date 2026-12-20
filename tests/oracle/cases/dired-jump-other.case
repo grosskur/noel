@@ -1,0 +1,11 @@
+# Jump to Dired in another window and visit the previous file.
+--- file docs/a.txt
+alpha
+--- file docs/b b.txt
+beta
+--- file docs/c.txt
+third
+--- file docs/sub/inner
+child
+--- keys
+M-x dired-jump-other-window RET n <up> RET

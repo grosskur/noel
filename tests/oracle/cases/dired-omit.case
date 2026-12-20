@@ -1,0 +1,11 @@
+# Omit marked lines, then restore them by rereading the directory.
+--- file docs/a.txt
+alpha
+--- file docs/b b.txt
+beta
+--- file docs/c.txt
+third
+--- file docs/sub/inner
+child
+--- keys
+C-x C-j m k g p RET

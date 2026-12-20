@@ -37,6 +37,10 @@ plain TOML config, all while keeping the Emacs editing model intact.
   `query-replace-regexp` (`C-M-%`), and line commands
   (`flush-lines`, `keep-lines`, `how-many`). Use `M-s o` for matching
   lines in a buffer and `C-x p g` for project-wide regexp search.
+- **Dired** opens local directories with `noel .` or `C-x d`. Jump to the
+  current file with `C-x C-j`. Mark files with `m`, then copy (`C`), rename
+  (`R`), search (`A`), or query replace (`Q`). Flag files with `d` and
+  confirm deletion with `x`. See the [keys and limits](docs/design.md#176-dired).
 - **Tree-sitter modes**: syntax highlighting (with overridable highlight
   queries), indentation, comments, paren matching, filling (`M-q`), `imenu`
   (`M-g i`), and structural motion (sexps, lists, defuns).
@@ -93,7 +97,7 @@ Deliberate non-goals ([design §2.2](docs/design.md#22-non-goals)):
 - GUI frames, menus, and mouse support.
 - Encodings other than UTF-8, bidirectional text, and input methods.
 - Backup (`file~`) and lock (`.#file`) files.
-- Org, Dired, TRAMP, VC, `M-x shell`, `M-x grep`, and bookmarks.
+- Org, TRAMP, VC, `M-x shell`, `M-x grep`, and bookmarks.
 
 ## Building
 

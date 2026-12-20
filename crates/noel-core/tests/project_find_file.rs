@@ -3,9 +3,7 @@
 //! made of a case's text files, which can only have untracked files: an
 //! index is binary, and a submodule needs a second repository's metadata.
 //! These tests cover tracked files and submodules, with the results
-//! the oracle Emacs's `project-files` gives for the same repositories, and the
-//! one deliberate difference: an empty answer names the directory, which
-//! Emacs opens in Dired and noel can't visit (design §17.1).
+//! the oracle Emacs's `project-files` gives for the same repositories.
 
 use std::cell::RefCell;
 use std::fs;
@@ -127,6 +125,6 @@ fn a_submodule_is_part_of_its_parent() {
 #[test]
 fn an_empty_answer_names_the_directory() {
     let h = repo().file("repo/b.txt", "b\n").keys("C-x p f RET");
-    assert_eq!(h.message().as_deref(), Some("~/repo/ is a directory"));
-    assert_eq!(h.ed.cur().name, "a.txt");
+    assert_eq!(h.ed.cur().mode, noel_core::buffer::Mode::Dired);
+    assert_eq!(h.ed.cur().name, "repo");
 }

@@ -157,6 +157,7 @@ fn config_map(ed: &mut Editor, name: &str) -> Option<KeymapId> {
                         Mode::Apropos,
                         Mode::Xref,
                         Mode::FlymakeDiagnostics,
+                        Mode::Dired,
                         Mode::Occur,
                     ]
                     .into_iter()

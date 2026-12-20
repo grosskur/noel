@@ -623,6 +623,7 @@ fn mode_help(ed: &Editor, b: BufferId) -> String {
     );
     s.push_str(match mode {
         crate::buffer::Mode::Text => "Major mode for editing text written for humans to read.\nTAB indents like the previous nonblank line (`indent-relative').\n",
+        crate::buffer::Mode::Dired => "Directory editor.  RET visits a file, o visits in another window, ^ goes up.\nm marks, u unmarks, C copies, R renames, D deletes.  d flags for x.\ng rereads the directory.  q quits.\n",
         crate::buffer::Mode::Help => "Major mode for viewing help text.\nq leaves the help window; SPC and DEL scroll.\n",
         crate::buffer::Mode::BufferMenu => "Major mode for the buffer menu.\nd marks a buffer for killing, s for saving, u unmarks, and x does it.\nRET shows the buffer on the line.\n",
         crate::buffer::Mode::Completions => "Major mode for the list of completions.\nRET chooses the completion at point.\n",

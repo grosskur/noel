@@ -1,0 +1,11 @@
+# Accept the default directory and move by two names.
+--- file docs/a.txt
+alpha
+--- file docs/b b.txt
+beta
+--- file docs/c.txt
+third
+--- file docs/sub/inner
+child
+--- keys
+C-x d RET C-n C-n f

@@ -1,0 +1,11 @@
+# Hide details, restore them, refresh and visit the same name.
+--- file docs/a.txt
+alpha
+--- file docs/b b.txt
+beta
+--- file docs/c.txt
+third
+--- file docs/sub/inner
+child
+--- keys
+C-x C-j ( n g ( l RET

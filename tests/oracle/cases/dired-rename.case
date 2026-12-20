@@ -1,0 +1,11 @@
+# Rename a visited file and keep editing its unsaved text.
+--- file docs/a.txt
+alpha
+--- file docs/b b.txt
+beta
+--- file docs/c.txt
+third
+--- file docs/sub/inner
+child
+--- keys
+C-e ! C-x C-j R changed.txt RET q C-x C-s

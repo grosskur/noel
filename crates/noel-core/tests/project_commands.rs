@@ -89,13 +89,25 @@ fn switch_project_offers_its_menu() {
     // The batch oracle can't stop at a key prompt; Emacs's menu also has
     // the commands noel doesn't.
     let (menu, _) = echo_at_end(in_repo(), "C-x p f C-g C-x p p ~/ RET");
-    assert_eq!(menu.as_deref(), Some("Choose: f Find file  o Other"));
+    assert_eq!(
+        menu.as_deref(),
+        Some("Choose: f Find file  g Find regexp  d Find directory  o Other")
+    );
     // Another key asks again, saying so.
     let (menu, _) = echo_at_end(in_repo(), "C-x p f C-g C-x p p ~/ RET c");
     assert_eq!(
         menu.as_deref(),
-        Some("Choose: f Find file  o Other Unrecognized input: c")
+        Some("Choose: f Find file  g Find regexp  d Find directory  o Other Unrecognized input: c")
     );
+    // Directory completion needs a repository git can actually enumerate.
+    let h = in_repo();
+    let git = h.dir.path().join(".git");
+    std::fs::write(git.join("HEAD"), "ref: refs/heads/main\n").unwrap();
+    std::fs::create_dir(git.join("objects")).unwrap();
+    std::fs::create_dir(git.join("refs")).unwrap();
+    let (_, h) = echo_at_end(h, "C-x p f C-g C-x p p ~/ RET d src/ RET");
+    assert_eq!(h.ed.cur().mode, noel_core::buffer::Mode::Dired);
+    assert_eq!(h.ed.cur().default_directory, h.dir.path().join("src"));
     // C-g quits.
     let (_, h) = echo_at_end(in_repo(), "C-x p f C-g C-x p p ~/ RET C-g");
     assert_eq!(h.message().as_deref(), Some("Quit"));

@@ -193,6 +193,8 @@ pub struct Editor {
     pub kmacro: MacroState,
     pub frontend: Box<dyn Frontend>,
     pub options: Options,
+    /// Limit Dired navigation during random-key tests, including via "..".
+    pub dired_root: Option<PathBuf>,
     /// getcwd may resolve a symlink in $HOME (e.g. /var on macOS).
     pub(crate) home_truename: Option<PathBuf>,
     /// Allocated only on the first auto-save in this editor.
@@ -426,6 +428,7 @@ impl Editor {
                 .and_then(|h| h.canonicalize().ok()),
             recovery: Default::default(),
             options,
+            dired_root: None,
             clock: Clock {
                 time_string: String::new(),
                 next_time_update: Instant::now(),
@@ -758,9 +761,17 @@ impl Editor {
                 (p.start, p.point)
             }
             None => {
-                let pt = self.buffers[b].point();
-                let t = &mut self.buffers[b].text;
-                let start = t.add_marker(t.bol(pt), Insertion::StayBefore);
+                let buf = &mut self.buffers[b];
+                let pt = buf.point();
+                // Dired starts point at a file name, below the header
+                // and the dot entries. Keep those rows visible on entry.
+                let t = &mut buf.text;
+                let top = if buf.mode == Mode::Dired {
+                    0
+                } else {
+                    t.bol(pt)
+                };
+                let start = t.add_marker(top, Insertion::StayBefore);
                 let point = t.add_marker(pt, Insertion::StayBefore);
                 (start, point)
             }

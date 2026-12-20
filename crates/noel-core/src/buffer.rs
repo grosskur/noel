@@ -59,6 +59,7 @@ pub enum Mode {
     Apropos,
     /// `xref--xref-buffer-mode`, in `*xref*` (design §27.4).
     Xref,
+    Dired,
     Occur,
     /// `flymake-diagnostics-buffer-mode` and
     /// `flymake-project-diagnostics-mode` (design §27.5).
@@ -84,6 +85,7 @@ impl Mode {
             Mode::ProcessMenu => "Process Menu",
             Mode::Apropos => "Apropos",
             Mode::Xref => "Xref",
+            Mode::Dired => "Dired by name",
             Mode::Occur => "Occur",
             Mode::FlymakeDiagnostics => "Flymake diagnostics",
         }
@@ -107,6 +109,7 @@ impl Mode {
             Mode::ProcessMenu => "process-menu-mode",
             Mode::Apropos => "apropos-mode",
             Mode::Xref => "xref--xref-buffer-mode",
+            Mode::Dired => "dired-mode",
             Mode::Occur => "occur-mode",
             Mode::FlymakeDiagnostics => "flymake-diagnostics-buffer-mode",
         }
@@ -192,6 +195,7 @@ impl Mode {
                 | Mode::ProcessMenu
                 | Mode::Apropos
                 | Mode::Xref
+                | Mode::Dired
                 | Mode::Occur
                 | Mode::FlymakeDiagnostics
         )
@@ -391,6 +395,8 @@ pub struct Buffer {
     /// flymake listing's diagnostics (design §27.4, §27.5).
     pub lsp_listing: Option<crate::lsp::Listing>,
     pub occur: Option<crate::commands::occur::Results>,
+    pub(crate) view: Option<crate::commands::dired::View>,
+    pub(crate) dired: Option<crate::commands::dired::Listing>,
 }
 
 /// The buffers listed in `*Buffer List*`, one per line, and their marks.
@@ -408,6 +414,11 @@ impl Buffer {
     /// end with the comment style that is on: `C/*` or `C//`, `C++//`
     /// or `C++/*`.
     pub fn mode_name(&self) -> &'static str {
+        if self.mode == Mode::Dired
+            && let Some(d) = &self.dired
+        {
+            return d.mode_name();
+        }
         match (self.mode.lang(), self.block_comments) {
             (Some(noel_syntax::Lang::C), Some(false)) => "C//",
             (Some(noel_syntax::Lang::Cpp), Some(true)) => "C++/*",
@@ -526,6 +537,8 @@ impl Buffer {
             lsp: None,
             lsp_listing: None,
             occur: None,
+            view: None,
+            dired: None,
         }
     }
 
@@ -638,6 +651,9 @@ impl Buffer {
     /// worked out once for each version of the text, and kept while the
     /// tree is out of date.
     pub fn markup_displays(&self) -> Option<MarkupDisplays> {
+        if self.mode == Mode::Dired {
+            return self.dired.as_ref()?.displays(self.text.tick());
+        }
         if !self.hide_markup {
             return None;
         }

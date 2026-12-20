@@ -37,6 +37,20 @@ pub fn commands() -> Vec<CommandSpec> {
             "Find matches for REGEXP in the current project and list them in *xref*.\nWith a prefix argument, choose a base directory and file name patterns."
         ),
         cmd!(
+            "project-find-dir",
+            project_find_dir,
+            n,
+            "",
+            "Start Dired in a directory of the current project."
+        ),
+        cmd!(
+            "project-dired",
+            project_dired,
+            n,
+            "",
+            "Start Dired at the root of the current project."
+        ),
+        cmd!(
             "project-find-file",
             project_find_file,
             n,
@@ -69,7 +83,7 @@ pub fn commands() -> Vec<CommandSpec> {
             project_switch_project,
             n,
             "DIR",
-            "\"Switch\" to another project by running a command in it.\nThe commands are offered as a menu: f to find a file, o to run any\ncommand in the project's root."
+            "\"Switch\" to another project by running a command in it.\nThe commands are offered as a menu: f to find a file, d a directory, g a regexp, o any\ncommand in the project's root."
         ),
         cmd!(
             "project-any-command",
@@ -304,7 +318,7 @@ fn glob_match(pat: &[char], name: &[char]) -> bool {
 /// directory of that name, one starting with `*` whatever path ends so,
 /// and any other whatever has a name starting with it. Nothing in a
 /// directory left out is listed.
-fn files_in_directory(
+pub(super) fn files_in_directory(
     ed: &mut Editor,
     dir: &Path,
     ignores: Vec<String>,
@@ -479,6 +493,17 @@ fn project_find_regexp(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
                 })
         });
     }
+    search_files(ed, files, &pattern, re)
+}
+
+/// Project search and Dired's marked-file search share the byte offsets,
+/// cancellation checks and xref presentation of matches.
+pub(super) fn search_files(
+    ed: &mut Editor,
+    files: Vec<PathBuf>,
+    pattern: &str,
+    re: noel_text::Regex,
+) -> CmdResult {
     let items = crate::worker::run(ed, move |cancel| {
         let mut items = Vec::new();
         for path in files {
@@ -537,10 +562,11 @@ pub fn project_query_replace_regexp(ed: &mut Editor, _arg: PrefixArg) -> CmdResu
 }
 
 /// `project-switch-commands`, as far as noel has them: each key, command
-/// and label of `C-x p p`'s menu. Emacs's also has `g` Find regexp, `d`
-/// Find directory, `v` VC-Dir and `e` Eshell.
+/// and label of `C-x p p`'s menu. Emacs also offers VC-Dir and Eshell.
 const SWITCH_COMMANDS: &[(&str, &str, &str)] = &[
     ("f", "project-find-file", "Find file"),
+    ("g", "project-find-regexp", "Find regexp"),
+    ("d", "project-find-dir", "Find directory"),
     ("o", "project-any-command", "Other"),
 ];
 
@@ -842,6 +868,43 @@ fn filename_at_point(ed: &Editor) -> Option<String> {
         beg -= c.len_utf8();
     }
     (beg < end).then(|| t.slice_string(beg..end))
+}
+
+fn project_dired(ed: &mut Editor, _: PrefixArg) -> CmdResult {
+    let root = current_project(ed)?.root;
+    let b = super::dired::open(ed, &root, None)?;
+    buffers::switch_to_buffer_in_selected(ed, b);
+    Ok(())
+}
+
+fn project_find_dir(ed: &mut Editor, _: PrefixArg) -> CmdResult {
+    let pr = current_project(ed)?;
+    let mut dirs = std::collections::BTreeSet::new();
+    dirs.insert("./".to_string());
+    for path in project_files(ed, &pr)? {
+        for dir in path.ancestors().skip(1) {
+            if dir == pr.root {
+                break;
+            }
+            if let Ok(r) = dir.strip_prefix(&pr.root) {
+                dirs.insert(format!("{}/", r.display()));
+            }
+        }
+    }
+    let opts = ReadOpts {
+        completion: Some(Completer {
+            table: Table::ProjectFiles(dirs.into_iter().collect()),
+            require: Require::Yes,
+            annotations: Default::default(),
+        }),
+        history: Some(HistKind::File),
+        ..Default::default()
+    };
+    let prompt = format!("Find directory in {}: ", dir_name(ed, &pr.root));
+    let dir = ed.read_from_minibuffer(&prompt, opts)?;
+    let b = super::dired::open(ed, &pr.root.join(dir), None)?;
+    buffers::switch_to_buffer_in_selected(ed, b);
+    Ok(())
 }
 
 pub fn project_find_file(ed: &mut Editor, arg: PrefixArg) -> CmdResult {

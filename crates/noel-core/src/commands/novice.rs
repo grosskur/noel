@@ -36,6 +36,7 @@ pub fn commands() -> Vec<CommandSpec> {
 
 /// The commands noel has that `emacs -Q` disables.
 pub const DISABLED: &[&str] = &[
+    "dired-find-alternate-file",
     "narrow-to-region",
     "narrow-to-page",
     "set-goal-column",

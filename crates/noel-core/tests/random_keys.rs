@@ -698,6 +698,8 @@ fn run(s: &Session) -> Outcome {
             let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 let (name, contents) = FILES[s.file];
                 let mut h = Harness::with_size(s.size.0, s.size.1).file(name, contents);
+                // Dired can reach the parent directory without typing "/".
+                h.ed.dired_root = Some(h.dir.path().canonicalize().unwrap());
                 let buffer = h.ed.current;
                 if let Some(r) = s.restriction.clone() {
                     h.ed.cur_mut().text.narrow(r);

@@ -53,8 +53,13 @@ pub fn mode_line(ed: &Editor, w: WindowId, percent: &str) -> (String, Faces) {
     let name_start = s.width();
     let width = b.name.width();
     s.push_str(&b.name);
-    s.extend(std::iter::repeat_n(' ', 12usize.saturating_sub(width)));
-    let name_end = name_start + width.max(12);
+    let min_width: usize = if b.mode == crate::buffer::Mode::Dired {
+        17
+    } else {
+        12
+    };
+    s.extend(std::iter::repeat_n(' ', min_width.saturating_sub(width)));
+    let name_end = name_start + width.max(min_width);
     s.push_str("   ");
     s.push_str(&format!("{percent:>3}"));
     let line_mode = ed.get::<s::LineNumberMode>();
@@ -137,6 +142,9 @@ fn buffer_coding_mnemonic(ed: &Editor, b: crate::buffer::BufferId) -> char {
 fn minor_mode_lighters(ed: &Editor, b: crate::buffer::BufferId) -> Vec<&'static str> {
     let mut v = Vec::new();
     let buf = ed.buf(b);
+    if buf.view.is_some() {
+        v.push(" View");
+    }
     // hi-lock, loaded after the others, is first in `minor-mode-alist`.
     if buf.hi_lock.active() {
         v.push(" Hi");

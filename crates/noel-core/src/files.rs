@@ -185,14 +185,7 @@ pub fn find_file_noselect(ed: &mut Editor, path: &Path) -> Result<BufferId, CmdE
         Ok((meta, truename(&requested)))
     })?;
     if meta.as_ref().is_some_and(|m| m.is_dir()) {
-        let mut p = path.to_string_lossy().into_owned();
-        if !p.ends_with('/') {
-            p.push('/');
-        }
-        return Err(CmdError::user(format!(
-            "{} is a directory",
-            ed.abbreviate(Path::new(&p))
-        )));
+        return crate::commands::dired::open(ed, &path, None);
     }
     if let Some(b) = visiting(ed, &path, &truename) {
         // Another name for a file a buffer visits.
@@ -938,6 +931,17 @@ pub fn auto_save_buffer(ed: &mut Editor, b: BufferId) -> std::io::Result<()> {
     buf.auto_save.saved_tick = tick;
     buf.auto_save.file = Some(path);
     Ok(())
+}
+
+/// A Dired rename changes the recovery key even when the text hasn't
+/// changed. Keep the old copy until its replacement has been written.
+pub(crate) fn relocate_auto_save(ed: &mut Editor, b: BufferId) {
+    if let Some(old) = ed.buf(b).auto_save.file.clone()
+        && auto_save_buffer(ed, b).is_ok()
+        && ed.buf(b).auto_save.file.as_ref() != Some(&old)
+    {
+        recovery::remove(&old);
+    }
 }
 
 /// Deletes a buffer's auto-save file (after saving, or killing without

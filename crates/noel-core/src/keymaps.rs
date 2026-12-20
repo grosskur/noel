@@ -175,6 +175,11 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("C-x x u", "rename-uniquely"),
         ("C-x x i", "insert-buffer"),
         ("C-x x t", "toggle-truncate-lines"),
+        ("C-x C-d", "list-directory"),
+        ("C-x C-j", "dired-jump"),
+        ("C-x d", "dired"),
+        ("C-x 4 d", "dired-other-window"),
+        ("C-x p d", "project-find-dir"),
         ("C-x p f", "project-find-file"),
         ("C-x p g", "project-find-regexp"),
         ("C-x p c", "project-compile"),
@@ -580,6 +585,86 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     for d in 0..=9 {
         bind(km, special, &d.to_string(), "digit-argument");
     }
+    let dired = km.create("dired-mode-map", Some(special));
+    for (k, c) in [
+        ("n", "dired-next-line"),
+        ("SPC", "dired-next-line"),
+        ("C-n", "dired-next-line"),
+        ("<down>", "dired-next-line"),
+        ("p", "dired-previous-line"),
+        ("C-p", "dired-previous-line"),
+        ("<up>", "dired-previous-line"),
+        ("f", "dired-find-file"),
+        ("e", "dired-find-file"),
+        ("RET", "dired-find-file"),
+        ("o", "dired-find-file-other-window"),
+        ("C-o", "dired-display-file"),
+        ("a", "dired-find-alternate-file"),
+        ("v", "dired-view-file"),
+        ("A", "dired-do-find-regexp"),
+        ("Q", "dired-do-find-regexp-and-replace"),
+        ("* ?", "dired-unmark-all-files"),
+        ("M-DEL", "dired-unmark-all-files"),
+        ("^", "dired-up-directory"),
+        ("j", "dired-goto-file"),
+        ("l", "dired-do-redisplay"),
+        ("s", "dired-sort-toggle-or-edit"),
+        ("(", "dired-hide-details-mode"),
+        ("m", "dired-mark"),
+        ("* m", "dired-mark"),
+        ("d", "dired-flag-file-deletion"),
+        ("u", "dired-unmark"),
+        ("* u", "dired-unmark"),
+        ("DEL", "dired-unmark-backward"),
+        ("U", "dired-unmark-all-marks"),
+        ("* !", "dired-unmark-all-marks"),
+        ("t", "dired-toggle-marks"),
+        ("* t", "dired-toggle-marks"),
+        ("* /", "dired-mark-directories"),
+        ("* @", "dired-mark-symlinks"),
+        ("* *", "dired-mark-executables"),
+        ("* %", "dired-mark-files-regexp"),
+        ("% m", "dired-mark-files-regexp"),
+        ("% d", "dired-flag-files-regexp"),
+        ("~", "dired-flag-backup-files"),
+        ("#", "dired-flag-auto-save-files"),
+        ("* N", "dired-number-of-marked-files"),
+        ("M-{", "dired-prev-marked-file"),
+        ("M-}", "dired-next-marked-file"),
+        ("k", "dired-do-kill-lines"),
+        ("w", "dired-copy-filename-as-kill"),
+        ("+", "dired-create-directory"),
+        ("C", "dired-do-copy"),
+        ("R", "dired-do-rename"),
+        ("H", "dired-do-hardlink"),
+        ("S", "dired-do-symlink"),
+        ("Y", "dired-do-relsymlink"),
+        ("D", "dired-do-delete"),
+        ("x", "dired-do-flagged-delete"),
+        ("M", "dired-do-chmod"),
+        ("?", "dired-summary"),
+    ] {
+        bind(km, dired, k, c);
+    }
+    let view = km.create("view-mode-map", None);
+    for (k, c) in [
+        ("q", "View-quit"),
+        ("Q", "View-quit-all"),
+        ("e", "View-exit"),
+        ("E", "View-exit-and-edit"),
+        ("SPC", "scroll-up-command"),
+        ("DEL", "scroll-down-command"),
+        ("RET", "View-scroll-line-forward"),
+        ("s", "isearch-forward"),
+        ("r", "isearch-backward"),
+        ("/", "isearch-forward-regexp"),
+        ("\\", "isearch-backward-regexp"),
+        ("<", "beginning-of-buffer"),
+        (">", "end-of-buffer"),
+        ("g", "goto-line"),
+    ] {
+        bind(km, view, k, c);
+    }
     km.create("help-mode-map", Some(special));
     // There's nothing to revert *Messages* from.
     let messages = km.create("messages-buffer-mode-map", Some(special));
@@ -860,6 +945,9 @@ pub fn minor_mode_maps(ed: &Editor, b: BufferId) -> Vec<KeymapId> {
     {
         maps.extend(ed.keymaps.by_name("completion-in-region-mode-map"));
     }
+    if ed.buf(b).view.is_some() {
+        maps.extend(ed.keymaps.by_name("view-mode-map"));
+    }
     if ed.buf(b).rectangle_mark {
         maps.extend(ed.keymaps.by_name("rectangle-mark-mode-map"));
     }
@@ -890,6 +978,7 @@ pub fn mode_map(ed: &Editor, mode: Mode) -> Option<KeymapId> {
         Mode::Apropos => "apropos-mode-map",
         Mode::Compilation => "compilation-mode-map",
         Mode::Xref => "xref--xref-buffer-mode-map",
+        Mode::Dired => "dired-mode-map",
         Mode::Occur => "occur-mode-map",
         Mode::FlymakeDiagnostics => "flymake-diagnostics-buffer-mode-map",
         Mode::Lang(l) => {

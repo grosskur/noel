@@ -1,0 +1,25 @@
+{
+  "buffer": "b b.txt",
+  "text": "betX\n",
+  "point": 5,
+  "mark": 4,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "All results processed",
+  "buffers": [
+    "b b.txt",
+    "a.txt",
+    "*xref*",
+    "docs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "docs/a.txt": "alpha\n",
+    "docs/b b.txt": "beta\n",
+    "docs/c.txt": "third\n",
+    "docs/sub/inner": "child\n"
+  },
+  "minibuffer": null
+}

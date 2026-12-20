@@ -842,6 +842,9 @@ pub fn menu_not_modified(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 
 pub fn menu_toggle_read_only(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let (_, b) = menu_buffer_or_error(ed)?;
+    if ed.buf(b).mode == Mode::Dired {
+        return Err(CmdError::user("Dired buffers are read-only"));
+    }
     let ro = ed.buf(b).is_read_only();
     ed.buf_mut(b).text.set_read_only(!ro);
     let menu = ed.current;

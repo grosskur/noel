@@ -42,7 +42,7 @@ noel does what the oracle Emacs does: GNU Emacs master at a pinned commit
 - Mouse support.
 - Bidirectional text, input methods (LEIM), coding systems other than UTF-8.
 - TRAMP, package management, Customize, Info, Org, Gnus.
-- Emacs features the author doesn't use: Dired, `M-x shell`, VC, `M-x man`,
+- Emacs features the author doesn't use: `M-x shell`, VC, `M-x man`,
   `M-x grep`, bookmarks, persistent minibuffer history.
 - File locking (`.#file` symlinks) and backup files (`file~`).
 - Byte-for-byte reproduction of Emacs's display engine. The goal is that
@@ -2830,7 +2830,7 @@ so shell aliases keep working, and `-q`/`-Q` skip the user config.
   selected window or another one respectively. Opening and rereading
   perform file I/O and decoding on a worker. A quit abandons the result
   and stops the worker between reads.
-- A directory gives the error `/path/ is a directory` (there is no Dired).
+- Visiting a directory opens it in Dired (§17.6).
 - A file larger than `large-file-warning-threshold` (10 MB) asks
   `File x is large (12.3 MiB), really open? (y or n)`.
 - An unreadable file gives an error.
@@ -2989,6 +2989,56 @@ A crash or fatal signal (§22) saves modified files regardless of
 text buffers without file names. Return to the same buffer name and
 run `M-x recover-this-file` to read such a draft. Minibuffers, messages
 and process output are excluded.
+
+### 17.6 Dired
+
+`noel .`, visiting a directory, and `C-x d` all open a local Dired buffer.
+`C-x 4 d` opens one in another window. `C-x C-j` selects the current
+file in its directory, or the directory in its parent from Dired.
+`C-x p d` completes a project directory. `M-x project-dired` opens
+the root. `C-x C-d` displays a brief listing in another window.
+
+| Keys | Effect |
+|---|---|
+| `n`, `p`, arrows, `C-n`, `C-p`, `SPC` | Move to a file name. |
+| `RET`, `f`, `e`, `o`, `C-o` | Visit, visit in another window, or preview without selecting. |
+| `v`, `a`, `^`, `j`, `q` | View read-only, replace the listing buffer, go up, go to a name, quit. The disabled-command prompt applies to `a`. |
+| `g`, `l`, `s`, `(` | Reread, redisplay, toggle date/name sorting, hide or show details. `C-u s` edits switches. Supported switches are `aAltrSh`. |
+| `m`, `u`, `DEL`, `U`, `* ?`, `t` | Mark, unmark, unmark backwards, clear all, clear a specific mark, invert ordinary marks. |
+| `* /`, `* @`, `* *`, `% m`, `* N`, `M-{`, `M-}` | Select directories, links, executables or names matching a regexp, count marks, or move between marks. |
+| `w`, `k`, `+`, `C`, `R`, `M` | Copy names, omit lines until refresh, create a directory, copy, rename, change mode in octal. |
+| `H`, `S`, `Y` | Create hard, absolute symbolic or relative symbolic links. |
+| `d`, `% d`, `~`, `#`, `x`, `D` | Flag a file, matching names, backups or auto-saves. `x` deletes flagged entries. `D` deletes marked entries or the file at point. |
+| `A`, `Q` | Search marked files and directories, or query replace across them using xref and the multi-file replacement loop. |
+
+The Rust directory reader runs on a cancellable worker. Each row keeps
+the original name and metadata. Display escapes nonprinting bytes.
+Hiding columns leaves the text searchable. Refresh restores window
+positions by name, including the previous buffers of each window.
+Ordinary marks and deletion flags are independent. With no ordinary
+marks, a file operation uses point. A numeric prefix selects consecutive
+entries and a plain universal argument uses point even with marks.
+
+File operations check the source against the listing and recheck source
+and destination after prompts. They exclude `.` and `..` from destructive
+operations. Deletion asks for confirmation and a nonempty directory
+requires separate consent. Copying stages a new file or tree in the
+destination directory. Recursive copies preserve symbolic links. A
+rename updates visited names, recovery copies and language-server
+associations, preserving unsaved edits and undo. Completed operations
+in a batch survive a later error. A quit can interrupt between files
+and between one-megabyte chunks while copying a regular file.
+These checks cannot prevent a concurrent external rewrite during a
+filesystem call. Deletion is permanent.
+
+Scope is local directories on Linux and macOS. The listing is read-only.
+Writable Dired, inserted subdirectories, remote access, shell expansions,
+cross-filesystem moves and arbitrary `ls` switches remain outside this
+implementation. The View keymap covers reading, scrolling, searching,
+returning to Dired and resuming editing. Search uses Noel's regexp
+engine on UTF-8 files and skips common generated files when descending
+into directories. Project directory completion uses the project's file
+list, so empty directories can be visited through `C-x d`.
 
 ## 18. Processes
 
@@ -3471,7 +3521,8 @@ test then shortens it a step at a time and fails with the keys to type.
 A session that runs on has `C-g` typed at it, as random keys can define a
 macro that never ends, in Emacs too; it fails only if that doesn't end
 it. The sessions run with a `PATH` that holds only a `sh` that does
-nothing, so no command line made of random keys runs.
+nothing, so no command line made of random keys runs. Each session
+confines Dired navigation and operation destinations to its fixture.
 
 `cargo test` runs the same 64 sessions each time. `just fuzz` runs more,
 from a new seed it prints, or from the one given (`just fuzz 1 SEED`
@@ -3595,7 +3646,7 @@ Resolved on 2026-10-25:
 - **Clipboard reading**: `C-y` never reads the system clipboard, as in
   Emacs. The terminal's paste covers it (§9.4).
 - **Auto-save location**: a separate state directory (§17.5).
-- **Scope.** Dired, `M-x shell`, VC, `M-x man` and `M-x grep` remain outside the supported command set (§2.2).
+- **Scope.** `M-x shell`, VC, `M-x man` and `M-x grep` remain outside the supported command set (§2.2).
 - **Terminal sizes**: standard sizes (§24.5).
 
 ## 27. Language servers

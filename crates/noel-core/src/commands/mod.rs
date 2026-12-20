@@ -10,6 +10,7 @@ pub mod control;
 pub mod css;
 pub mod dabbrev;
 pub mod diff;
+pub mod dired;
 pub mod edit;
 pub mod fileloop;
 pub mod files;
@@ -65,6 +66,7 @@ pub fn register_all(c: &mut Commands) {
         autorevert::commands(),
         tabify::commands(),
         hilock::commands(),
+        dired::commands(),
         occur::commands(),
         outline::commands(),
         markdown::commands(),

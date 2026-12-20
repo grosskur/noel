@@ -33,6 +33,8 @@ pub struct FileLoop {
     to: String,
     /// No file has been looked at (`fileloop--freshly-initialized`).
     fresh: bool,
+    /// Dired starts each file on the first location in the result list.
+    results: bool,
 }
 
 /// Replaces the regexp `from` by `to` in each of `files` that has a match,
@@ -43,6 +45,23 @@ pub fn replace(ed: &mut Editor, from: String, to: String, files: Vec<PathBuf>) -
         from,
         to,
         fresh: true,
+        results: false,
+    });
+    fileloop_continue(ed, PrefixArg::None)
+}
+
+pub(super) fn replace_matches(
+    ed: &mut Editor,
+    from: String,
+    to: String,
+    files: Vec<PathBuf>,
+) -> CmdResult {
+    ed.fileloop = Some(FileLoop {
+        files: files.into(),
+        from,
+        to,
+        fresh: true,
+        results: true,
     });
     fileloop_continue(ed, PrefixArg::None)
 }
@@ -80,7 +99,11 @@ fn run(ed: &mut Editor, l: &mut FileLoop) -> CmdResult {
             }
             finished = false;
             let Some(path) = l.files.pop_front() else {
-                return Err(CmdError::user("All files processed"));
+                return Err(CmdError::user(if l.results {
+                    "All results processed"
+                } else {
+                    "All files processed"
+                }));
             };
             if messaged || !l.fresh {
                 messaged = true;
@@ -110,17 +133,20 @@ fn run(ed: &mut Editor, l: &mut FileLoop) -> CmdResult {
                         Err(_) => continue,
                     };
                     let text = Text::from_str(&loaded.decoded.text);
-                    if text.search_forward(&re, 0, text.len()).is_some() {
+                    if let Some(m) = text.search_forward(&re, 0, text.len()) {
                         // From the start: Emacs keeps where the match
                         // starts by the scratch buffer it looked in, and
                         // doesn't find it for the file's.
                         let b = files::find_file_noselect(ed, &path)?;
-                        break (b, 0);
+                        break (b, if l.results { m.start() } else { 0 });
                     }
                 }
             }
         };
         buffers::switch_to_buffer_in_selected(ed, b);
+        if l.results {
+            ed.set_point(start);
+        }
         let end = ed.cur().len();
         let outcome = ed.perform_replace(Replace {
             from: l.from.clone(),

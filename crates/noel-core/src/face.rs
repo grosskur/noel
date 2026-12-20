@@ -135,6 +135,21 @@ use Attr::*;
 static SPECS: &[(&str, &[Attr], &[Clause])] = &[
     ("default", &[], &[]),
     (
+        "dired-directory",
+        &[Inherit("font-lock-function-name-face")],
+        &[],
+    ),
+    ("dired-header", &[Inherit("font-lock-type-face")], &[]),
+    ("dired-symlink", &[Inherit("font-lock-keyword-face")], &[]),
+    ("dired-mark", &[Inherit("font-lock-constant-face")], &[]),
+    ("dired-marked", &[Inherit("warning")], &[]),
+    ("dired-flagged", &[Inherit("error")], &[]),
+    (
+        "dired-perm-write",
+        &[Inherit("font-lock-comment-delimiter-face")],
+        &[],
+    ),
+    (
         "region",
         &[],
         &[

@@ -1,0 +1,11 @@
+# Return to Dired after viewing a new file.
+--- file docs/a.txt
+alpha
+--- file docs/b b.txt
+beta
+--- file docs/c.txt
+third
+--- file docs/sub/inner
+child
+--- keys
+C-x C-j n v Q p RET
