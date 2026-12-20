@@ -395,6 +395,10 @@ static RULES: &[(&str, Rule)] = &[
     ("nix", Rule::Plain(nix)),
     ("typst-header", Rule::Next(typst_header)),
     ("typst", Rule::Plain(typst)),
+    ("gleam-header", Rule::Next(gleam_header)),
+    ("gleam", Rule::Plain(gleam)),
+    ("ocaml", Rule::Plain(ocaml)),
+    ("clojure", Rule::Plain(clojure)),
     ("prisma", Rule::Plain(prisma)),
     ("sass", Rule::Plain(sass)),
     ("astro-check", Rule::Plain(astro_check)),
@@ -802,7 +806,7 @@ fn nix(t: &str, from: usize) -> Option<Hit> {
     })
 }
 
-struct TypstLoc {
+struct BoxLoc {
     start: usize,
     file: Range<usize>,
     line: Range<usize>,
@@ -810,14 +814,15 @@ struct TypstLoc {
     end: usize,
 }
 
-/// Shared matcher for Typst's `  ┌─ path/to/file.typ:LINE:COL` location line.
-fn typst_location(t: &str) -> Option<TypstLoc> {
+/// Shared matcher for box-drawn `  ┌─ path/to/file.<ext>:LINE:COL` location lines
+/// (used by Typst and Gleam).
+fn box_location(t: &str, ext: &str) -> Option<BoxLoc> {
     let start = t.len() - t.trim_start_matches(' ').len();
     let rest = t[start..].strip_prefix("┌─ ")?;
     let file_start = start + "┌─ ".len();
     let file_end = gradle_kotlin_file_end(t, file_start)?;
     let file = &t[file_start..file_end];
-    if file.contains([' ', '\t']) || !file.ends_with(".typ") {
+    if file.contains([' ', '\t']) || !file.ends_with(ext) {
         return None;
     }
     let b = t.as_bytes();
@@ -833,7 +838,7 @@ fn typst_location(t: &str) -> Option<TypstLoc> {
     if end != t.len() || rest.is_empty() {
         return None;
     }
-    Some(TypstLoc {
+    Some(BoxLoc {
         start,
         file: file_start..file_end,
         line,
@@ -842,9 +847,7 @@ fn typst_location(t: &str) -> Option<TypstLoc> {
     })
 }
 
-/// noel's `typst-header`: `error: ...` or `warning: ...` followed by
-/// `  ┌─ file.typ:12:5`.
-fn typst_header(prev: &str, blanks: usize, t: &str) -> Option<(Hit, Head)> {
+fn box_header(prev: &str, blanks: usize, t: &str, ext: &str) -> Option<(Hit, Head)> {
     if blanks > 0 {
         return None;
     }
@@ -855,7 +858,7 @@ fn typst_header(prev: &str, blanks: usize, t: &str) -> Option<(Hit, Head)> {
     } else {
         return None;
     };
-    let loc = typst_location(t)?;
+    let loc = box_location(t, ext)?;
     let mut faces = SmallVec::new();
     faces.push((0..prefix_len, severity.face()));
     Some((
@@ -872,12 +875,18 @@ fn typst_header(prev: &str, blanks: usize, t: &str) -> Option<(Hit, Head)> {
     ))
 }
 
+/// noel's `typst-header`: `error: ...` or `warning: ...` followed by
+/// `  ┌─ file.typ:12:5`.
+fn typst_header(prev: &str, blanks: usize, t: &str) -> Option<(Hit, Head)> {
+    box_header(prev, blanks, t, ".typ")
+}
+
 /// noel's `typst`: standalone `  ┌─ file.typ:12:5` secondary spans.
 fn typst(t: &str, from: usize) -> Option<Hit> {
     if from > 0 {
         return None;
     }
-    let loc = typst_location(t)?;
+    let loc = box_location(t, ".typ")?;
     Some(Hit {
         whole: loc.start..loc.end,
         link: loc.file.start..loc.end,
@@ -885,6 +894,147 @@ fn typst(t: &str, from: usize) -> Option<Hit> {
         line: Some(loc.line),
         col: loc.col,
         severity: Severity::Error,
+        ..Hit::default()
+    })
+}
+
+/// noel's `gleam-header`: `error: ...` or `warning: ...` followed by
+/// `  ┌─ src/main.gleam:12:5`.
+fn gleam_header(prev: &str, blanks: usize, t: &str) -> Option<(Hit, Head)> {
+    box_header(prev, blanks, t, ".gleam")
+}
+
+/// noel's `gleam`: standalone `  ┌─ src/main.gleam:12:5` spans.
+fn gleam(t: &str, from: usize) -> Option<Hit> {
+    if from > 0 {
+        return None;
+    }
+    let loc = box_location(t, ".gleam")?;
+    Some(Hit {
+        whole: loc.start..loc.end,
+        link: loc.file.start..loc.end,
+        file: Some(loc.file),
+        line: Some(loc.line),
+        col: loc.col,
+        severity: Severity::Error,
+        ..Hit::default()
+    })
+}
+
+/// noel's `ocaml`: `File "src/parser.ml", line 12, characters 4-10:` or
+/// `File "src/parser.mli", lines 12-15, characters 4-10:`.
+fn ocaml(t: &str, from: usize) -> Option<Hit> {
+    if from > 0 {
+        return None;
+    }
+    let s = t.len() - t.trim_start_matches([' ', '\t']).len();
+    let rest = t[s..].strip_prefix("File \"")?;
+    let file_start = s + "File \"".len();
+    let close_quote = rest.find('"')?;
+    let file_end = file_start + close_quote;
+    let file = &t[file_start..file_end];
+    if file.is_empty() || file.contains(['\n', '\t']) {
+        return None;
+    }
+    let after_quote = &t[file_end + 1..];
+    let after_line_kw = after_quote
+        .strip_prefix(", line ")
+        .or_else(|| after_quote.strip_prefix(", lines "))?;
+    let line_start = t.len() - after_line_kw.len();
+    let b = t.as_bytes();
+    let line = number_at(b, line_start)?;
+    let (end_line, after_lines) = if b.get(line.end) == Some(&b'-')
+        && let Some(el) = number_at(b, line.end + 1)
+    {
+        let next = el.end;
+        (Some(el), next)
+    } else {
+        (None, line.end)
+    };
+    let rest_chars = &t[after_lines..];
+    let after_char_kw = rest_chars
+        .strip_prefix(", characters ")
+        .or_else(|| rest_chars.strip_prefix(", character "))?;
+    let col_start = t.len() - after_char_kw.len();
+    let col = number_at(b, col_start)?;
+    let (end_col, after_cols) = if b.get(col.end) == Some(&b'-')
+        && let Some(ec) = number_at(b, col.end + 1)
+    {
+        let next = ec.end;
+        (Some(ec), next)
+    } else {
+        (None, col.end)
+    };
+    if !t[after_cols..].starts_with(':') {
+        return None;
+    }
+    let end = after_cols + 1;
+    let severity = if t[end..].trim_start().starts_with("Warning") {
+        Severity::Warning
+    } else {
+        Severity::Error
+    };
+    Some(Hit {
+        whole: s..end,
+        link: file_start..end,
+        file: Some(file_start..file_end),
+        line: Some(line),
+        col: Some(col),
+        end_line,
+        end_col,
+        severity,
+        ..Hit::default()
+    })
+}
+
+/// noel's `clojure`: Clojure compiler/runtime error locations such as
+/// `Syntax error compiling at (src/demo/core.clj:12:5).` or
+/// `Execution error (...) at demo.core/f (src/demo/core.clj:12).`.
+fn clojure(t: &str, from: usize) -> Option<Hit> {
+    if from > 0 {
+        return None;
+    }
+    let open = t.rfind('(')?;
+    let inner = t[open + 1..]
+        .strip_suffix(").")
+        .or_else(|| t[open + 1..].strip_suffix(')'))?;
+    let file_start = open + 1;
+    let file_end = gradle_kotlin_file_end(t, file_start)?;
+    let file = &t[file_start..file_end];
+    if file.contains([' ', '\t', '(', ')'])
+        || !(file.ends_with(".clj")
+            || file.ends_with(".cljs")
+            || file.ends_with(".cljc")
+            || file.ends_with(".edn")
+            || file.ends_with(".bb"))
+    {
+        return None;
+    }
+    let b = t.as_bytes();
+    let line = number_at(b, file_end + 1)?;
+    let (col, end_pos) = if b.get(line.end) == Some(&b':')
+        && let Some(c) = number_at(b, line.end + 1)
+    {
+        let e = c.end;
+        (Some(c), e)
+    } else {
+        (None, line.end)
+    };
+    if end_pos != file_start + inner.len() {
+        return None;
+    }
+    let severity = if t.starts_with("WARNING:") || t.starts_with("Warning:") {
+        Severity::Warning
+    } else {
+        Severity::Error
+    };
+    Some(Hit {
+        whole: file_start..end_pos,
+        link: file_start..end_pos,
+        file: Some(file_start..file_end),
+        line: Some(line),
+        col,
+        severity,
         ..Hit::default()
     })
 }
@@ -2383,6 +2533,117 @@ mod tests {
         assert_eq!(
             (m.file.as_deref(), m.line, m.column),
             (Some("src/pages/index.astro"), Some(12), Some(5))
+        );
+    }
+
+    #[test]
+    fn functional_beam_diagnostics() {
+        // Gleam CLI error + warning with `  ┌─ src/main.gleam:line:col`, and standalone span.
+        let mut p = Parser::new();
+        assert!(p.line("error: Unknown variable").messages.is_empty());
+        let line = p.line("  ┌─ src/main.gleam:12:5");
+        let m = &line.messages[0];
+        assert_eq!(
+            (m.rule, m.severity, m.file.as_deref(), m.line, m.column),
+            (
+                "gleam-header",
+                Severity::Error,
+                Some("src/main.gleam"),
+                Some(12),
+                Some(5),
+            )
+        );
+        assert!(p.line("warning: Unused variable").messages.is_empty());
+        let line = p.line("  ┌─ src/main.gleam:4:7");
+        let m = &line.messages[0];
+        assert_eq!(
+            (m.rule, m.severity, m.file.as_deref(), m.line, m.column),
+            (
+                "gleam-header",
+                Severity::Warning,
+                Some("src/main.gleam"),
+                Some(4),
+                Some(7),
+            )
+        );
+        let m = &parse("  ┌─ src/extra.gleam:8:3").messages[0];
+        assert_eq!(
+            (m.rule, m.severity, m.file.as_deref(), m.line, m.column),
+            (
+                "gleam",
+                Severity::Error,
+                Some("src/extra.gleam"),
+                Some(8),
+                Some(3),
+            )
+        );
+
+        // OCaml `ocamlc`/`dune` locations.
+        let m = &parse("File \"src/parser.ml\", line 12, characters 4-10:").messages[0];
+        assert_eq!(
+            (m.rule, m.severity, m.file.as_deref(), m.line, m.column),
+            (
+                "ocaml",
+                Severity::Error,
+                Some("src/parser.ml"),
+                Some(12),
+                Some(4),
+            )
+        );
+        let m =
+            &parse("File \"src/parser.mli\", lines 3-5, characters 2-8: Warning 32:").messages[0];
+        assert_eq!(
+            (m.rule, m.severity, m.file.as_deref(), m.line, m.column),
+            (
+                "ocaml",
+                Severity::Warning,
+                Some("src/parser.mli"),
+                Some(3),
+                Some(2),
+            )
+        );
+
+        // Clojure compiler/runtime error locations.
+        let m = &parse("Syntax error compiling at (src/demo/core.clj:12:5).").messages[0];
+        assert_eq!(
+            (m.rule, m.severity, m.file.as_deref(), m.line, m.column),
+            (
+                "clojure",
+                Severity::Error,
+                Some("src/demo/core.clj"),
+                Some(12),
+                Some(5),
+            )
+        );
+        let m = &parse("Execution error (ArityException) at demo.core/f (src/demo/core.clj:9).")
+            .messages[0];
+        assert_eq!(
+            (m.rule, m.file.as_deref(), m.line, m.column),
+            ("clojure", Some("src/demo/core.clj"), Some(9), None)
+        );
+
+        // GHC (Haskell) and erlc (Erlang) match via `gnu`.
+        let m = &parse("src/Main.hs:12:5: error: [GHC-83865]").messages[0];
+        assert_eq!(
+            (m.rule, m.severity, m.file.as_deref(), m.line, m.column),
+            (
+                "gnu",
+                Severity::Error,
+                Some("src/Main.hs"),
+                Some(12),
+                Some(5)
+            )
+        );
+        let m = &parse("src/server.erl:18:5: Warning: variable 'X' is unused").messages[0];
+        assert_eq!(
+            (m.rule, m.severity, m.file.as_deref(), m.line, m.column),
+            (
+                "gnu",
+                Severity::Warning,
+                Some("src/server.erl"),
+                Some(18),
+                Some(5),
+            )
         );
     }
 }
