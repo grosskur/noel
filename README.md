@@ -35,10 +35,11 @@ plain TOML config, all while keeping the Emacs editing model intact.
   queries), indentation, comments, paren matching, filling (`M-q`), `imenu`
   (`M-g i`), and structural motion (sexps, lists, defuns).
   - *Systems and application*: Go (including `go.mod` and `go.work`), Rust,
-    C, C++, C#, Zig, Swift, Dart, Java, Kotlin (including `.kts`), Scala
-    (including `.sc` and `.sbt`), Clojure (including `.cljs`, `.cljc`,
-    `.edn`, `.bb`), Haskell, OCaml (`.ml` and `.mli`), Erlang, Elixir,
-    Gleam, Python, Lua, Ruby, TypeScript/TSX, JavaScript.
+    C, C++, C#, Zig, Odin, Swift, Dart, Java, Kotlin (including `.kts`),
+    Scala (including `.sc` and `.sbt`), Clojure (including `.cljs`,
+    `.cljc`, `.edn`, `.bb`), Haskell, OCaml (`.ml` and `.mli`), Erlang,
+    Elixir, Gleam, Python, Lua, Ruby, TypeScript/TSX, JavaScript, GLSL,
+    WGSL/WESL.
   - *Web*: CSS and SCSS (with inline color swatches and format cycling),
     HTML, MHTML (HTML with embedded JavaScript/JSDoc and CSS), PHP
     (including PHPDoc and embedded HTML), HEEx (including Elixir
@@ -46,10 +47,10 @@ plain TOML config, all while keeping the Emacs editing model intact.
     Astro, Vue and Svelte components with JavaScript, TypeScript, CSS and
     SCSS.
   - *Data, config, and docs*: JSON (including JSONC and JSON Lines), YAML,
-    TOML (including `Cargo.lock`), XML/SVG, GraphQL, Prisma, SQL, Protobuf
-    (and its text format), Markdown, LaTeX, Typst, diffs.
-  - *Build, infra, and tooling*: shell (including `.zshrc` with the Bash
-    grammar), Makefiles, CMake, Bazel/Starlark, Nix, Terraform/HCL,
+    TOML (including `Cargo.lock`), XML/SVG, GraphQL, Prisma, CUE, Rego,
+    SQL, Protobuf (and its text format), Markdown, LaTeX, Typst, diffs.
+  - *Build, infra, and tooling*: shell (Bash including `.zshrc`, Fish,
+    Nushell), Makefiles, CMake, Bazel/Starlark, Nix, Terraform/HCL,
     Dockerfiles, justfiles, tree-sitter queries.
   - SQL highlighting inside strings in Go, Rust, JavaScript, TypeScript,
     TSX, Python, Ruby, PHP and Elixir.

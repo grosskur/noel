@@ -527,3 +527,190 @@ fn compile_next_error_for_functional_beam() {
         assert_eq!((line, col), (want_line, want_col), "{want_buf}");
     }
 }
+
+// No built-in tree-sitter modes in the pinned Emacs for Fish, Nushell,
+// Odin, GLSL, WGSL, CUE, or Rego; headless tests cover their editing behavior.
+#[test]
+fn shell_systems_config_modes_comments_and_definitions() {
+    for (file, mode, cmd, src, needle, def_needle, comment_check) in [
+        (
+            "config.fish",
+            "Fish",
+            "fish-ts-mode",
+            "function greet\n    echo hi\nend\n",
+            "echo",
+            "function greet",
+            "# x",
+        ),
+        (
+            "env.nu",
+            "Nushell",
+            "nu-ts-mode",
+            "def greet [name: string] {\n    echo $name\n}\n",
+            "echo",
+            "def greet",
+            "# x",
+        ),
+        (
+            "main.odin",
+            "Odin",
+            "odin-ts-mode",
+            "package main\n\ngreet :: proc(name: string) {\n\tfmt.println(name)\n}\n",
+            "fmt",
+            "greet ::",
+            "// x",
+        ),
+        (
+            "shader.frag",
+            "GLSL",
+            "glsl-ts-mode",
+            "void shade(vec3 n) {\n    float d = dot(n, n);\n}\n",
+            "float",
+            "void shade",
+            "// x",
+        ),
+        (
+            "shader.wgsl",
+            "WGSL",
+            "wgsl-ts-mode",
+            "fn shade(n: vec3f) -> f32 {\n    return dot(n, n);\n}\n",
+            "return",
+            "fn shade",
+            "// x",
+        ),
+        (
+            "schema.cue",
+            "CUE",
+            "cue-ts-mode",
+            "#Server: {\n\thost: \"localhost\"\n\tport: 8080\n}\n",
+            "8080",
+            "#Server:",
+            "// x",
+        ),
+        (
+            "policy.rego",
+            "Rego",
+            "rego-ts-mode",
+            "package authz\n\nallow if {\n\tinput.user == \"admin\"\n}\n",
+            "input.user",
+            "allow if",
+            "# x",
+        ),
+    ] {
+        let mut h = Harness::new().file(file, src);
+        h.run();
+        assert!(
+            h.screen().contains(&format!("({mode})")),
+            "{file}: {}",
+            h.screen()
+        );
+        assert_eq!(h.ed.cur().mode.command(), cmd, "{file}");
+
+        h.ed.set_point(src.find(needle).unwrap());
+        h.type_keys("C-M-a");
+        assert_eq!(
+            h.point(),
+            h.ed.cur().text.bol(src.find(def_needle).unwrap()),
+            "{file} C-M-a"
+        );
+
+        h.type_keys("M-; x");
+        assert!(h.text().contains(comment_check), "{file} M-;: {}", h.text());
+    }
+}
+
+#[test]
+fn shell_systems_config_indent_regions_and_comment_break() {
+    for (file, src) in [
+        (
+            "config.fish",
+            "function greet\n    if test -n \"$argv\"\n        echo hi\n    end\nend\n",
+        ),
+        (
+            "env.nu",
+            "def greet [xs] {\n    for x in $xs {\n        print $x\n    }\n}\n",
+        ),
+        (
+            "main.odin",
+            "package main\n\nmain :: proc() {\n\tif true {\n\t\tx := 1\n\t}\n}\n",
+        ),
+        (
+            "shader.frag",
+            "void main() {\n    if (true) {\n        vec4 c = vec4(1.0);\n    }\n}\n",
+        ),
+        (
+            "shader.wgsl",
+            "fn main() {\n    if (true) {\n        let x = 1;\n    }\n}\n",
+        ),
+        (
+            "schema.cue",
+            "#Server: {\n\thost: \"localhost\"\n\tports: [\n\t\t80,\n\t\t443,\n\t]\n}\n",
+        ),
+        (
+            "policy.rego",
+            "package authz\n\nallow if {\n\tsome x in input.roles\n\tx == \"admin\"\n}\n",
+        ),
+    ] {
+        let flat = src
+            .lines()
+            .map(|l| format!("{}\n", l.trim_start()))
+            .collect::<String>();
+        let mut h = Harness::new().file(file, &flat);
+        h.type_keys("C-x h C-M-\\");
+        assert_eq!(h.text(), src, "{file}");
+    }
+
+    // `M-j` continues `//` comments in Odin, GLSL, WGSL, and CUE, and `#` in Fish, Nushell, and Rego.
+    for (file, src, expected) in [
+        ("main.odin", "// first second\n", "// first\n// second\n"),
+        ("shader.frag", "// first second\n", "// first\n// second\n"),
+        ("shader.wgsl", "// first second\n", "// first\n// second\n"),
+        ("schema.cue", "// first second\n", "// first\n// second\n"),
+        ("config.fish", "# first second\n", "# first\n# second\n"),
+        ("env.nu", "# first second\n", "# first\n# second\n"),
+        ("policy.rego", "# first second\n", "# first\n# second\n"),
+    ] {
+        let mut h = Harness::new().file(file, src);
+        h.ed.set_point(src.find(" second").unwrap());
+        h.type_keys("M-j");
+        assert_eq!(h.text(), expected, "{file} M-j");
+    }
+}
+
+#[test]
+fn compile_next_error_for_shell_systems_config() {
+    let mut h = Harness::new()
+        .set("compilation-read-command", "nil")
+        .set("compilation-ask-about-save", "nil")
+        .file("main.odin", "package main\nmain :: proc() {\n\tbad()\n}\n")
+        .file("config.fish", "function f\n    echo hi\n")
+        .file("env.nu", "def f [] {\n    $bad\n}\n")
+        .file("shader.frag", "void main() {\n    bad();\n}\n")
+        .file("shader.wgsl", "fn main() {\n    bad();\n}\n")
+        .file("schema.cue", "#S: {\n\tport: \"bad\"\n}\n")
+        .file("policy.rego", "package p\nallow if {\n\tbad\n");
+    let cmd = "printf 'main.odin(3:2) Error: Undeclared name: bad\\nconfig.fish (line 2): Expected end\\n ╭─[env.nu:2:5]\\nERROR: shader.frag:2: undeclared identifier\\nerror: no definition in scope\\n  ┌─ shader.wgsl:2:5\\n    ./schema.cue:2:15\\npolicy.rego:3: rego_parse_error: unexpected eof\\n'".to_string();
+    h.ed.settings.user.insert(
+        noel_core::settings::SettingId::CompileCommand,
+        noel_core::settings::Value::Str(cmd),
+    );
+    h.type_keys("M-x compile RET");
+    h = h.wait_for_processes();
+
+    for (want_buf, want_line, want_col) in [
+        ("main.odin", 2, 1),
+        ("config.fish", 1, 4),
+        ("env.nu", 1, 4),
+        ("shader.frag", 1, 4),
+        ("shader.wgsl", 1, 4),
+        ("schema.cue", 1, 7),
+        ("policy.rego", 2, 1),
+    ] {
+        h.type_keys("M-g n");
+        assert_eq!(h.ed.cur().name, want_buf);
+        let pt = h.point();
+        let line = h.ed.cur().text.line_of(pt);
+        let col = pt - h.ed.cur().text.line_start(line);
+        assert_eq!((line, col), (want_line, want_col), "{want_buf}");
+    }
+}

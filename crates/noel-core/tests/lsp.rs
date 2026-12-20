@@ -2363,3 +2363,127 @@ fn smoke_gleam_lsp() {
     );
     smoke_symbols(h, &["gleam"], "main.gleam");
 }
+
+#[test]
+fn shell_systems_config_open_sync_and_navigate() {
+    for (file, lang_id, src, def_needle, call_needle) in [
+        (
+            "config.fish",
+            "fish",
+            "function greet\n    echo hi\nend\ngreet\n",
+            "greet",
+            "greet\n",
+        ),
+        (
+            "env.nu",
+            "nu",
+            "def greet [] { echo hi }\ngreet\n",
+            "greet",
+            "greet\n",
+        ),
+        (
+            "main.odin",
+            "odin",
+            "package main\ngreet :: proc() {}\nmain :: proc() { greet() }\n",
+            "greet",
+            "greet()",
+        ),
+        (
+            "shader.frag",
+            "glsl",
+            "float shade(float x) { return x; }\nvoid main() { shade(1.0); }\n",
+            "shade",
+            "shade(1.0)",
+        ),
+        (
+            "shader.wgsl",
+            "wgsl",
+            "fn shade(x: f32) -> f32 { return x; }\nfn main() { _ = shade(1.0); }\n",
+            "shade",
+            "shade(1.0)",
+        ),
+        (
+            "schema.cue",
+            "cue",
+            "#Server: { port: int }\nprod: #Server & { port: 80 }\n",
+            "#Server",
+            "Server &",
+        ),
+        (
+            "policy.rego",
+            "rego",
+            "package authz\nis_admin if { input.admin }\nallow if { is_admin }\n",
+            "is_admin",
+            "is_admin }",
+        ),
+    ] {
+        let def_pos = src.find(def_needle).unwrap();
+        let def_line = src[..def_pos].matches('\n').count();
+        let def_col = def_pos - src[..def_pos].rfind('\n').map_or(0, |i| i + 1);
+        let mut h = harness(
+            json!({
+                "capabilities": { "definitionProvider": true },
+                "responses": {
+                    "textDocument/definition": {
+                        "uri": "${uri}",
+                        "range": range(def_line as u32, def_col as u32, def_line as u32, (def_col + def_needle.len()) as u32)
+                    }
+                }
+            }),
+            file,
+            src,
+        );
+        connect(&mut h);
+        let docs = documents(&mut h);
+        let d = &docs[uri(&h, file)];
+        assert_eq!(d["languageId"], lang_id, "{file}");
+        assert_eq!(d["text"], src, "{file}");
+
+        let call_pos = src.find(call_needle).unwrap();
+        h.ed.set_point(call_pos);
+        h.type_keys("M-.");
+        assert_eq!(h.point(), def_pos, "{file} M-. target");
+
+        h.type_keys("M-> RET");
+        let cur = h.ed.current;
+        noel_core::lsp::flush_changes(&mut h.ed, cur);
+        sync(&mut h);
+        let docs = documents(&mut h);
+        assert_eq!(docs[uri(&h, file)]["text"], h.text(), "{file} sync");
+        h.type_keys("M-x eglot-shutdown-all RET");
+    }
+}
+
+#[test]
+#[ignore]
+fn smoke_ols_odin() {
+    let h = Harness::new().file(
+        "main.odin",
+        "package main\ngreet :: proc() {}\nmain :: proc() { greet() }\n",
+    );
+    smoke_symbols(h, &["ols"], "main.odin");
+}
+
+#[test]
+#[ignore]
+fn smoke_nu_lsp() {
+    let h = Harness::new().file("env.nu", "def greet [] { echo hi }\ngreet\n");
+    smoke_symbols(h, &["nu"], "env.nu");
+}
+
+#[test]
+#[ignore]
+fn smoke_cue_lsp() {
+    let h = Harness::new().file(
+        "schema.cue",
+        "#Server: { port: int }\nprod: #Server & { port: 80 }\n",
+    );
+    smoke_symbols(h, &["cue"], "schema.cue");
+}
+
+#[test]
+#[ignore]
+fn smoke_regal_rego() {
+    let h = Harness::new().file("policy.rego", "package authz\nallow if { input.admin }\n");
+    smoke_symbols(h, &["regal"], "policy.rego");
+}

@@ -672,3 +672,64 @@ fn functional_beam_format_on_save_and_undo() {
         assert_eq!(file_text(&h, file), formatted, "{lang} save");
     }
 }
+
+#[test]
+fn shell_systems_config_format_on_save_and_undo() {
+    for (lang, file, src, formatted) in [
+        (
+            "fish",
+            "config.fish",
+            "function f\necho hi\nend\n",
+            "function f\n    echo hi\nend\n",
+        ),
+        (
+            "nu",
+            "env.nu",
+            "def f [] {\nprint hi\n}\n",
+            "def f [] {\n    print hi\n}\n",
+        ),
+        (
+            "odin",
+            "main.odin",
+            "package main\nmain :: proc() {\nx := 1\n}\n",
+            "package main\nmain :: proc() {\n\tx := 1\n}\n",
+        ),
+        (
+            "glsl",
+            "shader.frag",
+            "void main() {\nvec4 c = vec4(1.0);\n}\n",
+            "void main() {\n    vec4 c = vec4(1.0);\n}\n",
+        ),
+        (
+            "wgsl",
+            "shader.wgsl",
+            "fn main() {\nlet x = 1;\n}\n",
+            "fn main() {\n    let x = 1;\n}\n",
+        ),
+        (
+            "cue",
+            "schema.cue",
+            "#S: {\nport: 80\n}\n",
+            "#S: {\n\tport: 80\n}\n",
+        ),
+        (
+            "rego",
+            "policy.rego",
+            "package p\nallow if {\ninput.ok\n}\n",
+            "package p\nallow if {\n\tinput.ok\n}\n",
+        ),
+    ] {
+        let mut h = Harness::new().file(file, src);
+        let body = format!("printf '%s' '{}'\n", formatted.replace('\'', "'\\''"));
+        let argv = fake(&h, &format!("fmt-{lang}"), &body);
+        h.ed.settings
+            .user_format_on_save
+            .insert(lang.into(), FormatOnSave::Command { argv, quiet: false });
+        h.type_keys("M-x format-buffer RET");
+        assert_eq!(h.text(), formatted, "{lang} format-buffer");
+        h.type_keys("C-/");
+        assert_eq!(h.text(), src, "{lang} undo");
+        h.type_keys("M-> SPC C-x C-s");
+        assert_eq!(file_text(&h, file), formatted, "{lang} save");
+    }
+}

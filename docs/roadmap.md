@@ -588,6 +588,21 @@ needed.
       `clojure`, plus `gnu` for GHC/`erlc`), eglot server selection
       (`hls`/`static-ls`, `ocamllsp`, `clojure-lsp`, `elp`/`erlang_ls`,
       `gleam lsp`), and headless formatter/LSP/fuzz tests.
+- [x] Shell, systems, and config modes (`fish-ts-mode`, `nu-ts-mode`,
+      `odin-ts-mode`, `glsl-ts-mode`, `wgsl-ts-mode`, `cue-ts-mode`,
+      `rego-ts-mode`): file/shebang detection and Markdown fences,
+      vendored `fish`/`nu`/`cue`/`rego` grammars plus `tree-sitter-odin`,
+      `tree-sitter-glsl`, and `tree-sitter-wesl`, ranked highlight
+      queries, dedicated rule-based indentation (corpus-tested on
+      `fish-shell/fish-shell`, `nushell/nushell`, `odin-lang/Odin`,
+      `SaschaWillems/Vulkan`, `gfx-rs/wgpu`, `cue-lang/cue`, and
+      `StyraInc/regal`), comments and filling, structural motion, imenu,
+      compilation error patterns (`odin`, `fish`, `nu`, `glslang`,
+      `wgsl-header`/`wgsl`, `cue`, plus `gnu` for `opa check`), eglot
+      server selection (`fish-lsp start`, `nu --lsp`, `ols`,
+      `glsl_analyzer`, `wgsl-analyzer`, `cue lsp`/`cuelsp`,
+      `regal language-server`/`regols`), and headless formatter/LSP/fuzz
+      tests.
 
 ### Commands
 

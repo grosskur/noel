@@ -1208,6 +1208,13 @@ against tree-sitter 0.27 (§A).
 | Clojure | `*.clj`, `*.cljs`, `*.cljc`, `*.edn`, `*.bb`, shebang | `tree-sitter-clojure-orchard` 0.2.9 | noel's own | rules, `cljfmt`, 2, spaces | none |
 | Erlang | `*.erl`, `*.hrl`, `*.escript`, shebang | `tree-sitter-erlang` 0.23.0 | noel's own | rules, `erlfmt`, 4, spaces | none |
 | Gleam | `*.gleam` | `tree-sitter-gleam` 1.0.0 | noel's own | rules, `gleam format`, 2, spaces | none |
+| Fish | `*.fish`, shebang | vendored `fish` | noel's own | rules, `fish_indent`, 4, spaces | none |
+| Nushell | `*.nu`, shebang | vendored `nu` | noel's own | rules, stdlib, 4, spaces | none |
+| Odin | `*.odin` | `tree-sitter-odin` 1.3.0 | noel's own | rules, `odinfmt`, tabs | none |
+| GLSL | `*.glsl`, `*.vert`, `*.frag`, `*.geom`, `*.tesc`, `*.tese`, `*.comp`, `*.rgen`, `*.rmiss`, `*.rchit`, `*.rahit`, `*.rint`, `*.rcall`, `*.mesh`, `*.task` | `tree-sitter-glsl` 0.2.0 | noel's own | rules, 4, spaces | none |
+| WGSL | `*.wgsl`, `*.wesl` | `tree-sitter-wesl` 0.1.0 | noel's own | rules, 4, spaces | none |
+| CUE | `*.cue` | vendored `cue` | noel's own | rules, `cue fmt`, tabs | none |
+| Rego | `*.rego` | vendored `rego` | noel's own | rules, `opa fmt`, tabs | none |
 | Text | everything else, `COMMIT_EDITMSG` | none | none | indent-relative | none |
 
 Notes:
@@ -1227,11 +1234,15 @@ Notes:
     ends the last line at the end of the file, and parses empty blocks
     (`use ()`, `replace ()`) and quoted paths, checked against
     `go work edit -json`.
+  - `cue`: upstream (`eonpatapon/tree-sitter-cue`) publishes no crate on
+    crates.io. Unchanged.
   - `dockerfile`: `tree-sitter-dockerfile` 0.2.0 is built for tree-sitter
     0.20. noel splits instructions as BuildKit's parser does (trailing
     spaces, indented instructions, the end of the file, blank lines after
     a continuation) and accepts `ARG` lists, flags without values and
     legacy `ENV name value`. `# escape=` with a backtick isn't supported.
+  - `fish`: upstream (`ram02z/tree-sitter-fish`) has no crate on
+    crates.io compatible with `tree-sitter-language` 0.1. Unchanged.
   - `just`: `tree-sitter-just` 0.2.0 is older than upstream's grammar
     (`[arg(...)]` attributes). Unchanged.
   - `kotlin`: `tree-sitter-kotlin-ng` 1.1.0 is upstream's last release,
@@ -1241,9 +1252,13 @@ Notes:
     annotations' arguments, `$name` in strings and soft keywords as names.
     All of ktor's and kotlinx.coroutines' 3,735 files parse, 98 of which
     upstream's grammar can't.
+  - `nu`: upstream (`nushell/tree-sitter-nu`) publishes no crate on
+    crates.io. Unchanged.
   - `phpdoc` has Rust bindings for tree-sitter 0.20. noel builds it
     against the same PHP rules as the main parser and keeps PHPDoc's
     treatment of primitive type names.
+  - `rego`: upstream (`FallenAngel97/tree-sitter-rego`) publishes no
+    crate on crates.io. Unchanged.
   - `sql`: at the `tree-sitter-sequel` 0.3.11 release, as upstream's
     newer grammar is two and a half times the size for T-SQL. noel adds
     the Postgres and SQLite forms the author's files use (`CHECK` with any
@@ -1680,6 +1695,30 @@ Notes:
   handled by `gnu`), and language server selection (`hls`/`static-ls`,
   `ocamllsp` shared across `.ml` and `.mli`, `clojure-lsp`,
   `elp`/`erlang_ls`, `gleam lsp`).
+- **Fish, Nushell, Odin, GLSL, WGSL, CUE and Rego** (`fish-ts-mode`,
+  `nu-ts-mode`, `odin-ts-mode`, `glsl-ts-mode`, `wgsl-ts-mode`,
+  `cue-ts-mode`, `rego-ts-mode`; mode names `Fish`, `Nushell`, `Odin`,
+  `GLSL`, `WGSL`, `CUE`, `Rego`) likewise have no built-in tree-sitter
+  modes in the pinned Emacs and are covered by headless tests and
+  real-source corpora. WGSL uses `tree-sitter-wesl` so both WGSL 1.0
+  (`const`, `alias`) and WESL/Bevy `#import` extensions parse cleanly;
+  Odin, CUE and Rego default to tab indentation matching `odinfmt`,
+  `cue fmt` and `opa fmt`, while Fish, Nushell, GLSL and WGSL use
+  4-space indentation. Each has ranked highlight queries (and Markdown
+  fences), dedicated rule-based indentation (checked on
+  `fish-shell/fish-shell` `share/functions`, 99.54% of 10,286 lines,
+  with unclosed block recovery while typing before `end`;
+  `odin-lang/Odin` `core/`, 99.26% of 9,656 lines; `cue-lang/cue`
+  `cue fmt` golden tests, 98.91% of 1,469 lines; `StyraInc/regal`
+  `bundle/regal`, 98.51% of 31,802 lines; `SaschaWillems/Vulkan`
+  shaders, 98.08% of 780 lines; `gfx-rs/wgpu` shaders, 95.51% of 2,069
+  lines and 98.42% on its 4-space subset; and `nushell/nushell`
+  `nu-std`, 94.79% of 2,593 lines), comments, filling, structural motion,
+  imenu, compilation error patterns (`odin`, `fish`, `nu`, `glslang`,
+  `wgsl-header`, `wgsl`, `cue`, plus `gnu` for `opa check`), and
+  language server selection (`fish-lsp start`, `nu --lsp`, `ols`,
+  `glsl_analyzer`, `wgsl-analyzer`, `cue lsp`/`cuelsp`,
+  `regal language-server`/`regols`).
 - **Web modes (`css-ts-mode`, `html-ts-mode`, `mhtml-ts-mode`)** follow
   the oracle Emacs's three built-in tree-sitter web modes on
   `tree-sitter-css` 0.25.0 and `tree-sitter-html` 0.23.2:
@@ -3463,6 +3502,13 @@ for one.
 | Clojure | `clojure-lsp` |
 | Erlang | `elp server`, `erlang_ls` |
 | Gleam | `gleam lsp` |
+| Fish | `fish-lsp start` |
+| Nushell | `nu --lsp` |
+| Odin | `ols` |
+| GLSL | `glsl_analyzer` |
+| WGSL | `wgsl-analyzer` |
+| CUE | `cue lsp`, `cuelsp` |
+| Rego | `regal language-server`, `regols` |
 | Zig | `zls` |
 | Swift | `sourcekit-lsp` |
 | Dockerfile | `docker-langserver --stdio` |
