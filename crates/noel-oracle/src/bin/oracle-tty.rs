@@ -16,12 +16,15 @@
 //! - `--check`: compare with the existing expected files instead of writing.
 //! - `--program PATH`: drive `PATH [+LINE:COL FILE]` instead of Emacs and
 //!   compare its screen with the expected files (implies `--check`).
+//! - `--portable`: check the committed plain-text cases a standalone
+//!   process can reproduce, including attributes, without recording.
 //! - `--print`: print each screen instead of writing it.
 //! - `--keep`: keep each case's temporary directory.
 //! - `--raw DIR`: save everything the program wrote to `DIR/NAME.raw`.
 //! - `--final-quiet-ms N`: wait for N ms of quiet after the last key.
 //! - `-j N`: run N cases at a time (default: the number of CPUs, at most 8).
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Mutex;
@@ -40,6 +43,8 @@ struct Args {
     harness: PathBuf,
     program: Option<PathBuf>,
     check: bool,
+    portable: bool,
+    settle_ms: BTreeMap<String, u64>,
     print: bool,
     keep: bool,
     raw: Option<PathBuf>,
@@ -53,9 +58,11 @@ fn parse_args() -> Result<Args, String> {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/oracle-tty/harness-tty.el");
     let mut args = Args {
         emacs: PathBuf::from("/opt/bin/emacs"),
-        harness: default_harness,
+        harness: default_harness.clone(),
         program: None,
         check: false,
+        portable: false,
+        settle_ms: BTreeMap::new(),
         print: false,
         keep: false,
         raw: None,
@@ -89,13 +96,14 @@ fn parse_args() -> Result<Args, String> {
                     .filter(|&n| n > 0)
                     .ok_or("-j needs a positive number")?;
             }
+            Some("--portable") => args.portable = true,
             Some("--check") => args.check = true,
             Some("--print") => args.print = true,
             Some("--keep") => args.keep = true,
             Some("-h" | "--help") => {
                 return Err(
                     "usage: oracle-tty [--emacs PATH] [--harness PATH] [--program PATH] \
-                            [--check] [--print] [--keep] [--raw DIR] [--final-quiet-ms N] [-j N] CASE.case..."
+                            [--check] [--portable] [--print] [--keep] [--raw DIR] [--final-quiet-ms N] [-j N] CASE.case..."
                         .into(),
                 );
             }
@@ -103,13 +111,84 @@ fn parse_args() -> Result<Args, String> {
             _ => args.cases.push(a.into()),
         }
     }
-    if args.cases.is_empty() {
-        return Err("no case files given".into());
+    if args.portable {
+        if args.print || !args.cases.is_empty() {
+            return Err("--portable selects and checks its own cases".into());
+        }
+        let dir = default_harness.parent().unwrap();
+        args.cases = portable_cases(dir)?;
+        if args.program.is_some() {
+            let delays =
+                std::fs::read(dir.join("release-settle-ms.json")).map_err(|e| e.to_string())?;
+            args.settle_ms = serde_json::from_slice(&delays).map_err(|e| e.to_string())?;
+            for (name, delay) in &args.settle_ms {
+                if *delay == 0
+                    || !args
+                        .cases
+                        .iter()
+                        .any(|p| p.file_stem().unwrap() == name.as_str())
+                {
+                    return Err(format!("invalid release-settle-ms.json entry for {name}"));
+                }
+            }
+        }
+        args.check = true;
     }
-    if args.program.is_some() {
+    if args.cases.is_empty() {
+        return Err("no case files selected".into());
+    }
+    if let Some(program) = &mut args.program {
+        // Each child starts in the case directory. Resolve a relative path
+        // here, while still allowing a bare command name on PATH.
+        if program.components().count() > 1 {
+            *program = program
+                .canonicalize()
+                .map_err(|e| format!("{}: {e}", program.display()))?;
+        }
         args.check = true;
     }
     Ok(args)
+}
+
+/// A standalone editor can set point with +LINE:COL and open files.
+/// The other setup directives require the Emacs or headless harness.
+fn portable_cases(dir: &Path) -> Result<Vec<PathBuf>, String> {
+    let exclusions =
+        std::fs::read(dir.join("known-divergences.json")).map_err(|e| e.to_string())?;
+    let known: serde_json::Map<String, serde_json::Value> =
+        serde_json::from_slice(&exclusions).map_err(|e| e.to_string())?;
+    let mut selected = Vec::new();
+    let paths = noel_oracle::case_paths(&dir.join("cases")).map_err(|e| e.to_string())?;
+    let mut skipped = BTreeMap::new();
+    for path in &paths {
+        let case = Case::load(path).map_err(|e| e.to_string())?;
+        let reason = if known.contains_key(&case.name) {
+            "registered difference"
+        } else if case.server.is_some() {
+            "language server"
+        } else if !case.settings.is_empty() {
+            "settings"
+        } else if case.mark.is_some() {
+            "initial mark"
+        } else if case.mode.is_some() {
+            "forced mode"
+        } else if !case.files.first().is_some_and(|f| f.path.ends_with(".txt")) {
+            "other initial buffer"
+        } else {
+            selected.push(path.clone());
+            continue;
+        };
+        *skipped.entry(reason).or_insert(0) += 1;
+    }
+    println!(
+        "{} of {} terminal cases selected",
+        selected.len(),
+        paths.len()
+    );
+    for (reason, count) in skipped {
+        println!("  {count} excluded for {reason}");
+    }
+    Ok(selected)
 }
 
 fn emacs_revision(emacs: &Path) -> Result<String, String> {
@@ -143,7 +222,16 @@ fn run_one(args: &Args, opts: &RunOptions, path: &Path) -> Outcome {
         Ok(c) => c,
         Err(e) => return Outcome::Failed(e.to_string()),
     };
-    let capture: Capture = match run_case(&case, opts) {
+    // Some recordings show a prompt after a temporary message has
+    // cleared. Others test the message itself. Choose the capture time
+    // before playback so a mismatch never triggers a retry.
+    let mut opts = opts.clone();
+    if args.final_quiet.is_none()
+        && let Some(ms) = args.settle_ms.get(&case.name)
+    {
+        opts.final_quiet = Duration::from_millis(*ms);
+    }
+    let capture: Capture = match run_case(&case, &opts) {
         Ok(c) => c,
         Err(e) => return Outcome::Failed(e.to_string()),
     };
@@ -165,8 +253,8 @@ fn run_one(args: &Args, opts: &RunOptions, path: &Path) -> Outcome {
             Ok(w) => w,
             Err(e) => return Outcome::Failed(format!("{}: {e}", exp_path.display())),
         };
-        // Other programs' screens are compared on text and cursor only.
-        let attrs = args.program.is_none();
+        // The portable release check includes the terminal's actual faces.
+        let attrs = args.program.is_none() || args.portable;
         let same = want.screen == got.screen
             && want.cursor == got.cursor
             && (!attrs || want.attrs == got.attrs);

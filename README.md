@@ -253,6 +253,15 @@ recordings, `just oracle-startup` to compare both programs directly in a
 terminal, and `just command-inventory` to refresh the global key survey
 and command list. The differential fuzzers also use the pinned build.
 
+`just release-pty` runs the release binary against portable terminal
+recordings, as CI does. `just release-pty-live` includes live comparisons.
+[Testing and coverage](docs/testing-coverage.md) explains how to reproduce
+the runs and read the [command coverage](docs/command-coverage.md) report.
+The [extended campaign](tests/oracle/campaign.md) records differential
+fuzzing results by language and workflow.
+The [performance measurements](docs/performance.md) include keystroke
+latency budgets and steps to compare revisions.
+
 ## Documentation
 
 - [docs/design.md](docs/design.md): architecture and behavior specification.

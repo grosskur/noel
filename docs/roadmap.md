@@ -286,7 +286,7 @@ At least one oracle case per command, plus cases for interactions:
 |---|---|
 | Files | `C-x C-f` `find-file`, `C-x C-r` `find-file-read-only`, `C-x C-v` `find-alternate-file`, `C-x 4 f` `find-file-other-window`, `C-x 4 r` `find-file-read-only-other-window`, `M-x make-directory`, `C-x C-s` `save-buffer`, `C-x C-w` `write-file`, `C-x s` `save-some-buffers`, `C-x i` `insert-file`, `C-x C-q` `read-only-mode`, `M-x revert-buffer`, `C-x x g` `revert-buffer-quick`, `M-x recover-this-file`, `M-x diff-buffer-with-file` (in a diff: `RET`/`o`/`C-c C-c` `diff-goto-source`, `C-c C-f` `next-error-follow-minor-mode`), `M-x global-auto-revert-mode` |
 | Search results | `M-s o` `occur`, `C-x p g` `project-find-regexp`. Both support `next-error`. |
-| Projects | `C-x p f` `project-find-file`, `C-x p c` `project-compile`, `C-x p !` `project-shell-command`, `C-x p &` `project-async-shell-command`, `C-x p b` `project-switch-to-buffer`, `C-x p k` `project-kill-buffers`, `C-x p x` `project-execute-extended-command`, `C-x p r` `project-query-replace-regexp` (and `M-x fileloop-continue`), `C-x p p` `project-switch-project`, `C-x p o` `project-any-command` |
+| Projects | `C-x p d` `project-find-dir`, `M-x project-dired`, `C-x p f` `project-find-file`, `C-x p c` `project-compile`, `C-x p !` `project-shell-command`, `C-x p &` `project-async-shell-command`, `C-x p b` `project-switch-to-buffer`, `C-x p k` `project-kill-buffers`, `C-x p x` `project-execute-extended-command`, `C-x p r` `project-query-replace-regexp` (and `M-x fileloop-continue`), `C-x p p` `project-switch-project`, `C-x p o` `project-any-command` |
 | Buffers | `C-x b` `switch-to-buffer`, `C-x 4 b` `switch-to-buffer-other-window`, `C-x k` `kill-buffer`, `C-x C-b` `list-buffers`, `C-x <left>` `previous-buffer`, `C-x <right>` `next-buffer`, `M-x rename-buffer` (`C-x x r`), `C-x x u` `rename-uniquely`, `C-x x i` `insert-buffer`, `C-x x t` `toggle-truncate-lines` |
 | Windows | `C-x 2` `split-window-below`, `C-x 3` `split-window-right`, `C-x o` `other-window`, `C-x 0` `delete-window`, `C-x 1` `delete-other-windows`, `C-x ^` `enlarge-window`, `C-x }` `enlarge-window-horizontally`, `C-x {` `shrink-window-horizontally`, `C-x -` `shrink-window-if-larger-than-buffer`, `C-x +` `balance-windows`, `C-x 4 0` `kill-buffer-and-window`, `C-M-v` `scroll-other-window`, `C-M-S-v` `scroll-other-window-down`, `M-<home>` `beginning-of-buffer-other-window`, `M-<end>` `end-of-buffer-other-window` |
 | Scrolling | `C-v`/`<next>` `scroll-up-command`, `M-v`/`<prior>` `scroll-down-command`, `C-l` `recenter-top-bottom`, `C-M-l` `reposition-window`, `M-r` `move-to-window-line-top-bottom`, `M-x toggle-truncate-lines` |
@@ -689,11 +689,18 @@ They are listed roughly in expected order of value.
      `format-on-save = { eglot = true }`, imenu from document symbols.
   6. [x] Semantic tokens, inlay hints, progress in the mode line,
      watched files (inotify on Linux, FSEvents on macOS).
+- **Dired** ([design §17.6](design.md#176-dired)) supports local
+  directory visits, marks and flags, file operations, viewing, searching
+  and query replacement. The [command inventory](commands.md) lists the
+  registered commands. Writable Dired and inserted subdirectories remain
+  possible follow-ups.
+- **Release terminal tests** and [command coverage](testing-coverage.md)
+  exercise the binary and measure which workflows reach each command.
 - **Fuzzing** (design §24.9): built. `just fuzz` types random keys,
   commands, pastes and resizes at the headless editor, and `cargo test`
   runs 64 such sessions. `just oracle-fuzz` uses a persistent Emacs
   worker (`--serve`) to test random key sequences across selectable
-  profiles (`NOEL_FUZZ_PROFILE=text|modes|minibuffer|windows|all`) and
+  profiles (`NOEL_FUZZ_PROFILE=text|modes|minibuffer|windows|all|expanded|languages|workflows`) and
   minimizes each divergence into a standalone oracle case.
   `just regex-fuzz` runs panic and differential fuzzing of the Emacs
   regex translator against `/opt/bin/emacs`.
@@ -733,5 +740,5 @@ These are the non-goals in design §2.2:
 - TRAMP, package management, Customize, Info, Org, Gnus.
 - File locking, backup files.
 - Mouse support.
-- Emacs features the author doesn't use: Dired, `M-x shell`, VC, `M-x man`,
+- Emacs features the author doesn't use: `M-x shell`, VC, `M-x man`,
   `M-x grep`, bookmarks, persistent minibuffer history.

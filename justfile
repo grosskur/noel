@@ -684,3 +684,25 @@ sync-queries mode="write":
 # Compare global keys with the pinned Emacs and list all release commands.
 command-inventory: _oracle-emacs
     NOEL_ORACLE_EMACS={{ oracle_emacs }} cargo test -p noel-core --test command_inventory -- --ignored --exact record_command_inventory
+
+# Compare the actual release editor to the portable Emacs screens, offline.
+release-pty:
+    cargo test --locked --release -p noel --test startup
+    cargo run --locked --quiet -p noel-oracle --bin oracle-tty -- --portable --program target/release/noel -j 4
+
+# Check the same recordings against the pinned binary, plus stock emacs -nw -Q.
+release-pty-live: oracle-startup release-pty
+    cargo run --locked --quiet -p noel-oracle --bin oracle-tty -- --portable --emacs {{ oracle_emacs }} -j 4
+
+# Rebuild the release-command report and check the behavior witnesses.
+command-coverage:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    unset ORACLE_CASES ORACLE_FILTER ORACLE_TTY_FILTER NOEL_REVIEW_DELTAS
+    mkdir -p target/coverage-work
+    traces=$(mktemp -d "$PWD/target/coverage-work/traces.XXXXXX")
+    trap 'rm -rf -- "$traces"' EXIT
+    mkdir "$traces"/{batch,tty,workflow}
+    export NOEL_COMMAND_TRACE_DIR=$traces
+    cargo test --locked -p noel-core --test oracle --test oracle_tty --test workflows --test dired
+    cargo test --locked -p noel-core --test command_coverage -- --ignored --nocapture

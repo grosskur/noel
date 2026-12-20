@@ -1,0 +1,51 @@
+# One checkable outcome per line. Case, dispatches, outcome (tab separated).
+
+# Cross-buffer sessions
+batch/workflow-deep-prompt	forward-char backward-char query-replace	An inner M-x edits the command name in a second prompt and returns to the first.
+batch/workflow-edit-report	left-word backward-kill-sexp kill-whole-line yank	Editing a phrase and moving a line to another file preserves both kills in order.
+batch/workflow-macro-checklist	kmacro-start-macro kmacro-end-macro kmacro-end-and-call-macro save-buffer	A recorded checklist macro edits two lines in a second file and both files save.
+batch/workflow-macro-undo	kmacro-end-and-call-macro undo	One undo reverses only the last of two macro repetitions.
+batch/workflow-minibuffer-undo	query-replace execute-extended-command undo	Undo in a resumed prompt restores the original search term.
+batch/workflow-narrow-replace	narrow-to-region switch-to-buffer save-buffer widen	A restricted replacement saves both hidden ends unchanged.
+batch/workflow-recursive-abort	abort-minibuffers query-replace	Quitting the inner command prompt leaves the outer replacement usable.
+batch/workflow-recursive-minibuffer	backward-char query-replace save-buffer	A nested M-x moves point within the search term and replacement updates the second file.
+batch/workflow-recursive-replace	exit-recursive-edit query-replace	Replacement resumes after visiting another file during a recursive edit.
+batch/workflow-register-return	point-to-register jump-to-register yank	A register returns to the insertion point after copying text in another buffer.
+batch/workflow-save-selectively	save-some-buffers switch-to-buffer undo	Only the selected file saves and undo discards the other edit.
+batch/workflow-undo-yank	find-file-other-window yank undo undo-redo	The saved file contains the redone yank and the source stays unchanged.
+tty/workflow-macro-80x24	kmacro-end-and-call-macro other-window	Both modified mode lines and the selected point survive cross-window macro replay.
+tty/workflow-recursive-80x24	query-replace backward-char	The resumed prompt shows the edited term, cursor and live match highlights.
+tty/workflow-replace-preview-80x24	query-replace-regexp set-mark-command	Regexp preview highlights only matches in the active region.
+tty/workflow-undo-100x30	yank undo	The destination returns to its prior contents and the echo area reports undo.
+workflow/help_suspend_resume	help-for-help suspend-frame save-buffer	Leaving help and resuming after suspension restores the draft's insertion point.
+workflow/macro_undo_across_windows	kmacro-end-and-call-macro undo other-window	Macro playback drains the queue and each window's buffer has independent undo.
+workflow/narrowed_save_preserves_restriction	narrow-to-region save-buffer widen	Saving clears modification while retaining the original accessible bounds.
+workflow/project_error_navigation	project-compile next-error previous-error	Compilation runs in the project root and previous-error returns to the first source file.
+workflow/recursive_prompt_lifetime	abort-minibuffers query-replace undo	Nested cancellation and completion leave no temporary windows, buffers or markers.
+
+# Incremental search and read-only prompts
+batch/isearch-cg-twice	isearch-forward isearch-abort	A second quit cancels a failed incremental search.
+batch/isearch-review-empty-repeat-reverse	isearch-reverse-exit-minibuffer	An empty Search prompt resumes in reverse using the previous search term.
+batch/isearch-review-negative-word	isearch-yank-word-or-char isearch-abort	A negative word count keeps the last successful incremental search prefix.
+batch/isearch-review-prompt-kill	delete-backward-char	A failed kill into the search prompt still saves its read-only text.
+batch/isearch-review-prompt-transpose	transpose-lines	Transposing the prompt line supplies missing line breaks before reporting read-only text.
+
+# Dired
+batch/dired-copy-many	dired-mark dired-do-copy	Two marked files are copied into the new directory.
+batch/dired-delete-cancel	dired-do-delete	Declining deletion preserves the file.
+batch/dired-project	project-find-dir dired-find-file	Choosing a project directory opens its first file.
+batch/dired-project-root	project-dired dired-goto-file	Dired starts at the project root and visits a file in a subdirectory.
+batch/dired-replace	dired-mark dired-do-find-regexp-and-replace	Replacing in marked files ends at the changed final buffer with disk contents intact.
+batch/dired-search-names	dired-unmark-all-files dired-copy-filename-as-kill	Removing only deletion marks leaves the ordinary marks for copying file names.
+batch/dired-view-edit	dired-view-file View-exit	Leaving View for editing changes the selected buffer without saving it.
+batch/dired-view-quit-all	dired-view-file View-quit-all	Quitting View returns through Dired and releases the temporary file buffer.
+workflow/dired_find_regexp	dired-do-find-regexp	Searching marked paths lists matches under the selected directory and omits unmarked files.
+
+# Editing and terminal display
+batch/macro-keyboard-quit	kmacro-start-macro keyboard-quit	Quitting while recording cancels the definition.
+batch/register-split-tab	kill-rectangle yank-rectangle	Rectangle editing preserves columns when a tab spans both edges.
+batch/replace-query-multibyte	query-replace exit-recursive-edit	Replacement follows multibyte insertions during a recursive edit.
+tty/completions-find-file-80x24	find-file minibuffer-complete	Repeated completion displays candidates and the nonunique completion message.
+tty/lsp-inlay-hints-80x24		Inlay hints render inline with their own face.
+tty/outline-forward-char-fold-80x24	markdown-ts-outline-cycle forward-char	Forward motion skips the hidden body of a folded heading.
+tty/window-scroll-other-down-80x24	scroll-other-window scroll-other-window-down	Scrolling another window leaves the selected text and cursor in place.

@@ -1,10 +1,26 @@
 # Terminal Emacs compatibility after the review
 
-The [review](compatibility-review.md) describes Noel at `98114e6`. This
-follow-up uses the same [pinned GNU Emacs](../third_party/emacs-version.txt)
-and Linux terminal environment. The [command inventory](commands.md)
-now lists 495 commands and 315 explicit global key sequences. It also
-shows the remaining differences in the global key survey.
+## After adding local Dired
+
+The [command inventory](commands.md) grew from 495 to 550 commands
+and from 315 to 320 explicit global bindings. The [traced suites](command-coverage.md)
+reached all 55 new commands and all 236 commands with global bindings.
+[Release terminal checks](testing-coverage.md) matched 168 portable
+screens on Linux. The [latency report](performance.md) separates frame
+time from the wait for current syntax after a key.
+
+The [extended campaign](../tests/oracle/campaign.md) resolved the 44
+missing comparisons in the original review. New sessions found gaps
+concentrated in language-specific editing. In the main 100,000 sessions,
+5,155 of 5,181 discrepancies came from language modes. Start with HCL
+and Terraform, then Bazel and Protobuf. The report includes seeds and
+short examples for reproducing those differences.
+
+## Earlier checks at `d2aa9d0`
+
+The rest of this document describes the follow-up to the [review](compatibility-review.md)
+of `98114e6`, using the same [pinned GNU Emacs](../third_party/emacs-version.txt)
+and Linux terminal environment.
 
 ## Protecting work
 
@@ -139,6 +155,7 @@ Noel runs without Emacs or an Elisp runtime. The comparison harnesses
 use the pinned Emacs. The executable retains native Tree-sitter parsers
 and scanners. Noel uses one terminal frame, UTF-8 files, TOML configuration
 and its own help. Stock startup menus, the full Emacs command set, Dired,
-bookmarks, package loading, bidirectional editing and a GUI remain outside
-this release. This validation used Linux pseudo-terminals. It does not
+bookmarks, package loading, bidirectional editing and a GUI were outside
+`d2aa9d0`. [Local Dired](design.md#176-dired) was added later.
+This validation used Linux pseudo-terminals. It does not
 cover macOS or every terminal emulator and multiplexer.

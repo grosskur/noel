@@ -3606,7 +3606,10 @@ differentially checks random Emacs patterns and texts against `/opt/bin/emacs`.
   | `just install-emacs` | Build the pinned Emacs commit with noel's tree-sitter library into `/opt/emacs-REV-tsVERSION` and link `/opt/bin/emacs`, the oracle Emacs (§4) | now |
   | `just oracle` | Regenerate batch oracle expectations with the oracle Emacs (§24.4) | phase 0 |
   | `just oracle-tty` | Record terminal oracle screens with the oracle Emacs (§24.5) | phase 3 |
-  | `just oracle-fuzz [CASES] [SEED]` | Type random keys at noel and at the oracle Emacs, and report where they differ (`NOEL_FUZZ_PROFILE=text\|modes\|minibuffer\|windows\|all`, §24.9) | phase 7 |
+  | `just release-pty` | Compare the release binary with portable terminal recordings | now |
+  | `just release-pty-live` | Run the release checks and live comparisons with the pinned Emacs | now |
+  | `just command-coverage` | Regenerate the [command coverage report](command-coverage.md) and verify the behavior checklist | now |
+  | `just oracle-fuzz [CASES] [SEED]` | Type random keys at noel and at the oracle Emacs, and report where they differ (see §24.9 for `NOEL_FUZZ_PROFILE`) | phase 7 |
   | `just regex-oracle` | Record the oracle Emacs's regexp matches for the search corpus (§8.6) | phase 4 |
   | `just regex-fuzz [CASES] [SEED]` | Differentially fuzz the Emacs regex translator against the oracle Emacs (§24.9) | phase 7 |
   | `just sync-queries` | Copy highlight queries from the grammar crates at their pinned versions (§15.2) | phase 5 |

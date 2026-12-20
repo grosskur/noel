@@ -1,29 +1,12 @@
 //! Compare both directions. A command-only list misses extra bindings,
 //! such as the former C-x ~ that unexpectedly cleared the modified flag.
-use noel_core::{command::Commands, commands, describe_keys, keymap::Keymaps, keymaps};
-use std::collections::{BTreeMap, BTreeSet};
+#[path = "support/registry.rs"]
+mod registry;
+
+use registry::{Map, registry};
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::process::Command;
-
-type Map = BTreeMap<String, String>;
-
-fn registry() -> (BTreeSet<String>, Map) {
-    let mut commands = Commands::default();
-    commands::register_all(&mut commands);
-    let mut maps = Keymaps::default();
-    let global = keymaps::build(&mut maps, &commands);
-    let names = commands
-        .iter()
-        .filter(|(_, c)| c.name != "debug-panic")
-        .map(|(_, c)| c.name.to_string())
-        .collect();
-    let keys = maps
-        .bindings(global)
-        .into_iter()
-        .map(|(keys, id)| (describe_keys(&keys), commands.get(id).name.to_string()))
-        .collect();
-    (names, keys)
-}
 
 fn sample(keys: &Map) -> BTreeSet<String> {
     let mut all: BTreeSet<_> = keys.keys().cloned().collect();

@@ -27,8 +27,12 @@ which also takes:
   minibuffer messages need time to expire.
 - `-j N`: run N cases at a time (default: the number of CPUs, at most 8).
 - `--program PATH`: drive `PATH [+LINE:COL FILE]` instead of Emacs, the same
-  way, and compare its screens with the recordings (text and cursor only).
-  This is for end-to-end tests of the noel binary.
+  way, and compare text and cursor position with the recordings.
+- `--portable` selects cases that the release binary can open directly
+  and checks display attributes as well as text and cursor position.
+  Use `just release-pty` for the release binary and `just release-pty-live`
+  for both it and the pinned Emacs. The [coverage guide](../../docs/testing-coverage.md)
+  explains the exclusions and startup checks.
 
 ```sh
 cargo run -p noel-oracle --bin oracle-tty -- --check tests/oracle-tty/cases/*.case
