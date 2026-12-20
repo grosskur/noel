@@ -1,0 +1,7 @@
+# Undo deleting one blank line.
+--- file t.txt
+abc
+<point>
+xyz
+--- keys
+C-x C-o C-/

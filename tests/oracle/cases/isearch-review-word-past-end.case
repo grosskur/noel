@@ -1,0 +1,5 @@
+# A word count past the end rejects the entire yank.
+--- file t.txt
+ab<eof>
+--- keys
+C-s M-2 C-w

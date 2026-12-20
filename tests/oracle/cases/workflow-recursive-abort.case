@@ -1,0 +1,6 @@
+# C-g in the inner command prompt returns to the unfinished replacement.
+--- file plan.txt
+Anne Alan Anne
+--- set enable-recursive-minibuffers t
+--- keys
+M-% An M-x forw C-g ne RET Ann RET ! C-x C-s

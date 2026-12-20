@@ -1,0 +1,11 @@
+# Transpose named siblings in Markdown. Seed 2027026432.
+--- file a.md
+# Notes
+
+A **small** exampl<point>e.  Read [more](docs).
+
+- apples
+- pears
+--- mode markdown-ts-mode
+--- keys
+C-M-t

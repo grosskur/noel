@@ -1,0 +1,9 @@
+# A narrowed edit survives a buffer switch and saves the entire document.
+--- file versions.txt
+old
+<point>old old
+old
+--- file history.txt
+old old
+--- keys
+C-SPC C-e C-x n n SPC M-< M-% old RET new RET ! C-x C-f history.txt RET C-x b RET C-x C-s C-x n w

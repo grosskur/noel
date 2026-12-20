@@ -1,0 +1,6 @@
+# Keep double spacing when one blank precedes the newline.
+--- file t.txt
+End. <point>
+Next sentence.
+--- keys
+M-q

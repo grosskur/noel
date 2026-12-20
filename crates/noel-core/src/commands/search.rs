@@ -400,7 +400,7 @@ pub fn isearch_exit(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 }
 
 /// Yanks `n` words (or characters where there's no word) from the buffer.
-fn yank_char_or(ed: &mut Editor, n: usize, symbols: bool) {
+fn yank_char_or(ed: &mut Editor, n: i64, symbols: bool) -> CmdResult {
     let punct = ed.word_punct();
     let is_sym = move |c: char| {
         if symbols {
@@ -411,7 +411,12 @@ fn yank_char_or(ed: &mut Editor, n: usize, symbols: bool) {
     };
     ed.isearch_yank_internal(move |t: &Text, from: usize| {
         let mut p = from;
+        // Non-positive prefixes pull no words. A count past the end
+        // fails the whole yank, even if some words were available.
         for _ in 0..n {
+            if p >= t.point_max() {
+                return Err(CmdError::user("End of buffer"));
+            }
             let here = t.char_at(p).is_some_and(is_sym);
             let next = t.char_at(t.next_char_pos(p)).is_some_and(is_sym);
             if here || next {
@@ -437,33 +442,32 @@ fn yank_char_or(ed: &mut Editor, n: usize, symbols: bool) {
                 p = t.next_char_pos(p);
             }
         }
-        p
-    });
+        Ok(p)
+    })
 }
 
 pub fn isearch_yank_word_or_char(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     active(ed)?;
-    yank_char_or(ed, arg.count().max(1) as usize, false);
-    Ok(())
+    yank_char_or(ed, arg.count(), false)
 }
 
 pub fn isearch_yank_symbol_or_char(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     active(ed)?;
-    yank_char_or(ed, arg.count().max(1) as usize, true);
-    Ok(())
+    yank_char_or(ed, arg.count(), true)
 }
 
 pub fn isearch_yank_char(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     active(ed)?;
-    let n = arg.count().max(1) as usize;
     ed.isearch_yank_internal(move |t: &Text, from: usize| {
-        let mut p = from;
-        for _ in 0..n {
-            p = t.next_char_pos(p);
+        let to = (t.char_index(from) as i64).saturating_add(arg.count());
+        if to < t.char_index(t.point_min()) as i64 {
+            Err(CmdError::user("Beginning of buffer"))
+        } else if to > t.char_index(t.point_max()) as i64 {
+            Err(CmdError::user("End of buffer"))
+        } else {
+            Ok(t.pos_of_char_index(to as usize))
         }
-        p
-    });
-    Ok(())
+    })
 }
 
 pub fn isearch_yank_kill(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
@@ -553,7 +557,7 @@ pub fn isearch_edit_string(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             {
                 ed.set_point(oe);
             }
-            if ed.isearch.as_ref().unwrap().string.is_empty() && exit_dir.is_none() {
+            if ed.isearch.as_ref().unwrap().string.is_empty() {
                 // The last search, as Emacs takes it: through the ring's
                 // pointer, with what the ring remembers of it.
                 ed.isearch_ring_adjust(false);

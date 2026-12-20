@@ -56,13 +56,29 @@ impl Structure<'_> {
         }
     }
 
+    /// Having a syntax tree need not change Emacs's defun rules.
+    /// These modes still use a column-zero opener and forward-sexp.
+    fn default_defuns(&self) -> bool {
+        matches!(
+            self.lang,
+            None | Some(
+                Lang::Dockerfile
+                    | Lang::GoMod
+                    | Lang::GoWork
+                    | Lang::Make
+                    | Lang::Sql
+                    | Lang::Starlark
+            )
+        )
+    }
+
     /// The defuns near `pos`, in order of their starts, outer ones first:
     /// at least `before` lines with defuns starting before `pos` and
     /// `after` lines with defuns after it, where there are that many, and
     /// every defun around `pos`. Only the top-level items near `pos` are
     /// walked.
     fn defuns(&self, pos: usize, before: usize, after: usize) -> Vec<Defun> {
-        let Some((tree, kinds)) = self.syntax() else {
+        let Some((tree, kinds)) = self.syntax().filter(|_| !self.default_defuns()) else {
             // open-paren-in-column-0-is-defun-start.
             let defun = |line: usize| {
                 let start = self.text.line_start(line);
@@ -218,7 +234,7 @@ impl Structure<'_> {
     /// Where the defun starting on line `line` ends: the outermost one
     /// there, or the next one after it.
     fn end_from(&self, defuns: &[Defun], line: usize) -> usize {
-        if self.syntax().is_none() {
+        if self.default_defuns() || self.syntax().is_none() {
             // As Emacs's default `end-of-defun-function`.
             return self.forward_sexp(line, 1).unwrap_or(self.text.len());
         }
@@ -345,7 +361,7 @@ impl Structure<'_> {
         }
         let k = n.unsigned_abs() as usize + 3;
         let defuns = self.defuns(pos, k, k);
-        if defuns.is_empty() && self.syntax().is_some() {
+        if defuns.is_empty() && !self.default_defuns() && self.syntax().is_some() {
             return None;
         }
         let mut arg = if n == 0 { 1 } else { n };
@@ -453,6 +469,16 @@ impl Structure<'_> {
             return Some(self.ts_mark_defun(pos));
         }
         let defuns = self.defuns(pos, 1, 1);
+        // With no column-zero opener, mark-defun marks the first
+        // expression. It does the same inside the opening expression
+        // of a preamble, before moving on to the first real defun.
+        if self.default_defuns() && defuns.first().is_none_or(|d| d.line > pos) {
+            let start = self.text.point_min();
+            let end = self.skip_after(self.end_from(&defuns, start));
+            if defuns.is_empty() || pos < end {
+                return Some(start..end);
+            }
+        }
         let extent = |d: &Defun| self.comment_head(d.line)..self.skip_after(self.end_of(d));
         let around = (0..defuns.len())
             .filter(|&i| extent(&defuns[i]).contains(&pos))

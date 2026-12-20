@@ -1,0 +1,38 @@
+Body of the message.
+Do not publish.
+
+
+
+
+
+
+
+
+
+
+
+
+-UU-:--- F1  draft.txt      All L2     (Text) ------------------------------------------------------
+Subject: Update
+
+
+
+
+
+
+
+
+
+
+
+
+-UU-:--- F1  sent.txt       All L3     (Text) ------------------------------------------------------
+Undo
+--- cursor 0 17
+--- attrs
+14 0-12 fg=252 bg=239
+14 13-24 fg=252 bg=239 bold
+14 25-99 fg=252 bg=239
+28 0-12 fg=7 bg=236
+28 13-24 fg=7 bg=236 bold
+28 25-99 fg=7 bg=236

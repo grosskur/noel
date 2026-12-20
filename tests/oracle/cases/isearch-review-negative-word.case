@@ -1,0 +1,5 @@
+# A negative word count after C-g leaves the successful prefix alone (2027013140).
+--- file t.txt
+foo bar baz[1]
+--- keys
+C-s z z z C-g M-- C-w

@@ -1,0 +1,5 @@
+# Undo deleting an initial blank line before inserting.
+--- file t.txt
+<point>  <eof>
+--- keys
+C-x C-o C-/ Z

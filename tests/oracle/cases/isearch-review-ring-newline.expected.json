@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "one\n",
+  "point": 4,
+  "mark": 5,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark saved where search started",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "one\n"
+  },
+  "minibuffer": null
+}

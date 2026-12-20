@@ -1,0 +1,9 @@
+# Edit a parenthesized phrase and move a whole line to a separate file.
+--- file report.txt
+Status
+Private notes
+Send (old text) soon<point>
+--- file notes.txt
+<eof>
+--- keys
+C-<left> M-x backward-kill-sexp RET (confirmed) SPC C-a C-p M-x kill-whole-line RET C-x C-s C-x 4 f notes.txt RET C-y C-x C-s C-x o

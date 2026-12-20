@@ -1,0 +1,10 @@
+# Skip the comment to mark the first Dockerfile expression. Seed 2027005792.
+--- file Dockerfile
+# build
+FROM alpi<point>ne
+WORKDIR /src
+COPY . .
+RUN echo hello
+--- mode dockerfile-ts-mode
+--- keys
+C-M-h

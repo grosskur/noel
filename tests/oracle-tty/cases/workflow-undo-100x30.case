@@ -1,0 +1,10 @@
+# The original selection remains visible after a yank and undo elsewhere.
+--- file draft.txt
+<point>Body of the message.
+Do not publish.
+--- file sent.txt
+Subject: Update
+
+--- keys
+C-SPC C-n M-w C-x 4 f sent.txt RET M-> C-y C-/
+--- size 100x30

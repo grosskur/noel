@@ -1,0 +1,7 @@
+# Consecutive line joins form one undo step.
+--- file t.txt
+one
+two
+three<point>
+--- keys
+M-^ M-^ C-/

@@ -1,0 +1,6 @@
+# An apostrophe before a text-mode join permits a space.
+--- file t.txt
+foo'
+<point>bar
+--- keys
+M-^

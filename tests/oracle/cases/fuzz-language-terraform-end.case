@@ -1,0 +1,9 @@
+# Jump to the end of a block without setting the mark. Seed 2027007891.
+--- file a.tf
+v<point>ariable "region" {
+  type = string
+  default = "us-east-1"
+}
+--- mode terraform-mode
+--- keys
+C-M-e

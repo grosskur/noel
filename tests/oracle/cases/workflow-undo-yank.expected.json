@@ -1,0 +1,23 @@
+{
+  "buffer": "draft.txt",
+  "text": "Body of the message.\nDo not publish.\n",
+  "point": 22,
+  "mark": 1,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [
+    "Body of the message.\n"
+  ],
+  "message": null,
+  "buffers": [
+    "draft.txt",
+    "sent.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "draft.txt": "Body of the message.\nDo not publish.\n",
+    "sent.txt": "Subject: Update\n\nBody of the message.\n"
+  },
+  "minibuffer": null
+}

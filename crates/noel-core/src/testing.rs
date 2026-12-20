@@ -21,6 +21,10 @@ use crate::grid::Grid;
 use crate::key::{Key, KeyCode, Mods, parse_keys};
 use crate::keymap::Binding;
 
+#[cfg(debug_assertions)]
+mod command_trace;
+#[cfg(debug_assertions)]
+pub use command_trace::CommandTrace;
 pub mod fake_lsp;
 
 /// The host's signal description, for expectations of process messages.

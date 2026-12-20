@@ -583,7 +583,10 @@ impl Editor {
         if flags.contains(CmdFlags::SHIFT_SELECT) {
             self.handle_shift_selection();
         }
-        match catch_unwind(AssertUnwindSafe(|| run(self, arg))) {
+        let result = catch_unwind(AssertUnwindSafe(|| run(self, arg)));
+        #[cfg(debug_assertions)]
+        crate::testing::CommandTrace::record(name, matches!(&result, Ok(Ok(()))));
+        match result {
             Ok(r) => r,
             Err(panic) => {
                 let msg = panic_message(&panic);

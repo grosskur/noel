@@ -119,7 +119,7 @@ pub fn kill_append(ed: &mut Editor, s: &str, before: bool) {
 
 /// Saves `text` as a kill, appending if the last command was a kill
 /// (`(eq last-command 'kill-region)`); `backward` prepends.
-fn save_kill(ed: &mut Editor, text: String, backward: bool) {
+pub(super) fn save_kill(ed: &mut Editor, text: String, backward: bool) {
     if ed.last_command == Some("kill-region") {
         kill_append(ed, &text, backward);
     } else {
@@ -320,7 +320,7 @@ fn indicate_copied_region(ed: &mut Editor) {
     let mark = ed.cur().text.clip(mark);
     let pt = ed.point();
     let w = ed.selected;
-    if motion::window_shows(ed, w, mark) {
+    if !ed.in_minibuffer() && motion::window_shows(ed, w, mark) {
         return;
     }
     let t = &ed.cur().text;

@@ -115,6 +115,7 @@ pub struct Completer {
 /// The state of an active minibuffer read.
 #[derive(Clone, Debug)]
 pub struct MiniState {
+    depth: usize,
     pub prompt: String,
     /// A byte position in the read-only prompt. The editable input
     /// starts at byte zero in the minibuffer text.
@@ -124,6 +125,9 @@ pub struct MiniState {
     pub keymap: KeymapId,
     pub completion: Option<Completer>,
     pub history: Option<HistKind>,
+    /// Preview the FROM pattern in the selected window, as a regexp
+    /// when true, a literal when false.
+    pub replace_regexp: Option<bool>,
     /// 0 is the input being edited; n is the nth history element; negative
     /// is the nth default (future history).
     pub history_pos: i64,
@@ -160,6 +164,9 @@ pub struct ReadOpts {
     pub keymap: Option<KeymapId>,
     pub completion: Option<Completer>,
     pub history: Option<HistKind>,
+    /// Preview the FROM pattern in the selected window, as a regexp
+    /// when true, a literal when false.
+    pub replace_regexp: Option<bool>,
     /// How many history elements back the input starts, so that `M-p`
     /// goes to the next (`(HISTVAR . HISTPOS)`).
     pub history_pos: i64,
@@ -177,6 +184,7 @@ impl Default for ReadOpts {
             keymap: None,
             completion: None,
             history: Some(HistKind::Minibuffer),
+            replace_regexp: None,
             history_pos: 0,
             defaults: Vec::new(),
             file_names: false,
@@ -244,13 +252,19 @@ impl Editor {
             self.this_command_keys.clone(),
         );
         let saved_selected = self.selected;
+        // The selected window can itself be a minibuffer. Keep the outer
+        // read intact, including history markers, undo and window point.
+        let depth = self.mini.as_ref().map_or(1, |m| m.depth + 1);
+        let mut selected_window = saved_selected;
+        let outer = self.mini.take().map(|m| {
+            if self.in_minibuffer() {
+                selected_window = m.selected_window;
+            }
+            let saved = (m, self.minibuffer, self.mini_window, self.mini_height);
+            self.push_minibuffer(depth);
+            saved
+        });
         let mb = self.minibuffer;
-        // A read inside another (`enable-recursive-minibuffers`) puts the
-        // outer one's state and input back after.
-        let outer = self
-            .mini
-            .take()
-            .map(|m| (m, self.buf(mb).contents(), self.buf(mb).point()));
         self.buf_mut(mb).set_contents(&opts.initial);
         let origin = self.mark_origin(&opts.initial, InputOrigin::Initial);
         let len = self.buf(mb).len();
@@ -258,16 +272,18 @@ impl Editor {
         self.buf_mut(mb).text.set_undo_enabled(true);
         self.buf_mut(mb).text.set_modified(false);
         self.mini = Some(MiniState {
+            depth,
             prompt: prompt.to_string(),
             prompt_point: None,
             prompt_faces: opts.prompt_faces,
             keymap,
             completion: opts.completion,
             history: opts.history,
+            replace_regexp: opts.replace_regexp,
             history_pos: opts.history_pos,
             saved_input: None,
             defaults: opts.defaults,
-            selected_window: saved_selected,
+            selected_window,
             file_names: opts.file_names,
             shadow_end: None,
             completions_window: None,
@@ -308,19 +324,25 @@ impl Editor {
         let origin = self.mini.as_mut().and_then(|m| m.origin.take());
         self.last_input_origin = origin.and_then(|o| self.end_origin(o));
         self.mini = None;
-        self.buf_mut(mb).set_contents("");
-        if let Some((m, contents, pt)) = outer {
-            self.buf_mut(mb).set_contents(&contents);
-            self.buf_mut(mb).text.set_point(pt);
-            self.mini = Some(m);
-        }
         self.echo.minibuffer_message = None;
         self.mini_height = 1;
-        if self.windows.contains_key(saved_selected) && self.tree.contains(saved_selected) {
+        self.buf_mut(mb).set_contents("");
+        if let Some((m, buffer, window, height)) = outer {
+            self.minibuffer = buffer;
+            self.mini_window = window;
+            self.mini_height = height;
+            self.mini = Some(m);
+        }
+        // The minibuffer is outside the ordinary window tree.
+        if saved_selected == self.mini_window || self.tree.contains(saved_selected) {
             self.select_window(saved_selected);
         } else {
             let w = self.tree.leaves()[0];
             self.select_window(w);
+        }
+        if mw != self.mini_window {
+            self.free_window(mw);
+            crate::commands::buffers::kill_buffer_internal(self, mb);
         }
         (
             self.this_command,

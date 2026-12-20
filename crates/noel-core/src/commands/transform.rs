@@ -132,7 +132,10 @@ fn mover_words(ed: &mut Editor, n: i64) -> CmdResult {
 fn mover_lines(ed: &mut Editor, n: i64) -> CmdResult {
     if n > 0 {
         let mut short = motion::forward_line(ed, n);
-        if ed.char_before(ed.point()) != Some('\n') {
+        // An empty minibuffer still has a first line containing the prompt.
+        if ed.char_before(ed.point()) != Some('\n')
+            && !(ed.current == ed.minibuffer && ed.cur().is_empty())
+        {
             short += 1;
         }
         if short > 0 {
@@ -263,6 +266,13 @@ pub fn transpose_words(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 }
 
 pub fn transpose_lines(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    // The first line includes the read-only prompt. The line motions
+    // supply missing newlines before the exchange encounters it.
+    if ed.current == ed.minibuffer && arg.count() > 0 && ed.cur().text.line_of(ed.point()) <= 1 {
+        aux(ed, mover_lines, -1)?;
+        aux(ed, mover_lines, arg.count())?;
+        return Err(CmdError::user("Text is read-only"));
+    }
     transpose_subr(ed, mover_lines, arg.count())
 }
 

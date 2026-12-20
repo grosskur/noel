@@ -1,0 +1,10 @@
+# Use default mark-defun in a BUILD file. Seed 2027004027.
+--- file BUILD
+# client
+cc_library(<point>
+    name = "hello",
+    srcs = ["hello.cc"],
+)
+--- mode bazel-mode
+--- keys
+C-M-h

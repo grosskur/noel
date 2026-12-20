@@ -272,7 +272,8 @@ pub(super) fn delete_rectangle(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 pub(crate) struct Yank {
     buffer: BufferId,
     tick: u64,
-    spans: Vec<Range<usize>>,
+    // Restore a split tab when the next yank replaces this one.
+    spans: Vec<(Range<usize>, &'static str)>,
     had_undo: bool,
     modified: bool,
 }
@@ -285,20 +286,20 @@ impl Yank {
         if self
             .spans
             .iter()
-            .any(|r| r.start < ed.point_min() || r.end > ed.text_len())
+            .any(|(r, _)| r.start < ed.point_min() || r.end > ed.text_len())
         {
             return Err(CmdError::user(
                 "Changes to be undone are outside visible portion of buffer",
             ));
         }
-        for span in self.spans.iter().rev() {
-            ed.delete_region(span.clone())?;
+        for (span, original) in self.spans.iter().rev() {
+            ed.replace(span.clone(), original)?;
         }
         if !self.modified {
             ed.cur_mut().text.set_modified(false);
         }
         if !self.had_undo {
-            if let Some(span) = self.spans.first() {
+            if let Some((span, _)) = self.spans.first() {
                 ed.set_point(span.start);
             }
             // A repeated yank-pop still has no text left to undo.
@@ -324,19 +325,37 @@ pub(super) fn insert(ed: &mut Editor, rows: &[String]) -> Result<Yank, CmdError>
         if i != 0 {
             let end = ed.cur().text.line_limit(ed.point());
             if end == ed.text_len() {
+                // Advancing through a zero-width rectangle at the
+                // empty final line has no text or padding to insert.
+                if row.is_empty() && col == 0 && ed.point() == end {
+                    continue;
+                }
                 ed.insert_at(end, "\n")?;
-                spans.push(end..end + 1);
+                spans.push((end..end + 1, ""));
             }
             ed.set_point(end + 1);
         }
         let start = ed.cur().text.line_beginning(ed.point());
         let (pos, pad) = insertion(&ed.cur().text, start, col, tw);
         ed.set_point(pos);
+        let mut trailing = 0;
         if pad != 0 {
-            ed.insert(&" ".repeat(pad))?;
+            // Inside an existing tab, Emacs splits it and reindents
+            // the remainder according to indent-tabs-mode.
+            if !ed.get::<s::IndentTabsMode>() && ed.cur().text.char_at(pos) == Some('\t') {
+                trailing = tw - col % tw;
+                ed.replace(pos..pos + 1, &" ".repeat(trailing))?;
+                ed.set_point(pos);
+            }
+            // Extending a short line uses the destination buffer's
+            // tab stops, even when the last tab adds only one column.
+            super::indent::indent_to(ed, col, 0)?;
         }
         ed.insert(row)?;
-        spans.push(pos..ed.point());
+        spans.push((
+            pos..ed.point() + trailing,
+            if trailing == 0 { "" } else { "\t" },
+        ));
     }
     Ok(Yank {
         buffer: ed.current,

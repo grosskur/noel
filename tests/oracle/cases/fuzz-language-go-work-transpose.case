@@ -1,0 +1,11 @@
+# Transpose named siblings in go.work. Seed 2027001987.
+--- file go.work
+go 1.24
+
+use (
+	./<point>client
+	./server
+)
+--- mode go-work-ts-mode
+--- keys
+C-M-t

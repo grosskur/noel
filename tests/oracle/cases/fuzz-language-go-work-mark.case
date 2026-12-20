@@ -1,0 +1,11 @@
+# Mark the first expression in a workspace file. Seed 2027002769.
+--- file go.work
+go 1.24
+
+use (
+	./<point>client
+	./server
+)
+--- mode go-work-ts-mode
+--- keys
+C-M-h

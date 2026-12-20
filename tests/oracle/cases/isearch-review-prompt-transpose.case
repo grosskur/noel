@@ -1,0 +1,5 @@
+# Transposing the first two lines of a Search prompt adds newlines before signaling (2027034976).
+--- file t.txt
+<eof>
+--- keys
+C-s C-w RET C-x C-t

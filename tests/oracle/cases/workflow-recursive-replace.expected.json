@@ -1,0 +1,21 @@
+{
+  "buffer": "plan.txt",
+  "text": "ship Monday\nreview Monday\n",
+  "point": 26,
+  "mark": 1,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrote <dir>/plan.txt",
+  "buffers": [
+    "plan.txt",
+    "dates.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "dates.txt": "Monday\n",
+    "plan.txt": "ship Monday\nreview Monday\n"
+  },
+  "minibuffer": null
+}

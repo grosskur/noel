@@ -1,0 +1,25 @@
+{
+  "buffer": "t.txt",
+  "text": "",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [
+    "h: é"
+  ],
+  "message": "[Text is read-only: #<buffer  *Minibuf-1*>]",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": ""
+  },
+  "minibuffer": {
+    "prompt": "Search: ",
+    "contents": "é",
+    "point": 2
+  }
+}

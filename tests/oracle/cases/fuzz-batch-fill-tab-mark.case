@@ -1,0 +1,6 @@
+# Keep the mark between sentence spaces when a tab precedes the break.
+--- file t.txt
+<point>End.	<mark>
+Next.
+--- keys
+M-q

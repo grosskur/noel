@@ -1,0 +1,10 @@
+# Transpose a Dockerfile instruction and its shell command. Seed 2027002430.
+--- file Dockerfile
+# build
+FROM alpine
+WORKDIR /src
+COPY . .
+RUN <point>echo hello
+--- mode dockerfile-ts-mode
+--- keys
+C-M-t

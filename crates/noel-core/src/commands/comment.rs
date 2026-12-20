@@ -135,10 +135,18 @@ fn inline_expression(ed: &Editor) -> Option<std::ops::Range<usize>> {
 /// The comment syntax, if the buffer has one.
 fn known_syntax(ed: &Editor) -> Option<Syntax> {
     if let Some(cs) = &ed.cur().comment_start {
+        // A user can give a blank or tab as the entire delimiter.
+        // Removing padding must never leave an empty search string.
+        let trimmed = cs.trim_end();
+        let token = if trimmed.is_empty() {
+            cs.as_str()
+        } else {
+            trimmed
+        };
         return Some(Syntax {
             start: cs.clone(),
             end: String::new(),
-            starters: vec![cs.trim_end().to_string()],
+            starters: vec![token.to_string()],
             quotes: "\"'",
         });
     }

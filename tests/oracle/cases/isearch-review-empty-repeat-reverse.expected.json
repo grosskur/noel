@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "abc def abc\n",
+  "point": 9,
+  "mark": 2,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "I-search backward: a",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "abc def abc\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,10 @@
+# Pad a Dockerfile line comment. Seed 2027000677.
+--- file Dockerfile
+# build
+FROM alpine
+WORKDIR /src
+COPY . .
+RUN<point> echo hello
+--- mode dockerfile-ts-mode
+--- keys
+M-;

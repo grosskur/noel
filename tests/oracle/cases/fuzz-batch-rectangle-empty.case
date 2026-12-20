@@ -1,0 +1,6 @@
+# A zero-width rectangle at the empty final line adds no newline.
+--- file t.txt
+<point>one
+two
+--- keys
+C-SPC C-n C-x r r a M-> C-x r i a

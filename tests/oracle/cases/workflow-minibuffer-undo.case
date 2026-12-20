@@ -1,0 +1,6 @@
+# After a recursive read, undo still edits the original minibuffer input.
+--- file project.txt
+Anne Alan Anne
+--- set enable-recursive-minibuffers t
+--- keys
+M-% Anne C-b x M-x forward-char RET C-/ RET Ann RET ! C-x C-s

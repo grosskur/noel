@@ -1,0 +1,5 @@
+# A negative character count pulls text before point.
+--- file t.txt
+aé<point>cd
+--- keys
+C-s M-- C-M-y

@@ -1,0 +1,6 @@
+# Activate mark-defun in a completely empty buffer.
+--- file t.txt
+<point><eof>
+--- mode go-ts-mode
+--- keys
+C-M-h

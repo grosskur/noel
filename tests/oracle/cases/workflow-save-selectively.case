@@ -1,0 +1,7 @@
+# Save only the second file, then undo the first file's unsaved change.
+--- file draft.txt
+notes
+--- file final.txt
+release
+--- keys
+C-e ! C-x C-f final.txt RET C-e ! C-x s y n C-x b RET C-/

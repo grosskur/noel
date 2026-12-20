@@ -408,14 +408,18 @@ pub fn forward_list(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 }
 
 pub fn backward_list(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    move_list(ed, -arg.count())
+    move_list(ed, arg.count().saturating_neg())
 }
 
 fn move_list(ed: &mut Editor, n: i64) -> CmdResult {
-    let step = n.signum();
-    for _ in 0..n.unsigned_abs() {
+    // A failed character scan leaves point where it started. Tree-sitter
+    // commits each successful step, like sexp motion above.
+    let steps = ed.structure().list_steps();
+    let count = if steps { n.unsigned_abs() } else { 1 };
+    let distance = if steps { n.signum() } else { n };
+    for _ in 0..count {
         let pt = ed.point();
-        let p = ed.structure().forward_list(pt, step).map_err(|_| {
+        let p = ed.structure().forward_list(pt, distance).map_err(|_| {
             user(if n > 0 {
                 "No next group"
             } else {
@@ -491,6 +495,14 @@ pub fn down_list(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 /// The first `C-M-a` or `C-M-e` in a row sets the mark where point was,
 /// unless the region is active.
 fn push_mark_once(ed: &mut Editor, name: &str) {
+    // The HCL and Terraform bindings move directly to block
+    // boundaries without pushing the mark.
+    if matches!(
+        ed.cur().mode.lang(),
+        Some(noel_syntax::Lang::Hcl | noel_syntax::Lang::Terraform)
+    ) {
+        return;
+    }
     let first = ed.last_command != Some(name);
     let active = ed.get::<s::TransientMarkMode>() && ed.cur().mark_active;
     if first && !active {

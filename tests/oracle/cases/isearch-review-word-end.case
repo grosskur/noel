@@ -1,0 +1,5 @@
+# Yanking a word at the end signals a boundary without exiting.
+--- file t.txt
+abc<point><eof>
+--- keys
+C-s C-w

@@ -3486,7 +3486,7 @@ and screen rows against the accessible range.
 Random keys also find where noel differs from Emacs, which the
 hand-written oracle cases find only where someone thought to look.
 `just oracle-fuzz` makes batch oracle cases (§24.4) at random across
-selectable profiles (`NOEL_FUZZ_PROFILE=text|modes|minibuffer|windows|all`):
+selectable profiles (`NOEL_FUZZ_PROFILE=text|modes|minibuffer|windows|all|expanded|languages|workflows`):
 a short buffer (in text mode or one of the tree-sitter language modes,
 or in the one mode `NOEL_FUZZ_MODE` names, `lua-ts-mode`),
 point somewhere in it, and a random sequence of editing, motion,
@@ -3500,7 +3500,11 @@ their recordings, to move into `tests/oracle/cases` with the fix, or into
 and the reduction are verified with a fresh Emacs on a discrepancy.
 A TSV under `target/oracle-fuzz` records every seed, its mode and whether
 it matched, reproduced an exact reviewed difference, differed unexpectedly,
-exceeded the width limit or had no recording.
+or had no recording. The expanded profile adds multi-buffer workflows
+and covers the modes available in the oracle. A JSON Lines archive keeps
+each input and both outcomes for offline replay. The [campaign
+report](../tests/oracle/campaign.md) distinguishes disagreements from
+timeouts.
 The comparison needs the oracle Emacs, so `cargo test`
 doesn't run it. For these cases and the batch recordings, line motion
 uses the display layout without wrapping, as batch Emacs has no screen

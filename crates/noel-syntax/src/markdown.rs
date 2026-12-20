@@ -367,17 +367,22 @@ fn node_at_in<'t>(root: Node<'t>, pos: usize, named: bool) -> Node<'t> {
     }
 }
 
-/// The emphasis, strong emphasis, strikethrough or code span around `pos`,
-/// the outermost of those nested there, in the inline text of a Markdown
-/// buffer whose block tree is `tree`: its range and kind.
-pub fn emphasis_at(tree: &Tree, text: &Text, pos: usize) -> Option<(Range<usize>, &'static str)> {
-    const KINDS: [&str; 4] = ["emphasis", "strong_emphasis", "strikethrough", "code_span"];
+/// Parse just the inline region at point in Markdown's block tree.
+pub(crate) fn inline_tree(tree: &Tree, text: &Text, pos: usize) -> Option<Tree> {
     let inline = inline_nodes(tree, &(pos.saturating_sub(1)..pos + 1))
         .into_iter()
         .find(|n| n.start_byte() <= pos && pos <= n.end_byte())?;
     let mut parser = Parser::new();
     parser.set_language(&inline_language()).ok()?;
-    let t = ranked::parse_node(&mut parser, text, inline)?;
+    ranked::parse_node(&mut parser, text, inline)
+}
+
+/// The emphasis, strong emphasis, strikethrough or code span around `pos`,
+/// the outermost of those nested there, in the inline text of a Markdown
+/// buffer whose block tree is `tree`: its range and kind.
+pub fn emphasis_at(tree: &Tree, text: &Text, pos: usize) -> Option<(Range<usize>, &'static str)> {
+    const KINDS: [&str; 4] = ["emphasis", "strong_emphasis", "strikethrough", "code_span"];
+    let t = inline_tree(tree, text, pos)?;
     let mut n = Some(node_at(t.root_node(), pos));
     while let Some(x) = n.filter(|x| !KINDS.contains(&x.kind())) {
         n = x.parent();

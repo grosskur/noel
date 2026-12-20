@@ -1,0 +1,32 @@
+Anne Alan Anne
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+-UU-:--- F1  notes.txt      All L1     (Text) ----------------------------------
+Query replace: Anne
+--- cursor 18 23
+--- attrs
+0 0-3 bg=66
+0 10-13 bg=66
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236
+23 0-14 fg=6

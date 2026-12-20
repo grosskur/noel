@@ -4,7 +4,7 @@
 //! from every position of each sample in the Emacs mode the author uses
 //! for its language, and recorded the results in `SAMPLE.expected`. These
 //! tests run the same commands on the noel primitives and compare,
-//! except where noel differs on purpose: `SKIP`, `DEVIATIONS` and the
+//! except where noel differs on purpose. `DEVIATIONS` and the
 //! rules in `check` say where, and why.
 
 use std::collections::HashMap;
@@ -42,14 +42,6 @@ fn read_recording(file: &str) -> Recording {
     }
     Recording { results, errors }
 }
-
-/// Commands not compared for a sample, and why.
-const SKIP: &[(&str, &[&str], &str)] = &[(
-    "text-unbalanced.txt",
-    &["md"],
-    "with no defun (a bracket in column 0), Emacs's mark-defun marks \
-         the first sexp; noel marks nothing",
-)];
 
 const BRACKET_IN_STRING: &str = "a bracket in a string or comment with no \
     partner there: Emacs scans out of the string and matches it with a \
@@ -206,14 +198,6 @@ const DEVIATIONS: &[Deviation] = &[
         446,
         509,
         JAVA_TEXT_BLOCK,
-    ),
-    dev(
-        "text.txt",
-        &["md"],
-        1,
-        6,
-        "before the first defun (a bracket in column 0), Emacs's mark-defun \
-         marks the first sexp; noel marks the next defun",
     ),
     dev(
         "yaml.yaml",
@@ -406,12 +390,6 @@ fn check(file: &str, lang: Option<Lang>) {
     keys.sort();
     for cmd in keys {
         let cmd = cmd.as_str();
-        if SKIP
-            .iter()
-            .any(|(f, cmds, _)| *f == file && cmds.contains(&cmd))
-        {
-            continue;
-        }
         let expected = &rec.results[cmd];
         assert_eq!(expected.len(), positions.len(), "{file} {cmd}");
         for (i, &pos) in positions.iter().enumerate() {

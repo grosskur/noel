@@ -1,0 +1,7 @@
+# Redo an earlier reflow when the final line break stays in place.
+--- file t.txt
+foo ba<point>r baz
+next word
+last word
+--- keys
+C-x f 9 RET M-q C-/ C-f C-/ x

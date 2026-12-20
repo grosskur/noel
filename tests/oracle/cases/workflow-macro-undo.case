@@ -1,0 +1,9 @@
+# Undo after two macro repetitions removes only the last edit.
+--- file todo.txt
+wash dishes
+--- file work.txt
+review patch
+write tests
+post results
+--- keys
+C-x ( - SPC C-n C-a C-x ) C-x C-f work.txt RET M-2 C-x e C-/

@@ -1,0 +1,6 @@
+# Return from M-x to an unfinished replacement prompt at the edited point.
+--- file notes.txt
+Anne Alan Anne
+--- keys
+M-x set-variable RET enable-recursive-minibuffers RET t RET M-% Ane M-x backward-char RET n
+--- size 80x24

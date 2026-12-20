@@ -1,0 +1,10 @@
+# Default mark-defun stops after the first expression of a make rule. Seed 2027005211.
+--- file Makefile
+# build
+<point>all: app
+
+app: main.c
+	$(CC) -o $@ $<
+--- mode makefile-gmake-mode
+--- keys
+C-M-h

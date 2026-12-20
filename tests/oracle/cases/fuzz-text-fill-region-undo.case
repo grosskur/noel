@@ -1,0 +1,9 @@
+# Undo refilling two paragraphs at once.
+--- file t.txt
+a
+<point>b
+
+c
+d
+--- keys
+C-x h M-q C-/

@@ -1,0 +1,9 @@
+# The destination tab-width controls padding of a short rectangle row.
+--- file t.txt
+<point>a
+b
+1234567890
+xy
+--- set tab-width 4
+--- keys
+C-SPC C-n C-f C-x r r a C-n C-e C-x r i a

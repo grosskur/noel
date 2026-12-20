@@ -1,0 +1,6 @@
+# M-w in a Search prompt reports even a zero-length copy (2027040184).
+--- file t.txt
+one
+<point><eof>
+--- keys
+C-s C-w RET C-y M-w

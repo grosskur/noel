@@ -1,0 +1,8 @@
+# M-x edits the search term in a recursive minibuffer and replacement resumes.
+--- file project.txt
+team
+--- file names.txt
+Anne Alan Anne
+--- set enable-recursive-minibuffers t
+--- keys
+C-x C-f names.txt RET M-% Ane M-x backward-char RET n RET Ann RET ! C-x C-s C-x b RET

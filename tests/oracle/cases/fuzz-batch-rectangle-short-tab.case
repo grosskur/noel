@@ -1,0 +1,8 @@
+# Rectangle insertion reaches a short row by tab stops.
+--- file t.txt
+<point>a
+b
+1234567890
+xy
+--- keys
+C-SPC C-n C-f C-x r r a C-n C-e C-x r i a

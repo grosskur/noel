@@ -1,0 +1,6 @@
+# Fill allows breaks between Han and Latin text.
+--- file t.txt
+<point>abcdef漢字xyzabc
+--- set fill-column 8
+--- keys
+M-q

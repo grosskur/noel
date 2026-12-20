@@ -1,0 +1,19 @@
+{
+  "buffer": "a.toml",
+  "text": "# settings\n[package]\nname = \"hello\"\nversion = \"0.1\"\t\t\t# \n\n[dependencies]\n",
+  "point": 57,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.toml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.toml": "# settings\n[package]\nname = \"hello\"\nversion = \"0.1\"\n\n[dependencies]\n"
+  },
+  "minibuffer": null
+}

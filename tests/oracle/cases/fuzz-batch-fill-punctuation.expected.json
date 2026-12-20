@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "テスト。\n次の文\nです。\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "テスト。次の文です。\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,8 @@
+# The search term highlights matches while entering a regexp in a region.
+--- file notes.txt
+Anne
+<point>Alan Anne
+Anne Alan
+--- keys
+C-SPC C-e M-x query-replace-regexp RET A . .
+--- size 80x24

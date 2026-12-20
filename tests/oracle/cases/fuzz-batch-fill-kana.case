@@ -1,0 +1,6 @@
+# Fill can break between kana without inserting spaces (seed 2027000210).
+--- file t.txt
+<point>café naïve 漢字 テスト — em dash… and émoji 👍 ok
+--- set fill-column 18
+--- keys
+M-q

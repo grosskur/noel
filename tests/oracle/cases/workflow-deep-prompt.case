@@ -1,0 +1,6 @@
+# M-x at a third level moves point in the second prompt.
+--- file plan.txt
+Anne Alan Anne
+--- set enable-recursive-minibuffers t
+--- keys
+M-% Ane M-x bacward-char C-a M-3 M-x forward-char RET k RET n RET Ann RET ! C-x C-s

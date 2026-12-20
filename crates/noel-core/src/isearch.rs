@@ -957,7 +957,10 @@ impl Editor {
 
     /// `isearch-yank-internal`: yanks the text from the end of the match to
     /// where `jump` goes.
-    pub fn isearch_yank_internal(&mut self, jump: impl Fn(&Text, usize) -> usize) {
+    pub fn isearch_yank_internal(
+        &mut self,
+        jump: impl FnOnce(&Text, usize) -> Result<usize, CmdError>,
+    ) -> CmdResult {
         let is = self.isearch.as_ref().unwrap();
         let mut from = self.point();
         if !is.forward
@@ -971,11 +974,14 @@ impl Editor {
             from = p;
         }
         let t = &self.buf(is.buffer).text;
-        let to = jump(t, from).max(from);
-        let s = t.slice_string(from..to);
+        // A failed motion leaves both search string and point intact.
+        // C-M-y with a negative prefix pulls the preceding characters.
+        let to = jump(t, from)?;
+        let s = t.slice_string(from.min(to)..from.max(to));
         let success = is.success;
         self.is().yank_prev_point = if success { None } else { Some(to) };
         self.isearch_yank_string(&s);
+        Ok(())
     }
 
     /// `M-c`: toggles case folding and says so for a second.

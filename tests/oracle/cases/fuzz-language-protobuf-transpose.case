@@ -1,0 +1,10 @@
+# Transpose named siblings in a Protobuf declaration. Seed 2027012356.
+--- file a.proto
+syntax = "proto3";
+
+<point>message Greeting {
+  string name = 1;
+}
+--- mode protobuf-ts-mode
+--- keys
+C-M-t

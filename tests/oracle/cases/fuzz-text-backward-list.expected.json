@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "(a (x y) z)\n",
+  "point": 10,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No previous group",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "(a (x y) z)\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,21 @@
+{
+  "buffer": "versions.txt",
+  "text": "old\nnew new\nold\n",
+  "point": 12,
+  "mark": 5,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "versions.txt",
+    "history.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "history.txt": "old old\n",
+    "versions.txt": "old\nnew new\nold\n"
+  },
+  "minibuffer": null
+}

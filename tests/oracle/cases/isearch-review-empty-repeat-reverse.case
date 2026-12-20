@@ -1,0 +1,5 @@
+# C-r in an empty Search prompt restores the last search backward (2027040709).
+--- file t.txt
+abc def abc
+--- keys
+C-s a RET M-> C-s C-w RET C-r

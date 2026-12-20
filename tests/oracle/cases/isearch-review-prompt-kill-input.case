@@ -1,0 +1,5 @@
+# A failed kill spanning the prompt and multibyte input preserves both.
+--- file t.txt
+<eof>
+--- keys
+C-s RET é C-u DEL

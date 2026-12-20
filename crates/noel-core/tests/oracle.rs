@@ -239,16 +239,24 @@ fn run_case(case: &Case) -> Expected {
 
 fn diff(want: &Expected, got: &Expected) -> Vec<String> {
     let mut d = Vec::new();
+    changed_fields(want, got, |name, left, right| {
+        d.push(format!(
+            "  {name}: want {left:?}\n  {}  got  {right:?}",
+            " ".repeat(name.len())
+        ));
+    });
+    d
+}
+
+fn changed_fields(
+    want: &Expected,
+    got: &Expected,
+    mut changed: impl FnMut(&'static str, &dyn std::fmt::Debug, &dyn std::fmt::Debug),
+) {
     macro_rules! field {
         ($f:ident) => {
             if want.$f != got.$f {
-                d.push(format!(
-                    "  {}: want {:?}\n  {}  got  {:?}",
-                    stringify!($f),
-                    want.$f,
-                    " ".repeat(stringify!($f).len()),
-                    got.$f
-                ));
+                changed(stringify!($f), &want.$f, &got.$f);
             }
         };
     }
@@ -265,7 +273,6 @@ fn diff(want: &Expected, got: &Expected) -> Vec<String> {
     field!(minibuffer);
     field!(exited);
     field!(server_text);
-    d
 }
 
 #[path = "support/divergences.rs"]
@@ -305,6 +312,8 @@ fn oracle_cases() {
             );
         }
         ran += 1;
+        #[cfg(debug_assertions)]
+        let _trace = noel_core::testing::CommandTrace::start("batch", &case.name);
         let got = std::panic::catch_unwind(|| run_case(&case));
         match got {
             Ok(got) => {
@@ -362,19 +371,11 @@ fn oracle_cases() {
 /// `just oracle-fuzz`: where the hand-written cases check what someone
 /// thought to check, these check what nobody did.
 ///
-/// Each case is a short text, point somewhere in it, and a few of the
-/// editing keys the batch oracle can judge in text mode. The oracle
-/// Emacs records it, noel runs it, and a case they disagree on is
-/// shortened a key at a time, recording again each time, until every
-/// key left is needed. Cases shortened to the same keys are one
-/// finding, written to `target/oracle-fuzz` as a case and its
-/// recording, to move into `tests/oracle/cases` with the fix.
-///
-/// `NOEL_FUZZ_SEED` is the first case's seed and `NOEL_FUZZ_CASES` how
-/// many there are; `NOEL_ORACLE_EMACS` is the Emacs to ask.
-/// `NOEL_FUZZ_PROFILE` names what the cases are about (`modes` for a
-/// language's buffer), and `NOEL_FUZZ_MODE` the one mode that profile's
-/// buffers are in (`lua-ts-mode`), in place of any of them.
+/// The seed and profile choose the input, point and command sequence.
+/// See tests/oracle/README.md for the original and expanded generators.
+/// Record every original session before grouping by mode, changed
+/// fields and reduced keys. Verify disagreements and proposed reductions
+/// in fresh Emacs processes so worker state cannot create a finding.
 mod fuzz {
     use super::*;
     use std::io::{BufRead, BufReader, Write};
@@ -387,6 +388,9 @@ mod fuzz {
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
     enum Profile {
         All,
+        Expanded,
+        Languages,
+        Workflows,
         Text,
         Modes,
         Minibuffer,
@@ -404,6 +408,9 @@ mod fuzz {
                 "minibuffer" => Profile::Minibuffer,
                 "windows" => Profile::Windows,
                 "all" => Profile::All,
+                "expanded" => Profile::Expanded,
+                "languages" => Profile::Languages,
+                "workflows" => Profile::Workflows,
                 other => panic!("NOEL_FUZZ_PROFILE: unknown profile {other:?}"),
             }
         }
@@ -553,6 +560,166 @@ mod fuzz {
             true,
             true,
         ),
+    ];
+
+    // The original random stream depends on MODE_FIXTURES having
+    // exactly the same entries in the same order. The languages and
+    // expanded profiles also draw from these oracle-backed modes.
+    const EXTRA_MODES: &[(&str, &str, &str, bool, bool)] = &[
+        (
+            "a.tsx",
+            "tsx-ts-mode",
+            "export function Hello({name}: Props) {\n  return <p>Hi {name}</p>;\n}\n",
+            false,
+            false,
+        ),
+        (
+            "a.yaml",
+            "yaml-ts-mode",
+            "# settings\nserver:\n  name: local\n  ports:\n    - 80\n    - 443\n",
+            false,
+            false,
+        ),
+        (
+            "a.sql",
+            "sql-mode",
+            "-- customers\nSELECT id, name\nFROM users\nWHERE id > 3\nORDER BY name;\n",
+            false,
+            false,
+        ),
+        (
+            "a.proto",
+            "protobuf-ts-mode",
+            "syntax = \"proto3\";\n\nmessage Greeting {\n  string name = 1;\n}\n",
+            false,
+            false,
+        ),
+        (
+            "a.tf",
+            "terraform-mode",
+            "variable \"region\" {\n  type = string\n  default = \"us-east-1\"\n}\n",
+            false,
+            false,
+        ),
+        (
+            "a.hcl",
+            "hcl-mode",
+            "# example\njob \"web\" {\n  group \"api\" {\n    count = 2\n  }\n}\n",
+            false,
+            false,
+        ),
+        (
+            "BUILD",
+            "bazel-mode",
+            "# client\ncc_library(\n    name = \"hello\",\n    srcs = [\"hello.cc\"],\n)\n",
+            false,
+            false,
+        ),
+        (
+            "Makefile",
+            "makefile-gmake-mode",
+            "# build\nall: app\n\napp: main.c\n\t$(CC) -o $@ $<\n",
+            false,
+            false,
+        ),
+        (
+            "a.md",
+            "markdown-ts-mode",
+            "# Notes\n\nA **small** example.  Read [more](docs).\n\n- apples\n- pears\n",
+            false,
+            false,
+        ),
+        (
+            "a.toml",
+            "toml-ts-mode",
+            "# settings\n[package]\nname = \"hello\"\nversion = \"0.1\"\n\n[dependencies]\n",
+            false,
+            false,
+        ),
+        (
+            "A.java",
+            "java-ts-mode",
+            "// add two numbers\nclass A {\n    int add(int a, int b) {\n        return a + b;\n    }\n}\n",
+            false,
+            false,
+        ),
+        (
+            "a.diff",
+            "diff-mode",
+            "diff -u a/file.txt b/file.txt\n@@ -1,2 +1,2 @@\n-hello\n+world\n unchanged\n",
+            false,
+            false,
+        ),
+        (
+            "Dockerfile",
+            "dockerfile-ts-mode",
+            "# build\nFROM alpine\nWORKDIR /src\nCOPY . .\nRUN echo hello\n",
+            false,
+            false,
+        ),
+        (
+            "go.mod",
+            "go-mod-ts-mode",
+            "module example.org/app\n\ngo 1.24\n\nrequire (\n\texample.org/lib v1.0.0\n)\n",
+            false,
+            false,
+        ),
+        (
+            "go.work",
+            "go-work-ts-mode",
+            "go 1.24\n\nuse (\n\t./client\n\t./server\n)\n",
+            false,
+            false,
+        ),
+        (
+            "CMakeLists.txt",
+            "cmake-ts-mode",
+            "# build\nproject(hello)\nif(DEBUG)\n  add_executable(hello main.c)\nendif()\n",
+            false,
+            false,
+        ),
+    ];
+
+    // Each group is a complete step so reduction never splits a
+    // binding or a prompt and its answer. Save both files to compare
+    // edits to the background buffer as well as the selected buffer.
+    const VISIT: &[&str] = &[
+        "C-x C-f b.txt RET",
+        "C-x 4 f b.txt RET",
+        "C-x 2 C-x o C-x C-f b.txt RET",
+        "C-x 3 C-x o C-x C-f b.txt RET",
+    ];
+    const EXTRACT: &[&str] = &[
+        "M-@ M-w",
+        "C-a C-SPC C-e M-w",
+        "M-< C-SPC C-n M-w",
+        "M-< C-SPC M-f C-w",
+        "M-< C-k",
+        "M-< M-k",
+        "M-> C-x DEL",
+        "C-x h M-w",
+        "M-< C-SPC M-f C-x r s a",
+        "M-< C-SPC C-n C-f C-x r r a",
+    ];
+    const TASKS: &[&str] = &[
+        "C-s beta RET C-SPC M-f C-w C-y",
+        "M-% a RET A RET !",
+        "M-% beta RET two RET y",
+        "M-% alpha RET first RET C-r x C-M-c !",
+        "C-x ( C-a > SPC C-n C-x ) C-x e",
+        "C-x ( C-a x C-e C-x ) C-n C-x e",
+        "C-SPC C-n M-f C-x r k C-e C-x r y",
+        "C-SPC C-n C-f C-x r t > RET",
+        "C-SPC C-n C-f C-x r o",
+        "C-SPC C-n C-x n n SPC M-> x C-x n w",
+        "C-x r SPC a M-> ! C-x r j a",
+        "C-x r n b C-x r + b C-x r i b",
+        "C-k C-n C-y C-/ C-/",
+        "C-x h C-M-\\",
+        "M-f M-t C-/ C-?",
+        "C-x f 1 8 RET M-q",
+        "C-n C-e RET café SPC 漢字",
+        "M-> C-x C-SPC",
     ];
 
     const SECOND_TEXT: &str = "alpha beta gamma\ndelta epsilon\nzeta eta\n";
@@ -749,6 +916,7 @@ mod fuzz {
     /// A text, optional mode / second file, point as a byte offset, and the keys.
     #[derive(Clone)]
     struct Random {
+        profile: Profile,
         filename: &'static str,
         mode: Option<&'static str>,
         text: &'static str,
@@ -758,9 +926,57 @@ mod fuzz {
     }
 
     impl Random {
+        fn workflow(rng: &mut Rng) -> Self {
+            // Start on a real character boundary, including EOF.
+            let text = rng.pick(TEXTS);
+            let point = rng.below(text.chars().count() + 1);
+            let point = text
+                .char_indices()
+                .nth(point)
+                .map_or(text.len(), |(p, _)| p);
+            let extract = rng.pick(EXTRACT);
+            let insert = if extract.contains("C-x r") {
+                "C-x r i a"
+            } else {
+                "C-y"
+            };
+            let mut keys = vec![
+                extract,
+                rng.pick(VISIT),
+                rng.pick(&["M-<", "M->", "C-n", "M-f", "C-e"]),
+                insert,
+                "M-<",
+                rng.pick(TASKS),
+                "C-x C-s",
+                "C-x b t.txt RET",
+                rng.pick(&["C-a", "C-e", "M-f", "M->", "M-<"]),
+                rng.pick(&["x", "RET", "C-y", "C-/", "M-q", "M-u", "C-t"]),
+                "C-x C-s",
+            ];
+            if rng.below(2) == 0 {
+                keys.push("C-x b b.txt RET");
+            }
+            Self {
+                filename: "t.txt",
+                mode: None,
+                text,
+                second_file: Some(("b.txt", SECOND_TEXT)),
+                point,
+                keys,
+                profile: Profile::Workflows,
+            }
+        }
+
         fn new(seed: u64, profile: Profile) -> Random {
             let mut rng = Rng::new(seed);
             let effective = match profile {
+                Profile::Expanded => match rng.below(100) {
+                    0..=34 => Profile::Languages,
+                    35..=59 => Profile::Workflows,
+                    60..=79 => Profile::Text,
+                    80..=89 => Profile::Minibuffer,
+                    _ => Profile::Windows,
+                },
                 Profile::All => match rng.below(100) {
                     0..=39 => Profile::Text,
                     40..=64 => Profile::Modes,
@@ -771,10 +987,16 @@ mod fuzz {
             };
             let (filename, mode, text, second_file, skip_indent_region, skip_fill) = match effective
             {
-                Profile::Modes => {
+                Profile::Workflows => return Self::workflow(&mut rng),
+                Profile::Modes | Profile::Languages => {
                     let only = std::env::var("NOEL_FUZZ_MODE").ok();
                     let fixtures: Vec<_> = MODE_FIXTURES
                         .iter()
+                        .chain(
+                            EXTRA_MODES
+                                .iter()
+                                .filter(|_| effective == Profile::Languages || only.is_some()),
+                        )
                         .filter(|f| only.as_ref().is_none_or(|m| m == f.1))
                         .collect();
                     assert!(!fixtures.is_empty(), "NOEL_FUZZ_MODE: no such mode");
@@ -789,7 +1011,8 @@ mod fuzz {
                     false,
                     false,
                 ),
-                Profile::Text | Profile::Minibuffer | Profile::All => {
+                Profile::All | Profile::Expanded => unreachable!(),
+                Profile::Text | Profile::Minibuffer => {
                     ("t.txt", None, rng.pick(TEXTS), None, false, false)
                 }
             };
@@ -806,7 +1029,7 @@ mod fuzz {
             };
             for _ in 0..n {
                 match effective {
-                    Profile::Modes if rng.below(100) < 45 => {
+                    Profile::Modes | Profile::Languages if rng.below(100) < 45 => {
                         let k = rng.pick(MODE_KEYS);
                         if (skip_indent_region && k == "C-M-\\") || (skip_fill && k == "M-q") {
                             continue;
@@ -849,6 +1072,7 @@ mod fuzz {
                 }
             }
             Random {
+                profile: effective,
                 filename,
                 mode,
                 text,
@@ -1001,6 +1225,7 @@ mod fuzz {
         let out = path.with_extension("expected.json");
         let _ = std::fs::remove_file(&out);
         let harness = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/oracle/harness.el");
+        let mut log = std::fs::File::create(path.with_extension("log")).unwrap();
         let mut child = Command::new(emacs)
             .args(["-Q", "--batch", "-l"])
             .arg(harness)
@@ -1008,7 +1233,7 @@ mod fuzz {
             .arg(&out)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
+            .stderr(log.try_clone().unwrap())
             .spawn()
             .unwrap_or_else(|e| panic!("{}: {e}", emacs.display()));
         let started = Instant::now();
@@ -1019,6 +1244,7 @@ mod fuzz {
                 Ok(None) if started.elapsed() > Duration::from_secs(60) => {
                     let _ = child.kill();
                     let _ = child.wait();
+                    let _ = writeln!(log, "Oracle Emacs timed out after 60 seconds");
                     return None;
                 }
                 Ok(None) => std::thread::sleep(Duration::from_millis(5)),
@@ -1084,47 +1310,237 @@ mod fuzz {
         assert!(!reviewed(&case, &want, &got));
     }
 
-    // An absent recording and a line wide enough to wrap say nothing
-    // about whether the editors agreed.
-    type Comparison = Result<Vec<String>, &'static str>;
+    /// Input and both snapshots stay attached to the original seed, even
+    /// if reduction later finds another way to expose the same problem.
+    struct Comparison {
+        outcome: &'static str,
+        want: Option<Expected>,
+        got: Option<Expected>,
+        error: Option<String>,
+    }
 
-    fn compare(name: &str, random: &Random, want: Option<Expected>) -> Comparison {
-        let Some(want) = want else {
-            return Err("missing");
-        };
-        // A line as wide as the window may have been made, and moved
-        // over by lines of the screen.
-        if want.text.lines().any(|l| l.chars().count() >= 72) {
-            return Err("width");
+    impl Comparison {
+        fn new(name: &str, source: &str, want: Option<Expected>) -> Self {
+            let case = Case::parse(name, source).unwrap_or_else(|e| panic!("{source}: {e}"));
+            if let Some(mode) = case.mode.as_deref() {
+                assert!(
+                    noel_core::buffer::Mode::from_command(mode).is_some(),
+                    "unknown mode {mode}"
+                );
+            }
+            // Both batch harnesses move by unwrapped lines, even when
+            // a command creates one wider than the initial window.
+            let result = std::panic::catch_unwind(|| run_case(&case));
+            let (got, error) = match result {
+                Ok(got) => (Some(got), None),
+                Err(panic) => (
+                    None,
+                    Some(
+                        panic
+                            .downcast_ref::<String>()
+                            .cloned()
+                            .or_else(|| panic.downcast_ref::<&str>().map(|s| s.to_string()))
+                            .unwrap_or_else(|| "noel panicked".into()),
+                    ),
+                ),
+            };
+            let outcome = match (&want, &got) {
+                (None, _) => "missing",
+                (Some(want), Some(got)) if want == got => "matched",
+                (Some(want), Some(got)) if reviewed(&case, want, got) => "reviewed",
+                _ => "different",
+            };
+            Self {
+                outcome,
+                want,
+                got,
+                error,
+            }
         }
-        let source = random.source();
-        let case = Case::parse(name, &source).unwrap_or_else(|e| panic!("{source}: {e}"));
-        Ok(match std::panic::catch_unwind(|| run_case(&case)) {
-            Ok(got) if want != got && reviewed(&case, &want, &got) => return Err("reviewed"),
-            Ok(got) => diff(&want, &got),
-            Err(_) => vec!["  noel panicked".to_string()],
-        })
+
+        fn fields(&self) -> String {
+            match (&self.want, &self.got) {
+                (None, _) => "missing".into(),
+                (_, None) => "panic".into(),
+                (Some(want), Some(got)) => {
+                    let mut fields = Vec::new();
+                    changed_fields(want, got, |name, _, _| fields.push(name));
+                    fields.join(",")
+                }
+            }
+        }
+
+        fn save(&self, out: &Path, seed: u64, random: &Random) {
+            let path = out.join(format!("fuzz-{seed}.case"));
+            std::fs::write(&path, random.source()).unwrap();
+            for (suffix, snapshot) in [("expected.json", &self.want), ("actual.json", &self.got)] {
+                let file = path.with_extension(suffix);
+                if let Some(state) = snapshot {
+                    let json = serde_json::to_string_pretty(state).unwrap();
+                    std::fs::write(file, format!("{json}\n")).unwrap();
+                } else {
+                    let _ = std::fs::remove_file(file);
+                }
+            }
+        }
     }
 
-    fn divergence_worker(
+    fn trial(worker: &mut EmacsWorker, path: &Path, random: &Random, fresh: bool) -> Comparison {
+        let source = random.source();
+        std::fs::write(path, &source).unwrap();
+        let want = if fresh {
+            record_oneshot(&worker.emacs, path)
+        } else {
+            worker.record(path)
+        };
+        let mut result = Comparison::new("fuzz", &source, want);
+        if fresh && result.want.is_none() {
+            result.error = std::fs::read_to_string(path.with_extension("log"))
+                .ok()
+                .map(|s| s.chars().take(2048).collect());
+        }
+        result
+    }
+
+    /// Keep only reductions that exhibit the original changed fields.
+    /// A missing recording or an unrelated error is never a reduction.
+    fn reduce(
         worker: &mut EmacsWorker,
-        dir: &Path,
-        name: &str,
-        random: &Random,
-    ) -> Comparison {
-        let source = random.source();
-        let path = dir.join(format!("{name}.case"));
-        std::fs::write(&path, &source).unwrap();
-        let want = worker.record(&path);
-        compare(name, random, want)
+        path: &Path,
+        original: &Random,
+        fields: &str,
+    ) -> Option<(Random, Comparison)> {
+        let mut shorter = original.clone();
+        for i in (0..original.keys.len()).rev() {
+            if shorter.keys.len() == 1 {
+                break;
+            }
+            let key = shorter.keys.remove(i);
+            let result = trial(worker, path, &shorter, false);
+            if result.outcome != "different" || result.fields() != fields {
+                shorter.keys.insert(i, key);
+            }
+        }
+        if shorter.keys == original.keys {
+            return None;
+        }
+        let confirmed = trial(worker, path, &shorter, true);
+        if confirmed.outcome == "different" && confirmed.fields() == fields {
+            Some((shorter, confirmed))
+        } else {
+            worker.reset();
+            None
+        }
     }
 
-    fn divergence_oneshot(emacs: &Path, dir: &Path, name: &str, random: &Random) -> Comparison {
-        let source = random.source();
-        let path = dir.join(format!("{name}.case"));
-        std::fs::write(&path, &source).unwrap();
-        let want = record_oneshot(emacs, &path);
-        compare(name, random, want)
+    #[test]
+    fn generators_preserve_old_inputs_and_generate_real_modes() {
+        if std::env::var_os("NOEL_FUZZ_MODE").is_none() {
+            let original = Random::new(2026128212, Profile::All);
+            assert_eq!(original.mode, Some("ruby-ts-mode"));
+            assert_eq!(
+                original.keys.join(" "),
+                "C-M-\\ C-j C-M-t C-/ C-M-SPC M-; M-j"
+            );
+        }
+        let mut modes = std::collections::BTreeSet::new();
+        for &(filename, name, text, _, _) in MODE_FIXTURES.iter().chain(EXTRA_MODES) {
+            assert!(modes.insert(name));
+            let mode = noel_core::buffer::Mode::from_command(name).unwrap();
+            assert_eq!(mode.command(), name);
+            let src = format!("--- file {filename}\n{text}--- mode {name}\n--- keys\nC-f\n");
+            assert_eq!(Case::parse("mode", &src).unwrap().files[0].contents, text);
+        }
+        for keys in TASKS.iter().chain(VISIT).chain(EXTRACT) {
+            parse_keys_with_wait(keys).unwrap_or_else(|e| panic!("{keys}: {e}"));
+        }
+        let case = Case::parse("workflow", &Random::new(87, Profile::Workflows).source()).unwrap();
+        assert_eq!(case.files.len(), 2);
+    }
+
+    /// A stored campaign can be replayed against another build without
+    /// waiting for GNU Emacs again or regenerating any input. Read one
+    /// complete session per worker, even for very large recordings.
+    #[test]
+    #[ignore = "replay a sessions-*.jsonl file from NOEL_FUZZ_REPLAY"]
+    fn replay_recordings() {
+        #[derive(serde::Deserialize)]
+        struct Recording {
+            seed: u64,
+            mode: String,
+            case: String,
+            outcome: String,
+            emacs: Option<Expected>,
+        }
+        let path = PathBuf::from(std::env::var_os("NOEL_FUZZ_REPLAY").expect("NOEL_FUZZ_REPLAY"));
+        let input = Mutex::new(BufReader::new(std::fs::File::open(&path).unwrap()).lines());
+        let out = std::env::var_os("NOEL_FUZZ_OUT")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| path.parent().unwrap().to_owned());
+        std::fs::create_dir_all(&out).unwrap();
+        let stem = path.file_stem().unwrap().to_string_lossy();
+        let table = out.join(format!("replay-{stem}.tsv"));
+        let changed = out.join(format!("changed-{stem}.jsonl"));
+        let log = Mutex::new(std::fs::File::create(changed).unwrap());
+        let results = Mutex::new(BTreeMap::new());
+        std::thread::scope(|scope| {
+            for _ in 0..workers() {
+                scope.spawn(|| {
+                    loop {
+                        let Some(line) = input.lock().unwrap().next() else {
+                            break;
+                        };
+                        let original: Recording = serde_json::from_str(&line.unwrap()).unwrap();
+                        let seed = original.seed;
+                        let current = Comparison::new("replay", &original.case, original.emacs);
+                        if original.outcome != current.outcome {
+                            let mut row = serde_json::to_vec(&serde_json::json!({
+                                "seed": seed, "case": original.case, "was": original.outcome,
+                                "outcome": current.outcome, "emacs": current.want,
+                                "noel": current.got, "error": current.error
+                            }))
+                            .unwrap();
+                            row.push(b'\n');
+                            log.lock().unwrap().write_all(&row).unwrap();
+                        }
+                        let record = (
+                            original.mode,
+                            original.outcome,
+                            current.outcome,
+                            current.fields(),
+                        );
+                        let prior = results.lock().unwrap().insert(seed, record);
+                        assert!(prior.is_none(), "duplicate seed {seed}");
+                    }
+                });
+            }
+        });
+        let results = results.into_inner().unwrap();
+        assert!(!results.is_empty(), "empty recording {}", path.display());
+        let mut counts = BTreeMap::new();
+        let mut rows = String::from("seed\tmode\tbefore\toutcome\tfields\n");
+        for (seed, (mode, before, status, fields)) in &results {
+            *counts.entry(*status).or_insert(0_u64) += 1;
+            rows.push_str(&format!("{seed}\t{mode}\t{before}\t{status}\t{fields}\n"));
+        }
+        std::fs::write(&table, rows).unwrap();
+        eprintln!(
+            "{} replayed, {counts:?} ({})",
+            results.len(),
+            table.display()
+        );
+        assert!(!counts.contains_key("different") && !counts.contains_key("missing"));
+    }
+
+    fn workers() -> u64 {
+        let parallel = std::thread::available_parallelism().map_or(4, |n| n.get());
+        std::env::var("NOEL_FUZZ_WORKERS")
+            .map(|n| {
+                n.parse::<u64>()
+                    .expect("NOEL_FUZZ_WORKERS must be a number")
+            })
+            .unwrap_or(parallel as u64)
+            .max(1)
     }
 
     #[test]
@@ -1142,152 +1558,121 @@ mod fuzz {
         let emacs = PathBuf::from(
             std::env::var("NOEL_ORACLE_EMACS").unwrap_or_else(|_| "/opt/bin/emacs".to_string()),
         );
-        let out = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/oracle-fuzz");
+        let out = std::env::var_os("NOEL_FUZZ_OUT")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| {
+                Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/oracle-fuzz")
+            });
         std::fs::create_dir_all(&out).unwrap();
-        // noel's panics are findings, reported with their keys.
-        std::panic::set_hook(Box::new(|_| {}));
-
-        // The keys each divergence was shortened to: how many cases came
-        // to them, and the first, with its differences.
-        type Found = BTreeMap<String, (usize, u64, Random, Vec<String>)>;
-        let found: Mutex<Found> = Mutex::new(BTreeMap::new());
+        let id = format!("{first}-{profile:?}");
+        let sessions = out.join(format!("sessions-{id}.jsonl"));
+        let log = Mutex::new(std::fs::File::create(sessions).unwrap());
         let outcomes = Mutex::new(BTreeMap::new());
         let next = AtomicU64::new(0);
-        let workers = std::thread::available_parallelism().map_or(4, |n| n.get());
+        let workers = workers().min(cases.max(1));
+        let shorten = number("NOEL_FUZZ_REDUCE", 1) != 0;
         std::thread::scope(|scope| {
-            for worker_id in 0..workers {
-                let (found, outcomes, next, emacs) = (&found, &outcomes, &next, &emacs);
+            for _ in 0..workers {
+                let (log, outcomes, next, emacs, out) = (&log, &outcomes, &next, &emacs, &out);
                 scope.spawn(move || {
                     let dir = TempDir::new("oracle-fuzz");
-                    let name = format!("w{worker_id}");
-                    let mut ew = EmacsWorker::new(emacs.clone());
+                    let path = dir.path().join("trial.case");
+                    let mut worker = EmacsWorker::new(emacs.clone());
                     loop {
                         let i = next.fetch_add(1, Ordering::Relaxed);
                         if i >= cases {
                             break;
                         }
                         let seed = first.wrapping_add(i);
-                        let mut random = Random::new(seed, profile);
+                        let random = Random::new(seed, profile);
                         let mode = random.mode.unwrap_or("text-mode");
-                        let record = |outcome: &'static str| {
-                            outcomes.lock().unwrap().insert(seed, (mode, outcome));
+                        let mut original = trial(&mut worker, &path, &random, false);
+                        let fresh = original.outcome != "matched";
+                        if fresh {
+                            // This also retries every failed worker recording.
+                            // Never infer an agreement from an absent oracle.
+                            original = trial(&mut worker, &path, &random, true);
+                            if original.outcome != "different" {
+                                worker.reset();
+                            }
+                        }
+                        let status = original.outcome;
+                        let fields = original.fields();
+                        let reduction = if status == "different" && shorten {
+                            reduce(&mut worker, &path, &random, &fields)
+                        } else {
+                            None
                         };
-                        match divergence_worker(&mut ew, dir.path(), &name, &random) {
-                            Ok(d) if d.is_empty() => {
-                                record("matched");
-                                continue;
-                            }
-                            Err("reviewed") => {} // Confirm with a fresh process too.
-                            Err(reason) => {
-                                record(reason);
-                                continue;
-                            }
-                            _ => {}
-                        }
-                        // Confirm the original too. Reduction in a persistent
-                        // worker can turn a real finding into a false one.
-                        let original = random.clone();
-                        let mut d = match divergence_oneshot(emacs, dir.path(), &name, &original) {
-                            Ok(d) if d.is_empty() => {
-                                record("matched");
-                                ew.reset();
-                                continue;
-                            }
-                            Err(reason) => {
-                                record(reason);
-                                ew.reset();
-                                continue;
-                            }
-                            Ok(d) => d,
+                        let group = if matches!(status, "different" | "missing") {
+                            let (input, state) = reduction
+                                .as_ref()
+                                .map_or((&random, &original), |(short, confirmed)| {
+                                    (short, confirmed)
+                                });
+                            state.save(out, seed, input);
+                            Some(input.keys.join(" "))
+                        } else {
+                            None
                         };
-                        record("different");
-                        // Shorten it, from the last key back, using the fast worker.
-                        let mut k = random.keys.len();
-                        while k > 0 {
-                            k -= 1;
-                            let mut shorter = random.clone();
-                            shorter.keys.remove(k);
-                            let ds = divergence_worker(&mut ew, dir.path(), &name, &shorter);
-                            if ds.is_ok_and(|d| !d.is_empty()) {
-                                random = shorter;
-                            }
-                        }
-                        // Confirm with a fresh one-shot Emacs so worker state
-                        // can never produce a false positive.
-                        let confirmed = divergence_oneshot(emacs, dir.path(), &name, &random);
-                        match confirmed {
-                            Ok(diff) if !diff.is_empty() => d = diff,
-                            _ => {
-                                ew.reset();
-                                random = original;
-                            }
-                        }
-                        let key = format!(
-                            "{}:{}",
-                            random.mode.unwrap_or("text-mode"),
-                            random.keys.join(" ")
-                        );
-                        let mut found = found.lock().unwrap();
-                        let e = found.entry(key).or_insert((0, seed, random, d));
-                        e.0 += 1;
+
+                        // Write one complete line per seed. A long campaign
+                        // can be inspected while other workers are running.
+                        let mut row = serde_json::to_vec(&serde_json::json!({
+                            "seed": seed, "mode": mode, "profile": format!("{:?}", random.profile),
+                            "outcome": status, "case": random.source(), "fresh": fresh,
+                            "emacs": original.want, "noel": original.got, "error": original.error,
+                            "fields": fields, "group": group,
+                        }))
+                        .unwrap();
+                        row.push(b'\n');
+                        log.lock().unwrap().write_all(&row).unwrap();
+                        outcomes
+                            .lock()
+                            .unwrap()
+                            .insert(seed, (mode, status, fields, group));
                     }
                 });
             }
         });
-        let _ = std::panic::take_hook();
 
         let outcomes = outcomes.into_inner().unwrap();
         assert_eq!(outcomes.len() as u64, cases);
         let mut table = String::from("seed\tmode\toutcome\n");
         let mut counts = BTreeMap::new();
-        for (seed, (mode, status)) in outcomes {
+        let mut groups = BTreeMap::new();
+        for (seed, (mode, status, fields, group)) in outcomes {
             table.push_str(&format!("{seed}\t{mode}\t{status}\n"));
             *counts.entry(status).or_insert(0_u64) += 1;
+            if let Some(keys) = group {
+                let key = format!("{mode}\t{fields}\t{keys}");
+                groups.entry(key).or_insert((0_u64, seed)).0 += 1;
+            }
+        }
+        let mut ranked: Vec<_> = groups.into_iter().collect();
+        ranked.sort_by_key(|(_, (n, seed))| (std::cmp::Reverse(*n), *seed));
+        let mut report = String::from("count\tseed\tmode\tfields\tkeys\n");
+        for (k, (n, seed)) in &ranked {
+            report.push_str(&format!("{n}\t{seed}\t{k}\n"));
         }
         let count = |status| counts.get(status).copied().unwrap_or(0);
-        let diverged = count("different");
-        let results = out.join(format!("results-{first}-{profile:?}.tsv"));
+        let results = out.join(format!("results-{id}.tsv"));
+        let groups = out.join(format!("groups-{id}.tsv"));
         std::fs::write(&results, table).unwrap();
+        std::fs::write(&groups, &report).unwrap();
         eprintln!(
-            "{cases} cases, {} matched, {} reviewed differences, {diverged} unexpected differences, {} withheld for width, {} missing recordings ({})",
+            "{cases} cases, {} matched, {} reviewed differences, {} unexpected differences, {} missing recordings ({})",
             count("matched"),
             count("reviewed"),
-            count("width"),
+            count("different"),
             count("missing"),
             results.display()
         );
         assert!(
-            cases == 0 || count("matched") + count("reviewed") + diverged > 0,
-            "no comparable cases"
-        );
-        let mut found: Vec<_> = found.into_inner().unwrap().into_values().collect();
-        if found.is_empty() {
-            return;
-        }
-        found.sort_by_key(|(count, seed, _, _)| (std::cmp::Reverse(*count), *seed));
-        let mut report = Vec::new();
-        for (count, seed, random, original_diff) in &found {
-            // Recorded once more, under the name it keeps.
-            let name = format!("fuzz-{seed}");
-            let d = divergence_oneshot(&emacs, &out, &name, random)
-                .unwrap_or_else(|_| original_diff.clone());
-            report.push(format!(
-                "{name} ({}, {}), from {count} cases, at {:?} in {:?}\n{}",
-                random.mode.unwrap_or("text-mode"),
-                random.keys.join(" "),
-                random.point,
-                random.text,
-                d.join("\n")
-            ));
-        }
-        panic!(
-            "{} of {cases} random cases ({profile:?}, seeds {first} to {}) differ from Emacs, {} \
-             once shortened; their cases are in {}:\n\n{}",
-            diverged,
-            first.wrapping_add(cases).wrapping_sub(1),
-            found.len(),
-            out.display(),
-            report.join("\n\n")
+            ranked.is_empty(),
+            "{} groups in {}. First 20 groups:\n{}",
+            ranked.len(),
+            groups.display(),
+            report.lines().take(21).collect::<Vec<_>>().join("\n")
         );
     }
 }

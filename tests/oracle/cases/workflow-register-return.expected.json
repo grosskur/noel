@@ -1,0 +1,23 @@
+{
+  "buffer": "report.txt",
+  "text": "Summary\nBuild passed\nDetails\n",
+  "point": 22,
+  "mark": 9,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [
+    "Build passed\n"
+  ],
+  "message": "Wrote <dir>/report.txt",
+  "buffers": [
+    "report.txt",
+    "status.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "report.txt": "Summary\nBuild passed\nDetails\n",
+    "status.txt": "Build passed\n"
+  },
+  "minibuffer": null
+}

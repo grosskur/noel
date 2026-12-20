@@ -1,0 +1,5 @@
+# Repeating from the prompt reuses the newline just searched for (2027014770).
+--- file t.txt
+one<point>
+--- keys
+C-s C-w RET C-s C-w RET C-r e C-r RET

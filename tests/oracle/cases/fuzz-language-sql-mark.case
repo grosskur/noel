@@ -1,0 +1,10 @@
+# Default mark-defun skips the leading SQL comment. Seed 2027006471.
+--- file a.sql
+-- customers
+SELECT id, name
+FROM users
+WHERE id > 3
+ORDER BY nam<point>e;
+--- mode sql-mode
+--- keys
+C-M-h

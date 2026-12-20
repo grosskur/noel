@@ -1,0 +1,7 @@
+# Both batch harnesses use unwrapped lines for C-n and C-p.
+--- file t.txt
+first <point>line
+abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij
+third line
+--- keys
+C-n C-n C-p

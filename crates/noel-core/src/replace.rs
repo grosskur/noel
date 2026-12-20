@@ -340,6 +340,30 @@ impl Editor {
         }
     }
 
+    /// The FROM question and the actual search use the same pattern
+    /// and syntax table. An unfinished regexp can be invalid while typed.
+    fn replace_regexp(
+        &self,
+        buffer: BufferId,
+        from: &str,
+        regexp: bool,
+        case_fold: bool,
+    ) -> Result<Regex, CmdError> {
+        let pattern = if regexp {
+            from.to_string()
+        } else {
+            regexp_quote(from)
+        };
+        let mode = self.buf(buffer).mode;
+        Regex::new_with_syntax(
+            &pattern,
+            case_fold,
+            mode.word_punct(),
+            crate::commands::sexp::symbol_chars(mode),
+        )
+        .map_err(|e| CmdError::user(e.message))
+    }
+
     /// `perform-replace`.
     pub fn perform_replace(&mut self, args: Replace) -> Result<ReplaceOutcome, CmdError> {
         let case_fold = args.case_fold.unwrap_or_else(|| {
@@ -354,21 +378,7 @@ impl Editor {
         let literal = !args.regexp;
         let re = match args.delimited {
             Some(f) => f.regex(&args.from, self.cur().mode, case_fold),
-            None => {
-                let pattern = if args.regexp {
-                    args.from.clone()
-                } else {
-                    regexp_quote(&args.from)
-                };
-                let mode = self.cur().mode;
-                Regex::new_with_syntax(
-                    &pattern,
-                    case_fold,
-                    mode.word_punct(),
-                    crate::commands::sexp::symbol_chars(mode),
-                )
-                .map_err(|e| CmdError::user(e.message))?
-            }
+            None => self.replace_regexp(self.current, &args.from, args.regexp, case_fold)?,
         };
         let backward = args.backward;
         // Track both ends for redisplay and the search limit, including
@@ -900,13 +910,42 @@ impl Editor {
         self.echo.temp_message = Some((msg.to_string(), Instant::now() + Duration::from_secs(1)));
     }
 
+    fn replace_preview(&self, w: WindowId) -> Option<ReplaceHighlight> {
+        let mini = self.mini.as_ref()?;
+        let regexp = mini.replace_regexp?;
+        if w != mini.selected_window {
+            return None;
+        }
+        let from = self.minibuffer_contents();
+        if from.is_empty() {
+            return None;
+        }
+        let buffer = self.win(w).buffer;
+        let case_fold = self.get_in::<s::CaseFoldSearch>(buffer)
+            && noel_text::regex::no_upper_case(&from, regexp);
+        let regex = self.replace_regexp(buffer, &from, regexp, case_fold).ok()?;
+        let range = self
+            .buf(buffer)
+            .region()
+            .filter(|r| !r.is_empty() && self.get_in::<s::TransientMarkMode>(buffer));
+        Some(ReplaceHighlight {
+            buffer,
+            regex,
+            range,
+            current: 0..0,
+            groups: Vec::new(),
+            delimited: None,
+        })
+    }
+
     /// The faces `query-replace` puts on window `w`'s text.
     pub fn replace_faces(
         &self,
         w: WindowId,
         visible: Range<usize>,
     ) -> Vec<(Range<usize>, &'static str)> {
-        let Some(h) = &self.replace_highlight else {
+        let preview = self.replace_preview(w);
+        let Some(h) = preview.as_ref().or(self.replace_highlight.as_ref()) else {
             return Vec::new();
         };
         if self.win(w).buffer != h.buffer {

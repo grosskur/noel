@@ -1,0 +1,24 @@
+{
+  "buffer": "report.txt",
+  "text": "Status\nSend (confirmed) soon\n",
+  "point": 8,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [
+    "Private notes\n",
+    "(old text) "
+  ],
+  "message": null,
+  "buffers": [
+    "report.txt",
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "Private notes\n",
+    "report.txt": "Status\nSend (confirmed) soon\n"
+  },
+  "minibuffer": null
+}

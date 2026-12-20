@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "abcdef漢\n字xyzabc\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "abcdef漢字xyzabc\n"
+  },
+  "minibuffer": null
+}

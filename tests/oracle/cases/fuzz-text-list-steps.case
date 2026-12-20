@@ -1,0 +1,19 @@
+# Seed 2026123692. A tree-sitter scan commits each completed list.
+--- file a.cs
+// cs comment
+class A
+{
+    int x = 1;
+
+    int Add(int a, int b)
+    {
+        if (a > 0)
+        {
+  <point>          return a + b;
+        }
+        return b;
+    }
+}
+--- mode csharp-ts-mode
+--- keys
+C-p C-x C-; M-2 C-y M-; M-2 C-M-p C-M-d C-u 0 C-o M-\ b C-M-f

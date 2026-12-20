@@ -1,0 +1,11 @@
+# Pad a TOML line comment. Seed 2027012326.
+--- file a.toml
+# settings
+[package]
+name = "hello"
+version =<point> "0.1"
+
+[dependencies]
+--- mode toml-ts-mode
+--- keys
+M-;

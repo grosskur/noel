@@ -1,0 +1,8 @@
+# Interrupt replacement to check another file before replacing the matches.
+--- file plan.txt
+ship Friday
+review Friday
+--- file dates.txt
+Monday
+--- keys
+M-% Friday RET Monday RET C-r C-x C-f dates.txt RET C-x b RET M-x exit-recursive-edit RET ! C-x C-s

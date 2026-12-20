@@ -1,0 +1,19 @@
+{
+  "buffer": "plan.txt",
+  "text": "Ann Alan Ann\n",
+  "point": 13,
+  "mark": 1,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrote <dir>/plan.txt",
+  "buffers": [
+    "plan.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "plan.txt": "Ann Alan Ann\n"
+  },
+  "minibuffer": null
+}

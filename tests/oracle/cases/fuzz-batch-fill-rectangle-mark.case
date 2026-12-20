@@ -1,0 +1,11 @@
+# A mark after a tab-padded rectangle follows the space on fill (seed 2027023689).
+--- file t.txt
+<point>first
+ second
+--- file b.txt
+alpha beta gamma
+delta epsilon
+zeta eta
+--- keys
+C-SPC C-n C-f C-x r r a C-x C-f b.txt RET C-e C-x r i a
+M-< C-x f 1 8 RET M-q

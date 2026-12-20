@@ -1,0 +1,159 @@
+//! Intermediate editor state that a single final batch or terminal
+//! recording cannot see. The workflow-* recordings check the end states.
+use noel_core::minibuffer::HistKind;
+use noel_core::testing::Harness;
+
+#[test]
+fn macro_undo_across_windows() {
+    #[cfg(debug_assertions)]
+    let _trace = noel_core::testing::CommandTrace::start("workflow", "macro_undo_across_windows");
+    let mut h = Harness::new()
+        .file("todo.txt", "wash dishes\n")
+        .file("work.txt", "review patch\nwrite tests\npost results\n");
+    let todo = h.ed.current;
+    h.type_keys("C-x ( - SPC C-n C-a C-x )");
+    assert_eq!(h.text(), "- wash dishes\n");
+    assert!(h.ed.kmacro.recording.is_none());
+    assert!(h.ed.kmacro.last.is_some());
+
+    h.type_keys("C-x 4 f work.txt RET M-2 C-x e");
+    let work = h.ed.current;
+    assert_ne!(work, todo);
+    assert_eq!(h.ed.tree.leaves().len(), 2);
+    assert_eq!(h.text(), "- review patch\n- write tests\npost results\n");
+    assert_eq!(h.ed.kmacro.depth, 0);
+    assert!(h.ed.kmacro.executing.is_empty());
+    h.type_keys("C-/");
+    assert_eq!(h.text(), "- review patch\nwrite tests\npost results\n");
+    assert!(h.ed.buf(work).is_modified());
+    assert_eq!(h.ed.buf(todo).contents(), "- wash dishes\n");
+
+    h.type_keys("C-x C-s C-x o C-/");
+    assert_eq!(h.ed.current, todo);
+    assert_eq!(h.text(), "wash dishes\n");
+    assert_eq!(
+        h.ed.buf(work).contents(),
+        "- review patch\nwrite tests\npost results\n"
+    );
+    assert!(!h.ed.buf(work).is_modified());
+    assert_eq!(
+        std::fs::read_to_string(h.dir.path().join("work.txt")).unwrap(),
+        "- review patch\nwrite tests\npost results\n"
+    );
+    assert_eq!(
+        std::fs::read_to_string(h.dir.path().join("todo.txt")).unwrap(),
+        "wash dishes\n"
+    );
+}
+
+#[test]
+fn recursive_prompt_lifetime() {
+    #[cfg(debug_assertions)]
+    let _trace = noel_core::testing::CommandTrace::start("workflow", "recursive_prompt_lifetime");
+    let mut h = Harness::new()
+        .set("enable-recursive-minibuffers", "t")
+        .file("plan.txt", "Anne Alan Anne\n")
+        .file("dates.txt", "Anne\n");
+    h.type_keys("C-x 4 f dates.txt RET");
+    let current = h.ed.current;
+    let selected = h.ed.selected;
+    let mb = h.ed.minibuffer;
+    let mw = h.ed.mini_window;
+    let counts = (h.ed.buffers.len(), h.ed.windows.len());
+    // Cancel one nested command. In another, move point and undo
+    // an edit made before entry. No input should escape to the file.
+    h.type_keys("M-% An M-x forw C-g ne C-b x M-x forward-char RET C-/ RET Ann RET !");
+    assert_eq!(h.text(), "Ann\n");
+    assert!(h.ed.mini.is_none());
+    assert_eq!(h.ed.current, current);
+    assert_eq!(h.ed.selected, selected);
+    assert_eq!(h.ed.minibuffer, mb);
+    assert_eq!(h.ed.mini_window, mw);
+    assert_eq!(counts, (h.ed.buffers.len(), h.ed.windows.len()));
+    assert_eq!(h.ed.leaked_markers(mb), 0);
+    assert_eq!(h.ed.histories.get(HistKind::Command), ["forward-char"]);
+    h.type_keys("C-x o");
+    assert_eq!(h.text(), "Anne Alan Anne\n");
+    assert!(!h.ed.cur().is_modified());
+}
+
+#[test]
+fn narrowed_save_preserves_restriction() {
+    #[cfg(debug_assertions)]
+    let _trace =
+        noel_core::testing::CommandTrace::start("workflow", "narrowed_save_preserves_restriction");
+    let mut h = Harness::new()
+        .file("versions.txt", "old\nold old\nold\n")
+        .file("history.txt", "old old\n");
+    let versions = h.ed.current;
+    h.type_keys("C-n C-SPC C-e C-x n n SPC M-< M-% old RET récent RET !");
+    h.type_keys("C-x C-f history.txt RET");
+    assert_eq!(h.text(), "old old\n");
+    assert_eq!(h.ed.cur().text.point_min(), 0);
+    assert!(h.ed.buf(versions).is_modified());
+    h.type_keys("C-x b RET C-x C-s");
+    assert_eq!(h.ed.current, versions);
+    assert_eq!(h.ed.cur().text.point_min(), 4);
+    assert_eq!(h.ed.cur().text.point_max(), "old\nrécent récent".len());
+    assert!(!h.ed.cur().is_modified());
+    assert_eq!(
+        std::fs::read_to_string(h.dir.path().join("versions.txt")).unwrap(),
+        "old\nrécent récent\nold\n"
+    );
+    h.type_keys("C-x n w");
+    assert_eq!(h.ed.cur().text.point_min(), 0);
+    assert_eq!(h.ed.cur().text.point_max(), h.ed.cur().len());
+    assert_eq!(h.ed.leaked_markers(versions), 0);
+}
+
+// Batch Emacs cannot wait for the async compiler's sentinel or expose
+// the compilation buffer's working directory in a final file snapshot.
+#[test]
+fn project_error_navigation() {
+    #[cfg(debug_assertions)]
+    let _trace = noel_core::testing::CommandTrace::start("workflow", "project_error_navigation");
+    use noel_core::settings::{SettingId, Value};
+
+    let mut h = Harness::new()
+        .set("compilation-read-command", "nil")
+        .file("src/a.c", "int a;\nint x;\n")
+        .file("src/b.c", "int b;\n");
+    std::fs::create_dir(h.dir.path().join(".git")).unwrap();
+    let a = h.ed.current;
+    h.ed.settings.user.insert(
+        SettingId::CompileCommand,
+        Value::Str("printf 'src/a.c:2:5: error: first\\nsrc/b.c:1:5: error: second\\n'".into()),
+    );
+    h = h.keys("C-x p c").wait_for_processes();
+    let compilation = h.ed.find_buffer("*compilation*").unwrap();
+    assert_eq!(h.ed.buf(compilation).default_directory, h.dir.path());
+    assert_eq!(h.ed.buf(a).default_directory, h.dir.path().join("src"));
+    h.type_keys("M-g n M-g n");
+    assert_eq!(h.ed.cur().name, "b.c");
+    assert_eq!(h.point(), 4);
+    h.type_keys("M-g p");
+    assert_eq!(h.ed.current, a);
+    assert_eq!(h.point(), "int a;\nint ".len());
+}
+
+// The help page describes noel's own commands. Suspending Emacs itself
+// stops the oracle, so check suspension and subsequent input headlessly.
+#[test]
+fn help_suspend_resume() {
+    #[cfg(debug_assertions)]
+    let _trace = noel_core::testing::CommandTrace::start("workflow", "help_suspend_resume");
+    let mut h = Harness::new()
+        .set("help-window-select", "t")
+        .file("draft.txt", "draft\n");
+    let current = h.ed.current;
+    h.type_keys("C-e C-h ?");
+    assert_eq!(h.ed.cur().name, "*Help*");
+    assert!(h.text().contains("describe-bindings"));
+    h.type_keys("q C-z ! C-x C-s");
+    assert_eq!(h.frontend.state.borrow().suspends, 1);
+    assert_eq!(h.ed.current, current);
+    assert_eq!(
+        std::fs::read_to_string(h.dir.path().join("draft.txt")).unwrap(),
+        "draft!\n"
+    );
+}

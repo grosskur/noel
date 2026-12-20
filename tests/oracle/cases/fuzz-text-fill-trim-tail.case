@@ -1,0 +1,5 @@
+# Redo the removal of internal and trailing blanks before inserting.
+--- file t.txt
+  ab<point>c   def   ghi   <mark>
+--- keys
+M-q C-/ C-? x

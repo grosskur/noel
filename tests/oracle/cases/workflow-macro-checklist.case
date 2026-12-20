@@ -1,0 +1,9 @@
+# A checklist macro recorded in one file also edits two items in another.
+--- file todo.txt
+wash dishes
+--- file work.txt
+review patch
+write tests
+post results
+--- keys
+C-x ( - SPC C-n C-a C-x ) C-x C-s C-x C-f work.txt RET M-2 C-x e C-x C-s C-x b RET

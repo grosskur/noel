@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "aécd\n",
+  "point": 3,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Failing I-search: é",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "aécd\n"
+  },
+  "minibuffer": null
+}

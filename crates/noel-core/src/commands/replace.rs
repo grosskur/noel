@@ -198,6 +198,7 @@ fn read_args_with(
         .insert(HistKind::QueryReplaceFrom, history);
     let opts = ReadOpts {
         history: Some(HistKind::QueryReplaceFrom),
+        replace_regexp: Some(regexp),
         defaults: from_suggestions(ed),
         ..Default::default()
     };
@@ -244,7 +245,6 @@ fn read_args_with(
     }
     push_history(ed, &from);
     set_props(ed, &from, searched);
-    let _ = regexp;
     let to_prompt = format!("{prompt} {} with: ", descr(&from));
     let opts = ReadOpts {
         history: Some(HistKind::QueryReplace),

@@ -1,0 +1,5 @@
+# A tab supplies one blank when filling, including after a period.
+--- file t.txt
+<point>No.	1.  Next. 	Last.
+--- keys
+M-q

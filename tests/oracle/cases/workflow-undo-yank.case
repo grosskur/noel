@@ -1,0 +1,9 @@
+# Copy a selection to a second window, undo and redo the yank, then save.
+--- file draft.txt
+<point>Body of the message.
+Do not publish.
+--- file sent.txt
+Subject: Update
+
+--- keys
+C-SPC C-n M-w C-x 4 f sent.txt RET M-> C-y C-/ M-x undo-redo RET C-x C-s C-x o

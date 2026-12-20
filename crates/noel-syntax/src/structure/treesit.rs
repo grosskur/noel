@@ -2221,6 +2221,11 @@ impl<'a> Structure<'a> {
         self.things().filter(|(t, _)| !t.defuns_only)
     }
 
+    /// Tree-sitter list motion commits point after each successful step.
+    pub fn list_steps(&self) -> bool {
+        self.list_things().is_some()
+    }
+
     /// Whether `forward-sexp` here is treesit's own over lists, which
     /// takes a count a list at a time: one it can't finish leaves point
     /// where it got to, where the character scan moves all the way or
@@ -2925,10 +2930,37 @@ impl<'a> Structure<'a> {
             } else {
                 0
             };
-            let sibling = self
-                .parsers_at(p, offset)
-                .into_iter()
-                .find_map(|(_, root, _)| sibling_thing(root, p, named, n < 0))?;
+            // A mode can transpose named siblings even when it
+            // leaves forward-sexp and list motion to character syntax.
+            let inline;
+            let sibling = if self.treesit
+                && matches!(
+                    self.lang,
+                    Some(
+                        Lang::Dockerfile
+                            | Lang::GoMod
+                            | Lang::GoWork
+                            | Lang::Markdown
+                            | Lang::Proto
+                    )
+                ) {
+                let block = self.tree?;
+                inline = if self.lang == Some(Lang::Markdown) {
+                    crate::markdown::inline_tree(block, self.text, p)
+                } else {
+                    None
+                };
+                sibling_thing(
+                    inline.as_ref().unwrap_or(block).root_node(),
+                    p,
+                    named,
+                    n < 0,
+                )
+            } else {
+                self.parsers_at(p, offset)
+                    .into_iter()
+                    .find_map(|(_, root, _)| sibling_thing(root, p, named, n < 0))
+            }?;
             let (near, far) = if n > 0 {
                 (sibling.start_byte(), sibling.end_byte())
             } else {

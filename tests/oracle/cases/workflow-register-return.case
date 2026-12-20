@@ -1,0 +1,8 @@
+# Return through a point register after fetching text in another buffer.
+--- file report.txt
+Summary
+<point>Details
+--- file status.txt
+Build passed
+--- keys
+C-x r SPC a C-x C-f status.txt RET C-x h M-w C-x r j a C-y C-x C-s

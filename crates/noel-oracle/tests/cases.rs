@@ -36,7 +36,9 @@ const GROUPS: &[&str] = &[
     "narrow",
     "register",
     "window",
+    "workflow",
     "occur",
+    "dired",
     "fuzz",
     "misc",
 ];

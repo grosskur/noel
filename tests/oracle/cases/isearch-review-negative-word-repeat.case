@@ -1,0 +1,5 @@
+# A negative count following a failed search leaves the input empty (2027005405).
+--- file t.txt
+short
+--- keys
+C-s z z z C-g C-u - 2 C-w C-s o RET C-j

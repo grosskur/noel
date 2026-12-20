@@ -223,6 +223,8 @@ fn oracle_tty_cases() {
             .unwrap_or_else(|e| panic!("{}: {e}", exp_path.display()));
         let want = TtyExpected::parse(&src).unwrap_or_else(|e| panic!("{}: {e}", case.name));
         ran += 1;
+        #[cfg(debug_assertions)]
+        let _trace = noel_core::testing::CommandTrace::start("tty", &case.name);
         let got = std::panic::catch_unwind(|| run_case(&case));
         let Ok((screen, cursor, attrs)) = got else {
             failures.push(format!("{}: panicked", case.name));

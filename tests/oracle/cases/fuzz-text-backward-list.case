@@ -1,0 +1,5 @@
+# A failed multi-list scan leaves point where it started.
+--- file t.txt
+(a (x y) <point>z)
+--- keys
+M-2 C-M-p

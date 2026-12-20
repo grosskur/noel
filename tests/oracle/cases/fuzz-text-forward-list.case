@@ -1,0 +1,5 @@
+# A failed forward scan leaves point at the origin.
+--- file t.txt
+(a <point>(x y) z)
+--- keys
+M-2 C-M-n

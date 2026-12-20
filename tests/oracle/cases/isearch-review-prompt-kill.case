@@ -1,0 +1,5 @@
+# A failed kill across the Search prompt still saves its text (2027034097).
+--- file t.txt
+<eof>
+--- keys
+C-s RET C-u DEL

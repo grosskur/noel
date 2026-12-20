@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sql",
+  "text": "-- customers\nSELECT id, name\nFROM users\nWHERE id > 3\nORDER BY name;\n",
+  "point": 1,
+  "mark": 21,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "a.sql",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sql": "-- customers\nSELECT id, name\nFROM users\nWHERE id > 3\nORDER BY name;\n"
+  },
+  "minibuffer": null
+}

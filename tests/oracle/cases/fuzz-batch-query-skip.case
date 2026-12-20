@@ -1,0 +1,5 @@
+# Stop after skipping one match, while the next question is live.
+--- file t.txt
+<point>one two three
+--- keys
+M-% o RET O RET n

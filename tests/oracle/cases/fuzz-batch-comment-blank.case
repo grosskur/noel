@@ -1,0 +1,6 @@
+# A blank can be the entire user-supplied comment delimiter.
+--- file t.txt
+<point>alpha beta
+gamma
+--- keys
+M-; SPC RET

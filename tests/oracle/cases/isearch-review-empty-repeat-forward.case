@@ -1,0 +1,5 @@
+# C-s in an empty Search prompt restores the last search (2027016163).
+--- file t.txt
+<eof>
+--- keys
+C-s a RET C-s C-w RET C-s

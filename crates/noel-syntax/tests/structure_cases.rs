@@ -410,7 +410,12 @@ fn empty_and_edges() {
             "Scan error: \"Unbalanced parentheses\", 1, 1"
         );
         assert_eq!(s.beginning_of_defun(0, 1), None);
-        assert_eq!(s.defun_range(0), None);
+        // C-M-h sets an active, empty region even in an empty buffer.
+        // Use the mode's ordinary defun rules here. The character-scan
+        // override above disables Go's tree-sitter defun motion.
+        let ordinary = Structure::new(&text, tree.as_ref(), lang);
+        assert_eq!(ordinary.defun_range(0), Some(0..0));
+        assert_eq!(s.defun_range(0), lang.is_none().then_some(0..0));
         assert_eq!(s.paren_match(0), None);
         assert_eq!(s.matching_open(0), None);
         assert_eq!(s.context_at(0), Context::Code);

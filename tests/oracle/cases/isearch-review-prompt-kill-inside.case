@@ -1,0 +1,5 @@
+# When point is in a prompt the kill ends there.
+--- file t.txt
+<eof>
+--- keys
+C-s RET abc C-a C-b C-u DEL

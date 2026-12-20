@@ -1,0 +1,21 @@
+{
+  "buffer": "draft.txt",
+  "text": "notes\n",
+  "point": 6,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Undo",
+  "buffers": [
+    "draft.txt",
+    "final.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "draft.txt": "notes\n",
+    "final.txt": "release!\n"
+  },
+  "minibuffer": null
+}

@@ -31,8 +31,8 @@
 ;; If the keys run out while Emacs waits for input outside the command
 ;; loop (a key sequence left unfinished, or a prompt read with `read-event'
 ;; such as `save-some-buffers' asks), an idle timer notices and the case
-;; fails with exit status 3 instead of hanging.  OUT.json is only written
-;; when the case ran to completion.
+;; fails with exit status 3 instead of hanging.  A pending query-replace
+;; question is captured just before reading its next answer.
 
 ;;; Code:
 
@@ -445,6 +445,18 @@ its (design §2.3). Nothing here is a preference."
       (setq unread-command-events keys))))
 
 (defun harness--read-key-advice (orig &rest args)
+  ;; A pending query-replace question is an observable state, just
+  ;; like an active minibuffer.  Capture it at the same boundary as
+  ;; noel's input-closed hook, before reading the next answer.  This
+  ;; worker cannot be reused halfway through a command.
+  (when (and harness--started
+             (null unread-command-events)
+             (null executing-kbd-macro)
+             (memq this-command '(query-replace query-replace-regexp)))
+    (setq harness--dirty t)
+    (when (car args)
+      (setq harness--message (substring-no-properties (car args))))
+    (harness--finish))
   ;; With a queue, read-key can consume a whole prefix binding for
   ;; a single query-replace answer.  Keep the rest of the binding
   ;; queued as if it had arrived after that single event.
@@ -874,6 +886,7 @@ loop (an unfinished key sequence or an unanswered prompt), in: %s"
     (setq kill-ring nil
           kill-ring-yank-pointer nil
           global-mark-ring nil
+          register-alist nil
           search-ring nil
           regexp-search-ring nil
           minibuffer-history nil
@@ -941,8 +954,11 @@ loop (an unfinished key sequence or an unanswered prompt), in: %s"
     (when files
       (setq harness--first-file (expand-file-name (car (car files)) harness--dir))
       (find-file harness--first-file)
-      (when-let* ((mode (plist-get case :mode)))
-        (author-enable-mode (intern mode)))
+      (when-let* ((name (plist-get case :mode))
+                  (mode (intern name)))
+        (author-enable-mode mode)
+        (unless (eq major-mode mode)
+          (error "Requested %s but got %s" mode major-mode)))
       (harness--pre-redisplay)
       (let ((point (plist-get case :point))
             (mark (plist-get case :mark)))

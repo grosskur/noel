@@ -1,0 +1,32 @@
+- wash dishes
+
+
+
+
+
+
+
+
+
+
+-UU-:**- F1  todo.txt       All L2     (Text) ----------------------------------
+- review patch
+- write tests
+post results
+
+
+
+
+
+
+
+-UU-:**- F1  work.txt       All L3     (Text) ----------------------------------
+
+--- cursor 0 1
+--- attrs
+11 0-12 fg=7 bg=236
+11 13-24 fg=7 bg=236 bold
+11 25-79 fg=7 bg=236
+22 0-12 fg=252 bg=239
+22 13-24 fg=252 bg=239 bold
+22 25-79 fg=252 bg=239

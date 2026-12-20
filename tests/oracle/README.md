@@ -42,22 +42,75 @@ just oracle-fuzz 2000        # more of them
 just oracle-fuzz 1 SEED      # one again, from the seed a report names
 ```
 
-`just oracle-fuzz` (design §24.9) makes cases at random, a short text and
-a few editing keys each, records them with the oracle Emacs and runs noel
-on them. It shortens each case they differ on to the keys that matter and
-writes it, with its recording, to `target/oracle-fuzz/fuzz-SEED.case`.
-For each one: find out which of the two is right (the recording is what
-Emacs did), fix noel, give the case a name and a description and move it
-here with its recording; or, where noel means to differ, list it in
-`known-divergences.txt` with the exact field changes described below.
+The batch differential fuzzer (design §24.9) types the same keys at
+noel and the pinned GNU Emacs. It compares every recorded field,
+including messages, file contents, and minibuffer state. Each seed
+determines its starting text, point and keys. Replay it with the same
+`NOEL_FUZZ_PROFILE` and, if set, `NOEL_FUZZ_MODE`.
 
-Every random session has an outcome in
-`target/oracle-fuzz/results-SEED-PROFILE.tsv`. A missing recording or
-a line too wide for the batch comparison counts separately. The fuzzer
-confirms disagreements in a fresh Emacs before shortening the sequence,
-then confirms the reduction. A reviewed difference requires the same
-case input, the same GNU recording and exactly the accepted changes.
-The original sequence needs its own case if it differs from its reduction.
+| Profile | Sessions |
+|---|---|
+| `all` (default) | Original seed stream with 40% text, 25% modes, 20% minibuffer and 15% windows. |
+| `text`, `modes`, `minibuffer`, `windows` | One part of the original generator. Its 18 language fixtures stay in their original order for reproducibility. |
+| `languages` | All 34 language modes available to the pinned oracle with the author's modes installed. Set `NOEL_FUZZ_MODE=tsx-ts-mode`, for example, to exercise one. |
+| `workflows` | Visit two files, transfer a region, sentence or rectangle, edit with commands such as macros, register operations, search, query replace, narrowing and undo, then save both files and switch buffers. |
+| `expanded` | 35% languages, 25% workflows, 20% text, 10% minibuffer and 10% windows. |
+
+The language pool adds TSX, YAML, SQL, Protobuf, Terraform, HCL,
+Bazel, GNU Make, Markdown, TOML, Java, Diff, Dockerfile, Go Mod,
+Go Work and CMake to the original 18. The local modes need the files
+described in [author.el](../author.el). A missing package or grammar
+is a recording failure. A text buffer cannot stand in for the author's
+mode.
+
+The other 32 language commands have no matching mode in this oracle
+installation. These cover Just, TextProto, tree-sitter queries, Zig,
+Kotlin, Swift, ERB, Vue, Svelte, Nix, Dart, Scala, XML, GraphQL,
+SCSS, Astro, Prisma, LaTeX, Typst, Haskell, OCaml and its interface
+mode, Clojure, Erlang, Gleam, Fish, Nushell, Odin, GLSL, WGSL, CUE
+and Rego. Use the headless fuzzer for safety checks on these modes.
+
+### Campaigns and replay
+
+The [recorded campaign](campaign.md) summarizes the first expanded run.
+
+Choose an output directory per campaign. The default is
+`target/oracle-fuzz`. Worker count defaults to available parallelism.
+
+```sh
+export NOEL_FUZZ_OUT="$PWD/target/fuzz-work/campaign"
+export NOEL_FUZZ_PROFILE=expanded NOEL_FUZZ_WORKERS=12
+just oracle-fuzz 100000 2027000000
+NOEL_FUZZ_REPLAY="$NOEL_FUZZ_OUT/sessions-2027000000-Expanded.jsonl" \
+    cargo test -p noel-core --test oracle -- --ignored --nocapture replay_recordings
+```
+
+- `sessions-SEED-PROFILE.jsonl` stores the original input, both states,
+  changed fields and outcome for every seed in completion order. The
+  `fresh` flag indicates that a one-shot Emacs verified the original.
+  Inspect the file during a run or replay it offline on a later build.
+- `results-SEED-PROFILE.tsv` lists the mode and outcome in seed order.
+  An exact reviewed difference needs the same input, GNU recording
+  and accepted changes. An unexpected difference or missing recording
+  makes the run fail. A timeout counts as missing.
+- `groups-SEED-PROFILE.tsv` groups findings by mode, changed fields
+  and shortened keys. A worker removes command steps while preserving
+  the set of changed fields. A fresh Emacs confirms the reduction.
+  Set `NOEL_FUZZ_REDUCE=0` to keep the full sequence for every group.
+- `fuzz-SEED.case`, `.expected.json` and `.actual.json` contain a
+  reproducer and each available result for that finding. Save a
+  focused case here with its fix. If noel deliberately differs,
+  record the original sequence separately from any shorter case
+  and explain the exact field changes below.
+- Offline replay compares the saved GNU snapshots against fresh
+  noel runs, writes `replay-*.tsv` and saves changed outcomes to
+  `changed-*.jsonl`. It leaves the original recordings intact.
+  Missing GNU snapshots remain missing until recorded successfully.
+
+Wide lines are compared using the same logical lines in both batch
+harnesses. Only the terminal oracle tests wrapping. A query-replace
+sequence ending while Emacs awaits another answer records the pending
+question, point and edits as shown, without sending an extra key.
 
 ## Reviewing deliberate differences
 
@@ -144,8 +197,8 @@ Name a case `GROUP-WHAT.case`, where the group is one of `motion`,
 `insert`, `delete`, `kill`, `yank`, `mark`, `undo`, `case`, `transpose`,
 `indent`, `arg`, `macro`, `info`, `minibuf`, `complete`, `file`, `buffer`,
 `goto`, `help`, `isearch`, `replace`, `shell`, `lsp`, `fill`, `narrow`,
-`register`, `window`, `occur`, `fuzz` or `misc`. Keep each case
-small and about one thing.
+`register`, `window`, `occur`, `dired`, `workflow`, `fuzz` or `misc`. Keep each
+case small and about one thing.
 
 The Rust parser is `Case::parse` in `crates/noel-oracle`; harness.el has
 its own copy. `crates/noel-oracle/tests/cases.rs` parses every case and
@@ -231,7 +284,8 @@ real `emacs -nw` in a pseudo-terminal and comparing.
 - During query-replace, a queued prefix can make `read-key` consume
   the rest of the binding too. The harness keeps those later events
   queued. In terminal Emacs, typing `n C-x f 4 0 RET` at a match sets
-  the fill column to 40 and leaves the buffer open.
+  the fill column to 40 and leaves the buffer open. A pending query
+  is captured immediately before Emacs reads another answer.
 - The minibuffer: batch `read-from-minibuffer` reads a line from stdin. The
   harness makes the C code use the real minibuffer, for `yes-or-no-p`'s
   first question too. A wrong answer asks again from C, past the harness,
@@ -266,9 +320,10 @@ real `emacs -nw` in a pseudo-terminal and comparing.
   date after each command that changed the text, so that the next one
   sees the trees an interactive Emacs would have.
 
-If the keys run out while Emacs is waiting for input outside the command
-loop (an unfinished key sequence, or a prompt read with `read-event` such
-as `C-x s`'s questions), an idle timer notices and the case fails instead
+Except at a query-replace question, if the keys run out while Emacs is
+waiting for input outside the command loop (an unfinished key sequence,
+or a prompt read with `read-event` such as `C-x s`'s questions), an idle
+timer notices and the case fails instead
 of hanging. Cases also fail if the keys end with a prefix argument pending,
 if Emacs exits with keys left, or if Emacs tried to read from stdin.
 
@@ -279,8 +334,8 @@ macros, prefix arguments, the minibuffer and completion, files, buffers,
 and the messages these commands show. They can't cover:
 
 - Windows and display: splitting, `C-x o`, scrolling (`C-v`, `M-v`, `C-l`,
-  `M-r`), the mode line, `*Completions*` placement, and lines wider than the
-  window. These go to the terminal oracle in `tests/oracle-tty/`. A batch
+  `M-r`), the mode line, `*Completions*` placement, and wrapping of long
+  lines. These go to the terminal oracle in `tests/oracle-tty/`. A batch
   case may open a window (`C-x 4 f`, `C-h k`, `C-x C-b`), but only the
   selected window's buffer and the buffer list are recorded.
 - Anything that depends on time: idle timers (`show-paren-mode`, eldoc,
@@ -297,9 +352,8 @@ and the messages these commands show. They can't cover:
   work, and the `shell` cases use deterministic commands (`echo`,
   `printf`, `seq`, `tr`). An asynchronous command that keeps running
   (`sleep 10`) shows its buffer and questions reliably.
-- Language-aware commands, which are tested against formatter output
-  (design §24.6), since `emacs -Q` doesn't have the author's language
-  modes.
+- Commands specific to a language whose matching Emacs mode is unavailable.
+  See the list of supported modes in the random cases section above.
 - Contents of help and list buffers (`*Help*`, `*Buffer List*`,
   `*Completions*`), which describe Emacs rather than noel.
 - Tracked files in a Git repository. A case's files can make a repository
@@ -307,8 +361,10 @@ and the messages these commands show. They can't cover:
   `.git/objects/.keep` and `.git/refs/.keep`), but every file in it is
   untracked, since an index is binary.
 
-Keep lines under 80 columns and buffers under 22 lines, so screen lines
-equal logical lines and nothing scrolls. Answer every prompt within the
-keys. `M-x` completion depends on which commands exist, so choose inputs
-whose matches are commands noel has too (`ren-buf`, not `fi-fi`, which in
-Emacs also matches `find-alternate-file` and many others).
+For screen-dependent behavior, keep lines under 80 columns and buffers
+under 22 lines or use the terminal oracle. Answer every prompt within
+the keys unless the case tests an active minibuffer or a pending
+query-replace question. `M-x` completion depends on which commands exist,
+so choose inputs whose matches are commands noel has too. For example,
+`ren-buf` works. In Emacs `fi-fi` also matches `find-alternate-file` and
+many other commands.

@@ -1,0 +1,21 @@
+{
+  "buffer": "todo.txt",
+  "text": "- wash dishes\n",
+  "point": 15,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "todo.txt",
+    "work.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "todo.txt": "- wash dishes\n",
+    "work.txt": "- review patch\n- write tests\npost results\n"
+  },
+  "minibuffer": null
+}

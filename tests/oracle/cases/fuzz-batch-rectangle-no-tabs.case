@@ -1,0 +1,9 @@
+# Splitting a tab expands its remainder when indent-tabs-mode is off.
+--- file t.txt
+<point>a
+b
+1234567890
+		x
+--- set indent-tabs-mode nil
+--- keys
+C-SPC C-n C-f C-x r r a C-n C-e C-x r i a

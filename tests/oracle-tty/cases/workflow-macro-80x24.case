@@ -1,0 +1,10 @@
+# A checklist macro recorded on one file runs twice in another window.
+--- file todo.txt
+wash dishes
+--- file work.txt
+review patch
+write tests
+post results
+--- keys
+C-x ( - SPC C-n C-a C-x ) C-x 4 f work.txt RET M-2 C-x e C-x o
+--- size 80x24

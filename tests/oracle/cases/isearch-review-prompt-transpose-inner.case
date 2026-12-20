@@ -1,0 +1,5 @@
+# Transposition can swap the second and third lines of minibuffer input.
+--- file t.txt
+<eof>
+--- keys
+C-s RET a C-q C-j b C-q C-j c C-x C-t

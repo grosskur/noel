@@ -1,0 +1,6 @@
+# Keep Japanese punctuation with its preceding character.
+--- file t.txt
+<point>テスト。次の文です。
+--- set fill-column 7
+--- keys
+M-q

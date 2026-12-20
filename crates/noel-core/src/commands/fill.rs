@@ -5,6 +5,7 @@ use std::ops::Range;
 
 use noel_syntax::{Context, Lang};
 use noel_text::Text;
+use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;
 
 use crate::cmd;
@@ -48,6 +49,8 @@ pub fn commands() -> Vec<CommandSpec> {
 /// `sentence-end-double-space` is on.
 struct Word<'s> {
     text: &'s str,
+    /// Input line and byte offset, to replace only changed separators.
+    source: (usize, usize),
     sentence_end: bool,
     join_next: bool,
     /// SGML filling keeps a tag with the preceding word.
@@ -66,6 +69,11 @@ fn strip_trailing_html_tags(mut s: &str) -> &str {
     s
 }
 
+/// Closing punctuation can hang over the right margin.
+fn cjk_close(c: char) -> bool {
+    "、。！？：；」』）］】〉》".contains(c)
+}
+
 /// The words of `lines`, the text of a paragraph's lines without their
 /// prefixes.
 fn words<'s>(lines: &[&'s str], html_tags: bool) -> Vec<Word<'s>> {
@@ -79,7 +87,11 @@ fn words<'s>(lines: &[&'s str], html_tags: bool) -> Vec<Word<'s>> {
         while !rest.is_empty() {
             let end = rest.find([' ', '\t']).unwrap_or(rest.len());
             let (text, after) = rest.split_at(end);
-            let spaced = after.is_empty() || after.starts_with('\t') || after.starts_with("  ");
+            // Filling turns each tab into one space. Joining lines
+            // supplies a second space after a lone trailing blank.
+            let spaced = after.is_empty()
+                || matches!(after.as_bytes().get(1), Some(b' ' | b'\t'))
+                || (after.len() == 1 && i + 1 < lines.len());
             let base = if html_tags {
                 strip_trailing_html_tags(text)
             } else {
@@ -103,8 +115,38 @@ fn words<'s>(lines: &[&'s str], html_tags: bool) -> Vec<Word<'s>> {
                     sentence_tag = ends_sentence(before);
                 }
             }
+            // Han and kana allow line breaks inside what would
+            // otherwise be a single word. Keep graphemes and closing
+            // punctuation intact, and don't add spaces at these breaks.
+            let offset = line.len() - rest.len();
+            let mut start = 0;
+            if text.contains(joins_without_space) {
+                let mut previous = None;
+                for (at, cluster) in text.grapheme_indices(true) {
+                    let ch = cluster.chars().next().unwrap();
+                    if let Some(prev) = previous
+                        && (joins_without_space(prev)
+                            || joins_without_space(ch)
+                            || cjk_close(prev)
+                            || cjk_close(ch))
+                        && !"),.!?".contains(ch)
+                        && !"「『（［【〈《([".contains(prev)
+                    {
+                        out.push(Word {
+                            text: &text[start..at],
+                            source: (i, offset + start),
+                            sentence_end: false,
+                            tag: false,
+                            join_next: true,
+                        });
+                        start = at;
+                    }
+                    previous = Some(ch);
+                }
+            }
             out.push(Word {
-                text,
+                text: &text[start..],
+                source: (i, offset + start),
                 sentence_end: ended && spaced,
                 tag: html_tags && text.starts_with('<') && text.contains('>'),
                 join_next: after.is_empty()
@@ -168,10 +210,18 @@ fn fill_words_spans(
         let ww = width(w.text, 0, tw);
         if i > line {
             let sep = sep(&words[i - 1]);
+            // The last wide character can straddle the fill column
+            // at the end of the paragraph.
+            let fits_last = i + 1 == words.len()
+                && col + sep.len() < fill
+                && w.text.starts_with(super::motion::joins_without_space)
+                && ww == 2;
             let start = (line + 1..=i)
                 .rev()
                 .find(|&j| !words[j].tag && may_end_line(&words[j - 1]))
-                .filter(|_| col + sep.len() + ww > fill);
+                .filter(|_| {
+                    col + sep.len() + ww > fill && !w.text.starts_with(cjk_close) && !fits_last
+                });
             if let Some(j) = start {
                 // The words from `j` on go to the next line.
                 out.truncate(spans[j - 1].end);
@@ -183,10 +233,14 @@ fn fill_words_spans(
                     let begin = out.rfind('\n').map_or(0, |p| p + 1);
                     let offset = if begin == 0 { initial } else { 0 };
                     let extra = fill.saturating_sub(offset + width(&out[begin..], offset, tw));
-                    let gaps = j - line - 1;
+                    // Only existing spaces can be stretched. A possible
+                    // break between Han or kana is not a word space.
+                    let gaps = words[line..j - 1].iter().filter(|w| !w.join_next).count();
                     let mut prev = 0;
-                    for (k, span) in spans[line + 1..j].iter_mut().enumerate() {
-                        let share = ((k + 1) * extra + gaps / 2) / gaps;
+                    let mut k = 0;
+                    for (before, span) in words[line..j - 1].iter().zip(&mut spans[line + 1..j]) {
+                        k += usize::from(!before.join_next);
+                        let share = (k * extra + gaps / 2).checked_div(gaps).unwrap_or(0);
                         if share > prev {
                             out.insert_str(span.start + prev, &" ".repeat(share - prev));
                         }
@@ -385,7 +439,14 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize) -> CmdResult {
     // Emacs joins the lines from the first break before wrapping
     // them again. Undo of the first change to a saved buffer returns
     // there. Later changes and fills with a prefix restore point.
-    if undo_at_break && let Some(at) = first_break {
+    let sentence_join = double
+        && lines
+            .first()
+            .is_some_and(|s| s.ends_with(|c| super::motion::sentence_punctuation(c, html_tags)));
+    if undo_at_break
+        && !sentence_join
+        && let Some(at) = first_break
+    {
         ed.cur_mut().text.set_point_before_command(Some(at));
         ed.set_point(at);
     }
@@ -393,26 +454,16 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize) -> CmdResult {
     let delta = new.len() as isize - p.range.len() as isize;
     // Collect each word's byte span in `old` so we edit only the changed
     // inter-word whitespace/prefixes, leaving markers inside words put.
-    let mut old_spans = Vec::with_capacity(ws.len());
-    for (r, line) in p.texts.iter().zip(&lines) {
-        let base = r.start - start;
-        let mut off = 0;
-        let bytes = line.as_bytes();
-        while off < bytes.len() {
-            while off < bytes.len() && matches!(bytes[off], b' ' | b'\t') {
-                off += 1;
-            }
-            if off >= bytes.len() {
-                break;
-            }
-            let w_start = off;
-            while off < bytes.len() && !matches!(bytes[off], b' ' | b'\t') {
-                off += 1;
-            }
-            old_spans.push((base + w_start)..(base + off));
-        }
-    }
-    if old_spans.len() == new_spans.len() && !old_spans.is_empty() {
+    let old_spans: Vec<_> = ws
+        .iter()
+        .map(|word| {
+            let (line, offset) = word.source;
+            let at = p.texts[line].start - start + offset;
+            at..at + word.text.len()
+        })
+        .collect();
+    let mut retained_space = None;
+    if !old_spans.is_empty() {
         // Trim trailing blanks before breaking lines. Redo leaves point
         // at the last break, even if filling also trimmed the tail.
         let last_old = old_spans.last().unwrap().end;
@@ -431,6 +482,12 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize) -> CmdResult {
             let e = start + old.len() - tail_suf;
             ed.replace(s..e, &new_tail[..new_tail.len() - tail_suf])?;
         }
+        // Emacs first joins lines, then normalizes spaces and trims
+        // the tail, and finally wraps lines. We preserve markers with
+        // smaller, left-to-right changes. Remember where the last edit
+        // of each pass would have left point on redo.
+        let mut join = None;
+        let mut spaces = None;
         let mut shift: isize = 0;
         let mut prev_old = 0usize;
         let mut prev_new = 0usize;
@@ -438,12 +495,34 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize) -> CmdResult {
             let old_gap = &old[prev_old..ow.start];
             let new_gap = &new[prev_new..nw.start];
             if old_gap != new_gap {
-                let gp = old_gap
-                    .char_indices()
-                    .zip(new_gap.char_indices())
-                    .take_while(|((_, a), (_, b))| a == b)
-                    .last()
-                    .map_or(0, |((i, a), _)| i + a.len_utf8());
+                if old_gap.contains('\n') {
+                    join = Some(nw.start - usize::from(new_gap.ends_with(' ')));
+                } else if old_gap.len() > new_gap.len() && old_gap.starts_with(new_gap) {
+                    spaces = Some(nw.start);
+                }
+                // Normalize retained tabs one at a time, before
+                // deleting extra whitespace. A marker after a tab
+                // stays after the corresponding space even if the
+                // newline that followed the tab goes away.
+                let mut gp = 0;
+                for (a, b) in old_gap.chars().zip(new_gap.chars()) {
+                    if a == '\t' && b == ' ' {
+                        let pos = start + prev_new + gp;
+                        ed.replace(pos..pos + 1, " ")?;
+                    } else if a != b {
+                        break;
+                    }
+                    gp += a.len_utf8();
+                }
+                // At the newline after a retained sentence space, point
+                // stays between the two blanks of the joined sentence.
+                if gp > 0
+                    && pt == start + prev_old + gp
+                    && old_gap[gp..].starts_with('\n')
+                    && new_gap[gp..].starts_with(' ')
+                {
+                    retained_space = Some(start + prev_new + gp);
+                }
                 let s = (start as isize + (prev_old + gp) as isize + shift) as usize;
                 let e = (start as isize + ow.start as isize + shift) as usize;
                 // On joining lines, drop the next line's prefix
@@ -464,13 +543,25 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize) -> CmdResult {
                 if let Some(prefix) = new_gap[gp..].strip_prefix('\n') {
                     ed.insert_at(s, "\n")?;
                     ed.replace(s + 1..end + 1, prefix)?;
-                } else {
+                } else if s < end || gp < new_gap.len() {
                     ed.replace(s..end, &new_gap[gp..])?;
                 }
                 shift += new_gap.len() as isize - old_gap.len() as isize;
             }
             prev_old = ow.end;
             prev_new = nw.end;
+        }
+        if ed.cur().mode == crate::buffer::Mode::Text {
+            let redo = new
+                .rfind('\n')
+                .map(|i| i + 1)
+                .or_else(|| (old_tail != new_tail).then_some(last_new))
+                .or(spaces)
+                .or(join);
+            if let Some(pos) = redo {
+                let point = ed.point();
+                ed.cur_mut().text.record_unchanged(point, start + pos);
+            }
         }
     } else {
         // Trim common prefix and suffix so markers in unchanged text stay put.
@@ -515,7 +606,7 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize) -> CmdResult {
                     seen += 1;
                 }
             }
-            ed.set_point(start + pos);
+            ed.set_point(retained_space.unwrap_or(start + pos));
         }
         None if pt > old_end => ed.set_point((pt as isize + delta) as usize),
         None => ed.set_point(pt),
@@ -604,9 +695,17 @@ fn fill_region(ed: &mut Editor, start: usize, end: usize) -> CmdResult {
         }
         p = to;
     }
-    // From the last one, so that the others stay where they were found.
-    for r in paragraphs.into_iter().rev() {
-        fill_text_range(ed, r.start, r.end, &[])?;
+    // Undo returns to the first paragraph and redo to the last.
+    // Visit them in order, accounting for earlier changes in byte length.
+    let original_len = ed.cur().len();
+    for r in paragraphs {
+        let shift = ed.cur().len() as isize - original_len as isize;
+        fill_text_range(
+            ed,
+            r.start.saturating_add_signed(shift),
+            r.end.saturating_add_signed(shift),
+            &[],
+        )?;
     }
     Ok(())
 }

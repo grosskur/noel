@@ -91,7 +91,8 @@ pub fn commands() -> Vec<CommandSpec> {
         cmd!(
             "delete-backward-char",
             delete_backward_char,
-            CH,
+            // Checks read-only itself. A prefixed DEL can copy the prompt.
+            CmdFlags::NONE,
             "N &optional KILLFLAG",
             "Delete the character before point, or the active region.\nWith a prefix argument, delete that many characters and save them in\nthe kill ring."
         ),
@@ -646,25 +647,60 @@ pub fn delete_char(ed: &mut Editor, n: i64, killflag: bool) -> CmdResult {
     delete_chars(ed, n, killflag, false)
 }
 
+/// A prefixed deletion passes the raw character positions to kill-region.
+/// In the minibuffer those positions include the read-only prompt. Even
+/// when deleting it fails, the requested text goes on the kill ring.
+fn check_delete_range(ed: &mut Editor, n: i64, kill: bool) -> CmdResult {
+    let t = &ed.cur().text;
+    let mini = ed
+        .mini
+        .as_ref()
+        .filter(|_| ed.current == ed.minibuffer && t.point_min() == 0);
+    let prompt = mini.map_or("", |m| m.prompt.as_str());
+    let offset = prompt.chars().count() as i64;
+    let before = mini
+        .and_then(|m| m.prompt_point)
+        .map_or(offset, |p| prompt[..p].chars().count() as i64);
+    let ci = t.char_index(t.point()) as i64 + before + 1;
+    let target = ci.saturating_add(n);
+    if kill
+        && (target <= t.char_index(t.point_min()) as i64
+            || target > t.char_index(t.point_max()) as i64 + offset + 1)
+    {
+        return Err(CmdError::user(format!(
+            "Args out of range: #<buffer {}>, {ci}, {target}",
+            ed.cur().name
+        )));
+    }
+    if offset > 0 && ci.min(target) <= offset {
+        if !kill {
+            return Err(CmdError::user("Text is read-only"));
+        }
+        let killed = prompt
+            .chars()
+            .chain(t.chars_from(0).map(|(_, c)| c))
+            .skip((ci.min(target) - 1) as usize)
+            .take(n.unsigned_abs() as usize)
+            .collect();
+        kill::save_kill(ed, killed, n < 0);
+        ed.this_command = Some("kill-region");
+        return Err(CmdError::user(format!(
+            "Text is read-only: #<buffer {}>",
+            ed.cur().name
+        )));
+    }
+    Ok(())
+}
+
 fn delete_chars(ed: &mut Editor, n: i64, killflag: bool, compositions: bool) -> CmdResult {
     if n.abs() < 2 {
         ed.undo_auto_amalgamate();
     }
-    let t = &ed.cur().text;
-    let pt = t.point();
-    if killflag {
-        // `kill-forward-chars` passes the raw range to `kill-region`.
-        let ci = t.char_index(pt) as i64 + 1;
-        let target = ci + n;
-        if target <= t.char_index(t.point_min()) as i64
-            || target > t.char_index(t.point_max()) as i64 + 1
-        {
-            let name = ed.cur().name.clone();
-            return Err(CmdError::user(format!(
-                "Args out of range: #<buffer {name}>, {ci}, {target}"
-            )));
-        }
+    let pt = ed.point();
+    if killflag || ed.current == ed.minibuffer {
+        check_delete_range(ed, n, killflag)?;
     }
+    let t = &ed.cur().text;
     let mut p = pt;
     for _ in 0..n.unsigned_abs() {
         if n > 0 {
@@ -736,6 +772,13 @@ fn python_indent_dedent_line_backspace(ed: &mut Editor, arg: PrefixArg) -> CmdRe
 }
 
 pub fn delete_backward_char(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    if !arg.is_none()
+        && ed.current == ed.minibuffer
+        && ed.mini.as_ref().is_some_and(|m| m.prompt_point.is_some())
+    {
+        check_delete_range(ed, -arg.count(), true)?;
+    }
+    ed.barf_if_read_only()?;
     if let Some(r) = delete_active_region(ed, arg) {
         return r;
     }
@@ -1077,7 +1120,11 @@ pub fn delete_blank_lines(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
                 };
             }
         };
-        ed.set_point(from);
+        // Emacs deletes a lone blank line forward when it can back up
+        // to a preceding nonblank line. At the start of the buffer, or
+        // in a run of blank lines, undo sees a backward deletion.
+        let forward = singleblank && to > t.point_min();
+        ed.set_point(if forward { to } else { from });
         ed.delete_region(to.min(from)..from.max(to))?;
     }
     if !(thisblank && singleblank) {
@@ -1119,7 +1166,6 @@ pub fn delete_blank_lines(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 /// `fixup-whitespace`: one space at a join, none at a line start or
 /// before a closing or after an opening delimiter.
 fn fixup_whitespace(ed: &mut Editor) -> CmdResult {
-    let keep = ed.point();
     delete_space(ed, &[' ', '\t'], false)?;
     let p = ed.point();
     let t = &ed.cur().text;
@@ -1127,16 +1173,17 @@ fn fixup_whitespace(ed: &mut Editor) -> CmdResult {
     let at_eol = matches!(t.char_at(p), None | Some('\n'));
     let close = matches!(t.char_at(p), Some(')' | ']' | '}'));
     let before = t.char_before(p);
-    let after_open = matches!(before, Some('(' | '[' | '{' | '\n') | None) || before == Some('\'');
+    let after_open = matches!(before, Some('(' | '[' | '{' | '\n') | None)
+        || (before == Some('\'') && ed.cur().mode.lang().is_some());
     if !(at_bol || at_eol || close || after_open) {
         ed.insert(" ")?;
         ed.set_point(p);
     }
-    let _ = keep;
     Ok(())
 }
 
 pub fn delete_indentation(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let mut joined = false;
     ed.deactivate_mark = true;
     // `use-region-p`: an empty region is no region to join the lines of.
     let region = crate::commands::replace::use_region(ed);
@@ -1176,6 +1223,12 @@ pub fn delete_indentation(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         ed.set_point(bol as usize);
         if ed.char_before(bol as usize) != Some('\n') {
             break;
+        }
+        // Repeated joins undo together. A no-op at the first line
+        // must leave the preceding command's undo boundary intact.
+        if !joined {
+            ed.undo_auto_amalgamate();
+            joined = true;
         }
         ed.delete_region(bol as usize - 1..bol as usize)?;
         fixup_whitespace(ed)?;

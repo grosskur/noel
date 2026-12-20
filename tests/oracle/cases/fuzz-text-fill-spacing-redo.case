@@ -1,0 +1,6 @@
+# Redo space normalization after joining two lines.
+--- file t.txt
+a<point>bc   def
+ghi
+--- keys
+M-q C-/ C-f C-/ !

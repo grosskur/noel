@@ -1,0 +1,6 @@
+# Undo a join that added the second space between sentences.
+--- file t.txt
+En<point>d.
+Next.
+--- keys
+M-q C-/

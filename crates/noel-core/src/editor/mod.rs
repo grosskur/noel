@@ -786,6 +786,24 @@ impl Editor {
         self.windows.insert(w)
     }
 
+    /// A recursive read needs its own input, undo list and window point.
+    /// It takes the place of the one visible minibuffer window.
+    pub(crate) fn push_minibuffer(&mut self, depth: usize) {
+        let name = format!(" *Minibuf-{depth}*");
+        let dir = self.cur().default_directory.clone();
+        let mb = self.buffers.insert(Buffer::new(
+            &name,
+            BufferKind::Minibuffer,
+            Mode::Minibuffer,
+            dir,
+        ));
+        let number = self.win(self.mini_window).number;
+        self.mini_window = self
+            .windows
+            .insert(new_window(&mut self.buffers[mb], mb, number));
+        self.minibuffer = mb;
+    }
+
     /// Frees a window that has left the tree.
     pub fn free_window(&mut self, w: WindowId) {
         if let Some(win) = self.windows.remove(w) {
