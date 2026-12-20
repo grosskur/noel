@@ -393,6 +393,11 @@ static RULES: &[(&str, Rule)] = &[
     ("sbt", Rule::Plain(sbt)),
     ("dart-analyze", Rule::Plain(dart_analyze)),
     ("nix", Rule::Plain(nix)),
+    ("typst-header", Rule::Next(typst_header)),
+    ("typst", Rule::Plain(typst)),
+    ("prisma", Rule::Plain(prisma)),
+    ("sass", Rule::Plain(sass)),
+    ("astro-check", Rule::Plain(astro_check)),
     ("ansible-fatal", Rule::Plain(ansible_fatal)),
     ("ansible-error", Rule::Plain(ansible_error)),
     ("ansible-warning", Rule::Plain(ansible_warning)),
@@ -793,6 +798,209 @@ fn nix(t: &str, from: usize) -> Option<Hit> {
         line: Some(line),
         col,
         severity: Severity::Error,
+        ..Hit::default()
+    })
+}
+
+struct TypstLoc {
+    start: usize,
+    file: Range<usize>,
+    line: Range<usize>,
+    col: Option<Range<usize>>,
+    end: usize,
+}
+
+/// Shared matcher for Typst's `  ┌─ path/to/file.typ:LINE:COL` location line.
+fn typst_location(t: &str) -> Option<TypstLoc> {
+    let start = t.len() - t.trim_start_matches(' ').len();
+    let rest = t[start..].strip_prefix("┌─ ")?;
+    let file_start = start + "┌─ ".len();
+    let file_end = gradle_kotlin_file_end(t, file_start)?;
+    let file = &t[file_start..file_end];
+    if file.contains([' ', '\t']) || !file.ends_with(".typ") {
+        return None;
+    }
+    let b = t.as_bytes();
+    let line = number_at(b, file_end + 1)?;
+    let (col, end) = if b.get(line.end) == Some(&b':')
+        && let Some(c) = number_at(b, line.end + 1)
+    {
+        let e = c.end;
+        (Some(c), e)
+    } else {
+        (None, line.end)
+    };
+    if end != t.len() || rest.is_empty() {
+        return None;
+    }
+    Some(TypstLoc {
+        start,
+        file: file_start..file_end,
+        line,
+        col,
+        end,
+    })
+}
+
+/// noel's `typst-header`: `error: ...` or `warning: ...` followed by
+/// `  ┌─ file.typ:12:5`.
+fn typst_header(prev: &str, blanks: usize, t: &str) -> Option<(Hit, Head)> {
+    if blanks > 0 {
+        return None;
+    }
+    let (severity, prefix_len) = if prev.starts_with("error:") {
+        (Severity::Error, 5)
+    } else if prev.starts_with("warning:") {
+        (Severity::Warning, 7)
+    } else {
+        return None;
+    };
+    let loc = typst_location(t)?;
+    let mut faces = SmallVec::new();
+    faces.push((0..prefix_len, severity.face()));
+    Some((
+        Hit {
+            whole: loc.start..loc.end,
+            link: loc.file.start..loc.end,
+            file: Some(loc.file),
+            line: Some(loc.line),
+            col: loc.col,
+            severity,
+            ..Hit::default()
+        },
+        Head { faces },
+    ))
+}
+
+/// noel's `typst`: standalone `  ┌─ file.typ:12:5` secondary spans.
+fn typst(t: &str, from: usize) -> Option<Hit> {
+    if from > 0 {
+        return None;
+    }
+    let loc = typst_location(t)?;
+    Some(Hit {
+        whole: loc.start..loc.end,
+        link: loc.file.start..loc.end,
+        file: Some(loc.file),
+        line: Some(loc.line),
+        col: loc.col,
+        severity: Severity::Error,
+        ..Hit::default()
+    })
+}
+
+/// noel's `prisma`: Prisma schema validation location lines such as
+/// `  -->  prisma/schema.prisma:14`.
+fn prisma(t: &str, from: usize) -> Option<Hit> {
+    if from > 0 {
+        return None;
+    }
+    let s = t.len() - t.trim_start_matches(' ').len();
+    if s == 0 {
+        return None;
+    }
+    let after = t[s..].strip_prefix("-->  ")?;
+    let file_start = t.len() - after.len();
+    let file_end = gradle_kotlin_file_end(t, file_start)?;
+    let file = &t[file_start..file_end];
+    if file.contains([' ', '\t']) || !file.ends_with(".prisma") {
+        return None;
+    }
+    let b = t.as_bytes();
+    let line = number_at(b, file_end + 1)?;
+    let (col, end) = if b.get(line.end) == Some(&b':')
+        && let Some(c) = number_at(b, line.end + 1)
+    {
+        let e = c.end;
+        (Some(c), e)
+    } else {
+        (None, line.end)
+    };
+    if end != t.len() {
+        return None;
+    }
+    Some(Hit {
+        whole: s..end,
+        link: file_start..end,
+        file: Some(file_start..file_end),
+        line: Some(line),
+        col,
+        severity: Severity::Error,
+        ..Hit::default()
+    })
+}
+
+/// noel's `sass`: Dart Sass stack/location lines such as
+/// `  src/theme.scss 4:10  root stylesheet`.
+fn sass(t: &str, from: usize) -> Option<Hit> {
+    if from > 0 {
+        return None;
+    }
+    let s = t.len() - t.trim_start_matches(' ').len();
+    if s < 2 {
+        return None;
+    }
+    let rest = &t[s..];
+    let sp = rest.find(' ')?;
+    let file_start = s;
+    let file_end = s + sp;
+    let file = &t[file_start..file_end];
+    if !(file.ends_with(".scss") || file.ends_with(".sass")) {
+        return None;
+    }
+    let b = t.as_bytes();
+    let line = number_at(b, file_end + 1)?;
+    if b.get(line.end) != Some(&b':') {
+        return None;
+    }
+    let col = number_at(b, line.end + 1)?;
+    if !t[col.end..].starts_with("  ") {
+        return None;
+    }
+    Some(Hit {
+        whole: s..col.end,
+        link: file_start..col.end,
+        file: Some(file_start..file_end),
+        line: Some(line),
+        col: Some(col),
+        severity: Severity::Error,
+        ..Hit::default()
+    })
+}
+
+/// noel's `astro-check`: `src/pages/index.astro:12:5 - error ts(2322): ...`,
+/// `warning ts(6133): ...`, or `hint ts(80001): ...`.
+fn astro_check(t: &str, from: usize) -> Option<Hit> {
+    if from > 0 {
+        return None;
+    }
+    let file_end = gradle_kotlin_file_end(t, 0)?;
+    let file = &t[..file_end];
+    if file.contains([' ', '\t']) || !file.ends_with(".astro") {
+        return None;
+    }
+    let (line, col) = colon_line_col(t.as_bytes(), file_end)?;
+    let rest = t[col.end..].strip_prefix(" - ")?;
+    let (severity, after_level) = if let Some(r) = rest.strip_prefix("error ") {
+        (Severity::Error, r)
+    } else if let Some(r) = rest.strip_prefix("warning ") {
+        (Severity::Warning, r)
+    } else {
+        (Severity::Info, rest.strip_prefix("hint ")?)
+    };
+    let after_ts = after_level.strip_prefix("ts(")?;
+    let num_end = digits(after_ts.as_bytes(), 0);
+    if num_end == 0 || !after_ts[num_end..].starts_with("):") {
+        return None;
+    }
+    let end = t.len() - after_ts.len() + num_end + 2;
+    Some(Hit {
+        whole: 0..end,
+        link: 0..end,
+        file: Some(0..file_end),
+        line: Some(line),
+        col: Some(col),
+        severity,
         ..Hit::default()
     })
 }
@@ -2087,5 +2295,94 @@ mod tests {
         );
         // Plain sbt info timestamps are not file locations.
         assert!(parse("[info] 12:30:45 done").messages.is_empty());
+    }
+
+    #[test]
+    fn web_data_docs_diagnostics() {
+        // Typst CLI error + warning with `┌─ file.typ:line:col`, and standalone span.
+        let mut p = Parser::new();
+        assert!(p.line("error: unknown variable: foo").messages.is_empty());
+        let line = p.line("  ┌─ docs/main.typ:12:5");
+        let m = &line.messages[0];
+        assert_eq!(
+            (m.rule, m.severity, m.file.as_deref(), m.line, m.column),
+            (
+                "typst-header",
+                Severity::Error,
+                Some("docs/main.typ"),
+                Some(12),
+                Some(5),
+            )
+        );
+        assert_eq!(line.revise.as_ref().map(|r| r.back), Some(1));
+
+        assert!(p.line("warning: heading is empty").messages.is_empty());
+        let line = p.line("  ┌─ docs/main.typ:4:1");
+        let m = &line.messages[0];
+        assert_eq!(
+            (m.rule, m.severity, m.file.as_deref(), m.line, m.column),
+            (
+                "typst-header",
+                Severity::Warning,
+                Some("docs/main.typ"),
+                Some(4),
+                Some(1),
+            )
+        );
+
+        let m = &parse("  ┌─ docs/extra.typ:7:3").messages[0];
+        assert_eq!(
+            (m.rule, m.severity, m.file.as_deref(), m.line, m.column),
+            (
+                "typst",
+                Severity::Error,
+                Some("docs/extra.typ"),
+                Some(7),
+                Some(3),
+            )
+        );
+
+        // Prisma schema validation `  -->  prisma/schema.prisma:14`.
+        let m = &parse("  -->  prisma/schema.prisma:14").messages[0];
+        assert_eq!(
+            (m.rule, m.severity, m.file.as_deref(), m.line, m.column),
+            (
+                "prisma",
+                Severity::Error,
+                Some("prisma/schema.prisma"),
+                Some(14),
+                None,
+            )
+        );
+
+        // Dart Sass CLI `  src/theme.scss 4:10  root stylesheet`.
+        let m = &parse("  src/theme.scss 4:10  root stylesheet").messages[0];
+        assert_eq!(
+            (m.rule, m.severity, m.file.as_deref(), m.line, m.column),
+            (
+                "sass",
+                Severity::Error,
+                Some("src/theme.scss"),
+                Some(4),
+                Some(10),
+            )
+        );
+
+        // LaTeX `-file-line-error` and `xmllint` match via `gnu`; `astro check` matches via `typescript-tsc-pretty`.
+        let m = &parse("./paper.tex:42: Undefined control sequence.").messages[0];
+        assert_eq!(
+            (m.rule, m.file.as_deref(), m.line),
+            ("gnu", Some("./paper.tex"), Some(42))
+        );
+        let m = &parse("pom.xml:12: parser error : Opening and ending tag mismatch").messages[0];
+        assert_eq!(
+            (m.rule, m.file.as_deref(), m.line),
+            ("gnu", Some("pom.xml"), Some(12))
+        );
+        let m = &parse("src/pages/index.astro:12:5 - error ts(2322): Type 'number' is not assignable to type 'string'.").messages[0];
+        assert_eq!(
+            (m.file.as_deref(), m.line, m.column),
+            (Some("src/pages/index.astro"), Some(12), Some(5))
+        );
     }
 }
