@@ -271,6 +271,52 @@ pub static ROWS: &[Row] = &[
         modes: &["typst-mode", "typst-ts-mode"],
         programs: &[&["tinymist"], &["typst-lsp"]],
     },
+    Row {
+        // eglot's `(haskell-mode . (eglot-alternatives '(("haskell-language-server-wrapper" "--lsp") "static-ls")))`.
+        langs: &[(Haskell, None)],
+        modes: &["haskell-mode", "haskell-ts-mode"],
+        programs: &[
+            &["haskell-language-server-wrapper", "--lsp"],
+            &["static-ls"],
+        ],
+    },
+    Row {
+        // eglot's `(((caml-mode :language-id "ocaml") (ocaml-ts-mode :language-id "ocaml") (tuareg-mode :language-id "ocaml") reason-mode) . ("ocamllsp"))`.
+        langs: &[
+            (Ocaml, Some("ocaml")),
+            (OcamlInterface, Some("ocaml.interface")),
+        ],
+        modes: &[
+            "caml-mode",
+            "ocaml-ts-mode",
+            "ocaml-interface-ts-mode",
+            "tuareg-mode",
+            "reason-mode",
+        ],
+        programs: &[&["ocamllsp"]],
+    },
+    Row {
+        // eglot's `((clojure-mode clojurescript-mode clojurec-mode clojure-ts-mode) . ("clojure-lsp"))`.
+        langs: &[(Clojure, None)],
+        modes: &[
+            "clojure-mode",
+            "clojurescript-mode",
+            "clojurec-mode",
+            "clojure-ts-mode",
+        ],
+        programs: &[&["clojure-lsp"]],
+    },
+    Row {
+        // eglot's `(erlang-mode . ("elp" "server"))`, with `erlang_ls` as fallback.
+        langs: &[(Erlang, None)],
+        modes: &["erlang-mode", "erlang-ts-mode"],
+        programs: &[&["elp", "server"], &["erlang_ls"]],
+    },
+    Row {
+        langs: &[(Gleam, None)],
+        modes: &["gleam-mode", "gleam-ts-mode"],
+        programs: &[&["gleam", "lsp"]],
+    },
 ];
 
 /// The row that manages `lang`, if one does.
@@ -365,6 +411,21 @@ mod tests {
         assert!(ROWS[row_for(Latex).unwrap()].alternatives());
         assert_eq!(language_id(Typst, "typst-ts-mode"), "typst");
         assert!(ROWS[row_for(Typst).unwrap()].alternatives());
+        assert_eq!(language_id(Haskell, "haskell-ts-mode"), "haskell");
+        assert!(ROWS[row_for(Haskell).unwrap()].alternatives());
+        assert_eq!(row_for(Ocaml), row_for(OcamlInterface));
+        assert_eq!(language_id(Ocaml, "ocaml-ts-mode"), "ocaml");
+        assert_eq!(
+            language_id(OcamlInterface, "ocaml-interface-ts-mode"),
+            "ocaml.interface"
+        );
+        assert!(!ROWS[row_for(Ocaml).unwrap()].alternatives());
+        assert_eq!(language_id(Clojure, "clojure-ts-mode"), "clojure");
+        assert!(!ROWS[row_for(Clojure).unwrap()].alternatives());
+        assert_eq!(language_id(Erlang, "erlang-ts-mode"), "erlang");
+        assert!(ROWS[row_for(Erlang).unwrap()].alternatives());
+        assert_eq!(language_id(Gleam, "gleam-ts-mode"), "gleam");
+        assert!(!ROWS[row_for(Gleam).unwrap()].alternatives());
         assert_eq!(row_for(Html), row_for(Mhtml));
         assert_eq!(language_id(Html, "html-ts-mode"), "html");
         assert_eq!(language_id(Mhtml, "mhtml-ts-mode"), "html");

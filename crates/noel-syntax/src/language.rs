@@ -58,6 +58,12 @@ pub enum Lang {
     Prisma,
     Latex,
     Typst,
+    Haskell,
+    Ocaml,
+    OcamlInterface,
+    Clojure,
+    Erlang,
+    Gleam,
 }
 
 /// How lines are indented (design §15.5).
@@ -136,6 +142,28 @@ fn tsx() -> tree_sitter::Language {
 fn xml() -> tree_sitter::Language {
     tree_sitter_xml::LANGUAGE_XML.into()
 }
+
+fn ocaml() -> tree_sitter::Language {
+    tree_sitter_ocaml::LANGUAGE_OCAML.into()
+}
+
+fn ocaml_interface() -> tree_sitter::Language {
+    tree_sitter_ocaml::LANGUAGE_OCAML_INTERFACE.into()
+}
+
+const OCAML_DEFUNS: &[&str] = &[
+    "value_definition",
+    "value_specification",
+    "type_definition",
+    "module_definition",
+    "module_type_definition",
+    "exception_definition",
+    "external",
+    "class_definition",
+    "class_type_definition",
+    "method_definition",
+    "method_specification",
+];
 
 macro_rules! grammar {
     ($krate:ident) => {{
@@ -1385,6 +1413,136 @@ pub static LANGUAGES: &[Language] = &[
         symbol_chars: "_-",
         defuns: &["section", "heading", "code", "let", "show", "set"],
     },
+    Language {
+        lang: Lang::Haskell,
+        name: "haskell",
+        mode_name: "Haskell",
+        files: &["*.hs", "*.hs-boot", "*.hsig", "*.hsc"],
+        interpreters: &["runhaskell", "runghc"],
+        cookies: &["haskell", "haskell-ts"],
+        grammar: grammar!(tree_sitter_haskell),
+        comment_start: Some("-- "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        indent_offset: 2,
+        tabs: Some(false),
+        electric: "\n}])",
+        symbol_chars: "_'",
+        defuns: &[
+            "function",
+            "bind",
+            "data_type",
+            "newtype",
+            "type_synonym",
+            "class",
+            "instance",
+            "type_family",
+            "data_family",
+            "pattern_synonym",
+            "foreign_import",
+        ],
+    },
+    Language {
+        lang: Lang::Ocaml,
+        name: "ocaml",
+        mode_name: "OCaml",
+        files: &["*.ml"],
+        interpreters: &["ocaml"],
+        cookies: &["ocaml", "ocaml-ts", "tuareg", "caml"],
+        grammar: ocaml,
+        comment_start: Some("(* "),
+        comment_end: " *)",
+        indent: IndentStrategy::Rules,
+        indent_offset: 2,
+        tabs: Some(false),
+        electric: "\n}])",
+        symbol_chars: "_'",
+        defuns: OCAML_DEFUNS,
+    },
+    Language {
+        lang: Lang::OcamlInterface,
+        name: "ocaml-interface",
+        mode_name: "OCaml[MLI]",
+        files: &["*.mli"],
+        interpreters: &[],
+        cookies: &["ocaml-interface", "ocaml-interface-ts"],
+        grammar: ocaml_interface,
+        comment_start: Some("(* "),
+        comment_end: " *)",
+        indent: IndentStrategy::Rules,
+        indent_offset: 2,
+        tabs: Some(false),
+        electric: "\n}])",
+        symbol_chars: "_'",
+        defuns: OCAML_DEFUNS,
+    },
+    Language {
+        lang: Lang::Clojure,
+        name: "clojure",
+        mode_name: "Clojure",
+        files: &["*.clj", "*.cljs", "*.cljc", "*.edn", "*.bb"],
+        interpreters: &["bb", "clojure", "clj"],
+        cookies: &["clojure", "clojure-ts", "clojurescript", "clojurec"],
+        grammar: grammar!(tree_sitter_clojure_orchard),
+        comment_start: Some(";; "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        indent_offset: 2,
+        tabs: Some(false),
+        electric: "\n}])",
+        symbol_chars: "_-+*/!?<>=.:&$%",
+        defuns: &["list_lit"],
+    },
+    Language {
+        lang: Lang::Erlang,
+        name: "erlang",
+        mode_name: "Erlang",
+        files: &["*.erl", "*.hrl", "*.escript"],
+        interpreters: &["escript"],
+        cookies: &["erlang", "erlang-ts"],
+        grammar: grammar!(tree_sitter_erlang),
+        comment_start: Some("% "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        indent_offset: 4,
+        tabs: Some(false),
+        electric: "\n}])",
+        symbol_chars: "_@",
+        defuns: &[
+            "fun_decl",
+            "record_decl",
+            "type_alias",
+            "opaque",
+            "nominal",
+            "spec",
+            "callback",
+            "pp_define",
+        ],
+    },
+    Language {
+        lang: Lang::Gleam,
+        name: "gleam",
+        mode_name: "Gleam",
+        files: &["*.gleam"],
+        interpreters: &[],
+        cookies: &["gleam", "gleam-ts"],
+        grammar: grammar!(tree_sitter_gleam),
+        comment_start: Some("// "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        indent_offset: 2,
+        tabs: Some(false),
+        electric: "\n}])",
+        symbol_chars: "_",
+        defuns: &[
+            "function",
+            "external_function",
+            "type_definition",
+            "type_alias",
+            "external_type",
+            "constant",
+        ],
+    },
 ];
 
 impl Lang {
@@ -1581,7 +1739,6 @@ const OTHER_MODES: &[&str] = &[
     "*.lsp",
     "*.lisp",
     "*.asd",
-    "*.ml",
     "*.f",
     "*.F",
     "*.for",
@@ -2333,6 +2490,60 @@ mod tests {
             ("tex", Lang::Latex),
             ("typst", Lang::Typst),
             ("typst-ts", Lang::Typst),
+        ] {
+            assert_eq!(
+                d("notes", &format!("-*- mode: {cookie} -*-")),
+                Some(lang),
+                "{cookie}"
+            );
+        }
+        // Functional / BEAM / JVM modes: Haskell, OCaml (.ml/.mli), Clojure, Erlang, Gleam.
+        for (name, lang) in [
+            ("Main.hs", Lang::Haskell),
+            ("Types.hs-boot", Lang::Haskell),
+            ("Sig.hsig", Lang::Haskell),
+            ("Bindings.hsc", Lang::Haskell),
+            ("parser.ml", Lang::Ocaml),
+            ("parser.mli", Lang::OcamlInterface),
+            ("core.clj", Lang::Clojure),
+            ("app.cljs", Lang::Clojure),
+            ("shared.cljc", Lang::Clojure),
+            ("deps.edn", Lang::Clojure),
+            ("task.bb", Lang::Clojure),
+            ("server.erl", Lang::Erlang),
+            ("records.hrl", Lang::Erlang),
+            ("cli.escript", Lang::Erlang),
+            ("main.gleam", Lang::Gleam),
+        ] {
+            assert_eq!(d(name, ""), Some(lang), "{name}");
+            assert_eq!(d(name, page), Some(lang), "{name} with html header");
+        }
+        for (shebang, lang) in [
+            ("#!/usr/bin/env runhaskell", Lang::Haskell),
+            ("#!/usr/bin/env runghc", Lang::Haskell),
+            ("#!/usr/bin/env ocaml", Lang::Ocaml),
+            ("#!/usr/bin/env bb", Lang::Clojure),
+            ("#!/usr/bin/env escript", Lang::Erlang),
+        ] {
+            assert_eq!(d("script", shebang), Some(lang), "{shebang}");
+        }
+        for (cookie, lang) in [
+            ("haskell", Lang::Haskell),
+            ("haskell-ts", Lang::Haskell),
+            ("ocaml", Lang::Ocaml),
+            ("ocaml-ts", Lang::Ocaml),
+            ("tuareg", Lang::Ocaml),
+            ("caml", Lang::Ocaml),
+            ("ocaml-interface", Lang::OcamlInterface),
+            ("ocaml-interface-ts", Lang::OcamlInterface),
+            ("clojure", Lang::Clojure),
+            ("clojure-ts", Lang::Clojure),
+            ("clojurescript", Lang::Clojure),
+            ("clojurec", Lang::Clojure),
+            ("erlang", Lang::Erlang),
+            ("erlang-ts", Lang::Erlang),
+            ("gleam", Lang::Gleam),
+            ("gleam-ts", Lang::Gleam),
         ] {
             assert_eq!(
                 d("notes", &format!("-*- mode: {cookie} -*-")),

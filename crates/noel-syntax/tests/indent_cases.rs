@@ -2023,3 +2023,88 @@ fn web_data_docs_indent_rules() {
     at(Lang::Typst, "#let f() = {\n│\n", 2);
     keep(Lang::Typst, "```rs\n│    fn main() {}\n```\n");
 }
+
+#[test]
+fn functional_beam_indent_rules() {
+    let at = |lang: Lang, marked: &str, want: usize| {
+        let pos = marked.find('│').expect("marker │");
+        let src = marked.replacen('│', "", 1);
+        let line = src[..pos].matches('\n').count();
+        let tree = common::parse(lang, &src);
+        let text = Text::from_str(&src);
+        let opts = IndentOptions::new(lang, 8);
+        assert_eq!(
+            indent_line(lang, &tree, &text, line, &opts),
+            Indentation::Column(want),
+            "{lang:?}\n{marked}"
+        );
+    };
+    let keep = |lang: Lang, marked: &str| {
+        let pos = marked.find('│').expect("marker │");
+        let src = marked.replacen('│', "", 1);
+        let line = src[..pos].matches('\n').count();
+        let tree = common::parse(lang, &src);
+        let text = Text::from_str(&src);
+        let opts = IndentOptions::new(lang, 8);
+        assert_eq!(
+            indent_line(lang, &tree, &text, line, &opts),
+            Indentation::Keep,
+            "{lang:?}\n{marked}"
+        );
+    };
+
+    // Haskell: ormolu signatures, `if`/`then`/`else`, `let`/`in`, `where`, `data`, RET.
+    at(Lang::Haskell, "f ::\n  Int ->\n│  String\n", 2);
+    at(Lang::Haskell, "f x =\n  if x\n│  then 1\n    else 2\n", 4);
+    at(
+        Lang::Haskell,
+        "f =\n  let a = 1\n│      b = 2\n   in a + b\n",
+        6,
+    );
+    at(
+        Lang::Haskell,
+        "f =\n  let a = 1\n      b = 2\n│   in a + b\n",
+        3,
+    );
+    at(Lang::Haskell, "f x = y\n  where\n│    y = x\n", 4);
+    at(Lang::Haskell, "data T\n  = A\n│  | B\n", 2);
+    at(Lang::Haskell, "main = do\n│\n", 2);
+
+    // OCaml (.ml and .mli): leading `;`, `function`/`match` bars, `match_case` body, arrows.
+    at(Lang::Ocaml, "let f = function\n│| A -> 1\n", 2);
+    at(Lang::Ocaml, "let f x =\n  match x with\n│| A -> 1\n", 2);
+    at(Lang::Ocaml, "let f x =\n  match x with\n  | A ->\n│1\n", 6);
+    at(Lang::Ocaml, "let r =\n  { a = 1\n│; b = 2\n  }\n", 2);
+    at(Lang::OcamlInterface, "val f :\n     int\n│-> string\n", 2);
+    at(Lang::Ocaml, "module M = struct\n│\n", 2);
+
+    // Clojure: body forms (+2), aligned calls, next-line calls (+1), vectors/maps, RET.
+    at(Lang::Clojure, "(defn f [x]\n│(inc x))\n", 2);
+    at(Lang::Clojure, "(foo a\n│b)\n", 5);
+    at(Lang::Clojure, "(foo\n│a)\n", 1);
+    at(Lang::Clojure, "(ns a\n  (:require [b]\n│[c]))\n", 12);
+    at(Lang::Clojure, "[1\n│2]\n", 1);
+    at(Lang::Clojure, "(let [x 1]\n│\n", 2);
+    keep(Lang::Clojure, "(def s \"a\n│b\")\n");
+
+    // Erlang: 4-space clauses, union pipes, binary chains, `try`/`after`, RET.
+    at(Lang::Erlang, "f(X) ->\n│X + 1.\n", 4);
+    at(
+        Lang::Erlang,
+        "f(X) ->\n    case X of\n        1 ->\n│ok\n    end.\n",
+        12,
+    );
+    at(Lang::Erlang, "-type t() ::\n    a\n│| b.\n", 4);
+    at(
+        Lang::Erlang,
+        "f() ->\n    try\n        ok\n│after\n        done\n    end.\n",
+        4,
+    );
+    at(Lang::Erlang, "f(X) ->\n│\n", 4);
+
+    // Gleam: 2-space blocks, `type` constructors, pipe chains, RET.
+    at(Lang::Gleam, "pub type T {\n  A\n│B\n}\n", 2);
+    at(Lang::Gleam, "pub fn f(xs) {\n  xs\n  |> a\n│|> b\n}\n", 2);
+    at(Lang::Gleam, "pub fn f() {\n│\n", 2);
+    keep(Lang::Gleam, "const s = \"a\n│b\"\n");
+}

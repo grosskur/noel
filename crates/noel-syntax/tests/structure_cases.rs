@@ -803,3 +803,74 @@ fn web_data_docs_structure() {
         Some(at(typ, "#let f", 0))
     );
 }
+
+// No built-in tree-sitter structure oracle modes in the pinned Emacs for
+// Haskell, OCaml, Clojure, Erlang, or Gleam.
+#[test]
+fn functional_beam_structure() {
+    // Haskell: `{- -}` block comments, `--` line comments, function defun, tuple sexp.
+    let hs = "{- block ( -}\nf :: Int -> Int\nf x = (x + 1)\n";
+    let (text, tree) = parse(Some(Lang::Haskell), hs);
+    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Haskell));
+    assert_eq!(s.context_at(at(hs, "block", 0)), Context::Comment);
+    assert_eq!(
+        s.forward_sexp(at(hs, "(x + 1)", 0), 1),
+        Ok(at(hs, "(x + 1)", 0) + "(x + 1)".len())
+    );
+    assert_eq!(
+        s.beginning_of_defun(at(hs, "x + 1", 0), 1),
+        Some(at(hs, "f x =", 0))
+    );
+
+    // OCaml: `(* *)` comments, `struct ... end` list, `let` defun.
+    let ml = "(* note ( *)\nmodule M = struct\n  let f x = (x + 1)\nend\n";
+    let (text, tree) = parse(Some(Lang::Ocaml), ml);
+    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Ocaml));
+    assert_eq!(s.context_at(at(ml, "note", 0)), Context::Comment);
+    assert_eq!(
+        s.beginning_of_defun(at(ml, "x + 1", 0), 1),
+        Some(at(ml, "  let f", 0))
+    );
+
+    // Clojure: `;` comments, char literals `\(` as strings, top-level `list_lit` defun.
+    let clj = ";; note (\n(defn f [x]\n  (let [ch \\(]\n    (inc x)))\n";
+    let (text, tree) = parse(Some(Lang::Clojure), clj);
+    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Clojure));
+    assert_eq!(s.context_at(at(clj, "note", 0)), Context::Comment);
+    assert_eq!(
+        s.forward_sexp(at(clj, "[ch", 0), 1),
+        Ok(at(clj, "[ch", 0) + "[ch \\(]".len())
+    );
+    assert_eq!(
+        s.beginning_of_defun(at(clj, "inc x", 0), 1),
+        Some(at(clj, "(defn f", 0))
+    );
+
+    // Erlang: `%` comments, `$(` char literal as string, `<<...>>` binary list, `fun_decl` defun.
+    let erl = "% note (\nf(X) ->\n    <<X, $(>>.\n";
+    let (text, tree) = parse(Some(Lang::Erlang), erl);
+    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Erlang));
+    assert_eq!(s.context_at(at(erl, "note", 0)), Context::Comment);
+    assert_eq!(
+        s.forward_sexp(at(erl, "<<X", 0), 1),
+        Ok(at(erl, "<<X", 0) + "<<X, $(>>".len())
+    );
+    assert_eq!(
+        s.beginning_of_defun(at(erl, "<<X", 0), 1),
+        Some(at(erl, "f(X)", 0))
+    );
+
+    // Gleam: `///` doc comments, `<<...>>` bit_string list, `fn` defun.
+    let glm = "/// doc (\npub fn f(x) {\n  <<x:8>>\n}\n";
+    let (text, tree) = parse(Some(Lang::Gleam), glm);
+    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Gleam));
+    assert_eq!(s.context_at(at(glm, "doc", 0)), Context::Comment);
+    assert_eq!(
+        s.forward_sexp(at(glm, "<<x:8>>", 0), 1),
+        Ok(at(glm, "<<x:8>>", 0) + "<<x:8>>".len())
+    );
+    assert_eq!(
+        s.beginning_of_defun(at(glm, "<<x:8>>", 0), 1),
+        Some(at(glm, "pub fn f", 0))
+    );
+}

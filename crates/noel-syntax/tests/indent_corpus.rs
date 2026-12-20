@@ -451,6 +451,7 @@ fn dir() {
     type ClusterKey = (String, String, String, isize);
     let mut clusters: BTreeMap<ClusterKey, (usize, String)> = BTreeMap::new();
     let mut shown = 0usize;
+    let lang_filter = std::env::var("NOEL_INDENT_LANG").ok();
     for path in &files {
         let Ok(src) = std::fs::read_to_string(path) else {
             continue;
@@ -458,6 +459,11 @@ fn dir() {
         let Detected::Lang(lang) = detect(path, &src) else {
             continue;
         };
+        if let Some(want) = &lang_filter
+            && lang.info().name != want
+        {
+            continue;
+        }
         let info = lang.info();
         if info.indent == IndentStrategy::None {
             continue;

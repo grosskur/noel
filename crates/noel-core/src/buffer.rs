@@ -148,7 +148,7 @@ impl Mode {
                 Markdown => "$%'",
                 TypeScript | Tsx | JavaScript | Python | Bash | Sql | Query | Zig | Css
                 | Kotlin | Swift | Ruby | Nix | Dart | Scala | Graphql | Scss | Prisma | Latex
-                | Typst => "",
+                | Typst | Haskell | Ocaml | OcamlInterface | Clojure | Erlang | Gleam => "",
             },
             _ => crate::commands::motion::TEXT_WORD_PUNCT,
         }
@@ -254,6 +254,12 @@ fn lang_mode_command(l: noel_syntax::Lang) -> &'static str {
         Prisma => "prisma-ts-mode",
         Latex => "latex-ts-mode",
         Typst => "typst-ts-mode",
+        Haskell => "haskell-ts-mode",
+        Ocaml => "ocaml-ts-mode",
+        OcamlInterface => "ocaml-interface-ts-mode",
+        Clojure => "clojure-ts-mode",
+        Erlang => "erlang-ts-mode",
+        Gleam => "gleam-ts-mode",
     }
 }
 

@@ -45,6 +45,7 @@ impl Structure<'_> {
                 .named_child(0)
                 .is_some_and(|c| matches!(c.kind(), "let" | "show" | "set")),
             (Some(Lang::Typst), "let" | "show" | "set") => parent != Some("code"),
+            (Some(Lang::Clojure), "list_lit") => parent == Some("source"),
             _ => true,
         }
     }

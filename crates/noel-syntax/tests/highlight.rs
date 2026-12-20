@@ -700,6 +700,12 @@ fn source_corpus() {
                 | Lang::Prisma
                 | Lang::Latex
                 | Lang::Typst
+                | Lang::Haskell
+                | Lang::Ocaml
+                | Lang::OcamlInterface
+                | Lang::Clojure
+                | Lang::Erlang
+                | Lang::Gleam
         ) {
             continue;
         }
@@ -990,6 +996,87 @@ fn web_data_docs_highlighting_and_fences() {
                 ("\"Hi\"", "font-lock-string-face"),
                 ("*bold*", "markdown-ts-bold"),
                 ("<intro>", "font-lock-constant-face"),
+            ],
+        ),
+        (
+            Lang::Haskell,
+            "haskell",
+            "{-# LANGUAGE OverloadedStrings #-}\n-- | Doc\nmodule Main where\ndata Color = Red | Blue\ngreet :: String -> String\ngreet x = \"Hi\"\n",
+            &[
+                (
+                    "{-# LANGUAGE OverloadedStrings #-}",
+                    "font-lock-preprocessor-face",
+                ),
+                ("-- | Doc", "font-lock-doc-face"),
+                ("module", "font-lock-keyword-face"),
+                ("Color", "font-lock-type-face"),
+                ("Red", "font-lock-constant-face"),
+                ("greet ::", "font-lock-function-name-face"),
+                ("\"Hi\"", "font-lock-string-face"),
+            ],
+        ),
+        (
+            Lang::Ocaml,
+            "ocaml",
+            "(** Doc *)\ntype color = Red | Blue\nlet greet name = \"Hi \" ^ name\n",
+            &[
+                ("(** Doc *)", "font-lock-doc-face"),
+                ("type", "font-lock-keyword-face"),
+                ("color", "font-lock-type-face"),
+                ("Red", "font-lock-constant-face"),
+                ("greet", "font-lock-function-name-face"),
+                ("\"Hi \"", "font-lock-string-face"),
+            ],
+        ),
+        (
+            Lang::OcamlInterface,
+            "mli",
+            "(* sig *)\ntype t\nval greet : string -> string\n",
+            &[
+                ("(* sig *)", "font-lock-comment-face"),
+                ("val", "font-lock-keyword-face"),
+                ("greet", "font-lock-function-name-face"),
+                ("string", "font-lock-type-face"),
+            ],
+        ),
+        (
+            Lang::Clojure,
+            "clojure",
+            ";; note\n(ns demo.core)\n(defn greet \"Says hi\" [x] (str :ok x))\n",
+            &[
+                (";; note", "font-lock-comment-face"),
+                ("ns", "font-lock-keyword-face"),
+                ("demo.core", "font-lock-type-face"),
+                ("defn", "font-lock-keyword-face"),
+                ("greet", "font-lock-function-name-face"),
+                ("\"Says hi\"", "font-lock-doc-face"),
+                (":ok", "font-lock-constant-face"),
+            ],
+        ),
+        (
+            Lang::Erlang,
+            "erlang",
+            "%% doc\n-module(demo).\n-record(user, {name}).\n-define(MAX, 10).\ngreet(X) -> {ok, X}.\n",
+            &[
+                ("%% doc", "font-lock-doc-face"),
+                ("demo", "font-lock-type-face"),
+                ("user", "font-lock-type-face"),
+                ("MAX", "font-lock-preprocessor-face"),
+                ("greet", "font-lock-function-name-face"),
+                ("ok", "font-lock-constant-face"),
+            ],
+        ),
+        (
+            Lang::Gleam,
+            "gleam",
+            "/// Doc\npub type Color { Red }\npub fn greet(x: Color) -> String { \"hi\" }\n",
+            &[
+                ("/// Doc", "font-lock-doc-face"),
+                ("pub", "font-lock-keyword-face"),
+                ("Color", "font-lock-type-face"),
+                ("Red", "font-lock-constant-face"),
+                ("greet", "font-lock-function-name-face"),
+                ("\"hi\"", "font-lock-string-face"),
             ],
         ),
     ];

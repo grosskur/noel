@@ -121,11 +121,18 @@ impl Kinds {
                         | "SystemLiteral" | "CDSect" | "doctypedecl",
                     )
                     | (Lang::Astro, "attribute_backtick_string" | "doctype")
-                    | (Lang::Typst, "raw_span" | "raw_blck") => f |= STRING,
+                    | (Lang::Typst, "raw_span" | "raw_blck")
+                    | (Lang::Haskell, "char" | "quasiquote_body")
+                    | (Lang::Ocaml | Lang::OcamlInterface, "quoted_string" | "character")
+                    | (Lang::Clojure, "str_lit" | "char_lit" | "regex_lit")
+                    | (Lang::Erlang, "char") => f |= STRING,
                     (Lang::Xml, "Comment")
                     | (Lang::Scss, "js_comment")
                     | (Lang::Prisma, "developer_comment")
-                    | (Lang::Latex, "comment_environment") => f |= COMMENT,
+                    | (Lang::Latex, "comment_environment")
+                    | (Lang::Haskell, "haddock")
+                    | (Lang::Ocaml | Lang::OcamlInterface, "line_number_directive" | "directive")
+                    | (Lang::Gleam, "module_comment" | "statement_comment") => f |= COMMENT,
                     _ => {}
                 }
                 // Zig's own names for a character and for a string of

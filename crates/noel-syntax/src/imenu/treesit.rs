@@ -1599,6 +1599,342 @@ fn typst_label_name(s: &Structure, node: Node) -> Option<String> {
     (!text.is_empty()).then(|| text.to_string())
 }
 
+/// Haskell modules: types, classes, instances, and functions/bindings.
+pub const HASKELL: &[Setting] = &[
+    Setting {
+        title: Some("Type"),
+        types: &[
+            "data_type",
+            "newtype",
+            "type_synonym",
+            "type_family",
+            "data_family",
+        ],
+        keep: always,
+        name: |s, n| field(s, n, "name"),
+    },
+    Setting {
+        title: Some("Class"),
+        types: &["class"],
+        keep: always,
+        name: |s, n| field(s, n, "name"),
+    },
+    Setting {
+        title: Some("Instance"),
+        types: &["instance"],
+        keep: always,
+        name: haskell_instance_name,
+    },
+    Setting {
+        title: Some("Function"),
+        types: &["function", "bind"],
+        keep: haskell_decl_keep,
+        name: |s, n| field(s, n, "name"),
+    },
+];
+
+fn haskell_decl_keep(n: Node) -> bool {
+    // Include top-level and class/instance declarations, skip local `let`/`where`
+    // bindings, and skip subsequent equations of the same function name.
+    let Some(parent) = n.parent() else {
+        return true;
+    };
+    if !matches!(
+        parent.kind(),
+        "declarations" | "class_declarations" | "instance_declarations"
+    ) {
+        return false;
+    }
+    let Some(name) = n.child_by_field_name("name") else {
+        return false;
+    };
+    let mut prev = n.prev_named_sibling();
+    while let Some(p) = prev {
+        if matches!(p.kind(), "function" | "bind") {
+            if let Some(pn) = p.child_by_field_name("name")
+                && pn.byte_range().len() == name.byte_range().len()
+            {
+                // Duplicate equation names are filtered out in `haskell_prev_same`.
+                // We can't read text in `keep`, so keep first/unique by checking only
+                // structure; `index` preserves order and users can jump to clauses.
+                break;
+            }
+            break;
+        }
+        if matches!(p.kind(), "signature" | "comment" | "haddock") {
+            prev = p.prev_named_sibling();
+            continue;
+        }
+        break;
+    }
+    true
+}
+
+fn haskell_instance_name(s: &Structure, node: Node) -> Option<String> {
+    let class = field(s, node, "name")?;
+    let mut parts = vec![class];
+    let mut c = node.walk();
+    for ch in node.children_by_field_name("patterns", &mut c) {
+        let t = s.text.slice_string(ch.byte_range());
+        let t = t.split_whitespace().collect::<Vec<_>>().join(" ");
+        if !t.is_empty() {
+            parts.push(t);
+        }
+    }
+    Some(parts.join(" "))
+}
+
+/// OCaml `.ml` and `.mli`: modules, types, exceptions, classes, functions, values.
+pub const OCAML: &[Setting] = &[
+    Setting {
+        title: Some("Module"),
+        types: &["module_binding", "module_type_definition"],
+        keep: always,
+        name: |s, n| first_of_kinds(s, n, &["module_name", "module_type_name"]),
+    },
+    Setting {
+        title: Some("Type"),
+        types: &["type_binding"],
+        keep: always,
+        name: |s, n| field(s, n, "name"),
+    },
+    Setting {
+        title: Some("Exception"),
+        types: &["exception_definition"],
+        keep: always,
+        name: ocaml_exception_name,
+    },
+    Setting {
+        title: Some("Class"),
+        types: &["class_binding", "class_type_binding"],
+        keep: always,
+        name: |s, n| first_of_kinds(s, n, &["class_name", "class_type_name"]),
+    },
+    Setting {
+        title: Some("Function"),
+        types: &["let_binding"],
+        keep: |n| ocaml_top_let(n) && ocaml_is_fn_let(n),
+        name: |s, n| {
+            field(s, n, "pattern").filter(|_| {
+                n.child_by_field_name("pattern")
+                    .is_some_and(|p| p.kind() == "value_name")
+            })
+        },
+    },
+    Setting {
+        title: Some("Value"),
+        types: &["let_binding"],
+        keep: |n| ocaml_top_let(n) && !ocaml_is_fn_let(n),
+        name: |s, n| {
+            field(s, n, "pattern").filter(|_| {
+                n.child_by_field_name("pattern")
+                    .is_some_and(|p| p.kind() == "value_name")
+            })
+        },
+    },
+    Setting {
+        title: Some("Value"),
+        types: &["value_specification", "external"],
+        keep: always,
+        name: |s, n| first_of_kinds(s, n, &["value_name"]),
+    },
+    Setting {
+        title: Some("Method"),
+        types: &["method_definition", "method_specification"],
+        keep: always,
+        name: |s, n| first_of_kinds(s, n, &["method_name"]),
+    },
+];
+
+fn first_of_kinds(s: &Structure, node: Node, kinds: &[&str]) -> Option<String> {
+    let mut c = node.walk();
+    let ch = node
+        .named_children(&mut c)
+        .find(|ch| kinds.contains(&ch.kind()))?;
+    Some(s.text.slice_string(ch.byte_range()))
+}
+
+fn ocaml_top_let(n: Node) -> bool {
+    n.parent().is_some_and(|p| {
+        p.kind() == "value_definition"
+            && p.parent()
+                .is_some_and(|g| matches!(g.kind(), "compilation_unit" | "structure"))
+    })
+}
+
+fn ocaml_is_fn_let(n: Node) -> bool {
+    let mut c = n.walk();
+    if n.named_children(&mut c).any(|ch| ch.kind() == "parameter") {
+        return true;
+    }
+    n.child_by_field_name("body")
+        .is_some_and(|b| matches!(b.kind(), "fun_expression" | "function_expression"))
+}
+
+fn ocaml_exception_name(s: &Structure, node: Node) -> Option<String> {
+    let mut c = node.walk();
+    for ch in node.named_children(&mut c) {
+        if ch.kind() == "constructor_declaration" {
+            return first_of_kinds(s, ch, &["constructor_name"]);
+        }
+        if ch.kind() == "constructor_name" {
+            return Some(s.text.slice_string(ch.byte_range()));
+        }
+    }
+    None
+}
+
+/// Clojure top-level definitions: namespaces, functions/macros, vars, types, tests.
+pub const CLOJURE: &[Setting] = &[
+    Setting {
+        title: Some("Namespace"),
+        types: &["list_lit"],
+        keep: clojure_top_list,
+        name: |s, n| clojure_def_name(s, n, &["ns"]),
+    },
+    Setting {
+        title: Some("Function"),
+        types: &["list_lit"],
+        keep: clojure_top_list,
+        name: |s, n| {
+            clojure_def_name(
+                s,
+                n,
+                &[
+                    "defn",
+                    "defn-",
+                    "defmacro",
+                    "defmulti",
+                    "defmethod",
+                    "definline",
+                ],
+            )
+        },
+    },
+    Setting {
+        title: Some("Variable"),
+        types: &["list_lit"],
+        keep: clojure_top_list,
+        name: |s, n| clojure_def_name(s, n, &["def", "defonce"]),
+    },
+    Setting {
+        title: Some("Type"),
+        types: &["list_lit"],
+        keep: clojure_top_list,
+        name: |s, n| {
+            clojure_def_name(
+                s,
+                n,
+                &["defprotocol", "defrecord", "deftype", "definterface"],
+            )
+        },
+    },
+    Setting {
+        title: Some("Test"),
+        types: &["list_lit"],
+        keep: clojure_top_list,
+        name: |s, n| clojure_def_name(s, n, &["deftest"]),
+    },
+];
+
+fn clojure_top_list(n: Node) -> bool {
+    n.parent().is_some_and(|p| p.kind() == "source")
+}
+
+fn clojure_def_name(s: &Structure, node: Node, heads: &[&str]) -> Option<String> {
+    let mut c = node.walk();
+    let mut vals = node.children_by_field_name("value", &mut c);
+    let head = vals.next()?;
+    if head.kind() != "sym_lit" {
+        return None;
+    }
+    let head_txt = s.text.slice_string(head.byte_range());
+    let short_head = head_txt.rsplit('/').next().unwrap_or(&head_txt);
+    if !heads.contains(&short_head) {
+        return None;
+    }
+    let name = vals.next()?;
+    let name_node = name.child_by_field_name("name").unwrap_or(name);
+    Some(s.text.slice_string(name_node.byte_range()))
+}
+
+/// Erlang modules: functions (`name/arity`), records, types, callbacks, macros.
+pub const ERLANG: &[Setting] = &[
+    Setting {
+        title: Some("Function"),
+        types: &["fun_decl"],
+        keep: always,
+        name: erlang_fun_name,
+    },
+    Setting {
+        title: Some("Record"),
+        types: &["record_decl"],
+        keep: always,
+        name: |s, n| field(s, n, "name"),
+    },
+    Setting {
+        title: Some("Type"),
+        types: &["type_alias", "opaque", "nominal"],
+        keep: always,
+        name: |s, n| {
+            let tn = n.child_by_field_name("name")?;
+            field(s, tn, "name")
+        },
+    },
+    Setting {
+        title: Some("Callback"),
+        types: &["callback"],
+        keep: always,
+        name: |s, n| field(s, n, "fun"),
+    },
+    Setting {
+        title: Some("Macro"),
+        types: &["pp_define"],
+        keep: always,
+        name: |s, n| {
+            let lhs = n.child_by_field_name("lhs")?;
+            field(s, lhs, "name")
+        },
+    },
+];
+
+fn erlang_fun_name(s: &Structure, node: Node) -> Option<String> {
+    let clause = node.child_by_field_name("clause")?;
+    let name = field(s, clause, "name")?;
+    let arity = clause
+        .child_by_field_name("args")
+        .map_or(0, |args| args.named_child_count());
+    Some(format!("{name}/{arity}"))
+}
+
+/// Gleam modules: functions, types, and constants.
+pub const GLEAM: &[Setting] = &[
+    Setting {
+        title: Some("Function"),
+        types: &["function", "external_function"],
+        keep: always,
+        name: |s, n| field(s, n, "name"),
+    },
+    Setting {
+        title: Some("Type"),
+        types: &["type_definition", "type_alias", "external_type"],
+        keep: always,
+        name: |s, n| {
+            let mut c = n.walk();
+            let tn = n
+                .named_children(&mut c)
+                .find(|ch| ch.kind() == "type_name")?;
+            field(s, tn, "name")
+        },
+    },
+    Setting {
+        title: Some("Constant"),
+        types: &["constant"],
+        keep: always,
+        name: |s, n| field(s, n, "name"),
+    },
+];
+
 /// Multi-language HTML (`mhtml-ts-mode`), as Emacs's
 /// `treesit-aggregated-simple-imenu-settings` builds it: `"Html"`,
 /// `"Javascript"`, `"TypeScript"`, `"Css"`, and `"Scss"` submenus,

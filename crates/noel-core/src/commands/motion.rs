@@ -488,7 +488,7 @@ impl Paragraphs {
         match mode.lang() {
             Some(
                 C | Cpp | CSharp | Dart | Scala | Java | Kotlin | Php | Rust | JavaScript
-                | TypeScript | Tsx | Go | Swift | Scss | Prisma,
+                | TypeScript | Tsx | Go | Swift | Scss | Prisma | Gleam,
             ) => Paragraphs::CComments,
             Some(Bash) => Paragraphs::Shell,
             Some(Html | Mhtml | Xml | Astro | Erb | Vue | Svelte | Heex) => Paragraphs::Html,

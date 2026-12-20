@@ -201,6 +201,30 @@ const FILES: &[(&str, &str)] = &[
         include_str!("../../noel-syntax/tests/indent/samples/report.typ"),
     ),
     (
+        "Main.hs",
+        include_str!("../../noel-syntax/tests/indent/samples/Main.hs"),
+    ),
+    (
+        "parser.ml",
+        include_str!("../../noel-syntax/tests/indent/samples/parser.ml"),
+    ),
+    (
+        "parser.mli",
+        include_str!("../../noel-syntax/tests/indent/samples/parser.mli"),
+    ),
+    (
+        "core.clj",
+        include_str!("../../noel-syntax/tests/indent/samples/core.clj"),
+    ),
+    (
+        "server.erl",
+        include_str!("../../noel-syntax/tests/indent/samples/server.erl"),
+    ),
+    (
+        "main.gleam",
+        include_str!("../../noel-syntax/tests/indent/samples/main.gleam"),
+    ),
+    (
         "a.lua",
         "#!/usr/bin/env lua\n-- c (\n--[[ b\n] ]]\nlocal M = { n = \"a (b\", [1] = 'c', s = [[l\n]] }\n\
          function M.f(a, ...)\n    if a and not M.n then\n        return a .. \"\\n\", #a\n    \

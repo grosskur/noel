@@ -517,6 +517,73 @@ fn web_data_docs_imenu_indexes() {
                 "Label/fig:one@",
             ],
         ),
+        (
+            Lang::Haskell,
+            "data Tree a = Leaf a\n\
+             class Pretty a where\n  pretty :: a -> String\n\
+             instance Pretty Int where\n  pretty = show\n\
+             main :: IO ()\nmain = putStrLn \"hi\"\n",
+            &[
+                "Type/Tree@",
+                "Class/Pretty@",
+                "Instance/Pretty Int@",
+                "Function/main@",
+            ],
+        ),
+        (
+            Lang::Ocaml,
+            "module M = struct\n  type t = int\n  exception Bad\n  let answer = 42\n  let add x y = x + y\nend\n",
+            &[
+                "Module/M@",
+                "Type/t@",
+                "Exception/Bad@",
+                "Value/answer@",
+                "Function/add@",
+            ],
+        ),
+        (
+            Lang::OcamlInterface,
+            "type t\nval add : int -> int -> int\n",
+            &["Type/t@", "Value/add@"],
+        ),
+        (
+            Lang::Clojure,
+            "(ns demo.core)\n\
+             (def limit 10)\n\
+             (defprotocol Show (show [x]))\n\
+             (defn greet [x] x)\n\
+             (deftest greet-test (greet 1))\n",
+            &[
+                "Namespace/demo.core@",
+                "Variable/limit@",
+                "Type/Show@",
+                "Function/greet@",
+                "Test/greet-test@",
+            ],
+        ),
+        (
+            Lang::Erlang,
+            "-module(demo).\n\
+             -record(user, {id}).\n\
+             -type id() :: integer().\n\
+             -callback run(term()) -> ok.\n\
+             -define(LIMIT, 5).\n\
+             greet(A, B) -> {A, B}.\n",
+            &[
+                "Record/user@",
+                "Type/id@",
+                "Callback/run@",
+                "Macro/LIMIT@",
+                "Function/greet/2@",
+            ],
+        ),
+        (
+            Lang::Gleam,
+            "pub type Color { Red }\n\
+             pub const limit = 10\n\
+             pub fn greet(x) { x }\n",
+            &["Type/Color@", "Constant/limit@", "Function/greet@"],
+        ),
     ];
 
     for &(lang, src, wants) in cases {

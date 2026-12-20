@@ -64,6 +64,10 @@ fn kind_in(n: Node, kinds: &[&str]) -> bool {
     kinds.contains(&n.kind())
 }
 
+fn named_in(n: Node, kinds: &[&str]) -> bool {
+    n.is_named() && kinds.contains(&n.kind())
+}
+
 const JSON: Things = Things {
     list: |n| kind_in(n, &["object", "array"]),
     sexp_default: never,
@@ -1360,6 +1364,174 @@ const TYPST: Things = Things {
     text: Some(|n| kind_in(n, &["comment", "string", "text", "blob"])),
 };
 
+const HASKELL: Things = Things {
+    list: |n| bracketed(n) || named_in(n, &["quasiquote", "unboxed_tuple", "unboxed_sum"]),
+    sexp_default: never,
+    sexp_lists: true,
+    defun_semicolon: false,
+    defuns_only: false,
+    sexp: None,
+    defun: |n| named_in(n, Lang::Haskell.info().defuns),
+    sentence: Some(|n| {
+        named_in(
+            n,
+            &[
+                "bind",
+                "function",
+                "signature",
+                "import",
+                "match",
+                "alternative",
+            ],
+        )
+    }),
+    text: Some(|n| named_in(n, &["comment", "haddock", "string"])),
+};
+
+const OCAML: Things = Things {
+    list: |n| {
+        bracketed(n)
+            || named_in(
+                n,
+                &[
+                    "structure",
+                    "signature",
+                    "object_expression",
+                    "begin_expression",
+                    "array_expression",
+                    "array_pattern",
+                    "attribute",
+                    "item_attribute",
+                    "floating_attribute",
+                    "extension",
+                    "item_extension",
+                ],
+            )
+    },
+    sexp_default: never,
+    sexp_lists: true,
+    defun_semicolon: false,
+    defuns_only: false,
+    sexp: None,
+    defun: |n| named_in(n, Lang::Ocaml.info().defuns),
+    sentence: Some(|n| {
+        named_in(
+            n,
+            &[
+                "value_definition",
+                "value_specification",
+                "type_definition",
+                "open_module",
+                "include_module",
+                "exception_definition",
+                "let_binding",
+                "match_case",
+            ],
+        )
+    }),
+    text: Some(|n| named_in(n, &["comment", "string", "quoted_string"])),
+};
+
+const CLOJURE: Things = Things {
+    list: |n| {
+        bracketed(n)
+            || named_in(
+                n,
+                &[
+                    "list_lit",
+                    "vec_lit",
+                    "map_lit",
+                    "set_lit",
+                    "anon_fn_lit",
+                    "ns_map_lit",
+                    "read_cond_lit",
+                    "splicing_read_cond_lit",
+                ],
+            )
+    },
+    sexp_default: never,
+    sexp_lists: true,
+    defun_semicolon: false,
+    defuns_only: false,
+    sexp: None,
+    defun: |n| {
+        n.is_named() && n.kind() == "list_lit" && n.parent().is_some_and(|p| p.kind() == "source")
+    },
+    sentence: None,
+    text: Some(|n| named_in(n, &["comment", "str_lit"])),
+};
+
+const ERLANG: Things = Things {
+    list: |n| {
+        bracketed(n)
+            || named_in(
+                n,
+                &[
+                    "binary",
+                    "case_expr",
+                    "if_expr",
+                    "try_expr",
+                    "receive_expr",
+                    "block_expr",
+                    "anonymous_fun",
+                ],
+            )
+    },
+    sexp_default: never,
+    sexp_lists: true,
+    defun_semicolon: false,
+    defuns_only: false,
+    sexp: None,
+    defun: |n| named_in(n, Lang::Erlang.info().defuns),
+    sentence: Some(|n| {
+        named_in(
+            n,
+            &[
+                "function_clause",
+                "cr_clause",
+                "if_clause",
+                "catch_clause",
+                "spec",
+                "record_decl",
+                "type_alias",
+                "module_attribute",
+                "export_attribute",
+                "import_attribute",
+            ],
+        )
+    }),
+    text: Some(|n| named_in(n, &["comment", "string"])),
+};
+
+const GLEAM: Things = Things {
+    list: |n| bracketed(n) || named_in(n, &["bit_string", "bit_string_pattern"]),
+    sexp_default: never,
+    sexp_lists: true,
+    defun_semicolon: false,
+    defuns_only: false,
+    sexp: None,
+    defun: |n| named_in(n, Lang::Gleam.info().defuns),
+    sentence: Some(|n| {
+        named_in(
+            n,
+            &[
+                "import",
+                "let",
+                "let_assert",
+                "use",
+                "case_clause",
+                "constant",
+            ],
+        )
+    }),
+    text: Some(|n| {
+        named_in(
+            n,
+            &["comment", "module_comment", "statement_comment", "string"],
+        )
+    }),
+};
+
 const HEEX: Things = Things {
     list: |n| {
         kind_in(
@@ -1440,6 +1612,11 @@ pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
         Lang::Prisma => Some(&PRISMA),
         Lang::Latex => Some(&LATEX),
         Lang::Typst => Some(&TYPST),
+        Lang::Haskell => Some(&HASKELL),
+        Lang::Ocaml | Lang::OcamlInterface => Some(&OCAML),
+        Lang::Clojure => Some(&CLOJURE),
+        Lang::Erlang => Some(&ERLANG),
+        Lang::Gleam => Some(&GLEAM),
         Lang::Swift => Some(&SWIFT),
         _ => None,
     }

@@ -751,6 +751,12 @@ pub fn fence_lang(tag: &str) -> Option<crate::Lang> {
         "prisma" => Prisma,
         "latex" | "tex" => Latex,
         "typst" | "typ" => Typst,
+        "haskell" | "hs" => Haskell,
+        "ocaml" | "ml" => Ocaml,
+        "mli" | "ocaml-interface" => OcamlInterface,
+        "clojure" | "clj" | "cljs" | "cljc" | "edn" => Clojure,
+        "erlang" | "erl" => Erlang,
+        "gleam" => Gleam,
         _ => return None,
     })
 }

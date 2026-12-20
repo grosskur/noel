@@ -31,15 +31,19 @@
 
 mod bash;
 mod c_common;
+mod clojure;
 mod cmake;
 mod cpp;
 mod csharp;
 mod css;
 mod cycle;
 mod dart;
+mod erlang;
 mod generic;
+mod gleam;
 mod go;
 mod graphql;
+mod haskell;
 mod html;
 mod java;
 mod js;
@@ -51,6 +55,7 @@ mod lua;
 mod make;
 mod mhtml;
 mod nix;
+mod ocaml;
 mod prisma;
 mod query;
 mod rules;
@@ -283,6 +288,11 @@ pub fn indent_line_in_region(
             Lang::Prisma => prisma::indent(&cx),
             Lang::Latex => latex::indent(&cx),
             Lang::Typst => typst::indent(&cx),
+            Lang::Haskell => haskell::indent(&cx),
+            Lang::Ocaml | Lang::OcamlInterface => ocaml::indent(&cx),
+            Lang::Clojure => clojure::indent(&cx),
+            Lang::Erlang => erlang::indent(&cx),
+            Lang::Gleam => gleam::indent(&cx),
             _ => generic::indent(&cx, generic::nesting_for(lang)),
         },
         IndentStrategy::Generic => generic::indent(&cx, generic::nesting_for(lang)),

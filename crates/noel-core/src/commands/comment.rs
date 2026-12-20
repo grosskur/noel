@@ -194,18 +194,23 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
     if lang == Nix {
         starters.push("/*".to_string());
     }
+    if lang == Haskell {
+        starters.push("{-".to_string());
+    }
     if lang == Php {
         starters.push("#".to_string());
     }
-    // A query's comment is `;;` on a line of its own, as in Lisp, and
-    // may be `;`.
-    if lang == Query {
+    // A query's or Clojure's comment is `;;` on a line of its own, as in Lisp,
+    // and may be `;`.
+    if matches!(lang, Query | Clojure) {
         starters.push(";".to_string());
     }
     let quotes = match lang {
         Go | JavaScript | TypeScript | Tsx | Astro => "\"'`",
         Rust | C | Proto | Json | Nix | Hcl | Terraform | Toml | Make | Query | Cmake | Html
-        | Swift | Graphql | Prisma | Typst => "\"",
+        | Swift | Graphql | Prisma | Typst | Haskell | Ocaml | OcamlInterface | Clojure | Gleam => {
+            "\""
+        }
         Latex => "",
         _ => "\"'",
     };
@@ -1203,6 +1208,7 @@ pub fn default_indent_new_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
             | Lang::Scss
             | Lang::Prisma
             | Lang::Typst
+            | Lang::Gleam
             | Lang::Php
             | Lang::Rust
             | Lang::Go

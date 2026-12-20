@@ -298,6 +298,8 @@ fn blank_or_punct(ed: &Editor, c: char) -> bool {
                 | Lang::Vue
                 | Lang::Svelte
                 | Lang::Heex
+                | Lang::Ocaml
+                | Lang::OcamlInterface
         )
     });
     !(c == '\n' && ends_comment) && punct_or_space(ed, c)

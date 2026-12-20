@@ -978,6 +978,7 @@ fn c_ts_common(lang: Lang) -> bool {
             | Scss
             | Prisma
             | Typst
+            | Gleam
             | Java
             | Kotlin
             | Php
@@ -997,7 +998,21 @@ fn plain_fill(lang: Lang) -> bool {
     use Lang::*;
     matches!(
         lang,
-        Bash | Cmake | Dockerfile | Toml | Lua | Css | Ruby | Elixir | Nix | Graphql | Latex
+        Bash | Cmake
+            | Dockerfile
+            | Toml
+            | Lua
+            | Css
+            | Ruby
+            | Elixir
+            | Nix
+            | Graphql
+            | Latex
+            | Haskell
+            | Ocaml
+            | OcamlInterface
+            | Clojure
+            | Erlang
     )
 }
 

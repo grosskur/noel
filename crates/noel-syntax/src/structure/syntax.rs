@@ -70,6 +70,10 @@ impl Table {
                 Some(Lang::Graphql) => "@$",
                 Some(Lang::Scss) => "$%",
                 Some(Lang::Typst) => "#@",
+                Some(Lang::Ocaml | Lang::OcamlInterface) => "~?'",
+                Some(Lang::Clojure) => "'`~@#^",
+                Some(Lang::Erlang) => "?#",
+                Some(Lang::Gleam) => "@",
                 _ => "",
             },
             // yaml-mode has parentheses as punctuation.
@@ -577,13 +581,21 @@ impl<'a> Structure<'a> {
                 .collect();
             let starter = if head.starts_with("<!--") {
                 4
-            } else if head.starts_with("//") || head.starts_with("/*") || head.starts_with("--") {
+            } else if head.starts_with("//")
+                || head.starts_with("/*")
+                || head.starts_with("--")
+                || head.starts_with("{-")
+                || head.starts_with("(*")
+            {
                 2
             } else {
                 1
             };
             let lo = (start + starter).min(end);
-            let hi = if self.ends_with(end, "*/") && head.starts_with("/*") {
+            let hi = if self.ends_with(end, "*/") && head.starts_with("/*")
+                || self.ends_with(end, "-}") && head.starts_with("{-")
+                || self.ends_with(end, "*)") && head.starts_with("(*")
+            {
                 end - 2
             } else if self.ends_with(end, "-->") && head.starts_with("<!--") {
                 end - 3

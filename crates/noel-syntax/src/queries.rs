@@ -186,6 +186,11 @@ pub fn embedded_query(lang: Lang) -> &'static str {
         Lang::Prisma => q!("prisma"),
         Lang::Latex => q!("latex"),
         Lang::Typst => q!("typst"),
+        Lang::Haskell => q!("haskell"),
+        Lang::Ocaml | Lang::OcamlInterface => q!("ocaml"),
+        Lang::Clojure => q!("clojure"),
+        Lang::Erlang => q!("erlang"),
+        Lang::Gleam => q!("gleam"),
     }
 }
 
@@ -193,6 +198,7 @@ fn embedded_path(lang: Lang) -> PathBuf {
     let name = match lang {
         Lang::Terraform => "hcl",
         Lang::Mhtml => "html",
+        Lang::OcamlInterface => "ocaml",
         _ => lang.info().name,
     };
     Path::new("runtime/queries")
