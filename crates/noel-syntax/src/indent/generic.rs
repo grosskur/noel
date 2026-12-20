@@ -56,6 +56,7 @@ pub(crate) struct Nesting {
 /// How a line that continues a node started on an earlier line is
 /// indented: shell's `\`, an operator at the end of a line.
 #[derive(Clone, Copy, PartialEq, Eq)]
+#[allow(dead_code)]
 pub(crate) enum Continuation {
     /// As any other line in the nesting node around it.
     None,
@@ -79,93 +80,6 @@ pub(crate) static BRACKETS: Nesting = Nesting {
     openers: &[],
 };
 
-static BASH: Nesting = Nesting {
-    open: &[
-        ("if_statement", "then"),
-        ("elif_clause", "then"),
-        ("else_clause", "else"),
-        ("do_group", "do"),
-        ("case_statement", "in"),
-        ("case_item", ")"),
-    ],
-    close: &[
-        ("if_statement", "fi"),
-        ("do_group", "done"),
-        ("case_statement", "esac"),
-    ],
-    owned: &["do_group"],
-    align: &["then", "do_group", "elif_clause", "else_clause"],
-    either: &["case_statement"],
-    lists: &["program"],
-    keep: &[
-        "heredoc_body",
-        "heredoc_redirect",
-        "string",
-        "raw_string",
-        "ansi_c_string",
-        "translated_string",
-        "comment",
-    ],
-    continuation: Continuation::Innermost(1),
-    backslash: true,
-    comma: false,
-    openers: &["then", "do", "else", "in"],
-};
-
-static HCL: Nesting = Nesting {
-    open: &[],
-    close: &[],
-    owned: &[],
-    align: &[],
-    either: &[],
-    lists: &["config_file", "body", "function_arguments"],
-    keep: &["heredoc_template", "comment", "quoted_template"],
-    continuation: Continuation::Innermost(1),
-    backslash: false,
-    comma: false,
-    openers: &[],
-};
-
-/// Protocol buffers continue a line by two levels, as `buf format` and
-/// clang-format do.
-static PROTO: Nesting = Nesting {
-    open: &[],
-    close: &[],
-    owned: &[],
-    align: &[],
-    either: &[],
-    lists: &[
-        "source_file",
-        "message_body",
-        "enum_body",
-        "service",
-        "oneof",
-        "extend",
-        "field_options",
-        "ranges",
-        "reserved_field_names",
-    ],
-    keep: &["comment", "string"],
-    continuation: Continuation::Innermost(2),
-    backslash: false,
-    comma: false,
-    openers: &[],
-};
-
-static TOML: Nesting = Nesting {
-    open: &[],
-    close: &[],
-    owned: &[],
-    align: &[],
-    either: &[],
-    lists: &["document", "table", "table_array_element"],
-    keep: &["string", "comment"],
-    continuation: Continuation::None,
-    backslash: false,
-    comma: false,
-    openers: &[],
-};
-
 static MAKE: Nesting = Nesting {
     open: &[],
     close: &[],
@@ -180,55 +94,8 @@ static MAKE: Nesting = Nesting {
     openers: &[],
 };
 
-/// The nesting for a language that uses generic nesting.
-/// Dockerfiles: a line after one ending with `\` is one level in, and
-/// heredocs keep their text.
-static DOCKERFILE: Nesting = Nesting {
-    open: &[],
-    close: &[],
-    owned: &[],
-    align: &[],
-    either: &[],
-    lists: &["source_file"],
-    keep: &["heredoc_block", "comment"],
-    continuation: Continuation::None,
-    backslash: true,
-    comma: false,
-    openers: &[],
-};
-
-/// Protocol Buffers' text format: a message may be in angle brackets,
-/// and a value on a line after its field's name, or a string that
-/// continues one, is a level in, as txtpbfmt has them.
-static TEXTPROTO: Nesting = Nesting {
-    open: &[("message_value", "<")],
-    close: &[("message_value", ">")],
-    owned: &[],
-    align: &[],
-    either: &[],
-    // A value's strings among them: each lines up with the first.
-    lists: &[
-        "document",
-        "message",
-        "message_list",
-        "scalar_list",
-        "scalar_value",
-    ],
-    keep: &[],
-    continuation: Continuation::Innermost(1),
-    backslash: false,
-    comma: false,
-    openers: &[],
-};
-
 pub(crate) fn nesting_for(lang: Lang) -> &'static Nesting {
     match lang {
-        Lang::TextProto => &TEXTPROTO,
-        Lang::Dockerfile => &DOCKERFILE,
-        Lang::Bash => &BASH,
-        Lang::Hcl | Lang::Terraform => &HCL,
-        Lang::Proto => &PROTO,
-        Lang::Toml => &TOML,
         Lang::Make => &MAKE,
         _ => &BRACKETS,
     }
@@ -237,11 +104,6 @@ pub(crate) fn nesting_for(lang: Lang) -> &'static Nesting {
 pub(crate) fn indent(cx: &Cx, nest: &Nesting) -> Indentation {
     if inside(cx, nest.keep).is_some() {
         return Indentation::Keep;
-    }
-    if cx.lang == Lang::Bash
-        && let Some(indent) = super::bash::indent(cx)
-    {
-        return indent;
     }
     if let Some(col) = recover(cx, false) {
         return Indentation::Column(col);

@@ -5,29 +5,15 @@
 //!
 //! Each language has one of the strategies of [`IndentStrategy`]:
 //!
-//! - rule tables (`rules`) for Go, Rust, JavaScript/TypeScript, JSON, C,
-//!   Java and tree-sitter's queries, written for noel from each grammar's node
-//!   types and checked against the formatters' output, or for queries
-//!   against noel's own;
-//! - generic nesting (`generic`), also the fallback for the others and
-//!   for code that doesn't parse;
-//! - cycling (`cycle`) for Python, Starlark and YAML;
+//! - rule tables (`rules`), written for noel from each grammar's node
+//!   types and checked against canonical formatters and real-world corpora;
+//! - generic nesting (`generic`), retained as the fallback for code that
+//!   doesn't parse and for non-recipe lines in Makefiles;
+//! - cycling (`cycle`) for Python and Starlark;
 //! - recipe tabs for Makefiles (`make`);
 //! - recipes that keep their lines' indentation for justfiles (`just`);
 //! - `zig fmt`'s scopes for Zig (`zig`), counted as its renderer counts
-//!   them;
-//! - cmake-ts-mode's reach for CMake (`cmake`): a rule table, and the
-//!   lines no rule of its reaches left alone;
-//! - lua-ts-mode's rules for Lua (`lua`), and the keyword or bracket
-//!   open around a line of a block still being typed;
-//! - csharp-ts-mode's rules for C# (`csharp`), and the lines none of
-//!   them reaches left alone;
-//! - official Kotlin coding conventions for Kotlin (`kotlin`);
-//! - 4-space Swift rules (`swift`), with switch-aligned `case`/`default`
-//!   and unindented `#if` bodies;
-//! - 2-space `nixfmt` (RFC 166) rules for Nix (`nix`);
-//! - 2-space `dart format` rules for Dart (`dart`), with 4-space continuations;
-//! - 2-space Scala 2 and Scala 3 rules for Scala (`scala`).
+//!   them.
 
 mod bash;
 mod c_common;
@@ -39,14 +25,18 @@ mod css;
 mod cue;
 mod cycle;
 mod dart;
+mod dockerfile;
 mod erlang;
 mod fish;
 mod generic;
 mod gleam;
 mod glsl;
 mod go;
+mod gomod;
+mod gowork;
 mod graphql;
 mod haskell;
+mod hcl;
 mod html;
 mod java;
 mod js;
@@ -62,6 +52,7 @@ mod nu;
 mod ocaml;
 mod odin;
 mod prisma;
+mod proto;
 mod query;
 mod rego;
 mod rules;
@@ -70,6 +61,8 @@ mod scala;
 mod scripts;
 mod scss;
 mod swift;
+mod textproto;
+mod toml;
 mod typst;
 mod wgsl;
 mod xml;
@@ -266,10 +259,18 @@ pub fn indent_line_in_region(
     match lang.info().indent {
         IndentStrategy::None => Indentation::Relative,
         IndentStrategy::Rules => match lang {
+            Lang::Bash => bash::indent(&cx),
             Lang::Go => go::indent(&cx),
             Lang::Rust => rules::indent_or_keep(&cx, &rust::TABLE),
             Lang::JavaScript | Lang::TypeScript | Lang::Tsx => js::indent(&cx),
             Lang::Json => json::indent(&cx),
+            Lang::Hcl | Lang::Terraform => hcl::indent(&cx),
+            Lang::Proto => proto::indent(&cx),
+            Lang::Toml => toml::indent(&cx),
+            Lang::Dockerfile => dockerfile::indent(&cx),
+            Lang::GoMod => gomod::indent(&cx),
+            Lang::GoWork => gowork::indent(&cx),
+            Lang::TextProto => textproto::indent(&cx),
             Lang::C => cpp::indent(&cx),
             Lang::Cpp => cpp::indent(&cx),
             Lang::Java => rules::indent(&cx, &java::TABLE),

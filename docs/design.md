@@ -1151,22 +1151,22 @@ against tree-sitter 0.27 (§A).
 | Language | Files | Grammar crate | Highlight queries | Indent | Formatter |
 |---|---|---|---|---|---|
 | Go | `*.go` | `tree-sitter-go` 0.25.0 | noel's own | rules, tabs, 8 | none |
-| Go module | `go.mod` | vendored `gomod` | noel's own | generic, tabs | none |
-| Go workspace | `go.work` | vendored `gowork` | noel's own | generic, tabs | none |
+| Go module | `go.mod` | vendored `gomod` | noel's own | rules, tabs | none |
+| Go workspace | `go.work` | vendored `gowork` | noel's own | rules, tabs | none |
 | TypeScript | `*.ts` | `tree-sitter-typescript` 0.23.2 (`LANGUAGE_TYPESCRIPT`) | noel's own: ECMAScript's, then TypeScript's | rules, 2 | none built in |
 | TSX | `*.tsx` | same (`LANGUAGE_TSX`) | noel's own: ECMAScript's, TypeScript's, then JSX's | same | same |
 | Rust | `*.rs` | `tree-sitter-rust` 0.24.2 | noel's own | rules, 4 | none (optional `rustfmt`) |
 | YAML | `*.yml`, `*.yaml` | `tree-sitter-yaml` 0.7.2 | noel's own | `indent-relative`, as yaml-ts-mode | none |
 | JSON | `*.json`, `*.jsonc`, `*.jsonl`, `*.ndjson` | `tree-sitter-json` 0.24.8 | noel's own | rules, 2 | none |
 | SQL | `*.sql` | vendored `sql` | grammar's `queries/` | `indent-relative`, as sql-mode | none |
-| Protobuf | `*.proto` | `tree-sitter-proto` 0.6.0 | noel's own | generic, 2 | none |
-| Terraform/HCL | `*.tf`, `*.tfvars`, `*.hcl`, `*.nomad` | `tree-sitter-hcl` 1.1.0 | **none shipped**; vendor from Helix or write | generic, 2 | none built in |
+| Protobuf | `*.proto` | `tree-sitter-proto` 0.6.0 | noel's own | rules, `buf format`, 2 | none |
+| Terraform/HCL | `*.tf`, `*.tfvars`, `*.hcl`, `*.nomad` | `tree-sitter-hcl` 1.1.0 | **none shipped**; vendor from Helix or write | rules, `terraform fmt`, 2 | none built in |
 | Bazel/Starlark | `BUILD`, `BUILD.bazel`, `WORKSPACE`, `MODULE.bazel`, `*.bzl`, `*.bazel`, `*.BUILD`, `*.star`, `BUCK` | `tree-sitter-starlark` 1.3.0 | crate | Python-style cycling, 4 | none built in |
-| Shell | `*.sh`, `*.bash`, `.bashrc`, `.zshrc` (Bash grammar), shebang | `tree-sitter-bash` 0.25.1 | noel's own | generic, 4 | none |
+| Shell | `*.sh`, `*.bash`, `.bashrc`, `.zshrc` (Bash grammar), shebang | `tree-sitter-bash` 0.25.1 | noel's own | rules, `shfmt`/`sh-mode`, 4 | none |
 | Makefile | `Makefile`, `*.mk`, `GNUmakefile` | `tree-sitter-make` 1.1.1 | crate | `TAB` inserts a tab in recipes | none |
 | Python | `*.py`, shebang | `tree-sitter-python` 0.25.0 | noel's own | Python-style cycling, 4 | none |
 | Markdown | `*.md`, `*.markdown`, `*.mdx` | `tree-sitter-md` 0.5.4, block and inline grammars | noel's own, after markdown-ts-mode (§15.4) | none | none |
-| TOML | `*.toml`, `Cargo.lock` | `tree-sitter-toml-ng` 0.7.0 | noel's own | generic, 2 | none |
+| TOML | `*.toml`, `Cargo.lock` | `tree-sitter-toml-ng` 0.7.0 | noel's own | rules, `taplo`, 2 | none |
 | C | `*.c`, `*.h` | `tree-sitter-c` 0.24.2 | noel's own | rules, as c-ts-mode, 2 | none |
 | C++ | `*.cc`, `*.hh`, `*.cpp`, `*.hpp`, `*.cxx`, `*.hxx`, `*.c++`, `*.h++`, `*.C`, `*.CC`, `*.H`, `*.HH`, `*.ii`, and a `*.h` that reads as C++ | `tree-sitter-cpp` 0.23.4 | noel's own | rules, as c++-ts-mode, 2 | none |
 | Java | `*.java` | `tree-sitter-java` 0.23.5 | noel's own | rules, as java-ts-mode, 4 | none |
@@ -1178,9 +1178,9 @@ against tree-sitter 0.27 (§A).
 | MHTML | `*.html`, `*.htm`, `*.shtml`, `*.shtm`, `*.xhtml`, `*.xhtm` (and language suffixes like `*.html.en`); a file of another name that begins as HTML does | `tree-sitter-html` + embedded `javascript`, `jsdoc`, `css` | noel's own | rules, as mhtml-ts-mode, 2 | none |
 | JavaScript | `*.js`, `*.mjs`, `*.cjs` | `tree-sitter-javascript` 0.25.0 | noel's own | rules (shared with TypeScript), 4 | none |
 | Diff | `*.diff`, `*.patch` | `tree-sitter-diff` 0.1.0 | crate | none | none |
-| Dockerfile | `Dockerfile`, `Containerfile`, either followed by `.*`, `*.dockerfile`, `*.Dockerfile` | vendored `dockerfile` | grammar's `queries/` | generic, 4 | none |
+| Dockerfile | `Dockerfile`, `Containerfile`, either followed by `.*`, `*.dockerfile`, `*.Dockerfile` | vendored `dockerfile` | grammar's `queries/` | rules, 4 | none |
 | Justfile | `justfile`, `Justfile`, `.justfile`, `*.just`, shebang | vendored `just` | grammar's `queries/just/` | justfile (§15.5), 4 | none |
-| Protobuf text format | `*.textproto`, `*.txtpb`, `*.textpb`, `*.pbtxt` | vendored `textproto` | noel's own | generic, 2, spaces | none |
+| Protobuf text format | `*.textproto`, `*.txtpb`, `*.textpb`, `*.pbtxt` | vendored `textproto` | noel's own | rules, `txtpbfmt`, 2, spaces | none |
 | Tree-sitter query | `*.scm` under a `queries` directory | `tree-sitter-tsquery` 0.8.0 | noel's own | rules, 2, spaces | none |
 | Zig | `*.zig`, `*.zon` | `tree-sitter-zig` 1.1.2 | noel's own | as `zig fmt` (§15.5), 4, spaces | none (`zig fmt --stdin` in a config) |
 | Kotlin | `*.kt`, `*.kts`, shebang (`kotlin`, `kscript`) | vendored `kotlin` | noel's own | rules, Kotlin coding conventions, 4, spaces | none (`ktlint`/`ktfmt` in a config) |
@@ -2339,8 +2339,15 @@ Indentation strategies, per language:
    lines are given (§15.1).
 2. **Generic nesting**: indent is the indentation of the line where the
    innermost enclosing bracket node starts, plus `indent-offset`. A line
-   that starts with a closing bracket lines up with the opening line. Used
-   for Protobuf, HCL, TOML, shell, and as a fallback.
+   that starts with a closing bracket lines up with the opening line.
+   Retained as the fallback for syntax errors and non-recipe Makefile
+   lines; Bash, HCL/Terraform, Protobuf, TOML, Dockerfile, `go.mod`,
+   `go.work` and TextProto each have dedicated rule tables checked
+   against real-world corpora (`mkinitcpio` 99.30%, `terraform-aws-eks`
+   100.00%, `hashicorp/hcl` 100.00%, `bufbuild/protovalidate` 99.94%,
+   `taplo` manifests 100.00% on 2-space files, `docker-library/golang`
+   100.00% and `docker-library/python` 99.92%, `golang/tools` `go.mod`
+   100.00%, and `protocolbuffers/txtpbfmt` golden outputs 100.00%).
 3. **Cycling** (Python, Starlark): compute a list of plausible
    columns, best first. For Python-style languages: one level deeper after
    a line ending in `:`, then the previous line's indentation, then each

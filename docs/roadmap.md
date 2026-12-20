@@ -603,6 +603,12 @@ needed.
       `glsl_analyzer`, `wgsl-analyzer`, `cue lsp`/`cuelsp`,
       `regal language-server`/`regols`), and headless formatter/LSP/fuzz
       tests.
+- [x] Upgraded all remaining `IndentStrategy::Generic` modes (Bash,
+      Terraform/HCL, Protobuf, TOML, Dockerfile, `go.mod`, `go.work`,
+      and TextProto) to dedicated corpus-verified rule tables
+      (`indent/{bash,hcl,proto,toml,dockerfile,gomod,gowork,textproto}.rs`),
+      with `Dockerfile` and `go.mod` round-trip samples and fuzzer
+      coverage.
 
 ### Commands
 

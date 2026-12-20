@@ -1,9 +1,151 @@
-//! Shell lines whose indentation follows an earlier command or a
-//! keyword, before the generic nesting rules apply.
+//! Bash and POSIX shell indentation (4-space `sh-mode` / `shfmt -i 4 -ci` conventions).
 
+use tree_sitter::Node;
+
+use super::rules::{
+    self, Anchor, Comments, Matcher, Offset, Rule, Site, Table, node_is, parent_is, rule,
+};
 use super::{Cx, Indentation, children, generic, skip_blanks};
 
-pub(super) fn indent(cx: &Cx) -> Option<Indentation> {
+pub(crate) fn indent(cx: &Cx) -> Indentation {
+    if generic::inside(cx, TABLE.keep).is_some() {
+        return Indentation::Keep;
+    }
+    if let Some(ind) = pre_check(cx) {
+        return ind;
+    }
+    if let Some(col) = generic::recover(cx, false) {
+        return Indentation::Column(col);
+    }
+    if cx.root.has_error()
+        && let Some(col) = recover_keyword_block(cx)
+    {
+        return Indentation::Column(col);
+    }
+    if cx.blank
+        && let Some(col) = blank_line_continuation(cx)
+    {
+        return Indentation::Column(col);
+    }
+    rules::indent_or_keep(cx, &TABLE)
+}
+
+static TABLE: Table = Table {
+    rules: RULES,
+    transparent: &[],
+    keep: &[
+        "heredoc_body",
+        "heredoc_redirect",
+        "string",
+        "raw_string",
+        "ansi_c_string",
+        "translated_string",
+        "comment",
+    ],
+    comments: Comments::Stars,
+    align_in_parens: false,
+};
+
+const ALIGN_KEYWORDS: &[&str] = &[
+    "then",
+    "do",
+    "do_group",
+    "elif_clause",
+    "else_clause",
+    "elif",
+    "else",
+];
+
+const RULES: &[Rule] = &[
+    // `done` aligns with the `for`/`while`/`until` header that owns `do_group`.
+    rule(node_is(&["done"]), Anchor::Fn(do_owner_bol), Offset::Lvl(0)),
+    // Closing keywords and delimiters align with their opener's line.
+    rule(
+        node_is(&["fi", "esac", "}", ")", "]", "]]", "))"]),
+        Anchor::ParentBol,
+        Offset::Lvl(0),
+    ),
+    // Clause keywords (`then`, `do`, `elif`, `else`) align with a prior
+    // standalone sibling clause or their parent statement.
+    rule(
+        node_is(ALIGN_KEYWORDS),
+        Anchor::Fn(align_keyword_anchor),
+        Offset::Cols(0),
+    ),
+    // Top-level statements sit at column 0.
+    rule(parent_is(&["program"]), Anchor::Column0, Offset::Lvl(0)),
+    // `do_group` bodies indent from the owning `for`/`while`/`until` line so
+    // multi-line loop headers don't double-indent the body.
+    rule(
+        parent_is(&["do_group"]),
+        Anchor::Fn(do_owner_bol),
+        Offset::Lvl(1),
+    ),
+    // `case` items may align with `case` (`shfmt`) or indent one level
+    // (`sh-mode` / `shfmt -ci`): preserve column-aligned items already at
+    // `case`'s column, and indent blank lines or other columns one level in.
+    rule(
+        parent_is(&["case_statement"]),
+        Anchor::Fn(case_item_anchor),
+        Offset::Cols(0),
+    ),
+    // `case_item` bodies (and `;;` / `;&` / `;;&` terminators) indent one
+    // level past the pattern line.
+    rule(parent_is(&["case_item"]), Anchor::ParentBol, Offset::Lvl(1)),
+    // Arrays align under their first element when that element shares the
+    // opening `(` line (`arr=(a b\n     c)`), or indent one level past `(`
+    // when `(` ends its line (`arr=(\n    a\n)`).
+    rule(
+        parent_is(&["array"]),
+        Anchor::Fn(array_anchor),
+        Offset::Cols(0),
+    ),
+    // Keyword and bracketed compound bodies indent one level past their
+    // opening line.
+    rule(
+        parent_is(&[
+            "if_statement",
+            "elif_clause",
+            "else_clause",
+            "for_statement",
+            "c_style_for_statement",
+            "while_statement",
+            "until_statement",
+            "compound_statement",
+            "subshell",
+            "command_substitution",
+            "process_substitution",
+            "test_command",
+            "arithmetic_expansion",
+        ]),
+        Anchor::ParentBol,
+        Offset::Lvl(1),
+    ),
+    // Pipelines, boolean lists, and multi-line commands/assignments indent
+    // continuations one level past the innermost continued construct so
+    // nested continuations (`a ||\n    b \\\n        -c`) stack cleanly.
+    rule(
+        parent_is(&[
+            "pipeline",
+            "list",
+            "command",
+            "redirected_statement",
+            "variable_assignment",
+            "declaration_command",
+            "negated_command",
+            "binary_expression",
+            "unary_expression",
+            "parenthesized_expression",
+        ]),
+        Anchor::ParentBol,
+        Offset::Lvl(1),
+    ),
+    rule(Matcher::Always, Anchor::ParentBol, Offset::Lvl(1)),
+];
+
+/// Shell lines whose indentation follows an earlier command, test operator,
+/// or broken syntax before the rule table runs.
+fn pre_check(cx: &Cx) -> Option<Indentation> {
     // A missing quote can swallow the rest of a conditional,
     // including the enclosing brace. An apparent closer there
     // continues under the test. Other string contents stay put.
@@ -23,7 +165,7 @@ pub(super) fn indent(cx: &Cx) -> Option<Indentation> {
     column(cx, leaf).map(Indentation::Column)
 }
 
-fn column(cx: &Cx, leaf: tree_sitter::Node) -> Option<usize> {
+fn column(cx: &Cx, leaf: Node) -> Option<usize> {
     // A shell test lines up its closing bracket with the opening
     // one, and a unary operator's operand with the operator itself,
     // even if a line break split the operator.
@@ -172,6 +314,145 @@ fn column(cx: &Cx, leaf: tree_sitter::Node) -> Option<usize> {
         && !matches!(prev.kind(), "elif_clause" | "else_clause")
     {
         return Some(cx.column(prev.start_byte()));
+    }
+    None
+}
+
+/// Blank-line indentation after a line ending with a block opener (`then`,
+/// `do`, `else`, `in`) or a line-continuation backslash `\`.
+fn blank_line_continuation(cx: &Cx) -> Option<usize> {
+    if let Some(t) = generic::last_token_before(cx, cx.root, cx.start)
+        && matches!(t.kind(), "then" | "do" | "else" | "in")
+    {
+        return Some(cx.bol_column(t.start_byte()) + cx.opts.offset);
+    }
+    let prev = cx.prev_nonblank_line()?;
+    if ends_with_backslash(cx, prev) {
+        let continuing = prev > 0 && ends_with_backslash(cx, prev - 1);
+        let indent = cx.line_indent(prev);
+        return Some(if continuing {
+            indent
+        } else {
+            indent + cx.opts.offset
+        });
+    }
+    None
+}
+
+fn ends_with_backslash(cx: &Cx, line: usize) -> bool {
+    let end = cx.text.line_end(line);
+    end > cx.text.line_start(line) && cx.text.byte_at(end - 1) == Some(b'\\')
+}
+
+/// BOL of `do_group`'s owning loop (`for`/`while`/`until`), or `parent`'s
+/// own BOL when `parent` is not a `do_group`.
+fn do_owner_bol(site: &Site, cx: &Cx) -> Option<usize> {
+    let p = site.parent;
+    let anchor = if p.kind() == "do_group" {
+        p.parent().unwrap_or(p)
+    } else {
+        p
+    };
+    Some(cx.bol_column(anchor.start_byte()))
+}
+
+/// Align `then`, `do`, `elif`, `else` with a previous standalone clause
+/// sibling if present, otherwise with the parent statement's BOL.
+fn align_keyword_anchor(site: &Site, cx: &Cx) -> Option<usize> {
+    let node = site.node?;
+    let mut prev = node.prev_named_sibling();
+    while let Some(s) = prev
+        && s.is_extra()
+    {
+        prev = s.prev_named_sibling();
+    }
+    if let Some(s) = prev
+        && ALIGN_KEYWORDS.contains(&s.kind())
+        && cx.standalone(s)
+    {
+        return Some(cx.column(s.start_byte()));
+    }
+    Some(cx.bol_column(site.parent.start_byte()))
+}
+
+/// `case` items stay at `case`'s column if already aligned there (`shfmt`),
+/// otherwise indent one level (`sh-mode` / `shfmt -ci`).
+fn case_item_anchor(site: &Site, cx: &Cx) -> Option<usize> {
+    let base = cx.bol_column(site.parent.start_byte());
+    if !cx.blank && cx.current() == base {
+        Some(base)
+    } else {
+        Some(base + cx.opts.offset)
+    }
+}
+
+/// Align multi-line Bash array elements with the first element if it shares
+/// the opening `(` line, otherwise indent one level past `(`.
+fn array_anchor(site: &Site, cx: &Cx) -> Option<usize> {
+    let arr = site.parent;
+    let open_row = arr.start_position().row;
+    if let Some(first) = children(arr).find(|c| c.is_named() && !c.is_extra())
+        && first.start_position().row == open_row
+        && first.start_byte() < cx.start
+    {
+        return Some(cx.column(first.start_byte()));
+    }
+    Some(cx.bol_column(arr.start_byte()) + cx.opts.offset)
+}
+
+/// Recover indentation inside a `do`/`then`/`case` block whose header hit a
+/// parse error (for example an unsupported extglob pattern before `; do`).
+fn recover_keyword_block(cx: &Cx) -> Option<usize> {
+    let leaf = cx.smallest_at(cx.bol);
+    let mut anc = Some(leaf);
+    let mut in_err_or_broken_parent = false;
+    while let Some(a) = anc {
+        if a.is_error() {
+            in_err_or_broken_parent = true;
+            break;
+        }
+        if a.has_error()
+            && matches!(
+                a.kind(),
+                "program" | "compound_statement" | "if_statement" | "else_clause" | "elif_clause"
+            )
+        {
+            in_err_or_broken_parent = true;
+            break;
+        }
+        anc = a.parent();
+    }
+    if !in_err_or_broken_parent {
+        return None;
+    }
+    // Check if an immediate preceding non-blank line ended with `; do` or
+    // `; then` inside an ERROR node, leaving this line at the wrong parent.
+    let prev = cx.prev_nonblank_line()?;
+    let prev_end = cx.text.line_end(prev);
+    let prev_start = cx.first_nonblank(prev);
+    let prev_line = cx.text.slice_string(prev_start..prev_end);
+    let trimmed = prev_line.trim_end();
+    if trimmed.ends_with("; do") || trimmed == "do" {
+        let in_do_group = {
+            let mut cur = Some(leaf);
+            let mut found = false;
+            while let Some(a) = cur {
+                if a.kind() == "do_group" {
+                    found = true;
+                    break;
+                }
+                cur = a.parent();
+            }
+            found
+        };
+        if !in_do_group {
+            let base = cx.line_indent(prev);
+            return Some(if !cx.blank && cx.starts_with("done") {
+                base
+            } else {
+                base + cx.opts.offset
+            });
+        }
     }
     None
 }

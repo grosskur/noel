@@ -253,6 +253,14 @@ const FILES: &[(&str, &str)] = &[
         include_str!("../../noel-syntax/tests/indent/samples/policy.rego"),
     ),
     (
+        "Dockerfile",
+        include_str!("../../noel-syntax/tests/indent/samples/Dockerfile"),
+    ),
+    (
+        "go.mod",
+        include_str!("../../noel-syntax/tests/indent/samples/go.mod"),
+    ),
+    (
         "a.lua",
         "#!/usr/bin/env lua\n-- c (\n--[[ b\n] ]]\nlocal M = { n = \"a (b\", [1] = 'c', s = [[l\n]] }\n\
          function M.f(a, ...)\n    if a and not M.n then\n        return a .. \"\\n\", #a\n    \

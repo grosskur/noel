@@ -2184,3 +2184,117 @@ fn shell_systems_config_indent_rules() {
     );
     at(Lang::Rego, "package p\na if {\n│\n", 8);
 }
+
+#[test]
+fn upgraded_rule_based_modes() {
+    let at = |lang: Lang, marked: &str, want: usize| {
+        let pos = marked.find('│').expect("marker │");
+        let src = marked.replacen('│', "", 1);
+        let line = src[..pos].matches('\n').count();
+        let tree = common::parse(lang, &src);
+        let text = Text::from_str(&src);
+        let opts = IndentOptions::new(lang, 8);
+        assert_eq!(
+            indent_line(lang, &tree, &text, line, &opts),
+            Indentation::Column(want),
+            "{lang:?}\n{marked}"
+        );
+    };
+    let keep = |lang: Lang, marked: &str| {
+        let pos = marked.find('│').expect("marker │");
+        let src = marked.replacen('│', "", 1);
+        let line = src[..pos].matches('\n').count();
+        let tree = common::parse(lang, &src);
+        let text = Text::from_str(&src);
+        let opts = IndentOptions::new(lang, 8);
+        assert_eq!(
+            indent_line(lang, &tree, &text, line, &opts),
+            Indentation::Keep,
+            "{lang:?}\n{marked}"
+        );
+    };
+
+    // Bash: aligned inline arrays vs newline-opened arrays, plus extglob loop recovery.
+    at(Lang::Bash, "opts=(-a -b\n│-c -d)\n", 6);
+    at(Lang::Bash, "opts=(\n│-a\n)\n", 4);
+    at(
+        Lang::Bash,
+        "for f in \"$x\"?('.gz'|'.bz2'); do\n│echo \"$f\"\ndone\n",
+        4,
+    );
+
+    // HCL / Terraform: `terraform fmt` nested closing delimiters and block comments.
+    at(
+        Lang::Terraform,
+        "locals {\n  x = merge({\n    a = 1\n│},\n    b\n  )\n}\n",
+        4,
+    );
+    at(
+        Lang::Terraform,
+        "variable \"v\" {\n  type = optional(object({\n    a = string\n│})\n  )\n}\n",
+        4,
+    );
+    at(
+        Lang::Terraform,
+        "variable \"v\" {\n  type = optional(object({\n    a = string\n│}))\n}\n",
+        2,
+    );
+    keep(Lang::Hcl, "/*\n  note\n│*/\n");
+
+    // Protobuf: `block_lit` list brackets, `key:\n  value`, multi-chunk strings, `oneof_field` options.
+    at(
+        Lang::Proto,
+        "message M {\n  string x = 1 [(opt) = {\n    cel: [\n      {\n        id: \"a\"\n      }\n│]\n  }];\n}\n",
+        4,
+    );
+    at(
+        Lang::Proto,
+        "message M {\n  string x = 1 [(opt) = {\n    expr:\n      // note\n│\"a\"\n  }];\n}\n",
+        6,
+    );
+    at(
+        Lang::Proto,
+        "message M {\n  string x = 1 [(opt) = {\n    expr:\n      \"a\"\n│\"b\"\n  }];\n}\n",
+        6,
+    );
+    at(
+        Lang::Proto,
+        "message M {\n  oneof u {\n    float gt = 4 [\n│(opt) = true\n    ];\n  }\n}\n",
+        6,
+    );
+
+    // TOML: inline tables, and dangling `=` doesn't indent the next key.
+    at(Lang::Toml, "t = {\n│a = 1,\n}\n", 2);
+    at(Lang::Toml, "lib =\n\n│b = 1\n", 0);
+    at(Lang::Toml, "a = [\n│", 2);
+
+    // Dockerfile: exec-form arrays, embedded RUN shell nesting, comments, and post-RUN reset.
+    at(Lang::Dockerfile, "CMD [\n│\"app\"\n]\n", 4);
+    at(Lang::Dockerfile, "CMD [\n    \"app\"\n│]\n", 0);
+    at(
+        Lang::Dockerfile,
+        "RUN set -eux; \\\n    apk add --no-cache \\\n│ca-certificates \\\n    ;\n",
+        8,
+    );
+    at(
+        Lang::Dockerfile,
+        "RUN set -eux; \\\n    apk add --no-cache \\\n        ca-certificates \\\n│;\n",
+        4,
+    );
+    at(
+        Lang::Dockerfile,
+        "RUN set -eux; \\\n    case \"$a\" in \\\n        x) \\\n            echo ok; \\\n            ;; \\\n│esac\n",
+        4,
+    );
+    keep(Lang::Dockerfile, "RUN set -eux; \\\n│# note\n    echo hi\n");
+
+    // GoMod / GoWork: comments inside blocks, empty block blank line, unclosed block.
+    at(Lang::GoMod, "require (\n│// core\n\ta v1.0.0\n)\n", 8);
+    at(Lang::GoMod, "require (\n│", 8);
+    at(Lang::GoWork, "use (\n│// local\n\t./app\n)\n", 8);
+    at(Lang::GoWork, "use (\n│", 8);
+
+    // TextProto: unclosed angle-bracket `<` message recovery.
+    at(Lang::TextProto, "pools <\n│name: \"a\"\n", 2);
+    at(Lang::TextProto, "pools <\n  name: \"a\"\n│>\n", 0);
+}
