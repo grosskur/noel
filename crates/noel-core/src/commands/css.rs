@@ -40,7 +40,10 @@ pub fn commands() -> Vec<CommandSpec> {
 /// In a script or a style the region is filled, as in their own modes.
 pub fn mhtml_switch_fill_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let pt = ed.point();
-    if ed.lang_at(pt).is_none_or(|l| l == Lang::Html) {
+    if ed
+        .lang_at(pt)
+        .is_none_or(|l| matches!(l, Lang::Html | Lang::Astro))
+    {
         fill::fill_paragraph_at_point(ed)
     } else {
         fill::prog_fill_reindent_defun(ed, arg)
@@ -278,6 +281,10 @@ pub(crate) fn fill_paragraph(ed: &mut Editor) -> Result<bool, CmdError> {
         (here.is_some(), here.or(around))
     };
     if let Some(r) = comment {
+        // In SCSS, `//` line comments are filled by `c_ts_common`, not `fill_css_comment`.
+        if !ed.cur().text.starts_with_at(r.start, "/*") {
+            return Ok(false);
+        }
         let saved = ed
             .cur_mut()
             .text

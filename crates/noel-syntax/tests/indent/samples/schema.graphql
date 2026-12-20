@@ -1,0 +1,39 @@
+# 2-space GraphQL schema and query sample (Prettier style)
+directive @auth(
+  role: Role = USER
+) on FIELD_DEFINITION | OBJECT
+
+"""
+Account record returned by the API.
+"""
+type User @auth(role: ADMIN) {
+  """
+  Stable identifier.
+  """
+  id: ID!
+  name(
+    format: String = "short"
+  ): String!
+  deprecatedName: String
+    @deprecated(reason: "Use name instead")
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+query GetUser(
+  $id: ID!
+) {
+  user(
+    id: $id
+  ) {
+    ...UserFields
+  }
+}
+
+fragment UserFields on User {
+  id
+  name
+}

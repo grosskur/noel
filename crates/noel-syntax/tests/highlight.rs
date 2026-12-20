@@ -687,7 +687,19 @@ fn source_corpus() {
         };
         if !matches!(
             lang,
-            Lang::Vue | Lang::Svelte | Lang::Erb | Lang::Nix | Lang::Dart | Lang::Scala
+            Lang::Vue
+                | Lang::Svelte
+                | Lang::Erb
+                | Lang::Nix
+                | Lang::Dart
+                | Lang::Scala
+                | Lang::Xml
+                | Lang::Graphql
+                | Lang::Scss
+                | Lang::Astro
+                | Lang::Prisma
+                | Lang::Latex
+                | Lang::Typst
         ) {
             continue;
         }
@@ -873,4 +885,126 @@ fn nix_dart_and_scala_highlight_details() {
         face_at(scala, &faces, "end extension"),
         Some("font-lock-keyword-face")
     );
+}
+
+// No built-in tree-sitter oracle modes in the pinned Emacs for XML, GraphQL,
+// SCSS, Astro, Prisma, LaTeX, or Typst. Check direct and fenced highlighting,
+// embedded Astro languages, and key grammar constructs.
+#[test]
+fn web_data_docs_highlighting_and_fences() {
+    fn face_at<'a>(src: &str, faces: &[Option<&'a str>], needle: &str) -> Option<&'a str> {
+        let byte = src.find(needle).unwrap();
+        faces[src[..byte].chars().count()]
+    }
+
+    type Case<'a> = (Lang, &'a str, &'a str, &'a [(&'a str, &'a str)]);
+    let cases: &[Case<'_>] = &[
+        (
+            Lang::Xml,
+            "xml",
+            "<?xml version=\"1.0\"?>\n<!-- note -->\n<svg viewBox=\"0 0 10 10\"><path d=\"M0 0\"/></svg>\n",
+            &[
+                ("<!-- note -->", "font-lock-comment-face"),
+                ("svg", "font-lock-function-name-face"),
+                ("viewBox", "font-lock-variable-name-face"),
+                ("\"0 0 10 10\"", "font-lock-string-face"),
+            ],
+        ),
+        (
+            Lang::Graphql,
+            "graphql",
+            "\"\"\"Account doc\"\"\"\ntype User @entity {\n  id: ID!\n}\nquery GetUser($id: ID!) { user(id: $id) { id } }\n",
+            &[
+                ("\"\"\"Account doc\"\"\"", "font-lock-doc-face"),
+                ("type", "font-lock-keyword-face"),
+                ("User", "font-lock-type-face"),
+                ("@entity", "font-lock-preprocessor-face"),
+                ("GetUser", "font-lock-function-name-face"),
+                ("$id", "font-lock-variable-name-face"),
+            ],
+        ),
+        (
+            Lang::Scss,
+            "scss",
+            "// theme\n@use \"sass:math\";\n$accent: #09f !default;\n@mixin btn($bg) { .btn { color: $bg; } }\n",
+            &[
+                ("// theme", "font-lock-comment-face"),
+                ("@use", "font-lock-builtin-face"),
+                ("$accent", "font-lock-variable-name-face"),
+                ("!default", "font-lock-builtin-face"),
+                ("btn(", "font-lock-function-name-face"),
+                ("color", "css-property"),
+            ],
+        ),
+        (
+            Lang::Astro,
+            "astro",
+            "---\nconst title: string = \"Hi\";\n---\n<main client:load><h1>{title}</h1></main>\n<style lang=\"scss\">$c: red; h1 { color: $c; }</style>\n",
+            &[
+                ("---", "font-lock-preprocessor-face"),
+                ("const", "font-lock-keyword-face"),
+                ("string", "font-lock-type-face"),
+                ("main", "font-lock-function-name-face"),
+                ("client:load", "font-lock-builtin-face"),
+                ("$c", "font-lock-variable-name-face"),
+            ],
+        ),
+        (
+            Lang::Prisma,
+            "prisma",
+            "// dev note\n/// Account doc\nmodel User {\n  id Int @id @default(autoincrement())\n  email String?\n  @@index([email])\n}\n",
+            &[
+                ("// dev note", "font-lock-comment-face"),
+                ("/// Account doc", "font-lock-doc-face"),
+                ("model", "font-lock-keyword-face"),
+                ("User", "font-lock-type-face"),
+                ("email", "font-lock-property-name-face"),
+                ("String", "font-lock-type-face"),
+                ("@id", "font-lock-preprocessor-face"),
+                ("@@index", "font-lock-preprocessor-face"),
+            ],
+        ),
+        (
+            Lang::Latex,
+            "latex",
+            "% intro\n\\documentclass{article}\n\\section{Overview}\n\\begin{equation}\\label{eq:e}\n  E = mc^2\n\\end{equation}\n",
+            &[
+                ("% intro", "font-lock-comment-face"),
+                ("\\documentclass", "font-lock-preprocessor-face"),
+                ("\\section", "font-lock-keyword-face"),
+                ("{Overview}", "markdown-ts-heading-2"),
+                ("equation", "font-lock-type-face"),
+                ("\\label", "font-lock-builtin-face"),
+                ("eq:e", "font-lock-constant-face"),
+            ],
+        ),
+        (
+            Lang::Typst,
+            "typst",
+            "// doc\n= Heading\n#let greet(name) = \"Hi\"\n*bold* and $x + 1$ <intro>\n",
+            &[
+                ("// doc", "font-lock-comment-face"),
+                ("Heading", "markdown-ts-heading-1"),
+                ("let", "font-lock-keyword-face"),
+                ("greet", "font-lock-function-name-face"),
+                ("\"Hi\"", "font-lock-string-face"),
+                ("*bold*", "markdown-ts-bold"),
+                ("<intro>", "font-lock-constant-face"),
+            ],
+        ),
+    ];
+
+    for &(lang, fence, src, checks) in cases {
+        let fenced = format!("Intro\n\n```{fence}\n{src}```\n");
+        for (mode, code) in [(lang, src), (Lang::Markdown, fenced.as_str())] {
+            let faces = noel_faces(mode, code);
+            for &(needle, want) in checks {
+                assert_eq!(
+                    face_at(code, &faces, needle),
+                    Some(want),
+                    "{mode:?} {needle:?} in {code}"
+                );
+            }
+        }
+    }
 }

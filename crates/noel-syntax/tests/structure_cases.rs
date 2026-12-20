@@ -720,3 +720,86 @@ fn nix_dart_and_scala_structure() {
         Some(at(scala, "object App", 0))
     );
 }
+
+// No built-in tree-sitter structure oracle modes in the pinned Emacs for
+// XML, GraphQL, SCSS, Astro, Prisma, LaTeX, or Typst.
+#[test]
+fn web_data_docs_structure() {
+    // XML: comments, CDATA, attribute strings, element lists & defuns.
+    let xml = "<!-- c --><root attr=\"(a)\"><item><![CDATA[(raw)]]></item></root>\n";
+    let (text, tree) = parse(Some(Lang::Xml), xml);
+    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Xml));
+    assert_eq!(s.context_at(at(xml, "(a)", 0)), Context::String);
+    assert_eq!(s.context_at(at(xml, "(raw)", 0)), Context::String);
+    assert_eq!(
+        s.forward_sexp(at(xml, "<item>", 0), 1),
+        Ok(at(xml, "</root>", 0))
+    );
+    assert_eq!(
+        s.beginning_of_defun(at(xml, "raw", 0), 1),
+        Some(at(xml, "<item>", 0))
+    );
+
+    // GraphQL: `#` comments, descriptions, balanced blocks, type defuns.
+    let gql = "# note (\ntype User {\n  id: ID!\n}\nquery Q { user { id } }\n";
+    let (text, tree) = parse(Some(Lang::Graphql), gql);
+    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Graphql));
+    assert_eq!(s.context_at(at(gql, "note", 0)), Context::Comment);
+    assert_eq!(
+        s.beginning_of_defun(at(gql, "id: ID!", 0), 1),
+        Some(at(gql, "type User", 0))
+    );
+    assert_eq!(
+        s.forward_sexp(at(gql, "{\n  id", 0), 1),
+        Ok(at(gql, "\nquery", 0))
+    );
+
+    // SCSS: `//` js_comment, `/* */` comment, mixin defun, block sexp.
+    let scss = "// line (\n@mixin box($w) {\n  width: $w;\n}\n";
+    let (text, tree) = parse(Some(Lang::Scss), scss);
+    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Scss));
+    assert_eq!(s.context_at(at(scss, "line", 0)), Context::Comment);
+    assert_eq!(
+        s.beginning_of_defun(at(scss, "width", 0), 1),
+        Some(at(scss, "@mixin box", 0))
+    );
+
+    // Prisma: `///` developer_comment, model defun, brace matching.
+    let prisma = "/// doc (\nmodel User {\n  id Int @id\n}\n";
+    let (text, tree) = parse(Some(Lang::Prisma), prisma);
+    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Prisma));
+    assert_eq!(s.context_at(at(prisma, "doc", 0)), Context::Comment);
+    assert_eq!(
+        s.beginning_of_defun(at(prisma, "id Int", 0), 1),
+        Some(at(prisma, "model User", 0))
+    );
+
+    // LaTeX: `%` comments, environments as lists & defuns.
+    let tex = "% comment (\n\\section{Intro}\n\\begin{itemize}\n  \\item One\n\\end{itemize}\n";
+    let (text, tree) = parse(Some(Lang::Latex), tex);
+    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Latex));
+    assert_eq!(s.context_at(at(tex, "comment", 0)), Context::Comment);
+    assert_eq!(
+        s.beginning_of_defun(at(tex, "\\item", 0), 1),
+        Some(at(tex, "\\begin{itemize}", 0))
+    );
+    assert_eq!(
+        s.forward_sexp(at(tex, "\\begin{itemize}", 0), 1),
+        Ok(tex.len() - 1)
+    );
+
+    // Typst: `//` comments, raw blocks as strings, `#let` defun, content `[...]`.
+    let typ = "// note (\n#let f(x) = {\n  [hello]\n}\n```rs\nfn x( {\n```\n";
+    let (text, tree) = parse(Some(Lang::Typst), typ);
+    let s = Structure::new(&text, tree.as_ref(), Some(Lang::Typst));
+    assert_eq!(s.context_at(at(typ, "note", 0)), Context::Comment);
+    assert_eq!(s.context_at(at(typ, "fn x", 0)), Context::String);
+    assert_eq!(
+        s.forward_sexp(at(typ, "[hello]", 0), 1),
+        Ok(at(typ, "[hello]", 0) + "[hello]".len())
+    );
+    assert_eq!(
+        s.beginning_of_defun(at(typ, "[hello]", 0), 1),
+        Some(at(typ, "#let f", 0))
+    );
+}

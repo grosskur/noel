@@ -271,7 +271,7 @@ fn punct_or_space(ed: &Editor, c: char) -> bool {
         // Text mode treats both double quotes and backquotes as
         // punctuation. The words inside transpose independently.
         '"' | '`' if lang.is_none() => false,
-        '`' => !(sgml || lang == Some(Lang::Css)),
+        '`' => !(sgml || matches!(lang, Some(Lang::Css | Lang::Scss))),
         _ => "()[]{}\"'".contains(c),
     };
     c.is_whitespace() || !(starts_comment || symbol_constituent(ed, c) || delimiter)
@@ -292,6 +292,8 @@ fn blank_or_punct(ed: &Editor, c: char) -> bool {
                 | Lang::Css
                 | Lang::Html
                 | Lang::Mhtml
+                | Lang::Xml
+                | Lang::Astro
                 | Lang::Erb
                 | Lang::Vue
                 | Lang::Svelte

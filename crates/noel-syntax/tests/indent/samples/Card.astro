@@ -1,0 +1,37 @@
+---
+interface Props {
+  title: string;
+  items: string[];
+}
+
+const { title, items } = Astro.props;
+---
+
+<section
+  class="card"
+  data-count={items.length}
+>
+  <h1>{title}</h1>
+  <ul>
+    {items.length > 0 && (
+      <li>{items[0]}</li>
+    )}
+  </ul>
+</section>
+
+<script>
+  const heading = document.querySelector("h1");
+  if (heading) {
+    heading.dataset.ready = "true";
+  }
+</script>
+
+<style lang="scss">
+  $accent: #09f;
+
+  .card {
+    h1 {
+      color: $accent;
+    }
+  }
+</style>

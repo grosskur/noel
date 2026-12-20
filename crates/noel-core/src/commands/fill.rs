@@ -553,7 +553,9 @@ pub(super) fn fill_paragraph_at_point(ed: &mut Editor) -> CmdResult {
     // CSS's filling (`css-fill-paragraph`): fills `/* */` comments and
     // reformats `{ ... }` declaration blocks, and leaves the rest to
     // what follows.
-    if ed.lang_at(ed.point()) == Some(Lang::Css) && super::css::fill_paragraph(ed)? {
+    if matches!(ed.lang_at(ed.point()), Some(Lang::Css | Lang::Scss))
+        && super::css::fill_paragraph(ed)?
+    {
         return Ok(());
     }
     if let Some(p) = code_paragraph(ed) {
@@ -973,6 +975,9 @@ fn c_ts_common(lang: Lang) -> bool {
             | CSharp
             | Dart
             | Scala
+            | Scss
+            | Prisma
+            | Typst
             | Java
             | Kotlin
             | Php
@@ -992,7 +997,7 @@ fn plain_fill(lang: Lang) -> bool {
     use Lang::*;
     matches!(
         lang,
-        Bash | Cmake | Dockerfile | Toml | Lua | Css | Ruby | Elixir | Nix
+        Bash | Cmake | Dockerfile | Toml | Lua | Css | Ruby | Elixir | Nix | Graphql | Latex
     )
 }
 

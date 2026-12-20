@@ -323,6 +323,11 @@ fn templates_index_tags_and_embedded_code() {
             "<script>function greet() {}</script>\n<article/>",
             "Javascript",
         ),
+        (
+            Lang::Astro,
+            "---\nfunction greet() {}\n---\n<article/><style lang='scss'>@mixin pill { color: red; }</style>",
+            "TypeScript",
+        ),
     ] {
         let text = Text::from_str(src);
         let mut state = SyntaxState::new(lang);
@@ -432,4 +437,104 @@ fn attribute_sets_members_and_scala_declarations() {
         );
     }
     std::fs::remove_dir_all(&tmp).unwrap();
+}
+
+// No built-in tree-sitter imenu oracle modes in the pinned Emacs for XML,
+// GraphQL, SCSS, Astro, Prisma, LaTeX, or Typst.
+#[test]
+fn web_data_docs_imenu_indexes() {
+    use noel_syntax::Lang;
+
+    let cases: &[(Lang, &str, &[&str])] = &[
+        (
+            Lang::Xml,
+            "<project><dependencies><dependency/></dependencies></project>\n",
+            &["project/dependencies/dependency@"],
+        ),
+        (
+            Lang::Graphql,
+            "directive @auth on FIELD_DEFINITION\n\
+             type User { id: ID! }\n\
+             query GetUser { user { id } }\n\
+             fragment UserFields on User { id }\n",
+            &[
+                "Type/User@",
+                "Directive/@auth@",
+                "Operation/GetUser@",
+                "Fragment/UserFields@",
+            ],
+        ),
+        (
+            Lang::Scss,
+            "@mixin focus-ring { outline: 2px solid blue; }\n\
+             @function double($n) { @return $n * 2; }\n\
+             .card { &:hover { color: red; } }\n",
+            &["Mixin/focus-ring@", "Function/double@", ".card/&:hover@"],
+        ),
+        (
+            Lang::Astro,
+            "---\nfunction load() {}\n---\n<section><h1/></section>\n<style lang=\"scss\">@mixin box { display: flex; }</style>\n",
+            &[
+                "Html/section/h1@",
+                "TypeScript/Function/load@",
+                "Scss/Mixin/box@",
+            ],
+        ),
+        (
+            Lang::Prisma,
+            "datasource db { provider = \"postgresql\" }\n\
+             generator client { provider = \"prisma-client-js\" }\n\
+             model User { id Int @id }\n\
+             enum Role { ADMIN USER }\n",
+            &[
+                "Datasource/db@",
+                "Generator/client@",
+                "Model/User@",
+                "Enum/Role@",
+            ],
+        ),
+        (
+            Lang::Latex,
+            "\\newcommand{\\R}{\\mathbb{R}}\n\
+             \\newtheorem{theorem}{Theorem}\n\
+             \\section{Intro}\\label{sec:intro}\n\
+             \\subsection{Details}\n",
+            &[
+                "Section/Intro/Details@",
+                "Command/\\R@",
+                "Environment/theorem@",
+                "Label/sec:intro@",
+            ],
+        ),
+        (
+            Lang::Typst,
+            "= Overview\n== Details\n#let area(w, h) = w * h\n#let margin = 12pt\nSee <fig:one>\n",
+            &[
+                "Headings/= Overview@",
+                "Headings/== Details@",
+                "Function/area@",
+                "Variable/margin@",
+                "Label/fig:one@",
+            ],
+        ),
+    ];
+
+    for &(lang, src, wants) in cases {
+        let text = Text::from_str(src);
+        let mut state = SyntaxState::new(lang);
+        state.update(&text, Duration::from_secs(10));
+        let Index::Entries(entries) =
+            imenu::index(Some(lang), &text, state.tree(), state.mhtml_trees())
+        else {
+            panic!("{lang:?} has no index");
+        };
+        let mut lines = Vec::new();
+        flatten_noel(&text, &entries, "", &mut lines);
+        for want in wants {
+            assert!(
+                lines.iter().any(|l| l.starts_with(want)),
+                "{lang:?} missing {want}: {lines:?}"
+            );
+        }
+    }
 }

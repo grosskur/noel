@@ -39,22 +39,28 @@ mod cycle;
 mod dart;
 mod generic;
 mod go;
+mod graphql;
 mod html;
 mod java;
 mod js;
 mod json;
 mod just;
 mod kotlin;
+mod latex;
 mod lua;
 mod make;
 mod mhtml;
 mod nix;
+mod prisma;
 mod query;
 mod rules;
 mod rust;
 mod scala;
 mod scripts;
+mod scss;
 mod swift;
+mod typst;
+mod xml;
 mod zig;
 
 use noel_text::Text;
@@ -240,7 +246,7 @@ pub fn indent_line_in_region(
     }
     let mut cx = Cx::new(lang, tree, text, line, *opts);
     cx.batch = batch;
-    if matches!(lang, Lang::Heex | Lang::Vue | Lang::Svelte)
+    if matches!(lang, Lang::Heex | Lang::Vue | Lang::Svelte | Lang::Astro)
         && let Some(ind) = mhtml::template_indent(tree, &cx, mhtml)
     {
         return ind;
@@ -260,7 +266,7 @@ pub fn indent_line_in_region(
             Lang::CSharp => csharp::indent(&cx),
             Lang::Css => css::indent(&cx),
             Lang::Html => html::indent(&cx),
-            Lang::Mhtml | Lang::Vue | Lang::Svelte => mhtml::indent(tree, &cx, mhtml),
+            Lang::Mhtml | Lang::Vue | Lang::Svelte | Lang::Astro => mhtml::indent(tree, &cx, mhtml),
             Lang::Erb => mhtml::erb(tree, &cx, mhtml),
             Lang::Query => query::indent(&cx),
             Lang::Ruby | Lang::Elixir | Lang::Heex => scripts::indent(&cx),
@@ -271,6 +277,12 @@ pub fn indent_line_in_region(
             Lang::Nix => nix::indent(&cx),
             Lang::Dart => dart::indent(&cx),
             Lang::Scala => scala::indent(&cx),
+            Lang::Xml => xml::indent(&cx),
+            Lang::Graphql => graphql::indent(&cx),
+            Lang::Scss => scss::indent(&cx),
+            Lang::Prisma => prisma::indent(&cx),
+            Lang::Latex => latex::indent(&cx),
+            Lang::Typst => typst::indent(&cx),
             _ => generic::indent(&cx, generic::nesting_for(lang)),
         },
         IndentStrategy::Generic => generic::indent(&cx, generic::nesting_for(lang)),

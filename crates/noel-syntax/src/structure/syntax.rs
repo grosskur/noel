@@ -66,7 +66,10 @@ impl Table {
                 Some(Lang::Ruby) => "$:@",
                 Some(Lang::Elixir) => ":@",
                 Some(Lang::Bash | Lang::Cmake) => "$",
-                Some(Lang::Java | Lang::Kotlin | Lang::Scala | Lang::Dart) => "@",
+                Some(Lang::Java | Lang::Kotlin | Lang::Scala | Lang::Dart | Lang::Prisma) => "@",
+                Some(Lang::Graphql) => "@$",
+                Some(Lang::Scss) => "$%",
+                Some(Lang::Typst) => "#@",
                 _ => "",
             },
             // yaml-mode has parentheses as punctuation.
@@ -267,6 +270,7 @@ impl<'a> Structure<'a> {
             for (lang, tree, ranges) in [
                 (Lang::Ruby, &m.ruby, &m.ruby_ranges),
                 (Lang::TypeScript, &m.ts, &m.ts_ranges),
+                (Lang::Scss, &m.scss, &m.scss_ranges),
             ] {
                 if let Some(tree) = tree {
                     let sub = Structure::new(self.text, Some(tree), Some(lang));
@@ -547,6 +551,24 @@ impl<'a> Structure<'a> {
         let (start, end) = (n.start_byte(), n.end_byte());
         let text = self.text;
         if comment {
+            if self.lang == Some(Lang::Latex) {
+                if n.kind() == "comment_environment" {
+                    let lo = n
+                        .child_by_field_name("begin")
+                        .map_or(start, |c| c.end_byte());
+                    let hi = n.child_by_field_name("end").map_or(end, |c| c.start_byte());
+                    return lo..hi.max(lo);
+                }
+                if n.kind() == "block_comment" {
+                    let lo = (start + "\\iffalse".len()).min(end);
+                    let hi = if self.ends_with(end, "\\fi") {
+                        end - "\\fi".len()
+                    } else {
+                        end
+                    };
+                    return lo..hi.max(lo);
+                }
+            }
             let head: String = text
                 .chars_from(start)
                 .take_while(|&(p, _)| p < end)
@@ -572,9 +594,20 @@ impl<'a> Structure<'a> {
             };
             return lo..hi.max(lo);
         }
+        if self.lang == Some(Lang::Xml) && n.kind() == "CDSect" {
+            let lo = (start + "<![CDATA[".len()).min(end);
+            let hi = if self.ends_with(end, "]]>") {
+                end - 3
+            } else {
+                end
+            };
+            return lo..hi.max(lo);
+        }
         // The generic string delimiters are the angle brackets
         // themselves, even though the grammar groups `<!` together.
-        if self.lang == Some(Lang::Html) && n.kind() == "doctype" {
+        if matches!(self.lang, Some(Lang::Html | Lang::Astro)) && n.kind() == "doctype"
+            || self.lang == Some(Lang::Xml) && n.kind() == "doctypedecl"
+        {
             let lo = text.next_char_pos(start).min(end);
             let hi = if text.char_before(end) == Some('>') {
                 end - 1
@@ -1025,7 +1058,15 @@ impl<'s, 't> Units<'s, 't> {
                 // html-ts-mode gives a stray > outside a tag
                 // punctuation syntax. mhtml-ts-mode pairs it.
                 Some(Lang::Html) => !(text == ">" && top.node.is_error()),
-                Some(Lang::Mhtml | Lang::Erb | Lang::Vue | Lang::Svelte | Lang::Heex) => true,
+                Some(
+                    Lang::Mhtml
+                    | Lang::Xml
+                    | Lang::Astro
+                    | Lang::Erb
+                    | Lang::Vue
+                    | Lang::Svelte
+                    | Lang::Heex,
+                ) => true,
                 _ => false,
             };
         let has = |s: &str, c: char| match c {

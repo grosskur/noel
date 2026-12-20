@@ -173,6 +173,34 @@ const FILES: &[(&str, &str)] = &[
         include_str!("../../noel-syntax/tests/indent/samples/Main.scala"),
     ),
     (
+        "pom.xml",
+        include_str!("../../noel-syntax/tests/indent/samples/pom.xml"),
+    ),
+    (
+        "schema.graphql",
+        include_str!("../../noel-syntax/tests/indent/samples/schema.graphql"),
+    ),
+    (
+        "theme.scss",
+        include_str!("../../noel-syntax/tests/indent/samples/theme.scss"),
+    ),
+    (
+        "Card.astro",
+        include_str!("../../noel-syntax/tests/indent/samples/Card.astro"),
+    ),
+    (
+        "schema.prisma",
+        include_str!("../../noel-syntax/tests/indent/samples/schema.prisma"),
+    ),
+    (
+        "paper.tex",
+        include_str!("../../noel-syntax/tests/indent/samples/paper.tex"),
+    ),
+    (
+        "report.typ",
+        include_str!("../../noel-syntax/tests/indent/samples/report.typ"),
+    ),
+    (
         "a.lua",
         "#!/usr/bin/env lua\n-- c (\n--[[ b\n] ]]\nlocal M = { n = \"a (b\", [1] = 'c', s = [[l\n]] }\n\
          function M.f(a, ...)\n    if a and not M.n then\n        return a .. \"\\n\", #a\n    \

@@ -26,16 +26,53 @@ fn column(s: &Site, cx: &Cx) -> Option<usize> {
     // Before the matching end tag is typed there is no enclosing
     // element or Svelte statement yet. The start tag is already there.
     if cx.blank
-        && matches!(cx.lang, crate::Lang::Vue | crate::Lang::Svelte)
+        && matches!(
+            cx.lang,
+            crate::Lang::Vue | crate::Lang::Svelte | crate::Lang::Astro
+        )
         && let Some(last) = super::generic::last_token_before(cx, cx.root, cx.start)
         && let Some(open) = last.parent()
         && (open.kind() == "start_tag" || open.kind().ends_with("_start"))
     {
         return Some(cx.bol_column(open.start_byte()) + cx.opts.offset);
     }
-    if matches!(cx.lang, crate::Lang::Vue | crate::Lang::Svelte) && pkind == "document" && !cx.blank
+    if matches!(
+        cx.lang,
+        crate::Lang::Vue | crate::Lang::Svelte | crate::Lang::Astro
+    ) && pkind == "document"
+        && !cx.blank
     {
         return Some(0);
+    }
+    if cx.lang == crate::Lang::Astro {
+        if pkind == "frontmatter" {
+            return Some(0);
+        }
+        let interp = if matches!(pkind, "html_interpolation" | "attribute_interpolation") {
+            Some(parent)
+        } else if pkind == "permissible_text"
+            && parent
+                .parent()
+                .is_some_and(|p| p.kind() == "html_interpolation")
+        {
+            parent.parent()
+        } else {
+            None
+        };
+        if let Some(interp) = interp {
+            let col = cx.bol_column(interp.start_byte());
+            return Some(
+                if s.node.is_some_and(|n| n.kind() == "}")
+                    || cx.starts_with("}")
+                    || cx.starts_with(")}")
+                    || cx.starts_with("]}")
+                {
+                    col
+                } else {
+                    col + cx.opts.offset
+                },
+            );
+        }
     }
     if cx.lang == crate::Lang::Svelte
         && (pkind.ends_with("_statement") || pkind.ends_with("_block"))

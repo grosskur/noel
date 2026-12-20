@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 2-space XML / SVG indentation sample -->
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <dependencies>
+    <dependency
+      groupId="org.example"
+      artifactId="core"
+      version="1.0.0"
+    />
+  </dependencies>
+  <icon>
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24">
+      <path d="M0 0 L24 24"/>
+    </svg>
+  </icon>
+  <notes><![CDATA[
+    keep raw CDATA lines untouched
+  ]]></notes>
+</project>

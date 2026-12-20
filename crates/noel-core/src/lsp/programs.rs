@@ -203,8 +203,8 @@ pub static ROWS: &[Row] = &[
         programs: &[&["sourcekit-lsp"]],
     },
     Row {
-        langs: &[(Css, None)],
-        modes: &["css-mode", "css-ts-mode"],
+        langs: &[(Css, None), (Scss, None)],
+        modes: &["css-mode", "css-ts-mode", "scss-mode", "scss-ts-mode"],
         programs: &[
             &["vscode-css-language-server", "--stdio"],
             &["css-languageserver", "--stdio"],
@@ -239,6 +239,37 @@ pub static ROWS: &[Row] = &[
         langs: &[(Terraform, None)],
         modes: &["terraform-mode"],
         programs: &[&["terraform-ls", "serve"]],
+    },
+    Row {
+        langs: &[(Xml, None)],
+        modes: &["nxml-mode", "xml-mode", "xml-ts-mode"],
+        programs: &[&["lemminx"]],
+    },
+    Row {
+        langs: &[(Graphql, None)],
+        modes: &["graphql-mode", "graphql-ts-mode"],
+        programs: &[&["graphql-lsp", "server", "-m", "stream"]],
+    },
+    Row {
+        langs: &[(Astro, None)],
+        modes: &["astro-mode", "astro-ts-mode"],
+        programs: &[&["astro-ls", "--stdio"]],
+    },
+    Row {
+        langs: &[(Prisma, None)],
+        modes: &["prisma-mode", "prisma-ts-mode"],
+        programs: &[&["prisma-language-server", "--stdio"]],
+    },
+    Row {
+        // eglot's `((latex-mode ... tex-mode) . (eglot-alternatives '("digestif" "texlab")))`.
+        langs: &[(Latex, None)],
+        modes: &["latex-mode", "latex-ts-mode", "tex-mode"],
+        programs: &[&["digestif"], &["texlab"]],
+    },
+    Row {
+        langs: &[(Typst, None)],
+        modes: &["typst-mode", "typst-ts-mode"],
+        programs: &[&["tinymist"], &["typst-lsp"]],
     },
 ];
 
@@ -319,7 +350,21 @@ mod tests {
         assert_eq!(language_id(Lua, "lua-ts-mode"), "lua");
         assert_eq!(language_id(CSharp, "csharp-ts-mode"), "csharp");
         assert_eq!(language_id(Css, "css-ts-mode"), "css");
+        assert_eq!(row_for(Css), row_for(Scss));
+        assert_eq!(language_id(Scss, "scss-ts-mode"), "scss");
         assert!(ROWS[row_for(Css).unwrap()].alternatives());
+        assert_eq!(language_id(Xml, "xml-ts-mode"), "xml");
+        assert!(!ROWS[row_for(Xml).unwrap()].alternatives());
+        assert_eq!(language_id(Graphql, "graphql-ts-mode"), "graphql");
+        assert!(!ROWS[row_for(Graphql).unwrap()].alternatives());
+        assert_eq!(language_id(Astro, "astro-ts-mode"), "astro");
+        assert!(!ROWS[row_for(Astro).unwrap()].alternatives());
+        assert_eq!(language_id(Prisma, "prisma-ts-mode"), "prisma");
+        assert!(!ROWS[row_for(Prisma).unwrap()].alternatives());
+        assert_eq!(language_id(Latex, "latex-ts-mode"), "latex");
+        assert!(ROWS[row_for(Latex).unwrap()].alternatives());
+        assert_eq!(language_id(Typst, "typst-ts-mode"), "typst");
+        assert!(ROWS[row_for(Typst).unwrap()].alternatives());
         assert_eq!(row_for(Html), row_for(Mhtml));
         assert_eq!(language_id(Html, "html-ts-mode"), "html");
         assert_eq!(language_id(Mhtml, "mhtml-ts-mode"), "html");

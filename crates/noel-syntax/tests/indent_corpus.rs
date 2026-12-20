@@ -357,10 +357,13 @@ fn guess_offset(lang: Lang) -> bool {
     )
 }
 
-/// Whether `src` indents with tabs: its first indented line does.
+/// Whether `src` indents with tabs: its first indented non-comment-star line does.
 fn tabs_in(src: &str) -> bool {
     src.lines()
-        .find(|l| l.starts_with([' ', '\t']) && !l.trim().is_empty())
+        .find(|l| {
+            let t = l.trim_start();
+            l.starts_with([' ', '\t']) && !t.is_empty() && !t.starts_with('*')
+        })
         .is_some_and(|l| l.starts_with('\t'))
 }
 
@@ -460,8 +463,12 @@ fn dir() {
             continue;
         }
         file_count += 1;
-        let opts = IndentOptions::new(lang, 8);
-        let tabs = info.tabs.unwrap_or(false);
+        let tabs = info.tabs.unwrap_or_else(|| tabs_in(&src));
+        let mut opts = IndentOptions::new(lang, if tabs { info.indent_offset.max(2) } else { 8 });
+        if matches!(lang, Lang::Astro | Lang::Vue | Lang::Svelte) {
+            opts.css_offset = opts.offset;
+            opts.js_offset = opts.offset;
+        }
         let tree = common::parse(lang, &src);
         let has_err = tree.root_node().has_error();
         if has_err {

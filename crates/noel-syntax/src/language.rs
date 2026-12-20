@@ -51,6 +51,13 @@ pub enum Lang {
     Nix,
     Dart,
     Scala,
+    Xml,
+    Graphql,
+    Scss,
+    Astro,
+    Prisma,
+    Latex,
+    Typst,
 }
 
 /// How lines are indented (design §15.5).
@@ -124,6 +131,10 @@ fn typescript() -> tree_sitter::Language {
 
 fn tsx() -> tree_sitter::Language {
     tree_sitter_typescript::LANGUAGE_TSX.into()
+}
+
+fn xml() -> tree_sitter::Language {
+    tree_sitter_xml::LANGUAGE_XML.into()
 }
 
 macro_rules! grammar {
@@ -1188,6 +1199,192 @@ pub static LANGUAGES: &[Language] = &[
             "extension_definition",
         ],
     },
+    Language {
+        lang: Lang::Xml,
+        name: "xml",
+        mode_name: "XML",
+        files: &[
+            "*.xml",
+            "*.svg",
+            "*.xsl",
+            "*.xslt",
+            "*.xsd",
+            "*.plist",
+            "*.csproj",
+            "*.fsproj",
+            "*.vbproj",
+            "*.props",
+            "*.targets",
+            "*.dbk",
+            "*.docbook",
+            "*.slnx",
+            "*.rss",
+            "*.atom",
+            "*.wsdl",
+            "*.rng",
+            "*.xaml",
+            "*.pom",
+        ],
+        interpreters: &[],
+        cookies: &["xml", "nxml", "xml-ts"],
+        grammar: xml,
+        comment_start: Some("<!-- "),
+        comment_end: " -->",
+        indent: IndentStrategy::Rules,
+        indent_offset: 2,
+        tabs: None,
+        electric: "\n>",
+        symbol_chars: "&*+-./:=_|",
+        defuns: &["element"],
+    },
+    Language {
+        lang: Lang::Graphql,
+        name: "graphql",
+        mode_name: "GraphQL",
+        files: &["*.graphql", "*.gql", "*.graphqls"],
+        interpreters: &[],
+        cookies: &["graphql", "graphql-ts"],
+        grammar: grammar!(tree_sitter_graphql),
+        comment_start: Some("# "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        indent_offset: 2,
+        tabs: Some(false),
+        electric: "\n}])",
+        symbol_chars: "_@$",
+        defuns: &[
+            "operation_definition",
+            "fragment_definition",
+            "object_type_definition",
+            "interface_type_definition",
+            "union_type_definition",
+            "enum_type_definition",
+            "input_object_type_definition",
+            "scalar_type_definition",
+            "directive_definition",
+            "schema_definition",
+            "object_type_extension",
+            "interface_type_extension",
+            "union_type_extension",
+            "enum_type_extension",
+            "input_object_type_extension",
+            "scalar_type_extension",
+            "schema_extension",
+        ],
+    },
+    Language {
+        lang: Lang::Scss,
+        name: "scss",
+        mode_name: "SCSS",
+        files: &["*.scss"],
+        interpreters: &[],
+        cookies: &["scss", "scss-ts"],
+        grammar: grammar!(tree_sitter_scss_modern),
+        comment_start: Some("// "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        indent_offset: 2,
+        tabs: Some(false),
+        electric: "\n};)]",
+        symbol_chars: "#-.@_$|%",
+        defuns: &[
+            "rule_set",
+            "mixin_statement",
+            "function_statement",
+            "keyframes_statement",
+            "keyframe_block",
+        ],
+    },
+    Language {
+        lang: Lang::Astro,
+        name: "astro",
+        mode_name: "Astro",
+        files: &["*.astro"],
+        interpreters: &[],
+        cookies: &["astro", "astro-ts"],
+        grammar: grammar!(tree_sitter_astro_next),
+        comment_start: Some("<!-- "),
+        comment_end: " -->",
+        indent: IndentStrategy::Rules,
+        indent_offset: 2,
+        tabs: None,
+        electric: "\n}>",
+        symbol_chars: "$%&*+-./:=_|",
+        defuns: &["frontmatter", "element", "script_element", "style_element"],
+    },
+    Language {
+        lang: Lang::Prisma,
+        name: "prisma",
+        mode_name: "Prisma",
+        files: &["*.prisma"],
+        interpreters: &[],
+        cookies: &["prisma", "prisma-ts"],
+        grammar: grammar!(tree_sitter_prisma_io),
+        comment_start: Some("// "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        indent_offset: 2,
+        tabs: Some(false),
+        electric: "\n}])",
+        symbol_chars: "_@",
+        defuns: &[
+            "datasource_declaration",
+            "generator_declaration",
+            "model_declaration",
+            "enum_declaration",
+            "type_declaration",
+            "view_declaration",
+        ],
+    },
+    Language {
+        lang: Lang::Latex,
+        name: "latex",
+        mode_name: "LaTeX",
+        files: &[
+            "*.tex", "*.TeX", "*.ltx", "*.sty", "*.cls", "*.clo", "*.dtx", "*.ins",
+        ],
+        interpreters: &[],
+        cookies: &["latex", "latex-ts", "tex"],
+        grammar: grammar!(codebook_tree_sitter_latex),
+        comment_start: Some("% "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        indent_offset: 2,
+        tabs: Some(false),
+        electric: "\n}]",
+        symbol_chars: "_@:",
+        defuns: &[
+            "part",
+            "chapter",
+            "section",
+            "subsection",
+            "subsubsection",
+            "paragraph",
+            "subparagraph",
+            "generic_environment",
+            "math_environment",
+            "new_command_definition",
+            "environment_definition",
+            "theorem_definition",
+        ],
+    },
+    Language {
+        lang: Lang::Typst,
+        name: "typst",
+        mode_name: "Typst",
+        files: &["*.typ"],
+        interpreters: &[],
+        cookies: &["typst", "typst-ts"],
+        grammar: grammar!(codebook_tree_sitter_typst),
+        comment_start: Some("// "),
+        comment_end: "",
+        indent: IndentStrategy::Rules,
+        indent_offset: 2,
+        tabs: Some(false),
+        electric: "\n}])",
+        symbol_chars: "_-",
+        defuns: &["section", "heading", "code", "let", "show", "set"],
+    },
 ];
 
 impl Lang {
@@ -1195,7 +1392,14 @@ impl Lang {
     pub fn is_markup(self) -> bool {
         matches!(
             self,
-            Self::Html | Self::Mhtml | Self::Heex | Self::Erb | Self::Vue | Self::Svelte
+            Self::Html
+                | Self::Mhtml
+                | Self::Xml
+                | Self::Astro
+                | Self::Heex
+                | Self::Erb
+                | Self::Vue
+                | Self::Svelte
         )
     }
 
@@ -1203,7 +1407,13 @@ impl Lang {
     pub fn is_page(self) -> bool {
         matches!(
             self,
-            Self::Mhtml | Self::Php | Self::Erb | Self::Vue | Self::Svelte | Self::Heex
+            Self::Mhtml
+                | Self::Php
+                | Self::Erb
+                | Self::Vue
+                | Self::Svelte
+                | Self::Astro
+                | Self::Heex
         )
     }
     pub fn info(self) -> &'static Language {
@@ -1328,14 +1538,6 @@ const OTHER_MODES: &[&str] = &[
     "*.org",
     "*.rst",
     "*.rest",
-    "*.tex",
-    "*.TeX",
-    "*.ins",
-    "*.ltx",
-    "*.dtx",
-    "*.sty",
-    "*.cls",
-    "*.clo",
     "*.bbl",
     "*.bib",
     "*.bst",
@@ -1358,13 +1560,7 @@ const OTHER_MODES: &[&str] = &[
     "*.9",
     "*.ps",
     "*.eps",
-    // XML and SGML.
-    "*.xml",
-    "*.xsl",
-    "*.dbk",
-    "*.docbook",
-    "*.slnx",
-    "*.svg",
+    // XML and SGML (not claimed by xml-ts-mode).
     "*.svgz",
     "*.sgml",
     "*.sgm",
@@ -1445,7 +1641,6 @@ const OTHER_MODES: &[&str] = &[
     "*.gcov",
     "*.com",
     "*.less",
-    "*.scss",
     "*.har",
     "*.jsm",
     "*.m4",
@@ -2088,11 +2283,62 @@ mod tests {
         // one it has another mode for doesn't.
         let page = "<!DOCTYPE html>\n<html>\n";
         assert_eq!(d("t.php", page), Some(Lang::Php));
-        for name in ["README", "a.tmpl", "a.jsp", "page.bak", "a.xsd"] {
+        for name in ["README", "a.tmpl", "a.jsp", "page.bak"] {
             assert_eq!(d(name, page), Some(Lang::Mhtml), "{name}");
         }
-        for name in ["mail.txt", "doc.xml", "notes.org", "a.svg", "a.conf"] {
+        for name in ["mail.txt", "notes.org", "a.conf"] {
             assert_eq!(d(name, page), None, "{name}");
+        }
+        // Web / data / docs modes: XML/SVG, GraphQL, SCSS, Astro, Prisma, LaTeX, Typst.
+        for (name, lang) in [
+            ("pom.xml", Lang::Xml),
+            ("icon.svg", Lang::Xml),
+            ("style.xsl", Lang::Xml),
+            ("transform.xslt", Lang::Xml),
+            ("schema.xsd", Lang::Xml),
+            ("Info.plist", Lang::Xml),
+            ("App.csproj", Lang::Xml),
+            ("schema.graphql", Lang::Graphql),
+            ("query.gql", Lang::Graphql),
+            ("types.graphqls", Lang::Graphql),
+            ("theme.scss", Lang::Scss),
+            ("Page.astro", Lang::Astro),
+            ("schema.prisma", Lang::Prisma),
+            ("paper.tex", Lang::Latex),
+            ("thesis.TeX", Lang::Latex),
+            ("macros.sty", Lang::Latex),
+            ("article.cls", Lang::Latex),
+            ("doc.ltx", Lang::Latex),
+            ("pkg.dtx", Lang::Latex),
+            ("pkg.ins", Lang::Latex),
+            ("report.typ", Lang::Typst),
+        ] {
+            assert_eq!(d(name, ""), Some(lang), "{name}");
+            assert_eq!(d(name, page), Some(lang), "{name} with html header");
+        }
+        for (cookie, lang) in [
+            ("xml", Lang::Xml),
+            ("nxml", Lang::Xml),
+            ("xml-ts", Lang::Xml),
+            ("graphql", Lang::Graphql),
+            ("graphql-ts", Lang::Graphql),
+            ("scss", Lang::Scss),
+            ("scss-ts", Lang::Scss),
+            ("astro", Lang::Astro),
+            ("astro-ts", Lang::Astro),
+            ("prisma", Lang::Prisma),
+            ("prisma-ts", Lang::Prisma),
+            ("latex", Lang::Latex),
+            ("latex-ts", Lang::Latex),
+            ("tex", Lang::Latex),
+            ("typst", Lang::Typst),
+            ("typst-ts", Lang::Typst),
+        ] {
+            assert_eq!(
+                d("notes", &format!("-*- mode: {cookie} -*-")),
+                Some(lang),
+                "{cookie}"
+            );
         }
         assert_eq!(d("notes", "<!-- -*- mode: html -*- -->"), Some(Lang::Html));
         assert_eq!(

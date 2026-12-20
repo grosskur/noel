@@ -39,6 +39,12 @@ impl Structure<'_> {
             (Some(Lang::JavaScript | Lang::TypeScript | Lang::Tsx), "lexical_declaration") => {
                 matches!(parent, Some("program" | "export_statement"))
             }
+            // In Typst, `#let`/`#show`/`#set` are wrapped in `code`; include
+            // the `#` prefix in the defun so `C-M-a` / `C-M-h` land on `#`.
+            (Some(Lang::Typst), "code") => n
+                .named_child(0)
+                .is_some_and(|c| matches!(c.kind(), "let" | "show" | "set")),
+            (Some(Lang::Typst), "let" | "show" | "set") => parent != Some("code"),
             _ => true,
         }
     }

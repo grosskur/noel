@@ -100,11 +100,19 @@ pub fn index(
         Some(Lang::CSharp) => treesit::index(&s, treesit::CSHARP),
         Some(Lang::Css) => treesit::index(&s, treesit::CSS),
         Some(Lang::Html) => treesit::index(&s, treesit::HTML),
-        Some(Lang::Mhtml | Lang::Erb | Lang::Vue | Lang::Svelte) => treesit::mhtml(&s),
+        Some(Lang::Mhtml | Lang::Erb | Lang::Vue | Lang::Svelte | Lang::Astro) => {
+            treesit::mhtml(&s)
+        }
         Some(Lang::Kotlin) => treesit::index(&s, treesit::KOTLIN),
         Some(Lang::Nix) => treesit::index(&s, treesit::NIX),
         Some(Lang::Dart) => treesit::index(&s, treesit::DART),
         Some(Lang::Scala) => treesit::index(&s, treesit::SCALA),
+        Some(Lang::Xml) => treesit::index(&s, treesit::XML),
+        Some(Lang::Graphql) => treesit::index(&s, treesit::GRAPHQL),
+        Some(Lang::Scss) => treesit::index(&s, treesit::SCSS),
+        Some(Lang::Prisma) => treesit::index(&s, treesit::PRISMA),
+        Some(Lang::Latex) => treesit::index(&s, treesit::LATEX),
+        Some(Lang::Typst) => treesit::index(&s, treesit::TYPST),
         Some(Lang::Ruby) => scripts::ruby(&s),
         Some(Lang::Php) => scripts::php(&s),
         Some(Lang::Elixir) => scripts::elixir(&s),

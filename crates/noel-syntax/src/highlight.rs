@@ -269,7 +269,7 @@ pub(crate) fn highlight_layers(
         let html = mhtml::page_spans(html, None, text, range.clone());
         base = overlay(base, mhtml::clip_to_ranges(html, &page.html_ranges));
     }
-    if matches!(lang, Lang::Vue | Lang::Svelte | Lang::Heex) {
+    if matches!(lang, Lang::Vue | Lang::Svelte | Lang::Astro | Lang::Heex) {
         let expressions = template_spans(lang, tree, text, &range, Some(page));
         base = overlay(base, expressions);
     }
@@ -329,6 +329,10 @@ fn template_spans(
             let script = page.map_or(Lang::JavaScript, mhtml::MhtmlTrees::script_lang);
             (script.grammar(), highlight_query(script))
         }
+        Lang::Astro => (
+            Lang::TypeScript.grammar(),
+            highlight_query(Lang::TypeScript),
+        ),
         _ => return Vec::new(),
     };
     let mut parser = tree_sitter::Parser::new();
@@ -343,7 +347,7 @@ fn template_spans(
             continue;
         }
         let embed = match (lang, n.kind()) {
-            (Lang::Vue | Lang::Svelte, _) => mhtml::is_expression(lang, n),
+            (Lang::Vue | Lang::Svelte | Lang::Astro, _) => mhtml::is_expression(lang, n),
             (Lang::Php, "comment") => r.len() >= 3 && text.starts_with_at(r.start, "/**"),
             (Lang::Elixir, "quoted_content") => n
                 .parent()

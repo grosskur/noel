@@ -1255,7 +1255,10 @@ fn css_name(s: &Structure, node: Node) -> Option<String> {
             let first = node.child(0)?;
             Some(s.text.slice_string(first.byte_range()))
         }
-        "media_statement" | "keyframes_statement" | "supports_statement" => {
+        "media_statement"
+        | "keyframes_statement"
+        | "supports_statement"
+        | "container_statement" => {
             let block = node.child(node.child_count().checked_sub(1)?)?;
             let text = s.text.slice_string(node.start_byte()..block.start_byte());
             Some(text.trim().to_string())
@@ -1299,9 +1302,307 @@ fn html_name(s: &Structure, node: Node) -> Option<String> {
     Some(s.text.slice_string(tag.byte_range()))
 }
 
+/// XML and SVG: elements nested as in the document, named by their tag name.
+pub const XML: &[Setting] = &[Setting {
+    title: None,
+    types: &["element"],
+    keep: always,
+    name: xml_name,
+}];
+
+fn xml_name(s: &Structure, node: Node) -> Option<String> {
+    let mut c = node.walk();
+    let tag = node
+        .named_children(&mut c)
+        .find(|ch| matches!(ch.kind(), "STag" | "EmptyElemTag"))?;
+    let mut tc = tag.walk();
+    let name = tag.named_children(&mut tc).find(|ch| ch.kind() == "Name")?;
+    Some(s.text.slice_string(name.byte_range()))
+}
+
+/// GraphQL schemas and operations: types, directives, operations, fragments, and schemas.
+pub const GRAPHQL: &[Setting] = &[
+    Setting {
+        title: Some("Type"),
+        types: &[
+            "object_type_definition",
+            "interface_type_definition",
+            "union_type_definition",
+            "enum_type_definition",
+            "input_object_type_definition",
+            "scalar_type_definition",
+            "object_type_extension",
+            "interface_type_extension",
+            "union_type_extension",
+            "enum_type_extension",
+            "input_object_type_extension",
+            "scalar_type_extension",
+        ],
+        keep: always,
+        name: graphql_name,
+    },
+    Setting {
+        title: Some("Directive"),
+        types: &["directive_definition"],
+        keep: always,
+        name: |s, n| graphql_name(s, n).map(|name| format!("@{name}")),
+    },
+    Setting {
+        title: Some("Operation"),
+        types: &["operation_definition"],
+        keep: always,
+        name: graphql_operation_name,
+    },
+    Setting {
+        title: Some("Fragment"),
+        types: &["fragment_definition"],
+        keep: always,
+        name: graphql_fragment_name,
+    },
+    Setting {
+        title: Some("Schema"),
+        types: &["schema_definition", "schema_extension"],
+        keep: always,
+        name: |_, _| Some("schema".to_string()),
+    },
+];
+
+fn graphql_name(s: &Structure, node: Node) -> Option<String> {
+    let mut c = node.walk();
+    let name = node.named_children(&mut c).find(|ch| ch.kind() == "name")?;
+    Some(s.text.slice_string(name.byte_range()))
+}
+
+fn graphql_operation_name(s: &Structure, node: Node) -> Option<String> {
+    if let Some(name) = graphql_name(s, node) {
+        return Some(name);
+    }
+    let mut c = node.walk();
+    let op = node
+        .named_children(&mut c)
+        .find(|ch| ch.kind() == "operation_type")?;
+    Some(s.text.slice_string(op.byte_range()))
+}
+
+fn graphql_fragment_name(s: &Structure, node: Node) -> Option<String> {
+    let mut c = node.walk();
+    let frag = node
+        .named_children(&mut c)
+        .find(|ch| ch.kind() == "fragment_name")?;
+    Some(s.text.slice_string(frag.byte_range()))
+}
+
+/// SCSS: mixins, functions, and CSS rules / at-rules nested as written.
+pub const SCSS: &[Setting] = &[
+    Setting {
+        title: Some("Mixin"),
+        types: &["mixin_statement"],
+        keep: always,
+        name: name_field,
+    },
+    Setting {
+        title: Some("Function"),
+        types: &["function_statement"],
+        keep: always,
+        name: name_field,
+    },
+    Setting {
+        title: None,
+        types: &[
+            "rule_set",
+            "media_statement",
+            "keyframes_statement",
+            "keyframe_block",
+            "supports_statement",
+            "container_statement",
+        ],
+        keep: always,
+        name: css_name,
+    },
+];
+
+/// Prisma schemas: datasources, generators, models, enums, types, and views.
+pub const PRISMA: &[Setting] = &[
+    Setting {
+        title: Some("Datasource"),
+        types: &["datasource_declaration"],
+        keep: always,
+        name: first_identifier,
+    },
+    Setting {
+        title: Some("Generator"),
+        types: &["generator_declaration"],
+        keep: always,
+        name: first_identifier,
+    },
+    Setting {
+        title: Some("Model"),
+        types: &["model_declaration"],
+        keep: always,
+        name: first_identifier,
+    },
+    Setting {
+        title: Some("Enum"),
+        types: &["enum_declaration"],
+        keep: always,
+        name: first_identifier,
+    },
+    Setting {
+        title: Some("Type"),
+        types: &["type_declaration"],
+        keep: always,
+        name: first_identifier,
+    },
+    Setting {
+        title: Some("View"),
+        types: &["view_declaration"],
+        keep: always,
+        name: first_identifier,
+    },
+];
+
+fn first_identifier(s: &Structure, node: Node) -> Option<String> {
+    let mut c = node.walk();
+    let id = node
+        .named_children(&mut c)
+        .find(|ch| ch.kind() == "identifier")?;
+    Some(s.text.slice_string(id.byte_range()))
+}
+
+/// LaTeX documents: nested sections, macro commands, environments/theorems, and labels.
+pub const LATEX: &[Setting] = &[
+    Setting {
+        title: Some("Section"),
+        types: &[
+            "part",
+            "chapter",
+            "section",
+            "subsection",
+            "subsubsection",
+            "paragraph",
+            "subparagraph",
+        ],
+        keep: always,
+        name: latex_section_name,
+    },
+    Setting {
+        title: Some("Command"),
+        types: &[
+            "new_command_definition",
+            "old_command_definition",
+            "let_command_definition",
+        ],
+        keep: always,
+        name: latex_command_name,
+    },
+    Setting {
+        title: Some("Environment"),
+        types: &["environment_definition", "theorem_definition"],
+        keep: always,
+        name: latex_env_name,
+    },
+    Setting {
+        title: Some("Label"),
+        types: &["label_definition"],
+        keep: always,
+        name: latex_label_name,
+    },
+];
+
+fn strip_braces(text: &str) -> String {
+    let text = text.trim();
+    let text = text.strip_prefix('{').unwrap_or(text);
+    text.strip_suffix('}').unwrap_or(text).trim().to_string()
+}
+
+fn latex_section_name(s: &Structure, node: Node) -> Option<String> {
+    let text = node.child_by_field_name("text")?;
+    let name = strip_braces(&s.text.slice_string(text.byte_range()));
+    (!name.is_empty()).then_some(name)
+}
+
+fn latex_command_name(s: &Structure, node: Node) -> Option<String> {
+    let decl = node.child_by_field_name("declaration")?;
+    let cmd = decl.child_by_field_name("command").unwrap_or(decl);
+    Some(s.text.slice_string(cmd.byte_range()))
+}
+
+fn latex_env_name(s: &Structure, node: Node) -> Option<String> {
+    let name = node.child_by_field_name("name")?;
+    let inner = name.child_by_field_name("text").unwrap_or(name);
+    let text = strip_braces(&s.text.slice_string(inner.byte_range()));
+    (!text.is_empty()).then_some(text)
+}
+
+fn latex_label_name(s: &Structure, node: Node) -> Option<String> {
+    let name = node.child_by_field_name("name")?;
+    let mut c = name.walk();
+    let label = name
+        .named_children(&mut c)
+        .find(|ch| ch.kind() == "label")
+        .unwrap_or(name);
+    let text = strip_braces(&s.text.slice_string(label.byte_range()));
+    (!text.is_empty()).then_some(text)
+}
+
+/// Typst documents: headings, function definitions, variables, and labels.
+pub const TYPST: &[Setting] = &[
+    Setting {
+        title: Some("Headings"),
+        types: &["heading"],
+        keep: always,
+        name: typst_heading_name,
+    },
+    Setting {
+        title: Some("Function"),
+        types: &["let"],
+        keep: |n| {
+            n.child_by_field_name("pattern")
+                .is_some_and(|p| p.kind() == "call")
+        },
+        name: typst_let_fn_name,
+    },
+    Setting {
+        title: Some("Variable"),
+        types: &["let"],
+        keep: |n| {
+            n.child_by_field_name("pattern")
+                .is_some_and(|p| p.kind() == "ident")
+        },
+        name: |s, n| field(s, n, "pattern"),
+    },
+    Setting {
+        title: Some("Label"),
+        types: &["label"],
+        keep: always,
+        name: typst_label_name,
+    },
+];
+
+fn typst_heading_name(s: &Structure, node: Node) -> Option<String> {
+    let text = s.text.slice_string(node.byte_range());
+    text.lines()
+        .map(str::trim)
+        .find(|l| !l.is_empty())
+        .map(str::to_string)
+}
+
+fn typst_let_fn_name(s: &Structure, node: Node) -> Option<String> {
+    let call = node.child_by_field_name("pattern")?;
+    field(s, call, "item")
+}
+
+fn typst_label_name(s: &Structure, node: Node) -> Option<String> {
+    let text = s.text.slice_string(node.byte_range());
+    let text = text.strip_prefix('<').unwrap_or(&text);
+    let text = text.strip_suffix('>').unwrap_or(text);
+    (!text.is_empty()).then(|| text.to_string())
+}
+
 /// Multi-language HTML (`mhtml-ts-mode`), as Emacs's
 /// `treesit-aggregated-simple-imenu-settings` builds it: `"Html"`,
-/// `"Javascript"`, and `"Css"` submenus, omitting any that are empty.
+/// `"Javascript"`, `"TypeScript"`, `"Css"`, and `"Scss"` submenus,
+/// omitting any that are empty.
 pub fn mhtml(s: &Structure) -> Vec<Entry> {
     let (Some(_), Some(embedded)) = (s.tree, s.mhtml) else {
         return Vec::new();
@@ -1339,6 +1640,7 @@ pub fn mhtml(s: &Structure) -> Vec<Entry> {
             TYPESCRIPT,
         ),
         ("Css", crate::Lang::Css, &embedded.css, CSS),
+        ("Scss", crate::Lang::Scss, &embedded.scss, SCSS),
     ] {
         if let Some(tree) = tree {
             let sub = Structure::new(s.text, Some(tree), Some(lang));

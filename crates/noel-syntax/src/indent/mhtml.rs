@@ -13,7 +13,7 @@
 
 use tree_sitter::{Node, Tree};
 
-use super::{Cx, Indentation, TagRelativeIndent, css, html, js};
+use super::{Cx, Indentation, TagRelativeIndent, css, html, js, scss};
 use crate::Lang;
 use crate::mhtml::{MhtmlTrees, parse_page, to_the_end};
 
@@ -25,10 +25,13 @@ pub(crate) fn indent(tree: &Tree, cx: &Cx, embedded: Option<&MhtmlTrees>) -> Ind
         return html::indent(cx);
     };
 
-    let top_col = match cx.opts.tag_relative_indent {
-        TagRelativeIndent::True => cx.column(elem.start_byte()) + cx.opts.mhtml_js_css_offset,
-        TagRelativeIndent::Nil => cx.column(elem.start_byte()),
-        TagRelativeIndent::Ignore => 0,
+    let top_col = match kind {
+        EmbeddedKind::Frontmatter => 0,
+        EmbeddedKind::Css | EmbeddedKind::Js => match cx.opts.tag_relative_indent {
+            TagRelativeIndent::True => cx.column(elem.start_byte()) + cx.opts.mhtml_js_css_offset,
+            TagRelativeIndent::Nil => cx.column(elem.start_byte()),
+            TagRelativeIndent::Ignore => 0,
+        },
     };
 
     let parsed;
@@ -43,6 +46,14 @@ pub(crate) fn indent(tree: &Tree, cx: &Cx, embedded: Option<&MhtmlTrees>) -> Ind
         },
     };
     let (lang, sub_tree, offset) = match kind {
+        EmbeddedKind::Frontmatter => (
+            Lang::TypeScript,
+            &embedded.ts,
+            Lang::TypeScript.info().indent_offset,
+        ),
+        EmbeddedKind::Css if matches!(embedded.embedded_at(cx.bol), Some((Lang::Scss, _))) => {
+            (Lang::Scss, &embedded.scss, Lang::Scss.info().indent_offset)
+        }
         EmbeddedKind::Css => (Lang::Css, &embedded.css, cx.opts.css_offset),
         EmbeddedKind::Js if matches!(embedded.embedded_at(cx.bol), Some((Lang::TypeScript, _))) => {
             (
@@ -60,9 +71,10 @@ pub(crate) fn indent(tree: &Tree, cx: &Cx, embedded: Option<&MhtmlTrees>) -> Ind
     opts.offset = offset;
     let mut sub = Cx::new(lang, sub_tree, cx.text, cx.line, opts);
     sub.batch = cx.batch;
-    match kind {
-        EmbeddedKind::Css => css::indent_in_mhtml(&sub, top_col),
-        EmbeddedKind::Js => js::indent_in_mhtml(&sub, top_col),
+    match (kind, lang) {
+        (EmbeddedKind::Css, Lang::Scss) => scss::indent_in_mhtml(&sub, top_col),
+        (EmbeddedKind::Css, _) => css::indent_in_mhtml(&sub, top_col),
+        (EmbeddedKind::Js | EmbeddedKind::Frontmatter, _) => js::indent_in_mhtml(&sub, top_col),
     }
 }
 
@@ -70,14 +82,23 @@ pub(crate) fn indent(tree: &Tree, cx: &Cx, embedded: Option<&MhtmlTrees>) -> Ind
 enum EmbeddedKind {
     Css,
     Js,
+    Frontmatter,
 }
 
-/// If `pos` is strictly inside a `<script>` or `<style>` `raw_text` child
-/// (with a `start_tag` containing a `tag_name`), returns the embedded
-/// language kind and the enclosing element node.
+/// If `pos` is strictly inside a `<script>` / `<style>` `raw_text` child
+/// (with a `start_tag` containing a `tag_name`) or an Astro `frontmatter_js_block`,
+/// returns the embedded language kind and the enclosing element node.
 fn embedded_element_at<'a>(root: Node<'a>, pos: usize) -> Option<(EmbeddedKind, Node<'a>)> {
     let mut node = root.descendant_for_byte_range(pos, pos)?;
     loop {
+        if node.kind() == "frontmatter_js_block" {
+            let r = node.byte_range();
+            if r.start <= pos && pos < r.end {
+                let elem = node.parent()?;
+                return (elem.kind() == "frontmatter").then_some((EmbeddedKind::Frontmatter, elem));
+            }
+            return None;
+        }
         if node.kind() == "raw_text" {
             let r = node.byte_range();
             if r.start <= pos && pos < r.end {
@@ -175,6 +196,7 @@ pub(super) fn template_indent(
     {
         let ranges = match lang {
             Lang::Css => &page.css_ranges,
+            Lang::Scss => &page.scss_ranges,
             Lang::TypeScript => &page.ts_ranges,
             _ => &page.js_ranges,
         };
@@ -182,14 +204,26 @@ pub(super) fn template_indent(
         let top = cx.bol_column(range.start) + cx.opts.offset;
         let mut sub = Cx::new(lang, body, cx.text, cx.line, cx.opts);
         sub.batch = cx.batch;
-        return Some(if lang == Lang::Css {
-            css::indent_in_mhtml(&sub, top)
-        } else {
-            js::indent_in_mhtml(&sub, top)
+        return Some(match lang {
+            Lang::Css => css::indent_in_mhtml(&sub, top),
+            Lang::Scss => scss::indent_in_mhtml(&sub, top),
+            _ => js::indent_in_mhtml(&sub, top),
         });
     }
     let (lang, node) = crate::mhtml::expression_at(cx.lang, tree, Some(page), cx.bol)?;
     if node.start_byte() >= cx.start {
+        return None;
+    }
+    // In Astro, a `permissible_text` fragment after a nested element inside
+    // `{...}` (e.g. the closing `)}`) starts with the newline after the element.
+    // Let `html::indent` align lines whose own non-blank text begins here.
+    if cx.lang == Lang::Astro
+        && node.kind() == "permissible_text"
+        && (super::skip_blanks(cx.text, node.start_byte()) >= cx.start
+            || cx.starts_with(")}")
+            || cx.starts_with("]}")
+            || cx.starts_with("}"))
+    {
         return None;
     }
     let mut parser = tree_sitter::Parser::new();

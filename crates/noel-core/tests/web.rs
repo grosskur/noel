@@ -65,7 +65,8 @@ fn detects_css_html_and_mhtml_files() {
         ("page.bak", "<!-- old -->\n<html></html>\n", "(HTML+)"),
         ("page", "<p>hi</p>\n<html></html>\n", "(Text)"),
         ("mail.txt", "<!DOCTYPE html>\n<html></html>\n", "(Text)"),
-        ("doc.xml", "<!DOCTYPE html>\n<html></html>\n", "(Text)"),
+        ("notes.org", "<!DOCTYPE html>\n<html></html>\n", "(Text)"),
+        ("doc.xml", "<!DOCTYPE html>\n<html></html>\n", "(XML)"),
     ] {
         let mut h = Harness::new().file(name, text);
         h.run();

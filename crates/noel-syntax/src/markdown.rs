@@ -744,6 +744,13 @@ pub fn fence_lang(tag: &str) -> Option<crate::Lang> {
         "typescript" | "ts" => TypeScript,
         "yaml" | "yml" => Yaml,
         "zig" => Zig,
+        "xml" | "svg" | "xsl" | "xslt" | "xsd" | "plist" => Xml,
+        "graphql" | "gql" => Graphql,
+        "scss" => Scss,
+        "astro" => Astro,
+        "prisma" => Prisma,
+        "latex" | "tex" => Latex,
+        "typst" | "typ" => Typst,
         _ => return None,
     })
 }

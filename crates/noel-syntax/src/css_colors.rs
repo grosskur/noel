@@ -30,31 +30,44 @@ pub struct Swatch {
 pub fn color_swatches(state: &SyntaxState, text: &Text, range: Range<usize>) -> Vec<Swatch> {
     let range = range.start.min(text.len())..range.end.min(text.len());
     match state.lang() {
-        Lang::Css => state
+        Lang::Css | Lang::Scss => state
             .tree()
-            .map(|tree| css_swatches(tree, text, &range))
+            .map(|tree| css_swatches(state.lang(), tree, text, &range))
             .unwrap_or_default(),
         lang if lang.is_page() => {
             let Some(m) = state.mhtml_trees() else {
                 return Vec::new();
             };
-            let Some(css) = &m.css else {
-                return Vec::new();
-            };
             // A token can run from one `<style>` into the next: only
-            // what is in one is CSS.
+            // what is in one is CSS/SCSS.
             let mut out = Vec::new();
-            for sw in mhtml_css_swatches(css, text, &range) {
-                for r in &m.css_ranges {
-                    let (start, end) = (sw.range.start.max(r.start), sw.range.end.min(r.end));
-                    if start < end {
-                        out.push(Swatch {
-                            range: start..end,
-                            ..sw.clone()
-                        });
+            if let Some(css) = &m.css {
+                for sw in mhtml_css_swatches(css, text, &range) {
+                    for r in &m.css_ranges {
+                        let (start, end) = (sw.range.start.max(r.start), sw.range.end.min(r.end));
+                        if start < end {
+                            out.push(Swatch {
+                                range: start..end,
+                                ..sw.clone()
+                            });
+                        }
                     }
                 }
             }
+            if let Some(scss) = &m.scss {
+                for sw in css_swatches(Lang::Scss, scss, text, &range) {
+                    for r in &m.scss_ranges {
+                        let (start, end) = (sw.range.start.max(r.start), sw.range.end.min(r.end));
+                        if start < end {
+                            out.push(Swatch {
+                                range: start..end,
+                                ..sw.clone()
+                            });
+                        }
+                    }
+                }
+            }
+            out.sort_by_key(|s| s.range.start);
             out
         }
         _ => Vec::new(),
@@ -551,10 +564,10 @@ fn inside_any(ranges: &[Range<usize>], pos: usize) -> Option<usize> {
         .map(|r| r.end)
 }
 
-/// Color swatches for `css-ts-mode` (`css--fontify-region`): named colors,
-/// hex colors, `rgb()`/`rgba()`, and `hsl()`/`hsla()` outside comments and
-/// strings.
-fn css_swatches(tree: &Tree, text: &Text, range: &Range<usize>) -> Vec<Swatch> {
+/// Color swatches for `css-ts-mode` (`css--fontify-region`) and `scss-ts-mode`:
+/// named colors, hex colors, `rgb()`/`rgba()`, and `hsl()`/`hsla()` outside
+/// comments and strings.
+fn css_swatches(lang: Lang, tree: &Tree, text: &Text, range: &Range<usize>) -> Vec<Swatch> {
     if range.is_empty() {
         return Vec::new();
     }
@@ -606,7 +619,9 @@ fn css_swatches(tree: &Tree, text: &Text, range: &Range<usize>) -> Vec<Swatch> {
         }
         // Symbol-bounded identifier: named color or rgb/rgba/hsl/hsla call.
         if b.is_ascii_alphabetic() {
-            let prev_sym = src[..i].chars().next_back().is_some_and(is_css_symbol);
+            let prev_sym = src[..i].chars().next_back().is_some_and(|c| {
+                is_css_symbol(c) || (lang == Lang::Scss && matches!(c, '$' | '%'))
+            });
             let mut j = i;
             while j < bytes.len() && bytes[j].is_ascii_alphabetic() {
                 j += 1;
@@ -767,5 +782,41 @@ mod tests {
         assert_eq!(readable_foreground((0, 255, 0)), (0, 0, 0));
         assert_eq!(readable_foreground((102, 51, 153)), (255, 255, 255));
         assert_eq!(readable_foreground((10, 20, 30)), (255, 255, 255));
+    }
+
+    #[test]
+    fn scss_and_astro_scss_swatches_skip_variables_and_line_comments() {
+        use std::time::Duration;
+        let scss = "// red #fff\n$red: #00ff00;\n.a { color: $red; background: tomato; }\n";
+        let text = Text::from_str(scss);
+        let mut state = SyntaxState::new(Lang::Scss);
+        state.update(&text, Duration::from_secs(5));
+        let got: Vec<_> = color_swatches(&state, &text, 0..text.len())
+            .into_iter()
+            .map(|sw| (scss[sw.range].to_string(), sw.bg))
+            .collect();
+        assert_eq!(
+            got,
+            [
+                ("#00ff00".to_string(), (0, 255, 0)),
+                ("tomato".to_string(), (255, 99, 71)),
+            ]
+        );
+
+        let astro = "<p>red</p>\n<style lang=\"scss\">$blue: #0000ff; p { color: $blue; border-color: gold; }</style>\n";
+        let text = Text::from_str(astro);
+        let mut state = SyntaxState::new(Lang::Astro);
+        state.update(&text, Duration::from_secs(5));
+        let got: Vec<_> = color_swatches(&state, &text, 0..text.len())
+            .into_iter()
+            .map(|sw| (astro[sw.range].to_string(), sw.bg))
+            .collect();
+        assert_eq!(
+            got,
+            [
+                ("#0000ff".to_string(), (0, 0, 255)),
+                ("gold".to_string(), (255, 215, 0)),
+            ]
+        );
     }
 }

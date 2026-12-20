@@ -179,6 +179,13 @@ pub fn embedded_query(lang: Lang) -> &'static str {
         Lang::Nix => q!("nix"),
         Lang::Dart => q!("dart"),
         Lang::Scala => q!("scala"),
+        Lang::Xml => q!("xml"),
+        Lang::Graphql => q!("graphql"),
+        Lang::Scss => q!("scss"),
+        Lang::Astro => q!("astro"),
+        Lang::Prisma => q!("prisma"),
+        Lang::Latex => q!("latex"),
+        Lang::Typst => q!("typst"),
     }
 }
 

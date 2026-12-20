@@ -836,16 +836,16 @@ pub fn mode_map(ed: &Editor, mode: Mode) -> Option<KeymapId> {
             use noel_syntax::Lang::*;
             match l {
                 Diff => "diff-mode-map",
-                // yaml-ts-mode and toml-ts-mode aren't programming modes,
-                // nor is markdown-ts-mode.
-                Yaml | Toml => return None,
+                // yaml-ts-mode, toml-ts-mode, latex-ts-mode, and typst-ts-mode
+                // aren't programming modes, nor is markdown-ts-mode.
+                Yaml | Toml | Latex | Typst => return None,
                 Markdown => "markdown-ts-mode-map",
                 C => "c-ts-mode-map",
                 Cpp => "c++-ts-mode-map",
                 Python => "python-ts-mode-map",
-                Css => "css-ts-mode-map",
-                Html | Erb | Vue | Svelte | Heex => "html-ts-mode-map",
-                Mhtml => "mhtml-ts-mode-map",
+                Css | Scss => "css-ts-mode-map",
+                Html | Xml | Erb | Vue | Svelte | Heex => "html-ts-mode-map",
+                Mhtml | Astro => "mhtml-ts-mode-map",
                 _ => "prog-mode-map",
             }
         }

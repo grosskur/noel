@@ -115,6 +115,17 @@ impl Kinds {
                     (Lang::Dart, "documentation_comment" | "documentation_block_comment") => {
                         f |= COMMENT
                     }
+                    (
+                        Lang::Xml,
+                        "AttValue" | "PseudoAttValue" | "EntityValue" | "PubidLiteral"
+                        | "SystemLiteral" | "CDSect" | "doctypedecl",
+                    )
+                    | (Lang::Astro, "attribute_backtick_string" | "doctype")
+                    | (Lang::Typst, "raw_span" | "raw_blck") => f |= STRING,
+                    (Lang::Xml, "Comment")
+                    | (Lang::Scss, "js_comment")
+                    | (Lang::Prisma, "developer_comment")
+                    | (Lang::Latex, "comment_environment") => f |= COMMENT,
                     _ => {}
                 }
                 // Zig's own names for a character and for a string of

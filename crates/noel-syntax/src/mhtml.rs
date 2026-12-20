@@ -45,10 +45,13 @@ pub struct MhtmlTrees {
     pub ts_ranges: Vec<Range<usize>>,
     pub js: Option<Tree>,
     pub css: Option<Tree>,
+    pub scss: Option<Tree>,
     /// The `raw_text` of each `<script>`, in order.
     pub js_ranges: Vec<Range<usize>>,
     /// The `raw_text` of each `<style>`, in order.
     pub css_ranges: Vec<Range<usize>>,
+    /// The `raw_text` of each `<style lang="scss">`, in order.
+    pub scss_ranges: Vec<Range<usize>>,
     /// What the edits since the trees were parsed cover, where the next
     /// parse looks for the elements again.
     dirty: Option<Range<usize>>,
@@ -58,7 +61,9 @@ pub struct MhtmlTrees {
 /// directive values, but a plain quoted attribute is just text.
 pub(crate) fn is_expression(lang: Lang, n: tree_sitter::Node) -> bool {
     match (lang, n.kind()) {
-        (Lang::Svelte, "svelte_raw_text") | (Lang::Vue, "dynamic_directive_inner_value") => true,
+        (Lang::Svelte, "svelte_raw_text")
+        | (Lang::Vue, "dynamic_directive_inner_value")
+        | (Lang::Astro, "attribute_js_expr" | "permissible_text") => true,
         (Lang::Vue, "raw_text") => n.parent().is_some_and(|p| p.kind() == "interpolation"),
         (Lang::Vue, "attribute_value") => n
             .parent()
@@ -82,7 +87,7 @@ pub(crate) fn expression_at<'t>(
     page: Option<&MhtmlTrees>,
     pos: usize,
 ) -> Option<(Lang, tree_sitter::Node<'t>)> {
-    if !matches!(host, Lang::Heex | Lang::Vue | Lang::Svelte)
+    if !matches!(host, Lang::Heex | Lang::Vue | Lang::Svelte | Lang::Astro)
         || page.is_some_and(|m| m.embedded_at(pos).is_some())
     {
         return None;
@@ -102,7 +107,12 @@ pub(crate) fn expression_at<'t>(
             return Some((Lang::Elixir, node));
         }
         if is_expression(host, node) {
-            return Some((page.map_or(Lang::JavaScript, MhtmlTrees::script_lang), node));
+            let expr_lang = if host == Lang::Astro {
+                Lang::TypeScript
+            } else {
+                page.map_or(Lang::JavaScript, MhtmlTrees::script_lang)
+            };
+            return Some((expr_lang, node));
         }
     }
     None
@@ -127,6 +137,7 @@ impl MhtmlTrees {
             (&mut self.ts, &mut self.ts_ranges),
             (&mut self.js, &mut self.js_ranges),
             (&mut self.css, &mut self.css_ranges),
+            (&mut self.scss, &mut self.scss_ranges),
         ] {
             if let Some(tree) = tree {
                 tree.edit(e);
@@ -154,6 +165,9 @@ impl MhtmlTrees {
         }
         if in_ranges(&self.ts_ranges, pos) {
             return Some((Lang::TypeScript, self.ts.as_ref()?));
+        }
+        if in_ranges(&self.scss_ranges, pos) {
+            return Some((Lang::Scss, self.scss.as_ref()?));
         }
         if let Some(r) = self.block_range_at(pos) {
             return Some(match r.0 {
@@ -279,11 +293,11 @@ pub(crate) fn parse_page(
         return parse_embedded(tree, rope, old, progress);
     }
     let old = old.map(|(_, m)| m);
-    if matches!(lang, Lang::Vue | Lang::Svelte | Lang::Heex) {
+    if matches!(lang, Lang::Vue | Lang::Svelte | Lang::Astro | Lang::Heex) {
         let found = if lang == Lang::Heex {
             heex_elements(tree, rope)
         } else {
-            find_elements(tree, None, Some(rope))
+            find_elements(tree, None, Some((lang, rope)))
         };
         let mut page = parse_both(&found.js, &found.css, rope, old, progress).ok()?;
         page.ts = parse_ranges(
@@ -295,6 +309,15 @@ pub(crate) fn parse_page(
         )
         .ok()?;
         page.ts_ranges = byte_ranges(&found.ts);
+        page.scss = parse_ranges(
+            Lang::Scss,
+            &found.scss,
+            rope,
+            old.and_then(|m| m.scss.as_ref()),
+            progress,
+        )
+        .ok()?;
+        page.scss_ranges = byte_ranges(&found.scss);
         return Some(page);
     }
     let mut ruby = Vec::new();
@@ -437,29 +460,41 @@ fn parse_both(
     })
 }
 
-/// Inspect only the lang attribute. A string like data-name='lang="ts"'
-/// elsewhere in a start tag does not select the TypeScript parser.
-fn typescript_tag(tag: tree_sitter::Node, rope: &Rope) -> bool {
+/// Inspect only the lang attribute of a start tag. A string like
+/// `data-name='lang="ts"'` elsewhere in a start tag does not match.
+fn tag_lang_attr(tag: tree_sitter::Node, rope: &Rope) -> Option<String> {
     let mut cursor = tag.walk();
-    tag.named_children(&mut cursor).any(|a| {
+    tag.named_children(&mut cursor).find_map(|a| {
         if a.kind() != "attribute" {
-            return false;
+            return None;
         }
         let (Some(name), Some(value)) = (a.named_child(0), a.named_child(1)) else {
-            return false;
+            return None;
         };
         let value = value.named_child(0).unwrap_or(value);
-        name.byte_range().len() == 4
+        if name.byte_range().len() == 4
             && rope.slice(name.byte_range()) == "lang"
-            && value.byte_range().len() <= 10
-            && matches!(
-                rope.slice(value.byte_range()).to_string().as_str(),
-                "ts" | "typescript"
-            )
+            && value.byte_range().len() <= 16
+        {
+            Some(rope.slice(value.byte_range()).to_string())
+        } else {
+            None
+        }
     })
 }
 
-/// The `<script>` and `<style>` elements of a tree, or of a part of it.
+fn typescript_tag(tag: tree_sitter::Node, rope: &Rope) -> bool {
+    matches!(
+        tag_lang_attr(tag, rope).as_deref(),
+        Some("ts" | "typescript")
+    )
+}
+
+fn scss_tag(tag: tree_sitter::Node, rope: &Rope) -> bool {
+    matches!(tag_lang_attr(tag, rope).as_deref(), Some("scss"))
+}
+
+/// The `<script>`, `<style>`, and Astro frontmatter blocks of a tree, or of a part of it.
 #[derive(Default)]
 struct Found {
     /// The `raw_text` of each `<script>`, in order.
@@ -467,6 +502,8 @@ struct Found {
     ts: Vec<tree_sitter::Range>,
     /// The `raw_text` of each `<style>`, in order.
     css: Vec<tree_sitter::Range>,
+    /// The `raw_text` of each `<style lang="scss">`, in order.
+    scss: Vec<tree_sitter::Range>,
     /// The elements themselves, with or without text.
     elements: Vec<Range<usize>>,
 }
@@ -503,7 +540,11 @@ fn heex_elements(tree: &Tree, rope: &Rope) -> Found {
                 }
                 descend = false;
             } else if tag == "style" {
-                found.css.push(body);
+                if scss_tag(open, rope) {
+                    found.scss.push(body);
+                } else {
+                    found.css.push(body);
+                }
                 descend = false;
             }
         }
@@ -518,10 +559,15 @@ fn heex_elements(tree: &Tree, rope: &Rope) -> Found {
     }
 }
 
-/// The `<script>` and `<style>` elements of `html`: all of them, or those
-/// that overlap or meet a range of `zone`. An element counts if its start
-/// tag has a name and it has text (`mhtml-ts-mode`'s range rules).
-fn find_elements(html: &Tree, zone: Option<&[Range<usize>]>, component: Option<&Rope>) -> Found {
+/// The `<script>`, `<style>`, and Astro frontmatter blocks of `html`: all
+/// of them, or those that overlap or meet a range of `zone`. An element
+/// counts if its start tag has a name and it has text (`mhtml-ts-mode`'s
+/// range rules).
+fn find_elements(
+    html: &Tree,
+    zone: Option<&[Range<usize>]>,
+    component: Option<(Lang, &Rope)>,
+) -> Found {
     let mut found = Found::default();
     // Nothing before `lo` or after `hi` is looked at.
     let (lo, hi) = match zone {
@@ -539,24 +585,52 @@ fn find_elements(html: &Tree, zone: Option<&[Range<usize>]>, component: Option<&
         let mut down = false;
         if wanted(&n.byte_range()) {
             match n.kind() {
+                "frontmatter" if matches!(component, Some((Lang::Astro, _))) => {
+                    found.elements.push(n.byte_range());
+                    let mut cc = n.walk();
+                    for child in n.children(&mut cc) {
+                        if child.kind() == "frontmatter_js_block"
+                            && child.start_byte() < child.end_byte()
+                        {
+                            found.ts.push(child.range());
+                        }
+                    }
+                }
                 "script_element" | "style_element" => {
                     found.elements.push(n.byte_range());
                     let mut named = false;
-                    let mut typed = false;
+                    let mut typed = matches!(component, Some((Lang::Astro, _)));
+                    let mut is_scss = false;
                     let mut raw = None;
                     let mut cc = n.walk();
                     for child in n.children(&mut cc) {
                         if child.kind() == "start_tag" {
                             let mut sc = child.walk();
                             named |= child.children(&mut sc).any(|k| k.kind() == "tag_name");
-                            typed = component.is_some_and(|rope| typescript_tag(child, rope));
+                            if let Some((host, rope)) = component {
+                                if host == Lang::Astro {
+                                    // Astro `<script>` supports TypeScript by default unless
+                                    // explicitly marked `lang="js"`.
+                                    typed = !matches!(
+                                        tag_lang_attr(child, rope).as_deref(),
+                                        Some("js" | "javascript")
+                                    );
+                                } else {
+                                    typed = typescript_tag(child, rope);
+                                }
+                                is_scss = scss_tag(child, rope);
+                            }
                         } else if child.kind() == "raw_text" {
                             raw = Some(child.range()).filter(|r| r.start_byte < r.end_byte);
                         }
                     }
                     if named && let Some(r) = raw {
                         if n.kind() == "style_element" {
-                            found.css.push(r);
+                            if is_scss {
+                                found.scss.push(r);
+                            } else {
+                                found.css.push(r);
+                            }
                         } else if typed {
                             found.ts.push(r);
                         } else {
@@ -660,6 +734,7 @@ pub(crate) fn embedded_spans(embedded: &MhtmlTrees, text: &Text, range: Range<us
     let mut top = Vec::new();
     for (lang, tree, ranges) in [
         (Lang::TypeScript, &embedded.ts, &embedded.ts_ranges),
+        (Lang::Scss, &embedded.scss, &embedded.scss_ranges),
         (Lang::Ruby, &embedded.ruby, &embedded.ruby_ranges),
     ] {
         if let Some(tree) = tree

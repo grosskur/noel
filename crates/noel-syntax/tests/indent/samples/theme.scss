@@ -1,0 +1,41 @@
+// 2-space SCSS sample (Stylelint / Prettier / Bootstrap style)
+@use "sass:math";
+
+$palette: (
+  primary: #09f,
+  danger: tomato,
+) !default;
+
+/*
+ * Focus outline helper
+ */
+@mixin focus-ring($color: #09f) {
+  outline: 2px solid $color;
+  outline-offset: 2px;
+}
+
+@function double($n) {
+  @if $n > 0 {
+    @return $n * 2;
+  } @else {
+    @return 0;
+  }
+}
+
+.card,
+.panel {
+  padding: double(8px);
+
+  &:hover {
+    @include focus-ring(
+      $color: gold
+    );
+  }
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+}

@@ -1129,6 +1129,237 @@ const SCALA: Things = Things {
     ..NIX
 };
 
+const XML: Things = Things {
+    list: |n| {
+        kind_in(
+            n,
+            &[
+                "element",
+                "doctypedecl",
+                "Comment",
+                "CDSect",
+                "PI",
+                "XMLDecl",
+            ],
+        )
+    },
+    sexp_default: never,
+    sexp_lists: true,
+    defun_semicolon: false,
+    defuns_only: false,
+    sexp: None,
+    defun: |n| n.kind() == "element",
+    sentence: Some(|n| kind_in(n, &["Name", "Attribute"])),
+    text: Some(|n| kind_in(n, &["Comment", "CharData"])),
+};
+
+const GRAPHQL: Things = Things {
+    list: bracketed,
+    sexp_default: never,
+    sexp_lists: true,
+    defun_semicolon: false,
+    defuns_only: false,
+    sexp: None,
+    defun: |n| kind_in(n, Lang::Graphql.info().defuns),
+    sentence: Some(|n| {
+        kind_in(
+            n,
+            &[
+                "field_definition",
+                "field",
+                "input_value_definition",
+                "enum_value_definition",
+                "argument",
+                "object_field",
+            ],
+        )
+    }),
+    text: Some(|n| kind_in(n, &["comment", "string_value", "description"])),
+};
+
+const SCSS: Things = Things {
+    list: |n| {
+        bracketed(n)
+            || kind_in(
+                n,
+                &[
+                    "keyframe_block_list",
+                    "block",
+                    "feature_query",
+                    "parenthesized_query",
+                    "selector_query",
+                    "parenthesized_value",
+                    "grid_value",
+                    "arguments",
+                    "parameters",
+                    "map_value",
+                    "list_value",
+                    "interpolation",
+                ],
+            )
+    },
+    sexp_default: never,
+    sexp_lists: true,
+    defun_semicolon: false,
+    defuns_only: false,
+    sexp: None,
+    defun: |n| kind_in(n, Lang::Scss.info().defuns),
+    sentence: Some(|n| {
+        kind_in(
+            n,
+            &[
+                "use_statement",
+                "forward_statement",
+                "import_statement",
+                "charset_statement",
+                "namespace_statement",
+                "include_statement",
+                "extend_statement",
+                "return_statement",
+                "debug_statement",
+                "warn_statement",
+                "error_statement",
+                "postcss_statement",
+                "at_rule",
+                "declaration",
+                "nested_declaration",
+            ],
+        )
+    }),
+    text: Some(|n| kind_in(n, &["comment", "js_comment", "string_value"])),
+};
+
+const ASTRO: Things = Things {
+    list: |n| {
+        n.is_named()
+            && ((HTML.list)(n)
+                || kind_in(
+                    n,
+                    &[
+                        "frontmatter",
+                        "html_interpolation",
+                        "attribute_interpolation",
+                    ],
+                ))
+    },
+    defun: |n| (HTML.defun)(n) || n.kind() == "frontmatter",
+    ..HTML
+};
+
+const PRISMA: Things = Things {
+    list: bracketed,
+    sexp_default: never,
+    sexp_lists: true,
+    defun_semicolon: false,
+    defuns_only: false,
+    sexp: None,
+    defun: |n| kind_in(n, Lang::Prisma.info().defuns),
+    sentence: Some(|n| {
+        kind_in(
+            n,
+            &[
+                "column_declaration",
+                "assignment_expression",
+                "block_attribute_declaration",
+                "enumeral",
+            ],
+        )
+    }),
+    text: Some(|n| kind_in(n, &["comment", "developer_comment", "string"])),
+};
+
+const LATEX: Things = Things {
+    list: |n| {
+        bracketed(n)
+            || kind_in(
+                n,
+                &[
+                    "generic_environment",
+                    "math_environment",
+                    "verbatim_environment",
+                    "listing_environment",
+                    "minted_environment",
+                    "comment_environment",
+                    "curly_group",
+                    "brack_group",
+                    "inline_formula",
+                    "displayed_equation",
+                    "math_delimiter",
+                ],
+            )
+    },
+    sexp_default: never,
+    sexp_lists: true,
+    defun_semicolon: false,
+    defuns_only: false,
+    sexp: None,
+    defun: |n| kind_in(n, Lang::Latex.info().defuns),
+    sentence: Some(|n| {
+        kind_in(
+            n,
+            &[
+                "enum_item",
+                "generic_command",
+                "label_definition",
+                "package_include",
+                "class_include",
+            ],
+        )
+    }),
+    text: Some(|n| {
+        kind_in(
+            n,
+            &[
+                "line_comment",
+                "block_comment",
+                "comment_environment",
+                "text",
+            ],
+        )
+    }),
+};
+
+fn typst_defun(n: Node) -> bool {
+    if !n.is_named() {
+        return false;
+    }
+    match n.kind() {
+        "section" | "heading" => true,
+        "code" => n
+            .named_child(0)
+            .is_some_and(|c| kind_in(c, &["let", "show", "set"])),
+        "let" | "show" | "set" => n.parent().is_none_or(|p| p.kind() != "code"),
+        _ => false,
+    }
+}
+
+const TYPST: Things = Things {
+    list: |n| {
+        bracketed(n)
+            || kind_in(
+                n,
+                &["block", "content", "group", "math", "raw_blck", "raw_span"],
+            )
+    },
+    sexp_default: never,
+    sexp_lists: true,
+    defun_semicolon: false,
+    defuns_only: false,
+    sexp: None,
+    defun: typst_defun,
+    sentence: Some(|n| {
+        n.is_named()
+            && kind_in(
+                n,
+                &[
+                    "let", "set", "show", "import", "include", "return", "branch", "for", "while",
+                    "item", "term",
+                ],
+            )
+    }),
+    text: Some(|n| kind_in(n, &["comment", "string", "text", "blob"])),
+};
+
 const HEEX: Things = Things {
     list: |n| {
         kind_in(
@@ -1202,6 +1433,13 @@ pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
         Lang::Nix => Some(&NIX),
         Lang::Dart => Some(&DART),
         Lang::Scala => Some(&SCALA),
+        Lang::Xml => Some(&XML),
+        Lang::Graphql => Some(&GRAPHQL),
+        Lang::Scss => Some(&SCSS),
+        Lang::Astro => Some(&ASTRO),
+        Lang::Prisma => Some(&PRISMA),
+        Lang::Latex => Some(&LATEX),
+        Lang::Typst => Some(&TYPST),
         Lang::Swift => Some(&SWIFT),
         _ => None,
     }

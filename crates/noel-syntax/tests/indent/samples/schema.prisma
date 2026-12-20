@@ -1,0 +1,33 @@
+// 2-space Prisma schema sample (`prisma format` style)
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+/// Registered application user.
+model User {
+  id    Int     @id @default(autoincrement())
+  email String  @unique
+  role  Role    @default(USER)
+  posts Post[]
+
+  @@index([email])
+}
+
+model Post {
+  id       Int    @id @default(autoincrement())
+  authorId Int
+  author   User   @relation(
+    fields: [authorId],
+    references: [id]
+  )
+}
+
+enum Role {
+  ADMIN
+  USER
+}

@@ -181,6 +181,9 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
             | Hcl
             | Terraform
             | Swift
+            | Scss
+            | Prisma
+            | Typst
     ) {
         for s in ["//", "/*"] {
             if !starters.iter().any(|x| x == s) {
@@ -200,9 +203,10 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
         starters.push(";".to_string());
     }
     let quotes = match lang {
-        Go | JavaScript | TypeScript | Tsx => "\"'`",
+        Go | JavaScript | TypeScript | Tsx | Astro => "\"'`",
         Rust | C | Proto | Json | Nix | Hcl | Terraform | Toml | Make | Query | Cmake | Html
-        | Swift => "\"",
+        | Swift | Graphql | Prisma | Typst => "\"",
+        Latex => "",
         _ => "\"'",
     };
     Some(Syntax {
@@ -1196,6 +1200,9 @@ pub fn default_indent_new_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
             | Lang::Kotlin
             | Lang::Dart
             | Lang::Scala
+            | Lang::Scss
+            | Lang::Prisma
+            | Lang::Typst
             | Lang::Php
             | Lang::Rust
             | Lang::Go

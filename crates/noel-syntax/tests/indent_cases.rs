@@ -1879,3 +1879,147 @@ fn scala_rules() {
     sc("object App:\n@\n", 2);
     sc("def greet =\n@\n", 2);
 }
+
+// No built-in tree-sitter indentation modes in the pinned Emacs for XML,
+// GraphQL, SCSS, Astro, Prisma, LaTeX, or Typst.
+#[test]
+fn web_data_docs_indent_rules() {
+    // Use `│` as the line marker since GraphQL, SCSS, and Prisma use `@`.
+    #[track_caller]
+    fn check(lang: Lang, src: &str, want: Indentation) {
+        let line = src.lines().position(|l| l.contains('│')).unwrap();
+        let src = src.replacen('│', "", 1);
+        let tree = common::parse(lang, &src);
+        let text = Text::from_str(&src);
+        let opts = IndentOptions::new(lang, 8);
+        assert_eq!(indent_line(lang, &tree, &text, line, &opts), want, "{src}");
+    }
+    let at = |lang: Lang, src: &str, want: usize| check(lang, src, Indentation::Column(want));
+    let keep = |lang: Lang, src: &str| check(lang, src, Indentation::Keep);
+
+    // XML: empty file, nested tags, multi-line attributes, closing tag, CDATA, RET.
+    at(Lang::Xml, "│", 0);
+    at(Lang::Xml, "<root>\n│<child/>\n</root>\n", 2);
+    at(Lang::Xml, "<root>\n  <child/>\n│</root>\n", 0);
+    at(Lang::Xml, "<svg\n│viewBox=\"0 0 24 24\"\n/>\n", 2);
+    at(Lang::Xml, "<svg\n  viewBox=\"0 0 24 24\"\n│/>\n", 0);
+    at(Lang::Xml, "<root>\n│\n", 2);
+    keep(Lang::Xml, "<n><![CDATA[\n│    raw\n]]></n>\n");
+
+    // GraphQL: descriptions, blocks, field directives, stacked type directives, RET.
+    at(
+        Lang::Graphql,
+        "\"\"\"\nDoc\n\"\"\"\n│type User {\n  id: ID!\n}\n",
+        0,
+    );
+    at(
+        Lang::Graphql,
+        "type User {\n  \"\"\"\n  Doc\n  \"\"\"\n│id: ID!\n}\n",
+        2,
+    );
+    at(
+        Lang::Graphql,
+        "type User {\n  old: String\n│@deprecated(reason: \"x\")\n}\n",
+        4,
+    );
+    at(
+        Lang::Graphql,
+        "type Book\n│  @join__owner(graph: BOOKS)\n  @join__type(graph: BOOKS) {\n  id: ID!\n}\n",
+        0,
+    );
+    at(Lang::Graphql, "type User {\n│\n", 2);
+    keep(
+        Lang::Graphql,
+        "\"\"\"\n│  keep doc text\n\"\"\"\ntype A { x: Int }\n",
+    );
+
+    // SCSS: nested rules, `@if`/`@else`, keyframes, maps, block comments, RET.
+    at(Lang::Scss, ".a {\n  .b {\n│color: red;\n  }\n}\n", 4);
+    at(Lang::Scss, "@if $a {\n  x: 1;\n│} @else {\n  x: 2;\n}\n", 0);
+    at(
+        Lang::Scss,
+        "@if $a {\n  x: 1;\n}\n│@else {\n  x: 2;\n}\n",
+        0,
+    );
+    at(
+        Lang::Scss,
+        "@keyframes k {\n  0%,\n│100% {\n    opacity: 1;\n  }\n}\n",
+        2,
+    );
+    at(Lang::Scss, "$m: (\n│a: 1,\n);\n", 2);
+    at(Lang::Scss, "/*\n│* doc\n */\n", 1);
+    at(Lang::Scss, "@mixin m {\n│\n", 2);
+
+    // Astro: frontmatter TS at col 0, HTML interpolation, `<script>`, `<style lang="scss">`.
+    at(
+        Lang::Astro,
+        "---\nconst x = {\n│a: 1,\n};\n---\n<p>{x.a}</p>\n",
+        2,
+    );
+    at(Lang::Astro, "---\nconst x = 1;\n│---\n<p>{x}</p>\n", 0);
+    at(
+        Lang::Astro,
+        "<ul>\n  {ok && (\n│<li>hi</li>\n  )}\n</ul>\n",
+        4,
+    );
+    at(
+        Lang::Astro,
+        "<ul>\n  {ok && (\n    <li>hi</li>\n│)}\n</ul>\n",
+        2,
+    );
+    at(
+        Lang::Astro,
+        "<style lang=\"scss\">\n  .a {\n│color: red;\n  }\n</style>\n",
+        4,
+    );
+
+    // Prisma: models, enums, wrapped attribute arguments, RET.
+    at(Lang::Prisma, "model User {\n│id Int @id\n}\n", 2);
+    at(Lang::Prisma, "model User {\n  id Int @id\n│}\n", 0);
+    at(
+        Lang::Prisma,
+        "model Post {\n  author User @relation(\n│fields: [authorId]\n  )\n}\n",
+        4,
+    );
+    at(Lang::Prisma, "model User {\n│\n", 2);
+
+    // LaTeX: `\begin{document}` unindented, nested environments indented, verbatim kept.
+    at(
+        Lang::Latex,
+        "\\begin{document}\n│\\section{Intro}\n\\end{document}\n",
+        0,
+    );
+    at(
+        Lang::Latex,
+        "\\begin{itemize}\n│\\item One\n\\end{itemize}\n",
+        2,
+    );
+    at(
+        Lang::Latex,
+        "\\begin{itemize}\n  \\item One\n│\\end{itemize}\n",
+        0,
+    );
+    at(Lang::Latex, "\\begin{align}\n│\n", 2);
+    keep(
+        Lang::Latex,
+        "\\begin{verbatim}\n│    raw code\n\\end{verbatim}\n",
+    );
+
+    // Typst: headings & sections at col 0 or nested content col, code blocks, math `&`, raw kept.
+    at(Lang::Typst, "= Title\n\n│Paragraph.\n", 0);
+    at(Lang::Typst, "= Title\n│\nParagraph.\n", 0);
+    at(
+        Lang::Typst,
+        "#let f(x) = {\n  if x {\n│1\n  } else {\n    2\n  }\n}\n",
+        4,
+    );
+    at(
+        Lang::Typst,
+        "#let f(x) = {\n  if x {\n    1\n│} else {\n    2\n  }\n}\n",
+        2,
+    );
+    at(Lang::Typst, "[\n  = Nested\n│- item\n]\n", 2);
+    at(Lang::Typst, "$\n  a & = b \\\n│& = c\n$\n", 4);
+    at(Lang::Typst, "#let f() = {\n│\n", 2);
+    keep(Lang::Typst, "```rs\n│    fn main() {}\n```\n");
+}

@@ -141,13 +141,14 @@ impl Mode {
                 // go-dot-mod-mode, and Emacs's dockerfile-ts-mode and the
                 // just modes, which the author's Emacs doesn't have, as it
                 // has none for Protocol Buffers' text format.
-                GoMod | GoWork | Dockerfile | Just | TextProto | Html | Mhtml | Erb | Vue
-                | Svelte | Heex => "$%",
+                GoMod | GoWork | Dockerfile | Just | TextProto | Html | Mhtml | Xml | Astro
+                | Erb | Vue | Svelte | Heex => "$%",
                 Make | Cmake => "%",
                 // markdown-ts-mode's syntax table is text mode's.
                 Markdown => "$%'",
                 TypeScript | Tsx | JavaScript | Python | Bash | Sql | Query | Zig | Css
-                | Kotlin | Swift | Ruby | Nix | Dart | Scala => "",
+                | Kotlin | Swift | Ruby | Nix | Dart | Scala | Graphql | Scss | Prisma | Latex
+                | Typst => "",
             },
             _ => crate::commands::motion::TEXT_WORD_PUNCT,
         }
@@ -246,6 +247,13 @@ fn lang_mode_command(l: noel_syntax::Lang) -> &'static str {
         Nix => "nix-ts-mode",
         Dart => "dart-ts-mode",
         Scala => "scala-ts-mode",
+        Xml => "xml-ts-mode",
+        Graphql => "graphql-ts-mode",
+        Scss => "scss-ts-mode",
+        Astro => "astro-ts-mode",
+        Prisma => "prisma-ts-mode",
+        Latex => "latex-ts-mode",
+        Typst => "typst-ts-mode",
     }
 }
 
