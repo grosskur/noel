@@ -1,0 +1,19 @@
+{
+  "buffer": "a.toml",
+  "text": "# \"skip [this]\"\n[tools]\n",
+  "point": 24,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.toml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.toml": "# \"skip [this]\"\n[tools]\n"
+  },
+  "minibuffer": null
+}

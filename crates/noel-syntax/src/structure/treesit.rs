@@ -295,7 +295,9 @@ const YAML: Things = Things {
 };
 
 const TOML: Things = Things {
-    list: bracketed,
+    // A table header alone can have matching brackets as its first and
+    // last children. Only value containers are lists in toml-ts-mode.
+    list: |n| kind_in(n, &["array", "inline_table"]),
     sexp_default: never,
     sexp_lists: true,
     defun_semicolon: false,
@@ -2941,31 +2943,26 @@ impl<'a> Structure<'a> {
             };
             // A mode can transpose named siblings even when it
             // leaves forward-sexp and list motion to character syntax.
-            let inline;
+            let embedded;
             let sibling = if self.treesit
                 && matches!(
                     self.lang,
                     Some(Lang::Dockerfile | Lang::GoMod | Lang::GoWork | Lang::Markdown)
                 ) {
                 let block = self.tree?;
-                // At end of buffer the block document is itself a
-                // candidate. Elsewhere the locally parsed inline range
-                // is just a container, never a sibling to transpose.
-                inline = if self.lang == Some(Lang::Markdown) && p < self.text.point_max() {
-                    crate::markdown::inline_tree(block, self.text, p)
+                // Markdown tries each local parser, including its
+                // named root at the start of a range, before falling
+                // back to the surrounding block tree.
+                embedded = if self.lang == Some(Lang::Markdown) {
+                    crate::markdown::local_trees_at(block, self.text, p)
                 } else {
-                    None
+                    Vec::new()
                 };
-                if let Some(tree) = inline.as_ref() {
-                    sibling_thing(
-                        tree.root_node(),
-                        p,
-                        |n| n.is_named() && n.kind() != "inline",
-                        n < 0,
-                    )
-                } else {
-                    sibling_thing(block.root_node(), p, named, n < 0)
-                }
+                embedded
+                    .iter()
+                    .map(|tree| tree.root_node())
+                    .chain([block.root_node()])
+                    .find_map(|root| sibling_thing(root, p, named, n < 0))
             } else {
                 self.parsers_at(p, offset)
                     .into_iter()

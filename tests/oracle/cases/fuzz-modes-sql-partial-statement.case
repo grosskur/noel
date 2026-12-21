@@ -1,0 +1,7 @@
+# Recover an unfinished query after a completed statement.
+--- file a.sql
+SELECT 1;
+SELECT <point>a FROM
+--- mode sql-mode
+--- keys
+C-M-a

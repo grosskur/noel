@@ -1,0 +1,19 @@
+{
+  "buffer": "a.md",
+  "text": "<class=\"ok\" div>yes</div>\n",
+  "point": 16,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.md": "<div class=\"ok\">yes</div>\n"
+  },
+  "minibuffer": null
+}

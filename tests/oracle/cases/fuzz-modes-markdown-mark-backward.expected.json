@@ -1,0 +1,19 @@
+{
+  "buffer": "a.md",
+  "text": "first words\n\nmore\n",
+  "point": 1,
+  "mark": 19,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "a.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.md": "first words\n\nmore\n"
+  },
+  "minibuffer": null
+}

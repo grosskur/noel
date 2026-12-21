@@ -1,0 +1,19 @@
+{
+  "buffer": "a.md",
+  "text": "Intro\n\n[unfinished\n",
+  "point": 8,
+  "mark": 1,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Unbalanced parentheses",
+  "buffers": [
+    "a.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.md": "Intro\n\n[unfinished\n"
+  },
+  "minibuffer": null
+}

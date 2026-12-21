@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sql",
+  "text": "SELECT a;\nSELECT b;\nUPDATE c SET x = 2;\n",
+  "point": 21,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sql",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sql": "SELECT a;\nSELECT b;\nUPDATE c SET x = 2;\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,8 @@
+# A continued inline table has no indentation rule for its pairs.
+--- file a.toml
+foo = {
+<point>    x = 1, y = 2
+}
+--- mode toml-ts-mode
+--- keys
+TAB

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.toml",
+  "text": "# default path\n[paths]\n",
+  "point": 11,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.toml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.toml": "# default path\n[paths]\n"
+  },
+  "minibuffer": null
+}

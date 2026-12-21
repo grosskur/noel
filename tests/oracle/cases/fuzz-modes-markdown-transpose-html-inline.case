@@ -1,0 +1,6 @@
+# An inline tag can supply a tag name inside a paragraph.
+--- file a.md
+A <em<point>>word</em> here.
+--- mode markdown-ts-mode
+--- keys
+C-M-t

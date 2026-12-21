@@ -1,0 +1,7 @@
+# Transpose from the end of a SQL line comment.
+--- file a.sql
+-- abc <point>
+foo();
+--- mode sql-mode
+--- keys
+C-M-t

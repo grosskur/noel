@@ -1,0 +1,9 @@
+# Ignore a longer identifier that starts with an ANSI keyword.
+--- file a.sql
+SELECT 1;
+SELECTED method
+DELETE FROM customers
+WHERE <point>id = 3;
+--- mode sql-mode
+--- keys
+C-M-a

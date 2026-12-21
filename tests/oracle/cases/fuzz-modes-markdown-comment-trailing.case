@@ -1,0 +1,6 @@
+# Split an inline HTML comment with a closer and a new opener.
+--- file a.md
+α <!-- one <point>two -->
+--- mode markdown-ts-mode
+--- keys
+M-j

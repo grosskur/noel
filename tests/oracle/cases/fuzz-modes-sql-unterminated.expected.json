@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sql",
+  "text": "SELECT x FROM t WHERE msg = 'open; more\n",
+  "point": 35,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sql",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sql": "SELECT x FROM t WHERE msg = 'open; more\n"
+  },
+  "minibuffer": null
+}

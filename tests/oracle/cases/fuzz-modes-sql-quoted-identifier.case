@@ -1,0 +1,7 @@
+# Double quotes around identifiers have punctuation syntax.
+--- file a.sql
+SELECT "a<point>bc"
+FROM tbl;
+--- mode sql-mode
+--- keys
+C-M-u

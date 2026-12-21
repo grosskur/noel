@@ -1,0 +1,8 @@
+# A heading has no special status for mark-defun in markdown-ts-mode.
+--- file a.md
+# <point>Heading
+
+text
+--- mode markdown-ts-mode
+--- keys
+C-M-h

@@ -1,0 +1,8 @@
+# The next insertion sees the point adjustment after motion into a hidden link.
+--- file a.md
+#<point> Heading
+
+A [link](here).
+--- mode markdown-ts-mode
+--- keys
+TAB C-M-d x

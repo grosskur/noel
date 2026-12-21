@@ -1,0 +1,9 @@
+# Move backward over two statements without pushing a mark.
+--- file a.sql
+SELECT a;
+select b;
+select c;
+select <point>d;
+--- mode sql-mode
+--- keys
+M-2 C-M-a

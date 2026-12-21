@@ -1,0 +1,8 @@
+# Single quotes in a literal are paired from the start of the scan.
+--- file a.toml
+path = <point>'''
+line
+end'''
+--- mode toml-ts-mode
+--- keys
+C-M-f

@@ -1,0 +1,7 @@
+# Marking from an unfinished opener can scan from buffer start.
+--- file a.md
+
+<point>[unfinished
+--- mode markdown-ts-mode
+--- keys
+C-M-h

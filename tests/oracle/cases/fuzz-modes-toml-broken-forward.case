@@ -1,0 +1,8 @@
+# Forward up-list exits a quoted value across a line break.
+--- file a.toml
+key = "val
+<point>ue"
+[other]
+--- mode toml-ts-mode
+--- keys
+M-- C-M-u

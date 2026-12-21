@@ -1,0 +1,8 @@
+# RET reindents the previous array element and the new element.
+--- file a.toml
+list = [
+    "a",<point>"b",
+]
+--- mode toml-ts-mode
+--- keys
+RET

@@ -1,0 +1,6 @@
+# A hash in an unfinished string is not an existing comment.
+--- file a.toml
+name = "hello # <point>here
+--- mode toml-ts-mode
+--- keys
+M-;

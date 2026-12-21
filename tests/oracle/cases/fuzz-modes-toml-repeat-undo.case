@@ -1,0 +1,8 @@
+# A second fill without net text changes can remove the preceding undo boundary.
+--- file a.toml
+[package]
+name = "app"
+vers<point>ion = "1"
+--- mode toml-ts-mode
+--- keys
+M-q M-q C-/

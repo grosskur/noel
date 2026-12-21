@@ -1,0 +1,6 @@
+# Expression motion stops after the label, before its target.
+--- file a.md
+α <point>[label](url)
+--- mode markdown-ts-mode
+--- keys
+C-M-f

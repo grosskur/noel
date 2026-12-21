@@ -1,0 +1,6 @@
+# Redo restores point before the inserted closing token.
+--- file a.md
+<!-- one <point>two -->
+--- mode markdown-ts-mode
+--- keys
+M-j C-/ C-?

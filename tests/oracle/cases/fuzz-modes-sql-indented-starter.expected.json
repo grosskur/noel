@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sql",
+  "text": "CREATE TABLE t (id int);\n    SELECT id\nFROM t;\n",
+  "point": 40,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sql",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sql": "CREATE TABLE t (id int);\n    SELECT id\nFROM t;\n"
+  },
+  "minibuffer": null
+}

@@ -168,8 +168,8 @@ fn invisible_p(buf: &Buffer, pos: usize) -> bool {
 
 fn new_fold(t: &mut Text, r: Range<usize>) -> Fold {
     Fold {
-        start: t.add_marker(r.start, Insertion::Advance),
-        end: t.add_marker(r.end, Insertion::StayBefore),
+        start: t.add_overlay_marker(r.start, Insertion::Advance),
+        end: t.add_overlay_marker(r.end, Insertion::StayBefore),
     }
 }
 
@@ -773,14 +773,13 @@ pub fn outline_cycle_buffer(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     Ok(())
 }
 
-/// After a command: moves point out of a fold, to whichever of its start
-/// and end is nearer where the command began, but not back to that spot,
-/// as Emacs moves point out of text shown as an ellipsis: `C-f` from the
-/// end of a folded heading goes past the fold, `C-c C-n` from above it
-/// stops at its start, and `C-b` from after it goes to its start. A search
-/// shows the text it found instead, as isearch shows a match in
-/// Markdown's folds (`outline-isearch-open-invisible`), here for good:
-/// Emacs hides it again if the search moves on.
+/// After a successful command, motion into a fold stops at the edge
+/// point entered. Motion from an edge or inside the fold continues
+/// to the edge in that direction. Thus `C-f` at a folded heading's
+/// end goes past the fold, and `C-c C-n` from above stops at its start.
+/// A search reveals a match in Markdown's folds, as in Emacs's
+/// `outline-isearch-open-invisible`. Emacs hides it again when the
+/// search moves on. Noel keeps it visible.
 pub fn adjust_point(ed: &mut Editor, before: Option<usize>) {
     let b = ed.current;
     if ed.buf(b).folds.is_empty() && !ed.buf(b).hide_markup {
@@ -805,19 +804,19 @@ pub fn adjust_point(ed: &mut Editor, before: Option<usize>) {
     let markup = displays(buf);
     if let Some(r) = hidden(buf).into_iter().find(|r| r.start < pt && pt < r.end) {
         let to = match before {
-            Some(last) => {
-                let near = if last.abs_diff(r.start) <= last.abs_diff(r.end) {
-                    r.start
-                } else {
+            // Edits such as transposing a folded heading with the next
+            // line can move the fold across the old point. Leave it in
+            // the direction of motion, as when starting at its edge.
+            Some(last) if last == pt => return,
+            Some(last) if r.start <= last && last <= r.end => {
+                if pt > last {
                     r.end
-                };
-                match near {
-                    n if n != last => n,
-                    n if n == r.start => r.end,
-                    _ => r.start,
+                } else {
+                    r.start
                 }
             }
-            None => r.end,
+            Some(last) if last < r.start => r.start,
+            _ => r.end,
         };
         ed.set_point(to);
         return;

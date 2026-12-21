@@ -1,0 +1,19 @@
+{
+  "buffer": "a.toml",
+  "text": "[[tools]]\n  name = \"cargo\"\n",
+  "point": 13,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.toml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.toml": "[[tools]]\nname = \"cargo\"\n"
+  },
+  "minibuffer": null
+}

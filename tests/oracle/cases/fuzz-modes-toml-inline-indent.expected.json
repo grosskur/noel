@@ -1,0 +1,19 @@
+{
+  "buffer": "a.toml",
+  "text": "foo = {\n    x = 1, y = 2\n}\n",
+  "point": 9,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.toml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.toml": "foo = {\n    x = 1, y = 2\n}\n"
+  },
+  "minibuffer": null
+}

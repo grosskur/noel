@@ -651,7 +651,12 @@ normalization Emacs uses on a text terminal:
 
 ```rust
 pub enum Binding { Command(CommandId), Prefix(KeymapId) }
-pub struct Keymap { map: HashMap<Key, Binding>, default: Option<CommandId> }
+pub struct Keymap {
+    map: HashMap<Key, Binding>,
+    default: Option<CommandId>,
+    remaps: Vec<(CommandId, CommandId)>,
+    // ...
+}
 ```
 
 Lookup order:
@@ -669,6 +674,12 @@ A sequence is resolved one key at a time:
 - An undefined sequence reports `C-x C-z is undefined` and is dropped.
 - A printable character with no binding runs `self-insert-command`
   (`Keymap::default`).
+
+After lookup, the first active map that remaps the command wins.
+Remapping happens once. In `sql-mode` a user binding for
+`beginning-of-defun` therefore invokes `sql-beginning-of-statement`,
+just like `C-M-a`. Key descriptions and command lookups use the same
+remapping.
 
 Global bindings are defined in Rust in `keymaps/global.rs`, transcribed from
 `lisp/bindings.el` and the other Emacs files that define default keys. Each
@@ -981,7 +992,7 @@ updating each window's `start` and `rows`.
 | Line too long, truncating | Last column shows `$`. Truncation applies when `truncate-lines` is on, or the window is narrower than `truncate-partial-width-windows` (50). |
 | Region on a fully selected line | Highlight extends to the window edge (the region face has `:extend t`). |
 | Text shown as other text (Markdown's hidden markup, §15.4) | Its replacement, maybe nothing, in the face of its first character; one over a newline joins lines as a fold does. |
-| Hidden text (an outline fold, §15.4) | `...` where it starts, in the face of the character before it. The lines it joins are one visible line, which `C-a`, `C-e`, `C-k` and `C-n` treat as one, as Emacs's do; after a command, point inside it moves to its start or end, whichever is nearer where the command began but not that spot itself, as Emacs moves it: `C-f` at a folded heading's end goes past the fold, `C-b` after it to its start. |
+| Hidden text (an outline fold, §15.4) | `...` where it starts, in the face of the character before it. The lines it joins are one visible line for `C-a`, `C-e`, `C-k` and `C-n`. Motion into a fold stops at the edge where point entered. From an edge or inside the fold, point continues in the direction of motion. Thus `C-f` at a folded heading's end goes past the fold and `C-b` from there goes to its start. |
 
 ### 13.5 Faces and themes
 
@@ -1205,7 +1216,7 @@ against tree-sitter 0.27 (§A).
 | Makefile | `Makefile`, `*.mk`, `GNUmakefile` | `tree-sitter-make` 1.1.1 | crate | `TAB` inserts a tab | none |
 | Python | `*.py`, shebang | `tree-sitter-python` 0.25.0 | noel's own | Python-style cycling, 4 | none |
 | Markdown | `*.md`, `*.markdown`, `*.mdx` | `tree-sitter-md` 0.5.4, block and inline grammars | noel's own, after markdown-ts-mode (§15.4) | none | none |
-| TOML | `*.toml`, `Cargo.lock` | `tree-sitter-toml-ng` 0.7.0 | noel's own | rules, `taplo`, 2 | none |
+| TOML | `*.toml`, `Cargo.lock` | `tree-sitter-toml-ng` 0.7.0 | noel's own | `toml-ts-mode` rules, 2 | none |
 | C | `*.c`, `*.h` | `tree-sitter-c` 0.24.2 | noel's own | rules, as c-ts-mode, 2 | none |
 | C++ | `*.cc`, `*.hh`, `*.cpp`, `*.hpp`, `*.cxx`, `*.hxx`, `*.c++`, `*.h++`, `*.C`, `*.CC`, `*.H`, `*.HH`, `*.ii`, and a `*.h` that reads as C++ | `tree-sitter-cpp` 0.23.4 | noel's own | rules, as c++-ts-mode, 2 | none |
 | Java | `*.java` | `tree-sitter-java` 0.23.5 | noel's own | rules, as java-ts-mode, 4 | none |
@@ -2188,6 +2199,15 @@ part of the heading. Comments are HTML comments, and `M-g i` lists
 the ATX headings and the code blocks with a description after their
 language.
 
+For `C-M-t`, a local parser covers the start of its range up to
+but excluding its end. A tag in a paragraph can supply a named HTML
+node, then the inline tree can supply a link or emphasis, and finally
+the block tree can supply a heading, paragraph or list. Code in a
+recognized fence uses its language's parser before the block parser.
+Each search uses the existing time limit for embedded text (§15.3).
+Ordinary expression motion uses text syntax with paired backquotes.
+After a command error the next command can start inside folded text.
+
 ### 15.5 Indentation
 
 `TAB` runs `indent-for-tab-command` (with `tab-always-indent t`):
@@ -2394,6 +2414,10 @@ Indentation strategies, per language:
    `taplo` manifests 100.00% on 2-space files, `docker-library/golang`
    100.00% and `docker-library/python` 99.92%, `golang/tools` `go.mod`
    100.00%, and `protocolbuffers/txtpbfmt` golden outputs 100.00%).
+   The TOML corpus measures the standalone formatter. During editing,
+   TOML leaves table and key indentation alone. Arrays, arrays of
+   tables and strings can indent continuations by `indent-offset`,
+   and a closing square bracket aligns with its opening line.
    The editor uses `IndentOptions::for_mode`. In Protobuf it indents
    direct body members one level and aligns closing tokens with their
    parents. Split fields and unmatched lines keep their indentation.
@@ -2499,12 +2523,21 @@ formatter-clean code, reindenting every line must change nothing.
   in the comment that nothing there matches. In go.work and Protobuf
   the syntax table treats the slashes of `//` as symbol characters.
   Quoted text after the slashes can still contain literal brackets.
+  In TOML only arrays and inline tables count as lists. Between
+  lists, scanning follows character syntax, including inside comments.
+  An unmatched quote can stop a scan even while the parse is incomplete.
 - **Defuns** (`C-M-a`, `C-M-e`, `C-M-h`): per-language node types (Go
   `function_declaration` and `method_declaration`, Rust `function_item` and
   `impl_item`, and so on). In HCL and Terraform these commands navigate
   and mark blocks by their headers. The direct movement commands
   leave the mark alone. An unfinished block ends at the accessible
   buffer limit. In Diff mode a defun is a file's patch.
+  Markdown uses the default defun scan for an opening delimiter at
+  column zero. Its outline keys still navigate headings. In SQL,
+  `C-M-a` and `C-M-e` move by statement. The default ANSI dialect
+  recognizes statement keywords at the start of a line and ignores
+  semicolons inside single-quoted strings and line comments. A per-buffer
+  index tracks boundaries in the accessible portion of the file.
 - **In tree-sitter modes** (JSON, Rust, Go, TypeScript, TSX, JavaScript,
   YAML, whose `C-M-f` alone still scans characters, TOML, shell, C, C++,
   Java, Lua, C# and Python, CMake and Protobuf, whose defuns alone are

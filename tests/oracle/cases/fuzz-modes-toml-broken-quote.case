@@ -1,0 +1,8 @@
+# Quote pairing can cross lines even where a single line string is invalid.
+--- file a.toml
+name = <point>"he
+llo"
+[paths]
+--- mode toml-ts-mode
+--- keys
+C-M-f

@@ -1,0 +1,8 @@
+# Before emphasis, the previous node comes from the block parser.
+--- file a.md
+# Notes
+
+A<point> **small** example.
+--- mode markdown-ts-mode
+--- keys
+C-M-t

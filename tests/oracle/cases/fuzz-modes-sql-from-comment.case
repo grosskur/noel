@@ -1,0 +1,10 @@
+# Skip a partially erased header comment. Seed 2027002180.
+--- file a.sql
+-- <point>
+SELECT id, name
+FROM users
+WHERE id > 3
+ORDER BY name;
+--- mode sql-mode
+--- keys
+C-M-a

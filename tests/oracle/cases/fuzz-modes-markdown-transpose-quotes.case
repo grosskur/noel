@@ -1,0 +1,6 @@
+# Double quotes are punctuation but backquotes enclose a code span.
+--- file a.md
+a "<point>foo" b `a b` c
+--- mode markdown-ts-mode
+--- keys
+C-M-t

@@ -65,6 +65,9 @@ impl<'s, 't> Scanner<'s, 't> {
                 }
                 match it.class {
                     Class::Space | Class::Prefix => {}
+                    Class::Unclosed => {
+                        return Err(self.error(UNBALANCED, last_good, self.region.hi));
+                    }
                     Class::Escape => {
                         // The escaped character is part of a symbol.
                         let Some(q) = items.next() else {
@@ -165,6 +168,9 @@ impl<'s, 't> Scanner<'s, 't> {
                 };
                 match class {
                     Class::Space | Class::Prefix => {}
+                    Class::Unclosed => {
+                        return Err(self.error(UNBALANCED, last_good, self.region.lo));
+                    }
                     Class::Word | Class::Escape => {
                         if depth == 0 && sexp {
                             pos = self.symbol_start(&mut items, start);
@@ -254,7 +260,7 @@ impl<'s, 't> Scanner<'s, 't> {
             RegionKind::Inside { node, .. } | RegionKind::Code { node, .. } => {
                 (node.start_byte(), node.end_byte())
             }
-            RegionKind::Text => (lo, hi),
+            RegionKind::Plain(_) => (lo, hi),
         };
         if forward { (hi, end) } else { (start, start) }
     }

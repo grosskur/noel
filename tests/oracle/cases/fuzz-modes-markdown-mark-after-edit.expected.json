@@ -1,0 +1,19 @@
+{
+  "buffer": "a.md",
+  "text": "# Notes\n\nA **small** example.  Re.ad [more](docs).\n\n- apples\n- pears\n",
+  "point": 1,
+  "mark": 9,
+  "mark_active": true,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "a.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.md": "# Notes\n\nA **small** example.  Read [more](docs).\n\n- apples\n- pears\n"
+  },
+  "minibuffer": null
+}

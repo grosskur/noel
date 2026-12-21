@@ -1,0 +1,6 @@
+# Keep a partial string at the end of an incomplete statement.
+--- file a.sql
+SELECT <point>x FROM t WHERE msg = 'open; more
+--- mode sql-mode
+--- keys
+C-M-e

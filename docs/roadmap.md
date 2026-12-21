@@ -413,6 +413,7 @@ written for noel and checked against behavior.
 | Comments | `M-;` `comment-dwim`, `C-x C-;` `comment-line`, `M-j` `default-indent-new-line`, `M-x comment-region`, `M-x uncomment-region` |
 | Sexps and lists | `C-M-f` `forward-sexp`, `C-M-b` `backward-sexp`, `C-M-k` `kill-sexp`, `C-M-SPC`/`C-M-@` `mark-sexp`, `C-M-t` `transpose-sexps`, `C-M-u` `backward-up-list`, `C-M-d` `down-list`, `C-M-n` `forward-list`, `C-M-p` `backward-list` |
 | Defuns | `C-M-a` `beginning-of-defun`, `C-M-e` `end-of-defun`, `C-M-h` `mark-defun` |
+| SQL statements | `C-M-a` `sql-beginning-of-statement`, `C-M-e` `sql-end-of-statement` |
 | Filling | `M-q` `prog-fill-reindent-defun` in programming modes, `c-fill-paragraph` in C and Protobuf, `fill-paragraph` elsewhere; `C-x f` `set-fill-column` |
 
 ### Tests

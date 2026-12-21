@@ -557,6 +557,7 @@ fn bindings_help(ed: &Editor, b: BufferId) -> String {
     for (title, map) in sections {
         s.push_str(&format!("{title}:\n\n"));
         for (keys, id) in ed.keymaps.bindings(map) {
+            let id = ed.keymaps.remapped(&active, id);
             if ed.keymaps.lookup(&active, &keys) != crate::keymap::Lookup::Command(id)
                 || !seen.insert(keys.clone())
             {

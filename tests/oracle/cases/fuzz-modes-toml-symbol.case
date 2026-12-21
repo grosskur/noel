@@ -1,0 +1,6 @@
+# Dollar signs and percent signs are symbol constituents.
+--- file a.toml
+text = "<point>$src%path"
+--- mode toml-ts-mode
+--- keys
+C-M-f

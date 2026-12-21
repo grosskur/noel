@@ -51,11 +51,6 @@ const YAML_COMMENTS: &str = "yaml-ts-mode doesn't skip comments (its \
     parse-sexp-ignore-comments is nil) and scans their text as code; noel \
     skips comments everywhere";
 
-/// toml.toml's first line is a comment with an unclosed `[`.
-const TOML_COMMENTS: &str = "toml-ts-mode scans a comment's text as code, \
-    as yaml-ts-mode does, so the `[` in the first line's comment is an \
-    unclosed bracket around the rest; noel skips comments everywhere";
-
 const BASH_OPENER: &str = "between the `$` and the bracket of `$(` or \
     `${`, bash-ts-mode moves as if before the expansion; noel as if \
     inside it, as in a token";
@@ -119,14 +114,6 @@ const DEVIATIONS: &[Deviation] = &[
         58,
         58,
         BASH_OPENER,
-    ),
-    dev("toml.toml", &["ul-1", "ul-2"], 1, 74, TOML_COMMENTS),
-    dev(
-        "toml.toml",
-        &["fs1", "fs2", "fs-1", "fs-2", "fl1", "fl-1", "dl1"],
-        1,
-        21,
-        TOML_COMMENTS,
     ),
     dev(
         "toml.toml",

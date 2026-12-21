@@ -1,0 +1,6 @@
+# An incomplete comment also closes on the previous line.
+--- file a.md
+<!-- one <point>two
+--- mode markdown-ts-mode
+--- keys
+M-j

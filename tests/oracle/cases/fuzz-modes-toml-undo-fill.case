@@ -1,0 +1,8 @@
+# Undo a plain text fill at the first joined line.
+--- file a.toml
+[package]
+name = "app"
+vers<point>ion = "1"
+--- mode toml-ts-mode
+--- keys
+M-q C-/

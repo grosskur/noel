@@ -1,0 +1,19 @@
+{
+  "buffer": "a.md",
+  "text": "α [broken link\n",
+  "point": 3,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No next sexp",
+  "buffers": [
+    "a.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.md": "α [broken link\n"
+  },
+  "minibuffer": null
+}

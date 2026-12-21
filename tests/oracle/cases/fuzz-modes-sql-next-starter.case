@@ -1,0 +1,10 @@
+# Find a lowercase ANSI starter after comments and blank lines.
+--- file a.sql
+SELECT 1;
+
+-- next
+update clients
+SET na<point>me = 5;
+--- mode sql-mode
+--- keys
+C-M-a

@@ -1,0 +1,9 @@
+# Down-list cannot jump over the end of a quoted value to an empty table header.
+--- file a.toml
+[package]
+name = "he<point>llo"
+
+[dependencies]
+--- mode toml-ts-mode
+--- keys
+C-M-d

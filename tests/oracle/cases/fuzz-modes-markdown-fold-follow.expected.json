@@ -1,0 +1,19 @@
+{
+  "buffer": "a.md",
+  "text": "# Headingx\n\nA [link](here).\n",
+  "point": 11,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.md": "# Heading\n\nA [link](here).\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,7 @@
+# A list scan from a split value does not escape through the closing quote.
+--- file a.toml
+name = "h<point>ello"
+[paths]
+--- mode toml-ts-mode
+--- keys
+M-j C-M-p C-M-k

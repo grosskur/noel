@@ -1,0 +1,6 @@
+# A code span shields its internal brackets during expression motion.
+--- file a.md
+α <point>`a)b` ω
+--- mode markdown-ts-mode
+--- keys
+C-M-f

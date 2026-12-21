@@ -20,6 +20,9 @@ pub enum Binding {
 pub struct Keymap {
     pub name: String,
     pub map: HashMap<Key, Binding>,
+    /// Command remappings apply to any key bound to the original
+    /// command, including user-defined and inherited shortcuts.
+    pub remaps: Vec<(CommandId, CommandId)>,
     /// Command for printable characters with no binding
     /// (`self-insert-command` in the global map).
     pub default: Option<CommandId>,
@@ -188,7 +191,32 @@ impl Keymaps {
     /// `ESC` followed by a key is looked up as Meta plus that key when no
     /// map binds `ESC` itself (Emacs's `meta-prefix-char`).
     pub fn lookup(&self, maps: &[KeymapId], seq: &[Key]) -> Lookup {
-        self.resolve(maps, seq).0
+        match self.resolve(maps, seq).0 {
+            Lookup::Command(cmd) => Lookup::Command(self.remapped(maps, cmd)),
+            other => other,
+        }
+    }
+
+    fn remappings<'a>(
+        &'a self,
+        maps: &'a [KeymapId],
+    ) -> impl Iterator<Item = (KeymapId, CommandId, CommandId)> + 'a {
+        maps.iter().flat_map(|&id| {
+            std::iter::successors(Some(id), |&m| self.get(m).parent).flat_map(|m| {
+                self.get(m)
+                    .remaps
+                    .iter()
+                    .map(move |&(from, to)| (m, from, to))
+            })
+        })
+    }
+
+    /// As in Emacs, command remapping is a single step, after key
+    /// lookup. The most specific active map wins.
+    pub(crate) fn remapped(&self, maps: &[KeymapId], cmd: CommandId) -> CommandId {
+        self.remappings(maps)
+            .find_map(|(_, from, to)| (from == cmd).then_some(to))
+            .unwrap_or(cmd)
     }
 
     /// Return the leaf map too, so help can distinguish an inherited
@@ -237,11 +265,18 @@ impl Keymaps {
     }
 
     pub(crate) fn origin(&self, maps: &[KeymapId], keys: &[Key]) -> Option<&str> {
-        let leaf = self.resolve(maps, keys).1?;
+        let (lookup, leaf) = self.resolve(maps, keys);
+        let leaf = leaf?;
+        let mut map = leaf.0;
+        if let Lookup::Command(cmd) = lookup
+            && let Some((id, ..)) = self.remappings(maps).find(|&(_, from, _)| from == cmd)
+        {
+            map = id;
+        }
         self.configured
             .get(&leaf)
             .map(String::as_str)
-            .or_else(|| self.get(leaf.0).name.split_whitespace().next())
+            .or_else(|| self.get(map).name.split_whitespace().next())
     }
 
     /// Whether some map has a Meta binding, so `ESC` acts as a prefix.
@@ -264,7 +299,13 @@ impl Keymaps {
     pub(crate) fn effective_keys(&self, maps: &[KeymapId], cmd: CommandId) -> Vec<Vec<Key>> {
         let mut out = Vec::new();
         for &map in maps {
-            for keys in self.where_is(map, cmd) {
+            let sources = self
+                .remappings(maps)
+                .filter_map(|(_, from, to)| (to == cmd).then_some(from));
+            for keys in std::iter::once(cmd)
+                .chain(sources)
+                .flat_map(|id| self.where_is(map, id))
+            {
                 if !out.contains(&keys) && self.lookup(maps, &keys) == Lookup::Command(cmd) {
                     out.push(keys);
                 }
@@ -373,6 +414,28 @@ pub fn meta_fold(seq: &[Key]) -> Vec<Key> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn local_remaps_follow_global_shortcuts_and_do_not_chain() {
+        let mut km = Keymaps::default();
+        let global = km.create("global-map", None);
+        let prog = km.create("prog-mode-map", None);
+        let local = km.create("sql-mode-map", Some(prog));
+        let maps = [local, global];
+        let keys = parse_keys("C-c a").unwrap();
+        km.bind(global, "C-c a", CommandId(1));
+        km.get_mut(prog).remaps.push((CommandId(1), CommandId(2)));
+        km.get_mut(local)
+            .remaps
+            .extend([(CommandId(1), CommandId(3)), (CommandId(3), CommandId(4))]);
+        assert_eq!(km.lookup(&maps, &keys), Lookup::Command(CommandId(3)));
+        assert_eq!(km.lookup(&[global], &keys), Lookup::Command(CommandId(1)));
+        assert_eq!(km.origin(&maps, &keys), Some("sql-mode-map"));
+        assert!(km.effective_keys(&maps, CommandId(1)).is_empty());
+        assert_eq!(km.effective_keys(&maps, CommandId(3)), vec![keys.to_vec()]);
+        km.bind_seq(local, &keys, Binding::Undefined);
+        assert_eq!(km.lookup(&maps, &keys), Lookup::Undefined);
+    }
 
     #[test]
     fn lookup_with_prefixes_and_meta() {

@@ -1,0 +1,8 @@
+# An error leaves point inside folded text for the next edit. Seed 2027082913.
+--- file a.md
+<point># Heading
+
+one two three four
+--- mode markdown-ts-mode
+--- keys
+TAB M-> C-u 3 M-t z M->

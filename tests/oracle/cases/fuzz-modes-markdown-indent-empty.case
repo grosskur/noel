@@ -1,0 +1,7 @@
+# An empty region leaves the current line unchanged.
+--- file a.md
+x
+    te<point>xt
+--- mode markdown-ts-mode
+--- keys
+C-SPC C-M-\

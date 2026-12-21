@@ -1,0 +1,8 @@
+# A semicolon in a -- comment does not end a statement.
+--- file a.sql
+SELECT <point>1 -- still going;
+FROM users;
+SELECT 2;
+--- mode sql-mode
+--- keys
+C-M-e

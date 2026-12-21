@@ -1,0 +1,7 @@
+# Undo returns to the end of the restored comment starter and its padding.
+--- file a.toml
+<point># settings
+[paths]
+--- mode toml-ts-mode
+--- keys
+C-x C-; C-/

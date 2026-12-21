@@ -66,6 +66,7 @@ impl Structure<'_> {
                     | Lang::GoMod
                     | Lang::GoWork
                     | Lang::Make
+                    | Lang::Markdown
                     | Lang::Sql
                     | Lang::Starlark
             )
@@ -426,6 +427,7 @@ impl Structure<'_> {
     pub fn default_defun_error(
         &self,
         pos: usize,
+        n: i64,
         marking: bool,
     ) -> Option<(usize, super::ScanError)> {
         if !self.default_defuns() {
@@ -438,7 +440,7 @@ impl Structure<'_> {
         // search then starts at the previous definition or the buffer
         // start. If it scans straight through the comments into the
         // broken form, point stays where that search began.
-        if marking && self.comment_head(start) < start {
+        if marking && (self.comment_head(start) < start || pos == start) {
             let before = self
                 .beginning_of_defun(start, 1)
                 .unwrap_or(self.text.point_min());
@@ -446,7 +448,20 @@ impl Structure<'_> {
                 return Some((before, error));
             }
         }
-        self.forward_sexp(start, 1).err().map(|err| (start, err))
+        let end = match self.forward_sexp(start, 1) {
+            Err(err) => return Some((start, err)),
+            Ok(end) if n <= 1 => self.skip_after(end),
+            Ok(end) => end,
+        };
+        // Between definitions the requested scan may begin at a
+        // subsequent opener. A missing closing bracket leaves point
+        // there, just as when starting inside the unfinished form.
+        let remaining = n - i64::from(end > pos);
+        if remaining <= 0 {
+            return None;
+        }
+        let next = self.beginning_of_defun(pos.max(end), -remaining)?;
+        self.forward_sexp(next, 1).err().map(|err| (next, err))
     }
 
     /// `beginning-of-defun-comments`: the start of the comment lines right
@@ -468,15 +483,33 @@ impl Structure<'_> {
         }
     }
 
+    /// The defun containing or preceding `pos`, or the first defun in
+    /// the buffer. Repositioning a window needs to know if none exists.
+    pub fn defun_range_back(&self, pos: usize) -> Option<Range<usize>> {
+        self.backward_range(pos, false)
+    }
+
     /// The defun `mark-defun` starts from with an argument that isn't
     /// positive: from the comment lines right above it to its end, as
     /// [`Structure::defun_range`] has it but without the blank lines
     /// above, and the defun before `pos` when `pos` is after its end.
-    pub fn defun_range_back(&self, pos: usize) -> Option<Range<usize>> {
+    pub fn defun_range_back_for_mark(&self, pos: usize) -> Option<Range<usize>> {
+        self.backward_range(pos, true)
+    }
+
+    fn backward_range(&self, pos: usize, marking: bool) -> Option<Range<usize>> {
         if self.things().is_some() {
             return Some(self.ts_defun_to_mark(pos, true));
         }
         let defuns = self.defuns(pos, 1, 1);
+        // With no column-zero opener, a negative argument marks from
+        // the buffer start to the initial expression's end, or to EOF
+        // if point has already passed it.
+        if marking && self.default_defuns() && defuns.first().is_none_or(|d| d.line > pos) {
+            let end = self.end_of_defun(pos, 1).unwrap_or(self.text.point_max());
+            let start = self.beginning_of_defun_comments(end, 1);
+            return Some(start..end);
+        }
         let extent = |d: &Defun| self.comment_head(d.line)..self.skip_after(self.end_of(d));
         let around = defuns
             .iter()

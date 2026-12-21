@@ -1,0 +1,6 @@
+# Forward up-list leaves a string via its closing quote.
+--- file a.toml
+key = "value ]<point>"
+--- mode toml-ts-mode
+--- keys
+M-- C-M-u

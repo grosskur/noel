@@ -98,6 +98,7 @@ impl Kinds {
                 let mut f = 0;
                 // Keep Ruby's subshells distinct from shell commands.
                 match (lang, name) {
+                    (Lang::Sql, "marginalia") => f |= COMMENT,
                     (Lang::Hcl | Lang::Terraform, "string_lit") => f |= STRING,
                     (Lang::Ruby, "subshell" | "bare_string" | "delimited_symbol")
                     | (Lang::Elixir, "charlist" | "sigil")

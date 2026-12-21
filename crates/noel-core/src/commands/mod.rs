@@ -40,6 +40,7 @@ pub mod settings_cmds;
 pub mod sexp;
 pub mod shell;
 pub mod sort;
+pub mod sql;
 pub mod tabify;
 pub mod transform;
 pub mod undo;
@@ -89,6 +90,7 @@ pub fn register_all(c: &mut Commands) {
         shell::commands(),
         replace::commands(),
         sort::commands(),
+        sql::commands(),
         minibuf::commands(),
         help::commands(),
         imenu::commands(),

@@ -1,0 +1,8 @@
+# With no column-zero opener the backward mark reaches the start.
+--- file a.md
+first words
+
+mo<point>re
+--- mode markdown-ts-mode
+--- keys
+M-- C-M-h

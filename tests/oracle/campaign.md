@@ -7,9 +7,10 @@ retained per seed. A missing result is a failed check. A reviewed
 difference is counted separately and requires the exact input, recorded
 state and previously accepted field changes.
 
-The [language-mode follow-up](#language-mode-follow-up) replays the
-same inputs after the fixes to HCL, Terraform, Bazel, Protobuf and
-Diff. The initial campaign results below are preserved for comparison.
+Two rounds replayed the same inputs. The [first](#language-mode-follow-up)
+focused on HCL, Terraform, Bazel, Protobuf and Diff. The
+[second](#toml-sql-and-markdown) focused on TOML, SQL and Markdown.
+The initial campaign results below are preserved for comparison.
 
 ## Original 4,000
 
@@ -205,8 +206,8 @@ that behavior because the pinned Emacs can loop on this input.
 | SQL | 1,030 | 313 | 312 | 0 |
 | TOML | 1,074 | 327 | 327 | 0 |
 
-TOML, SQL and Markdown now account for the three largest groups.
-Remaining issues include SQL statement motion, marking Markdown
+TOML, SQL and Markdown accounted for the three largest groups at
+this point. Issues included SQL statement motion, marking Markdown
 headings, navigating damaged declarations and editing inside Diff
 prompts. A single session can expose several of these behaviors.
 
@@ -268,12 +269,111 @@ thread's CPU time. Longer prefixes keep the elapsed-time budget.
 The [structure tests](../../crates/noel-syntax/tests/structure_cases.rs)
 simulate a scheduling pause and also check that quit stops the search.
 
+## TOML, SQL and Markdown
+
+Compared with `b1ebe04`, **824 more sessions in these three modes
+match**. Both original examples, SQL seed 2027002180 and Markdown
+seed 2027002519, now match in full. The replay kept all the original
+GNU snapshots and the same review ledger.
+
+| Mode | Inputs | Differences before | Differences now | Missing |
+|---|---:|---:|---:|---:|
+| TOML | 1,074 | 327 | 0 | 0 |
+| SQL | 1,030 | 312 | 66 | 0 |
+| Markdown | 1,024 | 256 | 5 | 0 |
+| Combined | 3,128 | 895 | 71 | 0 |
+
+All 104,500 saved inputs ran again. Comparing the outcome of each
+seed with the previous replay found **827 new matches and no
+regressions**. The additional three matches were C# 2027009344,
+YAML 2027057715 and Text 2027070151. The original 4,000 retained
+3,983 matches and the same 17 reviewed differences. The 57 missing
+recordings in the expanded set are still all in HCL and Terraform.
+
+| Expanded set | Matches | Differences before | Differences now | Missing |
+|---|---:|---:|---:|---:|
+| Campaign | 98,005 | 2,765 | 1,939 | 56 |
+| Reserve | 494 | 6 | 5 | 1 |
+| Combined | 98,499 | 2,771 | 1,944 | 57 |
+
+The largest remaining groups are go.mod (161), YAML (142) and
+Dockerfile (134). The reports for this pass are in
+`target/modes-work/final` in the campaign workspace.
+
+### Changes covered by the recordings
+
+The 86 new `fuzz-modes-*` cases exercise the following behavior.
+
+- TOML distinguishes table headers from arrays and inline tables.
+  Quotes and comments affect expression motion, including while typing
+  a broken value. Interactive indentation leaves key lines alone.
+  Undo covers comment removal and repeated paragraph filling.
+  Two obsolete TOML comment allowances were removed from the
+  [structure tests](../../crates/noel-syntax/tests/structure.rs).
+- SQL remaps the commands on `C-M-a` and `C-M-e` to statement motion.
+  A configured shortcut for either original command works the same
+  way. The cases include quoted semicolons, incomplete statements,
+  edits after a search, counts in both directions and an exact start
+  where the reference reports a nesting error. Noel detects the
+  repeated search without recursing.
+- Markdown uses default expression and defun scans for movement
+  and marking. For `C-M-t` it searches embedded HTML, fenced code,
+  inline syntax and block nodes as applicable. The cases also cover
+  comment continuation, region indentation and editing folded text.
+  The transposition checks included separate probes at 516 positions
+  across eight sample buffers. All matched.
+
+### Independent inputs
+
+The `languages` profile generated another 500 sessions per mode.
+Both builds ran against the same fresh recordings. No previous match
+regressed.
+
+| Mode | First seed | Matches before | Matches now | Differences now | Missing |
+|---|---:|---:|---:|---:|---:|
+| `toml-ts-mode` | 2027300000 | 364 | 500 | 0 | 0 |
+| `sql-mode` | 2027300500 | 346 | 461 | 39 | 0 |
+| `markdown-ts-mode` | 2027301000 | 369 | 499 | 1 | 0 |
+| Combined | | 1,079 | 1,460 | 40 | 0 |
+
+Across the two sets, 507 SQL sessions used `C-M-a` or `C-M-e`.
+When a search fails, Emacs can reuse a match from another operation,
+including parsing the test's key sequence. In a separate diagnostic
+run, clearing match data immediately after the harness parsed those
+keys changed 51 GNU outcomes. All 51 then matched. The other 54 SQL
+differences persisted. Noel retains the previous SQL match across
+edits. It does not share all the search state of unrelated commands.
+The tables count all 105 differences.
+
+Five Markdown sessions ended with point inside a fold. The harness
+records point in a post-command hook, before Emacs adjusts it for
+invisible text. Appending `C-x =` to each session produced matching
+states (2027014013, 2027023197, 2027035197, 2027054964 and 2027301217).
+Seed 2027040773 expanded a name from the temporary test path.
+The original six differences remain counted. Additional probes
+outside these sessions found differences in Rust fence indentation,
+malformed multiline TOML inline tables and redo after whitespace edits.
+
+The `all` profile matched 494 of 500 new inputs beginning at
+2027312000. The same six inputs differed on both builds. They were
+HTML 2027312095, HEEx 2027312230, C++ 2027312285 and Bash 2027312097,
+2027312317 and 2027312402. The headless fuzzer completed 2,000
+sessions of 150 steps beginning at 2027310000 without a panic or
+hang. It used `C-g` to end 66 sessions.
+
+A further 500 sessions in narrowed buffers found a marker leak
+in Vue seed 2027313036. The embedded CSS parser could see a closing
+brace beyond the accessible end. Filling now leaves that partial
+block alone and releases both markers on an editing error. All 500
+sessions passed on rerun. The [headless tests](../../crates/noel-core/tests/web.rs)
+also cover a read-only block.
+
 ## Reproduction
 
 The [run instructions](README.md#campaigns-and-replay) describe the
 per-seed JSON Lines recordings, TSV reports and offline replay. The
 recordings live under `target/fuzz-work/{ordinary,campaign,reserve}`
-in the campaign workspace. The merged replay reports are in
+in the campaign workspace. The first replay reports are in
 `target/fuzz-work/latest`. Build artifacts are ignored by Git. These
 commands regenerate inputs from the seed ranges, using a separate output
 directory to preserve any saved snapshots.
@@ -286,6 +386,15 @@ NOEL_FUZZ_PROFILE=expanded just oracle-fuzz 500 2027100000
 NOEL_FUZZ_PROFILE=expanded just oracle-fuzz 1 2027000252
 NOEL_FUZZ_PROFILE=languages NOEL_FUZZ_MODE=bazel-mode NOEL_FUZZ_REDUCE=0 \
     just oracle-fuzz 250 2027200000
+NOEL_FUZZ_PROFILE=languages NOEL_FUZZ_MODE=toml-ts-mode NOEL_FUZZ_REDUCE=0 \
+    just oracle-fuzz 500 2027300000
+NOEL_FUZZ_PROFILE=languages NOEL_FUZZ_MODE=sql-mode NOEL_FUZZ_REDUCE=0 \
+    just oracle-fuzz 500 2027300500
+NOEL_FUZZ_PROFILE=languages NOEL_FUZZ_MODE=markdown-ts-mode NOEL_FUZZ_REDUCE=0 \
+    just oracle-fuzz 500 2027301000
+NOEL_FUZZ_PROFILE=all just oracle-fuzz 500 2027312000
+just fuzz 2000 2027310000
+NOEL_FUZZ_NARROW=1 just fuzz 500 2027313000
 ```
 
 Runs with remaining differences or missing recordings exit unsuccessfully.

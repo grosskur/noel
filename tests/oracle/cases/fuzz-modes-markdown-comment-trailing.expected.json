@@ -1,0 +1,19 @@
+{
+  "buffer": "a.md",
+  "text": "α <!-- one -->\n<!-- two -->\n",
+  "point": 21,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.md": "α <!-- one two -->\n"
+  },
+  "minibuffer": null
+}

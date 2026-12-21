@@ -353,6 +353,8 @@ pub struct Buffer {
     /// back: from then on `M-j` breaks a line as it does in a
     /// JavaScript file, anywhere in the buffer.
     pub script_comment_breaks: bool,
+    /// Whether a comment command initialized sql-mode's comment-start-skip.
+    pub(crate) sql_comments_normalized: bool,
     /// Faces over byte ranges, for special buffers that noel fills: runs
     /// sorted by position that don't overlap.
     pub props: Vec<(std::ops::Range<usize>, FaceList)>,
@@ -374,6 +376,8 @@ pub struct Buffer {
     pub apropos: Option<crate::commands::apropos::Apropos>,
     /// The index `M-g i` built, kept until `*Rescan*`.
     pub imenu: Option<crate::commands::imenu::Cached>,
+    /// The ANSI statement boundaries used by sql-mode's motion commands.
+    pub(crate) sql: Option<crate::commands::sql::Statements>,
     /// What `M-s h r` and `M-s h .` highlight.
     pub hi_lock: crate::commands::hilock::HiLock,
     /// `next-error-follow-minor-mode`, and the line point was on when it
@@ -515,6 +519,7 @@ impl Buffer {
             comment_start: None,
             block_comments: None,
             script_comment_breaks: false,
+            sql_comments_normalized: false,
             syntax: None,
             syntax_lang: None,
             props: Vec::new(),
@@ -526,6 +531,7 @@ impl Buffer {
             help: None,
             apropos: None,
             imenu: None,
+            sql: None,
             hi_lock: Default::default(),
             folds: Vec::new(),
             outline_cycle_buffer: Default::default(),

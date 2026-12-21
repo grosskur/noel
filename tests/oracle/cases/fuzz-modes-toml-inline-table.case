@@ -1,0 +1,6 @@
+# List motion crosses an inline table in an array as one value.
+--- file a.toml
+items = [<point>{ name = "first", value = 1 }, { name = "second" }]
+--- mode toml-ts-mode
+--- keys
+C-M-n

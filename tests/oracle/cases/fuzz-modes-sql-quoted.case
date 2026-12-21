@@ -1,0 +1,7 @@
+# Skip a semicolon in a string containing a doubled quote.
+--- file a.sql
+SEL<point>ECT 'it''s; fine' AS label;
+SELECT 2;
+--- mode sql-mode
+--- keys
+C-M-e

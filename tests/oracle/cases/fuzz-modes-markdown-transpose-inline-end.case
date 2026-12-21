@@ -1,0 +1,11 @@
+# The inline parser no longer covers the newline after the paragraph.
+--- file a.md
+# Notes
+
+See [link](url).<point>
+
+- one
+- two
+--- mode markdown-ts-mode
+--- keys
+C-M-t

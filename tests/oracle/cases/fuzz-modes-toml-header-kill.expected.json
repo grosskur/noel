@@ -1,0 +1,21 @@
+{
+  "buffer": "a.toml",
+  "text": "[package]\nname = \"app\"\n\n",
+  "point": 24,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "[dependencies]"
+  ],
+  "message": null,
+  "buffers": [
+    "a.toml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.toml": "[package]\nname = \"app\"\n[dependencies]\n"
+  },
+  "minibuffer": null
+}

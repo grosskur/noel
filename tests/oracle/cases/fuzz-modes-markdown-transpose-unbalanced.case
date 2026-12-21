@@ -1,0 +1,8 @@
+# Transposition at an unmatched opener reports an incomplete expression. Seed 2027301492.
+--- file a.md
+(<point> Notes
+
+A **small** example.
+--- mode markdown-ts-mode
+--- keys
+C-M-t

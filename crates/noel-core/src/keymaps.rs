@@ -700,6 +700,14 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     bind(km, prog, "M-q", "prog-fill-reindent-defun");
     let make = km.create("makefile-gmake-mode-map", Some(prog));
     bind(km, make, "M-q", "fill-paragraph");
+    let sql = km.create("sql-mode-map", Some(prog));
+    km.get_mut(sql).remaps.extend([
+        (
+            cmds.id("beginning-of-defun"),
+            cmds.id("sql-beginning-of-statement"),
+        ),
+        (cmds.id("end-of-defun"), cmds.id("sql-end-of-statement")),
+    ]);
     // lisp/progmodes/compile.el.
     let compilation = km.create("compilation-mode-map", Some(special));
     for (k, c) in [
@@ -992,6 +1000,7 @@ pub fn mode_map(ed: &Editor, mode: Mode) -> Option<KeymapId> {
             match l {
                 Diff => "diff-mode-map",
                 Make => "makefile-gmake-mode-map",
+                Sql => "sql-mode-map",
                 // yaml-ts-mode, toml-ts-mode, latex-ts-mode, and typst-ts-mode
                 // aren't programming modes, nor is markdown-ts-mode.
                 Yaml | Toml | Latex | Typst => return None,

@@ -1,0 +1,8 @@
+# With a negative argument, search for the following statement.
+--- file a.sql
+SELECT a;
+SELECT <point>b;
+UPDATE c SET x = 2;
+--- mode sql-mode
+--- keys
+M-- C-M-a

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.toml",
+  "text": "[package]\nname = \"app\"\nversion = \"1\"\n",
+  "point": 10,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Undo",
+  "buffers": [
+    "a.toml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.toml": "[package]\nname = \"app\"\nversion = \"1\"\n"
+  },
+  "minibuffer": null
+}

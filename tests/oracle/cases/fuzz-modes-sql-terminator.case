@@ -1,0 +1,8 @@
+# When directly before a terminator, advance to the next one.
+--- file a.sql
+SELECT a<point>;
+SELECT b;
+SELECT c;
+--- mode sql-mode
+--- keys
+C-M-e

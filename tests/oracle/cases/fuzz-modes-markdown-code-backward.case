@@ -1,0 +1,6 @@
+# Scan a code span backward by syntax, including a stray parenthesis.
+--- file a.md
+α `a)b`<point> ω
+--- mode markdown-ts-mode
+--- keys
+C-M-b

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sql",
+  "text": "SELECT \"abc\"\nFROM tbl;\n",
+  "point": 10,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "At top level",
+  "buffers": [
+    "a.sql",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sql": "SELECT \"abc\"\nFROM tbl;\n"
+  },
+  "minibuffer": null
+}

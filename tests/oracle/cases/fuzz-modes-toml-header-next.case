@@ -1,0 +1,9 @@
+# An empty table header is not a tree-sitter list. A closing bracket stops forward-list.
+--- file a.toml
+[pa<point>ckage]
+name = "app"
+
+[dependencies]
+--- mode toml-ts-mode
+--- keys
+C-M-n

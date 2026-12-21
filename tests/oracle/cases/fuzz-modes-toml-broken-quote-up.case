@@ -1,0 +1,8 @@
+# Backward-up-list leaves a split string via its opening quote.
+--- file a.toml
+name = "he
+l<point>lo"
+[paths]
+--- mode toml-ts-mode
+--- keys
+C-M-u

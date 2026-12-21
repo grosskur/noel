@@ -1,0 +1,6 @@
+# An escaped double quote inside a string is part of the value.
+--- file a.toml
+name = <point>"café \"au\" lait"
+--- mode toml-ts-mode
+--- keys
+C-M-k

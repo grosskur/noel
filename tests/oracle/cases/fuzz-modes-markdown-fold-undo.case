@@ -1,0 +1,8 @@
+# Folds use overlay boundaries when a heading is transposed and restored.
+--- file a.md
+#<point> Notes
+
+A [link](doc).
+--- mode markdown-ts-mode
+--- keys
+TAB C-x C-t C-/ C-M-d C-? x

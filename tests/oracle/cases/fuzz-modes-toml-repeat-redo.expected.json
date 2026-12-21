@@ -1,0 +1,19 @@
+{
+  "buffer": "a.toml",
+  "text": "[package]\nnaxme = \"app\"\nversion = \"1\"\n",
+  "point": 10,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Redo",
+  "buffers": [
+    "a.toml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.toml": "[package]\nname = \"app\"\nversion = \"1\"\n"
+  },
+  "minibuffer": null
+}

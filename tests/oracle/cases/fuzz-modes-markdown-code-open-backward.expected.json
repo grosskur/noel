@@ -1,0 +1,19 @@
+{
+  "buffer": "a.md",
+  "text": "α `incomplete\n",
+  "point": 4,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No previous sexp",
+  "buffers": [
+    "a.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.md": "α `incomplete\n"
+  },
+  "minibuffer": null
+}

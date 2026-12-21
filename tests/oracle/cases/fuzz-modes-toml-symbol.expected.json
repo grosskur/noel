@@ -1,0 +1,19 @@
+{
+  "buffer": "a.toml",
+  "text": "text = \"$src%path\"\n",
+  "point": 18,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.toml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.toml": "text = \"$src%path\"\n"
+  },
+  "minibuffer": null
+}

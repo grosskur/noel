@@ -1,0 +1,19 @@
+{
+  "buffer": "a.md",
+  "text": "# Title\n\nSome text.\n",
+  "point": 1,
+  "mark": 21,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Indenting region...done",
+  "buffers": [
+    "a.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.md": "# Title\n\nSome text.\n"
+  },
+  "minibuffer": null
+}

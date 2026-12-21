@@ -372,6 +372,9 @@ pub(super) fn refill(ed: &mut Editor, p: Paragraph) -> CmdResult {
 }
 
 fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize) -> CmdResult {
+    // Filling with successive M-q commands can join their undo
+    // groups, even if the last fill makes no net change.
+    ed.undo_auto_amalgamate();
     let fill = ed.get::<s::FillColumn>().max(1) as usize;
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
     let double = ed.get::<s::SentenceEndDoubleSpace>();
@@ -392,10 +395,13 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize) -> CmdResult {
     );
     new.push_str(&p.suffix);
     let old = t.slice_string(p.range.clone());
-    let first_break = (ed.cur().mode == crate::buffer::Mode::Text)
-        .then(|| old.find('\n'))
-        .flatten()
-        .map(|i| p.range.start + i);
+    // toml-ts-mode derives from text-mode. A plain paragraph in a
+    // manifest is joined from its first break like one in a text file.
+    let first_break = (ed.cur().mode == crate::buffer::Mode::Text
+        || (ed.cur().mode.lang() == Some(Lang::Toml) && p.rest_prefix.is_empty()))
+    .then(|| old.find('\n'))
+    .flatten()
+    .map(|i| p.range.start + i);
     let undo_at_break = !t.is_modified() && p.rest_prefix.is_empty();
     if old == new {
         // Even when filling puts every break back where it was, undo
@@ -406,6 +412,9 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize) -> CmdResult {
             let undo = if undo_at_break { first } else { pt };
             let redo = p.range.start + old.rfind('\n').unwrap() + 1;
             ed.cur_mut().text.record_unchanged(undo, redo);
+            // With no text tick, post-command cannot tell that this
+            // buffer needs a boundary before the next command.
+            ed.cancel_amalgamation();
             ed.deactivate_mark = true;
         }
         return Ok(());
@@ -543,6 +552,14 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize) -> CmdResult {
                 if let Some(prefix) = new_gap[gp..].strip_prefix('\n') {
                     ed.insert_at(s, "\n")?;
                     ed.replace(s + 1..end + 1, prefix)?;
+                } else if ed.cur().mode.lang() == Some(Lang::Toml)
+                    && old_gap == "\n"
+                    && new_gap == " "
+                {
+                    // Joining replaces a newline with a space in place.
+                    // Markers keep their positions. Redo of repeated
+                    // fills stops before the space.
+                    ed.replace_in_place(s..end, " ")?;
                 } else if s < end || gp < new_gap.len() {
                     ed.replace(s..end, &new_gap[gp..])?;
                 }
@@ -633,6 +650,11 @@ fn pep257_close(ed: &mut Editor, close: usize, indent: &str) -> CmdResult {
 }
 
 pub fn fill_paragraph(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    // Filling comment text also sets up comment-start-skip for the
+    // next prog-fill-reindent-defun in this SQL buffer.
+    if ed.cur().mode.lang() == Some(Lang::Sql) {
+        ed.cur_mut().sql_comments_normalized = true;
+    }
     if let Some(r) = ed.cur().region()
         && !r.is_empty()
     {
@@ -992,6 +1014,7 @@ fn comment_starters_at(ed: &mut Editor, pos: usize) -> &'static [&'static str] {
 fn text_at(ed: &mut Editor, pos: usize) -> bool {
     let starters = comment_starters_at(ed, pos);
     let lua = ed.cur().mode.lang() == Some(Lang::Lua);
+    let sql_comments = ed.cur().sql_comments_normalized;
     let st = ed.structure();
     let t = st.text;
     // lua-ts-mode's syntax table knows no long brackets: a `--[[`
@@ -1013,6 +1036,11 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
         || st.shell_string_continuation(pos)
     {
         return true;
+    }
+    // Until a comment command initializes comment-start-skip, a --
+    // later on the line does not make the SQL before it comment text.
+    if st.lang == Some(Lang::Sql) && !sql_comments {
+        return false;
     }
     let eol = t.line_limit(pos);
     let mut p = t.line_beginning(pos);

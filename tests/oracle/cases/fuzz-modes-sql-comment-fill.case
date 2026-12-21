@@ -1,0 +1,9 @@
+# After a comment command, filling recognizes the starter at point.
+--- file a.sql
+-- customers
+SELECT id, name
+FROM users
+WH<point>ERE id = 0;
+--- mode sql-mode
+--- keys
+C-x C-; C-M-h M-q

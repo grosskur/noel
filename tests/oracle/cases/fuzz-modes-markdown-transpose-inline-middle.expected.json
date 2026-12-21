@@ -1,0 +1,19 @@
+{
+  "buffer": "a.md",
+  "text": "**small**\nA # Notes\n example.\n",
+  "point": 21,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.md": "# Notes\n\nA **small** example.\n"
+  },
+  "minibuffer": null
+}

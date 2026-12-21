@@ -1,0 +1,19 @@
+{
+  "buffer": "a.toml",
+  "text": "items = [{ name = \"first\", value = 1 }, { name = \"second\" }]\n",
+  "point": 39,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.toml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.toml": "items = [{ name = \"first\", value = 1 }, { name = \"second\" }]\n"
+  },
+  "minibuffer": null
+}

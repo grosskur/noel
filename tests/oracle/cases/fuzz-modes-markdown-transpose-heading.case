@@ -1,0 +1,8 @@
+# Plain heading text lets transposition find the heading marker and the next block.
+--- file a.md
+# No<point>tes
+
+Paragraph.
+--- mode markdown-ts-mode
+--- keys
+C-M-t

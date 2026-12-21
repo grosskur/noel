@@ -1,0 +1,11 @@
+# Seed 2027002519. Mark a definition after editing a paragraph and moving out of a link.
+--- file a.md
+# Notes
+
+A **small** example.  Re<point>ad [more](docs).
+
+- apples
+- pears
+--- mode markdown-ts-mode
+--- keys
+. C-n C-x C-x C-M-p C-M-h

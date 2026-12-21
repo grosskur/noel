@@ -1,0 +1,8 @@
+# Marking a SQL expression leaves point before the comment starter.
+--- file a.sql
+-- customers
+SELECT id, name
+FROM user<point>s;
+--- mode sql-mode
+--- keys
+C-M-h M-q

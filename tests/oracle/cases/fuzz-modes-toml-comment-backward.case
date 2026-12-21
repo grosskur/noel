@@ -1,0 +1,7 @@
+# Backward motion finds the last word in a comment.
+--- file a.toml
+# default path
+<point>[paths]
+--- mode toml-ts-mode
+--- keys
+C-M-b

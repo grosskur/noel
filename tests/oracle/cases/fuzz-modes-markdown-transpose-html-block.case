@@ -1,0 +1,6 @@
+# An embedded HTML block supplies the tag name and attribute.
+--- file a.md
+<div<point> class="ok">yes</div>
+--- mode markdown-ts-mode
+--- keys
+C-M-t

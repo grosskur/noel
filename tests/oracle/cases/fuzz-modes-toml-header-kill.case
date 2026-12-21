@@ -1,0 +1,8 @@
+# Kill a header without taking the newline that belongs to its table node.
+--- file a.toml
+[package]
+name = "app"
+<point>[dependencies]
+--- mode toml-ts-mode
+--- keys
+C-M-k

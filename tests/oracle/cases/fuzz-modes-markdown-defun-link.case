@@ -1,0 +1,9 @@
+# Only the column-zero bracket opens a definition.
+--- file a.md
+Title
+
+[li<point>nk](url)
+End.
+--- mode markdown-ts-mode
+--- keys
+C-M-e

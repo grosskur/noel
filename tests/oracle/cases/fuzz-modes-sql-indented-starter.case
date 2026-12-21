@@ -1,0 +1,8 @@
+# With no column-zero starter, use the terminator line.
+--- file a.sql
+CREATE TABLE t (id int);
+    SELECT <point>id
+FROM t;
+--- mode sql-mode
+--- keys
+C-M-a

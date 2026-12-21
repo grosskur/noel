@@ -1,0 +1,8 @@
+# A transposed heading moves its hidden range across the old point.
+--- file a.md
+#<point> Heading
+
+Some text.
+--- mode markdown-ts-mode
+--- keys
+TAB C-x C-t x

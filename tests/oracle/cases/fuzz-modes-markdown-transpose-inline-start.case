@@ -1,0 +1,10 @@
+# The start of an inline range selects the whole range, leaving the newline.
+--- file a.md
+# Notes
+
+<point>A **small** example.
+
+Next.
+--- mode markdown-ts-mode
+--- keys
+C-M-t

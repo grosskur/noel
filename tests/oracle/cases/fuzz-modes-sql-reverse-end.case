@@ -1,0 +1,8 @@
+# Move to the preceding end when already past a semicolon.
+--- file a.sql
+SELECT a;
+SELECT b;
+SELECT c;<point>
+--- mode sql-mode
+--- keys
+M-- C-M-e

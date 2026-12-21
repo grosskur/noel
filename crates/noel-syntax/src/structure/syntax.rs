@@ -36,6 +36,8 @@ pub(super) enum Class {
     Escape,
     /// A whole string.
     Atom,
+    /// The string opened by a character scan has no matching quote.
+    Unclosed,
 }
 
 /// How characters outside the tree's tokens are classified.
@@ -146,8 +148,8 @@ pub(super) struct Region<'t> {
 
 #[derive(Clone, Copy, Debug)]
 pub(super) enum RegionKind<'t> {
-    /// No tree: the whole buffer, by the text-mode table.
-    Text,
+    /// Scan by character syntax alone, even across node boundaries.
+    Plain(Table),
     /// Code: the whole buffer, or the inside of an interpolation in a
     /// string (`node`, whose edges are walls).
     Code { node: Node<'t>, walled: bool },
@@ -160,7 +162,7 @@ impl Region<'_> {
     /// Whether the edges are walls rather than the buffer's edges.
     pub(super) fn walled(&self) -> bool {
         match self.kind {
-            RegionKind::Text => false,
+            RegionKind::Plain(_) => false,
             RegionKind::Code { walled, .. } => walled,
             RegionKind::Inside { .. } => true,
         }
@@ -246,7 +248,7 @@ impl<'a> Structure<'a> {
                 {
                     return Some((n, Enclosing::String));
                 }
-                if kinds.string(n) {
+                if self.string_atom(kinds, n) {
                     let r = self.inside(n, false);
                     if r.start <= pos && pos <= r.end {
                         return Some((n, Enclosing::String));
@@ -353,7 +355,7 @@ impl<'a> Structure<'a> {
             } else if in_string && kinds.interpolation(n) {
                 close(&mut out, &mut open, n.start_byte() + 1);
                 stack.push((n.end_byte(), None));
-            } else if !in_string && kinds.string(n) {
+            } else if !in_string && self.string_atom(kinds, n) {
                 let r = self.inside(n, false);
                 let lo = if heredoc_body(n) {
                     n.start_byte()
@@ -398,11 +400,31 @@ impl<'a> Structure<'a> {
     }
 
     fn whole_region_at(&self, pos: usize) -> Region<'a> {
+        // Markdown uses text-mode's character scan even inside a
+        // paragraph or an unfinished link. The block parser need not
+        // produce tokens for individual brackets.
+        if self.lang == Some(Lang::Markdown) {
+            return Region {
+                lo: self.text.point_min(),
+                hi: self.text.point_max(),
+                kind: RegionKind::Plain(Table::Text),
+            };
+        }
+        // toml-ts-mode uses ordinary character syntax for the scan
+        // between tree-sitter lists. It does not skip comments, and
+        // pairs quotes starting from point, even inside a string.
+        if self.lang == Some(Lang::Toml) {
+            return Region {
+                lo: self.text.point_min(),
+                hi: self.text.point_max(),
+                kind: RegionKind::Plain(Table::code(self.lang)),
+            };
+        }
         let Some((tree, _)) = self.syntax() else {
             return Region {
                 lo: 0,
                 hi: self.text.len(),
-                kind: RegionKind::Text,
+                kind: RegionKind::Plain(Table::Text),
             };
         };
         match self.enclosing(pos) {
@@ -536,6 +558,13 @@ impl<'a> Structure<'a> {
             .map(|(_, c)| c)
             .take(s.chars().count())
             .eq(s.chars().rev())
+    }
+
+    /// The SQL grammar also calls numbers and double-quoted names
+    /// literals. Only single quotes have string syntax in sql-mode.
+    fn string_atom(&self, kinds: &Kinds, n: Node) -> bool {
+        kinds.string(n)
+            && (self.lang != Some(Lang::Sql) || self.text.byte_at(n.start_byte()) == Some(b'\''))
     }
 
     /// Whether a comment ends with its line: `//`, not `/* */`.
@@ -1057,7 +1086,7 @@ impl<'s, 't> Units<'s, 't> {
         // A string or comment entered in the middle is one where the scan
         // started in its delimiter (`r|"x"`, `/|/`).
         match self.kinds {
-            Some(k) if k.string(n) => return Unit::Atom(start, end),
+            Some(k) if self.st.string_atom(k, n) => return Unit::Atom(start, end),
             Some(k) if k.comment(n) => return Unit::Comment(start, end),
             _ => {}
         }
@@ -1397,7 +1426,7 @@ impl<'s, 't> Items<'s, 't> {
     ) -> Self {
         let pos = pos.clamp(region.lo, region.hi);
         let table = match region.kind {
-            RegionKind::Text => Table::Text,
+            RegionKind::Plain(table) => table,
             _ => Table::code(st.lang),
         };
         Items {
@@ -1520,25 +1549,46 @@ impl<'s, 't> Items<'s, 't> {
         }
     }
 
-    /// In go.work and Protobuf even the text of a // token follows
-    /// the ordinary syntax table. A quoted string can contain brackets.
-    fn quoted_atom(&mut self, start: usize, end: usize) -> Option<Item> {
+    /// TOML strings and Markdown code spans are paired from the
+    /// current scan position. In go.work and Protobuf the text of a
+    /// comment can also contain quoted sexps.
+    fn quoted_atom(&mut self, delim: char, start: usize, end: usize) -> Option<Item> {
+        let unclosed_is_error = match self.st.lang {
+            Some(Lang::Markdown) if delim == '`' => true,
+            Some(Lang::Toml) if delim != '`' => true,
+            Some(Lang::Proto | Lang::GoWork) if delim == '"' => false,
+            _ => return None,
+        };
         let t = self.st.text;
         let quote = |&(p, c): &(usize, char)| {
-            c == '"' && t.chars_before(p).take_while(|&(_, c)| c == '\\').count() % 2 == 0
+            c == delim
+                && (delim == '`'
+                    || t.chars_before(p).take_while(|&(_, c)| c == '\\').count() % 2 == 0)
         };
-        let (start, end) = if self.forward {
-            let (p, _) = t
-                .chars_from(self.at)
+        // The scanner consumes an escaped character along with
+        // its backslash, so do not open a string at that character.
+        if self.forward && self.st.lang == Some(Lang::Toml) && !quote(&(self.at - 1, delim)) {
+            return None;
+        }
+        let pair = if self.forward {
+            t.chars_from(self.at)
                 .take_while(|&(p, _)| p < end)
-                .find(quote)?;
-            (self.at - 1, p + 1)
+                .find(quote)
+                .map(|(p, _)| (self.at - 1, p + 1))
         } else {
-            let (p, _) = t
-                .chars_before(self.at)
+            t.chars_before(self.at)
                 .take_while(|&(p, _)| p >= start)
-                .find(quote)?;
-            (p, self.at + 1)
+                .find(quote)
+                .map(|(p, _)| (p, self.at + 1))
+        };
+        let Some((start, end)) = pair else {
+            let pos = self.at - usize::from(self.forward);
+            return unclosed_is_error.then_some(Item {
+                class: Class::Unclosed,
+                start: pos,
+                end: pos + 1,
+                quoted: false,
+            });
         };
         self.seek(if self.forward { end } else { start });
         Some(Item {
@@ -1580,10 +1630,9 @@ impl Items<'_, '_> {
                     let c = self.chars.next().expect("inside the text");
                     let at = self.at;
                     self.at += c.len_utf8();
-                    if c == '"'
+                    if matches!(c, '"' | '\'' | '`')
                         && matches!(u, Unit::Chars(..))
-                        && matches!(self.st.lang, Some(Lang::Proto | Lang::GoWork))
-                        && let Some(atom) = self.quoted_atom(start, end)
+                        && let Some(atom) = self.quoted_atom(c, start, end)
                     {
                         return Some(atom);
                     }
@@ -1603,11 +1652,10 @@ impl Items<'_, '_> {
                         Unit::TableChars(_, _, table) => self.quoted(self.at, table.escapes()),
                         _ => false,
                     };
-                    if c == '"'
+                    if matches!(c, '"' | '\'' | '`')
                         && !quoted
                         && matches!(u, Unit::Chars(..))
-                        && matches!(self.st.lang, Some(Lang::Proto | Lang::GoWork))
-                        && let Some(atom) = self.quoted_atom(start, end)
+                        && let Some(atom) = self.quoted_atom(c, start, end)
                     {
                         return Some(atom);
                     }

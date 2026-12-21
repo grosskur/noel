@@ -1,0 +1,8 @@
+# At an exact statement start, go to the preceding one.
+--- file a.sql
+SELECT a;
+SELECT b;
+<point>SELECT c;<eof>
+--- mode sql-mode
+--- keys
+C-M-a

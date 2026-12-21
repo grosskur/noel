@@ -1,0 +1,6 @@
+# A table header after point does not turn into a surrounding list.
+--- file a.toml
+[dependencies<point>]
+--- mode toml-ts-mode
+--- keys
+C-M-p

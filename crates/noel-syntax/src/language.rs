@@ -591,8 +591,8 @@ pub static LANGUAGES: &[Language] = &[
         indent: IndentStrategy::Rules,
         indent_offset: 2,
         tabs: None,
-        electric: "",
-        symbol_chars: "&*+-/<>_|",
+        electric: "\n",
+        symbol_chars: "$%&*+-/<>_|",
         defuns: &["table", "table_array_element"],
     },
     // The rest come from the author's `init.el`, which adds them after

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.toml",
+  "text": "# settings\n[paths]\n",
+  "point": 3,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Undo",
+  "buffers": [
+    "a.toml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.toml": "# settings\n[paths]\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sql",
+  "text": "SELECT one;\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Lisp nesting exceeds ‘max-lisp-eval-depth’",
+  "buffers": [
+    "a.sql",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sql": "SELECT one;\n"
+  },
+  "minibuffer": null
+}

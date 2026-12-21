@@ -1,0 +1,7 @@
+# A split pair preserves the space before the equals sign.
+--- file a.toml
+[abc]
+name<point> = "hello"
+--- mode toml-ts-mode
+--- keys
+RET

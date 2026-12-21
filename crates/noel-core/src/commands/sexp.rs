@@ -279,7 +279,9 @@ fn punct_or_space(ed: &Editor, c: char) -> bool {
         '<' | '>' => sgml,
         // Text mode treats both double quotes and backquotes as
         // punctuation. The words inside transpose independently.
-        '"' | '`' if lang.is_none() => false,
+        '"' | '`' if matches!(lang, None | Some(Lang::Sql)) => false,
+        // Markdown pairs backquotes around a code span.
+        '"' if lang == Some(Lang::Markdown) => false,
         '`' => !(sgml || matches!(lang, Some(Lang::Css | Lang::Scss))),
         _ => "()[]{}\"'".contains(c),
     };
@@ -389,9 +391,14 @@ fn sexp_ends(ed: &mut Editor, arg: i64) -> Result<(usize, usize), CmdError> {
     let mut q = p;
     loop {
         // Just before a line-ending newline, a backward scan still
-        // starts inside the Bazel comment. Only skip the whole comment
+        // starts inside the line comment. Only skip the whole comment
         // once the scan crosses that newline from the following line.
-        if !(arg < 0 && q == p && ed.cur().mode.lang() == Some(noel_syntax::Lang::Starlark))
+        if !(arg < 0
+            && q == p
+            && matches!(
+                ed.cur().mode.lang(),
+                Some(noel_syntax::Lang::Starlark | noel_syntax::Lang::Sql)
+            ))
             && let Some(c) = ed.structure().comment_beside(q, arg < 0)
         {
             q = if arg > 0 { c.end } else { c.start };
@@ -593,14 +600,14 @@ pub fn end_of_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         .end_of_defun(pt, n)
         .unwrap_or(if n >= 0 { len } else { 0 });
     if n > 0 && p == len {
-        check_defun_end(ed, pt, false)?;
+        check_defun_end(ed, pt, n, false)?;
     }
     ed.set_point(p);
     Ok(())
 }
 
-fn check_defun_end(ed: &mut Editor, pt: usize, marking: bool) -> CmdResult {
-    if let Some((start, error)) = ed.structure().default_defun_error(pt, marking) {
+fn check_defun_end(ed: &mut Editor, pt: usize, n: i64, marking: bool) -> CmdResult {
+    if let Some((start, error)) = ed.structure().default_defun_error(pt, n, marking) {
         ed.set_point(start);
         return Err(user(error.reason.unwrap_or(&error.message)));
     }
@@ -680,7 +687,7 @@ pub fn mark_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         };
         ed.push_mark(pt, false, false);
         if r.end == ed.text_len() {
-            check_defun_end(ed, pt, true)?;
+            check_defun_end(ed, pt, 1, true)?;
         }
         let end = extend_defun_mark(ed, r.end, n - 1, false)?;
         ed.push_mark(end, false, true);
@@ -691,10 +698,13 @@ pub fn mark_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         }
         return Ok(());
     } else {
-        let Some(r) = ed.structure().defun_range_back(pt) else {
+        let Some(r) = ed.structure().defun_range_back_for_mark(pt) else {
             return Ok(());
         };
         ed.push_mark(pt, false, false);
+        if r.end == ed.text_len() {
+            check_defun_end(ed, pt, 1, true)?;
+        }
         let mut p = r.start;
         if n != -1 {
             p = ed.structure().defun_line(p, -n - 1);

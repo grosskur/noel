@@ -1,0 +1,19 @@
+{
+  "buffer": "a.toml",
+  "text": "name = \"he\nllo\"\n[paths]\n",
+  "point": 16,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.toml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.toml": "name = \"he\nllo\"\n[paths]\n"
+  },
+  "minibuffer": null
+}

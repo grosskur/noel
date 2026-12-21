@@ -1,0 +1,6 @@
+# At the line end after the header backward-up-list is already at top level.
+--- file a.toml
+[dependencies]<point>
+--- mode toml-ts-mode
+--- keys
+C-M-u

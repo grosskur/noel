@@ -1,0 +1,19 @@
+{
+  "buffer": "a.md",
+  "text": "- one\n- two\n\nSee [link](url).\n\n# Notes\n",
+  "point": 40,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.md": "# Notes\n\nSee [link](url).\n\n- one\n- two\n"
+  },
+  "minibuffer": null
+}

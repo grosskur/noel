@@ -6,6 +6,20 @@ use super::rules::{
 use super::{Cx, Indentation, generic};
 
 pub(crate) fn indent(cx: &Cx) -> Indentation {
+    if cx.opts.major_mode {
+        // toml-ts-mode has no indentation rule for a table or a pair.
+        // Splitting either leaves the whitespace on the new line intact.
+        let site = Site::new(cx, &[]);
+        if site.node.is_some_and(|node| node.kind().contains(']')) {
+            return Indentation::Column(cx.bol_column(site.parent.start_byte()));
+        }
+        return match site.parent.kind() {
+            "array" | "table_array_element" | "string" => {
+                Indentation::Column(cx.bol_column(site.parent.start_byte()) + cx.opts.offset)
+            }
+            _ => Indentation::Keep,
+        };
+    }
     if generic::inside(cx, TABLE.keep).is_some() {
         return Indentation::Keep;
     }

@@ -1,0 +1,6 @@
+# Scanning past a lone backtick reports an unbalanced expression.
+--- file a.md
+α <point>`incomplete
+--- mode markdown-ts-mode
+--- keys
+C-M-f

@@ -1,0 +1,7 @@
+# A pair directly under an array-of-tables header indents one level.
+--- file a.toml
+[[tools]]
+<point>name = "cargo"
+--- mode toml-ts-mode
+--- keys
+TAB

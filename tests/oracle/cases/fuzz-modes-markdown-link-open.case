@@ -1,0 +1,6 @@
+# A Markdown parse tree may contain normal text where the syntax scan fails.
+--- file a.md
+α <point>[broken link
+--- mode markdown-ts-mode
+--- keys
+C-M-f

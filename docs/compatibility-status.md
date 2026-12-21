@@ -1,15 +1,32 @@
 # Terminal Emacs compatibility after the review
 
-## Language-mode follow-up
+## TOML, SQL and Markdown
 
-The [latest comparison](../tests/oracle/campaign.md#language-mode-follow-up)
-checks the same 104,500 inputs as the previous pass. All 12 regressions
-now match GNU Emacs. Expanded-session differences fell from 5,195 to
+The [latest replay](../tests/oracle/campaign.md#toml-sql-and-markdown)
+checked all 104,500 saved sessions against the same GNU Emacs states.
+827 more sessions matched and no previous match regressed. Differences
+in TOML, SQL and Markdown fell from 895 to 71. The expanded set now
+has 98,499 matches, 1,944 differences and 57 missing Emacs recordings.
+The largest remaining groups are go.mod (161), YAML (142) and
+Dockerfile (134).
+
+Another 1,500 sessions in the three modes produced 1,460 matches,
+39 SQL differences and one Markdown difference. The report separates
+the effects of prior search state and point adjustment in folded text.
+
+The [command inventory](commands.md) includes two new SQL statement
+commands. The [traced suites](command-coverage.md) now reach 476 of
+554 commands, including all 236 with explicit global bindings.
+
+## First language-mode follow-up
+
+The [replay at `b1ebe04`](../tests/oracle/campaign.md#language-mode-follow-up)
+checked the same 104,500 inputs as the previous pass. All 12 regressions
+matched GNU Emacs. Expanded-session differences fell from 5,195 to
 2,771, with 57 missing Emacs recordings. HCL, Terraform, Bazel and
-Protobuf account for 66 of the remaining differences. TOML, SQL and
-Markdown have the largest remaining groups.
+Protobuf accounted for 66 of the remaining differences.
 
-The [command inventory](commands.md) now has 552 commands.
+The command inventory grew to 552 commands.
 In Diff mode, `M-{` and `M-}` move between files. The corresponding
 commands are `diff-file-prev` and `diff-file-next`.
 

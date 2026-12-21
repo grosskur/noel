@@ -5,17 +5,17 @@ and [release inventory](commands.md).
 
 ## Command dispatch
 
-The release registry has 552 names, 236 with explicit global bindings.
+The release registry has 554 names, 236 with explicit global bindings.
 Counts are distinct names per suite. A dispatch can end in an error, quit or
 a still-open prompt. A return means the command returned successfully at
 least once. A command with a global binding may have run through `M-x`.
 
 | Suite | Cases | Dispatched | Returned | Globally bound and dispatched |
 |---|---:|---:|---:|---:|
-| Batch | 2920 | 455 | 446 | 221 |
+| Batch | 3006 | 457 | 448 | 221 |
 | Terminal | 246 | 98 | 94 | 76 |
 | Intermediate states | 6 | 36 | 36 | 27 |
-| Combined | 3172 | 474 | 465 | 236 |
+| Combined | 3258 | 476 | 467 | 236 |
 
 ## Commands without a dispatch
 

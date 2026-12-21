@@ -1,0 +1,8 @@
+# Repeated mark-defun extends from the first expression to the end.
+--- file a.md
+# Head<point>ing
+
+text
+--- mode markdown-ts-mode
+--- keys
+C-M-h C-M-h

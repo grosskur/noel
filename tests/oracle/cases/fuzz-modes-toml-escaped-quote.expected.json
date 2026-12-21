@@ -1,0 +1,21 @@
+{
+  "buffer": "a.toml",
+  "text": "name = \n",
+  "point": 8,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "\"café \\\"au\\\" lait\""
+  ],
+  "message": null,
+  "buffers": [
+    "a.toml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.toml": "name = \"café \\\"au\\\" lait\"\n"
+  },
+  "minibuffer": null
+}

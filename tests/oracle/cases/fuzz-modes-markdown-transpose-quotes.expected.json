@@ -1,0 +1,19 @@
+{
+  "buffer": "a.md",
+  "text": "`a b` \"foo\" b a c\n",
+  "point": 16,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.md": "a \"foo\" b `a b` c\n"
+  },
+  "minibuffer": null
+}

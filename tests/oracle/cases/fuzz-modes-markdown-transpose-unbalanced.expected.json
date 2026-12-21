@@ -1,0 +1,19 @@
+{
+  "buffer": "a.md",
+  "text": "( Notes\n\nA **small** example.\n",
+  "point": 3,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Not between two complete sexps",
+  "buffers": [
+    "a.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.md": "( Notes\n\nA **small** example.\n"
+  },
+  "minibuffer": null
+}

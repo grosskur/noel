@@ -1,0 +1,8 @@
+# Count only eligible statement ends.
+--- file a.sql
+SELECT <point>1;
+SELECT ';' AS x;
+SELECT 3;
+--- mode sql-mode
+--- keys
+M-2 C-M-e

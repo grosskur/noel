@@ -1,0 +1,6 @@
+# Backward motion across an unpaired backtick reports a scan error.
+--- file a.md
+α `<point>incomplete
+--- mode markdown-ts-mode
+--- keys
+C-M-b

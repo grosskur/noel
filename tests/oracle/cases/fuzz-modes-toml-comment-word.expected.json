@@ -1,0 +1,21 @@
+{
+  "buffer": "a.toml",
+  "text": " setting\nname = \"app\"\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "# first"
+  ],
+  "message": null,
+  "buffers": [
+    "a.toml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.toml": "# first setting\nname = \"app\"\n"
+  },
+  "minibuffer": null
+}

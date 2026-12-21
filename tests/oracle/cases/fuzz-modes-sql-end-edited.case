@@ -1,0 +1,7 @@
+# A saved SQL boundary follows an edit. Seed 2027093630.
+--- file a.sql
+SELECT a;
+SELECT <point>b;
+--- mode sql-mode
+--- keys
+C-M-e C-j C-M-e

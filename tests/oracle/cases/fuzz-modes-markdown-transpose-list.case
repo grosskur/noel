@@ -1,0 +1,7 @@
+# Inside plain list text the marker and the following item are siblings.
+--- file a.md
+- ap<point>ples
+- pears
+--- mode markdown-ts-mode
+--- keys
+C-M-t

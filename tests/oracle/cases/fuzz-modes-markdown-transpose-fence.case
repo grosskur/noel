@@ -1,0 +1,8 @@
+# In a Rust code fence transpose the function name and its parameters.
+--- file a.md
+```rust
+fn hello<point>() {}
+```
+--- mode markdown-ts-mode
+--- keys
+C-M-t

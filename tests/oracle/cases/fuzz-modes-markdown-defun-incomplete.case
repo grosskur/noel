@@ -1,0 +1,8 @@
+# A counted scan reports the incomplete second form.
+--- file a.md
+<point>Intro
+
+[unfinished
+--- mode markdown-ts-mode
+--- keys
+M-2 C-M-e

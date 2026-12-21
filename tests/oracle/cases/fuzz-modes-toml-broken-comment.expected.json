@@ -1,0 +1,19 @@
+{
+  "buffer": "a.toml",
+  "text": "name = \"hello # here\t\t# \n",
+  "point": 25,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.toml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.toml": "name = \"hello # here\n"
+  },
+  "minibuffer": null
+}

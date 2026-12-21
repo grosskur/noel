@@ -1,0 +1,8 @@
+# An empty region leaves SQL layout intact.
+--- file a.sql
+SELECT
+  id
+ WHERE x<point> = 1;
+--- mode sql-mode
+--- keys
+C-SPC C-M-\

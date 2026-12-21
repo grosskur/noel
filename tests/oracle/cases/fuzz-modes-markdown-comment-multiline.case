@@ -1,0 +1,7 @@
+# A continued comment retains the padding of its original opener.
+--- file a.md
+<!--  one
+  two <point>three -->
+--- mode markdown-ts-mode
+--- keys
+M-j

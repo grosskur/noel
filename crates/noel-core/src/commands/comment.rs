@@ -92,7 +92,7 @@ struct Syntax {
 fn syntax(ed: &mut Editor) -> Result<Syntax, CmdError> {
     // Strings come from the syntax tree while it matches the text.
     ed.update_syntax();
-    note_script_comments(ed);
+    normalize_comments(ed);
     if let Some(s) = known_syntax(ed) {
         return Ok(s);
     }
@@ -112,8 +112,11 @@ fn syntax(ed: &mut Editor) -> Result<Syntax, CmdError> {
 /// a `<script>` ([`Buffer::script_comment_breaks`]).
 ///
 /// [`Buffer::script_comment_breaks`]: crate::buffer::Buffer::script_comment_breaks
-fn note_script_comments(ed: &mut Editor) {
+fn normalize_comments(ed: &mut Editor) {
     use noel_syntax::Lang;
+    if ed.cur().mode.lang() == Some(Lang::Sql) {
+        ed.cur_mut().sql_comments_normalized = true;
+    }
     if ed.cur().mode.lang() == Some(Lang::Mhtml) && ed.lang_at(ed.point()) == Some(Lang::JavaScript)
     {
         ed.cur_mut().script_comment_breaks = true;
@@ -218,9 +221,10 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
     let quotes = match lang {
         Go | JavaScript | TypeScript | Tsx | Astro | Nu | Odin => "\"'`",
         Rego => "\"`",
-        Rust | C | Proto | Json | Nix | Hcl | Terraform | Toml | Make | Query | Cmake | Html
-        | Swift | Graphql | Prisma | Typst | Haskell | Ocaml | OcamlInterface | Clojure | Gleam
-        | Glsl => "\"",
+        Rust | C | Proto | Json | Nix | Hcl | Terraform | Make | Query | Cmake | Html | Swift
+        | Graphql | Prisma | Typst | Haskell | Ocaml | OcamlInterface | Clojure | Gleam | Glsl => {
+            "\""
+        }
         Latex | Wgsl => "",
         _ => "\"'",
     };
@@ -271,6 +275,7 @@ fn in_string(st: &noel_syntax::Structure, pos: usize, quotes: &str) -> bool {
                         | Lang::Elixir
                         | Lang::Json
                         | Lang::Starlark
+                        | Lang::Toml
                         | Lang::TypeScript
                         | Lang::JavaScript
                         | Lang::Tsx
@@ -280,7 +285,7 @@ fn in_string(st: &noel_syntax::Structure, pos: usize, quotes: &str) -> bool {
             return false;
         }
     }
-    if matches!(st.lang, Some(Lang::Json | Lang::Starlark)) {
+    if matches!(st.lang, Some(Lang::Json | Lang::Starlark | Lang::Toml)) {
         return st.open_damaged_string(st.text.point_min()..pos).is_some();
     }
     st.open_quote_on_line(pos, quotes).is_some()
@@ -1033,6 +1038,11 @@ fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
                     removed += body.len() - unquoted.len();
                     requote(ed, se, &body, &unquoted)?;
                 }
+            } else if se <= ed.text_len() {
+                // Removing a line starter deletes backward from the
+                // end of its padding. Undo restores point there when
+                // the command began at the starter.
+                ed.set_point(se);
             }
             ed.replace(spt..se, "")?;
             let t = &ed.cur().text;
@@ -1347,7 +1357,7 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let pt = ed.point();
     // The language the break is in, before the line is broken.
     let eff = ed.lang_at(pt);
-    note_script_comments(ed);
+    normalize_comments(ed);
     let syn = known_syntax(ed);
     // The comment point is in, if any: its starter text and indentation
     // (if alone on its line).
@@ -1361,7 +1371,19 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         while end > bol && matches!(t.char_before(end), Some(' ' | '\t')) {
             end -= 1;
         }
-        let (start, _) = comment_search_forward(ed.cur(), syn, bol, pt)?;
+        // Markdown finds HTML comments textually. The opener can be
+        // several lines back, or follow another comment on this line.
+        let start = if eff == Some(noel_syntax::Lang::Markdown) {
+            static DELIMITER: std::sync::LazyLock<noel_text::Regex> =
+                std::sync::LazyLock::new(|| noel_text::Regex::new(r"<!--\|-->", false).unwrap());
+            let p = t
+                .search_backward(&DELIMITER, pt, t.point_min())?
+                .range()
+                .start;
+            t.starts_with_at(p, "<!--").then_some(p)?
+        } else {
+            comment_search_forward(ed.cur(), syn, bol, pt)?.0
+        };
         // After a closed block comment the break is back in code.
         if t.starts_with_at(start, "<!--")
             && let close = comment_end_pos(t, start)
@@ -1371,19 +1393,31 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         {
             return None;
         }
-        let after = comment_search_forward(ed.cur(), syn, bol, end).map_or(end, |(_, a)| a);
-        let alone = t.slice_string(bol..start).trim().is_empty();
+        let after = if eff == Some(noel_syntax::Lang::Markdown) {
+            // Keep all padding owned by the opener, including when
+            // the split is partway through an adjacent closing token.
+            super::motion::skip_whitespace(t, start + 4, end)
+        } else {
+            comment_search_forward(ed.cur(), syn, start, end).map_or(end, |(_, a)| a)
+        };
+        let alone = t
+            .slice_string(t.line_beginning(start)..start)
+            .trim()
+            .is_empty();
         let starter = t.slice_string(start..after.max(start));
         // JSON continues a trailing comment at the document level
         // under its starter. Nested comments follow the containing
         // object or array's indentation instead.
-        let alone_indent = if !alone
+        let alone_indent = if !alone && end == bol && eff == Some(noel_syntax::Lang::Markdown) {
+            Some(0)
+        } else if !alone
             && matches!(eff, Some(noel_syntax::Lang::Json))
             && ed.cur().structure().tree.is_some_and(|tree| {
                 let root = tree.root_node();
                 root.descendant_for_byte_range(start, start + 1)
                     .is_some_and(|n| n.parent() == Some(root))
-            }) {
+            })
+        {
             Some(column(ed, start))
         } else {
             alone.then(|| {
@@ -1392,9 +1426,9 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
                 col.min(comment_column.max(indentation(ed, start) + 2))
             })
         };
-        let trailing_proto =
-            (!alone && eff == Some(noel_syntax::Lang::Proto)).then(|| column(ed, start));
-        Some((starter, alone_indent, trailing_proto))
+        let trailing_indent =
+            (!alone && matches!(eff, Some(Lang::Proto | Lang::Toml))).then(|| column(ed, start));
+        Some((starter, alone_indent, trailing_indent))
     });
     crate::commands::edit::newline(ed, 1, false)?;
     // Delete the whitespace around the break.
@@ -1442,10 +1476,10 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             let col = indentation(ed, prev);
             indent_line_to(ed, col)
         }
-        Some((starter, alone_indent, trailing_proto)) => {
-            // HTML `<!-- ... -->` comments close on the previous line before
-            // starting a new comment on this line (`sgml-comment-indent-new-line`).
-            if eff.is_some_and(Lang::is_markup)
+        Some((starter, alone_indent, trailing_indent)) => {
+            // In Markdown and HTML, close the comment before continuing
+            // it on a new line.
+            if eff.is_some_and(|l| l.is_markup() || l == Lang::Markdown)
                 && let Some(ref s) = syn
                 && !s.end.is_empty()
             {
@@ -1466,9 +1500,9 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             // the HTML modes at column 0, where sgml-mode's
             // `comment-indent-function` puts a comment that isn't
             // SGML's own `--`.
-            // With no matching indentation rule, protobuf-ts-mode
-            // keeps a continuation under the original // starter.
-            let r = match (alone_indent, trailing_proto) {
+            // With no matching indentation rule, Protobuf and TOML
+            // keep a continuation under the original comment starter.
+            let r = match (alone_indent, trailing_indent) {
                 (Some(indent), _) => indent_line_to(ed, indent),
                 (_, Some(base)) => match super::indent::lang_indentation(ed) {
                     Some(noel_syntax::Indentation::Column(col)) => indent_line_to(ed, col),
@@ -1481,9 +1515,14 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             ed.cur_mut().text.remove_marker(cmark);
             r?;
             ed.set_point(c);
-            // Continuing a comment leaves point after its starter
-            // on redo, even when the two insertions coalesced.
-            ed.cur_mut().text.record_unchanged(c, c);
+            // A Markdown split redoes at the inserted closing token.
+            // Other modes leave point after the new starter on redo.
+            let redo = if mode_lang == Some(Lang::Markdown) {
+                ws_start
+            } else {
+                c
+            };
+            ed.cur_mut().text.record_unchanged(c, redo);
             Ok(())
         }
     }

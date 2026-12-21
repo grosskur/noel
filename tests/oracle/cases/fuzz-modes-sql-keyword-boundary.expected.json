@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sql",
+  "text": "SELECT 1;\nSELECTED method\nDELETE FROM customers\nWHERE id = 3;\n",
+  "point": 27,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sql",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sql": "SELECT 1;\nSELECTED method\nDELETE FROM customers\nWHERE id = 3;\n"
+  },
+  "minibuffer": null
+}

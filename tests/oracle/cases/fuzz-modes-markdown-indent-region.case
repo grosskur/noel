@@ -1,0 +1,8 @@
+# The ordinary text-mode indentation progress message is visible.
+--- file a.md
+<point># Title
+
+Some text.
+--- mode markdown-ts-mode
+--- keys
+C-x h C-M-\

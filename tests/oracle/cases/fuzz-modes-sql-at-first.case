@@ -1,0 +1,6 @@
+# A stationary beginning search reports the mode’s error without looping.
+--- file a.sql
+<point>SELECT one;
+--- mode sql-mode
+--- keys
+C-M-a

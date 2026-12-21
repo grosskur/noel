@@ -1,0 +1,8 @@
+# The local HTML document ends after the first comment. Seed 2027087368.
+--- file a.md
+<point><!-- title -->
+
+<!-- other -->
+--- mode markdown-ts-mode
+--- keys
+C-M-t

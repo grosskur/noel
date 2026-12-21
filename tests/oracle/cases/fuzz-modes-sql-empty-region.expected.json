@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sql",
+  "text": "SELECT\n  id\n WHERE x = 1;\n",
+  "point": 21,
+  "mark": 21,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Indenting region...done",
+  "buffers": [
+    "a.sql",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sql": "SELECT\n  id\n WHERE x = 1;\n"
+  },
+  "minibuffer": null
+}

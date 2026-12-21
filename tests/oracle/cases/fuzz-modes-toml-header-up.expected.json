@@ -1,0 +1,19 @@
+{
+  "buffer": "a.toml",
+  "text": "[dependencies]\n",
+  "point": 15,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "At top level",
+  "buffers": [
+    "a.toml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.toml": "[dependencies]\n"
+  },
+  "minibuffer": null
+}

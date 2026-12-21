@@ -646,7 +646,9 @@ impl Editor {
             }
         }
         self.last_command = self.this_command;
-        if self.buffers.contains_key(self.current) {
+        // A failed command can leave point inside a fold. The next
+        // command starts there, even when the text is still hidden.
+        if completed && self.buffers.contains_key(self.current) {
             let before = self
                 .point_before_command
                 .filter(|(b, _)| *b == self.current)
@@ -843,6 +845,9 @@ impl Editor {
         owned.extend(buf.mark_ring.iter().copied());
         if let Some(index) = &buf.imenu {
             owned.extend(index.markers());
+        }
+        if let Some(sql) = &buf.sql {
+            owned.extend(sql.markers());
         }
         owned.extend(buf.hi_lock.markers());
         owned.extend(buf.folds.iter().flat_map(|f| [f.start, f.end]));

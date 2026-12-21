@@ -246,12 +246,23 @@ impl<'a> Structure<'a> {
     pub fn open_damaged_string(&self, range: Range<usize>) -> Option<usize> {
         if !matches!(
             self.lang,
-            Some(Lang::Json | Lang::Starlark | Lang::Proto | Lang::Hcl | Lang::Terraform)
+            Some(
+                Lang::Json
+                    | Lang::Starlark
+                    | Lang::Proto
+                    | Lang::Hcl
+                    | Lang::Terraform
+                    | Lang::Toml
+            )
         ) || !self.tree?.root_node().has_error()
         {
             return None;
         }
-        let single_quotes = self.lang == Some(Lang::Starlark);
+        self.unclosed_quote(range)
+    }
+
+    fn unclosed_quote(&self, range: Range<usize>) -> Option<usize> {
+        let single_quotes = matches!(self.lang, Some(Lang::Starlark | Lang::Toml));
         let mut open = None;
         let mut skip = range.start;
         for (p, c) in self
@@ -278,6 +289,23 @@ impl<'a> Structure<'a> {
             }
         }
         open.map(|(_, pos)| pos)
+    }
+
+    /// `backward-up-list` can escape a quoted value even after an
+    /// edit broke the parse. Three successive quotes count as a
+    /// pair and a single quote to the syntax table.
+    fn toml_quote(&self, pos: usize) -> Option<usize> {
+        let (tree, kinds) = self.syntax()?;
+        let root = tree.root_node();
+        let start = if root.has_error() {
+            self.text.point_min()
+        } else {
+            let node = root.descendant_for_byte_range(pos, pos)?;
+            crate::up::chain(root, node)
+                .find(|&n| kinds.string(n))?
+                .start_byte()
+        };
+        self.unclosed_quote(start.max(self.floor)..pos)
     }
 
     /// In broken JSON a quote that closes a multiline string can
@@ -684,6 +712,18 @@ impl<'a> Structure<'a> {
             let region = self.region_at(p);
             if let Ok(Some(q)) = Scanner::new(self, region).scan(p, inc, 1, false) {
                 p = q;
+                left -= inc;
+                continue;
+            }
+            if self.lang == Some(Lang::Toml)
+                && let Some(start) = self.toml_quote(p)
+            {
+                p = if inc < 0 {
+                    start
+                } else {
+                    self.forward_sexp_default(start, 1)
+                        .map_err(|_| ScanError::user("At top level", p))?
+                };
                 left -= inc;
                 continue;
             }

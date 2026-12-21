@@ -1,0 +1,7 @@
+# List scans recognize groups in a comment.
+--- file a.toml
+<point># settings [package]
+[dependencies]
+--- mode toml-ts-mode
+--- keys
+C-M-n

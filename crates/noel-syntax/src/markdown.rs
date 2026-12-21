@@ -367,14 +367,60 @@ fn node_at_in<'t>(root: Node<'t>, pos: usize, named: bool) -> Node<'t> {
     }
 }
 
-/// Parse just the inline region at point in Markdown's block tree.
-pub(crate) fn inline_tree(tree: &Tree, text: &Text, pos: usize) -> Option<Tree> {
+fn parse_local(text: &Text, node: Node, language: tree_sitter::Language) -> Option<Tree> {
+    let mut parser = Parser::new();
+    parser.set_language(&language).ok()?;
+    ranked::parse_node(&mut parser, text, node)
+}
+
+/// The local parsers covering point, innermost first. For navigation a
+/// range includes its start but not its end. Seek directly to the branch
+/// at point, even in a buffer with thousands of paragraphs.
+pub(crate) fn local_trees_at(tree: &Tree, text: &Text, pos: usize) -> Vec<Tree> {
+    let mut trees = Vec::new();
+    let mut cursor = tree.walk();
+    let mut quoted = false;
+    while cursor.goto_first_child_for_byte(pos).is_some() {
+        let node = cursor.node();
+        if !node.byte_range().contains(&pos) {
+            break;
+        }
+        let local = match node.kind() {
+            "inline" => {
+                if let Some(inline) = parse_local(text, node, inline_language()) {
+                    let root = inline.root_node();
+                    if let Some(at) = root.descendant_for_byte_range(pos, pos + 1)
+                        && let Some(tag) =
+                            crate::up::chain(root, at).find(|n| n.kind() == "html_tag")
+                        && let Some(html) = parse_local(text, tag, crate::Lang::Html.grammar())
+                    {
+                        trees.push(html);
+                    }
+                    trees.push(inline);
+                }
+                break;
+            }
+            "html_block" => parse_local(text, node, crate::Lang::Html.grammar()),
+            "fenced_code_block" if !quoted => fenced_code(node, text)
+                .filter(|(_, code)| code.byte_range().contains(&pos))
+                .and_then(|(lang, code)| parse_local(text, code, lang.grammar())),
+            kind => {
+                quoted |= kind == "block_quote";
+                continue;
+            }
+        };
+        trees.extend(local);
+        break;
+    }
+    trees
+}
+
+/// Emphasis commands also look inside an inline range just behind point.
+fn inline_tree(tree: &Tree, text: &Text, pos: usize) -> Option<Tree> {
     let inline = inline_nodes(tree, &(pos.saturating_sub(1)..pos + 1))
         .into_iter()
         .find(|n| n.start_byte() <= pos && pos <= n.end_byte())?;
-    let mut parser = Parser::new();
-    parser.set_language(&inline_language()).ok()?;
-    ranked::parse_node(&mut parser, text, inline)
+    parse_local(text, inline, inline_language())
 }
 
 /// The emphasis, strong emphasis, strikethrough or code span around `pos`,
@@ -837,6 +883,21 @@ fn fence_overrides(lang: crate::Lang, tree: &Tree, text: &Text, range: &Range<us
     merged
 }
 
+fn fenced_code<'t>(node: Node<'t>, text: &Text) -> Option<(crate::Lang, Node<'t>)> {
+    let mut cursor = node.walk();
+    let info = node
+        .children(&mut cursor)
+        .find(|n| n.kind() == "info_string")?;
+    let tag = info
+        .children(&mut cursor)
+        .find(|n| n.kind() == "language")?;
+    let lang = fence_lang(&text.slice_string(tag.byte_range()))?;
+    let code = node
+        .children(&mut cursor)
+        .find(|n| n.kind() == "code_fence_content")?;
+    Some((lang, code))
+}
+
 /// The fenced blocks that `range` overlaps with a language noel
 /// highlights, and the node of their code. A block in a block quote is
 /// left to the quote's face, as Emacs leaves it.
@@ -853,21 +914,7 @@ fn code_blocks<'t>(
             continue;
         }
         if n.kind() == "fenced_code_block" {
-            let mut c = n.walk();
-            let children: Vec<Node> = n.children(&mut c).collect();
-            let lang = children
-                .iter()
-                .find(|c| c.kind() == "info_string")
-                .and_then(|i| {
-                    (0..i.child_count())
-                        .filter_map(|k| i.child(k as _))
-                        .find(|c| c.kind() == "language")
-                })
-                .and_then(|l| fence_lang(&text.slice_string(l.byte_range())));
-            let content = children.iter().find(|c| c.kind() == "code_fence_content");
-            if let (Some(lang), Some(&content)) = (lang, content) {
-                out.push((lang, content));
-            }
+            out.extend(fenced_code(n, text));
             continue;
         }
         let mut c = n.walk();

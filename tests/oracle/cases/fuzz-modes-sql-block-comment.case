@@ -1,0 +1,7 @@
+# A block comment before a query does not become its first expression.
+--- file a.sql
+/* query */
+SELECT <point>a FROM b;
+--- mode sql-mode
+--- keys
+C-M-h

@@ -1,0 +1,6 @@
+# M-j continues a trailing comment under the original starter.
+--- file a.toml
+x = 1   # first <point>second
+--- mode toml-ts-mode
+--- keys
+M-j

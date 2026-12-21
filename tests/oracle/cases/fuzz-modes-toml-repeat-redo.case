@@ -1,0 +1,8 @@
+# Redo after consecutive fills returns to the first joined break.
+--- file a.toml
+[package]
+na<point>me = "app"
+version = "1"
+--- mode toml-ts-mode
+--- keys
+x M-q M-q C-/ C-f C-/
