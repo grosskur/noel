@@ -1,0 +1,9 @@
+# Move across a template comment by its angle brackets.
+--- file a.heex
+<div>
+  <point><%!-- greeting --%>
+  <span>Hi</span>
+</div>
+--- mode heex-ts-mode
+--- keys
+C-M-n

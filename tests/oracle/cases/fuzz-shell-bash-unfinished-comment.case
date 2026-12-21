@@ -1,0 +1,13 @@
+# Indent a new comment after a malformed if body.
+--- file a.sh
+# script
+foo() {
+  if [ -n "$1" ]; then
+    echo "$1"
+i
+  f
+}
+<point><eof>
+--- mode bash-ts-mode
+--- keys
+M-;

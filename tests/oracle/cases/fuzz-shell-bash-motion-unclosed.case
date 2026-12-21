@@ -1,0 +1,9 @@
+# Look for a sexp past the newline in an unfinished string.
+--- file a.sh
+case "$1" in
+    start) run "$@" ;;
+    *) echo "unknown<point> ;;
+esac
+--- mode bash-ts-mode
+--- keys
+C-M-f

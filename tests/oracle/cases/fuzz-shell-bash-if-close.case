@@ -1,0 +1,9 @@
+# A stray closer in an unfinished conditional anchors on its test.
+--- file a.sh
+foo() {
+  if [ x ]; then
+  echo ok
+<point>}
+--- mode bash-ts-mode
+--- keys
+TAB

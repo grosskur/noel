@@ -1,0 +1,10 @@
+# Move to the end of an unterminated heredoc.
+--- file a.sh
+greet() {
+    local name=${1:-world}
+    cat <<EOF
+Hello, F
+}				# <point>
+--- mode bash-ts-mode
+--- keys
+C-M-k

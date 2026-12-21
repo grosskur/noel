@@ -1,0 +1,9 @@
+# Consecutive case patterns align even with nonstandard offsets.
+--- file a.sh
+case "$1" in
+  start) run "$@" ;;
+  <point>*) echo no ;;
+esac
+--- mode bash-ts-mode
+--- keys
+TAB

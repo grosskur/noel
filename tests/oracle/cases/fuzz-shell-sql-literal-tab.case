@@ -1,0 +1,8 @@
+# Filling text in a string normalizes tabs without joining the following comment.
+--- file a.sql
+SELECT 'a	<point>;b' AS label;
+-- next query
+SELECT 2;
+--- mode sql-mode
+--- keys
+M-q

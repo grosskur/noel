@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sql",
+  "text": "SELECT-- next\nSELECT id\nFROM t;\n",
+  "point": 15,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sql",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sql": "SELECT-- next\nSELECT id\nFROM t;\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,8 @@
+# A complete block comment away from buffer start can be unwrapped.
+--- file a.sql
+SELECT 1;
+/* te<point>st */
+SELECT 2;
+--- mode sql-mode
+--- keys
+C-x C-;

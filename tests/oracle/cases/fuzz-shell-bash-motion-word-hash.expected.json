@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "echo hello#world value\n",
+  "point": 17,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "echo hello#world value\n"
+  },
+  "minibuffer": null
+}

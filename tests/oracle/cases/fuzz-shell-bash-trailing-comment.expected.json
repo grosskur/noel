@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "foo() { # note\n    # \n  echo ok\n}\n",
+  "point": 22,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "foo() { # note\n  echo ok\n}\n"
+  },
+  "minibuffer": null
+}

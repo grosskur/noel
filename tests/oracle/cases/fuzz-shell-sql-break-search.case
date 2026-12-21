@@ -1,0 +1,11 @@
+# After a blank line break the end search returns to its empty match.
+--- file a.sql
+-- customers
+SELECT id, name
+FROM users
+WHERE id > 3
+ORDER BY name;
+<point><eof>
+--- mode sql-mode
+--- keys
+M-j C-M-e

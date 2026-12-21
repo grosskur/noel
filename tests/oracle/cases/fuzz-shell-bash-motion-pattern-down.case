@@ -1,0 +1,6 @@
+# Enter the interpolated string after a single-quoted pattern.
+--- file a.sh
+grep <point>'^key=' "$file"
+--- mode bash-ts-mode
+--- keys
+C-M-d

@@ -1,0 +1,8 @@
+# A quoted argument can continue into a later line after a blank.
+--- file a.sh
+echo "hello
+
+<point>next argument
+--- mode bash-ts-mode
+--- keys
+TAB

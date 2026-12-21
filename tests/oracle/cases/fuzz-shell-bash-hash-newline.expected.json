@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "echo alpha#part\ntwo\n",
+  "point": 17,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "echo alpha#parttwo\n"
+  },
+  "minibuffer": null
+}

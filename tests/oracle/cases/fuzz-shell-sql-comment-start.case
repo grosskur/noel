@@ -1,0 +1,10 @@
+# Commenting a line leaves the position of its indentation.
+--- file a.sql
+-- customers
+SELECT id, name
+FROM users
+WHERE id<point> > 3
+ORDER BY name;
+--- mode sql-mode
+--- keys
+C-x C-; M-> C-M-e

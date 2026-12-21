@@ -1,0 +1,7 @@
+# A multi-line single-quoted value fills as an ordinary paragraph.
+--- file a.sql
+SELECT 'a
+ <point>b' AS alias;
+--- mode sql-mode
+--- keys
+M-q

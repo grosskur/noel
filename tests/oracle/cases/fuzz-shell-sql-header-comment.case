@@ -1,0 +1,10 @@
+# The SQL line comment starter does not match a block at buffer start.
+--- file a.sql
+/* up<point>date a row */
+UPDATE users
+SET name = 'Zoë'
+WHERE id = 1;
+COMMIT;
+--- mode sql-mode
+--- keys
+M-;

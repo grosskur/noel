@@ -1,0 +1,10 @@
+# Comment alignment consults the preceding comment starter.
+--- file a.sql
+-- customers
+SELECT <point>id, name
+FROM users
+WHERE id > 3
+ORDER BY name;
+--- mode sql-mode
+--- keys
+M-; M-> C-M-e

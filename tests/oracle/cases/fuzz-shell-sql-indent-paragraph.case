@@ -1,0 +1,10 @@
+# A line of blanks remains within the SQL paragraph.
+--- file a.sql
+-- header
+SELECT id
+  <mark>
+FROM users;
+<point><eof>
+--- mode sql-mode
+--- keys
+M-h

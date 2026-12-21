@@ -1,0 +1,6 @@
+# Move across the slot name from within its closing tag.
+--- file a.heex
+<.card><:title>Hi</<point>:title></.card>
+--- mode heex-ts-mode
+--- keys
+C-M-n

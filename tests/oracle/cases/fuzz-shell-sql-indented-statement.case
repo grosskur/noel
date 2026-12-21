@@ -1,0 +1,7 @@
+# The default defun search recognizes a leading opening delimiter.
+--- file a.sql
+<point>(SELECT id
+FROM users);
+--- mode sql-mode
+--- keys
+C-M-h M-> C-M-e

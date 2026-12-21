@@ -1,0 +1,8 @@
+# Breaking a continuation of a SQL block still reads the opener on the first line.
+--- file a.sql
+/*
+
+<point>update a row */ UPDATE users SET name = 'Zoë';
+--- mode sql-mode
+--- keys
+M-j

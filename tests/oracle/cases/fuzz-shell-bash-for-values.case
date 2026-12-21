@@ -1,0 +1,8 @@
+# Align subsequent lines with the first word in the for list.
+--- file a.sh
+for item in first <point>second; do
+  echo $item
+done
+--- mode bash-ts-mode
+--- keys
+M-j

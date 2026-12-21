@@ -1,0 +1,6 @@
+# Keep the prefix and the special parameter together.
+--- file a.sh
+echo "$<point>@"
+--- mode bash-ts-mode
+--- keys
+C-M-t

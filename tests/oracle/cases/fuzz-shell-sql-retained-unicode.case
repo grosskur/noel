@@ -1,0 +1,10 @@
+# A retained search position counts characters after multibyte text is inserted.
+--- file a.sql
+<point>-- customers
+SELECT id, name
+FROM users
+WHERE id > 3
+ORDER BY name;
+--- mode sql-mode
+--- keys
+C-M-e M-< é M-> C-M-e

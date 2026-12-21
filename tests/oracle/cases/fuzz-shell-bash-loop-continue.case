@@ -1,0 +1,9 @@
+# Continue the loop past a comment while its terminator is missing.
+--- file a.sh
+for item in one two; do
+  echo "$item"
+# done
+<point>
+--- mode bash-ts-mode
+--- keys
+TAB

@@ -1,0 +1,10 @@
+# Align an HTML comment closing delimiter to its opener, regardless of the last text line.
+--- file a.heex
+<div>
+  <!--
+    text
+<point>-->
+</div>
+--- mode heex-ts-mode
+--- keys
+TAB

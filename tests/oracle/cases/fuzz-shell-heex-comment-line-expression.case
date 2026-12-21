@@ -1,0 +1,9 @@
+# Comment the full line when point is inside a multiline expression.
+--- file a.heex
+<p>
+  <span :if={@<point>ok
+    && @ready}>Hi</span>
+</p>
+--- mode heex-ts-mode
+--- keys
+C-x C-;

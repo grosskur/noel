@@ -1,0 +1,7 @@
+# A shell string with a missing end still has an opening quote.
+--- file a.sh
+echo "one
+  tw<point>o
+--- mode bash-ts-mode
+--- keys
+C-M-u

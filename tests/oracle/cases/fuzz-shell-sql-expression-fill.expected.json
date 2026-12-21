@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sql",
+  "text": "foo\nSELECT id\nFROM users;\n",
+  "point": 5,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sql",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sql": "foo\nSELECT id\nFROM users;\n"
+  },
+  "minibuffer": null
+}

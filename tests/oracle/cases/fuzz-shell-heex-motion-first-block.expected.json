@@ -1,0 +1,19 @@
+{
+  "buffer": "a.heex",
+  "text": "  <%= for item <- @items do %><ul>\n    <li>{item}</li>\n  <% end %>\n</ul>\n",
+  "point": 28,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.heex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.heex": "  <%= for item <- @items do %><ul>\n    <li>{item}</li>\n  <% end %>\n</ul>\n"
+  },
+  "minibuffer": null
+}

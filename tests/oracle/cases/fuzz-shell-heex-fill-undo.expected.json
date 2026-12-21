@@ -1,0 +1,19 @@
+{
+  "buffer": "a.heex",
+  "text": "<div>\n  <p class=\"item\"\n>Text</p>\n</div>\n",
+  "point": 24,
+  "mark": 24,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Undo",
+  "buffers": [
+    "a.heex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.heex": "<div>\n  <p class=\"item\"\n>Text</p>\n</div>\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,8 @@
+# Leave the opening quote of a split attribute at the left margin.
+--- file a.heex
+<div>
+  <p class=<point>"box">Text</p>
+</div>
+--- mode heex-ts-mode
+--- keys
+RET

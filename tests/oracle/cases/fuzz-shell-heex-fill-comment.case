@@ -1,0 +1,9 @@
+# Separate HTML comments start distinct paragraphs.
+--- file a.heex
+<div>
+<point>  <!-- first -->
+  <!-- second -->
+</div>
+--- mode heex-ts-mode
+--- keys
+M-q

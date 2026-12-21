@@ -1,0 +1,9 @@
+# Move back over a template comment at its closing angle.
+--- file a.heex
+<div>
+  <%!-- greeting --%><point>
+  <span>Hi</span>
+</div>
+--- mode heex-ts-mode
+--- keys
+C-M-p

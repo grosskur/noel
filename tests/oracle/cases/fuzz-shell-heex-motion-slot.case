@@ -1,0 +1,6 @@
+# Move to the end of a slot name from within its opener.
+--- file a.heex
+<.card><<point>:title>Hi</:title></.card>
+--- mode heex-ts-mode
+--- keys
+C-M-f

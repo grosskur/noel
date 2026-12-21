@@ -1,0 +1,10 @@
+# Counting buffer words inspects the final sentence boundary.
+--- file a.sql
+-- customers
+SELECT <point>id, name
+FROM users
+WHERE id > 3
+ORDER BY name;
+--- mode sql-mode
+--- keys
+C-u M-= M-> C-M-e

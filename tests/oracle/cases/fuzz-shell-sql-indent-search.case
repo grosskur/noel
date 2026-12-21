@@ -1,0 +1,10 @@
+# Relative indentation used the previous nonempty line.
+--- file a.sql
+-- customers
+SELECT id, name
+FROM users
+WHERE id > 3
+ORDER BY name;<point>
+--- mode sql-mode
+--- keys
+TAB C-M-e

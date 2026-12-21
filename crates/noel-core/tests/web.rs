@@ -447,7 +447,7 @@ fn template_open_blocks_indent_on_return() {
 // The oracle has no Vue or Svelte modes and doesn't parse script and
 // style elements in HEEx as JS and CSS.
 #[test]
-fn template_comments_stay_inside_the_expression() {
+fn template_comments_at_embedded_expressions() {
     use noel_syntax::Lang;
     for (file, src, lang, result) in [
         (
@@ -472,7 +472,7 @@ fn template_comments_stay_inside_the_expression() {
             "a.heex",
             "<p>{@item}</p>",
             Lang::Elixir,
-            "<p>{@item # ok\n}</p>",
+            "<p>{@item}</p> <!-- ok -->",
         ),
     ] {
         let mut h = Harness::new().file(file, src);

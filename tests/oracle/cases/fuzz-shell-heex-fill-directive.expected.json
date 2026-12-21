@@ -1,0 +1,19 @@
+{
+  "buffer": "a.heex",
+  "text": "<p>\n  Your display name is\n  <%= @name %> today.\n</p>\n",
+  "point": 12,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.heex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.heex": "<p>\n  Your display name is <%= @name %> today.\n</p>\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,10 @@
+# Inserting an HTML comment changes the indentation context inside a broken closing tag.
+--- file a.heex
+<div>
+  text
+</div
+<point>
+>
+--- mode heex-ts-mode
+--- keys
+M-;

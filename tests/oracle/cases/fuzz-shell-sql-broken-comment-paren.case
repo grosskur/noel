@@ -1,0 +1,11 @@
+# A backward scan from comment text can reach the opening delimiter in code.
+--- file a.sql
+CREATE TABLE t (
+    id INTEGER,
+    title TEXT
+-- );<point>
+
+INSERT INTO t VALUES (1, 'hi');
+--- mode sql-mode
+--- keys
+C-M-t

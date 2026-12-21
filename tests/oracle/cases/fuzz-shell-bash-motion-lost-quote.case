@@ -1,0 +1,11 @@
+# Move back across the previous test from an unterminated expansion.
+--- file a.sh
+# shell comment
+foo() {
+  if [ -n "$1" ]; then
+    echo "$<point>
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+C-M-b

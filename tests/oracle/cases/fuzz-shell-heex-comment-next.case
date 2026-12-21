@@ -1,0 +1,10 @@
+# Start a separate comment at the end of a continuation line.
+--- file a.heex
+<div>
+  <!--
+    se<point>cond
+  -->
+</div>
+--- mode heex-ts-mode
+--- keys
+M-;

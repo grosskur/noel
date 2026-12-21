@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sql",
+  "text": "/* update a row */\nUPDATE users\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "At top level",
+  "buffers": [
+    "a.sql",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sql": "/* update a row */\nUPDATE users\n"
+  },
+  "minibuffer": null
+}

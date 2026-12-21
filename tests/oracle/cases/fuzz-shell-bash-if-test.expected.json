@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "g() {\n    if\n\t[ -n \"$1\" ]; then\n echo hi\nfi\n}\n",
+  "point": 15,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "g() {\n  if [ -n \"$1\" ]; then\n echo hi\nfi\n}\n"
+  },
+  "minibuffer": null
+}

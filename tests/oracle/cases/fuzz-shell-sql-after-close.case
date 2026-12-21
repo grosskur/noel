@@ -1,0 +1,10 @@
+# A line break just outside a closed block comment inserts one newline.
+--- file a.sql
+/* update a row */<point>
+UPDATE users
+SET name = 'Zoë'
+WHERE id = 1;
+COMMIT;
+--- mode sql-mode
+--- keys
+M-j

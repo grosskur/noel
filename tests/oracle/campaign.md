@@ -7,12 +7,13 @@ retained per seed. A missing result is a failed check. A reviewed
 difference is counted separately and requires the exact input, recorded
 state and previously accepted field changes.
 
-Five rounds replayed the same inputs. The [first](#language-mode-follow-up)
+Six rounds replayed the same inputs. The [first](#language-mode-follow-up)
 focused on HCL, Terraform, Bazel, Protobuf and Diff. The
 [second](#toml-sql-and-markdown) focused on TOML, SQL and Markdown.
 The [third](#gomod-yaml-and-dockerfile) covered go.mod, YAML and Dockerfile
 and the [fourth](#gnu-make-elixir-and-gowork) covered GNU Make, Elixir
-and go.work. The [fifth](#tsx-php-and-ruby) covers TSX, PHP and Ruby.
+and go.work. The [fifth](#tsx-php-and-ruby) covered TSX, PHP and Ruby.
+The [sixth](#heex-bash-and-sql) covers HEEx, Bash and SQL.
 The initial campaign results below are preserved for comparison.
 
 ## Original 4,000
@@ -666,6 +667,104 @@ scanner change, the final 500 regular sessions (including all nine
 timeouts) and all 500 narrowed sessions passed again, 44 and four
 respectively with `C-g`.
 
+## HEEx, Bash and SQL
+
+The replay found **157 more matches** than at `bcace73` across 104,500
+saved sessions. All 75 HEEx differences closed. Bash gained 46 matches
+and SQL gained 36. The original 4,000 retained 3,983 exact matches and
+the same 17 reviewed differences. No previous match regressed.
+
+| Expanded set | Matches | Differences before | Differences now | Missing |
+|---|---:|---:|---:|---:|
+| Campaign | 99,171 | 930 | 773 | 56 |
+| Reserve | 496 | 3 | 3 | 1 |
+| Combined | 99,667 | 933 | 776 | 57 |
+
+The 57 missing recordings are still in HCL and Terraform. The largest
+remaining groups are Diff (64), Go (51) and C++ (47). Of the Diff
+sessions, 38 included `C-x C-;`. In Go, 41 included `RET`, as did 25
+in C++. A later command can expose a difference from an earlier step.
+
+The wide replay ran while the last HEEx and Bash fixes were in progress.
+The final build repeated all 3,084 targeted sessions as well as the
+original and reserve sets. Replacing those rows by seed changed three
+HEEx results to matches. The combined tables are under
+`target/shell-work/combined` in the campaign workspace.
+
+### Targeted checks
+
+The starting build reproduced all 215 differences in the three modes.
+Two new sets of 500 sessions per mode found 344 more. The `languages`
+profile used the original files. The filtered `varied` profile added
+nine documents, including a loop split across HEEx directives, a Bash
+heredoc and SQL statements containing quoted semicolons. All 6,084
+inputs had GNU recordings. Matches rose from 5,525 to **5,961**.
+
+| Mode | Saved inputs | Saved differences before → after | Fresh `languages` differences before → after | Fresh `varied` differences before → after |
+|---|---:|---:|---:|---:|
+| HEEx | 1,019 | 75 → 0 | 38 → 0 | 86 → 0 |
+| Bash | 1,035 | 74 → 28 | 38 → 18 | 107 → 25 |
+| SQL | 1,030 | 66 → 30 | 20 → 10 | 55 → 12 |
+
+This pass added 178 batch cases. The original unfiltered seed streams
+are unchanged. A separate sweep ran twelve commands at every character
+boundary in four HEEx and four Bash documents. The commands move over,
+into or out of expressions and lists, transpose expressions, navigate
+sentences, and move to or mark a definition. All 3,396 HEEx and 3,372
+Bash checks matched. The Bash structure tests now include both positions
+between the dollar sign and the opening bracket of an expansion.
+
+- HEEx uses the same Elixir tree for the opening and closing directives
+  of a block. Motion and indentation can follow the block across HTML.
+  A template comment above an element stays out of `C-M-h`'s selection.
+  `M-;` uses HTML comments even in an expression. Paragraph filling
+  preserves tag boundaries, and undo restores the original line breaks.
+- Bash distinguishes single-quoted patterns from interpolated strings,
+  keeps special parameters together and recognizes a hash attached to
+  a word. Motion treats the newlines around the heredoc body and its
+  end marker as string delimiters. Indentation also follows command
+  continuations, case patterns and incomplete blocks.
+- SQL tracks the previous search by character position, so an edit
+  before that match leaves the saved offsets in place. Statement
+  motion can consult matches from common editing commands in the same
+  buffer. Filling handles quoted values and block comments. Additional
+  probes at 270 positions in block comments all matched.
+
+### Remaining differences
+
+Of the 71 Bash differences, 68 involve the resulting text. Common
+examples include splitting a test, reindenting a damaged `if` body
+and continuing a comment after an unmatched quote. The sweep above
+used intact starting documents. Additional exploratory probes around
+malformed syntax still found differences.
+
+The 52 SQL differences have the same cause as 21 differences on the
+earlier 500 SQL inputs starting at 2027300500. Across the four sets,
+812 sessions used `C-M-a` or `C-M-e`. When a statement search fails,
+GNU Emacs can reuse match data from parsing the test's key sequence.
+In a diagnostic run covering all 812, clearing match data immediately
+after key parsing changed precisely those 73 results. All 73 then
+matched Noel. In a real terminal, earlier searches can also influence
+the result. Noel models a subset of them. The tables retain the
+original GNU results and count every difference.
+
+### Other checks
+
+The general fuzzer matched 495 of 500 fresh sessions. The five
+differences also occurred at `bcace73` in Elixir (2027723156), C++
+(2027723168 and 2027723178) and Python (2027723246 and 2027723468).
+Two HEEx differences in that range now match.
+
+The earlier 1,500 TOML, SQL and Markdown inputs gained 18 SQL matches,
+bringing their total to 1,478. The 3,500 go.mod, YAML and Dockerfile
+inputs all still matched. The 3,000 GNU Make, Elixir and go.work inputs
+retained 2,996 matches. The 3,000 TSX, PHP and Ruby inputs retained 2,983.
+
+All 2,000 headless sessions of 150 steps finished without a panic or
+hang. Of these, 365 needed `C-g`. All 500 narrowed sessions finished,
+10 with `C-g`. After the final changes, the last 500 regular sessions
+passed again, 80 with `C-g`.
+
 ## Reproduction
 
 The [run instructions](README.md#campaigns-and-replay) describe the
@@ -727,6 +826,17 @@ done
 NOEL_FUZZ_PROFILE=all just oracle-fuzz 500 2027623000
 just fuzz 2000 2027620000
 NOEL_FUZZ_NARROW=1 just fuzz 500 2027622000
+for profile in languages varied; do
+    if [ "$profile" = languages ]; then first=2027700000; else first=2027710000; fi
+    for mode in heex-ts-mode bash-ts-mode sql-mode; do
+        NOEL_FUZZ_PROFILE="$profile" NOEL_FUZZ_MODE="$mode" NOEL_FUZZ_REDUCE=0 \
+            just oracle-fuzz 500 "$first"
+        first=$((first + 500))
+    done
+done
+NOEL_FUZZ_PROFILE=all just oracle-fuzz 500 2027723000
+just fuzz 2000 2027720000
+NOEL_FUZZ_NARROW=1 just fuzz 500 2027722000
 ```
 
 Runs with remaining differences or missing recordings exit unsuccessfully.

@@ -1,0 +1,10 @@
+# Move back across the heredoc fences.
+--- file a.sh
+greet() {
+    cat <<EOF
+Hello, $name
+EOF
+<point>}
+--- mode bash-ts-mode
+--- keys
+C-M-b

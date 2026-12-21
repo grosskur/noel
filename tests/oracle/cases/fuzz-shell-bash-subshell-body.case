@@ -1,0 +1,10 @@
+# A brace in a partially typed subshell is nested under its opening parenthesis.
+--- file a.sh
+foo( {
+<point>  if true; then
+    echo hi
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+TAB

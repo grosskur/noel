@@ -1,0 +1,19 @@
+{
+  "buffer": "a.heex",
+  "text": "<div>\n  <h1>Heading</h1>\n  <p c\nlass=\"name\">Text</p>\n</div>\n",
+  "point": 7,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.heex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.heex": "<div>\n  <h1>Heading</h1>\n  <p c\nlass=\"name\">Text</p>\n</div>\n"
+  },
+  "minibuffer": null
+}

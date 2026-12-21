@@ -1,0 +1,8 @@
+# Indent the rest of a split closing tag under its own line.
+--- file a.heex
+<div>
+  <span>text</sp<point>an>
+</div>
+--- mode heex-ts-mode
+--- keys
+RET

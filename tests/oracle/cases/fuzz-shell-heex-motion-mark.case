@@ -1,0 +1,9 @@
+# Mark the element following a template comment.
+--- file a.heex
+<div>
+  <%!-- greeting --%>
+  <sp<point>an>Hi</span>
+</div>
+--- mode heex-ts-mode
+--- keys
+C-M-h

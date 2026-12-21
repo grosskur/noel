@@ -1,0 +1,7 @@
+# Leaving a block comment still reaches its opener in an unfinished statement.
+--- file a.sql
+/* up<point>date a row */
+UPDATE users
+--- mode sql-mode
+--- keys
+C-M-u

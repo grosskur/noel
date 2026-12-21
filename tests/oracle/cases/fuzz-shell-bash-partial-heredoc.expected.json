@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "greet() {\n    local who=guest\n\t cat <<E\nOF\nHello, $who\nEOF\n}\n",
+  "point": 41,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "greet() {\n    local who=guest\n    cat <<EOF\nHello, $who\nEOF\n}\n"
+  },
+  "minibuffer": null
+}

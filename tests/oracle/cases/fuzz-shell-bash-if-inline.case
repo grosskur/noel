@@ -1,0 +1,9 @@
+# Use the keyword as the indentation anchor for an inline conditional.
+--- file a.sh
+g() { if test x; then<point>
+ echo hi
+fi
+}
+--- mode bash-ts-mode
+--- keys
+M-j

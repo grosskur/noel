@@ -1,0 +1,10 @@
+# A failed statement search retains the previous character position across an edit.
+--- file a.sql
+<point>-- customers
+SELECT id, name
+FROM users
+WHERE id > 3
+ORDER BY name;
+--- mode sql-mode
+--- keys
+C-M-e M-< x M-> C-M-e

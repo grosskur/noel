@@ -357,7 +357,72 @@ fn elixir_line(cx: &Cx) -> Indentation {
     }
 }
 
+/// Elixir spanning multiple HEEx directives. An operator at the
+/// beginning of a line is aligned with its expression, whereas its
+/// right operand is indented by the usual Elixir rule.
+pub(super) fn heex_directive(cx: &Cx) -> Indentation {
+    use Indentation::{Column, Keep};
+    let site = super::rules::Site::new(cx, &[]);
+    if let Some(node) = site.node {
+        if !node.is_named()
+            && site.parent.kind() == "binary_operator"
+            && let Some(owner) = site.parent.parent()
+        {
+            return Column(cx.column(owner.start_byte()));
+        }
+        // The enclosing expression can start after the <% delimiter,
+        // leaving no standalone line to align a detached end with.
+        if node.kind() == "end" && !up::chain(cx.root, site.parent).any(|n| cx.standalone(n)) {
+            return Keep;
+        }
+    }
+    // A break before the whitespace introducing 'do' leaves that
+    // whitespace with the HEEx token, continuing the preceding line.
+    if cx.bol > cx.start && cx.smallest_at(cx.bol).kind() == "do" {
+        return Column(cx.bol_column(site.parent.start_byte()) + cx.opts.offset);
+    }
+    indent(cx)
+}
+
+/// The HEEx mode works on the immediate node at indentation. A line
+/// starting partway through a token continues that token. In contrast,
+/// a new token inside an attribute (such as its equals sign or opening
+/// quote) has no indentation rule and retains its whitespace.
+fn heex_line(cx: &Cx) -> Indentation {
+    use Indentation::{Column, Keep};
+
+    let site = super::rules::Site::new(cx, &[]);
+    let parent = site.parent;
+    let base = cx.bol_column(parent.start_byte());
+    if parent.kind() == "fragment" {
+        return Column(0);
+    }
+    if site.node.is_some_and(|n| {
+        n.kind().ends_with('>')
+            || matches!(n.kind(), "end_tag" | "end_component" | "end_slot" | "}")
+    }) {
+        return Column(base);
+    }
+    match parent.kind() {
+        "comment" => cx
+            .line
+            .checked_sub(1)
+            .filter(|&line| cx.first_nonblank(line) != cx.text.line_end(line))
+            .map_or(Keep, |line| Column(cx.line_indent(line))),
+        // An opening or closing name can itself span several lines
+        // after a split. Keep the name anchored to that delimiter.
+        kind if kind.contains("tag") || kind.contains("component") || kind.contains("slot") => {
+            Column(base + cx.opts.offset)
+        }
+        _ if site.node.is_none() => Column(base + cx.opts.offset),
+        _ => Keep,
+    }
+}
+
 pub fn indent(cx: &Cx) -> Indentation {
+    if cx.lang == Lang::Heex && cx.opts.major_mode {
+        return heex_line(cx);
+    }
     let level = cx.opts.offset;
     let leaf = cx.smallest_at(cx.bol);
     // A do on its own line belongs to the preceding call. Elixir's

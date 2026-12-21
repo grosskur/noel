@@ -1,0 +1,8 @@
+# Split a function declaration before its opening brace.
+--- file a.sh
+foo() <point>{
+  echo hi
+}
+--- mode bash-ts-mode
+--- keys
+M-j

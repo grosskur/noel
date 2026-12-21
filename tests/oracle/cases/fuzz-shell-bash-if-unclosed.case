@@ -1,0 +1,10 @@
+# A newline inside a partially typed expansion stays in the quoted argument.
+--- file a.sh
+foo() {
+  if [ x ]; then
+    echo "$<point>
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+RET

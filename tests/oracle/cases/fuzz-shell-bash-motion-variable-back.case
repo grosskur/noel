@@ -1,0 +1,6 @@
+# Move back over the status parameter.
+--- file a.sh
+echo "$?<point>"
+--- mode bash-ts-mode
+--- keys
+C-M-b

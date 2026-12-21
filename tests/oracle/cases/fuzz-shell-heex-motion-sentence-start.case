@@ -1,0 +1,10 @@
+# Back up to the call from inside its arguments.
+--- file a.heex
+<ul>
+  <%= for item <- @it<point>ems do %>
+    <li>{item}</li>
+  <% end %>
+</ul>
+--- mode heex-ts-mode
+--- keys
+M-a

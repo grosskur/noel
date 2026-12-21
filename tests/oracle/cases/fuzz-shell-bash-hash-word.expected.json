@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "echo alpha#word\t\t\t# \n",
+  "point": 21,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "echo alpha#word\n"
+  },
+  "minibuffer": null
+}

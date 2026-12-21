@@ -1,0 +1,19 @@
+{
+  "buffer": "a.heex",
+  "text": "<div>\n  <!--\n\nnote\n  -->\n</div>\n",
+  "point": 15,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.heex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.heex": "<div>\n  <!--\n\nnote\n  -->\n</div>\n"
+  },
+  "minibuffer": null
+}

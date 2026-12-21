@@ -1,0 +1,10 @@
+# A failed end search reuses the character found while zapping.
+--- file a.sql
+-- customers
+SELECT <point>id, name
+FROM users
+WHERE id > 3
+ORDER BY name;
+--- mode sql-mode
+--- keys
+M-z o M-> C-M-e

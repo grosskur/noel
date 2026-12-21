@@ -1,0 +1,10 @@
+# A comment inside a block directive uses the line’s HTML comment syntax.
+--- file a.heex
+<ul>
+  <%= for <point>item <- @items do %>
+    <li>{item}</li>
+  <% end %>
+</ul>
+--- mode heex-ts-mode
+--- keys
+M-;

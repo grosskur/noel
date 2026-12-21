@@ -1,0 +1,9 @@
+# Anchor a partial case past a commented-out terminator.
+--- file a.sh
+case "$1" in
+    start) run "$@" ;;
+    # esac
+<point>
+--- mode bash-ts-mode
+--- keys
+TAB

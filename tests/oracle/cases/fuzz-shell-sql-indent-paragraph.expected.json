@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sql",
+  "text": "-- header\nSELECT id\n  \nFROM users;\n",
+  "point": 1,
+  "mark": 36,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sql",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sql": "-- header\nSELECT id\n  \nFROM users;\n"
+  },
+  "minibuffer": null
+}

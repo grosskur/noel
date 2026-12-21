@@ -1,0 +1,8 @@
+# Redo returns to the inserted closing delimiter of the comment.
+--- file a.heex
+<div>
+  <!-- first <point>second -->
+</div>
+--- mode heex-ts-mode
+--- keys
+M-j C-/ C-?

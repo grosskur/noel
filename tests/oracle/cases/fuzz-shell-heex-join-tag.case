@@ -1,0 +1,9 @@
+# Joining a tag does not put a space before the closing angle bracket.
+--- file a.heex
+<div>
+  <section
+  ></section<point>>
+</div>
+--- mode heex-ts-mode
+--- keys
+M-^

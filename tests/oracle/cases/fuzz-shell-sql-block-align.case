@@ -1,0 +1,8 @@
+# Indenting a block comment stops after its opener.
+--- file a.sql
+SELECT 1;
+/* te<point>st */
+SELECT 2;
+--- mode sql-mode
+--- keys
+M-;

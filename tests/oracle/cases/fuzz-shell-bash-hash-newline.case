@@ -1,0 +1,6 @@
+# A hash within a shell word does not continue a comment.
+--- file a.sh
+echo alpha#part<point>two
+--- mode bash-ts-mode
+--- keys
+M-j

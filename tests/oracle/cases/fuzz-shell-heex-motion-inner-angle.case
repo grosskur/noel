@@ -1,0 +1,11 @@
+# An angle bracket just after the opener belongs to the HTML comment.
+--- file a.heex
+<section>
+  <h1>{@title}</h1>
+  <p class="name">Hello</p>
+</section<point>
+
+<!-- > -->
+--- mode heex-ts-mode
+--- keys
+C-M-n

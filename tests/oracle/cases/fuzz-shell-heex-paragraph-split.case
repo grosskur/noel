@@ -1,0 +1,10 @@
+# Backward paragraph search cannot see the rest of a multiline tag beyond the current line.
+--- file a.heex
+<div>
+  <h1>Heading</h1>
+  <p c<point>
+lass="name">Text</p>
+</div>
+--- mode heex-ts-mode
+--- keys
+M-{

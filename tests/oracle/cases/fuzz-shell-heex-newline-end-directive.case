@@ -1,0 +1,10 @@
+# A detached end has no standalone expression to align with in the opening directive.
+--- file a.heex
+<ul>
+  <%= for item <- @items do %>
+    <li>{item}</li>
+  <% <point>end %>
+</ul>
+--- mode heex-ts-mode
+--- keys
+M-j

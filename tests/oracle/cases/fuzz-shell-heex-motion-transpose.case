@@ -1,0 +1,10 @@
+# Transpose named nodes inside the opening directive.
+--- file a.heex
+<ul>
+  <%= for it<point>em <- @items do %>
+    <li>{item}</li>
+  <% end %>
+</ul>
+--- mode heex-ts-mode
+--- keys
+C-M-t

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.heex",
+  "text": "<.card><:title>Hi</:title></.card>\n",
+  "point": 10,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No previous sexp",
+  "buffers": [
+    "a.heex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.heex": "<.card><:title>Hi</:title></.card>\n"
+  },
+  "minibuffer": null
+}

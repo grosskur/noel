@@ -1,0 +1,6 @@
+# Report a nonfatal virtual indentation warning for a stray closer.
+--- file a.sh
+x)<point>
+--- mode bash-ts-mode
+--- keys
+RET

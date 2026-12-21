@@ -1,0 +1,9 @@
+# A missing delimiter can leave a stray closing brace in the here document.
+--- file a.sh
+f() {
+  cat <<EOF
+hello
+<point>}
+--- mode bash-ts-mode
+--- keys
+TAB

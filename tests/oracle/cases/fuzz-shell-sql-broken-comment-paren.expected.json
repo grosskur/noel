@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sql",
+  "text": "CREATE TABLE t INSERT;\n\n(\n    id INTEGER,\n    title TEXT\n-- ) INTO t VALUES (1, 'hi');\n",
+  "point": 62,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sql",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sql": "CREATE TABLE t (\n    id INTEGER,\n    title TEXT\n-- );\n\nINSERT INTO t VALUES (1, 'hi');\n"
+  },
+  "minibuffer": null
+}

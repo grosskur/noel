@@ -124,7 +124,18 @@ impl Structure<'_> {
         let region = check.region_at(pos);
         let it = check.bracket(&region, pos, false)?;
         let here = it.start..it.end;
-        let open = self.forward_sexp(pos, -1).ok().map(|mut p| {
+        // An incomplete HEEx tag can parse the newly typed closer
+        // itself as an attribute name. Match the raw opening bracket.
+        let motion = if self.lang == Some(crate::Lang::Heex)
+            && self.tree.is_some_and(|tree| {
+                let n = super::treesit::node_at(tree.root_node(), before);
+                n.kind() == "attribute_name" && n.start_byte() == before
+            }) {
+            self.forward_sexp_default(pos, -1)
+        } else {
+            self.forward_sexp(pos, -1)
+        };
+        let open = motion.ok().map(|mut p| {
             // backward-sexp went back over prefixes: forward to the bracket.
             for item in Items::new(check, &region, p, true) {
                 if item.class != Class::Prefix || item.start >= it.start {

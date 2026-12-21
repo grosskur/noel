@@ -189,6 +189,8 @@ impl IndentOptions {
 pub enum Indentation {
     /// Indent the line to this column.
     Column(usize),
+    /// Indent to the fallback column and report the mode's diagnostic.
+    Warning(usize, String),
     /// Candidate columns, best first (YAML, Python, Starlark). The first
     /// `TAB` goes to the first; repeated `TAB` goes to the one after the
     /// line's column, wrapping around. `indent-region` keeps a line whose

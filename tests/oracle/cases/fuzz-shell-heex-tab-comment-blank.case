@@ -1,0 +1,11 @@
+# A blank previous line has no prefix for an HTML comment continuation.
+--- file a.heex
+<div>
+  <!--
+
+<point>note
+  -->
+</div>
+--- mode heex-ts-mode
+--- keys
+TAB

@@ -1,0 +1,7 @@
+# Killing a quoted literal in a partial query includes its semicolon.
+--- file a.sql
+<point>'a;b'
+SELECT AS label;
+--- mode sql-mode
+--- keys
+C-M-k

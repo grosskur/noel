@@ -1,0 +1,8 @@
+# Align in with its case keyword.
+--- file a.sh
+case "$1" <point>in
+  *) echo hi ;;
+esac
+--- mode bash-ts-mode
+--- keys
+M-j

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.heex",
+  "text": "<p>\n  This is an introductory sentence with a link to a helpful guide\n  <.button>here</.button>.\n</p>\n",
+  "point": 12,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.heex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.heex": "<p>\n  This is an introductory sentence with a link to a helpful guide <.button>here</.button>.\n</p>\n"
+  },
+  "minibuffer": null
+}

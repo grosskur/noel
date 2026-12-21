@@ -129,6 +129,11 @@ fn normalize_comments(ed: &mut Editor) {
 
 fn inline_expression(ed: &Editor) -> Option<std::ops::Range<usize>> {
     let buf = ed.cur();
+    // HEEx uses HTML comments across an entire line, even when
+    // point is in an embedded Elixir expression.
+    if buf.mode.lang() == Some(noel_syntax::Lang::Heex) {
+        return None;
+    }
     let syntax = buf.syntax.as_ref()?;
     if let Some(region) = use_region(ed) {
         let (_, r) = syntax.inline_expression(&buf.text, region.start)?;
@@ -137,6 +142,14 @@ fn inline_expression(ed: &Editor) -> Option<std::ops::Range<usize>> {
     syntax
         .inline_expression(&buf.text, ed.point())
         .map(|(_, r)| r)
+}
+
+pub(super) fn comment_lang(buf: &Buffer, pos: usize) -> Option<noel_syntax::Lang> {
+    use noel_syntax::Lang;
+    match (buf.mode.lang(), buf.lang_at(pos)) {
+        (Some(Lang::Heex), Some(Lang::Elixir)) => Some(Lang::Heex),
+        (_, lang) => lang,
+    }
 }
 
 /// The comment syntax, if the buffer has one.
@@ -159,9 +172,10 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
     }
     // In mhtml-ts-mode, that of the language point is in.
     let expression = inline_expression(ed);
-    let lang = ed
-        .cur()
-        .lang_at(expression.as_ref().map_or(ed.point(), |r| r.start))?;
+    let lang = comment_lang(
+        ed.cur(),
+        expression.as_ref().map_or(ed.point(), |r| r.start),
+    )?;
     let info = lang.info();
     let start = info.comment_start?;
     // A line comment would swallow the closing template delimiter.
@@ -218,7 +232,7 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
             }
         }
     }
-    if lang == Nix {
+    if matches!(lang, Nix | Sql) {
         starters.push("/*".to_string());
     }
     if lang == Haskell {
@@ -355,6 +369,7 @@ fn comment_search_forward(
             .starters
             .iter()
             .find(|s| pos + s.len() <= limit && t.starts_with_at(pos, s))
+            && !(st == "#" && structure.shell_symbol_hash(pos))
             // PHP attributes open with #[, not a line comment.
             && !(st == "#" && b.mode.lang() == Some(noel_syntax::Lang::Php) && t.starts_with_at(pos, "#["))
             && !in_string(&structure, pos, syn.quotes)
@@ -367,7 +382,9 @@ fn comment_search_forward(
             // In an HTML island a PHP comment can still be found
             // syntactically, but the HTML starter regexp won't match
             // the whitespace following its delimiter.
-            if syn.start.starts_with("<!--") && st != "<!--" {
+            if (syn.start.starts_with("<!--") && st != "<!--")
+                || (structure.lang == Some(noel_syntax::Lang::Sql) && st == "/*")
+            {
                 return Some((pos, end));
             }
             if !st.starts_with("<!--")
@@ -589,18 +606,21 @@ fn comment_indent(ed: &mut Editor) -> CmdResult {
         return Ok(());
     }
     let found = comment_search_forward(ed.cur(), &syn, bol, eol);
+    // A syntactic comment whose opening delimiter isn't recognized by
+    // the mode's starter regexp requires looking before the line.
     if bol == ed.point_min()
-        && syn.start.starts_with("<!--")
-        && found.is_some_and(|(p, _)| !ed.cur().text.starts_with_at(p, "<!--"))
+        && (syn.start.starts_with("<!--") || ed.cur().mode.lang() == Some(noel_syntax::Lang::Sql))
+        && found.is_some_and(|(p, _)| !ed.cur().text.starts_with_at(p, syn.start.trim_end()))
     {
         ed.set_point(bol);
         return Err(CmdError::user("Beginning of buffer"));
     }
     // Neither Lua's long brackets nor Protobuf's /* ... */ comments
-    // affect their modes' syntax tables.
+    // affect their modes' syntax tables. HEEx searches the current
+    // line for an HTML opener even inside a multiline comment.
     let line_only = matches!(
         ed.cur().mode.lang(),
-        Some(noel_syntax::Lang::Lua | noel_syntax::Lang::Proto)
+        Some(noel_syntax::Lang::Lua | noel_syntax::Lang::Proto | noel_syntax::Lang::Heex)
     );
     if found.is_none()
         && !line_only
@@ -647,6 +667,19 @@ fn comment_indent(ed: &mut Editor) -> CmdResult {
             (begpos, cpos)
         }
     };
+    // Alignment searches the preceding line too. If the first line
+    // starts a SQL block comment, leave the new starter inserted and
+    // point just before it, where the alignment failed.
+    if ed.cur().mode.lang() == Some(noel_syntax::Lang::Sql)
+        && bol > ed.point_min()
+        && ed.cur().text.line_beginning(bol - 1) == ed.point_min()
+        && comment_search_forward(ed.cur(), &syn, ed.point_min(), bol - 1)
+            .is_some_and(|(p, _)| ed.cur().text.starts_with_at(p, "/*"))
+        && !ed.cur().text.slice_string(bol..begpos).trim().is_empty()
+    {
+        ed.set_point(begpos);
+        return Err(CmdError::user("Beginning of buffer"));
+    }
     let cmark = ed
         .cur_mut()
         .text
@@ -1126,6 +1159,13 @@ fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
                     while ee > se && matches!(t.char_before(ee), Some(' ' | '\t')) {
                         ee -= 1;
                     }
+                } else if ed.cur().mode.lang() == Some(noel_syntax::Lang::Heex)
+                    && t.line_beginning(ee) > se
+                    && super::motion::skip_whitespace(t, t.line_beginning(ee), ee) == ee
+                {
+                    // Remove the line break before a closing delimiter
+                    // that was alone on its own line.
+                    ee = t.line_beginning(ee) - 1;
                 } else if ee > se && t.char_before(ee) == Some(' ') {
                     ee -= 1;
                 }
@@ -1287,6 +1327,15 @@ fn comment_or_uncomment_region(
 ) -> CmdResult {
     let (beg, end) = (beg.min(end), beg.max(end));
     if comment_only(ed, beg, end)? {
+        if ed.cur().mode.lang() == Some(noel_syntax::Lang::Sql) && beg == ed.point_min() {
+            let t = &ed.cur().text;
+            if t.starts_with_at(
+                super::motion::skip_whitespace(t, beg, t.line_limit(beg)),
+                "/*",
+            ) {
+                return Err(CmdError::user("Beginning of buffer"));
+            }
+        }
         uncomment_region(ed, beg, end)
     } else {
         comment_region(ed, beg, end, arg)
@@ -1360,6 +1409,11 @@ pub fn comment_dwim(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         let p = ed.point();
         ed.insert(&end)?;
         ed.set_point(p);
+        if ed.cur().mode.lang() == Some(noel_syntax::Lang::Heex) {
+            // The completed comment may now be outside an incomplete
+            // closing tag, even though the blank line was inside it.
+            indent_according_to_mode(ed)?;
+        }
     }
     Ok(())
 }
@@ -1513,7 +1567,8 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     // asked for one, and its lines are just broken.
     let pt = ed.point();
     // The language the break is in, before the line is broken.
-    let eff = ed.lang_at(pt);
+    ed.update_syntax();
+    let eff = comment_lang(ed.cur(), pt);
     normalize_comments(ed);
     let syn = known_syntax(ed);
     // The comment point is in, if any: its starter text and indentation
@@ -1528,9 +1583,10 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         while end > bol && matches!(t.char_before(end), Some(' ' | '\t')) {
             end -= 1;
         }
-        // Markdown finds HTML comments textually. The opener can be
+        // Markdown and HEEx find HTML comments textually. The opener can be
         // several lines back, or follow another comment on this line.
-        let start = if eff == Some(noel_syntax::Lang::Markdown) {
+        let html = matches!(eff, Some(Lang::Markdown | Lang::Heex));
+        let start = if html {
             static DELIMITER: std::sync::LazyLock<noel_text::Regex> =
                 std::sync::LazyLock::new(|| noel_text::Regex::new(r"<!--\|-->", false).unwrap());
             let p = t
@@ -1538,6 +1594,15 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
                 .range()
                 .start;
             t.starts_with_at(p, "<!--").then_some(p)?
+        } else if eff == Some(Lang::Sql)
+            && let Some((noel_syntax::Context::Comment, r)) = ed.cur().structure().literal_at(pt)
+            && r.start >= t.point_min()
+            && r.start < bol
+            && t.starts_with_at(r.start, "/*")
+        {
+            // A later line of a block still belongs to its opener,
+            // including an empty continuation line.
+            r.start
         } else if eff == Some(Lang::Make) {
             // A continued comment repeats the starter of the first
             // line unless the new line is itself a continuation.
@@ -1577,9 +1642,15 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         {
             return None;
         }
+        if eff == Some(Lang::Sql) && t.starts_with_at(start, "/*") {
+            let close = comment_end_pos(t, start);
+            if close <= pt && close >= start + 4 && t.starts_with_at(close - 2, "*/") {
+                return None;
+            }
+        }
         let after = if eff == Some(noel_syntax::Lang::GoWork) && start < bol {
             super::motion::skip_whitespace(t, bol, end)
-        } else if eff == Some(noel_syntax::Lang::Markdown) {
+        } else if html {
             // Keep all padding owned by the opener, including when
             // the split is partway through an adjacent closing token.
             super::motion::skip_whitespace(t, start + 4, end)
@@ -1653,6 +1724,14 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     };
     match comment {
         None => indent_according_to_mode(ed),
+        // sql-mode recognizes block syntax but defines no block
+        // continuation string. The break precedes its padding error.
+        Some((starter, ..)) if eff == Some(Lang::Sql) && starter.starts_with("/*") => {
+            let p = ed.point();
+            ed.insert("\n")?;
+            ed.set_point(p);
+            Err(CmdError::user("Args out of range: \"\", 1, nil"))
+        }
         // CSS `/* ... */` comments continue across lines without repeating
         // `/*` (`comment-style = 'indent`), and so does any comment with
         // an end in mhtml-ts-mode (`comment-multi-line = t`).
@@ -1725,9 +1804,9 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
                 ed.delete_region(c..c + 1)?;
             }
             ed.set_point(c);
-            // A Markdown split redoes at the inserted closing token.
+            // An HTML comment split redoes at the inserted closing token.
             // Other modes leave point after the new starter on redo.
-            let redo = if mode_lang == Some(Lang::Markdown) {
+            let redo = if matches!(mode_lang, Some(Lang::Markdown | Lang::Heex)) {
                 ws_start
             } else {
                 c

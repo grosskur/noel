@@ -1,0 +1,9 @@
+# Move back to a template comment from the next line.
+--- file a.heex
+<div>
+  <%!-- greeting --%>
+  <point><span>Hi</span>
+</div>
+--- mode heex-ts-mode
+--- keys
+C-M-p

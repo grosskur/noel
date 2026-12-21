@@ -1,0 +1,21 @@
+{
+  "buffer": "a.sql",
+  "text": "\nSELECT AS label;\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "'a;b'"
+  ],
+  "message": null,
+  "buffers": [
+    "a.sql",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sql": "'a;b'\nSELECT AS label;\n"
+  },
+  "minibuffer": null
+}

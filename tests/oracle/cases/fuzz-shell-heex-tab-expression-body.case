@@ -1,0 +1,10 @@
+# Point inside the local Elixir expression uses the template line as the anchor.
+--- file a.heex
+<div>
+  <p>{@ti
+
+    t<point>le}</p>
+</div>
+--- mode heex-ts-mode
+--- keys
+TAB

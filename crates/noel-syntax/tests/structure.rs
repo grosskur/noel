@@ -47,10 +47,6 @@ const BRACKET_IN_STRING: &str = "a bracket in a string or comment with no \
     partner there: Emacs scans out of the string and matches it with a \
     bracket elsewhere; noel matches brackets within one string or comment";
 
-const BASH_OPENER: &str = "between the `$` and the bracket of `$(` or \
-    `${`, bash-ts-mode moves as if before the expansion; noel as if \
-    inside it, as in a token";
-
 /// go.go's line 14 holds `]` in a raw string.
 const GO_RAW_STRING: &str = "go-ts-mode's syntax table gives a raw string's \
     backquotes no string syntax, so the character scan its commands fall \
@@ -96,20 +92,6 @@ const DEVIATIONS: &[Deviation] = &[
         "after an #include's file name, c-ts-mode moves back as if the \
          include line, not the name's string, were the list; noel moves \
          over the string",
-    ),
-    dev(
-        "bash.sh",
-        &["fs1", "fs-1", "fs2", "fs-2", "fl1", "fl-1", "dl-1"],
-        50,
-        50,
-        BASH_OPENER,
-    ),
-    dev(
-        "bash.sh",
-        &["fs1", "fs-1", "fs2", "fs-2", "fl1", "fl-1", "dl-1"],
-        58,
-        58,
-        BASH_OPENER,
     ),
     dev(
         "toml.toml",

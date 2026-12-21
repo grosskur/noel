@@ -1,0 +1,10 @@
+# Align the left arrow inside the shared Elixir directive parse.
+--- file a.heex
+<ul>
+  <%= for item <point><- @items do %>
+    <li>{item}</li>
+  <% end %>
+</ul>
+--- mode heex-ts-mode
+--- keys
+RET

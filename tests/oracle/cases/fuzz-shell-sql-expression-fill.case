@@ -1,0 +1,9 @@
+# A complete expression followed by a newline leaves its line ending matched.
+--- file a.sql
+foo
+SELECT id
+FROM users;
+<point><eof>
+--- mode sql-mode
+--- keys
+M-q C-M-e

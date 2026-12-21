@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "foo() { # note\n    echo ok\n}\n",
+  "point": 1,
+  "mark": 30,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Indenting region...done",
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "foo() { # note\n  echo ok\n}\n"
+  },
+  "minibuffer": null
+}

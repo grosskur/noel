@@ -1,0 +1,10 @@
+# Leave a heredoc with extra text after its terminator.
+--- file a.sh
+greet() {
+    local name=${1:-world}
+    cat <<EOF
+Hello, $name
+EOF )<point>}
+--- mode bash-ts-mode
+--- keys
+C-M-u

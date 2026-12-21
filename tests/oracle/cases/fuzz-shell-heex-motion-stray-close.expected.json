@@ -1,0 +1,19 @@
+{
+  "buffer": "a.heex",
+  "text": "<ul>\n\n  <% end %>>\n",
+  "point": 18,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Not between two complete sexps",
+  "buffers": [
+    "a.heex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.heex": "<ul>\n\n  <% end %>>\n"
+  },
+  "minibuffer": null
+}

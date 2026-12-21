@@ -1,0 +1,10 @@
+# Deleting blank lines searches for the next nonblank character.
+--- file a.sql
+-- customers
+SELECT <point>id, name
+FROM users
+WHERE id > 3
+ORDER BY name;
+--- mode sql-mode
+--- keys
+C-x C-o M-> C-M-e

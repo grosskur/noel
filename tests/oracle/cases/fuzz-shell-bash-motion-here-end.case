@@ -1,0 +1,10 @@
+# Scan to the end marker from the last body line.
+--- file a.sh
+greet() {
+    cat <<EOF
+Hello, $name<point>
+EOF
+}
+--- mode bash-ts-mode
+--- keys
+C-M-f

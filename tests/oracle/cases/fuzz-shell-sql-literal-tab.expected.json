@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sql",
+  "text": "SELECT 'a ;b' AS label;\n-- next query\nSELECT 2;\n",
+  "point": 11,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sql",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sql": "SELECT 'a\t;b' AS label;\n-- next query\nSELECT 2;\n"
+  },
+  "minibuffer": null
+}

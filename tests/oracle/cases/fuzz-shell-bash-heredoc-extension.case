@@ -1,0 +1,10 @@
+# A delimiter with a nonblank suffix is still part of the literal body.
+--- file a.sh
+greet() {
+    cat <<EOF
+Hello, $who
+EOF.<point>
+}
+--- mode bash-ts-mode
+--- keys
+M-j

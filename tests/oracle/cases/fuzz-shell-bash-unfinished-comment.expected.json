@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "# script\nfoo() {\n  if [ -n \"$1\" ]; then\n    echo \"$1\"\ni\n  f\n}\n    # ",
+  "point": 69,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "# script\nfoo() {\n  if [ -n \"$1\" ]; then\n    echo \"$1\"\ni\n  f\n}\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,8 @@
+# An incomplete definition leaves its opening delimiter matched even on a scan error.
+--- file a.sql
+(<point>-- heading
+SELECT 1
+FROM t;
+--- mode sql-mode
+--- keys
+C-M-h C-M-a

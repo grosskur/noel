@@ -304,32 +304,36 @@ const TOML: Things = Things {
 };
 
 const BASH: Things = Things {
-    // An ERROR can start at the open paren of a function signature
-    // and end at an unrelated closing paren anywhere in its body.
+    // Only interpolated strings are lists. A single-quoted pattern
+    // is skipped when searching for the next group.
     list: |n| {
-        (!n.is_error() && bracketed(n))
-            || kind_in(
-                n,
-                &[
-                    "arithmetic_expansion",
-                    "array",
-                    "brace_expression",
-                    "case_statement",
-                    "command_substitution",
-                    "compound_statement",
-                    "do_group",
-                    "expansion",
-                    "if_statement",
-                    "parenthesized_expression",
-                    "process_substitution",
-                    "raw_string",
-                    "string",
-                    "subshell",
-                    "test_command",
-                ],
-            )
+        kind_in(
+            n,
+            &[
+                "arithmetic_expansion",
+                "array",
+                "brace_expression",
+                "case_statement",
+                "command_substitution",
+                "compound_statement",
+                "do_group",
+                "expansion",
+                "if_statement",
+                "parenthesized_expression",
+                "process_substitution",
+                "string",
+                "subshell",
+                "test_command",
+            ],
+        )
     },
-    sexp_default: never,
+    // Between $ and its opening bracket the character scan can
+    // cross the boundary of the expansion.
+    sexp_default: |n| {
+        matches!(n.kind(), "${" | "$(")
+            && n.parent()
+                .is_some_and(|p| matches!(p.kind(), "expansion" | "command_substitution"))
+    },
     sexp_lists: true,
     defun_semicolon: false,
     defuns_only: false,
@@ -1847,6 +1851,7 @@ const HEEX: Things = Things {
                 "tag",
                 "component",
                 "slot",
+                "doctype",
                 "expression",
                 "directive",
                 "comment",
@@ -1861,7 +1866,7 @@ const HEEX: Things = Things {
                 n,
                 &[
                     "fragment", "comment", "<!--", "-->", "<%!--", "--%>", "<", ">", "</", "/>",
-                    "{", "}", "<%", "<%=", "%>",
+                    "<:", "</:", "{", "}", "<%", "<%=", "%>",
                 ],
             )
         },
@@ -2214,6 +2219,18 @@ impl<'a> Structure<'a> {
             return Vec::new();
         };
         let mut out = Vec::with_capacity(2);
+        // A do block can span several directives. Its Elixir tree
+        // supplies siblings even across intervening HTML, while the
+        // enclosing template still bounds list movement.
+        if lang == Lang::Heex
+            && let Some(m) = self.mhtml
+            && let Some(elixir) = &m.elixir
+            && let Some(at) = pos.checked_add_signed(offset)
+            && let Some((_, node)) = mhtml::expression_at(lang, tree, Some(m), at)
+            && node.kind() != "expression_value"
+        {
+            out.push((&ELIXIR, elixir.root_node(), Lang::Elixir));
+        }
         if let Some(m) = self.mhtml
             && let Some(probe) = pos.checked_add_signed(offset)
             && let Some((l, tree)) = m.embedded_at(probe)
@@ -2404,8 +2421,14 @@ impl<'a> Structure<'a> {
         {
             sibling = None;
         }
-        let default = default.filter(|&d| {
-            self.lang != Some(Lang::Ruby) || self.ruby_scan_inside(root, pos, d, sexp)
+        let default = default.filter(|&d| match self.lang {
+            Some(Lang::Ruby) => self.ruby_scan_inside(root, pos, d, sexp),
+            // A damaged shell string has no closing quote. A
+            // character scan can't walk backward out of it.
+            Some(Lang::Bash) if root.has_error() && sexp && d < pos => {
+                self.unclosed_quote(d..pos).is_none()
+            }
+            _ => true,
         });
         if let Some(d) = default {
             let (lt, lroot) = parsers
@@ -2416,7 +2439,7 @@ impl<'a> Structure<'a> {
             } else {
                 node_at(lroot, pos.saturating_sub(1))
             };
-            if sexp && (lt.sexp_default)(leaf) {
+            if (sexp || self.lang == Some(Lang::Bash)) && (lt.sexp_default)(leaf) {
                 return Ok(d);
             }
             let before_sibling = sibling.is_none_or(|s| {
@@ -2509,6 +2532,13 @@ impl<'a> Structure<'a> {
     /// Parse the expression containing point at its original offsets.
     pub(super) fn template_value(&self, pos: usize) -> Option<(Lang, tree_sitter::Tree)> {
         let (lang, node) = mhtml::expression_at(self.lang?, self.tree?, self.mhtml, pos)?;
+        if lang == Lang::Elixir && node.kind() != "expression_value" {
+            let tree = match self.mhtml {
+                Some(page) => page.elixir.clone()?,
+                None => mhtml::heex_directives(self.tree?, self.text.rope())?,
+            };
+            return Some((lang, tree));
+        }
         let mut parser = tree_sitter::Parser::new();
         parser.set_language(&lang.grammar()).ok()?;
         Some((
@@ -2526,10 +2556,23 @@ impl<'a> Structure<'a> {
         sexp: bool,
     ) -> Option<Result<usize, ScanError>> {
         let (t, root) = self.list_things()?;
-        if let Some((lang, tree)) = self.template_value(pos)
-            && (lang != Lang::Elixir || pos > tree.root_node().start_byte())
-        {
-            return Structure::new(self.text, Some(&tree), Some(lang)).ts_forward(pos, n, sexp);
+        let probe = if self.lang == Some(Lang::Heex) && n == -1 {
+            self.text.prev_char_pos(pos)
+        } else {
+            pos
+        };
+        if let Some((lang, tree)) = self.template_value(probe) {
+            let root = tree.root_node();
+            // At the first token, a backward step belongs to the
+            // surrounding directive. List motion consults both trees
+            // when the expression spans several directives.
+            let shared = lang == Lang::Elixir && tree.included_ranges().len() > 1;
+            if lang != Lang::Elixir
+                || (shared && sexp && (n > 0 || pos > root.start_byte()))
+                || (!shared && pos > root.start_byte())
+            {
+                return Structure::new(self.text, Some(&tree), Some(lang)).ts_forward(pos, n, sexp);
+            }
         }
         if let (true, Some((pred, text))) = (sexp, t.sexp) {
             return Some(self.sexp_forward(root, pos, n, pred, text));
@@ -2627,8 +2670,12 @@ impl<'a> Structure<'a> {
         let mut p = pos;
         for _ in 0..n.unsigned_abs() {
             let parent = self.thing_at(root, p, pred, true);
-            let next = self.thing_next(root, p, pred);
-            let prev = self.thing_prev(root, p, pred);
+            // Recovery may insert an empty HEEx component name
+            // after <. It is reachable, but never a step in place.
+            let visible =
+                |n: Node| self.lang != Some(Lang::Heex) || n.start_byte() != p || n.end_byte() != p;
+            let next = self.thing_next(root, p, |n| visible(n) && pred(n));
+            let prev = self.thing_prev(root, p, |n| visible(n) && pred(n));
             let step = match (forward, next, prev) {
                 (true, Some(x), _) => Some(x.end_byte()),
                 (false, _, Some(x)) => Some(x.start_byte()),
@@ -2658,6 +2705,12 @@ impl<'a> Structure<'a> {
         let inc = n.signum();
         let mut p = pos;
         for _ in 0..n.unsigned_abs() {
+            if inc < 0
+                && let Some(body) = self.heredoc_ended_at(p)
+            {
+                p = self.out_of_string(body, inc);
+                continue;
+            }
             if self.lang == Some(Lang::Ruby)
                 && inc < 0
                 && p > 0
@@ -2669,7 +2722,12 @@ impl<'a> Structure<'a> {
                 p = body.start_byte();
                 continue;
             }
-            if let Some((lang, tree)) = self.template_value(p)
+            let probe = if self.lang == Some(Lang::Heex) && inc < 0 {
+                self.text.prev_char_pos(p)
+            } else {
+                p
+            };
+            if let Some((lang, tree)) = self.template_value(probe)
                 && p > tree.root_node().start_byte()
             {
                 let inner = Structure::new(self.text, Some(&tree), Some(lang));
@@ -2743,11 +2801,16 @@ impl<'a> Structure<'a> {
             // A closer enclosing bracket wins, and a new HTML range
             // ends the PHP context altogether.
             if inc < 0
-                && self.lang == Some(Lang::Php)
+                && matches!(self.lang, Some(Lang::Php | Lang::Bash))
                 && self.sub_at(p.saturating_sub(1)).is_none()
-                && let Some(q) = self.open_damaged_string(self.floor..p)
+                && root.has_error()
+                && let Some(q) = self.unclosed_quote(self.floor..p)
                 && parent.is_none_or(|n| n.start_byte() < q)
-                && default.is_none_or(|d| d < q)
+                && default.is_none_or(|d| {
+                    d < q
+                        || (self.lang == Some(Lang::Bash)
+                            && node_at(root, d).kind() == "string_content")
+                })
             {
                 p = q;
                 continue;
@@ -2802,6 +2865,15 @@ impl<'a> Structure<'a> {
     /// prose, or the leaf at `pos`, as `treesit-node-at` finds it, is
     /// text (a comment, a heredoc), whose sentences are prose too.
     pub fn forward_sentence(&self, pos: usize, n: i64) -> Option<usize> {
+        if self.lang == Some(Lang::Heex)
+            && let Some((Lang::Elixir, tree)) = self.template_value(pos)
+            && let Some(q) =
+                Structure::new(self.text, Some(&tree), Some(Lang::Elixir)).forward_sentence(pos, n)
+            && tree.root_node().start_byte() <= q
+            && q <= tree.root_node().end_byte()
+        {
+            return Some(q);
+        }
         let forward = n > 0;
         let mut p = pos;
         let mut scan = |pred: Pred, root| {
@@ -2837,6 +2909,19 @@ impl<'a> Structure<'a> {
             {
                 return Some(end);
             }
+        }
+        // A directive can be the first thing in a template. Before
+        // the first HTML sentence, stop at its embedded language.
+        if !forward
+            && self.lang == Some(Lang::Heex)
+            && let Some(elixir) = self.mhtml.and_then(|m| m.elixir.as_ref())
+            && let Some(r) = elixir
+                .included_ranges()
+                .into_iter()
+                .rev()
+                .find(|r| r.end_byte < pos)
+        {
+            return Some(r.end_byte);
         }
         // With no further PHP statement, stop at the edge of this
         // PHP range before continuing in the HTML parser.
@@ -2894,9 +2979,9 @@ impl<'a> Structure<'a> {
                         p = next;
                         continue;
                     }
-                } else if p == root.start_byte()
-                    && forward
-                    && let Some(first) = root.named_child(0).and_then(|v| v.child(0))
+                } else if forward
+                    && let Some(first) =
+                        sibling_thing(root, p, ELIXIR.motion().0, false).and_then(|v| v.child(0))
                 {
                     p = first.end_byte();
                     continue;
@@ -2913,10 +2998,10 @@ impl<'a> Structure<'a> {
             // outside that list.
             let sibling = parsers.iter().find_map(|&(pt, proot, lang)| {
                 if lang == Lang::Heex {
-                    // Stay within the current expression, including
-                    // when the next tag is outside this attribute.
+                    // Text is itself a sexp. From inside it, down-list
+                    // can still enter the following closing tag.
                     if forward {
-                        self.thing_next(proot, p, pt.motion().0)
+                        sibling_thing(proot, p, pt.motion().0, false)
                     } else {
                         let at = if p > 0 && self.text.starts_with_at(p - 1, "</") {
                             p - 1
@@ -3165,6 +3250,7 @@ impl<'a> Structure<'a> {
             // leaves forward-sexp and list motion to character syntax.
             let embedded;
             let doc;
+            let expression;
             let sibling = if self.treesit
                 && matches!(
                     self.lang,
@@ -3186,7 +3272,13 @@ impl<'a> Structure<'a> {
                     .find_map(|root| sibling_thing(root, p, named, n < 0))
             } else {
                 doc = self.phpdoc_at(p);
-                doc.iter()
+                expression = (self.lang == Some(Lang::Heex))
+                    .then(|| self.template_value(p.checked_add_signed(offset)?))
+                    .flatten();
+                expression
+                    .iter()
+                    .map(|(_, t)| t)
+                    .chain(doc.iter())
                     .map(|tree| tree.root_node())
                     .chain(
                         self.parsers_at(p, offset)

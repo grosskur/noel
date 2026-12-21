@@ -1,0 +1,6 @@
+# A slot opener has no preceding sexp inside the tag.
+--- file a.heex
+<.card><:<point>title>Hi</:title></.card>
+--- mode heex-ts-mode
+--- keys
+C-M-b

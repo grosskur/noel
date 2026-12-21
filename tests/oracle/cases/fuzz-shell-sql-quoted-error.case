@@ -1,0 +1,7 @@
+# An incomplete expression retains single-quoted text as one sexp.
+--- file a.sql
+SELECT ('é',
+é<point>'hi');
+--- mode sql-mode
+--- keys
+C-M-f

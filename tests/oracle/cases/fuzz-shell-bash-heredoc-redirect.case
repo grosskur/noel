@@ -1,0 +1,11 @@
+# A line break before the delimiter is outside the literal body.
+--- file a.sh
+greet() {
+    local who=guest
+    cat <<<point>EOF
+Hello, $who
+EOF
+}
+--- mode bash-ts-mode
+--- keys
+M-j

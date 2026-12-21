@@ -1,0 +1,9 @@
+# Keep a directive's first expression with its opening delimiter when wrapping prose.
+--- file a.heex
+<p>
+  Your <point>display name is <%= @name %> today.
+</p>
+--- mode heex-ts-mode
+--- set fill-column 27
+--- keys
+M-q

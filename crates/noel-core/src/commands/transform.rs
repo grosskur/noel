@@ -327,6 +327,14 @@ pub fn zap_to_char(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let Some(end) = found else {
         return Err(CmdError::user(format!("Search failed: \"{}\"", c)));
     };
+    if n != 0 && ed.cur().mode.lang() == Some(noel_syntax::Lang::Sql) {
+        let hit = if n > 0 {
+            t.prev_char_pos(end)..end
+        } else {
+            end..t.next_char_pos(end)
+        };
+        super::sql::remember_search(ed.cur_mut(), hit);
+    }
     kill::kill_region_between(ed, pt, end)
 }
 

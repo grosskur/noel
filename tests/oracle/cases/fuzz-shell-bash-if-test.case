@@ -1,0 +1,10 @@
+# Indent the split condition after an if.
+--- file a.sh
+g() {
+  if <point>[ -n "$1" ]; then
+ echo hi
+fi
+}
+--- mode bash-ts-mode
+--- keys
+RET

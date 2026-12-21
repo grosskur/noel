@@ -1,0 +1,8 @@
+# An HEEx comment continues under its opener.
+--- file a.heex
+<div>
+  <%!-- gre<point>eting --%>
+</div>
+--- mode heex-ts-mode
+--- keys
+M-j

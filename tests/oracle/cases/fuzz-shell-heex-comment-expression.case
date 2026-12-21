@@ -1,0 +1,6 @@
+# A comment requested inside an Elixir expression goes after the enclosing markup.
+--- file a.heex
+<p>{@it<point>em}</p>
+--- mode heex-ts-mode
+--- keys
+M-; o k

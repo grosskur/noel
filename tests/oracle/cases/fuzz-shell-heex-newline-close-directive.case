@@ -1,0 +1,10 @@
+# The opening directive’s final delimiter follows the indentation of the directive.
+--- file a.heex
+<ul>
+  <%= for item <- @items do <point>%>
+    <li>{item}</li>
+  <% end %>
+</ul>
+--- mode heex-ts-mode
+--- keys
+RET

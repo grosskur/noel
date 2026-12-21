@@ -1,0 +1,8 @@
+# A leading pipeline operator keeps the space moved by RET.
+--- file a.sh
+for item in one two; do
+  echo "$item"<point> | sort
+done
+--- mode bash-ts-mode
+--- keys
+RET

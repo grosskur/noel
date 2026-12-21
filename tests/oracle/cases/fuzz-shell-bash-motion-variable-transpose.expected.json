@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "echo \"$@\"\n",
+  "point": 8,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Not between two complete sexps",
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "echo \"$@\"\n"
+  },
+  "minibuffer": null
+}

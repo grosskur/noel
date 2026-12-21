@@ -214,6 +214,22 @@ pub(super) fn template_indent(
     if node.start_byte() >= cx.start {
         return None;
     }
+    // An HEEx block directive shares an Elixir parse with its closing
+    // directive. The code can reach the top level of that parse even
+    // inside a nested tag. Only local expressions use the tag as a
+    // minimum indentation below.
+    if cx.lang == Lang::Heex
+        && cx.opts.major_mode
+        && matches!(
+            node.kind(),
+            "partial_expression_value" | "ending_expression_value"
+        )
+        && let Some(body) = &page.elixir
+    {
+        let mut sub = Cx::new(lang, body, cx.text, cx.line, cx.opts);
+        sub.batch = cx.batch;
+        return Some(super::scripts::heex_directive(&sub));
+    }
     // In Astro, a `permissible_text` fragment after a nested element inside
     // `{...}` (e.g. the closing `)}`) starts with the newline after the element.
     // Let `html::indent` align lines whose own non-blank text begins here.
@@ -231,7 +247,13 @@ pub(super) fn template_indent(
     let body = crate::ranked::parse_node(&mut parser, cx.text, node)?;
     let mut sub = Cx::new(lang, &body, cx.text, cx.line, cx.opts);
     sub.batch = cx.batch;
-    let top = cx.bol_column(node.start_byte()) + cx.opts.offset;
+    // The local parser supplies a minimum indentation only while
+    // point is within its range, excluding the closing brace.
+    let top = if cx.opts.major_mode && lang == Lang::Elixir && cx.text.point() == node.end_byte() {
+        0
+    } else {
+        cx.bol_column(node.start_byte()) + cx.opts.offset
+    };
     Some(if lang == Lang::Elixir {
         match super::scripts::indent(&sub) {
             Indentation::Column(c) => Indentation::Column(c.max(top)),

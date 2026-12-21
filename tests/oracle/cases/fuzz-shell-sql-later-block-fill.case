@@ -1,0 +1,8 @@
+# A block comment after code belongs to the surrounding text paragraph.
+--- file a.sql
+SELECT 1;
+/* te<point>st */
+SELECT 2;
+--- mode sql-mode
+--- keys
+M-q

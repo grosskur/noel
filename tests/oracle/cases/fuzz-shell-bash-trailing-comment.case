@@ -1,0 +1,8 @@
+# A trailing comment is not the first command in a function.
+--- file a.sh
+foo() { # note<point>
+  echo ok
+}
+--- mode bash-ts-mode
+--- keys
+M-j

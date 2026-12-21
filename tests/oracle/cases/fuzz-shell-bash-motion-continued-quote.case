@@ -1,0 +1,12 @@
+# Find the parameter before the continuation line.
+--- file a.sh
+# shell comment
+foo() {
+  if [ -1 "$n
+  <point>" ]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+C-M-b

@@ -1,0 +1,8 @@
+# A split attribute string continues one level inside the opening line.
+--- file a.heex
+<div>
+  <p class="bo<point>x">Text</p>
+</div>
+--- mode heex-ts-mode
+--- keys
+RET

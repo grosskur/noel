@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "grep '^key=' \"$file\"\n",
+  "point": 21,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "grep '^key=' \"$file\"\n"
+  },
+  "minibuffer": null
+}

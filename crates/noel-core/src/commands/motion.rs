@@ -590,8 +590,8 @@ pub enum Paragraphs {
     CComments,
     /// sh-mode's: a `#!/` line separates too.
     Shell,
-    /// Ruby's: empty lines and form feeds at the start of a line.
-    Ruby,
+    /// Ruby and SQL separate on empty lines and leading form feeds.
+    EmptyLines,
     /// Markdown's while `M-q` fills a paragraph as text: a line that
     /// starts with `<!--` starts one, as a line that starts a comment
     /// does in any mode with comments whose `M-q` fills as text.
@@ -622,7 +622,7 @@ impl Paragraphs {
                 | Wgsl | Cue,
             ) => Paragraphs::CComments,
             Some(Bash | Fish | Nu) => Paragraphs::Shell,
-            Some(Ruby) => Paragraphs::Ruby,
+            Some(Ruby | Sql) => Paragraphs::EmptyLines,
             Some(Html | Mhtml | Xml | Astro | Erb | Vue | Svelte | Heex) => Paragraphs::Html,
             _ => Paragraphs::Text,
         }
@@ -631,7 +631,7 @@ impl Paragraphs {
     /// Whether the line starting at `bol` separates paragraphs (blank or
     /// matching the mode's `paragraph-separate`).
     pub fn is_separator(self, t: &Text, bol: usize) -> bool {
-        if matches!(self, Paragraphs::Shell | Paragraphs::Ruby) {
+        if matches!(self, Paragraphs::Shell | Paragraphs::EmptyLines) {
             return looking_at_separator(t, bol, self);
         }
         let eol = t.line_limit(bol);
@@ -666,17 +666,9 @@ impl Paragraphs {
                 p > m && skip_whitespace(t, p, eol) == eol
             }
             Paragraphs::Shell => t.starts_with_at(pos, "#!/"),
-            Paragraphs::Ruby => t.char_at(pos) == Some('\x0c') && pos == t.line_beginning(pos),
-        }
-    }
-
-    /// Whether the text at `pos`, after its line's blanks, starts a
-    /// paragraph without separating two.
-    fn starts(self, t: &Text, pos: usize) -> bool {
-        match self {
-            Paragraphs::HtmlComments => t.starts_with_at(pos, "<!--"),
-            Paragraphs::Html => sgml_tag_end(t, pos).is_some(),
-            _ => false,
+            Paragraphs::EmptyLines => {
+                t.char_at(pos) == Some('\x0c') && pos == t.line_beginning(pos)
+            }
         }
     }
 }
@@ -685,7 +677,7 @@ impl Paragraphs {
 /// one: `<` or `</`, then nothing or a name and attributes, then `>`. The
 /// attributes are any text without `/`, `<` or `>`, and quoted strings
 /// with anything in them, so the tag may run over several lines.
-fn sgml_tag_end(t: &Text, pos: usize) -> Option<usize> {
+pub(super) fn sgml_tag_end(t: &Text, pos: usize) -> Option<usize> {
     if t.byte_at(pos) != Some(b'<') {
         return None;
     }
@@ -742,9 +734,16 @@ fn line_is_separator(t: &Text, bol: usize, style: Paragraphs) -> bool {
 
 /// `^[ \t]*\(\f\|[ \t]*$\|[ \t\f]*$\)`: the line is a paragraph start or
 /// separator.
-fn line_starts_paragraph(t: &Text, bol: usize, style: Paragraphs) -> bool {
+fn line_starts_paragraph(t: &Text, bol: usize, style: Paragraphs, limit: usize) -> bool {
     let p = skip_whitespace(t, bol, t.line_limit(bol));
-    t.char_at(p) == Some('\x0c') || style.starts(t, p) || line_is_separator(t, bol, style)
+    if t.char_at(p) == Some('\x0c') {
+        return true;
+    }
+    if style == Paragraphs::Html {
+        return blank_to_eol(t, p) || sgml_tag_end(t, p).is_some_and(|end| end <= limit);
+    }
+    (style == Paragraphs::HtmlComments && t.starts_with_at(p, "<!--"))
+        || line_is_separator(t, bol, style)
 }
 
 /// Whether the text from `pos` to the end of its line is only spaces,
@@ -752,7 +751,7 @@ fn line_starts_paragraph(t: &Text, bol: usize, style: Paragraphs) -> bool {
 /// own separator.
 fn looking_at_separator(t: &Text, pos: usize, style: Paragraphs) -> bool {
     // These modes keep lines containing only spaces in the paragraph.
-    if matches!(style, Paragraphs::Shell | Paragraphs::Ruby) {
+    if matches!(style, Paragraphs::Shell | Paragraphs::EmptyLines) {
         return t.line_limit(pos) == pos || style.separates(t, pos);
     }
     blank_to_eol(t, pos) || style.separates(t, pos)
@@ -786,9 +785,12 @@ pub fn forward_paragraph_in(t: &Text, mut pos: usize, mut arg: i64, style: Parag
         }
         arg += 1;
         // The nearest separator or paragraph-start line at or above it.
+        // A backward search cannot match an SGML tag whose closing
+        // bracket is on a line beyond the one where the search began.
+        let limit = t.line_limit(b);
         let mut l = b;
         let found = loop {
-            if line_starts_paragraph(t, l, style) {
+            if line_starts_paragraph(t, l, style, limit) {
                 break Some(l);
             }
             if l == t.point_min() {
@@ -845,7 +847,7 @@ pub fn forward_paragraph_in(t: &Text, mut pos: usize, mut arg: i64, style: Parag
                 pos = t.point_max();
                 break;
             }
-            if line_starts_paragraph(t, b, style) {
+            if line_starts_paragraph(t, b, style, t.point_max()) {
                 pos = b;
                 break;
             }

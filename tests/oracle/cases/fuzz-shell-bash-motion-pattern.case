@@ -1,0 +1,6 @@
+# Skip a single-quoted pattern when looking for the next group.
+--- file a.sh
+grep <point>'^key=' "$file"
+--- mode bash-ts-mode
+--- keys
+C-M-n

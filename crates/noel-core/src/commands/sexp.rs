@@ -279,6 +279,7 @@ fn punct_or_space(ed: &Editor, c: char) -> bool {
         '<' | '>' => sgml,
         // Atom and attribute prefixes stop a punctuation skip.
         ':' | '@' if lang == Some(Lang::Elixir) => true,
+        '$' if lang == Some(Lang::Bash) => true,
         '(' | ')' | '`' if lang == Some(Lang::Yaml) => false,
         '\'' | '`' if matches!(lang, Some(Lang::GoMod | Lang::GoWork)) => false,
         // Text mode treats both double quotes and backquotes as
@@ -333,7 +334,13 @@ fn sexp_ends(ed: &mut Editor, arg: i64) -> Result<(usize, usize), CmdError> {
     let t = &ed.cur().text;
     let make = ed.cur().mode.lang() == Some(noel_syntax::Lang::Make);
     let symbol = |at, c| {
-        symbol_constituent(ed, c) || (make && c == '#' && ed.cur().structure().make_symbol_hash(at))
+        symbol_constituent(ed, c)
+            || (matches!(c, '@' | '?')
+                && ed.cur().mode.lang() == Some(noel_syntax::Lang::Bash)
+                && t.char_before(at) == Some('$'))
+            || (c == '#'
+                && (ed.cur().structure().shell_symbol_hash(at)
+                    || (make && ed.cur().structure().make_symbol_hash(at))))
     };
     let on_symbol = if arg > 0 {
         t.char_at(pt).is_some_and(|c| symbol(pt, c))
@@ -376,6 +383,8 @@ fn sexp_ends(ed: &mut Editor, arg: i64) -> Result<(usize, usize), CmdError> {
     let skippable = |q, c| match c {
         '\n' if make => t.char_before(q) == Some('\\'),
         '\\' if make => t.char_at(q + 1) == Some('\n'),
+        '>' if ed.cur().structure().stray_template_angle(q) => true,
+        '@' | '?' if symbol(q, c) => false,
         _ => !tag_bracket(q, c) && blank_or_punct(ed, c),
     };
     let mut p = pt;
@@ -440,6 +449,12 @@ fn sexp_ends(ed: &mut Editor, arg: i64) -> Result<(usize, usize), CmdError> {
             {
                 break;
             }
+            Some('@' | '?')
+                if ed.cur().mode.lang() == Some(noel_syntax::Lang::Bash)
+                    && t.char_before(if arg > 0 { q } else { q - 1 }) == Some('$') =>
+            {
+                break;
+            }
             Some('\\') if make && t.char_at(if arg > 0 { q + 1 } else { q }) != Some('\n') => break,
             Some(c) if punct_or_space(ed, c) && arg > 0 => q += c.len_utf8(),
             Some(c) if punct_or_space(ed, c) => q -= c.len_utf8(),
@@ -451,6 +466,19 @@ fn sexp_ends(ed: &mut Editor, arg: i64) -> Result<(usize, usize), CmdError> {
 }
 
 pub fn transpose_sexps(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    // Looking back for the edge of a symbol leaves its final
+    // constituent matched before the text moves.
+    if ed.cur().mode.lang() == Some(noel_syntax::Lang::Sql) {
+        let p = ed.point();
+        let t = &ed.cur().text;
+        if p > t.point_min()
+            && t.char_before(p).is_some_and(|c| symbol_constituent(ed, c))
+            && !t.char_at(p).is_some_and(|c| symbol_constituent(ed, c))
+        {
+            let from = t.prev_char_pos(p);
+            super::sql::remember_search(ed.cur_mut(), from..p);
+        }
+    }
     // A backward scan before the first input sexp crosses the prompt.
     // Leave point at the end of its last symbol when the edit fails.
     if ed.current == ed.minibuffer

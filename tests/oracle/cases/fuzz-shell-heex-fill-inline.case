@@ -1,0 +1,8 @@
+# A comment directly following a paragraph-start tag keeps its padding.
+--- file a.heex
+<div>
+  <p> <!-- <point> -->
+</div>
+--- mode heex-ts-mode
+--- keys
+M-q

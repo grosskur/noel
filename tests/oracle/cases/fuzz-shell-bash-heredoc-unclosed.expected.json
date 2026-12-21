@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "f() {\n  cat <<EOF\nhello\n }\n",
+  "point": 26,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Warning: smie-indent-virtual at pos 26 got: noindent",
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "f() {\n  cat <<EOF\nhello\n}\n"
+  },
+  "minibuffer": null
+}

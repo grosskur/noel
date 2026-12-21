@@ -1,8 +1,26 @@
 # Terminal Emacs compatibility after the review
 
+## HEEx, Bash and SQL
+
+The [latest replay](../tests/oracle/campaign.md#heex-bash-and-sql)
+resolved **157 of 215** differences in these modes at `bcace73`. All
+1,019 saved HEEx sessions now match GNU Emacs. Bash differences fell
+from 74 to 28 and SQL differences from 66 to 30. No previous match
+regressed across 104,500 saved sessions.
+
+Including 3,000 additional sessions, the three modes matched in
+5,961 of 6,084 cases. Of the remaining 123 differences, 71 involve
+Bash, mostly editing incomplete shell commands. In 52 SQL sessions
+GNU Emacs reused search state from the batch harness. All 52 still
+count as differences.
+
+The expanded set has 99,667 matches, 776 differences and 57 missing
+GNU recordings. The largest remaining groups are Diff (64), Go (51)
+and C++ (47).
+
 ## TSX, PHP and Ruby
 
-The [latest replay](../tests/oracle/campaign.md#tsx-php-and-ruby)
+The [TSX, PHP and Ruby replay](../tests/oracle/campaign.md#tsx-php-and-ruby)
 resolved **232 of 252** differences in the three modes at `b18305b`.
 All 1,034 saved TSX sessions and all 1,055 saved PHP sessions matched
 GNU Emacs. Ruby differences fell from 83 to 20. UTF-8 character
@@ -15,9 +33,9 @@ to keep Ruby code on separate lines when filling a paragraph.
 The other five involve comments, interpolation and a malformed
 heredoc. All 37 still count as differences.
 
-The expanded set now has 99,510 matches, 933 differences and 57 missing
+The expanded set then had 99,510 matches, 933 differences and 57 missing
 GNU recordings. No previous match regressed in the 104,500 saved
-sessions. The largest remaining groups are HEEx (75), Bash (74)
+sessions. The largest remaining groups were HEEx (75), Bash (74)
 and SQL (66).
 
 ## GNU Make, Elixir and go.work

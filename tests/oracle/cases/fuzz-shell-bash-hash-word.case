@@ -1,0 +1,6 @@
+# An attached hash remains a word constituent when inserting comments.
+--- file a.sh
+echo alpha#word<point>
+--- mode bash-ts-mode
+--- keys
+M-;

@@ -1,0 +1,8 @@
+# Indent after a malformed function declaration without recursing.
+--- file a.sh
+foo) { #<point>
+  x
+}
+--- mode bash-ts-mode
+--- keys
+M-j

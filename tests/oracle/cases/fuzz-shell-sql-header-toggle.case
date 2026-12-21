@@ -1,0 +1,10 @@
+# Comment toggling at a leading block stops at the first line end.
+--- file a.sql
+/* up<point>date a row */
+UPDATE users
+SET name = 'Zoë'
+WHERE id = 1;
+COMMIT;
+--- mode sql-mode
+--- keys
+C-x C-;

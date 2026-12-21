@@ -1,0 +1,9 @@
+# The SQL padding error leaves a line break on both sides of point.
+--- file a.sql
+SELECT 1;
+/* table
+   new <point>row */
+UPDATE users;
+--- mode sql-mode
+--- keys
+M-j

@@ -1,0 +1,9 @@
+# A quoted argument before a missing fi can anchor a stray closer.
+--- file a.sh
+foo() {
+  if [ x ]; then
+  echo "$1"
+<point>}
+--- mode bash-ts-mode
+--- keys
+TAB

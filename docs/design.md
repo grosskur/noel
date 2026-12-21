@@ -1645,6 +1645,10 @@ Notes:
   In Elixir the grammar parses definitions as calls, so imenu and motion
   inspect the call target. A guard is part of the function head.
   HEEx indexes tags, components and slots.
+  - In HEEx, `M-;` uses HTML comments even with point inside an Elixir
+    expression. The opening and closing directives of a block share
+    an Elixir tree, so a command can move from `do` to `end` across
+    the intervening markup.
   - PHP parses the text between PHP sections as HTML. The HTML, script
     and style trees use the original buffer coordinates and exclude PHP
     islands, even inside scripts. The mode line follows point through
@@ -1673,8 +1677,8 @@ Notes:
     parses visible template expressions separately for highlighting
     and the expression at point for indentation and structural motion.
     In an inline expression `M-;` uses a JavaScript block comment.
-    In ERB directives and HEEx expressions it inserts a line comment
-    and moves the closing delimiter to the next line if necessary.
+    ERB directives use a line comment and move the closing delimiter
+    to the next line if necessary.
   - With Vue language tools 3, noel starts `tsserver` on `PATH` with
     `@vue/typescript-plugin` alongside the Vue language server. Both
     receive unsaved edits. The plugin answers Vue's `tsserver/request`
@@ -2600,6 +2604,11 @@ formatter-clean code, reindenting every line must change nothing.
   recognizes statement keywords at the start of a line and ignores
   semicolons inside single-quoted strings and line comments. A per-buffer
   index tracks boundaries in the accessible portion of the file.
+  If a statement search fails, it can reuse an earlier search's
+  character offsets, including after edits. Noel remembers SQL
+  searches and the relevant searches made by common editing commands
+  in that buffer. Paragraph filling uses the ordinary text rules,
+  including inside quoted values.
 - **In tree-sitter modes** (JSON, Rust, Go, TypeScript, TSX, JavaScript,
   YAML, whose `C-M-f` alone still scans characters, TOML, shell, C, C++,
   Java, Lua, C# and Python, CMake and Protobuf, whose defuns alone are
@@ -2700,8 +2709,11 @@ formatter-clean code, reindenting every line must change nothing.
     filling a region goes by the same paragraphs.
   - `C-M-u` with a count greater than the levels around point goes out
     of those there are and says "At top level" from there. On the
-    line that ends a shell heredoc it goes out of the heredoc, whose
-    string that line is in to sh-mode.
+    line that ends a shell heredoc it goes out of the heredoc. Shell
+    mode treats the newlines around the body and end marker as string
+    delimiters. List motion enters double-quoted strings and skips
+    single-quoted patterns. A hash attached to a word is part of that
+    word, including after an escaped space.
   - These keys, typed from every position of the samples in
     `tests/positions`, leave point where the oracle Emacs's modes do
     (`just position-dumps` records it, 25 samples and 13 keys). The

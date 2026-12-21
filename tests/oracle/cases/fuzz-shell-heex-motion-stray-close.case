@@ -1,0 +1,9 @@
+# Skip a stray angle bracket after a completed directive.
+--- file a.heex
+<ul>
+
+  <% end %>>
+<point><eof>
+--- mode heex-ts-mode
+--- keys
+C-M-t

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sql",
+  "text": "(-- heading\nSELECT 1\nFROM t;\n",
+  "point": 13,
+  "mark": 2,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sql",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sql": "(-- heading\nSELECT 1\nFROM t;\n"
+  },
+  "minibuffer": null
+}

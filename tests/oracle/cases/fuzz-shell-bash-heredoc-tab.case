@@ -1,0 +1,10 @@
+# Use relative indentation within the body of a here document.
+--- file a.sh
+g() {
+  cat <<EOF
+Hello, <point>$name
+EOF
+}
+--- mode bash-ts-mode
+--- keys
+TAB

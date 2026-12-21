@@ -1,0 +1,6 @@
+# Enter the next closing tag from within its text.
+--- file a.heex
+<p>Hel<point>lo</p>
+--- mode heex-ts-mode
+--- keys
+C-M-d

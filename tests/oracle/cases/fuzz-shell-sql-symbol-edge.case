@@ -1,0 +1,8 @@
+# Statement motion after a transposition begins with the preceding symbol boundary.
+--- file a.sql
+SELECT<point>-- next
+SELECT id
+FROM t;
+--- mode sql-mode
+--- keys
+C-M-t C-M-a

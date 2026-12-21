@@ -1,0 +1,10 @@
+# An expansion within a string belongs to its paragraph.
+--- file a.sh
+foo() {
+  if [ -n "$1" ]; then
+    echo "$<point>1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+M-q

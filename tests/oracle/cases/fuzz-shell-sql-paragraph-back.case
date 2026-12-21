@@ -1,0 +1,10 @@
+# Backward paragraph motion can match a line ending at point.
+--- file a.sql
+-- customers
+SELECT id, name<point>
+FROM users
+WHERE id > 3
+ORDER BY name;
+--- mode sql-mode
+--- keys
+M-{ M-> C-M-e

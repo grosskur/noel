@@ -1,0 +1,6 @@
+# Enter a braced expansion from its dollar sign.
+--- file a.sh
+local name=$<point>{1:-world}
+--- mode bash-ts-mode
+--- keys
+C-M-f

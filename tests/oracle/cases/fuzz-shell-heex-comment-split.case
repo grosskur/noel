@@ -1,0 +1,10 @@
+# Break a continuation of a multiline HTML comment and repeat its opener.
+--- file a.heex
+<div>
+  <!--
+    first <point>second
+  -->
+</div>
+--- mode heex-ts-mode
+--- keys
+M-j

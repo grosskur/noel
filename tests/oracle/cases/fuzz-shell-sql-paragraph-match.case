@@ -1,0 +1,10 @@
+# Marking a paragraph searches through its end.
+--- file a.sql
+-- customers
+SELECT <point>id, name
+FROM users
+WHERE id > 3
+ORDER BY name;
+--- mode sql-mode
+--- keys
+M-h M-> C-M-e

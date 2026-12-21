@@ -53,7 +53,8 @@ struct Word<'s> {
     source: (usize, usize),
     sentence_end: bool,
     join_next: bool,
-    /// SGML filling keeps a tag with the preceding word.
+    /// SGML filling keeps a tag and its first attribute with the
+    /// preceding word.
     tag: bool,
 }
 
@@ -385,7 +386,25 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
     let lines: Vec<String> = p.texts.iter().map(|r| t.slice_string(r.clone())).collect();
     let line_refs: Vec<&str> = lines.iter().map(String::as_str).collect();
     let html_tags = ed.cur().mode.lang().is_some_and(Lang::is_markup);
-    let ws = words(&line_refs, html_tags);
+    let mut ws = words(&line_refs, html_tags);
+    if ed.cur().mode.lang() == Some(Lang::Heex) {
+        // A tag can occupy more than one word. SGML keeps the name
+        // and its first argument together. A component or directive
+        // can begin a line, but <% and <%= still bind their first word.
+        let mut after_name = false;
+        for word in &mut ws {
+            let name = word
+                .text
+                .strip_prefix("</")
+                .or_else(|| word.text.strip_prefix('<'))
+                .is_some_and(|s| {
+                    s.starts_with("!--")
+                        || s.starts_with(|c: char| c.is_alphabetic() || matches!(c, '_' | ':'))
+                });
+            word.tag = after_name || name;
+            after_name = (name && !word.text.contains('>')) || matches!(word.text, "<%" | "<%=");
+        }
+    }
     let (mut new, new_spans) = fill_words_spans(
         &ws,
         (&p.first_prefix, initial),
@@ -402,7 +421,7 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
     // indentation from Dockerfile continuations happens before that
     // join, so in that case undo restores the original point.
     let joins_first = match ed.cur().mode.lang() {
-        Some(Lang::Toml | Lang::Make) => p.rest_prefix.is_empty(),
+        Some(Lang::Toml | Lang::Make | Lang::Heex) => p.rest_prefix.is_empty(),
         Some(Lang::Dockerfile) => {
             p.rest_prefix.is_empty() && !old.contains("\n ") && !old.contains("\n\t")
         }
@@ -582,8 +601,10 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                 if let Some(prefix) = new_gap[gp..].strip_prefix('\n') {
                     ed.insert_at(s, "\n")?;
                     ed.replace(s + 1..end + 1, prefix)?;
-                } else if matches!(ed.cur().mode.lang(), Some(Lang::Toml | Lang::Yaml))
-                    && old_gap.starts_with('\n')
+                } else if matches!(
+                    ed.cur().mode.lang(),
+                    Some(Lang::Toml | Lang::Yaml | Lang::Heex)
+                ) && old_gap.starts_with('\n')
                     && new_gap == " "
                 {
                     // Substitute for the newline in place. This keeps
@@ -605,7 +626,10 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
             prev_new = nw.end;
         }
         if ed.cur().mode == crate::buffer::Mode::Text
-            || matches!(ed.cur().mode.lang(), Some(Lang::Dockerfile | Lang::Make))
+            || matches!(
+                ed.cur().mode.lang(),
+                Some(Lang::Dockerfile | Lang::Make | Lang::Heex)
+            )
         {
             let redo = new
                 .rfind('\n')
@@ -705,6 +729,18 @@ pub fn fill_paragraph(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 /// point, though the mark is active.
 pub(super) fn fill_paragraph_at_point(ed: &mut Editor) -> CmdResult {
     let pt = ed.point();
+    // SQL recognizes /* */ syntactically, but only -- introduces a
+    // comment paragraph. On the first line the search for that
+    // delimiter fails before any changes are made.
+    if ed.cur().mode.lang() == Some(Lang::Sql)
+        && let Some((Context::Comment, range)) = ed.structure().literal_at(pt)
+        && ed.cur().text.starts_with_at(range.start, "/*")
+    {
+        if ed.cur().text.line_beginning(pt) == ed.point_min() {
+            return Err(CmdError::user("Beginning of buffer"));
+        }
+        return fill_text_paragraph(ed);
+    }
     if ed.cur().mode.lang() == Some(Lang::Yaml)
         && let Some(body) = ed.structure().yaml_scalar_body(pt)
     {
@@ -1044,6 +1080,16 @@ fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
     if start >= end {
         return Ok(());
     }
+    // A tag that starts the paragraph and is followed immediately
+    // by a space and a comment leaves no prose for HEEx to refill.
+    if ed.cur().mode.lang() == Some(Lang::Heex)
+        && let Some(after) = super::motion::sgml_tag_end(t, skip_blanks(t, start))
+        && after < pt
+        && matches!(t.char_at(after), Some(' ' | '\t'))
+        && t.starts_with_at(after + 1, "<!--")
+    {
+        return Ok(());
+    }
     // In a mode with comments, a line that starts with one starts a
     // paragraph, so that code and comments aren't filled together.
     let comment_line = |bol: usize| {
@@ -1086,6 +1132,14 @@ fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
     if ed.cur().script_comment_breaks {
         return Ok(());
     }
+    // Joining the lines leaves the last internal newline matched,
+    // even when the replacement moves the words that follow it.
+    if ed.cur().mode.lang() == Some(Lang::Sql) && end > start {
+        let last = t.line_beginning(t.prev_char_pos(end));
+        if last > start {
+            super::sql::remember_search(ed.cur_mut(), last - 1..last);
+        }
+    }
     fill_text_range(ed, start, end, starters, 0)
 }
 
@@ -1102,7 +1156,8 @@ fn comment_starters(ed: &mut Editor) -> &'static [&'static str] {
 }
 
 fn comment_starters_at(ed: &mut Editor, pos: usize) -> &'static [&'static str] {
-    let lang = ed.lang_at(pos);
+    ed.update_syntax();
+    let lang = super::comment::comment_lang(ed.cur(), pos);
     if lang == Some(Lang::Php) {
         return &["//", "/*", "#"];
     }
@@ -1147,6 +1202,9 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
     // lines alone.
     let literal_at = |p: usize| {
         st.literal_at(p).filter(|(kind, r)| {
+            if *kind == Context::Comment && st.shell_symbol_hash(r.start) {
+                return false;
+            }
             !lua || match kind {
                 Context::Comment => t.line_of(r.start) == t.line_of(p),
                 _ => !t.starts_with_at(r.start, "["),
@@ -1158,6 +1216,9 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
     }
     if literal_at(pos).is_some()
         || (st.lang == Some(Lang::Proto) && st.open_quote_on_line(pos, "\"").is_some())
+        // The shell tree puts a parameter expansion back in code.
+        // The syntax table still sees the surrounding quotes there.
+        || (st.lang == Some(Lang::Bash) && st.open_quote_on_line(pos, "\"'").is_some())
         || st.open_damaged_string(t.point_min()..pos).is_some()
         || st.shell_string_continuation(pos)
     {
@@ -1189,6 +1250,9 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
     }
     while p < eol {
         if let Some(s) = starters.iter().find(|s| t.starts_with_at(p, s)) {
+            if st.lang == Some(Lang::Bash) {
+                return !st.shell_symbol_hash(p);
+            }
             // At the edge of an HTML fragment point can be in PHP even
             // though the comment marker is in the embedded range.
             if st.lang == Some(Lang::Php)
@@ -1240,6 +1304,9 @@ pub fn prog_fill_reindent_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let range = st
         .defun_to_reindent(pt)
         .map_err(|e| CmdError::user(e.message))?;
+    if st.lang == Some(Lang::Sql) {
+        super::sql::remember_defun(ed.cur_mut(), &range);
+    }
     indent_region_lines(ed, range)
 }
 
@@ -1257,7 +1324,8 @@ pub fn c_fill_paragraph(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 /// there is one but no paragraph in it to fill. `None` outside of them.
 fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
     let pt = ed.point();
-    let lang = ed.lang_at(pt)?;
+    ed.update_syntax();
+    let lang = super::comment::comment_lang(ed.cur(), pt)?;
     if lang == Lang::Html && ed.cur().mode.lang() == Some(Lang::Php) {
         // c-ts-common has no PHP comment node to fill in the HTML tree.
         return Some(None);
@@ -1268,6 +1336,7 @@ fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
     st.tree?;
     let t = st.text;
     if lang.is_markup()
+        && lang != Lang::Heex
         && (t.starts_with_at(t.bol(pt), "<!--") || st.context_at(pt) == Context::Comment)
     {
         let line = t.slice_string(t.line_beginning(pt)..t.line_limit(pt));
@@ -1283,7 +1352,7 @@ fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
     }
     // HTML has no special code-comment paragraph filler beyond standard text
     // filling with `Paragraphs::Html` (except `<!--` comments fill as text).
-    if lang == Lang::Html {
+    if matches!(lang, Lang::Html | Lang::Heex) {
         return None;
     }
     let (kind, r) = match st.literal_at(pt) {
@@ -1412,7 +1481,8 @@ fn plain_fill(lang: Lang) -> bool {
     use Lang::*;
     matches!(
         lang,
-        Bash | Hcl
+        Bash | Sql
+            | Hcl
             | Terraform
             | Cmake
             | Starlark

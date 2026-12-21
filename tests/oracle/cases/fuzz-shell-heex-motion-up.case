@@ -1,0 +1,10 @@
+# Leave the block at the do keyword.
+--- file a.heex
+<ul>
+  <%= for item <- @items do %>
+    <li>{item}</li>
+  <% en<point>d %>
+</ul>
+--- mode heex-ts-mode
+--- keys
+C-M-u

@@ -1,0 +1,12 @@
+# Skip a line comment after an unmatched bracket.
+--- file a.sh
+)
+ <point># shell comment
+foo() {
+  if [ -n "$1" ]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+C-M-f

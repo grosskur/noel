@@ -1,0 +1,9 @@
+# Transpose at a comment with a split closer.
+--- file a.heex
+<!-- <sec tion> --
+><point>
+  <p class="name">Hello</p>
+</section>
+--- mode heex-ts-mode
+--- keys
+C-M-t

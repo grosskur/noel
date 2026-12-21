@@ -1,0 +1,10 @@
+# Allow filling from the expansion inside a here document.
+--- file a.sh
+g() {
+  cat <<EOF
+Hello, $na<point>me
+EOF
+}
+--- mode bash-ts-mode
+--- keys
+M-q

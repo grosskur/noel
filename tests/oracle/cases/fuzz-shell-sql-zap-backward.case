@@ -1,0 +1,10 @@
+# Backward zapping saves the matched character for subsequent motion.
+--- file a.sql
+-- customers
+SELECT id, name
+FROM users
+WHERE id > 3
+ORDER BY <point>name;
+--- mode sql-mode
+--- keys
+M-- M-z o M-> C-M-e

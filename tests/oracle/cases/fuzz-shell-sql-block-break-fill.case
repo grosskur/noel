@@ -1,0 +1,10 @@
+# Statement motion after filling from a blank line reuses the last joined line break.
+--- file a.sql
+/*<point> update a row */
+UPDATE users
+SET name = 'Zoë'
+WHERE id = 1;
+COMMIT;
+--- mode sql-mode
+--- keys
+M-- M-j M-q C-M-n C-M-e

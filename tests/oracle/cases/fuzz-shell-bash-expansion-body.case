@@ -1,0 +1,8 @@
+# Continuation of an expansion aligns under the parameter.
+--- file a.sh
+g() {
+  local name=${1:-wo<point>rld}
+}
+--- mode bash-ts-mode
+--- keys
+RET

@@ -1,0 +1,11 @@
+# Reach a missing component name from the following attribute.
+--- file a.heex
+<ul>
+  <%= for item <- @items do %>
+    <li>{item}</li>
+  <
+    é%<point> end %>
+</ul>
+--- mode heex-ts-mode
+--- keys
+M-2 C-M-b

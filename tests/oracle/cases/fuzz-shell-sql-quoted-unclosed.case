@@ -1,0 +1,7 @@
+# An unterminated SQL string reports a scan error.
+--- file a.sql
+SELECT <point>'broken
+FROM t;
+--- mode sql-mode
+--- keys
+C-M-f

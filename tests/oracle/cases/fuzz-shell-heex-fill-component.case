@@ -1,0 +1,8 @@
+# A HEEx component invocation may begin a line when wrapping prose.
+--- file a.heex
+<p>
+  This <point>is an introductory sentence with a link to a helpful guide <.button>here</.button>.
+</p>
+--- mode heex-ts-mode
+--- keys
+M-q

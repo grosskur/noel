@@ -1,0 +1,10 @@
+# A previous search beyond the new buffer size is clipped on use.
+--- file a.sql
+<point>-- customers
+SELECT id, name
+FROM users
+WHERE id > 3
+ORDER BY name;
+--- mode sql-mode
+--- keys
+C-M-e M-< C-k M-> C-M-e

@@ -1,0 +1,8 @@
+# Continue a partially typed pattern after the last complete arm.
+--- file a.sh
+case "$1" in
+  go) run ;;
+e<point>sac
+--- mode bash-ts-mode
+--- keys
+M-j

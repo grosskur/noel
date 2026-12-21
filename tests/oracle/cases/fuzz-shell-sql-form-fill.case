@@ -1,0 +1,7 @@
+# The trailing newline of a complete form supersedes the opening match.
+--- file a.sql
+SELECT 1;
+(1, 'hi')<point>
+--- mode sql-mode
+--- keys
+M-q M-> C-M-e

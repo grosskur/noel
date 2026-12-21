@@ -1,0 +1,8 @@
+# Indent the remaining attributes of a self-closing component.
+--- file a.heex
+<p>
+  <.badge <point>class="item" />
+</p>
+--- mode heex-ts-mode
+--- keys
+M-j

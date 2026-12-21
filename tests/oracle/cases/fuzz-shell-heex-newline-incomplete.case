@@ -1,0 +1,7 @@
+# After an unmatched opening tag the last empty line belongs to the fragment.
+--- file a.heex
+<div>
+  <p>x</p><point>
+--- mode heex-ts-mode
+--- keys
+RET

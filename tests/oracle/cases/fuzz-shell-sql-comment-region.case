@@ -1,0 +1,10 @@
+# A commented region starts at the first selected line.
+--- file a.sql
+<point>-- customers
+SELECT id, name
+FROM users
+WHERE id > 3
+ORDER BY name;
+--- mode sql-mode
+--- keys
+C-M-h C-x C-; M-> C-M-e

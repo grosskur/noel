@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "for item in one two; do\n  echo \"$item\"\n# done\n  \n",
+  "point": 49,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "for item in one two; do\n  echo \"$item\"\n# done\n\n"
+  },
+  "minibuffer": null
+}

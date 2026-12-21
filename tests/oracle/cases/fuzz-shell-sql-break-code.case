@@ -1,0 +1,10 @@
+# Comment normalization before a line break in code leaves its delimiter match.
+--- file a.sql
+-- customers
+SELECT id, name
+FROM users
+WHERE id<point> > 3
+ORDER BY name;
+--- mode sql-mode
+--- keys
+M-j M-> C-M-e

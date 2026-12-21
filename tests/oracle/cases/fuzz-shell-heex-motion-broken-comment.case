@@ -1,0 +1,9 @@
+# Skip the HTML comment inside a broken attribute value.
+--- file a.heex
+<section>
+  <h1>{@title}</h1>
+  <p class="nam>Hello</p> <!-<point>- -->
+</section>
+--- mode heex-ts-mode
+--- keys
+C-M-n

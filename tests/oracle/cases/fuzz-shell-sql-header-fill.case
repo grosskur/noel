@@ -1,0 +1,10 @@
+# A SQL block comment on the first line has no matching line-comment marker.
+--- file a.sql
+/* up<point>date a row */
+UPDATE users
+SET name = 'Zoë'
+WHERE id = 1;
+COMMIT;
+--- mode sql-mode
+--- keys
+M-q

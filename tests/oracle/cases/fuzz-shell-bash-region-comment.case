@@ -1,0 +1,8 @@
+# Reindent a function with a comment next to the opening brace.
+--- file a.sh
+foo() { # note
+  <point>echo ok
+}
+--- mode bash-ts-mode
+--- keys
+C-x h C-M-\

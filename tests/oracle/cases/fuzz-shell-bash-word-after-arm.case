@@ -1,0 +1,9 @@
+# A longer name starting with esac is a pattern, not a closing keyword.
+--- file a.sh
+case "$1" in
+    start) run "$@" ;;
+    *) echo "unknown" ;;
+<point>esacb
+--- mode bash-ts-mode
+--- keys
+TAB

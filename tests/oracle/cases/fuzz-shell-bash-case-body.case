@@ -1,0 +1,9 @@
+# Align with the start of a command in a case arm.
+--- file a.sh
+case "$1" in
+  start) ru<point>n "$@" ;;
+  *) echo no ;;
+esac
+--- mode bash-ts-mode
+--- keys
+M-j

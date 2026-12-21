@@ -1,0 +1,10 @@
+# Inserting a comment at the last statement affects a failed end search.
+--- file a.sql
+-- customers
+SELECT id, name
+FROM users
+WHERE id > 3
+ORDER BY name;<point>
+--- mode sql-mode
+--- keys
+M-; C-M-e

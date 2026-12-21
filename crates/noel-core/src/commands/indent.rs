@@ -66,6 +66,10 @@ fn indent_options(ed: &Editor, lang: noel_syntax::Lang) -> noel_syntax::IndentOp
 pub(super) fn indent_line_as(ed: &mut Editor, ind: Option<Indentation>) -> CmdResult {
     match ind {
         Some(Indentation::Column(c)) => lang_indent_line_to(ed, c),
+        Some(Indentation::Warning(c, message)) => {
+            ed.message(message);
+            lang_indent_line_to(ed, c)
+        }
         Some(Indentation::Cycle(cols)) => {
             lang_indent_line_to(ed, cols.first().copied().unwrap_or(0))
         }
@@ -390,11 +394,19 @@ pub fn indent_for_tab_command(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
     let bol = ed.cur().text.line_beginning(ed.point());
     let old = current_indentation(&ed.cur().text, bol, tw);
-    if ed.cur().mode.lang() == Some(Lang::Bash) && ed.structure().shell_string_continuation(bol) {
+    let t = &ed.cur().text;
+    if ed.cur().mode.lang() == Some(Lang::Bash)
+        && !t.starts_with_at(skip_whitespace(t, bol, t.line_limit(bol)), "}")
+        && ed.structure().shell_string_continuation(bol)
+    {
         return indent_relative(ed, false);
     }
     let column = match lang_indentation(ed) {
         Some(Indentation::Column(c)) => Some(c),
+        Some(Indentation::Warning(c, message)) => {
+            ed.message(message);
+            Some(c)
+        }
         Some(Indentation::Cycle(cols)) if !cols.is_empty() => {
             Some(if ed.last_command == ed.this_command {
                 next_candidate(&cols, old)

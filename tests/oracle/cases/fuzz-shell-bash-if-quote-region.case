@@ -1,0 +1,10 @@
+# Keep body alignment through an incomplete if during region indentation.
+--- file a.sh
+foo() {
+  if [ x ]; then
+  echo "$1"
+  y
+<point>}
+--- mode bash-ts-mode
+--- keys
+C-x h C-M-\

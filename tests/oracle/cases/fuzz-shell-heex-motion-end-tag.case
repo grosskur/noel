@@ -1,0 +1,10 @@
+# Keep the angle bracket of an unmatched closing tag.
+--- file a.heex
+<h1>{@title}</h1>
+<!-- <section> -->
+
+</SECTION>
+<point><eof>
+--- mode heex-ts-mode
+--- keys
+C-M-t

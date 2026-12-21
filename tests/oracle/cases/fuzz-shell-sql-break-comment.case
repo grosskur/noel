@@ -1,0 +1,10 @@
+# A continued SQL line comment leaves a repeated marker match.
+--- file a.sql
+-- cus<point>tomers
+SELECT id, name
+FROM users
+WHERE id > 3
+ORDER BY name;
+--- mode sql-mode
+--- keys
+M-j M-> C-M-e

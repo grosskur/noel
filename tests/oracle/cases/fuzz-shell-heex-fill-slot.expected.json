@@ -1,0 +1,19 @@
+{
+  "buffer": "a.heex",
+  "text": "<.card>\n  <:title>Hello</:title> text </.card> <!-- -->\n",
+  "point": 53,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.heex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.heex": "<.card>\n  <:title>Hello</:title>\n  text\n</.card> <!--  -->\n"
+  },
+  "minibuffer": null
+}

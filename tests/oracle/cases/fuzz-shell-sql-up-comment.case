@@ -1,0 +1,8 @@
+# Backward up-list exits the comment even when the enclosing query is incomplete.
+--- file a.sql
+SELECT (
+-- not <point>closed
+FROM users;
+--- mode sql-mode
+--- keys
+C-M-u

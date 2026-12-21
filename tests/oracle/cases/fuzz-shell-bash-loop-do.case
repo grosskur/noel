@@ -1,0 +1,8 @@
+# An electric newline checks the matching loop keyword.
+--- file a.sh
+for item in one two; do<point>
+   echo "$item"
+done
+--- mode bash-ts-mode
+--- keys
+RET

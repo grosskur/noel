@@ -1,0 +1,6 @@
+# A hash in a shell word does not start a comment.
+--- file a.sh
+echo <point>hello#world value
+--- mode bash-ts-mode
+--- keys
+C-M-f

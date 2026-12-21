@@ -1,0 +1,10 @@
+# A here document includes its terminator until the newline.
+--- file a.sh
+g() {
+  cat <<EOF
+Hello, $name
+EO<point>F
+}
+--- mode bash-ts-mode
+--- keys
+TAB

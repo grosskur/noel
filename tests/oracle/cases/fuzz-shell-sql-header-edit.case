@@ -1,0 +1,10 @@
+# Point remains before the new line marker when alignment fails.
+--- file a.sql
+/* update a row */
+UPDATE <point>users
+SET name = 'Zoë'
+WHERE id = 1;
+COMMIT;
+--- mode sql-mode
+--- keys
+M-; x

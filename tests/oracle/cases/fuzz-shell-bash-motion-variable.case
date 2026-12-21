@@ -1,0 +1,6 @@
+# Move over a special shell parameter.
+--- file a.sh
+echo "<point>$@"
+--- mode bash-ts-mode
+--- keys
+C-M-f

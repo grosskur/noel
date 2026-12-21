@@ -1,0 +1,8 @@
+# Align the closing delimiter of a subshell attached to a word.
+--- file a.sh
+foo(x<point>) {
+ echo hi
+}
+--- mode bash-ts-mode
+--- keys
+RET

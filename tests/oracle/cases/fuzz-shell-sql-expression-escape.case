@@ -1,0 +1,6 @@
+# SQL has no default backslash escape in single-quoted values.
+--- file a.sql
+SELECT 'a\'<point>;
+--- mode sql-mode
+--- keys
+C-M-b

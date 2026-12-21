@@ -1,0 +1,10 @@
+# Breaking an SQL block comment leaves a blank before the padding error.
+--- file a.sql
+/* update <point>a row */
+UPDATE users
+SET name = 'Zoë'
+WHERE id = 1;
+COMMIT;
+--- mode sql-mode
+--- keys
+M-j

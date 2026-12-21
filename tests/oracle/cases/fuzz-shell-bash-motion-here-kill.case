@@ -1,0 +1,10 @@
+# Kill the heredoc from its opening newline through its terminator.
+--- file a.sh
+greet() {
+    cat <<EOF<point>
+Hello, $name
+EOF
+}
+--- mode bash-ts-mode
+--- keys
+C-M-k

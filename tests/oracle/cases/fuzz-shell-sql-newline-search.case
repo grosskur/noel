@@ -1,0 +1,11 @@
+# A newline after a blank line can supply the previous match.
+--- file a.sql
+-- customers
+SELECT id, name
+FROM users
+WHERE id > 3
+ORDER BY name;
+<point><eof>
+--- mode sql-mode
+--- keys
+RET C-M-e

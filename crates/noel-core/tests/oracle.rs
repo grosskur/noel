@@ -823,7 +823,7 @@ mod fuzz {
 
     // These additional documents are selected by mode. Keep the
     // unfiltered varied stream stable for existing seed ranges.
-    const WEB_FIXTURES: &[ModeFixture] = &[
+    const FILTERED_FIXTURES: &[ModeFixture] = &[
         (
             "a.tsx",
             "tsx-ts-mode",
@@ -884,6 +884,69 @@ mod fuzz {
             "a.rb",
             "ruby-ts-mode",
             "def render(title)\n  <<~HTML\n    <h1>#{title}</h1>\n  HTML\nend\n",
+            false,
+            false,
+        ),
+        (
+            "a.heex",
+            "heex-ts-mode",
+            "<.card id={@id}>\n  <:title>{@name}</:title>\n  Hello\n</.card>\n",
+            false,
+            false,
+        ),
+        (
+            "a.heex",
+            "heex-ts-mode",
+            "<ul>\n  <%= for item <- @items do %>\n    <li>{item}</li>\n  <% end %>\n</ul>\n",
+            false,
+            false,
+        ),
+        (
+            "a.heex",
+            "heex-ts-mode",
+            "<div class=\"box\">\n  <%!-- greeting --%>\n  <span :if={@ok}>Hi</span>\n</div>\n",
+            false,
+            false,
+        ),
+        (
+            "a.sh",
+            "bash-ts-mode",
+            "#!/bin/bash\nfor file in \"$@\"; do\n    grep -n '^key=' \"$file\" | sort\ndone\n",
+            false,
+            false,
+        ),
+        (
+            "a.sh",
+            "bash-ts-mode",
+            "case \"$1\" in\n    start) run \"$@\" ;;\n    *) echo \"unknown\" ;;\nesac\n",
+            false,
+            false,
+        ),
+        (
+            "a.sh",
+            "bash-ts-mode",
+            "greet() {\n    local name=${1:-world}\n    cat <<EOF\nHello, $name\nEOF\n}\n",
+            false,
+            false,
+        ),
+        (
+            "a.sql",
+            "sql-mode",
+            "SELECT 'a;b' AS label;\n-- next query\nSELECT count(*) FROM users;\n",
+            false,
+            false,
+        ),
+        (
+            "a.sql",
+            "sql-mode",
+            "/* update a row */\nUPDATE users\nSET name = 'Zoë'\nWHERE id = 1;\nCOMMIT;\n",
+            false,
+            false,
+        ),
+        (
+            "a.sql",
+            "sql-mode",
+            "CREATE TABLE t (\n    id INTEGER,\n    title TEXT\n);\n\nINSERT INTO t VALUES (1, 'hi');\n",
             false,
             false,
         ),
@@ -1202,9 +1265,11 @@ mod fuzz {
                     let (base, extra) = match effective {
                         Profile::Config => (CONFIG_FIXTURES, &[][..]),
                         Profile::Varied
-                            if WEB_FIXTURES.iter().any(|f| Some(f.1) == only.as_deref()) =>
+                            if FILTERED_FIXTURES
+                                .iter()
+                                .any(|f| Some(f.1) == only.as_deref()) =>
                         {
-                            (WEB_FIXTURES, &[][..])
+                            (FILTERED_FIXTURES, &[][..])
                         }
                         Profile::Varied => (CONFIG_FIXTURES, MORE_FIXTURES),
                         Profile::Modes if only.is_none() => (MODE_FIXTURES, &[][..]),
@@ -1675,7 +1740,7 @@ mod fuzz {
             .chain(EXTRA_MODES)
             .chain(CONFIG_FIXTURES)
             .chain(MORE_FIXTURES)
-            .chain(WEB_FIXTURES)
+            .chain(FILTERED_FIXTURES)
         {
             assert!(modes.contains(name));
             let mode = noel_core::buffer::Mode::from_command(name).unwrap();

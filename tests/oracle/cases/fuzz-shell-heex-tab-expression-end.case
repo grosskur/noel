@@ -1,0 +1,10 @@
+# Point at the closing brace leaves the local Elixir parser’s range.
+--- file a.heex
+<div>
+  <p>{@ti
+
+    tle<point>}</p>
+</div>
+--- mode heex-ts-mode
+--- keys
+TAB

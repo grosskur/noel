@@ -1,0 +1,10 @@
+# A split block directive starts a new top-level Elixir expression.
+--- file a.heex
+<ul>
+  <%= for <point>item <- @items do %>
+    <li>{item}</li>
+  <% end %>
+</ul>
+--- mode heex-ts-mode
+--- keys
+RET

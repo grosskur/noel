@@ -1,0 +1,6 @@
+# Respect a hash during a character scan inside a string.
+--- file a.sh
+case "$1" in start) run "$@" ;; *) echo "unknow<point> # n" ;; esac
+--- mode bash-ts-mode
+--- keys
+C-M-k

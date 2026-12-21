@@ -1,0 +1,11 @@
+# Look back into an expression from its closing brace.
+--- file a.heex
+<section>
+  <h1>{@
+étit
+    le.<point>}</h1>
+  <p class="name">Hello</p>
+</section>
+--- mode heex-ts-mode
+--- keys
+C-M-b

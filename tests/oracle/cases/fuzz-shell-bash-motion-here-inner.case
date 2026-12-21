@@ -1,0 +1,10 @@
+# Move backward past a lone prefix inside a heredoc.
+--- file a.sh
+greet() {
+    cat <<EOF
+Hello, $<point>name
+EOF
+}
+--- mode bash-ts-mode
+--- keys
+C-M-b

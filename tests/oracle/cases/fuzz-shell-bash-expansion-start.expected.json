@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "g() {\n    local name=$\n    {1:-world}\n}\n",
+  "point": 28,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "g() {\n  local name=${1:-world}\n}\n"
+  },
+  "minibuffer": null
+}

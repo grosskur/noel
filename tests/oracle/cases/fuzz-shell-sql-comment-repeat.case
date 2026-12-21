@@ -1,0 +1,10 @@
+# An existing inline starter takes precedence over comment normalization.
+--- file a.sql
+-- customers
+SELECT id, name
+FROM users
+WHERE id > 3
+ORDER BY name;<point>
+--- mode sql-mode
+--- keys
+M-; M-; C-M-e

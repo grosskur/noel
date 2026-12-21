@@ -41,6 +41,8 @@ pub struct MhtmlTrees {
     pub html_ranges: Vec<Range<usize>>,
     pub ruby: Option<Tree>,
     pub ruby_ranges: Vec<Range<usize>>,
+    /// HEEx blocks split across <% ... %> directives share a parser.
+    pub(crate) elixir: Option<Tree>,
     pub ts: Option<Tree>,
     pub ts_ranges: Vec<Range<usize>>,
     pub js: Option<Tree>,
@@ -131,6 +133,9 @@ impl MhtmlTrees {
     /// `Tree::edit` does the HTML tree, so that their positions stay
     /// right until the next parse.
     pub(crate) fn edit(&mut self, e: &InputEdit) {
+        if let Some(tree) = &mut self.elixir {
+            tree.edit(e);
+        }
         for (tree, ranges) in [
             (&mut self.html, &mut self.html_ranges),
             (&mut self.ruby, &mut self.ruby_ranges),
@@ -300,6 +305,14 @@ pub(crate) fn parse_page(
             find_elements(tree, None, Some((lang, rope)))
         };
         let mut page = parse_both(&found.js, &found.css, rope, old, progress).ok()?;
+        page.elixir = parse_ranges(
+            Lang::Elixir,
+            &found.directives,
+            rope,
+            old.and_then(|m| m.elixir.as_ref()),
+            progress,
+        )
+        .ok()?;
         page.ts = parse_ranges(
             Lang::TypeScript,
             &found.ts,
@@ -503,6 +516,7 @@ fn scss_tag(tag: tree_sitter::Node, rope: &Rope) -> bool {
 /// The `<script>`, `<style>`, and Astro frontmatter blocks of a tree, or of a part of it.
 #[derive(Default)]
 struct Found {
+    directives: Vec<tree_sitter::Range>,
     /// The `raw_text` of each `<script>`, in order.
     js: Vec<tree_sitter::Range>,
     ts: Vec<tree_sitter::Range>,
@@ -522,6 +536,15 @@ fn heex_elements(tree: &Tree, rope: &Rope) -> Found {
     loop {
         let node = cursor.node();
         let mut descend = true;
+        if matches!(
+            node.kind(),
+            "partial_expression_value" | "ending_expression_value"
+        ) && node.start_byte() < node.end_byte()
+            && node.parent().is_some_and(|p| p.kind() == "directive")
+        {
+            found.directives.push(node.range());
+            descend = false;
+        }
         if node.kind() == "tag"
             && let Some(open) = node.named_child(0)
             && open.kind() == "start_tag"
@@ -563,6 +586,12 @@ fn heex_elements(tree: &Tree, rope: &Rope) -> Found {
             }
         }
     }
+}
+
+/// A command operating on a temporary tree has no cached page.
+pub(crate) fn heex_directives(tree: &Tree, rope: &Rope) -> Option<Tree> {
+    let found = heex_elements(tree, rope);
+    parse_ranges(Lang::Elixir, &found.directives, rope, None, &mut to_the_end).ok()?
 }
 
 /// The `<script>`, `<style>`, and Astro frontmatter blocks of `html`: all

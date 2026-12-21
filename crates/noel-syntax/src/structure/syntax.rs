@@ -29,6 +29,20 @@ fn jsx_tag(n: Node) -> bool {
 }
 
 impl Structure<'_> {
+    /// A stray angle bracket in malformed HEEx is punctuation
+    /// when skipping to the next expression for transposition.
+    pub fn stray_template_angle(&self, pos: usize) -> bool {
+        self.lang == Some(Lang::Heex)
+            && self.tree.is_some_and(|tree| {
+                let leaf = super::treesit::node_at(tree.root_node(), pos);
+                leaf.kind() == ">"
+                    && leaf.parent().is_some_and(|p| p.is_error())
+                    && leaf.prev_sibling().is_some_and(|prev| {
+                        prev.is_named() && self.text.char_before(prev.end_byte()) == Some('>')
+                    })
+            })
+    }
+
     /// A tag delimiter stops the punctuation skip in transpose-sexps.
     /// Angle brackets in comparisons and arrow functions don't.
     pub fn jsx_tag_bracket(&self, pos: usize) -> bool {
@@ -104,8 +118,8 @@ impl Table {
             },
             // yaml-mode has parentheses as punctuation.
             parens: lang != Some(Lang::Yaml),
-            // sgml-mode treats `\` as punctuation, not an escape.
-            escapes: !lang.is_some_and(Lang::is_markup),
+            // SGML and SQL treat `\` as punctuation.
+            escapes: !lang.is_some_and(Lang::is_markup) && lang != Some(Lang::Sql),
         }
     }
 
@@ -218,6 +232,29 @@ impl<'a> Structure<'a> {
                 .text
                 .char_before(p)
                 .is_some_and(|c| !"|&;<>()`\\\"' \t\n".contains(c))
+    }
+
+    /// A shell comment starts at a word boundary. A hash attached to
+    /// the previous word, even through an escaped space, is a symbol.
+    pub fn shell_symbol_hash(&self, p: usize) -> bool {
+        let t = self.text;
+        if self.lang != Some(Lang::Bash) || p <= t.point_min() {
+            return false;
+        }
+        let separator = |c| "|&;<>(`\\\"' \t\n".contains(c);
+        let prev = t.char_before(p).unwrap();
+        if !separator(prev) {
+            return true;
+        }
+        let at = t.prev_char_pos(p);
+        if prev == '(' && at > t.point_min() && t.char_before(at).is_some_and(|c| !separator(c)) {
+            return true;
+        }
+        t.chars_before(at)
+            .take_while(|&(q, c)| q >= t.point_min() && c == '\\')
+            .count()
+            % 2
+            == 1
     }
 
     fn continued_newline(&self, p: usize) -> bool {
@@ -595,8 +632,11 @@ impl<'a> Structure<'a> {
                     | Lang::GoWork
                     | Lang::Make
             )
-        ) || (self.lang == Some(Lang::Elixir)
-            && matches!(self.enclosing(pos), Some((_, Enclosing::Comment))))
+        ) || (self.lang == Some(Lang::Sql)
+            && self.tree.is_some_and(|t| t.root_node().has_error())
+            && self.enclosing(pos).is_none())
+            || (self.lang == Some(Lang::Elixir)
+                && matches!(self.enclosing(pos), Some((_, Enclosing::Comment))))
         {
             return Region {
                 lo: self.text.point_min(),
@@ -735,6 +775,20 @@ impl<'a> Structure<'a> {
         parts
     }
 
+    // In HEEx, a line break between -- and > can leave the entire
+    // remainder of the template in the grammar's comment node.
+    pub(super) fn heex_comment_close(&self, at: usize) -> bool {
+        self.lang == Some(Lang::Heex)
+            && self.text.char_at(at) == Some('>')
+            && self
+                .text
+                .chars_before(at)
+                .find(|&(_, c)| !c.is_whitespace())
+                .is_some_and(|(i, c)| {
+                    c == '-' && self.ends_with(i + 1, "--") && !self.ends_with(i + 1, "<!--")
+                })
+    }
+
     /// Whether the text before `end` is `s`.
     fn ends_with(&self, end: usize, s: &str) -> bool {
         self.text
@@ -812,7 +866,10 @@ impl<'a> Structure<'a> {
                 .take(4)
                 .map(|(_, c)| c)
                 .collect();
-            let starter = if head.starts_with("<!--") {
+            let template = self.lang == Some(Lang::Heex) && text.starts_with_at(start, "<%!--");
+            let starter = if template {
+                5
+            } else if head.starts_with("<!--") {
                 4
             } else if head.starts_with("//")
                 || head.starts_with("/*")
@@ -830,6 +887,8 @@ impl<'a> Structure<'a> {
                 || self.ends_with(end, "*)") && head.starts_with("(*")
             {
                 end - 2
+            } else if template && self.ends_with(end, "--%>") {
+                end - 4
             } else if self.ends_with(end, "-->") && head.starts_with("<!--") {
                 end - 3
             } else if self.ends_with(end, "\n") {
@@ -936,6 +995,11 @@ impl<'a> Structure<'a> {
                 .map_or(start, |(p, _)| p + 1),
         };
         let hi = match last {
+            // Bash can include leading whitespace in the token
+            // holding the closing quote on a continuation line.
+            Some(_) if self.lang == Some(Lang::Bash) && text.char_before(end) == Some('"') => {
+                end - 1
+            }
             Some(c) => c.start_byte(),
             // Before the closing quote and any `#`s after it.
             None => text
@@ -1271,7 +1335,18 @@ impl<'s, 't> Units<'s, 't> {
         // started in its delimiter (`r|"x"`, `/|/`).
         match self.kinds {
             Some(k) if self.st.string_atom(k, n) => return Unit::Atom(start, end),
-            Some(k) if k.comment(n) => return Unit::Comment(start, end),
+            // Only <!-- ... --> has HTML comment syntax. The character
+            // scanner sees the angle brackets around a template comment.
+            Some(k)
+                if self.st.lang == Some(Lang::Heex)
+                    && k.comment(n)
+                    && self.st.text.starts_with_at(n.start_byte(), "<%!--") =>
+            {
+                return Unit::AngleChars(start, end);
+            }
+            Some(k) if k.comment(n) && !self.st.shell_symbol_hash(n.start_byte()) => {
+                return Unit::Comment(start, end);
+            }
             _ => {}
         }
         if n.is_named() {
@@ -1282,6 +1357,9 @@ impl<'s, 't> Units<'s, 't> {
                 && self.st.text.byte_at(start) == Some(b'`')
             {
                 return Unit::Atom(start, end);
+            }
+            if self.st.lang == Some(Lang::Heex) && n.parent().is_some_and(|n| n.is_error()) {
+                return Unit::AngleChars(start, end);
             }
             if self.st.lang == Some(Lang::Mhtml) {
                 let table = match n.kind() {
@@ -1461,7 +1539,7 @@ impl Units<'_, '_> {
         // A command in a broken shell script can contain a closing
         // brace parsed as a word. Its brackets need not balance.
         let skip = skip
-            && !(self.st.lang == Some(Lang::Bash)
+            && !(matches!(self.st.lang, Some(Lang::Bash | Lang::Heex))
                 && self.stack.first().is_some_and(|l| l.node.has_error()));
         loop {
             if self.forward {
@@ -1668,6 +1746,24 @@ impl<'s, 't> Items<'s, 't> {
     }
 
     fn class_in(&self, u: Unit, at: usize, c: char) -> Class {
+        // The HEEx parser can leave raw tags in a gap of an error
+        // node or recover a typed bracket as an attribute name.
+        if self.st.lang == Some(Lang::Heex) && matches!(u, Unit::Chars(..)) {
+            match c {
+                '<' => return Class::Open,
+                '>' => return Class::Close,
+                _ => {}
+            }
+        }
+        if c == '#' && self.st.shell_symbol_hash(at) {
+            return Class::Word;
+        }
+        if self.st.lang == Some(Lang::Bash)
+            && matches!(c, '@' | '?')
+            && self.st.text.char_before(at) == Some('$')
+        {
+            return Class::Word;
+        }
         if self.st.lang == Some(Lang::Make) {
             if c == '#' && self.st.make_symbol_hash(at) {
                 return Class::Word;
@@ -1709,6 +1805,12 @@ impl<'s, 't> Items<'s, 't> {
             }
             Unit::TableChars(_, _, table) => table.class(c),
             Unit::AngleChars(..) => match c {
+                '<' if self.st.lang == Some(Lang::Heex)
+                    && self.st.text.starts_with_at(at, "<!--") =>
+                {
+                    Class::Space
+                }
+                '>' if self.st.heex_comment_close(at) => Class::Space,
                 '<' => Class::Open,
                 '>' => Class::Close,
                 _ => self.table.class(c),
@@ -1756,8 +1858,13 @@ impl<'s, 't> Items<'s, 't> {
     /// delimiter, scan once from the buffer start to exclude quoted
     /// delimiters. Consume those ranges in reverse as the scan proceeds.
     fn comment_before_newline(&mut self) -> Option<usize> {
-        if self.st.lang == Some(Lang::Elixir) {
+        if matches!(self.st.lang, Some(Lang::Elixir | Lang::Sql)) {
             let comment = self.st.comment_at(self.at.checked_sub(1)?)?;
+            if self.st.lang == Some(Lang::Sql)
+                && !self.st.text.starts_with_at(comment.start_byte(), "--")
+            {
+                return None;
+            }
             return Some(comment.start_byte());
         }
         let delim = self
@@ -1798,6 +1905,7 @@ impl<'s, 't> Items<'s, 't> {
         let unclosed_is_error = match self.st.lang {
             Some(Lang::Markdown) if delim == '`' => true,
             Some(Lang::Make | Lang::Php | Lang::Ruby) => true,
+            Some(Lang::Sql) if delim == '\'' => true,
             Some(Lang::Dockerfile | Lang::GoMod | Lang::GoWork | Lang::Elixir) if delim == '"' => {
                 true
             }
@@ -1808,7 +1916,8 @@ impl<'s, 't> Items<'s, 't> {
         let t = self.st.text;
         let quote = |&(p, c): &(usize, char)| {
             c == delim
-                && ((delim == '`' && self.st.lang == Some(Lang::Markdown))
+                && (self.st.lang == Some(Lang::Sql)
+                    || (delim == '`' && self.st.lang == Some(Lang::Markdown))
                     || t.chars_before(p).take_while(|&(_, c)| c == '\\').count() % 2 == 0)
         };
         // The scanner consumes an escaped character along with
@@ -1892,10 +2001,10 @@ impl Items<'_, '_> {
                     let c = self.chars.next().expect("inside the text");
                     let at = self.at;
                     self.at += c.len_utf8();
-                    // PHP's text nodes can contain entire comments,
-                    // with no comment node for the scanner to skip.
+                    // PHP text nodes and an incomplete SQL statement
+                    // can contain comments with no separate node.
                     if c == '/'
-                        && self.st.lang == Some(Lang::Php)
+                        && matches!(self.st.lang, Some(Lang::Php | Lang::Sql))
                         && matches!(u, Unit::Chars(..))
                         && at + 2 <= end
                         && self.st.text.starts_with_at(at, "/*")
@@ -1917,23 +2026,25 @@ impl Items<'_, '_> {
                     }
                     // An escape consumes the next character. An
                     // opener right at the start of the scan always counts.
-                    if matches!(c, '#' | '/')
+                    if (matches!(c, '#' | '/') || (c == '-' && self.st.lang == Some(Lang::Sql)))
                         && let Some(delim) = self
                             .st
                             .line_comment_delimiter()
                             .or_else(|| (self.st.lang == Some(Lang::Php)).then_some("//"))
+                            .or_else(|| (self.st.lang == Some(Lang::Sql)).then_some("--"))
                             .or_else(|| (self.st.lang == Some(Lang::Elixir)).then_some("#"))
                         && at + delim.len() <= end
                         && self.st.text.starts_with_at(at, delim)
                         && !self.st.make_symbol_hash(at)
-                        && self
-                            .st
-                            .text
-                            .chars_before(at)
-                            .take_while(|&(p, c)| p >= start && c == '\\')
-                            .count()
-                            % 2
-                            == 0
+                        && (self.st.lang == Some(Lang::Sql)
+                            || self
+                                .st
+                                .text
+                                .chars_before(at)
+                                .take_while(|&(p, c)| p >= start && c == '\\')
+                                .count()
+                                % 2
+                                == 0)
                     {
                         self.seek(self.st.line_comment_end(at, end));
                         return Some(Item {
@@ -1973,7 +2084,7 @@ impl Items<'_, '_> {
                     }
                     if c == '/'
                         && !quoted
-                        && self.st.lang == Some(Lang::Php)
+                        && matches!(self.st.lang, Some(Lang::Php | Lang::Sql))
                         && matches!(u, Unit::Chars(..))
                         && end >= start + 4
                         && self.st.text.char_before(self.at) == Some('*')

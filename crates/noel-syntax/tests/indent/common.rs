@@ -69,7 +69,9 @@ pub fn reindent_with(lang: Lang, src: &str, opts: &IndentOptions, tabs: bool) ->
         r.lines += 1;
         let ws = &line[..line.len() - line.trim_start_matches([' ', '\t']).len()];
         let expected = match indent_line(lang, &tree, &text, i, opts) {
-            Indentation::Column(c) => indentation_string(c, tabs, opts.tab_width),
+            Indentation::Column(c) | Indentation::Warning(c, _) => {
+                indentation_string(c, tabs, opts.tab_width)
+            }
             Indentation::Cycle(cands) => {
                 r.cycled += 1;
                 let col = column(ws, opts.tab_width);
@@ -187,7 +189,7 @@ pub fn retype(lang: Lang, src: &str, opts: &IndentOptions, step: usize) -> Repor
         let text = Text::from_str(&new);
         r.lines += 1;
         let got = match indent_line(lang, &new_tree, &text, i, opts) {
-            Indentation::Column(c) => Some(c),
+            Indentation::Column(c) | Indentation::Warning(c, _) => Some(c),
             Indentation::Cycle(cands) => {
                 r.cycled += 1;
                 if cands.contains(&col) {

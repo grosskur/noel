@@ -1,0 +1,7 @@
+# Joining after a single-quoted literal keeps a space before the next word.
+--- file a.sql
+SELECT 'Zoë'
+<point>FROM users;
+--- mode sql-mode
+--- keys
+M-^

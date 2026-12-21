@@ -1,0 +1,8 @@
+# Split a loop terminator and reindent both lines.
+--- file a.sh
+for item in one two; do
+  echo "$item"
+do<point>ne
+--- mode bash-ts-mode
+--- keys
+RET

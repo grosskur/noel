@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sql",
+  "text": "SELECT 1;\n/* table\n   new\n\nrow */\nUPDATE users;\n",
+  "point": 27,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Args out of range: \"\", 1, nil",
+  "buffers": [
+    "a.sql",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sql": "SELECT 1;\n/* table\n   new row */\nUPDATE users;\n"
+  },
+  "minibuffer": null
+}

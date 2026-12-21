@@ -1,0 +1,11 @@
+# Splitting a here-document delimiter temporarily leaves the group open.
+--- file a.sh
+greet() {
+    local who=guest
+    cat <<E<point>OF
+Hello, $who
+EOF
+}
+--- mode bash-ts-mode
+--- keys
+RET

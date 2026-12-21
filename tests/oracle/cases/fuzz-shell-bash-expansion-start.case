@@ -1,0 +1,8 @@
+# An assignment split before its expansion brace stays at the same level.
+--- file a.sh
+g() {
+  local name=$<point>{1:-world}
+}
+--- mode bash-ts-mode
+--- keys
+RET

@@ -303,6 +303,11 @@ impl Structure<'_> {
             if p >= eol {
                 return any;
             }
+            // HEEx template comments don't count as preceding HTML
+            // comments when marking the next element.
+            if self.lang == Some(Lang::Heex) && self.text.starts_with_at(p, "<%!--") {
+                return false;
+            }
             // PHP's mark-defun uses PHP comment syntax even when
             // the opening tag is on a commented line in HTML.
             if self.lang == Some(Lang::Php) {

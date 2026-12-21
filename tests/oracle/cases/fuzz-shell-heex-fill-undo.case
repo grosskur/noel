@@ -1,0 +1,9 @@
+# Undo of joining a split tag leaves the mark at the original break.
+--- file a.heex
+<div>
+  <p class="item"
+<point>>Text</p>
+</div>
+--- mode heex-ts-mode
+--- keys
+C-y M-q C-/

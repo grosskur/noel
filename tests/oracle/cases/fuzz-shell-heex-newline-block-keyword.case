@@ -1,0 +1,10 @@
+# Retain the continuation indentation when splitting at whitespace before the block keyword.
+--- file a.heex
+<ul>
+  <%= for item <- @items<point> do %>
+    <li>{item}</li>
+  <% end %>
+</ul>
+--- mode heex-ts-mode
+--- keys
+RET

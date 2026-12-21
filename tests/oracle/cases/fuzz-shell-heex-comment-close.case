@@ -1,0 +1,10 @@
+# Uncommenting a multiline HTML comment removes a closing delimiter on its own line.
+--- file a.heex
+<div>
+  <!--<point>
+    text
+  -->
+</div>
+--- mode heex-ts-mode
+--- keys
+C-x C-;

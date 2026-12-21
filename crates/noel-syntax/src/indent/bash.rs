@@ -7,9 +7,30 @@ use super::rules::{
 };
 use super::{Cx, Indentation, children, generic, skip_blanks};
 
+mod editing;
+
 pub(crate) fn indent(cx: &Cx) -> Indentation {
+    // When splitting "<<word" before the delimiter the new line is
+    // still a command continuation, not yet here-document data.
+    if cx.opts.major_mode
+        && cx.smallest_at(cx.bol).kind() == "heredoc_start"
+        && let Some(redirect) = generic::inside(cx, &["heredoc_redirect"])
+    {
+        return Indentation::Column(cx.bol_column(redirect.start_byte()));
+    }
+    if cx.opts.major_mode
+        && cx.root.has_error()
+        && let Some(ind) = editing::recover(cx)
+    {
+        return ind;
+    }
     if generic::inside(cx, TABLE.keep).is_some() {
         return Indentation::Keep;
+    }
+    if cx.opts.major_mode
+        && let Some(ind) = editing::indent(cx)
+    {
+        return ind;
     }
     if let Some(ind) = pre_check(cx) {
         return ind;
@@ -153,7 +174,8 @@ fn pre_check(cx: &Cx) -> Option<Indentation> {
     // A leading comment can be part of a top-level ERROR that
     // consumes the entire file. Neither it nor the blank line
     // before the first command is inside the broken command.
-    if cx.root.is_error() && (leaf.kind() == "comment" || cx.blank) {
+    if cx.root.is_error() && (matches!(leaf.kind(), "comment" | "for" | "if" | "case") || cx.blank)
+    {
         let mut cursor = cx.root.walk();
         if cx
             .root
@@ -228,7 +250,7 @@ fn column(cx: &Cx, leaf: Node) -> Option<usize> {
     // In a function with the first command alongside the opener, the
     // following commands align with that one and the braces line up.
     if parent.kind() == "compound_statement"
-        && let Some(first) = parent.named_child(0)
+        && let Some(first) = children(parent).find(|n| n.is_named() && !n.is_extra())
         && first.start_position().row == parent.start_position().row
         && first.start_byte() < cx.start
     {
@@ -413,7 +435,7 @@ fn align_keyword_anchor(site: &Site, cx: &Cx) -> Option<usize> {
 /// otherwise indent one level (`sh-mode` / `shfmt -ci`).
 fn case_item_anchor(site: &Site, cx: &Cx) -> Option<usize> {
     let base = cx.bol_column(site.parent.start_byte());
-    if !cx.blank && cx.current() == base {
+    if !cx.opts.major_mode && !cx.blank && cx.current() == base {
         Some(base)
     } else {
         Some(base + cx.opts.offset)

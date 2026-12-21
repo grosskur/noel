@@ -1,0 +1,10 @@
+# Descend into the arguments from inside the call name.
+--- file a.heex
+<ul>
+  <%= f<point>or item <- @items do %>
+    <li>{item}</li>
+  <% end %>
+</ul>
+--- mode heex-ts-mode
+--- keys
+C-M-d

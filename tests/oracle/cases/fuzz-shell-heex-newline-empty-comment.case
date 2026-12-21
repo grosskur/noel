@@ -1,0 +1,8 @@
+# Continue the closing token of an otherwise empty inline comment.
+--- file a.heex
+<div>
+  text <!-- <point> -->
+</div>
+--- mode heex-ts-mode
+--- keys
+RET

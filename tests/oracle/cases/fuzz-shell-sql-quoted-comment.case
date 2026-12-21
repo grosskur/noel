@@ -1,0 +1,7 @@
+# The expression following a comment can be a standalone string.
+--- file a.sql
+-- SELECT <point>
+'a;b' AS label;
+--- mode sql-mode
+--- keys
+C-M-k

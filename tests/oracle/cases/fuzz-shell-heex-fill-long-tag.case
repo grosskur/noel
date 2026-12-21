@@ -1,0 +1,8 @@
+# Keep a tag name and its first attribute with the preceding word when filling HEEx.
+--- file a.heex
+<p>
+  This <point>is an introductory sentence with a link to a helpful guide <a href="intro">here</a>.
+</p>
+--- mode heex-ts-mode
+--- keys
+M-q

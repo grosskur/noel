@@ -1,0 +1,9 @@
+# Fill text and an inline comment across the end of a component.
+--- file a.heex
+<.card>
+  <:title>Hello</:title>
+  text
+</.card> <!-- <point> -->
+--- mode heex-ts-mode
+--- keys
+M-q

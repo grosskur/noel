@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sql",
+  "text": "/*\n\nupdate a row */ UPDATE users SET name = 'Zoë' WHERE id = 1; COMMIT;\n",
+  "point": 65,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sql",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sql": "/* update a row */\nUPDATE users\nSET name = 'Zoë'\nWHERE id = 1;\nCOMMIT;\n"
+  },
+  "minibuffer": null
+}

@@ -240,8 +240,11 @@ impl<'a> Structure<'a> {
         }
         let n = if before {
             let prev = self.text.prev_char_pos(pos);
-            self.comment_at(prev)
-                .filter(|n| prev < pos && n.end_byte() == pos)?
+            let n = self.comment_at(prev)?;
+            if prev < pos && self.sgml_comment(n) && self.heex_comment_close(prev) {
+                return Some(n.start_byte()..pos);
+            }
+            (prev < pos && n.end_byte() == pos).then_some(n)?
         } else {
             self.comment_at(pos).filter(|n| n.start_byte() == pos)?
         };
@@ -274,18 +277,53 @@ impl<'a> Structure<'a> {
         open.map(|(_, p)| p)
     }
 
-    /// Shell expansions in an unterminated string can leave the
-    /// next line outside any string node. Check the preceding line
-    /// for a quote the parser couldn't close.
-    pub fn shell_string_continuation(&self, pos: usize) -> bool {
-        if self.lang != Some(Lang::Bash) || self.tree.is_none_or(|t| !t.root_node().has_error()) {
+    /// A loop's do, including a split "done" token that the parser
+    /// temporarily reads as a standalone command in the loop body.
+    pub fn shell_loop_do(&self, end: usize) -> bool {
+        if self.lang != Some(Lang::Bash)
+            || end < self.text.point_min() + 2
+            || !self.text.starts_with_at(end - 2, "do")
+        {
             return false;
         }
+        self.tree.is_some_and(|tree| {
+            let root = tree.root_node();
+            root.descendant_for_byte_range(end - 2, end)
+                .is_some_and(|token| {
+                    token.byte_range() == (end - 2..end)
+                        && (token.kind() == "do"
+                            || token.parent().is_some_and(|p| p.kind() == "command_name")
+                                && crate::up::chain(root, token).any(|n| n.kind() == "do_group"))
+                })
+        })
+    }
+
+    /// Shell expansions in an unterminated string can leave the
+    /// next lines outside any string node. A quoted expansion may
+    /// carry across blank lines before the next edit closes it.
+    pub fn shell_string_continuation(&self, pos: usize) -> bool {
+        if self.lang != Some(Lang::Bash) {
+            return false;
+        }
+        let Some(tree) = self.tree else {
+            return false;
+        };
         let start = self.text.line_beginning(pos);
-        start > self.text.point_min()
-            && self
-                .open_quote_on_line(start - 1, "\"'")
-                .is_some_and(|q| self.comment_at(q).is_none())
+        let root = tree.root_node();
+        // A heredoc's syntax-table fence includes the expansions
+        // inside it and the closing delimiter up to its newline.
+        if let Some(leaf) = root.descendant_for_byte_range(start, start)
+            && crate::up::chain(root, leaf).any(|n| {
+                syntax::heredoc_body(n)
+                    || n.kind() == "heredoc_end"
+                    || (n.kind() == "heredoc_redirect" && n.start_byte() < start)
+            })
+        {
+            return true;
+        }
+        root.has_error()
+            && start > self.text.point_min()
+            && self.unclosed_quote(self.text.point_min()..start).is_some()
     }
 
     /// A damaged string can span several error nodes. When
@@ -319,7 +357,7 @@ impl<'a> Structure<'a> {
     fn unclosed_quote(&self, range: Range<usize>) -> Option<usize> {
         let single_quotes = matches!(
             self.lang,
-            Some(Lang::Starlark | Lang::Toml | Lang::Yaml | Lang::Elixir | Lang::Php)
+            Some(Lang::Starlark | Lang::Toml | Lang::Yaml | Lang::Elixir | Lang::Php | Lang::Bash)
         );
         let mut open = None;
         let mut skip = range.start;
@@ -332,7 +370,7 @@ impl<'a> Structure<'a> {
                 continue;
             }
             match c {
-                '\\' if open.is_some() || self.lang == Some(Lang::GoWork) => {
+                '\\' if open.is_some() || matches!(self.lang, Some(Lang::Bash | Lang::GoWork)) => {
                     skip = self.text.next_char_pos(p + 1)
                 }
                 '"' | '\'' if c == '"' || single_quotes => match open {
@@ -650,6 +688,82 @@ impl<'a> Structure<'a> {
         let mut p = pos;
         for _ in 0..n.unsigned_abs() {
             let mut region = self.region_at(p);
+            // In unfinished SQL, backward sexp motion can pair a
+            // closing delimiter in a comment with an opener in code.
+            // Up-list still needs the comment node to leave it.
+            if sexp
+                && step < 0
+                && self.lang == Some(Lang::Sql)
+                && matches!(region.kind, RegionKind::Inside { comment: true, .. })
+                && self.tree.is_some_and(|t| t.root_node().has_error())
+            {
+                region = Region {
+                    lo: self.text.point_min().max(self.floor).min(p),
+                    hi: self.text.point_max(),
+                    kind: RegionKind::Plain(syntax::Table::code(self.lang)),
+                };
+            }
+            // Bash places string fences on the newlines around the
+            // whole heredoc, including the end marker. Inside them the
+            // character scan can pass between expansions and text.
+            if sexp
+                && self.lang == Some(Lang::Bash)
+                && let Some(body) = self.shell_heredoc(p, step)
+            {
+                let lo = self.out_of_string(body, -1);
+                let hi = self.out_of_string(body, 1);
+                if (step > 0 && p == lo) || (step < 0 && p == hi) {
+                    p = if step > 0 { hi } else { lo };
+                    continue;
+                }
+                region = Region {
+                    lo: (lo + 1).max(self.floor).min(p),
+                    hi: hi.saturating_sub(1).max(p),
+                    kind: RegionKind::Plain(syntax::Table::code(self.lang)),
+                };
+            }
+            if sexp && self.lang == Some(Lang::Bash) {
+                if step > 0
+                    && self.text.char_at(p) == Some('#')
+                    && !self.shell_symbol_hash(p)
+                    && matches!(region.kind, RegionKind::Code { .. })
+                    && self.tree.is_some_and(|tree| tree.root_node().has_error())
+                {
+                    p = self.text.next_char_pos(self.text.eol(p));
+                    region = self.region_at(p);
+                }
+                if let RegionKind::Inside {
+                    node,
+                    comment: false,
+                } = region.kind
+                {
+                    if syntax::heredoc_body(node) && node.next_sibling().is_none() {
+                        region = Region {
+                            lo: node.start_byte().max(self.floor).min(p),
+                            hi: self.text.point_max(),
+                            kind: RegionKind::Plain(syntax::Table::code(self.lang)),
+                        };
+                    } else if node.kind() == "string_content"
+                        && node.parent().is_some_and(|n| n.is_error())
+                    {
+                        region.hi = self.text.point_max();
+                    } else if node.kind() == "string" && step > 0 {
+                        // Starting inside a string, the syntax scan
+                        // can encounter a line comment before it
+                        // reaches another complete sexp.
+                        if let Some((at, '#')) = self
+                            .text
+                            .chars_from(p)
+                            .take_while(|&(i, _)| i < region.hi)
+                            .find(|&(_, c)| !c.is_whitespace())
+                            && !self.shell_symbol_hash(at)
+                            && self.text.eol(at) >= region.hi
+                        {
+                            return Err(self.scan_error("Unbalanced parentheses", p, region.hi));
+                        }
+                    }
+                }
+            }
             if self.lang == Some(Lang::Php)
                 && matches!(region.kind, RegionKind::Code { .. })
                 && self.php_scan_text(p, step > 0)
@@ -961,27 +1075,37 @@ impl<'a> Structure<'a> {
         Ok(p)
     }
 
-    /// The body of the shell heredoc whose closing delimiter `pos` is at
-    /// or in.
+    fn shell_heredoc(&self, pos: usize, step: i64) -> Option<Node<'a>> {
+        let root = self.tree?.root_node();
+        let at = if step > 0 && self.text.char_at(pos) == Some('\n') {
+            pos + 1
+        } else if step < 0 && self.text.char_before(pos) == Some('\n') {
+            pos - 1
+        } else {
+            pos
+        };
+        let leaf = root.descendant_for_byte_range(at, at)?;
+        let body = crate::up::chain(root, leaf)
+            .find(|n| syntax::heredoc_body(*n))
+            .or_else(|| self.heredoc_ended_at(at))?;
+        let end = body.next_sibling()?;
+        (end.kind() == "heredoc_end" && self.text.char_at(end.end_byte()) == Some('\n'))
+            .then_some(body)
+    }
+
+    /// The line containing the shell heredoc terminator belongs to
+    /// the string, even if a new edit has left text after the marker.
     fn heredoc_ended_at(&self, pos: usize) -> Option<Node<'a>> {
         if self.lang != Some(Lang::Bash) {
             return None;
         }
-        let (tree, _) = self.syntax()?;
-        let root = tree.root_node();
-        // The node there, or the one that ends there.
-        let before = self.text.prev_char_pos(pos);
-        [pos, before].into_iter().find_map(|at| {
-            let leaf = root.descendant_for_byte_range(at, pos)?;
-            crate::up::chain(root, leaf).find_map(|n| {
-                let mut c = n.walk();
-                let children: Vec<Node> = n.children(&mut c).collect();
-                children.iter().find(|e| {
-                    e.kind() == "heredoc_end" && e.start_byte() <= pos && pos <= e.end_byte()
-                })?;
-                children.into_iter().find(|b| syntax::heredoc_body(*b))
-            })
-        })
+        let root = self.tree?.root_node();
+        let bol = self.text.bol(pos);
+        let end = treesit::node_at(root, bol);
+        if end.kind() != "heredoc_end" || end.start_byte() < bol || pos < end.start_byte() {
+            return None;
+        }
+        end.prev_sibling().filter(|b| syntax::heredoc_body(*b))
     }
 
     /// Where `up_list` leaves string `s`, going backward (negative `inc`)

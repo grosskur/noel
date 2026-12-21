@@ -556,6 +556,15 @@ fn electric_indent_after_newline(ed: &mut Editor) -> CmdResult {
     if s < nl {
         ed.delete_region(s..nl)?;
     }
+    // Reindenting a loop's "do" on electric RET runs sh-mode's
+    // matching-keyword check. M-j indents only the new line.
+    if ed.cur().mode.lang() == Some(Lang::Bash)
+        && s >= ed.point_min() + 2
+        && ed.cur().text.starts_with_at(s - 2, "do")
+        && ed.structure().shell_loop_do(s)
+    {
+        ed.message("Mismatched parentheses");
+    }
     if matches!(ed.cur().mode.lang(), Some(Lang::GoMod | Lang::GoWork)) {
         let ind = lang_indentation(ed);
         if matches!(ind, Some(noel_syntax::Indentation::Error(_))) {
@@ -1226,11 +1235,24 @@ fn fixup_whitespace(ed: &mut Editor) -> CmdResult {
     let at_eol = matches!(t.char_at(p), None | Some('\n'));
     // In YAML parentheses are punctuation and apostrophes are quotes.
     let yaml = ed.cur().mode.lang() == Some(noel_syntax::Lang::Yaml);
-    let close = matches!(t.char_at(p), Some(']' | '}')) || (!yaml && t.char_at(p) == Some(')'));
+    // HEEx inherits HTML's angle bracket pairs.
+    let heex = ed.cur().mode.lang() == Some(noel_syntax::Lang::Heex);
+    let close = matches!(t.char_at(p), Some(']' | '}'))
+        || (!yaml && t.char_at(p) == Some(')'))
+        || (heex && t.char_at(p) == Some('>'));
     let after_open = match t.char_before(p) {
         Some('[' | '{' | '\n') | None => true,
         Some('(') => !yaml,
-        Some('\'') => !yaml && ed.cur().mode.lang().is_some(),
+        Some('<') => heex,
+        Some('\'') => {
+            !yaml
+                && !heex
+                && ed
+                    .cur()
+                    .mode
+                    .lang()
+                    .is_some_and(|l| l != noel_syntax::Lang::Sql)
+        }
         _ => false,
     };
     if !(at_bol || at_eol || close || after_open) {

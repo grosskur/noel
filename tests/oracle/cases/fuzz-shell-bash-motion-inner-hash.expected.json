@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "case \"$1\" in start) run \"$@\" ;; *) echo \"unknow # n\" ;; esac\n",
+  "point": 48,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No next sexp",
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "case \"$1\" in start) run \"$@\" ;; *) echo \"unknow # n\" ;; esac\n"
+  },
+  "minibuffer": null
+}

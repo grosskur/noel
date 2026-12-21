@@ -631,6 +631,14 @@ impl Editor {
                 self.undoably_changed.push(*b);
             }
         }
+        if let Some((id, pt)) = self.point_before_command
+            && id == self.current
+            && let Some(name) = self.this_command
+            && let Some(b) = self.buffers.get_mut(id)
+            && b.mode.lang() == Some(noel_syntax::Lang::Sql)
+        {
+            crate::commands::sql::after_command(b, name, pt, changed.contains(&id), completed);
+        }
         // `deactivate-mark` is local to each buffer: typing in the
         // minibuffer leaves the region of the buffer it reads for alone.
         let modified_any = changed
@@ -845,9 +853,6 @@ impl Editor {
         owned.extend(buf.mark_ring.iter().copied());
         if let Some(index) = &buf.imenu {
             owned.extend(index.markers());
-        }
-        if let Some(sql) = &buf.sql {
-            owned.extend(sql.markers());
         }
         owned.extend(buf.hi_lock.markers());
         owned.extend(buf.folds.iter().flat_map(|f| [f.start, f.end]));

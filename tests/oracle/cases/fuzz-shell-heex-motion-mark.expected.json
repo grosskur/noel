@@ -1,0 +1,19 @@
+{
+  "buffer": "a.heex",
+  "text": "<div>\n  <%!-- greeting --%>\n  <span>Hi</span>\n</div>\n",
+  "point": 29,
+  "mark": 47,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "a.heex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.heex": "<div>\n  <%!-- greeting --%>\n  <span>Hi</span>\n</div>\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,8 @@
+# Indent a new line after an incomplete parenthesized subject.
+--- file a.sh
+case (<point>"$1" i
+  go) run ;;
+esac
+--- mode bash-ts-mode
+--- keys
+M-j

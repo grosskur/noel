@@ -1,0 +1,9 @@
+# Find the previous directive before the first tag.
+--- file a.heex
+  <%= for item <- @items do %><point><ul>
+    <li>{item}</li>
+  <% end %>
+</ul>
+--- mode heex-ts-mode
+--- keys
+M-a
