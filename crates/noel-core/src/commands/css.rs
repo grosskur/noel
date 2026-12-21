@@ -321,9 +321,24 @@ pub(crate) fn fill_paragraph(ed: &mut Editor) -> Result<bool, CmdError> {
     };
 
     let text = &mut ed.cur_mut().text;
+    // Embedded CSS can have a complete parse beyond the restriction.
+    // Don't split any declarations if the whole block isn't accessible.
+    if block.start < text.point_min() || block.end > text.point_max() {
+        return Ok(true);
+    }
     let saved = text.add_marker(pt, noel_text::Insertion::StayBefore);
     let end = text.add_marker(block.end, noel_text::Insertion::Advance);
-    let mut pos = block.start;
+    let result = fill_block(ed, block.start, end);
+    let text = &mut ed.cur_mut().text;
+    let pt = text.marker_pos(saved);
+    text.remove_marker(saved);
+    text.remove_marker(end);
+    ed.set_point(pt);
+    result.map(|()| true)
+}
+
+fn fill_block(ed: &mut Editor, start: usize, end: noel_text::MarkerId) -> CmdResult {
+    let mut pos = start;
     while pos < ed.cur().text.marker_pos(end) {
         let c = ed.cur().text.byte_at(pos);
         let next = pos + 1;
@@ -344,17 +359,12 @@ pub(crate) fn fill_paragraph(ed: &mut Editor) -> Result<bool, CmdError> {
     }
 
     let t = &ed.cur().text;
-    let from = (t.eol(block.start) + 1).min(t.len());
+    let from = (t.eol(start) + 1).min(t.len());
     let to = t.marker_pos(end);
     if from < to {
         let _ = indent_region_lines(ed, from..to);
     }
-    let text = &mut ed.cur_mut().text;
-    let pt = text.marker_pos(saved);
-    text.remove_marker(saved);
-    text.remove_marker(end);
-    ed.set_point(pt);
-    Ok(true)
+    Ok(())
 }
 
 /// The `}` at `pos` gets a line of its own, the blanks before it going

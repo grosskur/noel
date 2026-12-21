@@ -525,3 +525,35 @@ fn transpose_in_an_erb_comment_with_a_multibyte_prefix() {
     assert!(h.text().starts_with(&content[..begin]));
     assert!(h.text().ends_with(&content[end..]));
 }
+
+// The batch harness cannot begin a case inside a restriction. Seed
+// 2027313036 cuts through an embedded CSS rule at the accessible end.
+#[test]
+fn reindent_narrowed_style_rule() {
+    let content = include_str!("../../noel-syntax/tests/indent/samples/List.vue");
+    let mut h = Harness::with_size(150, 8).file("List.vue", content);
+    let begin = content.find("te>\n<script").unwrap();
+    let end = content.find("red;").unwrap() + 1;
+    h.ed.cur_mut().text.narrow(begin..end);
+    h.run();
+    h.type_keys("M-< M-t C-x ]");
+    let before = h.text();
+    h.type_keys("M-q");
+    assert_eq!(h.ed.leaked_markers(h.ed.current), 0);
+    assert_eq!(h.text(), before);
+    assert_eq!(h.ed.text_len(), end);
+}
+
+// Vue and the lifetime of temporary markers aren't visible to the oracle.
+#[test]
+fn filling_a_read_only_style_rule_releases_its_markers() {
+    let content = "<style>p { color: red; }</style>\n";
+    let mut h = Harness::new().file("List.vue", content);
+    let p = content.find("red").unwrap();
+    h.ed.set_point(p);
+    h.type_keys("C-x C-q M-q");
+    assert!(h.message().is_some_and(|m| m.contains("read-only")));
+    assert_eq!(h.ed.leaked_markers(h.ed.current), 0);
+    assert_eq!(h.text(), content);
+    assert_eq!(h.point(), p);
+}
