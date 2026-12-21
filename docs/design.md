@@ -303,6 +303,7 @@ enum UndoEntry {
     PointBefore(usize),                    // point before the change group
     Unchanged { point: usize, inverse: usize }, // undo and redo positions for an unchanged fill
     FirstChange { saved_tick: u64 },       // undoing this clears the modified flag
+    Combined { range: Range<usize>, count: usize }, // preceding entries, one edit
 }
 ```
 
@@ -321,8 +322,13 @@ enum UndoEntry {
   from the top of what it records itself, so that undoing an undo goes
   to the change; the ones in a combined change aren't at the top, and
   stay. So redoing a line commented with `C-x C-;` puts point back on
-  the line after it. Undoing in a region takes a combined change's
-  entries one by one, where Emacs takes it whole or not at all.
+  the line after it. Region undo takes a combined change only if the
+  selection contains its entire range after the edit. Commenting
+  includes the last line's terminating newline, while uncommenting
+  covers just the supplied range. Undo records the inverse as another
+  combined change. The saved-state record stays outside the group so
+  a later edit skipped by region undo keeps the buffer modified. Emacs
+  can clear the modified flag in this case, suppressing the save prompt.
   `combine-change-calls` is told the region, and a change outside it
   is an error: uncommenting a region that a `/* ... */` comment starts
   in and ends after takes the comment's `*/` away with its `/*`, and
@@ -2422,6 +2428,13 @@ Indentation strategies, per language:
    TOML leaves table and key indentation alone. Arrays, arrays of
    tables and strings can indent continuations by `indent-offset`,
    and a closing square bracket aligns with its opening line.
+   In a Dockerfile, continuations align with the first argument or
+   shell command, and JSON array elements align just inside the opening
+   bracket. In `go.mod`, entries indent one level under their directive
+   and the closing parenthesis aligns with the directive. The editor
+   also checks for an open directive while a block is incomplete.
+   Both modes preserve indentation on unmatched lines. Their corpus
+   checks use the standalone formatter.
    The editor uses `IndentOptions::for_mode`. In Protobuf it indents
    direct body members one level and aligns closing tokens with their
    parents. Split fields and unmatched lines keep their indentation.
@@ -2436,7 +2449,9 @@ Indentation strategies, per language:
    indentation, `DEL` dedents to the nearest smaller candidate, or to
    the left margin if there is none. The syntax library also provides
    these candidates for Starlark. In the editor `bazel-mode` uses
-   `indent-relative` for `TAB`, `RET` and region indentation.
+   `indent-relative` for `TAB`, `RET` and region indentation. YAML uses
+   `indent-relative` too. Region indentation in YAML reports progress
+   and can move nested keys to column zero, as in `yaml-ts-mode`.
 4. **Justfile**: a recipe's lines are shell, or another language after a
    shebang, so `TAB` leaves them where they are. A new line after a
    recipe's header goes one level in, and one after a line of the recipe
@@ -2530,12 +2545,19 @@ formatter-clean code, reindenting every line must change nothing.
   In TOML only arrays and inline tables count as lists. Between
   lists, scanning follows character syntax, including inside comments.
   An unmatched quote can stop a scan even while the parse is incomplete.
+  In YAML, the character scan treats parentheses as punctuation,
+  pairs single and double quotes and scans through comment text.
+  In Dockerfiles and `go.mod`, the scan skips line comments beginning
+  with `#` and `//` respectively and recognizes double quotes, including
+  in text the grammar leaves opaque.
 - **Defuns** (`C-M-a`, `C-M-e`, `C-M-h`): per-language node types (Go
   `function_declaration` and `method_declaration`, Rust `function_item` and
   `impl_item`, and so on). In HCL and Terraform these commands navigate
   and mark blocks by their headers. The direct movement commands
   leave the mark alone. An unfinished block ends at the accessible
-  buffer limit. In Diff mode a defun is a file's patch.
+  buffer limit. YAML uses block mapping pairs with no enclosing pair,
+  including those inside a top-level sequence. In Diff mode a defun is
+  a file's patch.
   Markdown uses the default defun scan for an opening delimiter at
   column zero. Its outline keys still navigate headings. In SQL,
   `C-M-a` and `C-M-e` move by statement. The default ANSI dialect
@@ -2615,8 +2637,9 @@ formatter-clean code, reindenting every line must change nothing.
 - **Sentences and paragraphs** (`M-a`, `M-e`, `M-{`, `M-}`, `M-h`) are
   the mode's:
   - Where the Emacs mode names sentences (JSON's and TOML's pairs,
-    YAML's mapping pairs, statements and declarations in Go, C, C++,
-    Java, JavaScript, TypeScript, Lua, C#, Kotlin and shell scripts), `M-e` and `M-a` are
+    YAML's mapping pairs, Dockerfile instructions, statements and
+    declarations in Go, C, C++, Java, JavaScript, TypeScript, Lua, C#,
+    Kotlin and shell scripts), `M-e` and `M-a` are
     `treesit-forward-sentence`: to the end of the next such node, or
     the start of the one before, nested as defuns are, and to the
     buffer's end or start when there aren't as many as asked for.
@@ -2635,7 +2658,7 @@ formatter-clean code, reindenting every line must change nothing.
   - Paragraphs are separated as the mode's `paragraph-separate` has
     it: by a line of only a comment marker, `//` or stars, in the
     modes that set their comments up with c-ts-common (C, C++, C#,
-    Java, Kotlin, Rust, JavaScript, TypeScript, Go), so a comment's paragraphs are
+    Java, Kotlin, Rust, JavaScript, TypeScript, Go and `go.mod`), so a comment's paragraphs are
     apart as text's are; by a `#!/` line in shell scripts; by blank
     lines everywhere. Prose sentences end with their paragraph, and
     filling a region goes by the same paragraphs.
@@ -2708,13 +2731,14 @@ formatter-clean code, reindenting every line must change nothing.
   changes this only where point or the region's other end is in such
   text: then the region is filled, each of its paragraphs by itself.
   What filling does is the mode's: the modes that fill as C does (C,
-  C++, C#, Java, Kotlin, Rust, JavaScript, TypeScript, Go) and YAML fill the
-  comment that the node at point is, and nothing in code or in a
-  string, YAML only a comment on point's line
-  (`fill-comment-paragraph`), so none from a blank line before one;
-  Python fills a comment or a string in triple quotes with
-  point in it; a mode with no filling of its own (sh, CMake, TOML,
-  JSON, Lua, Bazel, Protobuf) fills the comment on point's line, and otherwise the
+  C++, C#, Java, Kotlin, Rust, JavaScript, TypeScript, Go) fill the
+  comment at point and leave code and strings alone. YAML and `go.mod`
+  fill a comment on point's line when the tree-sitter cursor is in it.
+  In a YAML block scalar, filling covers all the paragraphs of the body
+  and preserves the line with the `|` or `>` indicator. Python fills
+  a comment or a string in triple quotes with point in it. A mode with
+  no filling of its own (sh, CMake, TOML, Dockerfile, JSON, Lua, Bazel,
+  Protobuf) fills the comment on point's line, and otherwise the
   paragraph as text, code and all, apart from the lines that start
   with comments. A line that starts with a comment starts a paragraph
   to `fill-paragraph`, which adds `comment-start-skip` to
@@ -3594,7 +3618,7 @@ and screen rows against the accessible range.
 Random keys also find where noel differs from Emacs, which the
 hand-written oracle cases find only where someone thought to look.
 `just oracle-fuzz` makes batch oracle cases (§24.4) at random across
-selectable profiles (`NOEL_FUZZ_PROFILE=text|modes|minibuffer|windows|all|expanded|languages|workflows`):
+selectable profiles (`NOEL_FUZZ_PROFILE=text|modes|minibuffer|windows|all|expanded|languages|config|workflows`):
 a short buffer (in text mode or one of the tree-sitter language modes,
 or in the one mode `NOEL_FUZZ_MODE` names, `lua-ts-mode`),
 point somewhere in it, and a random sequence of editing, motion,
@@ -3609,7 +3633,9 @@ and the reduction are verified with a fresh Emacs on a discrepancy.
 A TSV under `target/oracle-fuzz` records every seed, its mode and whether
 it matched, reproduced an exact reviewed difference, differed unexpectedly,
 or had no recording. The expanded profile adds multi-buffer workflows
-and covers the modes available in the oracle. A JSON Lines archive keeps
+and covers the modes available in the oracle. The separate `config`
+profile varies the starting documents for `go.mod`, YAML and Dockerfile
+without changing earlier seed streams. A JSON Lines archive keeps
 each input and both outcomes for offline replay. The [campaign
 report](../tests/oracle/campaign.md) distinguishes disagreements from
 timeouts.

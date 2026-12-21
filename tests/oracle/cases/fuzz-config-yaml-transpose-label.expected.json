@@ -1,0 +1,19 @@
+{
+  "buffer": "a.yaml",
+  "text": ".# note\na: b\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Don’t have two things to transpose",
+  "buffers": [
+    "a.yaml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.yaml": ".# note\na: b\n"
+  },
+  "minibuffer": null
+}

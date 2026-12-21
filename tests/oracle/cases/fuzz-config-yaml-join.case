@@ -1,0 +1,7 @@
+# YAML treats parentheses as punctuation at a line join.
+--- file a.yaml
+server: (
+  <point>value)
+--- mode yaml-ts-mode
+--- keys
+M-^

@@ -1,0 +1,8 @@
+# Mark a definition in a partially typed document with a malformed mapping.
+--- file a.yaml
+broken:
+   al<point>pha
+   foo: 1
+--- mode yaml-ts-mode
+--- keys
+C-M-h

@@ -1,0 +1,8 @@
+# A hash inside a multiline double-quoted argument is string text.
+--- file Dockerfile
+CMD ["
+# echo", "ok"]
+<point><eof>
+--- mode dockerfile-ts-mode
+--- keys
+C-M-b

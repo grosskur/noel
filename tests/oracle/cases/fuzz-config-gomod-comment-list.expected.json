@@ -1,0 +1,19 @@
+{
+  "buffer": "go.mod",
+  "text": "// module example.org/alpha (\n\tother v1.0.0\n)\n",
+  "point": 46,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "go.mod",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "go.mod": "// module example.org/alpha (\n\tother v1.0.0\n)\n"
+  },
+  "minibuffer": null
+}

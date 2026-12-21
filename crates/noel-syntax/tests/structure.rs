@@ -47,10 +47,6 @@ const BRACKET_IN_STRING: &str = "a bracket in a string or comment with no \
     partner there: Emacs scans out of the string and matches it with a \
     bracket elsewhere; noel matches brackets within one string or comment";
 
-const YAML_COMMENTS: &str = "yaml-ts-mode doesn't skip comments (its \
-    parse-sexp-ignore-comments is nil) and scans their text as code; noel \
-    skips comments everywhere";
-
 const BASH_OPENER: &str = "between the `$` and the bracket of `$(` or \
     `${`, bash-ts-mode moves as if before the expansion; noel as if \
     inside it, as in a token";
@@ -185,22 +181,6 @@ const DEVIATIONS: &[Deviation] = &[
         446,
         509,
         JAVA_TEXT_BLOCK,
-    ),
-    dev(
-        "yaml.yaml",
-        &["bod1", "bod2", "dl-1", "fl-1", "eod-1"],
-        72,
-        73,
-        "at the end of the buffer's last key, yaml-ts-mode finds no list \
-         or defun before point; noel finds that key's",
-    ),
-    dev("yaml.yaml", &["fs1", "fs2"], 1, 1, YAML_COMMENTS),
-    dev(
-        "yaml.yaml",
-        &["fs-1", "fs-2", "dl-1"],
-        13,
-        34,
-        YAML_COMMENTS,
     ),
     dev(
         "html.html",

@@ -1,0 +1,8 @@
+# Filling flush-left instructions from a string joins at the first break.
+--- file Dockerfile
+FROM alpine
+RUN echo hi
+CMD ["ech<point>o", "ok"]
+--- mode dockerfile-ts-mode
+--- keys
+M-q C-/

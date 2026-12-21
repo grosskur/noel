@@ -1,0 +1,19 @@
+{
+  "buffer": "a.yaml",
+  "text": "first: 1\nserver:\n  ports:\n    - 80\nnext: 2\n",
+  "point": 10,
+  "mark": 33,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "a.yaml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.yaml": "first: 1\nserver:\n  ports:\n    - 80\nnext: 2\n"
+  },
+  "minibuffer": null
+}

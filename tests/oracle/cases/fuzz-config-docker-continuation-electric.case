@@ -1,0 +1,8 @@
+# Electric newline reindents the completed continuation.
+--- file Dockerfile
+COPY hello \
+  there \<point>
+ /src
+--- mode dockerfile-ts-mode
+--- keys
+RET

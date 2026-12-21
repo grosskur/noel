@@ -1,0 +1,8 @@
+# An unfinished quote blocks the list scan when entering a comment.
+--- file go.mod
+require (
+	"example.org/alpha
+<point>
+--- mode go-mod-ts-mode
+--- keys
+M-;

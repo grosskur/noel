@@ -1,0 +1,6 @@
+# The symbol scan keeps dollar and percent signs within a name.
+--- file a.yaml
+name: <point>$host%20
+--- mode yaml-ts-mode
+--- keys
+C-M-f

@@ -280,7 +280,7 @@ pub fn indent_line_in_region(
             Lang::Proto => proto::indent(&cx),
             Lang::Toml => toml::indent(&cx),
             Lang::Dockerfile => dockerfile::indent(&cx),
-            Lang::GoMod => gomod::indent(&cx),
+            Lang::GoMod => gomod::indent(&cx, tree),
             Lang::GoWork => gowork::indent(&cx),
             Lang::TextProto => textproto::indent(&cx),
             Lang::C => cpp::indent(&cx),

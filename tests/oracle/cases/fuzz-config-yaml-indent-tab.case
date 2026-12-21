@@ -1,0 +1,7 @@
+# TAB indents an active region using the YAML mode command.
+--- file a.yaml
+<point>server:
+  name: local
+--- mode yaml-ts-mode
+--- keys
+C-x h TAB

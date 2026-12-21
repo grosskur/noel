@@ -1,0 +1,8 @@
+# The first undo of a region fill returns to the first joined line.
+--- file Dockerfile
+# build
+FROM alpine
+RUN <point>echo hello
+--- mode dockerfile-ts-mode
+--- keys
+C-M-h M-q C-/

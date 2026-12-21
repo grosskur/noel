@@ -1,0 +1,6 @@
+# The comment prefix is taken from the complete line, even before the comment.
+--- file go.mod
+module <point>example.org/app	// name
+--- mode go-mod-ts-mode
+--- keys
+M-j

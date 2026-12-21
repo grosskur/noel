@@ -1,0 +1,8 @@
+# Undoing the comment must keep a separate, unsaved insertion marked modified.
+--- file Dockerfile
+FROM alpine
+COPY ca<point>fé .
+RUN ls
+--- mode dockerfile-ts-mode
+--- keys
+C-x C-; M-< x C-n C-a C-SPC C-n C-/

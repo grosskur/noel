@@ -1,0 +1,7 @@
+# Parentheses count as punctuation when transposing from inside a comment.
+--- file a.yaml
+# se)<point>ttings
+name: 1
+--- mode yaml-ts-mode
+--- keys
+C-M-t

@@ -1,0 +1,7 @@
+# YAML keeps a space before a closing parenthesis when joining lines.
+--- file a.yaml
+server: value
+  <point>)
+--- mode yaml-ts-mode
+--- keys
+M-^

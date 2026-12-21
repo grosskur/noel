@@ -1,0 +1,8 @@
+# 2027400163. Redo after region undo restores point before the undo.
+--- file a.yaml
+a:
+  b<point>: 1
+c: 2
+--- mode yaml-ts-mode
+--- keys
+C-x C-; C-x h C-/ C-?

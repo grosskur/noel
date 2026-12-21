@@ -1,0 +1,8 @@
+# A split between a module path and its version leaves the second line alone.
+--- file go.mod
+require (
+	example.org/alpha<point> v1.0.0
+)
+--- mode go-mod-ts-mode
+--- keys
+RET

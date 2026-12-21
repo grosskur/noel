@@ -1,0 +1,19 @@
+{
+  "buffer": "Dockerfile",
+  "text": "RUN echo hello # ignore )\nFROM alpine # skip this\nCOPY . .\n",
+  "point": 10,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "Dockerfile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Dockerfile": "RUN echo hello # ignore )\nFROM alpine # skip this\nCOPY . .\n"
+  },
+  "minibuffer": null
+}

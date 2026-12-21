@@ -1,0 +1,19 @@
+{
+  "buffer": "a.yaml",
+  "text": "name: \"broken\nnext: \"value\"\n",
+  "point": 27,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No next sexp",
+  "buffers": [
+    "a.yaml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.yaml": "name: \"broken\nnext: \"value\"\n"
+  },
+  "minibuffer": null
+}

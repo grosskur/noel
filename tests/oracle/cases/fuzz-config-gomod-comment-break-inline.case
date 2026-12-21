@@ -1,0 +1,8 @@
+# Continue the inline comment at its character offset, including /// and padding.
+--- file go.mod
+require (
+	example.org/alpha v1.0.0 ///  old<point> note
+)
+--- mode go-mod-ts-mode
+--- keys
+M-j

@@ -223,6 +223,23 @@ fn a_key_ends_the_hint() {
 }
 
 #[test]
+fn undoing_a_comment_in_a_region_keeps_other_edits_in_the_exit_question() {
+    // The batch case fuzz-config-undo-shift-only checks the modified
+    // flag. Here also verify the prompt and the contents saved on exit.
+    let mut h = Harness::new()
+        .file("Dockerfile", "FROM alpine\nCOPY café .\nRUN ls\n")
+        .keys("C-n C-x C-; M-< x C-n C-a C-SPC C-n C-/ C-x C-c C-g");
+    assert!(h.ed.exiting.is_none());
+    assert!(h.ed.cur().is_modified());
+    h.type_keys("C-x C-c y");
+    assert_eq!(h.ed.exiting, Some(0));
+    assert_eq!(
+        std::fs::read_to_string(h.dir.path().join("Dockerfile")).unwrap(),
+        "xFROM alpine\nCOPY café .\nRUN ls\n"
+    );
+}
+
+#[test]
 fn an_undefined_key_cannot_silence_the_exit_question() {
     // The oracle stops recording before the Emacs process exits.
     let mut h = Harness::new()

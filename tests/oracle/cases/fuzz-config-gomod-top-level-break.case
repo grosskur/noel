@@ -1,0 +1,6 @@
+# A failed indentation scan on the first line leaves its blanks intact.
+--- file go.mod
+  <point>module example.org/app
+--- mode go-mod-ts-mode
+--- keys
+RET

@@ -1,0 +1,6 @@
+# At a directive newline the Go module filler leaves the inline comment alone.
+--- file go.mod
+module example.org/app<point>
+--- mode go-mod-ts-mode
+--- keys
+M-; M-q

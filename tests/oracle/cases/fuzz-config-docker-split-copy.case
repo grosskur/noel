@@ -1,0 +1,7 @@
+# A broken instruction receives no implicit continuation indent.
+--- file Dockerfile
+COPY <point>src /app
+RUN hello
+--- mode dockerfile-ts-mode
+--- keys
+M-j

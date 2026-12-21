@@ -1,8 +1,25 @@
 # Terminal Emacs compatibility after the review
 
+## go.mod, YAML and Dockerfile
+
+The [latest replay](../tests/oracle/campaign.md#gomod-yaml-and-dockerfile)
+found 450 more matches than `bc022f2` across 104,500 saved sessions.
+No previous match regressed. All 3,141 saved and 3,500 fresh sessions
+in these three modes matched GNU Emacs. That includes editing incomplete
+Go module directives, YAML block scalars and Dockerfile continuations.
+
+Region undo now treats commenting or uncommenting several lines as
+one change. One deliberate difference protects unsaved work. When
+another edit outside the region survives, noel keeps the buffer
+modified so that quitting still asks whether to save.
+
+The expanded set has 98,949 matches, 1,494 differences and 57 missing
+GNU recordings. The largest remaining groups are GNU Make (123),
+Elixir (107) and go.work (99).
+
 ## TOML, SQL and Markdown
 
-The [latest replay](../tests/oracle/campaign.md#toml-sql-and-markdown)
+The [replay at `bc022f2`](../tests/oracle/campaign.md#toml-sql-and-markdown)
 checked all 104,500 saved sessions against the same GNU Emacs states.
 827 more sessions matched and no previous match regressed. Differences
 in TOML, SQL and Markdown fell from 895 to 71. The expanded set now

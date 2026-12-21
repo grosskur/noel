@@ -1,0 +1,6 @@
+# An escaped quote does not end the string before a hash.
+--- file Dockerfile
+RUN echo <point>"hello \"# world"
+--- mode dockerfile-ts-mode
+--- keys
+C-M-f

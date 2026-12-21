@@ -1,0 +1,8 @@
+# Uncommenting only includes the original region, up to the end of the line.
+--- file Dockerfile
+FROM alpine
+# COPY ca<point>fé .
+RUN ls
+--- mode dockerfile-ts-mode
+--- keys
+C-a C-SPC C-e M-; C-a C-SPC C-e C-/ C-?

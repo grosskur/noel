@@ -1,0 +1,6 @@
+# A single quoted word with blanks is one sexp.
+--- file a.yaml
+name: <point>'café au lait'
+--- mode yaml-ts-mode
+--- keys
+C-M-k

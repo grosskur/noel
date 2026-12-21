@@ -1,0 +1,7 @@
+# An unmatched quote at the end of damaged text stops the scan.
+--- file a.yaml
+name: "broken
+next: "value<point>"
+--- mode yaml-ts-mode
+--- keys
+C-M-f

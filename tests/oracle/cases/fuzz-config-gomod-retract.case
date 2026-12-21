@@ -1,0 +1,9 @@
+# Indent a standalone comment inside a retract block.
+--- file go.mod
+retract (
+	[v1.0.0, v1.0.4]
+<point>// why
+)
+--- mode go-mod-ts-mode
+--- keys
+M-;

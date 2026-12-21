@@ -616,7 +616,8 @@ impl Paragraphs {
         match mode.lang() {
             Some(
                 C | Cpp | CSharp | Dart | Scala | Java | Kotlin | Php | Rust | JavaScript
-                | TypeScript | Tsx | Go | Swift | Scss | Prisma | Gleam | Odin | Glsl | Wgsl | Cue,
+                | TypeScript | Tsx | Go | GoMod | Swift | Scss | Prisma | Gleam | Odin | Glsl
+                | Wgsl | Cue,
             ) => Paragraphs::CComments,
             Some(Bash | Fish | Nu) => Paragraphs::Shell,
             Some(Html | Mhtml | Xml | Astro | Erb | Vue | Svelte | Heex) => Paragraphs::Html,

@@ -1,0 +1,8 @@
+# Backward-up-list from inside a double-quoted path goes to its opening quote.
+--- file go.mod
+require (
+	"example.<point>org/alpha" v1.0.0
+)
+--- mode go-mod-ts-mode
+--- keys
+C-M-u

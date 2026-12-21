@@ -1,0 +1,8 @@
+# A broken instruction does not make sentence motion fall back to prose.
+--- file Dockerfile
+FROM scratch
+BR<point>OKEN
+RUN ok
+--- mode dockerfile-ts-mode
+--- keys
+M-e

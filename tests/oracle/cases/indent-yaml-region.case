@@ -1,4 +1,4 @@
-# C-M-\ in YAML indents each line to its deepest level
+# C-M-\ in yaml-ts-mode aligns the region's lines at column zero.
 --- file a.yml
 a:
   b: 1

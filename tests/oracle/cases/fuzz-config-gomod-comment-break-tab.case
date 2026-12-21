@@ -1,0 +1,8 @@
+# M-j after a tab-indented dependency copies only leading spaces.
+--- file go.mod
+require (
+	example.org/alpha v1.0.0<point>
+)
+--- mode go-mod-ts-mode
+--- keys
+M-j

@@ -1,0 +1,11 @@
+# Indent a malformed replacement block from the enclosing list.
+--- file go.mod
+go 1.24
+
+replace (
+	example.org<point>/alpha => ../alpha
+	example.org/beta => ../beta
+)
+--- mode go-mod-ts-mode
+--- keys
+RET

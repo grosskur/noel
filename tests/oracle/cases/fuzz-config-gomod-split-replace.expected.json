@@ -1,0 +1,19 @@
+{
+  "buffer": "go.mod",
+  "text": "go 1.24\n\nreplace (\n\t\texample.org\n/alpha => ../alpha\n\texample.org/beta => ../beta\n)\n",
+  "point": 34,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "go.mod",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "go.mod": "go 1.24\n\nreplace (\n\texample.org/alpha => ../alpha\n\texample.org/beta => ../beta\n)\n"
+  },
+  "minibuffer": null
+}

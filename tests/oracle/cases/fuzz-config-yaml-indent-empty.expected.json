@@ -1,0 +1,19 @@
+{
+  "buffer": "a.yaml",
+  "text": "server:\n  name: local\n",
+  "point": 13,
+  "mark": 13,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Indenting region...done",
+  "buffers": [
+    "a.yaml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.yaml": "server:\n  name: local\n"
+  },
+  "minibuffer": null
+}

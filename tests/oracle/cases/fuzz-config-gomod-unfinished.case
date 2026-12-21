@@ -1,0 +1,7 @@
+# In an unfinished directive TAB indents one level past the existing blanks.
+--- file go.mod
+require (
+  <point>
+--- mode go-mod-ts-mode
+--- keys
+TAB

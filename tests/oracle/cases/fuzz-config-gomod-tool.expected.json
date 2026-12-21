@@ -1,0 +1,19 @@
+{
+  "buffer": "go.mod",
+  "text": "  tool (\nexample.org/tool\n)\n",
+  "point": 10,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "go.mod",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "go.mod": "  tool (\nexample.org/tool\n)\n"
+  },
+  "minibuffer": null
+}

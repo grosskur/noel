@@ -1,0 +1,19 @@
+{
+  "buffer": "Dockerfile",
+  "text": "# build\nFROM alpine\nRUN echo hello\n",
+  "point": 20,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "Dockerfile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Dockerfile": "# build\nFROM alpine\nRUN echo hello\n"
+  },
+  "minibuffer": null
+}

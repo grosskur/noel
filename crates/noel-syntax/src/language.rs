@@ -697,7 +697,7 @@ pub static LANGUAGES: &[Language] = &[
         tabs: Some(false),
         // No reindenting after RET, as `indent-relative` has it.
         electric: "",
-        symbol_chars: "+-/<=>_|",
+        symbol_chars: "$%+-/<=>_|",
         defuns: &[],
     },
     Language {
@@ -815,8 +815,8 @@ pub static LANGUAGES: &[Language] = &[
         indent: IndentStrategy::Rules,
         indent_offset: 4,
         tabs: None,
-        electric: "",
-        symbol_chars: "&*+-/<=>_|",
+        electric: "\n",
+        symbol_chars: "$%&*+-/<=>_|",
         defuns: &[],
     },
     Language {

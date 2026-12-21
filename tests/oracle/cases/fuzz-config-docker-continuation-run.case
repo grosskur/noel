@@ -1,0 +1,7 @@
+# Shell command fragments line up under the first shell fragment.
+--- file Dockerfile
+RUN echo yes \
+<point>&& echo done
+--- mode dockerfile-ts-mode
+--- keys
+TAB

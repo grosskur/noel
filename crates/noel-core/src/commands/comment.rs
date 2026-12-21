@@ -613,6 +613,9 @@ fn comment_indent(ed: &mut Editor) -> CmdResult {
                 .take_while(|&(_, c)| c == ' ' || c == '\t')
                 .last()
                 .map_or(p, |(q, _)| q);
+            // Remove the old padding forward. When M-; starts just
+            // after the code, undo leaves point before that padding.
+            ed.set_point(ws_start);
             ed.replace(ws_start..p, "")
                 .and_then(|_| indent_to(ed, indent, 0))
         } else {
@@ -704,15 +707,22 @@ fn trim_region(t: &Text, beg: usize, end: usize) -> (usize, usize) {
 /// comment start at the region's least indentation, and the comment end
 /// at its end.
 fn comment_region(ed: &mut Editor, beg: usize, end: usize, arg: PrefixArg) -> CmdResult {
-    combined(ed, |ed| comment_region_1(ed, beg, end, arg))
+    // Commenting announces changes through the end of the last
+    // line, including its newline. Uncommenting uses the exact range.
+    let limit = (ed.cur().text.line_limit(end) + 1).min(ed.text_len());
+    combined(ed, beg..limit, |ed| comment_region_1(ed, beg, end, arg))
 }
 
 /// Runs `f` with its changes one combined change to undo, as Emacs's
 /// `comment-region-default` and `uncomment-region-default` make theirs
 /// with `combine-change-calls`: undoing it and then redoing puts point
 /// back where it was before the undo, and not at the change.
-fn combined(ed: &mut Editor, f: impl FnOnce(&mut Editor) -> CmdResult) -> CmdResult {
-    let mark = ed.cur().text.undo_mark();
+fn combined(
+    ed: &mut Editor,
+    range: std::ops::Range<usize>,
+    f: impl FnOnce(&mut Editor) -> CmdResult,
+) -> CmdResult {
+    let mark = ed.cur().text.undo_mark(range);
     let r = f(ed);
     ed.cur_mut().text.undo_combine_since(mark);
     r
@@ -956,7 +966,7 @@ fn uncomment_region(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
         .cur_mut()
         .text
         .add_marker(end, noel_text::Insertion::Advance);
-    let r = combined(ed, |ed| uncomment_region_1(ed, beg, end));
+    let r = combined(ed, beg..end, |ed| uncomment_region_1(ed, beg, end));
     let e = ed.cur().text.marker_pos(endm);
     ed.cur_mut().text.remove_marker(endm);
     r?;
@@ -1205,6 +1215,12 @@ pub fn comment_dwim(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     }
     indent_according_to_mode(ed)?;
     ed.insert(&padright(&syn.start))?;
+    if ed.cur().mode.lang() == Some(noel_syntax::Lang::Dockerfile) {
+        // A blank inside a continued RUN or COPY is whitespace in
+        // the parser. Once the starter is there, the comment is a
+        // sibling of the arguments and can align with them.
+        indent_according_to_mode(ed)?;
+    }
     let end = padleft(&syn.end);
     if !end.is_empty() {
         let p = ed.point();
@@ -1276,6 +1292,7 @@ pub fn default_indent_new_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
             | Lang::Php
             | Lang::Rust
             | Lang::Go
+            | Lang::GoMod
             | Lang::TypeScript
             | Lang::Tsx
             | Lang::JavaScript
@@ -1426,8 +1443,9 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
                 col.min(comment_column.max(indentation(ed, start) + 2))
             })
         };
-        let trailing_indent =
-            (!alone && matches!(eff, Some(Lang::Proto | Lang::Toml))).then(|| column(ed, start));
+        let trailing_indent = (!alone
+            && matches!(eff, Some(Lang::Proto | Lang::Toml | Lang::Dockerfile)))
+        .then(|| column(ed, start));
         Some((starter, alone_indent, trailing_indent))
     });
     crate::commands::edit::newline(ed, 1, false)?;
@@ -1500,8 +1518,8 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             // the HTML modes at column 0, where sgml-mode's
             // `comment-indent-function` puts a comment that isn't
             // SGML's own `--`.
-            // With no matching indentation rule, Protobuf and TOML
-            // keep a continuation under the original comment starter.
+            // With no matching indentation rule, these modes keep a
+            // continuation under the original comment starter.
             let r = match (alone_indent, trailing_indent) {
                 (Some(indent), _) => indent_line_to(ed, indent),
                 (_, Some(base)) => match super::indent::lang_indentation(ed) {

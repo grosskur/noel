@@ -1,0 +1,8 @@
+# Sexp scanning can follow an opener in a comment into the next line.
+--- file go.mod
+// module example.org/alpha<point> (
+	other v1.0.0
+)
+--- mode go-mod-ts-mode
+--- keys
+C-M-f

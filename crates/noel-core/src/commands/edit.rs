@@ -478,12 +478,12 @@ fn electric_indent_after_newline(ed: &mut Editor) -> CmdResult {
         let line = ed.cur().text.line_of(pt);
         ed.set_point(pt - 1);
         let ind = lang_indentation(ed);
-        // Electric indentation stops silently if the C indentation
-        // function fails on the line just ended. Its blanks stay put.
+        // Electric indentation stops silently if these modes' indentation
+        // functions fail on the line just ended. Its blanks stay put.
         if matches!(ind, Some(noel_syntax::Indentation::Error(_)))
             && matches!(
                 ed.cur().mode.lang(),
-                Some(noel_syntax::Lang::C | noel_syntax::Lang::Cpp)
+                Some(noel_syntax::Lang::C | noel_syntax::Lang::Cpp | noel_syntax::Lang::GoMod)
             )
         {
             ed.set_point(pt);
@@ -509,6 +509,13 @@ fn electric_indent_after_newline(ed: &mut Editor) -> CmdResult {
     }
     if s < nl {
         ed.delete_region(s..nl)?;
+    }
+    if ed.cur().mode.lang() == Some(noel_syntax::Lang::GoMod) {
+        let ind = lang_indentation(ed);
+        if matches!(ind, Some(noel_syntax::Indentation::Error(_))) {
+            return Ok(());
+        }
+        return indent_line_as(ed, ind);
     }
     indent_according_to_mode(ed)
 }
@@ -1171,10 +1178,15 @@ fn fixup_whitespace(ed: &mut Editor) -> CmdResult {
     let t = &ed.cur().text;
     let at_bol = t.line_beginning(p) == p;
     let at_eol = matches!(t.char_at(p), None | Some('\n'));
-    let close = matches!(t.char_at(p), Some(')' | ']' | '}'));
-    let before = t.char_before(p);
-    let after_open = matches!(before, Some('(' | '[' | '{' | '\n') | None)
-        || (before == Some('\'') && ed.cur().mode.lang().is_some());
+    // In YAML parentheses are punctuation and apostrophes are quotes.
+    let yaml = ed.cur().mode.lang() == Some(noel_syntax::Lang::Yaml);
+    let close = matches!(t.char_at(p), Some(']' | '}')) || (!yaml && t.char_at(p) == Some(')'));
+    let after_open = match t.char_before(p) {
+        Some('[' | '{' | '\n') | None => true,
+        Some('(') => !yaml,
+        Some('\'') => !yaml && ed.cur().mode.lang().is_some(),
+        _ => false,
+    };
     if !(at_bol || at_eol || close || after_open) {
         ed.insert(" ")?;
         ed.set_point(p);

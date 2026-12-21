@@ -1,0 +1,7 @@
+# A comment bracket can enclose point at the start of the next key.
+--- file a.yaml
+# list [
+<point>key: value
+--- mode yaml-ts-mode
+--- keys
+C-M-u

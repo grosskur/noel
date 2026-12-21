@@ -1,0 +1,11 @@
+# Seed 2027424230. Mark the preceding paragraph from a final empty comment.
+--- file go.mod
+module example.org/demo
+
+require (
+	"example.org/x" v1.2.0
+
+	//<point><eof>
+--- mode go-mod-ts-mode
+--- keys
+M-h

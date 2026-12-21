@@ -1,0 +1,21 @@
+{
+  "buffer": "a.yaml",
+  "text": " setting\nserver: one\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "# first"
+  ],
+  "message": null,
+  "buffers": [
+    "a.yaml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.yaml": "# first setting\nserver: one\n"
+  },
+  "minibuffer": null
+}

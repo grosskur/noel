@@ -397,7 +397,7 @@ written for noel and checked against behavior.
     TypeScript/TSX/JavaScript, JSON and C, written from each grammar's
     node types;
   - generic nesting;
-  - cycling for YAML, Python and Starlark;
+  - cycling for Python and relative indentation for YAML and Bazel;
   - Makefile recipe tabs;
   - electric indentation on `RET` and on electric characters.
 - [x] Filling: `M-q` that understands comments and strings, and
@@ -726,8 +726,8 @@ They are listed roughly in expected order of value.
 - **Undo within the region**: built. `undo` with an active region or
   non-numeric prefix argument (`C-u`, `M--`) filters and coordinate-maps
   the undo list to the region (design §8.4), including `undo-redo`
-  (`Redo in region`) and empty-region handling, verified by 15 batch
-  oracle cases and differential fuzzing.
+  (`Redo in region`), empty-region handling and combined comment
+  changes, verified by batch oracle cases and differential fuzzing.
 - **Scripting**, by embedding an existing language such as Steel, only if a
   concrete need appears that configuration can't meet.
 

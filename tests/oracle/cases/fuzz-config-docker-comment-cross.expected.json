@@ -1,0 +1,19 @@
+{
+  "buffer": "Dockerfile",
+  "text": "RUN echo a # )\n# (\nCMD [\"x\"]\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "Dockerfile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Dockerfile": "RUN echo a # )\n# (\nCMD [\"x\"]\n"
+  },
+  "minibuffer": null
+}

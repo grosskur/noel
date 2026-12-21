@@ -1,0 +1,10 @@
+# Seed 2027424379. A line with only a comment marker separates paragraphs.
+--- file go.mod
+//
+application
+module <point>example.org/demo
+
+require example.org/core v1.3.0
+--- mode go-mod-ts-mode
+--- keys
+M-h

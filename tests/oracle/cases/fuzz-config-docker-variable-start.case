@@ -1,0 +1,7 @@
+# The dollar sign is a symbol and the expansion braces start a separate expression.
+--- file Dockerfile
+ARG BASE=alpine
+FROM <point>${BASE} AS build
+--- mode dockerfile-ts-mode
+--- keys
+C-M-f

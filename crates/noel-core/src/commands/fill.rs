@@ -395,13 +395,21 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize) -> CmdResult {
     );
     new.push_str(&p.suffix);
     let old = t.slice_string(p.range.clone());
-    // toml-ts-mode derives from text-mode. A plain paragraph in a
-    // manifest is joined from its first break like one in a text file.
-    let first_break = (ed.cur().mode == crate::buffer::Mode::Text
-        || (ed.cur().mode.lang() == Some(Lang::Toml) && p.rest_prefix.is_empty()))
-    .then(|| old.find('\n'))
-    .flatten()
-    .map(|i| p.range.start + i);
+    // Plain paragraphs in TOML and Dockerfile buffers are joined
+    // from the first break like those in a text file. Removing the
+    // indentation from Dockerfile continuations happens before that
+    // join, so in that case undo restores the original point.
+    let joins_first = match ed.cur().mode.lang() {
+        Some(Lang::Toml) => p.rest_prefix.is_empty(),
+        Some(Lang::Dockerfile) => {
+            p.rest_prefix.is_empty() && !old.contains("\n ") && !old.contains("\n\t")
+        }
+        _ => ed.cur().mode == crate::buffer::Mode::Text,
+    };
+    let first_break = joins_first
+        .then(|| old.find('\n'))
+        .flatten()
+        .map(|i| p.range.start + i);
     let undo_at_break = !t.is_modified() && p.rest_prefix.is_empty();
     if old == new {
         // Even when filling puts every break back where it was, undo
@@ -506,6 +514,15 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize) -> CmdResult {
             if old_gap != new_gap {
                 if old_gap.contains('\n') {
                     join = Some(nw.start - usize::from(new_gap.ends_with(' ')));
+                    // A retained blank before the break leaves two
+                    // spaces once the newline is replaced. The last
+                    // edit on redo is then the space normalization.
+                    if ed.cur().mode.lang() == Some(Lang::Dockerfile)
+                        && old_gap.starts_with([' ', '\t'])
+                        && new_gap == " "
+                    {
+                        spaces = Some(nw.start);
+                    }
                 } else if old_gap.len() > new_gap.len() && old_gap.starts_with(new_gap) {
                     spaces = Some(nw.start);
                 }
@@ -552,13 +569,13 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize) -> CmdResult {
                 if let Some(prefix) = new_gap[gp..].strip_prefix('\n') {
                     ed.insert_at(s, "\n")?;
                     ed.replace(s + 1..end + 1, prefix)?;
-                } else if ed.cur().mode.lang() == Some(Lang::Toml)
-                    && old_gap == "\n"
+                } else if matches!(ed.cur().mode.lang(), Some(Lang::Toml | Lang::Yaml))
+                    && old_gap.starts_with('\n')
                     && new_gap == " "
                 {
-                    // Joining replaces a newline with a space in place.
-                    // Markers keep their positions. Redo of repeated
-                    // fills stops before the space.
+                    // Substitute for the newline in place. This keeps
+                    // markers still and lets a region ending before
+                    // the space exclude both halves of the join.
                     ed.replace_in_place(s..end, " ")?;
                 } else if s < end || gp < new_gap.len() {
                     ed.replace(s..end, &new_gap[gp..])?;
@@ -568,7 +585,9 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize) -> CmdResult {
             prev_old = ow.end;
             prev_new = nw.end;
         }
-        if ed.cur().mode == crate::buffer::Mode::Text {
+        if ed.cur().mode == crate::buffer::Mode::Text
+            || ed.cur().mode.lang() == Some(Lang::Dockerfile)
+        {
             let redo = new
                 .rfind('\n')
                 .map(|i| i + 1)
@@ -666,6 +685,15 @@ pub fn fill_paragraph(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 /// [`fill_paragraph`] called with no region to fill: the paragraph at
 /// point, though the mark is active.
 pub(super) fn fill_paragraph_at_point(ed: &mut Editor) -> CmdResult {
+    let pt = ed.point();
+    if ed.cur().mode.lang() == Some(Lang::Yaml)
+        && let Some(body) = ed.structure().yaml_scalar_body(pt)
+    {
+        // yaml-ts-mode fills all paragraphs of the scalar. At the end
+        // of its header, point moves inside the temporary restriction.
+        ed.set_point(pt.clamp(body.start, body.end));
+        return fill_region(ed, body.start, body.end);
+    }
     // makefile-fill-paragraph fills comments and variable assignments,
     // leaving targets and recipes alone.
     if ed.cur().mode.lang() == Some(Lang::Make) {
@@ -1143,6 +1171,15 @@ fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
         return None;
     }
     let (kind, r) = match st.literal_at(pt) {
+        // These modes fill a comment on this line only when the
+        // tree-sitter cursor is in it. YAML block scalars are above.
+        _ if matches!(lang, Lang::Yaml | Lang::GoMod) => {
+            let on_line = st.comment_between(t.bol(pt), t.eol(pt));
+            match st.comment_leaf_at(pt).and(on_line) {
+                Some(r) => (Context::Comment, r),
+                None => return Some(None),
+            }
+        }
         // JSON is filled as text, but for a `//` comment on point's
         // line: json-ts-mode has no filling of its own.
         _ if lang == Lang::Json => {
@@ -1168,16 +1205,6 @@ fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
             Some(r) => (Context::Comment, r),
             None => return Some(None),
         },
-        // YAML's hands a comment to `fill-comment-paragraph`, which
-        // fills the one on point's line: none, from a blank line before
-        // a comment.
-        None if lang == Lang::Yaml => {
-            let on_line = st.comment_between(t.bol(pt), t.eol(pt));
-            match st.comment_leaf_at(pt).and(on_line) {
-                Some(r) => (Context::Comment, r),
-                None => return Some(None),
-            }
-        }
         // The others fill the comment on point's line, wherever point
         // is on it (`fill-comment-paragraph`).
         None => (Context::Comment, st.comment_between(t.bol(pt), t.eol(pt))?),
@@ -1340,6 +1367,7 @@ fn line_comment(
     let col = column(r.start);
     let line = t.line_of(r.start);
     let code_before = skip_blanks(t, t.bol(r.start)) < r.start;
+    let comment_between = st.comment_lookup();
     // A line with only the comment: where its marker starts and where
     // its text does, which is the line's end when it has none.
     let comment_line = |l: usize| -> Option<(usize, usize)> {
@@ -1349,7 +1377,7 @@ fn line_comment(
         if marker_at(t, m) != marker {
             return None;
         }
-        if st.comment_between(m, eol).is_none_or(|c| c.start != m) {
+        if comment_between(m, eol).is_none_or(|c| c.start != m) {
             return None;
         }
         Some((m, skip_blanks(t, m + marker.len())))
@@ -1360,11 +1388,17 @@ fn line_comment(
     let code_line = |l: usize| -> Option<(usize, usize)> {
         let bol = t.line_start(l);
         let eol = t.line_end(l);
-        let m = st.comment_between(bol, eol)?.start;
+        let m = comment_between(bol, eol)?.start;
         let after = m + marker.len();
         let ts = skip_blanks(t, after);
+        // A go.mod line ending in an empty // before a continuation
+        // keeps its padding. The join adds a space after that prefix.
+        let continued = ts == eol
+            && st.lang == Some(Lang::GoMod)
+            && l + 1 < t.line_count()
+            && comment_line(l + 1).is_some_and(|(_, text)| text < t.line_end(l + 1));
         (skip_blanks(t, bol) < m && marker_at(t, m) == marker)
-            .then_some((m, if ts < eol { ts } else { after }))
+            .then_some((m, if ts < eol || continued { ts } else { after }))
     };
     // The line of code the comment starts on, if it does: point's, or
     // the one above the comment's own lines.

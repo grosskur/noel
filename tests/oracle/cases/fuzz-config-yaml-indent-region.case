@@ -1,0 +1,9 @@
+# YAML indents a region line by line and reports completion.
+--- file a.yaml
+<point>server:
+  name: local
+  ports:
+    - 80
+--- mode yaml-ts-mode
+--- keys
+C-x h C-M-\

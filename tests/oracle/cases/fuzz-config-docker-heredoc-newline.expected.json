@@ -1,0 +1,19 @@
+{
+  "buffer": "Dockerfile",
+  "text": "RUN <<EOF\n    \n  echo hello\nEOF\n",
+  "point": 15,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "Dockerfile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Dockerfile": "RUN <<EOF\n  echo hello\nEOF\n"
+  },
+  "minibuffer": null
+}

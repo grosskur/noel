@@ -1,0 +1,8 @@
+# 2027065150. The whole commented line includes its newline.
+--- file a.yaml
+a:
+  b<point>: 1
+c: 2
+--- mode yaml-ts-mode
+--- keys
+C-x C-; C-p C-a C-SPC C-e C-/

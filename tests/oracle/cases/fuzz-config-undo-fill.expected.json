@@ -1,0 +1,19 @@
+{
+  "buffer": "a.yaml",
+  "text": "# settings server: name: local\n",
+  "point": 1,
+  "mark": 1,
+  "mark_active": true,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Undo in region",
+  "buffers": [
+    "a.yaml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.yaml": "# settings\nserver:\n  name: local\n"
+  },
+  "minibuffer": null
+}

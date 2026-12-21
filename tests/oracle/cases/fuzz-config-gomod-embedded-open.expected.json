@@ -1,0 +1,19 @@
+{
+  "buffer": "go.mod",
+  "text": "require (\n\texample.org/alpha(\nv1.0.0\n)\n",
+  "point": 29,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "go.mod",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "go.mod": "require (\n\texample.org/alpha(\nv1.0.0\n)\n"
+  },
+  "minibuffer": null
+}

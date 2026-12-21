@@ -1,0 +1,7 @@
+# Undo restores point before the original spacing of an aligned comment.
+--- file a.yaml
+defaults: &base
+  limit: 20<point> # rows
+--- mode yaml-ts-mode
+--- keys
+M-; C-/

@@ -1,0 +1,6 @@
+# The fallback comment skip recognizes another hash inside a quoted scalar.
+--- file a.yaml
+x: "abc <point># tail"
+--- mode yaml-ts-mode
+--- keys
+C-M-t

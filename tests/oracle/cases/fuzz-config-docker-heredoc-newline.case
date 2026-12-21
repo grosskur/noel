@@ -1,0 +1,8 @@
+# The first empty heredoc line aligns under the command.
+--- file Dockerfile
+RUN <<EOF<point>
+  echo hello
+EOF
+--- mode dockerfile-ts-mode
+--- keys
+RET

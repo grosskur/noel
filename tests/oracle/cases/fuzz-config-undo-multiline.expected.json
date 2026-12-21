@@ -1,0 +1,19 @@
+{
+  "buffer": "Dockerfile",
+  "text": "FROM alpine\n# COPY café .\n# RUN ls\n",
+  "point": 27,
+  "mark": 13,
+  "mark_active": true,
+  "modified": true,
+  "kill_ring": [],
+  "message": "No further undo information for region",
+  "buffers": [
+    "Dockerfile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Dockerfile": "FROM alpine\nCOPY café .\nRUN ls\n"
+  },
+  "minibuffer": null
+}

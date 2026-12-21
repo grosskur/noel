@@ -1,0 +1,8 @@
+# End-of-defun still finds a scalar when indentation breaks the surrounding document.
+--- file a.yaml
+name: <point>a
+  x: b
+key: 1
+--- mode yaml-ts-mode
+--- keys
+C-M-e

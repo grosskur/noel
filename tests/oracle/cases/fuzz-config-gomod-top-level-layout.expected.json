@@ -1,0 +1,19 @@
+{
+  "buffer": "go.mod",
+  "text": "  module example.org/app\n\n  go 1.24\n\n  exclude (\n\t  example.org/old v1.0.1\n  )\n",
+  "point": 1,
+  "mark": 80,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "go.mod",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "go.mod": "  module example.org/app\n\n  go 1.24\n\n  exclude (\nexample.org/old v1.0.1\n      )\n"
+  },
+  "minibuffer": null
+}

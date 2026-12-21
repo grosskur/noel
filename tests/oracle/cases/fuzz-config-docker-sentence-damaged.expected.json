@@ -1,0 +1,19 @@
+{
+  "buffer": "Dockerfile",
+  "text": "FROM scratch\nBROKEN\nRUN ok\n",
+  "point": 28,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "Dockerfile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Dockerfile": "FROM scratch\nBROKEN\nRUN ok\n"
+  },
+  "minibuffer": null
+}

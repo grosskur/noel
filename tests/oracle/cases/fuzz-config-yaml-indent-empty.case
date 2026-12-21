@@ -1,0 +1,7 @@
+# An empty marked region does not indent the line under point.
+--- file a.yaml
+server:
+  na<point>me: local
+--- mode yaml-ts-mode
+--- keys
+C-SPC C-M-\

@@ -1,0 +1,8 @@
+# A nested instruction is a sentence within the ONBUILD instruction.
+--- file Dockerfile
+FROM alpine
+ONBUILD RUN echo <point>hello
+COPY a b
+--- mode dockerfile-ts-mode
+--- keys
+M-a

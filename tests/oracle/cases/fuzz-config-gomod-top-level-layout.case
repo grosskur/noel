@@ -1,0 +1,12 @@
+# Only directive children and closing parentheses are indented in a region.
+--- file go.mod
+<point>  module example.org/app
+
+  go 1.24
+
+  exclude (
+example.org/old v1.0.1
+      )
+--- mode go-mod-ts-mode
+--- keys
+C-x h C-M-\

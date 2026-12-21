@@ -282,14 +282,7 @@ const YAML: Things = Things {
     defun_semicolon: false,
     defuns_only: false,
     sexp: None,
-    // A document's own keys, not the ones nested in them.
-    defun: |n| {
-        n.kind() == "block_mapping_pair"
-            && n.parent()
-                .and_then(|m| m.parent())
-                .and_then(|b| b.parent())
-                .is_some_and(|d| d.kind() == "document")
-    },
+    defun: |n| n.kind() == "block_mapping_pair",
     sentence: Some(|n| n.kind().contains("block_mapping_pair")),
     text: None,
 };
@@ -1976,7 +1969,7 @@ pub fn node_at(root: Node, pos: usize) -> Node {
 /// directive's line break, which is no child of the directive's. The
 /// tree's last leaf at its end, and the node ending at `pos` rather than
 /// one that starts after it.
-fn cursor_at(root: Node, pos: usize) -> Node {
+pub(super) fn cursor_at(root: Node, pos: usize) -> Node {
     let down = |pos: usize| {
         let mut n = root;
         while let Some(child) = child_after(n, pos) {
@@ -2224,6 +2217,20 @@ impl<'a> Structure<'a> {
 
     fn lang_at(&self, pos: usize, offset: isize) -> Option<Lang> {
         self.parsers_at(pos, offset).first().map(|&(_, _, l)| l)
+    }
+
+    /// The contents of a YAML block scalar, excluding the line with
+    /// its `|` or `>` indicator. The grammar leaves the body as a gap
+    /// in the node, so a search for the nearest leaf would miss it.
+    pub fn yaml_scalar_body(&self, pos: usize) -> Option<Range<usize>> {
+        let node = cursor_at(self.tree?.root_node(), pos);
+        if self.lang != Some(Lang::Yaml) || node.kind() != "block_scalar" {
+            return None;
+        }
+        let t = self.text;
+        let start = t.next_char_pos(t.eol(node.start_byte())).max(t.point_min());
+        let end = node.end_byte().min(t.point_max());
+        (start < end).then_some(start..end)
     }
 
     /// The kinds, for sexp, list and paren motion: none in a mode that
@@ -2632,6 +2639,21 @@ impl<'a> Structure<'a> {
     /// prose, or the leaf at `pos`, as `treesit-node-at` finds it, is
     /// text (a comment, a heredoc), whose sentences are prose too.
     pub fn forward_sentence(&self, pos: usize, n: i64) -> Option<usize> {
+        let forward = n > 0;
+        let mut p = pos;
+        let mut scan = |pred: Pred, root| {
+            for _ in 0..n.unsigned_abs() {
+                p = self.thing_step(pred, root, p, forward, forward, false)?;
+            }
+            Some(p)
+        };
+        let edge = if forward { self.text.len() } else { 0 };
+        // Dockerfile defines only sentences. Its sexps and defuns
+        // still use the character scanner, even with a syntax tree.
+        if self.treesit && self.lang == Some(Lang::Dockerfile) {
+            return scan(|n| n.kind().contains("instruction"), self.tree?.root_node())
+                .or(Some(edge));
+        }
         let parsers = self.parsers_at(pos, 0);
         let &(t0, root0, _) = parsers.first()?;
         t0.sentence?;
@@ -2640,27 +2662,14 @@ impl<'a> Structure<'a> {
         {
             return None;
         }
-        let forward = n > 0;
-        let mut p = pos;
         for (pt, proot, _) in parsers {
-            let Some(pred) = pt.sentence else {
-                continue;
-            };
-            let mut ok = true;
-            for _ in 0..n.unsigned_abs() {
-                match self.thing_step(pred, proot, p, forward, forward, false) {
-                    Some(q) => p = q,
-                    None => {
-                        ok = false;
-                        break;
-                    }
-                }
-            }
-            if ok {
-                return Some(p);
+            if let Some(pred) = pt.sentence
+                && let Some(end) = scan(pred, proot)
+            {
+                return Some(end);
             }
         }
-        Some(if forward { self.text.len() } else { 0 })
+        Some(edge)
     }
 
     /// `down-list` in a tree-sitter mode: where the character scan goes,
@@ -2908,6 +2917,12 @@ impl<'a> Structure<'a> {
         move |n| {
             (t.defun)(n)
                 && (lang != Lang::Elixir || crate::language::elixir_definition(self.text, n))
+                // The top-level tactic ignores a pair nested in any
+                // other pair. A sequence or an error node in place
+                // of a document can still contain top-level keys.
+                && (lang != Lang::Yaml || self.tree.is_some_and(|tree| {
+                    !crate::up::ancestors(tree.root_node(), n).any(t.defun)
+                }))
         }
     }
 

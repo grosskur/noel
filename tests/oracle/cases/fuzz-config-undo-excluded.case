@@ -1,0 +1,8 @@
+# 2027401027. A point record inside the region belongs to an excluded change.
+--- file Dockerfile
+FROM alpine
+COPY ca<point>fé .
+RUN ls
+--- mode dockerfile-ts-mode
+--- keys
+C-x C-; M-< C-f C-/ C-f C-/ M-< C-SPC C-e C-/

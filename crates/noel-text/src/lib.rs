@@ -14,4 +14,6 @@ pub use search::{Match, Regex, RopeCursor, watch_quit};
 pub use text::{
     ColumnUnit, Edit, Insertion, LspChange, LspChanges, MarkerId, Point, Text, TextError,
 };
-pub use undo::{UNDO_LIMIT, UNDO_STRONG_LIMIT, UndoEntry, UndoError, UndoFailure, UndoOutcome};
+pub use undo::{
+    UNDO_LIMIT, UNDO_STRONG_LIMIT, UndoEntry, UndoError, UndoFailure, UndoMark, UndoOutcome,
+};

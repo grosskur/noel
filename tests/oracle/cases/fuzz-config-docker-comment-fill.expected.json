@@ -1,0 +1,19 @@
+{
+  "buffer": "Dockerfile",
+  "text": "RUN echo hello\t\t\t#\n",
+  "point": 19,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "Dockerfile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Dockerfile": "RUN echo hello\n"
+  },
+  "minibuffer": null
+}

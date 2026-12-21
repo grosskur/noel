@@ -431,7 +431,9 @@ fn count_words_format(ed: &Editor, what: &str, start: usize, end: usize) -> Stri
 fn sentence_lang(ed: &Editor) -> Option<noel_syntax::Lang> {
     let mode = ed.cur().mode;
     mode.lang().filter(|l| {
-        mode.treesit() && noel_syntax::things(Some(*l)).is_some_and(|t| t.sentence.is_some())
+        mode.treesit()
+            && (*l == noel_syntax::Lang::Dockerfile
+                || noel_syntax::things(Some(*l)).is_some_and(|t| t.sentence.is_some()))
     })
 }
 

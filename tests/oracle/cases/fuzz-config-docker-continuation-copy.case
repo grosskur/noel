@@ -1,0 +1,8 @@
+# Align continued COPY paths under the first argument.
+--- file Dockerfile
+COPY hello \
+ <point>there \
+ /app
+--- mode dockerfile-ts-mode
+--- keys
+C-x h C-M-\

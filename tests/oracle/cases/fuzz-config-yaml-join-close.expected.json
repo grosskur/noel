@@ -1,0 +1,19 @@
+{
+  "buffer": "a.yaml",
+  "text": "server: value )\n",
+  "point": 14,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.yaml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.yaml": "server: value\n  )\n"
+  },
+  "minibuffer": null
+}

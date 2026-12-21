@@ -1,0 +1,8 @@
+# Mappings in a sequence can contain top-level keys.
+--- file a.yaml
+- name: one
+  id: 1
+- name: t<point>wo
+--- mode yaml-ts-mode
+--- keys
+C-M-a

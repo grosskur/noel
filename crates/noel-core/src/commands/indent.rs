@@ -499,11 +499,11 @@ fn treesit_indent_region(mode: crate::buffer::Mode) -> bool {
 
 /// What `indent-region` reports when done: CC Mode's progress message,
 /// `indent-region-line-by-line`'s, or none for python-mode's
-/// `indent-region-function` and treesit's. Bash and Markdown retain
-/// sh-mode's and text-mode's line-by-line indentation respectively.
+/// `indent-region-function` and treesit's. Bash, Markdown and YAML
+/// retain line-by-line indentation.
 fn indent_region_message(ed: &mut Editor) {
     let mode = ed.cur().mode;
-    if mode.treesit() && !matches!(mode.lang(), Some(Lang::Bash | Lang::Markdown)) {
+    if mode.treesit() && !matches!(mode.lang(), Some(Lang::Bash | Lang::Markdown | Lang::Yaml)) {
         return;
     }
     match ed.cur().mode.lang() {
@@ -584,6 +584,7 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
             ed.cur().mode.lang(),
             Some(
                 Lang::Bash
+                    | Lang::Yaml
                     | Lang::Markdown
                     | Lang::Starlark
                     | Lang::Hcl

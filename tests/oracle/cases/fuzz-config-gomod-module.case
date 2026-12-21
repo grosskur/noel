@@ -1,0 +1,6 @@
+# A split module directive indents its path relative to the keyword.
+--- file go.mod
+  module <point>example.org/alpha
+--- mode go-mod-ts-mode
+--- keys
+RET

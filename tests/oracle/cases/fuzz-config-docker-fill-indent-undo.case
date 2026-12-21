@@ -1,0 +1,9 @@
+# Removing continuation indentation before joining lines makes undo restore the original point.
+--- file Dockerfile
+FROM alpine
+RUN echo \
+    hello
+CMD ["ech<point>o", "ok"]
+--- mode dockerfile-ts-mode
+--- keys
+M-q C-/

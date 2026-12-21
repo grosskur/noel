@@ -1,0 +1,19 @@
+{
+  "buffer": "Dockerfile",
+  "text": "WORKDIR\n /src\nCOPY . .\n",
+  "point": 9,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "Dockerfile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Dockerfile": "WORKDIR /src\nCOPY . .\n"
+  },
+  "minibuffer": null
+}

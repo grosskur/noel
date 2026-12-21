@@ -1,0 +1,19 @@
+{
+  "buffer": "Dockerfile",
+  "text": "COPY hello \\\n     there \\\n\n /src\n",
+  "point": 27,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "Dockerfile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Dockerfile": "COPY hello \\\n  there \\\n /src\n"
+  },
+  "minibuffer": null
+}

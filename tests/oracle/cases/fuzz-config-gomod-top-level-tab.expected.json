@@ -1,0 +1,19 @@
+{
+  "buffer": "go.mod",
+  "text": "module example.org/café\n  \ngo 1.24\n",
+  "point": 27,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Scan error: \"Unbalanced parentheses\", 27, 1",
+  "buffers": [
+    "go.mod",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "go.mod": "module example.org/café\n  \ngo 1.24\n"
+  },
+  "minibuffer": null
+}

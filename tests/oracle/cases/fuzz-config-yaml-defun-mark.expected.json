@@ -1,0 +1,19 @@
+{
+  "buffer": "a.yaml",
+  "text": "broken:\n   alpha\n   foo: 1\n",
+  "point": 1,
+  "mark": 24,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "a.yaml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.yaml": "broken:\n   alpha\n   foo: 1\n"
+  },
+  "minibuffer": null
+}

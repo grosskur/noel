@@ -1,0 +1,10 @@
+# An error node can contain a definition before a malformed sequence item.
+--- file a.yaml
+a: one
+b:
+  - 1
+
+<point>- 2
+--- mode yaml-ts-mode
+--- keys
+C-M-a

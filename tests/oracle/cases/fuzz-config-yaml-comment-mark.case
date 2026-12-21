@@ -1,0 +1,7 @@
+# Mark the first word in a YAML comment from the hash.
+--- file a.yaml
+<point># server settings
+server: ok
+--- mode yaml-ts-mode
+--- keys
+C-M-SPC

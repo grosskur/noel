@@ -1,0 +1,21 @@
+{
+  "buffer": "Dockerfile",
+  "text": "FROM{BASE} AS build\n",
+  "point": 5,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    " $"
+  ],
+  "message": null,
+  "buffers": [
+    "Dockerfile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Dockerfile": "FROM ${BASE} AS build\n"
+  },
+  "minibuffer": null
+}

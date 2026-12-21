@@ -1,0 +1,9 @@
+# Filling a literal block changes only its contents and preserves the indicator.
+--- file a.yaml
+text: |
+  line <point>one
+  line two
+more: yes
+--- mode yaml-ts-mode
+--- keys
+M-q

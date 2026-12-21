@@ -1,0 +1,19 @@
+{
+  "buffer": "Dockerfile",
+  "text": "ARG BASE=alpine\nFROM ${BASE} AS build\n",
+  "point": 23,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "Dockerfile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Dockerfile": "ARG BASE=alpine\nFROM ${BASE} AS build\n"
+  },
+  "minibuffer": null
+}

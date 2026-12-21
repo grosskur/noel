@@ -1,0 +1,19 @@
+{
+  "buffer": "Dockerfile",
+  "text": "RUN x y CMD [\"echo\", \"ok\"]\n",
+  "point": 7,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Redo",
+  "buffers": [
+    "Dockerfile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Dockerfile": "RUN x\n y\nCMD [\"echo\", \"ok\"]\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,9 @@
+# Point at the end of the scalar header enters the first line of its body.
+--- file a.yaml
+text: |<point>
+  first
+  second
+next: ok
+--- mode yaml-ts-mode
+--- keys
+M-q

@@ -7,9 +7,10 @@ retained per seed. A missing result is a failed check. A reviewed
 difference is counted separately and requires the exact input, recorded
 state and previously accepted field changes.
 
-Two rounds replayed the same inputs. The [first](#language-mode-follow-up)
+Three rounds replayed the same inputs. The [first](#language-mode-follow-up)
 focused on HCL, Terraform, Bazel, Protobuf and Diff. The
-[second](#toml-sql-and-markdown) focused on TOML, SQL and Markdown.
+[second](#toml-sql-and-markdown) focused on TOML, SQL and Markdown,
+and the [third](#gomod-yaml-and-dockerfile) on go.mod, YAML and Dockerfile.
 The initial campaign results below are preserved for comparison.
 
 ## Original 4,000
@@ -368,6 +369,100 @@ block alone and releases both markers on an editing error. All 500
 sessions passed on rerun. The [headless tests](../../crates/noel-core/tests/web.rs)
 also cover a read-only block.
 
+## go.mod, YAML and Dockerfile
+
+Compared with `bc022f2`, **450 more saved sessions matched, with no
+regressions** across 104,500 inputs. These three modes account for
+437 of the new matches. The other 13 came from Bash, C, C#, CSS, HCL,
+HTML, JavaScript, Lua and TSX. The 4,000 original inputs retained
+3,983 matches and the same 17 reviewed differences.
+
+| Expanded set | Matches | Differences before | Differences now | Missing |
+|---|---:|---:|---:|---:|
+| Campaign | 98,454 | 1,939 | 1,490 | 56 |
+| Reserve | 495 | 5 | 4 | 1 |
+| Combined | 98,949 | 1,944 | 1,494 | 57 |
+
+All 57 missing GNU results are in HCL and Terraform. The largest
+remaining groups of differences are GNU Make (123), Elixir (107)
+and go.work (99). Of these 329 differences, 286 involve the actual
+buffer text. Good starting points for reduction are `C-M-\` in Make
+(47 differing sessions included it), `M-q` in Elixir (61) and `M-;`
+in go.work (50). A key appearing in a session does not establish
+which command caused the first difference. The 1,500 additional
+TOML, SQL and Markdown sessions retained the same outcomes.
+
+### Targeted checks
+
+Each mode ran 500 additional sessions using its original `languages`
+fixture and 500 using the new `config` profile. Each column of
+differences below counts failures on the earlier build. **All 6,141
+inputs now match**, with no missing recordings or exceptions.
+
+| Mode | Saved inputs | Saved differences | Fresh `languages` differences | Fresh `config` differences |
+|---|---:|---:|---:|---:|
+| go.mod | 1,040 | 161 | 75 | 96 |
+| YAML | 1,029 | 142 | 73 | 48 |
+| Dockerfile | 1,072 | 134 | 51 | 112 |
+| Combined | 3,141 | 437 | 199 | 256 |
+
+A further 500 `config` sessions mixed all three modes. They went from
+411 to 500 matches, bringing the total to **6,641 of 6,641**. The
+last two failures, 2027424230 and 2027424379, both reduced to `M-h`
+in a Go module file with a line containing only `//`. Like Go,
+`go.mod` treats such a line as a paragraph separator.
+
+- **go.mod** checks indentation in unfinished directives, motion
+  through quoted paths, transposition and filling of `//` comments.
+  The additional files include an indirect dependency, a replacement
+  block and an incomplete requirement block.
+- **YAML** checks mapping navigation, scans through comments, quoted
+  scalars and filling inside a block scalar. The additional files use
+  flow collections, anchors, a merge key and multiline values. The
+  `indent-yaml-region` exception and the YAML structure exceptions
+  were removed after their cases matched.
+- **Dockerfile** checks instruction boundaries, continuation alignment,
+  comments and filling. The additional files use a continued shell
+  command, a JSON command, build stages, expansions and a heredoc.
+
+Region undo used to select individual edits inside a combined comment
+change. It now checks the whole affected range and keeps the point
+record with the edit on undo and redo. A separate 648-case check varied
+the mode, indentation, comment status, command, selection and undo
+sequence. It went from 424 differences to none.
+
+The new batch fixtures include a separate deliberate difference.
+In [this case](cases/fuzz-config-undo-shift-only.case) Emacs clears
+the modified flag even though a subsequent insertion outside the
+region remains. Noel still prompts to save. The [exit test](../../crates/noel-core/tests/save_questions.rs)
+checks that the insertion reaches disk after saving. This exception
+does not apply to any random session.
+
+The default profile matched 494 of 500 new inputs beginning at
+2027423000. The same six differed before and after this pass.
+They were Python 2027423051, Ruby 2027423195, C 2027423323,
+CSS 2027423327, Go 2027423366 and HEEx 2027423452.
+The replay reports are under `target/config-work/verify` and
+`target/config-work/para` in the campaign workspace.
+
+### Headless and redisplay checks
+
+Headless seed 2027421311 entered Markdown view after narrowing a
+Svelte buffer. Inserting a missing newline beyond the accessible
+end caused a panic. The [reduced case](cases/narrow-markdown-view.case)
+checks where the newline goes and how the restriction changes.
+All 2,000 sessions of 150 steps passed on rerun, with 100 stopped
+by `C-g`. All 500 additional narrowed sessions completed without
+a panic, hang or `C-g`.
+
+An intermittent [redisplay check](../../crates/noel-core/tests/redisplay.rs)
+found a change in cursor position when rebuilding the Markdown markup
+cache. Pausing the test process for 73 ms at a time reproduced a
+disagreement between cached and fresh frames in four of four runs.
+The parser could remember a short line as too slow to display. On
+Linux and macOS short embedded parses now use the thread's CPU time
+within the 50 ms budget. All four runs with the same pauses passed.
+
 ## Reproduction
 
 The [run instructions](README.md#campaigns-and-replay) describe the
@@ -395,6 +490,18 @@ NOEL_FUZZ_PROFILE=languages NOEL_FUZZ_MODE=markdown-ts-mode NOEL_FUZZ_REDUCE=0 \
 NOEL_FUZZ_PROFILE=all just oracle-fuzz 500 2027312000
 just fuzz 2000 2027310000
 NOEL_FUZZ_NARROW=1 just fuzz 500 2027313000
+for profile in languages config; do
+    if [ "$profile" = languages ]; then first=2027400000; else first=2027410000; fi
+    for mode in yaml-ts-mode go-mod-ts-mode dockerfile-ts-mode; do
+        NOEL_FUZZ_PROFILE="$profile" NOEL_FUZZ_MODE="$mode" NOEL_FUZZ_REDUCE=0 \
+            just oracle-fuzz 500 "$first"
+        first=$((first + 500))
+    done
+done
+NOEL_FUZZ_PROFILE=all just oracle-fuzz 500 2027423000
+NOEL_FUZZ_PROFILE=config NOEL_FUZZ_REDUCE=0 just oracle-fuzz 500 2027424000
+just fuzz 2000 2027420000
+NOEL_FUZZ_NARROW=1 just fuzz 500 2027422000
 ```
 
 Runs with remaining differences or missing recordings exit unsuccessfully.

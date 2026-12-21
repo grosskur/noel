@@ -1,0 +1,19 @@
+{
+  "buffer": "a.yaml",
+  "text": "name: \"he\nllo\"\nlib:\n",
+  "point": 15,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.yaml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.yaml": "name: \"he\nllo\"\nlib:\n"
+  },
+  "minibuffer": null
+}

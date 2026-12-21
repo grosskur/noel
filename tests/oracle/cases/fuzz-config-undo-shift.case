@@ -1,0 +1,8 @@
+# A later edit before the comment shifts both ends of the combined change.
+--- file Dockerfile
+FROM alpine
+COPY ca<point>fé .
+RUN ls
+--- mode dockerfile-ts-mode
+--- keys
+C-x C-; M-< x C-n C-a C-SPC C-n C-/ C-?

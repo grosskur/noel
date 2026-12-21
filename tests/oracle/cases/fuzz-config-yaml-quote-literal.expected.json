@@ -1,0 +1,21 @@
+{
+  "buffer": "a.yaml",
+  "text": "name: \n",
+  "point": 7,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "'café au lait'"
+  ],
+  "message": null,
+  "buffers": [
+    "a.yaml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.yaml": "name: 'café au lait'\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,10 @@
+# Filling respects the extent and indentation of a block in a sequence.
+--- file a.yaml
+steps:
+  - run: |
+      echo one
+<point>      echo two
+  - run: done
+--- mode yaml-ts-mode
+--- keys
+M-q

@@ -1,0 +1,11 @@
+# Plain heredoc contents remain code when filling a paragraph.
+--- file Dockerfile
+FROM busybox
+RUN <<EOF
+  ech<point>o hello
+  echo done
+EOF
+USER nobody
+--- mode dockerfile-ts-mode
+--- keys
+M-q

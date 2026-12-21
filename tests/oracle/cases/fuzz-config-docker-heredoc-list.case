@@ -1,0 +1,10 @@
+# The edges of a heredoc do not bound list motion.
+--- file Dockerfile
+FROM busybox
+RUN <<EOF
+  ech<point>o hello
+EOF
+USER nobody
+--- mode dockerfile-ts-mode
+--- keys
+C-M-p

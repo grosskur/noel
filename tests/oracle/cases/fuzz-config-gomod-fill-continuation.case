@@ -1,0 +1,7 @@
+# Preserve the padding after an inline marker when joining a continuation.
+--- file go.mod
+module example.org/app //<point>
+// text
+--- mode go-mod-ts-mode
+--- keys
+SPC C-b M-q

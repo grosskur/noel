@@ -1,0 +1,8 @@
+# TAB on a blank line outside a directive reports the character position.
+--- file go.mod
+module example.org/café
+  <point>
+go 1.24
+--- mode go-mod-ts-mode
+--- keys
+TAB

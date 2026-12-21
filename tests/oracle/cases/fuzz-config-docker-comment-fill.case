@@ -1,0 +1,6 @@
+# Filling trims the padding from an empty trailing comment.
+--- file Dockerfile
+RUN echo <point>hello
+--- mode dockerfile-ts-mode
+--- keys
+M-; M-q

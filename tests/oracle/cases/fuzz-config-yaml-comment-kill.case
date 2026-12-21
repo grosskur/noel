@@ -1,0 +1,7 @@
+# Killing the first sexp includes the hash and the first word of a comment.
+--- file a.yaml
+<point># first setting
+server: one
+--- mode yaml-ts-mode
+--- keys
+C-M-k

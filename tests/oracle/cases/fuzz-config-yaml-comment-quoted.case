@@ -1,0 +1,7 @@
+# Quoted brackets in a comment are skipped when looking for a list.
+--- file a.yaml
+<point># "skip [this]"
+server: [ok]
+--- mode yaml-ts-mode
+--- keys
+C-M-n

@@ -1,0 +1,8 @@
+# 2027401440. Repeating undo after motion redoes the whole comment.
+--- file Dockerfile
+FROM alpine
+COPY ca<point>fé .
+RUN ls
+--- mode dockerfile-ts-mode
+--- keys
+C-x C-; C-x h C-/ C-f C-/

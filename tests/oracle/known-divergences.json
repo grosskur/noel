@@ -1,4 +1,10 @@
 {
+  "fuzz-config-undo-shift-only": {
+    "modified": {
+      "emacs": false,
+      "noel": true
+    }
+  },
   "fuzz-session-2026122053": {
     "point": {
       "emacs": 96,
@@ -511,12 +517,6 @@
     "text": {
       "emacs": "// ts comment\nfunction greet(\n",
       "noel": "// ts comment\nfunction greet(\n  "
-    }
-  },
-  "indent-yaml-region": {
-    "message": {
-      "emacs": "Indenting region...done",
-      "noel": null
     }
   },
   "isearch-word-toggle-off": {

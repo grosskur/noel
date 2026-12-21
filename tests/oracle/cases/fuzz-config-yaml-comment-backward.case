@@ -1,0 +1,7 @@
+# A backward scan crosses the line break to the final word of the comment.
+--- file a.yaml
+# first setting
+<point>server: one
+--- mode yaml-ts-mode
+--- keys
+C-M-b

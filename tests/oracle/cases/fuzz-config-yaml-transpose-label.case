@@ -1,0 +1,7 @@
+# A hash adjacent to a scalar can start a comment for the backward character scan.
+--- file a.yaml
+.# note
+<point>a: b
+--- mode yaml-ts-mode
+--- keys
+C-M-t

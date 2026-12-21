@@ -24,6 +24,34 @@ fn at(src: &str, pat: &str, n: usize) -> usize {
 }
 
 #[test]
+fn character_syntax_respects_quotes_and_accessible_comment_boundaries() {
+    // dockerfile-ts-mode and go-mod-ts-mode scan double quotes and
+    // line comments even when the grammar sees an opaque command.
+    for (lang, delimiter) in [(Lang::Dockerfile, "#"), (Lang::GoMod, "//")] {
+        let src = format!("ignored \"\nα \"\n{delimiter} β\" {delimiter} γ\nδ\n{delimiter} ε\nend");
+        let (mut text, tree) = parse(Some(lang), &src);
+        let begin = at(&src, "α", 0);
+        let end = at(&src, "ε", 0) + "ε".len();
+        text.narrow(begin..end);
+        let s = Structure::new(&text, tree.as_ref(), Some(lang));
+        assert_eq!(s.context_at(at(&src, "β", 0)), Context::String);
+        assert_eq!(s.context_at(at(&src, "γ", 0)), Context::Comment);
+        assert_eq!(s.context_at(end), Context::Comment);
+        let segments = s.literal_segments();
+        let comment_between = s.comment_lookup();
+        for p in (begin..=end).filter(|&p| src.is_char_boundary(p)) {
+            assert_eq!(comment_between(p, end), s.comment_between(p, end));
+            assert_eq!(comment_between(begin, p), s.comment_between(begin, p));
+            let context = segments
+                .iter()
+                .find(|(r, _)| r.contains(&p))
+                .map_or(Context::Code, |(_, c)| *c);
+            assert_eq!(s.context_at(p), context, "{lang:?} at {p}");
+        }
+    }
+}
+
+#[test]
 fn rust_angle_brackets_are_lists_in_generics() {
     // rust-mode, with rust-match-angle-brackets: `<T: Clone>` and `<T>`
     // are lists; `<` and `>` as operators are punctuation.

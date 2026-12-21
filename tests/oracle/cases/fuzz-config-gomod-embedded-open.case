@@ -1,0 +1,9 @@
+# A parenthesis within a malformed path still opens a list.
+--- file go.mod
+require (
+	example.org/alpha(
+v1.0.0
+)<point>
+--- mode go-mod-ts-mode
+--- keys
+C-M-b

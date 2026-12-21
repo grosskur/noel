@@ -1,0 +1,8 @@
+# An error spanning both lines falls back to the enclosing directive.
+--- file go.mod
+require (
+	example.org/alph<point>a v1.0.0
+)
+--- mode go-mod-ts-mode
+--- keys
+RET

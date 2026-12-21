@@ -1,0 +1,7 @@
+# Electric newline preserves whitespace on an unmatched line.
+--- file Dockerfile
+WORKDIR<point> /src
+COPY . .
+--- mode dockerfile-ts-mode
+--- keys
+C-j

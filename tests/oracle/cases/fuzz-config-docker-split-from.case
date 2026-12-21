@@ -1,0 +1,7 @@
+# A split after the keyword retains its following space.
+--- file Dockerfile
+FROM<point> alpine
+RUN hello
+--- mode dockerfile-ts-mode
+--- keys
+RET

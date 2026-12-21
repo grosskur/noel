@@ -1,0 +1,19 @@
+{
+  "buffer": "a.yaml",
+  "text": "defaults: &base\n  limit: 20 # rows\n",
+  "point": 28,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Undo",
+  "buffers": [
+    "a.yaml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.yaml": "defaults: &base\n  limit: 20 # rows\n"
+  },
+  "minibuffer": null
+}

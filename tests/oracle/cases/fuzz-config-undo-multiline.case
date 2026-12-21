@@ -1,0 +1,8 @@
+# A selection containing only the first of two commented lines skips both.
+--- file Dockerfile
+FROM alpine
+COPY ca<point>fé .
+RUN ls
+--- mode dockerfile-ts-mode
+--- keys
+C-u 2 C-x C-; M-< C-n C-SPC C-n C-/

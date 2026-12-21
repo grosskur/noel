@@ -1,0 +1,7 @@
+# A multiline quoted scalar has no paragraph filler.
+--- file a.yaml
+name: "alpha
+  be<point>ta"
+--- mode yaml-ts-mode
+--- keys
+M-q

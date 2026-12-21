@@ -1,0 +1,8 @@
+# A new comment on a blank continued line aligns with the shell command.
+--- file Dockerfile
+RUN echo hi \
+<point>
+   && echo done
+--- mode dockerfile-ts-mode
+--- keys
+M-;

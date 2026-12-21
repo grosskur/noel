@@ -177,6 +177,90 @@ pub(super) enum Enclosing {
 }
 
 impl<'a> Structure<'a> {
+    /// These syntax tables recognize line comments and double-quoted
+    /// strings even in text the grammar treats as opaque, for example
+    /// the body of a Dockerfile heredoc.
+    pub(super) fn line_comment_delimiter(&self) -> Option<&'static str> {
+        match self.lang {
+            Some(Lang::Dockerfile) => Some("#"),
+            Some(Lang::GoMod) => Some("//"),
+            _ => None,
+        }
+    }
+
+    /// Ranges of point positions inside literals whose openers precede
+    /// `limit`. A quote may span lines. At an unfinished literal's end,
+    /// point is still inside.
+    pub(super) fn line_literals(
+        &self,
+        limit: usize,
+        delimiter: &'static str,
+    ) -> impl Iterator<Item = (Range<usize>, Context)> + '_ {
+        let t = self.text;
+        let max = t.point_max();
+        let mut chars = t
+            .chars_from(t.point_min())
+            .take_while(move |&(p, _)| p < max);
+        std::iter::from_fn(move || {
+            while let Some((p, c)) = chars.next() {
+                if p >= limit {
+                    break;
+                }
+                if c == '\\' {
+                    chars.next();
+                } else if c == '"' {
+                    let mut end = max + 1;
+                    while let Some((at, ch)) = chars.next() {
+                        if ch == '"' {
+                            end = at + 1;
+                            break;
+                        }
+                        if ch == '\\' {
+                            chars.next();
+                        }
+                    }
+                    return Some((p + 1..end, Context::String));
+                } else if c == char::from(delimiter.as_bytes()[0])
+                    && p + delimiter.len() <= max
+                    && t.starts_with_at(p, delimiter)
+                {
+                    let end = chars.find(|&(_, ch)| ch == '\n').map_or(max, |(at, _)| at);
+                    return Some((p + delimiter.len()..end + 1, Context::Comment));
+                }
+            }
+            None
+        })
+    }
+
+    /// The literal enclosing point including its delimiters, as for a
+    /// syntax tree's string or comment node.
+    pub(super) fn line_literal(
+        &self,
+        pos: usize,
+        delim: &'static str,
+    ) -> Option<(Context, Range<usize>)> {
+        let (r, kind) = self
+            .line_literals(pos, delim)
+            .find(|(r, _)| r.contains(&pos))?;
+        let range = match kind {
+            Context::Comment => r.start - delim.len()..r.end - 1,
+            _ => r.start - 1..r.end.min(self.text.point_max()),
+        };
+        Some((kind, range))
+    }
+
+    /// Unlike literal membership, the range of the comment itself
+    /// starts at the delimiter and ends before the newline.
+    pub(super) fn line_comments(
+        &self,
+        limit: usize,
+        delim: &'static str,
+    ) -> impl Iterator<Item = Range<usize>> + '_ {
+        self.line_literals(limit, delim)
+            .filter(|(_, kind)| *kind == Context::Comment)
+            .map(move |(r, _)| r.start - delim.len()..r.end - 1)
+    }
+
     /// The tree and its kind table, when there is a tree for a language.
     pub(super) fn syntax(&self) -> Option<(&'a tree_sitter::Tree, &'static Kinds)> {
         Some((self.tree?, Kinds::of(self.lang?)))
@@ -287,6 +371,9 @@ impl<'a> Structure<'a> {
     /// many positions, where `context_at` searches it from the root for
     /// each, which in a deeply nested tree takes long.
     pub fn literal_segments(&self) -> Vec<(Range<usize>, Context)> {
+        if let Some(delim) = self.line_comment_delimiter() {
+            return self.line_literals(self.text.point_max(), delim).collect();
+        }
         let mut out = self.literal_segments_own();
         if let Some(m) = self.mhtml {
             if let Some(html) = &m.html {
@@ -410,10 +497,12 @@ impl<'a> Structure<'a> {
                 kind: RegionKind::Plain(Table::Text),
             };
         }
-        // toml-ts-mode uses ordinary character syntax for the scan
-        // between tree-sitter lists. It does not skip comments, and
-        // pairs quotes starting from point, even inside a string.
-        if self.lang == Some(Lang::Toml) {
+        // These modes pair quotes starting from point, even inside a
+        // string. Only Dockerfile and go.mod skip comments in the scan.
+        if matches!(
+            self.lang,
+            Some(Lang::Toml | Lang::Yaml | Lang::Dockerfile | Lang::GoMod)
+        ) {
             return Region {
                 lo: self.text.point_min(),
                 hi: self.text.point_max(),
@@ -1415,6 +1504,8 @@ pub(super) struct Items<'s, 't> {
     chars: ropey::iter::Chars<'t>,
     at: usize,
     peeked: Option<Option<Item>>,
+    /// In a backward character scan, comments encountered at newlines.
+    comments: Option<Vec<Range<usize>>>,
 }
 
 impl<'s, 't> Items<'s, 't> {
@@ -1439,6 +1530,7 @@ impl<'s, 't> Items<'s, 't> {
             chars: st.text.rope().chars_at(pos),
             at: pos,
             peeked: None,
+            comments: None,
         }
     }
 
@@ -1549,13 +1641,42 @@ impl<'s, 't> Items<'s, 't> {
         }
     }
 
-    /// TOML strings and Markdown code spans are paired from the
+    /// A backward scan skips comments only when entering a line from
+    /// its newline. Check the line first, and only if it has a possible
+    /// delimiter, scan once from the buffer start to exclude quoted
+    /// delimiters. Consume those ranges in reverse as the scan proceeds.
+    fn comment_before_newline(&mut self) -> Option<usize> {
+        let delim = self.st.line_comment_delimiter()?;
+        let t = self.st.text;
+        if self.comments.is_none()
+            && !t
+                .chars_before(self.at)
+                .take_while(|&(p, c)| p >= self.lo && c != '\n')
+                .any(|(p, c)| c == char::from(delim.as_bytes()[0]) && t.starts_with_at(p, delim))
+        {
+            return None;
+        }
+        let comments = self.comments.get_or_insert_with(|| {
+            self.st
+                .line_comments(self.at, delim)
+                .filter(|r| r.end >= self.lo)
+                .collect()
+        });
+        while comments.last().is_some_and(|r| r.end > self.at) {
+            comments.pop();
+        }
+        let r = comments.last()?;
+        (r.end == self.at).then_some(r.start)
+    }
+
+    /// YAML and TOML strings and Markdown code spans are paired from the
     /// current scan position. In go.work and Protobuf the text of a
     /// comment can also contain quoted sexps.
     fn quoted_atom(&mut self, delim: char, start: usize, end: usize) -> Option<Item> {
         let unclosed_is_error = match self.st.lang {
             Some(Lang::Markdown) if delim == '`' => true,
-            Some(Lang::Toml) if delim != '`' => true,
+            Some(Lang::Dockerfile | Lang::GoMod) if delim == '"' => true,
+            Some(Lang::Toml | Lang::Yaml) if delim != '`' => true,
             Some(Lang::Proto | Lang::GoWork) if delim == '"' => false,
             _ => return None,
         };
@@ -1567,7 +1688,13 @@ impl<'s, 't> Items<'s, 't> {
         };
         // The scanner consumes an escaped character along with
         // its backslash, so do not open a string at that character.
-        if self.forward && self.st.lang == Some(Lang::Toml) && !quote(&(self.at - 1, delim)) {
+        if self.forward
+            && matches!(
+                self.st.lang,
+                Some(Lang::Toml | Lang::Yaml | Lang::Dockerfile | Lang::GoMod)
+            )
+            && !quote(&(self.at - 1, delim))
+        {
             return None;
         }
         let pair = if self.forward {
@@ -1630,6 +1757,29 @@ impl Items<'_, '_> {
                     let c = self.chars.next().expect("inside the text");
                     let at = self.at;
                     self.at += c.len_utf8();
+                    // An escape consumes the next character. An
+                    // opener right at the start of the scan always counts.
+                    if matches!(c, '#' | '/')
+                        && let Some(delim) = self.st.line_comment_delimiter()
+                        && at + delim.len() <= end
+                        && self.st.text.starts_with_at(at, delim)
+                        && self
+                            .st
+                            .text
+                            .chars_before(at)
+                            .take_while(|&(p, c)| p >= start && c == '\\')
+                            .count()
+                            % 2
+                            == 0
+                    {
+                        self.seek(self.st.text.line_limit(at).min(end));
+                        return Some(Item {
+                            class: Class::Space,
+                            start: at,
+                            end: self.at,
+                            quoted: false,
+                        });
+                    }
                     if matches!(c, '"' | '\'' | '`')
                         && matches!(u, Unit::Chars(..))
                         && let Some(atom) = self.quoted_atom(c, start, end)
@@ -1652,6 +1802,12 @@ impl Items<'_, '_> {
                         Unit::TableChars(_, _, table) => self.quoted(self.at, table.escapes()),
                         _ => false,
                     };
+                    if c == '\n'
+                        && !quoted
+                        && let Some(p) = self.comment_before_newline()
+                    {
+                        self.seek(p.max(start));
+                    }
                     if matches!(c, '"' | '\'' | '`')
                         && !quoted
                         && matches!(u, Unit::Chars(..))

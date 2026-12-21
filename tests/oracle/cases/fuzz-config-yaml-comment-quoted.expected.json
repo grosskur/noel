@@ -1,0 +1,19 @@
+{
+  "buffer": "a.yaml",
+  "text": "# \"skip [this]\"\nserver: [ok]\n",
+  "point": 29,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.yaml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.yaml": "# \"skip [this]\"\nserver: [ok]\n"
+  },
+  "minibuffer": null
+}

@@ -277,6 +277,8 @@ fn punct_or_space(ed: &Editor, c: char) -> bool {
     let sgml = lang.is_some_and(Lang::is_markup);
     let delimiter = match c {
         '<' | '>' => sgml,
+        '(' | ')' | '`' if lang == Some(Lang::Yaml) => false,
+        '\'' | '`' if lang == Some(Lang::GoMod) => false,
         // Text mode treats both double quotes and backquotes as
         // punctuation. The words inside transpose independently.
         '"' | '`' if matches!(lang, None | Some(Lang::Sql)) => false,
@@ -397,7 +399,12 @@ fn sexp_ends(ed: &mut Editor, arg: i64) -> Result<(usize, usize), CmdError> {
             && q == p
             && matches!(
                 ed.cur().mode.lang(),
-                Some(noel_syntax::Lang::Starlark | noel_syntax::Lang::Sql)
+                Some(
+                    noel_syntax::Lang::Starlark
+                        | noel_syntax::Lang::Sql
+                        | noel_syntax::Lang::Yaml
+                        | noel_syntax::Lang::GoMod
+                )
             ))
             && let Some(c) = ed.structure().comment_beside(q, arg < 0)
         {

@@ -1,0 +1,19 @@
+{
+  "buffer": "go.mod",
+  "text": "require (\n\t\"example.org/alpha\n\n",
+  "point": 31,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Scan error: \"Unbalanced parentheses\", 31, 1",
+  "buffers": [
+    "go.mod",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "go.mod": "require (\n\t\"example.org/alpha\n\n"
+  },
+  "minibuffer": null
+}

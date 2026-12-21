@@ -1,0 +1,19 @@
+{
+  "buffer": "go.mod",
+  "text": "require (\n\t\"example.org/alpha\" v1.0.0\n",
+  "point": 21,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "This command doesn’t work in strings or comments",
+  "buffers": [
+    "go.mod",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "go.mod": "require (\n\t\"example.org/alpha\" v1.0.0\n"
+  },
+  "minibuffer": null
+}

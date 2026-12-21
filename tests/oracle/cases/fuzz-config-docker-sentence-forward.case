@@ -1,0 +1,8 @@
+# Forward sentence from a comment reaches the end of the first instruction.
+--- file Dockerfile
+# bu<point>ild
+FROM alpine
+RUN echo hello
+--- mode dockerfile-ts-mode
+--- keys
+M-e

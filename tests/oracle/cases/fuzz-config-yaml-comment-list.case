@@ -1,0 +1,7 @@
+# Square brackets in a comment count as lists to the character scanner.
+--- file a.yaml
+<point># settings [one, two]
+server: ok
+--- mode yaml-ts-mode
+--- keys
+C-M-n

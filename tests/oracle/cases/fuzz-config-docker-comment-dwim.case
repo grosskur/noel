@@ -1,0 +1,6 @@
+# Continue a trailing hash comment at its original column.
+--- file Dockerfile
+RUN echo <point>hello
+--- mode dockerfile-ts-mode
+--- keys
+M-; M-j

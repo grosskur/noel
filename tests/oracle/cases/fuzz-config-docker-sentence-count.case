@@ -1,0 +1,9 @@
+# Count Dockerfile instructions as sentences, including the final one.
+--- file Dockerfile
+<point>FROM alpine
+WORKDIR /app
+COPY . .
+RUN echo hello
+--- mode dockerfile-ts-mode
+--- keys
+C-u M-=

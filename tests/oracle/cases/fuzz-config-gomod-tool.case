@@ -1,0 +1,8 @@
+# TAB has no body indentation rule for a tool directive.
+--- file go.mod
+  tool (
+<point>example.org/tool
+)
+--- mode go-mod-ts-mode
+--- keys
+TAB

@@ -39,11 +39,17 @@ pub enum UndoEntry {
     /// A marker inside deleted text was moved by `adjustment`; recorded
     /// just before the matching `Delete` so undo can put it back.
     MarkerAdjust { marker: MarkerId, adjustment: isize },
-    /// The group's entries before this one were made as one combined
-    /// change (Emacs's `combine-change-calls`, which wraps them in one
-    /// entry): `undo` keeps the point records among them, and undoing
-    /// them is a combined change too.
-    Combined,
+    /// The preceding `count` entries make one change to `range`, in
+    /// post-edit coordinates. Region undo selects the whole change,
+    /// including its point record, or none of it.
+    Combined { range: Range<usize>, count: usize },
+}
+
+/// The open end of a combined change tracks a fixed suffix of the text.
+pub struct UndoMark {
+    index: u64,
+    start: usize,
+    suffix: usize,
 }
 
 impl UndoEntry {
@@ -68,6 +74,40 @@ enum Pending {
     /// Undid all the way to the end of a selective region list (or after
     /// `undo-redo` restored an `Equiv::InRegion` entry).
     SelectiveExhausted,
+}
+
+/// Ordinary undo walks the history by absolute index. Region undo
+/// consumes an owned list of selected entries.
+enum UndoSource<'a> {
+    History(u64),
+    Selective(&'a mut Vec<UndoEntry>),
+}
+
+impl UndoSource<'_> {
+    fn len(&self) -> u64 {
+        match self {
+            Self::History(len) => *len,
+            Self::Selective(entries) => entries.len() as u64,
+        }
+    }
+
+    fn peek<'a>(&'a self, history: &'a Undo) -> Option<&'a UndoEntry> {
+        match self {
+            Self::History(len) => history.get(len.checked_sub(1)?),
+            Self::Selective(entries) => entries.last(),
+        }
+    }
+
+    fn pop(&mut self, history: &Undo) -> Option<UndoEntry> {
+        match self {
+            Self::History(len) => {
+                let entry = history.get(len.checked_sub(1)?)?;
+                *len -= 1;
+                Some(entry.clone())
+            }
+            Self::Selective(entries) => entries.pop(),
+        }
+    }
 }
 
 /// What a redo record maps to in Emacs's `undo-equiv-table`.
@@ -384,20 +424,35 @@ impl Text {
         }
     }
 
-    /// Where the undo list ends now, for [`Text::undo_combine_since`].
-    pub fn undo_mark(&self) -> u64 {
-        self.undo.len()
+    /// Begin a combined change in `range` for [`Text::undo_combine_since`].
+    pub fn undo_mark(&self, range: Range<usize>) -> UndoMark {
+        UndoMark {
+            index: self.undo.len(),
+            start: range.start,
+            suffix: self.len().saturating_sub(range.end),
+        }
     }
 
     /// Makes the changes recorded since `mark` one combined change
     /// (`combine-change-calls`), if there are any.
-    pub fn undo_combine_since(&mut self, mark: u64) {
+    pub fn undo_combine_since(&mut self, mark: UndoMark) {
         let changed = !matches!(
             self.undo.head(),
-            None | Some(UndoEntry::Boundary | UndoEntry::Combined)
+            None | Some(UndoEntry::Boundary | UndoEntry::Combined { .. })
         );
-        if self.undo.enabled && self.undo.len() > mark && changed {
-            self.undo.push(UndoEntry::Combined);
+        // Keep FirstChange at the group level. Otherwise selecting a
+        // combined change can mark the text unmodified when a later
+        // edit outside the region is still unsaved.
+        let mut first = mark.index;
+        if matches!(self.undo.get(first), Some(UndoEntry::FirstChange { .. })) {
+            first += 1;
+        }
+        if self.undo.enabled && self.undo.len() > first && changed {
+            let end = self.len().saturating_sub(mark.suffix).max(mark.start);
+            self.undo.push(UndoEntry::Combined {
+                range: mark.start..end,
+                count: (self.undo.len() - first) as usize,
+            });
         }
     }
 
@@ -502,9 +557,24 @@ impl Text {
 
         let entries = &self.undo.entries;
         let mut i = entries.len();
+        let mut combined = None;
         while i > 0 {
             i -= 1;
+            // Even when skipped, the individual edits still contribute
+            // to the coordinate mapping for older entries.
+            let selected = combined.and_then(|(first, keep)| (i >= first).then_some(keep));
             match &entries[i] {
+                UndoEntry::Combined { range, count } => {
+                    let (start, end) = map_range(range.start, range.end, &skipped);
+                    let keep = start >= lo && end <= hi;
+                    combined = Some((i - count, keep));
+                    if keep {
+                        out.push(UndoEntry::Combined {
+                            range: start..end,
+                            count: *count,
+                        });
+                    }
+                }
                 UndoEntry::Boundary => {
                     if !out.is_empty() && out.last() != Some(&UndoEntry::Boundary) {
                         out.push(UndoEntry::Boundary);
@@ -512,7 +582,7 @@ impl Text {
                 }
                 UndoEntry::Insert { start: s, end: e } => {
                     let (ms, me) = map_range(*s, *e, &skipped);
-                    if ms >= lo && me <= hi {
+                    if selected.unwrap_or(ms >= lo && me <= hi) {
                         out.push(UndoEntry::Insert { start: ms, end: me });
                         hi = hi.saturating_sub(me - ms);
                     } else {
@@ -529,7 +599,7 @@ impl Text {
                     point_at_end,
                 } => {
                     let mat = map_point(*at, &skipped);
-                    let kept = mat >= lo && mat <= hi;
+                    let kept = selected.unwrap_or(mat >= lo && mat <= hi);
                     if kept {
                         out.push(UndoEntry::Delete {
                             text: text.clone(),
@@ -557,14 +627,16 @@ impl Text {
                 }
                 UndoEntry::PointBefore(p) => {
                     let mp = map_point(*p, &skipped);
-                    if mp >= lo && mp <= hi {
+                    if selected.unwrap_or(mp >= lo && mp <= hi) {
                         out.push(UndoEntry::PointBefore(mp));
                     }
                 }
                 UndoEntry::Unchanged { point, inverse } => {
                     let point = map_point(*point, &skipped);
                     let inverse = map_point(*inverse, &skipped);
-                    if (lo..=hi).contains(&point) && (lo..=hi).contains(&inverse) {
+                    if selected
+                        .unwrap_or((lo..=hi).contains(&point) && (lo..=hi).contains(&inverse))
+                    {
                         out.push(UndoEntry::Unchanged { point, inverse });
                     }
                 }
@@ -575,8 +647,7 @@ impl Text {
                         });
                     }
                 }
-                // A combined change's entries are taken one by one.
-                UndoEntry::MarkerAdjust { .. } | UndoEntry::Combined => {}
+                UndoEntry::MarkerAdjust { .. } => {}
             }
         }
         if out.last() == Some(&UndoEntry::Boundary) {
@@ -655,74 +726,45 @@ impl Text {
                     }
                 }
             }
-            UndoEntry::Combined => {}
+            UndoEntry::Combined { .. } => unreachable!("handled by the undo group"),
         }
         Ok(())
     }
 
-    /// Emacs's `primitive-undo`: undoes `n` groups from the list of length
-    /// `len`, returning the length of what remains.
-    fn primitive_undo(&mut self, n: usize, mut len: u64) -> Result<u64, UndoError> {
+    /// Apply up to `n` groups and return the length remaining.
+    fn primitive_undo(&mut self, n: usize, mut source: UndoSource<'_>) -> Result<u64, UndoError> {
         for _ in 0..n {
-            // Where what undoing a combined change records starts: it is
-            // one combined change itself.
             let mut combined = None;
-            while len > self.undo.base {
-                let entry = self
-                    .undo
-                    .get(len - 1)
-                    .cloned()
-                    .expect("undo entry in range");
-                len -= 1;
+            while let Some(entry) = source.pop(&self.undo) {
                 if entry == UndoEntry::Boundary {
                     break;
                 }
-                if entry == UndoEntry::Combined {
-                    combined.get_or_insert(self.undo_mark());
+                // Reversing a combined change makes one combined
+                // change too, even when it came from a region undo.
+                if let UndoEntry::Combined { range, count } = entry {
+                    combined = Some((source.len() - count as u64, self.undo_mark(range)));
                     continue;
                 }
                 let mut adjusts = Vec::new();
                 if matches!(entry, UndoEntry::Delete { .. }) {
-                    while len > self.undo.base
-                        && let Some(UndoEntry::MarkerAdjust { marker, adjustment }) =
-                            self.undo.get(len - 1).cloned()
+                    while let Some(UndoEntry::MarkerAdjust { marker, adjustment }) =
+                        source.peek(&self.undo)
                     {
-                        len -= 1;
-                        adjusts.push((marker, adjustment));
-                    }
-                }
-                self.apply_undo_entry(entry, &adjusts)?;
-            }
-            if let Some(mark) = combined {
-                self.undo_combine_since(mark);
-            }
-        }
-        Ok(len)
-    }
-
-    /// Runs `primitive-undo` against an owned selective undo list, popping
-    /// applied entries from the back.
-    fn primitive_undo_selective(
-        &mut self,
-        n: usize,
-        list: &mut Vec<UndoEntry>,
-    ) -> Result<(), UndoError> {
-        for _ in 0..n {
-            while let Some(entry) = list.pop() {
-                if entry == UndoEntry::Boundary {
-                    break;
-                }
-                let mut adjusts = Vec::new();
-                if matches!(entry, UndoEntry::Delete { .. }) {
-                    while let Some(UndoEntry::MarkerAdjust { marker, adjustment }) = list.last() {
                         adjusts.push((*marker, *adjustment));
-                        list.pop();
+                        source.pop(&self.undo);
                     }
                 }
                 self.apply_undo_entry(entry, &adjusts)?;
+                if let Some((first, mark)) = combined.take() {
+                    if source.len() == first {
+                        self.undo_combine_since(mark);
+                    } else {
+                        combined = Some((first, mark));
+                    }
+                }
             }
         }
-        Ok(())
+        Ok(source.len())
     }
 
     /// Emacs's `undo-more`.
@@ -734,7 +776,7 @@ impl Text {
         };
         match std::mem::replace(&mut self.undo.pending, Pending::Exhausted) {
             Pending::At(len) => {
-                let rest = self.primitive_undo(n, len);
+                let rest = self.primitive_undo(n, UndoSource::History(len));
                 // Like Emacs, a failure part-way leaves the list where it stopped.
                 let rest = match rest {
                     Ok(r) => r,
@@ -751,7 +793,9 @@ impl Text {
                 Ok(())
             }
             Pending::Selective(mut list) => {
-                let res = self.primitive_undo_selective(n, &mut list);
+                let res = self
+                    .primitive_undo(n, UndoSource::Selective(&mut list))
+                    .map(|_| ());
                 self.undo.pending = if list.is_empty() {
                     Pending::SelectiveExhausted
                 } else {
@@ -853,7 +897,12 @@ impl Text {
         let mut target = None;
         // A combined change is one entry to Emacs, and the point records
         // in it aren't the list's own.
-        while i > 0 && !matches!(entries[i - 1], UndoEntry::Boundary | UndoEntry::Combined) {
+        while i > 0
+            && !matches!(
+                entries[i - 1],
+                UndoEntry::Boundary | UndoEntry::Combined { .. }
+            )
+        {
             if let UndoEntry::PointBefore(p) = entries[i - 1] {
                 match target {
                     None => {
@@ -880,7 +929,7 @@ impl Text {
         };
         let in_region = eq == Equiv::InRegion;
         let ul = self.undo.len_without_head_boundaries(self.undo.len());
-        let new_ul = self.primitive_undo(n.max(1), ul)?;
+        let new_ul = self.primitive_undo(n.max(1), UndoSource::History(ul))?;
         let (new_pending, next_in_region) = match self.undo.last_change_was_undo(new_ul) {
             Some(Equiv::At(p)) => (Pending::At(p), false),
             Some(Equiv::Exhausted | Equiv::Empty) => (Pending::Exhausted, false),
@@ -1124,6 +1173,36 @@ mod tests {
             assert_eq!(err.error, UndoError::NoFurtherUndoInRegion);
             assert!(err.chained);
         });
+    }
+
+    #[test]
+    fn region_undo_maps_a_combined_change_through_a_skipped_edit() {
+        let mut t = Text::from_str("a\nb\nc\n");
+        t.set_point(3);
+        command(&mut t, |t| {
+            let mark = t.undo_mark(2..6);
+            t.insert(4, "# ").unwrap();
+            t.insert(2, "# ").unwrap();
+            t.undo_combine_since(mark);
+        });
+        t.set_point(0);
+        command(&mut t, |t| {
+            t.insert_at_point("π").unwrap();
+        });
+        // Even a region covering both insertions misses the final newline.
+        assert!(t.make_selective_list(4, 11).is_empty());
+        t.set_point(12);
+        command(&mut t, |t| {
+            t.undo(false, 1, Some(4..12)).unwrap();
+        });
+        assert_eq!(s(&t), "πa\nb\nc\n");
+        assert_eq!(t.point(), 5);
+        assert!(t.is_modified());
+        command(&mut t, |t| {
+            t.undo_redo(1).unwrap();
+        });
+        assert_eq!(s(&t), "πa\n# b\n# c\n");
+        assert_eq!(t.point(), 12);
     }
 
     #[test]

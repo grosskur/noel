@@ -1,0 +1,7 @@
+# The syntax table treats a quoted dependency path as one sexp.
+--- file go.mod
+require (<point>
+	"example.org/alpha" v1.0.0
+--- mode go-mod-ts-mode
+--- keys
+C-M-k

@@ -1,0 +1,8 @@
+# A backward scan skips successive line comments.
+--- file Dockerfile
+RUN echo hello # ignore )
+FROM alpine # skip this
+<point>COPY . .
+--- mode dockerfile-ts-mode
+--- keys
+C-M-b C-M-b C-M-b

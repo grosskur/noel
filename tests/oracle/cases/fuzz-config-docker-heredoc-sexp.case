@@ -1,0 +1,8 @@
+# A backward sexp can leave the heredoc body.
+--- file Dockerfile
+RUN <<EOF
+  <point>echo hello
+EOF
+--- mode dockerfile-ts-mode
+--- keys
+C-M-b

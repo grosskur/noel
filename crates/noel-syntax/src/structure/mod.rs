@@ -129,6 +129,11 @@ impl<'a> Structure<'a> {
     /// Whether `pos` is strictly inside a string or comment node. Code
     /// interpolated into a string (`${x}`, `{x}` in an f-string) is code.
     pub fn context_at(&self, pos: usize) -> Context {
+        if let Some(delim) = self.line_comment_delimiter() {
+            return self
+                .line_literal(pos, delim)
+                .map_or(Context::Code, |(kind, _)| kind);
+        }
         if let Some(sub) = self.sub_at(pos) {
             return sub.context_at(pos);
         }
@@ -145,6 +150,9 @@ impl<'a> Structure<'a> {
     /// The string or comment that `pos` is in, as `context_at` finds it,
     /// and its extent.
     pub fn literal_at(&self, pos: usize) -> Option<(Context, Range<usize>)> {
+        if let Some(delim) = self.line_comment_delimiter() {
+            return self.line_literal(pos, delim);
+        }
         if let Some(sub) = self.sub_at(pos) {
             return sub.literal_at(pos);
         }
@@ -174,7 +182,13 @@ impl<'a> Structure<'a> {
         }
         let (tree, kinds) = self.syntax()?;
         let root = tree.root_node();
-        let leaf = treesit::node_at(root, pos);
+        // The newline after a comment can belong to a YAML mapping or
+        // a Go module directive, where the comment filler does nothing.
+        let leaf = if matches!(self.lang, Some(Lang::Yaml | Lang::GoMod)) {
+            treesit::cursor_at(root, pos)
+        } else {
+            treesit::node_at(root, pos)
+        };
         let n = crate::up::chain(root, leaf).find(|n| kinds.comment(*n))?;
         Some(n.byte_range())
     }
@@ -182,6 +196,24 @@ impl<'a> Structure<'a> {
     /// The comment that starts at `pos`, or with `before` the one that
     /// ends there: what `forward-comment` passes from `pos`.
     pub fn comment_beside(&self, pos: usize, before: bool) -> Option<Range<usize>> {
+        // YAML's character scan recognizes a hash at point even in
+        // the middle of a scalar. Going back from the following line,
+        // look for the first such starter on the comment's line.
+        if self.lang == Some(Lang::Yaml) {
+            let t = self.text;
+            if before {
+                if t.line_limit(pos) != pos {
+                    return None;
+                }
+                let (start, _) = t
+                    .chars_from(t.line_beginning(pos))
+                    .take_while(|&(p, _)| p < pos)
+                    .find(|&(_, c)| c == '#')?;
+                return Some(start..pos);
+            }
+            return (t.char_at(pos) == Some('#') && pos < t.point_max())
+                .then(|| pos..t.line_limit(pos));
+        }
         let probe = if before {
             self.text.prev_char_pos(pos)
         } else {
@@ -262,7 +294,7 @@ impl<'a> Structure<'a> {
     }
 
     fn unclosed_quote(&self, range: Range<usize>) -> Option<usize> {
-        let single_quotes = matches!(self.lang, Some(Lang::Starlark | Lang::Toml));
+        let single_quotes = matches!(self.lang, Some(Lang::Starlark | Lang::Toml | Lang::Yaml));
         let mut open = None;
         let mut skip = range.start;
         for (p, c) in self
@@ -291,10 +323,10 @@ impl<'a> Structure<'a> {
         open.map(|(_, pos)| pos)
     }
 
-    /// `backward-up-list` can escape a quoted value even after an
-    /// edit broke the parse. Three successive quotes count as a
-    /// pair and a single quote to the syntax table.
-    fn toml_quote(&self, pos: usize) -> Option<usize> {
+    /// `up-list` can escape a quoted value even after an edit broke
+    /// the parse. In YAML the syntax table also recognizes quotes
+    /// embedded in an otherwise unquoted scalar.
+    fn syntax_quote(&self, pos: usize) -> Option<usize> {
         let (tree, kinds) = self.syntax()?;
         let root = tree.root_node();
         let start = if root.has_error() {
@@ -302,7 +334,11 @@ impl<'a> Structure<'a> {
         } else {
             let node = root.descendant_for_byte_range(pos, pos)?;
             crate::up::chain(root, node)
-                .find(|&n| kinds.string(n))?
+                .find(|&n| {
+                    kinds.string(n)
+                        || (self.lang == Some(Lang::Yaml)
+                            && matches!(n.kind(), "plain_scalar" | "block_scalar"))
+                })?
                 .start_byte()
         };
         self.unclosed_quote(start.max(self.floor)..pos)
@@ -360,6 +396,9 @@ impl<'a> Structure<'a> {
 
     /// The extent of the first comment that starts in `from..to`.
     pub fn comment_between(&self, from: usize, to: usize) -> Option<Range<usize>> {
+        if let Some(delim) = self.line_comment_delimiter() {
+            return self.line_comments(to, delim).find(|r| r.start >= from);
+        }
         if let Some(sub) = self.sub_at(from) {
             return sub.comment_between(from, to);
         }
@@ -373,6 +412,24 @@ impl<'a> Structure<'a> {
             p = self.text.next_char_pos(p);
         }
         None
+    }
+
+    /// Repeated `comment_between` lookups while filling a paragraph.
+    /// With character syntax a quoted string can span lines, so find
+    /// comment starts once instead of rescanning the prefix per line.
+    pub fn comment_lookup(&self) -> impl Fn(usize, usize) -> Option<Range<usize>> + '_ {
+        let index = std::cell::OnceCell::new();
+        move |from, to| {
+            let Some(delim) = self.line_comment_delimiter() else {
+                return self.comment_between(from, to);
+            };
+            let comments = index.get_or_init(|| {
+                self.line_comments(self.text.point_max(), delim)
+                    .collect::<Vec<_>>()
+            });
+            let i = comments.partition_point(|r| r.start < from);
+            comments.get(i).filter(|r| r.start < to).cloned()
+        }
     }
 
     /// Whether the Python string starting at `pos` is a docstring, as
@@ -697,6 +754,12 @@ impl<'a> Structure<'a> {
         self.up_list_default(pos, n)
     }
 
+    /// A single backward list scan. The non-interactive indentation
+    /// matcher in go-mod-ts-mode reports the raw scan error.
+    pub(crate) fn enclosing_list(&self, pos: usize) -> Result<Option<usize>, ScanError> {
+        Scanner::new(self, self.region_at(pos)).scan(pos, -1, 1, false)
+    }
+
     fn up_list_default(&self, pos: usize, n: i64) -> Result<usize, ScanError> {
         let inc = n.signum();
         let mut left = n;
@@ -715,8 +778,29 @@ impl<'a> Structure<'a> {
                 left -= inc;
                 continue;
             }
-            if self.lang == Some(Lang::Toml)
-                && let Some(start) = self.toml_quote(p)
+            if let Some(delim) = self.line_comment_delimiter()
+                && let Some((kind, r)) = self.line_literal(p, delim)
+            {
+                if kind == Context::Comment {
+                    p = if inc < 0 {
+                        r.start
+                    } else {
+                        self.text.next_char_pos(r.end).min(region.hi)
+                    };
+                    if p == region.hi {
+                        return Err(ScanError::user("At top level", p));
+                    }
+                } else {
+                    if inc > 0 && p == r.end {
+                        return Err(ScanError::user("At top level", p));
+                    }
+                    p = if inc < 0 { r.start } else { r.end };
+                    left -= inc;
+                }
+                continue;
+            }
+            if matches!(self.lang, Some(Lang::Yaml | Lang::Toml))
+                && let Some(start) = self.syntax_quote(p)
             {
                 p = if inc < 0 {
                     start
@@ -735,14 +819,6 @@ impl<'a> Structure<'a> {
                 }
             };
             match region.kind {
-                // A Dockerfile's heredoc isn't a level, as in
-                // dockerfile-ts-mode.
-                RegionKind::Inside {
-                    node,
-                    comment: false,
-                } if syntax::heredoc_body(node) && self.lang == Some(Lang::Dockerfile) => {
-                    return Err(ScanError::user("At top level", p));
-                }
                 RegionKind::Inside {
                     node,
                     comment: false,

@@ -1,0 +1,19 @@
+{
+  "buffer": "Dockerfile",
+  "text": "FROM alpine\nWORKDIR /app\nCOPY . .\nRUN echo hello\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Buffer has 4 lines, 4 sentences, 8 words, and 49 characters",
+  "buffers": [
+    "Dockerfile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Dockerfile": "FROM alpine\nWORKDIR /app\nCOPY . .\nRUN echo hello\n"
+  },
+  "minibuffer": null
+}

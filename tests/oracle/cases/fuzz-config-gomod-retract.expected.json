@@ -1,0 +1,19 @@
+{
+  "buffer": "go.mod",
+  "text": "retract (\n\t[v1.0.0, v1.0.4]\n\t// why\n)\n",
+  "point": 33,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "go.mod",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "go.mod": "retract (\n\t[v1.0.0, v1.0.4]\n// why\n)\n"
+  },
+  "minibuffer": null
+}

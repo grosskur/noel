@@ -1,0 +1,19 @@
+{
+  "buffer": "a.yaml",
+  "text": "name: $host%20\n",
+  "point": 15,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.yaml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.yaml": "name: $host%20\n"
+  },
+  "minibuffer": null
+}

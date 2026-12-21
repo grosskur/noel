@@ -1,0 +1,8 @@
+# 2027068057. A region ending at a filled join leaves the join intact.
+--- file a.yaml
+# settings
+server:
+  name: local
+--- mode yaml-ts-mode
+--- keys
+C-x h M-q M-< C-SPC C-u 10 C-f C-/

@@ -1,0 +1,8 @@
+# A backward list scan skips consecutive comments containing unmatched parentheses.
+--- file Dockerfile
+RUN echo a # )
+# (
+C<point>MD ["x"]
+--- mode dockerfile-ts-mode
+--- keys
+C-M-p

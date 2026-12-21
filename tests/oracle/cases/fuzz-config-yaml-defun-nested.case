@@ -1,0 +1,10 @@
+# A pair nested inside another pair belongs to the outer definition.
+--- file a.yaml
+first: 1
+server:
+  ports:
+    - <point>80
+next: 2
+--- mode yaml-ts-mode
+--- keys
+C-M-a

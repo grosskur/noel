@@ -1,0 +1,12 @@
+# Fill each paragraph inside a folded block separately.
+--- file a.yaml
+text: >-
+  <point>first
+  second
+
+  third
+  fourth
+more: yes
+--- mode yaml-ts-mode
+--- keys
+M-q

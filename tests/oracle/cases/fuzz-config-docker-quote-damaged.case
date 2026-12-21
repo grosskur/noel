@@ -1,0 +1,7 @@
+# Backward up-list can leave an unfinished string from a later line.
+--- file Dockerfile
+RUN echo "unfinished
+<point><eof>
+--- mode dockerfile-ts-mode
+--- keys
+C-M-u

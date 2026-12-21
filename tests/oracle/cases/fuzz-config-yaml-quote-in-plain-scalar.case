@@ -1,0 +1,6 @@
+# Up-list sees the opening quote in the middle of a plain scalar.
+--- file a.yaml
+x: abc 'quoted <point>value' # hi
+--- mode yaml-ts-mode
+--- keys
+C-M-u

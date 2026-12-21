@@ -1,0 +1,8 @@
+# Escape a quoted scalar through its closing quote.
+--- file a.yaml
+name: "h<point>e
+llo"
+lib:
+--- mode yaml-ts-mode
+--- keys
+M-- C-M-u

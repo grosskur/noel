@@ -1,0 +1,6 @@
+# Moving out of an inline comment leaves point on the hash.
+--- file Dockerfile
+RUN echo hello # comm<point>ent
+--- mode dockerfile-ts-mode
+--- keys
+C-M-u

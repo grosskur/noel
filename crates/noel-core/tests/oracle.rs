@@ -390,6 +390,7 @@ mod fuzz {
         All,
         Expanded,
         Languages,
+        Config,
         Workflows,
         Text,
         Modes,
@@ -410,6 +411,7 @@ mod fuzz {
                 "all" => Profile::All,
                 "expanded" => Profile::Expanded,
                 "languages" => Profile::Languages,
+                "config" => Profile::Config,
                 "workflows" => Profile::Workflows,
                 other => panic!("NOEL_FUZZ_PROFILE: unknown profile {other:?}"),
             }
@@ -433,7 +435,8 @@ mod fuzz {
     ];
 
     /// Language mode fixtures: `(filename, emacs_mode, text, skip_indent_region, skip_fill)`.
-    const MODE_FIXTURES: &[(&str, &str, &str, bool, bool)] = &[
+    type ModeFixture = (&'static str, &'static str, &'static str, bool, bool);
+    const MODE_FIXTURES: &[ModeFixture] = &[
         (
             "a.rs",
             "rust-ts-mode",
@@ -565,7 +568,7 @@ mod fuzz {
     // The original random stream depends on MODE_FIXTURES having
     // exactly the same entries in the same order. The languages and
     // expanded profiles also draw from these oracle-backed modes.
-    const EXTRA_MODES: &[(&str, &str, &str, bool, bool)] = &[
+    const EXTRA_MODES: &[ModeFixture] = &[
         (
             "a.tsx",
             "tsx-ts-mode",
@@ -675,6 +678,74 @@ mod fuzz {
             "CMakeLists.txt",
             "cmake-ts-mode",
             "# build\nproject(hello)\nif(DEBUG)\n  add_executable(hello main.c)\nendif()\n",
+            false,
+            false,
+        ),
+    ];
+
+    // Alternative starting documents have a separate profile so that
+    // the language and expanded seed streams still reproduce old cases.
+    const CONFIG_FIXTURES: &[ModeFixture] = &[
+        (
+            "go.mod",
+            "go-mod-ts-mode",
+            "module example.org/web\n\nrequire example.org/core v1.3.0 // indirect\n",
+            false,
+            false,
+        ),
+        (
+            "go.mod",
+            "go-mod-ts-mode",
+            "go 1.24\n\nreplace (\n\texample.org/a => ../a\n\texample.org/b => ../b\n)\n",
+            false,
+            false,
+        ),
+        (
+            "go.mod",
+            "go-mod-ts-mode",
+            "// application\nmodule example.org/demo\n\nrequire (\n\t\"example.org/x\" v1.2.0\n",
+            false,
+            false,
+        ),
+        (
+            "a.yaml",
+            "yaml-ts-mode",
+            "items: [{name: 'café', id: 1}, {name: b, id: 2}]\nactive: true\n",
+            false,
+            false,
+        ),
+        (
+            "a.yaml",
+            "yaml-ts-mode",
+            "defaults: &base\n  limit: 20 # rows\njob:\n  <<: *base\n  label: \"#1\"\n",
+            false,
+            false,
+        ),
+        (
+            "a.yaml",
+            "yaml-ts-mode",
+            "steps:\n  - run: |\n      echo one\n      echo two\n  - run: done\n",
+            false,
+            false,
+        ),
+        (
+            "Dockerfile",
+            "dockerfile-ts-mode",
+            "FROM alpine\nRUN apk add \\\n    git \\\n    curl\nCMD [\"echo\", \"ok\"]\n",
+            false,
+            false,
+        ),
+        (
+            "Dockerfile",
+            "dockerfile-ts-mode",
+            "ARG BASE=alpine\nFROM ${BASE} AS build\nCOPY src /work\nFROM scratch\nCOPY --from=build /work /app\n",
+            false,
+            false,
+        ),
+        (
+            "Dockerfile",
+            "dockerfile-ts-mode",
+            "FROM busybox\nRUN <<EOF\n  echo hello\n  echo done\nEOF\nUSER nobody\n",
             false,
             false,
         ),
@@ -988,15 +1059,16 @@ mod fuzz {
             let (filename, mode, text, second_file, skip_indent_region, skip_fill) = match effective
             {
                 Profile::Workflows => return Self::workflow(&mut rng),
-                Profile::Modes | Profile::Languages => {
+                Profile::Modes | Profile::Languages | Profile::Config => {
                     let only = std::env::var("NOEL_FUZZ_MODE").ok();
-                    let fixtures: Vec<_> = MODE_FIXTURES
+                    let (base, extra) = match effective {
+                        Profile::Config => (CONFIG_FIXTURES, &[][..]),
+                        Profile::Modes if only.is_none() => (MODE_FIXTURES, &[][..]),
+                        _ => (MODE_FIXTURES, EXTRA_MODES),
+                    };
+                    let fixtures: Vec<_> = base
                         .iter()
-                        .chain(
-                            EXTRA_MODES
-                                .iter()
-                                .filter(|_| effective == Profile::Languages || only.is_some()),
-                        )
+                        .chain(extra)
                         .filter(|f| only.as_ref().is_none_or(|m| m == f.1))
                         .collect();
                     assert!(!fixtures.is_empty(), "NOEL_FUZZ_MODE: no such mode");
@@ -1029,7 +1101,9 @@ mod fuzz {
             };
             for _ in 0..n {
                 match effective {
-                    Profile::Modes | Profile::Languages if rng.below(100) < 45 => {
+                    Profile::Modes | Profile::Languages | Profile::Config
+                        if rng.below(100) < 45 =>
+                    {
                         let k = rng.pick(MODE_KEYS);
                         if (skip_indent_region && k == "C-M-\\") || (skip_fill && k == "M-q") {
                             continue;
@@ -1444,8 +1518,15 @@ mod fuzz {
             );
         }
         let mut modes = std::collections::BTreeSet::new();
-        for &(filename, name, text, _, _) in MODE_FIXTURES.iter().chain(EXTRA_MODES) {
+        for &(_, name, _, _, _) in MODE_FIXTURES.iter().chain(EXTRA_MODES) {
             assert!(modes.insert(name));
+        }
+        for &(filename, name, text, _, _) in MODE_FIXTURES
+            .iter()
+            .chain(EXTRA_MODES)
+            .chain(CONFIG_FIXTURES)
+        {
+            assert!(modes.contains(name));
             let mode = noel_core::buffer::Mode::from_command(name).unwrap();
             assert_eq!(mode.command(), name);
             let src = format!("--- file {filename}\n{text}--- mode {name}\n--- keys\nC-f\n");

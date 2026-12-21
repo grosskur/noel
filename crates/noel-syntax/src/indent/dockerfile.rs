@@ -6,6 +6,9 @@ use super::rules::{
 use super::{Cx, Indentation, generic};
 
 pub(crate) fn indent(cx: &Cx) -> Indentation {
+    if cx.opts.major_mode {
+        return interactive(cx);
+    }
     // Heredoc bodies (`RUN <<EOF ... EOF`, `COPY <<EOF ... EOF`) keep their
     // lines untouched.
     if generic::inside(cx, TABLE.keep).is_some() {
@@ -29,6 +32,34 @@ pub(crate) fn indent(cx: &Cx) -> Indentation {
         return Indentation::Column(col);
     }
     Indentation::Column(0)
+}
+
+/// In dockerfile-ts-mode, continuation lines align with the first
+/// argument or shell command. Splitting an instruction without a
+/// continuation leaves the new line's own indentation in place.
+fn interactive(cx: &Cx) -> Indentation {
+    let site = Site::new(cx, &[]);
+    // The empty first line of a heredoc is still anchored to the
+    // instruction's arguments. Actual body lines keep their whitespace.
+    if cx.blank
+        && site.parent.kind() == "heredoc_block"
+        && site.parent.start_byte() + 1 == cx.start
+        && let Some(argument) = site.parent.parent().and_then(|n| n.child(1))
+    {
+        return Indentation::Column(cx.column(argument.start_byte()));
+    }
+    let (child, offset) = match site.parent.kind() {
+        "copy_instruction" | "env_instruction" | "expose_instruction" | "label_instruction" => {
+            (1, 0)
+        }
+        "shell_command" => (0, 0),
+        "json_string_array" => (0, 1),
+        _ => return Indentation::Keep,
+    };
+    match site.parent.child(child) {
+        Some(node) => Indentation::Column(cx.column(node.start_byte()) + offset),
+        None => Indentation::Keep,
+    }
 }
 
 static TABLE: Table = Table {

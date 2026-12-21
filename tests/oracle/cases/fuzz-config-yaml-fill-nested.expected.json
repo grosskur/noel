@@ -1,0 +1,19 @@
+{
+  "buffer": "a.yaml",
+  "text": "steps:\n  - run: |\n      echo one echo two\n  - run: done\n",
+  "point": 34,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.yaml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.yaml": "steps:\n  - run: |\n      echo one\n      echo two\n  - run: done\n"
+  },
+  "minibuffer": null
+}

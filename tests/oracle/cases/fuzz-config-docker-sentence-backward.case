@@ -1,0 +1,10 @@
+# Count instructions backward, skipping inherited prose and comments.
+--- file Dockerfile
+FROM alpine
+RUN echo hello
+# comment
+COPY . .
+<point><eof>
+--- mode dockerfile-ts-mode
+--- keys
+M-2 M-a

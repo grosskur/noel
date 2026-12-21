@@ -1,0 +1,8 @@
+# Redo stops after normalizing the extra blank that preceded a joined newline.
+--- file Dockerfile
+RUN x<point>
+ y
+CMD ["echo", "ok"]
+--- mode dockerfile-ts-mode
+--- keys
+SPC C-n C-n C-a C-M-d C-f M-q C-/ C-?

@@ -1,0 +1,6 @@
+# Kill the dollar sign without the braced expression.
+--- file Dockerfile
+FROM<point> ${BASE} AS build
+--- mode dockerfile-ts-mode
+--- keys
+C-M-k

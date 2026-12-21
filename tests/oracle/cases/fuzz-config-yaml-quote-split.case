@@ -1,0 +1,8 @@
+# A double quote can pair across lines even in an incomplete document.
+--- file a.yaml
+name: <point>"he
+llo"
+lib:
+--- mode yaml-ts-mode
+--- keys
+C-M-f

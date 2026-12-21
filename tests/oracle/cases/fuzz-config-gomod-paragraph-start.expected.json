@@ -1,0 +1,19 @@
+{
+  "buffer": "go.mod",
+  "text": "//\napplication\nmodule example.org/demo\n\nrequire example.org/core v1.3.0\n",
+  "point": 4,
+  "mark": 40,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "go.mod",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "go.mod": "//\napplication\nmodule example.org/demo\n\nrequire example.org/core v1.3.0\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.yaml",
+  "text": "a:\n  # b: 1\nc: 2\n",
+  "point": 1,
+  "mark": 18,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Redo in region",
+  "buffers": [
+    "a.yaml",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.yaml": "a:\n  b: 1\nc: 2\n"
+  },
+  "minibuffer": null
+}

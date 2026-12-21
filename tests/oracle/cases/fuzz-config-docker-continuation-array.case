@@ -1,0 +1,7 @@
+# An exec array lines up just after its opening bracket.
+--- file Dockerfile
+ENTRYPOINT ["/bin/sh", \
+<point>"-c"]
+--- mode dockerfile-ts-mode
+--- keys
+TAB

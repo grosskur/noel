@@ -1,0 +1,6 @@
+# Before the newline, a backward scan still starts inside the trailing comment.
+--- file a.yaml
+x: 1 # <point>
+--- mode yaml-ts-mode
+--- keys
+C-M-t

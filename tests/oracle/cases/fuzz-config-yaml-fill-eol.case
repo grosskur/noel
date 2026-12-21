@@ -1,0 +1,6 @@
+# At the end of the last comment the tree cursor is on the block mapping.
+--- file a.yaml
+x: 1 # <point>
+--- mode yaml-ts-mode
+--- keys
+M-q

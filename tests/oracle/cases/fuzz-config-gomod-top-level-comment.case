@@ -1,0 +1,8 @@
+# M-; asks the mode for indentation before inserting a comment on a blank line.
+--- file go.mod
+go 1.24
+<point>
+require example.org/alpha v1.0.0
+--- mode go-mod-ts-mode
+--- keys
+M-;
