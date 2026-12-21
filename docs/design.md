@@ -2187,8 +2187,9 @@ first line, two replace the region, and three do both.
 `*markdown-ts-table-export*` buffer and display it with a prefix
 argument. The names without `csv` or `tsv` use CSV.
 
-`markdown-ts-view-mode` adds a missing final newline, makes the buffer
-read-only and hides markup. Use `n` and `p` for headings, `u` for the
+`markdown-ts-view-mode` adds a missing final newline at the accessible
+end of the buffer, preserves narrowing, makes the buffer read-only and
+hides markup. Use `n` and `p` for headings, `u` for the
 parent, `b` and `f` for siblings and `TAB` to fold a section.
 `markdown-ts-mode` restores the editing keys and visible markup. As
 in Emacs, the read-only flag stays set until toggled with `C-x C-q`.

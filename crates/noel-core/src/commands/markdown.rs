@@ -172,7 +172,7 @@ fn markdown_mode(ed: &mut Editor, view: bool) -> CmdResult {
         ed.check_supersession(ed.current)?;
         ed.cur_mut().with_writable(|t| {
             let pt = t.point();
-            t.insert(t.len(), "\n").expect("writable");
+            t.insert(t.point_max(), "\n").expect("writable");
             t.set_point(pt);
         });
     }

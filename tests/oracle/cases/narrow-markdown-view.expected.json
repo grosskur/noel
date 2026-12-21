@@ -1,0 +1,19 @@
+{
+  "buffer": "a.txt",
+  "text": "start héllo\n end\nlast\n",
+  "point": 13,
+  "mark": 12,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "point=13 of 22 (55%) <7-13> column=0",
+  "buffers": [
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.txt": "start héllo end\nlast\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,6 @@
+# Seed 2027421311. Markdown view finishes the accessible line and retains narrowing.
+--- file a.txt
+start <point>héllo end
+last
+--- keys
+C-SPC M-5 C-f C-x n n SPC M-x markdown-ts-view-mode RET M-> C-x =
