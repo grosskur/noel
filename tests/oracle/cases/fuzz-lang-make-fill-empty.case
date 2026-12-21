@@ -1,0 +1,7 @@
+# An empty continuation loses the extra newline.
+--- file Makefile
+<point>X = first \
+
+--- mode makefile-gmake-mode
+--- keys
+M-q

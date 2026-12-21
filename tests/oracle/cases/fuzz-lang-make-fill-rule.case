@@ -1,0 +1,7 @@
+# Fill continued prerequisites even outside a variable assignment.
+--- file Makefile
+all: main.o <point>\
+  extra.o
+--- mode makefile-gmake-mode
+--- keys
+M-q

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ex",
+  "text": "defmodule Hello do\n  def greet(name) d\n      # IO.puts(\"Hi #{name\n }\")\n  end\nend\n",
+  "point": 68,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No next group",
+  "buffers": [
+    "a.ex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ex": "defmodule Hello do\n  def greet(name) d\n      # IO.puts(\"Hi #{name\n }\")\n  end\nend\n"
+  },
+  "minibuffer": null
+}

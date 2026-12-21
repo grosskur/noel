@@ -1,0 +1,8 @@
+# Comment-line recognizes a continued comment spanning the marked sexp.
+--- file Makefile
+# first<point> \
+ more $(VAR)
+rule:
+--- mode makefile-gmake-mode
+--- keys
+C-M-@ C-x C-;

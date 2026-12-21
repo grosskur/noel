@@ -1,0 +1,9 @@
+# Move up to the block, skipping parentheses in comment text.
+--- file a.ex
+def foo do
+  # f(na<point>me)
+  :ok
+end
+--- mode elixir-ts-mode
+--- keys
+C-M-u

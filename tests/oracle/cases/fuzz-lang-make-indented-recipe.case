@@ -1,0 +1,7 @@
+# RET strips the tab carried to the new line when splitting a recipe.
+--- file Makefile
+app: main.c
+<point>	$(CC) -o $@ $<
+--- mode makefile-gmake-mode
+--- keys
+RET

@@ -1,0 +1,11 @@
+# A split parameter does not align to the enclosing do block.
+--- file a.ex
+defmodule Hello do
+  # message
+  def greet(na<point>me) do
+    IO.puts("Hi #{name}")
+  end
+end
+--- mode elixir-ts-mode
+--- keys
+RET

@@ -1,0 +1,8 @@
+# A doubled slash in a quoted path limits filling to that comment.
+--- file go.work
+use (
+	"./foo//a<point>     bc"
+)
+--- mode go-work-ts-mode
+--- keys
+M-q

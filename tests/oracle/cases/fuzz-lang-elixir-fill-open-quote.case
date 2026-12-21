@@ -1,0 +1,11 @@
+# Fill from a quote after a comment has hidden a delimiter. (oracle-fuzz 2027500878)
+--- file a.ex
+defmodule Hello do
+  # message
+  def greet(name) do
+    IO.puts("H<point>i #{name}")
+  end
+end
+--- mode elixir-ts-mode
+--- keys
+C-M-b C-M-k C-/ C-f C-/ C-t C-x C-o C-M-u RET C-M-e M-q

@@ -1,0 +1,11 @@
+# Reindent a definition after inserting an argument separator. (oracle-fuzz 2027008568)
+--- file a.ex
+defmodule Hello do
+  # message<point>
+  def greet(name) do
+    IO.puts("Hi #{name}")
+  end
+end
+--- mode elixir-ts-mode
+--- keys
+C-x C-t C-q a C-M-p C-x C-x , C-M-u M-q

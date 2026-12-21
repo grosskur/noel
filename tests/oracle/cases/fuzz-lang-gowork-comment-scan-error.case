@@ -1,0 +1,6 @@
+# An indentation error during comment continuation leaves the temporary break.
+--- file go.work
+use `./web//cli<point>ent`
+--- mode go-work-ts-mode
+--- keys
+M-j

@@ -1,0 +1,9 @@
+# The use directive supplies the indentation for a continued comment.
+--- file go.work
+use (
+	./client // first<point> path
+	./server
+)
+--- mode go-work-ts-mode
+--- keys
+M-j

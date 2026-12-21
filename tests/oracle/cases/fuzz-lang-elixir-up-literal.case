@@ -1,0 +1,9 @@
+# A literal brace inside a string does not start an interpolation.
+--- file a.ex
+def foo do
+  "Hi #
+  {name<point>}"
+end
+--- mode elixir-ts-mode
+--- keys
+C-M-u

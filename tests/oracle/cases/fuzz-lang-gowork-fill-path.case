@@ -1,0 +1,11 @@
+# Fill the surrounding paragraph from inside a quoted path.
+--- file go.work
+// local modules
+go 1.24
+use (
+	./api // server
+	"./clie<point>nt"
+)
+--- mode go-work-ts-mode
+--- keys
+M-q

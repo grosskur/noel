@@ -7,10 +7,12 @@ retained per seed. A missing result is a failed check. A reviewed
 difference is counted separately and requires the exact input, recorded
 state and previously accepted field changes.
 
-Three rounds replayed the same inputs. The [first](#language-mode-follow-up)
+Four rounds replayed the same inputs. The [first](#language-mode-follow-up)
 focused on HCL, Terraform, Bazel, Protobuf and Diff. The
-[second](#toml-sql-and-markdown) focused on TOML, SQL and Markdown,
-and the [third](#gomod-yaml-and-dockerfile) on go.mod, YAML and Dockerfile.
+[second](#toml-sql-and-markdown) focused on TOML, SQL and Markdown.
+The [third](#gomod-yaml-and-dockerfile) covered go.mod, YAML and Dockerfile
+and the [fourth](#gnu-make-elixir-and-gowork) covered GNU Make, Elixir
+and go.work.
 The initial campaign results below are preserved for comparison.
 
 ## Original 4,000
@@ -463,6 +465,103 @@ The parser could remember a short line as too slow to display. On
 Linux and macOS short embedded parses now use the thread's CPU time
 within the 50 ms budget. All four runs with the same pauses passed.
 
+## GNU Make, Elixir and go.work
+
+Across the original 104,500 inputs, 326 more sessions matched than
+at `8aa9773`. No previous match regressed. The three target modes
+accounted for 316 of those changes, HEEx for six and Python for four.
+The original 4,000 retained 3,983 matches and the same 17 reviewed
+differences.
+
+| Expanded set | Matches | Differences before | Differences now | Missing |
+|---|---:|---:|---:|---:|
+| Campaign | 98,780 | 1,490 | 1,164 | 56 |
+| Reserve | 495 | 4 | 4 | 1 |
+| Combined | 99,275 | 1,494 | 1,168 | 57 |
+
+The missing results are unchanged in HCL and Terraform. The largest
+remaining groups are TSX (85), PHP (84) and Ruby (83). Starting points
+for reduction include `M-;` in TSX (41 sessions), `RET` in PHP (45)
+and `M-q` in Ruby (31). The counts indicate which sessions used a
+command. The first difference may occur elsewhere in the sequence.
+
+All 3,500 additional go.mod, YAML and Dockerfile inputs still match.
+The 1,500 additional TOML, SQL and Markdown inputs retained the same
+1,460 matches and 40 differences. The replay reports are under
+`target/lang-work/{wide,verify,stage6}` in the campaign workspace.
+
+### Targeted checks
+
+The starting build at `8aa9773` reproduced all 329 differences in the
+three modes. Two fresh sets of 500 sessions per mode found another
+355. The `languages` set used the original documents. The `varied` set
+used three other starting documents per mode. All 6,102 inputs had
+GNU Emacs recordings. **6,085 matched** after this pass, up from 5,418.
+No previous match in these sets regressed.
+
+This pass added 130 batch cases recorded by the pinned GNU Emacs.
+They cover the three modes, undo after `M-z` and a narrowed buffer.
+The [command inventory](../../docs/command-coverage.md) still has
+554 names.
+
+| Mode | Saved inputs | Saved differences before | Fresh `languages` differences before | Fresh `varied` differences before | Remaining across all three sets |
+|---|---:|---:|---:|---:|---:|
+| GNU Make | 1,010 | 123 | 54 | 91 | 0 |
+| Elixir | 1,022 | 107 | 39 | 62 | 17 |
+| go.work | 1,070 | 99 | 44 | 65 | 0 |
+| Combined | 3,102 | 329 | 137 | 218 | 17 |
+
+- **GNU Make** covered conditionals, pattern rules and continued
+  assignments. `TAB` inserts a tab. A hash inside a symbol can travel
+  with the word. [Filling continued prerequisites](cases/fuzz-lang-make-fill-rule.case)
+  works even when the parser has no assignment node. Another 16,254
+  combinations of commands and starting positions matched Emacs.
+- **Elixir** covered pipelines, case clauses and documentation strings.
+  The [comment motion case](cases/fuzz-lang-elixir-up-comment.case)
+  checks that `C-M-u` finds the enclosing block even with parentheses
+  in the comment. The [heredoc case](cases/fuzz-lang-elixir-closing-newline.case)
+  checks that splitting the closing line preserves its margin.
+- **go.work** covered quoted module paths, replacements and unfinished
+  blocks. [Continuing a comment](cases/fuzz-lang-gowork-comment-quoted-path.case)
+  checks where `M-j` puts the comment marker before a quoted path.
+  A [reduced undo case](cases/fuzz-lang-undo-zap-boundary.case)
+  also caught the effect of answering the `M-z` prompt on the next undo
+  boundary.
+
+### String contents
+
+All 17 remaining disagreements involve the existing
+[literal preservation rule](cases/indent-elixir-string.case). Splitting
+an ordinary string in Emacs can introduce spaces into its value. Noel
+keeps the original whitespace. The affected saved seeds are
+2027000580, 2027004754, 2027023058, 2027024596, 2027053827,
+2027058559, 2027063015, 2027066199, 2027070676, 2027072124,
+2027083283, 2027091142 and 2027094248. The fresh `languages` seeds
+are 2027500633, 2027500756 and 2027500825.
+
+In `varied` seed 2027510924, after removing the surrounding module,
+Emacs moves the closing triple quotes to column zero during region
+indentation. The string gains two leading spaces. Noel keeps the
+two-space margin. All 17 sessions still count as differences.
+No new exceptions were added to the oracle.
+
+### General and narrowed editing
+
+The default profile matched 493 of 500 new inputs beginning at
+2027523000. The same seven differed at `8aa9773` and after this pass.
+They were text mode 2027523007 and 2027523490, HTML 2027523045, Ruby
+2027523165 and 2027523477, CSS 2027523371 and Go 2027523494.
+
+The headless fuzzer ran 2,000 sessions of 150 steps without a panic
+or hang. It used `C-g` to end 266 sessions. In the separate narrowed
+run, seed 2027522301 found a hang in Elixir. A forward list scan
+could reach a hash in the hidden part of a string, jump back to
+the end of the visible part and visit the same hash indefinitely.
+The [reduced case](cases/narrow-elixir-string.case) checks `C-M-n` at
+the end of a single accessible character. The scanner now uses the
+end of the syntax unit as its limit. The reproducer finished without
+`C-g` and all 500 narrowed sessions passed on rerun, 13 with `C-g`.
+
 ## Reproduction
 
 The [run instructions](README.md#campaigns-and-replay) describe the
@@ -502,6 +601,17 @@ NOEL_FUZZ_PROFILE=all just oracle-fuzz 500 2027423000
 NOEL_FUZZ_PROFILE=config NOEL_FUZZ_REDUCE=0 just oracle-fuzz 500 2027424000
 just fuzz 2000 2027420000
 NOEL_FUZZ_NARROW=1 just fuzz 500 2027422000
+for profile in languages varied; do
+    if [ "$profile" = languages ]; then first=2027500000; else first=2027510000; fi
+    for mode in makefile-gmake-mode elixir-ts-mode go-work-ts-mode; do
+        NOEL_FUZZ_PROFILE="$profile" NOEL_FUZZ_MODE="$mode" NOEL_FUZZ_REDUCE=0 \
+            just oracle-fuzz 500 "$first"
+        first=$((first + 500))
+    done
+done
+NOEL_FUZZ_PROFILE=all just oracle-fuzz 500 2027523000
+just fuzz 2000 2027520000
+NOEL_FUZZ_NARROW=1 just fuzz 500 2027522000
 ```
 
 Runs with remaining differences or missing recordings exit unsuccessfully.

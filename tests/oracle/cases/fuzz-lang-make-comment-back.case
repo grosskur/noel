@@ -1,0 +1,8 @@
+# Backward motion skips the recipe comment when crossing the newline.
+--- file Makefile
+app: main.c
+	# $(CC)
+<point><eof>
+--- mode makefile-gmake-mode
+--- keys
+C-M-b

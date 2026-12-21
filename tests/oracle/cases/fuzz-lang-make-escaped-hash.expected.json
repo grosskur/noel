@@ -1,0 +1,21 @@
+{
+  "buffer": "Makefile",
+  "text": "q := hi\\",
+  "point": 9,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "#x\n\t# $(cmd)\n"
+  ],
+  "message": null,
+  "buffers": [
+    "Makefile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Makefile": "q := hi\\#x\n\t# $(cmd)\n"
+  },
+  "minibuffer": null
+}

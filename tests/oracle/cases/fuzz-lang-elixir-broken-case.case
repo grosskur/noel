@@ -1,0 +1,9 @@
+# Splitting an atom leaves an operator in the previous body.
+--- file a.ex
+case fetch(id) do
+  {:ok, value} -> value
+  :err<point>or -> nil
+end
+--- mode elixir-ts-mode
+--- keys
+RET

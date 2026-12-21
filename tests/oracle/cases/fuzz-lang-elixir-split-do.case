@@ -1,0 +1,11 @@
+# A separated do keyword stays where it was inserted.
+--- file a.ex
+defmodule Hello do
+  # message
+  def greet(name) <point>do
+    IO.puts("Hi #{name}")
+  end
+end
+--- mode elixir-ts-mode
+--- keys
+RET

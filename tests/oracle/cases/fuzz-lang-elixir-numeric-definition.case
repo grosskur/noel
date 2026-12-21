@@ -1,0 +1,10 @@
+# Mark a numerical definition.
+--- file a.ex
+defmodule M do
+  defn plus(x) do
+    <point>x + 1
+  end
+end
+--- mode elixir-ts-mode
+--- keys
+C-M-h

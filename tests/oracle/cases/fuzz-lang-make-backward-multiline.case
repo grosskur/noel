@@ -1,0 +1,8 @@
+# A closing quote on the hash line keeps the hash inside the multiline string.
+--- file Makefile
+x = "foo
+a # hi"
+<point>baz
+--- mode makefile-gmake-mode
+--- keys
+C-M-b

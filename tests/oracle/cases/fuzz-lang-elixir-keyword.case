@@ -1,0 +1,8 @@
+# A continuation in a definition follows the first argument.
+--- file a.ex
+defmodule M do
+  def hi,<point> do: :ok
+end
+--- mode elixir-ts-mode
+--- keys
+RET

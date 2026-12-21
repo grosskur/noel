@@ -368,14 +368,16 @@ pub(super) struct Paragraph {
 
 /// Refills `p`, keeping point on the same character of its words.
 pub(super) fn refill(ed: &mut Editor, p: Paragraph) -> CmdResult {
-    refill_from(ed, p, 0)
+    refill_from(ed, p, 0, 0)
 }
 
-fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize) -> CmdResult {
+fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) -> CmdResult {
     // Filling with successive M-q commands can join their undo
     // groups, even if the last fill makes no net change.
     ed.undo_auto_amalgamate();
-    let fill = ed.get::<s::FillColumn>().max(1) as usize;
+    let fill = (ed.get::<s::FillColumn>().max(1) as usize)
+        .saturating_sub(reserve)
+        .max(1);
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
     let double = ed.get::<s::SentenceEndDoubleSpace>();
     let pt = ed.point();
@@ -395,12 +397,12 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize) -> CmdResult {
     );
     new.push_str(&p.suffix);
     let old = t.slice_string(p.range.clone());
-    // Plain paragraphs in TOML and Dockerfile buffers are joined
+    // Plain paragraphs in TOML, Make and Dockerfile buffers are joined
     // from the first break like those in a text file. Removing the
     // indentation from Dockerfile continuations happens before that
     // join, so in that case undo restores the original point.
     let joins_first = match ed.cur().mode.lang() {
-        Some(Lang::Toml) => p.rest_prefix.is_empty(),
+        Some(Lang::Toml | Lang::Make) => p.rest_prefix.is_empty(),
         Some(Lang::Dockerfile) => {
             p.rest_prefix.is_empty() && !old.contains("\n ") && !old.contains("\n\t")
         }
@@ -466,6 +468,17 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize) -> CmdResult {
     {
         ed.cur_mut().text.set_point_before_command(Some(at));
         ed.set_point(at);
+    }
+    // A tab in a Make value is expanded before repeated spaces
+    // are removed. On a saved line this is the first undo position.
+    if ed.cur().mode.lang() == Some(Lang::Make)
+        && !ed.cur().text.is_modified()
+        && !old.contains('\n')
+        && let Some(at) = old[p.texts[0].start - start..].find('\t')
+    {
+        ed.cur_mut()
+            .text
+            .set_point_before_command(Some(p.texts[0].start + at));
     }
     let old_end = p.range.end;
     let delta = new.len() as isize - p.range.len() as isize;
@@ -578,6 +591,12 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize) -> CmdResult {
                     // the space exclude both halves of the join.
                     ed.replace_in_place(s..end, " ")?;
                 } else if s < end || gp < new_gap.len() {
+                    if ed.cur().mode.lang() == Some(Lang::Make)
+                        && gp == new_gap.len()
+                        && !old_gap.contains('\n')
+                    {
+                        ed.set_point(end);
+                    }
                     ed.replace(s..end, &new_gap[gp..])?;
                 }
                 shift += new_gap.len() as isize - old_gap.len() as isize;
@@ -586,7 +605,7 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize) -> CmdResult {
             prev_new = nw.end;
         }
         if ed.cur().mode == crate::buffer::Mode::Text
-            || ed.cur().mode.lang() == Some(Lang::Dockerfile)
+            || matches!(ed.cur().mode.lang(), Some(Lang::Dockerfile | Lang::Make))
         {
             let redo = new
                 .rfind('\n')
@@ -694,13 +713,16 @@ pub(super) fn fill_paragraph_at_point(ed: &mut Editor) -> CmdResult {
         ed.set_point(pt.clamp(body.start, body.end));
         return fill_region(ed, body.start, body.end);
     }
-    // makefile-fill-paragraph fills comments and variable assignments,
-    // leaving targets and recipes alone.
+    // Make fills comments, assignments and continued lines. A
+    // comment marker after a continuation starts a text paragraph.
     if ed.cur().mode.lang() == Some(Lang::Make) {
         let t = &ed.cur().text;
         let start = t.line_beginning(ed.point());
         if t.char_at(skip_whitespace(t, start, t.line_limit(start))) != Some('#') {
-            return fill_make_assignment(ed);
+            return fill_make_line(ed);
+        }
+        if start > t.point_min() && t.char_before(start - 1) == Some('\\') {
+            return fill_text_paragraph(ed);
         }
     }
     // Markdown's filling is its own (`fill-paragraph-function`).
@@ -724,57 +746,106 @@ pub(super) fn fill_paragraph_at_point(ed: &mut Editor) -> CmdResult {
     fill_text_paragraph(ed)
 }
 
-/// Treat the continued lines of a Make variable as one paragraph. Keep
-/// the tab and backslash out of the words so refilling can move breaks.
-fn fill_make_assignment(ed: &mut Editor) -> CmdResult {
+/// Match an assignment even when a partially edited variable name
+/// leaves the Make parser without an assignment node.
+fn make_assignment(line: &str) -> bool {
+    let line = ["export", "override"]
+        .iter()
+        .find_map(|keyword| {
+            line.strip_prefix(keyword)
+                .filter(|rest| rest.starts_with([' ', '\t']))
+        })
+        .unwrap_or(line)
+        .trim_start_matches([' ', '\t']);
+    let Some((lhs, _)) = line.split_once('=') else {
+        return false;
+    };
+    let lhs = ["::", ":?", "+:", "+?", "*:", "*?", "!", "*", ":", "+", "?"]
+        .iter()
+        .find_map(|op| lhs.strip_suffix(op))
+        .unwrap_or(lhs);
+    let name = lhs.trim_end_matches([' ', '\t']);
+    !name.is_empty() && !name.contains([' ', '\t', ':', '#'])
+}
+
+/// Fill a Make assignment or any run of continued lines. Strip the
+/// continuation padding first so that a marker on a backslash stays
+/// with the preceding word. Put the backslashes back after wrapping.
+fn fill_make_line(ed: &mut Editor) -> CmdResult {
+    let t = &ed.cur().text;
     let pt = ed.point();
-    let st = ed.structure();
-    let t = st.text;
     let mut start = t.line_beginning(pt);
     while start > t.point_min() && t.char_before(start - 1) == Some('\\') {
         start = t.line_beginning(start - 1);
     }
-    let first = skip_whitespace(t, start, t.line_limit(start));
-    let Some(mut n) = st
-        .tree
-        .and_then(|tree| tree.root_node().descendant_for_byte_range(first, first))
-    else {
-        return Ok(());
-    };
-    while !matches!(n.kind(), "variable_assignment" | "shell_assignment") {
-        let Some(parent) = n.parent().filter(|p| p.start_byte() == first) else {
-            return Ok(());
-        };
-        n = parent;
-    }
-    let prefix = t.slice_string(start..first);
-    let mut texts = Vec::new();
-    let mut line = first;
+    let mut line = start;
+    let mut breaks = Vec::new();
     let end = loop {
         let eol = t.line_limit(line);
-        if eol == t.point_max() || t.char_before(eol) != Some('\\') {
-            texts.push(line..eol);
+        if eol == line || eol == t.point_max() || t.char_before(eol) != Some('\\') {
             break eol;
         }
-        texts.push(line..eol - 1);
+        let mut pad = eol - 1;
+        while pad > line && matches!(t.char_before(pad), Some(' ' | '\t')) {
+            pad -= 1;
+        }
+        breaks.push(pad..eol);
         line = eol + 1;
     };
+    if breaks.is_empty() && !make_assignment(&t.slice_string(start..end)) {
+        return Ok(());
+    }
+    // With an empty final line, the last backslash belongs to
+    // the text. The extra newline goes away.
+    let empty = line == end && line > start;
     let tail = t.len() - end;
-    refill(
-        ed,
-        Paragraph {
-            range: start..end,
-            texts,
-            first_prefix: prefix.clone(),
-            rest_prefix: prefix,
-            suffix: String::new(),
-            docstring: None,
-        },
-    )?;
-    let mut line = ed.cur().text.line_beginning(ed.cur().text.len() - tail);
+    if empty {
+        breaks.pop();
+        ed.delete_region(end - 1..end)?;
+    }
+    for gap in breaks.into_iter().rev() {
+        ed.delete_region(gap)?;
+    }
+    let t = &ed.cur().text;
+    let end = t.len() - tail;
+    // A line of just blanks separates paragraphs and keeps its
+    // indentation, including at the end of the continued region.
+    let mut from = start;
+    let mut to = end;
+    let mut p = start;
+    while p < end {
+        let eol = t.line_limit(p);
+        if skip_whitespace(t, p, eol) == eol {
+            if p > ed.point() {
+                to = p - 1;
+                break;
+            }
+            from = eol + 1;
+        }
+        p = eol + 1;
+    }
+    if from < to {
+        fill_text_range(ed, from, to, &[], 1)?;
+    }
+    let t = &ed.cur().text;
+    let mut line = t.line_beginning(t.len() - tail);
+    let tw = ed.get::<s::TabWidth>().max(1) as usize;
+    let mut slashes = Vec::new();
+    let mut column = 48;
     while line > start {
-        ed.replace(line - 1..line - 1, "\t\\")?;
-        line = ed.cur().text.line_beginning(line - 1);
+        let eol = line - 1;
+        line = t.line_beginning(eol);
+        let col = width(&t.slice_string(line..eol), 0, tw);
+        column = column.max((col / tw + 1) * tw);
+        slashes.push((eol, col));
+    }
+    let mut shift = 0;
+    for (eol, col) in slashes.into_iter().rev() {
+        let eol = eol + shift;
+        let mut pad = super::indent::indent_string(ed, col, column);
+        pad.push('\\');
+        ed.insert_at(eol, &pad)?;
+        shift += pad.len();
     }
     Ok(())
 }
@@ -819,6 +890,7 @@ fn fill_region(ed: &mut Editor, start: usize, end: usize) -> CmdResult {
             r.start.saturating_add_signed(shift),
             r.end.saturating_add_signed(shift),
             &[],
+            0,
         )?;
     }
     Ok(())
@@ -826,7 +898,13 @@ fn fill_region(ed: &mut Editor, start: usize, end: usize) -> CmdResult {
 
 /// Fills `start..end` as one paragraph of text. `starters` are the
 /// comment starters that start a paragraph, as they do for `M-q`.
-fn fill_text_range(ed: &mut Editor, start: usize, end: usize, starters: &[&str]) -> CmdResult {
+fn fill_text_range(
+    ed: &mut Editor,
+    start: usize,
+    end: usize,
+    starters: &[&str],
+    reserve: usize,
+) -> CmdResult {
     let t = &ed.cur().text;
     let mut s = start;
     while s < end && matches!(t.char_at(s), Some('\n')) {
@@ -891,6 +969,7 @@ fn fill_text_range(ed: &mut Editor, start: usize, end: usize, starters: &[&str])
             docstring: None,
         },
         initial,
+        reserve,
     )
 }
 
@@ -1007,7 +1086,7 @@ fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
     if ed.cur().script_comment_breaks {
         return Ok(());
     }
-    fill_text_range(ed, start, end, starters)
+    fill_text_range(ed, start, end, starters, 0)
 }
 
 /// Leading spaces and tabs (`sgml-mode`'s `adaptive-fill-regexp`).
@@ -1057,9 +1136,11 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
             }
         })
     };
+    if let Some(quoted) = super::comment::elixir_quote_at(&st, pos) {
+        return quoted;
+    }
     if literal_at(pos).is_some()
-        || (matches!(st.lang, Some(Lang::Proto | Lang::GoWork))
-            && st.open_quote_on_line(pos, "\"").is_some())
+        || (st.lang == Some(Lang::Proto) && st.open_quote_on_line(pos, "\"").is_some())
         || st.open_damaged_string(t.point_min()..pos).is_some()
         || st.shell_string_continuation(pos)
     {
@@ -1091,6 +1172,12 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
     }
     while p < eol {
         if let Some(s) = starters.iter().find(|s| t.starts_with_at(p, s)) {
+            // Elixir's syntax table still sees the interpolation
+            // introducer inside a string. The tree has already
+            // switched to embedded code at the following brace.
+            if super::comment::elixir_quote_at(&st, p + s.len()) == Some(true) {
+                return true;
+            }
             return literal_at(p + s.len()).is_some();
         }
         p = t.next_char_pos(p);
@@ -1296,6 +1383,7 @@ fn plain_fill(lang: Lang) -> bool {
             | Cmake
             | Starlark
             | Proto
+            | GoWork
             | Dockerfile
             | Toml
             | Lua
@@ -1377,7 +1465,12 @@ fn line_comment(
         if marker_at(t, m) != marker {
             return None;
         }
-        if comment_between(m, eol).is_none_or(|c| c.start != m) {
+        // The syntax scanner sees a backslashed Make comment as
+        // one token. Each physical line still has its own prefix.
+        let continued = st.lang == Some(Lang::Make)
+            && bol > t.point_min()
+            && t.char_before(bol - 1) == Some('\\');
+        if !continued && comment_between(m, eol).is_none_or(|c| c.start != m) {
             return None;
         }
         Some((m, skip_blanks(t, m + marker.len())))
@@ -1388,17 +1481,30 @@ fn line_comment(
     let code_line = |l: usize| -> Option<(usize, usize)> {
         let bol = t.line_start(l);
         let eol = t.line_end(l);
-        let m = comment_between(bol, eol)?.start;
+        let mut m = comment_between(bol, eol)?.start;
+        // Once there is a comment to fill, Elixir's comment prefix
+        // ends at the first hash, including one inside quotes.
+        if st.lang == Some(Lang::Elixir)
+            && marker == "#"
+            && let Some((hash, _)) = t
+                .chars_from(bol)
+                .take_while(|&(p, _)| p < m)
+                .find(|&(_, c)| c == '#')
+        {
+            m = hash;
+        }
+        if skip_blanks(t, bol) >= m || marker_at(t, m) != marker {
+            return None;
+        }
         let after = m + marker.len();
         let ts = skip_blanks(t, after);
-        // A go.mod line ending in an empty // before a continuation
-        // keeps its padding. The join adds a space after that prefix.
+        // Some modes keep the padding of an otherwise empty comment
+        // before a continuation. The join adds a space after that prefix.
         let continued = ts == eol
-            && st.lang == Some(Lang::GoMod)
+            && matches!(st.lang, Some(Lang::GoMod | Lang::Elixir))
             && l + 1 < t.line_count()
             && comment_line(l + 1).is_some_and(|(_, text)| text < t.line_end(l + 1));
-        (skip_blanks(t, bol) < m && marker_at(t, m) == marker)
-            .then_some((m, if ts < eol || continued { ts } else { after }))
+        Some((m, if ts < eol || continued { ts } else { after }))
     };
     // The line of code the comment starts on, if it does: point's, or
     // the one above the comment's own lines.
@@ -1426,11 +1532,11 @@ fn line_comment(
         Some(l) != code_top && comment_line(l).is_some_and(|(_, ts)| ts >= t.line_end(l))
     };
     let eol = t.line_end(line);
-    let mut ts = match code_top {
-        Some(l) if l == line => code_line(l)?.1,
-        _ => skip_blanks(t, r.start + marker.len()),
+    let (mut start, mut ts) = match code_top {
+        Some(l) if l == line => code_line(l)?,
+        _ => (r.start, skip_blanks(t, r.start + marker.len())),
     };
-    let (mut line, mut start) = (line, r.start);
+    let mut line = line;
     if ts >= eol && !code_before {
         // On a line without text, the paragraph is the one after it,
         // as `forward-paragraph` finds it.
@@ -1500,7 +1606,7 @@ fn line_comment(
     if texts[0].is_empty() && texts.len() > 1 {
         first_prefix.push(' ');
     }
-    let rest_prefix = if last > first {
+    let rest_prefix = if last > first && st.lang != Some(Lang::Elixir) {
         t.slice_string(t.line_start(first + 1)..text_start(first + 1))
     } else {
         // With what follows the marker, which may be nothing.

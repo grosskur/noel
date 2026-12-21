@@ -1,0 +1,19 @@
+{
+  "buffer": "go.work",
+  "text": "  \nuse ./app\n",
+  "point": 4,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "go.work",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "go.work": "  use ./app\n"
+  },
+  "minibuffer": null
+}

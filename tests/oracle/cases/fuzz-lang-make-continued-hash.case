@@ -1,0 +1,8 @@
+# M-; aligns the continued comment and stops at the end of its second line.
+--- file Makefile
+# build \
+ <point># note
+app: run
+--- mode makefile-gmake-mode
+--- keys
+M-;

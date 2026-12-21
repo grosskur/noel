@@ -1,0 +1,10 @@
+# Mark an ExUnit test like a function.
+--- file a.ex
+defmodule Test do
+  test "x" do
+    <point>assert true
+  end
+end
+--- mode elixir-ts-mode
+--- keys
+C-M-h

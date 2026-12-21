@@ -1,0 +1,6 @@
+# Undo of a collapsed run of spaces can return past the run.
+--- file Makefile
+foo = a <point> b # hi
+--- mode makefile-gmake-mode
+--- keys
+M-q C-/

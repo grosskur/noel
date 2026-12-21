@@ -1,0 +1,7 @@
+# TAB on the active region aligns its lines to the left margin.
+--- file Makefile
+<point>all: app
+	@echo ok
+--- mode makefile-gmake-mode
+--- keys
+C-x h TAB

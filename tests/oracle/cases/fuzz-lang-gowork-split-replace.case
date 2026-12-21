@@ -1,0 +1,6 @@
+# Keep an indented continuation under the original replace directive.
+--- file go.work
+  replace <point>example.org/lib => ../lib
+--- mode go-work-ts-mode
+--- keys
+RET

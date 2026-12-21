@@ -1,0 +1,7 @@
+# An incomplete name still introduces an assignment.
+--- file Makefile
+(<point>SOURCES = main.c \		#
+          util.c
+--- mode makefile-gmake-mode
+--- keys
+M-q

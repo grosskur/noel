@@ -182,10 +182,40 @@ impl<'a> Structure<'a> {
     /// the body of a Dockerfile heredoc.
     pub(super) fn line_comment_delimiter(&self) -> Option<&'static str> {
         match self.lang {
-            Some(Lang::Dockerfile) => Some("#"),
+            Some(Lang::Dockerfile | Lang::Make) => Some("#"),
             Some(Lang::GoMod) => Some("//"),
             _ => None,
         }
+    }
+
+    /// In makefiles a hash can start a comment after a shell word
+    /// separator. Otherwise it is part of the symbol before it.
+    pub fn make_symbol_hash(&self, p: usize) -> bool {
+        self.lang == Some(Lang::Make)
+            && p > self.text.point_min()
+            && self
+                .text
+                .char_before(p)
+                .is_some_and(|c| !"|&;<>()`\\\"' \t\n".contains(c))
+    }
+
+    fn continued_newline(&self, p: usize) -> bool {
+        self.lang == Some(Lang::Make)
+            && p > self.text.point_min()
+            && self.text.char_before(p) == Some('\\')
+    }
+
+    /// A Make comment extends to the logical line end, through any
+    /// number of escaped newlines. Other modes stop at the first one.
+    pub(super) fn line_comment_end(&self, pos: usize, limit: usize) -> usize {
+        // A syntax unit may extend beyond a narrowed buffer's end.
+        // Clipping to point-max here could send a forward scan back
+        // to the same comment starter on every step.
+        let mut eol = self.text.eol(pos).min(limit);
+        while eol < limit && self.continued_newline(eol) {
+            eol = self.text.eol(eol + 1).min(limit);
+        }
+        eol
     }
 
     /// Ranges of point positions inside literals whose openers precede
@@ -208,10 +238,10 @@ impl<'a> Structure<'a> {
                 }
                 if c == '\\' {
                     chars.next();
-                } else if c == '"' {
+                } else if c == '"' || (self.lang == Some(Lang::Make) && matches!(c, '\'' | '`')) {
                     let mut end = max + 1;
                     while let Some((at, ch)) = chars.next() {
-                        if ch == '"' {
+                        if ch == c {
                             end = at + 1;
                             break;
                         }
@@ -223,13 +253,44 @@ impl<'a> Structure<'a> {
                 } else if c == char::from(delimiter.as_bytes()[0])
                     && p + delimiter.len() <= max
                     && t.starts_with_at(p, delimiter)
+                    && !self.make_symbol_hash(p)
                 {
-                    let end = chars.find(|&(_, ch)| ch == '\n').map_or(max, |(at, _)| at);
+                    let end = chars
+                        .find(|&(at, ch)| ch == '\n' && !self.continued_newline(at))
+                        .map_or(max, |(at, _)| at);
                     return Some((p + delimiter.len()..end + 1, Context::Comment));
                 }
             }
             None
         })
+    }
+
+    /// In a backward scan, a Makefile line with no quotes can have
+    /// a comment even when an earlier line left a string open. A quote
+    /// on this line makes the starting context significant.
+    pub(super) fn make_comment_on_line(&self, pos: usize) -> Result<Option<usize>, ()> {
+        let t = self.text;
+        if self.continued_newline(pos) {
+            return Ok(None);
+        }
+        let mut start = None;
+        for (p, c) in t.chars_before(pos).take_while(|&(p, _)| p >= t.point_min()) {
+            match c {
+                '\n' if !self.continued_newline(p) => break,
+                '"' | '\'' | '`' => return Err(()),
+                '#' if !self.make_symbol_hash(p) => {
+                    let escapes = t
+                        .chars_before(p)
+                        .take_while(|&(p, c)| p >= t.point_min() && c == '\\')
+                        .count();
+                    if escapes % 2 == 0 {
+                        start = Some(p);
+                    }
+                }
+                _ => {}
+            }
+        }
+        Ok(start)
     }
 
     /// The literal enclosing point including its delimiters, as for a
@@ -498,11 +559,21 @@ impl<'a> Structure<'a> {
             };
         }
         // These modes pair quotes starting from point, even inside a
-        // string. Only Dockerfile and go.mod skip comments in the scan.
+        // string. Elixir uses this scan for movement in comment text,
+        // where quotes and nested comment starters keep their syntax.
         if matches!(
             self.lang,
-            Some(Lang::Toml | Lang::Yaml | Lang::Dockerfile | Lang::GoMod)
-        ) {
+            Some(
+                Lang::Toml
+                    | Lang::Yaml
+                    | Lang::Dockerfile
+                    | Lang::GoMod
+                    | Lang::GoWork
+                    | Lang::Make
+            )
+        ) || (self.lang == Some(Lang::Elixir)
+            && matches!(self.enclosing(pos), Some((_, Enclosing::Comment))))
+        {
             return Region {
                 lo: self.text.point_min(),
                 hi: self.text.point_max(),
@@ -1570,6 +1641,14 @@ impl<'s, 't> Items<'s, 't> {
     }
 
     fn class_in(&self, u: Unit, at: usize, c: char) -> Class {
+        if self.st.lang == Some(Lang::Make) {
+            if c == '#' && self.st.make_symbol_hash(at) {
+                return Class::Word;
+            }
+            if c == '\\' && self.st.text.char_at(at + 1) == Some('\n') {
+                return Class::Space;
+            }
+        }
         if c == ')'
             && self.st.lang == Some(Lang::Bash)
             && self.st.tree.is_some_and(|t| t.root_node().has_error())
@@ -1617,6 +1696,10 @@ impl<'s, 't> Items<'s, 't> {
         if !escapes || p <= self.lo {
             return false;
         }
+        if self.st.lang == Some(Lang::Make) && self.st.text.char_at(p) == Some('\n') {
+            // Both characters of a continued line break are punctuation.
+            return false;
+        }
         let before = self.chars.prev();
         if before.is_some() {
             self.chars.next();
@@ -1646,12 +1729,21 @@ impl<'s, 't> Items<'s, 't> {
     /// delimiter, scan once from the buffer start to exclude quoted
     /// delimiters. Consume those ranges in reverse as the scan proceeds.
     fn comment_before_newline(&mut self) -> Option<usize> {
+        if self.st.lang == Some(Lang::Elixir) {
+            let comment = self.st.comment_at(self.at.checked_sub(1)?)?;
+            return Some(comment.start_byte());
+        }
         let delim = self.st.line_comment_delimiter()?;
+        if self.st.lang == Some(Lang::Make)
+            && let Ok(start) = self.st.make_comment_on_line(self.at)
+        {
+            return start;
+        }
         let t = self.st.text;
         if self.comments.is_none()
             && !t
                 .chars_before(self.at)
-                .take_while(|&(p, c)| p >= self.lo && c != '\n')
+                .take_while(|&(p, c)| p >= self.lo && (c != '\n' || self.st.continued_newline(p)))
                 .any(|(p, c)| c == char::from(delim.as_bytes()[0]) && t.starts_with_at(p, delim))
         {
             return None;
@@ -1670,20 +1762,23 @@ impl<'s, 't> Items<'s, 't> {
     }
 
     /// YAML and TOML strings and Markdown code spans are paired from the
-    /// current scan position. In go.work and Protobuf the text of a
-    /// comment can also contain quoted sexps.
+    /// current scan position. In go.work, Protobuf and Elixir the
+    /// text of a comment can also contain quoted sexps.
     fn quoted_atom(&mut self, delim: char, start: usize, end: usize) -> Option<Item> {
         let unclosed_is_error = match self.st.lang {
             Some(Lang::Markdown) if delim == '`' => true,
-            Some(Lang::Dockerfile | Lang::GoMod) if delim == '"' => true,
+            Some(Lang::Make) => true,
+            Some(Lang::Dockerfile | Lang::GoMod | Lang::GoWork | Lang::Elixir) if delim == '"' => {
+                true
+            }
             Some(Lang::Toml | Lang::Yaml) if delim != '`' => true,
-            Some(Lang::Proto | Lang::GoWork) if delim == '"' => false,
+            Some(Lang::Proto) if delim == '"' => false,
             _ => return None,
         };
         let t = self.st.text;
         let quote = |&(p, c): &(usize, char)| {
             c == delim
-                && (delim == '`'
+                && ((delim == '`' && self.st.lang == Some(Lang::Markdown))
                     || t.chars_before(p).take_while(|&(_, c)| c == '\\').count() % 2 == 0)
         };
         // The scanner consumes an escaped character along with
@@ -1691,7 +1786,15 @@ impl<'s, 't> Items<'s, 't> {
         if self.forward
             && matches!(
                 self.st.lang,
-                Some(Lang::Toml | Lang::Yaml | Lang::Dockerfile | Lang::GoMod)
+                Some(
+                    Lang::Toml
+                        | Lang::Yaml
+                        | Lang::Dockerfile
+                        | Lang::GoMod
+                        | Lang::GoWork
+                        | Lang::Make
+                        | Lang::Elixir
+                )
             )
             && !quote(&(self.at - 1, delim))
         {
@@ -1760,9 +1863,13 @@ impl Items<'_, '_> {
                     // An escape consumes the next character. An
                     // opener right at the start of the scan always counts.
                     if matches!(c, '#' | '/')
-                        && let Some(delim) = self.st.line_comment_delimiter()
+                        && let Some(delim) = self
+                            .st
+                            .line_comment_delimiter()
+                            .or_else(|| (self.st.lang == Some(Lang::Elixir)).then_some("#"))
                         && at + delim.len() <= end
                         && self.st.text.starts_with_at(at, delim)
+                        && !self.st.make_symbol_hash(at)
                         && self
                             .st
                             .text
@@ -1772,7 +1879,7 @@ impl Items<'_, '_> {
                             % 2
                             == 0
                     {
-                        self.seek(self.st.text.line_limit(at).min(end));
+                        self.seek(self.st.line_comment_end(at, end));
                         return Some(Item {
                             class: Class::Space,
                             start: at,

@@ -1,0 +1,7 @@
+# After zap, two failed deletions join the next kill into its undo group.
+--- file go.work
+<point>// local modules
+go 1.24
+--- mode go-work-ts-mode
+--- keys
+M-z o M-2 DEL DEL C-k C-/

@@ -134,7 +134,12 @@ impl Structure<'_> {
             }
             p
         });
-        let mismatch = open.is_none_or(|o| !self.corresponds(o, here.start));
+        // A tree-sitter mode may step back over the closing token
+        // itself. Its syntax entry has the same matching character.
+        let mismatch = open.is_none_or(|o| {
+            self.text.char_at(o) != self.text.char_at(here.start)
+                && !self.corresponds(o, here.start)
+        });
         Some(ParenMatch {
             here,
             there: open.map(|o| o..self.text.next_char_pos(o)),

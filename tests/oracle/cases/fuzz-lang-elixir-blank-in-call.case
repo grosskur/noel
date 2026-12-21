@@ -1,0 +1,11 @@
+# Insert a blank line in a continued dotted call.
+--- file a.ex
+defmodule Hello do
+  # message
+  def greet(name) do
+    IO.<point>puts("Hi #{name}")
+  end
+end
+--- mode elixir-ts-mode
+--- keys
+RET M-j

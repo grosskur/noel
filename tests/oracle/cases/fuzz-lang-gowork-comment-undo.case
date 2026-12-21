@@ -1,0 +1,6 @@
+# Undo and redo a continued trailing comment next to a quoted path.
+--- file go.work
+use ./client // <point>"other"
+--- mode go-work-ts-mode
+--- keys
+M-j C-/ C-?

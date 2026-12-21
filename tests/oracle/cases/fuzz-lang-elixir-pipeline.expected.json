@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ex",
+  "text": "def names(items) do\n  items\n  |> Enum.map(\n    & &1.name)\n  |> Enum.sort()\nend\n",
+  "point": 48,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ex": "def names(items) do\n  items\n  |> Enum.map(& &1.name)\n  |> Enum.sort()\nend\n"
+  },
+  "minibuffer": null
+}

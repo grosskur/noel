@@ -1,0 +1,19 @@
+{
+  "buffer": "Makefile",
+  "text": "X = abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd\t\\\n  abcd x\n",
+  "point": 78,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "Makefile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Makefile": "X = abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd \\\n  x\n"
+  },
+  "minibuffer": null
+}

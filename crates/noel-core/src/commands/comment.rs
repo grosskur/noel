@@ -255,12 +255,34 @@ fn padleft(s: &str) -> String {
     }
 }
 
+/// Comment commands and paragraph filling use Elixir's syntax table.
+/// An interpolation remains within its quotes. A heredoc's body lies
+/// outside the quote pairs in its opening and closing delimiters.
+pub(super) fn elixir_quote_at(st: &noel_syntax::Structure, pos: usize) -> Option<bool> {
+    if st.lang != Some(noel_syntax::Lang::Elixir) {
+        return None;
+    }
+    let mut node = st.tree?.root_node().descendant_for_byte_range(pos, pos);
+    while let Some(n) = node {
+        if matches!(n.kind(), "string" | "charlist") && n.start_byte() < pos && pos < n.end_byte() {
+            let triple = st.text.starts_with_at(n.start_byte(), "\"\"\"")
+                || st.text.starts_with_at(n.start_byte(), "'''");
+            return Some(!triple || pos == n.start_byte() + 1 || pos + 2 == n.end_byte());
+        }
+        node = n.parent();
+    }
+    None
+}
+
 /// Whether `pos` is inside a string: from the syntax tree, or without
 /// one, judged from the quote characters before it on the line.
 fn in_string(st: &noel_syntax::Structure, pos: usize, quotes: &str) -> bool {
     use noel_syntax::{Context, Lang};
-    // protobuf-ts-mode uses a textual // search, including in strings.
-    if st.lang == Some(Lang::Proto) {
+    if let Some(quoted) = elixir_quote_at(st, pos) {
+        return quoted;
+    }
+    // These modes use a textual // search, including in strings.
+    if matches!(st.lang, Some(Lang::Proto | Lang::GoWork)) {
         return false;
     }
     if let Some(tree) = st.tree {
@@ -304,6 +326,11 @@ fn comment_search_forward(
     let t = &b.text;
     let mut pos = from.max(t.point_min());
     let limit = limit.min(t.point_max());
+    // A hash embedded in a Make word is a symbol constituent. A
+    // continued comment can also contain hashes on a later line.
+    if structure.lang == Some(noel_syntax::Lang::Make) {
+        pos = structure.comment_between(pos, limit)?.start;
+    }
     while pos < limit {
         if let Some(st) = syn
             .starters
@@ -315,10 +342,15 @@ fn comment_search_forward(
         {
             // The starter's last character may repeat (`##`, `///`,
             // `/**`), then whitespace: a `/**/` is all starter but for
-            // its `/`. The SGML and Protobuf starters occur just once.
+            // its `/`. SGML, Protobuf and go.work use exactly one starter.
             let rep = st.chars().last().unwrap();
             let mut end = pos + st.len();
-            if !st.starts_with("<!--") && structure.lang != Some(noel_syntax::Lang::Proto) {
+            if !st.starts_with("<!--")
+                && !matches!(
+                    structure.lang,
+                    Some(noel_syntax::Lang::Proto | noel_syntax::Lang::GoWork)
+                )
+            {
                 for (p, c) in t.chars_from(end) {
                     if p >= limit || c != rep {
                         break;
@@ -995,10 +1027,26 @@ fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
             if pos >= lim {
                 break;
             }
-            let Some((spt, _)) = comment_search_forward(ed.cur(), &syn, pos, lim) else {
+            // comment-line examines the selected lines in isolation,
+            // even when they are part of a continued comment.
+            let make = ed.cur().mode.lang() == Some(noel_syntax::Lang::Make);
+            let start = if make {
+                let p = super::motion::skip_whitespace(t, pos, lim);
+                (p < lim && t.char_at(p) == Some('#')).then_some(p)
+            } else {
+                None
+            };
+            let Some(spt) =
+                start.or_else(|| comment_search_forward(ed.cur(), &syn, pos, lim).map(|r| r.0))
+            else {
                 break;
             };
-            let ept = comment_end_pos(t, spt);
+            let ept = if make && let Some(comment) = ed.cur().structure().comment_beside(spt, false)
+            {
+                t.next_char_pos(comment.end).min(t.point_max())
+            } else {
+                comment_end_pos(t, spt)
+            };
             let st = syn
                 .starters
                 .iter()
@@ -1139,6 +1187,12 @@ fn comment_only(ed: &mut Editor, beg: usize, end: usize) -> Result<bool, CmdErro
         if pos >= end {
             return Ok(true);
         }
+        if ed.cur().mode.lang() == Some(noel_syntax::Lang::Make)
+            && let Some(comment) = ed.cur().structure().comment_beside(pos, false)
+        {
+            pos = comment.end;
+            continue;
+        }
         match comment_search_forward(ed.cur(), &syn, pos, t.point_max().min(pos + 8)) {
             Some((cs, _)) if cs == pos => {
                 pos = comment_end_pos(t, cs);
@@ -1215,10 +1269,13 @@ pub fn comment_dwim(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     }
     indent_according_to_mode(ed)?;
     ed.insert(&padright(&syn.start))?;
-    if ed.cur().mode.lang() == Some(noel_syntax::Lang::Dockerfile) {
-        // A blank inside a continued RUN or COPY is whitespace in
-        // the parser. Once the starter is there, the comment is a
-        // sibling of the arguments and can align with them.
+    if matches!(
+        ed.cur().mode.lang(),
+        Some(noel_syntax::Lang::Dockerfile | noel_syntax::Lang::Elixir)
+    ) {
+        // A blank inside a continued RUN or COPY, or after the
+        // last statement of an unfinished Elixir block, can be
+        // outside the construct until the comment starter is there.
         indent_according_to_mode(ed)?;
     }
     let end = padleft(&syn.end);
@@ -1398,6 +1455,33 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
                 .range()
                 .start;
             t.starts_with_at(p, "<!--").then_some(p)?
+        } else if eff == Some(Lang::Make) {
+            // A continued comment repeats the starter of the first
+            // line unless the new line is itself a continuation.
+            if end > bol && t.char_before(end) == Some('\\') {
+                return None;
+            }
+            let (noel_syntax::Context::Comment, r) = ed.cur().structure().literal_at(pt)? else {
+                return None;
+            };
+            r.start
+        } else if eff == Some(noel_syntax::Lang::GoWork) {
+            // In go.work the slashes are symbols and the newline is
+            // whitespace. An otherwise empty // can own the blanks
+            // and line breaks up to the next line of text.
+            comment_search_forward(ed.cur(), syn, bol, pt)
+                .or_else(|| {
+                    let (last, '/') = t
+                        .chars_before(bol)
+                        .take_while(|&(p, _)| p >= t.point_min())
+                        .find(|&(_, c)| !c.is_ascii_whitespace())?
+                    else {
+                        return None;
+                    };
+                    comment_search_forward(ed.cur(), syn, t.line_beginning(last), last + 1)
+                        .filter(|&(start, _)| start + 2 == last + 1)
+                })?
+                .0
         } else {
             comment_search_forward(ed.cur(), syn, bol, pt)?.0
         };
@@ -1410,7 +1494,9 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         {
             return None;
         }
-        let after = if eff == Some(noel_syntax::Lang::Markdown) {
+        let after = if eff == Some(noel_syntax::Lang::GoWork) && start < bol {
+            super::motion::skip_whitespace(t, bol, end)
+        } else if eff == Some(noel_syntax::Lang::Markdown) {
             // Keep all padding owned by the opener, including when
             // the split is partway through an adjacent closing token.
             super::motion::skip_whitespace(t, start + 4, end)
@@ -1422,33 +1508,39 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             .trim()
             .is_empty();
         let starter = t.slice_string(start..after.max(start));
-        // JSON continues a trailing comment at the document level
-        // under its starter. Nested comments follow the containing
-        // object or array's indentation instead.
+        let continuation_column = || {
+            let col = column(ed, start);
+            let comment_column = ed.get::<s::CommentColumn>().max(0) as usize;
+            col.min(comment_column.max(indentation(ed, start) + 2))
+        };
+        // An Elixir heredoc or the top level of a JSON document
+        // continues a trailing comment under its starter. Inside
+        // a JSON object or array the code determines indentation.
+        let under_starter = elixir_quote_at(&ed.cur().structure(), start) == Some(false)
+            || (eff == Some(Lang::Json)
+                && ed.cur().structure().tree.is_some_and(|tree| {
+                    let root = tree.root_node();
+                    root.descendant_for_byte_range(start, start + 1)
+                        .is_some_and(|n| n.parent() == Some(root))
+                }));
         let alone_indent = if !alone && end == bol && eff == Some(noel_syntax::Lang::Markdown) {
             Some(0)
-        } else if !alone
-            && matches!(eff, Some(noel_syntax::Lang::Json))
-            && ed.cur().structure().tree.is_some_and(|tree| {
-                let root = tree.root_node();
-                root.descendant_for_byte_range(start, start + 1)
-                    .is_some_and(|n| n.parent() == Some(root))
-            })
-        {
+        } else if !alone && under_starter {
             Some(column(ed, start))
         } else {
-            alone.then(|| {
-                let col = column(ed, start);
-                let comment_column = ed.get::<s::CommentColumn>().max(0) as usize;
-                col.min(comment_column.max(indentation(ed, start) + 2))
-            })
+            alone.then(continuation_column)
         };
-        let trailing_indent = (!alone
-            && matches!(eff, Some(Lang::Proto | Lang::Toml | Lang::Dockerfile)))
-        .then(|| column(ed, start));
+        let trailing_indent = match eff {
+            Some(Lang::GoWork) if !alone => Some(continuation_column()),
+            Some(Lang::Proto | Lang::Toml | Lang::Dockerfile) if !alone => Some(column(ed, start)),
+            _ => None,
+        };
         Some((starter, alone_indent, trailing_indent))
     });
     crate::commands::edit::newline(ed, 1, false)?;
+    if comment.is_none() && super::edit::elixir_margin_after_newline(ed)? {
+        return Ok(());
+    }
     // Delete the whitespace around the break.
     let p = ed.point();
     let t = &ed.cur().text;
@@ -1508,6 +1600,15 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             let p = ed.point();
             ed.insert(&starter)?;
             let after = ed.point();
+            // A workspace directive can have a quoted path after the
+            // break. Indent the starter with that path on its own line
+            // so the parser can still see it.
+            let separate = mode_lang == Some(Lang::GoWork)
+                && trailing_indent.is_some()
+                && after < ed.cur().text.line_limit(after);
+            if separate {
+                ed.insert("\n")?;
+            }
             let cmark = ed
                 .cur_mut()
                 .text
@@ -1522,6 +1623,11 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             // continuation under the original comment starter.
             let r = match (alone_indent, trailing_indent) {
                 (Some(indent), _) => indent_line_to(ed, indent),
+                (_, Some(base)) if mode_lang == Some(Lang::GoWork) => {
+                    // An indentation error leaves the provisional
+                    // column and the extra line break in the buffer.
+                    indent_line_to(ed, base).and_then(|()| indent_according_to_mode(ed))
+                }
                 (_, Some(base)) => match super::indent::lang_indentation(ed) {
                     Some(noel_syntax::Indentation::Column(col)) => indent_line_to(ed, col),
                     _ => indent_line_to(ed, base),
@@ -1532,6 +1638,9 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             let c = ed.cur().text.marker_pos(cmark);
             ed.cur_mut().text.remove_marker(cmark);
             r?;
+            if separate {
+                ed.delete_region(c..c + 1)?;
+            }
             ed.set_point(c);
             // A Markdown split redoes at the inserted closing token.
             // Other modes leave point after the new starter on redo.

@@ -1,0 +1,6 @@
+# Continue the trailing comment at its original column.
+--- file go.work
+use ./app // local<point> module
+--- mode go-work-ts-mode
+--- keys
+M-j

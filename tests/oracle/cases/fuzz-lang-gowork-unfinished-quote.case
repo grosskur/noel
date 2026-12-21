@@ -1,0 +1,8 @@
+# An open quote interrupts the indentation scan.
+--- file go.work
+use (
+	"./client
+<point>
+--- mode go-work-ts-mode
+--- keys
+TAB

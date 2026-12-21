@@ -1,0 +1,19 @@
+{
+  "buffer": "Makefile",
+  "text": "foo = a  b # hi\n",
+  "point": 10,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Undo",
+  "buffers": [
+    "Makefile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Makefile": "foo = a  b # hi\n"
+  },
+  "minibuffer": null
+}

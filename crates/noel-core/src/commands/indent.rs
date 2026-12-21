@@ -228,6 +228,12 @@ pub fn indent_line_to(ed: &mut Editor, column: usize) -> CmdResult {
         ed.replace(from..ind_end, "")?;
         ed.replace(from..from, &ws)?;
     } else if from < ind_end || !ws.is_empty() {
+        // When dedenting, indent-line-to deletes backwards from the
+        // first nonblank. Undo restores point there if the command
+        // started at the beginning of the deleted indentation.
+        if from < ind_end {
+            ed.set_point(ind_end);
+        }
         ed.replace(from..ind_end, &ws)?;
     }
     if pt <= ind_end {
@@ -584,6 +590,8 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
             ed.cur().mode.lang(),
             Some(
                 Lang::Bash
+                    | Lang::Make
+                    | Lang::Elixir
                     | Lang::Yaml
                     | Lang::Markdown
                     | Lang::Starlark

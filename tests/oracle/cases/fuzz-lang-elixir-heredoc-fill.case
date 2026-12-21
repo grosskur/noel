@@ -1,0 +1,11 @@
+# Filling inside a documentation heredoc reindents the definition.
+--- file a.ex
+defmodule Welcome do
+  @doc """
+  Sa<point>y hello.
+  """
+  def hi, do: :ok
+end
+--- mode elixir-ts-mode
+--- keys
+M-q

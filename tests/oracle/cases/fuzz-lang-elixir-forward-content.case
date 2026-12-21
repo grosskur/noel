@@ -1,0 +1,11 @@
+# Quoted text is one expression up to the interpolation.
+--- file a.ex
+defmodule Hello do
+  # message
+  def greet(name) do
+    IO.puts("H<point>i #{name}")
+  end
+end
+--- mode elixir-ts-mode
+--- keys
+C-M-f

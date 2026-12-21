@@ -1,0 +1,22 @@
+{
+  "buffer": "go.work",
+  "text": "// local modules\ngo 1.24\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [
+    "cal modules",
+    "// lo"
+  ],
+  "message": "Undo",
+  "buffers": [
+    "go.work",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "go.work": "// local modules\ngo 1.24\n"
+  },
+  "minibuffer": null
+}

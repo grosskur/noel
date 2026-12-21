@@ -1,0 +1,6 @@
+# A wide trailing comment continues at comment-column.
+--- file go.work
+replace example.org/lib => ../lib // local<point> module
+--- mode go-work-ts-mode
+--- keys
+M-j

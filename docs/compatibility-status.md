@@ -1,8 +1,26 @@
 # Terminal Emacs compatibility after the review
 
+## GNU Make, Elixir and go.work
+
+The [latest replay](../tests/oracle/campaign.md#gnu-make-elixir-and-gowork)
+found **326 more matches** than `8aa9773` across 104,500 saved sessions.
+No previous match regressed. All 123 Makefile differences and 99
+go.work differences were resolved. Elixir differences fell from 107
+to 13. Six HEEx sessions and four Python sessions also now match.
+
+Across the three target modes, 6,085 of 6,102 saved and fresh inputs
+matched GNU Emacs. The remaining 17 all involve Elixir string values.
+Noel preserves whitespace inside string literals and the indentation
+that determines how much whitespace a heredoc strips from each line.
+These results still count as differences.
+
+The expanded set has 99,275 matches, 1,168 differences and 57 missing
+GNU recordings. The largest remaining groups are TSX (85), PHP (84)
+and Ruby (83).
+
 ## go.mod, YAML and Dockerfile
 
-The [latest replay](../tests/oracle/campaign.md#gomod-yaml-and-dockerfile)
+The [replay at `8aa9773`](../tests/oracle/campaign.md#gomod-yaml-and-dockerfile)
 found 450 more matches than `bc022f2` across 104,500 saved sessions.
 No previous match regressed. All 3,141 saved and 3,500 fresh sessions
 in these three modes matched GNU Emacs. That includes editing incomplete
@@ -13,8 +31,8 @@ one change. One deliberate difference protects unsaved work. When
 another edit outside the region survives, noel keeps the buffer
 modified so that quitting still asks whether to save.
 
-The expanded set has 98,949 matches, 1,494 differences and 57 missing
-GNU recordings. The largest remaining groups are GNU Make (123),
+The expanded set had 98,949 matches, 1,494 differences and 57 missing
+GNU recordings. The largest remaining groups were GNU Make (123),
 Elixir (107) and go.work (99).
 
 ## TOML, SQL and Markdown

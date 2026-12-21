@@ -1,0 +1,11 @@
+# Continue a trailing comment inside an incomplete block. (oracle-fuzz 2027004968)
+--- file a.ex
+defmodule Hello do
+  # message
+  def greet(name) do
+    IO.<point>puts("Hi #{name}")
+  end
+end
+--- mode elixir-ts-mode
+--- keys
+M-l C-M-d M-m M-; C-M-e C-w C-M-d M-q M-j

@@ -1,0 +1,11 @@
+# Insert a comment following a commented-out end token.
+--- file a.ex
+defmodule M do
+  def f do
+    call()
+  end
+# end
+<point><eof>
+--- mode elixir-ts-mode
+--- keys
+M-;

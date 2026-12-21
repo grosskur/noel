@@ -1,0 +1,7 @@
+# M-j uses the left margin even inside parentheses.
+--- file Makefile
+app: main.c
+	$(C<point>C) $<
+--- mode makefile-gmake-mode
+--- keys
+M-j

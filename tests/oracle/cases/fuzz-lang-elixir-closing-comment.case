@@ -1,0 +1,12 @@
+# M-j keeps both halves of a split heredoc margin.
+--- file a.ex
+defmodule Hello do
+  @doc """
+  First.
+    Nested.
+ <point> """
+  def hi, do: :ok
+end
+--- mode elixir-ts-mode
+--- keys
+M-j

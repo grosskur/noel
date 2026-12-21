@@ -1,0 +1,19 @@
+{
+  "buffer": "go.work",
+  "text": "godebug (\ndisable=yes\n)\n",
+  "point": 11,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "go.work",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "go.work": "godebug (\ndisable=yes\n)\n"
+  },
+  "minibuffer": null
+}

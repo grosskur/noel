@@ -1,0 +1,8 @@
+# The second physical comment line can begin a text paragraph.
+--- file Makefile
+# build \
+ # no<point>te
+app: main
+--- mode makefile-gmake-mode
+--- keys
+M-q

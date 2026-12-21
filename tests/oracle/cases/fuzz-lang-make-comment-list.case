@@ -1,0 +1,7 @@
+# A commented recipe is skipped even when its shell expression is incomplete.
+--- file Makefile
+<point>all: app
+	# $(CC
+--- mode makefile-gmake-mode
+--- keys
+C-M-n

@@ -1,0 +1,8 @@
+# An unfinished quote can span several lines of a broken directive.
+--- file go.work
+use (
+	"./foo
+	./ab<point>c )
+--- mode go-work-ts-mode
+--- keys
+M-q

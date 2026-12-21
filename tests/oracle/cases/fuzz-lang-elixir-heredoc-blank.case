@@ -1,0 +1,11 @@
+# Indent a new line following the opening heredoc delimiter.
+--- file a.ex
+defmodule Welcome do
+  @doc """<point>
+  Say hello.
+  """
+  def hi, do: :ok
+end
+--- mode elixir-ts-mode
+--- keys
+M-j

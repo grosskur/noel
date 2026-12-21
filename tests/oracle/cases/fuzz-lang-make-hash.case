@@ -1,0 +1,6 @@
+# An embedded hash belongs to a Make symbol.
+--- file Makefile
+<point>name#tag: main.c
+--- mode makefile-gmake-mode
+--- keys
+C-M-f

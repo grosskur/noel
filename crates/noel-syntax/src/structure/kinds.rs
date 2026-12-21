@@ -197,6 +197,10 @@ impl Kinds {
                 if matches!(lang, Lang::GoWork | Lang::Proto) {
                     f &= !COMMENT;
                 }
+                // The inherited table makes backquotes punctuation.
+                if lang == Lang::GoWork && name == "raw_string_literal" {
+                    f &= !STRING;
+                }
                 f
             })
             .collect();

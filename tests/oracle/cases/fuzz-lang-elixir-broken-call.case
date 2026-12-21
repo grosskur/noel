@@ -1,0 +1,10 @@
+# Indent after a broken call in a function body.
+--- file a.ex
+defmodule M do
+  def f do
+    IO.puts(<point>
+  end
+end
+--- mode elixir-ts-mode
+--- keys
+M-j

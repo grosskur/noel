@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ex",
+  "text": "def foo do\n  # f(name)\n  :ok\nend\n",
+  "point": 9,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ex": "def foo do\n  # f(name)\n  :ok\nend\n"
+  },
+  "minibuffer": null
+}

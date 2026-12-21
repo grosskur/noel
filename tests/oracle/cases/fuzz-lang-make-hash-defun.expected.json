@@ -1,0 +1,19 @@
+{
+  "buffer": "Makefile",
+  "text": "build#    # note\napp: ok\n",
+  "point": 18,
+  "mark": 1,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "Makefile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Makefile": "build#    # note\napp: ok\n"
+  },
+  "minibuffer": null
+}

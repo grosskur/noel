@@ -1,0 +1,7 @@
+# M-j on a continued comment repeats the original starter.
+--- file Makefile
+# SRC = main.c \
+  <point>util.c
+--- mode makefile-gmake-mode
+--- keys
+M-j

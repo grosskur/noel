@@ -54,6 +54,7 @@ determines its starting text, point and keys. Replay it with the same
 | `text`, `modes`, `minibuffer`, `windows` | One part of the original generator. Its 18 language fixtures stay in their original order for reproducibility. |
 | `languages` | All 34 language modes available to the pinned oracle with the author's modes installed. Set `NOEL_FUZZ_MODE=tsx-ts-mode`, for example, to exercise one. |
 | `config` | Three starting documents each for `go-mod-ts-mode`, `yaml-ts-mode` and `dockerfile-ts-mode`. Set `NOEL_FUZZ_MODE` to pick a mode. This profile leaves prior seed streams unchanged. |
+| `varied` | The `config` documents plus three each for `makefile-gmake-mode`, `elixir-ts-mode` and `go-work-ts-mode`. Set `NOEL_FUZZ_MODE` to pick a mode. |
 | `workflows` | Visit two files, transfer a region, sentence or rectangle, edit with commands such as macros, register operations, search, query replace, narrowing and undo, then save both files and switch buffers. |
 | `expanded` | 35% languages, 25% workflows, 20% text, 10% minibuffer and 10% windows. |
 
@@ -75,8 +76,9 @@ and Rego. Use the headless fuzzer for safety checks on these modes.
 
 The [recorded campaign](campaign.md) tracks the first expanded run,
 the [language-mode follow-up](campaign.md#language-mode-follow-up),
-the [TOML, SQL and Markdown replay](campaign.md#toml-sql-and-markdown)
-and the [go.mod, YAML and Dockerfile replay](campaign.md#gomod-yaml-and-dockerfile).
+the [TOML, SQL and Markdown replay](campaign.md#toml-sql-and-markdown),
+the [go.mod, YAML and Dockerfile replay](campaign.md#gomod-yaml-and-dockerfile)
+and the [GNU Make, Elixir and go.work replay](campaign.md#gnu-make-elixir-and-gowork).
 
 Choose an output directory per campaign. The default is
 `target/oracle-fuzz`. Worker count defaults to available parallelism.

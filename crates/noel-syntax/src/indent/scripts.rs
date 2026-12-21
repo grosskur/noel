@@ -141,6 +141,155 @@ fn group(cx: &Cx, n: Node) -> Option<usize> {
     Some(base + cx.opts.offset)
 }
 
+/// Calls in a pipeline begin at the pipe for indentation purposes,
+/// even when the function name starts several columns later.
+fn elixir_expression(cx: &Cx, n: Node) -> usize {
+    let pos = n.start_byte();
+    if pos == cx.first_nonblank(cx.text.line_of(pos)) {
+        return cx.column(pos);
+    }
+    let outer = up::ancestors(cx.root, n)
+        .find(|p| matches!(p.kind(), "call" | "binary_operator" | "list" | "keywords"))
+        .map_or(pos, |p| p.start_byte());
+    let first = cx.first_nonblank(cx.text.line_of(outer));
+    cx.column(if cx.has_at(first, "|>") { first } else { outer })
+}
+
+/// Indentation while editing Elixir. The immediate syntactic context
+/// matters in incomplete code: breaking an identifier can turn its tail
+/// into a bare argument of a new call, where there is no indentation
+/// rule. Falling through to an outer pair of parentheses would then
+/// move the tail all the way across the line.
+fn elixir_line(cx: &Cx) -> Indentation {
+    use Indentation::{Column, Keep};
+    let site = super::rules::Site::new(cx, &[]);
+    let kind = site.node.map_or("", |n| n.kind());
+    let parent = site.parent;
+    let owner = parent.parent().unwrap_or(parent);
+    let level = cx.opts.offset;
+    let base = cx.bol_column(parent.start_byte());
+    if parent.kind() == "source" {
+        return Column(0);
+    }
+    if matches!(
+        parent.kind(),
+        "string" | "charlist" | "sigil" | "quoted_content"
+    ) {
+        // Elixir removes the closing delimiter's indentation from
+        // heredoc lines. Only supply that prefix, leaving literal
+        // whitespace and ordinary strings untouched.
+        let string = if parent.kind() == "quoted_content" {
+            owner
+        } else {
+            parent
+        };
+        let start = if string.is_error() {
+            parent.start_byte().saturating_sub(3)
+        } else {
+            string.start_byte()
+        };
+        if cx.has_at(start, "\"\"\"") || cx.has_at(start, "'''") {
+            let indent = string
+                .child(string.child_count().saturating_sub(1))
+                .filter(|n| matches!(n.kind(), "\"\"\"" | "'''"))
+                .map_or_else(|| cx.bol_column(start), |n| cx.bol_column(n.start_byte()));
+            return Column(if cx.current() == 0 {
+                indent
+            } else {
+                cx.current()
+            });
+        }
+        return Keep;
+    }
+    if matches!(kind, "|>" | "|") {
+        return Column(base);
+    }
+    if matches!(kind, ")" | "]" | "}" | ">>") {
+        return Column(elixir_expression(cx, parent));
+    }
+    if kind == "end" {
+        if owner
+            .parent()
+            .is_some_and(|n| n.kind() == "arguments" && n.has_error())
+        {
+            // A missing argument can start on the preceding line.
+            // Keep the end aligned with the line of the call itself.
+            return Column(base);
+        }
+        let line = up::chain(cx.root, parent)
+            .find(|n| n.start_byte() == cx.first_nonblank(cx.text.line_of(n.start_byte())));
+        return Column(line.map_or(base, |n| cx.column(n.start_byte())));
+    }
+    if matches!(
+        kind,
+        "else_block" | "catch_block" | "rescue_block" | "after_block"
+    ) {
+        return Column(cx.column(owner.start_byte()));
+    }
+    match parent.kind() {
+        "arguments" | "list" | "tuple" | "access_call" => {
+            let first = parent.named_child(0);
+            if let Some(first) = first
+                && Some(first) != site.node
+            {
+                return Column(cx.column(first.start_byte()));
+            }
+            Column(elixir_expression(cx, parent) + if cx.blank { 0 } else { level })
+        }
+        "body" | "anonymous_function" => Column(cx.bol_column(owner.start_byte()) + level),
+        "do_block" if kind == "stab_clause" => Column(base + level),
+        "do_block" => Column(cx.column(owner.start_byte()) + level),
+        "else_block" | "catch_block" | "rescue_block" | "after_block" | "pair" | "bitstring" => {
+            Column(cx.column(parent.start_byte()) + level)
+        }
+        "map_content" | "keywords" => Column(base),
+        "map" => Column(elixir_expression(cx, parent) + level),
+        "binary_operator" if owner.kind() == "body" && parent.has_error() => {
+            // In a damaged clause the parser can reinterpret its
+            // arrow as a binary operator. Align it to the body.
+            Column(cx.column(owner.start_byte()))
+        }
+        "binary_operator" => {
+            let outer = up::chain(cx.root, parent)
+                .take_while(|n| n.kind() == "binary_operator")
+                .last()
+                .unwrap_or(parent);
+            Column(cx.column(outer.start_byte()) + level)
+        }
+        "dot" if cx.blank => Column(base),
+        "call" if cx.blank && cx.line + 1 < cx.text.line_count() => {
+            // The next token can belong to a different expression
+            // after a break in an incomplete function head.
+            let next = cx.first_nonblank(cx.line + 1);
+            let at = cx.smallest_at(next);
+            Column(at.parent().map_or(base, |p| cx.column(p.start_byte())))
+        }
+        "ERROR"
+            if kind == "comment"
+                && site
+                    .node
+                    .and_then(|n| n.prev_sibling())
+                    .filter(|n| n.kind() == "comment")
+                    .and_then(|n| n.prev_sibling())
+                    .is_some_and(|n| n.is_named() && n.end_position().row + 1 == cx.line) =>
+        {
+            // A continued comment after a statement stays level with
+            // it. After an opening keyword it goes one level deeper.
+            Column(cx.line_indent(cx.line.saturating_sub(1)))
+        }
+        "ERROR" if kind == "binary_operator" => Column(base),
+        "ERROR" => Column(
+            cx.line
+                .checked_sub(1)
+                .map_or(0, |l| cx.line_indent(l) + level),
+        ),
+        _ if matches!(kind, "call" | "comment" | "keywords" | "stab_clause") => {
+            Column(base + level)
+        }
+        _ => Keep,
+    }
+}
+
 pub fn indent(cx: &Cx) -> Indentation {
     let level = cx.opts.offset;
     let leaf = cx.smallest_at(cx.bol);
@@ -158,6 +307,7 @@ pub fn indent(cx: &Cx) -> Indentation {
     // The right side of a dotted call can start its own line.
     // Elixir leaves it wherever it is, like a separate do keyword.
     if cx.lang == Lang::Elixir
+        && !cx.blank
         && leaf
             .parent()
             .is_some_and(|p| p.kind() == "dot" && p.start_byte() < cx.start)
@@ -177,6 +327,9 @@ pub fn indent(cx: &Cx) -> Indentation {
         && super::children(err).any(|c| c.kind() == "quoted_content")
     {
         return Indentation::Keep;
+    }
+    if cx.lang == Lang::Elixir && cx.opts.major_mode {
+        return elixir_line(cx);
     }
     let aligns = match cx.lang {
         Lang::Ruby => matches!(

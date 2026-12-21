@@ -1,0 +1,8 @@
+# Escaping a broken string forwards reports a scan error from the quote.
+--- file Makefile
+x := "fo<point>o
+# bar
+baz
+--- mode makefile-gmake-mode
+--- keys
+M-- C-M-u

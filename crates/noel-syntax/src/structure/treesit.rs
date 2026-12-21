@@ -1087,10 +1087,12 @@ const ELIXIR: Things = Things {
                 &[
                     "do_block",
                     "anonymous_function",
+                    "block",
+                    "quoted_atom",
+                    "quoted_keyword",
                     "map",
                     "bitstring",
                     "string",
-                    "charlist",
                     "sigil",
                     "interpolation",
                 ],
@@ -1099,7 +1101,7 @@ const ELIXIR: Things = Things {
     // The call's target is checked against the buffer in defun_predicate.
     defun: |n| n.kind() == "call",
     sentence: Some(|n| n.kind() == "call"),
-    text: Some(|n| kind_in(n, &["comment", "string", "charlist", "sigil"])),
+    text: Some(|n| kind_in(n, &["comment", "string", "sigil"])),
     sexp_default: never,
     sexp_lists: true,
     defun_semicolon: false,
@@ -1109,11 +1111,11 @@ const ELIXIR: Things = Things {
             !kind_in(
                 n,
                 &[
-                    "source", "comment", "(", ")", "[", "]", "{", "}", ",", "do", "end",
+                    "source", "keywords", "comment", "(", ")", "[", "]", "{", "}", ",", "do", "end",
                 ],
             )
         },
-        |n| kind_in(n, &["comment", "quoted_content"]),
+        |n| n.kind() == "comment",
     )),
 };
 
@@ -2292,7 +2294,20 @@ impl<'a> Structure<'a> {
         pos: usize,
         pred: impl Fn(Node) -> bool + Copy,
     ) -> Option<Node<'a>> {
-        adjacent_thing(self.container(root, pos, pred), pos, true, pred)
+        let parent = self.container(root, pos, pred);
+        let next = adjacent_thing(parent, pos, true, pred)?;
+        // In a broken Elixir expression the forward sibling search
+        // can start on an anonymous token, but only visits named
+        // siblings after that. A stray quote can otherwise be taken
+        // for another expression in the same error node.
+        if self.lang == Some(Lang::Elixir)
+            && parent.is_error()
+            && !next.is_named()
+            && cursor_at(root, pos) != next
+        {
+            return adjacent_thing(parent, pos, true, |n| n.is_named() && pred(n));
+        }
+        Some(next)
     }
 
     /// The last thing that ends at or before `pos`, the outermost of those
@@ -2552,7 +2567,7 @@ impl<'a> Structure<'a> {
             }
             // Elixir uses sexps for forward-list, but moves up and down
             // through bracket pairs and blocks.
-            let default = if t.sexp.is_some() && self.lang != Some(Lang::Elixir) {
+            let default = if t.sexp.is_some() {
                 None
             } else {
                 self.up_list_default(p, inc).ok().filter(|&d| {
@@ -2608,8 +2623,8 @@ impl<'a> Structure<'a> {
                 // In Ruby the brace is a stop on the opener's line.
                 if inc < 0
                     && d > 0
-                    && (self.lang == Some(Lang::Elixir)
-                        || (self.lang == Some(Lang::Ruby) && self.text.bol(p) > d))
+                    && self.lang == Some(Lang::Ruby)
+                    && self.text.bol(p) > d
                     && self.text.starts_with_at(d - 1, "#{")
                 {
                     return false;

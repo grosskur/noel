@@ -1,0 +1,7 @@
+# TAB in an unfinished use directive adds one level to the current indentation.
+--- file go.work
+use (
+  <point>
+--- mode go-work-ts-mode
+--- keys
+TAB

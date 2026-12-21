@@ -1,0 +1,6 @@
+# An ordinary TAB still inserts a tab.
+--- file Makefile
+all: <point>app
+--- mode makefile-gmake-mode
+--- keys
+TAB

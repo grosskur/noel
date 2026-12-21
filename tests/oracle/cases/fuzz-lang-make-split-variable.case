@@ -1,0 +1,7 @@
+# A line split inside a variable reference starts at the left margin.
+--- file Makefile
+app: main.c
+	$(<point>CC) $<
+--- mode makefile-gmake-mode
+--- keys
+RET

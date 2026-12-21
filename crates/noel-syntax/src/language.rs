@@ -522,7 +522,7 @@ pub static LANGUAGES: &[Language] = &[
         indent_offset: 8,
         tabs: Some(true),
         electric: "",
-        symbol_chars: "&*+-/<>_|",
+        symbol_chars: "%&*+-/<>_|",
         defuns: &["rule"],
     },
     Language {
@@ -1764,6 +1764,9 @@ pub(crate) fn elixir_definition(text: &noel_text::Text, n: tree_sitter::Node) ->
                         | "defmacro"
                         | "defmacrop"
                         | "defmodule"
+                        | "defn"
+                        | "defnp"
+                        | "defoverridable"
                         | "defprotocol"
                         | "defimpl"
                         | "defdelegate"
@@ -1771,6 +1774,8 @@ pub(crate) fn elixir_definition(text: &noel_text::Text, n: tree_sitter::Node) ->
                         | "defexception"
                         | "defguard"
                         | "defguardp"
+                        | "describe"
+                        | "test"
                 )
         })
 }

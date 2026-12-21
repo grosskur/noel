@@ -1,0 +1,19 @@
+{
+  "buffer": "Makefile",
+  "text": "name#tag: main.c\n",
+  "point": 9,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "Makefile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Makefile": "name#tag: main.c\n"
+  },
+  "minibuffer": null
+}

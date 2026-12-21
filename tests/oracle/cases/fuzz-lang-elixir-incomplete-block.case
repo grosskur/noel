@@ -1,0 +1,11 @@
+# A broken end keyword leaves the enclosing block incomplete.
+--- file a.ex
+defmodule M do
+  def f do
+    call()
+  endZ
+    <point>
+# end
+--- mode elixir-ts-mode
+--- keys
+RET

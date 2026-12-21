@@ -1,0 +1,8 @@
+# Parentheses after // count during list motion.
+--- file go.work
+<point>// use (
+// ./client
+// )
+--- mode go-work-ts-mode
+--- keys
+C-M-n

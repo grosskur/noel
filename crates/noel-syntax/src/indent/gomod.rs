@@ -8,10 +8,7 @@ use super::rules::{
 use super::{Cx, Indentation, generic};
 use crate::Structure;
 
-pub(crate) fn indent(cx: &Cx, tree: &Tree) -> Indentation {
-    if cx.opts.major_mode {
-        return mode_indent(cx, tree);
-    }
+pub(crate) fn indent(cx: &Cx) -> Indentation {
     if generic::inside(cx, TABLE.keep).is_some() {
         return Indentation::Keep;
     }
@@ -21,10 +18,9 @@ pub(crate) fn indent(cx: &Cx, tree: &Tree) -> Indentation {
     rules::indent_or_keep(cx, &TABLE)
 }
 
-/// go-mod-ts-mode indents directive children, leaving top-level
-/// whitespace and the parts of a split specification where they are.
-fn mode_indent(cx: &Cx, tree: &Tree) -> Indentation {
-    const DIRECTIVES: &[&str] = &["exclude", "module", "replace", "require", "retract"];
+/// The Go module and workspace modes indent the children of specific
+/// directives, preserving whitespace at top level and in split specs.
+pub(super) fn mode_indent(cx: &Cx, tree: &Tree, directives: &[&str]) -> Indentation {
     let site = Site::new(cx, &[]);
     // A broken directive may have an ERROR spanning a line whose
     // first token starts on the next one. The indentation cursor has
@@ -38,7 +34,7 @@ fn mode_indent(cx: &Cx, tree: &Tree) -> Indentation {
     if parent
         .kind()
         .strip_suffix("_directive")
-        .is_some_and(|name| DIRECTIVES.contains(&name))
+        .is_some_and(|name| directives.contains(&name))
     {
         return Indentation::Column(cx.bol_column(parent.start_byte()) + cx.opts.offset);
     }
@@ -52,7 +48,7 @@ fn mode_indent(cx: &Cx, tree: &Tree) -> Indentation {
     match st.enclosing_list(point) {
         Ok(Some(open)) => {
             let first = cx.first_nonblank(cx.text.line_of(open));
-            if DIRECTIVES.contains(&cx.smallest_at(first).kind()) {
+            if directives.contains(&cx.smallest_at(first).kind()) {
                 return Indentation::Column(cx.current() + cx.opts.offset);
             }
         }

@@ -1,0 +1,6 @@
+# Redo lands at the last restored continuation.
+--- file Makefile
+<point>X = abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd z
+--- mode makefile-gmake-mode
+--- keys
+M-q C-/ C-?

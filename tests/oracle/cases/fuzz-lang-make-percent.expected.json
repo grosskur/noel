@@ -1,0 +1,19 @@
+{
+  "buffer": "Makefile",
+  "text": "%.o: %.c\n",
+  "point": 2,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "Makefile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Makefile": "%.o: %.c\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,6 @@
+# Undo of tab normalization returns to the original tab.
+--- file Makefile
+<point>X := ab  	# aa
+--- mode makefile-gmake-mode
+--- keys
+M-q C-/

@@ -1,0 +1,11 @@
+# An anonymous quote after a stray brace is not a separate group.
+--- file a.ex
+defmodule Hello do
+  def greet(name) d
+      # IO.puts("Hi #{name
+ <point>}")
+  end
+end
+--- mode elixir-ts-mode
+--- keys
+C-M-n

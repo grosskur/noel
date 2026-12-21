@@ -1,0 +1,11 @@
+# Fill on the line of an interpolated string, before the call.
+--- file a.ex
+defmodule Hello do
+  # message
+  def greet(name) do
+    <point>IO.puts("Hi #{name}")
+  end
+end
+--- mode elixir-ts-mode
+--- keys
+M-q

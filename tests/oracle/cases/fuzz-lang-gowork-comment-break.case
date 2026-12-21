@@ -1,0 +1,8 @@
+# A break outside a comment reports the error from explicit indentation.
+--- file go.work
+go 1.24<point>
+
+use ./app
+--- mode go-work-ts-mode
+--- keys
+M-j

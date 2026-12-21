@@ -1,0 +1,11 @@
+# Split a function's name while editing the head.
+--- file a.ex
+defmodule Hello do
+  # message
+  def gr<point>eet(name) do
+    IO.puts("Hi #{name}")
+  end
+end
+--- mode elixir-ts-mode
+--- keys
+RET

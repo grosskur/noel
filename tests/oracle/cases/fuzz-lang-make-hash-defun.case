@@ -1,0 +1,7 @@
+# After a name with an embedded hash, a separate comment ends the definition.
+--- file Makefile
+<point>build#    # note
+app: ok
+--- mode makefile-gmake-mode
+--- keys
+C-M-e

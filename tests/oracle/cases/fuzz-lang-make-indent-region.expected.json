@@ -1,0 +1,19 @@
+{
+  "buffer": "Makefile",
+  "text": "app: main.c\n$(CC) $<\nx = 1\n",
+  "point": 1,
+  "mark": 28,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Indenting region...done",
+  "buffers": [
+    "Makefile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Makefile": "app: main.c\n\t$(CC) $<\n  x = 1\n"
+  },
+  "minibuffer": null
+}

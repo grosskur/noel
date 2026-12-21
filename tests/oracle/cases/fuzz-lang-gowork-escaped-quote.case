@@ -1,0 +1,8 @@
+# An escaped quote does not start a string for down-list.
+--- file go.work
+use (
+	\"./fo<point>o
+)
+--- mode go-work-ts-mode
+--- keys
+C-M-d

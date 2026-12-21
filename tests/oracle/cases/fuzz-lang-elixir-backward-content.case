@@ -1,0 +1,11 @@
+# Move backward through the string's quoted content.
+--- file a.ex
+defmodule Hello do
+  # message
+  def greet(name) do
+    IO.puts("Hi <point>#{name}")
+  end
+end
+--- mode elixir-ts-mode
+--- keys
+C-M-b

@@ -1,0 +1,9 @@
+# Blink matching considers openers following slashes.
+--- file go.work
+// use (
+	<point>./client
+	./server
+)
+--- mode go-work-ts-mode
+--- keys
+)

@@ -1,0 +1,7 @@
+# A single-quoted shell argument containing a hash is one sexp.
+--- file Makefile
+all:
+	echo <point>'hello # $(CC)'
+--- mode makefile-gmake-mode
+--- keys
+C-M-f

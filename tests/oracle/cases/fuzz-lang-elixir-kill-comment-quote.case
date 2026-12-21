@@ -1,0 +1,6 @@
+# Kill a complete quoted expression in a comment.
+--- file a.ex
+# IO.puts(<point>"Hi #{name}") end end
+--- mode elixir-ts-mode
+--- keys
+C-M-k

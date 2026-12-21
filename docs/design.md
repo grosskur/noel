@@ -2416,8 +2416,10 @@ Indentation strategies, per language:
 2. **Generic nesting**: indent is the indentation of the line where the
    innermost enclosing bracket node starts, plus `indent-offset`. A line
    that starts with a closing bracket lines up with the opening line.
-   Retained as the fallback for syntax errors and non-recipe Makefile
-   lines; Bash, HCL/Terraform, Protobuf, TOML, Dockerfile, `go.mod`,
+   Retained as the fallback for syntax errors and for non-recipe Makefile
+   lines in the standalone formatter. Interactive Makefile editing
+   inserts a literal tab on `TAB` and reindents to the left margin.
+   Bash, HCL/Terraform, Protobuf, TOML, Dockerfile, `go.mod`,
    `go.work` and TextProto each have dedicated rule tables checked
    against real-world corpora (`mkinitcpio` 99.30%, `terraform-aws-eks`
    100.00%, `hashicorp/hcl` 100.00%, `bufbuild/protovalidate` 99.94%,
@@ -2430,11 +2432,17 @@ Indentation strategies, per language:
    and a closing square bracket aligns with its opening line.
    In a Dockerfile, continuations align with the first argument or
    shell command, and JSON array elements align just inside the opening
-   bracket. In `go.mod`, entries indent one level under their directive
-   and the closing parenthesis aligns with the directive. The editor
-   also checks for an open directive while a block is incomplete.
-   Both modes preserve indentation on unmatched lines. Their corpus
+   bracket. In `go.mod` and in `use` and `replace` blocks in `go.work`,
+   entries indent one level under their directive and the closing
+   parenthesis aligns with the directive. The editor also checks for
+   an open directive while a block is incomplete. These modes
+   preserve indentation on unmatched lines. Their corpus
    checks use the standalone formatter.
+   Elixir aligns pipelines to their first expression and indents
+   clause bodies under their arrows. Splitting the margin of a closing
+   heredoc delimiter with `RET` or `M-j` moves the margin to the new
+   line. Reindentation preserves both that margin and the contents
+   of multiline string literals, even when Emacs changes their value.
    The editor uses `IndentOptions::for_mode`. In Protobuf it indents
    direct body members one level and aligns closing tokens with their
    parents. Split fields and unmatched lines keep their indentation.
@@ -2550,6 +2558,12 @@ formatter-clean code, reindenting every line must change nothing.
   In Dockerfiles and `go.mod`, the scan skips line comments beginning
   with `#` and `//` respectively and recognizes double quotes, including
   in text the grammar leaves opaque.
+  In Makefiles, a hash inside a symbol stays part of that symbol.
+  Escaped newlines continue comments, and the scan pairs single
+  quotes, double quotes and backticks. In Elixir, `C-M-u` leaves a
+  comment to find its enclosing block. Within the comment, `C-M-f`
+  and `C-M-b` recognize quoted expressions. A standalone closing token
+  can be its own expression during delimiter matching.
 - **Defuns** (`C-M-a`, `C-M-e`, `C-M-h`): per-language node types (Go
   `function_declaration` and `method_declaration`, Rust `function_item` and
   `impl_item`, and so on). In HCL and Terraform these commands navigate
@@ -2737,7 +2751,7 @@ formatter-clean code, reindenting every line must change nothing.
   In a YAML block scalar, filling covers all the paragraphs of the body
   and preserves the line with the `|` or `>` indicator. Python fills
   a comment or a string in triple quotes with point in it. A mode with
-  no filling of its own (sh, CMake, TOML, Dockerfile, JSON, Lua, Bazel,
+  no filling of its own (sh, CMake, TOML, Dockerfile, `go.work`, JSON, Lua, Bazel,
   Protobuf) fills the comment on point's line, and otherwise the
   paragraph as text, code and all, apart from the lines that start
   with comments. A line that starts with a comment starts a paragraph
@@ -2749,9 +2763,11 @@ formatter-clean code, reindenting every line must change nothing.
   prefix that would start a paragraph. In Protobuf the syntax table
   treats `//` as symbol characters, so `M-q` in a line comment still
   looks for the surrounding definition.
-  - In Makefiles `M-q` fills comments and wraps variable assignments
-    with a tab and backslash at each continuation. It preserves rule
-    and recipe boundaries.
+  - In Makefiles `M-q` fills comments, variable assignments and groups
+    of continued lines, including prerequisites. It removes continuation
+    padding before wrapping, reserves a column for the backslash and
+    aligns the backslashes at column 48 or a later tab stop. A rule or
+    recipe on a single line stays unchanged.
   - In Markdown `M-q` fills as markdown-ts-mode does
     (`markdown-ts--fill-paragraph`), what point is in by itself:
     - In a list item, the item's own first paragraph, its lines after
@@ -3634,8 +3650,9 @@ A TSV under `target/oracle-fuzz` records every seed, its mode and whether
 it matched, reproduced an exact reviewed difference, differed unexpectedly,
 or had no recording. The expanded profile adds multi-buffer workflows
 and covers the modes available in the oracle. The separate `config`
-profile varies the starting documents for `go.mod`, YAML and Dockerfile
-without changing earlier seed streams. A JSON Lines archive keeps
+profile varies the starting documents for `go.mod`, YAML and Dockerfile.
+The `varied` profile adds Makefiles, Elixir and `go.work` to those
+documents without changing earlier seed streams. A JSON Lines archive keeps
 each input and both outcomes for offline replay. The [campaign
 report](../tests/oracle/campaign.md) distinguishes disagreements from
 timeouts.

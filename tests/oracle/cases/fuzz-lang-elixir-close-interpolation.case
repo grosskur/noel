@@ -1,0 +1,11 @@
+# The closing interpolation brace aligns to the surrounding statement.
+--- file a.ex
+defmodule Hello do
+  # message
+  def greet(name) do
+    IO.puts("Hi #{name<point>}")
+  end
+end
+--- mode elixir-ts-mode
+--- keys
+RET

@@ -1,0 +1,19 @@
+{
+  "buffer": "Makefile",
+  "text": "FLAGS := `echo a b`\n",
+  "point": 20,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "Makefile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Makefile": "FLAGS := `echo a b`\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,10 @@
+# Fill a comment after a call with an interpolated argument.
+--- file a.ex
+defmodule M do
+  def f do
+    IO.puts("Hi #{name}")	# <point>end
+  end
+end
+--- mode elixir-ts-mode
+--- keys
+M-q

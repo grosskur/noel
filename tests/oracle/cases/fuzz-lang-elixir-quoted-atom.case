@@ -1,0 +1,8 @@
+# Descend into a quoted atom.
+--- file a.ex
+def f do
+  <point>:"long name"
+end
+--- mode elixir-ts-mode
+--- keys
+C-M-d

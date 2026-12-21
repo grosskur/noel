@@ -1,0 +1,9 @@
+# Indent the body of a case clause.
+--- file a.ex
+case fetch(id) do
+  {:ok, value} -> <point>value
+  :error -> nil
+end
+--- mode elixir-ts-mode
+--- keys
+RET

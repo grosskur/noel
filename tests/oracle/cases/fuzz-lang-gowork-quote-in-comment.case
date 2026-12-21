@@ -1,0 +1,6 @@
+# A double quote following slashes still opens a string for backward-up-list.
+--- file go.work
+use ./client // "other<point> client"
+--- mode go-work-ts-mode
+--- keys
+C-M-u

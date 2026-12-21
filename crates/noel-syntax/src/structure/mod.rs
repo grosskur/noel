@@ -196,6 +196,22 @@ impl<'a> Structure<'a> {
     /// The comment that starts at `pos`, or with `before` the one that
     /// ends there: what `forward-comment` passes from `pos`.
     pub fn comment_beside(&self, pos: usize, before: bool) -> Option<Range<usize>> {
+        if self.lang == Some(Lang::Make) {
+            let t = self.text;
+            if before {
+                if pos < t.point_max() && t.char_at(pos) != Some('\n') {
+                    return None;
+                }
+                if let Ok(start) = self.make_comment_on_line(pos) {
+                    return start.map(|p| p..pos);
+                }
+                return self.line_comments(pos, "#").find(|r| r.end == pos);
+            }
+            if self.make_symbol_hash(pos) || t.char_at(pos) != Some('#') || pos == t.point_max() {
+                return None;
+            }
+            return Some(pos..self.line_comment_end(pos, t.point_max()));
+        }
         // YAML's character scan recognizes a hash at point even in
         // the middle of a scalar. Going back from the following line,
         // look for the first such starter on the comment's line.
@@ -276,10 +292,16 @@ impl<'a> Structure<'a> {
     /// the tree cannot pair the quotes, a character scan still treats
     /// everything through the next unescaped quote as string text.
     pub fn open_damaged_string(&self, range: Range<usize>) -> Option<usize> {
+        // In go.work even a valid tree can hide the opening quote
+        // inside a // token. The syntax table treats / as a symbol.
+        if self.lang == Some(Lang::GoWork) {
+            return self.unclosed_quote(range);
+        }
         if !matches!(
             self.lang,
             Some(
                 Lang::Json
+                    | Lang::Elixir
                     | Lang::Starlark
                     | Lang::Proto
                     | Lang::Hcl
@@ -294,7 +316,10 @@ impl<'a> Structure<'a> {
     }
 
     fn unclosed_quote(&self, range: Range<usize>) -> Option<usize> {
-        let single_quotes = matches!(self.lang, Some(Lang::Starlark | Lang::Toml | Lang::Yaml));
+        let single_quotes = matches!(
+            self.lang,
+            Some(Lang::Starlark | Lang::Toml | Lang::Yaml | Lang::Elixir)
+        );
         let mut open = None;
         let mut skip = range.start;
         for (p, c) in self
@@ -306,13 +331,15 @@ impl<'a> Structure<'a> {
                 continue;
             }
             match c {
-                '\\' if open.is_some() => skip = self.text.next_char_pos(p + 1),
+                '\\' if open.is_some() || self.lang == Some(Lang::GoWork) => {
+                    skip = self.text.next_char_pos(p + 1)
+                }
                 '"' | '\'' if c == '"' || single_quotes => match open {
                     Some((q, _)) if q == c => open = None,
                     None => open = Some((c, p)),
                     _ => {}
                 },
-                '/' | '#' if open.is_none() => {
+                '/' | '#' if open.is_none() && self.lang != Some(Lang::GoWork) => {
                     if let Some(comment) = self.comment_at(p) {
                         skip = comment.end_byte();
                     }
@@ -329,7 +356,7 @@ impl<'a> Structure<'a> {
     fn syntax_quote(&self, pos: usize) -> Option<usize> {
         let (tree, kinds) = self.syntax()?;
         let root = tree.root_node();
-        let start = if root.has_error() {
+        let start = if root.has_error() || self.lang == Some(Lang::GoWork) {
             self.text.point_min()
         } else {
             let node = root.descendant_for_byte_range(pos, pos)?;
@@ -396,6 +423,16 @@ impl<'a> Structure<'a> {
 
     /// The extent of the first comment that starts in `from..to`.
     pub fn comment_between(&self, from: usize, to: usize) -> Option<Range<usize>> {
+        // Workspace comment commands use a textual // search, even
+        // though movement through the same line sees ordinary symbols.
+        if self.lang == Some(Lang::GoWork) {
+            return self
+                .text
+                .chars_from(from)
+                .take_while(|&(p, _)| p + 2 <= to)
+                .find(|&(p, c)| c == '/' && self.text.char_at(p + 1) == Some('/'))
+                .map(|(p, _)| p..self.text.line_limit(p));
+        }
         if let Some(delim) = self.line_comment_delimiter() {
             return self.line_comments(to, delim).find(|r| r.start >= from);
         }
@@ -754,8 +791,8 @@ impl<'a> Structure<'a> {
         self.up_list_default(pos, n)
     }
 
-    /// A single backward list scan. The non-interactive indentation
-    /// matcher in go-mod-ts-mode reports the raw scan error.
+    /// A single backward list scan. The indentation matchers in Go
+    /// module and workspace buffers report the raw scan error.
     pub(crate) fn enclosing_list(&self, pos: usize) -> Result<Option<usize>, ScanError> {
         Scanner::new(self, self.region_at(pos)).scan(pos, -1, 1, false)
     }
@@ -791,6 +828,12 @@ impl<'a> Structure<'a> {
                         return Err(ScanError::user("At top level", p));
                     }
                 } else {
+                    if inc > 0 && self.lang == Some(Lang::Make) && r.end == region.hi {
+                        // An unclosed string reaches the buffer end.
+                        // Escaping it forwards first visits the opener.
+                        self.forward_sexp_default(r.start, 1)
+                            .map_err(|e| ScanError::user(&e.message, r.start))?;
+                    }
                     if inc > 0 && p == r.end {
                         return Err(ScanError::user("At top level", p));
                     }
@@ -799,7 +842,7 @@ impl<'a> Structure<'a> {
                 }
                 continue;
             }
-            if matches!(self.lang, Some(Lang::Yaml | Lang::Toml))
+            if matches!(self.lang, Some(Lang::Yaml | Lang::Toml | Lang::GoWork))
                 && let Some(start) = self.syntax_quote(p)
             {
                 p = if inc < 0 {
@@ -929,6 +972,7 @@ impl<'a> Structure<'a> {
             return r;
         }
         if self.context_at(pos) != Context::Code
+            || (self.lang == Some(Lang::GoWork) && self.syntax_quote(pos).is_some())
             || (matches!(self.lang, Some(Lang::Starlark | Lang::Proto))
                 && self.open_damaged_string(self.floor..pos).is_some())
         {

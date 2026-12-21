@@ -1,0 +1,6 @@
+# Transposition at the embedded hash starts at the symbol boundary.
+--- file Makefile
+build<point># app
+--- mode makefile-gmake-mode
+--- keys
+C-M-t

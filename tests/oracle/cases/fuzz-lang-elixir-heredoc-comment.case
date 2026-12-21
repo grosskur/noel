@@ -1,0 +1,11 @@
+# Continue a hash comment inside a documentation heredoc.
+--- file a.ex
+defmodule M do
+  @doc """
+  Hello			# <point>
+  """
+  def hi, do: :ok
+end
+--- mode elixir-ts-mode
+--- keys
+M-j

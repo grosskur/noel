@@ -1,0 +1,8 @@
+# Region indentation removes recipe tabs and leading spaces.
+--- file Makefile
+<point>app: main.c
+	$(CC) $<
+  x = 1
+--- mode makefile-gmake-mode
+--- keys
+C-x h C-M-\

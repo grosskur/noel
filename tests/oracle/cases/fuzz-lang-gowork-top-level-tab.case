@@ -1,0 +1,7 @@
+# Report character positions when the directive scan fails after a Unicode path.
+--- file go.work
+use ./café
+  <point>
+--- mode go-work-ts-mode
+--- keys
+TAB

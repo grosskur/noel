@@ -391,6 +391,7 @@ mod fuzz {
         Expanded,
         Languages,
         Config,
+        Varied,
         Workflows,
         Text,
         Modes,
@@ -412,6 +413,7 @@ mod fuzz {
                 "expanded" => Profile::Expanded,
                 "languages" => Profile::Languages,
                 "config" => Profile::Config,
+                "varied" => Profile::Varied,
                 "workflows" => Profile::Workflows,
                 other => panic!("NOEL_FUZZ_PROFILE: unknown profile {other:?}"),
             }
@@ -751,6 +753,74 @@ mod fuzz {
         ),
     ];
 
+    // The varied profile also accepts the original config modes. Keep
+    // their mixed stream above fixed so existing seeds remain reproducible.
+    const MORE_FIXTURES: &[ModeFixture] = &[
+        (
+            "Makefile",
+            "makefile-gmake-mode",
+            "CFLAGS := -Wall\nifdef DEBUG\nCFLAGS += -g\nelse\nCFLAGS += -O2\nendif\n",
+            false,
+            false,
+        ),
+        (
+            "Makefile",
+            "makefile-gmake-mode",
+            "# Compile objects\n%.o: %.c\n\t$(CC) $(CFLAGS) -c $< -o $@\n",
+            false,
+            false,
+        ),
+        (
+            "Makefile",
+            "makefile-gmake-mode",
+            "SOURCES = main.c \\\n          util.c\n\n.PHONY: test\ntest:\n\t@echo \"café\"\n",
+            false,
+            false,
+        ),
+        (
+            "a.ex",
+            "elixir-ts-mode",
+            "def names(items) do\n  items\n  |> Enum.map(& &1.name)\n  |> Enum.sort()\nend\n",
+            false,
+            false,
+        ),
+        (
+            "a.ex",
+            "elixir-ts-mode",
+            "case fetch(id) do\n  {:ok, value} -> value\n  :error -> nil\nend\n",
+            false,
+            false,
+        ),
+        (
+            "a.ex",
+            "elixir-ts-mode",
+            "defmodule Welcome do\n  @doc \"\"\"\n  Say hello.\n  \"\"\"\n  def hi, do: :ok\nend\n",
+            false,
+            false,
+        ),
+        (
+            "go.work",
+            "go-work-ts-mode",
+            "go 1.24\n\nreplace example.org/lib => ../lib\nuse ./cmd\n",
+            false,
+            false,
+        ),
+        (
+            "go.work",
+            "go-work-ts-mode",
+            "// local modules\ngo 1.24\nuse (\n\t./api // server\n\t\"./client\"\n)\n",
+            false,
+            false,
+        ),
+        (
+            "go.work",
+            "go-work-ts-mode",
+            "go 1.24\n\ntoolchain go1.24.1\n\nuse (\n\t./app\n",
+            false,
+            false,
+        ),
+    ];
+
     // Each group is a complete step so reduction never splits a
     // binding or a prompt and its answer. Save both files to compare
     // edits to the background buffer as well as the selected buffer.
@@ -1059,10 +1129,11 @@ mod fuzz {
             let (filename, mode, text, second_file, skip_indent_region, skip_fill) = match effective
             {
                 Profile::Workflows => return Self::workflow(&mut rng),
-                Profile::Modes | Profile::Languages | Profile::Config => {
+                Profile::Modes | Profile::Languages | Profile::Config | Profile::Varied => {
                     let only = std::env::var("NOEL_FUZZ_MODE").ok();
                     let (base, extra) = match effective {
                         Profile::Config => (CONFIG_FIXTURES, &[][..]),
+                        Profile::Varied => (CONFIG_FIXTURES, MORE_FIXTURES),
                         Profile::Modes if only.is_none() => (MODE_FIXTURES, &[][..]),
                         _ => (MODE_FIXTURES, EXTRA_MODES),
                     };
@@ -1101,7 +1172,7 @@ mod fuzz {
             };
             for _ in 0..n {
                 match effective {
-                    Profile::Modes | Profile::Languages | Profile::Config
+                    Profile::Modes | Profile::Languages | Profile::Config | Profile::Varied
                         if rng.below(100) < 45 =>
                     {
                         let k = rng.pick(MODE_KEYS);
@@ -1510,6 +1581,11 @@ mod fuzz {
     #[test]
     fn generators_preserve_old_inputs_and_generate_real_modes() {
         if std::env::var_os("NOEL_FUZZ_MODE").is_none() {
+            let varied = Random::new(2027510000, Profile::Varied);
+            assert_eq!(
+                varied.source(),
+                Random::new(2027510000, Profile::Varied).source()
+            );
             let original = Random::new(2026128212, Profile::All);
             assert_eq!(original.mode, Some("ruby-ts-mode"));
             assert_eq!(
@@ -1525,6 +1601,7 @@ mod fuzz {
             .iter()
             .chain(EXTRA_MODES)
             .chain(CONFIG_FIXTURES)
+            .chain(MORE_FIXTURES)
         {
             assert!(modes.contains(name));
             let mode = noel_core::buffer::Mode::from_command(name).unwrap();

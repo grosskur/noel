@@ -1,0 +1,11 @@
+# A split at whitespace supplies only the missing margin.
+--- file a.ex
+defmodule Welcome do
+  @doc """
+  Say<point> hello.
+  """
+  def hi, do: :ok
+end
+--- mode elixir-ts-mode
+--- keys
+RET

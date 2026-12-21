@@ -1,0 +1,6 @@
+# M-j does not continue a hash embedded in a Make word.
+--- file Makefile
+build#<point> app
+--- mode makefile-gmake-mode
+--- keys
+M-j

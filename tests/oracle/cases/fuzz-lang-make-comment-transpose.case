@@ -1,0 +1,7 @@
+# At the end of a comment the backward scan begins inside it.
+--- file Makefile
+# <point>
+all: app
+--- mode makefile-gmake-mode
+--- keys
+C-M-t

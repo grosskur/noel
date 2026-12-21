@@ -1,0 +1,7 @@
+# A continued fragment can still be filled after losing the variable name.
+--- file Makefile
+<point>= main.c \
+          util.c
+--- mode makefile-gmake-mode
+--- keys
+M-q

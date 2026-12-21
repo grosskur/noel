@@ -1,0 +1,8 @@
+# A lone closing token at top level gives no mismatch message.
+--- file a.ex
+<point>def foo do
+  :ok
+end
+--- mode elixir-ts-mode
+--- keys
+)

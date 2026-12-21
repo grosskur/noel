@@ -1,0 +1,6 @@
+# The third slash is comment text in go.work.
+--- file go.work
+use ./client /// local<point> path
+--- mode go-work-ts-mode
+--- keys
+M-j

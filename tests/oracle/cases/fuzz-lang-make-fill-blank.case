@@ -1,0 +1,9 @@
+# A whitespace-only continuation keeps its indentation.
+--- file Makefile
+SOURCES = main.c \
+       <point>
+
+next:
+--- mode makefile-gmake-mode
+--- keys
+M-q

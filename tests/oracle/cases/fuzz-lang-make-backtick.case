@@ -1,0 +1,6 @@
+# Make pairs backticks as string delimiters.
+--- file Makefile
+FLAGS := <point>`echo a b`
+--- mode makefile-gmake-mode
+--- keys
+C-M-f

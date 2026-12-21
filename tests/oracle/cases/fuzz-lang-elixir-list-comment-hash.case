@@ -1,0 +1,6 @@
+# In comment text a second hash can start another comment.
+--- file a.ex
+# f(<point> #{name}") end end
+--- mode elixir-ts-mode
+--- keys
+C-M-n

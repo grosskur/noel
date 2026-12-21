@@ -1,0 +1,10 @@
+# Undo returns to the first joined line of a marked rule.
+--- file Makefile
+<point># build
+all: app
+
+app: main.c
+	$(CC) -o $@ $<
+--- mode makefile-gmake-mode
+--- keys
+C-M-h M-q C-/

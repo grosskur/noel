@@ -1,0 +1,10 @@
+# A newline is whitespace to the workspace comment starter.
+--- file go.work
+go 1.24 //
+
+use<point> (
+	./client
+)
+--- mode go-work-ts-mode
+--- keys
+M-j

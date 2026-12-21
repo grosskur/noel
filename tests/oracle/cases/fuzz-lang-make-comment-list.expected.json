@@ -1,0 +1,19 @@
+{
+  "buffer": "Makefile",
+  "text": "all: app\n\t# $(CC\n",
+  "point": 18,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "Makefile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Makefile": "all: app\n\t# $(CC\n"
+  },
+  "minibuffer": null
+}

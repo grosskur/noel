@@ -455,11 +455,57 @@ pub fn self_insert(ed: &mut Editor, c: char, n: usize) -> CmdResult {
     ed.insert(&s)
 }
 
+/// Elixir strips the closing delimiter's margin from every heredoc
+/// line. When a newline splits that margin, move it intact to the new
+/// line. Trimming even one space could change the entire literal.
+pub(super) fn elixir_margin_after_newline(ed: &mut Editor) -> Result<bool, CmdError> {
+    let pt = ed.point();
+    let t = &ed.cur().text;
+    if ed.cur().mode.lang() != Some(noel_syntax::Lang::Elixir)
+        || pt == t.point_min()
+        || t.char_before(pt) != Some('\n')
+    {
+        return Ok(false);
+    }
+    let start = t.bol(pt - 1);
+    let quote = skip_whitespace(t, pt, t.line_limit(pt));
+    if start < t.point_min()
+        || quote + 3 > t.point_max()
+        || !(t.starts_with_at(quote, "\"\"\"") || t.starts_with_at(quote, "'''"))
+        || skip_whitespace(t, start, pt - 1) != pt - 1
+    {
+        return Ok(false);
+    }
+    let closing = ed
+        .structure()
+        .tree
+        .and_then(|tree| tree.root_node().descendant_for_byte_range(quote, quote + 3))
+        .and_then(|n| n.parent())
+        .is_some_and(|n| {
+            matches!(n.kind(), "string" | "charlist" | "sigil")
+                && n.start_byte() < start
+                && n.end_byte() == quote + 3
+        });
+    if !closing {
+        return Ok(false);
+    }
+    if start < pt - 1 {
+        let margin = ed.cur().text.slice_string(start..pt - 1);
+        ed.replace(start..pt, &format!("\n{margin}"))?;
+    }
+    ed.set_point(quote);
+    Ok(true)
+}
+
 /// What `electric-indent-post-self-insert-function` does after a newline:
 /// reindent the line the newline ends, where the mode can (design §15.5),
 /// delete trailing whitespace before the newline, then indent the new
 /// line.
 fn electric_indent_after_newline(ed: &mut Editor) -> CmdResult {
+    use noel_syntax::Lang;
+    if elixir_margin_after_newline(ed)? {
+        return Ok(());
+    }
     let pt = ed.point();
     if pt == ed.point_min() || ed.cur().text.char_before(pt) != Some('\n') {
         let bol = ed.cur().text.line_beginning(pt);
@@ -483,7 +529,7 @@ fn electric_indent_after_newline(ed: &mut Editor) -> CmdResult {
         if matches!(ind, Some(noel_syntax::Indentation::Error(_)))
             && matches!(
                 ed.cur().mode.lang(),
-                Some(noel_syntax::Lang::C | noel_syntax::Lang::Cpp | noel_syntax::Lang::GoMod)
+                Some(Lang::C | Lang::Cpp | Lang::GoMod | Lang::GoWork)
             )
         {
             ed.set_point(pt);
@@ -510,7 +556,7 @@ fn electric_indent_after_newline(ed: &mut Editor) -> CmdResult {
     if s < nl {
         ed.delete_region(s..nl)?;
     }
-    if ed.cur().mode.lang() == Some(noel_syntax::Lang::GoMod) {
+    if matches!(ed.cur().mode.lang(), Some(Lang::GoMod | Lang::GoWork)) {
         let ind = lang_indentation(ed);
         if matches!(ind, Some(noel_syntax::Indentation::Error(_))) {
             return Ok(());

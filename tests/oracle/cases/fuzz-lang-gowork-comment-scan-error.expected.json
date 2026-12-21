@@ -1,0 +1,19 @@
+{
+  "buffer": "go.work",
+  "text": "use `./web//cli\n\t  //\nent`\n",
+  "point": 20,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Scan error: \"Unbalanced parentheses\", 20, 1",
+  "buffers": [
+    "go.work",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "go.work": "use `./web//client`\n"
+  },
+  "minibuffer": null
+}

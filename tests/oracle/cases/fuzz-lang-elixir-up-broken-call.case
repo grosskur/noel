@@ -1,0 +1,8 @@
+# An unpaired opening parenthesis need not introduce a list.
+--- file a.ex
+def foo do
+  g(x<point>
+end
+--- mode elixir-ts-mode
+--- keys
+C-M-u

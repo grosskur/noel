@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ex",
+  "text": "defmodule Test do\n  test \"x\" do\n    assert true\n  end\nend\n",
+  "point": 19,
+  "mark": 55,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "a.ex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ex": "defmodule Test do\n  test \"x\" do\n    assert true\n  end\nend\n"
+  },
+  "minibuffer": null
+}

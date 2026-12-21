@@ -1,0 +1,19 @@
+{
+  "buffer": "go.work",
+  "text": "  replace\n\t  example.org/lib => ../lib\n",
+  "point": 14,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "go.work",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "go.work": "  replace example.org/lib => ../lib\n"
+  },
+  "minibuffer": null
+}

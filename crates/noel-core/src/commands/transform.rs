@@ -287,6 +287,8 @@ pub fn zap_to_char(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         _ => return Err(CmdError::user("Non-character input-event")),
     };
     // `read-char-from-minibuffer` leaves the question and answer showing.
+    // Typing that answer also starts an amalgamating undo group.
+    ed.undo_auto_amalgamate();
     ed.message(format!("Zap to char: {c}"));
     let n = arg.count();
     let pt = ed.point();

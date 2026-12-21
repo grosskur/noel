@@ -5,6 +5,11 @@ use super::{Cx, Indentation, generic};
 use crate::Lang;
 
 pub(crate) fn indent(cx: &Cx) -> Indentation {
+    // makefile-mode uses indent-to-left-margin. Interactive TAB is
+    // handled separately and inserts a literal tab.
+    if cx.opts.major_mode {
+        return Indentation::Column(0);
+    }
     if recipe_line(cx, cx.line)
         || (cx.blank && cx.line > 0 && (recipe_line(cx, cx.line - 1) || rule_line(cx, cx.line - 1)))
     {

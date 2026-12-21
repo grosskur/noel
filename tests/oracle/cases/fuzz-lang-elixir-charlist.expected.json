@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ex",
+  "text": "def f do\n  'hello'\nend\n",
+  "point": 12,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "At bottom level",
+  "buffers": [
+    "a.ex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ex": "def f do\n  'hello'\nend\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,8 @@
+# A top-level blank line has no enclosing directive for comment indentation.
+--- file go.work
+go 1.24
+<point>
+use ./app
+--- mode go-work-ts-mode
+--- keys
+M-;

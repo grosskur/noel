@@ -1,0 +1,6 @@
+# RET leaves the blanks where the indentation scan stopped.
+--- file go.work
+  <point>use ./app
+--- mode go-work-ts-mode
+--- keys
+RET

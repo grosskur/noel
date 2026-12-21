@@ -1,0 +1,8 @@
+# The second half of a split go directive keeps its leading space.
+--- file go.work
+go<point> 1.24
+
+use ./client
+--- mode go-work-ts-mode
+--- keys
+RET

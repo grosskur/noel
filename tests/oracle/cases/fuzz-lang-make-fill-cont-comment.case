@@ -1,0 +1,8 @@
+# A backslash is literal in the first comment line.
+--- file Makefile
+# bu<point>ild \
+ # note
+app: main
+--- mode makefile-gmake-mode
+--- keys
+M-q

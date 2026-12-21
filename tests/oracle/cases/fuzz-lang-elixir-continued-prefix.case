@@ -1,0 +1,11 @@
+# Refill an indented definition inside a line comment. (oracle-fuzz 2027500819)
+--- file a.ex
+defmodule Hello do
+  # message
+  def greet(name) do
+    IO.puts("Hi #{na<point>me}")
+  end
+end
+--- mode elixir-ts-mode
+--- keys
+M-> C-M-\ C-M-\ M-> C-y C-j C-M-h M-; RET M-q

@@ -1,0 +1,8 @@
+# Move past a keyword argument.
+--- file a.ex
+defmodule M do
+  def hi, <point>do: :ok
+end
+--- mode elixir-ts-mode
+--- keys
+C-M-f

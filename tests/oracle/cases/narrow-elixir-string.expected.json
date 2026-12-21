@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ex",
+  "text": "x = \"ab\n# x\n\"\n",
+  "point": 8,
+  "mark": 7,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ex": "x = \"ab\n# x\n\"\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,8 @@
+# The inherited syntax table treats backquotes as punctuation.
+--- file go.work
+use (
+	`./cli<point>ent`
+)
+--- mode go-work-ts-mode
+--- keys
+C-M-d

@@ -1,0 +1,7 @@
+# Backslash and newline act as punctuation while transposing.
+--- file Makefile
+SRC = main.c \
+ <point> util.c
+--- mode makefile-gmake-mode
+--- keys
+C-M-t

@@ -1,0 +1,14 @@
+# In a region retain the indentation of the directives and align their children.
+--- file go.work
+<point>  go 1.24
+
+  use (
+./app
+      )
+
+  replace (
+example.org/lib => ../lib
+ )
+--- mode go-work-ts-mode
+--- keys
+C-x h C-M-\

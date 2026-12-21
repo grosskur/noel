@@ -1,0 +1,19 @@
+{
+  "buffer": "Makefile",
+  "text": "x := \"foo\n# bar\nbaz\n",
+  "point": 6,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Scan error: \"Unbalanced parentheses\", 6, 21",
+  "buffers": [
+    "Makefile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Makefile": "x := \"foo\n# bar\nbaz\n"
+  },
+  "minibuffer": null
+}

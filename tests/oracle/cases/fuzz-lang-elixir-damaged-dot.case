@@ -1,0 +1,11 @@
+# Insert a blank line in a partially parsed dotted call. (oracle-fuzz 2027015357)
+--- file a.ex
+defmo<point>dule Hello do
+  # message
+  def greet(name) do
+    IO.puts("Hi #{name}")
+  end
+end
+--- mode elixir-ts-mode
+--- keys
+M-c M-@ C-j C-M-h M-b C-b C-M-h C-M-k C-M-p M-^ C-M-d M-^ C-u 0 C-e M-j

@@ -277,8 +277,10 @@ fn punct_or_space(ed: &Editor, c: char) -> bool {
     let sgml = lang.is_some_and(Lang::is_markup);
     let delimiter = match c {
         '<' | '>' => sgml,
+        // Atom and attribute prefixes stop a punctuation skip.
+        ':' | '@' if lang == Some(Lang::Elixir) => true,
         '(' | ')' | '`' if lang == Some(Lang::Yaml) => false,
-        '\'' | '`' if lang == Some(Lang::GoMod) => false,
+        '\'' | '`' if matches!(lang, Some(Lang::GoMod | Lang::GoWork)) => false,
         // Text mode treats both double quotes and backquotes as
         // punctuation. The words inside transpose independently.
         '"' | '`' if matches!(lang, None | Some(Lang::Sql)) => false,
@@ -329,10 +331,15 @@ fn sexp_ends(ed: &mut Editor, arg: i64) -> Result<(usize, usize), CmdError> {
         return Ok(ends);
     }
     let t = &ed.cur().text;
+    let make = ed.cur().mode.lang() == Some(noel_syntax::Lang::Make);
+    let symbol = |at, c| {
+        symbol_constituent(ed, c) || (make && c == '#' && ed.cur().structure().make_symbol_hash(at))
+    };
     let on_symbol = if arg > 0 {
-        t.char_at(pt).is_some_and(|c| symbol_constituent(ed, c))
+        t.char_at(pt).is_some_and(|c| symbol(pt, c))
     } else {
-        t.char_before(pt).is_some_and(|c| symbol_constituent(ed, c))
+        t.char_before(pt)
+            .is_some_and(|c| symbol(pt - c.len_utf8(), c))
     };
     if on_symbol {
         // Inside or at a symbol: from its edge.
@@ -340,7 +347,7 @@ fn sexp_ends(ed: &mut Editor, arg: i64) -> Result<(usize, usize), CmdError> {
         let edge = if arg > 0 {
             let mut p = pt;
             for (q, c) in t.chars_before(pt) {
-                if !symbol_constituent(ed, c) {
+                if !symbol(q, c) {
                     break;
                 }
                 p = q;
@@ -349,7 +356,7 @@ fn sexp_ends(ed: &mut Editor, arg: i64) -> Result<(usize, usize), CmdError> {
         } else {
             let mut p = pt;
             for (q, c) in t.chars_from(pt) {
-                if !symbol_constituent(ed, c) {
+                if !symbol(q, c) {
                     break;
                 }
                 p = q + c.len_utf8();
@@ -365,17 +372,22 @@ fn sexp_ends(ed: &mut Editor, arg: i64) -> Result<(usize, usize), CmdError> {
     }
     // Between sexps: back over spaces and punctuation first.
     let t = &ed.cur().text;
+    let skippable = |q, c| match c {
+        '\n' if make => t.char_before(q) == Some('\\'),
+        '\\' if make => t.char_at(q + 1) == Some('\n'),
+        _ => blank_or_punct(ed, c),
+    };
     let mut p = pt;
     if arg > 0 {
         for (q, c) in t.chars_before(pt) {
-            if !blank_or_punct(ed, c) {
+            if !skippable(q, c) {
                 break;
             }
             p = q;
         }
     } else {
         for (q, c) in t.chars_from(pt) {
-            if !blank_or_punct(ed, c) {
+            if !skippable(q, c) {
                 break;
             }
             p = q + c.len_utf8();
@@ -403,6 +415,7 @@ fn sexp_ends(ed: &mut Editor, arg: i64) -> Result<(usize, usize), CmdError> {
                     noel_syntax::Lang::Starlark
                         | noel_syntax::Lang::Sql
                         | noel_syntax::Lang::Yaml
+                        | noel_syntax::Lang::Make
                         | noel_syntax::Lang::GoMod
                 )
             ))
@@ -418,6 +431,7 @@ fn sexp_ends(ed: &mut Editor, arg: i64) -> Result<(usize, usize), CmdError> {
             t.char_before(q)
         };
         match next {
+            Some('\\') if make && t.char_at(if arg > 0 { q + 1 } else { q }) != Some('\n') => break,
             Some(c) if punct_or_space(ed, c) && arg > 0 => q += c.len_utf8(),
             Some(c) if punct_or_space(ed, c) => q -= c.len_utf8(),
             _ => break,

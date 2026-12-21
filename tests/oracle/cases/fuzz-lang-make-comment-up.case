@@ -1,0 +1,7 @@
+# Escaping a comment moves to its hash before reporting the top-level error.
+--- file Makefile
+app: main.c
+	# $(CC)<point> -o $@
+--- mode makefile-gmake-mode
+--- keys
+C-M-u

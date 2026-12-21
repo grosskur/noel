@@ -1,0 +1,19 @@
+{
+  "buffer": "go.work",
+  "text": "use ./app // local\n\t  // module\n",
+  "point": 26,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "go.work",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "go.work": "use ./app // local module\n"
+  },
+  "minibuffer": null
+}

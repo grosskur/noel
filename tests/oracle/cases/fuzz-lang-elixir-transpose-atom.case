@@ -1,0 +1,9 @@
+# Transpose inside a tuple after an atom prefix.
+--- file a.ex
+case fetch(id) do
+  {:<point>ok, value} -> value
+  :error -> nil
+end
+--- mode elixir-ts-mode
+--- keys
+C-M-t

@@ -1,0 +1,6 @@
+# Two closing tokens with the same matching opener.
+--- file a.ex
+]<point><eof>
+--- mode elixir-ts-mode
+--- keys
+]

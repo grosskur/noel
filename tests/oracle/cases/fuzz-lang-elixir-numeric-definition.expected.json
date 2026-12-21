@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ex",
+  "text": "defmodule M do\n  defn plus(x) do\n    x + 1\n  end\nend\n",
+  "point": 16,
+  "mark": 50,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "a.ex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ex": "defmodule M do\n  defn plus(x) do\n    x + 1\n  end\nend\n"
+  },
+  "minibuffer": null
+}

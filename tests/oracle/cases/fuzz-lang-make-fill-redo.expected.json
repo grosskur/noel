@@ -1,0 +1,19 @@
+{
+  "buffer": "Makefile",
+  "text": "X = abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd\t\\\nabcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd\t\\\nabcd abcd abcd abcd abcd abcd abcd z\n",
+  "point": 141,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Redo",
+  "buffers": [
+    "Makefile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Makefile": "X = abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd z\n"
+  },
+  "minibuffer": null
+}

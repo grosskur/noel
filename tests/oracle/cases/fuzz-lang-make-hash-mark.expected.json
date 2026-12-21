@@ -1,0 +1,19 @@
+{
+  "buffer": "Makefile",
+  "text": "build# app\n",
+  "point": 1,
+  "mark": 7,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "Makefile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Makefile": "build# app\n"
+  },
+  "minibuffer": null
+}

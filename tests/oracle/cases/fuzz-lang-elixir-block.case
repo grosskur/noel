@@ -1,0 +1,8 @@
+# Descend into a parenthesized block.
+--- file a.ex
+def f do
+  <point>(x; y)
+end
+--- mode elixir-ts-mode
+--- keys
+C-M-d

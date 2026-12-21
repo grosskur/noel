@@ -1,0 +1,7 @@
+# Beginning the scan at the hash leaves the preceding escape behind.
+--- file Makefile
+q := hi\<point>#x
+	# $(cmd)
+--- mode makefile-gmake-mode
+--- keys
+C-M-k

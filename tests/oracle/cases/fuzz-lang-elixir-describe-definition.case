@@ -1,0 +1,10 @@
+# Move to the start of a test group.
+--- file a.ex
+defmodule Test do
+  describe "foo" do
+    <point>example()
+  end
+end
+--- mode elixir-ts-mode
+--- keys
+C-M-a

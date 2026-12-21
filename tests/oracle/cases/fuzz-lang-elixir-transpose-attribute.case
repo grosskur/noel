@@ -1,0 +1,11 @@
+# An attribute prefix stops the punctuation scan between expressions.
+--- file a.ex
+defmodule M do
+  @<point>doc """
+  Say hello.
+  """
+  def hi, do: :ok
+end
+--- mode elixir-ts-mode
+--- keys
+C-M-t

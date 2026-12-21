@@ -264,10 +264,15 @@ impl Structure<'_> {
             .chars_from(p)
             .find(|&(_, c)| c != ' ' && c != '\t')
             .map_or(self.text.len(), |(q, _)| q);
-        let comment = self.comment_at(q).is_some_and(|c| {
-            c.start_byte() == q
-                && (!matches!(self.text.char_at(q), Some('/' | '-' | '<')) || self.sgml_comment(c))
-        });
+        let comment = if self.lang == Some(Lang::Make) {
+            self.text.char_at(q) == Some('#') && !self.make_symbol_hash(q)
+        } else {
+            self.comment_at(q).is_some_and(|c| {
+                c.start_byte() == q
+                    && (!matches!(self.text.char_at(q), Some('/' | '-' | '<'))
+                        || self.sgml_comment(c))
+            })
+        };
         if self.text.char_at(q) == Some('\n') || comment {
             let eol = self.text.eol(q);
             return self.text.next_char_pos(eol);

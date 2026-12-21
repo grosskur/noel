@@ -1,0 +1,8 @@
+# Toggle a commented continuation line in isolation.
+--- file Makefile
+# build \
+ <point># note
+app: run
+--- mode makefile-gmake-mode
+--- keys
+C-x C-;

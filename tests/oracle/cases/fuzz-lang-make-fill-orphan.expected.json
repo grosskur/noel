@@ -1,0 +1,19 @@
+{
+  "buffer": "Makefile",
+  "text": "= main.c util.c\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "Makefile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Makefile": "= main.c \\\n          util.c\n"
+  },
+  "minibuffer": null
+}

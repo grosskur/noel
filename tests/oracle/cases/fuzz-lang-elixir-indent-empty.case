@@ -1,0 +1,7 @@
+# Indenting an empty region leaves the surrounding expression alone.
+--- file a.ex
+  <point>items
+  |> Enum.sort()
+--- mode elixir-ts-mode
+--- keys
+C-SPC C-M-\

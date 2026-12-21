@@ -1,0 +1,8 @@
+# Skip the commented recipe while transposing at the buffer end.
+--- file Makefile
+all: app
+	# $(CC)
+<point><eof>
+--- mode makefile-gmake-mode
+--- keys
+C-M-t

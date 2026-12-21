@@ -1,0 +1,6 @@
+# A percent sign belongs to the symbol of a pattern rule.
+--- file Makefile
+<point>%.o: %.c
+--- mode makefile-gmake-mode
+--- keys
+C-M-f

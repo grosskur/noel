@@ -1,0 +1,9 @@
+# Find an opening parenthesis following slashes on a previous line.
+--- file go.work
+// use (
+	<point>./client
+	./server
+)
+--- mode go-work-ts-mode
+--- keys
+C-M-u

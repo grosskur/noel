@@ -1,0 +1,9 @@
+# Join the padded inline comment with the following line.
+--- file a.ex
+defmodule M do		# <point>
+  # message
+  def f, do: :ok
+end
+--- mode elixir-ts-mode
+--- keys
+M-q

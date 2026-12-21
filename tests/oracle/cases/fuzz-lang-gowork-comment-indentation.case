@@ -1,0 +1,10 @@
+# A continued empty comment can include indentation from a following line.
+--- file go.work
+use (
+	//
+
+  ./client<point>
+)
+--- mode go-work-ts-mode
+--- keys
+M-j

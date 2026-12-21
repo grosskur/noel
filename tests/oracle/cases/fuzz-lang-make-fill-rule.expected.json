@@ -1,0 +1,19 @@
+{
+  "buffer": "Makefile",
+  "text": "all: main.o extra.o\n",
+  "point": 12,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "Makefile",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Makefile": "all: main.o \\\n  extra.o\n"
+  },
+  "minibuffer": null
+}

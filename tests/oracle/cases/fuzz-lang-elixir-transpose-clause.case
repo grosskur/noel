@@ -1,0 +1,10 @@
+# Transpose a comment past the next clause including its atom prefix.
+--- file a.ex
+case fetch(id) do
+  {:ok, value} -> value
+  # <point>
+  :error -> nil
+end
+--- mode elixir-ts-mode
+--- keys
+M-2 C-M-t

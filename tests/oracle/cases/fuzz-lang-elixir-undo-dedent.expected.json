@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ex",
+  "text": "    foo(1)\n",
+  "point": 5,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Undo",
+  "buffers": [
+    "a.ex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ex": "    foo(1)\n"
+  },
+  "minibuffer": null
+}

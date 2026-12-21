@@ -1,0 +1,8 @@
+# Seed 2027522301. A hash past point-max must not trap a forward list scan.
+--- file a.ex
+x = "a<point>b
+# x
+"
+--- mode elixir-ts-mode
+--- keys
+C-SPC C-f C-x n n SPC M-> C-M-n

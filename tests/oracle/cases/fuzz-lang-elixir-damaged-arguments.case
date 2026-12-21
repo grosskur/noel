@@ -1,0 +1,11 @@
+# Indent a blank line in an unclosed argument list. (oracle-fuzz 2027500655)
+--- file a.ex
+defmodule Hello do
+  # m<point>essage
+  def greet(name) do
+    IO.puts("Hi #{name}")
+  end
+end
+--- mode elixir-ts-mode
+--- keys
+C-M-d C-y M-j C-x C-x M-- C-M-b C-y M-y C-M-d M-- M-DEL M-j

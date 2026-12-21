@@ -1,0 +1,8 @@
+# A backward scan skips the next line comment after a broken quote.
+--- file Makefile
+x = "foo
+# bar
+<point>baz
+--- mode makefile-gmake-mode
+--- keys
+C-M-b

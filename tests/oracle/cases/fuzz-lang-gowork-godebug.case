@@ -1,0 +1,8 @@
+# No extra indentation is added for modern godebug directives.
+--- file go.work
+godebug (
+<point>disable=yes
+)
+--- mode go-work-ts-mode
+--- keys
+TAB

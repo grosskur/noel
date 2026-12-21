@@ -1,0 +1,7 @@
+# A continued assignment keeps its hanging indent after wrapping.
+--- file Makefile
+X = abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd abcd <point>\
+  x
+--- mode makefile-gmake-mode
+--- keys
+M-q

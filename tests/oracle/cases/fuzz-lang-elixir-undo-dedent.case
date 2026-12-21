@@ -1,0 +1,6 @@
+# Undo after a dedent from the left margin returns to the first word.
+--- file a.ex
+<point>    foo(1)
+--- mode elixir-ts-mode
+--- keys
+TAB C-/

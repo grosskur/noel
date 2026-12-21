@@ -1,0 +1,10 @@
+# An expression in a pipeline is relative to the pipe.
+--- file a.ex
+def names(items) do
+  items
+  |> Enum.map(<point>& &1.name)
+  |> Enum.sort()
+end
+--- mode elixir-ts-mode
+--- keys
+RET

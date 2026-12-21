@@ -1,0 +1,7 @@
+# Back over a continued line break to the preceding word.
+--- file Makefile
+SRC = main.c \
+  <point>util.c
+--- mode makefile-gmake-mode
+--- keys
+C-M-b

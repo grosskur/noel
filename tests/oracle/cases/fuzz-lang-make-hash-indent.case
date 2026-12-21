@@ -1,0 +1,6 @@
+# M-; inserts a new comment after a word containing a hash.
+--- file Makefile
+build<point># app
+--- mode makefile-gmake-mode
+--- keys
+M-;

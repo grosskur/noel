@@ -1,0 +1,6 @@
+# Mark a symbol immediately followed by a hash.
+--- file Makefile
+<point>build# app
+--- mode makefile-gmake-mode
+--- keys
+C-M-SPC
