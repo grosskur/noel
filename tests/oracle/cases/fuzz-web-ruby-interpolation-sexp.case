@@ -1,0 +1,11 @@
+# Move over the brace following an interpolation hash.
+--- file a.rb
+# greeting
+class Hello
+  def greet(name)
+    puts "Hello #<point>{name}"
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+C-M-f

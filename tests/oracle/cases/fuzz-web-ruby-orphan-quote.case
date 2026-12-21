@@ -1,0 +1,11 @@
+# Try to kill an unterminated string.
+--- file a.rb
+# greeting
+class Hello
+  def greet(name)
+    puts "Hell<point>o #{name}"
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+C-k C-k M-a C-M-k M-/ C-M-k

@@ -1,0 +1,8 @@
+# Skip the comment after the last HTML tag and stop at the preceding word.
+--- file a.php
+<?php ?>
+<p><?= greet($name) ?></p>after // note
+<point><eof>
+--- mode php-ts-mode
+--- keys
+C-M-b

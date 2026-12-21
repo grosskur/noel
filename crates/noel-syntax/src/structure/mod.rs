@@ -304,6 +304,7 @@ impl<'a> Structure<'a> {
                     | Lang::Elixir
                     | Lang::Starlark
                     | Lang::Proto
+                    | Lang::Php
                     | Lang::Hcl
                     | Lang::Terraform
                     | Lang::Toml
@@ -318,7 +319,7 @@ impl<'a> Structure<'a> {
     fn unclosed_quote(&self, range: Range<usize>) -> Option<usize> {
         let single_quotes = matches!(
             self.lang,
-            Some(Lang::Starlark | Lang::Toml | Lang::Yaml | Lang::Elixir)
+            Some(Lang::Starlark | Lang::Toml | Lang::Yaml | Lang::Elixir | Lang::Php)
         );
         let mut open = None;
         let mut skip = range.start;
@@ -552,7 +553,17 @@ impl<'a> Structure<'a> {
     }
 
     fn forward_list_default(&self, pos: usize, n: i64) -> Result<usize, ScanError> {
-        self.scan_default(pos, n, false)
+        let dest = self.scan_default(pos, n, false)?;
+        // A backward scan across a broken PHP block can meet an
+        // unmatched quote, even after leaving a trailing comment.
+        // Let tree motion pick the previous complete group instead.
+        if n < 0
+            && self.lang == Some(Lang::Php)
+            && let Some(start) = self.open_damaged_string(dest..pos)
+        {
+            return Err(self.scan_error("Unbalanced parentheses", dest, start));
+        }
+        Ok(dest)
     }
 
     /// Where Emacs's `scan-sexps` goes from inside a string with nothing
@@ -601,6 +612,33 @@ impl<'a> Structure<'a> {
             .map(|(i, _)| i)
     }
 
+    /// Markup between PHP sections is a single text node. The PHP
+    /// character scan still recognizes quotes and comments across
+    /// tags, including a line commenting out the opening PHP tag.
+    fn php_scan_text(&self, pos: usize, forward: bool) -> bool {
+        let Some(tree) = self.tree else { return false };
+        let t = self.text;
+        let at = if forward { pos } else { t.prev_char_pos(pos) };
+        let root = tree.root_node();
+        if self.sub_at(at).is_some()
+            || treesit::node_at(root, pos).kind() == "text"
+            || (root.has_error() && matches!(t.char_at(at), Some('\'' | '"')))
+        {
+            return true;
+        }
+        if !forward
+            && t.char_before(pos) == Some('\n')
+            && let Some((p, _)) = t
+                .chars_before(pos)
+                .take_while(|&(p, _)| p >= self.floor)
+                .find(|&(_, c)| !c.is_whitespace())
+        {
+            let bol = t.bol(p);
+            return t.starts_with_at(bol, "//") && self.sub_at(bol).is_some();
+        }
+        false
+    }
+
     /// One-step-at-a-time scan for `forward_sexp_default` and
     /// `forward_list_default`. Comments are not walled: if a scan starting
     /// inside a comment reaches the comment's edge without completing the
@@ -612,6 +650,12 @@ impl<'a> Structure<'a> {
         let mut p = pos;
         for _ in 0..n.unsigned_abs() {
             let mut region = self.region_at(p);
+            if self.lang == Some(Lang::Php)
+                && matches!(region.kind, RegionKind::Code { .. })
+                && self.php_scan_text(p, step > 0)
+            {
+                region.kind = RegionKind::Plain(syntax::Table::code(self.lang));
+            }
             // HCL can recover a missing quote by pairing it with a
             // quote on a later line. A scan starting inside that text
             // still pairs brackets across the artificial string end.
@@ -653,7 +697,7 @@ impl<'a> Structure<'a> {
             if step > 0
                 && matches!(
                     self.lang,
-                    Some(Lang::JavaScript | Lang::TypeScript | Lang::Tsx)
+                    Some(Lang::JavaScript | Lang::TypeScript | Lang::Tsx | Lang::Php)
                 )
                 && let RegionKind::Inside {
                     node,

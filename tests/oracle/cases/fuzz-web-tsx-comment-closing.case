@@ -1,0 +1,8 @@
+# At the start of a closing tag the cursor still belongs to JSX.
+--- file a.tsx
+function Hello() {
+  return <p>Hi {name}<point></p>;
+}
+--- mode tsx-ts-mode
+--- keys
+M-;

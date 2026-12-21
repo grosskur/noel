@@ -1,0 +1,8 @@
+# Beginning of sentence stops at the opening PHP tag following text.
+--- file a.php
+Hello <?php<point>
+// note
+?>
+--- mode php-ts-mode
+--- keys
+M-a

@@ -1,0 +1,9 @@
+# An equals sign alone in a JSX attribute has no indentation rule.
+--- file a.tsx
+const badge = (
+  <span className
+  <point>="badge" />
+);
+--- mode tsx-ts-mode
+--- keys
+RET

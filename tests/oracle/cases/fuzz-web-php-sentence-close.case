@@ -1,0 +1,6 @@
+# End the final PHP sentence just before the following markup.
+--- file a.php
+<p><?= greet('Sam')<point> ?></p>
+--- mode php-ts-mode
+--- keys
+M-e

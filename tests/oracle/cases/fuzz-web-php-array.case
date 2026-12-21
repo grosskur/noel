@@ -1,0 +1,10 @@
+# An array literal aligns its elements and closing bracket.
+--- file a.php
+<?php
+$opts = [
+<point>'name' => 'Zoë',
+'debug' => true,
+   ];
+--- mode php-ts-mode
+--- keys
+C-x h C-M-\

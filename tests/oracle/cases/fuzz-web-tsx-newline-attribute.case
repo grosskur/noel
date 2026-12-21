@@ -1,0 +1,8 @@
+# A split attribute string retains the indentation of its opening line.
+--- file a.tsx
+const badge = (
+  <span className="b<point>adge"/>
+);
+--- mode tsx-ts-mode
+--- keys
+RET

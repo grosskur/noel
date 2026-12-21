@@ -1,0 +1,19 @@
+{
+  "buffer": "a.tsx",
+  "text": "function Hello() {\n  return <div><Avatar size={24}\n  /></div>;\n}\n",
+  "point": 54,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.tsx",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.tsx": "function Hello() {\n  return <div><Avatar size={24} /></div>;\n}\n"
+  },
+  "minibuffer": null
+}

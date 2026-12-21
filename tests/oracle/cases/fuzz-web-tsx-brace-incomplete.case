@@ -1,0 +1,7 @@
+# Breaking before the only closing brace of an unfinished JSX expression.
+--- file a.tsx
+export function Hello({name}: Props) {
+  return <p>Hi {name<point>}
+--- mode tsx-ts-mode
+--- keys
+RET

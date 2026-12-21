@@ -1,0 +1,10 @@
+# Uncommenting a docblock removes the full star prefix.
+--- file a.php
+<?php
+class User {
+    /** Disp<point>lay name */
+    public function name() {}
+}
+--- mode php-ts-mode
+--- keys
+C-x C-;

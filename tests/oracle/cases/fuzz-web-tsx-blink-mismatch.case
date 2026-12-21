@@ -1,0 +1,7 @@
+# A parenthesis in the trailing comment mismatches the preceding function block.
+--- file a.tsx
+function A() {
+}	// <point>
+--- mode tsx-ts-mode
+--- keys
+)

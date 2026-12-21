@@ -1,0 +1,8 @@
+# A closing tag aligns with the opening tag after a line break.
+--- file a.tsx
+function Hello() {
+  return <p>Hi {name}<point></p>;
+}
+--- mode tsx-ts-mode
+--- keys
+RET

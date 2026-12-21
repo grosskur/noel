@@ -1,0 +1,12 @@
+# Transpose the whole PHPDoc description with the next method.
+--- file a.php
+<?php
+class User {
+    /** Display name <point>*/
+    public function name(): string {
+        return $this->name;
+    }
+}
+--- mode php-ts-mode
+--- keys
+C-M-t

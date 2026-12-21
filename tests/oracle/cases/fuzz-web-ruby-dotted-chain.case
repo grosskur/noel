@@ -1,0 +1,10 @@
+# Break a chain after a method name.
+--- file a.rb
+def names(users)
+  users.map do |user|
+    user.name.<point>upcase
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+RET

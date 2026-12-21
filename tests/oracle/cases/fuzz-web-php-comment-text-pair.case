@@ -1,0 +1,7 @@
+# A PHP block comment is skipped in text between PHP sections.
+--- file a.php
+<?php ?>
+<p>first /* notes */<point> second</p>
+--- mode php-ts-mode
+--- keys
+C-M-b

@@ -1,0 +1,8 @@
+# Leave the remainder of a split closing tag name at the left margin.
+--- file a.tsx
+function Hello() {
+  return <p>Hi</<point>p>;
+}
+--- mode tsx-ts-mode
+--- keys
+RET

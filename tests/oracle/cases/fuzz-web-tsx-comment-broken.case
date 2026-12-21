@@ -1,0 +1,8 @@
+# Use the JSX comment wrapper for an incomplete element.
+--- file a.tsx
+function App() {
+  return <p><point>
+}
+--- mode tsx-ts-mode
+--- keys
+C-x C-;

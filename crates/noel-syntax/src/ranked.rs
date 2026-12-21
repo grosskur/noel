@@ -472,14 +472,9 @@ pub(crate) fn parse_range(
         }
         ControlFlow::Continue(())
     };
-    let tree = parser.parse_with_options(
-        &mut |byte, _| {
-            if byte >= len {
-                return &[][..];
-            }
-            let (chunk, start) = rope.chunk(byte);
-            &chunk.as_bytes()[byte - start..]
-        },
+    let tree = crate::parse::parse_rope(
+        parser,
+        rope,
         None,
         Some(ParseOptions::new().progress_callback(&mut progress)),
     );

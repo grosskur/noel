@@ -1,0 +1,9 @@
+# A split between a function name and its parameters does not start a new block.
+--- file a.tsx
+export function Demo<point>
+ (x: X) {
+  return <p>hi</p>;
+}
+--- mode tsx-ts-mode
+--- keys
+RET

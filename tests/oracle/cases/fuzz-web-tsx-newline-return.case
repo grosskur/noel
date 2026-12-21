@@ -1,0 +1,8 @@
+# Indent a returned JSX element one step from return.
+--- file a.tsx
+function Hello() {
+  return <point><p>Hi</p>;
+}
+--- mode tsx-ts-mode
+--- keys
+RET

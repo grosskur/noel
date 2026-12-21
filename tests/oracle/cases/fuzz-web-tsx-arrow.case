@@ -1,0 +1,6 @@
+# A split arrow token aligns with the line containing the parameter list.
+--- file a.tsx
+const tag = (x: string) <point>=> <b>{x}</b>;
+--- mode tsx-ts-mode
+--- keys
+RET

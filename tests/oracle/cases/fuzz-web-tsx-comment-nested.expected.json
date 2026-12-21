@@ -1,0 +1,19 @@
+{
+  "buffer": "a.tsx",
+  "text": "const menu = (\n  <ul>\n    {/* {\\/* item *\\/} */}\n  </ul>\n);\n",
+  "point": 52,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.tsx",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.tsx": "const menu = (\n  <ul>\n    {/* item */}\n  </ul>\n);\n"
+  },
+  "minibuffer": null
+}

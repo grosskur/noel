@@ -1,0 +1,10 @@
+# A blank line does not interrupt motion across a PHP line comment.
+--- file a.php
+// <?php
+
+<point>
+// hello
+function f() {}
+--- mode php-ts-mode
+--- keys
+C-M-b

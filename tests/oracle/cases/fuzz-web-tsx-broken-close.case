@@ -1,0 +1,6 @@
+# Tag delimiters still pair when the closing tag is malformed.
+--- file a.tsx
+function f() { return <b>{x}<  <point>/b>; }
+--- mode tsx-ts-mode
+--- keys
+C-M-t

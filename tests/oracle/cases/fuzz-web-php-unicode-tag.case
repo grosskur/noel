@@ -1,0 +1,7 @@
+# The HTML scanner accepts a non-ASCII tag name inside a PHP page.
+--- file a.php
+<?php echo "hello"; ?>
+<p><é<point>?= greet('Sam') ?></p>
+--- mode php-ts-mode
+--- keys
+C-M-a

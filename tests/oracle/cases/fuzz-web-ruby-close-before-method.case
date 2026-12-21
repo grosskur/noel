@@ -1,0 +1,11 @@
+# Indent a leading closing parenthesis ahead of a method.
+--- file a.rb
+# greeting
+class Hello
+<point>  def greet(name)
+    puts "Hello #{name}"
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+)

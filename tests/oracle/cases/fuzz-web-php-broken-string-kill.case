@@ -1,0 +1,8 @@
+# A quoted argument keeps its delimiters when the parenthesis is missing.
+--- file a.php
+<?php
+?>
+<p><?= greet<point>'Sam') ?></p>
+--- mode php-ts-mode
+--- keys
+C-M-k

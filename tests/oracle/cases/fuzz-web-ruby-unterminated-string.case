@@ -1,0 +1,11 @@
+# Back up after deleting the end of a string.
+--- file a.rb
+# greeting
+class Hello
+  def greet(name)
+    puts "<point>Hello #{name}"
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+C-k C-M-b

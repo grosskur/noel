@@ -1,0 +1,8 @@
+# Immediately after the closing tag use a line comment.
+--- file a.tsx
+function Hello() {
+  return <p>Hi {name}</p><point>;
+}
+--- mode tsx-ts-mode
+--- keys
+M-;

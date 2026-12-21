@@ -1,0 +1,8 @@
+# A brace in a trailing comment matches the function block before its return expression.
+--- file a.tsx
+function A() {
+  return <a/>;
+}	// <point>
+--- mode tsx-ts-mode
+--- keys
+}

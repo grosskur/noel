@@ -372,10 +372,11 @@ fn sexp_ends(ed: &mut Editor, arg: i64) -> Result<(usize, usize), CmdError> {
     }
     // Between sexps: back over spaces and punctuation first.
     let t = &ed.cur().text;
+    let tag_bracket = |q, c| matches!(c, '<' | '>') && ed.cur().structure().jsx_tag_bracket(q);
     let skippable = |q, c| match c {
         '\n' if make => t.char_before(q) == Some('\\'),
         '\\' if make => t.char_at(q + 1) == Some('\n'),
-        _ => blank_or_punct(ed, c),
+        _ => !tag_bracket(q, c) && blank_or_punct(ed, c),
     };
     let mut p = pt;
     if arg > 0 {
@@ -431,6 +432,14 @@ fn sexp_ends(ed: &mut Editor, arg: i64) -> Result<(usize, usize), CmdError> {
             t.char_before(q)
         };
         match next {
+            Some('<' | '>')
+                if ed
+                    .cur()
+                    .structure()
+                    .jsx_tag_bracket(if arg > 0 { q } else { q - 1 }) =>
+            {
+                break;
+            }
             Some('\\') if make && t.char_at(if arg > 0 { q + 1 } else { q }) != Some('\n') => break,
             Some(c) if punct_or_space(ed, c) && arg > 0 => q += c.len_utf8(),
             Some(c) if punct_or_space(ed, c) => q -= c.len_utf8(),

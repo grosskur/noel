@@ -1,0 +1,19 @@
+{
+  "buffer": "a.tsx",
+  "text": "const badge = (\n  <span className\n\n=\"badge\" />\n);\n",
+  "point": 36,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.tsx",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.tsx": "const badge = (\n  <span className\n  =\"badge\" />\n);\n"
+  },
+  "minibuffer": null
+}

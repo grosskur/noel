@@ -1,8 +1,28 @@
 # Terminal Emacs compatibility after the review
 
+## TSX, PHP and Ruby
+
+The [latest replay](../tests/oracle/campaign.md#tsx-php-and-ruby)
+resolved **232 of 252** differences in the three modes at `b18305b`.
+All 1,034 saved TSX sessions and all 1,055 saved PHP sessions matched
+GNU Emacs. Ruby differences fell from 83 to 20. UTF-8 character
+classification during parsing also resolved three HTML differences,
+bringing the total gain to **235 matches**.
+
+Across the saved sessions and 3,000 additional inputs, 6,040 of 6,077
+matched. Of the 37 Ruby differences, 32 came from the existing decision
+to keep Ruby code on separate lines when filling a paragraph.
+The other five involve comments, interpolation and a malformed
+heredoc. All 37 still count as differences.
+
+The expanded set now has 99,510 matches, 933 differences and 57 missing
+GNU recordings. No previous match regressed in the 104,500 saved
+sessions. The largest remaining groups are HEEx (75), Bash (74)
+and SQL (66).
+
 ## GNU Make, Elixir and go.work
 
-The [latest replay](../tests/oracle/campaign.md#gnu-make-elixir-and-gowork)
+The [replay at `b18305b`](../tests/oracle/campaign.md#gnu-make-elixir-and-gowork)
 found **326 more matches** than `8aa9773` across 104,500 saved sessions.
 No previous match regressed. All 123 Makefile differences and 99
 go.work differences were resolved. Elixir differences fell from 107
@@ -14,8 +34,8 @@ Noel preserves whitespace inside string literals and the indentation
 that determines how much whitespace a heredoc strips from each line.
 These results still count as differences.
 
-The expanded set has 99,275 matches, 1,168 differences and 57 missing
-GNU recordings. The largest remaining groups are TSX (85), PHP (84)
+The expanded set had 99,275 matches, 1,168 differences and 57 missing
+GNU recordings. The largest remaining groups were TSX (85), PHP (84)
 and Ruby (83).
 
 ## go.mod, YAML and Dockerfile

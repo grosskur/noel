@@ -1,0 +1,10 @@
+# Find braces inside a heredoc interpolation.
+--- file a.rb
+def render(title)
+  <<~HTML
+    <h1>#<point>{title}</h1>
+  HTML
+end
+--- mode ruby-ts-mode
+--- keys
+C-M-n

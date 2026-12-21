@@ -1,0 +1,8 @@
+# Backward movement over a block with a trailing comment stops at the function body.
+--- file a.tsx
+function A() {
+  return <a/>;
+}	// <point>
+--- mode tsx-ts-mode
+--- keys
+) C-M-b

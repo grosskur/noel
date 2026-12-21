@@ -1,0 +1,19 @@
+{
+  "buffer": "a.php",
+  "text": "// introductory text\n<?php echo 1; ?>\n",
+  "point": 22,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.php",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.php": "// introductory text\n<?php echo 1; ?>\n"
+  },
+  "minibuffer": null
+}

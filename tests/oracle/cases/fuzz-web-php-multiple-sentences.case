@@ -1,0 +1,7 @@
+# A prefix larger than the remaining sentence count reaches the end of the HTML range.
+--- file a.php
+<?php f(); ?>
+<point><p><?= greet('Sam') ?></p>
+--- mode php-ts-mode
+--- keys
+C-u M-e

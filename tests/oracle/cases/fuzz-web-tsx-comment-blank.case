@@ -1,0 +1,9 @@
+# An empty line interrupts alignment in a block comment after JSX.
+--- file a.tsx
+function F(){
+  return <p>Hi</p>;	{/*
+<point>( */}
+}
+--- mode tsx-ts-mode
+--- keys
+RET

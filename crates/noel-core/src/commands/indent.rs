@@ -592,6 +592,9 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
                 Lang::Bash
                     | Lang::Make
                     | Lang::Elixir
+                    | Lang::Php
+                    | Lang::Ruby
+                    | Lang::Tsx
                     | Lang::Yaml
                     | Lang::Markdown
                     | Lang::Starlark

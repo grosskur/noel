@@ -1,0 +1,10 @@
+# Keep heredoc indentation and move point to its end.
+--- file a.rb
+def render(title)
+  <<~HTML
+<point>    <h1>#{title}</h1>
+  HTML
+end
+--- mode ruby-ts-mode
+--- keys
+TAB

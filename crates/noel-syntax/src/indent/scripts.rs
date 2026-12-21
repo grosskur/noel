@@ -141,6 +141,73 @@ fn group(cx: &Cx, n: Node) -> Option<usize> {
     Some(base + cx.opts.offset)
 }
 
+/// The Ruby mode can target an intermediate node, such as a split
+/// argument list or a half-written call. Check that immediate context
+/// before looking for an enclosing method, class or control statement.
+fn ruby_line(cx: &Cx) -> Option<Indentation> {
+    use Indentation::Column;
+    let site = super::rules::Site::new(cx, &[]);
+    let kind = site.node.map_or("", |n| n.kind());
+    let parent = site.parent;
+    let at = parent.start_byte();
+    let base = cx.bol_column(at);
+    let level = cx.opts.offset;
+    if up::chain(cx.root, parent).any(|n| matches!(n.kind(), "heredoc_body" | "regex")) {
+        // Keep the literal bytes, but move point past indentation.
+        return Some(Column(cx.current()));
+    }
+    let col = match parent.kind() {
+        "program" => 0,
+        "ERROR"
+            if matches!(
+                kind,
+                "class" | "singleton_class" | "module" | "def" | "identifier"
+            ) =>
+        {
+            cx.current()
+        }
+        "ERROR" => base + level,
+        "block_parameters" => cx.column(at) + 1,
+        "method_parameters" if cx.blank || kind == "ERROR" => cx.column(at),
+        "method" if kind == "ERROR" => base + level,
+        "argument_list" if !cx.has_at(at, "(") => base + level,
+        "parenthesized_statements" => base + if kind == ")" { 0 } else { level },
+        "left_assignment_list" => base + level,
+        "binary"
+            if cx.blank
+                && (parent.has_error() || parent.parent().is_some_and(|n| n.is_error())) =>
+        {
+            base
+        }
+        "binary" => cx.column(at) + level,
+        "do_block"
+            if kind == "body_statement"
+                && parent
+                    .parent()
+                    .and_then(|n| n.parent())
+                    .is_some_and(|n| n.is_error()) =>
+        {
+            cx.bol_column(cx.root.start_byte()) + level
+        }
+        "array" | "hash"
+            if parent
+                .named_child(0)
+                .is_some_and(|first| first.start_position().row == parent.start_position().row) =>
+        {
+            if matches!(kind, "]" | "}") {
+                cx.column(at)
+            } else {
+                cx.column(parent.named_child(0)?.start_byte())
+            }
+        }
+        "array" | "hash" => base + if matches!(kind, "]" | "}") { 0 } else { level },
+        "call" if matches!(kind, "." | "&.") => cx.column(at) + level,
+        "call" if matches!(kind, "identifier" | "ERROR") => base + level,
+        _ => return None,
+    };
+    Some(Column(col))
+}
+
 /// Calls in a pipeline begin at the pipe for indentation purposes,
 /// even when the function name starts several columns later.
 fn elixir_expression(cx: &Cx, n: Node) -> usize {
@@ -330,6 +397,12 @@ pub fn indent(cx: &Cx) -> Indentation {
     }
     if cx.lang == Lang::Elixir && cx.opts.major_mode {
         return elixir_line(cx);
+    }
+    if cx.lang == Lang::Ruby
+        && cx.opts.major_mode
+        && let Some(ind) = ruby_line(cx)
+    {
+        return ind;
     }
     let aligns = match cx.lang {
         Lang::Ruby => matches!(
@@ -543,13 +616,19 @@ pub fn php(tree: &Tree, cx: &Cx, page: Option<&MhtmlTrees>) -> Indentation {
     if let Some(page) = page
         && let Some(html) = &page.html
         && (page.embedded_at(cx.bol).is_some()
-            || (cx.starts_with("<?") && cx.bol > 0 && page.embedded_at(cx.bol - 1).is_some()))
+            || (!cx.opts.major_mode
+                && cx.starts_with("<?")
+                && cx.bol > 0
+                && page.embedded_at(cx.bol - 1).is_some()))
     {
         let mut opts = cx.opts;
         opts.offset = Lang::Html.info().indent_offset;
         let mut sub = Cx::new(Lang::Mhtml, html, cx.text, cx.line, opts);
         sub.batch = cx.batch;
         return mhtml::indent(html, &sub, Some(page));
+    }
+    if cx.opts.major_mode {
+        return super::php::indent(cx, page);
     }
     let leaf = cx.smallest_at(cx.bol);
     for n in up::chain(cx.root, leaf) {

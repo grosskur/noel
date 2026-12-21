@@ -1,0 +1,10 @@
+# The closing marker is within the heredoc body.
+--- file a.rb
+def render(title)
+  <<~HTML
+    <h1>#{title}</h1>
+  <point>HTML
+end
+--- mode ruby-ts-mode
+--- keys
+C-M-u

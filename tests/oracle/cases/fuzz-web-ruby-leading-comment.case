@@ -1,0 +1,11 @@
+# Step back onto a comment before the class.
+--- file a.rb
+# greeting
+<point>class Hello
+  def greet(name)
+    puts "Hello #{name}"
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+C-M-b

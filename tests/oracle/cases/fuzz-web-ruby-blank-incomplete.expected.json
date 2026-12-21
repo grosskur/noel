@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rb",
+  "text": "# greeting\nclass Hello\n",
+  "point": 24,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.rb",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rb": "# greeting\nclass Hello\n"
+  },
+  "minibuffer": null
+}

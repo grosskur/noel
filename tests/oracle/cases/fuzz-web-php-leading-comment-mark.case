@@ -1,0 +1,8 @@
+# Mark a function after a leading comment has covered the opening PHP tag.
+--- file a.php
+// <?php
+// doc
+function <point>f() {}
+--- mode php-ts-mode
+--- keys
+C-M-h

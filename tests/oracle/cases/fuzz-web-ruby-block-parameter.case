@@ -1,0 +1,10 @@
+# Align a continued block parameter to the opening bar.
+--- file a.rb
+def names(users)
+  users.map do |us<point>er|
+    user.name.upcase
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+RET

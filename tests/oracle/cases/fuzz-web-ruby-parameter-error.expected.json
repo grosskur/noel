@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rb",
+  "text": "class X\n  def test(\n          NAME)\n  end\nend\n",
+  "point": 31,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.rb",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rb": "class X\n  def test(\nNAME)\n  end\nend\n"
+  },
+  "minibuffer": null
+}

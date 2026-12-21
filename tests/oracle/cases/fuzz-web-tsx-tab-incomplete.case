@@ -1,0 +1,9 @@
+# An empty line at the end of an incomplete function has no parent block.
+--- file a.tsx
+export function A() {
+  return 1;
+// }
+<point><eof>
+--- mode tsx-ts-mode
+--- keys
+TAB

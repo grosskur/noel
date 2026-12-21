@@ -1,0 +1,12 @@
+# In markup, skip a PHP block comment before the current line.
+--- file a.php
+class User {
+    /** Display name */
+<point>
+        return $this->name;
+    }
+<?php
+}
+--- mode php-ts-mode
+--- keys
+C-M-b

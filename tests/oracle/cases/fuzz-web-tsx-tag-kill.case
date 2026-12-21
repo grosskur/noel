@@ -1,0 +1,6 @@
+# A kill at the end of a tag name extends through the next JSX expression.
+--- file a.tsx
+const x = <p<point>>Hi {name}</p>;
+--- mode tsx-ts-mode
+--- keys
+C-M-k

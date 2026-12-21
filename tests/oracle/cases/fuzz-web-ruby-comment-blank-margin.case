@@ -1,0 +1,12 @@
+# Adding a comment can change its margin after an incomplete declaration.
+--- file a.rb
+# greeting
+class Hello
+  def greet(name)
+    puts "Hello #{name}"
+  end
+  enda
+  <point><eof>
+--- mode ruby-ts-mode
+--- keys
+M-;

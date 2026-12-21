@@ -1,0 +1,8 @@
+# The syntax chosen by the first comment command survives switching to HTML.
+--- file a.php
+<div>
+<p><?= x<point>; ?></p>
+</div>
+--- mode php-ts-mode
+--- keys
+M-; M-;

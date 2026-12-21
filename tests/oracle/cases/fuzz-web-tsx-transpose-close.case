@@ -1,0 +1,8 @@
+# Transposing at the end of a JSX element stops before the semicolon.
+--- file a.tsx
+function f() {
+  return <b>{name}</b><point>;
+}
+--- mode tsx-ts-mode
+--- keys
+C-M-t

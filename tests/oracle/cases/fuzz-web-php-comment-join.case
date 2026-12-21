@@ -1,0 +1,8 @@
+# Join adjacent slash comments across the opening PHP tag.
+--- file a.php
+// <?php
+// he<point>llo
+function hi() {}
+--- mode php-ts-mode
+--- keys
+M-q

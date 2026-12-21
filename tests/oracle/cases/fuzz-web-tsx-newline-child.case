@@ -1,0 +1,8 @@
+# Align an expression relative to the opening angle bracket of its element.
+--- file a.tsx
+function Hello() {
+  return <p>Hi <point>{name}</p>;
+}
+--- mode tsx-ts-mode
+--- keys
+RET

@@ -1,0 +1,10 @@
+# Move out of an unfinished quoted string that spans two lines.
+--- file a.php
+<?php
+function greet($name) {
+    return "Hi $name;
+}x<point>
+?>
+--- mode php-ts-mode
+--- keys
+C-M-u

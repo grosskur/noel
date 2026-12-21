@@ -1,0 +1,19 @@
+{
+  "buffer": "a.php",
+  "text": "<div>\n<p><?= x; ?></p>\t\t// \n</div>\n",
+  "point": 28,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.php",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.php": "<div>\n<p><?= x; ?></p>\n</div>\n"
+  },
+  "minibuffer": null
+}

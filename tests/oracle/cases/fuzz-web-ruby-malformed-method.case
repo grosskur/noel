@@ -1,0 +1,12 @@
+# Indent the continuation of a damaged method head.
+--- file a.rb
+# greeting
+class Hello
+  def
+<point>(name)
+    puts name
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+TAB

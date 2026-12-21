@@ -1,0 +1,10 @@
+# Break an interpolation without indenting the heredoc body.
+--- file a.rb
+def render(title)
+  <<~HTML
+    <h1>#{ti<point>tle}</h1>
+  HTML
+end
+--- mode ruby-ts-mode
+--- keys
+RET

@@ -380,7 +380,10 @@ fn count_sentences(
         state.update(&sub, std::time::Duration::from_secs(1));
     }
     let tree = state.as_ref().and_then(|s| s.tree_for(&sub));
-    let structure = tree.map(|tree| noel_syntax::Structure::new(&sub, Some(tree), lang));
+    let structure = tree.map(|tree| {
+        let embedded = state.as_ref().and_then(|st| st.mhtml_trees_for(&sub));
+        noel_syntax::Structure::new(&sub, Some(tree), lang).with_mhtml(embedded)
+    });
     let mut n = 0;
     let mut prev = 0;
     loop {
@@ -523,16 +526,12 @@ pub fn what_cursor_position(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         None => format!("point={pos} of {total} (EOB) column={col}{hs}"),
         Some(c) => {
             let code = c as u32;
-            let enc = if code >= 128 {
-                let mut buf = [0u8; 4];
-                let bytes = c.encode_utf8(&mut buf).as_bytes();
-                if bytes.len() > 1 {
-                    ", file ...".to_string()
-                } else {
-                    format!(", file #x{:02X}", bytes[0])
-                }
+            // Omit file bytes while coding is undecided. In UTF-8 every
+            // non-ASCII character takes more than one byte.
+            let enc = if code >= 128 && !ed.cur().file.as_ref().is_some_and(|f| f.ascii_only) {
+                ", file ..."
             } else {
-                String::new()
+                ""
             };
             let shown = if code < 128 {
                 char_description(c)

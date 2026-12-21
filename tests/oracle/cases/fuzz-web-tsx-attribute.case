@@ -1,0 +1,8 @@
+# A JSX attribute wraps relative to the opening angle bracket.
+--- file a.tsx
+function Hello() {
+  return <Card <point>name="A" />;
+}
+--- mode tsx-ts-mode
+--- keys
+RET

@@ -1,0 +1,8 @@
+# Continue a hash comment at its character offset.
+--- file a.php
+<?php
+    echo $x; ##  lo<point>cal
+?>
+--- mode php-ts-mode
+--- keys
+M-j

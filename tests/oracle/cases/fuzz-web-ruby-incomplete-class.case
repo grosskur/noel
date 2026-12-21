@@ -1,0 +1,11 @@
+# Indent after a method in an unclosed class.
+--- file a.rb
+# greeting
+class Hello
+  def greet(name)
+    puts "Hello #{name}"
+  end<point>
+end
+--- mode ruby-ts-mode
+--- keys
+C-k C-k C-k M-j

@@ -1,0 +1,10 @@
+# A comment marker followed by whitespace sets the margin above PHP.
+--- file a.php
+// <?php
+<point>// greeting
+function hi() {}
+?>
+<p><?= hi() ?></p>
+--- mode php-ts-mode
+--- keys
+TAB

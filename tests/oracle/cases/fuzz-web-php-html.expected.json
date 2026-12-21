@@ -1,0 +1,19 @@
+{
+  "buffer": "a.php",
+  "text": "<section>\n<?php if ($user): ?>\n  <h1><?= $user->name ?></h1>\n    <?php endif; ?>\n</section>\n",
+  "point": 74,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.php",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.php": "<section>\n<?php if ($user): ?>\n  <h1><?= $user->name ?></h1>\n<?php endif; ?>\n</section>\n"
+  },
+  "minibuffer": null
+}

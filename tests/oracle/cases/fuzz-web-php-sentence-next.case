@@ -1,0 +1,7 @@
+# A subsequent PHP statement takes precedence over a switch to HTML.
+--- file a.php
+<?php run();<point> ?>
+<p><?= greet('Sam') ?></p>
+--- mode php-ts-mode
+--- keys
+M-e

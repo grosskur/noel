@@ -1,0 +1,7 @@
+# An empty region leaves the current indentation alone.
+--- file a.php
+<?php
+    $var<point> = 2;
+--- mode php-ts-mode
+--- keys
+C-SPC C-M-\

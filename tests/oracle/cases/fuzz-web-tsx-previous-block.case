@@ -1,0 +1,6 @@
+# A stray parenthesis after a function does not hide its block.
+--- file a.tsx
+function f() { return <b>ok</b>; })<point><eof>
+--- mode tsx-ts-mode
+--- keys
+C-M-p

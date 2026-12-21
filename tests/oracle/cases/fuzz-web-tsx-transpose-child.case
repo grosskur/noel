@@ -1,0 +1,8 @@
+# Transposition at the end of a tag name crosses the next expression.
+--- file a.tsx
+function f() {
+  return <b<point>>Hi {name}</b>;
+}
+--- mode tsx-ts-mode
+--- keys
+C-M-t

@@ -1,0 +1,9 @@
+# Forward paragraph moves past lines that contain spaces.
+--- file a.rb
+def f
+<point>
+  hello
+end
+--- mode ruby-ts-mode
+--- keys
+SPC C-p M-}

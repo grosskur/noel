@@ -1,0 +1,19 @@
+{
+  "buffer": "a.tsx",
+  "text": "export function A() {\n  return 1;\n// }\n",
+  "point": 40,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.tsx",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.tsx": "export function A() {\n  return 1;\n// }\n"
+  },
+  "minibuffer": null
+}

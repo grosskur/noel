@@ -1,0 +1,8 @@
+# Comparison operators still have punctuation syntax.
+--- file a.tsx
+function f() {
+  return count <point>< limit;
+}
+--- mode tsx-ts-mode
+--- keys
+C-M-t

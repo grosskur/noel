@@ -1,0 +1,8 @@
+# Indent the blank after an incomplete class declaration.
+--- file a.rb
+# greeting
+class Hello
+<point><eof>
+--- mode ruby-ts-mode
+--- keys
+TAB

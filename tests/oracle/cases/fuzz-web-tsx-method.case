@@ -1,0 +1,12 @@
+# Indentation stays put when a method name is split by an edit.
+--- file a.tsx
+function Menu() {
+  return (
+    <ul>
+      {items.m<point>ap(x => <li key={x.id}>{x.title}</li>)}
+    </ul>
+  );
+}
+--- mode tsx-ts-mode
+--- keys
+RET

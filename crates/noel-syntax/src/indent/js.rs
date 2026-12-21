@@ -213,11 +213,92 @@ fn stays(site: &Site, cx: &Cx) -> bool {
     }
 }
 
+/// Interactive TSX anchors a JSX child at the opening tag itself,
+/// including when the tag follows code on the same line. Braced JS
+/// expressions instead use the surrounding line's indentation.
+fn tsx_indent(cx: &Cx, site: &Site) -> Option<Indentation> {
+    let parent = site.parent.kind();
+    let kind = site.node.map(|node| node.kind());
+    let base = cx.bol_column(site.parent.start_byte());
+    let offset = cx.opts.offset;
+    let column = match (kind, parent) {
+        (_, "program") => 0,
+        (Some("}"), _) => StandaloneParent.column(site, cx)?,
+        (Some(")" | "]" | ">" | "/>" | "=>"), _) => base,
+        (Some("jsx_closing_element"), _) => cx.column(site.parent.start_byte()),
+        (Some("jsx_element"), k) if k.ends_with("_statement") => {
+            cx.column(site.parent.start_byte()) + offset
+        }
+        (_, "jsx_element" | "jsx_opening_element" | "jsx_self_closing_element") => {
+            cx.column(site.parent.start_byte()) + offset
+        }
+        (_, "jsx_text" | "jsx_expression") => base + offset,
+        (_, "statement_block" | "ternary_expression") => {
+            StandaloneParent.column(site, cx)? + offset
+        }
+        // A dangling closing tag can be recovered as a comparison
+        // nested inside another expression. There is no tag to anchor
+        // to in that case. Ordinary comparisons are continuations.
+        (Some("<"), "binary_expression")
+            if cx.starts_with("</") && site.parent.has_error() && !cx.standalone(site.parent) =>
+        {
+            return Some(Indentation::Keep);
+        }
+        (
+            _,
+            "object_pattern"
+            | "formal_parameters"
+            | "binary_expression"
+            | "parenthesized_expression",
+        ) => base + offset,
+        (None, _) => base,
+        (
+            _,
+            "ERROR"
+            | "sequence_expression"
+            | "return_statement"
+            | "jsx_closing_element"
+            | "jsx_attribute"
+            | "instantiation_expression"
+            | "assignment_expression"
+            | "expression_statement"
+            | "call_expression",
+        ) => return Some(Indentation::Keep),
+        _ => return None,
+    };
+    Some(Indentation::Column(column))
+}
+
 pub(crate) fn indent(cx: &Cx) -> Indentation {
     if let Some(i) = rules::keep(cx, &TABLE) {
+        if cx.opts.major_mode && cx.lang == Lang::Tsx && i == Indentation::Keep {
+            let node = cx.smallest_at(cx.bol);
+            let literal = if node.kind() == "string_fragment" {
+                node.parent().unwrap_or(node)
+            } else {
+                node
+            };
+            if literal
+                .parent()
+                .is_some_and(|p| p.kind() == "jsx_attribute")
+            {
+                return Indentation::Column(cx.bol_column(literal.start_byte()));
+            }
+            // A continued block comment inherits the previous line's
+            // indentation. A blank line interrupts that alignment.
+            if !cx.blank && literal.kind() == "comment" && cx.line > 0 {
+                return Indentation::Column(cx.line_indent(cx.line - 1));
+            }
+        }
         return i;
     }
     let site = Site::new(cx, TABLE.transparent);
+    if cx.opts.major_mode
+        && cx.lang == Lang::Tsx
+        && let Some(ind) = tsx_indent(cx, &site)
+    {
+        return ind;
+    }
     // A semicolon on its own has no following expression to line
     // up with. Only TypeScript indents one after a declaration.
     if site.node.is_some_and(|n| n.kind() == ";")

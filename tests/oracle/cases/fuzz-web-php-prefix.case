@@ -1,0 +1,10 @@
+# A PHP island after an inline HTML text fragment gets a relative margin.
+--- file a.php
+text<?php
+<point>// greeting
+function hi() {}
+?>
+<p><?= hi() ?></p>
+--- mode php-ts-mode
+--- keys
+TAB

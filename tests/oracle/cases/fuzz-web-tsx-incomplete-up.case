@@ -1,0 +1,8 @@
+# A tag without a closing angle bracket leaves the parenthesis as the enclosing list.
+--- file a.tsx
+const view = (
+  <span<point>
+);
+--- mode tsx-ts-mode
+--- keys
+C-M-u

@@ -1,0 +1,9 @@
+# After commenting out the opening PHP tag, skip the whole line on the way back.
+--- file a.php
+// <?php
+<point>function greet($name) {
+    return $name;
+}
+--- mode php-ts-mode
+--- keys
+C-M-b

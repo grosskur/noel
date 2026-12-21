@@ -1,0 +1,9 @@
+# A split inside a parameter name keeps the new line unindented.
+--- file a.php
+<?php
+function greet($na<point>me) {
+    return $name;
+}
+--- mode php-ts-mode
+--- keys
+RET

@@ -1,0 +1,10 @@
+# Reindent the nested element from the tag column across a blank line.
+--- file a.tsx
+function Demo() {
+  return <p>Hi
+<point>
+ {name}</p>;
+}
+--- mode tsx-ts-mode
+--- keys
+M-q

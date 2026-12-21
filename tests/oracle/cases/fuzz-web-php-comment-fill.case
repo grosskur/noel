@@ -1,0 +1,8 @@
+# M-q in markup with a trailing PHP comment leaves the containing element alone.
+--- file a.php
+<div>
+<p><?= x<point>; ?></p>
+</div>
+--- mode php-ts-mode
+--- keys
+M-; M-q

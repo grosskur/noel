@@ -461,6 +461,7 @@ dependencies = [
  "codebook-tree-sitter-latex",
  "codebook-tree-sitter-typst",
  "insta",
+ "libc",
  "noel-text",
  "proptest",
  "ropey",

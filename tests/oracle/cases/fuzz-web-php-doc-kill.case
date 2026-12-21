@@ -1,0 +1,10 @@
+# A documented method keeps its block comment intact during a kill from preceding text.
+--- file a.php
+<?php
+class User {
+    b<point>/** Display name */
+    public function name(): string {}
+}
+--- mode php-ts-mode
+--- keys
+C-M-k

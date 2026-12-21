@@ -1,0 +1,6 @@
+# The closing tag is the boundary of the element.
+--- file a.tsx
+const x = <p>Hi {name}<point></p>;
+--- mode tsx-ts-mode
+--- keys
+C-M-SPC

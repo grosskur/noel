@@ -1,0 +1,5 @@
+# Report a newly inserted character in a visited file.
+--- file t.txt
+ab<point>c
+--- keys
+é C-x C-s C-b C-x =

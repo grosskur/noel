@@ -1,0 +1,9 @@
+# An array bracket alone is not a tree-sitter list boundary for kill-sexp.
+--- file a.php
+<?php
+$opts = [
+    'debug' => true,<point>
+];
+--- mode php-ts-mode
+--- keys
+C-M-k

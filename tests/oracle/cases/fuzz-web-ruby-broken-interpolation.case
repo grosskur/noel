@@ -1,0 +1,11 @@
+# Back up across a line break in an interpolation.
+--- file a.rb
+# greeting
+class Hello
+  def greet(name)
+    puts "Hello #{n<point>ame}"
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+C-j C-M-b

@@ -51,6 +51,7 @@ mod nix;
 mod nu;
 mod ocaml;
 mod odin;
+mod php;
 mod prisma;
 mod proto;
 mod query;
@@ -346,15 +347,29 @@ pub fn indent_line_in_region(
 /// only a line that starts with `else`, `elif`, `except` or `finally`,
 /// when a colon ends it.
 pub fn electric(lang: Lang, text: &Text, pos: usize, c: char) -> bool {
-    // Turning a line's "end" into an identifier puts the line
-    // back into the surrounding Ruby block.
     if lang == Lang::Ruby
-        && (c.is_alphanumeric() || matches!(c, '_' | '!' | '?'))
-        && let Some(before) = pos.checked_sub(c.len_utf8() + 3)
-        && text.starts_with_at(before, "end")
-        && skip_blanks(text, text.bol(pos)) == before
+        && let Some(before) = pos.checked_sub(c.len_utf8())
     {
-        return true;
+        // A leading closer or method-chain dot, or an insertion
+        // directly in front of it, can change the indentation.
+        let punctuation = |c| matches!(c, '.' | ')' | '}' | ']');
+        if punctuation(c) || text.char_at(pos).is_some_and(punctuation) {
+            return skip_blanks(text, text.bol(pos)) == before;
+        }
+        // A completed keyword can outdent. Typing one more character
+        // turns it back into an ordinary identifier.
+        if c.is_ascii_lowercase() || matches!(c, '_' | '!' | '?' | ':') {
+            let start = skip_blanks(text, text.bol(pos));
+            return [
+                "end", "else", "elsif", "in", "when", "ensure", "rescue", "then",
+            ]
+            .iter()
+            .any(|word| {
+                let end = start + word.len();
+                (end == pos || end == before)
+                    && text.slice_string(start..end).eq_ignore_ascii_case(word)
+            });
+        }
     }
     if c == '\n' || !lang.info().electric.contains(c) {
         return false;

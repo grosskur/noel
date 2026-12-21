@@ -1,0 +1,19 @@
+{
+  "buffer": "a.php",
+  "text": "<?php\nfunction f() {}\n?>\n<p><?= greet('Sam') ?></p>\n",
+  "point": 45,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Buffer has 4 lines, 4 sentences, 7 words, and 52 characters",
+  "buffers": [
+    "a.php",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.php": "<?php\nfunction f() {}\n?>\n<p><?= greet('Sam') ?></p>\n"
+  },
+  "minibuffer": null
+}

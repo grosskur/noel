@@ -1,0 +1,19 @@
+{
+  "buffer": "a.php",
+  "text": "x<?php\nclass Name {}\n",
+  "point": 8,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.php",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.php": "x<?php\nclass Name {}\n"
+  },
+  "minibuffer": null
+}

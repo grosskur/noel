@@ -1,0 +1,5 @@
+# With no line ending to detect, the coding is already UTF-8.
+--- file t.txt
+ab<point>c<eof>
+--- keys
+é C-b C-x =

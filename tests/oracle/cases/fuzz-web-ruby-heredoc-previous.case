@@ -1,0 +1,10 @@
+# Move backward inside a heredoc closing identifier.
+--- file a.rb
+def render(title)
+  <<~HTML
+    <h1>#{title}</h1>
+  H<point>TML
+end
+--- mode ruby-ts-mode
+--- keys
+C-M-b

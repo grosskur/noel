@@ -1,0 +1,8 @@
+# Back out of a malformed JSX tag parsed as an unterminated regexp.
+--- file a.tsx
+const Badge = ({ label }: Props) => (
+  {label}<span className="badge">a</span>
+);<point>Z
+--- mode tsx-ts-mode
+--- keys
+C-M-u

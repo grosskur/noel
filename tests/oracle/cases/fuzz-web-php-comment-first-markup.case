@@ -1,0 +1,7 @@
+# A PHP comment first encountered in HTML has no HTML delimiter to strip.
+--- file a.php
+<point>// introductory text
+<?php echo 1; ?>
+--- mode php-ts-mode
+--- keys
+C-x C-;

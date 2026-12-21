@@ -1,0 +1,11 @@
+# A line comment is skipped even when the opening PHP tag was deleted.
+--- file a.php
+<point>// greeting
+function greet($name) {
+    return "Hi $name";
+}
+?>
+<p><?= greet($name) ?></p>
+--- mode php-ts-mode
+--- keys
+C-M-f

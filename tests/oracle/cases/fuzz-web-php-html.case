@@ -1,0 +1,10 @@
+# A PHP tag after an HTML element follows its nesting depth.
+--- file a.php
+<section>
+<?php if ($user): ?>
+  <h1><?= $user->name ?></h1>
+<?php en<point>dif; ?>
+</section>
+--- mode php-ts-mode
+--- keys
+TAB

@@ -19,6 +19,27 @@ use super::kinds::Kinds;
 use super::{Context, Structure};
 use crate::Lang;
 
+fn jsx_tag(n: Node) -> bool {
+    matches!(
+        n.kind(),
+        "jsx_opening_element" | "jsx_closing_element" | "jsx_self_closing_element"
+    ) && n
+        .child(n.child_count().saturating_sub(1))
+        .is_some_and(|end| matches!(end.kind(), ">" | "/>") && !end.is_missing())
+}
+
+impl Structure<'_> {
+    /// A tag delimiter stops the punctuation skip in transpose-sexps.
+    /// Angle brackets in comparisons and arrow functions don't.
+    pub fn jsx_tag_bracket(&self, pos: usize) -> bool {
+        self.lang == Some(Lang::Tsx)
+            && self.tree.is_some_and(|tree| {
+                let leaf = super::treesit::node_at(tree.root_node(), pos);
+                !leaf.is_named() && leaf.parent().is_some_and(jsx_tag)
+            })
+    }
+}
+
 /// What a character is to the scanner.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Class {
@@ -238,7 +259,10 @@ impl<'a> Structure<'a> {
                 }
                 if c == '\\' {
                     chars.next();
-                } else if c == '"' || (self.lang == Some(Lang::Make) && matches!(c, '\'' | '`')) {
+                } else if c == '"'
+                    || (matches!(self.lang, Some(Lang::Make | Lang::Php))
+                        && matches!(c, '\'' | '`'))
+                {
                     let mut end = max + 1;
                     while let Some((at, ch)) = chars.next() {
                         if ch == c {
@@ -1309,6 +1333,9 @@ impl<'s, 't> Units<'s, 't> {
                     (text == "<" || text == ">")
                         && matches!(top.node.kind(), "type_arguments" | "type_parameters")
                 }
+                // In TSX the character scan pairs the brackets of
+                // each tag. The whole element is a tree-sitter list.
+                Some(Lang::Tsx) => jsx_tag(top.node),
                 // html-ts-mode gives a stray > outside a tag
                 // punctuation syntax. mhtml-ts-mode pairs it.
                 Some(Lang::Html) => !(text == ">" && top.node.is_error()),
@@ -1733,7 +1760,10 @@ impl<'s, 't> Items<'s, 't> {
             let comment = self.st.comment_at(self.at.checked_sub(1)?)?;
             return Some(comment.start_byte());
         }
-        let delim = self.st.line_comment_delimiter()?;
+        let delim = self
+            .st
+            .line_comment_delimiter()
+            .or_else(|| (self.st.lang == Some(Lang::Php)).then_some("//"))?;
         if self.st.lang == Some(Lang::Make)
             && let Ok(start) = self.st.make_comment_on_line(self.at)
         {
@@ -1762,12 +1792,12 @@ impl<'s, 't> Items<'s, 't> {
     }
 
     /// YAML and TOML strings and Markdown code spans are paired from the
-    /// current scan position. In go.work, Protobuf and Elixir the
+    /// current scan position. In go.work, Ruby, Protobuf and Elixir the
     /// text of a comment can also contain quoted sexps.
     fn quoted_atom(&mut self, delim: char, start: usize, end: usize) -> Option<Item> {
         let unclosed_is_error = match self.st.lang {
             Some(Lang::Markdown) if delim == '`' => true,
-            Some(Lang::Make) => true,
+            Some(Lang::Make | Lang::Php | Lang::Ruby) => true,
             Some(Lang::Dockerfile | Lang::GoMod | Lang::GoWork | Lang::Elixir) if delim == '"' => {
                 true
             }
@@ -1793,6 +1823,8 @@ impl<'s, 't> Items<'s, 't> {
                         | Lang::GoMod
                         | Lang::GoWork
                         | Lang::Make
+                        | Lang::Php
+                        | Lang::Ruby
                         | Lang::Elixir
                 )
             )
@@ -1860,12 +1892,36 @@ impl Items<'_, '_> {
                     let c = self.chars.next().expect("inside the text");
                     let at = self.at;
                     self.at += c.len_utf8();
+                    // PHP's text nodes can contain entire comments,
+                    // with no comment node for the scanner to skip.
+                    if c == '/'
+                        && self.st.lang == Some(Lang::Php)
+                        && matches!(u, Unit::Chars(..))
+                        && at + 2 <= end
+                        && self.st.text.starts_with_at(at, "/*")
+                    {
+                        let stop = self
+                            .st
+                            .text
+                            .chars_from(at + 2)
+                            .take_while(|&(p, _)| p + 2 <= end)
+                            .find(|&(p, c)| c == '*' && self.st.text.starts_with_at(p, "*/"))
+                            .map_or(end, |(p, _)| p + 2);
+                        self.seek(stop);
+                        return Some(Item {
+                            class: Class::Space,
+                            start: at,
+                            end: stop,
+                            quoted: false,
+                        });
+                    }
                     // An escape consumes the next character. An
                     // opener right at the start of the scan always counts.
                     if matches!(c, '#' | '/')
                         && let Some(delim) = self
                             .st
                             .line_comment_delimiter()
+                            .or_else(|| (self.st.lang == Some(Lang::Php)).then_some("//"))
                             .or_else(|| (self.st.lang == Some(Lang::Elixir)).then_some("#"))
                         && at + delim.len() <= end
                         && self.st.text.starts_with_at(at, delim)
@@ -1914,6 +1970,27 @@ impl Items<'_, '_> {
                         && let Some(p) = self.comment_before_newline()
                     {
                         self.seek(p.max(start));
+                    }
+                    if c == '/'
+                        && !quoted
+                        && self.st.lang == Some(Lang::Php)
+                        && matches!(u, Unit::Chars(..))
+                        && end >= start + 4
+                        && self.st.text.char_before(self.at) == Some('*')
+                        && let Some((p, _)) = self
+                            .st
+                            .text
+                            .chars_before(self.at - 1)
+                            .take_while(|&(p, _)| p >= start)
+                            .find(|&(p, c)| c == '/' && self.st.text.starts_with_at(p, "/*"))
+                    {
+                        self.seek(p);
+                        return Some(Item {
+                            class: Class::Space,
+                            start: p,
+                            end,
+                            quoted: false,
+                        });
                     }
                     if matches!(c, '"' | '\'' | '`')
                         && !quoted

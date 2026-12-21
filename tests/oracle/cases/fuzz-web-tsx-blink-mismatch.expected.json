@@ -1,0 +1,19 @@
+{
+  "buffer": "a.tsx",
+  "text": "function A() {\n}\t// )\n",
+  "point": 22,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Mismatched parentheses",
+  "buffers": [
+    "a.tsx",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.tsx": "function A() {\n}\t// \n"
+  },
+  "minibuffer": null
+}

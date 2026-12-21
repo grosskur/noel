@@ -1,0 +1,10 @@
+# Commenting a commented JSX line quotes its earlier delimiters.
+--- file a.tsx
+const menu = (
+  <ul>
+    <point>{/* item */}
+  </ul>
+);
+--- mode tsx-ts-mode
+--- keys
+C-x C-;

@@ -1,0 +1,7 @@
+# A plain text prefix alone gives the following class a zero margin.
+--- file a.php
+x<?php
+<point>class Name {}
+--- mode php-ts-mode
+--- keys
+TAB

@@ -1,0 +1,12 @@
+# Reindent malformed method parameters below a visibility modifier.
+--- file a.php
+<?php
+class User {
+    public
+.éfunction name(<point>): string {
+        return $this->name;
+    }
+}
+--- mode php-ts-mode
+--- keys
+TAB

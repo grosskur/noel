@@ -1,0 +1,9 @@
+# Return expressions have their own indentation after a split.
+--- file a.php
+<?php
+function greet($name) {
+    return <point>"Hello $name";
+}
+--- mode php-ts-mode
+--- keys
+RET

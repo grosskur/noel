@@ -1,0 +1,4 @@
+# With no line ending to detect, the mode line shows UTF-8 before saving.
+--- file short.txt
+abc<eof>
+--- size 80x24

@@ -216,7 +216,6 @@ const TYPESCRIPT: Things = Things {
                     "type_arguments",
                     "type_parameters",
                     "jsx_element",
-                    "jsx_closing_element",
                     "jsx_self_closing_element",
                 ],
             )
@@ -233,6 +232,9 @@ const TYPESCRIPT: Things = Things {
 
 /// tsx-ts-mode's, whose sentences are JSX's tags and attributes too.
 const TSX: Things = Things {
+    // A trailing comment or recovery token can be a child after
+    // the closing brace. The statement block is still a list.
+    list: |n| n.kind() == "statement_block" || (TYPESCRIPT.list)(n),
     sentence: Some(tsx_sentence),
     ..TYPESCRIPT
 };
@@ -1017,44 +1019,50 @@ const RUBY: Things = Things {
     // the construct they introduce. Only the latter is a list.
     list: |n| {
         n.is_named()
-            && (bracketed(n)
+            && ((n.kind() == "argument_list" && n.child(0).is_some_and(|p| p.kind() == "("))
                 || kind_in(
                     n,
                     &[
                         "method",
                         "singleton_method",
+                        "method_parameters",
+                        "parameters",
+                        "parenthesized_statements",
+                        "destructured_left_assignment",
                         "class",
                         "module",
                         "singleton_class",
                         "begin",
+                        "begin_block",
+                        "end_block",
                         "if",
                         "unless",
                         "do",
                         "case",
                         "case_match",
                         "do_block",
+                        "block",
                         "block_parameters",
                         "string",
+                        "delimited_symbol",
+                        "heredoc_body",
                         "interpolation",
                         "regex",
                         "string_array",
                         "symbol_array",
+                        "array",
+                        "hash",
+                        "array_pattern",
+                        "hash_pattern",
+                        "find_pattern",
+                        "parenthesized_pattern",
+                        "expression_reference_pattern",
                     ],
                 ))
     },
     // Ruby moves between method bodies, including singleton methods.
     defun: |n| kind_in(n, &["method", "singleton_method"]),
-    sentence: Some(|n| {
-        kind_in(
-            n,
-            &[
-                "assignment",
-                "operator_assignment",
-                "call",
-                "body_statement",
-            ],
-        )
-    }),
+    sentence: Some(|n| kind_in(n, &["assignment", "return", "call", "body_statement"])),
     text: Some(|n| kind_in(n, &["comment", "string_content", "heredoc_content"])),
     sexp_default: never,
     sexp_lists: true,
@@ -1064,7 +1072,9 @@ const RUBY: Things = Things {
 };
 
 const PHP: Things = Things {
-    list: bracketed,
+    // A short array's brackets participate in the character scan,
+    // but do not confine movement to the array's elements.
+    list: |n| n.kind() != "array_creation_expression" && bracketed(n),
     defun: |n| kind_in(n, crate::language::PHP_DEFUNS),
     sentence: Some(|n| {
         n.kind().ends_with("_statement")
@@ -2221,6 +2231,18 @@ impl<'a> Structure<'a> {
         self.parsers_at(pos, offset).first().map(|&(_, _, l)| l)
     }
 
+    /// In TSX a tag, its contents, and expressions in its braces all
+    /// use JSX's comment delimiters. At a boundary the tree cursor
+    /// decides which side point belongs to.
+    pub fn jsx_comment_at(&self, pos: usize) -> bool {
+        self.lang == Some(Lang::Tsx)
+            && self.tree.is_some_and(|tree| {
+                let root = tree.root_node();
+                crate::up::ancestors(root, cursor_at(root, pos))
+                    .any(|n| n.kind().starts_with("jsx_"))
+            })
+    }
+
     /// The contents of a YAML block scalar, excluding the line with
     /// its `|` or `>` indicator. The grammar leaves the body as a gap
     /// in the node, so a search for the nearest leaf would miss it.
@@ -2382,6 +2404,9 @@ impl<'a> Structure<'a> {
         {
             sibling = None;
         }
+        let default = default.filter(|&d| {
+            self.lang != Some(Lang::Ruby) || self.ruby_scan_inside(root, pos, d, sexp)
+        });
         if let Some(d) = default {
             let (lt, lroot) = parsers
                 .first()
@@ -2423,6 +2448,62 @@ impl<'a> Structure<'a> {
             Some(p) => self.no_more(what, p, forward).map_or(Ok(pos), Err),
             None => Ok(pos),
         }
+    }
+
+    /// Ruby's character scan sees a hash as a line-comment opener,
+    /// even inside a heredoc. A step crossing it or an unmatched quote
+    /// leaves the motion to the tree's neighboring lists.
+    fn ruby_scan_inside(&self, root: Node, pos: usize, dest: usize, sexp: bool) -> bool {
+        let t = self.text;
+        // The newline following a top-level heredoc terminator is
+        // a string delimiter. Inside an expression its next argument
+        // must remain reachable, e.g. to transpose it with the string.
+        if dest > pos
+            && pos > 0
+            && let leaf = node_at(root, pos - 1)
+            && leaf.kind() == "heredoc_end"
+            && leaf
+                .parent()
+                .and_then(|p| p.parent())
+                .is_some_and(|p| p.kind() == "program")
+        {
+            return false;
+        }
+        if dest < pos
+            && sexp
+            && dest < t.bol(pos)
+            && t.chars_from(t.bol(dest))
+                .take_while(|&(i, _)| i < dest)
+                .any(|(_, c)| c == '#')
+        {
+            return false;
+        }
+        if dest > pos && !sexp && self.context_at(pos) == super::Context::String {
+            let stop = dest.min(t.eol(pos));
+            if t.chars_from(pos)
+                .take_while(|&(i, _)| i < stop)
+                .any(|(_, c)| c == '#')
+            {
+                return false;
+            }
+        }
+        if !root.has_error() {
+            return true;
+        }
+        let token = if dest > pos {
+            t.chars_from(pos)
+                .take_while(|&(i, _)| i < dest)
+                .find(|&(_, c)| !c.is_whitespace())
+        } else {
+            t.chars_before(pos)
+                .take_while(|&(i, _)| i >= dest)
+                .find(|&(_, c)| !c.is_whitespace())
+        };
+        if let Some((i, '"' | '\'' | '`')) = token {
+            let leaf = node_at(root, i);
+            return !leaf.parent().is_some_and(|p| p.is_error());
+        }
+        true
     }
 
     /// Parse the expression containing point at its original offsets.
@@ -2483,6 +2564,32 @@ impl<'a> Structure<'a> {
             } else {
                 self.forward_list_default(p, step)
             };
+            // Point can sit between the two characters of Ruby's
+            // interpolation opener. The brace itself starts a list
+            // and the preceding string text remains reachable.
+            if self.lang == Some(Lang::Ruby) && p > 0 {
+                let token = node_at(root, p);
+                if self.text.starts_with_at(p - 1, "#{") && token.kind() == "#{" {
+                    let motion = if sexp && !forward {
+                        self.forward_sexp_default(p - 1, step).ok()
+                    } else {
+                        default.as_ref().ok().copied()
+                    };
+                    if let Some(q) = motion {
+                        p = q;
+                        continue;
+                    }
+                }
+                if !forward
+                    && sexp
+                    && token.kind() == "heredoc_end"
+                    && token.start_byte() < p
+                    && p < token.end_byte()
+                {
+                    p = token.start_byte();
+                    continue;
+                }
+            }
             if self.lang == Some(Lang::Json)
                 && !forward
                 && sexp
@@ -2547,10 +2654,21 @@ impl<'a> Structure<'a> {
     /// `up-list` in a tree-sitter mode: where the character scan goes, if
     /// that stays in the list around, else to that list's edge.
     pub(super) fn ts_up_list(&self, pos: usize, n: i64) -> Option<Result<usize, ScanError>> {
-        let (t, _) = self.list_things()?;
+        let (t, root) = self.list_things()?;
         let inc = n.signum();
         let mut p = pos;
         for _ in 0..n.unsigned_abs() {
+            if self.lang == Some(Lang::Ruby)
+                && inc < 0
+                && p > 0
+                && let closing = node_at(root, p - 1)
+                && closing.kind() == "heredoc_end"
+                && let Some(body) = closing.parent()
+                && body.kind() == "heredoc_body"
+            {
+                p = body.start_byte();
+                continue;
+            }
             if let Some((lang, tree)) = self.template_value(p)
                 && p > tree.root_node().start_byte()
             {
@@ -2571,7 +2689,8 @@ impl<'a> Structure<'a> {
                 None
             } else {
                 self.up_list_default(p, inc).ok().filter(|&d| {
-                    self.lang != Some(Lang::Mhtml) || self.lang_at(d, -1) == self.lang_at(p, -1)
+                    !matches!(self.lang, Some(Lang::Mhtml | Lang::Php))
+                        || self.lang_at(d, -1) == self.lang_at(p, -1)
                 })
             };
             let parsers = self.parsers_at(p, -1);
@@ -2602,6 +2721,35 @@ impl<'a> Structure<'a> {
                 && default.is_none_or(|d| d < quote)
             {
                 p = quote;
+                continue;
+            }
+            // A malformed JSX closing tag can leave an unterminated
+            // regexp. Its opening slash still has string syntax after
+            // the parser inserts a missing delimiter at the newline.
+            if inc < 0
+                && self.lang == Some(Lang::Tsx)
+                && root.has_error()
+                && parent.is_none()
+                && default.is_none()
+                && let Some(regex) = self.thing_prev(root, p, |n| n.kind() == "regex")
+                && let Some(end) = regex.child(regex.child_count().saturating_sub(1))
+                && end.kind() == "/"
+                && end.is_missing()
+            {
+                p = regex.start_byte();
+                continue;
+            }
+            // A PHP string may still be open after a line break.
+            // A closer enclosing bracket wins, and a new HTML range
+            // ends the PHP context altogether.
+            if inc < 0
+                && self.lang == Some(Lang::Php)
+                && self.sub_at(p.saturating_sub(1)).is_none()
+                && let Some(q) = self.open_damaged_string(self.floor..p)
+                && parent.is_none_or(|n| n.start_byte() < q)
+                && default.is_none_or(|d| d < q)
+            {
+                p = q;
                 continue;
             }
             let within = |d: usize| {
@@ -2673,7 +2821,13 @@ impl<'a> Structure<'a> {
         let &(t0, root0, _) = parsers.first()?;
         t0.sentence?;
         if let Some(text) = t0.text
-            && text(cursor_at(root0, pos))
+            && let leaf = cursor_at(root0, pos)
+            && text(leaf)
+            // A PHPDoc parser is active in documentation comments.
+            // Sentence motion falls through to the enclosing statement.
+            && !(self.lang == Some(Lang::Php)
+                && leaf.kind() == "comment" && leaf.byte_range().contains(&pos)
+                && self.text.starts_with_at(leaf.start_byte(), "/**"))
         {
             return None;
         }
@@ -2683,6 +2837,25 @@ impl<'a> Structure<'a> {
             {
                 return Some(end);
             }
+        }
+        // With no further PHP statement, stop at the edge of this
+        // PHP range before continuing in the HTML parser.
+        if self.lang == Some(Lang::Php)
+            && let Some(page) = self.mhtml
+        {
+            let ranges = &page.html_ranges;
+            let i = ranges.partition_point(|r| r.end <= pos);
+            if let Some(r) = ranges.get(i).filter(|r| r.contains(&pos)) {
+                return Some(if forward { r.end } else { r.start });
+            }
+            return Some(if forward {
+                ranges.get(i).map_or(edge, |r| r.start)
+            } else {
+                ranges[..i]
+                    .last()
+                    .filter(|r| r.end < pos)
+                    .map_or(edge, |r| r.end)
+            });
         }
         Some(edge)
     }
@@ -2951,6 +3124,23 @@ impl<'a> Structure<'a> {
             .map(|n| n.byte_range())
     }
 
+    /// The local parser sees the description in a PHPDoc comment
+    /// as a single named node, even when it spans several words.
+    fn phpdoc_at(&self, pos: usize) -> Option<tree_sitter::Tree> {
+        if !self.treesit || self.lang != Some(Lang::Php) {
+            return None;
+        }
+        let comment = self.own_comment_at(pos)?;
+        if !self.text.starts_with_at(comment.start_byte(), "/**") {
+            return None;
+        }
+        let mut parser = tree_sitter::Parser::new();
+        parser
+            .set_language(&tree_sitter_phpdoc::LANGUAGE.into())
+            .ok()?;
+        crate::ranked::parse_node(&mut parser, self.text, comment)
+    }
+
     /// What `C-M-t` transposes in a tree-sitter mode, as
     /// `treesit-transpose-sexps` finds it: going `n` named nodes forward
     /// (or back), the far end of the last and the near end of the first,
@@ -2974,6 +3164,7 @@ impl<'a> Structure<'a> {
             // A mode can transpose named siblings even when it
             // leaves forward-sexp and list motion to character syntax.
             let embedded;
+            let doc;
             let sibling = if self.treesit
                 && matches!(
                     self.lang,
@@ -2994,9 +3185,15 @@ impl<'a> Structure<'a> {
                     .chain([block.root_node()])
                     .find_map(|root| sibling_thing(root, p, named, n < 0))
             } else {
-                self.parsers_at(p, offset)
-                    .into_iter()
-                    .find_map(|(_, root, _)| sibling_thing(root, p, named, n < 0))
+                doc = self.phpdoc_at(p);
+                doc.iter()
+                    .map(|tree| tree.root_node())
+                    .chain(
+                        self.parsers_at(p, offset)
+                            .into_iter()
+                            .map(|(_, root, _)| root),
+                    )
+                    .find_map(|root| sibling_thing(root, p, named, n < 0))
             }?;
             let (near, far) = if n > 0 {
                 (sibling.start_byte(), sibling.end_byte())

@@ -7,12 +7,12 @@ retained per seed. A missing result is a failed check. A reviewed
 difference is counted separately and requires the exact input, recorded
 state and previously accepted field changes.
 
-Four rounds replayed the same inputs. The [first](#language-mode-follow-up)
+Five rounds replayed the same inputs. The [first](#language-mode-follow-up)
 focused on HCL, Terraform, Bazel, Protobuf and Diff. The
 [second](#toml-sql-and-markdown) focused on TOML, SQL and Markdown.
 The [third](#gomod-yaml-and-dockerfile) covered go.mod, YAML and Dockerfile
 and the [fourth](#gnu-make-elixir-and-gowork) covered GNU Make, Elixir
-and go.work.
+and go.work. The [fifth](#tsx-php-and-ruby) covers TSX, PHP and Ruby.
 The initial campaign results below are preserved for comparison.
 
 ## Original 4,000
@@ -562,6 +562,110 @@ the end of a single accessible character. The scanner now uses the
 end of the syntax unit as its limit. The reproducer finished without
 `C-g` and all 500 narrowed sessions passed on rerun, 13 with `C-g`.
 
+## TSX, PHP and Ruby
+
+Across the 104,500 saved sessions, **235 more matched** than at
+`b18305b`. The three target modes gained 232 matches and HTML gained
+three. No previous match regressed. The original 4,000 retained 3,983
+matches and the same 17 reviewed differences.
+
+| Expanded set | Matches | Differences before | Differences now | Missing |
+|---|---:|---:|---:|---:|
+| Campaign | 99,014 | 1,164 | 930 | 56 |
+| Reserve | 496 | 4 | 3 | 1 |
+| Combined | 99,510 | 1,168 | 933 | 57 |
+
+The 57 missing recordings are still in HCL and Terraform. The largest
+remaining groups are HEEx (75), Bash (74) and SQL (66). Of these,
+36 HEEx and 45 Bash sessions included `RET`. In SQL, 43 included
+`C-M-a`. The first difference may occur elsewhere in the sequence.
+
+### Targeted checks
+
+The starting build at `b18305b` reproduced all 252 differences in the
+three modes. Two more sets of 500 sessions per mode found another 395.
+All 6,077 inputs had GNU Emacs recordings. The `languages` profile used
+the original files. The filtered `varied` profile used three new files
+per mode, including nested JSX, HTML around PHP, and Ruby heredocs.
+The number of matches rose from 5,430 to **6,040**.
+
+| Mode | Saved inputs | Saved differences before → after | Fresh `languages` differences before → after | Fresh `varied` differences before → after |
+|---|---:|---:|---:|---:|
+| TSX | 1,034 | 85 → 0 | 43 → 0 | 98 → 0 |
+| PHP | 1,055 | 84 → 0 | 45 → 0 | 92 → 0 |
+| Ruby | 988 | 83 → 20 | 44 → 12 | 73 → 5 |
+
+This pass added 163 batch cases and one terminal case. Another
+8,652 probes ran twelve commands at every character boundary in
+eight files. They include motion across expressions and lists,
+entering and leaving lists,
+sentence movement, transposition, and locating or marking a definition.
+All 4,260 TSX and 4,392 PHP probes matched.
+
+- In TSX, movement treats each tag's angle brackets as a pair and
+  the whole element as a list. The cases cover transposition across
+  a tag, indentation after a split attribute, and the choice between
+  JSX and TypeScript comment syntax.
+- In PHP, the cases cover splitting calls, arrays and declarations,
+  editing across a PHP tag, undo after removing an HTML comment,
+  and using the PHPDoc grammar to transpose a complete description.
+  Sentence counting uses the embedded markup as well as the host tree.
+- Ruby cases cover method arguments, blocks, interpolation, heredoc
+  boundaries, and paragraph movement across lines containing spaces.
+- Two sessions exposed how external tree-sitter scanners classify
+  non-ASCII letters. Both [a tag in PHP](cases/fuzz-web-php-unicode-tag.case)
+  (2027600960) and [a Ruby heredoc](cases/fuzz-web-ruby-unicode-heredoc.case)
+  (2027611178) matched when running the same executable with UTF-8
+  character classification. Parsing now selects UTF-8 on the calling
+  thread and restores its previous locale afterwards. This also
+  resolved three `mhtml-ts-mode` sessions (2027014924, 2027024733
+  and 2027071450). All three still differed immediately before
+  the scanner change.
+- In plain ASCII with a line ending, `C-x =` omits file encoding details
+  for a newly typed non-ASCII character until it is saved. An initial
+  replay caught a regression on an empty file (2027057811). Empty files
+  and files without line endings use UTF-8 from the start. The
+  [terminal case](../oracle-tty/cases/modeline-no-eol-80x24.case)
+  checks the corresponding mode line.
+
+### Remaining differences
+
+All 37 remain in the totals. No exception was added to the review
+ledger. In 32 Ruby sessions `M-q` preserves line breaks in code where
+GNU Emacs joins the lines. The existing
+[`misc-ruby-fill-class` decision](known-divergences.txt) explains why.
+Four more Ruby sessions involve comments or filling around
+interpolation (2027006376, 2027033527, 2027079038 and 2027084443).
+The last involves commenting in a malformed heredoc (2027611087).
+
+PHP session 2027600980 differed once during an earlier replay under
+load. It matched on three individual reruns, a repeat of the entire
+1,500-session `languages` set and the final replay.
+Four C++ sessions also varied across earlier runs under load
+(2027027152, 2027087123, 2027623021 and 2027623076). All four
+matched on individual replays at `b18305b`, immediately before the
+scanner change and on the final build.
+
+### Other modes and headless tests
+
+The 3,000 additional GNU Make, Elixir and go.work sessions retained
+2,996 matches. All 3,500 go.mod, YAML and Dockerfile sessions still
+matched. The 1,500 TOML, SQL and Markdown sessions retained 1,460
+matches. The replay reports are under `target/web-work/utf` in
+the campaign workspace.
+
+The default oracle fuzzer matched 495 of 500 fresh sessions. The same
+five differences reproduced at `b18305b` in C (2027623080), C++
+(2027623096), Bash (2027623237), JavaScript (2027623289) and C#
+(2027623447).
+
+Nine headless sessions timed out during a system stall. On rerun all
+2,000 sessions of 150 steps finished without a panic or hang, 89 with
+`C-g`. All 500 narrowed sessions finished without `C-g`. After the
+scanner change, the final 500 regular sessions (including all nine
+timeouts) and all 500 narrowed sessions passed again, 44 and four
+respectively with `C-g`.
+
 ## Reproduction
 
 The [run instructions](README.md#campaigns-and-replay) describe the
@@ -612,6 +716,17 @@ done
 NOEL_FUZZ_PROFILE=all just oracle-fuzz 500 2027523000
 just fuzz 2000 2027520000
 NOEL_FUZZ_NARROW=1 just fuzz 500 2027522000
+for profile in languages varied; do
+    if [ "$profile" = languages ]; then first=2027600000; else first=2027610000; fi
+    for mode in tsx-ts-mode php-ts-mode ruby-ts-mode; do
+        NOEL_FUZZ_PROFILE="$profile" NOEL_FUZZ_MODE="$mode" NOEL_FUZZ_REDUCE=0 \
+            just oracle-fuzz 500 "$first"
+        first=$((first + 500))
+    done
+done
+NOEL_FUZZ_PROFILE=all just oracle-fuzz 500 2027623000
+just fuzz 2000 2027620000
+NOEL_FUZZ_NARROW=1 just fuzz 500 2027622000
 ```
 
 Runs with remaining differences or missing recordings exit unsuccessfully.

@@ -1,0 +1,7 @@
+# Undo after uncommenting from an HTML opener restores point after its padding.
+--- file a.php
+<?php ?>
+<point><!-- <p><?= $x ?></p> -->
+--- mode php-ts-mode
+--- keys
+C-x C-; C-/

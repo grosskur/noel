@@ -1,0 +1,11 @@
+# Continue an argument list following a comma.
+--- file a.rb
+# greeting
+class Hello
+  def greet(name)
+    puts "Hello #{name}"<point>
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+, C-j RET

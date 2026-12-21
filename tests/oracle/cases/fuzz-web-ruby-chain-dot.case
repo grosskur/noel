@@ -1,0 +1,10 @@
+# Indent a leading dot inside an iterator.
+--- file a.rb
+def names(users)
+  users.map do |user|
+    user.name.upcase
+  <point>end
+end
+--- mode ruby-ts-mode
+--- keys
+.

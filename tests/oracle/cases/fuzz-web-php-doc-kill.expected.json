@@ -1,0 +1,21 @@
+{
+  "buffer": "a.php",
+  "text": "<?php\nclass User {\n    b function name(): string {}\n}\n",
+  "point": 25,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "/** Display name */\n    public"
+  ],
+  "message": null,
+  "buffers": [
+    "a.php",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.php": "<?php\nclass User {\n    b/** Display name */\n    public function name(): string {}\n}\n"
+  },
+  "minibuffer": null
+}

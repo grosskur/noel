@@ -1,0 +1,8 @@
+# A block comment split inside a JSX expression keeps the line indentation.
+--- file a.tsx
+function Hello() {
+  return <p>{/* us<point>er */}</p>;
+}
+--- mode tsx-ts-mode
+--- keys
+RET

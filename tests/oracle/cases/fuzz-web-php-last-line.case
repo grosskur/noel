@@ -1,0 +1,7 @@
+# A comment ending at point-max remains PHP text for filling.
+--- file a.php
+<?php ?>
+<p><?= name() ?></p>	// here<point><eof>
+--- mode php-ts-mode
+--- keys
+M-q

@@ -1,0 +1,6 @@
+# Backward sexp cannot move into the opening tag from its text.
+--- file a.tsx
+const x = <p><point>Hi {name}</p>;
+--- mode tsx-ts-mode
+--- keys
+C-M-b

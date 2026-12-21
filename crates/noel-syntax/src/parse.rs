@@ -319,8 +319,9 @@ impl SyntaxState {
             }
         };
         let rope = text.rope();
-        let tree = self.parser.parse_with_options(
-            &mut |byte, _| read(rope, byte),
+        let tree = parse_rope(
+            &mut self.parser,
+            rope,
             self.tree.as_ref(),
             Some(ParseOptions::new().progress_callback(&mut progress)),
         );
@@ -376,8 +377,9 @@ impl SyntaxState {
                         ControlFlow::Continue(())
                     }
                 };
-                let tree = parser.parse_with_options(
-                    &mut |byte, _| read(&rope, byte),
+                let tree = parse_rope(
+                    &mut parser,
+                    &rope,
                     old.as_ref(),
                     Some(ParseOptions::new().progress_callback(&mut progress)),
                 );
@@ -543,15 +545,29 @@ pub(crate) fn parse_range(
             ControlFlow::Continue(())
         }
     };
-    parser.parse_with_options(
-        &mut |byte, _| read(text.rope(), byte),
+    parse_rope(
+        &mut parser,
+        text.rope(),
         old,
         Some(ParseOptions::new().progress_callback(&mut progress)),
     )
 }
 
+/// Use the same scanner character classes for whole buffers, worker
+/// snapshots, embedded languages and partial reparses.
+pub(crate) fn parse_rope(
+    parser: &mut Parser,
+    rope: &Rope,
+    old: Option<&Tree>,
+    options: Option<ParseOptions<'_>>,
+) -> Option<Tree> {
+    crate::ctype::with_utf8(|| {
+        parser.parse_with_options(&mut |byte, _| read(rope, byte), old, options)
+    })
+}
+
 /// The text from `byte` to the end of its rope chunk.
-pub(crate) fn read(rope: &Rope, byte: usize) -> &[u8] {
+fn read(rope: &Rope, byte: usize) -> &[u8] {
     if byte >= rope.len() {
         return &[];
     }
@@ -638,9 +654,7 @@ mod tests {
     const LONG: Duration = Duration::from_secs(30);
 
     fn fresh(lang: Lang, text: &Text) -> Tree {
-        new_parser(lang)
-            .parse_with_options(&mut |b, _| read(text.rope(), b), None, None)
-            .unwrap()
+        parse_rope(&mut new_parser(lang), text.rope(), None, None).unwrap()
     }
 
     fn sexp(state: &SyntaxState) -> String {

@@ -1,0 +1,9 @@
+# A detached closing tag after a malformed expression has no element to align with.
+--- file a.tsx
+export function Hello({name}: Props) {
+  Return <p>Hi {name}
+<point></p>;
+}
+--- mode tsx-ts-mode
+--- keys
+M-q

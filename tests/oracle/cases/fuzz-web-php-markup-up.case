@@ -1,0 +1,10 @@
+# Up list in markup cannot escape into an unclosed PHP function.
+--- file a.php
+<?php
+function f() {
+    value
+?>
+<p><?= greet() ?></p> // <point>
+--- mode php-ts-mode
+--- keys
+C-M-u

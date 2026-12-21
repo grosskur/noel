@@ -1,0 +1,8 @@
+# An empty region leaves the current indentation alone.
+--- file a.rb
+def f
+    hello<point>
+end
+--- mode ruby-ts-mode
+--- keys
+C-SPC C-M-\

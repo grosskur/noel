@@ -1,0 +1,10 @@
+# A leading blank line does not increase the margin above a PHP island.
+--- file a.php
+
+// <?php
+<point>echo 1;
+?>
+<p><?= name() ?></p>
+--- mode php-ts-mode
+--- keys
+TAB

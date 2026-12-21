@@ -1,0 +1,6 @@
+# The end of a trailing comment does not provide another expression.
+--- file a.tsx
+export function f() { return <b>ok</b>; } // <point><eof>
+--- mode tsx-ts-mode
+--- keys
+C-M-t

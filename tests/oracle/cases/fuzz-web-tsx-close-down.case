@@ -1,0 +1,6 @@
+# Descend past the first angle bracket of a closing tag.
+--- file a.tsx
+const x = <p>Hi {name}<point></p>;
+--- mode tsx-ts-mode
+--- keys
+C-M-d

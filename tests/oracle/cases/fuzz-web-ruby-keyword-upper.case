@@ -1,0 +1,11 @@
+# An uppercase suffix following end leaves the margin in place.
+--- file a.rb
+# greeting
+class Hello
+  def greet(name)
+    puts "Hello #{name}"
+  end<point>
+end
+--- mode ruby-ts-mode
+--- keys
+Z

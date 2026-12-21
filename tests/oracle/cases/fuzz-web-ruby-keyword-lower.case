@@ -1,0 +1,11 @@
+# A lowercase suffix turns a closing keyword into an identifier.
+--- file a.rb
+# greeting
+class Hello
+  def greet(name)
+    puts "Hello #{name}"
+  end<point>
+end
+--- mode ruby-ts-mode
+--- keys
+x

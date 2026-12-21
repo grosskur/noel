@@ -291,8 +291,8 @@ pub struct FileInfo {
     pub mtime: Option<SystemTime>,
     pub size: u64,
     pub format: FileFormat,
-    /// The file held only ASCII when read, so its coding system is still
-    /// undecided, as Emacs shows with `-` in the mode line.
+    /// Coding is still undecided, as Emacs shows with `-` for plain
+    /// ASCII files with a detected line ending.
     pub ascii_only: bool,
 }
 
@@ -355,6 +355,9 @@ pub struct Buffer {
     pub script_comment_breaks: bool,
     /// Whether a comment command initialized sql-mode's comment-start-skip.
     pub(crate) sql_comments_normalized: bool,
+    /// In php-ts-mode the first comment command fixes comment-use-syntax
+    /// for both PHP and HTML, even as their delimiters change.
+    pub(crate) php_comment_use_syntax: Option<bool>,
     /// Faces over byte ranges, for special buffers that noel fills: runs
     /// sorted by position that don't overlap.
     pub props: Vec<(std::ops::Range<usize>, FaceList)>,
@@ -520,6 +523,7 @@ impl Buffer {
             block_comments: None,
             script_comment_breaks: false,
             sql_comments_normalized: false,
+            php_comment_use_syntax: None,
             syntax: None,
             syntax_lang: None,
             props: Vec::new(),

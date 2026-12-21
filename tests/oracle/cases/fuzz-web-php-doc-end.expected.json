@@ -1,0 +1,19 @@
+{
+  "buffer": "a.php",
+  "text": "<?php\n display name\nfunction name() {}\n",
+  "point": 21,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.php",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.php": "<?php\n/**  display name  **/\nfunction name() {}\n"
+  },
+  "minibuffer": null
+}

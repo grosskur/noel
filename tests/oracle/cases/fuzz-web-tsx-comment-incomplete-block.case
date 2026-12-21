@@ -1,0 +1,8 @@
+# Inserting a comment on a blank line can supply a missing indentation anchor.
+--- file a.tsx
+export function Hello() {
+  return
+<point><eof>
+--- mode tsx-ts-mode
+--- keys
+M-;

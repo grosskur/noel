@@ -1,0 +1,8 @@
+# Strip the closing run of stars and its full padding from a docblock.
+--- file a.php
+<?php
+<point>/**  display name  **/
+function name() {}
+--- mode php-ts-mode
+--- keys
+C-x C-;

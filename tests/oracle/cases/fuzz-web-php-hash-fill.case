@@ -1,0 +1,8 @@
+# The comment later on the line prevents M-q from selecting a definition.
+--- file a.php
+<?php
+  ec<point>ho $x; # local
+?>
+--- mode php-ts-mode
+--- keys
+M-q

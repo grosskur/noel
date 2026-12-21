@@ -1,0 +1,19 @@
+{
+  "buffer": "a.tsx",
+  "text": "function Hello() {\n  return <p>{/* us\n  er */}</p>;\n}\n",
+  "point": 41,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.tsx",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.tsx": "function Hello() {\n  return <p>{/* user */}</p>;\n}\n"
+  },
+  "minibuffer": null
+}

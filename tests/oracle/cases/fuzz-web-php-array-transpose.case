@@ -1,0 +1,10 @@
+# Transpose from a key into the following array entry.
+--- file a.php
+<?php
+$opts = [
+    'name' => 'Zoë',
+    'debug<point>' => true,
+];
+--- mode php-ts-mode
+--- keys
+C-M-t

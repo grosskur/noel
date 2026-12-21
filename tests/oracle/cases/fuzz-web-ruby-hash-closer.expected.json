@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rb",
+  "text": "opts = {\n  host: 'localhost',\n  p)orts: [80, 443], # web\n}\n",
+  "point": 35,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Mismatched parentheses",
+  "buffers": [
+    "a.rb",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rb": "opts = {\n  host: 'localhost',\n  ports: [80, 443], # web\n}\n"
+  },
+  "minibuffer": null
+}

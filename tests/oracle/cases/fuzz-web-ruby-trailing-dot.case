@@ -1,0 +1,12 @@
+# A dot on a new line can continue the preceding expression.
+--- file a.rb
+# greeting
+class Hello
+  def greet(name)
+    puts "Hello #{name}"
+  end
+end
+<point><eof>
+--- mode ruby-ts-mode
+--- keys
+.

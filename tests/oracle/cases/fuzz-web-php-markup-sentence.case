@@ -1,0 +1,8 @@
+# Backward sentence at the beginning of a PHP range can reach the preceding text.
+--- file a.php
+a<point><?php
+function f() {}
+?>
+--- mode php-ts-mode
+--- keys
+M-a

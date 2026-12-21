@@ -1105,7 +1105,7 @@ noel reproduces this layout field by field, from Emacs's default
 
 | Field | Values |
 |---|---|
-| Coding | `-UU` (keyboard and terminal), then the buffer's: `U` for UTF-8, `-` for a file seen only as ASCII, whose coding system Emacs leaves undecided |
+| Coding | `-UU` (keyboard and terminal), then `U` for UTF-8 or `-` for undecided coding. Emacs leaves plain ASCII with a detected line ending undecided. Empty files and files without line endings default to UTF-8. |
 | End of line | `:` Unix, `\` DOS |
 | Modified / read-only | `**`, `--`, `%%`, `%*` |
 | Remote | `-` (files are always local) |
@@ -2007,6 +2007,11 @@ Notes:
     Rust or Go identifier, comment or string token, the edited tree is
     already current if the token keeps its kind. A possible keyword or
     primitive type still gets a parse.
+- External scanners for HTML and Ruby classify letters with libc.
+  Use a UTF-8 locale on the parsing thread for the duration of each
+  tree-sitter call, including embedded trees and background work.
+  Restore the previous locale on return. If none of the supported
+  UTF-8 locales is installed, keep the thread's existing locale.
 - Each parse has a time budget through the progress callback. The first
   parse gets 500 ms. After an edit, files over 1 MiB get 1 ms. Rust, Go,
   JavaScript, TypeScript, TSX, C and C++ files from 64 KiB through 1 MiB
@@ -2247,6 +2252,15 @@ only has electric newline. In Python, as python-mode's own hook has it, only a c
 a line that starts with `else`, `elif`, `except` or `finally` reindents
 it, and indenting such a line says which block it closes
 (`Closes if x:`).
+
+In TSX, splitting a tag aligns attributes with the opening tag and
+splitting JSX content follows the containing element or expression.
+PHP chooses an indentation rule from the immediate syntactic context.
+This distinguishes a parameter list, the body of a function, a
+short array and markup between PHP sections. In Ruby a split call,
+parameter list or block can supply the indentation before the enclosing
+method does. Indentation preserves text inside heredocs. An empty
+region leaves the current line alone in all three modes.
 
 `C-M-\` (`indent-region`) indents each non-empty line in the region and
 says `Indenting region...done` (CC Mode uses `Indenting region... done`,
@@ -2564,6 +2578,14 @@ formatter-clean code, reindenting every line must change nothing.
   comment to find its enclosing block. Within the comment, `C-M-f`
   and `C-M-b` recognize quoted expressions. A standalone closing token
   can be its own expression during delimiter matching.
+  In TSX each tag's angle brackets pair for the character scan.
+  The whole JSX element is a list, so `C-M-p` from inside a closing
+  tag can reach the previous braced expression. In PHP short arrays
+  use the character scan. Sentence motion can stop at a boundary
+  between PHP and HTML. `M-=` uses the embedded trees too. Ruby list
+  motion includes blocks, method parameters and interpolations.
+  Empty lines and form feeds at the beginning of a line separate
+  Ruby paragraphs. A line of spaces stays inside the paragraph.
 - **Defuns** (`C-M-a`, `C-M-e`, `C-M-h`): per-language node types (Go
   `function_declaration` and `method_declaration`, Rust `function_item` and
   `impl_item`, and so on). In HCL and Terraform these commands navigate
@@ -3634,7 +3656,7 @@ and screen rows against the accessible range.
 Random keys also find where noel differs from Emacs, which the
 hand-written oracle cases find only where someone thought to look.
 `just oracle-fuzz` makes batch oracle cases (§24.4) at random across
-selectable profiles (`NOEL_FUZZ_PROFILE=text|modes|minibuffer|windows|all|expanded|languages|config|workflows`):
+selectable profiles (`NOEL_FUZZ_PROFILE=text|modes|minibuffer|windows|all|expanded|languages|config|varied|workflows`):
 a short buffer (in text mode or one of the tree-sitter language modes,
 or in the one mode `NOEL_FUZZ_MODE` names, `lua-ts-mode`),
 point somewhere in it, and a random sequence of editing, motion,
@@ -3652,8 +3674,10 @@ or had no recording. The expanded profile adds multi-buffer workflows
 and covers the modes available in the oracle. The separate `config`
 profile varies the starting documents for `go.mod`, YAML and Dockerfile.
 The `varied` profile adds Makefiles, Elixir and `go.work` to those
-documents without changing earlier seed streams. A JSON Lines archive keeps
-each input and both outcomes for offline replay. The [campaign
+documents. Selecting TSX, PHP or Ruby with `NOEL_FUZZ_MODE` adds three
+starting documents for the selected mode. Existing seed streams stay
+unchanged. A JSON Lines archive keeps each input and both outcomes
+for offline replay. The [campaign
 report](../tests/oracle/campaign.md) distinguishes disagreements from
 timeouts.
 The comparison needs the oracle Emacs, so `cargo test`

@@ -7,7 +7,7 @@ use noel_text::{Rope, Text};
 use tree_sitter::{InputEdit, ParseOptions, ParseState, Parser, Tree};
 
 use crate::highlight::{Span, overlay};
-use crate::parse::{SyntaxState, read};
+use crate::parse::{SyntaxState, parse_rope};
 use crate::queries::{highlight_query, mhtml_css_query, mhtml_js_query, mhtml_jsdoc_query};
 use crate::{Lang, ranked};
 
@@ -325,11 +325,17 @@ pub(crate) fn parse_page(
     let mut cursor = tree.walk();
     loop {
         let n = cursor.node();
-        if matches!(
-            (lang, n.kind()),
-            (Lang::Php, "text") | (Lang::Erb, "content")
-        ) && n.start_byte() < n.end_byte()
-        {
+        // php-ts-mode injects only top-level text and interpolations.
+        // In particular, a bare text child of an ERROR does not start
+        // an HTML element around subsequent PHP blocks.
+        let markup = match (lang, n.kind()) {
+            (Lang::Php, "text") => n
+                .parent()
+                .is_some_and(|p| matches!(p.kind(), "program" | "text_interpolation")),
+            (Lang::Erb, "content") => true,
+            _ => false,
+        };
+        if markup && n.start_byte() < n.end_byte() {
             ranges.push(n.range());
         } else if lang == Lang::Erb && n.kind() == "code" && n.start_byte() < n.end_byte() {
             ruby.push(n.range());
@@ -690,14 +696,14 @@ fn parse_ranges(
         .set_included_ranges(ranges)
         .map_err(|_| Failed::Ranges)?;
     let mut progress = |state: &ParseState| progress(state);
-    parser
-        .parse_with_options(
-            &mut |byte, _| read(rope, byte),
-            old,
-            Some(ParseOptions::new().progress_callback(&mut progress)),
-        )
-        .map(Some)
-        .ok_or(Failed::Stopped)
+    parse_rope(
+        &mut parser,
+        rope,
+        old,
+        Some(ParseOptions::new().progress_callback(&mut progress)),
+    )
+    .map(Some)
+    .ok_or(Failed::Stopped)
 }
 
 /// Highlight `range` of an `mhtml-ts-mode` buffer.

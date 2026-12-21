@@ -1,0 +1,19 @@
+{
+  "buffer": "a.php",
+  "text": "class User {\n    /** Display name */\n\n        return $this->name;\n    }\n<?php\n}\n",
+  "point": 38,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.php",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.php": "class User {\n    /** Display name */\n\n        return $this->name;\n    }\n<?php\n}\n"
+  },
+  "minibuffer": null
+}

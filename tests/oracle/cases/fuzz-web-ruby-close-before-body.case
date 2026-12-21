@@ -1,0 +1,11 @@
+# Indent an unmatched closing parenthesis in a method body.
+--- file a.rb
+# greeting
+class Hello
+  def greet(name)
+<point>    puts "Hello #{name}"
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+)

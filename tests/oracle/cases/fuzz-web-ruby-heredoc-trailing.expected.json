@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rb",
+  "text": "  <<~HTML\n    <h1>#{title}</h1>\ndef render(title)\n   HTML\nend\n",
+  "point": 58,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.rb",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rb": "  <<~HTML\n    <h1>#{title}</h1>\ndef render(title)\n   HTML\nend\n"
+  },
+  "minibuffer": null
+}

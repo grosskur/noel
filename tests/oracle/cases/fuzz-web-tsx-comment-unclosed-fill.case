@@ -1,0 +1,8 @@
+# An unfinished block comment on a previous line still contains point.
+--- file a.tsx
+function Hello() {
+  return <p>Hi</p>;	{/*
+<point><eof>
+--- mode tsx-ts-mode
+--- keys
+M-q

@@ -3,6 +3,7 @@
 //! sexp, defun and comment commands use. It depends on `noel-text` only.
 
 pub mod css_colors;
+mod ctype;
 pub mod highlight;
 pub mod imenu;
 pub mod indent;

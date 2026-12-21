@@ -1,0 +1,10 @@
+# Transpose an identifier and a heredoc in an incomplete method.
+--- file a.rb
+def render(title)
+  <<~HTML
+    <h1>#{title}</h1>
+  HTML
+ea<point>nd
+--- mode ruby-ts-mode
+--- keys
+C-M-t

@@ -1,0 +1,5 @@
+# An empty file defaults to UTF-8 even before the first save.
+--- file t.txt
+<point><eof>
+--- keys
+é C-b C-x =

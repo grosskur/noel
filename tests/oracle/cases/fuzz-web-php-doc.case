@@ -1,0 +1,10 @@
+# An enclosing declaration is a sentence while point is in PHPDoc.
+--- file a.php
+<?php
+class User {
+    /** Display <point>name */
+    public function name(): string {}
+}
+--- mode php-ts-mode
+--- keys
+M-a

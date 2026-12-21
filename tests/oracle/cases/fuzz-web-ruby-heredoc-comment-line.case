@@ -1,0 +1,10 @@
+# M-j in a heredoc interpolation leaves the new margin empty.
+--- file a.rb
+def render(title)
+  <<~HTML
+    <h1>#{<point>title}</h1>
+  HTML
+end
+--- mode ruby-ts-mode
+--- keys
+M-j

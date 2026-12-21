@@ -303,6 +303,16 @@ impl Structure<'_> {
             if p >= eol {
                 return any;
             }
+            // PHP's mark-defun uses PHP comment syntax even when
+            // the opening tag is on a commented line in HTML.
+            if self.lang == Some(Lang::Php) {
+                if self.text.starts_with_at(p, "//") {
+                    return true;
+                }
+                if self.text.starts_with_at(p, "<!--") {
+                    return false;
+                }
+            }
             match self.comment_at(p) {
                 Some(c) => {
                     any = true;

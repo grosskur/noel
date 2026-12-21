@@ -1,0 +1,8 @@
+# The JSX wrapper remains in effect inside an embedded expression.
+--- file a.tsx
+function Hello() {
+  return <p>{na<point>me}</p>;
+}
+--- mode tsx-ts-mode
+--- keys
+M-;

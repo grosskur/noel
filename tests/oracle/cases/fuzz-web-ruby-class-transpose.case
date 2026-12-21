@@ -1,0 +1,11 @@
+# Cross a leading comment while transposing a class.
+--- file a.rb
+# greeting
+class Hello
+  def greet(name)
+    puts "Hello #{name}"
+  end
+en<point>d
+--- mode ruby-ts-mode
+--- keys
+C-M-f C-M-u C-SPC C-/ C-/ C-/ C-M-b C-M-t C-M-f M-q C-M-d C-u 0 C-M-f C-M-u M-w

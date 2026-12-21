@@ -1,0 +1,8 @@
+# Indent the rest of a split opening tag from the column of its angle bracket.
+--- file a.tsx
+function Hello() {
+  return <<point>p>Hi</p>;
+}
+--- mode tsx-ts-mode
+--- keys
+RET

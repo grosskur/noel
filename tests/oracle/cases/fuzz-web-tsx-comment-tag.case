@@ -1,0 +1,8 @@
+# M-; in a JSX opening tag inserts a JavaScript comment wrapped in braces.
+--- file a.tsx
+function Hello() {
+  return <sp<point>an>Hi</span>;
+}
+--- mode tsx-ts-mode
+--- keys
+M-;

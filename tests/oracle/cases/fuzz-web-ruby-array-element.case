@@ -1,0 +1,9 @@
+# Line up a list element with the first one.
+--- file a.rb
+opts = {
+  host: 'localhost',
+  ports: [80,<point> 443], # web
+}
+--- mode ruby-ts-mode
+--- keys
+RET

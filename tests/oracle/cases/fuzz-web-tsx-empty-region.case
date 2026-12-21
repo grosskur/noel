@@ -1,0 +1,6 @@
+# An empty region past indentation does not reindent its line.
+--- file a.tsx
+  const va<point>lue = <X/>;
+--- mode tsx-ts-mode
+--- keys
+C-SPC C-M-\

@@ -1,0 +1,8 @@
+# Align the existing block comment inside its braces.
+--- file a.tsx
+function Hello() {
+  return <div>{/* us<point>er */}<Avatar /></div>;
+}
+--- mode tsx-ts-mode
+--- keys
+M-;

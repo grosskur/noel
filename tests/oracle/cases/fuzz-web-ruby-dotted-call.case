@@ -1,0 +1,10 @@
+# Continue a method call after a dot.
+--- file a.rb
+def names(users)
+  users.<point>map do |user|
+    user.name.upcase
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+RET

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.php",
+  "text": "// <?php\n// greeting\nfunction hi() {}\n?>\n<p><?= hi() ?></p>\n",
+  "point": 10,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.php",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.php": "// <?php\n// greeting\nfunction hi() {}\n?>\n<p><?= hi() ?></p>\n"
+  },
+  "minibuffer": null
+}

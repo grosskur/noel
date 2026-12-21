@@ -1,0 +1,11 @@
+# Move over a list starting inside an interpolation opener.
+--- file a.rb
+# greeting
+class Hello
+  def greet(name)
+    puts "Hello #<point>{name}"
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+C-M-n

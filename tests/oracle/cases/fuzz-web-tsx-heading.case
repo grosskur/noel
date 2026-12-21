@@ -1,0 +1,6 @@
+# A whole JSX element, including its closing tag, is a single list.
+--- file a.tsx
+const x = <point><h1>Hello {name}</h1>;
+--- mode tsx-ts-mode
+--- keys
+C-M-f

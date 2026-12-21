@@ -1,0 +1,11 @@
+# Indent class members, method bodies and closing braces.
+--- file a.php
+<?php
+class User {
+public function name(): string {
+<point>return $this->name;
+}
+}
+--- mode php-ts-mode
+--- keys
+C-x h C-M-\

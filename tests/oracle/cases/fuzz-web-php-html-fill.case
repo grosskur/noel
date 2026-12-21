@@ -1,0 +1,7 @@
+# HTML comment delimiters have no comment syntax in PHP.
+--- file a.php
+<point><!-- greeting -->
+<?php echo $x; ?>
+--- mode php-ts-mode
+--- keys
+M-q

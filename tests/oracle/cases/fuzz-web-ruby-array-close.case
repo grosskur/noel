@@ -1,0 +1,9 @@
+# Align a closing bracket with its opener.
+--- file a.rb
+opts = {
+  host: 'localhost',
+  ports: [80, 443<point>], # web
+}
+--- mode ruby-ts-mode
+--- keys
+RET

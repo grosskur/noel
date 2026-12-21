@@ -1,0 +1,9 @@
+# Spaces alone stay inside a Ruby paragraph.
+--- file a.rb
+def f
+<point>
+  hello
+end
+--- mode ruby-ts-mode
+--- keys
+SPC C-n M-h

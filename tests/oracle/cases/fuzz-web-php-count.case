@@ -1,0 +1,9 @@
+# Counting sentences in the buffer includes the embedded HTML tags.
+--- file a.php
+<?php
+function f() {}
+?>
+<p><?= greet('Sam')<point> ?></p>
+--- mode php-ts-mode
+--- keys
+M-- M-=

@@ -117,6 +117,10 @@ fn normalize_comments(ed: &mut Editor) {
     if ed.cur().mode.lang() == Some(Lang::Sql) {
         ed.cur_mut().sql_comments_normalized = true;
     }
+    if ed.cur().mode.lang() == Some(Lang::Php) && ed.cur().php_comment_use_syntax.is_none() {
+        let use_syntax = ed.lang_at(ed.point()) == Some(Lang::Php);
+        ed.cur_mut().php_comment_use_syntax = Some(use_syntax);
+    }
     if ed.cur().mode.lang() == Some(Lang::Mhtml) && ed.lang_at(ed.point()) == Some(Lang::JavaScript)
     {
         ed.cur_mut().script_comment_breaks = true;
@@ -163,6 +167,9 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
     // A line comment would swallow the closing template delimiter.
     let inline = expression.is_some();
     let (start, end) = match (lang, ed.cur().block_comments) {
+        (noel_syntax::Lang::Tsx, _) if ed.cur().structure().jsx_comment_at(ed.point()) => {
+            ("{/* ", " */}")
+        }
         (noel_syntax::Lang::C | noel_syntax::Lang::Cpp, Some(true)) => ("/* ", " */"),
         (noel_syntax::Lang::C | noel_syntax::Lang::Cpp, Some(false)) => ("// ", ""),
         (noel_syntax::Lang::JavaScript | noel_syntax::Lang::TypeScript, _) if inline => {
@@ -170,7 +177,14 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
         }
         _ => (start, info.comment_end),
     };
-    let first = start.trim_end().to_string();
+    // JSX inserts braces around a block comment. Searches and
+    // alignment use the JavaScript starter inside those braces.
+    let first = if start == "{/* " {
+        "/*"
+    } else {
+        start.trim_end()
+    }
+    .to_string();
     let mut starters = vec![first.clone()];
     use noel_syntax::Lang::*;
     if matches!(
@@ -210,7 +224,12 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
     if lang == Haskell {
         starters.push("{-".to_string());
     }
-    if lang == Php {
+    if lang == Html
+        && ed.cur().mode.lang() == Some(Php)
+        && ed.cur().php_comment_use_syntax == Some(true)
+    {
+        starters.extend(["//", "/*", "#"].map(String::from));
+    } else if lang == Php {
         starters.push("#".to_string());
     }
     // A query's or Clojure's comment is `;;` on a line of its own, as in Lisp,
@@ -345,6 +364,12 @@ fn comment_search_forward(
             // its `/`. SGML, Protobuf and go.work use exactly one starter.
             let rep = st.chars().last().unwrap();
             let mut end = pos + st.len();
+            // In an HTML island a PHP comment can still be found
+            // syntactically, but the HTML starter regexp won't match
+            // the whitespace following its delimiter.
+            if syn.start.starts_with("<!--") && st != "<!--" {
+                return Some((pos, end));
+            }
             if !st.starts_with("<!--")
                 && !matches!(
                     structure.lang,
@@ -564,6 +589,13 @@ fn comment_indent(ed: &mut Editor) -> CmdResult {
         return Ok(());
     }
     let found = comment_search_forward(ed.cur(), &syn, bol, eol);
+    if bol == ed.point_min()
+        && syn.start.starts_with("<!--")
+        && found.is_some_and(|(p, _)| !ed.cur().text.starts_with_at(p, "<!--"))
+    {
+        ed.set_point(bol);
+        return Err(CmdError::user("Beginning of buffer"));
+    }
     // Neither Lua's long brackets nor Protobuf's /* ... */ comments
     // affect their modes' syntax tables.
     let line_only = matches!(
@@ -631,6 +663,11 @@ fn comment_indent(ed: &mut Editor) -> CmdResult {
     let result = if alone && !sgml {
         indent_according_to_mode(ed)
     } else {
+        if ed.cur().mode.lang() == Some(noel_syntax::Lang::Ruby) {
+            // Inserting a starter invalidated the previous line's
+            // syntax information. Its hash can be a heredoc interpolation.
+            ed.update_syntax();
+        }
         let indent = match alone {
             true => wanted,
             false => comment_choose_indent(ed, &syn, wanted),
@@ -1056,7 +1093,9 @@ fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
             // The starter, repeated (for single-char starters), and one space of padding.
             let rep = st.chars().last().unwrap_or(' ');
             let mut se = spt + st.len();
-            if !st.starts_with("/*") && st != "<!--" {
+            // php-ts-mode includes every star in a docblock opener.
+            let php = ed.cur().mode.lang() == Some(noel_syntax::Lang::Php);
+            if (php || !st.starts_with("/*")) && st != "<!--" {
                 for (p, c) in t.chars_from(se) {
                     if c != rep {
                         break;
@@ -1076,14 +1115,34 @@ fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
                 ender = "-->";
             }
             if !ender.is_empty() {
-                let mut ee = ept - ender.len();
-                if ee > se && t.char_before(ee) == Some(' ') {
+                let mut ee = (ept - ender.len()).max(se);
+                if php && ender == "*/" {
+                    // The final star of an empty docblock may already
+                    // belong to its opener. Strip the remaining run of
+                    // stars and all horizontal padding before it.
+                    while ee > se && t.char_before(ee) == Some('*') {
+                        ee -= 1;
+                    }
+                    while ee > se && matches!(t.char_before(ee), Some(' ' | '\t')) {
+                        ee -= 1;
+                    }
+                } else if ee > se && t.char_before(ee) == Some(' ') {
                     ee -= 1;
                 }
                 cut_end = Some(ee..ept);
             }
             let mut removed = se - spt;
-            if let Some(r) = cut_end {
+            // PHP deletes the starter backward before removing the
+            // closer. This first edit determines where undo puts point.
+            if php {
+                ed.set_point(se);
+                ed.replace(spt..se, "")?;
+                se = spt;
+            }
+            if let Some(mut r) = cut_end {
+                if php {
+                    r = r.start - removed..r.end - removed;
+                }
                 let body_end = r.start;
                 removed += r.len();
                 ed.replace(r, "")?;
@@ -1096,13 +1155,15 @@ fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
                     removed += body.len() - unquoted.len();
                     requote(ed, se, &body, &unquoted)?;
                 }
-            } else if se <= ed.text_len() {
+            } else if !php && se <= ed.text_len() {
                 // Removing a line starter deletes backward from the
                 // end of its padding. Undo restores point there when
                 // the command began at the starter.
                 ed.set_point(se);
             }
-            ed.replace(spt..se, "")?;
+            if !php {
+                ed.replace(spt..se, "")?;
+            }
             let t = &ed.cur().text;
             pos = ept.saturating_sub(removed).max(spt).min(t.point_max());
         }
@@ -1186,6 +1247,16 @@ fn comment_only(ed: &mut Editor, beg: usize, end: usize) -> Result<bool, CmdErro
         }
         if pos >= end {
             return Ok(true);
+        }
+        // comment-only-p scans PHP comments even if the active HTML
+        // delimiters won't let uncomment-region remove one.
+        if ed.cur().mode.lang() == Some(noel_syntax::Lang::Php)
+            && syn.start.starts_with("<!--")
+            && (t.starts_with_at(pos, "//")
+                || (t.starts_with_at(pos, "#") && !t.starts_with_at(pos, "#[")))
+        {
+            pos = t.line_limit(pos);
+            continue;
         }
         if ed.cur().mode.lang() == Some(noel_syntax::Lang::Make)
             && let Some(comment) = ed.cur().structure().comment_beside(pos, false)
@@ -1271,11 +1342,17 @@ pub fn comment_dwim(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     ed.insert(&padright(&syn.start))?;
     if matches!(
         ed.cur().mode.lang(),
-        Some(noel_syntax::Lang::Dockerfile | noel_syntax::Lang::Elixir)
+        Some(
+            noel_syntax::Lang::Dockerfile
+                | noel_syntax::Lang::Elixir
+                | noel_syntax::Lang::Tsx
+                | noel_syntax::Lang::Php
+                | noel_syntax::Lang::Ruby
+        )
     ) {
-        // A blank inside a continued RUN or COPY, or after the
-        // last statement of an unfinished Elixir block, can be
-        // outside the construct until the comment starter is there.
+        // A blank inside a continued RUN or COPY, an unfinished
+        // block, or an HTML fragment after PHP may be outside
+        // that construct until the comment starter is there.
         indent_according_to_mode(ed)?;
     }
     let end = padleft(&syn.end);
@@ -1382,7 +1459,13 @@ fn c_ts_common_comment_indent_new_line(ed: &mut Editor) -> CmdResult {
     let chars = |s: &str| s.chars().count();
     let run =
         |s: &str, set: &[char]| -> String { s.chars().take_while(|c| set.contains(c)).collect() };
-    let prefix = if let Some(i) = line.find("//") {
+    let prefix = if ed.cur().mode.lang() == Some(noel_syntax::Lang::Php)
+        && let Some(i) = line.find('#')
+    {
+        let marks = run(&line[i..], &['#']);
+        let spaces = run(&line[i + marks.len()..], &[' ']);
+        format!("{}{marks}{spaces}", " ".repeat(chars(&line[..i])))
+    } else if let Some(i) = line.find("//") {
         let rest = &line[i + 2..];
         let marks = run(rest, &['/', '!']);
         let spaces = run(&rest[marks.len()..], &[' ']);

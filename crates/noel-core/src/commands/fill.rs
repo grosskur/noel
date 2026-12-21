@@ -1103,6 +1103,9 @@ fn comment_starters(ed: &mut Editor) -> &'static [&'static str] {
 
 fn comment_starters_at(ed: &mut Editor, pos: usize) -> &'static [&'static str] {
     let lang = ed.lang_at(pos);
+    if lang == Some(Lang::Php) {
+        return &["//", "/*", "#"];
+    }
     match lang.and_then(|l| l.info().comment_start) {
         Some(s) if s.starts_with('#') => &["#"],
         Some(s) if s.starts_with("--") => &["--"],
@@ -1120,10 +1123,24 @@ fn comment_starters_at(ed: &mut Editor, pos: usize) -> &'static [&'static str] {
 /// after code is, and one that a string holds.
 fn text_at(ed: &mut Editor, pos: usize) -> bool {
     let starters = comment_starters_at(ed, pos);
+    let php_html = ed.cur().mode.lang() == Some(Lang::Php) && ed.lang_at(pos) == Some(Lang::Html);
     let lua = ed.cur().mode.lang() == Some(Lang::Lua);
     let sql_comments = ed.cur().sql_comments_normalized;
     let st = ed.structure();
     let t = st.text;
+    if php_html {
+        // The HTML tree recognizes <!-- -->. prog-fill-reindent-defun
+        // instead uses the PHP syntax table throughout the buffer.
+        let end = t.line_limit(pos);
+        return st.open_quote_on_line(pos, "\"'").is_some()
+            || t.chars_from(t.line_beginning(pos))
+                .take_while(|&(p, _)| p < end)
+                .any(|(p, ch)| match ch {
+                    '/' => t.starts_with_at(p, "//") || t.starts_with_at(p, "/*"),
+                    '#' => !t.starts_with_at(p, "#["),
+                    _ => false,
+                });
+    }
     // lua-ts-mode's syntax table knows no long brackets: a `--[[`
     // comment is one as far as its first line goes, and a `[[` string
     // none. In those `M-q` reindents, as there, which leaves their
@@ -1155,7 +1172,7 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
     let mut p = t.line_beginning(pos);
     // The grammar may lose an unclosed block comment altogether.
     // A break or transposition can leave point on a subsequent line.
-    if matches!(st.lang, Some(Lang::C | Lang::Cpp))
+    if matches!(st.lang, Some(Lang::C | Lang::Cpp | Lang::Tsx))
         && st.tree.is_some_and(|tree| tree.root_node().has_error())
     {
         for (at, ch) in t
@@ -1172,6 +1189,14 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
     }
     while p < eol {
         if let Some(s) = starters.iter().find(|s| t.starts_with_at(p, s)) {
+            // At the edge of an HTML fragment point can be in PHP even
+            // though the comment marker is in the embedded range.
+            if st.lang == Some(Lang::Php)
+                && st.mhtml.is_some_and(|page| page.embedded_at(p).is_some())
+                && !t.starts_with_at(p, "#[")
+            {
+                return true;
+            }
             // Elixir's syntax table still sees the interpolation
             // introducer inside a string. The tree has already
             // switched to embedded code at the following brace.
@@ -1233,6 +1258,10 @@ pub fn c_fill_paragraph(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
     let pt = ed.point();
     let lang = ed.lang_at(pt)?;
+    if lang == Lang::Html && ed.cur().mode.lang() == Some(Lang::Php) {
+        // c-ts-common has no PHP comment node to fill in the HTML tree.
+        return Some(None);
+    }
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
     let tabs = ed.get::<s::IndentTabsMode>();
     let st = ed.structure();
@@ -1324,6 +1353,11 @@ fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
                     open += 1;
                 }
                 if let Some(p) = &mut p {
+                    // In TSX the trailing padding belongs to the
+                    // delimiter. Filling leaves point after the text.
+                    if lang == Lang::Tsx && pt > p.texts[0].end && pt <= r.end - 2 {
+                        ed.set_point(p.texts[0].end);
+                    }
                     if p.texts[0].start > open + 1 {
                         p.first_prefix.truncate(open - p.range.start);
                         p.first_prefix.push(' ');
@@ -1470,7 +1504,8 @@ fn line_comment(
         let continued = st.lang == Some(Lang::Make)
             && bol > t.point_min()
             && t.char_before(bol - 1) == Some('\\');
-        if !continued && comment_between(m, eol).is_none_or(|c| c.start != m) {
+        let php_prefix = st.lang == Some(Lang::Php) && marker == "//";
+        if !continued && !php_prefix && comment_between(m, eol).is_none_or(|c| c.start != m) {
             return None;
         }
         Some((m, skip_blanks(t, m + marker.len())))
@@ -1501,7 +1536,7 @@ fn line_comment(
         // Some modes keep the padding of an otherwise empty comment
         // before a continuation. The join adds a space after that prefix.
         let continued = ts == eol
-            && matches!(st.lang, Some(Lang::GoMod | Lang::Elixir))
+            && matches!(st.lang, Some(Lang::GoMod | Lang::Elixir | Lang::Php))
             && l + 1 < t.line_count()
             && comment_line(l + 1).is_some_and(|(_, text)| text < t.line_end(l + 1));
         Some((m, if ts < eol || continued { ts } else { after }))

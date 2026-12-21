@@ -1,0 +1,10 @@
+# Treat quoted words as an expression when transposing in a comment.
+--- file a.rb
+# greeting
+class Hello
+  def greetputs               #     (name)<point> "Hello #{name}"
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+C-M-t

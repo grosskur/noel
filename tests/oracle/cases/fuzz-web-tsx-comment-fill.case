@@ -1,0 +1,6 @@
+# Filling a JSX comment moves point out of the trailing padding.
+--- file a.tsx
+const x = <div>{/* hi <point>*/}<b/></div>;
+--- mode tsx-ts-mode
+--- keys
+M-q

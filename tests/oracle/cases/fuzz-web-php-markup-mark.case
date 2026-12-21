@@ -1,0 +1,11 @@
+# Marking at the end of the document leaves an HTML comment alone.
+--- file a.php
+<?php
+function f() {
+    return $a;
+?>
+<!-- <p><?= greet() ?></p> -->
+<point><eof>
+--- mode php-ts-mode
+--- keys
+C-M-h

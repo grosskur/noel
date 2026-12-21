@@ -1,0 +1,19 @@
+{
+  "buffer": "a.tsx",
+  "text": "export function f() { return <b>ok</b>; } // ",
+  "point": 42,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Not between two complete sexps",
+  "buffers": [
+    "a.tsx",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.tsx": "export function f() { return <b>ok</b>; } // "
+  },
+  "minibuffer": null
+}

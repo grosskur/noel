@@ -590,6 +590,8 @@ pub enum Paragraphs {
     CComments,
     /// sh-mode's: a `#!/` line separates too.
     Shell,
+    /// Ruby's: empty lines and form feeds at the start of a line.
+    Ruby,
     /// Markdown's while `M-q` fills a paragraph as text: a line that
     /// starts with `<!--` starts one, as a line that starts a comment
     /// does in any mode with comments whose `M-q` fills as text.
@@ -620,6 +622,7 @@ impl Paragraphs {
                 | Wgsl | Cue,
             ) => Paragraphs::CComments,
             Some(Bash | Fish | Nu) => Paragraphs::Shell,
+            Some(Ruby) => Paragraphs::Ruby,
             Some(Html | Mhtml | Xml | Astro | Erb | Vue | Svelte | Heex) => Paragraphs::Html,
             _ => Paragraphs::Text,
         }
@@ -628,7 +631,7 @@ impl Paragraphs {
     /// Whether the line starting at `bol` separates paragraphs (blank or
     /// matching the mode's `paragraph-separate`).
     pub fn is_separator(self, t: &Text, bol: usize) -> bool {
-        if matches!(self, Paragraphs::Shell) {
+        if matches!(self, Paragraphs::Shell | Paragraphs::Ruby) {
             return looking_at_separator(t, bol, self);
         }
         let eol = t.line_limit(bol);
@@ -663,6 +666,7 @@ impl Paragraphs {
                 p > m && skip_whitespace(t, p, eol) == eol
             }
             Paragraphs::Shell => t.starts_with_at(pos, "#!/"),
+            Paragraphs::Ruby => t.char_at(pos) == Some('\x0c') && pos == t.line_beginning(pos),
         }
     }
 
@@ -747,9 +751,8 @@ fn line_starts_paragraph(t: &Text, bol: usize, style: Paragraphs) -> bool {
 /// tabs and form feeds (`looking-at paragraph-separate`), or the mode's
 /// own separator.
 fn looking_at_separator(t: &Text, pos: usize, style: Paragraphs) -> bool {
-    // In sh-mode only a completely empty line separates, not a
-    // line containing spaces.
-    if matches!(style, Paragraphs::Shell) {
+    // These modes keep lines containing only spaces in the paragraph.
+    if matches!(style, Paragraphs::Shell | Paragraphs::Ruby) {
         return t.line_limit(pos) == pos || style.separates(t, pos);
     }
     blank_to_eol(t, pos) || style.separates(t, pos)

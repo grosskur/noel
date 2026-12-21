@@ -1,0 +1,10 @@
+# Recover indentation when a leading dot separates from a declaration.
+--- file a.rb
+class Hello
+        .<point>  def greet(name)
+    puts name
+    x end
+end
+--- mode ruby-ts-mode
+--- keys
+M-j

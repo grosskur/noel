@@ -1,0 +1,9 @@
+# A completely empty line still separates Ruby paragraphs.
+--- file a.rb
+def f
+
+  hello<point>
+end
+--- mode ruby-ts-mode
+--- keys
+M-h

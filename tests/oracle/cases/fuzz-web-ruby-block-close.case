@@ -1,0 +1,10 @@
+# Break before the closing bar of a parameter list.
+--- file a.rb
+def names(users)
+  users.map do |user<point>|
+    user.name.upcase
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+RET

@@ -1,0 +1,8 @@
+# Transpose the whole JSX element with the return keyword.
+--- file a.tsx
+function f() {
+  return <point><b>{name}</b>;
+}
+--- mode tsx-ts-mode
+--- keys
+C-M-t

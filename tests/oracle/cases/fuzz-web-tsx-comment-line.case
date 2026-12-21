@@ -1,0 +1,8 @@
+# Point inside the nested tag determines how to comment this line.
+--- file a.tsx
+function Hello() {
+  return <div><Butt<point>on /></div>;
+}
+--- mode tsx-ts-mode
+--- keys
+C-x C-;

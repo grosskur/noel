@@ -1,0 +1,19 @@
+{
+  "buffer": "a.tsx",
+  "text": "const tag = (x: string)\n=> <b>{x}</b>;\n",
+  "point": 25,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.tsx",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.tsx": "const tag = (x: string) => <b>{x}</b>;\n"
+  },
+  "minibuffer": null
+}

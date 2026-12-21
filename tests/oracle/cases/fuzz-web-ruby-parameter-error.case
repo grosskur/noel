@@ -1,0 +1,10 @@
+# Align an invalid parameter under the opening parenthesis.
+--- file a.rb
+class X
+  def test(
+<point>NAME)
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+TAB

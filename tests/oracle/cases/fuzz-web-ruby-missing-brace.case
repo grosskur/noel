@@ -1,0 +1,11 @@
+# Look for a list with an unmatched interpolation brace.
+--- file a.rb
+# greeting
+class Hello
+  def greet(name)
+    puts "Hello #{name}<point>"
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+DEL C-M-n

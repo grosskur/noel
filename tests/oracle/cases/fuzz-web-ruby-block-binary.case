@@ -1,0 +1,10 @@
+# Indent a binary expression after a malformed block parameter.
+--- file a.rb
+def names(users)
+  users.map do |Zuser|
+<point>    user.name.upcase
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+TAB

@@ -1,0 +1,8 @@
+# The final angle bracket aligns with the line containing the closing tag.
+--- file a.tsx
+function Hello() {
+  return <p>Hi</p<point>>;
+}
+--- mode tsx-ts-mode
+--- keys
+RET

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.php",
+  "text": "<?php ?>\n<p>first /* notes */ second</p>\n",
+  "point": 13,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.php",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.php": "<?php ?>\n<p>first /* notes */ second</p>\n"
+  },
+  "minibuffer": null
+}

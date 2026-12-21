@@ -1,0 +1,11 @@
+# Align a leading chain dot to a class constant.
+--- file a.rb
+# greeting
+class Hello
+<point>  def greet(name)
+    puts "Hello #{name}"
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+.

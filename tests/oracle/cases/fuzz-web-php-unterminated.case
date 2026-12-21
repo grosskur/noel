@@ -1,0 +1,9 @@
+# A raw quote in an incomplete string is no sibling anchor.
+--- file a.php
+<?php
+    'nam,
+$opts = [
+<point>];
+--- mode php-ts-mode
+--- keys
+)

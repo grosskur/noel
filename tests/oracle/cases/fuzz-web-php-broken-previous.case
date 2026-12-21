@@ -1,0 +1,12 @@
+# A missing quote makes the previous intact group the parameter list.
+--- file a.php
+<?php
+// greeting
+function greet($name) {
+    return "Hi $name //
+}
+?>
+<P><?= GREET // <point>
+--- mode php-ts-mode
+--- keys
+C-M-p

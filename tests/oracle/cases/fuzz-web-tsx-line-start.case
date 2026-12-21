@@ -1,0 +1,8 @@
+# Editing after the opening element aligns the first child to its tag column.
+--- file a.tsx
+function Hello() {
+  return <p><point>Hi</p>;
+}
+--- mode tsx-ts-mode
+--- keys
+RET

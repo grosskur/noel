@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rb",
+  "text": "def names(users)\n  users.\n    map do |user|\n    user.name.upcase\n  end\nend\n",
+  "point": 31,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.rb",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rb": "def names(users)\n  users.map do |user|\n    user.name.upcase\n  end\nend\n"
+  },
+  "minibuffer": null
+}

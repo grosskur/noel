@@ -1,0 +1,19 @@
+{
+  "buffer": "a.php",
+  "text": "<!-- greeting -->\n<?php echo $x; ?>\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No defun detected at point",
+  "buffers": [
+    "a.php",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.php": "<!-- greeting -->\n<?php echo $x; ?>\n"
+  },
+  "minibuffer": null
+}

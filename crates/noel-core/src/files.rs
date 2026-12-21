@@ -61,9 +61,15 @@ fn base_name(path: &Path) -> String {
         .unwrap_or_else(|| path.to_string_lossy().into_owned())
 }
 
-/// ASCII with no ESC, which Emacs's coding detection leaves undecided.
+/// ASCII with no ESC.
 fn is_plain_ascii(s: &str) -> bool {
     s.is_ascii() && !s.contains('\x1b')
+}
+
+/// Emacs leaves the coding undecided when it detects only a line
+/// ending. Without a line ending, even an empty file defaults to UTF-8.
+fn undecided_coding(decoded: &Decoded) -> bool {
+    !decoded.format.bom && is_plain_ascii(&decoded.text) && decoded.text.contains(['\n', '\r'])
 }
 
 /// `path` with symbolic links resolved (`file-truename`), also for a file
@@ -231,8 +237,7 @@ pub fn find_file_noselect(ed: &mut Editor, path: &Path) -> Result<BufferId, CmdE
         _ => Mode::Text,
     };
     let b = ed.create_buffer(&name, BufferKind::File, mode);
-    let ascii_only =
-        loaded.exists && is_plain_ascii(&loaded.decoded.text) && !loaded.decoded.format.bom;
+    let ascii_only = undecided_coding(&loaded.decoded);
     {
         let buf = ed.buf_mut(b);
         buf.text.reset(Rope::from_str(&loaded.decoded.text));
@@ -532,7 +537,7 @@ pub(crate) fn reread_file(ed: &mut Editor, b: BufferId, how: Revert) -> CmdResul
             path.display()
         )));
     }
-    let ascii_only = is_plain_ascii(&loaded.decoded.text) && !loaded.decoded.format.bom;
+    let ascii_only = undecided_coding(&loaded.decoded);
     let buf = ed.buf_mut(b);
     let ro = buf.text.is_read_only();
     // Undo's record of the first change is of the buffer as last saved,

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.php",
+  "text": "<p><?= greet('Sam') ?></p>\n",
+  "point": 23,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.php",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.php": "<p><?= greet('Sam') ?></p>\n"
+  },
+  "minibuffer": null
+}

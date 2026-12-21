@@ -9,6 +9,7 @@ publish.workspace = true
 
 [dependencies]
 noel-text.workspace = true
+libc.workspace = true
 ropey.workspace = true
 rustix = { workspace = true, features = ["time"] }
 tree-sitter.workspace = true

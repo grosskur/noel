@@ -1,0 +1,10 @@
+# Move up to the enclosing array through incomplete quoted keys.
+--- file a.php
+<?php
+$opts = [
+    ' => 'Zoë',
+    'NAME
+<point>];
+--- mode php-ts-mode
+--- keys
+C-M-u

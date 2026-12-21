@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "é",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Char: é (233, #o351, #xe9, file ...) point=1 of 1 (0%) column=0",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": ""
+  },
+  "minibuffer": null
+}

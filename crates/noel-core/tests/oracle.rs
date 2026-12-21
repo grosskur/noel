@@ -821,6 +821,74 @@ mod fuzz {
         ),
     ];
 
+    // These additional documents are selected by mode. Keep the
+    // unfiltered varied stream stable for existing seed ranges.
+    const WEB_FIXTURES: &[ModeFixture] = &[
+        (
+            "a.tsx",
+            "tsx-ts-mode",
+            "const Badge = ({ label }: Props) => (\n  <span className=\"badge\">{label}</span>\n);\n",
+            false,
+            false,
+        ),
+        (
+            "a.tsx",
+            "tsx-ts-mode",
+            "function Menu() {\n  return (\n    <ul>\n      {items.map(x => <li key={x.id}>{x.title}</li>)}\n    </ul>\n  );\n}\n",
+            false,
+            false,
+        ),
+        (
+            "a.tsx",
+            "tsx-ts-mode",
+            "// Profile\nexport function Card() {\n  return <div>{/* user */}<Avatar size={24} /></div>;\n}\n",
+            false,
+            false,
+        ),
+        (
+            "a.php",
+            "php-ts-mode",
+            "<?php\n$opts = [\n    'name' => 'Zoë',\n    'debug' => true,\n];\n",
+            false,
+            false,
+        ),
+        (
+            "a.php",
+            "php-ts-mode",
+            "<?php\nclass User {\n    /** Display name */\n    public function name(): string {\n        return $this->name;\n    }\n}\n",
+            false,
+            false,
+        ),
+        (
+            "a.php",
+            "php-ts-mode",
+            "<section>\n<?php if ($user): ?>\n  <h1><?= $user->name ?></h1>\n<?php endif; ?>\n</section>\n",
+            false,
+            false,
+        ),
+        (
+            "a.rb",
+            "ruby-ts-mode",
+            "def names(users)\n  users.map do |user|\n    user.name.upcase\n  end\nend\n",
+            false,
+            false,
+        ),
+        (
+            "a.rb",
+            "ruby-ts-mode",
+            "opts = {\n  host: 'localhost',\n  ports: [80, 443], # web\n}\n",
+            false,
+            false,
+        ),
+        (
+            "a.rb",
+            "ruby-ts-mode",
+            "def render(title)\n  <<~HTML\n    <h1>#{title}</h1>\n  HTML\nend\n",
+            false,
+            false,
+        ),
+    ];
+
     // Each group is a complete step so reduction never splits a
     // binding or a prompt and its answer. Save both files to compare
     // edits to the background buffer as well as the selected buffer.
@@ -1133,6 +1201,11 @@ mod fuzz {
                     let only = std::env::var("NOEL_FUZZ_MODE").ok();
                     let (base, extra) = match effective {
                         Profile::Config => (CONFIG_FIXTURES, &[][..]),
+                        Profile::Varied
+                            if WEB_FIXTURES.iter().any(|f| Some(f.1) == only.as_deref()) =>
+                        {
+                            (WEB_FIXTURES, &[][..])
+                        }
                         Profile::Varied => (CONFIG_FIXTURES, MORE_FIXTURES),
                         Profile::Modes if only.is_none() => (MODE_FIXTURES, &[][..]),
                         _ => (MODE_FIXTURES, EXTRA_MODES),
@@ -1602,6 +1675,7 @@ mod fuzz {
             .chain(EXTRA_MODES)
             .chain(CONFIG_FIXTURES)
             .chain(MORE_FIXTURES)
+            .chain(WEB_FIXTURES)
         {
             assert!(modes.contains(name));
             let mode = noel_core::buffer::Mode::from_command(name).unwrap();

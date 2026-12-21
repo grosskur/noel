@@ -1,0 +1,19 @@
+{
+  "buffer": "a.tsx",
+  "text": "const x = <p>Hi {name}</p>;\n",
+  "point": 23,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No more list to move across",
+  "buffers": [
+    "a.tsx",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.tsx": "const x = <p>Hi {name}</p>;\n"
+  },
+  "minibuffer": null
+}

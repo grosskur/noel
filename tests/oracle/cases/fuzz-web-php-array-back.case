@@ -1,0 +1,9 @@
+# Backward sexp at the beginning of an array stays there without an error.
+--- file a.php
+<?php
+$opts = [
+<point>    'name' => 'Zoë',
+];
+--- mode php-ts-mode
+--- keys
+C-M-b

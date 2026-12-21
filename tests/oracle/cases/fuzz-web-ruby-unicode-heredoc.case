@@ -1,0 +1,10 @@
+# Move into an interpolation when a heredoc identifier starts with a non-ASCII letter.
+--- file a.rb
+def render(title)
+  <<~é<point>HTML
+    <h1>#{title}</h1>
+  HTML
+end
+--- mode ruby-ts-mode
+--- keys
+C-M-d C-M-d

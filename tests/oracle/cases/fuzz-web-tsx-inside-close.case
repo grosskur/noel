@@ -1,0 +1,6 @@
+# Previous list from within a closing tag reaches the preceding expression.
+--- file a.tsx
+const x = <p>Hi {name}</<point>p>;
+--- mode tsx-ts-mode
+--- keys
+C-M-p

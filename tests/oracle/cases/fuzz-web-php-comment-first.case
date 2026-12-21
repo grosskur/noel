@@ -1,0 +1,6 @@
+# Revisiting an inline PHP comment on the first line leaves point at buffer start.
+--- file a.php
+<p><?= x<point>; ?></p>
+--- mode php-ts-mode
+--- keys
+M-; M-;

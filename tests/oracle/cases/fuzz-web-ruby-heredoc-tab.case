@@ -1,0 +1,10 @@
+# Move through the leading whitespace in a heredoc.
+--- file a.rb
+def render(title)
+  <<~HTML
+  <point>  <h1>#{title}</h1>
+  HTML
+end
+--- mode ruby-ts-mode
+--- keys
+TAB

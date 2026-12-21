@@ -1,0 +1,9 @@
+# The less-than comparison operator continues the binary expression.
+--- file a.tsx
+function Demo() {
+  x = a
+<point>< b;
+}
+--- mode tsx-ts-mode
+--- keys
+TAB

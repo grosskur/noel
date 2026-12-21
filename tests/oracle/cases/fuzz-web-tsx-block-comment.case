@@ -1,0 +1,9 @@
+# After a JSX return statement a split block comment uses the line indentation.
+--- file a.tsx
+function F(){
+  return <p>Hi</p>;	{/*
+<point>b */}
+}
+--- mode tsx-ts-mode
+--- keys
+TAB

@@ -129,8 +129,7 @@ pub fn mode_line(ed: &Editor, w: WindowId, percent: &str) -> (String, Faces) {
 }
 
 /// The buffer's coding-system mnemonic: `U` for UTF-8, `-` for a file
-/// that has only been seen as plain ASCII (Emacs leaves its coding system
-/// undecided).
+/// whose coding system is still undecided.
 fn buffer_coding_mnemonic(ed: &Editor, b: crate::buffer::BufferId) -> char {
     let buf = ed.buf(b);
     match (&buf.file, buf.kind) {

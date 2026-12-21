@@ -1,0 +1,21 @@
+{
+  "buffer": "a.php",
+  "text": "<?php\n$opts = [\n    'debug' => true,\n];\n",
+  "point": 37,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [
+    ""
+  ],
+  "message": null,
+  "buffers": [
+    "a.php",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.php": "<?php\n$opts = [\n    'debug' => true,\n];\n"
+  },
+  "minibuffer": null
+}

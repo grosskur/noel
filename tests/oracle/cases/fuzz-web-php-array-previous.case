@@ -1,0 +1,9 @@
+# The first array entry is outside any list for previous group.
+--- file a.php
+<?php
+$opts = [
+  'x' => <point>1,
+];
+--- mode php-ts-mode
+--- keys
+C-M-p
