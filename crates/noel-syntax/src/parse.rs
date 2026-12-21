@@ -21,6 +21,26 @@ use tree_sitter::{InputEdit, ParseOptions, ParseState, Parser, Point, Tree};
 use crate::language::Lang;
 use crate::mhtml::{self, MhtmlTrees};
 
+/// A scheduling pause can outlast the entire budget for a small
+/// parse. Charge only the editor thread's work when possible. Large
+/// inputs and platforms without the clock keep their elapsed deadlines.
+pub(crate) fn short_parse_timeout(bytes: usize, budget: Duration) -> Option<impl Fn() -> bool> {
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    {
+        use rustix::time::{ClockId, clock_gettime};
+        let now = || Duration::try_from(clock_gettime(ClockId::ThreadCPUTime)).unwrap();
+        (bytes <= 4096).then(|| {
+            let deadline = now() + budget;
+            move || now() >= deadline
+        })
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    {
+        let _ = (bytes, budget);
+        None::<fn() -> bool>
+    }
+}
+
 /// Called from a worker thread when its parse is done.
 pub type Notifier = Arc<dyn Fn() + Send + Sync>;
 

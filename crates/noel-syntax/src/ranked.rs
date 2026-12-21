@@ -463,10 +463,10 @@ pub(crate) fn parse_range(
     if SLOW.with_borrow(|slow| !slow.is_empty() && slow.contains(&key())) {
         return None;
     }
-    let deadline = Instant::now() + NODE_BUDGET;
+    let expired = node_timeout(r.len());
     let mut ran_out = false;
     let mut progress = |_: &ParseState| {
-        if Instant::now() >= deadline {
+        if expired() {
             ran_out = true;
             return ControlFlow::Break(());
         }
@@ -493,6 +493,14 @@ pub(crate) fn parse_range(
     }
     parser.reset();
     tree
+}
+
+/// Check the cheaper wall clock first. A preempted editor must not
+/// permanently blacklist an ordinary line of markup as slow.
+fn node_timeout(bytes: usize) -> impl Fn() -> bool {
+    let cpu = crate::parse::short_parse_timeout(bytes, NODE_BUDGET);
+    let deadline = Instant::now() + NODE_BUDGET;
+    move || Instant::now() >= deadline && cpu.as_ref().is_none_or(|expired| expired())
 }
 
 /// How many texts are remembered as too slow to parse.
@@ -540,6 +548,16 @@ pub(crate) fn collect_jsdoc(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[test]
+    fn a_scheduling_pause_does_not_suppress_short_inline_markup() {
+        let short = node_timeout(40);
+        let long = node_timeout(4097);
+        std::thread::sleep(NODE_BUDGET + Duration::from_millis(10));
+        assert!(!short());
+        assert!(long());
+    }
 
     #[test]
     fn applications_outside_the_range_give_no_spans() {

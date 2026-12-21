@@ -2997,12 +2997,8 @@ impl<'a> Structure<'a> {
         // suppress the warning even after parsing has finished. Charge
         // the thread's own work and give the full slice to that parse.
         // Keep the wall-clock deadline and retry for large prefixes.
-        #[cfg(any(target_os = "linux", target_os = "macos"))]
-        if pos <= 4096 {
-            use rustix::time::{ClockId, clock_gettime};
-            let now = || Duration::try_from(clock_gettime(ClockId::ThreadCPUTime)).unwrap();
-            let deadline = now() + Duration::from_millis(2);
-            return self.blink(pos, || quit() || now() >= deadline, None);
+        if let Some(expired) = crate::parse::short_parse_timeout(pos, Duration::from_millis(2)) {
+            return self.blink(pos, || quit() || expired(), None);
         }
         let start = Instant::now();
         let deadline = start + Duration::from_millis(2);

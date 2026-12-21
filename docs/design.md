@@ -2029,7 +2029,10 @@ Notes:
     trees and never parse.
 - The text of one node parsed on its own as it is drawn (Markdown's
   inline text, HTML and fenced code, a JavaScript doc comment, or SQL
-  in a string) has 50 ms.
+  in a string) has 50 ms. On Linux and macOS, ranges up to 4 KiB
+  use the editor thread's CPU time, so a scheduling delay cannot
+  cause a short line to lose its formatting on the next redisplay.
+  Longer ranges and other platforms use elapsed time.
   - A parse that runs out leaves the text without that grammar's faces,
     and is not tried again until the text changes.
   - `tree-sitter-md`'s inline grammar takes time quadratic in the length
