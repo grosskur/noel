@@ -193,10 +193,16 @@ fn stale_flag_and_renamed_replacement() {
 fn quoted_names_cannot_supply_fake_rows() {
     let mut h = dir();
     let base = h.dir.path().join("docs");
-    let bad = OsString::from_vec(b"special\nD bad\xff".to_vec());
+    // APFS refuses names that are not UTF-8 (EILSEQ), so only the
+    // newline is tested on macOS.
+    #[cfg(target_os = "macos")]
+    let (name, quoted) = (&b"special\nD bad"[..], "special\\nD bad");
+    #[cfg(not(target_os = "macos"))]
+    let (name, quoted) = (&b"special\nD bad\xff"[..], "special\\nD bad\\377");
+    let bad = OsString::from_vec(name.to_vec());
     fs::write(base.join(&bad), "strange").unwrap();
     h.type_keys("C-x C-j M-> p");
-    at(&h, "special\\nD bad\\377");
+    at(&h, quoted);
     assert_eq!(h.text().lines().count(), 7);
     h.type_keys("d x yes RET");
     assert!(!base.join(bad).exists());
