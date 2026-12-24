@@ -1,0 +1,11 @@
+# Joining tags after deleting a quote can leave an attribute split across several nodes.
+--- file a.html
+<!DOCTYPE html>
+<!-- note -->
+<div class="a"<point> id="b">
+  <p>Hello world.</p>
+  <img src="x.png" />
+</div>
+--- mode html-ts-mode
+--- keys
+DEL C-M-t TAB C-M-f C-M-k C-u - 2 C-b M-^ C-M-t

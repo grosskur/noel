@@ -1,0 +1,19 @@
+{
+  "buffer": "a.html",
+  "text": "<!-- <!DOCTYPE éhtml> -->\n<p>",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.html": "<!-- <!DOCTYPE éhtml> -->\n<p>"
+  },
+  "minibuffer": null
+}

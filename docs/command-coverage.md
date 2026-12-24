@@ -12,10 +12,10 @@ least once. A command with a global binding may have run through `M-x`.
 
 | Suite | Cases | Dispatched | Returned | Globally bound and dispatched |
 |---|---:|---:|---:|---:|
-| Batch | 4688 | 458 | 449 | 221 |
+| Batch | 4730 | 458 | 449 | 221 |
 | Terminal | 248 | 104 | 100 | 81 |
 | Intermediate states | 6 | 36 | 36 | 27 |
-| Combined | 4942 | 477 | 468 | 236 |
+| Combined | 4984 | 477 | 468 | 236 |
 
 ## Commands without a dispatch
 

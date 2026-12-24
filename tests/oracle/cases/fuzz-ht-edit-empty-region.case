@@ -1,0 +1,8 @@
+# Indenting an empty region leaves the closing tag where it was.
+--- file a.html
+<ul>
+  <li>Tom</li>
+  <point><mark></ul>
+--- mode html-ts-mode
+--- keys
+C-M-\

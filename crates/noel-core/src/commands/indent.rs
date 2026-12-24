@@ -697,6 +697,7 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
                     | Lang::Tsx
                     | Lang::Yaml
                     | Lang::Markdown
+                    | Lang::Html
                     | Lang::Mhtml
                     | Lang::Starlark
                     | Lang::Hcl

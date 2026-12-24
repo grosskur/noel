@@ -1,0 +1,9 @@
+# Redo of a joined paragraph ends at the collapsed space inside the comment.
+--- file a.html
+<div>
+  <p>Hello.</p> <!--  -->
+  <img<point> src="a" />
+</div>
+--- mode html-ts-mode
+--- keys
+M-q C-/ C-f C-/

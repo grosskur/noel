@@ -1,0 +1,6 @@
+# The second opening angle is within a string when scanned from this position.
+--- file a.html
+<a <point>x="a"b" <img src="x" /><eof>
+--- mode html-ts-mode
+--- keys
+C-M-d

@@ -1,0 +1,7 @@
+# Skip both slash tokens after a syntax error before moving over the function.
+--- file a.ts
+)<point>// ts comment
+function f() {}
+--- mode typescript-ts-mode
+--- keys
+C-M-f C-M-b C-M-e

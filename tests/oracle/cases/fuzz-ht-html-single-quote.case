@@ -1,0 +1,6 @@
+# Attribute motion counts characters across single quotes and multibyte text.
+--- file a.html
+<p z='é'あ'<point> <a x='a'><eof>
+--- mode html-ts-mode
+--- keys
+C-M-b

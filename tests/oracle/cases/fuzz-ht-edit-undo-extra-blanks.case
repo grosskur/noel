@@ -1,0 +1,9 @@
+# Undo leaves a mark from the second line before its newline even with excess sentence blanks.
+--- file a.html
+<div>
+  <p>Hi.</p>   <point>
+<mark>  more
+</div>
+--- mode html-ts-mode
+--- keys
+M-q C-/

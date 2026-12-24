@@ -1,0 +1,6 @@
+# An intact single-quoted value can precede a stray quote.
+--- file a.html
+<p z='é<point>'あ' <a x='a'><eof>
+--- mode html-ts-mode
+--- keys
+C-M-u

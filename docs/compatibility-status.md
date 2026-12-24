@@ -1,5 +1,28 @@
 # Terminal Emacs compatibility after the review
 
+## HTML and HCL
+
+The [seventeenth replay](../tests/oracle/campaign.md#html-and-hcl)
+resolved the remaining HTML transposition difference. All 2,188
+archived HTML sessions matched and every previous match held.
+The batch suite gained 42 cases. All 1,500 fresh sessions matched,
+including fixes for HTML filling and undo, TypeScript comment motion
+and parenthesis feedback with a zero repeat count.
+
+**Noel stops at the end of an unfinished block.** In all 73 missing
+recordings, the HCL package used by Emacs kept searching for a
+closing brace at the buffer end. Terraform inherits the same scan.
+Noel matched every prefix up to the command that hung. Two headless
+tests check the results on unfinished blocks and replay all 73 full
+inputs with a time limit. They cannot establish a final Emacs state.
+
+Of 153,500 archived sessions, 153,350 matched the original recordings,
+77 differed and 73 lacked recordings. On recording the differences
+again, 76 matched. Only MHTML redo still differed in batch mode.
+The corresponding [terminal test](../tests/oracle-tty/cases/fuzz-pmj-mhtml-redo-80x24.case)
+matches Emacs with redisplay between commands. Separate position
+checks still found differences in malformed HTML and TypeScript.
+
 ## Bash editing
 
 The [sixteenth replay](../tests/oracle/campaign.md#bash-editing)

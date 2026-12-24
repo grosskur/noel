@@ -1,0 +1,9 @@
+# Undo restores a trailing tab before the joined line break and leaves mark between them.
+--- file a.html
+<div>
+  Text	<point>
+<mark>  next
+</div>
+--- mode html-ts-mode
+--- keys
+M-q C-/

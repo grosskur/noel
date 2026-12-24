@@ -361,7 +361,9 @@ pub fn self_insert_command(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     } else if n > 0 && ed.get::<s::ElectricIndentMode>() {
         electric_indent_char(ed, c)?;
     }
-    if matches!(c, ')' | ']' | '}') && n > 0 {
+    // Even with a zero repeat count the post-insert check runs
+    // when the character before point is the one just typed.
+    if matches!(c, ')' | ']' | '}') && ed.cur().text.char_before(ed.point()) == Some(c) {
         blink_matching_open(ed);
     }
     Ok(())

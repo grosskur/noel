@@ -1675,6 +1675,14 @@ mod fuzz {
         }
 
         fn new(seed: u64, profile: Profile) -> Random {
+            Self::generate(
+                seed,
+                profile,
+                std::env::var("NOEL_FUZZ_MODE").ok().as_deref(),
+            )
+        }
+
+        fn generate(seed: u64, profile: Profile, only: Option<&str>) -> Random {
             let mut rng = Rng::new(seed);
             let effective = match profile {
                 Profile::Expanded => match rng.below(100) {
@@ -1696,14 +1704,9 @@ mod fuzz {
             {
                 Profile::Workflows => return Self::workflow(&mut rng),
                 Profile::Modes | Profile::Languages | Profile::Config | Profile::Varied => {
-                    let only = std::env::var("NOEL_FUZZ_MODE").ok();
                     let (base, extra) = match effective {
                         Profile::Config => (CONFIG_FIXTURES, &[][..]),
-                        Profile::Varied
-                            if FILTERED_FIXTURES
-                                .iter()
-                                .any(|f| Some(f.1) == only.as_deref()) =>
-                        {
+                        Profile::Varied if FILTERED_FIXTURES.iter().any(|f| Some(f.1) == only) => {
                             (FILTERED_FIXTURES, &[][..])
                         }
                         Profile::Varied => (CONFIG_FIXTURES, MORE_FIXTURES),
@@ -1713,7 +1716,7 @@ mod fuzz {
                     let fixtures: Vec<_> = base
                         .iter()
                         .chain(extra)
-                        .filter(|f| only.as_ref().is_none_or(|m| m == f.1))
+                        .filter(|f| only.is_none_or(|m| m == f.1))
                         .collect();
                     assert!(!fixtures.is_empty(), "NOEL_FUZZ_MODE: no such mode");
                     let &(f, m, t, sir, sf) = fixtures[rng.below(fixtures.len())];
@@ -2252,6 +2255,102 @@ mod fuzz {
         }
         let case = Case::parse("workflow", &Random::new(87, Profile::Workflows).source()).unwrap();
         assert_eq!(case.files.len(), 2);
+    }
+
+    // The author's hcl-end-of-defun can loop at point-max when it
+    // never sees the nesting depth drop. Both major modes use it,
+    // including via mark-defun and prog-fill-reindent-defun. These
+    // headless tests exercise noel only: there is no GNU final state.
+    fn run_hcl_case(name: &str, source: &str) -> Expected {
+        let case = Case::parse(name, source).unwrap();
+        let (tx, rx) = mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = tx.send(run_case(&case));
+        });
+        rx.recv_timeout(Duration::from_secs(15))
+            .unwrap_or_else(|e| panic!("{name}: {e}\n{source}"))
+    }
+
+    #[test]
+    fn unfinished_hcl_blocks_stop_at_buffer_end() {
+        for (file, mode) in [("a.hcl", "hcl-mode"), ("a.tf", "terraform-mode")] {
+            for (text, indented) in [
+                ("x{", "x{"),
+                ("x {\nkey = 42\n", "x {\n  key = 42\n"),
+                (
+                    "x {\nkey = \"unterminated\n}\n",
+                    "x {\n  key = \"unterminated\n}\n",
+                ),
+            ] {
+                let eof = if text.ends_with('\n') { "" } else { "<eof>\n" };
+                let end = text.chars().count() + 1;
+                for keys in ["C-M-e", "C-M-h", "M-q"] {
+                    let source = format!(
+                        "--- file {file}\n<point>{text}{eof}--- mode {mode}\n--- keys\n{keys}\n"
+                    );
+                    let got = run_hcl_case(mode, &source);
+                    assert_eq!(
+                        got.text,
+                        if keys == "M-q" { indented } else { text },
+                        "{source}"
+                    );
+                    assert_eq!(got.point, if keys == "C-M-e" { end } else { 1 }, "{source}");
+                    assert_eq!(got.mark_active, keys == "C-M-h", "{source}");
+                    assert_eq!(got.mark, (keys == "C-M-h").then_some(end), "{source}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn hcl_sessions_that_timed_out_in_emacs() {
+        use sha2::{Digest, Sha256};
+
+        // Use the original generator profile and mode filter, independent
+        // of the environment. The first campaign sampled all languages.
+        const EXPANDED: &[u64] = &[
+            2027004922, 2027007686, 2027012954, 2027014531, 2027018304, 2027018422, 2027020089,
+            2027020944, 2027021065, 2027022175, 2027022715, 2027022825, 2027025107, 2027025466,
+            2027025521, 2027026684, 2027028370, 2027028528, 2027029271, 2027032422, 2027033137,
+            2027036067, 2027039578, 2027041210, 2027042257, 2027045525, 2027051168, 2027051743,
+            2027055765, 2027056361, 2027056530, 2027057364, 2027058491, 2027058586, 2027059290,
+            2027059467, 2027059644, 2027060886, 2027061656, 2027064484, 2027065257, 2027070059,
+            2027070868, 2027075336, 2027076295, 2027076372, 2027077122, 2027077431, 2027079851,
+            2027080364, 2027082504, 2027086479, 2027087594, 2027090753, 2027094153, 2027094813,
+            2027100303,
+        ];
+        const LANGUAGES: &[u64] = &[
+            2028200505, 2028200526, 2028200547, 2028200606, 2028200663, 2028200781, 2028200796,
+            2028200887,
+        ];
+        const VARIED: &[u64] = &[
+            2028210508, 2028210586, 2028210611, 2028210682, 2028210698, 2028210707, 2028210783,
+            2028210933,
+        ];
+        let mut inputs = Sha256::new();
+        for (profile, mode, seeds) in [
+            (Profile::Expanded, None, EXPANDED),
+            (Profile::Languages, Some("hcl-mode"), LANGUAGES),
+            (Profile::Varied, Some("hcl-mode"), VARIED),
+        ] {
+            for &seed in seeds {
+                let input = Random::generate(seed, profile, mode);
+                let source = input.source();
+                inputs.update(&source);
+                let got = run_hcl_case(&seed.to_string(), &source);
+                let positions = 1..=got.text.chars().count() + 1;
+                assert_eq!(got.buffer, input.filename, "{seed}");
+                assert!(positions.contains(&got.point), "{seed}");
+                assert!(got.mark.is_none_or(|m| positions.contains(&m)), "{seed}");
+                assert!(!got.exited && got.minibuffer.is_none(), "{seed}");
+            }
+        }
+        // Pin the 73 original input cases, in seed order. A change in
+        // fixture order or key distribution must not lose this coverage.
+        assert_eq!(
+            format!("{:x}", inputs.finalize()),
+            "20c0a5115d1d719d69a980efe1594fbd4f863748e863f1c6a19856fb5bc13af9"
+        );
     }
 
     /// A stored campaign can be replayed against another build without

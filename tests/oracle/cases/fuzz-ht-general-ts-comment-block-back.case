@@ -1,0 +1,7 @@
+# The closing delimiter ends the same comment on a backward scan.
+--- file a.ts
+)/* ts comment */<point>
+function f() {}
+--- mode typescript-ts-mode
+--- keys
+C-M-b

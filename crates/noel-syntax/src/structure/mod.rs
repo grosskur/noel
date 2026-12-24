@@ -563,6 +563,7 @@ impl<'a> Structure<'a> {
             Some(
                 Lang::Go
                     | Lang::Css
+                    | Lang::Html
                     | Lang::Mhtml
                     | Lang::Python
                     | Lang::Toml
@@ -592,7 +593,7 @@ impl<'a> Structure<'a> {
                 continue;
             }
             match c {
-                '\\' if open.is_some()
+                '\\' if (open.is_some() && self.lang != Some(Lang::Html))
                     || matches!(self.lang, Some(Lang::Bash | Lang::GoWork | Lang::Proto)) =>
                 {
                     skip = self.text.next_char_pos(p + 1)
@@ -965,7 +966,7 @@ impl<'a> Structure<'a> {
         let step = n.signum();
         let mut p = pos;
         for _ in 0..n.unsigned_abs() {
-            let mut region = self.scan_region(p);
+            let mut region = self.scan_region(p, step);
             // When python-ts-mode falls back to character motion
             // inside a string, pair the quotes encountered from point,
             // even across a broken string. The standalone syntax scan
@@ -1156,7 +1157,7 @@ impl<'a> Structure<'a> {
                         node.kind() == "rune_literal",
                     )),
                     RegionKind::Code { .. } if self.lang == Some(Lang::Html) => self
-                        .broken_attribute(p)
+                        .broken_sgml_string(p)
                         .map(|r| (r.start + 1..r.end - 1, r, false)),
                     _ => None,
                 };
@@ -1268,11 +1269,52 @@ impl<'a> Structure<'a> {
         region
     }
 
+    /// When editing a tag, a scan can pair quotes across attributes,
+    /// even if one of the quotes is in an error node. Keep this scan
+    /// inside the tag. At a boundary the adjoining text is significant.
+    fn html_tag_region(&self, pos: usize, in_value: bool) -> Option<Region<'a>> {
+        if self.lang != Some(Lang::Html) || pos <= self.floor {
+            return None;
+        }
+        let root = self.tree?.root_node();
+        if !root.has_error() && !in_value {
+            return None;
+        }
+        let tag = crate::up::chain(root, treesit::node_at(root, pos - 1)).find(|n| {
+            if matches!(n.kind(), "start_tag" | "self_closing_tag") {
+                return true;
+            }
+            // Without a closing angle the parser can leave the tag
+            // under an error node. Require an attribute to pair with,
+            // and keep the normal syntax of any comments inside it.
+            n.is_error()
+                && n.child(0).is_some_and(|c| c.kind() == "<")
+                && n.child(1).is_some_and(|c| c.kind() == "tag_name")
+                && n.child(2).is_some_and(|c| c.kind() == "attribute")
+                && self.text.char_before(n.end_byte()) != Some('>')
+                && !n.children(&mut n.walk()).any(|c| c.kind() == "comment")
+        })?;
+        (tag.start_byte() < pos && pos <= tag.end_byte() && (in_value || tag.has_error())).then(
+            || Region {
+                lo: tag.start_byte().max(self.floor),
+                hi: tag.end_byte().min(self.text.point_max()),
+                kind: RegionKind::Plain(syntax::Table::code(self.lang)),
+            },
+        )
+    }
+
     /// HCL pairs quotes from the scan origin even inside a comment
     /// or across error nodes. Up-list instead leaves the enclosing
     /// literal, so it still needs the original syntax region.
-    fn scan_region(&self, pos: usize) -> Region<'a> {
+    fn scan_region(&self, pos: usize, step: i64) -> Region<'a> {
         let region = self.region_at(pos);
+        if let Some(tag) = self.html_tag_region(
+            pos,
+            matches!(region.kind, RegionKind::Inside { comment: false, .. }),
+        ) && (step < 0 || pos < tag.hi)
+        {
+            return tag;
+        }
         if matches!(self.lang, Some(Lang::Hcl | Lang::Terraform))
             && (self.tree.is_some_and(|t| t.root_node().has_error())
                 || matches!(region.kind, RegionKind::Inside { .. }))
@@ -1296,6 +1338,10 @@ impl<'a> Structure<'a> {
             // inside the string. Otherwise escape the string itself,
             // without pairing its delimiter with an adjacent string's.
             let quote = match self.lang {
+                Some(Lang::Html) => self.html_tag_region(p, false).and_then(|tag| {
+                    region = tag;
+                    self.unclosed_quote(tag.lo..p)
+                }),
                 Some(Lang::Go) => self
                     .go_raw_literal(p)
                     .and_then(|r| self.unclosed_quote(r.start.max(self.floor)..p)),
@@ -1358,7 +1404,7 @@ impl<'a> Structure<'a> {
             if self.hcl_recovery()
                 && !matches!(region.kind, RegionKind::Inside { comment: true, .. })
             {
-                scan = self.scan_region(p);
+                scan = self.scan_region(p, inc);
                 if inc < 0
                     && let Some((Context::String, text)) = self.hcl_literal(p)
                 {
@@ -1428,10 +1474,15 @@ impl<'a> Structure<'a> {
                 continue;
             }
             let escape = match self.lang {
+                Some(Lang::Html) => quote.or_else(|| self.syntax_quote(p)).or_else(|| {
+                    self.broken_sgml_string(p)
+                        .filter(|s| self.text.char_at(s.start) == Some('<'))
+                        .map(|s| s.start)
+                }),
                 Some(Lang::Go | Lang::Json | Lang::Proto | Lang::Markdown) => quote,
-                Some(
-                    Lang::Yaml | Lang::Toml | Lang::GoWork | Lang::Html | Lang::Mhtml | Lang::Css,
-                ) => self.syntax_quote(p),
+                Some(Lang::Yaml | Lang::Toml | Lang::GoWork | Lang::Mhtml | Lang::Css) => {
+                    self.syntax_quote(p)
+                }
                 _ => None,
             };
             if let Some(start) = escape {
@@ -1650,7 +1701,7 @@ impl<'a> Structure<'a> {
         let mut left = n;
         let mut p = pos;
         while left != 0 {
-            let region = self.scan_region(p);
+            let region = self.scan_region(p, inc);
             p = match Scanner::new(self, region).scan(p, inc, -1, false)? {
                 Some(q) => q,
                 None if inc > 0 => region.hi,
@@ -1664,7 +1715,11 @@ impl<'a> Structure<'a> {
     /// One step of `scan-lists` into a list, which the tree-sitter modes'
     /// `down-list` starts from: `None` if there's none to enter.
     fn down_list_default(&self, pos: usize, inc: i64) -> Option<usize> {
-        let mut region = self.region_at(pos);
+        let mut region = if self.lang == Some(Lang::Html) {
+            self.scan_region(pos, inc)
+        } else {
+            self.region_at(pos)
+        };
         if inc > 0
             && matches!(
                 self.lang,

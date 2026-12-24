@@ -1,0 +1,19 @@
+{
+  "buffer": "a.html",
+  "text": "<p z='é'あ' <a x='a'>",
+  "point": 8,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.html": "<p z='é'あ' <a x='a'>"
+  },
+  "minibuffer": null
+}

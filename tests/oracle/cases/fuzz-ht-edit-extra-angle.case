@@ -1,0 +1,9 @@
+# A second closing angle bracket interrupts the sentence ending at a tag.
+--- file a.html
+<div>
+  <point><p>Done.</p>>
+  <img src="x.png" />
+</div>
+--- mode html-ts-mode
+--- keys
+M-q

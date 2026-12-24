@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": ")// ts comment\nfunction f() {}\n",
+  "point": 16,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": ")// ts comment\nfunction f() {}\n"
+  },
+  "minibuffer": null
+}

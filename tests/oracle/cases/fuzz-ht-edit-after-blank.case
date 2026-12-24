@@ -1,0 +1,8 @@
+# After a blank line the closing tag and its trailing comment share the paragraph.
+--- file a.html
+<div>
+
+</div> <!-- <point> -->
+--- mode html-ts-mode
+--- keys
+M-q

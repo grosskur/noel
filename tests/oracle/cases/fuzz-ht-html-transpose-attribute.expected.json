@@ -1,0 +1,19 @@
+{
+  "buffer": "a.html",
+  "text": "<a x=\"aimg src <\"b\"=\"x\" />",
+  "point": 20,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.html": "<a x=\"a\"b\" <img src=\"x\" />"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,8 @@
+# The final brace closes the block even with a brace in a string.
+--- file a.tf
+<point>x {
+key = "{"
+}
+--- mode terraform-mode
+--- keys
+M-q

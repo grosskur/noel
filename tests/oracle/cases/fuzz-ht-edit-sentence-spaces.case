@@ -1,0 +1,9 @@
+# Filling keeps point between the two retained spaces after a sentence.
+--- file a.html
+<div>
+  <p>Hi.</p> <point> <mark>
+  more
+</div>
+--- mode html-ts-mode
+--- keys
+M-q

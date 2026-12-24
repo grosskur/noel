@@ -7,7 +7,7 @@ retained per seed. A missing result is a failed check. A reviewed
 difference is counted separately and requires the exact input, recorded
 state and previously accepted field changes.
 
-Sixteen rounds replayed the same inputs. The [first](#language-mode-follow-up)
+Seventeen rounds replayed the same inputs. The [first](#language-mode-follow-up)
 focused on HCL, Terraform, Bazel, Protobuf and Diff. The
 [second](#toml-sql-and-markdown) focused on TOML, SQL and Markdown.
 The [third](#gomod-yaml-and-dockerfile) covered go.mod, YAML and Dockerfile
@@ -24,7 +24,9 @@ The [thirteenth](#json-text-and-elixir) covered JSON, text and Elixir.
 The [fourteenth](#mhtml-go-and-bazel) covered MHTML, Go and Bazel.
 The [fifteenth](#protobuf-markdown-and-javascript) covered Protobuf,
 Markdown and JavaScript.
-The [sixteenth](#bash-editing) covers Bash editing.
+The [sixteenth](#bash-editing) covered Bash editing.
+The [seventeenth](#html-and-hcl) covers HTML editing and the HCL
+and Terraform timeouts.
 The initial campaign results below are preserved for comparison.
 
 ## Original 4,000
@@ -1617,6 +1619,104 @@ The 73 missing recordings are separate failures in HCL (44) and
 Terraform (29). Of those inputs, 68 include `C-M-h` or `C-M-e`.
 That count alone does not identify which command timed out.
 
+## HTML and HCL
+
+The seventeenth replay resolved the last reproducible HTML difference
+from `cf99a78`. All 2,188 archived HTML sessions matched, and every
+previous match held. The supplementary set includes the 1,500 inputs
+from the Bash round. The counts retain the original recordings.
+
+| Saved inputs | Matches | Differences before | Differences now | Missing |
+|---|---:|---:|---:|---:|
+| Campaign | 99,911 | 33 | 33 | 56 |
+| Reserve | 499 | 0 | 0 | 1 |
+| Original review | 4,000 | 0 | 0 | 0 |
+| Primary total | 104,410 | 33 | 33 | 57 |
+| Supplementary | 48,940 | 45 | 44 | 16 |
+| Total | 153,350 | 78 | 77 | 73 |
+
+Of the 77 differences, 76 matched in new Emacs recordings, including
+all 73 SQL inputs, two Markdown inputs and one text input. MHTML
+seed 2027045220 still differs in point after redo in batch mode.
+The [terminal test](../oracle-tty/cases/fuzz-pmj-mhtml-redo-80x24.case)
+matches with redisplay between commands.
+
+### Editing and movement
+
+In seed 2028123018, the first difference was the second `C-M-t`.
+Deleting a quote, transposing expressions and joining lines left
+point just after `"id= a"b"`. Emacs moves the entire `"b"`, including
+the quote the parser assigned to the preceding value. Noel now
+pairs quotes from point when scanning across attributes. Both the
+[edit sequence](cases/fuzz-ht-html-transpose-after-join.case) and a
+[single transposition](cases/fuzz-ht-html-transpose-attribute.case)
+are in the suite.
+
+Of 500 fresh HTML inputs per profile, six in `languages` and three
+in `varied` differed on the previous build. A further 500 general
+inputs exposed two differences. All 1,500 matched on replay and on
+a second live run. All 12 command prefixes of the archived HTML
+sequence and 129 from the 11 new differences also matched.
+
+- HTML motion now handles a damaged declaration and a declaration
+  inside a comment differently. Filling a paragraph respects the
+  sentence ending at a closing tag and the positions of point and
+  mark when undoing and redoing the join. Indenting an empty region
+  leaves the closing tag in place.
+- TypeScript motion recognizes a comment even when a syntax error
+  splits its opening delimiter into two tokens. Typing a closer
+  with a zero repeat count checks for a matching opener if the
+  preceding character is that closer.
+
+The suite gained 42 batch cases, of which 31 failed on the previous
+build. Across 12,944 separate checks of commands at different HTML
+positions, differences fell from 582 to 62 without losing a match.
+The remaining probes include motion across the end of a malformed
+tag and the next element. Further experiments still found differences
+around damaged TypeScript comments and explicit invocation of
+`self-insert-command` with a zero argument.
+
+The headless fuzzer ran 2,000 ordinary and 500 narrowed sessions of
+150 steps without a panic or hang. It used `C-g` to end 54 ordinary
+sessions and no narrowed sessions.
+
+### HCL and Terraform timeouts
+
+All 73 missing recordings stalled in the HCL package's
+`hcl-end-of-defun`. Terraform mode inherits the same implementation.
+The following counts identify the first command that hung in each
+session, including commands that call the block scan indirectly.
+
+| Mode | `C-M-h` mark-defun | `C-M-e` end of block | `M-q` fill-paragraph | Total |
+|---|---:|---:|---:|---:|
+| HCL | 22 | 15 | 7 | 44 |
+| Terraform | 12 | 13 | 4 | 29 |
+| Total | 34 | 28 | 11 | 73 |
+
+The scan waits for the nesting depth to drop below the depth it
+measured after an opening brace. At the buffer end, repeating the
+search can leave both point and depth unchanged. In 45 sessions the
+chosen brace was in code, in 17 it was in a string and in 11 it
+was in a comment. A minimal reproducer in either mode is a buffer
+containing just `x{`, with point at the start. Each command hangs
+when invoked separately. A closing brace on its own line gives
+the scan a way to finish.
+
+Stack samples showed the same position and depth on repeated
+iterations. A separate run in fresh Emacs processes without the
+instrumentation confirmed the boundary for all 73 inputs. Every
+prefix ending immediately before the command completed within
+0.07 CPU seconds, and noel matched the recorded state. Each prefix
+including the command reached the 0.52 CPU second limit. The
+original sessions remain missing.
+
+Noel stops at the accessible buffer end. Two headless tests in
+[`oracle.rs`](../../crates/noel-core/tests/oracle.rs) check unfinished
+blocks and strings in both modes and run all 73 complete inputs with
+a time limit. They use the original seeds and check a digest of the
+generated cases. Six batch controls cover the three commands on
+balanced blocks with a brace inside a string.
+
 ## Reproduction
 
 The [run instructions](README.md#campaigns-and-replay) describe the
@@ -1796,6 +1896,14 @@ NOEL_FUZZ_PROFILE=varied NOEL_FUZZ_MODE=bash-ts-mode NOEL_FUZZ_REDUCE=0 \
 NOEL_FUZZ_PROFILE=all just oracle-fuzz 500 2028723000
 just fuzz 2000 2028720000
 NOEL_FUZZ_NARROW=1 just fuzz 500 2028722000
+NOEL_FUZZ_PROFILE=languages NOEL_FUZZ_MODE=html-ts-mode NOEL_FUZZ_REDUCE=0 \
+    just oracle-fuzz 500 2028800000
+NOEL_FUZZ_PROFILE=varied NOEL_FUZZ_MODE=html-ts-mode NOEL_FUZZ_REDUCE=0 \
+    just oracle-fuzz 500 2028810000
+NOEL_FUZZ_PROFILE=all just oracle-fuzz 500 2028823000
+just fuzz 2000 2028820000
+NOEL_FUZZ_NARROW=1 just fuzz 500 2028822000
+cargo test -p noel-core --test oracle hcl_
 ```
 
 Runs with remaining differences or missing recordings exit unsuccessfully.

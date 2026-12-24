@@ -65,6 +65,11 @@ fn strip_trailing_html_tags(mut s: &str) -> &str {
         let Some(open) = prefix.rfind('<') else {
             break;
         };
+        // A tag stops at its first '>'. A stray '>' after the
+        // tag belongs to the word and can interrupt a sentence end.
+        if prefix[open..].contains('>') {
+            break;
+        }
         s = &prefix[..open];
     }
     s
@@ -451,12 +456,15 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
         (fills_padding && suffix.starts_with("*/")).then(|| p.range.end - suffix.len());
     let padded = block_close.is_some() && suffix.len() < p.suffix.len();
     let text_mode = ed.cur().mode == crate::buffer::Mode::Text;
-    // JSON and Markdown fill ordinary paragraphs as prose. Keep
+    let html = ed.cur().mode.lang() == Some(Lang::Html);
+    // HTML, JSON and Markdown fill ordinary paragraphs as prose. Keep
     // successive fills in one undo group, but remove continuation
     // indentation before joining breaks, as in text-mode.
     let prose = text_mode
-        || (matches!(ed.cur().mode.lang(), Some(Lang::Json | Lang::Markdown))
-            && p.rest_prefix.trim().is_empty());
+        || (matches!(
+            ed.cur().mode.lang(),
+            Some(Lang::Html | Lang::Json | Lang::Markdown)
+        ) && p.rest_prefix.trim().is_empty());
     let fill = (ed.get::<s::FillColumn>().max(1) as usize)
         .saturating_sub(reserve)
         .max(1);
@@ -619,9 +627,14 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
     // them again. Undo of the first change to a saved buffer returns
     // there. Later changes and fills with a prefix restore point.
     let sentence_join = double
-        && lines
-            .first()
-            .is_some_and(|s| s.ends_with(|c| super::motion::sentence_punctuation(c, html_tags)));
+        && lines.first().is_some_and(|line| {
+            let end = if html {
+                strip_trailing_html_tags(line)
+            } else {
+                line
+            };
+            end.ends_with(|c| super::motion::sentence_punctuation(c, html_tags))
+        });
     if undo_at_break
         && !sentence_join
         && let Some(at) = first_break
@@ -743,9 +756,9 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
             }
             // Keep point between the two sentence spaces even when
             // the rest of the gap (such as a line break) disappears.
-            if keep_space
-                && new_gap == "  "
-                && old_gap.starts_with("  ")
+            if new_gap == "  "
+                && ((keep_space && old_gap.starts_with("  "))
+                    || (html && matches!(old_gap.as_bytes(), [b' ' | b'\t', b' ' | b'\t', ..])))
                 && pt == start + prev_old + 1
             {
                 retained_space = Some(start + prev_new + 1);
@@ -842,10 +855,15 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                         ed.delete_region(end..e)?;
                     }
                 }
-                // Break before removing the separating blanks. Redo
-                // then leaves point just after the newline, before the
-                // new line's prefix.
-                if let Some(prefix) = new_gap[gp..].strip_prefix('\n') {
+                // Even with enough spaces already present, HTML joins
+                // before normalizing tabs or deleting excess blanks.
+                // Undo leaves a mark from the next line at the break.
+                let trim_join = html && gp == new_gap.len() && old_gap.ends_with('\n') && end > s;
+                if trim_join {
+                    ed.replace_in_place(end - 1..end, " ")?;
+                } else if let Some(prefix) = new_gap[gp..].strip_prefix('\n') {
+                    // Break before removing the separating blanks. Redo
+                    // then leaves point just before the new line's prefix.
                     ed.insert_at(s, "\n")?;
                     ed.replace(s + 1..end + 1, prefix)?;
                 } else if old_gap[gp..].starts_with('\n')
@@ -879,6 +897,9 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                         let pos = start + prev_new + i;
                         ed.replace_in_place(pos..pos + 1, " ")?;
                     }
+                }
+                if trim_join {
+                    ed.delete_region(s..end)?;
                 }
             }
             prev_old = ow.end;
@@ -1657,8 +1678,7 @@ fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
             && starters.contains(&"<!--")
             // A preceding empty line starts the paragraph before
             // the tag, so the first line participates in filling.
-            && !(ed.cur().mode.lang() == Some(Lang::Mhtml)
-                && first > t.point_min() && t.line_beginning(first - 1) == first - 1)
+            && !(first > t.point_min() && t.line_beginning(first - 1) == first - 1)
             && super::motion::sgml_tag_end(t, skip_blanks(t, first)).is_some_and(|after| {
                 matches!(t.char_at(after), Some(' ' | '\t')) && t.starts_with_at(after + 1, "<!--")
             });

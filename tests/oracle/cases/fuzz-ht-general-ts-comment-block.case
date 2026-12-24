@@ -1,0 +1,7 @@
+# The opening slash and star can be separate error tokens.
+--- file a.ts
+)<point>/* ts comment */
+function f() {}
+--- mode typescript-ts-mode
+--- keys
+C-M-f

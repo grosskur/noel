@@ -1,0 +1,7 @@
+# The backward scan from the newline skips a comment split by error recovery.
+--- file a.ts
+)// ts comment
+<point>function f() {}
+--- mode typescript-ts-mode
+--- keys
+C-M-b

@@ -1,0 +1,7 @@
+# The opening angle of a declaration cannot balance a closing parenthesis.
+--- file a.html
+<!DOC)<point>TYPE html>
+<p>x</p><eof>
+--- mode html-ts-mode
+--- keys
+C-M-p

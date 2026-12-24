@@ -1,0 +1,19 @@
+{
+  "buffer": "a.html",
+  "text": "<a x=\"b\"c\"",
+  "point": 8,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.html": "<a x=\"b\"c\""
+  },
+  "minibuffer": null
+}

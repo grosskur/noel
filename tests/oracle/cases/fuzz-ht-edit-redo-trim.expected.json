@@ -1,0 +1,19 @@
+{
+  "buffer": "a.html",
+  "text": "<ul>\n  <li>Zoë</ li>\n</ul>\n",
+  "point": 21,
+  "mark": 21,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Redo",
+  "buffers": [
+    "a.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.html": "<ul>\n  <li>Zoë</\nli> \n</ul>\n"
+  },
+  "minibuffer": null
+}

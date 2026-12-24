@@ -1,0 +1,6 @@
+# Killing from a misplaced quote includes the next angle and stops at a matching quote.
+--- file a.html
+<a x="a"b<point>" <img src="x" /><eof>
+--- mode html-ts-mode
+--- keys
+C-M-k

@@ -1,0 +1,6 @@
+# Up-list leaves the comment around a quoted value.
+--- file a.html
+<!-- <x y="a<point>"> --><eof>
+--- mode html-ts-mode
+--- keys
+C-M-u

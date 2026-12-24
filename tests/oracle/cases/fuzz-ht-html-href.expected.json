@@ -1,0 +1,19 @@
+{
+  "buffer": "a.html",
+  "text": "<a x=\"val\" href=\"#t\">Hi</a>",
+  "point": 10,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.html": "<a x=\"val\" href=\"#t\">Hi</a>"
+  },
+  "minibuffer": null
+}

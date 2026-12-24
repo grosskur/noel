@@ -1,0 +1,6 @@
+# List motion can leave the quoted value to reach the end of the inner tag.
+--- file a.html
+<a x="  <point><b y="q">label</b></a><eof>
+--- mode html-ts-mode
+--- keys
+C-M-n

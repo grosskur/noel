@@ -98,7 +98,8 @@ the [Java, TypeScript and Ruby replay](campaign.md#java-typescript-and-ruby),
 the [JSON, text and Elixir replay](campaign.md#json-text-and-elixir),
 the [MHTML, Go and Bazel replay](campaign.md#mhtml-go-and-bazel),
 the [Protobuf, Markdown and JavaScript replay](campaign.md#protobuf-markdown-and-javascript),
-and the [Bash editing replay](campaign.md#bash-editing).
+the [Bash editing replay](campaign.md#bash-editing),
+and the [HTML and HCL replay](campaign.md#html-and-hcl).
 
 Choose an output directory per campaign. The default is
 `target/oracle-fuzz`. Worker count defaults to available parallelism.
@@ -132,6 +133,12 @@ NOEL_FUZZ_REPLAY="$NOEL_FUZZ_OUT/sessions-2027000000-Expanded.jsonl" \
   noel runs, writes `replay-*.tsv` and saves changed outcomes to
   `changed-*.jsonl`. It leaves the original recordings intact.
   Missing GNU snapshots remain missing until recorded successfully.
+
+For the [HCL and Terraform timeouts](campaign.md#hcl-and-terraform-timeouts),
+`cargo test -p noel-core --test oracle hcl_` runs two headless tests.
+One checks the results of individual commands on unfinished blocks.
+The other regenerates all 73 inputs and runs them through noel with
+a time limit. Neither test supplies or overrides a GNU recording.
 
 Wide lines are compared using the same logical lines in both batch
 harnesses. Only the terminal oracle tests wrapping. A query-replace

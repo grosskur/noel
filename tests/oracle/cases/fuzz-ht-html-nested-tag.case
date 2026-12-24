@@ -1,0 +1,6 @@
+# An apparent opening tag in a quoted value has a closing angle outside that node.
+--- file a.html
+<a x="<point>  <b y="q">label</b></a><eof>
+--- mode html-ts-mode
+--- keys
+C-M-f

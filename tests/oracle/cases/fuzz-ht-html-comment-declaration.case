@@ -1,0 +1,7 @@
+# A declaration inside a comment supplies no list for down-list.
+--- file a.html
+<point><!-- <!DOCTYPE éhtml> -->
+<p><eof>
+--- mode html-ts-mode
+--- keys
+C-M-d

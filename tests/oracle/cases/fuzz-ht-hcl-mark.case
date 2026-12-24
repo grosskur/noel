@@ -1,0 +1,8 @@
+# The final brace closes the block even with a brace in a string.
+--- file a.hcl
+<point>x {
+key = "{"
+}
+--- mode hcl-mode
+--- keys
+C-M-h

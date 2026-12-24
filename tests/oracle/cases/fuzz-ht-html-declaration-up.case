@@ -1,0 +1,7 @@
+# Escape a declaration even after a stray closer breaks its name.
+--- file a.html
+<!DOC)<point>TYPE html>
+<p>x</p><eof>
+--- mode html-ts-mode
+--- keys
+C-M-u

@@ -1,0 +1,9 @@
+# Undo returns the mark before the newline that followed a sentence and a closing tag.
+--- file a.html
+<div>
+  <p>Hello.</p<point>>
+<mark>  <img src="x" />
+</div>
+--- mode html-ts-mode
+--- keys
+M-q C-/

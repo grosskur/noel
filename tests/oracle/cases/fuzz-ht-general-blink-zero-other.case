@@ -1,0 +1,5 @@
+# A different closing key does not blink the preceding parenthesis.
+--- file t.txt
+)<point><eof>
+--- keys
+C-u 0 ]

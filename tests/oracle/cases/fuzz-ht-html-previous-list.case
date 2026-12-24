@@ -1,0 +1,6 @@
+# A backward scan from an attribute can find parentheses in another value.
+--- file a.html
+<a href="(hello)" id="the<point>-id" /><eof>
+--- mode html-ts-mode
+--- keys
+C-M-p

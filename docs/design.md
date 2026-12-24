@@ -1880,12 +1880,24 @@ Notes:
 
     In html-ts-mode a damaged tag can have only an error node.
     The character scan still pairs its angle brackets and attribute
-    quotes. An orphan closing tag can be a list, and a split comment
+    quotes. From inside a value, the scan pairs quotes from point,
+    even across attributes. For example, scanning backward just
+    after `"a"b"` reaches the quote before `b`. A declaration can
+    still behave as a string after an edit breaks its name. Inside
+    an HTML comment, the opening angle of `<!` or `<?` can stop a
+    scan without opening a list.
+    An orphan closing tag can be a list, and a split comment
     closer can end a comment. A stray `>` in text is punctuation.
     That distinction also determines the space left by `M-^`.
     When `M-=` counts a region starting inside a tag, its closing
     angle can acquire punctuation syntax during the narrowed scan.
     This affects subsequent motion until the next edit.
+
+    When `M-q` joins lines, the order of deleting the newline and
+    trimming blanks matters to point and mark during undo and redo.
+    A stray second `>` after an end tag can interrupt a sentence
+    ending, leaving a single space where two would otherwise go.
+    Indenting an empty region leaves the line alone.
 
     `M-;` on a line that has a comment moves a comment alone on its
     line to column 0, which is all `sgml-comment-indent` says, in a
@@ -2663,6 +2675,8 @@ formatter-clean code, reindenting every line must change nothing.
   do not hide brackets from the scan. Declaration motion still uses
   the syntax tree. In JavaScript a backward scan arriving from the
   next line skips a whole line comment, even with an unmatched quote.
+  In TypeScript, the scan can still recognize a line or block
+  comment whose opener the parser split into separate operators.
   Backquotes can pair across substitutions and line breaks.
   In TOML only arrays and inline tables count as lists. Between
   lists, scanning follows character syntax, including inside comments.
@@ -2697,7 +2711,10 @@ formatter-clean code, reindenting every line must change nothing.
   when point has entered a block. `M-q` uses the same headers to
   choose the block to reindent. The direct movement commands
   leave the mark alone. An unfinished block ends at the accessible
-  buffer limit. YAML uses block mapping pairs with no enclosing pair,
+  buffer limit. The Emacs HCL package can loop there waiting for
+  the nesting depth to fall. Both modes in noel stop at that limit
+  even when the brace chosen by the scan lies in a string or comment.
+  YAML uses block mapping pairs with no enclosing pair,
   including those inside a top-level sequence. In Diff mode a defun is
   a file's patch.
   Markdown uses the default defun scan for an opening delimiter at
@@ -2889,7 +2906,9 @@ formatter-clean code, reindenting every line must change nothing.
   `show-paren-mismatch` if they don't match. Typing a closing bracket whose
   partner is off-screen shows "Matches `<line text>`" in the echo area
   until the next key (`blink-matching-paren`); a mismatch says "Mismatched parentheses", and
-  a closer with no opener "No matching parenthesis found". The search
+  a closer with no opener "No matching parenthesis found". With a
+  zero repeat count, typing a closer still checks the character
+  before point if it is that same closer. The search
   goes back 102,400 characters (`blink-matching-paren-distance`), and
   an opener further back than that is none; `show-paren-mode` looks as
   far as the text goes.

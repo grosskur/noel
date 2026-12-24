@@ -1,0 +1,8 @@
+# Keep a comment delimiter inside an unfinished tag.
+--- file a.html
+<form method="
+<point><!-- post"> -->
+<!-- <label for="q">Search</label> -->
+--- mode html-ts-mode
+--- keys
+C-M-d

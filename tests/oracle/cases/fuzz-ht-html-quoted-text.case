@@ -1,0 +1,6 @@
+# Outside a comment, up-list leaves the quotes in ordinary element text.
+--- file a.html
+<p>Is "th<point>is" right?</p><eof>
+--- mode html-ts-mode
+--- keys
+C-M-u

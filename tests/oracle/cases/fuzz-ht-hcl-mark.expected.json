@@ -1,0 +1,19 @@
+{
+  "buffer": "a.hcl",
+  "text": "x {\nkey = \"{\"\n}\n",
+  "point": 5,
+  "mark": 17,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "a.hcl",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.hcl": "x {\nkey = \"{\"\n}\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,9 @@
+# After a join and trailing space removal redo stops at the trimmed end of the paragraph.
+--- file a.html
+<ul>
+  <li>Zoë</<point>
+li> <mark>
+</ul>
+--- mode html-ts-mode
+--- keys
+M-q C-/ C-f C-/

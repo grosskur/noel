@@ -1,0 +1,6 @@
+# An instruction inside a comment has no matching opening bracket.
+--- file a.html
+<!-- <?abc test><point> --><eof>
+--- mode html-ts-mode
+--- keys
+C-M-b

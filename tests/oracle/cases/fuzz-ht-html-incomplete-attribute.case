@@ -1,0 +1,6 @@
+# Without a closing angle, a complete attribute still supplies a quote.
+--- file a.html
+<a x="b"c"<point><eof>
+--- mode html-ts-mode
+--- keys
+C-M-b

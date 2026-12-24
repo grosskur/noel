@@ -1,0 +1,6 @@
+# Move from the stray quote to the preceding quote across the attribute name.
+--- file a.html
+<a x="a"b" <point><img src="x" /><eof>
+--- mode html-ts-mode
+--- keys
+C-M-b

@@ -1,0 +1,6 @@
+# From inside the fragment name, move back over the preceding pair of quotes.
+--- file a.html
+<a x="val" href="#<point>t">Hi</a><eof>
+--- mode html-ts-mode
+--- keys
+C-M-b

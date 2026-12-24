@@ -787,7 +787,15 @@ impl<'a> Structure<'a> {
                     in_comment = true;
                     Some((i + 1, SgmlPart::Delimiter))
                 }
-                b'<' if n.is_error() && matches!(bytes.get(i + 1), Some(b'!' | b'?')) => {
+                // The opener of a declaration inside a comment still
+                // fences the scan. Its '>' is not a matching fence.
+                b'<' if propertized
+                    && in_comment
+                    && matches!(bytes.get(i + 1), Some(b'!' | b'?')) =>
+                {
+                    Some((i + 1, SgmlPart::Wall))
+                }
+                b'<' if propertized && matches!(bytes.get(i + 1), Some(b'!' | b'?')) => {
                     Some(match bytes[i + 1..].iter().position(|&c| c == b'>') {
                         Some(j) => (i + j + 2, SgmlPart::String),
                         None => (i + 1, SgmlPart::Wall),
@@ -836,9 +844,9 @@ impl<'a> Structure<'a> {
         parts
     }
 
-    /// An attribute value in a broken tag may not have a string
-    /// node. Look up the delimiters used by the character scanner.
-    pub(super) fn broken_attribute(&self, pos: usize) -> Option<Range<usize>> {
+    /// An attribute or a declaration can lose its string node. Look
+    /// up the delimiters used by the character scanner.
+    pub(super) fn broken_sgml_string(&self, pos: usize) -> Option<Range<usize>> {
         let root = self.tree?.root_node();
         if !root.has_error() || pos <= self.floor {
             return None;
@@ -848,11 +856,7 @@ impl<'a> Structure<'a> {
             .filter(|n| n.is_error())
             .last()?;
         self.sgml_parts(n).into_iter().find_map(|(r, part)| {
-            (r.start < pos
-                && pos < r.end
-                && part == SgmlPart::String
-                && matches!(self.text.byte_at(r.start), Some(b'\'' | b'"')))
-            .then_some(r)
+            (r.start < pos && pos < r.end && part == SgmlPart::String).then_some(r)
         })
     }
 
@@ -1682,6 +1686,34 @@ impl Units<'_, '_> {
                 && matches!(n.kind(), "script_element" | "style_element" | "attribute" | "attribute_name"))
     }
 
+    // A damaged TypeScript expression can leave the comment opener
+    // as two operators under an error node. On a backward scan the
+    // newline or closing delimiter tells us when to look for it.
+    fn split_comment_before(&self, root: Node, end: usize) -> Option<usize> {
+        let t = self.st.text;
+        let split = |p| {
+            let token = super::treesit::node_at(root, p);
+            token.kind() == "/" && token.parent().is_some_and(|n| n.is_error())
+        };
+        if end < self.pos
+            && t.eol(end) < self.pos
+            && let Some((p, _)) = t
+                .chars_from(t.bol(end).max(self.lo))
+                .take_while(|&(p, _)| p + 2 <= end)
+                .find(|&(p, c)| c == '/' && t.starts_with_at(p, "//") && split(p))
+        {
+            return Some(p);
+        }
+        if end >= self.lo + 4 && t.starts_with_at(end - 2, "*/") && split(end - 1) {
+            let (p, _) = t
+                .chars_before(end - 2)
+                .take_while(|&(p, c)| p >= self.lo && !(c == '*' && t.starts_with_at(p, "*/")))
+                .find(|&(p, c)| c == '/' && t.starts_with_at(p, "/*"))?;
+            return split(p).then_some(p);
+        }
+        None
+    }
+
     /// The next unit. With `skip`, a whole node whose brackets balance is
     /// one unit.
     fn next_unit(&mut self, skip: bool) -> Option<Unit> {
@@ -1719,6 +1751,17 @@ impl Units<'_, '_> {
                     let u = Unit::Chars(self.pos, n.start_byte());
                     self.pos = n.start_byte();
                     return Some(u);
+                }
+                // After an unmatched closing bracket, TypeScript can
+                // split a comment opener into two operator tokens.
+                // Let the character scan recognize it across nodes.
+                if self.st.lang == Some(Lang::TypeScript)
+                    && n.kind() == "/"
+                    && n.parent().is_some_and(|p| p.is_error())
+                    && matches!(self.st.text.char_at(self.pos + 1), Some('/' | '*'))
+                {
+                    self.stack.clear();
+                    continue;
                 }
                 // An unclosed block comment in C can parse as
                 // division followed by a pointer expression. A scan
@@ -1778,6 +1821,18 @@ impl Units<'_, '_> {
                     return Some(u);
                 };
                 let end = self.unit_end(n);
+                if self.st.lang == Some(Lang::TypeScript)
+                    && end <= self.pos
+                    && let Some(root) = self.stack.first().map(|l| l.node)
+                    && root.has_error()
+                    && let Some(start) = self.split_comment_before(root, end)
+                {
+                    let comment = Unit::Comment(start, self.pos);
+                    self.pos = start;
+                    self.stack.clear();
+                    self.seek(root, start);
+                    return Some(comment);
+                }
                 if end < self.pos {
                     let u = Unit::Chars(end, self.pos);
                     self.pos = end;
@@ -2213,7 +2268,7 @@ impl<'s, 't> Items<'s, 't> {
                 | Lang::Elixir
                 | Lang::Rust,
             ) if delim == '"' => true,
-            Some(Lang::Toml | Lang::Yaml) if delim != '`' => true,
+            Some(Lang::Toml | Lang::Yaml | Lang::Html) if delim != '`' => true,
             Some(Lang::Python) if self.st.treesit && delim != '`' => true,
             _ => return None,
         };
@@ -2253,7 +2308,7 @@ impl<'s, 't> Items<'s, 't> {
         let quote = |&(p, c): &(usize, char)| {
             (c == delim || (opening && matches!(c, '\'' | '"')))
                 && fence(p) == opening
-                && (self.st.lang == Some(Lang::Sql)
+                && (matches!(self.st.lang, Some(Lang::Sql | Lang::Html))
                     || (delim == '`' && self.st.lang == Some(Lang::Markdown))
                     || t.chars_before(p)
                         .take_while(|&(q, c)| q >= lo && c == '\\')
@@ -2501,14 +2556,19 @@ impl Items<'_, '_> {
                     let class = match u {
                         Unit::Atom(..) => Class::Atom,
                         Unit::Unclosed(..) if self.st.lang == Some(Lang::Bash) => Class::Unclosed,
-                        Unit::Unclosed(..)
-                            if self.st.lang == Some(Lang::Html)
-                                && (self.forward || self.st.text.byte_at(s) != Some(b'<')) =>
-                        {
-                            Class::Unclosed
-                        }
-                        Unit::Wall(..) if self.forward && self.st.lang == Some(Lang::Html) => {
-                            Class::Unclosed
+                        // A backward scan can leave a string via its
+                        // opening quote. Inside an HTML comment neither
+                        // a quote nor a declaration opens a list.
+                        Unit::Wall(..) | Unit::Unclosed(..) if self.st.lang == Some(Lang::Html) => {
+                            let opener = match u {
+                                Unit::Wall(..) => self.st.text.byte_at(s) != Some(b'<'),
+                                _ => self.st.text.byte_at(s) == Some(b'<'),
+                            };
+                            if !self.forward && opener && self.st.comment_at(s).is_none() {
+                                Class::Open
+                            } else {
+                                Class::Unclosed
+                            }
                         }
                         Unit::Unclosed(..) | Unit::Wall(..) if self.forward => Class::Close,
                         Unit::Unclosed(..) | Unit::Wall(..) => Class::Open,
