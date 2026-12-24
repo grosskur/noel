@@ -240,19 +240,13 @@ fn decode(
     sid: super::ServerId,
     data: &[u32],
 ) -> Vec<(Range<usize>, Vec<&'static str>)> {
-    let legend = super::server_capable(ed, sid, &["semanticTokensProvider", "legend"])
-        .unwrap_or(Value::Null);
-    let names = |k: &str| -> Vec<String> {
-        legend[k]
-            .as_array()
-            .map(|a| {
-                a.iter()
-                    .filter_map(|x| x.as_str().map(String::from))
-                    .collect()
-            })
-            .unwrap_or_default()
+    let Some(legend) = super::server_capable(ed, sid, &["semanticTokensProvider", "legend"]) else {
+        return Vec::new();
     };
-    let (types_, mods) = (names("tokenTypes"), names("tokenModifiers"));
+    let types_ = &legend["tokenTypes"];
+    let mods = legend["tokenModifiers"]
+        .as_array()
+        .map_or(&[][..], Vec::as_slice);
     let mut out = Vec::new();
     let (mut line, mut col) = (0u32, 0u32);
     for t in data.as_chunks::<5>().0 {
@@ -283,12 +277,12 @@ fn decode(
         for (j, m) in mods.iter().enumerate() {
             if j < 32
                 && t[4] & (1 << j) != 0
-                && let Some(f) = face_name(m)
+                && let Some(f) = m.as_str().and_then(face_name)
             {
                 faces.insert(0, f);
             }
         }
-        if let Some(f) = types_.get(t[3] as usize).and_then(|n| face_name(n)) {
+        if let Some(f) = types_[t[3] as usize].as_str().and_then(face_name) {
             faces.push(f);
         }
         if !faces.is_empty() && end > start {

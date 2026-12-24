@@ -129,7 +129,7 @@ pub fn report(mut ed: Editor, file: Option<&Path>) -> (String, Vec<String>) {
 
 fn detect(path: &Path) -> io::Result<Mode> {
     let text = match fs::metadata(path) {
-        Ok(meta) if meta.is_file() => noel_text::decode(&fs::read(path)?).text,
+        Ok(meta) if meta.is_file() => noel_text::decode_owned(fs::read(path)?).text,
         Ok(_) => return Err(io::Error::other("expected a regular file")),
         Err(e) if e.kind() == io::ErrorKind::NotFound => String::new(),
         Err(e) => return Err(e),

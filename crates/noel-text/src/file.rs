@@ -34,15 +34,21 @@ const BOM: &[u8] = b"\xEF\xBB\xBF";
 
 /// Decodes file contents.
 pub fn decode(bytes: &[u8]) -> Decoded {
-    let (bom, body) = match bytes.strip_prefix(BOM) {
-        Some(rest) => (true, rest),
-        None => (false, bytes),
+    decode_owned(bytes.to_vec())
+}
+
+/// Reuse the read buffer for valid UTF-8. In particular, opening a
+/// Unix file needs no second full-size allocation before building the rope.
+pub fn decode_owned(mut bytes: Vec<u8>) -> Decoded {
+    let bom = bytes.starts_with(BOM);
+    if bom {
+        bytes.drain(..BOM.len());
+    }
+    let (text, valid_utf8) = match String::from_utf8(bytes) {
+        Ok(s) => (s, true),
+        Err(e) => (String::from_utf8_lossy(e.as_bytes()).into_owned(), false),
     };
-    let (text, valid_utf8) = match std::str::from_utf8(body) {
-        Ok(s) => (s.to_string(), true),
-        Err(_) => (String::from_utf8_lossy(body).into_owned(), false),
-    };
-    let dos = valid_utf8 && is_all_crlf(text.as_bytes());
+    let dos = valid_utf8 && is_all_crlf(&text);
     let text = if dos {
         text.replace("\r\n", "\n")
     } else {
@@ -59,15 +65,13 @@ pub fn decode(bytes: &[u8]) -> Decoded {
 }
 
 /// True if there is at least one newline and every newline follows a CR.
-fn is_all_crlf(b: &[u8]) -> bool {
+fn is_all_crlf(text: &str) -> bool {
     let mut any = false;
-    for (i, &c) in b.iter().enumerate() {
-        if c == b'\n' {
-            if i == 0 || b[i - 1] != b'\r' {
-                return false;
-            }
-            any = true;
+    for (i, _) in text.match_indices('\n') {
+        if i == 0 || text.as_bytes()[i - 1] != b'\r' {
+            return false;
         }
+        any = true;
     }
     any
 }
@@ -139,6 +143,21 @@ mod tests {
         assert_eq!(d.format.eol, Eol::Unix);
         let d = round_trip(b"lone\rcr");
         assert_eq!(d.text, "lone\rcr");
+    }
+
+    #[test]
+    fn owned_input_reuses_valid_bytes_and_preserves_mixed_endings() {
+        let bytes = "café\r\n東京\n".as_bytes().to_vec();
+        let start = bytes.as_ptr();
+        let decoded = decode_owned(bytes);
+        assert_eq!(decoded.text.as_ptr(), start);
+        assert_eq!(decoded.text, "café\r\n東京\n");
+        assert_eq!(decoded.format.eol, Eol::Unix);
+        assert!(decoded.valid_utf8);
+        assert_eq!(round_trip(b"\xef\xbb\xbf\r\r\n\r\n").text, "\r\n\n");
+        let invalid = decode_owned(b"\xef\xbb\xbfa\xff\r\n".to_vec());
+        assert!(invalid.format.bom && !invalid.valid_utf8);
+        assert_eq!(invalid.text, "a\u{fffd}\r\n");
     }
 
     #[test]

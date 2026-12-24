@@ -139,6 +139,25 @@ bench:
 bench-tty:
     cargo test --release -p noel --test startup terminal_budget -- --ignored --nocapture
 
+# Compare stock terminal sessions with the pinned Emacs and Helix.
+bench-editors runs="3": _oracle-emacs
+    #!/usr/bin/env bash
+    set -euo pipefail
+    helix=${NOEL_BENCH_HELIX:-$(command -v hx || true)}
+    if [[ ! -x "$helix" ]]; then
+        echo 'Install hx or set NOEL_BENCH_HELIX to the Helix executable.' >&2
+        exit 1
+    fi
+    # Resolve the launcher outside the timed, clean environment.
+    if head -c 64 "$helix" | grep -aq '^#!/usr/bin/env dotslash'; then
+        helix=$(dotslash -- fetch "$helix")
+    fi
+    {{ oracle_emacs }} --version | sed -n '1p'
+    "$helix" --version
+    cargo build --locked --release -p noel --bin noel
+    cargo run --locked --quiet --release -p noel-oracle --bin editor-bench -- \
+        {{ quote(runs) }} "$PWD/target/release/noel" {{ oracle_emacs }} "$(realpath "$helix")"
+
 # Compare release keystroke latency against a Git revision (docs/performance.md).
 bench-compare revision="d2aa9d0" runs="3":
     #!/usr/bin/env bash

@@ -1,0 +1,13 @@
+# Retyping the closers in a chained callback aligns it with the call.
+--- file Tasks.tsx
+function Tasks() {
+  useEffect(() => {
+    fetchTasks(id)
+      .then((ts) => {
+        if (!cancelled)<point> setTasks(ts);
+      });
+  });
+}
+--- mode tsx-ts-mode
+--- keys
+DEL ) C-e C-b DEL ) C-n C-e C-b DEL )

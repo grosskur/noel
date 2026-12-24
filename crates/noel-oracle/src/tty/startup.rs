@@ -196,73 +196,156 @@ impl Term {
 }
 
 /// Process startup and the latency of a key through terminal output.
-/// Memory readings are the process's resident set after its first frame.
 pub struct Timing {
     pub startup: Duration,
     pub frames: Vec<Duration>,
+    /// Resident bytes at the first frame, and the high water mark
+    /// through the last key, before saving.
     pub resident_bytes: Option<u64>,
+    pub peak_bytes: Option<u64>,
 }
 
-/// Measure Noel under an xterm-like PTY. Alternate insert and delete at
-/// the start of each file so every sample must visibly change the grid.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Editor {
+    Noel,
+    Emacs,
+    Helix,
+}
+
+fn memory(pid: u32, field: &str) -> Option<u64> {
+    let status = std::fs::read_to_string(format!("/proc/{pid}/status")).ok()?;
+    status.lines().find_map(|line| {
+        let kib = line.strip_prefix(field)?.split_whitespace().next()?;
+        Some(kib.parse::<u64>().ok()? * 1024)
+    })
+}
+
 pub fn measure(exe: &Path, file: &str, contents: &str) -> Result<Timing, RunError> {
+    measure_editor(Editor::Noel, exe, file, contents, 0, 100)
+}
+
+/// Alternate insert and delete on the first line. Each key must change
+/// the text on the grid and move the cursor to the expected cell.
+pub fn measure_editor(
+    editor: Editor,
+    exe: &Path,
+    file: &str,
+    contents: &str,
+    at: u16,
+    pairs: usize,
+) -> Result<Timing, RunError> {
     assert_eq!(Path::new(file).file_name(), Some(file.as_ref()));
     let case = Case::parse("latency", "").map_err(|e| RunError::Case(e.to_string()))?;
     let dir = CaseDir::create(&case)?;
     let home = dir.home();
-    std::fs::write(home.join(file), contents)?;
+    let path = home.join(file);
+    std::fs::write(&path, contents)?;
+    let byte = usize::from(at);
+    assert!(
+        contents.as_bytes()[..=byte]
+            .iter()
+            .all(|c| c.is_ascii_graphic() || *c == b' ')
+    );
     let first = &contents[..1];
+    let original = &contents[byte..=byte];
+    assert_ne!(original, "x");
     let mut cmd = terminal_command(exe, &home);
-    cmd.args(["-nw", "-Q", file]);
+    if editor != Editor::Helix {
+        cmd.args(["-nw", "-Q"]);
+    }
+    cmd.arg(file);
     let start = Instant::now();
-    session(cmd, Keyboard::Xterm, |t| {
-        t.visible_frame(0, first, Some(file))?;
+    let timing = session(cmd, Keyboard::Xterm, |t| {
+        // Stock Emacs has a menu row. Helix draws its own cursor
+        // after a gutter whose width depends on the line count.
+        let row = u16::from(editor == Editor::Emacs);
+        let frame = |s: &vt100::Screen| {
+            s.alternate_screen() && s.hide_cursor() == (editor == Editor::Helix)
+        };
+        t.wait_for_frame("opening the file", |s| {
+            let (y, x) = s.cursor_position();
+            frame(s)
+                && y == row
+                && (x == 0 || editor == Editor::Helix)
+                && s.cell(y, x).is_some_and(|c| c.contents() == first)
+                && s.rows(0, 80).nth(22).is_some_and(|r| r.contains(file))
+        })?;
         let startup = start.elapsed();
-        let resident_bytes = std::fs::read_to_string(format!("/proc/{}/status", t.child.id()))
-            .ok()
-            .and_then(|stat| {
-                stat.lines().find_map(|line| {
-                    let kib = line.strip_prefix("VmRSS:")?.split_whitespace().next()?;
-                    Some(kib.parse::<u64>().ok()? * 1024)
-                })
-            });
-        let mut frames = Vec::with_capacity(200);
-        for _ in 0..100 {
-            for (key, col, cell) in [(b'x', 1, "x"), (0x7f, 0, first)] {
+        let resident_bytes = memory(t.child.id(), "VmRSS:");
+        let mut col = t.parser.screen().cursor_position().1;
+        if editor == Editor::Helix {
+            t.write(b"i")?;
+            t.wait_for_frame("entering insert mode", |s| {
+                s.rows(0, 80).nth(22).is_some_and(|r| r.contains("INS"))
+            })?;
+        }
+        for _ in 0..at {
+            t.write(b"\x1b[C")?;
+            col += 1;
+            t.wait_for_frame("moving to the edit", |s| {
+                frame(s) && s.cursor_position() == (row, col)
+            })?;
+        }
+        let mut frames = Vec::with_capacity(pairs * 2);
+        for _ in 0..pairs {
+            for (key, offset, cell) in [(b'x', 1, "x"), (0x7f, 0, original)] {
                 let press = Instant::now();
                 t.write(&[key])?;
-                t.visible_frame(col, cell, None)?;
+                t.wait_for_frame("drawing an edit", |s| {
+                    frame(s)
+                        && s.cursor_position() == (row, col + offset)
+                        && s.cell(row, col).is_some_and(|c| c.contents() == cell)
+                })?;
                 frames.push(press.elapsed());
             }
         }
-        t.control("xsxc")?;
+        let peak_bytes = memory(t.child.id(), "VmHWM:");
+        // A final, untimed change proves the editor actually saved.
+        t.write(b"Z")?;
+        if editor == Editor::Helix {
+            t.write(b"\x1b")?;
+            t.wait_for_frame("leaving insert mode", |s| {
+                s.rows(0, 80).nth(22).is_some_and(|r| r.contains("NOR"))
+            })?;
+            t.write(b":wq\r")?;
+        } else {
+            t.control("xsxc")?;
+        }
         Ok(Timing {
             startup,
             frames,
             resident_bytes,
+            peak_bytes,
         })
-    })
+    })?;
+    let saved = std::fs::read(&path)?;
+    if saved.get(byte) != Some(&b'Z')
+        || saved[..byte] != contents.as_bytes()[..byte]
+        || saved[byte + 1..] != contents.as_bytes()[byte..]
+    {
+        return Err(RunError::Case(format!(
+            "incorrect saved contents for {file}"
+        )));
+    }
+    Ok(timing)
 }
 
 impl Term {
-    /// Don't charge a fixed settling interval to the renderer. Wait for
-    /// both the changed cell and the re-enabled cursor at the right point.
-    fn visible_frame(&mut self, col: u16, first: &str, file: Option<&str>) -> Result<(), RunError> {
+    /// Avoid a fixed settling interval or a full-grid copy per key.
+    fn wait_for_frame(
+        &mut self,
+        what: &str,
+        ready: impl Fn(&vt100::Screen) -> bool,
+    ) -> Result<(), RunError> {
         let start = Instant::now();
         loop {
             self.pump(Duration::from_millis(100))?;
-            let s = self.parser.screen();
-            if s.alternate_screen()
-                && !s.hide_cursor()
-                && s.cursor_position() == (0, col)
-                && s.cell(0, 0).is_some_and(|c| c.contents() == first)
-                && file.is_none_or(|name| s.rows(0, 80).nth(22).is_some_and(|r| r.contains(name)))
-            {
+            if ready(self.parser.screen()) {
                 return Ok(());
             }
             if self.exited || start.elapsed() >= TIMEOUT {
                 return Err(RunError::Timeout {
-                    what: format!("drawing the frame at column {col}"),
+                    what: what.into(),
                     screen: screen_text(&self.capture().rows),
                 });
             }

@@ -3795,6 +3795,13 @@ of fixed overhead. `NOEL_BENCH_STRICT=1` applies here too. These figures
 include local PTY transport and terminal parsing. OS caches remain warm.
 Network round trips and display hardware are outside the measurement.
 
+`just bench-editors [RUNS]` drives the same terminal through fresh
+sessions of noel, the pinned Emacs and Helix. It checks the saved bytes
+after every session and reports per-editor medians, including Linux
+peak resident memory through the last edit. See
+[the comparison](performance.md#comparing-terminal-editors) for the
+fixtures, defaults and interpretation.
+
 ## 24. Testing
 
 ### 24.1 Unit tests
@@ -4017,6 +4024,7 @@ differentially checks random Emacs patterns and texts against `/opt/bin/emacs`.
   | `just check` | `fmt-check`, `lint`, `layering` and `test`: what must pass before a commit | phase 0 |
   | `just bench` | Benchmarks (§23) | phase 1 |
   | `just bench-compare [REVISION] [RUNS]` | Check keystroke budgets and regressions (§23) | phase 1 |
+  | `just bench-tty`, `just bench-editors [RUNS]` | Measure real terminal sessions (§23) | phase 1 |
   | `just dist` | Build a stripped release binary and its debug info into `target/dist` | now |
   | `just deb [REVISION]`, `just rpm [RELEASE]` | Package the `just dist` binary for Debian or as an RPM into `target/dist`, with pinned cargo-deb and cargo-generate-rpm | now |
   | `just fuzz [SESSIONS] [SEED]` | Type random keys at the headless editor, from a new seed or the one given (§24.9) | phase 7 |
@@ -4605,7 +4613,10 @@ having no obsolete commands, doesn't have them.)
   them, as formatter diffs do (D10).
 - Where the server formats as you type (`documentOnTypeFormatting`),
   typing one of its trigger characters formats as eglot's
-  `post-self-insert-hook` does.
+  `post-self-insert-hook` does. The client sends all pending changes
+  for that server before asking it to format. It queues diagnostics,
+  semantic tokens and inlay hints for those changes immediately after
+  the formatting request, even if formatting fails.
 - `format-on-save = { eglot = true }` in a language's config makes
   saving run `eglot-format-buffer` where a formatter would run (§19).
   `noel-format-timeout` and `C-g` cancel the save as they do for a

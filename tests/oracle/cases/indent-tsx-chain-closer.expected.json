@@ -1,0 +1,19 @@
+{
+  "buffer": "Tasks.tsx",
+  "text": "function Tasks() {\n  useEffect(() => {\n    fetchTasks(id)\n      .then((ts) => {\n      if (!cancelled) setTasks(ts);\n    });\n  });\n}\n",
+  "point": 123,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "Tasks.tsx",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Tasks.tsx": "function Tasks() {\n  useEffect(() => {\n    fetchTasks(id)\n      .then((ts) => {\n        if (!cancelled) setTasks(ts);\n      });\n  });\n}\n"
+  },
+  "minibuffer": null
+}

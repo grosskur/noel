@@ -7,7 +7,7 @@ mod search;
 mod text;
 mod undo;
 
-pub use file::{Decoded, Eol, FileFormat, decode, encode};
+pub use file::{Decoded, Eol, FileFormat, decode, decode_owned, encode};
 pub use regex::RegexError;
 pub use ropey::{Rope, RopeSlice};
 pub use search::{Match, Regex, RopeCursor, watch_quit};

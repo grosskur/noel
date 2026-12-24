@@ -10,7 +10,7 @@ use std::io::{Read, Seek, Write};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use noel_text::{Decoded, FileFormat, Rope, Text, decode, encode};
+use noel_text::{Decoded, FileFormat, Rope, Text, decode_owned, encode};
 use sha2::{Digest, Sha256};
 
 use crate::buffer::{BufferId, BufferKind, FileInfo, Mode};
@@ -161,7 +161,7 @@ fn read_contents(path: &Path, check: impl Fn() -> CmdResult) -> Result<Loaded, C
     check()?;
     let writable = meta.is_file() && fs::OpenOptions::new().append(true).open(path).is_ok();
     Ok(Loaded {
-        decoded: decode(&bytes),
+        decoded: decode_owned(bytes),
         exists: true,
         writable,
         stamp,

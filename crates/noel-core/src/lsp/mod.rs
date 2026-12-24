@@ -466,9 +466,9 @@ pub fn stays_out_of(ed: &Editor, thing: &str) -> bool {
 }
 
 /// The server's capability at `path`, minding ignored capabilities.
-pub fn server_capable(ed: &Editor, sid: ServerId, path: &[&str]) -> Option<Value> {
+pub fn server_capable<'a>(ed: &'a Editor, sid: ServerId, path: &[&str]) -> Option<&'a Value> {
     let ignored = ed.get::<s::EglotIgnoredServerCapabilities>();
-    ed.lsp.servers.get(&sid)?.capable(&ignored, path).cloned()
+    ed.lsp.servers.get(&sid)?.capable(&ignored, path)
 }
 
 // ----------------------------------------------------------------
@@ -667,8 +667,23 @@ pub fn request_within(
     params: Value,
     timeout: Duration,
 ) -> Result<Result<Value, (i64, ResponseError)>, CmdError> {
-    flush_server_changes(ed, sid);
-    let Some(id) = send_request(ed, sid, method, params, Pending::Waited) else {
+    // On a trigger character the frame waits for the formatter. Send
+    // every edit first, then queue formatting ahead of the background
+    // work those edits trigger. Other requests (including barriers)
+    // keep their usual order.
+    let mut refresh = Vec::new();
+    if method == "textDocument/onTypeFormatting" {
+        refresh = managed_buffers(ed, sid);
+        refresh.retain(|&b| send_changes(ed, b));
+    } else {
+        flush_server_changes(ed, sid);
+    }
+    let id = send_request(ed, sid, method, params, Pending::Waited);
+    // Queue these even if the formatter fails or the user quits.
+    for b in refresh {
+        after_send(ed, b);
+    }
+    let Some(id) = id else {
         return Err(CmdError::user("[eglot] No current JSON-RPC connection"));
     };
     let start = Instant::now();
@@ -843,16 +858,25 @@ pub fn post_command(ed: &mut Editor) {
 
 /// Sends the changes buffer `b` has kept (`didChange`).
 pub fn flush_changes(ed: &mut Editor, b: BufferId) {
-    let Some(sid) = managing(ed, b) else { return };
+    if send_changes(ed, b) {
+        after_send(ed, b);
+    }
+}
+
+/// True when the document version advanced and its decorations need refreshing.
+fn send_changes(ed: &mut Editor, b: BufferId) -> bool {
+    let Some(sid) = managing(ed, b) else {
+        return false;
+    };
     let full_only = ed.lsp.servers[&sid].sync_kind() == 1;
     let buf = ed.buf_mut(b);
     let Some(changes) = buf.text.take_lsp_changes() else {
-        return;
+        return false;
     };
     let m = buf.lsp.as_mut().unwrap();
     m.changes_due = None;
     let content: Vec<Value> = match changes {
-        LspChanges::Incremental(c) if c.is_empty() => return,
+        LspChanges::Incremental(c) if c.is_empty() => return false,
         LspChanges::Incremental(_) | LspChanges::Full if full_only => {
             vec![json!({"text": buf.text.to_string_lossless()})]
         }
@@ -874,19 +898,25 @@ pub fn flush_changes(ed: &mut Editor, b: BufferId) {
         "contentChanges": content,
     });
     notify(ed, sid, "textDocument/didChange", params);
+    true
+}
+
+fn after_send(ed: &mut Editor, b: BufferId) {
     flymake::pull(ed, b);
     decorations::after_send(ed, b);
 }
 
-/// Sends the kept changes of every buffer server `sid` manages.
-pub fn flush_server_changes(ed: &mut Editor, sid: ServerId) {
-    let bufs = ed
-        .lsp
+fn managed_buffers(ed: &Editor, sid: ServerId) -> Vec<BufferId> {
+    ed.lsp
         .servers
         .get(&sid)
         .map(|s| s.managed.clone())
-        .unwrap_or_default();
-    for b in bufs {
+        .unwrap_or_default()
+}
+
+/// Sends the kept changes of every buffer server `sid` manages.
+pub fn flush_server_changes(ed: &mut Editor, sid: ServerId) {
+    for b in managed_buffers(ed, sid) {
         flush_changes(ed, b);
     }
 }

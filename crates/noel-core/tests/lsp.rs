@@ -1361,6 +1361,60 @@ fn asks_for_a_program_when_none_is_found() {
 }
 
 #[test]
+fn on_type_formatting_precedes_background_requests_even_on_error() {
+    // A final batch snapshot cannot show the order on the wire. Both
+    // the failed and the successful trigger must still refresh the file.
+    let script = json!({
+        "capabilities": {
+            "documentOnTypeFormattingProvider": {
+                "firstTriggerCharacter": "\n", "moreTriggerCharacter": [";"]
+            },
+            "diagnosticProvider": {},
+            "semanticTokensProvider": {
+                "legend": {"tokenTypes": ["function"], "tokenModifiers": []}, "full": true
+            },
+            "inlayHintProvider": true
+        },
+        "responses": {
+            "textDocument/onTypeFormatting": {"$seq": [
+                {"$error": {"code": -32603, "message": "Format failed"}}, []
+            ]},
+            "textDocument/diagnostic": {"kind": "full", "items": []},
+            "textDocument/semanticTokens/full": {"data": [0, 4, 4, 0, 0]},
+            "textDocument/inlayHint": []
+        }
+    });
+    let mut h = harness(script, "main.c", "int main(void) {}");
+    connect(&mut h);
+    h.type_keys("M-> RET");
+    assert!(h.message().unwrap().contains("Format failed"));
+    sync(&mut h);
+    h.type_keys("i n t SPC i ;");
+    sync(&mut h);
+    assert_eq!(h.text(), "int main(void) {}\nint i;");
+    assert_eq!(documents(&mut h)[uri(&h, "main.c")]["text"], h.text());
+
+    let sent = methods(&mut h);
+    let calls: Vec<_> = sent
+        .iter()
+        .map(String::as_str)
+        .skip_while(|m| *m != "textDocument/didChange")
+        .filter(|m| m.starts_with("textDocument/"))
+        .collect();
+    assert_eq!(
+        calls,
+        [
+            "textDocument/didChange",
+            "textDocument/onTypeFormatting",
+            "textDocument/diagnostic",
+            "textDocument/semanticTokens/full",
+            "textDocument/inlayHint",
+        ]
+        .repeat(2)
+    );
+}
+
+#[test]
 fn formats_as_you_type_and_on_save() {
     let script = json!({
         "capabilities": {"documentOnTypeFormattingProvider": {"firstTriggerCharacter": "}"},

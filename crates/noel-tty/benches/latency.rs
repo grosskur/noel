@@ -266,7 +266,10 @@ fn baseline(keys: &str, sample: &str, src_100k: &str) {
     // Highlighted Rust (design §23: the budgets hold with syntax on).
     let motion = "C-n C-f C-f C-f C-b C-b C-p C-e C-a ".repeat(20);
     let go = include_str!("../../../tests/highlight/samples/cache.go");
-    let tsx = include_str!("../../../tests/highlight/samples/TaskList.tsx");
+    // TaskList.tsx after C-x h C-M-\ in the pinned tsx-ts-mode. The
+    // highlight sample has two lines that electric indentation changes
+    // on a closing paren (see indent-tsx-chain-closer).
+    let tsx = include_str!("latency/TaskList.tsx");
     for (label, size, ms) in [("100 KB", 100_000, 2), ("2 MB", 2_000_000, 8)] {
         let budget = Duration::from_millis(ms);
         let src = sample.repeat(size / sample.len() + 1);

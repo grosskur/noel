@@ -1,4 +1,136 @@
-# Keystroke latency
+# Terminal performance and keystroke latency
+
+## Comparing terminal editors
+
+Run `just bench-editors` with the [pinned Emacs](design.md#4-reference-material)
+and `hx` installed. Set `NOEL_BENCH_HELIX` to override the Helix path.
+The default is three rounds. Choose a positive odd number and optionally
+include a second release build of Noel for a before-and-after comparison.
+
+```sh
+just bench-editors 5
+NOEL_BENCH_BASE=/absolute/path/to/older/noel just bench-editors 5
+```
+
+The Rust driver rotates the launch order each round. Each process gets
+a fresh home, an 80 × 24 xterm-like PTY and an identical file. Noel
+and Emacs start with `-nw -Q`. Helix uses its shipped runtime and defaults.
+The clock starts before spawning the process and stops when the terminal
+emulator shows the filename, first character and expected cursor.
+Entering Helix insert mode and moving to the edit site are untimed.
+
+Each timed key inserts `x` or backspaces over it. The driver waits for
+the changed cell and cursor position before sending the next key. After
+the last key, it inserts a marker, saves, exits and verifies the entire
+file byte for byte. Each column is the median of the per-session results.
+There are 200 keys per session except for the 10 MB single line, where
+20 keys make p99 the maximum. Linux memory figures are the editor's
+`VmRSS` at the first frame and `VmHWM` through the last key, before saving.
+They include shared pages. On platforms without these readings the
+driver prints a dash.
+
+### December 21, 2026
+
+Five rounds on Linux x86-64, AMD Ryzen 7 PRO 8845HS, CPUs 4–7, warm
+filesystem caches. The comparison used a Noel release build, GNU Emacs
+32.0.50 (`2f9a4fdea39a`), Helix 25.07.1 (`a05c151b`) and a second Noel
+release built from `203d34c`. No Rust language server was on the PTY
+sessions' PATH. These measurements include local PTY transport and
+terminal parsing. They exclude physical display refresh.
+
+| Fixture | Editor | Open (ms) | Key p50 (µs) | Key p99 (µs) | RSS (MiB) | Peak (MiB) |
+|---|---|---:|---:|---:|---:|---:|
+| Tiny Rust | Noel | 13.98 | 46.1 | 82.2 | 13.12 | 13.80 |
+| Tiny Rust | Emacs | 35.57 | 84.2 | 245.7 | 25.77 | 25.90 |
+| Tiny Rust | Helix | 52.19 | 68.9 | 134.9 | 19.94 | 20.13 |
+| 1 KB text | Noel | 3.66 | 88.2 | 182.8 | 9.95 | 10.20 |
+| 1 KB text | Emacs | 25.49 | 222.8 | 567.1 | 23.32 | 23.38 |
+| 1 KB text | Helix | 13.84 | 128.9 | 166.4 | 16.64 | 16.72 |
+| 100 KB text | Noel | 4.15 | 88.8 | 214.1 | 10.21 | 10.46 |
+| 100 KB text | Emacs | 26.48 | 225.4 | 508.8 | 23.46 | 23.51 |
+| 100 KB text | Helix | 13.63 | 131.6 | 259.1 | 16.62 | 16.71 |
+| 100 KB Rust | Noel | 23.85 | 276.4 | 586.6 | 17.10 | 17.66 |
+| 100 KB Rust | Emacs | 36.10 | 194.0 | 511.9 | 25.96 | 26.09 |
+| 100 KB Rust | Helix | 128.71 | 14,545.0 | 16,937.1 | 26.53 | 26.73 |
+| 10 MB LF | Noel | 13.06 | 87.7 | 192.4 | 20.59 | 29.48 |
+| 10 MB LF | Emacs | 41.22 | 223.9 | 572.0 | 32.95 | 33.00 |
+| 10 MB LF | Helix | 22.19 | 132.3 | 187.5 | 27.52 | 27.64 |
+| 10 MB CRLF | Noel | 20.06 | 89.0 | 201.4 | 20.33 | 29.41 |
+| 10 MB CRLF | Emacs | 45.90 | 222.8 | 470.2 | 32.91 | 32.97 |
+| 10 MB CRLF | Helix | 21.50 | 133.9 | 268.1 | 27.59 | 27.72 |
+| 10 MB single line | Noel | 19.77 | 232.4 | 460.9 | 20.64 | 29.28 |
+| 10 MB single line | Emacs | 68.33 | 335.8 | 535.1 | 32.93 | 32.96 |
+| 10 MB single line | Helix | 517.19 | 988,338.7 | 996,222.4 | 27.50 | 28.82 |
+
+The Rust files exercise each editor's default mode and highlighting.
+The tiny example edits the name in `fn main() {}`. The larger one
+repeats [ring.rs](../tests/highlight/samples/ring.rs) and edits the
+first documentation comment. A pilot that inserted before the leading
+`fn` of repeated declarations invalidated a keyword on every insertion.
+That measured a different parsing workload and is excluded here.
+Results for a single very long line also depend heavily on how an editor
+lays out and wraps text. They say little about ordinary source files.
+
+### Opening files in Noel
+
+The decoder now takes ownership of the read buffer for valid UTF-8
+and searches for line feeds when checking line endings. This avoids
+a full copy before constructing the rope. For CRLF input it also
+removes one of the buffers held during normalization. The table
+compares the two Noel builds from the same rounds.
+
+| Fixture | Open (ms), before → after | Peak (MiB), before → after |
+|---|---:|---:|
+| Tiny Rust | 13.98 → 13.98 | 13.54 → 13.80 |
+| 1 KB text | 3.48 → 3.66 | 10.15 → 10.20 |
+| 100 KB text | 3.55 → 4.15 | 10.34 → 10.46 |
+| 100 KB Rust | 23.47 → 23.85 | 17.54 → 17.66 |
+| 10 MB LF | 15.34 → 13.06 | 29.33 → 29.48 |
+| 10 MB CRLF | 23.56 → 20.06 | 37.37 → 29.41 |
+| 10 MB single line | 24.22 → 19.77 | 29.25 → 29.28 |
+
+In a follow-up with just the two Noel builds, 31 alternating pairs
+confirmed faster opening on the large inputs. The respective medians
+were 15.40 → 13.57 ms, 23.10 → 20.46 ms and 23.80 → 20.31 ms.
+Peak memory for CRLF went from 37.28 to 29.06 MiB. The smaller files
+varied by at most 0.12 ms between builds in that run. In particular,
+the 0.60 ms increase for 100 KB text above did not repeat.
+
+### Live C editing and syntax benchmarks
+
+Five alternating pairs of the [headless comparison](#reproduce-a-comparison)
+against `203d34c` met the wall-time budget on **15 of 16 workloads**.
+C with clangd 21.1.8 remained over the 2 ms target. Median wall p99
+went from 2.64 to 2.62 ms and command-thread CPU p99 from 1.57 to
+1.61 ms. This comparison failed the wall-time check.
+
+On a formatting trigger, Noel now sends all pending edits and then the
+formatting request before requesting background diagnostics, semantic
+tokens and hints. It also borrows the server capabilities and token
+legend during lookup. In nine further alternating pairs using
+`NOEL_BENCH_WORKLOADS_ONLY=1`, live C wall p99 improved in eight pairs
+and its median went from 2.94 to 2.53 ms. CPU p99 went from 1.60 to
+1.57 ms. The small effect in the full comparison and the variation
+between runs make the exact gain uncertain.
+
+To isolate the remaining delay, a diagnostic build timed command
+execution, redisplay, terminal encoding and the final change flush
+separately. In each of seven runs, **Return accounted for the five
+slowest frames**. Across 140 Returns the median frame took 2.33 ms,
+including 1.78 ms in the command and 0.41 ms in redisplay. Other keys
+had a median of 0.53 ms. In seven alternating runs ignoring only
+`documentOnTypeFormattingProvider`, median frame p99 fell from 2.76
+to 1.56 ms. Those runs omit a user-visible feature. Noel keeps
+synchronous formatting enabled and the 2 ms target still applies.
+
+Both releases use the same TSX fixture. The original highlight sample
+contained two lines that the pinned Emacs reindents when a closing
+parenthesis is retyped. A benchmark requiring unchanged text must
+start from that indentation. The [oracle case](../tests/oracle/cases/indent-tsx-chain-closer.case)
+records the alignment, and a headless test checks all 69 closing
+parentheses in the benchmark sample. The four-byte change affects which
+positions the benchmark samples in repeated copies. Compare the paired
+builds directly when evaluating TSX timings against older results.
 
 ## Reproduce a comparison
 

@@ -1052,9 +1052,12 @@ pub fn after_self_insert(ed: &mut Editor, c: char) {
     let more = cap
         .get("moreTriggerCharacter")
         .and_then(Value::as_array)
-        .cloned()
+        .map(Vec::as_slice)
         .unwrap_or_default();
-    let hit = first == Some(c) || more.iter().any(|m| m.as_str() == Some(&c.to_string()));
+    let hit = first == Some(c)
+        || more
+            .iter()
+            .any(|m| m.as_str() == Some(c.encode_utf8(&mut [0; 4])));
     if hit {
         let pt = ed.point();
         if let Err(e) = format_with(ed, What::OnType(pt, c), None) {
