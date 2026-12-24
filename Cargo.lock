@@ -395,7 +395,7 @@ checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
 name = "noel"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "noel-core",
  "noel-oracle",
@@ -407,7 +407,7 @@ dependencies = [
 
 [[package]]
 name = "noel-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "compact_str",
@@ -435,7 +435,7 @@ dependencies = [
 
 [[package]]
 name = "noel-lsp"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "libc",
  "serde",
@@ -444,7 +444,7 @@ dependencies = [
 
 [[package]]
 name = "noel-oracle"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "rustix",
  "serde",
@@ -456,7 +456,7 @@ dependencies = [
 
 [[package]]
 name = "noel-syntax"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "codebook-tree-sitter-latex",
  "codebook-tree-sitter-typst",
@@ -535,7 +535,7 @@ dependencies = [
 
 [[package]]
 name = "noel-text"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "fancy-regex",
  "proptest",
@@ -548,7 +548,7 @@ dependencies = [
 
 [[package]]
 name = "noel-tty"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "noel-core",
  "rustix",
