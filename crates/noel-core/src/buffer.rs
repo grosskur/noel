@@ -392,6 +392,8 @@ pub struct Buffer {
     /// last.
     pub folds: Vec<crate::commands::outline::Fold>,
     pub outline_cycle_buffer: crate::commands::outline::CycleBuffer,
+    /// `markdown-ts-in-table-mode`, checked after each command.
+    pub(crate) markdown_in_table: bool,
     /// `markdown-ts-inline-images`, which a terminal has no way to show.
     pub inline_images: bool,
     /// `markdown-ts-hide-markup`, and what it shows as of a text tick.
@@ -412,11 +414,17 @@ pub struct Buffer {
 /// The buffers listed in `*Buffer List*`, one per line, and their marks.
 #[derive(Clone, Debug, Default)]
 pub struct BufferMenu {
-    pub entries: Vec<BufferId>,
-    pub marks: Vec<char>,
+    pub entries: Vec<BufferMenuEntry>,
     pub files_only: bool,
-    /// The buffer that was current when the menu was made.
-    pub current: Option<BufferId>,
+}
+
+/// A buffer can be marked for both saving and deletion.
+#[derive(Clone, Copy, Debug)]
+pub struct BufferMenuEntry {
+    pub buffer: BufferId,
+    pub current: bool,
+    pub delete: bool,
+    pub save: bool,
 }
 
 impl Buffer {
@@ -569,6 +577,7 @@ impl Buffer {
             hi_lock: Default::default(),
             folds: Vec::new(),
             outline_cycle_buffer: Default::default(),
+            markdown_in_table: false,
             inline_images: false,
             hide_markup: false,
             markup_cache: Default::default(),

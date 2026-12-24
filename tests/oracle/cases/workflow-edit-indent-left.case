@@ -1,0 +1,7 @@
+# Shifting a region back one tab stop keeps the nested line indented.
+--- file notes.txt
+        <point>fruit
+            fig
+        drink
+--- keys
+C-x h M-x indent-rigidly-left-to-tab-stop RET

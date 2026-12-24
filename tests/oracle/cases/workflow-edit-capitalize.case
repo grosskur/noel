@@ -1,0 +1,6 @@
+# Capitalizing the first line changes mixed-case words and leaves the next line untouched.
+--- file notes.txt
+<point>gReEN apples
+red grapes
+--- keys
+C-SPC C-e M-x capitalize-region RET

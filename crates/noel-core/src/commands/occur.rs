@@ -150,6 +150,25 @@ fn occur(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     list(ed, ed.current, query, region, &re)
 }
 
+pub(super) fn live_matches(
+    ed: &Editor,
+    source: BufferId,
+    re: &Regex,
+    range: Range<usize>,
+) -> Result<Vec<Match>, CmdError> {
+    let quit = ed.frontend.quit_flag();
+    matches(&ed.buf(source).text, re, range, || {
+        if quit
+            .as_ref()
+            .is_some_and(|flag| flag.load(std::sync::atomic::Ordering::Relaxed))
+        {
+            Err(CmdError::Quit)
+        } else {
+            Ok(())
+        }
+    })
+}
+
 fn list(
     ed: &mut Editor,
     source: BufferId,
@@ -163,17 +182,7 @@ fn list(
         || t.point_min()..t.point_max(),
         |r| t.clip(r.start)..t.clip(r.end),
     );
-    let quit = ed.frontend.quit_flag();
-    let found = matches(t, re, range.clone(), || {
-        if quit
-            .as_ref()
-            .is_some_and(|flag| flag.load(std::sync::atomic::Ordering::Relaxed))
-        {
-            Err(CmdError::Quit)
-        } else {
-            Ok(())
-        }
-    })?;
+    let found = live_matches(ed, source, re, range.clone())?;
     let pattern = crate::compile::mode::prin1_string(&query.pattern);
     let n = found.len();
     let count = match n {
@@ -385,9 +394,7 @@ fn show(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     Ok(())
 }
 
-fn move_match(ed: &mut Editor, n: i64) -> CmdResult {
-    let ends = &results(ed, ed.current)?.ends;
-    let p = ed.point();
+fn match_position(ends: &[usize], p: usize, n: i64) -> Option<usize> {
     let index = if n < 0 {
         ends.partition_point(|&e| e < p)
             .checked_sub(n.unsigned_abs() as usize)
@@ -395,14 +402,25 @@ fn move_match(ed: &mut Editor, n: i64) -> CmdResult {
         ends.partition_point(|&e| e <= p)
             .checked_add(n.saturating_sub(1).max(0) as usize)
     };
-    let pos = index.and_then(|i| ends.get(i)).copied().ok_or_else(|| {
+    index.and_then(|i| ends.get(i)).copied()
+}
+
+// The listing is normally read-only. After C-x C-q, an edit can leave
+// a recorded match end inside a character until the listing is refreshed.
+fn listing_position(t: &Text, pos: usize) -> usize {
+    t.rope().floor_char_boundary(t.clip(pos))
+}
+
+fn move_match(ed: &mut Editor, n: i64) -> CmdResult {
+    let ends = &results(ed, ed.current)?.ends;
+    let pos = match_position(ends, ed.point(), n).ok_or_else(|| {
         CmdError::user(if n < 0 {
             "No earlier matches"
         } else {
             "No more matches"
         })
     })?;
-    ed.set_point(ed.cur().text.clip(pos));
+    ed.set_point(listing_position(&ed.cur().text, pos));
     Ok(())
 }
 fn next(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
@@ -416,35 +434,36 @@ pub fn next_error(ed: &mut Editor, b: BufferId, n: i64, reset: bool) -> CmdResul
     let win = ed.windows_showing(b).into_iter().next();
     let buf = ed.buf(b);
     let p = if reset {
-        0
+        buf.text.point_min()
     } else {
-        win.map_or(buf.point(), |w| ed.window_point(w))
+        buf.point()
     };
-    let bol = buf.text.bol(p);
-    let r = results(ed, b)?;
-    let i = r.lines.partition_point(|&(start, _)| start <= bol);
-    let index = if n >= 0 {
-        i.checked_add(n as usize).and_then(|i| i.checked_sub(1))
+    // Skip this result line, then count individual matches, including
+    // those sharing the same line. A zero count just visits this line.
+    let target = if n == 0 {
+        p
     } else {
-        r.lines
-            .partition_point(|&(s, _)| s < bol)
-            .checked_sub(n.unsigned_abs() as usize)
-    };
-    let &(line, _) = index.and_then(|i| r.lines.get(i)).ok_or_else(|| {
-        CmdError::user(if n < 0 {
-            "No earlier matches"
+        let ends = &results(ed, b)?.ends;
+        let start = if n < 0 {
+            buf.text.bol(p)
         } else {
-            "No more matches"
-        })
-    })?;
-    let target = if n < 0 {
-        let end = buf.text.eol(line);
-        r.ends.iter().rev().find(|&&pos| pos <= end)
-    } else {
-        r.ends.iter().find(|&&pos| pos >= line)
-    }
-    .copied()
-    .unwrap_or(line);
+            buf.text.eol(p)
+        };
+        let Some(pos) = match_position(ends, start, n) else {
+            // A short search leaves the Occur buffer at the last hit
+            // it reached, without moving the other window's point.
+            let last = if n < 0 {
+                ends.first().copied().filter(|&pos| pos < start)
+            } else {
+                ends.last().copied().filter(|&pos| pos > start)
+            };
+            let pos = listing_position(&buf.text, last.unwrap_or(start));
+            ed.buf_mut(b).text.set_point(pos);
+            return Err(CmdError::user("No more matches"));
+        };
+        listing_position(&buf.text, pos)
+    };
+    let line = buf.text.bol(target);
     if let Some(w) = win {
         ed.set_window_point(w, target);
     }

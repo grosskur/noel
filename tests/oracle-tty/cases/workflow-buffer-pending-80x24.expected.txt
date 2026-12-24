@@ -1,0 +1,35 @@
+xOther notes.
+
+
+
+
+
+
+
+
+
+
+-UU-:**- F1  漢.txt<b>       All L1     (Text) ---------------------------------
+CRM Buffer                 Size Mode             File
+D S 漢.txt<b>                14 Text             ~/b/漢.txt
+    漢.txt<a>                23 Text             ~/a/漢.txt
+
+
+
+
+
+
+
+-UUU:%*- F1  *Buffer List*   All L2     (Buffer Menu) --------------------------
+
+--- cursor 0 14
+--- attrs
+11 0-12 fg=252 bg=239
+11 13-25 fg=252 bg=239 bold
+11 26-79 fg=252 bg=239
+12 0-79 fg=7 bg=236 underline
+13 4-12 bold
+14 4-12 bold
+22 0-12 fg=7 bg=236
+22 13-25 fg=7 bg=236 bold
+22 26-79 fg=7 bg=236

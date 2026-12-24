@@ -1,0 +1,7 @@
+# Popping the new mark returns to the second line and restores the first mark.
+--- file notes.txt
+<mark>apple
+<point>pear
+fig
+--- keys
+M-x push-mark-command RET C-n C-e M-x pop-to-mark-command RET

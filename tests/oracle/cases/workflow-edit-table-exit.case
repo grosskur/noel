@@ -1,0 +1,11 @@
+# After aligning a table, the same key toggles a checkbox outside it.
+--- file notes.md
+| Item | Count |
+|:---|---:|
+| <point>apple | 3 |
+| fig | 12 |
+
+- [ ] Sent
+--- mode markdown-ts-mode
+--- keys
+C-f C-c C-c M-> C-p C-c C-c

@@ -1,0 +1,5 @@
+# Saving on exit writes the changed file before leaving the editor.
+--- file draft.txt
+<point>old
+--- keys
+x M-x save-buffers-kill-emacs RET y

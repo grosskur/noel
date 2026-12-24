@@ -1,0 +1,5 @@
+# Visit a new file name and save an edit, leaving the old file alone.
+--- file old.txt
+<point>draft
+--- keys
+M-x set-visited-file-name RET new.txt RET C-e ! C-x C-s

@@ -321,6 +321,9 @@ fn a_missing_formatter_doesnt_stop_the_save() {
 
 #[test]
 fn format_buffer_formats_without_saving() {
+    #[cfg(debug_assertions)]
+    let _trace =
+        noel_core::testing::CommandTrace::start("workflow", "format_buffer_formats_without_saving");
     let mut h = Harness::new().file("main.go", MAIN);
     let f = fake(&h, "gofake", REINDENT);
     use_formatter(&mut h, f);

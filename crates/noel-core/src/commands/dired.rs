@@ -506,6 +506,6 @@ fn replace(ed: &mut Editor, _: PrefixArg) -> CmdResult {
     let (from, to, _) =
         super::replace::read_args_symbol_default(ed, "Query replace regexp in marked files")?;
     let re = super::replace::line_regex(ed, &from)?;
-    super::project::search_files(ed, paths.clone(), &from, re)?;
-    super::fileloop::replace_matches(ed, from, to, paths)
+    super::project::search_files(ed, paths, &from, re.clone())?;
+    super::fileloop::replace_matches(ed, from, to, &re)
 }

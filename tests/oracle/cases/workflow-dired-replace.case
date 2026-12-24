@@ -1,0 +1,7 @@
+# Replace a match in the marked file, finishing the query with a period.
+--- file docs/a.txt
+red blue
+--- file docs/b.txt
+red
+--- keys
+C-x C-j m Q red RET green RET .

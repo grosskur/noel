@@ -1,0 +1,5 @@
+# After visiting every buffer, switching backward wraps to the first file.
+--- file draft.txt
+Draft text.
+--- keys
+C-x <left> C-x <left> C-x <left>

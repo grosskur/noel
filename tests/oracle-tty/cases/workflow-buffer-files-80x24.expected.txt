@@ -1,0 +1,35 @@
+xOther notes.
+
+
+
+
+
+
+
+
+
+
+-UU-:**- F1  notes.txt<b>   All L1     (Text) ----------------------------------
+CRM Buffer                 Size Mode             File
+. * notes.txt<b>             14 Text             ~/b/notes.txt
+    notes.txt<a>             23 Text             ~/a/notes.txt
+
+
+
+
+
+
+
+-UUU:%%- F1  *Buffer List*   All L1     (Buffer Menu) --------------------------
+
+--- cursor 1 0
+--- attrs
+11 0-12 fg=7 bg=236
+11 13-24 fg=7 bg=236 bold
+11 25-79 fg=7 bg=236
+12 0-79 fg=7 bg=236 underline
+13 4-15 bold
+14 4-15 bold
+22 0-12 fg=252 bg=239
+22 13-25 fg=252 bg=239 bold
+22 26-79 fg=252 bg=239

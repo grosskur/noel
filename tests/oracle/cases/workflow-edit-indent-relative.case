@@ -1,0 +1,6 @@
+# Relative indentation lines the description up with the previous field.
+--- file notes.txt
+Item    Description
+Fig<point>Fresh
+--- keys
+M-x indent-relative RET

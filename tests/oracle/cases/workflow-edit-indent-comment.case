@@ -1,0 +1,6 @@
+# Indenting an existing end-of-line comment aligns it without changing its text.
+--- file notes.py
+count = <point>4 # current total
+--- mode python-ts-mode
+--- keys
+M-x comment-indent RET

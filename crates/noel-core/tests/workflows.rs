@@ -3,6 +3,11 @@
 use noel_core::minibuffer::HistKind;
 use noel_core::testing::Harness;
 
+#[path = "workflows/buffer_menu.rs"]
+mod buffer_menu;
+#[path = "workflows/compilation.rs"]
+mod compilation;
+
 #[test]
 fn macro_undo_across_windows() {
     #[cfg(debug_assertions)]
@@ -155,5 +160,84 @@ fn help_suspend_resume() {
     assert_eq!(
         std::fs::read_to_string(h.dir.path().join("draft.txt")).unwrap(),
         "draft!\n"
+    );
+}
+
+// Noel's build string, tree-sitter node paths and character details
+// are specific to its build, parsers and help formatter.
+#[test]
+fn version_message_and_insertion() {
+    #[cfg(debug_assertions)]
+    let _trace =
+        noel_core::testing::CommandTrace::start("workflow", "version_message_and_insertion");
+    let mut h = Harness::new()
+        .file("v.txt", "version: \n")
+        .keys("C-e M-x emacs-version RET");
+    let version = h.message().unwrap();
+    assert!(version.starts_with(concat!("noel ", env!("CARGO_PKG_VERSION"), " (")));
+    assert_eq!(h.text(), "version: \n");
+    h.type_keys("C-u M-x version RET");
+    assert_eq!(h.text(), format!("version: {version}\n"));
+    h.type_keys("C-/");
+    assert_eq!(h.text(), "version: \n");
+}
+
+#[test]
+fn inspect_syntax_and_describe_char() {
+    #[cfg(debug_assertions)]
+    let _trace =
+        noel_core::testing::CommandTrace::start("workflow", "inspect_syntax_and_describe_char");
+    let mut h = Harness::new()
+        .set("help-window-select", "t")
+        .file("main.go", "package main\n\nfunc main() {\n\tf(x)\n}\n")
+        .keys("M-g g 4 RET C-f C-f C-f M-x noel-inspect-syntax RET");
+    assert_eq!(
+        h.message().as_deref(),
+        Some(
+            "source_file > function_declaration > body: block > statement_list > expression_statement > call_expression > arguments: argument_list > identifier [32, 33)"
+        )
+    );
+    let source = h.ed.current;
+    let point = h.point();
+    h.type_keys("M-x describe-char RET");
+    assert_eq!(h.ed.cur().name, "*Help*");
+    assert!(
+        h.text()
+            .contains("character: x (displayed as x) (codepoint 120, #o170, #x78)")
+    );
+    assert!(h.text().contains("LATIN SMALL LETTER X"));
+    h.type_keys("q");
+    assert_eq!(h.ed.current, source);
+    assert_eq!(h.point(), point);
+}
+
+// The key-case format cannot deliver a bracketed paste event.
+#[test]
+fn paste_undo_and_yank() {
+    #[cfg(debug_assertions)]
+    let _trace = noel_core::testing::CommandTrace::start("workflow", "paste_undo_and_yank");
+    let mut h = Harness::new()
+        .file("t.txt", "ab\n")
+        .keys("C-f")
+        .paste("é\n\t漢");
+    assert_eq!(h.text(), "aé\n\t漢b\n");
+    h.type_keys("C-/");
+    assert_eq!(h.text(), "ab\n");
+    h.type_keys("C-y");
+    assert_eq!(h.text(), "aé\n\t漢b\n");
+}
+
+// The batch oracle records exit, but not its numeric status.
+#[test]
+fn exit_status_without_saving() {
+    #[cfg(debug_assertions)]
+    let _trace = noel_core::testing::CommandTrace::start("workflow", "exit_status_without_saving");
+    let h = Harness::new()
+        .file("draft.txt", "old\n")
+        .keys("x C-u 7 M-x kill-emacs RET");
+    assert_eq!(h.ed.exiting, Some(7));
+    assert_eq!(
+        std::fs::read_to_string(h.dir.path().join("draft.txt")).unwrap(),
+        "old\n"
     );
 }

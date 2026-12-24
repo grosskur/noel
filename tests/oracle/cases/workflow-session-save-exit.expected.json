@@ -1,0 +1,20 @@
+{
+  "buffer": "draft.txt",
+  "text": "xold\n",
+  "point": 2,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "draft.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "draft.txt": "xold\n"
+  },
+  "minibuffer": null,
+  "exited": true
+}

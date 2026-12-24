@@ -10,15 +10,22 @@ thread_local! {
     static COUNTS: RefCell<Option<Counts>> = const { RefCell::new(None) };
 }
 
-pub struct CommandTrace(PathBuf);
+pub struct CommandTrace {
+    path: PathBuf,
+    source: &'static str,
+}
 
 impl CommandTrace {
     /// The reporting recipe gives each run a fresh directory. A file per
     /// case keeps parallel tests separate, even across test binaries.
+    #[track_caller]
     pub fn start(suite: &str, case: &str) -> Option<Self> {
         let dir = PathBuf::from(std::env::var_os("NOEL_COMMAND_TRACE_DIR")?).join(suite);
         assert!(COUNTS.replace(Some(Counts::new())).is_none());
-        Some(Self(dir.join(format!("{case}.json"))))
+        Some(Self {
+            path: dir.join(format!("{case}.json")),
+            source: std::panic::Location::caller().file(),
+        })
     }
 
     pub(crate) fn record(name: &'static str, ok: bool) {
@@ -39,8 +46,9 @@ impl Drop for CommandTrace {
     fn drop(&mut self) {
         let trace = COUNTS.take();
         if !std::thread::panicking() {
-            std::fs::write(&self.0, serde_json::to_vec(&trace.unwrap()).unwrap())
-                .unwrap_or_else(|e| panic!("writing {}: {e}", self.0.display()));
+            let row = serde_json::json!({"source": self.source, "counts": trace.unwrap()});
+            std::fs::write(&self.path, serde_json::to_vec(&row).unwrap())
+                .unwrap_or_else(|e| panic!("writing {}: {e}", self.path.display()));
         }
     }
 }

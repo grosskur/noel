@@ -1,0 +1,9 @@
+# Transposing a table carries point past the new cell and leaves the mark at its start.
+--- file notes.md
+| Item | Count |
+|:---|---:|
+| ap<point>ple | 3 |
+| fig | 12 |
+--- mode markdown-ts-mode
+--- keys
+C-SPC C-c C-t t

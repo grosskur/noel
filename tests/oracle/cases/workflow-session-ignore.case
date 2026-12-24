@@ -1,0 +1,5 @@
+# Ignoring a command preserves point for the next insertion.
+--- file a.txt
+a<point>b
+--- keys
+M-x ignore RET X

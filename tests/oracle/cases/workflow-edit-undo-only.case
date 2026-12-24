@@ -1,0 +1,5 @@
+# Undo-only restores the last deletion and keeps the earlier insertion.
+--- file notes.txt
+<point>green apples
+--- keys
+A SPC C-e DEL M-x undo-only RET

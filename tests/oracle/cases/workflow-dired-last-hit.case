@@ -1,0 +1,5 @@
+# Dired Q starts at the first result and the mark follows the last one.
+--- file docs/a.txt
+red blue red
+--- keys
+C-x C-j m Q red RET green RET .

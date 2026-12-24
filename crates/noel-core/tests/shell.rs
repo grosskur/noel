@@ -176,6 +176,9 @@ fn async_new_buffer_while_one_runs() {
 
 #[test]
 fn async_help_for_the_question() {
+    #[cfg(debug_assertions)]
+    let _trace =
+        noel_core::testing::CommandTrace::start("workflow", "shell_async_help_for_the_question");
     // With the author's use-short-answers; the terminal oracle's
     // shell-async-help has C-h in the yes-or-no question.
     let mut h = Harness::new()

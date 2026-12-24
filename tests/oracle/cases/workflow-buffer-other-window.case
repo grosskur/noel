@@ -1,0 +1,7 @@
+# Opening a row in another window selects its file for typing.
+--- file draft.txt
+Draft text.
+--- file plan.txt
+Plan text.
+--- keys
+C-x C-f plan.txt RET C-x C-b C-x o n o x

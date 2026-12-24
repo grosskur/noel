@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "# Groceries\n\nFruit.\n\n## Drinks\n\nMilk.\n\n# Errands\n\nMail.\n",
+  "point": 40,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "# Groceries\n\nFruit.\n\n## Drinks\n\nMilk.\n\n# Errands\n\nMail.\n"
+  },
+  "minibuffer": null
+}

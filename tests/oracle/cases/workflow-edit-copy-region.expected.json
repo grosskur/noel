@@ -1,0 +1,21 @@
+{
+  "buffer": "notes.txt",
+  "text": "apple\nfruit: apple\n",
+  "point": 19,
+  "mark": 14,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "apple"
+  ],
+  "message": "Mark set",
+  "buffers": [
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "apple\nfruit:\n"
+  },
+  "minibuffer": null
+}

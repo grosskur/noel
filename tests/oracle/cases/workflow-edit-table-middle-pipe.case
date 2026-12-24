@@ -1,0 +1,9 @@
+# Backtab at the separator after the middle cell moves back to the first column.
+--- file notes.md
+| Fruit | Size | Price |
+|:----|:---:|---:|
+| apple | C<point> | 10 |
+| fig | XS | 120 |
+--- mode markdown-ts-mode
+--- keys
+C-f <backtab>

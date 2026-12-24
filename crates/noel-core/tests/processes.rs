@@ -187,6 +187,11 @@ fn wait_until_running(h: &Harness, name: &str) {
 
 #[test]
 fn kill_compilation_interrupts_it() {
+    #[cfg(debug_assertions)]
+    let _trace = noel_core::testing::CommandTrace::start(
+        "workflow",
+        "processes_kill_compilation_interrupts_it",
+    );
     let h = with_command("exec sleep 10").keys("M-x compile RET");
     wait_until_running(&h, "sleep");
     let h = h.keys("C-x o C-c C-k").wait_for_processes();

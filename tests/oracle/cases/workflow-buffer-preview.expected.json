@@ -1,0 +1,22 @@
+{
+  "buffer": "draft.txt",
+  "text": "yDraft text.\n",
+  "point": 2,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "draft.txt",
+    "*Buffer List*",
+    "plan.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "draft.txt": "Draft text.\n",
+    "plan.txt": "Plan text.\n"
+  },
+  "minibuffer": null
+}

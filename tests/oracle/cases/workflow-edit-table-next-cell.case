@@ -1,0 +1,9 @@
+# Moving forward from the last cell of a row enters the first cell of the next row.
+--- file notes.md
+| Item | Count |
+|:---|---:|
+| apple | <point>3 |
+| fig | 12 |
+--- mode markdown-ts-mode
+--- keys
+M-x markdown-ts-table-next-cell RET

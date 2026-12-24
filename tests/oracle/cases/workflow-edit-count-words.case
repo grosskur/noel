@@ -1,0 +1,7 @@
+# The word count reports lines, words and characters for the selected text.
+--- file notes.txt
+<point>Apple juice.
+Pear tea.
+Water.
+--- keys
+C-SPC C-n C-e M-x count-words RET

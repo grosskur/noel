@@ -1,0 +1,12 @@
+# M-2 M-p counts the current hunk when starting in its body.
+--- file patch.diff
+diff -u original revised
+@@ -1 +1 @@
+-red
++green
+@@ -8 +8 @@
+-blue
++<point>violet
+--- mode diff-mode
+--- keys
+M-2 M-p

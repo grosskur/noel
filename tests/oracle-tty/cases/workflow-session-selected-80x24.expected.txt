@@ -1,0 +1,42 @@
+First line of the notes.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+-UU-:--- F1  notes.txt      All L1     (Text) ----------------------------------
+Type M-RET on a completion to select it.
+Type M-<down> or M-<up> to move point between completions.
+
+2 possible completions:
+alpha.txt
+atom.txt
+-UUU:%*-d F1  *Completions*   All L6     (Completion List) ---------------------
+Find file: ~/a
+--- cursor 0 21
+--- attrs
+15 0-12 fg=7 bg=236
+15 13-24 fg=7 bg=236 bold
+15 25-79 fg=7 bg=236
+16 5-9 fg=152 bg=236
+17 5-12 fg=152 bg=236
+17 17-22 fg=152 bg=236
+19 0-23 fg=249
+20 0-0 fg=152
+20 1-1 bold
+21 0-0 fg=152 bg=58
+21 1-1 bg=58 bold
+21 2-7 bg=58
+22 0-13 fg=7 bg=236
+22 14-26 fg=7 bg=236 bold
+22 27-79 fg=7 bg=236
+23 0-10 fg=6

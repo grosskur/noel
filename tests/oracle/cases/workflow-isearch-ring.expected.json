@@ -1,0 +1,19 @@
+{
+  "buffer": "words.txt",
+  "text": "pear melon plum pear\n",
+  "point": 5,
+  "mark": 16,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "I-search: pear",
+  "buffers": [
+    "words.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "words.txt": "pear melon plum pear\n"
+  },
+  "minibuffer": null
+}

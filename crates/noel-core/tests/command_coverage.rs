@@ -12,7 +12,13 @@ use std::path::Path;
 
 type Set = BTreeSet<String>;
 type Counts = BTreeMap<String, (usize, usize)>;
-type Traces = BTreeMap<String, Counts>;
+type Traces = BTreeMap<String, Trace>;
+
+#[derive(serde::Deserialize)]
+struct Trace {
+    source: String,
+    counts: Counts,
+}
 
 fn load(root: &Path, traces: &Path) -> (Traces, Set) {
     let mut results = Traces::new();
@@ -22,9 +28,16 @@ fn load(root: &Path, traces: &Path) -> (Traces, Set) {
         for entry in fs::read_dir(traces.join(suite)).unwrap() {
             let path = entry.unwrap().path();
             let name = path.file_stem().unwrap().to_str().unwrap();
-            let counts = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+            let trace: Trace = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
             assert!(names.insert(name.into()));
-            results.insert(format!("{suite}/{name}"), counts);
+            if suite == "workflow" {
+                assert!(
+                    root.join(&trace.source).is_file(),
+                    "missing workflow source {}",
+                    trace.source
+                );
+            }
+            results.insert(format!("{suite}/{name}"), trace);
         }
         assert!(!names.is_empty(), "{suite} did not run");
         if !oracle.is_empty() {
@@ -48,13 +61,12 @@ fn load(root: &Path, traces: &Path) -> (Traces, Set) {
     (results, exceptions)
 }
 
-fn link(case: &str) -> String {
+fn link(case: &str, traces: &Traces) -> String {
     let (suite, name) = case.split_once('/').unwrap();
     let path = match suite {
         "batch" => format!("tests/oracle/cases/{name}.case"),
         "tty" => format!("tests/oracle-tty/cases/{name}.case"),
-        "workflow" if name.starts_with("dired_") => "crates/noel-core/tests/dired.rs".to_string(),
-        "workflow" => "crates/noel-core/tests/workflows.rs".to_string(),
+        "workflow" => traces[case].source.clone(),
         _ => unreachable!(),
     };
     format!("[`{case}`](../{path})")
@@ -79,11 +91,11 @@ fn behaviors(out: &mut String, traces: &Traces, exceptions: &Set) {
         let trace = traces.get(case).unwrap_or_else(|| panic!("missing {case}"));
         for command in commands.split_whitespace() {
             assert!(
-                trace.contains_key(command),
+                trace.counts.contains_key(command),
                 "{case} no longer exercises {command}"
             );
         }
-        writeln!(table, "| {outcome} | {} |", link(case)).unwrap();
+        writeln!(table, "| {outcome} | {} |", link(case, traces)).unwrap();
     }
     for case in traces
         .keys()
@@ -146,7 +158,7 @@ least once. A command with a global binding may have run through `M-x`.
         returned.clear();
         for (case, trace) in traces.iter().filter(|(case, _)| case.starts_with(prefix)) {
             ran += 1;
-            for (command, (ok, _)) in trace {
+            for (command, (ok, _)) in &trace.counts {
                 if !names.contains(command) {
                     continue;
                 }
@@ -173,18 +185,19 @@ least once. A command with a global binding may have run through `M-x`.
         .iter()
         .filter(|n| !cases.contains_key(n.as_str()))
         .count();
-    writeln!(
-        out,
-        "
-## Commands without a dispatch
-
-{missing} names were absent across these suites. Other tests or direct helper
-calls can still exercise their code."
-    )
-    .unwrap();
-    if missing_global == 0 {
-        out.push_str("All globally bound commands were dispatched at least once.\n\n");
+    if missing == 0 {
+        out.push_str("\nAll registered commands were dispatched at least once.\n");
     } else {
+        writeln!(
+            out,
+            "\n## Commands without a dispatch\n\n{missing} names were absent across these suites. Other tests or direct helper
+calls can still exercise their code."
+        )
+        .unwrap();
+    }
+    if missing > 0 && missing_global == 0 {
+        out.push_str("All globally bound commands were dispatched at least once.\n\n");
+    } else if missing_global > 0 {
         writeln!(
             out,
             "{missing_global} of these have explicit global bindings.\n"
@@ -224,7 +237,7 @@ calls can still exercise their code."
         )
         .unwrap();
         for (name, witnesses) in rows {
-            writeln!(out, "| `{name}` | {} |", link(witnesses[0])).unwrap();
+            writeln!(out, "| `{name}` | {} |", link(witnesses[0], &traces)).unwrap();
         }
     }
     out.push('\n');
@@ -234,9 +247,13 @@ calls can still exercise their code."
         out.trim_end().to_owned() + "\n",
     )
     .unwrap();
+    let counts: BTreeMap<_, _> = traces
+        .iter()
+        .map(|(case, trace)| (case, &trace.counts))
+        .collect();
     fs::write(
         root.join("target/coverage-work/dispatch.json"),
-        serde_json::to_vec_pretty(&traces).unwrap(),
+        serde_json::to_vec_pretty(&counts).unwrap(),
     )
     .unwrap();
     println!(

@@ -1,0 +1,22 @@
+{
+  "buffer": "todo.txt",
+  "text": "Todo text.\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "todo.txt",
+    "*Buffer List*",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "draft.txt": "Draft text.\n",
+    "plan.txt": "Plan text.\n",
+    "todo.txt": "Todo text.\n"
+  },
+  "minibuffer": null
+}

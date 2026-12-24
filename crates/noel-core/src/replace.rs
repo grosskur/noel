@@ -366,6 +366,14 @@ impl Editor {
 
     /// `perform-replace`.
     pub fn perform_replace(&mut self, args: Replace) -> Result<ReplaceOutcome, CmdError> {
+        self.perform_replace_with_mark(args, None)
+    }
+
+    pub(crate) fn perform_replace_with_mark(
+        &mut self,
+        args: Replace,
+        mark: Option<usize>,
+    ) -> Result<ReplaceOutcome, CmdError> {
         let case_fold = args.case_fold.unwrap_or_else(|| {
             let fold = self.get::<s::CaseFoldSearch>();
             if fold {
@@ -394,6 +402,7 @@ impl Editor {
                 m
             })
         });
+        self.push_mark(mark.unwrap_or_else(|| self.point()), false, false);
         let result = self.perform_replace_loop(&args, &re, region, nocasify, literal);
         self.held_markers.truncate(held);
         if let Some(markers) = region
@@ -523,8 +532,6 @@ impl Editor {
         let mut last_was_act_and_show = false;
         // `C-l` cycles only through consecutive `C-l` answers.
         let mut last_recenter = false;
-        let pt = self.point();
-        self.push_mark(pt, false, false);
         self.cur_mut().text.undo_boundary();
         let range = |ed: &Editor| {
             region.map(|[lo, hi]| {

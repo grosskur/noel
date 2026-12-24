@@ -1,0 +1,7 @@
+# The first backward switch in a new window visits the least recent buffer.
+--- file draft.txt
+Draft text.
+--- file plan.txt
+Plan text.
+--- keys
+C-x 4 f plan.txt RET C-x <left>

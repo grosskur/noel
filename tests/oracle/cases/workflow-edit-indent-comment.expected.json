@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.py",
+  "text": "count = 4                       # current total\n",
+  "point": 35,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.py": "count = 4 # current total\n"
+  },
+  "minibuffer": null
+}

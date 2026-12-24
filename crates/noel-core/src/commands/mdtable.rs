@@ -14,6 +14,8 @@
 //! the table and keeps point on the same text, as Emacs's
 //! `replace-region-contents` does by comparing the old text and the new.
 
+mod changes;
+
 use std::ops::Range;
 
 use noel_syntax::{Node, Tree};
@@ -212,7 +214,17 @@ const CELLS: [&str; 2] = ["pipe_table_cell", "pipe_table_delimiter_cell"];
 const ALIGNS: [&str; 2] = ["pipe_table_align_left", "pipe_table_align_right"];
 
 fn named_at(tree: &Tree, pos: usize) -> Node<'_> {
-    noel_syntax::markdown::named_node_at(tree.root_node(), pos)
+    let node = noel_syntax::markdown::named_node_at(tree.root_node(), pos);
+    // At an interior pipe the grammar can return the whole row. Treat
+    // that boundary as the cell to its left, reserving the row itself
+    // for the closing pipe and line end.
+    if ROWS.contains(&node.kind()) && pos > node.start_byte() {
+        let left = noel_syntax::markdown::named_node_at(node, pos - 1);
+        if left.end_byte() == pos && left.next_named_sibling().is_some() {
+            return left;
+        }
+    }
+    node
 }
 
 fn named_children(n: Node<'_>) -> Vec<Node<'_>> {
@@ -422,29 +434,26 @@ fn align_cell(text: &str, width: usize, align: Align) -> String {
 
 /// Realignment changes cell padding independently. Apply the character
 /// edits from right to left, preserving the markers in unchanged cells.
-/// Like an interactive insertion, text inserted exactly at point goes
-/// before it, while the mark stays at the beginning of the insertion.
+/// Point in replaced text follows the replacement while the mark stays
+/// at its start. An insertion exactly at point also advances it.
 fn replace_keeping_point(ed: &mut Editor, range: Range<usize>, new: &str) -> CmdResult {
     let old = ed.cur().text.slice_string(range.clone());
-    let diff = similar::TextDiff::from_chars(old.as_str(), new);
-    // The diff compacts runs of spaces next to a separator. Consume
-    // the spans in order, as compaction can shift their source indices.
-    let mut before = diff.old_slices();
-    let mut after = diff.new_slices();
-    let mut end = range.end;
-    for op in diff.ops().iter().rev() {
-        let (left, removed) = before.split_at(before.len() - op.old_range().len());
-        let (right, inserted) = after.split_at(after.len() - op.new_range().len());
-        let start = end - removed.iter().map(|c| c.len()).sum::<usize>();
-        if removed != inserted {
-            let advance = removed.is_empty() && start == ed.point();
-            let replacement = inserted.concat();
-            ed.replace(start..end, &replacement)?;
-            if advance {
-                ed.set_point(start + replacement.len());
-            }
+    let before: Vec<_> = old.chars().collect();
+    let after: Vec<_> = new.chars().collect();
+    let base = ed.cur().text.char_index(range.start);
+    for (removed, inserted) in changes::ranges(&before, &after) {
+        let start = ed.cur().text.pos_of_char_index(base + removed.start);
+        let end = ed.cur().text.pos_of_char_index(base + removed.end);
+        let advance = if removed.is_empty() {
+            ed.point() == start
+        } else {
+            start < ed.point() && ed.point() < end
+        };
+        let replacement: String = after[inserted].iter().collect();
+        ed.replace(start..end, &replacement)?;
+        if advance {
+            ed.set_point(start + replacement.len());
         }
-        (before, after, end) = (left, right, start);
     }
     Ok(())
 }
@@ -505,6 +514,11 @@ fn aligned(ed: &Editor, table: Node) -> Option<String> {
 
 /// `markdown-ts-table-align-table`.
 fn align_table(ed: &mut Editor) -> CmdResult {
+    // Alignment needs the table overlay installed after a command ends
+    // here. Named cell motions can run before that, without reformatting.
+    if !ed.cur().markdown_in_table {
+        return Ok(());
+    }
     let Some(tree) = tree(ed) else {
         return Ok(());
     };
@@ -521,7 +535,7 @@ fn align_table(ed: &mut Editor) -> CmdResult {
     Ok(())
 }
 
-pub fn align_table_cmd(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+fn align_table_cmd(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     align_table(ed)
 }
 
@@ -529,7 +543,7 @@ pub fn align_table_cmd(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 /// delimiter row, its next cell; from the header's last cell, the first
 /// delimiter cell, and back; otherwise the next cell in the table. Then
 /// the table is realigned.
-pub fn next_cell(ed: &mut Editor, back: bool) -> CmdResult {
+fn next_cell(ed: &mut Editor, back: bool) -> CmdResult {
     let Some(tree) = tree(ed) else {
         return Ok(());
     };
@@ -598,7 +612,7 @@ fn move_to_column(ed: &mut Editor, col: usize) {
 
 /// `markdown-ts-table-next-row`, or the previous one if `back`, at the
 /// same column; past the last row, a new one, a copy of it with `clone`.
-pub fn next_row(ed: &mut Editor, back: bool, clone: bool) -> CmdResult {
+fn next_row(ed: &mut Editor, back: bool, clone: bool) -> CmdResult {
     let Some(tree) = tree(ed) else {
         return Ok(());
     };
@@ -668,7 +682,7 @@ fn body_row_near<'t>(
 /// the cells as wide as the delimiter row's) or with `clone` a copy,
 /// below the body row at point, or the first, or above it with `above`,
 /// point moving into it at the same column.
-pub fn insert_row(ed: &mut Editor, above: bool, clone: bool) -> CmdResult {
+fn insert_row(ed: &mut Editor, above: bool, clone: bool) -> CmdResult {
     let Some(tree) = tree(ed) else {
         return Ok(());
     };
@@ -745,7 +759,7 @@ fn delete_row_cmd(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 
 /// `markdown-ts-table-move-row`: swaps the body row at point with the one
 /// above, not the delimiter row, or below, point going with it.
-pub fn move_row(ed: &mut Editor, down: bool) -> CmdResult {
+fn move_row(ed: &mut Editor, down: bool) -> CmdResult {
     let Some(tree) = tree(ed) else {
         return Ok(());
     };
@@ -1023,7 +1037,7 @@ fn goto_column(ed: &mut Editor, col: usize, no_error: bool) -> CmdResult {
 
 /// `markdown-ts-table-move-column`: point's column past the one to its
 /// left or right, by copying it after its neighbor and deleting it.
-pub fn move_column(ed: &mut Editor, left: bool) -> CmdResult {
+fn move_column(ed: &mut Editor, left: bool) -> CmdResult {
     let Some(tree) = tree(ed) else {
         return Ok(());
     };

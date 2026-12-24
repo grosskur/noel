@@ -1,6 +1,6 @@
 //! Buffer commands and the buffer menu (design §9.2).
 
-use crate::buffer::{BufferId, BufferKind, Mode};
+use crate::buffer::{BufferId, BufferKind, BufferMenu, BufferMenuEntry, Mode};
 use crate::cmd;
 use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
 use crate::editor::Editor;
@@ -147,7 +147,7 @@ pub fn commands() -> Vec<CommandSpec> {
             menu_unmark,
             n,
             "&optional BACKUP",
-            "Remove marks from the buffer on this line, and move down."
+            "Remove marks from the buffer on this line and move down.\nWith a prefix argument, move up instead."
         ),
         cmd!(
             "Buffer-menu-backup-unmark",
@@ -423,11 +423,42 @@ pub fn kill_current_buffer(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     Ok(())
 }
 
+/// When a window runs out of history, visit buffers it has never
+/// displayed. Previous starts at the least recent end of the frame
+/// list, next at the most recent. Once all have been seen, wrap.
+fn unvisited_buffer(ed: &Editor, backwards: bool) -> Option<BufferId> {
+    let win = ed.selected_window();
+    let unseen = |&b: &BufferId| {
+        b != win.buffer
+            && !ed.buf(b).name.starts_with(' ')
+            && !win.prev_buffers.iter().any(|p| p.buffer == b)
+    };
+    let mut candidates = ed.buffer_list.iter().copied();
+    let b = if backwards {
+        candidates.rfind(unseen)
+    } else {
+        candidates.find(unseen)
+    };
+    b.or_else(|| win.prev_buffers.first().map(|p| p.buffer))
+}
+
 pub fn bury_buffer_cmd(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let b = ed.current;
     ed.bury_buffer(b);
-    let o = other_buffer(ed, b, false);
-    switch_to_buffer_in_selected(ed, o);
+    let w = ed.selected;
+    if !ed.in_minibuffer() && ed.win(w).buffer == b {
+        // Restoring this window's previous buffer need not make it the
+        // most recently visited buffer in the whole frame.
+        let target = ed
+            .win(w)
+            .prev_buffers
+            .last()
+            .map(|p| p.buffer)
+            .unwrap_or_else(|| other_buffer(ed, b, true));
+        ed.win_mut(w).next_buffers.clear();
+        ed.set_window_buffer(w, target);
+        super::windows::unrecord_window_buffer(ed, w, b);
+    }
     Ok(())
 }
 
@@ -439,37 +470,19 @@ pub fn previous_buffer(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     for _ in 0..arg.count().max(1) {
         let w = ed.selected;
         let cur = ed.win(w).buffer;
-        let prev = ed
-            .win(w)
+        let win = ed.win(w);
+        let target = win
             .prev_buffers
             .iter()
             .rev()
             .map(|p| p.buffer)
-            .find(|&p| p != cur && ed.buffers.contains_key(p));
-        let target =
-            match prev {
-                Some(p) => p,
-                None => {
-                    // Fall back to the least recently used other buffer.
-                    let shown: Vec<BufferId> =
-                        ed.tree.leaves().iter().map(|&x| ed.win(x).buffer).collect();
-                    match ed.buffer_list.iter().copied().find(|&b| {
-                        b != cur && !shown.contains(&b) && !ed.buf(b).name.starts_with(' ')
-                    }) {
-                        Some(b) => b,
-                        None => return Err(CmdError::user("No previous buffer")),
-                    }
-                }
-            };
-        ed.win_mut(w).next_buffers.push(cur);
+            .find(|p| !win.next_buffers.contains(p))
+            .or_else(|| unvisited_buffer(ed, true))
+            .ok_or_else(|| CmdError::user("No previous buffer"))?;
+        let next = &mut ed.win_mut(w).next_buffers;
+        next.retain(|&b| b != cur);
+        next.push(cur);
         ed.set_window_buffer(w, target);
-        // `set_window_buffer` pushed `cur` onto the history; going back
-        // shouldn't make the target the most recent previous buffer.
-        let win = ed.win_mut(w);
-        if let Some(i) = win.prev_buffers.iter().position(|p| p.buffer == cur) {
-            let p = win.prev_buffers.remove(i);
-            win.prev_buffers.insert(0, p);
-        }
     }
     Ok(())
 }
@@ -480,22 +493,12 @@ pub fn next_buffer(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     }
     for _ in 0..arg.count().max(1) {
         let w = ed.selected;
-        let cur = ed.win(w).buffer;
-        let target =
-            match ed.win_mut(w).next_buffers.pop() {
-                Some(b) if ed.buffers.contains_key(b) => b,
-                _ => {
-                    let shown: Vec<BufferId> =
-                        ed.tree.leaves().iter().map(|&x| ed.win(x).buffer).collect();
-                    // The least recently shown buffer.
-                    match ed.buffer_list.iter().rev().copied().find(|&b| {
-                        b != cur && !shown.contains(&b) && !ed.buf(b).name.starts_with(' ')
-                    }) {
-                        Some(b) => b,
-                        None => return Err(CmdError::user("No next buffer")),
-                    }
-                }
-            };
+        let target = ed
+            .win_mut(w)
+            .next_buffers
+            .pop()
+            .or_else(|| unvisited_buffer(ed, false))
+            .ok_or_else(|| CmdError::user("No next buffer"))?;
         ed.set_window_buffer(w, target);
     }
     Ok(())
@@ -593,56 +596,86 @@ pub fn not_modified(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 // ----------------------------------------------------------------
 // The buffer menu (`C-x C-b`).
 
-fn menu_text(
-    ed: &Editor,
-    entries: &[BufferId],
-    marks: &[char],
-    current: Option<BufferId>,
-) -> (String, String) {
-    let names: Vec<&str> = entries.iter().map(|&b| ed.buf(b).name.as_str()).collect();
-    let longest = names
+fn menu_flags(ed: &Editor, row: BufferMenuEntry) -> String {
+    let buf = ed.buf(row.buffer);
+    let c = if row.delete {
+        'D'
+    } else if row.current {
+        '.'
+    } else {
+        ' '
+    };
+    let r = if buf.is_read_only() { '%' } else { ' ' };
+    let m = if row.save {
+        'S'
+    } else if buf.is_modified() {
+        '*'
+    } else {
+        ' '
+    };
+    format!("{c}{r}{m}")
+}
+
+/// Redrawing can change both row widths and order. Keep the character
+/// offset on the chosen line, even across multibyte buffer names.
+fn draw_menu(ed: &mut Editor, menu: BufferId, rows: BufferMenu, line: usize, modified: bool) {
+    let longest = rows
+        .entries
         .iter()
-        .map(|n| unicode_width::UnicodeWidthStr::width(*n))
+        .map(|row| unicode_width::UnicodeWidthStr::width(ed.buf(row.buffer).name.as_str()))
         .max()
         .unwrap_or(0);
     let name_width = longest.max(19).min((ed.tree.width as usize / 2).max(19));
     let header = format!(
-        " CRM {:<name_width$} {:>7} {:<16} File",
+        "CRM {:<name_width$} {:>7} {:<16} File",
         "Buffer", "Size", "Mode"
     );
     let mut text = String::new();
-    for (i, &b) in entries.iter().enumerate() {
-        let buf = ed.buf(b);
-        let c = if marks[i] != ' ' {
-            marks[i]
-        } else if Some(b) == current {
-            '.'
-        } else {
-            ' '
-        };
-        let r = if buf.is_read_only() { '%' } else { ' ' };
-        let m = if buf.is_modified() { '*' } else { ' ' };
+    let mut props = Vec::with_capacity(rows.entries.len());
+    for row in &rows.entries {
+        let buf = ed.buf(row.buffer);
         let file = buf
             .file
             .as_ref()
             .map(|f| ed.abbreviate(&f.path))
             .unwrap_or_default();
+        let start = text.len() + 4;
+        props.push((
+            start..start + buf.name.len(),
+            smallvec::smallvec!["buffer-menu-buffer"],
+        ));
+        let width = unicode_width::UnicodeWidthStr::width(buf.name.as_str());
+        let pad = name_width.saturating_sub(width);
         let line = format!(
-            " {c}{r}{m} {:<name_width$} {:>7} {:<16} {}",
+            "{} {}{:pad$} {:>7} {:<16} {}",
+            menu_flags(ed, *row),
             buf.name,
+            "",
             buf.text.char_count(),
             buf.mode_name(),
             file
         );
-        text.push_str(line.trim_end());
+        text.push_str(&line);
         text.push('\n');
     }
-    (header, text)
+    let mb = ed.buf_mut(menu);
+    let t = &mb.text;
+    let col = t.char_index(t.point()) - t.char_index(t.bol(t.point()));
+    mb.set_contents(&text);
+    mb.props = props;
+    mb.header_line = Some(header);
+    mb.menu = Some(rows);
+    let t = &mut mb.text;
+    t.set_read_only(true);
+    t.set_undo_enabled(false);
+    t.set_modified(modified);
+    let pos = t.pos_of_char_index(t.char_index(t.line_start(line)) + col);
+    t.set_point(pos.min(t.line_end(line)));
 }
 
-/// Fills the `*Buffer List*` buffer.
+/// Only listing or reverting rebuilds the rows from the buffer list.
 fn refresh_menu(ed: &mut Editor, menu: BufferId, files_only: bool, current: Option<BufferId>) {
-    let entries: Vec<BufferId> = ed
+    let entries = ed
         .buffer_list
         .iter()
         .copied()
@@ -651,38 +684,26 @@ fn refresh_menu(ed: &mut Editor, menu: BufferId, files_only: bool, current: Opti
                 && !ed.buf(b).name.starts_with(' ')
                 && (!files_only || ed.buf(b).is_file_buffer())
         })
-        .collect();
-    let old_marks: std::collections::HashMap<BufferId, char> = ed
-        .buf(menu)
-        .menu
-        .as_ref()
-        .map(|m| {
-            m.entries
-                .iter()
-                .copied()
-                .zip(m.marks.iter().copied())
-                .collect()
+        .map(|buffer| BufferMenuEntry {
+            buffer,
+            current: Some(buffer) == current,
+            delete: false,
+            save: false,
         })
-        .unwrap_or_default();
-    let marks: Vec<char> = entries
-        .iter()
-        .map(|b| old_marks.get(b).copied().unwrap_or(' '))
-        .collect();
-    let current = current.or_else(|| ed.buf(menu).menu.as_ref().and_then(|m| m.current));
-    let (header, text) = menu_text(ed, &entries, &marks, current);
-    let pt = ed.buf(menu).point();
-    let mb = ed.buf_mut(menu);
-    mb.set_contents(&text);
-    mb.text.set_modified(false);
-    mb.header_line = Some(header);
-    mb.menu = Some(crate::buffer::BufferMenu {
-        entries,
-        marks,
-        files_only,
-        current,
-    });
-    let len = mb.len();
-    mb.text.set_point(pt.min(len));
+        .collect::<Vec<_>>();
+    let line = menu_line_buffer(ed)
+        .and_then(|(_, b)| entries.iter().position(|row| row.buffer == b))
+        .unwrap_or(0);
+    draw_menu(
+        ed,
+        menu,
+        BufferMenu {
+            entries,
+            files_only,
+        },
+        line,
+        false,
+    );
 }
 
 pub fn list_buffers(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
@@ -701,7 +722,7 @@ fn menu_line_buffer(ed: &Editor) -> Option<(usize, BufferId)> {
     let line = b.text.line_of(b.point());
     menu.entries
         .get(line)
-        .map(|&x| (line, x))
+        .map(|row| (line, row.buffer))
         .filter(|(_, x)| ed.buffers.contains_key(*x))
 }
 
@@ -709,21 +730,25 @@ fn menu_buffer_or_error(ed: &Editor) -> Result<(usize, BufferId), CmdError> {
     menu_line_buffer(ed).ok_or_else(|| CmdError::user("No buffer on this line"))
 }
 
-fn menu_set_mark(ed: &mut Editor, line: usize, c: char) {
-    let menu = ed.current;
-    if let Some(m) = ed.buf_mut(menu).menu.as_mut()
-        && line < m.marks.len()
-    {
-        m.marks[line] = c;
+/// Marking a row should leave every other row and window position intact.
+fn menu_mark(ed: &mut Editor, change: impl FnOnce(&mut BufferMenuEntry)) -> CmdResult {
+    let Some((line, _)) = menu_line_buffer(ed) else {
+        return Ok(());
+    };
+    let mut row = ed.cur().menu.as_ref().unwrap().entries[line];
+    change(&mut row);
+    let flags = menu_flags(ed, row);
+    let t = &ed.cur().text;
+    let start = t.line_start(line);
+    let end = t.pos_of_char_index(t.char_index(start) + 3);
+    if end > t.line_end(line) {
+        return Err(CmdError::user("Invalid buffer menu entry"));
     }
-    let pt = ed.buf(menu).point();
-    refresh_menu(
-        ed,
-        menu,
-        ed.buf(menu).menu.as_ref().is_some_and(|m| m.files_only),
-        None,
-    );
-    ed.buf_mut(menu).text.set_point(pt);
+    ed.cur_mut()
+        .with_writable(|t| t.replace_in_place(start..end, &flags))
+        .map_err(|e| ed.text_error(ed.current, e))?;
+    ed.cur_mut().menu.as_mut().unwrap().entries[line] = row;
+    Ok(())
 }
 
 pub fn menu_this_window(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
@@ -747,6 +772,7 @@ pub fn menu_switch_other_window(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 
 pub fn menu_1_window(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let (_, b) = menu_buffer_or_error(ed)?;
+    ed.bury_buffer(ed.current);
     switch_to_buffer_in_selected(ed, b);
     crate::commands::windows::delete_other_windows(ed, PrefixArg::None)
 }
@@ -755,89 +781,89 @@ fn move_lines(ed: &mut Editor, n: i64) {
     crate::commands::motion::forward_line(ed, n);
 }
 
-pub fn menu_delete(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    for _ in 0..arg.count().max(1) {
-        let Some((line, _)) = menu_line_buffer(ed) else {
+fn mark_deletions(ed: &mut Editor, n: i64) -> CmdResult {
+    let step = if n < 0 { -1 } else { 1 };
+    for _ in 0..n.unsigned_abs().max(1) {
+        let pt = ed.point();
+        menu_mark(ed, |row| row.delete = true)?;
+        move_lines(ed, step);
+        if ed.point() == pt {
             break;
-        };
-        menu_set_mark(ed, line, 'D');
-        move_lines(ed, 1);
+        }
     }
     Ok(())
+}
+
+pub fn menu_delete(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    mark_deletions(ed, arg.count())
 }
 
 pub fn menu_delete_backwards(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    for _ in 0..arg.count().max(1) {
-        let Some((line, _)) = menu_line_buffer(ed) else {
-            break;
-        };
-        menu_set_mark(ed, line, 'D');
-        move_lines(ed, -1);
-    }
-    Ok(())
+    mark_deletions(ed, arg.count().saturating_neg())
 }
 
 pub fn menu_save(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
-    let (line, _) = menu_buffer_or_error(ed)?;
-    menu_set_mark(ed, line, 'S');
+    menu_mark(ed, |row| row.save = true)?;
     move_lines(ed, 1);
     Ok(())
 }
 
-pub fn menu_unmark(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
-    let (line, _) = menu_buffer_or_error(ed)?;
-    menu_set_mark(ed, line, ' ');
-    move_lines(ed, 1);
+fn unmark(row: &mut BufferMenuEntry) {
+    row.current = false;
+    row.delete = false;
+    row.save = false;
+}
+
+pub fn menu_unmark(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    menu_mark(ed, unmark)?;
+    move_lines(ed, if arg.is_none() { 1 } else { -1 });
     Ok(())
 }
 
 pub fn menu_backup_unmark(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     move_lines(ed, -1);
-    if let Some((line, _)) = menu_line_buffer(ed) {
-        menu_set_mark(ed, line, ' ');
-    }
-    Ok(())
+    menu_mark(ed, unmark)
 }
 
 pub fn menu_execute(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let menu = ed.current;
-    let Some(m) = ed.buf(menu).menu.clone() else {
+    let Some(mut rows) = ed.buf(menu).menu.clone() else {
         return Ok(());
     };
-    // A buffer not killed after all keeps its mark, so that `x` asks
-    // again.
-    let mut kept = Vec::new();
-    for (b, mark) in m.entries.iter().zip(m.marks.iter()) {
-        if !ed.buffers.contains_key(*b) {
-            continue;
-        }
-        match mark {
-            'S' => {
-                ed.with_buffer(*b, |ed| crate::commands::files::save_buffer_impl(ed, *b))?;
+    let line = ed.cur().text.line_of(ed.point());
+    // Save before killing, including buffers that carry both marks.
+    for row in &mut rows.entries {
+        let b = row.buffer;
+        if row.save && ed.buffers.contains_key(b) {
+            if ed.buf(b).is_modified() {
+                ed.with_buffer(b, |ed| crate::commands::files::save_buffer_impl(ed, b))?;
             }
-            'D' if !kill_buffer_confirmed(ed, *b)? => kept.push(*b),
-            _ => {}
+            row.save = false;
         }
     }
-    if let Some(mm) = ed.buf_mut(menu).menu.as_mut() {
-        for (b, c) in mm.entries.iter().zip(mm.marks.iter_mut()) {
-            if !kept.contains(b) {
-                *c = ' ';
-            }
+    for row in &rows.entries {
+        if row.delete && ed.buffers.contains_key(row.buffer) {
+            kill_buffer_confirmed(ed, row.buffer)?;
         }
     }
-    refresh_menu(ed, menu, m.files_only, None);
+    // A refused kill keeps its D. Each removed row above point moves
+    // the current row up by one.
+    let line = rows
+        .entries
+        .iter()
+        .take(line)
+        .filter(|row| ed.buffers.contains_key(row.buffer))
+        .count();
+    rows.entries
+        .retain(|row| ed.buffers.contains_key(row.buffer));
+    draw_menu(ed, menu, rows, line, ed.buf(menu).is_modified());
     Ok(())
 }
 
 pub fn menu_not_modified(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let (_, b) = menu_buffer_or_error(ed)?;
     ed.buf_mut(b).text.set_modified(!arg.is_none());
-    let menu = ed.current;
-    let pt = ed.point();
-    refresh_menu(ed, menu, false, None);
-    ed.set_point(pt);
-    Ok(())
+    menu_mark(ed, |row| row.save = false)
 }
 
 pub fn menu_toggle_read_only(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
@@ -847,17 +873,15 @@ pub fn menu_toggle_read_only(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     }
     let ro = ed.buf(b).is_read_only();
     ed.buf_mut(b).text.set_read_only(!ro);
-    let menu = ed.current;
-    let pt = ed.point();
-    refresh_menu(ed, menu, false, None);
-    ed.set_point(pt);
-    Ok(())
+    menu_mark(ed, |_| {})
 }
 
 pub fn menu_revert(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let menu = ed.current;
-    let files_only = ed.buf(menu).menu.as_ref().is_some_and(|m| m.files_only);
-    refresh_menu(ed, menu, files_only, None);
+    let Some(m) = ed.buf(menu).menu.as_ref() else {
+        return Err(CmdError::user("Not in Buffer Menu mode"));
+    };
+    refresh_menu(ed, menu, m.files_only, None);
     Ok(())
 }
 

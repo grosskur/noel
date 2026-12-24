@@ -1,0 +1,9 @@
+# Moving a body row down swaps adjacent rows and follows the moved row.
+--- file notes.md
+| Item | Count |
+|:---|---:|
+| <point>apple | 3 |
+| fig | 12 |
+--- mode markdown-ts-mode
+--- keys
+M-x markdown-ts-table-move-row-down RET

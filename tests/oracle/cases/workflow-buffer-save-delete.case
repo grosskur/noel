@@ -1,0 +1,7 @@
+# Execution saves an edited file before killing its doubly marked buffer.
+--- file draft.txt
+Draft text.
+--- file plan.txt
+Plan text.
+--- keys
+x C-x C-f plan.txt RET C-x C-b C-x o n s p d x C-x o

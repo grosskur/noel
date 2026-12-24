@@ -448,6 +448,12 @@ fn draw_window(
             extra_names.push((r, "eglot-highlight-symbol-face"));
         }
     }
+    if let Some(m) = &ed.mini
+        && m.completions_window.is_some_and(|(cw, _)| cw == w)
+        && let Some(range) = m.candidate_ranges.iter().find(|r| r.contains(&pt))
+    {
+        extra_names.push((range.clone(), "completions-highlight"));
+    }
     extra_names.extend(ed.isearch_faces(w, visible.clone()));
     extra_names.extend(ed.replace_faces(w, visible));
     extra_names.extend(crate::compile::nav::highlight_faces(ed, w));
@@ -731,9 +737,7 @@ fn draw_window(
         }
     }
     let (text_line, part_faces) = modeline::mode_line(ed, w, &percent);
-    let face = if selected
-        || (ed.in_minibuffer() && ed.mini.as_ref().is_some_and(|m| m.selected_window == w))
-    {
+    let face = if selected || ed.mini.as_ref().is_some_and(|m| m.selected_window == w) {
         "mode-line"
     } else {
         "mode-line-inactive"

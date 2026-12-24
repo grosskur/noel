@@ -684,7 +684,7 @@ impl Editor {
         if self.buffers.contains_key(self.current)
             && self.cur().mode.lang() == Some(noel_syntax::Lang::Markdown)
         {
-            crate::commands::mdtable::in_table(self);
+            self.cur_mut().markdown_in_table = crate::commands::mdtable::in_table(self);
         }
         // A failed command can leave point inside a fold. The next
         // command starts there, even when the text is still hidden.

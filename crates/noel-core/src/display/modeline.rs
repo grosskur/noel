@@ -51,15 +51,19 @@ pub fn mode_line(ed: &Editor, w: WindowId, percent: &str) -> (String, Faces) {
     }
     s.push_str(" F1  ");
     let name_start = s.width();
-    let width = b.name.width();
     s.push_str(&b.name);
     let min_width: usize = if b.mode == crate::buffer::Mode::Dired {
         17
     } else {
         12
     };
-    s.extend(std::iter::repeat_n(' ', min_width.saturating_sub(width)));
-    let name_end = name_start + width.max(min_width);
+    // The mode-line field pads to a character count. Faces, like the
+    // rest of the grid, span terminal cells.
+    s.extend(std::iter::repeat_n(
+        ' ',
+        min_width.saturating_sub(b.name.chars().count()),
+    ));
+    let name_end = s.width();
     s.push_str("   ");
     s.push_str(&format!("{percent:>3}"));
     let line_mode = ed.get::<s::LineNumberMode>();

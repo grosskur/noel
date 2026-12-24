@@ -11,6 +11,9 @@ use noel_core::testing::Harness;
 
 #[test]
 fn reload_queries_reports_problems() {
+    #[cfg(debug_assertions)]
+    let _trace =
+        noel_core::testing::CommandTrace::start("workflow", "reload_queries_reports_problems");
     let mut h = Harness::new();
     let dir = h.dir.path().join("queries");
     std::fs::create_dir_all(dir.join("diff")).unwrap();

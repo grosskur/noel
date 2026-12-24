@@ -1,0 +1,23 @@
+{
+  "buffer": "*xref*",
+  "text": "<dir>/docs/a.txt\n1:red blue\n<dir>/docs/b.txt\n1:orange red\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "*xref*",
+    "a.txt",
+    "docs",
+    "*scratch*",
+    "*Messages*",
+    "b.txt"
+  ],
+  "files": {
+    "docs/a.txt": "red blue\n",
+    "docs/b.txt": "orange red\n"
+  },
+  "minibuffer": null
+}

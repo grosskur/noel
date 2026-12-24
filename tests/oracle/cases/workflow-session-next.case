@@ -1,0 +1,9 @@
+# Select the second candidate after opening completions directly.
+--- file notes.txt
+First line of the notes.
+--- file alpha.txt
+a
+--- file atom.txt
+b
+--- keys
+C-x C-f a M-v C-n RET

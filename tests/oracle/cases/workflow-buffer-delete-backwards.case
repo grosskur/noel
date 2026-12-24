@@ -1,0 +1,9 @@
+# Counting backward marks two buffers for deletion and leaves the first file selected.
+--- file draft.txt
+Draft text.
+--- file plan.txt
+Plan text.
+--- file todo.txt
+Todo text.
+--- keys
+C-x C-f plan.txt RET C-x C-f todo.txt RET C-u C-x C-b C-x o n n M-2 C-d x RET

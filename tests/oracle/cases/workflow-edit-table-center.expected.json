@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "|  A   |  B   |\n|:----:|:----:|\n|potato|turnip|\n|  a   |  b   |\n",
+  "point": 7,
+  "mark": 5,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "| A | B |\n|:---:|:----:|\n| potato | turnip |\n| a | b |\n"
+  },
+  "minibuffer": null
+}

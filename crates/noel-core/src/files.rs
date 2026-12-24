@@ -1427,6 +1427,7 @@ mod tests {
     #[cfg(debug_assertions)]
     #[test]
     fn recovers_after_a_crash() {
+        let _trace = crate::testing::CommandTrace::start("workflow", "files_recover_after_a_crash");
         let mut h = Harness::new().file("a.txt", "abc\n");
         h.type_keys("x y M-x debug-panic RET");
         let auto = auto_save_file_name(&h.ed, h.ed.current).unwrap();

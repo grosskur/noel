@@ -221,6 +221,8 @@ fn finds_a_definition_and_goes_back() {
 // document, which neither oracle records.
 #[test]
 fn fenced_definition_uses_the_language_server_and_returns_to_markdown() {
+    #[cfg(debug_assertions)]
+    let _trace = noel_core::testing::CommandTrace::start("workflow", "lsp_fenced_definition");
     let script = json!({
         "capabilities": {"definitionProvider": true},
         "responses": {"textDocument/definition": {"uri": "${uri}", "range": range(1, 5, 1, 8)}},
@@ -417,6 +419,9 @@ fn eldoc_retries_an_invalidated_hover_once_and_finishes_on_signature_error() {
 
 #[test]
 fn eldoc_shows_hover_and_signature() {
+    #[cfg(debug_assertions)]
+    let _trace =
+        noel_core::testing::CommandTrace::start("workflow", "lsp_eldoc_hover_and_signature");
     let script = json!({
         "capabilities": {"hoverProvider": true, "signatureHelpProvider": {"triggerCharacters": ["("]},
                          "documentHighlightProvider": true},
@@ -440,13 +445,20 @@ fn eldoc_shows_hover_and_signature() {
         noel_core::lsp::eldoc::highlights(&h.ed, h.ed.current).len(),
         1
     );
-    // C-h . shows the whole of it.
-    h.type_keys("C-h .");
+    // Both commands display the full text without selecting the help window.
+    let main = h.ed.current;
+    h.type_keys("M-x eldoc-doc-buffer RET");
+    assert_eq!(h.ed.current, main);
     let b = h.ed.find_buffer("*eldoc*").expect("*eldoc*");
     assert_eq!(
         h.ed.buf(b).contents(),
         "foo(s string)\n\n\nfunc foo(s string)\n\nfoo does it."
     );
+    assert!(h.ed.buf(b).text.is_read_only());
+    h.type_keys("C-x 1 C-h .");
+    assert_eq!(h.ed.current, main);
+    assert_eq!(h.ed.tree.leaves().len(), 2);
+    assert!(h.ed.tree.leaves().iter().any(|&w| h.ed.win(w).buffer == b));
 }
 
 #[test]
@@ -619,17 +631,21 @@ fn deleting_a_file_through_a_refactoring_protects_unsaved_edits() {
 
 #[test]
 fn runs_code_actions() {
+    #[cfg(debug_assertions)]
+    let _trace = noel_core::testing::CommandTrace::start("workflow", "lsp_code_actions");
     let fix = json!({"title": "Add import", "kind": "quickfix", "isPreferred": true,
                      "edit": {"changes": {"${uri}": [{"range": range(1, 0, 1, 0), "newText": "import \"x\"\n"}]}}});
+    let inline = json!({"title": "Inline", "kind": "refactor.inline",
+                       "edit": {"changes": {"${uri}": [{"range": range(4, 1, 4, 11), "newText": "bar()"}]}}});
     let other = json!({"title": "Extract", "kind": "refactor.extract",
                        "command": {"title": "Extract", "command": "extract", "arguments": [1]}});
     let script = json!({
         "capabilities": {"codeActionProvider": true, "executeCommandProvider": {"commands": ["extract"]}},
-        "responses": {"textDocument/codeAction": [fix, other]},
+        "responses": {"textDocument/codeAction": [fix, other, inline]},
     });
     let mut h = harness(script, "main.go", GO);
     connect(&mut h);
-    // Two actions: a choice, the preferred one the default.
+    // A choice of actions, the preferred one the default.
     h.type_keys("C-n C-n C-n C-f M-x refactor RET RET");
     assert!(
         h.text().starts_with("package main\nimport \"x\"\n"),
@@ -647,6 +663,8 @@ fn runs_code_actions() {
         ex["params"],
         json!({"command": "extract", "arguments": [1]})
     );
+    h.type_keys("M-x refactor-inline RET");
+    assert!(h.text().contains("\tbar()\n"), "{}", h.text());
 }
 
 #[test]
@@ -1657,6 +1675,8 @@ fn pulls_diagnostics_via_text_document_diagnostic() {
 
 #[test]
 fn lists_connections_and_replaces_in_xref_results() {
+    #[cfg(debug_assertions)]
+    let _trace = noel_core::testing::CommandTrace::start("workflow", "lsp_connections_and_xref");
     let script = json!({
         "capabilities": {"referencesProvider": true},
         "responses": {
@@ -1691,6 +1711,12 @@ fn lists_connections_and_replaces_in_xref_results() {
             .map(|(_, b)| b.contents())
             .unwrap();
     assert!(main_text.contains("bar(\"é🦀\")"), "{main_text}");
+    // Exhausting the list signals "All files processed". Stopping
+    // explicitly after one replacement returns normally.
+    assert_eq!(h.message().as_deref(), Some("All files processed"));
+    h.type_keys("C-x b *xref* RET r b a r RET b a z RET .");
+    assert_eq!(h.ed.cur().name, "main.go");
+    assert!(h.text().contains("baz(\"é🦀\")"), "{}", h.text());
 }
 
 /// Against a real `gopls`, if installed: `just lsp-smoke`.

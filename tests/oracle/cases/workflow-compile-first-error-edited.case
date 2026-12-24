@@ -1,0 +1,5 @@
+# A multibyte edit to the listing must not break navigation to the source.
+--- file report.txt
+<point>mark
+--- keys
+M-s o mark RET C-x o M-n C-x C-q C-b C-q 中 M-x first-error RET

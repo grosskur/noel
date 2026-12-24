@@ -310,6 +310,9 @@ mod tests {
 
     #[test]
     fn disable_command_writes_true_over_the_old_entry() {
+        #[cfg(debug_assertions)]
+        let _trace =
+            crate::testing::CommandTrace::start("workflow", "novice_update_disabled_commands");
         let (mut h, path) = with_config("[disabled-commands]\nupcase-region = false # yes\n");
         h.ed.disabled_commands.remove("upcase-region");
         h.type_keys("M-x disable-command RET upcase-region RET");

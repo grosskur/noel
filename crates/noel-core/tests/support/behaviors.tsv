@@ -49,3 +49,116 @@ tty/completions-find-file-80x24	find-file minibuffer-complete	Repeated completio
 tty/lsp-inlay-hints-80x24		Inlay hints render inline with their own face.
 tty/outline-forward-char-fold-80x24	markdown-ts-outline-cycle forward-char	Forward motion skips the hidden body of a folded heading.
 tty/window-scroll-other-down-80x24	scroll-other-window scroll-other-window-down	Scrolling another window leaves the selected text and cursor in place.
+
+# Buffer Menu and window history
+batch/workflow-buffer-one-window	Buffer-menu-1-window	Selecting one buffer buries the menu and directs input to the chosen file.
+batch/workflow-buffer-other-window	Buffer-menu-other-window	Opening a row in another window selects its file for typing.
+batch/workflow-buffer-preview	Buffer-menu-switch-other-window	Preview leaves the menu selected until the user switches to the preview window.
+batch/workflow-buffer-save-delete	Buffer-menu-save Buffer-menu-delete Buffer-menu-execute	Execution saves an edited file before killing its doubly marked buffer.
+batch/workflow-buffer-backup	Buffer-menu-backup-unmark	Backing up over a save mark keeps the buffer edited and the file unchanged.
+batch/workflow-buffer-unmark	Buffer-menu-unmark	A prefix unmarks the deletion and moves up to the preceding file.
+batch/workflow-buffer-delete-backwards	Buffer-menu-delete-backwards	Counting backward marks two buffers for deletion and leaves the first file selected.
+batch/workflow-buffer-not-modified	Buffer-menu-not-modified	Clearing the modification flag leaves the edited text in memory and the original on disk.
+batch/workflow-buffer-read-only	Buffer-menu-toggle-read-only	Toggling read-only from the menu prevents typing in the selected file.
+batch/workflow-buffer-revert	Buffer-menu-revert	Refreshing drops pending deletions and follows the same buffer as the list changes order.
+batch/workflow-buffer-bury	bury-buffer	Burying a file returns to the last buffer even when another window shows it.
+batch/workflow-buffer-kill	kill-current-buffer	Saving at the kill prompt writes the change and returns to the previous buffer.
+batch/workflow-buffer-kill-decline	kill-current-buffer	Declining to kill keeps the edited buffer selected without changing the file.
+workflow/buffer_menu_preview_and_select	Buffer-menu-switch-other-window Buffer-menu-other-window Buffer-menu-1-window	Preview keeps the menu selected, opening selects the preview window, and choosing one window buries the menu.
+workflow/buffer_menu_pending_marks	Buffer-menu-save Buffer-menu-toggle-read-only Buffer-menu-delete Buffer-menu-backup-unmark Buffer-menu-not-modified Buffer-menu-revert	The files-only list shows both marks beside the read-only flag. Unmarking restores the modification indicator and refreshing clears pending actions.
+batch/workflow-buffer-previous-new-window	previous-buffer	The first backward switch in a new window visits the least recent buffer.
+batch/workflow-buffer-next-new-window	next-buffer	A new window can switch forward to the buffer still displayed in the original window.
+batch/workflow-buffer-bury-previous	bury-buffer previous-buffer	The previous-buffer history skips the buried buffer and returns to the first file.
+batch/workflow-buffer-bury-next	previous-buffer bury-buffer next-buffer	Burying after stepping back clears forward history so the next switch can reach an unvisited buffer.
+batch/workflow-buffer-previous-wrap	previous-buffer	After visiting every buffer, switching backward wraps to the first file.
+tty/workflow-buffer-files-80x24	list-buffers	The files-only menu distinguishes two files with the same basename and shows their modes.
+tty/workflow-buffer-pending-80x24	list-buffers Buffer-menu-save Buffer-menu-delete	The save and deletion flags share a row without shifting columns after a wide filename.
+tty/workflow-buffer-combining-80x24	forward-char	A combining accent occupies the preceding cell while counting toward mode-line padding.
+
+# Compilation, navigation and multi-file commands
+batch/workflow-compile-diff-prev	diff-hunk-prev	From a changed line, M-2 M-p counts the containing hunk and lands on the preceding header.
+batch/workflow-compile-first-error	occur next-error first-error	After two visits, first-error returns to the first Occur match.
+batch/workflow-compile-first-error-count	occur first-error other-window	The second match on a shared result line is visible at point in the Occur window.
+batch/workflow-compile-first-error-negative	occur first-error	Searching backward from the start of Occur reports no more matches.
+batch/workflow-compile-first-error-zero	next-error first-error	Asking for the current match on the Occur title leaves source point unchanged.
+workflow/compilation_recompile	compile recompile next-error	Recompiling replaces stale output and next-error visits the new diagnostic in another file.
+workflow/compilation_visit_and_display	compilation-next-error compilation-next-file compilation-previous-file compilation-previous-error compilation-display-error compile-goto-error first-error	After moving between diagnostics and files, C-o previews the source and RET selects it.
+workflow/processes_kill_compilation_interrupts_it	compile kill-compilation	C-c C-k interrupts a live compiler and a second attempt reports that it has stopped.
+batch/workflow-compile-first-error-edited	occur occur-next read-only-mode quoted-insert first-error	After inserting a multibyte character into a result, first-error still visits its source.
+batch/workflow-view-line	dired-view-file View-scroll-line-forward	RET in View scrolls one line and moves point to the new top line.
+batch/workflow-dired-replace	dired-mark dired-do-find-regexp-and-replace	A period accepts one replacement in a marked file and finishes the query.
+batch/workflow-isearch-ring	isearch-forward isearch-ring-advance	M-n recalls the oldest of two searches and RET finds that term.
+batch/workflow-project-command	project-execute-extended-command find-file	From a source subdirectory, find-file via C-x p x resolves paths at the project root.
+batch/workflow-dired-last-hit	dired-do-find-regexp-and-replace	After the first replacement, the mark has moved with the last match on its line.
+batch/workflow-dired-visited	dired-mark dired-do-find-regexp-and-replace	Starting a query visits both matching files and leaves a marked file without matches unopened.
+batch/workflow-dired-results	dired-do-find-regexp-and-replace other-window	The xref results remain in the other window after one replacement.
+
+# Editing and Markdown tables
+batch/workflow-edit-remove-emphasis	markdown-ts-remove-emphasis	Removing bold markers keeps point inside the same word.
+batch/workflow-edit-outline-fold	outline-cycle	After folding a heading, moving down skips the hidden text.
+batch/workflow-edit-insert-table	markdown-ts-table-insert-table	Inserting a table after prose separates it with a blank line.
+batch/workflow-edit-table-align	markdown-ts-table-align-table	Aligning the table pads the counts on the left and the names on the right.
+batch/workflow-edit-table-enter	markdown-ts-outline-cycle markdown-ts-table-next-cell	The first TAB activates the table keys and the second moves to the padded count.
+batch/workflow-edit-table-exit	markdown-ts-table-align-table markdown-ts-toggle-checkbox	After aligning a table, the same key toggles a checkbox outside it.
+batch/workflow-edit-table-tab-help	describe-key-briefly	Help identifies TAB as the next-cell command after point enters the table.
+batch/workflow-edit-table-transpose	markdown-ts-table-transpose-table	Transposing a table carries point past the new cell and leaves the mark at its start.
+batch/workflow-edit-table-middle-pipe	markdown-ts-table-previous-cell	Backtab at the separator after the middle cell moves back to the first column.
+batch/workflow-edit-table-center	markdown-ts-table-align-table	Centering the headers separates point and mark on inserted padding.
+batch/workflow-edit-table-move-column-right	markdown-ts-table-move-column-right	Moving the item column right swaps the headers and the corresponding values.
+batch/workflow-edit-table-align-table	markdown-ts-table-align-table	A named alignment command leaves the table alone before the table keys are active.
+batch/workflow-edit-table-insert-column-right	markdown-ts-table-insert-column-right	A new column appears between the item and its count.
+batch/workflow-edit-table-insert-row-below	markdown-ts-table-insert-row-below	Inserting below a body row adds an empty row before the next item.
+batch/workflow-edit-table-move-column-left	markdown-ts-table-move-column-left	Moving the counts left swaps the header and all body cells.
+batch/workflow-edit-table-move-row-down	markdown-ts-table-move-row-down	Moving a body row down swaps adjacent rows and follows the moved row.
+batch/workflow-edit-table-next-cell	markdown-ts-table-next-cell	Moving forward from the last cell of a row enters the first cell of the next row.
+batch/workflow-edit-table-previous-cell	markdown-ts-table-previous-cell	Moving back from the first cell of a row reaches the last cell of the previous row.
+batch/workflow-edit-table-next-row	markdown-ts-table-next-row	Moving down from the header reaches the alignment row at the same column.
+batch/workflow-edit-fill-comment	c-fill-paragraph	Filling a C comment wraps the prose to the requested width.
+batch/workflow-edit-capitalize	capitalize-region	Capitalizing the first line changes mixed-case words and leaves the next line untouched.
+batch/workflow-edit-indent-comment	comment-indent	Indenting an existing end-of-line comment aligns it without changing its text.
+batch/workflow-edit-kill-comment	comment-kill	Killing a trailing comment saves it in the kill ring and keeps the statement.
+batch/workflow-edit-uncomment	comment-or-uncomment-region	Toggling an all-comment region removes the leading comment markers.
+batch/workflow-edit-copy-region	copy-region-as-kill	Copying a region and yanking on the next line leaves the source intact.
+batch/workflow-edit-count-words	count-words	The word count reports lines, words and characters for the selected text.
+batch/workflow-edit-delete-matching	delete-matching-lines	Deleting matching lines removes only the debug entries from a log.
+batch/workflow-edit-delete-non-matching	delete-non-matching-lines	Keeping matching lines leaves only the warning entries in order.
+batch/workflow-edit-indent-relative	indent-relative	Relative indentation lines the description up with the previous field.
+batch/workflow-edit-indent-left	indent-rigidly-left-to-tab-stop	Shifting a region back one tab stop keeps the nested line indented.
+batch/workflow-edit-one-space	just-one-space	Reducing mixed horizontal whitespace leaves one space between words.
+batch/workflow-edit-rotate-mark	push-mark-command pop-to-mark-command	Popping the new mark returns to the second line and restores the first mark.
+batch/workflow-edit-undo-only	undo-only	Undo-only restores the last deletion and keeps the earlier insertion.
+batch/workflow-edit-up-list	up-list	Leaving a nested list moves just beyond its closing delimiter.
+
+# Completing input and answering prompts
+tty/workflow-session-completions-80x24	switch-to-completions	The cursor and highlight appear on the first candidate while the file prompt stays open.
+batch/workflow-session-choose	switch-to-completions choose-completion	RET opens the first matching file and closes the prompt.
+batch/workflow-session-next	switch-to-completions next-line choose-completion	Moving down in the completion list opens the second matching file.
+batch/workflow-session-overlap	switch-to-completions choose-completion	A filename containing a space remains distinct from a shorter candidate with the same prefix.
+tty/minibuffer-kill-modified-help-80x24	rmc-help	Typing ? at the kill prompt displays the available answers.
+tty/workflow-session-rmc-80x24	kill-buffer	C-h starts a Help key sequence without answering the kill prompt or displaying the choices.
+workflow/shell_async_help_for_the_question	help-form-show	Help during the running-process question explains the choice and allows a second shell buffer.
+
+# Files and session state
+batch/workflow-session-rename	set-visited-file-name save-buffer	Saving under a new visited name leaves the old file untouched.
+batch/workflow-session-save-exit	save-buffers-kill-emacs	Accepting the save prompt writes the change and exits.
+workflow/exit_status_without_saving	kill-emacs	A numeric exit status reaches the editor loop and unsaved edits stay off disk.
+workflow/files_recover_after_a_crash	recover-this-file	Recovery restores the auto-save after a crash and saving removes the recovery file.
+workflow/novice_update_disabled_commands	disable-command enable-command	Changing disabled commands updates both the running session and the TOML file.
+workflow/version_message_and_insertion	emacs-version version	The version shown in the echo area can be inserted with a prefix and undone.
+batch/workflow-session-ignore	ignore	Ignoring a command leaves point between the same two letters.
+workflow/paste_undo_and_yank	xterm-paste undo yank	A multiline paste undoes in one step and can be yanked back.
+tty/workflow-session-recenter-80x24	recenter move-to-window-line redraw-display	Moving by screen row after recentering leaves point on the fourth row through a redraw.
+tty/workflow-session-shrink-80x24	shrink-window	The lower window gains the two rows removed from the selected window.
+
+# Help and development tools
+workflow/apropos_move_between_entries	apropos-next-symbol apropos-previous-symbol	Moving forward and back visits symbol headings in the Apropos listing.
+workflow/apropos_follow_on_either_line	apropos-follow	RET on a heading or its description shows help for that entry.
+workflow/inspect_syntax_and_describe_char	noel-inspect-syntax describe-char quit-window	The syntax path and character report identify the same argument and q restores point.
+workflow/reload_queries_reports_problems	noel-reload-queries	Reloading reports an invalid override and succeeds after it is corrected.
+workflow/format_buffer_formats_without_saving	format-buffer undo	Formatting changes the buffer without saving and a second pass leaves the change undoable.
+workflow/lsp_eldoc_hover_and_signature	eldoc-doc-buffer display-local-help	The ElDoc window shows both signature and documentation while the source stays selected.
+workflow/lsp_connections_and_xref	eglot-list-connections xref-query-replace-in-results	The server appears in the connection list and query replacement edits the referenced file.
+workflow/lsp_fenced_definition	markdown-ts--code-block-xref-find-definitions xref-go-back	Definition lookup in a Go fence visits the Markdown source and returns to the original call.
+workflow/lsp_code_actions	refactor-extract refactor-inline	Extract sends the selected command to the server and Inline applies its text edit.
+tty/workflow-session-selected-80x24	minibuffer-previous-completion switch-to-completions	Switching to the completions window preserves a candidate already selected in the minibuffer.
+batch/workflow-session-disabled	rmc-help	At a disabled command prompt with help already displayed, ? reports an invalid choice and keeps asking.

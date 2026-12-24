@@ -3,8 +3,7 @@
 use crate::buffer::{BufferKind, Mode};
 use crate::cmd;
 use crate::command::{CmdFlags, CmdResult, CommandSpec, PrefixArg};
-use crate::editor::{Editor, Input};
-use crate::key::KeyCode;
+use crate::editor::Editor;
 
 pub fn commands() -> Vec<CommandSpec> {
     let n = CmdFlags::NONE;
@@ -119,7 +118,7 @@ pub fn commands() -> Vec<CommandSpec> {
             rmc_char,
             n,
             "",
-            "Answer a multiple-choice question with the key typed, list its choices for `?', or complain."
+            "Answer a multiple-choice question with the key typed, or complain."
         ),
         cmd!(
             "rmc-help",
@@ -312,32 +311,21 @@ fn quoted_symbols(text: &str) -> Vec<std::ops::Range<usize>> {
 pub fn choose_completion(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let b = ed.cur();
     let pt = b.point();
-    let text = b.contents();
     if ed.mini.is_none() && ed.lsp.capf.is_some() {
+        let text = b.contents();
         // Completion in a buffer (design §27.7).
         let line_start = text[..pt].rfind('\n').map_or(0, |i| i + 1);
         let line_end = text[pt..].find('\n').map_or(text.len(), |i| pt + i);
         return crate::lsp::capf::choose_at(ed, &text[line_start..line_end], pt - line_start);
     }
-    let Some(cands) = ed.mini.as_ref().map(|m| m.candidates.clone()) else {
-        return Ok(());
-    };
-    // The candidate whose text covers point.
-    let line_start = text[..pt].rfind('\n').map_or(0, |i| i + 1);
-    let line_end = text[pt..].find('\n').map_or(text.len(), |i| pt + i);
-    let line = &text[line_start..line_end];
-    let col = pt - line_start;
-    let chosen = cands.iter().find(|c| {
-        line.match_indices(c.as_str()).any(|(i, _)| {
-            i <= col && col <= i + c.len() && (i == 0 || line.as_bytes()[i - 1] == b' ')
-        })
-    });
-    if let Some(c) = chosen.cloned() {
-        if let Some(m) = &mut ed.mini {
-            m.selected_candidate = m.candidates.iter().position(|x| *x == c);
-        }
-        let mw = ed.mini_window;
-        ed.select_window(mw);
+    if let Some(m) = &mut ed.mini
+        && let Some(i) = m
+            .candidate_ranges
+            .iter()
+            .position(|r| r.start <= pt && pt <= r.end)
+    {
+        m.selected_candidate = Some(i);
+        ed.select_window(ed.mini_window);
         ed.choose_selected_completion();
     }
     Ok(())
@@ -352,16 +340,18 @@ pub fn switch_to_completions(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     {
         ed.minibuffer_completion_help();
     }
-    if let Some((w, _)) = ed.mini.as_ref().and_then(|m| m.completions_window) {
-        ed.select_window(w);
+    if let Some(m) = &ed.mini
+        && let Some((w, _)) = m.completions_window
+        && let Some(range) = m.candidate_ranges.get(m.selected_candidate.unwrap_or(0))
+    {
+        ed.set_window_point(w, range.start);
+        ed.select_window_norecord(w);
     }
-    let _ = matches!(ed.last_input, Some(Input::Key(k)) if k.code == KeyCode::Tab);
     Ok(())
 }
 
-/// A key typed at a `read-multiple-choice` question: an answer, `?` for
-/// the choices, or a wrong answer, which rings the bell and lists them.
-pub fn rmc_char(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+/// A wrong answer rings the bell and lists the choices.
+pub fn rmc_char(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let c = match ed.this_command_keys.last().map(|k| k.code) {
         Some(crate::key::KeyCode::Char(c)) => c,
         _ => '\0',
@@ -375,11 +365,8 @@ pub fn rmc_char(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         ed.exit_minibuffer();
         return Ok(());
     }
-    if c == '?' && m.help.is_none() {
-        return rmc_help(ed, arg);
-    }
     ed.ding();
-    rmc_help(ed, arg)?;
+    show_rmc_help(ed)?;
     ed.minibuffer_message("Invalid choice");
     ed.echo.minibuffer_sit_for = true;
     // Let redisplay grow the minibuffer window for the message before it
@@ -388,9 +375,16 @@ pub fn rmc_char(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     Ok(())
 }
 
-/// `?` or `C-h` at a `read-multiple-choice` question: its choices in
-/// `*Multiple Choice Help*` at the bottom of the frame, fitted to them.
-pub fn rmc_help(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+/// A prompt that displayed its own help on entry does not offer `?`.
+pub fn rmc_help(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    if ed.rmc.as_ref().is_some_and(|m| m.help.is_some()) {
+        return rmc_char(ed, arg);
+    }
+    show_rmc_help(ed)
+}
+
+/// Show the choices at the bottom of the frame, fitted to their text.
+pub(crate) fn show_rmc_help(ed: &mut Editor) -> CmdResult {
     let Some(m) = ed.rmc.clone() else {
         return Ok(());
     };

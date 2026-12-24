@@ -1,5 +1,26 @@
 # Terminal Emacs compatibility after the review
 
+## Command dispatch and interactive workflows
+
+The [traced suites](command-coverage.md) reached all **555 registered
+commands**, up from 477. Of these, 553 returned successfully at least
+once. `keyboard-quit` and `isearch-cancel` signal a quit. The [behavior
+checklist](../crates/noel-core/tests/support/behaviors.tsv) separately
+checks 143 outcomes. Dispatch counts alone cannot show how a command
+behaves with different arguments, modes or window configurations.
+
+The new coverage includes 72 batch recordings, eight terminal recordings
+and 20 additional traced Rust workflows. The tests caught differences in
+Buffer Menu marks, window history, compilation and Occur navigation,
+replacement across marked files, completion selection and Markdown
+table editing. The terminal recordings check the highlighted candidate,
+the cursor and the column alignment of wide filenames.
+
+The [testing guide](testing-coverage.md) explains how to reproduce
+the counts. Five existing `M-x` comparisons still show different command
+lists. Their recorded differences now reflect the completion faces.
+No new exception was added.
+
 ## HTML and HCL
 
 The [seventeenth replay](../tests/oracle/campaign.md#html-and-hcl)
@@ -166,9 +187,9 @@ indentation rules, retiring five exceptions. MHTML matched 2,012 of
 embedded code when filling prose. The other four concern marking
 definitions and undo positions.
 
-The [command inventory](commands.md) lists 555 commands. The
-[traced suites](command-coverage.md) dispatch 477, including all
-236 with explicit global bindings.
+At the tenth replay the [command inventory](commands.md) listed 555
+commands. The traced suites dispatched 477, including all 236 with
+explicit global bindings.
 
 ## Lua, CSS and HTML
 

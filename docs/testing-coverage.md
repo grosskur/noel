@@ -43,12 +43,13 @@ cargo run --locked -p noel-oracle --bin oracle-tty -- \
 ## Dispatch coverage
 
 `just command-coverage` runs all recorded batch cases, all recorded terminal
-cases, the [intermediate workflow checks](../crates/noel-core/tests/workflows.rs)
-and [Dired tests](../crates/noel-core/tests/dired.rs). Only Dired tests
-listed in the checklist opt in to the dispatch report.
-It then regenerates [the report](command-coverage.md). It clears case filters
-and requires complete traces. The input to this report is the debug editor
-running those tests. The command names and explicit global bindings come
+cases and the [intermediate workflow checks](../crates/noel-core/tests/workflows.rs).
+It also traces selected tests for Dired, Apropos, formatting, language
+servers, processes, shell prompts, query reloading, recovery and disabled
+commands. Each workflow links to the Rust file that started its trace.
+The recipe clears case filters and requires complete traces before it
+regenerates [the report](command-coverage.md). The debug editor runs the
+tests. The command names and explicit global bindings come
 from the same registry as [the release inventory](commands.md).
 
 The opt-in [trace](../crates/noel-core/src/testing/command_trace.rs) counts
@@ -85,6 +86,8 @@ For a new workflow, record its final text and disk state with
 Use a headless assertion for intermediate states such as the lifetime of
 minibuffer windows or the contents of two independent undo histories. Add a
 tab-separated checklist row naming the test, the relevant commands separated
-by spaces and the observed result. Rerun `just command-coverage` and inspect
-the changes to the report. The checklist is intentionally selective. Its size
-does not measure the proportion of Emacs implemented.
+by spaces and the observed result. To use a test from a different suite,
+start a `CommandTrace` in the test under `#[cfg(debug_assertions)]` and
+include the suite in the [recipe](../justfile). Rerun `just command-coverage`
+and inspect the changes to the report. The checklist is intentionally
+selective. Its size does not measure the proportion of Emacs implemented.

@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.txt",
+  "text": "apple\npear\nfig\n",
+  "point": 7,
+  "mark": 1,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "apple\npear\nfig\n"
+  },
+  "minibuffer": null
+}

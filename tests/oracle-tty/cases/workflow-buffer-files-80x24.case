@@ -1,0 +1,9 @@
+# The files-only Buffer Menu displays status flags, file sizes and mode names.
+--- file a/notes.txt
+Some notes.
+	Indented.
+--- file b/notes.txt
+Other notes.
+--- keys
+C-x C-f ../b/notes.txt RET x C-u C-x C-b
+--- size 80x24

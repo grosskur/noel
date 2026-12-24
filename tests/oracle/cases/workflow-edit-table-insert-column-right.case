@@ -1,0 +1,9 @@
+# A new column appears between the item and its count.
+--- file notes.md
+| Item | Count |
+|:---|---:|
+| <point>apple | 3 |
+| fig | 12 |
+--- mode markdown-ts-mode
+--- keys
+M-x markdown-ts-table-insert-column-right RET

@@ -1,0 +1,9 @@
+# The first TAB activates the table keys and the second moves to the padded count.
+--- file notes.md
+| Item | Count |
+|:---|---:|
+| <point>apple | 3 |
+| fig | 12 |
+--- mode markdown-ts-mode
+--- keys
+TAB TAB

@@ -292,6 +292,23 @@ fn dired_find_regexp() {
 }
 
 #[test]
+fn replacement_rejects_stale_results() {
+    // The batch oracle cannot replace a file on disk between questions.
+    let mut h = Harness::new()
+        .file("docs/a.txt", "red\n")
+        .file("docs/b.txt", "red\n")
+        .keys("C-x C-j m m Q red RET green RET .");
+    let b = h.ed.find_buffer("b.txt").unwrap();
+    let path = h.dir.path().join("docs/b.txt");
+    fs::write(&path, "updated red\n").unwrap();
+    h.type_keys("M-x fileloop-continue RET");
+    assert!(h.message().unwrap().contains("Search results changed"));
+    assert_eq!(h.ed.buf(b).contents(), "red\n");
+    assert!(!h.ed.buf(b).is_modified());
+    assert_eq!(fs::read_to_string(path).unwrap(), "updated red\n");
+}
+
+#[test]
 fn view_preserves_a_previously_modified_buffer() {
     // Batch records only the selected buffer's text and modified flag.
     let mut h = dir().keys("C-e ! C-x C-j v");

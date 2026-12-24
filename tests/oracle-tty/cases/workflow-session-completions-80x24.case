@@ -1,0 +1,10 @@
+# Select the completion list from the file prompt.
+--- file notes.txt
+First line of the notes.
+--- file alpha.txt
+a
+--- file atom.txt
+b
+--- keys
+C-x C-f a TAB TAB M-v
+--- size 80x24

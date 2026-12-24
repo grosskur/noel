@@ -443,6 +443,18 @@ fn split_sensibly(ed: &mut Editor, w: WindowId) -> Option<WindowId> {
     None
 }
 
+/// Remove an entry from a window's history and release its two markers.
+pub(super) fn unrecord_window_buffer(ed: &mut Editor, w: WindowId, b: BufferId) {
+    let win = ed.win_mut(w);
+    win.next_buffers.retain(|&id| id != b);
+    if let Some(i) = win.prev_buffers.iter().position(|p| p.buffer == b) {
+        let prev = win.prev_buffers.remove(i);
+        let t = &mut ed.buf_mut(b).text;
+        t.remove_marker(prev.start);
+        t.remove_marker(prev.point);
+    }
+}
+
 /// Shows `b` in some window other than the selected one, following the
 /// design's rules, and returns that window.
 pub fn pop_to_buffer_other_window(ed: &mut Editor, b: BufferId) -> WindowId {
@@ -460,7 +472,11 @@ pub fn pop_to_buffer_other_window(ed: &mut Editor, b: BufferId) -> WindowId {
     }
     // 2. Split the selected window sensibly.
     if let Some(w) = split_sensibly(ed, sel) {
+        // The split's temporary copy of the selected buffer was never
+        // actually visited in this window.
+        let old = ed.win(w).buffer;
         ed.set_window_buffer_fresh(w, b);
+        unrecord_window_buffer(ed, w, old);
         ed.win_mut(w).quit_restore = Some(QuitRestore::Delete);
         return w;
     }

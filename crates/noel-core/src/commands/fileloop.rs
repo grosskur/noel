@@ -2,11 +2,12 @@
 //! in each, as `C-x p r` does, and going on after quitting with `M-x
 //! fileloop-continue`.
 
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
 
 use noel_text::{Regex, Text};
 
+use crate::buffer::{BufferId, Mode};
 use crate::cmd;
 use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
 use crate::commands::buffers;
@@ -33,8 +34,14 @@ pub struct FileLoop {
     to: String,
     /// No file has been looked at (`fileloop--freshly-initialized`).
     fresh: bool,
-    /// Dired starts each file on the first location in the result list.
-    results: bool,
+    /// Dired prepares the matching buffers before asking its first question.
+    results: Option<HashMap<BufferId, ResultSpan>>,
+}
+
+struct ResultSpan {
+    tick: u64,
+    first: usize,
+    last: usize,
 }
 
 /// Replaces the regexp `from` by `to` in each of `files` that has a match,
@@ -45,23 +52,51 @@ pub fn replace(ed: &mut Editor, from: String, to: String, files: Vec<PathBuf>) -
         from,
         to,
         fresh: true,
-        results: false,
+        results: None,
     });
     fileloop_continue(ed, PrefixArg::None)
 }
 
-pub(super) fn replace_matches(
-    ed: &mut Editor,
-    from: String,
-    to: String,
-    files: Vec<PathBuf>,
-) -> CmdResult {
+pub(super) fn replace_matches(ed: &mut Editor, from: String, to: String, re: &Regex) -> CmdResult {
+    // Dired Q visits all files with results before the first question.
+    // Search each live buffer, not the byte offsets from the disk scan.
+    let Some(crate::lsp::Listing::Xref(results)) = &ed.cur().lsp_listing else {
+        return Err(CmdError::user("No xref results"));
+    };
+    let paths: Vec<_> = results
+        .items
+        .chunk_by(|a, b| a.path == b.path)
+        .map(|group| group[0].path.clone())
+        .collect();
+    let mut files = VecDeque::new();
+    let mut spans = HashMap::new();
+    for path in paths {
+        ed.check_quit()?;
+        let b = files::find_file_noselect(ed, &path)?;
+        if spans.contains_key(&b) {
+            continue;
+        }
+        let t = &ed.buf(b).text;
+        let hits = super::occur::live_matches(ed, b, re, t.point_min()..t.point_max())?;
+        if let (Some(first), Some(last)) = (hits.first(), hits.last()) {
+            spans.insert(
+                b,
+                ResultSpan {
+                    tick: t.tick(),
+                    first: first.start(),
+                    last: last.start(),
+                },
+            );
+            ed.buf_mut(b).text.set_point(first.start());
+            files.push_back(path);
+        }
+    }
     ed.fileloop = Some(FileLoop {
-        files: files.into(),
+        files,
         from,
         to,
         fresh: true,
-        results: true,
+        results: Some(spans),
     });
     fileloop_continue(ed, PrefixArg::None)
 }
@@ -88,6 +123,7 @@ fn run(ed: &mut Editor, l: &mut FileLoop) -> CmdResult {
     // `Y` was answered: the rest is replaced unasked.
     let mut all = false;
     loop {
+        let mut mark = None;
         let (b, start) = loop {
             if !l.fresh && !finished {
                 let (t, pt) = (&ed.cur().text, ed.point());
@@ -99,7 +135,7 @@ fn run(ed: &mut Editor, l: &mut FileLoop) -> CmdResult {
             }
             finished = false;
             let Some(path) = l.files.pop_front() else {
-                return Err(CmdError::user(if l.results {
+                return Err(CmdError::user(if l.results.is_some() {
                     "All results processed"
                 } else {
                     "All files processed"
@@ -110,6 +146,26 @@ fn run(ed: &mut Editor, l: &mut FileLoop) -> CmdResult {
                 ed.message(format!("Scanning file {}...", path.display()));
             }
             l.fresh = false;
+            if let Some(results) = &l.results {
+                let Some((b, span)) = files::find_file_buffer(ed, &path)
+                    .and_then(|b| results.get(&b).map(|s| (b, s)))
+                else {
+                    return Err(CmdError::user("Buffer for this result was killed"));
+                };
+                if ed.buf(b).text.tick() != span.tick
+                    || !path.is_file()
+                    || files::changed_on_disk(ed, b)
+                {
+                    return Err(CmdError::user(format!(
+                        "Search results changed for {}",
+                        path.display()
+                    )));
+                }
+                // A Dired query starts at the first result but marks the
+                // last, so the mark follows replacements even on quit.
+                mark = Some(span.last);
+                break (b, span.first);
+            }
             match files::find_file_buffer(ed, &path) {
                 Some(b) => {
                     let t = &ed.buf(b).text;
@@ -133,32 +189,37 @@ fn run(ed: &mut Editor, l: &mut FileLoop) -> CmdResult {
                         Err(_) => continue,
                     };
                     let text = Text::from_str(&loaded.decoded.text);
-                    if let Some(m) = text.search_forward(&re, 0, text.len()) {
+                    if text.search_forward(&re, 0, text.len()).is_some() {
                         // From the start: Emacs keeps where the match
                         // starts by the scratch buffer it looked in, and
                         // doesn't find it for the file's.
                         let b = files::find_file_noselect(ed, &path)?;
-                        break (b, if l.results { m.start() } else { 0 });
+                        break (b, 0);
                     }
                 }
             }
         };
-        buffers::switch_to_buffer_in_selected(ed, b);
-        if l.results {
-            ed.set_point(start);
+        if l.results.is_some() && ed.cur().mode == Mode::Xref {
+            let w = super::windows::pop_to_buffer_other_window(ed, b);
+            ed.select_window(w);
+        } else {
+            buffers::switch_to_buffer_in_selected(ed, b);
         }
         let end = ed.cur().len();
-        let outcome = ed.perform_replace(Replace {
-            from: l.from.clone(),
-            to: l.to.clone(),
-            query: !all,
-            regexp: true,
-            delimited: None,
-            region: Some(start.min(end)..end),
-            backward: false,
-            case_fold: None,
-            multi: true,
-        })?;
+        let outcome = ed.perform_replace_with_mark(
+            Replace {
+                from: l.from.clone(),
+                to: l.to.clone(),
+                query: !all,
+                regexp: true,
+                delimited: None,
+                region: Some(start.min(end)..end),
+                backward: false,
+                case_fold: None,
+                multi: true,
+            },
+            mark,
+        )?;
         all |= outcome.all;
         if !outcome.go_on {
             return Ok(());

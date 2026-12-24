@@ -1,0 +1,6 @@
+# Removing bold markers keeps point inside the same word.
+--- file notes.md
+A **gre<point>en** apple.
+--- mode markdown-ts-mode
+--- keys
+M-x markdown-ts-remove-emphasis RET

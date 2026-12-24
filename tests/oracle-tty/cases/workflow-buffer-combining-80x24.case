@@ -1,0 +1,6 @@
+# Mode-line padding counts a combining accent even though it shares a display cell.
+--- file Café.txt
+test
+--- keys
+C-f
+--- size 80x24

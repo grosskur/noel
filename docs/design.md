@@ -484,12 +484,21 @@ reading the answer with completion, as the oracle Emacs's
 `read-multiple-choice` does in its long form; `RET`, no answer, saves and
 kills, as `kill-buffer` takes anything but yes and no. With
 `use-short-answers`, it asks `(yes, no, save and then kill, ?): ` instead,
-each answer's key highlighted: `y` kills, `n` keeps, `s` saves first; `?`
-or `C-h` lists the answers in `*Multiple Choice Help*`; another key rings
-the bell, lists them and says `Invalid choice`. Before that, a buffer with
+with each answer's key highlighted. `y` kills, `n` keeps and `s` saves first.
+`?` lists the answers in `*Multiple Choice Help*`. `C-h` starts a Help key
+sequence. A wrong answer rings the bell, lists the choices and says
+`Invalid choice`. Before that, a buffer with
 a running process asks `Buffer "*compilation*" has a running process;
 kill it? (yes or no) `; killing it sends the process's group `SIGHUP`,
 and the process's sentinel still runs when it ends.
+
+`C-x C-b` lists buffers in `*Buffer List*`. A prefix restricts the list to
+files. The save and deletion marks are independent. `x` saves marked
+buffers before asking about deletion and retains a refused deletion.
+`u` clears the marks and moves down, or up with a prefix. `g` rebuilds
+the list and clears pending actions. `C-o` previews the file while keeping
+the menu selected, `o` selects the other window and `1` buries the menu
+and keeps only the selected file's window.
 
 **Disabled commands**: as in `emacs -Q`, `upcase-region` and
 `downcase-region` ask before they run. `*Disabled Command*` shows how the
@@ -864,6 +873,10 @@ command, which keeps a counter of its own.
     changing the input (`minibuffer-completion-auto-choose` is off);
     `RET` then takes the selected candidate, and typing deselects it
     (`completion-auto-deselect`).
+  - `M-v` switches to the completions window, displaying it if needed.
+    Point goes to the selected candidate or the first one. `RET` accepts
+    the candidate at point. The highlighted name excludes its annotation
+    and any space between columns.
   - After partial or `substring` completion, point goes where typing a
     character would tell the candidates apart, if there is such a place
     (`TAB` on `txt` among `a.txt` and `src/c.txt` gives `.txt`, point
@@ -930,6 +943,11 @@ Minimum sizes are `window-min-height` 4 and `window-min-width` 10. Resizing
 commands: `C-x ^`, `C-x {`, `C-x }`, `C-x +`, and `C-x 0`/`C-x 1`/`C-x 2`/
 `C-x 3`. Each window has its own point. A buffer shown in two windows has
 two independent points.
+
+Buffer history belongs to the window. Opening a file in a newly split
+window does not add the temporary copy of the original buffer to that
+history. Burying the selected buffer removes it from the window's
+history and clears forward history.
 
 When the terminal shrinks until the windows don't fit at their minimum
 sizes, they shrink to the safe ones, one line and two columns
@@ -1051,7 +1069,8 @@ The light-background and 16-color variants come from `lisp/font-lock.el` and
 - **Colors** are stored as RGB, using the X11 color names that Emacs uses,
   in a built-in table of the names noel needs. With fewer colors available
   they are approximated to the nearest xterm-256 or ANSI color, as
-  `tty-color-approximate` does.
+  `tty-color-approximate` does. Gray palette entries are candidates only
+  for colors close to the gray axis.
 - **Color depth**: truecolor if `COLORTERM` is `truecolor` or `24bit`; 256 if
   `TERM` contains `256color`; otherwise 8.
 - **Background** comes from an OSC 11 query at startup, then `COLORFGBG`,
@@ -2227,6 +2246,13 @@ markdown-ts-mode's other keys that noel has:
 | `RET`, `C-j`, `M-RET`, `M-q` in a code block's code | markdown-ts-code-block-in-context-mode's: a plain newline, and `M-q` leaves the code alone, as the oracle Emacs's run in the block's language does; with a region `M-q` fills the region (§15.6) |
 | `M-.` in a fenced code block | look up a definition in the block's language |
 
+The table bindings belong to `markdown-ts-in-table-mode`. After each
+command, point's position determines whether they apply to the next
+key. A buffer opened with point in a table starts with the ordinary
+Markdown bindings. Alignment and transposition track unchanged text
+to preserve point and mark. Large rewrites can exhaust the comparison
+budget and replace the remaining changed span as a unit.
+
 For `M-.`, a running language server for the block's language in this
 project gets the block as a temporary document. noel closes it after
 the request and maps locations in it back to the Markdown buffer,
@@ -3112,7 +3138,8 @@ Also in the search set: `replace-string`, `replace-regexp`, `how-many`,
   Numeric arguments add context. A negative argument adds preceding
   context only. A plain `C-u` collects matches or replacements. Source
   markers follow edits. In `*Occur*`, `n` and `p` move between matches,
-  `RET` visits one, and `g` reruns the search.
+  `RET` visits one, and `g` reruns the search. A count for `first-error`
+  counts individual matches even when several share one result line.
 - `C-x p g` (`project-find-regexp`) searches UTF-8 files on disk under
   the project root and displays matching lines in `*xref*`. With a prefix
   it asks for a starting directory and filename patterns. The worker
@@ -3324,6 +3351,11 @@ Ordinary marks and deletion flags are independent. With no ordinary
 marks, a file operation uses point. A numeric prefix selects consecutive
 entries and a plain universal argument uses point even with marks.
 
+`Q` visits the files with matches before asking about the first
+replacement. It starts each file at the first result with mark at the
+last result, and keeps the Xref listing available in another window.
+It checks the buffer and file again before moving to a queued result.
+
 File operations check the source against the listing and recheck source
 and destination after prompts. They exclude `.` and `..` from destructive
 operations. Deletion asks for confirmation and a nonempty directory
@@ -3391,6 +3423,10 @@ In `*compilation*`:
 - `RET` on an error, `M-g n`/`M-g M-n`/``C-x ` `` and `M-g p` jump to the
   error, showing the source in another window and briefly highlighting the
   error line.
+- `C-o` previews the error, updates the current locus and keeps the
+  compilation window selected. `M-x first-error` resets navigation and
+  counts from the start. Zero and negative counts report the corresponding
+  navigation error. The next `M-g n` starts at the first message.
 - A `=>` arrow marks the current message, as Emacs's overlay arrow does on
   a terminal.
 - Basic SGR color sequences in the output are turned into faces; others are

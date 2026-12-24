@@ -1,0 +1,7 @@
+# Filling a C comment wraps the prose to the requested width.
+--- file notes.c
+/* Store the <point>number of items that are still waiting to be shipped. */
+--- mode c-ts-mode
+--- set fill-column 34
+--- keys
+M-x c-fill-paragraph RET

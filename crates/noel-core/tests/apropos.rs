@@ -122,6 +122,9 @@ fn unbound_commands_show_m_x() {
 
 #[test]
 fn ret_describes_the_entry_on_either_of_its_lines() {
+    #[cfg(debug_assertions)]
+    let _trace =
+        noel_core::testing::CommandTrace::start("workflow", "apropos_follow_on_either_line");
     for down in ["C-n C-n", "C-n C-n C-n C-n C-n"] {
         let h = Harness::new()
             .set("help-window-select", "t")
@@ -139,6 +142,9 @@ fn ret_describes_the_entry_on_either_of_its_lines() {
 
 #[test]
 fn n_and_p_move_between_entries() {
+    #[cfg(debug_assertions)]
+    let _trace =
+        noel_core::testing::CommandTrace::start("workflow", "apropos_move_between_entries");
     let mut h = Harness::new()
         .set("help-window-select", "t")
         .keys("C-h a ^transpose-[cl] RET");

@@ -1,0 +1,13 @@
+# Run find-file from the project root even from inside its src directory.
+--- file src/main.txt
+working file
+--- file notes.txt
+project notes
+--- file .git/HEAD
+ref: refs/heads/main
+--- file .git/objects/.keep
+<eof>
+--- file .git/refs/.keep
+<eof>
+--- keys
+C-x p x find-file RET notes.txt RET

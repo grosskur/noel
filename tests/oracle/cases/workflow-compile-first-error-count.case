@@ -1,0 +1,7 @@
+# A numeric first-error counts matches even when two share a line.
+--- file report.txt
+<point>intro
+one mark and another mark
+third mark
+--- keys
+M-s o mark RET M-2 M-x first-error RET C-x o

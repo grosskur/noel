@@ -1,0 +1,7 @@
+# Toggling read-only from the menu prevents typing in the selected file.
+--- file draft.txt
+Draft text.
+--- file plan.txt
+Plan text.
+--- keys
+C-x C-f plan.txt RET C-u C-x C-b C-x o n % RET x

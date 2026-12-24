@@ -1,0 +1,6 @@
+# Copying a region and yanking on the next line leaves the source intact.
+--- file notes.txt
+<point>apple
+fruit:
+--- keys
+C-SPC C-e M-x copy-region-as-kill RET C-n C-e SPC C-y

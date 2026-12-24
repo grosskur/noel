@@ -377,10 +377,7 @@ fn delete_blanks(ed: &mut Editor) -> CmdResult {
 }
 
 /// `markdown-ts-newline` (`RET`).
-pub fn markdown_ts_newline(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    if crate::commands::mdtable::in_table(ed) {
-        return crate::commands::mdtable::next_row(ed, false, !arg.is_none());
-    }
+pub fn markdown_ts_newline(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let Some(tree) = tree(ed) else {
         return ed.insert("\n");
     };
@@ -488,9 +485,6 @@ fn new_marker_for_line(ed: &Editor, item: Node) -> String {
 
 /// `markdown-ts-insert-list-item` (`M-RET`).
 pub fn markdown_ts_insert_list_item(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    if crate::commands::mdtable::in_table(ed) {
-        return crate::commands::mdtable::insert_row(ed, false, !arg.is_none());
-    }
     let Some(tree) = tree(ed) else {
         return markdown_ts_newline(ed, arg);
     };
@@ -545,17 +539,11 @@ fn region_active(ed: &Editor) -> bool {
 
 /// `markdown-ts-promote` (`M-<left>`).
 pub fn markdown_ts_promote(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
-    if crate::commands::mdtable::in_table(ed) {
-        return crate::commands::mdtable::move_column(ed, true);
-    }
     promote_or_demote(ed, -1)
 }
 
 /// `markdown-ts-demote` (`M-<right>`).
 pub fn markdown_ts_demote(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
-    if crate::commands::mdtable::in_table(ed) {
-        return crate::commands::mdtable::move_column(ed, false);
-    }
     promote_or_demote(ed, 1)
 }
 
@@ -666,17 +654,11 @@ fn change_item(ed: &mut Editor, item: Node, demote: bool) -> CmdResult {
 
 /// `markdown-ts-move-subtree-up` (`M-<up>`).
 pub fn markdown_ts_move_subtree_up(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
-    if crate::commands::mdtable::in_table(ed) {
-        return crate::commands::mdtable::move_row(ed, false);
-    }
     move_subtree(ed, true)
 }
 
 /// `markdown-ts-move-subtree-down` (`M-<down>`).
 pub fn markdown_ts_move_subtree_down(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
-    if crate::commands::mdtable::in_table(ed) {
-        return crate::commands::mdtable::move_row(ed, true);
-    }
     move_subtree(ed, false)
 }
 
@@ -746,10 +728,7 @@ fn move_subtree(ed: &mut Editor, up: bool) -> CmdResult {
 }
 
 /// `markdown-ts-toggle-checkbox` (`C-c C-c`).
-pub fn markdown_ts_toggle_checkbox(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    if crate::commands::mdtable::in_table(ed) {
-        return crate::commands::mdtable::align_table_cmd(ed, arg);
-    }
+pub fn markdown_ts_toggle_checkbox(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let Some(tree) = tree(ed) else {
         return Ok(());
     };

@@ -12,134 +12,63 @@ least once. A command with a global binding may have run through `M-x`.
 
 | Suite | Cases | Dispatched | Returned | Globally bound and dispatched |
 |---|---:|---:|---:|---:|
-| Batch | 4730 | 458 | 449 | 221 |
-| Terminal | 248 | 104 | 100 | 81 |
-| Intermediate states | 6 | 36 | 36 | 27 |
-| Combined | 4984 | 477 | 468 | 236 |
+| Batch | 4802 | 506 | 501 | 221 |
+| Terminal | 256 | 114 | 110 | 82 |
+| Intermediate states | 26 | 90 | 90 | 38 |
+| Combined | 5084 | 555 | 553 | 236 |
 
-## Commands without a dispatch
+All registered commands were dispatched at least once.
 
-78 names were absent across these suites. Other tests or direct helper
-calls can still exercise their code.
-All globally bound commands were dispatched at least once.
-
-- `Buffer-menu-1-window`
-- `Buffer-menu-backup-unmark`
-- `Buffer-menu-delete-backwards`
-- `Buffer-menu-not-modified`
-- `Buffer-menu-other-window`
-- `Buffer-menu-revert`
-- `Buffer-menu-save`
-- `Buffer-menu-switch-other-window`
-- `Buffer-menu-toggle-read-only`
-- `Buffer-menu-unmark`
-- `apropos-follow`
-- `apropos-next-symbol`
-- `apropos-previous-symbol`
-- `bury-buffer`
-- `c-fill-paragraph`
-- `capitalize-region`
-- `choose-completion`
-- `comment-indent`
-- `comment-kill`
-- `comment-or-uncomment-region`
-- `compilation-display-error`
-- `compilation-next-error`
-- `compilation-next-file`
-- `compilation-previous-error`
-- `compilation-previous-file`
-- `compile-goto-error`
-- `copy-region-as-kill`
-- `count-words`
-- `delete-matching-lines`
-- `delete-non-matching-lines`
-- `describe-char`
-- `diff-hunk-prev`
-- `disable-command`
-- `eglot-list-connections`
-- `eldoc-doc-buffer`
-- `emacs-version`
-- `enable-command`
-- `first-error`
-- `format-buffer`
-- `help-form-show`
-- `ignore`
-- `indent-relative`
-- `indent-rigidly-left-to-tab-stop`
-- `just-one-space`
-- `kill-compilation`
-- `kill-current-buffer`
-- `kill-emacs`
-- `markdown-ts-remove-emphasis`
-- `markdown-ts-table-align-table`
-- `markdown-ts-table-insert-column-right`
-- `markdown-ts-table-insert-row-below`
-- `markdown-ts-table-insert-table`
-- `markdown-ts-table-move-column-left`
-- `markdown-ts-table-move-column-right`
-- `markdown-ts-table-move-row-down`
-- `markdown-ts-table-next-cell`
-- `markdown-ts-table-next-row`
-- `markdown-ts-table-previous-cell`
-- `move-to-window-line`
-- `noel-inspect-syntax`
-- `noel-reload-queries`
-- `outline-cycle`
-- `pop-to-mark-command`
-- `push-mark-command`
-- `recenter`
-- `recompile`
-- `recover-this-file`
-- `redraw-display`
-- `rmc-help`
-- `save-buffers-kill-emacs`
-- `set-visited-file-name`
-- `shrink-window`
-- `switch-to-completions`
-- `undo-only`
-- `up-list`
-- `version`
-- `xref-query-replace-in-results`
-- `xterm-paste`
-
-## Dispatched without a successful return (9)
+## Dispatched without a successful return (2)
 
 | Command | First witness |
 |---|---|
-| `View-scroll-line-forward` | [`batch/dired-view-line`](../tests/oracle/cases/dired-view-line.case) |
-| `dired-do-find-regexp-and-replace` | [`batch/dired-replace`](../tests/oracle/cases/dired-replace.case) |
 | `isearch-cancel` | [`batch/isearch-esc-esc-esc`](../tests/oracle/cases/isearch-esc-esc-esc.case) |
-| `isearch-ring-advance` | [`batch/isearch-mn`](../tests/oracle/cases/isearch-mn.case) |
 | `keyboard-quit` | [`batch/arg-keyboard-quit`](../tests/oracle/cases/arg-keyboard-quit.case) |
-| `markdown-ts--code-block-xref-find-definitions` | [`batch/misc-markdown-extra-xref`](../tests/oracle/cases/misc-markdown-extra-xref.case) |
-| `project-execute-extended-command` | [`batch/file-project-execute-extended-command`](../tests/oracle/cases/file-project-execute-extended-command.case) |
-| `refactor-extract` | [`batch/lsp-code-action-extract-none`](../tests/oracle/cases/lsp-code-action-extract-none.case) |
-| `refactor-inline` | [`batch/lsp-code-action-kind-none`](../tests/oracle/cases/lsp-code-action-kind-none.case) |
 
-## Dispatched in just one case (123)
+## Dispatched in just one case (169)
 
 | Command | First witness |
 |---|---|
-| `Buffer-menu-this-window` | [`batch/register-shift-special`](../tests/oracle/cases/register-shift-special.case) |
+| `Buffer-menu-delete-backwards` | [`batch/workflow-buffer-delete-backwards`](../tests/oracle/cases/workflow-buffer-delete-backwards.case) |
+| `Buffer-menu-unmark` | [`batch/workflow-buffer-unmark`](../tests/oracle/cases/workflow-buffer-unmark.case) |
 | `View-exit` | [`batch/dired-view-edit`](../tests/oracle/cases/dired-view-edit.case) |
 | `View-exit-and-edit` | [`batch/dired-view-force-edit`](../tests/oracle/cases/dired-view-force-edit.case) |
 | `View-quit-all` | [`batch/dired-view-quit-all`](../tests/oracle/cases/dired-view-quit-all.case) |
-| `View-scroll-line-forward` | [`batch/dired-view-line`](../tests/oracle/cases/dired-view-line.case) |
 | `append-to-register` | [`batch/register-append`](../tests/oracle/cases/register-append.case) |
+| `apropos-follow` | [`workflow/apropos_follow_on_either_line`](../crates/noel-core/tests/apropos.rs) |
+| `apropos-next-symbol` | [`workflow/apropos_move_between_entries`](../crates/noel-core/tests/apropos.rs) |
+| `apropos-previous-symbol` | [`workflow/apropos_move_between_entries`](../crates/noel-core/tests/apropos.rs) |
 | `backward-kill-sexp` | [`batch/workflow-edit-report`](../tests/oracle/cases/workflow-edit-report.case) |
+| `c-fill-paragraph` | [`batch/workflow-edit-fill-comment`](../tests/oracle/cases/workflow-edit-fill-comment.case) |
+| `capitalize-region` | [`batch/workflow-edit-capitalize`](../tests/oracle/cases/workflow-edit-capitalize.case) |
 | `clear-rectangle` | [`batch/register-clear`](../tests/oracle/cases/register-clear.case) |
+| `comment-indent` | [`batch/workflow-edit-indent-comment`](../tests/oracle/cases/workflow-edit-indent-comment.case) |
+| `comment-kill` | [`batch/workflow-edit-kill-comment`](../tests/oracle/cases/workflow-edit-kill-comment.case) |
+| `comment-or-uncomment-region` | [`batch/workflow-edit-uncomment`](../tests/oracle/cases/workflow-edit-uncomment.case) |
+| `compilation-display-error` | [`workflow/compilation_visit_and_display`](../crates/noel-core/tests/workflows/compilation.rs) |
+| `compilation-next-error` | [`workflow/compilation_visit_and_display`](../crates/noel-core/tests/workflows/compilation.rs) |
+| `compilation-next-file` | [`workflow/compilation_visit_and_display`](../crates/noel-core/tests/workflows/compilation.rs) |
+| `compilation-previous-error` | [`workflow/compilation_visit_and_display`](../crates/noel-core/tests/workflows/compilation.rs) |
+| `compilation-previous-file` | [`workflow/compilation_visit_and_display`](../crates/noel-core/tests/workflows/compilation.rs) |
+| `compile-goto-error` | [`workflow/compilation_visit_and_display`](../crates/noel-core/tests/workflows/compilation.rs) |
 | `copy-rectangle-as-kill` | [`batch/register-copy`](../tests/oracle/cases/register-copy.case) |
+| `copy-region-as-kill` | [`batch/workflow-edit-copy-region`](../tests/oracle/cases/workflow-edit-copy-region.case) |
 | `count-matches` | [`batch/misc-count-matches`](../tests/oracle/cases/misc-count-matches.case) |
+| `count-words` | [`batch/workflow-edit-count-words`](../tests/oracle/cases/workflow-edit-count-words.case) |
+| `delete-matching-lines` | [`batch/workflow-edit-delete-matching`](../tests/oracle/cases/workflow-edit-delete-matching.case) |
+| `delete-non-matching-lines` | [`batch/workflow-edit-delete-non-matching`](../tests/oracle/cases/workflow-edit-delete-non-matching.case) |
 | `delete-rectangle` | [`batch/register-delete`](../tests/oracle/cases/register-delete.case) |
 | `delete-whitespace-rectangle` | [`batch/register-whitespace`](../tests/oracle/cases/register-whitespace.case) |
 | `describe-bindings` | [`batch/help-describe-bindings`](../tests/oracle/cases/help-describe-bindings.case) |
+| `describe-char` | [`workflow/inspect_syntax_and_describe_char`](../crates/noel-core/tests/workflows.rs) |
 | `describe-mode` | [`batch/help-describe-mode`](../tests/oracle/cases/help-describe-mode.case) |
+| `diff-hunk-prev` | [`batch/workflow-compile-diff-prev`](../tests/oracle/cases/workflow-compile-diff-prev.case) |
 | `dired` | [`batch/dired-default`](../tests/oracle/cases/dired-default.case) |
 | `dired-create-directory` | [`batch/dired-copy-many`](../tests/oracle/cases/dired-copy-many.case) |
 | `dired-display-file` | [`batch/dired-preview`](../tests/oracle/cases/dired-preview.case) |
 | `dired-do-chmod` | [`batch/dired-mark-exec`](../tests/oracle/cases/dired-mark-exec.case) |
 | `dired-do-find-regexp` | [`workflow/dired_find_regexp`](../crates/noel-core/tests/dired.rs) |
-| `dired-do-find-regexp-and-replace` | [`batch/dired-replace`](../tests/oracle/cases/dired-replace.case) |
 | `dired-do-hardlink` | [`batch/dired-hardlink`](../tests/oracle/cases/dired-hardlink.case) |
 | `dired-do-kill-lines` | [`batch/dired-omit`](../tests/oracle/cases/dired-omit.case) |
 | `dired-do-redisplay` | [`batch/dired-details`](../tests/oracle/cases/dired-details.case) |
@@ -167,21 +96,31 @@ All globally bound commands were dispatched at least once.
 | `dired-unmark-all-marks` | [`batch/dired-regexp`](../tests/oracle/cases/dired-regexp.case) |
 | `dired-unmark-backward` | [`batch/dired-marks`](../tests/oracle/cases/dired-marks.case) |
 | `dired-up-directory` | [`batch/dired-up`](../tests/oracle/cases/dired-up.case) |
+| `disable-command` | [`workflow/novice_update_disabled_commands`](../crates/noel-core/src/commands/novice.rs) |
 | `eglot-clear-status` | [`batch/lsp-clear-status`](../tests/oracle/cases/lsp-clear-status.case) |
 | `eglot-events-buffer` | [`batch/lsp-events-buffer`](../tests/oracle/cases/lsp-events-buffer.case) |
 | `eglot-forget-pending-continuations` | [`batch/lsp-clear-status`](../tests/oracle/cases/lsp-clear-status.case) |
 | `eglot-format` | [`batch/lsp-format-region`](../tests/oracle/cases/lsp-format-region.case) |
 | `eglot-format-buffer` | [`batch/lsp-format`](../tests/oracle/cases/lsp-format.case) |
+| `eglot-list-connections` | [`workflow/lsp_connections_and_xref`](../crates/noel-core/tests/lsp.rs) |
 | `eglot-reconnect` | [`batch/lsp-reconnect`](../tests/oracle/cases/lsp-reconnect.case) |
 | `eglot-shutdown-all` | [`batch/lsp-shutdown-all`](../tests/oracle/cases/lsp-shutdown-all.case) |
 | `eglot-stderr-buffer` | [`batch/lsp-stderr-buffer`](../tests/oracle/cases/lsp-stderr-buffer.case) |
+| `eldoc-doc-buffer` | [`workflow/lsp_eldoc_hover_and_signature`](../crates/noel-core/tests/lsp.rs) |
+| `emacs-version` | [`workflow/version_message_and_insertion`](../crates/noel-core/tests/workflows.rs) |
+| `enable-command` | [`workflow/novice_update_disabled_commands`](../crates/noel-core/src/commands/novice.rs) |
 | `enlarge-window` | [`tty/window-enlarge-80x24`](../tests/oracle-tty/cases/window-enlarge-80x24.case) |
 | `find-file-read-only` | [`batch/file-find-file-read-only`](../tests/oracle/cases/file-find-file-read-only.case) |
 | `flymake-goto-prev-error` | [`batch/lsp-diagnostics-prev`](../tests/oracle/cases/lsp-diagnostics-prev.case) |
 | `flymake-show-diagnostic` | [`batch/lsp-diagnostics-listing-show`](../tests/oracle/cases/lsp-diagnostics-listing-show.case) |
+| `format-buffer` | [`workflow/format_buffer_formats_without_saving`](../crates/noel-core/tests/format.rs) |
 | `frameset-to-register` | [`batch/register-frame`](../tests/oracle/cases/register-frame.case) |
 | `help-for-help` | [`workflow/help_suspend_resume`](../crates/noel-core/tests/workflows.rs) |
+| `help-form-show` | [`workflow/shell_async_help_for_the_question`](../crates/noel-core/tests/shell.rs) |
+| `ignore` | [`batch/workflow-session-ignore`](../tests/oracle/cases/workflow-session-ignore.case) |
+| `indent-relative` | [`batch/workflow-edit-indent-relative`](../tests/oracle/cases/workflow-edit-indent-relative.case) |
 | `indent-rigidly-left` | [`batch/delete-indent-rigidly-interactive`](../tests/oracle/cases/delete-indent-rigidly-interactive.case) |
+| `indent-rigidly-left-to-tab-stop` | [`batch/workflow-edit-indent-left`](../tests/oracle/cases/workflow-edit-indent-left.case) |
 | `indent-rigidly-right` | [`batch/delete-indent-rigidly-interactive`](../tests/oracle/cases/delete-indent-rigidly-interactive.case) |
 | `isearch-backward-regexp` | [`batch/isearch-backref-backward`](../tests/oracle/cases/isearch-backref-backward.case) |
 | `isearch-cancel` | [`batch/isearch-esc-esc-esc`](../tests/oracle/cases/isearch-esc-esc-esc.case) |
@@ -189,49 +128,64 @@ All globally bound commands were dispatched at least once.
 | `isearch-forward-exit-minibuffer` | [`batch/isearch-review-empty-repeat-forward`](../tests/oracle/cases/isearch-review-empty-repeat-forward.case) |
 | `isearch-query-replace-regexp` | [`batch/replace-isearch-regexp`](../tests/oracle/cases/replace-isearch-regexp.case) |
 | `isearch-quote-char` | [`batch/isearch-quote`](../tests/oracle/cases/isearch-quote.case) |
-| `isearch-ring-advance` | [`batch/isearch-mn`](../tests/oracle/cases/isearch-mn.case) |
 | `isearch-toggle-symbol` | [`batch/isearch-symbol-toggle`](../tests/oracle/cases/isearch-symbol-toggle.case) |
 | `isearch-yank-symbol-or-char` | [`batch/isearch-cmw`](../tests/oracle/cases/isearch-cmw.case) |
+| `just-one-space` | [`batch/workflow-edit-one-space`](../tests/oracle/cases/workflow-edit-one-space.case) |
+| `kill-compilation` | [`workflow/processes_kill_compilation_interrupts_it`](../crates/noel-core/tests/processes.rs) |
+| `kill-emacs` | [`workflow/exit_status_without_saving`](../crates/noel-core/tests/workflows.rs) |
 | `kill-whole-line` | [`batch/workflow-edit-report`](../tests/oracle/cases/workflow-edit-report.case) |
 | `left-word` | [`batch/workflow-edit-report`](../tests/oracle/cases/workflow-edit-report.case) |
 | `list-directory` | [`batch/dired-list`](../tests/oracle/cases/dired-list.case) |
 | `list-registers` | [`batch/register-list`](../tests/oracle/cases/register-list.case) |
 | `mark-page` | [`batch/narrow-page-mark`](../tests/oracle/cases/narrow-page-mark.case) |
-| `markdown-ts--code-block-xref-find-definitions` | [`batch/misc-markdown-extra-xref`](../tests/oracle/cases/misc-markdown-extra-xref.case) |
 | `markdown-ts-mode` | [`batch/misc-markdown-extra-view-exit`](../tests/oracle/cases/misc-markdown-extra-view-exit.case) |
+| `markdown-ts-remove-emphasis` | [`batch/workflow-edit-remove-emphasis`](../tests/oracle/cases/workflow-edit-remove-emphasis.case) |
 | `markdown-ts-table-export-table` | [`batch/misc-markdown-extra-export`](../tests/oracle/cases/misc-markdown-extra-export.case) |
 | `markdown-ts-table-export-table-csv` | [`batch/misc-markdown-extra-export-csv`](../tests/oracle/cases/misc-markdown-extra-export-csv.case) |
 | `markdown-ts-table-export-table-tsv` | [`batch/misc-markdown-extra-export-tsv`](../tests/oracle/cases/misc-markdown-extra-export-tsv.case) |
+| `markdown-ts-table-insert-column-right` | [`batch/workflow-edit-table-insert-column-right`](../tests/oracle/cases/workflow-edit-table-insert-column-right.case) |
 | `markdown-ts-table-insert-row-above` | [`batch/misc-markdown-table-insert-row-above`](../tests/oracle/cases/misc-markdown-table-insert-row-above.case) |
-| `markdown-ts-table-move-row-up` | [`batch/misc-markdown-extra-row-utf8`](../tests/oracle/cases/misc-markdown-extra-row-utf8.case) |
+| `markdown-ts-table-insert-table` | [`batch/workflow-edit-insert-table`](../tests/oracle/cases/workflow-edit-insert-table.case) |
 | `markdown-ts-table-previous-row` | [`batch/misc-markdown-table-previous-row`](../tests/oracle/cases/misc-markdown-table-previous-row.case) |
 | `minibuffer-choose-completion` | [`batch/lsp-completion-choose`](../tests/oracle/cases/lsp-completion-choose.case) |
 | `minibuffer-complete-word` | [`batch/lsp-code-action-choose-other`](../tests/oracle/cases/lsp-code-action-choose-other.case) |
-| `minibuffer-previous-completion` | [`batch/complete-m-up-completions`](../tests/oracle/cases/complete-m-up-completions.case) |
+| `move-to-window-line` | [`tty/workflow-session-recenter-80x24`](../tests/oracle-tty/cases/workflow-session-recenter-80x24.case) |
 | `newline-and-indent` | [`batch/indent-text-newline-and-indent-arg`](../tests/oracle/cases/indent-text-newline-and-indent-arg.case) |
+| `noel-inspect-syntax` | [`workflow/inspect_syntax_and_describe_char`](../crates/noel-core/tests/workflows.rs) |
+| `noel-reload-queries` | [`workflow/reload_queries_reports_problems`](../crates/noel-core/tests/reload_queries.rs) |
 | `not-modified` | [`batch/file-save-mark-clean-meta`](../tests/oracle/cases/file-save-mark-clean-meta.case) |
 | `occur-mode-display-occurrence` | [`batch/occur-display`](../tests/oracle/cases/occur-display.case) |
 | `occur-mode-goto-occurrence-other-window` | [`batch/occur-other`](../tests/oracle/cases/occur-other.case) |
 | `occur-prev` | [`batch/occur-prev`](../tests/oracle/cases/occur-prev.case) |
+| `outline-cycle` | [`batch/workflow-edit-outline-fold`](../tests/oracle/cases/workflow-edit-outline-fold.case) |
+| `pop-to-mark-command` | [`batch/workflow-edit-rotate-mark`](../tests/oracle/cases/workflow-edit-rotate-mark.case) |
 | `prepend-to-register` | [`batch/register-prepend`](../tests/oracle/cases/register-prepend.case) |
 | `previous-error` | [`workflow/project_error_navigation`](../crates/noel-core/tests/workflows.rs) |
 | `previous-error-no-select` | [`batch/occur-prev-line`](../tests/oracle/cases/occur-prev-line.case) |
 | `previous-error-this-buffer-no-select` | [`batch/lsp-diagnostics-listing-p`](../tests/oracle/cases/lsp-diagnostics-listing-p.case) |
 | `project-compile` | [`workflow/project_error_navigation`](../crates/noel-core/tests/workflows.rs) |
 | `project-dired` | [`batch/dired-project-root`](../tests/oracle/cases/dired-project-root.case) |
-| `project-execute-extended-command` | [`batch/file-project-execute-extended-command`](../tests/oracle/cases/file-project-execute-extended-command.case) |
 | `project-find-dir` | [`batch/dired-project`](../tests/oracle/cases/dired-project.case) |
-| `refactor-extract` | [`batch/lsp-code-action-extract-none`](../tests/oracle/cases/lsp-code-action-extract-none.case) |
+| `push-mark-command` | [`batch/workflow-edit-rotate-mark`](../tests/oracle/cases/workflow-edit-rotate-mark.case) |
+| `recenter` | [`tty/workflow-session-recenter-80x24`](../tests/oracle-tty/cases/workflow-session-recenter-80x24.case) |
+| `recompile` | [`workflow/compilation_recompile`](../crates/noel-core/tests/workflows/compilation.rs) |
+| `recover-this-file` | [`workflow/files_recover_after_a_crash`](../crates/noel-core/src/files.rs) |
+| `redraw-display` | [`tty/workflow-session-recenter-80x24`](../tests/oracle-tty/cases/workflow-session-recenter-80x24.case) |
 | `refactor-fix-all` | [`batch/lsp-code-action-fix-all`](../tests/oracle/cases/lsp-code-action-fix-all.case) |
-| `refactor-inline` | [`batch/lsp-code-action-kind-none`](../tests/oracle/cases/lsp-code-action-kind-none.case) |
 | `refactor-organize-imports` | [`batch/lsp-code-action-organize-imports`](../tests/oracle/cases/lsp-code-action-organize-imports.case) |
 | `refactor-quickfix` | [`batch/lsp-code-action-quickfix`](../tests/oracle/cases/lsp-code-action-quickfix.case) |
 | `refactor-rewrite` | [`batch/lsp-code-action-kind`](../tests/oracle/cases/lsp-code-action-kind.case) |
 | `replace-string` | [`batch/replace-replace-string`](../tests/oracle/cases/replace-replace-string.case) |
 | `right-word` | [`batch/narrow-rigid`](../tests/oracle/cases/narrow-rigid.case) |
+| `save-buffers-kill-emacs` | [`batch/workflow-session-save-exit`](../tests/oracle/cases/workflow-session-save-exit.case) |
+| `set-visited-file-name` | [`batch/workflow-session-rename`](../tests/oracle/cases/workflow-session-rename.case) |
+| `shrink-window` | [`tty/workflow-session-shrink-80x24`](../tests/oracle-tty/cases/workflow-session-shrink-80x24.case) |
 | `shrink-window-horizontally` | [`tty/window-shrink-horizontally-80x24`](../tests/oracle-tty/cases/window-shrink-horizontally-80x24.case) |
 | `string-insert-rectangle` | [`batch/register-insert-string`](../tests/oracle/cases/register-insert-string.case) |
 | `suspend-frame` | [`workflow/help_suspend_resume`](../crates/noel-core/tests/workflows.rs) |
+| `undo-only` | [`batch/workflow-edit-undo-only`](../tests/oracle/cases/workflow-edit-undo-only.case) |
+| `up-list` | [`batch/workflow-edit-up-list`](../tests/oracle/cases/workflow-edit-up-list.case) |
+| `version` | [`workflow/version_message_and_insertion`](../crates/noel-core/tests/workflows.rs) |
 | `what-line` | [`batch/narrow-what-line`](../tests/oracle/cases/narrow-what-line.case) |
 | `xref-find-apropos` | [`batch/lsp-apropos`](../tests/oracle/cases/lsp-apropos.case) |
 | `xref-find-by-kind` | [`batch/lsp-find-by-kind`](../tests/oracle/cases/lsp-find-by-kind.case) |
@@ -240,13 +194,15 @@ All globally bound commands were dispatched at least once.
 | `xref-next-group` | [`batch/lsp-xref-groups`](../tests/oracle/cases/lsp-xref-groups.case) |
 | `xref-prev-group` | [`batch/lsp-xref-groups`](../tests/oracle/cases/lsp-xref-groups.case) |
 | `xref-prev-line` | [`batch/lsp-xref-dot-comma`](../tests/oracle/cases/lsp-xref-dot-comma.case) |
+| `xref-query-replace-in-results` | [`workflow/lsp_connections_and_xref`](../crates/noel-core/tests/lsp.rs) |
 | `xref-quit-and-goto-xref` | [`batch/lsp-xref-quit-and-goto`](../tests/oracle/cases/lsp-xref-quit-and-goto.case) |
 | `xref-quit-and-pop-marker-stack` | [`batch/lsp-xref-quit-and-pop`](../tests/oracle/cases/lsp-xref-quit-and-pop.case) |
 | `xref-show-location-at-point` | [`batch/lsp-xref-show-location`](../tests/oracle/cases/lsp-xref-show-location.case) |
+| `xterm-paste` | [`workflow/paste_undo_and_yank`](../crates/noel-core/tests/workflows.rs) |
 
 ## Behavioral checks
 
-42 selected outcomes passed. Each row links to an assertion or exact oracle
+143 selected outcomes passed. Each row links to an assertion or exact oracle
 comparison. The checklist makes no estimate of total Emacs behavior.
 
 | Outcome | Witness |
@@ -293,3 +249,104 @@ comparison. The checklist makes no estimate of total Emacs behavior.
 | Inlay hints render inline with their own face. | [`tty/lsp-inlay-hints-80x24`](../tests/oracle-tty/cases/lsp-inlay-hints-80x24.case) |
 | Forward motion skips the hidden body of a folded heading. | [`tty/outline-forward-char-fold-80x24`](../tests/oracle-tty/cases/outline-forward-char-fold-80x24.case) |
 | Scrolling another window leaves the selected text and cursor in place. | [`tty/window-scroll-other-down-80x24`](../tests/oracle-tty/cases/window-scroll-other-down-80x24.case) |
+| Selecting one buffer buries the menu and directs input to the chosen file. | [`batch/workflow-buffer-one-window`](../tests/oracle/cases/workflow-buffer-one-window.case) |
+| Opening a row in another window selects its file for typing. | [`batch/workflow-buffer-other-window`](../tests/oracle/cases/workflow-buffer-other-window.case) |
+| Preview leaves the menu selected until the user switches to the preview window. | [`batch/workflow-buffer-preview`](../tests/oracle/cases/workflow-buffer-preview.case) |
+| Execution saves an edited file before killing its doubly marked buffer. | [`batch/workflow-buffer-save-delete`](../tests/oracle/cases/workflow-buffer-save-delete.case) |
+| Backing up over a save mark keeps the buffer edited and the file unchanged. | [`batch/workflow-buffer-backup`](../tests/oracle/cases/workflow-buffer-backup.case) |
+| A prefix unmarks the deletion and moves up to the preceding file. | [`batch/workflow-buffer-unmark`](../tests/oracle/cases/workflow-buffer-unmark.case) |
+| Counting backward marks two buffers for deletion and leaves the first file selected. | [`batch/workflow-buffer-delete-backwards`](../tests/oracle/cases/workflow-buffer-delete-backwards.case) |
+| Clearing the modification flag leaves the edited text in memory and the original on disk. | [`batch/workflow-buffer-not-modified`](../tests/oracle/cases/workflow-buffer-not-modified.case) |
+| Toggling read-only from the menu prevents typing in the selected file. | [`batch/workflow-buffer-read-only`](../tests/oracle/cases/workflow-buffer-read-only.case) |
+| Refreshing drops pending deletions and follows the same buffer as the list changes order. | [`batch/workflow-buffer-revert`](../tests/oracle/cases/workflow-buffer-revert.case) |
+| Burying a file returns to the last buffer even when another window shows it. | [`batch/workflow-buffer-bury`](../tests/oracle/cases/workflow-buffer-bury.case) |
+| Saving at the kill prompt writes the change and returns to the previous buffer. | [`batch/workflow-buffer-kill`](../tests/oracle/cases/workflow-buffer-kill.case) |
+| Declining to kill keeps the edited buffer selected without changing the file. | [`batch/workflow-buffer-kill-decline`](../tests/oracle/cases/workflow-buffer-kill-decline.case) |
+| Preview keeps the menu selected, opening selects the preview window, and choosing one window buries the menu. | [`workflow/buffer_menu_preview_and_select`](../crates/noel-core/tests/workflows/buffer_menu.rs) |
+| The files-only list shows both marks beside the read-only flag. Unmarking restores the modification indicator and refreshing clears pending actions. | [`workflow/buffer_menu_pending_marks`](../crates/noel-core/tests/workflows/buffer_menu.rs) |
+| The first backward switch in a new window visits the least recent buffer. | [`batch/workflow-buffer-previous-new-window`](../tests/oracle/cases/workflow-buffer-previous-new-window.case) |
+| A new window can switch forward to the buffer still displayed in the original window. | [`batch/workflow-buffer-next-new-window`](../tests/oracle/cases/workflow-buffer-next-new-window.case) |
+| The previous-buffer history skips the buried buffer and returns to the first file. | [`batch/workflow-buffer-bury-previous`](../tests/oracle/cases/workflow-buffer-bury-previous.case) |
+| Burying after stepping back clears forward history so the next switch can reach an unvisited buffer. | [`batch/workflow-buffer-bury-next`](../tests/oracle/cases/workflow-buffer-bury-next.case) |
+| After visiting every buffer, switching backward wraps to the first file. | [`batch/workflow-buffer-previous-wrap`](../tests/oracle/cases/workflow-buffer-previous-wrap.case) |
+| The files-only menu distinguishes two files with the same basename and shows their modes. | [`tty/workflow-buffer-files-80x24`](../tests/oracle-tty/cases/workflow-buffer-files-80x24.case) |
+| The save and deletion flags share a row without shifting columns after a wide filename. | [`tty/workflow-buffer-pending-80x24`](../tests/oracle-tty/cases/workflow-buffer-pending-80x24.case) |
+| A combining accent occupies the preceding cell while counting toward mode-line padding. | [`tty/workflow-buffer-combining-80x24`](../tests/oracle-tty/cases/workflow-buffer-combining-80x24.case) |
+| From a changed line, M-2 M-p counts the containing hunk and lands on the preceding header. | [`batch/workflow-compile-diff-prev`](../tests/oracle/cases/workflow-compile-diff-prev.case) |
+| After two visits, first-error returns to the first Occur match. | [`batch/workflow-compile-first-error`](../tests/oracle/cases/workflow-compile-first-error.case) |
+| The second match on a shared result line is visible at point in the Occur window. | [`batch/workflow-compile-first-error-count`](../tests/oracle/cases/workflow-compile-first-error-count.case) |
+| Searching backward from the start of Occur reports no more matches. | [`batch/workflow-compile-first-error-negative`](../tests/oracle/cases/workflow-compile-first-error-negative.case) |
+| Asking for the current match on the Occur title leaves source point unchanged. | [`batch/workflow-compile-first-error-zero`](../tests/oracle/cases/workflow-compile-first-error-zero.case) |
+| Recompiling replaces stale output and next-error visits the new diagnostic in another file. | [`workflow/compilation_recompile`](../crates/noel-core/tests/workflows/compilation.rs) |
+| After moving between diagnostics and files, C-o previews the source and RET selects it. | [`workflow/compilation_visit_and_display`](../crates/noel-core/tests/workflows/compilation.rs) |
+| C-c C-k interrupts a live compiler and a second attempt reports that it has stopped. | [`workflow/processes_kill_compilation_interrupts_it`](../crates/noel-core/tests/processes.rs) |
+| After inserting a multibyte character into a result, first-error still visits its source. | [`batch/workflow-compile-first-error-edited`](../tests/oracle/cases/workflow-compile-first-error-edited.case) |
+| RET in View scrolls one line and moves point to the new top line. | [`batch/workflow-view-line`](../tests/oracle/cases/workflow-view-line.case) |
+| A period accepts one replacement in a marked file and finishes the query. | [`batch/workflow-dired-replace`](../tests/oracle/cases/workflow-dired-replace.case) |
+| M-n recalls the oldest of two searches and RET finds that term. | [`batch/workflow-isearch-ring`](../tests/oracle/cases/workflow-isearch-ring.case) |
+| From a source subdirectory, find-file via C-x p x resolves paths at the project root. | [`batch/workflow-project-command`](../tests/oracle/cases/workflow-project-command.case) |
+| After the first replacement, the mark has moved with the last match on its line. | [`batch/workflow-dired-last-hit`](../tests/oracle/cases/workflow-dired-last-hit.case) |
+| Starting a query visits both matching files and leaves a marked file without matches unopened. | [`batch/workflow-dired-visited`](../tests/oracle/cases/workflow-dired-visited.case) |
+| The xref results remain in the other window after one replacement. | [`batch/workflow-dired-results`](../tests/oracle/cases/workflow-dired-results.case) |
+| Removing bold markers keeps point inside the same word. | [`batch/workflow-edit-remove-emphasis`](../tests/oracle/cases/workflow-edit-remove-emphasis.case) |
+| After folding a heading, moving down skips the hidden text. | [`batch/workflow-edit-outline-fold`](../tests/oracle/cases/workflow-edit-outline-fold.case) |
+| Inserting a table after prose separates it with a blank line. | [`batch/workflow-edit-insert-table`](../tests/oracle/cases/workflow-edit-insert-table.case) |
+| Aligning the table pads the counts on the left and the names on the right. | [`batch/workflow-edit-table-align`](../tests/oracle/cases/workflow-edit-table-align.case) |
+| The first TAB activates the table keys and the second moves to the padded count. | [`batch/workflow-edit-table-enter`](../tests/oracle/cases/workflow-edit-table-enter.case) |
+| After aligning a table, the same key toggles a checkbox outside it. | [`batch/workflow-edit-table-exit`](../tests/oracle/cases/workflow-edit-table-exit.case) |
+| Help identifies TAB as the next-cell command after point enters the table. | [`batch/workflow-edit-table-tab-help`](../tests/oracle/cases/workflow-edit-table-tab-help.case) |
+| Transposing a table carries point past the new cell and leaves the mark at its start. | [`batch/workflow-edit-table-transpose`](../tests/oracle/cases/workflow-edit-table-transpose.case) |
+| Backtab at the separator after the middle cell moves back to the first column. | [`batch/workflow-edit-table-middle-pipe`](../tests/oracle/cases/workflow-edit-table-middle-pipe.case) |
+| Centering the headers separates point and mark on inserted padding. | [`batch/workflow-edit-table-center`](../tests/oracle/cases/workflow-edit-table-center.case) |
+| Moving the item column right swaps the headers and the corresponding values. | [`batch/workflow-edit-table-move-column-right`](../tests/oracle/cases/workflow-edit-table-move-column-right.case) |
+| A named alignment command leaves the table alone before the table keys are active. | [`batch/workflow-edit-table-align-table`](../tests/oracle/cases/workflow-edit-table-align-table.case) |
+| A new column appears between the item and its count. | [`batch/workflow-edit-table-insert-column-right`](../tests/oracle/cases/workflow-edit-table-insert-column-right.case) |
+| Inserting below a body row adds an empty row before the next item. | [`batch/workflow-edit-table-insert-row-below`](../tests/oracle/cases/workflow-edit-table-insert-row-below.case) |
+| Moving the counts left swaps the header and all body cells. | [`batch/workflow-edit-table-move-column-left`](../tests/oracle/cases/workflow-edit-table-move-column-left.case) |
+| Moving a body row down swaps adjacent rows and follows the moved row. | [`batch/workflow-edit-table-move-row-down`](../tests/oracle/cases/workflow-edit-table-move-row-down.case) |
+| Moving forward from the last cell of a row enters the first cell of the next row. | [`batch/workflow-edit-table-next-cell`](../tests/oracle/cases/workflow-edit-table-next-cell.case) |
+| Moving back from the first cell of a row reaches the last cell of the previous row. | [`batch/workflow-edit-table-previous-cell`](../tests/oracle/cases/workflow-edit-table-previous-cell.case) |
+| Moving down from the header reaches the alignment row at the same column. | [`batch/workflow-edit-table-next-row`](../tests/oracle/cases/workflow-edit-table-next-row.case) |
+| Filling a C comment wraps the prose to the requested width. | [`batch/workflow-edit-fill-comment`](../tests/oracle/cases/workflow-edit-fill-comment.case) |
+| Capitalizing the first line changes mixed-case words and leaves the next line untouched. | [`batch/workflow-edit-capitalize`](../tests/oracle/cases/workflow-edit-capitalize.case) |
+| Indenting an existing end-of-line comment aligns it without changing its text. | [`batch/workflow-edit-indent-comment`](../tests/oracle/cases/workflow-edit-indent-comment.case) |
+| Killing a trailing comment saves it in the kill ring and keeps the statement. | [`batch/workflow-edit-kill-comment`](../tests/oracle/cases/workflow-edit-kill-comment.case) |
+| Toggling an all-comment region removes the leading comment markers. | [`batch/workflow-edit-uncomment`](../tests/oracle/cases/workflow-edit-uncomment.case) |
+| Copying a region and yanking on the next line leaves the source intact. | [`batch/workflow-edit-copy-region`](../tests/oracle/cases/workflow-edit-copy-region.case) |
+| The word count reports lines, words and characters for the selected text. | [`batch/workflow-edit-count-words`](../tests/oracle/cases/workflow-edit-count-words.case) |
+| Deleting matching lines removes only the debug entries from a log. | [`batch/workflow-edit-delete-matching`](../tests/oracle/cases/workflow-edit-delete-matching.case) |
+| Keeping matching lines leaves only the warning entries in order. | [`batch/workflow-edit-delete-non-matching`](../tests/oracle/cases/workflow-edit-delete-non-matching.case) |
+| Relative indentation lines the description up with the previous field. | [`batch/workflow-edit-indent-relative`](../tests/oracle/cases/workflow-edit-indent-relative.case) |
+| Shifting a region back one tab stop keeps the nested line indented. | [`batch/workflow-edit-indent-left`](../tests/oracle/cases/workflow-edit-indent-left.case) |
+| Reducing mixed horizontal whitespace leaves one space between words. | [`batch/workflow-edit-one-space`](../tests/oracle/cases/workflow-edit-one-space.case) |
+| Popping the new mark returns to the second line and restores the first mark. | [`batch/workflow-edit-rotate-mark`](../tests/oracle/cases/workflow-edit-rotate-mark.case) |
+| Undo-only restores the last deletion and keeps the earlier insertion. | [`batch/workflow-edit-undo-only`](../tests/oracle/cases/workflow-edit-undo-only.case) |
+| Leaving a nested list moves just beyond its closing delimiter. | [`batch/workflow-edit-up-list`](../tests/oracle/cases/workflow-edit-up-list.case) |
+| The cursor and highlight appear on the first candidate while the file prompt stays open. | [`tty/workflow-session-completions-80x24`](../tests/oracle-tty/cases/workflow-session-completions-80x24.case) |
+| RET opens the first matching file and closes the prompt. | [`batch/workflow-session-choose`](../tests/oracle/cases/workflow-session-choose.case) |
+| Moving down in the completion list opens the second matching file. | [`batch/workflow-session-next`](../tests/oracle/cases/workflow-session-next.case) |
+| A filename containing a space remains distinct from a shorter candidate with the same prefix. | [`batch/workflow-session-overlap`](../tests/oracle/cases/workflow-session-overlap.case) |
+| Typing ? at the kill prompt displays the available answers. | [`tty/minibuffer-kill-modified-help-80x24`](../tests/oracle-tty/cases/minibuffer-kill-modified-help-80x24.case) |
+| C-h starts a Help key sequence without answering the kill prompt or displaying the choices. | [`tty/workflow-session-rmc-80x24`](../tests/oracle-tty/cases/workflow-session-rmc-80x24.case) |
+| Help during the running-process question explains the choice and allows a second shell buffer. | [`workflow/shell_async_help_for_the_question`](../crates/noel-core/tests/shell.rs) |
+| Saving under a new visited name leaves the old file untouched. | [`batch/workflow-session-rename`](../tests/oracle/cases/workflow-session-rename.case) |
+| Accepting the save prompt writes the change and exits. | [`batch/workflow-session-save-exit`](../tests/oracle/cases/workflow-session-save-exit.case) |
+| A numeric exit status reaches the editor loop and unsaved edits stay off disk. | [`workflow/exit_status_without_saving`](../crates/noel-core/tests/workflows.rs) |
+| Recovery restores the auto-save after a crash and saving removes the recovery file. | [`workflow/files_recover_after_a_crash`](../crates/noel-core/src/files.rs) |
+| Changing disabled commands updates both the running session and the TOML file. | [`workflow/novice_update_disabled_commands`](../crates/noel-core/src/commands/novice.rs) |
+| The version shown in the echo area can be inserted with a prefix and undone. | [`workflow/version_message_and_insertion`](../crates/noel-core/tests/workflows.rs) |
+| Ignoring a command leaves point between the same two letters. | [`batch/workflow-session-ignore`](../tests/oracle/cases/workflow-session-ignore.case) |
+| A multiline paste undoes in one step and can be yanked back. | [`workflow/paste_undo_and_yank`](../crates/noel-core/tests/workflows.rs) |
+| Moving by screen row after recentering leaves point on the fourth row through a redraw. | [`tty/workflow-session-recenter-80x24`](../tests/oracle-tty/cases/workflow-session-recenter-80x24.case) |
+| The lower window gains the two rows removed from the selected window. | [`tty/workflow-session-shrink-80x24`](../tests/oracle-tty/cases/workflow-session-shrink-80x24.case) |
+| Moving forward and back visits symbol headings in the Apropos listing. | [`workflow/apropos_move_between_entries`](../crates/noel-core/tests/apropos.rs) |
+| RET on a heading or its description shows help for that entry. | [`workflow/apropos_follow_on_either_line`](../crates/noel-core/tests/apropos.rs) |
+| The syntax path and character report identify the same argument and q restores point. | [`workflow/inspect_syntax_and_describe_char`](../crates/noel-core/tests/workflows.rs) |
+| Reloading reports an invalid override and succeeds after it is corrected. | [`workflow/reload_queries_reports_problems`](../crates/noel-core/tests/reload_queries.rs) |
+| Formatting changes the buffer without saving and a second pass leaves the change undoable. | [`workflow/format_buffer_formats_without_saving`](../crates/noel-core/tests/format.rs) |
+| The ElDoc window shows both signature and documentation while the source stays selected. | [`workflow/lsp_eldoc_hover_and_signature`](../crates/noel-core/tests/lsp.rs) |
+| The server appears in the connection list and query replacement edits the referenced file. | [`workflow/lsp_connections_and_xref`](../crates/noel-core/tests/lsp.rs) |
+| Definition lookup in a Go fence visits the Markdown source and returns to the original call. | [`workflow/lsp_fenced_definition`](../crates/noel-core/tests/lsp.rs) |
+| Extract sends the selected command to the server and Inline applies its text edit. | [`workflow/lsp_code_actions`](../crates/noel-core/tests/lsp.rs) |
+| Switching to the completions window preserves a candidate already selected in the minibuffer. | [`tty/workflow-session-selected-80x24`](../tests/oracle-tty/cases/workflow-session-selected-80x24.case) |
+| At a disabled command prompt with help already displayed, ? reports an invalid choice and keeps asking. | [`batch/workflow-session-disabled`](../tests/oracle/cases/workflow-session-disabled.case) |

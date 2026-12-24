@@ -1,0 +1,7 @@
+# Preview leaves the menu selected until the user switches to the preview window.
+--- file draft.txt
+Draft text.
+--- file plan.txt
+Plan text.
+--- keys
+C-x C-f plan.txt RET C-x C-b C-x o n C-o C-x o y

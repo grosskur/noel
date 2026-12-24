@@ -1,0 +1,9 @@
+# Moving the counts left swaps the header and all body cells.
+--- file notes.md
+| Item | Count |
+|:---|---:|
+| apple | <point>3 |
+| fig | 12 |
+--- mode markdown-ts-mode
+--- keys
+M-x markdown-ts-table-move-column-left RET

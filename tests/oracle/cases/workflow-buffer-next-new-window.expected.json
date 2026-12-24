@@ -1,0 +1,21 @@
+{
+  "buffer": "draft.txt",
+  "text": "Draft text.\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "plan.txt",
+    "draft.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "draft.txt": "Draft text.\n",
+    "plan.txt": "Plan text.\n"
+  },
+  "minibuffer": null
+}

@@ -704,5 +704,7 @@ command-coverage:
     trap 'rm -rf -- "$traces"' EXIT
     mkdir "$traces"/{batch,tty,workflow}
     export NOEL_COMMAND_TRACE_DIR=$traces
-    cargo test --locked -p noel-core --test oracle --test oracle_tty --test workflows --test dired
+    cargo test --locked -p noel-core --lib --test apropos --test dired --test format \
+        --test lsp --test oracle --test oracle_tty --test processes --test reload_queries \
+        --test shell --test workflows
     cargo test --locked -p noel-core --test command_coverage -- --ignored --nocapture

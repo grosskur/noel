@@ -1,0 +1,9 @@
+# A prefix unmarks the deletion and moves up to the preceding file.
+--- file draft.txt
+Draft text.
+--- file plan.txt
+Plan text.
+--- file todo.txt
+Todo text.
+--- keys
+C-x C-f plan.txt RET C-x C-f todo.txt RET C-u C-x C-b C-x o n d p C-u u x RET

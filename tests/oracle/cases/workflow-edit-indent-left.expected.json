@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.txt",
+  "text": "fruit\n    fig\ndrink\n",
+  "point": 1,
+  "mark": 21,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "        fruit\n            fig\n        drink\n"
+  },
+  "minibuffer": null
+}

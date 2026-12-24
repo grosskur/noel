@@ -243,12 +243,25 @@ pub fn approximate(rgb: Rgb, depth: ColorDepth) -> Color {
             return Color::Indexed(index);
         }
         let palette = &*PALETTE;
+        let gray = near_gray(rgb);
         let best = (0..n)
+            .filter(|&i| {
+                let (r, g, b) = palette[i];
+                gray || r != g || g != b
+            })
             .min_by_key(|&i| color_distance(rgb, palette[i]))
             .unwrap() as u8;
         slot.set(Some((rgb, depth, best)));
         Color::Indexed(best)
     })
+}
+
+// TTY Emacs considers gray palette entries only for colors within
+// 0.065 radians of the gray axis. Compare squared projections to avoid
+// normalizing black, whose direction is undefined.
+fn near_gray((r, g, b): Rgb) -> bool {
+    let [r, g, b] = [r, g, b].map(f64::from);
+    (r + g + b).powi(2) >= 3.0 * (r * r + g * g + b * b) * 0.065_f64.cos().powi(2)
 }
 
 /// Whether a background color is dark, as Emacs decides
@@ -285,6 +298,10 @@ mod tests {
                 (ColorDepth::Sixteen, 16),
             ] {
                 let index = (0..n)
+                    .filter(|&i| {
+                        let (r, g, b) = palette[i];
+                        near_gray(rgb) || r != g || g != b
+                    })
                     .min_by_key(|&i| color_distance(rgb, palette[i]))
                     .unwrap();
                 assert_eq!(approximate(rgb, depth), Color::Indexed(index as u8));
@@ -302,6 +319,11 @@ mod tests {
         assert_eq!(
             approximate((255, 255, 255), ColorDepth::TwoFiftySix),
             Color::Indexed(15)
+        );
+        // The highlight face uses dark olive green, not gray.
+        assert_eq!(
+            approximate((85, 107, 47), ColorDepth::TwoFiftySix),
+            Color::Indexed(58)
         );
         // grey75 on xterm-256color.
         assert_eq!(

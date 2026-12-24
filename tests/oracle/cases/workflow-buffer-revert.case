@@ -1,0 +1,9 @@
+# Refreshing drops pending deletions and follows the same buffer as the list changes order.
+--- file draft.txt
+Draft text.
+--- file plan.txt
+Plan text.
+--- file todo.txt
+Todo text.
+--- keys
+C-x C-f plan.txt RET C-x C-f todo.txt RET C-u C-x C-b C-x o n d p C-x o C-x C-f draft.txt RET C-x o g x RET

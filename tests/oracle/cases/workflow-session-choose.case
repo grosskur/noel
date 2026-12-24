@@ -1,0 +1,9 @@
+# Choose the first matching file in the completions window.
+--- file notes.txt
+First line of the notes.
+--- file alpha.txt
+a
+--- file atom.txt
+b
+--- keys
+C-x C-f a TAB TAB M-v RET

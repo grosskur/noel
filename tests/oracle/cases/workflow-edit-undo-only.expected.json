@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.txt",
+  "text": "A green apples\n",
+  "point": 15,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Undo",
+  "buffers": [
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "green apples\n"
+  },
+  "minibuffer": null
+}

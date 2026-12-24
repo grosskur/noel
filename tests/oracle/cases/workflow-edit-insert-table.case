@@ -1,0 +1,6 @@
+# Inserting a table after prose separates it with a blank line.
+--- file notes.md
+Orders<point>
+--- mode markdown-ts-mode
+--- keys
+M-x markdown-ts-table-insert-table RET

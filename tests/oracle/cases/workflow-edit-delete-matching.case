@@ -1,0 +1,8 @@
+# Deleting matching lines removes only the debug entries from a log.
+--- file notes.txt
+<point>info start
+debug count=3
+info ok
+debug end
+--- keys
+M-x delete-matching-lines RET ^debug RET

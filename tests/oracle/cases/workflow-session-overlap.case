@@ -1,0 +1,9 @@
+# Names containing spaces and shorter matching names identify distinct candidates.
+--- file notes.txt
+First line of the notes.
+--- file al
+a
+--- file al pha
+b
+--- keys
+C-x C-f a M-v C-n RET

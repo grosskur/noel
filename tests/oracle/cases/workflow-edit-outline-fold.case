@@ -1,0 +1,16 @@
+# After folding a heading, moving down skips the hidden text.
+--- file notes.md
+<point># Groceries
+
+Fruit.
+
+## Drinks
+
+Milk.
+
+# Errands
+
+Mail.
+--- mode markdown-ts-mode
+--- keys
+M-x outline-cycle RET C-n

@@ -1,0 +1,20 @@
+{
+  "buffer": "report.txt",
+  "text": "mark\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "First locus from *Occur*",
+  "buffers": [
+    "report.txt",
+    "*Occur*",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "report.txt": "mark\n"
+  },
+  "minibuffer": null
+}

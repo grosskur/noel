@@ -1,0 +1,11 @@
+# Help identifies TAB as the next-cell command after point enters the table.
+--- file notes.md
+<point>Orders
+
+| Item | Count |
+|:---|---:|
+| apple | 3 |
+| fig | 12 |
+--- mode markdown-ts-mode
+--- keys
+C-n C-n C-h c TAB

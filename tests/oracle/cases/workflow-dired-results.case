@@ -1,0 +1,7 @@
+# Return to the xref listing after one Dired replacement.
+--- file docs/a.txt
+red blue
+--- file docs/b.txt
+orange red
+--- keys
+C-x C-j m m Q red RET green RET . C-x o

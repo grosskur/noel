@@ -2,6 +2,7 @@
 //! and completion.
 
 use std::collections::HashMap;
+use std::ops::Range;
 use std::path::PathBuf;
 
 use noel_text::{Insertion, MarkerId, Text};
@@ -153,6 +154,8 @@ pub struct MiniState {
     /// last taken, with markers around that text.
     origin: Option<Origin>,
     pub candidates: Vec<String>,
+    /// Byte ranges in *Completions*, excluding padding and annotations.
+    pub candidate_ranges: Vec<Range<usize>>,
     /// Where point goes after inserting a history element
     /// (`minibuffer-temporary-goal-position`): `Some(0)` if point was at
     /// the start of the input when history browsing began.
@@ -344,6 +347,7 @@ impl Editor {
             selected_candidate: None,
             selected_tick: 0,
             candidates: Vec::new(),
+            candidate_ranges: Vec::new(),
             history_goal: None,
             origin,
         });
@@ -717,7 +721,7 @@ impl Editor {
     /// `read-multiple-choice` in the short form `use-short-answers` asks
     /// for: `PROMPT (yes, no, ?): ` in the minibuffer, each answer's key
     /// highlighted in its name, or on a display without faces (the batch
-    /// oracle's) bracketed, `[Y]es`. A choice's key answers; `?` or `C-h`
+    /// oracle's) bracketed, `[Y]es`. A choice's key answers and `?`
     /// lists the choices with their descriptions in `*Multiple Choice
     /// Help*`; another key rings the bell and lists them too, saying
     /// `Invalid choice`; `RET` answers nothing. `choices` are `(key, name,
@@ -770,7 +774,7 @@ impl Editor {
             help: help.clone(),
         });
         if help.is_some() {
-            crate::commands::minibuf::rmc_help(self, crate::command::PrefixArg::None)?;
+            crate::commands::minibuf::show_rmc_help(self)?;
         }
         let km = self.keymap("read-multiple-choice-map");
         let opts = ReadOpts {
@@ -1093,13 +1097,42 @@ impl Editor {
     /// Shows the candidates `all` in `*Completions*` below the other
     /// windows, for the minibuffer being read.
     pub fn show_completions(&mut self, all: Vec<String>, annotations: &HashMap<String, String>) {
-        let text = completions_buffer_text(&all, annotations, self.tree.width as usize);
+        let (text, ranges) = layout_completions(&all, annotations, self.tree.width as usize);
+        let (_, input) = self.completion_input();
+        let prefix = if self.mini.as_ref().is_some_and(|m| m.file_names) {
+            input.rsplit('/').next().unwrap()
+        } else {
+            &input
+        };
+        let mut props = completions_header_faces(&text);
+        for (name, range) in all.iter().zip(&ranges) {
+            if !prefix.is_empty()
+                && let Some(rest) = name.strip_prefix(prefix)
+            {
+                let split = range.start + prefix.len();
+                props.push((
+                    range.start..split,
+                    smallvec::smallvec!["completions-common-part"],
+                ));
+                if let Some(c) = rest.chars().next() {
+                    props.push((
+                        split..split + c.len_utf8(),
+                        smallvec::smallvec!["completions-first-difference"],
+                    ));
+                }
+            }
+            if let Some(annotation) = annotations.get(name) {
+                props.push((
+                    range.end..range.end + annotation.trim_end().len(),
+                    smallvec::smallvec!["completions-annotations"],
+                ));
+            }
+        }
         let cb =
             self.get_buffer_create("*Completions*", BufferKind::Completions, Mode::Completions);
         self.buf_mut(cb).set_contents(&text);
-        self.buf_mut(cb).props = completions_header_faces(&text);
+        self.buf_mut(cb).props = props;
         self.buf_mut(cb).text.set_read_only(true);
-        let header_lines = 4;
         let lines = text.lines().count();
         let w = match self.mini.as_ref().and_then(|m| m.completions_window) {
             Some((w, _)) if self.tree.contains(w) => w,
@@ -1116,9 +1149,9 @@ impl Editor {
         self.set_window_point(w, 0);
         if let Some(m) = &mut self.mini {
             m.candidates = all;
+            m.candidate_ranges = ranges;
             m.selected_candidate = None;
         }
-        let _ = header_lines;
         self.needs_redisplay = true;
     }
 
@@ -1160,10 +1193,8 @@ impl Editor {
         let cand = m.candidates[next as usize].clone();
         let file_names = m.file_names;
         if let Some((w, _)) = m.completions_window {
-            let b = self.win(w).buffer;
-            if let Some(pos) = find_candidate(&self.buf(b).contents(), &cand) {
-                self.set_window_point(w, pos);
-            }
+            let pos = m.candidate_ranges[next as usize].start;
+            self.set_window_point(w, pos);
         }
         // `minibuffer-completion-auto-choose`: the candidate replaces the
         // input.
@@ -1227,15 +1258,11 @@ impl Editor {
             return;
         }
         m.selected_candidate = None;
-        let cand = m.candidates[i].clone();
+        let end = m.candidate_ranges[i].end;
         if let Some((w, _)) = m.completions_window
             && self.tree.contains(w)
         {
-            let b = self.win(w).buffer;
-            let text = self.buf(b).contents();
-            if let Some(pos) = find_candidate(&text, &cand) {
-                self.set_window_point(w, pos + cand.len());
-            }
+            self.set_window_point(w, end);
         }
     }
 
@@ -1309,20 +1336,6 @@ impl Editor {
     }
 }
 
-/// Finds a candidate's start in `*Completions*` text.
-fn find_candidate(text: &str, cand: &str) -> Option<usize> {
-    let mut search = 0;
-    while let Some(i) = text[search..].find(cand) {
-        let at = search + i;
-        let before_ok = at == 0 || matches!(text.as_bytes()[at - 1], b'\n' | b' ');
-        if before_ok && at > 0 {
-            return Some(at);
-        }
-        search = at + cand.len().max(1);
-    }
-    None
-}
-
 /// Faces of the `*Completions*` header: key names in `help-key-binding`
 /// and the count line, with its newline, in `shadow`.
 fn completions_header_faces(text: &str) -> Vec<(std::ops::Range<usize>, crate::buffer::FaceList)> {
@@ -1350,7 +1363,18 @@ pub fn completions_buffer_text(
     annotations: &HashMap<String, String>,
     frame_width: usize,
 ) -> String {
+    layout_completions(all, annotations, frame_width).0
+}
+
+// Track the actual extent of each name as it is displayed. Searching
+// the finished text confuses prefixes, annotations and header words.
+fn layout_completions(
+    all: &[String],
+    annotations: &HashMap<String, String>,
+    frame_width: usize,
+) -> (String, Vec<Range<usize>>) {
     let mut out = String::new();
+    let mut ranges = Vec::with_capacity(all.len());
     out.push_str("Type M-RET on a completion to select it.\n");
     out.push_str("Type M-<down> or M-<up> to move point between completions.\n\n");
     out.push_str(&format!("{} possible completions:\n", all.len()));
@@ -1383,12 +1407,14 @@ pub fn completions_buffer_text(
             }
         }
         first = false;
+        let start = out.len() + line.len();
+        ranges.push(start..start + c.len());
         line.push_str(&s);
         column += colwidth * length.div_ceil(colwidth).max(1);
     }
     // Lines end only before the next.
     out.push_str(line.trim_end());
-    out
+    (out, ranges)
 }
 
 impl Editor {
@@ -1414,7 +1440,7 @@ mod tests {
     fn switch_buffer_prompt_keeps_combining_marks_with_their_letter() {
         let mut h = Harness::new().file("Cafe\u{301}.txt", "one\n");
         h.ed.redisplay();
-        assert!(h.screen().contains("Cafe\u{301}.txt       All L1"));
+        assert!(h.screen().contains("Cafe\u{301}.txt      All L1"));
         let seen = std::rc::Rc::new(std::cell::RefCell::new(None));
         let s = seen.clone();
         h.ed.on_input_closed = Some(Box::new(move |ed| {

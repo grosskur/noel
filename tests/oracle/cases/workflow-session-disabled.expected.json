@@ -1,0 +1,24 @@
+{
+  "buffer": "a.txt",
+  "text": "ab\ncdef\n",
+  "point": 2,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "[Invalid choice]",
+  "buffers": [
+    "a.txt",
+    "*scratch*",
+    "*Messages*",
+    "*Disabled Command*"
+  ],
+  "files": {
+    "a.txt": "ab\ncdef\n"
+  },
+  "minibuffer": {
+    "prompt": "Use this command? ([N]o, [Y]es, SPC (space bar) only once, ! use and enable all): ",
+    "contents": "",
+    "point": 1
+  }
+}

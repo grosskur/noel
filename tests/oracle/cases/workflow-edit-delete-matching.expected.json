@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.txt",
+  "text": "info start\ninfo ok\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Deleted 2 matching lines",
+  "buffers": [
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "info start\ndebug count=3\ninfo ok\ndebug end\n"
+  },
+  "minibuffer": null
+}

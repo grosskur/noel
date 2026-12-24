@@ -1,0 +1,9 @@
+# Burying after stepping back clears forward history so the next switch can reach an unvisited buffer.
+--- file draft.txt
+Draft text.
+--- file plan.txt
+Plan text.
+--- file todo.txt
+Todo text.
+--- keys
+C-x C-f plan.txt RET C-x C-f todo.txt RET C-x <left> M-x bury-buffer RET C-x <right>

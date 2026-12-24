@@ -1,0 +1,20 @@
+{
+  "buffer": "report.txt",
+  "text": "intro\none mark\nsecond mark\n",
+  "point": 23,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No occurrence on this line",
+  "buffers": [
+    "report.txt",
+    "*scratch*",
+    "*Messages*",
+    "*Occur*"
+  ],
+  "files": {
+    "report.txt": "intro\none mark\nsecond mark\n"
+  },
+  "minibuffer": null
+}

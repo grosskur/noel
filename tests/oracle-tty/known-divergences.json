@@ -443,7 +443,19 @@
         "147-147 fg=152",
         "148-148 bold"
       ],
-      "noel": null
+      "noel": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "16-25 fg=249 italic",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "112-117 fg=249 italic",
+        "147-147 fg=152",
+        "148-148 bold",
+        "166-175 fg=249 italic"
+      ]
     },
     "attributes 42": {
       "emacs": [
@@ -456,7 +468,20 @@
         "147-147 fg=152",
         "148-148 bold"
       ],
-      "noel": null
+      "noel": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "9-18 fg=249 italic",
+        "49-49 fg=152",
+        "50-50 bold",
+        "71-80 fg=249 italic",
+        "98-98 fg=152",
+        "99-99 bold",
+        "117-126 fg=249 italic",
+        "147-147 fg=152",
+        "148-148 bold",
+        "179-188 fg=249 italic"
+      ]
     },
     "attributes 43": {
       "emacs": [
@@ -472,7 +497,16 @@
         "148-148 bold",
         "159-166 fg=249 italic"
       ],
-      "noel": null
+      "noel": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "147-147 fg=152",
+        "148-148 bold"
+      ]
     },
     "attributes 44": {
       "emacs": [
@@ -488,7 +522,16 @@
         "148-148 bold",
         "159-166 fg=249 italic"
       ],
-      "noel": null
+      "noel": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "98-98 fg=152",
+        "99-99 bold",
+        "147-147 fg=152",
+        "148-148 bold"
+      ]
     },
     "attributes 45": {
       "emacs": [
@@ -501,7 +544,19 @@
         "147-147 fg=152",
         "148-148 bold"
       ],
-      "noel": null
+      "noel": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "49-49 fg=152",
+        "50-50 bold",
+        "61-66 fg=249 italic",
+        "98-98 fg=152",
+        "99-99 bold",
+        "110-117 fg=249 italic",
+        "147-147 fg=152",
+        "148-148 bold",
+        "159-166 fg=249 italic"
+      ]
     },
     "attributes 46": {
       "emacs": [
@@ -516,7 +571,20 @@
         "147-147 fg=152",
         "148-148 bold"
       ],
-      "noel": null
+      "noel": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "17-27 fg=249 italic",
+        "49-49 fg=152",
+        "50-50 bold",
+        "65-70 fg=249 italic",
+        "98-98 fg=152",
+        "99-99 bold",
+        "110-123 fg=249 italic",
+        "147-147 fg=152",
+        "148-148 bold",
+        "159-164 fg=249 italic"
+      ]
     },
     "attributes 47": {
       "emacs": [
@@ -529,7 +597,11 @@
         "147-147 fg=152",
         "148-148 bold"
       ],
-      "noel": null
+      "noel": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "20-29 fg=249 italic"
+      ]
     },
     "row 07": {
       "emacs": "-UUU:--- F1  *scratch*      All L1     (Text) ----------------------------------------------------------------------------------------------------------------------------------------------------------",
@@ -699,7 +771,11 @@
         "1-1 bg=58 bold",
         "2-16 bg=58"
       ],
-      "noel": null
+      "noel": [
+        "0-0 fg=152 bg=58",
+        "1-1 bg=58 bold",
+        "2-22 bg=58"
+      ]
     },
     "attributes 05": {
       "emacs": [
@@ -707,84 +783,98 @@
         "1-1 bold",
         "4-24 fg=249 italic"
       ],
-      "noel": null
-    },
-    "attributes 06": {
-      "emacs": [
+      "noel": [
         "0-0 fg=152",
         "1-1 bold"
-      ],
-      "noel": null
-    },
-    "attributes 07": {
-      "emacs": [
-        "0-0 fg=152",
-        "1-1 bold"
-      ],
-      "noel": null
-    },
-    "attributes 08": {
-      "emacs": [
-        "0-0 fg=152",
-        "1-1 bold"
-      ],
-      "noel": null
+      ]
     },
     "attributes 09": {
       "emacs": [
         "0-0 fg=152",
         "1-1 bold"
       ],
-      "noel": null
+      "noel": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "12-17 fg=249 italic"
+      ]
     },
     "attributes 10": {
       "emacs": [
         "0-0 fg=152",
         "1-1 bold"
       ],
-      "noel": null
+      "noel": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "12-19 fg=249 italic"
+      ]
     },
     "attributes 11": {
       "emacs": [
         "0-0 fg=152",
         "1-1 bold"
       ],
-      "noel": null
+      "noel": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "12-19 fg=249 italic"
+      ]
     },
     "attributes 12": {
       "emacs": [
         "0-0 fg=152",
         "1-1 bold"
       ],
-      "noel": null
+      "noel": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "17-27 fg=249 italic"
+      ]
     },
     "attributes 13": {
       "emacs": [
         "0-0 fg=152",
         "1-1 bold"
       ],
-      "noel": null
+      "noel": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "16-21 fg=249 italic"
+      ]
     },
     "attributes 14": {
       "emacs": [
         "0-0 fg=152",
         "1-1 bold"
       ],
-      "noel": null
+      "noel": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "12-25 fg=249 italic"
+      ]
     },
     "attributes 15": {
       "emacs": [
         "0-0 fg=152",
         "1-1 bold"
       ],
-      "noel": null
+      "noel": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "12-17 fg=249 italic"
+      ]
     },
     "attributes 16": {
       "emacs": [
         "0-0 fg=152",
         "1-1 bold"
       ],
-      "noel": null
+      "noel": [
+        "0-0 fg=152",
+        "1-1 bold",
+        "20-29 fg=249 italic"
+      ]
     },
     "attributes 17": {
       "emacs": [
@@ -1087,7 +1177,13 @@
         "51-51 bold",
         "71-82 fg=249 italic"
       ],
-      "noel": null
+      "noel": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "16-25 fg=249 italic",
+        "49-50 fg=152",
+        "51-51 bold"
+      ]
     },
     "attributes 24": {
       "emacs": [
@@ -1098,7 +1194,14 @@
         "51-51 bold",
         "80-89 fg=249 italic"
       ],
-      "noel": null
+      "noel": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "14-19 fg=249 italic",
+        "49-50 fg=152",
+        "51-51 bold",
+        "68-77 fg=249 italic"
+      ]
     },
     "attributes 25": {
       "emacs": [
@@ -1109,7 +1212,14 @@
         "51-51 bold",
         "81-90 fg=249 italic"
       ],
-      "noel": null
+      "noel": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "9-18 fg=249 italic",
+        "49-50 fg=152",
+        "51-51 bold",
+        "71-80 fg=249 italic"
+      ]
     },
     "attributes 26": {
       "emacs": [
@@ -1118,7 +1228,14 @@
         "49-50 fg=152",
         "51-51 bold"
       ],
-      "noel": null
+      "noel": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "19-28 fg=249 italic",
+        "49-50 fg=152",
+        "51-51 bold",
+        "81-90 fg=249 italic"
+      ]
     },
     "attributes 27": {
       "emacs": [
@@ -1127,7 +1244,10 @@
         "49-50 fg=152",
         "51-51 bold"
       ],
-      "noel": null
+      "noel": [
+        "0-1 fg=152",
+        "2-2 bold"
+      ]
     },
     "row 03": {
       "emacs": "-UUU:--- F1  *scratch*      All L1     (Text) ------------------------------------------------------",
@@ -1488,7 +1608,19 @@
         "147-148 fg=152",
         "149-149 bold"
       ],
-      "noel": null
+      "noel": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "16-25 fg=249 italic",
+        "49-50 fg=152",
+        "51-51 bold",
+        "98-99 fg=152",
+        "100-100 bold",
+        "112-117 fg=249 italic",
+        "147-148 fg=152",
+        "149-149 bold",
+        "166-175 fg=249 italic"
+      ]
     },
     "attributes 46": {
       "emacs": [
@@ -1502,14 +1634,20 @@
         "149-149 bold",
         "167-176 fg=249 italic"
       ],
-      "noel": null
-    },
-    "attributes 47": {
-      "emacs": [
+      "noel": [
         "0-1 fg=152",
-        "2-2 bold"
-      ],
-      "noel": null
+        "2-2 bold",
+        "9-18 fg=249 italic",
+        "49-50 fg=152",
+        "51-51 bold",
+        "71-80 fg=249 italic",
+        "98-99 fg=152",
+        "100-100 bold",
+        "117-126 fg=249 italic",
+        "147-148 fg=152",
+        "149-149 bold",
+        "179-188 fg=249 italic"
+      ]
     },
     "row 25": {
       "emacs": "-UUU:--- F1  *scratch*      All L1     (Text) ----------------------------------------------------------------------------------------------------------------------------------------------------------",
@@ -1679,42 +1817,55 @@
         "0-1 fg=152",
         "2-2 bold"
       ],
-      "noel": null
-    },
-    "attributes 14": {
-      "emacs": [
+      "noel": [
         "0-1 fg=152",
-        "2-2 bold"
-      ],
-      "noel": null
+        "2-2 bold",
+        "16-25 fg=249 italic"
+      ]
     },
     "attributes 15": {
       "emacs": [
         "0-1 fg=152",
         "2-2 bold"
       ],
-      "noel": null
+      "noel": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "14-19 fg=249 italic"
+      ]
     },
     "attributes 16": {
       "emacs": [
         "0-1 fg=152",
         "2-2 bold"
       ],
-      "noel": null
+      "noel": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "19-28 fg=249 italic"
+      ]
     },
     "attributes 17": {
       "emacs": [
         "0-1 fg=152",
         "2-2 bold"
       ],
-      "noel": null
+      "noel": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "9-18 fg=249 italic"
+      ]
     },
     "attributes 18": {
       "emacs": [
         "0-1 fg=152",
         "2-2 bold"
       ],
-      "noel": null
+      "noel": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "22-31 fg=249 italic"
+      ]
     },
     "attributes 19": {
       "emacs": [
@@ -1722,21 +1873,22 @@
         "2-2 bold",
         "16-25 fg=249 italic"
       ],
-      "noel": null
+      "noel": [
+        "0-1 fg=152",
+        "2-2 bold",
+        "19-28 fg=249 italic"
+      ]
     },
     "attributes 20": {
       "emacs": [
         "0-1 fg=152",
         "2-2 bold"
       ],
-      "noel": null
-    },
-    "attributes 21": {
-      "emacs": [
+      "noel": [
         "0-1 fg=152",
-        "2-2 bold"
-      ],
-      "noel": null
+        "2-2 bold",
+        "32-41 fg=249 italic"
+      ]
     },
     "row 03": {
       "emacs": "-UUU:--- F1  *scratch*      All L1     (Text) ----------------------------------",

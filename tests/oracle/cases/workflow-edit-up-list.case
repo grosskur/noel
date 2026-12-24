@@ -1,0 +1,5 @@
+# Leaving a nested list moves just beyond its closing delimiter.
+--- file notes.txt
+(fruit (apple <point>pear) fig)
+--- keys
+M-x up-list RET

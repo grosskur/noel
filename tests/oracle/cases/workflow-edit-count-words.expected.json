@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.txt",
+  "text": "Apple juice.\nPear tea.\nWater.\n",
+  "point": 23,
+  "mark": 1,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Region has 2 lines, 2 sentences, 4 words, and 22 characters",
+  "buffers": [
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "Apple juice.\nPear tea.\nWater.\n"
+  },
+  "minibuffer": null
+}

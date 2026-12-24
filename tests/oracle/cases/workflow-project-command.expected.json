@@ -1,0 +1,24 @@
+{
+  "buffer": "notes.txt",
+  "text": "project notes\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.txt",
+    "main.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    ".git/HEAD": "ref: refs/heads/main\n",
+    ".git/objects/.keep": "",
+    ".git/refs/.keep": "",
+    "notes.txt": "project notes\n",
+    "src/main.txt": "working file\n"
+  },
+  "minibuffer": null
+}

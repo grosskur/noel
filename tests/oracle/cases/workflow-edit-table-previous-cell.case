@@ -1,0 +1,9 @@
+# Moving back from the first cell of a row reaches the last cell of the previous row.
+--- file notes.md
+| Item | Count |
+|:---|---:|
+| apple | 3 |
+| <point>fig | 12 |
+--- mode markdown-ts-mode
+--- keys
+M-x markdown-ts-table-previous-cell RET

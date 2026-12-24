@@ -1,0 +1,8 @@
+# Declining to kill keeps the edited buffer selected without changing the file.
+--- file draft.txt
+Draft text.
+--- file plan.txt
+Plan text.
+--- set use-short-answers t
+--- keys
+C-x C-f plan.txt RET x M-x kill-current-buffer RET n

@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.txt",
+  "text": "Item    Description\nFig\tFresh\n",
+  "point": 25,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "Item    Description\nFigFresh\n"
+  },
+  "minibuffer": null
+}

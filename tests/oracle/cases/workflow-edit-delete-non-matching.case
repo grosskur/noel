@@ -1,0 +1,8 @@
+# Keeping matching lines leaves only the warning entries in order.
+--- file notes.txt
+<point>warn low
+info start
+warn out
+info ok
+--- keys
+M-x delete-non-matching-lines RET ^warn RET

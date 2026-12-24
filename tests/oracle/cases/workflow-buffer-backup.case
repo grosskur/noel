@@ -1,0 +1,7 @@
+# Backing up over a save mark keeps the buffer edited and the file unchanged.
+--- file draft.txt
+Draft text.
+--- file plan.txt
+Plan text.
+--- keys
+x C-x C-f plan.txt RET C-x C-b C-x o n s DEL x RET

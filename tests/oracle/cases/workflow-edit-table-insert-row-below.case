@@ -1,0 +1,9 @@
+# Inserting below a body row adds an empty row before the next item.
+--- file notes.md
+| Item | Count |
+|:---|---:|
+| <point>apple | 3 |
+| fig | 12 |
+--- mode markdown-ts-mode
+--- keys
+M-x markdown-ts-table-insert-row-below RET

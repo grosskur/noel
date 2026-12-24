@@ -1,0 +1,23 @@
+{
+  "buffer": "alpha.txt",
+  "text": "a\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "alpha.txt",
+    "notes.txt",
+    "*scratch*",
+    "*Messages*",
+    "*Completions*"
+  ],
+  "files": {
+    "alpha.txt": "a\n",
+    "atom.txt": "b\n",
+    "notes.txt": "First line of the notes.\n"
+  },
+  "minibuffer": null
+}

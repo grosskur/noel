@@ -1,0 +1,7 @@
+# Toggling an all-comment region removes the leading comment markers.
+--- file notes.py
+<point># count = 4
+# print(count)
+--- mode python-ts-mode
+--- keys
+C-x h M-x comment-or-uncomment-region RET

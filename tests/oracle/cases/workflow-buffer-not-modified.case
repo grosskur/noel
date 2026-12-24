@@ -1,0 +1,7 @@
+# Clearing the modification flag leaves the edited text in memory and the original on disk.
+--- file draft.txt
+Draft text.
+--- file plan.txt
+Plan text.
+--- keys
+x C-x C-f plan.txt RET C-u C-x C-b C-x o n ~ RET

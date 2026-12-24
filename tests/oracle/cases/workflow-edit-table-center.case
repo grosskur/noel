@@ -1,0 +1,9 @@
+# Centering the headers separates point and mark on inserted padding.
+--- file notes.md
+| A<point> | B |
+|:---:|:----:|
+| potato | turnip |
+| a | b |
+--- mode markdown-ts-mode
+--- keys
+C-SPC C-c C-c

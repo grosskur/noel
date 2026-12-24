@@ -1,0 +1,7 @@
+# Zero asks for the current hit after resetting to the listing's title.
+--- file report.txt
+<point>intro
+one mark
+second mark
+--- keys
+M-s o mark RET M-g n M-g n M-0 M-x first-error RET

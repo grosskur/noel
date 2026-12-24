@@ -1,0 +1,8 @@
+# After visiting two hits, first-error restarts from the Occur title.
+--- file report.txt
+<point>intro
+first mark
+second mark
+last mark
+--- keys
+M-s o mark RET M-g n M-g n M-x first-error RET

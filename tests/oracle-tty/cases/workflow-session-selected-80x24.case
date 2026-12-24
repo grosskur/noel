@@ -1,0 +1,10 @@
+# Switching to the list keeps the candidate already selected with M-up.
+--- file notes.txt
+First line of the notes.
+--- file alpha.txt
+a
+--- file atom.txt
+b
+--- keys
+C-x C-f a TAB TAB M-<up> M-v
+--- size 80x24

@@ -1,0 +1,7 @@
+# C-h starts a Help key sequence and leaves the multiple-choice prompt open.
+--- file notes.txt
+First line of the notes.
+--- set use-short-answers t
+--- keys
+x C-x k RET C-h
+--- size 80x24

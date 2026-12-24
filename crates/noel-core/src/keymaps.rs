@@ -395,10 +395,10 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     bind(km, isearch_mini, "C-r", "isearch-reverse-exit-minibuffer");
 
     // read-multiple-choice's short form (lisp/emacs-lisp/rmc.el): a key
-    // answers, or is wrong; C-h lists the choices.
+    // answers, or is wrong; ? lists the choices.
     let rmc = km.create("read-multiple-choice-map", Some(mini));
     km.get_mut(rmc).default = Some(cmds.id("rmc-char"));
-    bind(km, rmc, "C-h", "rmc-help");
+    bind(km, rmc, "?", "rmc-help");
 
     // y-or-n-p (lisp/subr.el, with query-replace-map's answers).
     let yn = km.create("y-or-n-p-map", Some(mini));
@@ -867,15 +867,6 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("C-c C-x C-f", "markdown-ts-emphasize"),
         ("C-c C-x C-v", "markdown-ts-toggle-inline-images"),
         ("C-c C-x C-m", "markdown-ts-toggle-hide-markup"),
-        // markdown-ts-in-table-mode's own; its others share keys with the
-        // mode's, whose commands do the table's at a table.
-        ("S-RET", "markdown-ts-table-previous-row"),
-        ("M-S-<up>", "markdown-ts-table-insert-row-above"),
-        ("M-S-<down>", "markdown-ts-table-delete-row"),
-        ("M-S-<right>", "markdown-ts-table-insert-column-left"),
-        ("M-S-<left>", "markdown-ts-table-delete-column"),
-        ("C-c C-t a", "markdown-ts-table-align-column"),
-        ("C-c C-t t", "markdown-ts-table-transpose-table"),
         ("C-c C-,", "markdown-ts-insert-structure"),
         ("C-c C-v n", "markdown-ts-move-to-next-code-block"),
         ("C-c C-v p", "markdown-ts-move-to-previous-code-block"),
@@ -886,6 +877,27 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         ("M-q", "markdown-ts--code-block-fill-paragraph"),
     ] {
         bind(km, markdown, k, c);
+    }
+    let table = km.create("markdown-ts-in-table-mode-map", None);
+    for (k, c) in [
+        ("TAB", "markdown-ts-table-next-cell"),
+        ("S-TAB", "markdown-ts-table-previous-cell"),
+        ("RET", "markdown-ts-table-next-row"),
+        ("S-RET", "markdown-ts-table-previous-row"),
+        ("M-RET", "markdown-ts-table-insert-row-below"),
+        ("M-S-<up>", "markdown-ts-table-insert-row-above"),
+        ("M-S-<down>", "markdown-ts-table-delete-row"),
+        ("M-<up>", "markdown-ts-table-move-row-up"),
+        ("M-<down>", "markdown-ts-table-move-row-down"),
+        ("M-S-<right>", "markdown-ts-table-insert-column-left"),
+        ("M-S-<left>", "markdown-ts-table-delete-column"),
+        ("M-<left>", "markdown-ts-table-move-column-left"),
+        ("M-<right>", "markdown-ts-table-move-column-right"),
+        ("C-c C-c", "markdown-ts-table-align-table"),
+        ("C-c C-t a", "markdown-ts-table-align-column"),
+        ("C-c C-t t", "markdown-ts-table-transpose-table"),
+    ] {
+        bind(km, table, k, c);
     }
     // Suppress self-insertion, including non-ASCII keys. Copy the
     // special bindings since a map's default precedes its parent.
@@ -948,8 +960,8 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
 }
 
 /// The keymaps of the minor modes buffer `b` has on:
-/// completion-in-region-mode's, hi-lock-mode's, and diff-mode's keys in
-/// a read-only diff (`diff-mode-read-only`).
+/// completion-in-region-mode's, hi-lock-mode's, Markdown's table keys
+/// and diff-mode's keys in a read-only diff (`diff-mode-read-only`).
 pub fn minor_mode_maps(ed: &Editor, b: BufferId) -> Vec<KeymapId> {
     let mut maps = Vec::new();
     if ed
@@ -975,6 +987,9 @@ pub fn minor_mode_maps(ed: &Editor, b: BufferId) -> Vec<KeymapId> {
 
 fn minor_mode_map(ed: &Editor, b: BufferId) -> Option<KeymapId> {
     let b = ed.buf(b);
+    if b.mode == Mode::Lang(noel_syntax::Lang::Markdown) && b.markdown_in_table {
+        return ed.keymaps.by_name("markdown-ts-in-table-mode-map");
+    }
     if b.mode == Mode::Lang(noel_syntax::Lang::Diff) && b.is_read_only() {
         return ed.keymaps.by_name("diff-read-only-map");
     }

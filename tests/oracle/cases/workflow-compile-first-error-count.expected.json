@@ -1,0 +1,20 @@
+{
+  "buffer": "*Occur*",
+  "text": "3 matches in 2 lines for \"mark\" in buffer: report.txt\n      2:one mark and another mark\n      3:third mark\n",
+  "point": 88,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "*Occur*",
+    "report.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "report.txt": "intro\none mark and another mark\nthird mark\n"
+  },
+  "minibuffer": null
+}

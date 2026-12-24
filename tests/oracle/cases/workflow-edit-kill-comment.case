@@ -1,0 +1,7 @@
+# Killing a trailing comment saves it in the kill ring and keeps the statement.
+--- file notes.py
+<point>count = 4     # current total
+print(count)
+--- mode python-ts-mode
+--- keys
+M-x comment-kill RET

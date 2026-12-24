@@ -1,0 +1,9 @@
+# Moving the item column right swaps the headers and the corresponding values.
+--- file notes.md
+| <point>Item | Count |
+|:---|---:|
+| apple | 3 |
+| fig | 12 |
+--- mode markdown-ts-mode
+--- keys
+C-f M-<right>

@@ -1,0 +1,7 @@
+# Burying a file returns to the last buffer even when another window shows it.
+--- file draft.txt
+Draft text.
+--- file plan.txt
+Plan text.
+--- keys
+C-x 4 f plan.txt RET M-x bury-buffer RET

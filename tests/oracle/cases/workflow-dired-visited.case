@@ -1,0 +1,9 @@
+# Dired Q visits both matching files before the first answer.
+--- file docs/a.txt
+red blue
+--- file docs/b.txt
+orange red
+--- file docs/c.txt
+yellow
+--- keys
+C-x C-j m m m Q red RET green RET .

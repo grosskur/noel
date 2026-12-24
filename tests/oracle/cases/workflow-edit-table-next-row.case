@@ -1,0 +1,9 @@
+# Moving down from the header reaches the alignment row at the same column.
+--- file notes.md
+| Item | <point>Count |
+|:---|---:|
+| apple | 3 |
+| fig | 12 |
+--- mode markdown-ts-mode
+--- keys
+M-x markdown-ts-table-next-row RET

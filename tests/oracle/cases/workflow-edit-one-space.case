@@ -1,0 +1,5 @@
+# Reducing mixed horizontal whitespace leaves one space between words.
+--- file notes.txt
+green 	<point>  apple
+--- keys
+M-x just-one-space RET

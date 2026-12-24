@@ -1,0 +1,9 @@
+# A named alignment command leaves the table alone before the table keys are active.
+--- file notes.md
+| Item | Count |
+|:---|---:|
+| <point>apple | 3 |
+| fig | 12 |
+--- mode markdown-ts-mode
+--- keys
+M-x markdown-ts-table-align-table RET

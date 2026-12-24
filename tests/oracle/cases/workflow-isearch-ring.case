@@ -1,0 +1,5 @@
+# Advance through search history to the oldest term and accept it.
+--- file words.txt
+<point>pear melon plum pear
+--- keys
+C-s pear RET C-s plum RET M-< C-s M-n RET

@@ -307,6 +307,11 @@ fn next_error_n(ed: &mut Editor, n: i64, from: From, word: &str) -> CmdResult {
         ed.message(format!("{word} locus from {name}"));
         return Ok(());
     }
+    if from == From::Start {
+        // Reset even when the count takes us outside the list. The next
+        // M-g n then starts at the first message.
+        ed.buf_mut(b).compilation.as_mut().unwrap().current = None;
+    }
     let i = step(ed, b, from, n)?;
     goto_locus(ed, b, i, true)?;
     ed.next_error_last_buffer = Some(b);
@@ -341,7 +346,7 @@ pub fn previous_error(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 }
 
 pub fn first_error(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    next_error_n(ed, arg.count().max(1), From::Start, "First")
+    next_error_n(ed, arg.count(), From::Start, "First")
 }
 
 pub fn compile_goto_error(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
@@ -499,16 +504,15 @@ pub fn follow(ed: &mut Editor) {
     }
 }
 
-pub fn compilation_display_error(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+pub fn compilation_display_error(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let sel = ed.selected;
-    let b = ed.current;
-    if ed.cur().compilation.is_none() {
-        return Err(CmdError::user("Not in a compilation buffer"));
+    let result = compile_goto_error(ed, arg);
+    // C-o visits just like RET but restores the selected window, leaving
+    // the source first in the buffer list.
+    if ed.windows.contains_key(sel) {
+        ed.select_window_norecord(sel);
     }
-    let i = step(ed, b, From::Point, 0)?;
-    goto_locus(ed, b, i, false)?;
-    ed.select_window(sel);
-    Ok(())
+    result
 }
 
 /// `compilation-goto-locus`: shows message `i` of compilation buffer `b`

@@ -1,0 +1,7 @@
+# Selecting one buffer buries the menu and directs input to the chosen file.
+--- file draft.txt
+Draft text.
+--- file plan.txt
+Plan text.
+--- keys
+C-x C-f plan.txt RET C-u C-x C-b C-x o n 1 x

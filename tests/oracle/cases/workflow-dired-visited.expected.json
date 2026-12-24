@@ -1,0 +1,24 @@
+{
+  "buffer": "a.txt",
+  "text": "green blue\n",
+  "point": 6,
+  "mark": 1,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Replaced 1 occurrence",
+  "buffers": [
+    "a.txt",
+    "*xref*",
+    "docs",
+    "*scratch*",
+    "*Messages*",
+    "b.txt"
+  ],
+  "files": {
+    "docs/a.txt": "red blue\n",
+    "docs/b.txt": "orange red\n",
+    "docs/c.txt": "yellow\n"
+  },
+  "minibuffer": null
+}

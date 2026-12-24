@@ -1,0 +1,9 @@
+# D and S coexist on a row with a wide buffer name, preserving column alignment.
+--- file a/漢.txt
+Some notes.
+	Indented.
+--- file b/漢.txt
+Other notes.
+--- keys
+C-x C-f ../b/漢.txt RET x C-u C-x C-b C-x o s C-p d
+--- size 80x24

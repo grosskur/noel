@@ -1,0 +1,6 @@
+# With help already visible, ? is an invalid response to the disabled command prompt.
+--- file a.txt
+<point>ab
+cdef
+--- keys
+C-f C-x C-n ?

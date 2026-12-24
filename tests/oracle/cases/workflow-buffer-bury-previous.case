@@ -1,0 +1,9 @@
+# The previous-buffer history skips the buried buffer and returns to the first file.
+--- file draft.txt
+Draft text.
+--- file plan.txt
+Plan text.
+--- file todo.txt
+Todo text.
+--- keys
+C-x C-f plan.txt RET C-x C-f todo.txt RET M-x bury-buffer RET C-x <left>
