@@ -1,0 +1,7 @@
+# Backward sentence motion from the missing name reaches the buffer start.
+--- file a.heex
+<<point>><span>hi</span>
+</section>
+--- mode heex-ts-mode
+--- keys
+M-a

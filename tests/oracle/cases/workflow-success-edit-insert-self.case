@@ -1,0 +1,7 @@
+# Inserting the current narrowed buffer duplicates only its visible text, including accented characters.
+--- file notes.txt
+Header
+<point>Café
+Footer
+--- keys
+C-SPC C-n C-x n n SPC C-x x i notes.txt RET C-x n w

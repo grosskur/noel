@@ -1,0 +1,10 @@
+# Deleting the opening name leaves a sentence boundary which M-e must pass.
+# The following end-of-defun saves that position in the mark.
+--- file a.heex
+<section>
+  <h1>{@<point>title}</h1>
+  <p class="name">Hello</p>
+</section>
+--- mode heex-ts-mode
+--- keys
+C-M-h M-a M-d M-e C-M-e

@@ -1,0 +1,26 @@
+{
+  "buffer": "near.txt",
+  "text": "near\n",
+  "point": 5,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrote <dir>/src/near.txt",
+  "buffers": [
+    "near.txt",
+    "a.txt",
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    ".git/HEAD": "ref: refs/heads/main\n",
+    ".git/objects/.keep": "",
+    ".git/refs/.keep": "",
+    "notes.txt": "Project notes!\n",
+    "src/a.txt": "alpha\n",
+    "src/near.txt": "near\n"
+  },
+  "minibuffer": null
+}

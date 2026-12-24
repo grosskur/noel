@@ -1,0 +1,8 @@
+# Shifting the least indented line to the next tab stop preserves blank lines and leaves arrow motion available.
+--- file notes.txt
+<point>    draft
+
+  heading
+      detail
+--- keys
+C-x h M-x indent-rigidly-right-to-tab-stop RET <right>

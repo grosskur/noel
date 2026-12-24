@@ -1,0 +1,23 @@
+{
+  "buffer": "a.txt",
+  "text": "Project notes\nalpha\n",
+  "point": 1,
+  "mark": 15,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrote <dir>/src/a.txt",
+  "buffers": [
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    ".git/HEAD": "ref: refs/heads/main\n",
+    ".git/objects/.keep": "",
+    ".git/refs/.keep": "",
+    "notes.txt": "Project notes\n",
+    "src/a.txt": "Project notes\nalpha\n"
+  },
+  "minibuffer": null
+}

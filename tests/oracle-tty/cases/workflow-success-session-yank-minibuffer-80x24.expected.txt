@@ -1,0 +1,30 @@
+apple pear plum
+plum pear apple
+ana banana APPLE pie
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+-UU-:--- F1  words.txt      All L2     (Text) ----------------------------------
+Yank from kill-ring: pear
+--- cursor 21 23
+--- attrs
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236
+23 0-20 fg=6

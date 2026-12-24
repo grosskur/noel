@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "# Draft\n\nIntroduction.\n\n## Context\n\nDetails.\n\n# Review results\n\nNext steps.\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "# Draft\n\nIntroduction.\n\n## Context\n\nDetails.\n\n# Review\n\nNext steps.\n"
+  },
+  "minibuffer": null
+}

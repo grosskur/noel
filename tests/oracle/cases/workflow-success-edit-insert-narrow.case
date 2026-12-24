@@ -1,0 +1,10 @@
+# Inserting from a narrowed buffer copies only the two visible lines.
+--- file notes.txt
+<point>Report
+--- file source.txt
+Draft title
+First line
+Second line
+Private notes
+--- keys
+C-x C-f source.txt RET C-n C-SPC C-n C-n C-x n n SPC C-x b notes.txt RET M-> C-x x i source.txt RET

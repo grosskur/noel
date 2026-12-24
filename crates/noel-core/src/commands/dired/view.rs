@@ -4,7 +4,10 @@ use super::{buffers, file, show, windows};
 use crate::buffer::Mode;
 use crate::cmd;
 use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
+use crate::commands::scroll;
+use crate::display::{self, layout};
 use crate::editor::Editor;
+use crate::settings::s;
 
 pub(crate) struct View {
     pub(super) read_only: bool,
@@ -94,5 +97,38 @@ fn edit(ed: &mut Editor, _: PrefixArg) -> CmdResult {
     Ok(())
 }
 fn line(ed: &mut Editor, a: PrefixArg) -> CmdResult {
-    crate::commands::scroll::scroll_lines(ed, ed.selected, a.count(), false)
+    let w = ed.selected;
+    let (width, height) = display::text_area(ed, w);
+    let count = a.count();
+    // In View, zero means a single line. A count larger than the
+    // window falls back to a page, including the usual context lines.
+    let amount = if count.unsigned_abs() > height as u64 {
+        PrefixArg::None
+    } else {
+        PrefixArg::Num(count.abs().max(1))
+    };
+    if count < 0 {
+        return scroll::scroll_down_command(ed, amount);
+    }
+    let result = scroll::scroll_up_command(ed, amount);
+    let text = &ed.cur().text;
+    let end = text.point_max();
+    if ed.get::<s::ScrollErrorTopBottom>() && ed.point() != end {
+        return result;
+    }
+    let params = display::params(ed, w, width);
+    let rows = layout::rows_from(text, ed.window_start(w), height, &params);
+    if display::point_row(&rows, end, end).is_none() {
+        return result;
+    }
+    if result.is_err() {
+        ed.ding();
+    }
+    ed.set_point(end);
+    let prefix = "End of buffer.  Type ";
+    let msg = format!("{prefix}q to quit viewing.");
+    let key = prefix.len()..prefix.len() + 1;
+    ed.echo.message_faces = Some((msg.clone(), vec![(key, "help-key-binding")]));
+    ed.message(msg);
+    Ok(())
 }

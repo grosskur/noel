@@ -1,0 +1,11 @@
+# At the end of a short file, View moves point to the end and shows how to quit.
+--- file docs/a.txt
+Start
+--- file docs/b.txt
+line 1
+line 2
+line 3
+line 4
+--- keys
+C-x C-j n v RET
+--- size 80x24

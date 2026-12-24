@@ -1,0 +1,7 @@
+# A double universal prefix still rotates a preceding search yank.
+--- file words.txt
+apple pear plum
+plum pear apple
+ana banana APPLE pie
+--- keys
+C-SPC M-f M-w C-f C-SPC M-f M-w C-f C-SPC M-f M-w C-n C-a C-s C-y C-u C-u M-y

@@ -1,0 +1,17 @@
+# Extract a selected expression into a new local variable above its use.
+--- file main.go
+package main
+
+func double(a, b int) int {
+	return (<point>a + b) * 2
+}
+--- mode go-ts-mode
+--- server
+{"capabilities": {"codeActionProvider": true},
+ "responses": {"textDocument/codeAction": [
+   {"title": "Extract variable", "kind": "refactor.extract.variable",
+    "edit": {"changes": {"${uri}": [
+      {"range": {"start": {"line": 3, "character": 0}, "end": {"line": 3, "character": 0}}, "newText": "\tsum := a + b\n"},
+      {"range": {"start": {"line": 3, "character": 8}, "end": {"line": 3, "character": 15}}, "newText": "sum"}]}}}]}}
+--- keys
+C-SPC M-5 C-f M-x refactor-extract RET

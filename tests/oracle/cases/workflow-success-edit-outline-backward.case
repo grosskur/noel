@@ -1,0 +1,26 @@
+# A backward jump in Markdown view goes from March to February, skipping the nested travel heading.
+--- file notes.md
+# Notes
+
+## January
+
+Meeting notes.
+
+### Tasks
+
+Call the team.
+
+## February
+
+### Travel
+
+Book tickets.
+
+## March
+
+<point>Follow up.
+
+# Archive
+--- mode markdown-ts-mode
+--- keys
+M-x markdown-ts-view-mode RET b

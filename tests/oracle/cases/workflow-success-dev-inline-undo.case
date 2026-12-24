@@ -1,0 +1,18 @@
+# Undo both edits made by refactor-inline in one step.
+--- file main.go
+package main
+
+func double(a, b int) int {
+	sum := a + b
+	return <point>sum * 2
+}
+--- mode go-ts-mode
+--- server
+{"capabilities": {"codeActionProvider": true},
+ "responses": {"textDocument/codeAction": [
+   {"title": "Inline variable", "kind": "refactor.inline",
+    "edit": {"changes": {"${uri}": [
+      {"range": {"start": {"line": 3, "character": 0}, "end": {"line": 4, "character": 0}}, "newText": ""},
+      {"range": {"start": {"line": 4, "character": 8}, "end": {"line": 4, "character": 11}}, "newText": "(a + b)"}]}}}]}}
+--- keys
+M-x refactor-inline RET C-/

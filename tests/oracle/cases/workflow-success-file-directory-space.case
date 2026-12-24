@@ -1,0 +1,5 @@
+# An explicitly created directory with a space in its name accepts a newly saved file.
+--- file source.txt
+source
+--- keys
+M-x make-directory RET notes SPC folder RET C-x C-f notes SPC folder/today.txt RET done C-x C-s

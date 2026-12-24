@@ -618,6 +618,8 @@ The roadmap lists the initial settings. They include `fill-column`,
   full buffer. `C-x [` and `C-x ]` move by pages, `C-x C-p` marks one
   and `C-x l` counts its lines. `page-delimiter` defaults to a form
   feed at the start of a line.
+- `insert-buffer` copies the accessible part of the source buffer,
+  respecting narrowing even when the source is the current buffer.
 
 ### 9.6 Registers and rectangles
 
@@ -934,7 +936,7 @@ command, which keeps a counter of its own.
 enum WindowNode { Leaf(WindowId), Split { dir: Dir, children: Vec<(WindowNode, u16)> } }
 pub struct Window {
     buffer: BufferId,
-    start: MarkerId,          // window-start, always at the start of a screen row
+    start: MarkerId,          // window-start, first character displayed
     point: MarkerId,          // window-point
     hscroll: u16,
     prev_buffers: Vec<BufferId>,
@@ -1111,10 +1113,16 @@ After each command, if point is outside the window:
   `scroll-preserve-screen-position` and buffer-edge rules, as the oracle Emacs's
   `scroll-other-window` runs `scroll-up-command`.
 
-Long lines: `window.start` is always at the start of a screen row and may be
-in the middle of a logical line. Layout only goes forward, from a row start
-whose column is known: the start of a logical line or, in a line longer than
-`long-line-threshold` (50 000 bytes), the start of a layout segment.
+In the selected window, `window.start` aligns with a screen row and may
+be in the middle of a logical line. Resizing an unselected window keeps
+its first visible character even if the line wraps differently. Selecting
+it realigns the first row to the new width. Folds and display replacements
+can force realignment in either window. Automatic horizontal scrolling
+follows point in the selected window only.
+
+To find a row, layout proceeds forward from the start of a logical line
+or, in a line longer than `long-line-threshold` (50 000 bytes), the
+start of a layout segment.
 
 - In a narrow window the layout threshold is capped at 1,024 rows'
   worth of bytes. Resizing to a few columns can otherwise make redisplay
@@ -3109,7 +3117,11 @@ of states (search string, point, success, wrapped) that `DEL` pops.
   `M-%`'s defaults, remember a search's case folding and words or
   symbols, as Emacs keeps them on the string.
   - `C-w` yanks the next word from the buffer into the search string.
-  - `M-y` yanks the newest kill.
+  - `C-y` appends the current kill. `M-y` does the same unless it follows
+    a yank, when it replaces that yank with the preceding kill.
+    `C-u M-y` opens the kill ring in the minibuffer. Choosing an entry
+    appends it without moving the yank pointer. A following `M-y`
+    appends the current kill.
   - `M-e` edits the search string in the minibuffer.
   - `M-c` toggles case sensitivity, `M-r` toggles regexp search.
   - `M-%` and `C-M-%` switch to `query-replace` with the current string.
@@ -3365,7 +3377,9 @@ Hiding columns leaves the text searchable. Refresh restores window
 positions by name, including the previous buffers of each window.
 Ordinary marks and deletion flags are independent. With no ordinary
 marks, a file operation uses point. A numeric prefix selects consecutive
-entries and a plain universal argument uses point even with marks.
+entries. A plain `C-u` or bare `M--` uses point even with marks.
+For example, `M-- D` selects the current entry for deletion and
+`M-- 1 D` selects the previous one.
 `l` refreshes just the selected rows, preserving omissions. On the
 directory header it rereads the listing. Declining an overwrite leaves
 the destination intact and records the skipped operation in `*Dired log*`.
@@ -3391,7 +3405,12 @@ Scope is local directories on Linux and macOS. The listing is read-only.
 Writable Dired, inserted subdirectories, remote access, shell expansions,
 cross-filesystem moves and arbitrary `ls` switches remain outside this
 implementation. The View keymap covers reading, scrolling, searching,
-returning to Dired and resuming editing. Search uses Noel's regexp
+returning to Dired and resuming editing. In View, digits and `-` supply
+the count for `RET`, which scrolls by display rows. Zero means one row,
+negative counts scroll back, and counts larger than the window height
+scroll a page with context. At the end, View shows how to quit with `q`.
+
+Search uses Noel's regexp
 engine on UTF-8 files and skips common generated files when descending
 into directories. Project directory completion uses the project's file
 list, so empty directories can be visited through `C-x d`.

@@ -89,11 +89,15 @@ fn behaviors(out: &mut String, traces: &Traces, exceptions: &Set) {
             "{case} has a reviewed difference"
         );
         let trace = traces.get(case).unwrap_or_else(|| panic!("missing {case}"));
-        for command in commands.split_whitespace() {
-            assert!(
-                trace.counts.contains_key(command),
-                "{case} no longer exercises {command}"
-            );
+        for entry in commands.split_whitespace() {
+            let command = entry.strip_prefix('+').unwrap_or(entry);
+            let &(ok, _) = trace
+                .counts
+                .get(command)
+                .unwrap_or_else(|| panic!("{case} no longer exercises {command}"));
+            if entry.starts_with('+') {
+                assert!(ok > 0, "{command} never returned successfully in {case}");
+            }
         }
         writeln!(table, "| {outcome} | {} |", link(case, traces)).unwrap();
     }
@@ -139,14 +143,14 @@ Counts are distinct names per suite. A dispatch can end in an error, quit or
 a still-open prompt. A return means the command returned successfully at
 least once. A command with a global binding may have run through `M-x`.
 
-| Suite | Cases | Dispatched | Returned | Globally bound and dispatched |
-|---|---:|---:|---:|---:|
+| Suite | Cases | Dispatched | Returned | Returned in at least two cases | Globally bound and dispatched |
+|---|---:|---:|---:|---:|---:|
 ",
         names.len(),
         global.len()
     );
     let mut cases: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
-    let mut returned = Set::new();
+    let mut returned: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
     for (label, prefix) in [
         ("Batch", "batch/"),
         ("Terminal", "tty/"),
@@ -164,7 +168,7 @@ least once. A command with a global binding may have run through `M-x`.
                 }
                 reached.insert(command.clone());
                 if *ok > 0 {
-                    returned.insert(command.clone());
+                    returned.entry(command).or_default().push(case);
                 }
                 if prefix.is_empty() {
                     cases.entry(command).or_default().push(case);
@@ -173,9 +177,10 @@ least once. A command with a global binding may have run through `M-x`.
         }
         writeln!(
             out,
-            "| {label} | {ran} | {} | {} | {} |",
+            "| {label} | {ran} | {} | {} | {} | {} |",
             reached.len(),
             returned.len(),
+            returned.values().filter(|cases| cases.len() >= 2).count(),
             reached.intersection(&global).count()
         )
         .unwrap();
@@ -218,17 +223,18 @@ calls can still exercise their code."
             writeln!(out, "- `{name}` ({})", bound.join(", ")).unwrap();
         }
     }
-    for (heading, only_one) in [
-        ("Dispatched without a successful return", false),
-        ("Dispatched in just one case", true),
+    for (heading, source, single) in [
+        ("Dispatched without a successful return", &cases, false),
+        ("Dispatched in just one case", &cases, true),
+        ("Returned successfully in just one case", &returned, true),
     ] {
-        let rows: Vec<_> = cases
+        let rows: Vec<_> = source
             .iter()
             .filter(|(name, witnesses)| {
-                if only_one {
+                if single {
                     witnesses.len() == 1
                 } else {
-                    !returned.contains(**name)
+                    !returned.contains_key(**name)
                 }
             })
             .collect();

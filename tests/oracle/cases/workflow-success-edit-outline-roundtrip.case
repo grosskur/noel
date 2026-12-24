@@ -1,0 +1,16 @@
+# After editing a sibling heading, moving back returns to the start of the original section.
+--- file notes.md
+# Draft
+
+Intro<point>duction.
+
+## Context
+
+Details.
+
+# Review
+
+Next steps.
+--- mode markdown-ts-mode
+--- keys
+C-c C-f C-e SPC results C-c C-b

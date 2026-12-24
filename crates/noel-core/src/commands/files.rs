@@ -652,10 +652,11 @@ fn ask_save_buffers(
             _ => break,
         }
     }
-    if queried {
+    // Prefix saves skip the questions but still clear the last file's
+    // write message once the whole batch succeeds.
+    if queried || done != 0 {
         ed.clear_message();
-    }
-    if !queried && done == 0 && !exiting {
+    } else if !exiting {
         ed.message("(No files need saving)");
     }
     Ok(done)

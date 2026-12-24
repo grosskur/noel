@@ -1,0 +1,22 @@
+{
+  "buffer": "a.txt",
+  "text": "red apple\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.txt",
+    "*scratch*",
+    "*Messages*",
+    "docs"
+  ],
+  "files": {
+    "docs/a.txt": "red apple\n",
+    "docs/c.txt": "red cherry\n",
+    "docs/d.txt": "black date\n"
+  },
+  "minibuffer": null
+}

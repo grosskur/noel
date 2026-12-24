@@ -1,0 +1,23 @@
+{
+  "buffer": "words.txt",
+  "text": "apple pear plum\nplum pear apple\nana banana APPLE pie\n",
+  "point": 26,
+  "mark": 17,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [
+    "plum",
+    "pear",
+    "apple"
+  ],
+  "message": "Mark saved where search started",
+  "buffers": [
+    "words.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "words.txt": "apple pear plum\nplum pear apple\nana banana APPLE pie\n"
+  },
+  "minibuffer": null
+}

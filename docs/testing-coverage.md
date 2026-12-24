@@ -1,9 +1,10 @@
 # Testing Emacs compatibility
 
 Use the [coverage report](command-coverage.md) to find commands that need a
-test. Its first table counts calls. The last table links specific behaviors to
-checks of their outcomes. A successful command can still produce the wrong
-result, and a command that exits with an error can behave exactly as intended.
+test. Its first table counts distinct commands and cases. The last table
+links specific behaviors to checks of their outcomes. A command can
+return successfully with the wrong result or signal an error exactly
+as intended.
 
 ## Release terminal comparison
 
@@ -61,12 +62,15 @@ dispatch and other test suites fall outside these counts. Aliases count
 under their resolved command name. The editor's ordinary release build
 omits tracing.
 
-The report lists any commands that occur in only one case. For a second
-case, vary an argument or state and check the effect. For instance, a
-prefix to `M-RET` leaves the selected filename editable. A second
-invocation within the same case still counts as one case. A read-only
-check can stop a command before dispatch, so the formatting workflow
-also retries in a writable buffer and verifies undo.
+The report lists commands dispatched in only one case and commands that
+returned successfully in only one case. A second case that ends in an
+error can improve the dispatch count while leaving the return count
+unchanged. For a second success, vary an argument or state and check
+the effect. For instance, a prefix to `M-RET` leaves the selected
+filename editable. Repeating the command within that case still counts
+as one case. A read-only check can stop a command before dispatch, so
+the formatting workflow also retries in a writable buffer and verifies
+undo.
 
 The recipe also writes `target/coverage-work/dispatch.json`. Each key names
 a suite and case. Its value maps command names to pairs of counts, successful
@@ -93,8 +97,13 @@ For a new workflow, record its final text and disk state with
 Use a headless assertion for intermediate states such as the lifetime of
 minibuffer windows or the contents of two independent undo histories. Add a
 tab-separated checklist row naming the test, the relevant commands separated
-by spaces and the observed result. To use a test from a different suite,
-start a `CommandTrace` in the test under `#[cfg(debug_assertions)]` and
+by spaces and the observed result. Prefix a command with `+` to require a
+successful return in that case. For example, `+dired-do-delete` checks
+that the command returned, while the recording checks which files remain.
+Use the bare command name when testing errors, quits or open prompts.
+
+To use a test from a different suite, start a `CommandTrace` in the
+test under `#[cfg(debug_assertions)]` and
 include the suite in the [recipe](../justfile). Rerun `just command-coverage`
 and inspect the changes to the report. The checklist is intentionally
 selective. Its size does not measure the proportion of Emacs implemented.

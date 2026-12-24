@@ -1,0 +1,7 @@
+# Declining to kill a modified buffer leaves its window available for saving.
+--- file notes.txt
+<point>Report
+--- file draft.txt
+Draft
+--- keys
+C-x 4 f draft.txt RET C-e SPC ready C-x 4 0 no RET C-x C-s

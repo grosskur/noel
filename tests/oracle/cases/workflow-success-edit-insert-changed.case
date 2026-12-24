@@ -1,0 +1,7 @@
+# A saved report contains the unsaved revision from another buffer while its source file stays unchanged.
+--- file notes.txt
+<point>Report
+--- file source.txt
+Draft
+--- keys
+C-x C-f source.txt RET C-e SPC text C-x b notes.txt RET M-> C-x x i source.txt RET C-x C-s

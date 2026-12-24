@@ -1,0 +1,11 @@
+# Creating nested directories from the project root leaves the source buffer able to save a file there by relative path.
+--- file src/a.txt
+alpha
+--- file .git/HEAD
+ref: refs/heads/main
+--- file .git/objects/.keep
+<eof>
+--- file .git/refs/.keep
+<eof>
+--- keys
+C-x p x make-directory RET reports/build RET C-x C-f ../reports/build/result.txt RET ok C-x C-s

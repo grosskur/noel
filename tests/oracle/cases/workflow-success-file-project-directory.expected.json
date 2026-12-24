@@ -1,0 +1,24 @@
+{
+  "buffer": "result.txt",
+  "text": "ok\n",
+  "point": 3,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrote <dir>/reports/build/result.txt",
+  "buffers": [
+    "result.txt",
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    ".git/HEAD": "ref: refs/heads/main\n",
+    ".git/objects/.keep": "",
+    ".git/refs/.keep": "",
+    "reports/build/result.txt": "ok\n",
+    "src/a.txt": "alpha\n"
+  },
+  "minibuffer": null
+}

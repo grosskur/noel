@@ -1,0 +1,19 @@
+{
+  "buffer": "report.diff",
+  "text": "diff -u a/title b/title\n@@ -1 +1 @@\n-Before\n+After\ndiff -u a/notes b/notes\n@@ -1 +1 @@\n-old\n+new\n@@ -8 +8 @@\n-last\n+end\ndiff -u a/tasks b/tasks\n@@ -1 +1 @@\n-open\n+closed\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "report.diff",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "report.diff": "diff -u a/title b/title\n@@ -1 +1 @@\n-Before\n+After\ndiff -u a/notes b/notes\n@@ -1 +1 @@\n-old\n+new\n@@ -8 +8 @@\n-last\n+end\ndiff -u a/tasks b/tasks\n@@ -1 +1 @@\n-open\n+closed\n"
+  },
+  "minibuffer": null
+}

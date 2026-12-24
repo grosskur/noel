@@ -574,7 +574,10 @@ pub fn insert_buffer(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let b = ed
         .find_buffer(&name)
         .ok_or_else(|| CmdError::user(format!("No such buffer {name}")))?;
-    let text = ed.buf(b).contents();
+    // Only copy the source's accessible text. Take the snapshot before
+    // insertion since the user may have chosen the current buffer.
+    let source = &ed.buf(b).text;
+    let text = source.slice_string(source.point_min()..source.point_max());
     let pt = ed.point();
     ed.insert_at(pt, &text)?;
     ed.set_point(pt);

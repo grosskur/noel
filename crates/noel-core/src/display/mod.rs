@@ -85,8 +85,13 @@ fn adjust_window(ed: &mut Editor, w: WindowId) -> Option<(Params, Vec<Row>)> {
     let b = ed.win(w).buffer;
     let pt = ed.window_point(w);
     let text = &ed.buf(b).text;
-    // The start must be a row start (edits can leave it mid-row).
-    let mut start = layout::row_start_of(text, ed.window_start(w).min(text.point_max()), &p);
+    // An unselected window keeps its first character when a resize
+    // changes line breaks. Selecting it aligns the row to the new width.
+    // Hidden text can make a saved start inaccessible in either window.
+    let mut start = ed.window_start(w);
+    if w == ed.selected || !p.folds.is_empty() || !p.displays.is_empty() {
+        start = layout::row_start_of(text, start, &p);
+    }
     let rows = layout::rows_from(text, start, height, &p);
     let visible = point_row(&rows, pt, text.point_max()).is_some();
     if ed.win(w).force_start {
@@ -103,7 +108,9 @@ fn adjust_window(ed: &mut Editor, w: WindowId) -> Option<(Params, Vec<Row>)> {
         }
         return Some((p, rows));
     }
-    auto_hscroll(ed, w, &p, pt);
+    if w == ed.selected {
+        auto_hscroll(ed, w, &p, pt);
+    }
     if visible {
         ed.set_window_start(w, start);
         return (p.hscroll == ed.win(w).hscroll).then_some((p, rows));

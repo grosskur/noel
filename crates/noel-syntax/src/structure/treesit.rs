@@ -2699,6 +2699,14 @@ impl<'a> Structure<'a> {
         Some(Ok(p))
     }
 
+    /// Error recovery can insert an empty HEEx component name after
+    /// `<`. Sentence and sexp motion can reach it, but a step from
+    /// that position must continue to the next or previous thing.
+    fn motion_predicate(&self, pos: usize, pred: Pred) -> impl Fn(Node) -> bool + Copy {
+        let heex = self.lang == Some(Lang::Heex);
+        move |n| (!heex || n.start_byte() != pos || n.end_byte() != pos) && pred(n)
+    }
+
     /// `C-M-f` over sexps, as `treesit-forward-sexp` moves: in text, by
     /// the character scan; elsewhere `n` sexps at once or not at all,
     /// each to the end of the next sexp in the one around (or the start of
@@ -2719,12 +2727,9 @@ impl<'a> Structure<'a> {
         let mut p = pos;
         for _ in 0..n.unsigned_abs() {
             let parent = self.thing_at(root, p, pred, true);
-            // Recovery may insert an empty HEEx component name
-            // after <. It is reachable, but never a step in place.
-            let visible =
-                |n: Node| self.lang != Some(Lang::Heex) || n.start_byte() != p || n.end_byte() != p;
-            let next = self.thing_next(root, p, |n| visible(n) && pred(n));
-            let prev = self.thing_prev(root, p, |n| visible(n) && pred(n));
+            let step_pred = self.motion_predicate(p, pred);
+            let next = self.thing_next(root, p, step_pred);
+            let prev = self.thing_prev(root, p, step_pred);
             let step = match (forward, next, prev) {
                 (true, Some(x), _) => Some(x.end_byte()),
                 (false, _, Some(x)) => Some(x.start_byte()),
@@ -3014,7 +3019,8 @@ impl<'a> Structure<'a> {
         let mut p = pos;
         let mut scan = |pred: Pred, root| {
             for _ in 0..n.unsigned_abs() {
-                p = self.thing_step(pred, root, p, forward, forward, false)?;
+                let step_pred = self.motion_predicate(p, pred);
+                p = self.thing_step(step_pred, root, p, forward, forward, false)?;
             }
             Some(p)
         };

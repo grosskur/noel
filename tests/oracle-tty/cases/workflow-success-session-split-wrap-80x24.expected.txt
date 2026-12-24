@@ -1,0 +1,54 @@
+Part 1   short                      |Part 21   short
+Part 2   one two three  one two thr$|Part 22   one two three  one two three  on$
+Part 3   short                      |Part 23   short
+Part 4   one two three  one two thr$|Part 24   one two three  one two three  on$
+Part 5   short                      |Part 25   short
+Part 6   one two three  one two thr$|Part 26   one two three  one two three  on$
+Part 7   short                      |Part 27   short
+Part 8   one two three  one two thr$|Part 28   one two three  one two three  on$
+Part 9   short                      |Part 29   short
+Part 10   one two three  one two th$|Part 30   one two three  one two three  on$
+Part 11   short                     |Part 31   short
+Part 12   one two three  one two th$|Part 32   one two three  one two three  on$
+Part 13   short                     |Part 33   short
+Part 14   one two three  one two th$|Part 34   one two three  one two three  on$
+Part 15   short                     |Part 35   short
+Part 16   one two three  one two th$|Part 36   one two three  one two three  on$
+Part 17   short                     |Part 37   short
+Part 18   one two three  one two th$|
+Part 19   short                     |
+Part 20   one two three  one two th$|
+Part 21   short                     |
+Part 22   one two three  one two th$|
+-UU-:--- F1  essay.txt      Top L1  |-UU-:--- F1  essay.txt      Bot L21    (Tex
+
+--- cursor 0 0
+--- attrs
+0 36-36 fg=252 bg=239
+1 36-36 fg=252 bg=239
+2 36-36 fg=252 bg=239
+3 36-36 fg=252 bg=239
+4 36-36 fg=252 bg=239
+5 36-36 fg=252 bg=239
+6 36-36 fg=252 bg=239
+7 36-36 fg=252 bg=239
+8 36-36 fg=252 bg=239
+9 36-36 fg=252 bg=239
+10 36-36 fg=252 bg=239
+11 36-36 fg=252 bg=239
+12 36-36 fg=252 bg=239
+13 36-36 fg=252 bg=239
+14 36-36 fg=252 bg=239
+15 36-36 fg=252 bg=239
+16 36-36 fg=252 bg=239
+17 36-36 fg=252 bg=239
+18 36-36 fg=252 bg=239
+19 36-36 fg=252 bg=239
+20 36-36 fg=252 bg=239
+21 36-36 fg=252 bg=239
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-35 fg=7 bg=236
+22 36-49 fg=252 bg=239
+22 50-61 fg=252 bg=239 bold
+22 62-79 fg=252 bg=239

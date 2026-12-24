@@ -10,12 +10,12 @@ Counts are distinct names per suite. A dispatch can end in an error, quit or
 a still-open prompt. A return means the command returned successfully at
 least once. A command with a global binding may have run through `M-x`.
 
-| Suite | Cases | Dispatched | Returned | Globally bound and dispatched |
-|---|---:|---:|---:|---:|
-| Batch | 4959 | 509 | 504 | 221 |
-| Terminal | 260 | 114 | 110 | 82 |
-| Intermediate states | 56 | 144 | 137 | 47 |
-| Combined | 5275 | 556 | 554 | 236 |
+| Suite | Cases | Dispatched | Returned | Returned in at least two cases | Globally bound and dispatched |
+|---|---:|---:|---:|---:|---:|
+| Batch | 4999 | 509 | 506 | 478 | 221 |
+| Terminal | 278 | 124 | 120 | 80 | 83 |
+| Intermediate states | 58 | 149 | 142 | 77 | 49 |
+| Combined | 5335 | 556 | 554 | 554 | 236 |
 
 Every registered command ran in at least two distinct cases.
 
@@ -28,7 +28,7 @@ Every registered command ran in at least two distinct cases.
 
 ## Behavioral checks
 
-334 selected outcomes passed. Each row links to an assertion or exact oracle
+391 selected outcomes passed. Each row links to an assertion or exact oracle
 comparison. The checklist makes no estimate of total Emacs behavior.
 
 | Outcome | Witness |
@@ -367,3 +367,60 @@ comparison. The checklist makes no estimate of total Emacs behavior.
 | A bracketed paste leaves the previous kill available through yank-pop. | [`workflow/paste_after_kill`](../crates/noel-core/tests/workflows.rs) |
 | Cloning a wide column copies just its cells and undo restores every row. | [`workflow/clone_wide_markdown_column`](../crates/noel-core/tests/workflows.rs) |
 | Redoing a name extension marks the buffer modified until the file is saved. | [`workflow/refactor_redo_still_needs_saving`](../crates/noel-core/tests/lsp.rs) |
+| Creating nested directories from the project root leaves the source buffer able to save a file there by relative path. | [`batch/workflow-success-file-project-directory`](../tests/oracle/cases/workflow-success-file-project-directory.case) |
+| After editing root-level notes, returning to the source file restores its directory for a new sibling file. | [`batch/workflow-success-file-project-local`](../tests/oracle/cases/workflow-success-file-project-local.case) |
+| A prefixed shell command reads project notes from the root and inserts them into a source file before saving. | [`batch/workflow-success-file-shell-insert`](../tests/oracle/cases/workflow-success-file-shell-insert.case) |
+| Switching projects allows an edit in the chosen project and preserves the original directory when switching back. | [`batch/workflow-success-file-switch-back`](../tests/oracle/cases/workflow-success-file-switch-back.case) |
+| Resuming a project replacement changes the third file and saves both edits while leaving the skipped second file unchanged. | [`batch/workflow-success-file-continue`](../tests/oracle/cases/workflow-success-file-continue.case) |
+| Bare minus ignores the ordinary mark and deletes the file at point after confirmation. | [`batch/workflow-success-file-delete-current`](../tests/oracle/cases/workflow-success-file-delete-current.case) |
+| A numeric minus one deletes the preceding file and keeps the marked file and the file at point. | [`batch/workflow-success-file-delete-previous`](../tests/oracle/cases/workflow-success-file-delete-previous.case) |
+| An explicitly created directory with a space in its name accepts a newly saved file. | [`batch/workflow-success-file-directory-space`](../tests/oracle/cases/workflow-success-file-directory-space.case) |
+| Jumping ahead two sections skips nested headings and edits March. | [`batch/workflow-success-edit-outline-forward`](../tests/oracle/cases/workflow-success-edit-outline-forward.case) |
+| A backward jump in Markdown view goes from March to February, skipping the nested travel heading. | [`batch/workflow-success-edit-outline-backward`](../tests/oracle/cases/workflow-success-edit-outline-backward.case) |
+| Moving back two file headers from the notes file reaches the title file. | [`batch/workflow-success-edit-diff-back`](../tests/oracle/cases/workflow-success-edit-diff-back.case) |
+| From a file header, the previous-file command jumps past both hunks to the prior file header. | [`batch/workflow-success-edit-diff-return`](../tests/oracle/cases/workflow-success-edit-diff-return.case) |
+| Shifting the least indented line to the next tab stop preserves blank lines and leaves arrow motion available. | [`batch/workflow-success-edit-shift-next-stop`](../tests/oracle/cases/workflow-success-edit-shift-next-stop.case) |
+| Undo and redo of a tab stop shift restore the alignment and put point at the final indentation. | [`batch/workflow-success-edit-shift-redo`](../tests/oracle/cases/workflow-success-edit-shift-redo.case) |
+| Inserting from a narrowed buffer copies only the two visible lines. | [`batch/workflow-success-edit-insert-narrow`](../tests/oracle/cases/workflow-success-edit-insert-narrow.case) |
+| A saved report contains the unsaved revision from another buffer while its source file stays unchanged. | [`batch/workflow-success-edit-insert-changed`](../tests/oracle/cases/workflow-success-edit-insert-changed.case) |
+| Discarding changes in a second window closes its buffer and resumes editing the report. | [`batch/workflow-success-edit-kill-discard`](../tests/oracle/cases/workflow-success-edit-kill-discard.case) |
+| Declining to kill a modified buffer leaves its window available for saving. | [`batch/workflow-success-edit-kill-decline`](../tests/oracle/cases/workflow-success-edit-kill-decline.case) |
+| Inserting the current narrowed buffer duplicates only its visible text, including accented characters. | [`batch/workflow-success-edit-insert-self`](../tests/oracle/cases/workflow-success-edit-insert-self.case) |
+| A single undo removes the entire insertion, leaving the previously typed change in the report. | [`batch/workflow-success-edit-insert-undo`](../tests/oracle/cases/workflow-success-edit-insert-undo.case) |
+| After editing a sibling heading, moving back returns to the start of the original section. | [`batch/workflow-success-edit-outline-roundtrip`](../tests/oracle/cases/workflow-success-edit-outline-roundtrip.case) |
+| Extracting a selected expression inserts a local declaration and replaces the expression with its name. | [`batch/workflow-success-dev-extract`](../tests/oracle/cases/workflow-success-dev-extract.case) |
+| One undo restores the expression and removes the extracted declaration. | [`batch/workflow-success-dev-extract-undo`](../tests/oracle/cases/workflow-success-dev-extract-undo.case) |
+| Inlining replaces the variable with its parenthesized expression and removes the declaration. | [`batch/workflow-success-dev-inline`](../tests/oracle/cases/workflow-success-dev-inline.case) |
+| One undo restores the declaration, its use and point at the variable. | [`batch/workflow-success-dev-inline-undo`](../tests/oracle/cases/workflow-success-dev-inline-undo.case) |
+| Two consecutive refactorings send updated UTF-16 ranges for text after an emoji. Undo restores the server document. | [`workflow/lsp_extract_then_inline`](../crates/noel-core/tests/lsp.rs) |
+| A definition list includes the Markdown host line and a project file. Returning from that file lands in the second code fence. | [`workflow/lsp_fenced_project_locations`](../crates/noel-core/tests/lsp.rs) |
+| Advancing twice through search history resumes at the middle entry. | [`batch/workflow-success-session-history-next`](../tests/oracle/cases/workflow-success-session-history-next.case) |
+| Resuming a recalled search and repeating it finds the second apple. | [`batch/workflow-success-session-history-repeat`](../tests/oracle/cases/workflow-success-session-history-repeat.case) |
+| After a counted View scroll, editing and saving change the fourth line. | [`batch/workflow-success-session-view-edit`](../tests/oracle/cases/workflow-success-session-view-edit.case) |
+| A count larger than the window scrolls one page in View. | [`batch/workflow-success-session-view-limit`](../tests/oracle/cases/workflow-success-session-view-limit.case) |
+| A zero prefix in View scrolls the default single line. | [`batch/workflow-success-session-view-zero`](../tests/oracle/cases/workflow-success-session-view-zero.case) |
+| After choosing a search term, an unprefixed yank appends the current kill. | [`batch/workflow-success-session-yank-append`](../tests/oracle/cases/workflow-success-session-yank-append.case) |
+| Quitting the kill prompt after a search yank returns to the search origin. | [`batch/workflow-success-session-yank-cancel`](../tests/oracle/cases/workflow-success-session-yank-cancel.case) |
+| A double universal prefix still rotates a preceding search yank. | [`batch/workflow-success-session-yank-double`](../tests/oracle/cases/workflow-success-session-yank-double.case) |
+| A prefix opens kill history and the second entry becomes the search string. | [`batch/workflow-success-session-yank-history`](../tests/oracle/cases/workflow-success-session-yank-history.case) |
+| Choosing a search term leaves the newest kill available to an ordinary yank. | [`batch/workflow-success-session-yank-pointer`](../tests/oracle/cases/workflow-success-session-yank-pointer.case) |
+| Two yank pops replace the newest search term with the oldest of three kills. | [`batch/workflow-success-session-yank-rotate`](../tests/oracle/cases/workflow-success-session-yank-rotate.case) |
+| Rotating through all three kills returns to the newest match. | [`batch/workflow-success-session-yank-wrap`](../tests/oracle/cases/workflow-success-session-yank-wrap.case) |
+| Returning from the history prompt highlights the recalled search term. | [`tty/workflow-success-session-history-highlight-80x24`](../tests/oracle-tty/cases/workflow-success-session-history-highlight-80x24.case) |
+| Scrolling the other window keeps point in the lower split. | [`tty/workflow-success-session-split-scroll-100x30`](../tests/oracle-tty/cases/workflow-success-session-split-scroll-100x30.case) |
+| Scrolling the other window keeps point in the lower split. | [`tty/workflow-success-session-split-scroll-200x50`](../tests/oracle-tty/cases/workflow-success-session-split-scroll-200x50.case) |
+| Scrolling the other window keeps point in the lower split. | [`tty/workflow-success-session-split-scroll-80x24`](../tests/oracle-tty/cases/workflow-success-session-split-scroll-80x24.case) |
+| Selecting the widened window realigns its first row and preserves point. | [`tty/workflow-success-session-split-select-100x30`](../tests/oracle-tty/cases/workflow-success-session-split-select-100x30.case) |
+| A narrowed split retains the visible text when it switches from wrapping to truncation. | [`tty/workflow-success-session-split-truncate-100x30`](../tests/oracle-tty/cases/workflow-success-session-split-truncate-100x30.case) |
+| Shrinking the left split preserves independent positions on long lines. | [`tty/workflow-success-session-split-wrap-100x30`](../tests/oracle-tty/cases/workflow-success-session-split-wrap-100x30.case) |
+| Shrinking the left split preserves independent positions on long lines. | [`tty/workflow-success-session-split-wrap-200x50`](../tests/oracle-tty/cases/workflow-success-session-split-wrap-200x50.case) |
+| Shrinking the left split preserves independent positions on long lines. | [`tty/workflow-success-session-split-wrap-80x24`](../tests/oracle-tty/cases/workflow-success-session-split-wrap-80x24.case) |
+| A negative count scrolls back one screen row while keeping the visible point. | [`tty/workflow-success-session-view-back-80x24`](../tests/oracle-tty/cases/workflow-success-session-view-back-80x24.case) |
+| At the end of a short file, View moves point to the end and shows how to quit. | [`tty/workflow-success-session-view-end-80x24`](../tests/oracle-tty/cases/workflow-success-session-view-end-80x24.case) |
+| A large numeric count in View leaves two rows of context. | [`tty/workflow-success-session-view-page-80x24`](../tests/oracle-tty/cases/workflow-success-session-view-page-80x24.case) |
+| A digit prefix and a second RET in View move the top row to line five. | [`tty/workflow-success-session-view-repeat-80x24`](../tests/oracle-tty/cases/workflow-success-session-view-repeat-80x24.case) |
+| A counted View scroll counts display rows in a file with tabs and wide characters. | [`tty/workflow-success-session-view-wrap-100x30`](../tests/oracle-tty/cases/workflow-success-session-view-wrap-100x30.case) |
+| A counted View scroll counts display rows in a file with tabs and wide characters. | [`tty/workflow-success-session-view-wrap-200x50`](../tests/oracle-tty/cases/workflow-success-session-view-wrap-200x50.case) |
+| A counted View scroll counts display rows in a file with tabs and wide characters. | [`tty/workflow-success-session-view-wrap-80x24`](../tests/oracle-tty/cases/workflow-success-session-view-wrap-80x24.case) |
+| A yank pop during search highlights the previous kill and updates the echo area. | [`tty/workflow-success-session-yank-highlight-80x24`](../tests/oracle-tty/cases/workflow-success-session-yank-highlight-80x24.case) |
+| Opening kill history from a search puts the cursor before the recalled word. | [`tty/workflow-success-session-yank-minibuffer-80x24`](../tests/oracle-tty/cases/workflow-success-session-yank-minibuffer-80x24.case) |

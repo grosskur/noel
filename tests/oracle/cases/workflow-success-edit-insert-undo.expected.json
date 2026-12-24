@@ -1,0 +1,21 @@
+{
+  "buffer": "notes.txt",
+  "text": "Report draft\n\n",
+  "point": 14,
+  "mark": 14,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Undo",
+  "buffers": [
+    "notes.txt",
+    "source.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "Report\n",
+    "source.txt": "First line\nSecond line\n"
+  },
+  "minibuffer": null
+}

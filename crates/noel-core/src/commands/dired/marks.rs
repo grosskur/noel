@@ -352,11 +352,12 @@ fn prev(ed: &mut Editor, a: PrefixArg) -> CmdResult {
     marked(ed, a.count().saturating_neg())
 }
 
-/// With a numeric prefix, operate on consecutive files, with C-u on this
-/// one file. Otherwise use * marks, falling back to point unless told not to.
+/// A numeric prefix selects consecutive files. A nonnumeric prefix
+/// (C-u or bare M--) selects just this file. Otherwise use * marks,
+/// falling back to point unless told not to.
 pub(super) fn selected(ed: &Editor, arg: PrefixArg, point: bool) -> Result<Vec<usize>, CmdError> {
     let d = listing(ed)?;
-    if arg.is_num() || arg == PrefixArg::Minus {
+    if arg.is_num() {
         return Ok(range(d, ed.point(), arg.count()).collect());
     }
     if arg.is_none() {

@@ -1,0 +1,66 @@
+Part 1   short                                      |hree  one two three  one two three  one two th$
+Part 2   one two three  one two three  one two thre\|Part 15   short
+e  one two three  one two three  one two three  one\|Part 16   one two three  one two three  one tw$
+ two three.                                         |Part 17   short
+Part 3   short                                      |Part 18   one two three  one two three  one tw$
+Part 4   one two three  one two three  one two thre\|Part 19   short
+e  one two three  one two three  one two three  one\|Part 20   one two three  one two three  one tw$
+ two three.                                         |Part 21   short
+Part 5   short                                      |Part 22   one two three  one two three  one tw$
+Part 6   one two three  one two three  one two thre\|Part 23   short
+e  one two three  one two three  one two three  one\|Part 24   one two three  one two three  one tw$
+ two three.                                         |Part 25   short
+Part 7   short                                      |Part 26   one two three  one two three  one tw$
+Part 8   one two three  one two three  one two thre\|Part 27   short
+e  one two three  one two three  one two three  one\|Part 28   one two three  one two three  one tw$
+ two three.                                         |Part 29   short
+Part 9   short                                      |Part 30   one two three  one two three  one tw$
+Part 10   one two three  one two three  one two thr\|Part 31   short
+ee  one two three  one two three  one two three  on\|Part 32   one two three  one two three  one tw$
+e two three.                                        |Part 33   short
+Part 11   short                                     |Part 34   one two three  one two three  one tw$
+Part 12   one two three  one two three  one two thr\|Part 35   short
+ee  one two three  one two three  one two three  on\|Part 36   one two three  one two three  one tw$
+e two three.                                        |Part 37   short
+Part 13   short                                     |
+Part 14   one two three  one two three  one two thr\|
+ee  one two three  one two three  one two three  on\|
+e two three.                                        |
+-UU-:--- F1  essay.txt      Top L1     (Text) ------|-UU-:--- F1  essay.txt      Bot L14    (Text) -
+
+--- cursor 0 0
+--- attrs
+0 52-52 fg=252 bg=239
+1 52-52 fg=252 bg=239
+2 52-52 fg=252 bg=239
+3 52-52 fg=252 bg=239
+4 52-52 fg=252 bg=239
+5 52-52 fg=252 bg=239
+6 52-52 fg=252 bg=239
+7 52-52 fg=252 bg=239
+8 52-52 fg=252 bg=239
+9 52-52 fg=252 bg=239
+10 52-52 fg=252 bg=239
+11 52-52 fg=252 bg=239
+12 52-52 fg=252 bg=239
+13 52-52 fg=252 bg=239
+14 52-52 fg=252 bg=239
+15 52-52 fg=252 bg=239
+16 52-52 fg=252 bg=239
+17 52-52 fg=252 bg=239
+18 52-52 fg=252 bg=239
+19 52-52 fg=252 bg=239
+20 52-52 fg=252 bg=239
+21 52-52 fg=252 bg=239
+22 52-52 fg=252 bg=239
+23 52-52 fg=252 bg=239
+24 52-52 fg=252 bg=239
+25 52-52 fg=252 bg=239
+26 52-52 fg=252 bg=239
+27 52-52 fg=252 bg=239
+28 0-12 fg=7 bg=236
+28 13-24 fg=7 bg=236 bold
+28 25-51 fg=7 bg=236
+28 52-65 fg=252 bg=239
+28 66-77 fg=252 bg=239 bold
+28 78-99 fg=252 bg=239

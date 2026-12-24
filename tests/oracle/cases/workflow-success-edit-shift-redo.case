@@ -1,0 +1,6 @@
+# Undo and redo of a tab stop shift restore the alignment and put point at the final indentation.
+--- file notes.txt
+<point>  name
+    value
+--- keys
+C-x h M-x indent-rigidly-right-to-tab-stop RET C-/ C-?

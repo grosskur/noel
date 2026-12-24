@@ -1,17 +1,63 @@
 # Terminal Emacs compatibility after the review
 
+## Successful returns in two distinct cases
+
+All 18 commands with just one successful case now have at least two.
+The [report](command-coverage.md) counts 554 such commands across
+5,335 cases. The other two, `keyboard-quit` and `isearch-cancel`, signal
+a quit by design. The [checklist](../crates/noel-core/tests/support/behaviors.tsv)
+now covers 391 outcomes. A `+` before a command requires a successful
+return in that particular case.
+
+This pass added 40 batch recordings, 18 terminal recordings and two
+traced Rust workflows. They cover project commands, file operations,
+refactoring and undo, outline and diff navigation, and moving from a
+Markdown code block to a definition in another file. The comparisons
+caught several differences.
+
+- `insert-buffer` now respects narrowing in the source. In Dired,
+  `M-- D` deletes the file at point after confirmation, while `M-- 1 D`
+  selects the preceding file. Saving multiple buffers with a prefix
+  clears the last write message.
+- In incremental search, `C-u M-y` offers a choice from the kill ring
+  without changing which kill a subsequent yank uses.
+- In View, `RET` honors signed counts and shows the quit hint at the
+  end. The terminal cases check successive scrolls after redisplay,
+  including lines with tabs and wide characters.
+- An unselected split keeps its first visible character when resizing
+  changes wrapping. Selecting it realigns the first row. The recordings
+  exercise scrolling and resizing at 80×24, 100×30 and 200×50.
+- Random session 2029520018 exposed a HEEx sentence motion that stopped
+  at a missing tag name. [The regression](../tests/oracle/cases/fuzz-heex-empty-tag-edit.case)
+  checks the mark saved by the next command.
+
+### Terminal differences
+
+The [15 reviewed terminal differences](../tests/oracle-tty/known-divergences.txt)
+are unchanged. Five show Noel's own `M-x` candidates. Three key help
+screens and three disabled-command prompts show Noel's documentation
+and bindings. One long-message fixture uses Emacs Lisp through `M-:`.
+The [terminal tests](../crates/noel-core/tests/oracle_tty.rs) replay its
+message directly in Rust. The remaining three cases concern faces on
+two diff screens and one Markdown autolink that Emacs parses as HTML.
+Separate assertions check their text and cursor positions.
+
+The [live comparison](testing-coverage.md#release-terminal-comparison)
+ran the release editor and the pinned Emacs against the same 198 portable
+screens. The headless suite checks all 278, including fixtures that
+require special startup state or a scripted language server.
+
 ## A second case for every command
 
-Every [registered command](commands.md) now runs in at least two
+Every [registered command](commands.md) ran in at least two
 distinct [traced cases](command-coverage.md). The 169 commands previously
 seen just once gained coverage, and two recordings exercise the new
-`delete-completion-window` command. Of the 556 commands, 554 return
-successfully in at least one case. `keyboard-quit` and `isearch-cancel`
-signal a quit by design.
+`delete-completion-window` command. Of the 556 commands, 554 returned
+successfully in at least one case.
 
-This pass added 157 batch recordings, four terminal recordings and
-30 traced Rust workflows. The [behavior checklist](../crates/noel-core/tests/support/behaviors.tsv)
-now covers 334 outcomes. In particular, the new cases check what happens
+That pass added 157 batch recordings, four terminal recordings and
+30 traced Rust workflows, bringing the checklist to 334 outcomes.
+In particular, the new cases check what happens
 after cancelling a prompt, refusing an overwrite, changing a visited
 filename, undoing a language-server edit and using prefix arguments.
 The [testing guide](testing-coverage.md) explains the scope of the counts.

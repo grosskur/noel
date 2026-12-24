@@ -1,0 +1,8 @@
+# A single undo removes the entire insertion, leaving the previously typed change in the report.
+--- file notes.txt
+<point>Report
+--- file source.txt
+First line
+Second line
+--- keys
+C-x C-f source.txt RET C-x b notes.txt RET C-e SPC draft RET C-x x i source.txt RET C-/

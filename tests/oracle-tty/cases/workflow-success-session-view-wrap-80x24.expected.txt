@@ -1,0 +1,29 @@
+ train  train  列車
+03 東京 → 京都  Café    train  train  train  train  train  train  train  train \
+ train  train  列車
+04 東京 → 京都  Café    train  train  train  train  train  train  train  train \
+ train  train  列車
+05 東京 → 京都  Café    train  train  train  train  train  train  train  train \
+ train  train  列車
+06 東京 → 京都  Café    train  train  train  train  train  train  train  train \
+ train  train  列車
+07 東京 → 京都  Café    train  train  train  train  train  train  train  train \
+ train  train  列車
+08 東京 → 京都  Café    train  train  train  train  train  train  train  train \
+ train  train  列車
+09 東京 → 京都  Café    train  train  train  train  train  train  train  train \
+ train  train  列車
+10 東京 → 京都  Café    train  train  train  train  train  train  train  train \
+ train  train  列車
+11 東京 → 京都  Café    train  train  train  train  train  train  train  train \
+ train  train  列車
+12 東京 → 京都  Café    train  train  train  train  train  train  train  train \
+ train  train  列車
+13 東京 → 京都  Café    train  train  train  train  train  train  train  train \
+-UUU:%%- F1  routes.txt      7% L2     (Text View) -----------------------------
+
+--- cursor 0 0
+--- attrs
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236

@@ -1,0 +1,59 @@
+# Scrolling the other window keeps point in the lower split.
+--- file routes.txt
+01 東京 → 京都  Café	train  train  train  train  train  train  train  train  train  train  🚃
+02 東京 → 京都  Café	train  train  train  train  train  train  train  train  train  train  🚃
+03 東京 → 京都  Café	train  train  train  train  train  train  train  train  train  train  🚃
+04 東京 → 京都  Café	train  train  train  train  train  train  train  train  train  train  🚃
+05 東京 → 京都  Café	train  train  train  train  train  train  train  train  train  train  🚃
+06 東京 → 京都  Café	train  train  train  train  train  train  train  train  train  train  🚃
+07 東京 → 京都  Café	train  train  train  train  train  train  train  train  train  train  🚃
+08 東京 → 京都  Café	train  train  train  train  train  train  train  train  train  train  🚃
+09 東京 → 京都  Café	train  train  train  train  train  train  train  train  train  train  🚃
+10 東京 → 京都  Café	train  train  train  train  train  train  train  train  train  train  🚃
+11 東京 → 京都  Café	train  train  train  train  train  train  train  train  train  train  🚃
+12 東京 → 京都  Café	train  train  train  train  train  train  train  train  train  train  🚃
+13 東京 → 京都  Café	train  train  train  train  train  train  train  train  train  train  🚃
+14 東京 → 京都  Café	train  train  train  train  train  train  train  train  train  train  🚃
+15 東京 → 京都  Café	train  train  train  train  train  train  train  train  train  train  🚃
+16 東京 → 京都  Café	train  train  train  train  train  train  train  train  train  train  🚃
+17 東京 → 京都  Café	train  train  train  train  train  train  train  train  train  train  🚃
+18 東京 → 京都  Café	train  train  train  train  train  train  train  train  train  train  🚃
+19 東京 → 京都  Café	train  train  train  train  train  train  train  train  train  train  🚃
+20 東京 → 京都  Café	train  train  train  train  train  train  train  train  train  train  🚃
+21 東京 → 京都  Café	train  train  train  train  train  train  train  train  train  train  🚃
+22 東京 → 京都  Café	train  train  train  train  train  train  train  train  train  train  🚃
+23 京都 → 大阪
+24 京都 → 大阪
+25 京都 → 大阪
+26 京都 → 大阪
+27 京都 → 大阪
+28 京都 → 大阪
+29 京都 → 大阪
+30 京都 → 大阪
+31 京都 → 大阪
+32 京都 → 大阪
+33 京都 → 大阪
+34 京都 → 大阪
+35 京都 → 大阪
+36 京都 → 大阪
+37 京都 → 大阪
+38 京都 → 大阪
+39 京都 → 大阪
+40 京都 → 大阪
+41 京都 → 大阪
+42 京都 → 大阪
+43 京都 → 大阪
+44 京都 → 大阪
+45 京都 → 大阪
+46 京都 → 大阪
+47 京都 → 大阪
+48 京都 → 大阪
+49 京都 → 大阪
+50 京都 → 大阪
+51 京都 → 大阪
+52 京都 → 大阪
+53 京都 → 大阪
+54 京都 → 大阪
+--- keys
+C-x 2 C-x o C-n C-n C-M-v
+--- size 80x24

@@ -1,0 +1,15 @@
+# Switching projects allows an edit in the chosen project and preserves the original directory when switching back.
+--- file top.txt
+outer
+--- file proj/a.txt
+alpha
+--- file proj/b.txt
+beta
+--- file proj/.git/HEAD
+ref: refs/heads/main
+--- file proj/.git/objects/.keep
+<eof>
+--- file proj/.git/refs/.keep
+<eof>
+--- keys
+C-x C-f proj/a.txt RET C-x p f a.txt RET C-x b top.txt RET C-x p p / TAB RET f b.txt RET C-e ! C-x C-s C-x b top.txt RET C-x C-f here.txt RET x C-x C-s

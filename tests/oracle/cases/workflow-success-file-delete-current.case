@@ -1,0 +1,11 @@
+# Bare minus ignores the ordinary mark and deletes the file at point after confirmation.
+--- file docs/a.txt
+red apple
+--- file docs/b.txt
+red berry
+--- file docs/c.txt
+red cherry
+--- file docs/d.txt
+black date
+--- keys
+C-x C-j m n M-- D yes RET q

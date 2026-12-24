@@ -1,0 +1,21 @@
+{
+  "buffer": "today.txt",
+  "text": "done\n",
+  "point": 5,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrote <dir>/notes folder/today.txt",
+  "buffers": [
+    "today.txt",
+    "source.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes folder/today.txt": "done\n",
+    "source.txt": "source\n"
+  },
+  "minibuffer": null
+}

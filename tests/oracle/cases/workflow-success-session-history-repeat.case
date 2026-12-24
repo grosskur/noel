@@ -1,0 +1,7 @@
+# Resuming a recalled search and repeating it finds the second apple.
+--- file words.txt
+apple pear plum
+plum pear apple
+ana banana APPLE pie
+--- keys
+C-s apple RET C-s pear RET C-s plum RET M-< C-s M-n C-s C-s RET

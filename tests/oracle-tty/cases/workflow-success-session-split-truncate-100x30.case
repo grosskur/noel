@@ -1,0 +1,42 @@
+# A narrowed split retains the visible text when it switches from wrapping to truncation.
+--- file essay.txt
+Part 1   short
+Part 2   one two three  one two three  one two three  one two three  one two three  one two three  one two three.
+Part 3   short
+Part 4   one two three  one two three  one two three  one two three  one two three  one two three  one two three.
+Part 5   short
+Part 6   one two three  one two three  one two three  one two three  one two three  one two three  one two three.
+Part 7   short
+Part 8   one two three  one two three  one two three  one two three  one two three  one two three  one two three.
+Part 9   short
+Part 10   one two three  one two three  one two three  one two three  one two three  one two three  one two three.
+Part 11   short
+Part 12   one two three  one two three  one two three  one two three  one two three  one two three  one two three.
+Part 13   short
+Part 14   one two three  one two three  one two three  one two three  one two three  one two three  one two three.
+Part 15   short
+Part 16   one two three  one two three  one two three  one two three  one two three  one two three  one two three.
+Part 17   short
+Part 18   one two three  one two three  one two three  one two three  one two three  one two three  one two three.
+Part 19   short
+Part 20   one two three  one two three  one two three  one two three  one two three  one two three  one two three.
+Part 21   short
+Part 22   one two three  one two three  one two three  one two three  one two three  one two three  one two three.
+Part 23   short
+Part 24   one two three  one two three  one two three  one two three  one two three  one two three  one two three.
+Part 25   short
+Part 26   one two three  one two three  one two three  one two three  one two three  one two three  one two three.
+Part 27   short
+Part 28   one two three  one two three  one two three  one two three  one two three  one two three  one two three.
+Part 29   short
+Part 30   one two three  one two three  one two three  one two three  one two three  one two three  one two three.
+Part 31   short
+Part 32   one two three  one two three  one two three  one two three  one two three  one two three  one two three.
+Part 33   short
+Part 34   one two three  one two three  one two three  one two three  one two three  one two three  one two three.
+Part 35   short
+Part 36   one two three  one two three  one two three  one two three  one two three  one two three  one two three.
+Part 37   short
+--- keys
+C-x 3 C-x o C-v C-x o M-3 C-x }
+--- size 100x30

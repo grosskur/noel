@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.txt",
+  "text": "\t  draft\n\n\theading\n\t    detail\n",
+  "point": 2,
+  "mark": 32,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "    draft\n\n  heading\n      detail\n"
+  },
+  "minibuffer": null
+}

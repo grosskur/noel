@@ -1,0 +1,38 @@
+13 東京 → 京都  Café    train  train  train  train  train  train  train  train  train  train  🚃
+14 東京 → 京都  Café    train  train  train  train  train  train  train  train  train  train  🚃
+15 東京 → 京都  Café    train  train  train  train  train  train  train  train  train  train  🚃
+16 東京 → 京都  Café    train  train  train  train  train  train  train  train  train  train  🚃
+17 東京 → 京都  Café    train  train  train  train  train  train  train  train  train  train  🚃
+18 東京 → 京都  Café    train  train  train  train  train  train  train  train  train  train  🚃
+19 東京 → 京都  Café    train  train  train  train  train  train  train  train  train  train  🚃
+20 東京 → 京都  Café    train  train  train  train  train  train  train  train  train  train  🚃
+21 東京 → 京都  Café    train  train  train  train  train  train  train  train  train  train  🚃
+22 東京 → 京都  Café    train  train  train  train  train  train  train  train  train  train  🚃
+23 京都 → 大阪
+24 京都 → 大阪
+25 京都 → 大阪
+26 京都 → 大阪
+-UUU:--- F1  routes.txt     47% L13    (Text) ------------------------------------------------------
+01 東京 → 京都  Café    train  train  train  train  train  train  train  train  train  train  🚃
+02 東京 → 京都  Café    train  train  train  train  train  train  train  train  train  train  🚃
+03 東京 → 京都  Café    train  train  train  train  train  train  train  train  train  train  🚃
+04 東京 → 京都  Café    train  train  train  train  train  train  train  train  train  train  🚃
+05 東京 → 京都  Café    train  train  train  train  train  train  train  train  train  train  🚃
+06 東京 → 京都  Café    train  train  train  train  train  train  train  train  train  train  🚃
+07 東京 → 京都  Café    train  train  train  train  train  train  train  train  train  train  🚃
+08 東京 → 京都  Café    train  train  train  train  train  train  train  train  train  train  🚃
+09 東京 → 京都  Café    train  train  train  train  train  train  train  train  train  train  🚃
+10 東京 → 京都  Café    train  train  train  train  train  train  train  train  train  train  🚃
+11 東京 → 京都  Café    train  train  train  train  train  train  train  train  train  train  🚃
+12 東京 → 京都  Café    train  train  train  train  train  train  train  train  train  train  🚃
+13 東京 → 京都  Café    train  train  train  train  train  train  train  train  train  train  🚃
+-UUU:--- F1  routes.txt     Top L3     (Text) ------------------------------------------------------
+
+--- cursor 0 17
+--- attrs
+14 0-12 fg=252 bg=239
+14 13-24 fg=252 bg=239 bold
+14 25-99 fg=252 bg=239
+28 0-12 fg=7 bg=236
+28 13-24 fg=7 bg=236 bold
+28 25-99 fg=7 bg=236

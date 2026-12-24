@@ -1,0 +1,21 @@
+{
+  "buffer": "draft.txt",
+  "text": "Draft ready\n",
+  "point": 12,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrote <dir>/draft.txt",
+  "buffers": [
+    "draft.txt",
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "draft.txt": "Draft ready\n",
+    "notes.txt": "Report\n"
+  },
+  "minibuffer": null
+}

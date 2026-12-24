@@ -1,0 +1,7 @@
+# A prefix opens kill history and the second entry becomes the search string.
+--- file words.txt
+apple pear plum
+plum pear apple
+ana banana APPLE pie
+--- keys
+C-SPC M-f M-w C-f C-SPC M-f M-w C-f C-SPC M-f M-w C-n C-a C-s C-u M-y M-p M-p RET RET

@@ -537,6 +537,30 @@ pub fn yank_pop(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     Ok(())
 }
 
+/// The chooser is shared with isearch. Only a buffer yank moves the
+/// kill ring pointer, and a search can read from a read-only buffer.
+pub(super) fn read_from_kill_ring(ed: &mut Editor) -> Result<String, CmdError> {
+    let entries: Vec<String> = ed.kill_ring.entries().map(str::to_string).collect();
+    let saved = ed
+        .histories
+        .lists
+        .insert(HistKind::KillRing, entries.clone());
+    let result = ed.completing_read(
+        "Yank from kill-ring: ",
+        entries,
+        Require::No,
+        "",
+        HistKind::KillRing,
+        Vec::new(),
+    );
+    if let Some(saved) = saved {
+        ed.histories.lists.insert(HistKind::KillRing, saved);
+    } else {
+        ed.histories.lists.remove(&HistKind::KillRing);
+    }
+    result
+}
+
 /// `yank-pop` with no preceding yank: choose an entry with completion
 /// (`yank-from-kill-ring`).
 fn yank_from_kill_ring(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
@@ -545,22 +569,9 @@ fn yank_from_kill_ring(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     }
     ed.check_recursive_minibuffer()?;
     ed.barf_if_read_only()?;
-    let entries: Vec<String> = ed.kill_ring.entries().map(str::to_string).collect();
-    // The kill ring itself is the history, newest first.
-    ed.histories
-        .lists
-        .insert(HistKind::KillRing, entries.clone());
-    let s = ed.completing_read(
-        "Yank from kill-ring: ",
-        entries.clone(),
-        Require::No,
-        "",
-        HistKind::KillRing,
-        Vec::new(),
-    )?;
-    ed.histories.lists.remove(&HistKind::KillRing);
-    // Choosing an entry moves the yank pointer to it.
-    if let Some(i) = entries.iter().position(|e| *e == s) {
+    let s = read_from_kill_ring(ed)?;
+    let chosen = ed.kill_ring.entries().position(|e| e == s);
+    if let Some(i) = chosen {
         ed.kill_ring.set_yank_index(i);
     }
     let pt = ed.point();

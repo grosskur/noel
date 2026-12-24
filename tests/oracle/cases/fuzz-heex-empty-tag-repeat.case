@@ -1,0 +1,6 @@
+# A second step passes the next missing component name and reaches h1.
+--- file a.heex
+<<point>><><h1>Hi</h1>
+--- mode heex-ts-mode
+--- keys
+M-2 M-e

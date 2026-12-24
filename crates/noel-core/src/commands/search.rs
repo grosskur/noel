@@ -151,7 +151,7 @@ pub fn commands() -> Vec<CommandSpec> {
             isearch_yank_pop_only,
             n,
             "&optional ARG",
-            "Replace the kill just added to the search string with the one before it."
+            "Replace the kill just added to the search string with the one before it.\nWith C-u, choose a kill to append to the search string."
         ),
         cmd!(
             "isearch-edit-string",
@@ -481,11 +481,32 @@ pub fn isearch_yank_kill(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 
 pub fn isearch_yank_pop_only(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     active(ed)?;
+    if arg == PrefixArg::Raw(4) {
+        if ed.kill_ring.is_empty() {
+            return Err(CmdError::user("Kill ring is empty"));
+        }
+        let saved = ed.isearch.clone().unwrap();
+        ed.isearch_done(true, true);
+        let result = super::kill::read_from_kill_ring(ed);
+        ed.isearch = Some(saved);
+        ed.overriding_map = ed.keymaps.by_name("isearch-mode-map");
+        return match result {
+            Ok(s) => {
+                // Choosing text ends the yank sequence. A following M-y
+                // appends the current kill instead of rotating this choice.
+                ed.this_command = None;
+                ed.isearch_yank_string(&s);
+                Ok(())
+            }
+            Err(CmdError::Quit) => ed.isearch_abort(),
+            Err(e) => Err(e),
+        };
+    }
     let after_yank = matches!(
         ed.last_command,
         Some("isearch-yank-kill" | "isearch-yank-pop" | "isearch-yank-pop-only")
     );
-    if !after_yank || arg.is_raw() {
+    if !after_yank {
         return isearch_yank_kill(ed, PrefixArg::None);
     }
     if !ed.isearch_delete_char() {

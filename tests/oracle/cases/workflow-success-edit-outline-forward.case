@@ -1,0 +1,26 @@
+# Jumping ahead two sections skips nested headings and edits March.
+--- file notes.md
+# Notes
+
+## January
+
+<point>Meeting notes.
+
+### Tasks
+
+Call the team.
+
+## February
+
+### Travel
+
+Book tickets.
+
+## March
+
+Follow up.
+
+# Archive
+--- mode markdown-ts-mode
+--- keys
+M-2 C-c C-f C-e SPC review

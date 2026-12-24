@@ -1,0 +1,28 @@
+{
+  "buffer": "here.txt",
+  "text": "x\n",
+  "point": 2,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrote <dir>/here.txt",
+  "buffers": [
+    "here.txt",
+    "top.txt",
+    "b.txt",
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "here.txt": "x\n",
+    "proj/.git/HEAD": "ref: refs/heads/main\n",
+    "proj/.git/objects/.keep": "",
+    "proj/.git/refs/.keep": "",
+    "proj/a.txt": "alpha\n",
+    "proj/b.txt": "beta!\n",
+    "top.txt": "outer\n"
+  },
+  "minibuffer": null
+}

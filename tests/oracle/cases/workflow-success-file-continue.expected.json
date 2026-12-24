@@ -1,0 +1,27 @@
+{
+  "buffer": "c.txt",
+  "text": "gold cherry\n",
+  "point": 5,
+  "mark": 1,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "c.txt",
+    "b.txt",
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    ".git/HEAD": "ref: refs/heads/main\n",
+    ".git/objects/.keep": "",
+    ".git/refs/.keep": "",
+    "docs/a.txt": "gold apple\n",
+    "docs/b.txt": "red berry\n",
+    "docs/c.txt": "gold cherry\n",
+    "docs/d.txt": "black date\n"
+  },
+  "minibuffer": null
+}

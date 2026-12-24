@@ -1,0 +1,32 @@
+apple pear plum
+plum pear apple
+ana banana APPLE pie
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+-UU-:--- F1  words.txt      All L2     (Text Isearch) --------------------------
+I-search: pear
+--- cursor 9 1
+--- attrs
+0 6-9 bg=66
+1 5-8 fg=88 bg=211
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236
+23 0-9 fg=6

@@ -650,6 +650,10 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
         bind(km, dired, k, c);
     }
     let view = km.create("view-mode-map", None);
+    for d in 0..=9 {
+        bind(km, view, &d.to_string(), "digit-argument");
+    }
+    bind(km, view, "-", "negative-argument");
     for (k, c) in [
         ("q", "View-quit"),
         ("Q", "View-quit-all"),

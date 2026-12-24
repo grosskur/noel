@@ -1,0 +1,11 @@
+# A numeric minus one deletes the preceding file and keeps the marked file and the file at point.
+--- file docs/a.txt
+red apple
+--- file docs/b.txt
+red berry
+--- file docs/c.txt
+red cherry
+--- file docs/d.txt
+black date
+--- keys
+C-x C-j m n M-- 1 D yes RET q

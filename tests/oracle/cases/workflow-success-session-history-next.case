@@ -1,0 +1,7 @@
+# Advancing twice through search history resumes at the middle entry.
+--- file words.txt
+apple pear plum
+plum pear apple
+ana banana APPLE pie
+--- keys
+C-s apple RET C-s pear RET C-s plum RET M-< C-s M-n M-n C-s RET

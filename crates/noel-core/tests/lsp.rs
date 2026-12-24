@@ -256,6 +256,64 @@ fn fenced_definition_uses_the_language_server_and_returns_to_markdown() {
     assert_eq!(documents(&mut h).as_object().unwrap().len(), 1);
 }
 
+// The batch oracle manages only one file. This lookup needs a managed
+// Go file and a separate Markdown host with two fences in the same project.
+#[test]
+fn fenced_definitions_mix_markdown_and_project_locations() {
+    #[cfg(debug_assertions)]
+    let _trace =
+        noel_core::testing::CommandTrace::start("workflow", "lsp_fenced_project_locations");
+    let script = json!({
+        "capabilities": {"definitionProvider": true},
+        "responses": {"textDocument/definition": [
+            {"uri": "${uri}", "range": range(1, 5, 1, 10)},
+            {"uri": "${file:main.go}", "range": range(2, 5, 2, 10)}
+        ]},
+    });
+    let block = "package main\nfunc greet() {}\nfunc run() { /*🦀*/ greet() }\n";
+    let md = format!("# Calls\n\n```go\ngreet()\n```\n\n```go\n{block}```\n");
+    let source = "package main\n\nfunc greet() { println(\"Hi\") }\n";
+    let mut h = harness(script, "main.go", source).file("guide.md", &md);
+    connect(&mut h);
+    h.type_keys("C-x C-f guide.md RET M-> C-r greet RET");
+    let call = md.rfind("greet").unwrap();
+    assert_eq!(h.point(), call);
+    h.type_keys("M-.");
+    assert_eq!(h.ed.cur().name, "*xref*", "{:?}", h.message());
+    // The temporary document's line 2 is line 9 in the host.
+    assert!(
+        h.text().contains("guide.md\n9:func greet() {}"),
+        "{}",
+        h.text()
+    );
+    assert!(h.text().contains("main.go\n3:func greet()"));
+    assert!(!h.text().contains("noel-block-"));
+    h.type_keys("N RET");
+    assert_eq!(h.ed.cur().name, "main.go");
+    assert_eq!(h.point(), source.find("greet").unwrap());
+    h.type_keys("M-,");
+    assert_eq!(h.ed.cur().name, "guide.md");
+    assert_eq!(h.point(), call);
+    let log = received(&mut h);
+    let definition = log
+        .iter()
+        .find(|m| m["method"] == "textDocument/definition")
+        .unwrap();
+    let document = &definition["params"]["textDocument"]["uri"];
+    let open = log
+        .iter()
+        .find(|m| {
+            m["method"] == "textDocument/didOpen" && m["params"]["textDocument"]["uri"] == *document
+        })
+        .unwrap();
+    assert_eq!(open["params"]["textDocument"]["text"], block);
+    assert_eq!(
+        definition["params"]["position"],
+        json!({"line":2, "character":20})
+    );
+    assert_eq!(documents(&mut h).as_object().unwrap().len(), 1);
+}
+
 #[test]
 fn says_when_nothing_is_found() {
     let script = json!({"capabilities": {"definitionProvider": true, "referencesProvider": true}});
@@ -667,6 +725,58 @@ fn runs_code_actions() {
     );
     h.type_keys("M-x refactor-inline RET");
     assert!(h.text().contains("\tbar()\n"), "{}", h.text());
+}
+
+// Batch snapshots cannot inspect the UTF-16 ranges sent to the server
+// or the documents it holds between two refactorings.
+#[test]
+fn extract_then_inline_tracks_server_positions() {
+    #[cfg(debug_assertions)]
+    let _trace = noel_core::testing::CommandTrace::start("workflow", "lsp_extract_then_inline");
+    let source = "package main\nfunc run() { println(\"🦀\", 2+3) }\n";
+    let extracted = "package main\nfunc run() { sum := 2+3; println(\"🦀\", sum) }\n";
+    let script = json!({
+        "capabilities": {"codeActionProvider": true},
+        "responses": {"textDocument/codeAction": {"$seq": [
+            [{"title": "Extract sum", "kind": "refactor.extract.variable",
+              "edit": {"changes": {"${uri}": [
+                {"range": range(1, 13, 1, 13), "newText": "sum := 2+3; "},
+                {"range": range(1, 27, 1, 30), "newText": "sum"}
+              ]}}}],
+            [{"title": "Inline sum", "kind": "refactor.inline.variable",
+              "edit": {"changes": {"${uri}": [
+                {"range": range(1, 13, 1, 25), "newText": ""},
+                {"range": range(1, 39, 1, 42), "newText": "2+3"}
+              ]}}}]
+        ]}},
+    });
+    let mut h = harness(script, "main.go", source);
+    connect(&mut h);
+    let file = uri(&h, "main.go");
+    h.type_keys("C-s 2+3 RET M-3 C-b C-SPC M-3 C-f M-x refactor-extract RET");
+    assert_eq!(h.text(), extracted);
+    assert_eq!(h.point(), extracted.rfind("sum").unwrap() + 3);
+    sync(&mut h);
+    assert_eq!(documents(&mut h)[&file]["text"], extracted);
+    h.type_keys("C-b M-x refactor-inline RET");
+    assert_eq!(h.text(), source);
+    let requests: Vec<_> = received(&mut h)
+        .into_iter()
+        .filter(|m| m["method"] == "textDocument/codeAction")
+        .map(|m| m["params"].clone())
+        .collect();
+    assert_eq!(requests.len(), 2);
+    assert_eq!(requests[0]["context"]["only"], json!(["refactor.extract"]));
+    assert_eq!(requests[0]["range"], range(1, 27, 1, 30));
+    assert_eq!(requests[1]["context"]["only"], json!(["refactor.inline"]));
+    assert_eq!(requests[1]["range"], range(1, 39, 1, 42));
+    h.type_keys("C-/");
+    assert_eq!(h.text(), extracted);
+    h.type_keys("C-/");
+    assert_eq!(h.text(), source);
+    assert!(!h.ed.cur().is_modified());
+    sync(&mut h);
+    assert_eq!(documents(&mut h)[&file]["text"], source);
 }
 
 #[test]

@@ -1,0 +1,21 @@
+{
+  "buffer": "main.go",
+  "text": "package main\n\nfunc double(a, b int) int {\n\tsum := a + b\n\treturn sum * 2\n}\n",
+  "point": 65,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Undo",
+  "buffers": [
+    "main.go",
+    "*scratch*",
+    "*Messages*",
+    "*EGLOT (<dir-name>/fake-lsp) events*"
+  ],
+  "files": {
+    "main.go": "package main\n\nfunc double(a, b int) int {\n\tsum := a + b\n\treturn sum * 2\n}\n"
+  },
+  "minibuffer": null,
+  "server_text": "package main\n\nfunc double(a, b int) int {\n\tsum := a + b\n\treturn sum * 2\n}\n"
+}

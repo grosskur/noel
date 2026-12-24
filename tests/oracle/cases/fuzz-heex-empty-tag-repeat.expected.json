@@ -1,0 +1,19 @@
+{
+  "buffer": "a.heex",
+  "text": "<><><h1>Hi</h1>\n",
+  "point": 8,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.heex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.heex": "<><><h1>Hi</h1>\n"
+  },
+  "minibuffer": null
+}

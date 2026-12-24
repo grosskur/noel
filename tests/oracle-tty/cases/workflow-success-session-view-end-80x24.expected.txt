@@ -1,0 +1,30 @@
+line 1
+line 2
+line 3
+line 4
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+-UU-:%%- F1  b.txt          All L5     (Text View) -----------------------------
+End of buffer.  Type q to quit viewing.
+--- cursor 0 4
+--- attrs
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236
+23 21-21 fg=152 bg=236

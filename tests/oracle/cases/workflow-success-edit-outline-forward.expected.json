@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "# Notes\n\n## January\n\nMeeting notes.\n\n### Tasks\n\nCall the team.\n\n## February\n\n### Travel\n\nBook tickets.\n\n## March review\n\nFollow up.\n\n# Archive\n",
+  "point": 120,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "# Notes\n\n## January\n\nMeeting notes.\n\n### Tasks\n\nCall the team.\n\n## February\n\n### Travel\n\nBook tickets.\n\n## March\n\nFollow up.\n\n# Archive\n"
+  },
+  "minibuffer": null
+}

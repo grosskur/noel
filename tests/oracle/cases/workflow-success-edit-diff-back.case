@@ -1,0 +1,20 @@
+# Moving back two file headers from the notes file reaches the title file.
+--- file report.diff
+diff -u a/title b/title
+@@ -1 +1 @@
+-Before
++After
+diff -u a/notes b/notes
+@@ -1 +1 @@
+-old
++new
+@@ -8 +8 @@
+-last
++e<point>nd
+diff -u a/tasks b/tasks
+@@ -1 +1 @@
+-open
++closed
+--- mode diff-mode
+--- keys
+C-x C-q M-2 P

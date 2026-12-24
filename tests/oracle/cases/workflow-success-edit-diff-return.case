@@ -1,0 +1,20 @@
+# From a file header, the previous-file command jumps past both hunks to the prior file header.
+--- file report.diff
+diff -u a/title b/title
+@@ -1 +1 @@
+-Before
++After
+diff -u a/notes b/notes
+@@ -1 +1 @@
+-old
++new
+@@ -8 +8 @@
+-last
++end
+<point>diff -u a/tasks b/tasks
+@@ -1 +1 @@
+-open
++closed
+--- mode diff-mode
+--- keys
+C-x C-q {
