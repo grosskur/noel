@@ -1,0 +1,8 @@
+# An unmatched first pattern has no preceding arm.
+--- file a.sh
+case "$1" in
+    <point>) echo "hello" ;;
+esac
+--- mode bash-ts-mode
+--- keys
+C-M-f

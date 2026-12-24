@@ -48,7 +48,12 @@ pub(crate) fn indent(cx: &Cx) -> Indentation {
     if let Some(i) = rules::keep(cx, &TABLE) {
         return i;
     }
-    if let Some(col) = generic::recover(cx, false) {
+    // RET and TAB while editing existing commands consult the recovered
+    // tree. An unmatched parenthesis alone doesn't start an argument
+    // list. Keep the bracket fallback while typing at the end.
+    if (!cx.opts.major_mode || cx.opts.typing_newline)
+        && let Some(col) = generic::recover(cx, false)
+    {
         return Indentation::Column(col);
     }
     let site = Site::new(cx, TABLE.transparent);
@@ -57,6 +62,27 @@ pub(crate) fn indent(cx: &Cx) -> Indentation {
     // no node that starts the line, and no rule for it.
     if starts_with_text(&site) {
         return Indentation::Keep;
+    }
+    // The mode anchors a command's arguments to the command, even
+    // when the argument list starts on the first comment's line.
+    // An incomplete command can lose its enclosing command node
+    // entirely. Its argument list then takes the offset from column 0.
+    let node = site.node.map(|n| n.kind());
+    if cx.opts.major_mode && node != Some(")") {
+        let command = match site.parent.kind() {
+            "argument_list" => site.grandparent(),
+            "normal_command" => Some(site.parent),
+            _ if node == Some("argument_list") && !site.parent.is_error() => Some(site.parent),
+            _ => None,
+        };
+        if let Some(cmd) = command {
+            let base = if cmd.is_error() {
+                0
+            } else {
+                cx.bol_column(cmd.start_byte())
+            };
+            return Indentation::Column(base + cx.opts.offset);
+        }
     }
     // With no rule, the line stays as it is, and so does point.
     match rules::column(cx, &TABLE, &site) {

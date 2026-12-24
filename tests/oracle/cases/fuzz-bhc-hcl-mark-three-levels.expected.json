@@ -1,0 +1,19 @@
+{
+  "buffer": "a.hcl",
+  "text": "job \"worker\" {\n  group \"jobs\" {\n    task \"run\" {\n      driver = \"exec\"\n    }\n  }\n}\n",
+  "point": 16,
+  "mark": 82,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "a.hcl",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.hcl": "job \"worker\" {\n  group \"jobs\" {\n    task \"run\" {\n      driver = \"exec\"\n    }\n  }\n}\n"
+  },
+  "minibuffer": null
+}

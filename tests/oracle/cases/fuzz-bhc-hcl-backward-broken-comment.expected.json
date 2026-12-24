@@ -1,0 +1,19 @@
+{
+  "buffer": "a.hcl",
+  "text": "x = \"test\na# b \"A\" {\n  value\n",
+  "point": 11,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.hcl",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.hcl": "x = \"test\na# b \"A\" {\n  value\n"
+  },
+  "minibuffer": null
+}

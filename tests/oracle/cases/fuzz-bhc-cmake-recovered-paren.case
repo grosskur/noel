@@ -1,0 +1,7 @@
+# A parenthesis in a recovered command still belongs to that command.
+--- file CMakeLists.txt
+set<point>(x [[a b]])
+set(y z)
+--- mode cmake-ts-mode
+--- keys
+RET

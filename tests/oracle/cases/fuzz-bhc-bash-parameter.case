@@ -1,0 +1,9 @@
+# An expansion split over several lines keeps its previous argument column.
+--- file a.sh
+foo() {
+    local name=${1:-wor
+                 bx<point>d}
+}
+--- mode bash-ts-mode
+--- keys
+RET

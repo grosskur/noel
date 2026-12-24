@@ -1,0 +1,12 @@
+# Before the next brace, mark-defun can find a later template header.
+--- file a.hcl
+variable "name" {
+  default = "world"
+}
+
+output<point> "hello" {
+  value = "Hello, ${var.name}!"
+}
+--- mode hcl-mode
+--- keys
+C-M-h

@@ -1,0 +1,7 @@
+# Region undo can select the position saved by dabbrev alone.
+--- file CMakeLists.txt
+hello
+message(h<point>ello main.c)
+--- mode cmake-ts-mode
+--- keys
+C-t C-/ M-/ C-M-SPC C-/

@@ -1,0 +1,8 @@
+# On entering a line from its newline, scan past the whole hash comment.
+--- file a.hcl
+x = "test
+a# b "A" {
+<point>  value
+--- mode hcl-mode
+--- keys
+C-M-b

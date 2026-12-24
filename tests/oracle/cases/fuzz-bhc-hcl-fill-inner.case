@@ -1,0 +1,10 @@
+# The nested block inherits the existing parent indentation.
+--- file a.hcl
+ job "web" {
+ group "api" {
+   count = <point>2
+    }
+ }
+--- mode hcl-mode
+--- keys
+M-q

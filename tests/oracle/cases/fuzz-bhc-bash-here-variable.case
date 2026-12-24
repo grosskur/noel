@@ -1,0 +1,9 @@
+# A variable reference does not open a literal heredoc.
+--- file a.sh
+greet() {
+    cat <<$name
+Hello
+}<point>
+--- mode bash-ts-mode
+--- keys
+C-M-u

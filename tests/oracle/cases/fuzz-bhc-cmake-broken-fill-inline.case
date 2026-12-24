@@ -1,0 +1,9 @@
+# A trailing comment on unfinished code counts as text.
+--- file CMakeLists.txt
+# build
+,pr				# <point>
+
+oject(hello)
+--- mode cmake-ts-mode
+--- keys
+M-q

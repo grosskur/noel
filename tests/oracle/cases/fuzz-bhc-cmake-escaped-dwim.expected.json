@@ -1,0 +1,19 @@
+{
+  "buffer": "CMakeLists.txt",
+  "text": "foo( x \\# foo)\t\t\t# \n",
+  "point": 20,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "CMakeLists.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "CMakeLists.txt": "foo( x \\# foo)\n"
+  },
+  "minibuffer": null
+}

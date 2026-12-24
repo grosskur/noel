@@ -16,13 +16,7 @@ pub(crate) fn indent(cx: &Cx, tree: &Tree) -> Indentation {
     // continuation and closing delimiter rules are different.
     let st = crate::Structure::new(cx.text, Some(tree), Some(cx.lang));
     let pos = cx.bol;
-    if st.context_at(pos) != crate::Context::Code
-        || (cx.root.has_error()
-            && cx.start > cx.text.point_min()
-            && st
-                .open_quote_on_line(cx.start - 1, "\"")
-                .is_some_and(|q| st.context_at(q) != crate::Context::Comment))
-    {
+    if st.context_at(pos) != crate::Context::Code {
         return Indentation::Keep;
     }
     if let Ok(open) = st.up_list(pos, -1)
@@ -37,7 +31,18 @@ pub(crate) fn indent(cx: &Cx, tree: &Tree) -> Indentation {
     let previous = (first..cx.line).rev().find(|&line| {
         !cx.is_blank_line(line) && st.context_at(cx.text.line_start(line)) == crate::Context::Code
     });
-    Indentation::Column(previous.map_or(0, |line| cx.line_indent(line)))
+    // Searching back over blank lines stops at the first line.
+    // Its leading blanks still supply a column for the next line.
+    Indentation::Column(previous.map_or_else(
+        || {
+            if first < cx.line {
+                cx.line_indent(first)
+            } else {
+                0
+            }
+        },
+        |line| cx.line_indent(line),
+    ))
 }
 
 static TABLE: Table = Table {

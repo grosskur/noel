@@ -1,0 +1,11 @@
+# A missing quote leaves the following line in a string.
+--- file a.hcl
+job "web" {
+  group "
+<point>{
+    count = 2
+  }
+}
+--- mode hcl-mode
+--- keys
+C-M-d

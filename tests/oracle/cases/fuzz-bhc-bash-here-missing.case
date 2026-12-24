@@ -1,0 +1,8 @@
+# A scan from the opening newline needs a matching end marker.
+--- file a.sh
+cat <<eof<point>
+Hello, $name
+EOF
+--- mode bash-ts-mode
+--- keys
+C-M-f

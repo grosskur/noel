@@ -1,0 +1,6 @@
+# The first bracket in a bracket argument admits list descent.
+--- file CMakeLists.txt
+set(x <point>[[a b]])
+--- mode cmake-ts-mode
+--- keys
+C-M-d

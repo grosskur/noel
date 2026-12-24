@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "foo(\n\n) {\n    if\n\t[ -n \"$1\" ]; then\n\techo hi\n    fi\n}\n",
+  "point": 1,
+  "mark": 55,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Indenting region...done",
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "foo(\n\n) {\nif\n[ -n \"$1\" ]; then\n  echo hi\nfi\n}\n"
+  },
+  "minibuffer": null
+}

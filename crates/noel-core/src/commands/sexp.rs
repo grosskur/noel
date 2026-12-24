@@ -304,11 +304,19 @@ fn punct_or_space(ed: &Editor, c: char) -> bool {
         '<' | '>' => sgml,
         // Atom and attribute prefixes stop a punctuation skip.
         ':' | '@' if lang == Some(Lang::Elixir) => true,
-        '$' if lang == Some(Lang::Bash) => true,
+        '$' if matches!(lang, Some(Lang::Bash | Lang::Cmake)) => true,
         // An escape starts a sexp, including inside a comment.
-        '\\' if matches!(lang, Some(Lang::Go | Lang::C)) => true,
+        '\\' if matches!(lang, Some(Lang::Go | Lang::C | Lang::Cmake)) => true,
         '(' | ')' | '`' if lang == Some(Lang::Yaml) => false,
-        '\'' | '`' if matches!(lang, Some(Lang::GoMod | Lang::GoWork)) => false,
+        '\'' | '`' if lang == Some(Lang::Cmake) => false,
+        '\'' | '`'
+            if matches!(
+                lang,
+                Some(Lang::GoMod | Lang::GoWork | Lang::Hcl | Lang::Terraform)
+            ) =>
+        {
+            false
+        }
         // Text mode treats both double quotes and backquotes as
         // punctuation. The words inside transpose independently.
         '"' | '`' if matches!(lang, None | Some(Lang::Sql)) => false,
@@ -454,6 +462,8 @@ fn sexp_ends(ed: &mut Editor, arg: i64) -> Result<(usize, usize), CmdError> {
                         | noel_syntax::Lang::Yaml
                         | noel_syntax::Lang::Make
                         | noel_syntax::Lang::GoMod
+                        | noel_syntax::Lang::Hcl
+                        | noel_syntax::Lang::Terraform
                 )
             ))
             && let Some(c) = ed.structure().comment_beside(q, arg < 0)
@@ -822,6 +832,11 @@ pub fn mark_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let to = if region && n >= 0 {
         // Extend the region to the end of the next defun.
         let m = ed.cur().mark_pos().unwrap_or(pt);
+        // Without a block header, HCL's failed extension leaves
+        // the existing region intact, including point.
+        if n > 0 && hcl_mode(ed) && ed.structure().hcl_block_end(m, 1).is_none() {
+            return Err(user("End of buffer"));
+        }
         let p = extend_defun_mark(ed, m, n, diff)?;
         ed.cur_mut().set_mark_pos(p);
         pt

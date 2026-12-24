@@ -1,0 +1,9 @@
+# A backward sexp scan skips delimiters on a hash line.
+--- file CMakeLists.txt
+if
+(Debug
+# )
+  <point>add_executable(hello)
+--- mode cmake-ts-mode
+--- keys
+C-M-b

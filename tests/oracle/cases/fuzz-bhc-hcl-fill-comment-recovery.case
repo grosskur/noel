@@ -1,0 +1,10 @@
+# Only fill the trailing comment on a damaged attribute.
+--- file a.hcl
+job "web" {
+  group "api" {
+    2 = count<point>	# note   more
+  }
+}
+--- mode hcl-mode
+--- keys
+M-q

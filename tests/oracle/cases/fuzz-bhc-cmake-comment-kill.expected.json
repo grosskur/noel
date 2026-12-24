@@ -1,0 +1,21 @@
+{
+  "buffer": "CMakeLists.txt",
+  "text": "if(A)\n\n  foo()\nendif()\n",
+  "point": 7,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "   # docs"
+  ],
+  "message": null,
+  "buffers": [
+    "CMakeLists.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "CMakeLists.txt": "if(A)\n   # docs\nfoo()\nendif()\n"
+  },
+  "minibuffer": null
+}

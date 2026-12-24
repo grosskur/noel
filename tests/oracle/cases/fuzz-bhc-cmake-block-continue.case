@@ -1,0 +1,8 @@
+# In a block the comment after a command continues at its own column.
+--- file CMakeLists.txt
+if(A)
+  foo(x) # <point>note
+endif()
+--- mode cmake-ts-mode
+--- keys
+M-j

@@ -1,0 +1,9 @@
+# The brace inside an unfinished heredoc cannot close an outer list.
+--- file a.sh
+greet() {
+    <point>cat <<EOF
+Hello
+}
+--- mode bash-ts-mode
+--- keys
+M-- C-M-u

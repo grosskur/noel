@@ -1,0 +1,7 @@
+# An unclosed quoted shell test suppresses code indentation on a new line.
+--- file a.sh
+foo() { if [ -n "$
+<point><eof>
+--- mode bash-ts-mode
+--- keys
+RET

@@ -1,0 +1,8 @@
+# A first comment inside a command follows its opening line.
+--- file CMakeLists.txt
+  set(
+       <point># sources
+)
+--- mode cmake-ts-mode
+--- keys
+TAB

@@ -376,9 +376,19 @@ fn comment_search_forward(
         let found = t.search_forward(&re, pos, t.rope().floor_char_boundary(limit))?;
         return (found.start() < found.end()).then_some((found.start(), found.end()));
     }
-    // A hash embedded in a Make word is a symbol constituent. A
-    // continued comment can also contain hashes on a later line.
-    if structure.lang == Some(noel_syntax::Lang::Make) {
+    // CMake can escape a hash. In Make it can be part of a word
+    // or inside a continued comment on the next line.
+    if matches!(
+        structure.lang,
+        Some(noel_syntax::Lang::Make | noel_syntax::Lang::Cmake)
+    ) {
+        if !t
+            .chars_from(pos)
+            .take_while(|&(p, _)| p < limit)
+            .any(|(_, c)| c == '#')
+        {
+            return None;
+        }
         pos = structure.comment_between(pos, limit)?.start;
     }
     while pos < limit {
@@ -521,9 +531,13 @@ fn comment_choose_indent(ed: &Editor, syn: &Syntax, indent: usize) -> usize {
         // `comment-inline-offset` is 1.
         column(ed, before) + 1
     };
-    // A doubled Bazel starter is indented like code. On an existing
+    // A doubled Bazel or CMake starter is indented like code. On an existing
     // line of code this leaves only the inline offset.
-    if ed.cur().mode.lang() == Some(noel_syntax::Lang::Starlark) && t.starts_with_at(pt, "##") {
+    if matches!(
+        ed.cur().mode.lang(),
+        Some(noel_syntax::Lang::Starlark | noel_syntax::Lang::Cmake)
+    ) && t.starts_with_at(pt, "##")
+    {
         return min;
     }
     if max < min {
@@ -638,7 +652,17 @@ fn comment_indent(ed: &mut Editor) -> CmdResult {
         }
         return Ok(());
     }
-    let found = comment_search_forward(ed.cur(), &syn, bol, eol);
+    let mut found = comment_search_forward(ed.cur(), &syn, bol, eol);
+    // In CMake only the first two hashes belong to the starter.
+    // A heading with three or more hashes goes to the left margin.
+    let mut heading = false;
+    if ed.cur().mode.lang() == Some(noel_syntax::Lang::Cmake)
+        && let Some((at, _)) = found
+        && t.starts_with_at(at, "###")
+    {
+        found = Some((at, at + 2));
+        heading = true;
+    }
     // A syntactic comment whose opening delimiter isn't recognized by
     // the mode's starter regexp requires looking before the line.
     if bol == ed.point_min()
@@ -678,13 +702,14 @@ fn comment_indent(ed: &mut Editor) -> CmdResult {
     // `sgml-comment-indent`, the HTML modes' `comment-indent-function`,
     // answers 0: a single space after code, and the left margin for a
     // comment alone on its line, however its line would be indented.
-    let sgml = ed
-        .cur()
-        .mode
-        .lang()
-        .is_some_and(noel_syntax::Lang::is_markup);
+    let flush_left = heading
+        || ed
+            .cur()
+            .mode
+            .lang()
+            .is_some_and(noel_syntax::Lang::is_markup);
     let comment_column = ed.get::<s::CommentColumn>().max(0) as usize;
-    let wanted = if sgml { 0 } else { comment_column };
+    let wanted = if flush_left { 0 } else { comment_column };
     let (begpos, cpos) = match found {
         Some(f) => f,
         None => {
@@ -739,7 +764,7 @@ fn comment_indent(ed: &mut Editor) -> CmdResult {
         && ed.cur().comment_start.is_some()
         && matches!(t.char_at(begpos), Some(' ' | '\t'));
     let alone = at_margin && !in_indent;
-    let result = if alone && !sgml {
+    let result = if alone && !flush_left {
         indent_according_to_mode(ed)
     } else {
         if ed.cur().mode.lang() == Some(noel_syntax::Lang::Ruby) {
@@ -807,7 +832,16 @@ fn comment_kill(ed: &mut Editor, n: i64, has_arg: bool) -> CmdResult {
                 .text
                 .add_marker(pt, noel_text::Insertion::StayBefore);
             let r = crate::commands::kill::kill_region_between(ed, start, end).and_then(|_| {
-                ed.set_point(start);
+                // CMake's line comment motion crosses the newline.
+                // Keep that line break, but reindent the following line.
+                let after = if ed.cur().mode.lang() == Some(noel_syntax::Lang::Cmake)
+                    && ed.cur().text.char_at(start) == Some('\n')
+                {
+                    ed.cur().text.next_char_pos(start)
+                } else {
+                    start
+                };
+                ed.set_point(after);
                 indent_according_to_mode(ed)
             });
             let p = ed.cur().text.marker_pos(mark);
@@ -1190,9 +1224,9 @@ fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
                 break;
             }
             // comment-line examines the selected lines in isolation,
-            // even when they are part of a continued comment.
+            // even inside a continued comment or a quoted argument.
             let make = ed.cur().mode.lang() == Some(noel_syntax::Lang::Make);
-            let start = if make {
+            let start = if make || ed.cur().mode.lang() == Some(noel_syntax::Lang::Cmake) {
                 let p = super::motion::skip_whitespace(t, pos, lim);
                 (p < lim && t.char_at(p) == Some('#')).then_some(p)
             } else {
@@ -1448,7 +1482,7 @@ fn comment_only(ed: &mut Editor, beg: usize, end: usize) -> Result<bool, CmdErro
             pos = t.line_limit(pos);
             continue;
         }
-        if ed.cur().mode.lang() == Some(noel_syntax::Lang::Make)
+        if matches!(ed.cur().mode.lang(), Some(Lang::Make | Lang::Cmake))
             && let Some(comment) = ed.cur().structure().comment_beside(pos, false)
         {
             pos = comment.end;
@@ -1571,6 +1605,7 @@ pub fn comment_dwim(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         ed.cur().mode.lang(),
         Some(
             noel_syntax::Lang::Dockerfile
+                | noel_syntax::Lang::Cmake
                 | noel_syntax::Lang::Cpp
                 | noel_syntax::Lang::Go
                 | noel_syntax::Lang::Lua
@@ -1579,7 +1614,17 @@ pub fn comment_dwim(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
                 | noel_syntax::Lang::Php
                 | noel_syntax::Lang::Ruby
         )
-    ) {
+    ) || (ed.cur().mode.lang() == Some(noel_syntax::Lang::Bash) && {
+        // In an unfinished subshell the comment becomes an argument
+        // only once its hash is present.
+        let text = &ed.cur().text;
+        let bol = text.line_beginning(ed.point());
+        bol > text.point_min()
+            && text
+                .slice_string(text.line_beginning(bol - 1)..bol - 1)
+                .rsplit_once('(')
+                .is_some_and(|(_, body)| !body.trim().is_empty() && !body.contains(')'))
+    }) {
         // A blank inside a continued RUN or COPY, an unfinished
         // declaration or block, or HTML after PHP may be outside
         // that construct until the comment starter is there.
@@ -1844,6 +1889,10 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         }
         let after = if eff == Some(noel_syntax::Lang::GoWork) && start < bol {
             super::motion::skip_whitespace(t, bol, end)
+        } else if eff == Some(Lang::Cmake) {
+            // Only one hash and the blanks immediately after it
+            // form the prefix. Additional hashes are comment text.
+            super::motion::skip_whitespace(t, start + 1, end)
         } else if eff == Some(Lang::Lua) && syn.start.trim_end() == "--" {
             // Only the first two dashes form the Lua starter. A third
             // dash in a documentation comment is part of its text.
@@ -1865,15 +1914,25 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             let comment_column = ed.get::<s::CommentColumn>().max(0) as usize;
             col.min(comment_column.max(indentation(ed, start) + 2))
         };
-        // An Elixir heredoc or the top level of a JSON document
-        // continues a trailing comment under its starter. Inside
-        // a JSON object or array the code determines indentation.
+        // Keep text split from a trailing CMake block comment under
+        // the starter. An empty continuation or an argument list uses
+        // code indentation. Elixir heredocs and top-level JSON comments
+        // also continue under the starter.
         let under_starter = elixir_quote_at(&ed.cur().structure(), start) == Some(false)
-            || (eff == Some(Lang::Json)
+            || (matches!(eff, Some(Lang::Json | Lang::Cmake))
                 && ed.cur().structure().tree.is_some_and(|tree| {
                     let root = tree.root_node();
                     root.descendant_for_byte_range(start, start + 1)
-                        .is_some_and(|n| n.parent() == Some(root))
+                        .and_then(|n| n.parent())
+                        .is_some_and(|p| {
+                            if eff == Some(Lang::Cmake) {
+                                let eol = t.line_limit(pt);
+                                let text = super::motion::skip_whitespace(t, pt, eol);
+                                p.kind() == "body" && text < eol && t.char_at(text) != Some('#')
+                            } else {
+                                p == root
+                            }
+                        })
                 }));
         let alone_indent = if !alone && end == bol && eff == Some(noel_syntax::Lang::Markdown) {
             Some(0)
@@ -1884,7 +1943,9 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         };
         let trailing_indent = match eff {
             Some(Lang::GoWork | Lang::Lua) if !alone => Some(continuation_column()),
-            Some(Lang::Proto | Lang::Toml | Lang::Dockerfile) if !alone => Some(column(ed, start)),
+            Some(Lang::Proto | Lang::Toml | Lang::Dockerfile | Lang::Cmake) if !alone => {
+                Some(column(ed, start))
+            }
             _ => None,
         };
         Some((starter, alone_indent, trailing_indent))

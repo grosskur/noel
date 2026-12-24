@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "foo() {\n    local name=${1:-wor\n                 bx\n\t\t d}\n}\n",
+  "point": 56,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "foo() {\n    local name=${1:-wor\n                 bxd}\n}\n"
+  },
+  "minibuffer": null
+}

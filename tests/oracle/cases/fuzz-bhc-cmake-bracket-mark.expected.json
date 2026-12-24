@@ -1,0 +1,19 @@
+{
+  "buffer": "CMakeLists.txt",
+  "text": "#[[hello\n(foo)\n]]\nproject(x)\n",
+  "point": 19,
+  "mark": 30,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "CMakeLists.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "CMakeLists.txt": "#[[hello\n(foo)\n]]\nproject(x)\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,9 @@
+# A hash inside a quoted value is not a header for mark-defun.
+--- file CMakeLists.txt
+set(x "
+# hello
+<point>")
+project(x)
+--- mode cmake-ts-mode
+--- keys
+C-M-h

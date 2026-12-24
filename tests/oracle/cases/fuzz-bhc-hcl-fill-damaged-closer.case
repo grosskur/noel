@@ -1,0 +1,10 @@
+# A malformed inner closing line does not reindent the outer closer.
+--- file a.hcl
+x {
+  y {
+    count = 2
+)<point>x  }
+}
+--- mode hcl-mode
+--- keys
+M-q

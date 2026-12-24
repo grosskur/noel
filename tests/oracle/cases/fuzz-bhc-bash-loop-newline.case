@@ -1,0 +1,8 @@
+# C-j after do runs shell keyword matching.
+--- file a.sh
+for f in a b; do<point>
+  echo "$f"
+done
+--- mode bash-ts-mode
+--- keys
+C-j

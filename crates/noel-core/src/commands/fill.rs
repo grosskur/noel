@@ -740,7 +740,8 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                     // the space exclude both halves of the join.
                     ed.replace_in_place(s..end, &new_gap[gp..])?;
                 } else if s < end || gp < new_gap.len() {
-                    if (ed.cur().mode.lang() == Some(Lang::Make) || ((csharp || js) && !padded))
+                    if (matches!(ed.cur().mode.lang(), Some(Lang::Make | Lang::Cmake))
+                        || ((csharp || js) && !padded))
                         && gp == new_gap.len()
                         && !old_gap.contains('\n')
                     {
@@ -1717,8 +1718,13 @@ pub fn prog_fill_reindent_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
             None => Err(CmdError::user("No defun detected at point")),
         };
     }
-    if matches!(st.lang, Some(Lang::Hcl | Lang::Terraform)) && st.hcl_block_end(pt, 1).is_none() {
-        return Err(CmdError::user("End of buffer"));
+    if matches!(st.lang, Some(Lang::Hcl | Lang::Terraform)) {
+        // The HCL commands choose a block by its opening brace, even
+        // when point is on the header of the next declaration.
+        let range = st
+            .hcl_reindent(pt)
+            .ok_or_else(|| CmdError::user("End of buffer"))?;
+        return indent_region_lines(ed, range);
     }
     let range = st
         .defun_to_reindent(pt)
@@ -1865,6 +1871,18 @@ fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
         },
         // The others fill the comment on point's line, wherever point
         // is on it (`fill-comment-paragraph`).
+        None if lang == Lang::Bash && st.tree?.root_node().has_error() => {
+            let bol = t.line_beginning(pt);
+            let end = t.line_limit(pt);
+            let first = skip_blanks(t, bol);
+            // A compound command followed by stray punctuation can
+            // leave a line's leading hash inside an ERROR node.
+            let r = st.comment_between(bol, end).or_else(|| {
+                (t.char_at(first) == Some('#') && !st.shell_string_continuation(first))
+                    .then_some(first..end)
+            })?;
+            (Context::Comment, r)
+        }
         None => (Context::Comment, st.comment_between(t.bol(pt), t.eol(pt))?),
     };
     let indent = |col: usize| {
@@ -2094,9 +2112,9 @@ fn line_comment(
             }
             m = r.start;
         }
-        // Once there is a comment to fill, Elixir's comment prefix
+        // Once there is a comment to fill, Elixir's and CMake's prefix
         // ends at the first hash, including one inside quotes.
-        if st.lang == Some(Lang::Elixir)
+        if matches!(st.lang, Some(Lang::Elixir | Lang::Cmake))
             && marker == "#"
             && let Some((hash, _)) = t
                 .chars_from(bol)
@@ -2566,19 +2584,16 @@ mod tests {
         assert!(!h.ed.cur().is_modified());
     }
 
-    /// A string that the parser makes of broken code may have no closing
-    /// quote and end with its last line's newline. Filling one looked
-    /// for its text past the end of that line: random keys typed `z=;y`
-    /// before a Terraform block and M-q. No oracle has this tree, as the
-    /// oracle's Terraform mode has no parser and sees no string there.
+    // A parser can include the last newline in an unfinished string.
+    // Exercise that range directly. The original broken Terraform
+    // header is code to the major mode (fuzz-bhc-hcl-terraform-broken-header).
     #[test]
     fn a_string_that_ends_with_its_newline_is_filled() {
-        let src = "resource \"x\" \"y\" {\n  a = 1\n  b = [1, 2]\n}\n";
+        let src = "\"first line\nsecond line\n";
         let mut h = crate::testing::Harness::new().file("a.tf", src);
-        h.type_keys("z = ; y M-q");
-        // The string, as the parser has it, goes on to the end, and its
-        // lines are one paragraph. A panic would leave them as they were.
-        assert_eq!(h.text(), "z=;yresource \"x\" \"y\" { a = 1 b = [1, 2] }\n");
+        let paragraph = string(&h.ed.structure(), &(0..src.len()), 1, Lang::Terraform).unwrap();
+        refill(&mut h.ed, paragraph).unwrap();
+        assert_eq!(h.text(), "\"first line second line\n");
     }
 
     /// In Markdown a mark that text follows directly is that text's, as

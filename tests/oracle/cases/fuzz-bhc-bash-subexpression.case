@@ -1,0 +1,10 @@
+# A broken argument still aligns with its first word inside a parenthesis.
+--- file a.sh
+foo() {
+  if [ -n abc(é<point> "$1" ]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+M-j

@@ -1,0 +1,12 @@
+# The dollar sign starts its own expression in a quoted template.
+--- file a.hcl
+variable "name" {
+  default = "world"
+}
+
+output "hello" {
+  value = "Hello, <point>${var.name}!"
+}
+--- mode hcl-mode
+--- keys
+C-M-f

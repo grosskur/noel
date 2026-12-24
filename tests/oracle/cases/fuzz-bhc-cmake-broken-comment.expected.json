@@ -1,0 +1,19 @@
+{
+  "buffer": "CMakeLists.txt",
+  "text": "a# build\nDEBUG\nif(project)\n",
+  "point": 9,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "This command doesn’t work in strings or comments",
+  "buffers": [
+    "CMakeLists.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "CMakeLists.txt": "a# build\nDEBUG\nif(project)\n"
+  },
+  "minibuffer": null
+}

@@ -353,6 +353,9 @@ enum UndoEntry {
   region-undo groups in the equivalence map so `undo-redo` reports
   `Redo in region`. An empty region (`point == mark`) uses the full undo
   list while keeping region-undo mode, matching Emacs.
+  `dabbrev-expand` saves point explicitly before replacing an
+  abbreviation. A region starting at the end of the expansion can
+  include this position even when it excludes the edit.
 
 ### 8.5 Kill-related primitives
 
@@ -2272,6 +2275,15 @@ setting or a buffer-local override takes precedence. In the indentation
 characters without saving them on the kill ring. A tab can be deleted
 one column at a time.
 
+Interactive shell indentation uses the surrounding keywords, operators
+and comments when a line break leaves an incomplete command, test,
+case pattern or function header. A heredoc keeps its text through the
+closing word. In CMake a continuation can still use the command's
+indentation while its arguments are incomplete. In HCL and Terraform,
+rebuilding a line's indentation deletes back from the first nonblank
+character. Undo can return point there even when the column did not
+change.
+
 In TSX, splitting a tag aligns attributes with the opening tag and
 splitting JSX content follows the containing element or expression.
 PHP chooses an indentation rule from the immediate syntactic context.
@@ -2632,7 +2644,9 @@ formatter-clean code, reindenting every line must change nothing.
 - **Defuns** (`C-M-a`, `C-M-e`, `C-M-h`): per-language node types (Go
   `function_declaration` and `method_declaration`, Rust `function_item` and
   `impl_item`, and so on). In HCL and Terraform these commands navigate
-  and mark blocks by their headers. The direct movement commands
+  and mark blocks by their headers. The opening brace determines
+  when point has entered a block. `M-q` uses the same headers to
+  choose the block to reindent. The direct movement commands
   leave the mark alone. An unfinished block ends at the accessible
   buffer limit. YAML uses block mapping pairs with no enclosing pair,
   including those inside a top-level sequence. In Diff mode a defun is
@@ -2758,9 +2772,22 @@ formatter-clean code, reindenting every line must change nothing.
     of those there are and says "At top level" from there. On the
     line that ends a shell heredoc it goes out of the heredoc. Shell
     mode treats the newlines around the body and end marker as string
-    delimiters. List motion enters double-quoted strings and skips
+    delimiters. In an unfinished heredoc, backward motion can still
+    reach the opening newline. A scan from before the opening newline
+    cannot use a brace in the body to close an outer list. A shell
+    command argument can contain an unmatched bracket even when
+    tree-sitter reports no error.
+    List motion enters double-quoted strings and skips
     single-quoted patterns. A hash attached to a word is part of that
     word, including after an escaped space.
+  - In CMake buffers, motion uses the major mode's hash comment and
+    double quote syntax even within bracket arguments. A backslash
+    can escape a hash. Standalone grammar queries keep the bracket
+    arguments and comments as parsed.
+  - In HCL and Terraform a character scan pairs quotes from point.
+    When edits break the parse, a string can cross error nodes and
+    contain what looks like a line comment. Block motion and `C-M-u`
+    use the enclosing literal in that case.
   - These keys, typed from every position of the samples in
     `tests/positions`, leave point where the oracle Emacs's modes do
     (`just position-dumps` records it, 25 samples and 13 keys). The

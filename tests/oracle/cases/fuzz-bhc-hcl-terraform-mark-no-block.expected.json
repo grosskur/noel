@@ -1,0 +1,19 @@
+{
+  "buffer": "a.tf",
+  "text": "test\n,\n",
+  "point": 7,
+  "mark": 8,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "End of buffer",
+  "buffers": [
+    "a.tf",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.tf": "test\n,\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,9 @@
+# A split case arm still aligns under its command with a later broken quote.
+--- file a.sh
+case "$1" in
+    start) run <point>"x" ;;
+   *) echo ";
+esac
+--- mode bash-ts-mode
+--- keys
+RET

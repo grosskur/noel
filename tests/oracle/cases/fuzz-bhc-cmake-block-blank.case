@@ -1,0 +1,8 @@
+# An empty continuation in a block uses ordinary code indentation.
+--- file CMakeLists.txt
+if(A)
+  foo(x) # note<point>
+endif()
+--- mode cmake-ts-mode
+--- keys
+M-j

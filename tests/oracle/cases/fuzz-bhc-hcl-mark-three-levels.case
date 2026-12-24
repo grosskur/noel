@@ -1,0 +1,12 @@
+# The opening brace of the task is still ahead of point.
+--- file a.hcl
+job "worker" {
+  group "jobs" {
+    task "<point>run" {
+      driver = "exec"
+    }
+  }
+}
+--- mode hcl-mode
+--- keys
+C-M-h

@@ -1,0 +1,10 @@
+# After the inner braces balance, up-list reaches the open quote.
+--- file a.hcl
+job "web" {
+  group "{
+    value = 2
+  } end<point>
+}
+--- mode hcl-mode
+--- keys
+C-M-u

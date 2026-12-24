@@ -1,0 +1,6 @@
+# Apostrophes are punctuation in HCL.
+--- file a.hcl
+a<point> 'hi' b
+--- mode hcl-mode
+--- keys
+C-M-t

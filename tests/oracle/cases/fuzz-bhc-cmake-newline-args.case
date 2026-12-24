@@ -1,0 +1,9 @@
+# A newline after the last incomplete command has no argument node.
+--- file CMakeLists.txt
+if(DEBUG)
+  add_executable(foo main.c
+endif()
+<point><eof>
+--- mode cmake-ts-mode
+--- keys
+RET

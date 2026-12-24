@@ -1,0 +1,9 @@
+# Case arms after a separate in keyword get one level of indentation.
+--- file a.sh
+case "$1"
+in
+<point>run) echo x ;;
+esac
+--- mode bash-ts-mode
+--- keys
+TAB

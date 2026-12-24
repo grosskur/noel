@@ -1,0 +1,19 @@
+{
+  "buffer": "a.hcl",
+  "text": "# example\njob \"web\" {\n  group \"api\" {\n    count = 2\n  }\n}\n",
+  "point": 25,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Undo",
+  "buffers": [
+    "a.hcl",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.hcl": "# example\njob \"web\" {\n  group \"api\" {\n    count = 2\n  }\n}\n"
+  },
+  "minibuffer": null
+}

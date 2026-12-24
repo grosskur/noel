@@ -1,0 +1,7 @@
+# Only the first hash of a doubled starter continues on the next line.
+--- file CMakeLists.txt
+## doc<point>s
+# notes
+--- mode cmake-ts-mode
+--- keys
+M-j

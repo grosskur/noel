@@ -1,0 +1,10 @@
+# A condition on the opening line anchors its split predicate, body and closing keyword.
+--- file a.sh
+foo() { if
+<point>[ -n "$file" ]; then
+echo "$file"
+fi
+}
+--- mode bash-ts-mode
+--- keys
+C-x h C-M-\

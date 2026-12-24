@@ -1,0 +1,11 @@
+# An incomplete redirect can lose its syntax node while its body remains literal.
+--- file a.sh
+foo() {
+    local name=hello
+    <point><<END
+Hello, $name
+END
+}
+--- mode bash-ts-mode
+--- keys
+M-q

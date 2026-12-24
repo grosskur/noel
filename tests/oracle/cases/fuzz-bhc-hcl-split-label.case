@@ -1,0 +1,11 @@
+# A scan from inside a quote pairs delimiters across lines.
+--- file a.hcl
+job "we<point>
+b" {
+  group "api" {
+    count = 2
+  }
+}
+--- mode hcl-mode
+--- keys
+C-M-f

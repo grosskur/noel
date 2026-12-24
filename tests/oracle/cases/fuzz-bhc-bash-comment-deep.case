@@ -1,0 +1,11 @@
+# An unmatched opener inside a malformed shell function reports a nesting error.
+--- file a.sh
+foo) {
+x(
+<point>
+  if [ -n "$1" ]; then
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+M-;

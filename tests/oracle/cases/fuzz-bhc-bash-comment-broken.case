@@ -1,0 +1,7 @@
+# Comments do not hide a malformed function header from the next indentation.
+--- file a.sh
+foo) {		#
+#<point>
+--- mode bash-ts-mode
+--- keys
+RET

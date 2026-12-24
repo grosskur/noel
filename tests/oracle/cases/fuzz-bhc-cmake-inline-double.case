@@ -1,0 +1,6 @@
+# A doubled starter after code gets the inline offset.
+--- file CMakeLists.txt
+foo(x)			<point>## Hello there
+--- mode cmake-ts-mode
+--- keys
+M-;

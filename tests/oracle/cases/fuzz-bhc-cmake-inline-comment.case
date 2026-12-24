@@ -1,0 +1,6 @@
+# Continuation lines keep a trailing hash at comment-column.
+--- file CMakeLists.txt
+project (hello)			# <point>
+--- mode cmake-ts-mode
+--- keys
+M-j

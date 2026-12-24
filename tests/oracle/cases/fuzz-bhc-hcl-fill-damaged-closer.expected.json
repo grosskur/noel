@@ -1,0 +1,19 @@
+{
+  "buffer": "a.hcl",
+  "text": "x {\n  y {\n    count = 2\n    )x  }\n}\n",
+  "point": 30,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Indenting region...done",
+  "buffers": [
+    "a.hcl",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.hcl": "x {\n  y {\n    count = 2\n)x  }\n}\n"
+  },
+  "minibuffer": null
+}

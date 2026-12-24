@@ -1,0 +1,11 @@
+# Inserting a comment in an unfinished subshell realigns the comment after the opening parenthesis.
+--- file a.sh
+# shell comment
+foo() {
+  if [ -n "$1" ]; then
+    echo("$1"<point>
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+M-j M-;

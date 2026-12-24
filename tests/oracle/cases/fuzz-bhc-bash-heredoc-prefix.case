@@ -1,0 +1,10 @@
+# A prefix of the next line does not close a here document.
+--- file a.sh
+foo() {
+    cat <<END
+ENDHello, $name
+<point>
+}
+--- mode bash-ts-mode
+--- keys
+RET

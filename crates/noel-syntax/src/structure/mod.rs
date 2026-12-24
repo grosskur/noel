@@ -14,6 +14,7 @@ mod kinds;
 mod paren;
 mod python;
 mod scan;
+pub(crate) mod shell;
 mod syntax;
 mod treesit;
 
@@ -43,6 +44,9 @@ pub struct Structure<'a> {
     /// Whether the tree-sitter modes' motion is used for languages that
     /// have it ([`things`]).
     treesit: bool,
+    /// The editor's active major mode can give a parsed token different
+    /// syntax from what a standalone query on the grammar would see.
+    major_mode: bool,
     /// The position a character scan doesn't go back past, as if the text
     /// started there: `blink-matching-paren` looks only so far.
     floor: usize,
@@ -98,6 +102,7 @@ impl<'a> Structure<'a> {
             lang,
             mhtml: None,
             treesit: true,
+            major_mode: false,
             floor: 0,
             sgml_punctuation: None,
         }
@@ -111,6 +116,7 @@ impl<'a> Structure<'a> {
     ) -> Self {
         let tree = state.and_then(|s| s.tree_for(text));
         let mut st = Self::new(text, tree, lang);
+        st.major_mode = true;
         if let Some(s) = state.filter(|_| tree.is_some()) {
             st.mhtml = s.mhtml_trees_for(text);
             st.sgml_punctuation = s.sgml_punctuation;
@@ -147,6 +153,11 @@ impl<'a> Structure<'a> {
     /// Whether `pos` is strictly inside a string or comment node. Code
     /// interpolated into a string (`${x}`, `{x}` in an f-string) is code.
     pub fn context_at(&self, pos: usize) -> Context {
+        if self.hcl_recovery() {
+            return self
+                .hcl_literal(pos)
+                .map_or(Context::Code, |(kind, _)| kind);
+        }
         if let Some(delim) = self.line_comment_delimiter() {
             return self
                 .line_literal(pos, delim)
@@ -168,6 +179,9 @@ impl<'a> Structure<'a> {
     /// The string or comment that `pos` is in, as `context_at` finds it,
     /// and its extent.
     pub fn literal_at(&self, pos: usize) -> Option<(Context, Range<usize>)> {
+        if self.hcl_recovery() {
+            return self.hcl_literal(pos);
+        }
         if let Some(delim) = self.line_comment_delimiter() {
             return self.line_literal(pos, delim);
         }
@@ -240,13 +254,13 @@ impl<'a> Structure<'a> {
     /// The comment that starts at `pos`, or with `before` the one that
     /// ends there: what `forward-comment` passes from `pos`.
     pub fn comment_beside(&self, pos: usize, before: bool) -> Option<Range<usize>> {
-        if self.lang == Some(Lang::Make) {
+        if self.lang == Some(Lang::Make) || (self.lang == Some(Lang::Cmake) && self.major_mode) {
             let t = self.text;
             if before {
                 if pos < t.point_max() && t.char_at(pos) != Some('\n') {
                     return None;
                 }
-                if let Ok(start) = self.make_comment_on_line(pos) {
+                if let Ok(start) = self.hash_comment_on_line(pos) {
                     return start.map(|p| p..pos);
                 }
                 return self.line_comments(pos, "#").find(|r| r.end == pos);
@@ -359,15 +373,18 @@ impl<'a> Structure<'a> {
         if let Some(leaf) = root.descendant_for_byte_range(start, start)
             && crate::up::chain(root, leaf).any(|n| {
                 syntax::heredoc_body(n)
+                    || matches!(n.kind(), "string" | "raw_string" | "ansi_c_string")
+                        && n.start_byte() < start
                     || n.kind() == "heredoc_end"
                     || (n.kind() == "heredoc_redirect" && n.start_byte() < start)
             })
         {
             return true;
         }
-        root.has_error()
-            && start > self.text.point_min()
-            && self.unclosed_quote(self.text.point_min()..start).is_some()
+        shell::damaged_heredoc(self.text, root, start)
+            || root.has_error()
+                && start > self.text.point_min()
+                && self.unclosed_quote(self.text.point_min()..start).is_some()
     }
 
     /// A damaged string can span several error nodes. When
@@ -528,6 +545,14 @@ impl<'a> Structure<'a> {
 
     /// The extent of the first comment that starts in `from..to`.
     pub fn comment_between(&self, from: usize, to: usize) -> Option<Range<usize>> {
+        // A damaged attribute can leave its trailing comment outside
+        // any grammar node. Only refill the comment, not the code.
+        if self.hcl_recovery()
+            && let Some((Context::Comment, r)) = self.hcl_literal(to)
+            && r.start >= from
+        {
+            return Some(r);
+        }
         // Workspace comment commands use a textual // search, even
         // though movement through the same line sees ordinary symbols.
         if self.lang == Some(Lang::GoWork) {
@@ -793,7 +818,7 @@ impl<'a> Structure<'a> {
         let step = n.signum();
         let mut p = pos;
         for _ in 0..n.unsigned_abs() {
-            let mut region = self.region_at(p);
+            let mut region = self.scan_region(p);
             // When python-ts-mode falls back to character motion
             // inside a string, pair the quotes encountered from point,
             // even across a broken string. The standalone syntax scan
@@ -833,13 +858,29 @@ impl<'a> Structure<'a> {
             {
                 let lo = self.out_of_string(body, -1);
                 let hi = self.out_of_string(body, 1);
-                if (step > 0 && p == lo) || (step < 0 && p == hi) {
-                    p = if step > 0 { hi } else { lo };
+                let closed = self.shell_heredoc_closed(body);
+                if step > 0 && (p == lo || (closed && p + 1 == hi)) && p >= self.floor {
+                    if p != lo || !closed {
+                        return Err(self.scan_error(
+                            "Unbalanced parentheses",
+                            p,
+                            self.text.point_max(),
+                        ));
+                    }
+                    p = hi;
+                    continue;
+                }
+                if step < 0 && p == hi && closed {
+                    p = lo;
                     continue;
                 }
                 region = Region {
                     lo: (lo + 1).max(self.floor).min(p),
-                    hi: hi.saturating_sub(1).max(p),
+                    hi: if closed {
+                        hi.saturating_sub(1).max(p)
+                    } else {
+                        self.text.point_max()
+                    },
                     kind: RegionKind::Plain(syntax::Table::code(self.lang)),
                 };
             }
@@ -858,13 +899,7 @@ impl<'a> Structure<'a> {
                     comment: false,
                 } = region.kind
                 {
-                    if syntax::heredoc_body(node) && node.next_sibling().is_none() {
-                        region = Region {
-                            lo: node.start_byte().max(self.floor).min(p),
-                            hi: self.text.point_max(),
-                            kind: RegionKind::Plain(syntax::Table::code(self.lang)),
-                        };
-                    } else if node.kind() == "string_content"
+                    if node.kind() == "string_content"
                         && node.parent().is_some_and(|n| n.is_error())
                     {
                         region.hi = self.text.point_max();
@@ -890,21 +925,6 @@ impl<'a> Structure<'a> {
                 && self.php_scan_text(p, step > 0)
             {
                 region.kind = RegionKind::Plain(syntax::Table::code(self.lang));
-            }
-            // HCL can recover a missing quote by pairing it with a
-            // quote on a later line. A scan starting inside that text
-            // still pairs brackets across the artificial string end.
-            if step > 0
-                && matches!(self.lang, Some(Lang::Hcl | Lang::Terraform))
-                && let RegionKind::Inside {
-                    node,
-                    comment: false,
-                } = region.kind
-                && node.kind() == "string_lit"
-                && self.text.line_limit(p) < node.end_byte()
-                && self.tree.is_some_and(|tree| tree.root_node().has_error())
-            {
-                region.hi = self.text.point_max();
             }
             if step > 0 {
                 region = self.scan_opener(p, region);
@@ -1001,7 +1021,7 @@ impl<'a> Structure<'a> {
                     // A list scan cannot end inside a damaged string.
                     let check_quotes = match self.lang {
                         Some(Lang::Json) => matches!(self.text.char_at(p), Some('[' | '{')),
-                        Some(Lang::Proto | Lang::Starlark | Lang::Hcl | Lang::Terraform) => !sexp,
+                        Some(Lang::Proto | Lang::Starlark) => !sexp,
                         _ => false,
                     };
                     if step > 0
@@ -1087,6 +1107,24 @@ impl<'a> Structure<'a> {
         Scanner::new(self, self.region_at(pos)).scan(pos, -1, 1, false)
     }
 
+    /// HCL pairs quotes from the scan origin even inside a comment
+    /// or across error nodes. Up-list instead leaves the enclosing
+    /// literal, so it still needs the original syntax region.
+    fn scan_region(&self, pos: usize) -> Region<'a> {
+        let region = self.region_at(pos);
+        if matches!(self.lang, Some(Lang::Hcl | Lang::Terraform))
+            && (self.tree.is_some_and(|t| t.root_node().has_error())
+                || matches!(region.kind, RegionKind::Inside { .. }))
+        {
+            return Region {
+                lo: self.text.point_min().max(self.floor).min(pos),
+                hi: self.text.point_max(),
+                kind: RegionKind::Plain(syntax::Table::code(self.lang)),
+            };
+        }
+        region
+    }
+
     fn up_list_default(&self, pos: usize, n: i64) -> Result<usize, ScanError> {
         let inc = n.signum();
         let mut left = n;
@@ -1100,8 +1138,51 @@ impl<'a> Structure<'a> {
         }
         while left != 0 {
             let region = self.region_at(p);
-            if let Ok(Some(q)) = Scanner::new(self, region).scan(p, inc, 1, false) {
+            if self.lang == Some(Lang::Bash)
+                && let Some(body) = self.shell_heredoc(p, inc)
+                && self.out_of_string(body, -1) < p
+                && !self.shell_heredoc_closed(body)
+            {
+                // An unfinished heredoc has only a left fence. A
+                // forward character scan can still find a closer.
+                if inc < 0 {
+                    p = self.out_of_string(body, -1);
+                } else {
+                    let plain = Region {
+                        lo: p,
+                        hi: self.text.point_max(),
+                        kind: RegionKind::Plain(syntax::Table::code(self.lang)),
+                    };
+                    p = Scanner::new(self, plain)
+                        .scan(p, inc, 1, false)?
+                        .ok_or_else(|| ScanError::user("At top level", p))?;
+                }
+                left -= inc;
+                continue;
+            }
+            // In broken HCL the parser may have split a balanced
+            // expression. Within a string stop at its opening quote.
+            let mut scan = region;
+            if self.hcl_recovery()
+                && !matches!(region.kind, RegionKind::Inside { comment: true, .. })
+            {
+                scan = self.scan_region(p);
+                if inc < 0
+                    && let Some((Context::String, text)) = self.hcl_literal(p)
+                {
+                    scan.lo = scan.lo.max(text.start + 1);
+                }
+            }
+            if let Ok(Some(q)) = Scanner::new(self, scan).scan(p, inc, 1, false) {
                 p = q;
+                left -= inc;
+                continue;
+            }
+            if inc < 0
+                && self.hcl_recovery()
+                && let Some((Context::String, text)) = self.hcl_literal(p)
+            {
+                p = text.start;
                 left -= inc;
                 continue;
             }
@@ -1230,20 +1311,51 @@ impl<'a> Structure<'a> {
 
     fn shell_heredoc(&self, pos: usize, step: i64) -> Option<Node<'a>> {
         let root = self.tree?.root_node();
-        let at = if step > 0 && self.text.char_at(pos) == Some('\n') {
-            pos + 1
-        } else if step < 0 && self.text.char_before(pos) == Some('\n') {
+        // The newline before a body and the one after its end
+        // token act as quotes. A missing terminator can leave the
+        // last newline outside both of the parser's nodes.
+        let at = if step < 0 && self.text.char_before(pos) == Some('\n') {
             pos - 1
         } else {
             pos
         };
-        let leaf = root.descendant_for_byte_range(at, at)?;
-        let body = crate::up::chain(root, leaf)
-            .find(|n| syntax::heredoc_body(*n))
-            .or_else(|| self.heredoc_ended_at(at))?;
-        let end = body.next_sibling()?;
-        (end.kind() == "heredoc_end" && self.text.char_at(end.end_byte()) == Some('\n'))
-            .then_some(body)
+        let body_at = |p| {
+            let leaf = root.descendant_for_byte_range(p, p)?;
+            crate::up::chain(root, leaf).find_map(|n| match n.kind() {
+                "heredoc_body" => Some(n),
+                "heredoc_end" => n.prev_sibling().filter(|b| syntax::heredoc_body(*b)),
+                _ => None,
+            })
+        };
+        let body = body_at(at)
+            .or_else(|| self.heredoc_ended_at(at))
+            .or_else(|| {
+                if self.text.char_at(at) == Some('\n') {
+                    body_at(self.text.prev_char_pos(at))
+                        .or_else(|| (step > 0).then(|| body_at(at + 1)).flatten())
+                } else if at == self.text.len() {
+                    body_at(self.text.prev_char_pos(at))
+                } else {
+                    None
+                }
+            })?;
+        self.shell_heredoc_literal(body).then_some(body)
+    }
+
+    // Shell syntax accepts a quoted delimiter but not an unquoted
+    // variable reference as the start of the delimiter.
+    fn shell_heredoc_literal(&self, body: Node) -> bool {
+        !body.prev_sibling().is_some_and(|start| {
+            start.kind() == "heredoc_start" && self.text.char_at(start.start_byte()) == Some('$')
+        })
+    }
+
+    fn shell_heredoc_closed(&self, body: Node) -> bool {
+        body.next_sibling().is_some_and(|end| {
+            end.kind() == "heredoc_end"
+                && end.start_byte() < end.end_byte()
+                && self.text.char_at(end.end_byte()) == Some('\n')
+        })
     }
 
     /// The line containing the shell heredoc terminator belongs to
@@ -1258,7 +1370,8 @@ impl<'a> Structure<'a> {
         if end.kind() != "heredoc_end" || end.start_byte() < bol || pos < end.start_byte() {
             return None;
         }
-        end.prev_sibling().filter(|b| syntax::heredoc_body(*b))
+        end.prev_sibling()
+            .filter(|b| syntax::heredoc_body(*b) && self.shell_heredoc_literal(*b))
     }
 
     /// Where `up_list` leaves string `s`, going backward (negative `inc`)
@@ -1306,7 +1419,7 @@ impl<'a> Structure<'a> {
         let mut left = n;
         let mut p = pos;
         while left != 0 {
-            let region = self.region_at(p);
+            let region = self.scan_region(p);
             p = match Scanner::new(self, region).scan(p, inc, -1, false)? {
                 Some(q) => q,
                 None if inc > 0 => region.hi,

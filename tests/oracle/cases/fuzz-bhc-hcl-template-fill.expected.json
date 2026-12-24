@@ -1,0 +1,19 @@
+{
+  "buffer": "a.tf",
+  "text": "variable \"name\" {\n  default = \"world\"\n}\n\noutput \"hello\" { value = \"Hello, ${var.name}!\"  }\n",
+  "point": 77,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.tf",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.tf": "variable \"name\" {\n  default = \"world\"\n}\n\noutput \"hello\" {\n  value = \"Hello, ${var.name}!\"\n}\n"
+  },
+  "minibuffer": null
+}

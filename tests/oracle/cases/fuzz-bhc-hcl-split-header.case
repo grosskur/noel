@@ -1,0 +1,11 @@
+# The outer block still has an end when its label spans two lines.
+--- file a.hcl
+job "we
+<point>b" {
+  group "api" {
+    count = 2
+  }
+}
+--- mode hcl-mode
+--- keys
+C-M-e

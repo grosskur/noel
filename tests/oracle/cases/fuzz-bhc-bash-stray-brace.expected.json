@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "#\n}\n\n \n",
+  "point": 7,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Warning: smie-indent-virtual at pos 4 got: nil",
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "#\n}\n\n"
+  },
+  "minibuffer": null
+}

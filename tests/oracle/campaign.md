@@ -7,7 +7,7 @@ retained per seed. A missing result is a failed check. A reviewed
 difference is counted separately and requires the exact input, recorded
 state and previously accepted field changes.
 
-Ten rounds replayed the same inputs. The [first](#language-mode-follow-up)
+Eleven rounds replayed the same inputs. The [first](#language-mode-follow-up)
 focused on HCL, Terraform, Bazel, Protobuf and Diff. The
 [second](#toml-sql-and-markdown) focused on TOML, SQL and Markdown.
 The [third](#gomod-yaml-and-dockerfile) covered go.mod, YAML and Dockerfile
@@ -17,7 +17,8 @@ The [sixth](#heex-bash-and-sql) covered HEEx, Bash and SQL.
 The [seventh](#diff-go-and-c) covered Diff, Go and C++.
 The [eighth](#c-javascript-and-c) covered C#, JavaScript and C.
 The [ninth](#lua-css-and-html) covered Lua, CSS and HTML.
-The [tenth](#python-rust-and-mhtml) covers Python, Rust and MHTML.
+The [tenth](#python-rust-and-mhtml) covered Python, Rust and MHTML.
+The [eleventh](#bash-hcl-and-cmake) covers Bash, HCL and CMake.
 The initial campaign results below are preserved for comparison.
 
 ## Original 4,000
@@ -1112,6 +1113,88 @@ Both headless runs finished without a panic or hang. Of 2,000 regular
 sessions, 84 took `C-g` to finish. Two of 500 narrowed sessions needed
 it. Each session had 150 steps.
 
+## Bash, HCL and CMake
+
+The eleventh replay gained **100 exact matches** over `c11833f` across
+the 104,500 saved inputs. All previous matches held. Bash and HCL
+gained 28 each, CMake 27 and Terraform 17. The original 4,000 stayed at
+3,993 matches and seven reviewed differences. No exception was added.
+
+| Expanded set | Matches | Differences before | Differences now | Missing |
+|---|---:|---:|---:|---:|
+| Campaign | 99,751 | 293 | 193 | 56 |
+| Reserve | 499 | 0 | 0 | 1 |
+| Combined | 100,250 | 293 | 193 | 57 |
+
+All 57 missing recordings timed out again when run individually in
+fresh processes of the pinned Emacs with a six-second limit. These
+28 HCL and 29 Terraform sessions still count as failed checks. The
+30 SQL differences still depend on [earlier search state](#heex-bash-and-sql).
+The next largest groups are Java (25), TypeScript (21) and Ruby (20).
+
+### Editing and movement
+
+Bash, HCL and CMake matched **6,073 of 6,117** sessions. The other
+44 lacked an Emacs result. The 3,117 saved sessions were joined by
+500 new `languages` and 500 filtered `varied` sessions per mode.
+HCL and CMake gained three documents each under the filter. Bash
+reused its existing documents. Unfiltered seeds kept their inputs.
+
+| Mode | Saved matches | `languages` matches | `varied` matches | Differences before | Differences now | Missing |
+|---|---:|---:|---:|---:|---:|---:|
+| Bash | 1,035 | 500 | 500 | 63 | 0 | 0 |
+| HCL | 1,004 | 492 | 492 | 93 | 0 | 44 |
+| CMake | 1,050 | 500 | 500 | 77 | 0 | 0 |
+
+- Bash recovers indentation after a line break splits a test, a
+  command, a function or a case arm. Movement and killing respect
+  shell words, comments and the newline delimiters of heredocs.
+  All 8,430 command and position combinations on the fixture scripts
+  matched, as did 3,575 movement and kill probes on edited examples.
+- HCL and Terraform use block headers for motion, marking and
+  reindentation. A broken parse can leave a quote spanning several
+  lines or a hash inside a string. The character scan now handles
+  these cases. Undo restores point after indentation. The 585
+  indentation and undo probes matched. All 992 recorded sessions in
+  the separate set of 1,021 saved Terraform inputs matched too.
+- CMake handles argument continuations, bracket syntax, escaped hashes
+  and comment edits. All 8,640 fixture position probes matched.
+  A CMake session exposed a shared undo issue. After `M-/`, undo in a
+  region can select the position saved by `dabbrev-expand` without
+  selecting the replacement. All 60 variations matched.
+
+The batch suite gained 120 cases. Of these, 102 failed on the previous
+build and 18 protect existing behavior. The broken Terraform header
+that once triggered a panic now has a recording. The headless test
+still exercises filling a string whose final character is a newline.
+
+### Remaining differences
+
+Of 2,562 intermediate states from the originally differing sessions,
+2,561 matched. In CMake seed 2027075562 the second region undo
+leaves the modified flag set in noel. Emacs clears it. The final
+state agrees. Other probes found remaining differences in indentation
+after broken shell quotes and braces, HCL navigation with split
+labels or braces on separate lines, and CMake filling and undo in
+comments with repeated hashes. The session totals measure final
+states only.
+
+### Other checks
+
+Of 30,000 additional sessions from earlier rounds, 29,866 matched.
+Eight improved and all previous matches held. Two older Bash inputs
+caught regressions during development. Tests now cover a split
+parenthesized case header (2027710590) and a closing keyword after
+a pattern (2027710610).
+
+In 500 fresh `all` sessions, 498 matched on both builds. The two
+text-mode differences are the mark after filling (2028223017) and
+dynamic abbreviation expansion after undo (2028223307).
+
+Both headless runs finished without a panic or hang. Of 2,000 regular
+sessions, 72 took `C-g` to finish. None of the 500 narrowed sessions
+needed it. Each session had 150 steps.
+
 ## Reproduction
 
 The [run instructions](README.md#campaigns-and-replay) describe the
@@ -1228,6 +1311,17 @@ done
 NOEL_FUZZ_PROFILE=all just oracle-fuzz 500 2028123000
 just fuzz 2000 2028120000
 NOEL_FUZZ_NARROW=1 just fuzz 500 2028122000
+for profile in languages varied; do
+    if [ "$profile" = languages ]; then first=2028200000; else first=2028210000; fi
+    for mode in bash-ts-mode hcl-mode cmake-ts-mode; do
+        NOEL_FUZZ_PROFILE="$profile" NOEL_FUZZ_MODE="$mode" NOEL_FUZZ_REDUCE=0 \
+            just oracle-fuzz 500 "$first"
+        first=$((first + 500))
+    done
+done
+NOEL_FUZZ_PROFILE=all just oracle-fuzz 500 2028223000
+just fuzz 2000 2028220000
+NOEL_FUZZ_NARROW=1 just fuzz 500 2028222000
 ```
 
 Runs with remaining differences or missing recordings exit unsuccessfully.

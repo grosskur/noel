@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "foo\n) {\n    if [ -n \"$1\" ]; echo hi\n      x\n    fi\n}\n",
+  "point": 5,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "SMIE Error: (error \"Lisp nesting exceeds ‘max-lisp-eval-depth’\")",
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "foo) {\n    if [ -n \"$1\" ]; echo hi\n      x\n    fi\n}\n"
+  },
+  "minibuffer": null
+}

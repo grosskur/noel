@@ -1,0 +1,9 @@
+# The next statement stays under the unmatched test past a stray closing brace.
+--- file a.sh
+foo() {
+    if [ -n "$1" ]; then
+}
+<point>echo "$a"
+--- mode bash-ts-mode
+--- keys
+TAB

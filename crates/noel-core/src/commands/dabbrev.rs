@@ -94,7 +94,9 @@ pub fn dabbrev_expand(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
             // Put the abbreviation back.
             let pt = ed.point();
             let r = replaced_range(ed, old)?;
-            ed.replace(r.clone(), &st.abbrev)?;
+            ed.cur_mut().text.record_undo_point();
+            ed.insert_at(r.start, &st.abbrev)?;
+            ed.delete_region(r.start + st.abbrev.len()..r.end + st.abbrev.len())?;
             ed.set_point(pt - r.len() + st.abbrev.len());
         }
         let further = if old.is_some() { " further" } else { "" };
@@ -558,6 +560,10 @@ fn substitute(
     } else {
         expansion.to_string()
     };
+    // dabbrev saves point even when it coincides with the insertion.
+    // Undo in a region starting just after the expansion can select
+    // the position without selecting any of the replaced text.
+    ed.cur_mut().text.record_undo_point();
     ed.replace(range.clone(), &new)?;
     ed.set_point(range.start + new.len());
     Ok((range, new))

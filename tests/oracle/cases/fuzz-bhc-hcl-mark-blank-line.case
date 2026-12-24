@@ -1,0 +1,12 @@
+# Include blank lines above the first declaration.
+--- file a.hcl
+prefix
+<point>
+job "web" {
+  group "api" {
+    count = 2
+  }
+}
+--- mode hcl-mode
+--- keys
+C-M-h

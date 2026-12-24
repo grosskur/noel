@@ -1,0 +1,10 @@
+# Find a test bracket parsed as a command argument.
+--- file a.sh
+foo() {
+    i [ -n "$1"
+	<point>
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+C-M-u

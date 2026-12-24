@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "greet() {\n    cat <<$name\nHello\n}\n",
+  "point": 34,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "At top level",
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "greet() {\n    cat <<$name\nHello\n}\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,11 @@
+# A continuation of a quoted label does not introduce a nested block.
+--- file a.hcl
+job "web" {
+  group "api
+<point>" {
+    count = 2
+  }
+}
+--- mode hcl-mode
+--- keys
+C-M-e

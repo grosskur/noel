@@ -1,0 +1,19 @@
+{
+  "buffer": "a.hcl",
+  "text": "job \"web\" {\n  group \"api\" {\n    count = 2\n  }\n}\n",
+  "point": 21,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Indenting region...done",
+  "buffers": [
+    "a.hcl",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.hcl": " job \"web\" {\n group \"api\" {\n   count = 2\n    }\n }\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.hcl",
+  "text": "variable \"name\" {\n  default = \"world\"\n}\n\noutput \"hello\" {\n  value = \"Hello, ${var.name}!\"\n}\n",
+  "point": 59,
+  "mark": 93,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "a.hcl",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.hcl": "variable \"name\" {\n  default = \"world\"\n}\n\noutput \"hello\" {\n  value = \"Hello, ${var.name}!\"\n}\n"
+  },
+  "minibuffer": null
+}

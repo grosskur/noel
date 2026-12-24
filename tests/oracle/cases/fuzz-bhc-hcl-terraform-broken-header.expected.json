@@ -1,0 +1,19 @@
+{
+  "buffer": "a.tf",
+  "text": "z=;yresource \"x\" \"y\" {\n  a = 1\n  b = [1, 2]\n}\n",
+  "point": 5,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Indenting region...done",
+  "buffers": [
+    "a.tf",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.tf": "resource \"x\" \"y\" {\n  a = 1\n  b = [1, 2]\n}\n"
+  },
+  "minibuffer": null
+}

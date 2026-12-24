@@ -1,0 +1,11 @@
+# Filling a standalone comment still trims its padding after a broken compound command.
+--- file a.sh
+{
+  if [ -n "$1" ]; then
+    echo "$1"
+  fi
+}() foo
+# <point><eof>
+--- mode bash-ts-mode
+--- keys
+M-q

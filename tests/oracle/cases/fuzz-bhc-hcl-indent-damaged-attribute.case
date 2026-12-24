@@ -1,0 +1,8 @@
+# The balanced tuple still belongs to the surrounding block.
+--- file a.hcl
+service "web" {
+  port =  = ["http", "café"]<point>
+}
+--- mode hcl-mode
+--- keys
+RET

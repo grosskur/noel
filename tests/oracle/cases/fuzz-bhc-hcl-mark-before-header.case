@@ -1,0 +1,11 @@
+# Before the inner opening brace, mark the enclosing block.
+--- file a.hcl
+prefix
+job "web" {
+  <point>group "api" {
+    count = 2
+  }
+}
+--- mode hcl-mode
+--- keys
+C-M-h

@@ -1,0 +1,8 @@
+# A forward sexp scan skips a hash line inside an error node.
+--- file CMakeLists.txt
+a
+<point># build
+project(hello)
+--- mode cmake-ts-mode
+--- keys
+C-M-f

@@ -1,0 +1,8 @@
+# Quotes pair within a line comment during transposition.
+--- file a.hcl
+# group<point> "api" {
+  count = 2
+}
+--- mode hcl-mode
+--- keys
+C-M-t

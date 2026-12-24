@@ -1,0 +1,8 @@
+# Killing a sexp crosses the full comment line in malformed code.
+--- file CMakeLists.txt
+b
+<point># build
+hello(abc)
+--- mode cmake-ts-mode
+--- keys
+C-M-k

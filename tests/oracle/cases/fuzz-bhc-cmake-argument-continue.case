@@ -1,0 +1,7 @@
+# A trailing comment within the argument list takes the argument column.
+--- file CMakeLists.txt
+set(x # <point>note
+  one)
+--- mode cmake-ts-mode
+--- keys
+M-j

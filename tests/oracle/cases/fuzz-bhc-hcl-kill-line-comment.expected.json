@@ -1,0 +1,21 @@
+{
+  "buffer": "a.hcl",
+  "text": ", = 1\n",
+  "point": 2,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "# note\nvalue"
+  ],
+  "message": null,
+  "buffers": [
+    "a.hcl",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.hcl": ",# note\nvalue = 1\n"
+  },
+  "minibuffer": null
+}

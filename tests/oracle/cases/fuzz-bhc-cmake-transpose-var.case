@@ -1,0 +1,6 @@
+# A dollar prefix stops a punctuation scan even inside double quotes.
+--- file CMakeLists.txt
+message(STATUS "Source: $<point>{src}")
+--- mode cmake-ts-mode
+--- keys
+C-M-t

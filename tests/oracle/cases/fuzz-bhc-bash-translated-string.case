@@ -1,0 +1,10 @@
+# A translated string in a shell test changes the virtual indentation.
+--- file a.sh
+foo() {
+  if [ -n $"message" ]; then
+<point>echo value
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+TAB

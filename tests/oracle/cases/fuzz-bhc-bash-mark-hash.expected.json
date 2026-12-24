@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "# comment\n{\n  if [ -n \"$1\" ]; then\n    echo \"$1\"\n  fi\n}() foo\n#\n)",
+  "point": 63,
+  "mark": 65,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "# comment\n{\n  if [ -n \"$1\" ]; then\n    echo \"$1\"\n  fi\n}() foo\n#\n)"
+  },
+  "minibuffer": null
+}

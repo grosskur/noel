@@ -1,0 +1,6 @@
+# Scanning an escape and the next character does not open another string.
+--- file CMakeLists.txt
+set(F "<point>abc\"def")
+--- mode cmake-ts-mode
+--- keys
+C-M-f

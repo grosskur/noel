@@ -1,0 +1,19 @@
+{
+  "buffer": "CMakeLists.txt",
+  "text": "hello\nmessage(helloello main.c)\n",
+  "point": 20,
+  "mark": 24,
+  "mark_active": true,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Undo in region",
+  "buffers": [
+    "CMakeLists.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "CMakeLists.txt": "hello\nmessage(hello main.c)\n"
+  },
+  "minibuffer": null
+}

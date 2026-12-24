@@ -1,0 +1,9 @@
+# Only hash lines count as headers for mark-defun.
+--- file CMakeLists.txt
+#[[hello
+(foo)
+]]
+<point>project(x)
+--- mode cmake-ts-mode
+--- keys
+C-M-h

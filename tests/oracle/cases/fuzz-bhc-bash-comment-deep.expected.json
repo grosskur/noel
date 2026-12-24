@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "foo) {\nx(\n# \n  if [ -n \"$1\" ]; then\n  fi\n}\n",
+  "point": 13,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "SMIE Error: (excessive-lisp-nesting 1601)",
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "foo) {\nx(\n\n  if [ -n \"$1\" ]; then\n  fi\n}\n"
+  },
+  "minibuffer": null
+}

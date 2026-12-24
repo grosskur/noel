@@ -1,0 +1,13 @@
+# Include the leading comment when marking after a malformed command.
+--- file a.sh
+# comment
+{
+  if [ -n "$1" ]; then
+    echo "$1"
+  fi
+}() foo
+#
+)<point><eof>
+--- mode bash-ts-mode
+--- keys
+C-M-h

@@ -1,0 +1,12 @@
+# End motion skips the closing brace inside a quoted template.
+--- file a.tf
+variable "name" {
+  default = "world"
+}
+
+output "hello" {
+  value = "Hello, ${var.<point>name}!"
+}
+--- mode terraform-mode
+--- keys
+C-M-e

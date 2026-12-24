@@ -1,0 +1,8 @@
+# After a stray closing brace the shell reports its missing virtual indentation.
+--- file a.sh
+#
+}
+<point>
+--- mode bash-ts-mode
+--- keys
+M-j

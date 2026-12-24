@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "cat <<eof\nHello, $name\nEOF\n",
+  "point": 10,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "cat <<eof\nHello, $name\nEOF\n"
+  },
+  "minibuffer": null
+}

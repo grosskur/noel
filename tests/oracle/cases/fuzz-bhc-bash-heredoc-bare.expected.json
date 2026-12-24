@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "foo() {\n    local name=hello\n    <<END\nHello, $name\nEND\n}\n",
+  "point": 34,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Indenting region...done",
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "foo() {\n    local name=hello\n    <<END\nHello, $name\nEND\n}\n"
+  },
+  "minibuffer": null
+}

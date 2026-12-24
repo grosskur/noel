@@ -1,0 +1,8 @@
+# A parenthesis in a parse error alone does not start a new argument.
+--- file CMakeLists.txt
+if(DEBUG)
+  set(x<point>
+endif()
+--- mode cmake-ts-mode
+--- keys
+RET

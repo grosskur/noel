@@ -1,0 +1,6 @@
+# List motion uses the individual delimiters in bracket arguments.
+--- file CMakeLists.txt
+set(x <point>[=[hello]=])
+--- mode cmake-ts-mode
+--- keys
+C-M-n

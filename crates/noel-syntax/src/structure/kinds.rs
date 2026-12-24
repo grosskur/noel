@@ -197,6 +197,11 @@ impl Kinds {
                 if matches!(lang, Lang::GoWork | Lang::Proto) {
                     f &= !COMMENT;
                 }
+                // The HCL syntax table leaves template substitutions
+                // inside the double-quoted text for editing commands.
+                if matches!(lang, Lang::Hcl | Lang::Terraform) {
+                    f &= !INTERPOLATION;
+                }
                 // The inherited table makes backquotes punctuation.
                 if lang == Lang::GoWork && name == "raw_string_literal" {
                     f &= !STRING;

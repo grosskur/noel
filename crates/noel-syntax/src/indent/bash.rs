@@ -19,6 +19,17 @@ pub(crate) fn indent(cx: &Cx) -> Indentation {
         return Indentation::Column(cx.bol_column(redirect.start_byte()));
     }
     if cx.opts.major_mode
+        && !cx.starts_with("}")
+        && crate::structure::shell::damaged_heredoc(cx.text, cx.root, cx.start)
+    {
+        return Indentation::Keep;
+    }
+    if cx.opts.major_mode
+        && let Some(ind) = editing::continuation(cx)
+    {
+        return ind;
+    }
+    if cx.opts.major_mode
         && cx.root.has_error()
         && let Some(ind) = editing::recover(cx)
     {

@@ -1,0 +1,11 @@
+# Undo after filling at the left margin restores point past indentation.
+--- file a.hcl
+# example
+job "web" {
+<point>  group "api" {
+    count = 2
+  }
+}
+--- mode hcl-mode
+--- keys
+M-q C-/

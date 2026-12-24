@@ -1,0 +1,9 @@
+# Comment-line only examines the selected line of a multiline value.
+--- file CMakeLists.txt
+set(x "
+# <point>hello
+")
+project(x)
+--- mode cmake-ts-mode
+--- keys
+C-x C-;

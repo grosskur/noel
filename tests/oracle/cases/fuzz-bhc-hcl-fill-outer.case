@@ -1,0 +1,10 @@
+# Before the group opens, reindent the whole outer block.
+--- file a.hcl
+ job "web" {
+ group <point>"api" {
+   count = 2
+    }
+ }
+--- mode hcl-mode
+--- keys
+M-q

@@ -1,0 +1,7 @@
+# The single space on the first line supplies the starting column for TAB.
+--- file a.tf
+ <point>
+hello = true
+--- mode terraform-mode
+--- keys
+C-f TAB

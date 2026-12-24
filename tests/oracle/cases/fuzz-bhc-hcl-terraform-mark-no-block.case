@@ -1,0 +1,7 @@
+# Extending a mark when there are no blocks keeps point and the mark in place.
+--- file a.tf
+test
+,<point>
+--- mode terraform-mode
+--- keys
+C-M-SPC C-M-h

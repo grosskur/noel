@@ -1,0 +1,13 @@
+# A split but balanced shell function still indents the first body line.
+--- file a.sh
+foo(
+
+) {
+<point>if
+[ -n "$1" ]; then
+  echo hi
+fi
+}
+--- mode bash-ts-mode
+--- keys
+C-x h C-M-\

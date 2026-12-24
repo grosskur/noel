@@ -1,0 +1,19 @@
+{
+  "buffer": "a.hcl",
+  "text": "\njob \"worker\" {\n  group \"jobs\" {\n    task \"run\" {\n      driver = \"exec\"\n    }\n  }\n}\n",
+  "point": 38,
+  "mark": 79,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Undo in region",
+  "buffers": [
+    "a.hcl",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.hcl": "job \"worker\" {\n  group \"jobs\" {\n    task \"run\" {\n      driver = \"exec\"\n    }\n  }\n}\n"
+  },
+  "minibuffer": null
+}

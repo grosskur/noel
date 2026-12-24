@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "    run) echo x ;;\n\tcase \"$1\" in\n",
+  "point": 21,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "    run) echo x ;;\ncase \"$1\" in\n"
+  },
+  "minibuffer": null
+}

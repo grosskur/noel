@@ -1,0 +1,8 @@
+# Check the opening brace across an inline comment.
+--- file a.hcl
+job "web" {
+  #<point>
+}
+--- mode hcl-mode
+--- keys
+)

@@ -1,0 +1,6 @@
+# A forward scan starting at the quote has not consumed its preceding escape.
+--- file CMakeLists.txt
+set(F "abc\<point>"def")
+--- mode cmake-ts-mode
+--- keys
+C-M-f

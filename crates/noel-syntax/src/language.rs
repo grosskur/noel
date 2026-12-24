@@ -733,7 +733,7 @@ pub static LANGUAGES: &[Language] = &[
         indent_offset: 2,
         tabs: None,
         electric: "\n{}[]",
-        symbol_chars: "&+-<>_|",
+        symbol_chars: "$%&+-<>_|",
         defuns: &["block"],
     },
     Language {
@@ -750,7 +750,7 @@ pub static LANGUAGES: &[Language] = &[
         indent_offset: 2,
         tabs: None,
         electric: "\n{}[]",
-        symbol_chars: "&+-<>_|",
+        symbol_chars: "$%&+-<>_|",
         defuns: &["block"],
     },
     Language {

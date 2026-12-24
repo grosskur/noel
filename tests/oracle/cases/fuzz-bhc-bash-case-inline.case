@@ -1,0 +1,8 @@
+# A case arm sharing the header provides a virtual alignment for the next arm.
+--- file a.sh
+case "$1" in run) echo x ;;
+<point>*) echo y ;;
+esac
+--- mode bash-ts-mode
+--- keys
+TAB

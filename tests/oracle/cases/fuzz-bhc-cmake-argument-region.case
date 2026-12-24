@@ -1,0 +1,9 @@
+# Recovered arguments keep their indentation when indented as a region.
+--- file CMakeLists.txt
+if(DEBUG)
+  add_executable(foo
+    # test.c)
+<mark>Z<point>endif()
+--- mode cmake-ts-mode
+--- keys
+C-M-\

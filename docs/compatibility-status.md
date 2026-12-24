@@ -1,13 +1,31 @@
 # Terminal Emacs compatibility after the review
 
+## Bash, HCL and CMake
+
+The [eleventh replay](../tests/oracle/campaign.md#bash-hcl-and-cmake)
+gained **100 exact matches** over `c11833f`, with no previous matches
+lost. Of 104,500 saved sessions, 104,243 match, seven have reviewed
+differences, 193 differ and 57 lack an Emacs recording.
+
+All 6,073 recorded Bash, HCL and CMake sessions matched, as did 992
+recorded Terraform sessions. The other 73 inputs timed out in Emacs.
+The changes cover shell indentation and heredoc motion, HCL block
+selection, CMake arguments and comments, and the point that `M-/`
+saves for undo in a region. The batch suite gained 120 cases.
+
+Additional probes still found differences in broken shell commands,
+split HCL headers and CMake comment filling. The largest remaining
+groups in the saved sessions are SQL (30, affected by earlier search
+state), Java (25), TypeScript (21) and Ruby (20).
+
 ## Python, Rust and MHTML
 
 The [tenth replay](../tests/oracle/campaign.md#python-rust-and-mhtml)
 gained **85 exact matches** over `8a68568`. All previous matches held.
-Across 104,500 sessions, 104,143 now match, seven have reviewed
-differences, 293 differ and 57 lack an Emacs recording.
+Across 104,500 sessions, 104,143 matched, seven had reviewed
+differences, 293 differed and 57 lacked an Emacs recording.
 
-All 2,072 Python and 2,041 Rust sessions matched. Python now retains
+All 2,072 Python and 2,041 Rust sessions matched. Python retains
 its indentation guess, handles counted backspaces and runs
 `python-mark-defun` on `C-M-h`. Rust editing follows the mode's
 indentation rules, retiring five exceptions. MHTML matched 2,012 of
@@ -15,7 +33,7 @@ indentation rules, retiring five exceptions. MHTML matched 2,012 of
 embedded code when filling prose. The other four concern marking
 definitions and undo positions.
 
-The [command inventory](commands.md) now lists 555 commands. The
+The [command inventory](commands.md) lists 555 commands. The
 [traced suites](command-coverage.md) dispatch 477, including all
 236 with explicit global bindings.
 

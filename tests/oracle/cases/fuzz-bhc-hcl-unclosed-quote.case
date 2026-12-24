@@ -1,0 +1,10 @@
+# The unmatched quote stops the list scan before reaching a block.
+--- file a.hcl
+job <point>web" {
+  group "api" {
+    count = 2
+  }
+}
+--- mode hcl-mode
+--- keys
+C-M-d

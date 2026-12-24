@@ -1,0 +1,12 @@
+# From inside a label the syntax scan can find a later interpolation.
+--- file a.hcl
+variable "name" {
+  default = "<point>world"
+}
+
+output "hello" {
+  value = "Hello, ${var.name}!"
+}
+--- mode hcl-mode
+--- keys
+C-M-n

@@ -1,0 +1,12 @@
+# Undo the indentation of the marked inner block.
+--- file a.hcl
+<point>job "worker" {
+  group "jobs" {
+    task "run" {
+      driver = "exec"
+    }
+  }
+}
+--- mode hcl-mode
+--- keys
+RET M-- C-n C-M-p M-2 M-q C-M-h C-/

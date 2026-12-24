@@ -229,6 +229,10 @@ impl<'a> Structure<'a> {
     pub(super) fn line_comment_delimiter(&self) -> Option<&'static str> {
         match self.lang {
             Some(Lang::Dockerfile | Lang::Make) => Some("#"),
+            // cmake-ts-mode scans # and double quotes even inside
+            // bracket arguments. Structural queries on the grammar
+            // alone retain its bracket strings and comments.
+            Some(Lang::Cmake) if self.major_mode => Some("#"),
             Some(Lang::GoMod) => Some("//"),
             _ => None,
         }
@@ -337,10 +341,10 @@ impl<'a> Structure<'a> {
         })
     }
 
-    /// In a backward scan, a Makefile line with no quotes can have
+    /// In a backward scan, a Makefile or CMake line with no quotes can have
     /// a comment even when an earlier line left a string open. A quote
     /// on this line makes the starting context significant.
-    pub(super) fn make_comment_on_line(&self, pos: usize) -> Result<Option<usize>, ()> {
+    pub(super) fn hash_comment_on_line(&self, pos: usize) -> Result<Option<usize>, ()> {
         let t = self.text;
         if self.continued_newline(pos) {
             return Ok(None);
@@ -447,7 +451,7 @@ impl<'a> Structure<'a> {
             for n in crate::up::chain(root, d)
                 .take_while(|n| n.start_byte() == pos && pos < n.end_byte())
             {
-                if heredoc_body(n) && kinds.string(n) {
+                if heredoc_body(n) && self.string_atom(kinds, n) {
                     return Some((n, Enclosing::String));
                 }
             }
@@ -639,18 +643,11 @@ impl<'a> Structure<'a> {
         // error nodes, including brackets which must be skipped.
         if matches!(
             self.lang,
-            Some(
-                Lang::Diff
-                    | Lang::Toml
-                    | Lang::Yaml
-                    | Lang::Dockerfile
-                    | Lang::GoMod
-                    | Lang::GoWork
-                    | Lang::Make
-            )
-        ) || (matches!(self.lang, Some(Lang::Sql | Lang::Css))
-            && self.tree.is_some_and(|t| t.root_node().has_error())
-            && self.enclosing(pos).is_none())
+            Some(Lang::Diff | Lang::Toml | Lang::Yaml | Lang::GoWork)
+        ) || self.line_comment_delimiter().is_some()
+            || (matches!(self.lang, Some(Lang::Sql | Lang::Css))
+                && self.tree.is_some_and(|t| t.root_node().has_error())
+                && self.enclosing(pos).is_none())
             || (self.lang == Some(Lang::Elixir)
                 && matches!(self.enclosing(pos), Some((_, Enclosing::Comment))))
         {
@@ -867,6 +864,7 @@ impl<'a> Structure<'a> {
     /// literals. Only single quotes have string syntax in sql-mode.
     fn string_atom(&self, kinds: &Kinds, n: Node) -> bool {
         kinds.string(n)
+            && !(self.lang == Some(Lang::Bash) && heredoc_body(n) && !self.shell_heredoc_literal(n))
             && (self.lang != Some(Lang::Sql) || self.text.byte_at(n.start_byte()) == Some(b'\''))
     }
 
@@ -1408,7 +1406,16 @@ impl<'s, 't> Units<'s, 't> {
         // A string or comment entered in the middle is one where the scan
         // started in its delimiter (`r|"x"`, `/|/`).
         match self.kinds {
-            Some(k) if self.st.string_atom(k, n) => return Unit::Atom(start, end),
+            Some(k) if self.st.string_atom(k, n) => {
+                if self.forward
+                    && self.st.lang == Some(Lang::Bash)
+                    && heredoc_body(n)
+                    && !self.st.shell_heredoc_closed(n)
+                {
+                    return Unit::Unclosed(start, end);
+                }
+                return Unit::Atom(start, end);
+            }
             // Only <!-- ... --> has HTML comment syntax. The character
             // scanner sees the angle brackets around a template comment.
             Some(k)
@@ -1511,9 +1518,17 @@ impl<'s, 't> Units<'s, 't> {
                 .iter()
                 .any(|s| !s.is_named() && has(&token_text(self.st, *s), c))
         };
+        // After a completed case arm the pattern's ')' retains
+        // punctuation syntax even while the next pattern is empty.
+        let case_close = self.st.lang == Some(Lang::Bash)
+            && top.node.kind() == "case_item"
+            && top
+                .node
+                .prev_named_sibling()
+                .is_some_and(|n| n.kind() == "case_item");
         let brackets = (angle || text.contains(['(', '[', '{', ')', ']', '}']))
             && (top.node.is_error()
-                || top.node.has_error()
+                || (top.node.has_error() && !case_close)
                 || [('(', ')'), ('[', ']'), ('{', '}'), ('<', '>')]
                     .iter()
                     .all(|&(o, c)| {
@@ -1605,7 +1620,14 @@ impl Units<'_, '_> {
     /// A balanced subtree can be skipped while scanning a list,
     /// unless another syntax table or a local property changed it.
     fn balanced(&self, n: Node) -> bool {
+        // A shell command can have a lone bracket parsed as a
+        // word, even in an otherwise complete function.
         !n.has_error()
+            && !(self.st.lang == Some(Lang::Bash)
+                && !matches!(
+                    n.kind(),
+                    "expansion" | "simple_expansion" | "arithmetic_expansion"
+                ))
             && !self
                 .st
                 .sgml_punctuation
@@ -1617,10 +1639,8 @@ impl Units<'_, '_> {
     /// The next unit. With `skip`, a whole node whose brackets balance is
     /// one unit.
     fn next_unit(&mut self, skip: bool) -> Option<Unit> {
-        // A command in a broken shell script can contain a closing
-        // brace parsed as a word. Its brackets need not balance.
         let skip = skip
-            && !(matches!(self.st.lang, Some(Lang::Bash | Lang::Heex))
+            && !(self.st.lang == Some(Lang::Heex)
                 && self.stack.first().is_some_and(|l| l.node.has_error()));
         loop {
             // In incomplete Go and Rust a string quote survives as a token,
@@ -1961,7 +1981,49 @@ impl<'s, 't> Items<'s, 't> {
     /// delimiter, scan once from the buffer start to exclude quoted
     /// delimiters. Consume those ranges in reverse as the scan proceeds.
     fn comment_before_newline(&mut self) -> Option<usize> {
-        if matches!(self.st.lang, Some(Lang::Elixir | Lang::Sql)) {
+        // Scanning the characters of a shell heredoc, a hash at a
+        // word boundary has comment syntax even without a node.
+        if self.st.lang == Some(Lang::Bash) {
+            return self
+                .st
+                .text
+                .chars_from(self.st.text.bol(self.at).max(self.lo))
+                .take_while(|&(p, _)| p < self.at)
+                .find_map(|(p, c)| (c == '#' && !self.st.shell_symbol_hash(p)).then_some(p));
+        }
+        if self.st.hcl_recovery() {
+            // From a newline the backward scan can identify a
+            // comment without the earlier string context if quotes
+            // pair up between its opener and the newline.
+            let t = self.st.text;
+            let from = t.line_beginning(self.at).max(self.lo);
+            if let Some((Context::Comment, r)) = self.st.hcl_literal_from(from, self.at)
+                && r.end == self.at
+                && !t
+                    .chars_from(r.start)
+                    .take_while(|&(p, _)| p < self.at)
+                    .filter(|&(p, ch)| {
+                        ch == '"'
+                            && t.chars_before(p).take_while(|&(_, c)| c == '\\').count() % 2 == 0
+                    })
+                    .fold(false, |odd, _| !odd)
+            {
+                return Some(r.start);
+            }
+            if t.chars_from(from)
+                .take_while(|&(p, _)| p < self.at)
+                .any(|(_, c)| matches!(c, '#' | '/'))
+                && let Some((Context::Comment, r)) = self.st.hcl_literal(self.at)
+                && r.end == self.at
+            {
+                return Some(r.start);
+            }
+            return None;
+        }
+        if matches!(
+            self.st.lang,
+            Some(Lang::Elixir | Lang::Sql | Lang::Hcl | Lang::Terraform)
+        ) {
             let comment = self.st.comment_at(self.at.checked_sub(1)?)?;
             if self.st.lang == Some(Lang::Sql)
                 && !self.st.text.starts_with_at(comment.start_byte(), "--")
@@ -1974,8 +2036,8 @@ impl<'s, 't> Items<'s, 't> {
             .st
             .line_comment_delimiter()
             .or_else(|| (self.st.lang == Some(Lang::Php)).then_some("//"))?;
-        if self.st.lang == Some(Lang::Make)
-            && let Ok(start) = self.st.make_comment_on_line(self.at)
+        if matches!(self.st.lang, Some(Lang::Make | Lang::Cmake))
+            && let Ok(start) = self.st.hash_comment_on_line(self.at)
         {
             return start;
         }
@@ -2013,6 +2075,8 @@ impl<'s, 't> Items<'s, 't> {
                     | Lang::C
                     | Lang::CSharp
                     | Lang::JavaScript
+                    | Lang::Hcl
+                    | Lang::Terraform
                     | Lang::Rust
             )
         )
@@ -2023,7 +2087,18 @@ impl<'s, 't> Items<'s, 't> {
     /// damaged declaration can also contain quoted sexps.
     fn quoted_atom(&mut self, delim: char, start: usize, end: usize) -> Option<Item> {
         let unclosed_is_error = match self.st.lang {
+            // Quotes in a shell comment pair from the scan origin.
+            Some(Lang::Bash)
+                if self
+                    .st
+                    .comment_at(self.at - usize::from(self.forward))
+                    .is_some() =>
+            {
+                true
+            }
             Some(Lang::Markdown) if delim == '`' => true,
+            Some(Lang::Hcl | Lang::Terraform) if delim == '"' => true,
+            Some(Lang::Cmake) if self.st.major_mode && delim == '"' => true,
             Some(Lang::Make | Lang::Php | Lang::Ruby) => true,
             Some(Lang::Sql) if delim == '\'' => true,
             Some(Lang::Go | Lang::C | Lang::CSharp | Lang::Css | Lang::Mhtml) if delim != '`' => {
@@ -2063,12 +2138,23 @@ impl<'s, 't> Items<'s, 't> {
             t.char_at(start) == t.char_at(start + 1) && t.char_at(start) == t.char_at(start + 2)
         };
         let opening = fence(self.at - usize::from(self.forward));
+        // In CMake the forward scan consumes escapes from point.
+        // A backslash before point cannot quote the first character.
+        let lo = if self.st.lang == Some(Lang::Cmake) {
+            start
+        } else {
+            0
+        };
         let quote = |&(p, c): &(usize, char)| {
             (c == delim || (opening && matches!(c, '\'' | '"')))
                 && fence(p) == opening
                 && (self.st.lang == Some(Lang::Sql)
                     || (delim == '`' && self.st.lang == Some(Lang::Markdown))
-                    || t.chars_before(p).take_while(|&(_, c)| c == '\\').count() % 2 == 0)
+                    || t.chars_before(p)
+                        .take_while(|&(q, c)| q >= lo && c == '\\')
+                        .count()
+                        % 2
+                        == 0)
         };
         // The scanner consumes an escaped character along with
         // its backslash, so do not open a string at that character.
@@ -2078,9 +2164,12 @@ impl<'s, 't> Items<'s, 't> {
                 Some(
                     Lang::Toml
                         | Lang::Yaml
+                        | Lang::Cmake
                         | Lang::Dockerfile
                         | Lang::GoMod
                         | Lang::GoWork
+                        | Lang::Hcl
+                        | Lang::Terraform
                         | Lang::Make
                         | Lang::Php
                         | Lang::Ruby
@@ -2181,6 +2270,13 @@ impl Items<'_, '_> {
                         && let Some(delim) = self
                             .st
                             .line_comment_delimiter()
+                            .or_else(|| {
+                                (c == '#'
+                                    && (matches!(self.st.lang, Some(Lang::Hcl | Lang::Terraform))
+                                        || self.st.lang == Some(Lang::Bash)
+                                            && !self.st.shell_symbol_hash(at)))
+                                .then_some("#")
+                            })
                             .or_else(|| self.slash_comments().then_some("//"))
                             .or_else(|| (self.st.lang == Some(Lang::Sql)).then_some("--"))
                             .or_else(|| (self.st.lang == Some(Lang::Elixir)).then_some("#"))
@@ -2288,6 +2384,7 @@ impl Items<'_, '_> {
                     // in, whichever way it goes.
                     let class = match u {
                         Unit::Atom(..) => Class::Atom,
+                        Unit::Unclosed(..) if self.st.lang == Some(Lang::Bash) => Class::Unclosed,
                         Unit::Unclosed(..)
                             if self.st.lang == Some(Lang::Html)
                                 && (self.forward || self.st.text.byte_at(s) != Some(b'<')) =>

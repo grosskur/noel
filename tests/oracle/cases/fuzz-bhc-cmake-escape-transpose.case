@@ -1,0 +1,6 @@
+# A backslash is not skipped when finding the transpose boundary.
+--- file CMakeLists.txt
+set(F "abc\<point>"def")
+--- mode cmake-ts-mode
+--- keys
+C-M-t

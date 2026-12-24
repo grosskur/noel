@@ -1,0 +1,6 @@
+# Once there is a comment to fill, its prefix ends at the first hash.
+--- file CMakeLists.txt
+set(a "x#z")   # <point>comment   body
+--- mode cmake-ts-mode
+--- keys
+M-q

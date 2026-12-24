@@ -1,0 +1,9 @@
+# An unfinished conditional uses the quoted command for its closing indentation.
+--- file a.sh
+foo() {
+  if [ -n "$1" ]; then
+      printf "x"
+<point>}
+--- mode bash-ts-mode
+--- keys
+TAB

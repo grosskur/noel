@@ -1,0 +1,6 @@
+# Comments in recovered text keep the hash aligned.
+--- file CMakeLists.txt
+a				# start<point> of comment
+--- mode cmake-ts-mode
+--- keys
+M-j

@@ -1,0 +1,8 @@
+# A hash in recovered text starts a comment.
+--- file CMakeLists.txt
+a# build<point>
+DEBUG
+if(project)
+--- mode cmake-ts-mode
+--- keys
+C-M-d

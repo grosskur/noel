@@ -1,0 +1,11 @@
+# In an unfinished here document, filling operates on text instead of a shell function.
+--- file a.sh
+foo() {
+    local name=hello
+    <<END
+Hello, $name
+END cat<point>
+}
+--- mode bash-ts-mode
+--- keys
+M-q

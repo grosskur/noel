@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "foo() { local name=hello <<END Hello, $name END cat }\n",
+  "point": 52,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "foo() {\n    local name=hello\n    <<END\nHello, $name\nEND cat\n}\n"
+  },
+  "minibuffer": null
+}

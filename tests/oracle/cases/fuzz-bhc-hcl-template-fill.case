@@ -1,0 +1,12 @@
+# Template substitutions keep the surrounding string syntax.
+--- file a.tf
+variable "name" {
+  default = "world"
+}
+
+output "hello" {
+  value = "Hello, ${<point>var.name}!"
+}
+--- mode terraform-mode
+--- keys
+M-q

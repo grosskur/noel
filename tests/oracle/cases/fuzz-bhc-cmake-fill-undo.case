@@ -1,0 +1,6 @@
+# Undo column restoration after collapsing excess comment whitespace.
+--- file CMakeLists.txt
+set(x a) # <point>word   word
+--- mode cmake-ts-mode
+--- keys
+M-q C-/

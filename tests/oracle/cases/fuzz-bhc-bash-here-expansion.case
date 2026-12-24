@@ -1,0 +1,8 @@
+# Move back by a shell word even at an unfinished body’s end.
+--- file a.sh
+cat <<EFO
+Hello, $name	<point>
+}
+--- mode bash-ts-mode
+--- keys
+C-M-b

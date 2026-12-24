@@ -1,0 +1,7 @@
+# Unmatched parentheses in a hash comment still affect motion inside it.
+--- file CMakeLists.txt
+project
+# build <point>(hello)
+--- mode cmake-ts-mode
+--- keys
+C-M-u

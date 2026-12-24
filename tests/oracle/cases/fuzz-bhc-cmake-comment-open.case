@@ -1,0 +1,9 @@
+# Inserting the marker can expose a recovered argument list.
+--- file CMakeLists.txt
+if(DEBUG)
+  add_executable(foo main.c
+endif()
+<point><eof>
+--- mode cmake-ts-mode
+--- keys
+M-;

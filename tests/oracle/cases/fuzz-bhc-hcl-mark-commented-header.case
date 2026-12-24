@@ -1,0 +1,10 @@
+# Leading comments can contain the outer opening brace.
+--- file a.hcl
+# job "web" {
+  <point>group "api" {
+    count = 2
+  }
+}
+--- mode hcl-mode
+--- keys
+C-M-h

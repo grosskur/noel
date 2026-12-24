@@ -1,0 +1,9 @@
+# Keep the line break and reindent the line after the killed comment.
+--- file CMakeLists.txt
+if(A)
+   # <point>docs
+foo()
+endif()
+--- mode cmake-ts-mode
+--- keys
+C-u M-;

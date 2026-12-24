@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "case (\n    \"$1\" i\n    start) run \"$@\" ;;\n*) echo \"unknown\" ;;\nesac\n",
+  "point": 42,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "case (\n    \"$1\" i\n    start) run \"$@\" ;;\n    *) echo \"unknown\" ;;\nesac\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,8 @@
+# Three hashes introduce a heading at the left margin.
+--- file CMakeLists.txt
+if(A)
+   <point>### docs
+endif()
+--- mode cmake-ts-mode
+--- keys
+M-;

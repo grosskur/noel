@@ -1,0 +1,9 @@
+# A damaged command before a resource header does not start a string.
+--- file a.tf
+<point>resource "x" "y" {
+  a = 1
+  b = [1, 2]
+}
+--- mode terraform-mode
+--- keys
+z = ; y M-q

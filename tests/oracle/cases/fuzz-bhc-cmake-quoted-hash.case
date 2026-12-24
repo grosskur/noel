@@ -1,0 +1,6 @@
+# Quotes protect a hash from a sexp scan, even if the command is incomplete.
+--- file CMakeLists.txt
+set(x <point>"x#y" b
+--- mode cmake-ts-mode
+--- keys
+C-M-f

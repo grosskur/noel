@@ -1,0 +1,10 @@
+# A missing then leaves the following blank under the previous standalone command.
+--- file a.sh
+foo() {
+  if [ -n "$1" ]; echo "$1"
+    x<point>
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+RET

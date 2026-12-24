@@ -1,0 +1,10 @@
+# The first parenthesis closes an expression in a broken case header.
+--- file a.sh
+case (
+    "$1" i
+    start) run "$@" ;;
+    <point>*) echo "unknown" ;;
+esac
+--- mode bash-ts-mode
+--- keys
+TAB

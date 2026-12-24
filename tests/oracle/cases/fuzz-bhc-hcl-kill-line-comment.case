@@ -1,0 +1,7 @@
+# An error before the comment does not hide its hash.
+--- file a.hcl
+,<point># note
+value = 1
+--- mode hcl-mode
+--- keys
+C-M-k

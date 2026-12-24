@@ -1,0 +1,9 @@
+# Subsequent arguments use the command, even after a misindented first comment.
+--- file CMakeLists.txt
+  set(
+       # sources
+<point>main.c
+)
+--- mode cmake-ts-mode
+--- keys
+TAB

@@ -463,6 +463,14 @@ impl Text {
         self.undo.point_before_command = point;
     }
 
+    /// Save point explicitly, even when the next edit starts there.
+    /// A selective undo may keep this position without the edit.
+    pub fn record_undo_point(&mut self) {
+        if self.undo.enabled {
+            self.undo.push(UndoEntry::PointBefore(self.point()));
+        }
+    }
+
     /// Give an edit with no net change an undo step without modifying
     /// the rope, moving markers, or reporting spurious changes to LSP.
     pub fn record_unchanged(&mut self, point: usize, inverse: usize) {

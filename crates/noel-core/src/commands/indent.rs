@@ -91,6 +91,11 @@ fn lang_indent_line_to(ed: &mut Editor, column: usize) -> CmdResult {
         let bol = t.line_beginning(ed.point());
         let end = skip_whitespace(t, bol, t.line_limit(bol));
         if bol < end {
+            // HCL deletes backward from the first nonblank character.
+            // Undo restores point on that side of the whitespace.
+            if ed.point() < end {
+                ed.set_point(end);
+            }
             ed.delete_region(bol..end)?;
         }
     }

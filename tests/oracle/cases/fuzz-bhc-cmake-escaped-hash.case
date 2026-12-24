@@ -1,0 +1,7 @@
+# An escaped hash in an argument does not open a comment.
+--- file CMakeLists.txt
+foo(a\#<point>b # next
+  other)
+--- mode cmake-ts-mode
+--- keys
+M-j

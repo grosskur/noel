@@ -1,0 +1,11 @@
+# Find the next closing brace after a stray closing parenthesis.
+--- file a.hcl
+job "web" {
+  gr)<point>
+ "api" {
+    count = 2
+  }
+}
+--- mode hcl-mode
+--- keys
+M-q

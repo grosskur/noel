@@ -1,0 +1,6 @@
+# A split inside a variable reference does not start a new argument.
+--- file CMakeLists.txt
+message(STATUS "File: ${fi<point>le}")
+--- mode cmake-ts-mode
+--- keys
+RET

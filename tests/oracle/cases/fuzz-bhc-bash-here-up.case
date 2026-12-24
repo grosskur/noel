@@ -1,0 +1,9 @@
+# Leave an unfinished heredoc through its opening newline.
+--- file a.sh
+greet() {
+    cat <<EOF
+Hello, $name
+}<point>
+--- mode bash-ts-mode
+--- keys
+C-M-u

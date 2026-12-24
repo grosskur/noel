@@ -1,0 +1,7 @@
+# An empty comment at point ends at the following newline.
+--- file a.hcl
+x = 2	#<point>
+next
+--- mode hcl-mode
+--- keys
+C-M-t

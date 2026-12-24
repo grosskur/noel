@@ -303,6 +303,22 @@ impl Structure<'_> {
             if p >= eol {
                 return any;
             }
+            if self.lang == Some(Lang::Cmake) && self.major_mode {
+                return self.text.char_at(p) == Some('#')
+                    && !self
+                        .enclosing(p)
+                        .is_some_and(|(n, _)| n.kind() == "quoted_argument");
+            }
+            // A broken shell command can leave a leading hash as a
+            // token inside an error instead of a comment node.
+            if self.lang == Some(Lang::Bash)
+                && self.text.char_at(p) == Some('#')
+                && self
+                    .tree
+                    .is_some_and(|t| super::treesit::node_at(t.root_node(), p).kind() == "#")
+            {
+                return true;
+            }
             // HEEx template comments don't count as preceding HTML
             // comments when marking the next element.
             if self.lang == Some(Lang::Heex) && self.text.starts_with_at(p, "<%!--") {
@@ -347,6 +363,11 @@ impl Structure<'_> {
         // split it. Never pull in a line of code that ends with
         // a comment, or treat a Lua long bracket as a block starter.
         let start = |bol| {
+            // CMake's bracket comments don't extend a '#' header
+            // beyond its physical line in cmake-ts-mode.
+            if self.lang == Some(Lang::Cmake) && self.major_mode {
+                return bol;
+            }
             self.comment_at(bol)
                 .filter(|n| n.start_byte() < bol && !self.line_comment(*n))
                 .map(|n| self.text.bol(n.start_byte()))

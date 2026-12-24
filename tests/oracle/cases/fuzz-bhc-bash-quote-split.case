@@ -1,0 +1,11 @@
+# TAB lines up a quoted continuation after a dollar sign.
+--- file a.sh
+foo() {
+  if [ -n "$1" ]; then
+      echo "$
+<point>1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+TAB

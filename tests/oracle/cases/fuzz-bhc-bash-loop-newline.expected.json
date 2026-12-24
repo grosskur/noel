@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "for f in a b; do\n\n  echo \"$f\"\ndone\n",
+  "point": 18,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Mismatched parentheses",
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "for f in a b; do\n  echo \"$f\"\ndone\n"
+  },
+  "minibuffer": null
+}

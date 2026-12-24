@@ -1,0 +1,9 @@
+# A brace parsed as a shell word still ends the scan.
+--- file a.sh
+]; then
+    echo "<point>$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+C-u - 2 C-M-u

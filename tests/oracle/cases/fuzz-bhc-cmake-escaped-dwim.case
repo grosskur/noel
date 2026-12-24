@@ -1,0 +1,6 @@
+# Skip the escaped hash when aligning the real comment.
+--- file CMakeLists.txt
+foo( x \# <point>foo)
+--- mode cmake-ts-mode
+--- keys
+M-;

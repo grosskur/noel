@@ -1,0 +1,19 @@
+{
+  "buffer": "a.hcl",
+  "text": "# \"api\" group {\n  count = 2\n}\n",
+  "point": 14,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.hcl",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.hcl": "# group \"api\" {\n  count = 2\n}\n"
+  },
+  "minibuffer": null
+}

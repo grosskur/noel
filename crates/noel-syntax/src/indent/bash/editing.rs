@@ -5,6 +5,7 @@
 use std::borrow::Cow;
 
 use super::{Cx, Indentation, children, generic};
+use crate::indent::ROOT_LOOKBACK;
 
 /// A missing closer leaves trailing whitespace outside the block in
 /// the syntax tree. Look back through comments to the last statement.
@@ -83,7 +84,7 @@ pub(super) fn recover(cx: &Cx) -> Option<Indentation> {
         || find("heredoc_start").is_some()
         || partial_end
     {
-        if !close {
+        if !close && !cx.starts_with(")") {
             return Some(Indentation::Keep);
         }
         if let Some(test) = test {
@@ -107,9 +108,18 @@ pub(super) fn recover(cx: &Cx) -> Option<Indentation> {
         };
         return Some(Indentation::Column(cx.column(anchor.start_byte())));
     }
+    if test.is_some()
+        && find("then").is_none()
+        && last.kind() == "command"
+        && cx.standalone(*last)
+        && cx.blank
+    {
+        return Some(Indentation::Column(cx.column(last.start_byte())));
+    }
     if let Some(then) = find("then")
         && last.start_byte() > then.start_byte()
-        && matches!(last.kind(), "command" | "pipeline" | "list")
+        && (matches!(last.kind(), "command" | "pipeline" | "list")
+            || close && find(")").is_some_and(|n| n.start_byte() > then.start_byte()))
     {
         if close {
             // With no fi, a quoted shell word or a test is the last
@@ -118,9 +128,17 @@ pub(super) fn recover(cx: &Cx) -> Option<Indentation> {
                 if cmd.kind() == "command"
                     && let Some(arg) = children(*cmd).rev().find(|n| n.kind() == "string")
                 {
-                    return Some(Indentation::Column(
-                        cx.column(arg.start_byte()).saturating_sub(1),
-                    ));
+                    // A closing keyword between the command and its
+                    // argument is also visible to the shell lexer.
+                    let anchor = children(*cmd).find(|n| {
+                        n.kind() == "word"
+                            && n.start_byte() < arg.start_byte()
+                            && cx.text.slice(n.start_byte()..n.end_byte()) == "fi"
+                    });
+                    return Some(Indentation::Column(anchor.map_or_else(
+                        || cx.column(cmd.start_byte()) + cx.opts.offset,
+                        |n| cx.column(n.start_byte()),
+                    )));
                 }
             }
             let anchor = test.or_else(|| find("{")).or_else(|| find("if"))?;
@@ -150,7 +168,11 @@ pub(super) fn recover(cx: &Cx) -> Option<Indentation> {
                 && children(n).any(|r| r.kind() == "heredoc_redirect")
         })
     {
-        return Some(Indentation::Column(cx.column(brace.end_byte())));
+        return Some(Indentation::Column(if last.kind() == "command" {
+            cx.column(last.start_byte())
+        } else {
+            cx.column(brace.end_byte())
+        }));
     }
     if find("do").is_some() && last.kind() == "pipeline" {
         return Some(Indentation::Column(cx.column(last.start_byte())));
@@ -243,13 +265,10 @@ pub(super) fn indent(cx: &Cx) -> Option<Indentation> {
     if !case && cx.root.has_error() {
         let head = line.strip_suffix('{').map(str::trim_end).unwrap_or(line);
         let stray = head.ends_with(')') && head.matches(')').count() > head.matches('(').count();
-        if stray && line.ends_with('{') {
+        if stray && line.ends_with('{') && !unclosed_paren(cx, prev) {
             // SMIE would try to indent the unmatched closer relative
             // to itself. Report its diagnostic without recursing.
-            return Some(Indentation::Warning(
-                0,
-                "SMIE Error: (error \"Lisp nesting exceeds ‘max-lisp-eval-depth’\")".into(),
-            ));
+            return Some(nesting_error(false));
         }
         if stray
             && !close
@@ -370,4 +389,483 @@ pub(super) fn indent(cx: &Cx) -> Option<Indentation> {
         }
     }
     None
+}
+
+/// A line break can destroy the statement that owns the line. The
+/// shell's indentation still sees the introducing keyword or operator
+/// across the break. Keep these anchors separate from formatter rules.
+pub(super) fn continuation(cx: &Cx) -> Option<Indentation> {
+    if generic::inside(cx, super::TABLE.keep).is_some() {
+        return None;
+    }
+    let prev = cx.prev_nonblank_line()?;
+    let at = cx.first_nonblank(prev);
+    let t = cx.text;
+    let raw: Cow<'_, str> = t.slice(at..t.line_end(prev)).into();
+    let line = code(cx, at, &raw);
+    let next: Cow<'_, str> = t.slice(cx.bol..t.line_end(cx.line)).into();
+    let column = |col| Some(Indentation::Column(col));
+    let base = cx.column(at);
+    let level = cx.opts.offset;
+    let first = |p| super::skip_blanks(t, p).min(t.line_end(prev));
+    let damaged = cx.root.has_error();
+    if damaged && cx.smallest_at(at).kind() == "string_content" {
+        return None;
+    }
+    if next.starts_with('#') && raw.starts_with('#') && !raw.starts_with("#!") {
+        return column(base);
+    }
+    if line == "in" && generic::inside(cx, &["case_statement"]).is_some() && !keyword(&next, "esac")
+    {
+        return column(base + level);
+    }
+    if line.ends_with(";;")
+        && keyword(line, "case")
+        && let Some(start) = line.find(" in ")
+        && !keyword(&next, "esac")
+    {
+        return column(cx.column(first(at + start + 4)) + 1);
+    }
+    if let Some((_, body)) = line.split_once(')')
+        && !body.trim().is_empty()
+        && !line.ends_with(";;")
+        && generic::inside(cx, &["case_item"]).is_some()
+        && !keyword(&next, "esac")
+    {
+        return column(cx.column(at + line.len() - body.trim_start().len()));
+    }
+    // The word following an isolated opening bracket stays aligned
+    // with its first argument, even if a command split the operand.
+    if let Some((prefix, tail)) = line.rsplit_once('[')
+        && keyword(prefix.trim_start(), "if")
+        && !tail.trim().is_empty()
+        && !tail.contains(']')
+        && !next.starts_with(']')
+        && !next.starts_with('[')
+        && !cx.blank
+        && !tail.contains(['(', '"', '\''])
+        && generic::inside(cx, &["test_command"]).is_some()
+    {
+        return column(cx.column(first(at + prefix.len() + 1)));
+    }
+    if let Some(expansion) = generic::inside(cx, &["expansion"])
+        && expansion.start_position().row < prev
+        && !next.starts_with('}')
+    {
+        return column(base);
+    }
+    if line == "}" && !next.starts_with('}') && (damaged || cx.smallest_at(at).kind() == "word") {
+        return after_brace(cx, prev);
+    }
+    if line.ends_with('{') && keyword(line, "fi") && preceding(cx, prev).is_some() {
+        return column(level);
+    }
+    if line.ends_with('[')
+        && !keyword(line, "if")
+        && !next.starts_with(']')
+        && !line.contains("if [")
+    {
+        return column(base + level);
+    }
+    if line.starts_with(')')
+        && line[1..].starts_with([' ', '\t'])
+        && !line.ends_with('{')
+        && !next.starts_with('}')
+    {
+        return column(base);
+    }
+    if line.ends_with('{')
+        && !line.starts_with('[')
+        && let Some((_, test)) = line.split_once('[')
+        && let Some((before, _)) = test.split_once('"')
+        && test
+            .strip_suffix('{')
+            .is_some_and(|before| before.trim_end().ends_with(']'))
+    {
+        return column(cx.column(at + line.len() - test.len() + before.len()) + 1);
+    }
+    if let Some(cond) = generic::inside(cx, &["if_statement"])
+        && cond.start_position().row < cx.line
+    {
+        // For an inline conditional the first keyword is a column
+        // anchor. A break right after "if" backs up to the opening
+        // brace instead. A body on the same line anchors later lines.
+        let start = cond.start_byte();
+        let head = t.slice_string(t.bol(start)..start);
+        let header = t.slice_string(start..t.line_end(cond.start_position().row));
+        if head.trim_end().ends_with('{') && !next.starts_with('}') {
+            let anchor = if header.trim_end() == "if" {
+                cx.column(t.bol(start) + head.trim_end().len() - 1)
+            } else {
+                cx.column(start)
+            };
+            if keyword(&next, "fi") {
+                return column(anchor);
+            }
+            if !header.contains("then ") && !header.contains("then\t") {
+                return column(anchor + level);
+            }
+        }
+    }
+    // The shell's translated strings start with a dollar sign. In
+    // a test their opening quote acts as a virtual indentation site.
+    if keyword(line, "if")
+        && line.ends_with("then")
+        && let Some(quote) = line.find("$\"")
+    {
+        return column(cx.column(at + quote));
+    }
+    if let Some((prefix, branch)) = line.split_once(';')
+        && !keyword(prefix, "if")
+        && !prefix.contains('{')
+        && let Some(body) = branch.trim_start().strip_prefix("then")
+        && body.starts_with([' ', '\t'])
+        && !next.starts_with('}')
+    {
+        return column(cx.column(at + line.len() - body.trim_start().len()));
+    }
+    if damaged {
+        damaged_continuation(cx, prev, line, &next)
+    } else {
+        None
+    }
+}
+
+fn preceding(cx: &Cx, line: usize) -> Option<usize> {
+    (0..line)
+        .rev()
+        .take(ROOT_LOOKBACK)
+        .find(|&l| !cx.is_blank_line(l))
+}
+
+/// A broken line may contain only a fragment of a function header,
+/// test or expansion. Here the missing context comes from earlier
+/// physical lines rather than a complete compound statement.
+fn damaged_continuation(cx: &Cx, prev: usize, line: &str, next: &str) -> Option<Indentation> {
+    let t = cx.text;
+    let at = cx.first_nonblank(prev);
+    let base = cx.column(at);
+    let level = cx.opts.offset;
+    let column = |col| Some(Indentation::Column(col));
+    if next
+        .strip_prefix(')')
+        .is_some_and(|rest| rest.trim_start().starts_with('{'))
+        && !unclosed_paren(cx, cx.line)
+    {
+        return Some(nesting_error(false));
+    }
+    if cx.blank
+        && line.matches('"').count() % 2 == 1
+        && line
+            .split_once('{')
+            .is_some_and(|(_, tail)| keyword(tail.trim_start(), "if"))
+    {
+        return Some(Indentation::Keep);
+    }
+    if keyword(line, "if") && line.ends_with("then") && next.starts_with('}') {
+        return column(cx.column(at + line.find('[')?));
+    }
+    if next.starts_with('}')
+        && keyword(line, "fi")
+        && let Some(open) = preceding(cx, prev)
+    {
+        let p = cx.first_nonblank(open);
+        let raw = t.slice_string(p..t.line_end(open));
+        if let Some((prefix, tail)) = raw.rsplit_once('(')
+            && !tail.contains(')')
+        {
+            return column(if tail.trim_start().is_empty() {
+                cx.column(p)
+            } else {
+                cx.column(super::skip_blanks(t, p + prefix.len() + 1))
+            });
+        }
+    }
+    if !next.starts_with('}') && line.ends_with("))") && !line.contains('(') {
+        return column(base);
+    }
+    if line.ends_with("$=")
+        && next.starts_with('{')
+        && let Some(open) = preceding(cx, prev)
+    {
+        let end = t.line_end(open);
+        if t.char_before(end) == Some('{') {
+            return column(cx.column(end));
+        }
+    }
+    if line.ends_with('$')
+        && next.starts_with('{')
+        && preceding(cx, prev).is_some_and(|l| cx.has_at(cx.first_nonblank(l), "#"))
+        && generic::inside(cx, &["compound_statement"]).is_none()
+    {
+        return column(0);
+    }
+    if (next.starts_with("case ") || next.starts_with("for "))
+        && !line.contains(['(', ')', '{', ';'])
+        && !line.is_empty()
+        && !line.ends_with('\\')
+        && generic::inside(cx, &["compound_statement", "do_group"]).is_none()
+    {
+        return column(base);
+    }
+    if let Some((prefix, tail)) = line.rsplit_once('(')
+        && !tail.contains(')')
+        && !next.starts_with(')')
+        && !tail.trim().is_empty()
+        && !tail.contains('{')
+        && !line.contains("$((")
+        && !matches!(
+            cx.smallest_at(at + prefix.len()).kind(),
+            "string_content" | "comment"
+        )
+        && (!cx.blank || !prefix.starts_with("if "))
+    {
+        if keyword(next, "fi") {
+            if (0..prev)
+                .rev()
+                .take(ROOT_LOOKBACK)
+                .any(|l| cx.has_at(cx.first_nonblank(l), "if "))
+            {
+                return None;
+            }
+            return column(cx.column(at + prefix.len()));
+        }
+        // At the beginning of the buffer, a broken subshell inside
+        // the first function still hangs from the test above it.
+        if next.starts_with('#')
+            && let Some(test) = preceding(cx, prev)
+            && cx.has_at(cx.first_nonblank(test), "if ")
+            && preceding(cx, test).is_some_and(|l| preceding(cx, l).is_none())
+            && let Some(bracket) = t
+                .slice_string(t.line_start(test)..t.line_end(test))
+                .find('[')
+        {
+            return column(cx.column(t.line_start(test) + bracket));
+        }
+        if !cx.blank || !tail.starts_with('"') || cx.line == t.line_count() - 1 {
+            return column(cx.column(super::skip_blanks(t, at + prefix.len() + 1)));
+        }
+    }
+    if let Some((prefix, tail)) = line.rsplit_once('{')
+        && tail.trim() == "if"
+        && !prefix.ends_with('$')
+    {
+        return column(cx.column(at + prefix.len()) + level);
+    }
+    if !line.is_empty()
+        && !next.starts_with('}')
+        && !keyword(next, "fi")
+        && !(keyword(next, "esac")
+            && (0..=prev)
+                .rev()
+                .take(ROOT_LOOKBACK)
+                .take_while(|&l| !cx.has_at(cx.first_nonblank(l), "esac"))
+                .any(|l| cx.has_at(cx.first_nonblank(l), "case ")))
+        && !next.starts_with(']')
+        && let Some(col) = broken_case(cx, prev)
+    {
+        return column(col);
+    }
+    if line
+        .strip_prefix('}')
+        .is_some_and(|rest| rest.trim_start().starts_with("()"))
+    {
+        return column(base);
+    }
+    if line.is_empty() || cx.blank || next.starts_with('#') {
+        return after_comments(cx, prev);
+    }
+    None
+}
+
+/// Leading comments and blank lines can hide the last command.
+/// Stop at the previous code line, allowing for a split signature.
+fn after_comments(cx: &Cx, prev: usize) -> Option<Indentation> {
+    let t = cx.text;
+    let level = cx.opts.offset;
+    let column = |col| Some(Indentation::Column(col));
+    let last = (0..=prev)
+        .rev()
+        .take(ROOT_LOOKBACK)
+        .find(|&l| !cx.is_blank_line(l) && t.byte_at(cx.first_nonblank(l)) != Some(b'#'))?;
+    let raw = t.slice_string(cx.first_nonblank(last)..t.line_end(last));
+    let text = code(cx, cx.first_nonblank(last), &raw);
+    let opener = if text.ends_with('(') {
+        preceding(cx, last)
+    } else {
+        None
+    };
+    let line = opener.unwrap_or(last);
+    let header = t.slice_string(cx.first_nonblank(line)..t.line_end(line));
+    let signature = code(cx, cx.first_nonblank(line), &header);
+    if let Some(sig) = signature.strip_suffix('{')
+        && sig.matches(')').count() > sig.matches('(').count()
+    {
+        if unclosed_paren(cx, line) {
+            return column(if opener.is_some() { 2 * level } else { level });
+        }
+        return Some(nesting_error(
+            opener.is_some() && t.line_end(cx.line) < t.point_max() && t.line_count() > cx.line + 2,
+        ));
+    }
+    if opener.is_some() && signature.ends_with('{') {
+        return column(cx.column(cx.first_nonblank(line)) + 2 * level);
+    }
+    if keyword(text, "if") && text.contains(';') && !text.contains("then") && !text.ends_with(']') {
+        return column(cx.column(cx.first_nonblank(last) + text.find('[')?));
+    }
+    if text == "fi"
+        && let Some(open) = (0..last)
+            .rev()
+            .take(ROOT_LOOKBACK)
+            .find(|&l| cx.has_at(cx.first_nonblank(l), "if "))
+    {
+        let header = t.slice_string(cx.first_nonblank(open)..t.line_end(open));
+        if header.contains('"') {
+            return column(cx.line_indent(open));
+        }
+    }
+    None
+}
+
+fn nesting_error(deep: bool) -> Indentation {
+    Indentation::Warning(
+        0,
+        if deep {
+            "SMIE Error: (excessive-lisp-nesting 1601)".into()
+        } else {
+            "SMIE Error: (error \"Lisp nesting exceeds ‘max-lisp-eval-depth’\")".into()
+        },
+    )
+}
+
+/// A closing parenthesis at the left margin can belong to a function
+/// signature split over lines, including intervening blank lines.
+fn unclosed_paren(cx: &Cx, line: usize) -> bool {
+    preceding(cx, line).is_some_and(|l| {
+        let raw = cx
+            .text
+            .slice_string(cx.first_nonblank(l)..cx.text.line_end(l));
+        raw.rsplit_once('(')
+            .is_some_and(|(_, rest)| !rest.contains(')'))
+    })
+}
+
+/// In a partially edited case statement, a stray pattern still
+/// provides the virtual indentation for the remaining clauses.
+fn broken_case(cx: &Cx, prev: usize) -> Option<usize> {
+    let mut pattern = None;
+    let mut closed = false;
+    for l in (0..=prev).rev().take(ROOT_LOOKBACK) {
+        let pos = cx.first_nonblank(l);
+        let raw: Cow<'_, str> = cx.text.slice(pos..cx.text.line_end(l)).into();
+        let line = code(cx, pos, &raw);
+        if keyword(line, "case") {
+            return if closed {
+                None
+            } else {
+                pattern.map(|(_, col)| col)
+            };
+        }
+        if keyword(line, "esac") && l < prev
+            || line
+                .get(..5)
+                .is_some_and(|s| s.eq_ignore_ascii_case("case "))
+        {
+            return None;
+        }
+        if line.is_empty() || keyword(line, "esac") {
+            closed |= keyword(line, "esac");
+            continue;
+        }
+        if let Some((key, rest)) = line.split_once(')')
+            && !key.contains(['(', ' ', '\t', '\'', '"'])
+            && (rest.trim_end().ends_with(";;") || rest.trim_end().ends_with(" in"))
+        {
+            // An early closing keyword ends the case even on the
+            // same line as a pattern.
+            if keyword(rest.trim_start(), "esac") {
+                return None;
+            }
+            pattern = Some((cx.column(pos + key.len() + 1), cx.column(pos)));
+        } else if l != prev || !cx.blank {
+            // A ')' following a split parenthesized expression
+            // can close that expression instead of a pattern.
+            if (closed && !line.ends_with(";;")) || (pattern.is_some() && unclosed_paren(cx, l)) {
+                return None;
+            }
+            break;
+        }
+    }
+    pattern.map(|(end, _)| end)
+}
+
+/// Even without a valid tree, a closing brace ends the command on
+/// its opener's line. A stray closer instead supplies its own column.
+fn after_brace(cx: &Cx, prev: usize) -> Option<Indentation> {
+    let mut depth = 1usize;
+    let mut conditional = 0usize;
+    let mut heredoc = None;
+    let mut quoted = None;
+    let mut closed = false;
+    for l in (0..prev).rev().take(ROOT_LOOKBACK) {
+        let start = cx.first_nonblank(l);
+        let raw: Cow<'_, str> = cx.text.slice(start..cx.text.line_end(l)).into();
+        let line = code(cx, start, &raw);
+        // A split string or open subshell still owns its lines.
+        // Preserve recovery from those nodes, even across a brace.
+        if line == "\"" || line.ends_with('(') {
+            return None;
+        }
+        if keyword(line, "fi") {
+            conditional += 1;
+            closed = true;
+        } else if keyword(line, "if") {
+            if conditional == 0 && line.contains("then") {
+                let col = quoted.or_else(|| line.find('[').map(|i| cx.column(start + i)))?;
+                return Some(Indentation::Column(col));
+            }
+            conditional = conditional.saturating_sub(1);
+        } else if line.contains('"') {
+            quoted = Some(cx.column(start));
+        }
+        if line.contains("<<") {
+            heredoc = Some(cx.column(start));
+        }
+        // A detached braced word before the redirect can still
+        // provide the virtual column of the enclosing command.
+        if heredoc.is_some() && line.starts_with('{') && line.ends_with('}') {
+            return Some(Indentation::Column(cx.column(start)));
+        }
+        if line == "}" {
+            depth += 1;
+        }
+        if let Some(signature) = line.strip_suffix('{') {
+            depth -= 1;
+            if depth == 0 {
+                let head = signature.trim_end();
+                if head == "()" || head.ends_with(']') {
+                    return None;
+                }
+                let col = if head.matches(')').count() > head.matches('(').count() {
+                    cx.column(start + head.len())
+                } else {
+                    cx.column(start)
+                };
+                return Some(Indentation::Column(col));
+            }
+        }
+    }
+    if let Some(col) = heredoc {
+        return Some(Indentation::Column(col));
+    }
+    if closed {
+        return Some(Indentation::Column(0));
+    }
+    let at = cx.first_nonblank(prev);
+    let pos = cx.text.char_index(at) + 2;
+    Some(Indentation::Warning(
+        cx.column(at) + 1,
+        format!("Warning: smie-indent-virtual at pos {pos} got: nil"),
+    ))
 }

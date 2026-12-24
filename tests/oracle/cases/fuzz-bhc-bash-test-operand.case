@@ -1,0 +1,10 @@
+# Splitting a bracketed test aligns the rest with its first operand.
+--- file a.sh
+foo() {
+  if [ é<point> -n "$1" ]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+RET

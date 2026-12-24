@@ -1,0 +1,7 @@
+# Indentation after a stranded pattern follows its closing parenthesis.
+--- file a.sh
+    run) echo x ;;
+<point>case "$1" in
+--- mode bash-ts-mode
+--- keys
+TAB

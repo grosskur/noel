@@ -1,0 +1,6 @@
+# Single quotes carry punctuation syntax during transpose.
+--- file CMakeLists.txt
+set(name 'hello world'<point>)
+--- mode cmake-ts-mode
+--- keys
+C-M-t

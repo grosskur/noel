@@ -1,0 +1,19 @@
+{
+  "buffer": "a.hcl",
+  "text": "x {\n  v = \"hi{\n  val = \"hi\"\n}\"\n}\n",
+  "point": 34,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.hcl",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.hcl": "x {\n  v = \"hi{\n  val = \"hi\"\n}\"\n}\n"
+  },
+  "minibuffer": null
+}

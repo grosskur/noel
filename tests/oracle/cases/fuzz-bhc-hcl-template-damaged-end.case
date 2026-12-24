@@ -1,0 +1,11 @@
+# An unmatched label can span several lines before the next block closer.
+--- file a.hcl
+x {
+  v = "hi{
+  val = "hi"
+}"
+}
+<point><eof>
+--- mode hcl-mode
+--- keys
+C-M-e

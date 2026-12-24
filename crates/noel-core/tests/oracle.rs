@@ -1202,6 +1202,48 @@ mod fuzz {
             false,
             false,
         ),
+        (
+            "a.hcl",
+            "hcl-mode",
+            "# Public endpoint\nservice \"web\" {\n  port = 8080\n  tags = [\"http\", \"café\"]\n}\n",
+            false,
+            false,
+        ),
+        (
+            "a.hcl",
+            "hcl-mode",
+            "variable \"name\" {\n  default = \"world\"\n}\n\noutput \"hello\" {\n  value = \"Hello, ${var.name}!\"\n}\n",
+            false,
+            false,
+        ),
+        (
+            "a.hcl",
+            "hcl-mode",
+            "job \"worker\" {\n  group \"jobs\" {\n    task \"run\" {\n      driver = \"exec\"\n    }\n  }\n}\n",
+            false,
+            false,
+        ),
+        (
+            "CMakeLists.txt",
+            "cmake-ts-mode",
+            "# Add a test program.\nfunction(add_test_app name)\n  add_executable(${name} test.c)\nendfunction()\n",
+            false,
+            false,
+        ),
+        (
+            "CMakeLists.txt",
+            "cmake-ts-mode",
+            "set(SOURCES\n  main.cpp\n  util.cpp)\nforeach(src IN LISTS SOURCES)\n  message(STATUS \"Source: ${src}\")\nendforeach()\n",
+            false,
+            false,
+        ),
+        (
+            "CMakeLists.txt",
+            "cmake-ts-mode",
+            "if(WIN32)\n  set(label \"café\")\nelse()\n  set(label [=[Hello, world!]=])\nendif()\n",
+            false,
+            false,
+        ),
     ];
 
     // Each group is a complete step so reduction never splits a

@@ -1,0 +1,10 @@
+# A closing keyword after a case pattern ends the indentation.
+--- file a.sh
+case "$1" in
+    start) esac "$@" ;;
+
+<point>
+run
+--- mode bash-ts-mode
+--- keys
+RET

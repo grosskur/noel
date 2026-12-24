@@ -1,0 +1,9 @@
+# An unfinished command still sees its argument list beyond a comment.
+--- file CMakeLists.txt
+if(DEBUG)
+  add_executable(foo main.c
+    # test.c)
+<point>endif()
+--- mode cmake-ts-mode
+--- keys
+TAB

@@ -1,0 +1,7 @@
+# Fill still sees a line comment after a malformed command.
+--- file CMakeLists.txt
+project
+# hello<point> world
+--- mode cmake-ts-mode
+--- keys
+M-q

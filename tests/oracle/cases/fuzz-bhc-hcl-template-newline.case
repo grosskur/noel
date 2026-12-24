@@ -1,0 +1,12 @@
+# A newline in a quoted substitution starts at the margin.
+--- file a.hcl
+variable "name" {
+  default = "world"
+}
+
+output "hello" {
+  value = "Hello, ${<point>var.name}!"
+}
+--- mode hcl-mode
+--- keys
+RET

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.hcl",
+  "text": "service \"web\" {\n  port =  = [\"http\", \"café\"]\n  \n}\n",
+  "point": 48,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.hcl",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.hcl": "service \"web\" {\n  port =  = [\"http\", \"café\"]\n}\n"
+  },
+  "minibuffer": null
+}

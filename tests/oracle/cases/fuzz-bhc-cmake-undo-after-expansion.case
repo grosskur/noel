@@ -1,0 +1,7 @@
+# Moving point before the next region undo selects older edits.
+--- file CMakeLists.txt
+hello
+message(h<point>ello main.c)
+--- mode cmake-ts-mode
+--- keys
+C-t C-b C-b M-u C-/ C-/ M-/ C-M-SPC C-/ C-f C-/

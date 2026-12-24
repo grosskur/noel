@@ -1,0 +1,12 @@
+# Transpose the text before a substitution with its dollar sign.
+--- file a.hcl
+variable "name" {
+  default = "world"
+}
+
+output "hello" {
+  value = "H<point>ello, ${var.name}!"
+}
+--- mode hcl-mode
+--- keys
+C-M-t

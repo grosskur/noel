@@ -1,0 +1,10 @@
+# An unmatched closing parenthesis cannot serve as the opener of a shell function.
+--- file a.sh
+foo<point>) {
+    if [ -n "$1" ]; echo hi
+      x
+    fi
+}
+--- mode bash-ts-mode
+--- keys
+M-j

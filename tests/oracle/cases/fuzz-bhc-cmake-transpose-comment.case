@@ -1,0 +1,7 @@
+# A transpose can skip a comment starting inside a parsed error.
+--- file CMakeLists.txt
+a test				# a<point># note
+foo(x)
+--- mode cmake-ts-mode
+--- keys
+C-M-t

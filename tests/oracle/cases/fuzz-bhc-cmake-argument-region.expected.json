@@ -1,0 +1,19 @@
+{
+  "buffer": "CMakeLists.txt",
+  "text": "if(DEBUG)\n  add_executable(foo\n    # test.c)\n  Zendif()\n",
+  "point": 49,
+  "mark": 46,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "CMakeLists.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "CMakeLists.txt": "if(DEBUG)\n  add_executable(foo\n    # test.c)\nZendif()\n"
+  },
+  "minibuffer": null
+}

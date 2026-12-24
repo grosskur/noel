@@ -1,0 +1,8 @@
+# A split list in a broken command loses its enclosing block.
+--- file CMakeLists.txt
+if(DEBUG)
+  add_executable(<point>(hello main.c)
+endif()
+--- mode cmake-ts-mode
+--- keys
+M-j

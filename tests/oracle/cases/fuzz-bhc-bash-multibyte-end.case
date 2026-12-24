@@ -1,0 +1,6 @@
+# A backward scan at buffer end must stay on a character boundary.
+--- file a.sh
+echo x é<point><eof>
+--- mode bash-ts-mode
+--- keys
+C-M-t

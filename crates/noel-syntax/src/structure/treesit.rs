@@ -2715,8 +2715,8 @@ impl<'a> Structure<'a> {
         let inc = n.signum();
         let mut p = pos;
         for _ in 0..n.unsigned_abs() {
-            if inc < 0
-                && let Some(body) = self.heredoc_ended_at(p)
+            if let Some(body) = self.heredoc_ended_at(p)
+                && (inc < 0 || self.shell_heredoc_closed(body))
             {
                 p = self.out_of_string(body, inc);
                 continue;

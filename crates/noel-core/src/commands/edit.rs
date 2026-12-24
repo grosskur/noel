@@ -554,15 +554,7 @@ fn electric_indent_after_newline(ed: &mut Editor) -> CmdResult {
     if s < nl {
         ed.delete_region(s..nl)?;
     }
-    // Reindenting a loop's "do" on electric RET runs sh-mode's
-    // matching-keyword check. M-j indents only the new line.
-    if ed.cur().mode.lang() == Some(Lang::Bash)
-        && s >= ed.point_min() + 2
-        && ed.cur().text.starts_with_at(s - 2, "do")
-        && ed.structure().shell_loop_do(s)
-    {
-        ed.message("Mismatched parentheses");
-    }
+    shell_newline_message(ed, s);
     if matches!(
         ed.cur().mode.lang(),
         Some(Lang::C | Lang::Cpp | Lang::GoMod | Lang::GoWork | Lang::Lua)
@@ -570,6 +562,18 @@ fn electric_indent_after_newline(ed: &mut Editor) -> CmdResult {
         return electric_indent_line(ed);
     }
     indent_according_to_mode(ed)
+}
+
+// Shell mode checks the matching keyword on RET and C-j after
+// a loop's "do". M-j indents only the new line.
+fn shell_newline_message(ed: &mut Editor, s: usize) {
+    if ed.cur().mode.lang() == Some(noel_syntax::Lang::Bash)
+        && s >= ed.point_min() + 2
+        && ed.cur().text.starts_with_at(s - 2, "do")
+        && ed.structure().shell_loop_do(s)
+    {
+        ed.message("Mismatched parentheses");
+    }
 }
 
 /// Electric indentation quietly stops when the mode cannot find its
@@ -694,7 +698,9 @@ pub fn newline_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 
 pub fn electric_newline_and_maybe_indent(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     if ed.get::<s::ElectricIndentMode>() {
-        newline(ed, 1, false)
+        newline(ed, 1, false)?;
+        shell_newline_message(ed, ed.point() - 1);
+        Ok(())
     } else {
         newline_and_indent(ed, PrefixArg::None)
     }

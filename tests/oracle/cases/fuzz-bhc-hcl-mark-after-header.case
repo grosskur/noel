@@ -1,0 +1,11 @@
+# After the inner brace, mark the nested declaration.
+--- file a.hcl
+prefix
+job "web" {
+  group "api" {
+    <point>count = 2
+  }
+}
+--- mode hcl-mode
+--- keys
+C-M-h

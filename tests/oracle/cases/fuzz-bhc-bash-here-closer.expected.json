@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "greet() {\n    cat <<EOF\nHello\n}\n",
+  "point": 15,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "At top level",
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "greet() {\n    cat <<EOF\nHello\n}\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,10 @@
+# Leave a heredoc forward from its terminator.
+--- file a.sh
+greet() {
+    cat <<EOF
+Hello, $name
+E<point>OF
+}
+--- mode bash-ts-mode
+--- keys
+M-- C-M-u
