@@ -1,0 +1,9 @@
+# C-g in the completions window returns to the prompt for more input.
+--- file notes.txt
+first word<point> two
+--- file alpha.txt
+a
+--- file atom.txt
+b
+--- keys
+C-x C-f a M-v C-g x

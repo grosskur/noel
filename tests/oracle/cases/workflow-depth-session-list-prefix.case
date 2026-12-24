@@ -1,0 +1,9 @@
+# C-u RET in the list inserts the name without leaving the minibuffer.
+--- file notes.txt
+first word<point> two
+--- file alpha.txt
+a
+--- file atom.txt
+b
+--- keys
+C-x C-f a M-v C-u RET

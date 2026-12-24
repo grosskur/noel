@@ -1,0 +1,9 @@
+# A positive prefix marks the next page, including its ending delimiter.
+--- file notes.txt
+<point>one
+
+two
+
+three
+--- keys
+M-1 C-x C-p

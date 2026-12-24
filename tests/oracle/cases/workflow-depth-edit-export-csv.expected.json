@@ -1,0 +1,20 @@
+{
+  "buffer": "*markdown-ts-table-export*",
+  "text": "Keyword,Count\n\"a \"\"large\"\", green kiwi\",2\npear,10\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "*markdown-ts-table-export*",
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "| Keyword | Count |\n|---------|------:|\n| a \"large\", green kiwi | 2 |\n| pear | 10 |\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.c",
+  "text": "int main(void) {\n    /* Store these values and the  remaining number of pending items. */\n}\n",
+  "point": 88,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Undo",
+  "buffers": [
+    "notes.c",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.c": "int main(void) {\n    /* Store these values and the  remaining number of pending items. */\n}\n"
+  },
+  "minibuffer": null
+}

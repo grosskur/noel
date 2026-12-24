@@ -553,13 +553,36 @@ fn insert_register(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 
 fn display(ed: &mut Editor, key: Option<Key>) -> CmdResult {
     let mut text = String::new();
+    let width = ed.tree.rect(ed.selected).map_or(80, |r| r.w as usize);
     for (k, value) in &ed.registers.values {
         if key.is_some_and(|key| key != *k) {
             continue;
         }
         let desc = match value {
+            // list-registers gives a short preview. view-register
+            // shows the complete text, including blank lines.
+            Register::Text(s) if key.is_none() => {
+                let first = s.trim_start_matches([' ', '\t', '\n']);
+                if s.is_empty() {
+                    "the empty string".into()
+                } else if first.is_empty() {
+                    "whitespace".into()
+                } else {
+                    let limit = 1 + width.saturating_sub(6).min(20);
+                    let line: String = first
+                        .chars()
+                        .take_while(|&c| c != '\n')
+                        .take(limit)
+                        .collect();
+                    format!("text starting with\n    {line}")
+                }
+            }
             Register::Text(s) => format!("the text:\n{s}"),
             Register::Number(n) => n.to_string(),
+            Register::Rectangle(lines) if key.is_none() => {
+                let first = lines.first().map_or("", String::as_str);
+                format!("a rectangle starting with {first}")
+            }
             Register::Rectangle(lines) => format!("the rectangle:\n    {}", lines.join("\n    ")),
             Register::Point(b, m) => {
                 let buf = ed.buf(*b);

@@ -90,7 +90,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             "dired-flag-files-regexp",
             flag_regexp,
             n,
-            "REGEXP &optional ARG",
+            "REGEXP",
             "Flag names matching REGEXP for deletion."
         ),
         cmd!(
@@ -277,8 +277,8 @@ fn pattern(ed: &mut Editor, a: PrefixArg, c: char) -> CmdResult {
 fn regexp(ed: &mut Editor, a: PrefixArg) -> CmdResult {
     pattern(ed, a, '*')
 }
-fn flag_regexp(ed: &mut Editor, a: PrefixArg) -> CmdResult {
-    pattern(ed, a, 'D')
+fn flag_regexp(ed: &mut Editor, _: PrefixArg) -> CmdResult {
+    pattern(ed, PrefixArg::None, 'D')
 }
 
 fn count(ed: &mut Editor, _: PrefixArg) -> CmdResult {
@@ -289,6 +289,10 @@ fn count(ed: &mut Editor, _: PrefixArg) -> CmdResult {
             n += 1;
             bytes = bytes.saturating_add(r.meta.len());
         }
+    }
+    if n == 0 {
+        ed.message("No marked files");
+        return Ok(());
     }
     ed.message(format!(
         "{n} marked file{} ({} total size)",
@@ -307,20 +311,36 @@ fn marked(ed: &mut Editor, n: i64) -> CmdResult {
         .map(|r| r.filename.start)
         .collect();
     if positions.is_empty() {
-        return Err(CmdError::user("No marked file"));
+        return Err(CmdError::user("No next marked file"));
     }
     if n == 0 {
         return Ok(());
     }
     let line = d.line(ed.point());
-    let len = positions.len() as i128;
-    let index = if n > 0 {
-        positions.partition_point(|&p| d.line(p) <= line) as i128 + n as i128 - 1
+    // On wraparound the search restarts with the full count. There
+    // must be that many distinct marked files in the listing.
+    let len = positions.len();
+    let count = n.unsigned_abs() as usize;
+    if count > len {
+        return Err(CmdError::user("No next marked file"));
+    }
+    let (index, wrapped) = if n > 0 {
+        let start = positions.partition_point(|&p| d.line(p) <= line);
+        if count <= len - start {
+            (start + count - 1, false)
+        } else {
+            (count - 1, true)
+        }
     } else {
-        positions.partition_point(|&p| d.line(p) < line) as i128 + n as i128
+        let end = positions.partition_point(|&p| d.line(p) < line);
+        if count <= end {
+            (end - count, false)
+        } else {
+            (len - count, true)
+        }
     };
-    ed.set_point(positions[index.rem_euclid(len) as usize]);
-    if !(0..len).contains(&index) {
+    ed.set_point(positions[index]);
+    if wrapped {
         ed.message("(Wraparound for next marked file)");
     }
     Ok(())
@@ -374,6 +394,11 @@ fn copy_names(ed: &mut Editor, a: PrefixArg) -> CmdResult {
 }
 
 fn omit(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let arg = if arg.is_raw() {
+        PrefixArg::Num(arg.count())
+    } else {
+        arg
+    };
     let selected = selected(ed, arg, false)?;
     let mut d = listing(ed)?.clone();
     let mut i = 0;

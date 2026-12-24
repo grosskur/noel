@@ -1,0 +1,26 @@
+{
+  "buffer": "notes.txt",
+  "text": "draft\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "[No completion here]",
+  "buffers": [
+    "notes.txt",
+    "*scratch*",
+    "*Messages*",
+    "*Completions*"
+  ],
+  "files": {
+    "alpha.txt": "a\n",
+    "atom.txt": "b\n",
+    "notes.txt": "draft\n"
+  },
+  "minibuffer": {
+    "prompt": "Find file: ",
+    "contents": "<dir>/a",
+    "point": 8
+  }
+}

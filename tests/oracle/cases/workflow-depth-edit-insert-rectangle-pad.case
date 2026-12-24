@@ -1,0 +1,7 @@
+# Inserting a label down a rectangle pads a short row to the start column.
+--- file notes.txt
+ab<point>cd
+x
+1234
+--- keys
+C-SPC C-n C-n C-f M-x string-insert-rectangle RET é RET

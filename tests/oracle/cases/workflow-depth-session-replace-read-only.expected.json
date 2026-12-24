@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.txt",
+  "text": "one one\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Buffer is read-only: #<buffer notes.txt>",
+  "buffers": [
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "one one\n"
+  },
+  "minibuffer": null
+}

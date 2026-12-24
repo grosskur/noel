@@ -1,0 +1,5 @@
+# Exiting directly leaves edits unsaved.
+--- file notes.txt
+draft
+--- keys
+C-e ! M-x kill-emacs RET

@@ -1,0 +1,5 @@
+# After motion, undo-only skips the most recent undo and removes the earlier edit.
+--- file notes.txt
+<point>fruit
+--- keys
+A C-e Z C-/ C-a M-x undo-only RET

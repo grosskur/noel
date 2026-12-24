@@ -1,0 +1,6 @@
+# Removing emphasis from the selected phrase leaves the adjacent bold word intact.
+--- file notes.md
+<point>*a pear* and **apple**
+--- mode markdown-ts-mode
+--- keys
+C-SPC M-8 C-f M-x markdown-ts-remove-emphasis RET

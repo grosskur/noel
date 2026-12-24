@@ -1,0 +1,17 @@
+# Redo a rewrite next to a multibyte string.
+--- file main.go
+package main
+
+func main() {
+	<point>foo("🦀")
+	foo()
+}
+--- mode go-ts-mode
+--- server
+{"capabilities": {"codeActionProvider": true},
+ "responses": {"textDocument/codeAction": [
+   {"title": "Rename call", "kind": "refactor.rewrite",
+    "edit": {"changes": {"${uri}": [
+   {"range": {"start": {"line": 3, "character": 1}, "end": {"line": 3, "character": 4}}, "newText": "report"}]}}}]}}
+--- keys
+M-x refactor-rewrite RET C-/ C-?

@@ -1,0 +1,20 @@
+{
+  "buffer": "note.txt",
+  "text": "start\none mark and another mark\nmiddle\nlast mark\nend\n",
+  "point": 45,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "note.txt",
+    "*Occur*",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "note.txt": "start\none mark and another mark\nmiddle\nlast mark\nend\n"
+  },
+  "minibuffer": null
+}

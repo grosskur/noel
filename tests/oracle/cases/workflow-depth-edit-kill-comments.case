@@ -1,0 +1,9 @@
+# A numeric argument removes comments from successive lines and skips a line without one.
+--- file notes.py
+<point>a = 1  # first
+b = 2
+c = 3  # last
+d = 4
+--- mode python-ts-mode
+--- keys
+M-3 M-x comment-kill RET

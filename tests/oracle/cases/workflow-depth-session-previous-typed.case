@@ -1,0 +1,9 @@
+# Moving back after typing reselects the previous file candidate.
+--- file notes.txt
+first word<point> two
+--- file alpha.txt
+a
+--- file atom.txt
+b
+--- keys
+C-x C-f a M-<down> z M-<up> M-RET

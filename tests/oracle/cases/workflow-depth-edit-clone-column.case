@@ -1,0 +1,9 @@
+# A numeric prefix copies the current column, including its header and values.
+--- file notes.md
+| Keyword | Count |
+|---------|------:|
+| <point>kiwi | 2 |
+| pear | 10 |
+--- mode markdown-ts-mode
+--- keys
+M-2 M-x markdown-ts-table-insert-column-right RET

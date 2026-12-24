@@ -1,0 +1,9 @@
+# A tab inside a cell becomes a space when exporting tab-separated values.
+--- file notes.md
+| Keyword | Count |
+|---------|------:|
+| <point>green	kiwi | 2 |
+| pear | 10 |
+--- mode markdown-ts-mode
+--- keys
+M-x markdown-ts-table-export-table-tsv RET C-x b *markdown-ts-table-export* RET

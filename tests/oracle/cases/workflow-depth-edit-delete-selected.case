@@ -1,0 +1,8 @@
+# Deleting matching lines inside a region leaves other matches outside it intact.
+--- file notes.txt
+drop zero
+<point>drop one
+keep
+drop two
+--- keys
+C-SPC C-n C-e M-x delete-matching-lines RET ^drop RET

@@ -1,0 +1,6 @@
+# A right shift moves both lines by one column even with a numeric prefix.
+--- file notes.txt
+<point>first
+  second
+--- keys
+C-x h M-3 M-x indent-rigidly-right RET

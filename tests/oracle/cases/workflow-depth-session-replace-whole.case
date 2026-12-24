@@ -1,0 +1,6 @@
+# A prefix limits replacement to complete words in the active region.
+--- file notes.txt
+sun sunset sun
+sun
+--- keys
+C-SPC C-e C-u M-x replace-string RET sun RET moon RET

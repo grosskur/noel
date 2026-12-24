@@ -1,0 +1,6 @@
+# Prepending with a prefix moves the first word before the stored text.
+--- file notes.txt
+green
+<point>apple
+--- keys
+C-SPC C-e C-x r s a M-< C-SPC C-e C-u M-x prepend-to-register RET a M-> C-x r i a

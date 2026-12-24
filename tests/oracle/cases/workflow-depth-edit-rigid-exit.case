@@ -1,0 +1,6 @@
+# Shifting to the previous tab stop leaves an unindented line in place and restores arrow motion.
+--- file notes.txt
+<point>    first
+next
+--- keys
+C-x h M-x indent-rigidly-left-to-tab-stop RET <right>

@@ -1,0 +1,6 @@
+# Undo after a tab stop shift restores the original mixed indentation.
+--- file notes.txt
+	  <point>nested
+	    child
+--- keys
+C-x h M-x indent-rigidly-left-to-tab-stop RET C-/

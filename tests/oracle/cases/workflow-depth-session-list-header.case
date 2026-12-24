@@ -1,0 +1,9 @@
+# RET in the header reports an error and keeps the completions window selected.
+--- file notes.txt
+first word<point> two
+--- file alpha.txt
+a
+--- file atom.txt
+b
+--- keys
+C-x C-f a TAB TAB M-v M-< RET

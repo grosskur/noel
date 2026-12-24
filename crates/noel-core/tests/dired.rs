@@ -31,6 +31,8 @@ fn at(h: &Harness, s: &str) {
 
 #[test]
 fn startup_and_display() {
+    #[cfg(debug_assertions)]
+    let _trace = noel_core::testing::CommandTrace::start("workflow", "startup_and_display");
     let mut h = dir().resize(200, 24);
     let path = h.dir.path().join("docs");
     h.ed.visit_startup_file(&path, None).unwrap();
@@ -87,6 +89,11 @@ fn navigation_is_bounded_and_preserves_the_other_windows_point() {
 
 #[test]
 fn alternate_requires_the_disabled_command_answer() {
+    #[cfg(debug_assertions)]
+    let _trace = noel_core::testing::CommandTrace::start(
+        "workflow",
+        "alternate_requires_the_disabled_command_answer",
+    );
     // The oracle harness enables disabled commands for its editing cases.
     let mut h = dir().keys("C-x C-j n a n");
     assert_eq!(h.ed.cur().mode, Mode::Dired);
@@ -124,6 +131,9 @@ fn executable_symlink_backup_and_autosave() {
 
 #[test]
 fn link_targets_and_permissions() {
+    #[cfg(debug_assertions)]
+    let _trace =
+        noel_core::testing::CommandTrace::start("workflow", "link_targets_and_permissions");
     let mut h = dir().keys("C-x C-j H hard RET");
     let base = h.dir.path().join("docs");
     assert_eq!(
@@ -215,9 +225,18 @@ fn recursive_delete_requires_separate_consent_and_never_follows_links() {
 
 #[test]
 fn canceled_copy_overwrite_and_parent_safety() {
+    #[cfg(debug_assertions)]
+    let _trace = noel_core::testing::CommandTrace::start(
+        "workflow",
+        "canceled_copy_overwrite_and_parent_safety",
+    );
     let mut h = dir().keys("C-x C-j C b SPC b.txt RET n");
     let base = h.dir.path().join("docs");
     assert_eq!(fs::read_to_string(base.join("b b.txt")).unwrap(), "beta\n");
+    let log = h.ed.find_buffer("*Dired log*").unwrap();
+    let entry = h.ed.buf(log).contents();
+    assert!(entry.contains("Copy: 1 of 1 file failed"));
+    assert!(entry.contains("b b.txt"));
     h.type_keys("R C-g D C-g");
     assert_eq!(fs::read_to_string(base.join("a.txt")).unwrap(), "alpha\n");
     h.type_keys("p D");
@@ -321,4 +340,92 @@ fn view_preserves_a_previously_modified_buffer() {
     assert!(h.ed.buf(b).is_modified());
     h.type_keys("RET C-/");
     assert_eq!(h.text(), "alpha\n");
+}
+
+#[test]
+fn marked_size_and_search_cancel() {
+    // Batch Dired search reads stdin. A standalone Dired recording
+    // would also include machine-specific file metadata.
+    #[cfg(debug_assertions)]
+    let _trace =
+        noel_core::testing::CommandTrace::start("workflow", "marked_size_and_search_cancel");
+    let mut h = dir().keys("C-x C-j * N");
+    assert_eq!(h.message().as_deref(), Some("No marked files"));
+    h.type_keys("m d * N");
+    assert_eq!(
+        h.message().as_deref(),
+        Some("1 marked file (6 B total size)")
+    );
+    h.type_keys("A alpha C-g");
+    assert_eq!(h.ed.cur().mode, Mode::Dired);
+    assert!(h.ed.find_buffer("*xref*").is_none());
+    at(&h, "child");
+    h.type_keys("M-3 M-}");
+    assert_eq!(h.message().as_deref(), Some("No next marked file"));
+    at(&h, "child");
+    h.type_keys("w");
+    assert_eq!(h.message().as_deref(), Some("a.txt"));
+    h.type_keys("A alpha RET");
+    assert_eq!(h.ed.cur().mode, Mode::Xref);
+    assert!(h.text().contains("a.txt"));
+    assert!(!h.text().contains("b b.txt"));
+}
+
+#[test]
+fn verbose_directory_listing() {
+    // The listing includes local permissions, dates and ownership.
+    #[cfg(debug_assertions)]
+    let _trace = noel_core::testing::CommandTrace::start("workflow", "verbose_directory_listing");
+    let mut h = dir();
+    let file = h.ed.current;
+    h.type_keys("C-u C-x C-d RET");
+    assert_eq!(h.ed.current, file);
+    let listing = h.ed.find_buffer("*Directory*").unwrap();
+    assert_eq!(h.ed.windows_showing(listing).len(), 1);
+    let buf = h.ed.buf(listing);
+    assert!(buf.is_read_only());
+    let text = buf.contents();
+    assert!(
+        text.lines()
+            .any(|l| l.contains("-rw") && l.ends_with("a.txt"))
+    );
+    assert!(
+        text.lines()
+            .any(|l| l.contains("dr") && l.ends_with("child"))
+    );
+}
+
+#[test]
+fn redisplay_only_marked_entries() {
+    // A separate writer changes the directory between two Dired commands.
+    #[cfg(debug_assertions)]
+    let _trace =
+        noel_core::testing::CommandTrace::start("workflow", "redisplay_only_marked_entries");
+    let mut h = dir().keys("C-x C-j m");
+    let base = h.dir.path().join("docs");
+    for name in ["a.txt", "b b.txt"] {
+        fs::set_permissions(base.join(name), fs::Permissions::from_mode(0o700)).unwrap();
+    }
+    fs::write(base.join("new"), "new").unwrap();
+    h.type_keys("l");
+    let text = h.text();
+    assert!(
+        text.lines()
+            .any(|l| l.starts_with("* -rwx") && l.ends_with("a.txt"))
+    );
+    assert!(
+        !text
+            .lines()
+            .any(|l| l.contains("-rwx") && l.ends_with("b b.txt"))
+    );
+    assert!(!text.lines().any(|l| l.ends_with(" new")));
+    at(&h, "b b.txt");
+    h.type_keys("C-u l");
+    assert!(
+        h.text()
+            .lines()
+            .any(|l| l.contains("-rwx") && l.ends_with("b b.txt"))
+    );
+    h.type_keys("g");
+    assert!(h.text().lines().any(|l| l.ends_with(" new")));
 }

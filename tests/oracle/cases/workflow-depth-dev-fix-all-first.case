@@ -1,0 +1,17 @@
+# Undo restores point inside a function call changed by fix-all.
+--- file main.go
+package main
+
+func main() {
+	<point>foo()
+	foo()
+}
+--- mode go-ts-mode
+--- server
+{"capabilities": {"codeActionProvider": true},
+ "responses": {"textDocument/codeAction": [
+   {"title": "Rename call", "kind": "source.fixAll",
+    "edit": {"changes": {"${uri}": [
+   {"range": {"start": {"line": 3, "character": 1}, "end": {"line": 3, "character": 4}}, "newText": "log"}]}}}]}}
+--- keys
+C-f M-x refactor-fix-all RET C-/

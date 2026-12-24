@@ -1,0 +1,9 @@
+# A CSV export quotes commas and doubles quotation marks without displaying the result.
+--- file notes.md
+| Keyword | Count |
+|---------|------:|
+| <point>a "large", green kiwi | 2 |
+| pear | 10 |
+--- mode markdown-ts-mode
+--- keys
+M-x markdown-ts-table-export-table-csv RET C-x b *markdown-ts-table-export* RET

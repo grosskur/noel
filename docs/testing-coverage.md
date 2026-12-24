@@ -61,6 +61,13 @@ dispatch and other test suites fall outside these counts. Aliases count
 under their resolved command name. The editor's ordinary release build
 omits tracing.
 
+The report lists any commands that occur in only one case. For a second
+case, vary an argument or state and check the effect. For instance, a
+prefix to `M-RET` leaves the selected filename editable. A second
+invocation within the same case still counts as one case. A read-only
+check can stop a command before dispatch, so the formatting workflow
+also retries in a writable buffer and verifies undo.
+
 The recipe also writes `target/coverage-work/dispatch.json`. Each key names
 a suite and case. Its value maps command names to pairs of counts, successful
 returns first and all other returns second. The latter include quit and

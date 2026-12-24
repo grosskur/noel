@@ -341,6 +341,9 @@ enum UndoEntry {
   next boundary. Applying an entry is a normal `replace`, so it is recorded
   in the list itself, which is what makes "undo the undo" (redo) work after
   any other command breaks the chain. `C-g` breaks the chain too.
+- **`undo-only`** follows the equivalence links past a run of undos to
+  find an earlier edit, even after motion breaks the chain. It does this
+  once before applying a count, or before building a selective undo list.
 - **`undo-redo`** (`C-?`, `C-M-_`): undoes only previous undos. It needs a map
   from undo-generated groups to the groups they undid, like Emacs's
   `undo-equiv-table`.
@@ -861,6 +864,8 @@ command, which keeps a counter of its own.
   the same rule for the whole name. Non-file buffer names stay distinct.
   - `TAB` completes as much as possible. Completing a unique match shows no
     message.
+  - `SPC` in a command prompt completes through the next word separator.
+    In a filename it inserts a space.
   - `TAB` on input that already is the only match says `[Sole completion]`.
   - A complete but non-unique match shows `[Complete, but not unique]`.
   - No match shows `[No match]`. These bracketed messages appear at the end
@@ -876,7 +881,11 @@ command, which keeps a counter of its own.
   - `M-v` switches to the completions window, displaying it if needed.
     Point goes to the selected candidate or the first one. `RET` accepts
     the candidate at point. The highlighted name excludes its annotation
-    and any space between columns.
+    and any space between columns. `C-g` here closes the window and
+    restores the active prompt with its input intact.
+  - `M-RET` from the minibuffer accepts the name at the completions
+    window's point. With a prefix, either choice key inserts the name
+    for further editing. Choosing a directory also keeps the prompt open.
   - After partial or `substring` completion, point goes where typing a
     character would tell the candidates apart, if there is such a place
     (`TAB` on `txt` among `a.txt` and `src/c.txt` gives `.txt`, point
@@ -3165,6 +3174,8 @@ so shell aliases keep working, and `-q`/`-Q` skip the user config.
   perform file I/O and decoding on a worker. A quit abandons the result
   and stops the worker between reads.
 - Visiting a directory opens it in Dired (§17.6).
+- `M-x set-visited-file-name` preserves undo history and marks the buffer
+  modified. Undoing an old edit cannot mark the new path as saved.
 - A file larger than `large-file-warning-threshold` (10 MB) asks
   `File x is large (12.3 MiB), really open? (y or n)`.
 - An unreadable file gives an error.
@@ -3328,7 +3339,9 @@ and process output are excluded.
 ### 17.6 Dired
 
 `noel .`, visiting a directory, and `C-x d` all open a local Dired buffer.
-`C-x 4 d` opens one in another window. `C-x C-j` selects the current
+`C-x 4 d` opens one in another window. With a prefix, both Dired
+commands ask for listing switches before the directory.
+`C-x C-j` selects the current
 file in its directory, or the directory in its parent from Dired.
 `C-x p d` completes a project directory. `M-x project-dired` opens
 the root. `C-x C-d` displays a brief listing in another window.
@@ -3353,6 +3366,9 @@ positions by name, including the previous buffers of each window.
 Ordinary marks and deletion flags are independent. With no ordinary
 marks, a file operation uses point. A numeric prefix selects consecutive
 entries and a plain universal argument uses point even with marks.
+`l` refreshes just the selected rows, preserving omissions. On the
+directory header it rereads the listing. Declining an overwrite leaves
+the destination intact and records the skipped operation in `*Dired log*`.
 
 `Q` visits the files with matches before asking about the first
 replacement. It starts each file at the first result with mark at the

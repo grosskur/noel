@@ -1,0 +1,6 @@
+# Forcing a push activates a fresh mark at the current location.
+--- file notes.txt
+<point>abc
+def
+--- keys
+C-SPC C-f C-u M-x push-mark-command RET C-f

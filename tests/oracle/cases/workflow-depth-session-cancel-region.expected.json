@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.txt",
+  "text": "green cat scatter\nred cat green cat\ntail cat\n",
+  "point": 36,
+  "mark": 19,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Quit",
+  "buffers": [
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "green cat scatter\nred cat green cat\ntail cat\n"
+  },
+  "minibuffer": null
+}

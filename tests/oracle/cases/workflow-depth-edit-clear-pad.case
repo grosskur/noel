@@ -1,0 +1,7 @@
+# Clearing with a prefix pads short lines through the right edge.
+--- file notes.txt
+a<point>bcd
+x
+1234
+--- keys
+C-SPC C-n C-n C-f C-f C-u C-x r c

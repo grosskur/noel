@@ -822,6 +822,12 @@ impl Editor {
 
     /// Frees a window that has left the tree.
     pub fn free_window(&mut self, w: WindowId) {
+        if let Some(m) = &mut self.mini
+            && m.completions_window.is_some_and(|(id, _)| id == w)
+        {
+            m.completions_window = None;
+            m.selected_candidate = None;
+        }
         if let Some(win) = self.windows.remove(w) {
             if let Some(b) = self.buffers.get_mut(win.buffer) {
                 b.text.remove_marker(win.start);
@@ -1045,7 +1051,10 @@ impl Editor {
                 Some(Instant::now() + Duration::from_secs(timeout)),
             ));
         } else {
-            self.message(text);
+            // Outside the minibuffer, errors go in the echo area even
+            // while a prompt is active in another window.
+            self.log_message(&text);
+            self.message_nolog(text);
         }
     }
 
@@ -1419,8 +1428,10 @@ mod tests {
     /// line counts as the message it repeats. No oracle case can check
     /// it: batch Emacs's `*Messages*` holds the harness's own messages.
     #[test]
-    fn a_message_joins_text_typed_into_the_log() {
-        let mut h = Harness::new().keys("C-x b * M e s s a g e s * RET C-x C-q M-> o n é");
+    fn a_message_joins_text_pasted_into_the_log() {
+        let mut h = Harness::new()
+            .keys("C-x b *Messages* RET C-x C-q M->")
+            .paste("oné");
         for _ in 0..3 {
             h.ed.log_message("on\u{e9}");
         }

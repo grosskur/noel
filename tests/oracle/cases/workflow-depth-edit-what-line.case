@@ -1,0 +1,7 @@
+# The line report counts the empty line at the end of a newline-terminated buffer.
+--- file notes.txt
+<point>first
+second
+third
+--- keys
+M-> M-x what-line RET

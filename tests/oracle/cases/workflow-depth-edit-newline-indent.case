@@ -1,0 +1,8 @@
+# A new line inside a Python suite inherits the surrounding indentation.
+--- file notes.py
+def issue():
+    send()<point>
+    check()
+--- mode python-ts-mode
+--- keys
+M-x newline-and-indent RET pass

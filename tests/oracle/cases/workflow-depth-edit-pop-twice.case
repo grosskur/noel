@@ -1,0 +1,7 @@
+# Two pops walk back through the two most recent marks.
+--- file notes.txt
+<point>first
+second
+third
+--- keys
+C-SPC C-n C-SPC C-n M-x pop-to-mark-command RET M-x pop-to-mark-command RET

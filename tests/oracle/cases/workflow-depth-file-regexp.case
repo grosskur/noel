@@ -1,0 +1,11 @@
+# A prefix removes only the matching name from a set of marked files.
+--- file docs/a.txt
+alpha
+--- file docs/b.txt
+beta
+--- file docs/c.txt
+gamma
+--- file docs/sub/inner
+child
+--- keys
+C-x C-j % m txt RET C-u % m b RET w q

@@ -1,0 +1,9 @@
+# Cancelling after prefix selection returns to the original buffer.
+--- file notes.txt
+first word<point> two
+--- file alpha.txt
+a
+--- file atom.txt
+b
+--- keys
+C-x C-f a M-<down> C-u M-RET C-g

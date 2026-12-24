@@ -1,0 +1,5 @@
+# Yanking a symbol at point extends the search through the underscore.
+--- file notes.txt
+one_two one_two three
+--- keys
+C-s one C-M-w C-s RET

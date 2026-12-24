@@ -1,0 +1,7 @@
+# A cancelled search preserves the selection in a read-only buffer.
+--- file notes.txt
+green cat scatter
+<point>red cat green cat
+tail cat
+--- keys
+C-x C-q C-SPC C-e C-s tail M-ESC ESC

@@ -1,0 +1,7 @@
+# Ignoring a prefix preserves point and the active region.
+--- file notes.txt
+green cat scatter
+<point>red cat green cat
+tail cat
+--- keys
+C-SPC C-e M-3 M-x ignore RET

@@ -1,0 +1,6 @@
+# Relative indentation with a prefix aligns the first field with the preceding line.
+--- file notes.txt
+   Item   Description
+<point>Fig
+--- keys
+C-u M-x indent-relative RET

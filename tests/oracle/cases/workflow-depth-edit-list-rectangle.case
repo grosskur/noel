@@ -1,0 +1,6 @@
+# The register listing previews the first row of a stored rectangle.
+--- file notes.txt
+a<point>bcd
+1234
+--- keys
+C-SPC C-n C-f C-f C-x r r a M-x list-registers RET C-x o

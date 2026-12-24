@@ -1,0 +1,6 @@
+# Undo removes a table inserted in the middle of a line and rejoins the surrounding words.
+--- file notes.md
+Orders<point> pending
+--- mode markdown-ts-mode
+--- keys
+M-x markdown-ts-table-insert-table RET C-/

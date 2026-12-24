@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.txt",
+  "text": "one one\n",
+  "point": 1,
+  "mark": 9,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Quit",
+  "buffers": [
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "one one\n"
+  },
+  "minibuffer": null
+}

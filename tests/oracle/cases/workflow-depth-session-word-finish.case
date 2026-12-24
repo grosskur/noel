@@ -1,0 +1,5 @@
+# Typing the remaining word after SPACE runs the desired command.
+--- file notes.txt
+first word<point> two
+--- keys
+M-x backward-ki SPC word RET

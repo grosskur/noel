@@ -1,0 +1,20 @@
+{
+  "buffer": "*Output*",
+  "text": "Register a contains a rectangle starting with bc\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "*Output*",
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "abcd\n1234\n"
+  },
+  "minibuffer": null
+}

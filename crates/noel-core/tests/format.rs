@@ -763,3 +763,26 @@ fn narrowed_save_restores_the_restriction_on_formatter_failure() {
     assert_eq!(t.slice_string(t.point_min()..t.point_max()), "x := 1!");
     assert!(h.ed.find_buffer("*gofake Errors*").is_some());
 }
+
+#[test]
+fn depth_read_only_format() {
+    #[cfg(debug_assertions)]
+    let _trace = noel_core::testing::CommandTrace::start("workflow", "read_only_format");
+    let mut h = Harness::new().file("main.go", MAIN);
+    let f = fake(&h, "gofake", REINDENT);
+    use_formatter(&mut h, f);
+    h.type_keys("C-x C-q M-x format-buffer RET");
+    assert_eq!(
+        h.message().as_deref(),
+        Some("Buffer is read-only: #<buffer main.go>")
+    );
+    assert_eq!(h.text(), MAIN);
+    assert_eq!(file_text(&h, "main.go"), MAIN);
+    assert!(!h.ed.cur().is_modified());
+    h.type_keys("C-x C-q M-x format-buffer RET");
+    assert_eq!(h.message().as_deref(), Some("Applied gofake"));
+    assert!(h.ed.cur().is_modified());
+    h.type_keys("C-/");
+    assert_eq!(h.text(), MAIN);
+    assert!(!h.ed.cur().is_modified());
+}

@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.txt",
+  "text": "abcdef\nq\n123456\n",
+  "point": 14,
+  "mark": 3,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Undo",
+  "buffers": [
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "abcdef\nq\n123456\n"
+  },
+  "minibuffer": null
+}

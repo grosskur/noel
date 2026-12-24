@@ -1,0 +1,5 @@
+# Successive undo-only commands skip the undo between two edits.
+--- file notes.txt
+<point>fruit
+--- keys
+A C-e Z C-/ C-a B C-a M-x undo-only RET M-x undo-only RET

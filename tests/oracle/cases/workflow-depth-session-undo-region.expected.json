@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.txt",
+  "text": "fruit\n",
+  "point": 1,
+  "mark": 7,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Undo in region",
+  "buffers": [
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "fruit\n"
+  },
+  "minibuffer": null
+}

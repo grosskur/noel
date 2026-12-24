@@ -175,3 +175,23 @@ fn g_lists_again_with_the_same_pattern_and_layout() {
     assert_eq!(apropos_text(&h), before);
     assert_eq!(h.message(), None);
 }
+
+// The entries and their help pages depend on noel's command inventory.
+#[test]
+fn depth_apropos_follow_boundaries() {
+    #[cfg(debug_assertions)]
+    let _trace = noel_core::testing::CommandTrace::start("workflow", "apropos_follow_boundaries");
+    let mut h = Harness::new()
+        .set("help-window-select", "t")
+        .keys("C-h a ^transpose-[cl] RET p");
+    assert_eq!(h.point(), 0);
+    h.type_keys("n n n RET");
+    assert_eq!(
+        h.message().as_deref(),
+        Some("There is nothing to follow here")
+    );
+    assert_eq!(h.ed.cur().name, "*Apropos*");
+    h.type_keys("p RET");
+    let help = h.ed.find_buffer("*Help*").unwrap();
+    assert!(h.ed.buf(help).contents().starts_with("transpose-lines is"));
+}

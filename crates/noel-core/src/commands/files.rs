@@ -417,7 +417,13 @@ pub(super) fn renamed(ed: &mut Editor, b: BufferId, path: &Path) -> CmdResult {
 pub fn set_visited_file_name(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let path = ed.read_file_name("Set visited file name: ", None, None, false, None)?;
     let b = ed.current;
-    set_visited(ed, b, &path)
+    set_visited(ed, b, &path)?;
+    // Undo can still restore the old contents, but the previous save
+    // generation says nothing about the file we now have to write.
+    let text = &mut ed.buf_mut(b).text;
+    text.mark_saved();
+    text.set_modified(true);
+    Ok(())
 }
 
 pub fn write_file(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {

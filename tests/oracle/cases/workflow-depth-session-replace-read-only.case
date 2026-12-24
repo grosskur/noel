@@ -1,0 +1,5 @@
+# A read-only buffer rejects replacement before either prompt.
+--- file notes.txt
+one one
+--- keys
+C-x C-q M-x replace-string RET

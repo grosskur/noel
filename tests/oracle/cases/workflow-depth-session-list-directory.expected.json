@@ -1,0 +1,22 @@
+{
+  "buffer": "q",
+  "text": "q\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "q",
+    "notes.txt",
+    "*scratch*",
+    "*Messages*",
+    "*Completions*"
+  ],
+  "files": {
+    "notes.txt": "first word two\n",
+    "sub/q": "q\n"
+  },
+  "minibuffer": null
+}

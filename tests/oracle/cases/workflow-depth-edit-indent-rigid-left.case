@@ -1,0 +1,6 @@
+# A single left shift brings the least indented line to column zero.
+--- file notes.txt
+ <point>first
+    second
+--- keys
+C-x h M-3 M-x indent-rigidly-left RET

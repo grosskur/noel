@@ -1,0 +1,13 @@
+# Choose the declaration lookup from the available kinds.
+--- file main.go
+package main
+
+func main() {
+	<point>foo()
+}
+--- mode go-ts-mode
+--- server
+{"capabilities": {"implementationProvider": true, "declarationProvider": true},
+ "responses": {"textDocument/declaration": {"uri": "${uri}", "range": {"start": {"line": 0, "character": 8}, "end": {"line": 0, "character": 12}}}}}
+--- keys
+M-g . d

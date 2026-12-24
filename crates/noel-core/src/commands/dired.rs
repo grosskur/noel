@@ -240,10 +240,10 @@ fn prompt(ed: &mut Editor, arg: PrefixArg, other: bool) -> CmdResult {
     } else {
         "Dired (directory): "
     };
-    let path = ed.read_file_name(prompt, None, None, true, None)?;
     let opts = (!arg.is_none())
         .then(|| read_switches(ed, Options::default()))
         .transpose()?;
+    let path = ed.read_file_name(prompt, None, None, true, None)?;
     let b = open(ed, &path, opts)?;
     show(ed, b, other);
     Ok(())
@@ -366,8 +366,29 @@ fn refresh(ed: &mut Editor, b: BufferId) -> CmdResult {
 pub(super) fn revert(ed: &mut Editor) -> CmdResult {
     refresh(ed, ed.current)
 }
-fn redisplay(ed: &mut Editor, _: PrefixArg) -> CmdResult {
-    revert(ed)
+fn redisplay(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let d = listing(ed)?;
+    if d.line(ed.point()) == 0 {
+        let dir = d.dir.clone();
+        let options = if arg.is_none() {
+            d.options
+        } else {
+            read_switches(ed, d.options)?
+        };
+        Listing::read(ed, &dir, options)?.install(ed, ed.current);
+    } else {
+        let rows = marks::selected(ed, arg, true)?;
+        d.clone().redisplay(ed, rows)?;
+        if arg.is_num() {
+            let d = listing(ed)?;
+            let line = d
+                .line(ed.point())
+                .saturating_add_signed(arg.count() as isize);
+            ed.set_point(d.position(line.min(d.rows.len())));
+        }
+    }
+    ed.message("Redisplaying...done");
+    Ok(())
 }
 fn sort(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let d = listing(ed)?;

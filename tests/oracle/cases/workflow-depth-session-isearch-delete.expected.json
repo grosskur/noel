@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.txt",
+  "text": "abc café b\n",
+  "point": 9,
+  "mark": 1,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark saved where search started",
+  "buffers": [
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "abc café b\n"
+  },
+  "minibuffer": null
+}

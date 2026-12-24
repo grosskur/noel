@@ -1,0 +1,6 @@
+# A negative prefix joins lines with the specified number of spaces.
+--- file notes.txt
+apple
+    <point>pear
+--- keys
+M-- 2 M-x just-one-space RET

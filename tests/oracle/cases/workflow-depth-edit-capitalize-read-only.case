@@ -1,0 +1,5 @@
+# Capitalizing a read-only selection preserves the active region and original text.
+--- file notes.txt
+<point>apple pear
+--- keys
+C-x C-q C-x h M-x capitalize-region RET

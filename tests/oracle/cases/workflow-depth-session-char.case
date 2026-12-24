@@ -1,0 +1,5 @@
+# Describing a multibyte character and quitting preserves point.
+--- file notes.txt
+A<point>éB
+--- keys
+M-x describe-char RET C-x o q C-f

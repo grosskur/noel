@@ -1,0 +1,5 @@
+# Cancelling at the replacement prompt leaves the selected text unchanged.
+--- file notes.txt
+one one
+--- keys
+C-x h M-x replace-string RET one RET C-g

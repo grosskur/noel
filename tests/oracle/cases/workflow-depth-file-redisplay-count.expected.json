@@ -1,0 +1,26 @@
+{
+  "buffer": "d.txt",
+  "text": "delta\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "d.txt",
+    "docs",
+    "a.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "docs/a.txt": "alpha\n",
+    "docs/b.txt": "beta\n",
+    "docs/c.txt": "gamma\n",
+    "docs/d.txt": "delta\n",
+    "docs/e.txt": "eps\n",
+    "docs/sub/inner": "child\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,8 @@
+# Undo restores the lines discarded by a filter.
+--- file notes.txt
+<point>keep first
+remove me
+keep last
+remove me
+--- keys
+M-x delete-non-matching-lines RET ^keep RET C-/

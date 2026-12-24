@@ -1,0 +1,7 @@
+# Removing whitespace down a column preserves text on either side.
+--- file notes.txt
+id<point>  name
+id	value
+id   note
+--- keys
+C-SPC C-n C-n C-f C-f M-x delete-whitespace-rectangle RET

@@ -939,17 +939,31 @@ pub fn indent_rigidly_by(ed: &mut Editor, start: usize, end: usize, delta: i64) 
         } else {
             indent_string(ed, 0, (indent + delta).max(0) as usize)
         };
-        ed.replace(bol..ind_end, &new)?;
+        // Install the new prefix before removing the old one. Undo then
+        // finishes at the line start, and redo at the new indentation.
+        if !new.is_empty() {
+            ed.insert_at(bol, &new)?;
+        }
+        if ind_end > bol {
+            if new.is_empty() && ed.point() == bol {
+                ed.set_point(ind_end);
+            }
+            ed.delete_region(bol + new.len()..ind_end + new.len())?;
+        }
     }
     Ok(())
+}
+
+fn rigid_prompt(ed: &mut Editor) {
+    ed.transient_map = ed.keymaps.by_name("indent-rigidly-map");
+    ed.message("Type TAB, <left>, <right>, S-<left>, S-<right> to indent region interactively");
 }
 
 pub fn indent_rigidly(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let (start, end) = region_lines(ed)?;
     if arg.is_none() {
         // The interactive mode: arrows adjust the indentation.
-        ed.transient_map = ed.keymaps.by_name("indent-rigidly-map");
-        ed.message("Indent region with <left>, <right>, <S-left>, or <S-right>.");
+        rigid_prompt(ed);
         return Ok(());
     }
     indent_rigidly_by(ed, start, end, arg.count())?;
@@ -977,7 +991,11 @@ fn rigid_step(ed: &mut Editor, f: impl Fn(&Editor, i64) -> i64) -> CmdResult {
     let cur = cur.unwrap_or(0) as i64;
     let target = f(ed, cur);
     indent_rigidly_by(ed, start, end, target - cur)?;
-    ed.transient_map = ed.keymaps.by_name("indent-rigidly-map");
+    // Only C-x TAB enters the temporary arrow-key map. Calling a shift
+    // directly with M-x must leave subsequent arrows as motion commands.
+    if ed.used_transient_map == ed.keymaps.by_name("indent-rigidly-map") {
+        rigid_prompt(ed);
+    }
     Ok(())
 }
 
@@ -1004,7 +1022,7 @@ fn rigid_tab_step(ed: &mut Editor, f: impl Fn(&Editor, i64) -> i64) -> CmdResult
 pub fn indent_rigidly_left_to_tab_stop(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     rigid_tab_step(ed, |ed, c| {
         let tw = ed.get::<s::TabWidth>().max(1);
-        if c <= 0 { 0 } else { ((c - 1) / tw) * tw }
+        (c - 1).div_euclid(tw) * tw
     })
 }
 

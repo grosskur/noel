@@ -1,0 +1,6 @@
+# Undo of line-comment filling restores the original spacing and point after the gap.
+--- file notes.c
+// one<point>  two
+--- mode c-ts-mode
+--- keys
+M-x c-fill-paragraph RET C-/

@@ -1,0 +1,11 @@
+# Jumping from a nested file and going up selects the child directory in its parent.
+--- file docs/a.txt
+alpha
+--- file docs/b.txt
+beta
+--- file docs/c.txt
+gamma
+--- file docs/sub/inner
+child
+--- keys
+C-x C-f sub/inner RET M-x dired-jump-other-window RET ^ p RET

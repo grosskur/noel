@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.txt",
+  "text": "Rain rain Rain\nRain\n",
+  "point": 15,
+  "mark": 1,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "2 occurrences",
+  "buffers": [
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "Rain rain Rain\nRain\n"
+  },
+  "minibuffer": null
+}

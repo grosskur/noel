@@ -1,0 +1,6 @@
+# Redoing a right shift puts point after the new indentation on the last line.
+--- file notes.txt
+<point>  first
+   next
+--- keys
+C-x h M-x indent-rigidly-right RET C-/ C-?

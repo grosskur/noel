@@ -1,0 +1,11 @@
+# Creating a directory preserves both marks for a subsequent move into it.
+--- file docs/a.txt
+alpha
+--- file docs/b.txt
+beta
+--- file docs/c.txt
+gamma
+--- file docs/sub/inner
+child
+--- keys
+C-x C-j m m + out RET R out RET q

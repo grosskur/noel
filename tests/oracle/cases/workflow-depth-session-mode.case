@@ -1,0 +1,5 @@
+# Quitting mode help returns to the read-only source.
+--- file notes.txt
+A<point>BC
+--- keys
+C-x C-q C-h m C-x o q C-f

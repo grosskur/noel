@@ -1,0 +1,9 @@
+# With a prefix the deletion regexp still flags a match for confirmation.
+--- file docs/a.txt
+alpha
+--- file docs/b.txt
+beta
+--- file docs/c.txt
+gamma
+--- keys
+C-x C-j C-u % d b RET x yes RET q

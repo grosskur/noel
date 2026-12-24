@@ -202,6 +202,9 @@ fn async_help_for_the_question() {
 
 #[test]
 fn help_char_in_a_question_without_help() {
+    #[cfg(debug_assertions)]
+    let _trace =
+        noel_core::testing::CommandTrace::start("workflow", "help_char_in_a_question_without_help");
     let mut h = Harness::new()
         .set("use-short-answers", "t")
         .set("compilation-read-command", "nil")

@@ -1,0 +1,18 @@
+# Go back two entries in the diagnostics list and select the previewed source.
+--- file main.go
+package main
+
+func main() {
+	<point>foo()
+	foo()
+	bar()
+}
+--- mode go-ts-mode
+--- server
+{"after": {"textDocument/didOpen": [{"method": "textDocument/publishDiagnostics",
+  "params": {"uri": "${uri}", "version": "${version}", "diagnostics": [
+   {"range": {"start": {"line": 3, "character": 1}, "end": {"line": 3, "character": 4}}, "severity": 1, "message": "missing"},
+   {"range": {"start": {"line": 4, "character": 1}, "end": {"line": 4, "character": 4}}, "severity": 2, "message": "check"},
+   {"range": {"start": {"line": 5, "character": 1}, "end": {"line": 5, "character": 4}}, "severity": 3, "message": "note"}]}}]}}
+--- keys
+<wait> M-x flymake-show-buffer-diagnostics RET C-x o n n n M-2 p C-x o

@@ -1,0 +1,9 @@
+# Commenting a mixed selection adds markers even to the previously commented line.
+--- file notes.py
+<point># header
+print(1)
+
+print(2)
+--- mode python-ts-mode
+--- keys
+C-x h M-x comment-or-uncomment-region RET

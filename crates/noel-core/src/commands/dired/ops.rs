@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use super::listing::quoted;
 use super::{listing, marks, refresh, select};
-use crate::buffer::Mode;
+use crate::buffer::{BufferKind, Mode};
 use crate::cmd;
 use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
 use crate::editor::Editor;
@@ -297,6 +297,34 @@ impl Operation {
     }
 }
 
+/// Declining an overwrite skips this file. Keep a record after the
+/// minibuffer moves on to the next question.
+fn log_skipped(ed: &mut Editor, action: &str, skipped: &[String], total: usize) {
+    let name = "*Dired log*";
+    let b = ed
+        .find_buffer(name)
+        .filter(|&b| ed.buf(b).mode == Mode::Special && !ed.buf(b).is_file_buffer())
+        .unwrap_or_else(|| ed.create_buffer(name, BufferKind::Special, Mode::Special));
+    let n = skipped.len();
+    let text = format!(
+        "{}\tBuffer ‘{}’\n{}\n{action}: {n} of {total} file{} failed\n\x0c\n",
+        crate::display::modeline::current_time_string(),
+        ed.cur().name,
+        skipped.join("\n"),
+        if total == 1 { "" } else { "s" },
+    );
+    ed.buf_mut(b).with_writable(|t| {
+        t.widen();
+        t.insert(t.len(), &text).expect("writable Dired log");
+        t.set_point(t.len());
+    });
+    ed.message(if total == 1 {
+        skipped[0].clone()
+    } else {
+        format!("{action}: {n} of {total} files failed")
+    });
+}
+
 fn transfer(ed: &mut Editor, arg: PrefixArg, op: Operation) -> CmdResult {
     let dir = listing(ed)?.dir.clone();
     let items = sources(ed, arg, false)?;
@@ -316,6 +344,7 @@ fn transfer(ed: &mut Editor, arg: PrefixArg, op: Operation) -> CmdResult {
     let parent = parent.canonicalize()?;
     super::check_directory(ed, &parent)?;
     let mut plan = Vec::new();
+    let mut skipped = Vec::new();
     for item in &items {
         item.check()?;
         let name = if directory {
@@ -352,6 +381,11 @@ fn transfer(ed: &mut Editor, arg: PrefixArg, op: Operation) -> CmdResult {
         if existing.is_some()
             && !ed.y_or_n_p(&format!("Overwrite ‘{}’?", quoted(dest.as_os_str())))?
         {
+            let from = quoted(item.path.as_os_str());
+            let to = quoted(dest.as_os_str());
+            skipped.push(format!(
+                "{action}: ‘{from}’ to ‘{to}’ failed:\n(file-already-exists File already exists {to})\n"
+            ));
             continue;
         }
         plan.push((item, dest, existing));
@@ -377,6 +411,10 @@ fn transfer(ed: &mut Editor, arg: PrefixArg, op: Operation) -> CmdResult {
     finish(ed, &[dir, parent], result)?;
     if let [(_, dest, _)] = plan.as_slice() {
         let _ = select(ed, dest);
+    }
+    if !skipped.is_empty() {
+        log_skipped(ed, action, &skipped, items.len());
+        return Ok(());
     }
     let n = plan.len();
     ed.message(format!(

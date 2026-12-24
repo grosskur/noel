@@ -241,3 +241,90 @@ fn exit_status_without_saving() {
         "old\n"
     );
 }
+
+// The version string identifies the noel build.
+#[test]
+fn depth_read_only_version() {
+    #[cfg(debug_assertions)]
+    let _trace = noel_core::testing::CommandTrace::start("workflow", "read_only_version");
+    let mut h = Harness::new()
+        .file("v.txt", "v\n")
+        .keys("C-e C-x C-q M-x version RET");
+    assert!(
+        h.message()
+            .unwrap()
+            .starts_with(concat!("noel ", env!("CARGO_PKG_VERSION"), " ("))
+    );
+    h.type_keys("C-u M-x emacs-version RET");
+    assert_eq!(
+        h.message().as_deref(),
+        Some("Buffer is read-only: #<buffer v.txt>")
+    );
+    assert_eq!(h.text(), "v\n");
+    assert_eq!(h.point(), 1);
+    assert!(!h.ed.cur().is_modified());
+    h.type_keys("C-x C-q C-u M-x emacs-version RET");
+    assert!(
+        h.text()
+            .starts_with(concat!("vnoel ", env!("CARGO_PKG_VERSION")))
+    );
+    h.type_keys("C-/");
+    assert_eq!(h.text(), "v\n");
+}
+
+// Suspending the oracle would stop it in the middle of the case.
+#[test]
+fn depth_suspend_in_help() {
+    #[cfg(debug_assertions)]
+    let _trace = noel_core::testing::CommandTrace::start("workflow", "suspend_in_help");
+    let mut h = Harness::new()
+        .set("help-window-select", "t")
+        .file("draft.txt", "draft\n")
+        .keys("C-e C-h C-h C-n");
+    assert_eq!(h.ed.cur().name, "*Help*");
+    let point = h.point();
+    assert!(point > 0);
+    h.type_keys("C-z");
+    assert_eq!(h.frontend.state.borrow().suspends, 1);
+    assert_eq!(h.ed.cur().name, "*Help*");
+    assert_eq!(h.point(), point);
+    h.type_keys("q");
+    assert_eq!(h.text(), "draft\n");
+    assert_eq!(h.point(), 5);
+}
+
+// The key-case format cannot deliver a bracketed paste event.
+#[test]
+fn depth_paste_after_kill() {
+    #[cfg(debug_assertions)]
+    let _trace = noel_core::testing::CommandTrace::start("workflow", "paste_after_kill");
+    let mut h = Harness::new()
+        .file("t.txt", "old\n")
+        .keys("C-k")
+        .paste("é\nword");
+    assert_eq!(h.text(), "é\nword\n");
+    h.type_keys("M-y");
+    assert_eq!(h.text(), "old\n");
+    assert_eq!(h.point(), 3);
+}
+
+// The pinned Emacs also copies the adjacent cell after a wide name.
+// Keep every row the same length and point at a character boundary.
+#[test]
+fn clone_wide_markdown_column() {
+    #[cfg(debug_assertions)]
+    let _trace = noel_core::testing::CommandTrace::start("workflow", "clone_wide_markdown_column");
+    let before =
+        "| ABC | B | C | D | E | F |\n|----|---|---|---|---|---|\n| 烏龍 | b | c | d | e | f |\n";
+    let mut h = Harness::new()
+        .file("notes.md", before)
+        .keys("C-n C-n C-f C-f C-u M-x markdown-ts-table-insert-column-right RET");
+    let text = h.text();
+    assert_eq!(
+        text,
+        "| ABC | B | C | D | E | ABC | F |\n|----|---|---|---|---|----|---|\n| 烏龍 | b | c | d | e | 烏龍 | f |\n"
+    );
+    assert_eq!(text[..h.point()].chars().count(), 74);
+    h.type_keys("C-/");
+    assert_eq!(h.text(), before);
+}

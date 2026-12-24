@@ -1,0 +1,5 @@
+# Cancelling the save-on-exit question leaves the modified buffer open.
+--- file notes.txt
+draft
+--- keys
+C-e ! M-x save-buffers-kill-emacs RET C-g

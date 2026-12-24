@@ -1,0 +1,20 @@
+# Select the second quick fix when the server prefers the first.
+--- file main.go
+package main
+
+func main() {
+	<point>foo()
+	foo()
+}
+--- mode go-ts-mode
+--- server
+{"capabilities": {"codeActionProvider": true},
+ "responses": {"textDocument/codeAction": [
+   {"title": "First", "kind": "quickfix",
+    "edit": {"changes": {"${uri}": [
+   {"range": {"start": {"line": 3, "character": 1}, "end": {"line": 3, "character": 4}}, "newText": "first"}]}}, "isPreferred": true},
+   {"title": "Second", "kind": "quickfix",
+    "edit": {"changes": {"${uri}": [
+   {"range": {"start": {"line": 3, "character": 1}, "end": {"line": 3, "character": 4}}, "newText": "second"}]}}}]}}
+--- keys
+M-x refactor-quickfix RET Second RET

@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.txt",
+  "text": "Two words.\nMiddle row.\nThree more words.\n",
+  "point": 19,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Buffer has 3 lines, 3 sentences, 7 words, and 41 characters",
+  "buffers": [
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "Two words.\nMiddle row.\nThree more words.\n"
+  },
+  "minibuffer": null
+}

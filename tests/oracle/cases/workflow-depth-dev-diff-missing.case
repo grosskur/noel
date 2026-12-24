@@ -1,0 +1,12 @@
+# Report the missing previous hunk at the patch header.
+--- file patch.diff
+diff -u original revised
+@@ -1 +1 @@
+-red
++green
+@@ -8 +8 @@
+-blue
++<point>violet
+--- mode diff-mode
+--- keys
+M-< M-p

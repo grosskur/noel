@@ -1,0 +1,5 @@
+# M-RET with no matches keeps the unmatched input in the minibuffer.
+--- file notes.txt
+first word<point> two
+--- keys
+C-x C-f qq M-RET

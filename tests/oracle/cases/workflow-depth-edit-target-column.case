@@ -1,0 +1,8 @@
+# A raw prefix inserts a copy after the fifth column in a wide table.
+--- file notes.md
+| ABC | B | C | D | E | F |
+|----|---|---|---|---|---|
+| <point>abc | b | c | d | e | f |
+--- mode markdown-ts-mode
+--- keys
+C-u M-x markdown-ts-table-insert-column-right RET

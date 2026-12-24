@@ -1,0 +1,6 @@
+# Indenting a new comment leaves point ready for its text after the marker.
+--- file notes.py
+count = <point>4
+--- mode python-ts-mode
+--- keys
+M-x comment-indent RET remaining

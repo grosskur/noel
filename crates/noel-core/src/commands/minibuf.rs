@@ -31,10 +31,10 @@ pub fn commands() -> Vec<CommandSpec> {
         ),
         cmd!(
             "minibuffer-complete-word",
-            minibuffer_complete,
+            minibuffer_complete_word,
             n,
             "",
-            "Complete the minibuffer input as far as possible."
+            "Complete the input through the next word separator."
         ),
         cmd!(
             "minibuffer-complete-and-exit",
@@ -149,6 +149,13 @@ pub fn commands() -> Vec<CommandSpec> {
             "Use the completion candidate at point in the completions buffer."
         ),
         cmd!(
+            "delete-completion-window",
+            delete_completion_window,
+            n,
+            "",
+            "Dismiss the completions window and return to the active input."
+        ),
+        cmd!(
             "switch-to-completions",
             switch_to_completions,
             n,
@@ -165,6 +172,11 @@ pub fn exit_minibuffer(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 
 pub fn minibuffer_complete(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     ed.minibuffer_complete()
+}
+
+pub fn minibuffer_complete_word(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    ed.minibuffer_complete_word();
+    Ok(())
 }
 
 pub fn minibuffer_completion_exit(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
@@ -224,10 +236,18 @@ pub fn minibuffer_choose_completion(ed: &mut Editor, arg: PrefixArg) -> CmdResul
         }
         return Ok(());
     }
-    if !ed.choose_selected_completion() {
-        ed.exit_minibuffer();
+    if ed
+        .mini
+        .as_ref()
+        .and_then(|m| m.completions_window)
+        .is_none()
+    {
+        ed.minibuffer_completion_help();
     }
-    Ok(())
+    let Some((w, _)) = ed.mini.as_ref().and_then(|m| m.completions_window) else {
+        return Ok(());
+    };
+    ed.choose_completion_at(ed.window_point(w), !arg.is_none())
 }
 
 fn answer(ed: &mut Editor, s: &str) {
@@ -308,7 +328,7 @@ fn quoted_symbols(text: &str) -> Vec<std::ops::Range<usize>> {
 }
 
 /// `RET` in `*Completions*`: use the candidate at point.
-pub fn choose_completion(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+pub fn choose_completion(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let b = ed.cur();
     let pt = b.point();
     if ed.mini.is_none() && ed.lsp.capf.is_some() {
@@ -318,15 +338,18 @@ pub fn choose_completion(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         let line_end = text[pt..].find('\n').map_or(text.len(), |i| pt + i);
         return crate::lsp::capf::choose_at(ed, &text[line_start..line_end], pt - line_start);
     }
-    if let Some(m) = &mut ed.mini
-        && let Some(i) = m
-            .candidate_ranges
-            .iter()
-            .position(|r| r.start <= pt && pt <= r.end)
-    {
-        m.selected_candidate = Some(i);
+    ed.choose_completion_at(pt, !arg.is_none())
+}
+
+/// C-g in *Completions* keeps the prompt and its text.
+pub fn delete_completion_window(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    if let Some(m) = &ed.mini {
+        let parent = m.selected_window;
+        ed.select_window(parent);
+        ed.hide_completions();
         ed.select_window(ed.mini_window);
-        ed.choose_selected_completion();
+    } else {
+        crate::lsp::capf::hide(ed);
     }
     Ok(())
 }
@@ -345,7 +368,7 @@ pub fn switch_to_completions(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         && let Some(range) = m.candidate_ranges.get(m.selected_candidate.unwrap_or(0))
     {
         ed.set_window_point(w, range.start);
-        ed.select_window_norecord(w);
+        ed.select_window(w);
     }
     Ok(())
 }

@@ -1,0 +1,16 @@
+# Both import edits undo together, including point restoration.
+--- file main.go
+package main
+import "strings"
+import "fmt"
+<point>func main() {}
+--- mode go-ts-mode
+--- server
+{"capabilities": {"codeActionProvider": true},
+ "responses": {"textDocument/codeAction": [
+   {"title": "Sort imports", "kind": "source.organizeImports",
+    "edit": {"changes": {"${uri}": [
+   {"range": {"start": {"line": 1, "character": 8}, "end": {"line": 1, "character": 15}}, "newText": "fmt"},
+   {"range": {"start": {"line": 2, "character": 8}, "end": {"line": 2, "character": 11}}, "newText": "strings"}]}}}]}}
+--- keys
+M-x refactor-organize-imports RET C-/

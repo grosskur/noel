@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "| ABC | B | C | D | E | ABC | F |\n|----|---|---|---|---|----|---|\n| abc | b | c | d | e | abc | f |\n",
+  "point": 76,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "| ABC | B | C | D | E | F |\n|----|---|---|---|---|---|\n| abc | b | c | d | e | f |\n"
+  },
+  "minibuffer": null
+}

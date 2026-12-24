@@ -1,0 +1,6 @@
+# Quoting C-j in incremental search finds a literal newline.
+--- file notes.txt
+first
+second
+--- keys
+C-s C-q C-j RET

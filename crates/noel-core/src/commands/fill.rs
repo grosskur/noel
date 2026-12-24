@@ -881,6 +881,7 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                     ed.replace_in_place(s + extra..end + extra, &new_gap[gp + extra..])?;
                 } else if s < end || gp < new_gap.len() {
                     if (matches!(ed.cur().mode.lang(), Some(Lang::Make | Lang::Cmake))
+                        || ed.this_command == Some("c-fill-paragraph")
                         || (keep_space && !padded && !joins_comment))
                         && gp == new_gap.len()
                         && !old_gap.contains('\n')
@@ -1965,10 +1966,20 @@ pub fn prog_fill_reindent_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 /// `c-fill-paragraph`, `M-q` in C: fills a comment or string
 /// as `fill-paragraph` does, and does nothing in code.
 pub fn c_fill_paragraph(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
-    match code_paragraph(ed) {
-        Some(Some(p)) => refill(ed, p),
-        _ => Ok(()),
+    let Some(Some(p)) = code_paragraph(ed) else {
+        return Ok(());
+    };
+    // The explicit CC Mode command replaces the padding before the
+    // closing delimiter even when the words already fit. This is the
+    // first edit of the fill, so undo returns point to the delimiter.
+    let closer = p.suffix.trim_start_matches([' ', '\t']);
+    if closer.starts_with("*/") && closer.len() < p.suffix.len() {
+        let end = p.range.end - closer.len();
+        let start = p.range.end - p.suffix.len();
+        let padding = &p.suffix[..end - start];
+        ed.replace(start..end, padding)?;
     }
+    refill(ed, p)
 }
 
 /// In a buffer with a syntax tree, the paragraph to fill of the comment

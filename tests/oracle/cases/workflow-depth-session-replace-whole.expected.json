@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.txt",
+  "text": "moon sunset moon\nsun\n",
+  "point": 17,
+  "mark": 1,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Replaced 2 occurrences",
+  "buffers": [
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "sun sunset sun\nsun\n"
+  },
+  "minibuffer": null
+}

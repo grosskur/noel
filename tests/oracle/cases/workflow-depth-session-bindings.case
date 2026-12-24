@@ -1,0 +1,5 @@
+# Quitting the bindings display returns to the source at the original point.
+--- file notes.txt
+A<point>BC
+--- keys
+C-h b C-x o q !

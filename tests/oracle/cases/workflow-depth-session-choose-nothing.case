@@ -1,0 +1,9 @@
+# Choosing without a selected name displays the list and leaves the file prompt open.
+--- file notes.txt
+draft
+--- file alpha.txt
+a
+--- file atom.txt
+b
+--- keys
+C-x C-f a M-RET

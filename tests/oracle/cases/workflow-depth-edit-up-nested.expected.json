@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.txt",
+  "text": "(a (b (c d) e) f)\n",
+  "point": 15,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "(a (b (c d) e) f)\n"
+  },
+  "minibuffer": null
+}

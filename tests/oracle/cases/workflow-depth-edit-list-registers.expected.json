@@ -1,0 +1,20 @@
+{
+  "buffer": "*Output*",
+  "text": "Register a contains text starting with\n    grocery list\nRegister b contains 7\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "*Output*",
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "grocery list\nmore\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,6 @@
+# An interactive shift keeps the indentation instructions visible.
+--- file notes.txt
+<point>  first
+   next
+--- keys
+C-x h C-x TAB <left>

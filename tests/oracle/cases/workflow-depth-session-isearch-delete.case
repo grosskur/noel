@@ -1,0 +1,5 @@
+# Deleting a failed multibyte extension finds the preceding match.
+--- file notes.txt
+abc café b
+--- keys
+C-s c a f é ñ C-M-d RET

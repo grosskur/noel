@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.txt",
+  "text": "one_two one_two three\n",
+  "point": 16,
+  "mark": 1,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark saved where search started",
+  "buffers": [
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "one_two one_two three\n"
+  },
+  "minibuffer": null
+}

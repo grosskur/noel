@@ -1,0 +1,5 @@
+# Two redos restore both insertions after undo and undo-only.
+--- file notes.txt
+<point>fruit
+--- keys
+A C-e Z C-/ C-a M-x undo-only RET M-x undo-redo RET M-x undo-redo RET

@@ -1,0 +1,9 @@
+# A second C-g after dismissing completions cancels the file prompt.
+--- file notes.txt
+first word<point> two
+--- file alpha.txt
+a
+--- file atom.txt
+b
+--- keys
+C-x C-f a M-v C-g C-g

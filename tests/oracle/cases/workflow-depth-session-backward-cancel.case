@@ -1,0 +1,7 @@
+# Cancelling a reverse regexp search restores its starting point.
+--- file notes.txt
+green cat scatter
+<point>red cat green cat
+tail cat
+--- keys
+C-M-r c . t M-ESC ESC

@@ -1,0 +1,6 @@
+# Filling a short C comment records the change to its padding even when the words already fit.
+--- file notes.c
+/* A <point>short note. */
+--- mode c-ts-mode
+--- keys
+M-x c-fill-paragraph RET

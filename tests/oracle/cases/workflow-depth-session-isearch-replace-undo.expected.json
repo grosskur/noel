@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.txt",
+  "text": "red12 red2 red345\n",
+  "point": 6,
+  "mark": 1,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Undo",
+  "buffers": [
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "red12 red2 red345\n"
+  },
+  "minibuffer": null
+}

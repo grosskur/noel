@@ -1,0 +1,5 @@
+# Switching a text file to Markdown enables the checklist binding.
+--- file notes.txt
+- [ ] <point>order fruit
+--- keys
+M-x markdown-ts-mode RET C-c C-c

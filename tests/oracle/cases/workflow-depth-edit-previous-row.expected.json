@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.md",
+  "text": "| Keyword | Count |\n|---------|------:|\n| kiwi | 2 |\n| pear | 10 |\n",
+  "point": 31,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.md": "| Keyword | Count |\n|---------|------:|\n| kiwi | 2 |\n| pear | 10 |\n"
+  },
+  "minibuffer": null
+}

@@ -249,12 +249,19 @@ fn replace_min(
     let pt = ed.buf(b).point();
     let moved = (r.start < pt || pt == r.end).then(|| r.start + n.len() + pt.saturating_sub(r.end));
     let text = &mut ed.buf_mut(b).text;
+    // Eglot undoes a replacement back to the original point, even if
+    // trimming its common prefix reduces the actual edit to an insertion.
+    // A pure deletion, however, is undone with point after the restored text.
+    if new.is_empty() {
+        text.set_point(r.end);
+    } else if !range.is_empty() {
+        text.record_undo_point();
+    }
     if let Err(e) = text.replace(r, n) {
+        text.set_point(pt);
         return Err(ed.text_error(b, e));
     }
-    if let Some(p) = moved {
-        text.set_point(p);
-    }
+    text.set_point(moved.unwrap_or(pt));
     Ok(())
 }
 

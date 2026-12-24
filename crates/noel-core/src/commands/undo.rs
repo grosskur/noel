@@ -18,7 +18,7 @@ pub fn commands() -> Vec<CommandSpec> {
             undo_only,
             CmdFlags::CHANGES | CmdFlags::HANDLES_PROMPT,
             "&optional ARG",
-            "Undo earlier changes, like `undo'."
+            "Undo earlier changes, skipping redo records at the head of the history."
         ),
         cmd!(
             "undo-redo",
@@ -31,6 +31,14 @@ pub fn commands() -> Vec<CommandSpec> {
 }
 
 pub fn undo(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    undo_impl(ed, arg, false)
+}
+
+pub fn undo_only(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    undo_impl(ed, arg, true)
+}
+
+fn undo_impl(ed: &mut Editor, arg: PrefixArg, only: bool) -> CmdResult {
     let continuing = ed.last_command == Some("undo") && ed.cur().text.undo_can_continue();
     ed.this_command = Some("undo-start");
     let n = if arg.is_num() {
@@ -61,7 +69,13 @@ pub fn undo(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         ));
     }
     let was_modified = ed.cur().is_modified();
-    match ed.cur_mut().text.undo(continuing, n, region) {
+    let text = &mut ed.cur_mut().text;
+    let result = if only {
+        text.undo_only(continuing, n, region)
+    } else {
+        text.undo(continuing, n, region)
+    };
+    match result {
         Ok(outcome) => {
             ed.this_command = Some("undo");
             if !ed.in_minibuffer() {
@@ -88,10 +102,6 @@ pub fn undo(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
             })
         }
     }
-}
-
-pub fn undo_only(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    undo(ed, arg)
 }
 
 pub fn undo_redo(ed: &mut Editor, arg: PrefixArg) -> CmdResult {

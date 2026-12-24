@@ -340,4 +340,31 @@ mod tests {
         h.type_keys("C-x h C-x C-u y");
         assert_eq!(h.text(), "ABC DEF\n");
     }
+
+    // Only noel persists disabled commands in TOML.
+    #[test]
+    fn depth_cancel_disabled_commands() {
+        #[cfg(debug_assertions)]
+        let _trace = crate::testing::CommandTrace::start("workflow", "cancel_disabled_commands");
+        let config = "[settings]\nfill-column = 72\n";
+        let (mut h, path) = with_config(config);
+        let disabled = h.ed.disabled_commands.clone();
+        for keys in [
+            "M-x disable-command RET forward-char C-g",
+            "M-x enable-command RET upcase-region C-g",
+        ] {
+            h.type_keys(keys);
+            assert_eq!(h.message().as_deref(), Some("Quit"));
+            assert!(h.ed.mini.is_none());
+            assert_eq!(h.ed.disabled_commands, disabled);
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), config);
+        }
+        h.type_keys("M-x disable-command RET forward-char RET");
+        assert!(h.ed.disabled_commands.contains("forward-char"));
+        h.type_keys("M-x enable-command RET forward-char RET");
+        assert_eq!(h.ed.disabled_commands, disabled);
+        let saved = std::fs::read_to_string(path).unwrap();
+        assert!(saved.contains("forward-char = false"));
+        assert!(saved.starts_with(config));
+    }
 }

@@ -103,6 +103,13 @@ pub enum Require {
     ConfirmAfterCompletion,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum CompletionAction {
+    Tab,
+    Word,
+    Exit,
+}
+
 /// Completion for one read.
 #[derive(Clone, Debug)]
 pub struct Completer {
@@ -948,12 +955,19 @@ impl Editor {
             }
             return Ok(());
         }
-        self.do_completion(&comp, false);
+        self.do_completion(&comp, CompletionAction::Tab);
         Ok(())
     }
 
+    pub fn minibuffer_complete_word(&mut self) {
+        if let Some(comp) = self.mini.as_ref().and_then(|m| m.completion.clone()) {
+            self.do_completion(&comp, CompletionAction::Word);
+        }
+    }
+
     /// `completion--do-completion`. Returns Emacs's MCE bits.
-    fn do_completion(&mut self, comp: &Completer, expect_exact: bool) -> u8 {
+    fn do_completion(&mut self, comp: &Completer, action: CompletionAction) -> u8 {
+        let expect_exact = action == CompletionAction::Exit;
         let (start, input) = self.completion_input();
         match comp.table.try_complete(&input) {
             Try::NoMatch => {
@@ -972,7 +986,18 @@ impl Editor {
                 }
                 0b001
             }
-            Try::Completed(c, pos) => {
+            Try::Completed(mut c, mut pos) => {
+                // SPC stops just past the first separator added to the
+                // typed prefix. A partial match can also change the prefix.
+                if action == CompletionAction::Word
+                    && let Some(rest) = c.strip_prefix(&input)
+                    && let Some((i, sep)) = rest
+                        .char_indices()
+                        .find(|&(_, ch)| !crate::commands::motion::is_word_char(ch))
+                {
+                    pos = input.len() + i + sep.len_utf8();
+                    c.truncate(pos);
+                }
                 // Completion may have matched a different Unicode spelling.
                 // Install its bytes before applying its byte offset.
                 let contents = self.minibuffer_contents();
@@ -1063,7 +1088,7 @@ impl Editor {
                     self.exit_minibuffer();
                     return Ok(());
                 }
-                let bits = self.do_completion(&comp, true);
+                let bits = self.do_completion(&comp, CompletionAction::Exit);
                 if bits == 0b001 || bits == 0b011 || bits == 0b111 {
                     self.exit_minibuffer();
                 }
@@ -1179,16 +1204,25 @@ impl Editor {
         if m.completions_window.is_none() {
             self.minibuffer_completion_help();
         }
-        let Some(m) = &mut self.mini else { return };
+        let Some(m) = &self.mini else { return };
         let n = m.candidates.len() as i64;
         if n == 0 {
             return;
         }
-        let next = match m.selected_candidate {
+        // Typing moves point just past the old candidate. Moving back
+        // from there lands on that candidate, moving forward skips it.
+        let from = m.selected_candidate.map(|i| i as i64).or_else(|| {
+            let (w, _) = m.completions_window?;
+            let pt = self.window_point(w);
+            let i = m.candidate_ranges.iter().position(|r| r.end == pt)?;
+            Some(i as i64 + i64::from(delta < 0))
+        });
+        let next = match from {
             None if delta > 0 => 0,
             None => n - 1,
-            Some(i) => (i as i64 + delta).rem_euclid(n),
+            Some(i) => (i + delta).rem_euclid(n),
         };
+        let m = self.mini.as_mut().unwrap();
         m.selected_candidate = Some(next as usize);
         let cand = m.candidates[next as usize].clone();
         let file_names = m.file_names;
@@ -1235,14 +1269,32 @@ impl Editor {
         true
     }
 
-    /// Inserts the candidate selected with `M-<down>` and finishes;
-    /// returns false if none is selected.
-    pub fn choose_selected_completion(&mut self) -> bool {
-        if !self.insert_selected_completion() {
-            return false;
+    /// Accept the name at the completions window's point. M-RET also
+    /// works at the end of a candidate after typing deselected it.
+    pub fn choose_completion_at(&mut self, pos: usize, keep_open: bool) -> CmdResult {
+        let Some(m) = &mut self.mini else {
+            return Ok(());
+        };
+        let Some(i) = m
+            .candidate_ranges
+            .iter()
+            .position(|r| r.start <= pos && pos <= r.end)
+        else {
+            return Err(CmdError::user("No completion here"));
+        };
+        let directory = m.file_names && m.candidates[i].ends_with('/');
+        m.selected_candidate = Some(i);
+        if let Some((w, _)) = m.completions_window {
+            self.bury_buffer(self.win(w).buffer);
         }
-        self.exit_minibuffer();
-        true
+        self.select_window(self.mini_window);
+        self.insert_selected_completion();
+        if directory || keep_open {
+            self.hide_completions();
+        } else {
+            self.exit_minibuffer();
+        }
+        Ok(())
     }
 
     /// Deselects the candidate selected in `*Completions*` if the input

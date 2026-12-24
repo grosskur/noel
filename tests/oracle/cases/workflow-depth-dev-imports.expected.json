@@ -1,0 +1,21 @@
+{
+  "buffer": "main.go",
+  "text": "package main\nimport \"strings\"\nimport \"fmt\"\nfunc main() {}\n",
+  "point": 44,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Undo",
+  "buffers": [
+    "main.go",
+    "*scratch*",
+    "*Messages*",
+    "*EGLOT (<dir-name>/fake-lsp) events*"
+  ],
+  "files": {
+    "main.go": "package main\nimport \"strings\"\nimport \"fmt\"\nfunc main() {}\n"
+  },
+  "minibuffer": null,
+  "server_text": "package main\nimport \"strings\"\nimport \"fmt\"\nfunc main() {}\n"
+}

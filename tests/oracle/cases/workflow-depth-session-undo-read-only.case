@@ -1,0 +1,5 @@
+# A rejected undo-only leaves the history available when editing resumes.
+--- file notes.txt
+<point>fruit
+--- keys
+A C-e Z C-/ C-a C-x C-q M-x undo-only RET C-x C-q M-x undo-only RET

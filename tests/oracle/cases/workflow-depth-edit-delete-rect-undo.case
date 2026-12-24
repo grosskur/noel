@@ -1,0 +1,7 @@
+# Undo restores a rectangle covering several lines and a short middle row.
+--- file notes.txt
+ab<point>cdef
+q
+123456
+--- keys
+C-SPC C-n C-n C-f C-f C-x r d C-/

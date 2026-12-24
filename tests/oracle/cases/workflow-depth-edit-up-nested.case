@@ -1,0 +1,5 @@
+# A numeric prefix moves out of two levels and stops inside the outer list.
+--- file notes.txt
+(a (b (c <point>d) e) f)
+--- keys
+M-2 M-x up-list RET

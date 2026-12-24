@@ -1,0 +1,21 @@
+{
+  "buffer": "notes.txt",
+  "text": " (green)\ncolors (red) (blue)\n",
+  "point": 29,
+  "mark": 17,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "(red) (blue)"
+  ],
+  "message": "Mark set",
+  "buffers": [
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "(red) (blue) (green)\ncolors\n"
+  },
+  "minibuffer": null
+}

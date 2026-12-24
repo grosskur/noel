@@ -248,6 +248,19 @@ impl Undo {
         self.equiv.get(&len).copied()
     }
 
+    /// Follow undo groups back to the same buffer state before their
+    /// corresponding edits. A selective undo has no such position. A
+    /// trimmed tail can no longer supply one either.
+    fn before_redos(&self, mut at: u64) -> u64 {
+        while let Some(&Equiv::At(earlier)) = self.equiv.get(&at) {
+            if earlier <= self.base || earlier >= at {
+                break;
+            }
+            at = earlier;
+        }
+        at
+    }
+
     /// Drops entries past `len` (Emacs setting `buffer-undo-list` to a
     /// tail of itself) and forgets redo records that no longer exist.
     fn truncate(&mut self, len: u64) {
@@ -556,7 +569,7 @@ impl Text {
     /// Builds the selective undo list for `start..end` (Emacs's
     /// `undo-make-selective-list`). Returns entries oldest-first with single
     /// `Boundary` separators between groups and no leading/trailing boundary.
-    fn make_selective_list(&self, start: usize, end: usize) -> Vec<UndoEntry> {
+    fn make_selective_list(&self, start: usize, end: usize, only: bool) -> Vec<UndoEntry> {
         let lo = start;
         let mut hi = end;
         let mut skipped: Vec<SkippedEdit> = Vec::new();
@@ -564,7 +577,12 @@ impl Text {
         let mut out: Vec<UndoEntry> = Vec::new();
 
         let entries = &self.undo.entries;
-        let mut i = entries.len();
+        let mut i = if only {
+            let head = self.undo.len_without_head_boundaries(self.undo.len());
+            (self.undo.before_redos(head) - self.undo.base) as usize
+        } else {
+            entries.len()
+        };
         let mut combined = None;
         while i > 0 {
             i -= 1;
@@ -832,6 +850,26 @@ impl Text {
         n: usize,
         region: Option<Range<usize>>,
     ) -> Result<UndoOutcome, UndoFailure> {
+        self.undo_impl(continuing, n, region, false)
+    }
+
+    /// Like `undo`, but skip redo records at the start of this step.
+    pub fn undo_only(
+        &mut self,
+        continuing: bool,
+        n: usize,
+        region: Option<Range<usize>>,
+    ) -> Result<UndoOutcome, UndoFailure> {
+        self.undo_impl(continuing, n, region, true)
+    }
+
+    fn undo_impl(
+        &mut self,
+        continuing: bool,
+        n: usize,
+        region: Option<Range<usize>>,
+        only: bool,
+    ) -> Result<UndoOutcome, UndoFailure> {
         let fail = |error, chained| UndoFailure { error, chained };
         if self.is_read_only() {
             return Err(fail(UndoError::ReadOnly, false));
@@ -850,7 +888,7 @@ impl Text {
                         self.undo.pending = Pending::At(self.undo.len());
                         self.undo_more(1).map_err(|e| fail(e, false))?;
                     } else {
-                        let selective = self.make_selective_list(range.start, range.end);
+                        let selective = self.make_selective_list(range.start, range.end, only);
                         if selective.is_empty() {
                             self.undo.pending = Pending::SelectiveExhausted;
                             return Err(fail(UndoError::NoFurtherUndoInRegion, false));
@@ -866,11 +904,15 @@ impl Text {
                 }
             }
         }
-        // An empty region uses the full list, including its redo history.
-        let redo = match self.undo.pending {
-            Pending::At(p) => self.undo.equiv.contains_key(&p),
-            Pending::Exhausted | Pending::Selective(_) | Pending::SelectiveExhausted => false,
-        };
+        // Test only the head before the whole counted operation.
+        if only && let Pending::At(at) = self.undo.pending {
+            self.undo.pending = Pending::At(self.undo.before_redos(at));
+        }
+        let redo = !only
+            && match self.undo.pending {
+                Pending::At(p) => self.undo.equiv.contains_key(&p),
+                Pending::Exhausted | Pending::Selective(_) | Pending::SelectiveExhausted => false,
+            };
         self.undo_more(n).map_err(|e| fail(e, true))?;
 
         // Don't give the undo's own changes a point record: undoing them
@@ -1202,7 +1244,7 @@ mod tests {
             t.insert_at_point("π").unwrap();
         });
         // Even a region covering both insertions misses the final newline.
-        assert!(t.make_selective_list(4, 11).is_empty());
+        assert!(t.make_selective_list(4, 11, false).is_empty());
         t.set_point(12);
         command(&mut t, |t| {
             t.undo(false, 1, Some(4..12)).unwrap();

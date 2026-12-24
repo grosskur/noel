@@ -1,0 +1,22 @@
+{
+  "buffer": "notes.txt",
+  "text": "first word two\n",
+  "point": 11,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Quit",
+  "buffers": [
+    "notes.txt",
+    "*scratch*",
+    "*Messages*",
+    "*Completions*"
+  ],
+  "files": {
+    "alpha.txt": "a\n",
+    "atom.txt": "b\n",
+    "notes.txt": "first word two\n"
+  },
+  "minibuffer": null
+}

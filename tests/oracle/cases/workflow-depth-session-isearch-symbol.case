@@ -1,0 +1,5 @@
+# Symbol matching skips a word embedded in a longer one.
+--- file notes.txt
+catapult catch cat dog
+--- keys
+C-s M-s _ cat C-s RET

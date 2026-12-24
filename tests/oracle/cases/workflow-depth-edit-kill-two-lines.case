@@ -1,0 +1,8 @@
+# Killing two whole lines includes both terminating newlines even from mid-line.
+--- file notes.txt
+keep
+re<point>d
+blue
+end
+--- keys
+M-2 M-x kill-whole-line RET

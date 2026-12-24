@@ -1,0 +1,9 @@
+# Switch to the source after previewing the preceding matching line.
+--- file note.txt
+<point>start
+one mark and another mark
+middle
+last mark
+end
+--- keys
+M-s o mark RET C-x o n n p C-x o

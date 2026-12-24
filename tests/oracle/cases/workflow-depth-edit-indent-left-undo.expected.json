@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.txt",
+  "text": "\t  nested\n\t    child\n",
+  "point": 1,
+  "mark": 22,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Undo",
+  "buffers": [
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "\t  nested\n\t    child\n"
+  },
+  "minibuffer": null
+}

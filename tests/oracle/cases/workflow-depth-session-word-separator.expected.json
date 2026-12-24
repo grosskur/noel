@@ -1,0 +1,23 @@
+{
+  "buffer": "notes.txt",
+  "text": "first word two\n",
+  "point": 11,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "first word two\n"
+  },
+  "minibuffer": {
+    "prompt": "M-x ",
+    "contents": "kill-whole-",
+    "point": 12
+  }
+}

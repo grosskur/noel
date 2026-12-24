@@ -1472,4 +1472,28 @@ mod tests {
         h.type_keys("x y");
         assert_eq!(h.text(), "xchanged on disk\n");
     }
+
+    // The oracle runs a single session and cannot restart after a crash.
+    #[test]
+    fn depth_decline_file_recovery() {
+        #[cfg(debug_assertions)]
+        let _trace = crate::testing::CommandTrace::start("workflow", "decline_file_recovery");
+        let mut h = Harness::new().file("a.txt", "saved\n").keys("x");
+        emergency_auto_save(&mut h.ed);
+        let copy = auto_save_file_name(&h.ed, h.ed.current).unwrap();
+        let mut h = h.restart();
+        h.ed.visit_startup_file(Path::new("a.txt"), None).unwrap();
+        h.type_keys("M-x recover-this-file RET no RET");
+        assert_eq!(h.message().as_deref(), Some("Recover-file canceled"));
+        assert_eq!(h.text(), "saved\n");
+        assert!(!h.ed.cur().is_modified());
+        assert_eq!(fs::read_to_string(&copy).unwrap(), "xsaved\n");
+        h.type_keys("M-x recover-this-file RET yes RET");
+        assert_eq!(h.text(), "xsaved\n");
+        assert!(h.ed.cur().is_modified());
+        assert_eq!(
+            fs::read_to_string(h.dir.path().join("a.txt")).unwrap(),
+            "saved\n"
+        );
+    }
 }

@@ -1,0 +1,15 @@
+# Cycling twice exposes the child heading while keeping the body folded.
+--- file notes.md
+<point># Reports
+
+Summary.
+
+## January
+
+Numbers.
+
+# Contacts
+
+--- mode markdown-ts-mode
+--- keys
+M-x outline-cycle RET M-x outline-cycle RET C-n

@@ -1,0 +1,9 @@
+# Visit the final match from the Occur listing in the other window.
+--- file note.txt
+<point>start
+one mark and another mark
+middle
+last mark
+end
+--- keys
+M-s o mark RET C-x o M-> M-p o

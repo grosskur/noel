@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.txt",
+  "text": "catapult catch cat dog\n",
+  "point": 19,
+  "mark": 1,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark saved where search started",
+  "buffers": [
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "catapult catch cat dog\n"
+  },
+  "minibuffer": null
+}

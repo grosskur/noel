@@ -1,0 +1,6 @@
+# A case-sensitive search counts matching words only inside the selected line.
+--- file notes.txt
+<point>Rain rain Rain
+Rain
+--- keys
+C-SPC C-e M-x count-matches RET Rain RET

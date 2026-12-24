@@ -1,0 +1,7 @@
+# Selecting a directory keeps the file prompt open for a filename.
+--- file notes.txt
+first word<point> two
+--- file sub/q
+q
+--- keys
+C-x C-f sub M-<down> M-RET q RET

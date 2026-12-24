@@ -1,0 +1,9 @@
+# Moving up from the first body row reaches the delimiter at the same column.
+--- file notes.md
+| Keyword | Count |
+|---------|------:|
+| <point>kiwi | 2 |
+| pear | 10 |
+--- mode markdown-ts-mode
+--- keys
+C-e C-b C-b S-<return>

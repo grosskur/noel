@@ -1,0 +1,9 @@
+# M-up and M-RET accept the last matching file.
+--- file notes.txt
+draft
+--- file alpha.txt
+a
+--- file atom.txt
+b
+--- keys
+C-x C-f a TAB TAB M-<up> M-RET

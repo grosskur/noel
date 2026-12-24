@@ -1,0 +1,11 @@
+# Two counted searches restart their full counts at opposite ends of the marked list.
+--- file docs/a.txt
+alpha
+--- file docs/b.txt
+beta
+--- file docs/c.txt
+gamma
+--- file docs/sub/inner
+child
+--- keys
+C-x C-j m n m M-2 M-} M-2 M-{ RET

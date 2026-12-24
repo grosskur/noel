@@ -1,15 +1,41 @@
 # Terminal Emacs compatibility after the review
 
-## Command dispatch and interactive workflows
+## A second case for every command
 
-The [traced suites](command-coverage.md) reached all **555 registered
-commands**, up from 477. Of these, 553 returned successfully at least
-once. `keyboard-quit` and `isearch-cancel` signal a quit. The [behavior
-checklist](../crates/noel-core/tests/support/behaviors.tsv) separately
-checks 143 outcomes. Dispatch counts alone cannot show how a command
-behaves with different arguments, modes or window configurations.
+Every [registered command](commands.md) now runs in at least two
+distinct [traced cases](command-coverage.md). The 169 commands previously
+seen just once gained coverage, and two recordings exercise the new
+`delete-completion-window` command. Of the 556 commands, 554 return
+successfully in at least one case. `keyboard-quit` and `isearch-cancel`
+signal a quit by design.
 
-The new coverage includes 72 batch recordings, eight terminal recordings
+This pass added 157 batch recordings, four terminal recordings and
+30 traced Rust workflows. The [behavior checklist](../crates/noel-core/tests/support/behaviors.tsv)
+now covers 334 outcomes. In particular, the new cases check what happens
+after cancelling a prompt, refusing an overwrite, changing a visited
+filename, undoing a language-server edit and using prefix arguments.
+The [testing guide](testing-coverage.md) explains the scope of the counts.
+
+Two exploratory cases showed behavior that could lose edits or add
+unwanted text. Noel keeps the following differences under test.
+
+- When a language-server fix extends a word, the pinned Emacs can
+  clear the modified flag on redo while the file still has the old
+  word. [Noel keeps the edit eligible for saving](../crates/noel-core/tests/lsp.rs).
+- With a raw prefix, cloning a Markdown table column containing wide
+  characters can copy part of the next cell in the pinned Emacs.
+  [Noel copies just the selected cell](../crates/noel-core/tests/workflows.rs)
+  and keeps point on a character boundary.
+
+## First pass over command dispatch and interactive workflows
+
+The first pass increased dispatch coverage from 477 to all 555 commands
+registered at the time. Of these, 553 returned successfully at least
+once. The checklist then covered 143 outcomes. Dispatch counts alone
+cannot show how a command behaves with different arguments, modes or
+window configurations.
+
+That pass added 72 batch recordings, eight terminal recordings
 and 20 additional traced Rust workflows. The tests caught differences in
 Buffer Menu marks, window history, compilation and Occur navigation,
 replacement across marked files, completion selection and Markdown

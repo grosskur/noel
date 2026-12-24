@@ -1,0 +1,5 @@
+# Resuming an edited search applies the new last letter.
+--- file notes.txt
+one two only one
+--- keys
+C-s one M-e DEL l C-s RET

@@ -1,0 +1,5 @@
+# Refusing to exit with unsaved changes lets editing continue.
+--- file notes.txt
+draft
+--- keys
+C-e ! M-x save-buffers-kill-emacs RET n no RET x

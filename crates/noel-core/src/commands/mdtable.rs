@@ -914,7 +914,7 @@ fn insert_column(ed: &mut Editor, left: bool, clone: bool, target: Option<usize>
         };
         if target_pos.is_none() && same(*row, point_row) {
             target_pos = Some(match target_cell {
-                Some(tc) => (tc.start_byte(), true),
+                Some(tc) => (ed.cur().text.char_index(tc.start_byte()), true),
                 None => (if left && col != 0 { beg } else { beg + 1 }, false),
             });
         }
@@ -938,18 +938,31 @@ fn insert_column(ed: &mut Editor, left: bool, clone: bool, target: Option<usize>
     if let (Some((p, is_target)), Some(at)) = (target_pos, row_edit_at) {
         // Insertions in earlier rows moved it.
         let before: usize = edits.iter().filter(|e| e.0 < at).map(|e| e.1.len()).sum();
-        let p = if is_target { p } else { p + before };
+        // The target is the original character position. Reusing a byte
+        // offset here could split a character inserted in an earlier row.
+        let p = if is_target {
+            ed.cur().text.pos_of_char_index(p)
+        } else {
+            p + before
+        };
         ed.set_point(p.min(ed.cur().len()));
     }
     Ok(())
 }
 
 fn insert_column_left_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    insert_column(ed, true, !arg.is_none(), None)
+    insert_column_at_point(ed, arg, true)
 }
 
 fn insert_column_right_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    insert_column(ed, false, !arg.is_none(), None)
+    insert_column_at_point(ed, arg, false)
+}
+
+fn insert_column_at_point(ed: &mut Editor, arg: PrefixArg, left: bool) -> CmdResult {
+    // A raw prefix is a list specifying a target column. An ordinary
+    // number just asks for a copy adjacent to the current column.
+    let target = arg.is_raw().then(|| arg.count() as usize);
+    insert_column(ed, left, !arg.is_none(), target)
 }
 
 /// `markdown-ts-table-delete-column`: point's column in every row, with

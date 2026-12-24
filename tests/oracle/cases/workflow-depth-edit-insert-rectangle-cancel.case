@@ -1,0 +1,6 @@
+# Cancelling the rectangle string prompt leaves every selected row intact.
+--- file notes.txt
+a<point>bc
+xyz
+--- keys
+C-SPC C-n C-f M-x string-insert-rectangle RET pre C-g

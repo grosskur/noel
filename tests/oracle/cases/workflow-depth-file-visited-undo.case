@@ -1,0 +1,11 @@
+# Undoing an edit after changing the visited name still leaves the restored text to be saved at the new path.
+--- file docs/a.txt
+alpha
+--- file docs/b.txt
+beta
+--- file docs/c.txt
+gamma
+--- file docs/sub/inner
+child
+--- keys
+C-e ! M-x set-visited-file-name RET moved.txt RET C-/ C-x C-s

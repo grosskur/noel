@@ -1,0 +1,5 @@
+# Completing one word stops after the next hyphen in a command name.
+--- file notes.txt
+first word<point> two
+--- keys
+M-x kill-wh SPC

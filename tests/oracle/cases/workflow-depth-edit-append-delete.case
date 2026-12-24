@@ -1,0 +1,7 @@
+# Appending with a prefix moves the second line into the existing text register.
+--- file notes.txt
+<point>red
+blue
+mixed
+--- keys
+C-SPC C-e C-x r s a C-n C-a C-SPC C-e C-u M-x append-to-register RET a M-> C-x r i a

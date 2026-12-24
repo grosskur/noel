@@ -1,0 +1,9 @@
+# Undo restores the line breaks and padding of an indented C comment.
+--- file notes.c
+int main(void) {
+    /* Store <point>these values and the  remaining number of pending items. */
+}
+--- mode c-ts-mode
+--- set fill-column 32
+--- keys
+M-x c-fill-paragraph RET C-/

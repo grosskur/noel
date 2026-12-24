@@ -162,3 +162,204 @@ workflow/lsp_fenced_definition	markdown-ts--code-block-xref-find-definitions xre
 workflow/lsp_code_actions	refactor-extract refactor-inline	Extract sends the selected command to the server and Inline applies its text edit.
 tty/workflow-session-selected-80x24	minibuffer-previous-completion switch-to-completions	Switching to the completions window preserves a candidate already selected in the minibuffer.
 batch/workflow-session-disabled	rmc-help	At a disabled command prompt with help already displayed, ? reports an invalid choice and keeps asking.
+
+# Editing, registers and tables
+batch/workflow-depth-edit-append-delete	append-to-register insert-register	Appending with a prefix moves the second line into the existing text register.
+batch/workflow-depth-edit-prepend-delete	prepend-to-register insert-register	Prepending with a prefix moves the first word before the stored text.
+batch/workflow-depth-edit-list-registers	number-to-register copy-to-register list-registers	Listing a numeric register and a text register shows both values in key order.
+batch/workflow-depth-edit-restore-split	frameset-to-register jump-to-register	Restoring a saved split returns to the original window layout and its points.
+batch/workflow-depth-edit-kill-sexps	backward-kill-sexp yank	Killing two preceding lists and yanking them on the next line keeps the gap between them.
+batch/workflow-depth-edit-fill-undo	c-fill-paragraph undo	Undo restores the line breaks and padding of an indented C comment.
+batch/workflow-depth-edit-capitalize-backward	capitalize-region	A reversed region capitalizes accented words without changing the following line.
+batch/workflow-depth-edit-capitalize-read-only	read-only-mode execute-extended-command	Capitalizing a read-only selection preserves the active region and original text.
+batch/workflow-depth-edit-clear-pad	clear-rectangle	Clearing with a prefix pads short lines through the right edge.
+batch/workflow-depth-edit-copy-rect	copy-rectangle-as-kill yank-rectangle	A rectangle copied from a read-only buffer includes spaces for short lines.
+batch/workflow-depth-edit-delete-rect-undo	delete-rectangle undo	Undo restores a rectangle covering several lines and a short middle row.
+batch/workflow-depth-edit-strip-rectangle	delete-whitespace-rectangle	Removing whitespace down a column preserves text on either side.
+batch/workflow-depth-edit-insert-rectangle-cancel	string-insert-rectangle	Cancelling the rectangle string prompt leaves every selected row intact.
+batch/workflow-depth-edit-insert-rectangle-pad	string-insert-rectangle	Inserting a label down a rectangle pads a short row to the start column.
+batch/workflow-depth-edit-new-comment	comment-indent	Indenting a new comment leaves point ready for its text after the marker.
+batch/workflow-depth-edit-kill-comments	comment-kill	A numeric argument removes comments from successive lines and skips a line without one.
+batch/workflow-depth-edit-comment-mixed	comment-or-uncomment-region	Commenting a mixed selection adds markers even to the previously commented line.
+batch/workflow-depth-edit-copy-read-only	copy-region-as-kill yank	Copying from a read-only selection leaves a kill available after editing resumes.
+batch/workflow-depth-edit-count-matches	count-matches	A case-sensitive search counts matching words only inside the selected line.
+batch/workflow-depth-edit-count-buffer	count-words	Counting without a region includes lines both before and after point.
+batch/workflow-depth-edit-delete-selected	delete-matching-lines	Deleting matching lines inside a region leaves other matches outside it intact.
+batch/workflow-depth-edit-keep-undo	delete-non-matching-lines undo	Undo restores the lines discarded by a filter.
+batch/workflow-depth-edit-indent-first	indent-relative	Relative indentation with a prefix aligns the first field with the preceding line.
+batch/workflow-depth-edit-indent-rigid-left	indent-rigidly-left	A single left shift brings the least indented line to column zero.
+batch/workflow-depth-edit-indent-rigid-right	indent-rigidly-right	A right shift moves both lines by one column even with a numeric prefix.
+batch/workflow-depth-edit-indent-left-undo	indent-rigidly-left-to-tab-stop undo	Undo after a tab stop shift restores the original mixed indentation.
+batch/workflow-depth-edit-join-spaces	just-one-space	A negative prefix joins lines with the specified number of spaces.
+batch/workflow-depth-edit-kill-two-lines	kill-whole-line	Killing two whole lines includes both terminating newlines even from mid-line.
+batch/workflow-depth-edit-words	right-word left-word	Two words right and one left land at the start of the second word.
+batch/workflow-depth-edit-mark-next	mark-page	A positive prefix marks the next page, including its ending delimiter.
+batch/workflow-depth-edit-switch-markdown	markdown-ts-mode markdown-ts-toggle-checkbox	Switching a text file to Markdown enables the checklist binding.
+batch/workflow-depth-edit-remove-region	markdown-ts-remove-emphasis	Removing emphasis from the selected phrase leaves the adjacent bold word intact.
+batch/workflow-depth-edit-export-read-only	markdown-ts-table-export-table	The displayed export rejects an attempt to edit its contents.
+batch/workflow-depth-edit-export-csv	markdown-ts-table-export-table-csv	A CSV export quotes commas and doubles quotation marks without displaying the result.
+batch/workflow-depth-edit-export-tsv	markdown-ts-table-export-table-tsv	A tab inside a cell becomes a space when exporting tab-separated values.
+batch/workflow-depth-edit-clone-column	markdown-ts-table-insert-column-right	A numeric prefix copies the current column, including its header and values.
+batch/workflow-depth-edit-target-outside	markdown-ts-table-insert-column-right	A raw prefix targeting a nonexistent column leaves the table intact.
+batch/workflow-depth-edit-clone-row	markdown-ts-table-insert-row-above	A prefix copies the current body row above itself.
+batch/workflow-depth-edit-insert-table-undo	markdown-ts-table-insert-table undo	Undo removes a table inserted in the middle of a line and rejoins the surrounding words.
+batch/workflow-depth-edit-previous-row	markdown-ts-table-previous-row	Moving up from the first body row reaches the delimiter at the same column.
+batch/workflow-depth-edit-newline-indent	newline-and-indent	A new line inside a Python suite inherits the surrounding indentation.
+batch/workflow-depth-edit-outline-child	outline-cycle	Cycling twice exposes the child heading while keeping the body folded.
+batch/workflow-depth-edit-mark-force	push-mark-command	Forcing a push activates a fresh mark at the current location.
+batch/workflow-depth-edit-pop-twice	pop-to-mark-command	Two pops walk back through the two most recent marks.
+batch/workflow-depth-edit-up-nested	up-list	A numeric prefix moves out of two levels and stops inside the outer list.
+batch/workflow-depth-edit-what-line	what-line	The line report counts the empty line at the end of a newline-terminated buffer.
+batch/workflow-depth-edit-rigid-exit	indent-rigidly-left-to-tab-stop right-char	Shifting to the previous tab stop leaves an unindented line in place and restores arrow motion.
+batch/workflow-depth-edit-rigid-prompt	indent-rigidly indent-rigidly-left	An interactive shift keeps the indentation instructions visible.
+batch/workflow-depth-edit-rigid-redo	indent-rigidly-right undo undo-redo	Redoing a right shift puts point after the new indentation on the last line.
+batch/workflow-depth-edit-list-rectangle	copy-rectangle-to-register list-registers	The register listing previews the first row of a stored rectangle.
+batch/workflow-depth-edit-fill-padding	c-fill-paragraph	Filling a short C comment records the change to its padding even when the words already fit.
+batch/workflow-depth-edit-fill-line	c-fill-paragraph undo	Undo of line-comment filling restores the original spacing and point after the gap.
+batch/workflow-depth-edit-target-column	markdown-ts-table-insert-column-right	A raw prefix inserts a copy after the fifth column in a wide table.
+
+# Files, buffers and Dired
+batch/workflow-depth-file-visited-undo	set-visited-file-name	Undoing an edit after changing the visited name still leaves the restored text to be saved at the new path.
+batch/workflow-depth-file-project-window	project-find-dir	Choosing a project directory preserves the listing when visiting a file in another window.
+batch/workflow-depth-file-redisplay-count	dired-do-redisplay	A numeric prefix refreshes consecutive lines and moves to the next file.
+batch/workflow-depth-file-listing-switches	dired	A universal prefix reads listing switches before the directory and puts the smallest file first.
+batch/workflow-depth-file-listing-other-switches	dired-other-window	Listing switches are accepted before the subdirectory prompt in the other window.
+batch/workflow-depth-file-redisplay-last	dired-do-redisplay	A redisplay count reaching the end leaves the last entry available for filename copying.
+batch/workflow-depth-file-undo-delete	Buffer-menu-delete-backwards Buffer-menu-unmark	Unmarking a backward deletion keeps the second buffer alive and visitable after execution.
+batch/workflow-depth-file-reverse-delete	Buffer-menu-delete-backwards	A negative count reverses backward deletion and leaves the last buffer selected.
+batch/workflow-depth-file-view-read-only	View-exit	Leaving View restores read-only protection on a file that was already protected.
+batch/workflow-depth-file-view-edit	View-exit-and-edit find-file-read-only	Forced editing overrides the earlier read-only visit and accepts an insertion.
+batch/workflow-depth-file-view-undo	View-quit-all	Quitting View for an existing modified buffer preserves the edit for undo after reopening.
+batch/workflow-depth-file-read-only-undo	find-file-read-only	A read-only visit can be made writable, edited and undone without changing the file.
+batch/workflow-depth-file-modified	not-modified	A prefix sets the modification flag on an unchanged file.
+batch/workflow-depth-file-cancel-visited	set-visited-file-name	Canceling a new visited name leaves the next save directed at the original file.
+batch/workflow-depth-file-subdirectory	dired	Choosing a named subdirectory visits its first child.
+batch/workflow-depth-file-parent-window	dired-up-directory	Opening the parent with a prefix leaves the child directory available in the original window.
+batch/workflow-depth-file-jump-parent	dired-jump-other-window	Jumping from a nested file and going up selects the child directory in its parent.
+batch/workflow-depth-file-directory-window	dired-other-window	A file opened in the new directory window leaves the original window available for editing.
+batch/workflow-depth-file-preview-file	dired-find-file-other-window dired-display-file	Opening a file and then previewing a different row replaces the other window without leaving Dired.
+batch/workflow-depth-file-invert	dired-toggle-marks	Inverting ordinary marks preserves the deletion flag and copies only the newly marked name.
+batch/workflow-depth-file-clear	dired-unmark-all-marks	Clearing mixed marks leaves filename copying to use the current row.
+batch/workflow-depth-file-back-up	dired-unmark-backward	Backing up two marked rows leaves only the first name selected for copying.
+batch/workflow-depth-file-unmark	dired-unmark	Unmarking two consecutive entries leaves the last marked filename in the kill ring.
+batch/workflow-depth-file-wrap	dired-next-marked-file dired-prev-marked-file	Two counted searches restart their full counts at opposite ends of the marked list.
+batch/workflow-depth-file-regexp	dired-mark-files-regexp	A prefix removes only the matching name from a set of marked files.
+batch/workflow-depth-file-flag-regexp	dired-flag-files-regexp	With a prefix the deletion regexp still flags a match for confirmation.
+batch/workflow-depth-file-keep-backup	dired-flag-backup-files	Unflagging backups with a prefix leaves only the auto-save file pending deletion.
+batch/workflow-depth-file-keep-auto	dired-flag-auto-save-files	Unflagging auto-save files with a prefix leaves only the backup pending deletion.
+batch/workflow-depth-file-symlink	dired-mark-symlinks	Marking and unmarking symbolic links preserves a manually marked regular file.
+batch/workflow-depth-file-executable	dired-do-chmod dired-mark-executables	Changing permissions makes a file eligible for executable marking and prefix unmarking.
+batch/workflow-depth-file-directories	dired-mark-directories	Removing directory marks with a prefix leaves a separately marked file selected.
+batch/workflow-depth-file-hardlinks	dired-do-hardlink	A numeric prefix creates two hard links under the chosen directory.
+batch/workflow-depth-file-relative-links	dired-do-relsymlink	A numeric prefix creates two relative links whose targets resolve in a child directory.
+batch/workflow-depth-file-move-many	dired-create-directory dired-do-rename	Creating a directory preserves both marks for a subsequent move into it.
+batch/workflow-depth-file-decline-overwrite	dired-do-rename	Declining an overwrite leaves both files intact and records the skipped move in the Dired log.
+batch/workflow-depth-file-redisplay	dired-do-kill-lines dired-do-redisplay	Redisplaying a remaining entry keeps an omitted filename hidden from mark inversion.
+batch/workflow-depth-file-omit-four	dired-do-kill-lines	A universal prefix omits four rows from the listing without deleting any files.
+batch/workflow-depth-file-cancel-project-dir	project-find-dir	Canceling project directory completion leaves the original file selected for the next edit and save.
+batch/workflow-depth-file-project-root	project-dired	Starting at the project root allows a file to be visited in another window and leaves the listing usable.
+workflow/startup_and_display	dired-hide-details-mode dired-summary dired-sort-toggle-or-edit	Compact display keeps file names and marks visible, the local summary identifies RET, and editing switches changes sorting while retaining point.
+workflow/alternate_requires_the_disabled_command_answer	dired-find-alternate-file	Declining the disabled command leaves Dired open, and a subsequent one-time approval replaces it.
+workflow/link_targets_and_permissions	dired-do-hardlink dired-do-relsymlink	The hard link shares the file inode and relative symlink targets are computed from their destination directory.
+workflow/canceled_copy_overwrite_and_parent_safety	dired-do-copy dired-do-rename	A declined overwrite is logged, and a canceled rename leaves the original file unchanged.
+workflow/marked_size_and_search_cancel	dired-number-of-marked-files dired-do-find-regexp dired-next-marked-file	Counting excludes deletion flags, canceling search leaves marks intact, and a count exceeding the number of marks leaves point unchanged.
+workflow/verbose_directory_listing	list-directory	A prefix displays file permissions in a read-only directory window while keeping the original file selected.
+workflow/redisplay_only_marked_entries	dired-do-redisplay	Redisplay updates permissions only for the selected entries and a full refresh discovers new files.
+
+# Language servers, compilation and processes
+batch/workflow-depth-dev-definition-history	xref-find-definitions-other-window xref-go-back xref-go-forward	Go forward through definition history after a lookup in another window.
+batch/workflow-depth-dev-diagnostic-back	digit-argument other-window previous-error-this-buffer-no-select	Go back two entries in the diagnostics list and select the previewed source.
+batch/workflow-depth-dev-diagnostic-prefix	flymake-goto-prev-error universal-argument	A prefix argument skips the note when moving to the preceding diagnostic.
+batch/workflow-depth-dev-diagnostic-preview	flymake-show-diagnostic other-window	Switch to the source window after previewing a diagnostic from its listing.
+batch/workflow-depth-dev-diff-forward	diff-hunk-prev negative-argument	A negative count on previous hunk moves forward from the patch header.
+batch/workflow-depth-dev-diff-missing	diff-hunk-prev	Report the missing previous hunk at the patch header.
+batch/workflow-depth-dev-fix-all-first	refactor-fix-all undo	Undo restores point inside a function call changed by fix-all.
+batch/workflow-depth-dev-fix-all	refactor-fix-all undo	One undo restores both function calls and point at the first one.
+batch/workflow-depth-dev-format-multi	eglot-format-buffer undo	One undo removes every insertion from a formatting request.
+batch/workflow-depth-dev-format-read-only	read-only-mode	Formatting a read-only file preserves the source.
+batch/workflow-depth-dev-format-whole	eglot-format	Without a selected region, eglot-format uses whole-document formatting.
+batch/workflow-depth-dev-format	eglot-format-buffer undo	Undoing a server deletion puts point after the restored whitespace.
+batch/workflow-depth-dev-groups	other-window xref-next-group xref-prev-group xref-prev-line xref-show-location-at-point	Preview the last reference of the preceding file and switch to the source.
+batch/workflow-depth-dev-imports	refactor-organize-imports undo	Both import edits undo together, including point restoration.
+batch/workflow-depth-dev-kind-declaration	xref-find-by-kind	Choose the declaration lookup from the available kinds.
+batch/workflow-depth-dev-occur-preview	digit-argument occur-mode-display-occurrence occur-prev other-window	Preview a hit reached by moving back two matches and select the source.
+batch/workflow-depth-dev-occur-reverse	other-window previous-error-no-select	Switch to the source after previewing the preceding matching line.
+batch/workflow-depth-dev-occur-visit	occur-mode-goto-occurrence-other-window occur-prev other-window	Visit the final match from the Occur listing in the other window.
+batch/workflow-depth-dev-quickfix-cancel	abort-minibuffers refactor-quickfix	Cancelling a choice between quick fixes preserves the document.
+batch/workflow-depth-dev-quickfix	refactor-quickfix	Select the second quick fix when the server prefers the first.
+batch/workflow-depth-dev-rewrite	refactor-rewrite undo undo-redo	Redo a rewrite next to a multibyte string.
+batch/workflow-depth-dev-workspace-symbol	xref-find-apropos xref-goto-xref	Select the second definition in a workspace symbol search.
+batch/workflow-depth-dev-xref-origin	xref-next-group xref-quit-and-pop-marker-stack xref-show-location-at-point	Return to the original reference after previewing the next file.
+batch/workflow-depth-dev-xref-quit	xref-next-group xref-quit-and-goto-xref	Visit a different file and dismiss the reference list.
+workflow/compilation_message_boundaries	compilation-next-error compilation-previous-error compilation-next-file compilation-previous-file	Moving by message or by file counts a two-line Rust diagnostic as one stop.
+workflow/compilation_project_interrupt	project-compile kill-compilation	Interrupting a project build from the source window stops its process and preserves the source directory.
+workflow/compilation_renamed	recompile	Rebuilding in a renamed compilation buffer reuses that buffer.
+workflow/compilation_source_boundaries	previous-error next-error	Moving back past the first error reports the boundary, and a prefix restarts navigation.
+workflow/compilation_warning_and_notes	compile-goto-error previous-error-no-select	RET visits a warning, rejects a header, and leaves the next preview on the previous error.
+workflow/compilation_warning_preview	compilation-display-error previous-error-no-select	A preview from the header reports no error. Previewing a warning and going back keeps the log selected.
+workflow/lsp_cancel_xref_replace	xref-query-replace-in-results abort-minibuffers undo	Cancelling a replacement leaves both files alone. A retry replaces one hit and undo restores it.
+workflow/lsp_forget_hover	eglot-forget-pending-continuations eldoc-doc-buffer	Forgetting a pending hover ignores its late reply. A new request populates a read-only ElDoc window.
+workflow/lsp_logs_and_previews	eglot-events-buffer eglot-stderr-buffer eglot-clear-status	The events and stderr logs record server startup, and clearing an error removes it from the mode line.
+workflow/lsp_reconnect_after_kill	eglot-events-buffer eglot-reconnect	Reconnecting creates a new events log after the user kills the previous one.
+workflow/lsp_shutdown_keep_logs	eglot-list-connections eglot-shutdown-all	Shutting down two servers with a prefix preserves their logs and clears the active connections list.
+workflow/lsp_wrap_diagnostics	flymake-goto-prev-error flymake-goto-next-error	A backward diagnostic jump wraps to the error after forward navigation has wrapped to the warning.
+
+# Prompts, searches, windows and undo
+batch/workflow-depth-session-backward-cancel	isearch-backward-regexp isearch-cancel	Cancelling a reverse regexp search restores its starting point.
+batch/workflow-depth-session-bindings	describe-bindings	Quitting the bindings display returns to the source at the original point.
+batch/workflow-depth-session-cancel-region	isearch-cancel read-only-mode	A cancelled search preserves the selection in a read-only buffer.
+batch/workflow-depth-session-char	describe-char	Describing a multibyte character and quitting preserves point.
+batch/workflow-depth-session-choose-directory	minibuffer-choose-completion minibuffer-next-completion	Selecting a directory keeps the file prompt open for a filename.
+batch/workflow-depth-session-choose-empty	minibuffer-choose-completion	M-RET with no matches keeps the unmatched input in the minibuffer.
+batch/workflow-depth-session-choose-last	minibuffer-choose-completion minibuffer-previous-completion	M-up and M-RET accept the last matching file.
+batch/workflow-depth-session-choose-nothing	minibuffer-choose-completion	Choosing without a selected name displays the list and leaves the file prompt open.
+batch/workflow-depth-session-choose-prefix-quit	abort-minibuffers minibuffer-choose-completion minibuffer-next-completion	Cancelling after prefix selection returns to the original buffer.
+batch/workflow-depth-session-choose-prefix	minibuffer-choose-completion minibuffer-next-completion	A prefix to M-RET inserts the selected name and allows further editing.
+batch/workflow-depth-session-choose-typed	minibuffer-choose-completion minibuffer-next-completion	After typing deselects a name, M-RET accepts the name just before point.
+batch/workflow-depth-session-ignore	ignore	Ignoring a prefix preserves point and the active region.
+batch/workflow-depth-session-isearch-delete	isearch-del-char	Deleting a failed multibyte extension finds the preceding match.
+batch/workflow-depth-session-isearch-edit	isearch-forward-exit-minibuffer	Resuming an edited search applies the new last letter.
+batch/workflow-depth-session-isearch-quote	isearch-quote-char	Quoting C-j in incremental search finds a literal newline.
+batch/workflow-depth-session-isearch-replace-undo	isearch-query-replace-regexp undo	Undo after quitting a regexp replacement restores the occurrence already changed.
+batch/workflow-depth-session-isearch-symbol	isearch-toggle-symbol	Symbol matching skips a word embedded in a longer one.
+batch/workflow-depth-session-isearch-yank	isearch-yank-symbol-or-char	Yanking a symbol at point extends the search through the underscore.
+batch/workflow-depth-session-kill	kill-emacs	Exiting directly leaves edits unsaved.
+batch/workflow-depth-session-list-cancel	abort-minibuffers delete-completion-window switch-to-completions	A second C-g after dismissing completions cancels the file prompt.
+batch/workflow-depth-session-list-directory	choose-completion switch-to-completions	RET on a directory in the completions window allows further input.
+batch/workflow-depth-session-list-dismiss	delete-completion-window switch-to-completions	C-g in the completions window returns to the prompt for more input.
+batch/workflow-depth-session-list-header	choose-completion switch-to-completions	RET in the header reports an error and keeps the completions window selected.
+batch/workflow-depth-session-list-prefix	choose-completion switch-to-completions	C-u RET in the list inserts the name without leaving the minibuffer.
+batch/workflow-depth-session-mode	describe-mode read-only-mode	Quitting mode help returns to the read-only source.
+batch/workflow-depth-session-next-typed	minibuffer-choose-completion minibuffer-next-completion	Moving forward after typing skips the previous file candidate.
+batch/workflow-depth-session-previous-typed	minibuffer-choose-completion minibuffer-next-completion minibuffer-previous-completion	Moving back after typing reselects the previous file candidate.
+batch/workflow-depth-session-replace-cancel	abort-minibuffers replace-string	Cancelling at the replacement prompt leaves the selected text unchanged.
+batch/workflow-depth-session-replace-read-only	read-only-mode replace-string	A read-only buffer rejects replacement before either prompt.
+batch/workflow-depth-session-replace-whole	replace-string	A prefix limits replacement to complete words in the active region.
+batch/workflow-depth-session-save-cancel	save-buffers-kill-emacs	Cancelling the save-on-exit question leaves the modified buffer open.
+batch/workflow-depth-session-save-refuse	save-buffers-kill-emacs	Refusing to exit with unsaved changes lets editing continue.
+batch/workflow-depth-session-undo-chain	undo undo-only	Successive undo-only commands skip the undo between two edits.
+batch/workflow-depth-session-undo-count	undo undo-only	A counted undo-only tests for redo records once at the start of the command.
+batch/workflow-depth-session-undo-exhaust	undo undo-only	After undo-only reaches the start of history, another undo reports exhaustion.
+batch/workflow-depth-session-undo-motion	undo undo-only	After motion, undo-only skips the most recent undo and removes the earlier edit.
+batch/workflow-depth-session-undo-read-only	read-only-mode undo undo-only	A rejected undo-only leaves the history available when editing resumes.
+batch/workflow-depth-session-undo-redo	undo undo-only undo-redo	Two redos restore both insertions after undo and undo-only.
+batch/workflow-depth-session-undo-region	undo undo-only	Undo-only in the active region skips the previous undo.
+batch/workflow-depth-session-word-finish	minibuffer-complete-word	Typing the remaining word after SPACE runs the desired command.
+batch/workflow-depth-session-word-separator	minibuffer-complete-word	Completing one word stops after the next hyphen in a command name.
+tty/workflow-depth-session-bottom-80x24	move-to-window-line recenter redraw-display	Negative screen rows count back from the bottom through a redraw.
+tty/workflow-depth-session-grow-80x24	shrink-window	A negative count to shrink-window gives the selected window two more rows.
+tty/workflow-depth-session-reduce-80x24	enlarge-window	A negative count to enlarge-window shrinks the lower window.
+tty/workflow-depth-session-widen-80x24	shrink-window-horizontally	A negative count to shrink-window-horizontally gives the right window four columns.
+workflow/apropos_follow_boundaries	apropos-next-symbol apropos-previous-symbol apropos-follow	Following past the last entry fails. Moving back follows the last symbol.
+workflow/cancel_disabled_commands	disable-command enable-command	Quitting either command prompt leaves both session settings and the config file alone. A later disable and enable cycle persists.
+workflow/decline_file_recovery	recover-this-file	Declining recovery keeps the file unmodified and preserves the crash copy for a later retry.
+workflow/help_char_in_a_question_without_help	help-form-show	Asking for help in a yes-or-no question without a help form repeats the instructions.
+workflow/read_only_format	format-buffer	Formatting is refused in read-only mode. After making the buffer writable the changes undo in one step.
+workflow/reload_plain_text	noel-reload-queries noel-inspect-syntax	Reloading and inspecting a buffer with no syntax tree preserves point, read-only state and undo.
+workflow/read_only_version	version emacs-version	The version can be displayed in a read-only buffer. Prefix insertion requires a writable buffer.
+workflow/suspend_in_help	help-for-help suspend-frame	Suspending with Help selected preserves the window and its point. Quitting returns to the original text.
+workflow/paste_after_kill	xterm-paste yank-pop	A bracketed paste leaves the previous kill available through yank-pop.
+
+# Edits that must preserve the user's data
+workflow/clone_wide_markdown_column	markdown-ts-table-insert-column-right undo	Cloning a wide column copies just its cells and undo restores every row.
+workflow/refactor_redo_still_needs_saving	refactor-fix-all undo undo-redo save-buffer	Redoing a name extension marks the buffer modified until the file is saved.

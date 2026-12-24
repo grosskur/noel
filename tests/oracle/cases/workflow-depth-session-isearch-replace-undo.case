@@ -1,0 +1,5 @@
+# Undo after quitting a regexp replacement restores the occurrence already changed.
+--- file notes.txt
+red12 red2 red345
+--- keys
+C-M-s red [ 0 - 9 ] + C-M-% blue RET y C-g C-/

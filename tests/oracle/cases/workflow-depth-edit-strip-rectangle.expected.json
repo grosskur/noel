@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.txt",
+  "text": "idname\nidvalue\nidnote\n",
+  "point": 18,
+  "mark": 3,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "id  name\nid\tvalue\nid   note\n"
+  },
+  "minibuffer": null
+}

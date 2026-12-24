@@ -1,0 +1,9 @@
+# Preview a hit reached by moving back two matches and select the source.
+--- file note.txt
+<point>start
+one mark and another mark
+middle
+last mark
+end
+--- keys
+M-s o mark RET C-x o M-> M-2 M-p C-o C-x o

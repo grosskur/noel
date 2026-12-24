@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.txt",
+  "text": "keep first\nremove me\nkeep last\nremove me\n",
+  "point": 12,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Undo",
+  "buffers": [
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "keep first\nremove me\nkeep last\nremove me\n"
+  },
+  "minibuffer": null
+}

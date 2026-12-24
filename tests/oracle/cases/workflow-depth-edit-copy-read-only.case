@@ -1,0 +1,6 @@
+# Copying from a read-only selection leaves a kill available after editing resumes.
+--- file notes.txt
+red<point> apples
+
+--- keys
+C-x C-q C-SPC C-e M-x copy-region-as-kill RET C-x C-q M-> green C-y

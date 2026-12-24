@@ -1,0 +1,23 @@
+{
+  "buffer": "moved.txt",
+  "text": "alpha\n",
+  "point": 6,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrote <dir>/docs/moved.txt",
+  "buffers": [
+    "moved.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "docs/a.txt": "alpha\n",
+    "docs/b.txt": "beta\n",
+    "docs/c.txt": "gamma\n",
+    "docs/moved.txt": "alpha\n",
+    "docs/sub/inner": "child\n"
+  },
+  "minibuffer": null
+}

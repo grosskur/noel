@@ -1,0 +1,9 @@
+# A raw prefix targeting a nonexistent column leaves the table intact.
+--- file notes.md
+| Keyword | Count |
+|---------|------:|
+| <point>kiwi | 2 |
+| pear | 10 |
+--- mode markdown-ts-mode
+--- keys
+C-u M-x markdown-ts-table-insert-column-right RET

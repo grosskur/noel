@@ -1,0 +1,6 @@
+# A reversed region capitalizes accented words without changing the following line.
+--- file notes.txt
+éTÉ and BÄUME<point>
+fall
+--- keys
+C-SPC C-a M-x capitalize-region RET

@@ -1,0 +1,7 @@
+# Restoring a saved split returns to the original window layout and its points.
+--- file notes.txt
+<point>first
+second
+third
+--- keys
+C-x 2 C-x o C-n C-e C-x r f f C-x 1 M-> C-x r j f C-x o

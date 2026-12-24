@@ -1,0 +1,8 @@
+# A rectangle copied from a read-only buffer includes spaces for short lines.
+--- file notes.txt
+a<point>bcd
+x
+1234
+result
+--- keys
+C-x C-q C-SPC C-n C-n C-f C-f C-x r M-w C-x C-q M-> C-x r y

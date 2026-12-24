@@ -1,0 +1,5 @@
+# Undo-only in the active region skips the previous undo.
+--- file notes.txt
+<point>fruit
+--- keys
+A C-e Z C-/ C-a C-x h M-x undo-only RET

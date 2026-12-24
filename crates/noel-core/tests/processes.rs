@@ -100,6 +100,8 @@ fn compile_writes_header_output_and_footer() {
 
 #[test]
 fn recompile_in_a_renamed_buffer_runs_there() {
+    #[cfg(debug_assertions)]
+    let _trace = noel_core::testing::CommandTrace::start("workflow", "compilation_renamed");
     let h = with_command("echo one")
         .keys("M-x compile RET")
         .wait_for_processes()
@@ -389,6 +391,9 @@ fn line_col(h: &Harness) -> (usize, usize) {
 
 #[test]
 fn next_error_visits_each_error_and_warning() {
+    #[cfg(debug_assertions)]
+    let _trace =
+        noel_core::testing::CommandTrace::start("workflow", "compilation_source_boundaries");
     let h = with_messages();
     assert_eq!(mode_line_process(&h), ":exit [0] [1 1 1]");
     let h = h.keys("M-g n");
@@ -462,6 +467,9 @@ fn messages_get_compilation_faces() {
 
 #[test]
 fn goto_error_from_the_compilation_buffer() {
+    #[cfg(debug_assertions)]
+    let _trace =
+        noel_core::testing::CommandTrace::start("workflow", "compilation_warning_and_notes");
     // compilation-scroll-output first-error left point on the error.
     let h = with_messages().keys("C-x o");
     assert_eq!(line_col(&h), (5, 0));
@@ -746,6 +754,9 @@ fn at(h: &Harness) -> (String, usize) {
 
 #[test]
 fn motions_go_from_the_message_text_point_is_in() {
+    #[cfg(debug_assertions)]
+    let _trace =
+        noel_core::testing::CommandTrace::start("workflow", "compilation_message_boundaries");
     // As the oracle Emacs's compilation-mode has these: a motion is from the
     // message whose text, which the compilation-message property marks,
     // point is in; off one, from point.
@@ -830,4 +841,50 @@ fn compilation_can_use_a_pty_or_a_pipe() {
             "{text}"
         );
     }
+}
+
+// Neither oracle can wait until the project command has replaced its shell.
+#[test]
+fn interrupt_project_build_from_source() {
+    #[cfg(debug_assertions)]
+    let _trace =
+        noel_core::testing::CommandTrace::start("workflow", "compilation_project_interrupt");
+    let mut h = harness().file("src/main.c", "int main();\n");
+    std::fs::create_dir(h.dir.path().join(".git")).unwrap();
+    let source = h.ed.current;
+    h.ed.settings.user.insert(
+        SettingId::CompileCommand,
+        Value::Str("exec sleep 10".into()),
+    );
+    h.type_keys("C-x p c");
+    wait_until_running(&h, "sleep");
+    assert_eq!(h.ed.current, source);
+    let log = h.ed.find_buffer("*compilation*").unwrap();
+    assert_eq!(h.ed.buf(log).default_directory, h.dir.path());
+    let h = h.keys("M-x kill-compilation RET").wait_for_processes();
+    assert_eq!(h.ed.current, source);
+    assert_eq!(h.ed.cur().default_directory, h.dir.path().join("src"));
+    assert!(compilation_text(&h).contains("Compilation interrupt at"));
+    assert!(!h.ed.procs.compiling());
+}
+
+// Previewing a warning keeps the compilation selected and its source in
+// the other window. The batch oracle snapshots only the selected buffer.
+#[test]
+fn preview_on_header_and_warning() {
+    #[cfg(debug_assertions)]
+    let _trace = noel_core::testing::CommandTrace::start("workflow", "compilation_warning_preview");
+    let mut h = with_messages();
+    let source = h.ed.selected;
+    h.type_keys("C-x o M-< C-o");
+    assert_eq!(h.message().as_deref(), Some("No error here"));
+    let log = h.ed.selected;
+    h.type_keys("M-2 M-n C-o");
+    assert_eq!(h.ed.selected, log);
+    assert_eq!(h.ed.window_point(source), 0);
+    assert!(current_line(&h).starts_with("a.c:1: warning"));
+    h.type_keys("p");
+    assert_eq!(h.ed.selected, log);
+    assert_eq!(h.ed.window_point(source), "int x;\n  int ".len());
+    assert!(current_line(&h).starts_with("a.c:2:7: error"));
 }

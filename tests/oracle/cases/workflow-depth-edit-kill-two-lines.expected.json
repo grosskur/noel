@@ -1,0 +1,21 @@
+{
+  "buffer": "notes.txt",
+  "text": "keep\nend\n",
+  "point": 6,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "red\nblue\n"
+  ],
+  "message": null,
+  "buffers": [
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "keep\nred\nblue\nend\n"
+  },
+  "minibuffer": null
+}

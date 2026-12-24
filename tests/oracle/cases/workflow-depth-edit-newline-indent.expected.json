@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.py",
+  "text": "def issue():\n    send()\n    pass\n    check()\n",
+  "point": 33,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.py": "def issue():\n    send()\n    check()\n"
+  },
+  "minibuffer": null
+}

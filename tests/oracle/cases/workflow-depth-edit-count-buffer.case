@@ -1,0 +1,7 @@
+# Counting without a region includes lines both before and after point.
+--- file notes.txt
+Two words.
+Middle <point>row.
+Three more words.
+--- keys
+M-x count-words RET

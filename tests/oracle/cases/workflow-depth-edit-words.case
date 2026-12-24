@@ -1,0 +1,5 @@
+# Two words right and one left land at the start of the second word.
+--- file notes.txt
+<point>alpha, beta! gamma
+--- keys
+M-2 C-<right> C-<left> x

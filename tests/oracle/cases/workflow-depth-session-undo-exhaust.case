@@ -1,0 +1,5 @@
+# After undo-only reaches the start of history, another undo reports exhaustion.
+--- file notes.txt
+<point>fruit
+--- keys
+A C-e Z C-/ C-a M-x undo-only RET C-/

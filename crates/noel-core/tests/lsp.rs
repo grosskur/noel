@@ -328,6 +328,8 @@ fn diagnostics_script() -> Value {
 
 #[test]
 fn shows_and_walks_diagnostics() {
+    #[cfg(debug_assertions)]
+    let _trace = noel_core::testing::CommandTrace::start("workflow", "lsp_wrap_diagnostics");
     let mut h = harness(diagnostics_script(), "main.go", GO);
     connect(&mut h);
     let screen = h.screen();
@@ -741,6 +743,8 @@ fn autoshutdown_doesnt_shut_down_twice() {
 
 #[test]
 fn reconnecting_makes_a_killed_events_buffer_again() {
+    #[cfg(debug_assertions)]
+    let _trace = noel_core::testing::CommandTrace::start("workflow", "lsp_reconnect_after_kill");
     let mut h = harness(json!({}), "main.go", GO);
     connect(&mut h);
     h.type_keys("M-x eglot-events-buffer RET C-x o C-x k RET");
@@ -1434,6 +1438,8 @@ mod macos_watches {
 /// can't show windows, and the terminal oracle has no fake server.
 #[test]
 fn the_other_commands() {
+    #[cfg(debug_assertions)]
+    let _trace = noel_core::testing::CommandTrace::start("workflow", "lsp_logs_and_previews");
     let refs = json!([
         {"uri": "${uri}", "range": range(3, 1, 3, 4)},
         {"uri": "${file:other.go}", "range": range(0, 0, 0, 7)},
@@ -2652,4 +2658,141 @@ fn pushed_and_pulled_diagnostics_have_separate_lifetimes() {
     assert_eq!(diagnostics(&mut h.ed, b)[0].message, "other");
     push(&mut h, json!([]));
     assert!(diagnostics(&mut h.ed, b).is_empty());
+}
+
+// The batch oracle manages a single file. Verify the connections list
+// and shutdown across servers for two languages, preserving both logs.
+#[test]
+fn shutdown_preserves_logs_for_both_languages() {
+    #[cfg(debug_assertions)]
+    let _trace = noel_core::testing::CommandTrace::start("workflow", "lsp_shutdown_keep_logs");
+    let mut h = harness(json!({}), "main.go", GO).file("util.py", "pass\n");
+    connect(&mut h);
+    h.type_keys("C-x C-f util.py RET");
+    connect(&mut h);
+    assert_eq!(h.ed.lsp.servers.len(), 2);
+    let logs: Vec<_> = h.ed.lsp.servers.values().map(|s| s.events).collect();
+    h.type_keys("M-x eglot-list-connections RET");
+    let list = h.ed.find_buffer("*EGLOT connections*").unwrap();
+    let text = h.ed.buf(list).contents();
+    assert_eq!(text.matches("running").count(), 2, "{text}");
+    assert!(
+        text.contains("python-ts-mode") && text.contains("go-ts-mode"),
+        "{text}"
+    );
+    h.type_keys("C-u M-x eglot-shutdown-all RET");
+    assert!(h.ed.lsp.servers.is_empty());
+    for log in logs {
+        assert!(h.ed.buf(log).contents().contains("shutdown"));
+    }
+    h.type_keys("M-x eglot-list-connections RET");
+    assert_eq!(
+        h.message().as_deref(),
+        Some("[eglot] No active EGLOT connections")
+    );
+}
+
+// A final snapshot cannot distinguish an abandoned hover from a
+// second response, or check the pending-request mode-line count.
+#[test]
+fn forget_hover_then_request_documentation_again() {
+    #[cfg(debug_assertions)]
+    let _trace = noel_core::testing::CommandTrace::start("workflow", "lsp_forget_hover");
+    let script = json!({
+        "capabilities": {"hoverProvider": true},
+        "responses": {"textDocument/hover": {"$seq": [
+            {"$delay": 750, "result": {"contents": "stale docs"}},
+            {"contents": "fresh docs"}
+        ]}},
+    });
+    let mut h = harness(script, "main.go", GO);
+    connect(&mut h);
+    let main = h.ed.current;
+    noel_core::lsp::eldoc::idle(&mut h.ed);
+    assert!(
+        noel_core::lsp::mode_line(&h.ed, main)
+            .unwrap()
+            .0
+            .contains("/1]")
+    );
+    h.type_keys("M-x eglot-forget-pending-continuations RET");
+    assert!(
+        !noel_core::lsp::mode_line(&h.ed, main)
+            .unwrap()
+            .0
+            .contains("/1]")
+    );
+    sync(&mut h);
+    h.type_keys("M-x eldoc-doc-buffer RET");
+    assert!(h.ed.find_buffer("*eldoc*").is_none());
+    noel_core::lsp::eldoc::idle(&mut h.ed);
+    sync(&mut h);
+    h.type_keys("M-x eldoc-doc-buffer RET");
+    assert_eq!(h.ed.current, main);
+    let doc = h.ed.find_buffer("*eldoc*").unwrap();
+    assert_eq!(h.ed.buf(doc).contents(), "fresh docs");
+    assert!(h.ed.buf(doc).is_read_only());
+}
+
+// Both source buffers must remain untouched when the second prompt is
+// cancelled. Batch snapshots show only the selected listing.
+#[test]
+fn cancel_replace_in_reference_listing() {
+    #[cfg(debug_assertions)]
+    let _trace = noel_core::testing::CommandTrace::start("workflow", "lsp_cancel_xref_replace");
+    let script = json!({
+        "capabilities": {"referencesProvider": true},
+        "responses": {"textDocument/references": [
+            {"uri": "${uri}", "range": range(3, 1, 3, 4)},
+            {"uri": "${file:other.go}", "range": range(0, 5, 0, 8)}
+        ]},
+    });
+    let mut h = harness(script, "main.go", GO).file("other.go", "func foo() {}\n");
+    let main = h.ed.current;
+    connect(&mut h);
+    h.type_keys("C-n C-n C-n C-f M-? r foo RET bar C-g");
+    assert_eq!(h.ed.cur().name, "*xref*");
+    assert_eq!(h.message().as_deref(), Some("Quit"));
+    assert_eq!(h.ed.buf(main).contents(), GO);
+    assert!(!h.ed.buf(main).is_modified());
+    assert!(h.ed.find_buffer("other.go").is_none());
+    // Retrying from the same listing can finish after one replacement.
+    h.type_keys("r foo RET bar RET .");
+    assert_eq!(h.ed.current, main);
+    assert_eq!(h.text(), GO.replace("foo", "bar"));
+    assert!(h.ed.find_buffer("other.go").is_none());
+    h.type_keys("C-/");
+    assert_eq!(h.text(), GO);
+    assert!(!h.ed.cur().is_modified());
+}
+
+// With a replacement that extends the old word, the pinned Eglot can
+// clear the modified flag on redo even though the file still needs saving.
+#[test]
+fn refactor_redo_still_needs_saving() {
+    #[cfg(debug_assertions)]
+    let _trace =
+        noel_core::testing::CommandTrace::start("workflow", "refactor_redo_still_needs_saving");
+    let before = "package main\n\nfunc main() {\n\tfoo()\n}\n";
+    let edit = json!({"range": range(3, 1, 3, 4), "newText": "fooX"});
+    let script = json!({
+        "capabilities": {"codeActionProvider": true},
+        "responses": {"textDocument/codeAction": [{
+            "title": "Extend name", "kind": "source.fixAll",
+            "edit": {"changes": {"${uri}": [edit]}}
+        }]}
+    });
+    let mut h = harness(script, "main.go", before);
+    connect(&mut h);
+    h.type_keys("C-n C-n C-n C-f M-x refactor-fix-all RET C-/");
+    assert_eq!(h.text(), before);
+    assert!(!h.ed.cur().is_modified());
+    h.type_keys("C-?");
+    assert_eq!(h.text(), before.replace("foo", "fooX"));
+    assert!(h.ed.cur().is_modified());
+    let path = h.dir.path().join("main.go");
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), before);
+    h.type_keys("C-x C-s");
+    assert_eq!(std::fs::read_to_string(path).unwrap(), h.text());
+    assert!(!h.ed.cur().is_modified());
 }

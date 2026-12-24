@@ -1,0 +1,19 @@
+{
+  "buffer": "patch.diff",
+  "text": "diff -u original revised\n@@ -1 +1 @@\n-red\n+green\n@@ -8 +8 @@\n-blue\n+violet\n",
+  "point": 26,
+  "mark": 69,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "patch.diff",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "patch.diff": "diff -u original revised\n@@ -1 +1 @@\n-red\n+green\n@@ -8 +8 @@\n-blue\n+violet\n"
+  },
+  "minibuffer": null
+}

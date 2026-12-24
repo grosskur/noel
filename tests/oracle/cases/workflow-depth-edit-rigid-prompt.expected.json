@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.txt",
+  "text": " first\n  next\n",
+  "point": 1,
+  "mark": 15,
+  "mark_active": true,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Type TAB, <left>, <right>, S-<left>, S-<right> to indent region interactively",
+  "buffers": [
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "  first\n   next\n"
+  },
+  "minibuffer": null
+}

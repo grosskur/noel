@@ -1,0 +1,12 @@
+# A negative count on previous hunk moves forward from the patch header.
+--- file patch.diff
+diff -u original revised
+@@ -1 +1 @@
+-red
++green
+@@ -8 +8 @@
+-blue
++<point>violet
+--- mode diff-mode
+--- keys
+M-< M-- M-p

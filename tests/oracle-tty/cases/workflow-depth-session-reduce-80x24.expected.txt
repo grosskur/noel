@@ -1,0 +1,32 @@
+line 16
+line 17
+line 18
+line 19
+line 20
+line 21
+line 22
+line 23
+line 24
+line 25
+line 26
+line 27
+line 28
+line 29
+-UU-:--- F1  lines.txt      36% L21    (Text) ----------------------------------
+line 16
+line 17
+line 18
+line 19
+line 20
+line 21
+line 22
+-UU-:--- F1  lines.txt      36% L21    (Text) ----------------------------------
+
+--- cursor 0 20
+--- attrs
+14 0-12 fg=252 bg=239
+14 13-24 fg=252 bg=239 bold
+14 25-79 fg=252 bg=239
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236

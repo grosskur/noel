@@ -1,0 +1,6 @@
+# Listing a numeric register and a text register shows both values in key order.
+--- file notes.txt
+<point>grocery list
+more
+--- keys
+C-u 7 C-x r n b C-SPC C-e C-x r s a M-x list-registers RET C-x o

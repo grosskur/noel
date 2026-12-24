@@ -1,0 +1,20 @@
+{
+  "buffer": "notes.txt",
+  "text": "ABC\n",
+  "point": 3,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.txt",
+    "*scratch*",
+    "*Messages*",
+    "*Help*"
+  ],
+  "files": {
+    "notes.txt": "ABC\n"
+  },
+  "minibuffer": null
+}

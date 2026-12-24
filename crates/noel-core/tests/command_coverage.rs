@@ -185,7 +185,9 @@ least once. A command with a global binding may have run through `M-x`.
         .iter()
         .filter(|n| !cases.contains_key(n.as_str()))
         .count();
-    if missing == 0 {
+    if missing == 0 && cases.values().all(|witnesses| witnesses.len() >= 2) {
+        out.push_str("\nEvery registered command ran in at least two distinct cases.\n");
+    } else if missing == 0 {
         out.push_str("\nAll registered commands were dispatched at least once.\n");
     } else {
         writeln!(
@@ -230,6 +232,9 @@ calls can still exercise their code."
                 }
             })
             .collect();
+        if rows.is_empty() {
+            continue;
+        }
         writeln!(
             out,
             "\n## {heading} ({})\n\n| Command | First witness |\n|---|---|",

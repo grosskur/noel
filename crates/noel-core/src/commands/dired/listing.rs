@@ -107,6 +107,29 @@ pub(super) struct Row {
 }
 
 impl Row {
+    fn read(dir: &Path, name: OsString) -> Result<Option<Self>, CmdError> {
+        let path = dir.join(&name);
+        let meta = match path.symlink_metadata() {
+            Ok(meta) => meta,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(e) => return Err(e.into()),
+        };
+        let link = if meta.is_symlink() {
+            fs::read_link(&path).ok()
+        } else {
+            None
+        };
+        Ok(Some(Self {
+            name,
+            meta,
+            mark: ' ',
+            start: 0,
+            filename: 0..0,
+            link,
+            details: String::new(),
+        }))
+    }
+
     pub fn dot(&self) -> bool {
         self.name == "." || self.name == ".."
     }
@@ -176,26 +199,9 @@ impl Listing {
             let mut rows = Vec::new();
             let mut add = |name: OsString| -> CmdResult {
                 cancel.check()?;
-                let path = dir.join(&name);
-                let meta = match path.symlink_metadata() {
-                    Ok(meta) => meta,
-                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-                    Err(e) => return Err(e.into()),
-                };
-                let link = if meta.is_symlink() {
-                    fs::read_link(&path).ok()
-                } else {
-                    None
-                };
-                rows.push(Row {
-                    name,
-                    meta,
-                    mark: ' ',
-                    start: 0,
-                    filename: 0..0,
-                    link,
-                    details: String::new(),
-                });
+                if let Some(row) = Row::read(&dir, name)? {
+                    rows.push(row);
+                }
                 Ok(())
             };
             let entries = fs::read_dir(&dir)?;
@@ -287,6 +293,30 @@ impl Listing {
         self.len = text.len();
         self.details = details.into();
         text
+    }
+
+    /// The `l` command updates only the selected rows. In particular it
+    /// cannot restore lines omitted with `k` or discover new files.
+    pub(super) fn redisplay(mut self, ed: &mut Editor, indices: Vec<usize>) -> CmdResult {
+        let refreshed = crate::worker::run(ed, move |cancel| {
+            let mut rows = Vec::with_capacity(self.rows.len());
+            let mut selected = indices.into_iter().peekable();
+            for (i, old) in self.rows.into_iter().enumerate() {
+                cancel.check()?;
+                if selected.next_if_eq(&i).is_some() {
+                    if let Some(row) = Row::read(&self.dir, old.name)? {
+                        rows.push(row);
+                    }
+                } else {
+                    rows.push(old);
+                }
+            }
+            details(&mut rows, self.options.human);
+            self.rows = rows;
+            Ok(self)
+        })?;
+        refreshed.install(ed, ed.current);
+        Ok(())
     }
 
     /// Keep marks by name and file identity. A replacement that appeared

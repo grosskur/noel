@@ -1,0 +1,26 @@
+{
+  "buffer": "*Completions*",
+  "text": "Type M-RET on a completion to select it.\nType M-<down> or M-<up> to move point between completions.\n\n2 possible completions:\nalpha.txt\natom.txt",
+  "point": 1,
+  "mark": 126,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "No completion here",
+  "buffers": [
+    "*Completions*",
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "alpha.txt": "a\n",
+    "atom.txt": "b\n",
+    "notes.txt": "first word two\n"
+  },
+  "minibuffer": {
+    "prompt": "Find file: ",
+    "contents": "<dir>/a",
+    "point": 8
+  }
+}

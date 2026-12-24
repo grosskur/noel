@@ -1,0 +1,11 @@
+# A universal prefix reads listing switches before the directory and puts the smallest file first.
+--- file docs/a.txt
+alpha
+--- file docs/b.txt
+beta
+--- file docs/c.txt
+gamma
+--- file docs/sub/inner
+child
+--- keys
+C-u C-x d C-a C-k -lSr RET RET RET

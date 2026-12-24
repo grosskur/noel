@@ -1,0 +1,19 @@
+{
+  "buffer": "notes.txt",
+  "text": "apple pear\n",
+  "point": 1,
+  "mark": 12,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Buffer is read-only: #<buffer notes.txt>",
+  "buffers": [
+    "notes.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "notes.txt": "apple pear\n"
+  },
+  "minibuffer": null
+}

@@ -567,6 +567,9 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     // Special modes (lisp/simple.el `special-mode-map`, help-mode.el,
     // buff-menu.el, simple.el `completion-list-mode-map`).
     let special = km.create("special-mode-map", None);
+    // Special buffers suppress self-insertion while leaving explicit
+    // bindings, including those of derived modes, available.
+    km.get_mut(special).default = Some(cmds.id("undefined"));
     let special_keys = [
         ("q", "quit-window"),
         ("SPC", "scroll-up-command"),
@@ -948,6 +951,7 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     let comps = km.create("completion-list-mode-map", Some(special));
     for (k, c) in [
         ("RET", "choose-completion"),
+        ("C-g", "delete-completion-window"),
         ("q", "quit-window"),
         ("n", "next-line"),
         ("p", "previous-line"),

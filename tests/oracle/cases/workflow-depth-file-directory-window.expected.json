@@ -1,0 +1,24 @@
+{
+  "buffer": "a.txt",
+  "text": "xalpha\n",
+  "point": 2,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.txt",
+    "inner",
+    "sub",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "docs/a.txt": "alpha\n",
+    "docs/b.txt": "beta\n",
+    "docs/c.txt": "gamma\n",
+    "docs/sub/inner": "child\n"
+  },
+  "minibuffer": null
+}

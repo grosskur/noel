@@ -1,0 +1,6 @@
+# Killing two preceding lists and yanking them on the next line keeps the gap between them.
+--- file notes.txt
+(red) (blue)<point> (green)
+colors
+--- keys
+M-2 M-x backward-kill-sexp RET C-n C-e SPC C-y

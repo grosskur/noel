@@ -1,0 +1,17 @@
+# Canceling project directory completion leaves the original file selected for the next edit and save.
+--- file docs/a.txt
+alpha
+--- file docs/b.txt
+beta
+--- file docs/c.txt
+gamma
+--- file docs/sub/inner
+child
+--- file .git/HEAD
+ref: refs/heads/main
+--- file .git/objects/.keep
+<eof>
+--- file .git/refs/.keep
+<eof>
+--- keys
+C-x p d docs/ C-g C-e ! C-x C-s

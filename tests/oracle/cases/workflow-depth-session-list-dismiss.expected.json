@@ -1,0 +1,26 @@
+{
+  "buffer": "notes.txt",
+  "text": "first word two\n",
+  "point": 11,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "notes.txt",
+    "*Completions*",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "alpha.txt": "a\n",
+    "atom.txt": "b\n",
+    "notes.txt": "first word two\n"
+  },
+  "minibuffer": {
+    "prompt": "Find file: ",
+    "contents": "<dir>/ax",
+    "point": 9
+  }
+}
