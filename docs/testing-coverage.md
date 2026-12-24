@@ -1,5 +1,22 @@
 # Testing Emacs compatibility
 
+noel is compared with the "oracle", an Emacs built from
+[the pinned commit](../third_party/emacs-version.txt). The expected results
+are committed, so `cargo test` and `just check` run without Emacs.
+
+| Check | What it compares | Update or run with |
+|---|---|---|
+| [Batch cases](../tests/oracle/README.md) | Buffer text, point, mark, kill ring and echo-area messages | `just oracle` |
+| [Terminal cases](../tests/oracle-tty/README.md) | The full screen in a pseudo-terminal | `just oracle-tty` |
+| Specialized recordings | Regexp search, compilation errors and highlighting | `just regex-oracle`, `just compile-oracle`, `just highlight-dumps` |
+| Differential fuzzing | Random keys typed live in both editors | `just oracle-fuzz` |
+
+`just install-emacs` builds the pinned Emacs, which all of these commands
+need. `just command-inventory` also uses it, to refresh the
+[command list](commands.md). The [extended campaign](../tests/oracle/campaign.md)
+records fuzzing results by language and workflow, and design
+[§24](design.md#24-testing) has the details.
+
 Use the [coverage report](command-coverage.md) to find commands that need a
 test. Its first table counts distinct commands and cases. The last table
 links specific behaviors to checks of their outcomes. A command can

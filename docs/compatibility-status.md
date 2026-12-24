@@ -547,7 +547,7 @@ and Linux terminal environment.
 | Narrowing | `C-x n n`, `C-x n d` and `C-x n p` restrict the buffer to a region, defun or page. `C-x n w` widens. Saves always include hidden text. |
 | Search results | `M-s o` lists matches in the accessible buffer or region. `C-x p g` searches UTF-8 files on disk in the project. Both support `next-error`. |
 | Registers and rectangles | `C-x SPC` toggles rectangle selection. The `C-x r` commands store text, rectangles, positions, numbers and window configurations. Frame registers use Noel's one terminal frame. |
-| Configuration | Use [named keymaps](../README.md#configuration) to override or unbind keys. `C-h k` describes the effective binding and its source. `--check-config` checks for conflicts. `--health [FILE]` reports mode, grammar, query, trust and tool selection without running project commands. |
+| Configuration | Use [named keymaps](configuration.md#keys) to override or unbind keys. `C-h k` describes the effective binding and its source. `--check-config` checks for conflicts. `--health [FILE]` reports mode, grammar, query, trust and tool selection without running project commands. |
 
 ## Evidence and limits
 

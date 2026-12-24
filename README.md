@@ -1,276 +1,124 @@
 # noel
 
-noel is a terminal editor in Rust with Emacs-compatible editing. Commands,
-key dispatch and redisplay run in Rust. Configuration is TOML. The name
-stands for "NO Emacs Lisp". You can run noel without Emacs or a Lisp runtime.
+A terminal editor that works like Emacs, without the Lisp. noel is written
+in Rust, configured in TOML, and ships as one binary with tree-sitter and
+LSP support built in. The name stands for "NO Emacs Lisp".
 
-The [command inventory](docs/commands.md) lists the available commands,
-global bindings and differences from the pinned GNU Emacs. The reference
-profile is [terminal Emacs with a clean configuration](docs/design.md#23-compatibility-target-emacs--q-with-tree-sitter-modes)
-and selected tree-sitter modes. The [batch](tests/oracle/known-divergences.txt)
-and [terminal](tests/oracle-tty/known-divergences.txt) lists explain intentional
-differences. Emacs Lisp is used for development comparisons only. The
-executable includes Tree-sitter and native grammar code.
+Elisp is what makes Emacs extensible, but with coding agents you can write a
+mode or command directly in Rust and compile your own editor. In return you
+get fast startup, a plain config file, and the Emacs editing model intact.
 
-## Why bother?
+## Install
 
-An Emacs-like editor without Elisp feels like a contradiction. For most
-people, runtime extensibility through Elisp is *the* defining feature of
-Emacs.
+You need Rust 1.96 or later and a C compiler. From a checkout:
 
-However, in a world with coding agents, maybe Elisp is not as critical
-anymore. Language modes, commands, and other features can be written
-directly in Rust, and everyone can have their own bespoke editor through
-compile-time rather than runtime extension. In return, you get fast startup,
-a self-contained binary with tree-sitter and LSP ready out of the box, and a
-plain TOML config, all while keeping the Emacs editing model intact.
+```sh
+cargo install --path crates/noel   # installs into ~/.cargo/bin
+noel FILE
+```
+
+To build a stripped binary, a Debian package or an RPM, see
+[Building and packaging](docs/packaging.md).
 
 ## Features
 
-- **Emacs editing model**: buffers, split windows, the kill ring,
-  Emacs-style linear undo (including `undo-redo` and `undo-in-region`),
-  transient mark and shift selection, narrowing, registers, rectangles,
-  prefix arguments, keyboard macros, minibuffer completion, `M-x`, and
-  `C-h` help.
-- **Search and replace**: `isearch` (`C-s`/`C-r`) with Emacs regex syntax
-  including `\1`–`\9` backreferences, `query-replace` (`M-%`),
-  `query-replace-regexp` (`C-M-%`), and line commands
-  (`flush-lines`, `keep-lines`, `how-many`). Use `M-s o` for matching
-  lines in a buffer and `C-x p g` for project-wide regexp search.
-- **Dired** opens local directories with `noel .` or `C-x d`. Jump to the
-  current file with `C-x C-j`. Mark files with `m`, then copy (`C`), rename
-  (`R`), search (`A`), or query replace (`Q`). Flag files with `d` and
-  confirm deletion with `x`. See the [keys and limits](docs/design.md#176-dired).
-- **Tree-sitter modes**: syntax highlighting (with overridable highlight
-  queries), indentation, comments, paren matching, filling (`M-q`), `imenu`
-  (`M-g i`), and structural motion (sexps, lists, defuns).
-  - *Systems and application*: Go (including `go.mod` and `go.work`), Rust,
-    C, C++, C#, Zig, Odin, Swift, Dart, Java, Kotlin (including `.kts`),
-    Scala (including `.sc` and `.sbt`), Clojure (including `.cljs`,
-    `.cljc`, `.edn`, `.bb`), Haskell, OCaml (`.ml` and `.mli`), Erlang,
-    Elixir, Gleam, Python, Lua, Ruby, TypeScript/TSX, JavaScript, GLSL,
-    WGSL/WESL.
-  - *Web*: CSS and SCSS (with inline color swatches and format cycling),
-    HTML, MHTML (HTML with embedded JavaScript/JSDoc and CSS), PHP
-    (including PHPDoc and embedded HTML), HEEx (including Elixir
-    expressions and `~H` templates in Elixir), ERB with embedded Ruby, and
-    Astro, Vue and Svelte components with JavaScript, TypeScript, CSS and
-    SCSS.
-  - *Data, config, and docs*: JSON (including JSONC and JSON Lines), YAML,
-    TOML (including `Cargo.lock`), XML/SVG, GraphQL, Prisma, CUE, Rego,
-    SQL, Protobuf (and its text format), Markdown, LaTeX, Typst, diffs.
-  - *Build, infra, and tooling*: shell (Bash including `.zshrc`, Fish,
-    Nushell), Makefiles, CMake, Bazel/Starlark, Nix, Terraform/HCL,
-    Dockerfiles, justfiles, tree-sitter queries.
-  - SQL highlighting inside strings in Go, Rust, JavaScript, TypeScript,
-    TSX, Python, Ruby, PHP and Elixir.
-- **Markdown** supports read-only viewing, outline navigation, CSV and TSV
-  table conversion and export, and `M-.` in fenced code with a running
-  language server for the block.
-- **Language servers (`eglot`)**: start manually (`eglot`) or automatically
-  per language; cross-references (`xref`, `M-.`/`M-?`), push and pull
-  diagnostics (`flymake`), echo-area documentation (`eldoc`), completion at
-  point (`C-M-i`), code actions and rename (`refactor`, `refactor-rename`),
-  LSP formatting (`eglot-format-buffer`), semantic tokens, and inlay hints.
-- **Development workflow**: format-on-save (external formatter or LSP,
-  applied as a minimal diff), `compile` with error navigation (`next-error`),
-  project commands (`C-x p`), `diff-buffer-with-file`, and shell commands
-  (`M-!`, `M-|`, `M-&`). Asynchronous commands use a PTY for output when
-  available. Set `process-connection-type = false` under `[settings]`
-  to use pipes.
-- **Terminal**: truecolor/256-color support, automatic light/dark background
-  detection (OSC 11), kitty keyboard protocol, bracketed paste, clipboard
-  sync (OSC 52), and scroll-region rendering for minimal redraws.
-- **Crash safety**: periodic auto-save and emergency saves on signals or
-  panics, with recovery via `recover-this-file`.
+- **Emacs editing**: kill ring, linear undo, registers, rectangles, keyboard
+  macros, `M-x` and `C-h` help
+- **Search and replace**: `isearch`, `query-replace` and `occur` with Emacs
+  regexps, plus project-wide search
+- **Tree-sitter modes**: highlighting, indentation, filling, `imenu` and
+  motion by expression or function
+- **Language servers**: `eglot`-style navigation, diagnostics, completion,
+  rename and formatting
+- **Projects**: Dired, `compile` with error navigation, shell commands and
+  format-on-save
+- **Terminal**: truecolor, light and dark background detection, the kitty
+  keyboard protocol and clipboard sync
+- **Crash safety**: auto-save and emergency saves, recovered with
+  `recover-this-file`
 
-## Status and non-goals
+The [usage guide](docs/usage.md) has the keys and details, and the
+[command inventory](docs/commands.md) lists every command.
 
-noel is usable as a daily terminal editor on Unix-like systems. LSP file
-watching uses inotify on Linux and FSEvents on macOS. Phases 0 through 6
-and the LSP client (`eglot`) from phase 7 are implemented; see
-[docs/roadmap.md](docs/roadmap.md) for the remaining backlog.
+## Languages
 
-Deliberate non-goals ([design §2.2](docs/design.md#22-non-goals)):
+- **Systems and application**: C, C++, C#, Clojure, Dart, Elixir, Erlang,
+  Gleam, GLSL, Go, Haskell, Java, JavaScript, Kotlin, Lua, OCaml, Odin,
+  Python, Ruby, Rust, Scala, Swift, TypeScript, WGSL, Zig
+- **Web**: Astro, CSS, ERB, HEEx, HTML, PHP, SCSS, Svelte, Vue
+- **Data and documents**: CUE, diffs, GraphQL, JSON, LaTeX, Markdown, Prisma,
+  Protobuf, Rego, SQL, TOML, Typst, XML, YAML
+- **Build and infrastructure**: Bash, Bazel, CMake, Dockerfiles, Fish,
+  justfiles, Makefiles, Nix, Nushell, Terraform and HCL, tree-sitter queries
 
-- Emacs Lisp, Emacs packages, and package management.
-- GUI frames, menus, and mouse support.
-- Encodings other than UTF-8, bidirectional text, and input methods.
-- Backup (`file~`) and lock (`.#file`) files.
-- Org, TRAMP, VC, `M-x shell`, `M-x grep`, and bookmarks.
-
-## Building
-
-Requires Rust 1.96+ ([rust-toolchain.toml](rust-toolchain.toml) pins 1.99.0
-for `rustup`), a C compiler for the bundled tree-sitter grammars, and
-optionally [just](https://github.com/casey/just).
-
-Install or build a release binary:
-
-```sh
-cargo install --path crates/noel   # build and install into ~/.cargo/bin
-cargo build --release              # release binary in target/release/noel
-just dist                          # stripped binary in target/dist/noel
-just deb                           # Debian package in target/dist
-just rpm                           # RPM package in target/dist
-```
-
-`just dist` also keeps debug info in `target/dist/noel.dSYM` on macOS
-(using Xcode Command Line Tools), or `target/dist/noel.debug` on Linux
-(using `objcopy` from GNU binutils).
-
-`just deb` and `just rpm` package that same stripped binary into
-`target/dist`, with
-[cargo-deb](https://github.com/kornelski/cargo-deb) and
-[cargo-generate-rpm](https://github.com/cat-in-136/cargo-generate-rpm),
-which they install into `target/tools`. `just deb` also needs
-`dpkg-shlibdeps` from `dpkg-dev`. `just deb 2` and `just rpm 2` set the
-package's revision, which is 1 by default. The packages need at least the
-glibc version the binary was linked with.
-
-Development commands:
-
-```sh
-just build                         # debug build of the workspace
-just run FILE                      # run the debug build
-just check                         # formatting, clippy, layering, and tests
-just                               # list all recipes
-```
+See [Languages](docs/languages.md) for file names and embedded languages.
 
 ## Usage
 
 ```sh
-noel [-nw] [-q|-Q] [+LINE[:COL]] [FILE...]
-noel --check-config
-noel [-q|-Q] --print-settings
-noel [-q|-Q] --health [FILE]
-noel --version
+noel                  # start in *scratch*
+noel +42 src/main.rs  # open a file at line 42
+noel .                # browse a directory in Dired
+noel -Q FILE          # ignore your config
+noel --health FILE    # check the mode, language server and formatter
 ```
-
-With no files, noel opens `*scratch*`.
-
-- `+LINE[:COL]` opens the next file argument at that line (and optional
-  column).
-- `-nw` is accepted as a no-op so noel can replace `emacs -nw` in aliases or
-  `$EDITOR`.
-- `-q` / `-Q` starts without loading the user config.
-- `--check-config` validates the user config and exits.
-- `--print-settings` prints effective settings (combine with `-Q` for
-  built-in defaults).
-- `--health FILE` reports the file's mode, grammar, highlight query
-  overrides, configuration and trust, and server and formatter paths.
-  Omit `FILE` to check all languages in the current directory. This runs
-  no project commands. Missing optional tools are informational. Config
-  or query problems give a nonzero exit status.
-- `--version` prints the version and exits.
 
 ## Configuration
 
-Built-in defaults follow the
-[reference profile](docs/design.md#23-compatibility-target-emacs--q-with-tree-sitter-modes) for `emacs -Q`,
-so your config only needs the settings an `init.el` would change. User
-configuration lives at `$XDG_CONFIG_HOME/noel/config.toml` (defaulting to
-`~/.config/noel/config.toml`) and uses Emacs's setting and command names
-([design §20](docs/design.md#20-configuration),
-[§27.10](docs/design.md#2710-configuration)):
+noel starts with the defaults of `emacs -Q`, so your config only holds what
+you would change in an `init.el`. It lives in `~/.config/noel/config.toml`
+and uses Emacs's names for settings and commands:
 
 ```toml
 [settings]
 fill-column = 76
 indent-tabs-mode = false
-use-short-answers = true
-scroll-conservatively = 9999
-
-[aliases]
-qrr = "query-replace-regexp"
 
 [keys.global]
 "C-c c" = "compile"
 
-[keys.prog-mode-map]
-"C-c i" = "indent-region"
-
-[keys.rust]
-"C-c c" = "format-buffer"
-"C-c i" = false          # unbind in Rust, including inherited bindings
-
-[disabled-commands]
-upcase-region = false   # enable a command Emacs disables by default
-
 [language.go]
 eglot-ensure = true     # start the language server automatically
 format-on-save = { command = ["goimports"], quiet = true }
-
-[language.rust]
-eglot-ensure = true
-format-on-save = { eglot = true }
-
-[faces]
-font-lock-comment-face = { fg = "chocolate1" }
 ```
 
-Use `[keys.NAME]` for a named map, a mode such as `rust-ts-mode`, or
-a language such as `rust`. Mode overrides take priority over the mode's
-shared map. `C-h k` shows the binding and its source. `--check-config`
-reports duplicate keys and prefix conflicts.
+[Configuration](docs/configuration.md) covers keymaps, faces, project
+settings and moving from Emacs.
 
-- **Project config**: a `.noel.toml` in a project directory sets per-project
-  buffer settings, `compile-command`, formatters, and language servers.
-  Settings that run external commands prompt once for trust before
-  executing.
-- **Migrating from Emacs**: from a repository checkout, `just config-diff`
-  compares your `config.toml` against `~/.emacs.d` (requires the oracle
-  Emacs at `/opt/bin/emacs`).
-- **Highlight query overrides**: place custom queries under
-  `$XDG_CONFIG_HOME/noel/queries/<lang>/` to override built-in queries
-  without rebuilding, and reload them with `M-x noel-reload-queries`.
+## Status
 
-## Compatibility and testing
+noel is usable as a daily editor on Unix-like systems. The
+[roadmap](docs/roadmap.md) lists what is left. These are deliberate
+[non-goals](docs/design.md#22-non-goals):
 
-GNU Emacs (at the master commit pinned in
-[third_party/emacs-version.txt](third_party/emacs-version.txt)) is the
-behavioral specification. Because noel is MIT-licensed, no Emacs code is
-copied or translated ([design §4](docs/design.md#4-reference-material));
-instead, compatibility is verified against Emacs's observable behavior.
+- Emacs Lisp and Emacs packages
+- GUI frames, menus and mouse support
+- Encodings other than UTF-8, bidirectional text and input methods
+- Backup and lock files
+- Org, TRAMP, VC, `M-x shell`, `M-x grep` and bookmarks
 
-Differential tests run the same key sequences and inputs against the pinned
-Emacs build (the "oracle"), commit the expected results, and check that noel
-matches ([design §24](docs/design.md#24-testing)):
+## Compatibility
 
-- **Batch cases** (`tests/oracle/`): buffer state, point, mark, kill ring,
-  and echo-area messages.
-- **Terminal screen cases** (`tests/oracle-tty/`): full pseudo-terminal
-  display output.
-- **Specialized recordings**: regex search, compilation error parsing, and
-  syntax highlighting.
-- **Differential fuzzing** (`just oracle-fuzz`): random key sequences run
-  live against both noel and Emacs.
+GNU Emacs is the specification. The tests type the same keys in noel that
+were recorded in a [pinned Emacs build](third_party/emacs-version.txt), and
+compare the text, the cursor and the screen. Intentional differences are
+listed for [editing](tests/oracle/known-divergences.txt) and for the
+[terminal](tests/oracle-tty/known-divergences.txt). No Emacs code is copied
+or translated. [Testing Emacs compatibility](docs/testing-coverage.md)
+explains how it works.
 
-`cargo test` and `just check` use the committed expectations and run
-without Emacs. Install the pinned build with `just install-emacs` for
-live comparisons. Use `just oracle` and `just oracle-tty` to update
-recordings, `just oracle-startup` to compare both programs directly in a
-terminal, and `just command-inventory` to refresh the global key survey
-and command list. The differential fuzzers also use the pinned build.
+## Development
 
-`just release-pty` runs the release binary against portable terminal
-recordings, as CI does. `just release-pty-live` includes live comparisons.
-[Testing and coverage](docs/testing-coverage.md) explains how to reproduce
-the runs and read the [command coverage](docs/command-coverage.md) report.
-The [extended campaign](tests/oracle/campaign.md) records differential
-fuzzing results by language and workflow.
-The [performance measurements](docs/performance.md) include keystroke
-latency budgets and steps to compare revisions.
+```sh
+just run FILE    # run the debug build
+just check       # formatting, clippy, layering and tests
+just             # list all recipes
+```
 
-## Documentation
-
-- [docs/design.md](docs/design.md): architecture and behavior specification.
-- [docs/roadmap.md](docs/roadmap.md) tracks phases and milestones.
-- [docs/commands.md](docs/commands.md) lists supported commands and keys.
-- The [compatibility review](docs/compatibility-review.md) describes the
-  baseline. The [follow-up](docs/compatibility-status.md) records what
-  changed, the checks and remaining differences.
-- [AGENTS.md](AGENTS.md): conventions for working on the code.
+These use [just](https://github.com/casey/just); the tests don't need Emacs.
+Start with [AGENTS.md](AGENTS.md) for conventions and the
+[design](docs/design.md) for architecture and behavior.
+[Performance](docs/performance.md) has the latency budgets and measurements.
 
 ## License
 
