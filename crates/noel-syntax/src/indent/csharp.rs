@@ -97,21 +97,50 @@ const AFTER_BINARY: &[(When, usize)] = &[
 ];
 
 pub(crate) fn indent(cx: &Cx) -> Indentation {
+    let last = cx
+        .root
+        .named_child_count()
+        .checked_sub(1)
+        .and_then(|i| cx.root.named_child(i as u32));
     // If the parser has left a malformed declaration for a top-level
     // comment, its unclosed braces don't indent the line after it.
-    if cx.blank
+    if !cx.opts.major_mode
+        && cx.blank
         && cx.root.has_error()
-        && cx
-            .root
-            .named_child(cx.root.named_child_count().saturating_sub(1) as u32)
-            .is_some_and(|last| last.kind() == "comment" && last.end_byte() <= cx.start)
+        && last.is_some_and(|n| n.kind() == "comment" && n.end_byte() <= cx.start)
     {
         return Indentation::Keep;
     }
-    if let Some(col) = generic::recover(cx, false) {
+    // Inside an existing declaration use the recovered syntax tree,
+    // even if a preceding line doesn't parse. When typing a declaration
+    // from scratch there may still be no declaration or block node at
+    // the end of the buffer. Keep bracket indentation for the new
+    // line and the closing brace there, provided the contents parse.
+    let typing = cx.text.line_end(cx.line) == cx.text.len()
+        && (cx.start == cx.text.len() || cx.starts_with("}"))
+        && last.is_some_and(|n| {
+            n.is_error()
+                && (!cx.blank || n.end_byte() + 1 == cx.start)
+                && n.children(&mut n.walk()).all(|c| !c.has_error())
+        });
+    if (!cx.opts.major_mode || typing)
+        && let Some(col) = generic::recover(cx, false)
+    {
         return Indentation::Column(col);
     }
     let site = Site::new(cx, &[]);
+    // An error can begin with text the parser skipped. The next
+    // token is inside the error, so a rule for the enclosing method
+    // cannot indent this line. A leaf error is itself the token.
+    if cx.opts.major_mode
+        && site.node.is_some_and(|n| {
+            n.is_error()
+                && n.child(0)
+                    .is_some_and(|first| first.start_byte() > site.pos)
+        })
+    {
+        return Indentation::Keep;
+    }
     // With no rule, the line stays as it is, and so does point.
     match column(&site, cx) {
         Some(col) => Indentation::Column(col),

@@ -1,0 +1,6 @@
+# The interpolation marker itself is still within literal text.
+--- file a.js
+const msg = `Hello,<point> ${name}!`;
+--- mode js-ts-mode
+--- keys
+RET

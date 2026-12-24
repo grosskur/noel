@@ -1,0 +1,6 @@
+# Redo ends where the padding before the closer starts.
+--- file a.js
+/* <point>increment  */
+--- mode js-ts-mode
+--- keys
+M-q C-/ C-?

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "const o = { f: ()\n\t    ...=> 3 };\n",
+  "point": 24,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "const o = { f: ()\n...=> 3 };\n"
+  },
+  "minibuffer": null
+}

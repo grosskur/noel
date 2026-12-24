@@ -1,0 +1,6 @@
+# Leave a string inside a damaged declaration by its opening quote.
+--- file a.cs
+class C { public string $() => Label"Hi, <point>{Name}!"; }
+--- mode csharp-ts-mode
+--- keys
+C-M-u

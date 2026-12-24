@@ -1,0 +1,13 @@
+# A single bad identifier under the method still follows its indentation.
+--- file a.cs
+class C
+{
+    int F(int a)
+  <point>bad
+    {
+        return a;
+    }
+}
+--- mode csharp-ts-mode
+--- keys
+TAB

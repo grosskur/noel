@@ -1,0 +1,10 @@
+# An initial comment is not the first argument. TAB reports the missing alignment anchor.
+--- file a.c
+void f(void) {
+  foo(
+    <point>/* description */
+    value);
+}
+--- mode c-ts-mode
+--- keys
+TAB

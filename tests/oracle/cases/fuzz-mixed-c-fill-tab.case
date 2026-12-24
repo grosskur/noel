@@ -1,0 +1,7 @@
+# Replace the tab before the block closer without losing its padding.
+--- file a.c
+/* block comment	<point> */
+int x;
+--- mode c-ts-mode
+--- keys
+M-q

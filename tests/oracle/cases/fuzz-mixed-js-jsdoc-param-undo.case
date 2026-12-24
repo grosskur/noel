@@ -1,0 +1,6 @@
+# Undo restores point after the deleted spaces.
+--- file a.js
+/** @param x   first <point> word */
+--- mode js-ts-mode
+--- keys
+M-q C-/

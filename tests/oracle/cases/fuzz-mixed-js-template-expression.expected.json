@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "function f() {\n    const s = `${x\n\t+ y}`;\n}\n",
+  "point": 36,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "function f() {\n    const s = `${x\n + y}`;\n}\n"
+  },
+  "minibuffer": null
+}

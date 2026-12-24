@@ -1,0 +1,19 @@
+{
+  "buffer": "a.c",
+  "text": "#ifdef DEBUG\nint debug = 1;\n#else\nint debug = 0;\n#endif\nint f() {}\n",
+  "point": 2,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Not between two complete sexps",
+  "buffers": [
+    "a.c",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.c": "#ifdef DEBUG\nint debug = 1;\n#else\nint debug = 0;\n#endif\nint f() {}\n"
+  },
+  "minibuffer": null
+}

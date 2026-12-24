@@ -1,0 +1,10 @@
+# Mark the outer function despite a nested definition (2027095786).
+--- file a.c
+int f() {
+  i
+  f (x)<point> {}
+  return 1;
+}
+--- mode c-ts-mode
+--- keys
+C-M-h

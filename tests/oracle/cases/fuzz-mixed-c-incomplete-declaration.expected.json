@@ -1,0 +1,19 @@
+{
+  "buffer": "a.c",
+  "text": "struct point {\n    int x, y;\n};\n\nvoid step(struct point *\n{\n    ++p->x;\n}\n",
+  "point": 59,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.c",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.c": "struct point {\n    int x, y;\n};\n\nvoid step(struct point *{\n    ++p->x;\n}\n"
+  },
+  "minibuffer": null
+}

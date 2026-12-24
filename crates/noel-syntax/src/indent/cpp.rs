@@ -153,14 +153,15 @@ static TABLE: Table = Table {
 
 pub(crate) fn indent(cx: &Cx) -> Indentation {
     let mut site = Site::new(cx, TABLE.transparent);
-    let cpp_mode = cx.lang == crate::Lang::Cpp && cx.opts.major_mode;
-    // c++-ts-mode keeps applying its syntax rules to the recovered
-    // tree even when an earlier statement has a parse error. C and
-    // the standalone formatter use bracket-based recovery.
-    if cx.blank && missing_sibling(cx, &site, cpp_mode) {
+    // The C modes keep applying their syntax rules to the recovered
+    // tree, even after a parse error in an earlier statement. The
+    // standalone formatter uses bracket-based recovery.
+    if missing_sibling(cx, &site) {
         return Indentation::Error("Wrong type argument: integer-or-marker-p, nil".into());
     }
-    if !cpp_mode && let Some(col) = recover(cx, &site) {
+    if !cx.opts.major_mode
+        && let Some(col) = recover(cx, &site)
+    {
         return Indentation::Column(col);
     }
     // A blank line at the end of a block the parser closed with a brace
@@ -176,17 +177,31 @@ pub(crate) fn indent(cx: &Cx) -> Indentation {
     }
 }
 
-fn missing_sibling(cx: &Cx, site: &Site, cpp_mode: bool) -> bool {
-    if !cpp_mode {
-        return matches!(site.parent.kind(), "parameter_list" | "argument_list");
+fn missing_sibling(cx: &Cx, site: &Site) -> bool {
+    if !cx.opts.major_mode {
+        return cx.blank && matches!(site.parent.kind(), "parameter_list" | "argument_list");
     }
-    // A blank line can follow a sibling that starts the preceding
-    // line. Otherwise the list rule looks for a sibling of a missing
-    // node. This also applies to conditions and lambda captures.
-    site.parent
+    if !site
+        .parent
         .child(0)
         .is_some_and(|n| matches!(n.kind(), "(" | "["))
-        && prev_line_node(cx).and_then(|n| n.parent()) != Some(site.parent)
+    {
+        return false;
+    }
+    if cx.lang == crate::Lang::C {
+        // The first argument aligns after the opener. An initial
+        // comment or stray punctuation isn't an argument, so the rule
+        // asks for a previous named sibling, as on an empty line.
+        return site.node.is_none_or(|n| {
+            (!n.is_named() || n.kind() == "comment")
+                && !matches!(n.kind(), ")" | "]")
+                && n.prev_named_sibling().is_none()
+        });
+    }
+    // In C++ a blank line can follow a sibling that starts the preceding
+    // line. Otherwise the list rule looks for a sibling of a missing
+    // node. This also applies to conditions and lambda captures.
+    cx.blank && prev_line_node(cx).and_then(|n| n.parent()) != Some(site.parent)
 }
 
 fn recover(cx: &Cx, site: &Site) -> Option<usize> {
@@ -521,5 +536,16 @@ fn block_comment(s: &Site, cx: &Cx) -> Option<usize> {
 }
 
 fn baseline(s: &Site, cx: &Cx) -> Option<usize> {
+    // On a blank line within a C block there is no sibling to align
+    // with yet. Once text is inserted it can follow the preceding
+    // statement. A missing closing brace can be before the blank line.
+    if cx.lang == crate::Lang::C
+        && cx.opts.major_mode
+        && cx.blank
+        && s.parent.kind() == "compound_statement"
+        && cx.start < s.parent.end_byte()
+    {
+        return Some(standalone_from(cx, s.parent)? + cx.opts.offset);
+    }
     c_common::baseline(s, cx, Lists::Align, |n| has(n, "comment")).or(Some(cx.current()))
 }

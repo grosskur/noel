@@ -298,8 +298,8 @@ fn punct_or_space(ed: &Editor, c: char) -> bool {
         // Atom and attribute prefixes stop a punctuation skip.
         ':' | '@' if lang == Some(Lang::Elixir) => true,
         '$' if lang == Some(Lang::Bash) => true,
-        // An escape starts a sexp inside a Go rune literal.
-        '\\' if lang == Some(Lang::Go) => true,
+        // An escape starts a sexp, including inside a comment.
+        '\\' if matches!(lang, Some(Lang::Go | Lang::C)) => true,
         '(' | ')' | '`' if lang == Some(Lang::Yaml) => false,
         '\'' | '`' if matches!(lang, Some(Lang::GoMod | Lang::GoWork)) => false,
         // Text mode treats both double quotes and backquotes as

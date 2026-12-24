@@ -1,0 +1,7 @@
+# In an incomplete arrow align the body with the containing property.
+--- file a.js
+const o = { f: () => 3
+<point>x };
+--- mode js-ts-mode
+--- keys
+TAB

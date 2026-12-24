@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cs",
+  "text": "class C { public string $() => Label\"Hi, {Name}!\"; }\n",
+  "point": 37,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cs": "class C { public string $() => Label\"Hi, {Name}!\"; }\n"
+  },
+  "minibuffer": null
+}

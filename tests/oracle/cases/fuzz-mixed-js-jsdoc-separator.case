@@ -1,0 +1,10 @@
+# Fill the next paragraph from its separator.
+--- file a.js
+/**
+ * A   sentence.  And   one more.
+ <point>*
+ * More   text.
+ */
+--- mode js-ts-mode
+--- keys
+M-q

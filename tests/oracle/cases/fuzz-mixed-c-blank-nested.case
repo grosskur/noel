@@ -1,0 +1,11 @@
+# TAB on the blank line uses the inner block as its anchor.
+--- file a.c
+int f(int n) {
+    if (n) {
+        return n;<point>
+    }
+    return 0;
+}
+--- mode c-ts-mode
+--- keys
+C-j TAB

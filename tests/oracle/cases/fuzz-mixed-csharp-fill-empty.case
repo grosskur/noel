@@ -1,0 +1,9 @@
+# The closing padding in an empty block comment participates in undo.
+--- file a.cs
+class C
+{
+    /*  <point>  */
+}
+--- mode csharp-ts-mode
+--- keys
+M-q C-/

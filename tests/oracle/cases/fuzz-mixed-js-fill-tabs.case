@@ -1,0 +1,6 @@
+# A tab next to each block comment delimiter becomes a space.
+--- file a.js
+/*	<point>increment	*/
+--- mode js-ts-mode
+--- keys
+M-q

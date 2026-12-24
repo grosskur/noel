@@ -1,0 +1,10 @@
+# A line without a continuation star ends the run of leaders to remove.
+--- file a.c
+<point>/* one
+ * two
+ * three
+ plain
+ * keep */
+--- mode c-ts-mode
+--- keys
+C-x h M-;

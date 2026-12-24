@@ -1,0 +1,19 @@
+{
+  "buffer": "a.c",
+  "text": "int n;\t\t\t\t/*  */\n",
+  "point": 14,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Undo",
+  "buffers": [
+    "a.c",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.c": "int n;\n"
+  },
+  "minibuffer": null
+}

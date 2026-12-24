@@ -1,0 +1,7 @@
+# A malformed arrow with a spread token aligns at the property name.
+--- file a.js
+const o = { f: ()
+<point>...=> 3 };
+--- mode js-ts-mode
+--- keys
+TAB

@@ -1,0 +1,6 @@
+# Skip a call inside the second line comment (2027910133).
+--- file a.cs
+// <point>// l() => $"Hi, {Name}!"; }
+--- mode csharp-ts-mode
+--- keys
+C-M-n

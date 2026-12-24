@@ -1,0 +1,10 @@
+# Enter the conditional just after its directive (2027911377).
+--- file a.c
+<point>#ifdef DEBUG
+int debug = 1;
+#else
+int debug = 0;
+#endif
+--- mode c-ts-mode
+--- keys
+C-M-d

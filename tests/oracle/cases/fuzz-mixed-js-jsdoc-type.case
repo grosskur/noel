@@ -1,0 +1,9 @@
+# Preserve the type, name and padding before the description.
+--- file a.js
+/**
+ * @param {string} x  A <point> name.
+ * @returns {string} abc   def
+ */
+--- mode js-ts-mode
+--- keys
+M-q

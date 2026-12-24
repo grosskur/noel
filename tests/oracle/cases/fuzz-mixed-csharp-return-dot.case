@@ -1,0 +1,13 @@
+# An isolated dot before a recovered block need not continue an expression.
+--- file a.cs
+class C
+{
+    int x;
+.<point>
+    {
+        return;
+    }
+}
+--- mode csharp-ts-mode
+--- keys
+RET

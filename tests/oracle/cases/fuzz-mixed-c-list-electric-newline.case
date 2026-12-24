@@ -1,0 +1,10 @@
+# Electric return leaves the old line alone when its argument list has no anchor.
+--- file a.c
+void f(void) {
+  foo(
+   <point>
+);
+}
+--- mode c-ts-mode
+--- keys
+RET

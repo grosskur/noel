@@ -1,0 +1,6 @@
+# Backward sexp sees the name inside an angle-bracket include.
+--- file a.c
+#include <stdio.h><point>
+--- mode c-ts-mode
+--- keys
+C-M-b

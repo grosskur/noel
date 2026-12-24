@@ -1,0 +1,8 @@
+# A chain starting a line uses a character offset from its start.
+--- file a.js
+function f() {
+    this.<point>count++;
+}
+--- mode js-ts-mode
+--- keys
+RET

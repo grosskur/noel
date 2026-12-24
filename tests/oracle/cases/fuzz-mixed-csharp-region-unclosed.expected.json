@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cs",
+  "text": "class C\n{\n    int F(int a)\n    {\n        if (a > 0\n        {\n        return a;\n    }\n        return 0;\n}\n}\n",
+  "point": 1,
+  "mark": 108,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cs": "class C\n{\n    int F(int a)\n    {\n        if (a > 0\n        {\n            return a;\n        }\n        return 0;\n    }\n}\n"
+  },
+  "minibuffer": null
+}

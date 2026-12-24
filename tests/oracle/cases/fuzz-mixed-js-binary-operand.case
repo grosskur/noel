@@ -1,0 +1,10 @@
+# Continue the comparison inside an inline condition.
+--- file a.js
+function f() {
+    if (x ><point> 0) {
+        return x;
+    }
+}
+--- mode js-ts-mode
+--- keys
+RET

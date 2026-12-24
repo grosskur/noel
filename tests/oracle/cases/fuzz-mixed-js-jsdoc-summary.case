@@ -1,0 +1,9 @@
+# The parameter starts a separate description.
+--- file a.js
+/**
+ * Hell<point>o,   world!
+ * @param foo First   argument.
+ */
+--- mode js-ts-mode
+--- keys
+M-q

@@ -1,0 +1,7 @@
+# A second comment opener hides the rest of the line (2027911176).
+--- file a.c
+// <point>// Write a label.
+void label() {}
+--- mode c-ts-mode
+--- keys
+C-M-k

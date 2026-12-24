@@ -53,12 +53,6 @@
       "noel": "# greeting\nclass Hello\n  def greet(name)\n    puts \"Hello #{name}\"        # (\n  x\nend\n"
     }
   },
-  "fuzz-session-2026122967": {
-    "text": {
-      "emacs": "// cs comment\nclass A\n{\n    int x = 1;\n\n    int(\n Add(int a, int b)\n    {\n        if (a > 0)\n        {\n            return a + b;\n        }\n        return b;\n    }\n}\n",
-      "noel": "// cs comment\nclass A\n{\n    int x = 1;\n\n    int(\n\tAdd(int a, int b)\n    {\n        if (a > 0)\n        {\n            return a + b;\n        }\n        return b;\n    }\n}\n"
-    }
-  },
   "fuzz-session-2026123158": {
     "mark": {
       "emacs": 70,
@@ -71,12 +65,6 @@
     "text": {
       "emacs": "\n# # greeting\n# class Hello def greet(name) puts \"Hello #{name}\" end \nend\n",
       "noel": "greeting\n\nclass Hello\n  # def greet(name)\n  #   puts \"Hello #{name}\"\n  # end\nend\n"
-    }
-  },
-  "fuzz-session-2026123250": {
-    "text": {
-      "emacs": "// js comment function add(a, b) {\n    if (a > 0) {\n        return a + b;b\n \n\t\n    }\n    return b;\n}\n\nconst o = { k: [1, 2], f: () => 3 };\n",
-      "noel": "// js comment function add(a, b) {\n    if (a > 0) {\n        return a + b;b\n \n\t    \n    }\n    return b;\n}\n\nconst o = { k: [1, 2], f: () => 3 };\n"
     }
   },
   "fuzz-session-2026123384": {
@@ -97,18 +85,6 @@
     "text": {
       "emacs": "# greeting\nclass Hello def greet(name) puts \"Hello #{end}\" namex end\n",
       "noel": "# greeting\nclass Hello\n  def greet(name)\n    puts \"Hello #{end}\"\n  namex\nend\n"
-    }
-  },
-  "fuzz-session-2026123942": {
-    "text": {
-      "emacs": "// cs comment\nclass A\n{\n    int x = 1;\n\n    int Add(int a, int b)\n    {\n        a > 0\n\t    ((\nx\n        {\n        return a + b;\n    }\n        return b;\n    }\n}\n",
-      "noel": "// cs comment\nclass A\n{\n    int x = 1;\n\n    int Add(int a, int b)\n    {\n        a > 0\n\t((\nx\n        {\n            return a + b;\n        }\n        return b;\n    }\n}\n"
-    }
-  },
-  "fuzz-session-2026124198": {
-    "text": {
-      "emacs": "// cs comment\nclass A\n{\n    int x = 1;\n\n    int Add{\n        if (a > 0)\n        {\n            return a + b;\n        }\n\t,\n\treturn b;\n    }\n    (int a, int b)a\n\n\n}\n",
-      "noel": "// cs comment\nclass A\n{\n    int x = 1;\n\n    int Add{\n        if (a > 0)\n        {\n            return a + b;\n        }\n\t,\n\treturn b;\n    }\n    (int a, int b)a\n    \n\n}\n"
     }
   },
   "fuzz-session-2026124331": {
@@ -137,46 +113,6 @@
     "text": {
       "emacs": "/* css comment */\n@media {\n    .card {\n        color: red;\n        margin: 10px auto;\n    }\n} (min-width:\n600px)\n\t",
       "noel": "/* css comment */\n@media {\n    .card {\n        color: red;\n        margin: 10px auto;\n    }\n} (min-width:\n    600px)\n\t"
-    }
-  },
-  "fuzz-session-2026125068": {
-    "text": {
-      "emacs": "// js comment\nfunction add(a, b) {\n    if (a > 0) {\n        return a + b;\n    }(\n    return b;\n}\n\nconst o = { k: [1, 2], f: () => 3 };\n",
-      "noel": "// js comment\nfunction add(a, b) {\n    if (a > 0) {\n        return a + b;\n    }(\n\treturn b;\n}\n\nconst o = { k: [1, 2], f: () => 3 };\n"
-    }
-  },
-  "fuzz-session-2026125918": {
-    "point": {
-      "emacs": 173,
-      "noel": 174
-    },
-    "text": {
-      "emacs": "// cs comment\nclass A\n{\n    int x = (1;\n\n    int Add(int a, int b)\t// \n    {\n        if (a > 0)\n        {\n            return a + b;\n        }\n        return b;\n\t// }\n    }\n",
-      "noel": "// cs comment\nclass A\n{\n    int x = (1;\n\n\tint Add(int a, int b)\t// \n\t{\n            if (a > 0)\n            {\n\t\treturn a + b;\n            }\n            return b;\n\t    // }\n\t}\n"
-    }
-  },
-  "indent-csharp-incomplete-member": {
-    "mark": {
-      "emacs": 164,
-      "noel": 168
-    },
-    "point": {
-      "emacs": 42,
-      "noel": 46
-    },
-    "text": {
-      "emacs": "// cs comment\nclass A\n{\n    int x = 1;\n(\n\n    int Add(int a, int b)\n    {\n        if (a > 0)\n        {\n            return a + b;\n        }\n        return b;\n    }\n}\n",
-      "noel": "// cs comment\nclass A\n{\n    int x = 1;\n(\n    \n    int Add(int a, int b)\n    {\n        if (a > 0)\n        {\n            return a + b;\n        }\n        return b;\n    }\n}\n"
-    }
-  },
-  "indent-csharp-transpose": {
-    "point": {
-      "emacs": 163,
-      "noel": 162
-    },
-    "text": {
-      "emacs": "// cs comment\nclass A\n{\n    int x = 1;\n\n    int Add{\n        if (a > 0)\n        {\n            return a + b;\n        }\n\t,\n\treturn b;\n    }\n    (int a, int b)\n\t    \n}\n",
-      "noel": "// cs comment\nclass A\n{\n    int x = 1;\n\n    int Add{\n        if (a > 0)\n        {\n            return a + b;\n        }\n\t,\n\treturn b;\n    }\n    (int a, int b)\n    \n}\n"
     }
   },
   "indent-css-media": {
@@ -291,26 +227,6 @@
     "text": {
       "emacs": "package main\n\nfunc add(a, b int) int {\n\treturn a +\n b\n}\n",
       "noel": "package main\n\nfunc add(a, b int) int {\n\treturn a +\n\t\tb\n}\n"
-    }
-  },
-  "indent-javascript-after-block": {
-    "point": {
-      "emacs": 86,
-      "noel": 83
-    },
-    "text": {
-      "emacs": "// js comment\nfunction add(a, b) {\n    if (a > 0) {\n        return a + b;\n    }(\n    return b;\n}\n\nconst o = { k: [1, 2], f: () => 3 };\n",
-      "noel": "// js comment\nfunction add(a, b) {\n    if (a > 0) {\n        return a + b;\n    }(\n\treturn b;\n}\n\nconst o = { k: [1, 2], f: () => 3 };\n"
-    }
-  },
-  "indent-javascript-open-call": {
-    "point": {
-      "emacs": 65,
-      "noel": 70
-    },
-    "text": {
-      "emacs": "// js comment\nfunction add(a, b) {\n    if (a > 0) {\n        re(\nturn a + b;\n    }\n    return b;\n}\n\nconst o = { k: [1, 2], f: () => 3 };\n",
-      "noel": "// js comment\nfunction add(a, b) {\n    if (a > 0) {\n        re(\n\t    turn a + b;\n    }\n    return b;\n}\n\nconst o = { k: [1, 2], f: () => 3 };\n"
     }
   },
   "indent-js-class-after-decorator": {
@@ -473,22 +389,6 @@
     "message": {
       "emacs": "Word I-search: ",
       "noel": "I-search: "
-    }
-  },
-  "misc-csharp-fill-open-paren": {
-    "point": {
-      "emacs": 49,
-      "noel": 46
-    },
-    "text": {
-      "emacs": "// cs comment\nclass A\n{\n    int x = (1;\n\n    int Add(int a, int b)\n    {\n        if (a > 0)\n        {\n            return a + b;\n        }\n        return b;\n    }\n}\n",
-      "noel": "// cs comment\nclass A\n{\n    int x = (1;\n\n\tint Add(int a, int b)\n\t{\n            if (a > 0)\n            {\n\t\treturn a + b;\n            }\n            return b;\n\t}\n}\n"
-    }
-  },
-  "misc-csharp-fill-transpose": {
-    "text": {
-      "emacs": "// cs comment\nclass A\n{\n    int x = 1;\n\n    int Add(int a, int b)\n    {\n        a > 0 (if)\n        {\n        return a + b;\n    }\n        return b;\n    }\n}\n",
-      "noel": "// cs comment\nclass A\n{\n    int x = 1;\n\n    int Add(int a, int b)\n    {\n        a > 0 (if)\n        {\n            return a + b;\n        }\n        return b;\n    }\n}\n"
     }
   },
   "misc-css-fill-comment-after-code": {

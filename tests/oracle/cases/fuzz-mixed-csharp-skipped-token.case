@@ -1,0 +1,13 @@
+# The skipped keyword starts an error before the opening parenthesis.
+--- file a.cs
+class C
+{
+    int F(int a)
+        <point>if (a > 0)
+    {
+        return a;
+    }
+}
+--- mode csharp-ts-mode
+--- keys
+TAB

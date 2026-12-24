@@ -1,0 +1,8 @@
+# A simple class body on the next line keeps its current indentation.
+--- file a.js
+class Counter<point> {
+    step() {}
+}
+--- mode js-ts-mode
+--- keys
+RET

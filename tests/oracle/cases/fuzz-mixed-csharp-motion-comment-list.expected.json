@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cs",
+  "text": "// // l() => $\"Hi, {Name}!\"; }\n",
+  "point": 32,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cs": "// // l() => $\"Hi, {Name}!\"; }\n"
+  },
+  "minibuffer": null
+}

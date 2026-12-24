@@ -1,0 +1,10 @@
+# On a blank line after broken syntax follow the first token.
+--- file a.js
+
+ add(a) {
+    return a;
+}
+<point><eof>
+--- mode js-ts-mode
+--- keys
+TAB

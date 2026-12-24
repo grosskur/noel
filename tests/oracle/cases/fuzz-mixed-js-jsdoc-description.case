@@ -1,0 +1,6 @@
+# Reflow only the description of a JSDoc parameter.
+--- file a.js
+/** @param x   first  <point>word */
+--- mode js-ts-mode
+--- keys
+M-q

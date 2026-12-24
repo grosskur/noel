@@ -1,0 +1,11 @@
+# Transpose across a conditional and the next expression (2027911465).
+--- file a.c
+<point>#ifdef DEBUG
+int debug = 1;
+#else
+int debug = 0;
+#endif
+int f() {}
+--- mode c-ts-mode
+--- keys
+C-M-t

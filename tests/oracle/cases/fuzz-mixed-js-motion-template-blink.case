@@ -1,0 +1,6 @@
+# Blink checks the first character of the substitution.
+--- file a.js
+const f = n => `Hi ${name}<point>`;
+--- mode js-ts-mode
+--- keys
+}

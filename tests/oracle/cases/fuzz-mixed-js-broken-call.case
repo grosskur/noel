@@ -1,0 +1,8 @@
+# A blank line after an unmatched call follows the containing block.
+--- file a.js
+function f() {
+    consume(<point>
+}
+--- mode js-ts-mode
+--- keys
+RET

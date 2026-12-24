@@ -1,0 +1,6 @@
+# A fill inside an empty padded block is its own undo step.
+--- file a.c
+int <point>n;
+--- mode c-ts-mode
+--- keys
+M-; M-q C-/

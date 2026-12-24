@@ -1,0 +1,9 @@
+# An unfinished comment can span lines without continuation stars.
+--- file a.js
+function foo() {
+    /* open
+    wh<point>at()
+}
+--- mode js-ts-mode
+--- keys
+M-;

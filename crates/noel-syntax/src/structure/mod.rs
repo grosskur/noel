@@ -169,6 +169,32 @@ impl<'a> Structure<'a> {
         }
     }
 
+    /// A block comment still open at `pos` whose opener the grammar
+    /// lost during error recovery. A marker inside a parsed string,
+    /// line comment or another complete block does not count.
+    pub fn unfinished_block_comment(&self, pos: usize) -> Option<usize> {
+        if !self.tree?.root_node().has_error() {
+            return None;
+        }
+        let t = self.text;
+        for (at, c) in t.chars_before(pos).take_while(|&(p, _)| p >= t.point_min()) {
+            if c == '*' && at + 2 <= pos && t.starts_with_at(at, "*/") {
+                if self.context_at(at) != Context::String {
+                    break;
+                }
+            } else if c == '/'
+                && at + 2 <= pos
+                && t.starts_with_at(at, "/*")
+                && self.context_at(at) == Context::Code
+                && self.context_at(at + 1) != Context::String
+                && self.comment_at(at).is_none()
+            {
+                return Some(at);
+            }
+        }
+        None
+    }
+
     /// The comment that the leaf at `pos` is or is in, as `treesit-node-at`
     /// finds the leaf: the one around `pos` or starting there, or the next
     /// one when only blanks lie between. So a comment after code counts
@@ -698,12 +724,12 @@ impl<'a> Structure<'a> {
         let mut p = pos;
         for _ in 0..n.unsigned_abs() {
             let mut region = self.region_at(p);
-            // In unfinished SQL, backward sexp motion can pair a
+            // In unfinished SQL and C#, backward sexp motion can pair a
             // closing delimiter in a comment with an opener in code.
             // Up-list still needs the comment node to leave it.
             if sexp
                 && step < 0
-                && self.lang == Some(Lang::Sql)
+                && matches!(self.lang, Some(Lang::Sql | Lang::CSharp))
                 && matches!(region.kind, RegionKind::Inside { comment: true, .. })
                 && self.tree.is_some_and(|t| t.root_node().has_error())
             {
@@ -979,6 +1005,25 @@ impl<'a> Structure<'a> {
         while left != 0 {
             let region = self.region_at(p);
             if let Ok(Some(q)) = Scanner::new(self, region).scan(p, inc, 1, false) {
+                p = q;
+                left -= inc;
+                continue;
+            }
+            // A damaged C# string can span separate error nodes.
+            // Retry across that boundary to reach the outer brace.
+            if inc < 0
+                && self.lang == Some(Lang::CSharp)
+                && matches!(region.kind, RegionKind::Code { walled: false, .. })
+                && self.tree.is_some_and(|t| t.root_node().has_error())
+                && let Ok(Some(q)) = Scanner::new(
+                    self,
+                    Region {
+                        kind: RegionKind::Plain(syntax::Table::code(self.lang)),
+                        ..region
+                    },
+                )
+                .scan(p, inc, 1, false)
+            {
                 p = q;
                 left -= inc;
                 continue;

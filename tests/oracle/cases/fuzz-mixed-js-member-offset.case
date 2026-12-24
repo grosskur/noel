@@ -1,0 +1,8 @@
+# Count the offset from a short receiver in characters, including non-ASCII.
+--- file a.js
+function f() {
+    é.<point>call();
+}
+--- mode js-ts-mode
+--- keys
+RET

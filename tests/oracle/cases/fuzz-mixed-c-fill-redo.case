@@ -1,0 +1,6 @@
+# Redo restores the filled block and point before its closing padding.
+--- file a.c
+/* block	comment  <point>*/
+--- mode c-ts-mode
+--- keys
+M-q C-/ C-f C-/

@@ -1,0 +1,10 @@
+# An opening parenthesis on an invalid line can stay at column zero.
+--- file a.cs
+class C{
+<point>
+    int x;
+    int F() { return x; }
+}
+--- mode csharp-ts-mode
+--- keys
+(

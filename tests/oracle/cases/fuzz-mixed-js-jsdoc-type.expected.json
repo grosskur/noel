@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "/**\n * @param {string} x  A name.\n * @returns {string} abc   def\n */\n",
+  "point": 29,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "/**\n * @param {string} x  A  name.\n * @returns {string} abc   def\n */\n"
+  },
+  "minibuffer": null
+}

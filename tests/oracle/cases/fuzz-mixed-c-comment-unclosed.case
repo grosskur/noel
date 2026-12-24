@@ -1,0 +1,8 @@
+# Inside an unclosed block, the second opener belongs to the comment.
+--- file a.c
+/* first
+  x
+   more<point> /*
+--- mode c-ts-mode
+--- keys
+M-;

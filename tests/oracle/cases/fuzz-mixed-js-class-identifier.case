@@ -1,0 +1,6 @@
+# A class name broken off from its keyword keeps the intervening space.
+--- file a.js
+class<point> Counter {}
+--- mode js-ts-mode
+--- keys
+RET

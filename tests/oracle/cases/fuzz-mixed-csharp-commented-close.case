@@ -1,0 +1,10 @@
+# A commented brace leaves the following line at top level.
+--- file a.cs
+class C
+{
+    int x;
+// }
+<point><eof>
+--- mode csharp-ts-mode
+--- keys
+M-i TAB

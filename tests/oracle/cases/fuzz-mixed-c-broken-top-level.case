@@ -1,0 +1,8 @@
+# A comment after stray openers has no preceding list element to align with.
+--- file a.c
+(((
+<point>/* comment */
+int f(void) { return 0; }
+--- mode c-ts-mode
+--- keys
+TAB

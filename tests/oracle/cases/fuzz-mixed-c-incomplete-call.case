@@ -1,0 +1,9 @@
+# Electric return keeps the recovered block even with an open call.
+--- file a.c
+void f(void)
+{
+    printf(<point>
+}
+--- mode c-ts-mode
+--- keys
+RET

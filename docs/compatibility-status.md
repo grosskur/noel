@@ -1,5 +1,26 @@
 # Terminal Emacs compatibility after the review
 
+## C#, JavaScript and C
+
+The [eighth replay](../tests/oracle/campaign.md#c-javascript-and-c)
+gained **130 exact matches** over `0360198` across 104,500 saved
+sessions. All previous matches held. The expanded set now has 99,947
+matches, 496 differences and 57 missing recordings. Lua and CSS have
+40 differences each, followed by HTML with 37.
+
+With 3,000 additional sessions, the three modes matched **6,177 of
+6,186** inputs. All 2,077 C# and 2,102 C sessions matched. The nine
+JavaScript differences follow Noel's documented indentation choices
+for top-level statements and arrow function bodies. All nine count
+against the result.
+
+The editor now uses the recovered syntax tree for interactive
+indentation in all three modes. The replay also covers comment
+editing, undo, preprocessor conditionals and navigation in incomplete
+code. Twelve batch exceptions were retired. A separate random editing
+session exposed a redisplay stall on repeated Unicode joiners. A
+regression test covers wrapping and column movement through that text.
+
 ## Diff, Go and C++
 
 The [seventh replay](../tests/oracle/campaign.md#diff-go-and-c) gained
@@ -14,8 +35,8 @@ indentation decisions and treats raw strings as strings during motion
 in seven cases. The campaign counts every one as a difference.
 
 This round added 116 batch recordings and retired six exceptions.
-The expanded set has 99,823 matches, 620 differences and 57 missing
-GNU recordings. The largest remaining groups are C# (46), JavaScript
+The expanded set then had 99,823 matches, 620 differences and 57 missing
+GNU recordings. The largest remaining groups were C# (46), JavaScript
 (41), and C, CSS and Lua (40 each).
 
 ## HEEx, Bash and SQL

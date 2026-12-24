@@ -1,0 +1,9 @@
+# Redo returns to the first collapsed gap after normalizing comment tabs.
+--- file a.cs
+class A
+{
+    /** Anoth<point>er	 test	there*/
+}
+--- mode csharp-ts-mode
+--- keys
+M-q C-/ C-?

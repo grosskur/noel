@@ -319,7 +319,14 @@ fn in_string(st: &noel_syntax::Structure, pos: usize, quotes: &str) -> bool {
         return false;
     }
     if let Some(tree) = st.tree {
-        if st.context_at(pos) == Context::String {
+        if st.context_at(pos) == Context::String
+            // A broken block comment opener can be parsed as the
+            // start of a regular expression. Its slash is at the
+            // boundary, the star inside the pattern.
+            || (st.lang == Some(Lang::JavaScript)
+                && st.text.starts_with_at(pos, "/*")
+                && st.context_at(pos + 1) == Context::String)
+        {
             return true;
         }
         if !tree.root_node().has_error()
@@ -566,11 +573,22 @@ fn comment_choose_indent(ed: &Editor, syn: &Syntax, indent: usize) -> usize {
 fn unfinished_c_comment(ed: &Editor, syn: &Syntax, mut bol: usize) -> bool {
     if !matches!(
         ed.cur().mode.lang(),
-        Some(noel_syntax::Lang::C | noel_syntax::Lang::Cpp)
+        Some(noel_syntax::Lang::C | noel_syntax::Lang::Cpp | noel_syntax::Lang::JavaScript)
     ) {
         return false;
     }
     let t = &ed.cur().text;
+    // An unclosed block can contain lines without continuation stars.
+    // The C grammar may see another /* on this line as an operator.
+    let st = ed.cur().structure();
+    if matches!(
+        st.lang,
+        Some(noel_syntax::Lang::C | noel_syntax::Lang::JavaScript)
+    ) && bol < t.point_max()
+        && st.unfinished_block_comment(bol).is_some()
+    {
+        return true;
+    }
     while bol > t.point_min()
         && t.byte_at(super::motion::skip_whitespace(t, bol, t.line_limit(bol))) == Some(b'*')
     {
@@ -631,12 +649,13 @@ fn comment_indent(ed: &mut Editor) -> CmdResult {
         ed.cur().mode.lang(),
         Some(noel_syntax::Lang::Lua | noel_syntax::Lang::Proto | noel_syntax::Lang::Heex)
     );
-    if found.is_none()
-        && !line_only
+    if !line_only
+        && (found.is_none() || ed.cur().mode.lang() == Some(noel_syntax::Lang::C))
         && (unfinished_c_comment(ed, &syn, bol)
             || matches!(
                 ed.structure().literal_at(bol),
-                Some((noel_syntax::Context::Comment, r)) if r.start >= ed.point_min()
+                Some((noel_syntax::Context::Comment, r))
+                if r.start >= ed.point_min() && (found.is_none() || r.start < bol)
             ))
     {
         indent_according_to_mode(ed)?;
@@ -1084,17 +1103,62 @@ fn uncomment_region(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
         .cur_mut()
         .text
         .add_marker(end, noel_text::Insertion::Advance);
-    let r = combined(ed, beg..end, |ed| uncomment_region_1(ed, beg, end));
+    let mark = ed.cur().text.undo_mark(beg..end);
+    let r = uncomment_region_1(ed, beg, end);
     let e = ed.cur().text.marker_pos(endm);
     ed.cur_mut().text.remove_marker(endm);
+    let outside = ed.cur().len() - e != after;
+    // After a failed C# block uncomment, the changes are still
+    // individually recorded. Redo ends at the last deletion.
+    if !outside || ed.cur().mode.lang() != Some(noel_syntax::Lang::CSharp) {
+        ed.cur_mut().text.undo_combine_since(mark);
+    }
     r?;
-    if ed.cur().len() - e != after {
+    if outside {
         return Err(CmdError::user("Modifications outside the announced region"));
     }
     Ok(())
 }
 
+/// A block comment continuation leader, including a padding space on
+/// each side of the stars. Keep the rest of the line's indentation.
+fn c_continuation(t: &Text, bol: usize, end: usize) -> Option<std::ops::Range<usize>> {
+    let star = super::motion::skip_whitespace(t, bol, end);
+    let mut pos = star;
+    while pos < end && t.byte_at(pos) == Some(b'*') {
+        pos += 1;
+    }
+    if pos == star {
+        return None;
+    }
+    let start = star - usize::from(star > bol && t.byte_at(star - 1) == Some(b' '));
+    pos += usize::from(pos < end && t.byte_at(pos) == Some(b' '));
+    Some(start..pos)
+}
+
+/// Remove a run of continuation leaders, stopping at the first line
+/// without one. Return the size of the deletions for the region scan.
+fn remove_c_continuations(ed: &mut Editor, start: usize, end: usize) -> Result<usize, CmdError> {
+    let mut removed = 0;
+    let mut line = start;
+    loop {
+        let t = &ed.cur().text;
+        let bol = t.line_limit(line) + 1;
+        if bol >= end - removed {
+            break;
+        }
+        let Some(prefix) = c_continuation(t, bol, end - removed) else {
+            break;
+        };
+        removed += prefix.len();
+        ed.replace(prefix, "")?;
+        line = bol;
+    }
+    Ok(removed)
+}
+
 fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
+    use noel_syntax::Lang;
     let syn = syntax(ed)?;
     let endm = ed
         .cur_mut()
@@ -1149,9 +1213,10 @@ fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
             } else {
                 spt + st.len()
             };
-            // php-ts-mode includes every star in a docblock opener.
-            let php = ed.cur().mode.lang() == Some(noel_syntax::Lang::Php);
-            if (php || !st.starts_with("/*")) && st != "<!--" {
+            // These modes include every star of a docblock opener.
+            let lang = ed.cur().mode.lang();
+            let opener_first = matches!(lang, Some(Lang::C | Lang::CSharp | Lang::Php));
+            if (opener_first || !st.starts_with("/*")) && st != "<!--" {
                 for (p, c) in t.chars_from(se) {
                     if Some(c) != rep {
                         break;
@@ -1172,7 +1237,7 @@ fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
             }
             if !ender.is_empty() {
                 let mut ee = (ept - ender.len()).max(se);
-                if php && ender == "*/" {
+                if opener_first && ender == "*/" {
                     // The final star of an empty docblock may already
                     // belong to its opener. Strip the remaining run of
                     // stars and all horizontal padding before it.
@@ -1181,6 +1246,24 @@ fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
                     }
                     while ee > se && matches!(t.char_before(ee), Some(' ' | '\t')) {
                         ee -= 1;
+                    }
+                    // C and C# join a line containing only the closer
+                    // to the previous line. C also removes continuation
+                    // leaders, including the first after a bare opener.
+                    if matches!(lang, Some(Lang::C | Lang::CSharp))
+                        && ee > se
+                        && t.char_before(ee) == Some('\n')
+                    {
+                        ee -= 1;
+                    }
+                    if lang == Some(Lang::C) {
+                        let eol = t.line_limit(se);
+                        if eol < ee
+                            && super::motion::skip_whitespace(t, se, eol) == eol
+                            && let Some(prefix) = c_continuation(t, eol + 1, ee)
+                        {
+                            se = prefix.end;
+                        }
                     }
                 } else if ed.cur().mode.lang() == Some(noel_syntax::Lang::Heex)
                     && t.line_beginning(ee) > se
@@ -1195,20 +1278,25 @@ fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
                 cut_end = Some(ee..ept);
             }
             let mut removed = se - spt;
-            // PHP deletes the starter backward before removing the
-            // closer. This first edit determines where undo puts point.
-            if php {
+            // Deleting the starter backward before removing the closer
+            // determines where undo puts point.
+            if opener_first {
                 ed.set_point(se);
                 ed.replace(spt..se, "")?;
                 se = spt;
             }
             if let Some(mut r) = cut_end {
-                if php {
+                if opener_first {
                     r = r.start - removed..r.end - removed;
                 }
-                let body_end = r.start;
+                let mut body_end = r.start;
                 removed += r.len();
                 ed.replace(r, "")?;
+                if lang == Some(Lang::C) && ender == "*/" {
+                    let n = remove_c_continuations(ed, se, body_end)?;
+                    body_end -= n;
+                    removed += n;
+                }
                 // The markers quoted within it lose a level of quoting:
                 // the mode's own, so none where its comments end with
                 // the line.
@@ -1218,17 +1306,33 @@ fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
                     removed += body.len() - unquoted.len();
                     requote(ed, se, &body, &unquoted)?;
                 }
-            } else if !php && se <= ed.text_len() {
+            } else if !opener_first && se <= ed.text_len() {
                 // Removing a line starter deletes backward from the
                 // end of its padding. Undo restores point there when
                 // the command began at the starter.
                 ed.set_point(se);
             }
-            if !php {
+            if !opener_first {
                 ed.replace(spt..se, "")?;
             }
-            let t = &ed.cur().text;
-            pos = ept.saturating_sub(removed).max(spt).min(t.point_max());
+            pos = ept.saturating_sub(removed).max(spt).min(ed.text_len());
+            // Uncovering a tab can make the spaces before it redundant.
+            // Keep complete tab stops so the text stays in its column.
+            if lang == Some(Lang::CSharp) && ed.cur().text.char_at(spt) == Some('\t') {
+                let tw = ed.get::<s::TabWidth>().max(1) as usize;
+                let redundant = column(ed, spt) % tw;
+                let spaces = ed
+                    .cur()
+                    .text
+                    .chars_before(spt)
+                    .take(redundant)
+                    .take_while(|&(p, c)| p >= beg && c == ' ')
+                    .count();
+                if spaces > 0 {
+                    ed.delete_region(spt - spaces..spt)?;
+                    pos -= spaces;
+                }
+            }
         }
         Ok(())
     })();
@@ -1453,11 +1557,13 @@ pub fn comment_dwim(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         let p = ed.point();
         ed.insert(&end)?;
         ed.set_point(p);
-        if ed.cur().mode.lang() == Some(noel_syntax::Lang::Heex) {
-            // The completed comment may now be outside an incomplete
-            // closing tag, even though the blank line was inside it.
-            indent_according_to_mode(ed)?;
-        }
+    }
+    if ed.cur().mode.lang() == Some(noel_syntax::Lang::C)
+        || (ed.cur().mode.lang() == Some(noel_syntax::Lang::Heex) && !end.is_empty())
+    {
+        // The completed comment can have a different parent than
+        // the blank line or the unfinished opening delimiter.
+        indent_according_to_mode(ed)?;
     }
     Ok(())
 }

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cs",
+  "text": "// \"a[b]\"\n",
+  "point": 10,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cs": "// \"a[b]\"\n"
+  },
+  "minibuffer": null
+}

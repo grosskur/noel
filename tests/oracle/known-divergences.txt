@@ -28,30 +28,18 @@ indent-rust-ret-before-return-type  rustfmt puts a return type too long for its 
 indent-rust-ret-before-body  rustfmt puts a body's `{` on a line of its own at its item's column, after a `where` clause, and noel has a `{` that starts a line there; rust-ts-mode has no rule for it and leaves the line where it is (design §15.5).
 indent-rust-ret-before-closing-angle  rustfmt lines the `>` that closes type arguments on lines of their own up with the line they start on, and so does noel; rust-ts-mode's rule for arguments, which is for a type's too, has it a level in (design §15.5).
 indent-rust-ret-unclosed-call  In a macro call whose closing parenthesis isn't typed yet, rust-ts-mode goes by the tree of the broken code, which has the new line at the statement's column; noel has it a level in from the line of the open parenthesis, as the brackets around the line say (design §15.5), which is where both have an argument once the call is closed.
-indent-csharp-incomplete-member  Inside an unfinished member declaration noel follows the unmatched opening parenthesis (design §15.5).
-indent-csharp-transpose  After transposition breaks a method declaration noel uses the remaining class brace, while the oracle still sees a nested block (design §15.5).
 indent-css-media  As indent-css-ret-unclosed-block, for a broken selector in a media block.
 indent-elixir-string  Keep multiline string content verbatim. Inserting the oracle's indentation into this literal would change the string value.
-indent-javascript-after-block  After an unmatched opening parenthesis following a block, js-ts-mode indents by the tree of the broken code. Noel follows the surrounding brackets (design §15.5).
-indent-javascript-open-call  As indent-javascript-after-block, for a keyword split into a call and a continuation.
 indent-lua-transpose  Follow the unfinished function block after a transposition splits the function and parameters (design §15.5).
-indent-typescript-open-parameters  As indent-javascript-after-block, after deleting the rest of a parameter list.
+indent-typescript-open-parameters  After deleting the rest of a parameter list, noel follows the unmatched opening parenthesis (design §15.5).
 misc-ruby-fill-class  Emacs flattens Ruby code to a single line. Reindent the enclosing definition and preserve line breaks as for other code (design §15.6).
-misc-csharp-fill-open-paren  As indent-javascript-after-block, when an unterminated field initializer precedes a method.
-misc-csharp-fill-transpose  After transposing a conditional into invalid code, follow the braces of its block during filling (design §15.5).
 fuzz-session-2026122053  As indent-elixir-string, including subsequent commands in the original editing session.
 fuzz-session-2026122316  As indent-lua-transpose, including subsequent commands in the original editing session.
 fuzz-session-2026122572  As indent-typescript-open-parameters, including subsequent commands in the original editing session.
 fuzz-session-2026122907  As misc-ruby-fill-class, including subsequent commands in the original editing session.
-fuzz-session-2026122967  As indent-csharp-incomplete-member, including subsequent commands in the original editing session.
 fuzz-session-2026123158  As misc-ruby-fill-class, including subsequent commands in the original editing session.
-fuzz-session-2026123250  As indent-javascript-open-call, including subsequent commands in the original editing session.
 fuzz-session-2026123384  As misc-ruby-fill-class, including subsequent commands in the original editing session.
 fuzz-session-2026123489  As misc-ruby-fill-class, including subsequent commands in the original editing session.
-fuzz-session-2026123942  As misc-csharp-fill-transpose, including subsequent commands in the original editing session.
-fuzz-session-2026124198  As indent-csharp-transpose, including subsequent commands in the original editing session.
 fuzz-session-2026124331  As misc-ruby-fill-class, including subsequent commands in the original editing session.
 fuzz-session-2026125047  As indent-css-media, including subsequent commands in the original editing session.
-fuzz-session-2026125068  As indent-javascript-after-block, including subsequent commands in the original editing session.
-fuzz-session-2026125918  As misc-csharp-fill-open-paren, including subsequent commands in the original editing session.
 fuzz-config-undo-shift-only  After region undo of a combined comment change, Emacs clears the modified flag even though a later insertion outside the region remains. Noel keeps the buffer modified so that quitting still prompts to save (design §8.4).

@@ -1,0 +1,9 @@
+# A completed block comment aligns with its preceding sibling.
+--- file a.c
+int f(void) {
+    int n = 1;
+    return n;<point>
+}
+--- mode c-ts-mode
+--- keys
+C-j M-;

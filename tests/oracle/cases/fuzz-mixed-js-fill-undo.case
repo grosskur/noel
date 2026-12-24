@@ -1,0 +1,6 @@
+# Undo restores point even when reflow leaves the same padding.
+--- file a.js
+/* increment <point>*/
+--- mode js-ts-mode
+--- keys
+M-q C-/

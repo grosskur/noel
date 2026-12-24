@@ -1,0 +1,6 @@
+# A leading exclamation mark ends a sentence.
+--- file a.js
+/<point>*!    Doc	  goes  here  */
+--- mode js-ts-mode
+--- keys
+M-q

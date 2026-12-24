@@ -1,0 +1,9 @@
+# Uncommenting removes the repeated stars and trailing padding.
+--- file a.cs
+class C
+{
+    <point>/** Résumé.   ***/
+}
+--- mode csharp-ts-mode
+--- keys
+C-x C-;

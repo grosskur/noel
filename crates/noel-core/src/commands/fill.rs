@@ -289,7 +289,7 @@ fn adaptive_prefix(line: &str) -> &str {
     &line[..end]
 }
 
-/// A C++ region keeps the padding after a comment leader. Punctuation
+/// A C or C++ region keeps the padding after a comment leader. Punctuation
 /// in the code before a trailing comment is part of the text.
 fn cpp_prefix(line: &str) -> &str {
     let indent = leading_blanks(line);
@@ -415,10 +415,24 @@ pub(super) fn refill(ed: &mut Editor, p: Paragraph) -> CmdResult {
     refill_from(ed, p, 0, 0)
 }
 
+fn fills_padding(lang: Lang) -> bool {
+    matches!(lang, Lang::C | Lang::Cpp | Lang::CSharp | Lang::JavaScript)
+}
+
 fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) -> CmdResult {
+    // These modes remove the padding before */ and restore the
+    // same number of spaces. Redo ends where that padding starts.
+    let suffix = p.suffix.trim_start_matches([' ', '\t']);
+    let fills_padding = ed.cur().mode.lang().is_some_and(fills_padding);
+    let block_close =
+        (fills_padding && suffix.starts_with("*/")).then(|| p.range.end - suffix.len());
+    let padded = block_close.is_some() && suffix.len() < p.suffix.len();
     // Filling with successive M-q commands can join their undo
-    // groups, even if the last fill makes no net change.
-    ed.undo_auto_amalgamate();
+    // groups, even if the last fill makes no net change. In C#,
+    // removing the closing padding starts a separate undo group.
+    if !padded || ed.cur().mode.lang() != Some(Lang::CSharp) {
+        ed.undo_auto_amalgamate();
+    }
     let fill = (ed.get::<s::FillColumn>().max(1) as usize)
         .saturating_sub(reserve)
         .max(1);
@@ -430,7 +444,7 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
     let line_refs: Vec<&str> = lines.iter().map(String::as_str).collect();
     let html_tags = ed.cur().mode.lang().is_some_and(Lang::is_markup);
     let mut ws = words(&line_refs, html_tags);
-    if ed.cur().mode.lang() == Some(Lang::Cpp)
+    if matches!(ed.cur().mode.lang(), Some(Lang::C | Lang::Cpp))
         && p.suffix.is_empty()
         && let Some(line) = lines.first()
     {
@@ -463,12 +477,6 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
         tw,
         !ed.current_prefix_arg.is_none(),
     );
-    // C++ filling removes the padding before */ and restores the
-    // same number of spaces. Redo ends where that padding starts.
-    let suffix = p.suffix.trim_start_matches([' ', '\t']);
-    let cpp_close = (ed.cur().mode.lang() == Some(Lang::Cpp) && suffix.starts_with("*/"))
-        .then(|| p.range.end - suffix.len());
-    let padded = cpp_close.is_some() && suffix.len() < p.suffix.len();
     if padded {
         new.push_str(&" ".repeat(p.suffix.len() - suffix.len()));
         new.push_str(suffix);
@@ -557,10 +565,10 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
         ed.cur_mut().text.set_point_before_command(Some(at));
         ed.set_point(at);
     }
-    // A tab in a Make value or C++ comment is expanded before
+    // A tab in a Make value or C-style comment is expanded before
     // repeated spaces are removed. A padded block comment has
     // already removed its closing padding at that point.
-    if matches!(ed.cur().mode.lang(), Some(Lang::Make | Lang::Cpp))
+    if (ed.cur().mode.lang() == Some(Lang::Make) || fills_padding)
         && !padded
         && !ed.cur().text.is_modified()
         && !old.contains('\n')
@@ -608,12 +616,24 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
         // of each pass would have left point on redo.
         let mut join = None;
         let mut spaces = None;
+        let csharp = ed.cur().mode.lang() == Some(Lang::CSharp);
+        let js = ed.cur().mode.lang() == Some(Lang::JavaScript);
+        let mut normalized_tab = None;
         let mut shift: isize = 0;
         let mut prev_old = 0usize;
         let mut prev_new = 0usize;
         for (ow, nw) in old_spans.iter().zip(&new_spans) {
             let old_gap = &old[prev_old..ow.start];
             let new_gap = &new[prev_new..nw.start];
+            // Keep point between the two sentence spaces even when
+            // the rest of the gap (such as a line break) disappears.
+            if (csharp || js)
+                && new_gap == "  "
+                && old_gap.starts_with("  ")
+                && pt == start + prev_old + 1
+            {
+                retained_space = Some(start + prev_new + 1);
+            }
             if old_gap != new_gap {
                 if old_gap.contains('\n') {
                     join = Some(nw.start - usize::from(new_gap.ends_with(' ')));
@@ -628,8 +648,10 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                     }
                 } else if old_gap.len() > new_gap.len()
                     && (old_gap.starts_with(new_gap)
-                        || (ed.cur().mode.lang() == Some(Lang::Cpp)
-                            && new_gap == " "
+                        || (matches!(
+                            ed.cur().mode.lang(),
+                            Some(Lang::C | Lang::Cpp | Lang::CSharp)
+                        ) && new_gap == " "
                             && old_gap.bytes().all(|c| matches!(c, b' ' | b'\t'))))
                 {
                     spaces = Some(nw.start);
@@ -643,6 +665,11 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                     if a == '\t' && b == ' ' {
                         let pos = start + prev_new + gp;
                         ed.replace(pos..pos + 1, " ")?;
+                        // In C# the tab normalization follows joining
+                        // lines and can be the last edit seen on redo.
+                        if csharp {
+                            normalized_tab = Some(pos - start);
+                        }
                     } else if a != b {
                         break;
                     }
@@ -688,7 +715,7 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                     // the space exclude both halves of the join.
                     ed.replace_in_place(s..end, " ")?;
                 } else if s < end || gp < new_gap.len() {
-                    if ed.cur().mode.lang() == Some(Lang::Make)
+                    if (ed.cur().mode.lang() == Some(Lang::Make) || ((csharp || js) && !padded))
                         && gp == new_gap.len()
                         && !old_gap.contains('\n')
                     {
@@ -701,13 +728,13 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
             prev_old = ow.end;
             prev_new = nw.end;
         }
-        // In C++ too, a run of spaces collapses after all tabs have
+        // In C-style comments a run of spaces collapses after all tabs have
         // become spaces, even a tab farther along the same line.
         if ed.cur().mode == crate::buffer::Mode::Text
-            || (ed.cur().mode.lang() == Some(Lang::Cpp)
+            || (fills_padding
                 && !padded
                 && old_tail == new_tail
-                && !old.contains('\n')
+                && (!old.contains('\n') || normalized_tab.is_some())
                 && !new.contains('\n'))
             || matches!(
                 ed.cur().mode.lang(),
@@ -719,6 +746,7 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                 .map(|i| i + 1)
                 .or_else(|| (old_tail != new_tail).then_some(last_new))
                 .or(spaces)
+                .or(normalized_tab)
                 .or(join);
             if let Some(pos) = redo {
                 let point = ed.point();
@@ -751,7 +779,7 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
         ed.cur_mut().text.record_unchanged(point, start + words_end);
     }
     match before {
-        _ if cpp_close.is_some_and(|close| pt > close) => {
+        _ if block_close.is_some_and(|close| pt > close) => {
             ed.set_point(pt.saturating_add_signed(delta))
         }
         Some((k, at_word_end)) => {
@@ -1076,7 +1104,7 @@ fn fill_text_range(
         bol = eol + 1;
     }
     let prefix: fn(&str) -> &str = match ed.cur().mode.lang() {
-        Some(Lang::Cpp) => cpp_prefix,
+        Some(Lang::C | Lang::Cpp) => cpp_prefix,
         Some(Lang::Markdown) => markdown_prefix,
         Some(l) if l.is_markup() => leading_blanks,
         _ => adaptive_prefix,
@@ -1284,6 +1312,11 @@ fn comment_starters_at(ed: &mut Editor, pos: usize) -> &'static [&'static str] {
     if lang == Some(Lang::Php) {
         return &["//", "/*", "#"];
     }
+    // C defaults to inserting block comments, but both starters
+    // select comment filling even before point reaches their text.
+    if lang == Some(Lang::C) {
+        return &["//", "/*"];
+    }
     match lang.and_then(|l| l.info().comment_start) {
         Some(s) if s.starts_with('#') => &["#"],
         Some(s) if s.starts_with("--") => &["--"],
@@ -1344,7 +1377,7 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
     }
     if literal_at(pos).is_some()
         || (st.lang == Some(Lang::Proto) && st.open_quote_on_line(pos, "\"").is_some())
-        || (matches!(st.lang, Some(Lang::Go | Lang::Cpp)) && st.open_quote_on_line(pos, "\"'").is_some())
+        || (matches!(st.lang, Some(Lang::Go | Lang::C | Lang::Cpp)) && st.open_quote_on_line(pos, "\"'").is_some())
         // The shell tree puts a parameter expansion back in code.
         // The syntax table still sees the surrounding quotes there.
         || (st.lang == Some(Lang::Bash) && st.open_quote_on_line(pos, "\"'").is_some())
@@ -1362,8 +1395,10 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
     let mut p = t.line_beginning(pos);
     // The grammar may lose an unclosed block comment altogether.
     // A break or transposition can leave point on a subsequent line.
-    if matches!(st.lang, Some(Lang::C | Lang::Cpp | Lang::Go | Lang::Tsx))
-        && st.tree.is_some_and(|tree| tree.root_node().has_error())
+    if matches!(
+        st.lang,
+        Some(Lang::C | Lang::Cpp | Lang::Go | Lang::Tsx | Lang::JavaScript)
+    ) && st.tree.is_some_and(|tree| tree.root_node().has_error())
     {
         for (at, ch) in t
             .chars_before(eol)
@@ -1396,10 +1431,11 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
             if super::comment::elixir_quote_at(&st, p + s.len()) == Some(true) {
                 return true;
             }
-            // In unfinished C++, a comment starter inside a string
+            // In unfinished C and C++, a comment starter inside a string
             // still selects text filling on the whole line.
             return literal_at(p + s.len()).is_some()
-                || (st.lang == Some(Lang::Cpp) && st.open_quote_on_line(p, "\"'").is_some());
+                || (matches!(st.lang, Some(Lang::C | Lang::Cpp))
+                    && st.open_quote_on_line(p, "\"'").is_some());
         }
         p = t.next_char_pos(p);
     }
@@ -1488,6 +1524,13 @@ fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
         return None;
     }
     let (kind, r) = match st.literal_at(pt) {
+        // A missing brace can follow a line comment at exactly its
+        // end. At that position the cursor sees the brace instead.
+        Some((Context::Comment, ref r))
+            if lang == Lang::JavaScript && pt == r.end && st.comment_leaf_at(pt).is_none() =>
+        {
+            return Some(None);
+        }
         // These modes fill a comment on this line only when the
         // tree-sitter cursor is in it. YAML block scalars are above.
         _ if matches!(lang, Lang::Yaml | Lang::GoMod) => {
@@ -1543,7 +1586,10 @@ fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
         Context::Comment if r.len() >= 2 && t.starts_with_at(r.start, "/*") => {
             // Filling an empty C block comment leaves the padding
             // untouched but moves point to the start of that padding.
-            let mut p = block_comment(t, &r, pt, lang == Lang::Css);
+            let mut p = block_comment(t, &r, pt, lang);
+            if lang == Lang::JavaScript && t.starts_with_at(r.start, "/**") && r.contains(&pt) {
+                return Some(p.and_then(|p| jsdoc_description(t, &r, pt, p)));
+            }
             if c_ts_common(lang)
                 && r.len() >= 4
                 && t.starts_with_at(r.end - 2, "*/")
@@ -1554,7 +1600,7 @@ fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
                     open += 1;
                 }
                 if let Some(p) = &mut p {
-                    let opening_tab = lang == Lang::Cpp && t.char_at(open) == Some('\t');
+                    let opening_tab = fills_padding(lang) && t.char_at(open) == Some('\t');
                     // In TSX the trailing padding belongs to the
                     // delimiter. Filling leaves point after the text.
                     if lang == Lang::Tsx && pt > p.texts[0].end && pt <= r.end - 2 {
@@ -1563,11 +1609,17 @@ fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
                     if p.texts[0].start > open + 1 || opening_tab {
                         p.first_prefix.truncate(open - p.range.start);
                         p.first_prefix.push(' ');
-                        if pt > open && pt < p.texts[0].start {
+                        // At the first deleted blank point is already
+                        // where it belongs after normalizing the gap.
+                        // Advancing it would make undo insert backward.
+                        if pt > open
+                            && pt < p.texts[0].start
+                            && !(matches!(lang, Lang::CSharp | Lang::JavaScript) && pt == open + 1)
+                        {
                             ed.set_point(p.texts[0].start);
                         }
                     }
-                } else if lang == Lang::Cpp && open < r.end - 2 {
+                } else if fills_padding(lang) && open < r.end - 2 {
                     // In a padded empty block the entire gap belongs
                     // to the closer. It still participates in undo.
                     p = Some(Paragraph {
@@ -1732,9 +1784,9 @@ fn line_comment(
         let eol = t.line_end(l);
         let first = comment_between(bol, eol)?;
         let mut m = first.start;
-        // Adjacent block and line comments on a C++ line share a
+        // Adjacent block and line comments on a C or C++ line share a
         // fill prefix. Keep any intervening code outside the fill.
-        if st.lang == Some(Lang::Cpp)
+        if matches!(st.lang, Some(Lang::C | Lang::Cpp))
             && l == line
             && t.starts_with_at(m, "/*")
             && first.end <= r.start
@@ -1765,7 +1817,7 @@ fn line_comment(
         let continued = ts == eol
             && matches!(
                 st.lang,
-                Some(Lang::Go | Lang::GoMod | Lang::Elixir | Lang::Php)
+                Some(Lang::Go | Lang::GoMod | Lang::Elixir | Lang::Php | Lang::JavaScript)
             )
             && l + 1 < t.line_count()
             && comment_line(l + 1).is_some_and(|(_, text)| text < t.line_end(l + 1));
@@ -1888,6 +1940,59 @@ fn line_comment(
     })
 }
 
+/// JSDoc fills one description. The tag, optional type, parameter
+/// name and their padding stay outside the editable text.
+fn jsdoc_description(t: &Text, r: &Range<usize>, pt: usize, mut p: Paragraph) -> Option<Paragraph> {
+    let text = &mut p.texts[0];
+    let mut start = text.start;
+    // The first padding space belongs to the opener. Later
+    // paragraphs can also be filled from the separator before them.
+    let mut from = if t.line_of(start) > t.line_of(r.start) + 1 {
+        r.start
+    } else {
+        t.chars_before(start)
+            .take_while(|&(_, c)| matches!(c, ' ' | '\t'))
+            .last()
+            .map_or(start, |(pos, _)| pos + 1)
+    };
+    if t.char_at(start) == Some('@') {
+        let next_word = |at| {
+            t.chars_from(at)
+                .take_while(|&(pos, _)| pos < text.end)
+                .find(|&(_, ch)| ch.is_whitespace())
+                .map(|(pos, ch)| (pos + ch.len_utf8(), skip_blanks(t, pos)))
+        };
+        let tag = start;
+        (from, start) = next_word(start)?;
+        let param = matches!(
+            t.slice_string(tag..start).trim_end(),
+            "@param" | "@arg" | "@argument"
+        );
+        if t.char_at(start) == Some('{') {
+            let (close, _) = t
+                .chars_from(start)
+                .take_while(|&(pos, _)| pos < text.end)
+                .find(|&(_, c)| c == '}')?;
+            (from, start) = next_word(close)?;
+        }
+        if param {
+            (from, start) = next_word(start)?;
+        }
+    }
+    if pt < from || pt > r.end - 2 || start >= text.end {
+        return None;
+    }
+    p.first_prefix = t.slice_string(p.range.start..start);
+    text.start = start;
+    // A closer sharing the last line is part of the filled text.
+    if t.line_of(p.range.end) == t.line_of(r.end) {
+        p.texts.last_mut()?.end = r.end;
+        p.range.end = r.end;
+        p.suffix.clear();
+    }
+    Some(p)
+}
+
 /// The paragraph of block comment `r` (`/* ... */`) around point's line:
 /// its lines with text, after `/*` on the first line and an optional `*`
 /// on the others, up to the closing `*/`. With `delimiters`, as
@@ -1895,7 +2000,9 @@ fn line_comment(
 /// as text: the `/*` and the `*/` are words of the paragraph they are in,
 /// a blank apart from the others and moved to a new line with them, and
 /// from a line without text the paragraph is the next one.
-fn block_comment(t: &Text, r: &Range<usize>, pt: usize, delimiters: bool) -> Option<Paragraph> {
+fn block_comment(t: &Text, r: &Range<usize>, pt: usize, lang: Lang) -> Option<Paragraph> {
+    let delimiters = lang == Lang::Css;
+    let jsdoc = lang == Lang::JavaScript && t.starts_with_at(r.start, "/**");
     let (first_line, last_line) = (t.line_of(r.start), t.line_of(r.end - 1));
     let close = r.end - 2;
     // Where each line's text starts and ends.
@@ -1903,7 +2010,11 @@ fn block_comment(t: &Text, r: &Range<usize>, pt: usize, delimiters: bool) -> Opt
         let bol = t.line_start(l);
         let mut ts = if l == first_line {
             let mut p = r.start + 2;
-            while matches!(t.char_at(p), Some('*' | '!')) && p < close {
+            // In JavaScript a leading ! is sentence punctuation.
+            while p < close
+                && (t.char_at(p) == Some('*')
+                    || (lang != Lang::JavaScript && t.char_at(p) == Some('!')))
+            {
                 p += 1;
             }
             skip_blanks(t, p)
@@ -1920,18 +2031,33 @@ fn block_comment(t: &Text, r: &Range<usize>, pt: usize, delimiters: bool) -> Opt
         ts..trim_end(t, ts, end)
     };
     let mut line = t.line_of(pt).clamp(first_line, last_line);
-    while delimiters && line < last_line && text(line).is_empty() {
+    while (delimiters || (jsdoc && line > first_line)) && line < last_line && text(line).is_empty()
+    {
         line += 1;
+    }
+    // C# can fill from a delimiter on its own line. Use the paragraph
+    // beginning on the next line, or the one above a trailing separator.
+    if lang == Lang::CSharp && text(line).is_empty() {
+        if line < last_line && !text(line + 1).is_empty() {
+            line += 1;
+        } else {
+            while line > first_line && text(line).is_empty() {
+                line -= 1;
+            }
+        }
     }
     if text(line).is_empty() {
         return None;
     }
+    // Each JSDoc tag begins a paragraph, including continuation
+    // lines up to the next tag.
+    let tag = |l| jsdoc && t.char_at(text(l).start) == Some('@');
     let mut first = line;
-    while first > first_line && !text(first - 1).is_empty() {
+    while first > first_line && !tag(first) && !text(first - 1).is_empty() {
         first -= 1;
     }
     let mut last = line;
-    while last < last_line && !text(last + 1).is_empty() {
+    while last < last_line && !tag(last + 1) && !text(last + 1).is_empty() {
         last += 1;
     }
     let mut texts: Vec<Range<usize>> = (first..=last).map(text).collect();
@@ -1953,6 +2079,13 @@ fn block_comment(t: &Text, r: &Range<usize>, pt: usize, delimiters: bool) -> Opt
         " ".repeat(texts[0].start - t.line_start(first))
     };
     let mut first_prefix = prefix(first);
+    if lang == Lang::CSharp && first == first_line && last > first {
+        let opener = first_prefix.trim_end_matches([' ', '\t']).len();
+        if first_prefix.len() > opener {
+            first_prefix.truncate(opener);
+            first_prefix.push(' ');
+        }
+    }
     if delimiters && first == first_line {
         texts[0].start = r.start;
         first_prefix = t.slice_string(t.line_start(first)..r.start);

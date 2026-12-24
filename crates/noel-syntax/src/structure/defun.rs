@@ -344,6 +344,14 @@ impl Structure<'_> {
                 .filter(|&line| self.comment_line(line))
                 .unwrap_or(bol)
         };
+        // Tree-sitter can parse declarations after an unfinished
+        // C comment opener. The lines following it still count as
+        // comment text for mark-defun, up to the opener's own line.
+        if self.lang == Some(Lang::C)
+            && let Some(at) = self.unfinished_block_comment(line)
+        {
+            return self.text.next_char_pos(self.text.eol(at));
+        }
         let mut head = start(line);
         while head > 0 {
             let prev = self.text.bol(head - 1);

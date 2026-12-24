@@ -518,6 +518,17 @@ impl Iterator for Graphemes<'_> {
             self.pos += 1;
             return Some((at, CompactString::from(&rest[..1])));
         }
+        // A format control after a non-emoji is a display boundary
+        // even if Unicode would join it to the preceding character.
+        // Recognize it before scanning and copying a whole cluster on
+        // every step through a run of joiners.
+        let mut chars = rest.chars();
+        let first = chars.next()?;
+        if !is_emoji(first) && chars.next().is_some_and(is_format_control) {
+            let at = self.pos;
+            self.pos += first.len_utf8();
+            return Some((at, CompactString::from(&rest[..first.len_utf8()])));
+        }
         let near = &rest[..rest.floor_char_boundary(CLUSTER_MAX)];
         let g = near.graphemes(true).next()?;
         // A grapheme reaching the end of a chunk that isn't the end of the
@@ -1156,6 +1167,30 @@ mod tests {
         let text = Text::from_str(&format!("{}{family}\n", "x".repeat(5000)));
         let glyphs: Vec<_> = Graphemes::new(&text, 4990, text.len()).collect();
         assert_eq!(glyphs[10].1.as_str(), family);
+    }
+
+    #[test]
+    fn wrapping_joiners_counts_controls_but_keeps_joined_emoji() {
+        // Seed 2027921506 inserted 4,243 joiners and repeated the
+        // insertion. The batch oracle cannot exercise the repeated
+        // row lookups that made redisplay of that line stall.
+        let n = 2 * 4243;
+        let joiners = "\u{200d}".repeat(n);
+        let emoji = "👩\u{200d}💻";
+        let text = Text::from_str(&format!("漢{joiners}{emoji}\t!"));
+        let p = p(80);
+        let after = "漢".len() + joiners.len();
+        assert_eq!(current_column(&text, after, p.tab_width), n + 2);
+        assert_eq!(move_to_column(&text, 0, n + 2, p.tab_width), (after, n + 2));
+        let start = row_start_of(&text, after, &p);
+        let rows = rows_from(&text, start, 1, &p);
+        let row = &rows[0];
+        let i = row.glyphs.iter().position(|g| g.pos == after).unwrap();
+        assert_eq!(row.glyphs[i - 1].kind, GlyphKind::Glyphless);
+        assert_eq!(row.glyphs[i].cells[0].as_str(), emoji);
+        assert_eq!(row.glyphs[i].width, 2);
+        assert_eq!(row.glyphs[i + 1].kind, GlyphKind::Tab);
+        assert_eq!(row.line_col + row.end_col, n + 7);
     }
 
     fn p(width: usize) -> Params {

@@ -1,0 +1,9 @@
+# Undo restores point inside the padding at the start of a block comment.
+--- file a.cs
+class C
+{
+    /* <point> Test   */
+}
+--- mode csharp-ts-mode
+--- keys
+M-q C-/

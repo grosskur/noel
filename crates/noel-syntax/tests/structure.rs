@@ -85,15 +85,6 @@ const DEVIATIONS: &[Deviation] = &[
          around it",
     ),
     dev(
-        "c.c",
-        &["fl-1", "dl-1"],
-        19,
-        20,
-        "after an #include's file name, c-ts-mode moves back as if the \
-         include line, not the name's string, were the list; noel moves \
-         over the string",
-    ),
-    dev(
         "toml.toml",
         &["bod1", "bod2", "md"],
         73,

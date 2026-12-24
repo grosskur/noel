@@ -1,0 +1,11 @@
+# Keep point inside the two spaces preserved across a join.
+--- file a.cs
+class A
+{
+    /* Test. <point>  <mark>
+     * thing
+     */
+}
+--- mode csharp-ts-mode
+--- keys
+M-q

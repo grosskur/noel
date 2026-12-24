@@ -1,0 +1,9 @@
+# A broken function header lines up with the first token.
+--- file a.js
+// total
+ <point>sum(a, b) {
+     return a + b;
+ }
+--- mode js-ts-mode
+--- keys
+C-x h C-M-\

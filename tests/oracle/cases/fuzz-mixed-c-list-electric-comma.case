@@ -1,0 +1,10 @@
+# An electric comma leaves the indentation intact when no argument precedes it.
+--- file a.c
+void f(void) {
+  foo(
+   <point>
+);
+}
+--- mode c-ts-mode
+--- keys
+,

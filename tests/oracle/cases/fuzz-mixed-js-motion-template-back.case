@@ -1,0 +1,6 @@
+# A backquote behind point blocks the scan inside the comment (2027910843).
+--- file a.js
+// greet = name => `<point>Hi, ${name}!`;
+--- mode js-ts-mode
+--- keys
+C-M-p

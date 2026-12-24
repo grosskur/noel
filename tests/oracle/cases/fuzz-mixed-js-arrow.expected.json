@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "function f() {\n    return items.reduce((n, x)\n    => n + x, 0);\n}\n",
+  "point": 51,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "function f() {\n    return items.reduce((n, x) => n + x, 0);\n}\n"
+  },
+  "minibuffer": null
+}

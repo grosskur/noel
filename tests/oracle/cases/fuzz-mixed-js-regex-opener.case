@@ -1,0 +1,9 @@
+# A regular expression recovered in a broken statement is not a comment opener.
+--- file a.js
+function foo() {
+    /* open
+     * li<point>ne
+}
+--- mode js-ts-mode
+--- keys
+M-;

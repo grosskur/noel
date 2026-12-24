@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cs",
+  "text": "class C\n{\n\t表\n    λ\n}\n",
+  "point": 20,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cs": "class C\n{\n      /*\t表 */\n    /* λ */\n}\n"
+  },
+  "minibuffer": null
+}

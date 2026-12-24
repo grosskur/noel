@@ -1,0 +1,21 @@
+{
+  "buffer": "a.c",
+  "text": "//  label() {}\n",
+  "point": 4,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "// Write a label.\nvoid"
+  ],
+  "message": null,
+  "buffers": [
+    "a.c",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.c": "// // Write a label.\nvoid label() {}\n"
+  },
+  "minibuffer": null
+}

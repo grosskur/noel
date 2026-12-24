@@ -1,0 +1,7 @@
+# Skip a block comment whose closing delimiter was deleted (2027041777).
+--- file a.c
+<point>/*
+int add(int a, int b) { return a + b; }
+--- mode c-ts-mode
+--- keys
+C-M-k

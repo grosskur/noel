@@ -1,0 +1,12 @@
+# A broken parameter list does not pull in the opening brace.
+--- file a.c
+struct point {
+    int x, y;
+};
+
+void step(struct point *<point>{
+    ++p->x;
+}
+--- mode c-ts-mode
+--- keys
+RET

@@ -1,0 +1,7 @@
+# A continuation keeps the empty first comment’s padding.
+--- file a.js
+let x; // <point>
+       // hello
+--- mode js-ts-mode
+--- keys
+M-q

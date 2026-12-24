@@ -1,0 +1,9 @@
+# Normalize a leading tab in the block comment.
+--- file a.cs
+class C
+{
+    /*	R<point>ésumé. */
+}
+--- mode csharp-ts-mode
+--- keys
+M-q

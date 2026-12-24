@@ -1,0 +1,12 @@
+# From the opening delimiter, fill the following paragraph of a doc comment.
+--- file a.cs
+class C
+{
+    <point>/**
+     * These two
+     * lines join.
+     */
+}
+--- mode csharp-ts-mode
+--- keys
+M-q

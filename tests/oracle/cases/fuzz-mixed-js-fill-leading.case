@@ -1,0 +1,6 @@
+# Undo restores the initial point in extra comment padding.
+--- file a.js
+/* <point>  hello */
+--- mode js-ts-mode
+--- keys
+M-q C-/

@@ -2431,12 +2431,16 @@ Indentation strategies, per language:
    and leaves right 16 lines of later names that rule had a level too
    far in.
 
-   While editing incomplete Go and C++, the editor applies the
-   mode's rules to the recovered tree. An opening parenthesis alone
-   needn't make the next line a continuation. Go keeps the indentation
-   of a fragment left by splitting a statement. Complete statements
-   after the first still follow gofmt (§2.3). The standalone formatter
-   retains its bracket-based fallback.
+   While editing incomplete Go, C, C++, C# and JavaScript, the
+   editor applies the mode's rules to the recovered tree. An opening
+   parenthesis alone needn't make the next line a continuation. Go keeps
+   the indentation of a fragment left by splitting a statement. Complete
+   statements after the first still follow gofmt (§2.3). When a new C#
+   declaration at the end of the buffer has no block node yet, its
+   braces can still supply indentation. In C, a missing alignment
+   anchor stops electric indentation quietly. An explicit indentation
+   command reports the error and leaves the current batch untouched.
+   The standalone formatter retains its bracket-based fallback.
 
    A `<script>` in
    an `mhtml-ts-mode` buffer has the same table as a JavaScript file,
@@ -2641,9 +2645,13 @@ formatter-clean code, reindenting every line must change nothing.
   - `show-paren-mode` matches the first and last tokens of a list,
     Lua's `function` and `end`, and `repeat` with the condition after
     its `until`, and falls back to the character scan elsewhere.
-  - `C-M-a` and `C-M-e` move between defun nodes, nested ones included:
-    without entering one, then to the start of the line if only blanks
-    are before it, or to the next line if only blanks are after it.
+  - `C-M-a` and `C-M-e` move between definitions. They go to the start
+    of the line if only blanks precede the destination, or to the next
+    line if only blanks follow it. C and YAML navigate top-level
+    definitions. In C this includes typedefs and macro definitions.
+    Inside a nested C function, `C-c C-q` reindents the outer function
+    and `M-q` the inner one. In both C and C++, a preprocessor
+    conditional from its opening directive through `#endif` is a list.
   - `C-M-h` is lisp.el's `mark-defun` over those motions: with a
     region it takes in the next defun, by lisp's `end-of-defun`, which
     a mode's own `C-M-e` isn't, and with no next one moves the mark
@@ -2794,7 +2802,9 @@ formatter-clean code, reindenting every line must change nothing.
   text: then the region is filled, each of its paragraphs by itself.
   What filling does is the mode's: the modes that fill as C does (C,
   C++, C#, Java, Kotlin, Rust, JavaScript, TypeScript, Go) fill the
-  comment at point and leave code and strings alone. YAML and `go.mod`
+  comment at point and leave code and strings alone. In JavaScript
+  each JSDoc tag starts a new paragraph. Filling a description leaves
+  its tag, parameter name and type annotation in place. YAML and `go.mod`
   fill a comment on point's line when the tree-sitter cursor is in it.
   In a YAML block scalar, filling covers all the paragraphs of the body
   and preserves the line with the `|` or `>` indicator. Python fills

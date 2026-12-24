@@ -1,0 +1,8 @@
+# A line beginning with the arrow stays at the level of its parameters.
+--- file a.js
+function f() {
+    return items.reduce((n, x) <point>=> n + x, 0);
+}
+--- mode js-ts-mode
+--- keys
+RET

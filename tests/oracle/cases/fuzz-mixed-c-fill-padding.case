@@ -1,0 +1,6 @@
+# Filling the existing text moves point before the closing padding.
+--- file a.c
+/* block comment <point>*/
+--- mode c-ts-mode
+--- keys
+M-q

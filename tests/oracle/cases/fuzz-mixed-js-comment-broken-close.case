@@ -1,0 +1,9 @@
+# Splitting a block comment closer can leave a recovered binary expression.
+--- file a.js
+class A {
+    /* hello *<point>/
+    f() {}
+}
+--- mode js-ts-mode
+--- keys
+RET

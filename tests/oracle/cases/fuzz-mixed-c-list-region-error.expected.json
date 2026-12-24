@@ -1,0 +1,19 @@
+{
+  "buffer": "a.c",
+  "text": "void f(void) {\n    int value = 1;\n    call(\n        /* first argument */\n        value);\n}\n",
+  "point": 1,
+  "mark": 92,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrong type argument: integer-or-marker-p, nil",
+  "buffers": [
+    "a.c",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.c": "void f(void) {\n    int value = 1;\n    call(\n        /* first argument */\n        value);\n}\n"
+  },
+  "minibuffer": null
+}

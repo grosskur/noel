@@ -1,0 +1,12 @@
+# Kill the recovered conditional after splitting endif (2027911387).
+--- file a.c
+<point>#ifdef DEBUG
+int debug = 1;
+#else
+int debug = 0;
+#e
+ndif
+int f() {}
+--- mode c-ts-mode
+--- keys
+C-M-k

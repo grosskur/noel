@@ -1,0 +1,9 @@
+# Redo of filling an unchanged block comment returns to its closing padding.
+--- file a.cs
+class C
+{
+    /* The fi<point>rst item. */
+}
+--- mode csharp-ts-mode
+--- keys
+M-q C-/ C-?

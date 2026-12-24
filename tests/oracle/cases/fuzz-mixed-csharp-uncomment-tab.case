@@ -1,0 +1,10 @@
+# Uncommenting preserves the tab stop without the redundant indentation.
+--- file a.cs
+class C
+{
+      <point>/*	表 */
+    /* λ */
+}
+--- mode csharp-ts-mode
+--- keys
+C-u 2 C-x C-;

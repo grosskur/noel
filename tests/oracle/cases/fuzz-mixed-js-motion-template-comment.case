@@ -1,0 +1,7 @@
+# Pass over the quoted braces in a comment (2027910645).
+--- file a.js
+// <point>greet = name => `Hi, ${name}!`;
+f();
+--- mode js-ts-mode
+--- keys
+C-M-n

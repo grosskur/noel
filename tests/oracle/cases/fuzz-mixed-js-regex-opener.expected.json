@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "function foo() {\n    /* open\n     * line\t\t\t// \n}\n",
+  "point": 47,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "function foo() {\n    /* open\n     * line\n}\n"
+  },
+  "minibuffer": null
+}

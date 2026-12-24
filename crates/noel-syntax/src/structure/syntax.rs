@@ -1192,6 +1192,12 @@ impl<'s, 't> Units<'s, 't> {
     fn is_unit(&self, n: Node) -> bool {
         n.child_count() == 0
             || self.kinds.is_some_and(|k| k.atom(n))
+            // A broken declaration can leave bare quotes directly in
+            // an error node. Scan its characters together so a quote
+            // can protect the braces between it and the next one.
+            || (matches!(self.st.lang, Some(Lang::CSharp | Lang::C | Lang::JavaScript))
+                && n.is_error()
+                && n.children(&mut n.walk()).any(|c| c.kind() == "\""))
             // HCL wraps each delimiter in its own named node. The
             // brace inside would have no sibling to pair it with.
             || (matches!(self.st.lang, Some(Lang::Hcl | Lang::Terraform))
@@ -1457,8 +1463,10 @@ impl<'s, 't> Units<'s, 't> {
                         (!has(&text, o) || has(&text, c) || sibling(&top.children[me + 1..], c))
                             && (!has(&text, c) || has(&text, o) || sibling(&top.children[..me], o))
                     }));
+        // JavaScript's dollar sign starts the tree's substitution,
+        // but isn't an expression prefix in the character scan.
         let prefix_end = match text.find(['(', '[', '{']) {
-            Some(i) if brackets => n.start_byte() + i,
+            Some(i) if brackets && self.st.lang != Some(Lang::JavaScript) => n.start_byte() + i,
             _ => n.start_byte(),
         };
         Unit::Token {
@@ -1575,6 +1583,17 @@ impl Units<'_, '_> {
                 if n.start_byte() > self.pos {
                     let u = Unit::Chars(self.pos, n.start_byte());
                     self.pos = n.start_byte();
+                    return Some(u);
+                }
+                // An unclosed block comment in C can parse as
+                // division followed by a pointer expression. A scan
+                // reaching its opener still skips to the buffer end.
+                if self.st.lang == Some(Lang::C)
+                    && n.kind() == "/"
+                    && self.st.text.starts_with_at(self.pos, "/*")
+                {
+                    let u = Unit::Comment(self.pos, self.hi);
+                    self.pos = self.hi;
                     return Some(u);
                 }
                 if !self.is_unit(n) {
@@ -1919,15 +1938,25 @@ impl<'s, 't> Items<'s, 't> {
         (r.end == self.at).then_some(r.start)
     }
 
+    /// Comments the character scanner recognizes outside a parsed
+    /// token, including a second opener inside a comment.
+    fn slash_comments(&self) -> bool {
+        matches!(
+            self.st.lang,
+            Some(Lang::Php | Lang::Go | Lang::Cpp | Lang::C | Lang::CSharp | Lang::JavaScript)
+        )
+    }
+
     /// YAML and TOML strings and Markdown code spans are paired from the
-    /// current scan position. In go.work, Ruby, Protobuf and Elixir the
-    /// text of a comment can also contain quoted sexps.
+    /// current scan position. In code the text of a comment or a
+    /// damaged declaration can also contain quoted sexps.
     fn quoted_atom(&mut self, delim: char, start: usize, end: usize) -> Option<Item> {
         let unclosed_is_error = match self.st.lang {
             Some(Lang::Markdown) if delim == '`' => true,
             Some(Lang::Make | Lang::Php | Lang::Ruby) => true,
             Some(Lang::Sql) if delim == '\'' => true,
-            Some(Lang::Go) if delim != '`' => true,
+            Some(Lang::Go | Lang::C | Lang::CSharp) if delim != '`' => true,
+            Some(Lang::JavaScript) => true,
             Some(Lang::Dockerfile | Lang::GoMod | Lang::GoWork | Lang::Elixir) if delim == '"' => {
                 true
             }
@@ -2026,10 +2055,7 @@ impl Items<'_, '_> {
                     // A character scan can encounter a block comment
                     // without its own node, even within another comment.
                     if c == '/'
-                        && matches!(
-                            self.st.lang,
-                            Some(Lang::Php | Lang::Sql | Lang::Go | Lang::Cpp)
-                        )
+                        && (self.slash_comments() || self.st.lang == Some(Lang::Sql))
                         && matches!(u, Unit::Chars(..))
                         && at + 2 <= end
                         && self.st.text.starts_with_at(at, "/*")
@@ -2055,10 +2081,7 @@ impl Items<'_, '_> {
                         && let Some(delim) = self
                             .st
                             .line_comment_delimiter()
-                            .or_else(|| {
-                                matches!(self.st.lang, Some(Lang::Php | Lang::Go | Lang::Cpp))
-                                    .then_some("//")
-                            })
+                            .or_else(|| self.slash_comments().then_some("//"))
                             .or_else(|| (self.st.lang == Some(Lang::Sql)).then_some("--"))
                             .or_else(|| (self.st.lang == Some(Lang::Elixir)).then_some("#"))
                         && at + delim.len() <= end
@@ -2112,10 +2135,7 @@ impl Items<'_, '_> {
                     }
                     if c == '/'
                         && !quoted
-                        && matches!(
-                            self.st.lang,
-                            Some(Lang::Php | Lang::Sql | Lang::Go | Lang::Cpp)
-                        )
+                        && (self.slash_comments() || self.st.lang == Some(Lang::Sql))
                         && matches!(u, Unit::Chars(..))
                         && end >= start + 4
                         && self.st.text.char_before(self.at) == Some('*')

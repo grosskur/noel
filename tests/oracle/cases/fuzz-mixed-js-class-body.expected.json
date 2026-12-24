@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "class Counter\n {\n    step() {}\n}\n",
+  "point": 15,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "class Counter {\n    step() {}\n}\n"
+  },
+  "minibuffer": null
+}

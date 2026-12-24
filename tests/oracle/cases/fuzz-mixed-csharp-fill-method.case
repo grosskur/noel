@@ -1,0 +1,13 @@
+# Refilling a method after a transposition respects the parser's recovered body.
+--- file a.cs
+class C
+{
+    int F(int a)
+        a > 0 (if)
+    {
+  <point>return a;
+    }
+}
+--- mode csharp-ts-mode
+--- keys
+M-q

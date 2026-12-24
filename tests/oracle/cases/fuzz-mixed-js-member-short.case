@@ -1,0 +1,8 @@
+# For a short receiver the character offset can extend onto the new line.
+--- file a.js
+function f() {
+    x.<point>call();
+}
+--- mode js-ts-mode
+--- keys
+RET

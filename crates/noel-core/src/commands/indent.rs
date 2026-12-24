@@ -606,12 +606,15 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
             ed.cur().mode.lang(),
             Some(
                 Lang::Bash
+                    | Lang::C
                     | Lang::Cpp
+                    | Lang::CSharp
                     | Lang::Diff
                     | Lang::Make
                     | Lang::Elixir
                     | Lang::Php
                     | Lang::Ruby
+                    | Lang::JavaScript
                     | Lang::Tsx
                     | Lang::Yaml
                     | Lang::Markdown
@@ -625,11 +628,11 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
     // The lines treesit's indent-region has reindented in its batch,
     // each with the column it had.
     let mut moved: Vec<(usize, usize)> = Vec::new();
-    // In mhtml-ts-mode a batch's lines are all worked out before any of
-    // them is changed, which is how treesit's indent-region goes about
-    // it. A change in a `<script>` has the HTML grammar read the whole
-    // element again, and that for each line of a long one takes too long.
-    let planned = ed.cur().mode.lang().is_some_and(noel_syntax::Lang::is_page);
+    // In C a missing alignment anchor aborts the batch before treesit
+    // changes any of its lines. Plan HTML batches too, to avoid parsing
+    // the whole `<script>` element again after each line changes.
+    let c_batch = treesit_region && ed.cur().mode.lang() == Some(Lang::C);
+    let planned = c_batch || ed.cur().mode.lang().is_some_and(Lang::is_page);
     let mut plan: Vec<Option<Indentation>> = Vec::new();
     // Whether indent-region passes over a line: an empty one, and one
     // the mode's own leaves alone.
@@ -674,6 +677,15 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
                     .take_while(|&l| t.line_start(l) < stop)
                     .count();
                 plan = plan_batch(ed, line..line + batch, &passes_over);
+                if c_batch
+                    && let Some(Indentation::Error(message)) = plan
+                        .iter()
+                        .flatten()
+                        .find(|i| matches!(i, Indentation::Error(_)))
+                {
+                    result = Err(CmdError::user(message.clone()));
+                    break;
+                }
             }
         }
         if !passes_over(ed, line) {

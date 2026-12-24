@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "/** one */\n",
+  "point": 9,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No further undo information",
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "/** one */\n"
+  },
+  "minibuffer": null
+}

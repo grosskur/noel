@@ -1,0 +1,11 @@
+# Redo stops at the removed closer after uncommenting past the requested region.
+--- file a.cs
+class A
+{
+    /<point>* Test
+     * thing
+     */
+}
+--- mode csharp-ts-mode
+--- keys
+C-x C-; C-/ C-?

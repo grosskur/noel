@@ -1,0 +1,9 @@
+# A fresh blank line takes the block's indentation even after a deeper sibling.
+--- file a.c
+int f(void) {
+    int n = 1;
+    return n;<point>
+}
+--- mode c-ts-mode
+--- keys
+RET

@@ -1,0 +1,6 @@
+# At EOF an unpaired brace may not form a statement block.
+--- file a.js
+function f() {<point><eof>
+--- mode js-ts-mode
+--- keys
+RET

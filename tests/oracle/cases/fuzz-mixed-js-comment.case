@@ -1,0 +1,9 @@
+# Continued block comment text follows the preceding line.
+--- file a.js
+class A {
+    /* Advance <point>the counter. */
+    step() {}
+}
+--- mode js-ts-mode
+--- keys
+RET

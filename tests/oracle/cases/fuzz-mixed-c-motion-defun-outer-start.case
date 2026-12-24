@@ -1,0 +1,10 @@
+# An edit makes an inner block look like a function (2027901435).
+--- file a.c
+int f() {
+  i
+  f (x)<point> {}
+  return 1;
+}
+--- mode c-ts-mode
+--- keys
+C-M-a

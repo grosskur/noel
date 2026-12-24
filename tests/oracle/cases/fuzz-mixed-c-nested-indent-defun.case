@@ -1,0 +1,13 @@
+# The C mode command reindents the top-level function around point.
+--- file a.c
+int outer(int x)
+{
+    int inner(int n)
+    {
+        <point>return n + 1;
+    }
+    return inner(x);
+}
+--- mode c-ts-mode
+--- keys
+C-c C-q

@@ -1,0 +1,6 @@
+# JSDoc delimiters and single spaces stay outside ordinary block comment padding edits.
+--- file a.js
+/** one <point>*/
+--- mode js-ts-mode
+--- keys
+M-q C-/

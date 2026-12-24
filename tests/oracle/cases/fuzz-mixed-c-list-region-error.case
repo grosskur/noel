@@ -1,0 +1,11 @@
+# A missing alignment anchor stops the batch before changing any indentation.
+--- file a.c
+void f(void) {
+    int value = 1;
+    call(
+        /* first argument */
+        <point>value);
+}
+--- mode c-ts-mode
+--- keys
+C-x h C-M-\

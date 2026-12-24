@@ -1,0 +1,9 @@
+# Undo restores point after the docblock opener.
+--- file a.cs
+class C
+{
+    <point>/** Résumé. */
+}
+--- mode csharp-ts-mode
+--- keys
+C-x C-; C-/

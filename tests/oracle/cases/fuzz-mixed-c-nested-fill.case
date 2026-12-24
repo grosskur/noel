@@ -1,0 +1,13 @@
+# M-q reindents only the innermost function.
+--- file a.c
+int outer(int x)
+{
+    int inner(int n)
+    {
+        <point>return n + 1;
+    }
+    return inner(x);
+}
+--- mode c-ts-mode
+--- keys
+M-q

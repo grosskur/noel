@@ -1,0 +1,9 @@
+# Filling a padded block comment has an undo step even when the words fit.
+--- file a.cs
+class C
+{
+    /* The fi<point>rst item. */
+}
+--- mode csharp-ts-mode
+--- keys
+, M-q C-/

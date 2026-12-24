@@ -1,0 +1,11 @@
+# After joining comment lines, redo stops at the normalized tab.
+--- file a.cs
+class A
+{
+    /<point>*	Test
+     * thing
+     */
+}
+--- mode csharp-ts-mode
+--- keys
+M-q C-/ C-?

@@ -1,0 +1,10 @@
+# Keep point between sentence spaces after filling.
+--- file a.js
+/**
+ * A   sentence. <point> And   one more.
+ *
+ * More   text.
+ */
+--- mode js-ts-mode
+--- keys
+M-q

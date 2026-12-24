@@ -1,0 +1,8 @@
+# After a return keyword a detached unary expression has no extra indentation rule.
+--- file a.js
+function f() {
+    return <point>+n;
+}
+--- mode js-ts-mode
+--- keys
+RET

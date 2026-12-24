@@ -1,0 +1,10 @@
+# Move from the else branch to the matching directive.
+--- file a.c
+#ifdef DEBUG
+int debug = 1;
+#else
+int debug = <point>0;
+#endif
+--- mode c-ts-mode
+--- keys
+C-M-u

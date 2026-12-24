@@ -1,0 +1,10 @@
+# The start of a line comment selects comment filling even in block comment mode.
+--- file a.c
+void f(void) {
+    int x;
+    <point>// two  words
+    x = 1;
+}
+--- mode c-ts-mode
+--- keys
+M-q

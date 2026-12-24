@@ -1,0 +1,9 @@
+# Indenting an empty region leaves the surrounding indentation alone.
+--- file a.cs
+class C
+{
+  <point>int x;
+}
+--- mode csharp-ts-mode
+--- keys
+C-SPC C-M-\

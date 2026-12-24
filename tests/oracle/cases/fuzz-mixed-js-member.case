@@ -1,0 +1,8 @@
+# Follow the start of an inline member access after its dot.
+--- file a.js
+function f() {
+    return items.<point>reduce(sum);
+}
+--- mode js-ts-mode
+--- keys
+RET

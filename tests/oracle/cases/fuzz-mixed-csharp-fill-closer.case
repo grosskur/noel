@@ -1,0 +1,11 @@
+# From the closing delimiter, fill the previous paragraph.
+--- file a.cs
+class C
+{
+    /* Test
+     * item
+     <point>*/
+}
+--- mode csharp-ts-mode
+--- keys
+M-q

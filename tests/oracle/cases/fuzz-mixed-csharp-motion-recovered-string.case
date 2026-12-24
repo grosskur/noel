@@ -1,0 +1,6 @@
+# Pair the quotes in a transposed declaration (2027910306).
+--- file a.cs
+class C { public string $() => Label<point>"Hi, {Name}!"; }
+--- mode csharp-ts-mode
+--- keys
+C-M-f

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cs",
+  "text": "class C\n{\n    /*  Test   */\n}\n",
+  "point": 18,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Undo",
+  "buffers": [
+    "a.cs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cs": "class C\n{\n    /*  Test   */\n}\n"
+  },
+  "minibuffer": null
+}

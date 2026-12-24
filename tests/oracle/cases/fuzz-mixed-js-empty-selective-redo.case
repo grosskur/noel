@@ -1,0 +1,7 @@
+# A failed selective undo still starts a region undo sequence.
+--- file a.js
+<point>abc
+def
+--- mode js-ts-mode
+--- keys
+x C-/ C-n C-a C-SPC C-e C-/ C-?

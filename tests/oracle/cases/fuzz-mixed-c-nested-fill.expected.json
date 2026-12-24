@@ -1,0 +1,19 @@
+{
+  "buffer": "a.c",
+  "text": "int outer(int x)\n{\n  int inner(int n)\n  {\n    return n + 1;\n  }\n    return inner(x);\n}\n",
+  "point": 47,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.c",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.c": "int outer(int x)\n{\n    int inner(int n)\n    {\n        return n + 1;\n    }\n    return inner(x);\n}\n"
+  },
+  "minibuffer": null
+}

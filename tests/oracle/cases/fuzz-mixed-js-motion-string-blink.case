@@ -1,0 +1,6 @@
+# The quote in the narrowed prefix stops the backward scan.
+--- file a.js
+foo("abc<point>");
+--- mode js-ts-mode
+--- keys
+)

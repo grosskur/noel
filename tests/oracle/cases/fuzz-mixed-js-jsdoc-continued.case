@@ -1,0 +1,10 @@
+# Join continuation lines within one parameter.
+--- file a.js
+/**
+ * @param foo First   argument
+ *            <point>more   text.
+ * @param bar Second   argument.
+ */
+--- mode js-ts-mode
+--- keys
+M-q

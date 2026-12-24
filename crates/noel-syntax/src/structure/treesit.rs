@@ -243,10 +243,13 @@ const TSX: Things = Things {
 
 const JAVASCRIPT: Things = Things {
     list: |n| {
-        bracketed(n)
+        // Recovery can put trailing junk after the closing brace. The
+        // entire block remains a list, including the trailing error.
+        (!n.is_error() && bracketed(n))
             || kind_in(
                 n,
                 &[
+                    "statement_block",
                     "regex",
                     "template_string",
                     "template_substitution",
@@ -388,30 +391,10 @@ fn c_text(n: Node) -> bool {
     kind_has(n, &["comment", "raw_string_literal"])
 }
 
-const C: Things = Things {
-    // Strings too, from quote to quote.
-    list: |n| bracketed(n) || kind_in(n, &["string_literal", "system_lib_string"]),
-    sexp_default: never,
-    sexp_lists: true,
-    defun_semicolon: true,
-    defuns_only: false,
-    sexp: None,
-    // Functions, and structs, unions and enums with their bodies.
-    defun: |n| match n.kind() {
-        "function_definition" => true,
-        "struct_specifier" | "union_specifier" | "enum_specifier" => {
-            n.child_by_field_name("body").is_some()
-        }
-        _ => false,
-    },
-    sentence: Some(c_sentence),
-    text: Some(c_text),
-};
-
-/// c-ts-mode's lists, in c++-ts-mode: what brackets and angle brackets
+/// Lists in c-ts-mode and c++-ts-mode: what brackets and angle brackets
 /// enclose, strings from quote to quote, and the preprocessor's
 /// conditionals from `#if` to `#endif`.
-const CPP_LISTS: &[&str] = &[
+const C_FAMILY_LISTS: &[&str] = &[
     "preproc_params",
     "preproc_if",
     "preproc_ifdef",
@@ -446,12 +429,12 @@ fn kind_has(n: Node, texts: &[&str]) -> bool {
     texts.iter().any(|t| n.kind().contains(t))
 }
 
-/// c++-ts-mode's defuns: functions, methods among them, typedefs,
+/// Defuns in C and C++: functions, methods among them, typedefs,
 /// namespaces and the preprocessor's definitions; a struct, an enum or a
 /// union only outside any declaration, a namespace's or a class's list
 /// of them included. A class isn't one: the mode's regexp for it matches
 /// no kind.
-fn cpp_defun(n: Node) -> bool {
+fn c_family_defun(n: Node) -> bool {
     if matches!(
         n.kind(),
         "struct_specifier" | "enum_specifier" | "union_specifier"
@@ -487,14 +470,14 @@ fn cpp_defun(n: Node) -> bool {
     )
 }
 
-const CPP: Things = Things {
-    list: |n| kind_in(n, CPP_LISTS),
+const C_FAMILY: Things = Things {
+    list: |n| kind_in(n, C_FAMILY_LISTS),
     sexp_default: never,
     sexp_lists: true,
     defun_semicolon: true,
     defuns_only: false,
     sexp: None,
-    defun: cpp_defun,
+    defun: c_family_defun,
     sentence: Some(c_sentence),
     text: Some(c_text),
 };
@@ -1900,8 +1883,7 @@ pub fn things(lang: Option<Lang>) -> Option<&'static Things> {
         Lang::Yaml => Some(&YAML),
         Lang::Toml => Some(&TOML),
         Lang::Bash => Some(&BASH),
-        Lang::C => Some(&C),
-        Lang::Cpp => Some(&CPP),
+        Lang::C | Lang::Cpp => Some(&C_FAMILY),
         Lang::Java => Some(&JAVA),
         Lang::Python => Some(&PYTHON),
         Lang::Zig => Some(&ZIG),
@@ -2773,10 +2755,19 @@ impl<'a> Structure<'a> {
             if inc < 0
                 && matches!(
                     self.lang,
-                    Some(Lang::Ruby | Lang::TypeScript | Lang::JavaScript | Lang::Tsx)
+                    Some(
+                        Lang::Ruby | Lang::TypeScript | Lang::JavaScript | Lang::Tsx | Lang::CSharp
+                    )
                 )
                 && self.tree?.root_node().has_error()
-                && let Some(quote) = self.open_quote_on_line(p, "\"'\u{60}")
+                && let Some(quote) = self.open_quote_on_line(
+                    p,
+                    if self.lang == Some(Lang::CSharp) {
+                        "\"'"
+                    } else {
+                        "\"'\u{60}"
+                    },
+                )
                 && parent.is_none_or(|q| q.start_byte() < quote)
                 && default.is_none_or(|d| d < quote)
             {
@@ -3192,10 +3183,10 @@ impl<'a> Structure<'a> {
         move |n| {
             (t.defun)(n)
                 && (lang != Lang::Elixir || crate::language::elixir_definition(self.text, n))
-                // The top-level tactic ignores a pair nested in any
-                // other pair. A sequence or an error node in place
-                // of a document can still contain top-level keys.
-                && (lang != Lang::Yaml || self.tree.is_some_and(|tree| {
+                // The top-level tactic skips nested definitions, even
+                // where an edit makes a C block look like a function.
+                // An intervening error node alone does not disqualify it.
+                && (!matches!(lang, Lang::Yaml | Lang::C) || self.tree.is_some_and(|tree| {
                     !crate::up::ancestors(tree.root_node(), n).any(t.defun)
                 }))
         }
@@ -3205,6 +3196,18 @@ impl<'a> Structure<'a> {
     /// `M-q` reindents (`treesit-defun-at-point`); `None` outside one.
     /// `None` too in other modes.
     pub fn defun_at(&self, pos: usize) -> Option<Range<usize>> {
+        if self.lang == Some(Lang::C) {
+            let (t, root) = self.things()?;
+            return self
+                .thing_at(root, pos, t.defun, false)
+                .map(|n| n.byte_range());
+        }
+        self.defun_at_for_motion(pos)
+    }
+
+    /// The containing defun using the mode's navigation rules. In C,
+    /// `C-c C-q` reindents the outer function even inside a nested one.
+    pub fn defun_at_for_motion(&self, pos: usize) -> Option<Range<usize>> {
         self.parsers_at(pos, 0)
             .into_iter()
             .find_map(|(t, root, l)| self.thing_at(root, pos, self.defun_predicate(l, t), false))

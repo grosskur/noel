@@ -1,0 +1,9 @@
+# Filling a block comment puts point at the start of the closing padding.
+--- file a.cs
+class C
+{
+    /* Résumé. <point>*/
+}
+--- mode csharp-ts-mode
+--- keys
+M-q

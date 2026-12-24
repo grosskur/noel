@@ -1,0 +1,19 @@
+{
+  "buffer": "a.c",
+  "text": "/* block comment  */\n",
+  "point": 17,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Redo",
+  "buffers": [
+    "a.c",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.c": "/* block\tcomment  */\n"
+  },
+  "minibuffer": null
+}

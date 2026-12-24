@@ -1,0 +1,10 @@
+# The body after a misspelled if belongs to a separate block.
+--- file a.js
+function f() {
+    aif (x) {
+        <point>return x;
+    }
+}
+--- mode js-ts-mode
+--- keys
+M-q

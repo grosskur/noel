@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "xabc\ndef\n",
+  "point": 1,
+  "mark": 6,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Redo in region",
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "abc\ndef\n"
+  },
+  "minibuffer": null
+}

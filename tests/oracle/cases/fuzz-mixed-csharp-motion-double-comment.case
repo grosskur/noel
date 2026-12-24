@@ -1,0 +1,7 @@
+# Resume after a repeated comment opener (2027014574).
+--- file a.cs
+// <point>// cs comment
+class A {}
+--- mode csharp-ts-mode
+--- keys
+C-M-f

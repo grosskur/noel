@@ -567,17 +567,21 @@ fn electric_indent_after_newline(ed: &mut Editor) -> CmdResult {
     }
     if matches!(
         ed.cur().mode.lang(),
-        Some(Lang::Cpp | Lang::GoMod | Lang::GoWork)
+        Some(Lang::C | Lang::Cpp | Lang::GoMod | Lang::GoWork)
     ) {
-        // An electric newline ignores an indentation error on
-        // the new line. An explicit TAB there still reports it.
-        let ind = lang_indentation(ed);
-        if matches!(ind, Some(noel_syntax::Indentation::Error(_))) {
-            return Ok(());
-        }
-        return indent_line_as(ed, ind);
+        return electric_indent_line(ed);
     }
     indent_according_to_mode(ed)
+}
+
+/// Electric indentation quietly stops when the mode cannot find its
+/// anchor. An explicit TAB on that line still reports the error.
+fn electric_indent_line(ed: &mut Editor) -> CmdResult {
+    let ind = lang_indentation(ed);
+    if matches!(ind, Some(noel_syntax::Indentation::Error(_))) {
+        return Ok(());
+    }
+    indent_line_as(ed, ind)
 }
 
 /// Reindents the line after typing `c`, if it is one of the language's
@@ -588,6 +592,9 @@ fn electric_indent_char(ed: &mut Editor, c: char) -> CmdResult {
     };
     if !noel_syntax::electric(lang, &ed.cur().text, ed.point(), c) {
         return Ok(());
+    }
+    if lang == noel_syntax::Lang::C {
+        return electric_indent_line(ed);
     }
     indent_according_to_mode(ed)
 }

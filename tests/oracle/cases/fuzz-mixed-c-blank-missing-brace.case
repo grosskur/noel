@@ -1,0 +1,8 @@
+# A closing brace supplied by the parser may precede the new line.
+--- file a.c
+int f(void) {
+    int n = 1;
+    return n;<point>
+--- mode c-ts-mode
+--- keys
+C-j TAB

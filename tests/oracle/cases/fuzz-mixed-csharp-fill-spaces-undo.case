@@ -1,0 +1,9 @@
+# Undo restores the spaces between words when the closer is unpadded.
+--- file a.cs
+class A
+{
+    /* Some <point> test.*/
+}
+--- mode csharp-ts-mode
+--- keys
+M-q C-/

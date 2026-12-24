@@ -1,0 +1,19 @@
+{
+  "buffer": "a.c",
+  "text": "(((\n/* comment */\nint f(void) { return 0; }\n",
+  "point": 5,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrong type argument: integer-or-marker-p, nil",
+  "buffers": [
+    "a.c",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.c": "(((\n/* comment */\nint f(void) { return 0; }\n"
+  },
+  "minibuffer": null
+}

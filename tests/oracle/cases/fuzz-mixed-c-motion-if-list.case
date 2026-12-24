@@ -1,0 +1,10 @@
+# The entire conditional is one list (2027911062).
+--- file a.c
+<point>#ifdef DEBUG
+int debug = 1;
+#else
+int debug = 0;
+#endif
+--- mode c-ts-mode
+--- keys
+C-M-f

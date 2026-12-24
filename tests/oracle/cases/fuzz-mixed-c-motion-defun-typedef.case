@@ -1,0 +1,6 @@
+# Mark the typedef around the struct and its trailing name.
+--- file a.c
+typedef struct { int <point>x; } T;
+--- mode c-ts-mode
+--- keys
+C-M-h

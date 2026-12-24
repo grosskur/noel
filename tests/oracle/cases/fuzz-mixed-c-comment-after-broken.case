@@ -1,0 +1,10 @@
+# The closing delimiter can change the parent of a new comment.
+--- file a.c
+int f(int n) {
+    if (n) {
+        return n;
+    }
+    <point>
+--- mode c-ts-mode
+--- keys
+M-;

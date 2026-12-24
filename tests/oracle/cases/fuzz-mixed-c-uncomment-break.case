@@ -1,0 +1,7 @@
+# Undo and redo a comment break, then uncomment its first line only.
+--- file a.c
+/* one<point> two */
+int x;
+--- mode c-ts-mode
+--- keys
+M-j C-/ C-f C-/ C-x C-;

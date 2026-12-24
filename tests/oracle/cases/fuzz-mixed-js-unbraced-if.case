@@ -1,0 +1,9 @@
+# A blank line before the unbraced consequent is part of the if.
+--- file a.js
+function f() {
+    if (ready) <point>
+        start();
+}
+--- mode js-ts-mode
+--- keys
+RET

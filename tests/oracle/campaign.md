@@ -7,14 +7,15 @@ retained per seed. A missing result is a failed check. A reviewed
 difference is counted separately and requires the exact input, recorded
 state and previously accepted field changes.
 
-Seven rounds replayed the same inputs. The [first](#language-mode-follow-up)
+Eight rounds replayed the same inputs. The [first](#language-mode-follow-up)
 focused on HCL, Terraform, Bazel, Protobuf and Diff. The
 [second](#toml-sql-and-markdown) focused on TOML, SQL and Markdown.
 The [third](#gomod-yaml-and-dockerfile) covered go.mod, YAML and Dockerfile
 and the [fourth](#gnu-make-elixir-and-gowork) covered GNU Make, Elixir
 and go.work. The [fifth](#tsx-php-and-ruby) covered TSX, PHP and Ruby.
 The [sixth](#heex-bash-and-sql) covered HEEx, Bash and SQL.
-The [seventh](#diff-go-and-c) covers Diff, Go and C++.
+The [seventh](#diff-go-and-c) covered Diff, Go and C++.
+The [eighth](#c-javascript-and-c) covers C#, JavaScript and C.
 The initial campaign results below are preserved for comparison.
 
 ## Original 4,000
@@ -860,6 +861,98 @@ cancelled lookup leaves no cached index and a later lookup succeeds.
 All 2,000 sessions of 150 steps completed on the rerun, 226 with
 `C-g`. All 500 narrowed sessions also completed, none needing `C-g`.
 
+## C#, JavaScript and C
+
+Across the 104,500 saved sessions, **130 more matched** the pinned GNU
+Emacs than at `0360198`. All previous matches held. The three target
+modes accounted for 123 gains in the expanded set. A shared change
+also resolved an MHTML difference. In the original 4,000 sessions,
+four C# and two JavaScript results moved from reviewed to matching.
+That leaves 3,991 matches and nine reviewed differences in that set.
+
+| Expanded set | Matches | Differences before | Differences now | Missing |
+|---|---:|---:|---:|---:|
+| Campaign | 99,449 | 617 | 495 | 56 |
+| Reserve | 498 | 3 | 1 | 1 |
+| Combined | 99,947 | 620 | 496 | 57 |
+
+The missing recordings remain in HCL and Terraform. The largest
+remaining groups are Lua (40), CSS (40) and HTML (37).
+
+### Editing and movement
+
+Each mode added 500 `languages` sessions and 500 filtered `varied`
+sessions. The nine new documents exercise C# properties, interpolated
+strings, classes and generics, JavaScript templates, destructuring
+and methods, and C structures, includes and conditional compilation.
+Only the named mode filter selects these inputs. The unfiltered seed
+stream stays the same.
+
+| Mode | Saved inputs | Saved differences before → after | Fresh `languages` differences before → after | Fresh `varied` differences before → after |
+|---|---:|---:|---:|---:|
+| C# | 1,077 | 46 → 0 | 15 → 0 | 25 → 0 |
+| JavaScript | 1,007 | 41 → 4 | 23 → 0 | 36 → 5 |
+| C | 1,102 | 40 → 0 | 14 → 0 | 63 → 0 |
+
+Together the three modes matched **6,177 of 6,186** sessions, up from
+5,883 on the same inputs. The nine differences are all in JavaScript.
+Eight involve top-level statements, which Noel puts at column zero.
+One involves the indentation of an arrow function body. All follow
+the formatter choices in [design §15.5](../../docs/design.md) and
+count as differences.
+
+- During interactive indentation, the editor uses the tree recovered
+  after a syntax error. The standalone formatter keeps its bracket
+  fallback. In C an indentation failure can stop the current batch
+  before any line in it changes.
+- In C, motion treats a preprocessor conditional as a list. Typedefs
+  and macros count as definitions. A nested function shows why the
+  distinction between navigation and filling matters. `C-M-h` marks
+  the outer function, while `M-q` reindents the inner one.
+- In C# the character scan can pair quotes inside a broken declaration
+  and skip a second comment starter. In JavaScript, filling a JSDoc
+  description stops at the next tag. The checks cover point and undo
+  as well as the resulting text. Redo also reports when a selective
+  undo began a region sequence.
+
+Twelve commands at every character boundary of the twelve input
+documents gave 5,916 C#, 4,836 JavaScript and 4,452 C checks. All
+15,204 matched. All 7,610 checks on 22 further examples, including
+damaged declarations, nested functions and quotes inside comments,
+also matched. A separate set of 3,105 probes matched on comment
+editing, filling and undo in C# and JavaScript.
+
+The 128 new paired cases are under `tests/oracle/cases/fuzz-mixed-*`.
+Eight C# and four JavaScript cases now agree with their existing
+recordings and left the exception lists. The batch suite has 3,778
+exact matches and 43 reviewed differences. The C structure test also
+checks backward list motion after a quoted include again.
+
+### Other modes and headless tests
+
+The 500 fresh `all` sessions produced 498 matches, up from 497 on
+the previous binary. C# seed 2027923056 now matches. Lua seed
+2027923224 indents the remainder of an unfinished function after
+a transpose. Ruby seed 2027923426 preserves code line breaks when
+Emacs joins them while filling. Both also differed on the previous
+binary. Neither has a new exception.
+
+Two wide replays gave the same outcomes on all 104,500 saved inputs,
+17,000 additional language sessions and 2,500 general sessions from
+earlier rounds. The last changes to C# and JavaScript filling came
+after the wide build. Replaying the 6,186 target inputs and the
+affected modes in the general sets again gave the same counts. The
+combined reports are under `target/mixed-work/combined`.
+
+The first headless run timed out on seed 2027921506. A large prefix
+argument inserted a run of Unicode zero-width joiners in a Dart buffer.
+Redisplay repeatedly segmented and copied a long cluster before
+splitting off one character. Recognizing the display boundary first
+lets that seed finish without `C-g`. A layout test checks wrapping,
+column movement and an adjacent joined emoji. On the rerun all 2,000
+sessions completed, 141 with `C-g`. All 500 narrowed sessions also
+completed, 16 with `C-g`. Each session had 150 steps.
+
 ## Reproduction
 
 The [run instructions](README.md#campaigns-and-replay) describe the
@@ -943,6 +1036,17 @@ done
 NOEL_FUZZ_PROFILE=all just oracle-fuzz 500 2027823000
 just fuzz 2000 2027820000
 NOEL_FUZZ_NARROW=1 just fuzz 500 2027822000
+for profile in languages varied; do
+    if [ "$profile" = languages ]; then first=2027900000; else first=2027910000; fi
+    for mode in csharp-ts-mode js-ts-mode c-ts-mode; do
+        NOEL_FUZZ_PROFILE="$profile" NOEL_FUZZ_MODE="$mode" NOEL_FUZZ_REDUCE=0 \
+            just oracle-fuzz 500 "$first"
+        first=$((first + 500))
+    done
+done
+NOEL_FUZZ_PROFILE=all just oracle-fuzz 500 2027923000
+just fuzz 2000 2027920000
+NOEL_FUZZ_NARROW=1 just fuzz 500 2027922000
 ```
 
 Runs with remaining differences or missing recordings exit unsuccessfully.

@@ -1,0 +1,9 @@
+# Undo of a refill with internal tabs restores point at the first tab.
+--- file a.cs
+class C
+{
+    /** A<point>nother	 test	there*/
+}
+--- mode csharp-ts-mode
+--- keys
+M-q C-/

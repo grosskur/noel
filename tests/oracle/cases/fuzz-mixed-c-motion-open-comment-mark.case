@@ -1,0 +1,10 @@
+# An unclosed comment precedes the definition (2027013829).
+--- file a.c
+<point>
+,/* bl
+
+ock
+int f() {}
+--- mode c-ts-mode
+--- keys
+C-M-h

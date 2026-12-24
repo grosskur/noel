@@ -1,0 +1,6 @@
+# Leave point before the padding at the block comment closer.
+--- file a.js
+/* increment <point>*/
+--- mode js-ts-mode
+--- keys
+M-q

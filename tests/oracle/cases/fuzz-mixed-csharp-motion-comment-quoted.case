@@ -1,0 +1,6 @@
+# Quotes inside a comment protect the braces of a string.
+--- file a.cs
+// <point>"a[b]"
+--- mode csharp-ts-mode
+--- keys
+C-M-f

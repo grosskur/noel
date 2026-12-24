@@ -1,0 +1,10 @@
+# End the outer function after splitting a keyword (2027054588).
+--- file a.c
+int f() {
+  i
+  f (x)<point> {}
+  return 1;
+}
+--- mode c-ts-mode
+--- keys
+C-M-e

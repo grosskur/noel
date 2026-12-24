@@ -1,0 +1,9 @@
+# Consecutive fills have separate undo steps when they remove the closing padding.
+--- file a.cs
+class A
+{
+    /* Some <point>   test. */
+}
+--- mode csharp-ts-mode
+--- keys
+, M-q M-q C-/

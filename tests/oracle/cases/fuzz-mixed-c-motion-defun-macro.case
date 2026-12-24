@@ -1,0 +1,7 @@
+# A macro with parameters is a definition.
+--- file a.c
+#define ADD(x) ((x) + 1)
+<point>int f() {}
+--- mode c-ts-mode
+--- keys
+C-M-a

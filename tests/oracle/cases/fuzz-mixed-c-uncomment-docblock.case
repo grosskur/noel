@@ -1,0 +1,9 @@
+# Remove the continuation stars and keep indentation and extra padding.
+--- file a.c
+  /**
+   * first
+   *  second
+   */<point>
+--- mode c-ts-mode
+--- keys
+C-x h M-;

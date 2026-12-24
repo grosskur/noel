@@ -1,0 +1,6 @@
+# An unfinished method leaves a quoted brace outside the tree (2027910027).
+--- file a.cs
+class C { public string ()<point> => $"Hi, {Name}!"; }
+--- mode csharp-ts-mode
+--- keys
+C-M-d

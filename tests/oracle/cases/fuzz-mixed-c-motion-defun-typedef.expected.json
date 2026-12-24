@@ -1,0 +1,19 @@
+{
+  "buffer": "a.c",
+  "text": "typedef struct { int x; } T;\n",
+  "point": 1,
+  "mark": 30,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "a.c",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.c": "typedef struct { int x; } T;\n"
+  },
+  "minibuffer": null
+}

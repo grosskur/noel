@@ -184,7 +184,8 @@ fn stays(site: &Site, cx: &Cx) -> bool {
         }
         // An interface's or an enum's `{`.
         ("interface_body" | "enum_body", _) => true,
-        // js-ts-mode has no rule for a break after the dot.
+        // Leave a break after the dot alone outside interactive
+        // js-ts-mode, which handles the property name in js_editing.
         ("property_identifier" | "private_property_identifier", "member_expression") => javascript,
         // A call's arguments, a tagged template's string, which is in
         // their place, and a subscript's `[`.
@@ -269,8 +270,109 @@ fn tsx_indent(cx: &Cx, site: &Site) -> Option<Indentation> {
     Some(Indentation::Column(column))
 }
 
+/// Additional anchors in js-ts-mode for breaks a formatter seldom
+/// leaves, including in the middle of a token or a broken declaration.
+fn js_editing(cx: &Cx, site: &Site) -> Option<Indentation> {
+    let parent = site.parent.kind();
+    let kind = site.node.map(|n| n.kind());
+    let base = cx.bol_column(site.parent.start_byte());
+    let column = match (kind, parent) {
+        // Align a malformed statement, or a blank line after one,
+        // with the first token. Complete statements go at column 0.
+        (Some("ERROR") | None, "program") if site.parent.has_error() => base,
+        (_, "program") => 0,
+        (Some("=>" | ">"), _) => base,
+        (Some("="), "variable_declarator") => cx.column(site.parent.start_byte()),
+        // With a broken declaration the mode aligns the remaining
+        // value at the name or property. A complete one still gets
+        // the formatter's continuation level (design §15.5).
+        (_, "variable_declarator") if site.parent.has_error() => {
+            cx.column(site.parent.start_byte())
+        }
+        (_, "arrow_function") if site.parent.has_error() => {
+            let owner = site.grandparent()?;
+            if !matches!(owner.kind(), "variable_declarator" | "pair") {
+                return None;
+            }
+            cx.column(owner.start_byte())
+        }
+        (Some("}"), "statement_block") => StandaloneParent.column(site, cx)?,
+        (_, "statement_block") => StandaloneParent.column(site, cx)? + cx.opts.offset,
+        (_, "sequence_expression") => base,
+        (Some("}"), "template_substitution") => base,
+        (_, "template_substitution") => base + cx.opts.offset,
+        (Some("property_identifier" | "private_property_identifier"), "member_expression") => {
+            // A chain starting a line anchors one level of *characters*
+            // after its start. On a short line the anchor can land on
+            // the next line (or in its indentation). After other code
+            // it is the start of the chain itself.
+            let start = site.parent.start_byte();
+            if cx.standalone(site.parent) {
+                let index = cx.text.char_index(start).saturating_add(cx.opts.offset);
+                cx.column(cx.text.pos_of_char_index(index))
+            } else {
+                cx.column(start)
+            }
+        }
+        // A binary expression continues one level in, including
+        // in an inline condition or after a split compound operator.
+        (_, "binary_expression") => base + cx.opts.offset,
+        (Some("class_body" | "identifier" | "ERROR"), "class_declaration") => {
+            return Some(Indentation::Keep);
+        }
+        (Some(")" | "]" | "}"), _) => return None,
+        (
+            None,
+            "arguments"
+            | "formal_parameters"
+            | "parenthesized_expression"
+            | "object"
+            | "array"
+            | "class_body"
+            | "if_statement"
+            | "for_statement"
+            | "for_in_statement"
+            | "while_statement"
+            | "switch_body",
+        ) => return None,
+        (None, _) => base,
+        (_, "ERROR" | "return_statement" | "subscript_expression" | "call_expression") => {
+            return Some(Indentation::Keep);
+        }
+        (Some("ERROR"), "lexical_declaration" | "variable_declaration") => {
+            return Some(Indentation::Keep);
+        }
+        _ => return None,
+    };
+    Some(Indentation::Column(column))
+}
+
 pub(crate) fn indent(cx: &Cx) -> Indentation {
+    indent_script(cx, cx.opts.major_mode && cx.lang == Lang::JavaScript)
+}
+
+fn indent_script(cx: &Cx, js_mode: bool) -> Indentation {
     if let Some(i) = rules::keep(cx, &TABLE) {
+        if js_mode && i == Indentation::Keep {
+            let literal = cx.smallest_at(cx.bol);
+            if literal.kind() == "comment" && cx.line > 0 && !cx.is_blank_line(cx.line - 1) {
+                return Indentation::Column(cx.line_indent(cx.line - 1));
+            }
+            if literal.kind() == "string_fragment" {
+                return Indentation::Column(cx.bol_column(literal.start_byte()));
+            }
+            // Interpolation is code again, though enclosed by the
+            // template that protects the literal text from reflow.
+            if crate::up::ancestors(cx.root, literal)
+                .take_while(|n| n.kind() != "template_string")
+                .any(|n| n.kind() == "template_substitution" && n.start_byte() < cx.start)
+            {
+                let site = Site::new(cx, TABLE.transparent);
+                return js_editing(cx, &site).unwrap_or_else(|| {
+                    rules::column(cx, &TABLE, &site).map_or(Indentation::Keep, Indentation::Column)
+                });
+            }
+        }
         if cx.opts.major_mode && cx.lang == Lang::Tsx && i == Indentation::Keep {
             let node = cx.smallest_at(cx.bol);
             let literal = if node.kind() == "string_fragment" {
@@ -293,6 +395,9 @@ pub(crate) fn indent(cx: &Cx) -> Indentation {
         return i;
     }
     let site = Site::new(cx, TABLE.transparent);
+    if js_mode && let Some(ind) = js_editing(cx, &site) {
+        return ind;
+    }
     if cx.opts.major_mode
         && cx.lang == Lang::Tsx
         && let Some(ind) = tsx_indent(cx, &site)
@@ -433,6 +538,11 @@ pub(crate) fn indent(cx: &Cx) -> Indentation {
     if stays(&site, cx) {
         return Indentation::Keep;
     }
+    if js_mode {
+        // The editor uses the recovered syntax tree itself, including
+        // after an unmatched opener that isn't a list in that tree.
+        return rules::column(cx, &TABLE, &site).map_or(Indentation::Keep, Indentation::Column);
+    }
     rules::indent(cx, &TABLE)
 }
 
@@ -445,7 +555,7 @@ pub(crate) fn indent_in_mhtml(cx: &Cx, top_col: usize) -> Indentation {
     {
         return Indentation::Column(top_col);
     }
-    indent(cx)
+    indent_script(cx, false)
 }
 
 /// The column `delta` in from the line containing `pos`. If that line

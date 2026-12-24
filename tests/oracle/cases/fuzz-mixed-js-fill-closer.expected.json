@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "/* increment */\n",
+  "point": 13,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "/* increment */\n"
+  },
+  "minibuffer": null
+}

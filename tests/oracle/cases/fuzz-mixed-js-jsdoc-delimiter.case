@@ -1,0 +1,6 @@
+# The JSDoc opener itself is not part of a text paragraph.
+--- file a.js
+/<point>**   foo  bar  */
+--- mode js-ts-mode
+--- keys
+M-q

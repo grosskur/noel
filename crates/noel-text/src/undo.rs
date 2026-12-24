@@ -927,7 +927,11 @@ impl Text {
         let Some(eq) = self.undo.last_change_was_undo(self.undo.len()) else {
             return Err(UndoError::NoUndoneChanges);
         };
-        let in_region = eq == Equiv::InRegion;
+        // An unsuccessful selective undo starts a region sequence too.
+        // Its next redo still reports "in region", even when it redoes
+        // a change from before the selective undo. The history itself
+        // continues to determine what a subsequent undo will see.
+        let in_region = self.undo.in_region || eq == Equiv::InRegion;
         let ul = self.undo.len_without_head_boundaries(self.undo.len());
         let new_ul = self.primitive_undo(n.max(1), UndoSource::History(ul))?;
         let (new_pending, next_in_region) = match self.undo.last_change_was_undo(new_ul) {

@@ -1,0 +1,7 @@
+# Escapes stop the punctuation scan during transpose (2027043869).
+--- file a.c
+<point>/* /\* block comment *\/ */
+/* int add() {} */
+--- mode c-ts-mode
+--- keys
+C-M-t

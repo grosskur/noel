@@ -1,0 +1,11 @@
+# Uncommenting leaves continuation stars and removes the line of the closing delimiter.
+--- file a.cs
+class C
+{
+    <point>/* Test
+     * item
+     */
+}
+--- mode csharp-ts-mode
+--- keys
+C-x C-;

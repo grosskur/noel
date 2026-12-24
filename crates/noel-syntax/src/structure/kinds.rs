@@ -177,9 +177,9 @@ impl Kinds {
                     f |= STRING;
                 }
                 // What `#include <...>` names is no string to
-                // c++-ts-mode's syntax table: a name between two
+                // the C and C++ syntax tables: a name between two
                 // operators.
-                if lang == Lang::Cpp && name == "system_lib_string" {
+                if matches!(lang, Lang::C | Lang::Cpp) && name == "system_lib_string" {
                     return f;
                 }
                 for (list, flag) in [

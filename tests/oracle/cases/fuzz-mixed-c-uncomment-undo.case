@@ -1,0 +1,8 @@
+# Undo restores the block and returns to the first deletion.
+--- file a.c
+<point>/* one
+ * two
+ */
+--- mode c-ts-mode
+--- keys
+C-x C-; C-/

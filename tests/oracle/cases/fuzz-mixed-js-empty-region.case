@@ -1,0 +1,8 @@
+# An empty region in leading whitespace leaves the line as typed.
+--- file a.js
+function f() {
+  <point>x();
+}
+--- mode js-ts-mode
+--- keys
+C-SPC C-M-\

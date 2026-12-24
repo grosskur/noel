@@ -1,0 +1,7 @@
+# The missing brace at the end of a comment takes precedence at point.
+--- file a.js
+function f() {
+    return y; // <point><eof>
+--- mode js-ts-mode
+--- keys
+M-q

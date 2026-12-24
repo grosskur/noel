@@ -1,0 +1,19 @@
+{
+  "buffer": "a.c",
+  "text": "#define ADD(x) ((x) + 1)\nint f() {}\n",
+  "point": 1,
+  "mark": 26,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "a.c",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.c": "#define ADD(x) ((x) + 1)\nint f() {}\n"
+  },
+  "minibuffer": null
+}

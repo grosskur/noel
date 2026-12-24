@@ -1,0 +1,6 @@
+# Interpolate code one level in from the template.
+--- file a.js
+const msg = `Hello, ${<point>name}!`;
+--- mode js-ts-mode
+--- keys
+RET

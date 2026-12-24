@@ -1,0 +1,7 @@
+# A comma leading a sequence lines up with the preceding expression.
+--- file a.js
+a
+<point>, b;
+--- mode js-ts-mode
+--- keys
+TAB

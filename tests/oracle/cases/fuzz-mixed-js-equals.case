@@ -1,0 +1,6 @@
+# Align the assignment operator with the declared name.
+--- file a.js
+const greet<point> = name => name;
+--- mode js-ts-mode
+--- keys
+RET

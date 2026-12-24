@@ -42,7 +42,7 @@ pub fn commands() -> Vec<CommandSpec> {
 pub fn indent_defun(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     ed.barf_if_read_only()?;
     let pt = ed.point();
-    match ed.structure().defun_at(pt) {
+    match ed.structure().defun_at_for_motion(pt) {
         Some(r) => crate::commands::indent::indent_region_lines(ed, r),
         None => Ok(()),
     }

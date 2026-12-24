@@ -1,0 +1,8 @@
+# Check the closer in a trailing comment against the narrowed prefix (2027004024).
+--- file a.cs
+class C { int f() { if (x) // <point>
+    {}
+} }
+--- mode csharp-ts-mode
+--- keys
+)

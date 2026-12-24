@@ -1,0 +1,8 @@
+# Splitting an assignment leaves a binary expression with a missing operand.
+--- file a.js
+function f() {
+    value +<point>= n;
+}
+--- mode js-ts-mode
+--- keys
+RET

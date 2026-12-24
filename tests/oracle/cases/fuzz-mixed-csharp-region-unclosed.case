@@ -1,0 +1,16 @@
+# The recovered block sets indentation even with an unclosed test.
+--- file a.cs
+class C
+{
+    int F(int a)
+    {
+        if (a > 0
+       <point> {
+            return a;
+        }
+        return 0;
+    }
+}
+--- mode csharp-ts-mode
+--- keys
+C-x h C-M-\

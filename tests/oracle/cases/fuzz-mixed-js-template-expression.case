@@ -1,0 +1,9 @@
+# Indent expressions inside interpolation without reflowing the template.
+--- file a.js
+function f() {
+    const s = `${x
+ <point>+ y}`;
+}
+--- mode js-ts-mode
+--- keys
+TAB

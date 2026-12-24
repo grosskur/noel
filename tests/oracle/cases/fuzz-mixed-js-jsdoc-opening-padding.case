@@ -1,0 +1,6 @@
+# Only the first space after the opener belongs to the delimiter.
+--- file a.js
+/** <point>  Doc	  goes  here  */
+--- mode js-ts-mode
+--- keys
+M-q
