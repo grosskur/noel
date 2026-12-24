@@ -1,0 +1,10 @@
+# Joining a comment to a blank trailing comment retains the marker padding.
+--- file a.go
+package p
+
+func f() {	// <point>
+	// first  line
+}
+--- mode go-ts-mode
+--- keys
+M-q

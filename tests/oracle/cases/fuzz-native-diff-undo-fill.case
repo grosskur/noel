@@ -1,0 +1,10 @@
+# Undoing the first fill of a saved patch returns point to the first joined line break.
+--- file a.diff
+diff --git a/new b/new
+new file <point>mode 100644
+@@ -0,0 +1,2 @@
++alpha
++beta
+--- mode diff-mode
+--- keys
+M-q C-/

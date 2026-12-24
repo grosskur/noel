@@ -1,0 +1,23 @@
+{
+  "buffer": "sample.txt",
+  "text": "a b\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "[Redo]",
+  "buffers": [
+    "sample.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "sample.txt": "a b\n"
+  },
+  "minibuffer": {
+    "prompt": "Query replace: ",
+    "contents": "x",
+    "point": 1
+  }
+}

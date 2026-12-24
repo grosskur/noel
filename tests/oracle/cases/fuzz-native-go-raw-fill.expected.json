@@ -1,0 +1,19 @@
+{
+  "buffer": "a.go",
+  "text": "package p\n\nvar values = []string{\n\t`a[b]`,\n}\n",
+  "point": 38,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No defun detected at point",
+  "buffers": [
+    "a.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.go": "package p\n\nvar values = []string{\n\t`a[b]`,\n}\n"
+  },
+  "minibuffer": null
+}

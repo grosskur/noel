@@ -1,0 +1,6 @@
+# A recovery node enclosing an unclosed rune is not a balanced list.
+--- file a.go
+<point>('x)
+--- mode go-ts-mode
+--- keys
+C-M-f

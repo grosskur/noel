@@ -27,6 +27,9 @@ impl CmdFlags {
     pub const PREFIX: CmdFlags = CmdFlags(1 << 4);
     /// Keeps the region active even though it changes the buffer.
     pub const KEEP_REGION: CmdFlags = CmdFlags(1 << 5);
+    /// Handles the read-only minibuffer prompt itself. A kill, for
+    /// instance, can still save text even if it cannot delete it.
+    pub const HANDLES_PROMPT: CmdFlags = CmdFlags(1 << 6);
 
     pub const fn union(self, o: CmdFlags) -> CmdFlags {
         CmdFlags(self.0 | o.0)

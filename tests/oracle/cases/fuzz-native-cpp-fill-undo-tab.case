@@ -1,0 +1,6 @@
+# Undo returns to the first expanded tab on a saved comment line.
+--- file a.cc
+// words	here<point>
+--- mode c++-ts-mode
+--- keys
+M-q C-/

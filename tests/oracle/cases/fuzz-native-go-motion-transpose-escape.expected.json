@@ -1,0 +1,19 @@
+{
+  "buffer": "a.go",
+  "text": "func f() { return '\\n' }\n",
+  "point": 20,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Not between two complete sexps",
+  "buffers": [
+    "a.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.go": "func f() { return '\\n' }\n"
+  },
+  "minibuffer": null
+}

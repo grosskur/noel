@@ -1,0 +1,9 @@
+# A custom comment starter is also the regexp used to find comments.
+--- file a.diff
+<point>diff -u before after
+@@ -1 +1 @@
+-before
++after
+--- mode diff-mode
+--- keys
+C-x C-; . RET

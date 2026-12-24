@@ -1,0 +1,6 @@
+# An escaped quote starts a pair when scanning from that quote.
+--- file a.go
+func f() { return '\<point>'' }
+--- mode go-ts-mode
+--- keys
+C-M-f

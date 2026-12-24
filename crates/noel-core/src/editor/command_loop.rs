@@ -577,7 +577,9 @@ impl Editor {
         flags: CmdFlags,
         arg: PrefixArg,
     ) -> CmdResult {
-        if flags.contains(CmdFlags::CHANGES) {
+        if flags.contains(CmdFlags::CHANGES)
+            && !(self.current == self.minibuffer && flags.contains(CmdFlags::HANDLES_PROMPT))
+        {
             self.barf_if_read_only()?;
         }
         if flags.contains(CmdFlags::SHIFT_SELECT) {

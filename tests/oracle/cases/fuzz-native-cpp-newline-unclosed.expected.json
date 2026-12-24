@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cc",
+  "text": "(\n\nnamespace n {\n  int x;\n}\n",
+  "point": 3,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cc",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cc": "(\nnamespace n {\n  int x;\n}\n"
+  },
+  "minibuffer": null
+}

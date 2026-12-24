@@ -1,0 +1,13 @@
+# A line break after if makes the opening brace the local anchor.
+--- file a.go
+package p
+
+func f() {
+	if
+ ready {
+<point>call()
+}
+}
+--- mode go-ts-mode
+--- keys
+TAB

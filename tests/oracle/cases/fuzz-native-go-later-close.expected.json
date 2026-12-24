@@ -1,0 +1,19 @@
+{
+  "buffer": "a.go",
+  "text": "package p\n\nfunc size(n int) int {\n\tif n > 0 { return n }\n)\treturn 0\n}\n",
+  "point": 59,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Mismatched parentheses",
+  "buffers": [
+    "a.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.go": "package p\n\nfunc size(n int) int {\n\tif n > 0 { return n }\n\treturn 0\n}\n"
+  },
+  "minibuffer": null
+}

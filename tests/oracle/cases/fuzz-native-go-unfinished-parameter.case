@@ -1,0 +1,9 @@
+# A broken top-level parameter list does not create a block.
+--- file a.go
+package p
+
+func example(
+<point>
+--- mode go-ts-mode
+--- keys
+TAB

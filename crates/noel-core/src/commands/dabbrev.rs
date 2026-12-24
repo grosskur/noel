@@ -21,7 +21,7 @@ pub fn commands() -> Vec<CommandSpec> {
     vec![cmd!(
         "dabbrev-expand",
         dabbrev_expand,
-        CmdFlags::CHANGES,
+        CmdFlags::CHANGES | CmdFlags::HANDLES_PROMPT,
         "ARG",
         "Expand the word before point to a word that begins with it.\nThe nearest earlier word is tried first, then words after point, then\nthe words of other buffers. Typed again, it replaces the expansion with\nthe next one. A positive prefix argument N takes the Nth different\nexpansion before point; a negative one looks after point."
     )]
@@ -63,6 +63,10 @@ pub struct Dabbrev {
 }
 
 pub fn dabbrev_expand(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    if ed.current == ed.minibuffer && ed.mini.as_ref().is_some_and(|m| m.prompt_point == Some(0)) {
+        return Err(CmdError::user("No possible abbreviation preceding point"));
+    }
+    ed.barf_if_read_only()?;
     let ignore_case = ed.get::<s::CaseFoldSearch>();
     let again = arg.is_none() && ed.last_command == Some("dabbrev-expand");
     let (mut st, old, direction) = match ed.dabbrev.take() {

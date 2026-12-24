@@ -1,0 +1,9 @@
+# Detailed character help uses the character inside the prompt.
+--- file a.diff
+<point>diff -u before after
+@@ -1 +1 @@
+-before
++after
+--- mode diff-mode
+--- keys
+M-; C-M-b C-u C-x =

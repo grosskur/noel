@@ -1,0 +1,13 @@
+# An edit can leave two incomplete statement fragments in an if body.
+--- file a.go
+package p
+
+func size(n int) int {
+	if n > 0 {
+		retur<point>n n + 1
+	}
+	return 1
+}
+--- mode go-ts-mode
+--- keys
+RET

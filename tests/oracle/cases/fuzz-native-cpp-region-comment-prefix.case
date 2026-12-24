@@ -1,0 +1,7 @@
+# A comment leader in a region retains its padding while prose spaces are normalized.
+--- file a.cc
+int x;<point>
+  //   keep   this
+--- mode c++-ts-mode
+--- keys
+C-SPC C-n C-e M-q

@@ -1,0 +1,14 @@
+# Insert a line comment under a function whose closer is missing.
+--- file a.go
+package p
+
+func example() {
+	if ok {
+		call()
+	}
+	// last
+// }
+<point><eof>
+--- mode go-ts-mode
+--- keys
+M-;

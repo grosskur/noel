@@ -1,0 +1,14 @@
+# The unmatched parenthesis is indented relative to the incomplete declaration.
+--- file a.go
+package p
+
+func f
+
+// (x int) {
+	<point> x > 0 {
+		return x
+	}
+}
+--- mode go-ts-mode
+--- keys
+)

@@ -1,0 +1,10 @@
+# A comment regexp matching indentation aligns at comment-column.
+--- file a.diff
+diff -u a/file.txt b/file.txt
+@@ -1,2 +1,2 @@
+-hello
++world
+ u<point>nchanged
+--- mode diff-mode
+--- keys
+M-; . RET

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.go",
+  "text": "package p\n\n/* first\n\n",
+  "point": 21,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.go": "package p\n\n/* first\n\n"
+  },
+  "minibuffer": null
+}

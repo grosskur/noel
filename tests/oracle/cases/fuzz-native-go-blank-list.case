@@ -1,0 +1,13 @@
+# A blank line inside a list of statements follows its first statement.
+--- file a.go
+package p
+
+func display() {
+  open()
+   run()
+<point>
+   close()
+}
+--- mode go-ts-mode
+--- keys
+TAB

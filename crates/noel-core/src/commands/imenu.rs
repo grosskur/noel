@@ -123,40 +123,39 @@ fn index(ed: &mut Editor) -> Result<Vec<Item>, CmdError> {
     ed.update_syntax();
     let lang = ed.buf(b).mode.lang();
     let uses_tree = noel_syntax::imenu::uses_tree(lang);
-    // A parse still running in the background is waited for.
-    let buf = ed.buf_mut(b);
-    if uses_tree
-        && let Some(st) = &mut buf.syntax
-        && !st.is_current()
-    {
+    // Large buffers and long lines can disable parsing for redisplay.
+    // Give index-only and display parses the same interruptible wait.
+    let buf = ed.buf(b);
+    let mut fresh = lang
+        .filter(|_| uses_tree && buf.syntax.is_none() && buf.text.len() <= PARSE_LIMIT)
+        .map(noel_syntax::SyntaxState::new);
+    if uses_tree {
         let deadline = Instant::now() + PARSE_TIME;
-        while st.is_parsing() && !st.is_current() && Instant::now() < deadline {
+        loop {
+            ed.check_quit()?;
+            let buf = ed.buf_mut(b);
+            let Some(st) = fresh.as_mut().or(buf.syntax.as_mut()) else {
+                break;
+            };
+            if st.is_current() || Instant::now() >= deadline {
+                break;
+            }
+            st.update(&buf.text, Duration::from_millis(5));
+            if !st.is_parsing() {
+                break;
+            }
             std::thread::sleep(Duration::from_millis(5));
-            st.poll(&buf.text);
-        }
-        if !st.is_current() {
-            st.update(&buf.text, PARSE_TIME);
         }
     }
     let buf = ed.buf(b);
-    let state = buf
-        .syntax
+    let state = fresh
         .as_ref()
+        .or(buf.syntax.as_ref())
         .filter(|st| st.is_current() && st.tree_for(&buf.text).is_some());
-    // A buffer without a tree for its size or long lines is parsed now.
-    let fresh;
-    let state = match (lang, state) {
-        (Some(l), None) if uses_tree && buf.syntax.is_none() && buf.text.len() <= PARSE_LIMIT => {
-            let mut st = noel_syntax::SyntaxState::new(l);
-            st.update(&buf.text, PARSE_TIME);
-            fresh = st;
-            Some(&fresh)
-        }
-        _ => state,
-    };
     let tree = state.and_then(|st| st.tree_for(&buf.text));
     let mhtml = state.and_then(|st| st.mhtml_trees_for(&buf.text));
     let found = noel_syntax::imenu::index(lang, &buf.text, tree, mhtml);
+    ed.check_quit()?;
     let entries = match found {
         Index::Unavailable => {
             return Err(CmdError::user(
@@ -310,6 +309,30 @@ fn symbol_at_point(ed: &Editor) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use crate::testing::Harness;
+
+    #[test]
+    fn quit_while_waiting_for_a_parse_leaves_the_index_uncached() {
+        // Seed 2027821171. The batch oracle cannot interrupt Noel's
+        // background parser while Imenu waits for its result.
+        let mut h = Harness::new().file("main.dart", "void main() {}\n");
+        h.ed.update_syntax();
+        let buf = h.ed.cur_mut();
+        let broken = "👍f!".repeat(256);
+        buf.text.replace(0..0, &broken).unwrap();
+        let st = buf.syntax.as_mut().unwrap();
+        st.update(&buf.text, std::time::Duration::ZERO);
+        assert!(st.is_parsing());
+
+        h.frontend.state.borrow_mut().quit = true;
+        assert!(matches!(
+            super::index(&mut h.ed),
+            Err(super::CmdError::Quit)
+        ));
+        assert!(h.ed.cur().imenu.is_none());
+
+        h.ed.cur_mut().text.replace(0..broken.len(), "").unwrap();
+        assert!(super::index(&mut h.ed).is_ok());
+    }
 
     #[test]
     fn a_buffer_without_a_tree_is_parsed_for_its_index() {

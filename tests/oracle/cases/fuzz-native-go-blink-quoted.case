@@ -1,0 +1,10 @@
+# Typing a closer in an interpreted string uses the narrowed prefix.
+--- file a.go
+package p
+
+func f() {
+	return "a<point>b"
+}
+--- mode go-ts-mode
+--- keys
+)

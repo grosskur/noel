@@ -290,6 +290,12 @@ pub fn previous_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 /// `line-move` with `line-move-visual`: moves by screen lines, keeping
 /// the goal column across consecutive vertical motion.
 pub fn line_move(ed: &mut Editor, n: i64) -> CmdResult {
+    if n < 0
+        && ed.current == ed.minibuffer
+        && ed.mini.as_ref().is_some_and(|m| m.prompt_point.is_some())
+    {
+        return Err(CmdError::user("Beginning of buffer"));
+    }
     if n == 0 {
         return Ok(());
     }
@@ -381,6 +387,13 @@ fn logical_line_move(t: &Text, pt: usize, n: i64, goal: usize, tab_width: usize)
 
 pub fn move_beginning_of_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let n = count(arg);
+    if n == 1
+        && ed.current == ed.minibuffer
+        && ed.mini.as_ref().is_some_and(|m| m.prompt_point.is_some())
+    {
+        goto_bob(ed);
+        return Ok(());
+    }
     if n != 1 {
         forward_line(ed, n - 1);
     }
@@ -545,19 +558,37 @@ pub fn forward_word_in(t: &Text, mut pos: usize, n: i64, punct: &str) -> (usize,
 }
 
 pub fn forward_word_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    let (p, _) = forward_word_in(&ed.cur().text, ed.point(), count(arg), ed.word_punct());
-    ed.set_point(p);
-    Ok(())
+    move_word(ed, count(arg))
 }
 
 pub fn backward_word_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    let (p, _) = forward_word_in(&ed.cur().text, ed.point(), -count(arg), ed.word_punct());
-    ed.set_point(p);
+    move_word(ed, -count(arg))
+}
+
+fn move_word(ed: &mut Editor, n: i64) -> CmdResult {
+    if let Some(scan) = ed.mini_scan()
+        && scan.point < scan.input
+    {
+        let (p, _) = forward_word_in(&scan.text, scan.point, n, ed.word_punct());
+        scan.set_point(ed, p.min(scan.input));
+    } else {
+        let (p, _) = forward_word_in(&ed.cur().text, ed.point(), n, ed.word_punct());
+        ed.set_point(p);
+    }
     Ok(())
 }
 
 pub fn back_to_indentation(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let pt = ed.point();
+    if pt == 0
+        && let Some(scan) = ed.mini_scan()
+        && scan.point < scan.input
+    {
+        let bol = scan.text.line_beginning(scan.point);
+        let p = skip_whitespace(&scan.text, bol, scan.text.line_limit(scan.point));
+        scan.set_point(ed, p);
+        return Ok(());
+    }
     let t = &ed.cur().text;
     let p = skip_whitespace(t, t.line_beginning(pt), t.line_limit(pt));
     ed.set_point(p);
@@ -863,16 +894,24 @@ pub fn forward_paragraph_in(t: &Text, mut pos: usize, mut arg: i64, style: Parag
 }
 
 pub fn forward_paragraph_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    let style = Paragraphs::for_motion(ed);
-    let p = forward_paragraph_in(&ed.cur().text, ed.point(), count(arg), style);
-    ed.set_point(p);
-    Ok(())
+    move_paragraph(ed, count(arg))
 }
 
 pub fn backward_paragraph_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    move_paragraph(ed, -count(arg))
+}
+
+fn move_paragraph(ed: &mut Editor, n: i64) -> CmdResult {
     let style = Paragraphs::for_motion(ed);
-    let p = forward_paragraph_in(&ed.cur().text, ed.point(), -count(arg), style);
-    ed.set_point(p);
+    if ed.current == ed.minibuffer
+        && ed.point() == 0
+        && let Some(scan) = ed.mini_scan()
+    {
+        scan.set_point(ed, forward_paragraph_in(&scan.text, scan.point, n, style));
+    } else {
+        let p = forward_paragraph_in(&ed.cur().text, ed.point(), n, style);
+        ed.set_point(p);
+    }
     Ok(())
 }
 
@@ -1079,10 +1118,12 @@ fn move_sentence(ed: &mut Editor, n: i64) -> CmdResult {
     }
     let double = ed.get::<s::SentenceEndDoubleSpace>();
     let mut style = Paragraphs::of(ed.cur().mode);
-    if n < 0
-        && let Some(r) = backward_in_prompt(ed, |t, p| Ok(forward_sentence(t, p, n, double, style)))
+    if pt == 0
+        && let Some(scan) = ed.mini_scan()
     {
-        return r;
+        let (p, err) = forward_sentence_checked(&scan.text, scan.point, n, double, style, false);
+        scan.set_point(ed, p);
+        return err.map_or(Ok(()), |msg| Err(CmdError::user(msg)));
     }
     let html = style == Paragraphs::Html;
     // In a script comment the comment commands set up C-style
@@ -1096,18 +1137,6 @@ fn move_sentence(ed: &mut Editor, n: i64) -> CmdResult {
         return Err(CmdError::user(msg));
     }
     Ok(())
-}
-
-/// A backward scan starting in the prompt cannot reach the editable
-/// field. Run the same text motion there without changing the input.
-pub(super) fn backward_in_prompt(
-    ed: &mut Editor,
-    motion: impl FnOnce(&Text, usize) -> Result<usize, CmdError>,
-) -> Option<CmdResult> {
-    let mini = ed.mini.as_mut().filter(|_| ed.current == ed.minibuffer)?;
-    let p = mini.prompt_point?;
-    let t = Text::from_str(&mini.prompt);
-    Some(motion(&t, p).map(|p| mini.prompt_point = Some(p)))
 }
 
 // ----------------------------------------------------------------

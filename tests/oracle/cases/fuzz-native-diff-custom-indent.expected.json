@@ -1,0 +1,19 @@
+{
+  "buffer": "a.diff",
+  "text": "diff -u a/file.txt b/file.txt\n@@ -1,2 +1,2 @@\n-hello\n+world\n\t\t\t\t unchanged\n",
+  "point": 66,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.diff",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.diff": "diff -u a/file.txt b/file.txt\n@@ -1,2 +1,2 @@\n-hello\n+world\n unchanged\n"
+  },
+  "minibuffer": null
+}

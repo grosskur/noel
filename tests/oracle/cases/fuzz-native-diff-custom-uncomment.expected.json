@@ -1,0 +1,19 @@
+{
+  "buffer": "a.diff",
+  "text": "diff --git a/lib.rs b/lib.rs\n--- a/lib.rs\n+++ b/lib.rs\n@@ -1,2 +1,2 @@\n fn run() {\n-    old();\n   new();\n",
+  "point": 106,
+  "mark": 30,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.diff",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.diff": "diff --git a/lib.rs b/lib.rs\n--- a/lib.rs\n+++ b/lib.rs\n@@ -1,2 +1,2 @@\n fn run() {\n-    old();\n+    new();\n"
+  },
+  "minibuffer": null
+}

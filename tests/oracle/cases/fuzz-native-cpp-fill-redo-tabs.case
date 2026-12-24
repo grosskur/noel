@@ -1,0 +1,6 @@
+# Redo leaves point where a run of blanks collapsed after tab conversion.
+--- file a.cc
+// text one	 two	three<point>
+--- mode c++-ts-mode
+--- keys
+M-q C-/ C-f C-/

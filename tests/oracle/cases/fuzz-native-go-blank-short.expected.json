@@ -1,0 +1,19 @@
+{
+  "buffer": "a.go",
+  "text": "package p\n\nfunc f() {\n  x :=\n\t  \n value\n}\n",
+  "point": 33,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.go": "package p\n\nfunc f() {\n  x :=\n\n value\n}\n"
+  },
+  "minibuffer": null
+}

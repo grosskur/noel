@@ -1,0 +1,21 @@
+{
+  "buffer": "a.go",
+  "text": " (ne\"\n\tdefault:\n\t\treturn \"many\"\n\t}\n}\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [
+    ""
+  ],
+  "message": null,
+  "buffers": [
+    "a.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.go": " (ne\"\n\tdefault:\n\t\treturn \"many\"\n\t}\n}\n"
+  },
+  "minibuffer": null
+}

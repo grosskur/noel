@@ -1,0 +1,11 @@
+# A missing semicolon and namespace closer leave the next line at column zero.
+--- file a.cc
+namespace n {
+  class A
+    {
+    public:
+      int x;
+    }<point>
+--- mode c++-ts-mode
+--- keys
+RET

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.diff",
+  "text": "diff -u before after\n@@ -1 +1 @@\n    run\n",
+  "point": 40,
+  "mark": 40,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Indenting region...done",
+  "buffers": [
+    "a.diff",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.diff": "diff -u before after\n@@ -1 +1 @@\n    run\n"
+  },
+  "minibuffer": null
+}

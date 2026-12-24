@@ -828,8 +828,11 @@ fn symbol_help(ed: &Editor, name: &str, b: BufferId) -> String {
 
 /// `describe-char` (`C-u C-x =`): what the character after point is.
 pub fn describe_char(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
-    let pos = ed.point();
-    if ed.cur().text.char_at(pos).is_none() {
+    let scan = ed.mini_scan();
+    let (t, pos) = scan
+        .as_ref()
+        .map_or((&ed.cur().text, ed.point()), |s| (&s.text, s.point));
+    if t.char_at(pos).is_none() {
         return Err(CmdError::user("No character follows specified position"));
     }
     let buffer = ed.current;
@@ -841,7 +844,8 @@ pub fn describe_char(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 /// script, Unicode name and fonts.
 fn char_help(ed: &Editor, b: BufferId, pos: usize) -> String {
     let buf = ed.buf(b);
-    let t = &buf.text;
+    let scan = (b == ed.minibuffer).then(|| ed.mini_scan()).flatten();
+    let t = scan.as_ref().map_or(&buf.text, |s| &s.text);
     let pos = t.rope().floor_char_boundary(pos.min(t.len()));
     let Some(c) = t.char_at(pos) else {
         return "No character follows specified position\n".to_string();

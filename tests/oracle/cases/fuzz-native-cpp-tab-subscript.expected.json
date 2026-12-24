@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cc",
+  "text": "int f(int n) {\n  return array[\n    \nn];\n}\n",
+  "point": 36,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrong type argument: integer-or-marker-p, nil",
+  "buffers": [
+    "a.cc",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cc": "int f(int n) {\n  return array[\n    \nn];\n}\n"
+  },
+  "minibuffer": null
+}

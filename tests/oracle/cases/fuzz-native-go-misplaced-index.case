@@ -1,0 +1,8 @@
+# A closer on the next line of an unfinished index still has an anchor.
+--- file a.go
+package p
+
+func f() int { return values[<point> ]0 }
+--- mode go-ts-mode
+--- keys
+RET

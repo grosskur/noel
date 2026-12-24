@@ -1,0 +1,6 @@
+# A rune escape stops the punctuation skip in transpose-sexps.
+--- file a.go
+func f() { return '<point>\n' }
+--- mode go-ts-mode
+--- keys
+C-M-t

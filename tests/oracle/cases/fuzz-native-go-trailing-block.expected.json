@@ -1,0 +1,19 @@
+{
+  "buffer": "a.go",
+  "text": "package p\n\nfunc f() {\n\t_ = /* note\n\there */ 1\n}\n",
+  "point": 37,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.go": "package p\n\nfunc f() {\n\t_ = /* note here */ 1\n}\n"
+  },
+  "minibuffer": null
+}

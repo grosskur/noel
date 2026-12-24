@@ -1,0 +1,9 @@
+# Comment-line reaches the end of the line before a recursive read is refused.
+--- file a.diff
+<point>diff -u before after
+@@ -1 +1 @@
+-before
++after
+--- mode diff-mode
+--- keys
+M-; x C-M-p C-x C-;

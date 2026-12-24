@@ -950,6 +950,69 @@ mod fuzz {
             false,
             false,
         ),
+        (
+            "a.diff",
+            "diff-mode",
+            "diff --git a/lib.rs b/lib.rs\n--- a/lib.rs\n+++ b/lib.rs\n@@ -1,2 +1,2 @@\n fn run() {\n-    old();\n+    new();\n",
+            false,
+            false,
+        ),
+        (
+            "a.diff",
+            "diff-mode",
+            "--- a/notes\n+++ b/notes\n@@ -1 +1 @@\n-Cafe\n+Café\n@@ -8,2 +8 @@ done\n-last\n line\n",
+            false,
+            false,
+        ),
+        (
+            "a.diff",
+            "diff-mode",
+            "diff --git a/new b/new\nnew file mode 100644\n--- /dev/null\n+++ b/new\n@@ -0,0 +1,2 @@\n+alpha\n+beta\n",
+            false,
+            false,
+        ),
+        (
+            "a.go",
+            "go-ts-mode",
+            "package demo\n\n// Name returns the display name.\nfunc (u *User) Name() string {\n\treturn u.First + \" \" + u.Last\n}\n",
+            false,
+            false,
+        ),
+        (
+            "a.go",
+            "go-ts-mode",
+            "package demo\n\nfunc size(n int) string {\n\tswitch n {\n\tcase 1:\n\t\treturn \"one\"\n\tdefault:\n\t\treturn \"many\"\n\t}\n}\n",
+            false,
+            false,
+        ),
+        (
+            "a.go",
+            "go-ts-mode",
+            "package demo\n\nvar labels = []string{\n\t\"café\",\n\t`a[b]`,\n}\n\nfunc first() string { return labels[0] }\n",
+            false,
+            false,
+        ),
+        (
+            "a.cc",
+            "c++-ts-mode",
+            "template <typename T>\nT twice(T x)\n{\n  return x + x;\n}\n",
+            false,
+            false,
+        ),
+        (
+            "a.cc",
+            "c++-ts-mode",
+            "// Select positive values.\nauto keep = [](int x) {\n  return x > 0;\n};\n",
+            false,
+            false,
+        ),
+        (
+            "a.cc",
+            "c++-ts-mode",
+            "struct Point\n{\n  int x, y;\n  /* Move to the right. */\n  void step() { ++x; }\n};\n",
+            false,
+            false,
+        ),
     ];
 
     // Each group is a complete step so reduction never splits a
@@ -1374,9 +1437,27 @@ mod fuzz {
                 "<eof>\n"
             };
             let mut out = format!(
-                "# Random keys (just oracle-fuzz)\n--- file {}\n{before}<point>{after}{eof}",
+                "# Random keys (just oracle-fuzz)\n--- file {}\n",
                 self.filename
             );
+            let start = out.len();
+            out.push_str(before);
+            out.push_str("<point>");
+            out.push_str(after);
+            out.push_str(eof);
+            // A unified diff's old-file header would start a new
+            // section in the case format. Put the inactive mark at
+            // the start of that header, independent of point.
+            if self.mode == Some("diff-mode")
+                && let Some(offset) = self.text.find("--- ")
+            {
+                let shift = if self.point < offset {
+                    "<point>".len()
+                } else {
+                    0
+                };
+                out.insert_str(start + offset + shift, "<mark>");
+            }
             if let Some((name, contents)) = self.second_file {
                 out.push_str(&format!("--- file {name}\n{contents}"));
             }
@@ -1745,8 +1826,28 @@ mod fuzz {
             assert!(modes.contains(name));
             let mode = noel_core::buffer::Mode::from_command(name).unwrap();
             assert_eq!(mode.command(), name);
-            let src = format!("--- file {filename}\n{text}--- mode {name}\n--- keys\nC-f\n");
-            assert_eq!(Case::parse("mode", &src).unwrap().files[0].contents, text);
+            let mut input = Random {
+                profile: Profile::Languages,
+                filename,
+                mode: Some(name),
+                text,
+                second_file: None,
+                point: text.len(),
+                keys: vec!["C-f"],
+            };
+            // Exercise point on both sides of every diff header,
+            // including inside the case format's section delimiter.
+            for point in (0..=text.len())
+                .filter(|&p| p == text.len() || (name == "diff-mode" && text.is_char_boundary(p)))
+            {
+                input.point = point;
+                let case = Case::parse("mode", &input.source()).unwrap();
+                assert_eq!(case.files[0].contents, text);
+                assert_eq!(case.point, Some(point));
+                if name == "diff-mode" {
+                    assert_eq!(case.mark, text.find("--- "));
+                }
+            }
         }
         for keys in TASKS.iter().chain(VISIT).chain(EXTRACT) {
             parse_keys_with_wait(keys).unwrap_or_else(|e| panic!("{keys}: {e}"));

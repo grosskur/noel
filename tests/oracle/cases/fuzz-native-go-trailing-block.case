@@ -1,0 +1,10 @@
+# A trailing block comment follows the surrounding statement indentation.
+--- file a.go
+package p
+
+func f() {
+	_ = /* note<point> here */ 1
+}
+--- mode go-ts-mode
+--- keys
+RET

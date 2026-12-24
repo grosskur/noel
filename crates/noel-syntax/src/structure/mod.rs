@@ -615,6 +615,16 @@ impl<'a> Structure<'a> {
         let t = self.text;
         let quote = |c: &char| "\"'`".contains(*c);
         if step > 0 {
+            // A scan starting on the escaped apostrophe of a Go
+            // rune does not see the backslash before point. The
+            // two apostrophes form a complete quoted expression.
+            if self.lang == Some(Lang::Go)
+                && node.kind() == "rune_literal"
+                && t.starts_with_at(p, "''")
+                && p + 2 == node.end_byte()
+            {
+                return Some(node.end_byte());
+            }
             let blank = t
                 .chars_from(p)
                 .take_while(|&(i, _)| i < region.hi)

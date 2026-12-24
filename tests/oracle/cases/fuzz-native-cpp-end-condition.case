@@ -1,0 +1,18 @@
+# A blank line before a condition closer retains its indentation on a second electric newline.
+--- file a.cc
+// cpp comment
+namespace n {
+  class A
+    {
+    public:
+      int add (int a, int b)
+      {
+        if (a > 0<point>)
+          return a + b;
+        return b;
+      }
+    };
+}  // namespace n
+--- mode c++-ts-mode
+--- keys
+RET RET

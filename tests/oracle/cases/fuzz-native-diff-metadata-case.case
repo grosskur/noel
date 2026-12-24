@@ -1,0 +1,13 @@
+# Diff file navigation recognizes capitalized git headers.
+--- file a.diff
+
+Di<point>ff --git a/new b/new
+new file mode 100644
+<mark>--- /dev/null
++++ b/new
+@@ -0,0 +1,2 @@
++alpha
++beta
+--- mode diff-mode
+--- keys
+C-M-e

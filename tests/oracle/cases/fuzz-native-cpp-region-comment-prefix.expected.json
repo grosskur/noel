@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cc",
+  "text": "int x;\n  //   keep this\n",
+  "point": 24,
+  "mark": 7,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cc",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cc": "int x;\n  //   keep   this\n"
+  },
+  "minibuffer": null
+}

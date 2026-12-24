@@ -1,0 +1,9 @@
+# Transpose-lines supplies missing newlines before the prompt stops the exchange.
+--- file a.diff
+<point>diff -u before after
+@@ -1 +1 @@
+-before
++after
+--- mode diff-mode
+--- keys
+M-; C-M-p C-x C-t

@@ -19,14 +19,14 @@ pub fn commands() -> Vec<CommandSpec> {
         cmd!(
             "comment-dwim",
             comment_dwim,
-            ch,
+            ch | CmdFlags::HANDLES_PROMPT,
             "ARG",
             "Comment or uncomment the active region, or add or align this line's\ncomment. On a blank line, start a comment at the indentation. With a\nprefix argument outside a region, kill the comments on that many lines."
         ),
         cmd!(
             "comment-line",
             comment_line,
-            ch,
+            ch | CmdFlags::HANDLES_PROMPT,
             "N",
             "Comment or uncomment this line, or the lines of the active region, and\nmove to the next line. With a prefix argument, N lines; negative goes up."
         ),
@@ -272,7 +272,7 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
 /// `comment-padright`: the starter followed by `comment-padding`, unless
 /// it already ends in a space.
 fn padright(s: &str) -> String {
-    if s.ends_with(' ') || s.is_empty() {
+    if s.ends_with([' ', '\t', '\n']) || s.is_empty() {
         s.to_string()
     } else {
         format!("{s} ")
@@ -359,6 +359,15 @@ fn comment_search_forward(
     let t = &b.text;
     let mut pos = from.max(t.point_min());
     let limit = limit.min(t.point_max());
+    // A starter supplied at the "No comment syntax" prompt also
+    // supplies the search regexp. Only a nonempty match can delimit
+    // a comment. In particular, a zero-width regexp cannot advance
+    // the scan in uncomment-region.
+    if b.comment_start.is_some() {
+        let re = noel_text::Regex::new(&syn.starters[0], false).ok()?;
+        let found = t.search_forward(&re, pos, t.rope().floor_char_boundary(limit))?;
+        return (found.start() < found.end()).then_some((found.start(), found.end()));
+    }
     // A hash embedded in a Make word is a symbol constituent. A
     // continued comment can also contain hashes on a later line.
     if structure.lang == Some(noel_syntax::Lang::Make) {
@@ -687,12 +696,18 @@ fn comment_indent(ed: &mut Editor) -> CmdResult {
     ed.set_point(begpos);
     // `comment-indent-default`: a comment after code goes to
     // `comment-column`; one alone on its line is indented like code.
-    let alone = {
-        let t = &ed.cur().text;
-        t.slice_string(t.line_beginning(begpos)..begpos)
-            .trim()
-            .is_empty()
-    };
+    // A user-supplied regexp can match the indentation itself.
+    // Align such a match at comment-column, even when the regexp
+    // also matches column zero of the preceding line.
+    let t = &ed.cur().text;
+    let at_margin = t
+        .slice_string(t.line_beginning(begpos)..begpos)
+        .trim()
+        .is_empty();
+    let in_indent = at_margin
+        && ed.cur().comment_start.is_some()
+        && matches!(t.char_at(begpos), Some(' ' | '\t'));
+    let alone = at_margin && !in_indent;
     let result = if alone && !sgml {
         indent_according_to_mode(ed)
     } else {
@@ -701,9 +716,10 @@ fn comment_indent(ed: &mut Editor) -> CmdResult {
             // syntax information. Its hash can be a heredoc interpolation.
             ed.update_syntax();
         }
-        let indent = match alone {
-            true => wanted,
-            false => comment_choose_indent(ed, &syn, wanted),
+        let indent = if alone || in_indent {
+            wanted
+        } else {
+            comment_choose_indent(ed, &syn, wanted)
         };
         let col = column(ed, ed.point());
         if col != indent {
@@ -1124,13 +1140,20 @@ fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
                 .cloned()
                 .unwrap_or_default();
             // The starter, repeated (for single-char starters), and one space of padding.
-            let rep = st.chars().last().unwrap_or(' ');
-            let mut se = spt + st.len();
+            let rep = st.chars().last();
+            let mut se = if ed.cur().comment_start.is_some() {
+                let Some((_, end)) = comment_search_forward(ed.cur(), &syn, spt, lim) else {
+                    break;
+                };
+                end
+            } else {
+                spt + st.len()
+            };
             // php-ts-mode includes every star in a docblock opener.
             let php = ed.cur().mode.lang() == Some(noel_syntax::Lang::Php);
             if (php || !st.starts_with("/*")) && st != "<!--" {
                 for (p, c) in t.chars_from(se) {
-                    if c != rep {
+                    if Some(c) != rep {
                         break;
                     }
                     se = p + c.len_utf8();
@@ -1326,7 +1349,19 @@ fn comment_or_uncomment_region(
     arg: PrefixArg,
 ) -> CmdResult {
     let (beg, end) = (beg.min(end), beg.max(end));
-    if comment_only(ed, beg, end)? {
+    let only = comment_only(ed, beg, end)?;
+    // Normalizing a user-supplied starter with only padding leaves
+    // no token to use for quoting, but the setting remains in effect.
+    if !only
+        && ed
+            .cur()
+            .comment_start
+            .as_ref()
+            .is_some_and(|s| s.trim().is_empty())
+    {
+        return Err(CmdError::user("Wrong type argument: stringp, nil"));
+    }
+    if only {
         if ed.cur().mode.lang() == Some(noel_syntax::Lang::Sql) && beg == ed.point_min() {
             let t = &ed.cur().text;
             if t.starts_with_at(
@@ -1373,6 +1408,10 @@ pub fn comment_or_uncomment_region_cmd(ed: &mut Editor, arg: PrefixArg) -> CmdRe
 }
 
 pub fn comment_dwim(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    if ed.current == ed.minibuffer {
+        ed.check_recursive_minibuffer()?;
+        ed.barf_if_read_only()?;
+    }
     if let Some(r) = use_region(ed) {
         return comment_or_uncomment_region(ed, r.start, r.end, arg);
     }
@@ -1388,11 +1427,16 @@ pub fn comment_dwim(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         };
     }
     indent_according_to_mode(ed)?;
+    if syn.start.trim().is_empty() {
+        return Err(CmdError::user("Wrong type argument: char-or-string-p, nil"));
+    }
     ed.insert(&padright(&syn.start))?;
     if matches!(
         ed.cur().mode.lang(),
         Some(
             noel_syntax::Lang::Dockerfile
+                | noel_syntax::Lang::Cpp
+                | noel_syntax::Lang::Go
                 | noel_syntax::Lang::Elixir
                 | noel_syntax::Lang::Tsx
                 | noel_syntax::Lang::Php
@@ -1400,7 +1444,7 @@ pub fn comment_dwim(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         )
     ) {
         // A blank inside a continued RUN or COPY, an unfinished
-        // block, or an HTML fragment after PHP may be outside
+        // declaration or block, or HTML after PHP may be outside
         // that construct until the comment starter is there.
         indent_according_to_mode(ed)?;
     }
@@ -1419,6 +1463,11 @@ pub fn comment_dwim(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 }
 
 pub fn comment_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    if ed.current == ed.minibuffer && ed.mini.as_ref().is_some_and(|m| m.prompt_point.is_some()) {
+        // End of the prompt field comes before the editable input.
+        ed.set_point(0);
+        ed.check_recursive_minibuffer()?;
+    }
     if let Some(r) = use_region(ed) {
         let t = &ed.cur().text;
         let (b, e) = (t.line_beginning(r.start), t.line_limit(r.end));

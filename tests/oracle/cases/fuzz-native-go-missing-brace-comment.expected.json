@@ -1,0 +1,19 @@
+{
+  "buffer": "a.go",
+  "text": "package p\n\nfunc example() {\n\tif ok {\n\t\tcall()\n\t}\n\t// last\n// }\n\t// ",
+  "point": 68,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.go": "package p\n\nfunc example() {\n\tif ok {\n\t\tcall()\n\t}\n\t// last\n// }\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,12 @@
+# Indent a block comment and its closing delimiter together.
+--- file a.go
+package p
+
+func f() {
+	/* head
+ <point>* item
+ */
+}
+--- mode go-ts-mode
+--- keys
+C-x h C-M-\

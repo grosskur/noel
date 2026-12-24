@@ -1,0 +1,6 @@
+# Scan backwards across a broken rune to the previous complete group.
+--- file a.go
+func f() { return 'a)<point>
+--- mode go-ts-mode
+--- keys
+C-M-b

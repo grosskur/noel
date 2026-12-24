@@ -1187,6 +1187,11 @@ impl Editor {
 
     /// Sets the mark and activates it (`set-mark`).
     pub fn set_mark(&mut self, pos: usize) {
+        if self.current == self.minibuffer
+            && let Some(m) = &mut self.mini
+        {
+            m.prompt_mark = m.prompt_point.filter(|_| pos == 0);
+        }
         let b = self.cur_mut();
         b.set_mark_pos(pos);
         b.mark_active = true;
@@ -1195,6 +1200,11 @@ impl Editor {
     /// Pushes the old mark onto the mark ring and sets the mark to `pos`
     /// (`push-mark`). Shows "Mark set" unless `nomsg`.
     pub fn push_mark(&mut self, pos: usize, nomsg: bool, activate: bool) {
+        if self.current == self.minibuffer
+            && let Some(m) = &mut self.mini
+        {
+            m.prompt_mark = m.prompt_point.filter(|_| pos == 0);
+        }
         if self.current != self.minibuffer
             && self
                 .global_mark_ring

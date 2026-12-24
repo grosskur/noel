@@ -1,0 +1,10 @@
+# A line starting with a unary plus remains a fragment.
+--- file a.go
+package p
+
+func size(n int) int {
+	return n<point> + 1
+}
+--- mode go-ts-mode
+--- keys
+RET

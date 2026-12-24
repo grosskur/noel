@@ -1,0 +1,10 @@
+# A line comment in an unfinished declaration stays in place.
+--- file a.go
+package ,
+
+// <point>go
+name
+func f() {}
+--- mode go-ts-mode
+--- keys
+RET

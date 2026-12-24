@@ -745,7 +745,10 @@ fn file_metadata(text: &str) -> bool {
         "old mode",
         "=== modified file",
     ];
-    JUNK.iter().any(|j| text.starts_with(j))
+    JUNK.iter().any(|j| {
+        text.get(..j.len())
+            .is_some_and(|s| s.eq_ignore_ascii_case(j))
+    })
 }
 
 /// Whether the line at `bol` is in a file's header (`diff--at-diff-header-p`):

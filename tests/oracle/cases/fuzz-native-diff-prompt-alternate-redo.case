@@ -1,0 +1,6 @@
+# Redo in the editable field reports its result in the minibuffer.
+--- file sample.txt
+<point>a b
+--- mode text-mode
+--- keys
+M-% x C-/ C-?

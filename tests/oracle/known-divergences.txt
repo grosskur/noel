@@ -4,7 +4,6 @@ indent-py-region-dedent  python-ts-mode's indent-region (python-mode's indentati
 isearch-word-toggle-off  Emacs's M-s w starts a word search with isearch-regexp-function t, which isearch-toggle-word doesn't recognize, so M-s w in it leaves word search on and only a second one turns it off; noel turns it off the first time.
 indent-go-region  go-ts-mode's rules predate the Go grammar's statement_list, so a block's statements after its first match none and indent-region leaves them where they are; noel indents them a level in, as gofmt does (design §15.5).
 misc-fill-go-code  As indent-go-region: M-q reindents the function, and go-ts-mode leaves a block's later statements where they are.
-indent-cpp-args-unclosed  In a call whose closing parenthesis isn't typed yet, c++-ts-mode goes by the tree of the broken code, which puts an argument a level in from the statement; noel lines it up after the opening parenthesis, as the brackets around the line say (design §15.5), which is where both put it once the call is closed.
 misc-markdown-fill-emphasis  markdown-ts-mode leaves a paragraph outside a list to text mode's adaptive fill, which takes the `*` that starts `*emphasis*` for a list mark and indents the lines after the first by its width; in Markdown noel takes a mark for a fill prefix only before a blank (design §15.6).
 misc-markdown-fill-emphasis-lines  As misc-markdown-fill-emphasis: with a `*` at the start of both lines that prefix is the `*` itself, which markdown-ts-mode takes off the second line's emphasis and puts on the line it adds; noel keeps both lines' text as it is.
 misc-markdown-table-ret-text-after  A line of text right after a table is a row of it, as GFM has it, so markdown-ts-in-table-mode's keys are on there, and its RET adds a row after the text; noel's table keys are off on a line without a pipe, where RET is a newline (design §15.4).
@@ -24,7 +23,6 @@ indent-go-ret-after-operator  gofmt keeps a line break after an operator and has
 indent-go-ret-after-comma  As indent-go-ret-after-operator, for the line break gofmt keeps after a comma between expressions.
 indent-go-ret-after-assign  As indent-go-ret-after-operator, for the line break gofmt keeps after the `=` of an assignment.
 indent-go-later-name  gofmt has the names of a field after its first, on a line of their own, at the first's column, and so has noel; go-ts-mode has no rule for them and leaves the line where it is (design §15.5).
-indent-go-ret-in-word  In code that doesn't parse go-ts-mode goes by the tree of the broken code, where no rule matches the rest of the word, and leaves it where it is; noel has it a level in from the function, as the brackets around the line say (design §15.5).
 indent-rust-ret-after-assign  rustfmt puts a value too long for its line on the line after the `=`, a level in, and noel has what follows a `=` there; rust-ts-mode has no rule for a constant's value and leaves the line where it is (design §15.5).
 indent-rust-ret-before-return-type  rustfmt puts a return type too long for its signature's line on a line of its own at the function's column, and noel has a `->` that starts a line there; rust-ts-mode has no rule for it and leaves the line where it is (design §15.5).
 indent-rust-ret-before-body  rustfmt puts a body's `{` on a line of its own at its item's column, after a `where` clause, and noel has a `{` that starts a line there; rust-ts-mode has no rule for it and leaves the line where it is (design §15.5).
@@ -34,19 +32,16 @@ indent-csharp-incomplete-member  Inside an unfinished member declaration noel fo
 indent-csharp-transpose  After transposition breaks a method declaration noel uses the remaining class brace, while the oracle still sees a nested block (design §15.5).
 indent-css-media  As indent-css-ret-unclosed-block, for a broken selector in a media block.
 indent-elixir-string  Keep multiline string content verbatim. Inserting the oracle's indentation into this literal would change the string value.
-indent-go-open-paren  As indent-cpp-args-unclosed, in an incomplete Go package declaration.
-indent-javascript-after-block  As indent-cpp-args-unclosed, after a block followed by an unmatched opening parenthesis.
-indent-javascript-open-call  As indent-cpp-args-unclosed, for a keyword split into a call and a continuation.
+indent-javascript-after-block  After an unmatched opening parenthesis following a block, js-ts-mode indents by the tree of the broken code. Noel follows the surrounding brackets (design §15.5).
+indent-javascript-open-call  As indent-javascript-after-block, for a keyword split into a call and a continuation.
 indent-lua-transpose  Follow the unfinished function block after a transposition splits the function and parameters (design §15.5).
-indent-typescript-open-parameters  As indent-cpp-args-unclosed, after deleting the rest of a parameter list.
+indent-typescript-open-parameters  As indent-javascript-after-block, after deleting the rest of a parameter list.
 misc-ruby-fill-class  Emacs flattens Ruby code to a single line. Reindent the enclosing definition and preserve line breaks as for other code (design §15.6).
-misc-cpp-fill-open-call  As indent-cpp-args-unclosed, when filling a function containing a broken return statement.
-misc-csharp-fill-open-paren  As indent-cpp-args-unclosed, when an unterminated field initializer precedes a method.
+misc-csharp-fill-open-paren  As indent-javascript-after-block, when an unterminated field initializer precedes a method.
 misc-csharp-fill-transpose  After transposing a conditional into invalid code, follow the braces of its block during filling (design §15.5).
 fuzz-session-2026122053  As indent-elixir-string, including subsequent commands in the original editing session.
 fuzz-session-2026122316  As indent-lua-transpose, including subsequent commands in the original editing session.
 fuzz-session-2026122572  As indent-typescript-open-parameters, including subsequent commands in the original editing session.
-fuzz-session-2026122695  As indent-go-open-paren, including subsequent commands in the original editing session.
 fuzz-session-2026122907  As misc-ruby-fill-class, including subsequent commands in the original editing session.
 fuzz-session-2026122967  As indent-csharp-incomplete-member, including subsequent commands in the original editing session.
 fuzz-session-2026123158  As misc-ruby-fill-class, including subsequent commands in the original editing session.
@@ -55,7 +50,6 @@ fuzz-session-2026123384  As misc-ruby-fill-class, including subsequent commands 
 fuzz-session-2026123489  As misc-ruby-fill-class, including subsequent commands in the original editing session.
 fuzz-session-2026123942  As misc-csharp-fill-transpose, including subsequent commands in the original editing session.
 fuzz-session-2026124198  As indent-csharp-transpose, including subsequent commands in the original editing session.
-fuzz-session-2026124278  As misc-cpp-fill-open-call, including subsequent commands in the original editing session.
 fuzz-session-2026124331  As misc-ruby-fill-class, including subsequent commands in the original editing session.
 fuzz-session-2026125047  As indent-css-media, including subsequent commands in the original editing session.
 fuzz-session-2026125068  As indent-javascript-after-block, including subsequent commands in the original editing session.

@@ -1,0 +1,14 @@
+# A blank before a binary operator follows the unfinished condition.
+--- file a.go
+package p
+
+func f() {
+  if value
+<point>
+    > 0 {
+    call()
+  }
+}
+--- mode go-ts-mode
+--- keys
+TAB

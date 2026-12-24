@@ -1,0 +1,21 @@
+{
+  "buffer": "a.go",
+  "text": "//  add(a, b int) int { return a + b }\n",
+  "point": 4,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "// go comment\nfunc"
+  ],
+  "message": null,
+  "buffers": [
+    "a.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.go": "// // go comment\nfunc add(a, b int) int { return a + b }\n"
+  },
+  "minibuffer": null
+}

@@ -153,11 +153,43 @@ static TABLE: Table = Table {
 
 pub(crate) fn indent(cx: &Cx) -> Indentation {
     let mut site = Site::new(cx, TABLE.transparent);
-    // In a parameter or argument list c-ts-common cannot look up
-    // the preceding sibling of a blank line.
-    if cx.blank && matches!(site.parent.kind(), "parameter_list" | "argument_list") {
+    let cpp_mode = cx.lang == crate::Lang::Cpp && cx.opts.major_mode;
+    // c++-ts-mode keeps applying its syntax rules to the recovered
+    // tree even when an earlier statement has a parse error. C and
+    // the standalone formatter use bracket-based recovery.
+    if cx.blank && missing_sibling(cx, &site, cpp_mode) {
         return Indentation::Error("Wrong type argument: integer-or-marker-p, nil".into());
     }
+    if !cpp_mode && let Some(col) = recover(cx, &site) {
+        return Indentation::Column(col);
+    }
+    // A blank line at the end of a block the parser closed with a brace
+    // of its own is in that block.
+    if site.node.is_none()
+        && let Some(block) = closed_by_parser(cx)
+    {
+        site = site.with_parent(block);
+    }
+    match rules::column(cx, &TABLE, &site) {
+        Some(col) => Indentation::Column(col),
+        None => Indentation::Keep,
+    }
+}
+
+fn missing_sibling(cx: &Cx, site: &Site, cpp_mode: bool) -> bool {
+    if !cpp_mode {
+        return matches!(site.parent.kind(), "parameter_list" | "argument_list");
+    }
+    // A blank line can follow a sibling that starts the preceding
+    // line. Otherwise the list rule looks for a sibling of a missing
+    // node. This also applies to conditions and lambda captures.
+    site.parent
+        .child(0)
+        .is_some_and(|n| matches!(n.kind(), "(" | "["))
+        && prev_line_node(cx).and_then(|n| n.parent()) != Some(site.parent)
+}
+
+fn recover(cx: &Cx, site: &Site) -> Option<usize> {
     // A name after a call without its semicolon can still be grouped
     // with the call. The baseline rule indents it as a continuation.
     let continuation = site.parent.is_error()
@@ -172,25 +204,15 @@ pub(crate) fn indent(cx: &Cx) -> Indentation {
         && site.parent.kind() == "translation_unit"
         && generic::last_token_before(cx, cx.root, cx.start).is_some_and(|t| t.kind() == "(")
     {
-        return Indentation::Column(0);
+        return Some(0);
+    }
+    if continuation {
+        return None;
     }
     // In a broken declaration the parser can still recognize a
     // parameter. Give it one level under the declaration.
     let parameter = site.parent.is_error() && is(site.node, &["parameter_declaration"]);
-    if !continuation && let Some(col) = generic::recover(cx, TABLE.align_in_parens && !parameter) {
-        return Indentation::Column(col);
-    }
-    // A blank line at the end of a block the parser closed with a brace
-    // of its own is in that block.
-    if site.node.is_none()
-        && let Some(block) = closed_by_parser(cx)
-    {
-        site = site.with_parent(block);
-    }
-    match rules::column(cx, &TABLE, &site) {
-        Some(col) => Indentation::Column(col),
-        None => Indentation::Keep,
-    }
+    generic::recover(cx, TABLE.align_in_parens && !parameter)
 }
 
 /// Whether `node`'s kind has `text` in its name.

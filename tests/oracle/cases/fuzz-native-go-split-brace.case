@@ -1,0 +1,13 @@
+# A brace on its own line anchors a partially typed block.
+--- file a.go
+package p
+
+func f() {
+	if ready
+{
+<point>call()
+}
+}
+--- mode go-ts-mode
+--- keys
+TAB

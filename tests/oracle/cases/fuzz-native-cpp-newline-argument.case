@@ -1,0 +1,9 @@
+# Electric newline suppresses the missing-sibling diagnostic on the new line.
+--- file a.cc
+int f() {
+  return g(1,<point>
+2);
+}
+--- mode c++-ts-mode
+--- keys
+RET

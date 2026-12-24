@@ -1,0 +1,7 @@
+# A backward scan also stops at the unpaired quote.
+--- file a.go
+(x"
+}<point>
+--- mode go-ts-mode
+--- keys
+C-M-b

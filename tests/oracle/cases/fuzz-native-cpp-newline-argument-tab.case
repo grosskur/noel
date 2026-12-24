@@ -1,0 +1,9 @@
+# An explicit TAB on the newly opened line reports the indentation error.
+--- file a.cc
+int f() {
+  return g(1,<point>
+2);
+}
+--- mode c++-ts-mode
+--- keys
+RET TAB

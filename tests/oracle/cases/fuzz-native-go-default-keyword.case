@@ -1,0 +1,15 @@
+# A partial default keyword followed by a colon does not introduce a Go label.
+--- file a.go
+package p
+
+func size(n int) int {
+	switch n {
+	case 1:
+		return n
+	def<point>ault:
+		return 0
+	}
+}
+--- mode go-ts-mode
+--- keys
+RET

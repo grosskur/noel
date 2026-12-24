@@ -1,0 +1,19 @@
+{
+  "buffer": "a.diff",
+  "text": "\t@@ -8,2 +8 @@ done\n-last\n line\n",
+  "point": 20,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.diff",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.diff": "\t@@ -8,2 +8 @@ done\n-last\n line\n"
+  },
+  "minibuffer": null
+}

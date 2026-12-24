@@ -1,0 +1,10 @@
+# Array subscripts have the same blank-line diagnostic as argument lists.
+--- file a.cc
+int f(int n) {
+  return array[
+    <point>
+n];
+}
+--- mode c++-ts-mode
+--- keys
+TAB

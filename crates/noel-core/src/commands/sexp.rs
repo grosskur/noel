@@ -15,7 +15,7 @@ use crate::settings::s;
 pub fn commands() -> Vec<CommandSpec> {
     let ss = CmdFlags::SHIFT_SELECT;
     let n = CmdFlags::NONE;
-    let kill = CmdFlags::KILL.union(CmdFlags::CHANGES);
+    let kill = CmdFlags::KILL | CmdFlags::CHANGES | CmdFlags::HANDLES_PROMPT;
     vec![
         cmd!(
             "forward-sexp",
@@ -171,14 +171,18 @@ fn sexps_from_point(ed: &mut Editor, n: i64) -> Result<usize, CmdError> {
 }
 
 fn move_sexp(ed: &mut Editor, n: i64) -> CmdResult {
-    if n < 0
-        && let Some(r) = super::motion::backward_in_prompt(ed, |t, p| {
-            noel_syntax::Structure::new(t, None, None)
-                .forward_sexp(p, n)
-                .map_err(|_| user("No previous sexp"))
-        })
-    {
-        return r;
+    if let Some(scan) = ed.mini_scan() {
+        let p = noel_syntax::Structure::new(&scan.text, None, None)
+            .forward_sexp(scan.point, n)
+            .map_err(|_| {
+                user(if n > 0 {
+                    "No next sexp"
+                } else {
+                    "No previous sexp"
+                })
+            })?;
+        scan.set_point(ed, p);
+        return Ok(());
     }
     let p = sexps_from_point(ed, n)?;
     ed.set_point(p);
@@ -186,10 +190,7 @@ fn move_sexp(ed: &mut Editor, n: i64) -> CmdResult {
 }
 
 fn kill_sexp_n(ed: &mut Editor, n: i64) -> CmdResult {
-    let pt = ed.point();
-    let p = sexps_from_point(ed, n)?;
-    ed.set_point(p);
-    crate::commands::kill::kill_region_between(ed, pt, p)
+    super::kill::kill_by_motion(ed, |ed| move_sexp(ed, n))
 }
 
 pub fn kill_sexp(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
@@ -218,6 +219,23 @@ pub fn mark_sexp(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let mark = ed.cur().mark_pos();
     let extend = (ed.last_command == Some("mark-sexp") && mark.is_some())
         || (ed.get::<s::TransientMarkMode>() && ed.cur().mark_active);
+    if let Some(scan) = ed.mini_scan() {
+        let from = if extend {
+            scan.mark.unwrap_or(scan.point)
+        } else {
+            scan.point
+        };
+        let n = if arg.is_none() && from < scan.point {
+            -1
+        } else {
+            arg.count()
+        };
+        let p = noel_syntax::Structure::new(&scan.text, None, None)
+            .forward_sexp(from, n)
+            .map_err(|e| select_err(e, extend))?;
+        scan.set_mark(ed, p, !extend);
+        return Ok(());
+    }
     if extend && let Some(m) = mark {
         let pt = ed.point();
         let n = if arg.is_none() {
@@ -280,6 +298,8 @@ fn punct_or_space(ed: &Editor, c: char) -> bool {
         // Atom and attribute prefixes stop a punctuation skip.
         ':' | '@' if lang == Some(Lang::Elixir) => true,
         '$' if lang == Some(Lang::Bash) => true,
+        // An escape starts a sexp inside a Go rune literal.
+        '\\' if lang == Some(Lang::Go) => true,
         '(' | ')' | '`' if lang == Some(Lang::Yaml) => false,
         '\'' | '`' if matches!(lang, Some(Lang::GoMod | Lang::GoWork)) => false,
         // Text mode treats both double quotes and backquotes as
@@ -379,13 +399,13 @@ fn sexp_ends(ed: &mut Editor, arg: i64) -> Result<(usize, usize), CmdError> {
     }
     // Between sexps: back over spaces and punctuation first.
     let t = &ed.cur().text;
-    let tag_bracket = |q, c| matches!(c, '<' | '>') && ed.cur().structure().jsx_tag_bracket(q);
+    let angle_delimiter = |q, c| matches!(c, '<' | '>') && ed.cur().structure().angle_delimiter(q);
     let skippable = |q, c| match c {
         '\n' if make => t.char_before(q) == Some('\\'),
         '\\' if make => t.char_at(q + 1) == Some('\n'),
         '>' if ed.cur().structure().stray_template_angle(q) => true,
         '@' | '?' if symbol(q, c) => false,
-        _ => !tag_bracket(q, c) && blank_or_punct(ed, c),
+        _ => !angle_delimiter(q, c) && blank_or_punct(ed, c),
     };
     let mut p = pt;
     if arg > 0 {
@@ -445,7 +465,7 @@ fn sexp_ends(ed: &mut Editor, arg: i64) -> Result<(usize, usize), CmdError> {
                 if ed
                     .cur()
                     .structure()
-                    .jsx_tag_bracket(if arg > 0 { q } else { q - 1 }) =>
+                    .angle_delimiter(if arg > 0 { q } else { q - 1 }) =>
             {
                 break;
             }
@@ -509,6 +529,19 @@ pub fn backward_list(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 }
 
 fn move_list(ed: &mut Editor, n: i64) -> CmdResult {
+    if let Some(scan) = ed.mini_scan() {
+        let p = noel_syntax::Structure::new(&scan.text, None, None)
+            .forward_list(scan.point, n)
+            .map_err(|_| {
+                user(if n > 0 {
+                    "No next group"
+                } else {
+                    "No previous group"
+                })
+            })?;
+        scan.set_point(ed, p);
+        return Ok(());
+    }
     // A failed character scan leaves point where it started. Tree-sitter
     // commits each successful step, like sexp motion above.
     let steps = ed.structure().list_steps();
@@ -540,6 +573,18 @@ pub fn up_list(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 /// Python the keys are python-mode's own commands, which go out of
 /// blocks too.
 fn up_lists(ed: &mut Editor, n: i64) -> CmdResult {
+    if let Some(scan) = ed.mini_scan() {
+        match noel_syntax::Structure::new(&scan.text, None, None).up_list(scan.point, n) {
+            Ok(p) => scan.set_point(ed, p),
+            Err(e) => {
+                if e.reason.is_none() {
+                    scan.set_point(ed, e.obstacle.start);
+                }
+                return Err(scan_err(e));
+            }
+        }
+        return Ok(());
+    }
     let pt = ed.point();
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
     let offset = ed.get::<s::IndentOffset>().max(1) as usize;
@@ -616,6 +661,13 @@ pub fn beginning_of_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         return Ok(());
     }
     push_mark_once(ed, "beginning-of-defun");
+    if let Some(scan) = ed.mini_scan() {
+        let p = noel_syntax::Structure::new(&scan.text, None, None)
+            .beginning_of_defun(scan.point, n)
+            .unwrap_or(if n >= 0 { 0 } else { scan.text.point_max() });
+        scan.set_point(ed, p);
+        return Ok(());
+    }
     if ed.cur().mode.lang() == Some(noel_syntax::Lang::Diff) {
         let t = &ed.cur().text;
         let p = if n > 0 {
@@ -647,6 +699,13 @@ pub fn end_of_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         return Ok(());
     }
     push_mark_once(ed, "end-of-defun");
+    if let Some(scan) = ed.mini_scan() {
+        let p = noel_syntax::Structure::new(&scan.text, None, None)
+            .end_of_defun(scan.point, n)
+            .unwrap_or(if n >= 0 { scan.text.point_max() } else { 0 });
+        scan.set_point(ed, p);
+        return Ok(());
+    }
     if ed.cur().mode.lang() == Some(noel_syntax::Lang::Diff) {
         ed.set_point(ed.cur().text.line_limit(pt));
         ed.set_point(super::diff::defun_end(&ed.cur().text, pt, n)?);
@@ -713,6 +772,30 @@ pub fn mark_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     }
     if n < 0 {
         ed.this_command = Some("mark-defun-back");
+    }
+    if n > 0
+        && let Some(scan) = ed.mini_scan()
+    {
+        let structure = noel_syntax::Structure::new(&scan.text, None, None);
+        let extend = ed.region_active() && scan.mark.is_some_and(|m| m != scan.point);
+        let (start, mut end, mut rest) = if extend {
+            (scan.point, scan.mark.unwrap(), n)
+        } else if let Some(r) = structure.defun_range(scan.point) {
+            (r.start, r.end, n - 1)
+        } else {
+            return Ok(());
+        };
+        while rest > 0 {
+            let next = structure.end_of_next_defun(end);
+            if next == end {
+                break;
+            }
+            end = next;
+            rest -= 1;
+        }
+        scan.set_mark(ed, end, !extend);
+        scan.set_point(ed, start);
+        return Ok(());
     }
     let region =
         ed.get::<s::TransientMarkMode>() && ed.cur().region().is_some_and(|r| !r.is_empty());

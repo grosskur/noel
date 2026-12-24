@@ -1,0 +1,6 @@
+# Tabs in the opening and closing padding become spaces.
+--- file a.cc
+/*	words <point>here 	*/
+--- mode c++-ts-mode
+--- keys
+M-q

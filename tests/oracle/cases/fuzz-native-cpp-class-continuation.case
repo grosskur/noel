@@ -1,0 +1,12 @@
+# The class body remains a level inside the declaration while its opening delimiter is edited.
+--- file a.cc
+namespace n {
+  class A
+    <point>{
+    public:
+      int x;
+    };
+}
+--- mode c++-ts-mode
+--- keys
+(

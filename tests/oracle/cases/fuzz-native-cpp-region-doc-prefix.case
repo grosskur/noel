@@ -1,0 +1,7 @@
+# The documentation comment leader includes repeated slashes and its trailing padding.
+--- file a.cc
+int x;<point>
+  ///   docs   here
+--- mode c++-ts-mode
+--- keys
+C-SPC C-n C-e M-q

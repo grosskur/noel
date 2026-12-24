@@ -1,0 +1,6 @@
+# Point after a block closer follows changes to the opening padding.
+--- file a.cc
+/*  word */<point>
+--- mode c++-ts-mode
+--- keys
+M-q

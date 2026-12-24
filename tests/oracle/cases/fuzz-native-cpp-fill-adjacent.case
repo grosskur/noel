@@ -1,0 +1,6 @@
+# Adjacent block and line comments share a paragraph.
+--- file a.cc
+int n; /* one */  // two   words<point>
+--- mode c++-ts-mode
+--- keys
+M-q

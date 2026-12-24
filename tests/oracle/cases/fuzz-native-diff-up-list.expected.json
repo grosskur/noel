@@ -1,0 +1,19 @@
+{
+  "buffer": "a.diff",
+  "text": "diff -u before after\n@@ -1 +1 @@\n fn example() {\n-    old();\n+    new();\n",
+  "point": 48,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.diff",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.diff": "diff -u before after\n@@ -1 +1 @@\n fn example() {\n-    old();\n+    new();\n"
+  },
+  "minibuffer": null
+}

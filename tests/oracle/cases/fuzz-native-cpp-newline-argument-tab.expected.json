@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cc",
+  "text": "int f() {\n  return g(1,\n\n2);\n}\n",
+  "point": 25,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Wrong type argument: integer-or-marker-p, nil",
+  "buffers": [
+    "a.cc",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cc": "int f() {\n  return g(1,\n2);\n}\n"
+  },
+  "minibuffer": null
+}

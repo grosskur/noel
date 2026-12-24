@@ -1,0 +1,8 @@
+# A missing quote can leave the string outside a tree node.
+--- file a.go
+package p
+
+var value = "unfinished<point>
+--- mode go-ts-mode
+--- keys
+M-q

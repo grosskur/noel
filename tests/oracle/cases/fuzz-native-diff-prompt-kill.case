@@ -1,0 +1,9 @@
+# A sexp kill in the prompt copies the word before signaling its read-only property.
+--- file a.diff
+<point>diff -u before after
+@@ -1 +1 @@
+-before
++after
+--- mode diff-mode
+--- keys
+M-; C-M-b C-M-k

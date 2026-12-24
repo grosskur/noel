@@ -1,0 +1,10 @@
+# Splitting a return after a broken statement uses the recovered expression as its anchor.
+--- file a.cc
+int f() {
+  return x;
+  bad text
+  return<point> y;
+}
+--- mode c++-ts-mode
+--- keys
+RET

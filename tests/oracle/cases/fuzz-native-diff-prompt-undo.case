@@ -1,0 +1,9 @@
+# Undo can run when point is in the prompt of a comment read.
+--- file a.diff
+<point>diff -u before after
+@@ -1 +1 @@
+-before
++after
+--- mode diff-mode
+--- keys
+M-; C-b C-/

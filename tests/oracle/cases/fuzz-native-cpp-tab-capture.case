@@ -1,0 +1,10 @@
+# A blank line in a lambda capture list has no sibling to align with.
+--- file a.cc
+int f(int n) {
+  auto h = [
+    <point>
+n] { return n; };
+}
+--- mode c++-ts-mode
+--- keys
+TAB

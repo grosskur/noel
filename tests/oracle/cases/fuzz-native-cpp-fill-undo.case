@@ -1,0 +1,6 @@
+# Undo stops at a fill that removes and restores the padding before a block closer.
+--- file a.cc
+/* Move to the right. */<point>
+--- mode c++-ts-mode
+--- keys
+M-q C-/

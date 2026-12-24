@@ -1,0 +1,8 @@
+# An empty region in mid-line leaves the indentation alone.
+--- file a.cc
+int f() {
+    <point>return 1;
+}
+--- mode c++-ts-mode
+--- keys
+C-SPC C-M-\

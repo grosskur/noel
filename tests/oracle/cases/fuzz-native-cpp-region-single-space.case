@@ -1,0 +1,8 @@
+# A single space after a leading closing brace stays in the filled paragraph.
+--- file a.cc
+namespace n {
+  int i;<point>
+} // namespace n
+--- mode c++-ts-mode
+--- keys
+C-SPC C-n C-e M-q

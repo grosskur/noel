@@ -1,0 +1,9 @@
+# A backward group scan past the start of the input can reach the prompt.
+--- file a.diff
+<point>diff -u before after
+@@ -1 +1 @@
+-before
++after
+--- mode diff-mode
+--- keys
+C-x C-; C-M-p M-j

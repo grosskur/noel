@@ -1,0 +1,13 @@
+# A brace following a partial identifier stays attached to the broken header.
+--- file a.go
+package p
+
+func f() {
+  IF x
+<point> {
+    call()
+  }
+}
+--- mode go-ts-mode
+--- keys
+TAB

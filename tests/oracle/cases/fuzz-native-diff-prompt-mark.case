@@ -1,0 +1,9 @@
+# Mark-defun can select part of the prompt for a read-only kill.
+--- file a.diff
+<point>diff -u before after
+@@ -1 +1 @@
+-before
++after
+--- mode diff-mode
+--- keys
+M-; C-M-h C-w

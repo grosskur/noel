@@ -1,0 +1,12 @@
+# Indent the inside of a Go block comment with its opening line.
+--- file a.go
+package p
+
+func f() {
+	/* first
+ <point>* next
+ */
+}
+--- mode go-ts-mode
+--- keys
+TAB

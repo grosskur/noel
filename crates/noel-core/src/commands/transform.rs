@@ -269,14 +269,17 @@ pub fn transpose_lines(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     // The first line includes the read-only prompt. The line motions
     // supply missing newlines before the exchange encounters it.
     if ed.current == ed.minibuffer && arg.count() > 0 && ed.cur().text.line_of(ed.point()) <= 1 {
+        ed.set_point(ed.point());
         aux(ed, mover_lines, -1)?;
         aux(ed, mover_lines, arg.count())?;
         return Err(CmdError::user("Text is read-only"));
     }
+    ed.barf_if_read_only()?;
     transpose_subr(ed, mover_lines, arg.count())
 }
 
 pub fn zap_to_char(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    ed.check_recursive_minibuffer()?;
     let k = ed.read_key(Some("Zap to char: "))?;
     ed.record_command_history();
     let c = match k.code {
@@ -423,7 +426,10 @@ fn plural(n: usize, word: &str) -> String {
 
 /// `count-words--format`.
 fn count_words_format(ed: &Editor, what: &str, start: usize, end: usize) -> String {
-    let t = &ed.cur().text;
+    count_words_in_text(ed, &ed.cur().text, what, start, end)
+}
+
+fn count_words_in_text(ed: &Editor, t: &Text, what: &str, start: usize, end: usize) -> String {
     let lines = count_lines(t, start, end);
     let double = ed.get::<s::SentenceEndDoubleSpace>();
     let style = motion::Paragraphs::of(ed.cur().mode);
@@ -451,6 +457,22 @@ fn sentence_lang(ed: &Editor) -> Option<noel_syntax::Lang> {
 }
 
 pub fn count_words_region(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    if let Some(scan) = ed.mini_scan() {
+        let (what, start, end) = if !arg.is_none() {
+            ("Buffer", 0, scan.text.point_max())
+        } else if let Some(mark) = scan.mark {
+            ("Region", mark.min(scan.point), mark.max(scan.point))
+        } else {
+            return Err(CmdError::user(
+                "The mark is not set now, so there is no region",
+            ));
+        };
+        if start == end {
+            return Err(CmdError::user("End of buffer"));
+        }
+        ed.message(count_words_in_text(ed, &scan.text, what, start, end));
+        return Ok(());
+    }
     // Prose sentences signal the end of an empty buffer or region;
     // treesit's stay where they are, and there are none to count.
     let prose = sentence_lang(ed).is_none();
@@ -554,7 +576,7 @@ pub fn what_cursor_position(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     // With a prefix argument, the details in *Help* too (`describe-char`),
     // but for the end of the buffer; the message is about this buffer's
     // character even where the help window is then selected.
-    if !arg.is_none() && ed.char_at(ed.point()).is_some() {
+    if !arg.is_none() && (!after.is_empty() || ed.char_at(ed.point()).is_some()) {
         crate::commands::help::describe_char(ed, PrefixArg::None)?;
     }
     ed.message(msg);

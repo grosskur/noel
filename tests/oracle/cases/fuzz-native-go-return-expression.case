@@ -1,0 +1,10 @@
+# Breaking before a binary expression preserves the moved space.
+--- file a.go
+package p
+
+func size(n int) int {
+	return<point> n + 1
+}
+--- mode go-ts-mode
+--- keys
+RET

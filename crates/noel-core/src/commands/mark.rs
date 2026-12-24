@@ -70,7 +70,7 @@ pub fn commands() -> Vec<CommandSpec> {
 fn push_mark_command(ed: &mut Editor, force: bool, nomsg: bool) {
     let pt = ed.point();
     match ed.mark() {
-        Some(m) if !force && m == pt => {
+        Some(m) if !force && m == pt && ed.mini_scan().is_none_or(|s| s.mark == Some(s.point)) => {
             ed.cur_mut().mark_active = true;
             if !nomsg {
                 ed.message("Mark activated");
@@ -125,6 +125,14 @@ pub fn pop_to_mark_command(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let Some(m) = ed.mark() else {
         return Err(CmdError::user("No mark set in this buffer"));
     };
+    if let Some(scan) = ed.mini_scan() {
+        if scan.mark == Some(scan.point) {
+            ed.message("Mark popped");
+        }
+        scan.set_point(ed, scan.mark.unwrap());
+        pop_mark(ed);
+        return Ok(());
+    }
     if ed.point() == m {
         ed.message("Mark popped");
     }
@@ -169,8 +177,13 @@ pub fn exchange_point_and_mark(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let temp = ed.cur().shift_selection;
     let pt = ed.point();
     // `set-mark` activates the mark; then C-u deactivates it.
-    ed.set_mark(pt);
-    ed.set_point(m);
+    if let Some(scan) = ed.mini_scan() {
+        scan.set_mark(ed, scan.point, false);
+        scan.set_point(ed, scan.mark.unwrap());
+    } else {
+        ed.set_mark(pt);
+        ed.set_point(m);
+    }
     if !temp && !arg.is_none() {
         ed.deactivate_mark_now();
     }
@@ -188,6 +201,26 @@ pub fn mark_whole_buffer(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 
 pub fn mark_word(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let extend = (ed.last_command == ed.this_command && ed.mark().is_some()) || ed.region_active();
+    if let Some(scan) = ed.mini_scan() {
+        let m = if extend {
+            scan.mark.unwrap_or(scan.point)
+        } else {
+            scan.point
+        };
+        let n = if arg.is_none() && m < scan.point {
+            -1
+        } else {
+            arg.count()
+        };
+        let p = forward_word_in(&scan.text, m, n, ed.word_punct()).0;
+        let p = if m < scan.input {
+            p.min(scan.input)
+        } else {
+            p.max(scan.input)
+        };
+        scan.set_mark(ed, p, !extend);
+        return Ok(());
+    }
     if extend {
         let m = ed.mark().unwrap_or(ed.point());
         let n = if arg.is_none() {
@@ -211,6 +244,21 @@ pub fn mark_paragraph(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     }
     let extend = (ed.last_command == ed.this_command && ed.mark().is_some()) || ed.region_active();
     let style = Paragraphs::for_motion(ed);
+    if ed.point() == 0
+        && let Some(scan) = ed.mini_scan()
+    {
+        let start = if extend {
+            scan.mark.unwrap_or(scan.point)
+        } else {
+            scan.point
+        };
+        let p = forward_paragraph_in(&scan.text, start, n, style);
+        scan.set_mark(ed, p, !extend);
+        if !extend {
+            scan.set_point(ed, forward_paragraph_in(&scan.text, p, -n, style));
+        }
+        return Ok(());
+    }
     if extend {
         let m = ed.mark().unwrap();
         let p = forward_paragraph_in(&ed.cur().text, m, n, style);

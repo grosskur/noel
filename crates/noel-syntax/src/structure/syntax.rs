@@ -43,13 +43,17 @@ impl Structure<'_> {
             })
     }
 
-    /// A tag delimiter stops the punctuation skip in transpose-sexps.
-    /// Angle brackets in comparisons and arrow functions don't.
-    pub fn jsx_tag_bracket(&self, pos: usize) -> bool {
-        self.lang == Some(Lang::Tsx)
+    /// A tag or template argument delimiter stops the punctuation
+    /// skip in transpose-sexps. A comparison or an arrow doesn't.
+    pub fn angle_delimiter(&self, pos: usize) -> bool {
+        matches!(self.lang, Some(Lang::Tsx | Lang::Cpp))
             && self.tree.is_some_and(|tree| {
                 let leaf = super::treesit::node_at(tree.root_node(), pos);
-                !leaf.is_named() && leaf.parent().is_some_and(jsx_tag)
+                !leaf.is_named()
+                    && leaf.parent().is_some_and(|parent| match self.lang {
+                        Some(Lang::Cpp) => parent.kind() == "template_argument_list",
+                        _ => jsx_tag(parent),
+                    })
             })
     }
 }
@@ -619,13 +623,16 @@ impl<'a> Structure<'a> {
                 kind: RegionKind::Plain(Table::Text),
             };
         }
+        // Diff's syntax table scans the patch text, including unmatched
+        // brackets in a hunk. A whole hunk is not a balanced expression.
         // These modes pair quotes starting from point, even inside a
         // string. Elixir uses this scan for movement in comment text,
         // where quotes and nested comment starters keep their syntax.
         if matches!(
             self.lang,
             Some(
-                Lang::Toml
+                Lang::Diff
+                    | Lang::Toml
                     | Lang::Yaml
                     | Lang::Dockerfile
                     | Lang::GoMod
@@ -1542,6 +1549,20 @@ impl Units<'_, '_> {
             && !(matches!(self.st.lang, Some(Lang::Bash | Lang::Heex))
                 && self.stack.first().is_some_and(|l| l.node.has_error()));
         loop {
+            // In broken Go code a string quote survives as a token,
+            // a rune opener as part of an error leaf. Either can pair
+            // with a quote inside another node. Use character syntax
+            // for the remainder of this scan.
+            if self.st.lang == Some(Lang::Go)
+                && self.stack.last().is_some_and(|l| l.node.is_error())
+                && let Some(n) = self.current()
+                && ((n.kind() == "\"" && !n.is_missing())
+                    || (n.is_error()
+                        && n.child_count() == 0
+                        && self.st.text.byte_at(n.start_byte()) == Some(b'\'')))
+            {
+                self.stack.clear();
+            }
             if self.forward {
                 if self.pos >= self.hi {
                     return None;
@@ -1906,6 +1927,7 @@ impl<'s, 't> Items<'s, 't> {
             Some(Lang::Markdown) if delim == '`' => true,
             Some(Lang::Make | Lang::Php | Lang::Ruby) => true,
             Some(Lang::Sql) if delim == '\'' => true,
+            Some(Lang::Go) if delim != '`' => true,
             Some(Lang::Dockerfile | Lang::GoMod | Lang::GoWork | Lang::Elixir) if delim == '"' => {
                 true
             }
@@ -2001,10 +2023,13 @@ impl Items<'_, '_> {
                     let c = self.chars.next().expect("inside the text");
                     let at = self.at;
                     self.at += c.len_utf8();
-                    // PHP text nodes and an incomplete SQL statement
-                    // can contain comments with no separate node.
+                    // A character scan can encounter a block comment
+                    // without its own node, even within another comment.
                     if c == '/'
-                        && matches!(self.st.lang, Some(Lang::Php | Lang::Sql))
+                        && matches!(
+                            self.st.lang,
+                            Some(Lang::Php | Lang::Sql | Lang::Go | Lang::Cpp)
+                        )
                         && matches!(u, Unit::Chars(..))
                         && at + 2 <= end
                         && self.st.text.starts_with_at(at, "/*")
@@ -2030,7 +2055,10 @@ impl Items<'_, '_> {
                         && let Some(delim) = self
                             .st
                             .line_comment_delimiter()
-                            .or_else(|| (self.st.lang == Some(Lang::Php)).then_some("//"))
+                            .or_else(|| {
+                                matches!(self.st.lang, Some(Lang::Php | Lang::Go | Lang::Cpp))
+                                    .then_some("//")
+                            })
                             .or_else(|| (self.st.lang == Some(Lang::Sql)).then_some("--"))
                             .or_else(|| (self.st.lang == Some(Lang::Elixir)).then_some("#"))
                         && at + delim.len() <= end
@@ -2084,7 +2112,10 @@ impl Items<'_, '_> {
                     }
                     if c == '/'
                         && !quoted
-                        && matches!(self.st.lang, Some(Lang::Php | Lang::Sql))
+                        && matches!(
+                            self.st.lang,
+                            Some(Lang::Php | Lang::Sql | Lang::Go | Lang::Cpp)
+                        )
                         && matches!(u, Unit::Chars(..))
                         && end >= start + 4
                         && self.st.text.char_before(self.at) == Some('*')

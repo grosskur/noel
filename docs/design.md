@@ -830,6 +830,10 @@ command, which keeps a counter of its own.
   in it. The prompt has the `minibuffer-prompt` face. Character motion
   and `M-<` can enter the read-only prompt. Its position is separate
   from the editable input used for completion and history.
+  Word, sexp and list motion scan the prompt and input together.
+  A mark in the prompt also has its own position. A kill that crosses
+  the boundary copies the selected text to the kill ring and reports
+  that it is read-only. The prompt never enters the input's undo list.
   The window grows for long input, as with
   `resize-mini-windows grow-only`.
 - **Completion** uses the `basic` and then `partial-completion` styles, so
@@ -2427,6 +2431,13 @@ Indentation strategies, per language:
    and leaves right 16 lines of later names that rule had a level too
    far in.
 
+   While editing incomplete Go and C++, the editor applies the
+   mode's rules to the recovered tree. An opening parenthesis alone
+   needn't make the next line a continuation. Go keeps the indentation
+   of a fragment left by splitting a statement. Complete statements
+   after the first still follow gofmt (§2.3). The standalone formatter
+   retains its bracket-based fallback.
+
    A `<script>` in
    an `mhtml-ts-mode` buffer has the same table as a JavaScript file,
    and so the formatters' shape too, from the column its top-level
@@ -2751,7 +2762,10 @@ formatter-clean code, reindenting every line must change nothing.
     leaves `#` and continues `#text`).
   - `C-x C-;` moves to the next line's indentation, and on the
     buffer's last line, which has none after it, to its own.
-  - Each language has single-line and block comment syntax.
+  - In a mode without comment syntax, including `diff-mode`, the
+    command reads a starter in the minibuffer. It uses the answer as
+    the literal text to insert and as a regexp when finding comments
+    in that buffer. A zero-width match cannot start a comment.
 - **Paren matching** (`show-paren-mode`): when point is just before an
   opening bracket or just after a closing one, highlight both brackets after
   `show-paren-delay` (0.125 s), using `show-paren-match`, or both in
@@ -2876,8 +2890,10 @@ formatter-clean code, reindenting every line must change nothing.
   differences listed in `tests/imenu/known-divergences.txt`. Where a mode
   reads definitions from lines, so does noel, so that code being written
   doesn't hide the rest; the syntax tree tells comments and strings, and a
-  buffer without one is parsed for the index. The index is kept, with
-  markers for its positions, until `*Rescan*` or a revert.
+  buffer without one is parsed for the index. While waiting for a
+  background parse, `C-g` cancels the lookup without caching a partial
+  index. The index is kept, with markers for its positions, until
+  `*Rescan*` or a revert.
 
 ## 16. isearch and query-replace
 

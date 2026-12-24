@@ -1,0 +1,6 @@
+# Redo stops before the closing padding after shortening the opening gap.
+--- file a.cc
+/*  word <point>here */
+--- mode c++-ts-mode
+--- keys
+M-q C-/ C-f C-/

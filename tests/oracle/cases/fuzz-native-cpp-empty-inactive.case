@@ -1,0 +1,8 @@
+# An empty region with a deactivated mark also preserves indentation.
+--- file a.cc
+int f() {
+    r<point>eturn 1;
+}
+--- mode c++-ts-mode
+--- keys
+C-SPC C-SPC C-M-\

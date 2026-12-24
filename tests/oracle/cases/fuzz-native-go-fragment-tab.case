@@ -1,0 +1,11 @@
+# TAB on the tail of a split keyword leaves the fragment at the margin.
+--- file a.go
+package p
+
+func size(n int) int {
+	retu
+<point>rn n
+}
+--- mode go-ts-mode
+--- keys
+TAB

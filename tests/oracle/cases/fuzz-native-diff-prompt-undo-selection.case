@@ -1,0 +1,9 @@
+# Undoing a selection in the prompt leaves edits at the input boundary untouched.
+--- file a.diff
+<point>diff -u before after
+@@ -1 +1 @@
+-before
++after
+--- mode diff-mode
+--- keys
+M-; x C-M-p C-M-SPC C-/

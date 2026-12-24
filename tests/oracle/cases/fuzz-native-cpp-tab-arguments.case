@@ -1,0 +1,11 @@
+# An argument on the preceding line supplies the anchor for a blank line.
+--- file a.cc
+int f() {
+  return g(1,
+    2,
+ <point>
+3);
+}
+--- mode c++-ts-mode
+--- keys
+TAB

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.diff",
+  "text": "a\n\tdiff -u before after\n@@ -1 +1 @@\n-before\n+after\n",
+  "point": 25,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.diff",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.diff": "diff -u before after\n@@ -1 +1 @@\n-before\n+after\n"
+  },
+  "minibuffer": null
+}

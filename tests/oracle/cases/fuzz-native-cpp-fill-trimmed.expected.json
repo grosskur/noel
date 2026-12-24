@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cc",
+  "text": "/* word */\n",
+  "point": 11,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cc",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cc": "/*  word */\n"
+  },
+  "minibuffer": null
+}

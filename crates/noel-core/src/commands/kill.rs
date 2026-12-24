@@ -4,7 +4,7 @@ use crate::cmd;
 use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
 use crate::commands::motion::{self, forward_word_in};
 use crate::editor::Editor;
-use crate::minibuffer::{HistKind, Require};
+use crate::minibuffer::{HistKind, MiniScan, Require};
 use crate::settings::s;
 
 const KILL: CmdFlags = CmdFlags::KILL;
@@ -84,7 +84,7 @@ pub fn commands() -> Vec<CommandSpec> {
         cmd!(
             "yank",
             yank,
-            CmdFlags::CHANGES | CmdFlags::YANK,
+            CmdFlags::CHANGES | CmdFlags::YANK | CmdFlags::HANDLES_PROMPT,
             "&optional ARG",
             "Insert the most recent kill at point, leaving the mark at its start.\nWith \\[universal-argument], leave point at the start and the mark at the end.  A numeric\nargument N inserts the Nth most recent kill."
         ),
@@ -154,6 +154,24 @@ pub fn kill_region_between(ed: &mut Editor, from: usize, to: usize) -> CmdResult
 }
 
 pub fn kill_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    if let Some(scan) = ed.mini_scan() {
+        let end = if arg.is_none() && scan.point < scan.input {
+            scan.input
+        } else if arg.is_none() {
+            let t = &scan.text;
+            let eol = t.line_limit(scan.point);
+            if motion::skip_whitespace(t, scan.point, eol) == eol && eol < t.point_max() {
+                eol + 1
+            } else {
+                eol
+            }
+        } else {
+            line_from(&scan.text, scan.point, arg.count())
+        };
+        if end.min(scan.point) < scan.input {
+            return kill_in_minibuffer(ed, &scan, scan.point, end);
+        }
+    }
     let pt = ed.point();
     let end = if !arg.is_none() {
         let n = arg.count();
@@ -179,8 +197,10 @@ pub fn kill_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 
 /// Where `forward-visible-line n` from point ends.
 fn line_end_for(ed: &mut Editor, n: i64) -> usize {
-    let pt = ed.point();
-    let t = &ed.cur().text;
+    line_from(&ed.cur().text, ed.point(), n)
+}
+
+fn line_from(t: &noel_text::Text, pt: usize, n: i64) -> usize {
     let line = t.line_of(pt) as i64;
     if n > 0 {
         let target = line + n;
@@ -241,25 +261,69 @@ pub fn kill_whole_line(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     }
 }
 
-pub fn kill_sentence(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+/// The kill ring gets the whole selection even when the prompt's
+/// read-only property prevents removing it.
+fn kill_in_minibuffer(ed: &mut Editor, scan: &MiniScan, from: usize, to: usize) -> CmdResult {
+    scan.set_point(ed, to);
+    if from.min(to) >= scan.input {
+        return kill_region_between(ed, from - scan.input, to - scan.input);
+    }
+    save_kill(
+        ed,
+        scan.text.slice_string(from.min(to)..from.max(to)),
+        to < from,
+    );
+    ed.this_command = Some("kill-region");
+    if from == to {
+        ed.deactivate_mark = true;
+        return Ok(());
+    }
+    Err(CmdError::user(format!(
+        "Text is read-only: #<buffer {}>",
+        ed.cur().name
+    )))
+}
+
+pub(super) fn kill_by_motion(
+    ed: &mut Editor,
+    motion: impl FnOnce(&mut Editor) -> CmdResult,
+) -> CmdResult {
     let pt = ed.point();
-    motion::forward_sentence_cmd(ed, arg)?;
+    let scan = ed.mini_scan();
+    motion(ed)?;
+    if let Some(scan) = scan {
+        let to = ed
+            .mini
+            .as_ref()
+            .unwrap()
+            .prompt_point
+            .unwrap_or(scan.input + ed.point());
+        return kill_in_minibuffer(ed, &scan, scan.point, to);
+    }
     kill_region_between(ed, pt, ed.point())
+}
+
+pub fn kill_sentence(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    kill_by_motion(ed, |ed| motion::forward_sentence_cmd(ed, arg))
 }
 
 pub fn backward_kill_sentence(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    let pt = ed.point();
-    motion::backward_sentence_cmd(ed, arg)?;
-    kill_region_between(ed, pt, ed.point())
+    kill_by_motion(ed, |ed| motion::backward_sentence_cmd(ed, arg))
 }
 
 pub fn kill_word(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    if ed.current == ed.minibuffer {
+        return kill_by_motion(ed, |ed| motion::forward_word_cmd(ed, arg));
+    }
     let pt = ed.point();
     let (end, _) = forward_word_in(&ed.cur().text, pt, arg.count(), ed.word_punct());
     kill_region_between(ed, pt, end)
 }
 
 pub fn backward_kill_word(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    if ed.current == ed.minibuffer {
+        return kill_by_motion(ed, |ed| motion::backward_word_cmd(ed, arg));
+    }
     let pt = ed.point();
     let (end, _) = forward_word_in(&ed.cur().text, pt, -arg.count(), ed.word_punct());
     kill_region_between(ed, pt, end)
@@ -283,6 +347,11 @@ pub fn kill_region_cmd(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     };
     let pt = ed.point();
     // Interactively, BEG is the mark and END is point.
+    if let Some(scan) = ed.mini_scan()
+        && let Some(mark) = scan.mark
+    {
+        return kill_in_minibuffer(ed, &scan, mark, scan.point);
+    }
     kill_region_between(ed, m, pt)
 }
 
@@ -298,8 +367,17 @@ fn copy_region_as_kill(ed: &mut Editor) -> CmdResult {
     };
     let pt = ed.point();
     let m = ed.cur().text.clip(m);
-    let text = ed.slice(m.min(pt)..m.max(pt));
-    save_kill(ed, text, pt < m);
+    if let Some(scan) = ed.mini_scan()
+        && let Some(mark) = scan.mark
+    {
+        let text = scan
+            .text
+            .slice_string(mark.min(scan.point)..mark.max(scan.point));
+        save_kill(ed, text, scan.point < mark);
+    } else {
+        let text = ed.slice(m.min(pt)..m.max(pt));
+        save_kill(ed, text, pt < m);
+    }
     ed.deactivate_mark = true;
     Ok(())
 }
@@ -323,7 +401,12 @@ fn indicate_copied_region(ed: &mut Editor) {
     if !ed.in_minibuffer() && motion::window_shows(ed, w, mark) {
         return;
     }
-    let t = &ed.cur().text;
+    let scan = ed.mini_scan();
+    let (t, mark, pt) = if let Some(s) = &scan {
+        (&s.text, s.mark.unwrap(), s.point)
+    } else {
+        (&ed.cur().text, mark, pt)
+    };
     let n = (t.char_index(mark.max(pt)) - t.char_index(mark.min(pt))).min(40);
     let msg = if pt < mark {
         let start = t.pos_of_char_index(t.char_index(mark) - n);
@@ -381,6 +464,10 @@ fn insert_for_yank(ed: &mut Editor, text: &str) -> CmdResult {
 }
 
 pub fn yank(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    if ed.current == ed.minibuffer {
+        // Only a successful yank can be replaced by yank-pop.
+        ed.this_command = None;
+    }
     let n = match arg {
         PrefixArg::None | PrefixArg::Raw(_) => 0,
         PrefixArg::Minus => -2,
@@ -391,6 +478,7 @@ pub fn yank(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let Some(text) = ed.kill_ring.current(n, false).map(str::to_string) else {
         return Err(CmdError::user("Kill ring is empty"));
     };
+    ed.barf_if_read_only()?;
     insert_for_yank(ed, &text)?;
     if arg.is_raw() {
         // Point at the beginning, mark at the end.
@@ -452,10 +540,11 @@ pub fn yank_pop(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 /// `yank-pop` with no preceding yank: choose an entry with completion
 /// (`yank-from-kill-ring`).
 fn yank_from_kill_ring(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
-    ed.barf_if_read_only()?;
     if ed.kill_ring.is_empty() {
         return Err(CmdError::user("Kill ring is empty"));
     }
+    ed.check_recursive_minibuffer()?;
+    ed.barf_if_read_only()?;
     let entries: Vec<String> = ed.kill_ring.entries().map(str::to_string).collect();
     // The kill ring itself is the history, newest first.
     ed.histories

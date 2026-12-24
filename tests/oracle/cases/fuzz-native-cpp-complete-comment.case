@@ -1,0 +1,7 @@
+# A comment after a complete declaration is at top level.
+--- file a.cc
+int value;  // note
+<point><eof>
+--- mode c++-ts-mode
+--- keys
+M-;

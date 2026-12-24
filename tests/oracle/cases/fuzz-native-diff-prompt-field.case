@@ -1,0 +1,9 @@
+# An ordinary line kill inside the prompt stops at the editable field.
+--- file a.diff
+<point>diff -u before after
+@@ -1 +1 @@
+-before
++after
+--- mode diff-mode
+--- keys
+M-; x C-M-p C-k

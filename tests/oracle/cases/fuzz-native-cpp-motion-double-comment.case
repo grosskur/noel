@@ -1,0 +1,7 @@
+# A second comment opener skips the remaining comment lines (2027811404).
+--- file a.cc
+// <point>// foo
+// bar
+--- mode c++-ts-mode
+--- keys
+C-M-f

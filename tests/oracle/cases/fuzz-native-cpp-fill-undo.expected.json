@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cc",
+  "text": "/* Move to the right. */\n",
+  "point": 25,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Undo",
+  "buffers": [
+    "a.cc",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cc": "/* Move to the right. */\n"
+  },
+  "minibuffer": null
+}

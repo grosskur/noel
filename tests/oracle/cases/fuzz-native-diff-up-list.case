@@ -1,0 +1,11 @@
+# A bracket in a hunk remains visible to backward-up-list from the end of the patch.
+--- file a.diff
+diff -u before after
+@@ -1 +1 @@
+ fn example() {
+-    old();
++    new();
+<point><eof>
+--- mode diff-mode
+--- keys
+C-M-u

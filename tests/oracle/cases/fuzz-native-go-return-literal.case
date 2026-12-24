@@ -1,0 +1,10 @@
+# Keep a standalone literal after a split return keyword.
+--- file a.go
+package p
+
+func display() string {
+	return<point> "ok"
+}
+--- mode go-ts-mode
+--- keys
+RET

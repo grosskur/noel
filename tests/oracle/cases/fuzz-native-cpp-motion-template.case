@@ -1,0 +1,10 @@
+# Transpose at a template argument list after deleting its name (2027811005).
+--- file a.cc
+<point><typename T>
+T twice(T x)
+{
+  return x + x;
+}
+--- mode c++-ts-mode
+--- keys
+C-M-t

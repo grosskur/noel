@@ -1,0 +1,9 @@
+# A failed yank does not move point out of the prompt or allow yank-pop to insert.
+--- file a.diff
+<point>diff -u before after
+@@ -1 +1 @@
+-before
++after
+--- mode diff-mode
+--- keys
+M-; C-M-h C-y M-y M-j

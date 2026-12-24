@@ -1,0 +1,15 @@
+# An opening parenthesis in a broken case leaves the case in place.
+--- file a.go
+package p
+
+func size(n int) int {
+	switch n {
+	ca<point>se 1:
+		return n
+	default:
+		return 0
+	}
+}
+--- mode go-ts-mode
+--- keys
+(

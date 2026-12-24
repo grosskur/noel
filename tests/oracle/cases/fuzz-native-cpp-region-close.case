@@ -1,0 +1,8 @@
+# Filling a region removes repeated spaces after initial closing braces.
+--- file a.cc
+namespace n {
+  int i;<point>
+}  // namespace n
+--- mode c++-ts-mode
+--- keys
+C-SPC C-n C-e M-q

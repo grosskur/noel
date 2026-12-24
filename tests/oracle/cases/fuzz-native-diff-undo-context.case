@@ -1,0 +1,10 @@
+# Filling a hunk with a context line removes indentation before joining lines.
+--- file a.diff
+diff -u before after
+@@ -1 +1 @@
+-before
++a<point>fter
+ context
+--- mode diff-mode
+--- keys
+M-q C-/

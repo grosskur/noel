@@ -1,0 +1,19 @@
+{
+  "buffer": "a.go",
+  "text": "package ,\n\n//\ngo\nname\nfunc f() {}\n",
+  "point": 15,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.go": "package ,\n\n// go\nname\nfunc f() {}\n"
+  },
+  "minibuffer": null
+}

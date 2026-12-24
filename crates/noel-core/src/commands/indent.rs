@@ -499,6 +499,7 @@ pub fn indent_region(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         ));
     };
     if !arg.is_none() {
+        ed.barf_if_read_only()?;
         return indent_region_to(ed, r, arg.count().max(0) as usize);
     }
     indent_region_lines(ed, r)
@@ -520,6 +521,9 @@ fn treesit_indent_region(mode: crate::buffer::Mode) -> bool {
 /// `indent-region-function` and treesit's. Bash, Markdown and YAML
 /// retain line-by-line indentation.
 fn indent_region_message(ed: &mut Editor) {
+    if ed.current == ed.minibuffer {
+        return;
+    }
     let mode = ed.cur().mode;
     if mode.treesit() && !matches!(mode.lang(), Some(Lang::Bash | Lang::Markdown | Lang::Yaml)) {
         return;
@@ -602,6 +606,8 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
             ed.cur().mode.lang(),
             Some(
                 Lang::Bash
+                    | Lang::Cpp
+                    | Lang::Diff
                     | Lang::Make
                     | Lang::Elixir
                     | Lang::Php
@@ -646,7 +652,8 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
             }
             p == t.line_limit(bol)
         };
-        t.line_limit(bol) == bol || skip || blank
+        // The prompt before the input is already flush left.
+        (ed.current == ed.minibuffer && bol == 0) || t.line_limit(bol) == bol || skip || blank
     };
     loop {
         let t = &ed.cur().text;
@@ -697,7 +704,9 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
     let p = ed.cur().text.marker_pos(pt);
     ed.cur_mut().text.remove_marker(pt);
     ed.cur_mut().text.remove_marker(end);
-    ed.set_point(p);
+    if ed.current != ed.minibuffer || p != ed.point() {
+        ed.set_point(p);
+    }
     // An error ends the command where it is, the mark still active.
     if result.is_ok() {
         ed.deactivate_mark = true;

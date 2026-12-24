@@ -1,0 +1,8 @@
+# A tab starter remains in effect for paragraph filling after a comment-line error.
+--- file a.diff
+	<point>@@ -8,2 +8 @@ done
+-last
+ line
+--- mode diff-mode
+--- keys
+C-x C-; TAB RET M-q

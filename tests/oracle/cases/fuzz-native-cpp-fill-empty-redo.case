@@ -1,0 +1,6 @@
+# Even an empty documentation comment can restore its padding on redo.
+--- file a.cc
+/**  */<point>
+--- mode c++-ts-mode
+--- keys
+M-q C-/ C-f C-/

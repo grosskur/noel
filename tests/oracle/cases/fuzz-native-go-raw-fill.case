@@ -1,0 +1,10 @@
+# A raw string in a top-level literal is outside a fillable defun.
+--- file a.go
+package p
+
+var values = []string{
+	`a<point>[b]`,
+}
+--- mode go-ts-mode
+--- keys
+M-q

@@ -1,0 +1,9 @@
+# Zap-to-char cannot consume a character from a second minibuffer read.
+--- file a.diff
+<point>diff -u before after
+@@ -1 +1 @@
+-before
++after
+--- mode diff-mode
+--- keys
+M-; M-z o

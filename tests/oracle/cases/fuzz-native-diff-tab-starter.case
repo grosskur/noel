@@ -1,0 +1,8 @@
+# Align a tab starter on a line that already starts with a tab.
+--- file a.diff
+	<point>@@ -8,2 +8 @@ done
+-last
+ line
+--- mode diff-mode
+--- keys
+C-x C-; TAB RET M-;

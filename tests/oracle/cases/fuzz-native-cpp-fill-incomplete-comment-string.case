@@ -1,0 +1,7 @@
+# A comment starter inside an unfinished string selects text filling.
+--- file a.cc
+int x;
+<point>"   //     hello
+--- mode c++-ts-mode
+--- keys
+M-q

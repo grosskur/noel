@@ -1,0 +1,19 @@
+{
+  "buffer": "a.go",
+  "text": "package p\n\nfunc f\n\n// (x int) {\n) x > 0 {\n\t\treturn x\n\t}\n}\n",
+  "point": 34,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Mismatched parentheses",
+  "buffers": [
+    "a.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.go": "package p\n\nfunc f\n\n// (x int) {\n\t x > 0 {\n\t\treturn x\n\t}\n}\n"
+  },
+  "minibuffer": null
+}

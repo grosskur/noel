@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cc",
+  "text": "/**  */\n",
+  "point": 4,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Redo",
+  "buffers": [
+    "a.cc",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cc": "/**  */\n"
+  },
+  "minibuffer": null
+}

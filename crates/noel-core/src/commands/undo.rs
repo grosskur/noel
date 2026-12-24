@@ -9,21 +9,21 @@ pub fn commands() -> Vec<CommandSpec> {
         cmd!(
             "undo",
             undo,
-            CmdFlags::CHANGES,
+            CmdFlags::CHANGES | CmdFlags::HANDLES_PROMPT,
             "&optional ARG",
             "Undo the last change; repeat it to undo earlier changes.\nAfter another command, undoing undoes the undos, which redoes.  A numeric\nargument undoes that many changes.  With an active region or a non-numeric\nprefix argument, undo only changes within the region."
         ),
         cmd!(
             "undo-only",
             undo_only,
-            CmdFlags::CHANGES,
+            CmdFlags::CHANGES | CmdFlags::HANDLES_PROMPT,
             "&optional ARG",
             "Undo earlier changes, like `undo'."
         ),
         cmd!(
             "undo-redo",
             undo_redo,
-            CmdFlags::CHANGES,
+            CmdFlags::CHANGES | CmdFlags::HANDLES_PROMPT,
             "&optional ARG",
             "Redo changes undone by the last undo commands."
         ),
@@ -47,6 +47,19 @@ pub fn undo(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     } else {
         None
     };
+    // A selection wholly within the prompt cannot include an edit
+    // made at the beginning of the input, even though both endpoints
+    // map to byte zero in the editable text.
+    if region.is_some()
+        && let Some(scan) = ed.mini_scan()
+        && scan
+            .mark
+            .is_some_and(|m| m != scan.point && m.max(scan.point) <= scan.input)
+    {
+        return Err(CmdError::user(
+            noel_text::UndoError::NoFurtherUndoInRegion.to_string(),
+        ));
+    }
     let was_modified = ed.cur().is_modified();
     match ed.cur_mut().text.undo(continuing, n, region) {
         Ok(outcome) => {
@@ -86,13 +99,11 @@ pub fn undo_redo(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let was_modified = ed.cur().is_modified();
     match ed.cur_mut().text.undo_redo(n) {
         Ok(outcome) => {
-            if !ed.in_minibuffer() {
-                ed.message(if outcome.in_region {
-                    "Redo in region"
-                } else {
-                    "Redo"
-                });
-            }
+            ed.message(if outcome.in_region {
+                "Redo in region"
+            } else {
+                "Redo"
+            });
             ed.this_command = Some("undo");
             if was_modified && !ed.cur().is_modified() {
                 crate::files::delete_auto_save(ed, ed.current);

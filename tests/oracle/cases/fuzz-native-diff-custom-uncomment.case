@@ -1,0 +1,12 @@
+# A wildcard comment starter consumes only one character and its padding.
+--- file a.diff
+diff --git a/lib.rs b/lib.rs
+<mark>--- a/lib.rs
++++ b/lib.rs
+@@ -1,2 +1,2 @@
+ fn run() {
+-    old();
++    new();<point>
+--- mode diff-mode
+--- keys
+C-x C-; . RET

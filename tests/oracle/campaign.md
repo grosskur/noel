@@ -7,13 +7,14 @@ retained per seed. A missing result is a failed check. A reviewed
 difference is counted separately and requires the exact input, recorded
 state and previously accepted field changes.
 
-Six rounds replayed the same inputs. The [first](#language-mode-follow-up)
+Seven rounds replayed the same inputs. The [first](#language-mode-follow-up)
 focused on HCL, Terraform, Bazel, Protobuf and Diff. The
 [second](#toml-sql-and-markdown) focused on TOML, SQL and Markdown.
 The [third](#gomod-yaml-and-dockerfile) covered go.mod, YAML and Dockerfile
 and the [fourth](#gnu-make-elixir-and-gowork) covered GNU Make, Elixir
 and go.work. The [fifth](#tsx-php-and-ruby) covered TSX, PHP and Ruby.
-The [sixth](#heex-bash-and-sql) covers HEEx, Bash and SQL.
+The [sixth](#heex-bash-and-sql) covered HEEx, Bash and SQL.
+The [seventh](#diff-go-and-c) covers Diff, Go and C++.
 The initial campaign results below are preserved for comparison.
 
 ## Original 4,000
@@ -765,6 +766,100 @@ hang. Of these, 365 needed `C-g`. All 500 narrowed sessions finished,
 10 with `C-g`. After the final changes, the last 500 regular sessions
 passed again, 80 with `C-g`.
 
+## Diff, Go and C++
+
+Replaying the same 104,500 sessions as at `53e7da0` gained **158 exact
+matches**. No previous match regressed. Of these gains, 152 were in
+the three target modes and four more came from text-mode prompts.
+The other two were previously reviewed results in the original 4,000
+seeds. Both now agree with GNU Emacs, bringing that set to 3,985
+matches and 15 reviewed differences.
+
+| Expanded set | Matches | Differences before | Differences now | Missing |
+|---|---:|---:|---:|---:|
+| Campaign | 99,327 | 773 | 617 | 56 |
+| Reserve | 496 | 3 | 3 | 1 |
+| Combined | 99,823 | 776 | 620 | 57 |
+
+The 57 missing recordings are in HCL and Terraform. C# (46) and
+JavaScript (41) have the most remaining differences, followed by
+C, CSS and Lua (40 each).
+
+### Editing and movement
+
+Each mode added 500 `languages` sessions on the original document and
+500 filtered `varied` sessions on three new documents. The new inputs
+include a patch creating a file, multiple hunks, a Go method, a switch,
+a composite literal, a C++ template, a lambda and a struct. The old-file
+header in a unified diff starts with the case format's `--- ` delimiter.
+An inactive `<mark>` before that header preserves the patch text at
+every starting position. The unfiltered seed stream is unchanged.
+
+| Mode | Saved inputs | Saved differences before → after | Fresh `languages` differences before → after | Fresh `varied` differences before → after |
+|---|---:|---:|---:|---:|
+| Diff | 1,054 | 64 → 0 | 36 → 0 | 40 → 0 |
+| Go | 1,008 | 51 → 10 | 22 → 6 | 39 → 8 |
+| C++ | 1,050 | 47 → 0 | 22 → 0 | 18 → 0 |
+
+Together the three modes matched **6,088 of 6,112** sessions, up from
+5,773. The comparison replayed the exact new inputs against the old
+binary as well as the updated editor. The wide replay ran before the
+last fixes to custom comment delimiters and Go rune motion. Repeating
+the 3,112 saved target sessions after those changes gave identical
+results. The combined reports are under `target/native-work/combined`.
+
+- In Diff, `M-;` and `C-x C-;` can ask for a comment starter. Many
+  sequences kept editing inside that prompt. Motion and selection can
+  reach into the read-only prompt, and an attempted kill can copy the
+  selected text without deleting it. Patch navigation also handles
+  metadata in mixed case and brackets split across hunk boundaries.
+- Go and C++ use the recovered syntax tree during interactive
+  indentation. This matters after splitting a keyword or leaving a call
+  unfinished. The standalone formatter keeps its existing rules.
+  C++ filling also preserves the undo position around comment padding.
+- In Go, 17 differences follow the documented gofmt choices. Seven
+  involve brackets in a backquoted string. The pinned mode treats
+  those brackets as code, while Noel keeps them inside the string
+  ([design §§15.5–15.6](../../docs/design.md)). All 24 count against
+  the result. No exceptions were added.
+
+A separate run tried twelve commands at every character boundary in
+all twelve documents. They move by sexp, list, sentence and defun,
+transpose sexps and mark a defun. All 4,296 Diff and 4,764 C++ checks
+matched. Of 5,004 Go checks, 4,973 matched. The 31 differences were
+all in the raw-string example. Further probes matched 1,720 checks
+on Go rune literals and 2,320 on comment syntax in Go and C++.
+
+There are 116 new paired cases under `tests/oracle/cases/fuzz-native-*`.
+Three existing Go and three existing C++ cases now agree with their
+original recordings and have left the exception lists. The full batch
+suite now has 3,638 matches and 55 reviewed differences.
+
+Two limits surfaced outside the session counts. In an editable Diff
+buffer GNU Emacs binds `M-k` to `diff-hunk-kill`, while Noel still uses
+`kill-sentence`. In C++, filling a line comment after a block comment
+can also reformat code between them in Emacs. Noel preserves the code.
+
+### Other modes and headless tests
+
+The 500 `all` sessions starting at 2027823000 matched in 497 cases on
+both builds. The same three differed in JavaScript (2027823111),
+HTML (2027823322) and C (2027823424). C++ seed 2027801321 varied once
+under load, then matched on 32 individual repeats and the full rerun.
+
+The 14,000 additional sessions from the previous five rounds retained
+1,478 matches for TOML, SQL and Markdown, 3,500 for go.mod, YAML and
+Dockerfile, 2,996 for Make, Elixir and go.work, 2,983 for TSX, PHP and
+Ruby and 2,935 for HEEx, Bash and SQL.
+
+The first headless run exposed a hang in session 2027821171. Repeated
+edits left an 82 KB Dart buffer with a long malformed line. Imenu
+waited for the parse without checking for quit. The isolated session
+now ends at the first `C-g`. A regression test also checks that the
+cancelled lookup leaves no cached index and a later lookup succeeds.
+All 2,000 sessions of 150 steps completed on the rerun, 226 with
+`C-g`. All 500 narrowed sessions also completed, none needing `C-g`.
+
 ## Reproduction
 
 The [run instructions](README.md#campaigns-and-replay) describe the
@@ -837,6 +932,17 @@ done
 NOEL_FUZZ_PROFILE=all just oracle-fuzz 500 2027723000
 just fuzz 2000 2027720000
 NOEL_FUZZ_NARROW=1 just fuzz 500 2027722000
+for profile in languages varied; do
+    if [ "$profile" = languages ]; then first=2027800000; else first=2027810000; fi
+    for mode in diff-mode go-ts-mode c++-ts-mode; do
+        NOEL_FUZZ_PROFILE="$profile" NOEL_FUZZ_MODE="$mode" NOEL_FUZZ_REDUCE=0 \
+            just oracle-fuzz 500 "$first"
+        first=$((first + 500))
+    done
+done
+NOEL_FUZZ_PROFILE=all just oracle-fuzz 500 2027823000
+just fuzz 2000 2027820000
+NOEL_FUZZ_NARROW=1 just fuzz 500 2027822000
 ```
 
 Runs with remaining differences or missing recordings exit unsuccessfully.

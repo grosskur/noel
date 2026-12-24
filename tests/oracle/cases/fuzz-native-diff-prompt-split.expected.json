@@ -1,0 +1,23 @@
+{
+  "buffer": "a.diff",
+  "text": "diff -u before after\n@@ -1 +1 @@\n-before\n+after\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.diff",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.diff": "diff -u before after\n@@ -1 +1 @@\n-before\n+after\n"
+  },
+  "minibuffer": {
+    "prompt": "No comment syntax is defined.  Use: ",
+    "contents": "\n\t\t\t\t    ",
+    "point": 1
+  }
+}

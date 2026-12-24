@@ -1,0 +1,6 @@
+# Prompt motion and read-only copy also work while reading a query replacement.
+--- file sample.txt
+<point>alpha beta
+--- mode text-mode
+--- keys
+M-% C-M-p M-d

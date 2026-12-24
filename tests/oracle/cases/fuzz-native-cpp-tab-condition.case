@@ -1,0 +1,10 @@
+# A blank condition line has no preceding standalone sibling for the list rule.
+--- file a.cc
+int f(int n) {
+  if (n
+    <point>
+) return 1;
+}
+--- mode c++-ts-mode
+--- keys
+TAB

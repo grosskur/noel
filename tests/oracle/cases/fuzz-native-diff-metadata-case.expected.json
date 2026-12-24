@@ -1,0 +1,19 @@
+{
+  "buffer": "a.diff",
+  "text": "\nDiff --git a/new b/new\nnew file mode 100644\n--- /dev/null\n+++ b/new\n@@ -0,0 +1,2 @@\n+alpha\n+beta\n",
+  "point": 99,
+  "mark": 4,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "a.diff",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.diff": "\nDiff --git a/new b/new\nnew file mode 100644\n--- /dev/null\n+++ b/new\n@@ -0,0 +1,2 @@\n+alpha\n+beta\n"
+  },
+  "minibuffer": null
+}

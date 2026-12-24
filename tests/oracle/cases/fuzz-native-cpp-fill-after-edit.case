@@ -1,0 +1,6 @@
+# Undo of an unchanged block fill leaves the previous edit intact.
+--- file a.cc
+/* Move to the right. */<point>
+--- mode c++-ts-mode
+--- keys
+x DEL M-q C-/

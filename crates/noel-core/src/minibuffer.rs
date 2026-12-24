@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-use noel_text::{Insertion, MarkerId};
+use noel_text::{Insertion, MarkerId, Text};
 
 use crate::buffer::{BufferKind, Mode};
 use crate::command::{CmdError, CmdResult};
@@ -120,6 +120,8 @@ pub struct MiniState {
     /// A byte position in the read-only prompt. The editable input
     /// starts at byte zero in the minibuffer text.
     pub prompt_point: Option<usize>,
+    /// Like prompt_point, for a mark set inside the prompt.
+    pub prompt_mark: Option<usize>,
     /// Faces for parts of the prompt, over `minibuffer-prompt`.
     pub prompt_faces: Vec<(std::ops::Range<usize>, &'static str)>,
     pub keymap: KeymapId,
@@ -201,7 +203,60 @@ pub fn format_prompt(prompt: &str, default: Option<&str>) -> String {
     }
 }
 
+/// Some commands, such as sexp motion, scan through field boundaries.
+/// Use the same scanners as in a normal buffer without putting the
+/// prompt in the input, history or undo list.
+pub(crate) struct MiniScan {
+    pub text: Text,
+    pub point: usize,
+    pub mark: Option<usize>,
+    pub input: usize,
+}
+
+impl MiniScan {
+    pub fn set_point(&self, ed: &mut Editor, pos: usize) {
+        ed.set_point(pos.saturating_sub(self.input));
+        ed.mini.as_mut().unwrap().prompt_point = (pos < self.input).then_some(pos);
+    }
+
+    pub fn set_mark(&self, ed: &mut Editor, pos: usize, push: bool) {
+        let p = pos.saturating_sub(self.input);
+        if push {
+            ed.push_mark(p, true, true);
+        } else {
+            ed.set_mark(p);
+        }
+        ed.mini.as_mut().unwrap().prompt_mark = (pos < self.input).then_some(pos);
+    }
+}
+
 impl Editor {
+    pub(crate) fn mini_scan(&self) -> Option<MiniScan> {
+        if self.current != self.minibuffer || self.point_min() != 0 {
+            return None;
+        }
+        let m = self.mini.as_ref()?;
+        let input = m.prompt.len();
+        let text = Text::from_str(&format!("{}{}", m.prompt, self.slice(0..self.text_len())));
+        Some(MiniScan {
+            text,
+            point: m.prompt_point.unwrap_or(input + self.point()),
+            mark: self
+                .mark()
+                .map(|p| m.prompt_mark.unwrap_or(input + p.min(self.text_len()))),
+            input,
+        })
+    }
+
+    pub(crate) fn check_recursive_minibuffer(&self) -> CmdResult {
+        if self.mini.is_some() && !self.get::<s::EnableRecursiveMinibuffers>() {
+            return Err(CmdError::user(
+                "Command attempted to use minibuffer while in minibuffer",
+            ));
+        }
+        Ok(())
+    }
+
     fn keymap(&self, name: &str) -> KeymapId {
         self.keymaps
             .by_name(name)
@@ -225,11 +280,7 @@ impl Editor {
         opts: ReadOpts,
         point: Option<usize>,
     ) -> Result<String, CmdError> {
-        if self.mini.is_some() && !self.get::<s::EnableRecursiveMinibuffers>() {
-            return Err(CmdError::user(
-                "Command attempted to use minibuffer while in minibuffer",
-            ));
-        }
+        self.check_recursive_minibuffer()?;
         if self.exiting.is_some() || self.input_closed {
             return Err(CmdError::Quit);
         }
@@ -266,6 +317,7 @@ impl Editor {
         });
         let mb = self.minibuffer;
         self.buf_mut(mb).set_contents(&opts.initial);
+        self.buf_mut(mb).mark_active = false;
         let origin = self.mark_origin(&opts.initial, InputOrigin::Initial);
         let len = self.buf(mb).len();
         self.buf_mut(mb).text.set_point(len);
@@ -275,6 +327,7 @@ impl Editor {
             depth,
             prompt: prompt.to_string(),
             prompt_point: None,
+            prompt_mark: None,
             prompt_faces: opts.prompt_faces,
             keymap,
             completion: opts.completion,
@@ -309,6 +362,9 @@ impl Editor {
         self.select_window(mw);
         self.needs_redisplay = true;
 
+        // The first command in this recursive edit cannot continue an
+        // outer kill or yank. Restore the outer last-command on exit.
+        self.last_command = None;
         let result = self.recursive_edit();
 
         self.hide_completions();

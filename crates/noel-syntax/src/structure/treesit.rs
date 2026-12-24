@@ -115,7 +115,9 @@ const RUST: Things = Things {
 };
 
 const GO: Things = Things {
-    list: bracketed,
+    // A recovery node can have a closing token inside an unfinished
+    // rune. Leave its brackets to the character scan.
+    list: |n| !n.is_error() && bracketed(n),
     sexp_default: never,
     sexp_lists: true,
     defun_semicolon: false,

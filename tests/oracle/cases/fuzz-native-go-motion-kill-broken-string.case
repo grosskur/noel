@@ -1,0 +1,10 @@
+# An open string hides the apparent end of a list (2027810820).
+--- file a.go
+<point> (ne"
+	default:
+		return "many"
+	}
+}
+--- mode go-ts-mode
+--- keys
+C-M-k

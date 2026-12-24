@@ -1,0 +1,19 @@
+{
+  "buffer": "a.cc",
+  "text": "// /* foo */abc\nint f() {}\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.cc",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.cc": "// /* foo */abc\nint f() {}\n"
+  },
+  "minibuffer": null
+}

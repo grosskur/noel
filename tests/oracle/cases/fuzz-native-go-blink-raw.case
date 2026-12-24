@@ -1,0 +1,10 @@
+# Typing a closer after a backtick uses Go punctuation syntax.
+--- file a.go
+package p
+
+func f() {
+	return `a<point>b`
+}
+--- mode go-ts-mode
+--- keys
+)

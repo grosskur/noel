@@ -22,7 +22,7 @@ pub fn commands() -> Vec<CommandSpec> {
         cmd!(
             "fill-paragraph",
             fill_paragraph,
-            CH,
+            CH | CmdFlags::HANDLES_PROMPT,
             "&optional JUSTIFY REGION",
             "Fill the paragraph at or after point to `fill-column'.\nWords are rejoined into lines no longer than `fill-column', keeping\nthe first line's indentation.  In code, the paragraph of the comment\nor string point is in is filled, keeping its prefix."
         ),
@@ -289,6 +289,49 @@ fn adaptive_prefix(line: &str) -> &str {
     &line[..end]
 }
 
+/// A C++ region keeps the padding after a comment leader. Punctuation
+/// in the code before a trailing comment is part of the text.
+fn cpp_prefix(line: &str) -> &str {
+    let indent = leading_blanks(line);
+    let body = &line[indent.len()..];
+    let rest = if body.starts_with("//") {
+        body.trim_start_matches('/').trim_start_matches('!')
+    } else if let Some(tail) = body.strip_prefix(['*', '|']) {
+        tail
+    } else {
+        return indent;
+    };
+    if rest.starts_with([' ', '\t']) {
+        &line[..line.len() - rest.trim_start_matches([' ', '\t']).len()]
+    } else {
+        indent
+    }
+}
+
+/// A run of spaces after closing delimiters depends on the punctuation
+/// before them. Leading closers alone are followed by no gap. A
+/// sentence-ending period before a closer still gets a double space.
+fn cpp_closing_spaces(words: &mut [Word], prefix: &str, line: &str) {
+    let mut before = prefix.trim_end_matches(' ').chars().next_back();
+    for word in words {
+        let (row, at) = word.source;
+        if row != 0 {
+            break;
+        }
+        let text = word.text.trim_end_matches([')', ']', '}', '"', '\'']);
+        if let Some(c) = text.chars().next_back() {
+            before = Some(c);
+        } else if matches!(
+            line.as_bytes().get(at + word.text.len() + 1),
+            Some(b' ' | b'\t')
+        ) {
+            word.join_next = before.is_none();
+            word.sentence_end =
+                before.is_some_and(|c| super::motion::sentence_punctuation(c, false));
+        }
+    }
+}
+
 /// A Markdown line's fill prefix: as `adaptive_prefix`, without the marks
 /// that the line's text follows directly, which are that text's
 /// (`*emphasis*`, `**strong**`, `#tag`, `![image]`, `-1`) and no list
@@ -387,6 +430,12 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
     let line_refs: Vec<&str> = lines.iter().map(String::as_str).collect();
     let html_tags = ed.cur().mode.lang().is_some_and(Lang::is_markup);
     let mut ws = words(&line_refs, html_tags);
+    if ed.cur().mode.lang() == Some(Lang::Cpp)
+        && p.suffix.is_empty()
+        && let Some(line) = lines.first()
+    {
+        cpp_closing_spaces(&mut ws, &p.first_prefix, line);
+    }
     if ed.cur().mode.lang() == Some(Lang::Heex) {
         // A tag can occupy more than one word. SGML keeps the name
         // and its first argument together. A component or directive
@@ -414,15 +463,25 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
         tw,
         !ed.current_prefix_arg.is_none(),
     );
-    new.push_str(&p.suffix);
+    // C++ filling removes the padding before */ and restores the
+    // same number of spaces. Redo ends where that padding starts.
+    let suffix = p.suffix.trim_start_matches([' ', '\t']);
+    let cpp_close = (ed.cur().mode.lang() == Some(Lang::Cpp) && suffix.starts_with("*/"))
+        .then(|| p.range.end - suffix.len());
+    let padded = cpp_close.is_some() && suffix.len() < p.suffix.len();
+    if padded {
+        new.push_str(&" ".repeat(p.suffix.len() - suffix.len()));
+        new.push_str(suffix);
+    } else {
+        new.push_str(&p.suffix);
+    }
     let old = t.slice_string(p.range.clone());
-    // Plain paragraphs in TOML, Make and Dockerfile buffers are joined
-    // from the first break like those in a text file. Removing the
-    // indentation from Dockerfile continuations happens before that
-    // join, so in that case undo restores the original point.
+    // Plain paragraphs are joined from the first break. Indentation
+    // on Dockerfile continuations or Diff context lines is removed
+    // before that join, so there undo restores the original point.
     let joins_first = match ed.cur().mode.lang() {
         Some(Lang::Toml | Lang::Make | Lang::Heex) => p.rest_prefix.is_empty(),
-        Some(Lang::Dockerfile) => {
+        Some(Lang::Dockerfile | Lang::Diff) => {
             p.rest_prefix.is_empty() && !old.contains("\n ") && !old.contains("\n\t")
         }
         _ => ed.cur().mode == crate::buffer::Mode::Text,
@@ -437,9 +496,19 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
         // stops at this fill instead of undoing the preceding command.
         // As when joining lines below, the first change to plain
         // text leaves point at the first break.
-        if let Some(first) = first_break {
+        let positions = if padded {
+            let end = p.range.end - p.suffix.len();
+            if pt > end && pt <= p.range.end - suffix.len() {
+                ed.set_point(end);
+            }
+            Some((pt, end))
+        } else if let Some(first) = first_break {
             let undo = if undo_at_break { first } else { pt };
-            let redo = p.range.start + old.rfind('\n').unwrap() + 1;
+            Some((undo, p.range.start + old.rfind('\n').unwrap() + 1))
+        } else {
+            None
+        };
+        if let Some((undo, redo)) = positions {
             ed.cur_mut().text.record_unchanged(undo, redo);
             // With no text tick, post-command cannot tell that this
             // buffer needs a boundary before the next command.
@@ -488,12 +557,14 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
         ed.cur_mut().text.set_point_before_command(Some(at));
         ed.set_point(at);
     }
-    // A tab in a Make value is expanded before repeated spaces
-    // are removed. On a saved line this is the first undo position.
-    if ed.cur().mode.lang() == Some(Lang::Make)
+    // A tab in a Make value or C++ comment is expanded before
+    // repeated spaces are removed. A padded block comment has
+    // already removed its closing padding at that point.
+    if matches!(ed.cur().mode.lang(), Some(Lang::Make | Lang::Cpp))
+        && !padded
         && !ed.cur().text.is_modified()
         && !old.contains('\n')
-        && let Some(at) = old[p.texts[0].start - start..].find('\t')
+        && let Some(at) = lines[0].find('\t')
     {
         ed.cur_mut()
             .text
@@ -555,7 +626,12 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                     {
                         spaces = Some(nw.start);
                     }
-                } else if old_gap.len() > new_gap.len() && old_gap.starts_with(new_gap) {
+                } else if old_gap.len() > new_gap.len()
+                    && (old_gap.starts_with(new_gap)
+                        || (ed.cur().mode.lang() == Some(Lang::Cpp)
+                            && new_gap == " "
+                            && old_gap.bytes().all(|c| matches!(c, b' ' | b'\t'))))
+                {
                     spaces = Some(nw.start);
                 }
                 // Normalize retained tabs one at a time, before
@@ -603,7 +679,7 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                     ed.replace(s + 1..end + 1, prefix)?;
                 } else if matches!(
                     ed.cur().mode.lang(),
-                    Some(Lang::Toml | Lang::Yaml | Lang::Heex)
+                    Some(Lang::Toml | Lang::Yaml | Lang::Heex | Lang::Diff)
                 ) && old_gap.starts_with('\n')
                     && new_gap == " "
                 {
@@ -625,10 +701,17 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
             prev_old = ow.end;
             prev_new = nw.end;
         }
+        // In C++ too, a run of spaces collapses after all tabs have
+        // become spaces, even a tab farther along the same line.
         if ed.cur().mode == crate::buffer::Mode::Text
+            || (ed.cur().mode.lang() == Some(Lang::Cpp)
+                && !padded
+                && old_tail == new_tail
+                && !old.contains('\n')
+                && !new.contains('\n'))
             || matches!(
                 ed.cur().mode.lang(),
-                Some(Lang::Dockerfile | Lang::Make | Lang::Heex)
+                Some(Lang::Dockerfile | Lang::Make | Lang::Heex | Lang::Diff)
             )
         {
             let redo = new
@@ -663,7 +746,14 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
         )?;
     }
     let words_end = new.len() - p.suffix.len();
+    if padded {
+        let point = ed.point();
+        ed.cur_mut().text.record_unchanged(point, start + words_end);
+    }
     match before {
+        _ if cpp_close.is_some_and(|close| pt > close) => {
+            ed.set_point(pt.saturating_add_signed(delta))
+        }
         Some((k, at_word_end)) => {
             // The same character, past each line's prefix.
             let mut seen = 0;
@@ -712,6 +802,30 @@ fn pep257_close(ed: &mut Editor, close: usize, indent: &str) -> CmdResult {
 }
 
 pub fn fill_paragraph(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    if let Some(scan) = ed.mini_scan() {
+        if ed.region_active()
+            && let Some(mark) = scan.mark
+            && mark != scan.point
+        {
+            let start = mark.min(scan.point);
+            let end = mark.max(scan.point);
+            if end <= scan.input {
+                // A region ending in the prompt can only be filled
+                // unchanged. Trimming its trailing padding would edit it.
+                let region = scan.text.slice_string(start..end);
+                let trimmed = region.trim_end();
+                if !trimmed.is_empty() && trimmed.len() < region.len() {
+                    scan.set_point(ed, start + trimmed.len());
+                    return Err(CmdError::user("Text is read-only"));
+                }
+                return Ok(());
+            }
+        }
+        // Ordinary filling narrows to the editable input.
+        if scan.point < scan.input {
+            ed.set_point(0);
+        }
+    }
     // Filling comment text also sets up comment-start-skip for the
     // next prog-fill-reindent-defun in this SQL buffer.
     if ed.cur().mode.lang() == Some(Lang::Sql) {
@@ -962,6 +1076,7 @@ fn fill_text_range(
         bol = eol + 1;
     }
     let prefix: fn(&str) -> &str = match ed.cur().mode.lang() {
+        Some(Lang::Cpp) => cpp_prefix,
         Some(Lang::Markdown) => markdown_prefix,
         Some(l) if l.is_markup() => leading_blanks,
         _ => adaptive_prefix,
@@ -1038,6 +1153,14 @@ fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
     let starters = comment_starters(ed);
     let style = Paragraphs::of(ed.cur().mode);
     let t = &ed.cur().text;
+    // A custom comment starter at the margin separates this line
+    // from the plain text below it, including a literal tab starter.
+    if let Some(starter) = ed.cur().comment_start.as_deref()
+        && t.starts_with_at(t.line_beginning(pt), starter)
+        && !t.starts_with_at(t.next_char_pos(t.line_limit(pt)), starter)
+    {
+        return Ok(());
+    }
     // `fill-paragraph` goes to the left margin and forward a paragraph,
     // and gives up if there is none to cross: at the end of the buffer.
     if t.line_beginning(pt) == t.point_max() {
@@ -1205,6 +1328,11 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
             if *kind == Context::Comment && st.shell_symbol_hash(r.start) {
                 return false;
             }
+            // go-ts-mode's syntax table treats backticks as punctuation.
+            // M-q in a raw literal still tries to indent the defun.
+            if st.lang == Some(Lang::Go) && t.char_at(r.start) == Some('`') {
+                return false;
+            }
             !lua || match kind {
                 Context::Comment => t.line_of(r.start) == t.line_of(p),
                 _ => !t.starts_with_at(r.start, "["),
@@ -1216,6 +1344,7 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
     }
     if literal_at(pos).is_some()
         || (st.lang == Some(Lang::Proto) && st.open_quote_on_line(pos, "\"").is_some())
+        || (matches!(st.lang, Some(Lang::Go | Lang::Cpp)) && st.open_quote_on_line(pos, "\"'").is_some())
         // The shell tree puts a parameter expansion back in code.
         // The syntax table still sees the surrounding quotes there.
         || (st.lang == Some(Lang::Bash) && st.open_quote_on_line(pos, "\"'").is_some())
@@ -1233,7 +1362,7 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
     let mut p = t.line_beginning(pos);
     // The grammar may lose an unclosed block comment altogether.
     // A break or transposition can leave point on a subsequent line.
-    if matches!(st.lang, Some(Lang::C | Lang::Cpp | Lang::Tsx))
+    if matches!(st.lang, Some(Lang::C | Lang::Cpp | Lang::Go | Lang::Tsx))
         && st.tree.is_some_and(|tree| tree.root_node().has_error())
     {
         for (at, ch) in t
@@ -1267,7 +1396,10 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
             if super::comment::elixir_quote_at(&st, p + s.len()) == Some(true) {
                 return true;
             }
-            return literal_at(p + s.len()).is_some();
+            // In unfinished C++, a comment starter inside a string
+            // still selects text filling on the whole line.
+            return literal_at(p + s.len()).is_some()
+                || (st.lang == Some(Lang::Cpp) && st.open_quote_on_line(p, "\"'").is_some());
         }
         p = t.next_char_pos(p);
     }
@@ -1422,18 +1554,30 @@ fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
                     open += 1;
                 }
                 if let Some(p) = &mut p {
+                    let opening_tab = lang == Lang::Cpp && t.char_at(open) == Some('\t');
                     // In TSX the trailing padding belongs to the
                     // delimiter. Filling leaves point after the text.
                     if lang == Lang::Tsx && pt > p.texts[0].end && pt <= r.end - 2 {
                         ed.set_point(p.texts[0].end);
                     }
-                    if p.texts[0].start > open + 1 {
+                    if p.texts[0].start > open + 1 || opening_tab {
                         p.first_prefix.truncate(open - p.range.start);
                         p.first_prefix.push(' ');
                         if pt > open && pt < p.texts[0].start {
                             ed.set_point(p.texts[0].start);
                         }
                     }
+                } else if lang == Lang::Cpp && open < r.end - 2 {
+                    // In a padded empty block the entire gap belongs
+                    // to the closer. It still participates in undo.
+                    p = Some(Paragraph {
+                        range: r.clone(),
+                        texts: std::iter::once(open..open).collect(),
+                        first_prefix: t.slice_string(r.start..open),
+                        rest_prefix: String::new(),
+                        suffix: t.slice_string(open..r.end),
+                        docstring: None,
+                    });
                 } else if (open..=r.end - 2).contains(&pt) {
                     ed.set_point(open);
                 }
@@ -1586,7 +1730,20 @@ fn line_comment(
     let code_line = |l: usize| -> Option<(usize, usize)> {
         let bol = t.line_start(l);
         let eol = t.line_end(l);
-        let mut m = comment_between(bol, eol)?.start;
+        let first = comment_between(bol, eol)?;
+        let mut m = first.start;
+        // Adjacent block and line comments on a C++ line share a
+        // fill prefix. Keep any intervening code outside the fill.
+        if st.lang == Some(Lang::Cpp)
+            && l == line
+            && t.starts_with_at(m, "/*")
+            && first.end <= r.start
+        {
+            if t.slice_string(first.end..r.start).trim().is_empty() {
+                return Some((m, skip_blanks(t, m + 2)));
+            }
+            m = r.start;
+        }
         // Once there is a comment to fill, Elixir's comment prefix
         // ends at the first hash, including one inside quotes.
         if st.lang == Some(Lang::Elixir)
@@ -1606,7 +1763,10 @@ fn line_comment(
         // Some modes keep the padding of an otherwise empty comment
         // before a continuation. The join adds a space after that prefix.
         let continued = ts == eol
-            && matches!(st.lang, Some(Lang::GoMod | Lang::Elixir | Lang::Php))
+            && matches!(
+                st.lang,
+                Some(Lang::Go | Lang::GoMod | Lang::Elixir | Lang::Php)
+            )
             && l + 1 < t.line_count()
             && comment_line(l + 1).is_some_and(|(_, text)| text < t.line_end(l + 1));
         Some((m, if ts < eol || continued { ts } else { after }))

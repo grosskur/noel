@@ -1,0 +1,19 @@
+{
+  "buffer": "a.go",
+  "text": "package p\n\nfunc size(n int) int {\n\tswitch n {\n\tca\nse 1:\n\t\treturn n\n\tdefault:\n\t\treturn 0\n\t}\n}\n",
+  "point": 51,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.go": "package p\n\nfunc size(n int) int {\n\tswitch n {\n\tcase 1:\n\t\treturn n\n\tdefault:\n\t\treturn 0\n\t}\n}\n"
+  },
+  "minibuffer": null
+}

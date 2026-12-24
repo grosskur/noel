@@ -1,0 +1,18 @@
+# Reindenting after the function header is commented out follows the recovered declaration tree.
+--- file a.cc
+// cpp comment
+namespace n {
+  class A
+    {
+    public:
+      int add (int a,<point> int b)
+      {
+        if (a > 0)
+          return a + b;
+        return b;
+      }
+    };
+}  // namespace n
+--- mode c++-ts-mode
+--- keys
+C-x C-; M-q b

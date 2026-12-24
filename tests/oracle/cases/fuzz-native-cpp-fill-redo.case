@@ -1,0 +1,6 @@
+# Redo after filling a block comment leaves point before the closing padding.
+--- file a.cc
+/* Move <point>to the right. */
+--- mode c++-ts-mode
+--- keys
+M-q C-/ C-f C-/

@@ -1,0 +1,12 @@
+# A blank inside an assignment follows the parent line.
+--- file a.go
+package p
+
+func f() {
+  x =
+<point>
+ value
+}
+--- mode go-ts-mode
+--- keys
+TAB

@@ -35,20 +35,6 @@
       "noel": "// ts comment\nfunction greet(\n  ("
     }
   },
-  "fuzz-session-2026122695": {
-    "kill_ring": {
-      "emacs": [
-        "(\nn\n\n// go comment\nfunc add(a, b int)",
-        " int {",
-        "n"
-      ],
-      "noel": [
-        "(\n\tn\n\n// go comment\nfunc add(a, b int)",
-        " int {",
-        "n"
-      ]
-    }
-  },
   "fuzz-session-2026122907": {
     "kill_ring": {
       "emacs": [
@@ -125,12 +111,6 @@
       "noel": "// cs comment\nclass A\n{\n    int x = 1;\n\n    int Add{\n        if (a > 0)\n        {\n            return a + b;\n        }\n\t,\n\treturn b;\n    }\n    (int a, int b)a\n    \n\n}\n"
     }
   },
-  "fuzz-session-2026124278": {
-    "text": {
-      "emacs": "// cpp comment\nnamespace n {\n  class A\n    {\n    public:\n      int add (int a, int b)\n      {\n        if (a > 0)\n          return( a + b;\n        return b;\n\n      }\n    };\n}  // namespace n\n",
-      "noel": "// cpp comment\nnamespace n {\n  class A\n    {\n    public:\n      int add (int a, int b)\n      {\n        if (a > 0)\n          return( a + b;\n\t\t return b;\n\n      }\n    };\n}  // namespace n\n"
-    }
-  },
   "fuzz-session-2026124331": {
     "kill_ring": {
       "emacs": [
@@ -173,16 +153,6 @@
     "text": {
       "emacs": "// cs comment\nclass A\n{\n    int x = (1;\n\n    int Add(int a, int b)\t// \n    {\n        if (a > 0)\n        {\n            return a + b;\n        }\n        return b;\n\t// }\n    }\n",
       "noel": "// cs comment\nclass A\n{\n    int x = (1;\n\n\tint Add(int a, int b)\t// \n\t{\n            if (a > 0)\n            {\n\t\treturn a + b;\n            }\n            return b;\n\t    // }\n\t}\n"
-    }
-  },
-  "indent-cpp-args-unclosed": {
-    "point": {
-      "emacs": 46,
-      "noel": 48
-    },
-    "text": {
-      "emacs": "int\nf (int x)\n{\n  return g (x,\n    1,\n    2);\n}\n",
-      "noel": "int\nf (int x)\n{\n  return g (x,\n\t    1,\n\t    2);\n}\n"
     }
   },
   "indent-csharp-incomplete-member": {
@@ -283,16 +253,6 @@
       "noel": "package main\n\ntype Point struct {\n\tX,\n\tY int\n}\n"
     }
   },
-  "indent-go-open-paren": {
-    "point": {
-      "emacs": 14,
-      "noel": 15
-    },
-    "text": {
-      "emacs": "package mai(\n\n\n// go comment\nfunc add(a, b int) int {\n\tif a > 0 {\n\t\treturn a + b\n\t}\n\treturn b\n}\n",
-      "noel": "package mai(\n\t\n\n// go comment\nfunc add(a, b int) int {\n\tif a > 0 {\n\t\treturn a + b\n\t}\n\treturn b\n}\n"
-    }
-  },
   "indent-go-region": {
     "mark": {
       "emacs": 127,
@@ -331,16 +291,6 @@
     "text": {
       "emacs": "package main\n\nfunc add(a, b int) int {\n\treturn a +\n b\n}\n",
       "noel": "package main\n\nfunc add(a, b int) int {\n\treturn a +\n\t\tb\n}\n"
-    }
-  },
-  "indent-go-ret-in-word": {
-    "point": {
-      "emacs": 44,
-      "noel": 45
-    },
-    "text": {
-      "emacs": "package main\n\nfunc add(a, b int) int {\n\tre\nturn a + b\n}\n",
-      "noel": "package main\n\nfunc add(a, b int) int {\n\tre\n\tturn a + b\n}\n"
     }
   },
   "indent-javascript-after-block": {
@@ -523,12 +473,6 @@
     "message": {
       "emacs": "Word I-search: ",
       "noel": "I-search: "
-    }
-  },
-  "misc-cpp-fill-open-call": {
-    "text": {
-      "emacs": "// cpp comment\nnamespace n {\n  class A\n    {\n    public:\n      int add (int a, int b)\n      {\n        if (a > 0)\n          return( a + b;\n        return b;\n      }\n    };\n}  // namespace n\n",
-      "noel": "// cpp comment\nnamespace n {\n  class A\n    {\n    public:\n      int add (int a, int b)\n      {\n        if (a > 0)\n          return( a + b;\n\t\t return b;\n      }\n    };\n}  // namespace n\n"
     }
   },
   "misc-csharp-fill-open-paren": {

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.go",
+  "text": "package p\n\nfunc display() string {\n\treturn\n \"ok\"\n}\n",
+  "point": 44,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.go": "package p\n\nfunc display() string {\n\treturn \"ok\"\n}\n"
+  },
+  "minibuffer": null
+}

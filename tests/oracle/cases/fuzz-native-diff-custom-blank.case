@@ -1,0 +1,9 @@
+# An all-padding starter has no token for comment-line to quote.
+--- file a.diff
+<point>diff -u before after
+@@ -1 +1 @@
+-before
++after
+--- mode diff-mode
+--- keys
+C-x C-; SPC RET

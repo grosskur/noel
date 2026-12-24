@@ -134,7 +134,7 @@ pub fn commands() -> Vec<CommandSpec> {
         cmd!(
             "indent-region",
             indent_region,
-            CH,
+            CH | CmdFlags::HANDLES_PROMPT,
             "START END &optional COLUMN",
             "Indent each nonblank line in the region.\nA numeric prefix argument specifies a column: indent each line to that\ncolumn.  Without one, indent each line as TAB would."
         ),
@@ -176,7 +176,7 @@ pub fn commands() -> Vec<CommandSpec> {
         cmd!(
             "delete-blank-lines",
             delete_blank_lines,
-            CH,
+            CH | CmdFlags::HANDLES_PROMPT,
             "",
             "Delete blank lines around point.\nOn a blank line among others, leave one; on a lone blank line, delete it;\non a nonblank line, delete the blank lines after it."
         ),
@@ -190,7 +190,7 @@ pub fn commands() -> Vec<CommandSpec> {
         cmd!(
             "delete-indentation",
             delete_indentation,
-            CH,
+            CH | CmdFlags::HANDLES_PROMPT,
             "&optional ARG BEG END",
             "Join this line to the previous one, leaving one space at the join.\nWith a prefix argument, join the next line to this one.  With an active\nregion, join all its lines."
         ),
@@ -288,7 +288,7 @@ pub fn commands() -> Vec<CommandSpec> {
         cmd!(
             "transpose-lines",
             transpose_lines,
-            CH,
+            CH | CmdFlags::HANDLES_PROMPT,
             "ARG",
             "Swap the current line with the previous one, leaving point after both.\nWith an argument of 0, swap the lines at point and mark."
         ),
@@ -565,7 +565,12 @@ fn electric_indent_after_newline(ed: &mut Editor) -> CmdResult {
     {
         ed.message("Mismatched parentheses");
     }
-    if matches!(ed.cur().mode.lang(), Some(Lang::GoMod | Lang::GoWork)) {
+    if matches!(
+        ed.cur().mode.lang(),
+        Some(Lang::Cpp | Lang::GoMod | Lang::GoWork)
+    ) {
+        // An electric newline ignores an indentation error on
+        // the new line. An explicit TAB there still reports it.
         let ind = lang_indentation(ed);
         if matches!(ind, Some(noel_syntax::Indentation::Error(_))) {
             return Ok(());
@@ -697,7 +702,11 @@ pub fn split_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let p = skip_whitespace(t, pt, t.point_max());
     ed.set_point(p);
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
-    let col = current_column(&ed.cur().text, p, tw);
+    let col = if let Some(scan) = ed.mini_scan() {
+        current_column(&scan.text, scan.point, tw)
+    } else {
+        current_column(&ed.cur().text, p, tw)
+    };
     newline(ed, 1, false)?;
     indent_to(ed, col, 0)?;
     ed.set_point(p);
@@ -1148,7 +1157,8 @@ pub fn delete_blank_lines(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let pt = ed.point();
     let t = &ed.cur().text;
     let bol = t.line_beginning(pt);
-    let thisblank = line_blank(t, bol);
+    // The prompt is nonblank text on the first minibuffer line.
+    let thisblank = !(bol == 0 && ed.current == ed.minibuffer) && line_blank(t, bol);
     let next_blank = {
         let e = t.line_limit(bol);
         e < t.point_max() && line_blank(t, e + 1)
@@ -1263,6 +1273,14 @@ fn fixup_whitespace(ed: &mut Editor) -> CmdResult {
 }
 
 pub fn delete_indentation(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    if ed.current == ed.minibuffer
+        && arg.is_none()
+        && ed.cur().text.line_beginning(ed.point()) == 0
+        && !ed.region_active()
+    {
+        motion::goto_bob(ed);
+        return Ok(());
+    }
     let mut joined = false;
     ed.deactivate_mark = true;
     // `use-region-p`: an empty region is no region to join the lines of.
@@ -1302,6 +1320,9 @@ pub fn delete_indentation(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         }
         ed.set_point(bol as usize);
         if ed.char_before(bol as usize) != Some('\n') {
+            if bol == 0 {
+                motion::goto_bob(ed);
+            }
             break;
         }
         // Repeated joins undo together. A no-op at the first line

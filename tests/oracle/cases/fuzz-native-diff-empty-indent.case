@@ -1,0 +1,8 @@
+# An empty Diff region leaves indentation and both endpoints alone.
+--- file a.diff
+diff -u before after
+@@ -1 +1 @@
+    ru<point>n
+--- mode diff-mode
+--- keys
+C-SPC C-M-\

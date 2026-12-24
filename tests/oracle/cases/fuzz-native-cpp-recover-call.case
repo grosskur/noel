@@ -1,0 +1,9 @@
+# A line inside an incomplete call follows the recovered return statement.
+--- file a.cc
+int f(int x)
+{
+  return g (x,<point>
+}
+--- mode c++-ts-mode
+--- keys
+RET

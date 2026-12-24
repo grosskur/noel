@@ -1,0 +1,7 @@
+# Backward sexp skips a complete block comment inside a line comment.
+--- file a.cc
+// /* foo */<point>abc
+int f() {}
+--- mode c++-ts-mode
+--- keys
+C-M-b

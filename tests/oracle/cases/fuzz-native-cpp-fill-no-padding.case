@@ -1,0 +1,6 @@
+# With no closing padding an unchanged block fill has no undo group.
+--- file a.cc
+/* Move <point>to the right.*/
+--- mode c++-ts-mode
+--- keys
+M-q C-/

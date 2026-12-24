@@ -1,0 +1,12 @@
+# A short declaration has its own continuation rule for blank lines.
+--- file a.go
+package p
+
+func f() {
+  x :=
+<point>
+ value
+}
+--- mode go-ts-mode
+--- keys
+TAB

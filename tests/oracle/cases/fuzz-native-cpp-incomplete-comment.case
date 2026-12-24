@@ -1,0 +1,7 @@
+# The comment created after an unfinished declaration belongs to that declaration.
+--- file a.cc
+int value  // note
+<point><eof>
+--- mode c++-ts-mode
+--- keys
+M-;

@@ -1,0 +1,12 @@
+# Keep a blank inside a malformed selector aligned with its operand.
+--- file a.go
+package p
+
+func f() {
+  item.
+<point>
+.member
+}
+--- mode go-ts-mode
+--- keys
+TAB

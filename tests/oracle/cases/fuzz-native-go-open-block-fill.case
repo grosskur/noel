@@ -1,0 +1,9 @@
+# A damaged block comment can continue beyond the last parsed node.
+--- file a.go
+package p
+
+/* first
+<point>
+--- mode go-ts-mode
+--- keys
+M-q

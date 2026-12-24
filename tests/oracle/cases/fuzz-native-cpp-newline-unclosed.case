@@ -1,0 +1,9 @@
+# A blank following a stray open parenthesis before a namespace gets no error on electric newline.
+--- file a.cc
+(<point>
+namespace n {
+  int x;
+}
+--- mode c++-ts-mode
+--- keys
+RET

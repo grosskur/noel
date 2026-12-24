@@ -1,0 +1,6 @@
+# Undo restores point inside a padded empty comment.
+--- file a.cc
+/* <point>*/
+--- mode c++-ts-mode
+--- keys
+M-q C-/

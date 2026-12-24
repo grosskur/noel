@@ -1,0 +1,10 @@
+# A bare operand after return is not a statement to reindent.
+--- file a.go
+package p
+
+func size(n int) int {
+	return<point> n
+}
+--- mode go-ts-mode
+--- keys
+RET

@@ -1,0 +1,9 @@
+# Indent-region skips the empty range left after killing a word.
+--- file a.cc
+template <typename T>
+T twice(T x)
+ <point>return x + x;
+}
+--- mode c++-ts-mode
+--- keys
+C-SPC C-M-k C-M-\

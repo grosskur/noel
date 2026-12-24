@@ -1,0 +1,7 @@
+# A close delimiter between words preserves the preceding sentence break.
+--- file a.cc
+int n;
+<point>Done. }   //   more text
+--- mode c++-ts-mode
+--- keys
+C-SPC C-e M-q

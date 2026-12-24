@@ -1,0 +1,8 @@
+# In broken code the closing quote may start another string in the tree.
+--- file a.go
+(x<point>"
+return "many"
+}
+--- mode go-ts-mode
+--- keys
+C-M-f

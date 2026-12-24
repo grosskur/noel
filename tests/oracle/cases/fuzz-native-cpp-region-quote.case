@@ -1,0 +1,7 @@
+# An unfinished string at the end of a region still selects text filling.
+--- file a.cc
+int n;
+<point>"unfinished   value
+--- mode c++-ts-mode
+--- keys
+C-SPC C-e M-q

@@ -1,0 +1,11 @@
+# TAB at the left margin keeps point before an aligned later statement.
+--- file a.go
+package p
+
+func size(n int) int {
+	if n > 0 { return n }
+<point>	return 0
+}
+--- mode go-ts-mode
+--- keys
+TAB

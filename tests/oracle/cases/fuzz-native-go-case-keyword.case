@@ -1,0 +1,15 @@
+# Splitting case exposes the switch grammar error, not a new block.
+--- file a.go
+package p
+
+func size(n int) int {
+	switch n {
+	ca<point>se 1:
+		return n
+	default:
+		return 0
+	}
+}
+--- mode go-ts-mode
+--- keys
+RET

@@ -1,0 +1,25 @@
+{
+  "buffer": "sample.txt",
+  "text": "alpha beta\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [
+    "Query"
+  ],
+  "message": "[Text is read-only: #<buffer  *Minibuf-1*>]",
+  "buffers": [
+    "sample.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "sample.txt": "alpha beta\n"
+  },
+  "minibuffer": {
+    "prompt": "Query replace: ",
+    "contents": "",
+    "point": 1
+  }
+}

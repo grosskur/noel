@@ -1,8 +1,26 @@
 # Terminal Emacs compatibility after the review
 
+## Diff, Go and C++
+
+The [seventh replay](../tests/oracle/campaign.md#diff-go-and-c) gained
+**158 exact matches** over `53e7da0` across 104,500 saved sessions.
+Every previous match held. Diff and C++ closed all 111 of their saved
+differences. Go closed 41 of 51. Four text-mode cases also match, along
+with two previously reviewed differences in the original 4,000.
+
+Across the three modes and 3,000 additional sessions, **6,088 of 6,112**
+matched. All 24 differences are in Go. Noel follows gofmt for 17
+indentation decisions and treats raw strings as strings during motion
+in seven cases. The campaign counts every one as a difference.
+
+This round added 116 batch recordings and retired six exceptions.
+The expanded set has 99,823 matches, 620 differences and 57 missing
+GNU recordings. The largest remaining groups are C# (46), JavaScript
+(41), and C, CSS and Lua (40 each).
+
 ## HEEx, Bash and SQL
 
-The [latest replay](../tests/oracle/campaign.md#heex-bash-and-sql)
+The [HEEx, Bash and SQL replay](../tests/oracle/campaign.md#heex-bash-and-sql)
 resolved **157 of 215** differences in these modes at `bcace73`. All
 1,019 saved HEEx sessions now match GNU Emacs. Bash differences fell
 from 74 to 28 and SQL differences from 66 to 30. No previous match
@@ -14,8 +32,8 @@ Bash, mostly editing incomplete shell commands. In 52 SQL sessions
 GNU Emacs reused search state from the batch harness. All 52 still
 count as differences.
 
-The expanded set has 99,667 matches, 776 differences and 57 missing
-GNU recordings. The largest remaining groups are Diff (64), Go (51)
+The expanded set then had 99,667 matches, 776 differences and 57 missing
+GNU recordings. The largest remaining groups were Diff (64), Go (51)
 and C++ (47).
 
 ## TSX, PHP and Ruby
