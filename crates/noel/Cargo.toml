@@ -28,7 +28,6 @@ section = "editors"
 depends = "$auto"
 assets = [
     ["../../target/dist/noel", "usr/bin/", "755"],
-    ["../../README.md", "usr/share/doc/noel/", "644"],
 ]
 
 [package.metadata.generate-rpm]
@@ -36,5 +35,4 @@ require-sh = false
 assets = [
     { source = "target/dist/noel", dest = "/usr/bin/noel", mode = "755" },
     { source = "LICENSE", dest = "/usr/share/licenses/noel/LICENSE", mode = "644" },
-    { source = "README.md", dest = "/usr/share/doc/noel/README.md", mode = "644", doc = true },
 ]
